@@ -73,12 +73,3 @@
   outline-offset: var(--focus-outline-offset);
   border-radius: var(--button-border-radius);
 }
-
-:host([menuopen]) .row-item {
-  color: var(--button-text-color-hover);
-  background-color: var(--button-background-color-hover);
-}
-
-:host([menuopen]) .secondary-action {
-  visibility: visible;
-}

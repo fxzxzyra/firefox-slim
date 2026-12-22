@@ -221,7 +221,6 @@ toolkit/components/resistfingerprinting/CanvasHashData.sys.mjs
 toolkit/components/resistfingerprinting/FingerprintingWebCompatService.sys.mjs
 toolkit/components/resistfingerprinting/RFPHelper.sys.mjs
 toolkit/components/resistfingerprinting/UserCharacteristicsPageService.sys.mjs
-toolkit/components/satchel/AutocompleteRemoveRecord.sys.mjs
 toolkit/components/satchel/FillHelpers.sys.mjs
 toolkit/components/satchel/FormHistory.sys.mjs
 toolkit/components/satchel/FormHistoryAutoComplete.sys.mjs

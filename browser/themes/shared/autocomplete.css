@@ -13,14 +13,7 @@
   --panel-border-radius: var(--popup-border-radius);
 }
 
-#PopupAutoComplete:is(
-    [resultstyles~="autofill"],
-    [resultstyles~="loginsFooter"],
-    [resultstyles~="insecureWarning"],
-    [resultstyles~="importableLogins"],
-    [resultstyles~="generatedPassword"],
-    [resultstyles~="fromhistory"]
-  )::part(content) {
+#PopupAutoComplete[resultstyles~="fromhistory"]::part(content) {
   min-width: 250px;
 }
 
@@ -56,21 +49,6 @@
       border-block-start: 1px solid var(--panel-separator-color);
       padding-block-start: var(--space-xsmall);
     }
-  }
-
-  &[type="payment"] > autocomplete-row-item {
-    /* Payment icons are credit-card network logos, which are wider than they
-       are tall. Their aspect ratios differ (1:1 for the generic fallback icon
-       up to 44:30 for Visa), so give them room for the widest one and let
-       object-fit letterbox the rest. */
-    --icon-height: var(--icon-size);
-    --icon-width: calc(var(--icon-size) * 1.5);
-  }
-
-  &[originaltype="insecureWarning"] > autocomplete-row-item {
-    /* Ensure security-broken.svg icon has a red slash through it rather than
-       being a monochrome icon. */
-    --button-icon-stroke: var(--icon-color-critical);
   }
 
   > autocomplete-row-item {

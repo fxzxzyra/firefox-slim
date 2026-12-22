@@ -2,18 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-const lazy = {};
-
-ChromeUtils.defineESModuleGetters(lazy, {
-  clearTimeout: "resource://gre/modules/Timer.sys.mjs",
-  setTimeout: "resource://gre/modules/Timer.sys.mjs",
-});
-
-const PREF_SECURITY_DELAY = "security.notification_enable_delay";
-
-// How long a removal waits for the provider to reopen the dropdown.
-const REMOVAL_REOPEN_TIMEOUT_MS = 5000;
-
 // Stores the actor that has the active popup, used by formfill
 let currentActor = null;
 
@@ -180,28 +168,6 @@ var AutoCompleteResultView = {
   },
 };
 
-/**
- * The type of saved record an autocomplete result represents, as reported in
- * telemetry, or null when the result isn't a saved record.
- *
- * @param {string} style The result's style
- * @param {object} comment The result's parsed comment
- * @returns {?string} "formhistory", "address", "payment" or "password"
- */
-function getSavedRecordType(style, comment) {
-  switch (style) {
-    case "fromhistory":
-      return "formhistory";
-    case "loginWithOrigin":
-      return "password";
-    case "autofill":
-      return ["address", "payment"].includes(comment.type)
-        ? comment.type
-        : null;
-  }
-  return null;
-}
-
 export class AutoCompleteParent extends JSWindowActorParent {
   /**
    * Identifies the current dropdown open, so that its close can be correlated
@@ -225,48 +191,14 @@ export class AutoCompleteParent extends JSWindowActorParent {
    */
   #dropdownCloseReason = null;
 
-  /**
-   * The input the current dropdown is shown for, as "browsingContextId|id".
-   *
-   * @type {?string}
-   */
-  #dropdownInputKey = null;
-
-  /**
-   * A record removal in progress, so the dropdown it reopens keeps its flow.
-   *
-   * @type {?{ flowId: string, inputKey: ?string }}
-   */
-  #pendingRemoval = null;
-
-  #pendingRemovalTimer = null;
-
-  #closingForEmptyResults = false;
-
-  /**
-   * The entry whose provider was last asked for a preview, so that the
-   * provider can be told to drop it once the preview moves elsewhere.
-   *
-   * @type {{
-   *   actor: JSWindowActorParent,
-   *   fillMessageName: string,
-   *   fillMessageData: object
-   * } | null}
-   */
-  #previewedEntry = null;
-
   didDestroy() {
     if (this.openedPopup) {
-      // Only reached on platforms (GeckoView) where the actor is torn down
-      // while the popup is still open. On desktop, nsFormFillController's
-      // own pagehide handling closes the popup via the generic path first,
-      // so this never marks a desktop tab-close/navigation close as
-      // "left_page" -- see the dropdown_closed close_reason doc in
-      // metrics.yaml.
+      // Usually nsFormFillController's pagehide handling closes the popup
+      // via the generic path before the actor is torn down. Record any
+      // remaining open popup as leaving the page.
       this.#dropdownCloseReason = "left_page";
       this.openedPopup.closePopup();
     }
-    this.#clearPendingRemoval();
   }
 
   static getCurrentActor() {
@@ -305,10 +237,6 @@ export class AutoCompleteParent extends JSWindowActorParent {
             ? AutoCompleteResultView.getStyleAt(selectedIndex)
             : "";
 
-        // Normally preview is cleared after selecting/hovering on a different
-        // entry. However, we also need to clear the preview when a pop is closed.
-        this.clearAutoCompletePreview();
-
         this.sendAsyncMessage("AutoComplete:PopupClosed", {
           selectedRowComment,
           selectedRowStyle,
@@ -322,17 +250,13 @@ export class AutoCompleteParent extends JSWindowActorParent {
         if (this.#dropdownRecordType) {
           Glean.autocomplete.dropdownClosed.record({
             record_type: this.#dropdownRecordType,
-            close_reason:
-              this.#pendingRemoval && !this.#closingForEmptyResults
-                ? "removal_prompt"
-                : (this.#dropdownCloseReason ?? "dismissed"),
+            close_reason: this.#dropdownCloseReason ?? "dismissed",
             flow_id: this.#dropdownFlowId ?? "",
           });
         }
         this.#dropdownRecordType = null;
         this.#dropdownCloseReason = null;
         this.#dropdownFlowId = null;
-        this.#dropdownInputKey = null;
 
         this.openedPopup = null;
         currentActor = null;
@@ -349,7 +273,6 @@ export class AutoCompleteParent extends JSWindowActorParent {
     isDarkBackground,
     results,
     selectedIndex,
-    inputElementIdentifier,
   }) {
     if (!results.length || this.openedPopup) {
       // We shouldn't ever be showing an empty popup, and if we
@@ -387,15 +310,6 @@ export class AutoCompleteParent extends JSWindowActorParent {
 
     // Reset fields that were set from the last time the search popup was open
     this.openedPopup.mInput = AutoCompleteResultView;
-    // Temporarily increase the maxRows as we don't want to show
-    // the scrollbar in login or form autofill popups.
-    if (
-      resultStyles.size &&
-      (resultStyles.has("autofill") || resultStyles.has("loginsFooter"))
-    ) {
-      this.openedPopup._normalMaxRows = this.openedPopup.maxRows;
-      this.openedPopup.mInput.maxRows = 10;
-    }
     browser.constrainPopup(this.openedPopup);
     this.openedPopup.addEventListener("popuphidden", this);
     this.openedPopup.addEventListener("popupshowing", this);
@@ -410,84 +324,26 @@ export class AutoCompleteParent extends JSWindowActorParent {
     );
     this.openedPopup.invalidate();
     this.openedPopup.selectedIndex = selectedIndex;
-    this.#recordDropdownShown(
-      results,
-      inputElementIdentifier
-        ? `${inputElementIdentifier.browsingContextId}|${inputElementIdentifier.id}`
-        : null
-    );
-
-    // This is a temporary solution. We should replace it with
-    // proper meta information about the popup once such field
-    // becomes available.
-    let isCreditCard = results.some(result =>
-      result?.comment?.includes("cc-number")
-    );
-
-    if (isCreditCard) {
-      this.delayPopupInput();
-    }
+    this.#recordDropdownShown(results);
   }
 
   /**
    * @param {object[]} results - Non-empty array of autocomplete results.
-   * @param {?string} inputKey - The input the dropdown is shown for.
    */
-  #recordDropdownShown(results, inputKey) {
-    const reopenedAfterRemoval =
-      Boolean(inputKey) && this.#pendingRemoval?.inputKey === inputKey;
+  #recordDropdownShown(results) {
     this.#dropdownCloseReason = null;
-    this.#dropdownInputKey = inputKey;
-    this.#dropdownFlowId = reopenedAfterRemoval
-      ? this.#pendingRemoval.flowId
-      : Services.uuid.generateUUID().toString();
-    this.#clearPendingRemoval();
+    this.#dropdownFlowId = Services.uuid.generateUUID().toString();
 
-    let recordType = null;
-    for (const result of results) {
-      try {
-        recordType = getSavedRecordType(
-          result.style,
-          JSON.parse(result.comment || "{}")
-        );
-      } catch (ex) {
-        // Non-saved-record results (e.g. plain history suggestions) can
-        // have a non-JSON comment; they're never a saved record type.
-        continue;
-      }
-      if (recordType) {
-        break;
-      }
-    }
+    const recordType = results.some(result => result.style == "fromhistory")
+      ? "formhistory"
+      : null;
     this.#dropdownRecordType = recordType;
     if (recordType) {
       Glean.autocomplete.dropdownShown.record({
         record_type: recordType,
         flow_id: this.#dropdownFlowId,
-        reopened_after_removal: reopenedAfterRemoval,
       });
     }
-  }
-
-  #clearPendingRemoval() {
-    lazy.clearTimeout(this.#pendingRemovalTimer);
-    this.#pendingRemovalTimer = null;
-    this.#pendingRemoval = null;
-  }
-
-  #onRemovalSettled(pending) {
-    if (this.#pendingRemoval != pending) {
-      return;
-    }
-    if (this.openedPopup) {
-      this.#clearPendingRemoval();
-      return;
-    }
-    this.#pendingRemovalTimer = lazy.setTimeout(() => {
-      if (this.#pendingRemoval == pending) {
-        this.#clearPendingRemoval();
-      }
-    }, REMOVAL_REOPEN_TIMEOUT_MS);
   }
 
   invalidate(results) {
@@ -502,16 +358,10 @@ export class AutoCompleteParent extends JSWindowActorParent {
       if (!this.#dropdownCloseReason) {
         this.#dropdownCloseReason = "typed_through";
       }
-      this.#closingForEmptyResults = true;
-      try {
-        this.closePopup();
-      } finally {
-        this.#closingForEmptyResults = false;
-      }
+      this.closePopup();
     } else {
       AutoCompleteResultView.setResults(this, results);
       this.openedPopup.invalidate();
-      this.#notifyAutoCompletePopupUpdated();
     }
   }
 
@@ -560,28 +410,17 @@ export class AutoCompleteParent extends JSWindowActorParent {
       }
 
       case "AutoComplete:MaybeOpenPopup": {
-        let {
-          results,
-          rect,
-          dir,
-          isDarkBackground,
-          inputElementIdentifier,
-
-          selectedIndex,
-        } = message.data;
+        let { results, rect, dir, isDarkBackground, selectedIndex } =
+          message.data;
         this.showPopupWithResults({
           results,
           rect,
           dir,
           isDarkBackground,
           selectedIndex,
-          inputElementIdentifier,
         });
         this.notifyListeners();
 
-        this.notifyAutoCompletePopupOpened(
-          JSON.stringify(inputElementIdentifier)
-        );
         break;
       }
 
@@ -597,49 +436,15 @@ export class AutoCompleteParent extends JSWindowActorParent {
       }
 
       case "AutoComplete:StartSearch": {
-        const { searchString, data } = message.data;
-        const result = await this.#startSearch(searchString, data);
-        return Promise.resolve(result);
+        const { searchString, options } = message.data;
+        return this.browsingContext.currentWindowGlobal
+          .getActor("FormHistory")
+          .searchAutoCompleteEntries(searchString, options);
       }
     }
     // Returning false to pacify ESLint, but this return value is
     // ignored by the messaging infrastructure.
     return false;
-  }
-
-  // Imposes a brief period during which the popup will not respond to
-  // a click, so as to reduce the chances of a successful clickjacking
-  // attempt
-  delayPopupInput() {
-    if (!this.openedPopup) {
-      return;
-    }
-    const popupDelay = Services.prefs.getIntPref(PREF_SECURITY_DELAY);
-
-    // Mochitests set this to 0, and many will fail on integration
-    // if we make the popup items inactive, even briefly.
-    if (!popupDelay) {
-      return;
-    }
-
-    const items = Array.from(
-      this.openedPopup.getElementsByTagName("richlistitem")
-    );
-    items.forEach(item => (item.disabled = true));
-
-    let timerId;
-    const delay = () => {
-      if (timerId) {
-        lazy.clearTimeout(timerId);
-      }
-      timerId = lazy.setTimeout(() => {
-        items.forEach(item => (item.disabled = false));
-        this.openedPopup?.removeEventListener("click", delay);
-      }, popupDelay);
-    };
-
-    this.openedPopup.addEventListener("click", delay);
-    delay();
   }
 
   notifyListeners() {
@@ -671,158 +476,17 @@ export class AutoCompleteParent extends JSWindowActorParent {
     }
   }
 
-  #AUTOCOMPLETE_PROVIDERS = ["FormHistory"];
-
-  /**
-   * Search across multiple module to gather autocomplete entries for a given search string.
-   *
-   * @param {string} searchString
-   *                 The input string used to query autocomplete entries across different
-   *                 autocomplete providers.
-   * @param {Array<object>} providers
-   *                        An array of objects where each object has a `name` used to identify the actor
-   *                        name of the provider and `options` that are passed to the `searchAutoCompleteEntries`
-   *                        method of the actor.
-   * @returns {Array<object>} An array of results objects with `name` of the provider and `entries`
-   *          that are returned from the provider module's `searchAutoCompleteEntries` method.
-   */
-  async #startSearch(searchString, providers) {
-    for (const name of this.#AUTOCOMPLETE_PROVIDERS) {
-      const provider = providers.find(p => p.actorName == name);
-      if (!provider) {
-        continue;
-      }
-      const { actorName, options } = provider;
-      const actor =
-        this.browsingContext.currentWindowGlobal.getActor(actorName);
-      const entries = await actor?.searchAutoCompleteEntries(
-        searchString,
-        options
-      );
-
-      // We have not yet supported showing autocomplete entries from multiple providers,
-      if (entries) {
-        return [{ actorName, ...entries }];
-      }
-    }
-    return [];
-  }
-
-  stopSearch() {}
-
   #getActorForMessage(message) {
     const name = message.startsWith("FormHistory:") ? "FormHistory" : undefined;
     return this.browsingContext.currentWindowGlobal.getActor(name);
   }
 
   /**
-   * When an autocomplete popup is opened, we notify all the autocomplete
-   * entry providers that have an entry displayed in this popup.
+   * Dispatch a selected entry or its delete action to FormHistory.
    *
-   * @param {ElementIdentifier} elementId The element with which the autocomplete popup is associated
+   * @param {boolean} secondary Whether to dispatch the entry's delete action.
    */
-  notifyAutoCompletePopupOpened(elementId) {
-    const actors = new Set();
-    for (const result of AutoCompleteResultView.results) {
-      try {
-        const { fillMessageName } = JSON.parse(result.comment);
-        if (!fillMessageName) {
-          continue;
-        }
-
-        actors.add(this.#getActorForMessage(fillMessageName));
-      } catch {}
-    }
-
-    for (const actor of actors) {
-      actor.onAutoCompletePopupOpened?.(elementId);
-    }
-  }
-
-  /**
-   * Notifies displayed entry providers after an open popup is updated.
-   */
-  #notifyAutoCompletePopupUpdated() {
-    const actors = new Set();
-    for (const result of AutoCompleteResultView.results) {
-      try {
-        const { fillMessageName } = JSON.parse(result.comment);
-        if (!fillMessageName) {
-          continue;
-        }
-
-        actors.add(this.#getActorForMessage(fillMessageName));
-      } catch {}
-    }
-
-    for (const actor of actors) {
-      actor.onAutoCompletePopupUpdated?.();
-    }
-  }
-
-  /**
-   * Clear the autocomplete preview
-   */
-  clearAutoCompletePreview() {
-    const entry = this.#previewedEntry;
-    this.#previewedEntry = null;
-    entry?.actor?.onAutoCompleteEntryClearPreview?.(
-      entry.fillMessageName,
-      entry.fillMessageData
-    );
-  }
-
-  /**
-   * Show the autocomplete preview for the current selected entry.
-   */
-  previewAutoCompleteEntry() {
-    const selectedIndex = this.openedPopup?.selectedIndex;
-    const result = AutoCompleteResultView.results[selectedIndex];
-    if (!result) {
-      return;
-    }
-
-    const { fillMessageName, fillMessageData } = JSON.parse(
-      result.comment || "{}"
-    );
-    const actor = fillMessageName
-      ? this.#getActorForMessage(fillMessageName)
-      : null;
-
-    // A provider only drops its preview when another of its own entries is
-    // previewed, so an entry belonging to a different provider (such as the
-    // Smart Form Fill row) has to drop the previous preview here.
-    if (this.#previewedEntry?.actor != actor) {
-      this.clearAutoCompletePreview();
-    }
-
-    if (!actor) {
-      return;
-    }
-
-    this.#previewedEntry = { actor, fillMessageName, fillMessageData };
-    actor.onAutoCompleteEntryHovered?.(fillMessageName, fillMessageData);
-  }
-
-  /**
-   * When an autocomplete entry is selected, notify the actor that provides the
-   * entry. The same path handles an entry's secondary action (such as the edit
-   * button shown next to a saved login): when `secondary` is true we dispatch
-   * the message declared by the entry's `secondaryAction` instead of its
-   * primary fill message. When the secondary action is a menu, `actionIndex`
-   * selects which of its `actions` to dispatch. An action that declares no
-   * `fillMessageName` dispatches nothing.
-   *
-   * A secondary action on a saved record is recorded in telemetry, with the
-   * record type inferred from the result and the action's `type`. The
-   * provider also receives the dropdown's flow id as `{ flowId }`, and a
-   * "delete" action keeps that flow id for the dropdown it reopens.
-   *
-   * @param {boolean} secondary Whether to dispatch the entry's secondary action.
-   * @param {number} [actionIndex] Which secondary menu action to dispatch;
-   *   omitted for a single (non-menu) secondary action.
-   */
-  selectAutoCompleteEntry(secondary = false, actionIndex) {
+  selectAutoCompleteEntry(secondary = false) {
     const selectedIndex = this.openedPopup?.selectedIndex;
     const result = AutoCompleteResultView.results[selectedIndex];
     if (!result) {
@@ -843,14 +507,9 @@ export class AutoCompleteParent extends JSWindowActorParent {
     if (!secondary) {
       entry = parsedComment;
     } else {
-      const secondaryAction = parsedComment.secondaryAction ?? {};
-      if (actionIndex === undefined) {
-        entry = secondaryAction;
-      } else {
-        entry = secondaryAction.actions?.[actionIndex] ?? {};
-      }
+      entry = parsedComment.secondaryAction ?? {};
 
-      const recordType = getSavedRecordType(result.style, parsedComment);
+      const recordType = result.style == "fromhistory" ? "formhistory" : null;
       if (recordType && entry.type) {
         Glean.autocomplete.recordInteraction.record({
           record_type: recordType,
@@ -865,23 +524,8 @@ export class AutoCompleteParent extends JSWindowActorParent {
       return;
     }
 
-    const flowId = this.#dropdownFlowId ?? "";
-    let pending = null;
-    if (secondary && entry.type == "delete" && this.#dropdownFlowId) {
-      this.#clearPendingRemoval();
-      pending = { flowId, inputKey: this.#dropdownInputKey };
-      this.#pendingRemoval = pending;
-    }
-
     const actor = this.#getActorForMessage(fillMessageName);
-    const selected = actor?.onAutoCompleteEntrySelected?.(
-      fillMessageName,
-      fillMessageData,
-      { flowId }
-    );
-    if (pending) {
-      Promise.resolve(selected).finally(() => this.#onRemovalSettled(pending));
-    }
+    actor?.onAutoCompleteEntrySelected?.(fillMessageName, fillMessageData);
   }
 
   /**

@@ -6145,8 +6145,7 @@ interface GleanImpl {
 
   autocomplete: {
     dropdownClosed: GleanEventWithExtras<{ close_reason?: string, flow_id?: string, record_type?: string }>;
-    dropdownShown: GleanEventWithExtras<{ flow_id?: string, record_type?: string, reopened_after_removal?: string|boolean }>;
-    recordDialogInteraction: GleanEventWithExtras<{ flow_id?: string, interaction_type?: string, record_type?: string, update_type?: string }>;
+    dropdownShown: GleanEventWithExtras<{ flow_id?: string, record_type?: string }>;
     recordInteraction: GleanEventWithExtras<{ flow_id?: string, interaction_type?: string, record_type?: string }>;
   }
 

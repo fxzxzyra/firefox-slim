@@ -7,8 +7,6 @@
 // This is loaded into all XUL windows. Wrap in a block to prevent
 // leaking to window scope.
 {
-
-
   MozElements.MozAutocompleteRichlistitem = class MozAutocompleteRichlistitem extends (
     MozElements.MozRichlistitem
   ) {
@@ -511,12 +509,6 @@
     [Ci.nsIDOMXULSelectControlItemElement]
   );
 
-
-
-
-
-
-
   class MozAutocompleteTwoLineRichlistitem extends MozElements.MozRichlistitem {
     connectedCallback() {
       if (this.delayConnectedCallback()) {
@@ -581,8 +573,6 @@
     handleOverUnderflow() {}
   }
 
-
-
   // This type has an action that is triggered when activated. The comment
   // for that result should contain a fillMessageName which is the message to send.
   class MozAutocompleteActionRichlistitem extends MozAutocompleteTwoLineRichlistitem {
@@ -619,24 +609,12 @@
 
     set selected(val) {
       this.toggleAttribute("selected", val);
-
-      setTimeout(() => {
-        const { AutoCompleteParent } = ChromeUtils.importESModule(
-          "moz-src:///toolkit/actors/AutoCompleteParent.sys.mjs"
-        );
-        const actor = AutoCompleteParent.getCurrentActor();
-        actor?.previewAutoCompleteEntry();
-      }, 0);
     }
 
     get selected() {
       return this.hasAttribute("selected");
     }
   }
-
-
-
-
 
   customElements.define(
     "autocomplete-richlistitem",
@@ -645,10 +623,6 @@
       extends: "richlistitem",
     }
   );
-
-
-
-
 
   customElements.define(
     "autocomplete-two-line-richlistitem",
@@ -666,8 +640,6 @@
     }
   );
 
-
-
   customElements.define(
     "autocomplete-action-richlistitem",
     MozAutocompleteActionRichlistitem,
@@ -675,10 +647,4 @@
       extends: "richlistitem",
     }
   );
-
-
-
-
-
-
 }

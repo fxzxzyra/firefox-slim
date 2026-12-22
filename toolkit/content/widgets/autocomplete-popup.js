@@ -115,7 +115,6 @@
                 // it stays selected while nothing is visually highlighted.
                 if (item.localName == "richlistbox") {
                   if (this.richlistbox.hasAttribute("pointerselected")) {
-                    lazy.AutoCompleteParent.getCurrentActor()?.clearAutoCompletePreview();
                     this.mousedOverIndex = -1;
                     this._setSelectedIndex(-1, false, true);
                   }
@@ -138,7 +137,6 @@
                   this.richlistbox.hasAttribute("pointerselected") &&
                   !this.richlistbox.contains(event.relatedTarget)
                 ) {
-                  lazy.AutoCompleteParent.getCurrentActor()?.clearAutoCompletePreview();
                   this.mousedOverIndex = -1;
                   this._setSelectedIndex(-1, false, true);
                 }
@@ -225,10 +223,6 @@
         if (selectedItem) {
           selectedItem.subfocused = false;
         }
-      }
-
-      if (changed && (selectedItem || prevSelectedItem)) {
-        lazy.AutoCompleteParent.getCurrentActor()?.previewAutoCompleteEntry();
       }
 
       // Since ensureElementIsVisible may cause an expensive Layout flush,
@@ -479,27 +473,6 @@
       return item;
     }
 
-    // Importable-login results reuse legacy Fluent strings whose value embeds
-    // <div data-l10n-name="line1/line2"> markup; split it into the row item's
-    // label and description.
-    async _localizeRowLabel(row, { id, args }) {
-      MozXULElement.insertFTLIfNeeded("toolkit/main-window/autocomplete.ftl");
-      const value = await document.l10n.formatValue(id, args);
-      const parsed = new DOMParser().parseFromString(value, "text/html");
-      const line1 = parsed.querySelector('[data-l10n-name="line1"]');
-      const line2 = parsed.querySelector('[data-l10n-name="line2"]');
-      row.label = (line1 ?? parsed.body).textContent;
-      row.description = line2?.textContent ?? null;
-    }
-
-    _closeSecondaryActionMenus() {
-      for (const rowItem of this.richlistbox.querySelectorAll(
-        "autocomplete-row-item"
-      )) {
-        rowItem.closeActionsMenu();
-      }
-    }
-
     _appendAutocompleteResults() {
       const controller = this.mInput.controller;
       const matchCount = this.matchCount;
@@ -533,53 +506,26 @@
         const row = item.querySelector("autocomplete-row-item");
 
         if (row) {
-          if (parsedComment?.l10n) {
-            this._localizeRowLabel(row, parsedComment.l10n);
-          } else {
-            row.label = label;
-            row.description = parsedComment?.secondary ?? null;
-          }
+          row.label = label;
+          row.description = parsedComment?.secondary ?? null;
           row.icon = parsedComment?.icon ?? image;
           row.value = value;
           const secondaryAction = parsedComment?.secondaryAction;
-          let secondary = null;
-          if (secondaryAction) {
-            secondary = {
-              type: secondaryAction.type,
-              label: secondaryAction.label,
-              tooltip: secondaryAction.tooltip,
-            };
-            // Route each secondary action back to its provider through the
-            // parent actor, identifying a menu action by its index (a single
-            // action omits it).
-            const activateAction = actionIndex => () =>
-              lazy.AutoCompleteParent.getCurrentActor()?.selectAutoCompleteEntry(
-                true,
-                actionIndex
-              );
-            if (secondaryAction.actions) {
-              secondary.actions = secondaryAction.actions.map(
-                ({ label }, index) => ({
-                  label,
-                  action: activateAction(index),
-                })
-              );
-            } else {
-              secondary.action = activateAction();
-            }
-          }
-          row.actions = { primary: () => {}, secondary };
-          // Rows are reused between searches, so close any actions menu left
-          // open by the entry that previously occupied this row.
-          row.closeActionsMenu();
+          row.secondaryAction = secondaryAction
+            ? {
+                label: secondaryAction.label,
+                tooltip: secondaryAction.tooltip,
+                action: () =>
+                  lazy.AutoCompleteParent.getCurrentActor()?.selectAutoCompleteEntry(
+                    true
+                  ),
+              }
+            : null;
         }
 
         item.setAttribute("dir", this.style.direction);
         item.setAttribute("originaltype", style);
-        item.toggleAttribute(
-          "footer",
-          ["action", "loginsFooter"].includes(style)
-        );
+        item.toggleAttribute("footer", style == "action");
 
         if (parsedComment?.ariaLabel) {
           item.setAttribute("aria-label", parsedComment.ariaLabel);
@@ -587,11 +533,6 @@
           item.removeAttribute("aria-label");
         }
 
-        if (parsedComment?.type) {
-          item.setAttribute("type", parsedComment.type);
-        } else {
-          item.removeAttribute("type");
-        }
         item.collapsed = false;
 
         this._currentIndex++;
@@ -648,7 +589,7 @@
       }
       if (focused && this.mPopupOpen && this.richlistbox.selectedItem) {
         this.richlistbox.ensureElementIsVisible(this.richlistbox.selectedItem);
-        const label = rowItem?.actions?.secondary?.label;
+        const label = rowItem?.secondaryAction?.label;
         if (label) {
           window.A11yUtils?.announce({ raw: label });
         }
@@ -656,7 +597,7 @@
     }
 
     navigateSecondaryAction(reverse) {
-      if (!this._selectedRowItem?.actions?.secondary) {
+      if (!this._selectedRowItem?.secondaryAction) {
         return false;
       }
 
@@ -681,9 +622,8 @@
         return false;
       }
       const rowItem = this._selectedRowItem;
-      if (!rowItem?.activateSecondaryAction()) {
-        this._setSecondaryActionFocused(false);
-      }
+      rowItem?.activateSecondaryAction();
+      this._setSecondaryActionFocused(false);
       return true;
     }
 
@@ -706,8 +646,7 @@
     }
 
     setListeners() {
-      // Popups nested inside this panel (such as a row's secondary action menu)
-      // bubble their own popup events up to here, so only react to our own.
+      // Only handle events for this popup.
       const isOwnEvent = event => event.target == this;
 
       this.addEventListener("popupshowing", event => {
@@ -741,7 +680,6 @@
           return;
         }
 
-        this._closeSecondaryActionMenus();
         var isListActive = true;
         if (this.selectedIndex == -1) {
           isListActive = false;

@@ -15,94 +15,18 @@ class AutocompleteRowItem extends MozLitElement {
     description: { type: String, fluent: true },
     value: { type: String },
     icon: { type: String },
-    actions: { type: Object },
+    secondaryAction: { type: Object },
     selected: { type: Boolean, reflect: true },
     pointerselected: { type: Boolean, reflect: true },
     subfocused: { type: Boolean, reflect: true },
-    menuopen: { type: Boolean, reflect: true },
   };
 
-  #actionsMenu = null;
-
-  #openActionsMenu(anchor, actions) {
-    const panel = this.closest("panel");
-    if (!panel) {
-      return false;
-    }
-
-    const XUL_NS =
-      "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
-
-    const menupopup = document.createElementNS(XUL_NS, "menupopup");
-    menupopup.setAttribute("aria-label", this.actions.secondary.label);
-
-    const richlistbox = panel.richlistbox;
-    const selectedIndex = richlistbox?.selectedIndex;
-
-    for (const { label, action } of actions) {
-      const menuitem = document.createElementNS(XUL_NS, "menuitem");
-      menuitem.setAttribute("label", label);
-      menuitem.setAttribute("closemenu", "single");
-      menuitem.addEventListener("command", () => {
-        if (richlistbox && richlistbox.selectedIndex != selectedIndex) {
-          richlistbox.selectedIndex = selectedIndex;
-        }
-        action();
-      });
-      menupopup.appendChild(menuitem);
-    }
-
-    this.#actionsMenu = menupopup;
-    this.menuopen = true;
-    menupopup.addEventListener("popuphiding", () => {
-      this.#actionsMenu = null;
-      this.menuopen = false;
-      menupopup.remove();
-    });
-
-    panel.appendChild(menupopup);
-    menupopup.openPopup(anchor, "after_start");
-    return true;
-  }
-
-  closeActionsMenu() {
-    this.#actionsMenu?.hidePopup();
-    this.menuopen = false;
-  }
-
-  getSecondaryActionItemIcon(type) {
-    switch (type) {
-      case "edit":
-        return "chrome://global/skin/icons/edit.svg";
-      case "menupopup":
-        return "chrome://global/skin/icons/more.svg";
-      case "delete":
-        return "chrome://global/skin/icons/delete.svg";
-      default:
-        return "chrome://global/skin/icons/settings.svg";
-    }
-  }
-
   activateSecondaryAction() {
-    const { action, actions } = this.actions?.secondary ?? {};
-    if (action) {
-      action();
-      return false;
-    }
-    if (actions) {
-      const button = this.shadowRoot.querySelector(
-        "moz-button.secondary-action"
-      );
-      return this.#openActionsMenu(button, actions);
-    }
-    return false;
+    this.secondaryAction?.action();
   }
 
   renderSecondaryActionButton() {
-    const { type, action, actions, label, tooltip } = this.actions.secondary;
-    if (!action && !actions) {
-      return "";
-    }
+    const { label, tooltip } = this.secondaryAction;
 
     const stopMouseEvents = e => e.stopPropagation();
     const onMouseDown = e => {
@@ -124,9 +48,7 @@ class AutocompleteRowItem extends MozLitElement {
       type="icon ghost"
       title=${ifDefined(tooltip ?? label)}
       .ariaLabel=${tooltip ? label : null}
-      .ariaHasPopup=${actions ? "menu" : null}
-      .ariaExpanded=${actions ? String(!!this.menuopen) : null}
-      .iconSrc=${this.getSecondaryActionItemIcon(type)}
+      .iconSrc=${"chrome://global/skin/icons/delete.svg"}
       class="secondary-action"
     ></moz-button>`;
   }
@@ -144,15 +66,13 @@ class AutocompleteRowItem extends MozLitElement {
         rel="stylesheet"
         href="chrome://global/content/autocomplete-row-item/autocomplete-row-item.css"
       />
-      <div @click=${this.actions?.primary} class="row-item">
+      <div class="row-item">
         ${when(
           this.icon,
           () => html`<img role="presentation" class="icon" src=${this.icon} />`
         )}
         <div class="labels-container">${this.renderLabels()}</div>
-        ${when(this.actions?.secondary, () =>
-          this.renderSecondaryActionButton()
-        )}
+        ${when(this.secondaryAction, () => this.renderSecondaryActionButton())}
       </div>
     `;
   }

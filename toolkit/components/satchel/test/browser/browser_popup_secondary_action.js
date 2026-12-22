@@ -12,13 +12,28 @@ const URL = `data:text/html,<input type="text" name="field1">`;
 async function withFormHistoryPopup(
   task,
   values = ["value1", "value2"],
-  searchString = ""
+  searchString = "",
+  datalistValues = []
 ) {
   await BrowserTestUtils.withNewTab({ gBrowser, url: URL }, async browser => {
     const {
       autoCompletePopup,
       autoCompletePopup: { richlistbox: itemsBox },
     } = browser;
+
+    if (datalistValues.length) {
+      await SpecialPowers.spawn(browser, [datalistValues], values => {
+        const list = content.document.createElement("datalist");
+        list.id = "choices";
+        for (const value of values) {
+          const option = content.document.createElement("option");
+          option.value = value;
+          list.appendChild(option);
+        }
+        content.document.body.appendChild(list);
+        content.document.querySelector("input").setAttribute("list", list.id);
+      });
+    }
 
     await FormHistory.update([
       { op: "remove" },
@@ -78,14 +93,10 @@ async function selectRowAndGetTrashButton(browser, itemsBox, index) {
 add_task(async function test_no_secondary_action_when_pref_disabled() {
   await SpecialPowers.pushPrefEnv({ set: [[PREF, false]] });
   await withFormHistoryPopup(async (browser, autoCompletePopup, itemsBox) => {
-    const rowItem = getRowItem(itemsBox, 0);
-    Assert.equal(
-      rowItem.actions.secondary,
-      null,
-      "Form history rows have no secondary action when the pref is off"
-    );
     Assert.ok(
-      !rowItem.shadowRoot.querySelector("moz-button.secondary-action"),
+      !getRowItem(itemsBox, 0).shadowRoot.querySelector(
+        "moz-button.secondary-action"
+      ),
       "No secondary action button is rendered"
     );
   });
@@ -109,15 +120,6 @@ add_task(async function test_trash_button_when_pref_enabled() {
     );
 
     const rowItem = getRowItem(itemsBox, 0);
-    Assert.equal(
-      rowItem.actions.secondary.type,
-      "delete",
-      "Form history rows show a delete secondary action when the pref is on"
-    );
-    Assert.ok(
-      !rowItem.actions.secondary.actions,
-      "The trash is a single action, not a flyout"
-    );
 
     const button = rowItem.shadowRoot.querySelector(
       "moz-button.secondary-action"
@@ -542,3 +544,51 @@ add_task(async function test_removal_is_not_served_from_the_search_cache() {
   );
   await SpecialPowers.popPrefEnv();
 });
+
+add_task(
+  async function test_history_removal_leaves_datalist_selection_available() {
+    await SpecialPowers.pushPrefEnv({ set: [[PREF, true]] });
+    try {
+      await withFormHistoryPopup(
+        async (browser, autoCompletePopup, itemsBox) => {
+          const button = await selectRowAndGetTrashButton(browser, itemsBox, 0);
+          EventUtils.synthesizeMouseAtCenter(button, {});
+          await TestUtils.waitForCondition(
+            async () => !(await countEntries("saved-value")),
+            "the selected history entry is deleted"
+          );
+          await TestUtils.waitForCondition(
+            () => autoCompletePopup.matchCount == 1,
+            "the datalist suggestion remains available"
+          );
+          await TestUtils.waitForCondition(
+            () => getRowItem(itemsBox, 0).value == "local-option",
+            "the remaining row displays the datalist suggestion"
+          );
+          const rowItem = getRowItem(itemsBox, 0);
+          await rowItem.updateComplete;
+          Assert.ok(
+            !rowItem.shadowRoot.querySelector("moz-button.secondary-action"),
+            "the datalist suggestion has no history deletion button"
+          );
+          if (autoCompletePopup.selectedIndex != 0) {
+            await BrowserTestUtils.synthesizeKey("VK_DOWN", {}, browser);
+          }
+          await BrowserTestUtils.synthesizeKey("VK_RETURN", {}, browser);
+          await TestUtils.waitForCondition(() => !autoCompletePopup.popupOpen);
+          const value = await SpecialPowers.spawn(
+            browser,
+            [],
+            () => content.document.querySelector("input").value
+          );
+          Assert.equal(value, "local-option");
+        },
+        ["saved-value"],
+        "",
+        ["local-option"]
+      );
+    } finally {
+      await SpecialPowers.popPrefEnv();
+    }
+  }
+);

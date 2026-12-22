@@ -65,101 +65,36 @@ Here is an example code flow for a field on a web page:
 1. The user focuses an \<input> text field. The form controller nsFormFillController looks to see if this is a password field. If not, it does some initialization to be ready for an autocomplete popup that could appear when the field is modified. This is done in {searchfox}`nsFormFillController::MaybeStartControllingInput <toolkit/components/satchel/nsFormFillController.cpp>`. If the field is a password field, the popup can appear directly on focus.
 2. The user types into the field. The form controller calls into the autocomplete {searchfox}`nsAutocompleteController::HandleText <toolkit/components/autocomplete/nsAutoCompleteController.cpp>` method to determine when and how the popup should appear based on what was entered into the field. Note that the popup may already be visible and the user is continuing to type and further refine the results.
 3. The autocomplete controller looks for a search component of the form `@mozilla.org/autocomplete/search;1?name=AAA` as described above. For web page form fill, this is back to the nsFormFillController which redirects to the AutoCompleteChild actor.
-4. The AutoCompleteChild actor looks for a provider for the input field. Search providers are described in more detail in the {ref}`section on child actors<childactor>`. The provider is an object which is able to perform a search for autcomplete results and return them.
+4. The AutoCompleteChild actor delegates the field search and result conversion to FormHistoryChild, as described in the {ref}`section on child actors<childactor>`.
 5. The search results are supplied to the listener passed to {searchfox}`nsIAutoCompleteSearch::StartSearch <toolkit/components/autocomplete/nsIAutoCompleteSearch.idl>`. This listener is the autocomplete controller `nsAutocompleteController` which takes the results and uses them to display an autocomplete popup if needed.
 
 To summarize, if you wish to modify the events which cause an autocomplete popup to show, you would need to modify the {searchfox}`autocomplete-input.js <toolkit/content/widgets/autocomplete-input.js>` for browser UI and the {searchfox}`nsFormController <toolkit/components/satchel/nsFormFillController.cpp>` for web page fields. The {searchfox}`nsAutocompleteController <toolkit/components/autocomplete/nsAutoCompleteController.cpp>` contains code which is shared between both.
 
-## Autocomplete Types in Web Pages (Form Fill)
+## Autocomplete in Web Pages
 
-For autocomplete in fields in web pages, there are three implementations in use today:
+The `FormHistory` actor pair supplies saved input history and local `<datalist>` suggestions:
 
-- Login Manager, used for passwords.
-- Form Autofill, used for addresses and credit cards.
-- Form History, used as a default autocomplete for other types of fields. It also handles the \<datalist> if there is one assigned to an input field.
-
-Each of these is implemented by a pair of actors, one in each process.
-
-There is an actor pair for each of these three types:
-
-`Login Manager`:
-: - {searchfox}`toolkit/components/passwordmgr/LoginManagerChild.sys.mjs`
-
-- {searchfox}`toolkit/components/passwordmgr/LoginManagerParent.sys.mjs`
-
-`Form Autofill`:
-: - {searchfox}`toolkit/components/formautofill/FormAutofillChild.sys.mjs`
-
-- {searchfox}`toolkit/components/formautofill/FormAutofillParent.sys.mjs`
-
-`Form History`:
-: - {searchfox}`toolkit/components/satchel/FormHistoryChild.sys.mjs`
-
+- {searchfox}`toolkit/components/satchel/FormHistoryChild.sys.mjs`
 - {searchfox}`toolkit/components/satchel/FormHistoryParent.sys.mjs`
 
-There is also a fourth more general actor pair used for the autocomplete system itself:
+For fields requesting WebAuthn credentials, the parent also obtains suggestions from `WebAuthnFeature`. Password fields and fields that previously held passwords are excluded from stored form history.
 
-`AutoComplete`:
-: - {searchfox}`toolkit/actors/AutoCompleteChild.sys.mjs`
+The `AutoComplete` actor pair connects these results to the browser-process popup:
 
+- {searchfox}`toolkit/actors/AutoCompleteChild.sys.mjs`
 - {searchfox}`toolkit/actors/AutoCompleteParent.sys.mjs`
-
-Since the autocomplete UI widgets for the popup only appear in the browser process, this last set of actors are used to abstract this out so that the autocomplete system can operate as if it was in the same process.
-
-While support for other types of autocomplete for web pages can be added, in practice over time, some features have been hard-coded so only the three types of autocomplete above work directly. However, it would be simple to add other types or make support more general again.
 
 (childactor)=
 
 ## Child Actor
 
-The specifics of each autocomplete are handled by an autcomplete provider, managed by the autocomplete child actor `AutoCompleteChild`. Each provider is able to handle autocomplete for a particular form field.
+`AutoCompleteChild` asks `FormHistoryChild.shouldSearchForAutoComplete(input)` whether the field requires a parent-process query. The child supplies field and credential metadata through `getAutoCompleteSearchOption(input)`.
 
-A custom provider may be specified by calling `markAsAutoCompletableField(input, provider)` to associate a provider with a particular form element. Multiple providers can be added for each element. However, currently there are only three types of autocomplete providers that exist, as listed above.
-
-These providers are implemented by the child actor. For example, the form autofill provider is implemented by the `FormAutofillChild` actor. Form autofill adds a custom provider for an input field if it believes the field is an address or credit card field.
-
-However, the other two are actually supplied by default by the `AutoCompleteChild` child actor, and are included in addition to any custom providers. If the field is a password field, or has been a password field in the past, the child autocomplete actor adds a default provider to handle logins called "LoginManager", which corresponds to the `LoginManagerChild` actor. For form history for all input fields, the "FormHistory" provider is used, corresponding to the `FormHistoryChild` actor.
-
-When multiple providers are used, they are currently searched according to a priority, the order of which is
-hard-coded in the `AUTOCOMPLETE_PROVIDERS` constant within {searchfox}`toolkit/actors/AutoCompleteParent.sys.mjs`.
-
-The provider has three important functions defined:
-
-:::{container}
-Child Actor interface:
-
-`shouldSearchForAutoComplete(input)`
-
-: Should return true if the provider can provide search results for the given input field. This is where the provider might disable autocomplete if the field is of the wrong type or if a user preference is disabled.
-
-`getAutoCompleteSearchOption(input, string)`
-
-: Used to retrieve any options or information from the form on the page that are specific to the search.
-
-`searchResultToAutoCompleteResult(string, input, results)`
-
-: Convert the search results for display in the autocomplete popup. This happens after the search for results is complete and will be described later. This function returns objects which implement the `nsIAutoCompleteResult` interface.
-:::
+`FormHistoryChild.searchResultToAutoCompleteResult(searchString, input, records)` combines returned records with local datalist options and produces an `nsIAutoCompleteResult`. Local options remain available when no history query is needed or the query fails. `stopSearch()` prevents canceled requests from notifying the autocomplete controller when their replies arrive.
 
 ## Parent Actor
 
-While the search provider implements some functionality for autocomplete in the child process, it is the parent actor which performs the actual searching of data using the search term. This way the child process doesn't contain any information that might be private. The search happens by calling the parent actor's `searchAutoCompleteEntries()` function which is done by the parent actor `AutocompleteParent`. This function will return a list of the search results. The results are an array of objects which are then returned back to the child actor / provider again.
-
-:::{container}
-Parent Actor interface:
-
-`searchAutoCompleteEntries(string, options)`
-
-: Given a search string, return a list of search results that match. The options are the same as those returned from calling `getAutoCompleteSearchOption` in the child, described above.
-:::
-
-Each of the three autocomplete types implements the `searchAutoCompleteEntries` function to search for results in a different way. For example the LoginManager looks up passwords that match the current hostname and adds a special item if needed to allow a password to be generated.
-
-The options might be used to further define the search. For example, the login manager actors retrieve the maximum length of the input field (input.maxLength) and use this to calculate the maximum allowable password length for generated passwords.
-
-The `searchAutoCompleteEntries` function returns a list of fairly opaque result objects that it is free to interpret in any way. The child actor / provider takes these results objects, and then passes them to the third of the provider functions `searchResultToAutoCompleteResult`, for formatting. The formatted results implement the `nsIAutoCompleteResult` interface which the autocomplete components can use for display.
-
-Note that if no provider provides a suitable result from its `searchAutoCompleteEntries()` function, `searchResultToAutoCompleteResult` may be called with a null records argument to indicate to display a default item in the popup, for example, a 'no results found' type message. This is really a choice made on a case by case basis -- one could also just return a search result that is formatted to look like an empty results item rather than relying on a default result. For this reason, search results don't necessarily correspond to found items -- some results may correspond to special actions or warning messages. The autocomplete popup has support for formatting result rows in a number of different ways.
+`AutoCompleteParent` forwards the query to `FormHistoryParent.searchAutoCompleteEntries(searchString, options)` in the same browsing context. The parent enforces field eligibility, handles incremental history searches and adds WebAuthn suggestions when requested. The returned record object is passed back to `FormHistoryChild` for conversion.
 
 ## Formatting Results
 

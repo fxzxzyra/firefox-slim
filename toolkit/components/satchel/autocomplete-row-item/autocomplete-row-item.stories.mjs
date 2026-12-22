@@ -7,24 +7,24 @@ import { html } from "lit.all.mjs";
 import "./autocomplete-row-item.mjs";
 
 export default {
-  title: "Domain-specific UI Widgets/Credential Management/Autocomplete",
+  title: "Domain-specific UI Widgets/Form History/Autocomplete",
   component: "autocomplete-row-item",
   argTypes: {
     label: { control: { type: "text" } },
     description: { control: { type: "text" } },
     value: { control: { type: "text" } },
     icon: { control: { type: "text" } },
-    actions: { control: { type: "object" } },
+    secondaryAction: { control: { type: "object" } },
   },
 };
 
-const Template = ({ label, description, value, icon, actions }) => html`
+const Template = ({ label, description, value, icon, secondaryAction }) => html`
   <autocomplete-row-item
     .label=${label}
     .description=${description}
     .value=${value}
     .icon=${icon}
-    .actions=${actions}
+    .secondaryAction=${secondaryAction}
   ></autocomplete-row-item>
 `;
 
@@ -34,22 +34,16 @@ Default.args = {
   description: "From this website",
   value: "example@example.com",
   icon: "chrome://global/skin/icons/defaultFavicon.svg",
-  actions: {
-    primary: () => alert("Primary action!"),
-  },
 };
 
-export const WithSingleSecondaryAction = Template.bind({});
-WithSingleSecondaryAction.args = {
+export const WithDeleteAction = Template.bind({});
+WithDeleteAction.args = {
   label: "example@example.com",
   description: "From this website",
   value: "example@example.com",
   icon: "chrome://global/skin/icons/defaultFavicon.svg",
-  actions: {
-    primary: () => alert("Primary action!"),
-    secondary: {
-      type: "edit",
-      action: () => alert("secondary action"),
-    },
+  secondaryAction: {
+    label: "Delete from form history",
+    action: () => alert("Delete entry"),
   },
 };

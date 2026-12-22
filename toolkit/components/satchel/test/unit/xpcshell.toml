@@ -18,6 +18,8 @@ support-files = [
 
 ["test_async_expire.js"]
 
+["test_autocomplete_actor_search.js"]
+
 ["test_db_access_denied.js"]
 skip-if = [
   "os != 'linux'", # simulates insufficiant file permissions
