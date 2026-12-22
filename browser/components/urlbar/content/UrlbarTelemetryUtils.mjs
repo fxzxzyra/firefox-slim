@@ -550,7 +550,7 @@ export class UrlbarTelemetryUtils {
    * @param {number} [data.viewTime]
    *   The bounce view time in milliseconds.
    * @param {string} data.windowMode
-   *   The window mode: classic, private, or smartwindow.
+   *   The window mode: classic or private.
    * @returns {?{metric: string, eventInfo: object}} The Glean metric name and
    *   the partial event, or null for an unknown method.
    */

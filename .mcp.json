@@ -13,8 +13,6 @@
         "firefox-devtools-mcp",
         "--pref",
         "remote.prefs.recommended=false",
-        "--pref",
-        "browser.smartwindow.enabled=true",
         "--enable-privileged-context",
         "--enable-script"
       ]

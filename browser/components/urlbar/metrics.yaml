@@ -33,7 +33,7 @@ urlbar:
         type: string
       window_mode:
         description: |
-          The window mode: classic, private, or smartwindow.
+          The window mode: classic or private.
         type: string
       interaction:
         description: |
@@ -194,7 +194,7 @@ urlbar:
         type: string
       window_mode:
         description: |
-          The window mode: classic, private, or smartwindow.
+          The window mode: classic or private.
         type: string
       interaction:
         description: |
@@ -319,7 +319,7 @@ urlbar:
         type: string
       window_mode:
         description: |
-          The window mode: classic, private, or smartwindow.
+          The window mode: classic or private.
         type: string
       interaction:
         description: |
