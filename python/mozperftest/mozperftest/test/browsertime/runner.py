@@ -6,11 +6,12 @@ import os
 import pathlib
 import re
 import shutil
+from importlib.resources import files
 from pathlib import Path
 
-from mozperftest.test.browsertime.visualtools import get_dependencies, xvfb
+from mozperftest.test.browsertime.xvfb import xvfb
 from mozperftest.test.noderunner import NodeRunner
-from mozperftest.utils import ON_TRY, get_output_dir, install_package
+from mozperftest.utils import ON_TRY, get_output_dir, install_requirements_file
 
 
 def matches(args, *flags):
@@ -188,13 +189,9 @@ class BrowsertimeRunner(NodeRunner):
         super().setup()
         install_url = self.get_arg("install-url")
 
-        # installing Python deps on the fly
-        visualmetrics = self.get_arg("visualmetrics", False)
-
-        if visualmetrics:
-            # installing Python deps on the fly
-            for dep in get_dependencies():
-                install_package(self.virtualenv_manager, dep, ignore_failure=True)
+        if self.get_arg("visualmetrics", False):
+            requirements = files("mozperftest").joinpath("visualmetrics-requirements.txt")
+            install_requirements_file(self.virtualenv_manager, str(requirements))
 
         # check if the browsertime package has been deployed correctly
         # for this we just check for the browsertime directory presence

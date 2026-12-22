@@ -2,8 +2,10 @@
 import os
 import pathlib
 import random
+import runpy
 import shutil
 import string
+from importlib.resources import files
 from unittest import mock
 
 import mozunit
@@ -69,7 +71,7 @@ def build_mock_open(files_data):
     return m
 
 
-@mock.patch("mozperftest.test.browsertime.runner.install_package")
+@mock.patch("mozperftest.test.browsertime.runner.install_requirements_file")
 @mock.patch(
     "mozperftest.test.noderunner.NodeRunner.verify_node_install", new=lambda x: True
 )
@@ -173,7 +175,7 @@ def test_browsertime_should_reinstall():
         assert btime_layer._should_install()
 
 
-@mock.patch("mozperftest.test.browsertime.runner.install_package")
+@mock.patch("mozperftest.test.browsertime.runner.install_requirements_file")
 @mock.patch(
     "mozperftest.test.noderunner.NodeRunner.verify_node_install", new=lambda x: True
 )
@@ -200,7 +202,7 @@ def test_browser_failed(*mocked):
         b(s(metadata))
 
 
-@mock.patch("mozperftest.test.browsertime.runner.install_package")
+@mock.patch("mozperftest.test.browsertime.runner.install_requirements_file")
 @mock.patch(
     "mozperftest.test.noderunner.NodeRunner.verify_node_install", new=lambda x: True
 )
@@ -232,7 +234,7 @@ def test_browser_desktop(*mocked):
     assert "--firefox.binaryPath" in cmd
 
 
-@mock.patch("mozperftest.test.browsertime.runner.install_package")
+@mock.patch("mozperftest.test.browsertime.runner.install_requirements_file")
 @mock.patch(
     "mozperftest.test.noderunner.NodeRunner.verify_node_install", new=lambda x: True
 )
@@ -271,7 +273,7 @@ def test_add_options():
     assert "two=2" in extra
 
 
-@mock.patch("mozperftest.test.browsertime.runner.install_package")
+@mock.patch("mozperftest.test.browsertime.runner.install_requirements_file")
 @mock.patch(
     "mozperftest.test.noderunner.NodeRunner.verify_node_install", new=lambda x: True
 )
@@ -301,7 +303,7 @@ def test_install_url(*mocked):
     assert mach.run_process.call_count == 1
 
 
-@mock.patch("mozperftest.test.browsertime.runner.install_package")
+@mock.patch("mozperftest.test.browsertime.runner.install_requirements_file")
 @mock.patch(
     "mozperftest.test.noderunner.NodeRunner.verify_node_install", new=lambda x: True
 )
@@ -415,6 +417,79 @@ def test_verify_node_install_invalid(*mocked):
 def test_extract_browser_name():
     args = ["arg1=1", "--arg2=value2", "--browser=me", "--zome"]
     assert extract_browser_name(args) == "me"
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_visual_dependencies_are_installed_together(enabled):
+    _, _, env = get_running_env(browsertime_visualmetrics=enabled)
+    runner = env.get_layer("browsertime")
+    with mock.patch("mozperftest.test.noderunner.NodeRunner.setup"), mock.patch.object(
+        runner, "_should_install", return_value=False
+    ), mock.patch(
+        "mozperftest.test.browsertime.runner.install_requirements_file"
+    ) as install:
+        runner.setup()
+    if enabled:
+        install.assert_called_once()
+        manager, requirements = install.call_args.args
+        assert manager is runner.virtualenv_manager
+        assert pathlib.Path(requirements).is_file()
+        assert not install.call_args.kwargs.get("ignore_failure", False)
+    else:
+        install.assert_not_called()
+
+
+def test_visual_dependency_failure_stops_setup():
+    _, _, env = get_running_env(browsertime_visualmetrics=True)
+    runner = env.get_layer("browsertime")
+    error = RuntimeError("dependency installation failed")
+    with mock.patch("mozperftest.test.noderunner.NodeRunner.setup"), mock.patch.object(
+        runner, "_should_install"
+    ) as deploy, mock.patch(
+        "mozperftest.test.browsertime.runner.install_requirements_file",
+        side_effect=error,
+    ), pytest.raises(RuntimeError) as failure:
+        runner.setup()
+    assert failure.value is error
+    deploy.assert_not_called()
+
+
+@pytest.mark.parametrize("install_fails", [False, True])
+def test_mach_visual_dependency_setup(install_fails):
+    command, _, _ = get_running_env()
+    source = pathlib.Path(command.topsrcdir, "tools", "browsertime", "mach_commands.py")
+    with mock.patch("mach.decorators._MachCommand.register"):
+        namespace = runpy.run_path(str(source))
+    failure = RuntimeError("dependency installation failed")
+    with mock.patch.object(
+        namespace["MachCommandBase"], "activate_virtualenv"
+    ) as activate, mock.patch.object(
+        namespace["subprocess"],
+        "check_call",
+        side_effect=failure if install_fails else None,
+    ) as install:
+        if install_fails:
+            with pytest.raises(RuntimeError) as result:
+                namespace["activate_browsertime_virtualenv"](command)
+            assert result.value is failure
+        else:
+            namespace["activate_browsertime_virtualenv"](command)
+    activate.assert_called_once_with(command)
+    install.assert_called_once()
+    arguments = install.call_args.args[0]
+    assert arguments[:5] == [
+        command.virtualenv_manager.python_path,
+        "-m",
+        "pip",
+        "install",
+        "-r",
+    ]
+    requirements = pathlib.Path(arguments[5])
+    assert requirements.is_file()
+    assert (
+        requirements.read_text()
+        == files("mozperftest").joinpath("visualmetrics-requirements.txt").read_text()
+    )
 
 
 if __name__ == "__main__":

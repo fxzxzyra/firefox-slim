@@ -1,0 +1,4 @@
+numpy
+Pillow
+pyssim>=0.7.1
+opencv-python-headless

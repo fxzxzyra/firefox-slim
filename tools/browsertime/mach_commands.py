@@ -49,25 +49,6 @@ from mozbuild.dirutils import mkdir
 AUTOMATION = "MOZ_AUTOMATION" in os.environ
 BROWSERTIME_ROOT = os.path.dirname(__file__)
 
-PILLOW_VERSION = "8.4.0"  # version 8.4.0 currently supports python 3.6 to 3.10
-PYSSIM_VERSION = "0.4"
-SCIPY_VERSION = "1.2.3"
-NUMPY_VERSION = "1.16.1"
-OPENCV_VERSION = "4.5.4.60"
-
-py3_minor = sys.version_info.minor
-if py3_minor > 7:
-    SCIPY_VERSION = "1.9.3"
-    NUMPY_VERSION = "1.23.5"
-    PILLOW_VERSION = "9.2.0"
-    OPENCV_VERSION = "4.6.0.66"
-if py3_minor > 11:
-    NUMPY_VERSION = "2.2.3"
-    PILLOW_VERSION = "11.1.0"
-    SCIPY_VERSION = "1.15.2"
-    PYSSIM_VERSION = "0.7"
-    OPENCV_VERSION = "4.11.0.86"
-
 MIN_NODE_VERSION = "16.0.0"
 
 IS_APPLE_SILICON = sys.platform.startswith(
@@ -417,45 +398,24 @@ def append_env(command_context, append_path=True):
     return append_env
 
 
-def _need_install(command_context, package):
-    from pip._internal.req.constructors import install_req_from_line
-
-    req = install_req_from_line(package)
-    req.check_if_exists(use_user_site=False)
-    if req.satisfied_by is None:
-        return True
-    venv_site_lib = os.path.abspath(
-        os.path.join(command_context.virtualenv_manager.bin_path, "..", "lib")
-    )
-    site_packages = os.path.abspath(req.satisfied_by.location)
-    return not site_packages.startswith(venv_site_lib)
-
-
 def activate_browsertime_virtualenv(command_context, *args, **kwargs):
-    r"""Activates virtualenv.
-
-    This function will also install Pillow and pyssim if needed.
-    It will raise an error in case the install failed.
-    """
-    # TODO: Remove `./mach browsertime` completely, as a follow up to Bug 1758990
+    """Activate the virtualenv and install visual metrics dependencies."""
     MachCommandBase.activate_virtualenv(command_context, *args, **kwargs)
-
-    # installing Python deps on the fly
-    for dep in (
-        "Pillow==%s" % PILLOW_VERSION,
-        "pyssim==%s" % PYSSIM_VERSION,
-        "scipy==%s" % SCIPY_VERSION,
-        "numpy==%s" % NUMPY_VERSION,
-        "opencv-python==%s" % OPENCV_VERSION,
-    ):
-        if _need_install(command_context, dep):
-            subprocess.check_call([
-                command_context.virtualenv_manager.python_path,
-                "-m",
-                "pip",
-                "install",
-                dep,
-            ])
+    requirements = mozpath.join(
+        command_context.topsrcdir,
+        "python",
+        "mozperftest",
+        "mozperftest",
+        "visualmetrics-requirements.txt",
+    )
+    subprocess.check_call([
+        command_context.virtualenv_manager.python_path,
+        "-m",
+        "pip",
+        "install",
+        "-r",
+        requirements,
+    ])
 
 
 def check(command_context):

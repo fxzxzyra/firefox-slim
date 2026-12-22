@@ -559,13 +559,11 @@ class ScriptInfo(defaultdict):
 
     def update_args(self, **args):
         """Updates arguments with options from the script."""
-        from mozperftest.utils import simple_platform
-
         # Order of precedence:
         #   cli options > platform options > default options
         options = self.get("options", {})
         result = options.get("default", {})
-        result.update(options.get(simple_platform(), {}))
+        result.update(options.get("linux", {}))
         result.update(args)
 
         # XXX this is going away, see https://bugzilla.mozilla.org/show_bug.cgi?id=1675102

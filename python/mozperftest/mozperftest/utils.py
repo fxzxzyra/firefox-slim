@@ -136,32 +136,6 @@ def silence(layer=None):
             print(stderr)
 
 
-def simple_platform():
-    plat = host_platform()
-
-    if plat.startswith("win"):
-        return "win"
-    elif plat.startswith("linux"):
-        return "linux"
-    else:
-        return "mac"
-
-
-def host_platform():
-    is_64bits = sys.maxsize > 2**32
-
-    if sys.platform.startswith("win"):
-        if is_64bits:
-            return "win64"
-    elif sys.platform.startswith("linux"):
-        if is_64bits:
-            return "linux64"
-    elif sys.platform.startswith("darwin"):
-        return "darwin"
-
-    raise ValueError(f"platform not yet supported: {sys.platform}")
-
-
 class MachLogger:
     """Wrapper around the mach logger to make logging simpler."""
 
@@ -261,12 +235,6 @@ def install_requirements_file(
         f"python{sys.version_info.major}.{sys.version_info.minor}",
         "site-packages",
     )
-    if not venv_site_packages.exists():
-        venv_site_packages = Path(
-            venv_site_lib,
-            "site-packages",
-        )
-
     venv_site_packages = str(venv_site_packages)
     if venv_site_packages not in sys.path and ON_TRY:
         sys.path.insert(0, venv_site_packages)

@@ -25,7 +25,6 @@ from mozperftest.utils import (
     get_multi_tasks_url,
     get_output_dir,
     get_revision_namespace_url,
-    host_platform,
     install_package,
     install_requirements_file,
     load_class,
@@ -38,17 +37,6 @@ from mozperftest.utils import (
 def test_silence():
     with silence():
         print("HIDDEN")
-
-
-def test_host_platform():
-    plat = host_platform()
-
-    if sys.platform.startswith("darwin"):
-        assert plat == "darwin"
-    elif sys.maxsize > 2**32:
-        assert "64" in plat
-    else:
-        assert "64" not in plat
 
 
 def get_raise(*args, **kw):
@@ -244,11 +232,11 @@ class _Venv:
 
 def test_checkout_python_script():
     with silence() as captured:
-        assert checkout_python_script(_Venv(), "lib2to3", ["--help"])
+        assert checkout_python_script(_Venv(), "json.tool", ["--help"])
 
     stdout, stderr = captured
     stdout.seek(0)
-    assert stdout.read() == "=> lib2to3 [OK]\n"
+    assert stdout.read() == "=> json.tool [OK]\n"
 
 
 def test_run_python_script_failed():

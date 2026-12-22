@@ -22,7 +22,8 @@ setup(
     name=PACKAGE_NAME,
     version=PACKAGE_VERSION,
     description="Mozilla's mach perftest command",
-    classifiers=["Programming Language :: Python :: 3.6"],
+    classifiers=["Programming Language :: Python :: 3"],
+    python_requires=">=3.10",
     # Get strings from http://pypi.python.org/pypi?%3Aaction=list_classifiers
     keywords="",
     author="Mozilla Performance Test Engineering Team",
@@ -31,6 +32,7 @@ setup(
     license="MPL",
     packages=["mozperftest"],
     include_package_data=True,
+    package_data={PACKAGE_NAME: ["visualmetrics-requirements.txt"]},
     zip_safe=False,
     install_requires=deps,
 )
