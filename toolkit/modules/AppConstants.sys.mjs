@@ -194,13 +194,6 @@ export var AppConstants = Object.freeze({
 
   MOZ_ENTERPRISE: @MOZ_ENTERPRISE_BOOL@,
 
-  SQLITE_LIBRARY_FILENAME:
-#ifdef MOZ_FOLD_LIBS
-  "@DLL_PREFIX@nss3@DLL_SUFFIX@",
-#else
-  "@DLL_PREFIX@mozsqlite3@DLL_SUFFIX@",
-#endif
-
   MOZ_GECKOVIEW:
 #ifdef MOZ_GECKOVIEW
     true,

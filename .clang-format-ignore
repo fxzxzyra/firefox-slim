@@ -1,9 +1,8 @@
 # Mess up line matching tests
 build/clang-plugin/tests/*
 build/clang-plugin/alpha/tests/*
-# The two templates cannot be formatted
+# The template cannot be formatted
 config/gcc-stl-wrapper.template.h
-config/msvc-stl-wrapper.template.h
 # Generated code
 intl/components/src/LocaleGenerated.cpp
 js/src/builtin/intl/TimeZoneDataGenerated.h

@@ -259,9 +259,6 @@ const COMMON_PREFERENCES = new Map([
   ["extensions.update.enabled", false],
   ["extensions.update.notifyUser", false],
 
-  // Make sure opening about:addons will not hit the network
-  ["extensions.getAddons.discovery.api_url", "data:, "],
-
   // Redirect various extension update URLs
   [
     "extensions.blocklist.detailsURL",
@@ -279,8 +276,6 @@ const COMMON_PREFERENCES = new Map([
   ],
   ["extensions.update.url", "http://%(server)s/extensions-dummy/updateURL"],
 
-  // Make sure opening about: addons won't hit the network
-  ["extensions.getAddons.discovery.api_url", "data:, "],
   [
     "extensions.getAddons.get.url",
     "http://%(server)s/extensions-dummy/repositoryGetURL",

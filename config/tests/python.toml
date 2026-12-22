@@ -3,6 +3,8 @@ subsuite = "mozbuild"
 
 ["test_mozbuild_reading.py"]
 
+["test_stl_wrappers.py"]
+
 ["unit-mozunit.py"]
 
 ["unit-nsinstall.py"]

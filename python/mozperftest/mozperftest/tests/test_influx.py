@@ -2,7 +2,6 @@
 import json
 import os
 import re
-import sys
 
 import mozunit
 import pytest
@@ -15,7 +14,7 @@ from mozperftest.tests.support import (
     get_running_env,
     running_on_try,
 )
-from mozperftest.utils import ON_TRY, temp_dir
+from mozperftest.utils import temp_dir
 
 
 def mocks():
@@ -81,10 +80,6 @@ def mocks():
 @responses.activate
 @pytest.mark.parametrize("on_try", [True, False])
 def test_influx_service(on_try):
-    if ON_TRY and sys.platform == "darwin":
-        # macos slave in the CI are restricted
-        return
-
     mocks()
     with running_on_try(on_try), temp_dir() as output:
         args = {

@@ -29,8 +29,6 @@ user_pref("extensions.enabledScopes", 5);
 user_pref("extensions.experiments.enabled", true);
 // Turn off extension updates so they don't bother tests
 user_pref("extensions.update.enabled", false);
-// Prevent network access for recommendations by default. The payload is {"results":[]}.
-user_pref("extensions.getAddons.discovery.api_url", "data:;base64,eyJyZXN1bHRzIjpbXX0%3D");
 // Treat WebExtension API/schema warnings as errors.
 user_pref("extensions.webextensions.warnings-as-errors", true);
 // Disable useragent updates.

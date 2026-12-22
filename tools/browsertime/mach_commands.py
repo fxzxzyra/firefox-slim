@@ -6,14 +6,7 @@ r"""Make it easy to install and run [browsertime](https://github.com/sitespeedio
 
 Browsertime is a harness for running performance tests, similar to
 Mozilla's Raptor testing framework.  Browsertime is written in Node.js
-and uses Selenium WebDriver to drive multiple browsers including
-Chrome, Chrome for Android, Firefox, and (pending the resolution of
-[Bug 1525126](https://bugzilla.mozilla.org/show_bug.cgi?id=1525126)
-and similar tickets) Firefox for Android and GeckoView-based vehicles.
-
-Right now a custom version of browsertime and the underlying
-geckodriver binary are needed to support GeckoView-based vehicles;
-this module accommodates those in-progress custom versions.
+and uses Selenium WebDriver to drive Firefox and Chrome.
 
 To get started, run
 ```
@@ -33,7 +26,6 @@ import contextlib
 import json
 import logging
 import os
-import platform
 import re
 import stat
 import subprocess
@@ -51,10 +43,6 @@ BROWSERTIME_ROOT = os.path.dirname(__file__)
 
 MIN_NODE_VERSION = "16.0.0"
 
-IS_APPLE_SILICON = sys.platform.startswith(
-    "darwin"
-) and platform.processor().startswith("arm")
-
 
 @contextlib.contextmanager
 def silence():
@@ -67,8 +55,6 @@ def silence():
 
 
 def node_path(command_context):
-    import platform
-
     from mozbuild.nodeutil import find_node_executable
     from packaging.version import Version
 
@@ -89,25 +75,7 @@ def node_path(command_context):
         raise Exception(NODE_FAILURE_MSG)
 
     # Check the browsertime-specific node location next
-    node_name = "node"
-    if platform.system() == "Windows":
-        node_name = "node.exe"
-        node_exe_path = os.path.join(
-            state_dir,
-            "browsertime",
-            "node-16",
-            "node",
-        )
-    else:
-        node_exe_path = os.path.join(
-            state_dir,
-            "browsertime",
-            "node-16",
-            "node",
-            "bin",
-        )
-
-    node_exe = os.path.join(node_exe_path, node_name)
+    node_exe = os.path.join(cache_path, "node", "bin", "node")
     if not os.path.exists(node_exe):
         raise Exception(NODE_FAILURE_MSG)
 
@@ -127,10 +95,6 @@ def package_path():
 
 def browsertime_path():
     """The path to the `browsertime.js` script."""
-    # On Windows, invoking `node_modules/.bin/browsertime{.cmd}`
-    # doesn't work when invoked as an argument to our specific
-    # binary.  Since we want our version of node, invoke the
-    # actual script directly.
     return mozpath.join(package_path(), "bin", "browsertime.js")
 
 
@@ -139,49 +103,13 @@ def visualmetrics_path():
     return mozpath.join(package_path(), "visualmetrics", "visualmetrics-portable.py")
 
 
-def host_platform():
-    is_64bits = sys.maxsize > 2**32
-
-    if sys.platform.startswith("win"):
-        if is_64bits:
-            return "win64"
-    elif sys.platform.startswith("linux"):
-        if is_64bits:
-            return "linux64"
-    elif sys.platform.startswith("darwin"):
-        return "darwin"
-
-    raise ValueError(f"sys.platform is not yet supported: {sys.platform}")
-
-
-# Map from `host_platform()` to a `fetch`-like syntax.
-host_fetches = {
-    "darwin": {
-        "ffmpeg": {
-            "type": "static-url",
-            "url": "https://github.com/mozilla/perf-automation/releases/download/FFMPEG-v7.1/ffmpeg-7.1.zip",  # noqa
-            # An extension to `fetch` syntax.
-            "path": "ffmpeg-7.1",
-        },
-    },
-    "linux64": {
-        "ffmpeg": {
-            "type": "static-url",
-            "url": "https://github.com/mozilla/perf-automation/releases/download/FFMPEG-v7.1/ffmpeg-master-latest-linux64-gpl-shared.tar.xz",  # noqa
-            # An extension to `fetch` syntax.
-            "path": "ffmpeg-master-latest-linux64-gpl-shared",
-        },
-    },
-    "win64": {
-        "ffmpeg": {
-            "type": "static-url",
-            "url": "https://github.com/mozilla/perf-automation/releases/download/FFMPEG-v7.1/ffmpeg-n7.1-latest-win64-gpl-shared-7.1.zip",  # noqa
-            # An extension to `fetch` syntax.
-            "path": "ffmpeg-n7.1-latest-win64-gpl-shared-7.1",
-        },
+TOOL_FETCHES = {
+    "ffmpeg": {
+        "type": "static-url",
+        "url": "https://github.com/mozilla/perf-automation/releases/download/FFMPEG-v7.1/ffmpeg-master-latest-linux64-gpl-shared.tar.xz",  # noqa
+        "path": "ffmpeg-master-latest-linux64-gpl-shared",
     },
 }
-
 
 def artifact_cache_path(command_context):
     r"""Downloaded artifacts will be kept here."""
@@ -208,8 +136,7 @@ def setup_prerequisites(command_context):
         skip_cache=False,
     )
 
-    fetches = host_fetches[host_platform()]
-    for tool, fetch in sorted(fetches.items()):
+    for tool, fetch in sorted(TOOL_FETCHES.items()):
         archive = artifact_cache.fetch(fetch["url"])
         # TODO: assert type, verify sha256 (and size?).
 
@@ -321,13 +248,6 @@ def setup_browsertime(
         "Installing browsertime node module from {package_json}",
     )
 
-    # Add the mozbuild Node binary path to the OS environment in Apple Silicon.
-    # During the browesertime installation, it seems installation of sitespeed.io
-    # sub dependencies look for a global Node rather than the mozbuild Node binary.
-    node_dir = os.path.dirname(node_path(command_context))
-    if IS_APPLE_SILICON and node_dir not in os.environ["PATH"]:
-        os.environ["PATH"] += os.pathsep + node_dir
-
     status = package_setup(
         BROWSERTIME_ROOT,
         "browsertime",
@@ -357,23 +277,13 @@ def node(command_context, args):
     )
 
 
-def append_env(command_context, append_path=True):
-    fetches = host_fetches[host_platform()]
-
+def append_env(command_context):
     # Ensure that `ffmpeg` is found and added to the environment
-    path = os.environ.get("PATH", "").split(os.pathsep) if append_path else []
+    path = os.environ.get("PATH", "").split(os.pathsep)
     path_to_ffmpeg = mozpath.join(
-        state_path(command_context), fetches["ffmpeg"]["path"]
+        state_path(command_context), TOOL_FETCHES["ffmpeg"]["path"]
     )
-
-    path.insert(
-        0,
-        (
-            path_to_ffmpeg
-            if host_platform().startswith("linux")
-            else mozpath.join(path_to_ffmpeg, "bin")
-        ),
-    )  # noqa
+    path.insert(0, path_to_ffmpeg)
 
     # Ensure that bare `node` and `npm` in scripts, including post-install
     # scripts, finds the binary we're invoking with.  Without this, it's
@@ -425,10 +335,7 @@ def check(command_context):
     args = ["--check"]
     status = command_context.run_process(
         [command_context.virtualenv_manager.python_path, visualmetrics_path()] + args,
-        # For --check, don't allow user's path to interfere with path testing except on Linux
-        append_env=append_env(
-            command_context, append_path=host_platform().startswith("linux")
-        ),
+        append_env=append_env(command_context),
         pass_thru=True,
         ensure_exit_code=False,  # Don't throw on non-zero exit code.
         cwd=mozpath.join(command_context.topsrcdir),
@@ -440,7 +347,7 @@ def check(command_context):
     if status:
         return status
 
-    # Avoid logging the command (and, on Windows, the environment).
+    # Avoid logging the command.
     command_context.log_manager.terminal_handler.setLevel(logging.CRITICAL)
     print("browsertime version:", end=" ")
 
@@ -483,43 +390,42 @@ def extra_default_args(command_context, args=[]):
     if not specifies_har:
         extra_args.append("--skipHar")
 
-    if not matches(args, "--android"):
-        # If --firefox.binaryPath is not specified, default to the objdir binary
-        # Note: --firefox.release is not a real browsertime option, but it will
-        #       silently ignore it instead and default to a release installation.
-        specifies_binaryPath = matches(
-            args,
-            "--firefox.binaryPath",
-            "--firefox.release",
-            "--firefox.nightly",
-            "--firefox.beta",
-            "--firefox.developer",
-        )
+    # If --firefox.binaryPath is not specified, default to the objdir binary
+    # Note: --firefox.release is not a real browsertime option, but it will
+    #       silently ignore it instead and default to a release installation.
+    specifies_binaryPath = matches(
+        args,
+        "--firefox.binaryPath",
+        "--firefox.release",
+        "--firefox.nightly",
+        "--firefox.beta",
+        "--firefox.developer",
+    )
 
-        if not specifies_binaryPath:
-            specifies_binaryPath = extract_browser_name(args) == "chrome"
+    if not specifies_binaryPath:
+        specifies_binaryPath = extract_browser_name(args) == "chrome"
 
-        if not specifies_binaryPath:
-            try:
-                extra_args.extend((
-                    "--firefox.binaryPath",
-                    command_context.get_binary_path(),
-                ))
-            except BinaryNotFoundException as e:
-                command_context.log(
-                    logging.ERROR,
-                    "browsertime",
-                    {"error": str(e)},
-                    "ERROR: {error}",
-                )
-                command_context.log(
-                    logging.INFO,
-                    "browsertime",
-                    {},
-                    "Please run |./mach build| "
-                    "or specify a Firefox binary with --firefox.binaryPath.",
-                )
-                return 1
+    if not specifies_binaryPath:
+        try:
+            extra_args.extend((
+                "--firefox.binaryPath",
+                command_context.get_binary_path(),
+            ))
+        except BinaryNotFoundException as e:
+            command_context.log(
+                logging.ERROR,
+                "browsertime",
+                {"error": str(e)},
+                "ERROR: {error}",
+            )
+            command_context.log(
+                logging.INFO,
+                "browsertime",
+                {},
+                "Please run |./mach build| "
+                "or specify a Firefox binary with --firefox.binaryPath.",
+            )
+            return 1
 
     if extra_args:
         command_context.log(

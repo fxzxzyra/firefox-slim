@@ -117,8 +117,6 @@ class GeckoInstance:
             "http://%(server)s/extensions-dummy/updateBackgroundURL"
         ),
         "extensions.update.url": "http://%(server)s/extensions-dummy/updateURL",
-        # Make sure opening about:addons won"t hit the network
-        "extensions.getAddons.discovery.api_url": "data:, ",
         "extensions.getAddons.get.url": "http://%(server)s/extensions-dummy/repositoryGetURL",
         "extensions.getAddons.search.browseURL": (
             "http://%(server)s/extensions-dummy/repositoryBrowseURL"

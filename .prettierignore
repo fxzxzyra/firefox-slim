@@ -1065,9 +1065,6 @@ dom/encoding/test/file_utf16_le_bom.js
 dom/base/test/file_js_cache.js
 dom/serviceworkers/test/file_js_cache.js
 
-# .ts files that aren't TypeScript
-dom/media/test/hls/*.ts
-
 # Intentional broken files
 dom/base/test/file_js_cache_syntax_error.js
 dom/base/test/file_js_cache_large_syntax_error.js
@@ -1188,9 +1185,6 @@ tools/lint/test/files
 
 # Uses special template formatting.
 tools/tryselect/selectors/chooser/templates/chooser.html
-
-# Ignore preprocessed *(P)refs.js files in update-packaging.
-tools/update-packaging/**/*refs.js
 
 # Ignore pre-generated webpack and typescript transpiled files for translations
 browser/extensions/translations/extension/
@@ -1417,7 +1411,6 @@ media/openmax_dl/
 media/openmax_il/
 media/webrtc/signaling/gtest/MockCall.h
 mfbt/double-conversion/double-conversion/
-mobile/android/exoplayer2/
 modules/brotli/
 modules/fdlibm/
 modules/woff2/
@@ -1506,8 +1499,6 @@ gradle/wrapper/
 intl/components/src/UnicodeScriptCodes.h
 intl/unicharutil/util/nsSpecialCasingData.cpp
 intl/unicharutil/util/nsUnicodePropertyData.cpp
-mobile/locales/l10n-changesets.json
-mobile/locales/l10n-onchange-changesets.json
 docs/mots/index.rst
 node_modules/
 python/mozperftest/mozperftest/tests/data/

@@ -27,10 +27,6 @@ Some search bars read a different preference, or ignore one:
 
 - The toolbar search bar reads `browser.search.openintab` instead of
   `browser.urlbar.openintab`.
-- The smartbar reads `browser.urlbar.smartbar.maxResults` and
-  `browser.urlbar.smartbar.showSearchSuggestionsFirst` instead of
-  `browser.urlbar.maxRichResults` and
-  `browser.urlbar.showSearchSuggestionsFirst`.
 - The toolbar and New Tab search bars ignore `keyword.enabled` and
   `browser.urlbar.unifiedSearchButton.always`, and show recent searches
   regardless of `browser.urlbar.suggest.recentsearches`.

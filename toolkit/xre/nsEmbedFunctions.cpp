@@ -381,7 +381,6 @@ nsresult XRE_InitChildProcess(int aArgc, char* aArgv[],
       }
 
 
-      mozilla::FilePreferences::InitDirectoriesAllowlist();
       mozilla::FilePreferences::InitPrefs();
 
 #if defined(MOZ_SANDBOX)

@@ -11,18 +11,9 @@ MOZ_SRC_FILES += [
     "generated/RustWebextstorage.sys.mjs",
 ]
 
-uniffi_features = ["mozbuild"]
-
-
-
-
-
-
-
-
 with Files("**"):
     BUG_COMPONENT = ("Toolkit", "UniFFI Bindings")
 
 RustLibrary(
-    "gkrust-uniffi-components", features=uniffi_features, output_category="uniffi-target"
+    "gkrust-uniffi-components", features=["mozbuild"], output_category="uniffi-target"
 )

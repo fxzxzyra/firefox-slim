@@ -24,23 +24,6 @@ skip-if = [
   "ccov",
 ]
 
-["browser_utility_filepicker_crashed.js"]
-run-if = [
-  "os == 'win' && crashreporter",
-]
-skip-if = [
-  "ccov",
-]
-
-["browser_utility_geolocation_crashed.js"]
-run-if = [
-  "os == 'win' && crashreporter",
-]
-skip-if = [
-  "os == 'win' && os_version == '11.26200'", # Bug 2019745
-  "ccov",
-]
-
 ["browser_utility_hard_kill.js"]
 
 ["browser_utility_hard_kill_delayed.js"] # bug 1754572: we really want hard_kill to be rust before hard_kill_delayed

@@ -18,23 +18,11 @@
 #include <sys/stat.h>
 #include "pathsub.h"
 
-#ifdef USE_REENTRANT_LIBC
-#  include <libc_r.h>
-#endif
-
-#ifdef SUNOS4
-#  include "sunos4.h"
-#endif
-
 char* program;
 
 void fail(const char* format, ...) {
   int error;
   va_list ap;
-
-#ifdef USE_REENTRANT_LIBC
-  R_STRERROR_INIT_R();
-#endif
 
   error = errno;
   fprintf(stderr, "%s: ", program);
@@ -42,12 +30,7 @@ void fail(const char* format, ...) {
   vfprintf(stderr, format, ap);
   va_end(ap);
   if (error) {
-#ifdef USE_REENTRANT_LIBC
-    R_STRERROR_R(errno);
-    fprintf(stderr, ": %s", r_strerror_r);
-#else
     fprintf(stderr, ": %s", strerror(errno));
-#endif
   }
 
   putc('\n', stderr);
@@ -67,20 +50,6 @@ char* getcomponent(char* path, char* name) {
   while (*path == '/') path++;
   return path;
 }
-
-#ifdef LAME_READDIR
-#  include <sys/param.h>
-/*
-** The static buffer in Unixware's readdir is too small.
-*/
-struct dirent* readdir(DIR* d) {
-  static struct dirent* buf = NULL;
-
-  if (buf == NULL)
-    buf = (struct dirent*)malloc(sizeof(struct dirent) + MAXPATHLEN);
-  return (readdir_r(d, buf));
-}
-#endif
 
 char* ino2name(ino_t ino) {
   DIR* dp;

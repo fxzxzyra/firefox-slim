@@ -126,7 +126,6 @@ media/openmax_dl/
 media/openmax_il/
 media/webrtc/signaling/gtest/MockCall.h
 mfbt/double-conversion/double-conversion/
-mobile/android/exoplayer2/
 modules/brotli/
 modules/fdlibm/
 modules/woff2/

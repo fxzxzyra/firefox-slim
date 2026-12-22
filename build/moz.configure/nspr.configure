@@ -91,15 +91,10 @@ set_config("PKGCONF_REQUIRES_PRIVATE", pkgconf_requires_private)
 
 
 # pkg_check_modules takes care of NSPR_CFLAGS and NSPR_LIBS when using --with-system-nspr.
-@depends(build_environment, c_compiler, fold_libs, when=build_nspr)
-def nspr_config(build_env, c_compiler, fold_libs):
-    libs = ["nspr4", "plc4", "plds4"]
-    if c_compiler.type == "clang-cl":
-        lib_dir = os.path.join(build_env.dist, "lib")
-        libs = [os.path.join(lib_dir, "%s.lib" % lib) for lib in libs]
-    else:
-        lib_dir = os.path.join(build_env.dist, "lib" if fold_libs else "bin")
-        libs = ["-L%s" % lib_dir] + ["-l%s" % lib for lib in libs]
+@depends(build_environment, when=build_nspr)
+def nspr_config(build_env):
+    lib_dir = os.path.join(build_env.dist, "bin")
+    libs = ["-L%s" % lib_dir] + ["-l%s" % lib for lib in ("nspr4", "plc4", "plds4")]
 
     include_dir = os.path.join(build_env.dist, "include", "nspr")
     return namespace(

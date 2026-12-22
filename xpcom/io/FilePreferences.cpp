@@ -11,25 +11,12 @@
 #include "mozilla/StaticPtr.h"
 #include "mozilla/TextUtils.h"
 #include "mozilla/Tokenizer.h"
-#include "nsAppDirectoryServiceDefs.h"
-#include "nsDirectoryServiceDefs.h"
-#include "nsDirectoryServiceUtils.h"
 #include "nsString.h"
 
 namespace mozilla {
 namespace FilePreferences {
 
 static StaticMutex sMutex;
-
-static bool sBlockUNCPaths = false;
-typedef nsTArray<nsString> WinPaths;
-
-static WinPaths& PathAllowlist() MOZ_REQUIRES(sMutex) {
-  sMutex.AssertCurrentThreadOwns();
-
-  static WinPaths sPaths MOZ_GUARDED_BY(sMutex);
-  return sPaths;
-}
 
 typedef char char_path_t;
 
@@ -51,36 +38,7 @@ static Paths& ForbiddenPaths() {
   return *sForbiddenPaths;
 }
 
-static void AllowUNCDirectory(char const* directory) {
-  nsCOMPtr<nsIFile> file;
-  NS_GetSpecialDirectory(directory, getter_AddRefs(file));
-  if (!file) {
-    return;
-  }
-
-  nsString path;
-  if (NS_FAILED(file->GetTarget(path))) {
-    return;
-  }
-
-  // The allowlist makes sense only for UNC paths, because this code is used
-  // to block only UNC paths, hence, no need to add non-UNC directories here
-  // as those would never pass the check.
-  if (!StringBeginsWith(path, u"\\\\"_ns)) {
-    return;
-  }
-
-  StaticMutexAutoLock lock(sMutex);
-
-  if (!PathAllowlist().Contains(path)) {
-    PathAllowlist().AppendElement(path);
-  }
-}
-
 void InitPrefs() {
-  sBlockUNCPaths =
-      Preferences::GetBool("network.file.disable_unc_paths", false);
-
   nsTAutoString<char_path_t> forbidden;
   Preferences::GetCString("network.file.path_blacklist", forbidden);
 
@@ -107,15 +65,6 @@ void InitPrefs() {
       (sForbiddenPathsEmpty = ForbiddenPaths().Length() == 0);
 }
 
-void InitDirectoriesAllowlist() {
-  // NS_GRE_DIR is the installation path where the binary resides.
-  AllowUNCDirectory(NS_GRE_DIR);
-  // NS_APP_USER_PROFILE_50_DIR and NS_APP_USER_PROFILE_LOCAL_50_DIR are the two
-  // parts of the profile we store permanent and local-specific data.
-  AllowUNCDirectory(NS_APP_USER_PROFILE_50_DIR);
-  AllowUNCDirectory(NS_APP_USER_PROFILE_LOCAL_50_DIR);
-}
-
 namespace {  // anon
 
 template <typename TChar>
@@ -130,11 +79,6 @@ class TNormalizer : public TTokenizer<TChar> {
 
   bool Get(nsTSubstring<TChar>& aNormalizedFilePath) {
     aNormalizedFilePath.Truncate();
-
-    // Windows UNC paths begin with double separator (\\)
-    // Linux paths begin with just one separator (/)
-    // If we want to use the normalizer for regular windows paths this code
-    // will need to be updated.
 
     if (base::Check(mSeparator)) {
       aNormalizedFilePath.Append(mSeparator.AsChar());
@@ -165,7 +109,7 @@ class TNormalizer : public TTokenizer<TChar> {
 
     if (CheckParentDir()) {
       if (!mStack.Length()) {
-        // This means there are more \.. than valid names
+        // This means there are more /.. than valid names
         return false;
       }
 
@@ -213,45 +157,6 @@ class TNormalizer : public TTokenizer<TChar> {
 
 }  // namespace
 
-bool IsBlockedUNCPath(const nsAString& aFilePath) {
-  typedef TNormalizer<char16_t> Normalizer;
-  if (!sBlockUNCPaths) {
-    return false;
-  }
-
-  if (!StringBeginsWith(aFilePath, u"\\\\"_ns)) {
-    return false;
-  }
-
-
-  nsAutoString normalized;
-  if (!Normalizer(aFilePath, Normalizer::Token::Char('\\')).Get(normalized)) {
-    // Broken paths are considered invalid and thus inaccessible
-    return true;
-  }
-
-  StaticMutexAutoLock lock(sMutex);
-
-  for (const auto& allowedPrefix : PathAllowlist()) {
-    if (StringBeginsWith(normalized, allowedPrefix)) {
-      if (normalized.Length() == allowedPrefix.Length()) {
-        return false;
-      }
-      if (normalized[allowedPrefix.Length()] == L'\\') {
-        return false;
-      }
-
-      // When we are here, the path has a form "\\path\prefixevil"
-      // while we have an allowed prefix of "\\path\prefix".
-      // Note that we don't want to add a slash to the end of a prefix
-      // so that opening the directory (no slash at the end) still works.
-      break;
-    }
-  }
-
-  return true;
-}
-
 const char kPathSeparator = '/';
 
 bool IsAllowedPath(const nsTSubstring<char_path_t>& aFilePath) {
@@ -292,20 +197,6 @@ bool IsAllowedPath(const nsTSubstring<char_path_t>& aFilePath) {
   }
 
   return true;
-}
-
-
-void testing::SetBlockUNCPaths(bool aBlock) { sBlockUNCPaths = aBlock; }
-
-void testing::AddDirectoryToAllowlist(nsAString const& aPath) {
-  StaticMutexAutoLock lock(sMutex);
-  PathAllowlist().AppendElement(aPath);
-}
-
-bool testing::NormalizePath(nsAString const& aPath, nsAString& aNormalized) {
-  typedef TNormalizer<char16_t> Normalizer;
-  Normalizer normalizer(aPath, Normalizer::Token::Char('\\'));
-  return normalizer.Get(aNormalized);
 }
 
 }  // namespace FilePreferences

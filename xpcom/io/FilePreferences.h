@@ -11,21 +11,12 @@ namespace mozilla {
 namespace FilePreferences {
 
 void InitPrefs();
-void InitDirectoriesAllowlist();
-bool IsBlockedUNCPath(const nsAString& aFilePath);
 
 bool IsAllowedPath(const nsACString& aFilePath);
 
 
 extern const char kPathSeparator;
 
-namespace testing {
-
-void SetBlockUNCPaths(bool aBlock);
-void AddDirectoryToAllowlist(nsAString const& aPath);
-bool NormalizePath(nsAString const& aPath, nsAString& aNormalized);
-
-}  // namespace testing
 
 }  // namespace FilePreferences
 }  // namespace mozilla

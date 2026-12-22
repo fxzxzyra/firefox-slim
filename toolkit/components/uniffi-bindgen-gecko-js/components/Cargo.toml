@@ -29,6 +29,4 @@ rc_crypto = { path = "../../../../services/application-services/components/suppo
 mozilla-central-workspace-hack = { version = "0.1", features = ["gkrust-uniffi-components"], optional = true }
 
 [features]
-# Should we depend on xpcom crates?
-xpcom = []
 mozbuild = ["dep:rc_crypto"]

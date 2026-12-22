@@ -3125,15 +3125,9 @@ Connection::LoadExtension(const nsACString& aExtensionName,
                  eventTargetOpenedOn == GetMainThreadSerialEventTarget()),
             "Should happen on main-thread only for synchronous connections "
             "opened on the main thread");
-#ifdef MOZ_FOLD_LIBS
-        int srv = ::sqlite3_load_extension(mDBConn,
-                                           MOZ_DLL_PREFIX "nss3" MOZ_DLL_SUFFIX,
-                                           "sqlite3_fts5_init", nullptr);
-#else
         int srv = ::sqlite3_load_extension(
             mDBConn, MOZ_DLL_PREFIX "mozsqlite3" MOZ_DLL_SUFFIX,
             "sqlite3_fts5_init", nullptr);
-#endif
         if (!callback) {
           return;
         };

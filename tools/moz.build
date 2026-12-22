@@ -61,6 +61,7 @@ with Files("tryselect/docs/**"):
     SCHEDULES.exclusive = ["docs"]
 
 PYTHON_UNITTEST_MANIFESTS += [
+    "browsertime/tests/python.toml",
     "code-coverage/tests/python/python.toml",
     "fuzzing/smoke/python.toml",
     "lint/test/python.toml",

@@ -1739,20 +1739,16 @@ ${
 
   /**
    * Called by inputs that resemble search boxes, but actually hand input off
-   * to the Urlbar. We use these fake inputs on the new tab page and
-   * about:privatebrowsing.
+   * to the Urlbar, including the input on about:privatebrowsing.
    *
    * @param {string} searchString
    *   The search string to use.
    * @param {SearchEngine} [searchEngine]
    *   Optional. If included and the right prefs are set, we will enter search
    *   mode when handing `searchString` from the fake input to the Urlbar.
-   * @param {string} [newtabSessionId]
-   *   Optional. The id of the newtab session that handed off this search.
    */
-  handoff(searchString, searchEngine, newtabSessionId) {
+  handoff(searchString, searchEngine) {
     this._isHandoffSession = true;
-    this._handoffSession = newtabSessionId;
     if (UrlbarPrefs.get("shouldHandOffToSearchMode") && searchEngine) {
       this.search(searchString, {
         searchEngine,
@@ -3955,7 +3951,6 @@ ${
       details: {
         ...searchActionDetails,
         isOneOff: this.view.oneOffSearchButtons?.eventTargetIsAOneOff(event),
-        newtabSessionId: this._handoffSession,
       },
     };
   }
@@ -5123,7 +5118,6 @@ ${
     });
 
     this.focusedViaMousedown = false;
-    this._handoffSession = undefined;
     this._isHandoffSession = false;
     this.removeAttribute("focused");
     // Reset this, so that it doesn't cause issues with different tests

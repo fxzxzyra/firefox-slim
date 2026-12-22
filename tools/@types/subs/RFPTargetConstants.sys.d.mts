@@ -18,7 +18,6 @@ export namespace Targets {
     let NavigatorOscpu: number;
     let NavigatorPlatform: number;
     let NavigatorUserAgent: number;
-    let PdfjsSpoof: number;
     let StreamVideoFacingMode: number;
     let JSDateTimeUTC: number;
     let JSMathFdlibm: number;

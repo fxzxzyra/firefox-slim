@@ -19918,8 +19918,6 @@ interface nsIURLFormatter extends nsISupports {
 interface nsIUtilityProcessTest extends nsISupports {
   /** <!-- binding_to(idl, method, XPIDL_nsIUtilityProcessTest_startProcess) --> */
   startProcess(actorsToAdd?: string[]): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIUtilityProcessTest_untilChildProcessDead) --> */
-  untilChildProcessDead(pid: u32): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsIUtilityProcessTest_noteIntentionalCrash) --> */
   noteIntentionalCrash(pid: u32): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIUtilityProcessTest_stopProcess) --> */

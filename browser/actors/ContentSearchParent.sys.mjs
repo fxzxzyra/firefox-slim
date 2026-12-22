@@ -168,7 +168,7 @@ export let ContentSearch = {
       urlBar.setHiddenFocus();
     } else {
       // Pass the provided text to the awesomebar
-      urlBar.handoff(text, searchEngine, null);
+      urlBar.handoff(text, searchEngine);
       isFirstChange = false;
     }
 
@@ -179,7 +179,7 @@ export let ContentSearch = {
       if (isFirstChange) {
         isFirstChange = false;
         urlBar.removeHiddenFocus(true);
-        urlBar.handoff("", searchEngine, null);
+        urlBar.handoff("", searchEngine);
         actor.sendAsyncMessage("DisableSearch");
         urlBar.removeEventListener("compositionstart", checkFirstChange);
         urlBar.removeEventListener("paste", checkFirstChange);

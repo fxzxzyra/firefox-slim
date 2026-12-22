@@ -245,12 +245,8 @@ def all_configure_options():
 set_config("MOZ_CONFIGURE_OPTIONS", all_configure_options)
 
 
-@depends(target)
-def fold_libs(target):
-    return target.os in ("WINNT", "OSX", "iOS", "Android")
-
-
-set_config("MOZ_FOLD_LIBS", fold_libs)
+# Required by the build scripts of the retained NSS Rust dependencies.
+set_config("MOZ_FOLD_LIBS", False)
 
 # Profiling
 # ==============================================================
@@ -3646,10 +3642,9 @@ set_config("NO_PKG_FILES", no_pkg_files)
     library_name_info.dll.suffix,
     bin_suffix(target),
     toolkit,
-    fold_libs,
 )
 @imports(_from="mozbuild.packaging", _import="quote_defines")
-def package_toolkit_defines(dll_prefix, dll_suffix, bin_suffix, toolkit, fold_libs):
+def package_toolkit_defines(dll_prefix, dll_suffix, bin_suffix, toolkit):
     defines = [
         f"-DDLL_PREFIX={dll_prefix}",
         f"-DDLL_SUFFIX={dll_suffix}",
@@ -3662,8 +3657,6 @@ def package_toolkit_defines(dll_prefix, dll_suffix, bin_suffix, toolkit, fold_li
         ]
     else:
         defines += ["-DDIR_MACOS=", "-DDIR_RESOURCES="]
-    if fold_libs:
-        defines.append("-DMOZ_FOLD_LIBS=1")
     return quote_defines(defines)
 
 

@@ -52,13 +52,6 @@ pub fn link_nss() {
         "cargo:rustc-link-search=native={}",
         dist.join("bin").display()
     );
-    if std::env::var("CARGO_CFG_TARGET_OS").unwrap() == "windows" {
-        println!(
-            "cargo:rustc-link-search=native={}",
-            dist.join("lib").display()
-        );
-    }
-
     for lib in config::NSS_LINK_DYLIBS.iter() {
         println!("cargo:rustc-link-lib=dylib={}", lib);
     }
@@ -82,16 +75,5 @@ pub fn link_sqlite() {
         "cargo:rustc-link-search=native={}",
         dist.join("bin").display()
     );
-    if std::env::var("CARGO_CFG_TARGET_OS").unwrap() == "windows" {
-        println!(
-            "cargo:rustc-link-search=native={}",
-            dist.join("lib").display()
-        );
-    }
-
-    if config::MOZ_FOLD_LIBS {
-        println!("cargo:rustc-link-lib=dylib=nss3");
-    } else {
-        println!("cargo:rustc-link-lib=dylib=mozsqlite3");
-    }
+    println!("cargo:rustc-link-lib=dylib=mozsqlite3");
 }

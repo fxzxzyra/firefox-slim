@@ -12,7 +12,7 @@
 #
 # If you would like to request a new STL header <foo> be added, please
 # file a Core:XPCOM bug with a title like "STL: Review exception
-# safety of <foo> for gcc and MSVC".
+# safety of <foo>".
 stl_headers = [
     "new",
     # FIXME: these headers haven't been reviewed yet, but we use them

@@ -139,6 +139,6 @@ def generate(output):
     output.write(
         generate_string_array_literal(
             "NSS_LINK_DYLIBS",
-            nss_link_dylibs(buildconfig.substs, buildconfig.defines),
+            nss_link_dylibs(buildconfig.defines),
         )
     )

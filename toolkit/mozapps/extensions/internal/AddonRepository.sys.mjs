@@ -304,15 +304,8 @@ AddonSearchResult.prototype = {
 };
 
 /**
- * The add-on repository is a source of add-ons that can be installed. It can
- * be searched in three ways. The first takes a list of IDs and returns a
- * list of the corresponding add-ons. The second returns a list of add-ons that
- * come highly recommended. This list should change frequently. The third is to
- * search for specific search terms entered by the user. Searches are
- * asynchronous and results should be passed to the provided callback object
- * when complete. The results passed to the callback should only include add-ons
- * that are compatible with the current application and are not already
- * installed.
+ * Provides AMO metadata for installed add-ons and explicit ID lookups, plus
+ * URLs for user-initiated browsing and search.
  */
 export var AddonRepository = {
   /**

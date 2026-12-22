@@ -31,13 +31,6 @@ add_task(async function searchbar() {
   });
 });
 
-add_task(async function handoff() {
-  await doHandoffTest({
-    trigger: () => doBlur(),
-    assert: () => assertAbandonmentTelemetry([{ window_mode: "classic" }]),
-  });
-});
-
 add_task(async function urlbar_addonpage() {
   await doUrlbarAddonpageTest({
     trigger: () => doBlur(),
@@ -62,10 +55,9 @@ add_task(async function searchbar_private_window() {
 });
 
 add_task(async function handoff_private_window() {
-  await doHandoffTest({
+  await doPrivateBrowsingHandoffTest({
     trigger: win => doBlur(UrlbarTestUtils, win),
     assert: () => assertAbandonmentTelemetry([{ window_mode: "private" }]),
-    private: true,
   });
 });
 

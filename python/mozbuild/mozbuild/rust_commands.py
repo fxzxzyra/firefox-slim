@@ -97,7 +97,6 @@ CARGO_CONFIG_KEYS = {
     "MOZ_CARGO_TARGET_ARGS": _as_list,
     "MOZ_CLANG_NEWER_THAN_RUSTC_LLVM": _as_str,
     "MOZ_CLANG_PATH": _as_str,
-    "MOZ_FOLD_LIBS": _as_str,
     "MOZ_LIBCLANG_PATH": _as_str,
     "MOZ_LTO_LDFLAGS": _as_list,
     "MOZ_LTO_OBJECT_PATH": _bool,
@@ -574,7 +573,6 @@ def compose_env(
     env["RUST_BACKTRACE"] = "full"
     env["MOZ_TOPSRCDIR"] = topsrcdir
     env["MOZ_TOPOBJDIR"] = topobjdir
-    env["MOZ_FOLD_LIBS"] = substs.get("MOZ_FOLD_LIBS")
     env["GLEAN_PYTHON_VENV_DIR"] = substs.get("GLEAN_PARSER_VENV")
     env["PYTHON3"] = substs.get("PYTHON3")
     env["CARGO_PROFILE_RELEASE_OPT_LEVEL"] = substs.get(

@@ -34,34 +34,18 @@ HOST_DEFINES["_UNICODE"] = True
 
 include("stl-headers.mozbuild")
 if CONFIG["WRAP_STL_INCLUDES"]:
-    stl_compiler = None
-    stl_compiler = "gcc"
-
-    if stl_compiler:
-        # Note that the 'stl_wrappers' folder is known to the build system as
-        # containing generated files; if this is changed here then the code in
-        # GeneratedFile.__init__ in python/mozbuild/mozbuild/frontend/data.py
-        # might need to be updated accordingly as well.
-        template_file = "%s-stl-wrapper.template.h" % stl_compiler
-        output_dir = "/dist/stl_wrappers"
-        # We have to use a sentinel file as the first file because the
-        # file_generate action will create it for us, but we want to create all
-        # the files in gen_wrappers()
-        outputs = tuple(
-            ["stl.sentinel"] + ["%s/%s" % (output_dir, h) for h in stl_headers]
-        )
-        GeneratedFile(
-            *outputs,
-            script="make-stl-wrappers.py",
-            entry_point="gen_wrappers",
-            inputs=[template_file],
-            flags=[TOPOBJDIR + output_dir, stl_compiler] + stl_headers,
-        )
-
-    # Wrap <windows.h> to make it easier to use correctly
-    # NOTE: If we aren't wrapping STL includes, we're building part of the browser
-    # which won't need this wrapper, such as L10N. Just don't try to generate the
-    # wrapper in that case.
+    # The build frontend recognizes stl_wrappers as generated files.
+    output_dir = "/dist/stl_wrappers"
+    outputs = tuple(
+        ["stl.sentinel"] + ["%s/%s" % (output_dir, h) for h in stl_headers]
+    )
+    GeneratedFile(
+        *outputs,
+        script="make-stl-wrappers.py",
+        entry_point="gen_wrappers",
+        inputs=["gcc-stl-wrapper.template.h"],
+        flags=[TOPOBJDIR + output_dir] + stl_headers,
+    )
 
 if CONFIG["WRAP_SYSTEM_INCLUDES"]:
     include("system-headers.mozbuild")
@@ -88,5 +72,4 @@ if CONFIG["COMPILE_ENVIRONMENT"] and CONFIG["CBINDGEN"]:
 SOURCE_HEADERS += [
     "gcc-stl-wrapper.template.h",
     "gcc_hidden.h",
-    "msvc-stl-wrapper.template.h",
 ]

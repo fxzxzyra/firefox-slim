@@ -27,32 +27,6 @@
 #  include <getopt.h>
 #endif
 
-#ifdef SUNOS4
-#  include "sunos4.h"
-#endif
-
-#ifdef NEXTSTEP
-#  include <bsd/libc.h>
-#endif
-
-#ifdef __QNX__
-#  include <unix.h>
-#endif
-
-#ifdef NEED_S_ISLNK
-#  if !defined(S_ISLNK) && defined(S_IFLNK)
-#    define S_ISLNK(a) (((a) & S_IFMT) == S_IFLNK)
-#  endif
-#endif
-
-#ifndef _DIRECTORY_SEPARATOR
-#  define _DIRECTORY_SEPARATOR "/"
-#endif /* _DIRECTORY_SEPARATOR */
-
-#ifdef NEED_FCHMOD_PROTO
-extern int fchmod(int fildes, mode_t mode);
-#endif
-
 static void usage(void) {
   fprintf(stderr,
           "usage: %s [-C cwd] [-L linkprefix] [-m mode] [-o owner] [-g group]\n"
@@ -149,34 +123,23 @@ static void copyfile(char* name, char* toname, mode_t mode, char* group,
   if (cc < 0) fail("cannot read from %s", name);
 
   if (ftruncate(tofd, sb.st_size) < 0) fail("cannot truncate %s", toname);
-#if !defined(VMS)
   if (dotimes) {
     utb.actime = sb.st_atime;
     utb.modtime = sb.st_mtime;
     if (utime(toname, &utb) < 0) fail("cannot set times of %s", toname);
   }
-#  ifdef HAVE_FCHMOD
+#ifdef HAVE_FCHMOD
   if (fchmod(tofd, mode) < 0)
-#  else
+#else
   if (chmod(toname, mode) < 0)
-#  endif
-    fail("cannot change mode of %s", toname);
 #endif
+    fail("cannot change mode of %s", toname);
   if ((owner || group) && fchown(tofd, uid, gid) < 0)
     fail("cannot change owner of %s", toname);
 
   /* Must check for delayed (NFS) write errors on close. */
   if (close(tofd) < 0) fail("cannot write to %s", toname);
   close(fromfd);
-#if defined(VMS)
-  if (chmod(toname, (mode & (S_IREAD | S_IWRITE))) < 0)
-    fail("cannot change mode of %s", toname);
-  if (dotimes) {
-    utb.actime = sb.st_atime;
-    utb.modtime = sb.st_mtime;
-    if (utime(toname, &utb) < 0) fail("cannot set times of %s", toname);
-  }
-#endif
 }
 
 static void copydir(char* from, char* to, mode_t mode, char* group, char* owner,
@@ -190,7 +153,7 @@ static void copydir(char* from, char* to, mode_t mode, char* group, char* owner,
 
   /* create destination directory */
   destdir = xmalloc((unsigned int)(strlen(to) + 1 + strlen(base) + 1));
-  sprintf(destdir, "%s%s%s", to, _DIRECTORY_SEPARATOR, base);
+  sprintf(destdir, "%s/%s", to, base);
   if (mkdirs(destdir, mode) != 0) {
     fail("cannot make directory %s\n", destdir);
     free(destdir);
@@ -210,7 +173,7 @@ static void copydir(char* from, char* to, mode_t mode, char* group, char* owner,
     if (strcmp(ep->d_name, ".") == 0 || strcmp(ep->d_name, "..") == 0) continue;
 
     sprintf(direntry, "%s/%s", from, ep->d_name);
-    sprintf(destentry, "%s%s%s", destdir, _DIRECTORY_SEPARATOR, ep->d_name);
+    sprintf(destentry, "%s/%s", destdir, ep->d_name);
 
     if (stat(direntry, &sb) == 0 && S_ISDIR(sb.st_mode))
       copydir(direntry, destdir, mode, group, owner, dotimes, uid, gid);
@@ -287,31 +250,11 @@ int main(int argc, char** argv) {
   if (onlydir) return 0;
 
   if (!cwd) {
-#ifndef NEEDS_GETCWD
-#  ifndef GETCWD_CANT_MALLOC
     cwd = getcwd(0, PATH_MAX);
-#  else
-    cwd = malloc(PATH_MAX + 1);
-    cwd = getcwd(cwd, PATH_MAX);
-#  endif
-#else
-    cwd = malloc(PATH_MAX + 1);
-    cwd = getwd(cwd);
-#endif
   }
 
   xchdir(todir);
-#ifndef NEEDS_GETCWD
-#  ifndef GETCWD_CANT_MALLOC
   todir = getcwd(0, PATH_MAX);
-#  else
-  todir = malloc(PATH_MAX + 1);
-  todir = getcwd(todir, PATH_MAX);
-#  endif
-#else
-  todir = malloc(PATH_MAX + 1);
-  todir = getwd(todir);
-#endif
   xchdir(cwd);
   tdlen = strlen(todir);
 
@@ -324,7 +267,7 @@ int main(int argc, char** argv) {
     base = xbasename(name);
     bnlen = strlen(base);
     toname = xmalloc((unsigned int)(tdlen + 1 + bnlen + 1));
-    sprintf(toname, "%s%s%s", todir, _DIRECTORY_SEPARATOR, base);
+    sprintf(toname, "%s/%s", todir, base);
     exists = (lstat(toname, &tosb) == 0);
 
     if (dodir) {

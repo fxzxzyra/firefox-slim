@@ -2,12 +2,9 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-if CONFIG["MOZ_FOLD_LIBS"]:
-    Library("plds4")
-else:
-    SharedLibrary("plds4")
-    SOURCES += ["/nsprpub/lib/ds/plvrsion.c"]
-    USE_LIBS += ["nspr4"]
+SharedLibrary("plds4")
+SOURCES += ["/nsprpub/lib/ds/plvrsion.c"]
+USE_LIBS += ["nspr4"]
 
 # We allow warnings for third-party code that can be updated from upstream.
 # TODO: fix NSPR warnings and remove this

@@ -11,10 +11,6 @@ XPIDL_SOURCES += [
 
 XPIDL_MODULE = "txmgr"
 
-EXPORTS += [
-    "nsTransactionManagerCID.h",
-]
-
 EXPORTS.mozilla += [
     "TransactionManager.h",
     "TransactionStack.h",

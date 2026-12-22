@@ -624,8 +624,6 @@ interface GleanImpl {
     newtabSearchWidget: Record<string, GleanCounter>;
     newtabSearchbar: Record<string, GleanCounter>;
     searchbar: Record<string, GleanCounter>;
-    smartbar: Record<string, GleanCounter>;
-    smartwindowAssistant: Record<string, GleanCounter>;
     textSelection: Record<string, GleanCounter>;
     urlbar: Record<string, GleanCounter>;
     urlbarHandoff: Record<string, GleanCounter>;

@@ -45,9 +45,9 @@ add_task(async function searchbarClick() {
   });
 });
 
-add_task(async function handoff() {
-  await doHandoffTest({
-    trigger: () => doEnter(),
+add_task(async function private_browsing_handoff() {
+  await doPrivateBrowsingHandoffTest({
+    trigger: win => doEnter({}, win),
     assert: () => assertEngagementTelemetry([{ sap: "handoff" }]),
   });
 });

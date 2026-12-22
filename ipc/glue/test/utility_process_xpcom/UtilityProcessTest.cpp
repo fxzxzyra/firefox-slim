@@ -113,16 +113,6 @@ UtilityProcessTest::NoteIntentionalCrash(uint32_t aPid) {
 }
 
 NS_IMETHODIMP
-UtilityProcessTest::UntilChildProcessDead(
-    [[maybe_unused]] uint32_t pid, [[maybe_unused]] JSContext* cx,
-    ::mozilla::dom::Promise** aOutPromise) {
-  NS_ENSURE_ARG(aOutPromise);
-  *aOutPromise = nullptr;
-
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
-NS_IMETHODIMP
 UtilityProcessTest::StopProcess(const char* aActorName) {
   using namespace mozilla::dom;
 

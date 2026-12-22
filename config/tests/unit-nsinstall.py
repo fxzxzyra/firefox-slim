@@ -13,11 +13,10 @@ from nsinstall import nsinstall
 
 NSINSTALL_PATH = nsinstall_module.__file__
 
-# Run the non-ASCII tests on (a) Windows, or (b) any platform with
-# sys.stdin.encoding set to UTF-8
+# Run the non-ASCII tests when sys.stdin.encoding is UTF-8.
 import codecs
 
-RUN_NON_ASCII_TESTS = sys.platform == "win32" or (
+RUN_NON_ASCII_TESTS = (
     sys.stdin.encoding is not None
     and codecs.lookup(sys.stdin.encoding) == codecs.lookup("utf-8")
 )
@@ -113,7 +112,6 @@ class TestNsinstall(unittest.TestCase):
         self.assertTrue(os.path.isfile(destfile))
         self.assertEqual(os.stat(testfile).st_mtime, os.stat(destfile).st_mtime)
 
-    @unittest.skipIf(sys.platform == "win32", "Windows doesn't have real file modes")
     def test_nsinstall_m(self):
         "Test that nsinstall -m works (set mode)"
         testfile = self.touch("testfile")

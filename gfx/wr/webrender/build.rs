@@ -23,9 +23,7 @@ pub extern "C" fn __lsan_default_options() -> *const u8 {
 /// Compute the shader path for insertion into the include_str!() macro.
 /// This makes for more compact generated code than inserting the literal
 /// shader source into the generated file.
-///
-/// If someone is building on a network share, I'm sorry.
-fn escape_include_path(path: &Path) -> String {
+fn shader_include_path(path: &Path) -> String {
     let full_path = canonicalize(path).unwrap();
     // Relative to OUT_DIR, where shaders.rs lives, so that it does not depend on the checkout path.
     let full_path = env::var("OUT_DIR")
@@ -33,11 +31,7 @@ fn escape_include_path(path: &Path) -> String {
         .and_then(|out_dir| canonicalize(out_dir).ok())
         .and_then(|out_dir| relative_path(&full_path, &out_dir))
         .unwrap_or(full_path);
-    let full_name = full_path.as_os_str().to_str().unwrap();
-    let full_name = full_name.replace("\\\\?\\", "");
-    let full_name = full_name.replace("\\", "/");
-
-    full_name
+    full_path.to_str().unwrap().to_owned()
 }
 
 /// Returns `path` relative to `base`, or `None` if they share no ancestor.
@@ -89,9 +83,9 @@ fn write_unoptimized_shaders(
 
         writeln!(
             shader_file,
-            "    shaders.insert(\"{}\", SourceWithDigest {{ source: include_str!(\"{}\"), digest: \"{}\"}});",
+            "    shaders.insert(\"{}\", SourceWithDigest {{ source: include_str!({:?}), digest: \"{}\"}});",
             shader_name,
-            escape_include_path(&glsl),
+            shader_include_path(&glsl),
             digest,
         )?;
     }
@@ -273,13 +267,13 @@ fn write_optimized_shaders(
                 )?;
                 writeln!(
                     shader_file,
-                    "        vert_source: include_str!(\"{}\"),",
-                    escape_include_path(&shader.vert_file_path),
+                    "        vert_source: include_str!({:?}),",
+                    shader_include_path(&shader.vert_file_path),
                 )?;
                 writeln!(
                     shader_file,
-                    "        frag_source: include_str!(\"{}\"),",
-                    escape_include_path(&shader.frag_file_path),
+                    "        frag_source: include_str!({:?}),",
+                    shader_include_path(&shader.frag_file_path),
                 )?;
                 writeln!(shader_file, "        digest: \"{}\",", shader.digest)?;
                 writeln!(shader_file, "    }});")?;

@@ -31,9 +31,9 @@ add_task(async function searchbar() {
   });
 });
 
-add_task(async function handoff() {
-  await doHandoffTest({
-    trigger: () => doBlur(),
+add_task(async function private_browsing_handoff() {
+  await doPrivateBrowsingHandoffTest({
+    trigger: win => doBlur(UrlbarTestUtils, win),
     assert: () => assertAbandonmentTelemetry([{ sap: "handoff" }]),
   });
 });

@@ -94,25 +94,19 @@ async function doSearchbarTest({
   await SpecialPowers.popPrefEnv();
 }
 
-async function doHandoffTest({
+async function doPrivateBrowsingHandoffTest({
   trigger,
   assert,
-  private: isPrivate,
   input = "x",
 }) {
-  // This SAP is the handoff search bar, which the newtab <moz-urlbar>
-  // supersedes when its feature gate is on.
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.urlbar.newtab.featureGate", false]],
-  });
-
   await doSapTest(
     async function (win) {
       const browser = win.gBrowser.selectedBrowser;
-      const handoffPage = isPrivate ? "about:privatebrowsing" : "about:newtab";
+      const handoffPage = "about:privatebrowsing";
 
+      const loaded = BrowserTestUtils.browserLoaded(browser, false, handoffPage);
       BrowserTestUtils.startLoadingURIString(browser, handoffPage);
-      await BrowserTestUtils.browserLoaded(browser, false, handoffPage);
+      await loaded;
       // Ensure the urlbar is not focused so setHiddenFocus() calls focus() and
       // fires a focus event we can wait on.
       browser.focus();
@@ -136,10 +130,8 @@ async function doHandoffTest({
       await trigger(win);
       await assert();
     },
-    { private: isPrivate }
+    { private: true }
   );
-
-  await SpecialPowers.popPrefEnv();
 }
 
 async function doUrlbarAddonpageTest({

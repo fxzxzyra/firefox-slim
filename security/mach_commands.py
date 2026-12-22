@@ -126,14 +126,6 @@ def nss_uplift(command_context, tag):
         ["git", "status", "--porcelain"], capture_output=True, text=True, check=True
     )
     assert result.returncode == 0
-    if ".def" in result.stdout:
-        command_context.log(
-            logging.WARNING,
-            "nss_uplift",
-            {},
-            "Changes in .def. We might have to change security/nss.symbols then manually",
-        )
-
     blocking_bug = get_blocking_bug()
 
     if "_RTM" in tag:

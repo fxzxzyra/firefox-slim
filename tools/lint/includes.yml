@@ -6,7 +6,6 @@ includes:
   include: ['.']
   exclude:
     - js/src/tests/style/BadIncludesOrder-inl.h
-    - config/msvc-stl-wrapper.template.h
     # This is a test file, should be untouched
     - js/src/devtools/rootAnalysis/t/exceptions/source.cpp
     # This file includes things that it doesn't use itself, but that

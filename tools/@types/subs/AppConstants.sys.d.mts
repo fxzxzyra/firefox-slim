@@ -149,8 +149,6 @@ export const AppConstants: Readonly<{
 
   MOZ_SELECTABLE_PROFILES: boolean;
 
-  SQLITE_LIBRARY_FILENAME: string;
-
   // #ifdef MOZ_GECKOVIEW
   MOZ_GECKOVIEW: boolean;
 }>;

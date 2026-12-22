@@ -12,12 +12,8 @@ EXPORTS += [
 # We allow warnings for third-party code that can be updated from upstream.
 AllowCompilerWarnings()
 
-if CONFIG['MOZ_FOLD_LIBS']:
-    # When folding libraries, sqlite is actually in the nss library.
-    FINAL_LIBRARY = 'nss'
-else:
-    # The final library is in config/external/sqlite
-    FINAL_LIBRARY = 'sqlite'
+# The final library is in config/external/sqlite
+FINAL_LIBRARY = 'sqlite'
 
 DIRS += [
     '../ext'

@@ -4709,9 +4709,6 @@ nsresult XREMain::XRE_mainRun() {
     StoreMachineId();
 #endif
 
-    // As FilePreferences need the profile directory, we must initialize right
-    // here.
-    mozilla::FilePreferences::InitDirectoriesAllowlist();
     mozilla::FilePreferences::InitPrefs();
 
     nsCString userAgentLocale;

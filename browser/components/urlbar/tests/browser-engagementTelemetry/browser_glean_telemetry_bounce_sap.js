@@ -110,13 +110,6 @@ add_task(async function searchbar() {
   });
 });
 
-add_task(async function handoff() {
-  await doHandoffTest({
-    trigger: win => doEngagementAndNavigateBack(win, () => doEnter({}, win)),
-    assert: () => assertBounceTelemetry([{ sap: "handoff" }]),
-  });
-});
-
 add_task(async function urlbar_addonpage() {
   await doUrlbarAddonpageTest({
     trigger: win => doEngagementAndNavigateBack(win, () => doEnter({}, win)),

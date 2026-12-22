@@ -247,28 +247,14 @@ endif
 
 ######################################################################
 
-ifeq ($(OS_ARCH),Darwin)
-PWD := $(CURDIR)
-endif
-
 NSINSTALL_PY := $(PYTHON3) $(abspath $(MOZILLA_DIR)/config/nsinstall.py)
-ifneq (,$(or $(filter WINNT,$(HOST_OS_ARCH)),$(if $(COMPILE_ENVIRONMENT),,1)))
-NSINSTALL = $(NSINSTALL_PY)
-else
+ifdef COMPILE_ENVIRONMENT
 NSINSTALL = $(DEPTH)/config/nsinstall$(HOST_BIN_SUFFIX)
-endif # WINNT
-
-
-ifeq (,$(CROSS_COMPILE)$(filter-out WINNT, $(OS_ARCH)))
-INSTALL = $(NSINSTALL) -t
-
-else ifeq ($(OS_ARCH),Darwin)
-INSTALL = $(NSINSTALL) -L $(PWD)
-
 else
-INSTALL = $(NSINSTALL) -R
-
+NSINSTALL = $(NSINSTALL_PY)
 endif
+
+INSTALL = $(NSINSTALL) -R
 
 # The default for install_cmd is simply INSTALL
 install_cmd ?= $(INSTALL) $(1)

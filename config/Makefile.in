@@ -16,14 +16,12 @@ include $(topsrcdir)/config/config.mk
 ifdef COMPILE_ENVIRONMENT
 export:: host
 
-ifneq (WINNT,$(HOST_OS_ARCH))
 # Ensure nsinstall is atomically created
 nsinstall$(HOST_BIN_SUFFIX): $(HOST_PROGRAM)
 	cp $^ $@.tmp
 	mv $@.tmp $@
 
 host:: nsinstall$(HOST_BIN_SUFFIX)
-endif
 endif
 
 include $(topsrcdir)/config/rules.mk

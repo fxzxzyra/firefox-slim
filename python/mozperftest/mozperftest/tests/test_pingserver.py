@@ -1,6 +1,5 @@
 #!/usr/bin/env python
 import json
-import sys
 from pathlib import Path
 
 import mozunit
@@ -8,13 +7,10 @@ import requests
 
 from mozperftest.system.pingserver import PingServer
 from mozperftest.tests.support import get_running_env
-from mozperftest.utils import ON_TRY, temp_dir
+from mozperftest.utils import temp_dir
 
 
 def test_ping_server():
-    if ON_TRY and sys.platform == "darwin":
-        # macos slave in the CI are restricted
-        return
     ping_data = {"some": "data"}
     with temp_dir() as output:
         args = {"verbose": True, "output": output}

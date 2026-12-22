@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 
-def nss_link_dylibs(substs, defines):
+def nss_link_dylibs(defines):
     """Return the NSS shared libraries that the megazord and rusttests
     artifacts link against dynamically.
 
@@ -13,10 +13,7 @@ def nss_link_dylibs(substs, defines):
     included because it belongs to the same set of dynamically linked
     libraries.
     """
-    if substs.get("MOZ_FOLD_LIBS"):
-        libs = ["nss3"]
-    else:
-        libs = ["mozsqlite3", "nspr4", "nss3", "nssutil3", "plc4", "plds4", "ssl3"]
+    libs = ["mozsqlite3", "nspr4", "nss3", "nssutil3", "plc4", "plds4", "ssl3"]
     if not defines.get("MOZ_GLUE_IN_PROGRAM"):
         libs.append("mozglue")
     return libs

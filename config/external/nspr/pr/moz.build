@@ -2,10 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-if CONFIG["MOZ_FOLD_LIBS"]:
-    Library("nspr4")
-else:
-    SharedLibrary("nspr4")
+SharedLibrary("nspr4")
 
 # We allow warnings for third-party code that can be updated from upstream.
 # TODO: fix NSPR warnings and remove this
@@ -82,15 +79,14 @@ UNIFIED_SOURCES += [
     "/nsprpub/pr/src/threads/prtpd.c",
 ]
 
-# Unused in Firefox and NSS, but when libs aren't folded, system libraries we
-# load may resolve these symbols against libnspr4.so.
-if not CONFIG["MOZ_FOLD_LIBS"]:
-    SOURCES += [
-        "/nsprpub/pr/src/io/prpolevt.c",  # conflicting definition of PRFilePrivate
-    ]
-    UNIFIED_SOURCES += [
-        "/nsprpub/pr/src/misc/prtpool.c",
-    ]
+# Unused in Firefox and NSS, but system libraries we load may resolve these
+# symbols against libnspr4.so.
+SOURCES += [
+    "/nsprpub/pr/src/io/prpolevt.c",  # conflicting definition of PRFilePrivate
+]
+UNIFIED_SOURCES += [
+    "/nsprpub/pr/src/misc/prtpool.c",
+]
 
 DEFINES["_PR_PTHREADS"] = True
 UNIFIED_SOURCES += [

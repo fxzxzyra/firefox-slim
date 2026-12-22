@@ -40,12 +40,6 @@ class AwaitPromiseProvider extends UrlbarTestUtils.TestProvider {
 add_setup(async function () {
   await SearchTestUtils.installSearchExtension({}, { setAsDefault: true });
 
-  // Several tasks below drive the handoff search bar, which the newtab
-  // <moz-urlbar> supersedes when its feature gate is on.
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.urlbar.newtab.featureGate", false]],
-  });
-
   registerCleanupFunction(function () {
     SpecialPowers.clipboardCopyString("");
   });
@@ -159,7 +153,7 @@ add_task(async function newTab() {
 
   // Tabs opened with withNewTab don't focus the Urlbar, so we have to open one
   // manually.
-  let tab = await openAboutNewTab(win);
+  let tab = await openBlankTab(win);
   await TestUtils.waitForCondition(
     () => win.gURLBar.hasAttribute("focused"),
     "Waiting for the Urlbar to become focused."
@@ -186,7 +180,7 @@ add_task(async function newTab_alreadyOpen() {
         EventUtils.synthesizeKey("l", { accelKey: true }, win);
       });
 
-      let tab = await openAboutNewTab(win);
+      let tab = await openBlankTab(win);
       await TestUtils.waitForCondition(
         () => !UrlbarTestUtils.isPopupOpen(win),
         "Waiting for the Urlbar panel to close."
@@ -202,25 +196,12 @@ add_task(async function newTab_alreadyOpen() {
   await BrowserTestUtils.closeWindow(win);
 });
 
-add_task(async function interactionOnNewTab() {
-  const win = await BrowserTestUtils.openNewBrowserWindow();
-
-  info("Open about:newtab in new tab");
-  const tab = await openAboutNewTab(win);
-  await TestUtils.waitForCondition(() => win.gBrowser.selectedTab === tab);
-
-  await testInteractionsOnAboutNewTab(win);
-
-  BrowserTestUtils.removeTab(tab);
-  await BrowserTestUtils.closeWindow(win);
-});
-
-add_task(async function interactionOnNewTabInPrivateWindow() {
+add_task(async function interactionOnPrivateBrowsingPage() {
   const win = await BrowserTestUtils.openNewBrowserWindow({
     private: true,
     waitForTabURL: "about:privatebrowsing",
   });
-  await testInteractionsOnAboutNewTab(win);
+  await testPrivateBrowsingHandoffInteractions(win);
   await BrowserTestUtils.closeWindow(win);
   await SimpleTest.promiseFocus(window);
 });
@@ -228,33 +209,6 @@ add_task(async function interactionOnNewTabInPrivateWindow() {
 // Tests that blurring the urlbar while the handoff UI
 // has fake focus removes fake focus (bug 2025906).
 add_task(async function fakeFocusRemovedOnBlur() {
-  const win = await BrowserTestUtils.openNewBrowserWindow();
-
-  info("Open about:newtab in new tab");
-  const tab = await openAboutNewTab(win);
-  await TestUtils.waitForCondition(() => win.gBrowser.selectedTab === tab);
-
-  await clickHandoff(win.gBrowser.selectedBrowser);
-
-  await TestUtils.waitForCondition(
-    async () => await handoffHasFakeFocus(win.gBrowser.selectedBrowser),
-    "Wait until hasFakeFocus is true"
-  );
-  Assert.ok(true, "Handoff UI has fake focus");
-
-  info("Click on content to blur the urlbar");
-  EventUtils.synthesizeMouse(win.gBrowser.selectedBrowser, -1000, 0, {}, win);
-  await TestUtils.waitForCondition(
-    async () => !(await handoffHasFakeFocus(win.gBrowser.selectedBrowser)),
-    "Wait until hasFakeFocus is False"
-  );
-  Assert.ok(true, "Handoff UI lost fake focus");
-
-  BrowserTestUtils.removeTab(tab);
-  await BrowserTestUtils.closeWindow(win);
-});
-
-add_task(async function fakeFocusRemovedOnBlurPBM() {
   const win = await BrowserTestUtils.openNewBrowserWindow({
     private: true,
     waitForTabURL: "about:privatebrowsing",
@@ -306,21 +260,21 @@ add_task(async function clickOnEdgeOfURLBar() {
   await BrowserTestUtils.closeWindow(win);
 });
 
-async function testInteractionsOnAboutNewTab(win) {
-  info("Test for clicking on URLBar while showing about:newtab");
+async function testPrivateBrowsingHandoffInteractions(win) {
+  info("Test for clicking on URLBar on the private browsing page");
   await testInteractionFeature(() => {
     info("Click on URLBar");
     EventUtils.synthesizeMouseAtCenter(win.gURLBar.inputField, {}, win);
   }, win);
 
-  info("Test for typing on .fake-editable while showing about:newtab");
+  info("Test for typing on .fake-editable on the private browsing page");
   await testInteractionFeature(() => {
     info("Type a character on .fake-editable");
     EventUtils.synthesizeKey("v", {}, win);
   }, win);
   Assert.equal(win.gURLBar.value, "v", "URLBar value is correct");
 
-  info("Test for typing on .fake-editable while showing about:newtab");
+  info("Test for typing on .fake-editable on the private browsing page");
   await testInteractionFeature(() => {
     info("Paste some words on .fake-editable");
     SpecialPowers.clipboardCopyString("paste test");
@@ -371,7 +325,7 @@ async function clickHandoff(browser) {
     browser.documentGlobal.gURLBar.inputField,
     "addEventListener"
   );
-  info("Click on search-handoff-button in newtab page");
+  info("Click on the private browsing search handoff button");
   await SpecialPowers.spawn(browser, [], async () => {
     await ContentTaskUtils.waitForCondition(() => {
       return content.document.querySelector("content-search-handoff-ui");
@@ -425,22 +379,8 @@ async function withAwaitProvider(args, promise, callback) {
   }
 }
 
-async function openAboutNewTab(win = window) {
-  // We have to listen for the new tab using this brute force method.
-  // about:newtab is preloaded in the background. When about:newtab is opened,
-  // the cached version is shown. Since the page is already loaded,
-  // waitForNewTab does not detect it. It also doesn't fire the TabOpen event.
-  const tabCount = win.gBrowser.tabs.length;
+async function openBlankTab(win = window) {
+  const opened = BrowserTestUtils.waitForNewTab(win.gBrowser, "about:blank");
   EventUtils.synthesizeKey("t", { accelKey: true }, win);
-  await TestUtils.waitForCondition(
-    () => win.gBrowser.tabs.length === tabCount + 1,
-    "Waiting for background about:newtab to open."
-  );
-  let tab = win.gBrowser.tabs[win.gBrowser.tabs.length - 1];
-  // about:newtab may be preloaded, in which case the load event already fired
-  // before this listener is set up. Skip browserLoaded in that case.
-  if (tab.linkedBrowser.currentURI?.spec != "about:newtab") {
-    await BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-  }
-  return tab;
+  return opened;
 }
