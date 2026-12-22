@@ -110,6 +110,50 @@ add_setup(async function () {
   await SearchTestUtils.updateRemoteSettingsConfig(CONFIG);
 });
 
+async function chooseDefaultEngineInSettings(engine) {
+  await BrowserTestUtils.withNewTab(
+    { gBrowser, url: "about:preferences#search" },
+    async browser => {
+      const doc = browser.contentDocument;
+      let input;
+      await TestUtils.waitForCondition(() => {
+        input = doc.getElementById("defaultEngineNormal");
+        return (
+          input?.panelList &&
+          input.options.some(option => option.value === engine.id)
+        );
+      }, "The search engine selector is ready");
+      await input.updateComplete;
+
+      const shown = BrowserTestUtils.waitForEvent(input.panelList, "shown");
+      EventUtils.synthesizeMouseAtCenter(
+        input.inputEl,
+        {},
+        input.documentGlobal
+      );
+      await shown;
+      const option = [...input.panelList.children].find(
+        item => item.value === engine.id
+      );
+      Assert.ok(option, "The chosen engine is available");
+      const changed = SearchTestUtils.promiseSearchNotification(
+        "engine-default",
+        "browser-search-engine-modified"
+      );
+      EventUtils.synthesizeMouseAtCenter(option, {}, option.documentGlobal);
+      await changed;
+      await TestUtils.waitForCondition(() => {
+        const setting = ExtensionSettingsStore.getSetting(
+          DEFAULT_SEARCH_STORE_TYPE,
+          DEFAULT_SEARCH_SETTING_NAME
+        );
+        return setting && !setting.id;
+      }, "The user's selection releases extension control");
+      Assert.equal((await SearchService.getDefault()).id, engine.id);
+    }
+  );
+}
+
 /* This tests setting a default engine. */
 add_task(async function test_extension_setting_default_engine() {
   clearTelemetry();
@@ -513,13 +557,15 @@ add_task(async function test_user_changing_default_engine() {
   );
 
   let engine = SearchService.getEngineByName(ALTERNATE2_ENGINE.name);
-  await SearchService.setDefault(engine, SearchService.CHANGE_REASON.UNKNOWN);
-  // This simulates the preferences UI when the setting is changed.
-  ExtensionSettingsStore.select(
-    ExtensionSettingsStore.SETTING_USER_SET,
-    DEFAULT_SEARCH_STORE_TYPE,
-    DEFAULT_SEARCH_SETTING_NAME
+  Assert.equal(
+    ExtensionSettingsStore.getSetting(
+      DEFAULT_SEARCH_STORE_TYPE,
+      DEFAULT_SEARCH_SETTING_NAME
+    ).id,
+    ext1.id,
+    "The extension initially controls the default engine"
   );
+  await chooseDefaultEngineInSettings(engine);
 
   await ext1.unload();
 
@@ -528,7 +574,7 @@ add_task(async function test_user_changing_default_engine() {
     ALTERNATE2_ENGINE.name,
     `Default engine is ${ALTERNATE2_ENGINE.name}`
   );
-  restoreDefaultEngine();
+  await restoreDefaultEngine();
 });
 
 /* This tests that when the user changes the search engine while it is
@@ -562,13 +608,15 @@ add_task(async function test_user_change_with_disabling() {
   );
 
   let engine = SearchService.getEngineByName(ALTERNATE2_ENGINE.name);
-  await SearchService.setDefault(engine, SearchService.CHANGE_REASON.UNKNOWN);
-  // This simulates the preferences UI when the setting is changed.
-  ExtensionSettingsStore.select(
-    ExtensionSettingsStore.SETTING_USER_SET,
-    DEFAULT_SEARCH_STORE_TYPE,
-    DEFAULT_SEARCH_SETTING_NAME
+  Assert.equal(
+    ExtensionSettingsStore.getSetting(
+      DEFAULT_SEARCH_STORE_TYPE,
+      DEFAULT_SEARCH_SETTING_NAME
+    ).id,
+    ext1.id,
+    "The extension initially controls the default engine"
   );
+  await chooseDefaultEngineInSettings(engine);
 
   is(
     (await SearchService.getDefault()).name,

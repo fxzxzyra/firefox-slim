@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * Tests for the settings-redesign search UI: the per-setting-group
+ * Tests for the settings search UI: the per-setting-group
  * filtering inside setting-panes, the "Search results" header, and the
  * heading-level demotion applied to visible panes/groups while search
  * results are displayed.
@@ -166,7 +166,7 @@ add_task(async function progressive_typing_matches_fresh_search() {
  * setting-pane and setting-group so that normal navigation is restored.
  */
 add_task(async function clearing_search_restores_defaults() {
-  let query = "sync";
+  let query = "font";
   let doc = await openSearchWithQuery(query);
 
   let srHeader = doc.getElementById("header-searchResults");
@@ -181,4 +181,40 @@ add_task(async function clearing_search_restores_defaults() {
   is(leftover.length, 0, "No elements have visually-hidden after clear");
 
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
+});
+
+// A search-results entry may have no previous settings entry to return to.
+add_task(async function clearing_search_without_previous_entry() {
+  const doc = await openSearchWithQuery("font");
+  const win = doc.defaultView;
+  const navigation = win.navigation;
+  const descriptor = Object.getOwnPropertyDescriptor(navigation, "canGoBack");
+  try {
+    Object.defineProperty(navigation, "canGoBack", {
+      configurable: true,
+      value: false,
+    });
+    await clearSearch(doc);
+    is(
+      win.gLastCategory.category,
+      "paneGeneral",
+      "Clearing search returns to General"
+    );
+    is(
+      doc.location.hash,
+      "#general",
+      "The URL names the selected settings pane"
+    );
+    is_element_hidden(
+      doc.getElementById("header-searchResults"),
+      "Search results close after clearing"
+    );
+  } finally {
+    if (descriptor) {
+      Object.defineProperty(navigation, "canGoBack", descriptor);
+    } else {
+      delete navigation.canGoBack;
+    }
+    BrowserTestUtils.removeTab(gBrowser.selectedTab);
+  }
 });

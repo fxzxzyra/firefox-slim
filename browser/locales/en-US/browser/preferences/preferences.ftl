@@ -2,22 +2,15 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-do-not-track-removal2 =
-    .label = We no longer support the “Do Not Track” signal
-
 global-privacy-control-description =
     .label = Tell websites not to sell or share my data
     .accesskey = s
-
-non-technical-privacy-group =
-    .label = Website Privacy Preferences
 
 do-not-track-removal3 =
     .message = We no longer support the “Do Not Track” feature.
 
 non-technical-privacy-heading =
     .label = Additional protections
-
 
 # Do not translate.
 # "Global Privacy Control" or "GPC" are a web platform feature name and abbreviation
@@ -69,10 +62,6 @@ pane-privacy-title3 = Privacy and security
 
 pane-privacy-section =
     .heading = Privacy and security
-
-
-
-
 
 pane-about-firefox-title = About { -brand-short-name }
   .title = { pane-about-firefox-title }
@@ -144,9 +133,7 @@ extension-controlling-web-notifications = <img data-l10n-name="icon"/> <strong>{
 # are being enabled by an extension.
 extension-controlling-privacy-containers = <img data-l10n-name="icon"/> <strong>{ $name }</strong> requires Container Tabs.
 
-# This string is shown to notify the user that their content blocking "All Detected Trackers"
-# preferences are being controlled by an extension.
-extension-controlling-websites-content-blocking-all-trackers = <img data-l10n-name="icon"/> <strong>{ $name }</strong> controls this setting.
+extension-controlling-tracking-protection = <strong>{ $name }</strong> controls tracking protection.
 
 # This string is shown to notify the user that their proxy configuration preferences
 # are being controlled by an extension.
@@ -307,8 +294,6 @@ containers-disable-alert-ok-button =
        *[other] Close { $tabCount } Container Tabs
     }
 
-##
-
 containers-disable-alert-cancel-button = Keep enabled
 
 containers-remove-alert-title = Remove This Container?
@@ -348,8 +333,6 @@ page-navigation-group =
     .label = Page navigation
 
 ## General Section - Language & Appearance
-
-language-and-appearance-header = Language and Appearance
 
 appearance-group2 =
   .label = Website appearance
@@ -417,10 +400,6 @@ preferences-zoom-text-only =
 preferences-text-zoom-override-warning2 =
     .message = If “Zoom text only” is on and your default zoom isn’t 100%, some sites might not display content correctly.
 
-language-header = Language
-
-choose-language-description = Choose your preferred language for displaying pages
-
 website-language-heading =
   .label = Website language
   .description = Some web pages are displayed in multiple languages. Choose languages in your preferred order.
@@ -455,10 +434,6 @@ choose-button =
     .label = Choose…
     .accesskey = o
 
-choose-browser-language-description = Choose the languages used to display menus, messages, and notifications from { -brand-short-name }.
-manage-browser-languages-button =
-  .label = Set Alternatives…
-  .accesskey = l
 confirm-browser-language-change-description = Restart { -brand-short-name } to apply these changes
 confirm-browser-language-change-button = Apply and Restart
 
@@ -588,8 +563,6 @@ spellcheck-promo =
 
 ## General Section - Files and Applications
 
-files-and-applications-title = Files and Applications
-
 download-save-files-header =
     .label = Save files to
 
@@ -603,10 +576,6 @@ download-private-browsing-delete2 =
     .label = Delete private window downloads on close
     .accesskey = D
 
-applications-header = Applications
-
-applications-description = Choose how { -brand-short-name } handles the files you download from the web or the applications you use while browsing.
-
 applications-setting2 =
     .label = Files and applications
     .description = Choose how { -brand-short-name } handles downloaded files and content.
@@ -614,15 +583,7 @@ applications-setting2 =
 applications-filter =
     .placeholder = Search file types or applications
 
-applications-type-column =
-    .label = Content Type
-    .accesskey = T
-
 applications-type-heading = Content Type
-
-applications-action-column =
-    .label = Action
-    .accesskey = A
 
 applications-action-heading = Action
 
@@ -672,48 +633,13 @@ applications-file-ending-with-type = { applications-file-ending } ({ $type })
 applications-open-inapp =
     .label = Open in { -brand-short-name }
 
-## The strings in this group are used to populate
-## selected label element based on the string from
-## the selected menu item.
-
-applications-action-save-label =
-    .value = { applications-action-save.label }
-
-applications-use-app-label =
-    .value = { applications-use-app.label }
-
-applications-open-inapp-label =
-    .value = { applications-open-inapp.label }
-
-applications-always-ask-label =
-    .value = { applications-always-ask.label }
-
-applications-use-app-default-label =
-    .value = { applications-use-app-default.label }
-
-applications-use-other-label =
-    .value = { applications-use-other.label }
-
-applications-use-os-default-label =
-    .value = { applications-use-os-default.label }
-
-##
-
-applications-handle-new-file-types-description = What should { -brand-short-name } do with other files?
-
 applications-setting-new-file-types =
      .label = What should { -brand-short-name } do with other files?
 
-applications-save-for-new-types =
-    .label = Save files
-    .accesskey = S
 applications-save-for-new-types2 =
     .label = Automatically save files
     .accesskey = S
 
-applications-ask-before-handling =
-    .label = Ask whether to open or save files
-    .accesskey = A
 applications-ask-before-handling2 =
     .label = Ask to open or save files
     .accesskey = A
@@ -865,8 +791,6 @@ home-section =
 home-restore-defaults =
     .label = Restore Defaults
     .accesskey = R
-
-
 
 home-mode-choice-custom =
     .label = Custom URLs…
@@ -1054,8 +978,6 @@ addressbar-dismissed-suggestions-label-2 =
 addressbar-restore-dismissed-suggestions-button-2 =
     .label = Restore suggestions
 
-search-one-click-header2 = Search Shortcuts
-search-one-click-desc = Choose the alternative search engines that appear below the address bar and search bar when you start to enter a keyword.
 search-one-click-header-3 =
     .label = Additional search engines
     .description = Choose which search engines and shortcuts appear in your address bar.
@@ -1075,48 +997,18 @@ search-enable-engine =
 search-outlink-to-extensions-page =
     .title = Manage in extensions and themes
 
-search-choose-engine-column =
-    .label = Search Engine
-search-choose-keyword-column =
-    .label = Keyword
-
-search-restore-default =
-    .label = Restore Default Search Engines
-    .accesskey = D
-
-search-remove-engine =
-    .label = Remove
-    .accesskey = R
-search-add-engine =
-    .label = Add
-    .accesskey = A
 search-add-engine-2 =
     .label = Add search engine
     .accesskey = A
-search-edit-engine =
-    .label = Edit
-    .accesskey = E
-
-search-find-more-link = Find more search engines
 
 search-filtering-for-add-engine = Add Engine
 
 # This warning is displayed when the chosen keyword is already in use
 # ('Duplicate' is an adjective)
 search-keyword-warning-title = Duplicate Keyword
-# Variables:
-#   $name (string) - Name of a search engine.
-search-keyword-warning-engine = You have chosen a keyword that is currently in use by “{ $name }”. Please select another.
-search-keyword-warning-bookmark = You have chosen a keyword that is currently in use by a bookmark. Please select another.
-
-# This warning is displayed when the chosen name is already in use.
-# Variables:
-#   $name (string) - Name of a search engine.
-edit-engine-name-warning-duplicate = There already is a search engine with the name “{ $name }”. Please choose another name.
 
 remove-engine-confirmation = Are you sure you want to remove this search engine?
 remove-engine-remove = Remove
-remove-addon-engine-alert = To remove this search engine, remove the associated add-on.
 
 ## Containers Section
 
@@ -1164,8 +1056,6 @@ containers-site-remove-button =
     .title = Delete
 
 ## Privacy Section
-
-privacy-header = Browser Privacy
 
 ## Privacy Section - History
 
@@ -1219,10 +1109,6 @@ history-shutdown-exceptions =
     .label = Manage Exceptions
     .accesskey = x
 
-history-clear-button =
-    .label = Clear History…
-    .accesskey = s
-
 history-header2 =
     .heading = History
 
@@ -1239,9 +1125,6 @@ history-custom-button =
 
 ## Privacy Section - Site Data
 
-cookies-site-data-group =
-    .label = Cookies and Site Data
-
 sitedata-total-size-calculating = Calculating site data and cache size…
 
 # Variables:
@@ -1255,42 +1138,17 @@ sitedata-delete-on-close2 =
     .label = Clear cookies and site data every time you close { -brand-short-name }
     .accesskey = c
 
-sitedata-delete-on-close-private-browsing3 =
-    .message = Based on your history settings, { -brand-short-name } deletes cookies and site data from your session when you close the browser.
-
 sitedata-delete-on-close-private-browsing4 =
     .heading = History won’t be saved.
     .message = { -brand-short-name } clears cookies and site data from your session when you close the browser.
-
-sitedata-option-block-cross-site-trackers =
-    .label = Cross-site trackers
-sitedata-option-block-cross-site-tracking-cookies =
-    .label = Cross-site tracking cookies
-sitedata-option-block-cross-site-cookies2 =
-    .label = Isolate cross-site cookies
-sitedata-option-block-unvisited =
-    .label = Cookies from unvisited websites
-sitedata-option-block-all-cross-site-cookies =
-    .label = All cross-site cookies (may cause websites to break)
-sitedata-option-block-all =
-    .label = All cookies (will cause websites to break)
 
 sitedata-clear2 =
     .label = Clear browsing data
     .accesskey = l
 
-sitedata-settings2 =
-    .label = Manage browsing data
-    .accesskey = M
-
 sitedata-cookies-exceptions =
     .label = Manage Exceptions…
     .accesskey = x
-
-sitedata-cookies-exceptions2 =
-    .label = Manage exceptions
-    .accesskey = x
-    .description = You can specify which websites are always or never allowed to use cookies and site data.
 
 sitedata-heading =
     .label = Browsing data
@@ -1307,70 +1165,7 @@ sitedata-cookies-exceptions3 =
 
 ## Privacy Section - Content Blocking
 
-content-blocking-enhanced-tracking-protection = Enhanced Tracking Protection
-
-content-blocking-section-top-level-description = Trackers follow you around online to collect information about your browsing habits and interests. { -brand-short-name } blocks many of these trackers and other malicious scripts.
-
 content-blocking-learn-more = Learn more
-
-content-blocking-fpi-incompatibility-warning = You are using First Party Isolation (FPI), which overrides some of { -brand-short-name }’s cookie settings.
-
-# There is no need to translate "Resist Fingerprinting (RFP)". This is a
-# feature that can only be enabled via about:config, and it's not exposed to
-# standard users (e.g. via Settings).
-content-blocking-rfp-incompatibility-warning = You’re using Resist Fingerprinting (RFP), which replaces some of { -brand-short-name }’s fingerprinting protection settings. This might cause some sites to break.
-
-## These strings are used to define the different levels of
-## Enhanced Tracking Protection.
-
-# "Standard" in this case is an adjective, meaning "default" or "normal".
-enhanced-tracking-protection-setting-standard =
-  .label = Standard
-  .accesskey = d
-enhanced-tracking-protection-setting-strict =
-  .label = Strict
-  .accesskey = r
-enhanced-tracking-protection-setting-custom =
-  .label = Custom
-  .accesskey = C
-
-##
-
-content-blocking-etp-standard-desc = Balanced for protection and performance. Pages will load normally.
-content-blocking-etp-strict-desc = Stronger protection, but may cause some sites or content to break.
-content-blocking-etp-custom-desc = Choose which trackers and scripts to block.
-content-blocking-etp-blocking-desc = { -brand-short-name } blocks the following:
-
-content-blocking-private-windows = Tracking content in Private Windows
-content-blocking-cross-site-cookies-in-all-windows2 = Cross-site cookies in all windows
-content-blocking-cross-site-tracking-cookies = Cross-site tracking cookies
-content-blocking-all-cross-site-cookies-private-windows = Cross-site cookies in Private Windows
-content-blocking-isolate-cross-site-cookies = Isolate cross-site cookies
-content-blocking-social-media-trackers = Social media trackers
-content-blocking-all-cookies = All cookies
-content-blocking-unvisited-cookies = Cookies from unvisited sites
-content-blocking-all-windows-tracking-content = Tracking content in all windows
-content-blocking-all-cross-site-cookies = All cross-site cookies
-content-blocking-cryptominers = Cryptominers
-content-blocking-fingerprinters = Fingerprinters
-# The known fingerprinters are those that are known for collecting browser fingerprints from user devices. And
-# the suspected fingerprinters are those that we are uncertain about browser fingerprinting activities. But they could
-# possibly acquire browser fingerprints because of the behavior on accessing APIs that expose browser fingerprints.
-content-blocking-known-and-suspected-fingerprinters = Known and suspected fingerprinters
-
-# The tcp-rollout strings are no longer used for the rollout but for tcp-by-default in the standard section
-
-# "Contains" here means "isolates", "limits".
-content-blocking-etp-standard-tcp-rollout-description = Total Cookie Protection contains cookies to the site you’re on, so trackers can’t use them to follow you between sites.
-content-blocking-etp-standard-tcp-rollout-learn-more = Learn more
-
-content-blocking-etp-standard-tcp-title = Includes Total Cookie Protection, our most powerful privacy feature ever
-
-content-blocking-warning-title-2 = Some sites may break with strict tracking protection
-content-blocking-warning-title-custom = Some sites may break with custom tracking protection
-# “Fix site issues” references the string content-blocking-exceptions-subheader
-content-blocking-and-isolating-etp-warning-description-4 = { -brand-short-name } recommends using the “Fix site issues” settings to reduce broken site features and content. If a site seems broken, try turning off tracking protection for that site to load all content.
-content-blocking-warning-learn-how = Learn how
 
 content-blocking-baseline-exceptions-3 =
     .label = Fix major site issues (recommended)
@@ -1386,52 +1181,12 @@ content-blocking-baseline-uncheck-warning-dialog-body = This setting helps fix t
 content-blocking-baseline-uncheck-warning-dialog-ok-button = Turn fixes off
 content-blocking-baseline-uncheck-warning-dialog-cancel-button = Keep fixes on
 
-content-blocking-reload-description = You will need to reload your tabs to apply these changes.
-content-blocking-reload-tabs-button =
-  .label = Reload All Tabs
-  .accesskey = R
-
-content-blocking-tracking-content-label =
-  .label = Tracking content
-  .accesskey = T
 content-blocking-tracking-protection-option-all-windows =
   .label = In all windows
   .accesskey = A
 content-blocking-option-private =
   .label = Only in private windows
   .accesskey = p
-
-content-blocking-cookies-label =
-  .label = Cookies
-  .accesskey = C
-
-content-blocking-expand-section =
-  .tooltiptext = More information
-
-# Cryptomining refers to using scripts on websites that can use a computer’s resources to mine cryptocurrency without a user’s knowledge.
-content-blocking-cryptominers-label =
-  .label = Cryptominers
-  .accesskey = y
-
-# Browser fingerprinting is a method of tracking users by the configuration and settings information (their "digital fingerprint")
-# that is visible to websites they browse, rather than traditional tracking methods such as IP addresses and unique cookies.
-#
-# The known fingerprinters are those that are known for collecting browser fingerprints from user devices.
-content-blocking-known-fingerprinters-label =
-  .label = Known fingerprinters
-  .accesskey = K
-
-# The suspected fingerprinters are those that we are uncertain about browser fingerprinting activities. But they could
-# possibly acquire browser fingerprints because of the behavior on accessing APIs that expose browser fingerprints.
-content-blocking-suspected-fingerprinters-label =
-  .label = Suspected fingerprinters
-  .accesskey = S
-
-## Privacy Section - Tracking
-
-tracking-manage-exceptions =
-    .label = Manage Exceptions…
-    .accesskey = x
 
 ## Privacy Section - Permissions
 
@@ -1627,8 +1382,6 @@ collection-backlogged-crash-reports-description = This helps { -vendor-short-nam
 ##
 ## It is important that wording follows the guidelines outlined on this page:
 ## https://developers.google.com/safe-browsing/developers_guide_v2#AcceptableUsage
-
-security-header = Security
 
 browsing-protection-group2 =
     .label = Deceptive content and dangerous software protection
@@ -1969,6 +1722,7 @@ security-privacy-issue-warning-proxy-autodetection =
   .label = Proxy auto-configuration is enabled
   .description = Proxy auto-configuration could let untrusted networks to monitor your activity.
 
-extension-controlling-password-saving = <img data-l10n-name="icon"/> <strong>{ $name }</strong> controls this setting.
+extension-controlling-password-management = <strong>{ $name }</strong> controls password management.
 
-pane-privacy-passwords-header = Passwords
+password-manager-extension-header =
+    .label = Password manager

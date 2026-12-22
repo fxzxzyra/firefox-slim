@@ -7,9 +7,6 @@ browser.jar:
    content/browser/preferences/extensionControlled.js
 *  content/browser/preferences/preferences.xhtml
 
-   content/browser/preferences/main.js
-   content/browser/preferences/search.js
-   content/browser/preferences/privacy.js
    content/browser/preferences/findInPage.js
    content/browser/preferences/browser-layout-horizontal.svg
    content/browser/preferences/browser-layout-vertical.svg

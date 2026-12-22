@@ -379,10 +379,7 @@ export class SearchOneOffs {
 
     let engines = (await lazy.SearchService.getVisibleEngines()).filter(e => {
       let name = e.name;
-      return (
-        (!currentEngineNameToIgnore || name != currentEngineNameToIgnore) &&
-        !e.hideOneOffButton
-      );
+      return !currentEngineNameToIgnore || name != currentEngineNameToIgnore;
     });
 
     this._engineInfo = { default: defaultEngine, engines };

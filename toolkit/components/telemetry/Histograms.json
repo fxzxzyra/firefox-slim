@@ -531,36 +531,6 @@
     "keyed": true,
     "description": "How many history visits we imported from another browser, keyed by the name of the browser."
   },
-  "FX_MIGRATION_LOGINS_QUANTITY": {
-    "record_in_processes": ["main"],
-    "products": ["firefox"],
-    "bug_numbers": [1279501, 1584261, 1643431, 1678204],
-    "alert_emails": [
-      "gijs@mozilla.com",
-      "mak@mozilla.com",
-      "passwords-dev@mozilla.org"
-    ],
-    "expires_in_version": "never",
-    "kind": "exponential",
-    "n_buckets": 20,
-    "high": 1000,
-    "releaseChannelCollection": "opt-out",
-    "keyed": true,
-    "description": "How many logins (passwords) we imported from another browser, keyed by the name of the browser."
-  },
-  "FX_MIGRATION_CARDS_QUANTITY": {
-    "record_in_processes": ["main"],
-    "products": ["firefox"],
-    "bug_numbers": [1834545],
-    "alert_emails": ["mconley@mozilla.com"],
-    "expires_in_version": "never",
-    "kind": "exponential",
-    "n_buckets": 20,
-    "high": 1000,
-    "releaseChannelCollection": "opt-out",
-    "keyed": true,
-    "description": "How many credit card entries we imported from another browser, keyed by the name of the browser."
-  },
   "FX_MIGRATION_EXTENSIONS_QUANTITY": {
     "record_in_processes": ["main"],
     "products": ["firefox"],
@@ -1184,18 +1154,6 @@
     "kind": "enumerated",
     "n_values": 3,
     "description": "Whether the user is in safe mode (No, Yes, Forced)"
-  },
-  "MS_MESSAGE_REQUEST_TIME_MS": {
-    "record_in_processes": ["main"],
-    "products": ["firefox"],
-    "alert_emails": ["omc-core@mozilla.com"],
-    "expires_in_version": "never",
-    "releaseChannelCollection": "opt-out",
-    "kind": "exponential",
-    "high": 2000,
-    "n_buckets": 20,
-    "bug_numbers": [1600335],
-    "description": "Firefox: Time in ms spent selecting and matching messages to user profile."
   },
   "SEARCH_COUNTS": {
     "record_in_processes": ["main", "content"],
@@ -2092,28 +2050,6 @@
     "releaseChannelCollection": "opt-out",
     "description": "Reports whether or not graphics drivers crashed during startup."
   },
-  "WEAVE_DEVICE_COUNT_DESKTOP": {
-    "record_in_processes": ["main", "content"],
-    "products": ["firefox", "fennec"],
-    "alert_emails": ["sync-dev@mozilla.org"],
-    "bug_numbers": [1232050],
-    "expires_in_version": "never",
-    "kind": "enumerated",
-    "n_values": 10,
-    "releaseChannelCollection": "opt-out",
-    "description": "Number of desktop devices (including this device) associated with this Sync account. Recorded each time Sync successfully completes the 'clients' engine."
-  },
-  "WEAVE_DEVICE_COUNT_MOBILE": {
-    "record_in_processes": ["main", "content"],
-    "products": ["firefox", "fennec"],
-    "alert_emails": ["sync-dev@mozilla.org"],
-    "bug_numbers": [1232050],
-    "expires_in_version": "never",
-    "kind": "enumerated",
-    "n_values": 10,
-    "releaseChannelCollection": "opt-out",
-    "description": "Number of mobile devices associated with this Sync account. Recorded each time Sync successfully completes the 'clients' engine."
-  },
   "GFX_CONTENT_FAILED_TO_ACQUIRE_DEVICE": {
     "record_in_processes": ["main", "content"],
     "products": ["firefox", "fennec"],
@@ -2276,16 +2212,6 @@
     "bug_numbers": [1761994],
     "description": "Ratio of compositor dropped frames per total decoded frames scaled by 10,000 between starting and stopping a video"
   },
-  "MEDIA_DECODER_BACKEND_USED": {
-    "record_in_processes": ["main", "content", "gpu"],
-    "products": ["firefox", "fennec"],
-    "alert_emails": ["gfx-telemetry-alerts@mozilla.com", "rhunt@mozilla.com"],
-    "bug_numbers": [1259695],
-    "expires_in_version": "never",
-    "kind": "enumerated",
-    "n_values": 10,
-    "description": "Media decoder backend (0=WMF Software, 1=DXVA2D3D9, 2=DXVA2D3D11)"
-  },
   "SANDBOX_FAILED_LAUNCH_KEYED": {
     "record_in_processes": ["main"],
     "products": ["firefox", "fennec"],
@@ -2392,41 +2318,5 @@
     "bug_numbers": [1627708, 1672576],
     "description": "Input device that triggered the zoom gesture (InputData::PinchGestureSource)",
     "releaseChannelCollection": "opt-out"
-  },
-  "TEXT_RECOGNITION_API_PERFORMANCE": {
-    "record_in_processes": ["main"],
-    "products": ["firefox"],
-    "releaseChannelCollection": "opt-out",
-    "alert_emails": ["gtatum@mozilla.com", "nordzilla@mozilla.com"],
-    "expires_in_version": "never",
-    "kind": "exponential",
-    "high": 120000,
-    "n_buckets": 20,
-    "bug_numbers": [1783261],
-    "description": "The milliseconds of time the text recognition results took to display, including the UI time and OS response time."
-  },
-  "TEXT_RECOGNITION_INTERACTION_TIMING": {
-    "record_in_processes": ["main"],
-    "products": ["firefox"],
-    "releaseChannelCollection": "opt-out",
-    "alert_emails": ["gtatum@mozilla.com", "nordzilla@mozilla.com"],
-    "expires_in_version": "never",
-    "kind": "exponential",
-    "high": 120000,
-    "n_buckets": 20,
-    "bug_numbers": [1783261],
-    "description": "The milliseconds of time that a user viewed the text results."
-  },
-  "TEXT_RECOGNITION_TEXT_LENGTH": {
-    "record_in_processes": ["main"],
-    "products": ["firefox"],
-    "releaseChannelCollection": "opt-out",
-    "alert_emails": ["gtatum@mozilla.com", "nordzilla@mozilla.com"],
-    "expires_in_version": "never",
-    "kind": "exponential",
-    "high": 50000,
-    "n_buckets": 20,
-    "bug_numbers": [1783261],
-    "description": "Measures the length of the text that was recognized, in code units."
   }
 }

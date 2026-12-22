@@ -20,11 +20,8 @@ import { SettingGroupManager } from "chrome://browser/content/preferences/config
 /**
  * @typedef {object} SettingGroupConfigExtensions
  * @property {SettingControlConfig[]} items Array of SettingControlConfigs to render.
- * @property {boolean} [inProgress]
- * Hide this section unless the browser.settings-redesign.enabled or
- * browser.settings-redesign.<groupid>.enabled prefs are true.
- * @property {"default"|"always"|"never"} [card]
- * Whether to use a card. Default: use a card after SRD or in a sub-pane.
+ * @property {"never"} [card]
+ * Set to "never" to render the group without a card.
  * @property {boolean} [hiddenFromSearch]
  * Whether this group should be hidden from search.
  * @property {boolean} [hidden] Whether this group should be visible.
@@ -46,7 +43,7 @@ const DISMISS_HANDLERS = new Set(["moz-message-bar"]);
 const REORDER_HANDLERS = new Set(["moz-box-group"]);
 
 /**
- * Enumish of attribute names used for changing setting-group and groupbox
+ * Attribute names used for changing setting-group
  * visibilities based on the visibility of child setting-controls.
  */
 const HiddenAttr = Object.freeze({
@@ -61,8 +58,6 @@ export class SettingGroup extends SettingElement {
     config: { type: Object },
     groupId: { type: String },
     getSetting: { type: Function },
-    srdEnabled: { type: Boolean },
-    inSubPane: { type: Boolean },
   };
 
   static queries = {
@@ -96,15 +91,6 @@ export class SettingGroup extends SettingElement {
      * @type {SettingGroupConfig | undefined}
      */
     this.config = undefined;
-
-    /**
-     * Set by initSettingGroup based on browser.settings-redesign.enabled.
-     */
-    this.srdEnabled = false;
-    /**
-     * Set by setting-pane if this is a sub pane so we can render cards even if SRD is off.
-     */
-    this.inSubPane = false;
   }
 
   createRenderRoot() {
@@ -137,9 +123,6 @@ export class SettingGroup extends SettingElement {
   }
 
   willUpdate() {
-    if (!this.srdEnabled) {
-      this.classList.toggle("subcategory", this.config?.headingLevel == 1);
-    }
     // Only set/remove attributes when explicitly defined in config
     // This allows handleVisibilityChange to manage visibility independently
     if (this.config?.hiddenFromSearch !== undefined) {
@@ -168,24 +151,15 @@ export class SettingGroup extends SettingElement {
     let hasVisibleControls =
       !!this.childControlEls?.length &&
       this.childControlEls?.some(el => !el.hidden);
-    let groupbox = /** @type {XULElement} */ (this.closest("groupbox"));
 
     if (hasVisibleControls) {
       if (this.hasAttribute(HiddenAttr.Self)) {
         this.removeAttribute(HiddenAttr.Self);
         this.removeAttribute(HiddenAttr.Search);
       }
-      if (groupbox && groupbox.hasAttribute(HiddenAttr.Self)) {
-        groupbox.removeAttribute(HiddenAttr.Search);
-        groupbox.removeAttribute(HiddenAttr.Self);
-      }
     } else {
       this.setAttribute(HiddenAttr.Self, "");
       this.setAttribute(HiddenAttr.Search, "true");
-      if (groupbox && !groupbox.hasAttribute(HiddenAttr.Search)) {
-        groupbox.setAttribute(HiddenAttr.Search, "true");
-        groupbox.setAttribute(HiddenAttr.Self, "");
-      }
     }
   }
 
@@ -278,10 +252,7 @@ export class SettingGroup extends SettingElement {
    * @param {TemplateResult} content The content to render in a container.
    */
   containerTemplate(content) {
-    if (
-      (this.srdEnabled || this.inSubPane || this.config.card == "always") &&
-      this.config.card != "never"
-    ) {
+    if (this.config.card != "never") {
       return html`<moz-card role="presentation">${content}</moz-card>`;
     }
     return content;
@@ -296,9 +267,9 @@ export class SettingGroup extends SettingElement {
      * bumped to h3) when the config doesn't set one.
      */
     let config = { ...this.config };
-    if (this.srdEnabled) {
-      config.headingLevel ??= 2;
-    }
+
+    config.headingLevel ??= 2;
+
     return this.containerTemplate(
       html`<moz-fieldset
         @change=${this.onChange}

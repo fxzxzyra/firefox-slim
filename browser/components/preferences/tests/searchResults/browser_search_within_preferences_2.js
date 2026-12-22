@@ -7,11 +7,10 @@
  * Test that we search using `search-l10n-ids`.
  *
  * The test uses element `supportGetHelp` and
- * l10n id `language-header` and expects the element
- * to be matched on the first word from the l10n id value ("Language" in en-US).
+ * a retained language heading and expects its localized value to match.
  */
 add_task(async function () {
-  let l10nId = "language-header";
+  let l10nId = "browser-language-heading";
 
   await openPreferencesViaOpenPreferencesAPI("about", {
     leaveOpen: true,
@@ -34,7 +33,7 @@ add_task(async function () {
       "supportGetHelp element should not contain the l10n id here."
     );
 
-    let query = "Language";
+    let query = await gBrowser.contentDocument.l10n.formatValue(l10nId);
     let searchCompletedPromise = BrowserTestUtils.waitForEvent(
       gBrowser.contentWindow,
       "PreferencesSearchCompleted",
@@ -69,7 +68,7 @@ add_task(async function () {
     let helpElement = gBrowser.contentDocument.getElementById("supportGetHelp");
     helpElement.setAttribute("search-l10n-ids", l10nId);
 
-    let query = "Language";
+    let query = await gBrowser.contentDocument.l10n.formatValue(l10nId);
     let searchCompletedPromise = BrowserTestUtils.waitForEvent(
       gBrowser.contentWindow,
       "PreferencesSearchCompleted",

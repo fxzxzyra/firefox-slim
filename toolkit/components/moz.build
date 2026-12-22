@@ -18,7 +18,6 @@ DIRS += [
     "aboutprocesses",
     "alerts",
     "antitracking",
-    "apppicker",
     "asyncshutdown",
     "backgroundhangmonitor",
     "browser",

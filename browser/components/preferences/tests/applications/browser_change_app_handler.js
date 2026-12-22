@@ -6,28 +6,31 @@ const testItemType = "text/x-test-handler";
 
 SimpleTest.requestCompleteLog();
 
-function setupFakeHandler() {
-  let info = gMimeSvc.getFromTypeAndExtension("text/plain", "foo.txt");
-  ok(
-    info.possibleLocalHandlers.length,
-    "Should have at least one known handler"
-  );
-  let handler = info.possibleLocalHandlers.queryElementAt(
-    0,
-    Ci.nsILocalHandlerApp
-  );
+const { MockFilePicker } = SpecialPowers;
 
-  let infoToModify = gMimeSvc.getFromTypeAndExtension(
-    "text/x-test-handler",
-    null
-  );
-  infoToModify.possibleApplicationHandlers.appendElement(handler);
-
-  gHandlerSvc.store(infoToModify);
+function createHandlerExecutable() {
+  let file = Services.dirsvc.get("TmpD", Ci.nsIFile);
+  file.append("test-handler");
+  file.createUnique(Ci.nsIFile.NORMAL_FILE_TYPE, 0o755);
+  registerCleanupFunction(() => file.remove(false));
+  return file;
 }
 
-add_task(async function () {
-  setupFakeHandler();
+add_task(async function changeNativeApplicationHandler() {
+  let initialApp = Cc[
+    "@mozilla.org/uriloader/local-handler-app;1"
+  ].createInstance(Ci.nsILocalHandlerApp);
+  initialApp.executable = createHandlerExecutable();
+  initialApp.name = initialApp.executable.leafName;
+  let initialInfo = gMimeSvc.getFromTypeAndExtension(testItemType, null);
+  initialInfo.possibleApplicationHandlers.appendElement(initialApp);
+  initialInfo.preferredApplicationHandler = initialApp;
+  initialInfo.preferredAction = Ci.nsIHandlerInfo.useHelperApp;
+  initialInfo.alwaysAskBeforeHandling = false;
+  gHandlerSvc.store(initialInfo);
+
+  MockFilePicker.init();
+  registerCleanupFunction(() => MockFilePicker.cleanup());
 
   let appHandlerInitialized = TestUtils.topicObserved("app-handler-loaded");
 
@@ -49,34 +52,57 @@ add_task(async function () {
 
   let list = ourItem.querySelector(".actionsMenu");
 
-  let chooseItem = list.querySelector(".choose-app-item");
+  async function chooseFile(result, file) {
+    MockFilePicker.returnValue = result;
+    MockFilePicker.setFiles(file ? [file] : []);
+    let pickerClosed = new Promise(resolve => {
+      MockFilePicker.afterOpenCallback = resolve;
+    });
+    list.value = list.querySelector(".choose-app-item").value;
+    list.dispatchEvent(new CustomEvent("change"));
+    await pickerClosed;
+    await list.updateComplete;
+  }
 
-  let dialogLoadedPromise = promiseLoadSubDialog(
-    "chrome://global/content/appPicker.xhtml"
+  await chooseFile(MockFilePicker.returnCancel);
+  let cancelledInfo = gMimeSvc.getFromTypeAndExtension(testItemType, null);
+  ok(
+    cancelledInfo.preferredApplicationHandler.equals(initialApp),
+    "Cancelling keeps the preferred application"
   );
-  /**
-   * Must choose option by manually changing to replicate
-   * what the component does to select an option.
-   */
-  list.value = chooseItem.value;
-  list.dispatchEvent(new CustomEvent("change"));
-  await list.updateComplete;
-
-  let dialog = await dialogLoadedPromise;
-  ok(dialog, "Dialog loaded");
-
-  let dialogDoc = dialog.document;
-  let dialogElement = dialogDoc.getElementById("app-picker");
-  let dialogList = dialogDoc.getElementById("app-picker-listbox");
-  dialogList.selectItem(dialogList.firstElementChild);
-  let selectedApp = dialogList.firstElementChild.handlerApp;
-
-  let dialogClosePromise = BrowserTestUtils.waitForEvent(
-    dialog,
-    "dialogclosing"
+  is(
+    cancelledInfo.preferredAction,
+    Ci.nsIHandlerInfo.useHelperApp,
+    "Cancelling keeps the handling action"
   );
-  dialogElement.acceptDialog();
-  await dialogClosePromise;
+  ok(
+    list
+      .querySelector(`moz-option[value="${list.value}"]`)
+      .handlerApp.equals(initialApp),
+    "Cancelling restores the selected application"
+  );
+
+  await chooseFile(
+    MockFilePicker.returnOK,
+    Services.dirsvc.get("XREExeF", Ci.nsIFile)
+  );
+  ok(
+    gMimeSvc
+      .getFromTypeAndExtension(testItemType, null)
+      .preferredApplicationHandler.equals(initialApp),
+    "Selecting the browser executable is rejected without changing the handler"
+  );
+
+  let executable = createHandlerExecutable();
+  await chooseFile(MockFilePicker.returnOK, executable);
+  let selectedApp = gMimeSvc.getFromTypeAndExtension(
+    testItemType,
+    null
+  ).preferredApplicationHandler;
+  ok(
+    selectedApp.executable.equals(executable),
+    "The native picker selection is persisted"
+  );
 
   // Verify results are correct in mime service:
   let mimeInfo = gMimeSvc.getFromTypeAndExtension(testItemType, null);
@@ -94,7 +120,7 @@ add_task(async function () {
   );
 
   // Now try to 'manage' this list:
-  dialogLoadedPromise = promiseLoadSubDialog(
+  let dialogLoadedPromise = promiseLoadSubDialog(
     "chrome://browser/content/preferences/dialogs/applicationManager.xhtml"
   );
 
@@ -103,12 +129,12 @@ add_task(async function () {
   list.dispatchEvent(new CustomEvent("change"));
   await list.updateComplete;
 
-  dialog = await dialogLoadedPromise;
+  let dialog = await dialogLoadedPromise;
   ok(dialog, "Dialog loaded the second time");
 
-  dialogDoc = dialog.document;
-  dialogElement = dialogDoc.getElementById("appManager");
-  dialogList = dialogDoc.getElementById("appList");
+  let dialogDoc = dialog.document;
+  let dialogElement = dialogDoc.getElementById("appManager");
+  let dialogList = dialogDoc.getElementById("appList");
   let itemToRemove = dialogList.querySelector(
     'richlistitem > label[value="' + selectedApp.name + '"]'
   ).parentNode;
@@ -118,7 +144,10 @@ add_task(async function () {
   ok(!itemToRemove.parentNode, "Item got removed from DOM");
   is(dialogList.children.length, itemsBefore - 1, "Item got removed");
 
-  dialogClosePromise = BrowserTestUtils.waitForEvent(dialog, "dialogclosing");
+  let dialogClosePromise = BrowserTestUtils.waitForEvent(
+    dialog,
+    "dialogclosing"
+  );
   dialogElement.acceptDialog();
   await dialogClosePromise;
 
@@ -161,13 +190,6 @@ add_task(async function systemDefaultIconUsesHandlerIconURL() {
     BrowserTestUtils.removeTab(gBrowser.selectedTab);
     return;
   }
-
-  ok(
-    actionsMenu.querySelector(
-      `moz-option[action="${Ci.nsIHandlerInfo.handleInternally}"]`
-    ),
-    "PDF has the internal 'Open in Firefox' option alongside the OS default"
-  );
 
   let iconsrc = useDefaultOption.getAttribute("iconsrc");
   ok(

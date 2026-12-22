@@ -203,7 +203,7 @@ add_task(async function test_remove_search_history() {
   await extension.unload();
 });
 
-add_task(async function firefoxSuggest() {
+add_task(async function localResultHelpAndDismissal() {
   const url = "https://example.com/hey-there";
   const helpUrl = "https://example.com/help";
   let provider = new UrlbarTestUtils.TestProvider({

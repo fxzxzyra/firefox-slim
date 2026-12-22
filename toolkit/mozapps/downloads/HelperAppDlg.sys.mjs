@@ -1298,55 +1298,7 @@ export class nsUnknownContentTypeDialog {
 
   // chooseApp:  Open file picker and prompt user for application.
   chooseApp() {
-    if (AppConstants.platform == "win") {
-      // Protect against the lack of an extension
-      var fileExtension = "";
-      try {
-        fileExtension = this.mLauncher.MIMEInfo.primaryExtension;
-      } catch (ex) {}
-
-      // Try to use the pretty description of the type, if one is available.
-      var typeString = this.mLauncher.MIMEInfo.description;
-
-      if (!typeString) {
-        // If there is none, use the extension to
-        // identify the file, e.g. "ZIP file"
-        if (fileExtension) {
-          typeString = this.dialogElement("strings").getFormattedString(
-            "fileType",
-            [fileExtension.toUpperCase()]
-          );
-        } else {
-          // If we can't even do that, just give up and show the MIME type.
-          typeString = this.mLauncher.MIMEInfo.MIMEType;
-        }
-      }
-
-      var params = {};
-      params.title = this.dialogElement("strings").getString(
-        "chooseAppFilePickerTitle"
-      );
-      params.description = typeString;
-      params.filename = this.mLauncher.suggestedFileName;
-      params.mimeInfo = this.mLauncher.MIMEInfo;
-      params.handlerApp = null;
-
-      this.mDialog.openDialog(
-        "chrome://global/content/appPicker.xhtml",
-        null,
-        "chrome,modal,centerscreen,titlebar,dialog=yes",
-        params
-      );
-
-      if (
-        params.handlerApp &&
-        params.handlerApp.executable &&
-        params.handlerApp.executable.isFile()
-      ) {
-        // Remember the file they chose to run.
-        this.chosenApp = params.handlerApp;
-      }
-    } else if ("@mozilla.org/applicationchooser;1" in Cc) {
+    if ("@mozilla.org/applicationchooser;1" in Cc) {
       var nsIApplicationChooser = Ci.nsIApplicationChooser;
       var appChooser = Cc["@mozilla.org/applicationchooser;1"].createInstance(
         nsIApplicationChooser
@@ -1370,7 +1322,6 @@ export class nsUnknownContentTypeDialog {
       };
       appChooser.open(this.mLauncher.MIMEInfo.MIMEType, appChooserCallback);
       // The finishChooseApp is called from appChooserCallback
-      return;
     } else {
       var nsIFilePicker = Ci.nsIFilePicker;
       var fp = Cc["@mozilla.org/filepicker;1"].createInstance(nsIFilePicker);
@@ -1394,10 +1345,7 @@ export class nsUnknownContentTypeDialog {
         this.finishChooseApp();
       });
       // The finishChooseApp is called from fp.open() callback
-      return;
     }
-
-    this.finishChooseApp();
   }
 
   shouldShowInternalHandlerOption() {

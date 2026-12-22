@@ -34,7 +34,7 @@
     ></script>
     <script>
       /* import-globals-from /toolkit/content/preferencesBindings.js */
-      let html, nothing, testHelpers;
+      let html, testHelpers;
 
       const LABEL_L10N_ID = "browsing-use-autoscroll";
       const GROUP_L10N_ID = "pane-experimental-reset";
@@ -73,7 +73,7 @@
           L10nRegistry.getInstance().removeSources([mockL10nSource.name]);
         });
         testHelpers = new InputTestHelpers();
-        ({ html, nothing } = await testHelpers.setupLit());
+        ({ html } = await testHelpers.setupLit());
         testHelpers.setupTests({
           templateFn: () => html`<setting-group></setting-group>`,
         });
@@ -114,8 +114,12 @@
         let group = result.querySelector("setting-group");
         ok(group, "setting-group is created");
         ok(group.config, "it got a config");
-        let fieldset = group.children[0];
-        is(fieldset.localName, "moz-fieldset", "First child is a fieldset");
+        let fieldset = group.querySelector("moz-fieldset");
+        is(
+          fieldset.localName,
+          "moz-fieldset",
+          "Group contains its controls in a fieldset"
+        );
         is(
           fieldset.dataset.l10nId,
           GROUP_L10N_ID,
@@ -139,23 +143,6 @@
          */
         function waitForRenderUpdate() {
           return new Promise(r => requestAnimationFrame(r));
-        }
-
-        /**
-         * Render the common template into a groupbox that may be hidden from search.
-         */
-        async function renderTemplateInGroupbox(
-          config,
-          hiddenFromSearch = false
-        ) {
-          return testHelpers.renderTemplate(html`
-            <groupbox
-              data-hidden-from-search=${hiddenFromSearch ? "true" : nothing}
-              ?hidden=${hiddenFromSearch}
-            >
-              ${settingGroupTemplate(config)}
-            </groupbox>
-          `);
         }
 
         async function assertVisibilityChanges(
@@ -348,13 +335,13 @@
           ],
         };
 
-        // Check without a groupbox
+        // Check visibility controlled by the group
         let result = await renderTemplate(config);
         let group = result.querySelector("setting-group");
         info("-- assertVisibilityChanges setting-group --");
         await assertVisibilityChanges(group);
 
-        // Without a groupbox, initially hidden, settings visible
+        // An independently hidden pane keeps its group hidden
         result = await renderTemplate(config);
         group = result.querySelector("setting-group");
         // Make a setting visible so the group would be visible
@@ -364,18 +351,6 @@
         group.hidden = true;
         info("-- assertVisibilityChanges setting-group hidden --");
         await assertVisibilityChanges(group, true, true);
-
-        // Check with an initially visible groupbox
-        result = await renderTemplateInGroupbox(config);
-        group = result.querySelector("groupbox");
-        info("-- assertVisibilityChanges groupbox --");
-        await assertVisibilityChanges(group);
-
-        // Check with a groupbox that should stay hidden
-        result = await renderTemplateInGroupbox(config, true);
-        group = result.querySelector("groupbox");
-        info("-- assertVisibilityChanges groupbox[data-hidden-from-search] --");
-        await assertVisibilityChanges(group, true);
       });
 
       add_task(async function testConfigHiddenDynamic() {
@@ -493,16 +468,36 @@
       });
 
       add_task(async function testHeadingLevel() {
-        const headingLevel = 3;
-        const wrapper = await renderTemplate({
-          items: [],
-          headingLevel,
-        });
-        const group = wrapper.querySelector("setting-group");
-        await group.updateComplete;
-        const fieldset = group.querySelector("moz-fieldset");
-
-        is(fieldset.headingLevel, headingLevel + 1, "sets headingLevel");
+        for (const [headingLevel, expectedLevel] of [
+          [undefined, 3],
+          [1, 3],
+          [2, 3],
+          [3, 4],
+        ]) {
+          const wrapper = await renderTemplate({
+            items: [],
+            l10nId: GROUP_L10N_ID,
+            headingLevel,
+          });
+          const group = wrapper.querySelector("setting-group");
+          await group.updateComplete;
+          const fieldset = group.querySelector("moz-fieldset");
+          await document.l10n.translateFragment(wrapper);
+          await fieldset.updateComplete;
+          is(
+            fieldset.headingLevel,
+            expectedLevel,
+            "Group heading follows the pane heading"
+          );
+          const heading = fieldset.shadowRoot.querySelector(
+            "legend h1, legend h2, legend h3, legend h4, legend h5, legend h6"
+          );
+          is(
+            heading?.localName,
+            "h" + expectedLevel,
+            "Rendered heading preserves the hierarchy"
+          );
+        }
       });
 
       add_task(async function testSettingGroupCallbacks() {
@@ -567,7 +562,7 @@
 
         let result = await renderTemplate(config);
         let group = result.querySelector("setting-group");
-        let fieldset = group.children[0];
+        let fieldset = group.querySelector("moz-fieldset");
         let [item1, item2, item3] = fieldset.children;
 
         is(

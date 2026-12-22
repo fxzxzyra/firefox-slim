@@ -3,10 +3,8 @@
    - You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // Import globals from the files imported by the .xul files.
-/* import-globals-from main.js */
-/* import-globals-from search.js */
-/* import-globals-from privacy.js */
 /* import-globals-from findInPage.js */
+/** @import {SettingGroup} from "chrome://browser/content/preferences/widgets/setting-group.mjs" */
 /* import-globals-from /browser/base/content/utilityOverlay.js */
 /* import-globals-from /toolkit/content/preferencesBindings.js */
 
@@ -54,6 +52,12 @@ var { PrivateBrowsingUtils } = ChromeUtils.importESModule(
 
 var TAB_SESSION_ID = crypto.randomUUID();
 
+Preferences.addAll([{ id: "browser.privatebrowsing.autostart", type: "bool" }]);
+Preferences.addSetting({
+  id: "permanentPrivateBrowsing",
+  pref: "browser.privatebrowsing.autostart",
+});
+
 XPCOMUtils.defineLazyServiceGetters(this, {
   listManager: [
     "@mozilla.org/url-classifier/listmanager;1",
@@ -94,8 +98,6 @@ ChromeUtils.defineESModuleGetters(this, {
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
 
   Region: "resource://gre/modules/Region.sys.mjs",
-  SelectionChangedMenulist:
-    "resource:///modules/SelectionChangedMenulist.sys.mjs",
   ShortcutUtils: "resource://gre/modules/ShortcutUtils.sys.mjs",
   SiteDataManager: "resource:///modules/SiteDataManager.sys.mjs",
   TransientPrefs: "resource:///modules/TransientPrefs.sys.mjs",
@@ -140,33 +142,8 @@ ChromeUtils.defineLazyGetter(this, "gSubDialog", function () {
   });
 });
 
-/** @type {Record<string, boolean>} */
-const srdSectionPrefs = {};
-XPCOMUtils.defineLazyPreferenceGetter(
-  srdSectionPrefs,
-  "all",
-  "browser.settings-redesign.enabled",
-  false
-);
-
 /**
- * @param {string} section
- */
-function srdSectionEnabled(section) {
-  if (!(section in srdSectionPrefs)) {
-    XPCOMUtils.defineLazyPreferenceGetter(
-      srdSectionPrefs,
-      section,
-      `browser.settings-redesign.${section}.enabled`,
-      false
-    );
-  }
-  return srdSectionPrefs.all || srdSectionPrefs[section];
-}
-
-/**
- * Gate for the in-progress Notifications sub-page. Deliberately not part of
- * srdSectionPrefs, whose sections are all on once the redesign is enabled.
+ * Gate for the in-progress Notifications sub-page.
  *
  * @type {Record<string, boolean>}
  */
@@ -240,7 +217,6 @@ const CONFIG_PANES = {
     iconSrc: "chrome://browser/skin/sidebar/firefox.svg",
     groupIds: ["application", "support"],
     module: "chrome://browser/content/preferences/config/about-firefox.mjs",
-    visible: () => srdSectionPrefs.all,
   },
   accessibility: {
     l10nId: "preferences-accessibility-header",
@@ -253,7 +229,6 @@ const CONFIG_PANES = {
     ],
     module: "chrome://browser/content/preferences/config/accessibility.mjs",
     iconSrc: "chrome://browser/skin/preferences/category-accessibility.svg",
-    visible: () => srdSectionPrefs.all,
   },
   appearance: {
     l10nId: "preferences-appearance-header",
@@ -265,15 +240,12 @@ const CONFIG_PANES = {
     ],
     module: "chrome://browser/content/preferences/config/appearance.mjs",
     iconSrc: "chrome://global/skin/icons/eye.svg",
-    visible: () => srdSectionPrefs.all,
   },
   downloads: {
     l10nId: "pane-downloads3",
     iconSrc: "chrome://browser/skin/downloads/downloads.svg",
     groupIds: ["downloads", "applications"],
     module: "chrome://browser/content/preferences/config/downloads.mjs",
-    visible: () =>
-      Services.prefs.getBoolPref("browser.settings-redesign.enabled", false),
   },
   connectionSecurity: {
     parent: "privacy",
@@ -285,20 +257,17 @@ const CONFIG_PANES = {
       "browsingProtection",
       "certificates",
     ],
-    replaces: "privacy",
   },
 
   etp: {
     parent: "privacy",
     l10nId: "preferences-etp-header",
     groupIds: ["etpBanner", "etpAdvanced"],
-    replaces: "privacy",
   },
   etpCustomize: {
     parent: "etp",
     l10nId: "preferences-etp-customize-header",
     groupIds: ["etpCustomize", "etpReset"],
-    replaces: "privacy",
   },
   experimental: {
     l10nId: "settings-pane-labs-header",
@@ -308,14 +277,13 @@ const CONFIG_PANES = {
   },
   general: {
     l10nId: "pane-general-title",
-    groupIds: [],
-    visible: () => !srdSectionPrefs.all,
+    groupIds: ["importBrowserData", "profiles", "backup"],
+    module: "chrome://browser/content/preferences/config/general.mjs",
   },
   history: {
     parent: "privacy",
     l10nId: "history-header2",
     groupIds: ["historyAdvanced"],
-    replaces: "privacy",
   },
   home: {
     l10nId: "home-section",
@@ -328,7 +296,6 @@ const CONFIG_PANES = {
     iconSrc: "chrome://browser/skin/translations.svg",
     groupIds: ["browserLanguage", "websiteLanguage", "spellCheck"],
     module: "chrome://browser/content/preferences/config/languages.mjs",
-    visible: () => srdSectionEnabled("languages"),
   },
 
   profiles: {
@@ -341,7 +308,6 @@ const CONFIG_PANES = {
     iconSrc: "chrome://browser/skin/permissions.svg",
     groupIds: ["notificationsEntry", "permissions", "dataCollection"],
     module: "chrome://browser/content/preferences/config/permissions-data.mjs",
-    visible: () => srdSectionEnabled("permissionsData"),
   },
   notifications: {
     parent: "permissionsData",
@@ -349,12 +315,8 @@ const CONFIG_PANES = {
     // The gate has to be the group list rather than `visible`, which
     // SettingPane.handleVisibility only honors for top-level panes. With no
     // groups, registerPane creates neither the pane nor its category button,
-    // so about:preferences#notifications falls back to the default pane. The
-    // parent is checked too, or the pane would render orphaned without it.
-    groupIds:
-      notificationsSection.enabled && srdSectionEnabled("permissionsData")
-        ? ["websiteNotifications"]
-        : [],
+    // so about:preferences#notifications falls back to the default pane.
+    groupIds: notificationsSection.enabled ? ["websiteNotifications"] : [],
     module: "chrome://browser/content/preferences/config/notifications.mjs",
   },
 
@@ -366,6 +328,7 @@ const CONFIG_PANES = {
       "securityPrivacyWarnings",
       "etpStatus",
 
+      "passwordManagerExtension",
       "cookiesAndSiteData2",
       "history2",
       "nonTechnicalPrivacy2",
@@ -373,7 +336,6 @@ const CONFIG_PANES = {
       "connectionLink",
     ],
     module: "chrome://browser/content/preferences/config/privacy.mjs",
-    replaces: "privacy",
   },
   search: {
     l10nId: "search-section",
@@ -381,12 +343,11 @@ const CONFIG_PANES = {
       "defaultEngine",
       "searchShortcuts",
       "searchSuggestions",
-      "firefoxSuggest",
+      "addressBarSuggestions",
       "addressBarNavigation",
     ],
     iconSrc: "chrome://browser/skin/preferences/category-search.svg",
     module: "chrome://browser/content/preferences/config/search.mjs",
-    replaces: "search",
   },
 
   tabsBrowsing: {
@@ -401,28 +362,34 @@ const CONFIG_PANES = {
     ],
     iconSrc: "chrome://global/skin/icons/cursor-arrow.svg",
     module: "chrome://browser/content/preferences/config/tabs-browsing.mjs",
-    visible: () => srdSectionEnabled("tabsBrowsing"),
   },
   containers: {
-    parent: srdSectionEnabled("tabsBrowsing") ? "tabsBrowsing" : "general",
+    parent: "tabsBrowsing",
     l10nId: "containers-section-header2",
     groupIds: ["containers", "siteContainers"],
     module: "chrome://browser/content/preferences/config/containers.mjs",
   },
 };
 
-CONFIG_PANES.general = {
-  l10nId: "pane-general-title",
-  groupIds: ["importBrowserData", "profiles", "backup"],
-  module: "chrome://browser/content/preferences/config/general.mjs",
-};
-
 Object.freeze(CONFIG_PANES);
 
 var gLastCategory = { category: undefined, subcategory: undefined };
-const gXULDOMParser = new DOMParser();
 var gCategoryModules = new Map();
 var gCategoryInits = new Map();
+
+/** @param {string} id */
+function initSettingGroup(id) {
+  if (!SettingGroupManager.has(id)) {
+    return;
+  }
+  const config = SettingGroupManager.get(id);
+  /** @type {NodeListOf<SettingGroup>} */
+  const groups = document.querySelectorAll(`setting-group[groupid="${id}"]`);
+  for (const group of groups) {
+    group.config = config;
+    group.getSetting = Preferences.getSetting.bind(Preferences);
+  }
+}
 
 function register_module(categoryName, categoryObject) {
   gCategoryModules.set(categoryName, categoryObject);
@@ -434,18 +401,6 @@ function register_module(categoryName, categoryObject) {
         return;
       }
       this._initted = true;
-      let template = document.getElementById("template-" + categoryName);
-      if (template && !srdSectionPrefs.all) {
-        // Replace the template element with the nodes inside of it.
-        template.replaceWith(template.content);
-
-        // We've inserted elements that rely on 'preference' attributes.
-        // So we need to update those by reading from the prefs.
-        // The bindings will do this using idle dispatch and avoid
-        // repeated runs if called multiple times before the task runs.
-        Preferences.queueUpdateOfAllElements();
-      }
-
       categoryObject.init();
       ChromeUtils.addProfilerMarker(
         "Preferences",
@@ -459,24 +414,11 @@ function register_module(categoryName, categoryObject) {
 document.addEventListener("DOMContentLoaded", init_all, { once: true });
 
 function init_all() {
-  const redesignEnabled = srdSectionPrefs.all;
   Preferences.forceEnableInstantApply();
-
-  // Asks Preferences to queue an update of the attribute values of
-  // the entire document.
-  Preferences.queueUpdateOfAllElements();
 
   scrollOffsets = new ScrollOffsets(
     /** @type {HTMLElement} */ (document.querySelector(".main-content"))
   );
-
-  if (!redesignEnabled) {
-    register_module("paneGeneral", gMainPane);
-    document.getElementById("category-general").hidden = false;
-    document.getElementById("nav-separator").hidden = true;
-  }
-  register_module("paneSearch", gSearchPane);
-  register_module("panePrivacy", gPrivacyPane);
 
   // Restore the cached Firefox Labs nav button visibility so it shows
   // immediately when recipes are expected to be available, before
@@ -494,10 +436,6 @@ function init_all() {
 
   register_module("paneSearchResults", gSearchResultsPane);
   for (let [id, config] of Object.entries(CONFIG_PANES)) {
-    if (!redesignEnabled && config.replaces) {
-      continue;
-    }
-
     SettingPaneManager.registerPane(id, config);
   }
 
@@ -509,7 +447,6 @@ function init_all() {
   });
 
   gSearchResultsPane.init();
-  gMainPane.preInit();
 
   let categories = document.getElementById("categories");
   categories.addEventListener("change-view", event => {
@@ -619,14 +556,10 @@ async function gotoPref(
     category = category.substring(0, breakIndex);
   }
 
-  // Subcategories could have new destinations when the settings-redesign pref
-  // is enabled. We need to resolve the legacy category and
-  // subcategory before getting the friendly name.
-  if (Services.prefs.getBoolPref("browser.settings-redesign.enabled")) {
-    let resolved = resolveLegacyCategory(category, subcategory);
-    category = resolved.category;
-    subcategory = resolved.subcategory;
-  }
+  // Resolve existing deep links before normalizing the category name.
+  let resolved = resolveLegacyCategory(category, subcategory);
+  category = resolved.category;
+  subcategory = resolved.subcategory;
 
   category = friendlyPrefCategoryNameToInternalName(category);
   if (category != "paneSearchResults") {

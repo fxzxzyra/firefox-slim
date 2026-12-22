@@ -3081,22 +3081,11 @@ export const SearchService = new (class SearchService {
     /** @type {Map<keyof typeof Glean.searchCounts.totals, number>} */
     let totals = new Map(SEARCH_COUNTS_TOTALS_LABELS.map(l => [l, 0]));
     let disabledEngines = 0;
-    let hiddenFromOneOffs = 0;
     for (let engine of this._engines.values()) {
-      // For engines that are hidden, aka disabled, we only need to record that
-      // fact.
-      // This does mean that for users that previously have hidden the engine
-      // and turned off the one-off button option, we won't record the fact
-      // that the one-off was turned off as well. However, in the case the fact
-      // it is hidden is more important than the fact it was also hidden from
-      // the one-offs.
+      // Disabled engines are counted separately from available engine types.
       if (engine.hidden) {
         disabledEngines++;
         continue;
-      }
-
-      if (engine.hideOneOffButton) {
-        hiddenFromOneOffs++;
       }
 
       /** @type {?keyof typeof Glean.searchCounts.totals} */
@@ -3131,7 +3120,6 @@ export const SearchService = new (class SearchService {
       }
     }
     Glean.searchCounts.hiddenEngines.disabled.set(disabledEngines);
-    Glean.searchCounts.hiddenEngines.oneOff.set(hiddenFromOneOffs);
     for (let [label, value] of totals.entries()) {
       Glean.searchCounts.totals[label].set(value);
     }

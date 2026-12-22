@@ -84,8 +84,6 @@ async function reEnableExtension(addon, labelId) {
   await controlledMessageShown;
 }
 
-// Bug 2084341 - reenable this test when we add support for extensioncontrolled
-// to the new ETP setting
 add_task(async function testExtensionControlledWebNotificationsPermission() {
   let manifest = {
     manifest_version: 2,
@@ -99,7 +97,9 @@ add_task(async function testExtensionControlledWebNotificationsPermission() {
     },
   };
 
-  await openPreferencesViaOpenPreferencesAPI("privacy", { leaveOpen: true });
+  await openPreferencesViaOpenPreferencesAPI("permissionsData", {
+    leaveOpen: true,
+  });
   await openNotificationsPermissionDialog();
 
   let doc = sitePermissionsDialog.document;
@@ -192,114 +192,145 @@ add_task(async function testExtensionControlledWebNotificationsPermission() {
 
 add_task(async function testExtensionControlledTrackingProtection() {
   const TP_PREF = "privacy.trackingprotection.enabled";
-  const TP_DEFAULT = false;
-  const EXTENSION_ID = "@set_tp";
-  const CONTROLLED_LABEL_ID =
-    "contentBlockingTrackingProtectionExtensionContentLabel";
-  const CONTROLLED_BUTTON_ID =
-    "contentBlockingDisableTrackingProtectionExtension";
-
-  let tpEnabledPref = () => Services.prefs.getBoolPref(TP_PREF);
-
-  await SpecialPowers.pushPrefEnv({ set: [[TP_PREF, TP_DEFAULT]] });
-
-  function background() {
-    browser.privacy.websites.trackingProtectionMode.set({ value: "always" });
-  }
-
-  function verifyState(isControlled) {
-    is(tpEnabledPref(), isControlled, "TP pref is set to the expected value.");
-
-    let controlledLabel = doc.getElementById(CONTROLLED_LABEL_ID);
-    let controlledButton = doc.getElementById(CONTROLLED_BUTTON_ID);
-
-    is(
-      controlledLabel.hidden,
-      !isControlled,
-      "The extension controlled row's visibility is as expected."
-    );
-    is(
-      controlledButton.hidden,
-      !isControlled,
-      "The disable extension button's visibility is as expected."
-    );
-    if (isControlled) {
-      let controlledDesc = controlledLabel.querySelector("description");
-      Assert.deepEqual(
-        doc.l10n.getAttributes(controlledDesc),
-        {
-          id: "extension-controlling-websites-content-blocking-all-trackers",
-          args: {
-            name: "set_tp",
-          },
-        },
-        "The user is notified that an extension is controlling TP."
-      );
-    }
-
-    is(
-      doc.getElementById("trackingProtectionMenu").disabled,
-      isControlled,
-      "TP control is enabled."
-    );
-  }
-
-  await openPreferencesViaOpenPreferencesAPI("etp", {
-    leaveOpen: true,
+  const PBM_PREF = "privacy.trackingprotection.pbmode.enabled";
+  const EXTENSION_ID = "tracking-protection@tests";
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [TP_PREF, false],
+      [PBM_PREF, true],
+      ["browser.contentblocking.category", "custom"],
+    ],
   });
-  let doc = gBrowser.contentDocument;
 
-  is(
-    gBrowser.currentURI.spec,
-    "about:preferences#etp",
-    "#etp should be in the URI for about:preferences"
-  );
+  await openPreferencesViaOpenPreferencesAPI("etp", { leaveOpen: true });
+  const doc = gBrowser.contentDocument;
+  const win = gBrowser.contentWindow;
+  const tab = gBrowser.selectedTab;
 
-  verifyState(false);
+  async function waitForState(provider, controlled) {
+    await TestUtils.waitForCondition(() => {
+      const row = doc.getElementById(`setting-control-${provider}`);
+      const message = row?.querySelector(".extension-controlled-message-bar");
+      const standard = doc.getElementById("etpLevelStandard");
+      const strict = doc.getElementById("etpLevelStrict");
+      return (
+        row &&
+        standard &&
+        strict &&
+        !!standard.disabled === controlled &&
+        !!strict.disabled === controlled &&
+        (controlled
+          ? BrowserTestUtils.isVisible(row) &&
+            message?.messageL10nArgs?.name === "Tracking provider"
+          : row.hidden)
+      );
+    }, "Tracking protection controls reflect extension ownership");
+    is(
+      Services.prefs.getBoolPref(TP_PREF),
+      controlled,
+      "The extension's tracking protection preference is preserved"
+    );
+    ok(
+      Services.prefs.getBoolPref(PBM_PREF),
+      "Private-window protection remains enabled"
+    );
+  }
 
-  // Install an extension that sets Tracking Protection.
-  let extension = ExtensionTestUtils.loadExtension({
+  await waitForState("trackingProtectionProvider", false);
+  const extension = ExtensionTestUtils.loadExtension({
     useAddonManager: "permanent",
     manifest: {
-      name: "set_tp",
+      name: "Tracking provider",
       browser_specific_settings: { gecko: { id: EXTENSION_ID } },
       permissions: ["privacy"],
     },
-    background,
+    async background() {
+      await browser.privacy.websites.trackingProtectionMode.set({
+        value: "always",
+      });
+      browser.test.sendMessage("tracking-control-registered");
+    },
   });
+  let unloaded = false;
+  registerCleanupFunction(async () => {
+    if (!unloaded) {
+      await extension.unload();
+    }
+  });
+  try {
+    await extension.startup();
+    await extension.awaitMessage("tracking-control-registered");
+    await waitForState("trackingProtectionProvider", true);
+    ok(
+      doc.getElementById("etpResetStandardButton").disabled,
+      "Standard reset cannot overwrite the extension"
+    );
+    ok(
+      doc.getElementById("etpResetStrictButton").disabled,
+      "Strict reset cannot overwrite the extension"
+    );
 
-  let messageShown = waitForMessageShown(CONTROLLED_LABEL_ID);
-  await extension.startup();
-  await messageShown;
-  let addon = await AddonManager.getAddonByID(EXTENSION_ID);
+    await win.gotoPref("etpCustomize");
+    await waitForState("trackingProtectionProviderCustom", true);
+    const toggle = doc.getElementById("etpCustomTrackingProtectionEnabled");
+    const context = doc.getElementById(
+      "etpCustomTrackingProtectionEnabledContext"
+    );
+    ok(
+      toggle.disabled,
+      "The custom protection toggle respects extension ownership"
+    );
+    ok(
+      context.disabled,
+      "The window-context selector respects extension ownership"
+    );
 
-  verifyState(true);
-
-  await disableExtensionViaClick(
-    CONTROLLED_LABEL_ID,
-    CONTROLLED_BUTTON_ID,
     doc
-  );
+      .getElementById("setting-control-trackingProtectionProviderCustom")
+      .querySelector("moz-button")
+      .click();
+    await waitForState("trackingProtectionProviderCustom", false);
+    await TestUtils.waitForCondition(
+      () => !toggle.disabled && !context.disabled,
+      "Custom controls become editable after disabling the provider"
+    );
+    ok(
+      !doc.getElementById("etpResetStandardButton").disabled,
+      "Standard reset becomes available again"
+    );
+    ok(
+      !doc.getElementById("etpResetStrictButton").disabled,
+      "Strict reset becomes available again"
+    );
 
-  verifyState(false);
-
-  // Enable the extension so we get the UNINSTALL event, which is needed by
-  // ExtensionPreferencesManager to clean up properly.
-  // TODO: BUG 1408226
-  await reEnableExtension(addon, CONTROLLED_LABEL_ID);
-
-  await extension.unload();
-
-  BrowserTestUtils.removeTab(gBrowser.selectedTab);
-}).skip();
+    const addon = await AddonManager.getAddonByID(EXTENSION_ID);
+    await addon.enable();
+    await extension.awaitMessage("tracking-control-registered");
+    await waitForState("trackingProtectionProviderCustom", true);
+    await extension.unload();
+    unloaded = true;
+    await waitForState("trackingProtectionProviderCustom", false);
+    await TestUtils.waitForCondition(
+      () => !toggle.disabled && !context.disabled,
+      "Uninstalling the provider releases custom controls"
+    );
+  } finally {
+    BrowserTestUtils.removeTab(tab);
+  }
+});
 
 add_task(async function testExtensionControlledPasswordManager() {
   await openPreferencesViaOpenPreferencesAPI("privacy", { leaveOpen: true });
   let document = gBrowser.contentDocument;
-  const sectionId = "passwordManagerExtensionContent";
-  const buttonId = "disablePasswordManagerExtension";
+  const controlId = "setting-control-passwordManagerProvider";
+  const groupSelector = 'setting-group[groupid="passwordManagerExtension"]';
 
-  Assert.ok(document.getElementById(sectionId).hidden);
+  await TestUtils.waitForCondition(
+    () =>
+      document.getElementById(controlId) &&
+      BrowserTestUtils.isHidden(document.querySelector(groupSelector)),
+    "No manager leaves the complete password section hidden"
+  );
 
   function loadManager(id, name) {
     const extension = ExtensionTestUtils.loadExtension({
@@ -322,11 +353,14 @@ add_task(async function testExtensionControlledPasswordManager() {
 
   async function waitForManager(name) {
     await TestUtils.waitForCondition(() => {
-      const section = document.getElementById(sectionId);
+      const control = document.getElementById(controlId);
+      const message = control?.querySelector(
+        ".extension-controlled-message-bar"
+      );
       return (
-        !section.hidden &&
-        document.l10n.getAttributes(section.querySelector("description")).args
-          ?.name === name
+        control &&
+        BrowserTestUtils.isVisible(control) &&
+        message?.messageL10nArgs?.name === name
       );
     }, "The active extension controls the password setting");
   }
@@ -335,6 +369,20 @@ add_task(async function testExtensionControlledPasswordManager() {
   await first.startup();
   await first.awaitMessage("control-registered");
   await waitForManager("First manager");
+  Assert.ok(
+    !document
+      .getElementById(controlId)
+      .querySelector("moz-checkbox, moz-toggle, input"),
+    "The provider status does not expose a built-in password-saving control"
+  );
+
+  const providerControl = document.getElementById(controlId);
+  providerControl.focus();
+  Assert.equal(
+    document.activeElement,
+    providerControl.querySelector("moz-button"),
+    "The provider row delegates keyboard focus to its management action"
+  );
 
   const second = loadManager("password-second@tests", "Second manager");
   await second.startup();
@@ -346,13 +394,13 @@ add_task(async function testExtensionControlledPasswordManager() {
   document = gBrowser.contentDocument;
   await waitForManager("Second manager");
 
-  document.getElementById(buttonId).click();
+  document.getElementById(controlId).querySelector("moz-button").click();
   await waitForManager("First manager");
 
-  document.getElementById(buttonId).click();
+  document.getElementById(controlId).querySelector("moz-button").click();
   await TestUtils.waitForCondition(
-    () => document.getElementById(sectionId).hidden,
-    "No active manager leaves the password section hidden"
+    () => BrowserTestUtils.isHidden(document.querySelector(groupSelector)),
+    "No active manager leaves the complete password section hidden"
   );
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
 });
@@ -523,15 +571,15 @@ add_task(async function testExtensionControlledProxyConfig() {
     ok(panelClosingEvent, "Proxy panel closed.");
   }
 
-  await openPreferencesViaOpenPreferencesAPI("paneGeneral", {
+  await openPreferencesViaOpenPreferencesAPI("connectionSecurity", {
     leaveOpen: true,
   });
   let mainDoc = gBrowser.contentDocument;
 
   is(
     gBrowser.currentURI.spec,
-    "about:preferences#general",
-    "#general should be in the URI for about:preferences"
+    "about:preferences#connectionSecurity",
+    "The connection security pane is selected"
   );
 
   verifyProxyState(mainDoc, false);

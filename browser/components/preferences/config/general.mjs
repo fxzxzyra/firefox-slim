@@ -8,9 +8,90 @@ import { SettingGroupManager } from "chrome://browser/content/preferences/config
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   BackupService: "moz-src:///browser/components/backup/BackupService.sys.mjs",
+  MigrationUtils:
+    "moz-src:///browser/components/migration/MigrationUtils.sys.mjs",
   SelectableProfileService:
     "resource:///modules/profiles/SelectableProfileService.sys.mjs",
 });
+
+/**
+ * Displays the migration wizard dialog in an HTML dialog.
+ *
+ * @param {object} [options]
+ * @param {boolean} [options.closeTabWhenDone=false]
+ *   True if the tab should close once the dialog is closed.
+ * @param {string} [options.entrypoint]
+ *   The MigrationUtils.MIGRATION_ENTRYPOINTS value for where the wizard
+ *   was opened from.
+ */
+export async function showMigrationWizardDialog({
+  closeTabWhenDone = false,
+  entrypoint = lazy.MigrationUtils.MIGRATION_ENTRYPOINTS.PREFERENCES,
+} = {}) {
+  let migrationWizardDialog = document.getElementById("migrationWizardDialog");
+
+  if (migrationWizardDialog.open) {
+    return;
+  }
+
+  await customElements.whenDefined("migration-wizard");
+  if (migrationWizardDialog.open || window.closed) {
+    return;
+  }
+
+  // Only create the migration-wizard once.
+  if (!migrationWizardDialog.firstElementChild) {
+    let wizard = document.createElement("migration-wizard");
+    wizard.toggleAttribute("dialog-mode", true);
+    migrationWizardDialog.appendChild(wizard);
+    migrationWizardDialog.addEventListener(
+      "MigrationWizard:Close",
+      function (e) {
+        e.currentTarget.close();
+      }
+    );
+  }
+  migrationWizardDialog.firstElementChild.setAttribute(
+    "entrypoint",
+    entrypoint
+  );
+  migrationWizardDialog.firstElementChild.requestState();
+
+  migrationWizardDialog.addEventListener(
+    "close",
+    () => {
+      // Let others know that the wizard is closed -- potentially because of a
+      // user action within the dialog that dispatches "MigrationWizard:Close"
+      // but this also covers cases like hitting Escape.
+      Services.obs.notifyObservers(
+        migrationWizardDialog,
+        "MigrationWizard:Closed"
+      );
+      if (closeTabWhenDone) {
+        window.close();
+      }
+    },
+    { once: true }
+  );
+
+  migrationWizardDialog.showModal();
+}
+
+export function handleSubcategory(subcategory) {
+  if (subcategory !== "migrate" && subcategory !== "migrate-autoclose") {
+    return false;
+  }
+  if (Services.policies && !Services.policies.isAllowed("profileImport")) {
+    return false;
+  }
+  showMigrationWizardDialog({
+    closeTabWhenDone: subcategory === "migrate-autoclose",
+    entrypoint:
+      lazy.MigrationUtils.consumePendingPreferencesEntrypoint() ??
+      lazy.MigrationUtils.MIGRATION_ENTRYPOINTS.PREFERENCES,
+  });
+  return true;
+}
 
 // Import section
 
@@ -19,7 +100,7 @@ Preferences.addSetting({
   visible: () =>
     !Services.policies || Services.policies.isAllowed("profileImport"),
   onUserClick() {
-    window.gMainPane.showMigrationWizardDialog();
+    showMigrationWizardDialog();
   },
 });
 
@@ -46,8 +127,7 @@ Preferences.addSetting({
   id: "manageProfiles",
   onUserClick: e => {
     e.preventDefault();
-    // Using the existing function for now, since privacy.js also calls it
-    window.gMainPane.manageProfiles();
+    window.browsingContext.topChromeWindow.gProfiles.manageProfiles();
   },
 });
 Preferences.addSetting({

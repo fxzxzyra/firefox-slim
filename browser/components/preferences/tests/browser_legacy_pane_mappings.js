@@ -35,43 +35,6 @@ function getElementCategory(el) {
   return getFriendlyPaneName(paneEl.getAttribute("data-category"));
 }
 
-/**
- * Walk the DOM and return a Set of "category" and "category-subcategory"
- * strings using the friendly (non-pane-prefixed) form.
- *
- * The DOM is the source of truth here because the legacy layout has no
- * JS registry; pane/subcategory inventory lives in *.inc.xhtml markup.
- *
- * @param {Document} doc
- * @param {boolean} srdEnabled
- * @returns {Set<string>}
- */
-function collectPanesAndSubcategories(doc, srdEnabled) {
-  /** @type {Set<string>} */
-  let pairs = new Set();
-  // Include each category.
-  for (let paneEl of doc.querySelectorAll("[data-category]")) {
-    pairs.add(getElementCategory(paneEl));
-  }
-  // Include matching subcategories (skip the old ones in SRD).
-  for (let el of doc.querySelectorAll("[data-subcategory]")) {
-    let category = getElementCategory(el);
-    if (srdEnabled && !category) {
-      continue;
-    }
-    if (srdEnabled && el.closest("[data-srd-migrated], [data-srd-groupid]")) {
-      // Shouldn't happen, these elements had their [data-category] removed.
-      throw new Error("Unexpected legacy UI with [data-category]");
-    }
-    for (let sub of el.getAttribute("data-subcategory").trim().split(/\s+/)) {
-      if (sub) {
-        pairs.add(`${category}-${sub}`);
-      }
-    }
-  }
-  return pairs;
-}
-
 add_task(async function test_newSubPaneDestinations() {
   const legacyPanePrivacy = "panePrivacy";
   const legacyETPSubcategory = "trackingprotection";
@@ -189,7 +152,6 @@ add_task(async function test_legacy_name_routing_and_subcategory_attr() {
     ["privacy-sitedata", "#privacy", "panePrivacy", "sitedata"],
 
     ["privacy-permissions", "#permissionsData", "panePermissionsData", null],
-    ["search-firefoxSuggest", "#search", "paneSearch", "locationBar"],
   ]) {
     let friendlyCategoryName = getFriendlyPaneName(expectedPane);
     let loaded = TestUtils.topicObserved(`${friendlyCategoryName}-pane-loaded`);

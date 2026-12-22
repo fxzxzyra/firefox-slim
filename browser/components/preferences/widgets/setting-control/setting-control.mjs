@@ -43,7 +43,7 @@ import { MozInputFolder } from "chrome://global/content/elements/moz-input-folde
  * @typedef {object} SettingControlConfigExtensions
  * @property {string} id
  * The ID for the Setting, also set in the DOM unless overridden with controlAttrs.id
- * @property {string} [control] The element to render, default to "moz-checkbox".
+ * @property {string|null} [control] The element to render, default to "moz-checkbox"; null renders only status messages.
  * @property {string} [controllingExtensionInfo]
  * ExtensionSettingStore id for checking if a setting is controlled by an extension.
  */
@@ -171,7 +171,10 @@ export class SettingControl extends SettingElement {
   }
 
   focus() {
-    this.controlEl.focus();
+    const target =
+      this.controlEl ||
+      this.controlledMessageBarRef.value?.querySelector("moz-button");
+    target?.focus();
   }
 
   get controlEl() {
@@ -476,18 +479,6 @@ export class SettingControl extends SettingElement {
     // Allow the Setting to override the static config if necessary.
     this.config = this.setting.getControlConfig(this.config);
     let { config } = this;
-    let control = config.control || "moz-checkbox";
-
-    let nestedSettings =
-      "items" in config
-        ? this.itemsTemplate(config)
-        : this.optionsTemplate(config);
-
-    // Get the properties for this element: id, fluent, disabled, etc.
-    // These will be applied to the control using the spread directive.
-    let controlProps = this.getControlPropertyMapping(config);
-
-    let tag = unsafeStatic(control);
     let messageBar;
 
     // NOTE: the showEnableMessage message bar should ONLY appear when
@@ -533,6 +524,21 @@ export class SettingControl extends SettingElement {
         </span>
       </moz-message-bar>`;
     }
+    if (config.control === null) {
+      return messageBar;
+    }
+    let control = config.control || "moz-checkbox";
+
+    let nestedSettings =
+      "items" in config
+        ? this.itemsTemplate(config)
+        : this.optionsTemplate(config);
+
+    // Get the properties for this element: id, fluent, disabled, etc.
+    // These will be applied to the control using the spread directive.
+    let controlProps = this.getControlPropertyMapping(config);
+
+    let tag = unsafeStatic(control);
     return staticHtml`
     ${messageBar}
     <${tag}

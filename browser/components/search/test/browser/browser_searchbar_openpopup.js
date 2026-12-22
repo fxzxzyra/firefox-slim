@@ -207,48 +207,6 @@ add_task(async function click_opens_popup() {
   textbox.value = "";
 });
 
-add_task(async function open_empty_hiddenOneOffs() {
-  // Disable all the engines but the current one and check the oneoffs.
-  let defaultEngine = await SearchService.getDefault();
-  let engines = (await SearchService.getVisibleEngines()).filter(
-    e => e.name != defaultEngine.name
-  );
-
-  engines.forEach(e => {
-    e.hideOneOffButton = true;
-  });
-
-  textbox.value = "foo";
-  let promise = promiseEvent(searchPopup, "popupshown");
-  EventUtils.synthesizeMouseAtCenter(textbox, {});
-  await promise;
-
-  Assert.ok(
-    searchPopup.searchOneOffsContainer.hasAttribute("hidden"),
-    "The one-offs buttons container should have the hidden attribute."
-  );
-  Assert.ok(
-    BrowserTestUtils.isHidden(searchPopup.searchOneOffsContainer),
-    "The one-off buttons container should be hidden."
-  );
-
-  promise = promiseEvent(searchPopup, "popuphidden");
-
-  info("Hiding popup");
-  await EventUtils.promiseNativeMouseEventAndWaitForEvent({
-    type: "click",
-    target: searchIcon,
-    atCenter: true,
-    eventTypeToWait: "mouseup",
-  });
-  await promise;
-
-  engines.forEach(e => {
-    e.hideOneOffButton = false;
-  });
-  textbox.value = "";
-}).skip();
-
 // Right clicking in a non-empty search box when unfocused should open the edit context menu.
 add_no_popup_task(async function right_click_doesnt_open_popup() {
   gURLBar.focus();

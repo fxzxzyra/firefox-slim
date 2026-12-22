@@ -102,21 +102,6 @@ add_task(async function hide_search_engine_nomatch() {
   await SearchService.setDefault(engine, SearchService.CHANGE_REASON.UNKNOWN);
 });
 
-add_task(async function onlyEnabled_option_nomatch() {
-  let defaultEngine = await SearchService.getDefault();
-  let domain = defaultEngine.searchUrlDomain;
-  let token = domain.substr(0, 1);
-  defaultEngine.hideOneOffButton = true;
-
-  let matchedEngines = await UrlbarSearchUtils.enginesForDomainPrefix(token);
-  Assert.notEqual(matchedEngines[0], defaultEngine);
-
-  defaultEngine.hideOneOffButton = false;
-  matchedEngines = await UrlbarSearchUtils.enginesForDomainPrefix(token);
-  Assert.equal(matchedEngines[0].searchUrlDomain, domain);
-  Assert.equal(matchedEngines[0], defaultEngine);
-}).skip();
-
 add_task(async function add_search_engine_match() {
   Assert.equal(
     0,

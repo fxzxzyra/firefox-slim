@@ -14,7 +14,6 @@ const lazy = XPCOMUtils.declareLazy({
   ContextualIdentityService:
     "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
 
-
   ShortcutUtils: "resource://gre/modules/ShortcutUtils.sys.mjs",
   TransientPrefs: "resource:///modules/TransientPrefs.sys.mjs",
 });
@@ -91,14 +90,8 @@ if (lazy.AppConstants.platform === "win") {
   Preferences.addAll([{ id: "browser.taskbar.previews.enable", type: "bool" }]);
 }
 
-let srdEnabled = Services.prefs.getBoolPref(
-  "browser.settings-redesign.enabled",
-  false
-);
-
-if (srdEnabled) {
-  Preferences.addAll([
-    /* Accessibility
+Preferences.addAll([
+  /* Accessibility
    * accessibility.browsewithcaret
      - true enables keyboard navigation and selection within web pages using a
        visible caret, false uses normal keyboard navigation with no caret
@@ -106,10 +99,9 @@ if (srdEnabled) {
      - when set to true, typing outside text areas and input boxes will
        automatically start searching for what's typed within the current
        document; when set to false, no search action happens */
-    { id: "accessibility.browsewithcaret", type: "bool" },
-    { id: "accessibility.typeaheadfind", type: "bool" },
-  ]);
-}
+  { id: "accessibility.browsewithcaret", type: "bool" },
+  { id: "accessibility.typeaheadfind", type: "bool" },
+]);
 
 // Tabs settings
 
@@ -393,7 +385,6 @@ Preferences.addSetting({
   pref: "accessibility.typeaheadfind",
 });
 
-
 // Keyboard shortcuts settings
 Preferences.addSetting({
   id: "keyboardCustomkeysLinkTabs",
@@ -477,8 +468,6 @@ Preferences.addSetting({
 });
 
 // Recommendations settings
-
-
 
 // Browser layout settings
 Preferences.addSetting({
@@ -675,42 +664,6 @@ SettingGroupManager.registerGroups({
         id: "allowHWAccel",
         l10nId: "performance-allow-hw-accel",
       },
-    ],
-  },
-
-  // Bug 2028609: the following sections are needed to ensure settings keep
-  // working in legacy views, and can be removed when the pref is flipped
-  drm: {
-    l10nId: "drm-group",
-    headingLevel: 2,
-    subcategory: "drm",
-    hidden: srdEnabled,
-    items: [
-      {
-        id: "playDRMContent",
-        l10nId: "play-drm-content",
-        supportPage: "drm-content",
-      },
-    ],
-  },
-  browsing: {
-    l10nId: "browsing-group",
-    headingLevel: 1,
-    hidden: srdEnabled,
-    items: [
-      {
-        id: "pictureInPictureToggleEnabled",
-        l10nId: "browsing-picture-in-picture-toggle-enabled-2",
-        supportPage: "picture-in-picture",
-        items: [
-          {
-            id: "pictureInPictureEnableWhenSwitchingTabs",
-            l10nId: "browsing-picture-in-picture-enable-when-switching-tabs",
-          },
-        ],
-      },
-
-
     ],
   },
 });

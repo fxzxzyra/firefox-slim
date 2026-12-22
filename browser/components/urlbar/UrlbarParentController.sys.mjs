@@ -58,7 +58,6 @@ function engineToEngineInfo(engine) {
     isConfigEngine: engine instanceof lazy.ConfigSearchEngine,
     isAppProvided: engine instanceof lazy.AppProvidedConfigEngine,
     isNewUntil: engine.isNew() ? engine.isNewUntil : "",
-    hideOneOffButton: engine.hideOneOffButton,
     aliases: [...engine.aliases],
   };
 }

@@ -2,7 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-/* import-globals-from ../main.js */
+const { ApplicationsHandler, getIconURLForHandlerApp } =
+  window.parent.ChromeUtils.importESModule(
+    "chrome://browser/content/preferences/config/downloads.mjs",
+    { global: "current" }
+  );
 
 var gAppManagerDialog = {
   _removed: [],
@@ -18,8 +22,6 @@ var gAppManagerDialog = {
       gAppManagerDialog.onOK();
     });
 
-    let gMainPane = window.parent.gMainPane;
-
     document
       .getElementById("cmd_remove")
       .addEventListener("command", () => this.remove());
@@ -29,7 +31,7 @@ var gAppManagerDialog = {
       let { typeDescription } = this.handlerInfo;
       let typeStr;
       if (typeDescription.id) {
-        MozXULElement.insertFTLIfNeeded("browser/preferences/preferences.ftl");
+        window.MozXULElement.insertFTLIfNeeded("browser/preferences/preferences.ftl");
         typeStr = await document.l10n.formatValue(
           typeDescription.id,
           typeDescription.args
@@ -50,7 +52,7 @@ var gAppManagerDialog = {
     list.addEventListener("select", () => this.onSelect());
     let listFragment = document.createDocumentFragment();
     for (let app of this.handlerInfo.possibleApplicationHandlers.enumerate()) {
-      if (!gMainPane.isValidHandlerApp(app)) {
+      if (!ApplicationsHandler.isValidHandlerApp(app)) {
         continue;
       }
 
@@ -59,7 +61,7 @@ var gAppManagerDialog = {
       item.app = app;
 
       let image = document.createXULElement("image");
-      image.setAttribute("src", gMainPane._getIconURLForHandlerApp(app));
+      image.setAttribute("src", getIconURLForHandlerApp(app));
       item.appendChild(image);
 
       let label = document.createXULElement("label");

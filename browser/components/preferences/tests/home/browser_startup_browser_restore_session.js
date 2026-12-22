@@ -3,84 +3,67 @@
 
 "use strict";
 
-/**
- * Tests for "Open previous windows
- * and tabs" checkbox on about:preferences.
- */
-
 registerCleanupFunction(() => {
   gBrowser.removeCurrentTab();
 });
 
 add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.privatebrowsing.autostart", false],
+      ["browser.startup.page", 1],
+    ],
+  });
   await openPreferencesViaOpenPreferencesAPI("home", { leaveOpen: true });
 });
 
 add_task(async function test_startup_browser_restore() {
-  const PREF = "browser.privatebrowsing.autostart";
-  const FALSE_INITIAL_VALUE = false;
+  const win = gBrowser.contentWindow;
+  const control = await settingControlRenders("browserRestoreSession", win);
+  const checkbox = control.controlEl;
 
-  /**
-   * Assume pref is set to false initially.
-   */
-  Services.prefs.setBoolPref(PREF, FALSE_INITIAL_VALUE);
-
-  const { document } = gBrowser.contentWindow;
-  let browserRestoreSession = document.getElementById("browserRestoreSession");
-  const { parentElement: control } = browserRestoreSession;
-  const checkbox = control.querySelector("moz-checkbox");
-
-  is(
-    browserRestoreSession.localName,
-    "moz-checkbox",
-    "Checkbox is a moz-checkbox."
-  );
-
-  ok(!control.hidden, "Control element is visible by default");
-
-  ok(!checkbox.disabled, "Checkbox is NOT disabled by default");
-
-  ok(!checkbox.checked, "Checkbox is NOT checked by default");
-
-  is(
-    content.document.l10n.getAttributes(browserRestoreSession).id,
-    "startup-restore-windows-and-tabs",
-    `Checkbox has the correct data-l10n-id attribute`
-  );
-
-  Services.prefs.setBoolPref(PREF, true);
-  await control.updateComplete;
-
-  ok(checkbox.disabled, "Checkbox is disabled after pref is set to true");
-
-  /**
-   * Re-enable control.
-   */
-  Services.prefs.setBoolPref(PREF, FALSE_INITIAL_VALUE);
-  await control.updateComplete;
-
-  Services.prefs.setIntPref("browser.startup.page", 0);
-
+  ok(!control.hidden, "Session restore is available in home settings");
   ok(
-    !checkbox.checked,
-    "Checkbox is NOT checked after browser.startup.page is set to 0 = STARTUP_PREF_BLANK"
+    !checkbox.disabled,
+    "Session restore is available outside private browsing"
   );
+  ok(!checkbox.checked, "Homepage startup does not restore the session");
 
-  Services.prefs.setIntPref("browser.startup.page", 1);
-  await control.updateComplete;
+  async function checkPrivateBrowsingState() {
+    Services.prefs.setBoolPref("browser.privatebrowsing.autostart", true);
+    await TestUtils.waitForCondition(() => checkbox.disabled);
+    ok(
+      checkbox.disabled,
+      "Permanent private browsing disables session restore"
+    );
 
-  ok(
-    !checkbox.checked,
-    "Checkbox is still NOT checked after changing browser.startup.page to 1 = STARTUP_PREF_HOMEPAGE"
-  );
+    Services.prefs.setBoolPref("browser.privatebrowsing.autostart", false);
+    await TestUtils.waitForCondition(() => !checkbox.disabled);
+    ok(
+      !checkbox.disabled,
+      "Leaving permanent private browsing restores the option"
+    );
+  }
 
-  Services.prefs.setIntPref("browser.startup.page", 3);
-  await control.updateComplete;
+  await checkPrivateBrowsingState();
 
-  ok(
-    checkbox.checked,
-    "Checkbox is checked after changing browser.startup.page to 3 = STARTUP_PREF_RESTORE_SESSION"
-  );
+  // Loading the privacy controls must not replace the shared dependency used
+  // by the home pane or leave its observers attached to an obsolete setting.
+  await win.gotoPref("privacy");
+  await win.gotoPref("home");
+  await checkPrivateBrowsingState();
 
-  Services.prefs.clearUserPref(PREF);
+  for (const [startupPage, checked] of [
+    [0, false],
+    [1, false],
+    [3, true],
+  ]) {
+    Services.prefs.setIntPref("browser.startup.page", startupPage);
+    await TestUtils.waitForCondition(() => checkbox.checked === checked);
+    is(
+      checkbox.checked,
+      checked,
+      `Session restore follows startup mode ${startupPage}`
+    );
+  }
 });

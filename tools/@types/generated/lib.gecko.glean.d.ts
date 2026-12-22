@@ -488,11 +488,8 @@ interface GleanImpl {
   }
 
   intlUiBrowserLanguage: {
-    addDialog: GleanEventWithExtras<{ installId?: string, value?: string }>;
     applyMain: GleanEventNoExtras;
-    manageMain: GleanEventWithExtras<{ value?: string }>;
     reorderMain: GleanEventNoExtras;
-    searchMain: GleanEventWithExtras<{ value?: string }>;
   }
 
   networkProxySettings: {
@@ -6156,7 +6153,7 @@ interface GleanImpl {
   }
 
   searchCounts: {
-    hiddenEngines: Record<"disabled"|"oneOff", GleanQuantity>;
+    hiddenEngines: Record<"disabled", GleanQuantity>;
     totals: Record<"addon"|"appProvidedConfig"|"openSearch"|"policy"|"user"|"userInstalledConfig", GleanQuantity>;
   }
 

@@ -96,9 +96,6 @@ class SearchUtils {
     let perfectMatchEngines = [];
     let perfectMatchEngineSet = new Set();
     for (let engine of await lazy.SearchService.getVisibleEngines()) {
-      if (engine.hideOneOffButton) {
-        continue;
-      }
       let domain = engine.searchUrlDomain;
       if (domain.startsWith(prefix) || domain.startsWith("www." + prefix)) {
         perfectMatchEngines.push(engine);

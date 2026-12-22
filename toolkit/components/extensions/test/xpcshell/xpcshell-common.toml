@@ -477,6 +477,8 @@ run-if = [
   "appname != 'thunderbird'",
 ]
 
+["test_ext_notifications_lifecycle.js"]
+
 ["test_ext_notifications_unsupported.js"]
 
 ["test_ext_optional_host_permissions.js"]

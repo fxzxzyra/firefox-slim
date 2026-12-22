@@ -589,15 +589,8 @@ search.counts:
   hidden_engines:
     type: labeled_quantity
     description: |
-      Records the count of hidden search engines.
-
-      - `oneOff` refers to an engine hidden from only the one-off buttons or
-        the unified search button.
-      - `disabled` refers to an engine that has been disabled from the whole
-        application, e.g. removed from the old settings (prior to FF 152) or
-        disabled in the new settings (FF 152 & later).
+      Records the count of search engines disabled from the application.
     labels:
-      - oneOff
       - disabled
     unit: number of search engines
     lifetime: application

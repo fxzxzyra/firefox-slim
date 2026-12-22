@@ -25,7 +25,7 @@ Structure:
   payload: {
     scalars: {
       <process-type>: { // like "parent" or "content"
-        <id name>: <id>, // like "deletion.request.impression_id": "<RFC 4122 GUID>"
+        <id name>: <id>,
       },
     },
   }

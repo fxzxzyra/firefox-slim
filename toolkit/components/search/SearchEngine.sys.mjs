@@ -20,10 +20,6 @@ const lazy = XPCOMUtils.declareLazy({
       prefix: "SearchEngine",
       maxLogLevel: lazy.SearchUtils.loggingEnabled ? "Debug" : "Warn",
     }),
-  settingsRedesignEnabled: {
-    pref: "browser.settings-redesign.enabled",
-    default: false,
-  },
 });
 
 // Longer search terms provide no user benefit and make the submission URL
@@ -66,7 +62,7 @@ var OS_UNSUPPORTED_PARAMS = [
 
 // An array of attributes that are saved in the engines `_metaData` object.
 // Attributes not in this array are considered as system attributes.
-const USER_ATTRIBUTES = ["alias", "order", "hideOneOffButton"];
+const USER_ATTRIBUTES = ["alias", "order"];
 
 /**
  * Truncates big blobs of (data-)URIs to console-friendly sizes
@@ -1324,29 +1320,6 @@ export class SearchEngine {
   set hidden(val) {
     var value = !!val;
     this.setAttr("hidden", value, true);
-  }
-
-  /**
-   * Whether the associated one off button should be hidden from the user.
-   *
-   * @returns {boolean}
-   */
-  get hideOneOffButton() {
-    if (lazy.settingsRedesignEnabled) {
-      // This setting is no longer supported after the settings redesign, so
-      // always return false.
-      return false;
-    }
-    return this.getAttr("hideOneOffButton") || false;
-  }
-
-  /**
-   * @param {boolean} val
-   *   Whether the engine should be hidden from the user.
-   */
-  set hideOneOffButton(val) {
-    const value = !!val;
-    this.setAttr("hideOneOffButton", value, true);
   }
 
   /**

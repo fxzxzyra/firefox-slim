@@ -19,7 +19,6 @@ export const LEGACY_PANE_MAPPINGS = new Map([
     "privacy-trackingprotection",
     { category: "privacy", subcategory: "etpStatus" },
   ],
-  ["search-firefoxSuggest", { category: "search", subcategory: "locationBar" }],
 
   ["general", { category: "general" }],
   ["general-layout", { category: "tabsBrowsing", subcategory: "layout" }],
@@ -47,8 +46,8 @@ export const LEGACY_PANE_MAPPINGS = new Map([
 
 /**
  * Resolves a legacy category/subcategory pair (as produced by the hash split
- * in `gotoPref()`) to its destination in the redesigned preferences when
- * `browser.settings-redesign.enabled` is true. If no mapping exists, returns
+ * in `gotoPref()`) to its destination in the current preferences. If no mapping
+ * exists, returns
  * the input unchanged.
  *
  * @param {string} category

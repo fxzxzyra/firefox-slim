@@ -3,8 +3,7 @@
 
 /**
  * Tests that the search.counts telemetry metrics correctly report the number
- * of installed search engines by type, and counts of disabled/hidden-from-oneoffs
- * engines.
+ * of installed search engines by type and counts of disabled engines.
  */
 
 "use strict";
@@ -68,11 +67,6 @@ async function assertCounts(expected, description) {
     Glean.searchCounts.hiddenEngines.disabled.testGetValue(),
     expected.hidden?.disabled ?? 0,
     `${description}: hiddenEngines.disabled`
-  );
-  Assert.equal(
-    Glean.searchCounts.hiddenEngines.oneOff.testGetValue(),
-    expected.hidden?.oneOff ?? 0,
-    `${description}: hiddenEngines.oneOff`
   );
 }
 

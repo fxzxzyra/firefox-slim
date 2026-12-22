@@ -21,8 +21,6 @@ const logger = UrlbarShared.getLogger({ prefix: "SearchEngineStore" });
  *   Whether the engine is an AppProvidedConfigEngine.
  * @property {boolean} isGeneralPurposeEngine
  *   See SearchEngine::isGeneralPurposeEngine.
- * @property {boolean} hideOneOffButton
- *   Whether to hide the engine in the search mode switcher popup.
  * @property {string} isNewUntil
  *   The date until which the engine is considered new (format: YYYY-MM-DD).
  * @property {string[]} aliases
@@ -48,7 +46,6 @@ export class PartialSearchEngine {
     this.isAppProvided = engineInfo.isAppProvided;
     this.isGeneralPurposeEngine = engineInfo.isGeneralPurposeEngine;
     this.isNewUntil = engineInfo.isNewUntil;
-    this.hideOneOffButton = engineInfo.hideOneOffButton;
     this.aliases = engineInfo.aliases;
   }
 

@@ -76,14 +76,9 @@ extensions.registerModules({
     scopes: ["addon_child"],
     paths: [["webRequest"]],
   },
+  identity: {
+    url: "chrome://extensions/content/child/ext-identity.js",
+    scopes: ["addon_child"],
+    paths: [["identity"]],
+  },
 });
-
-if (AppConstants.MOZ_BUILD_APP === "browser") {
-  extensions.registerModules({
-    identity: {
-      url: "chrome://extensions/content/child/ext-identity.js",
-      scopes: ["addon_child"],
-      paths: [["identity"]],
-    },
-  });
-}

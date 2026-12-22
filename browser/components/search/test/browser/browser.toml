@@ -57,8 +57,6 @@ support-files = [
 
 ["browser_displayNotification.js"]
 
-["browser_hiddenOneOffs_diacritics.js"]
-
 ["browser_ime_composition.js"]
 
 ["browser_oneOff.js"]
@@ -90,6 +88,8 @@ tags = "urlbar"
 ["browser_searchbar_context.js"]
 
 ["browser_searchbar_default.js"]
+
+["browser_searchbar_diacritics.js"]
 
 ["browser_searchbar_enter.js"]
 

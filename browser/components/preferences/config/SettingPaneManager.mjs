@@ -87,6 +87,15 @@ export const SettingPaneManager = {
       init() {
         settingPane.init();
       },
+      handleSubcategory(subcategory) {
+        if (!subcategory || !fullConfig.module || window.closed) {
+          return false;
+        }
+        const paneModule = ChromeUtils.importESModule(fullConfig.module, {
+          global: "current",
+        });
+        return paneModule.handleSubcategory?.(subcategory) ?? false;
+      },
     });
   },
 

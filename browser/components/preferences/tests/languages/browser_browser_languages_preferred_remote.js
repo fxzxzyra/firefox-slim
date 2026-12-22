@@ -268,16 +268,18 @@ add_task(
   }
 );
 
-// If the langpack installation throws, set() should reset the dropdown to the
-// current locale rather than leaving it on the failed remote locale.
-add_task(async function testFailedRemoteLocaleInstallResetsDropdown() {
+// Both reported failures and thrown errors must restore the current locale.
+async function checkFailedRemoteLocaleInstall(throws) {
   let sandbox = sinon.createSandbox();
   sandbox
     .stub(LangPackMatcher.mockable, "getAvailableLangpacks")
     .resolves(["fr"].map(createRemoteLangpack));
-  sandbox
-    .stub(LangPackMatcher.mockable, "installLangPack")
-    .rejects(new Error("Simulated install failure"));
+  const install = sandbox.stub(LangPackMatcher.mockable, "installLangPack");
+  if (throws) {
+    install.rejects(new Error("Simulated install failure"));
+  } else {
+    install.resolves(false);
+  }
 
   await SpecialPowers.pushPrefEnv({
     set: [
@@ -316,6 +318,14 @@ add_task(async function testFailedRemoteLocaleInstallResetsDropdown() {
 
   sandbox.restore();
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
+}
+
+add_task(async function testRejectedRemoteLocaleInstallResetsDropdown() {
+  await checkFailedRemoteLocaleInstall(true);
+});
+
+add_task(async function testUnsuccessfulRemoteLocaleInstallResetsDropdown() {
+  await checkFailedRemoteLocaleInstall(false);
 });
 
 // Both language selects should be disabled while a locale is being downloaded

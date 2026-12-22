@@ -43,7 +43,6 @@ function shouldGoBackToParent(win, parentCategory) {
  * @property {string} [module] Import path for module housing the config.
  * @property {"beta" | "new"} [badge] Badge type to display in the page header.
  * @property {() => boolean} [visible] If this pane is visible.
- * @property {string} [replaces] ID of legacy pane getting replaced by new pane.
  *
  * @typedef {string} SettingPaneId
  * @typedef {SettingPaneConfig & { id: SettingPaneId }} SettingPaneFullConfig
@@ -200,10 +199,7 @@ export class SettingPane extends MozLitElement {
 
   /** @param {string} groupId */
   groupTemplate(groupId) {
-    return html`<setting-group
-      groupid=${groupId}
-      .inSubPane=${this.isSubPane}
-    ></setting-group>`;
+    return html`<setting-group groupid=${groupId}></setting-group>`;
   }
 
   breadcrumbsTemplate() {

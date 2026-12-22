@@ -483,7 +483,6 @@ function setupHomepageGroup(prefWindow) {
   });
 
   return {
-    inProgress: true,
     headingLevel: 2,
     iconSrc: "chrome://browser/skin/window-firefox.svg",
     l10nId: "home-homepage-title",
@@ -821,7 +820,6 @@ function setupCustomHomepageGroup(prefWindow) {
   });
 
   return {
-    inProgress: true,
     headingLevel: 2,
     l10nId: "home-custom-homepage-card-header",
     iconSrc: "chrome://global/skin/icons/link.svg",
@@ -844,7 +842,7 @@ Preferences.addSetting({
    */
   id: "browserRestoreSession",
   pref: "browser.startup.page",
-  deps: ["privateBrowsingAutoStart"],
+  deps: ["permanentPrivateBrowsing"],
   get:
     /**
      * Returns the value of the "Open previous windows and tabs" option based
@@ -880,7 +878,7 @@ Preferences.addSetting({
     return newValue;
   },
   disabled: deps => {
-    return deps.privateBrowsingAutoStart.value;
+    return deps.permanentPrivateBrowsing.value;
   },
 });
 

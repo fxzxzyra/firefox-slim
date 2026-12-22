@@ -366,36 +366,33 @@ function runAllCookiePermissionTests(originAttributes) {
   });
 }
 
-function openPreferencesViaOpenPreferencesAPI(aPane, aOptions) {
-  return new Promise(resolve => {
-    let finalPrefPaneLoaded = TestUtils.topicObserved(
-      "privacy-pane-loaded",
-      () => true
-    );
-    gBrowser.selectedTab = BrowserTestUtils.addTab(gBrowser, "about:blank");
-    openPreferences(aPane);
-    let newTabBrowser = gBrowser.selectedBrowser;
-
-    newTabBrowser.addEventListener(
-      "Initialized",
-      function () {
-        newTabBrowser.contentWindow.addEventListener(
-          "load",
-          async function () {
-            let win = gBrowser.contentWindow;
-            let selectedPane = win.gLastCategory?.category;
-            await finalPrefPaneLoaded;
-            if (!aOptions || !aOptions.leaveOpen) {
-              gBrowser.removeCurrentTab();
-            }
-            resolve({ selectedPane });
-          },
-          { once: true }
-        );
-      },
-      { capture: true, once: true }
-    );
+async function openPreferencesViaOpenPreferencesAPI(aPane, aOptions) {
+  gBrowser.selectedTab = BrowserTestUtils.addTab(gBrowser, "about:blank", {
+    allowInheritPrincipal: true,
   });
+  let newTabBrowser = gBrowser.selectedBrowser;
+  let onInitialized;
+  let initialized = new Promise(resolve => {
+    onInitialized = resolve;
+    newTabBrowser.addEventListener("Initialized", onInitialized, {
+      capture: true,
+      once: true,
+    });
+  });
+  try {
+    await openPreferences(aPane, aOptions);
+    if (gBrowser.selectedBrowser === newTabBrowser) {
+      await initialized;
+    }
+  } finally {
+    newTabBrowser.removeEventListener("Initialized", onInitialized, true);
+  }
+
+  let selectedPane = gBrowser.contentWindow.gLastCategory?.category;
+  if (!aOptions || !aOptions.leaveOpen) {
+    gBrowser.removeCurrentTab();
+  }
+  return { selectedPane };
 }
 
 async function createDummyDataForHost(host) {

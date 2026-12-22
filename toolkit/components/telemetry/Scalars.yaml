@@ -1567,21 +1567,6 @@ os.environment:
     record_in_processes:
       - main
 
-  is_kept_in_dock:
-    bug_numbers:
-      - 1715348
-    description: Whether this app was kept in macOS Dock on startup
-    expires: never
-    kind: boolean
-    notification_emails:
-      - elee@mozilla.com
-      - shong@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - firefox
-    record_in_processes:
-      - main
-
 preferences:
   prefs_file_was_invalid:
     bug_numbers:
@@ -2190,44 +2175,6 @@ printing:
       - 'main'
 
 widget:
-  ime_name_on_windows:
-    bug_numbers:
-      - 1215818
-    description: >
-      Locale ID and name of IME which was selected by users on Windows.  This
-      does NOT collect legacy IMM-IME names since we cannot get readable names
-      and we do not support IMM-IME so aggressively because IME vendors
-      should've already released TIP for TSF for supporting Windows 8 or later
-      completely.
-    keyed: true
-    expires: never
-    kind: boolean
-    notification_emails:
-      - mnakano.birchill@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-      - 'fennec'
-    record_in_processes:
-      - 'main'
-
-  ime_name_on_windows_inserted_crlf:
-    bug_numbers:
-      - 1865256
-    description:
-      Same data as ime_name_on_windows, but only collecting IME names which
-      inserted CRLF to check whether the feature works.
-    keyed: true
-    expires: never
-    kind: boolean
-    notification_emails:
-      - mnakano.birchill@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-    record_in_processes:
-      - 'main'
-
   dark_mode:
     bug_numbers:
       - 1601846
@@ -2238,26 +2185,6 @@ widget:
     notification_emails:
       - layout-telemetry-alerts@mozilla.com
       - cmccormack@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-      - 'fennec'
-    record_in_processes:
-      - 'main'
-
-  ime_name_on_mac:
-    bug_numbers:
-      - 1215818
-    description: >
-      Name of IME which was selected by users on macOS.  The value is Input
-      Source ID if non-Japanese IME was open.  Otherwise, if Japanese IME was
-      open, the value is Bundle ID.  Input Source ID includes input mode, but
-      Bundle ID does not include input mode.
-    keyed: true
-    expires: never
-    kind: boolean
-    notification_emails:
-      - mnakano.birchill@mozilla.com
     release_channel_collection: opt-out
     products:
       - 'firefox'
@@ -3160,41 +3087,6 @@ startup:
 
 # The following section is for the "deletion-request" ping (bug 1585410). All the
 # extra identifiers other than `client_id` could be added here.
-deletion.request:
-  impression_id:
-    bug_numbers:
-      - 1602064
-    description: >
-      An identifier used by user interaction pings in Pocket/newtab and Messaging System.
-    expires: never
-    kind: string
-    notification_emails:
-      - najiang@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-    record_in_processes:
-      - 'main'
-    record_into_store:
-      - 'deletion-request'
-
-  context_id:
-    bug_numbers:
-      - 1729474
-    description: >
-      An identifier to identify users for Contextual Services user interaction pings.
-    expires: never
-    kind: string
-    notification_emails:
-      - najiang@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-    record_in_processes:
-      - 'main'
-    record_into_store:
-      - 'deletion-request'
-
 policies:
   count:
     bug_numbers:
@@ -3588,42 +3480,6 @@ migration:
     kind: uint
     notification_emails:
       - mconley@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-    record_in_processes:
-      - main
-
-contextual.services.topsites:
-  impression:
-    bug_numbers:
-      - 1688698
-    description: >
-      A keyed uint recording how many times the user has viewed the sponsored TopSites
-      on the newtab page. The key is a combination of the source and the placement of
-      the TopSites tile (1-based). such as 'urlbar_1', 'newtab_2'.
-    expires: never
-    kind: uint
-    keyed: true
-    notification_emails:
-      - najiang@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-    record_in_processes:
-      - main
-  click:
-    bug_numbers:
-      - 1688698
-    description: >
-      A keyed uint recording how many times the user has clicked on the sponsored TopSites
-      on the newtab page. The key is a combination of the source and the placement of
-      the TopSites tile (1-based). such as 'urlbar_1', 'newtab_2'.
-    expires: never
-    kind: uint
-    keyed: true
-    notification_emails:
-      - najiang@mozilla.com
     release_channel_collection: opt-out
     products:
       - 'firefox'

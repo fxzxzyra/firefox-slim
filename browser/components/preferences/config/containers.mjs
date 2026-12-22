@@ -18,6 +18,10 @@ ChromeUtils.defineLazyGetter(lazy, "idnService", function () {
 
 Preferences.addAll([
   {
+    id: "privacy.userContext.newTabContainerOnLeftClick.enabled",
+    type: "bool",
+  },
+  {
     id: "browser.link.force_default_user_context_id_for_external_opens",
     type: "bool",
   },

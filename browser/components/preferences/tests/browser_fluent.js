@@ -1,13 +1,3 @@
-function whenMainPaneLoadedFinished() {
-  return new Promise(function (resolve) {
-    const topic = "main-pane-loaded";
-    Services.obs.addObserver(function observer() {
-      Services.obs.removeObserver(observer, topic);
-      resolve();
-    }, topic);
-  });
-}
-
 // Temporary test for an experimental new localization API.
 // See bug 1402069 for details.
 add_task(async function () {

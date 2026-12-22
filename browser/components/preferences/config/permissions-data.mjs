@@ -339,7 +339,8 @@ Preferences.addSetting({
 });
 Preferences.addSetting({
   id: "privacyProfilesLink",
-  onUserClick: () => window.gMainPane.manageProfiles(),
+  onUserClick: () =>
+    window.browsingContext.topChromeWindow.gProfiles.manageProfiles(),
 });
 Preferences.addSetting({
   id: "telemetryContainer",

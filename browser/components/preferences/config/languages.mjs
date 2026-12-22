@@ -5,12 +5,7 @@
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
 
-const {
-  LangPackMatcher, // preferences.js
-  TAB_SESSION_ID, // preferences.js
-  // preferences.js
-  // main.js
-} = window;
+const { LangPackMatcher } = window;
 
 Preferences.addAll([
   { id: "intl.multilingual.enabled", type: "bool" },
@@ -128,37 +123,13 @@ export const Multilingual = {
   },
 
   /**
-   * @param {string} method
-   * @param {any} value
-   */
-  recordTelemetry(method, value = null) {
-    if (method == "apply") {
-      Glean.intlUiBrowserLanguage.applyMain.record();
-    } else if (method == "reorder") {
-      Glean.intlUiBrowserLanguage.reorderMain.record();
-    } else if (method == "add") {
-      // This isn't in the dialog, but only one or the other is available.
-      Glean.intlUiBrowserLanguage.addDialog.record({
-        installId: String(value),
-        // value is telemetryId which was a msSinceProcessStart string of when
-        // the dialog opened. Using the new UUID for this tab makes sense.
-        value: TAB_SESSION_ID,
-      });
-    } else if (method == "search") {
-      Glean.intlUiBrowserLanguage.searchMain.record({ value });
-    } else if (method == "manage") {
-      Glean.intlUiBrowserLanguage.manageMain.record({ value });
-    }
-  },
-
-  /**
    * @param {LocaleCode[]} locales
    */
   applyAndRestart(locales) {
     Services.locale.requestedLocales = locales;
 
     // Record the change in telemetry before we restart.
-    this.recordTelemetry("apply");
+    Glean.intlUiBrowserLanguage.applyMain.record();
 
     // Restart with the new locale.
     let cancelQuit = Cc["@mozilla.org/supports-PRBool;1"].createInstance(
@@ -181,16 +152,13 @@ export const Multilingual = {
    */
   async ensureLangPackInstalled(langpack) {
     try {
-      await LangPackMatcher.ensureLangPackInstalled(
+      return await LangPackMatcher.ensureLangPackInstalled(
         langpack,
-        "about:preferences",
-        /** @param {any} installId */
-        installId => this.recordTelemetry("add", installId)
+        "about:preferences"
       );
     } catch (e) {
       return false;
     }
-    return true;
   },
 };
 
@@ -358,7 +326,7 @@ class BrowserLanguagesSetting extends Preferences.AsyncSetting {
     if (!locale.langpack) {
       // Previously installed locales don't have a langpack, this is a reorder.
       // Telemetry for the add case is recorded during install.
-      Multilingual.recordTelemetry("reorder");
+      Glean.intlUiBrowserLanguage.reorderMain.record();
     }
     let newLocales = Array.from(
       new Set([code, ...Services.locale.requestedLocales]).values()
@@ -387,7 +355,7 @@ class BrowserLanguagesSetting extends Preferences.AsyncSetting {
    */
   async setFallback(code) {
     let locales = await this.get();
-    Multilingual.recordTelemetry("reorder");
+    Glean.intlUiBrowserLanguage.reorderMain.record();
     this.#updateLocales([locales[0], code]);
   }
 
@@ -847,7 +815,6 @@ Preferences.addSetting({
 
 SettingGroupManager.registerGroups({
   browserLanguage: {
-    inProgress: true,
     l10nId: "browser-language-heading",
     headingLevel: 2,
     iconSrc: "chrome://browser/skin/sidebar/firefox.svg",
@@ -886,7 +853,6 @@ SettingGroupManager.registerGroups({
     ],
   },
   websiteLanguage: {
-    inProgress: true,
     l10nId: "website-language-heading",
     headingLevel: 2,
     iconSrc: "chrome://global/skin/icons/defaultFavicon.svg",

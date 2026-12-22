@@ -7,7 +7,6 @@ import unittest
 from os import path
 from pathlib import Path
 
-import mozunit
 from glean_parser import metrics, parser, util
 
 TELEMETRY_ROOT_PATH = path.abspath(
@@ -38,17 +37,10 @@ MIRROR_TYPES = {
 # only ensuring that all the metric's extra keys are present in the probe,
 # not ensuring that all the probe's extra keys are defined in the metric.
 WEAKER_EVENT_COMPATIBILITY_PROBES = [
-    "intl.ui.browserLanguage#action",
     "slow_script_warning#shown",
     "relay_integration#popup_option",
     "relay_integration#mask_panel",
     "security.ui.certerror#load",
-]
-
-# Event probes for which we permit there to be no mirror.
-# Only included here are those with combinations of method+object that are unused.
-UNMIRRORED_EVENT_ALLOWLIST = [
-    "intl.ui.browserLanguage#action",
 ]
 
 # This import can error, but in that case we want the test to fail anyway.
@@ -277,10 +269,6 @@ class TestTelemetryMirrors(unittest.TestCase):
         for event in events:
             for enum in event.enum_labels:
                 event_id = event.category_cpp + "_" + enum
-                if event.identifier in UNMIRRORED_EVENT_ALLOWLIST:
-                    # Some combinations of object+method are never used,
-                    # but are nevertheless possible.
-                    continue
                 if event.category in ("telemetry.test", "telemetry.test.second"):
                     continue
                 assert any(
@@ -310,4 +298,6 @@ class TestTelemetryMirrors(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    import mozunit
+
     mozunit.main()

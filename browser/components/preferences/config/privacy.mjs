@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* global gSubDialog, gotoPref, confirmRestartPrompt, CONFIRM_RESTART_PROMPT_RESTART_NOW, srdSectionEnabled */
+/* global gSubDialog, gotoPref, confirmRestartPrompt, CONFIRM_RESTART_PROMPT_RESTART_NOW */
 
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
@@ -81,33 +81,6 @@ export class PrivacySettingHelpers {
   }
 
   /**
-   * Displays a dialog from which individual parts of private data may be
-   * cleared.
-   */
-  static clearPrivateDataNow(aClearEverything) {
-    let ts = Preferences.get("privacy.sanitize.timeSpan");
-    let timeSpanOrig = ts.value;
-    if (aClearEverything) {
-      ts.value = 0;
-    }
-    let dialogFile = "chrome://browser/content/sanitize_v2.xhtml";
-    gSubDialog.open(
-      dialogFile,
-      {
-        features: "resizable=no",
-        closingCallback: () => {
-          // reset the timeSpan pref
-          if (aClearEverything) {
-            ts.value = timeSpanOrig;
-          }
-          Services.obs.notifyObservers(null, "clear-private-data");
-        },
-      },
-      { entryPoint: lazy.Sanitizer.DIALOG_ENTRY_POINTS.SETTINGS_HISTORY }
-    );
-  }
-
-  /**
    * Displays the user's certificates and associated options.
    */
   static showCertificates() {
@@ -142,31 +115,13 @@ export class PrivacySettingHelpers {
         }
       }
     });
-    for (let notification of document.querySelectorAll(".reload-tabs")) {
-      notification.hidden = true;
-    }
     Preferences.getSetting("reloadTabsHint").value = false;
   }
 
   /**
-   * If there are more tabs than just the preferences tab, show a warning to the user that
-   * they need to reload their tabs to apply the setting.
+   * Show a reload hint after protection settings change.
    */
   static maybeNotifyUserToReload() {
-    let shouldShow = false;
-    if (lazy.BrowserWindowTracker.orderedWindows.length > 1) {
-      shouldShow = true;
-    } else {
-      let tabbrowser = window.browsingContext.topChromeWindow.gBrowser;
-      if (tabbrowser.tabs.length > 1) {
-        shouldShow = true;
-      }
-    }
-    if (shouldShow) {
-      for (let notification of document.querySelectorAll(".reload-tabs")) {
-        notification.hidden = false;
-      }
-    }
     Preferences.getSetting("reloadTabsHint").value = true;
   }
 
@@ -213,41 +168,6 @@ export class PrivacySettingHelpers {
     setting.value = true;
   }
 
-  /**
-   * Handles change events on baseline and convenience exception checkboxes for content blocking preferences.
-   *
-   * - For baseline checkboxes: If the user attempts to uncheck, shows a confirmation dialog.
-   *   If confirmed, disables the baseline allow list preference.
-   * - For other cases: Toggles the checkbox and updates the corresponding preference.
-   *
-   * @param {Event} event - The change event triggered by the checkbox.
-   */
-  static async onBaselineCheckboxChange(event) {
-    // Ignore events from nested checkboxes
-    if (event.target.slot === "nested") {
-      return;
-    }
-    // If the user is checking the checkbox, don't show a confirmation prompt.
-    if (event.target.checked) {
-      PrivacySettingHelpers.maybeNotifyUserToReload();
-      return;
-    }
-    const confirmed =
-      await PrivacySettingHelpers._confirmBaselineAllowListDisable();
-    if (confirmed) {
-      // User confirmed, set the checkbox to false.
-      event.target.checked = false;
-      PrivacySettingHelpers.maybeNotifyUserToReload();
-    } else {
-      // User cancelled, set the checkbox and the baseline pref to true.
-      event.target.checked = true;
-      Services.prefs.setBoolPref(
-        "privacy.trackingprotection.allow_list.baseline.enabled",
-        true
-      );
-    }
-  }
-
   static async _confirmBaselineAllowListDisable() {
     let [title, body, okButtonText, cancelButtonText] =
       await document.l10n.formatValues([
@@ -289,17 +209,21 @@ export class PrivacySettingHelpers {
   }
 }
 
-const SECURITY_PRIVACY_STATUS_CARD_ENABLED =
-  Services.prefs.getBoolPref("browser.settings-redesign.enabled", false) ||
-  Services.prefs.getBoolPref(
-    "browser.settings-redesign.securityPrivacyStatus.enabled",
-    false
-  );
+Preferences.addSetting({
+  id: "connectionSettings",
+  onUserClick() {
+    gSubDialog.open(
+      "chrome://browser/content/preferences/dialogs/connection.xhtml"
+    );
+  },
+  controllingExtensionInfo: {
+    storeId: "proxy.settings",
+    l10nId: "extension-controlling-proxy-config",
+    allowControl: true,
+  },
+});
 
 Preferences.addAll([
-  // Settings UI
-  { id: "browser.settings-redesign.enabled", type: "bool" },
-
   // Content blocking / Tracking Protection
   { id: "privacy.trackingprotection.enabled", type: "bool" },
   { id: "privacy.trackingprotection.pbmode.enabled", type: "bool" },
@@ -359,7 +283,7 @@ Preferences.addAll([
 
   // Clear Private Data
   { id: "privacy.sanitize.sanitizeOnShutdown", type: "bool" },
-  { id: "privacy.sanitize.timeSpan", type: "int" },
+
   { id: "privacy.clearOnShutdown.cookies", type: "bool" },
   { id: "privacy.clearOnShutdown_v2.cookiesAndStorage", type: "bool" },
   { id: "privacy.clearOnShutdown.cache", type: "bool" },
@@ -439,56 +363,86 @@ Preferences.addAll([
   // Privacy segmentation section
 ]);
 
-if (SECURITY_PRIVACY_STATUS_CARD_ENABLED) {
-  Preferences.addAll([
-    // Security and Privacy Warnings
-    { id: "privacy.ui.status_card.testing.show_issue", type: "bool" },
-    {
-      id: "browser.preferences.config_warning.warningTest.dismissed",
-      type: "bool",
-    },
-    {
-      id: "browser.preferences.config_warning.warningAllowFingerprinters.dismissed",
-      type: "bool",
-    },
-    {
-      id: "browser.preferences.config_warning.warningThirdPartyCookies.dismissed",
-      type: "bool",
-    },
+Preferences.addAll([
+  // Security and Privacy Warnings
+  { id: "privacy.ui.status_card.testing.show_issue", type: "bool" },
+  {
+    id: "browser.preferences.config_warning.warningTest.dismissed",
+    type: "bool",
+  },
+  {
+    id: "browser.preferences.config_warning.warningAllowFingerprinters.dismissed",
+    type: "bool",
+  },
+  {
+    id: "browser.preferences.config_warning.warningThirdPartyCookies.dismissed",
+    type: "bool",
+  },
 
-    {
-      id: "browser.preferences.config_warning.warningPopupBlocker.dismissed",
-      type: "bool",
-    },
-    {
-      id: "browser.preferences.config_warning.warningExtensionInstall.dismissed",
-      type: "bool",
-    },
+  {
+    id: "browser.preferences.config_warning.warningPopupBlocker.dismissed",
+    type: "bool",
+  },
+  {
+    id: "browser.preferences.config_warning.warningExtensionInstall.dismissed",
+    type: "bool",
+  },
 
-    {
-      id: "browser.preferences.config_warning.warningECH.dismissed",
-      type: "bool",
+  {
+    id: "browser.preferences.config_warning.warningECH.dismissed",
+    type: "bool",
+  },
+  {
+    id: "browser.preferences.config_warning.warningProxyAutodetection.dismissed",
+    type: "bool",
+  },
+  {
+    id: "network.dns.echconfig.enabled",
+    type: "bool",
+  },
+  {
+    id: "network.dns.http3_echconfig.enabled",
+    type: "bool",
+  },
+  {
+    id: "network.proxy.type",
+    type: "int",
+  },
+]);
+
+Preferences.addSetting({
+  id: "passwordManagerProvider",
+  controllingExtensionInfo: {
+    storeId: "services.passwordSavingEnabled",
+    l10nId: "extension-controlling-password-management",
+  },
+  visible: (_, setting) => !!setting.controllingExtensionInfo.id,
+});
+
+for (const id of [
+  "trackingProtectionProvider",
+  "trackingProtectionProviderCustom",
+]) {
+  Preferences.addSetting({
+    id,
+    deps: ["trackingProtectionEnabled", "trackingProtectionEnabledPBM"],
+    controllingExtensionInfo: {
+      storeId: "websites.trackingProtectionMode",
+      l10nId: "extension-controlling-tracking-protection",
     },
-    {
-      id: "browser.preferences.config_warning.warningProxyAutodetection.dismissed",
-      type: "bool",
-    },
-    {
-      id: "network.dns.echconfig.enabled",
-      type: "bool",
-    },
-    {
-      id: "network.dns.http3_echconfig.enabled",
-      type: "bool",
-    },
-    {
-      id: "network.proxy.type",
-      type: "int",
-    },
-  ]);
+    disabled: ({ trackingProtectionEnabled, trackingProtectionEnabledPBM }) =>
+      trackingProtectionEnabled.locked || trackingProtectionEnabledPBM.locked,
+    visible: (_, setting) =>
+      !setting.disabled && !!setting.controllingExtensionInfo.id,
+  });
 }
 
 SettingGroupManager.registerGroups({
+  passwordManagerExtension: {
+    l10nId: "password-manager-extension-header",
+    headingLevel: 2,
+    items: [{ id: "passwordManagerProvider", control: null }],
+  },
   httpsOnly: {
     l10nId: "httpsonly-group",
     supportPage: "https-only-prefs",
@@ -596,28 +550,8 @@ SettingGroupManager.registerGroups({
       },
     ],
   },
-  nonTechnicalPrivacy: {
-    l10nId: "non-technical-privacy-group",
-    headingLevel: 2,
-    items: [
-      {
-        id: "gpcEnabled",
-        l10nId: "global-privacy-control-description",
-        supportPage: "global-privacy-control",
-        controlAttrs: {
-          "search-l10n-ids": "global-privacy-control-search",
-        },
-      },
-      {
-        id: "dntRemoval",
-        l10nId: "do-not-track-removal2",
-        control: "moz-box-link",
-        supportPage: "how-do-i-turn-do-not-track-feature",
-      },
-    ],
-  },
+
   nonTechnicalPrivacy2: {
-    inProgress: true,
     l10nId: "non-technical-privacy-heading",
     iconSrc: "chrome://browser/skin/controlcenter/tracking-protection.svg",
     headingLevel: 2,
@@ -643,7 +577,6 @@ SettingGroupManager.registerGroups({
     ],
   },
   securityPrivacyStatus: {
-    inProgress: true,
     card: "never",
     items: [
       {
@@ -653,7 +586,6 @@ SettingGroupManager.registerGroups({
     ],
   },
   securityPrivacyWarnings: {
-    inProgress: true,
     card: "never",
     items: [
       {
@@ -676,84 +608,8 @@ SettingGroupManager.registerGroups({
       },
     ],
   },
-  cookiesAndSiteData: {
-    l10nId: "cookies-site-data-group",
-    headingLevel: 2,
-    subcategory: "sitedata",
-    items: [
-      {
-        id: "clearSiteDataButton",
-        l10nId: "sitedata-clear2",
-        control: "moz-box-button",
-        iconSrc: "chrome://browser/skin/flame.svg",
-        controlAttrs: {
-          "search-l10n-ids": `
-            clear-site-data-cookies-empty.label,
-            clear-site-data-cache-empty.label
-          `,
-        },
-      },
-      {
-        id: "deleteOnCloseInfo",
-        l10nId: "sitedata-delete-on-close-private-browsing3",
-        control: "moz-message-bar",
-        controlAttrs: {
-          role: "status",
-        },
-      },
-      {
-        id: "manageDataSettingsGroup",
-        control: "moz-box-group",
-        controlAttrs: {
-          type: "default",
-        },
-        items: [
-          {
-            id: "siteDataSize",
-            l10nId: "sitedata-total-size-calculating",
-            control: "moz-box-item",
-            supportPage: "sitedata-learn-more",
-          },
-          {
-            id: "siteDataSettings",
-            l10nId: "sitedata-settings2",
-            control: "moz-box-button",
-            controlAttrs: {
-              "search-l10n-ids": `
-                site-data-settings-window.title,
-                site-data-column-host.label,
-                site-data-column-cookies.label,
-                site-data-column-storage.label,
-                site-data-settings-description,
-                site-data-remove-all.label,
-              `,
-            },
-          },
-          {
-            id: "cookieExceptions",
-            l10nId: "sitedata-cookies-exceptions2",
-            control: "moz-box-button",
-            controlAttrs: {
-              "search-l10n-ids": `
-                permissions-address,
-                permissions-block.label,
-                permissions-allow.label,
-                permissions-remove.label,
-                permissions-remove-all.label,
-                permissions-exceptions-cookie-desc
-              `,
-            },
-          },
-        ],
-      },
-      {
-        id: "deleteOnClose",
-        l10nId: "sitedata-delete-on-close2",
-      },
-    ],
-  },
+
   cookiesAndSiteData2: {
-    inProgress: true,
     subcategory: "sitedata",
     l10nId: "sitedata-heading",
     iconSrc: "chrome://browser/skin/controlcenter/3rdpartycookies.svg",
@@ -839,101 +695,8 @@ SettingGroupManager.registerGroups({
       },
     ],
   },
-  history: {
-    l10nId: "history-group",
-    headingLevel: 2,
-    items: [
-      {
-        id: "historyMode",
-        control: "moz-select",
-        options: [
-          {
-            value: "remember",
-            l10nId: "history-remember-option-all2",
-          },
-          { value: "dontremember", l10nId: "history-remember-option-never2" },
-          { value: "custom", l10nId: "history-remember-option-custom2" },
-        ],
-        controlAttrs: {
-          "search-l10n-ids": `
-            history-remember-description4,
-            history-dontremember-description4,
-            history-custom-description4,
-            history-private-browsing-permanent.label,
-            history-remember-browser-option.label,
-            history-remember-search-option.label,
-            history-clear-on-close-option.label,
-            history-clear-on-close-settings.label
-          `,
-        },
-      },
-      {
-        id: "privateBrowsingAutoStart",
-        l10nId: "history-private-browsing-permanent",
-      },
-      {
-        id: "rememberHistory",
-        l10nId: "history-remember-browser-option",
-      },
-      {
-        id: "rememberForms",
-        l10nId: "history-remember-search-option",
-      },
-      {
-        id: "alwaysClear",
-        l10nId: "history-clear-on-close-option",
-      },
-      {
-        id: "clearOnCloseGroup",
-        control: "moz-box-group",
-        controlAttrs: {
-          type: "default",
-        },
-        items: [
-          {
-            id: "clearDataSettings",
-            l10nId: "history-clear-on-close-settings",
-            control: "moz-box-button",
-            controlAttrs: {
-              "search-l10n-ids": `
-                clear-data-settings-label,
-                history-section-label,
-                item-history-and-downloads2.label,
-                item-cookies.label,
-                item-active-logins.label,
-                item-cache.label,
-                item-form-search-history.label,
-                data-section-label,
-                item-site-settings.label,
-                item-offline-apps.label
-              `,
-            },
-          },
-          {
-            id: "shutdownClearingExceptions",
-            l10nId: "history-shutdown-exceptions",
-            control: "moz-box-button",
-            controlAttrs: {
-              "search-l10n-ids": `
-                permissions-address,
-                permissions-allow.label,
-                permissions-remove.label,
-                permissions-remove-all.label,
-                permissions-exceptions-shutdown-clearing-desc
-              `,
-            },
-          },
-        ],
-      },
-      {
-        id: "clearHistoryButton",
-        l10nId: "history-clear-button",
-        control: "moz-box-button",
-      },
-    ],
-  },
+
   history2: {
-    inProgress: true,
     l10nId: "history-section-header",
     iconSrc: "chrome://browser/skin/history.svg",
     items: [
@@ -1051,7 +814,6 @@ SettingGroupManager.registerGroups({
   },
 
   etpStatus: {
-    inProgress: true,
     subcategory: "etpStatus",
     headingLevel: 2,
     l10nId: "preferences-etp-status-header",
@@ -1091,7 +853,6 @@ SettingGroupManager.registerGroups({
     ],
   },
   etpBanner: {
-    inProgress: true,
     card: "never",
     items: [
       {
@@ -1101,11 +862,11 @@ SettingGroupManager.registerGroups({
     ],
   },
   etpAdvanced: {
-    inProgress: true,
     headingLevel: 2,
     l10nId: "preferences-etp-advanced-settings-group",
     supportPage: "enhanced-tracking-protection",
     items: [
+      { id: "trackingProtectionProvider", control: null },
       {
         id: "contentBlockingCategoryRadioGroup",
         control: "moz-radio-group",
@@ -1192,7 +953,6 @@ SettingGroupManager.registerGroups({
     ],
   },
   etpReset: {
-    inProgress: true,
     headingLevel: 2,
     l10nId: "preferences-etp-reset",
     items: [
@@ -1228,10 +988,10 @@ SettingGroupManager.registerGroups({
     ],
   },
   etpCustomize: {
-    inProgress: true,
     headingLevel: 2,
     l10nId: "preferences-etp-custom-control-group",
     items: [
+      { id: "trackingProtectionProviderCustom", control: null },
       {
         id: "etpAllowListBaselineEnabledCustom",
         l10nId: "content-blocking-baseline-exceptions-3",
@@ -1531,223 +1291,222 @@ class WarningSettingConfig {
   }
 }
 
-if (SECURITY_PRIVACY_STATUS_CARD_ENABLED) {
-  Preferences.addSetting(
-    new WarningSettingConfig(
-      "warningTest",
-      {
-        showIssue: "privacy.ui.status_card.testing.show_issue",
-      },
-      ({ showIssue }) => showIssue.hasUserValue && !showIssue.locked,
-      true
-    )
-  );
-
-  Preferences.addSetting(
-    new WarningSettingConfig(
-      "warningAllowFingerprinters",
-      {
-        fingerprintingEnabled:
-          "privacy.trackingprotection.fingerprinting.enabled",
-      },
-      ({ fingerprintingEnabled }) =>
-        !fingerprintingEnabled.value && !fingerprintingEnabled.locked,
-      true
-    )
-  );
-
-  Preferences.addSetting(
-    new WarningSettingConfig(
-      "warningThirdPartyCookies",
-      {
-        cookieBehavior: "network.cookie.cookieBehavior",
-      },
-      ({ cookieBehavior }) =>
-        (cookieBehavior.value == 0 ||
-          cookieBehavior.value == 3 ||
-          cookieBehavior.value == 4) &&
-        !cookieBehavior.locked,
-      true
-    )
-  );
-
-  Preferences.addSetting(
-    new WarningSettingConfig(
-      "warningPopupBlocker",
-      {
-        enabled: "dom.disable_open_during_load",
-      },
-      ({ enabled }) => !enabled.value && !enabled.locked,
-      true
-    )
-  );
-
-  Preferences.addSetting(
-    new WarningSettingConfig(
-      "warningExtensionInstall",
-      {
-        blockInstalls: "xpinstall.whitelist.required",
-      },
-      ({ blockInstalls }) => !blockInstalls.value && !blockInstalls.locked,
-      true
-    )
-  );
-
-  Preferences.addSetting(
-    new WarningSettingConfig(
-      "warningECH",
-      {
-        echEnabled: "network.dns.echconfig.enabled",
-        https3echEnabled: "network.dns.http3_echconfig.enabled",
-      },
-      ({ echEnabled, https3echEnabled }) =>
-        (!echEnabled.value && !echEnabled.locked) ||
-        (!https3echEnabled.value && !https3echEnabled.locked),
-      true
-    )
-  );
-
-  Preferences.addSetting(
-    new WarningSettingConfig(
-      "warningProxyAutodetection",
-      {
-        proxyType: "network.proxy.type",
-      },
-      ({ proxyType }) => proxyType.value == 2 && !proxyType.locked,
-      true
-    )
-  );
-
-  /** @type {SettingControlConfig[]} */
-  const SECURITY_WARNINGS = [
+Preferences.addSetting(
+  new WarningSettingConfig(
+    "warningTest",
     {
-      l10nId: "security-privacy-issue-warning-test",
-      id: "warningTest",
+      showIssue: "privacy.ui.status_card.testing.show_issue",
     },
-    {
-      l10nId: "security-privacy-issue-warning-fingerprinters",
-      id: "warningAllowFingerprinters",
-    },
-    {
-      l10nId: "security-privacy-issue-warning-third-party-cookies",
-      id: "warningThirdPartyCookies",
-    },
+    ({ showIssue }) => showIssue.hasUserValue && !showIssue.locked,
+    true
+  )
+);
 
+Preferences.addSetting(
+  new WarningSettingConfig(
+    "warningAllowFingerprinters",
     {
-      l10nId: "security-privacy-issue-warning-popup-blocker",
-      id: "warningPopupBlocker",
+      fingerprintingEnabled:
+        "privacy.trackingprotection.fingerprinting.enabled",
     },
-    {
-      l10nId: "security-privacy-issue-warning-extension-install",
-      id: "warningExtensionInstall",
-    },
-    {
-      l10nId: "security-privacy-issue-warning-safe-browsing",
-      id: "warningSafeBrowsing",
-    },
+    ({ fingerprintingEnabled }) =>
+      !fingerprintingEnabled.value && !fingerprintingEnabled.locked,
+    true
+  )
+);
 
+Preferences.addSetting(
+  new WarningSettingConfig(
+    "warningThirdPartyCookies",
     {
-      l10nId: "security-privacy-issue-warning-ech2",
-      id: "warningECH",
+      cookieBehavior: "network.cookie.cookieBehavior",
     },
+    ({ cookieBehavior }) =>
+      (cookieBehavior.value == 0 ||
+        cookieBehavior.value == 3 ||
+        cookieBehavior.value == 4) &&
+      !cookieBehavior.locked,
+    true
+  )
+);
 
+Preferences.addSetting(
+  new WarningSettingConfig(
+    "warningPopupBlocker",
     {
-      l10nId: "security-privacy-issue-warning-proxy-autodetection",
-      id: "warningProxyAutodetection",
+      enabled: "dom.disable_open_during_load",
     },
-  ];
+    ({ enabled }) => !enabled.value && !enabled.locked,
+    true
+  )
+);
 
-  Preferences.addSetting(
-    /** @type {{ makeSecurityWarningItems: () => SettingControlConfig[] } & SettingConfig} */ ({
-      id: "securityWarningsGroup",
-      makeSecurityWarningItems() {
-        return SECURITY_WARNINGS.map(({ id, l10nId }) => ({
-          id,
-          l10nId,
-          control: "moz-box-item",
-          options: [
-            {
-              control: "moz-button",
-              l10nId: "issue-card-reset-button",
-              controlAttrs: { slot: "actions", size: "small", id: "reset" },
+Preferences.addSetting(
+  new WarningSettingConfig(
+    "warningExtensionInstall",
+    {
+      blockInstalls: "xpinstall.whitelist.required",
+    },
+    ({ blockInstalls }) => !blockInstalls.value && !blockInstalls.locked,
+    true
+  )
+);
+
+Preferences.addSetting(
+  new WarningSettingConfig(
+    "warningECH",
+    {
+      echEnabled: "network.dns.echconfig.enabled",
+      https3echEnabled: "network.dns.http3_echconfig.enabled",
+    },
+    ({ echEnabled, https3echEnabled }) =>
+      (!echEnabled.value && !echEnabled.locked) ||
+      (!https3echEnabled.value && !https3echEnabled.locked),
+    true
+  )
+);
+
+Preferences.addSetting(
+  new WarningSettingConfig(
+    "warningProxyAutodetection",
+    {
+      proxyType: "network.proxy.type",
+    },
+    ({ proxyType }) => proxyType.value == 2 && !proxyType.locked,
+    true
+  )
+);
+
+/** @type {SettingControlConfig[]} */
+const SECURITY_WARNINGS = [
+  {
+    l10nId: "security-privacy-issue-warning-test",
+    id: "warningTest",
+  },
+  {
+    l10nId: "security-privacy-issue-warning-fingerprinters",
+    id: "warningAllowFingerprinters",
+  },
+  {
+    l10nId: "security-privacy-issue-warning-third-party-cookies",
+    id: "warningThirdPartyCookies",
+  },
+
+  {
+    l10nId: "security-privacy-issue-warning-popup-blocker",
+    id: "warningPopupBlocker",
+  },
+  {
+    l10nId: "security-privacy-issue-warning-extension-install",
+    id: "warningExtensionInstall",
+  },
+  {
+    l10nId: "security-privacy-issue-warning-safe-browsing",
+    id: "warningSafeBrowsing",
+  },
+
+  {
+    l10nId: "security-privacy-issue-warning-ech2",
+    id: "warningECH",
+  },
+
+  {
+    l10nId: "security-privacy-issue-warning-proxy-autodetection",
+    id: "warningProxyAutodetection",
+  },
+];
+
+Preferences.addSetting(
+  /** @type {{ makeSecurityWarningItems: () => SettingControlConfig[] } & SettingConfig} */ ({
+    id: "securityWarningsGroup",
+    makeSecurityWarningItems() {
+      return SECURITY_WARNINGS.map(({ id, l10nId }) => ({
+        id,
+        l10nId,
+        control: "moz-box-item",
+        options: [
+          {
+            control: "moz-button",
+            l10nId: "issue-card-reset-button",
+            controlAttrs: { slot: "actions", size: "small", id: "reset" },
+          },
+          {
+            control: "moz-button",
+            l10nId: "issue-card-dismiss-button",
+            controlAttrs: {
+              slot: "actions",
+              size: "small",
+              iconsrc: "chrome://global/skin/icons/close.svg",
+              id: "dismiss",
             },
-            {
-              control: "moz-button",
-              l10nId: "issue-card-dismiss-button",
-              controlAttrs: {
-                slot: "actions",
-                size: "small",
-                iconsrc: "chrome://global/skin/icons/close.svg",
-                id: "dismiss",
-              },
-            },
-          ],
-        }));
-      },
-      getControlConfig(config) {
-        if (!config.items) {
-          return { ...config, items: this.makeSecurityWarningItems() };
-        }
-        return config;
-      },
-    })
-  );
-
-  Preferences.addSetting({
-    id: "etpStrictEnabled",
-    pref: "browser.contentblocking.category",
-    get: prefValue => prefValue == "strict",
-  });
-
-  Preferences.addSetting({
-    id: "etpCustomEnabled",
-    pref: "browser.contentblocking.category",
-    get: prefValue => prefValue == "custom",
-  });
-
-  Preferences.addSetting(
-    /** @type {{ cachedValue: number } & SettingConfig} */ ({
-      id: "trackerCount",
-      cachedValue: null,
-      setup(emitChange) {
-        const aMonthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-        return lazy.PrivacyMetricsService.getTotalSince(aMonthAgo, total => {
-          this.cachedValue = total;
-          emitChange();
-        });
-      },
-      get() {
-        return this.cachedValue;
-      },
-    })
-  );
-
-  Preferences.addSetting({
-    id: "privacyCard",
-    deps: [
-      "trackerCount",
-      "etpStrictEnabled",
-      "etpCustomEnabled",
-      ...SECURITY_WARNINGS.map(warning => warning.id),
-    ],
-  });
-
-  Preferences.addSetting({
-    id: "warningCard",
-    deps: SECURITY_WARNINGS.map(warning => warning.id),
-    _telemetrySent: false,
-    visible(deps) {
-      const count = Object.values(deps).filter(
-        depSetting => depSetting.visible
-      ).length;
-      if (!this._telemetrySent) {
-        Glean.securityPreferencesWarnings.warningsShown.record({ count });
-        this._telemetrySent = true;
+          },
+        ],
+      }));
+    },
+    getControlConfig(config) {
+      if (!config.items) {
+        return { ...config, items: this.makeSecurityWarningItems() };
       }
-      return count > 0;
+      return config;
     },
-  });
-}
+  })
+);
+
+Preferences.addSetting({
+  id: "etpStrictEnabled",
+  pref: "browser.contentblocking.category",
+  get: prefValue => prefValue == "strict",
+});
+
+Preferences.addSetting({
+  id: "etpCustomEnabled",
+  pref: "browser.contentblocking.category",
+  get: prefValue => prefValue == "custom",
+});
+
+Preferences.addSetting(
+  /** @type {{ cachedValue: number } & SettingConfig} */ ({
+    id: "trackerCount",
+    cachedValue: null,
+    setup(emitChange) {
+      const aMonthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      return lazy.PrivacyMetricsService.getTotalSince(aMonthAgo, total => {
+        this.cachedValue = total;
+        emitChange();
+      });
+    },
+    get() {
+      return this.cachedValue;
+    },
+  })
+);
+
+Preferences.addSetting({
+  id: "privacyCard",
+  deps: [
+    "trackerCount",
+    "etpStrictEnabled",
+    "etpCustomEnabled",
+    ...SECURITY_WARNINGS.map(warning => warning.id),
+  ],
+});
+
+Preferences.addSetting({
+  id: "warningCard",
+  deps: SECURITY_WARNINGS.map(warning => warning.id),
+  _telemetrySent: false,
+  visible(deps) {
+    const count = Object.values(deps).filter(
+      depSetting => depSetting.visible
+    ).length;
+    if (!this._telemetrySent) {
+      Glean.securityPreferencesWarnings.warningsShown.record({ count });
+      this._telemetrySent = true;
+    }
+    return count > 0;
+  },
+});
+
 Preferences.addSetting({
   id: "gpcEnabled",
   pref: "privacy.globalprivacycontrol.enabled",
@@ -2402,18 +2161,7 @@ Preferences.addSetting({
       (sanitizeOnShutdown.locked && sanitizeOnShutdown.value)
     );
   },
-  getControlConfig(config, { privateBrowsingAutoStart }, setting) {
-    let { l10nId } = config;
-    if (!srdSectionEnabled("history2")) {
-      if (setting.value == "remember") {
-        l10nId = "history-remember-description4";
-      } else if (setting.value == "dontremember") {
-        l10nId = "history-dontremember-description4";
-      } else if (setting.value == "custom") {
-        l10nId = "history-custom-description4";
-      }
-    }
-
+  getControlConfig(config, { privateBrowsingAutoStart }) {
     let dontRememberOption = config.options.find(
       opt => opt.value == "dontremember"
     );
@@ -2428,7 +2176,6 @@ Preferences.addSetting({
 
     return {
       ...config,
-      l10nId,
     };
   },
 });
@@ -2546,16 +2293,6 @@ Preferences.addSetting({
 });
 
 Preferences.addSetting({
-  id: "clearHistoryButton",
-  deps: ["historyMode"],
-  onUserClick(_, { historyMode }) {
-    PrivacySettingHelpers.clearPrivateDataNow(
-      historyMode.value == "dontremember"
-    );
-  },
-});
-
-Preferences.addSetting({
   id: "certificateButtonGroup",
 });
 Preferences.addSetting({
@@ -2619,27 +2356,32 @@ Preferences.addSetting({
 // Setter and getter simply write to the pref.
 Preferences.addSetting({
   id: "contentBlockingCategoryRadioGroup",
-  deps: ["contentBlockingCategory"],
+  deps: ["contentBlockingCategory", "trackingProtectionProvider"],
   get(_, { contentBlockingCategory }) {
     return contentBlockingCategory.value;
   },
   set(value, { contentBlockingCategory }) {
     contentBlockingCategory.value = value;
   },
-  getControlConfig(config, _, setting) {
-    if (!PrivacySettingHelpers.shouldDisableETPCategoryControls()) {
-      return config;
-    }
-
-    let { options } = config;
-
-    // If ETP level is set to custom keep the radio button enabled so the "customize" button works even when the category selection itself is locked.
-    for (let option of options) {
-      option.disabled =
-        option.id != "etpLevelCustom" || setting.value != "custom";
-    }
-
-    return config;
+  getControlConfig(
+    config,
+    { contentBlockingCategory, trackingProtectionProvider },
+    setting
+  ) {
+    const blocked =
+      contentBlockingCategory.locked ||
+      trackingProtectionProvider.disabled ||
+      trackingProtectionProvider.visible ||
+      PrivacySettingHelpers.shouldDisableETPCategoryControls();
+    return {
+      ...config,
+      options: config.options.map(option => ({
+        ...option,
+        disabled:
+          !!blocked &&
+          (option.id != "etpLevelCustom" || setting.value != "custom"),
+      })),
+    };
   },
   onUserChange() {
     PrivacySettingHelpers.maybeNotifyUserToReload();
@@ -2805,14 +2547,17 @@ Preferences.addSetting({
 
 Preferences.addSetting({
   id: "etpResetStandardButton",
-  deps: ["contentBlockingCategory"],
+  deps: ["contentBlockingCategory", "trackingProtectionProvider"],
   onUserClick(_, { contentBlockingCategory }) {
     contentBlockingCategory.value = "standard";
     PrivacySettingHelpers.maybeNotifyUserToReload();
   },
-  disabled({ contentBlockingCategory }) {
+  disabled({ contentBlockingCategory, trackingProtectionProvider }) {
     return (
       contentBlockingCategory.value == "standard" ||
+      contentBlockingCategory.locked ||
+      trackingProtectionProvider.disabled ||
+      trackingProtectionProvider.visible ||
       PrivacySettingHelpers.shouldDisableETPCategoryControls()
     );
   },
@@ -2820,14 +2565,17 @@ Preferences.addSetting({
 
 Preferences.addSetting({
   id: "etpResetStrictButton",
-  deps: ["contentBlockingCategory"],
+  deps: ["contentBlockingCategory", "trackingProtectionProvider"],
   onUserClick(_, { contentBlockingCategory }) {
     contentBlockingCategory.value = "strict";
     PrivacySettingHelpers.maybeNotifyUserToReload();
   },
-  disabled({ contentBlockingCategory }) {
+  disabled({ contentBlockingCategory, trackingProtectionProvider }) {
     return (
       contentBlockingCategory.value == "strict" ||
+      contentBlockingCategory.locked ||
+      trackingProtectionProvider.disabled ||
+      trackingProtectionProvider.visible ||
       PrivacySettingHelpers.shouldDisableETPCategoryControls()
     );
   },
@@ -2908,6 +2656,7 @@ Preferences.addSetting({
 Preferences.addSetting({
   id: "etpCustomTrackingProtectionEnabledContext",
   deps: [
+    "trackingProtectionProviderCustom",
     "trackingProtectionEnabled",
     "trackingProtectionEnabledPBM",
     "trackingProtectionEmailEnabled",
@@ -2915,6 +2664,14 @@ Preferences.addSetting({
     "trackingProtectionSocialEnabled",
     "socialBlockCookies",
   ],
+  disabled: ({
+    trackingProtectionEnabled,
+    trackingProtectionEnabledPBM,
+    trackingProtectionProviderCustom,
+  }) =>
+    trackingProtectionEnabled.locked ||
+    trackingProtectionEnabledPBM.locked ||
+    trackingProtectionProviderCustom.visible,
   get(_, { trackingProtectionEnabled, trackingProtectionEnabledPBM }) {
     if (trackingProtectionEnabled.value && trackingProtectionEnabledPBM.value) {
       return "all";
@@ -2957,6 +2714,7 @@ Preferences.addSetting({
 Preferences.addSetting({
   id: "etpCustomTrackingProtectionEnabled",
   deps: [
+    "trackingProtectionProviderCustom",
     "trackingProtectionEnabled",
     "trackingProtectionEnabledPBM",
     "trackingProtectionEmailEnabled",
@@ -2964,9 +2722,15 @@ Preferences.addSetting({
     "trackingProtectionSocialEnabled",
     "socialBlockCookies",
   ],
-  disabled: ({ trackingProtectionEnabled, trackingProtectionEnabledPBM }) => {
+  disabled: ({
+    trackingProtectionEnabled,
+    trackingProtectionEnabledPBM,
+    trackingProtectionProviderCustom,
+  }) => {
     return (
-      trackingProtectionEnabled.locked || trackingProtectionEnabledPBM.locked
+      trackingProtectionEnabled.locked ||
+      trackingProtectionEnabledPBM.locked ||
+      trackingProtectionProviderCustom.visible
     );
   },
   get(_, { trackingProtectionEnabled, trackingProtectionEnabledPBM }) {

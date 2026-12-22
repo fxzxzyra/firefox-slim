@@ -735,7 +735,6 @@ export class SearchSettings {
   async #migrateSettings() {
     this.#migrateTo6();
     this.#migrateTo8();
-    this.#migrateTo9();
     this.#migrateTo10();
     this.#migrateTo11();
     await this.#migrateTo12();
@@ -781,23 +780,6 @@ export class SearchSettings {
           );
         }
       }
-    }
-  }
-
-  #migrateTo9() {
-    // The hiddenOneOffs pref is moved to the search settings.
-    // See bug 1643887.
-    if (this.#settings.version < 9 && this.#settings.engines) {
-      const hiddenOneOffsPrefs = Services.prefs.getStringPref(
-        "browser.search.hiddenOneOffs",
-        ""
-      );
-      for (const engine of this.#settings.engines) {
-        engine._metaData.hideOneOffButton = hiddenOneOffsPrefs.includes(
-          engine._name
-        );
-      }
-      Services.prefs.clearUserPref("browser.search.hiddenOneOffs");
     }
   }
 

@@ -42,7 +42,9 @@ Notification.prototype = {
     } catch (e) {
       // This will fail if the OS doesn't support this function.
     }
-    this.notificationsMap.delete(this.id);
+    if (this.notificationsMap.get(this.id) === this) {
+      this.notificationsMap.delete(this.id);
+    }
   },
 
   async showAlert(context) {
@@ -66,11 +68,10 @@ Notification.prototype = {
       }
     } catch (e) {
       console.error(`Loading image ${imageURL} for Notification failed: ${e}`);
-      imageURL = undefined;
     }
 
-    // Return if the notification was explicitly closed while waiting for the image.
-    if (!this.notificationsMap.has(this.id)) {
+    // Return if this notification was cleared or replaced while loading the image.
+    if (this.notificationsMap.get(this.id) !== this) {
       this.observe(null, "alertfinished");
       return;
     }
@@ -83,9 +84,6 @@ Notification.prototype = {
       // notification preferences, which are currently not implemented for
       // notifications triggered via this extension API (bug 1589693).
       let alert = new AlertNotification({
-        // The imageURL and image should be in sync. Only Android still needs
-        // the imageURL instead of image.
-        imageURL,
         image,
         title: this.options.title,
         text: this.options.message,
@@ -107,7 +105,9 @@ Notification.prototype = {
         break;
       case "alertfinished":
         this.notificationsMap.emit("closed", this.id);
-        this.notificationsMap.delete(this.id);
+        if (this.notificationsMap.get(this.id) === this) {
+          this.notificationsMap.delete(this.id);
+        }
         break;
       case "alertshow":
         this.notificationsMap.emit("shown", this.id);

@@ -369,10 +369,6 @@ Preferences.addSetting({
 });
 
 Preferences.addSetting({
-  id: "applicationsGroup",
-});
-
-Preferences.addSetting({
   id: "applicationsFilter",
   get(val) {
     return val || "";
@@ -474,58 +470,6 @@ export class HandlerInfoWrapper {
     }
 
     return this.description;
-  }
-
-  get actionIconClass() {
-    if (this.alwaysAskBeforeHandling) {
-      return "ask";
-    }
-
-    switch (this.preferredAction) {
-      case Ci.nsIHandlerInfo.saveToDisk:
-        return "save";
-
-      case Ci.nsIHandlerInfo.handleInternally:
-        if (this instanceof InternalHandlerInfoWrapper) {
-          return "handleInternally";
-        }
-        break;
-    }
-
-    return "";
-  }
-
-  get actionIconSrcset() {
-    let icon = this.actionIcon;
-    if (!icon || !icon.startsWith("moz-icon:")) {
-      return icon;
-    }
-    // We rely on the icon already having the ?size= parameter.
-    let srcset = [];
-    for (let scale of [1, 2, 3]) {
-      let scaledIcon = icon + "&scale=" + scale;
-      srcset.push(`${scaledIcon} ${scale}x`);
-    }
-    return srcset.join(", ");
-  }
-
-  get actionIcon() {
-    switch (this.preferredAction) {
-      case Ci.nsIHandlerInfo.useSystemDefault:
-        return this.iconURLForSystemDefault;
-
-      case Ci.nsIHandlerInfo.useHelperApp: {
-        let preferredApp = this.preferredApplicationHandler;
-        if (ApplicationsHandler.isValidHandlerApp(preferredApp)) {
-          return getIconURLForHandlerApp(preferredApp);
-        }
-      }
-      // This should never happen, but if preferredAction is set to some weird
-      // value, then fall back to the generic application icon.
-      // Explicit fall-through
-      default:
-        return ICON_URL_APP;
-    }
   }
 
   get iconURLForSystemDefault() {
@@ -643,6 +587,13 @@ export class HandlerInfoWrapper {
   }
 
   get alwaysAskBeforeHandling() {
+    if (
+      this.preferredAction === Ci.nsIHandlerInfo.handleInternally &&
+      !(this instanceof InternalHandlerInfoWrapper)
+    ) {
+      return true;
+    }
+
     // If this is a protocol type and the preferred action is "save to disk",
     // which is invalid for such types, then return true here to override that
     // action.  This could happen when the preferred action is to use a helper
@@ -681,18 +632,6 @@ export class HandlerInfoWrapper {
     gHandlerService.store(this.wrappedHandlerInfo);
   }
 
-  get iconSrcSet() {
-    let srcset = [];
-    for (let scale of [1, 2]) {
-      let icon = this._getIcon(16, scale);
-      if (!icon) {
-        return null;
-      }
-      srcset.push(`${icon} ${scale}x`);
-    }
-    return srcset.join(", ");
-  }
-
   /**
    * @param {number} aSize
    * @param {number} aScale
@@ -724,105 +663,10 @@ export class InternalHandlerInfoWrapper extends HandlerInfoWrapper {
     super(mimeType || type.type, type);
   }
 
-  // Override store so we so we can notify any code listening for registration
-  // or unregistration of this handler.
-  store() {
-    super.store();
-  }
-
-  get preventInternalViewing() {
-    return false;
-  }
-
-  get enabled() {
-    throw Components.Exception("", Cr.NS_ERROR_NOT_IMPLEMENTED);
-  }
-}
-
-class PDFHandlerInfoWrapper extends InternalHandlerInfoWrapper {
-  constructor() {
-    super("application/pdf", null);
-  }
-
-  get preventInternalViewing() {
-    return true;
-  }
-
-  get alwaysAskBeforeHandling() {
-    return (
-      (this.preventInternalViewing &&
-        this.preferredAction === Ci.nsIHandlerInfo.handleInternally) ||
-      super.alwaysAskBeforeHandling
-    );
-  }
-
-  set alwaysAskBeforeHandling(value) {
-    super.alwaysAskBeforeHandling = value;
-  }
-
-  // PDF is always shown in the list, but the 'show internally' option is
-  // hidden when the internal PDF viewer is disabled.
-  get enabled() {
-    return true;
-  }
-}
-
-class ViewableInternallyHandlerInfoWrapper extends InternalHandlerInfoWrapper {
   get enabled() {
     return lazy.DownloadIntegration.shouldViewDownloadInternally(this.type);
   }
 }
-
-/**
- * Functions that are common to both the {@link ApplicationsHandler} class and the
- * legacy {@link AppFileHandler} class. Can be moved into ApplicationsHandler when we no
- * longer support the old "Applications" section.
- */
-export const HandlerServiceHelpers = {
-  /**
-   * Load higher level internal handlers so they can be turned on/off in the
-   * applications menu.
-   */
-  loadInternalHandlers(handledTypes) {
-    let internalHandlers = [new PDFHandlerInfoWrapper()];
-
-    let enabledHandlers = Services.prefs
-      .getCharPref("browser.download.viewableInternally.enabledTypes", "")
-      .trim();
-    if (enabledHandlers) {
-      for (let ext of enabledHandlers.split(",")) {
-        internalHandlers.push(
-          new ViewableInternallyHandlerInfoWrapper(null, ext.trim())
-        );
-      }
-    }
-
-    for (let internalHandler of internalHandlers) {
-      if (internalHandler.enabled) {
-        handledTypes[internalHandler.type] = internalHandler;
-      }
-    }
-  },
-  /**
-   * Load the set of handlers defined by the application datastore.
-   */
-  loadApplicationHandlers(handledTypes) {
-    for (let wrappedHandlerInfo of gHandlerService.enumerate()) {
-      let type = wrappedHandlerInfo.type;
-      let handlerInfoWrapper;
-      if (type in handledTypes) {
-        handlerInfoWrapper = handledTypes[type];
-      } else {
-        if (lazy.DownloadIntegration.shouldViewDownloadInternally(type)) {
-          handlerInfoWrapper = new ViewableInternallyHandlerInfoWrapper(type);
-        } else {
-          handlerInfoWrapper = new HandlerInfoWrapper(type, wrappedHandlerInfo);
-        }
-        handledTypes[type] = handlerInfoWrapper;
-      }
-    }
-  },
-};
 
 // Utilities
 
@@ -842,16 +686,6 @@ export function getFileDisplayName(file) {
     }
   }
   return file.leafName;
-}
-
-export function getLocalHandlerApp(aFile) {
-  var localHandlerApp = Cc[
-    "@mozilla.org/uriloader/local-handler-app;1"
-  ].createInstance(Ci.nsILocalHandlerApp);
-  localHandlerApp.name = getFileDisplayName(aFile);
-  localHandlerApp.executable = aFile;
-
-  return localHandlerApp;
 }
 
 function getIconURLForAppId(aAppId) {
@@ -930,6 +764,7 @@ var gNodeToObjectMap = new WeakMap();
 /**
  * This is associated to <moz-box-item> elements in the handlers view.
  */
+/** @typedef {MozOption & {handlerApp: nsIHandlerApp | null | void}} ApplicationHandlerOption */
 export class ApplicationListItem {
   /**
    * @param {Node} node
@@ -1007,7 +842,7 @@ export class ApplicationListItem {
    * @param {string} [options.value]
    * @param {number} [options.handlerActionId] - The action number associated with the handler
    * @param {any | void} [options.l10nIdArgs]
-   * @returns {ApplicationFileHandlerItemActionsMenuOption}
+   * @returns {ApplicationHandlerOption}
    */
   _buildActionsMenuOption({
     iconSrc,
@@ -1016,7 +851,7 @@ export class ApplicationListItem {
     handlerActionId: handlerActionNumber,
     l10nIdArgs = {},
   }) {
-    const option = /** @type {ApplicationFileHandlerItemActionsMenuOption} */ (
+    const option = /** @type {ApplicationHandlerOption} */ (
       document.createElement("moz-option")
     );
     value = value ? value : this.actionsMenuOptionCount++ + "";
@@ -1052,10 +887,7 @@ export class ApplicationListItem {
    * @returns {boolean}
    */
   _isInternalMenuItem(handlerInfo) {
-    return (
-      handlerInfo instanceof InternalHandlerInfoWrapper &&
-      !handlerInfo.preventInternalViewing
-    );
+    return handlerInfo instanceof InternalHandlerInfoWrapper;
   }
 
   /**
@@ -1110,7 +942,7 @@ export class ApplicationListItem {
     this.actionsMenuOptionCount = 0;
 
     /**
-     * @type {ApplicationFileHandlerItemActionsMenuOption | undefined}
+     * @type {ApplicationHandlerOption | undefined}
      */
     let internalMenuItem;
     // Add the "Open in Firefox" option for optional internal handlers.
@@ -1322,9 +1154,9 @@ export class ApplicationListItem {
 }
 
 /**
- * Handler class for the new "Applications" section of settings.
+ * Controls application handler settings.
  */
-const ApplicationsHandler = (function () {
+export const ApplicationsHandler = (function () {
   return new (class Handler {
     /**
      * The set of types the app knows how to handle.  A hash of HandlerInfoWrapper
@@ -1348,14 +1180,9 @@ const ApplicationsHandler = (function () {
     _visibleTypes = [];
 
     /**
-     * @type {ApplicationListItem | null}
-     */
-    selectedHandlerListItem = null;
-
-    /**
      * Currently-showing handler items.
      *
-     * @type {Array<HandlerListItem>}
+     * @type {Array<ApplicationListItem>}
      */
     items = [];
 
@@ -1392,14 +1219,62 @@ const ApplicationsHandler = (function () {
         return;
       }
 
-      HandlerServiceHelpers.loadInternalHandlers(this._handledTypes);
-      HandlerServiceHelpers.loadApplicationHandlers(this._handledTypes);
+      this._loadInternalHandlers();
+      this._loadApplicationHandlers();
       await this._list.updateComplete;
 
       this.headerElement = this._buildHeader();
       this._list.appendChild(this.headerElement);
       await this._rebuildVisibleTypes();
       await this._buildView();
+    }
+
+    _loadInternalHandlers() {
+      let internalHandlers = [];
+
+      let enabledHandlers = Services.prefs
+        .getCharPref("browser.download.viewableInternally.enabledTypes", "")
+        .trim();
+      if (enabledHandlers) {
+        for (let ext of enabledHandlers.split(",")) {
+          internalHandlers.push(
+            new InternalHandlerInfoWrapper(null, ext.trim())
+          );
+        }
+      }
+
+      for (let internalHandler of internalHandlers) {
+        if (internalHandler.enabled) {
+          this._handledTypes[internalHandler.type] = internalHandler;
+        }
+      }
+    }
+    /**
+     * Load the set of handlers defined by the application datastore.
+     */
+    _loadApplicationHandlers() {
+      // Keep PDF's external application settings visible before its first download.
+      this._handledTypes["application/pdf"] = new HandlerInfoWrapper(
+        "application/pdf",
+        gMIMEService.getFromTypeAndExtension("application/pdf", null)
+      );
+      for (let wrappedHandlerInfo of gHandlerService.enumerate()) {
+        let type = wrappedHandlerInfo.type;
+        let handlerInfoWrapper;
+        if (type in this._handledTypes) {
+          handlerInfoWrapper = this._handledTypes[type];
+        } else {
+          if (lazy.DownloadIntegration.shouldViewDownloadInternally(type)) {
+            handlerInfoWrapper = new InternalHandlerInfoWrapper(type);
+          } else {
+            handlerInfoWrapper = new HandlerInfoWrapper(
+              type,
+              wrappedHandlerInfo
+            );
+          }
+          this._handledTypes[type] = handlerInfoWrapper;
+        }
+      }
     }
 
     async _rebuildVisibleTypes() {
@@ -1464,8 +1339,8 @@ const ApplicationsHandler = (function () {
     /**
      * Sorts the items alphabetically by their label.
      *
-     * @param {Array<ApplicationFileHandlerItemActionsMenuOption>} unorderedItems
-     * @returns {Array<ApplicationFileHandlerItemActionsMenuOption>}
+     * @param {Array<ApplicationHandlerOption>} unorderedItems
+     * @returns {Array<ApplicationHandlerOption>}
      */
     _sortItems(unorderedItems) {
       let comp = new Services.intl.Collator(undefined, {
@@ -1494,7 +1369,7 @@ const ApplicationsHandler = (function () {
       let itemsFragment = document.createDocumentFragment();
 
       /**
-       * @type {Array<ApplicationFileHandlerItemActionsMenuOption>}
+       * @type {Array<HTMLElement>}
        */
       const unorderedItems = [];
 
@@ -1669,7 +1544,6 @@ const ApplicationsHandler = (function () {
      * @param {ApplicationListItem} handlerItem
      */
     async chooseApp(handlerItem) {
-      var handlerInfo = handlerItem.handlerInfoWrapper;
       /**
        * @type {nsIHandlerApp}
        */
@@ -1700,80 +1574,38 @@ const ApplicationsHandler = (function () {
           }
         };
 
-      if (AppConstants.platform == "win") {
-        var params = {};
+      let winTitle = await document.l10n.formatValue(
+        "applications-select-helper"
+      );
+      let fp = Cc["@mozilla.org/filepicker;1"].createInstance(Ci.nsIFilePicker);
+      let fpCallback = aResult => {
+        if (
+          aResult == Ci.nsIFilePicker.returnOK &&
+          fp.file &&
+          this._isValidHandlerExecutable(fp.file)
+        ) {
+          handlerApp = Cc[
+            "@mozilla.org/uriloader/local-handler-app;1"
+          ].createInstance(Ci.nsILocalHandlerApp);
+          handlerApp.name = getFileDisplayName(fp.file);
+          handlerApp.executable = fp.file;
 
-        params.mimeInfo = handlerInfo.wrappedHandlerInfo;
-        params.title = await document.l10n.formatValue(
-          "applications-select-helper"
-        );
-        if ("id" in handlerInfo.description) {
-          params.description = await document.l10n.formatValue(
-            handlerInfo.description.id,
-            handlerInfo.description.args
-          );
-        } else {
-          params.description = handlerInfo.typeDescription.raw;
-        }
-        params.filename = null;
-        params.handlerApp = null;
-
-        let onAppPickerClose = () => {
-          if (this.isValidHandlerApp(params.handlerApp)) {
-            handlerApp = params.handlerApp;
-
-            // Add the app to the type's list of possible handlers.
-            handlerInfo.addPossibleApplicationHandler(handlerApp);
-          }
+          // Add the app to the type's list of possible handlers.
+          let handler = handlerItem.handlerInfoWrapper;
+          handler.addPossibleApplicationHandler(handlerApp);
 
           chooseAppCallback(handlerApp);
-          // rebuild menu items to either
-          // 1. revert action menu back to original value if dialog was closed without selecting an app or
-          // 2. to update the menu if a new app (or same app as current) was selected
+        } else {
+          // closed the dialog without choosing an app... so rebuild menu items to revert back to original value
           handlerItem.buildActionsMenu();
-        };
+        }
+      };
 
-        gSubDialog.open(
-          "chrome://global/content/appPicker.xhtml",
-          { closingCallback: onAppPickerClose },
-          params
-        );
-      } else {
-        let winTitle = await document.l10n.formatValue(
-          "applications-select-helper"
-        );
-        let fp = Cc["@mozilla.org/filepicker;1"].createInstance(
-          Ci.nsIFilePicker
-        );
-        let fpCallback = aResult => {
-          if (
-            aResult == Ci.nsIFilePicker.returnOK &&
-            fp.file &&
-            this._isValidHandlerExecutable(fp.file)
-          ) {
-            handlerApp = Cc[
-              "@mozilla.org/uriloader/local-handler-app;1"
-            ].createInstance(Ci.nsILocalHandlerApp);
-            handlerApp.name = getFileDisplayName(fp.file);
-            handlerApp.executable = fp.file;
-
-            // Add the app to the type's list of possible handlers.
-            let handler = handlerItem.handlerInfoWrapper;
-            handler.addPossibleApplicationHandler(handlerApp);
-
-            chooseAppCallback(handlerApp);
-          } else {
-            // closed the dialog without choosing an app... so rebuild menu items to revert back to original value
-            handlerItem.buildActionsMenu();
-          }
-        };
-
-        // Prompt the user to pick an app.  If they pick one, and it's a valid
-        // selection, then add it to the list of possible handlers.
-        fp.init(window.browsingContext, winTitle, Ci.nsIFilePicker.modeOpen);
-        fp.appendFilters(Ci.nsIFilePicker.filterApps);
-        fp.open(fpCallback);
-      }
+      // Prompt the user to pick an app.  If they pick one, and it's a valid
+      // selection, then add it to the list of possible handlers.
+      fp.init(window.browsingContext, winTitle, Ci.nsIFilePicker.modeOpen);
+      fp.appendFilters(Ci.nsIFilePicker.filterApps);
+      fp.open(fpCallback);
     }
 
     /**
@@ -1842,7 +1674,7 @@ SettingGroupManager.registerGroups({
   applications: {
     l10nId: "applications-setting2",
     headingLevel: 2,
-    inProgress: true,
+
     items: [
       {
         id: "applicationsFilter",

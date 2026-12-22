@@ -46,23 +46,13 @@ const API_PROXY_PREFS = [
 ];
 
 let extensionControlledContentIds = {
-  "services.passwordSavingEnabled": "passwordManagerExtensionContent",
   webNotificationsDisabled: "browserNotificationsPermissionExtensionContent",
   "proxy.settings": "proxyExtensionContent",
-  get "websites.trackingProtectionMode"() {
-    return {
-      button: "contentBlockingDisableTrackingProtectionExtension",
-      section: "contentBlockingTrackingProtectionExtensionContentLabel",
-    };
-  },
 };
 
 const extensionControlledL10nKeys = {
-  "services.passwordSavingEnabled": "extension-controlling-password-saving",
   webNotificationsDisabled: "extension-controlling-web-notifications",
   "privacy.containers": "extension-controlling-privacy-containers",
-  "websites.trackingProtectionMode":
-    "extension-controlling-websites-content-blocking-all-trackers",
   "proxy.settings": "extension-controlling-proxy-config",
 };
 

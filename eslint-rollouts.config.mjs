@@ -348,7 +348,6 @@ export default [
       "toolkit/components/aboutmemory/**",
       "toolkit/components/aboutprocesses/content/aboutProcesses.js",
       "toolkit/components/antitracking/**",
-      "toolkit/components/apppicker/content/appPicker.js",
       "toolkit/components/asyncshutdown/**",
       "toolkit/components/autocomplete/**",
       "toolkit/components/backgroundtasks/**",

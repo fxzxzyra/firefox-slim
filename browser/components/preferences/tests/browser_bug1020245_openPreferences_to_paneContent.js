@@ -4,7 +4,7 @@
 // Test opening to the differerent panes and subcategories in Preferences
 
 const kDefaultPane = "paneGeneral";
-const kDefaultHash = "#sync";
+const kDefaultHash = "#general";
 const kPrivacyPane = "panePermissionsData";
 const kPrivacyHash = "#permissionsData";
 
@@ -126,34 +126,9 @@ add_task(async function () {
   await SpecialPowers.popPrefEnv();
 });
 
-function openPreferencesViaHash(aPane) {
-  return new Promise(resolve => {
-    let finalPrefPaneLoaded = TestUtils.topicObserved(
-      "privacy-pane-loaded",
-      () => true
-    );
-    gBrowser.selectedTab = BrowserTestUtils.addTab(
-      gBrowser,
-      "about:preferences" + (aPane ? "#" + aPane : "")
-    );
-    let newTabBrowser = gBrowser.selectedBrowser;
-
-    newTabBrowser.addEventListener(
-      "Initialized",
-      function () {
-        newTabBrowser.contentWindow.addEventListener(
-          "load",
-          async function () {
-            let win = gBrowser.contentWindow;
-            let selectedPane = win.gLastCategory?.category;
-            await finalPrefPaneLoaded;
-            gBrowser.removeCurrentTab();
-            resolve({ selectedPane });
-          },
-          { once: true }
-        );
-      },
-      { capture: true, once: true }
-    );
-  });
+async function openPreferencesViaHash(aPane) {
+  let tab = await openPrefsTab(aPane);
+  let selectedPane = tab.linkedBrowser.contentWindow.gLastCategory?.category;
+  BrowserTestUtils.removeTab(tab);
+  return { selectedPane };
 }

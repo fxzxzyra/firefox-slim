@@ -16,6 +16,8 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///toolkit/components/search/ConfigSearchEngine.sys.mjs",
   CustomizableUI:
     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
+  ExtensionSettingsStore:
+    "resource://gre/modules/ExtensionSettingsStore.sys.mjs",
 
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   SearchUtils: "moz-src:///toolkit/components/search/SearchUtils.sys.mjs",
@@ -171,10 +173,23 @@ Preferences.addSetting(
       if (!engine) {
         throw new Error("Unable to get engine by id.");
       }
+      await lazy.ExtensionSettingsStore.initialize();
       await lazy.SearchService.setDefault(
         engine,
         lazy.SearchService.CHANGE_REASON.USER
       );
+      if (
+        lazy.ExtensionSettingsStore.getSetting(
+          "default_search",
+          "defaultSearch"
+        )
+      ) {
+        lazy.ExtensionSettingsStore.select(
+          lazy.ExtensionSettingsStore.SETTING_USER_SET,
+          "default_search",
+          "defaultSearch"
+        );
+      }
     },
   })
 );
@@ -986,7 +1001,6 @@ SettingGroupManager.registerGroups({
     ],
   },
   searchShortcuts: {
-    inProgress: true,
     l10nId: "search-one-click-header-3",
     headingLevel: 2,
     items: [
@@ -1019,7 +1033,6 @@ SettingGroupManager.registerGroups({
     ],
   },
   addressBarNavigation: {
-    inProgress: true,
     l10nId: "addressbar-navigation-group",
     subcategory: "addressBarNavigation",
     headingLevel: 2,
@@ -1067,7 +1080,7 @@ SettingGroupManager.registerGroups({
       },
     ],
   },
-  firefoxSuggest: {
+  addressBarSuggestions: {
     id: "locationBarGroup",
     subcategory: "locationBar",
     items: [

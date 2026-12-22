@@ -316,9 +316,6 @@ skip-if = [
 ]
 
 ["test_ext_identity.html"]
-skip-if = [
-  "os == 'android'", # Bug 1475887 (API not supported on android yet)
-]
 
 ["test_ext_idle.html"]
 

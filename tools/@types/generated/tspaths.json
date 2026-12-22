@@ -94,15 +94,6 @@
       "chrome://browser/content/preferences/config/notification-permissions.mjs": [
         "../../../browser/components/preferences/config/notification-permissions.mjs"
       ],
-      "chrome://browser/content/preferences/config/permissions-data.mjs": [
-        "../../../browser/components/preferences/config/permissions-data.mjs"
-      ],
-      "chrome://browser/content/preferences/config/privacy.mjs": [
-        "../../../browser/components/preferences/config/privacy.mjs"
-      ],
-      "chrome://browser/content/preferences/config/search.mjs": [
-        "../../../browser/components/preferences/config/search.mjs"
-      ],
       "chrome://browser/content/preferences/widgets/application-information.mjs": [
         "../../../browser/components/preferences/widgets/application-information/application-information.mjs"
       ],
@@ -1104,9 +1095,6 @@
       ],
       "resource:///modules/Sanitizer.sys.mjs": [
         "../../../browser/modules/Sanitizer.sys.mjs"
-      ],
-      "resource:///modules/SelectionChangedMenulist.sys.mjs": [
-        "../../../browser/modules/SelectionChangedMenulist.sys.mjs"
       ],
       "resource:///modules/SiteDataManager.sys.mjs": [
         "../../../browser/modules/SiteDataManager.sys.mjs"

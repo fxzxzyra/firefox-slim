@@ -18,8 +18,8 @@ add_task(async function test_settingsOpen_observer() {
     },
     async function dummyTabTask() {
       // Ensure preferences is loaded before removing the tab.
-      let syncPaneLoadedPromise = TestUtils.topicObserved(
-        "privacy-pane-loaded",
+      let preferencesLoadedPromise = TestUtils.topicObserved(
+        "permissionsData-pane-loaded",
         () => true
       );
       let tabPromise = BrowserTestUtils.waitForNewTab(gBrowser, expectedURL);
@@ -32,7 +32,7 @@ add_task(async function test_settingsOpen_observer() {
       Services.obs.notifyObservers(principal, "notifications-open-settings");
       let tab = await tabPromise;
       ok(tab, "The notification settings tab opened");
-      await syncPaneLoadedPromise;
+      await preferencesLoadedPromise;
       BrowserTestUtils.removeTab(tab);
     }
   );
@@ -59,8 +59,8 @@ add_task(async function test_settingsOpen_button() {
       }
 
       // Ensure preferences is loaded before removing the tab.
-      let syncPaneLoadedPromise = TestUtils.topicObserved(
-        "privacy-pane-loaded",
+      let preferencesLoadedPromise = TestUtils.topicObserved(
+        "permissionsData-pane-loaded",
         () => true
       );
       let closePromise = promiseWindowClosed(alertWindow);
@@ -74,7 +74,7 @@ add_task(async function test_settingsOpen_button() {
       let tab = await tabPromise;
       ok(tab, "The notification settings tab opened");
 
-      await syncPaneLoadedPromise;
+      await preferencesLoadedPromise;
       await closePromise;
       BrowserTestUtils.removeTab(tab);
     }
