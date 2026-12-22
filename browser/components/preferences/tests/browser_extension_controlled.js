@@ -370,7 +370,9 @@ add_task(async function testExtensionControlledProxyConfig() {
   await SpecialPowers.pushPrefEnv({ set: [[PROXY_PREF, PROXY_DEFAULT]] });
 
   function background() {
-    browser.proxy.settings.set({ value: { proxyType: "none" } });
+    browser.proxy.settings.set({
+      value: { proxyType: "none", autoLogin: true },
+    });
   }
 
   function assertConnectionSettingsMessage(doc, isControlled) {
@@ -564,6 +566,41 @@ add_task(async function testExtensionControlledProxyConfig() {
   let addon = await AddonManager.getAddonByID(EXTENSION_ID);
 
   verifyProxyState(mainDoc, true);
+
+  const lockedPanel = await openProxyPanel();
+  const lockedPanelDoc = lockedPanel.panel.document;
+  verifyProxyState(lockedPanelDoc, true);
+  Assert.ok(
+    Services.prefs.getBoolPref("network.proxy.autologin"),
+    "The extension enabled proxy auto-login before locking"
+  );
+  Services.prefs.lockPref("network.proxy.autologin");
+  try {
+    await TestUtils.waitForCondition(
+      () => lockedPanelDoc.getElementById(CONTROLLED_SECTION_ID).hidden,
+      "A locked proxy setting prevents the extension control claim"
+    );
+    Services.prefs.unlockPref("network.proxy.autologin");
+    await TestUtils.waitForCondition(
+      () => !lockedPanelDoc.getElementById(CONTROLLED_SECTION_ID).hidden,
+      "Unlocking restores the active extension control claim"
+    );
+  } finally {
+    if (Services.prefs.prefIsLocked("network.proxy.autologin")) {
+      Services.prefs.unlockPref("network.proxy.autologin");
+    }
+    await closeProxyPanel(lockedPanel);
+  }
+
+  await TestUtils.waitForCondition(() => {
+    const settingControl = getSettingControl(
+      CONNECTION_SETTINGS_SETTING_ID,
+      mainDoc.documentGlobal
+    );
+    const messageBar = settingControl.controlledMessageBarRef.value;
+    return messageBar && BrowserTestUtils.isVisible(messageBar);
+  }, "Unlocking restores the active extension control claim");
+
   messageChanged = connectionSettingsMessagePromise(mainDoc, false);
 
   panelObj = await openProxyPanel();
