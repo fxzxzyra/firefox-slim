@@ -74,6 +74,8 @@ class TestToolkitMozConfigure(BaseConfigureTest):
 
     def test_optional_system_libraries(self):
         sandbox = self.get_sandbox({}, {}, ["--enable-application=browser"])
+        self.assertIsNone(sandbox.get_config("MOZ_SYSTEM_SQLITE"))
+        self.assertIsNone(sandbox.get_config("MOZ_SQLITE_LIBS"))
         self.assertIsNone(sandbox.get_config("MOZ_SYSTEM_LIBVPX"))
         self.assertIsNone(sandbox.get_config("MOZ_SYSTEM_ZSTD"))
         self.assertIsNone(sandbox.get_config("MOZ_SYSTEM_LZ4"))

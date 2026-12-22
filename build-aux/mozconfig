@@ -11,7 +11,6 @@ ac_add_options --disable-debug-symbols
 ac_add_options --with-libclang-path=/usr/lib/sdk/llvm22/lib
 ac_add_options --with-wasi-sysroot="${topsrcdir}/wasi-sdk/share/wasi-sysroot"
 
-ac_add_options --with-system-sqlite
 ac_add_options --with-system-zlib
 ac_add_options --with-system-ffi
 ac_add_options --with-system-ffmpeg
