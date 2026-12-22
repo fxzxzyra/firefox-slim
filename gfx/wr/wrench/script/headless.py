@@ -15,7 +15,7 @@
 #
 # WRENCH_HEADLESS_TARGET: If set, don't rebuild wrench. Instead, the value should
 #     be the path to an already-built cargo 'target' directory. This is useful
-#     for running a cross-compiled wrench.
+#     for reusing a prebuilt wrench.
 #
 # CARGOFLAGS: Extra flags to be passed to 'cargo build'. Split on whitespace.
 #
@@ -31,8 +31,6 @@
 #     it inside the target directory, to keep the vendored OSMesa away from the
 #     system Mesa's shader cache (see set_osmesa_env)
 
-from __future__ import print_function
-import contextlib
 import os
 import subprocess
 import sys
@@ -40,66 +38,14 @@ from os import path
 from glob import glob
 
 
-@contextlib.contextmanager
-def cd(new_path):
-    """Context manager for changing the current working directory"""
-    previous_path = os.getcwd()
-    try:
-        os.chdir(new_path)
-        yield
-    finally:
-        os.chdir(previous_path)
-
-
 def find_dep_path_newest(package, bin_path):
-    deps_path = path.join(path.split(bin_path)[0], "build")
-    with cd(deps_path):
-        candidates = glob(package + '-*')
-    candidates = (path.join(deps_path, c) for c in candidates)
-    """ For some reason cargo can create an extra osmesa-src without libs """
-    candidates = (c for c in candidates if path.exists(path.join(c, 'out')))
-    candidate_times = sorted(((path.getmtime(c), c) for c in candidates), reverse=True)
-    if len(candidate_times) > 0:
-        return candidate_times[0][1]
-    return None
-
-
-def is_windows():
-    """ Detect windows, mingw, cygwin """
-    return sys.platform == 'win32' or sys.platform == 'msys' or sys.platform == 'cygwin'
-
-
-def is_macos():
-    return sys.platform == 'darwin'
-
-
-def is_linux():
-    return sys.platform.startswith('linux')
-
-
-def debugger():
-    if "DEBUGGER" in os.environ:
-        return os.environ["DEBUGGER"]
-    return None
-
-
-def use_gdb():
-    return debugger() in ['gdb', 'cgdb', 'rust-gdb']
-
-
-def use_rr():
-    return debugger() == 'rr'
-
-
-def optimized_build():
-    if "OPTIMIZED" in os.environ:
-        opt = os.environ["OPTIMIZED"]
-        return opt not in ["0", "false"]
-    return True
+    candidates = glob(path.join(bin_path, "build", package + "-*"))
+    candidates = (p for p in candidates if path.exists(path.join(p, "out")))
+    return max(candidates, key=lambda p: (path.getmtime(p), p), default=None)
 
 
 def set_osmesa_env(bin_path):
-    """Set proper LD_LIBRARY_PATH and DRIVE for software rendering on Linux and OSX"""
+    """Select isolated OSMesa/llvmpipe for headless rendering."""
     # The vendored OSMesa predates Mesa's 32-byte BLAKE3 cache keys, so it sizes
     # the shader cache index for 20-byte SHA-1 keys and truncates a newer Mesa's
     # index on open. That SIGBUSes any process which already has the longer
@@ -109,56 +55,47 @@ def set_osmesa_env(bin_path):
     os.environ.setdefault("MESA_SHADER_CACHE_DIR", cache_dir)
     os.environ.setdefault("MESA_GLSL_CACHE_DIR", cache_dir)
     base = find_dep_path_newest('osmesa-src', bin_path)
+    if base is None:
+        raise FileNotFoundError("No built osmesa-src dependency in " + bin_path)
     osmesa_path = path.join(base, "out", "mesa", "src", "gallium", "targets", "osmesa")
     os.environ["GALLIUM_DRIVER"] = "llvmpipe"
-    if is_linux():
-        print(osmesa_path)
-        os.environ["LD_LIBRARY_PATH"] = osmesa_path
-    elif is_macos():
-        osmesa_path = path.join(base, "out", "mesa", "src", "gallium", "targets", "osmesa")
-        glapi_path = path.join(base, "out", "mesa", "src", "mapi", "shared-glapi")
-        os.environ["DYLD_LIBRARY_PATH"] = osmesa_path + ":" + glapi_path
+    print(osmesa_path)
+    os.environ["LD_LIBRARY_PATH"] = osmesa_path
 
 
-extra_flags = os.getenv('CARGOFLAGS', None)
-extra_flags = extra_flags.split(' ') if extra_flags else []
+def main(args=None):
+    args = sys.argv[1:] if args is None else args
+    optimized = os.getenv("OPTIMIZED") not in ["0", "false"]
+    prebuilt_target = os.getenv("WRENCH_HEADLESS_TARGET")
+    target_folder = path.join(prebuilt_target or "../target", "release" if optimized else "debug")
 
-wrench_headless_target = os.getenv('WRENCH_HEADLESS_TARGET', None)
+    debugger = os.getenv("DEBUGGER")
+    if debugger == "rr":
+        dbg_cmd = ["rr", "record"]
+    elif debugger in ["gdb", "rust-gdb", "cgdb"]:
+        dbg_cmd = [debugger, "--args"]
+    elif debugger:
+        raise SystemExit("Unknown debugger: " + debugger)
+    else:
+        dbg_cmd = []
 
-if wrench_headless_target:
-    target_folder = wrench_headless_target
-else:
-    target_folder = '../target/'
+    if not prebuilt_target:
+        build_cmd = ["cargo", "build"] + os.getenv("CARGOFLAGS", "").split()
+        build_cmd += ["--verbose", "--features", "headless"]
+        if optimized:
+            build_cmd += ["--release"]
+        subprocess.check_call(build_cmd)
 
-if optimized_build():
-    target_folder += 'release/'
-else:
-    target_folder += 'debug/'
+    set_osmesa_env(target_folder)
+    # TODO(gw): We have an occasional accuracy issue or bug (could be WR or OSMesa)
+    #           where the output of a previous test that uses intermediate targets can
+    #           cause 1.0 / 255.0 pixel differences in a subsequent test. For now, we
+    #           run tests with no-scissor mode, which ensures a complete target clear
+    #           between test runs. But we should investigate this further...
+    cmd = dbg_cmd + [path.join(target_folder, "wrench"), "--no-scissor", "--headless"] + args
+    print("Running: `" + " ".join(cmd) + "`")
+    subprocess.check_call(cmd, stderr=subprocess.STDOUT)
 
-# For CI purposes, don't build if WRENCH_HEADLESS_TARGET is set.
-# This environment variable is used to point to the location of a cross-compiled
-# wrench for the CI on some platforms.
-if not wrench_headless_target:
-    build_cmd = ['cargo', 'build'] + extra_flags + ['--verbose', '--features', 'headless']
-    if optimized_build():
-        build_cmd += ['--release']
-    subprocess.check_call(build_cmd)
 
-dbg_cmd = []
-if use_rr():
-    dbg_cmd = ['rr', 'record']
-elif use_gdb():
-    dbg_cmd = [debugger(), '--args']
-elif debugger():
-    print("Unknown debugger: " + debugger())
-    sys.exit(1)
-
-set_osmesa_env(target_folder)
-# TODO(gw): We have an occasional accuracy issue or bug (could be WR or OSMesa)
-#           where the output of a previous test that uses intermediate targets can
-#           cause 1.0 / 255.0 pixel differences in a subsequent test. For now, we
-#           run tests with no-scissor mode, which ensures a complete target clear
-#           between test runs. But we should investigate this further...
-cmd = dbg_cmd + [target_folder + 'wrench', '--no-scissor', '--headless'] + sys.argv[1:]
-print('Running: `' + ' '.join(cmd) + '`')
-subprocess.check_call(cmd, stderr=subprocess.STDOUT)
+if __name__ == "__main__":
+    main()

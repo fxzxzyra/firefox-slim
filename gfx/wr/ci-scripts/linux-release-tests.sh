@@ -16,6 +16,7 @@ set -o xtrace
 CARGOFLAGS=${CARGOFLAGS:-""}  # default to empty if not set
 
 python3 -m pip install -r $(dirname ${0})/requirements.txt
+python3 -m unittest discover -s wrench/script -p "test_headless.py"
 
 pushd wrench
 # Test that all shaders compile successfully and pass tests.

@@ -16,6 +16,7 @@ set -o xtrace
 CARGOFLAGS=${CARGOFLAGS:-"--verbose"}  # default to --verbose if not set
 
 python3 -m pip install -r $(dirname ${0})/requirements.txt
+python3 -m unittest discover -s wrench/script -p "test_headless.py"
 
 pushd webrender
 cargo build ${CARGOFLAGS} --no-default-features
