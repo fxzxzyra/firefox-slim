@@ -3,7 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import errno
-import getpass
 import io
 import json
 import logging
@@ -18,17 +17,11 @@ from itertools import dropwhile, islice, takewhile
 from pathlib import Path
 from textwrap import TextWrapper
 
-from mach.logging import BUILD_ERROR, SUPPRESSED_WARNING, THIRD_PARTY_WARNING
-from mach.site import CommandSiteManager
-
-try:
-    import psutil
-except Exception:
-    psutil = None
-
 import mozfile
 import mozpack.path as mozpath
+from mach.logging import BUILD_ERROR, SUPPRESSED_WARNING, THIRD_PARTY_WARNING
 from mach.mixin.logging import LoggingMixin
+from mach.site import CommandSiteManager
 from mach.util import get_state_dir, get_virtualenv_base_dir
 from mozsystemmonitor.resourcemonitor import SystemResourceMonitor
 from rich.console import Console
@@ -75,21 +68,6 @@ RE_BUILD_OUTPUT = re.compile(
     """,
     re.VERBOSE | re.IGNORECASE,
 )
-
-FINDER_SLOW_MESSAGE = """
-===================
-PERFORMANCE WARNING
-
-The OS X Finder application (file indexing used by Spotlight) used a lot of CPU
-during the build - an average of %f%% (100%% is 1 core). This made your build
-slower.
-
-Consider adding ".noindex" to the end of your object directory name to have
-Finder ignore it. Or, add an indexing exclusion through the Spotlight System
-Preferences.
-===================
-""".strip()
-
 
 INSTALL_TESTS_CLOBBER = "".join([
     TextWrapper().fill(line) + "\n"
@@ -270,7 +248,6 @@ class BuildMonitor(MozbuildObject):
     def start(self):
         """Record the start of the build."""
         self.start_time = time.monotonic()
-        self._finder_start_cpu = self._get_finder_cpu_usage()
 
     def start_resource_recording(self):
         # This should be merged into start() once bug 892342 lands.
@@ -393,7 +370,6 @@ class BuildMonitor(MozbuildObject):
         """Record the end of the build."""
         self.stop_resource_recording()
         self.end_time = time.monotonic()
-        self._finder_end_cpu = self._get_finder_cpu_usage()
         self.elapsed = self.end_time - self.start_time
 
         self.warnings_database.prune()
@@ -417,63 +393,6 @@ class BuildMonitor(MozbuildObject):
                 {"msg": str(e)},
                 "Exception when writing resource usage file: {msg}",
             )
-
-    def _get_finder_cpu_usage(self):
-        """Obtain the CPU usage of the Finder app on OS X.
-
-        This is used to detect high CPU usage.
-        """
-        if not sys.platform.startswith("darwin"):
-            return None
-
-        if not psutil:
-            return None
-
-        for proc in psutil.process_iter():
-            if proc.name != "Finder":
-                continue
-
-            if proc.username != getpass.getuser():
-                continue
-
-            # Try to isolate system finder as opposed to other "Finder"
-            # processes.
-            if not proc.exe.endswith("CoreServices/Finder.app/Contents/MacOS/Finder"):
-                continue
-
-            return proc.get_cpu_times()
-
-        return None
-
-    def have_high_finder_usage(self):
-        """Determine whether there was high Finder CPU usage during the build.
-
-        Returns True if there was high Finder CPU usage, False if there wasn't,
-        or None if there is nothing to report.
-        """
-        if not self._finder_start_cpu:
-            return None, None
-
-        # We only measure if the measured range is sufficiently long.
-        if self.elapsed < 15:
-            return None, None
-
-        if not self._finder_end_cpu:
-            return None, None
-
-        start = self._finder_start_cpu
-        end = self._finder_end_cpu
-
-        start_total = start.user + start.system
-        end_total = end.user + end.system
-
-        cpu_seconds = end_total - start_total
-
-        # If Finder used more than 25% of 1 core during the build, report an
-        # error.
-        finder_percent = cpu_seconds / self.elapsed * 100
-
-        return finder_percent > 25, finder_percent
 
     def have_excessive_swapping(self):
         """Determine whether there was excessive swapping during the build.
@@ -1695,10 +1614,6 @@ class BuildDriver(MozbuildObject):
                         warning,
                         "warning: {normpath}:{line} [{flag}] {message}",
                     )
-
-        high_finder, finder_percent = monitor.have_high_finder_usage()
-        if high_finder:
-            print(FINDER_SLOW_MESSAGE % finder_percent)
 
         if config.substs.get("MOZ_USING_CCACHE"):
             ccache_end = monitor.ccache_stats(ccache)
