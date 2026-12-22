@@ -9,8 +9,6 @@ gServer.registerDirectory("/data/", do_get_file("data"));
 
 gServer.registerPathHandler("/dir/", (_, res) => res.write("length=8"));
 
-const WINDOWS = AppConstants.platform == "win";
-
 const BASE = `http://localhost:${gServer.identity.primaryPort}/`;
 const FILE_NAME = "file_download.txt";
 const FILE_NAME_W_SPACES = "file   download.txt";
@@ -21,9 +19,7 @@ const FILE_LEN = 46;
 let downloadDir;
 
 function joinPath(...components) {
-  const separator = WINDOWS ? "\\" : "/";
-
-  return components.join(separator);
+  return components.join("/");
 }
 
 function setup() {
@@ -201,19 +197,6 @@ add_task(async function test_downloads() {
     "Directory containing invalid file name"
   );
 
-  // Only run Windows path separator test on Windows.
-  if (WINDOWS) {
-    // Call download() with a filename with Windows path separator.
-    await testDownload(
-      {
-        url: FILE_URL,
-        filename: "sub\\dir\\file3",
-      },
-      ["sub", "dir", "file3"],
-      FILE_LEN,
-      "filename with Windows path separator"
-    );
-  }
   remove("sub", true);
 
   // Call download(), filename with subdir, skipping parts.
@@ -281,10 +264,7 @@ add_task(async function test_downloads() {
   });
 
   // Try to download to an absolute path.
-  const absolutePath = PathUtils.join(
-    WINDOWS ? "C:\\tmp" : "/tmp",
-    "file_download.txt"
-  );
+  const absolutePath = PathUtils.join("/tmp", "file_download.txt");
   await download({
     url: FILE_URL,
     filename: absolutePath,
@@ -300,24 +280,6 @@ add_task(async function test_downloads() {
       `error message for absolute path (${absolutePath}) is correct`
     );
   });
-
-  if (WINDOWS) {
-    await download({
-      url: FILE_URL,
-      filename: "C:\\file_download.txt",
-    }).then(msg => {
-      equal(
-        msg.status,
-        "error",
-        "downloads.download() fails with absolute filename"
-      );
-      equal(
-        msg.errmsg,
-        "filename must not be an absolute path",
-        "error message for absolute path with drive letter is correct"
-      );
-    });
-  }
 
   // Try to download to a relative path containing ..
   await download({

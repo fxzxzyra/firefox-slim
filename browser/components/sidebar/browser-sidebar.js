@@ -38,18 +38,18 @@ var SidebarController = {
   },
 
   /**
-   * Returns a map of tools and extensions for use in the sidebar
+   * Returns the extension launcher items keyed by sidebar command
    */
-  get toolsAndExtensions() {
-    if (this._toolsAndExtensions) {
-      return this._toolsAndExtensions;
+  get extensionItems() {
+    if (this._extensionItems) {
+      return this._extensionItems;
     }
 
-    this._toolsAndExtensions = new Map();
+    this._extensionItems = new Map();
     this.getExtensions().forEach(extension => {
-      this._toolsAndExtensions.set(extension.commandID, extension);
+      this._extensionItems.set(extension.commandID, extension);
     });
-    return this._toolsAndExtensions;
+    return this._extensionItems;
   },
 
   // Avoid getting the browser element from init() to avoid triggering the
@@ -66,8 +66,6 @@ var SidebarController = {
   POSITION_START_PREF: "sidebar.position_start",
   DEFAULT_SIDEBAR_ID: "viewCustomizeSidebar",
   VISIBILITY_PREF: "sidebar.visibility",
-  TOOLS_PREF: "sidebar.main.tools",
-  INSTALLED_EXTENSIONS: "sidebar.installed.extensions",
 
   // lastOpenedId is set in show() but unlike currentID it's not cleared out on hide
   // and isn't persisted across windows
@@ -208,12 +206,10 @@ var SidebarController = {
     return this._pinnedTabsSplitter.getAttribute("state") === "dragging";
   },
 
-  get sidebarTools() {
-    return this._sidebarTools ? this._sidebarTools.split(",") : [];
-  },
-
-  get sidebarExtensions() {
-    return this.installedExtensions ? this.installedExtensions.split(",") : [];
+  get unpinnedExtensionIds() {
+    return this._unpinnedExtensionIdsPref
+      ? this._unpinnedExtensionIdsPref.split(",")
+      : [];
   },
 
   get launcherSplitter() {
@@ -548,9 +544,9 @@ var SidebarController = {
 
   /**
    * Build the list of panels for the "hide-launcher" panel switcher dropdown
-   * rendered by the sidebar-panel-header Lit element. Lists the enabled tools,
-   * enabled extension panels and the Customize panel; deliberately excludes
-   * "close sidebar" and "move to other side". Tool labels are attribute-style
+   * rendered by the sidebar-panel-header Lit element. Lists installed extension
+   * panels and the Customize panel; excludes "close sidebar" and "move to other
+   * side". Customize labels are attribute-style
    * Fluent messages, so resolve their `.label` to plain strings for display.
    *
    * @returns {Promise<Array<{view: string, label: string}>>}
@@ -684,11 +680,7 @@ var SidebarController = {
     // opened from another window, check that it is one we might open a sidebar
     // for.
     if (sourceWindow) {
-      if (
-        sourceWindow.closed ||
-        sourceWindow.location.protocol != "chrome:" ||
-        false
-      ) {
+      if (sourceWindow.closed || sourceWindow.location.protocol != "chrome:") {
         this._initDeferred.resolve();
         return;
       }
@@ -848,8 +840,6 @@ var SidebarController = {
     }
 
     if (this.isOpen && commandID == this.currentID) {
-      // Revamp sidebar: this case is a dismissal of the current sidebar panel. The launcher should stay open
-      // For legacy sidebar, this is a "sidebar" toggle and the current panel should be remembered.
       // In horizontal "hide-launcher" mode there is no launcher to return to, so
       // keep the panel remembered (dismissPanel: false) like the toolbar button
       // and close button do, rather than revealing the launcher.
@@ -1180,15 +1170,15 @@ var SidebarController = {
   },
 
   /**
-   * Ensure tools reflect the current pref state
+   * Refresh extension launcher items from the pinned extension preference
    */
-  refreshTools() {
+  refreshExtensionPins() {
     let changed = false;
-    const tools = new Set(this.sidebarTools);
-    this.toolsAndExtensions.forEach(tool => {
-      const expected = !tools.has(tool.name);
-      if (tool.disabled != expected) {
-        tool.disabled = expected;
+    const unpinnedIds = new Set(this.unpinnedExtensionIds);
+    this.extensionItems.forEach(extension => {
+      const expected = unpinnedIds.has(extension.extensionId);
+      if (extension.disabled != expected) {
+        extension.disabled = expected;
         changed = true;
       }
     });
@@ -1198,22 +1188,24 @@ var SidebarController = {
   },
 
   /**
-   * Sets the disabled property for a tool when customizing sidebar options
+   * Toggle whether an extension has a launcher button
    *
    * @param {string} commandID
    */
-  toggleTool(commandID) {
-    const toggledTool = this.toolsAndExtensions.get(commandID);
-    const toolName = toggledTool.name;
-    toggledTool.disabled = !toggledTool.disabled;
+  toggleExtensionPin(commandID) {
+    const extension = this.extensionItems.get(commandID);
+    extension.disabled = !extension.disabled;
 
-    if (!toggledTool.disabled) {
-      // If re-enabling tool, remove from the map and add it to the end
-      this.toolsAndExtensions.delete(commandID);
-      this.toolsAndExtensions.set(commandID, toggledTool);
+    if (!extension.disabled) {
+      // Place a newly pinned extension at the end of the launcher
+      this.extensionItems.delete(commandID);
+      this.extensionItems.set(commandID, extension);
     }
 
-    this.SidebarManager.updateToolsPref(toolName, toggledTool.disabled);
+    this.SidebarManager.setExtensionPinned(
+      extension.extensionId,
+      !extension.disabled
+    );
 
     window.dispatchEvent(new CustomEvent("SidebarItemChanged"));
   },
@@ -1222,22 +1214,20 @@ var SidebarController = {
     if (this.inSingleTabWindow) {
       return;
     }
-    if (this.toolsAndExtensions.has(commandID)) {
+    if (this.extensionItems.has(commandID)) {
       // Update existing extension
-      let extensionToUpdate = this.toolsAndExtensions.get(commandID);
+      let extensionToUpdate = this.extensionItems.get(commandID);
       extensionToUpdate.iconUrl = extension.iconUrl;
       extensionToUpdate.tooltiptext = extension.label;
       window.dispatchEvent(new CustomEvent("SidebarItemChanged"));
     } else {
       // Add new extension
-      const name = extension.extensionId;
-      this.toolsAndExtensions.set(commandID, {
+      this.extensionItems.set(commandID, {
         view: commandID,
         extensionId: extension.extensionId,
         iconUrl: extension.iconUrl,
         tooltiptext: extension.label,
-        disabled: !this.sidebarTools.includes(name), // name is the extensionID
-        name,
+        disabled: this.unpinnedExtensionIds.includes(extension.extensionId),
       });
       window.dispatchEvent(new CustomEvent("SidebarItemAdded"));
     }
@@ -1251,23 +1241,6 @@ var SidebarController = {
    * @param {object} props
    */
   registerExtension(commandID, props) {
-    const sidebarTools = this.sidebarTools;
-    const installedExtensions = this.sidebarExtensions;
-    const name = props.extensionId;
-
-    // An extension that is newly installed will be added to the sidebar.main.tools
-    // pref by default until a user deselects it; separately we update our list of
-    // sidebar extensions to ensure it keeps track of what's been installed.
-    if (!installedExtensions.includes(name) && !sidebarTools.includes(name)) {
-      sidebarTools.push(name);
-      installedExtensions.push(name);
-      Services.prefs.setStringPref(this.TOOLS_PREF, sidebarTools.join());
-      Services.prefs.setStringPref(
-        this.INSTALLED_EXTENSIONS,
-        installedExtensions.join()
-      );
-    }
-
     const sidebar = {
       title: props.title,
       url: "chrome://browser/content/webext-panels.xhtml",
@@ -1279,7 +1252,6 @@ var SidebarController = {
       // The following properties are specific to extensions
       extensionId: props.extensionId,
       onload: props.onload,
-      name,
     };
     this.sidebars.set(commandID, sidebar);
 
@@ -1381,7 +1353,9 @@ var SidebarController = {
     const extensions = [];
     for (const [commandID, sidebar] of this.sidebars.entries()) {
       if (Object.hasOwn(sidebar, "extensionId")) {
-        const disabled = !this.sidebarTools.includes(sidebar.name);
+        const disabled = this.unpinnedExtensionIds.includes(
+          sidebar.extensionId
+        );
 
         extensions.push({
           commandID,
@@ -1390,7 +1364,6 @@ var SidebarController = {
           iconUrl: sidebar.iconUrl,
           tooltiptext: sidebar.label,
           disabled,
-          name: sidebar.name,
         });
       }
     }
@@ -1419,7 +1392,7 @@ var SidebarController = {
     document.getElementById(sidebar.menuId)?.remove();
 
     this.sidebars.delete(commandID);
-    this.toolsAndExtensions.delete(commandID);
+    this.extensionItems.delete(commandID);
     window.dispatchEvent(new CustomEvent("SidebarItemRemoved"));
   },
 
@@ -2244,23 +2217,17 @@ XPCOMUtils.defineLazyPreferenceGetter(
 );
 XPCOMUtils.defineLazyPreferenceGetter(
   SidebarController,
-  "_sidebarTools",
-  "sidebar.main.tools",
+  "_unpinnedExtensionIdsPref",
+  "sidebar.extensions.unpinned",
   "",
   () => {
     if (
       !SidebarController.inSingleTabWindow &&
       !SidebarController.uninitializing
     ) {
-      SidebarController.refreshTools();
+      SidebarController.refreshExtensionPins();
     }
   }
-);
-XPCOMUtils.defineLazyPreferenceGetter(
-  SidebarController,
-  "installedExtensions",
-  "sidebar.installed.extensions",
-  ""
 );
 
 XPCOMUtils.defineLazyPreferenceGetter(

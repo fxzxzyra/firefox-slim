@@ -40,7 +40,6 @@ EXPORTS.mozilla.dom += [
     "WebAuthnTransactionParent.h",
     "WebAuthnTransportIdentifiers.h",
     "WebAuthnUtil.h",
-    "winwebauthn/webauthn.h",
 ]
 
 UNIFIED_SOURCES += [

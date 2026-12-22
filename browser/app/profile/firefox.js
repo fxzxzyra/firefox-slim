@@ -1122,8 +1122,7 @@ pref("sidebar.animation.expand-on-hover.duration-ms", 200);
 pref("sidebar.animation.expand-on-hover.delay-duration-ms", 200);
 
 // Store the sidebar extensions selected for the launcher.
-pref("sidebar.main.tools", "");
-pref("sidebar.installed.extensions", "");
+pref("sidebar.extensions.unpinned", "");
 pref("sidebar.verticalTabs", false);
 // One value per behavior, none shared across tab orientations. Vertical tabs:
 // "always-show", "expand-on-hover", "hide-sidebar". Horizontal tabs:
@@ -1136,8 +1135,6 @@ pref("sidebar.visibility", "always-show");
 // or has history cleared on browser close.
 pref("sidebar.backupState", "{}");
 pref("sidebar.expandOnHover", true);
-pref("sidebar.old-sidebar.has-used", false);
-pref("sidebar.new-sidebar.has-used", false);
 
 // Block insecure active content on https pages
 pref("security.mixed_content.block_active_content", true);

@@ -127,65 +127,55 @@ add_setup(async function () {
 add_task(async function topSitesShown() {
   let sites = await getTopSites();
 
-  for (let prefVal of [true, false]) {
-    // This test should work regardless of whether Top Sites are enabled on
-    // about:newtab.
-    await SpecialPowers.pushPrefEnv({
-      set: [["browser.newtabpage.activity-stream.feeds.topsites", prefVal]],
-    });
-    // We don't expect this to change, but we run updateTopSites just in case
-    // feeds.topsites were to have an effect on the composition of Top Sites.
-    await updateTopSites(siteList => siteList.length == 6);
+  await updateTopSites(siteList => siteList.length == 6);
 
-    await UrlbarTestUtils.promisePopupOpen(window, () => {
-      if (gURLBar.getAttribute("pageproxystate") == "invalid") {
-        gURLBar.handleRevert();
-      }
-      EventUtils.synthesizeMouseAtCenter(gURLBar.inputField, {});
-    });
-    Assert.ok(gURLBar.view.isOpen, "UrlbarView should be open.");
-    await UrlbarTestUtils.promiseSearchComplete(window);
-    Assert.equal(
-      UrlbarTestUtils.getResultCount(window),
-      sites.length,
-      "The number of results should be the same as the number of Top Sites (6)."
-    );
-
-    for (let i = 0; i < sites.length; i++) {
-      let site = sites[i];
-      let result = await UrlbarTestUtils.getDetailsOfResultAt(window, i);
-      if (site.searchTopSite) {
-        Assert.equal(
-          result.searchParams.keyword,
-          site.label,
-          "The search Top Site should have an alias."
-        );
-        continue;
-      }
-
-      Assert.equal(
-        site.url,
-        result.url,
-        "The Top Site URL and the result URL shoud match."
-      );
-      Assert.equal(
-        site.label || site.title || site.hostname,
-        result.title,
-        "The Top Site title and the result title shoud match."
-      );
-      Assert.equal(
-        result.element.row.getAttribute("type"),
-        "top_site",
-        "The Top Site row should have the expected 'type'."
-      );
+  await UrlbarTestUtils.promisePopupOpen(window, () => {
+    if (gURLBar.getAttribute("pageproxystate") == "invalid") {
+      gURLBar.handleRevert();
     }
-    await UrlbarTestUtils.promisePopupClose(window, () => {
-      gURLBar.blur();
-    });
-    // This pops updateTopSites changes.
-    await SpecialPowers.popPrefEnv();
-    await SpecialPowers.popPrefEnv();
+    EventUtils.synthesizeMouseAtCenter(gURLBar.inputField, {});
+  });
+  Assert.ok(gURLBar.view.isOpen, "UrlbarView should be open.");
+  await UrlbarTestUtils.promiseSearchComplete(window);
+  Assert.equal(
+    UrlbarTestUtils.getResultCount(window),
+    sites.length,
+    "The number of results should be the same as the number of Top Sites (6)."
+  );
+
+  for (let i = 0; i < sites.length; i++) {
+    let site = sites[i];
+    let result = await UrlbarTestUtils.getDetailsOfResultAt(window, i);
+    if (site.searchTopSite) {
+      Assert.equal(
+        result.searchParams.keyword,
+        site.label,
+        "The search Top Site should have an alias."
+      );
+      continue;
+    }
+
+    Assert.equal(
+      site.url,
+      result.url,
+      "The Top Site URL and the result URL shoud match."
+    );
+    Assert.equal(
+      site.label || site.title || site.hostname,
+      result.title,
+      "The Top Site title and the result title shoud match."
+    );
+    Assert.equal(
+      result.element.row.getAttribute("type"),
+      "top_site",
+      "The Top Site row should have the expected 'type'."
+    );
   }
+  await UrlbarTestUtils.promisePopupClose(window, () => {
+    gURLBar.blur();
+  });
+  // This pops updateTopSites changes.
+  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function selectSearchTopSite() {

@@ -10,3 +10,6 @@ autocomplete-delete-entry = Delete
 # Variables:
 #   $entry (String) - The text of the saved form history entry that would be deleted.
 autocomplete-delete-form-history-entry2 = Delete { $entry } from form history
+
+# Warning shown when a password field or its form submission is insecure.
+autocomplete-insecure-login-warning = Logins entered here could be compromised.

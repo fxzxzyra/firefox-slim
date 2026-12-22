@@ -13,7 +13,7 @@ add_setup(async () => {
   });
   await SidebarController.updateUIState({
     launcherExpanded: false,
-    launcherVisible: true,
+    userLauncherVisible: true,
   });
   await SidebarTestUtils.waitForTabstripOrientation(window, "vertical");
 });
@@ -159,7 +159,7 @@ add_task(async function test_drag_show_and_hide() {
 add_task(async function test_custom_width_persists() {
   await SidebarController.updateUIState({
     launcherExpanded: false,
-    launcherVisible: true,
+    userLauncherVisible: true,
   });
   await dragLauncher(200, true);
   const customWidth = getLauncherWidth();
@@ -191,7 +191,7 @@ add_task(async function test_custom_width_persists() {
 add_task(async function test_drag_show_and_hide_for_horizontal_tabs() {
   await SidebarController.updateUIState({
     launcherExpanded: false,
-    launcherVisible: true,
+    userLauncherVisible: true,
   });
 
   await dragLauncher(-200, false);
@@ -394,7 +394,7 @@ add_task(
     // collapsed height while the expanded height is persisted separately.
     info(`Restore a persisted pinned tabs height of ${columnHeight}px.`);
     await SidebarController._state.loadCurrentState({
-      launcherVisible: true,
+      userLauncherVisible: true,
       pinnedTabsHeight: columnHeight,
       expandedPinnedTabsHeight: columnHeight,
       collapsedPinnedTabsHeight: columnHeight,

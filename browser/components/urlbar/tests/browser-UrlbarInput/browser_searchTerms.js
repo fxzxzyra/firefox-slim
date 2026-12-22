@@ -177,10 +177,6 @@ add_task(async function focus_and_unfocus_modified() {
 // If Top Sites is cached in the UrlbarView, don't show it if the search terms
 // persist in the Urlbar.
 add_task(async function focus_after_top_sites() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.newtabpage.activity-stream.feeds.topsites", true]],
-  });
-
   // Populate Top Sites on a clean version of Places.
   await PlacesUtils.history.clear();
   await PlacesUtils.bookmarks.eraseEverything();

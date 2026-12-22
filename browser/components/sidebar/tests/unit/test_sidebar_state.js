@@ -23,7 +23,10 @@ const mockLitElement = Object.assign(mockElement, {
 });
 
 const mockGlobal = {
-  document: { getElementById: () => mockElement },
+  document: {
+    getElementById: () => mockElement,
+    documentElement: { hasAttribute: () => false },
+  },
   gBrowser: { tabContainer: mockElement },
 };
 const mockController = {
@@ -33,7 +36,7 @@ const mockController = {
   hide: sinon.stub(),
   launcherSplitter: { toggleAttribute: sinon.stub() },
   showInitially: sinon.stub(),
-  sidebarContainer: { documentGlobal: mockGlobal },
+  sidebarContainer: { documentGlobal: mockGlobal, style: {} },
   sidebarMain: mockLitElement,
   sidebarVisibility: "always-show",
   sidebars: new Set(["test-extension-sidebar-action"]),
@@ -41,14 +44,16 @@ const mockController = {
   requestMaxWidthUpdate: sinon.stub(),
 };
 
-add_task(async function test_load_legacy_session_restore_data() {
+add_task(async function test_restore_saved_panel_state() {
   const sidebarState = new SidebarState(mockController);
 
-  sidebarState.loadCurrentState({
-    width: "300px",
+  mockController.showInitially.resetHistory();
+  await sidebarState.loadCurrentState({
+    panelWidth: 300,
     command: "test-extension-sidebar-action",
-    expanded: true,
-    hidden: false,
+    panelOpen: true,
+    launcherExpanded: true,
+    userLauncherVisible: true,
   });
 
   const props = sidebarState.getProperties();
@@ -57,28 +62,31 @@ add_task(async function test_load_legacy_session_restore_data() {
   Assert.equal(props.userLauncherVisible, true, "The launcher is visible.");
   Assert.ok(
     mockController.showInitially.calledWith("test-extension-sidebar-action"),
-    "Bookmarks panel was shown."
+    "The extension panel was shown."
   );
 });
 
-add_task(async function test_load_prerevamp_session_restore_data() {
+add_task(async function test_partial_state_keeps_panel_selection_closed() {
   const sidebarState = new SidebarState(mockController);
 
-  sidebarState.loadCurrentState({
+  mockController.showInitially.resetHistory();
+  mockController.hide.resetHistory();
+  await sidebarState.loadCurrentState({
     command: "test-extension-sidebar-action",
   });
 
   const props = sidebarState.getProperties();
-  Assert.ok(props.panelOpen, "The panel is marked as open.");
+  Assert.ok(!props.panelOpen, "A selection alone does not open the panel.");
   Assert.equal(props.userLauncherVisible, true, "The launcher is visible.");
   Assert.equal(
     props.command,
     "test-extension-sidebar-action",
     "The command matches."
   );
+  Assert.ok(mockController.hide.calledOnce, "The panel remains closed.");
   Assert.ok(
-    mockController.showInitially.calledWith("test-extension-sidebar-action"),
-    "Bookmarks panel was shown."
+    mockController.showInitially.notCalled,
+    "No panel document is loaded."
   );
 });
 
@@ -125,7 +133,7 @@ add_task(async function test_load_hidden_panel_state() {
   sidebarState.loadCurrentState({
     command: "test-extension-sidebar-action",
     panelOpen: false,
-    launcherVisible: true,
+    userLauncherVisible: true,
   });
 
   const props = sidebarState.getProperties();
@@ -163,3 +171,42 @@ add_task(
     }
   }
 );
+
+add_task(async function test_partial_layout_update_preserves_open_panel() {
+  const state = new SidebarState(mockController);
+  await state.loadCurrentState({
+    command: "test-extension-sidebar-action",
+    panelOpen: true,
+  });
+  await state.loadCurrentState({ launcherExpanded: false });
+  Assert.ok(state.panelOpen, "A layout update preserves the open panel.");
+  Assert.equal(state.command, "test-extension-sidebar-action");
+});
+
+add_task(async function test_current_state_round_trip() {
+  const state = new SidebarState(mockController);
+  await state.loadCurrentState({
+    command: "test-extension-sidebar-action",
+    panelOpen: true,
+    panelWidth: 240,
+    launcherWidth: 150,
+    expandedLauncherWidth: 200,
+    launcherExpanded: true,
+    userLauncherVisible: true,
+    pinnedTabsHeight: 180,
+    expandedPinnedTabsHeight: 180,
+    collapsedPinnedTabsHeight: 120,
+    toolsHeight: 90,
+    expandedToolsHeight: 90,
+    collapsedToolsHeight: 60,
+  });
+  const saved = JSON.parse(JSON.stringify(state.getProperties()));
+  mockElement.style.width = "100px";
+  const restored = new SidebarState(mockController);
+  await restored.loadCurrentState(saved);
+  Assert.deepEqual(
+    restored.getProperties(),
+    saved,
+    "Current sidebar state survives serialization and restore."
+  );
+});

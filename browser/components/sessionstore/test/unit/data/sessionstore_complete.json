@@ -724,7 +724,7 @@
         "panelOpen": false,
         "launcherWidth": 0,
         "launcherExpanded": false,
-        "launcherVisible": false
+        "userLauncherVisible": false
       },
       "zIndex": 1,
       "title": "Settings",

@@ -10,10 +10,7 @@ add_setup(async () => {
     set: [
       [VERTICAL_TABS_PREF, true],
       [SIDEBAR_VISIBILITY_PREF, "always-show"],
-      [
-        "sidebar.main.tools",
-        Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
-      ],
+      ["sidebar.extensions.unpinned", ""],
     ],
   });
   await SidebarTestUtils.waitForTabstripOrientation(window, "vertical");

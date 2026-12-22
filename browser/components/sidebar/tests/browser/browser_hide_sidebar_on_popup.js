@@ -76,7 +76,7 @@ add_task(async function test_sidebar_hidden_on_popup_no_backup_state() {
 
 add_task(async function test_sidebar_hidden_on_popup_with_backup_state() {
   await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.backupState", `{"hidden": false}`]],
+    set: [["sidebar.backupState", `{"userLauncherVisible": true}`]],
   });
   await test_sidebar_hidden_on_popup();
   await SpecialPowers.popPrefEnv();

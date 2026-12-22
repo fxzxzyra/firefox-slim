@@ -111,8 +111,6 @@ const DEFAULT_VISIBILITY_MODE = VISIBILITY_MODES["always-show"];
 
 const LAUNCHER_MINIMUM_WIDTH = 100;
 
-const USED_PREF = "sidebar.new-sidebar.has-used";
-
 /**
  * A reactive data store for the sidebar's UI state. Similar to Lit's
  * ReactiveController, any updates to properties can potentially trigger UI
@@ -278,17 +276,6 @@ export class SidebarState {
    *   New properties to overwrite the default state with.
    */
   loadCurrentState(props) {
-    if (props.hasOwnProperty("hidden")) {
-      props.userLauncherVisible = !props.hidden;
-      delete props.hidden;
-    }
-    // We need to keep this for backwards compatibility since a previously saved
-    // session might have this property, see bug 2066086.
-    if (props.hasOwnProperty("launcherVisible")) {
-      props.userLauncherVisible = props.launcherVisible;
-      delete props.launcherVisible;
-    }
-
     props.userLauncherVisible ??= this.#visibilityMode.userVisibleWhenUnknown;
 
     for (const [key, value] of Object.entries(props)) {
@@ -303,12 +290,6 @@ export class SidebarState {
         case "panelWidth":
           this.#panelEl.style.width = `${value}px`;
           break;
-        case "width":
-          this.#panelEl.style.width = value;
-          break;
-        case "expanded":
-          this.launcherExpanded = value;
-          break;
         case "panelOpen":
           // we need to know if we have a command value before finalizing panelOpen
           break;
@@ -316,20 +297,24 @@ export class SidebarState {
         case "toolsHeight":
           this.#props[key] = value;
           break;
-        default:
+        case "launcherWidth":
+        case "expandedLauncherWidth":
+        case "launcherExpanded":
+        case "userLauncherVisible":
+        case "expandedPinnedTabsHeight":
+        case "collapsedPinnedTabsHeight":
+        case "expandedToolsHeight":
+        case "collapsedToolsHeight":
+        case "launcherDragActive":
+        case "pinnedTabsDragActive":
+        case "toolsDragActive":
+        case "launcherHoverActive":
           this[key] = value;
+          break;
       }
     }
 
-    if (this.command && !props.hasOwnProperty("panelOpen")) {
-      // legacy state saved before panelOpen was a thing
-      props.panelOpen = true;
-    }
-    if (!this.command) {
-      props.panelOpen = false;
-    }
-
-    this.panelOpen = !!props.panelOpen;
+    this.panelOpen = !!this.command && (props.panelOpen ?? this.panelOpen);
     if (this.command && this.panelOpen) {
       // show() is async, so make sure we return its promise here
       return this.#controller.showInitially(this.command);
@@ -392,10 +377,6 @@ export class SidebarState {
     // modes where it can be hidden, that is the user's choice to make. The
     // box's padding does depend on both, though.
     this.#updatePanelPadding();
-    if (open) {
-      Services.prefs.setBoolPref(USED_PREF, true);
-    }
-
     const mainEl = this.#controller.sidebarContainer;
     const boxEl = this.#controller._box;
     const contentAreaEl =

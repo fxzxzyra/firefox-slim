@@ -66,7 +66,6 @@ const MODIFIED_PREFS = Object.freeze([
   kPrefCustomizationState,
   kPrefCustomizationHorizontalTabstrip,
   kPrefCustomizationNavBarWhenVerticalTabs,
-  "sidebar.new-sidebar.has-used",
   "browser.engagement.home-button.has-removed",
   "browser.engagement.home-button.has-removed",
   "browser.toolbarbuttons.introduced.sidebar-button",

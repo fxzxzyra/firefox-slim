@@ -1,15 +1,10 @@
 [DEFAULT]
 firefox-appdir = "browser"
 head = "head.js"
-run-if = [
-  "os == 'win'",
-  "os == 'linux'",
-]
 
 ["test_TaskbarTabsRegistry.js"]
 support-files = [
     "test_taskbarTabs.json",
-    "test_taskbarTabs_nonames.json",
 ]
 
 ["test_taskbarTabs_existingInstalledCountMetric.js"]
@@ -23,7 +18,6 @@ support-files = [
 ["test_taskbarTabs_installedCountMetric.js"]
 
 ["test_taskbarTabs_pinLinux.js"]
-run-if = ["os == 'linux'"]
 
 ["test_taskbarTabs_utils.js"]
 support-files = [

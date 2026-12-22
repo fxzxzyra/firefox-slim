@@ -10,8 +10,6 @@
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 const lazy = XPCOMUtils.declareLazy({
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
   AsyncShutdown: "resource://gre/modules/AsyncShutdown.sys.mjs",
@@ -2616,14 +2614,7 @@ ChromeUtils.defineLazyGetter(ExtensionParent, "shutdownSignal", () => {
 
 ChromeUtils.defineLazyGetter(ExtensionParent, "PlatformInfo", () => {
   return Object.freeze({
-    os: (function () {
-      /** @type {string} */
-      let os = AppConstants.platform;
-      if (os == "macosx") {
-        os = "mac";
-      }
-      return os;
-    })(),
+    os: "linux",
     arch: (function () {
       let abi = Services.appinfo.XPCOMABI;
       let [arch] = abi.split("-");

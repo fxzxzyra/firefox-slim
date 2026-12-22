@@ -120,9 +120,9 @@ export class SidebarCustomize extends MozLitElement {
     }
   }
 
-  async onToggleToolInput(e, commandID) {
+  async onToggleExtensionPin(e, commandID) {
     e.preventDefault();
-    this.getWindow().SidebarController.toggleTool(commandID);
+    this.getWindow().SidebarController.toggleExtensionPin(commandID);
   }
 
   openFirefoxSettings(e) {
@@ -133,8 +133,8 @@ export class SidebarCustomize extends MozLitElement {
     }
   }
 
-  toolInputTemplate(tool) {
-    if (tool.hidden) {
+  extensionInputTemplate(extension) {
+    if (extension.hidden) {
       return null;
     }
 
@@ -142,12 +142,12 @@ export class SidebarCustomize extends MozLitElement {
       <moz-checkbox
         class="tool"
         type="checkbox"
-        id=${tool.view}
-        name=${tool.name}
-        iconsrc=${tool.iconUrl}
-        label=${ifDefined(tool.tooltiptext)}
-        @change=${e => this.onToggleToolInput(e, tool.commandID)}
-        ?checked=${!tool.disabled}
+        id=${extension.view}
+        name=${extension.extensionId}
+        iconsrc=${extension.iconUrl}
+        label=${ifDefined(extension.tooltiptext)}
+        @change=${e => this.onToggleExtensionPin(e, extension.commandID)}
+        ?checked=${!extension.disabled}
       >
       </moz-checkbox>
     `;
@@ -256,7 +256,7 @@ export class SidebarCustomize extends MozLitElement {
                 ></h4>
                 <div role="list" class="extensions">
                   ${extensions.map(extension =>
-                    this.toolInputTemplate(extension)
+                    this.extensionInputTemplate(extension)
                   )}
                   <div class="extension-item">
                     <img

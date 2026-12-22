@@ -4,7 +4,6 @@ http://creativecommons.org/publicdomain/zero/1.0/ */
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
-  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   MockRegistrar: "resource://testing-common/MockRegistrar.sys.mjs",
   ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
   sinon: "resource://testing-common/Sinon.sys.mjs",
@@ -100,8 +99,7 @@ add_task(async function test_imageFromLocalURI_raster() {
 add_task(async function test_imageFromLocalURI_vector() {
   // I don't think there's a nice way to compare vector images, so for now just
   // check that the dimensions match; use manual testing to check the actual
-  // content. Note that the image is NOT scaled, as that's done by
-  // createWindowsIcon, so it should be 16x16.
+  // content. The decoded image should retain its original 16x16 dimensions.
   let img = await TaskbarTabsUtils._imageFromLocalURI(kSvgUri);
 
   equal(img.width, 16, "Image should be 16 pixels wide");
@@ -145,7 +143,7 @@ add_task(async function test_getDefaultIcon() {
   );
 });
 
-add_task(async function test_determineNewDesktopEntryName() {
+add_task(async function test_getNewDesktopEntryId() {
   // xdg-desktop-portal will reject the name (under Flatpak) if it doesn't
   // start with the application ID. Aside from that, it should contain the id
   // somewhere.
@@ -156,9 +154,7 @@ add_task(async function test_determineNewDesktopEntryName() {
     },
   });
 
-  let name = TaskbarTabsUtils._determineNewDesktopEntryName(
-    "real-taskbar-tab-id"
-  );
+  let name = TaskbarTabsUtils.getNewDesktopEntryId("real-taskbar-tab-id");
   info(`determined name: ${name}`);
   Assert.equal(
     name.indexOf("glib.prgname.here."),
@@ -171,4 +167,4 @@ add_task(async function test_determineNewDesktopEntryName() {
     "New desktop entry name contains the given id"
   );
   sandbox.restore();
-}).skip(AppConstants.platform !== "linux"); // We don't use GLib/its prgname on non-Linux platforms.
+});

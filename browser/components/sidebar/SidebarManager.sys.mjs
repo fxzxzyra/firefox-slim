@@ -7,9 +7,8 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const BACKUP_STATE_PREF = "sidebar.backupState";
 const VISIBILITY_SETTING_PREF = "sidebar.visibility";
-const SIDEBAR_TOOLS = "sidebar.main.tools";
+const UNPINNED_EXTENSIONS_PREF = "sidebar.extensions.unpinned";
 const VERTICAL_TABS_PREF = "sidebar.verticalTabs";
-const INSTALLED_EXTENSIONS = "sidebar.installed.extensions";
 
 // Visibility values are orientation-exclusive: each value implies the tab
 // orientation it belongs to, so a stored value is never ambiguous.
@@ -49,11 +48,10 @@ XPCOMUtils.defineLazyPreferenceGetter(
   }
 );
 
-XPCOMUtils.defineLazyPreferenceGetter(lazy, "sidebarTools", SIDEBAR_TOOLS, "");
 XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
-  "sidebarExtensions",
-  INSTALLED_EXTENSIONS,
+  "unpinnedExtensionIdsPref",
+  UNPINNED_EXTENSIONS_PREF,
   ""
 );
 
@@ -197,40 +195,23 @@ class SidebarManager {
     }
   }
 
-  updateToolsPref(toolName, remove = null) {
-    const updatedTools = lazy.sidebarTools ? lazy.sidebarTools.split(",") : [];
-    const index = updatedTools.indexOf(toolName);
-
-    if ((remove && index == -1) || (!remove && index != -1)) {
+  setExtensionPinned(extensionId, pinned) {
+    const unpinnedIds = new Set(
+      lazy.unpinnedExtensionIdsPref.split(",").filter(Boolean)
+    );
+    const wasPinned = !unpinnedIds.has(extensionId);
+    if (pinned === wasPinned) {
       return;
     }
-
-    if (remove) {
-      updatedTools.splice(index, 1);
+    if (pinned) {
+      unpinnedIds.delete(extensionId);
     } else {
-      updatedTools.push(toolName);
+      unpinnedIds.add(extensionId);
     }
-
-    Services.prefs.setStringPref(SIDEBAR_TOOLS, updatedTools.join());
-  }
-
-  clearExtensionsPref(toolName) {
-    let installedExtensions = lazy.sidebarExtensions
-      ? lazy.sidebarExtensions.split(",")
-      : [];
-    const index = installedExtensions.indexOf(toolName);
-    if (index != -1) {
-      installedExtensions.splice(index, 1);
-      Services.prefs.setStringPref(
-        INSTALLED_EXTENSIONS,
-        installedExtensions.join()
-      );
-    }
-  }
-
-  cleanupPrefs(id) {
-    this.clearExtensionsPref(id);
-    this.updateToolsPref(id, true);
+    Services.prefs.setStringPref(
+      UNPINNED_EXTENSIONS_PREF,
+      [...unpinnedIds].join(",")
+    );
   }
 
   /**

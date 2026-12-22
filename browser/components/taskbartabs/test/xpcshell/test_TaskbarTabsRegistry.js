@@ -223,35 +223,6 @@ add_task(async function test_load_and_save_consistency() {
   );
 });
 
-add_task(async function test_load_and_save_migrates_name() {
-  const source = do_get_file("test_taskbarTabs_nonames.json");
-  const file = testFile();
-  await IOUtils.copy(source.path, file.path);
-
-  const storage = new TaskbarTabsRegistryStorage(file);
-  const registry = await storage.load();
-  const tt = registry.findTaskbarTab(
-    Services.io.newURI("https://www.test.com"),
-    0
-  );
-  equal(
-    tt.id,
-    "4186657a-0fe5-492a-af64-dc628c232c4c",
-    "Taskbar Tab ID should match the one in the test JSON file."
-  );
-
-  equal(typeof tt.name, "string", "A name should be present in-memory.");
-
-  await storage.save(registry);
-
-  const outputData = await IOUtils.readJSON(file.path);
-  equal(
-    typeof outputData.taskbarTabs[0].name,
-    "string",
-    "A name should be saved to storage."
-  );
-});
-
 add_task(async function test_guards_against_commandline_strings() {
   const validUrl = Services.io.newURI("https://www.test.com/start");
   const invalidUrl = "https://www.test.com/start";
@@ -302,23 +273,23 @@ add_task(async function test_patch_becomes_visible() {
   );
 
   Assert.equal(
-    tt.shortcutRelativePath,
+    tt.desktopEntryId,
     null,
-    "Should not start with a relative path"
+    "Should not start with a desktop entry ID"
   );
   registry.patchTaskbarTab(tt, {
-    shortcutRelativePath: "some\\path\\string.lnk",
+    desktopEntryId: "org.mozilla.firefox.webapp-test",
   });
   Assert.equal(
-    tt.shortcutRelativePath,
-    "some\\path\\string.lnk",
+    tt.desktopEntryId,
+    "org.mozilla.firefox.webapp-test",
     "Should update to the new value"
   );
   // Once after 'createTaskbarTab', once after 'patchTaskbarTab'.
   Assert.equal(stub.callCount, 2, "Should save the database twice");
 });
 
-add_task(async function test_shortcutRelativePath_is_saved() {
+add_task(async function test_desktopEntryId_is_saved() {
   const file = testFile();
   const storage = new TaskbarTabsRegistryStorage(file);
   const registry = await storage.load();
@@ -329,16 +300,16 @@ add_task(async function test_shortcutRelativePath_is_saved() {
   );
 
   registry.patchTaskbarTab(tt, {
-    shortcutRelativePath: "some\\path\\string.lnk",
+    desktopEntryId: "org.mozilla.firefox.webapp-test",
   });
 
   await storage.save(registry);
 
   const data = await IOUtils.readJSON(file.path);
   Assert.equal(
-    data.taskbarTabs[0].shortcutRelativePath,
-    "some\\path\\string.lnk",
-    "Shortcut relative path should be saved"
+    data.taskbarTabs[0].desktopEntryId,
+    "org.mozilla.firefox.webapp-test",
+    "Desktop entry ID should be saved"
   );
 });
 
@@ -376,3 +347,99 @@ add_task(async function test_multiple_match_longest_prefix() {
   equal(find("/abc/d/").id, ttABCD.id, "/abc/d/ matches /abc/d/");
   equal(find("/abc/d/efgh").id, ttABCD.id, "/abc/d/efgh matches /abc/d/");
 }).skip(); // TODO bug 2000948
+
+add_task(async function test_load_missing_file_does_not_write() {
+  const file = testFile();
+  const registry = await new TaskbarTabsRegistryStorage(file).load();
+  Assert.equal(registry.countTaskbarTabs(), 0, "A new profile starts empty");
+  Assert.ok(
+    !(await IOUtils.exists(file.path)),
+    "Loading does not write defaults"
+  );
+});
+
+add_task(async function test_load_existing_invalid_file_preserves_bytes() {
+  const missingName = await IOUtils.readJSON(
+    do_get_file("test_taskbarTabs.json").path
+  );
+  delete missingName.taskbarTabs[0].name;
+  for (const contents of [
+    "{broken JSON",
+    "null",
+    "false",
+    "0",
+    '""',
+    "[]",
+    "{}",
+    JSON.stringify({ version: 1, taskbarTabs: [] }),
+    JSON.stringify({ version: 3, taskbarTabs: [] }),
+    JSON.stringify(missingName),
+  ]) {
+    const file = testFile();
+    await IOUtils.writeUTF8(file.path, contents);
+    await Assert.rejects(
+      new TaskbarTabsRegistryStorage(file).load(),
+      undefined,
+      "Existing invalid registry data cannot initialize an empty registry"
+    );
+    Assert.equal(
+      await IOUtils.readUTF8(file.path),
+      contents,
+      "The original registry bytes remain available for recovery"
+    );
+  }
+});
+
+add_task(async function test_load_unreadable_path_rejects() {
+  const directory = testFile();
+  await IOUtils.makeDirectory(directory.path);
+  await Assert.rejects(
+    new TaskbarTabsRegistryStorage(directory).load(),
+    undefined,
+    "An unreadable path cannot initialize an empty registry"
+  );
+  Assert.equal(
+    (await IOUtils.stat(directory.path)).type,
+    "directory",
+    "The existing path is preserved"
+  );
+});
+
+add_task(async function test_failed_atomic_save_preserves_registry() {
+  const file = testFile();
+  await IOUtils.copy(do_get_file("test_taskbarTabs.json").path, file.path);
+  const original = await IOUtils.readUTF8(file.path);
+  const storage = new TaskbarTabsRegistryStorage(file);
+  const registry = await storage.load();
+  const taskbarTab = registry.getTaskbarTab(
+    registry.toJSON().taskbarTabs[0].id
+  );
+  const temporaryPath = `${file.path}.tmp`;
+  await IOUtils.makeDirectory(temporaryPath);
+
+  try {
+    registry.patchTaskbarTab(taskbarTab, {
+      desktopEntryId: "org.mozilla.firefox.webapp-replacement",
+    });
+    await storage.save(registry);
+    Assert.equal(
+      await IOUtils.readUTF8(file.path),
+      original,
+      "A failed temporary write preserves the previous registry bytes"
+    );
+
+    if (await IOUtils.exists(temporaryPath)) {
+      await IOUtils.remove(temporaryPath, { recursive: true });
+    }
+    await storage.save(registry);
+    Assert.equal(
+      (await IOUtils.readJSON(file.path)).taskbarTabs[0].desktopEntryId,
+      "org.mozilla.firefox.webapp-replacement",
+      "The save queue can recover after a temporary write failure"
+    );
+  } finally {
+    if (await IOUtils.exists(temporaryPath)) {
+      await IOUtils.remove(temporaryPath, { recursive: true });
+    }
+  }
+});

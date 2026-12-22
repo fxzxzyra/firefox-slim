@@ -75,10 +75,6 @@ add_setup(async () => {
       ["browser.urlbar.trending.requireSearchMode", false],
       ["browser.urlbar.suggest.recentsearches", true],
       ["browser.urlbar.recentsearches.featureGate", true],
-      [
-        "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features",
-        false,
-      ],
     ],
   });
 

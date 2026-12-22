@@ -176,8 +176,7 @@ add_task(async function test_window_class() {
 });
 
 /**
- * Asserts that aWindow has the expected AUMID (on Windows) or 'windowclass' (on
- * Linux) for aTaskbarTab.
+ * Asserts that aWindow has the expected application window class for aTaskbarTab.
  *
  * @param {TaskbarTab} aTaskbarTab - The expected taskbar tab for the window.
  * @param {DOMWindow} aWindow - The window itself.
@@ -185,7 +184,7 @@ add_task(async function test_window_class() {
 function checkWindowAssociatedApp(aTaskbarTab, aWindow) {
   is(
     aWindow.document.documentElement.getAttribute("windowclass"),
-    TaskbarTabsUtils._determineNewDesktopEntryName(aTaskbarTab.id),
+    TaskbarTabsUtils.getNewDesktopEntryId(aTaskbarTab.id),
     "The window class should match the current GLib app name."
   );
 }
@@ -196,9 +195,9 @@ add_task(async function testLinuxWindowClassRestores() {
   let altURI = Services.io.newURI("https://example.org/"); // vs. example.com
   let taskbarTab = createTaskbarTab(registry, altURI, 0);
 
-  async function captureWindowClass(aShortcutRelativePath) {
+  async function captureWindowClass(aDesktopEntryId) {
     registry.patchTaskbarTab(taskbarTab, {
-      shortcutRelativePath: aShortcutRelativePath,
+      desktopEntryId: aDesktopEntryId,
     });
     let win = await wm.openWindow(taskbarTab);
     let windowClass = win.document.documentElement.getAttribute("windowclass");
@@ -220,19 +219,14 @@ add_task(async function testLinuxWindowClassRestores() {
   }
 
   is(
-    await captureWindowClass("some.other.thing.entirely.desktop"),
+    await captureWindowClass("some.other.thing.entirely"),
     "some.other.thing.entirely",
-    "The value in shortcutRelativePath should be used with the extension removed."
+    "The window class should use the stored desktop entry ID."
   );
   is(
-    await captureWindowClass("another.odd.thing.desktop"),
+    await captureWindowClass("another.odd.thing"),
     "another.odd.thing",
-    "Gracefully handles the relative path missing a .desktop extension."
-  );
-  is(
-    await captureWindowClass("oops/directory/name/thing.goes.here.desktop"),
-    "thing.goes.here",
-    "If for some reason it's in a subdirectory, only the basename is used."
+    "A different desktop entry retains its own window class."
   );
 
   registry.removeTaskbarTab(taskbarTab);

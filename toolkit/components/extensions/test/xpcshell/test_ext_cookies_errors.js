@@ -84,14 +84,7 @@ add_task(async function test_error_messages() {
       "cookies.getAll cannot read private cookies without permission"
     );
 
-    // On Android, any firefox-container-... is treated as valid, so it doesn't
-    // result in an error. However, because the test extension does not have
-    // any host permissions, it will fail with an error any way (but a
-    // different one than expected).
-    // TODO bug 1743616: Fix implementation and this test.
-    const kErrorInvalidContainer = navigator.userAgent.includes("Android")
-      ? /Permission denied to set cookie/
-      : `Invalid cookie store id: "firefox-container-99"`;
+    const kErrorInvalidContainer = `Invalid cookie store id: "firefox-container-99"`;
 
     // Invalid storeId.
     await browser.test.assertRejects(

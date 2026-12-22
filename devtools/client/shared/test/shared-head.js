@@ -44,12 +44,7 @@ async function resetPreferencesModifiedDuringTest() {
   }
 
   // Cleanup some generic Firefox preferences set indirectly by tests.
-  for (const pref of [
-    "extensions.ui.lastCategory",
-    "sidebar.old-sidebar.has-used",
-  ]) {
-    Services.prefs.clearUserPref(pref);
-  }
+  Services.prefs.clearUserPref("extensions.ui.lastCategory");
 }
 
 const isMochitest = "gTestPath" in this;

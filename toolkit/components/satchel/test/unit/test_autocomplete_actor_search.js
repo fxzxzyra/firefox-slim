@@ -400,3 +400,123 @@ add_task(async function deleting_history_preserves_the_current_popup_flow() {
     fixture.parent.closePopup();
   }
 });
+
+add_task(function insecure_password_fields_keep_their_security_warning() {
+  const { isInsecurePasswordField } = ChromeUtils.importESModule(
+    "resource://gre/modules/FormSecurity.sys.mjs"
+  );
+  const cases = [
+    { name: "secure page", secure: true, expected: false },
+    { name: "HTTP page", secure: false, expected: true },
+    {
+      name: "HTTP submission",
+      secure: true,
+      action: "http://example.com/",
+      expected: true,
+    },
+    {
+      name: "HTTPS submission",
+      secure: true,
+      action: "https://example.com/",
+      expected: false,
+    },
+    {
+      name: "loopback submission",
+      secure: true,
+      action: "http://127.0.0.1/",
+      expected: false,
+    },
+    { name: "ordinary input", secure: false, password: false, expected: false },
+    {
+      name: "local device",
+      secure: false,
+      source: "http://192.168.1.1/",
+      topLocal: true,
+      expected: false,
+    },
+    {
+      name: "local frame in public page",
+      secure: false,
+      source: "http://192.168.1.1/",
+      topLocal: false,
+      expected: true,
+    },
+    {
+      name: "local submission",
+      secure: false,
+      source: "http://192.168.1.1/",
+      topLocal: true,
+      action: "http://192.168.1.2/",
+      expected: false,
+    },
+    {
+      name: "local page submitting publicly",
+      secure: false,
+      source: "http://192.168.1.1/",
+      topLocal: true,
+      action: "http://example.com/",
+      expected: true,
+    },
+  ];
+  const actor = new FormHistoryChild();
+  Services.prefs.setBoolPref("browser.formfill.enable", false);
+  Services.prefs.setBoolPref(
+    "security.insecure_field_warning.ignore_local_ip_address",
+    true
+  );
+  try {
+    for (const test of cases) {
+      const input = {
+        name: "password",
+        type: test.password === false ? "text" : "password",
+        value: "user-password",
+        hasBeenTypePassword: test.password !== false,
+        autocomplete: "off",
+        maxLength: -1,
+        nodePrincipal: Services.scriptSecurityManager.createContentPrincipal(
+          Services.io.newURI(test.source || "https://example.com/"),
+          {}
+        ),
+        documentGlobal: {
+          isSecureContext: test.secure,
+          windowGlobalChild: {
+            windowContext: { topWindowContext: { isLocalIP: !!test.topLocal } },
+          },
+        },
+        form: test.action ? { action: test.action } : null,
+      };
+      Assert.equal(isInsecurePasswordField(input), test.expected, test.name);
+      if (input.hasBeenTypePassword) {
+        Assert.ok(actor.shouldSearchForAutoComplete(input), test.name);
+      }
+      const result = actor.searchResultToAutoCompleteResult("", input, null);
+      Assert.equal(result.matchCount, test.expected ? 1 : 0, test.name);
+      if (test.expected) {
+        Assert.equal(result.getStyleAt(0), "insecureWarning");
+        Assert.equal(result.getFinalCompleteValueAt(0), "");
+        Assert.ok(!result.isRemovableAt(0));
+      }
+      Assert.equal(input.value, "user-password");
+    }
+    Services.prefs.setBoolPref(
+      "security.insecure_field_warning.ignore_local_ip_address",
+      false
+    );
+    Assert.ok(
+      isInsecurePasswordField({
+        hasBeenTypePassword: true,
+        nodePrincipal: Services.scriptSecurityManager.createContentPrincipal(
+          Services.io.newURI("http://192.168.1.1/"),
+          {}
+        ),
+        documentGlobal: { isSecureContext: false },
+      }),
+      "Local-device exemption remains user-configurable"
+    );
+  } finally {
+    Services.prefs.clearUserPref("browser.formfill.enable");
+    Services.prefs.clearUserPref(
+      "security.insecure_field_warning.ignore_local_ip_address"
+    );
+  }
+});

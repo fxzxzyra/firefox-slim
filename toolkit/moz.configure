@@ -338,142 +338,47 @@ set_config("MOZ_WEBMIDI_MIDIR_IMPL", midir_support)
 
 # Enable various cubeb backends
 # ==============================================================
-@depends(target)
-def audio_backends_default(target):
-    if target.os == "Android":
-        return (
-            "aaudio",
-            "opensl",
-        )
-    elif target.os in ("DragonFly", "FreeBSD", "SunOS"):
-        return ("oss",)
-    elif target.os == "OpenBSD":
-        return ("sndio",)
-    elif target.kernel == "Darwin":
-        return ("audiounit",)
-    elif target.os == "NetBSD":
-        return ("sunaudio",)
-    elif target.os == "SunOS":
-        return ("sunaudio",)
-    elif target.os == "WINNT":
-        return ("wasapi",)
-    else:
-        return ("pulseaudio",)
-
-
 option(
     "--enable-audio-backends",
     nargs="+",
-    choices=(
-        "aaudio",
-        "alsa",
-        "audiounit",
-        "jack",
-        "opensl",
-        "oss",
-        "pulseaudio",
-        "sndio",
-        "sunaudio",
-        "wasapi",
-    ),
-    default=audio_backends_default,
+    choices=("alsa", "jack", "oss", "pulseaudio", "sndio"),
+    default=("pulseaudio",),
     help="{Enable|Disable} various cubeb backends",
 )
 
 
-@depends("--enable-audio-backends", target)
-def imply_aaudio(values, target):
-    if any("aaudio" in value for value in values) and target.os != "Android":
-        die("Cannot enable AAudio on %s", target.os)
-    return any("aaudio" in value for value in values) or None
-
-
-@depends("--enable-audio-backends", target)
-def imply_alsa(values, target):
-    if (
-        any("alsa" in value for value in values)
-        and target.kernel != "Linux"
-        and target.os != "FreeBSD"
-    ):
-        die("Cannot enable ALSA on %s", target.os)
-    return any("alsa" in value for value in values) or None
-
-
-@depends("--enable-audio-backends", target)
-def imply_audiounit(values, target):
-    if any("audiounit" in value for value in values) and target.kernel != "Darwin":
-        die("Cannot enable AudioUnit on %s", target.os)
-    return any("audiounit" in value for value in values) or None
+@depends("--enable-audio-backends")
+def imply_alsa(values):
+    return "alsa" in values or None
 
 
 @depends("--enable-audio-backends")
 def imply_jack(values):
-    return any("jack" in value for value in values) or None
+    return "jack" in values or None
 
 
-@depends("--enable-audio-backends", target)
-def imply_opensl(values, target):
-    if any("opensl" in value for value in values) and target.os != "Android":
-        die("Cannot enable OpenSL on %s", target.os)
-    return any("opensl" in value for value in values) or None
+@depends("--enable-audio-backends")
+def imply_oss(values):
+    return "oss" in values or None
 
 
-@depends("--enable-audio-backends", target)
-def imply_oss(values, target):
-    if any("oss" in value for value in values) and (
-        target.os in ("Android", "OSX", "iOS", "WINNT")
-    ):
-        die("Cannot enable OSS on %s", target.os)
-    return any("oss" in value for value in values) or None
+@depends("--enable-audio-backends")
+def imply_pulseaudio(values):
+    return "pulseaudio" in values or None
 
 
-@depends("--enable-audio-backends", target)
-def imply_pulseaudio(values, target):
-    if any("pulseaudio" in value for value in values) and (
-        target.os in ("Android", "OSX", "iOS", "WINNT")
-    ):
-        die("Cannot enable PulseAudio on %s", target.os)
-    return any("pulseaudio" in value for value in values) or None
+@depends("--enable-audio-backends")
+def imply_sndio(values):
+    return "sndio" in values or None
 
-
-@depends("--enable-audio-backends", target)
-def imply_sndio(values, target):
-    if any("sndio" in value for value in values) and (
-        target.os in ("Android", "OSX", "iOS", "WINNT")
-    ):
-        die("Cannot enable sndio on %s", target.os)
-    return any("sndio" in value for value in values) or None
-
-
-@depends("--enable-audio-backends", target)
-def imply_sunaudio(values, target):
-    if any("sunaudio" in value for value in values) and (
-        target.os != "NetBSD" and target.os != "SunOS"
-    ):
-        die("Cannot enable sunaudio on %s", target.os)
-    return any("sunaudio" in value for value in values) or None
-
-
-@depends("--enable-audio-backends", target)
-def imply_wasapi(values, target):
-    if any("wasapi" in value for value in values) and target.os != "WINNT":
-        die("Cannot enable WASAPI on %s", target.os)
-    return any("wasapi" in value for value in values) or None
-
-
-set_config("MOZ_AAUDIO", imply_aaudio, when="--enable-audio-backends")
 
 imply_option(
     "--enable-alsa", imply_alsa, reason="--enable-audio-backends", when=use_pkg_config
 )
 
-set_config("MOZ_AUDIOUNIT_RUST", imply_audiounit, when="--enable-audio-backends")
-
 imply_option(
     "--enable-jack", imply_jack, reason="--enable-audio-backends", when=use_pkg_config
 )
-
-set_config("MOZ_OPENSL", imply_opensl, when="--enable-audio-backends")
 
 set_config("MOZ_OSS", imply_oss, when="--enable-audio-backends")
 
@@ -487,10 +392,6 @@ imply_option(
 imply_option(
     "--enable-sndio", imply_sndio, reason="--enable-audio-backends", when=use_pkg_config
 )
-
-set_config("MOZ_SUNAUDIO", imply_sunaudio, when="--enable-audio-backends")
-
-set_config("MOZ_WASAPI", imply_wasapi, when="--enable-audio-backends")
 
 # ALSA cubeb backend
 # ==============================================================

@@ -581,7 +581,7 @@ extensions.data:
         description: Count of items larger than QUOTA_BYTES_PER_ITEM.
         type: quantity
       backend:
-        description: Backend engine used, currently either "kinto" or "rust"
+        description: Backend engine used ("rust").
         type: string
     expires: 181
 

@@ -5,7 +5,7 @@ http://creativecommons.org/publicdomain/zero/1.0/ */
 
 // This file tests the interaction between calls to TaskbarTabs.sys.mjs and the
 // underlying pinTaskbarTab call. If your test is testing pinTaskbarTab itself,
-// please use test_taskbarTabs_pin[Platform].js instead.
+// please use test_taskbarTabs_pinLinux.js instead.
 
 ChromeUtils.defineESModuleGetters(this, {
   sinon: "resource://testing-common/Sinon.sys.mjs",
@@ -17,7 +17,7 @@ ChromeUtils.defineESModuleGetters(this, {
 const BASE_URL = "https://example.com/";
 
 const gPinStub = sinon.stub(TaskbarTabsPin, "pinTaskbarTab").callsFake(() => ({
-  shortcut: "shortcut relative path",
+  desktopEntryId: "org.mozilla.firefox.webapp-test",
   rejected: false,
 }));
 const gUnpinStub = sinon.stub(TaskbarTabsPin, "unpinTaskbarTab");
@@ -94,7 +94,7 @@ add_task(async function test_findOrCreateTaskbarTabEnsurePin() {
   await TaskbarTabs.removeTaskbarTab(result1.taskbarTab.id);
 });
 
-add_task(async function test_shortcutRelativePathIsUpdated() {
+add_task(async function test_desktopEntryIdIsUpdated() {
   let sandbox = sinon.createSandbox();
   let patchStub = sandbox.stub(
     TaskbarTabsRegistry.prototype,
@@ -111,8 +111,8 @@ add_task(async function test_shortcutRelativePathIsUpdated() {
   );
   Assert.deepEqual(
     patchStub.firstCall.args[1],
-    { shortcutRelativePath: "shortcut relative path" },
-    "The return value from pinTaskbarTab was used as the shortcutRelativePath"
+    { desktopEntryId: "org.mozilla.firefox.webapp-test" },
+    "The return value from pinTaskbarTab was used as the desktopEntryId"
   );
   await TaskbarTabs.removeTaskbarTab(taskbarTab.id);
 
@@ -129,8 +129,8 @@ add_task(async function test_shortcutRelativePathIsUpdated() {
     );
     Assert.deepEqual(
       patchStub.firstCall.args[1],
-      { shortcutRelativePath: "shortcut relative path" },
-      "The return value from pinTaskbarTab was used as the shortcutRelativePath"
+      { desktopEntryId: "org.mozilla.firefox.webapp-test" },
+      "The return value from pinTaskbarTab was used as the desktopEntryId"
     );
     await BrowserTestUtils.closeWindow(move.window);
     await TaskbarTabs.removeTaskbarTab(move.taskbarTab.id);
@@ -144,7 +144,7 @@ add_task(async function test_findOrCreateTaskbarTabPinResult() {
   let result = await TaskbarTabs.findOrCreateTaskbarTab(uri, 0);
   Assert.deepEqual(
     await result.pin,
-    { shortcut: "shortcut relative path", rejected: false },
+    { desktopEntryId: "org.mozilla.firefox.webapp-test", rejected: false },
     "The pin outcome is returned for an accepted pin"
   );
 
@@ -157,7 +157,7 @@ add_task(async function test_findOrCreateTaskbarTabPinResult() {
   await TaskbarTabs.removeTaskbarTab(result.taskbarTab.id);
 
   gPinStub.callsFake(() => ({
-    shortcut: "shortcut relative path",
+    desktopEntryId: "org.mozilla.firefox.webapp-test",
     rejected: true,
   }));
   result = await TaskbarTabs.findOrCreateTaskbarTab(uri, 0);
@@ -170,7 +170,7 @@ add_task(async function test_findOrCreateTaskbarTabPinResult() {
   await TaskbarTabs.removeTaskbarTab(result.taskbarTab.id);
 
   gPinStub.callsFake(() => ({
-    shortcut: "shortcut relative path",
+    desktopEntryId: "org.mozilla.firefox.webapp-test",
     rejected: false,
   }));
 });

@@ -113,9 +113,9 @@ async function testUnpinMetricCustom(aDeleteResult, aDeleteMessage = null) {
 
   const taskbarTab = createTaskbarTab(gRegistry, PARSED_URL, 0);
   gShortcutPinResult = null;
-  const { shortcut } = await TaskbarTabsPin.pinTaskbarTab(taskbarTab);
+  const { desktopEntryId } = await TaskbarTabsPin.pinTaskbarTab(taskbarTab);
   gRegistry.patchTaskbarTab(taskbarTab, {
-    shortcutRelativePath: shortcut,
+    desktopEntryId,
   });
 
   gShortcutDeleteResult = aDeleteResult;

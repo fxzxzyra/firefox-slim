@@ -8,6 +8,7 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   FormHistory: "resource://gre/modules/FormHistory.sys.mjs",
+  isInsecurePasswordField: "resource://gre/modules/FormSecurity.sys.mjs",
   FormHistoryAutoCompleteResult:
     "resource://gre/modules/FormHistoryAutoComplete.sys.mjs",
 
@@ -27,6 +28,12 @@ XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
   "gEnabled",
   "browser.formfill.enable"
+);
+
+ChromeUtils.defineLazyGetter(
+  lazy,
+  "l10n",
+  () => new Localization(["toolkit/main-window/autocomplete.ftl"], true)
 );
 
 function log(message) {
@@ -175,7 +182,10 @@ export class FormHistoryChild extends JSWindowActorChild {
    * @returns {boolean} true if we shold search for autocomplete entries
    */
   shouldSearchForAutoComplete(input) {
-    if (input.getAutocompleteInfo?.()?.credentialType === "webauthn") {
+    if (
+      input.hasBeenTypePassword ||
+      input.getAutocompleteInfo?.()?.credentialType === "webauthn"
+    ) {
       return true;
     }
     if (!lazy.gEnabled) {
@@ -215,7 +225,16 @@ export class FormHistoryChild extends JSWindowActorChild {
       searchString
     );
 
-    acResult.fixedEntries = this.getDataListSuggestions(input);
+    const fixedEntries = this.getDataListSuggestions(input);
+    if (lazy.isInsecurePasswordField(input)) {
+      fixedEntries.unshift({
+        style: "insecureWarning",
+        value: "",
+        label: lazy.l10n.formatValueSync("autocomplete-insecure-login-warning"),
+        image: "chrome://global/skin/icons/security-broken.svg",
+      });
+    }
+    acResult.fixedEntries = fixedEntries;
     if (!records) {
       return acResult;
     }

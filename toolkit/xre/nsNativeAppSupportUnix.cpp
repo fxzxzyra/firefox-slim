@@ -455,8 +455,21 @@ nsNativeAppSupportUnix::Start(bool* aRetVal) {
   // We don't want child processes to use the same ID
   unsetenv("DESKTOP_AUTOSTART_ID");
 
+  nsAutoCString path;
   char* client_id = nullptr;
   if (!sm_disable) {
+    nsCOMPtr<nsIFile> executablePath;
+    bool persistent;
+    nsresult rv = gDirServiceProvider->GetFile(XRE_EXECUTABLE_FILE, &persistent,
+                                               getter_AddRefs(executablePath));
+    if (NS_FAILED(rv)) {
+      return rv;
+    }
+    rv = executablePath->GetNativePath(path);
+    if (NS_FAILED(rv)) {
+      return rv;
+    }
+
     PRLibrary* iceLib = PR_LoadLibrary("libICE.so.6");
     if (!iceLib) {
       return NS_OK;
@@ -548,49 +561,6 @@ nsNativeAppSupportUnix::Start(bool* aRetVal) {
   gdk_x11_set_sm_client_id(client_id);
 
   // Set SM Properties
-  // SmCloneCommand, SmProgram, SmRestartCommand, SmUserID are required
-  // properties so must be set, and must have a sensible fallback value.
-
-  // Determine executable path to use for XSMP session restore
-
-  // Is there a request to suppress default binary launcher?
-  nsAutoCString path(getenv("MOZ_APP_LAUNCHER"));
-
-  if (path.IsEmpty()) {
-    NS_ASSERTION(gDirServiceProvider,
-                 "gDirServiceProvider is NULL! This shouldn't happen!");
-    nsCOMPtr<nsIFile> executablePath;
-    nsresult rv;
-
-    bool dummy;
-    rv = gDirServiceProvider->GetFile(XRE_EXECUTABLE_FILE, &dummy,
-                                      getter_AddRefs(executablePath));
-
-    if (NS_SUCCEEDED(rv)) {
-      // Strip off the -bin suffix to get the shell script we should run; this
-      // is what Breakpad does
-      nsAutoCString leafName;
-      rv = executablePath->GetNativeLeafName(leafName);
-      if (NS_SUCCEEDED(rv) && StringEndsWith(leafName, "-bin"_ns)) {
-        leafName.SetLength(leafName.Length() - strlen("-bin"));
-        executablePath->SetNativeLeafName(leafName);
-      }
-
-      executablePath->GetNativePath(path);
-    }
-  }
-
-  if (path.IsEmpty()) {
-    // can't determine executable path. Best fallback is name from
-    // application.ini but it might not resolve to the same executable at
-    // launch time.
-    path = gAppData->name;  // will always be set
-    ToLowerCase(path);
-    MOZ_LOG(sMozSMLog, LogLevel::Warning,
-            ("Could not determine executable path. Falling back to %s.",
-             path.get()));
-  }
-
   SmProp propRestart, propClone, propProgram, propUser, *props[4];
   SmPropValue valsRestart[3], valsClone[1], valsProgram[1], valsUser[1];
   int n = 0;

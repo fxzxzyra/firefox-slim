@@ -163,16 +163,10 @@ var gMenuBuilder = {
           false
         );
         if (!nextSibling) {
-          // The extension menu should be rendered at the top. If we use
-          // a navigation group (on non-macOS), the extension menu should
-          // come after that to avoid styling issues.
-          if (AppConstants.platform == "macosx") {
-            nextSibling = this.xulMenu.firstElementChild;
-          } else {
-            nextSibling = this.xulMenu.querySelector(
-              ":scope > #context-sep-navigation + *"
-            );
-          }
+          // Place the extension menu after the navigation group to avoid styling issues.
+          nextSibling = this.xulMenu.querySelector(
+            ":scope > #context-sep-navigation + *"
+          );
         }
         if (
           rootElements.length &&
@@ -255,7 +249,6 @@ var gMenuBuilder = {
       children.length === 1 &&
       maxCount === 1 &&
       forceManifestIcons &&
-      AppConstants.platform === "linux" &&
       children[0].getAttribute("type") === "checkbox"
     ) {
       // Keep single checkbox items in the submenu on Linux since

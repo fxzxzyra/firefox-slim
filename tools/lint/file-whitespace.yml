@@ -45,7 +45,6 @@ file-whitespace:
         - dom/serializers/tests
         - dom/svg/crashtests
         - dom/svg/test
-        - dom/webauthn/winwebauthn/webauthn.h
         - dom/tests/mochitest
         - dom/xml/crashtests
         - dom/xml/test

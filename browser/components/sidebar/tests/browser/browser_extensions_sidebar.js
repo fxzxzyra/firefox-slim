@@ -11,11 +11,14 @@ const { AddonTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/AddonTestUtils.sys.mjs"
 );
 
+AddonTestUtils.initMochitest(this);
+
 add_setup(() =>
   SpecialPowers.pushPrefEnv({
     set: [
       ["layout.css.devPixelsPerPx", 1],
       ["sidebar.visibility", "hide-on-close"],
+      ["sidebar.extensions.unpinned", ""],
     ],
   })
 );
@@ -215,19 +218,21 @@ add_task(async function test_open_new_private_window_after_install() {
     "Extension is hidden in private browser window."
   );
 
-  is(
-    Services.prefs.getStringPref("sidebar.installed.extensions"),
-    extension.id,
-    "Extension has been added to the installed extensions preference"
+  ok(
+    SidebarController.getExtensions().some(
+      panel => panel.extensionId === extension.id
+    ),
+    "The extension panel remains registered"
   );
 
   // Test removing an extension
   await extension.unload();
 
-  is(
-    Services.prefs.getStringPref("sidebar.installed.extensions"),
-    "",
-    "Installed extensions pref has been cleared"
+  ok(
+    !SidebarController.getExtensions().some(
+      panel => panel.extensionId === extension.id
+    ),
+    "The uninstalled extension has no registered panel"
   );
 
   const newWin = await BrowserTestUtils.openNewBrowserWindow();
@@ -247,9 +252,13 @@ add_task(async function test_open_new_private_window_after_install() {
   );
 
   is(
-    Services.prefs.getStringPref("sidebar.main.tools").split(",").sort().join(),
-    "bookmarks,history,opentabs",
-    "Extension is not in the main tools pref"
+    Services.prefs
+      .getStringPref("sidebar.extensions.unpinned")
+      .split(",")
+      .sort()
+      .join(),
+    "",
+    "Extension has no pinned launcher entry"
   );
 
   await BrowserTestUtils.closeWindow(newWin);
@@ -282,10 +291,11 @@ add_task(async function test_customize_sidebar_extensions() {
     "The button for the extension entrypoint is in the launcher and input checked."
   );
 
-  is(
-    Services.prefs.getStringPref("sidebar.installed.extensions"),
-    extension.id,
-    "Extension has been added to the installed extensions preference"
+  ok(
+    SidebarController.getExtensions().some(
+      panel => panel.extensionId === extension.id
+    ),
+    "The extension panel remains registered"
   );
 
   // Default icon and title matches.
@@ -304,9 +314,13 @@ add_task(async function test_customize_sidebar_extensions() {
   );
 
   is(
-    Services.prefs.getStringPref("sidebar.main.tools").split(",").sort().join(),
-    "bookmarks,history,opentabs",
-    "Extension is not in the main tools pref"
+    Services.prefs
+      .getStringPref("sidebar.extensions.unpinned")
+      .split(",")
+      .sort()
+      .join(),
+    extension.id,
+    "Extension has no pinned launcher entry"
   );
   // Test reloading an extension
   let readyPromise = AddonTestUtils.promiseWebExtensionStartup(extension.id);
@@ -321,16 +335,21 @@ add_task(async function test_customize_sidebar_extensions() {
     "Extension is still removed from the sidebar."
   );
 
-  is(
-    Services.prefs.getStringPref("sidebar.installed.extensions"),
-    extension.id,
-    "Extension is still in the installed extensions preference"
+  ok(
+    SidebarController.getExtensions().some(
+      panel => panel.extensionId === extension.id
+    ),
+    "The extension panel remains registered"
   );
 
   is(
-    Services.prefs.getStringPref("sidebar.main.tools").split(",").sort().join(),
-    "bookmarks,history,opentabs",
-    "Extension is still not in the main tools pref"
+    Services.prefs
+      .getStringPref("sidebar.extensions.unpinned")
+      .split(",")
+      .sort()
+      .join(),
+    extension.id,
+    "Extension remains unpinned"
   );
 
   await extension.unload();
@@ -516,4 +535,80 @@ add_task(async function test_extension_panel_load() {
   SidebarController.hide();
   await extension.unload();
   await launcher.updateComplete;
+});
+
+add_task(async function test_upgrades_preserve_sidebar_pin_choices() {
+  const id = "sidebar-upgrade-pin@example.test";
+  await SidebarTestUtils.ensureLauncherVisible(window);
+  const sidebar = SidebarController.sidebarMain;
+  const panelForExtension = () =>
+    SidebarController.getExtensions().find(panel => panel.extensionId === id);
+  const hasLauncherButton = () =>
+    [...sidebar.extensionButtons].some(
+      button => button.getAttribute("extensionId") === id
+    );
+
+  async function installVersion(version, withSidebar) {
+    const manifest = {
+      manifest_version: 2,
+      name: "Sidebar upgrade test",
+      version,
+      browser_specific_settings: { gecko: { id } },
+    };
+    if (withSidebar) {
+      manifest.sidebar_action = {
+        default_panel: "sidebar.html",
+        open_at_install: false,
+      };
+    }
+    const xpi = AddonTestUtils.createTempWebExtensionFile({
+      manifest,
+      files: { "sidebar.html": "<!doctype html><title>Sidebar</title>" },
+    });
+    const [extension] = await Promise.all([
+      AddonTestUtils.promiseWebExtensionStartup(id),
+      AddonManager.installTemporaryAddon(xpi),
+    ]);
+    await TestUtils.waitForCondition(
+      () => !!panelForExtension() === withSidebar,
+      "The registered panel follows the upgraded manifest"
+    );
+    await sidebar.updateComplete;
+    return extension;
+  }
+
+  try {
+    await installVersion("1.0", false);
+    const extension = await installVersion("2.0", true);
+    is(
+      extension.startupReason,
+      "ADDON_UPGRADE",
+      "Sidebar was added by an upgrade"
+    );
+    await TestUtils.waitForCondition(
+      hasLauncherButton,
+      "A newly introduced extension panel starts pinned"
+    );
+
+    SidebarController.toggleExtensionPin(panelForExtension().commandID);
+    await TestUtils.waitForCondition(
+      () => !hasLauncherButton(),
+      "The user can unpin the new extension panel"
+    );
+
+    await installVersion("3.0", false);
+    await installVersion("4.0", true);
+    ok(panelForExtension(), "The restored panel remains available");
+    ok(!hasLauncherButton(), "Restoring the panel preserves the unpin choice");
+    ok(
+      Services.prefs
+        .getStringPref("sidebar.extensions.unpinned")
+        .split(",")
+        .includes(id),
+      "The unpin choice survives upgrades without sidebar_action"
+    );
+  } finally {
+    const addon = await AddonManager.getAddonByID(id);
+    await addon?.uninstall();
+  }
 });

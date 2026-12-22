@@ -56,8 +56,6 @@ add_task(async function test_browser_settings() {
         return;
       }
 
-      // set and setNoOp
-
       // Don't add more than one listner per apiName.  We leave the
       // listener to ensure we do not get more calls than we expect.
       if (!listeners.has(apiName)) {
@@ -70,13 +68,9 @@ add_task(async function test_browser_settings() {
         listeners.add(apiName);
       }
       let result = await apiObj.set({ value });
-      if (msg === "set") {
-        browser.test.assertTrue(result, "set returns true.");
-        browser.test.sendMessage("settingData", await apiObj.get({}));
-      } else {
-        browser.test.assertFalse(result, "set returns false for a no-op.");
-        browser.test.sendMessage("no-op set");
-      }
+
+      browser.test.assertTrue(result, "set returns true.");
+      browser.test.sendMessage("settingData", await apiObj.get({}));
     });
   }
 
@@ -132,18 +126,6 @@ add_task(async function test_browser_settings() {
     }
   }
 
-  async function testNoOpSetting(setting, value, expected) {
-    extension.sendMessage("setNoOp", setting, value);
-    await extension.awaitMessage("no-op set");
-    for (let pref in expected) {
-      equal(
-        Preferences.get(pref),
-        expected[pref],
-        `${pref} set correctly for ${value}`
-      );
-    }
-  }
-
   await testSetting("cacheEnabled", false, {
     "browser.cache.disk.enable": false,
     "browser.cache.memory.enable": false,
@@ -177,36 +159,20 @@ add_task(async function test_browser_settings() {
         : PERM_UNKNOWN_ACTION,
   });
 
-  // This setting is a no-op on Android.
-  if (AppConstants.platform === "android") {
-    await testNoOpSetting("contextMenuShowEvent", "mouseup", {
-      "ui.context_menus.after_mouseup": false,
-    });
-  } else {
-    await testSetting("contextMenuShowEvent", "mouseup", {
-      "ui.context_menus.after_mouseup": true,
-    });
-  }
+  await testSetting("contextMenuShowEvent", "mouseup", {
+    "ui.context_menus.after_mouseup": true,
+  });
 
-  // "mousedown" is also a no-op on Windows.
-  if (["android", "win"].includes(AppConstants.platform)) {
-    await testNoOpSetting("contextMenuShowEvent", "mousedown", {
-      "ui.context_menus.after_mouseup": AppConstants.platform === "win",
-    });
-  } else {
-    await testSetting("contextMenuShowEvent", "mousedown", {
-      "ui.context_menus.after_mouseup": false,
-    });
-  }
+  await testSetting("contextMenuShowEvent", "mousedown", {
+    "ui.context_menus.after_mouseup": false,
+  });
 
-  if (AppConstants.platform !== "android") {
-    await testSetting("closeTabsByDoubleClick", true, {
-      "browser.tabs.closeTabByDblclick": true,
-    });
-    await testSetting("closeTabsByDoubleClick", false, {
-      "browser.tabs.closeTabByDblclick": false,
-    });
-  }
+  await testSetting("closeTabsByDoubleClick", true, {
+    "browser.tabs.closeTabByDblclick": true,
+  });
+  await testSetting("closeTabsByDoubleClick", false, {
+    "browser.tabs.closeTabByDblclick": false,
+  });
 
   extension.sendMessage("get", "ftpProtocolEnabled");
   let data = await extension.awaitMessage("settingData");
@@ -316,15 +282,13 @@ add_task(async function test_browser_settings() {
     "gfx.webrender.compositor": true,
   });
 
-  if (AppConstants.platform !== "android") {
-    await testSetting("verticalTabs", false, {
-      "sidebar.verticalTabs": false,
-    });
+  await testSetting("verticalTabs", false, {
+    "sidebar.verticalTabs": false,
+  });
 
-    await testSetting("verticalTabs", true, {
-      "sidebar.verticalTabs": true,
-    });
-  }
+  await testSetting("verticalTabs", true, {
+    "sidebar.verticalTabs": true,
+  });
 
   await extension.unload();
   await promiseShutdownManager();
@@ -396,69 +360,6 @@ add_task(async function test_bad_value() {
       browser.browserSettings.verticalTabs.set({ value: "bad" }),
       /bad is not a valid value for verticalTabs/,
       "verticalTabs.set rejects with an invalid value."
-    );
-
-    browser.test.sendMessage("done");
-  }
-
-  let extension = ExtensionTestUtils.loadExtension({
-    background,
-    manifest: {
-      permissions: ["browserSettings"],
-    },
-  });
-
-  await extension.startup();
-  await extension.awaitMessage("done");
-  await extension.unload();
-});
-
-add_task(async function test_bad_value_android() {
-  if (AppConstants.platform !== "android") {
-    return;
-  }
-
-  async function background() {
-    await browser.test.assertRejects(
-      browser.browserSettings.closeTabsByDoubleClick.set({ value: true }),
-      /android is not a supported platform for the closeTabsByDoubleClick setting/,
-      "closeTabsByDoubleClick.set rejects on Android."
-    );
-
-    await browser.test.assertRejects(
-      browser.browserSettings.closeTabsByDoubleClick.get({}),
-      /android is not a supported platform for the closeTabsByDoubleClick setting/,
-      "closeTabsByDoubleClick.get rejects on Android."
-    );
-
-    await browser.test.assertRejects(
-      browser.browserSettings.closeTabsByDoubleClick.clear({}),
-      /android is not a supported platform for the closeTabsByDoubleClick setting/,
-      "closeTabsByDoubleClick.clear rejects on Android."
-    );
-
-    await browser.test.assertRejects(
-      browser.browserSettings.verticalTabs.set({ value: "bad" }),
-      /bad is not a valid value for verticalTabs/,
-      "verticalTabs.set rejects with an invalid value on Android."
-    );
-
-    await browser.test.assertRejects(
-      browser.browserSettings.verticalTabs.set({ value: true }),
-      /android is not a supported platform for verticalTabs/,
-      "verticalTabs.set rejects on Android."
-    );
-
-    await browser.test.assertRejects(
-      browser.browserSettings.verticalTabs.get({}),
-      /android is not a supported platform for verticalTabs/,
-      "verticalTabs.get rejects on Android."
-    );
-
-    await browser.test.assertRejects(
-      browser.browserSettings.verticalTabs.clear({}),
-      /android is not a supported platform for verticalTabs/,
-      "verticalTabs.clear rejects on Android."
     );
 
     browser.test.sendMessage("done");

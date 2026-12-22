@@ -1,14 +1,8 @@
 [DEFAULT]
-run-if = [
-  "os != 'android'",
-]
 firefox-appdir = "browser"
 tags = "os_integration"
 
 ["test_desktopEntryStatus.js"]
-run-if = [
-  "os == 'linux'",
-]
 
 ["test_dynamicLauncher.js"]
 environment = [
@@ -17,27 +11,17 @@ environment = [
   # ready.
   "GSETTINGS_BACKEND=memory",
 ]
-run-if = [
-  "os == 'linux'",
-]
 support-files = [
   "../../../places/tests/browser/favicon-normal16.png",
 ]
 tags = ["portal"]
 
 ["test_linuxDesktopEntry.js"]
-run-if = [
-  "os == 'linux'",
-]
 prefs = [
   "browser.shell.desktop-entry-api=filesystem",
 ]
 
 ["test_writeShortcutIcon.js"]
-run-if = [
-  "os == 'win'",
-  "os == 'linux'",
-]
 support-files = [
   "../../../places/tests/browser/favicon-normal16.png",
   "../../../../base/content/test/browser-favicons/icon.svg",

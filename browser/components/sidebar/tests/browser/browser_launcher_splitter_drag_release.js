@@ -26,7 +26,7 @@ function launcherWidth() {
 async function resetLauncher() {
   await SidebarController.updateUIState({
     launcherExpanded: false,
-    launcherVisible: true,
+    userLauncherVisible: true,
   });
   SidebarController._state.expandedLauncherWidth = undefined;
   SidebarController.sidebarContainer.style.width = "";

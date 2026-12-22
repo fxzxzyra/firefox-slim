@@ -508,8 +508,7 @@ add_task(async function test_pageActionRequiresDesktopEntryApi() {
   await locationChange;
   is(
     element.hidden,
-    // only matters on Linux
-    AppConstants.platform === "linux",
+    true,
     `Page action is hidden when desktopEntryApi is null`
   );
 

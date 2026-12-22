@@ -13,18 +13,20 @@ var gAutocompletePopup =
 assert.ok(gAutocompletePopup, "Got autocomplete popup");
 
 var ParentUtils = {
-  // Returns a object with two fields:
+  // Returns the labels, comments and result styles of the current dropdown.
   //  labels - an array of the labels of the current dropdown
   //  comments - an array of the comments of the current dropdown
   getMenuEntries() {
     let labels = [],
-      comments = [];
+      comments = [],
+      styles = [];
     let numRows = gAutocompletePopup.view.matchCount;
     for (let i = 0; i < numRows; i++) {
       labels.push(gAutocompletePopup.view.getLabelAt(i));
       comments.push(gAutocompletePopup.view.getCommentAt(i));
+      styles.push(gAutocompletePopup.view.getStyleAt(i));
     }
-    return { labels, comments };
+    return { labels, comments, styles };
   },
 
   cleanUpFormHistory() {

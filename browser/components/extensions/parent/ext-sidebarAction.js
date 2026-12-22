@@ -94,9 +94,8 @@ this.sidebarAction = class extends ExtensionAPI {
 
     for (let window of windowTracker.browserWindows()) {
       let { SidebarController } = window;
-      // Note: sidebar preferences such as sidebar.installed.extensions are kept to remember users preferences
-      // and should be remembered between browser/extension restarts, when the extension is disabled and re-enabled,
-      // and across updates (including updates that drop sidebar_action). We should only forget about these on uninstall.
+      // Preserve unpin choices across restarts and updates, including updates
+      // that temporarily remove sidebar_action. Clear them only on uninstall.
       SidebarController.removeExtension(this.id);
     }
     windowTracker.removeOpenListener(this.windowOpenListener);
@@ -105,13 +104,7 @@ this.sidebarAction = class extends ExtensionAPI {
   static onUninstall(id) {
     const sidebarId = `${makeWidgetId(id)}-sidebar-action`;
 
-    let installedExtensions = Services.prefs
-      .getStringPref("sidebar.installed.extensions", "")
-      .split(",");
-    const index = installedExtensions.indexOf(id);
-    if (index != -1) {
-      SidebarManager.cleanupPrefs(id);
-    }
+    SidebarManager.setExtensionPinned(id, true);
 
     for (let window of windowTracker.browserWindows()) {
       let { SidebarController } = window;

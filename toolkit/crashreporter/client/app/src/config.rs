@@ -243,12 +243,8 @@ impl Config {
 
         self.update_log_file();
 
-        self.restart_command = std::env::var_os("MOZ_APP_LAUNCHER");
-
-        if self.restart_command.is_none() {
-            self.restart_command =
-                Some(installation_program_path(mozbuild::config::MOZ_APP_NAME).into())
-        }
+        self.restart_command =
+            Some(installation_program_path(mozbuild::config::MOZ_APP_NAME).into());
 
         // We no longer use `MOZ_CRASHREPORTER_RESTART_ARG_0`, see bug 1872920.
         self.restart_args = (1..)

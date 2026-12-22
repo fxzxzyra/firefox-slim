@@ -18,7 +18,7 @@ ChromeUtils.defineLazyGetter(lazy, "logConsole", () => {
 });
 
 /**
- * Provides functionality to pin and unping Taskbar Tabs.
+ * Provides functionality to install and remove Taskbar Tabs desktop entries.
  */
 export const TaskbarTabsPin = {
   /**
@@ -28,18 +28,18 @@ export const TaskbarTabsPin = {
    * @param {imgIContainer} aIcon - The icon to show with this Taskbar Tab.
    * @param {object} [aDetails] - Additional options for this pin.
    * @param {DOMWindow} [aDetails.window] - The window to associate any UI with.
-   * @returns {Promise<{shortcut: ?string, rejected: boolean}>} The path to the
-   * created shortcut, and whether the user or system rejected the pin request.
+   * @returns {Promise<{desktopEntryId: ?string, rejected: boolean}>} The installed
+   * desktop entry ID, and whether the user or system rejected the pin request.
    */
   async pinTaskbarTab(aTaskbarTab, aIcon, { window = null } = {}) {
     lazy.logConsole.info("Pinning Taskbar Tab to the taskbar.");
 
-    let shortcut = null;
+    let desktopEntryId = null;
     let rejected = false;
     try {
       let iconPath = await createTaskbarIcon(aTaskbarTab, aIcon);
 
-      shortcut = await createShortcut(aTaskbarTab, iconPath, window);
+      desktopEntryId = await createDesktopEntry(aTaskbarTab, iconPath, window);
 
       Glean.webApp.pin.record({ result: "Success" });
     } catch (e) {
@@ -52,7 +52,7 @@ export const TaskbarTabsPin = {
       });
     }
 
-    return { shortcut, rejected };
+    return { desktopEntryId, rejected };
   },
 
   /**
@@ -65,14 +65,11 @@ export const TaskbarTabsPin = {
     let removalError = null;
     try {
       lazy.logConsole.info("Unpinning Taskbar Tab from the taskbar.");
-      let relativePath = aTaskbarTab.shortcutRelativePath;
       let iconFile = getIconFile(aTaskbarTab);
-      let deleteShortcut = relativePath
-        ? lazy.ShellService.deleteLinuxDesktopEntry(
-            relativePath.replace(/\.desktop$/, "")
-          )
+      let deleteDesktopEntry = aTaskbarTab.desktopEntryId
+        ? lazy.ShellService.deleteLinuxDesktopEntry(aTaskbarTab.desktopEntryId)
         : Promise.resolve();
-      await Promise.all([deleteShortcut, IOUtils.remove(iconFile.path)]);
+      await Promise.all([deleteDesktopEntry, IOUtils.remove(iconFile.path)]);
     } catch (e) {
       lazy.logConsole.error(
         `An error occurred while uninstalling: ${e.message}`
@@ -111,16 +108,16 @@ async function createTaskbarIcon(aTaskbarTab, aIcon) {
 }
 
 /**
- * Creates a shortcut that opens Firefox with relevant Taskbar Tabs flags.
+ * Creates a desktop entry that opens Firefox with relevant Taskbar Tabs flags.
  *
- * @param {TaskbarTab} aTaskbarTab - The Taskbar Tab to generate a shortcut for.
- * @param {nsIFile} aFileIcon - The icon file to use for the shortcut.
+ * @param {TaskbarTab} aTaskbarTab - The Taskbar Tab to generate a desktop entry for.
+ * @param {nsIFile} aFileIcon - The icon file to use for the desktop entry.
  * @param {DOMWindow?} aWindow - The window to associate any UI with, or null
  * if no window is available.
- * @returns {Promise<string>} The path to the created shortcut.
+ * @returns {Promise<string>} The installed desktop entry ID.
  */
-async function createShortcut(aTaskbarTab, aFileIcon, aWindow) {
-  lazy.logConsole.info("Creating Taskbar Tabs shortcut.");
+async function createDesktopEntry(aTaskbarTab, aFileIcon, aWindow) {
+  lazy.logConsole.info("Creating Taskbar Tabs desktop entry.");
 
   let profileFolder = Services.dirsvc.get("ProfD", Ci.nsIFile);
 
@@ -135,9 +132,7 @@ async function createShortcut(aTaskbarTab, aFileIcon, aWindow) {
     aTaskbarTab.userContextId.toString(),
   ];
 
-  let appId = lazy.TaskbarTabsUtils._determineNewDesktopEntryName(
-    aTaskbarTab.id
-  );
+  let appId = lazy.TaskbarTabsUtils.getNewDesktopEntryId(aTaskbarTab.id);
   await lazy.ShellService.createLinuxDesktopEntry(
     appId,
     aTaskbarTab.name,
@@ -145,7 +140,7 @@ async function createShortcut(aTaskbarTab, aFileIcon, aWindow) {
     aFileIcon.path,
     { window: aWindow }
   );
-  return appId + ".desktop";
+  return appId;
 }
 
 /**

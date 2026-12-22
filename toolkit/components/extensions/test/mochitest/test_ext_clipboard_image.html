@@ -11,13 +11,6 @@
 
 <script>
 "use strict";
-/**
- * This cannot be a xpcshell test, because:
- * - On Android, copyString of nsIClipboardHelper segfaults because
- *   widget/android/nsClipboard.cpp calls java::Clipboard::SetText, which is
- *   unavailable in xpcshell.
- * - On Windows, the clipboard is unavailable to xpcshell.
- */
 
 function resetClipboard() {
   SpecialPowers.clipboardCopyString(
@@ -124,9 +117,6 @@ add_task(async function test_without_clipboard_permission() {
 });
 
 add_task(async function test_copy_png() {
-  if (AppConstants.platform === "android") {
-    return; // Android does not support images on the clipboard.
-  }
   let extension = ExtensionTestUtils.loadExtension({
     async background() {
       // A 1x1 red PNG image.
@@ -150,9 +140,6 @@ add_task(async function test_copy_png() {
 });
 
 add_task(async function test_copy_jpeg() {
-  if (AppConstants.platform === "android") {
-    return; // Android does not support images on the clipboard.
-  }
   let extension = ExtensionTestUtils.loadExtension({
     async background() {
       // A 1x1 red JPEG image, created using: convert xc:red red.jpg.
@@ -178,10 +165,6 @@ add_task(async function test_copy_jpeg() {
 });
 
 add_task(async function test_copy_invalid_image() {
-  if (AppConstants.platform === "android") {
-    // Android does not support images on the clipboard.
-    return;
-  }
   let extension = ExtensionTestUtils.loadExtension({
     async background() {
       // This is a PNG image.
@@ -222,29 +205,6 @@ add_task(async function test_copy_invalid_image_type() {
   await extension.awaitMessage("finished invalid type");
   await extension.unload();
 });
-
-if (AppConstants.platform === "android") {
-  add_task(async function test_setImageData_unsupported_on_android() {
-    let extension = ExtensionTestUtils.loadExtension({
-      async background() {
-        // Android does not support images on the clipboard,
-        // so it should not try to decode an image but fail immediately.
-        await browser.test.assertRejects(
-          browser.clipboard.setImageData(new ArrayBuffer(0), "png"),
-          "Writing images to the clipboard is not supported on Android",
-          "Should get an error when setImageData is called on Android.");
-        browser.test.sendMessage("finished unsupported setImageData");
-      },
-      manifest: {
-        permissions: ["clipboardWrite"],
-      },
-    });
-
-    await extension.startup();
-    await extension.awaitMessage("finished unsupported setImageData");
-    await extension.unload();
-  });
-}
 
 </script>
 </body>

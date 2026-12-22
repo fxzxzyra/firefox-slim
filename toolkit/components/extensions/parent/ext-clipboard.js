@@ -21,12 +21,6 @@ this.clipboard = class extends ExtensionAPI {
     return {
       clipboard: {
         async setImageData(imageData, imageType) {
-          if (AppConstants.platform == "android") {
-            return Promise.reject({
-              message:
-                "Writing images to the clipboard is not supported on Android",
-            });
-          }
           let img;
           try {
             img = imgTools.decodeImageFromArrayBuffer(
@@ -42,8 +36,6 @@ this.clipboard = class extends ExtensionAPI {
           // Other applications can only access the copied image once the data
           // is exported via the platform-specific clipboard APIs:
           // nsClipboard::SelectionGetEvent (widget/gtk/nsClipboard.cpp)
-          // nsClipboard::PasteDictFromTransferable (widget/cocoa/nsClipboard.mm)
-          // nsDataObj::GetDib (widget/windows/nsDataObj.cpp)
           //
           // The common protocol for exporting a nsITransferable as an image is:
           // - Use nsITransferable::GetTransferData to fetch the stored data.
@@ -56,21 +48,7 @@ this.clipboard = class extends ExtensionAPI {
           const kNativeImageMime = "application/x-moz-nativeimage";
           transferable.addDataFlavor(kNativeImageMime);
 
-          // Internal consumers expect the image data to be stored as a
-          // nsIInputStream. On Linux and Windows, pasted data is directly
-          // retrieved from the system's native clipboard, and made available
-          // as a nsIInputStream.
-          //
-          // On macOS, nsClipboard::GetNativeClipboardData (nsClipboard.mm) uses
-          // a cached copy of nsITransferable if available, e.g. when the copy
-          // was initiated by the same browser instance. To make sure that a
-          // nsIInputStream is returned instead of the cached imgIContainer,
-          // the image is exported as `kNativeImageMime`. Data associated
-          // with this type is converted to a platform-specific image format
-          // when written to the clipboard. The type is not used when images
-          // are read from the clipboard (on all platforms, not just macOS).
-          // This forces nsClipboard::GetNativeClipboardData to fall back to
-          // the native clipboard, and return the image as a nsITransferable.
+          // Internal consumers read the image as a stream from the native clipboard.
           transferable.setTransferData(kNativeImageMime, img);
 
           Services.clipboard.setData(

@@ -673,10 +673,6 @@ this.downloads = class extends ExtensionAPIPersistent {
           const isHandlingUserInput =
             context.callContextData?.isHandlingUserInput;
           let { filename } = options;
-          if (filename && AppConstants.platform === "win") {
-            // cross platform javascript code uses "/"
-            filename = filename.replace(/\//g, "\\");
-          }
 
           if (filename != null) {
             if (!filename.length) {
@@ -889,11 +885,7 @@ this.downloads = class extends ExtensionAPIPersistent {
               }
             }
 
-            if (!saveAs || AppConstants.platform === "android") {
-              return target;
-            }
-
-            if (!("windowTracker" in global)) {
+            if (!saveAs) {
               return target;
             }
 
@@ -933,9 +925,8 @@ this.downloads = class extends ExtensionAPIPersistent {
             // If the filename passed in by the extension is a simple name
             // and not a path, we open the file picker so it displays the
             // last directory that was chosen by the user.
-            const pathSep = AppConstants.platform === "win" ? "\\" : "/";
             const lastFilePickerDirectory =
-              !filename || !filename.includes(pathSep)
+              !filename || !filename.includes("/")
                 ? await getLastDirectory()
                 : undefined;
 
@@ -962,7 +953,7 @@ this.downloads = class extends ExtensionAPIPersistent {
             }
             picker.defaultString = basename;
             if (ext) {
-              // Configure a default file extension, used as fallback on Windows.
+              // Configure the suggested extension and matching file filter.
               picker.defaultExtension = ext;
               appendFilterForFileExtension(picker, ext);
             }

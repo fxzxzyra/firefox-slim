@@ -8,10 +8,7 @@ add_setup(async () => {
     set: [
       [VERTICAL_TABS_PREF, true],
       [SIDEBAR_VISIBILITY_PREF, "always-show"],
-      [
-        "sidebar.main.tools",
-        Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
-      ],
+      ["sidebar.extensions.unpinned", ""],
     ],
   });
 });
@@ -93,12 +90,7 @@ add_task(async function test_resize_of_tools() {
   });
 
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [
-        "sidebar.main.tools",
-        Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
-      ],
-    ],
+    set: [["sidebar.extensions.unpinned", ""]],
   });
 
   await resetToolsHeight();
@@ -147,12 +139,7 @@ add_task(async function test_overflow_menu() {
   });
 
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [
-        "sidebar.main.tools",
-        Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
-      ],
-    ],
+    set: [["sidebar.extensions.unpinned", ""]],
   });
 
   await resetToolsHeight();
@@ -230,12 +217,7 @@ add_task(async function test_overflow_menu_with_keyboard() {
   });
 
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [
-        "sidebar.main.tools",
-        Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
-      ],
-    ],
+    set: [["sidebar.extensions.unpinned", ""]],
   });
 
   await resetToolsHeight();
@@ -335,12 +317,7 @@ add_task(
     });
 
     await SpecialPowers.pushPrefEnv({
-      set: [
-        [
-          "sidebar.main.tools",
-          Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
-        ],
-      ],
+      set: [["sidebar.extensions.unpinned", ""]],
     });
 
     const sidebar = SidebarController.sidebarMain;
@@ -420,28 +397,23 @@ add_task(async function test_tools_overflow() {
   sidebar.expanded = true;
   await sidebar.updateComplete;
 
-  let toolsAndExtensionsButtonGroup = sidebar.buttonGroup;
+  let extensionItemsButtonGroup = sidebar.buttonGroup;
   Assert.strictEqual(
-    toolsAndExtensionsButtonGroup.getAttribute("orientation"),
+    extensionItemsButtonGroup.getAttribute("orientation"),
     "horizontal",
     "Tools are displaying horizontally"
   );
 
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [
-        "sidebar.main.tools",
-        Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
-      ],
-    ],
+    set: [["sidebar.extensions.unpinned", ""]],
   });
   await sidebar.updateComplete;
   Assert.strictEqual(
-    toolsAndExtensionsButtonGroup.getAttribute("orientation"),
+    extensionItemsButtonGroup.getAttribute("orientation"),
     "horizontal",
     "Tools are displaying horizontally"
   );
-  for (const toolMozButton of toolsAndExtensionsButtonGroup.children) {
+  for (const toolMozButton of extensionItemsButtonGroup.children) {
     ok(
       !toolMozButton.innerText.length,
       `Tool button is not displaying label text`
@@ -450,8 +422,8 @@ add_task(async function test_tools_overflow() {
 });
 
 add_task(async function test_customize_button_position() {
-  // Use a new window. SidebarController.toolsAndExtensions caches the tools
-  // per window, and toggleTool moves a re-enabled tool to the end of that
+  // Use a new window. SidebarController.extensionItems caches extension items
+  // per window, and toggleExtensionPin moves a pinned extension to the end of that
   // cache, so a shared window can carry an order from an earlier task.
   const win = await BrowserTestUtils.openNewBrowserWindow();
   await SidebarTestUtils.waitForTabstripOrientation(win, "vertical");

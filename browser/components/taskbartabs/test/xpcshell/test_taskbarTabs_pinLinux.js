@@ -71,11 +71,13 @@ add_task(async function test_pinCreatesDesktopEntry() {
   const owner = {};
 
   Assert.equal(
-    (await TaskbarTabsPin.pinTaskbarTab(taskbarTab, undefined, {
-      window: owner,
-    })).shortcut,
-    "glib.mock.prgname.webapp-" + taskbarTab.id + ".desktop",
-    "Expected shortcut path is returned"
+    (
+      await TaskbarTabsPin.pinTaskbarTab(taskbarTab, undefined, {
+        window: owner,
+      })
+    ).desktopEntryId,
+    "glib.mock.prgname.webapp-" + taskbarTab.id,
+    "Expected desktop entry ID is returned"
   );
 
   checkCreateLinuxDesktopEntryCall(taskbarTab);
@@ -84,10 +86,18 @@ add_task(async function test_pinCreatesDesktopEntry() {
     owner,
     "Pass the owning window to the desktop-entry portal"
   );
+  const desktopEntryId = ShellService.createLinuxDesktopEntry.firstCall.args[0];
+  gRegistry.patchTaskbarTab(taskbarTab, { desktopEntryId });
+  await TaskbarTabsPin.unpinTaskbarTab(taskbarTab);
+  Assert.deepEqual(
+    ShellService.deleteLinuxDesktopEntry.firstCall.args,
+    [desktopEntryId],
+    "Uninstall removes the same desktop entry that was installed"
+  );
   gRegistry.removeTaskbarTab(taskbarTab.id);
 });
 
-// This is more of a Windows problem, so make sure it doesn't affect Linux.
+// The display name is independent of the desktop entry ID.
 add_task(async function test_pinUnusualName() {
   const parsedURI = Services.io.newURI("https://another.test");
   const invalidTaskbarTab = createTaskbarTab(gRegistry, parsedURI, 0, {
@@ -98,9 +108,9 @@ add_task(async function test_pinUnusualName() {
   sinon.resetHistory();
 
   Assert.equal(
-    (await TaskbarTabsPin.pinTaskbarTab(invalidTaskbarTab)).shortcut,
-    "glib.mock.prgname.webapp-" + invalidTaskbarTab.id + ".desktop",
-    "Expected shortcut path is returned"
+    (await TaskbarTabsPin.pinTaskbarTab(invalidTaskbarTab)).desktopEntryId,
+    "glib.mock.prgname.webapp-" + invalidTaskbarTab.id,
+    "Expected desktop entry ID is returned"
   );
 
   checkCreateLinuxDesktopEntryCall(invalidTaskbarTab);
@@ -119,7 +129,7 @@ add_task(async function test_pinCancelled() {
   try {
     Assert.deepEqual(
       await TaskbarTabsPin.pinTaskbarTab(taskbarTab),
-      { shortcut: null, rejected: true },
+      { desktopEntryId: null, rejected: true },
       "Report a cancelled portal request without saving a shortcut"
     );
   } finally {
@@ -132,7 +142,7 @@ add_task(async function test_unpin() {
   const parsedURI = Services.io.newURI("https://example.com");
   const tt = createTaskbarTab(gRegistry, parsedURI, 0);
   gRegistry.patchTaskbarTab(tt, {
-    shortcutRelativePath: "this.is.an.app.id.desktop",
+    desktopEntryId: "this.is.an.app.id",
   });
 
   sinon.resetHistory();
@@ -146,6 +156,6 @@ add_task(async function test_unpin() {
   Assert.deepEqual(
     ShellService.deleteLinuxDesktopEntry.firstCall.args,
     ["this.is.an.app.id"],
-    "deleteLinuxDesktopEntry was called with the value in shortcutRelativePath without the extension"
+    "deleteLinuxDesktopEntry was called with the stored desktop entry ID"
   );
 });

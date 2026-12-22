@@ -3,4 +3,4 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 browser.jar:
-  content/browser/taskbartabs/TaskbarTabs.1.schema.json
+  content/browser/taskbartabs/TaskbarTabs.2.schema.json

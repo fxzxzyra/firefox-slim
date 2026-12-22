@@ -157,7 +157,7 @@ export const TaskbarTabs = new (class {
       aDetails
     );
     this.#registry.patchTaskbarTab(aTaskbarTab, {
-      shortcutRelativePath: result.shortcut,
+      desktopEntryId: result.desktopEntryId,
     });
     return result;
   }

@@ -4,8 +4,6 @@
 
 const kWidgetId = "taskbar-tabs-button";
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 let lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -38,9 +36,8 @@ export const TaskbarTabsPageAction = {
   init(aWindow) {
     let isPopupWindow = !aWindow.toolbar.visible;
     let isPrivate = lazy.PrivateBrowsingUtils.isWindowPrivate(aWindow);
-    let isSupportedPlatform = ["win", "linux"].includes(AppConstants.platform);
 
-    if (isPopupWindow || isPrivate || !isSupportedPlatform) {
+    if (isPopupWindow || isPrivate) {
       lazy.logConsole.info("Not initializing Taskbar Tabs Page Action.");
       return;
     }
@@ -132,10 +129,7 @@ function initVisibilityChanges(aWindow, aElement) {
 
     // Technically, we should also observe this, but since it's probably being
     // set on an about page it wouldn't show there anyways.
-    if (
-      AppConstants.platform === "linux" &&
-      !lazy.ShellService.desktopEntryApi
-    ) {
+    if (!lazy.ShellService.desktopEntryApi) {
       return false;
     }
 

@@ -30,11 +30,13 @@ add_task(async function test_installedCounterMetric() {
   taskbarTabsJSON.append("taskbartabs");
   taskbarTabsJSON.append("taskbartabs.json");
   const kId = "4186657a-0fe5-492a-af64-dc628c232c4c";
+  await IOUtils.makeDirectory(taskbarTabsJSON.parent.path);
   await IOUtils.writeJSON(taskbarTabsJSON.path, {
-    version: 1,
+    version: 2,
     taskbarTabs: [
       {
         id: kId,
+        name: "Test Dot Com",
         scopes: [{ hostname: "www.test.com" }],
         userContextId: 0,
         startUrl: "https://www.test.com/start",

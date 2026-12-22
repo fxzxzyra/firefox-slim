@@ -3,7 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include "mozilla/Preferences.h"
-#include "nsAppRunner.h"
 #include "nsCOMPtr.h"
 #include "nsGNOMEShellService.h"
 #include "nsShellService.h"
@@ -59,8 +58,6 @@ nsresult nsGNOMEShellService::Init() {
   // the locale encoding.  If it's not set, they use UTF-8.
   mUseLocaleFilenames = PR_GetEnv("G_BROKEN_FILENAMES") != nullptr;
 
-  if (GetAppPathFromLauncher()) return NS_OK;
-
   nsCOMPtr<nsIProperties> dirSvc(
       do_GetService("@mozilla.org/file/directory_service;1"));
   NS_ENSURE_TRUE(dirSvc, NS_ERROR_NOT_AVAILABLE);
@@ -75,21 +72,6 @@ nsresult nsGNOMEShellService::Init() {
 
 NS_IMPL_ISUPPORTS_INHERITED(nsGNOMEShellService, nsShellService,
                             nsIGNOMEShellService, nsIShellService)
-
-bool nsGNOMEShellService::GetAppPathFromLauncher() {
-  const char* launcher = PR_GetEnv("MOZ_APP_LAUNCHER");
-  if (!launcher) return false;
-
-  if (g_path_is_absolute(launcher)) {
-    mAppPath = launcher;
-  } else {
-    gchar* tmp = g_find_program_in_path(launcher);
-    if (!tmp) return false;
-    mAppPath = tmp;
-    g_free(tmp);
-  }
-  return true;
-}
 
 bool nsGNOMEShellService::KeyMatchesAppName(const char* aKeyValue) const {
   gchar* commandPath;
@@ -219,11 +201,6 @@ NS_IMETHODIMP
 nsGNOMEShellService::IsDefaultForScheme(const nsACString& aScheme,
                                         bool* aIsDefaultBrowser) {
   *aIsDefaultBrowser = IsDefaultForSchemeHelper(aScheme, nullptr);
-  return NS_OK;
-}
-
-NS_IMETHODIMP nsGNOMEShellService::GetArgv0(nsACString& output) {
-  output.Assign(gArgc <= 0 ? "" : gArgv[0]);
   return NS_OK;
 }
 

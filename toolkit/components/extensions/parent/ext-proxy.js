@@ -8,12 +8,8 @@ ChromeUtils.defineESModuleGetters(this, {
   ProxyChannelFilter: "resource://gre/modules/ProxyChannelFilter.sys.mjs",
 });
 
-// Delayed wakeup is tied to ExtensionParent.browserPaintedPromise, which is
-// when the first browser window has been painted. On Android, parts of the
-// browser can trigger requests without browser "window" (geckoview.xhtml).
-// Therefore we allow such proxy events to trigger wakeup.
-// On desktop, we do not wake up early, to minimize the amount of work before
-// a browser window is painted.
+// Delay proxy event wakeup until the first browser window is painted unless
+// early background wakeup is explicitly enabled.
 XPCOMUtils.defineLazyPreferenceGetter(
   this,
   "isEarlyWakeupOnRequestEnabled",
@@ -205,7 +201,9 @@ this.proxy = class extends ExtensionAPIPersistent {
                 autoConfigUrl: Services.prefs.getCharPref(
                   "network.proxy.autoconfig_url"
                 ),
-                autoLogin: Services.prefs.getBoolPref("network.proxy.autologin"),
+                autoLogin: Services.prefs.getBoolPref(
+                  "network.proxy.autologin"
+                ),
                 proxyDNS,
                 httpProxyAll: Services.prefs.getBoolPref(
                   "network.proxy.share_proxy_settings"
@@ -232,23 +230,9 @@ this.proxy = class extends ExtensionAPIPersistent {
 
               return proxyConfig;
             },
-            // proxy.settings is unsupported on android.
-            validate() {
-              if (AppConstants.platform == "android") {
-                throw new ExtensionError(
-                  `proxy.settings is not supported on android.`
-                );
-              }
-            },
           }),
           {
             set: details => {
-              if (AppConstants.platform === "android") {
-                throw new ExtensionError(
-                  "proxy.settings is not supported on android."
-                );
-              }
-
               if (!extension.privateBrowsingAllowed) {
                 throw new ExtensionError(
                   "proxy.settings requires private browsing permission."

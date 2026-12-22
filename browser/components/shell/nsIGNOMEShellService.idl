@@ -7,20 +7,13 @@
 interface nsIINIParserWriter;
 interface mozIDOMWindowProxy;
 
-[scriptable, uuid(2ce5c803-edcd-443d-98eb-ceba86d02d13)]
+[scriptable, uuid(cc47f853-e06a-43a0-a564-84f299d9f246)]
 interface nsIGNOMEShellService : nsIShellService
 {
   /**
    * Returns true if Firefox is set as the default handler for the scheme.
    */
   boolean isDefaultForScheme(in AUTF8String aScheme);
-
-  /**
-   * Gets the command name that was used to start the browser.
-   *
-   * @returns the value of argv[0].
-   */
-  ACString getArgv0();
 
   /**
    * Gets the program name from GLib, which is used as the default window

@@ -140,7 +140,7 @@ add_setup(async function () {
 
   // Make sure the sidebar launcher is visible;
   // previous tests might have hidden it.
-  await SidebarController.updateUIState({ launcherVisible: true });
+  await SidebarController.updateUIState({ userLauncherVisible: true });
 });
 
 // Test tab stops with no page loaded.

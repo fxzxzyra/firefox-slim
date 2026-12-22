@@ -51,10 +51,7 @@ add_setup(async () => {
   await SpecialPowers.pushPrefEnv({
     set: [
       ["sidebar.animation.enabled", false],
-      [
-        "sidebar.main.tools",
-        Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
-      ],
+      ["sidebar.extensions.unpinned", ""],
       [VERTICAL_TABS_PREF, false],
     ],
   });
@@ -230,7 +227,15 @@ add_task(async function test_switcher_identifies_unpinned_extension() {
   // A panel can be opened without being one of the enabled tools, e.g. with the
   // keyboard shortcut or the View menu and we don't want to show an empty string.
   await SpecialPowers.pushPrefEnv({
-    set: [["sidebar.main.tools", SIDEBAR_TEST_EXTENSION_IDS.first]],
+    set: [
+      [
+        "sidebar.extensions.unpinned",
+        [
+          SIDEBAR_TEST_EXTENSION_IDS.second,
+          SIDEBAR_TEST_EXTENSION_IDS.third,
+        ].join(","),
+      ],
+    ],
   });
 
   info("Open the extension panel while bookmarks isn't an enabled tool.");

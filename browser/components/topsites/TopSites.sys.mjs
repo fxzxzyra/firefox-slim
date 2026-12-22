@@ -138,7 +138,6 @@ class _TopSites {
     if (this.#hasObservers) {
       return;
     }
-    // If the feed was previously disabled PREFS_INITIAL_VALUES was never received
     Services.obs.addObserver(this, "browser-search-engine-modified");
     Services.obs.addObserver(this, "newtab-linkBlocked");
     Services.prefs.addObserver(DEFAULT_SITES_OVERRIDE_PREF, this);

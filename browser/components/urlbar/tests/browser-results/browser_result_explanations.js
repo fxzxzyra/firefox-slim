@@ -326,10 +326,7 @@ add_task(async function topSitesBookmarked() {
   });
 
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.urlbar.suggest.topsites", true],
-      ["browser.newtabpage.activity-stream.feeds.system.topsites", true],
-    ],
+    set: [["browser.urlbar.suggest.topsites", true]],
   });
 
   let info = { url };

@@ -19,7 +19,6 @@ already_AddRefed<nsIWebAuthnService> NewWebAuthnService() {
   return webauthnService.forget();
 }
 
-
 NS_IMPL_ISUPPORTS(WebAuthnService, nsIWebAuthnService)
 
 void WebAuthnService::ShowAttestationConsentPrompt(
@@ -60,10 +59,8 @@ WebAuthnService::MakeCredential(uint64_t aTransactionId,
 
   ResetActiveTransaction();
   mActiveTransaction =
-      Some(TransactionState{.service = DefaultService(),
-                            .transactionId = aTransactionId,
+      Some(TransactionState{.transactionId = aTransactionId,
                             .parentRegisterPromise = Some(aPromise)});
-
 
   // We may need to show an attestation consent prompt before we return a
   // credential to WebAuthnTransactionParent, so we insert a new promise that
@@ -194,9 +191,7 @@ WebAuthnService::GetAssertion(uint64_t aTransactionId,
   }
 
   ResetActiveTransaction();
-  mActiveTransaction = Some(TransactionState{.service = DefaultService(),
-                                             .transactionId = aTransactionId});
-
+  mActiveTransaction = Some(TransactionState{.transactionId = aTransactionId});
 
   nsresult rv = ActiveService()->GetAssertion(
       aTransactionId, aBrowsingContextId, aArgs, aPromise);
@@ -209,7 +204,7 @@ WebAuthnService::GetAssertion(uint64_t aTransactionId,
 
 NS_IMETHODIMP
 WebAuthnService::GetIsUVPAA(bool* aAvailable) {
-  return DefaultService()->GetIsUVPAA(aAvailable);
+  return mAuthrsService->GetIsUVPAA(aAvailable);
 }
 
 NS_IMETHODIMP
@@ -251,8 +246,7 @@ WebAuthnService::GetAutoFillEntries(
   nsTArray<nsTArray<uint8_t>> allowList;
   (void)signArgs->GetRpId(rpId);
   (void)signArgs->GetAllowList(allowList);
-  return DefaultService()->GetAutoFillEntriesForRpId(rpId, allowList,
-                                                     aCallback);
+  return mAuthrsService->GetAutoFillEntriesForRpId(rpId, allowList, aCallback);
 }
 
 NS_IMETHODIMP
@@ -260,8 +254,8 @@ WebAuthnService::GetAutoFillEntriesForRpId(
     const nsAString& aRpId, const nsTArray<nsTArray<uint8_t>>& aAllowList,
     nsIWebAuthnAutoFillEntriesCallback* aCallback) {
   MOZ_ASSERT(NS_IsMainThread());
-  return DefaultService()->GetAutoFillEntriesForRpId(aRpId, aAllowList,
-                                                     aCallback);
+  return mAuthrsService->GetAutoFillEntriesForRpId(aRpId, aAllowList,
+                                                   aCallback);
 }
 
 Maybe<WebAuthnService::ConditionalGet> WebAuthnService::TakeConditionalByTid(
@@ -282,8 +276,8 @@ nsresult WebAuthnService::DispatchConditionalGetAssertion(
     const ConditionalGet& aPending, nsIWebAuthnSignArgs* aArgs) {
   MOZ_ASSERT(NS_IsMainThread());
   ResetActiveTransaction();
-  mActiveTransaction = Some(TransactionState{
-      .service = DefaultService(), .transactionId = aPending.transactionId});
+  mActiveTransaction =
+      Some(TransactionState{.transactionId = aPending.transactionId});
   nsresult rv = ActiveService()->GetAssertion(aPending.transactionId,
                                               aPending.browsingContextId, aArgs,
                                               aPending.signPromise);
@@ -381,7 +375,7 @@ WebAuthnService::Cancel(uint64_t aTransactionId) {
   // tracked as an mActiveTransaction. Its Cancel() must reach authrs too, or
   // the session's status receiver (a blocking background task) is never torn
   // down and blocks shutdown.
-  AuthrsService()->Cancel(aTransactionId);
+  mAuthrsService->Cancel(aTransactionId);
   return NS_OK;
 }
 
@@ -436,7 +430,7 @@ WebAuthnService::AddVirtualAuthenticator(
     bool aHasResidentKey, bool aHasUserVerification, bool aIsUserConsenting,
     bool aIsUserVerified, nsACString& aRetval) {
   MOZ_ASSERT(NS_IsMainThread());
-  return AuthrsService()->AddVirtualAuthenticator(
+  return mAuthrsService->AddVirtualAuthenticator(
       aProtocol, aTransport, aHasResidentKey, aHasUserVerification,
       aIsUserConsenting, aIsUserVerified, aRetval);
 }
@@ -445,14 +439,14 @@ NS_IMETHODIMP
 WebAuthnService::HasVirtualAuthenticator(const nsACString& aAuthenticatorId,
                                          bool* aRetval) {
   MOZ_ASSERT(NS_IsMainThread());
-  return AuthrsService()->HasVirtualAuthenticator(aAuthenticatorId, aRetval);
+  return mAuthrsService->HasVirtualAuthenticator(aAuthenticatorId, aRetval);
 }
 
 NS_IMETHODIMP
 WebAuthnService::RemoveVirtualAuthenticator(
     const nsACString& aAuthenticatorId) {
   MOZ_ASSERT(NS_IsMainThread());
-  return AuthrsService()->RemoveVirtualAuthenticator(aAuthenticatorId);
+  return mAuthrsService->RemoveVirtualAuthenticator(aAuthenticatorId);
 }
 
 NS_IMETHODIMP
@@ -464,9 +458,9 @@ WebAuthnService::AddCredential(const nsACString& aAuthenticatorId,
                                const nsACString& aUserHandle,
                                uint32_t aSignCount) {
   MOZ_ASSERT(NS_IsMainThread());
-  return AuthrsService()->AddCredential(aAuthenticatorId, aCredentialId,
-                                        aIsResidentCredential, aRpId,
-                                        aPrivateKey, aUserHandle, aSignCount);
+  return mAuthrsService->AddCredential(aAuthenticatorId, aCredentialId,
+                                       aIsResidentCredential, aRpId,
+                                       aPrivateKey, aUserHandle, aSignCount);
 }
 
 NS_IMETHODIMP
@@ -474,39 +468,39 @@ WebAuthnService::GetCredentials(
     const nsACString& aAuthenticatorId,
     nsTArray<RefPtr<nsICredentialParameters>>& aRetval) {
   MOZ_ASSERT(NS_IsMainThread());
-  return AuthrsService()->GetCredentials(aAuthenticatorId, aRetval);
+  return mAuthrsService->GetCredentials(aAuthenticatorId, aRetval);
 }
 
 NS_IMETHODIMP
 WebAuthnService::RemoveCredential(const nsACString& aAuthenticatorId,
                                   const nsACString& aCredentialId) {
   MOZ_ASSERT(NS_IsMainThread());
-  return AuthrsService()->RemoveCredential(aAuthenticatorId, aCredentialId);
+  return mAuthrsService->RemoveCredential(aAuthenticatorId, aCredentialId);
 }
 
 NS_IMETHODIMP
 WebAuthnService::RemoveAllCredentials(const nsACString& aAuthenticatorId) {
   MOZ_ASSERT(NS_IsMainThread());
-  return AuthrsService()->RemoveAllCredentials(aAuthenticatorId);
+  return mAuthrsService->RemoveAllCredentials(aAuthenticatorId);
 }
 
 NS_IMETHODIMP
 WebAuthnService::SetUserVerified(const nsACString& aAuthenticatorId,
                                  bool aIsUserVerified) {
   MOZ_ASSERT(NS_IsMainThread());
-  return AuthrsService()->SetUserVerified(aAuthenticatorId, aIsUserVerified);
+  return mAuthrsService->SetUserVerified(aAuthenticatorId, aIsUserVerified);
 }
 
 NS_IMETHODIMP
 WebAuthnService::Listen() {
   MOZ_ASSERT(NS_IsMainThread());
-  return AuthrsService()->Listen();
+  return mAuthrsService->Listen();
 }
 
 NS_IMETHODIMP
 WebAuthnService::RunCommand(const nsACString& aCmd) {
   MOZ_ASSERT(NS_IsMainThread());
-  return AuthrsService()->RunCommand(aCmd);
+  return mAuthrsService->RunCommand(aCmd);
 }
 
 }  // namespace mozilla::dom

@@ -67,14 +67,6 @@ ExtensionPreferencesManager.addSetting("closeTabsByDoubleClick", {
   getCallback() {
     return Services.prefs.getBoolPref("browser.tabs.closeTabByDblclick");
   },
-
-  validate() {
-    if (AppConstants.platform == "android") {
-      throw new ExtensionError(
-        `android is not a supported platform for the closeTabsByDoubleClick setting.`
-      );
-    }
-  },
 });
 
 ExtensionPreferencesManager.addSetting("colorManagement.mode", {
@@ -142,9 +134,6 @@ ExtensionPreferencesManager.addSetting("contextMenuShowEvent", {
   },
 
   getCallback() {
-    if (AppConstants.platform === "win") {
-      return "mouseup";
-    }
     let prefValue = Services.prefs.getBoolPref(
       "ui.context_menus.after_mouseup",
       null
@@ -343,14 +332,6 @@ ExtensionPreferencesManager.addSetting("verticalTabs", {
   getCallback() {
     return Services.prefs.getBoolPref("sidebar.verticalTabs", false);
   },
-
-  validate() {
-    if (AppConstants.platform == "android") {
-      throw new ExtensionError(
-        `android is not a supported platform for verticalTabs.`
-      );
-    }
-  },
 });
 
 this.browserSettings = class extends ExtensionAPI {
@@ -434,13 +415,7 @@ this.browserSettings = class extends ExtensionAPI {
                   `${details.value} is not a valid value for contextMenuShowEvent.`
                 );
               }
-              if (
-                AppConstants.platform === "android" ||
-                (AppConstants.platform === "win" &&
-                  details.value === "mousedown")
-              ) {
-                return false;
-              }
+
               return ExtensionPreferencesManager.setSetting(
                 extension.id,
                 "contextMenuShowEvent",

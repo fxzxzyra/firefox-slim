@@ -82,9 +82,7 @@ add_task(async function test_customize_sidebar_actions() {
     toolInput.click();
     await TestUtils.waitForCondition(
       () => {
-        let toggledTool = SidebarController.toolsAndExtensions.get(
-          toolInput.id
-        );
+        let toggledTool = SidebarController.extensionItems.get(toolInput.id);
         return toggledTool.disabled === !toolDisabledInitialState;
       },
       `The entrypoint for ${toolInput.name} has been ${toolDisabledInitialState ? "enabled" : "disabled"} in the sidebar.`
@@ -103,9 +101,7 @@ add_task(async function test_customize_sidebar_actions() {
     toolInput.click();
     await TestUtils.waitForCondition(
       () => {
-        let toggledTool = SidebarController.toolsAndExtensions.get(
-          toolInput.id
-        );
+        let toggledTool = SidebarController.extensionItems.get(toolInput.id);
         return toggledTool.disabled === toolDisabledInitialState;
       },
       `The entrypoint for ${toolInput.name} has been ${toolDisabledInitialState ? "disabled" : "enabled"} in the sidebar.`

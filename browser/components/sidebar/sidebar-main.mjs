@@ -12,18 +12,15 @@ import {
 } from "chrome://global/content/vendor/lit.all.mjs";
 import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 
-// eslint-disable-next-line import-x/no-unassigned-import
-
 /**
  * Sidebar with expanded and collapsed states that provides entry points
- * to various sidebar panels and sidebar extensions.
+ * to extension panels and sidebar settings.
  */
 export default class SidebarMain extends MozLitElement {
   static properties = {
     bottomActions: { type: Array },
     expanded: { type: Boolean, reflect: true },
     selectedView: { type: String },
-    sidebarItems: { type: Array },
     open: { type: Boolean },
     shouldShowOverflowButton: { type: Boolean },
     isOverflowMenuOpen: { type: Boolean },
@@ -241,7 +238,7 @@ export default class SidebarMain extends MozLitElement {
     if (view === "viewCustomizeSidebar") {
       newButtonAction = this.bottomActions[0];
     } else {
-      newButtonAction = this.getToolsAndExtensions().get(view);
+      newButtonAction = window.SidebarController.extensionItems.get(view);
     }
     if (!newButtonAction) {
       // We can't make a button without an action.
@@ -395,37 +392,13 @@ export default class SidebarMain extends MozLitElement {
   }
 
   unpinExtension() {
-    window.SidebarController.toggleTool(
+    window.SidebarController.toggleExtensionPin(
       this.contextMenuTarget.getAttribute("view")
     );
   }
 
-  getImageUrl(icon, targetURI) {
-    if (window.IS_STORYBOOK) {
-      return `chrome://global/skin/icons/defaultFavicon.svg`;
-    }
-    if (!icon) {
-      if (targetURI?.startsWith("moz-extension")) {
-        return "chrome://mozapps/skin/extensions/extension.svg";
-      }
-      return `chrome://global/skin/icons/defaultFavicon.svg`;
-    }
-    // If the icon is not for website (doesn't begin with http), we
-    // display it directly. Otherwise we go through the page-icon
-    // protocol to try to get a cached version. We don't load
-    // favicons directly.
-    if (icon.startsWith("http")) {
-      return `page-icon:${targetURI}`;
-    }
-    return icon;
-  }
-
-  getToolsAndExtensions() {
-    return window.SidebarController.toolsAndExtensions;
-  }
-
   getLauncherActions() {
-    const actions = [...this.getToolsAndExtensions().values()];
+    const actions = [...window.SidebarController.extensionItems.values()];
     if (!window.SidebarController.sidebarVerticalTabsEnabled) {
       return actions;
     }
@@ -556,14 +529,14 @@ export default class SidebarMain extends MozLitElement {
     }
   }
 
-  enabledToolsAndExtensionsCount() {
-    let enabledToolsAndExtensionsCount = 0;
-    for (const tool of window.SidebarController.toolsAndExtensions.values()) {
+  pinnedExtensionCount() {
+    let count = 0;
+    for (const tool of window.SidebarController.extensionItems.values()) {
       if (!tool.disabled) {
-        enabledToolsAndExtensionsCount++;
+        count++;
       }
     }
-    return enabledToolsAndExtensionsCount;
+    return count;
   }
 
   isToolsOverflowing() {
@@ -709,9 +682,8 @@ export default class SidebarMain extends MozLitElement {
   }
 
   render() {
-    /* Add 1 to tools and extensions count for "Customize sidebar" option */
-    let enabledToolsAndExtensionsCount =
-      this.enabledToolsAndExtensionsCount() + 1;
+    // Include the Customize sidebar entry in the launcher action count.
+    const launcherActionCount = this.pinnedExtensionCount() + 1;
     let messages = this.fluentStrings.formatMessagesSync([
       "sidebar-menu-more-tools-label",
     ]);
@@ -731,8 +703,7 @@ export default class SidebarMain extends MozLitElement {
       <div class="wrapper">
         <slot name="tabstrip"></slot>
         ${when(
-          ((enabledToolsAndExtensionsCount > 2 && !this.expanded) ||
-            this.expanded) &&
+          ((launcherActionCount > 2 && !this.expanded) || this.expanded) &&
             window.SidebarController.sidebarVisibility !== "expand-on-hover" &&
             window.SidebarController.sidebarVerticalTabsEnabled,
           () => html`${this.toolsSplitter}`

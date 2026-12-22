@@ -59,18 +59,10 @@ add_task(async function () {
     let extensionMenuRoot = await openExtensionContextMenu();
 
     // On Linux, the single menu item should be contained in a submenu.
-    if (AppConstants.platform === "linux") {
-      let items = extensionMenuRoot.getElementsByAttribute("type", "checkbox");
-      is(items.length, 1, "single checkbox should be in the submenu on Linux");
-      await closeContextMenu();
-    } else {
-      is(
-        extensionMenuRoot,
-        null,
-        "there should be no submenu for a single checkbox item"
-      );
-      await closeContextMenu();
-    }
+
+    let items = extensionMenuRoot.getElementsByAttribute("type", "checkbox");
+    is(items.length, 1, "single checkbox should be in the submenu on Linux");
+    await closeContextMenu();
   }
 
   await testSingleCheckboxItem();

@@ -10,10 +10,7 @@ add_setup(async () => {
   await SpecialPowers.pushPrefEnv({
     set: [
       [VERTICAL_TABS_PREF, true],
-      [
-        "sidebar.main.tools",
-        Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
-      ],
+      ["sidebar.extensions.unpinned", ""],
     ],
   });
   await SidebarTestUtils.waitForTabstripOrientation(window, "vertical");

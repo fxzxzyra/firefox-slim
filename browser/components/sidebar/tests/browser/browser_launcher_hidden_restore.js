@@ -115,7 +115,7 @@ add_task(async function test_restored_launcher_visibility_wins() {
   // Restored visible: what the user revealed survives, rather than the mode
   // default clobbering it. This is the regression itself.
   await SidebarController.updateUIState({
-    launcherVisible: true,
+    userLauncherVisible: true,
     launcherExpanded: true,
     command: "",
     panelOpen: false,
@@ -129,7 +129,7 @@ add_task(async function test_restored_launcher_visibility_wins() {
   // Restored hidden: the fix must not over-correct into always showing the
   // launcher once some state has been restored.
   await SidebarController.updateUIState({
-    launcherVisible: false,
+    userLauncherVisible: false,
     command: "",
     panelOpen: false,
   });

@@ -59,22 +59,6 @@ add_task(async function test_layout_switch_preserves_extension_document() {
   }
 });
 
-add_task(async function test_opening_panel_records_sidebar_use() {
-  await SpecialPowers.pushPrefEnv({
-    clear: [["sidebar.new-sidebar.has-used"]],
-  });
-  try {
-    await SidebarController.show(SIDEBAR_TEST_PANELS.first);
-    Assert.ok(
-      Services.prefs.getBoolPref("sidebar.new-sidebar.has-used"),
-      "Opening a retained extension panel records sidebar use"
-    );
-  } finally {
-    await SidebarController.hide();
-    await SpecialPowers.popPrefEnv();
-  }
-});
-
 add_task(async function test_visibility_normalization_preserves_valid_value() {
   const { SidebarManager } = SidebarController;
 
@@ -129,12 +113,7 @@ add_task(async function test_visibility_normalization_preserves_valid_value() {
 
 add_task(async function test_extension_pinning_persists_across_windows() {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [
-        "sidebar.main.tools",
-        Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
-      ],
-    ],
+    set: [["sidebar.extensions.unpinned", ""]],
   });
   const win = await BrowserTestUtils.openNewBrowserWindow();
   let otherWin;
@@ -153,8 +132,8 @@ add_task(async function test_extension_pinning_persists_across_windows() {
     input.click();
     await TestUtils.waitForCondition(
       () =>
-        !Services.prefs
-          .getStringPref("sidebar.main.tools")
+        Services.prefs
+          .getStringPref("sidebar.extensions.unpinned")
           .split(",")
           .includes(SIDEBAR_TEST_EXTENSION_IDS.first),
       "Unpinning updates the saved selection"
@@ -192,14 +171,24 @@ add_task(async function test_extension_pinning_persists_across_windows() {
 add_task(async function test_extension_pin_pref_updates_launcher() {
   await SidebarTestUtils.ensureLauncherVisible(window);
   const sidebar = SidebarController.sidebarMain;
-  const all = Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(",");
-  await SpecialPowers.pushPrefEnv({ set: [["sidebar.main.tools", all]] });
+
+  await SpecialPowers.pushPrefEnv({
+    set: [["sidebar.extensions.unpinned", ""]],
+  });
   try {
     await TestUtils.waitForCondition(
       () => sidebar.extensionButtons.length === 3
     );
     await SpecialPowers.pushPrefEnv({
-      set: [["sidebar.main.tools", SIDEBAR_TEST_EXTENSION_IDS.second]],
+      set: [
+        [
+          "sidebar.extensions.unpinned",
+          [
+            SIDEBAR_TEST_EXTENSION_IDS.first,
+            SIDEBAR_TEST_EXTENSION_IDS.third,
+          ].join(","),
+        ],
+      ],
     });
     try {
       await TestUtils.waitForCondition(

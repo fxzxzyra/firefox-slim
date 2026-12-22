@@ -42,24 +42,11 @@ async function test_clickData({ manifest_version, persistent }) {
   };
 
   function assertSingleModifier(info, modifier, area) {
-    if (modifier === "ctrlKey" && AppConstants.platform === "macosx") {
-      is(
-        info.modifiers.length,
-        2,
-        `MacCtrl modifier with control click on Mac`
-      );
-      is(
-        info.modifiers[1],
-        "MacCtrl",
-        `MacCtrl modifier with control click on Mac`
-      );
-    } else {
-      is(
-        info.modifiers.length,
-        1,
-        `No unnecessary modifiers for exactly one key on event`
-      );
-    }
+    is(
+      info.modifiers.length,
+      1,
+      `No unnecessary modifiers for exactly one key on event`
+    );
 
     is(info.modifiers[0], map[modifier], `Correct modifier on ${area} click`);
   }

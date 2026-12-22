@@ -72,6 +72,41 @@ class TestToolkitMozConfigure(BaseConfigureTest):
             get_value_for(["--enable-application=browser", "--with-foo=foo bar"]),
         )
 
+    def test_linux_audio_backends(self):
+        backends = ("alsa", "jack", "oss", "pulseaudio", "sndio")
+        selections = [[], *[[backend] for backend in backends], list(backends)]
+        for selected in selections:
+            with self.subTest(backends=selected):
+                args = ["--enable-application=browser"]
+                args.append(
+                    "--enable-audio-backends=" + ",".join(selected)
+                    if selected
+                    else "--disable-audio-backends"
+                )
+                sandbox = self.get_sandbox({}, {}, args)
+                for backend in backends:
+                    self.assertEqual(
+                        sandbox._value_for(sandbox["imply_" + backend]),
+                        True if backend in selected else None,
+                    )
+
+        sandbox = self.get_sandbox({}, {}, ["--enable-application=browser"])
+        self.assertTrue(sandbox._value_for(sandbox["imply_pulseaudio"]))
+        self.assertIsNone(sandbox._value_for(sandbox["imply_alsa"]))
+
+        for backend in ("aaudio", "opensl", "audiounit", "sunaudio", "wasapi"):
+            with self.subTest(unsupported=backend):
+                with self.assertRaises(InvalidOptionError):
+                    sandbox = self.get_sandbox(
+                        {},
+                        {},
+                        [
+                            "--enable-application=browser",
+                            "--enable-audio-backends=" + backend,
+                        ],
+                    )
+                    sandbox._value_for(sandbox["imply_alsa"])
+
     def test_optional_system_libraries(self):
         sandbox = self.get_sandbox({}, {}, ["--enable-application=browser"])
         self.assertIsNone(sandbox.get_config("MOZ_SYSTEM_SQLITE"))

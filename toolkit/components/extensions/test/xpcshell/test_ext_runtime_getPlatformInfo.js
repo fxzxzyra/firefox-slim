@@ -2,7 +2,6 @@
 
 function backgroundScript() {
   browser.runtime.getPlatformInfo(info => {
-    let validOSs = ["mac", "win", "android", "cros", "linux", "openbsd"];
     let validArchs = [
       "arm",
       "arm64",
@@ -14,7 +13,11 @@ function backgroundScript() {
       "x86-64",
     ];
 
-    browser.test.assertTrue(validOSs.includes(info.os), "OS is valid");
+    browser.test.assertEq(
+      "linux",
+      info.os,
+      "Reports the supported operating system"
+    );
     browser.test.assertTrue(
       validArchs.includes(info.arch),
       "Architecture is valid"

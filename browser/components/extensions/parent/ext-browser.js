@@ -108,15 +108,9 @@ global.clickModifiersFromEvent = event => {
     metaKey: "Command",
     ctrlKey: "Ctrl",
   };
-  let modifiers = Object.keys(map)
+  return Object.keys(map)
     .filter(key => event[key])
     .map(key => map[key]);
-
-  if (event.ctrlKey && AppConstants.platform === "macosx") {
-    modifiers.push("MacCtrl");
-  }
-
-  return modifiers;
 };
 
 global.waitForTabLoaded = (tab, url) => {

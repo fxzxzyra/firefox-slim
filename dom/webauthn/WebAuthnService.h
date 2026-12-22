@@ -7,12 +7,10 @@
 
 #include "AuthrsBridge_ffi.h"
 #include "WebAuthnArgs.h"
-#include "mozilla/StaticPrefs_security.h"
+#include "mozilla/Assertions.h"
 #include "mozilla/dom/WebAuthnPromiseHolder.h"
 #include "nsIWebAuthnService.h"
-
-
-
+#include "nsThreadUtils.h"
 
 namespace mozilla::dom {
 
@@ -25,14 +23,14 @@ class WebAuthnService final : public nsIWebAuthnService {
 
   WebAuthnService() {
     (void)authrs_service_constructor(getter_AddRefs(mAuthrsService));
-    mPlatformService = mAuthrsService;
   }
 
  private:
   ~WebAuthnService() = default;
 
+  nsCOMPtr<nsIWebAuthnService> mAuthrsService;
+
   struct TransactionState {
-    nsCOMPtr<nsIWebAuthnService> service;
     uint64_t transactionId;
     Maybe<nsCOMPtr<nsIWebAuthnRegisterPromise>> parentRegisterPromise;
     Maybe<nsCOMPtr<nsIWebAuthnRegisterResult>> registerResult;
@@ -62,29 +60,13 @@ class WebAuthnService final : public nsIWebAuthnService {
   nsresult DispatchConditionalGetAssertion(const ConditionalGet& aPending,
                                            nsIWebAuthnSignArgs* aArgs);
 
-  nsIWebAuthnService* DefaultService() {
-    if (StaticPrefs::security_webauth_webauthn_enable_softtoken()) {
-      return mAuthrsService;
-    }
-    return mPlatformService;
-  }
-
-  // Returns the authrs_bridge service. This is the default service on some
-  // platforms, and it is used as a fallback to workaround platform specific
-  // bugs on others. It is also used for all commands related to the WebDriver
-  // Virtual Authenticator extension.
-  nsIWebAuthnService* AuthrsService() { return mAuthrsService; }
-
   // Returns the service backing the current active transaction. The caller is
   // responsible for ensuring that there is an active transaction.
   nsIWebAuthnService* ActiveService() {
     MOZ_ASSERT(NS_IsMainThread());
     MOZ_ASSERT(mActiveTransaction.isSome());
-    return mActiveTransaction.ref().service;
+    return mAuthrsService;
   }
-
-  nsCOMPtr<nsIWebAuthnService> mAuthrsService;
-  nsCOMPtr<nsIWebAuthnService> mPlatformService;
 };
 
 }  // namespace mozilla::dom

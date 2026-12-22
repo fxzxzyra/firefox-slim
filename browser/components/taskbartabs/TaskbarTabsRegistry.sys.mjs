@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-const kStorageVersion = 1;
+const kStorageVersion = 2;
 
 let lazy = {};
 
@@ -25,7 +25,7 @@ ChromeUtils.defineLazyGetter(lazy, "logConsole", () => {
  */
 async function getJsonSchema() {
   const kJsonSchema =
-    "chrome://browser/content/taskbartabs/TaskbarTabs.1.schema.json";
+    "chrome://browser/content/taskbartabs/TaskbarTabs.2.schema.json";
   let res = await fetch(kJsonSchema);
   let obj = await res.json();
   return new lazy.JsonSchema.Validator(obj);
@@ -50,27 +50,17 @@ class TaskbarTab {
   #startUrl;
   // Human-readable name of this Taskbar Tab.
   #name;
-  // The path to the shortcut associated with this Taskbar Tab, *relative
-  // to the `Start Menu\Programs` folder.* Note that this shortcut might not
-  // necessarily be pinned, or even exist (although it should have existed when
-  // this property was initially set).
-  #shortcutRelativePath;
+  // Application ID of the installed desktop entry, without the .desktop suffix.
+  #desktopEntryId;
 
-  constructor({
-    id,
-    scopes,
-    startUrl,
-    name,
-    userContextId,
-    shortcutRelativePath,
-  }) {
+  constructor({ id, scopes, startUrl, name, userContextId, desktopEntryId }) {
     this.#id = id;
     this.#scopes = scopes;
     this.#userContextId = userContextId;
     this.#startUrl = startUrl;
     this.#name = name;
 
-    this.#shortcutRelativePath = shortcutRelativePath ?? null;
+    this.#desktopEntryId = desktopEntryId ?? null;
   }
 
   get id() {
@@ -93,8 +83,8 @@ class TaskbarTab {
     return this.#name;
   }
 
-  get shortcutRelativePath() {
-    return this.#shortcutRelativePath;
+  get desktopEntryId() {
+    return this.#desktopEntryId;
   }
 
   /**
@@ -131,7 +121,7 @@ class TaskbarTab {
       userContextId: this.userContextId,
       startUrl: this.startUrl,
       name: this.name,
-      ...maybe(this, "shortcutRelativePath"),
+      ...maybe(this, "desktopEntryId"),
     };
   }
 
@@ -145,8 +135,8 @@ class TaskbarTab {
    * @param {object} aPatch - An object with properties to change.
    */
   _applyPatch(aPatch) {
-    if ("shortcutRelativePath" in aPatch) {
-      this.#shortcutRelativePath = aPatch.shortcutRelativePath;
+    if ("desktopEntryId" in aPatch) {
+      this.#desktopEntryId = aPatch.desktopEntryId;
     }
   }
 }
@@ -179,9 +169,7 @@ export class TaskbarTabsRegistry {
    */
   constructor(aStorage, aTaskbarTabs) {
     this.#storage = aStorage;
-    this.#taskbarTabs = aTaskbarTabs.map(
-      tt => new TaskbarTab(migrateStoredTaskbarTab(tt))
-    );
+    this.#taskbarTabs = aTaskbarTabs.map(tt => new TaskbarTab(tt));
   }
 
   toJSON() {
@@ -404,10 +392,8 @@ export class TaskbarTabsRegistry {
  * Monitor for the Taskbar Tabs Registry that updates the save file as it
  * changes.
  *
- * Note: this intentionally does not save on schema updates to allow for
- * gracefall rollback to an earlier version of Firefox where possible. This is
- * desirable in cases where a user has unintentioally opened a profile on a
- * newer version of Firefox, or has reverted an update.
+ * Loading does not rewrite storage. Invalid or unsupported data is rejected;
+ * only registry mutations schedule saves.
  */
 export class TaskbarTabsRegistryStorage {
   // The file to save to and load from.
@@ -435,17 +421,18 @@ export class TaskbarTabsRegistryStorage {
       IOUtils.readJSON(this.#file.path).catch(err => {
         // If taskbartabs.json doesn't exist, that's expected (e.g. it could
         // be a new profile.)
-        if (err.name !== "NotFoundError") {
-          lazy.logConsole.error(
-            `Could not read Taskbar Tabs from ${this.#file.path}:`,
-            err
-          );
+        if (err.name === "NotFoundError") {
+          return undefined;
         }
-        return null;
+        lazy.logConsole.error(
+          `Could not read Taskbar Tabs from ${this.#file.path}:`,
+          err
+        );
+        throw err;
       }),
     ]);
 
-    if (!jsonObject) {
+    if (jsonObject === undefined) {
       return new TaskbarTabsRegistry(this, []);
     }
 
@@ -453,12 +440,6 @@ export class TaskbarTabsRegistryStorage {
       throw new Error(
         `JSON from file ${this.#file.path} is invalid for the Taskbar Tabs Schema.`
       );
-    }
-
-    if (jsonObject.version > kStorageVersion) {
-      throw new Error(`File ${this.#file.path} has an unrecognized version.
-      Current Version: ${kStorageVersion}
-      File Version: ${jsonObject.version}`);
     }
 
     return new TaskbarTabsRegistry(this, jsonObject.taskbarTabs);
@@ -495,7 +476,9 @@ export class TaskbarTabsRegistryStorage {
         }
 
         await IOUtils.makeDirectory(this.#file.parent.path);
-        await IOUtils.writeJSON(this.#file.path, json);
+        await IOUtils.writeJSON(this.#file.path, json, {
+          tmpPath: `${this.#file.path}.tmp`,
+        });
 
         lazy.logConsole.info(`Tasbkar Tabs storage file updated.`);
       })
@@ -510,26 +493,6 @@ export class TaskbarTabsRegistryStorage {
 
     return this.#saveQueue;
   }
-}
-
-/**
- * Mutates the provided Taskbar Tab object from storage so it contains all
- * current properties.
- *
- * @param {object} aStored - The object stored in the database; this will be
- * mutated as part of migrating it.
- * @returns {object} aStored exactly.
- */
-function migrateStoredTaskbarTab(aStored) {
-  if (typeof aStored.name !== "string") {
-    try {
-      aStored.name = generateName(Services.io.newURI(aStored.startUrl));
-    } catch (e) {
-      lazy.logConsole.warn(`Migrating ${aStored.id} failed:`, e);
-    }
-  }
-
-  return aStored;
 }
 
 /**

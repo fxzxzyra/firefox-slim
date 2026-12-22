@@ -839,13 +839,9 @@ class _SearchTestUtils {
    * preferences have changed.
    */
   clearDefaultSearchEngineCachedPrefs() {
-    const prefs = [
-      "browser.urlbar.recentsearches.lastDefaultChanged",
-      "browser.newtabpage.activity-stream.trendingSearch.defaultSearchEngine",
-    ];
-    for (let pref of prefs) {
-      Services.prefs.clearUserPref(pref);
-    }
+    Services.prefs.clearUserPref(
+      "browser.urlbar.recentsearches.lastDefaultChanged"
+    );
   }
 }
 

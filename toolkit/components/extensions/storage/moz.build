@@ -5,10 +5,6 @@
 with Files("**"):
     BUG_COMPONENT = ("WebExtensions", "Storage")
 
-# Don't build the Rust `storage.sync` bridge for GeckoView, as it will expose
-# a delegate for consumers to use instead. Android Components can then provide
-# an implementation of the delegate that's backed by the Rust component. For
-# details, please see bug 1626506, comment 4.
 EXTRA_JS_MODULES += [
     "ExtensionStorageComponents.sys.mjs",
 ]

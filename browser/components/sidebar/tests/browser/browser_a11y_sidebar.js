@@ -17,12 +17,7 @@ async function focusAndActivateElement(elem, activateMethod) {
 
 add_setup(async () => {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [
-        "sidebar.main.tools",
-        Object.values(SIDEBAR_TEST_EXTENSION_IDS).join(","),
-      ],
-    ],
+    set: [["sidebar.extensions.unpinned", ""]],
   });
 
   const sidebarLauncher = document.querySelector("sidebar-main");
@@ -207,15 +202,7 @@ add_task(async function test_kb_close_panel_after_launcher_button_removed() {
 
   // Remove the extension button.
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [
-        "sidebar.main.tools",
-        [
-          SIDEBAR_TEST_EXTENSION_IDS.second,
-          SIDEBAR_TEST_EXTENSION_IDS.third,
-        ].join(","),
-      ],
-    ],
+    set: [["sidebar.extensions.unpinned", SIDEBAR_TEST_EXTENSION_IDS.first]],
   });
   await BrowserTestUtils.waitForMutationCondition(
     sidebar.buttonGroup,

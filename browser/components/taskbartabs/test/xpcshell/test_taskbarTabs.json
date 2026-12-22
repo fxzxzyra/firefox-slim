@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "taskbarTabs": [
     {
       "id": "4186657a-0fe5-492a-af64-dc628c232c4c",
@@ -14,7 +14,7 @@
       "scopes": [{ "hostname": "www.another-test.com" }],
       "userContextId": 1,
       "startUrl": "https://www.another-test.com/home",
-      "shortcutRelativePath": "Cool Apps\\Taskbar Tabs.lnk"
+      "desktopEntryId": "org.mozilla.firefox.webapp-c7bd413d-da04-4aae-b98e-9e588a51a45e"
     }
   ]
 }

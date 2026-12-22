@@ -36,7 +36,6 @@ class nsGNOMEShellService final : public nsShellService,
 #ifdef MOZ_ENABLE_DBUS
   nsGNOMEShellSearchProvider mSearchProvider;
 #endif
-  bool GetAppPathFromLauncher();
   bool mUseLocaleFilenames;
   nsCString mAppPath;
 };

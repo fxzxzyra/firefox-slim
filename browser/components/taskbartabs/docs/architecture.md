@@ -59,15 +59,12 @@ The 'page action' is the button on the URL bar that serves as the entrypoint to 
 
 Generally, TaskbarTabsPin is responsible for integrating the newly-created web app with the surrounding desktop environment, like the taskbar and Applications menu. This involves saving and deleting the icon from disk (although the icon itself is selected in TaskbarTabs.sys.mjs), and some platform-dependent behaviour:
 
-* On Windows non-MSIX, this entails creating a shortcut and requesting that the user pin it using the ShellService.
-* On Windows MSIX, this entails creating a {searchfox}`secondary tile <browser/components/shell/rust/shell_windows/src/secondary_tiles.rs`, since the folder we'd put the shortcuts in isn't accessible otherwise.
 * On Linux non-Flatpak, this entails creating a [desktop entry](https://specifications.freedesktop.org/desktop-entry/latest/) with `ShellService.createLinuxDesktopEntry`. These entries will be in `~/.local/share/applications/org.mozilla.firefox.webapp-<id>.desktop` by default, assuming `$XDG_DATA_HOME` is unset.
 * On Linux Flatpak, this still uses `createLinuxDesktopEntry`, but it uses the [DynamicLauncher portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.DynamicLauncher) to create the entry instead of writing it to disk itself. This avoids poking a hole in the Flatpak sandbox, since the location that we'd need to put them in otherwise isn't accessible.
 
 Linux under Snap is currently not supported.
 
 ### Keep in mind!
-* On Windows prior to Windows 11, we usually can pin to the taskbar without prompting the user. However, we want to make sure we have the user's permission first (e.g. by clicking on the page action).
 * On Linux under Flatpak, you need the user's permission to update the desktop entry.
 
 ## TaskbarTabsRegistry

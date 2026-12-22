@@ -29,13 +29,7 @@ add_setup(async function setup() {
   });
 
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.urlbar.suggest.quickactions", false],
-      [
-        "browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features",
-        false,
-      ],
-    ],
+    set: [["browser.urlbar.suggest.quickactions", false]],
   });
 });
 

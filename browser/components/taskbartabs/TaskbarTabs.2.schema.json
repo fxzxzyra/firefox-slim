@@ -1,13 +1,13 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "chrome://browser/content/taskbartabs/TaskbarTabs.1.schema.json",
+  "$id": "chrome://browser/content/taskbartabs/TaskbarTabs.2.schema.json",
   "type": "object",
   "required": ["version", "taskbarTabs"],
   "properties": {
     "version": {
-      "description": "Taskbar Tabs serialization verion.",
+      "description": "Taskbar Tabs serialization version.",
       "type": "integer",
-      "const": 1
+      "const": 2
     },
     "taskbarTabs": {
       "description": "An array of registered Taskbar Tabs.",
@@ -15,7 +15,7 @@
       "items": {
         "description": "A Taskbar Tab.",
         "type": "object",
-        "required": ["id", "scopes", "userContextId", "startUrl"],
+        "required": ["id", "scopes", "userContextId", "startUrl", "name"],
         "properties": {
           "id": {
             "description": "UUID for the registered Taskbar Tab.",
@@ -50,8 +50,8 @@
             "description": "The visible name of this Taskbar Tab.",
             "type": "string"
           },
-          "shortcutRelativePath": {
-            "description": "The path to the shortcut relative to the Start Menu/Programs folder.",
+          "desktopEntryId": {
+            "description": "The application ID of the desktop entry, without the .desktop suffix.",
             "type": "string"
           }
         }
