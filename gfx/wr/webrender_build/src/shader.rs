@@ -411,25 +411,6 @@ pub fn build_shader_prefix_string<F: FnMut(&str)>(
     output(kind_string);
     source_map.next_line();
 
-    // detect which platform we're targeting
-    let is_macos = match std::env::var("CARGO_CFG_TARGET_OS") {
-        Ok(os) => os == "macos",
-        // if this is not called from build.rs (e.g. if the optimized shader
-        // pref is disabled) we want to use the runtime value
-        Err(_) => cfg!(target_os = "macos"),
-    };
-    let is_android = match std::env::var("CARGO_CFG_TARGET_OS") {
-        Ok(os) => os == "android",
-        Err(_) => cfg!(target_os = "android"),
-    };
-    if is_macos {
-        output("#define PLATFORM_MACOS\n");
-        source_map.next_line();
-    } else if is_android {
-        output("#define PLATFORM_ANDROID\n");
-        source_map.next_line();
-    }
-
     // Define a constant for the vertex texture width.
     output("#define WR_MAX_VERTEX_TEXTURE_WIDTH ");
     output(&MAX_VERTEX_TEXTURE_WIDTH_STRING);
@@ -464,6 +445,36 @@ pub fn build_shader_main_string<F: FnMut(&str), G: Fn(&str) -> Cow<'static, str>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn prefix_preserves_gl_and_gles_versions() {
+        let cases = [
+            (ShaderVersion::Gl, vec![], "#version 150"),
+            (ShaderVersion::Gles, vec![], "#version 300 es"),
+            (ShaderVersion::Gles, vec!["TEXTURE_EXTERNAL_ESSL1"], "#version 100"),
+        ];
+        for (version, features, directive) in cases {
+            for kind in [ShaderKind::Vertex, ShaderKind::Fragment] {
+                let mut map = ShaderSourceMap::new();
+                let mut prefix = String::new();
+                build_shader_prefix_string(
+                    version,
+                    &features,
+                    kind,
+                    "fixture",
+                    &mut map,
+                    &mut |part| prefix.push_str(part),
+                );
+                assert_eq!(prefix.lines().next(), Some(directive));
+                assert_eq!(map.query(1), Some(("__prefix__".to_string(), 1)));
+                let kind_directive = match kind {
+                    ShaderKind::Vertex => "#define WR_VERTEX_SHADER\n",
+                    ShaderKind::Fragment => "#define WR_FRAGMENT_SHADER\n",
+                };
+                assert!(prefix.contains(kind_directive));
+            }
+        }
+    }
 
     /// A source map for a two-file expansion: `__prefix__` occupies output
     /// lines 1-2, `shared.glsl` lines 3-4 (starting at its own line 1), and

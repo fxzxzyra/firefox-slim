@@ -105,13 +105,11 @@ fn write_unoptimized_shaders(
 struct ShaderOptimizationInput {
     shader_name: &'static str,
     config: String,
-    gl_version: ShaderVersion,
 }
 
 #[derive(Debug)]
 struct ShaderOptimizationOutput {
     full_shader_name: String,
-    gl_version: ShaderVersion,
     vert_file_path: PathBuf,
     frag_file_path: PathBuf,
     digest: ProgramSourceDigest,
@@ -153,42 +151,21 @@ fn write_optimized_shaders(
     )?;
     writeln!(shader_file, "    let mut shaders = HashMap::new();")?;
 
-    // The full set of optimized shaders can be quite large, so only optimize
-    // for the GL version we expect to be used on the target platform. If a different GL
-    // version is used we will simply fall back to the unoptimized shaders.
-    let shader_versions = match env::var("CARGO_CFG_TARGET_OS").as_ref().map(|s| &**s) {
-        Ok("android") | Ok("windows") => [ShaderVersion::Gles],
-        _ => [ShaderVersion::Gl],
-    };
+    let mut flags = ShaderFeatureFlags::all();
+    flags.remove(ShaderFeatureFlags::GLES);
+    flags.remove(ShaderFeatureFlags::TEXTURE_EXTERNAL);
+    flags.remove(ShaderFeatureFlags::TEXTURE_EXTERNAL_ESSL1);
+    // The optimizer cannot handle the required EXT_YUV_target extension
+    flags.remove(ShaderFeatureFlags::TEXTURE_EXTERNAL_BT709);
+    flags.remove(ShaderFeatureFlags::DITHERING);
 
     let mut shaders = Vec::default();
-    for &gl_version in &shader_versions {
-        let mut flags = ShaderFeatureFlags::all();
-        if gl_version != ShaderVersion::Gl {
-            flags.remove(ShaderFeatureFlags::GL);
-        }
-        if gl_version != ShaderVersion::Gles {
-            flags.remove(ShaderFeatureFlags::GLES);
-            flags.remove(ShaderFeatureFlags::TEXTURE_EXTERNAL);
-        }
-        if !matches!(
-            env::var("CARGO_CFG_TARGET_OS").as_ref().map(|s| &**s),
-            Ok("android")
-        ) {
-            flags.remove(ShaderFeatureFlags::TEXTURE_EXTERNAL_ESSL1);
-        }
-        // The optimizer cannot handle the required EXT_YUV_target extension
-        flags.remove(ShaderFeatureFlags::TEXTURE_EXTERNAL_BT709);
-        flags.remove(ShaderFeatureFlags::DITHERING);
-
-        for (shader_name, configs) in get_shader_features(flags) {
-            for config in configs {
-                shaders.push(ShaderOptimizationInput {
-                    shader_name,
-                    config,
-                    gl_version,
-                });
-            }
+    for (shader_name, configs) in get_shader_features(flags) {
+        for config in configs {
+            shaders.push(ShaderOptimizationInput {
+                shader_name,
+                config,
+            });
         }
     }
 
@@ -197,11 +174,7 @@ fn write_optimized_shaders(
     let outputs = build_parallel::compile_objects::<_, _, ShaderOptimizationError, _>(
         &|shader: &ShaderOptimizationInput| {
             println!("Optimizing shader {:?}", shader);
-            let target = match shader.gl_version {
-                ShaderVersion::Gl => glslopt::Target::OpenGl,
-                ShaderVersion::Gles => glslopt::Target::OpenGles30,
-            };
-            let glslopt_ctx = glslopt::Context::new(target);
+            let glslopt_ctx = glslopt::Context::new(glslopt::Target::OpenGl);
 
             let features = shader
                 .config
@@ -210,7 +183,7 @@ fn write_optimized_shaders(
                 .collect::<Vec<_>>();
 
             let (vert_src, frag_src, vert_src_map, frag_src_map) =
-                build_shader_strings(shader.gl_version, &features, shader.shader_name, &|f| {
+                build_shader_strings(ShaderVersion::Gl, &features, shader.shader_name, &|f| {
                     Cow::Owned(shader_source_from_file(
                         &shader_dir.join(&format!("{}.glsl", f)),
                     ))
@@ -258,7 +231,7 @@ fn write_optimized_shaders(
 
                 let shader_path = Path::new(out_dir).join(format!(
                     "{}_{:?}.{}",
-                    full_shader_name, shader.gl_version, extension
+                    full_shader_name, ShaderVersion::Gl, extension
                 ));
                 write_optimized_shader_file(
                     &shader_path,
@@ -277,7 +250,6 @@ fn write_optimized_shaders(
 
             Ok(ShaderOptimizationOutput {
                 full_shader_name,
-                gl_version: shader.gl_version,
                 vert_file_path,
                 frag_file_path,
                 digest: hasher.into(),
@@ -290,16 +262,13 @@ fn write_optimized_shaders(
         Ok(mut outputs) => {
             // Sort the shader list so that the shaders.rs file is filled
             // deterministically.
-            outputs.sort_by(|a, b| {
-                (a.gl_version, a.full_shader_name.clone())
-                    .cmp(&(b.gl_version, b.full_shader_name.clone()))
-            });
+            outputs.sort_by(|a, b| a.full_shader_name.cmp(&b.full_shader_name));
 
             for shader in outputs {
                 writeln!(
                     shader_file,
                     "    shaders.insert(({}, \"{}\"), OptimizedSourceWithDigest {{",
-                    shader.gl_version.variant_name(),
+                    ShaderVersion::Gl.variant_name(),
                     shader.full_shader_name,
                 )?;
                 writeln!(
@@ -318,8 +287,8 @@ fn write_optimized_shaders(
         }
         Err(err) => match err {
             build_parallel::Error::BuildError(err) => {
-                let ShaderOptimizationInput { shader_name, config, gl_version } = &err.shader;
-                panic!("Error optimizing shader '{}', features=[{}], gl_version={:?}:\n\n{}", shader_name, config, gl_version, err.message)
+                let ShaderOptimizationInput { shader_name, config } = &err.shader;
+                panic!("Error optimizing shader '{}', features=[{}], gl_version={:?}:\n\n{}", shader_name, config, ShaderVersion::Gl, err.message)
             }
             _ => panic!("Error optimizing shaders."),
         },

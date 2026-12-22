@@ -42,16 +42,7 @@
 #define TEX_SAMPLE(sampler, tex_coord) texture(sampler, tex_coord.xy)
 #endif
 
-#if defined(WR_FEATURE_TEXTURE_EXTERNAL) && defined(PLATFORM_ANDROID)
-// On some Mali GPUs we have encountered crashes in glDrawElements when using
-// textureSize(samplerExternalOES) in a vertex shader without potentially
-// sampling from the texture. This tricks the driver in to thinking the texture
-// may be sampled from, avoiding the crash. See bug 1692848.
-uniform bool u_mali_workaround_dummy;
-#define TEX_SIZE(sampler) (u_mali_workaround_dummy ? ivec2(texture(sampler, vec2(0.0, 0.0)).rr) : textureSize(sampler, 0))
-#else
 #define TEX_SIZE(sampler) textureSize(sampler, 0)
-#endif
 
 // Keep these in sync with the corresponding constants in gpu_types.rs
 // Specifies that the UV coordinates supplied to certain shaders are normalized.

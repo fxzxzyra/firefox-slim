@@ -51,7 +51,6 @@ impl RenderNotifier for Notifier {
     }
 
     fn wake_up(&self, _composite_needed: bool) {
-        #[cfg(not(target_os = "android"))]
         let _ = self.events_proxy.send_event(());
     }
 
@@ -441,17 +440,6 @@ pub fn main_wrapper<E: Example>(
     options: Option<webrender::WebRenderOptions>,
 ) {
     env_logger::init();
-
-    #[cfg(target_os = "macos")]
-    {
-        use core_foundation::{self as cf, base::TCFType};
-        let i = cf::bundle::CFBundle::main_bundle().info_dictionary();
-        let mut i = unsafe { i.to_mutable() };
-        i.set(
-            cf::string::CFString::new("NSSupportsAutomaticGraphicsSwitching"),
-            cf::boolean::CFBoolean::true_value().into_CFType(),
-        );
-    }
 
     let event_loop = EventLoop::with_user_event()
         .build()

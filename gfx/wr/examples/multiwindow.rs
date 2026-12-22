@@ -56,7 +56,6 @@ impl RenderNotifier for Notifier {
     }
 
     fn wake_up(&self, _composite_needed: bool) {
-        #[cfg(not(target_os = "android"))]
         let _ = self.events_proxy.send_event(());
     }
 
