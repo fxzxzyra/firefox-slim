@@ -70,6 +70,18 @@ pub fn link_nss_rustlib() {
 }
 
 pub fn link_sqlite() {
+    if config::MOZ_SYSTEM_SQLITE {
+        for flag in config::MOZ_SQLITE_LIBS.iter() {
+            if let Some(library) = flag.strip_prefix("-l") {
+                println!("cargo:rustc-link-lib={}", library);
+            } else if let Some(directory) = flag.strip_prefix("-L") {
+                println!("cargo:rustc-link-search=native={}", directory);
+            } else {
+                println!("cargo:rustc-link-arg={}", flag);
+            }
+        }
+        return;
+    }
     let dist = TOPOBJDIR.join("dist");
     println!(
         "cargo:rustc-link-search=native={}",

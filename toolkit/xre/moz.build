@@ -155,11 +155,13 @@ LOCAL_INCLUDES += [
     "/dom/webbrowserpersist",
     "/js/xpconnect/loader",
     "/testing/gtest/mozilla",
-    "/third_party/sqlite3/ext/",
     "/toolkit/crashreporter",
     "/xpcom/build",
 ]
 
+
+if CONFIG["MOZ_SYSTEM_SQLITE"]:
+    CXXFLAGS += CONFIG["MOZ_SQLITE_CFLAGS"]
 
 if CONFIG["MOZ_SANDBOX"] and CONFIG["OS_ARCH"] == "Linux":
     USE_LIBS += [

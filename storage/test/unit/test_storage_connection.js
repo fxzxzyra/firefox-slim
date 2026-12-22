@@ -632,7 +632,7 @@ add_task(async function test_clone_copies_overridden_functions() {
 add_task(async function test_clone_copies_pragmas() {
   const PRAGMAS = [
     { name: "cache_size", value: 500, copied: true },
-    { name: "temp_store", value: 2, copied: true },
+    { name: "temp_store", value: 1, copied: true },
     { name: "foreign_keys", value: 1, copied: true },
     { name: "journal_size_limit", value: 524288, copied: true },
     { name: "synchronous", value: 2, copied: true },
@@ -674,7 +674,7 @@ add_task(async function test_clone_copies_pragmas() {
 add_task(async function test_readonly_clone_copies_pragmas() {
   const PRAGMAS = [
     { name: "cache_size", value: 500, copied: true },
-    { name: "temp_store", value: 2, copied: true },
+    { name: "temp_store", value: 1, copied: true },
     { name: "foreign_keys", value: 1, copied: false },
     { name: "journal_size_limit", value: 524288, copied: false },
     { name: "synchronous", value: 2, copied: false },

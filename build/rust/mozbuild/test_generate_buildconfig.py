@@ -74,5 +74,37 @@ class TestGenerateInstallPaths(unittest.TestCase):
                 self.assertIn(f'pub const {name}: &str = "{literal}";', declarations)
 
 
+class TestGenerateSqliteLinkage(unittest.TestCase):
+    def test_selected_sqlite_library(self):
+        for system in (False, True):
+            with self.subTest(system=system):
+                output = io.StringIO()
+                libraries = ["-L/runtime/lib", "-lsqlite3"] if system else []
+                with patch.dict(
+                    buildconfig.__dict__,
+                    {
+                        "topobjdir": "/obj",
+                        "substs": {
+                            "MOZ_SYSTEM_SQLITE": system,
+                            "MOZ_SQLITE_LIBS": libraries,
+                        },
+                        "defines": {"MOZ_SYSTEM_SQLITE": system},
+                    },
+                ):
+                    generate(output)
+                generated = output.getvalue()
+                self.assertIn(
+                    f"pub const MOZ_SYSTEM_SQLITE: bool = {str(system).lower()};",
+                    generated,
+                )
+                library = "sqlite3" if system else "mozsqlite3"
+                self.assertIn(
+                    f'pub const NSS_LINK_DYLIBS: [&str; 8] = ["{library}",',
+                    generated,
+                )
+                for flag in libraries:
+                    self.assertIn(f'"{flag}"', generated)
+
+
 if __name__ == "__main__":
     main()

@@ -106,6 +106,7 @@ def generate(output):
     output.write(generate_string("MOZ_APP_VERSION"))
 
     # Write out some useful booleans from the buildconfig.
+    output.write(generate_bool("MOZ_SYSTEM_SQLITE"))
     output.write(generate_bool("MOZ_FOLD_LIBS"))
     output.write(generate_bool("MOZ_GLUE_IN_PROGRAM"))
     output.write(generate_bool("NIGHTLY_BUILD"))
@@ -132,6 +133,8 @@ def generate(output):
     output.write(generate_string("MOZ_APP_ID"))
     output.write(generate_string("MOZ_CRASHREPORTER_URL"))
     output.write(generate_string("MOZ_UPDATE_CHANNEL"))
+
+    output.write(generate_string_array("MOZ_SQLITE_LIBS"))
 
     # NSS shared libraries the megazord and rusttests link against. The list lives
     # in mozbuild.nss_libs so that the libsForTests packaging action can use the

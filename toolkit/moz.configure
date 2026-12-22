@@ -1180,8 +1180,51 @@ set_config("MOZ_WEBSPEECH", webspeech)
 set_define("MOZ_WEBSPEECH", webspeech)
 
 
-# Optional system compression and audio libraries
+# Optional system storage, compression and audio libraries
 # ==============================================================
+system_lib_option(
+    "--with-system-sqlite",
+    help="Use system SQLite (located with pkg-config)",
+    when=use_pkg_config,
+)
+with only_when("--with-system-sqlite"):
+    sqlite = pkg_check_modules("MOZ_SQLITE", "sqlite3 >= 3.53.4")
+    check_header(
+        "sqlite3.h",
+        flags=sqlite.cflags,
+        onerror=lambda: die("System SQLite headers are required"),
+    )
+    check_symbol(
+        "sqlite3_carray_bind",
+        flags=sqlite.libs,
+        onerror=lambda: die("System SQLite requires CARRAY support"),
+    )
+    check_symbol(
+        "sqlite3_unlock_notify",
+        flags=sqlite.libs,
+        onerror=lambda: die("System SQLite requires unlock-notify support"),
+    )
+    check_symbol(
+        "sqlite3_normalized_sql",
+        flags=sqlite.libs,
+        when=milestone.is_nightly,
+        onerror=lambda: die("Nightly requires SQLite SQL normalization support"),
+    )
+    check_symbol(
+        "sqlite3_mutex_held",
+        flags=sqlite.libs,
+        when=moz_debug,
+        onerror=lambda: die("Debug builds require SQLite mutex diagnostics"),
+    )
+    check_symbol(
+        "sqlite3_mutex_notheld",
+        flags=sqlite.libs,
+        when=moz_debug,
+        onerror=lambda: die("Debug builds require SQLite mutex diagnostics"),
+    )
+    set_config("MOZ_SYSTEM_SQLITE", True)
+    set_define("MOZ_SYSTEM_SQLITE", True)
+
 system_lib_option(
     "--with-system-brotli",
     help="Use system Brotli (located with pkg-config)",

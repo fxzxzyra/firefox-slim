@@ -3097,11 +3097,13 @@ Connection::LoadExtension(const nsACString& aExtensionName,
     return NS_ERROR_NOT_INITIALIZED;
   }
 
+#ifndef MOZ_SYSTEM_SQLITE
   int srv = ::sqlite3_db_config(mDBConn, SQLITE_DBCONFIG_ENABLE_LOAD_EXTENSION,
                                 1, nullptr);
   if (srv != SQLITE_OK) {
     return NS_ERROR_UNEXPECTED;
   }
+#endif
 
   // Track the loaded extension for later connection cloning operations.
   {
@@ -3125,9 +3127,16 @@ Connection::LoadExtension(const nsACString& aExtensionName,
                  eventTargetOpenedOn == GetMainThreadSerialEventTarget()),
             "Should happen on main-thread only for synchronous connections "
             "opened on the main thread");
+#ifdef MOZ_SYSTEM_SQLITE
+        sqlite3_stmt* statement = nullptr;
+        int srv = ::sqlite3_prepare_v2(mDBConn, "SELECT fts5(?1)", -1,
+                                      &statement, nullptr);
+        ::sqlite3_finalize(statement);
+#else
         int srv = ::sqlite3_load_extension(
             mDBConn, MOZ_DLL_PREFIX "mozsqlite3" MOZ_DLL_SUFFIX,
             "sqlite3_fts5_init", nullptr);
+#endif
         if (!callback) {
           return;
         };

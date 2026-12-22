@@ -90,8 +90,6 @@ LOCAL_INCLUDES += [
     "/xpcom/io",
 ]
 
-CXXFLAGS += CONFIG["SQLITE_CFLAGS"]
-
 # Suppress warnings in third-party code.
 if CONFIG["CC_TYPE"] == "gcc":
     CXXFLAGS += [

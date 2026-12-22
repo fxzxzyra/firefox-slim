@@ -7,7 +7,7 @@
 #include "sqlite3.h"
 #include "mozilla/Atomics.h"
 
-#ifdef MOZ_MEMORY
+#if defined(MOZ_MEMORY) && !defined(MOZ_SYSTEM_SQLITE)
 #  include "mozmemory.h"
 #  ifdef MOZ_DMD
 #    include "nsIMemoryReporter.h"
@@ -115,7 +115,21 @@ const sqlite3_mem_methods memMethods = {
 
 }  // namespace
 
-#endif  // MOZ_MEMORY
+#endif  // MOZ_MEMORY && !MOZ_SYSTEM_SQLITE
+
+#ifdef MOZ_SYSTEM_SQLITE
+namespace {
+int ConfigureSQLiteConnection(sqlite3* aDatabase, char** aError,
+                              const sqlite3_api_routines*) {
+  return sqlite3_exec(aDatabase,
+                      "PRAGMA temp_store=MEMORY;"
+                      "PRAGMA secure_delete=ON;"
+                      "PRAGMA journal_size_limit=1572864;"
+                      "PRAGMA page_size=32768;",
+                      nullptr, nullptr, aError);
+}
+}  // namespace
+#endif
 
 namespace mozilla {
 
@@ -129,11 +143,18 @@ AutoSQLiteLifetime::AutoSQLiteLifetime() {
 
 // static
 void AutoSQLiteLifetime::Init() {
-#ifdef MOZ_MEMORY
-  sResult = ::sqlite3_config(SQLITE_CONFIG_MALLOC, &memMethods);
+#ifdef MOZ_SYSTEM_SQLITE
+  sResult = ::sqlite3_initialize();
+  if (sResult == SQLITE_OK) {
+    sResult = ::sqlite3_auto_extension(
+        reinterpret_cast<void (*)()>(ConfigureSQLiteConnection));
+  }
 #else
+#  ifdef MOZ_MEMORY
+  sResult = ::sqlite3_config(SQLITE_CONFIG_MALLOC, &memMethods);
+#  else
   sResult = SQLITE_OK;
-#endif
+#  endif
 
   if (sResult == SQLITE_OK) {
     // TODO (bug 1191405): do not preallocate the connections caches until we
@@ -145,14 +166,20 @@ void AutoSQLiteLifetime::Init() {
     // the documentation suggests calling this directly.  So we do.
     sResult = ::sqlite3_initialize();
   }
+#endif
 }
 
 AutoSQLiteLifetime::~AutoSQLiteLifetime() {
+#ifdef MOZ_SYSTEM_SQLITE
+  ::sqlite3_cancel_auto_extension(
+      reinterpret_cast<void (*)()>(ConfigureSQLiteConnection));
+#else
   // Shutdown the sqlite3 API.  Warn if shutdown did not turn out okay, but
   // there is nothing actionable we can do in that case.
   sResult = ::sqlite3_shutdown();
   NS_WARNING_ASSERTION(sResult == SQLITE_OK,
                        "sqlite3 did not shutdown cleanly.");
+#endif
 }
 
 int AutoSQLiteLifetime::sSingletonEnforcer = 0;

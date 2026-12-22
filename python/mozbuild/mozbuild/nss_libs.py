@@ -13,7 +13,8 @@ def nss_link_dylibs(defines):
     included because it belongs to the same set of dynamically linked
     libraries.
     """
-    libs = ["mozsqlite3", "nspr4", "nss3", "nssutil3", "plc4", "plds4", "ssl3"]
+    sqlite = "sqlite3" if defines.get("MOZ_SYSTEM_SQLITE") else "mozsqlite3"
+    libs = [sqlite, "nspr4", "nss3", "nssutil3", "plc4", "plds4", "ssl3"]
     if not defines.get("MOZ_GLUE_IN_PROGRAM"):
         libs.append("mozglue")
     return libs

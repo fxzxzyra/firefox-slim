@@ -164,7 +164,7 @@ libz-rs-sys = ["dep:libz-rs-sys", "dep:zlib-rs"]
 # Set when we're building libxul (as opposed to building the unittests, for example)
 for_xul = [
     # This makes it so `rusqlite` doesn't handle linking itself.  Instead, we'll link it to the
-    # `libmozsqlite` that we distribute.
+    # SQLite library selected by the Gecko build.
     "rusqlite/in_gecko"
 ]
 webrender_debugger = ["webrender_bindings/debugger"]

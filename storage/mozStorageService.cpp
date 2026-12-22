@@ -43,7 +43,7 @@ namespace mozilla::storage {
 ////////////////////////////////////////////////////////////////////////////////
 //// Memory Reporting
 
-#ifdef MOZ_DMD
+#if defined(MOZ_DMD) && !defined(MOZ_SYSTEM_SQLITE)
 mozilla::Atomic<size_t> gSqliteMemoryUsed;
 #endif
 
@@ -140,7 +140,7 @@ Service::CollectReports(nsIHandleReportCallback* aHandleReport,
                  SQLITE_DBSTATUS_SCHEMA_USED, &totalConnSize);
     }
 
-#ifdef MOZ_DMD
+#if defined(MOZ_DMD) && !defined(MOZ_SYSTEM_SQLITE)
     if (::sqlite3_memory_used() != int64_t(gSqliteMemoryUsed)) {
       NS_WARNING(
           "memory consumption reported by SQLite doesn't match "

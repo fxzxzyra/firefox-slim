@@ -104,15 +104,18 @@ if not CONFIG["MOZ_AVOID_DISK_REMNANT_ON_CLOSE"]:
 
 LOCAL_INCLUDES += [
     "/dom/base",
-    "/third_party/sqlite3/ext",
-    "/third_party/sqlite3/src",
 ]
+
+if CONFIG["MOZ_SYSTEM_SQLITE"]:
+    CXXFLAGS += CONFIG["MOZ_SQLITE_CFLAGS"]
+else:
+    LOCAL_INCLUDES += [
+        "/third_party/sqlite3/ext",
+        "/third_party/sqlite3/src",
+    ]
 
 # sqlite3_normalized_sql is guarded in sqlite3.h.
 DEFINES["SQLITE_ENABLE_NORMALIZE"] = 1
-
-
-CXXFLAGS += CONFIG["SQLITE_CFLAGS"]
 
 SPHINX_TREES["/storage"] = "docs"
 

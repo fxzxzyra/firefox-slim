@@ -145,6 +145,8 @@ export const AppConstants: Readonly<{
 
   MOZ_JXL: boolean;
 
+  MOZ_SYSTEM_SQLITE: boolean;
+
   MOZ_SYSTEM_POLICIES: boolean;
 
   MOZ_SELECTABLE_PROFILES: boolean;

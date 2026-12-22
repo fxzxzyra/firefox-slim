@@ -96,8 +96,9 @@ class TestToolkitMozConfigure(BaseConfigureTest):
         )
         self.assertEqual(sandbox.get_config("MOZ_JPEG_LIBS"), ("-ljpeg",))
 
-    def test_system_decoder_package_requirements(self):
+    def test_system_library_package_requirements(self):
         packages = [
+            ("sqlite", "MOZ_SQLITE", "sqlite3 >= 3.53.4", "-lsqlite3"),
             ("ogg", "MOZ_OGG", "ogg >= 1.3.6", "-logg"),
             ("zstd", "MOZ_ZSTD", "libzstd >= 1.5.7", "-lzstd"),
             ("lz4", "MOZ_LZ4", "liblz4 >= 1.10.0", "-llz4"),

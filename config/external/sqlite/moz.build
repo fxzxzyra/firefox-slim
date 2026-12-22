@@ -2,8 +2,11 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-DIRS += ["../../../third_party/sqlite3/src"]
-SharedLibrary("sqlite")
-SHARED_LIBRARY_NAME = "mozsqlite3"
-
-SYMBOLS_FILE = "/third_party/sqlite3/src/sqlite.symbols"
+if CONFIG["MOZ_SYSTEM_SQLITE"]:
+    Library("sqlite")
+    OS_LIBS += CONFIG["MOZ_SQLITE_LIBS"]
+else:
+    DIRS += ["../../../third_party/sqlite3/src"]
+    SharedLibrary("sqlite")
+    SHARED_LIBRARY_NAME = "mozsqlite3"
+    SYMBOLS_FILE = "/third_party/sqlite3/src/sqlite.symbols"
