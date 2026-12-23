@@ -2,8 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-toolkit = CONFIG["MOZ_WIDGET_TOOLKIT"]
-
 DIRS += ["atk"]
 
 DIRS += [
@@ -33,8 +31,6 @@ BROWSER_CHROME_MANIFESTS += [
     "tests/browser/general/browser.toml",
     "tests/browser/hittest/browser.toml",
     "tests/browser/lateServiceEnable/browser.toml",
-    "tests/browser/mac/browser.toml",
-    "tests/browser/mac/zoom/browser.toml",
     "tests/browser/name_and_description/browser.toml",
     "tests/browser/pdfOutput/browser.toml",
     "tests/browser/performance/perftest.toml",
@@ -48,8 +44,6 @@ BROWSER_CHROME_MANIFESTS += [
     "tests/browser/text/browser.toml",
     "tests/browser/tree/browser.toml",
     "tests/browser/treeupdate/browser.toml",
-    "tests/browser/windows/ia2/browser.toml",
-    "tests/browser/windows/uia/browser.toml",
 ]
 
 with Files("**"):
@@ -62,9 +56,3 @@ with Files("docs/**"):
 
 with Files("tests/browser/atk/**"):
     SCHEDULES.exclusive = ["linux"]
-
-with Files("tests/browser/windows/**"):
-    SCHEDULES.exclusive = ["windows"]
-
-with Files("tests/browser/mac/**"):
-    SCHEDULES.exclusive = ["macosx"]

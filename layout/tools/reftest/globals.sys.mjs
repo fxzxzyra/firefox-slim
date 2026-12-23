@@ -61,7 +61,6 @@ export const globals = {
     thisChunk: 0,
     containingWindow: null,
     urlFilterRegex: {},
-    contentGfxInfo: null,
     focusFilterMode: "all",
     compareRetainedDisplayLists: false,
     isCoverageBuild: false,

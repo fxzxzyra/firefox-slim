@@ -183,21 +183,6 @@
 #define IS_DEV_EDITION_OR_EARLY_BETA_OR_EARLIER false
 #endif
 
-#define IS_ANDROID false
-#define IS_NOT_ANDROID true
-
-#define IS_XP_WIN false
-#define IS_NOT_XP_WIN true
-
-#define IS_XP_MACOSX false
-#define IS_NOT_XP_MACOSX true
-
-#define IS_IOS false
-#define IS_NOT_IOS true
-
-#define IS_MOBILE false
-#define IS_NOT_MOBILE true
-
 #---------------------------------------------------------------------------
 # Prefs starting with "accessibility."
 #---------------------------------------------------------------------------
@@ -215,7 +200,7 @@
 # FIXME(emilio): This is weird now that we have a lot of HTML in our pages.
 - name: accessibility.tabfocus_applies_to_xul
   type: bool
-  value: @IS_XP_MACOSX@
+  value: false
   mirror: always
 
 - name: accessibility.accesskeycausesactivation
@@ -452,7 +437,7 @@
 
 - name: apz.enlarge_displayport_when_clipped
   type: RelaxedAtomicBool
-  value: @IS_ANDROID@
+  value: false
   mirror: always
 
 # Fast-path notify APZ on non-passive APZ-aware listener registration,
@@ -613,12 +598,12 @@
 
 - name: apz.keyboard.enabled
   type: bool
-  value: @IS_NOT_MOBILE@
+  value: true
   mirror: once
 
 - name: apz.keyboard.passive-listeners
   type: RelaxedAtomicBool
-  value: @IS_NOT_MOBILE@
+  value: true
   mirror: always
 
 - name: apz.keyboard.focus-optimization
@@ -658,7 +643,7 @@
 
 - name: apz.one_touch_pinch.enabled
   type: RelaxedAtomicBool
-  value: @IS_ANDROID@
+  value: false
   mirror: always
 
 - name: apz.overscroll.enabled
@@ -1397,7 +1382,7 @@
 # Image document's click-to-resize.
 - name: browser.enable_click_image_resizing
   type: bool
-  value: @IS_NOT_MOBILE@
+  value: true
   mirror: always
 
 - name: browser.find.ignore_ruby_annotations
@@ -1672,28 +1657,15 @@
   mirror: once
   do_not_use_directly: true
 
-# Enables file IO for testing Windows shortcut and shortcut log.
-- name: browser.shell.shortcut.test
-  type: RelaxedAtomicBool
-  value: false
-  mirror: always
-
 # Whether to show an about:blank window as early as possible for quick startup feedback.
 # Held to nightly on Linux due to bug 1450626.
-# Disabled on Mac because the bouncing dock icon already provides feedback.
 - name: browser.startup.blankWindow
   type: bool
-#if defined(XP_WIN) || defined(MOZ_WIDGET_GTK) && defined(NIGHTLY_BUILD)
+#if defined(MOZ_WIDGET_GTK) && defined(NIGHTLY_BUILD)
   value: true
 #else
   value: false
 #endif
-  mirror: always
-
-# Whether to attempt to use the skeleton UI when starting up.
-- name: browser.startup.preXulSkeletonUI
-  type: bool
-  value: false
   mirror: always
 
 #if defined(NIGHTLY_BUILD) || defined(MOZ_DEV_EDITION) || defined(DEBUG)
@@ -1904,7 +1876,7 @@
 # Whether or not to save and restore zoom levels on a per-site basis.
 - name: browser.zoom.siteSpecific
   type: bool
-  value: @IS_NOT_ANDROID@
+  value: true
   mirror: always
 
 # Whether we block opening pickers from background tabs.
@@ -2135,13 +2107,13 @@
 # If true, pages with an opener won't be bfcached.
 - name: docshell.shistory.bfcache.require_no_opener
   type: bool
-  value: @IS_ANDROID@
+  value: false
   mirror: always
 
 # If true, page with beforeunload or unload event listeners can be bfcached.
 - name: docshell.shistory.bfcache.allow_unload_listeners
   type: bool
-  value: @IS_ANDROID@
+  value: false
   mirror: always
 
 # If true, page with beforeunload event listeners can be bfcached.
@@ -3281,7 +3253,7 @@
 # Support for input type=month, type=week. By default, disabled.
 - name: dom.forms.datetime.others
   type: bool
-  value: @IS_ANDROID@
+  value: false
   mirror: always
 
 - name: dom.forms.html_color_picker.enabled
@@ -4003,7 +3975,7 @@
 # long-lived profiles with a large number of unused origins.
 - name: dom.quotaManager.temporaryStorage.clearNonPersistedZeroUsageOrigins
   type: RelaxedAtomicBool
-#if defined(NIGHTLY_BUILD) && defined(XP_LINUX) && !defined(ANDROID)
+#ifdef NIGHTLY_BUILD
   value: true
 #else
   value: false
@@ -4848,7 +4820,7 @@
 
 - name: dom.sitepermsaddon-provider.enabled
   type: bool
-  value: @IS_NOT_ANDROID@
+  value: true
   mirror: always
 
 # Server-Sent Events
@@ -5364,66 +5336,16 @@
   value: 5000
   mirror: always
 
-# Oculus device
-- name: dom.vr.oculus.enabled
-  type: RelaxedAtomicBool
-#if defined(HAVE_64BIT_BUILD) && !defined(ANDROID)
-  # We are only enabling WebVR by default on 64-bit builds (Bug 1384459).
-  value: true
-#else
-  # On Android, this pref is irrelevant.
-  value: false
-#endif
-  mirror: always
-
-# When enabled, Oculus sessions may be created with the ovrInit_Invisible
-# flag if a page is using tracking but not presenting.  When a page
-# begins presenting VR frames, the session will be re-initialized without
-# the flag.  This eliminates the "Firefox not responding" warnings in
-# the headset, but might not be compatible with all versions of the Oculus
-# runtime.
-- name: dom.vr.oculus.invisible.enabled
-  type: RelaxedAtomicBool
-  value: true
-  mirror: always
-
-# Minimum number of milliseconds after content has stopped VR presentation
-# before the Oculus session is re-initialized to an invisible / tracking
-# only mode.  If this value is too high, users will need to wait longer
-# after stopping WebVR presentation before automatically returning to the
-# Oculus home interface.  (They can immediately return to the Oculus Home
-# interface through the Oculus HUD without waiting this duration)
-# If this value is too low, the Oculus Home interface may be visible
-# momentarily during VR link navigation.
-- name: dom.vr.oculus.present.timeout
-  type: RelaxedAtomicInt32
-  value: 500
-  mirror: always
-
 # OpenVR device
 - name: dom.vr.openvr.enabled
   type: RelaxedAtomicBool
-#if !defined(HAVE_64BIT_BUILD) && !defined(ANDROID)
-  # We are only enabling WebVR by default on 64-bit builds (Bug 1384459).
   value: false
-#else
-  # See Bug 1310663 (Linux).  On Android, this pref is irrelevant.
-  value: false
-#endif
   mirror: always
 
 # OSVR device
 - name: dom.vr.osvr.enabled
   type: RelaxedAtomicBool
   value: false
-  mirror: always
-
-# Pose prediction reduces latency effects by returning future predicted HMD
-# poses to callers of the WebVR API.  This currently only has an effect for
-# Oculus Rift on SDK 0.8 or greater.
-- name: dom.vr.poseprediction.enabled
-  type: RelaxedAtomicBool
-  value: true
   mirror: always
 
 # Puppet device, used for simulating VR hardware within tests and dev tools.
@@ -5494,7 +5416,7 @@
 # document.createEvent("TouchEvent").
 - name: dom.w3c_touch_events.legacy_apis.enabled
   type: bool
-  value: @IS_ANDROID@
+  value: false
   mirror: always
 
 # W3C touch events
@@ -5687,7 +5609,7 @@
 # Whether the WebMIDI API is enabled
 - name: dom.webmidi.enabled
   type: bool
-  value: @IS_NOT_MOBILE@
+  value: true
   mirror: always
 
 # midi permission is addon-gated
@@ -5699,7 +5621,7 @@
 # Whether the WebSerial API is enabled
 - name: dom.webserial.enabled
   type: RelaxedAtomicBool
-  value: @IS_NOT_MOBILE@
+  value: true
   mirror: always
 
 # Whether the WebSerial API is addon-gated
@@ -5846,7 +5768,7 @@
 # Whether we should suspend inactive tabs or not
 - name: dom.suspend_inactive.enabled
   type: bool
-  value: @IS_ANDROID@
+  value: false
   mirror: always
 
 # The following three prefs control the maximum script run time before slow
@@ -6170,7 +6092,7 @@
 # Whether to expose the AddonManager web API.
 - name: extensions.webapi.enabled
   type: RelaxedAtomicBool
-  value: @IS_NOT_ANDROID@
+  value: true
   mirror: always
 
 #---------------------------------------------------------------------------
@@ -7993,7 +7915,7 @@
 - name: gfx.webrender.shared-instance-buffer
   type: bool
   rust: true
-  value: @IS_NOT_XP_WIN@
+  value: true
   mirror: once
 
 # Use vsync events generated by hardware
@@ -8859,7 +8781,7 @@
   # Disable the JS engine's GC on memory pressure on Android for now to continue investigating its
   # performance impacts and then decide to enable it or not.
   # See bug 1450787.
-  value: @IS_NOT_ANDROID@
+  value: true
   mirror: always
 
 # We allow at most MIN(max, MAX(NUM_CPUS / cpu_divisor, 1)) concurrent GCs
@@ -9342,7 +9264,7 @@
 # unstable GPU process, otherwise simply crash the parent process.
 - name: layers.gpu-process.allow-fallback-to-parent
   type: bool
-  value: @IS_NOT_XP_WIN@
+  value: true
   mirror: once
 
 - name: layers.gpu-process.enabled
@@ -9364,7 +9286,7 @@
 # we enter the foreground and the GPU process launches.
 - name: layers.gpu-process.launch-in-background
   type: bool
-  value: @IS_NOT_ANDROID@
+  value: true
   mirror: always
 
 # On Mac, enables using the `<Brand> GPU Helper` executable as the
@@ -9567,7 +9489,7 @@
 # dragcaret.
 - name: layout.accessiblecaret.magnifier.enabled
   type: bool
-  value: @IS_ANDROID@
+  value: false
   mirror: always
 
 # One of several prefs affecting the maximum area to pre-render when animating
@@ -11252,7 +11174,7 @@
 # libcubeb backend implements .get_preferred_channel_layout
 - name: media.forcestereo.enabled
   type: RelaxedAtomicBool
-#if defined(XP_WIN) || defined(XP_DARWIN) || defined(MOZ_PULSEAUDIO)
+#ifdef MOZ_PULSEAUDIO
   value: false
 #else
   value: true
@@ -11275,7 +11197,7 @@
 # - A VP9 HW decoder is present.
 - name: media.mediasource.vp9.enabled
   type: RelaxedAtomicBool
-  value: @IS_NOT_MOBILE@
+  value: true
   mirror: always
 
 # Whether to enable MediaSource v2 support.
@@ -11352,7 +11274,7 @@
 # Enable per-origin provisioning for MediaDrm on Android
 - name: media.eme.mediadrm.origin-id.enabled
   type: bool
-  value: @IS_ANDROID@
+  value: false
   mirror: always
 
 - name: media.eme.max-throughput-ms
@@ -11385,11 +11307,11 @@
 # Does the GMPlugin process use native event processing
 - name: media.gmp.use-native-event-processing
   type: RelaxedAtomicBool
-  value: @IS_NOT_XP_MACOSX@
+  value: true
   mirror: always
 
 
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#ifdef MOZ_SANDBOX
   # Whether to allow, on a Linux system that doesn't support the necessary
   # sandboxing features, loading Gecko Media Plugins unsandboxed.  However, EME
   # CDMs will not be loaded without sandboxing even if this pref is changed.
@@ -11539,7 +11461,7 @@
 # of Utility.
 -   name: media.allow-audio-non-utility
     type: RelaxedAtomicBool
-    value: @IS_IOS@
+    value: false
     mirror: always
 
 #ifdef MOZ_OMX
@@ -11677,7 +11599,7 @@
 # Whether to check the decoder supports recycling.
 - name: media.decoder.recycle.enabled
   type: RelaxedAtomicBool
-  value: @IS_ANDROID@
+  value: false
   mirror: always
 
 # Whether to preserve color metadata from decoded video frames. Disabled by
@@ -12054,7 +11976,7 @@
 # prefs. But it is not implemented on android, and can be turned off elsewhere.
 - name: media.getdisplaymedia.enabled
   type: bool
-  value: @IS_NOT_MOBILE@
+  value: true
   mirror: always
 
 # The getDisplayMedia prompt uses getDisplayMedia under the hood to show previews.
@@ -12062,7 +11984,7 @@
 # previews are not desired.
 - name: media.getdisplaymedia.previews.enabled
   type: bool
-  value: @IS_NOT_ANDROID@
+  value: true
   mirror: always
 
 
@@ -12070,7 +11992,7 @@
 # on mobile.
 - name: media.getusermedia.camera.background.mute.enabled
   type: bool
-  value: @IS_ANDROID@
+  value: false
   mirror: always
 
 # Use the libwebrtc AVFoundation camera backend on Mac by default. When
@@ -12124,7 +12046,7 @@
 # result in a voice stream when created later on.
 - name: media.getusermedia.microphone.voice_stream_priming.enabled
   type: RelaxedAtomicBool
-  value: @IS_XP_MACOSX@
+  value: false
   mirror: always
 
 # This pref turns on legacy (non-spec) exposure of camera and microphone
@@ -15858,7 +15780,7 @@
 # Unrecognized values behave as 0.
 - name: privacy.trackingprotection.content.mirror.mode
   type: uint32_t
-#if defined(NIGHTLY_BUILD) && !defined(ANDROID)
+#ifdef NIGHTLY_BUILD
   value: 1
 #else
   value: 0
@@ -15891,7 +15813,7 @@
 # classifier) engine is active.
 - name: privacy.trackingprotection.urlclassifier.disable_for_channel_classifier
   type: bool
-#if defined(NIGHTLY_BUILD) && !defined(ANDROID)
+#ifdef NIGHTLY_BUILD
   value: true
 #else
   value: false
@@ -16489,7 +16411,7 @@
 # iframes, websockets, XHR).
 - name: security.mixed_content.block_active_content
   type: bool
-  value: @IS_ANDROID@
+  value: false
   mirror: always
 
 # Pref for mixed display content blocking (images, audio, video).
@@ -16531,7 +16453,7 @@
   value: 0
   mirror: always
 
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#ifdef MOZ_SANDBOX
 - name: security.sandbox.warn_unprivileged_namespaces
   type: bool
   value: true
@@ -16588,7 +16510,7 @@
 # Dispatch WebAuthn requests to authenticator-rs
 - name: security.webauth.webauthn_enable_usbtoken
   type: RelaxedAtomicBool
-  value: @IS_NOT_MOBILE@
+  value: true
   mirror: always
   rust: true
 
@@ -16820,7 +16742,7 @@
 # processing is enabled.
 - name: security.qwacs.enabled
   type: bool
-  value: @IS_NOT_ANDROID@
+  value: true
   mirror: always
 
 # Whether or not to enable the test trust anchor list when verifying QWACs.
@@ -17160,7 +17082,7 @@
 # Note there's no win32-excl VFS, so this has no effect on Windows.
 - name: storage.sqlite.exclusiveLock.enabled
   type: RelaxedAtomicBool
-  value: @IS_NOT_MOBILE@
+  value: true
   mirror: always
 
 #---------------------------------------------------------------------------
@@ -17596,7 +17518,7 @@
 # same direction as with most desktops or laptops.
 - name: ui.scrolling.negate_wheel_scroll
   type: RelaxedAtomicBool
-  value: @IS_ANDROID@
+  value: false
   mirror: always
 
 # Delay in milliseconds for tooltips
@@ -17662,7 +17584,7 @@
 
 - name: ui.touch.radius.enabled
   type: bool
-  value: @IS_ANDROID@
+  value: false
   mirror: always
 
 - name: ui.touch.radius.topmm
@@ -17694,7 +17616,7 @@
 
 - name: ui.mouse.radius.enabled
   type: bool
-  value: @IS_ANDROID@
+  value: false
   mirror: always
 
 - name: ui.mouse.radius.topmm
@@ -17719,7 +17641,7 @@
 
 - name: ui.mouse.radius.reposition
   type: bool
-  value: @IS_ANDROID@
+  value: false
   mirror: always
 
 # When true, the ui.mouse.radius.* prefs will only affect simulated mouse
@@ -17805,7 +17727,7 @@
 
 - name: view_source.wrap_long_lines
   type: bool
-  value: @IS_ANDROID@
+  value: false
   mirror: always
 
 - name: view_source.syntax_highlight
@@ -17849,7 +17771,7 @@
 
 - name: webgl.default-antialias
   type: RelaxedAtomicBool
-  value: @IS_NOT_ANDROID@
+  value: true
   mirror: always
 
 - name: webgl.default-no-alpha

@@ -4417,10 +4417,6 @@ interface GleanImpl {
   fontlist: {
     badFallbackFont: Record<"false"|"true", GleanCounter>;
     bundledfontsActivate: GleanTimingDistribution;
-    dwritefontDelayedinitCollect: GleanTimingDistribution;
-    dwritefontDelayedinitCount: GleanCustomDistribution;
-    dwritefontDelayedinitTotal: GleanTimingDistribution;
-    dwritefontInitProblem: GleanCustomDistribution;
     fontCacheHit: Record<"false"|"true", GleanCounter>;
     initfacenamelists: GleanTimingDistribution;
     initotherfamilynames: GleanTimingDistribution;
@@ -4446,7 +4442,6 @@ interface GleanImpl {
     supportsHdr: GleanBoolean;
     adapters: GleanObject;
     contentBackend: GleanString;
-    dwriteEnabled: GleanBoolean;
     headless: GleanBoolean;
     monitors: GleanObject;
     targetFrameRate: GleanQuantity;

@@ -9,7 +9,7 @@ function run_test() {
   let prefs = Services.prefs.getBranch(null);
   let defPrefs = Services.prefs.getDefaultBranch(null);
 
-  let greD = Services.dirsvc.get("GreD", Ci.nsIFile);
+  let systemConfigDir = getAutoConfigTestDirectory();
   let defaultPrefD = Services.dirsvc.get("PrfDef", Ci.nsIFile);
   let testDir = do_get_cwd();
 
@@ -24,7 +24,7 @@ function run_test() {
 
     let autoConfigCfg = testDir.clone();
     autoConfigCfg.append("autoconfig-all.cfg");
-    autoConfigCfg.copyTo(greD, "autoconfig.cfg");
+    autoConfigCfg.copyTo(systemConfigDir, "autoconfig.cfg");
 
     Services.env.set("AUTOCONFIG_TEST_GETENV", "getenv");
 
@@ -79,7 +79,7 @@ function run_test() {
     }
 
     try {
-      let autoConfigCfg = greD.clone();
+      let autoConfigCfg = systemConfigDir.clone();
       autoConfigCfg.append("autoconfig.cfg");
       autoConfigCfg.remove(false);
     } catch (e) {

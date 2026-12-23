@@ -1,5 +1,6 @@
 [DEFAULT]
 subsuite = "integration"
 tags = "os_integration"
+support-files = ["autoconfig.cfg", "autoconfig.js"]
 
 ["test_autoconfig.py"]

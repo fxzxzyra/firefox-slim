@@ -7,8 +7,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   EnableDelayHelper: "resource://gre/modules/PromptUtils.sys.mjs",
 });
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 export class CommonDialog {
   constructor(args, ui) {
     this.args = args;
@@ -122,7 +120,7 @@ export class CommonDialog {
     // After making these preventative checks, we can determine to show it if we're on
     // macOS (where there is no titlebar) or if the prompt is a common dialog document
     // and has been embedded (has a chromeEventHandler).
-    infoTitle.hidden = !(AppConstants.platform === "macosx" || isEmbedded);
+    infoTitle.hidden = !isEmbedded;
 
     commonDialogEl.ownerDocument.title = title;
 
@@ -279,15 +277,7 @@ export class CommonDialog {
     let button = this.ui["button" + b];
 
     if (!this.hasInputField) {
-      let isOSX = "nsILocalFileMac" in Ci;
-      // If the infoRow exists and is is hidden, then the infoBody is also hidden,
-      // which means it can't be focused. At that point, we fall back to focusing
-      // the default button, regardless of platform.
-      if (isOSX && !(this.ui.infoRow && this.ui.infoRow.hidden)) {
-        this.ui.infoBody.focus();
-      } else {
-        button.focus({ focusVisible: false });
-      }
+      button.focus({ focusVisible: false });
     } else if (this.args.promptType == "promptPassword") {
       // When the prompt is initialized, focus and select the textbox
       // contents. Afterwards, only focus the textbox.

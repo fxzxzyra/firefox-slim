@@ -5,6 +5,8 @@ run-if = [
   "os != 'android'",
 ]
 
+["test_configuration_path.js"]
+
 ["test_empty.js"]
 
 ["test_null_policy_value.js"]

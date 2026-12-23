@@ -500,15 +500,6 @@ const SNAPSHOT_SCHEMA = {
         isGPU2Active: {
           type: "boolean",
         },
-        directWriteEnabled: {
-          type: "boolean",
-        },
-        directWriteVersion: {
-          type: "string",
-        },
-        clearTypeParameters: {
-          type: "string",
-        },
         webgl1Renderer: {
           type: "string",
         },

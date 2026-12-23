@@ -19,7 +19,6 @@ function propBagToObject(bag) {
 
 var modalType;
 var isSelectDialog = false;
-var isOSX = "nsILocalFileMac" in SpecialPowers.Ci;
 var isE10S = SpecialPowers.Services.appinfo.processType == 2;
 
 var gChromeScript = SpecialPowers.loadChromeScript(
@@ -191,13 +190,12 @@ async function handlePrompt(state, action) {
 
 function checkPromptState(promptState, expectedState) {
   info(`checkPromptState: Expected: ${expectedState.msg}`);
-  // XXX check title? OS X has title in content
   is(promptState.msg, expectedState.msg, "Checking expected message");
 
-  if (isOSX || promptState.isSubDialogPrompt || promptState.showCallerOrigin) {
+  if (promptState.isSubDialogPrompt || promptState.showCallerOrigin) {
     ok(
       !promptState.titleHidden,
-      "Checking title always visible on OS X or when opened with common dialog"
+      "Checking title visible when opened with common dialog"
     );
   } else {
     is(
@@ -284,20 +282,7 @@ function checkPromptState(promptState, expectedState) {
     "checking button2 default"
   );
 
-  if (
-    isOSX &&
-    expectedState.focused &&
-    expectedState.focused.startsWith("button") &&
-    !promptState.infoRowHidden
-  ) {
-    is(
-      promptState.focused,
-      "infoBody",
-      "buttons don't focus on OS X, but infoBody does instead"
-    );
-  } else {
-    is(promptState.focused, expectedState.focused, "Checking focused element");
-  }
+  is(promptState.focused, expectedState.focused, "Checking focused element");
 
   if (expectedState.hasOwnProperty("chrome")) {
     is(

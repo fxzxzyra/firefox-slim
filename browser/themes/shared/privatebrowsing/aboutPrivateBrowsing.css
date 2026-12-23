@@ -85,65 +85,9 @@ p {
   min-width: 70vw;
 }
 
-.promo-image-large {
-  margin-inline-end: 6px;
-  min-width: 160px;
-}
-
-.promo-image-small {
-  display: none;
-}
-
-.promo.top {
-  background: var(--color-white-alpha-20);
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
-}
-
-.promo.top .promo-image-large {
-  min-width: 100px;
-  margin-inline: 6px;
-}
-
-.promo.top ~ .container {
-  margin-top: 120px;
-}
-
 @media (min-width: 764px) {
   .search-inner-wrapper {
     min-width: 680px;
-  }
-
-  .promo-image-large {
-    margin-inline-end: 36px;
-    min-width: 200px;
-  }
-
-  .promo-image-small {
-    display: block;
-  }
-
-  .promo.top {
-    padding: 10px 22%;
-  }
-
-  .promo.top .promo-image-large {
-    min-width: 120px;
-  }
-
-  .promo.top .vpn-promo {
-    margin: 10px 0;
-  }
-}
-
-@media (max-height: 780px) {
-  /* On screens with not enough height we need to push down the content
-   * to make room for the banner */
-  .promo.top ~ .container {
-    margin-top: 140px;
   }
 }
 
@@ -203,8 +147,7 @@ content-search-handoff-ui {
   margin: 4px 0;
 }
 
-.info h1,
-.promo h1 {
+.info h1 {
   font-size: 18px;
   font-weight: var(--font-weight-bold);
   line-height: 28px;
@@ -271,177 +214,6 @@ content-search-handoff-ui {
   -moz-context-properties: fill;
   fill: currentColor;
   width: 22px;
-}
-
-.promo {
-  text-align: center;
-  align-items: center;
-}
-
-.promo-visible {
-  display: flex;
-  border: 1px solid transparent;
-  border-radius: var(--border-radius-small);
-  background-color: var(--color-black-alpha-20);
-}
-
-.promo-dismiss {
-  padding: 10px;
-  min-width: 28px;
-  min-height: 28px;
-  display: inline flow-root;
-  background: url("chrome://global/skin/icons/close.svg") center no-repeat;
-  cursor: pointer;
-  -moz-context-properties: fill;
-  fill: currentColor;
-  position: relative;
-  align-self: start;
-  top: -11px;
-  inset-inline-end: -11px;
-
-  @media not (prefers-contrast) {
-    opacity: 0.6;
-
-    &:hover {
-      background-color: color-mix(in srgb, currentColor 10%, transparent) !important;
-    }
-
-    &:hover:active {
-      background-color: color-mix(in srgb, currentColor 20%, transparent) !important;
-    }
-  }
-}
-
-.promo-content {
-  width: 100%;
-}
-
-.promo-image-large img {
-  width: 100%;
-}
-
-.promo-cta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-/* The colors for .promo-cta .primary must be kept in sync with the dark mode
-   primary button colors from common-shared.cs */
-.promo-cta .primary {
-  padding: 0.54em 1.15em;
-  margin: 8px 0;
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-  background-color: rgb(0, 221, 255);
-  color: rgb(43, 42, 51);
-}
-
-.promo-cta .primary:focus-visible {
-  outline-color: rgb(0, 221, 255);
-}
-
-.promo-cta .primary:hover {
-  background-color: rgb(128, 235, 255) !important;
-  color: rgb(43, 42, 51) !important;
-}
-
-.promo-cta .primary:hover:active {
-  background-color: rgb(170, 242, 255) !important;
-  color: rgb(43, 42, 51) !important;
-}
-
-@media (prefers-contrast) {
-  .promo-cta .primary {
-    background-color: ButtonText;
-    color: ButtonFace;
-    border-color: ButtonFace;
-  }
-
-  .promo-cta .primary:focus-visible {
-    outline-color: -moz-DialogText;
-  }
-
-  .promo-cta .primary:hover {
-    background-color: SelectedItem !important;
-    color: SelectedItemText !important;
-    border-color: SelectedItemText;
-  }
-
-  .promo-cta .primary:hover:active {
-    background-color: SelectedItemText !important;
-    color: SelectedItem !important;
-    border-color: SelectedItem;
-  }
-}
-
-.promo.bottom .promo-cta {
-  display: unset;
-}
-
-.promo.bottom h1 {
-  margin-bottom: 1em;
-}
-
-.promo a {
-  color: inherit;
-  text-decoration: underline;
-  flex: 1;
-}
-
-.promo.top a,
-.promo.below-search a {
-  flex: unset;
-}
-
-.promo.top,
-.promo.below-search {
-  text-align: start;
-}
-
-.promo.below-search {
-  padding: 22px;
-  margin-top: 25px;
-
-  #promo-header {
-    margin-block: 0 1em;
-  }
-
-  #private-browsing-promo-text {
-    margin-block: 0;
-  }
-
-  #private-browsing-promo-link:not(.text-link) {
-    margin-block: 1.5em 0;
-  }
-}
-
-.promo.bottom {
-  margin-top: 30px;
-}
-
-.promo.bottom .promo-image-small {
-  margin-top: 40px;
-}
-
-.promo.bottom .promo-image-small img {
-  height: 40px;
-}
-
-.promo.top > .promo-content {
-  padding: 10px 6px;
-}
-
-.promo-link {
-  margin: 0;
-}
-
-.promo.below-search.promo-visible {
-  margin-block: 0 25px;
-
-  @media not (prefers-contrast) {
-    background-color: #321c64;
-  }
 }
 
 @media not (prefers-contrast) {
@@ -579,8 +351,7 @@ content-search-handoff-ui {
   }
 
   /* `:link` to outweigh the base `a:link { color: inherit }` rule. */
-  #private-browsing-myths:link,
-  #nova-promo-link:link {
+  #private-browsing-myths:link {
     @media not (prefers-contrast) {
       color: var(--link-color);
 
@@ -592,16 +363,6 @@ content-search-handoff-ui {
         color: var(--link-color-active);
       }
     }
-  }
-
-  .nova-promo-wrapper {
-    display: flex;
-    width: 100%;
-    margin-block-start: var(--space-xxlarge);
-  }
-
-  #nova-promo {
-    flex: 1;
   }
 
   @media -moz-pref("browser.privateWindowRedesign.enabled") {
@@ -636,29 +397,7 @@ content-search-handoff-ui {
       margin-block: 0 52px;
     }
 
-    .nova-promo-wrapper {
-      margin-block-start: var(--space-xlarge);
-    }
-
-    html.private .info {
-      #private-window-basics {
-        display: inline-block;
-        margin-block-start: var(--space-medium);
-        padding-inline-start: var(--space-xlarge);
-        background: url("chrome://global/skin/icons/info.svg") left center no-repeat;
-        background-size: var(--icon-size-small);
-        -moz-context-properties: fill;
-        fill: currentColor;
-      }
-
-      #private-window-basics:dir(rtl) {
-        background-position: right center;
-      }
-    }
-
-    #private-browsing-myths:link,
-    #nova-promo-link:link,
-    #private-window-basics:link {
+    #private-browsing-myths:link {
       @media not (prefers-contrast) {
         color: var(--link-color);
 
@@ -694,8 +433,7 @@ content-search-handoff-ui {
         animation: pbw-intro-reveal var(--intro-reveal-duration) ease-out var(--intro-subheader-start) backwards;
       }
 
-      .search-inner-wrapper,
-      #private-window-basics {
+      .search-inner-wrapper {
         animation: pbw-intro-fade-in var(--intro-fade-duration) ease var(--intro-search-start) backwards;
       }
     }

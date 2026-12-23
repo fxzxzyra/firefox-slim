@@ -11,7 +11,6 @@ header-guards:
     - config/gcc_hidden.h
     - dom/events/EventDispatcher.h
     - gfx/src/X11UndefineNone.h
-    - gfx/vr/service/oculus/ovr_capi_dynamic.h
     - js/src/tests/style/BadIncludes.h
     - js/src/tests/style/BadIncludes2-inl.h
     - js/src/tests/style/BadIncludes2.h

@@ -39,11 +39,9 @@ export {};
 `;
 
 const PLATFORM_SPECIFIC = new Set([
-  "nsIAccessibleMacInterface.idl",
   "nsIApplicationChooser.idl",
   "nsIGtkTaskbarProgress.idl",
   "nsIGNOMEShellService.idl",
-  "nsILocalFileMac.idl",
   "nsINamedPipeService.idl",
   "nsIOpenTabsProvider.idl",
   "nsIPrintSettingsWin.idl",

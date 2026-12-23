@@ -20,6 +20,18 @@ updateAppInfo({
   platformVersion: "48",
 });
 
+const systemConfigDir = do_get_profile().clone();
+systemConfigDir.append("policies-system");
+systemConfigDir.createUnique(Ci.nsIFile.DIRECTORY_TYPE, 0o700);
+const originalSystemConfigDir = Services.dirsvc.get("SysConfD", Ci.nsIFile);
+Services.dirsvc.undefine("SysConfD");
+Services.dirsvc.set("SysConfD", systemConfigDir);
+registerCleanupFunction(() => {
+  Services.dirsvc.undefine("SysConfD");
+  Services.dirsvc.set("SysConfD", originalSystemConfigDir);
+  systemConfigDir.remove(true);
+});
+
 // This initializes the policy engine for xpcshell tests
 let policies = Cc["@mozilla.org/enterprisepolicies;1"].getService(
   Ci.nsIObserver

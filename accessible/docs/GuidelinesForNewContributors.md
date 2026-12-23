@@ -43,10 +43,9 @@ You also pass it an async test function, which should be named to make debugging
 The same test can then optionally be run in a top level remote document (`{ topLevel: true }`), in the parent process (`{ chrome: true }`), in a remote in-process iframe (`{ iframe: true }`) and an out-of-process iframe (`{ remoteIframe: true }`).
 This makes it easy to test both `LocalAccessible` and `RemoteAccessible` using the same code.
 
-Tests in `accessible/tests/browser/atk` and `accessible/tests/browser/windows` exercise OS specific APIs.
+Tests in `accessible/tests/browser/atk` exercise AT-SPI APIs.
 Like all browser tests, they are primarily written in JS, but the `runPython` function is used to execute snippets of Python code in a separate process, simulating a real accessibility client.
 ATK tests use the pyatspi library to make AT-SPI calls.
-Windows tests use the Python ctypes and comtypes libraries to make MSAA, IAccessible2 and UI Automation calls.
 
 Tests in `accessible/tests/browser/telemetry` and `accessible/tests/browser/performance` are non-standard.
 Please do not use them as examples for general test writing.

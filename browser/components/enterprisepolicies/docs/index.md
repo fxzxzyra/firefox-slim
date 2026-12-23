@@ -3,7 +3,7 @@
 ## Introduction
 
 Enterprise policies control Firefox behavior and let you centrally manage various aspects of Firefox across devices.
-Policies can be applied using Group Policy, Microsoft Intune, or by creating a file called `policies.json` and defining behavior within the JSON.
+Policies are loaded from `SysConfD/policies/policies.json`: normally `/etc/firefox/policies/policies.json`, or `/app/etc/firefox/policies/policies.json` inside Flatpak. Define the desired behavior in that JSON file.
 
 The reference documentation for each policy, including guides for applying and managing them, is in the [Firefox Admin Documentation](https://firefox-admin-docs.mozilla.org/).
 For other resources for deploying Firefox in an organization, see the [Firefox Enterprise](https://www.firefox.com/en-US/browsers/enterprise/) page.

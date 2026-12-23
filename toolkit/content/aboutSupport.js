@@ -766,16 +766,6 @@ var snapshotFormatters = {
       }
     }
 
-    if ("directWriteEnabled" in data) {
-      let message = data.directWriteEnabled;
-      if ("directWriteVersion" in data) {
-        message += " (" + data.directWriteVersion + ")";
-      }
-      await addRow("features", "#DirectWrite", [new Text(message)]);
-      delete data.directWriteEnabled;
-      delete data.directWriteVersion;
-    }
-
     // Adapter tbodies.
     let adapterKeys = [
       ["adapterDescription", "gpu-description"],

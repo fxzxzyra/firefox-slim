@@ -4,7 +4,6 @@
 
 import argparse
 import logging
-import os
 import subprocess
 import sys
 from collections import namedtuple
@@ -30,27 +29,16 @@ UniffiTargets = namedtuple(
 )
 
 
-def _uniffi_objdir(topsrcdir):
-    return mozpath.join(topsrcdir, "obj-uniffi-generate")
-
-
 def build_uniffi_targets(command_context):
-    # Use a dedicated objdir so we can run this without the user having to change their mozconfig.
-    uniffi_objdir = _uniffi_objdir(command_context.topsrcdir)
+    objdir = command_context.topobjdir
 
     command_context.log(
         logging.WARNING,
         "uniffi-generate",
-        {"objdir": uniffi_objdir},
-        "Using dedicated uniffi objdir: {objdir}",
+        {"objdir": objdir},
+        "Using configured objdir: {objdir}",
     )
 
-    env = os.environ.copy()
-    env["MOZCONFIG"] = mozpath.join(
-        command_context.topsrcdir,
-        "toolkit/components/uniffi-bindgen-gecko-js/uniffi-mozconfig",
-    )
-    env["MOZ_OBJDIR"] = uniffi_objdir
     mach_path = mozpath.join(command_context.topsrcdir, "mach")
 
     subprocess.check_call(
@@ -62,31 +50,25 @@ def build_uniffi_targets(command_context):
             "rust-prereqs",
             "uniffi-target",
         ],
-        env=env,
         cwd=command_context.topsrcdir,
     )
 
-    config = ConfigEnvironment.from_config_status(
-        mozpath.join(uniffi_objdir, "config.status")
-    )
+    config = ConfigEnvironment.from_config_status(mozpath.join(objdir, "config.status"))
     substs = config.substs
     rust_build_kind = get_rust_build_kind(substs)
 
-    binary_path = mozpath.join(
-        uniffi_objdir, "dist", "host", "bin", "uniffi-bindgen-gecko-js"
-    )
+    binary_path = mozpath.join(objdir, "dist", "host", "bin", "uniffi-bindgen-gecko-js")
 
-    # Like "$uniffi_objdir/aarch64-apple-darwin/debug/libgkrust_uniffi_components.a".
     lib_prefix = substs["LIB_PREFIX"]
     lib_suffix = substs["LIB_SUFFIX"]
     library_path = mozpath.join(
-        uniffi_objdir,
+        objdir,
         substs["RUST_TARGET"],
         rust_build_kind,
         f"{lib_prefix}gkrust_uniffi_components.{lib_suffix}",
     )
     fixtures_library_path = mozpath.join(
-        uniffi_objdir,
+        objdir,
         substs["RUST_TARGET"],
         rust_build_kind,
         f"{lib_prefix}uniffi_bindgen_gecko_js_test_fixtures.{lib_suffix}",

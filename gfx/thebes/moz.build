@@ -5,9 +5,6 @@
 with Files("*Text*"):
     BUG_COMPONENT = ("Core", "Graphics: Text")
 
-with Files("*DWrite*"):
-    BUG_COMPONENT = ("Core", "Graphics: Text")
-
 XPIDL_SOURCES += [
     "nsIFontLoadCompleteCallback.idl",
 ]

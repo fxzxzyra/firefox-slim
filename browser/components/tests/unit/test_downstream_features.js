@@ -449,6 +449,30 @@ add_task(async function test_background_task_process() {
 
 add_task(function test_native_resources_use_shared_directory() {
   const resources = Services.dirsvc.get("XREAppResources", Ci.nsIFile);
+  const defaults = Services.dirsvc.get("DefRt", Ci.nsIFile);
+  const expectedDefaults = resources.clone();
+  expectedDefaults.append("defaults");
+  Assert.ok(defaults.equals(expectedDefaults));
+  const prefs = Services.dirsvc.get("PrfDef", Ci.nsIFile);
+  const expectedPrefs = defaults.clone();
+  expectedPrefs.append("pref");
+  Assert.ok(prefs.equals(expectedPrefs));
+  prefs.append("channel-prefs.js");
+  Assert.ok(prefs.isFile(), "The startup channel preferences remain available");
+  const { AppConstants } = ChromeUtils.importESModule(
+    "resource://gre/modules/AppConstants.sys.mjs"
+  );
+  Assert.equal(
+    Services.prefs.getDefaultBranch("").getStringPref("app.update.channel"),
+    AppConstants.MOZ_UPDATE_CHANNEL,
+    "Startup reads the configured channel from the default preferences"
+  );
+
+  const distribution = Services.dirsvc.get("XREAppDist", Ci.nsIFile);
+  const expectedDistribution = resources.clone();
+  expectedDistribution.append("distribution");
+  Assert.ok(distribution.equals(expectedDistribution));
+
   const chrome = Services.dirsvc.get("AChrom", Ci.nsIFile);
   const expectedChrome = resources.clone();
   expectedChrome.appendRelativePath("browser/chrome");

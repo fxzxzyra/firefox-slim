@@ -156,7 +156,7 @@ GARBAGE += make-package
 make-sourcestamp-file::
 	$(call py_action,make_sourcestamp_file,--output $(MOZ_SOURCESTAMP_FILE) --buildid-header $(DEPTH)/buildid.h $(if $(MOZ_INCLUDE_SOURCE_INFO),--source-repo-header $(DEPTH)/source-repo.h))
 
-INSTALL_DATA_DIRS = fonts dictionaries hyphenation res contentaccessible localization browser/localization browser/defaults/settings browser/chrome/icons
+INSTALL_DATA_DIRS = defaults distribution fonts dictionaries hyphenation res contentaccessible localization browser/localization browser/defaults browser/chrome/icons
 INSTALL_HELPER_PROGRAMS = gfxtest pingsender $(MOZ_CHILD_PROCESS_NAME)
 ifdef MOZ_CRASHREPORTER
 INSTALL_HELPER_PROGRAMS += crashreporter crashhelper

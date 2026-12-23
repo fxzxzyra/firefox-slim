@@ -160,15 +160,6 @@ class MockGfxInfo final : public nsIGfxInfo {
   }
   NS_IMETHOD_(void)
   SetCodecSupportInfo(const nsACString& aCodecSupportInfo) override {}
-  NS_IMETHOD GetDWriteEnabled(bool* aDWriteEnabled) override {
-    return NS_ERROR_NOT_IMPLEMENTED;
-  }
-  NS_IMETHOD GetDWriteVersion(nsAString& aDwriteVersion) override {
-    return NS_ERROR_NOT_IMPLEMENTED;
-  }
-  NS_IMETHOD GetCleartypeParameters(nsAString& aCleartypeParams) override {
-    return NS_ERROR_NOT_IMPLEMENTED;
-  }
   NS_IMETHOD GetWindowProtocol(nsAString& aWindowProtocol) override {
     return NS_ERROR_NOT_IMPLEMENTED;
   }

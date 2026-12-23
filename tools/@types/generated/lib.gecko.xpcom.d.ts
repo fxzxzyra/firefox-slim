@@ -17144,8 +17144,6 @@ interface mozISandboxTest extends nsISupports {
 interface nsIFormFillController extends nsISupports {
   /** <!-- binding_to(idl, attribute, XPIDL_nsIFormFillController_controlledElement) --> */
   controlledElement: Element;
-  /** <!-- binding_to(idl, method, XPIDL_nsIFormFillController_markAsAutoCompletableField) --> */
-  markAsAutoCompletableField(aElement: Element): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIFormFillController_showPopup) --> */
   showPopup(): void;
 }
@@ -20883,8 +20881,6 @@ namespace nsIGfxInfo {
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIGfxInfo) --> */
 interface nsIGfxInfo extends nsISupports, Enums<typeof nsIGfxInfo_FontVisibilityDeviceDetermination> {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIGfxInfo_DWriteEnabled) --> */
-  readonly DWriteEnabled: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIGfxInfo_AzureCanvasBackend) --> */
   readonly AzureCanvasBackend: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIGfxInfo_AzureContentBackend) --> */
@@ -20895,10 +20891,6 @@ interface nsIGfxInfo extends nsISupports, Enums<typeof nsIGfxInfo_FontVisibility
   readonly usingAcceleratedCanvas: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIGfxInfo_hasBattery) --> */
   readonly hasBattery: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIGfxInfo_DWriteVersion) --> */
-  readonly DWriteVersion: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIGfxInfo_cleartypeParameters) --> */
-  readonly cleartypeParameters: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIGfxInfo_textScaleFactor) --> */
   readonly textScaleFactor: float;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIGfxInfo_windowProtocol) --> */

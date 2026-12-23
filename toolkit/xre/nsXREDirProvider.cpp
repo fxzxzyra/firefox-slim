@@ -233,10 +233,7 @@ nsXREDirProvider::GetFile(const char* aProperty, bool* aPersistent,
   } else if (!strcmp(aProperty, NS_OS_CURRENT_PROCESS_DIR)) {
     rv = GetAppDir()->Clone(getter_AddRefs(file));
   } else if (!strcmp(aProperty, NS_APP_PREF_DEFAULTS_50_DIR)) {
-    // Same as NS_GRE_DIR
-    // return the GRE default prefs directory here, and the app default prefs
-    // directory (if applicable) in NS_APP_PREFS_DEFAULTS_DIR_LIST.
-    rv = mGREDir->Clone(getter_AddRefs(file));
+    rv = XRE_GetResourceDirectory(getter_AddRefs(file));
     NS_ENSURE_SUCCESS(rv, rv);
     rv = file->AppendNative("defaults"_ns);
     NS_ENSURE_SUCCESS(rv, rv);
@@ -286,8 +283,7 @@ nsXREDirProvider::GetFile(const char* aProperty, bool* aPersistent,
             ? "app/org.mozilla.firefox"_ns
             : "firefox"_ns);
   } else if (!strcmp(aProperty, XRE_APP_DISTRIBUTION_DIR)) {
-    bool persistent = false;
-    rv = GetFile(NS_GRE_DIR, &persistent, getter_AddRefs(file));
+    rv = XRE_GetResourceDirectory(getter_AddRefs(file));
     NS_ENSURE_SUCCESS(rv, rv);
     rv = file->AppendNative("distribution"_ns);
   } else if (!strcmp(aProperty, XRE_APP_FEATURES_DIR)) {
@@ -376,10 +372,17 @@ nsXREDirProvider::GetFiles(const char* aProperty,
   if (!strcmp(aProperty, NS_APP_PREFS_DEFAULTS_DIR_LIST)) {
     nsCOMArray<nsIFile> directories;
 
-    LoadDirIntoArray(mXULAppDir, kAppendPrefDir, directories);
+    nsCOMPtr<nsIFile> resources;
+    MOZ_TRY(XRE_GetResourceDirectory(getter_AddRefs(resources)));
+    nsCOMPtr<nsIFile> appResources;
+    MOZ_TRY(resources->Clone(getter_AddRefs(appResources)));
+    MOZ_TRY(appResources->AppendNative("browser"_ns));
+
+    LoadDirIntoArray(appResources, kAppendPrefDir, directories);
     if (mozilla::BackgroundTasks::IsBackgroundTaskMode()) {
-      LoadDirIntoArray(mGREDir, kAppendBackgroundTasksPrefDir, directories);
-      LoadDirIntoArray(mXULAppDir, kAppendBackgroundTasksPrefDir, directories);
+      LoadDirIntoArray(resources, kAppendBackgroundTasksPrefDir, directories);
+      LoadDirIntoArray(appResources, kAppendBackgroundTasksPrefDir,
+                       directories);
     }
 
     rv = NS_NewArrayEnumerator(aResult, directories, NS_GET_IID(nsIFile));

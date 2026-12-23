@@ -542,11 +542,6 @@ export var TelemetryEnvironmentTesting = {
   },
 
   checkGfx(gfxData) {
-    lazy.Assert.ok("DWriteEnabled" in gfxData);
-    lazy.Assert.equal(
-      gfxData.DWriteEnabled,
-      Glean.gfx.dwriteEnabled.testGetValue()
-    );
     lazy.Assert.ok("Headless" in gfxData);
     lazy.Assert.equal(gfxData.Headless, Glean.gfx.headless.testGetValue());
     lazy.Assert.ok("TargetFrameRate" in gfxData);
@@ -560,9 +555,6 @@ export var TelemetryEnvironmentTesting = {
       gfxData.textScaleFactor,
       Glean.gfx.textScaleFactor.testGetValue()
     );
-    if (gIsWindows) {
-      lazy.Assert.equal(typeof gfxData.DWriteEnabled, "boolean");
-    }
 
     lazy.Assert.ok("adapters" in gfxData);
     lazy.Assert.ok(

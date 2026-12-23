@@ -23,7 +23,7 @@ class nsReadConfig final : public nsIObserver {
 
   nsresult readConfigFile();
   nsresult openAndEvaluateJSFile(const char* aFileName, int32_t obscureValue,
-                                 bool isEncoded, bool isBinDir);
+                                 bool isEncoded, bool isConfigFile);
   bool mRead;
 
  private:

@@ -51,12 +51,12 @@ nsAppFileLocationProvider::GetFile(const char* aProp, bool* aPersistent,
   *aPersistent = true;
 
   if (nsCRT::strcmp(aProp, NS_APP_DEFAULTS_50_DIR) == 0) {
-    rv = CloneRuntimeDirectory(getter_AddRefs(localFile));
+    rv = CloneResourceDirectory(getter_AddRefs(localFile));
     if (NS_SUCCEEDED(rv)) {
       rv = localFile->AppendRelativeNativePath(DEFAULTS_DIR_NAME);
     }
   } else if (nsCRT::strcmp(aProp, NS_APP_PREF_DEFAULTS_50_DIR) == 0) {
-    rv = CloneRuntimeDirectory(getter_AddRefs(localFile));
+    rv = CloneResourceDirectory(getter_AddRefs(localFile));
     if (NS_SUCCEEDED(rv)) {
       rv = localFile->AppendRelativeNativePath(DEFAULTS_DIR_NAME);
       if (NS_SUCCEEDED(rv)) {
@@ -87,12 +87,13 @@ nsAppFileLocationProvider::GetFile(const char* aProp, bool* aPersistent,
   return rv;
 }
 
-nsresult nsAppFileLocationProvider::CloneRuntimeDirectory(nsIFile** aLocalFile) {
+nsresult nsAppFileLocationProvider::CloneResourceDirectory(
+    nsIFile** aLocalFile) {
   NS_ENSURE_ARG_POINTER(aLocalFile);
-  if (!mRuntimeDirectory) {
-    MOZ_TRY(XRE_GetRuntimeDirectory(getter_AddRefs(mRuntimeDirectory)));
+  if (!mResourceDirectory) {
+    MOZ_TRY(XRE_GetResourceDirectory(getter_AddRefs(mResourceDirectory)));
   }
-  return mRuntimeDirectory->Clone(aLocalFile);
+  return mResourceDirectory->Clone(aLocalFile);
 }
 
 //----------------------------------------------------------------------------------------

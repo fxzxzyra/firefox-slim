@@ -91,13 +91,6 @@ skip-if = [
   "os == 'android' && release_or_beta", # bug 1841818
 ]
 
-["test_mac_bundle.js"]
-
-["test_mac_xattrs.js"]
-run-if = [
-  "os == 'mac'",
-]
-
 ["test_notxpcom_scriptable.js"]
 
 ["test_nsIMutableArray.js"]

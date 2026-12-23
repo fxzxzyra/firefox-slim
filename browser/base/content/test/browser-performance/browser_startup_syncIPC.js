@@ -6,18 +6,10 @@
 "use strict";
 
 // Shortcuts for conditions.
-const LINUX = AppConstants.platform == "linux";
-const WIN = AppConstants.platform == "win";
-const MAC = AppConstants.platform == "macosx";
 const WEBRENDER = window.windowUtils.layerManagerType.startsWith("WebRender");
-const SKELETONUI = Services.prefs.getBoolPref(
-  "browser.startup.preXulSkeletonUI",
-  false
-);
 // GPUPROCESS is approximate; any check for this should have "ignoreIfUnused: true".
 const GPUPROCESS =
-  ((WIN || LINUX || MAC) &&
-    Services.prefs.getBoolPref("layers.gpu-process.enabled")) ||
+  Services.prefs.getBoolPref("layers.gpu-process.enabled") ||
   Services.prefs.getBoolPref("layers.gpu-process.force-enabled");
 
 /*
@@ -36,22 +28,12 @@ const startupPhases = {
   "before first paint": [
     {
       name: "PLayerTransaction::Msg_GetTextureFactoryIdentifier",
-      condition: (MAC || LINUX) && !WEBRENDER,
+      condition: !WEBRENDER,
       maxCount: 1,
     },
     {
-      name: "PLayerTransaction::Msg_GetTextureFactoryIdentifier",
-      condition: WIN && !WEBRENDER,
-      maxCount: 3,
-    },
-    {
       name: "PWebRenderBridge::Msg_EnsureConnected",
-      condition: WIN && WEBRENDER,
-      maxCount: 3,
-    },
-    {
-      name: "PWebRenderBridge::Msg_EnsureConnected",
-      condition: (MAC || LINUX) && WEBRENDER,
+      condition: WEBRENDER,
       maxCount: 1,
     },
     {
@@ -75,26 +57,9 @@ const startupPhases = {
       maxCount: 2,
     },
     {
-      name: "PCompositorBridge::Msg_FlushRendering",
-      condition: MAC,
-      maxCount: 1,
-    },
-    {
-      name: "PCompositorBridge::Msg_FlushRendering",
-      condition: WIN,
-      ignoreIfUnused: true, // Only on Win7 32
-      maxCount: 1,
-    },
-    {
       name: "PCompositorBridge::Msg_Initialize",
       condition: GPUPROCESS,
       ignoreIfUnused: true,
-      maxCount: 3,
-    },
-    {
-      name: "PCompositorWidget::Msg_Initialize",
-      condition: WIN,
-      ignoreIfUnused: true, // Only on Win10 64
       maxCount: 3,
     },
     {
@@ -104,46 +69,10 @@ const startupPhases = {
       maxCount: 5,
     },
     {
-      name: "PCompositorBridge::Msg_MakeSnapshot",
-      condition: WIN && !WEBRENDER,
-      ignoreIfUnused: true, // Only on Win10 64
-      maxCount: 1,
-    },
-    {
-      name: "PWebRenderBridge::Msg_GetSnapshot",
-      condition: WIN && WEBRENDER,
-      ignoreIfUnused: true, // Sometimes in the next phase on Windows10 QR
-      maxCount: 1,
-    },
-    {
-      name: "PCompositorBridge::Msg_WillClose",
-      condition: WIN,
-      ignoreIfUnused: true, // Only on Win10 64
-      maxCount: 2,
-    },
-    {
-      name: "PAPZBridge::Msg_ProcessUnhandledEvent",
-      condition: WIN,
-      ignoreIfUnused: true, // Only on Win10 64
-      maxCount: 2,
-    },
-    {
-      name: "PGPU::Msg_GetDeviceStatus",
-      // bug 1553740 might want to drop the WEBRENDER clause here.
-      // Additionally, the skeleton UI causes us to attach "before first paint" to a
-      // later event, which lets this sneak in.
-      condition: WIN && (WEBRENDER || SKELETONUI),
-      // If Init() completes before we call EnsureGPUReady we won't send GetDeviceStatus
-      // so we can safely ignore if unused.
-      ignoreIfUnused: true,
-      maxCount: 1,
-    },
-    {
       // bug 1784869
       // We use Resume signal to propagate correct XWindow/wl_surface
       // to EGL compositor.
       name: "PCompositorBridge::Msg_Resume",
-      condition: LINUX,
       ignoreIfUnused: true, // intermittently occurs in "before handling user events"
       maxCount: 1,
     },
@@ -155,68 +84,13 @@ const startupPhases = {
   "before handling user events": [
     {
       name: "PCompositorBridge::Msg_FlushRendering",
-      condition: MAC,
-      ignoreIfUnused: true,
-      maxCount: 1,
-    },
-    {
-      name: "PCompositorBridge::Msg_FlushRendering",
-      condition: LINUX,
       ignoreIfUnused: true, // intermittently occurs in "before becoming idle"
       maxCount: 2,
     },
     {
       name: "PLayerTransaction::Msg_GetTextureFactoryIdentifier",
-      condition: (!MAC && !WEBRENDER) || (WIN && WEBRENDER),
+      condition: !WEBRENDER,
       ignoreIfUnused: true, // intermittently occurs in "before becoming idle"
-      maxCount: 1,
-    },
-    {
-      name: "PCompositorBridge::Msg_Initialize",
-      condition: WIN,
-      ignoreIfUnused: true, // Only on Win10 64
-      maxCount: 1,
-    },
-    {
-      name: "PCompositorWidget::Msg_Initialize",
-      condition: WIN,
-      ignoreIfUnused: true, // Only on Win10 64
-      maxCount: 1,
-    },
-    {
-      name: "PCompositorBridge::Msg_WillClose",
-      condition: WIN,
-      ignoreIfUnused: true, // Only on Win7 32
-      maxCount: 2,
-    },
-    {
-      name: "PCompositorBridge::Msg_MakeSnapshot",
-      condition: WIN,
-      ignoreIfUnused: true, // Only on Win7 32
-      maxCount: 1,
-    },
-    {
-      name: "PWebRenderBridge::Msg_GetSnapshot",
-      condition: WIN && WEBRENDER,
-      ignoreIfUnused: true, // Sometimes in the next phase on Windows10 QR
-      maxCount: 1,
-    },
-    {
-      name: "PAPZBridge::Msg_ProcessUnhandledEvent",
-      condition: WIN,
-      ignoreIfUnused: true, // intermittently occurs in "before becoming idle"
-      maxCount: 1,
-    },
-    {
-      name: "PAPZBridge::Msg_ReceiveMouseInputEvent",
-      condition: WIN,
-      ignoreIfUnused: true, // intermittently occurs in "before becoming idle"
-      maxCount: 1,
-    },
-    {
-      name: "PWebRenderBridge::Msg_EnsureConnected",
-      condition: WIN && WEBRENDER,
-      ignoreIfUnused: true,
       maxCount: 1,
     },
     {
@@ -224,7 +98,6 @@ const startupPhases = {
       // We use Resume signal to propagate correct XWindow/wl_surface
       // to EGL compositor.
       name: "PCompositorBridge::Msg_Resume",
-      condition: LINUX,
       ignoreIfUnused: true, // intermittently occurs in "before first paint"
       maxCount: 1,
     },
@@ -241,77 +114,21 @@ const startupPhases = {
       maxCount: 1,
     },
     {
-      name: "PAPZBridge::Msg_ProcessUnhandledEvent",
-      condition: WIN,
-      ignoreIfUnused: true, // Only on Win10 64
-      maxCount: 1,
-    },
-    {
-      name: "PAPZBridge::Msg_ReceiveMouseInputEvent",
-      condition: WIN,
-      ignoreIfUnused: true, // Only on Win10 64
-      maxCount: 1,
-    },
-    {
       // bug 1554234
       name: "PLayerTransaction::Msg_GetTextureFactoryIdentifier",
-      condition: WIN || LINUX,
       ignoreIfUnused: true, // intermittently occurs in "before handling user events"
       maxCount: 1,
     },
     {
       name: "PWebRenderBridge::Msg_EnsureConnected",
-      condition: (WIN || LINUX) && WEBRENDER,
-      ignoreIfUnused: true,
-      maxCount: 1,
-    },
-    {
-      name: "PCompositorBridge::Msg_Initialize",
-      condition: WIN,
-      ignoreIfUnused: true, // Intermittently occurs in "before handling user events"
-      maxCount: 1,
-    },
-    {
-      name: "PCompositorWidget::Msg_Initialize",
-      condition: WIN,
-      ignoreIfUnused: true, // Intermittently occurs in "before handling user events"
-      maxCount: 1,
-    },
-    {
-      name: "PCompositorBridge::Msg_MapAndNotifyChildCreated",
-      condition: WIN,
+      condition: WEBRENDER,
       ignoreIfUnused: true,
       maxCount: 1,
     },
     {
       name: "PCompositorBridge::Msg_FlushRendering",
-      condition: MAC || SKELETONUI,
-      ignoreIfUnused: true,
-      maxCount: 1,
-    },
-    {
-      name: "PCompositorBridge::Msg_FlushRendering",
-      condition: LINUX,
       ignoreIfUnused: true, // intermittently occurs in "before handling user events"
       maxCount: 1,
-    },
-    {
-      name: "PWebRenderBridge::Msg_GetSnapshot",
-      condition: WIN && WEBRENDER,
-      ignoreIfUnused: true,
-      maxCount: 1,
-    },
-    {
-      name: "PCompositorBridge::Msg_MakeSnapshot",
-      condition: WIN,
-      ignoreIfUnused: true,
-      maxCount: 1,
-    },
-    {
-      name: "PCompositorBridge::Msg_WillClose",
-      condition: WIN,
-      ignoreIfUnused: true,
-      maxCount: 2,
     },
     // Added for the search-detection built-in add-on.
     {

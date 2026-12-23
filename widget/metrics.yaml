@@ -235,21 +235,6 @@ gfx.features:
                   optionally including ":" followed by a reason
                   e.g. "FEATURE_FAILURE_WEBRENDER_VIDEO_CRASH_INTEL_23.20.16.4973".
 gfx:
-  dwrite_enabled:
-    type: boolean
-    lifetime: application
-    description: |
-      Whether DirectWrite is enabled. (Windows-only)
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950411
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950411
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - gfx-telemetry-alerts@mozilla.com
-    expires: never
-
   content_backend:
     type: string
     lifetime: application

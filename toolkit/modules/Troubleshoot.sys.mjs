@@ -649,9 +649,6 @@ var dataProviders = {
         adapterDriverDate2: "driverDate2",
         isGPU2Active: null,
 
-        DWriteEnabled: "directWriteEnabled",
-        DWriteVersion: "directWriteVersion",
-        cleartypeParameters: "clearTypeParameters",
         TargetFrameRate: "targetFrameRate",
         windowProtocol: null,
         fontVisibilityDeterminationStr: "supportFontDetermination",

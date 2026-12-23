@@ -121,8 +121,8 @@ NS_IMETHODIMP nsReadConfig::Observe(nsISupports* aSubject, const char* aTopic,
 static const char* gBlockedConfigs[] = {"dsengine.cfg"};
 
 /**
- * AutoConfig reads its inputs from the installation, not from the profile, so
- * the user values of these prefs are cleared before the .cfg is evaluated.
+ * AutoConfig reads its inputs from system configuration, not from the profile,
+ * so the user values of these prefs are cleared before the .cfg is evaluated.
  * prefs.js and user.js have already been parsed at this point (see the
  * InitializeUserPrefs, UpdateCurrentProfile, InitializeJSContext and
  * FinishInitializingUserPrefs call chain in XREMain::XRE_mainRun). The .cfg
@@ -228,35 +228,19 @@ nsresult nsReadConfig::readConfigFile() {
 
 nsresult nsReadConfig::openAndEvaluateJSFile(const char* aFileName,
                                              int32_t obscureValue,
-                                             bool isEncoded, bool isBinDir) {
+                                             bool isEncoded,
+                                             bool isConfigFile) {
   nsresult rv;
 
   nsCOMPtr<nsIInputStream> inStr;
-  if (isBinDir) {
+  if (isConfigFile) {
     nsCOMPtr<nsIFile> jsFile;
-#if defined(MOZ_WIDGET_GTK) && defined(MOZ_SYSTEM_PREFERENCES)
-    bool exists;
-
     rv =
         NS_GetSpecialDirectory(NS_OS_SYSTEM_CONFIG_DIR, getter_AddRefs(jsFile));
     if (NS_FAILED(rv)) return rv;
 
     rv = jsFile->AppendNative(nsDependentCString(aFileName));
     if (NS_FAILED(rv)) return rv;
-
-    rv = jsFile->Exists(&exists);
-    if (NS_FAILED(rv)) return rv;
-
-    if (!exists) {
-#endif  // defined(MOZ_WIDGET_GTK) && defined(MOZ_SYSTEM_PREFERENCES)
-      rv = NS_GetSpecialDirectory(NS_GRE_DIR, getter_AddRefs(jsFile));
-      if (NS_FAILED(rv)) return rv;
-
-      rv = jsFile->AppendNative(nsDependentCString(aFileName));
-      if (NS_FAILED(rv)) return rv;
-#if defined(MOZ_WIDGET_GTK) && defined(MOZ_SYSTEM_PREFERENCES)
-    }
-#endif  // defined(MOZ_WIDGET_GTK) && defined(MOZ_SYSTEM_PREFERENCES)
 
     rv = NS_NewLocalFileInputStream(getter_AddRefs(inStr), jsFile);
     if (NS_FAILED(rv)) return rv;
@@ -299,7 +283,7 @@ nsresult nsReadConfig::openAndEvaluateJSFile(const char* aFileName,
       for (uint32_t i = 0; i < amt; i++) buf[i] -= obscureValue;
     }
     rv = EvaluateAdminConfigScript(buf, amt, aFileName, false, true, isEncoded,
-                                   !isBinDir);
+                                   !isConfigFile);
   }
   inStr->Close();
   free(buf);

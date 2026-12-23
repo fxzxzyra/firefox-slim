@@ -14,13 +14,10 @@ ChromeUtils.defineESModuleGetters(lazy, {
   SitePolicyUtils: "resource://gre/modules/SitePolicyUtils.sys.mjs",
 });
 
-// This is the file that will be searched for in the
-// ${InstallDir}/distribution folder.
+// This file is read from the system configuration directory
+// under policies/.
 const POLICIES_FILENAME = "policies.json";
 
-// Load browser policy per-user from /run/user/$UID/appname for
-// testing only.
-const PREF_PER_USER_DIR = "toolkit.policies.perUserDir";
 // For easy testing, modify the helpers/sample.json file,
 // and set PREF_ALTERNATE_PATH in firefox.js as:
 // /your/repo/browser/components/enterprisepolicies/helpers/sample.json
@@ -54,7 +51,7 @@ ChromeUtils.defineLazyGetter(lazy, "log", () => {
 // Testing escapes in this file must key on Cu.isInAutomation.
 
 // On Nightly in automation, ignore real system/user policies so a developer's
-// local policies.json or registry entries don't leak into tests.
+// local policies.json files don't leak into tests.
 function ignoreLocalPoliciesInAutomation() {
   return AppConstants.NIGHTLY_BUILD && Cu.isInAutomation;
 }
@@ -703,9 +700,7 @@ let InstallSources = null;
 /*
  * JSON PROVIDER OF POLICIES
  *
- * This is a platform-agnostic provider which looks for
- * policies specified through a policies.json file stored
- * in the installation's distribution folder.
+ * Reads policies.json from the system configuration directory.
  */
 
 class JSONPoliciesProvider {
@@ -728,36 +723,17 @@ class JSONPoliciesProvider {
   }
 
   _getLocalConfigurationFile() {
-    if (ignoreLocalPoliciesInAutomation()) {
+    if (
+      ignoreLocalPoliciesInAutomation() ||
+      !AppConstants.MOZ_SYSTEM_POLICIES
+    ) {
       return null;
     }
 
-    if (AppConstants.MOZ_SYSTEM_POLICIES) {
-      let systemConfigFile = Services.dirsvc.get("SysConfD", Ci.nsIFile);
-      systemConfigFile.append("policies");
-      systemConfigFile.append(POLICIES_FILENAME);
-      if (systemConfigFile.exists()) {
-        return systemConfigFile;
-      }
-    }
-
-    try {
-      let configFile;
-      let perUserPath =
-        Cu.isInAutomation &&
-        Services.prefs.getBoolPref(PREF_PER_USER_DIR, false);
-      if (perUserPath) {
-        configFile = Services.dirsvc.get("XREUserRunTimeDir", Ci.nsIFile);
-      } else {
-        configFile = Services.dirsvc.get("XREAppDist", Ci.nsIFile);
-      }
-      configFile.append(POLICIES_FILENAME);
-      return configFile;
-    } catch (ex) {
-      // Getting the correct directory will fail in xpcshell tests. This should
-      // be handled the same way as if the configFile simply does not exist.
-      return null;
-    }
+    const configFile = Services.dirsvc.get("SysConfD", Ci.nsIFile);
+    configFile.append("policies");
+    configFile.append(POLICIES_FILENAME);
+    return configFile;
   }
 
   _getConfigurationFile() {

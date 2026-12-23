@@ -17,21 +17,13 @@ webidl Element;
  * global nsIAutoCompleteController service.
  */
 
-[scriptable, uuid(07f0a0dc-f6e9-4cdd-a55f-56d770523a4c)]
+[scriptable, uuid(36eab8f9-2d1d-4edd-951c-065c49c6a20d)]
 interface nsIFormFillController : nsISupports
 {
   /*
    * The input or textarea element the form fill controller is currently bound to.
    */
   [setter_can_run_script] attribute Element controlledElement;
-
-  /*
-   * Mark the specified <input> element as being managed by autocomplete entry provider.
-   * Autocomplete requests will be handed off to the AutoCompleteChild.
-   *
-   * @param aElement - The HTML <input> or <textarea> element to mark
-   */
-  [can_run_script] void markAsAutoCompletableField(in Element aElement);
 
   /*
    * Open the autocomplete popup, if possible.

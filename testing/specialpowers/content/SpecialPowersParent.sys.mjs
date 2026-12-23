@@ -1208,16 +1208,7 @@ export class SpecialPowersParent extends JSWindowActorParent {
         case "SPLoadExtension": {
           let id = aMessage.data.id;
           let ext = aMessage.data.ext;
-          if (AppConstants.MOZ_GECKOVIEW) {
-            // Some extension APIs are partially implemented in Java, and the
-            // interface between the JS and Java side (GeckoViewWebExtension)
-            // expects extensions to be registered with the AddonManager.
-            //
-            // For simplicity, default to using an Addon Manager (if not null).
-            if (ext.useAddonManager === undefined) {
-              ext.useAddonManager = "geckoview-only";
-            }
-          }
+
           // delayedStartup is only supported in xpcshell
           if (ext.delayedStartup !== undefined) {
             throw new Error(
@@ -1264,11 +1255,6 @@ export class SpecialPowersParent extends JSWindowActorParent {
           // This is either an Extension, or (if useAddonManager is set) a MockExtension.
           let extension = this._extensions.get(id);
           extension.on("startup", (eventName, ext) => {
-            if (AppConstants.platform === "android") {
-              // We need a way to notify the embedding layer that a new extension
-              // has been installed, so that the java layer can be updated too.
-              Services.obs.notifyObservers(null, "testing-installed-addon", id);
-            }
             // ext is always the "real" Extension object, even when "extension"
             // is a MockExtension.
             this.sendAsyncMessage("SPExtensionMessage", {

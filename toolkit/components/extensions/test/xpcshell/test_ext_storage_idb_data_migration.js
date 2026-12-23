@@ -26,6 +26,10 @@ const { ExtensionStorageIDB } = ChromeUtils.importESModule(
   "resource://gre/modules/ExtensionStorageIDB.sys.mjs"
 );
 
+const { sinon } = ChromeUtils.importESModule(
+  "resource://testing-common/Sinon.sys.mjs"
+);
+
 const { promiseShutdownManager, promiseStartupManager } = AddonTestUtils;
 
 const { IDB_MIGRATED_PREF_BRANCH } = ExtensionStorageIDB;
@@ -575,6 +579,78 @@ add_task(async function test_storage_local_data_migration_failure() {
       has_olddata: "y",
     },
   ]);
+});
+
+add_task(async function test_storage_local_data_migration_probe_retry() {
+  const EXTENSION_ID = "extension-migration-probe-retry@mozilla.org";
+  const data = { secret: "retained-value", nested: { enabled: true } };
+  const { oldStorageFilename } = await createExtensionJSONFileWithData(
+    EXTENSION_ID,
+    data
+  );
+  const originalBytes = await IOUtils.read(oldStorageFilename);
+  const moduleIOUtils = Cu.getGlobalForObject(ExtensionStorageIDB).IOUtils;
+  const originalExists = moduleIOUtils.exists;
+  const sandbox = sinon.createSandbox();
+  let failProbe = true;
+  sandbox.stub(moduleIOUtils, "exists").callsFake((path, ...args) => {
+    if (path === oldStorageFilename && failProbe) {
+      failProbe = false;
+      return Promise.reject(
+        new DOMException("Temporary file probe failure", "NotReadableError")
+      );
+    }
+    return originalExists.call(moduleIOUtils, path, ...args);
+  });
+
+  const extensionData = {
+    startupReason: "APP_STARTUP",
+    manifest: {
+      permissions: ["storage"],
+      browser_specific_settings: { gecko: { id: EXTENSION_ID } },
+    },
+    async background() {
+      browser.test.sendMessage(
+        "stored-data",
+        await browser.storage.local.get()
+      );
+    },
+  };
+  let extension;
+  Services.fog.testResetFOG();
+  try {
+    extension = ExtensionTestUtils.loadExtension(extensionData);
+    await extension.startup();
+    Assert.deepEqual(await extension.awaitMessage("stored-data"), data);
+    ok(!failProbe, "The legacy file probe failed once");
+    ok(
+      !ExtensionStorageIDB.isMigratedExtension(extension.extension),
+      "An unsuccessful file probe must not mark migration complete"
+    );
+    assertMigrationGleanLabeledCounter("failure", 1);
+    assertMigrationGleanLabeledCounter("success", null);
+    sandbox.restore();
+    Assert.deepEqual(await IOUtils.read(oldStorageFilename), originalBytes);
+    await extension.unload();
+    extension = null;
+
+    extension = ExtensionTestUtils.loadExtension(extensionData);
+    await extension.startup();
+    Assert.deepEqual(await extension.awaitMessage("stored-data"), data);
+    ok(
+      ExtensionStorageIDB.isMigratedExtension(extension.extension),
+      "The next startup imports the preserved data"
+    );
+    ok(!(await IOUtils.exists(oldStorageFilename)));
+    ok(await IOUtils.exists(`${oldStorageFilename}.migrated`));
+    assertMigrationGleanLabeledCounter("failure", 1);
+    assertMigrationGleanLabeledCounter("success", 1);
+  } finally {
+    sandbox.restore();
+    if (extension) {
+      await extension.unload();
+    }
+  }
 });
 
 add_task(async function test_migration_aborted_on_shutdown() {

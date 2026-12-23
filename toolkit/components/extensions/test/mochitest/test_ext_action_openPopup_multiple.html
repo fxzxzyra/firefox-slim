@@ -120,8 +120,7 @@ function loadExtension({
       },
     },
 
-    // The Extensions Panel on desktop queries the add-on manager. To be as
-    // realistic as possible, use "temporary" instead of "geckoview-only" here.
+    // Use the Add-on Manager so the Extensions Panel sees the extension.
     useAddonManager: "temporary",
     files: {
       "background_helper_init_script.js": backgroundHelperInitScript,

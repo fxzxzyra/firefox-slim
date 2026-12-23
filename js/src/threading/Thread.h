@@ -17,14 +17,6 @@
 #include "threading/ThreadId.h"
 #include "vm/MutexIDs.h"
 
-#ifdef XP_WIN
-#  define THREAD_RETURN_TYPE unsigned int
-#  define THREAD_CALL_API __stdcall
-#else
-#  define THREAD_RETURN_TYPE void*
-#  define THREAD_CALL_API
-#endif
-
 namespace js {
 namespace detail {
 template <typename F, typename... Args>
@@ -135,8 +127,7 @@ class Thread {
   Options options_;
 
   // Dispatch to per-platform implementation of thread creation.
-  [[nodiscard]] bool create(THREAD_RETURN_TYPE(THREAD_CALL_API* aMain)(void*),
-                            void* aArg);
+  [[nodiscard]] bool create(void* (*aMain)(void*), void* aArg);
 
   // An internal version of JS_IsInitialized() that returns whether SpiderMonkey
   // is currently initialized or is in the process of being initialized.
@@ -207,7 +198,7 @@ class ThreadTrampoline {
         args(std::forward<Args>(aArgsT)...),
         createMutex(mutexid::ThreadId) {}
 
-  static THREAD_RETURN_TYPE THREAD_CALL_API Start(void* aPack) {
+  static void* Start(void* aPack) {
     auto* pack = static_cast<ThreadTrampoline<F, Args...>*>(aPack);
     pack->callMain(std::index_sequence_for<Args...>{});
     js_delete(pack);
@@ -226,7 +217,5 @@ class ThreadTrampoline {
 
 }  // namespace detail
 }  // namespace js
-
-#undef THREAD_RETURN_TYPE
 
 #endif  // threading_Thread_h

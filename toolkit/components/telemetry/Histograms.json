@@ -102,41 +102,6 @@
     "n_buckets": 50,
     "description": "Time(ms) spent activating additional fonts bundled with the product"
   },
-  "DWRITEFONT_DELAYEDINITFONTLIST_TOTAL": {
-    "record_in_processes": ["main", "content"],
-    "products": ["firefox", "fennec"],
-    "expires_in_version": "never",
-    "kind": "exponential",
-    "high": 30000,
-    "n_buckets": 10,
-    "description": "gfxDWriteFontList::DelayedInitFontList Total (ms)"
-  },
-  "DWRITEFONT_DELAYEDINITFONTLIST_COUNT": {
-    "record_in_processes": ["main", "content"],
-    "products": ["firefox", "fennec"],
-    "expires_in_version": "never",
-    "kind": "exponential",
-    "high": 10000,
-    "n_buckets": 10,
-    "description": "gfxDWriteFontList::DelayedInitFontList Font Family Count"
-  },
-  "DWRITEFONT_DELAYEDINITFONTLIST_COLLECT": {
-    "record_in_processes": ["main", "content"],
-    "products": ["firefox", "fennec"],
-    "expires_in_version": "never",
-    "kind": "exponential",
-    "high": 30000,
-    "n_buckets": 10,
-    "description": "gfxDWriteFontList::DelayedInitFontList GetSystemFontCollection (ms)"
-  },
-  "DWRITEFONT_INIT_PROBLEM": {
-    "record_in_processes": ["main", "content"],
-    "products": ["firefox", "fennec"],
-    "expires_in_version": "never",
-    "kind": "enumerated",
-    "n_values": 8,
-    "description": "DirectWrite system fontlist initialization problem: 1=GDI interop (removed in bug 2011408), 2=system font collection, 3=no fonts"
-  },
   "MAC_INITFONTLIST_TOTAL": {
     "record_in_processes": ["main", "content"],
     "products": ["firefox", "fennec"],

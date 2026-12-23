@@ -319,14 +319,17 @@ nsDirectoryService::GetFile(const char* aProp, bool* aPersistent,
     rv = XRE_GetLibExecDirectory(getter_AddRefs(localFile));
   } else if (!strcmp(aProp, XRE_APP_RESOURCE_DIR)) {
     rv = XRE_GetResourceDirectory(getter_AddRefs(localFile));
+  } else if (!strcmp(aProp, XRE_APP_DISTRIBUTION_DIR)) {
+    rv = XRE_GetResourceDirectory(getter_AddRefs(localFile));
+    NS_ENSURE_SUCCESS(rv, rv);
+    rv = localFile->AppendNative("distribution"_ns);
   } else if (inAtom == nsGkAtoms::DirectoryService_OS_TemporaryDirectory) {
     rv = GetSpecialSystemDirectory(OS_TemporaryDirectory,
                                    getter_AddRefs(localFile));
   } else if (inAtom == nsGkAtoms::DirectoryService_OS_CurrentWorkingDirectory) {
     rv = GetSpecialSystemDirectory(OS_CurrentWorkingDirectory,
                                    getter_AddRefs(localFile));
-  }
-  else if (inAtom == nsGkAtoms::Home) {
+  } else if (inAtom == nsGkAtoms::Home) {
     rv = GetSpecialSystemDirectory(Unix_HomeDirectory,
                                    getter_AddRefs(localFile));
   } else if (inAtom == nsGkAtoms::DirectoryService_OS_DesktopDirectory) {

@@ -25,7 +25,7 @@ class nsAppFileLocationProvider final : public nsIDirectoryServiceProvider {
   ~nsAppFileLocationProvider() = default;
 
  protected:
-  nsresult CloneRuntimeDirectory(nsIFile** aLocalFile);
+  nsresult CloneResourceDirectory(nsIFile** aLocalFile);
   /**
    * Get the application's XDG data directory.
    * @param aLocal If true, return the XDG cache directory instead.
@@ -33,7 +33,7 @@ class nsAppFileLocationProvider final : public nsIDirectoryServiceProvider {
   nsresult GetProductDirectory(nsIFile** aLocalFile, bool aLocal = false);
   nsresult GetDefaultUserProfileRoot(nsIFile** aLocalFile, bool aLocal = false);
 
-  nsCOMPtr<nsIFile> mRuntimeDirectory;
+  nsCOMPtr<nsIFile> mResourceDirectory;
 };
 
 #endif

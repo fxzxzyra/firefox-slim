@@ -1354,7 +1354,6 @@ EnvironmentCache.prototype = {
    */
   _getGFXData() {
     let gfxData = {
-      DWriteEnabled: getGfxField("DWriteEnabled", null),
       ContentBackend: getGfxField("ContentBackend", null),
       Headless: getGfxField("isHeadless", null),
       TargetFrameRate: getGfxField("TargetFrameRate", null),
@@ -1364,9 +1363,6 @@ EnvironmentCache.prototype = {
       monitors: [],
       features: {},
     };
-    if (gfxData.DWriteEnabled !== null) {
-      Glean.gfx.dwriteEnabled.set(gfxData.DWriteEnabled);
-    }
     if (gfxData.ContentBackend !== null) {
       Glean.gfx.contentBackend.set(gfxData.ContentBackend);
     }

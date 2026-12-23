@@ -7,7 +7,6 @@ const XHTML_NS = "http://www.w3.org/1999/xhtml";
 const DEBUG_CONTRACTID = "@mozilla.org/xpcom/debug;1";
 const PRINTSETTINGS_CONTRACTID = "@mozilla.org/gfx/printsettings-service;1";
 const NS_OBSERVER_SERVICE_CONTRACTID = "@mozilla.org/observer-service;1";
-const NS_GFXINFO_CONTRACTID = "@mozilla.org/gfx/info;1";
 
 // "<!--CLEAR-->"
 const BLANK_URL_FOR_CLEARING =
@@ -1455,22 +1454,7 @@ function SendAssertionCount(numAssertions) {
 }
 
 function SendContentReady() {
-  let gfxInfo =
-    NS_GFXINFO_CONTRACTID in Cc &&
-    Cc[NS_GFXINFO_CONTRACTID].getService(Ci.nsIGfxInfo);
-
-  let info = {};
-
-  try {
-    info.DWriteEnabled = gfxInfo.DWriteEnabled;
-  } catch (e) {
-    info.DWriteEnabled = false;
-  }
-
-  info.AzureCanvasBackend = gfxInfo.AzureCanvasBackend;
-  info.AzureContentBackend = gfxInfo.AzureContentBackend;
-
-  return sendSyncMessage("reftest:ContentReady", { gfx: info })[0];
+  return sendSyncMessage("reftest:ContentReady")[0];
 }
 
 function SendException(what) {

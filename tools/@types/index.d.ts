@@ -13,10 +13,8 @@
 /// <reference types="./generated/lib.gecko.xpcom.d.ts" />
 /// <reference types="./lib.gecko.xpidl.d.ts" />
 
-/// Platform specific XPCOM modules.
-/// <reference types="./generated/lib.gecko.darwin.d.ts" />
+/// Linux-specific XPCOM modules.
 /// <reference types="./generated/lib.gecko.linux.d.ts" />
-/// <reference types="./generated/lib.gecko.win32.d.ts" />
 
 /// Order of references matters here, for overriding type signatures.
 /// <reference types="./lib.gecko.esnext.d.ts" />

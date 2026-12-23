@@ -29,6 +29,9 @@ async function run_test() {
 
   updateAppInfo();
 
+  if (Services.dirsvc.has("SysConfD")) {
+    Services.dirsvc.undefine("SysConfD");
+  }
   let sysConfD = Services.dirsvc.get("SysConfD", Ci.nsIFile);
 
   let defaultPrefDExtra = sysConfD.clone();
@@ -48,6 +51,7 @@ async function run_test() {
   let autoConfigCfg = testDir.clone();
   autoConfigCfg.append(kAutoConfigCfg.leafName);
 
+  let legacyConfig;
   try {
     autoConfigJS.copyTo(kAutoConfigFile.parent, kAutoConfigFile.leafName);
     autoConfigCfg.copyTo(kAutoConfigCfg.parent, kAutoConfigCfg.leafName);
@@ -68,7 +72,29 @@ async function run_test() {
     );
 
     Services.prefs.resetPrefs();
+    legacyConfig = Services.dirsvc.get("GreD", Ci.nsIFile);
+    legacyConfig.append("autoconfig-ignored-library.cfg");
+    legacyConfig.createUnique(Ci.nsIFile.NORMAL_FILE_TYPE, 0o600);
+    await IOUtils.writeUTF8(
+      legacyConfig.path,
+      await IOUtils.readUTF8(autoConfigCfg.path)
+    );
+    Services.prefs
+      .getDefaultBranch("")
+      .setStringPref("general.config.filename", legacyConfig.leafName);
+    ok(!prefs.prefHasUserValue("_autoconfig_.test.userpref-sysconfd"));
+    Services.obs.notifyObservers(
+      Services.prefs,
+      "prefservice:before-read-userprefs"
+    );
+    ok(
+      !prefs.prefHasUserValue("_autoconfig_.test.userpref-sysconfd"),
+      "A missing system config must not read a file from the library directory"
+    );
   } finally {
+    if (legacyConfig) {
+      ensureRemove(legacyConfig);
+    }
     ensureRemove(kAutoConfigFile);
     ensureRemove(kAutoConfigCfg);
     Services.prefs.resetPrefs();

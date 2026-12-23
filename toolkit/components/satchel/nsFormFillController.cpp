@@ -19,7 +19,6 @@
 #include "mozilla/dom/KeyboardEvent.h"
 #include "mozilla/dom/KeyboardEventBinding.h"
 #include "mozilla/dom/MouseEvent.h"
-#include "mozilla/dom/PageTransitionEvent.h"
 #include "mozilla/Logging.h"
 #include "mozilla/PresShell.h"
 #include "mozilla/Services.h"
@@ -29,7 +28,6 @@
 #include "nsPIDOMWindow.h"
 #include "nsIAutoCompleteResult.h"
 #include "nsIContent.h"
-#include "nsInterfaceHashtable.h"
 #include "nsContentUtils.h"
 #include "nsGenericHTMLElement.h"
 #include "nsILoadContext.h"
@@ -105,10 +103,9 @@ nsFormFillController::~nsFormFillController() {
     mListNode = nullptr;
   }
   if (mControlledElement) {
-    MaybeRemoveMutationObserver(mControlledElement);
+    mControlledElement->RemoveMutationObserver(this);
     mControlledElement = nullptr;
   }
-  RemoveForDocument(nullptr);
 }
 
 /* static */
@@ -211,8 +208,7 @@ void nsFormFillController::ParentChainChanged(nsIContent*) {}
 MOZ_CAN_RUN_SCRIPT_BOUNDARY
 void nsFormFillController::NodeWillBeDestroyed(nsINode* aNode) {
   MOZ_LOG(sLogger, LogLevel::Verbose, ("NodeWillBeDestroyed: %p", aNode));
-  mAutoCompleteInputs.Remove(aNode);
-  MaybeRemoveMutationObserver(aNode);
+  aNode->RemoveMutationObserver(this);
   if (aNode == mListNode) {
     mListNode = nullptr;
     RevalidateDataList();
@@ -221,51 +217,8 @@ void nsFormFillController::NodeWillBeDestroyed(nsINode* aNode) {
   }
 }
 
-void nsFormFillController::MaybeRemoveMutationObserver(nsINode* aNode) {
-  // Nodes being tracked in mAutoCompleteInputs will have their observers
-  // removed when they stop being tracked.
-  if (!mAutoCompleteInputs.Get(aNode)) {
-    aNode->RemoveMutationObserver(this);
-  }
-}
-
 ////////////////////////////////////////////////////////////////////////
 //// nsIFormFillController
-
-NS_IMETHODIMP
-nsFormFillController::MarkAsAutoCompletableField(Element* aElement) {
-  /*
-   * Support other components implementing form autofill and handle autocomplete
-   * for the field.
-   */
-  NS_ENSURE_STATE(aElement);
-
-  if (!aElement->IsAnyOfHTMLElements(nsGkAtoms::input, nsGkAtoms::textarea)) {
-    return NS_ERROR_UNEXPECTED;
-  }
-
-  MOZ_LOG(sLogger, LogLevel::Verbose,
-          ("MarkAsAutoCompletableField: aElement = %p", aElement));
-
-  if (mAutoCompleteInputs.Get(aElement)) {
-    return NS_OK;
-  }
-
-  mAutoCompleteInputs.InsertOrUpdate(aElement, true);
-  aElement->AddMutationObserverUnlessExists(this);
-
-  if (nsFocusManager::GetFocusedElementStatic() == aElement) {
-    if (!mControlledElement) {
-      MaybeStartControllingInput(aElement);
-    } else {
-      // Discard cached results when the focused input becomes autocompletable.
-      nsCOMPtr<nsIAutoCompleteController> controller = mController;
-      controller->ResetInternalState();
-    }
-  }
-
-  return NS_OK;
-}
 
 NS_IMETHODIMP
 nsFormFillController::SetControlledElement(Element* aElement) {
@@ -606,10 +559,8 @@ nsFormFillController::StartSearch(const nsAString& aSearchString,
   mLastListener = aListener;
 
   if (mControlledElement && mFocusedPopup) {
-    if (mAutoCompleteInputs.Get(mControlledElement) ||
-        HasBeenTypePassword(mControlledElement)) {
-      MOZ_LOG(sLogger, LogLevel::Debug,
-              ("StartSearch: formautofill or login field"));
+    if (HasBeenTypePassword(mControlledElement)) {
+      MOZ_LOG(sLogger, LogLevel::Debug, ("StartSearch: password field"));
 
       return mFocusedPopup->StartSearch(aSearchString, mControlledElement,
                                         this);
@@ -783,12 +734,6 @@ nsFormFillController::HandleEvent(Event* aEvent) {
       if (mControlledElement && doc == mControlledElement->OwnerDoc()) {
         StopControllingInput();
       }
-
-      // Keep tracked autocomplete fields while the page is in bfcache.
-      bool persisted = aEvent->AsPageTransitionEvent()->Persisted();
-      if (!persisted) {
-        RemoveForDocument(doc);
-      }
     } break;
     default:
       // Handling the default case to shut up stupid -Wswitch warnings.
@@ -819,22 +764,6 @@ void nsFormFillController::AttachListeners(EventTarget* aEventTarget) {
                               TrustedEventsAtCapture());
 }
 
-void nsFormFillController::RemoveForDocument(Document* aDoc) {
-  MOZ_LOG(sLogger, LogLevel::Verbose, ("RemoveForDocument: %p", aDoc));
-
-  for (auto iter = mAutoCompleteInputs.Iter(); !iter.Done(); iter.Next()) {
-    const nsINode* key = iter.Key();
-    if (key && (!aDoc || key->OwnerDoc() == aDoc)) {
-      // mControlledElement's observer is tracked separately, so don't remove it
-      // here.
-      if (key != mControlledElement) {
-        const_cast<nsINode*>(key)->RemoveMutationObserver(this);
-      }
-      iter.Remove();
-    }
-  }
-}
-
 bool nsFormFillController::IsTextControl(nsINode* aNode) {
   const auto* formControl = nsIFormControl::FromNodeOrNull(aNode);
   return formControl && formControl->IsTextControl(false);
@@ -857,8 +786,8 @@ void nsFormFillController::MaybeStartControllingInput(Element* aElement) {
     return;
   }
 
-  if (mAutoCompleteInputs.Get(aElement) || HasBeenTypePassword(aElement) ||
-      hasList || nsContentUtils::IsAutocompleteEnabled(aElement)) {
+  if (HasBeenTypePassword(aElement) || hasList ||
+      nsContentUtils::IsAutocompleteEnabled(aElement)) {
     StartControllingInput(aElement);
   }
 }
@@ -1187,7 +1116,7 @@ void nsFormFillController::StopControllingInput() {
   MOZ_LOG(sLogger, LogLevel::Verbose,
           ("StopControllingInput: Stopped controlling %p", mControlledElement));
   if (mControlledElement) {
-    MaybeRemoveMutationObserver(mControlledElement);
+    mControlledElement->RemoveMutationObserver(this);
     mControlledElement = nullptr;
   }
 

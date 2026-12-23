@@ -6078,7 +6078,7 @@ nsresult PreferencesImpl::InitInitialObjects(bool aIsStartup) {
     }
   }
 
-  // Load $gre/defaults/pref/*.js.
+  // Load external default preferences from the configured resource directory.
   nsCOMPtr<nsIFile> defaultPrefDir;
   rv = NS_GetSpecialDirectory(NS_APP_PREF_DEFAULTS_50_DIR,
                               getter_AddRefs(defaultPrefDir));

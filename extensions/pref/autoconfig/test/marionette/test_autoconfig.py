@@ -2,8 +2,10 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import contextlib
+import json
 import os
-import shutil
+import tempfile
 
 from marionette_harness import MarionetteTestCase
 
@@ -11,13 +13,6 @@ from marionette_harness import MarionetteTestCase
 class TestAutoConfig(MarionetteTestCase):
     def tearDown(self):
         self.marionette.quit(in_app=False, clean=True)
-
-        if hasattr(self, "pref_file"):
-            os.remove(self.pref_file)
-        if hasattr(self, "autoconfig_file"):
-            os.remove(self.autoconfig_file)
-        if hasattr(self, "pref_file_dir_created"):
-            os.rmdir(self.pref_file_dir)
 
         super().tearDown()
 
@@ -41,23 +36,66 @@ class TestAutoConfig(MarionetteTestCase):
 
     def test_autoconfig(self):
         with self.marionette.using_context("chrome"):
-            self.exe_dir = self.marionette.execute_script(
+            directories = self.marionette.execute_script(
                 """
-              return Services.dirsvc.get("GreD", Ci.nsIFile).path;
-            """
+                return {
+                  config: Services.dirsvc.get("SysConfD", Ci.nsIFile).path,
+                  preferences: Services.dirsvc.get("PrfDef", Ci.nsIFile).path,
+                  configured: Services.prefs.getDefaultBranch("").getStringPref(
+                    "general.config.filename", ""
+                  ),
+                };
+                """
             )
+        if directories["configured"]:
+            self.skipTest("An administrator AutoConfig is already active")
 
         self.marionette.quit()
 
+        cleanup = contextlib.ExitStack()
+        self.addCleanup(cleanup.close)
+
+        def ensure_directory(directory):
+            missing = []
+            while not os.path.exists(directory):
+                missing.append(directory)
+                directory = os.path.dirname(directory)
+            for directory in reversed(missing):
+                os.mkdir(directory)
+                cleanup.callback(os.rmdir, directory)
+
+        try:
+            for directory in (directories["config"], directories["preferences"]):
+                ensure_directory(directory)
+            config_file = cleanup.enter_context(
+                tempfile.NamedTemporaryFile(
+                    prefix="autoconfig-test-", suffix=".cfg", dir=directories["config"]
+                )
+            )
+            pref_file = cleanup.enter_context(
+                tempfile.NamedTemporaryFile(
+                    mode="w",
+                    encoding="utf-8",
+                    prefix="autoconfig-test-",
+                    suffix=".js",
+                    dir=directories["preferences"],
+                )
+            )
+        except PermissionError:
+            self.skipTest(
+                "AutoConfig integration needs writable configuration directories"
+            )
+
         test_dir = os.path.dirname(__file__)
-        self.pref_file_dir = os.path.join(self.exe_dir, "defaults", "pref")
-        if not os.path.exists(self.pref_file_dir):
-            os.makedirs(self.pref_file_dir, exist_ok=True)
-            self.pref_file_dir_created = True
-        self.pref_file = os.path.join(self.pref_file_dir, "autoconfig.js")
-        shutil.copyfile(os.path.join(test_dir, "autoconfig.js"), self.pref_file)
-        self.autoconfig_file = os.path.join(self.exe_dir, "autoconfig.cfg")
-        shutil.copyfile(os.path.join(test_dir, "autoconfig.cfg"), self.autoconfig_file)
+        with open(os.path.join(test_dir, "autoconfig.cfg"), "rb") as source:
+            config_file.write(source.read())
+        config_file.flush()
+        with open(os.path.join(test_dir, "autoconfig.js"), encoding="utf-8") as source:
+            preferences = source.read().replace(
+                '"autoconfig.cfg"', json.dumps(os.path.basename(config_file.name))
+            )
+        pref_file.write(preferences)
+        pref_file.flush()
 
         self.marionette.start_session()
 

@@ -108,7 +108,7 @@ def setup(ctx):
 @SubCommand("ts", "update", description="Update tools/@types libraries.")
 def update(ctx):
     typelib_dir = mozpath.join(ctx.topsrcdir, "tools/@types/generated")
-    platforms = ["darwin", "linux", "win32"]
+    platforms = ["linux"]
     retval = 0
 
     for lib in targets + platforms + ["glean"]:

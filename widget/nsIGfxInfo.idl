@@ -9,28 +9,16 @@
 [scriptable, builtinclass, uuid(1accd618-4c80-4703-9d29-ecf257d397c8)]
 interface nsIGfxInfo : nsISupports
 {
-  /*
-   * These are win32-specific
-   */
-  readonly attribute boolean DWriteEnabled;
   readonly attribute AString AzureCanvasBackend;
   readonly attribute AString AzureContentBackend;
   readonly attribute boolean usingGPUProcess;
   readonly attribute boolean usingAcceleratedCanvas;
   readonly attribute boolean hasBattery;
-  readonly attribute AString DWriteVersion;
-  readonly attribute AString cleartypeParameters;
   readonly attribute float textScaleFactor;
 
-  /*
-   * These are non-Android linux-specific
-   */
   readonly attribute AString windowProtocol;
   readonly attribute AString testType;
 
-  /*
-   * These are valid across all platforms.
-   */
   readonly attribute AString ContentBackend;
   readonly attribute boolean isHeadless;
   readonly attribute unsigned long TargetFrameRate;

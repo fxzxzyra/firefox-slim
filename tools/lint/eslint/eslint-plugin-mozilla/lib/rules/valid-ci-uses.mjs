@@ -13,10 +13,6 @@ import helpers from "../helpers.mjs";
 // These interfaces are all platform specific, so may be not present
 // on all platforms.
 const platformSpecificInterfaces = new Map([
-  ["nsIAccessibleMacEvent", "darwin"],
-  ["nsIAccessibleMacInterface", "darwin"],
-  ["nsICocoaAppShellTestUtils", "darwin"],
-  ["nsILocalFileMac", "darwin"],
   ["mozISandboxReporter", "linux"],
   ["nsIApplicationChooser", "linux"],
   ["nsIAvailableMemoryWatcherTestingLinux", "linux"],

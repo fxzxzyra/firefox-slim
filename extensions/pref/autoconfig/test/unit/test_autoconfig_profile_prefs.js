@@ -1,7 +1,7 @@
 /* Any copyright is dedicated to the Public Domain.
    http://creativecommons.org/publicdomain/zero/1.0/ */
 
-// AutoConfig reads its inputs from the installation, not from the profile:
+// AutoConfig takes its input preferences from the default branch:
 // nsReadConfig clears the profile's values of the AutoConfig input prefs
 // before evaluating the .cfg, which can still set them with pref().
 
@@ -24,7 +24,7 @@ add_task(async function test_profile_prefs() {
   let prefs = Services.prefs.getBranch(null);
   let defPrefs = Services.prefs.getDefaultBranch(null);
 
-  let greD = Services.dirsvc.get("GreD", Ci.nsIFile);
+  let systemConfigDir = getAutoConfigTestDirectory();
   let defaultPrefD = Services.dirsvc.get("PrfDef", Ci.nsIFile);
   let testDir = do_get_cwd();
 
@@ -32,13 +32,13 @@ add_task(async function test_profile_prefs() {
   autoConfigJS.append("autoconfig.js");
   autoConfigJS.copyTo(defaultPrefD, "autoconfig.js");
 
-  let installedCfg = greD.clone();
+  let installedCfg = systemConfigDir.clone();
   installedCfg.append("autoconfig.cfg");
 
   registerCleanupFunction(() => {
     for (let [dir, name] of [
       [defaultPrefD, "autoconfig.js"],
-      [greD, "autoconfig.cfg"],
+      [systemConfigDir, "autoconfig.cfg"],
     ]) {
       let file = dir.clone();
       file.append(name);
@@ -58,7 +58,7 @@ add_task(async function test_profile_prefs() {
   // Make sure nsReadConfig is initialized.
   Cc["@mozilla.org/readconfig;1"].getService(Ci.nsISupports);
 
-  // Evaluates the named .cfg as the shipped AutoConfig file. The user values
+  // Evaluates the named .cfg as the system AutoConfig file. The user values
   // stand in for what a profile's prefs.js or user.js would set, the default
   // values for what the administrator configured.
   function readConfig(cfgName, { userPrefs = {}, defaultPrefs = {} } = {}) {
@@ -68,7 +68,7 @@ add_task(async function test_profile_prefs() {
     }
     let cfg = testDir.clone();
     cfg.append(cfgName);
-    cfg.copyTo(greD, "autoconfig.cfg");
+    cfg.copyTo(systemConfigDir, "autoconfig.cfg");
     for (let [name, value] of Object.entries(defaultPrefs)) {
       defPrefs.setStringPref(name, value);
     }

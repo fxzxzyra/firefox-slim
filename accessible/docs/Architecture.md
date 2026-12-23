@@ -62,15 +62,6 @@ DocAccessible --> DocAccessibleWrap --> RootAccessible --> RootAccessibleWrap
 RemoteAccessible -.-> DocAccessibleParent
 ```
 
-### Platform-Specific Behavior
+### AT-SPI Integration
 
-Accessibility trees differ by platform. The platform-independent tree, composed of types like `LocalAccessible` and `RemoteAccessible`, is marshalled into a platform-specific tree that makes it easier to implement the platform's accessibility API (or APIs). The platform tree is composed of the following node types:
-
-- Windows: [MsaaAccessible], [ia2Accessible] and [uiaRawElmProvider]
-- macOS: [mozAccessible]
-- Linux: [ATKObjects and MaiAtkObjects](https://searchfox.org/mozilla-central/rev/d7d2cc647772de15c4c5aa47f74d25d0e379e404/accessible/atk/nsMai.h#87)
-
-[MsaaAccessible]: https://searchfox.org/mozilla-central/rev/d7d2cc647772de15c4c5aa47f74d25d0e379e404/accessible/windows/msaa/MsaaAccessible.h
-[ia2Accessible]: https://searchfox.org/mozilla-central/rev/d7d2cc647772de15c4c5aa47f74d25d0e379e404/accessible/windows/ia2/ia2Accessible.h#21
-[uiaRawElmProvider]: https://searchfox.org/firefox-main/rev/dab03896ede1413be148884e054b311767bcf1a0/accessible/windows/uia/uiaRawElmProvider.h#34
-[mozAccessible]: https://searchfox.org/mozilla-central/rev/d7d2cc647772de15c4c5aa47f74d25d0e379e404/accessible/mac/mozAccessible.mm
+The tree composed of `LocalAccessible` and `RemoteAccessible` nodes is exposed to Linux accessibility clients through ATK and AT-SPI. [AtkObjects and MaiAtkObjects](https://searchfox.org/mozilla-central/rev/d7d2cc647772de15c4c5aa47f74d25d0e379e404/accessible/atk/nsMai.h#87) implement the platform-facing tree.

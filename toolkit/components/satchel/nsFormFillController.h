@@ -15,14 +15,11 @@
 #include "nsIDOMEventListener.h"
 #include "nsCOMPtr.h"
 #include "nsStubMutationObserver.h"
-#include "nsTHashMap.h"
-#include "nsInterfaceHashtable.h"
 #include "nsIDocShell.h"
 #include "nsIMutationObserver.h"
 #include "nsIObserver.h"
 #include "nsCycleCollectionParticipant.h"
 
-class nsFormHistory;
 class nsINode;
 
 namespace mozilla {
@@ -98,14 +95,7 @@ class nsFormFillController final : public nsIFormFillController,
   void MaybeObserveDataListMutations();
 
   MOZ_CAN_RUN_SCRIPT void RevalidateDataList();
-  bool RowMatch(nsFormHistory* aHistory, uint32_t aIndex,
-                const nsAString& aInputName, const nsAString& aInputValue);
-
   inline nsIDocShell* GetDocShellForInput(mozilla::dom::Element* aInput);
-
-  void MaybeRemoveMutationObserver(nsINode* aNode);
-
-  void RemoveForDocument(mozilla::dom::Document* aDoc);
 
   bool IsTextControl(nsINode* aNode);
 
@@ -126,8 +116,6 @@ class nsFormFillController final : public nsIFormFillController,
 
   // This is cleared by StopSearch().
   nsString mLastSearchString;
-
-  nsTHashMap<nsPtrHashKey<const nsINode>, bool> mAutoCompleteInputs;
 
   uint16_t mFocusAfterRightClickThreshold;
   uint32_t mTimeout;
@@ -158,7 +146,6 @@ class nsFormFillController final : public nsIFormFillController,
                          mozilla::ErrorResult& aRv);
   void SetUserInput(mozilla::dom::Element* aInput, const nsAString& aValue,
                     nsIPrincipal& aSubjectPrincipal);
-  void EnablePreview(mozilla::dom::Element* aInput);
 };
 
 #endif  // _nsFormFillController_

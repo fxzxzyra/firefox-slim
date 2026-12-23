@@ -298,10 +298,6 @@ blocked-mismatched-version = Blocked for your graphics driver version mismatch b
 # $driverVersion - The graphics driver version string
 try-newer-driver = Blocked for your graphics driver version. Try updating your graphics driver to version { $driverVersion } or newer.
 
-# "ClearType" is a proper noun and should not be translated. Feel free to leave English strings if
-# there are no good translations, these are only used in about:support
-clear-type-parameters = ClearType Parameters
-
 compositing = Compositing
 support-font-determination = Font Visibility Debug Info
 hardware-h264 = Hardware H264 Decoding

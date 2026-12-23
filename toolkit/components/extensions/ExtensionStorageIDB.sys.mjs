@@ -633,15 +633,7 @@ async function migrateJSONFileData(extension, storagePrincipal) {
     abortIfShuttingDown();
 
     oldStoragePath = lazy.ExtensionStorage.getStorageFile(extension.id);
-    oldStorageExists = await IOUtils.exists(oldStoragePath).catch(fileErr => {
-      // If we can't access the oldStoragePath here, then extension is also going to be unable to
-      // access it, and so we log the error but we don't stop the extension from switching to
-      // the IndexedDB backend.
-      extension.logWarning(
-        `Unable to access extension storage.local data file: ${fileErr.message}::${fileErr.stack}`
-      );
-      return false;
-    });
+    oldStorageExists = await IOUtils.exists(oldStoragePath);
 
     // Migrate any data stored in the JSONFile backend (if any), and remove the old data file
     // if the migration has been completed successfully.
@@ -675,33 +667,25 @@ async function migrateJSONFileData(extension, storagePrincipal) {
       `Error on migrating storage.local data file: ${err.message}::${err.stack}`
     );
 
-    if (oldStorageExists && !dataMigrateCompleted) {
-      ErrorsTelemetry.recordDataMigrationResult({
-        backend: "JSONFile",
-        dataMigrated: dataMigrateCompleted,
-        extensionId: extension.id,
-        error: err,
-        hasJSONFile: oldStorageExists,
-        hasOldData,
-        histogramCategory: "failure",
-      });
+    ErrorsTelemetry.recordDataMigrationResult({
+      backend: "JSONFile",
+      dataMigrated: dataMigrateCompleted,
+      extensionId: extension.id,
+      error: err,
+      hasJSONFile: oldStorageExists,
+      hasOldData,
+      histogramCategory: "failure",
+    });
 
-      // If the data failed to be stored into the IndexedDB backend, then we clear the IndexedDB
-      // backend to allow the extension to retry the migration on its next startup, and reject
-      // the data migration promise explicitly (which would prevent the new backend
-      // from being enabled for this session).
+    if (oldStorageExists && !dataMigrateCompleted) {
+      // Discard a partial import so that the next startup can retry it.
       await new Promise(resolve => {
         let req = Services.qms.clearStoragesForPrincipal(storagePrincipal);
         req.callback = resolve;
       });
-
-      throw err;
     }
 
-    // This error is not preventing the extension from switching to the IndexedDB backend,
-    // but we may still want to know that it has been triggered and include it into the
-    // telemetry data collected for the extension.
-    nonFatalError = err;
+    throw err;
   } finally {
     // Clear the jsonFilePromise cached by the ExtensionStorage.
     await lazy.ExtensionStorage.clearCachedFile(extension.id).catch(err => {
@@ -890,18 +874,10 @@ export var ExtensionStorageIDB = {
             };
           })
           .catch(err => {
-            // If the data migration promise is rejected, the old data has been read
-            // successfully from the old JSONFile backend but it failed to be saved
-            // into the IndexedDB backend (which is likely unrelated to the kind of
-            // data stored and more likely a general issue with the IndexedDB backend)
-            // In this case we keep the JSONFile backend enabled for this session
-            // and we will retry to migrate to the IDB Backend the next time the
-            // extension is being started.
-            // TODO Bug 1465129: This should be a very unlikely scenario, some telemetry
-            // data about it may be useful.
+            // Keep the JSON backend for this session and retry migration on
+            // the next startup.
             extension.logWarning(
-              "JSONFile backend is being kept enabled by an unexpected " +
-                `IDBBackend failure: ${err.message}::${err.stack}`
+              `Keeping JSON storage.local after a migration failure: ${err.message}::${err.stack}`
             );
             extension.setSharedData("storageIDBBackend", false);
             Services.ppmm.sharedData.flush();

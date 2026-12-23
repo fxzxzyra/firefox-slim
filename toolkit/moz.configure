@@ -3901,7 +3901,7 @@ set_config("MOZ_UNIFFI_FIXTURES", True, when="--enable-uniffi-fixtures")
 
 option(
     "--disable-system-policies",
-    help="Disable reading policies from Windows registry, macOS's file system attributes, and /etc/firefox",
+    help="Disable loading policies from the system configuration directory",
 )
 
 set_config("MOZ_SYSTEM_POLICIES", True, when="--enable-system-policies")
@@ -3911,7 +3911,7 @@ set_config("MOZ_SYSTEM_POLICIES", True, when="--enable-system-policies")
 
 option(
     "--disable-system-preferences",
-    help="Disable reading preferences from /etc/firefox",
+    help="Disable loading default preference files from the system configuration directory",
 )
 
 set_define("MOZ_SYSTEM_PREFERENCES", True, when="--enable-system-preferences")

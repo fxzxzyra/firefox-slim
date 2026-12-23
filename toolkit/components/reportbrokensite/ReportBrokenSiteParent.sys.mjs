@@ -497,10 +497,7 @@ export class ReportBrokenSiteParent extends JSWindowActorParent {
     );
 
     return clean({
-      directWriteEnabled: get("directWriteEnabled"),
-      directWriteVersion: get("directWriteVersion"),
       hasTouchScreen: info.ApzTouchInput == 1,
-      clearTypeParameters: get("clearTypeParameters"),
       targetFrameRate: get("targetFrameRate"),
       devices,
     });

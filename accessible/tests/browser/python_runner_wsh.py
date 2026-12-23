@@ -26,27 +26,19 @@ def web_socket_transfer_data(request):
         """Send a response to the client as a JSON array."""
         msgutil.send_message(request, json.dumps(args))
 
-    cleanNamespace = {}
-    testDir = None
-    if sys.platform == "win32":
-        testDir = "windows"
-    elif sys.platform == "linux":
-        testDir = "atk"
-    if testDir:
-        sys.path.append(
-            os.path.join(
-                os.getcwd(), "browser", "accessible", "tests", "browser", testDir
-            )
-        )
-        try:
-            import a11y_setup
+    sys.path.append(
+        os.path.join(os.getcwd(), "browser", "accessible", "tests", "browser", "atk")
+    )
+    try:
+        import a11y_setup
 
-            a11y_setup.setup()
-            cleanNamespace = a11y_setup.__dict__
-            setupExc = None
-        except Exception:
-            setupExc = traceback.format_exc()
-        sys.path.pop()
+        a11y_setup.setup()
+        cleanNamespace = a11y_setup.__dict__
+        setupExc = None
+    except Exception:
+        cleanNamespace = {}
+        setupExc = traceback.format_exc()
+    sys.path.pop()
 
     def info(message):
         """Log an info message."""

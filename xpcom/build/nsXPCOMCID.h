@@ -22,8 +22,6 @@
  *   directories located on the local system.
  *
  *   This contract supports the nsIFile interface.
- *   This contract may also support platform specific interfaces such as
- *   nsILocalFileMac on platforms where additional interfaces are required.
  *
  */
 #define NS_LOCAL_FILE_CONTRACTID "@mozilla.org/file/local;1"

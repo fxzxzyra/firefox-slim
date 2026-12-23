@@ -219,14 +219,8 @@ add_task(async function test_getTemporaryDownloadsDirectory() {
   let downloadDir = await DownloadIntegration.getTemporaryDownloadsDirectory();
   Assert.notEqual(downloadDir, "");
 
-  if ("nsILocalFileMac" in Ci) {
-    let preferredDownloadDir =
-      await DownloadIntegration.getPreferredDownloadsDirectory();
-    Assert.equal(downloadDir, preferredDownloadDir);
-  } else {
-    let tempDir = Services.dirsvc.get("TmpD", Ci.nsIFile);
-    Assert.equal(downloadDir, tempDir.path);
-  }
+  let tempDir = Services.dirsvc.get("TmpD", Ci.nsIFile);
+  Assert.equal(downloadDir, tempDir.path);
 
   cleanup();
 });

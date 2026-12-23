@@ -4,17 +4,11 @@ A distribution (also called a partner build or repack) is a build of Firefox tha
 
 ## Where the file goes
 
-The file goes in a `distribution` directory in the Firefox install directory, not in the profile:
+The file goes in the application's shared data directory: `<datadir>/firefox/distribution/distribution.ini`. With the Flatpak prefix, this is `/app/share/firefox/distribution/distribution.ini`; a typical system installation uses `/usr/share/firefox/distribution/distribution.ini`.
 
-| Platform | Location |
-|---|---|
-| Windows | `<install directory>\distribution\distribution.ini`, for example `C:\Program Files\Mozilla Firefox\distribution\distribution.ini` |
-| Linux | `<install directory>/distribution/distribution.ini` |
-| macOS | `Firefox.app/Contents/Resources/distribution/distribution.ini` |
+In code, `XREAppDist` resolves to `distribution` under the configured application resource directory. The same directory can contain packaged add-ons in `distribution/extensions/` (see [Extensions](#extensions)).
 
-In code, this directory is the `XREAppDist` directory service key, which resolves to `distribution` inside the GRE directory.
-
-The same directory can also contain other distribution content, such as add-ons in `distribution/extensions/` (see [Extensions](#extensions)) and an enterprise `policies.json` (see {doc}`/browser/components/enterprisepolicies/docs/index`).
+Administrator policies are separate: `policies.json` is read from `SysConfD/policies/policies.json`, normally `/etc/firefox/policies/policies.json` or `/app/etc/firefox/policies/policies.json` inside Flatpak. It is not read from the distribution directory. See {doc}`/browser/components/enterprisepolicies/docs/index`.
 
 Firefox caches whether the file exists in the `distribution.iniFile.exists.value` and `distribution.iniFile.exists.appversion` prefs. The cached value is trusted while the application version stays the same and the startup cache is present. If you add or remove `distribution.ini` for an existing install and profile, reset those two prefs (or use a new profile) so that Firefox checks for the file again.
 

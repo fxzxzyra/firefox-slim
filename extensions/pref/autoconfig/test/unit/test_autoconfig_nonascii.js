@@ -6,7 +6,7 @@
  * http://eslint.org/docs/rules/no-unsafe-finally  */
 
 function run_test() {
-  let greD = Services.dirsvc.get("GreD", Ci.nsIFile);
+  let systemConfigDir = getAutoConfigTestDirectory();
   let defaultPrefD = Services.dirsvc.get("PrfDef", Ci.nsIFile);
   let testDir = do_get_cwd();
 
@@ -59,7 +59,7 @@ function run_test() {
 
       let autoConfigCfg = testDir.clone();
       autoConfigCfg.append(test.filename);
-      autoConfigCfg.copyTo(greD, "autoconfig.cfg");
+      autoConfigCfg.copyTo(systemConfigDir, "autoconfig.cfg");
 
       Services.obs.notifyObservers(
         Services.prefs,
@@ -96,7 +96,7 @@ function run_test() {
     }
 
     try {
-      let autoConfigCfg = greD.clone();
+      let autoConfigCfg = systemConfigDir.clone();
       autoConfigCfg.append("autoconfig.cfg");
       autoConfigCfg.remove(false);
     } catch (e) {

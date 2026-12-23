@@ -9,7 +9,7 @@
 #include "mozilla/TimeStamp.h"
 
 #include <utility>
-#if !defined(XP_WIN) && !defined(__wasi__)
+#ifndef __wasi__
 #  include <pthread.h>
 #endif
 

@@ -2420,5 +2420,3 @@ nsresult NS_NewLocalFile(const nsAString& aPath, nsIFile** aResult) {
   }
   return NS_NewNativeLocalFile(buf, aResult);
 }
-
-// nsILocalFileMac

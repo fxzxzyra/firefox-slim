@@ -670,12 +670,6 @@ function BuildConditionSandbox(aURL) {
   var gfxInfo =
     NS_GFXINFO_CONTRACTID in Cc &&
     Cc[NS_GFXINFO_CONTRACTID].getService(Ci.nsIGfxInfo);
-  let readGfxInfo = function (obj, key) {
-    if (g.contentGfxInfo && key in g.contentGfxInfo) {
-      return g.contentGfxInfo[key];
-    }
-    return obj[key];
-  };
 
   sandbox.swgl = g.windowUtils.layerManagerType.startsWith(
     "WebRender (Software"
@@ -728,9 +722,7 @@ function BuildConditionSandbox(aURL) {
   if (sandbox.Android) {
     sandbox.AndroidVersion = Services.sysinfo.getPropertyAsInt32("version");
 
-    sandbox.emulator = readGfxInfo(gfxInfo, "adapterDeviceID").includes(
-      "Android Emulator"
-    );
+    sandbox.emulator = gfxInfo.adapterDeviceID.includes("Android Emulator");
     sandbox.device = !sandbox.emulator;
   }
 

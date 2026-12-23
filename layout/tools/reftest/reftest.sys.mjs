@@ -1915,8 +1915,8 @@ function RegisterMessageListenersAndLoadContentScript(aReload) {
   );
   g.browserMessageManager.addMessageListener(
     "reftest:ContentReady",
-    function (m) {
-      return RecvContentReady(m.data);
+    function () {
+      return RecvContentReady();
     }
   );
   g.browserMessageManager.addMessageListener("reftest:Exception", function (m) {
@@ -2043,18 +2043,12 @@ async function RecvAssertionCount(count) {
   await DoAssertionCheck(count);
 }
 
-function RecvContentReady(info) {
+function RecvContentReady() {
   if (g.resolveContentReady) {
     g.resolveContentReady();
     g.resolveContentReady = null;
   } else {
-    // Prevent a race with GeckoView:SetFocused, bug 1960620
-    // If about:blank loads synchronously, we'll RecvContentReady on the first tick,
-    // which is also the tick where GeckoViewContent processes messages from GeckoView.
-    setTimeout(() => {
-      g.contentGfxInfo = info.gfx;
-      InitAndStartRefTests();
-    }, 0);
+    setTimeout(InitAndStartRefTests, 0);
   }
   return { remote: g.browserIsRemote };
 }

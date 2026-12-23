@@ -1639,21 +1639,8 @@ nsresult GfxInfo::GetFeatureStatusImpl(
   return ret;
 }
 
-NS_IMETHODIMP
-GfxInfo::GetDWriteEnabled(bool* aEnabled) { return NS_ERROR_FAILURE; }
-
-NS_IMETHODIMP
-GfxInfo::GetDWriteVersion(nsAString& aDwriteVersion) {
-  return NS_ERROR_FAILURE;
-}
-
 NS_IMETHODIMP GfxInfo::GetHasBattery(bool* aHasBattery) {
   return NS_ERROR_NOT_IMPLEMENTED;
-}
-
-NS_IMETHODIMP
-GfxInfo::GetCleartypeParameters(nsAString& aCleartypeParams) {
-  return NS_ERROR_FAILURE;
 }
 
 NS_IMETHODIMP

@@ -477,17 +477,8 @@ tasks:
             name: mochitest-browser-a11y
         treeherder-symbol: M(ba)
         schedules-component: mochitest-browser-a11y
-        use-python:
-            by-test-platform:
-                # The linux ATK tests (accessible/tests/browser/atk/a11y_setup.py)
-                # borrow pyatspi/gi from the system Python; a fetched CI Python
-                # can't load those. Windows uses comtypes (pip) and Mac doesn't
-                # run the python runner, so only linux needs the system Python.
-                linux.*: system
-                # Keep mac on the native system python (fetched python is x86_64
-                # and hits a Rosetta hang on the universal mac build).
-                macosx.*: system
-                default: default
+        # ATK tests need the system Python installation of pyatspi/gi.
+        use-python: system
         loopback-video: true
         run-on-projects:
             by-test-platform:
