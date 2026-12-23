@@ -19,3 +19,5 @@ subsuite = "decision"
 ["test_new_config.py"]
 
 ["test_repack_clang.py"]
+
+["test_repack_rust.py"]

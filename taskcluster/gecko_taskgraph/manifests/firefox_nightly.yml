@@ -32,9 +32,6 @@
 # `not_for_locales`       -- filtering option to avoid associating an artifact if it matches any given locale
 # `not_for_platforms`     -- filtering option to avoid associating an artifact with a specific platform
 # `only_for_platforms`    -- filtering option to exclusively include the association of an artifact for a specific platform
-# `partials_only`         -- filtering option to avoid associating an artifact unless this flag is present
-# `update_balrog_manifest`-- flag needed downstream in beetmover jobs to reckon the balrog manifest
-# `from_buildid`          -- flag needed downstream in beetmover jobs to reckon the balrog manifest
 
 bucket_paths:
     - pub/firefox/nightly
@@ -43,9 +40,6 @@ default_locales:
 tasktype_map:
     build: build
     signing: signing
-    mar-signing: signing
-    partials-signing: signing
-    repackage: repackage
     repackage-deb: repackage
     repackage-deb-l10n: repackage
     repackage-rpm: repackage
@@ -272,32 +266,6 @@ mapping:
                 default:
                     - ${year}/${month}/${upload_date}-${branch}-l10n/${filename_platform}/deb-l10n
                     - latest-${branch}-l10n/${filename_platform}/deb-l10n
-    mar:
-        <<: *default
-        description: "Alongside `mbsdiff`, a tool used to generate partials"
-        source_path_modifier: 'host/bin'
-        pretty_name: mar
-        checksums_path: mar
-        not_for_platforms:
-            - win32-shippable
-            - win64-shippable
-            - win64-aarch64-shippable
-        destinations:
-            - ${year}/${month}/${upload_date}-${branch}/mar-tools/${stage_platform}
-            - latest-${branch}/mar-tools/${stage_platform}
-    mbsdiff:
-        <<: *default
-        description: "Alongside `mar`, a tool used to generate partials"
-        source_path_modifier: 'host/bin'
-        pretty_name: mbsdiff
-        checksums_path: mbsdiff
-        not_for_platforms:
-            - win32-shippable
-            - win64-shippable
-            - win64-aarch64-shippable
-        destinations:
-            - ${year}/${month}/${upload_date}-${branch}/mar-tools/${stage_platform}
-            - latest-${branch}/mar-tools/${stage_platform}
     target.tar.xz:
         <<: *default
         description: "Main installer for Linux platforms"
@@ -350,24 +318,6 @@ mapping:
             - win64-aarch64-shippable
         pretty_name: firefox-${version}.${locale}.${filename_platform}.zip
         checksums_path: firefox-${version}.${locale}.${filename_platform}.zip
-    target.complete.mar:
-        <<: *default
-        description: "The main installer we ship our products baked within"
-        all_locales: true
-        from:
-            - mar-signing
-        pretty_name: firefox-${version}.${locale}.${filename_platform}.complete.mar
-        checksums_path: firefox-${version}.${locale}.${filename_platform}.complete.mar
-        update_balrog_manifest: true
-        destinations:
-            by-locale:
-                en-US:
-                    - ${year}/${month}/${upload_date}-${branch}
-                    - latest-${branch}
-                    - latest-${branch}-l10n
-                default:
-                    - ${year}/${month}/${upload_date}-${branch}-l10n
-                    - latest-${branch}-l10n
     target.deb:
         <<: *default
         description: "Firefox as a .deb package"
@@ -378,7 +328,6 @@ mapping:
             - linux64-aarch64-shippable
         pretty_name: firefox-${version}.${locale}.${filename_platform}.deb
         checksums_path: firefox-${version}.${locale}.${filename_platform}.deb
-        update_balrog_manifest: false
         destinations:
             - ${year}/${month}/${upload_date}-${branch}
             - latest-${branch}
@@ -397,7 +346,6 @@ mapping:
         destinations:
             - ${year}/${month}/${upload_date}-${branch}
             - latest-${branch}
-        update_balrog_manifest: false
     langpack-${locale}.noarch.rpm:
         <<: *default
         description: "langpack.xpi repackaged as a .rpm"
@@ -416,21 +364,3 @@ mapping:
         destinations:
             - ${year}/${month}/${upload_date}-${branch}-l10n/${filename_platform}/rpm
             - latest-${branch}-l10n/${filename_platform}/rpm
-        update_balrog_manifest: false
-    ${partial}:
-        <<: *default
-        description: "Partials MAR files to serve as updates"
-        all_locales: true
-        from:
-            - partials-signing
-        partials_only: true
-        pretty_name: firefox-${branch}-${version}-${filename_platform}-${locale}-${from_buildid}-${buildid}.partial.mar
-        checksums_path: firefox-${branch}-${version}-${filename_platform}-${locale}-${from_buildid}-${buildid}.partial.mar
-        update_balrog_manifest: true
-        from_buildid: ${from_buildid}
-        destinations:
-            by-locale:
-                en-US:
-                    - partials/${year}/${month}/${upload_date}-${branch}
-                default:
-                    - partials/${year}/${month}/${upload_date}-${branch}-l10n

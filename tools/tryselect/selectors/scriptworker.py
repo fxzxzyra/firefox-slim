@@ -13,22 +13,13 @@ from ..push import push_to_try
 TASK_TYPES = {
     "linux-signing": [
         "build-signing-linux64-shippable/opt",
-        "build-signing-win64-shippable/opt",
-        "build-signing-win32-shippable/opt",
-        "repackage-signing-win64-shippable/opt",
-        "repackage-signing-win32-shippable/opt",
-        "repackage-signing-msi-win32-shippable/opt",
-        "repackage-signing-msi-win64-shippable/opt",
-        "mar-signing-linux64-shippable/opt",
+        "build-signing-linux64-aarch64-shippable/opt",
     ],
-    "linux-signing-partial": ["partials-signing-linux64-shippable/opt"],
-    "mac-signing": ["build-mac-signing-macosx64-shippable/opt"],
-    "beetmover-candidates": ["beetmover-repackage-linux64-shippable/opt"],
+    "beetmover-candidates": [
+        "beetmover-repackage-linux64-shippable/opt",
+        "beetmover-repackage-linux64-aarch64-shippable/opt",
+    ],
     "bouncer-submit": ["release-bouncer-sub-firefox"],
-    "balrog-submit": [
-        "release-balrog-submit-toplevel-firefox",
-        "balrog-linux64-shippable/opt",
-    ],
     "tree": ["release-early-tagging-firefox", "release-version-bump-firefox"],
 }
 
@@ -157,7 +148,6 @@ def run(
         "app_version",
         "build_number",
         "next_version",
-        "release_history",
         "release_product",
         "release_type",
         "version",

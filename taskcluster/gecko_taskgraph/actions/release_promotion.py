@@ -3,11 +3,9 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 
-import json
 import logging
 import os
 
-from mozilla_taskgraph.util.attributes import release_level
 from taskcluster.exceptions import TaskclusterRestFailure
 from taskgraph.parameters import Parameters
 from taskgraph.taskgraph import TaskGraph
@@ -16,7 +14,6 @@ from taskgraph.util.taskcluster import get_artifact, list_task_group_incomplete_
 from gecko_taskgraph.actions.registry import register_callback_action
 from gecko_taskgraph.decision import taskgraph_decision
 from gecko_taskgraph.util.attributes import RELEASE_PROMOTION_PROJECTS
-from gecko_taskgraph.util.partials import populate_release_history
 from gecko_taskgraph.util.partners import (
     fix_partner_config,
     get_partner_config_by_url,
@@ -155,45 +152,6 @@ def get_flavors(graph_config, param):
                 ),
                 "default": "",
             },
-            # Example:
-            #   'partial_updates': {
-            #       '38.0': {
-            #           'buildNumber': 1,
-            #           'locales': ['de', 'en-GB', 'ru', 'uk', 'zh-TW']
-            #       },
-            #       '37.0': {
-            #           'buildNumber': 2,
-            #           'locales': ['de', 'en-GB', 'ru', 'uk']
-            #       }
-            #   }
-            "partial_updates": {
-                "type": "object",
-                "description": (
-                    "Partial updates. Required in the following flavors: {}".format(
-                        get_flavors(graph_config, "partial-updates")
-                    )
-                ),
-                "default": {},
-                "additionalProperties": {
-                    "type": "object",
-                    "properties": {
-                        "buildNumber": {
-                            "type": "number",
-                        },
-                        "locales": {
-                            "type": "array",
-                            "items": {
-                                "type": "string",
-                            },
-                        },
-                    },
-                    "required": [
-                        "buildNumber",
-                        "locales",
-                    ],
-                    "additionalProperties": False,
-                },
-            },
             "release_eta": {
                 "type": "string",
                 "default": "",
@@ -238,7 +196,6 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
     promotion_config = graph_config["release-promotion"]["flavors"][
         release_promotion_flavor
     ]
-    release_history = {}
     product = promotion_config["product"]
 
     next_version = str(input.get("next_version") or "")
@@ -249,23 +206,6 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
                 f"`next_version` property needs to be provided for `{release_promotion_flavor}` "
                 "target."
             )
-
-    if promotion_config.get("partial-updates", False):
-        partial_updates = input.get("partial_updates", {})
-        if (
-            not partial_updates
-            and release_level(graph_config["release-branches"], parameters)
-            == "production"
-        ):
-            raise Exception(
-                f"`partial_updates` property needs to be provided for `{release_promotion_flavor}`"
-                "target."
-            )
-        balrog_prefix = product.title()
-        os.environ["PARTIAL_UPDATES"] = json.dumps(partial_updates, sort_keys=True)
-        release_history = populate_release_history(
-            balrog_prefix, parameters["project"], partial_updates=partial_updates
-        )
 
     target_tasks_method = promotion_config["target-tasks-method"].format(
         project=parameters["project"]
@@ -312,7 +252,7 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
     parameters = get_artifact(previous_graph_ids[0], "public/parameters.yml")
 
     # Download and combine full task graphs from each of the previous_graph_ids.
-    # Sometimes previous relpro action tasks will add tasks, like partials,
+    # Sometimes previous relpro action tasks will add tasks
     # that didn't exist in the first full_task_graph, so combining them is
     # important. The rightmost graph should take precedence in the case of
     # conflicts.
@@ -328,7 +268,6 @@ def release_promotion_action(parameters, graph_config, input, task_group_id, tas
     parameters["target_tasks_method"] = target_tasks_method
     parameters["build_number"] = int(input["build_number"])
     parameters["next_version"] = next_version
-    parameters["release_history"] = release_history
     parameters["release_eta"] = input.get("release_eta", "")
     parameters["release_product"] = product
     # When doing staging releases on try, we still want to re-use tasks from

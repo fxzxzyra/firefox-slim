@@ -834,5 +834,73 @@ def test_perfherder_extra_options(run_transform, make_test_task):
     assert task["worker"]["env"]["PERFHERDER_EXTRA_OPTIONS"] == "xpcshell"
 
 
+@pytest.mark.parametrize("platform", ["linux64/opt", "linux64-aarch64/opt"])
+@pytest.mark.parametrize(
+    "app,drivers,driver_path,no_install",
+    [
+        ("firefox", [], "{}cft-chromedriver-linux/chromedriver", False),
+        (
+            "chrome",
+            ["linux64-cft-cd-backup", "linux64-cft-cd-stable", "linux64-cft-cd-beta"],
+            "{}cft-chromedriver-linux/chromedriver",
+            False,
+        ),
+        (
+            "chrome-m",
+            ["linux64-cft-cd-backup", "linux64-cft-cd-stable", "linux64-cft-cd-beta"],
+            "{}cft-chromedriver-linux/chromedriver",
+            True,
+        ),
+        (
+            "custom-car",
+            ["linux64-cft-cd-canary"],
+            "cft-chromedriver-linux/chromedriver",
+            False,
+        ),
+        (
+            "cstm-car-m",
+            ["linux64-cft-cd-canary"],
+            "cft-chromedriver-linux/chromedriver",
+            True,
+        ),
+    ],
+)
+def test_browsertime_linux_dependencies(
+    run_transform, platform, app, drivers, driver_path, no_install
+):
+    task = {
+        "suite": "raptor",
+        "test-platform": platform,
+        "fetches": {"toolchain": ["existing-tool"], "fetch": ["existing-data"]},
+        "mozharness": {"extra-options": [f"--app={app}", "--test=pageload"]},
+    }
+    [result] = run_transform(other.setup_browsertime, [task])
+    assert result["fetches"]["fetch"] == [
+        "existing-data",
+        "linux64-ffmpeg-7.1",
+        *drivers,
+    ]
+    assert result["fetches"]["toolchain"] == [
+        "existing-tool",
+        "browsertime",
+        "linux64-geckodriver",
+        "linux64-node",
+    ]
+    options = result["mozharness"]["extra-options"]
+    assert options[:2] == [f"--app={app}", "--test=pageload"]
+    assert ("--no-install" in options) == no_install
+    assert options[options.index("--browsertime-chromedriver") + 1] == (
+        "$MOZ_FETCHES_DIR/" + driver_path
+    )
+    assert options[options.index("--browsertime-ffmpeg") + 1].endswith("/bin/ffmpeg")
+
+
+def test_browsertime_leaves_other_suites_unchanged(run_transform):
+    task = {"suite": "mochitest"}
+    assert list(run_transform(other.setup_browsertime, [task])) == [
+        {"suite": "mochitest"}
+    ]
+
+
 if __name__ == "__main__":
     mozunit.main()

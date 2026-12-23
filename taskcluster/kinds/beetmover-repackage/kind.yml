@@ -6,23 +6,16 @@ loader: taskgraph.loader.transform:loader
 
 transforms:
     - taskgraph.transforms.from_deps
+    - gecko_taskgraph.transforms.beetmover_repackage:from_signed_builds
     - gecko_taskgraph.transforms.name_sanity
-    - gecko_taskgraph.transforms.beetmover_repackage_l10n
     - gecko_taskgraph.transforms.beetmover_repackage
     - gecko_taskgraph.transforms.task
 
 kind-dependencies:
-    # Primary dependencies
-    - repackage
-    - repackage-l10n
-    # Other dependencies
-    - build
     - build-signing
-    - shippable-l10n
     - l10n-signing
-    - partials-signing
-    - mar-signing
-    - mar-signing-l10n
+    - build
+    - shippable-l10n
     - repackage-deb
     - repackage-deb-l10n
     - upload-symbols
@@ -37,7 +30,8 @@ only-for-build-platforms:
 tasks:
     beetmover-repackage:
         from-deps:
-            group-by: single-locale
+            kinds: [build-signing, l10n-signing]
+            group-by: single-with-filters
         shipping-phase: promote
         attributes:
             artifact_map:

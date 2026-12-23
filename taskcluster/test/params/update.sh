@@ -23,7 +23,7 @@ for f in $files; do
     action=${base#*-}
     trust_domain=gecko
     # remove people's email addresses
-    filter='.owner="user@example.com"'
+    filter='.owner="user@example.com" | del(.release_history)'
 
     case $prefix in
         mc)
@@ -106,9 +106,6 @@ for f in $files; do
             case $action in
                 *-partials)
                     action=${action%-partials}
-                    ;;
-                *)
-                    filter="$filter | .release_history={}"
                     ;;
             esac
             suffix=

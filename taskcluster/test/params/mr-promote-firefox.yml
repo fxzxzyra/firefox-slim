@@ -1583,7 +1583,6 @@ pushdate: 1699283524
 pushlog_id: '3232'
 release_enable_partner_repack: true
 release_eta: '2023-11-07T16:00:00.000Z'
-release_history: {}
 release_partner_build_number: 1
 release_partner_config:
   release-partner-repack:

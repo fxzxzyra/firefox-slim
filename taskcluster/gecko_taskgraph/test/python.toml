@@ -23,6 +23,10 @@ subsuite = "taskgraph"
 
 ["test_taskcluster_yml.py"]
 
+["test_transforms_beetmover.py"]
+
+["test_transforms_bouncer.py"]
+
 ["test_transforms_build.py"]
 
 ["test_transforms_build_schedules.py"]
@@ -49,7 +53,6 @@ subsuite = "taskgraph"
 
 ["test_util_chunking.py"]
 
-["test_util_partials.py"]
 
 ["test_util_runnable_jobs.py"]
 

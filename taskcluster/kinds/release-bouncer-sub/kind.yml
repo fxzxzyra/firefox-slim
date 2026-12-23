@@ -43,7 +43,7 @@ task-defaults:
 tasks:
     devedition:
         bouncer-platforms: ["linux64", "linux64-aarch64"]
-        bouncer-products: [complete-mar, installer, installer-ssl, partial-mar]
+        bouncer-products: [installer, installer-ssl]
         shipping-product: devedition
         treeherder:
             platform: devedition-release/opt
@@ -52,8 +52,8 @@ tasks:
         bouncer-platforms: ["linux64", "linux64-aarch64"]
         bouncer-products:
             by-release-type:
-                default: [complete-mar, installer, installer-ssl, partial-mar, langpack]
-                esr.*: [complete-mar, installer, installer-ssl, partial-mar, langpack]
+                default: [installer, installer-ssl, langpack]
+                esr.*: [installer, installer-ssl, langpack]
         shipping-product: firefox
         treeherder:
             platform: firefox-release/opt

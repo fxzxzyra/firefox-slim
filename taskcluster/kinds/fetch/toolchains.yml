@@ -148,24 +148,6 @@ nasm:
         sha256: 87336eba53b4acfe917424ab5d500d2b0054d9f5148d35c2273ccf2cfb712f0d
         size: 1531636
 
-wix-3.14.0:
-    description: wix 3.14.0 binary release
-    # WIX doesn't use a wrapping toplevel DIR, so we should really repackage it when
-    # Bug 1479533 and related code is ready.
-    fetch:
-        type: static-url
-        url: https://github.com/wixtoolset/wix3/releases/download/wix314rtm/wix314-binaries.zip
-        sha256: 13f067f38969faf163d93a804b48ea0576790a202c8f10291f2000f0e356e934
-        size: 41282726
-
-zlib-1.3.2:
-    description: zlib 1.3.2 source code
-    fetch:
-        type: static-url
-        url: https://github.com/madler/zlib/releases/download/v1.3.2/zlib-1.3.2.tar.xz
-        sha256: d7a0654783a4da529d1bb793b7ad9c3318020af77667bcae35f95d0e42a792f3
-        size: 1320064
-
 nsis-3.07:
     description: nsis 3.07 source code
     fetch:
@@ -303,22 +285,6 @@ fxc2:
         repo: https://github.com/mozilla/fxc2
         revision: 63ad74b7faa7033f2c1be9cc1cd0225241a1a9a5
 
-mingw-w64:
-    description: mingw-w64 source code
-    fetch:
-        type: git
-        repo: https://git.code.sf.net/p/mingw-w64/mingw-w64
-        revision: ae5227f620699c8d532609ae30dc66432b903dab
-
-mingw-w64-trunk:
-    description: mingw-w64 master branch source code
-    attributes:
-        cached_task: false
-    fetch:
-        type: git
-        repo: https://git.code.sf.net/p/mingw-w64/mingw-w64
-        branch: master
-
 clang-19:
     description: clang 19.1.7 source code
     fetch:
@@ -377,48 +343,6 @@ wasi-sdk:
         type: git
         repo: https://github.com/WebAssembly/wasi-sdk
         revision: 5a0bf653a1a06e1c18867567c5937006d3394a69
-
-macosx64-ninja:
-    description: ninja 1.13.2
-    fetch:
-        type: static-url
-        url: https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-mac.zip
-        sha256: c99048673aa765960a99cf10c6ddb9f1fad506099ff0a0e137ad8960a88f321b
-        size: 314051
-        artifact-name: ninja.tar.zst
-        add-prefix: ninja/bin/
-
-win64-ninja:
-    description: ninja 1.13.2
-    fetch:
-        type: static-url
-        url: https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-win.zip
-        sha256: 07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65
-        size: 291570
-        artifact-name: ninja.tar.zst
-        add-prefix: ninja/bin/
-
-macosx64-cmake:
-    description: cmake 4.4.3
-    fetch:
-        type: static-url
-        url: https://github.com/Kitware/CMake/releases/download/v4.4.3/cmake-4.4.3-macos-universal.tar.gz
-        sha256: 0c5d65251c14cc884bfa16bdbed3c263ce5bffe2e21c0d0d00962cb0610464fa
-        size: 89445170
-        artifact-name: cmake.tar.zst
-        strip-components: 3
-        add-prefix: cmake/
-
-cmake:
-    description: cmake 4.4.3 source code
-    fetch:
-        type: static-url
-        url: https://github.com/Kitware/CMake/releases/download/v4.4.3/cmake-4.4.3.tar.gz
-        sha256: c46400618b4f1f2b43507f24fb22f3ae830c3416cf23b776e16e1d413aa892f0
-        size: 13288228
-        artifact-name: cmake.tar.zst
-        strip-components: 1
-        add-prefix: cmake/
 
 dump-syms:
     description: dump_syms source code
@@ -487,28 +411,6 @@ nodejs-12-linux64:
         strip-components: 1
         add-prefix: node/
 
-nodejs-22-macosx64:
-    description: nodejs 22 for x64 macOS
-    fetch:
-        type: static-url
-        url: https://nodejs.org/dist/v22.16.0/node-v22.16.0-darwin-x64.tar.xz
-        sha256: 5c34638f2c0e3f3aaa7b3a94b58304765a169730da1896ebba8515ea4d987a9c
-        size: 26966604
-        artifact-name: nodejs.tar.zst
-        strip-components: 1
-        add-prefix: node/
-
-nodejs-22-win32:
-    description: nodejs 22 for x86 Windows
-    fetch:
-        type: static-url
-        url: https://nodejs.org/dist/v22.16.0/node-v22.16.0-win-x86.zip
-        sha256: c23e16ffddd95ef45272549675a8f87480b3a0a900bebb94c277ff11ba99ec06
-        size: 32797334
-        artifact-name: nodejs.tar.zst
-        strip-components: 1
-        add-prefix: node/
-
 nodejs-24-linux64:
     description: nodejs 24 for x64 linux
     fetch:
@@ -530,50 +432,6 @@ nodejs-24-linux64-arm64:
         artifact-name: nodejs.tar.zst
         strip-components: 1
         add-prefix: node/
-
-nodejs-24-macosx64-arm64:
-    description: nodejs 24 for arm64 macOS
-    fetch:
-        type: static-url
-        url: https://nodejs.org/dist/v24.21.0/node-v24.21.0-darwin-arm64.tar.xz
-        sha256: 6239d4cf92d864487ec8cd3615038f7b67e7f58b77b21cd2f09ea9fbd68065fe
-        size: 27386080
-        artifact-name: nodejs.tar.zst
-        strip-components: 1
-        add-prefix: node/
-
-nodejs-24-win64:
-    description: nodejs 24 for x64 Windows
-    fetch:
-        type: static-url
-        url: https://nodejs.org/dist/v24.21.0/node-v24.21.0-win-x64.zip
-        sha256: 158f7685b44de51f6c0df1d153526cbcd3e1bc739a8dfc607721cef75de9e541
-        size: 37618919
-        artifact-name: nodejs.tar.zst
-        strip-components: 1
-        add-prefix: node/
-
-nodejs-24-win-arm64:
-    description: nodejs 24 for arm64 Windows
-    fetch:
-        type: static-url
-        url: https://nodejs.org/dist/v24.21.0/node-v24.21.0-win-arm64.zip
-        sha256: 8779b1bde1d39f8d420e3b57aa657b39891af434d3de44a919044cec06785921
-        size: 33679608
-        artifact-name: nodejs.tar.zst
-        strip-components: 1
-        add-prefix: node/
-
-gnumake:
-    description: GNU make source
-    fetch:
-        type: static-url
-        url: https://ftp.gnu.org/gnu/make/make-4.4.1.tar.gz
-        sha256: dd16fb1d67bfab79a72f5e8390735c49e3e8e70b4945a15ab1f81ddb78658fb3
-        size: 2348200
-        artifact-name: make.tar.zst
-        strip-components: 1
-        add-prefix: make/
 
 pkgconf:
     description: pkgconf 3.0.7
@@ -619,28 +477,6 @@ symbol-scrapers:
         repo: https://github.com/mozilla/symbol-scrapers
         revision: ff50ee2e950b59e29ca0483707c51ae361b5926c
 
-openssl-1.1.1w:
-    description: openssl 1.1.1w source code
-    fetch:
-        type: static-url
-        url: https://github.com/openssl/openssl/releases/download/OpenSSL_1_1_1w/openssl-1.1.1w.tar.gz
-        sha256: cf3098950cb4d853ad95c0841f1f9c6d3dc102dccfcacd521d93925208b76ac8
-        size: 9893384
-        artifact-name: openssl-source.tar.zst
-        strip-components: 1
-        add-prefix: openssl-source/
-
-xz:
-    description: xz 5.8.4 source code
-    fetch:
-        type: static-url
-        url: https://github.com/tukaani-project/xz/releases/download/v5.8.4/xz-5.8.4.tar.xz
-        sha256: 4ce24038fd4221e0d13bc1a2de7a4db56e90b92b3bf75321f6c14be73f65de4b
-        size: 1567192
-        artifact-name: xz-source.tar.zst
-        strip-components: 1
-        add-prefix: xz-source/
-
 cpython-3.10.11:
     description: cpython 3.10.11 source code
     fetch:
@@ -652,15 +488,6 @@ cpython-3.10.11:
         strip-components: 1
         add-prefix: cpython-source/
 
-cpython-3.10.11.exe:
-    description: cpython 3.10.11 installer
-    fetch:
-        type: static-url
-        url: https://www.python.org/ftp/python/3.10.11/python-3.10.11-amd64.exe
-        sha256: d8dede5005564b408ba50317108b765ed9c3c510342a598f9fd42681cbe0648b
-        size: 29037240
-        artifact-name: python-3.10.11-amd64.exe
-
 cpython-3.11.7:
     description: cpython 3.11.7 source code
     fetch:
@@ -671,15 +498,6 @@ cpython-3.11.7:
         artifact-name: cpython-source.tar.zst
         strip-components: 1
         add-prefix: cpython-source/
-
-cpython-3.11.7.exe:
-    description: cpython 3.11.7 installer
-    fetch:
-        type: static-url
-        url: https://www.python.org/ftp/python/3.11.7/python-3.11.7-amd64.exe
-        sha256: c117c6444494bbe4cc937e8a5a61899d53f7f5c5bc573c5d130304e457d54024
-        size: 26009544
-        artifact-name: python-3.11.7-amd64.exe
 
 cpython-3.12.15:
     description: cpython 3.12.15 source code
@@ -712,28 +530,12 @@ libxml2:
         repo: https://gitlab.gnome.org/GNOME/libxml2
         revision: 96498992efa48d52b0e8b83058bd88dbdaf153c1
 
-xmlstarlet-1.6.1:
-    description: xmlstarlet for Android Performance Tests
-    fetch:
-        type: static-url
-        url: http://ca.archive.ubuntu.com/ubuntu/pool/universe/x/xmlstarlet/xmlstarlet_1.6.1-2build1_amd64.deb
-        sha256: d1d7f55f7887d2d1c3283e1b06a68675b5bead2eebf14939f9cdd84b849ced19
-        size: 267112
-        artifact-name: xmlstarlet.deb
-
 uv:
     description: uv 0.13.4 source code
     fetch:
         type: git
         repo: https://github.com/astral-sh/uv
         revision: 7456b60bc6bc348e13e06e3691bf08e78d3aef54
-
-dxc-src:
-    description: Source code for mozilla's DXC fork
-    fetch:
-        type: git
-        repo: https://github.com/FirefoxGraphics/DirectXShaderCompiler
-        revision: 9c26d96149925760ca86cd43610d9d32b6ec70c2
 
 jj:
     # Keep minimum supported version in sync:

@@ -5,32 +5,63 @@
 Transform the beetmover task into an actual task description.
 """
 
-import logging
 from typing import Optional
 
 from mozilla_taskgraph.util.attributes import copy_attributes_from_dependent_job
 from taskgraph.transforms.base import TransformSequence
+from taskgraph.util.copy import deepcopy
 from taskgraph.util.dependencies import get_primary_dependency
 from taskgraph.util.schema import Schema
-from taskgraph.util.taskcluster import get_artifact_prefix
-from taskgraph.util.treeherder import inherit_treeherder_from_dep, replace_group
+from taskgraph.util.treeherder import (
+    inherit_treeherder_from_dep,
+    join_symbol,
+    replace_group,
+)
 
 from gecko_taskgraph.transforms.beetmover import craft_release_properties
 from gecko_taskgraph.transforms.task import TaskDescriptionSchema
-from gecko_taskgraph.util.partials import (
-    get_balrog_platform_name,
-    get_partials_artifacts_from_params,
-    get_partials_info_from_params,
-)
+from gecko_taskgraph.util.dependencies import skip_only_or_not
 from gecko_taskgraph.util.scriptworker import (
     generate_beetmover_artifact_map,
-    generate_beetmover_partials_artifact_map,
     generate_beetmover_upstream_artifacts,
     get_beetmover_action_scope,
     get_beetmover_bucket_scope,
 )
 
-logger = logging.getLogger(__name__)
+from_signed_builds = TransformSequence()
+
+
+def _package_identity(task):
+    attrs = task.attributes
+    return (
+        attrs.get("build_platform"),
+        attrs.get("build_type"),
+        attrs.get("shipping_product", task.task.get("shipping-product")),
+    )
+
+
+def _task_locales(task):
+    attrs = task.attributes
+    locale = attrs.get("locale")
+    if locale:
+        return [locale]
+    return attrs.get("chunk_locales") or attrs.get("all_locales") or [None]
+
+
+@from_signed_builds.add
+def expand_signed_locales(config, jobs):
+    for job in jobs:
+        signed = get_primary_dependency(config, job)
+        assert signed
+        locales = _task_locales(signed)
+        if signed.kind == "l10n-signing" and locales == [None]:
+            raise ValueError(f"Missing signed locales for {signed.label}")
+        for locale in locales:
+            locale_job = deepcopy(job)
+            if locale:
+                locale_job["locale"] = locale
+                locale_job["treeherder"] = {"symbol": join_symbol("BMR", locale)}
+            yield locale_job
 
 
 class BeetmoverDescriptionSchema(Schema, kw_only=True):
@@ -65,104 +96,75 @@ transforms.add_validate(BeetmoverDescriptionSchema)
 
 @transforms.add
 def make_task_description(config, jobs):
+    optional_kinds = {
+        "repackage-deb",
+        "repackage-deb-l10n",
+        "upload-symbols",
+        "upload-symbols-dummy",
+    }
+    optional_inputs = {}
+    for dep in config.kind_dependencies_tasks.values():
+        if dep.kind not in optional_kinds or skip_only_or_not(config.config, dep):
+            continue
+        for locale in _task_locales(dep):
+            key = (dep.kind, _package_identity(dep), locale)
+            if key in optional_inputs:
+                raise ValueError(f"Multiple package inputs for {key}")
+            optional_inputs[key] = dep
+
     for job in jobs:
-        dep_job = get_primary_dependency(config, job)
-        assert dep_job
-
-        attributes = dep_job.attributes
-
-        treeherder = inherit_treeherder_from_dep(job, dep_job)
-        upstream_symbol = dep_job.task["extra"]["treeherder"]["symbol"]
-        if "build" in job["dependencies"]:
-            build_label = job["dependencies"]["build"]
-            build_dep = config.kind_dependencies_tasks[build_label]
-            upstream_symbol = build_dep.task["extra"]["treeherder"]["symbol"]
-        treeherder.setdefault("symbol", replace_group(upstream_symbol, "BMR"))
-        label = job["label"]
-        description = (
-            "Beetmover submission for locale '{locale}' for build '"
-            "{build_platform}/{build_type}'".format(
-                locale=attributes.get("locale", "en-US"),
-                build_platform=attributes.get("build_platform"),
-                build_type=attributes.get("build_type"),
-            )
-        )
-
-        upstream_deps = {
-            k: config.kind_dependencies_tasks[v] for k, v in job["dependencies"].items()
-        }
-
-        signing_name = "build-signing"
-        build_name = "build"
-        repackage_name = "repackage"
-        mar_signing_name = "mar-signing"
-        repackage_deb_name = "repackage-deb"
-        if job.get("locale"):
-            signing_name = "l10n-signing"
-            build_name = "shippable-l10n"
-            repackage_name = "repackage-l10n"
-            mar_signing_name = "mar-signing-l10n"
-            repackage_deb_name = "repackage-deb-l10n"
-
-        dependencies = {
-            "build": upstream_deps[build_name],
-            "signing": upstream_deps[signing_name],
-        }
-        # Optional dependencies: (dep_key, upstream_name) pairs.
-        # When the dep_key differs from the upstream name, the dependency is
-        # aliased (e.g. repackage_name -> "repackage").
-        optional_deps = [
-            ("repackage", repackage_name),
-            ("mar-signing", mar_signing_name),
-            ("partials-signing", "partials-signing"),
-            (repackage_deb_name, repackage_deb_name),
-            ("upload-symbols", "upload-symbols"),
-            ("upload-symbols-dummy", "upload-symbols-dummy"),
+        signed = get_primary_dependency(config, job)
+        assert signed
+        source_kinds = [
+            kind
+            for kind in ("build", "shippable-l10n", "l10n")
+            if kind in signed.dependencies
         ]
-        for dep_key, upstream_name in optional_deps:
-            if upstream_name in upstream_deps:
-                dependencies[dep_key] = upstream_deps[upstream_name]
+        if len(source_kinds) != 1:
+            raise ValueError(f"Missing unique package source for {signed.label}")
+        source = config.kind_dependencies_tasks[signed.dependencies[source_kinds[0]]]
+        if _package_identity(source) != _package_identity(signed):
+            raise ValueError(f"Mismatched package source for {signed.label}")
 
-        attributes = copy_attributes_from_dependent_job(dep_job)
+        locale = job.get("locale")
+        treeherder = inherit_treeherder_from_dep(job, signed)
+        symbol = source.task["extra"]["treeherder"]["symbol"]
+        treeherder.setdefault("symbol", replace_group(symbol, "BMR"))
+        dependencies = {"build": source, "signing": signed}
+        deb_kind = "repackage-deb-l10n" if locale else "repackage-deb"
+        for kind in (deb_kind, "upload-symbols", "upload-symbols-dummy"):
+            dep = optional_inputs.get((kind, _package_identity(signed), locale))
+            if dep:
+                dependencies[kind] = dep
+
+        attributes = copy_attributes_from_dependent_job(signed)
         attributes.update(job.get("attributes", {}))
-        if job.get("locale"):
-            attributes["locale"] = job["locale"]
+        if locale:
+            attributes["locale"] = locale
 
-        bucket_scope = get_beetmover_bucket_scope(config)
-        action_scope = get_beetmover_action_scope(config)
-
-        task = {
-            "label": label,
-            "description": description,
+        yield {
+            "label": job["label"],
+            "description": (
+                "Beetmover submission for locale '{locale}' for build '"
+                "{platform}/{build_type}'".format(
+                    locale=locale or "en-US",
+                    platform=attributes.get("build_platform"),
+                    build_type=attributes.get("build_type"),
+                )
+            ),
             "worker-type": "beetmover",
-            "scopes": [bucket_scope, action_scope],
+            "scopes": [
+                get_beetmover_bucket_scope(config),
+                get_beetmover_action_scope(config),
+            ],
             "dependencies": dependencies,
             "attributes": attributes,
-            "run-on-projects": dep_job.attributes.get("run_on_projects"),
+            "run-on-projects": signed.attributes.get("run_on_projects"),
             "run-on-repo-type": job.get("run-on-repo-type", ["git", "hg"]),
             "treeherder": treeherder,
             "shipping-phase": job["shipping-phase"],
             "shipping-product": job.get("shipping-product"),
         }
-
-        yield task
-
-
-def generate_partials_upstream_artifacts(job, artifacts, platform, locale=None):
-    artifact_prefix = get_artifact_prefix(job)
-    if locale and locale != "en-US":
-        artifact_prefix = f"{artifact_prefix}/{locale}"
-
-    upstream_artifacts = [
-        {
-            "taskId": {"task-reference": "<partials-signing>"},
-            "taskType": "signing",
-            "paths": [f"{artifact_prefix}/{path}" for path, _ in artifacts],
-            "locale": locale or "en-US",
-        }
-    ]
-
-    return upstream_artifacts
 
 
 @transforms.add
@@ -236,60 +238,6 @@ def strip_unwanted_langpacks_from_worker(config, jobs):
             ]
             if artifact["paths"] == []:
                 job["worker"]["upstream-artifacts"].remove(artifact)
-
-        yield job
-
-
-@transforms.add
-def make_partials_artifacts(config, jobs):
-    for job in jobs:
-        locale = job["attributes"].get("locale")
-        if not locale:
-            locale = "en-US"
-
-        platform = job["attributes"]["build_platform"]
-
-        if "partials-signing" not in job["dependencies"]:
-            yield job
-            continue
-
-        balrog_platform = get_balrog_platform_name(platform)
-        artifacts = get_partials_artifacts_from_params(
-            config.params.get("release_history"), balrog_platform, locale
-        )
-
-        upstream_artifacts = generate_partials_upstream_artifacts(
-            job, artifacts, balrog_platform, locale
-        )
-
-        job["worker"]["upstream-artifacts"].extend(upstream_artifacts)
-
-        extra = list()
-
-        partials_info = get_partials_info_from_params(
-            config.params.get("release_history"), balrog_platform, locale
-        )
-
-        job["worker"]["artifact-map"].extend(
-            generate_beetmover_partials_artifact_map(
-                config, job, partials_info, platform=platform, locale=locale
-            )
-        )
-
-        for artifact in partials_info:
-            artifact_extra = {
-                "locale": locale,
-                "artifact_name": artifact,
-                "buildid": partials_info[artifact]["buildid"],
-                "platform": balrog_platform,
-            }
-            for rel_attr in ("previousBuildNumber", "previousVersion"):
-                if partials_info[artifact].get(rel_attr):
-                    artifact_extra[rel_attr] = partials_info[artifact][rel_attr]
-            extra.append(artifact_extra)
-
-        job.setdefault("extra", {})
-        job["extra"]["partials"] = extra
 
         yield job
 

@@ -45,7 +45,6 @@ interface GleanImpl {
     maxConcurrentVerticalTabCount: GleanQuantity;
     maxConcurrentVerticalTabPinnedCount: GleanQuantity;
     maxConcurrentWindowCount: GleanQuantity;
-    profileCount: GleanQuantity;
     tabCount: GleanCustomDistribution;
     tabOpenEventCount: GleanCounter;
     tabPinnedEventCount: GleanCounter;

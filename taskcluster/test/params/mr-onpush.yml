@@ -34,7 +34,6 @@ pushdate: 1700142353
 pushlog_id: '3240'
 release_enable_partner_repack: false
 release_eta: ''
-release_history: {}
 release_partner_build_number: 1
 release_partner_config: {}
 release_partners: []

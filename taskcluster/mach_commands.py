@@ -445,35 +445,3 @@ def load_task(command_context, **kwargs):
 
     setup_logging(command_context)
     taskgraph_commands["load-task"].func(kwargs)
-
-
-@Command(
-    "release-history",
-    category="ci",
-    description="Query balrog for release history used by enable partials generation",
-    virtualenv_name="try",
-)
-@CommandArgument(
-    "-b",
-    "--branch",
-    help="The gecko project branch used in balrog, such as "
-    "mozilla-central, release, maple",
-)
-@CommandArgument(
-    "--product", default="Firefox", help="The product identifier, such as 'Firefox'"
-)
-def generate_partials_builds(command_context, product, branch):
-    from gecko_taskgraph.util.partials import populate_release_history
-
-    try:
-        import yaml
-
-        release_history = {"release_history": populate_release_history(product, branch)}
-        print(
-            yaml.safe_dump(
-                release_history, allow_unicode=True, default_flow_style=False
-            )
-        )
-    except Exception:
-        traceback.print_exc()
-        sys.exit(1)

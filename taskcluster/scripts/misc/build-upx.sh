@@ -3,10 +3,6 @@ set -x -e -v
 
 PROJECT="upx"
 
-if [[ -d "$MOZ_FETCHES_DIR/cmake" ]]; then
-    export PATH="$(cd "$MOZ_FETCHES_DIR/cmake" && pwd)/bin:${PATH}"
-fi
-
 pushd "${MOZ_FETCHES_DIR}/${PROJECT}"
 # Build against the in-tree sysroot rather than the docker image's libraries,
 # so that the shipped binary keeps running on older distributions.

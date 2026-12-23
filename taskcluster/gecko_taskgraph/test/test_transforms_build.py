@@ -6,7 +6,7 @@ import pytest
 from mozunit import main
 
 from gecko_taskgraph.test.conftest import FakeParameters
-from gecko_taskgraph.transforms.build import disable_clang_plugins
+from gecko_taskgraph.transforms.build import disable_clang_plugins, update_channel
 from gecko_taskgraph.transforms.build import use_artifact as use_artifact_transform
 
 
@@ -82,6 +82,30 @@ def test_use_artifact_toolchains(run_transform, use_artifact):
         assert job["worker"]["env"]["USE_ARTIFACT"] == "1"
     else:
         assert job == linux_build()
+
+
+@pytest.mark.parametrize("channel", ["release", None])
+def test_generic_update_channel_preserves_existing_config(run_transform, channel):
+    task = {
+        "name": "linux64/opt",
+        "attributes": {},
+        "worker": {"env": {"EXISTING": "value"}},
+        "run": {"update-channel": channel, "extra-config": {"existing": True}},
+    }
+    [result] = run_transform(
+        update_channel,
+        [task],
+        params=FakeParameters({
+            "project": "mozilla-release",
+            "release_type": "release",
+        }),
+    )
+    assert result["worker"]["env"] == {"EXISTING": "value"}
+    expected = {"existing": True}
+    if channel:
+        expected["update_channel"] = channel
+    assert result["run"]["extra-config"] == expected
+    assert result["attributes"].get("update-channel") == channel
 
 
 if __name__ == "__main__":

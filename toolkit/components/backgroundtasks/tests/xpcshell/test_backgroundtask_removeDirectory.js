@@ -11,6 +11,30 @@ const { EXIT_CODE } = ChromeUtils.importESModule(
 
 const LEAF_NAME = "newCacheFolder";
 
+add_task(async function test_active_lock_prevents_background_removal() {
+  const dir = do_get_profile();
+  dir.append(`in-use-${Services.uuid.generateUUID()}`);
+  dir.create(Ci.nsIFile.DIRECTORY_TYPE, 0o744);
+  const lock = Cc["@mozilla.org/net/CachePurgeLock;1"].createInstance(
+    Ci.nsICachePurgeLock
+  );
+  lock.lock(dir.leafName);
+  try {
+    const exitCode = await do_backgroundtask("removeDirectory", {
+      extraArgs: [dir.parent.path, dir.leafName, "1"],
+    });
+    equal(exitCode, EXIT_CODE.SUCCESS);
+    ok(dir.exists(), "The active lock protects the directory");
+  } finally {
+    lock.unlock();
+  }
+  const exitCode = await do_backgroundtask("removeDirectory", {
+    extraArgs: [dir.parent.path, dir.leafName, "1"],
+  });
+  equal(exitCode, EXIT_CODE.SUCCESS);
+  ok(!dir.exists(), "The directory can be removed after releasing the lock");
+});
+
 add_task(async function test_simple() {
   // This test creates a simple folder in the profile and passes it to
   // the background task to delete

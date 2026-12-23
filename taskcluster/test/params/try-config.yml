@@ -24,7 +24,6 @@ owner: user@example.com
 project: try
 pushdate: 1509479809
 pushlog_id: "232079"
-release_history: {}
 release_eta: ""
 release_enable_partners: false
 release_partners: []

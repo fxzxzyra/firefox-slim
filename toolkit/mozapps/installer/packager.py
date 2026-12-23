@@ -9,7 +9,6 @@ from mozpack.packager.formats import (
 )
 from mozpack.packager import (
     preprocess_manifest,
-    preprocess,
     Component,
     SimpleManifestSink,
 )
@@ -27,10 +26,8 @@ from mozpack.files import ExecutableFile
 import mozpack.path as mozpath
 import buildconfig
 from argparse import ArgumentParser
-from createprecomplete import generate_precomplete
 import os
 import plistlib
-from io import StringIO
 import subprocess
 
 
@@ -45,24 +42,6 @@ class PackagerFileFinder(FileFinder):
             info.pop("MozillaDeveloperRepoPath", None)
             return GeneratedFile(plistlib.dumps(info, sort_keys=False))
         return f
-
-
-class RemovedFiles(GeneratedFile):
-    """
-    File class for removed-files. Is used as a preprocessor parser.
-    """
-
-    def __init__(self, copier):
-        self.copier = copier
-        GeneratedFile.__init__(self, "")
-
-    def handle_line(self, f):
-        f = f.strip()
-        if not f:
-            return
-        if self.copier.contains(f):
-            errors.error("Removal of packaged file(s): %s" % f)
-        self.content += f.encode("utf-8") + b"\n"
 
 
 def split_define(define):
@@ -127,7 +106,6 @@ def main():
         help="Choose the chrome format for packaging "
         + "(omni, jar or flat ; default: %(default)s)",
     )
-    parser.add_argument("--removals", default=None, help="removed-files source file")
     parser.add_argument(
         "--ignore-errors",
         action="store_true",
@@ -236,13 +214,6 @@ def main():
             sink.add(Component(""), "bin/*")
         sink.close(args.manifest is not None)
 
-        if args.removals:
-            removals_in = StringIO(open(args.removals).read())
-            removals_in.name = args.removals
-            removals = RemovedFiles(copier)
-            preprocess(removals_in, removals, defines)
-            copier.add(mozpath.join(respath, "removed-files"), removals)
-
     # If a pdb file is present and we were instructed to copy it, include it.
     # Run on all OSes to capture MinGW builds
     if buildconfig.substs.get("MOZ_COPY_PDBS"):
@@ -284,7 +255,6 @@ def main():
                 raise Exception("No jar log data for %s" % p)
 
     copier.copy(args.destination)
-    generate_precomplete(os.path.normpath(os.path.join(args.destination, respath)))
 
 
 if __name__ == "__main__":

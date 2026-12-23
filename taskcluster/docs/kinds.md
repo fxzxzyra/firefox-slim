@@ -400,16 +400,6 @@ Sets up bouncer products for partners.
 
 Utilises landoscript to perform tagging that should happen near the start of a release.
 
-## repackage
-
-Repackage tasks take a signed output and package them up into something suitable
-for shipping to our users. For example, on OSX we return a tarball as the signed output
-and this task would package that up as an Apple Disk Image (.dmg)
-
-## repackage-l10n
-
-Repackage-L10n is a `` `Repackage` `` task split up to be suitable for use after l10n repacks.
-
 ## repackage-deb
 
 These repackage tasks take signed Firefox Linux binaries and puts them in Debian packages.
@@ -430,18 +420,6 @@ Repackage-rpm-signing takes the repackaged RPMs and signs them.
 
 These repackage tasks take signed Firefox Linux binaries and langpacks, and builds a flatpak.
 
-## mar-signing
-
-Mar-signing takes the complete update MARs and signs them.
-
-## mar-signing-l10n
-
-Mar-signing-l10n takes the complete update MARs and signs them for localized versions.
-
-## mar-signing-autograph-stage
-
-These tasks are only to test autograph-stage, when the autograph team asks for their staging environment to be tested.
-
 ## repackage-snap
 
 Repackage current packaged build as a Snap package
@@ -450,29 +428,6 @@ Repackage current packaged build as a Snap package
 
 Repo-Update tasks are tasks that perform some action on the project repo itself,
 in order to update its state in some way.
-
-## partials
-
-Partials takes the complete.mar files produced in previous tasks and generates partial
-updates between previous nightly releases and the new one. Requires a release_history
-in the parameters. See `mach release-history` if doing this manually.
-
-## partials-zucchini
-
-Partials-zucchini takes the complete.mar files produced in previous tasks and generates partial
-updates between previous nightly releases and the new one for the en-US locale only.
-Requires a release_history in the parameters. See `mach release-history` if doing this manually.
-The zucchini tool is compiled via toolchain task. The source code can be found at:
-<https://chromium.googlesource.com/chromium/src/components/zucchini/>
-
-## partials-zucchini-l10n
-
-Partials-zucchini-l10n is the localized counterpart of partials-zucchini. It produces the same
-partial updates for every shipped locale.
-
-## partials-signing
-
-Partials-signing takes the partial updates produced in Partials and signs them.
 
 ## post-beetmover-dummy
 

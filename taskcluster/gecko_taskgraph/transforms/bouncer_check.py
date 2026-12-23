@@ -43,13 +43,6 @@ def add_command(config, jobs):
         elif config.kind == "release-bouncer-check":
             command.extend(["--version", release_config["version"]])
 
-        for partial in release_config.get("partial_versions", "").split(","):
-            if partial:
-                command.extend([
-                    "--previous-version",
-                    partial.split("build")[0].strip(),
-                ])
-
         run.update({
             "using": "mach",
             "clone-with": "hg",

@@ -363,17 +363,6 @@ def create_git_fetch_task(config, name, fetch):
     }
 
 
-class ChromiumFetchSchema(Schema, forbid_unknown_fields=False, kw_only=True):
-    type: Literal["chromium-fetch"]
-    script: str
-    # Platform type for chromium build
-    platform: str
-    # Chromium revision to obtain
-    revision: Optional[str] = None
-    # The name to give to the generated artifact.
-    artifact_name: str
-
-
 class Crx3UrlFetchSchema(Schema, forbid_unknown_fields=False, kw_only=True):
     type: Literal["crx3-url"]
     # The URL of the CRX3 to download.
@@ -423,42 +412,9 @@ def create_crx3_fetch_task(config, name, fetch):
     }
 
 
-@fetch_builder("chromium-fetch", schema=ChromiumFetchSchema)
-def create_chromium_fetch_task(config, name, fetch):
-    artifact_name = fetch.get("artifact-name")
-
-    workdir = "/builds/worker"
-
-    platform = fetch.get("platform")
-    revision = fetch.get("revision")
-
-    args = "--platform " + shell_quote(platform)
-    if revision:
-        args += " --revision " + shell_quote(revision)
-
-    cmd = [
-        "bash",
-        "-c",
-        "cd {} && /usr/bin/python3 {} {}".format(workdir, fetch["script"], args),
-    ]
-
-    return {
-        "command": cmd,
-        "artifact_name": artifact_name,
-        "docker-image": "fetch-more",
-        "digest_data": [
-            f"revision={revision}",
-            f"platform={platform}",
-            f"artifact_name={artifact_name}",
-        ],
-    }
-
-
 class CftChromedriverFetchSchema(Schema, forbid_unknown_fields=False, kw_only=True):
     type: Literal["cft-chromedriver-fetch"]
     script: str
-    # Platform type for chromium build
-    platform: str
     # The name to give to the generated artifact.
     artifact_name: str
     # The chrome channel to download from.
@@ -470,30 +426,31 @@ class CftChromedriverFetchSchema(Schema, forbid_unknown_fields=False, kw_only=Tr
 
 
 @fetch_builder("cft-chromedriver-fetch", schema=CftChromedriverFetchSchema)
-def create_cft_canary_fetch_task(config, name, fetch):
+def create_cft_chromedriver_fetch_task(config, name, fetch):
     artifact_name = fetch.get("artifact-name")
 
     workdir = "/builds/worker"
 
-    platform = fetch.get("platform")
     channel = fetch.get("channel")
     version = fetch.get("version")
     backup = fetch.get("backup", False)
 
-    args = "--platform " + shell_quote(platform)
+    args = []
     if channel:
-        args += " --channel " + shell_quote(channel)
+        args.extend(["--channel", channel])
 
     if backup:
-        args += " --backup"
+        args.append("--backup")
         # only allow pinning version with backup
         if version:
-            args += " --version " + shell_quote(version)
+            args.extend(["--version", version])
 
     cmd = [
         "bash",
         "-c",
-        "cd {} && /usr/bin/python3 {} {}".format(workdir, fetch["script"], args),
+        "cd {} && /usr/bin/python3 {} {}".format(
+            workdir, fetch["script"], " ".join(shell_quote(arg) for arg in args)
+        ),
     ]
 
     return {
@@ -501,7 +458,7 @@ def create_cft_canary_fetch_task(config, name, fetch):
         "artifact_name": artifact_name,
         "docker-image": "fetch-more",
         "digest_data": [
-            f"platform={platform}",
+            "platform=linux",
             f"artifact_name={artifact_name}",
         ],
     }

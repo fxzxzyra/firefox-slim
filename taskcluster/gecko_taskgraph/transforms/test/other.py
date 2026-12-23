@@ -11,7 +11,6 @@ from mozbuild.schedules import INCLUSIVE_COMPONENTS
 from taskgraph.transforms.base import TransformSequence
 from taskgraph.util import json
 from taskgraph.util.attributes import keymatch
-from taskgraph.util.keyed_by import evaluate_keyed_by
 from taskgraph.util.readonlydict import ReadOnlyDict
 from taskgraph.util.schema import Schema, resolve_keyed_by
 from taskgraph.util.taskcluster import get_artifact_path, get_index_url
@@ -242,7 +241,6 @@ def handle_keyed_by(config, tasks):
         yield task
 
 
-
 @transforms.add
 def setup_raptor_external_browser_platforms(config, tasks):
     for task in tasks:
@@ -298,209 +296,45 @@ def setup_browsertime(config, tasks):
     `--browsertime` extra option."""
 
     for task in tasks:
-        # We need to make non-trivial changes to various fetches, and our
-        # `by-test-platform` may not be "compatible" with existing
-        # `by-test-platform` filters.  Therefore we do everything after
-        # `handle_keyed_by` so that existing fields have been resolved down to
-        # simple lists.  But we use the `by-test-platform` machinery to express
-        # filters so that when the time comes to move browsertime into YAML
-        # files, the transition is straight-forward.
         extra_options = task.get("mozharness", {}).get("extra-options", [])
 
         if task["suite"] != "raptor":
             yield task
             continue
 
-        ts = {
-            "by-test-platform": {
-                "android-em-14-arm64.*": [
-                    "browsertime",
-                    "macosx64-geckodriver",
-                    "macosx64-aarch64-node",
-                ],
-                "android-(?!em-14-arm64).*": [
-                    "browsertime",
-                    "linux64-geckodriver",
-                    "linux64-node",
-                ],
-                "linux.*": ["browsertime", "linux64-geckodriver", "linux64-node"],
-                "macosx1470.*": [
-                    "browsertime",
-                    "macosx64-geckodriver",
-                    "macosx64-node",
-                ],
-                "macosx1400.*": [
-                    "browsertime",
-                    "macosx64-geckodriver",
-                    "macosx64-aarch64-node",
-                ],
-                "macosx1500.*": [
-                    "browsertime",
-                    "macosx64-geckodriver",
-                    "macosx64-aarch64-node",
-                ],
-                "macosx2700.*": [
-                    "browsertime",
-                    "macosx64-geckodriver",
-                    "macosx64-aarch64-node",
-                ],
-                "windows.*aarch64.*": [
-                    "browsertime",
-                    "win32-geckodriver",
-                    "win32-node",
-                ],
-                "windows.*-64.*": ["browsertime", "win64-geckodriver", "win64-node"],
-            },
-        }
-
-        task.setdefault("fetches", {}).setdefault("toolchain", []).extend(
-            evaluate_keyed_by(ts, "fetches.toolchain", task)
-        )
-
-        fs = {
-            "by-test-platform": {
-                "android-em-14-arm64.*": ["mac64-ffmpeg-7.1"],
-                "android-(?!em-14-arm64).*": ["linux64-ffmpeg-7.1"],
-                "linux.*": ["linux64-ffmpeg-7.1"],
-                "macosx1470.*": ["mac64-ffmpeg-7.1"],
-                "macosx1400.*": ["mac64-ffmpeg-7.1"],
-                "macosx1500.*": ["mac64-ffmpeg-7.1"],
-                "macosx2700.*": ["mac64-ffmpeg-7.1"],
-                "windows.*aarch64.*": ["win64-ffmpeg-7.1"],
-                "windows.*-64.*": ["win64-ffmpeg-7.1"],
-            },
-        }
-
-        cd_fetches = {
-            "android-em-14-arm64.*": [
-                "mac-cft-cd-arm-backup",
-                "mac-cft-cd-arm-stable",
-                "mac-cft-cd-arm-beta",
-            ],
-            "android-(?!em-14-arm64).*": [
-                "linux64-cft-cd-backup",
-                "linux64-cft-cd-stable",
-                "linux64-cft-cd-beta",
-            ],
-            "linux.*": [
-                "linux64-cft-cd-backup",
-                "linux64-cft-cd-stable",
-                "linux64-cft-cd-beta",
-            ],
-            "macosx1470.*": [
-                "mac-cft-cd-backup",
-                "mac-cft-cd-stable",
-                "mac-cft-cd-beta",
-            ],
-            "macosx1400.*": [
-                "mac-cft-cd-arm-backup",
-                "mac-cft-cd-arm-stable",
-                "mac-cft-cd-arm-beta",
-            ],
-            "macosx1500.*": [
-                "mac-cft-cd-arm-backup",
-                "mac-cft-cd-arm-stable",
-                "mac-cft-cd-arm-beta",
-            ],
-            "windows.*-64.*": [
-                "win64-cft-cd-backup",
-                "win64-cft-cd-stable",
-                "win64-cft-cd-beta",
-            ],
-        }
-
-        chromium_fetches = {
-            "linux.*": ["linux64-cft-cd-canary"],
-            "macosx1500.*": ["mac-cft-cd-arm-canary"],
-            "windows.*-64.*": ["win64-cft-cd-canary"],
-            "android-em-14-arm64.*": ["mac-cft-cd-arm-canary"],
-            "android-(?!em-14-arm64).*": ["linux64-cft-cd-canary"],
-        }
-
-        # Stable, Beta and backup chromedrivers are extracted into directories prefixed
-        # with their major version, which raptor fills in from the Chrome being tested.
-        cd_extracted_name = {
-            "windows": "{}cft-chromedriver-win64/chromedriver.exe",
-            "mac": "{}cft-chromedriver-mac/chromedriver",
-            "default": "{}cft-chromedriver-linux/chromedriver",
-        }
-
+        task.setdefault("fetches", {}).setdefault("toolchain", []).extend([
+            "browsertime",
+            "linux64-geckodriver",
+            "linux64-node",
+        ])
+        fetches = task["fetches"].setdefault("fetch", [])
+        fetches.append("linux64-ffmpeg-7.1")
+        chromedriver = "{}cft-chromedriver-linux/chromedriver"
         if "--app=chrome" in extra_options or "--app=chrome-m" in extra_options:
-            # Only add the chromedriver fetches when chrome is running
-            for platform in cd_fetches:
-                fs["by-test-platform"][platform].extend(cd_fetches[platform])
+            fetches.extend([
+                "linux64-cft-cd-backup",
+                "linux64-cft-cd-stable",
+                "linux64-cft-cd-beta",
+            ])
         if "--app=custom-car" in extra_options or "--app=cstm-car-m" in extra_options:
-            for platform in chromium_fetches:
-                fs["by-test-platform"][platform].extend(chromium_fetches[platform])
+            fetches.append("linux64-cft-cd-canary")
+            chromedriver = "cft-chromedriver-linux/chromedriver"
 
-            # The Chrome-for-Testing chromedrivers are repackaged into the following
-            # platform specific archives. The versions will always be compatible as
-            # these are fetched from the `Canary` channel.
-            cd_extracted_name = {
-                "windows": "cft-chromedriver-win64/chromedriver.exe",
-                "mac": "cft-chromedriver-mac/chromedriver",
-                "default": "cft-chromedriver-linux/chromedriver",
-            }
-
-        # Disable the Raptor install step
         if "--app=chrome-m" in extra_options or "--app=cstm-car-m" in extra_options:
             extra_options.append("--no-install")
 
-        task.setdefault("fetches", {}).setdefault("fetch", []).extend(
-            evaluate_keyed_by(fs, "fetches.fetch", task)
-        )
-
-        extra_options.extend((
+        extra_options.extend([
             "--browsertime-browsertimejs",
             "$MOZ_FETCHES_DIR/browsertime/node_modules/browsertime/bin/browsertime.js",
-        ))  # noqa: E501
-
-        eos = {
-            "by-test-platform": {
-                "windows.*": [
-                    "--browsertime-node",
-                    "$MOZ_FETCHES_DIR/node/node.exe",
-                    "--browsertime-geckodriver",
-                    "$MOZ_FETCHES_DIR/geckodriver.exe",
-                    "--browsertime-chromedriver",
-                    "$MOZ_FETCHES_DIR/" + cd_extracted_name["windows"],
-                    "--browsertime-ffmpeg",
-                    "$MOZ_FETCHES_DIR/ffmpeg-n7.1-latest-win64-gpl-shared-7.1/bin/ffmpeg.exe",
-                ],
-                "macosx.*": [
-                    "--browsertime-node",
-                    "$MOZ_FETCHES_DIR/node/bin/node",
-                    "--browsertime-geckodriver",
-                    "$MOZ_FETCHES_DIR/geckodriver",
-                    "--browsertime-chromedriver",
-                    "$MOZ_FETCHES_DIR/" + cd_extracted_name["mac"],
-                    "--browsertime-ffmpeg",
-                    "$MOZ_FETCHES_DIR/ffmpeg-7.1/bin/ffmpeg",
-                ],
-                "android-em-14-arm64.*": [
-                    "--browsertime-node",
-                    "$MOZ_FETCHES_DIR/node/bin/node",
-                    "--browsertime-geckodriver",
-                    "$MOZ_FETCHES_DIR/geckodriver",
-                    "--browsertime-chromedriver",
-                    "$MOZ_FETCHES_DIR/" + cd_extracted_name["mac"],
-                    "--browsertime-ffmpeg",
-                    "$MOZ_FETCHES_DIR/ffmpeg-7.1/bin/ffmpeg",
-                ],
-                "default": [
-                    "--browsertime-node",
-                    "$MOZ_FETCHES_DIR/node/bin/node",
-                    "--browsertime-geckodriver",
-                    "$MOZ_FETCHES_DIR/geckodriver",
-                    "--browsertime-chromedriver",
-                    "$MOZ_FETCHES_DIR/" + cd_extracted_name["default"],
-                    "--browsertime-ffmpeg",
-                    "$MOZ_FETCHES_DIR/ffmpeg-n7.1-linux64-gpl-7.1/bin/ffmpeg",
-                ],
-            }
-        }
-
-        extra_options.extend(evaluate_keyed_by(eos, "mozharness.extra-options", task))
+            "--browsertime-node",
+            "$MOZ_FETCHES_DIR/node/bin/node",
+            "--browsertime-geckodriver",
+            "$MOZ_FETCHES_DIR/geckodriver",
+            "--browsertime-chromedriver",
+            "$MOZ_FETCHES_DIR/" + chromedriver,
+            "--browsertime-ffmpeg",
+            "$MOZ_FETCHES_DIR/ffmpeg-n7.1-linux64-gpl-7.1/bin/ffmpeg",
+        ])
 
         yield task
 

@@ -14,15 +14,11 @@ kind-dependencies:
     - build
     - build-signing
     - fetch
-    - repackage
     - toolchain
 
 only-for-build-platforms:
     - linux64/opt
     - linux64-aarch64/opt
-    - macosx64/opt
-    - win32/opt
-    - win64/opt
 
 tasks:
     l10n:
@@ -31,37 +27,21 @@ tasks:
             group-by: platform
         locales-file: browser/locales/l10n-onchange-changesets.json
         ignore-locales:
-            by-build-platform:
-                # OSX has a special locale for japanese
-                macosx64.*: [ja]
-                default: [ja-JP-mac]
+            - ja-JP-mac
         run-time: 1800
         secrets: false
         fetches:
             toolchain:
-                by-build-platform:
-                    default: []
-                    macosx64.*:
-                        - linux64-libdmg
-                    win.*:
-                        - linux64-7zz
-                        - linux64-upx
-                        - linux64-wine
-                        - nsis
+                []
         tooltool:
-            by-build-platform:
-                default: internal
-                linux.*: public
+            public
         index:
             type: l10n
             product: firefox
             job-name:
                 by-build-platform:
-                    linux64(?!-aarch64).*: linux64-opt
-                    linux64-aarch64.*: linux64-aarch64-opt
-                    macosx64.*: macosx64-opt
-                    win32.*: win32-opt
-                    win64.*: win64-opt
+                  linux64(?!-aarch64).*: linux64-opt
+                  linux64-aarch64.*: linux64-aarch64-opt
         run-on-projects: ['all']
         worker-type: b-linux
         treeherder:
@@ -69,43 +49,17 @@ tasks:
             tier: 1
             platform:
                 by-build-platform:
-                    linux64: linux64/opt
-                    linux64-aarch64: linux64-aarch64/opt
-                    macosx64: osx-cross/opt
-                    win32: windows2012-32/opt
-                    win64: windows2012-64/opt
+                  linux64: linux64/opt
+                  linux64-aarch64: linux64-aarch64/opt
         env:
-            by-build-platform:
-                linux.*:
-                    MOZ_ARTIFACT_TASK: {task-reference: '<build-signing>'}
-                macosx64.*:
-                    MOZ_ARTIFACT_TASK: {task-reference: '<repackage>'}
-                win.*:
-                    MOZ_ARTIFACT_TASK: {task-reference: '<build-signing>'}
+            MOZ_ARTIFACT_TASK:
+              task-reference: <build-signing>
         mozharness:
             config:
-                by-build-platform:
-                    linux64.*:
-                        - single_locale/firefox.py
-                        - single_locale/linux64.py
-                        - single_locale/tc_common.py
-                        - single_locale/tc_linux_common.py
-                    macosx64.*:
-                        - single_locale/firefox.py
-                        - single_locale/macosx64.py
-                        - single_locale/tc_common.py
-                        - single_locale/tc_macosx64.py
-                    win32.*:
-                        - single_locale/firefox.py
-                        - single_locale/win32.py
-                        - single_locale/tc_common.py
-                        - single_locale/tc_win32.py
-                    win64.*:
-                        - single_locale/firefox.py
-                        - single_locale/win64.py
-                        - single_locale/tc_common.py
-                        - single_locale/tc_win64.py
-            # no default, so we fail on new entries
+                - single_locale/firefox.py
+                - single_locale/linux64.py
+                - single_locale/tc_common.py
+                - single_locale/tc_linux_common.py
             actions: ['clone-locales', 'list-locales', 'setup', 'repack', 'summary']
             script: mozharness/scripts/desktop_l10n.py
         when:

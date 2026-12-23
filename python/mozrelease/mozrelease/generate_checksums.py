@@ -34,7 +34,6 @@ INCLUDES = [
     r"^.*\.dmg$",
     r"^.*\.pkg$",
     r"^.*\.bundle$",
-    r"^.*\.mar$",
     r"^.*Setup.*\.exe$",
     r"^.*Installer\.exe$",
     r"^.*\.msi$",

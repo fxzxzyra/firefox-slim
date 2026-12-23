@@ -25,12 +25,7 @@ DEFAULT_CDN_URLS = [
     "archive.mozilla.org",
 ]
 
-# Intentionally limited for several reasons:
-# 1) faster to check
-# 2) do not need to deal with situation when a new locale
-# introduced and we do not have partials for it yet
-# 3) it mimics the old Sentry behaviour that worked for ages
-# 4) no need to handle ja-JP-mac
+# Limit the checked locales to keep link verification fast.
 DEFAULT_LOCALES = ["en-US", "de", "it", "zh-TW"]
 
 
@@ -39,7 +34,7 @@ def parse_args(argv):
     parser.add_argument(
         "--config",
         required=True,
-        help="YAML file listing the products and partials to check",
+        help="YAML file listing the products to check",
     )
     parser.add_argument(
         "--bouncer-prefix",
@@ -55,13 +50,6 @@ def parse_args(argv):
         "--products-url",
         default="https://product-details.mozilla.org/1.0/firefox_versions.json",
         help="The URL of the current Firefox product versions",
-    )
-    parser.add_argument(
-        "--previous-version",
-        dest="prev_versions",
-        action="append",
-        default=[],
-        help="Previous version(s)",
     )
     parser.add_argument(
         "--locale",
@@ -116,7 +104,7 @@ def resolve_version(args):
     return version
 
 
-def get_urls(config, bouncer_prefix, version, locales, prev_versions):
+def get_urls(config, bouncer_prefix, version, locales):
     for product in config["products"].values():
         product_name = product["product-name"] % {"version": version}
         for bouncer_platform in product["platforms"]:
@@ -127,21 +115,6 @@ def get_urls(config, bouncer_prefix, version, locales, prev_versions):
                     os=bouncer_platform,
                     lang=locale,
                 )
-
-    for product in config.get("partials", {}).values():
-        for prev_version in prev_versions:
-            product_name = product["product-name"] % {
-                "version": version,
-                "prev_version": prev_version,
-            }
-            for bouncer_platform in product["platforms"]:
-                for locale in locales:
-                    yield BOUNCER_URL_PATTERN.format(
-                        bouncer_prefix=bouncer_prefix,
-                        product=product_name,
-                        os=bouncer_platform,
-                        lang=locale,
-                    )
 
 
 def check_url(session, url, cdn_urls):
@@ -182,9 +155,7 @@ def check_bouncer(config, args, version):
     session.mount("https://", http_adapter)
     session.mount("http://", http_adapter)
 
-    urls = get_urls(
-        config, args.bouncer_prefix, version, args.locales, args.prev_versions
-    )
+    urls = get_urls(config, args.bouncer_prefix, version, args.locales)
     with futures.ThreadPoolExecutor(args.parallelization) as e:
         fs = [e.submit(check_url, session, url, args.cdn_urls) for url in urls]
         results = [f.result() for f in futures.as_completed(fs)]

@@ -20,8 +20,6 @@ import tempfile
 import textwrap
 from contextlib import contextmanager
 
-import zstandard
-
 
 def log(msg):
     print("repack: %s" % msg, flush=True)
@@ -259,11 +257,7 @@ def fetch_std(manifest, targets):
             log(f"Missing rust-analysis for {target}")
             # If it's missing for one of the searchfox targets, explicitly
             # error out.
-            if target in (
-                "x86_64-unknown-linux-gnu",
-                "x86_64-apple-darwin",
-                "x86_64-pc-windows-msvc",
-            ):
+            if target == "x86_64-unknown-linux-gnu":
                 raise AssertionError
 
     return stds
@@ -290,6 +284,8 @@ def chdir(path):
 
 
 def build_tar_package(name, base, directory):
+    import zstandard
+
     name = os.path.realpath(name)
     log(f"tarring {name} from {base}/{directory}")
     assert name.endswith(".tar.zst")
@@ -371,6 +367,41 @@ def patch_src(patch, module):
     subprocess.check_call(["patch", "-d", module, "-p1", "-i", patch, "--fuzz=0", "-s"])
 
 
+def source_build_config(host, targets, example_config):
+    omit_git_hash = "ignore-git" if "ignore-git" in example_config else "omit-git-hash"
+    config = textwrap.dedent(
+        f"""
+        [build]
+        docs = false
+        sanitizers = true
+        profiler = true
+        extended = true
+        tools = ["analysis", "cargo", "rustdoc", "rustfmt", "clippy", "src", "rust-analyzer"]
+        cargo-native-static = true
+
+        [rust]
+        {omit_git_hash} = false
+        use-lld = true
+
+        [install]
+        prefix = "/"
+
+        [llvm]
+        download-ci-llvm = false
+        """
+    )
+    for target in sorted(set(targets) | {host}):
+        config += textwrap.dedent(
+            f"""
+            [target.{target}]
+            cc = "clang"
+            cxx = "clang++"
+            linker = "clang"
+            """
+        )
+    return config
+
+
 def build_src(install_dir, host, targets, patches):
     install_dir = os.path.abspath(install_dir)
     fetches = os.environ["MOZ_FETCHES_DIR"]
@@ -404,81 +435,7 @@ def build_src(install_dir, host, targets, patches):
                 example_config = file.read()
                 break
 
-    if "ignore-git" in example_config:
-        omit_git_hash = "ignore-git"
-    else:
-        omit_git_hash = "omit-git-hash"
-
-    # Rust builds are configured primarily through a config.toml file.
-    #
-    # `sysconfdir` is overloaded to be relative instead of absolute.
-    # This is the default of `install.sh`, but for whatever reason
-    # `x.py install` has its own default of `/etc` which we don't want.
-    base_config = textwrap.dedent(
-        """
-        [build]
-        docs = false
-        sanitizers = true
-        profiler = true
-        extended = true
-        tools = ["analysis", "cargo", "rustdoc", "rustfmt", "clippy", "src", "rust-analyzer"]
-        cargo-native-static = true
-        """
-    )
-
-
-    base_config += textwrap.dedent(
-        f"""
-        [rust]
-        {omit_git_hash} = false
-        use-lld = true
-
-        [install]
-        prefix = "/"
-
-        [llvm]
-        download-ci-llvm = false
-        """
-    )
-    if "msvc" in host:
-        assert all("msvc" in target for target in targets)
-        base_config += textwrap.dedent(
-            f"""
-            ldflags = "-winsysroot:{fetches}/vs"
-
-            [llvm.build-config]
-            CMAKE_MT = "llvm-mt.exe"
-            CMAKE_ASM_MASM_COMPILER = "ml64.exe"
-            """
-        )
-    else:
-        assert all("msvc" not in target for target in targets)
-
-    def target_config(target):
-        if "msvc" in target:
-            return textwrap.dedent(
-                f"""
-                [target.{target}]
-                cc = "clang-cl.bat"
-                cxx = "clang-cl.bat"
-                linker = "lld-link.bat"
-                ar = "llvm-lib"
-                """
-            )
-        else:
-            # Rust requires these to be specified per-target
-            return textwrap.dedent(
-                f"""
-                [target.{target}]
-                cc = "clang"
-                cxx = "clang++"
-                linker = "clang"
-                """
-            )
-
-    final_config = base_config
-    for target in sorted(set(targets) | set([host])):
-        final_config = final_config + target_config(target)
+    final_config = source_build_config(host, targets, example_config)
 
     with open(os.path.join(rust_dir, "config.toml"), "w") as file:
         file.write(final_config)
@@ -501,38 +458,12 @@ def build_src(install_dir, host, targets, patches):
                 fh.write(f'exec {clang_bin}/{exe} --sysroot={sysroot} "$@"\n')
             os.chmod(tmp_exe, 0o755)
 
-        if "msvc" in host:
-            # Same thing for the linker on windows, where we want to add the MSVC
-            # sysroot
-            with open(os.path.join(tmpdir, "lld-link.bat"), "w") as fh:
-                fh.write("@echo off\n")
-                fh.write(f"{clang_bin}/lld-link.exe -winsysroot:{fetches}/vs %*")
-            # And clang-cl.
-            with open(os.path.join(tmpdir, "clang-cl.bat"), "w") as fh:
-                fh.write("@echo off\n")
-                fh.write(
-                    f"{clang_bin}/clang-cl.exe -Xclang -ivfsoverlay -Xclang {fetches}/vs/overlay.yaml -winsysroot {fetches}/vs %*"
-                )
-            # cc-rs expects to find ml64.exe to build asm files, without a way to override it.
-            shutil.copy(f"{clang_bin}/llvm-ml.exe", f"{tmpdir}/ml64.exe")
-
         env = os.environ.copy()
         env.update({
             "PATH": os.pathsep.join((tmpdir, clang_bin, os.environ["PATH"])),
             "LD_LIBRARY_PATH": clang_lib,
             "DESTDIR": install_dir,
         })
-        if "msvc" in host:
-            cmake_bin = os.path.join(fetches, "cmake", "bin")
-            ninja_bin = os.path.join(fetches, "ninja", "bin")
-            env.update({
-                "PATH": os.pathsep.join((env["PATH"], cmake_bin, ninja_bin)),
-                "CC_x86_64_pc_windows_msvc": "clang-cl.bat",
-                "CXX_x86_64_pc_windows_msvc": "clang-cl.bat",
-                "AR_x86_64_pc_windows_msvc": "llvm-lib",
-                "RUSTC_WINDOWS_RC": "llvm-rc",
-            })
-
         # x.py install does everything we need for us.
         # If you're running into issues, consider using `-vv` to debug it.
         command = [
@@ -630,18 +561,16 @@ def repack(
         shutil.move(tar_file, upload_dir)
 
 
-def expand_platform(name):
-    """Expand a shortcut name to a full Rust platform string."""
-    platforms = {
-        "linux64": "x86_64-unknown-linux-gnu",
-        "mac": "x86_64-apple-darwin",
-        "macos": "x86_64-apple-darwin",
-        "mac64": "x86_64-apple-darwin",
-        "mac32": "i686-apple-darwin",
-        "win64": "x86_64-pc-windows-msvc",
-        "win32": "i686-pc-windows-msvc",
-    }
-    return platforms.get(name, name)
+def linux_platform(name):
+    if name == "linux64":
+        return "x86_64-unknown-linux-gnu"
+    if "-linux-" not in name:
+        raise argparse.ArgumentTypeError("Rust toolchain platform must target Linux")
+    return name
+
+
+def rust_target(name):
+    return name if name == "wasm32-wasip1" else linux_platform(name)
 
 
 def validate_channel(channel):
@@ -698,6 +627,8 @@ def args():
         help="Host platform for the toolchain executable:"
         " e.g. linux64 or aarch64-unknown-linux-gnu."
         " Defaults to linux64.",
+        type=linux_platform,
+        default="x86_64-unknown-linux-gnu",
     )
     parser.add_argument(
         "--target",
@@ -705,8 +636,9 @@ def args():
         action="append",
         default=[],
         help="Additional target platform to support:"
-        " e.g. linux64 or i686-pc-windows-gnu."
+        " e.g. i686-unknown-linux-gnu or wasm32-wasip1."
         " can be given more than once.",
+        type=rust_target,
     )
     args = parser.parse_args()
     if not args.cargo_channel:
@@ -714,10 +646,6 @@ def args():
     if not args.allow_generic_channel:
         validate_channel(args.channel)
         validate_channel(args.cargo_channel)
-    if not args.host:
-        args.host = "linux64"
-    args.host = expand_platform(args.host)
-    args.targets = [expand_platform(t) for t in args.targets]
     delattr(args, "allow_generic_channel")
 
     return args

@@ -13,7 +13,6 @@ transforms:
 tasks-from:
     - benchmarks.yml
     - browsertime.yml
-    - chromium-fetch.yml
     - cft-chromedriver-fetch.yml
     - shunit2.yml
     - python-wheels.yml

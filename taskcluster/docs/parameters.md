@@ -201,13 +201,6 @@ syntax or reading a project-specific configuration file).
 : The method to use to determine the target task set. This is the suffix of
   one of the functions in `taskcluster/gecko_taskgraph/target_tasks.py`.
 
-`release_history`
-
-: History of recent releases by platform and locale, used when generating
-  partial updates for nightly releases.
-  Suitable contents can be generated with `mach release-history`,
-  which will print to the console by default.
-
 ## Optimization
 
 `optimize_strategies`

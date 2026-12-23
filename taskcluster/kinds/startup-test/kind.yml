@@ -12,8 +12,6 @@ kind-dependencies:
     - toolchain
     # linux
     - build-signing
-    # mac
-    - repackage
 
 transforms:
     - gecko_taskgraph.transforms.startup_test:transforms
@@ -74,23 +72,3 @@ tasks:
             build_platform: linux64-aarch64-shippable
         treeherder:
             platform: linux64-aarch64-shippable/opt
-
-    macosx64:
-        dependencies:
-            repackage: repackage-macosx64-shippable/opt
-        run:
-            using: mach
-        extra-config:
-            upstream_kind: repackage
-            upstream_artifact: target.dmg
-            binary: Contents/MacOS/firefox
-        worker-type: t-osx-1400-r8
-        shipping-product: firefox
-        attributes:
-            build_platform: macosx64-shippable
-        treeherder:
-            platform: macosx64-shippable/opt
-        priority:
-            by-project:
-                mozilla-central: high
-                default: null

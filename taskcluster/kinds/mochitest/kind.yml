@@ -27,13 +27,7 @@ task-defaults:
             default: null
     attributes:
         retrigger: true
-    use-python:
-        by-test-platform:
-            # Fetched CI python is x86_64; under Rosetta it forces the universal
-            # mac Firefox onto its x86_64 slice and hits a Rosetta hang.  Keep mac
-            # on the native system python until there's an arm64 fetched python.
-            macosx.*: system
-            default: default
+    use-python: default
     use-uv: true
     worker-type:
         by-test-platform:
@@ -52,11 +46,7 @@ task-defaults:
     docker-image:
         in-tree: ubuntu2404-test
     fetches:
-        fetch:
-            by-test-platform:
-                win.*:
-                    - win64-ffmpeg-7.1
-                default: []
+        fetch: []
         toolchain:
             - linux64-node
             - linux64-minidump-stackwalk
@@ -383,11 +373,7 @@ tasks:
                 default: default
         allow-software-gl-layers: false
         fetches:
-            fetch:
-                by-test-platform:
-                    win.*:
-                        - win64-ffmpeg-7.1
-                    default: []
+            fetch: []
 
     mochitest-browser-chrome-failures:
         description: "Mochitest browser-chrome failures run"

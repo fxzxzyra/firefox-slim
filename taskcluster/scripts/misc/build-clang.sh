@@ -14,9 +14,6 @@ fi
 # Make the installed compiler-rt(s) available to clang.
 UPLOAD_DIR= taskcluster/scripts/misc/repack-clang.sh
 
-if test -d "$MOZ_FETCHES_DIR/cmake"; then
-    export PATH="$(cd $MOZ_FETCHES_DIR/cmake && pwd)/bin:${PATH}"
-fi
 if test -d "$MOZ_FETCHES_DIR/ninja"; then
     export PATH="$(cd $MOZ_FETCHES_DIR/ninja && pwd)/bin:${PATH}"
 fi

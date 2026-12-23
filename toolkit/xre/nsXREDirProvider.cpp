@@ -246,10 +246,6 @@ nsXREDirProvider::GetFile(const char* aProperty, bool* aPersistent,
     rv = ::GetSystemParentDirectory(getter_AddRefs(file));
   } else if (!strcmp(aProperty, XRE_USER_NATIVE_MANIFESTS)) {
     rv = GetUserAppConfigDirectory(getter_AddRefs(file));
-  } else if (!strcmp(aProperty, XRE_UPDATE_ROOT_DIR)) {
-    rv = GetUpdateRootDir(getter_AddRefs(file));
-  } else if (!strcmp(aProperty, XRE_OLD_UPDATE_ROOT_DIR)) {
-    rv = GetUpdateRootDir(getter_AddRefs(file), true);
   } else if (!strcmp(aProperty, NS_APP_USER_PROFILES_ROOT_DIR)) {
     rv = GetUserProfilesRootDir(getter_AddRefs(file));
   } else if (!strcmp(aProperty, NS_APP_USER_PROFILES_LOCAL_ROOT_DIR)) {
@@ -614,25 +610,6 @@ nsresult nsXREDirProvider::GetLegacyInstallHash(nsAString& aPathHash) {
   NS_ENSURE_SUCCESS(rv, rv);
 
   aPathHash.AssignASCII(mozilla::GetInstallHash(installPath).get());
-  return NS_OK;
-}
-
-nsresult nsXREDirProvider::GetUpdateRootDir(nsIFile** aResult,
-                                            bool aGetOldLocation) {
-  // There is no old update location on platforms other than Windows. Windows is
-  // the only platform for which we migrated the update directory.
-  if (aGetOldLocation) {
-    return NS_ERROR_NOT_IMPLEMENTED;
-  }
-  nsCOMPtr<nsIFile> updRoot;
-  nsCOMPtr<nsIFile> appFile;
-  bool per = false;
-  nsresult rv = GetFile(XRE_EXECUTABLE_FILE, &per, getter_AddRefs(appFile));
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = appFile->GetParent(getter_AddRefs(updRoot));
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  updRoot.forget(aResult);
   return NS_OK;
 }
 

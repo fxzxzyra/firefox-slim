@@ -188,16 +188,6 @@ transforms.add_validate(L10nDescriptionSchema)
 
 
 @transforms.add
-def remove_repackage_dependency(config, jobs):
-    for job in jobs:
-        build_platform = job["attributes"]["build_platform"]
-        if not build_platform.startswith("macosx"):
-            del job["dependencies"]["repackage"]
-
-        yield job
-
-
-@transforms.add
 def handle_keyed_by(config, jobs):
     """Resolve fields that can be keyed by platform, etc."""
     fields = [

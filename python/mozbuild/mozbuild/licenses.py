@@ -343,7 +343,7 @@ class LicenseCollection:
         Coverage naming an id with no notice is dropped rather than rejected: a
         configuration that traverses a LICENSED_UNDER directory need not
         traverse the one holding the matching LICENSES declaration, which is
-        how a JS shell or a mar-tools build sees js/ and intl/ but never
+        how a JS shell build sees js/ and intl/ but never
         toolkit/content/licenses. The `license-declarations` linter checks the tree-wide
         declarations, where a missing id really is a typo.
         """

@@ -8,7 +8,6 @@ kind-dependencies:
     - artifact-build
     - build
     - build-signing
-    - repackage
     - fetch
     - toolchain
 
@@ -44,13 +43,7 @@ task-defaults:
             default: null
     attributes:
         retrigger: true
-    use-python:
-        by-test-platform:
-            # Fetched CI python is x86_64; under Rosetta it forces the universal
-            # mac Firefox onto its x86_64 slice and hits a Rosetta hang.  Keep mac
-            # on the native system python until there's an arm64 fetched python.
-            macosx.*: system
-            default: default
+    use-python: default
     use-uv: true
     require-signed-extensions:
         by-release-type:
@@ -65,11 +58,7 @@ task-defaults:
     docker-image:
         in-tree: ubuntu2404-test
     fetches:
-        fetch:
-            by-test-platform:
-                win.*:
-                    - win64-ffmpeg-7.1
-                default: []
+        fetch: []
         toolchain:
             - linux64-minidump-stackwalk
             - linux64-fix-stacks

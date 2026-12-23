@@ -930,7 +930,6 @@ def test_release_promotion(
             "release_promotion_flavor": "promote_firefox",
             "build_number": 1,
             "version": "",
-            "partial_updates": {},
             "release_enable_partner_repack": False,
         },
     )
@@ -983,7 +982,6 @@ def run_partner_release_promotion(
             "release_promotion_flavor": flavor,
             "build_number": 1,
             "version": "",
-            "partial_updates": {},
             "previous_graph_ids": previous_graph_ids,
             "release_enable_partner_repack": True,
         },

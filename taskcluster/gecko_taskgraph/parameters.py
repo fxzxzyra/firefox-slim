@@ -74,7 +74,6 @@ class GeckoParametersSchema(Schema, kw_only=True, rename=None):
     phabricator_diff: Optional[str]
     release_enable_partner_repack: bool
     release_eta: Optional[str]
-    release_history: dict[str, dict]
     release_partners: Optional[list[str]]
     release_partner_config: Optional[dict]
     release_partner_build_number: int
@@ -125,7 +124,6 @@ def get_defaults(repo_root=None):
         "project": "mozilla-central",
         "release_enable_partner_repack": False,
         "release_eta": "",
-        "release_history": {},
         "release_partners": [],
         "release_partner_config": None,
         "release_partner_build_number": 1,

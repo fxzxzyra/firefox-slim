@@ -12,7 +12,6 @@ from taskgraph.util.taskcluster import get_artifact, list_task_group_incomplete_
 
 from gecko_taskgraph.actions.registry import register_callback_action
 from gecko_taskgraph.decision import taskgraph_decision
-from gecko_taskgraph.util.partials import populate_release_history
 from gecko_taskgraph.util.taskgraph import (
     find_decision_task,
     find_existing_tasks_from_previous_kinds,
@@ -33,9 +32,7 @@ from gecko_taskgraph.util.taskgraph import (
             "do_not_optimize": {
                 "type": "array",
                 "description": (
-                    "Optional: a list of labels to avoid optimizing out "
-                    "of the graph (to force a rerun of, say, "
-                    "funsize docker-image tasks)."
+                    "Optional: a list of labels to avoid optimizing out of the graph."
                 ),
                 "items": {
                     "type": "string",
@@ -133,8 +130,6 @@ def run_nightly_builds_action(
     parameters["optimize_target_tasks"] = True
 
     limit_product = input.get("limit_product")
-    if not limit_product or limit_product == "desktop":
-        parameters["release_history"] = populate_release_history("Firefox", "try")
     # choose the right target tasks method
     if limit_product:
         if limit_product == "desktop":

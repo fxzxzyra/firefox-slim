@@ -37,7 +37,6 @@ from .parameters import get_app_version, get_version
 from .util.backstop import ANDROID_PERFTEST_BACKSTOP_INDEX, BACKSTOP_INDEX, is_backstop
 from .util.bugbug import push_schedules, start_push_schedules
 from .util.hg import get_hg_revision_metadata
-from .util.partials import populate_release_history
 from .util.taskcluster import insert_index
 from .util.taskgraph import find_decision_task, find_existing_tasks_from_previous_kinds
 
@@ -467,13 +466,6 @@ def get_decision_parameters(graph_config, options):
 
     if options.get("include_push_tasks"):
         get_existing_tasks(options.get("rebuild_kinds", []), parameters, graph_config)
-
-    # If the target method is nightly, we should build partials. This means
-    # knowing what has been released previously.
-    # An empty release_history is fine, it just means no partials will be built
-    parameters.setdefault("release_history", dict())
-    if "nightly" in parameters.get("target_tasks_method", ""):
-        parameters["release_history"] = populate_release_history("Firefox", project)
 
     if options.get("optimize_target_tasks") is not None:
         parameters["optimize_target_tasks"] = options["optimize_target_tasks"]

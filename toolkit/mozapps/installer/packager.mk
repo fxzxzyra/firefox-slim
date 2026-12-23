@@ -27,7 +27,6 @@ stage-package: multilocale.txt locale-manifest.in $(MOZ_PKG_MANIFEST)
 	NO_PKG_FILES="$(NO_PKG_FILES)" \
 	$(PYTHON3) $(MOZILLA_DIR)/toolkit/mozapps/installer/packager.py $(DEFINES) $(ACDEFINES) \
 		--format $(MOZ_PACKAGER_FORMAT) \
-		$(addprefix --removals ,$(MOZ_PKG_REMOVALS)) \
 		$(if $(filter-out 0,$(MOZ_PKG_FATAL_WARNINGS)),,--ignore-errors) \
 		$(if $(MOZ_AUTOMATION),,--ignore-broken-symlinks) \
 		$(if $(MOZ_PACKAGER_MINIFY),--minify) \
@@ -165,7 +164,7 @@ INSTALL_MAIN_PROGRAM = $(MOZ_APP_NAME)$(if $(MOZ_NO_PIE_COMPAT),-bin)
 
 install:: prepare-package
 	install -d "$(DESTDIR)$(installdir)"
-	(cd $(DIST)/$(MOZ_PKG_DIR) && $(TAR) --exclude=precomplete \
+	(cd $(DIST)/$(MOZ_PKG_DIR) && $(TAR) \
 	  --exclude='./$(MOZ_APP_NAME)' --exclude='./$(MOZ_APP_NAME)-bin' \
 	  $(foreach file,$(INSTALL_HELPER_PROGRAMS),--exclude='./$(file)') \
 	  $(foreach dir,$(INSTALL_DATA_DIRS),--exclude='./$(dir)') $(TAR_CREATE_FLAGS) - .) | \

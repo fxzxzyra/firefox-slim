@@ -109,6 +109,13 @@ def _hg_metadata(desc):
             id="simple_options",
         ),
         pytest.param(
+            {"target_tasks_method": "nightly_desktop"},
+            None,
+            None,
+            {"target_tasks_method": "nightly_desktop"},
+            id="nightly_without_update_history",
+        ),
+        pytest.param(
             {"owner": "ffxbld"},
             None,
             None,
@@ -153,6 +160,7 @@ def test_get_decision_parameters(
     commit_msg,
     ttc,
     expected,
+    responses,
 ):
     mock_get_hg_revision_metadata.return_value = _hg_metadata(
         commit_msg or "commit message"

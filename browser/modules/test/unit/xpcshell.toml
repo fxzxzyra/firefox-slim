@@ -25,11 +25,6 @@ prefs = ["browser.places.filterAdult=true"]
 
 ["test_PermissionPromptTargeting.js"]
 
-["test_ProfileCounter.js"]
-run-if = [
-  "os == 'win'", # Test of a Windows-specific feature
-]
-
 ["test_Sanitizer_interrupted_v2.js"]
 
 ["test_SiteDataManager.js"]

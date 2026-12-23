@@ -98,20 +98,6 @@ class PackagingDescriptionSchema(Schema, kw_only=True):
 # - `output` is passed to `--output`, with the filename prefixed by the output
 #   directory.
 PACKAGE_FORMATS = {
-    "mar": {
-        "args": [
-            "mar",
-            "--arch",
-            "{architecture}",
-            "--mar-channel-id",
-            "{mar-channel-id}",
-        ],
-        "inputs": {
-            "input": "target{archive_format}",
-            "mar": "mar-tools/mar",
-        },
-        "output": "target.complete.mar",
-    },
     "deb": {
         "args": [
             "deb",
@@ -400,7 +386,6 @@ def make_job_description(config, jobs):
                 "_locale": _fetch_subst_locale,
                 "architecture": architecture(build_platform),
                 "version_display": config.params["version"],
-                "mar-channel-id": attributes["mar-channel-id"],
                 "build_number": config.params["build_number"],
                 "shipping_product": job["shipping-product"],
                 "release_type": config.params["release_type"],

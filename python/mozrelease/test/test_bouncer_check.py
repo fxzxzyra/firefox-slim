@@ -9,7 +9,7 @@ import mozunit
 import pytest
 import yaml
 
-from mozrelease.bouncer_check import check_url, get_urls, parse_args
+from mozrelease.bouncer_check import check_bouncer, check_url, get_urls, parse_args
 
 BOUNCER_DIR = Path(__file__).parent.parent / "mozrelease" / "bouncer"
 
@@ -29,26 +29,16 @@ def test_get_urls():
         "products": {
             "installer": {
                 "product-name": "Firefox-%(version)s",
-                "platforms": ["win", "osx"],
-            },
-        },
-        "partials": {
-            "releases-dir": {
-                "product-name": "Firefox-%(version)s-Partial-%(prev_version)s",
-                "platforms": ["win"],
+                "platforms": ["linux64", "linux64-aarch64"],
             },
         },
     }
-    urls = list(
-        get_urls(config, "https://b.example/", "100.0", ["en-US", "de"], ["99.0"])
-    )
+    urls = list(get_urls(config, "https://b.example/", "100.0", ["en-US", "de"]))
     assert urls == [
-        "https://b.example/?product=Firefox-100.0&os=win&lang=en-US",
-        "https://b.example/?product=Firefox-100.0&os=win&lang=de",
-        "https://b.example/?product=Firefox-100.0&os=osx&lang=en-US",
-        "https://b.example/?product=Firefox-100.0&os=osx&lang=de",
-        "https://b.example/?product=Firefox-100.0-Partial-99.0&os=win&lang=en-US",
-        "https://b.example/?product=Firefox-100.0-Partial-99.0&os=win&lang=de",
+        "https://b.example/?product=Firefox-100.0&os=linux64&lang=en-US",
+        "https://b.example/?product=Firefox-100.0&os=linux64&lang=de",
+        "https://b.example/?product=Firefox-100.0&os=linux64-aarch64&lang=en-US",
+        "https://b.example/?product=Firefox-100.0&os=linux64-aarch64&lang=de",
     ]
 
 
@@ -87,6 +77,37 @@ def test_check_url():
     assert not check_url(session, "https://b/", cdn_urls)
     session = _session("https://elsewhere.example/x")
     assert not check_url(session, "https://b/", cdn_urls)
+
+
+@pytest.mark.parametrize("accepted", [True, False])
+def test_check_bouncer_checks_each_product(accepted):
+    config = {
+        "products": {
+            "installer": {
+                "product-name": "Firefox-%(version)s",
+                "platforms": ["linux64"],
+            },
+            "langpack": {
+                "product-name": "Firefox-%(version)s-langpack-SSL",
+                "platforms": ["linux64"],
+            },
+        }
+    }
+    args = parse_args([
+        "--config",
+        "c.yml",
+        "--bouncer-prefix",
+        "https://b/",
+        "--locale",
+        "de",
+        "-j",
+        "2",
+    ])
+    expected = set(get_urls(config, args.bouncer_prefix, "100.0", args.locales))
+    with mock.patch("mozrelease.bouncer_check.check_url") as check:
+        check.side_effect = lambda session, url, cdns: accepted or "langpack" not in url
+        assert check_bouncer(config, args, "100.0") is accepted
+    assert {call.args[1] for call in check.call_args_list} == expected
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 """
-This script downloads chromedriver for a given platform and then
+This script downloads chromedriver for Linux and then
 packages the driver along with the revision and uploads the archive.
 This is currently accomplished by using "last known good version" of
 the chromedrivers associated with Chrome for Testing. The `Canary`
@@ -23,36 +23,10 @@ import tempfile
 import requests
 from redo import retriable
 
-CHROME_FOR_TESTING_INFO = {
-    "linux": {
-        "platform": "linux64",
-        "dir": "cft-chromedriver-linux",
-        "result": "cft-cd-linux.tar.bz2",
-        "result_backup": "cft-cd-linux-backup.tar.bz2",
-        "chromedriver": "chromedriver_linux64.zip",
-    },
-    "win64": {
-        "platform": "win64",
-        "dir": "cft-chromedriver-win64",
-        "result": "cft-cd-win64.tar.bz2",
-        "result_backup": "cft-cd-win64-backup.tar.bz2",
-        "chromedriver": "chromedriver_win32.zip",
-    },
-    "mac": {
-        "platform": "mac-x64",
-        "dir": "cft-chromedriver-mac",
-        "result": "cft-cd-mac.tar.bz2",
-        "result_backup": "cft-cd-mac-backup.tar.bz2",
-        "chromedriver": "chromedriver_mac64.zip",
-    },
-    "mac-arm": {
-        "platform": "mac-arm64",
-        "dir": "cft-chromedriver-mac",
-        "result": "cft-cd-mac-arm.tar.bz2",
-        "result_backup": "cft-cd-mac-arm-backup.tar.bz2",
-        "chromedriver": "chromedriver_mac64.zip",
-    },
-}
+CHROMEDRIVER_DIRECTORY = "cft-chromedriver-linux"
+CHROMEDRIVER_ARCHIVE = "cft-cd-linux.tar.bz2"
+CHROMEDRIVER_BACKUP_ARCHIVE = "cft-cd-linux-backup.tar.bz2"
+
 
 LAST_GOOD_CFT_JSON = (
     "https://googlechromelabs.github.io/chrome-for-testing/"
@@ -99,12 +73,12 @@ def get_cft_metadata(endpoint=LAST_GOOD_CFT_JSON):
     return data
 
 
-def get_cd_url(data, cft_platform, channel):
+def get_cd_url(data, channel):
     """Given the json data, get the download URL's for
     the correct platform
     """
     for p in data["channels"][channel]["downloads"]["chromedriver"]:
-        if p["platform"] == cft_platform:
+        if p["platform"] == "linux64":
             return p["url"]
     raise Exception("Platform not found")
 
@@ -128,7 +102,7 @@ def fetch_chromedriver(download_url, cft_dir):
     cd_path = None
     for dirpath, _, filenames in os.walk(tmppath):
         for filename in filenames:
-            if filename in {"chromedriver", "chromedriver.exe"}:
+            if filename == "chromedriver":
                 cd_path = os.path.join(dirpath, filename)
                 break
         if cd_path is not None:
@@ -139,7 +113,7 @@ def fetch_chromedriver(download_url, cft_dir):
     shutil.copy(cd_path, cft_dir)
 
 
-def get_backup_chromedriver(version, cft_data, cft_platform):
+def get_backup_chromedriver(version, cft_data):
     """Download a backup chromedriver for the transitionary period of machine auto updates.
 
     If no version is specified, by default grab the N-1 version of the latest Stable channel
@@ -160,7 +134,7 @@ def get_backup_chromedriver(version, cft_data, cft_platform):
 
     backup_url = None
     for p in milestone_metadata["milestones"][version]["downloads"]["chromedriver"]:
-        if p["platform"] == cft_platform:
+        if p["platform"] == "linux64":
             backup_url = p["url"]
 
     log("Found backup chromedriver")
@@ -184,8 +158,8 @@ def insert_channel_in_archive_name(filename, channel):
     return f"{parts[0]}-{channel.lower()}.{parts[1]}.{parts[2]}"
 
 
-def build_cft_archive(platform, channel, backup, version):
-    """Download and store a chromedriver for a given platform."""
+def build_cft_archive(channel, backup, version):
+    """Download and store a Linux chromedriver."""
     upload_dir = os.environ.get("UPLOAD_DIR")
     if upload_dir:
         # Create the upload directory if it doesn't exist.
@@ -196,27 +170,23 @@ def build_cft_archive(platform, channel, backup, version):
             if e.errno != errno.EEXIST:
                 raise
 
-    cft_platform = CHROME_FOR_TESTING_INFO[platform]["platform"]
-
     data = get_cft_metadata()
     if backup:
         cft_chromedriver_url, revision, payload_version = get_backup_chromedriver(
-            version, data, cft_platform
+            version, data
         )
-        tar_file = CHROME_FOR_TESTING_INFO[platform]["result_backup"]
+        tar_file = CHROMEDRIVER_BACKUP_ARCHIVE
     else:
-        cft_chromedriver_url = get_cd_url(data, cft_platform, channel)
+        cft_chromedriver_url = get_cd_url(data, channel)
         revision = get_chromedriver_revision(data, channel)
         payload_version = get_version_from_json(data, channel)
         # For clarity, include channel in artifact name.
-        tar_file = insert_channel_in_archive_name(
-            CHROME_FOR_TESTING_INFO[platform]["result"], channel
-        )
+        tar_file = insert_channel_in_archive_name(CHROMEDRIVER_ARCHIVE, channel)
     # Make a temporary location for the file
     tmppath = tempfile.mkdtemp()
 
     # Create the directory format expected for browsertime setup in taskgraph transform
-    artifact_dir = CHROME_FOR_TESTING_INFO[platform]["dir"]
+    artifact_dir = CHROMEDRIVER_DIRECTORY
     if backup or channel in ("Stable", "Beta"):
         # need to prepend the major version to the artifact dir due to how raptor browsertime
         # ensures the correct version is used with chrome stable.
@@ -249,11 +219,6 @@ def build_cft_archive(platform, channel, backup, version):
 def parse_args():
     """Read command line arguments and return options."""
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--platform",
-        help="Corresponding platform of CfT chromedriver to fetch.",
-        required=True,
-    )
     # Bug 1869592 - Add optional flag to provide CfT channel e.g. Canary, Stable, etc.
     parser.add_argument(
         "--channel",
@@ -270,7 +235,7 @@ def parse_args():
     )
     parser.add_argument(
         "--version",
-        help="Pin the revision if necessary for current platform",
+        help="Pin the revision if necessary",
         required=False,
         default="",
     )

@@ -489,11 +489,9 @@ release-promotion:
         promote_devedition:
             product: devedition
             target-tasks-method: promote_desktop
-            partial-updates: true
         promote_firefox:
             product: firefox
             target-tasks-method: promote_desktop
-            partial-updates: true
         promote_firefox_partner_repack:
             product: firefox
             rebuild-kinds:
@@ -505,21 +503,17 @@ release-promotion:
         push_devedition:
             product: devedition
             target-tasks-method: push_desktop
-            partial-updates: true
         push_firefox:
             product: firefox
             target-tasks-method: push_desktop
-            partial-updates: true
         ship_devedition:
             product: devedition
             target-tasks-method: ship_desktop
             version-bump: true
-            partial-updates: true
         ship_firefox:
             product: firefox
             target-tasks-method: ship_desktop
             version-bump: true
-            partial-updates: true
 scriptworker:
     # See additional configuration in taskcluster/gecko_taskgraph/util/scriptworker.py
     scope-prefix: 'project:releng'

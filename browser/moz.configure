@@ -81,13 +81,11 @@ def package_inputs(topsrcdir):
     installer = mozpath.join(topsrcdir, "browser", "installer")
     return namespace(
         manifest=mozpath.join(installer, "package-manifest.in"),
-        removals=mozpath.join(installer, "removed-files.in"),
         allowed_dupes=[mozpath.join(installer, "allowed-dupes.mn")],
     )
 
 
 set_config("MOZ_PKG_MANIFEST", package_inputs.manifest)
-set_config("MOZ_PKG_REMOVALS", package_inputs.removals)
 set_config("MOZ_PKG_ALLOWED_DUPES", package_inputs.allowed_dupes)
 
 # When packaging an artifact build not all xpt files expected by the packager

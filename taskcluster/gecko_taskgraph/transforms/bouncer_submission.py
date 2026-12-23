@@ -8,7 +8,6 @@ Add from parameters.yml into bouncer submission tasks.
 import copy
 import logging
 
-import attr
 from mozilla_taskgraph.worker_types import get_release_config
 from taskgraph.transforms.base import TransformSequence
 
@@ -24,29 +23,15 @@ FTP_PLATFORMS_PER_BOUNCER_PLATFORM = {
 
 # :lang is interpolated by bouncer at runtime
 RELEASES_PATH_TEMPLATE = "/{ftp_product}/releases/{version}/\
-{update_folder}{ftp_platform}/:lang/{file}"
+{ftp_platform}/:lang/{file}"
 
 
 CONFIG_PER_BOUNCER_PRODUCT = {
-    "complete-mar": {
-        "name_postfix": "-Complete",
-        "path_template": RELEASES_PATH_TEMPLATE,
-        "file_names": {
-            "default": "{product}-{version}.complete.mar",
-        },
-    },
     "installer": {
         "path_template": RELEASES_PATH_TEMPLATE,
         "file_names": {
             "linux64": "{product}-{version}.tar.xz",
             "linux64-aarch64": "{product}-{version}.tar.xz",
-        },
-    },
-    "partial-mar": {
-        "name_postfix": "-Partial-{previous_version}",
-        "path_template": RELEASES_PATH_TEMPLATE,
-        "file_names": {
-            "default": "{product}-{previous_version}-{version}.partial.mar",
         },
     },
     "langpack": {
@@ -91,55 +76,19 @@ Job deleted.'.format(job["name"])
 
 
 def craft_bouncer_entries(config, job):
-    release_config = get_release_config(config)
-
+    version = get_release_config(config)["version"]
     product = job["shipping-product"]
-    bouncer_platforms = job["bouncer-platforms"]
-
-    current_version = release_config["version"]
-    current_build_number = release_config["build_number"]
-
-    bouncer_products = job["bouncer-products"]
-    previous_versions_string = release_config.get("partial_versions", None)
-    if previous_versions_string:
-        previous_versions = previous_versions_string.split(", ")
-    else:
-        logger.warning(
-            'No partials defined! Bouncer submission task won\'t send any \
-partial-related entry for "{}"'.format(job["name"])
-        )
-        bouncer_products = [
-            bouncer_product
-            for bouncer_product in bouncer_products
-            if "partial" not in bouncer_product
-        ]
-        previous_versions = [None]
-
-    project = config.params["project"]
-
     return {
-        craft_bouncer_product_name(
-            product,
-            bouncer_product,
-            current_version,
-            current_build_number,
-            previous_version,
-        ): {
+        craft_bouncer_product_name(product, bouncer_product, version): {
             "options": {
                 "add_locales": True,
-                "ssl_only": craft_ssl_only(bouncer_product, project),
+                "ssl_only": craft_ssl_only(bouncer_product, config.params["project"]),
             },
             "paths_per_bouncer_platform": craft_paths_per_bouncer_platform(
-                product,
-                bouncer_product,
-                bouncer_platforms,
-                current_version,
-                current_build_number,
-                previous_version,
+                product, bouncer_product, job["bouncer-platforms"], version
             ),
         }
-        for bouncer_product in bouncer_products
-        for previous_version in previous_versions
+        for bouncer_product in job["bouncer-products"]
     }
 
 
@@ -148,8 +97,6 @@ def craft_paths_per_bouncer_platform(
     bouncer_product,
     bouncer_platforms,
     current_version,
-    current_build_number,
-    previous_version=None,
 ):
     paths_per_bouncer_platform = {}
     for bouncer_platform in bouncer_platforms:
@@ -168,15 +115,12 @@ def craft_paths_per_bouncer_platform(
             product=file_name_product,
             pretty_product=file_name_product.capitalize(),
             version=current_version,
-            previous_version=split_build_data(previous_version)[0],
         )
 
         path_template = CONFIG_PER_BOUNCER_PRODUCT[bouncer_product]["path_template"]
         file_relative_location = path_template.format(
             ftp_product=_craft_ftp_product(product),
             version=current_version,
-            build_number=current_build_number,
-            update_folder="update/" if "-mar" in bouncer_product else "",
             ftp_platform=FTP_PLATFORMS_PER_BOUNCER_PLATFORM[bouncer_platform],
             file=file_name,
         )
@@ -194,37 +138,8 @@ def _craft_filename_product(product):
     return "firefox" if product == "devedition" else product
 
 
-@attr.s
-class InvalidSubstitution:
-    error = attr.ib(type=str)
-
-    def __str__(self):
-        raise Exception("Partial is being processed, but no previous version defined.")
-
-
-def craft_bouncer_product_name(
-    product,
-    bouncer_product,
-    current_version,
-    current_build_number=None,
-    previous_version=None,
-):
-    if previous_version is None:
-        previous_version = previous_build = InvalidSubstitution(
-            "Partial is being processed, but no previous version defined."
-        )
-    else:
-        previous_version, previous_build = split_build_data(previous_version)
-    postfix = (
-        CONFIG_PER_BOUNCER_PRODUCT[bouncer_product]
-        .get("name_postfix", "")
-        .format(
-            build_number=current_build_number,
-            previous_version=previous_version,
-            previous_build=previous_build,
-        )
-    )
-
+def craft_bouncer_product_name(product, bouncer_product, current_version):
+    postfix = CONFIG_PER_BOUNCER_PRODUCT[bouncer_product].get("name_postfix", "")
     return f"{product.capitalize()}-{current_version}{postfix}"
 
 
@@ -233,14 +148,4 @@ def craft_ssl_only(bouncer_product, project):
     if "-esr" in project and bouncer_product == "installer":
         return True
 
-    return bouncer_product not in (
-        "complete-mar",
-        "installer",
-        "partial-mar",
-    )
-
-
-def split_build_data(version):
-    if version and "build" in version:
-        return version.split("build")
-    return version, InvalidSubstitution("k")
+    return bouncer_product != "installer"

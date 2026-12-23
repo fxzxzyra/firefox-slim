@@ -66,12 +66,10 @@ task. These kinds include `build-signing` and `l10n-signing`.
 
 **Build repackage signing**: Once we take the signed internals and package them
 (known as a `repackage`), certain formats require a signed external package.
-If we have created an update MAR file from the signed internals, the MAR
-file will also need to be signed. These kinds include `repackage-signing`,
-and `release-partner-repack-repackage-signing`.
+These kinds include `repackage-rpm-signing` and
+`release-partner-repack-repackage-signing`.
 
-`release-source-signing` and `partials-signing` sign the release source tarball
-and partial update MARs.
+`release-source-signing` signs the release source tarball.
 
 **Mac signing and notarization**: For mac, we have `*-mac-signing`, which signs the app, `*-mac-notarization` submits to Apple and staples the resulting ticket to the binaries.
 
@@ -107,12 +105,8 @@ It returns a signed individual binary or zipfile with signed internals, dependin
 on the input. This format includes `gcp_prod_autograph_authenticode_202412`,
 and `gcp_prod_autograph_authenticode_202412_stub`.
 
-`mar` signing signs our update files (Mozilla ARchive). `mar_sha384` is
-the same, but with a different hashing algorithm.
-
 `gcp_prod_autograph_widevine` is also video-related; see the
-[widevine site]. We sign specific files inside the package and rebuild the
-`precomplete` file that we use for updates.
+[widevine site]. We sign specific files inside the package.
 
 ## Cert levels
 

@@ -56,9 +56,6 @@ class UnpackFinder(BaseFinder):
         jars = set()
 
         for p, f in self._finder.find("*"):
-            # Skip the precomplete file, which is generated at packaging time.
-            if p == "precomplete":
-                continue
             base = mozpath.dirname(p)
             # If the file matches the omnijar pattern, it is an omnijar.
             # All the files it contains go in the directory containing the full

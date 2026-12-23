@@ -10,8 +10,6 @@ directory.
 import json
 import os
 
-from createprecomplete import generate_precomplete
-
 import mozpack.path as mozpath
 from mozpack.chrome.manifest import (
     Manifest,
@@ -300,4 +298,3 @@ def repack(
     with errors.accumulate():
         _repack(app_finder, l10n_finder, copier, formatter, non_chrome)
     copier.copy(source, skip_if_older=False)
-    generate_precomplete(source)

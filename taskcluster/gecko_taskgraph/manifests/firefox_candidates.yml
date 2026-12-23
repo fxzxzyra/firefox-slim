@@ -33,9 +33,6 @@
 # `not_for_locales`       -- filtering option to avoid associating an artifact if it matches any given locale
 # `not_for_platforms`     -- filtering option to avoid associating an artifact with a specific platform
 # `only_for_platforms`    -- filtering option to exclusively include the association of an artifact for a specific platform
-# `partials_only`         -- filtering option to avoid associating an artifact unless this flag is present
-# `update_balrog_manifest`-- flag needed downstream in beetmover jobs to reckon the balrog manifest
-# `from_buildid`          -- flag needed downstream in beetmover jobs to reckon the balrog manifest
 
 bucket_paths:
     by-platform:
@@ -48,9 +45,6 @@ default_locales:
 tasktype_map:
     build: build
     signing: signing
-    mar-signing: signing
-    partials-signing: signing
-    repackage: repackage
     repackage-deb: repackage
     repackage-deb-l10n: repackage
     repackage-rpm: repackage
@@ -252,41 +246,6 @@ mapping:
         checksums_path: ${path_platform}/deb-l10n/${locale}.deb
         destinations:
             - ${version}-candidates/build${build_number}/${path_platform}/deb-l10n
-        update_balrog_manifest: false
-        expiry: "1 year"
-    mar:
-        <<: *default
-        description: "Alongside `mbsdiff`, a tool used to generate partials"
-        locale_prefix: ''
-        source_path_modifier: 'host/bin'
-        pretty_name: ${tools_platform}/mar
-        checksums_path: mar-tools/${tools_platform}/mar
-        not_for_platforms:
-            - win32-shippable
-            - win64-shippable
-            - win64-aarch64-shippable
-            - win32-devedition
-            - win64-devedition
-            - win64-aarch64-devedition
-        destinations:
-            - ${version}-candidates/build${build_number}/mar-tools
-        expiry: "1 year"
-    mbsdiff:
-        <<: *default
-        description: "Alongside `mar`, a tool used to generate partials"
-        locale_prefix: ''
-        source_path_modifier: 'host/bin'
-        pretty_name: ${tools_platform}/mbsdiff
-        checksums_path: mar-tools/${tools_platform}/mbsdiff
-        not_for_platforms:
-            - win32-shippable
-            - win64-shippable
-            - win64-aarch64-shippable
-            - win32-devedition
-            - win64-devedition
-            - win64-aarch64-devedition
-        destinations:
-            - ${version}-candidates/build${build_number}/mar-tools
         expiry: "1 year"
     target.tar.xz:
         <<: *default
@@ -332,18 +291,6 @@ mapping:
         pretty_name: firefox-${version}.zip
         checksums_path: ${path_platform}/${locale}/firefox-${version}.zip
         expiry: "1 year"
-    target.complete.mar:
-        <<: *default
-        description: "Complete MAR to serve as updates"
-        all_locales: true
-        from:
-            - mar-signing
-        pretty_name: firefox-${version}.complete.mar
-        checksums_path: update/${path_platform}/${locale}/firefox-${version}.complete.mar
-        update_balrog_manifest: true
-        destinations:
-            - ${version}-candidates/build${build_number}/update/${path_platform}
-        expiry: "1 year"
     target.deb:
         <<: *default
         description: "Firefox as a .deb package"
@@ -356,7 +303,6 @@ mapping:
         checksums_path: ${path_platform}/${locale}/firefox-${version}.deb
         from:
             - repackage-deb
-        update_balrog_manifest: false
         expiry: "1 year"
     RPM-KEY:
         <<: *default
@@ -388,7 +334,6 @@ mapping:
             - repackage-rpm-signing
         destinations:
             - ${version}-candidates/build${build_number}/${path_platform}/rpm
-        update_balrog_manifest: false
         expiry: "1 year"
     langpack-${locale}.noarch.rpm:
         <<: *default
@@ -407,19 +352,4 @@ mapping:
         checksums_path: ${path_platform}/rpm/firefox-l10n-${locale}-${version}.noarch.rpm
         destinations:
             - ${version}-candidates/build${build_number}/${path_platform}/rpm
-        update_balrog_manifest: false
-        expiry: "1 year"
-    ${partial}:
-        <<: *default
-        description: "Partials MAR files to serve as updates"
-        all_locales: true
-        from:
-            - partials-signing
-        partials_only: true
-        pretty_name: firefox-${previous_version}-${version}.partial.mar
-        checksums_path: update/${path_platform}/${locale}/firefox-${previous_version}-${version}.partial.mar
-        update_balrog_manifest: true
-        from_buildid: ${from_buildid}
-        destinations:
-            - ${version}-candidates/build${build_number}/update/${path_platform}
         expiry: "1 year"
