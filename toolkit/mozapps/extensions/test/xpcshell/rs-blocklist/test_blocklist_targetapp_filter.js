@@ -33,9 +33,9 @@ function run_test() {
   );
   // This will initialize the remote settings clients for blocklists,
   // with their specific options etc.
-  BlocklistPrivate.ExtensionBlocklistRS.ensureInitialized();
+  BlocklistPrivate.GfxBlocklistRS._ensureInitialized();
   // Obtain one of the instantiated client for our tests.
-  client = RemoteSettings("addons", { bucketName: "blocklists" });
+  client = RemoteSettings("gfx", { bucketName: "blocklists" });
 
   run_next_test();
 }

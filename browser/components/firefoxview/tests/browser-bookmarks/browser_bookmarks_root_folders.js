@@ -89,12 +89,12 @@ function checkPlaceUrlForBookmark(bookmark, expectedTargetGuid) {
 }
 
 const editItem = document.getElementById(
-  "sidebar-bookmarks-context-edit-bookmark"
+  "firefoxview-bookmarks-context-edit-bookmark"
 );
 const deleteItem = document.getElementById(
-  "sidebar-bookmarks-context-delete-bookmark"
+  "firefoxview-bookmarks-context-delete-bookmark"
 );
-const cutItem = document.getElementById("sidebar-bookmarks-context-cut");
+const cutItem = document.getElementById("firefoxview-bookmarks-context-cut");
 
 add_task(async function test_destructive_actions_disabled_for_root_folders() {
   const { component } = await showBookmarks(window);
@@ -104,7 +104,9 @@ add_task(async function test_destructive_actions_disabled_for_root_folders() {
   );
   const summary = toolbarFolder.querySelector("summary");
 
-  const contextMenu = document.getElementById("sidebar-bookmarks-context-menu");
+  const contextMenu = document.getElementById(
+    "firefoxview-bookmarks-context-menu"
+  );
   await openAndWaitForContextMenu(contextMenu, summary);
 
   Assert.ok(
@@ -131,7 +133,9 @@ add_task(async function test_destructive_actions_enabled_for_normal_folders() {
   );
   const summary = innerFolder.querySelector("summary");
 
-  const contextMenu = document.getElementById("sidebar-bookmarks-context-menu");
+  const contextMenu = document.getElementById(
+    "firefoxview-bookmarks-context-menu"
+  );
   await openAndWaitForContextMenu(contextMenu, summary);
 
   Assert.ok(!editItem.disabled, "Edit is enabled on a non-root folder.");
@@ -226,7 +230,7 @@ add_task(async function test_copy_paste_root_creates_symbolic_link() {
   info("Copy the Bookmarks Toolbar via the context menu.");
   await activateContextMenuItem(
     toolbarFolderHeader,
-    "sidebar-bookmarks-context-copy"
+    "firefoxview-bookmarks-context-copy"
   );
 
   info("Paste into the Menu folder via the context menu.");
@@ -242,7 +246,7 @@ add_task(async function test_copy_paste_root_creates_symbolic_link() {
   );
   await activateContextMenuItem(
     firstMenuBookmark,
-    "sidebar-bookmarks-context-paste"
+    "firefoxview-bookmarks-context-paste"
   );
   const [{ guid }] = await promiseAdded;
 

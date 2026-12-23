@@ -956,7 +956,7 @@ const menuTracker = {
     "placesContext",
     "menu_ToolsPopup",
     "tabContextMenu",
-    "sidebar-bookmarks-context-menu",
+    "firefoxview-bookmarks-context-menu",
   ],
 
   register() {
@@ -1011,7 +1011,7 @@ const menuTracker = {
         onBookmark: true,
       });
     }
-    if (menu.id === "sidebar-bookmarks-context-menu") {
+    if (menu.id === "firefoxview-bookmarks-context-menu") {
       const trigger = menu.bookmarkContext?.node;
       if (!trigger?.bookmarkGuid) {
         return;

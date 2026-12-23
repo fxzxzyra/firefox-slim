@@ -32,6 +32,7 @@ browser.jar:
     content/browser/firefoxview/opentabs-tab-row.css
     content/browser/firefoxview/recentlyclosed.mjs
     content/browser/firefoxview/viewpage.mjs
+    content/browser/firefoxview/history-empty-nova.svg (content/history-empty-nova.svg)
     content/browser/firefoxview/history-empty.svg (content/history-empty.svg)
     content/browser/firefoxview/view-recentlyclosed.svg (content/view-recentlyclosed.svg)
     content/browser/firefoxview/tree-list.css

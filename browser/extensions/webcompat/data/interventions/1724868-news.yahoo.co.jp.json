@@ -8,13 +8,6 @@
   },
   "interventions": [
     {
-      "platforms": ["android"],
-      "content_scripts": {
-        "all_frames": true,
-        "js": ["use_chrome_useragent.js", "define_userAgentData.js"]
-      }
-    },
-    {
       "platforms": ["linux"],
       "content_scripts": {
         "all_frames": true,

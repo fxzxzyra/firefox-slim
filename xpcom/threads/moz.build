@@ -45,7 +45,6 @@ EXPORTS.mozilla += [
     "AbstractThread.h",
     "BlockingResourceBase.h",
     "CondVar.h",
-    "CPUUsageWatcher.h",
     "DataMutex.h",
     "DeadlockDetector.h",
     "DelayedRunnable.h",
@@ -96,7 +95,6 @@ SOURCES += ["TimerThreadMonitor_posix.cpp"]
 UNIFIED_SOURCES += [
     "AbstractThread.cpp",
     "BlockingResourceBase.cpp",
-    "CPUUsageWatcher.cpp",
     "DelayedRunnable.cpp",
     "EventQueue.cpp",
     "InputTaskManager.cpp",

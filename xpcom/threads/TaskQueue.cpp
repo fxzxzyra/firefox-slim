@@ -6,6 +6,7 @@
 
 #include "mozilla/FlowMarkers.h"
 #include "mozilla/ProfilerRunnable.h"
+#include "mozilla/Try.h"
 #include "nsIEventTarget.h"
 #include "nsITargetShutdownTask.h"
 #include "nsQueryObject.h"

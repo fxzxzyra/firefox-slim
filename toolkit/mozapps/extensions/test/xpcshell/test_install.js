@@ -159,7 +159,7 @@ add_task(async function test_install_file() {
     install,
     sourceURI: uri,
   });
-  notEqual(addon.syncGUID, null);
+
   equal(
     addon.getResourceURI("manifest.json").spec,
     `jar:${uri.spec}!/manifest.json`
@@ -211,9 +211,6 @@ add_task(async function test_install_file() {
     foreignInstall: false,
     sourceURI: Services.io.newFileURI(XPIS.test_install1),
   });
-
-  notEqual(a1.syncGUID, null);
-  Assert.greaterOrEqual(a1.syncGUID.length, 9);
 
   ok(isExtensionInBootstrappedList(profileDir, a1.id));
   ok(XPIS.test_install1.exists());
@@ -311,7 +308,6 @@ add_task(async function test_install_url() {
     name: "Test 2",
     sourceURI: Services.io.newURI(url),
   });
-  notEqual(a2.syncGUID, null);
 
   ok(isExtensionInBootstrappedList(profileDir, a2.id));
   ok(XPIS.test_install2_1.exists());
@@ -493,7 +489,6 @@ add_task(async function test_install_compat_update() {
     isActive: true,
     appDisabled: false,
   });
-  notEqual(a3.syncGUID, null);
 
   ok(isExtensionInBootstrappedList(profileDir, a3.id));
 
@@ -534,7 +529,6 @@ add_task(async function test_compat_update_local() {
     isActive: true,
     appDisabled: false,
   });
-  notEqual(a3.syncGUID, null);
 
   ok(isExtensionInBootstrappedList(profileDir, a3.id));
 

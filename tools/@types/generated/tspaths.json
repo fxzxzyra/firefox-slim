@@ -5440,9 +5440,6 @@
       "resource://gre/modules/ResetProfile.sys.mjs": [
         "../../../toolkit/modules/ResetProfile.sys.mjs"
       ],
-      "resource://gre/modules/RosettaUtils.sys.mjs": [
-        "../../../toolkit/modules/RosettaUtils.sys.mjs"
-      ],
       "resource://gre/modules/RustSharedRemoteSettingsService.sys.mjs": [
         "../../../toolkit/modules/RustSharedRemoteSettingsService.sys.mjs"
       ],

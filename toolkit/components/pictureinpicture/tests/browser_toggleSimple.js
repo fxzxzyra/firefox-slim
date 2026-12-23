@@ -16,3 +16,27 @@ add_task(async () => {
     "no-controls": { canToggle: true },
   });
 });
+
+add_task(async function test_mobile_user_agent_keeps_picture_in_picture() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["general.appversion.override", "5.0 (Android)"]],
+  });
+  try {
+    await testToggle(
+      TEST_PAGE,
+      { "no-controls": { canToggle: true } },
+      async browser => {
+        await SpecialPowers.spawn(browser, [], () => {
+          // Read in the page realm so the system caller does not bypass the override.
+          const appVersion = content.eval("navigator.appVersion");
+          Assert.ok(
+            appVersion.includes("Android"),
+            "The page uses the mobile appVersion override"
+          );
+        });
+      }
+    );
+  } finally {
+    await SpecialPowers.popPrefEnv();
+  }
+});

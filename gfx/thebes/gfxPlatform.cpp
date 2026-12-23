@@ -808,10 +808,8 @@ void gfxPlatform::Init() {
         false);
     // WebGL prefs
     forcedPrefs.AppendPrintf(
-        "-W%d%d%d%d%d%d%d", StaticPrefs::webgl_angle_force_d3d11(),
-        StaticPrefs::webgl_angle_force_warp(), StaticPrefs::webgl_disabled(),
-        StaticPrefs::webgl_disable_angle(), false,
-        StaticPrefs::webgl_force_enabled(), StaticPrefs::webgl_msaa_force());
+        "-W%d%d%d%d%d%d%d", false, false, StaticPrefs::webgl_disabled(), true,
+        false, StaticPrefs::webgl_force_enabled(), StaticPrefs::webgl_msaa_force());
     // Prefs that don't fit into any of the other sections
     forcedPrefs.AppendPrintf("-T%d) ", StaticPrefs::gfx_canvas_accelerated());
     ScopedGfxFeatureReporter::AppNote(forcedPrefs);

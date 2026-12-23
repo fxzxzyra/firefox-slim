@@ -920,10 +920,6 @@ partial namespace ChromeUtils {
                                      nsIRFPTargetSetIDL? overriddenFingerprintingSettings,
                                      optional boolean isPBM);
 
-  // Equivalent to pressing the home button. Exclusively for testing.
-  [ChromeOnly]
-  undefined androidMoveTaskToBack();
-
   [Throws]
   ContentSecurityPolicy createCSPFromHeader(DOMString header, URI selfURI, Principal loadingPrincipal);
 

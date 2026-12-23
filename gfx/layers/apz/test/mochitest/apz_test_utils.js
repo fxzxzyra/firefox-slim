@@ -1161,16 +1161,10 @@ function waitForScrollEvent(target) {
   });
 }
 
-// This is another variant of promiseApzFlushedRepaints.
-// We need this function because, unfortunately, there is no easy way to use
-// paint_listeners.js' functions and apz_test_utils.js' functions in popup
-// contents opened by extensions either as scripts in the popup contents or
-// scripts inside SpecialPowers.spawn because we can't use privileged functions
-// in the popup contents' script, we can't use functions basically as it as in
-// the sandboxed context either.
-async function promiseApzFlushedRepaintsInPopup(popup) {
+// Flush paints and APZ repaints in content through SpecialPowers.spawn.
+async function promiseApzFlushedRepaintsInContent(browserContext) {
   // Flush APZ repaints and waits for MozAfterPaint.
-  await SpecialPowers.spawn(popup, [], async () => {
+  await SpecialPowers.spawn(browserContext, [], async () => {
     const utils = SpecialPowers.getDOMWindowUtils(content.window);
 
     async function promiseAllPaintsDone() {

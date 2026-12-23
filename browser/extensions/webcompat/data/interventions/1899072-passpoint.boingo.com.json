@@ -8,10 +8,6 @@
   },
   "interventions": [
     {
-      "platforms": ["android"],
-      "ua_string": ["Chrome_with_FxQuantum", "mimic_Android_Hotspot2_device"]
-    },
-    {
       "platforms": ["linux", "mac"],
       "ua_string": ["add_Safari"]
     }

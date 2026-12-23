@@ -340,7 +340,7 @@ class RecentlyClosedTabsInView extends ViewPage {
       };
     }
     let asset = nova
-      ? "chrome://browser/skin/sidebar/kit-page-history.svg"
+      ? "chrome://browser/content/firefoxview/history-empty-nova.svg"
       : "chrome://browser/content/firefoxview/history-empty.svg";
     return html`
       <fxview-empty-state

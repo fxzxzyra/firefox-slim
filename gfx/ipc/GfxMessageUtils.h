@@ -7,7 +7,6 @@
 
 #include <stdint.h>
 
-#include "DriverCrashGuard.h"
 #include "FilterSupport.h"
 #include "ImageTypes.h"
 #include "MediaCodecsSupport.h"
@@ -86,13 +85,6 @@ struct ParamTraits<gfxRect> {
     aResult->SetRect(x, y, w, h);
     return retVal;
   }
-};
-
-template <>
-struct ParamTraits<mozilla::gfx::CrashGuardType>
-    : public ContiguousEnumSerializer<mozilla::gfx::CrashGuardType,
-                                      mozilla::gfx::CrashGuardType::D3D11Layers,
-                                      mozilla::gfx::CrashGuardType::NUM_TYPES> {
 };
 
 struct gfxContentTypeValidator {

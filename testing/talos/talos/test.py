@@ -518,13 +518,6 @@ class tart(PageloaderTest):
     tpmozafterpaint = False
     gecko_profile_interval = 10
     win_counters = linux_counters = mac_counters = None
-    """
-    ASAP mode
-    The recording API is broken with OMTC before ~2013-11-27
-    After ~2013-11-27, disabling OMTC will also implicitly disable
-    OGL HW composition to disable OMTC with older firefox builds, also
-    set 'layers.offmainthreadcomposition.enabled': False
-    """
     preferences = {
         "layout.frame_rate": 0,
         "docshell.event_starvation_delay_hint": 1,

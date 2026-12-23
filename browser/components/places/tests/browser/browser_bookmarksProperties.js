@@ -388,7 +388,7 @@ async function openPropertiesDialog(test) {
       activateManagementBookmarkMenuItem(
         component,
         row,
-        "sidebar-bookmarks-context-edit-bookmark"
+        "firefoxview-bookmarks-context-edit-bookmark"
       );
   } else {
     openDialog = () =>

@@ -451,37 +451,6 @@
       return this._active;
     }
 
-    applyFilter(filterString, folderRestrict, includeHidden) {
-      // preserve grouping
-      var queryNode = PlacesUtils.asQuery(this.result.root);
-      var options = queryNode.queryOptions.clone();
-
-      // Make sure we're getting uri results.
-      // We do not yet support searching into grouped queries or into
-      // tag containers, so we must fall to the default case.
-      if (
-        PlacesUtils.nodeIsHistoryContainer(queryNode) ||
-        PlacesUtils.nodeIsTagQuery(queryNode) ||
-        options.resultType == options.RESULTS_AS_TAGS_ROOT ||
-        options.resultType == options.RESULTS_AS_ROOTS_QUERY
-      ) {
-        options.resultType = options.RESULTS_AS_URI;
-      }
-
-      var query = PlacesUtils.history.getNewQuery();
-      query.searchTerms = filterString;
-
-      if (folderRestrict) {
-        query.setParents(folderRestrict);
-        options.queryType = options.QUERY_TYPE_BOOKMARKS;
-        Glean.sidebar.search.bookmarks.add(1);
-      }
-
-      options.includeHidden = !!includeHidden;
-
-      this.load(query, options);
-    }
-
     load(query, options) {
       let result = PlacesUtils.history.executeQuery(query, options);
 

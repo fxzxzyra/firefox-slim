@@ -82,14 +82,13 @@ const KEY_APP_BUILTINS = "app-builtin";
 const KEY_APP_SYSTEM_LOCAL = "app-system-local";
 const KEY_APP_SYSTEM_SHARE = "app-system-share";
 const KEY_APP_GLOBAL = "app-global";
-const KEY_APP_PROFILE = "app-profile";
+
 const KEY_APP_TEMPORARY = "app-temporary";
 
 const DEFAULT_THEME_ID = "default-theme@mozilla.org";
 
 // Properties to cache and reload when an addon installation is pending
 const PENDING_INSTALL_METADATA = [
-  "syncGUID",
   "targetApplications",
   "userDisabled",
   "softDisabled",
@@ -105,7 +104,6 @@ const PENDING_INSTALL_METADATA = [
 // Properties to save in JSON file
 const PROP_JSON_FIELDS = [
   "id",
-  "syncGUID",
   "version",
   "type",
   "loader",
@@ -1147,19 +1145,6 @@ export class AddonWrapper {
     ]);
   }
 
-  set syncGUID(val) {
-    let addon = addonFor(this);
-    if (addon.syncGUID == val) {
-      return;
-    }
-
-    if (addon.inDatabase) {
-      XPIDatabase.setAddonSyncGUID(addon, val);
-    }
-
-    addon.syncGUID = val;
-  }
-
   get install() {
     let addon = addonFor(this);
     if (!("_install" in addon) || !addon._install) {
@@ -1386,13 +1371,6 @@ export class AddonWrapper {
     return addonFor(this).location.isBuiltin;
   }
 
-  // Returns true if Firefox Sync should sync this addon. Only addons
-  // in the profile install location are considered syncable.
-  get isSyncable() {
-    let addon = addonFor(this);
-    return addon.location.name == KEY_APP_PROFILE;
-  }
-
   /**
    * Required permissions that extension has access to based on its manifest.
    * In mv3 this doesn't include host_permissions.
@@ -1572,7 +1550,6 @@ function defineAddonWrapperProperty(name, getter) {
 
 [
   "id",
-  "syncGUID",
   "version",
   "type",
   "isWebExtension",
@@ -2598,18 +2575,6 @@ export const XPIDatabase = {
   },
 
   /**
-   * Obtain an Addon having the specified Sync GUID.
-   *
-   * @param {string} aGUID
-   *        String GUID of add-on to retrieve
-   * @returns {Addon?}
-   */
-  async getAddonBySyncGUID(aGUID) {
-    let addon = await this.getAddon(aAddon => aAddon.syncGUID == aGUID);
-    return addon ? addon.wrapper : null;
-  },
-
-  /**
    * Called to get Addons of a particular type.
    *
    * @param {Array<string>?} aTypes
@@ -2811,7 +2776,6 @@ export const XPIDatabase = {
    */
   updateAddonMetadata(aOldAddon, aNewAddon, aPath) {
     this.removeAddonMetadata(aOldAddon);
-    aNewAddon.syncGUID = aOldAddon.syncGUID;
     aNewAddon.installDate = aOldAddon.installDate;
     aNewAddon.applyBackgroundUpdates = aOldAddon.applyBackgroundUpdates;
     aNewAddon.foreignInstall = aOldAddon.foreignInstall;
@@ -2913,36 +2877,6 @@ export const XPIDatabase = {
     for (let key in aProperties) {
       aAddon[key] = aProperties[key];
     }
-    this.saveChanges();
-  },
-
-  /**
-   * Synchronously sets the Sync GUID for an add-on.
-   * Only called when the database is already loaded.
-   *
-   * @param {AddonInternal} aAddon
-   *        The AddonInternal being updated
-   * @param {string} aGUID
-   *        GUID string to set the value to
-   * @throws if another addon already has the specified GUID
-   */
-  setAddonSyncGUID(aAddon, aGUID) {
-    // Need to make sure no other addon has this GUID
-    function excludeSyncGUID(otherAddon) {
-      return otherAddon._key != aAddon._key && otherAddon.syncGUID == aGUID;
-    }
-    let otherAddon = _findAddon(this.addonDB, excludeSyncGUID);
-    if (otherAddon) {
-      throw new Error(
-        "Addon sync GUID conflict for addon " +
-          aAddon._key +
-          ": " +
-          otherAddon._key +
-          " already has GUID " +
-          aGUID
-      );
-    }
-    aAddon.syncGUID = aGUID;
     this.saveChanges();
   },
 
@@ -3585,7 +3519,6 @@ export const XPIDatabaseReconcile = {
       // Avoid re-reading these properties from manifest,
       // use existing addon instead.
       let remove = [
-        "syncGUID",
         "foreignInstall",
         "visible",
         "active",

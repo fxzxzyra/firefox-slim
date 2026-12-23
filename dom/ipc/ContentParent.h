@@ -5,7 +5,6 @@
 #ifndef mozilla_dom_ContentParent_h
 #define mozilla_dom_ContentParent_h
 
-#include "DriverCrashGuard.h"
 #include "MainThreadUtils.h"
 #include "PermissionMessageUtils.h"
 #include "ProfileAdditionalInformation.h"
@@ -42,6 +41,7 @@
 #include "mozilla/ipc/GeckoChildProcessHost.h"
 #include "mozilla/ipc/InputStreamUtils.h"
 #include "mozilla/ipc/SharedMemoryHandle.h"
+#include "nsCOMPtr.h"
 #include "nsClassHashtable.h"
 #include "nsHashKeys.h"
 #include "nsIAsyncShutdown.h"
@@ -55,6 +55,7 @@
 #include "nsITransferable.h"
 #include "nsIUrlClassifierFeature.h"
 #include "nsRefPtrHashtable.h"
+#include "nsString.h"
 #include "nsTHashMap.h"
 #include "nsTHashSet.h"
 
@@ -1090,12 +1091,6 @@ class ContentParent final : public PContentParent,
 
   mozilla::ipc::IPCResult RecvGraphicsError(const nsACString& aError);
 
-  mozilla::ipc::IPCResult RecvBeginDriverCrashGuard(
-      const gfx::CrashGuardType& aGuardType, bool* aOutCrashed);
-
-  mozilla::ipc::IPCResult RecvEndDriverCrashGuard(
-      const gfx::CrashGuardType& aGuardType);
-
   mozilla::ipc::IPCResult RecvAddIdleObserver(const uint64_t& aObserverId,
                                               const uint32_t& aIdleTimeInS);
 
@@ -1558,7 +1553,6 @@ class ContentParent final : public PContentParent,
 
   RefPtr<RemoteWorkerDebuggerManagerParent> mRemoteWorkerDebuggerManagerActor;
 
-  UniquePtr<gfx::DriverCrashGuard> mDriverCrashGuard;
   UniquePtr<MemoryReportRequestHost> mMemoryReportRequest;
 
   RefPtr<glean::FOGTransportParent> mFOGTransportParentActor;

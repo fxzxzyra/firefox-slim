@@ -6,7 +6,6 @@
 #define mozilla_dom_BrowsingContext_h
 
 #include <tuple>
-#include "GVAutoplayRequestUtils.h"
 #include "Units.h"
 #include "mozilla/ErrorResult.h"
 #include "mozilla/HalScreenConfiguration.h"
@@ -211,13 +210,6 @@ struct EmbedderColorSchemes {
    * See also: nsWindowWatcher::ShouldOpenPopup.                               \
    */                                                                          \
   FIELD(IsPopupRequested, bool, {.mCanSet = CanSet::Unrestricted})             \
-  /* These field are used to store the states of autoplay media request on     \
-   * GeckoView only, and it would only be modified on the top level browsing   \
-   * context. */                                                               \
-  FIELD(GVAudibleAutoplayRequestStatus, GVAutoplayRequestStatus,               \
-        {.mCanSet = CanSet::Unrestricted})                                     \
-  FIELD(GVInaudibleAutoplayRequestStatus, GVAutoplayRequestStatus,             \
-        {.mCanSet = CanSet::Unrestricted})                                     \
   FIELD(ScreenHeightOverride, uint64_t, {.mCanSet = CanSet::Unrestricted})     \
   FIELD(ScreenWidthOverride, uint64_t, {.mCanSet = CanSet::Unrestricted})      \
   FIELD(HasScreenAreaOverride, bool, {.mCanSet = CanSet::Unrestricted})        \
@@ -972,8 +964,6 @@ class BrowsingContext : public nsILoadContext,
 
   void StartDelayedAutoplayMediaComponents();
 
-  [[nodiscard]] nsresult ResetGVAutoplayRequestStatus();
-
   /**
    * Information required to initialize a BrowsingContext in another process.
    * This object may be serialized over IPC.
@@ -1450,9 +1440,6 @@ class BrowsingContext : public nsILoadContext,
               ContentParent* aSource);
 
   void DidSet(FieldIndex<IDX_IsPopupSpam>);
-
-  void DidSet(FieldIndex<IDX_GVAudibleAutoplayRequestStatus>);
-  void DidSet(FieldIndex<IDX_GVInaudibleAutoplayRequestStatus>);
 
   void DidSet(FieldIndex<IDX_Loading>);
 

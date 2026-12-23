@@ -156,9 +156,6 @@ double VideoSink::PlaybackRate() const {
   return mAudioSink->PlaybackRate();
 }
 
-void VideoSink::EnsureHighResTimersOnOnlyIfPlaying() {
-}
-
 void VideoSink::SetPlaying(bool aPlaying, StopReason aReason) {
   AssertOwnerThread();
   VSINK_LOG_V(" playing ({}) -> ({})", mAudioSink->IsPlaying(), aPlaying);
@@ -196,8 +193,6 @@ void VideoSink::SetPlaying(bool aPlaying, StopReason aReason) {
     // full already.
     TryUpdateRenderedVideoFrames();
   }
-
-  EnsureHighResTimersOnOnlyIfPlaying();
 }
 
 nsresult VideoSink::Start(const media::TimeUnit& aStartTime,
@@ -262,8 +257,6 @@ void VideoSink::Stop(StopReason aReason) {
     mEndPromise = nullptr;
   }
   mVideoFrameEndTime = media::TimeUnit::Zero();
-
-  EnsureHighResTimersOnOnlyIfPlaying();
 }
 
 bool VideoSink::IsStarted() const {

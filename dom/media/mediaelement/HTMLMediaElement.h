@@ -359,14 +359,6 @@ class HTMLMediaElement : public nsGenericHTMLElement,
 
   void RunAutoplay();
 
-  // Start listening for async GV autoplay permission request results.
-  void StartObservingGVAutoplayIfNeeded();
-
-  // Stops listening for async GV autoplay permissions if observer exists.
-  void StopObservingGVAutoplayIfNeeded();
-
-  bool ShouldDelayPlayUntilGVAutoplayRequestResolved() const;
-
   // Check if the media element had crossorigin set when loading started
   bool ShouldCheckAllowOrigin();
 
@@ -917,7 +909,6 @@ class HTMLMediaElement : public nsGenericHTMLElement,
   class AudioChannelAgentCallback;
   class ChannelLoader;
   class ErrorSink;
-  class GVAutoplayObserver;
   class MediaElementTrackSource;
   class MediaLoadListener;
   class MediaStreamRenderer;
@@ -1473,10 +1464,6 @@ class HTMLMediaElement : public nsGenericHTMLElement,
   // front-end side to show blocking icon.
   void MaybeNotifyAutoplayBlocked();
 
-  // Dispatch event for video control when video gets blocked in order to show
-  // the click-to-play icon.
-  void DispatchBlockEventForVideoControl();
-
   // When playing state change, we have to notify MediaControl in the chrome
   // process in order to keep its playing state correct.
   void NotifyMediaControlPlaybackStateChanged();
@@ -1556,9 +1543,6 @@ class HTMLMediaElement : public nsGenericHTMLElement,
 
   // The currently selected video stream track.
   RefPtr<VideoStreamTrack> mSelectedVideoStreamTrack;
-
-  // Created in Init() and AfterSetAttr(), released in deconstructor
-  RefPtr<GVAutoplayObserver> mGVAutoplayObserver;
 
   const RefPtr<ShutdownObserver> mShutdownObserver;
 

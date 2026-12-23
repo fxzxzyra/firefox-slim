@@ -92,7 +92,7 @@ function bookmarkTreeContainsGuid(node, guid) {
 }
 
 /**
- * Assert that the given `browser.ui.interaction.sidebar_bookmarks` labeled
+ * Assert that the given `browser.ui.interaction.firefoxview_bookmarks` labeled
  * counter has the expected value.
  *
  * @param {string} label
@@ -102,9 +102,9 @@ function bookmarkTreeContainsGuid(node, guid) {
  */
 function assertLabeledCounterValue(label, value) {
   Assert.equal(
-    Glean.browserUiInteraction.sidebarBookmarks[label].testGetValue(),
+    Glean.browserUiInteraction.firefoxviewBookmarks[label].testGetValue(),
     value,
-    `sidebar_bookmarks["${label}"] should be ${value}`
+    `firefoxview_bookmarks["${label}"] should be ${value}`
   );
 }
 
@@ -196,7 +196,7 @@ add_task(async function test_open_commands() {
   const promiseNewTab = BrowserTestUtils.waitForNewTab(gBrowser);
   await activateContextMenuItem(
     row.mainEl,
-    "sidebar-bookmarks-context-open-in-tab"
+    "firefoxview-bookmarks-context-open-in-tab"
   );
   assertLabeledCounterValue("open_in_new_tab", 1);
   BrowserTestUtils.removeTab(await promiseNewTab);
@@ -204,7 +204,7 @@ add_task(async function test_open_commands() {
   const promiseWin = BrowserTestUtils.waitForNewWindow();
   await activateContextMenuItem(
     row.mainEl,
-    "sidebar-bookmarks-context-open-in-window"
+    "firefoxview-bookmarks-context-open-in-window"
   );
   assertLabeledCounterValue("open_in_new_window", 1);
   await BrowserTestUtils.closeWindow(await promiseWin);
@@ -212,14 +212,14 @@ add_task(async function test_open_commands() {
   const promisePrivateWin = BrowserTestUtils.waitForNewWindow();
   await activateContextMenuItem(
     row.mainEl,
-    "sidebar-bookmarks-context-open-in-private-window"
+    "firefoxview-bookmarks-context-open-in-private-window"
   );
   assertLabeledCounterValue("open_in_private_window", 1);
   await BrowserTestUtils.closeWindow(await promisePrivateWin);
 });
 
 add_task(async function test_edit_vs_rename_folder_cancelled() {
-  const { sidebarBookmarks } = Glean.browserUiInteraction;
+  const { firefoxviewBookmarks } = Glean.browserUiInteraction;
   const { component } = await showBookmarksWithTestFolder();
 
   info("Open the edit bookmark dialog and cancel it.");
@@ -231,11 +231,11 @@ add_task(async function test_edit_vs_rename_folder_cancelled() {
   );
   await activateContextMenuItem(
     row.mainEl,
-    "sidebar-bookmarks-context-edit-bookmark"
+    "firefoxview-bookmarks-context-edit-bookmark"
   );
   await dialogClosed;
   await TestUtils.waitForCondition(
-    () => sidebarBookmarks.edit_bookmark_cancelled.testGetValue() === 1,
+    () => firefoxviewBookmarks.edit_bookmark_cancelled.testGetValue() === 1,
     "edit_bookmark_cancelled recorded"
   );
   await SimpleTest.promiseFocus();
@@ -250,19 +250,20 @@ add_task(async function test_edit_vs_rename_folder_cancelled() {
   );
   await activateContextMenuItem(
     folderHeader,
-    "sidebar-bookmarks-context-edit-bookmark"
+    "firefoxview-bookmarks-context-edit-bookmark"
   );
   await dialogClosed;
   await TestUtils.waitForCondition(
     () =>
-      sidebarBookmarks.rename_bookmark_folder_cancelled.testGetValue() === 1,
+      firefoxviewBookmarks.rename_bookmark_folder_cancelled.testGetValue() ===
+      1,
     "rename_bookmark_folder_cancelled recorded"
   );
   await SimpleTest.promiseFocus();
 });
 
 add_task(async function test_edit_vs_rename_folder_confirmed() {
-  const { sidebarBookmarks } = Glean.browserUiInteraction;
+  const { firefoxviewBookmarks } = Glean.browserUiInteraction;
   const { component } = await showBookmarksWithTestFolder();
 
   info("Open the edit bookmark dialog and confirm it.");
@@ -280,11 +281,11 @@ add_task(async function test_edit_vs_rename_folder_confirmed() {
   const row = await getTestBookmarkRow(component);
   await activateContextMenuItem(
     row.mainEl,
-    "sidebar-bookmarks-context-edit-bookmark"
+    "firefoxview-bookmarks-context-edit-bookmark"
   );
   await dialogClosed;
   await TestUtils.waitForCondition(
-    () => sidebarBookmarks.edit_bookmark_confirmed.testGetValue() === 1,
+    () => firefoxviewBookmarks.edit_bookmark_confirmed.testGetValue() === 1,
     "edit_bookmark_confirmed recorded"
   );
   await SimpleTest.promiseFocus();
@@ -305,12 +306,13 @@ add_task(async function test_edit_vs_rename_folder_confirmed() {
   const folderHeader = testFolderEl.querySelector("summary");
   await activateContextMenuItem(
     folderHeader,
-    "sidebar-bookmarks-context-edit-bookmark"
+    "firefoxview-bookmarks-context-edit-bookmark"
   );
   await dialogClosed;
   await TestUtils.waitForCondition(
     () =>
-      sidebarBookmarks.rename_bookmark_folder_confirmed.testGetValue() === 1,
+      firefoxviewBookmarks.rename_bookmark_folder_confirmed.testGetValue() ===
+      1,
     "rename_bookmark_folder_confirmed recorded"
   );
   await SimpleTest.promiseFocus();
@@ -325,13 +327,13 @@ add_task(async function test_open_all_bookmarks() {
   const promiseNewTab = BrowserTestUtils.waitForNewTab(gBrowser);
   await activateContextMenuItem(
     folderHeader,
-    "sidebar-bookmarks-context-open-all-bookmarks"
+    "firefoxview-bookmarks-context-open-all-bookmarks"
   );
   await promiseNewTab;
 
   await TestUtils.waitForCondition(
     () =>
-      Glean.browserUiInteraction.sidebarBookmarks.open_all_bookmarks.testGetValue() ===
+      Glean.browserUiInteraction.firefoxviewBookmarks.open_all_bookmarks.testGetValue() ===
       1,
     "open_all_bookmarks recorded"
   );
@@ -344,10 +346,10 @@ add_task(async function test_container_tab() {
   const { component } = await showBookmarksWithTestFolder();
   const row = await getTestBookmarkRow(component);
   const containerMenu = document.getElementById(
-    "sidebar-bookmarks-context-open-in-container-tab"
+    "firefoxview-bookmarks-context-open-in-container-tab"
   );
   const containerPopup = document.getElementById(
-    "sidebar-bookmarks-context-container-tab-popup"
+    "firefoxview-bookmarks-context-container-tab-popup"
   );
 
   const promiseNewTab = BrowserTestUtils.waitForNewTab(gBrowser);
@@ -363,7 +365,7 @@ add_task(async function test_container_tab() {
   assertLabeledCounterValue("open_in_new_container_tab", 1);
   Assert.equal(
     Glean.containers.containerTabOpened.testGetValue().at(-1).extra.source,
-    "sidebar_bookmarks_context_menu",
+    "firefoxview_bookmarks_context_menu",
     "container_tab_opened reports the bookmarks sidebar source"
   );
   BrowserTestUtils.removeTab(await promiseNewTab);
@@ -374,7 +376,7 @@ add_task(async function test_copy_bookmark_url() {
   const row = await getTestBookmarkRow(component);
   await activateContextMenuItem(
     row.mainEl,
-    "sidebar-bookmarks-context-copy-link"
+    "firefoxview-bookmarks-context-copy-link"
   );
   assertLabeledCounterValue("copy_bookmark_url", 1);
 });
@@ -391,12 +393,12 @@ add_task(async function test_add_bookmark_and_folder_cancelled() {
   );
   await activateContextMenuItem(
     row.mainEl,
-    "sidebar-bookmarks-context-add-bookmark"
+    "firefoxview-bookmarks-context-add-bookmark"
   );
   await promiseDialog;
   await TestUtils.waitForCondition(
     () =>
-      Glean.browserUiInteraction.sidebarBookmarks.add_bookmark_cancelled.testGetValue() ===
+      Glean.browserUiInteraction.firefoxviewBookmarks.add_bookmark_cancelled.testGetValue() ===
       1,
     "add_bookmark_cancelled recorded"
   );
@@ -411,12 +413,12 @@ add_task(async function test_add_bookmark_and_folder_cancelled() {
   );
   await activateContextMenuItem(
     row.mainEl,
-    "sidebar-bookmarks-context-add-folder"
+    "firefoxview-bookmarks-context-add-folder"
   );
   await promiseDialog;
   await TestUtils.waitForCondition(
     () =>
-      Glean.browserUiInteraction.sidebarBookmarks.add_bookmark_folder_cancelled.testGetValue() ===
+      Glean.browserUiInteraction.firefoxviewBookmarks.add_bookmark_folder_cancelled.testGetValue() ===
       1,
     "add_bookmark_folder_cancelled recorded"
   );
@@ -444,12 +446,12 @@ add_task(async function test_add_bookmark_and_folder_confirmed() {
   );
   await activateContextMenuItem(
     row.mainEl,
-    "sidebar-bookmarks-context-add-bookmark"
+    "firefoxview-bookmarks-context-add-bookmark"
   );
   await promiseDialog;
   await TestUtils.waitForCondition(
     () =>
-      Glean.browserUiInteraction.sidebarBookmarks.add_bookmark_confirmed.testGetValue() ===
+      Glean.browserUiInteraction.firefoxviewBookmarks.add_bookmark_confirmed.testGetValue() ===
       1,
     "add_bookmark_confirmed recorded"
   );
@@ -470,12 +472,12 @@ add_task(async function test_add_bookmark_and_folder_confirmed() {
   );
   await activateContextMenuItem(
     row.mainEl,
-    "sidebar-bookmarks-context-add-folder"
+    "firefoxview-bookmarks-context-add-folder"
   );
   await promiseDialog;
   await TestUtils.waitForCondition(
     () =>
-      Glean.browserUiInteraction.sidebarBookmarks.add_bookmark_folder_confirmed.testGetValue() ===
+      Glean.browserUiInteraction.firefoxviewBookmarks.add_bookmark_folder_confirmed.testGetValue() ===
       1,
     "add_bookmark_folder_confirmed recorded"
   );
@@ -489,7 +491,7 @@ add_task(async function test_sort_by_name() {
   const folderHeader = testFolderEl.querySelector("summary");
   await activateContextMenuItem(
     folderHeader,
-    "sidebar-bookmarks-context-sort-by-name"
+    "firefoxview-bookmarks-context-sort-by-name"
   );
   assertLabeledCounterValue("sort_bookmarks_by_name", 1);
 });
@@ -501,7 +503,7 @@ add_task(async function test_add_separator() {
   const promiseAdded = PlacesTestUtils.waitForNotification("bookmark-added");
   await activateContextMenuItem(
     row.mainEl,
-    "sidebar-bookmarks-context-add-separator"
+    "firefoxview-bookmarks-context-add-separator"
   );
   assertLabeledCounterValue("add_separator", 1);
   const events = await promiseAdded;
@@ -535,7 +537,10 @@ add_task(async function test_cut_bookmark() {
     return tabList && [...tabList.rowEls].find(r => r.guid === cutTarget.guid);
   }, "Cut target bookmark is present.");
 
-  await activateContextMenuItem(row.mainEl, "sidebar-bookmarks-context-cut");
+  await activateContextMenuItem(
+    row.mainEl,
+    "firefoxview-bookmarks-context-cut"
+  );
   assertLabeledCounterValue("cut_bookmark", 1);
 
   await PlacesUtils.bookmarks.remove(cutTarget.guid);
@@ -552,7 +557,7 @@ add_task(async function test_search() {
     () => component.searchQuery === "mozilla"
   );
   Assert.greaterOrEqual(
-    Glean.browserUiInteraction.sidebarBookmarks.search.testGetValue(),
+    Glean.browserUiInteraction.firefoxviewBookmarks.search.testGetValue(),
     1,
     "Search counter was incremented"
   );
@@ -609,7 +614,7 @@ add_task(async function test_bookmarks_link_glean_probe() {
   await loaded;
 
   Assert.equal(
-    Glean.sidebar.link.bookmarks.testGetValue(),
+    Glean.browserUiInteraction.firefoxviewBookmarks.open_bookmark.testGetValue(),
     1,
     "One bookmark link click was recorded."
   );

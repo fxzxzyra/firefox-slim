@@ -21,7 +21,6 @@ const INTL_LOCALES_CHANGED = "intl:app-locales-changed";
 const XPIPROVIDER_BLOCKLIST_ATTENTION_UPDATED =
   "xpi-provider:blocklist-attention-updated";
 
-const PREF_BLOCKLIST_PINGCOUNTVERSION = "extensions.blocklist.pingCountVersion";
 const PREF_EM_UPDATE_ENABLED = "extensions.update.enabled";
 const PREF_EM_LAST_APP_VERSION = "extensions.lastAppVersion";
 const PREF_EM_LAST_PLATFORM_VERSION = "extensions.lastPlatformVersion";
@@ -680,10 +679,6 @@ var AddonManagerInternal = {
         Services.prefs.setCharPref(
           PREF_EM_LAST_PLATFORM_VERSION,
           Services.appinfo.platformVersion
-        );
-        Services.prefs.setIntPref(
-          PREF_BLOCKLIST_PINGCOUNTVERSION,
-          appChanged === undefined ? 0 : -1
         );
       }
 
@@ -2978,45 +2973,6 @@ var AddonManagerInternal = {
   },
 
   /**
-   * Asynchronously get an add-on with a specific Sync GUID.
-   *
-   * @param  aGUID
-   *         String GUID of add-on to retrieve
-   * @throws if the aGUID argument is not specified
-   */
-  getAddonBySyncGUID(aGUID) {
-    if (!gStarted) {
-      throw Components.Exception(
-        "AddonManager is not initialized",
-        Cr.NS_ERROR_NOT_INITIALIZED
-      );
-    }
-
-    if (!aGUID || typeof aGUID != "string") {
-      throw Components.Exception(
-        "aGUID must be a non-empty string",
-        Cr.NS_ERROR_INVALID_ARG
-      );
-    }
-
-    return (async () => {
-      for (let provider of this.providers) {
-        let addon = await promiseCallProvider(
-          provider,
-          "getAddonBySyncGUID",
-          aGUID
-        );
-
-        if (addon) {
-          return addon;
-        }
-      }
-
-      return null;
-    })();
-  },
-
-  /**
    * Asynchronously gets an array of add-ons.
    *
    * @param  aIDs
@@ -4415,10 +4371,6 @@ export var AddonManager = {
 
   getAddonByID(aID) {
     return AddonManagerInternal.getAddonByID(aID);
-  },
-
-  getAddonBySyncGUID(aGUID) {
-    return AddonManagerInternal.getAddonBySyncGUID(aGUID);
   },
 
   getAddonsByIDs(aIDs) {

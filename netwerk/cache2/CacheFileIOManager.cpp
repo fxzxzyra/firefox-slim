@@ -72,7 +72,6 @@ bool CacheFileHandle::DispatchRelease() {
   return NS_SUCCEEDED(rv);
 }
 
-#if defined(MOZ_CACHE_ASYNC_IO)
 void CacheFileHandle::StartAsyncOperation() {
   mAsyncRunning++;
   CacheFileIOManager::gInstance->mAsyncRunning++;
@@ -87,12 +86,12 @@ bool CacheFileHandle::WaitForAsyncCompletion(nsIRunnable* aEvent,
   return false;
 }
 
-#  define GUARD_ASYNC_WRITE()                                           \
-    if (mHandle->WaitForAsyncCompletion(                                \
-            this, mHandle->IsPriority() ? CacheIOThread::WRITE_PRIORITY \
-                                        : CacheIOThread::WRITE)) {      \
-      return NS_OK;                                                     \
-    }
+#define GUARD_ASYNC_WRITE()                                                    \
+  if (mHandle->WaitForAsyncCompletion(                                         \
+          this, mHandle->IsPriority() ? CacheIOThread::WRITE_PRIORITY          \
+                                      : CacheIOThread::WRITE)) {               \
+    return NS_OK;                                                              \
+  }
 
 class PendingItemComparator {
  public:
@@ -118,9 +117,6 @@ void CacheFileHandle::EndAsyncOperation() {
     CacheFileIOManager::gInstance->DispatchPendingEvents();
   }
 }
-#else
-#  define GUARD_ASYNC_WRITE()
-#endif
 
 NS_IMPL_ADDREF(CacheFileHandle)
 NS_IMETHODIMP_(MozExternalRefCountType)
@@ -561,8 +557,7 @@ size_t CacheFileHandles::SizeOfExcludingThis(
 
 // Events
 
-class ShutdownEvent : public Runnable, nsITimerCallback {
-  NS_DECL_ISUPPORTS_INHERITED
+class ShutdownEvent : public Runnable {
  public:
   ShutdownEvent() : Runnable("net::ShutdownEvent") {}
 
@@ -571,7 +566,6 @@ class ShutdownEvent : public Runnable, nsITimerCallback {
 
  public:
   NS_IMETHOD Run() override {
-#if defined(MOZ_CACHE_ASYNC_IO)
     if (CacheFileIOManager::gInstance->mAsyncRunning > 0) {
       // If there are any async operations running, we will wait for them to
       // finish before shutting down the IO thread.
@@ -580,7 +574,6 @@ class ShutdownEvent : public Runnable, nsITimerCallback {
           CacheFileIOManager::PendingItem(this, CacheIOThread::WRITE));
       return NS_OK;
     }
-#endif
     CacheFileIOManager::gInstance->ShutdownInternal();
 
     mNotified = true;
@@ -592,23 +585,6 @@ class ShutdownEvent : public Runnable, nsITimerCallback {
           // SpinEventLoopUntil.
         }));
 
-    return NS_OK;
-  }
-
-  NS_IMETHOD Notify(nsITimer* timer) override {
-    if (mNotified) {
-      return NS_OK;
-    }
-
-    // If there is any IO blocking on the IO thread, this will
-    // try to cancel it.
-    CacheFileIOManager::gInstance->mIOThread->CancelBlockingIO();
-
-    // After this runs the first time, the browser_cache_max_shutdown_io_lag
-    // time has elapsed. The CacheIO thread may pick up more blocking IO tasks
-    // so we want to block those too if necessary.
-    mTimer->SetDelay(
-        StaticPrefs::browser_cache_shutdown_io_time_between_cancellations_ms());
     return NS_OK;
   }
 
@@ -625,27 +601,13 @@ class ShutdownEvent : public Runnable, nsITimerCallback {
       return;
     }
 
-    rv = NS_NewTimerWithCallback(
-        getter_AddRefs(mTimer), this,
-        StaticPrefs::browser_cache_max_shutdown_io_lag() * 1000,
-        nsITimer::TYPE_REPEATING_SLACK);
-    MOZ_ASSERT(NS_SUCCEEDED(rv));
-
     mozilla::SpinEventLoopUntil("CacheFileIOManager::ShutdownEvent"_ns,
                                 [&]() { return bool(mNotified); });
-
-    if (mTimer) {
-      mTimer->Cancel();
-      mTimer = nullptr;
-    }
   }
 
  protected:
   Atomic<bool> mNotified{false};
-  nsCOMPtr<nsITimer> mTimer;
 };
-
-NS_IMPL_ISUPPORTS_INHERITED(ShutdownEvent, Runnable, nsITimerCallback)
 
 class OpenFileEvent : public Runnable {
  public:
@@ -727,17 +689,14 @@ class ReadEvent : public Runnable {
     } else {
       rv = CacheFileIOManager::gInstance->ReadInternal(mHandle, mOffset, mBuf,
                                                        mCount, this);
-#if defined(MOZ_CACHE_ASYNC_IO)
       if (NS_SUCCEEDED(rv)) {
         /* The request has been performed asynchronously. It should
          * complete later.
          */
         return NS_OK;
       }
-#endif
     }
 
-#if defined(MOZ_CACHE_ASYNC_IO)
     if (aAsyncDataRead) {
       nsCOMPtr<nsIEventTarget> ioTarget = CacheFileIOManager::IOTarget();
       ioTarget->Dispatch(NS_NewRunnableFunction(
@@ -748,7 +707,6 @@ class ReadEvent : public Runnable {
           }));
       return NS_OK;
     }
-#endif
 
     // Prevent calling back twice
     nsCOMPtr<CacheFileIOListener> cb = std::move(mCallback);
@@ -758,7 +716,6 @@ class ReadEvent : public Runnable {
 
   NS_IMETHOD Run() override { return InlineRun(false); }
 
-#if defined(MOZ_CACHE_ASYNC_IO)
   nsresult OnComplete(nsresult aStatus) {
     // Prevent calling back twice
     nsCOMPtr<CacheFileIOListener> cb = std::move(mCallback);
@@ -766,7 +723,6 @@ class ReadEvent : public Runnable {
     mHandle->EndAsyncOperation();
     return NS_OK;
   }
-#endif
 
  protected:
   RefPtr<CacheFileHandle> mHandle;
@@ -1362,7 +1318,6 @@ nsresult CacheFileIOManager::OnProfile() {
   // All functions return a clone.
   ioMan->mCacheDirectory.swap(directory);
 
-
   if (ioMan->mCacheDirectory) {
     CacheIndex::Init(ioMan->mCacheDirectory);
   }
@@ -1681,9 +1636,6 @@ nsresult CacheFileIOManager::OpenFileInternal(const SHA1Sum::Hash* aHash,
     return NS_ERROR_NOT_INITIALIZED;
   }
 
-  CacheIOThread::Cancelable cancelable(
-      true /* never called for special handles */);
-
   if (!mTreeCreated) {
     rv = CreateCacheTree();
     if (NS_FAILED(rv)) return rv;
@@ -1903,8 +1855,6 @@ void CacheFileIOManager::CloseHandleInternal(CacheFileHandle* aHandle) {
 
   MOZ_ASSERT(CacheFileIOManager::IsOnIOThreadOrCeased());
 
-  CacheIOThread::Cancelable cancelable(!aHandle->IsSpecialFile());
-
   // Maybe close file handle (can be legally bypassed after shutdown)
   rv = MaybeReleaseNSPRHandleInternal(aHandle);
 
@@ -1966,7 +1916,6 @@ nsresult CacheFileIOManager::Read(CacheFileHandle* aHandle, int64_t aOffset,
 
   RefPtr<ReadEvent> ev =
       new ReadEvent(aHandle, aOffset, aBuf, aCount, aCallback);
-#if defined(MOZ_CACHE_ASYNC_IO)
   if (IsOnIOThread()) {
     // If we are already on the IO thread, we can run the event
     // inline. However, preserve the behavior that OnDataRead will be
@@ -1975,7 +1924,6 @@ nsresult CacheFileIOManager::Read(CacheFileHandle* aHandle, int64_t aOffset,
     ev->InlineRun(true);
     return NS_OK;
   }
-#endif
 
   rv = ioMan->mIOThread->Dispatch(ev, aHandle->IsPriority()
                                           ? CacheIOThread::READ_PRIORITY
@@ -2005,8 +1953,6 @@ nsresult CacheFileIOManager::ReadInternal(CacheFileHandle* aHandle,
     return NS_ERROR_NOT_AVAILABLE;
   }
 
-  CacheIOThread::Cancelable cancelable(!aHandle->IsSpecialFile());
-
   if (!aHandle->mFD) {
     rv = OpenNSPRHandle(aHandle);
     NS_ENSURE_SUCCESS(rv, rv);
@@ -2022,17 +1968,6 @@ nsresult CacheFileIOManager::ReadInternal(CacheFileHandle* aHandle,
 
   MOZ_ASSERT(aOffset + aCount <= aHandle->mFileSize);
 
-#if !defined(MOZ_CACHE_ASYNC_IO)
-  int64_t offset = PR_Seek64(aHandle->mFD, aOffset, PR_SEEK_SET);
-  if (offset == -1) {
-    return NS_ERROR_FAILURE;
-  }
-
-  int32_t bytesRead = PR_Read(aHandle->mFD, aBuf, aCount);
-  if (bytesRead != aCount) {
-    return NS_ERROR_FAILURE;
-  }
-#else
   PRFileDesc* fd;
   AutoFDClose autoFd;
 
@@ -2097,7 +2032,6 @@ nsresult CacheFileIOManager::ReadInternal(CacheFileHandle* aHandle,
   NS_ENSURE_SUCCESS(rv, rv);
 
   aHandle->StartAsyncOperation();
-#endif
 
   return NS_OK;
 }
@@ -2209,8 +2143,6 @@ nsresult CacheFileIOManager::WriteInternal(CacheFileHandle* aHandle,
     // the file and we end up with I/O anyway.
     return NS_OK;
   }
-
-  CacheIOThread::Cancelable cancelable(!aHandle->IsSpecialFile());
 
   if (!aHandle->mFileExists) {
     rv = CreateFile(aHandle);
@@ -2361,8 +2293,6 @@ nsresult CacheFileIOManager::DoomFileInternal(
     return NS_OK;
   }
 
-  CacheIOThread::Cancelable cancelable(!aHandle->IsSpecialFile());
-
   if (aPinningDoomRestriction > NO_RESTRICTION) {
     switch (aHandle->mPinning) {
       case CacheFileHandle::PinningStatus::NON_PINNED:
@@ -2495,8 +2425,6 @@ nsresult CacheFileIOManager::DoomFileByKeyInternal(const SHA1Sum::Hash* aHash) {
     return DoomFileInternal(handle);
   }
 
-  CacheIOThread::Cancelable cancelable(true);
-
   // There is no handle for this file, delete the file if exists
   nsCOMPtr<nsIFile> file;
   rv = GetFile(aHash, getter_AddRefs(file));
@@ -2598,15 +2526,12 @@ nsresult CacheFileIOManager::MaybeReleaseNSPRHandleInternal(
     return NS_OK;
   }
 
-  bool cancelable = !aHandle->IsSpecialFile();
-#if defined(MOZ_CACHE_ASYNC_IO)
   if (aHandle->mAsyncRunning) {
     // Need to wait for async operation to finish before closing the
     // file descriptor.
     RefPtr<nsIRunnable> closeFunc = NS_NewRunnableFunction(
         "CacheFileIOManager::MaybeReleaseNSPRHandleInternal",
-        [fd, cancelable]() {
-          CacheIOThread::Cancelable _cancelable(cancelable);
+        [fd]() {
 
           PR_Close(fd);
         });
@@ -2615,9 +2540,6 @@ nsresult CacheFileIOManager::MaybeReleaseNSPRHandleInternal(
       return NS_OK;
     }
   }
-#endif
-
-  CacheIOThread::Cancelable _cancelable(cancelable);
 
   PRStatus status = PR_Close(fd);
   if (status != PR_SUCCESS) {
@@ -2671,7 +2593,6 @@ void CacheFileIOManager::GetCacheDirectory(nsIFile** result) {
 
   ioMan->mCacheDirectory->Clone(result);
 }
-
 
 // static
 nsresult CacheFileIOManager::GetEntryInfo(
@@ -2782,8 +2703,6 @@ nsresult CacheFileIOManager::TruncateSeekSetEOFInternal(
     LOG(("  killing the handle, file not truncated"));
     return NS_OK;
   }
-
-  CacheIOThread::Cancelable cancelable(!aHandle->IsSpecialFile());
 
   if (!aHandle->mFileExists) {
     rv = CreateFile(aHandle);
@@ -2990,8 +2909,6 @@ nsresult CacheFileIOManager::EvictIfOverLimitInternal() {
          "running."));
     return NS_OK;
   }
-
-  CacheIOThread::Cancelable cancelable(true);
 
   int64_t freeSpace;
   rv = mCacheDirectory->GetDiskSpaceAvailable(&freeSpace);
@@ -3687,8 +3604,6 @@ nsresult CacheFileIOManager::RemoveTrashInternal() {
   if (mShuttingDown) {
     return NS_ERROR_NOT_INITIALIZED;
   }
-
-  CacheIOThread::Cancelable cancelable(true);
 
   MOZ_ASSERT(!mTrashTimer);
   MOZ_ASSERT(mRemovingTrashDirs);
@@ -4617,13 +4532,11 @@ size_t CacheFileIOManager::SizeOfIncludingThis(
   return mallocSizeOf(gInstance) + SizeOfExcludingThis(mallocSizeOf);
 }
 
-#if defined(MOZ_CACHE_ASYNC_IO)
 void CacheFileIOManager::DispatchPendingEvents() {
   auto pendingEvents = std::move(mPendingEvents);
   for (auto& event : pendingEvents) {
     mIOThread->Dispatch(event.first, event.second);
   }
 }
-#endif
 
 }  // namespace mozilla::net

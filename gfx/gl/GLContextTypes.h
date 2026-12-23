@@ -32,7 +32,6 @@ enum class CreateContextFlags : uint16_t {
   PREFER_ROBUSTNESS = 1 << 5,
   HIGH_POWER = 1 << 6,
   PREFER_EXACT_VERSION = 1 << 7,
-  PREFER_MULTITHREADED = 1 << 8,
 
   FORBID_HARDWARE = 1 << 9,
 };

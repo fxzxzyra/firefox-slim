@@ -91,7 +91,6 @@ export var Sanitizer = {
     APP_MENU: "app_menu",
     QUICK_ACTION: "quick_action",
     ADDRESS_BAR_SUGGESTION: "address_bar_suggestion",
-    SIDEBAR_HISTORY: "sidebar_history",
     SETTINGS_HISTORY: "settings_history",
     SETTINGS_SITE_DATA: "settings_site_data",
     FIRE_BUTTON: "fire_button",

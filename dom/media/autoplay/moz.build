@@ -7,14 +7,10 @@ with Files("test/**"):
 
 EXPORTS += [
     "AutoplayPolicy.h",
-    "GVAutoplayPermissionRequest.h",
-    "GVAutoplayRequestStatusIPC.h",
-    "GVAutoplayRequestUtils.h",
 ]
 
 UNIFIED_SOURCES += [
     "AutoplayPolicy.cpp",
-    "GVAutoplayPermissionRequest.cpp",
 ]
 
 XPIDL_MODULE = "autoplay"

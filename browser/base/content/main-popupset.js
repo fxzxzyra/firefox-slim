@@ -477,11 +477,11 @@ document.addEventListener(
     });
 
     document
-      .getElementById("sidebar-bookmarks-context-container-tab-popup")
+      .getElementById("firefoxview-bookmarks-context-container-tab-popup")
       .addEventListener("popupshowing", event =>
         PlacesUIUtils.createContainerTabMenu(
           event,
-          "sidebar_bookmarks_context_menu"
+          "firefoxview_bookmarks_context_menu"
         )
       );
 

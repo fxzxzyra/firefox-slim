@@ -47,8 +47,6 @@ user_pref("media.autoplay.blocking_policy", 0);
 user_pref("media.allowed-to-play.enabled", true);
 // Ensure media can always play without delay
 user_pref("media.block-autoplay-until-in-foreground", false);
-// Don't ask for a request in testing unless explicitly set this as true.
-user_pref("media.geckoview.autoplay.request", false);
 // No need to delay wakelock releasing for testing
 user_pref("media.wakelock.audio.delay-releasing.ms", 0);
 // Don't use SCContentSharingPicker in tests as it will block on user

@@ -77,7 +77,6 @@ module.exports = [
       "browser/themes/shared/pageInfo.css",
       "browser/themes/shared/places/editBookmark.css",
       "browser/themes/shared/places/editBookmarkPanel.css",
-      "browser/themes/shared/places/sidebar.css",
       "browser/themes/shared/places/tree-icons.css",
       "browser/themes/shared/preferences/applications.css",
       "browser/themes/shared/preferences/dialog.css",

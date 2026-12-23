@@ -5,7 +5,6 @@ support-files = [
   "helper_browser_test_utils.js",
   "!/browser/base/content/test/browser-forms/head.js",
   "!/browser/components/extensions/test/browser/head.js",
-  "!/browser/components/extensions/test/browser/head_browserAction.js"
 ]
 
 ["browser_bug2043349-fast-fling.js"]
@@ -111,10 +110,7 @@ support-files = ["helper_scroll_thumb_dragging.html"]
 
 ["browser_test_scrolling_in_extension_sidebar.js"]
 
-["browser_test_scrolling_on_inactive_scroller_in_extension_popup_window.js"]
-run-if = [
-  "os == 'mac'", # bug 1700805
-]
+["browser_test_scrolling_on_inactive_scrollers_in_extension_sidebar.js"]
 
 ["browser_test_select_popup_position.js"]
 support-files = [

@@ -193,7 +193,7 @@ add_task(async function test_rename_virtual_tag_from_management() {
         activateManagementBookmarkMenuItem(
           component,
           tagElement.querySelector("summary"),
-          "sidebar-bookmarks-context-edit-bookmark"
+          "firefoxview-bookmarks-context-edit-bookmark"
         ),
       async dialogWin => {
         Assert.equal(

@@ -117,36 +117,6 @@ sidebar:
       - vsabino@mozilla.com
     send_in_pings:
       - metrics
-  search:
-    type: labeled_counter
-    description: >
-      The number of searches from the sidebar, per view (e.g.: bookmarks,
-      history).
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar sidebar.search.
-    bugs:
-      - https://bugzil.la/1648524
-    data_reviews:
-      - https://bugzil.la/1648524
-    notification_emails:
-      - rtestard@mozilla.com
-    expires: never
-    telemetry_mirror: SIDEBAR_SEARCH
-  link:
-    type: labeled_counter
-    description: |
-      The number of links opened from the sidebar, labeled by which sidebar
-      panel the click originated from:
-        - bookmarks: a bookmark opened from the Bookmarks sidebar panel
-        - history: a history link opened from the History sidebar panel
-    bugs:
-      - https://bugzil.la/1815706
-    data_reviews:
-      - https://bugzil.la/1815706
-    notification_emails:
-      - rtestard@mozilla.com
-    expires: never
-    telemetry_mirror: SIDEBAR_LINK
   addon_icon_click:
     type: event
     description: >
@@ -458,36 +428,3 @@ pinned_tabs:
       layout:
         type: string
         description: Either "horizontal" or "vertical".
-browser.ui.interaction:
-  sidebar_bookmarks:
-    type: labeled_counter
-    description: >
-      Records the count of actions taken within the sidebar Bookmarks panel.
-    bugs:
-      - https://bugzil.la/2032239
-    data_reviews:
-      - https://phabricator.services.mozilla.com/D296255
-    data_sensitivity:
-      - interaction
-    notification_emails:
-      - jsudiaman@mozilla.com
-    expires: never
-    labels:
-      - search
-      - open_in_new_tab
-      - open_in_new_container_tab
-      - open_in_new_window
-      - open_in_private_window
-      - edit_bookmark_confirmed
-      - edit_bookmark_cancelled
-      - cut_bookmark
-      - copy_bookmark_url
-      - add_bookmark_confirmed
-      - add_bookmark_cancelled
-      - add_bookmark_folder_confirmed
-      - add_bookmark_folder_cancelled
-      - rename_bookmark_folder_confirmed
-      - rename_bookmark_folder_cancelled
-      - add_separator
-      - open_all_bookmarks
-      - sort_bookmarks_by_name

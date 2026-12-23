@@ -735,35 +735,6 @@ export var AddonTestUtils = {
   },
 
   /**
-   * Load the data from the specified files into the *real* blocklist providers.
-   * Loads using loadBlocklistRawData, which will treat this as an update.
-   *
-   * @param {nsIFile} dir
-   *        The directory in which the files live.
-   * @param {string} prefix
-   *        a prefix for the files which ought to be loaded.
-   *        This method will suffix -extensions.json
-   *        to the prefix it is given, and attempt to load it.
-   *        If it exists, its data will be dumped into
-   *        the respective store, and the update handler
-   *        will be called.
-   */
-  async loadBlocklistData(dir, prefix) {
-    let loadedData = {};
-    let fileSuffix = "extensions";
-    const fileName = `${prefix}-${fileSuffix}.json`;
-
-    try {
-      loadedData[fileSuffix] = await IOUtils.readJSON(
-        PathUtils.join(dir.path, fileName)
-      );
-      this.info(`Loaded ${fileName}`);
-    } catch (e) {}
-
-    return this.loadBlocklistRawData(loadedData);
-  },
-
-  /**
    * Load the following data into the *real* blocklist providers.
    * Fires update methods as would happen if this data came from
    * an actual blocklist update, etc.
@@ -771,47 +742,27 @@ export var AddonTestUtils = {
    * @param {object} data
    *        The data to load.
    */
-  async loadBlocklistRawData(data) {
-    const { BlocklistPrivate } = ChromeUtils.importESModule(
-      "resource://gre/modules/Blocklist.sys.mjs"
-    );
-    const blocklistMapping = {
-      extensions: BlocklistPrivate.ExtensionBlocklistRS,
-      extensionsMLBF: BlocklistPrivate.ExtensionBlocklistMLBF,
-    };
-
-    for (const [dataProp, blocklistObj] of Object.entries(blocklistMapping)) {
-      let newData = data[dataProp];
-      if (!newData) {
-        continue;
-      }
-      if (!Array.isArray(newData)) {
-        throw new Error(
-          "Expected an array of new items to put in the " +
-            dataProp +
-            " blocklist!"
-        );
-      }
-      for (let item of newData) {
-        if (!item.id) {
-          item.id = Services.uuid.generateUUID().number.slice(1, -1);
-        }
-        if (!item.last_modified) {
-          item.last_modified = Date.now();
-        }
-      }
-      blocklistObj.ensureInitialized();
-      let db = await blocklistObj._client.db;
-      const collectionTimestamp = Math.max(
-        ...newData.map(r => r.last_modified)
-      );
-      await db.importChanges({}, collectionTimestamp, newData, {
-        clear: true,
-      });
-      // We manually call _onUpdate... which is evil, but at the moment kinto doesn't have
-      // a better abstraction unless you want to mock your own http server to do the update.
-      await blocklistObj._onUpdate();
+  async loadBlocklistRawData({ extensionsMLBF: newData }) {
+    if (!Array.isArray(newData)) {
+      throw new Error("Expected an array of addon blocklist records");
     }
+    const {
+      BlocklistPrivate: { ExtensionBlocklistMLBF: blocklist },
+    } = ChromeUtils.importESModule("resource://gre/modules/Blocklist.sys.mjs");
+    for (const item of newData) {
+      if (!item.id) {
+        item.id = Services.uuid.generateUUID().number.slice(1, -1);
+      }
+      if (!item.last_modified) {
+        item.last_modified = Date.now();
+      }
+    }
+    blocklist.ensureInitialized();
+    const collectionTimestamp = Math.max(...newData.map(r => r.last_modified));
+    await blocklist._client.db.importChanges({}, collectionTimestamp, newData, {
+      clear: true,
+    });
+    await blocklist._onUpdate();
   },
 
   /**

@@ -86,14 +86,14 @@ add_task(async function test_management_folder_copy_undo_redo() {
     await activateManagementBookmarkMenuItem(
       component,
       sourceElement,
-      "sidebar-bookmarks-context-copy"
+      "firefoxview-bookmarks-context-copy"
     );
     const target = await BookmarksTestUtils.revealItem(component, root.guid);
     const previousUndoEntry = PlacesTransactions.topUndoEntry;
     await activateManagementBookmarkMenuItem(
       component,
       target,
-      "sidebar-bookmarks-context-paste"
+      "firefoxview-bookmarks-context-paste"
     );
     await TestUtils.waitForCondition(
       () => PlacesTransactions.topUndoEntry !== previousUndoEntry,
@@ -153,7 +153,7 @@ add_task(
       await activateManagementBookmarkMenuItem(
         component,
         element,
-        "sidebar-bookmarks-context-copy"
+        "firefoxview-bookmarks-context-copy"
       );
       const html = readClipboardString(PlacesUtils.TYPE_HTML);
       const parsed = new DOMParser().parseFromString(html, "text/html");

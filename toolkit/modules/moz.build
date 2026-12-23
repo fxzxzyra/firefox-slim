@@ -103,9 +103,6 @@ with Files("PopupNotifications.sys.mjs"):
 with Files("PrivateBrowsingUtils.sys.mjs"):
     BUG_COMPONENT = ("Firefox", "Private Browsing")
 
-with Files("RosettaUtils.sys.mjs"):
-    BUG_COMPONENT = ("Core", "Widget: Cocoa")
-
 with Files("Promise*.sys.mjs"):
     BUG_COMPONENT = ("Toolkit", "Async Tooling")
 

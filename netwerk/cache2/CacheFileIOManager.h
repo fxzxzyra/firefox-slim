@@ -5,6 +5,8 @@
 #ifndef CacheFileIOManager_h_
 #define CacheFileIOManager_h_
 
+#include <memory>
+
 #include "CacheHashUtils.h"
 #include "CacheIOThread.h"
 #include "CacheStorageService.h"
@@ -13,6 +15,7 @@
 #include "mozilla/SHA1.h"
 #include "mozilla/StaticPtr.h"
 #include "mozilla/TimeStamp.h"
+#include "mozilla/UniquePtr.h"
 #include "nsCOMPtr.h"
 #include "nsIEventTarget.h"
 #include "nsINamed.h"
@@ -23,7 +26,6 @@
 #include "prio.h"
 
 // #define DEBUG_HANDLES 1
-#  define MOZ_CACHE_ASYNC_IO 1
 
 class nsIFile;
 class nsITimer;
@@ -77,13 +79,11 @@ class CacheFileHandle final : public nsISupports {
   size_t SizeOfExcludingThis(mozilla::MallocSizeOf mallocSizeOf) const;
   size_t SizeOfIncludingThis(mozilla::MallocSizeOf mallocSizeOf) const;
 
-#if defined(MOZ_CACHE_ASYNC_IO)
   void StartAsyncOperation();
   void EndAsyncOperation();
   bool IsAsyncOperationRunning() const { return mAsyncRunning > 0; }
 
   bool WaitForAsyncCompletion(nsIRunnable* aEvent, uint32_t aLevel);
-#endif
 
  private:
   friend class CacheFileIOManager;
@@ -126,10 +126,8 @@ class CacheFileHandle final : public nsISupports {
   // already open files quickly as possible (only that renders them actually
   // usable by the cache.)
   bool mKilled : 1;
-#if defined(MOZ_CACHE_ASYNC_IO)
   // There is a async operation running on this handle.
   uint32_t mAsyncRunning{0};
-#endif
   // For existing files this is always pre-set to UNKNOWN.  The status is
   // udpated accordingly after the matadata has been parsed. For new files the
   // flag is set according to which storage kind is opening the cache entry and
@@ -145,11 +143,9 @@ class CacheFileHandle final : public nsISupports {
   int64_t mInvalidTrailerOffset{-1};
   PRFileDesc* mFD;  // if null then the file doesn't exists on the disk
   nsCString mKey;
-#if defined(MOZ_CACHE_ASYNC_IO)
   using PendingItem = std::pair<RefPtr<nsIRunnable>, uint32_t>;
   // Events that are being blocked by an async operation running on this handle.
   nsTArray<PendingItem> mPendingEvents;
-#endif
 };
 
 class CacheFileHandles {
@@ -466,9 +462,7 @@ class CacheFileIOManager final : public nsITimerCallback, public nsINamed {
                              const nsCString& aSecondsToWait,
                              const nsCString& aPurgeExtension);
 
-#if defined(MOZ_CACHE_ASYNC_IO)
   void DispatchPendingEvents();
-#endif
 
   // Smart size calculation. UpdateSmartCacheSize() must be called on IO thread.
   // It is called in EvictIfOverLimitInternal() just before we decide whether to
@@ -509,14 +503,12 @@ class CacheFileIOManager final : public nsITimerCallback, public nsINamed {
   nsTArray<nsCString> mFailedTrashDirs;
   RefPtr<CacheFileContextEvictor> mContextEvictor;
   TimeStamp mLastSmartSizeTime;
-#if defined(MOZ_CACHE_ASYNC_IO)
   using PendingItem = std::pair<RefPtr<nsIRunnable>, uint32_t>;
   nsTArray<PendingItem> mPendingEvents;
   // This is used to track how many async operations are running.  It
   // is used to prevent the IO thread from shutting down while there
   // are still some async operations running.
   uint32_t mAsyncRunning{0};
-#endif
 };
 
 }  // namespace net

@@ -563,9 +563,6 @@ const SNAPSHOT_SCHEMA = {
         featureLog: {
           type: "object",
         },
-        crashGuards: {
-          type: "array",
-        },
         targetFrameRate: {
           type: "number",
         },

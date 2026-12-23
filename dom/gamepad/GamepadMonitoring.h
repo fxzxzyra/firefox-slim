@@ -9,8 +9,7 @@
 
 namespace mozilla::dom {
 
-// These two functions are implemented in the platform specific service files
-// (linux/LinuxGamepad.cpp, cocoa/CocoaGamepad.cpp, etc)
+// Implemented in linux/LinuxGamepad.cpp.
 void StartGamepadMonitoring();
 void StopGamepadMonitoring();
 void SetGamepadLightIndicatorColor(const Tainted<GamepadHandle>& aGamepadHandle,

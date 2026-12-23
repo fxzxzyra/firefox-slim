@@ -80,7 +80,7 @@ add_task(async () => {
 
   // Flush APZ repaints and waits for MozAfterPaint to make sure APZ state is
   // stable.
-  await promiseApzFlushedRepaintsInPopup(browserForPopup);
+  await promiseApzFlushedRepaintsInContent(browserForPopup);
 
   const scrollEventPromise = SpecialPowers.spawn(
     browserForPopup,
@@ -104,7 +104,7 @@ add_task(async () => {
 
   // Flush APZ repaints and waits for MozAfterPaint to make sure the scroll has
   // been reflected on the main thread.
-  const apzPromise = promiseApzFlushedRepaintsInPopup(browserForPopup);
+  const apzPromise = promiseApzFlushedRepaintsInContent(browserForPopup);
 
   await Promise.all([apzPromise, scrollEventPromise]);
 

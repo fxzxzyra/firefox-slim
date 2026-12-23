@@ -268,7 +268,7 @@ async function withManagementBookmarkEditDialog(guid, autoCancel, taskFn) {
         activateManagementBookmarkMenuItem(
           component,
           row,
-          "sidebar-bookmarks-context-edit-bookmark"
+          "firefoxview-bookmarks-context-edit-bookmark"
         ),
       taskFn
     );

@@ -4,6 +4,8 @@
 
 #include "CacheIOThread.h"
 
+#include <memory>
+
 #include "CacheFileIOManager.h"
 #include "CacheLog.h"
 #include "CacheObserver.h"
@@ -19,40 +21,7 @@
 #include "nsThreadManager.h"
 #include "nsThreadUtils.h"
 
-
 namespace mozilla::net {
-
-namespace detail {
-
-/**
- * Helper class encapsulating platform-specific code to cancel
- * any pending IO operation taking too long.  Solely used during
- * shutdown to prevent any IO shutdown hangs.
- * Mainly designed for using Win32 CancelSynchronousIo function.
- */
-class NativeThreadHandle {
-
- public:
-  // Created and destroyed on the main thread only
-  NativeThreadHandle() = default;
-  ~NativeThreadHandle() = default;
-
-  // Called on the IO thread to grab the platform specific
-  // reference to it.
-  void InitThread();
-  // If there is a blocking operation being handled on the IO
-  // thread, this is called on the main thread during shutdown.
-  void CancelBlockingIO(Monitor& aMonitor);
-};
-
-
-// Stub code only (we don't implement IO cancelation for this platform)
-
-void NativeThreadHandle::InitThread() {}
-void NativeThreadHandle::CancelBlockingIO(Monitor&) {}
-
-
-}  // namespace detail
 
 CacheIOThread* CacheIOThread::sSelf = nullptr;
 
@@ -86,13 +55,6 @@ CacheIOThread::~CacheIOThread() {
 }
 
 nsresult CacheIOThread::Init() {
-  {
-    MonitorAutoLock lock(mMonitor);
-    // Yeah, there is not a thread yet, but we want to make sure
-    // the sequencing is correct.
-    mNativeThreadHandle = std::make_unique<detail::NativeThreadHandle>();
-  }
-
   // Increase the reference count while spawning a new thread.
   // If PR_CreateThread succeeds, we will forget this reference and the thread
   // will be responsible to release it when it completes.
@@ -225,23 +187,6 @@ void CacheIOThread::Shutdown() {
   mThread = nullptr;
 }
 
-void CacheIOThread::CancelBlockingIO() {
-  // This is an attempt to cancel any blocking I/O operation taking
-  // too long time.
-  if (!mNativeThreadHandle) {
-    return;
-  }
-
-  if (!mIOCancelableEvents) {
-    LOG(("CacheIOThread::CancelBlockingIO, no blocking operation to cancel"));
-    return;
-  }
-
-  // OK, when we are here, we are processing an IO on the thread that
-  // can be cancelled.
-  mNativeThreadHandle->CancelBlockingIO(mMonitor);
-}
-
 already_AddRefed<nsIEventTarget> CacheIOThread::Target() {
   nsCOMPtr<nsIEventTarget> target;
 
@@ -276,9 +221,6 @@ void CacheIOThread::ThreadFunc() {
 
   {
     MonitorAutoLock lock(mMonitor);
-
-    MOZ_ASSERT(mNativeThreadHandle);
-    mNativeThreadHandle->InitThread();
 
     auto queue =
         MakeRefPtr<ThreadEventQueue>(std::make_unique<mozilla::EventQueue>());
@@ -315,7 +257,6 @@ void CacheIOThread::ThreadFunc() {
           rv = thread->ProcessNextEvent(false, &processedEvent);
 
           ++mEventCounter;
-          MOZ_ASSERT(mNativeThreadHandle);
         } while (NS_SUCCEEDED(rv) && processedEvent);
       }
 
@@ -388,8 +329,6 @@ void CacheIOThread::LoopOneLevel(uint32_t aLevel) {
       LogRunnable::Run log(events[index].get());
 
       events[index]->Run();
-
-      MOZ_ASSERT(mNativeThreadHandle);
 
       if (mRerunCurrentEvent) {
         // The event handler yields to higher priority events and wants to
@@ -466,26 +405,6 @@ size_t CacheIOThread::SizeOfExcludingThis(
 size_t CacheIOThread::SizeOfIncludingThis(
     mozilla::MallocSizeOf mallocSizeOf) const {
   return mallocSizeOf(this) + SizeOfExcludingThis(mallocSizeOf);
-}
-
-CacheIOThread::Cancelable::Cancelable(bool aCancelable)
-    : mCancelable(aCancelable) {
-  // This will only ever be used on the I/O thread,
-  // which is expected to be alive longer than this class.
-  MOZ_ASSERT(CacheIOThread::sSelf);
-  MOZ_ASSERT(CacheIOThread::sSelf->IsCurrentThread());
-
-  if (mCancelable) {
-    ++CacheIOThread::sSelf->mIOCancelableEvents;
-  }
-}
-
-CacheIOThread::Cancelable::~Cancelable() {
-  MOZ_ASSERT(CacheIOThread::sSelf);
-
-  if (mCancelable) {
-    --CacheIOThread::sSelf->mIOCancelableEvents;
-  }
 }
 
 }  // namespace mozilla::net

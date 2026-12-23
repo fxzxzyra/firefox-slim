@@ -2531,7 +2531,6 @@ export var XPIProvider = {
         [Services.appinfo.ID],
         true,
       ],
-
     ];
 
     for (let [constructor, name, scope, ...args] of locations) {
@@ -3561,7 +3560,6 @@ for (let meth of [
 for (let meth of [
   "addonChanged",
   "getAddonByID",
-  "getAddonBySyncGUID",
   "updateAddonRepositoryData",
   "updateAddonAppDisabledStates",
 ]) {

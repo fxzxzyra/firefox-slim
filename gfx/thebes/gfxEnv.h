@@ -73,10 +73,6 @@ class gfxEnv final {
   // OpenGL shader debugging in OGLShaderProgram, in DEBUG only
   DECL_GFX_ENV(MOZ_DEBUG_SHADERS)
 
-  // Disabling the crash guard in DriverCrashGuard
-  DECL_GFX_ENV(MOZ_DISABLE_CRASH_GUARD)
-  DECL_GFX_ENV(MOZ_FORCE_CRASH_GUARD_NIGHTLY)
-
   // We force present to work around some Windows bugs - disable that if this
   // environment variable is set.
   DECL_GFX_ENV(MOZ_DISABLE_FORCE_PRESENT)

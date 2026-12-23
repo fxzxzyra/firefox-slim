@@ -217,7 +217,7 @@ add_task(async function test_remove_tag_membership_from_query() {
     );
     await shown;
     Assert.ok(
-      document.getElementById("sidebar-bookmarks-context-cut").disabled,
+      document.getElementById("firefoxview-bookmarks-context-cut").disabled,
       "A tag membership cannot be cut as a bookmark"
     );
     const changed = PlacesTestUtils.waitForNotification(
@@ -225,7 +225,7 @@ add_task(async function test_remove_tag_membership_from_query() {
     );
     const hidden = BrowserTestUtils.waitForPopupEvent(menu, "hidden");
     menu.activateItem(
-      document.getElementById("sidebar-bookmarks-context-delete-bookmark")
+      document.getElementById("firefoxview-bookmarks-context-delete-bookmark")
     );
     await hidden;
     await changed;
@@ -264,7 +264,7 @@ add_task(async function test_remove_tag_membership_from_query() {
     const tagged = PlacesTestUtils.waitForNotification("bookmark-tags-changed");
     const menuHidden = BrowserTestUtils.waitForPopupEvent(menu, "hidden");
     menu.activateItem(
-      document.getElementById("sidebar-bookmarks-context-paste")
+      document.getElementById("firefoxview-bookmarks-context-paste")
     );
     await menuHidden;
     await tagged;
@@ -340,7 +340,7 @@ add_task(
       await activateManagementBookmarkMenuItem(
         component,
         tagElement.querySelector("summary"),
-        "sidebar-bookmarks-context-delete-bookmark"
+        "firefoxview-bookmarks-context-delete-bookmark"
       );
       await TestUtils.waitForCondition(
         () => PlacesTransactions.topUndoEntry !== previous

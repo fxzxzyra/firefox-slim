@@ -115,7 +115,7 @@ export var Nova = {
     // produced by crossing `chrome` with the ColorScheme `dark` configuration.
 
     // 14 - History management
-    sidebarHistory: {
+    firefoxViewHistory: {
       selectors: [":root"],
       async applyConfig() {
         let win = await reset();

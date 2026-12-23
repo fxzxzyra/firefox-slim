@@ -25,7 +25,7 @@ async function pasteAt(component, guid) {
   await activateManagementBookmarkMenuItem(
     component,
     target,
-    "sidebar-bookmarks-context-paste"
+    "firefoxview-bookmarks-context-paste"
   );
   await TestUtils.waitForCondition(
     () => PlacesTransactions.topUndoEntry !== previousUndoEntry,
@@ -52,7 +52,7 @@ add_task(async function test_cut_paste_preserves_bookmark_identity_and_date() {
     await activateManagementBookmarkMenuItem(
       component,
       element,
-      "sidebar-bookmarks-context-cut"
+      "firefoxview-bookmarks-context-cut"
     );
     await pasteAt(component, destination.guid);
     const contents = await PlacesUtils.promiseBookmarksTree(destination.guid);
@@ -354,7 +354,7 @@ add_task(
         await activateManagementBookmarkMenuItem(
           component,
           target,
-          "sidebar-bookmarks-context-paste"
+          "firefoxview-bookmarks-context-paste"
         );
         const message = await diagnostic.promise;
         Assert.ok(

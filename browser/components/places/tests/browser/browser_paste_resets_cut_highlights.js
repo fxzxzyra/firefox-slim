@@ -38,7 +38,7 @@ async function cutBookmark(component, bookmark) {
   await activateManagementBookmarkMenuItem(
     component,
     row,
-    "sidebar-bookmarks-context-cut"
+    "firefoxview-bookmarks-context-cut"
   );
   await TestUtils.waitForCondition(
     () => row.hasAttribute("cutting"),
@@ -78,7 +78,7 @@ add_task(async function test_paste_clears_cut_feedback() {
       await activateManagementBookmarkMenuItem(
         component,
         targetElement,
-        "sidebar-bookmarks-context-paste"
+        "firefoxview-bookmarks-context-paste"
       );
       await TestUtils.waitForCondition(
         () => PlacesTransactions.topUndoEntry !== previousUndoEntry,
@@ -155,7 +155,7 @@ add_task(async function test_pending_paste_preserves_new_clipboard_data() {
     await activateManagementBookmarkMenuItem(
       component,
       target,
-      "sidebar-bookmarks-context-paste"
+      "firefoxview-bookmarks-context-paste"
     );
     await started.promise;
     const newText = "https://example.com/new-clipboard-during-paste";

@@ -374,14 +374,6 @@ const startupPhases = {
       close: 1,
     },
     {
-      // Bug 1660582 - access while running on windows10 hardware.
-      path: "ProfD:wmfvpxvideo.guard",
-      condition: WIN,
-      ignoreIfUnused: true,
-      stat: 1,
-      close: 1,
-    },
-    {
       // Bug 1649590
       path: "ProfD:extensions",
       ignoreIfUnused: true,
@@ -514,14 +506,6 @@ const startupPhases = {
     },
   ],
 };
-
-for (let name of ["d3d11layers", "glcontext", "wmfvpxvideo"]) {
-  startupPhases["before first paint"].push({
-    path: `ProfD:${name}.guard`,
-    ignoreIfUnused: true,
-    stat: 1,
-  });
-}
 
 function expandPathWithDirServiceKey(path) {
   if (path.includes(":")) {

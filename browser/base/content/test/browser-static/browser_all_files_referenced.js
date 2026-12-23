@@ -109,32 +109,6 @@ var allowlist = [
   // toolkit/components/antitracking/bouncetrackingprotection/BounceTrackingProtection.cpp
   { file: "resource://gre/localization/en-US/toolkit/global/antiTracking.ftl" },
 
-  // The l10n build system can't package string files only for some platforms.
-  {
-    file: "resource://gre/chrome/en-US/locale/en-US/global-platform/mac/accessible.properties",
-    platforms: ["linux", "win"],
-  },
-  {
-    file: "resource://gre/chrome/en-US/locale/en-US/global-platform/mac/platformKeys.properties",
-    platforms: ["linux", "win"],
-  },
-  {
-    file: "resource://gre/chrome/en-US/locale/en-US/global-platform/unix/accessible.properties",
-    platforms: ["macosx", "win"],
-  },
-  {
-    file: "resource://gre/chrome/en-US/locale/en-US/global-platform/unix/platformKeys.properties",
-    platforms: ["macosx", "win"],
-  },
-  {
-    file: "resource://gre/chrome/en-US/locale/en-US/global-platform/win/accessible.properties",
-    platforms: ["linux", "macosx"],
-  },
-  {
-    file: "resource://gre/chrome/en-US/locale/en-US/global-platform/win/platformKeys.properties",
-    platforms: ["linux", "macosx"],
-  },
-
   // Starting from here, files in the allowlist are bugs that need fixing.
   // Bug 1339424 (wontfix?)
   {
@@ -168,34 +142,15 @@ var allowlist = [
   // dom/xml/nsXMLPrettyPrinter.cpp
   { file: "resource://gre/localization/en-US/dom/XMLPrettyPrint.ftl" },
 
-  // Bug 1713242 - referenced by aboutThirdParty.html which is only for Windows
-  {
-    file: "resource://gre/localization/en-US/toolkit/about/aboutThirdParty.ftl",
-    platforms: ["linux", "macosx"],
-  },
   // Bug 1854618 - referenced by aboutWebauthn.html which is only for Linux and Mac
   {
     file: "resource://gre/localization/en-US/toolkit/about/aboutWebauthn.ftl",
     platforms: ["win", "android"],
   },
-  // Bug 1973834 - referenced by aboutWindowsMessages.html which is only for Windows
-  {
-    file: "resource://gre/localization/en-US/toolkit/about/aboutWindowsMessages.ftl",
-    platforms: ["linux", "macosx"],
-  },
   // Bug 1721741:
   // (The references to these files are dynamically generated, so the test can't
   // find the references)
   { file: "chrome://browser/content/screenshots/copied-notification.svg" },
-
-  // toolkit/xre/MacRunFromDmgUtils.mm
-  { file: "resource://gre/localization/en-US/toolkit/global/run-from-dmg.ftl" },
-
-  // toolkit/modules/RosettaUtils.sys.mjs
-  {
-    file: "resource://gre/localization/en-US/toolkit/global/rosettaNotification.ftl",
-    platforms: ["linux", "win"],
-  },
 
   // Referenced programmatically
   { file: "chrome://browser/content/backup/BackupManifest.1.schema.json" },

@@ -3141,61 +3141,6 @@ const XREAppData* gAppData = nullptr;
  */
 NS_VISIBILITY_DEFAULT PRBool nspr_use_zone_allocator = PR_FALSE;
 
-#ifdef CAIRO_HAS_DWRITE_FONT
-
-#  include <dwrite.h>
-#  include "nsWindowsHelpers.h"
-
-#  ifdef DEBUG_DWRITE_STARTUP
-
-#    define LOGREGISTRY(msg) LogRegistryEvent(msg)
-
-// for use when monitoring process
-static void LogRegistryEvent(const wchar_t* msg) {
-  HKEY dummyKey;
-  HRESULT hr;
-  wchar_t buf[512];
-
-  wsprintf(buf, L" log %s", msg);
-  hr = RegOpenKeyEx(HKEY_LOCAL_MACHINE, buf, 0, KEY_READ, &dummyKey);
-  if (SUCCEEDED(hr)) {
-    RegCloseKey(dummyKey);
-  }
-}
-#else
-
-#    define LOGREGISTRY(msg)
-
-#  endif
-
-static DWORD WINAPI InitDwriteBG(LPVOID lpdwThreadParam) {
-  SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN);
-  LOGREGISTRY(L"loading dwrite.dll");
-  HMODULE dwdll = LoadLibrarySystem32(L"dwrite.dll");
-  if (dwdll) {
-    decltype(DWriteCreateFactory)* createDWriteFactory =
-        (decltype(DWriteCreateFactory)*)GetProcAddress(dwdll,
-                                                       "DWriteCreateFactory");
-    if (createDWriteFactory) {
-      LOGREGISTRY(L"creating dwrite factory");
-      IDWriteFactory* factory;
-      HRESULT hr = createDWriteFactory(DWRITE_FACTORY_TYPE_SHARED,
-                                       __uuidof(IDWriteFactory),
-                                       reinterpret_cast<IUnknown**>(&factory));
-      if (SUCCEEDED(hr)) {
-        LOGREGISTRY(L"dwrite factory done");
-        factory->Release();
-        LOGREGISTRY(L"freed factory");
-      } else {
-        LOGREGISTRY(L"failed to create factory");
-      }
-    }
-  }
-  SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_END);
-  return 0;
-}
-#endif
-
 #include "GeckoProfiler.h"
 #include "ProfilerControl.h"
 
@@ -3315,16 +3260,8 @@ void mozilla::startup::IncreaseDescriptorLimits() {
   }
 }
 
-static void MaybeAddCPUMicrocodeCrashAnnotation() {
-}
-
 static void SetupConsoleForBackgroundTask(
     const nsCString& aBackgroundTaskName) {
-  // We do not suppress output on Windows because:
-  // 1. Background task subprocesses launched via LaunchApp() does not attach to
-  //    the console.
-  // 2. Suppressing output intermittently causes failures on when running
-  //    multiple tasks (see bug 1831631)
   if (BackgroundTasks::IsNoOutputTaskName(aBackgroundTaskName) &&
       !CheckArg("attach-console") &&
       !EnvHasValue("MOZ_BACKGROUNDTASKS_IGNORE_NO_OUTPUT")) {
@@ -3440,22 +3377,6 @@ int XREMain::XRE_mainInit(bool* aExitFlag) {
   mozilla::startup::IncreaseDescriptorLimits();
 
   SetupErrorHandling(gArgv[0]);
-
-#ifdef CAIRO_HAS_DWRITE_FONT
-  {
-    // Bug 602792 - when DWriteCreateFactory is called the dwrite client dll
-    // starts the FntCache service if it isn't already running (it's set
-    // to manual startup by default in Windows 7 RTM).  Subsequent DirectWrite
-    // calls cause the IDWriteFactory object to communicate with the FntCache
-    // service with a timeout; if there's no response after the timeout, the
-    // DirectWrite client library will assume the service isn't around and do
-    // manual font file I/O on _all_ system fonts.  To avoid this, load the
-    // dwrite library and create a factory as early as possible so that the
-    // FntCache service is ready by the time it's needed.
-
-    CreateThread(nullptr, 0, &InitDwriteBG, nullptr, 0, nullptr);
-  }
-#endif
 
   const char* home = PR_GetEnv("HOME");
   if (!home || !*home) {
@@ -3674,7 +3595,6 @@ int XREMain::XRE_mainInit(bool* aExitFlag) {
 
   gSafeMode = safeModeRequested.value();
 
-  MaybeAddCPUMicrocodeCrashAnnotation();
   CrashReporter::RegisterAnnotationBool(CrashReporter::Annotation::SafeMode,
                                         &gSafeMode);
 

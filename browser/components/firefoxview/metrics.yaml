@@ -346,3 +346,38 @@ firefoxview:
     notification_emails:
       - firefoxview@mozilla.com
     expires: never
+
+browser.ui.interaction:
+  firefoxview_bookmarks:
+    type: labeled_counter
+    description: >
+      Records actions in Firefox View's bookmarks manager.
+    bugs:
+      - https://bugzil.la/2032239
+    data_reviews:
+      - https://phabricator.services.mozilla.com/D296255
+    data_sensitivity:
+      - interaction
+    notification_emails:
+      - jsudiaman@mozilla.com
+    expires: never
+    labels:
+      - open_bookmark
+      - search
+      - open_in_new_tab
+      - open_in_new_container_tab
+      - open_in_new_window
+      - open_in_private_window
+      - edit_bookmark_confirmed
+      - edit_bookmark_cancelled
+      - cut_bookmark
+      - copy_bookmark_url
+      - add_bookmark_confirmed
+      - add_bookmark_cancelled
+      - add_bookmark_folder_confirmed
+      - add_bookmark_folder_cancelled
+      - rename_bookmark_folder_confirmed
+      - rename_bookmark_folder_cancelled
+      - add_separator
+      - open_all_bookmarks
+      - sort_bookmarks_by_name

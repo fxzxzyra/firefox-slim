@@ -650,22 +650,6 @@ async function readRecommendationStates(aPackage, aAddonID) {
   return null;
 }
 
-function defineSyncGUID(aAddon) {
-  // Define .syncGUID as a lazy property which is also settable
-  Object.defineProperty(aAddon, "syncGUID", {
-    get: () => {
-      aAddon.syncGUID = Services.uuid.generateUUID().toString();
-      return aAddon.syncGUID;
-    },
-    set: val => {
-      delete aAddon.syncGUID;
-      aAddon.syncGUID = val;
-    },
-    configurable: true,
-    enumerable: true,
-  });
-}
-
 // Generate a unique ID based on the path to this temporary add-on location.
 function generateTemporaryInstallID(aFile) {
   const hasher = CryptoHash("sha1");
@@ -756,8 +740,6 @@ var loadManifest = async function (aPackage, aLocation, aOldAddon) {
       );
     }
   }
-
-  defineSyncGUID(addon);
 
   return addon;
 };

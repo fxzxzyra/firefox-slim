@@ -463,7 +463,9 @@ add_task(async function test_bookmarks_smart_bookmark_context_menu() {
       [...toolbarList.folderEls].some(d => d.guid === tagsSmart.guid)
   );
 
-  const contextMenu = document.getElementById("sidebar-bookmarks-context-menu");
+  const contextMenu = document.getElementById(
+    "firefoxview-bookmarks-context-menu"
+  );
   const item = id => document.getElementById(id);
   const hideMenu = async () => {
     const promiseHidden = BrowserTestUtils.waitForPopupEvent(
@@ -487,37 +489,37 @@ add_task(async function test_bookmarks_smart_bookmark_context_menu() {
   );
 
   ok(
-    !item("sidebar-bookmarks-context-open-all-bookmarks").hidden,
+    !item("firefoxview-bookmarks-context-open-all-bookmarks").hidden,
     "Open all is visible for a place-container smart bookmark."
   );
   ok(
-    !item("sidebar-bookmarks-context-open-all-bookmarks").disabled,
+    !item("firefoxview-bookmarks-context-open-all-bookmarks").disabled,
     "Open all is enabled for a non-empty place-container smart bookmark."
   );
   ok(
-    !item("sidebar-bookmarks-context-edit-bookmark").hidden,
+    !item("firefoxview-bookmarks-context-edit-bookmark").hidden,
     "Edit is visible for a place-container smart bookmark."
   );
   ok(
-    !item("sidebar-bookmarks-context-edit-bookmark").disabled,
+    !item("firefoxview-bookmarks-context-edit-bookmark").disabled,
     "A saved query bookmark can be edited independently of its results."
   );
   ok(
-    !item("sidebar-bookmarks-context-delete-bookmark").hidden,
+    !item("firefoxview-bookmarks-context-delete-bookmark").hidden,
     "Delete is visible for a place-container smart bookmark."
   );
   ok(
-    !item("sidebar-bookmarks-context-cut").hidden,
+    !item("firefoxview-bookmarks-context-cut").hidden,
     "Cut is visible for a place-container smart bookmark."
   );
   for (const id of [
-    "sidebar-bookmarks-context-sort-by-name",
-    "sidebar-bookmarks-context-show-in-folder",
-    "sidebar-bookmarks-context-copy-link",
-    "sidebar-bookmarks-context-paste",
-    "sidebar-bookmarks-context-add-bookmark",
-    "sidebar-bookmarks-context-add-folder",
-    "sidebar-bookmarks-context-add-separator",
+    "firefoxview-bookmarks-context-sort-by-name",
+    "firefoxview-bookmarks-context-show-in-folder",
+    "firefoxview-bookmarks-context-copy-link",
+    "firefoxview-bookmarks-context-paste",
+    "firefoxview-bookmarks-context-add-bookmark",
+    "firefoxview-bookmarks-context-add-folder",
+    "firefoxview-bookmarks-context-add-separator",
   ]) {
     ok(item(id).hidden, `${id} is hidden for a smart bookmark.`);
   }
@@ -533,15 +535,15 @@ add_task(async function test_bookmarks_smart_bookmark_context_menu() {
     () => {}
   );
   ok(
-    !item("sidebar-bookmarks-context-open-all-bookmarks").hidden,
+    !item("firefoxview-bookmarks-context-open-all-bookmarks").hidden,
     "Open all is visible for a tags-root smart bookmark."
   );
   ok(
-    item("sidebar-bookmarks-context-open-all-bookmarks").disabled,
+    item("firefoxview-bookmarks-context-open-all-bookmarks").disabled,
     "Open all is disabled for a tags-root smart bookmark."
   );
   ok(
-    !item("sidebar-bookmarks-context-edit-bookmark").disabled,
+    !item("firefoxview-bookmarks-context-edit-bookmark").disabled,
     "The saved tags-root query remains an editable bookmark."
   );
   await hideMenu();
@@ -561,11 +563,11 @@ add_task(async function test_bookmarks_smart_bookmark_context_menu() {
     () => {}
   );
   ok(
-    !item("sidebar-bookmarks-context-edit-bookmark").disabled,
+    !item("firefoxview-bookmarks-context-edit-bookmark").disabled,
     "Edit is enabled for a tag container."
   );
   ok(
-    item("sidebar-bookmarks-context-cut").hidden,
+    item("firefoxview-bookmarks-context-cut").hidden,
     "Cut is hidden for a tag container."
   );
   await hideMenu();
@@ -605,13 +607,14 @@ add_task(async function test_history_query_results_copy_as_links() {
     await openAndWaitForContextMenu(menu, row.mainEl);
     for (const action of ["edit-bookmark", "delete-bookmark", "cut"]) {
       Assert.ok(
-        document.getElementById(`sidebar-bookmarks-context-${action}`).disabled,
+        document.getElementById(`firefoxview-bookmarks-context-${action}`)
+          .disabled,
         "A history result cannot be modified as a bookmark"
       );
     }
     const hidden = BrowserTestUtils.waitForPopupEvent(menu, "hidden");
     menu.activateItem(
-      document.getElementById("sidebar-bookmarks-context-copy")
+      document.getElementById("firefoxview-bookmarks-context-copy")
     );
     await hidden;
 
@@ -656,7 +659,7 @@ add_task(async function test_history_query_results_copy_as_links() {
     );
     await activateContextMenuItem(
       destinationFolder.querySelector("summary"),
-      "sidebar-bookmarks-context-paste"
+      "firefoxview-bookmarks-context-paste"
     );
     const events = await added;
     const pastedGuid = events.find(
@@ -709,20 +712,21 @@ add_task(
       );
       await activateContextMenuItem(
         folder.querySelector("summary"),
-        "sidebar-bookmarks-context-open-all-bookmarks"
+        "firefoxview-bookmarks-context-open-all-bookmarks"
       );
       openedTab = await newTab;
       Assert.ok(openedTab, "Open All opens the saved query's result");
       const menu = document.getElementById(component.contextMenuId);
       await openAndWaitForContextMenu(menu, folder.querySelector("summary"));
       Assert.ok(
-        !document.getElementById("sidebar-bookmarks-context-edit-bookmark")
+        !document.getElementById("firefoxview-bookmarks-context-edit-bookmark")
           .disabled,
         "The saved query itself remains editable"
       );
       Assert.ok(
-        !document.getElementById("sidebar-bookmarks-context-delete-bookmark")
-          .disabled,
+        !document.getElementById(
+          "firefoxview-bookmarks-context-delete-bookmark"
+        ).disabled,
         "The saved query itself can be removed"
       );
       const removed = PlacesTestUtils.waitForNotification(
@@ -731,7 +735,7 @@ add_task(
       );
       const hidden = BrowserTestUtils.waitForPopupEvent(menu, "hidden");
       menu.activateItem(
-        document.getElementById("sidebar-bookmarks-context-delete-bookmark")
+        document.getElementById("firefoxview-bookmarks-context-delete-bookmark")
       );
       await hidden;
       await removed;

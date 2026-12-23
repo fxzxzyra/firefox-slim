@@ -2838,9 +2838,6 @@ already_AddRefed<Promise> ChromeUtils::GetGMPContentDecryptionModuleInformation(
   return domPromise.forget();
 }
 
-void ChromeUtils::AndroidMoveTaskToBack(GlobalObject& aGlobal) {
-}
-
 already_AddRefed<nsIContentSecurityPolicy> ChromeUtils::CreateCSPFromHeader(
     GlobalObject& aGlobal, const nsAString& aHeader, nsIURI* aSelfURI,
     nsIPrincipal* aLoadingPrincipal, ErrorResult& aRv) {

@@ -42290,8 +42290,6 @@ declare namespace ChromeUtils {
     function addProfilerCounter(options: ProfilerCounterOptions): ProfilerCounter;
     /** <!-- binding_to(idl, method, WEBIDL_ChromeUtils_addProfilerMarker) --> */
     function addProfilerMarker(name: string, options?: ProfilerMarkerOptions | number, data?: any): void;
-    /** <!-- binding_to(idl, method, WEBIDL_ChromeUtils_androidMoveTaskToBack) --> */
-    function androidMoveTaskToBack(): void;
     /** <!-- binding_to(idl, method, WEBIDL_ChromeUtils_awakeNow) --> */
     function awakeNow(): number;
     /** <!-- binding_to(idl, method, WEBIDL_ChromeUtils_base64URLDecode) --> */

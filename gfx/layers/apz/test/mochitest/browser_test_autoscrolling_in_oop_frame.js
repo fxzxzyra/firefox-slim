@@ -36,10 +36,10 @@ async function doTest() {
   const pageUrl = httpURL("helper_test_autoscrolling_in_oop_frame.html");
 
   await BrowserTestUtils.withNewTab(pageUrl, async function (browser) {
-    await promiseApzFlushedRepaintsInPopup(browser);
+    await promiseApzFlushedRepaintsInContent(browser);
 
     const iframeContext = browser.browsingContext.children[0];
-    await promiseApzFlushedRepaintsInPopup(iframeContext);
+    await promiseApzFlushedRepaintsInContent(iframeContext);
 
     const { screenX, screenY, viewId, presShellId } = await SpecialPowers.spawn(
       iframeContext,
@@ -94,7 +94,7 @@ async function doTest() {
 
     // Flush APZ repaints and waits for MozAfterPaint to make sure the scroll has
     // been reflected on the main thread.
-    const apzPromise = promiseApzFlushedRepaintsInPopup(browser);
+    const apzPromise = promiseApzFlushedRepaintsInContent(browser);
 
     await Promise.all([apzPromise, scrollEventPromise]);
 
@@ -138,10 +138,10 @@ add_task(async function test_stopping_autoscroll_in_oop_iframe_stops_it() {
   const pageUrl = httpURL("helper_test_autoscrolling_in_oop_frame.html");
 
   await BrowserTestUtils.withNewTab(pageUrl, async function (browser) {
-    await promiseApzFlushedRepaintsInPopup(browser);
+    await promiseApzFlushedRepaintsInContent(browser);
 
     const iframeContext = browser.browsingContext.children[0];
-    await promiseApzFlushedRepaintsInPopup(iframeContext);
+    await promiseApzFlushedRepaintsInContent(iframeContext);
 
     let autoScroller;
     const waitForAutoScrollerOpen = BrowserTestUtils.waitForEvent(
@@ -216,7 +216,7 @@ add_task(async function test_stopping_autoscroll_in_oop_iframe_stops_it() {
     for (let i = 0; i < 15; i++) {
       await promiseFrame();
     }
-    await promiseApzFlushedRepaintsInPopup(iframeContext);
+    await promiseApzFlushedRepaintsInContent(iframeContext);
 
     const scrollMaxY = await SpecialPowers.spawn(
       iframeContext,
@@ -230,7 +230,7 @@ add_task(async function test_stopping_autoscroll_in_oop_iframe_stops_it() {
     for (let i = 0; i < 40; i++) {
       await promiseFrame();
     }
-    await promiseApzFlushedRepaintsInPopup(iframeContext);
+    await promiseApzFlushedRepaintsInContent(iframeContext);
     const scrollYAfterWaiting = await getScrollY(iframeContext);
 
     is(

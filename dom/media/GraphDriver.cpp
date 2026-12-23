@@ -1121,9 +1121,6 @@ void AudioCallbackDriver::MixerCallback(AudioChunk* aMixedBuffer,
   NS_WARNING_ASSERTION(written == frameCount - toWrite, "Dropping frames.");
 };
 
-void AudioCallbackDriver::PanOutputIfNeeded(bool aMicrophoneActive) {
-}
-
 void AudioCallbackDriver::DeviceChangedCallback() {
   MOZ_ASSERT(!InIteration());
   // Set this before the atomic write.

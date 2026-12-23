@@ -97,9 +97,6 @@ add_task(async function test_apply_update() {
   equal(a1.version, "1.0");
   equal(a1.applyBackgroundUpdates, AddonManager.AUTOUPDATE_DEFAULT);
   equal(a1.releaseNotesURI, null);
-  notEqual(a1.syncGUID, null);
-
-  let originalSyncGUID = a1.syncGUID;
 
   await expectEvents(
     {
@@ -214,8 +211,6 @@ add_task(async function test_apply_update() {
   ok(isExtensionInBootstrappedList(profileDir, a1.id));
   equal(a1.applyBackgroundUpdates, AddonManager.AUTOUPDATE_DISABLE);
   equal(a1.releaseNotesURI.spec, "http://example.com/updateInfo.xhtml");
-  notEqual(a1.syncGUID, null);
-  equal(originalSyncGUID, a1.syncGUID);
 
   // Make sure that the extension lastModifiedTime was updated.
   let testFile = getAddonFile(a1);

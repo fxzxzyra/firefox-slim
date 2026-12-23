@@ -31,7 +31,7 @@ ChromeUtils.defineLazyGetter(
 );
 
 const bookmarkFolderLocalization = new Localization(
-  ["browser/sidebar.ftl"],
+  ["browser/firefoxView.ftl"],
   true
 );
 
@@ -45,7 +45,7 @@ XPCOMUtils.defineLazyPreferenceGetter(
 );
 
 export class BookmarksTree extends MozLitElement {
-  contextMenuId = "sidebar-bookmarks-context-menu";
+  contextMenuId = "firefoxview-bookmarks-context-menu";
 
   static properties = {
     bookmarks: { type: Object },
@@ -129,31 +129,33 @@ export class BookmarksTree extends MozLitElement {
 
   #initContextMenuItems() {
     const q = id => this._contextMenu.querySelector(id);
-    const openAllBookmarks = q("#sidebar-bookmarks-context-open-all-bookmarks");
-    const sepOpenAll = q("#sidebar-bookmarks-context-sep-open-all");
-    const sortByName = q("#sidebar-bookmarks-context-sort-by-name");
-    const sepSort = q("#sidebar-bookmarks-context-sep-sort");
-    const openInTab = q("#sidebar-bookmarks-context-open-in-tab");
-    const openInWindow = q("#sidebar-bookmarks-context-open-in-window");
-    const sepOpenOptions = q("#sidebar-bookmarks-context-sep-open-options");
-    const sepEditCopy = q("#sidebar-bookmarks-context-sep-edit-copy");
-    const copyLink = q("#sidebar-bookmarks-context-copy-link");
-    const sepCutCopy = q("#sidebar-bookmarks-context-sep-cut-copy");
-    const cut = q("#sidebar-bookmarks-context-cut");
-    const copy = q("#sidebar-bookmarks-context-copy");
+    const openAllBookmarks = q(
+      "#firefoxview-bookmarks-context-open-all-bookmarks"
+    );
+    const sepOpenAll = q("#firefoxview-bookmarks-context-sep-open-all");
+    const sortByName = q("#firefoxview-bookmarks-context-sort-by-name");
+    const sepSort = q("#firefoxview-bookmarks-context-sep-sort");
+    const openInTab = q("#firefoxview-bookmarks-context-open-in-tab");
+    const openInWindow = q("#firefoxview-bookmarks-context-open-in-window");
+    const sepOpenOptions = q("#firefoxview-bookmarks-context-sep-open-options");
+    const sepEditCopy = q("#firefoxview-bookmarks-context-sep-edit-copy");
+    const copyLink = q("#firefoxview-bookmarks-context-copy-link");
+    const sepCutCopy = q("#firefoxview-bookmarks-context-sep-cut-copy");
+    const cut = q("#firefoxview-bookmarks-context-cut");
+    const copy = q("#firefoxview-bookmarks-context-copy");
     const openInContainerTab = q(
-      "#sidebar-bookmarks-context-open-in-container-tab"
+      "#firefoxview-bookmarks-context-open-in-container-tab"
     );
     const openInPrivateWindow = q(
-      "#sidebar-bookmarks-context-open-in-private-window"
+      "#firefoxview-bookmarks-context-open-in-private-window"
     );
-    const editBookmark = q("#sidebar-bookmarks-context-edit-bookmark");
-    const deleteBookmark = q("#sidebar-bookmarks-context-delete-bookmark");
-    const showInFolder = q("#sidebar-bookmarks-context-show-in-folder");
-    const sepAdd = q("#sidebar-bookmarks-context-sep-add");
-    const addBookmark = q("#sidebar-bookmarks-context-add-bookmark");
-    const addFolder = q("#sidebar-bookmarks-context-add-folder");
-    const addSeparator = q("#sidebar-bookmarks-context-add-separator");
+    const editBookmark = q("#firefoxview-bookmarks-context-edit-bookmark");
+    const deleteBookmark = q("#firefoxview-bookmarks-context-delete-bookmark");
+    const showInFolder = q("#firefoxview-bookmarks-context-show-in-folder");
+    const sepAdd = q("#firefoxview-bookmarks-context-sep-add");
+    const addBookmark = q("#firefoxview-bookmarks-context-add-bookmark");
+    const addFolder = q("#firefoxview-bookmarks-context-add-folder");
+    const addSeparator = q("#firefoxview-bookmarks-context-add-separator");
     this.#contextMenuItems = {
       folderItems: [openAllBookmarks, sepOpenAll, sepSort, sortByName],
       bookmarkItems: [
@@ -186,7 +188,7 @@ export class BookmarksTree extends MozLitElement {
       addBookmark,
       addFolder,
       addSeparator,
-      paste: q("#sidebar-bookmarks-context-paste"),
+      paste: q("#firefoxview-bookmarks-context-paste"),
     };
   }
 
@@ -509,7 +511,7 @@ export class BookmarksTree extends MozLitElement {
       where === "current" ? "tab" : where,
       { inBackground: false }
     );
-    Glean.sidebar.link.bookmarks.add(1);
+    Glean.browserUiInteraction.firefoxviewBookmarks.open_bookmark.add(1);
   }
 
   #bookmarkFromRow(row) {
@@ -673,12 +675,12 @@ export class BookmarksTree extends MozLitElement {
     } else if (isFolder) {
       deleteLabelId = "places-delete-folder";
     } else if (isSeparator) {
-      deleteLabelId = "sidebar-bookmarks-context-menu-delete-separator";
+      deleteLabelId = "text-action-delete";
     } else {
-      deleteLabelId = "sidebar-bookmarks-context-menu-delete-bookmark";
+      deleteLabelId = "places-delete-bookmark";
     }
     deleteBookmark.setAttribute("data-l10n-id", deleteLabelId);
-    if (isFolder) {
+    if (isFolder || deleteLabelId === "places-delete-bookmark") {
       deleteBookmark.setAttribute(
         "data-l10n-args",
         JSON.stringify({ count: 1 })
@@ -688,9 +690,7 @@ export class BookmarksTree extends MozLitElement {
     }
     editBookmark.setAttribute(
       "data-l10n-id",
-      isFolder
-        ? "places-edit-folder2"
-        : "sidebar-bookmarks-context-menu-edit-bookmark"
+      isFolder ? "places-edit-folder2" : "places-edit-bookmark"
     );
   }
 
@@ -802,10 +802,7 @@ export class BookmarksTree extends MozLitElement {
 
     editBookmark.hidden = false;
     editBookmark.disabled = true;
-    editBookmark.setAttribute(
-      "data-l10n-id",
-      "sidebar-bookmarks-context-menu-edit-bookmark"
-    );
+    editBookmark.setAttribute("data-l10n-id", "places-edit-bookmark");
 
     deleteBookmark.hidden = false;
     deleteBookmark.disabled = selectedItems.some(
@@ -903,77 +900,77 @@ export class BookmarksTree extends MozLitElement {
       );
       this.#openLink(this.triggerNode, "tab", {
         userContextId,
-        eventDetail: { containerSource: "sidebar_bookmarks_context_menu" },
+        eventDetail: { containerSource: "firefoxview_bookmarks_context_menu" },
       });
-      Glean.browserUiInteraction.sidebarBookmarks.open_in_new_container_tab.add(
+      Glean.browserUiInteraction.firefoxviewBookmarks.open_in_new_container_tab.add(
         1
       );
       return;
     }
     let label;
     switch (e.target.id) {
-      case "sidebar-bookmarks-context-open-all-bookmarks":
+      case "firefoxview-bookmarks-context-open-all-bookmarks":
         this.#openBookmarks(this.selectedItems ?? [this.triggerNode]);
         break;
-      case "sidebar-bookmarks-context-sort-by-name":
+      case "firefoxview-bookmarks-context-sort-by-name":
         this.#sortByName();
         label = "sort_bookmarks_by_name";
         break;
-      case "sidebar-bookmarks-context-open-in-tab":
+      case "firefoxview-bookmarks-context-open-in-tab":
         this.#openLink(this.triggerNode, "tab");
         label = "open_in_new_tab";
         break;
-      case "sidebar-bookmarks-context-open-in-window":
+      case "firefoxview-bookmarks-context-open-in-window":
         this.#openLink(this.triggerNode, "window", {
           private: false,
         });
         label = "open_in_new_window";
         break;
-      case "sidebar-bookmarks-context-open-in-private-window":
+      case "firefoxview-bookmarks-context-open-in-private-window":
         this.#openLink(this.triggerNode, "window", {
           private: true,
         });
         label = "open_in_private_window";
         break;
-      case "sidebar-bookmarks-context-edit-bookmark":
+      case "firefoxview-bookmarks-context-edit-bookmark":
         this.#editBookmarkOrFolder(this.triggerNode);
         break;
-      case "sidebar-bookmarks-context-delete-bookmark":
+      case "firefoxview-bookmarks-context-delete-bookmark":
         this.#removeItems(this.selectedItems ?? [this.triggerNode]);
         break;
-      case "sidebar-bookmarks-context-show-in-folder":
+      case "firefoxview-bookmarks-context-show-in-folder":
         this.showInFolder(this.triggerNode.guid).catch(console.error);
         break;
-      case "sidebar-bookmarks-context-copy-link":
+      case "firefoxview-bookmarks-context-copy-link":
         lazy.BrowserUtils.copyLink(
           this.triggerNode.url,
           this.triggerNode.title
         );
         label = "copy_bookmark_url";
         break;
-      case "sidebar-bookmarks-context-add-bookmark":
+      case "firefoxview-bookmarks-context-add-bookmark":
         this.#addItem("bookmark");
         break;
-      case "sidebar-bookmarks-context-add-folder":
+      case "firefoxview-bookmarks-context-add-folder":
         this.#addItem("folder");
         break;
-      case "sidebar-bookmarks-context-add-separator":
+      case "firefoxview-bookmarks-context-add-separator":
         this.#addSeparator();
         label = "add_separator";
         break;
-      case "sidebar-bookmarks-context-cut":
+      case "firefoxview-bookmarks-context-cut":
         this.#cutBookmarks(this.selectedItems ?? [this.triggerNode]);
         label = "cut_bookmark";
         break;
-      case "sidebar-bookmarks-context-copy":
+      case "firefoxview-bookmarks-context-copy":
         this.#copyBookmarks(this.selectedItems ?? [this.triggerNode]);
         break;
-      case "sidebar-bookmarks-context-paste":
+      case "firefoxview-bookmarks-context-paste":
         this.#paste(this.triggerNode);
         break;
     }
     if (label) {
-      Glean.browserUiInteraction.sidebarBookmarks[label].add(1);
+      Glean.browserUiInteraction.firefoxviewBookmarks[label].add(1);
     }
   }
 
@@ -1015,7 +1012,7 @@ export class BookmarksTree extends MozLitElement {
       fetchInfo.type === lazy.PlacesUtils.bookmarks.TYPE_FOLDER
         ? "rename_bookmark_folder"
         : "edit_bookmark";
-    Glean.browserUiInteraction.sidebarBookmarks[
+    Glean.browserUiInteraction.firefoxviewBookmarks[
       `${labelPrefix}_${outcome}`
     ].add(1);
   }
@@ -1175,7 +1172,7 @@ export class BookmarksTree extends MozLitElement {
       type === "folder"
         ? `add_bookmark_folder_${outcome}`
         : `add_bookmark_${outcome}`;
-    Glean.browserUiInteraction.sidebarBookmarks[label].add(1);
+    Glean.browserUiInteraction.firefoxviewBookmarks[label].add(1);
   }
 
   /**
@@ -1243,7 +1240,7 @@ export class BookmarksTree extends MozLitElement {
     if (!lazy.OpenInTabsUtils.confirmOpenInTabs(links.length, this.topWindow)) {
       return;
     }
-    Glean.browserUiInteraction.sidebarBookmarks.open_all_bookmarks.add(1);
+    Glean.browserUiInteraction.firefoxviewBookmarks.open_all_bookmarks.add(1);
     for (const link of links) {
       this.#openLink(link, "tab", { inBackground: true });
     }
@@ -1518,7 +1515,7 @@ export class BookmarksTree extends MozLitElement {
   async onSearchQuery(e) {
     this.searchQuery = e.detail.query;
     if (this.searchQuery) {
-      Glean.browserUiInteraction.sidebarBookmarks.search.add(1);
+      Glean.browserUiInteraction.firefoxviewBookmarks.search.add(1);
     }
     this.treeView.resetActiveNode();
     await this.#refreshSearch();
@@ -1594,10 +1591,10 @@ export class BookmarksTree extends MozLitElement {
     const tree = await lazy.PlacesUtils.promiseBookmarksTree("root________");
     const { bookmarks } = lazy.PlacesUtils;
     const guidToL10nId = {
-      [bookmarks.menuGuid]: "sidebar-bookmarks-folder-menu",
-      [bookmarks.toolbarGuid]: "sidebar-bookmarks-folder-toolbar",
-      [bookmarks.unfiledGuid]: "sidebar-bookmarks-folder-other",
-      [bookmarks.mobileGuid]: "sidebar-bookmarks-folder-mobile",
+      [bookmarks.menuGuid]: "firefoxview-bookmarks-folder-menu",
+      [bookmarks.toolbarGuid]: "firefoxview-bookmarks-folder-toolbar",
+      [bookmarks.unfiledGuid]: "firefoxview-bookmarks-folder-other",
+      [bookmarks.mobileGuid]: "firefoxview-bookmarks-folder-mobile",
     };
     await this.#normalizeBookmarkNode(tree, guidToL10nId);
     tree.children?.sort((a, b) => {

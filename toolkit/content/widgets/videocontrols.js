@@ -18,8 +18,6 @@ this.VideoControlsWidget = class {
     this.element = shadowRoot.host;
     this.document = this.element.ownerDocument;
     this.window = this.document.defaultView;
-
-    this.isMobile = this.window.navigator.appVersion.includes("Android");
   }
 
   /*
@@ -41,8 +39,7 @@ this.VideoControlsWidget = class {
    * - With "controls" set, the VideoControlsImplWidget controls should load.
    * - Without it, the NoControlsPictureInPictureImpleWidget should load
    *   if the video is being viewed in Picture-in-Picture.
-   * - Without it, on mobile, the NoControlsMobileImplWidget should load, so
-   *   the user could see the click-to-play button when the video/audio is blocked.
+   * - Otherwise, HTTP(S) videos use the Picture-in-Picture toggle widget.
    */
   switchImpl() {
     let newImpl;
@@ -51,8 +48,6 @@ this.VideoControlsWidget = class {
       newImpl = VideoControlsImplWidget;
     } else if (VideoControlsWidget.isPictureInPictureVideo(this.element)) {
       newImpl = NoControlsPictureInPictureImplWidget;
-    } else if (this.isMobile) {
-      newImpl = NoControlsMobileImplWidget;
     } else if (
       pageURI.startsWith("http://") ||
       pageURI.startsWith("https://")
@@ -2969,161 +2964,6 @@ this.VideoControlsImplWidget = class {
         this.Utils.onMouseMove(event);
       }
     });
-  }
-};
-
-this.NoControlsMobileImplWidget = class {
-  constructor(shadowRoot) {
-    this.shadowRoot = shadowRoot;
-    this.element = shadowRoot.host;
-    this.document = this.element.ownerDocument;
-    this.window = this.document.defaultView;
-  }
-
-  onsetup(direction) {
-    this.generateContent();
-
-    this.shadowRoot.firstElementChild.setAttribute("localedir", direction);
-
-    this.Utils = {
-      videoEvents: ["play", "playing"],
-      videoControlEvents: ["MozNoControlsBlockedVideo"],
-      terminate() {
-        for (let event of this.videoEvents) {
-          try {
-            this.video.removeEventListener(event, this, {
-              capture: true,
-              mozSystemGroup: true,
-            });
-          } catch (ex) {}
-        }
-
-        for (let event of this.videoControlEvents) {
-          try {
-            this.videocontrols.removeEventListener(event, this);
-          } catch (ex) {}
-        }
-
-        try {
-          this.clickToPlay.removeEventListener("click", this, {
-            mozSystemGroup: true,
-          });
-        } catch (ex) {}
-      },
-
-      hasError() {
-        return (
-          this.video.error != null ||
-          this.video.networkState == this.video.NETWORK_NO_SOURCE
-        );
-      },
-
-      handleEvent(aEvent) {
-        switch (aEvent.type) {
-          case "play":
-            this.noControlsOverlay.hidden = true;
-            break;
-          case "playing":
-            this.noControlsOverlay.hidden = true;
-            break;
-          case "MozNoControlsBlockedVideo":
-            this.blockedVideoHandler();
-            break;
-          case "click":
-            this.clickToPlayClickHandler(aEvent);
-            break;
-        }
-      },
-
-      blockedVideoHandler() {
-        if (this.hasError()) {
-          this.noControlsOverlay.hidden = true;
-          return;
-        }
-        this.noControlsOverlay.hidden = false;
-      },
-
-      clickToPlayClickHandler(e) {
-        if (e.button != 0) {
-          return;
-        }
-
-        this.noControlsOverlay.hidden = true;
-        this.video.play().catch(() => {
-          /* Do nothing on rejection */
-        });
-      },
-
-      init(shadowRoot) {
-        this.shadowRoot = shadowRoot;
-        this.video = shadowRoot.host;
-        this.videocontrols = shadowRoot.firstChild;
-        this.document = this.videocontrols.ownerDocument;
-        this.window = this.document.defaultView;
-        this.shadowRoot = shadowRoot;
-
-        this.controlsContainer =
-          this.shadowRoot.getElementById("controlsContainer");
-        this.clickToPlay = this.shadowRoot.getElementById("clickToPlay");
-        this.noControlsOverlay =
-          this.shadowRoot.getElementById("controlsContainer");
-
-        let isMobile = this.window.navigator.appVersion.includes("Android");
-        if (isMobile) {
-          this.controlsContainer.classList.add("mobile");
-        }
-
-        // TODO: Switch to touch controls on touch-based desktops (bug 1447547)
-        this.isTouchControls = isMobile;
-        if (this.isTouchControls) {
-          this.controlsContainer.classList.add("touch");
-        }
-
-        this.clickToPlay.addEventListener("click", this, {
-          mozSystemGroup: true,
-        });
-
-        for (let event of this.videoEvents) {
-          this.video.addEventListener(event, this, {
-            capture: true,
-            mozSystemGroup: true,
-          });
-        }
-
-        for (let event of this.videoControlEvents) {
-          this.videocontrols.addEventListener(event, this);
-        }
-      },
-    };
-    this.Utils.init(this.shadowRoot);
-  }
-
-  onchange() {}
-
-  teardown() {
-    this.Utils.terminate();
-  }
-
-  onPrefChange(prefName, prefValue) {
-    this.prefs[prefName] = prefValue;
-  }
-
-  generateContent() {
-    let template = VideoControlsWidget.parseTemplate(
-      this.document,
-      "nocontrols-mobile",
-      `<div class="videocontrols" xmlns="http://www.w3.org/1999/xhtml" role="none">
-        <link rel="stylesheet" href="chrome://global/skin/media/videocontrols.css" />
-        <div id="controlsContainer" class="controlsContainer" role="none" hidden="true">
-          <div class="controlsOverlay stackItem">
-            <div class="controlsSpacerStack">
-              <button id="clickToPlay" class="clickToPlay"></button>
-            </div>
-          </div>
-        </div>
-      </div>`
-    );
-    this.shadowRoot.importNodeAndAppendChildAt(this.shadowRoot, template, true);
   }
 };
 

@@ -21,15 +21,42 @@ user_pref("browser.bookmarks.max_backups", 0);
 // download test runs first doesn't show the popup inconsistently.
 user_pref("browser.download.panel.shown", true);
 // Point the url-classifier to the local testing server for fast failures
-user_pref("browser.safebrowsing.downloads.remote.url", "http://{server}/safebrowsing-dummy/update");
-user_pref("browser.safebrowsing.provider.google.gethashURL", "http://{server}/safebrowsing-dummy/gethash");
-user_pref("browser.safebrowsing.provider.google.updateURL", "http://{server}/safebrowsing-dummy/update");
-user_pref("browser.safebrowsing.provider.google4.gethashURL", "http://{server}/safebrowsing4-dummy/gethash");
-user_pref("browser.safebrowsing.provider.google4.updateURL", "http://{server}/safebrowsing4-dummy/update");
-user_pref("browser.safebrowsing.provider.google5.gethashURL", "http://{server}/safebrowsing5-dummy/gethash");
-user_pref("browser.safebrowsing.provider.google5.updateURL", "http://{server}/safebrowsing5-dummy/update");
-user_pref("browser.safebrowsing.provider.mozilla.gethashURL", "http://{server}/safebrowsing-dummy/gethash");
-user_pref("browser.safebrowsing.provider.mozilla.updateURL", "http://{server}/safebrowsing-dummy/update");
+user_pref(
+  "browser.safebrowsing.downloads.remote.url",
+  "http://{server}/safebrowsing-dummy/update"
+);
+user_pref(
+  "browser.safebrowsing.provider.google.gethashURL",
+  "http://{server}/safebrowsing-dummy/gethash"
+);
+user_pref(
+  "browser.safebrowsing.provider.google.updateURL",
+  "http://{server}/safebrowsing-dummy/update"
+);
+user_pref(
+  "browser.safebrowsing.provider.google4.gethashURL",
+  "http://{server}/safebrowsing4-dummy/gethash"
+);
+user_pref(
+  "browser.safebrowsing.provider.google4.updateURL",
+  "http://{server}/safebrowsing4-dummy/update"
+);
+user_pref(
+  "browser.safebrowsing.provider.google5.gethashURL",
+  "http://{server}/safebrowsing5-dummy/gethash"
+);
+user_pref(
+  "browser.safebrowsing.provider.google5.updateURL",
+  "http://{server}/safebrowsing5-dummy/update"
+);
+user_pref(
+  "browser.safebrowsing.provider.mozilla.gethashURL",
+  "http://{server}/safebrowsing-dummy/gethash"
+);
+user_pref(
+  "browser.safebrowsing.provider.mozilla.updateURL",
+  "http://{server}/safebrowsing-dummy/update"
+);
 user_pref("browser.search.suggest.timeout", 10000); // use a 10s suggestion timeout in tests
 user_pref("browser.startup.page", 0); // use about:blank, not browser.startup.homepage
 // Don't show a delay when hiding the audio indicator during tests
@@ -42,12 +69,18 @@ user_pref("browser.urlbar.suggest.searches", false);
 // URIFixup whitelist
 user_pref("browser.fixup.domainsuffixwhitelist.test", true);
 user_pref("browser.warnOnQuit", false);
-user_pref("captivedetect.canonicalURL", "http://{server}/captive-detect/success.txt");
+user_pref(
+  "captivedetect.canonicalURL",
+  "http://{server}/captive-detect/success.txt"
+);
 // Enable android logcat for better diagnostics on beta/release
 user_pref("consoleservice.logcat", true);
 // Point Firefox Health Report at a local server. We don't care if it actually
 // works. It just can't hit the default production endpoint.
-user_pref("datareporting.healthreport.documentServerURI", "http://{server}/healthreport/");
+user_pref(
+  "datareporting.healthreport.documentServerURI",
+  "http://{server}/healthreport/"
+);
 user_pref("datareporting.healthreport.uploadEnabled", false);
 user_pref("devtools.browsertoolbox.panel", "jsdebugger");
 user_pref("devtools.debugger.remote-port", 6023);
@@ -71,21 +104,37 @@ user_pref("dom.successive_dialog_time_limit", 0);
 // use an additional pref here to allow automation to use the "normal" behavior.
 user_pref("dom.use_xbl_scopes_for_remote_xul", true);
 user_pref("extensions.autoDisableScopes", 0);
-user_pref("extensions.blocklist.detailsURL", "http://{server}/extensions-dummy/blocklistDetailsURL");
-user_pref("extensions.blocklist.itemURL", "http://{server}/extensions-dummy/blocklistItemURL");
 // Disable metadata caching for installed add-ons by default
 user_pref("extensions.getAddons.cache.enabled", false);
 // Make sure AddonRepository won't hit the network
-user_pref("extensions.getAddons.get.url", "http://{server}/extensions-dummy/repositoryGetURL");
-user_pref("extensions.getAddons.search.browseURL", "http://{server}/extensions-dummy/repositoryBrowseURL");
-user_pref("extensions.hotfix.url", "http://{server}/extensions-dummy/hotfixURL");
+user_pref(
+  "extensions.getAddons.get.url",
+  "http://{server}/extensions-dummy/repositoryGetURL"
+);
+user_pref(
+  "extensions.getAddons.search.browseURL",
+  "http://{server}/extensions-dummy/repositoryBrowseURL"
+);
+user_pref(
+  "extensions.hotfix.url",
+  "http://{server}/extensions-dummy/hotfixURL"
+);
 // Disable intalling any distribution add-ons
 user_pref("extensions.installDistroAddons", false);
-user_pref("extensions.systemAddon.update.url", "http://{server}/dummy-system-addons.xml");
+user_pref(
+  "extensions.systemAddon.update.url",
+  "http://{server}/dummy-system-addons.xml"
+);
 user_pref("extensions.systemAddon.update.enabled", false);
-user_pref("extensions.update.background.url", "http://{server}/extensions-dummy/updateBackgroundURL");
+user_pref(
+  "extensions.update.background.url",
+  "http://{server}/extensions-dummy/updateBackgroundURL"
+);
 // Point update checks to the local testing server for fast failures
-user_pref("extensions.update.url", "http://{server}/extensions-dummy/updateURL");
+user_pref(
+  "extensions.update.url",
+  "http://{server}/extensions-dummy/updateURL"
+);
 user_pref("findbar.highlightAll", false);
 user_pref("findbar.modalHighlight", false);
 // Existing tests assume there is no font size inflation.
@@ -97,7 +146,10 @@ user_pref("geo.provider.testing", true);
 user_pref("geo.provider.network.loglevel", "Off");
 user_pref("geo.provider.network.scan", false);
 user_pref("geo.provider.network.timeToWaitBeforeSending", 2000);
-user_pref("geo.provider.network.url", "http://{server}/tests/dom/geolocation/test/mochitest/network_geolocation.sjs");
+user_pref(
+  "geo.provider.network.url",
+  "http://{server}/tests/dom/geolocation/test/mochitest/network_geolocation.sjs"
+);
 user_pref("gfx.color_management.force_srgb", true);
 user_pref("gfx.logging.level", 1);
 // Make sure CSS error reporting is enabled for tests
@@ -109,7 +161,10 @@ user_pref("media.dormant-on-pause-timeout-ms", 0); // Enter dormant immediately 
 // to send decoded video frames from the CDM to Gecko.
 user_pref("media.eme.chromium-api.video-shmems", 0);
 // Make sure GMPInstallManager won't hit the network.
-user_pref("media.gmp-manager.url.override", "http://{server}/dummy-gmp-manager.xml");
+user_pref(
+  "media.gmp-manager.url.override",
+  "http://{server}/dummy-gmp-manager.xml"
+);
 // Don't block old libavcodec libraries when testing, because our test systems
 // cannot easily be upgraded.
 user_pref("media.libavcodec.allow-obsolete", true);

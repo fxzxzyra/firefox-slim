@@ -1,10 +1,7 @@
 reftest.jar:
 # Ref tests
   content/moz-bool-pref.css (../../../layout/reftests/css-parsing/moz-bool-pref.css)
-  content/editor/reftests/xul (../../../editor/reftests/xul/*)
   content/bidi (../../reftests/bidi/*)
-  content/box (../../reftests/box/*)
-  content/box-ordinal (../../reftests/box-ordinal/*)
   content/box-shadow (../../reftests/box-shadow/*)
   content/bugs (../../reftests/bugs/*)
   content/image (../../reftests/image/*)
@@ -16,7 +13,6 @@ reftest.jar:
   content/forms/label (../../reftests/forms/label/*)
   content/forms/placeholder (../../reftests/forms/placeholder/*)
   content/forms/textbox (../../reftests/forms/textbox/*)
-  content/image-region (../../reftests/image-region/*)
   content/color-scheme (../../reftests/color-scheme/*)
   content/invalidation (../../reftests/invalidation/*)
   content/native-theme (../../reftests/native-theme/*)
@@ -46,7 +42,6 @@ reftest.jar:
   content/crashtests/layout/style/crashtests (../../../layout/style/crashtests/*)
   content/crashtests/gfx/tests/crashtests (../../../gfx/tests/crashtests/*)
   content/crashtests/accessible/tests/crashtests (../../../accessible/tests/crashtests/*)
-  content/crashtests/widget/cocoa/crashtests (../../../widget/cocoa/crashtests/*)
 
   res/globals.sys.mjs (globals.sys.mjs)
   res/reftest-content.js (reftest-content.js)

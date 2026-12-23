@@ -97,7 +97,6 @@ class PDMFactory final {
 
   void CreatePDMs();
   void CreateNullPDM();
-  void CreateGpuPDMs();
   void CreateRddPDMs();
   void CreateUtilityPDMs();
   void CreateContentPDMs();

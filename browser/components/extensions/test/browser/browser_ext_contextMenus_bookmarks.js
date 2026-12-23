@@ -36,7 +36,7 @@ function bookmarkContextMenuExtension() {
 add_task(async function test_bookmark_sidebar_contextmenu() {
   const { component, contentWindow } =
     await BookmarksTestUtils.showBookmarks(window);
-  const menu = document.getElementById("sidebar-bookmarks-context-menu");
+  const menu = document.getElementById("firefoxview-bookmarks-context-menu");
 
   const tabList = component.bookmarkList;
   const getFolderForGuid = targetGuid => {
@@ -80,7 +80,7 @@ add_task(async function test_bookmark_sidebar_contextmenu() {
       context_entry_label
     )[0];
     ok(menuItem, `Extension menu item is present for ${guid}.`);
-    closeChromeContextMenu("sidebar-bookmarks-context-menu", menuItem);
+    closeChromeContextMenu("firefoxview-bookmarks-context-menu", menuItem);
 
     const actualBookmarkID = await extension.awaitMessage("clicked");
     Assert.equal(actualBookmarkID, guid, "bookmarkIDs match");
@@ -106,7 +106,7 @@ add_task(async function test_saved_query_context_has_only_real_bookmark_ids() {
     url: PlacesUtils.history.queryToQueryString(query, options),
   });
   const extension = bookmarkContextMenuExtension();
-  const menu = document.getElementById("sidebar-bookmarks-context-menu");
+  const menu = document.getElementById("firefoxview-bookmarks-context-menu");
   await extension.startup();
   const label = await extension.awaitMessage("created");
   try {

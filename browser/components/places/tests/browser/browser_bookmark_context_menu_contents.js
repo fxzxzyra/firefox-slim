@@ -426,7 +426,7 @@ async function withManagementMenu(component, element, check) {
   try {
     await check(id =>
       component.topWindow.document.getElementById(
-        `sidebar-bookmarks-context-${id}`
+        `firefoxview-bookmarks-context-${id}`
       )
     );
   } finally {
@@ -650,7 +650,7 @@ add_task(async function test_management_bulk_open_uses_selected_links() {
       await activateManagementBookmarkMenuItem(
         component,
         elements[0],
-        "sidebar-bookmarks-context-open-all-bookmarks"
+        "firefoxview-bookmarks-context-open-all-bookmarks"
       );
       await Promise.all(loaded);
       const opened = gBrowser.tabs.filter(tab => !before.has(tab));

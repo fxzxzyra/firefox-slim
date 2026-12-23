@@ -1007,27 +1007,6 @@ def allow_software_gl_layers(config, tasks):
 
 
 @transforms.add
-def enable_webrender(config, tasks):
-    """
-    Handle the "webrender" property by passing a flag to mozharness if it is
-    enabled.
-    """
-    for task in tasks:
-        # TODO: this was all conditionally in enable_webrender- do we still need this?
-        extra_options = task["mozharness"].setdefault("extra-options", [])
-        # We only want to 'setpref' on tests that have a profile
-        if not task["attributes"]["unittest_category"] in [
-            "cppunittest",
-            "gtest",
-            "jittest",
-            "raptor",
-        ]:
-            extra_options.append("--setpref=layers.d3d11.enable-blacklist=false")
-
-        yield task
-
-
-@transforms.add
 def set_schedules_for_webrender_android(config, tasks):
     """android-hw has limited resources, we need webrender on phones"""
     for task in tasks:

@@ -220,18 +220,6 @@ const startupPhases = {
       maxCount: 1,
     },
     {
-      name: "PContent::Reply_BeginDriverCrashGuard",
-      condition: WIN,
-      ignoreIfUnused: true, // Bug 1660590 - found while running test on windows hardware
-      maxCount: 1,
-    },
-    {
-      name: "PContent::Reply_EndDriverCrashGuard",
-      condition: WIN,
-      ignoreIfUnused: true, // Bug 1660590 - found while running test on windows hardware
-      maxCount: 1,
-    },
-    {
       // bug 1784869
       // We use Resume signal to propagate correct XWindow/wl_surface
       // to EGL compositor.

@@ -329,7 +329,6 @@ toolkit/modules/PropertyListUtils.sys.mjs
 toolkit/modules/Region.sys.mjs
 toolkit/modules/RemotePageAccessManager.sys.mjs
 toolkit/modules/ResetProfile.sys.mjs
-toolkit/modules/RosettaUtils.sys.mjs
 toolkit/modules/RustSharedRemoteSettingsService.sys.mjs
 toolkit/modules/ScheduledTask.sys.mjs
 toolkit/modules/SelectionUtils.sys.mjs

@@ -206,9 +206,6 @@ fuzzy(0-9,0-40000) skip == webgl-color-test.html?16bpp&readback&_______&alpha  w
 fuzzy(0-9,0-40000) skip == webgl-color-test.html?16bpp&________&premult&alpha  wrapper.html?colors-premult.png
 fuzzy(0-9,0-40000) skip == webgl-color-test.html?16bpp&readback&premult&alpha  wrapper.html?colors-premult.png
 
-# Force native GL (Windows):
-skip pref(webgl.disable-angle,true) == webgl-color-test.html?native-gl wrapper.html?colors-no-alpha.png
-
 
 # ----------------------------------------------------------------------
 # Non-WebGL Reftests!

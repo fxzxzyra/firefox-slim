@@ -79,7 +79,9 @@ async function revealAndVerify(title, guid) {
   );
 
   info("Activate Show in Folder.");
-  const contextMenu = document.getElementById("sidebar-bookmarks-context-menu");
+  const contextMenu = document.getElementById(
+    "firefoxview-bookmarks-context-menu"
+  );
   await openAndWaitForContextMenu(
     contextMenu,
     resultsList.rowEls[0].mainEl,
@@ -90,7 +92,7 @@ async function revealAndVerify(title, guid) {
     "hidden"
   );
   contextMenu.activateItem(
-    document.getElementById("sidebar-bookmarks-context-show-in-folder")
+    document.getElementById("firefoxview-bookmarks-context-show-in-folder")
   );
   await promiseHidden;
 

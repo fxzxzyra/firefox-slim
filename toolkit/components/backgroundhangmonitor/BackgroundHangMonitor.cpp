@@ -10,7 +10,6 @@
 #include "GeckoProfiler.h"
 #include "HangDetails.h"
 #include "ThreadStackHelper.h"
-#include "mozilla/CPUUsageWatcher.h"
 #include "mozilla/HelperMacros.h"
 #include "mozilla/LinkedList.h"
 #include "mozilla/Monitor.h"
@@ -38,10 +37,6 @@
 // don't want to enable it for beta users at the moment. We can scale this up in
 // the future.
 #define BHR_BETA_MOD INT32_MAX;
-
-// Interval at which we check the global and per-process CPU usage in order to
-// determine if there is high external CPU usage.
-static const int32_t kCheckCPUIntervalMilliseconds = 2000;
 
 // An utility comparator function used by std::unique to collapse "(* script)"
 // entries in a vector representing a call stack.
@@ -102,21 +97,6 @@ class BackgroundHangManager : public nsIObserver {
   // Used for recording a permahang in case we don't ever make it back to
   // the main thread to record/send it.
   nsCOMPtr<nsIFile> mPermahangFile;
-
-  // Allows us to watch CPU usage and annotate hangs when the system is
-  // under high external load.
-  CPUUsageWatcher mCPUUsageWatcher;
-
-  TimeStamp mLastCheckedCPUUsage;
-
-  void CollectCPUUsage(TimeStamp aNow, bool aForce = false) {
-    if (aForce ||
-        aNow - mLastCheckedCPUUsage >
-            TimeDuration::FromMilliseconds(kCheckCPUIntervalMilliseconds)) {
-      (void)NS_WARN_IF(mCPUUsageWatcher.CollectCPUUsage().isErr());
-      mLastCheckedCPUUsage = aNow;
-    }
-  }
 
   void Shutdown() {
     MonitorAutoLock autoLock(mLock);
@@ -274,7 +254,6 @@ class BackgroundHangThread final
       mHanging = false;
     }
     mLastActivity = now;
-    BackgroundHangManager::sInstance->CollectCPUUsage(now);
 
     // Set or reset the timer.
     mExpectedTimerNotification = now + mTimeout;
@@ -496,12 +475,6 @@ NS_IMETHODIMP BackgroundHangThread::Notify(nsITimer* aTimer) {
     // A hang started, collect a stack
     mStackHelper.GetStack(mHangStack, mRunnableName, true);
 
-    // If we hang immediately on waking, then the most recently collected
-    // CPU usage is going to be an average across the whole time we were
-    // sleeping. Accordingly, we want to make sure that when we hang, we
-    // collect a fresh value.
-    BackgroundHangManager::sInstance->CollectCPUUsage(now, true);
-
     mHangStart = mLastActivity;
     mHanging = true;
     mAnnotations = mAnnotators.GatherAnnotations();
@@ -592,8 +565,6 @@ void BackgroundHangMonitor::Startup() {
     if (XRE_IsParentProcess()) {  // cached ClientID hasn't been read yet
       BackgroundHangThread::Startup();
       new BackgroundHangManager();
-      (void)NS_WARN_IF(
-          BackgroundHangManager::sInstance->mCPUUsageWatcher.Init().isErr());
       observerService->AddObserver(BackgroundHangManager::sInstance,
                                    "profile-after-change", false);
       return;
@@ -607,8 +578,6 @@ void BackgroundHangMonitor::Startup() {
 
   BackgroundHangThread::Startup();
   new BackgroundHangManager();
-  (void)NS_WARN_IF(
-      BackgroundHangManager::sInstance->mCPUUsageWatcher.Init().isErr());
   if (XRE_IsParentProcess()) {
     observerService->AddObserver(BackgroundHangManager::sInstance,
                                  "browser-delayed-startup-finished", false);
@@ -624,7 +593,6 @@ void BackgroundHangMonitor::Shutdown() {
   }
 
   MOZ_ASSERT(BackgroundHangManager::sInstance, "Not initialized");
-  BackgroundHangManager::sInstance->mCPUUsageWatcher.Uninit();
   /* Scope our lock inside Shutdown() because the sInstance object can
      be destroyed as soon as we set sInstance to nullptr below, and
      we don't want to hold the lock when it's being destroyed. */

@@ -44,7 +44,6 @@ EXPORTS.mozilla.ipc += [
     "MessageChannel.h",
     "MessageLink.h",
     "MessagePump.h",
-    "Neutering.h",
     "NodeChannel.h",
     "NodeController.h",
     "ProcessChild.h",

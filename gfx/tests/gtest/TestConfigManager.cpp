@@ -131,10 +131,6 @@ class MockGfxInfo final : public nsIGfxInfo {
   NS_IMETHOD GetFeatureLog(JSContext*, JS::MutableHandle<JS::Value>) override {
     return NS_ERROR_NOT_IMPLEMENTED;
   }
-  NS_IMETHOD GetActiveCrashGuards(JSContext*,
-                                  JS::MutableHandle<JS::Value>) override {
-    return NS_ERROR_NOT_IMPLEMENTED;
-  }
   NS_IMETHOD GetFontVisibilityDetermination(
       nsIGfxInfo::FontVisibilityDeviceDetermination*
           aFontVisibilityDetermination) override {

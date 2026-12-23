@@ -30,15 +30,10 @@ add_task(async function setup() {
   );
 
   // This will initialize the remote settings clients for blocklists.
-  BlocklistPrivate.ExtensionBlocklistRS.ensureInitialized();
   BlocklistPrivate.GfxBlocklistRS._ensureInitialized();
 
   // ExtensionBlocklistMLBF is covered by test_blocklist_mlbf_dump.js.
   gBlocklistClients = [
-    {
-      client: BlocklistPrivate.ExtensionBlocklistRS._client,
-      expectHasDump: false,
-    },
     {
       client: BlocklistPrivate.GfxBlocklistRS._client,
       expectHasDump: true,

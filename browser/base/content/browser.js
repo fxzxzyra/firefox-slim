@@ -3134,16 +3134,6 @@ var gUIDensity = {
     let isInitialUpdate = this._appliedMode === undefined;
     this._appliedMode = mode;
 
-    if (sidebarContentDoc) {
-      let tree = sidebarContentDoc.querySelector(".sidebar-placesTree");
-      if (tree) {
-        // Tree items don't update their styles without changing some property on the
-        // parent tree element, like background-color or border. See bug 1407399.
-        tree.style.border = "1px";
-        tree.style.border = "";
-      }
-    }
-
     window.dispatchEvent(new CustomEvent("uidensitychanged"));
 
     if (!isInitialUpdate) {

@@ -381,8 +381,6 @@ class ChromeUtils {
   static already_AddRefed<Promise> GetGMPContentDecryptionModuleInformation(
       GlobalObject& aGlobal, ErrorResult& aRv);
 
-  static void AndroidMoveTaskToBack(GlobalObject& aGlobal);
-
   static already_AddRefed<nsIContentSecurityPolicy> CreateCSPFromHeader(
       GlobalObject& aGlobal, const nsAString& aHeader, nsIURI* aSelfURI,
       nsIPrincipal* aLoadingPrincipal, ErrorResult& aRv);

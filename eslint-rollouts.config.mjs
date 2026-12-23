@@ -1178,7 +1178,6 @@ export default [
       "dom/manifest/test/test_ManifestProcessor_start_url.html",
       "dom/manifest/test/test_ManifestProcessor_warnings.html",
       "dom/media/autoplay/test/browser/head.js",
-      "dom/media/autoplay/test/mochitest/file_autoplay_gv_play_request_window.html",
       "dom/media/autoplay/test/mochitest/file_autoplay_policy_activation_window.html",
       "dom/media/autoplay/test/mochitest/test_autoplay_policy_permission.html",
       "dom/media/doctor/test/browser/browser_decoderDoctor.js",

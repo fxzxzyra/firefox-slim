@@ -8,10 +8,7 @@ XPIDL_SOURCES += [
 
 XPIDL_MODULE = "gfx"
 
-DEFINES["MOZ_APP_VERSION"] = '"%s"' % CONFIG["MOZ_APP_VERSION"]
-
 EXPORTS += [
-    "DriverCrashGuard.h",
     "FilterDescription.h",
     "FilterSupport.h",
     "gfxCrashReporterUtils.h",
@@ -59,7 +56,6 @@ if CONFIG["MOZ_X11"]:
     ]
 
 UNIFIED_SOURCES += [
-    "DriverCrashGuard.cpp",
     "FilterSupport.cpp",
     "gfxCrashReporterUtils.cpp",
     "gfxTelemetry.cpp",
@@ -85,7 +81,6 @@ XPCOM_MANIFESTS += [
 include("/ipc/chromium/chromium-config.mozbuild")
 
 LOCAL_INCLUDES += [
-    "/dom/ipc",  # for ContentChild.h
     "/gfx/cairo/cairo/src",
 ]
 

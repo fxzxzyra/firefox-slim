@@ -20905,8 +20905,6 @@ namespace nsIGfxInfo {
 interface nsIGfxInfo extends nsISupports, Enums<typeof nsIGfxInfo_FontVisibilityDeviceDetermination> {
   /** <!-- binding_to(idl, attribute, XPIDL_nsIGfxInfo_DWriteEnabled) --> */
   readonly DWriteEnabled: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIGfxInfo_EmbeddedInFirefoxReality) --> */
-  readonly EmbeddedInFirefoxReality: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIGfxInfo_AzureCanvasBackend) --> */
   readonly AzureCanvasBackend: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIGfxInfo_AzureContentBackend) --> */
@@ -20997,8 +20995,6 @@ interface nsIGfxInfo extends nsISupports, Enums<typeof nsIGfxInfo_FontVisibility
   getFeatureLog(): any;
   /** <!-- binding_to(idl, method, XPIDL_nsIGfxInfo_getFeatures) --> */
   getFeatures(): any;
-  /** <!-- binding_to(idl, method, XPIDL_nsIGfxInfo_getActiveCrashGuards) --> */
-  getActiveCrashGuards(): any;
   /** <!-- binding_to(idl, method, XPIDL_nsIGfxInfo_controlGPUProcessForXPCShell) --> */
   controlGPUProcessForXPCShell(aEnable: boolean): boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIGfxInfo_killGPUProcessForTests) --> */

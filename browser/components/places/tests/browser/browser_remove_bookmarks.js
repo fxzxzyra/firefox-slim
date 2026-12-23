@@ -94,7 +94,7 @@ add_task(async function test_remove_bookmark_from_management() {
     await activateManagementBookmarkMenuItem(
       component,
       row,
-      "sidebar-bookmarks-context-delete-bookmark"
+      "firefoxview-bookmarks-context-delete-bookmark"
     );
     await TestUtils.waitForCondition(
       () => PlacesTransactions.topUndoEntry !== previousUndoEntry,
@@ -160,7 +160,7 @@ add_task(
       await activateManagementBookmarkMenuItem(
         component,
         row,
-        "sidebar-bookmarks-context-delete-bookmark"
+        "firefoxview-bookmarks-context-delete-bookmark"
       );
       await TestUtils.waitForCondition(
         () => PlacesTransactions.topUndoEntry !== previousUndoEntry,

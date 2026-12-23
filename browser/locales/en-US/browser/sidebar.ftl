@@ -72,15 +72,6 @@ sidebar-context-menu-remove-extension2 =
 sidebar-context-menu-unpin-extension =
   .label = Remove from Sidebar
 
-## Labels for sidebar bookmarks context menu items
-
-sidebar-bookmarks-context-menu-edit-bookmark =
-  .label = Edit Bookmark…
-sidebar-bookmarks-context-menu-delete-bookmark =
-  .label = Delete Bookmark
-sidebar-bookmarks-context-menu-delete-separator =
-  .label = Delete
-
 ## Labels for sidebar menu items.
 
 sidebar-menu-bookmarks-label =
@@ -95,16 +86,6 @@ sidebar-menu-more-tools-label =
 
 ## Tooltips for sidebar menu items.
 
-# The tooltip to show over the bookmarks icon, when bookmarks is not currently showing.
-# Variables:
-#   $shortcut (String) - The OS specific keyboard shortcut.
-sidebar-menu-open-bookmarks-tooltip = Open bookmarks ({ $shortcut })
-
-# The tooltip to show over the bookmarks icon, when bookmarks is currently showing.
-# Variables:
-#   $shortcut (String) - The OS specific keyboard shortcut.
-sidebar-menu-close-bookmarks-tooltip = Close bookmarks ({ $shortcut })
-
 ## Headings for sidebar menu panels.
 
 sidebar-panel-header-close-button =
@@ -112,19 +93,8 @@ sidebar-panel-header-close-button =
 sidebar-menu-customize-header =
   .heading = Customize sidebar
 
-sidebar-menu-bookmarks-header =
-  .heading = Bookmarks
-
-## Labels for sidebar bookmarks panel folder names.
-
-sidebar-bookmarks-folder-menu = Bookmarks Menu
-sidebar-bookmarks-folder-toolbar = Bookmarks Toolbar
-sidebar-bookmarks-folder-other = Other Bookmarks
-sidebar-bookmarks-folder-mobile = Mobile Bookmarks
-
 ## Titles for sidebar menu panels.
 
-sidebar-bookmarks-title = Bookmarks
 sidebar-customize-title = Customize sidebar
 
 show-sidebars =

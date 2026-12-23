@@ -23,26 +23,13 @@
 // set to true and stay userDisabled. This add-on is not used in tests that
 // start with add-ons blocked as it would be identical to softblock3
 
-const URI_EXTENSION_BLOCKLIST_DIALOG =
-  "chrome://mozapps/content/extensions/blocklist.xhtml";
-
 // Allow insecure updates
 Services.prefs.setBoolPref("extensions.checkUpdateSecurity", false);
 
-// TODO bug 1649906: strip blocklist v2-specific parts of this test.
-// All specific logic is already covered by other test files, but the tests
-// here trigger the logic via higher-level methods, so it may make sense to
-// keep this file even after the removal of blocklist v2.
-const useMLBF = Services.prefs.getBoolPref(
-  "extensions.blocklist.useMLBF",
-  true
-);
-
 // Enable soft-blocks support on MLBF blocklist by default while running
 // this test file.
-if (useMLBF) {
-  Services.prefs.setBoolPref("extensions.blocklist.softblock.enabled", true);
-}
+
+Services.prefs.setBoolPref("extensions.blocklist.softblock.enabled", true);
 
 var testserver = createHttpServer({ hosts: ["example.com"] });
 
@@ -77,251 +64,81 @@ const ADDON_IDS = [
   "regexpblock@tests.mozilla.org",
 ];
 
-const BLOCK_APP = [
-  {
-    guid: "xpcshell@tests.mozilla.org",
-    maxVersion: "2.*",
-    minVersion: "2",
-  },
-];
-// JEXL filter expression that matches BLOCK_APP.
 const BLOCK_APP_FILTER_EXPRESSION = `env.appinfo.ID == "xpcshell@tests.mozilla.org" && env.appinfo.version >= "2" && env.appinfo.version < "3"`;
 
-function softBlockApp(id) {
-  return {
-    guid: `${id}@tests.mozilla.org`,
-    versionRange: [
-      {
-        severity: "1",
-        targetApplication: BLOCK_APP,
+function blockAddonVersions(
+  id,
+  { minVersion = 1, maxVersion = 3, filterExpression } = {}
+) {
+  return Array.from({ length: maxVersion - minVersion + 1 }, (_, i) => {
+    const version = minVersion + i;
+    const keys = [
+      `${id}@tests.mozilla.org:${version}.0`,
+      `${id}@tests.mozilla.org:${version}`,
+    ];
+    return {
+      filter_expression: filterExpression,
+      stash: {
+        softblocked: id.startsWith("soft") ? keys : [],
+        blocked: id.startsWith("soft") ? [] : keys,
+        unblocked: [],
       },
-    ],
-  };
-}
-
-function softBlockAddonChange(id) {
-  return {
-    guid: `${id}@tests.mozilla.org`,
-    versionRange: [
-      {
-        severity: "1",
-        minVersion: "2",
-        maxVersion: "3",
-      },
-    ],
-  };
-}
-
-function softBlockUpdate2(id) {
-  return {
-    guid: `${id}@tests.mozilla.org`,
-    versionRange: [{ severity: "1" }],
-  };
-}
-
-function softBlockManual(id) {
-  return {
-    guid: `${id}@tests.mozilla.org`,
-    versionRange: [
-      {
-        maxVersion: "2",
-        minVersion: "1",
-        severity: "1",
-      },
-    ],
-  };
+    };
+  });
 }
 
 const BLOCKLIST_DATA = {
   empty_blocklist: [],
   app_update: [
-    softBlockApp("softblock1"),
-    softBlockApp("softblock2"),
-    softBlockApp("softblock3"),
-    softBlockApp("softblock4"),
-    {
-      guid: "hardblock@tests.mozilla.org",
-      versionRange: [
-        {
-          targetApplication: BLOCK_APP,
-        },
-      ],
-    },
-    {
-      guid: "/^RegExp/",
-      versionRange: [
-        {
-          severity: "1",
-          targetApplication: BLOCK_APP,
-        },
-      ],
-    },
-    {
-      guid: "/^RegExp/i",
-      versionRange: [
-        {
-          targetApplication: BLOCK_APP,
-        },
-      ],
-    },
+    ...blockAddonVersions("softblock1", {
+      filterExpression: BLOCK_APP_FILTER_EXPRESSION,
+    }),
+    ...blockAddonVersions("softblock2", {
+      filterExpression: BLOCK_APP_FILTER_EXPRESSION,
+    }),
+    ...blockAddonVersions("softblock3", {
+      filterExpression: BLOCK_APP_FILTER_EXPRESSION,
+    }),
+    ...blockAddonVersions("softblock4", {
+      filterExpression: BLOCK_APP_FILTER_EXPRESSION,
+    }),
+    ...blockAddonVersions("hardblock", {
+      filterExpression: BLOCK_APP_FILTER_EXPRESSION,
+    }),
+    ...blockAddonVersions("regexpblock", {
+      filterExpression: BLOCK_APP_FILTER_EXPRESSION,
+    }),
+    ...blockAddonVersions("regexpblock", {
+      filterExpression: BLOCK_APP_FILTER_EXPRESSION,
+    }),
   ],
   addon_change: [
-    softBlockAddonChange("softblock1"),
-    softBlockAddonChange("softblock2"),
-    softBlockAddonChange("softblock3"),
-    softBlockAddonChange("softblock4"),
-    {
-      guid: "hardblock@tests.mozilla.org",
-      versionRange: [
-        {
-          maxVersion: "3",
-          minVersion: "2",
-        },
-      ],
-    },
-    {
-      _comment:
-        "Two RegExp matches, so test flags work - first shouldn't match.",
-      guid: "/^RegExp/",
-      versionRange: [
-        {
-          maxVersion: "3",
-          minVersion: "2",
-          severity: "1",
-        },
-      ],
-    },
-    {
-      guid: "/^RegExp/i",
-      versionRange: [
-        {
-          maxVersion: "3",
-          minVersion: "2",
-          severity: "2",
-        },
-      ],
-    },
+    ...blockAddonVersions("softblock1", { minVersion: 2 }),
+    ...blockAddonVersions("softblock2", { minVersion: 2 }),
+    ...blockAddonVersions("softblock3", { minVersion: 2 }),
+    ...blockAddonVersions("softblock4", { minVersion: 2 }),
+    ...blockAddonVersions("hardblock", { minVersion: 2 }),
+    ...blockAddonVersions("regexpblock", { minVersion: 2 }),
+    ...blockAddonVersions("regexpblock", { minVersion: 2 }),
   ],
   blocklist_update2: [
-    softBlockUpdate2("softblock1"),
-    softBlockUpdate2("softblock2"),
-    softBlockUpdate2("softblock3"),
-    softBlockUpdate2("softblock4"),
-    {
-      guid: "hardblock@tests.mozilla.org",
-      versionRange: [],
-    },
-    {
-      guid: "/^RegExp/",
-      versionRange: [{ severity: "1" }],
-    },
-    {
-      guid: "/^RegExp/i",
-      versionRange: [],
-    },
+    ...blockAddonVersions("softblock1"),
+    ...blockAddonVersions("softblock2"),
+    ...blockAddonVersions("softblock3"),
+    ...blockAddonVersions("softblock4"),
+    ...blockAddonVersions("hardblock"),
+    ...blockAddonVersions("regexpblock"),
+    ...blockAddonVersions("regexpblock"),
   ],
   manual_update: [
-    softBlockManual("softblock1"),
-    softBlockManual("softblock2"),
-    softBlockManual("softblock3"),
-    softBlockManual("softblock4"),
-    {
-      guid: "hardblock@tests.mozilla.org",
-      versionRange: [
-        {
-          maxVersion: "2",
-          minVersion: "1",
-        },
-      ],
-    },
-    {
-      guid: "/^RegExp/i",
-      versionRange: [
-        {
-          maxVersion: "2",
-          minVersion: "1",
-        },
-      ],
-    },
+    ...blockAddonVersions("softblock1", { maxVersion: 2 }),
+    ...blockAddonVersions("softblock2", { maxVersion: 2 }),
+    ...blockAddonVersions("softblock3", { maxVersion: 2 }),
+    ...blockAddonVersions("softblock4", { maxVersion: 2 }),
+    ...blockAddonVersions("hardblock", { maxVersion: 2 }),
+    ...blockAddonVersions("regexpblock", { maxVersion: 2 }),
   ],
 };
-
-// Blocklist v3 (useMLBF) only supports hard blocks by guid+version. Version
-// ranges, regexps and soft-blocks are not supported. So adjust expectations to
-// ensure that the test passes even if useMLBF=true, by:
-// - soft-blocks are converted to hard blocks.
-// - hard-blocks are accepted as-is.
-// - regexps blocks are converted to hard-blocks.
-// - Version ranges are expanded to cover all known versions.
-if (useMLBF) {
-  for (let [key, blocks] of Object.entries(BLOCKLIST_DATA)) {
-    BLOCKLIST_DATA[key] = [];
-    for (let block of blocks) {
-      let { guid } = block;
-      if (guid.includes("RegExp")) {
-        guid = "regexpblock@tests.mozilla.org";
-      } else if (!guid.startsWith("soft") && !guid.startsWith("hard")) {
-        throw new Error(`Unexpected mock addon ID: ${guid}`);
-      }
-
-      const {
-        minVersion = "1",
-        maxVersion = "3",
-        targetApplication,
-      } = block.versionRange?.[0] || {};
-
-      for (let v = minVersion; v <= maxVersion; ++v) {
-        BLOCKLIST_DATA[key].push({
-          // Assume that IF targetApplication is set, that it is BLOCK_APP.
-          filter_expression: targetApplication && BLOCK_APP_FILTER_EXPRESSION,
-          stash: {
-            // XPI files use version `${v}.0`, update manifests use `${v}`.
-            // NOTE: test extension with an addon-id that starts with "soft" are
-            // expected to be softblocked.
-            softblocked: guid.startsWith("soft")
-              ? [`${guid}:${v}.0`, `${guid}:${v}`]
-              : [],
-            blocked: !guid.startsWith("soft")
-              ? [`${guid}:${v}.0`, `${guid}:${v}`]
-              : [],
-            unblocked: [],
-          },
-        });
-      }
-    }
-  }
-}
-
-// XXXgijs: according to https://bugzilla.mozilla.org/show_bug.cgi?id=1257565#c111
-// this code and the related code in Blocklist.sys.mjs (specific to XML blocklist) is
-// dead code and can be removed. See https://bugzilla.mozilla.org/show_bug.cgi?id=1549550 .
-//
-// Don't need the full interface, attempts to call other methods will just
-// throw which is just fine
-var WindowWatcher = {
-  openWindow(parent, url, name, features, openArgs) {
-    // Should be called to list the newly blocklisted items
-    Assert.equal(url, URI_EXTENSION_BLOCKLIST_DIALOG);
-
-    // Simulate auto-disabling any softblocks
-    var list = openArgs.wrappedJSObject.list;
-    list.forEach(function (aItem) {
-      if (!aItem.blocked) {
-        aItem.disable = true;
-      }
-    });
-
-    // run the code after the blocklist is closed
-    Services.obs.notifyObservers(null, "addon-blocklist-closed");
-  },
-
-  QueryInterface: ChromeUtils.generateQI(["nsIWindowWatcher"]),
-};
-
-MockRegistrar.register(
-  "@mozilla.org/embedcomp/window-watcher;1",
-  WindowWatcher
-);
 
 var InstallConfirm = {
   confirm(aWindow, aUrl, aInstalls) {
@@ -349,7 +166,7 @@ registrar.registerFactory(
 
 function Pload_blocklist(aId) {
   return AddonTestUtils.loadBlocklistRawData({
-    [useMLBF ? "extensionsMLBF" : "extensions"]: BLOCKLIST_DATA[aId],
+    extensionsMLBF: BLOCKLIST_DATA[aId],
   });
 }
 
@@ -506,32 +323,26 @@ async function promiseStartupManagerWithAppChange(version) {
   if (version) {
     AddonTestUtils.appInfo.version = version;
   }
-  if (useMLBF) {
-    // The old ExtensionBlocklist enforced the app version/ID part of the block
-    // when the blocklist entry is checked.
-    // The new ExtensionBlocklist (with useMLBF=true) does not separately check
-    // the app version/ID, but the underlying data source (Remote Settings)
-    // does offer the ability to filter entries with `filter_expression`.
-    // Force a reload to ensure that the BLOCK_APP_FILTER_EXPRESSION filter in
-    // this test file is checked again against the new version.
-    await Blocklist.ExtensionBlocklist._updateMLBF();
-  }
+
+  // Force a reload to ensure that the BLOCK_APP_FILTER_EXPRESSION filter in
+  // this test file is checked again against the new version.
+  await getExtensionBlocklistMLBF()._updateMLBF();
+
   await promiseStartupManager();
 }
 
 add_task(async function setup() {
   createAppInfo("xpcshell@tests.mozilla.org", "XPCShell", "1", "1");
-  if (useMLBF) {
-    const { ClientEnvironmentBase } = ChromeUtils.importESModule(
-      "resource://gre/modules/components-utils/ClientEnvironment.sys.mjs"
-    );
-    Object.defineProperty(ClientEnvironmentBase, "appinfo", {
-      configurable: true,
-      get() {
-        return gAppInfo;
-      },
-    });
-  }
+
+  const { ClientEnvironmentBase } = ChromeUtils.importESModule(
+    "resource://gre/modules/components-utils/ClientEnvironment.sys.mjs"
+  );
+  Object.defineProperty(ClientEnvironmentBase, "appinfo", {
+    configurable: true,
+    get() {
+      return gAppInfo;
+    },
+  });
 
   function getxpibasename(id, version) {
     // pattern used to map ids like softblock1 to soft1

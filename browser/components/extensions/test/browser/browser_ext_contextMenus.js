@@ -745,7 +745,7 @@ add_task(async function test_bookmark_sidebar_contextmenu() {
     bookmarkGuid
   );
 
-  const menu = document.getElementById("sidebar-bookmarks-context-menu");
+  const menu = document.getElementById("firefoxview-bookmarks-context-menu");
   const shown = BrowserTestUtils.waitForEvent(menu, "popupshown");
   EventUtils.synthesizeMouseAtCenter(
     bookmarkRow.mainEl,
@@ -755,7 +755,7 @@ add_task(async function test_bookmark_sidebar_contextmenu() {
   await shown;
 
   const menuItem = menu.getElementsByAttribute("label", "Get bookmark")[0];
-  closeChromeContextMenu("sidebar-bookmarks-context-menu", menuItem);
+  closeChromeContextMenu("firefoxview-bookmarks-context-menu", menuItem);
   BookmarksTestUtils.close(window);
   await extension.awaitMessage("test-finish");
   await extension.unload();

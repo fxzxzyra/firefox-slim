@@ -1106,16 +1106,6 @@
   value: 2
   mirror: always
 
-# After the max_shutdown_io_lag has passed, we will attempt to cancel
-# blocking IO (on windows). The CacheIOThread may pick up more blocking
-# tasks so we want to cancel those too. The main thread will be woken
-# up every shutdown_io_time_between_cancellations_ms to cancel the IO
-# on the other thread.
-- name: browser.cache.shutdown_io_time_between_cancellations_ms
-  type: RelaxedAtomicUint32
-  value: 5
-  mirror: always
-
 # A percentage limit for media content type in the disk cache. When some entries
 # need to be evicted and media is over the limit, it's evicted first.
 - name: browser.cache.disk.content_type_media_limit
@@ -1489,12 +1479,6 @@
   value: true
   mirror: always
 
-# Open PDFs in Edge with the --app flag if it is the default.
-- name: browser.pdf.launchDefaultEdgeAsApp
-  type: bool
-  value: true
-  mirror: always
-
 # Maximium delay between keystrokes that will be considered typing (milliseconds).
 - name: browser.places.interactions.typing_timeout_ms
   type: RelaxedAtomicUint32
@@ -1563,14 +1547,6 @@
 - name: browser.theme.content-theme
   type: RelaxedAtomicUint32
   value: 2
-  mirror: always
-  rust: true
-
-# Whether the firefox titlebar respects the
-# -moz-windows-accent-color-in-titlebar setting on the tab strip.
-- name: browser.theme.windows.accent-color-in-tabs.enabled
-  type: RelaxedAtomicBool
-  value: false
   mirror: always
   rust: true
 
@@ -12541,32 +12517,6 @@
   value: true
   mirror: always
 
- # If true, then we require explicit approval from the embedding app (ex. Fenix)
- # on GeckoView to know if we can allow audible, inaudible media or both kinds
- # of media to autoplay.
-- name: media.geckoview.autoplay.request
-  type: bool
-  value: false
-  mirror: always
-
- # This is used in testing only, in order to skip the prompting process. This
- # pref works only when enabling the pref `media.geckoview.autoplay.request`.
- # 0=prompt as normal, 1=allow all, 2=deny all, 3=allow audible request,
- # 4=deny audible request, 5=allow inaudible request, 6=deny inaudible request.
- # 7=leave all requests pending, 8=asynchronous allow all
-- name: media.geckoview.autoplay.request.testing
-  type: uint32_t
-  value: 0
-  mirror: always
-
- # When true, GeckoView shapes its platform audio-focus request after the tab's
- # W3C Audio Session type. When false, GeckoView keeps requesting durable
- # media-playback focus regardless of the type, preserving existing behaviour.
-- name: media.geckoview.audio_session_type.enabled
-  type: RelaxedAtomicBool
-  value: @IS_NIGHTLY_BUILD@
-  mirror: always
-
 - name: media.mediacontrol.testingevents.enabled
   type: bool
   value: false
@@ -13375,48 +13325,6 @@
   type: RelaxedAtomicBool
   value: false
   mirror: always
-
-# Whether or not we use Windows for SSO to Microsoft sites.
-- name: network.http.windows-sso.enabled
-  type: RelaxedAtomicBool
-  value: false
-  mirror: always
-
-# Whether windows-sso is enabled for the default (0) container.
-# To enable SSO for additional containers, add a new pref like
-# `network.http.windows-sso.container-enabled.${containerId}` = true
-- name: network.http.windows-sso.container-enabled.0
-  type: bool
-  value: true
-  mirror: never
-
-# Whether or not we use MS Entra SSO to network.microsoft-sso-authority-list sites.
-- name: network.http.microsoft-entra-sso.enabled
-  type: RelaxedAtomicBool
-  value: false
-  mirror: always
-
-# Whether microsoft-entra-sso is enabled for the default (0) container.
-# To enable SSO for additional containers, add a new pref like
-# `network.http.microsoft-entra-sso.container-enabled.${containerId}` = true
-- name: network.http.microsoft-entra-sso.container-enabled.0
-  type: bool
-  value: true
-  mirror: never
-
-# To specify the list of trusted Microsoft Single Sign-On (SSO) authority URLs
-# This is needed for macOS unlike Windows where we send every URL to SSO
-- name: network.microsoft-sso-authority-list
-  type: String
-  value: >-
-    login.microsoft.com,
-    login.microsoftonline.com,
-    sts.windows.net,
-    login.partner.microsoftonline.cn,
-    login.chinacloudapi.cn,
-    login.microsoftonline.us,
-    login-us.microsoftonline.com
-  mirror: never
 
 # Whether to fallback to old mime-type parser when CMimeType::Parse fails
 - name: network.http.fallback_to_net_parse_ct
@@ -15716,19 +15624,6 @@
   value: 101
   mirror: always
 
-# Whether to print on Windows using Skia's GDI backend rather than cairo.
-- name: print.windows.skia-gdi.enabled
-  type: RelaxedAtomicBool
-  value: true
-  mirror: always
-
-# Resolution of the bitmaps used by the Skia GDI print backend for content that
-# GDI can't draw natively, in dots per inch.
-- name: print.windows.skia-gdi.raster-dpi
-  type: RelaxedAtomicUint32
-  value: 300
-  mirror: always
-
 #---------------------------------------------------------------------------
 # Prefs starting with "privacy."
 #---------------------------------------------------------------------------
@@ -16701,12 +16596,6 @@
   mirror: always
   rust: true
 
-# residentKey support when using Android platform API
-- name: security.webauthn.webauthn_enable_android_fido2.residentkey
-  type: RelaxedAtomicBool
-  value: true
-  mirror: always
-
 
 # Dispatch WebAuthn requests to authenticator-rs
 - name: security.webauth.webauthn_enable_usbtoken
@@ -16827,13 +16716,6 @@
   value: true
   mirror: always
 
-
-# Whether or not to enable the test trust anchor list when verifying PDF signatures
-- name: security.pdf_signature_verification.enable_test_trust_anchors
-  type: RelaxedAtomicBool
-  value: false
-  mirror: always
-  rust: true
 
 # If true, load PKCS#11 third-party modules in a dedicated utility process
 # rather than the main process.
@@ -17957,21 +17839,6 @@
   value: true
   mirror: always
 
-- name: webgl.angle.force-d3d11
-  type: RelaxedAtomicBool
-  value: false
-  mirror: always
-
-- name: webgl.angle.try-d3d11
-  type: RelaxedAtomicBool
-  value: false
-  mirror: always
-
-- name: webgl.angle.force-warp
-  type: RelaxedAtomicBool
-  value: false
-  mirror: always
-
 - name: webgl.auto-flush
   type: RelaxedAtomicBool
   value: true
@@ -17980,11 +17847,6 @@
 - name: webgl.auto-flush.gl
   type: RelaxedAtomicBool
   value: false
-  mirror: always
-
-- name: webgl.cgl.multithreaded
-  type: RelaxedAtomicBool
-  value: true
   mirror: always
 
 - name: webgl.drawing_buffer_color_space
@@ -18003,16 +17865,6 @@
   mirror: always
 
 - name: webgl.default-no-alpha
-  type: RelaxedAtomicBool
-  value: false
-  mirror: always
-
-- name: webgl.disable-angle
-  type: RelaxedAtomicBool
-  value: true
-  mirror: always
-
-- name: webgl.disable-wgl
   type: RelaxedAtomicBool
   value: false
   mirror: always

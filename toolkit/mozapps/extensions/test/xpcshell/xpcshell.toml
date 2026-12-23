@@ -318,8 +318,6 @@ head = "head_addons.js head_sideload.js"
 ["test_strictcompatibility.js"]
 head = "head_addons.js head_compat.js"
 
-["test_syncGUID.js"]
-
 ["test_system_allowed.js"]
 head = "head_addons.js head_system_addons.js"
 

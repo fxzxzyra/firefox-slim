@@ -212,6 +212,7 @@
 #include "nsIDocShellTreeOwner.h"
 #include "nsIDragService.h"
 #include "nsIExternalProtocolService.h"
+#include "nsIFile.h"
 #include "nsIGfxInfo.h"
 #include "nsIInterfaceRequestorUtils.h"
 #include "nsILocalStorageManager.h"
@@ -1823,10 +1824,6 @@ void ContentParent::ActorDestroy(ActorDestroyReason why) {
   ContentProcessManager* cpm = ContentProcessManager::GetSingleton();
   if (cpm) {
     cpm->RemoveContentProcess(this->ChildID());
-  }
-
-  if (mDriverCrashGuard) {
-    mDriverCrashGuard->NotifyCrashed();
   }
 
   // Unregister all the BlobURLs registered by the ContentChild.
@@ -5282,42 +5279,6 @@ mozilla::ipc::IPCResult ContentParent::RecvGraphicsError(
     message << "CP+" << aError;
     lf->UpdateStringsVector(message.str());
   }
-  return IPC_OK();
-}
-
-mozilla::ipc::IPCResult ContentParent::RecvBeginDriverCrashGuard(
-    const gfx::CrashGuardType& aGuardType, bool* aOutCrashed) {
-  // Only one driver crash guard should be active at a time, per-process.
-  MOZ_ASSERT(!mDriverCrashGuard);
-
-  UniquePtr<gfx::DriverCrashGuard> guard;
-  switch (aGuardType) {
-    case gfx::CrashGuardType::D3D11Layers:
-      guard = std::make_unique<gfx::D3D11LayersCrashGuard>(this);
-      break;
-    case gfx::CrashGuardType::GLContext:
-      guard = std::make_unique<gfx::GLContextCrashGuard>(this);
-      break;
-    case gfx::CrashGuardType::WMFVPXVideo:
-      guard = std::make_unique<gfx::WMFVPXVideoCrashGuard>(this);
-      break;
-    default:
-      return IPC_FAIL(this, "unknown crash guard type");
-  }
-
-  if (guard->Crashed()) {
-    *aOutCrashed = true;
-    return IPC_OK();
-  }
-
-  *aOutCrashed = false;
-  mDriverCrashGuard = std::move(guard);
-  return IPC_OK();
-}
-
-mozilla::ipc::IPCResult ContentParent::RecvEndDriverCrashGuard(
-    const gfx::CrashGuardType& aGuardType) {
-  mDriverCrashGuard = nullptr;
   return IPC_OK();
 }
 

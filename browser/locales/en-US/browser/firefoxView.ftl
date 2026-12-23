@@ -221,3 +221,8 @@ firefoxview-downloads-nav = Downloads
 firefoxview-bookmarks-nav = Bookmarks
 firefoxview-bookmarks-frame =
     .title = Bookmarks
+
+firefoxview-bookmarks-folder-menu = Bookmarks Menu
+firefoxview-bookmarks-folder-mobile = Mobile Bookmarks
+firefoxview-bookmarks-folder-other = Other Bookmarks
+firefoxview-bookmarks-folder-toolbar = Bookmarks Toolbar

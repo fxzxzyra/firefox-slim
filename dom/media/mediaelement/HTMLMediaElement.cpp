@@ -20,7 +20,6 @@
 #include "DecoderTraits.h"
 #include "FrameStatistics.h"
 #include "GMPCrashHelper.h"
-#include "GVAutoplayPermissionRequest.h"
 #include "nsString.h"
 #include "HTMLMediaElement.h"
 #include "ImageContainer.h"
@@ -4753,143 +4752,6 @@ HTMLMediaElement* HTMLMediaElement::LookupMediaElementURITable(nsIURI* aURI) {
   return nullptr;
 }
 
-// This GeckoView-specific observer ensures that suspended elements resume
-// downloading data or pending play() calls continue after receiving a late
-// autoplay permission response, as permissions are granted asynchronously on
-// GeckoView.
-class HTMLMediaElement::GVAutoplayObserver final : public nsIObserver {
-  enum class Phase : int8_t { Init, Subscribed, Unsubscribed };
-
- public:
-  NS_DECL_ISUPPORTS
-
-  explicit GVAutoplayObserver(HTMLMediaElement* aElement)
-      : mElement(aElement), mPhase(Phase::Init) {
-    MOZ_ASSERT(NS_IsMainThread());
-    MOZ_ASSERT(aElement);
-    LOG(LogLevel::Error, ("{} GVAutoplayObserver used outside Android!",
-                          fmt::ptr(mElement.get())));
-    MOZ_ASSERT_UNREACHABLE(
-        "GVAutoplayObserver should never be constructed outside of Android.");
-    Subscribe();
-  }
-
- private:
-  NS_IMETHOD Observe(nsISupports* aSubject, const char* aTopic,
-                     const char16_t*) override {
-    if (!mElement || !aTopic || !aSubject || (mPhase != Phase::Subscribed) ||
-        strcmp(aTopic, kGVAutoplayRequestStatusChangedTopic)) {
-      LOG(LogLevel::Debug, ("{} GVAutoplayObserver::Observe observer={} "
-                            "Invalid element/topic/subject/phase, skip.",
-                            fmt::ptr(mElement.get()), fmt::ptr(this)));
-      return NS_OK;
-    }
-
-    nsCOMPtr<nsPIDOMWindowInner> inner(do_QueryInterface(aSubject));
-    if (!inner) {
-      LOG(LogLevel::Debug, ("{} GVAutoplayObserver::Observe observer={} "
-                            "Couldn't get inner window from subject, skip.",
-                            fmt::ptr(mElement.get()), fmt::ptr(this)));
-      return NS_OK;
-    }
-
-    RefPtr<dom::BrowsingContext> bcSubject = inner->GetBrowsingContext();
-    if (!bcSubject) {
-      LOG(LogLevel::Debug, ("{} GVAutoplayObserver::Observe observer={} "
-                            "Couldn't get subject browsing context, skip.",
-                            fmt::ptr(mElement.get()), fmt::ptr(this)));
-      return NS_OK;
-    }
-
-    BrowsingContext* bcElem = mElement->OwnerDoc()->GetBrowsingContext();
-    if (!bcSubject || !bcElem || bcSubject->Top() != bcElem->Top()) {
-      LOG(LogLevel::Debug, ("{} GVAutoplayObserver::Observe observer={} "
-                            "Contexts don't match, skip.",
-                            fmt::ptr(mElement.get()), fmt::ptr(this)));
-      return NS_OK;
-    }
-
-    RefPtr<HTMLMediaElement> element = mElement.get();
-    if (!element->mPendingPlayPromises.IsEmpty()) {
-      if (element->AllowedToPlay()) {
-        LOG(LogLevel::Debug, ("{} GVAutoplayObserver::Observe observer={} "
-                              "Resuming pending play().",
-                              fmt::ptr(element.get()), fmt::ptr(this)));
-        element->mAllowedToPlayPromise.ResolveIfExists(true, __func__);
-        element->PlayInternal(false);
-        element->UpdateCustomPolicyAfterPlayed();
-        element->MaybeMarkSHEntryAsUserInteracted();
-        return NS_OK;
-      }
-      if (!element->ShouldDelayPlayUntilGVAutoplayRequestResolved()) {
-        LOG(LogLevel::Debug, ("{} GVAutoplayObserver::Observe observer={} "
-                              "Rejecting pending play().",
-                              fmt::ptr(element.get()), fmt::ptr(this)));
-        element->AsyncRejectPendingPlayPromises(
-            NS_ERROR_DOM_MEDIA_NOT_ALLOWED_ERR);
-        element->StopObservingGVAutoplayIfNeeded();
-        return NS_OK;
-      }
-    }
-
-    if ((element->NetworkState() >= NETWORK_LOADING) &&
-        (element->ReadyState() >= HAVE_CURRENT_DATA)) {
-      LOG(LogLevel::Debug, ("{} GVAutoplayObserver::Observe observer={} "
-                            "Loading or has enough data, skip.",
-                            fmt::ptr(element.get()), fmt::ptr(this)));
-      return NS_OK;
-    }
-
-    // Element needs more data and the autoplay message is valid - update.
-    LOG(LogLevel::Debug, ("{} GVAutoplayObserver::Observe observer={} "
-                          "Updating preload action.",
-                          fmt::ptr(element.get()), fmt::ptr(this)));
-    element->UpdatePreloadAction(JSCallingLocation::Get());
-    return NS_OK;
-  }
-
-  void Subscribe() {
-    MOZ_ASSERT(mPhase == Phase::Init);
-    MOZ_ASSERT(mElement);
-    LOG(LogLevel::Debug, ("{} GVAutoplayObserver::Subscribe observer={}",
-                          fmt::ptr(mElement.get()), fmt::ptr(this)));
-    nsCOMPtr<nsIObserverService> observerService =
-        mozilla::services::GetObserverService();
-    if (mElement && observerService) {
-      observerService->AddObserver(this, kGVAutoplayRequestStatusChangedTopic,
-                                   false);
-    }
-    mPhase = Phase::Subscribed;
-  }
-
-  void Unsubscribe() {
-    MOZ_ASSERT(mPhase == Phase::Subscribed);
-    // mElement might be null
-    LOG(LogLevel::Debug, ("{} GVAutoplayObserver::Unsubscribe observer={}",
-                          fmt::ptr(mElement.get()), fmt::ptr(this)));
-    nsCOMPtr<nsIObserverService> observerService =
-        mozilla::services::GetObserverService();
-    if (observerService) {
-      observerService->RemoveObserver(this,
-                                      kGVAutoplayRequestStatusChangedTopic);
-    }
-    mElement = nullptr;
-    mPhase = Phase::Unsubscribed;
-  }
-
-  virtual ~GVAutoplayObserver() {
-    if (mPhase == Phase::Subscribed) {
-      Unsubscribe();
-    }
-    MOZ_ASSERT(!mElement);
-  }
-
-  WeakPtr<HTMLMediaElement> mElement = nullptr;
-  Phase mPhase = Phase::Init;
-};
-
-NS_IMPL_ISUPPORTS(HTMLMediaElement::GVAutoplayObserver, nsIObserver)
-
 class HTMLMediaElement::ShutdownObserver : public nsIObserver {
   enum class Phase : int8_t { Init, Subscribed, Unsubscribed };
 
@@ -5255,7 +5117,6 @@ void HTMLMediaElement::DispatchEventsWhenPlayWasNotAllowed() {
   if (StaticPrefs::media_autoplay_block_event_enabled()) {
     QueueEvent(u"blocked"_ns);
   }
-  DispatchBlockEventForVideoControl();
   if (!mHasEverBeenBlockedForAutoplay) {
     MaybeNotifyAutoplayBlocked();
     ReportToConsole(nsIScriptError::warningFlag, "BlockAutoplayError");
@@ -5270,9 +5131,6 @@ void HTMLMediaElement::MaybeNotifyAutoplayBlocked() {
       new AsyncEventDispatcher(OwnerDoc(), u"GloballyAutoplayBlocked"_ns,
                                CanBubble::eYes, ChromeOnlyDispatch::eYes);
   asyncDispatcher->PostDOMEvent();
-}
-
-void HTMLMediaElement::DispatchBlockEventForVideoControl() {
 }
 
 void HTMLMediaElement::MaybeRecordRuntimeMutedContentAttrImpact() {
@@ -7062,16 +6920,6 @@ void HTMLMediaElement::ChangeNetworkState(nsMediaNetworkState aState) {
 
   // Changing mNetworkState affects AddRemoveSelfReference().
   AddRemoveSelfReference();
-}
-
-void HTMLMediaElement::StartObservingGVAutoplayIfNeeded() {
-}
-
-void HTMLMediaElement::StopObservingGVAutoplayIfNeeded() {
-}
-
-bool HTMLMediaElement::ShouldDelayPlayUntilGVAutoplayRequestResolved() const {
-  return false;
 }
 
 bool HTMLMediaElement::IsEligibleForAutoplay() {

@@ -64,8 +64,6 @@ class GfxInfoBase : public nsIGfxInfo,
   NS_IMETHOD GetInfo(JSContext*, JS::MutableHandle<JS::Value>) override;
   NS_IMETHOD GetFeatures(JSContext*, JS::MutableHandle<JS::Value>) override;
   NS_IMETHOD GetFeatureLog(JSContext*, JS::MutableHandle<JS::Value>) override;
-  NS_IMETHOD GetActiveCrashGuards(JSContext*,
-                                  JS::MutableHandle<JS::Value>) override;
   NS_IMETHOD GetFontVisibilityDetermination(
       nsIGfxInfo::FontVisibilityDeviceDetermination*
           aFontVisibilityDetermination) override;

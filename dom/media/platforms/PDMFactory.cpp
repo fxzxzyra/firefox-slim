@@ -522,8 +522,9 @@ void PDMFactory::CreatePDMs() {
   }
 
   if (XRE_IsGPUProcess()) {
-    CreateGpuPDMs();
-  } else if (XRE_IsRDDProcess()) {
+    return;
+  }
+  if (XRE_IsRDDProcess()) {
     CreateRddPDMs();
   } else if (XRE_IsUtilityProcess()) {
     CreateUtilityPDMs();
@@ -535,9 +536,6 @@ void PDMFactory::CreatePDMs() {
         "PDMFactory is only usable in the Parent/GPU/RDD/Content process");
     CreateDefaultPDMs();
   }
-}
-
-void PDMFactory::CreateGpuPDMs() {
 }
 
 #if defined(MOZ_FFMPEG)

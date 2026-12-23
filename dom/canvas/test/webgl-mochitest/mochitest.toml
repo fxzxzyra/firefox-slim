@@ -131,9 +131,6 @@ fail-if = [
 
 ["test_backends.html"]
 tags = "os_integration"
-skip-if = [
-  "os == 'android' && os_version == '14'",
-]
 
 ["test_canvas_size.html"]
 

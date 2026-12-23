@@ -8,10 +8,6 @@
   },
   "interventions": [
     {
-      "platforms": ["mac"],
-      "ua_string": ["Safari_with_FxQuantum"]
-    },
-    {
       "platforms": ["linux", "windows"],
       "content_scripts": {
         "js": [

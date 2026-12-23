@@ -296,10 +296,6 @@ bool WebGLContext::CreateAndInitGL(
 
   // -
 
-  if (StaticPrefs::webgl_cgl_multithreaded()) {
-    flags |= gl::CreateContextFlags::PREFER_MULTITHREADED;
-  }
-
   if (IsWebGL2()) {
     flags |= gl::CreateContextFlags::PREFER_ES3;
   } else {

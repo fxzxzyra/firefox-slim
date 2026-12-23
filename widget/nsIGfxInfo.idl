@@ -239,20 +239,6 @@ interface nsIGfxInfo : nsISupports
   [implicit_jscontext]
   jsval getFeatures();
 
-  // Returns an array listing any active crash guards.
-  //
-  //   [
-  //     {
-  //       // Type is one of "d3d11layers", or "glcontext".
-  //       "type":        "<identifier>",
-  //
-  //       // Preference that must be deleted/reset to retrigger the guard.
-  //       "prefName":    "<preference>",
-  //     }
-  //   ]
-  [implicit_jscontext]
-  jsval getActiveCrashGuards();
-
   // Forces the GPU process to start or shutdown. This is intended only for
   // xpcshell-tests.
   boolean controlGPUProcessForXPCShell(in boolean aEnable);

@@ -534,27 +534,6 @@ gfx:
     expires: never
     telemetry_mirror: FORCED_DEVICE_RESET_REASON
 
-  graphics_driver_startup_test:
-    type: custom_distribution
-    description: >
-      Reports whether or not graphics drivers crashed during startup.
-
-      This metric was generated to correspond to the Legacy Telemetry enumerated
-      histogram GRAPHICS_DRIVER_STARTUP_TEST.
-    range_min: 0
-    range_max: 20
-    bucket_count: 21
-    histogram_type: linear
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950710
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950710
-    notification_emails:
-      - gfx-telemetry-alerts@mozilla.com
-      - rhunt@mozilla.com
-    expires: never
-    telemetry_mirror: GRAPHICS_DRIVER_STARTUP_TEST
-
   content_failed_to_acquire_device:
     type: custom_distribution
     description: >

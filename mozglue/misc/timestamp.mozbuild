@@ -7,15 +7,7 @@ SOURCES += [
     "/mozglue/misc/TimeStamp.cpp",
     "/mozglue/misc/Uptime.cpp",
 ]
-if CONFIG["OS_TARGET"] == "WINNT":
-    SOURCES += [
-        "/mozglue/misc/TimeStamp_windows.cpp",
-    ]
-elif CONFIG["OS_TARGET"] == "Darwin":
-    SOURCES += [
-        "/mozglue/misc/TimeStamp_darwin.cpp",
-    ]
-elif CONFIG["HAVE_CLOCK_MONOTONIC"]:
+if CONFIG["HAVE_CLOCK_MONOTONIC"]:
     SOURCES += [
         "/mozglue/misc/TimeStamp_posix.cpp",
     ]

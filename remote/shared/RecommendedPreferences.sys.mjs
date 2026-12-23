@@ -260,14 +260,6 @@ const COMMON_PREFERENCES = new Map([
   ["extensions.update.notifyUser", false],
 
   // Redirect various extension update URLs
-  [
-    "extensions.blocklist.detailsURL",
-    "http://%(server)s/extensions-dummy/blocklistDetailsURL",
-  ],
-  [
-    "extensions.blocklist.itemURL",
-    "http://%(server)s/extensions-dummy/blocklistItemURL",
-  ],
   ["extensions.hotfix.url", "http://%(server)s/extensions-dummy/hotfixURL"],
   ["extensions.systemAddon.update.enabled", false],
   [

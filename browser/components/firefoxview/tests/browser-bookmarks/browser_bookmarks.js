@@ -27,7 +27,7 @@ async function addFolderViaContextMenu(triggerEl) {
   );
   await activateContextMenuItem(
     triggerEl,
-    "sidebar-bookmarks-context-add-folder"
+    "firefoxview-bookmarks-context-add-folder"
   );
   await dialogPromise;
   // Wait for the dialog's save() to fully complete. NewFolder inserts the
@@ -61,7 +61,7 @@ async function addBookmarkViaContextMenu(triggerEl, url) {
   );
   await activateContextMenuItem(
     triggerEl,
-    "sidebar-bookmarks-context-add-bookmark"
+    "firefoxview-bookmarks-context-add-bookmark"
   );
   await dialogPromise;
   return PlacesUIUtils.lastBookmarkDialogDeferred.promise;
@@ -341,33 +341,38 @@ add_task(async function test_bookmarks_context_menu_bookmark() {
   );
 
   const row = nestedList.rowEls[0];
-  const contextMenu = document.getElementById("sidebar-bookmarks-context-menu");
+  const contextMenu = document.getElementById(
+    "firefoxview-bookmarks-context-menu"
+  );
   await openAndWaitForContextMenu(contextMenu, row.mainEl, () => {});
 
   ok(
-    !document.getElementById("sidebar-bookmarks-context-open-in-tab").hidden,
+    !document.getElementById("firefoxview-bookmarks-context-open-in-tab")
+      .hidden,
     "Open in tab is visible for a bookmark."
   );
   ok(
-    document.getElementById("sidebar-bookmarks-context-open-all-bookmarks")
+    document.getElementById("firefoxview-bookmarks-context-open-all-bookmarks")
       .hidden,
     "Open all bookmarks is hidden for a bookmark."
   );
   ok(
-    !document.getElementById("sidebar-bookmarks-context-edit-bookmark").hidden,
+    !document.getElementById("firefoxview-bookmarks-context-edit-bookmark")
+      .hidden,
     "Edit bookmark is visible."
   );
   ok(
-    !document.getElementById("sidebar-bookmarks-context-delete-bookmark")
+    !document.getElementById("firefoxview-bookmarks-context-delete-bookmark")
       .hidden,
     "Delete bookmark is visible."
   );
   ok(
-    !document.getElementById("sidebar-bookmarks-context-copy-link").hidden,
+    !document.getElementById("firefoxview-bookmarks-context-copy-link").hidden,
     "Copy link is visible for a bookmark."
   );
   ok(
-    document.getElementById("sidebar-bookmarks-context-show-in-folder").hidden,
+    document.getElementById("firefoxview-bookmarks-context-show-in-folder")
+      .hidden,
     "Show in Folder is hidden when not searching."
   );
 
@@ -403,27 +408,30 @@ add_task(async function test_bookmarks_search_context_menu_show_in_folder() {
   );
   const row = resultsList.rowEls[0];
 
-  const contextMenu = document.getElementById("sidebar-bookmarks-context-menu");
+  const contextMenu = document.getElementById(
+    "firefoxview-bookmarks-context-menu"
+  );
   await openAndWaitForContextMenu(contextMenu, row.mainEl, () => {});
 
   ok(
-    !document.getElementById("sidebar-bookmarks-context-show-in-folder").hidden,
+    !document.getElementById("firefoxview-bookmarks-context-show-in-folder")
+      .hidden,
     "Show in Folder is visible in search results."
   );
   ok(
-    document.getElementById("sidebar-bookmarks-context-copy-link").hidden,
+    document.getElementById("firefoxview-bookmarks-context-copy-link").hidden,
     "Copy Link is hidden in search results."
   );
   ok(
-    document.getElementById("sidebar-bookmarks-context-paste").hidden,
+    document.getElementById("firefoxview-bookmarks-context-paste").hidden,
     "Paste is hidden in search results."
   );
   for (const id of [
-    "sidebar-bookmarks-context-sep-edit-copy",
-    "sidebar-bookmarks-context-sep-add",
-    "sidebar-bookmarks-context-add-bookmark",
-    "sidebar-bookmarks-context-add-folder",
-    "sidebar-bookmarks-context-add-separator",
+    "firefoxview-bookmarks-context-sep-edit-copy",
+    "firefoxview-bookmarks-context-sep-add",
+    "firefoxview-bookmarks-context-add-bookmark",
+    "firefoxview-bookmarks-context-add-folder",
+    "firefoxview-bookmarks-context-add-separator",
   ]) {
     ok(
       document.getElementById(id).hidden,
@@ -437,7 +445,7 @@ add_task(async function test_bookmarks_search_context_menu_show_in_folder() {
     "hidden"
   );
   contextMenu.activateItem(
-    document.getElementById("sidebar-bookmarks-context-show-in-folder")
+    document.getElementById("firefoxview-bookmarks-context-show-in-folder")
   );
   await promiseHidden;
 
@@ -506,29 +514,32 @@ add_task(async function test_bookmarks_context_menu_folder() {
   const folderDetails = nestedList.folderEls[0];
   const summary = folderDetails.querySelector("summary");
 
-  const contextMenu = document.getElementById("sidebar-bookmarks-context-menu");
+  const contextMenu = document.getElementById(
+    "firefoxview-bookmarks-context-menu"
+  );
   await openAndWaitForContextMenu(contextMenu, summary, () => {});
 
   ok(
-    !document.getElementById("sidebar-bookmarks-context-open-all-bookmarks")
+    !document.getElementById("firefoxview-bookmarks-context-open-all-bookmarks")
       .hidden,
     "Open all bookmarks is visible for a folder."
   );
   ok(
-    !document.getElementById("sidebar-bookmarks-context-open-all-bookmarks")
+    !document.getElementById("firefoxview-bookmarks-context-open-all-bookmarks")
       .disabled,
     "Open all bookmarks is enabled for a folder with bookmark items."
   );
   ok(
-    document.getElementById("sidebar-bookmarks-context-open-in-tab").hidden,
+    document.getElementById("firefoxview-bookmarks-context-open-in-tab").hidden,
     "Open in tab is hidden for a folder."
   );
   ok(
-    document.getElementById("sidebar-bookmarks-context-copy-link").hidden,
+    document.getElementById("firefoxview-bookmarks-context-copy-link").hidden,
     "Copy link is hidden for a folder."
   );
   ok(
-    !document.getElementById("sidebar-bookmarks-context-sort-by-name").hidden,
+    !document.getElementById("firefoxview-bookmarks-context-sort-by-name")
+      .hidden,
     "Sort by name is visible for a folder."
   );
 
@@ -558,18 +569,20 @@ add_task(
     const summary = folderDetails.querySelector("summary");
 
     const contextMenu = document.getElementById(
-      "sidebar-bookmarks-context-menu"
+      "firefoxview-bookmarks-context-menu"
     );
     await openAndWaitForContextMenu(contextMenu, summary, () => {});
 
     ok(
-      !document.getElementById("sidebar-bookmarks-context-open-all-bookmarks")
-        .hidden,
+      !document.getElementById(
+        "firefoxview-bookmarks-context-open-all-bookmarks"
+      ).hidden,
       "Open all bookmarks is visible for a folder with only subfolders."
     );
     ok(
-      document.getElementById("sidebar-bookmarks-context-open-all-bookmarks")
-        .disabled,
+      document.getElementById(
+        "firefoxview-bookmarks-context-open-all-bookmarks"
+      ).disabled,
       "Open all bookmarks is disabled for a folder with no bookmark items."
     );
 
@@ -741,7 +754,10 @@ add_task(async function test_bookmarks_copy_writes_all_flavors() {
 
   const { component } = await showBookmarks(window);
   const row = await getBookmarkRow(component.bookmarkList, bookmark);
-  await activateContextMenuItem(row.mainEl, "sidebar-bookmarks-context-copy");
+  await activateContextMenuItem(
+    row.mainEl,
+    "firefoxview-bookmarks-context-copy"
+  );
 
   for (const flavor of [
     PlacesUtils.TYPE_X_MOZ_PLACE,
@@ -792,13 +808,16 @@ add_task(async function test_bookmarks_copy_paste_into_folder() {
   const { component } = await showBookmarks(window);
   const tabList = component.bookmarkList;
   const row = await getBookmarkRow(tabList, bm);
-  await activateContextMenuItem(row.mainEl, "sidebar-bookmarks-context-copy");
+  await activateContextMenuItem(
+    row.mainEl,
+    "firefoxview-bookmarks-context-copy"
+  );
 
   const folderDetails = await getBookmarkFolder(tabList, folder);
   const summary = folderDetails.querySelector("summary");
   const promiseAdded = PlacesTestUtils.waitForNotification("bookmark-added");
 
-  await activateContextMenuItem(summary, "sidebar-bookmarks-context-paste");
+  await activateContextMenuItem(summary, "firefoxview-bookmarks-context-paste");
   const [{ guid: pastedGuid }] = await promiseAdded;
 
   const pasted = await PlacesUtils.bookmarks.fetch(pastedGuid);
@@ -837,7 +856,10 @@ add_task(async function test_bookmarks_cut_moves_after_paste() {
   const { component } = await showBookmarks(window);
   const tabList = component.bookmarkList;
   const row = await getBookmarkRow(tabList, bm);
-  await activateContextMenuItem(row.mainEl, "sidebar-bookmarks-context-cut");
+  await activateContextMenuItem(
+    row.mainEl,
+    "firefoxview-bookmarks-context-cut"
+  );
 
   ok(
     await PlacesUtils.bookmarks.fetch(bm.guid),
@@ -846,7 +868,7 @@ add_task(async function test_bookmarks_cut_moves_after_paste() {
 
   const folderDetails = await getBookmarkFolder(tabList, folder);
   const summary = folderDetails.querySelector("summary");
-  await activateContextMenuItem(summary, "sidebar-bookmarks-context-paste");
+  await activateContextMenuItem(summary, "firefoxview-bookmarks-context-paste");
 
   await TestUtils.waitForCondition(async () => {
     const moved = await PlacesUtils.bookmarks.fetch(bm.guid);
@@ -873,12 +895,14 @@ add_task(async function test_bookmarks_delete_via_context_menu() {
 
   const row = await getBookmarkRow(tabList, bookmark);
 
-  const contextMenu = document.getElementById("sidebar-bookmarks-context-menu");
+  const contextMenu = document.getElementById(
+    "firefoxview-bookmarks-context-menu"
+  );
   const promiseRemoved =
     PlacesTestUtils.waitForNotification("bookmark-removed");
   await openAndWaitForContextMenu(contextMenu, row.mainEl, () =>
     contextMenu.activateItem(
-      document.getElementById("sidebar-bookmarks-context-delete-bookmark")
+      document.getElementById("firefoxview-bookmarks-context-delete-bookmark")
     )
   );
   await promiseRemoved;
@@ -931,7 +955,7 @@ add_task(async function test_bookmarks_empty_folder_shows_label() {
 add_task(async function test_context_command_only_affects_owning_view() {
   const first = await addBookmark({ title: "First context fixture" });
   const second = await addBookmark({ title: "Second context fixture" });
-  const menu = document.getElementById("sidebar-bookmarks-context-menu");
+  const menu = document.getElementById("firefoxview-bookmarks-context-menu");
   let otherTab;
   try {
     const { component: firstTree } = await showBookmarks(window);
@@ -955,7 +979,7 @@ add_task(async function test_context_command_only_affects_owning_view() {
     const removed = PlacesTestUtils.waitForNotification("bookmark-removed");
     await activateContextMenuItem(
       secondRow.mainEl,
-      "sidebar-bookmarks-context-delete-bookmark"
+      "firefoxview-bookmarks-context-delete-bookmark"
     );
     await removed;
 

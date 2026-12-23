@@ -10,12 +10,6 @@
     {
       "platforms": ["all"],
       "ua_string": ["Chrome"]
-    },
-    {
-      "platforms": ["android"],
-      "content_scripts": {
-        "js": ["define_minimal_window_chrome.js"]
-      }
     }
   ]
 }

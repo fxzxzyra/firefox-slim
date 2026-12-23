@@ -85,8 +85,6 @@ class VideoSink : public MediaSink {
   void ConnectListener();
   void DisconnectListener();
 
-  void EnsureHighResTimersOnOnlyIfPlaying();
-
   // Sets images and frame dimensions into the VideoFrameContainer. Called on
   // the shared state machine thread.
   // aClockTime and aClockTimeStamp are used as the baseline for deriving

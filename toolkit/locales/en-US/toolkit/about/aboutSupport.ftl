@@ -112,7 +112,6 @@ graphics-failure-log-title = Failure Log
 graphics-gpu1-title = GPU #1
 graphics-gpu2-title = GPU #2
 graphics-decision-log-title = Decision Log
-graphics-crash-guards-title = Crash Guard Disabled Features
 graphics-workarounds-title = Workarounds
 graphics-device-pixel-ratios = Window Device Pixel Ratios
 # Windowing system in use on Linux (e.g. X11, Wayland).
@@ -352,11 +351,7 @@ support-blocklisted-bug = Blocklisted due to known issues: <a data-l10n-name="bu
 # $failureCode (string) - String that can be searched in the source tree.
 unknown-failure = Blocklisted; failure code { $failureCode }
 
-d3d11layers-crash-guard = D3D11 Compositor
-glcontext-crash-guard = OpenGL
-wmfvpxvideo-crash-guard = WMF VPX Video Decoder
 
-reset-on-next-restart = Reset on Next Restart
 gpu-process-kill-button = Terminate GPU Process
 gpu-device-reset = Device Reset
 gpu-device-reset-button = Trigger Device Reset

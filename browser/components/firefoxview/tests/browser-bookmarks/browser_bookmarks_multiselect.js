@@ -494,41 +494,43 @@ add_task(async function test_multiselect_context_menu_items() {
     () => rows[1].selected
   );
 
-  const contextMenu = document.getElementById("sidebar-bookmarks-context-menu");
+  const contextMenu = document.getElementById(
+    "firefoxview-bookmarks-context-menu"
+  );
   await openAndWaitForContextMenu(contextMenu, rows[0].mainEl, () => {});
 
   const getItem = id => document.getElementById(id);
 
   ok(
-    !getItem("sidebar-bookmarks-context-open-all-bookmarks").hidden,
+    !getItem("firefoxview-bookmarks-context-open-all-bookmarks").hidden,
     "Open all bookmarks is visible for multi-selected bookmarks."
   );
   ok(
-    getItem("sidebar-bookmarks-context-open-in-tab").hidden,
+    getItem("firefoxview-bookmarks-context-open-in-tab").hidden,
     "Open in tab is hidden for multi-selected bookmarks."
   );
   ok(
-    getItem("sidebar-bookmarks-context-open-in-window").hidden,
+    getItem("firefoxview-bookmarks-context-open-in-window").hidden,
     "Open in window is hidden for multi-selected bookmarks."
   );
   ok(
-    getItem("sidebar-bookmarks-context-open-in-private-window").hidden,
+    getItem("firefoxview-bookmarks-context-open-in-private-window").hidden,
     "Open in private window is hidden for multi-selected bookmarks."
   );
   ok(
-    getItem("sidebar-bookmarks-context-open-in-container-tab").hidden,
+    getItem("firefoxview-bookmarks-context-open-in-container-tab").hidden,
     "Open in container tab is hidden for multi-selected bookmarks."
   );
   ok(
-    getItem("sidebar-bookmarks-context-copy-link").hidden,
+    getItem("firefoxview-bookmarks-context-copy-link").hidden,
     "Copy link is hidden for multi-selected bookmarks."
   );
   ok(
-    getItem("sidebar-bookmarks-context-sort-by-name").hidden,
+    getItem("firefoxview-bookmarks-context-sort-by-name").hidden,
     "Sort by name is hidden for multi-selected bookmarks."
   );
 
-  const editItem = getItem("sidebar-bookmarks-context-edit-bookmark");
+  const editItem = getItem("firefoxview-bookmarks-context-edit-bookmark");
   ok(
     !editItem.hidden,
     "Edit bookmark is visible for multi-selected bookmarks."
@@ -538,7 +540,7 @@ add_task(async function test_multiselect_context_menu_items() {
     "Edit bookmark is disabled for multi-selected bookmarks."
   );
 
-  const deleteItem = getItem("sidebar-bookmarks-context-delete-bookmark");
+  const deleteItem = getItem("firefoxview-bookmarks-context-delete-bookmark");
   ok(
     !deleteItem.hidden,
     "Delete bookmark is visible for multi-selected bookmarks."
@@ -549,18 +551,18 @@ add_task(async function test_multiselect_context_menu_items() {
     "Delete bookmark label uses plural count for multi-selected bookmarks."
   );
 
-  ok(!getItem("sidebar-bookmarks-context-cut").hidden, "Cut is visible.");
-  ok(!getItem("sidebar-bookmarks-context-copy").hidden, "Copy is visible.");
+  ok(!getItem("firefoxview-bookmarks-context-cut").hidden, "Cut is visible.");
+  ok(!getItem("firefoxview-bookmarks-context-copy").hidden, "Copy is visible.");
   ok(
-    !getItem("sidebar-bookmarks-context-add-bookmark").hidden,
+    !getItem("firefoxview-bookmarks-context-add-bookmark").hidden,
     "Add bookmark is visible."
   );
   ok(
-    !getItem("sidebar-bookmarks-context-add-folder").hidden,
+    !getItem("firefoxview-bookmarks-context-add-folder").hidden,
     "Add folder is visible."
   );
   ok(
-    !getItem("sidebar-bookmarks-context-add-separator").hidden,
+    !getItem("firefoxview-bookmarks-context-add-separator").hidden,
     "Add separator is visible."
   );
 
@@ -595,12 +597,14 @@ add_task(async function test_multiselect_context_menu_delete() {
     () => rows[1].selected
   );
 
-  const contextMenu = document.getElementById("sidebar-bookmarks-context-menu");
+  const contextMenu = document.getElementById(
+    "firefoxview-bookmarks-context-menu"
+  );
   const promiseRemoved =
     PlacesTestUtils.waitForNotification("bookmark-removed");
   await openAndWaitForContextMenu(contextMenu, rows[0].mainEl, () =>
     contextMenu.activateItem(
-      document.getElementById("sidebar-bookmarks-context-delete-bookmark")
+      document.getElementById("firefoxview-bookmarks-context-delete-bookmark")
     )
   );
   await promiseRemoved;

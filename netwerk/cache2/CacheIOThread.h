@@ -7,7 +7,6 @@
 
 #include "mozilla/Atomics.h"
 #include "mozilla/Monitor.h"
-#include "mozilla/UniquePtr.h"
 #include "nsISupportsImpl.h"
 #include "nsIThreadInternal.h"
 #include "nsTArray.h"
@@ -17,14 +16,6 @@ class nsIRunnable;
 
 namespace mozilla {
 namespace net {
-
-namespace detail {
-// A class keeping platform specific information needed to
-// cancel any long blocking synchronous IO.  Must be predeclared here
-// since including windows.h breaks stuff with number of macro definition
-// conflicts.
-class NativeThreadHandle;
-}  // namespace detail
 
 class CacheIOThread final : public nsIThreadObserver {
   virtual ~CacheIOThread();
@@ -81,20 +72,7 @@ class CacheIOThread final : public nsIThreadObserver {
   static bool YieldAndRerun() { return sSelf ? sSelf->YieldInternal() : false; }
 
   void Shutdown();
-  // This method checks if there is a long blocking IO on the
-  // IO thread and tries to cancel it.  It waits maximum of
-  // two seconds.
-  void CancelBlockingIO();
   already_AddRefed<nsIEventTarget> Target();
-
-  // A stack class used to annotate running interruptable I/O event
-  class Cancelable {
-    bool mCancelable;
-
-   public:
-    explicit Cancelable(bool aCancelable);
-    ~Cancelable();
-  };
 
   // Memory reporting
   size_t SizeOfExcludingThis(mozilla::MallocSizeOf mallocSizeOf) const;
@@ -113,9 +91,6 @@ class CacheIOThread final : public nsIThreadObserver {
 
   mozilla::Monitor mMonitor{"CacheIOThread"};
   PRThread* mThread{nullptr};
-  // Only set in Init(), before the thread is started, which reads it but never
-  // writes
-  UniquePtr<detail::NativeThreadHandle> mNativeThreadHandle;
   Atomic<nsIThread*> mXPCOMThread{nullptr};
   Atomic<uint32_t, Relaxed> mLowestLevelWaiting{LAST_LEVEL};
   uint32_t mCurrentlyExecutingLevel{0};  // only accessed on CacheIO Thread
@@ -132,10 +107,6 @@ class CacheIOThread final : public nsIThreadObserver {
   // Signal to process all pending events and then shutdown
   // Synchronized by mMonitor
   bool mShutdown MOZ_GUARDED_BY(mMonitor){false};
-  // If > 0 there is currently an I/O operation on the thread that
-  // can be canceled when after shutdown, see the Shutdown() method
-  // for usage. Made a counter to allow nesting of the Cancelable class.
-  Atomic<uint32_t, Relaxed> mIOCancelableEvents{0};
   // Event counter that increases with every event processed.
   Atomic<uint32_t, Relaxed> mEventCounter{0};
 #ifdef DEBUG
