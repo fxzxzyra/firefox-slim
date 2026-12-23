@@ -4,7 +4,7 @@
 
 use super::language_info::LanguageInfo;
 use super::zip::{read_archive_file_as_string, read_zip};
-use crate::config::installation_library_path;
+use crate::config::installation_resource_path;
 use crate::std::io::{BufRead, BufReader};
 use anyhow::Context;
 use once_cell::unsync::Lazy;
@@ -13,7 +13,7 @@ use once_cell::unsync::Lazy;
 ///
 /// Returns language information from the installation omnijar files.
 pub fn read() -> anyhow::Result<Vec<LanguageInfo>> {
-    let mut path = installation_library_path().join("omni.ja");
+    let mut path = installation_resource_path().join("omni.ja");
 
     let mut zip = read_zip(&path)?;
     let buf = BufReader::new(

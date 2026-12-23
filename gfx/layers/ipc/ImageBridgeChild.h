@@ -174,10 +174,6 @@ class ImageBridgeChild final : public PImageBridgeChild,
       const uint64_t& aSerial,
       const wr::MaybeExternalImageId& aExternalImageId);
 
-  PMediaSystemResourceManagerChild* AllocPMediaSystemResourceManagerChild();
-  bool DeallocPMediaSystemResourceManagerChild(
-      PMediaSystemResourceManagerChild* aActor);
-
   mozilla::ipc::IPCResult RecvParentAsyncMessages(
       nsTArray<AsyncParentMessageData>&& aMessages);
 

@@ -8,7 +8,6 @@ Services.prefs.setIntPref("extensions.enabledScopes", scopes);
 
 let distroDir = FileUtils.getDir("ProfD", ["sysfeatures", "empty"]);
 distroDir.create(Ci.nsIFile.DIRECTORY_TYPE, FileUtils.PERMS_DIRECTORY);
-registerDirectory("XREAppFeat", distroDir);
 
 /**
  * Defines the set of initial conditions to run each test against. Each should

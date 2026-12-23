@@ -3,13 +3,6 @@
 
 "use strict";
 
-/* import-globals-from head-multiple.js */
-
-Services.scriptloader.loadSubScript(
-  "chrome://mochitests/content/browser/ipc/glue/test/browser/head-multiple.js",
-  this
-);
-
 add_setup(async function checkAudioDecodingNonUtility() {
   const isAudioDecodingNonUtilityAllowed = await SpecialPowers.getBoolPref(
     "media.allow-audio-non-utility"
@@ -21,5 +14,35 @@ add_setup(async function checkAudioDecodingNonUtility() {
 });
 
 add_task(async function testAudioDecodingInUtility() {
-  await runTest({ expectUtility: true });
+  for (const { src, expectedProcess, expectedDecoder } of audioTestData()) {
+    info(`Add media tabs: ${src}`);
+    let tabs = [await addMediaTab(src), await addMediaTab(src)];
+    let playback = [];
+
+    info("Play tabs");
+    for (let tab of tabs) {
+      playback.push(play(tab, expectedProcess, expectedDecoder));
+    }
+
+    info("Wait all playback");
+    await Promise.all(playback);
+
+    let allstop = [];
+    info("Stop tabs");
+    for (let tab of tabs) {
+      allstop.push(stop(tab));
+    }
+
+    info("Wait all stop");
+    await Promise.all(allstop);
+
+    let remove = [];
+    info("Remove tabs");
+    for (let tab of tabs) {
+      remove.push(BrowserTestUtils.removeTab(tab));
+    }
+
+    info("Wait all tabs to be removed");
+    await Promise.all(remove);
+  }
 });

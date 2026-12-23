@@ -279,16 +279,8 @@ nsXREDirProvider::GetFile(const char* aProperty, bool* aPersistent,
     rv = XRE_GetResourceDirectory(getter_AddRefs(file));
     NS_ENSURE_SUCCESS(rv, rv);
     rv = file->AppendNative("distribution"_ns);
-  } else if (!strcmp(aProperty, XRE_APP_FEATURES_DIR)) {
-    rv = GetAppDir()->Clone(getter_AddRefs(file));
-    NS_ENSURE_SUCCESS(rv, rv);
-    rv = file->AppendNative("features"_ns);
   } else if (!strcmp(aProperty, XRE_ADDON_APP_DIR)) {
-    nsCOMPtr<nsIDirectoryServiceProvider> dirsvc(
-        do_GetService("@mozilla.org/file/directory_service;1", &rv));
-    NS_ENSURE_SUCCESS(rv, rv);
-    bool unused;
-    rv = dirsvc->GetFile("XCurProcD", &unused, getter_AddRefs(file));
+    rv = XRE_GetRuntimeDirectory(getter_AddRefs(file));
   } else if (!strcmp(aProperty, NS_APP_USER_CHROME_DIR)) {
     // It isn't clear why this uses GetProfileStartupDir instead of
     // GetProfileDir. It could theoretically matter in a non-main

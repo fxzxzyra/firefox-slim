@@ -63,7 +63,6 @@
 #include "mozilla/ModuleUtils.h"
 #include "nsIIOService.h"
 #include "nsIObserverService.h"
-#include "nsINativeAppSupport.h"
 #include "nsIPlatformInfo.h"
 #include "nsIProcess.h"
 #include "nsIPromptService.h"
@@ -263,6 +262,8 @@ void XRE_LibFuzzerSetDriver(LibFuzzerDriver aDriver) {
 }
 #  endif
 #endif  // FUZZING
+
+#include "nsNativeAppSupport.h"
 
 // Undo X11/X.h's definition of None
 #undef None
@@ -1422,18 +1423,13 @@ class ScopedXPCOMStartup {
   ~ScopedXPCOMStartup();
 
   nsresult Initialize(bool aInitJSContext = true);
-  nsresult SetWindowCreator(nsINativeAppSupport* native);
+  nsresult SetWindowCreator();
 
  private:
   nsIServiceManager* mServiceManager;
-  static nsINativeAppSupport* gNativeAppSupport;
-
-  friend already_AddRefed<nsINativeAppSupport> NS_GetNativeAppSupport();
 };
 
 ScopedXPCOMStartup::~ScopedXPCOMStartup() {
-  NS_IF_RELEASE(gNativeAppSupport);
-
   if (mServiceManager) {
 
     nsCOMPtr<nsIAppStartup> appStartup(components::AppStartup::Service());
@@ -1470,40 +1466,10 @@ nsresult ScopedXPCOMStartup::Initialize(bool aInitJSContext) {
 }
 
 /**
- * This is a little factory class that serves as a singleton-service-factory
- * for the nativeappsupport object.
- */
-class nsSingletonFactory final : public nsIFactory {
- public:
-  NS_DECL_ISUPPORTS
-  NS_DECL_NSIFACTORY
-
-  explicit nsSingletonFactory(nsISupports* aSingleton);
-
- private:
-  ~nsSingletonFactory() = default;
-  nsCOMPtr<nsISupports> mSingleton;
-};
-
-nsSingletonFactory::nsSingletonFactory(nsISupports* aSingleton)
-    : mSingleton(aSingleton) {
-  NS_ASSERTION(mSingleton, "Singleton was null!");
-}
-
-NS_IMPL_ISUPPORTS(nsSingletonFactory, nsIFactory)
-
-NS_IMETHODIMP
-nsSingletonFactory::CreateInstance(const nsIID& aIID, void** aResult) {
-  return mSingleton->QueryInterface(aIID, aResult);
-}
-
-/**
  * Set our windowcreator on the WindowWatcher service.
  */
-nsresult ScopedXPCOMStartup::SetWindowCreator(nsINativeAppSupport* native) {
+nsresult ScopedXPCOMStartup::SetWindowCreator() {
   nsresult rv;
-
-  NS_IF_ADDREF(gNativeAppSupport = native);
 
   nsCOMPtr<nsIWindowCreator> creator(components::AppStartup::Service());
   if (!creator) return NS_ERROR_UNEXPECTED;
@@ -1513,14 +1479,6 @@ nsresult ScopedXPCOMStartup::SetWindowCreator(nsINativeAppSupport* native) {
   NS_ENSURE_SUCCESS(rv, rv);
 
   return wwatch->SetWindowCreator(creator);
-}
-
-/* static */ already_AddRefed<nsINativeAppSupport> NS_GetNativeAppSupport() {
-  if (!ScopedXPCOMStartup::gNativeAppSupport) {
-    return nullptr;
-  }
-
-  return do_AddRef(ScopedXPCOMStartup::gNativeAppSupport);
 }
 
 #ifdef MOZ_HAS_REMOTE
@@ -1534,8 +1492,6 @@ nsresult ScopedXPCOMStartup::SetWindowCreator(nsINativeAppSupport* native) {
   return remoteService.forget();
 }
 #endif
-
-nsINativeAppSupport* ScopedXPCOMStartup::gNativeAppSupport;
 
 static void DumpArbitraryHelp() {
   nsresult rv;
@@ -1786,7 +1742,7 @@ class ReturnAbortOnError {
 
 }  // namespace
 
-static nsresult ProfileMissingDialog(nsINativeAppSupport* aNative) {
+static nsresult ProfileMissingDialog() {
   if (BackgroundTasks::IsBackgroundTaskMode()) {
     // We should never get to this point in background task mode.
     printf_stderr(
@@ -1807,7 +1763,7 @@ static nsresult ProfileMissingDialog(nsINativeAppSupport* aNative) {
   rv = xpcom.Initialize();
   NS_ENSURE_SUCCESS(rv, rv);
 
-  rv = xpcom.SetWindowCreator(aNative);
+  rv = xpcom.SetWindowCreator();
   NS_ENSURE_SUCCESS(rv, NS_ERROR_FAILURE);
 
   {  // extra scoping is needed so we release these components before xpcom
@@ -1847,8 +1803,7 @@ static nsresult ProfileMissingDialog(nsINativeAppSupport* aNative) {
 // aTitleKey select which of the two scenarios (encrypted-but-pref-off
 // or pref-on-but-plaintext) is being reported.
 static nsresult ProfileEncryptionMismatchDialog(const char* aMsgKey,
-                                                const char* aTitleKey,
-                                                nsINativeAppSupport* aNative) {
+                                                const char* aTitleKey) {
   if (BackgroundTasks::IsBackgroundTaskMode()) {
     printf_stderr(
         "Profile encryption state does not match launching build in "
@@ -1868,7 +1823,7 @@ static nsresult ProfileEncryptionMismatchDialog(const char* aMsgKey,
   rv = xpcom.Initialize();
   NS_ENSURE_SUCCESS(rv, rv);
 
-  rv = xpcom.SetWindowCreator(aNative);
+  rv = xpcom.SetWindowCreator();
   NS_ENSURE_SUCCESS(rv, NS_ERROR_FAILURE);
 
   {  // extra scoping is needed so we release these components before xpcom
@@ -1901,8 +1856,7 @@ static nsresult ProfileEncryptionMismatchDialog(const char* aMsgKey,
   }
 }
 
-static ReturnAbortOnError ProfileLockedDialog(nsIFile* aProfileDir,
-                                             nsINativeAppSupport* aNative) {
+static ReturnAbortOnError ProfileLockedDialog(nsIFile* aProfileDir) {
   nsresult rv;
 
   // We aren't going to start this instance so we can unblock other instances
@@ -1914,7 +1868,7 @@ static ReturnAbortOnError ProfileLockedDialog(nsIFile* aProfileDir,
   bool exists;
   aProfileDir->Exists(&exists);
   if (!exists) {
-    return ProfileMissingDialog(aNative);
+    return ProfileMissingDialog();
   }
 
   ScopedXPCOMStartup xpcom;
@@ -1927,7 +1881,7 @@ static ReturnAbortOnError ProfileLockedDialog(nsIFile* aProfileDir,
   mozilla::Telemetry::WriteFailedProfileLock(aProfileDir);
 #endif
 
-  rv = xpcom.SetWindowCreator(aNative);
+  rv = xpcom.SetWindowCreator();
   NS_ENSURE_SUCCESS(rv, NS_ERROR_FAILURE);
 
   {  // extra scoping is needed so we release these components before xpcom
@@ -1976,10 +1930,8 @@ static ReturnAbortOnError ProfileLockedDialog(nsIFile* aProfileDir,
 }
 
 MOZ_CAN_RUN_SCRIPT
-static ReturnAbortOnError ShowProfileDialog(
-    [[maybe_unused]] nsIToolkitProfileService* aProfileSvc,
-    nsINativeAppSupport* aNative, const char* aDialogURL,
-    const char* aTelemetryEnvVar) {
+static ReturnAbortOnError ShowProfileDialog(const char* aDialogURL,
+                                            const char* aTelemetryEnvVar) {
   nsresult rv;
 
   nsCOMPtr<nsIFile> profD, profLD;
@@ -1997,7 +1949,7 @@ static ReturnAbortOnError ShowProfileDialog(
     rv = xpcom.Initialize();
     NS_ENSURE_SUCCESS(rv, rv);
 
-    rv = xpcom.SetWindowCreator(aNative);
+    rv = xpcom.SetWindowCreator();
     NS_ENSURE_SUCCESS(rv, NS_ERROR_FAILURE);
 
     {  // extra scoping is needed so we release these components before xpcom
@@ -2099,32 +2051,28 @@ static ReturnAbortOnError ShowProfileDialog(
 }
 
 MOZ_CAN_RUN_SCRIPT
-static ReturnAbortOnError ShowProfileManager(
-    nsIToolkitProfileService* aProfileSvc, nsINativeAppSupport* aNative) {
+static ReturnAbortOnError ShowProfileManager() {
   static const char kProfileManagerURL[] =
       "chrome://mozapps/content/profile/profileSelection.xhtml";
   static const char kTelemetryEnv[] = "XRE_RESTARTED_BY_PROFILE_MANAGER=1";
 
-  return ShowProfileDialog(aProfileSvc, aNative, kProfileManagerURL,
-                           kTelemetryEnv);
+  return ShowProfileDialog(kProfileManagerURL, kTelemetryEnv);
 }
 
 MOZ_CAN_RUN_SCRIPT
-static ReturnAbortOnError ShowProfileSelector(
-    nsIToolkitProfileService* aProfileSvc, nsINativeAppSupport* aNative) {
+static ReturnAbortOnError ShowProfileSelector() {
   static const char kProfileSelectorURL[] = "about:profilemanager";
   static const char kTelemetryEnv[] = "XRE_RESTARTED_BY_PROFILE_SELECTOR=1";
 
-  return ShowProfileDialog(aProfileSvc, aNative, kProfileSelectorURL,
-                           kTelemetryEnv);
+  return ShowProfileDialog(kProfileSelectorURL, kTelemetryEnv);
 }
 
 static bool gDoMigration = false;
 static bool gDoProfileReset = false;
 constinit static nsCOMPtr<nsIToolkitProfile> gResetOldProfile;
 
-static nsresult LockProfile(nsINativeAppSupport* aNative, nsIFile* aRootDir,
-                            nsIFile* aLocalDir, nsIToolkitProfile* aProfile,
+static nsresult LockProfile(nsIFile* aRootDir, nsIFile* aLocalDir,
+                            nsIToolkitProfile* aProfile,
                             nsIProfileLock** aResult) {
   // If you close Firefox and very quickly reopen it, the old Firefox may
   // still be closing down. Rather than immediately showing the
@@ -2150,7 +2098,7 @@ static nsresult LockProfile(nsINativeAppSupport* aNative, nsIFile* aRootDir,
   } while (TimeStamp::Now() - start <
            TimeDuration::FromSeconds(kLockRetrySeconds));
 
-  return ProfileLockedDialog(aRootDir, aNative);
+  return ProfileLockedDialog(aRootDir);
 }
 
 // Pick a profile. We need to end up with a profile root dir, local dir and
@@ -2164,8 +2112,8 @@ static nsresult LockProfile(nsINativeAppSupport* aNative, nsIFile* aRootDir,
 // 6) display the profile-manager UI
 MOZ_CAN_RUN_SCRIPT
 static nsresult SelectProfile(nsToolkitProfileService* aProfileSvc,
-                              nsINativeAppSupport* aNative, nsIFile** aRootDir,
-                              nsIFile** aLocalDir, nsIToolkitProfile** aProfile,
+                              nsIFile** aRootDir, nsIFile** aLocalDir,
+                              nsIToolkitProfile** aProfile,
                               bool* aWasDefaultSelection) {
   StartupTimeline::Record(StartupTimeline::SELECT_PROFILE);
 
@@ -2189,7 +2137,7 @@ static nsresult SelectProfile(nsToolkitProfileService* aProfileSvc,
   }
 
   if (EnvHasValue("XRE_RESTART_TO_PROFILE_MANAGER")) {
-    return ShowProfileManager(aProfileSvc, aNative);
+    return ShowProfileManager();
   }
 
   // Ask the profile manager to select the profile directories to use.
@@ -2199,7 +2147,7 @@ static nsresult SelectProfile(nsToolkitProfileService* aProfileSvc,
                                          &didCreate, aWasDefaultSelection);
 
   if (rv == NS_ERROR_SHOW_PROFILE_MANAGER) {
-    return ShowProfileManager(aProfileSvc, aNative);
+    return ShowProfileManager();
   }
 
   NS_ENSURE_SUCCESS(rv, rv);
@@ -2537,9 +2485,9 @@ static const char kProfileDowngradeURL[] =
 
 MOZ_CAN_RUN_SCRIPT
 static ReturnAbortOnError HandleDetectedDowngrade(
-    nsIFile* aProfileDir, nsINativeAppSupport* aNative,
-    nsToolkitProfileService* aProfileSvc, nsIProfileLock* aProfileLock,
-    const nsCString& aLastVersion, bool aIsDifferentInstall) {
+    nsIFile* aProfileDir, nsToolkitProfileService* aProfileSvc,
+    nsIProfileLock* aProfileLock, const nsCString& aLastVersion,
+    bool aIsDifferentInstall) {
   int32_t result = 0;
   nsresult rv;
 
@@ -2556,7 +2504,7 @@ static ReturnAbortOnError HandleDetectedDowngrade(
     rv = xpcom.Initialize();
     NS_ENSURE_SUCCESS(rv, rv);
 
-    rv = xpcom.SetWindowCreator(aNative);
+    rv = xpcom.SetWindowCreator();
     NS_ENSURE_SUCCESS(rv, rv);
 
     {  // extra scoping is needed so we release these components before xpcom
@@ -3062,7 +3010,7 @@ class XREMain {
 
   bool CheckLastStartupWasCrash();
 
-  nsCOMPtr<nsINativeAppSupport> mNativeApp;
+  RefPtr<nsNativeAppSupport> mNativeApp;
   RefPtr<nsToolkitProfileService> mProfileSvc;
   nsCOMPtr<nsIFile> mProfD;
   nsCOMPtr<nsIFile> mProfLD;
@@ -3187,10 +3135,7 @@ int XREMain::XRE_mainInit(bool* aExitFlag) {
 
   StartupTimeline::Record(StartupTimeline::MAIN);
 
-  // On Windows, to get working console arrangements so help/version/etc
-  // print something, we need to initialize the native app support.
-  nsresult rv = NS_CreateNativeAppSupport(getter_AddRefs(mNativeApp));
-  if (NS_FAILED(rv)) return 1;
+  nsresult rv;
 
   // Handle --*version arguments early to avoid initializing full XPCOM.
   // Note: we *cannot* handle --help here, as it requires more components
@@ -3857,9 +3802,9 @@ int XREMain::XRE_mainStartup(bool* aExitFlag) {
   XRE_InstallX11ErrorHandler();
 #endif
 
-  bool canRun = false;
-  rv = mNativeApp->Start(&canRun);
-  if (NS_FAILED(rv) || !canRun) {
+  mNativeApp = new nsNativeAppSupport();
+  rv = mNativeApp->Start();
+  if (NS_FAILED(rv)) {
     return 1;
   }
 
@@ -3884,17 +3829,16 @@ int XREMain::XRE_mainStartup(bool* aExitFlag) {
   mProfileSvc = NS_GetToolkitProfileService();
   if (!mProfileSvc) {
     // We failed to choose or create profile - notify user and quit
-    ProfileMissingDialog(mNativeApp);
+    ProfileMissingDialog();
     return 1;
   }
 
   bool wasDefaultSelection;
   nsCOMPtr<nsIToolkitProfile> profile;
   RefPtr profileSvc = mProfileSvc;
-  nsCOMPtr nativeApp = mNativeApp;
-  rv = SelectProfile(profileSvc, nativeApp, getter_AddRefs(mProfD),
-                     getter_AddRefs(mProfLD), getter_AddRefs(profile),
-                     &wasDefaultSelection);
+  rv =
+      SelectProfile(profileSvc, getter_AddRefs(mProfD), getter_AddRefs(mProfLD),
+                    getter_AddRefs(profile), &wasDefaultSelection);
   if (rv == NS_ERROR_LAUNCHED_CHILD_PROCESS || rv == NS_ERROR_ABORT) {
     *aExitFlag = true;
     return 0;
@@ -3902,7 +3846,7 @@ int XREMain::XRE_mainStartup(bool* aExitFlag) {
 
   if (NS_FAILED(rv)) {
     // We failed to choose or create profile - notify user and quit
-    ProfileMissingDialog(mNativeApp);
+    ProfileMissingDialog();
     return 1;
   }
 
@@ -3964,10 +3908,10 @@ int XREMain::XRE_mainStartup(bool* aExitFlag) {
   if (wasDefaultSelection) {
     if (!mProfileSvc->GetStartWithLastProfile()) {
       // First check the old style profile manager
-      rv = ShowProfileManager(profileSvc, nativeApp);
+      rv = ShowProfileManager();
     } else if (profile && profile->GetShowProfileSelector()) {
       // Now check the new profile group selector
-      rv = ShowProfileSelector(profileSvc, nativeApp);
+      rv = ShowProfileSelector();
     } else {
       rv = NS_OK;
     }
@@ -3984,8 +3928,7 @@ int XREMain::XRE_mainStartup(bool* aExitFlag) {
 
   // We always want to lock the profile even if we're actually going to reset
   // it later.
-  rv = LockProfile(mNativeApp, mProfD, mProfLD, profile,
-                   getter_AddRefs(mProfileLock));
+  rv = LockProfile(mProfD, mProfLD, profile, getter_AddRefs(mProfileLock));
   if (rv == NS_ERROR_LAUNCHED_CHILD_PROCESS || rv == NS_ERROR_ABORT) {
     *aExitFlag = true;
     return 0;
@@ -4030,8 +3973,7 @@ int XREMain::XRE_mainStartup(bool* aExitFlag) {
       SaveFileToEnv("XRE_PROFILE_LOCAL_PATH", mProfLD);
 
       // Lock the new profile
-      rv = LockProfile(mNativeApp, mProfD, mProfLD, profile,
-                       getter_AddRefs(mProfileLock));
+      rv = LockProfile(mProfD, mProfLD, profile, getter_AddRefs(mProfileLock));
       if (rv == NS_ERROR_LAUNCHED_CHILD_PROCESS || rv == NS_ERROR_ABORT) {
         *aExitFlag = true;
         return 0;
@@ -4106,7 +4048,7 @@ int XREMain::XRE_mainStartup(bool* aExitFlag) {
           ec == EncryptionCompatResult::RefuseEncryptedButPrefOff
               ? "profileEncryptedButPrefOffTitle"
               : "profileNotEncryptedButPrefOnTitle";
-      (void)ProfileEncryptionMismatchDialog(msgKey, titleKey, mNativeApp);
+      (void)ProfileEncryptionMismatchDialog(msgKey, titleKey);
       *aExitFlag = true;
       return 0;
     }
@@ -4119,7 +4061,7 @@ int XREMain::XRE_mainStartup(bool* aExitFlag) {
       !EnvHasValue("MOZ_ALLOW_DOWNGRADE")) {
     nsCOMPtr profD = mProfD;
     nsCOMPtr profileLock = mProfileLock;
-    rv = HandleDetectedDowngrade(profD, nativeApp, profileSvc, profileLock,
+    rv = HandleDetectedDowngrade(profD, profileSvc, profileLock,
                                  compatResult.lastVersion,
                                  compatResult.isDifferentInstall);
     if (rv == NS_ERROR_LAUNCHED_CHILD_PROCESS || rv == NS_ERROR_ABORT) {
@@ -4314,8 +4256,7 @@ nsresult XREMain::XRE_mainRun() {
   nsCOMPtr<nsICommandLineRunner> cmdLine;
 
   {
-
-    rv = mScopedXPCOM->SetWindowCreator(mNativeApp);
+    rv = mScopedXPCOM->SetWindowCreator();
     NS_ENSURE_SUCCESS(rv, NS_ERROR_FAILURE);
 
     // Record platform annotations which need XPCOM initialized.
@@ -4588,8 +4529,6 @@ nsresult XREMain::XRE_mainRun() {
         gStartupLock = nullptr;
       }
 #endif
-
-      mNativeApp->Enable();
     }
 
     // Send Telemetry about Gecko version and buildid
@@ -4727,12 +4666,16 @@ int XREMain::XRE_main(int argc, char* argv[], const BootstrapConfig& aConfig) {
   }
 
   if (aConfig.appData && aConfig.appDataPath) {
-    mAppData->xreDirectory->Clone(getter_AddRefs(mAppData->directory));
-    mAppData->directory->AppendNative(nsDependentCString(aConfig.appDataPath));
+    rv = XRE_GetResourceDirectory(getter_AddRefs(mAppData->directory));
+    NS_ENSURE_SUCCESS(rv, 1);
+    rv = mAppData->directory->AppendNative(
+        nsDependentCString(aConfig.appDataPath));
+    NS_ENSURE_SUCCESS(rv, 1);
   }
 
   if (!mAppData->directory) {
-    mAppData->directory = mAppData->xreDirectory;
+    rv = XRE_GetResourceDirectory(getter_AddRefs(mAppData->directory));
+    NS_ENSURE_SUCCESS(rv, 1);
   }
 
   // Once we unset the exception handler, we lose the ability to properly

@@ -2989,7 +2989,6 @@ existing_tasks:
   test-windows11-64-24h2-asan/opt-mochitest-media-nogpu-2: Dsl86OuKRvya48E5HczvNQ
   test-windows11-64-24h2-asan/opt-mochitest-media-spi-1: U8brVAkmTy21eH-iJb-wNQ
   test-windows11-64-24h2-asan/opt-mochitest-media-spi-2: SP7lp8BJSG-7yCk_Wsio8w
-  test-windows11-64-24h2-asan/opt-mochitest-media-wmfme: WbJJ-B6OSgW_09wKh3Je9Q
   test-windows11-64-24h2-asan/opt-mochitest-plain-1: T9dW7_PMRLeBHZ6dovYreQ
   test-windows11-64-24h2-asan/opt-mochitest-plain-10: TPqM7fIlSWy5PiVl1rqz1Q
   test-windows11-64-24h2-asan/opt-mochitest-plain-2: XgedtzDAR3uvLc03_5kUkA
@@ -3062,7 +3061,6 @@ existing_tasks:
   test-windows11-64-24h2-ccov/opt-mochitest-browser-chrome-8: TKJURGNnS1a7eEZulWOt1A
   test-windows11-64-24h2-ccov/opt-mochitest-browser-chrome-9: PHAOCJlOTW6m_ph2cZ59mQ
   test-windows11-64-24h2-ccov/opt-mochitest-browser-media: UwYGQ8yOT66-8DvFZRVUzQ
-  test-windows11-64-24h2-ccov/opt-mochitest-browser-media-wmfme: UEE_595oR3-IgC1cKAYcbA
   test-windows11-64-24h2-ccov/opt-mochitest-chrome-1proc-1: NfUUvLrXSTmDuIJuCMN7Yg
   test-windows11-64-24h2-ccov/opt-mochitest-chrome-1proc-2: QQ-n8lIaQQKSv1KABUl_eg
   test-windows11-64-24h2-ccov/opt-mochitest-chrome-1proc-3: QrsKetb6TGqxAHDRoP3Nhg
@@ -3163,7 +3161,6 @@ existing_tasks:
   test-windows11-64-24h2-ccov/opt-web-platform-tests-8: A55UFJwiSo-oDC8j4IzwYA
   test-windows11-64-24h2-ccov/opt-web-platform-tests-9: YwC1r9GpTvebPIJmpniHSw
   test-windows11-64-24h2-ccov/opt-web-platform-tests-crashtest: FWTdZ0zsRmObHWmJnwGF9g
-  test-windows11-64-24h2-ccov/opt-web-platform-tests-eme-emewmf: OBqEjEGZSPS7Zd9hozzSbg
   test-windows11-64-24h2-ccov/opt-web-platform-tests-pb: Gi82JNKlQFewjbzerltTLA
   test-windows11-64-24h2-ccov/opt-web-platform-tests-print-reftest: K9Ma_nakQ3OzH0caw6Zk5w
   test-windows11-64-24h2-ccov/opt-web-platform-tests-reftest-1: d97sIzF1Rbed_arbFqXcog
@@ -3407,7 +3404,6 @@ existing_tasks:
   test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-spi-nw-9: Zt-TXvGCS464-mDSau5TyA
   test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-vt: ZoalXTmaQ-qu8hLjSfOfrw
   test-windows11-64-24h2-shippable/opt-mochitest-browser-media: SfMg030ZSaeKFiQ1RsXDTQ
-  test-windows11-64-24h2-shippable/opt-mochitest-browser-media-wmfme: GqxalPy2TaKqi0KFKqwCrQ
   test-windows11-64-24h2-shippable/opt-mochitest-browser-newtab-trainhop-beta: ROvyviWHTWqUNbncfo1Lcw
   test-windows11-64-24h2-shippable/opt-mochitest-browser-newtab-trainhop-release: BIJ5kYLzRFiN7NNz-ooWFg
   test-windows11-64-24h2-shippable/opt-mochitest-chrome-1proc-1: b2jLg2inQTSUehiblxXFbA
@@ -3423,7 +3419,6 @@ existing_tasks:
   test-windows11-64-24h2-shippable/opt-mochitest-media-msix: QmjeekC-TrKEYgcTVhPIaA
   test-windows11-64-24h2-shippable/opt-mochitest-media-nogpu: YEH3Yf9pS7qRzbWo0onAMA
   test-windows11-64-24h2-shippable/opt-mochitest-media-spi: bHg_uErfS-qhNWiqRcLG_A
-  test-windows11-64-24h2-shippable/opt-mochitest-media-wmfme: WRnqX1kuTHaU-DyZCynf6A
   test-windows11-64-24h2-shippable/opt-mochitest-plain-1: Js27EFmNR8qkFnuIp5xyiA
   test-windows11-64-24h2-shippable/opt-mochitest-plain-2: GoSnN-r5QxSMz0KtlMXieg
   test-windows11-64-24h2-shippable/opt-mochitest-plain-3: dmbDFse2Q_2c_iY3xzuhJg
@@ -3504,7 +3499,6 @@ existing_tasks:
   test-windows11-64-24h2-shippable/opt-web-platform-tests-canvas-1: Ae-k7mheQgerOSzApZ1c8w
   test-windows11-64-24h2-shippable/opt-web-platform-tests-canvas-2: YUS7MkqNQ--MhkIm-6-J5A
   test-windows11-64-24h2-shippable/opt-web-platform-tests-crashtest: ZB5q4kLNT4KF7tJKJd2Huw
-  test-windows11-64-24h2-shippable/opt-web-platform-tests-eme-emewmf: eTMKNATTS7ucnX22CUjchQ
   test-windows11-64-24h2-shippable/opt-web-platform-tests-pb: LwsHMWURRyq3m74WN4T65Q
   test-windows11-64-24h2-shippable/opt-web-platform-tests-print-reftest: avVi8ckhS4KjnSs-h71dqg
   test-windows11-64-24h2-shippable/opt-web-platform-tests-reftest-1: ck5pRYvTScuYAMYnPdkG7Q
@@ -3614,7 +3608,6 @@ existing_tasks:
   test-windows11-64-24h2/debug-mochitest-media-nogpu-2: UAbDaydyTEGIhuWtw1uI_g
   test-windows11-64-24h2/debug-mochitest-media-spi-1: AhYyY5ysRtiCHP38RpiJDw
   test-windows11-64-24h2/debug-mochitest-media-spi-2: aU9Dd625TwGBsc0vGJGaYg
-  test-windows11-64-24h2/debug-mochitest-media-wmfme: KYV-5iujTIC_6dL4oeh26w
   test-windows11-64-24h2/debug-mochitest-plain-1: K_73AeX4Qr-eB67OyN65Vg
   test-windows11-64-24h2/debug-mochitest-plain-2: TTexqBFIRyi1wojCqQrytg
   test-windows11-64-24h2/debug-mochitest-plain-3: El_3tmGnTJC82OuyfNnQ9A
@@ -3682,7 +3675,6 @@ existing_tasks:
   test-windows11-64-24h2/debug-web-platform-tests-canvas-2: Qq9CU2Z-ROur0ppZXkw6gQ
   test-windows11-64-24h2/debug-web-platform-tests-crashtest: FkXWrvrFTd-4WCGmycp6Dw
   test-windows11-64-24h2/debug-web-platform-tests-crashtest-swr: HDI8EmasQQm8Pp8K05Y08g
-  test-windows11-64-24h2/debug-web-platform-tests-eme-emewmf: fDDf9frCRaGA5L5mJ0GVdQ
   test-windows11-64-24h2/debug-web-platform-tests-pb: VQkA1OzRRe-bHT0X1KbRkg
   test-windows11-64-24h2/debug-web-platform-tests-print-reftest: a-0eylgoRNWU0Q0_kXtGJg
   test-windows11-64-24h2/debug-web-platform-tests-print-reftest-swr: MTuAXmvhR5Cnp5zTPDbIng

@@ -94,7 +94,7 @@ void CheckEquals(VideoInfo& aVideoInfo, MDD::PropertyName aPropertyName,
     CheckEquals(info, prop, Nothing(), __func__); \
   } while (0)
 
-static RefPtr<VideoData> DecodeFirstAV1FrameViaFFVPX(
+static RefPtr<VideoData> DecodeFirstAV1FrameViaFFmpeg(
     const char* aFileName, gfx::ColorSpace2 aConfigPrimaries,
     gfx::TransferFunction aConfigTransfer) {
   RefPtr<MockMediaResource> resource = new MockMediaResource(aFileName);
@@ -132,6 +132,7 @@ static RefPtr<VideoData> DecodeFirstAV1FrameViaFFVPX(
   }
 
   ScopedPrefSetter decoderPrefs({
+      {"media.hardware-video-decoding.enabled", false},
       {"media.gpu-process-decoder", false},
       {"media.rdd-process.enabled", false},
       {"media.utility-process.enabled", false},
@@ -147,20 +148,25 @@ static RefPtr<VideoData> DecodeFirstAV1FrameViaFFVPX(
       *videoInfo, imageContainer.get(),
       CreateDecoderParams::WrapperSet({/* No wrapper */})}));
   if (created.isErr()) {
-    ADD_FAILURE() << "Failed to create ffvpx AV1 decoder";
+    ADD_FAILURE() << "Failed to create FFmpeg AV1 decoder";
     return nullptr;
   }
   RefPtr<MDD> decoder = created.unwrap();
-  if (!decoder->GetDescriptionName().EqualsLiteral("ffvpx video decoder")) {
-    ADD_FAILURE() << "Expected the bundled FFmpeg decoder";
-    return nullptr;
-  }
   auto shutdownDecoder =
       MakeScopeExit([&] { WaitForResolve(decoder->Shutdown()); });
+#ifdef MOZ_FFVPX
+  const auto expectedDecoder = "ffvpx video decoder"_ns;
+#else
+  const auto expectedDecoder = "ffmpeg video decoder"_ns;
+#endif
+  if (!decoder->GetDescriptionName().Equals(expectedDecoder)) {
+    ADD_FAILURE() << "Expected the configured FFmpeg decoder";
+    return nullptr;
+  }
 
   auto init = WaitFor(decoder->Init());
   if (init.isErr()) {
-    ADD_FAILURE() << "Failed to initialize ffvpx AV1 decoder";
+    ADD_FAILURE() << "Failed to initialize FFmpeg AV1 decoder";
     return nullptr;
   }
 
@@ -185,7 +191,7 @@ TEST(MediaDataDecoder, FFmpegFrameColorMetadataOverridesConfig)
   constexpr gfx::ColorSpace2 kFixtureColorPrimaries = gfx::ColorSpace2::BT2020;
   constexpr gfx::TransferFunction kFixtureTransferFunction =
       gfx::TransferFunction::PQ;
-  RefPtr<VideoData> video = DecodeFirstAV1FrameViaFFVPX(
+  RefPtr<VideoData> video = DecodeFirstAV1FrameViaFFmpeg(
       "av1-color-metadata.mp4", gfx::ColorSpace2::BT709,
       gfx::TransferFunction::BT709);
   const layers::PlanarYCbCrData* data = GetPlanarData(video);
@@ -199,7 +205,7 @@ TEST(MediaDataDecoder, FFmpegFrameColorMetadataFallsBackToConfig)
   constexpr gfx::ColorSpace2 kConfigColorPrimaries = gfx::ColorSpace2::BT2020;
   constexpr gfx::TransferFunction kConfigTransferFunction =
       gfx::TransferFunction::PQ;
-  RefPtr<VideoData> video = DecodeFirstAV1FrameViaFFVPX(
+  RefPtr<VideoData> video = DecodeFirstAV1FrameViaFFmpeg(
       "av1.mp4", kConfigColorPrimaries, kConfigTransferFunction);
   const layers::PlanarYCbCrData* data = GetPlanarData(video);
   ASSERT_TRUE(data);

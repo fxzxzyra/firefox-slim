@@ -58,25 +58,12 @@ EXPORTS.mozilla.media += [
     "DesktopCaptureInterface.h",
     "MediaChild.h",
     "MediaParent.h",
-    "MediaSystemResourceClient.h",
-    "MediaSystemResourceManager.h",
-    "MediaSystemResourceManagerChild.h",
-    "MediaSystemResourceManagerParent.h",
-    "MediaSystemResourceMessageUtils.h",
-    "MediaSystemResourceService.h",
-    "MediaSystemResourceTypes.h",
-    "MediaTaskUtils.h",
     "MediaUtils.h",
 ]
 UNIFIED_SOURCES += [
     "CamerasTypes.cpp",
     "MediaChild.cpp",
     "MediaParent.cpp",
-    "MediaSystemResourceClient.cpp",
-    "MediaSystemResourceManager.cpp",
-    "MediaSystemResourceManagerChild.cpp",
-    "MediaSystemResourceManagerParent.cpp",
-    "MediaSystemResourceService.cpp",
     "MediaUtils.cpp",
     "ShmemPool.cpp",
 ]
@@ -86,7 +73,6 @@ SOURCES += [
 IPDL_SOURCES += [
     "PCameras.ipdl",
     "PMedia.ipdl",
-    "PMediaSystemResourceManager.ipdl",
 ]
 
 if CONFIG["MOZ_SYSTEM_AV1"]:

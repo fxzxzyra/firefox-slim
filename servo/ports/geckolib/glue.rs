@@ -73,7 +73,7 @@ use style::gecko_bindings::structs;
 use style::gecko_bindings::sugar::ownership::Strong;
 use style::gecko_bindings::sugar::refptr::RefPtr;
 use style::global_style_data::{
-    GLOBAL_STYLE_DATA, GlobalStyleData, PlatformThreadHandle, STYLE_THREAD_POOL, StyleThreadPool,
+    GLOBAL_STYLE_DATA, GlobalStyleData, STYLE_THREAD_POOL, StyleThreadPool,
 };
 use style::invalidation::element::element_wrapper::{ElementSnapshot, ElementWrapper, Snapshots};
 use style::invalidation::element::invalidation_map::{InvalidationMap, TSStateForInvalidation};
@@ -1751,13 +1751,6 @@ pub unsafe extern "C" fn Servo_StyleSheet_FromUTF8BytesAsync(
 pub unsafe extern "C" fn Servo_ShutdownThreadPool() {
     debug_assert!(is_main_thread() && !is_in_servo_traversal());
     StyleThreadPool::shutdown();
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn Servo_ThreadPool_GetThreadHandles(
-    handles: &mut nsTArray<PlatformThreadHandle>,
-) {
-    StyleThreadPool::get_thread_handles(handles);
 }
 
 #[unsafe(no_mangle)]

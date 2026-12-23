@@ -86,10 +86,6 @@ class ImageBridgeParent final : public PImageBridgeParent,
   mozilla::ipc::IPCResult RecvReleaseCompositable(
       const CompositableHandle& aHandle);
 
-  PMediaSystemResourceManagerParent* AllocPMediaSystemResourceManagerParent();
-  bool DeallocPMediaSystemResourceManagerParent(
-      PMediaSystemResourceManagerParent* aActor);
-
   // Shutdown step 1
   mozilla::ipc::IPCResult RecvWillClose();
 

@@ -6064,7 +6064,8 @@ nsresult PreferencesImpl::InitInitialObjects(bool aIsStartup) {
   } else {
     // Load $gre/greprefs.js.
     nsCOMPtr<nsIFile> greprefsFile;
-    rv = NS_GetSpecialDirectory(NS_GRE_DIR, getter_AddRefs(greprefsFile));
+    rv = NS_GetSpecialDirectory(XRE_APP_RESOURCE_DIR,
+                                getter_AddRefs(greprefsFile));
     NS_ENSURE_SUCCESS(rv, rv);
 
     rv = greprefsFile->AppendNative("greprefs.js"_ns);

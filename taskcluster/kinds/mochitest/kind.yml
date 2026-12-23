@@ -452,15 +452,7 @@ tasks:
         treeherder-symbol: M(mda-bc)
         schedules-component: mochitest-browser-media
         loopback-video: true
-        variants: ["wmf-media-engine"]
-        run-on-projects:
-            by-variant:
-                wmf-media-engine:
-                    by-test-platform:
-                        windows11.*: built-projects
-                        default: []
-                default:
-                    built-projects
+        run-on-projects: built-projects
         tier: default
         max-run-time:
             by-test-platform:
@@ -764,7 +756,6 @@ tasks:
             - no-gpu-process
             - webrender-sw+no-fission
             - webrender-sw
-            - wmf-media-engine
             - geckoview-isolated-process
             - geckoview-java-media
         run-on-projects:
@@ -792,11 +783,6 @@ tasks:
                         linux2404-64-shippable/opt: ['mozilla-central']
                         linux2404-64-asan/opt: ['mozilla-central']
                         default: []
-                wmf-media-engine:
-                    by-test-platform:
-                        .*hw-ref.*: []
-                        windows11.*: built-projects
-                        default: []
                 media-gpu:
                     by-test-platform:
                         windows11.*hw-ref.*: ['autoland', 'mozilla-central', 'mozilla-beta']
@@ -817,7 +803,6 @@ tasks:
         chunks: dynamic
         default-chunks:
             by-variant:
-                wmf-media-engine: 1
                 media-gpu: 1
                 default:
                     by-test-platform:

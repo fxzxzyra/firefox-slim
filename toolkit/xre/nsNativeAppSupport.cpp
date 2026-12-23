@@ -2,7 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#include "nsNativeAppSupportBase.h"
+#include "nsAppRunner.h"
+#include "nsISupportsImpl.h"
 #include "nsComponentManagerUtils.h"
 #include "nsCOMPtr.h"
 #include "nsXPCOM.h"
@@ -40,6 +41,8 @@
 #ifdef MOZ_ENABLE_DBUS
 #  include <dbus/dbus.h>
 #endif
+
+#include "nsNativeAppSupport.h"
 
 #if MOZ_X11
 #  undef IceSetIOErrorHandler
@@ -95,14 +98,6 @@ static SmcSetPropertiesFn SmcSetPropertiesPtr;
 #  define SmcOpenConnection SmcOpenConnectionPtr
 #  define SmcSetProperties SmcSetPropertiesPtr
 
-enum ClientState {
-  STATE_DISCONNECTED,
-  STATE_REGISTERING,
-  STATE_IDLE,
-  STATE_INTERACTING,
-  STATE_SHUTDOWN_CANCELLED
-};
-
 using namespace mozilla;
 
 static const char* gClientStateTable[] = {"DISCONNECTED", "REGISTERING", "IDLE",
@@ -111,42 +106,20 @@ static const char* gClientStateTable[] = {"DISCONNECTED", "REGISTERING", "IDLE",
 static LazyLogModule sMozSMLog("MozSM");
 #endif /* MOZ_X11 */
 
-class nsNativeAppSupportUnix : public nsNativeAppSupportBase {
- public:
-#if MOZ_X11
-  nsNativeAppSupportUnix()
-      : mSessionConnection(nullptr), mClientState(STATE_DISCONNECTED) {};
-  ~nsNativeAppSupportUnix() {
-    // this goes out of scope after "web-workers-shutdown" async shutdown phase
-    // so it's safe to disconnect here (i.e. the application won't lose data)
-    DisconnectFromSM();
-  };
-
-  void DisconnectFromSM();
+nsNativeAppSupport::~nsNativeAppSupport() {
+#ifdef MOZ_X11
+  // Workers have shut down before the application releases this object.
+  DisconnectFromSM();
 #endif
-  NS_IMETHOD Start(bool* aRetVal) override;
-  NS_IMETHOD Enable() override;
+}
 
- private:
-#if MOZ_X11
-  static void SaveYourselfCB(SmcConn smc_conn, SmPointer client_data,
-                             int save_style, Bool shutdown, int interact_style,
-                             Bool fast);
-  static void DieCB(SmcConn smc_conn, SmPointer client_data);
-  static void InteractCB(SmcConn smc_conn, SmPointer client_data);
-  static void SaveCompleteCB(SmcConn smc_conn, SmPointer client_data) {};
-  static void ShutdownCancelledCB(SmcConn smc_conn, SmPointer client_data);
-  void DoInteract();
-  void SetClientState(ClientState aState) {
-    mClientState = aState;
-    MOZ_LOG(sMozSMLog, LogLevel::Debug,
-            ("New state = %s\n", gClientStateTable[aState]));
-  }
-
-  SmcConn mSessionConnection;
-  ClientState mClientState;
+#ifdef MOZ_X11
+void nsNativeAppSupport::SetClientState(ClientState aState) {
+  mClientState = aState;
+  MOZ_LOG(sMozSMLog, LogLevel::Debug,
+          ("New state = %s\n", gClientStateTable[aState]));
+}
 #endif
-};
 
 #if MOZ_X11
 static gboolean process_ice_messages(IceConn connection) {
@@ -159,8 +132,8 @@ static gboolean process_ice_messages(IceConn connection) {
       return TRUE;
 
     case IceProcessMessagesIOError: {
-      nsNativeAppSupportUnix* native = static_cast<nsNativeAppSupportUnix*>(
-          IceGetConnectionContext(connection));
+      nsNativeAppSupport* native =
+          static_cast<nsNativeAppSupport*>(IceGetConnectionContext(connection));
       native->DisconnectFromSM();
     }
       return FALSE;
@@ -215,10 +188,8 @@ static void ice_init(void) {
   }
 }
 
-void nsNativeAppSupportUnix::InteractCB(SmcConn smc_conn,
-                                        SmPointer client_data) {
-  nsNativeAppSupportUnix* self =
-      static_cast<nsNativeAppSupportUnix*>(client_data);
+void nsNativeAppSupport::InteractCB(SmcConn smc_conn, SmPointer client_data) {
+  nsNativeAppSupport* self = static_cast<nsNativeAppSupport*>(client_data);
 
   self->SetClientState(STATE_INTERACTING);
 
@@ -228,12 +199,11 @@ void nsNativeAppSupportUnix::InteractCB(SmcConn smc_conn,
   // means we won't process any more. libsm hates us if we do the InteractDone
   // with a pending ShutdownCancelled, and we would certainly like to handle Die
   // whilst a dialog is displayed
-  NS_DispatchToCurrentThread(
-      NewRunnableMethod("nsNativeAppSupportUnix::DoInteract", self,
-                        &nsNativeAppSupportUnix::DoInteract));
+  NS_DispatchToCurrentThread(NewRunnableMethod(
+      "nsNativeAppSupport::DoInteract", self, &nsNativeAppSupport::DoInteract));
 }
 
-void nsNativeAppSupportUnix::DoInteract() {
+void nsNativeAppSupport::DoInteract() {
   nsCOMPtr<nsIObserverService> obsServ =
       mozilla::services::GetObserverService();
   if (!obsServ) {
@@ -274,12 +244,10 @@ void nsNativeAppSupportUnix::DoInteract() {
   }
 }
 
-void nsNativeAppSupportUnix::SaveYourselfCB(SmcConn smc_conn,
-                                            SmPointer client_data,
-                                            int save_style, Bool shutdown,
-                                            int interact_style, Bool fast) {
-  nsNativeAppSupportUnix* self =
-      static_cast<nsNativeAppSupportUnix*>(client_data);
+void nsNativeAppSupport::SaveYourselfCB(SmcConn smc_conn, SmPointer client_data,
+                                        int save_style, Bool shutdown,
+                                        int interact_style, Bool fast) {
+  nsNativeAppSupport* self = static_cast<nsNativeAppSupport*>(client_data);
 
   // Expect a SaveYourselfCB if we're registering a new client.
   // All properties are already set in Start() so just reply with
@@ -337,14 +305,14 @@ void nsNativeAppSupportUnix::SaveYourselfCB(SmcConn smc_conn,
   if (!status && shutdown && interact_style != SmInteractStyleNone) {
     if (self->mClientState != STATE_INTERACTING) {
       SmcInteractRequest(smc_conn, SmDialogNormal,
-                         nsNativeAppSupportUnix::InteractCB, client_data);
+                         nsNativeAppSupport::InteractCB, client_data);
     }
   } else {
     SmcSaveYourselfDone(smc_conn, True);
   }
 }
 
-void nsNativeAppSupportUnix::DieCB(SmcConn smc_conn, SmPointer client_data) {
+void nsNativeAppSupport::DieCB(SmcConn smc_conn, SmPointer client_data) {
   nsCOMPtr<nsIAppStartup> appService =
       do_GetService("@mozilla.org/toolkit/app-startup;1");
 
@@ -355,10 +323,9 @@ void nsNativeAppSupportUnix::DieCB(SmcConn smc_conn, SmPointer client_data) {
   // so we can't DisconnectFromSM() yet
 }
 
-void nsNativeAppSupportUnix::ShutdownCancelledCB(SmcConn smc_conn,
-                                                 SmPointer client_data) {
-  nsNativeAppSupportUnix* self =
-      static_cast<nsNativeAppSupportUnix*>(client_data);
+void nsNativeAppSupport::ShutdownCancelledCB(SmcConn smc_conn,
+                                             SmPointer client_data) {
+  nsNativeAppSupport* self = static_cast<nsNativeAppSupport*>(client_data);
 
   // Interacting is the only time when we wouldn't already have called
   // SmcSaveYourselfDone. Do that now, then set the state to make sure we
@@ -369,7 +336,7 @@ void nsNativeAppSupportUnix::ShutdownCancelledCB(SmcConn smc_conn,
   }
 }
 
-void nsNativeAppSupportUnix::DisconnectFromSM() {
+void nsNativeAppSupport::DisconnectFromSM() {
   // the SM is free to exit any time after we disconnect, so callers must be
   // sure to have reached a sufficiently advanced phase of shutdown that there
   // is no risk of data loss:
@@ -405,8 +372,7 @@ static void RemoveArg(char** argv) {
   --gArgc;
 }
 
-NS_IMETHODIMP
-nsNativeAppSupportUnix::Start(bool* aRetVal) {
+nsresult nsNativeAppSupport::Start() {
   NS_ASSERTION(gAppData, "gAppData must not be null.");
 
 // The dbus library is used by both nsWifiScannerDBus and BluetoothDBusService,
@@ -415,8 +381,6 @@ nsNativeAppSupportUnix::Start(bool* aRetVal) {
 #ifdef MOZ_ENABLE_DBUS
   dbus_threads_init_default();
 #endif
-
-  *aRetVal = true;
 
 #ifdef MOZ_X11
   gboolean sm_disable = FALSE;
@@ -526,17 +490,17 @@ nsNativeAppSupportUnix::Start(bool* aRetVal) {
                          SmcSaveCompleteProcMask | SmcShutdownCancelledProcMask;
 
     SmcCallbacks callbacks;
-    callbacks.save_yourself.callback = nsNativeAppSupportUnix::SaveYourselfCB;
+    callbacks.save_yourself.callback = nsNativeAppSupport::SaveYourselfCB;
     callbacks.save_yourself.client_data = static_cast<SmPointer>(this);
 
-    callbacks.die.callback = nsNativeAppSupportUnix::DieCB;
+    callbacks.die.callback = nsNativeAppSupport::DieCB;
     callbacks.die.client_data = static_cast<SmPointer>(this);
 
-    callbacks.save_complete.callback = nsNativeAppSupportUnix::SaveCompleteCB;
+    callbacks.save_complete.callback = nsNativeAppSupport::SaveCompleteCB;
     callbacks.save_complete.client_data = nullptr;
 
     callbacks.shutdown_cancelled.callback =
-        nsNativeAppSupportUnix::ShutdownCancelledCB;
+        nsNativeAppSupport::ShutdownCancelledCB;
     callbacks.shutdown_cancelled.client_data = static_cast<SmPointer>(this);
 
     char errbuf[256];
@@ -603,19 +567,6 @@ nsNativeAppSupportUnix::Start(bool* aRetVal) {
 
   g_free(client_id);
 #endif /* MOZ_X11 */
-
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsNativeAppSupportUnix::Enable() { return NS_OK; }
-
-nsresult NS_CreateNativeAppSupport(nsINativeAppSupport** aResult) {
-  nsNativeAppSupportBase* native = new nsNativeAppSupportUnix();
-  if (!native) return NS_ERROR_OUT_OF_MEMORY;
-
-  *aResult = native;
-  NS_ADDREF(*aResult);
 
   return NS_OK;
 }

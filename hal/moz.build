@@ -50,10 +50,9 @@ else:
         "fallback/FallbackBattery.cpp",
     ]
 
-# Fallbacks for backends implemented on Android only.
+# Fallback for network notifications implemented on Android only.
 UNIFIED_SOURCES += [
     "fallback/FallbackNetwork.cpp",
-    "fallback/FallbackPerformanceHintManager.cpp",
 ]
 
 

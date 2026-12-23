@@ -27,8 +27,6 @@
 #include "mozilla/layers/LayersMessages.h"     // for CompositableOperation
 #include "mozilla/layers/TextureClient.h"      // for TextureClient
 #include "mozilla/layers/TextureClient.h"
-#include "mozilla/media/MediaSystemResourceManager.h"  // for MediaSystemResourceManager
-#include "mozilla/media/MediaSystemResourceManagerChild.h"  // for MediaSystemResourceManagerChild
 #include "mozilla/mozalloc.h"  // for operator new, etc
 #include "nsContentUtils.h"
 #include "nsGlobalWindowInner.h"
@@ -47,7 +45,6 @@ namespace layers {
 
 using namespace mozilla::ipc;
 using namespace mozilla::gfx;
-using namespace mozilla::media;
 
 typedef std::vector<CompositableOperation> OpVector;
 typedef nsTArray<OpDestroy> OpDestroyVector;
@@ -176,8 +173,6 @@ void ImageBridgeChild::ShutdownStep1(SynchronousTask* aTask) {
 
   MOZ_RELEASE_ASSERT(InImageBridgeChildThread(),
                      "Should be in ImageBridgeChild thread.");
-
-  MediaSystemResourceManager::Shutdown();
 
   // Force all managed protocols to shut themselves down cleanly
   nsTArray<PTextureChild*> textures;
@@ -800,19 +795,6 @@ bool ImageBridgeChild::DeallocShmem(ipc::Shmem& aShmem) {
 
   task.Wait();
   return result;
-}
-
-PMediaSystemResourceManagerChild*
-ImageBridgeChild::AllocPMediaSystemResourceManagerChild() {
-  MOZ_RELEASE_ASSERT(CanSend());
-  return new mozilla::media::MediaSystemResourceManagerChild();
-}
-
-bool ImageBridgeChild::DeallocPMediaSystemResourceManagerChild(
-    PMediaSystemResourceManagerChild* aActor) {
-  MOZ_RELEASE_ASSERT(aActor);
-  delete static_cast<mozilla::media::MediaSystemResourceManagerChild*>(aActor);
-  return true;
 }
 
 mozilla::ipc::IPCResult ImageBridgeChild::RecvParentAsyncMessages(

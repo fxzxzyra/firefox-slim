@@ -4,11 +4,6 @@
 
 // This test verifies that hidden add-ons cannot be user disabled.
 
-// for system add-ons
-const distroDir = FileUtils.getDir("ProfD", ["sysfeatures"]);
-distroDir.create(Ci.nsIFile.DIRECTORY_TYPE, FileUtils.PERMS_DIRECTORY);
-registerDirectory("XREAppFeat", distroDir);
-
 // Enable SCOPE_APPLICATION for builtin testing.  Default in tests is only SCOPE_PROFILE.
 let scopes = AddonManager.SCOPE_PROFILE | AddonManager.SCOPE_APPLICATION;
 Services.prefs.setIntPref("extensions.enabledScopes", scopes);

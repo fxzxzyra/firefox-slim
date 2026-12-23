@@ -28,12 +28,10 @@
 #  include "nsIRemoteService.h"
 #endif
 
-class nsINativeAppSupport;
 class nsXREDirProvider;
 class nsIToolkitProfileService;
 class nsIFile;
 class nsIProfileLock;
-class nsIFactory;
 
 extern nsXREDirProvider* gDirServiceProvider;
 
@@ -114,14 +112,6 @@ bool BuildDowngradePingUrl(const nsACString& aPingId,
 nsresult GetMachineId(nsACString& aMachineId);
 #endif
 
-/**
- * Create the nativeappsupport implementation.
- *
- * @note XPCOMInit has not happened yet.
- */
-nsresult NS_CreateNativeAppSupport(nsINativeAppSupport** aResult);
-already_AddRefed<nsINativeAppSupport> NS_GetNativeAppSupport();
-
 #ifdef MOZ_HAS_REMOTE
 already_AddRefed<nsIRemoteService> GetRemoteService();
 #endif
@@ -150,8 +140,6 @@ void WriteConsoleLog();
  * shutdown path. Otherwise we aim to catch improper shutdowns.
  */
 void MozExpectedExit();
-
-class nsINativeAppSupport;
 
 // If aBlankCommandLine is true, then the application will be launched with a
 // blank command line instead of being launched with the same command line that

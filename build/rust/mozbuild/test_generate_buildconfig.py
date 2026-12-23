@@ -60,6 +60,7 @@ class TestGenerateInstallPaths(unittest.TestCase):
         values = {
             "MOZ_APP_BINDIR_FROM_LIBEXEC": "../../bin",
             "MOZ_APP_LIBDIR_FROM_LIBEXEC": "../../lib/firefox",
+            "MOZ_APP_DATADIR_FROM_LIBEXEC": "../../share/firefox",
         }
         output = io.StringIO()
         with patch.dict(

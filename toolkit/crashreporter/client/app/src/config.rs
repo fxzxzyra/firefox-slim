@@ -75,6 +75,10 @@ pub mod test {
                     super::installation_library_path(),
                     PathBuf::from("/build/obj/dist/bin")
                 );
+                assert_eq!(
+                    super::installation_resource_path(),
+                    PathBuf::from("/build/obj/dist/bin")
+                );
             });
     }
 
@@ -106,6 +110,10 @@ pub mod test {
                     assert_eq!(
                         super::installation_library_path(),
                         helpers.join(mozbuild::config::MOZ_APP_LIBDIR_FROM_LIBEXEC)
+                    );
+                    assert_eq!(
+                        super::installation_resource_path(),
+                        helpers.join(mozbuild::config::MOZ_APP_DATADIR_FROM_LIBEXEC)
                     );
                 });
         }
@@ -227,7 +235,7 @@ impl Config {
 
     /// Load the prefs from the installation directory.
     pub fn read_app_prefs(&mut self) {
-        self.prefs.update_from_app_dir(&installation_library_path());
+        self.prefs.update_from_resource_dir(&installation_resource_path());
     }
 
     /// Load a configuration from the application environment.
@@ -558,6 +566,11 @@ pub fn installation_program_path<N: AsRef<OsStr>>(program: N) -> PathBuf {
 /// Get the private library directory containing the Firefox installation.
 pub fn installation_library_path() -> PathBuf {
     application_directory(mozbuild::config::MOZ_APP_LIBDIR_FROM_LIBEXEC)
+}
+
+/// Get the shared directory containing installation resources.
+pub fn installation_resource_path() -> PathBuf {
+    application_directory(mozbuild::config::MOZ_APP_DATADIR_FROM_LIBEXEC)
 }
 
 fn application_directory(relative_to_helpers: &str) -> PathBuf {

@@ -9,7 +9,7 @@
 #include "mozilla/StaticPrefs_telemetry.h"
 #include "mozilla/StaticPrefs_toolkit.h"
 #include "nsIFile.h"
-
+#include "nsXULAppAPI.h"
 
 namespace mozilla {
 

@@ -29,7 +29,9 @@ add_task(async function test_standalone_xpcshell_paths() {
       "@mozilla.org/file/directory_service;1"
     ].getService(Components.interfaces.nsIProperties);
     const report = {};
-    for (const name of ["GreD", "GreBinD", "XREAppResources", "PrfDef"]) {
+    for (const name of [
+      "GreD", "GreBinD", "XREAddonAppDir", "XREAppResources", "PrfDef"
+    ]) {
       report[name] = properties.get(name, Components.interfaces.nsIFile).path;
     }
     report.chrome = [];
@@ -89,6 +91,7 @@ add_task(async function test_standalone_xpcshell_paths() {
     Assert.equal(report.crashReporterEnabled, enabled);
     Assert.equal(report.GreD, runtime);
     Assert.equal(report.GreBinD, runtime);
+    Assert.equal(report.XREAddonAppDir, runtime);
     Assert.equal(report.XREAppResources, resources);
     Assert.equal(report.PrfDef, PathUtils.join(resources, "defaults", "pref"));
     Assert.deepEqual(report.chrome, [chrome]);

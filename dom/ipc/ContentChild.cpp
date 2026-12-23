@@ -135,7 +135,6 @@
 #include "nsNSSComponent.h"
 #include "nsOpenWindowInfo.h"
 #include "nsQueryObject.h"
-#include "nsRefreshDriver.h"
 #include "nsSandboxFlags.h"
 #include "nsXPLookAndFeel.h"
 
@@ -2702,8 +2701,6 @@ mozilla::ipc::IPCResult ContentChild::RecvNotifyProcessPriorityChanged(
     glean::RecordPowerMetrics();
   }
 
-  ConfigureThreadPerformanceHints(aPriority);
-
   mProcessPriority = aPriority;
 
   os->NotifyObservers(static_cast<nsIPropertyBag2*>(props),
@@ -4659,29 +4656,6 @@ IPCResult ContentChild::RecvUpdateMediaCodecsSupported(
   RemoteMediaManagerChild::SetSupported(aLocation, aSupported);
 
   return IPC_OK();
-}
-
-void ContentChild::ConfigureThreadPerformanceHints(
-    const hal::ProcessPriority& aPriority) {
-  if (aPriority >= hal::PROCESS_PRIORITY_FOREGROUND) {
-    static bool canUsePerformanceHintSession = true;
-    if (!mPerformanceHintSession && canUsePerformanceHintSession) {
-      nsTArray<PlatformThreadHandle> threads;
-      Servo_ThreadPool_GetThreadHandles(&threads);
-      threads.AppendElement(pthread_self());
-
-      mPerformanceHintSession = hal::CreatePerformanceHintSession(
-          threads, GetPerformanceHintTarget(TimeDuration::FromMilliseconds(
-                       nsRefreshDriver::DefaultInterval())));
-
-      // Avoid repeatedly attempting to create a session if it is not
-      // supported.
-      canUsePerformanceHintSession = mPerformanceHintSession != nullptr;
-    }
-
-  } else {
-    mPerformanceHintSession = nullptr;
-  }
 }
 
 }  // namespace dom

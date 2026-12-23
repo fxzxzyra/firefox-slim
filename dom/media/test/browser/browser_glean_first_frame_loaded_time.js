@@ -5,6 +5,13 @@
  * recorded correctly in different situations.
  */
 
+const { AppConstants } = ChromeUtils.importESModule(
+  "resource://gre/modules/AppConstants.sys.mjs"
+);
+const expectedVideoDecoder = AppConstants.MOZ_FFVPX
+  ? "ffvpx video decoder"
+  : "ffmpeg video decoder";
+
 const testCases = [
   {
     expected: {
@@ -12,7 +19,7 @@ const testCases = [
       video_codec: "video/vp9",
       resolution: "AV,240<h<=480",
       key_system: undefined,
-      decoder_name: "ffvpx video decoder",
+      decoder_name: expectedVideoDecoder,
       is_hdr: false,
     },
     async run(tab) {
@@ -25,7 +32,7 @@ const testCases = [
       video_codec: "video/vp9",
       resolution: "V,576<h<=720",
       key_system: undefined,
-      decoder_name: "ffvpx video decoder",
+      decoder_name: expectedVideoDecoder,
       is_hdr: true,
     },
     async run(tab) {
@@ -41,7 +48,7 @@ const testCases = [
       video_codec: "video/vp9",
       resolution: "V,240<h<=480",
       key_system: undefined,
-      decoder_name: "ffvpx video decoder",
+      decoder_name: expectedVideoDecoder,
       is_hdr: false,
     },
     async run(tab) {
@@ -54,7 +61,7 @@ const testCases = [
       video_codec: "video/vp9",
       resolution: "V,240<h<=480",
       key_system: "org.w3.clearkey",
-      decoder_name: "ffvpx video decoder",
+      decoder_name: expectedVideoDecoder,
       is_hdr: false,
     },
     async run(tab) {

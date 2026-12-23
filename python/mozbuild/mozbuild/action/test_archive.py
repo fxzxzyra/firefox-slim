@@ -299,19 +299,6 @@ ARCHIVE_FILES = {
             "pattern": "specialpowers/**",
             "dest": "mochitest/extensions",
         },
-        # Needed by Windows a11y browser tests.
-        {
-            "source": buildconfig.topobjdir,
-            "base": "accessible/interfaces/ia2",
-            "pattern": "IA2Typelib.tlb",
-            "dest": "mochitest",
-        },
-        {
-            "source": buildconfig.topobjdir,
-            "base": "dist/bin",
-            "pattern": "IA2Marshal.dll",
-            "dest": "mochitest",
-        },
     ],
     "mozharness": [
         {

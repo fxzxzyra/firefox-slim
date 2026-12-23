@@ -1158,18 +1158,7 @@ var snapshotFormatters = {
     insertBasicInfo("max-audio-channels", data.currentMaxAudioChannels);
     insertBasicInfo("sample-rate", data.currentPreferredSampleRate);
 
-    if (AppConstants.platform == "macosx") {
-      var micStatus = {};
-      let permission = Cc["@mozilla.org/ospermissionrequest;1"].getService(
-        Ci.nsIOSPermissionRequest
-      );
-      permission.getAudioCapturePermissionState(micStatus);
-      if (micStatus.value == permission.PERMISSION_STATE_AUTHORIZED) {
-        roundtripAudioLatency();
-      }
-    } else {
-      roundtripAudioLatency();
-    }
+    roundtripAudioLatency();
 
     // Output devices information
     insertDeviceInfo("output", data.audioOutputDevices);

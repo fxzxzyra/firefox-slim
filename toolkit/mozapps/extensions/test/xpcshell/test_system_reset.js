@@ -11,7 +11,6 @@ Services.prefs.setIntPref("extensions.enabledScopes", scopes);
 
 const distroDir = FileUtils.getDir("ProfD", ["sysfeatures", "app0"]);
 distroDir.create(Ci.nsIFile.DIRECTORY_TYPE, FileUtils.PERMS_DIRECTORY);
-registerDirectory("XREAppFeat", distroDir);
 
 const SYSTEM_DEFAULTS_ADDON_IDS = [
   "system1@tests.mozilla.org",

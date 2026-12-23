@@ -36,6 +36,7 @@
 #include "nsString.h"
 #include "nsTArray.h"
 #include "nsXPCOM.h"
+#include "nsXULAppAPI.h"
 #include "nscore.h"
 #include "prthread.h"
 #include "xpcpublic.h"
@@ -267,7 +268,8 @@ nsresult nsComponentManagerImpl::Init() {
 
   MOZ_ASSERT(NOT_INITIALIZED == mStatus);
 
-  nsCOMPtr<nsIFile> greDir = GetLocationFromDirectoryService(NS_GRE_DIR);
+  nsCOMPtr<nsIFile> greDir =
+      GetLocationFromDirectoryService(XRE_APP_RESOURCE_DIR);
   nsCOMPtr<nsIFile> appDir =
       GetLocationFromDirectoryService(NS_XPCOM_CURRENT_PROCESS_DIR);
 

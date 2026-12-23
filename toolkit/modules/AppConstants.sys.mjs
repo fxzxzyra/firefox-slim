@@ -55,6 +55,8 @@ export var AppConstants = Object.freeze({
 
   MOZ_WEBRTC: @MOZ_WEBRTC_BOOL@,
 
+  MOZ_FFVPX: @MOZ_FFVPX_BOOL@,
+
   MOZ_PNG_APNG: @MOZ_PNG_APNG_BOOL@,
 
   MOZ_WIDGET_GTK:

@@ -7,13 +7,14 @@
 #include "MainThreadUtils.h"
 #include "VRManagerParent.h"
 #include "gfxGradientCache.h"
+#include "mozilla/Atomics.h"
 #include "mozilla/BackgroundHangMonitor.h"
 #include "mozilla/SpinEventLoopUntil.h"
+#include "mozilla/StaticPtr.h"
 #include "mozilla/gfx/gfxVars.h"
 #include "mozilla/layers/CompositorManagerParent.h"
 #include "mozilla/layers/ImageBridgeParent.h"
 #include "mozilla/layers/VideoBridgeParent.h"
-#include "mozilla/media/MediaSystemResourceService.h"
 #include "nsThread.h"
 #include "nsThreadUtils.h"
 
@@ -134,9 +135,6 @@ void CompositorThreadHolder::Shutdown() {
 
   ImageBridgeParent::Shutdown();
   gfx::VRManagerParent::Shutdown();
-  CompositorThread()->Dispatch(
-      NS_NewRunnableFunction("MediaSystemResourceService::Shutdown",
-                             []() { MediaSystemResourceService::Shutdown(); }));
   CompositorManagerParent::Shutdown();
   gfx::gfxGradientCache::Shutdown();
 

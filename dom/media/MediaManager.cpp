@@ -44,7 +44,6 @@
 #include "mozilla/ipc/PBackgroundChild.h"
 #include "mozilla/media/CamerasTypes.h"
 #include "mozilla/media/MediaChild.h"
-#include "mozilla/media/MediaTaskUtils.h"
 #include "nsAppDirectoryServiceDefs.h"
 #include "nsArray.h"
 #include "nsContentUtils.h"
@@ -57,6 +56,7 @@
 #include "nsNetCID.h"
 #include "nsNetUtil.h"
 #include "nsProxyRelease.h"
+#include "nsThreadUtils.h"
 #include "nspr.h"
 #include "nss.h"
 #include "pk11pub.h"
@@ -187,8 +187,6 @@ using LocalDevicePromise = MediaManager::LocalDevicePromise;
 using LocalDeviceSetPromise = MediaManager::LocalDeviceSetPromise;
 using LocalMediaDeviceSetRefCnt = MediaManager::LocalMediaDeviceSetRefCnt;
 using MediaDeviceSetRefCnt = MediaManager::MediaDeviceSetRefCnt;
-using media::NewRunnableFrom;
-using media::NewTaskFrom;
 using media::Refcountable;
 
 // Whether main thread actions of MediaManager shutdown (except for clearing
@@ -2068,31 +2066,6 @@ void MediaManager::GuessVideoDeviceGroupIDs(MediaDeviceSet& aDevices,
   }
 }
 
-namespace {
-
-// Class to hold the promise used to request device access and to resolve
-// even if |task| does not run, either because GeckoViewPermissionProcessChild
-// gets destroyed before ask-device-permission receives its
-// got-device-permission reply, or because the media thread is no longer
-// available.  In either case, the process is shutting down so the result is
-// not important.  Reject with a dummy error so the following Then-handler can
-// resolve with an empty set, so that callers do not need to handle rejection.
-class DeviceAccessRequestPromiseHolderWithFallback
-    : public MozPromiseHolder<MozPromise<
-          CamerasAccessStatus, mozilla::ipc::ResponseRejectReason, true>> {
- public:
-  DeviceAccessRequestPromiseHolderWithFallback() = default;
-  DeviceAccessRequestPromiseHolderWithFallback(
-      DeviceAccessRequestPromiseHolderWithFallback&&) = default;
-  ~DeviceAccessRequestPromiseHolderWithFallback() {
-    if (!IsEmpty()) {
-      Reject(ipc::ResponseRejectReason::ChannelClosed, __func__);
-    }
-  }
-};
-
-}  // anonymous namespace
-
 MediaManager::DeviceEnumerationParams::DeviceEnumerationParams(
     dom::MediaSourceEnum aInputType, DeviceType aType,
     nsAutoCString aForcedDeviceName)
@@ -2270,46 +2243,16 @@ MediaManager::MaybeRequestPermissionAndEnumerateRawDevices(
   using NativePromise =
       MozPromise<CamerasAccessStatus, mozilla::ipc::ResponseRejectReason,
                  /* IsExclusive = */ true>;
-  RefPtr<NativePromise> deviceAccessPromise;
-  if (realDeviceRequested &&
-      aParams.mFlags.contains(EnumerationFlag::AllowPermissionRequest) &&
-      Preferences::GetBool("media.navigator.permission.device", false)) {
-    // Need to ask permission to retrieve list of all devices;
-    // notify frontend observer and wait for callback notification to post
-    // task.
-    const char16_t* const type =
-        (aParams.VideoInputType() != MediaSourceEnum::Camera)       ? u"audio"
-        : (aParams.AudioInputType() != MediaSourceEnum::Microphone) ? u"video"
-                                                                    : u"all";
-    nsCOMPtr<nsIObserverService> obs = services::GetObserverService();
-    DeviceAccessRequestPromiseHolderWithFallback deviceAccessPromiseHolder;
-    deviceAccessPromise = deviceAccessPromiseHolder.Ensure(__func__);
-    RefPtr task = NS_NewRunnableFunction(
-        __func__, [holder = std::move(deviceAccessPromiseHolder)]() mutable {
-          holder.Resolve(CamerasAccessStatus::Granted,
-                         "getUserMedia:got-device-permission");
-        });
-    obs->NotifyObservers(static_cast<nsIRunnable*>(task),
-                         "getUserMedia:ask-device-permission", type);
-  } else if (realDeviceRequested && hasVideo &&
-             aParams.VideoInputType() == MediaSourceEnum::Camera) {
-    ipc::PBackgroundChild* backgroundChild =
-        ipc::BackgroundChild::GetOrCreateForCurrentThread();
-    deviceAccessPromise = backgroundChild->SendRequestCameraAccess(
-        aParams.mFlags.contains(EnumerationFlag::AllowPermissionRequest));
-  }
-
-  if (!deviceAccessPromise) {
-    // No device access request needed. We can proceed directly, but we still
-    // need to update camera availability, because the camera engine is always
-    // created together with the WebRTC backend, which is done because
-    // devicechange events must work before prompting in cases where persistent
-    // permission has already been given. Making a request to camera access not
-    // allowing a permission request does exactly what we need in this case.
-    ipc::PBackgroundChild* backgroundChild =
-        ipc::BackgroundChild::GetOrCreateForCurrentThread();
-    deviceAccessPromise = backgroundChild->SendRequestCameraAccess(false);
-  }
+  const bool requestCameraPermission =
+      realDeviceRequested && hasVideo &&
+      aParams.VideoInputType() == MediaSourceEnum::Camera &&
+      aParams.mFlags.contains(EnumerationFlag::AllowPermissionRequest);
+  ipc::PBackgroundChild* backgroundChild =
+      ipc::BackgroundChild::GetOrCreateForCurrentThread();
+  // A non-prompting request still initializes camera availability for
+  // devicechange notifications.
+  RefPtr<NativePromise> deviceAccessPromise =
+      backgroundChild->SendRequestCameraAccess(requestCameraPermission);
 
   return deviceAccessPromise->Then(
       GetCurrentSerialEventTarget(), __func__,
@@ -2593,12 +2536,9 @@ MediaManager* MediaManager::Get() {
     nsCOMPtr<nsIObserverService> obs = services::GetObserverService();
     if (obs) {
       obs->AddObserver(sSingleton, "last-pb-context-exited", false);
-      obs->AddObserver(sSingleton, "getUserMedia:got-device-permission", false);
       obs->AddObserver(sSingleton, "getUserMedia:privileged:allow", false);
       obs->AddObserver(sSingleton, "getUserMedia:response:allow", false);
       obs->AddObserver(sSingleton, "getUserMedia:response:deny", false);
-      obs->AddObserver(sSingleton, "getUserMedia:response:noOSPermission",
-                       false);
       obs->AddObserver(sSingleton, "getUserMedia:revoke", false);
       obs->AddObserver(sSingleton, "getUserMedia:muteVideo", false);
       obs->AddObserver(sSingleton, "getUserMedia:unmuteVideo", false);
@@ -3911,7 +3851,6 @@ void MediaManager::Shutdown() {
   obs->RemoveObserver(this, "getUserMedia:privileged:allow");
   obs->RemoveObserver(this, "getUserMedia:response:allow");
   obs->RemoveObserver(this, "getUserMedia:response:deny");
-  obs->RemoveObserver(this, "getUserMedia:response:noOSPermission");
   obs->RemoveObserver(this, "getUserMedia:revoke");
   obs->RemoveObserver(this, "getUserMedia:muteVideo");
   obs->RemoveObserver(this, "getUserMedia:unmuteVideo");
@@ -4007,21 +3946,6 @@ void MediaManager::SendPendingGUMRequest() {
   }
 }
 
-bool IsGUMResponseNoAccess(const char* aTopic,
-                           MediaMgrError::Name& aErrorName) {
-  if (!strcmp(aTopic, "getUserMedia:response:deny")) {
-    aErrorName = MediaMgrError::Name::NotAllowedError;
-    return true;
-  }
-
-  if (!strcmp(aTopic, "getUserMedia:response:noOSPermission")) {
-    aErrorName = MediaMgrError::Name::NotFoundError;
-    return true;
-  }
-
-  return false;
-}
-
 static MediaSourceEnum ParseScreenColonWindowID(const char16_t* aData,
                                                 uint64_t* aWindowIDOut) {
   MOZ_ASSERT(aWindowIDOut);
@@ -4043,8 +3967,6 @@ nsresult MediaManager::Observe(nsISupports* aSubject, const char* aTopic,
                                const char16_t* aData) {
   MOZ_ASSERT(NS_IsMainThread());
 
-  MediaMgrError::Name gumNoAccessError = MediaMgrError::Name::NotAllowedError;
-
   if (!strcmp(aTopic, NS_PREFBRANCH_PREFCHANGE_TOPIC_ID)) {
     nsCOMPtr<nsIPrefBranch> branch(do_QueryInterface(aSubject));
     if (branch) {
@@ -4054,11 +3976,6 @@ nsresult MediaManager::Observe(nsISupports* aSubject, const char* aTopic,
   } else if (!strcmp(aTopic, "last-pb-context-exited")) {
     // Clear memory of private-browsing-specific deviceIds. Fire and forget.
     media::SanitizeOriginKeys(0, true);
-    return NS_OK;
-  } else if (!strcmp(aTopic, "getUserMedia:got-device-permission")) {
-    MOZ_ASSERT(aSubject);
-    nsCOMPtr<nsIRunnable> task = do_QueryInterface(aSubject);
-    MediaManager::Dispatch(NewTaskFrom([task] { task->Run(); }));
     return NS_OK;
   } else if (!strcmp(aTopic, "getUserMedia:privileged:allow") ||
              !strcmp(aTopic, "getUserMedia:response:allow")) {
@@ -4141,11 +4058,11 @@ nsresult MediaManager::Observe(nsISupports* aSubject, const char* aTopic,
     NS_WARNING("Unknown task type in getUserMedia");
     return NS_ERROR_FAILURE;
 
-  } else if (IsGUMResponseNoAccess(aTopic, gumNoAccessError)) {
+  } else if (!strcmp(aTopic, "getUserMedia:response:deny")) {
     nsString key(aData);
     RefPtr<GetUserMediaTask> task = TakeGetUserMediaTask(key);
     if (task) {
-      task->Denied(gumNoAccessError);
+      task->Denied(MediaMgrError::Name::NotAllowedError);
       SendPendingGUMRequest();
     }
     return NS_OK;
@@ -4634,10 +4551,11 @@ void DeviceListener::Stop() {
     mDeviceState->mTrackSource->Stop();
 
     if (mDeviceState->mAllocated) {
-      MediaManager::Dispatch(NewTaskFrom([device = mDeviceState->mDevice]() {
-        device->Stop();
-        device->Deallocate();
-      }));
+      MediaManager::Dispatch(NS_NewRunnableFunction(
+          "DeviceListener::Stop", [device = mDeviceState->mDevice]() {
+            device->Stop();
+            device->Deallocate();
+          }));
     }
 
     mWindowListener->ChromeAffectingStateChanged();

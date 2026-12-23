@@ -98,7 +98,6 @@
 #include "nsIRandomGenerator.h"
 
 #include "ContentChild.h"
-#include "nsXULAppAPI.h"
 #include "nsPIDOMWindow.h"
 #include "nsPIDOMWindowInlines.h"
 #include "ExternalHelperAppChild.h"
@@ -1895,8 +1894,6 @@ NS_IMETHODIMP nsExternalAppHandler::OnStartRequest(nsIRequest* request) {
           // Despite the name, this really just fetches an nsIFile...
           NS_SUCCEEDED(NS_GetSpecialDirectory(XRE_EXECUTABLE_FILE,
                                               getter_AddRefs(ourselves)))) {
-        ourselves = nsMIMEInfoBase::GetCanonicalExecutable(ourselves);
-        executable = nsMIMEInfoBase::GetCanonicalExecutable(executable);
         bool isSameApp = false;
         alwaysAsk =
             NS_FAILED(executable->Equals(ourselves, &isSameApp)) || isSameApp;

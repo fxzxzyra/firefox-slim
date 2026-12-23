@@ -261,16 +261,11 @@ tasks:
                     default: []
         variants:
             - eme-signed
-            - eme-wmf
             - geckoview-isolated-process
             - geckoview-java-media
         run-on-projects:
             by-variant:
                 eme-signed: ['mozilla-central']
-                eme-wmf:
-                    by-test-platform:
-                        windows1.*-64.*: ['autoland', 'mozilla-central']
-                        default: []
                 geckoview-isolated-process:
                     []
                 geckoview-java-media:
@@ -290,35 +285,12 @@ tasks:
                 # By default, we do not allow non-local domains to be used by
                 # Firefox when testing. The EME WPT tests require access to the
                 # test licensing server (lic.staging.drmtoday.com) to decrypt
-                # the content used in the tests. Android and Windows also
-                # require access to platform specific services. Without this,
-                # most of the tests will fail.
-                by-test-platform:
-                    windows.*:
-                        by-variant:
-                            eme-wmf:
-                                - --test-type=testharness
-                                - --default-exclude
-                                - --tag=eme
-                                - --no-update-status-on-crash
-                                - --setpref=network.socket.allowed_nonlocal_domains='lic.staging.drmtoday.com,test.playready.microsoft.com'
-                                - --setpref=media.eme.playready.enabled=true
-                                - --setpref=media.wmf.media-engine.enabled=2
-                                - --setpref=media.wmf.media-engine.bypass-gfx-blocklist=true
-                                - --setpref=media.eme.mfcdm.origin-filter.enabled=0
-                            default:
-                                - --test-type=testharness
-                                - --default-exclude
-                                - --tag=eme
-                                - --no-update-status-on-crash
-                                - --setpref=network.socket.allowed_nonlocal_domains='lic.staging.drmtoday.com'
-                                - --setpref=media.eme.playready.enabled=false
-                    default:
-                        - --test-type=testharness
-                        - --default-exclude
-                        - --tag=eme
-                        - --no-update-status-on-crash
-                        - --setpref=network.socket.allowed_nonlocal_domains='lic.staging.drmtoday.com'
+                # the content used in the tests.
+                - --test-type=testharness
+                - --default-exclude
+                - --tag=eme
+                - --no-update-status-on-crash
+                - --setpref=network.socket.allowed_nonlocal_domains='lic.staging.drmtoday.com'
 
     web-platform-tests-webrtc:
         description: "Web platform webrtc test run"

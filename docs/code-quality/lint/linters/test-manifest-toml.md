@@ -51,7 +51,6 @@ Expression ranks:
    - a11y_checks
    - condprof
    - e10s
-   - emewmf
    - fission
    - headless
    - http2
@@ -67,7 +66,6 @@ Expression ranks:
    - swgl
    - trainhop
    - vertical_tab
-   - wmfme
    - xorigin
 
 9. **other** FLAG

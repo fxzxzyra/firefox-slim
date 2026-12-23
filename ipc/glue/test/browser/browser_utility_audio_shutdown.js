@@ -8,12 +8,15 @@
 
 "use strict";
 
-async function runTest(src, process, decoder) {
+async function runTest(src) {
+  const { expectedProcess, expectedDecoder } = audioTestData().find(
+    testCase => testCase.src === src
+  );
   info(`Add media tabs: ${src}`);
   let tab = await addMediaTab(src);
 
   info("Play tab");
-  await play(tab, process, decoder);
+  await play(tab, expectedProcess, expectedDecoder);
 
   info("Stop tab");
   await stop(tab);
@@ -36,7 +39,7 @@ async function findGenericAudioDecoder() {
 }
 
 add_task(async function testKill() {
-  await runTest("small-shot.ogg", "Utility Generic", "ffvpx audio decoder");
+  await runTest("small-shot.ogg");
 
   await cleanUtilityProcessShutdown(
     "audioDecoder_Generic",
@@ -53,7 +56,7 @@ add_task(async function testKill() {
 });
 
 add_task(async function testShutdown() {
-  await runTest("small-shot.ogg", "Utility Generic", "ffvpx audio decoder");
+  await runTest("small-shot.ogg");
 
   const audioDecoderPid = await findGenericAudioDecoder();
   Assert.greater(audioDecoderPid, 0, `Valid PID found: ${audioDecoderPid}`);

@@ -42,9 +42,7 @@ const PLATFORM_SPECIFIC = new Set([
   "nsIApplicationChooser.idl",
   "nsIGtkTaskbarProgress.idl",
   "nsIGNOMEShellService.idl",
-  "nsINamedPipeService.idl",
   "nsIOpenTabsProvider.idl",
-  "nsIPrintSettingsWin.idl",
   "nsITaskbarProgress.idl",
 ]);
 

@@ -492,7 +492,8 @@ mozilla::ipc::IPCResult Parent<Super>::RecvSanitizeOriginKeys(
   RefPtr<Parent<Super>> that(this);
 
   rv = sts->Dispatch(
-      NewRunnableFrom(
+      NS_NewRunnableFunction(
+          "media::Parent::RecvSanitizeOriginKeys",
           [this, that, profileDir, aSinceWhen, aOnlyPrivateBrowsing]() {
             MOZ_ASSERT(!NS_IsMainThread());
             StaticMutexAutoLock lock(sOriginKeyStoreStsMutex);
@@ -501,7 +502,6 @@ mozilla::ipc::IPCResult Parent<Super>::RecvSanitizeOriginKeys(
               mOriginKeyStore->mOriginKeys.SetProfileDir(profileDir);
               mOriginKeyStore->mOriginKeys.Clear(aSinceWhen);
             }
-            return NS_OK;
           }),
       NS_DISPATCH_NORMAL);
   if (NS_WARN_IF(NS_FAILED(rv))) {

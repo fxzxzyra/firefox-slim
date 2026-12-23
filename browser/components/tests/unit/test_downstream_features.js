@@ -449,6 +449,27 @@ add_task(async function test_background_task_process() {
 
 add_task(function test_native_resources_use_shared_directory() {
   const resources = Services.dirsvc.get("XREAppResources", Ci.nsIFile);
+  const handler = Services.io
+    .getProtocolHandler("resource")
+    .QueryInterface(Ci.nsIResProtocolHandler);
+  for (const name of ["gre", "app"]) {
+    let uri = handler.getSubstitution(name);
+    while (uri.schemeIs("jar")) {
+      uri = uri.QueryInterface(Ci.nsIJARURI).JARFile;
+    }
+    let directory = uri.QueryInterface(Ci.nsIFileURL).file;
+    if (!directory.isDirectory()) {
+      directory = directory.parent;
+    }
+    const expected = resources.clone();
+    if (name == "app") {
+      expected.append("browser");
+    }
+    Assert.ok(
+      directory.equals(expected),
+      `${name} resources use the data directory`
+    );
+  }
   const defaults = Services.dirsvc.get("DefRt", Ci.nsIFile);
   const expectedDefaults = resources.clone();
   expectedDefaults.append("defaults");

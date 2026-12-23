@@ -411,38 +411,6 @@ webrender-sw:
             extra-options:
                 - "--setpref=gfx.webrender.software=true"
 
-wmf-media-engine:
-    description: "{description} with Windows Media Foundation media engine enabled"
-    component: "Core::Audio/Video: Playback"
-    expiration: "never"
-    when:
-        $eval: '"windows1" in task["test-platform"]'
-    suffix: "wmfme"
-    mozinfo: "wmfme"
-    merge:
-        worker:
-            env:
-                MOZHARNESS_TEST_TAG:
-                    - "media-engine-compatible"
-        mozharness:
-            extra-options:
-                - "--setpref=media.wmf.media-engine.enabled=1"
-                - "--setpref=media.wmf.media-engine.channel-decoder.enabled=true"
-                - "--setpref=media.eme.wmf.clearkey.enabled=true"
-                - "--setpref=media.wmf.media-engine.bypass-gfx-blocklist=true"
-                - "--setpref=media.eme.mfcdm.origin-filter.enabled=0"
-
-eme-wmf:
-    description: "{description} with Windows Media Foundation based CDM enabled for EME wpt"
-    component: "Core::Audio/Video: Playback"
-    expiration: "never"
-    when:
-        $eval: '"windows1" in task["test-platform"]'
-    suffix: "emewmf"
-    mozinfo: "emewmf"
-    merge:
-        virtualization: virtual-with-gpu
-
 # For EME wpts which need the Widevine CDM to verify the host, i.e. a signed
 # build. Suites using this variant should set mozharness.requires-signed-builds
 # for it. Tests disabled due to the signing issue can be enabled with the

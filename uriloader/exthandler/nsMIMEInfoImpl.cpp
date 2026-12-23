@@ -21,16 +21,10 @@
 #include "mozilla/StaticPrefs_browser.h"
 #include "xpcpublic.h"
 #include "nsIGIOService.h"
+#include "nsXULAppAPI.h"
 
 static bool sInitializedOurData = false;
 mozilla::StaticRefPtr<nsIFile> sOurAppFile;
-
-/* static */
-already_AddRefed<nsIFile> nsMIMEInfoBase::GetCanonicalExecutable(
-    nsIFile* aFile) {
-  nsCOMPtr<nsIFile> binary = aFile;
-  return binary.forget();
-}
 
 static void EnsureAppDetailsAvailable() {
   if (sInitializedOurData) {
@@ -39,7 +33,7 @@ static void EnsureAppDetailsAvailable() {
   sInitializedOurData = true;
   nsCOMPtr<nsIFile> binary;
   XRE_GetBinaryPath(getter_AddRefs(binary));
-  sOurAppFile = nsMIMEInfoBase::GetCanonicalExecutable(binary);
+  sOurAppFile = binary.forget();
   ClearOnShutdown(&sOurAppFile);
 }
 
@@ -379,7 +373,6 @@ nsMIMEInfoBase::LaunchWithURI(nsIURI* aURI,
     if (localPreferredHandler) {
       nsCOMPtr<nsIFile> executable;
       localPreferredHandler->GetExecutable(getter_AddRefs(executable));
-      executable = GetCanonicalExecutable(executable);
       bool isOurExecutable = false;
       if (!executable ||
           NS_FAILED(executable->Equals(sOurAppFile, &isOurExecutable)) ||

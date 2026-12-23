@@ -32,15 +32,15 @@ async function crashDecoder(expectation) {
   await crashSomeUtility(audioPid, actorIsAudioDecoder);
 }
 
-async function runTest(src, withClose, expectation) {
+async function runTest({ src, expectedProcess, expectedDecoder }, withClose) {
   info(`Add media tabs: ${src}`);
   let tab = await addMediaTab(src);
 
   info("Play tab");
-  await play(tab, expectation.process, expectation.decoder);
+  await play(tab, expectedProcess, expectedDecoder);
 
   info("Crash decoder");
-  await crashDecoder(expectation.process);
+  await crashDecoder(expectedProcess);
 
   if (withClose) {
     info("Stop tab");
@@ -54,7 +54,7 @@ async function runTest(src, withClose, expectation) {
   }
 
   info("Play tab again");
-  await play(tab, expectation.process, expectation.decoder);
+  await play(tab, expectedProcess, expectedDecoder);
 
   info("Stop tab");
   await stop(tab);
@@ -68,15 +68,8 @@ async function testAudioCrash(withClose) {
 
   SimpleTest.expectChildProcessCrash();
 
-  const platform = Services.appinfo.OS;
-
-  for (let { src, expectations } of audioTestData()) {
-    if (!(platform in expectations)) {
-      info(`Skipping ${src} for ${platform}`);
-      continue;
-    }
-
-    await runTest(src, withClose, expectations[platform]);
+  for (const testCase of audioTestData()) {
+    await runTest(testCase, withClose);
   }
 }
 

@@ -13,16 +13,18 @@
 #include "mozilla/JSONStringWriteFuncs.h"
 #include "platform.h"
 #include "mozilla/scache/StartupCacheUtils.h"
-#include "nsDirectoryServiceDefs.h"
+#include "nsDirectoryServiceUtils.h"
 #include "nsIFile.h"
 #include "nsIFileURL.h"
 #include "nsNetUtil.h"
+#include "nsXULAppAPI.h"
 
 namespace {
 
 // Collapses ".." / "." segments via the URL parser. Unlike nsIFile::Normalize()
 // it does not resolve symlinks, which non-packaged builds use to point
-// chrome/resource sources at the source tree from within the GRE directory.
+// chrome/resource sources at the source tree from within the resource
+// directory.
 already_AddRefed<nsIFile> CollapseRelativePathSegments(nsIFile* aFile) {
   nsAutoCString spec;
   nsCOMPtr<nsIURI> uri;
@@ -37,8 +39,8 @@ already_AddRefed<nsIFile> CollapseRelativePathSegments(nsIFile* aFile) {
   return collapsed.forget();
 }
 
-bool IsSourceFileWithinGreDir(nsIURI* aURI) {
-  // We need to compare the actual backing file against the GRE directory. For
+bool IsSourceFileWithinResourceDir(nsIURI* aURI) {
+  // We need to compare the actual backing file against the resource directory. For
   // nested URIs, NS_GetInnermostURI gives us the innermost backing URI. For
   // example, jar:file:///path/omni.ja!/foo.js unwraps to file:///path/omni.ja.
   // Non-nested URIs are returned unchanged, so plain file: URIs already work.
@@ -68,11 +70,12 @@ bool IsSourceFileWithinGreDir(nsIURI* aURI) {
     return false;
   }
   nsCOMPtr<nsIFile> cleanFile = CollapseRelativePathSegments(scriptFile);
-  nsCOMPtr<nsIFile> greDir;
+  nsCOMPtr<nsIFile> resourceDir;
   bool contains = false;
   if (!cleanFile ||
-      NS_FAILED(NS_GetSpecialDirectory(NS_GRE_DIR, getter_AddRefs(greDir))) ||
-      NS_FAILED(greDir->Contains(cleanFile, &contains))) {
+      NS_FAILED(NS_GetSpecialDirectory(XRE_APP_RESOURCE_DIR,
+                                       getter_AddRefs(resourceDir))) ||
+      NS_FAILED(resourceDir->Contains(cleanFile, &contains))) {
     return false;
   }
   return contains;
@@ -107,7 +110,7 @@ JSString* mozilla::ProfileGenerationAdditionalInformation::
           return;
         }
 
-        if (!IsSourceFileWithinGreDir(uri)) {
+        if (!IsSourceFileWithinResourceDir(uri)) {
           return;
         }
 

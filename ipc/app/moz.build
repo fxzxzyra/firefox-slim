@@ -46,5 +46,5 @@ with Files("**"):
     BUG_COMPONENT = ("Core", "DOM: Content Processes")
 
 OS_LIBS += [
-    "-Wl,-rpath=\\$$ORIGIN:\\$$ORIGIN/" + CONFIG["MOZ_APP_LIBDIR_FROM_LIBEXEC"],
+    "-Wl,-rpath=\\$$ORIGIN/" + CONFIG["MOZ_APP_LIBDIR_FROM_LIBEXEC"],
 ]

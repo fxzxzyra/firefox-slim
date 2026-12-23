@@ -116,107 +116,32 @@ async function killUtilityProcesses() {
 }
 
 function audioTestData() {
+  const { AppConstants } = ChromeUtils.importESModule(
+    "resource://gre/modules/AppConstants.sys.mjs"
+  );
+  const preferredAudioDecoder = AppConstants.MOZ_FFVPX
+    ? "ffvpx audio decoder"
+    : "ffmpeg audio decoder";
   return [
     {
       src: "small-shot.ogg",
-      expectations: {
-        Android: {
-          process: "Utility Generic",
-          decoder: "ffvpx audio decoder",
-        },
-        Linux: {
-          process: "Utility Generic",
-          decoder: "ffvpx audio decoder",
-        },
-        WINNT: {
-          process: "Utility Generic",
-          decoder: "ffvpx audio decoder",
-        },
-        Darwin: {
-          process: "Utility Generic",
-          decoder: "ffvpx audio decoder",
-        },
-      },
+      expectedProcess: "Utility Generic",
+      expectedDecoder: preferredAudioDecoder,
     },
     {
       src: "small-shot.mp3",
-      expectations: {
-        Android: { process: "Utility Generic", decoder: "ffvpx audio decoder" },
-        Linux: {
-          process: "Utility Generic",
-          decoder: "ffvpx audio decoder",
-        },
-        WINNT: {
-          process: "Utility Generic",
-          decoder: "ffvpx audio decoder",
-        },
-        Darwin: {
-          process: "Utility Generic",
-          decoder: "ffvpx audio decoder",
-        },
-      },
+      expectedProcess: "Utility Generic",
+      expectedDecoder: preferredAudioDecoder,
     },
     {
       src: "small-shot.m4a",
-      expectations: {
-        // Add Android after Bug 1934009
-        Linux: {
-          process: "Utility Generic",
-          decoder: "ffmpeg audio decoder",
-        },
-        WINNT: {
-          process: "Utility WMF",
-          decoder: "wmf audio decoder",
-        },
-        Darwin: {
-          process: "Utility AppleMedia",
-          decoder: "apple coremedia decoder",
-        },
-      },
+      expectedProcess: "Utility Generic",
+      expectedDecoder: "ffmpeg audio decoder",
     },
     {
       src: "small-shot.flac",
-      expectations: {
-        Android: { process: "Utility Generic", decoder: "ffvpx audio decoder" },
-        Linux: {
-          process: "Utility Generic",
-          decoder: "ffvpx audio decoder",
-        },
-        WINNT: {
-          process: "Utility Generic",
-          decoder: "ffvpx audio decoder",
-        },
-        Darwin: {
-          process: "Utility Generic",
-          decoder: "ffvpx audio decoder",
-        },
-      },
-    },
-  ];
-}
-
-function audioTestDataEME() {
-  return [
-    {
-      src: {
-        audioFile:
-          "https://example.com/browser/ipc/glue/test/browser/short-aac-encrypted-audio.mp4",
-        sourceBuffer: "audio/mp4",
-      },
-      expectations: {
-        Linux: {
-          process: "Utility Generic",
-          decoder: "ffmpeg audio decoder",
-        },
-        WINNT: {
-          process: "Utility WMF",
-          decoder: "wmf audio decoder",
-        },
-        Darwin: {
-          process: "Utility AppleMedia",
-          decoder: "apple coremedia decoder",
-        },
-      },
+      expectedProcess: "Utility Generic",
+      expectedDecoder: preferredAudioDecoder,
     },
   ];
 }
@@ -231,44 +156,10 @@ async function addMediaTab(src) {
   return tab;
 }
 
-async function addMediaTabWithEME(sourceBuffer, audioFile) {
-  const tab = BrowserTestUtils.addTab(
-    gBrowser,
-    "https://example.com/browser/",
-    {
-      forceNewProcess: true,
-    }
-  );
-  const browser = gBrowser.getBrowserForTab(tab);
-  await BrowserTestUtils.browserLoaded(browser);
-  await SpecialPowers.spawn(
-    browser,
-    [sourceBuffer, audioFile],
-    createAudioElementEME
-  );
-  return tab;
-}
-
-async function play(
-  tab,
-  expectUtility,
-  expectDecoder,
-  expectContent = false,
-  expectJava = false,
-  expectError = false,
-  withEME = false
-) {
-  let browser = tab.linkedBrowser;
+async function play(tab, expectedProcess, expectedDecoder) {
   return SpecialPowers.spawn(
-    browser,
-    [
-      expectUtility,
-      expectDecoder,
-      expectContent,
-      expectJava,
-      expectError,
-      withEME,
-    ],
+    tab.linkedBrowser,
+    [expectedProcess, expectedDecoder],
     checkAudioDecoder
   );
 }
@@ -282,7 +173,7 @@ async function stop(tab) {
 }
 
 async function createAudioElement(src) {
-  const doc = typeof content !== "undefined" ? content.document : document;
+  const doc = content.document;
   const ROOT = "https://example.com/browser/ipc/glue/test/browser";
   let audio = doc.createElement("audio");
   audio.setAttribute("controls", "true");
@@ -291,178 +182,63 @@ async function createAudioElement(src) {
   doc.body.appendChild(audio);
 }
 
-async function createAudioElementEME(sourceBuffer, audioFile) {
-  // Helper to clone data into content so the EME helper can use the data.
-  function cloneIntoContent(data) {
-    return Cu.cloneInto(data, content.wrappedJSObject);
-  }
-
-  // Load the EME helper into content.
-  Services.scriptloader.loadSubScript(
-    "chrome://mochitests/content/browser/ipc/glue/test/browser/eme_standalone.js",
-    content
-  );
-
-  let audio = content.document.createElement("audio");
-  audio.setAttribute("controls", "true");
-  audio.setAttribute("loop", true);
-  audio.setAttribute("_sourceBufferType", sourceBuffer);
-  audio.setAttribute("_audioUrl", audioFile);
-  content.document.body.appendChild(audio);
-
-  let emeHelper = new content.wrappedJSObject.EmeHelper();
-  emeHelper.SetKeySystem(
-    content.wrappedJSObject.EmeHelper.GetClearkeyKeySystemString()
-  );
-  emeHelper.SetInitDataTypes(cloneIntoContent(["keyids", "cenc"]));
-  emeHelper.SetAudioCapabilities(
-    cloneIntoContent([{ contentType: 'audio/mp4; codecs="mp4a.40.2"' }])
-  );
-  emeHelper.AddKeyIdAndKey(
-    "2cdb0ed6119853e7850671c3e9906c3c",
-    "808B9ADAC384DE1E4F56140F4AD76194"
-  );
-  emeHelper.onerror = error => {
-    is(false, `Got unexpected error from EME helper: ${error}`);
-  };
-  await emeHelper.ConfigureEme(audio);
-  // Done setting up EME.
-}
-
-async function checkAudioDecoder(
-  expectedProcess,
-  expectedDecoder,
-  expectContent = false,
-  expectJava = false,
-  expectError = false,
-  withEME = false
-) {
-  const doc = typeof content !== "undefined" ? content.document : document;
-  let audio = doc.querySelector("audio");
+async function checkAudioDecoder(expectedProcess, expectedDecoder) {
+  const audio = content.document.querySelector("audio");
   const checkPromise = new Promise((resolve, reject) => {
     const timeUpdateHandler = async () => {
-      const debugInfo = await SpecialPowers.wrap(audio).mozRequestDebugInfo();
-      const audioDecoderName = debugInfo.decoder.reader.audioDecoderName;
-
-      const isExpectedDecoder =
-        audioDecoderName.indexOf(`${expectedDecoder}`) == 0;
-      ok(
-        isExpectedDecoder,
-        `playback ${audio.src} was from decoder '${audioDecoderName}', expected '${expectedDecoder}'`
-      );
-
-      const isExpectedProcess =
-        audioDecoderName.indexOf(`(${expectedProcess} remote)`) > 0;
-      const isJavaRemote = audioDecoderName.indexOf("(remote)") > 0;
-      const isOk =
-        (isExpectedProcess && !isJavaRemote && !expectContent && !expectJava) || // Running in Utility
-        (expectJava && !isExpectedProcess && isJavaRemote) || // Running in Java remote
-        (expectContent && !isExpectedProcess && !isJavaRemote); // Running in Content
-
-      ok(
-        isOk,
-        `playback ${audio.src} was from process '${audioDecoderName}', expected '${expectedProcess}'`
-      );
-
-      if (isOk) {
-        resolve();
-      } else {
-        reject();
+      try {
+        const debugInfo = await SpecialPowers.wrap(audio).mozRequestDebugInfo();
+        const audioDecoderName = debugInfo.decoder.reader.audioDecoderName;
+        const isExpectedDecoder =
+          audioDecoderName.indexOf(expectedDecoder) === 0;
+        ok(
+          isExpectedDecoder,
+          `playback ${audio.src} was from decoder '${audioDecoderName}', expected '${expectedDecoder}'`
+        );
+        const isExpectedProcess =
+          audioDecoderName.indexOf(`(${expectedProcess} remote)`) > 0;
+        ok(
+          isExpectedProcess,
+          `playback ${audio.src} was from process '${audioDecoderName}', expected '${expectedProcess}'`
+        );
+        if (isExpectedDecoder && isExpectedProcess) {
+          resolve();
+        } else {
+          reject(new Error("Unexpected audio decoder or process"));
+        }
+      } catch (error) {
+        reject(error);
       }
     };
 
     const startPlaybackHandler = async () => {
-      ok(
-        await audio.play().then(
-          _ => true,
-          _ => false
-        ),
-        "audio started playing"
-      );
-
+      try {
+        await audio.play();
+      } catch (error) {
+        reject(error);
+        return;
+      }
       audio.addEventListener("timeupdate", timeUpdateHandler, { once: true });
     };
 
-    audio.addEventListener("error", async () => {
-      info(
-        `Received HTML media error: ${audio.error.code}: ${audio.error.message}`
-      );
-      if (expectError) {
-        const w = typeof content !== "undefined" ? content.window : window;
-        ok(
-          audio.error.code === w.MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED ||
-            w.MediaError.MEDIA_ERR_DECODE,
-          "Media supported but decoding failed"
-        );
-        resolve();
-      } else {
-        info(`Unexpected error`);
-        reject();
-      }
-    });
-
+    audio.addEventListener(
+      "error",
+      () =>
+        reject(
+          new Error(
+            `Received HTML media error: ${audio.error.code}: ${audio.error.message}`
+          )
+        ),
+      { once: true }
+    );
     audio.addEventListener("canplaythrough", startPlaybackHandler, {
       once: true,
     });
   });
 
-  if (!withEME) {
-    // We need to make sure the decoder is ready before play()ing otherwise we
-    // could get into bad situations
-    audio.load();
-  } else {
-    // For EME we need to create and load content ourselves. We do this here
-    // because if we do it in createAudioElementEME() above then we end up
-    // with events fired before we get a chance to listen to them here
-    async function once(target, name) {
-      return new Promise(r => target.addEventListener(name, r, { once: true }));
-    }
-
-    // Setup MSE.
-    const ms = new content.wrappedJSObject.MediaSource();
-    audio.src = content.wrappedJSObject.URL.createObjectURL(ms);
-    await once(ms, "sourceopen");
-    const sb = ms.addSourceBuffer(audio.getAttribute("_sourceBufferType"));
-    let fetchResponse = await content.fetch(audio.getAttribute("_audioUrl"));
-    let dataBuffer = await fetchResponse.arrayBuffer();
-    sb.appendBuffer(dataBuffer);
-    await once(sb, "updateend");
-    ms.endOfStream();
-    await once(ms, "sourceended");
-  }
-
+  // Initialize the decoder after the playback and error listeners are ready.
+  audio.load();
   return checkPromise;
-}
-
-async function runMochitestUtilityAudio(
-  src,
-  {
-    expectUtility,
-    expectDecoder,
-    expectContent = false,
-    expectJava = false,
-    expectError = false,
-  } = {}
-) {
-  info(`Add media: ${src}`);
-  await createAudioElement(src);
-  let audio = document.querySelector("audio");
-  ok(audio, "Found an audio element created");
-
-  info(`Play media: ${src}`);
-  await checkAudioDecoder(
-    expectUtility,
-    expectDecoder,
-    expectContent,
-    expectJava,
-    expectError
-  );
-
-  info(`Pause media: ${src}`);
-  await audio.pause();
-
-  info(`Remove media: ${src}`);
-  document.body.removeChild(audio);
 }
 
 async function crashSomeUtility(utilityPid, actorsCheck) {

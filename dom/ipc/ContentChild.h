@@ -829,18 +829,6 @@ class ContentChild final : public PContentChild,
 
   hal::ProcessPriority GetProcessPriority() const { return mProcessPriority; }
 
-  hal::PerformanceHintSession* PerformanceHintSession() const {
-    return mPerformanceHintSession.get();
-  }
-
-  // Returns the target work duration for the PerformanceHintSession, based on
-  // the refresh interval. Estimate that we want the tick to complete in at most
-  // half of the refresh period. This is fairly arbitrary and can be tweaked
-  // later.
-  static TimeDuration GetPerformanceHintTarget(TimeDuration aRefreshInterval) {
-    return aRefreshInterval / int64_t(2);
-  }
-
  private:
   void AddProfileToProcessName(const nsACString& aProfile);
   mozilla::ipc::IPCResult RecvCreateFOGTransport(
@@ -862,8 +850,6 @@ class ContentChild final : public PContentChild,
   virtual PContentChild::Result OnMessageReceived(
       const Message& aMsg, UniquePtr<Message>& aReply) override;
 #endif
-
-  void ConfigureThreadPerformanceHints(const hal::ProcessPriority& aPriority);
 
   RefPtr<ConsoleListener> mConsoleListener;
 
@@ -923,12 +909,6 @@ class ContentChild final : public PContentChild,
   // Atomic because the profiler reads it from another thread.
   Atomic<hal::ProcessPriority, Relaxed> mProcessPriority{
       hal::PROCESS_PRIORITY_UNKNOWN};
-
-  // Session created when the process priority is FOREGROUND to ensure high
-  // priority scheduling of important threads. (Currently main thread and style
-  // threads.) The work duration is reported by the RefreshDriverTimer.
-  UniquePtr<hal::PerformanceHintSession> mPerformanceHintSession;
-
 };
 
 inline nsISupports* ToSupports(mozilla::dom::ContentChild* aContentChild) {

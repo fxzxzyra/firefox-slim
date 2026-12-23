@@ -7,4 +7,3 @@ BROWSER_CHROME_MANIFESTS += [
     "browser_audio_shutdown.toml",
     "browser_child_hang.toml",
 ]
-MOCHITEST_MANIFESTS += ["mochitest_audio.toml"]

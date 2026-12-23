@@ -424,13 +424,11 @@ function prompt(
 }
 
 function denyGUMRequest(aData) {
-  let subject;
-  if (aData.noOSPermission) {
-    subject = "getUserMedia:response:noOSPermission";
-  } else {
-    subject = "getUserMedia:response:deny";
-  }
-  Services.obs.notifyObservers(null, subject, aData.callID);
+  Services.obs.notifyObservers(
+    null,
+    "getUserMedia:response:deny",
+    aData.callID
+  );
 
   if (!aData.windowID) {
     return;

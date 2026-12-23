@@ -8,9 +8,6 @@ with Files('**'):
 with Files('atk-1.0/**'):
     BUG_COMPONENT = ('Core', 'Disability Access APIs')
 
-with Files('ia2/**'):
-    BUG_COMPONENT = ('Core', 'Disability Access APIs')
-
 with Files('nsis/**'):
     BUG_COMPONENT = ('Firefox', 'Installer')
 

@@ -949,7 +949,7 @@ int XRE_XPCShellMain(int argc, char** argv, char** envp,
       return 1;
     }
     nsCOMPtr<nsIFile> appDir;
-    rv = appFile->GetParent(getter_AddRefs(appDir));
+    rv = XRE_GetResourceDirectory(getter_AddRefs(appDir));
     if (NS_FAILED(rv)) {
       printf("Couldn't get application directory.\n");
       return 1;

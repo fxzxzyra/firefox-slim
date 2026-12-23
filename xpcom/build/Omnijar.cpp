@@ -11,6 +11,7 @@
 #include "nsDirectoryServiceDefs.h"
 #include "nsIFile.h"
 #include "nsNetUtil.h"
+#include "nsXULAppAPI.h"
 #include "nsZipArchive.h"
 
 namespace mozilla {
@@ -21,7 +22,8 @@ StaticRefPtr<nsZipArchive> Omnijar::sOuterReader[2];
 bool Omnijar::sInitialized = false;
 bool Omnijar::sIsUnified = false;
 
-static const char* sProp[2] = {NS_GRE_DIR, NS_XPCOM_CURRENT_PROCESS_DIR};
+static const char* sProp[2] = {XRE_APP_RESOURCE_DIR,
+                               NS_XPCOM_CURRENT_PROCESS_DIR};
 
 #define SPROP(Type) ((Type == mozilla::Omnijar::GRE) ? sProp[GRE] : sProp[APP])
 

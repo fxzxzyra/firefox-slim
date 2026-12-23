@@ -120,6 +120,7 @@ def generate(output):
     # Used by toolkit/crashreporter/client
     output.write(generate_string("MOZ_APP_BINDIR_FROM_LIBEXEC"))
     output.write(generate_string("MOZ_APP_LIBDIR_FROM_LIBEXEC"))
+    output.write(generate_string("MOZ_APP_DATADIR_FROM_LIBEXEC"))
     output.write(generate_bool("MOZ_CRASHREPORTER_MOCK"))
     output.write(generate_string_array("BINDGEN_SYSTEM_FLAGS"))
     output.write(generate_string_array("MOZ_GTK3_CFLAGS"))

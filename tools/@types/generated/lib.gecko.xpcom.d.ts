@@ -6840,35 +6840,6 @@ interface nsISessionStorageService extends nsISupports {
   clearStoragesForOrigin(aPrincipal: nsIPrincipal): void;
 }
 
-// https://searchfox.org/firefox-main/source/dom/system/nsIOSPermissionRequest.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIOSPermissionRequest) --> */
-interface nsIOSPermissionRequest extends nsISupports {
-  /** <!-- binding_to(idl, const, XPIDL_nsIOSPermissionRequest_PERMISSION_STATE_NOTDETERMINED) --> */
-  readonly PERMISSION_STATE_NOTDETERMINED?: 0;
-  /** <!-- binding_to(idl, const, XPIDL_nsIOSPermissionRequest_PERMISSION_STATE_RESTRICTED) --> */
-  readonly PERMISSION_STATE_RESTRICTED?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsIOSPermissionRequest_PERMISSION_STATE_DENIED) --> */
-  readonly PERMISSION_STATE_DENIED?: 2;
-  /** <!-- binding_to(idl, const, XPIDL_nsIOSPermissionRequest_PERMISSION_STATE_AUTHORIZED) --> */
-  readonly PERMISSION_STATE_AUTHORIZED?: 3;
-
-  /** <!-- binding_to(idl, method, XPIDL_nsIOSPermissionRequest_getMediaCapturePermissionState) --> */
-  getMediaCapturePermissionState(aVideo: OutParam<u16>, aAudio: OutParam<u16>): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIOSPermissionRequest_getAudioCapturePermissionState) --> */
-  getAudioCapturePermissionState(aAudio: OutParam<u16>): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIOSPermissionRequest_getVideoCapturePermissionState) --> */
-  getVideoCapturePermissionState(aVideo: OutParam<u16>): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIOSPermissionRequest_getScreenCapturePermissionState) --> */
-  getScreenCapturePermissionState(aScreen: OutParam<u16>): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIOSPermissionRequest_requestVideoCapturePermission) --> */
-  requestVideoCapturePermission(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIOSPermissionRequest_requestAudioCapturePermission) --> */
-  requestAudioCapturePermission(): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIOSPermissionRequest_maybeRequestScreenCapturePermission) --> */
-  maybeRequestScreenCapturePermission(): void;
-}
-
 // https://searchfox.org/firefox-main/source/dom/webauthn/nsIWebAuthnArgs.idl
 
 // https://searchfox.org/firefox-main/source/dom/webauthn/nsIWebAuthnAttObj.idl
@@ -24588,20 +24559,6 @@ interface nsIControllers extends nsISupports {
   getControllerCount(): u32;
 }
 
-// https://searchfox.org/firefox-main/source/toolkit/xre/nsINativeAppSupport.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsINativeAppSupport) --> */
-interface nsINativeAppSupport extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsINativeAppSupport_start) --> */
-  start(): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsINativeAppSupport_enable) --> */
-  enable(): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsINativeAppSupport_onLastWindowClosing) --> */
-  onLastWindowClosing(): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsINativeAppSupport_ReOpen) --> */
-  ReOpen(): void;
-}
-
 // https://searchfox.org/firefox-main/source/toolkit/xre/nsIXREDirProvider.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIXREDirProvider) --> */
@@ -24910,7 +24867,6 @@ interface nsIXPCComponents_Interfaces {
   nsIDOMStorageManager: nsJSIID<nsIDOMStorageManager>;
   nsIStorageActivityService: nsJSIID<nsIStorageActivityService>;
   nsISessionStorageService: nsJSIID<nsISessionStorageService>;
-  nsIOSPermissionRequest: nsJSIID<nsIOSPermissionRequest>;
   nsIWebAuthnAutoFillEntriesCallback: nsJSIID<nsIWebAuthnAutoFillEntriesCallback>;
   nsIWebAuthnRelatedOriginCheckCallback: nsJSIID<nsIWebAuthnRelatedOriginCheckCallback>;
   nsIWebAuthnRelatedOriginFetcher: nsJSIID<nsIWebAuthnRelatedOriginFetcher>;
@@ -25759,7 +25715,6 @@ interface nsIXPCComponents_Interfaces {
   nsIController: nsJSIID<nsIController>;
   nsICommandController: nsJSIID<nsICommandController>;
   nsIControllers: nsJSIID<nsIControllers>;
-  nsINativeAppSupport: nsJSIID<nsINativeAppSupport>;
   nsIXREDirProvider: nsJSIID<nsIXREDirProvider>;
   nsIZipWriter: nsJSIID<nsIZipWriter>;
 }

@@ -14,7 +14,6 @@ XPCSHELL_TESTS_MANIFESTS += ["test/xpcshell.toml"]
 MARIONETTE_MANIFESTS += ["test/marionette/manifest.toml"]
 
 XPIDL_SOURCES += [
-    "nsINativeAppSupport.idl",
     "nsIXREDirProvider.idl",
 ]
 
@@ -35,7 +34,7 @@ EXPORTS.mozilla += [
 ]
 
 UNIFIED_SOURCES += [
-    "nsNativeAppSupportUnix.cpp",
+    "nsNativeAppSupport.cpp",
 ]
 CXXFLAGS += CONFIG["MOZ_X11_SM_CFLAGS"]
 
@@ -74,7 +73,6 @@ UNIFIED_SOURCES += [
     "GeckoArgs.cpp",
     "InstallHash.cpp",
     "nsConsoleWriter.cpp",
-    "nsNativeAppSupportBase.cpp",
     "nsSigHandlers.cpp",
     "nsXREDirProvider.cpp",
 ]
@@ -187,7 +185,7 @@ if CONFIG["DMG_INSTALL_HELPER_DEBUG"]:
     DEFINES["DMG_INSTALL_HELPER_DEBUG"] = 1
 
 SOURCE_HEADERS += [
-    "nsNativeAppSupportBase.h",
+    "nsNativeAppSupport.h",
     "nsSigHandlers.h",
     "nsXREDirProvider.h",
     "ProfileReset.h",

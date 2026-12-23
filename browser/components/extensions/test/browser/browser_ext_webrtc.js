@@ -5,9 +5,7 @@ const { PermissionTestUtils } = ChromeUtils.importESModule(
 );
 
 add_setup(async function () {
-  // media.navigator.streams.fake avoids needing a real microphone, and is what
-  // makes WebRTCParent.checkOSPermission skip the macOS camera/microphone
-  // authorization check, which can never succeed in automation.
+  // Fake media devices avoid needing a physical microphone.
   await SpecialPowers.pushPrefEnv({
     set: [
       ["media.navigator.permission.fake", true],

@@ -15,7 +15,6 @@
 #include "nsIFile.h"
 #include "nsIFileProtocolHandler.h"
 #include "nsISocketProvider.h"
-#include "nsNamedPipeIOLayer.h"
 #include "nsNetCID.h"
 #include "nsString.h"
 #include "nsThreadUtils.h"
@@ -157,10 +156,6 @@ class nsSOCKSSocketInfo : public nsIDNSListener {
     strcpy(aProxyAddr->local.path, path.get());
 
     return NS_OK;
-  }
-
-  bool SetupNamedPipeLayer(PRFileDesc* fd) {
-    return false;
   }
 
  private:
@@ -531,12 +526,6 @@ void nsSOCKSSocketInfo::FixupAddressFamily(PRFileDesc* fd, NetAddr* proxy) {
     // mDestinationFamily should not be updated
     return;
   }
-  // There's no PR_NSPR_IO_LAYER required when using named pipe,
-  // we simply ignore the TCP family here.
-  if (SetupNamedPipeLayer(fd)) {
-    return;
-  }
-
   // Get an OS native handle from a specified FileDesc
   PROsfd osfd = PR_FileDesc2NativeHandle(fd);
   if (osfd == -1) {

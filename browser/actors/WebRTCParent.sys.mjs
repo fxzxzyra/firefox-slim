@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
-
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -11,13 +9,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   SitePermissions: "resource:///modules/SitePermissions.sys.mjs",
   webrtcUI: "resource:///modules/webrtcUI.sys.mjs",
 });
-
-XPCOMUtils.defineLazyServiceGetter(
-  lazy,
-  "OSPermissions",
-  "@mozilla.org/ospermissionrequest;1",
-  Ci.nsIOSPermissionRequest
-);
 
 export class WebRTCParent extends JSWindowActorParent {
   didDestroy() {
@@ -155,93 +146,6 @@ export class WebRTCParent extends JSWindowActorParent {
       callID: aRequest.callID,
       windowID: aRequest.windowID,
     });
-  }
-
-  //
-  // Deny the request because the browser does not have access to the
-  // camera or microphone due to OS security restrictions. The user may
-  // have granted camera/microphone access to the site, but not have
-  // allowed the browser access in OS settings.
-  //
-  denyRequestNoPermission(aRequest) {
-    this.sendAsyncMessage("webrtc:Deny", {
-      callID: aRequest.callID,
-      windowID: aRequest.windowID,
-      noOSPermission: true,
-    });
-  }
-
-  //
-  // Check if we have permission to access the camera or screen-sharing and/or
-  // microphone at the OS level. Triggers a request to access the device if access
-  // is needed and the permission state has not yet been determined.
-  //
-  async checkOSPermission(camNeeded, micNeeded, scrNeeded) {
-    // Don't trigger OS permission requests for fake devices. Fake devices don't
-    // require OS permission and the dialogs are problematic in automated testing
-    // (where fake devices are used) because they require user interaction.
-    if (
-      !scrNeeded &&
-      Services.prefs.getBoolPref("media.navigator.streams.fake", false)
-    ) {
-      return true;
-    }
-    let camStatus = {},
-      micStatus = {};
-    if (camNeeded || micNeeded) {
-      lazy.OSPermissions.getMediaCapturePermissionState(camStatus, micStatus);
-    }
-    if (camNeeded) {
-      let camPermission = camStatus.value;
-      let camAccessible = await this.checkAndGetOSPermission(
-        camPermission,
-        lazy.OSPermissions.requestVideoCapturePermission
-      );
-      if (!camAccessible) {
-        return false;
-      }
-    }
-    if (micNeeded) {
-      let micPermission = micStatus.value;
-      let micAccessible = await this.checkAndGetOSPermission(
-        micPermission,
-        lazy.OSPermissions.requestAudioCapturePermission
-      );
-      if (!micAccessible) {
-        return false;
-      }
-    }
-    let scrStatus = {};
-    if (scrNeeded) {
-      lazy.OSPermissions.getScreenCapturePermissionState(scrStatus);
-      if (scrStatus.value == lazy.OSPermissions.PERMISSION_STATE_DENIED) {
-        lazy.OSPermissions.maybeRequestScreenCapturePermission();
-        return false;
-      }
-    }
-    return true;
-  }
-
-  //
-  // Given a device's permission, return true if the device is accessible. If
-  // the device's permission is not yet determined, request access to the device.
-  // |requestPermissionFunc| must return a promise that resolves with true
-  // if the device is accessible and false otherwise.
-  //
-  async checkAndGetOSPermission(devicePermission, requestPermissionFunc) {
-    if (
-      devicePermission == lazy.OSPermissions.PERMISSION_STATE_DENIED ||
-      devicePermission == lazy.OSPermissions.PERMISSION_STATE_RESTRICTED
-    ) {
-      return false;
-    }
-    if (devicePermission == lazy.OSPermissions.PERMISSION_STATE_NOTDETERMINED) {
-      let deviceAllowed = await requestPermissionFunc();
-      if (!deviceAllowed) {
-        return false;
-      }
-    }
-    return true;
   }
 
   stopRecording(aOuterWindowId, aMediaSource, aRawId) {
@@ -464,15 +368,7 @@ export class WebRTCParent extends JSWindowActorParent {
         microphone.rawId
       );
     }
-    this.checkOSPermission(!!camera, !!microphone, false).then(
-      havePermission => {
-        if (havePermission) {
-          this.sendAsyncMessage("webrtc:Allow", { callID, windowID, devices });
-        } else {
-          this.denyRequestNoPermission(aRequest);
-        }
-      }
-    );
+    this.sendAsyncMessage("webrtc:Allow", { callID, windowID, devices });
     return true;
   }
 }
@@ -1010,23 +906,6 @@ function prompt(aActor, aBrowser, aRequest) {
                 ? "webrtc-share-screen-warning"
                 : "webrtc-share-browser-warning";
             doc.l10n.setAttributes(warning, warnId);
-
-            // On Catalina, we don't want to blow our chance to show the
-            // OS-level helper prompt to enable screen recording if the user
-            // intends to reject anyway. OTOH showing it when they click Allow
-            // is too late. A happy middle is to show it when the user makes a
-            // choice in the picker. This already happens implicitly if the
-            // user chooses "Entire desktop", as a side-effect of our preview,
-            // we just need to also do it if they choose "Firefox". These are
-            // the lone two options when permission is absent on Catalina.
-            // Ironically, these are the two sources marked "scary" from a
-            // web-sharing perspective, which is why this code resides here.
-            // A restart doesn't appear to be necessary in spite of OS wording.
-            let scrStatus = {};
-            lazy.OSPermissions.getScreenCapturePermissionState(scrStatus);
-            if (scrStatus.value == lazy.OSPermissions.PERMISSION_STATE_DENIED) {
-              lazy.OSPermissions.maybeRequestScreenCapturePermission();
-            }
           }
 
           let perms = Services.perms;
@@ -1225,19 +1104,6 @@ function prompt(aActor, aBrowser, aRequest) {
 
         if (!allowedDevices.length) {
           aActor.denyRequest(aRequest);
-          return;
-        }
-
-        const camNeeded = reqVideoInput === "Camera";
-        const micNeeded = !!reqAudioInput;
-        const scrNeeded = reqVideoInput === "Screen";
-        const havePermission = await aActor.checkOSPermission(
-          camNeeded,
-          micNeeded,
-          scrNeeded
-        );
-        if (!havePermission) {
-          aActor.denyRequestNoPermission(aRequest);
           return;
         }
 

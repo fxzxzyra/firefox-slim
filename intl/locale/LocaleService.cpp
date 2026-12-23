@@ -344,10 +344,10 @@ static bool GetGREFileContents(const char* aFilePath, nsCString* aOutString) {
   }
 
   // If we didn't have an omnijar (i.e. we're running a non-packaged
-  // build), then look in the GRE directory.
+  // build), then look in the resource directory.
   nsCOMPtr<nsIFile> path;
   if (NS_FAILED(nsDirectoryService::gService->Get(
-          NS_GRE_DIR, NS_GET_IID(nsIFile), getter_AddRefs(path)))) {
+          XRE_APP_RESOURCE_DIR, NS_GET_IID(nsIFile), getter_AddRefs(path)))) {
     return false;
   }
 

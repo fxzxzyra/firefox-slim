@@ -28,15 +28,6 @@ add_task(async function test_helperapp() {
 
   // Say it's us:
   let selfFile = Services.dirsvc.get("XREExeF", Ci.nsIFile);
-  // Make sure it's the .app
-  if (AppConstants.platform == "macosx") {
-    while (
-      !selfFile.leafName.endsWith(".app") &&
-      !selfFile.leafName.endsWith(".app/")
-    ) {
-      selfFile = selfFile.parent;
-    }
-  }
   let selfHandlerApp = Cc[
     "@mozilla.org/uriloader/local-handler-app;1"
   ].createInstance(Ci.nsILocalHandlerApp);

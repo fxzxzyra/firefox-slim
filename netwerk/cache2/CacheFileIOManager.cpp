@@ -4232,16 +4232,13 @@ nsresult CacheFileIOManager::DispatchPurgeTask(
   rv = cacheDir->GetParent(getter_AddRefs(profileDir));
   NS_ENSURE_SUCCESS(rv, rv);
 
-  nsCOMPtr<nsIFile> lf;
-  rv = XRE_GetBinaryPath(getter_AddRefs(lf));
-  NS_ENSURE_SUCCESS(rv, rv);
-
   nsAutoCString path;
   rv = profileDir->GetNativePath(path);
   NS_ENSURE_SUCCESS(rv, rv);
 
   nsCOMPtr<nsIBackgroundTasksRunner> runner =
-      do_GetService("@mozilla.org/backgroundtasksrunner;1");
+      do_GetService("@mozilla.org/backgroundtasksrunner;1", &rv);
+  NS_ENSURE_SUCCESS(rv, rv);
 
   return runner->RemoveDirectoryInDetachedProcess(
       path, aCacheDirName, aSecondsToWait, aPurgeExtension, "HttpCache"_ns);

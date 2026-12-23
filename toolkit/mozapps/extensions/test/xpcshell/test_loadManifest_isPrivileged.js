@@ -30,12 +30,6 @@ Services.prefs.setIntPref(
   // test the combination (isSystem && !isBuiltin) in test_system_location.
   AddonManager.SCOPE_PROFILE | AddonManager.SCOPE_APPLICATION
 );
-// test_builtin_system_location tests the (isSystem && isBuiltin) combination
-// (i.e. KEY_APP_SYSTEM_DEFAULTS). That location only exists if this directory
-// is found:
-const distroDir = FileUtils.getDir("ProfD", ["sysfeatures"]);
-distroDir.create(Ci.nsIFile.DIRECTORY_TYPE, FileUtils.PERMS_DIRECTORY);
-registerDirectory("XREAppFeat", distroDir);
 
 function getInstallLocation({
   isBuiltin = false,

@@ -1,6 +1,6 @@
 [DEFAULT]
 subsuite = "media"
-tags = "media-engine-compatible media-gpu"
+tags = "media-gpu"
 prefs = ["media.hevc.enabled=1"] # for test_MediaSource_hevc_mp4
 support-files = [
   "mediasource.js",
@@ -258,7 +258,6 @@ support-files = [
 ["test_FrameSelection.html"]
 skip-if = [
   "os == 'android'", # bug 1341519, bug 1401090
-  "os == 'win' && wmfme", # bug 1341519 - WMFME intermittently stalls seeks with multi-resolution MSE content
 ]
 
 ["test_HaveMetadataUnbufferedSeek.html"]

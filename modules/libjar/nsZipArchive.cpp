@@ -931,12 +931,12 @@ nsZipArchive::nsZipArchive(nsZipHandle* aZipHandle, PRFileDesc* aFd,
       mUseZipLog = true;
 
       zipLog.Init(env);
-      // We only log accesses in jar/zip archives within the NS_GRE_DIR
-      // and/or the APK on Android. For the former, we log the archive path
-      // relative to NS_GRE_DIR, and for the latter, the nested-archive
-      // path within the APK. This makes the path match the path of the
-      // archives relative to the packaged dist/$APP_NAME directory in a
-      // build.
+      // We only log accesses in jar/zip archives within the
+      // XRE_APP_RESOURCE_DIR and/or the APK on Android. For the former, we log
+      // the archive path relative to XRE_APP_RESOURCE_DIR, and for the latter,
+      // the nested-archive path within the APK. This makes the path match the
+      // path of the archives relative to the packaged dist/$APP_NAME directory
+      // in a build.
       if (aZipHandle->mFile.IsZip()) {
         // Nested archive, likely omni.ja in APK.
         aZipHandle->mFile.GetPath(mURI);
@@ -947,10 +947,11 @@ nsZipArchive::nsZipArchive(nsZipHandle* aZipHandle, PRFileDesc* aFd,
         // the APK, and we don't care to log that one, so we just skip
         // when the directory service is not initialized.
         nsCOMPtr<nsIFile> dir = aZipHandle->mFile.GetBaseFile();
-        nsCOMPtr<nsIFile> gre_dir;
+        nsCOMPtr<nsIFile> resourceDir;
         nsAutoCString path;
         if (NS_SUCCEEDED(nsDirectoryService::gService->Get(
-                NS_GRE_DIR, NS_GET_IID(nsIFile), getter_AddRefs(gre_dir)))) {
+                XRE_APP_RESOURCE_DIR, NS_GET_IID(nsIFile),
+                getter_AddRefs(resourceDir)))) {
           nsAutoCString leaf;
           nsCOMPtr<nsIFile> parent;
           while (NS_SUCCEEDED(dir->GetNativeLeafName(leaf)) &&
@@ -964,7 +965,7 @@ nsZipArchive::nsZipArchive(nsZipHandle* aZipHandle, PRFileDesc* aFd,
             }
             path.Insert(leaf, 0);
             bool equals;
-            if (NS_SUCCEEDED(dir->Equals(gre_dir, &equals)) && equals) {
+            if (NS_SUCCEEDED(dir->Equals(resourceDir, &equals)) && equals) {
               mURI.Assign(path);
               break;
             }

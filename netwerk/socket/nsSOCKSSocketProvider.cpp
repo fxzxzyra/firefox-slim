@@ -7,7 +7,6 @@
 
 #include "nsCOMPtr.h"
 #include "nsError.h"
-#include "nsNamedPipeIOLayer.h"
 #include "nsSOCKSIOLayer.h"
 
 using mozilla::OriginAttributes;

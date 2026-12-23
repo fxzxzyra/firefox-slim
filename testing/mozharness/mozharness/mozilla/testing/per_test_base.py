@@ -365,13 +365,6 @@ class SingleTestMixin:
         mozinfo.update({
             "swgl": "gfx.webrender.software=true" in self.config.get("extra_prefs", [])
         })
-        mozinfo.update({
-            "wmfme": "media-engine-compatible" in self.config.get("test_tags", [])
-        })
-        mozinfo.update({
-            "emewmf": "media.wmf.media-engine.enabled=2"
-            in self.config.get("extra_prefs", [])
-        })
         mozinfo.update({"mda_gpu": "media-gpu" in self.config.get("test_tags", [])})
         mozinfo.update({
             "nogpu": "layers.gpu-process.enabled=false"

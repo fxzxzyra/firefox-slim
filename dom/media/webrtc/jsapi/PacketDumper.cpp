@@ -4,9 +4,14 @@
 
 #include "jsapi/PacketDumper.h"
 
+#include <string.h>
+
+#include <memory>
+#include <utility>
+
 #include "jsapi/PeerConnectionImpl.h"
-#include "mozilla/media/MediaUtils.h"  // NewRunnableFrom
-#include "nsThreadUtils.h"             // NS_DispatchToMainThread
+#include "nsTArray.h"
+#include "nsThreadUtils.h"  // NS_DispatchToMainThread
 
 namespace mozilla {
 
@@ -36,18 +41,19 @@ void PacketDumper::Dump(size_t aLevel, dom::mozPacketDumpType aType,
   auto ownedPacket = std::make_unique<uint8_t[]>(aSize);
   memcpy(ownedPacket.get(), aData, aSize);
 
-  RefPtr<Runnable> dumpRunnable = media::NewRunnableFrom(std::bind(
-      [this, self = RefPtr<PacketDumper>(this), aLevel, aType, aSending,
-       aSize](UniquePtr<uint8_t[]>& aPacket) -> nsresult {
+  RefPtr<Runnable> dumpRunnable = NS_NewRunnableFunction(
+      "PacketDumper::Dump",
+      [this, self = RefPtr<PacketDumper>(this), aLevel, aType, aSending, aSize,
+       packet = std::move(ownedPacket)]() mutable {
         // Check again; packet dump might have been disabled since the dispatch
         if (!ShouldDumpPacket(aLevel, aType, aSending)) {
-          return NS_OK;
+          return;
         }
 
         PeerConnectionWrapper pcw(mPcHandle);
         RefPtr<PeerConnectionImpl> pc = pcw.impl();
         if (!pc) {
-          return NS_OK;
+          return;
         }
 
         if (!aSending && (aType == dom::mozPacketDumpType::Rtcp ||
@@ -63,16 +69,13 @@ void PacketDumper::Dump(size_t aLevel, dom::mozPacketDumpType aType,
             }
           }
           for (size_t level : dumpLevels) {
-            pc->DumpPacket_m(level, aType, aSending, aPacket, aSize);
+            pc->DumpPacket_m(level, aType, aSending, packet, aSize);
           }
-          return NS_OK;
+          return;
         }
 
-        pc->DumpPacket_m(aLevel, aType, aSending, aPacket, aSize);
-
-        return NS_OK;
-      },
-      std::move(ownedPacket)));
+        pc->DumpPacket_m(aLevel, aType, aSending, packet, aSize);
+      });
 
   NS_DispatchToMainThread(dumpRunnable);
 }

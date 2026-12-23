@@ -313,7 +313,8 @@ nsDirectoryService::GetFile(const char* aProp, bool* aPersistent,
 
   // Gecko files follow the loaded runtime, independently of the executable.
   else if (inAtom == nsGkAtoms::DirectoryService_GRE_Directory ||
-           inAtom == nsGkAtoms::DirectoryService_GRE_BinDirectory) {
+           inAtom == nsGkAtoms::DirectoryService_GRE_BinDirectory ||
+           !strcmp(aProp, XRE_ADDON_APP_DIR)) {
     rv = XRE_GetRuntimeDirectory(getter_AddRefs(localFile));
   } else if (!strcmp(aProp, XRE_APP_LIBEXEC_DIR)) {
     rv = XRE_GetLibExecDirectory(getter_AddRefs(localFile));

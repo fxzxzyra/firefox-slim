@@ -15,6 +15,7 @@
 #include "mozilla/Monitor.h"
 #include "mozilla/ProfilerLabels.h"
 #include "mozilla/ProfilerMarkers.h"
+#include "mozilla/StaticPtr.h"
 #include "mozilla/gfx/Point.h"  // for IntSize
 #include "mozilla/ipc/Endpoint.h"
 #include "mozilla/ipc/MessageChannel.h"  // for MessageChannel, etc
@@ -27,7 +28,6 @@
 #include "mozilla/layers/RemoteTextureMap.h"
 #include "mozilla/layers/TextureHost.h"
 #include "mozilla/layers/TextureHostOGL.h"  // for TextureHostOGL
-#include "mozilla/media/MediaSystemResourceManagerParent.h"  // for MediaSystemResourceManagerParent
 #include "mozilla/mozalloc.h"        // for operator new, etc
 #include "nsDebug.h"                 // for NS_ASSERTION, etc
 #include "nsISupportsImpl.h"         // for ImageBridgeParent::Release, etc
@@ -41,7 +41,6 @@ namespace layers {
 
 using namespace mozilla::ipc;
 using namespace mozilla::gfx;
-using namespace mozilla::media;
 
 MOZ_RUNINIT ImageBridgeParent::ImageBridgeMap ImageBridgeParent::sImageBridges;
 
@@ -334,18 +333,6 @@ already_AddRefed<PTextureParent> ImageBridgeParent::AllocPTextureParent(
   return TextureHost::CreateIPDLActor(this, aSharedData, std::move(aReadLock),
                                       aLayersBackend, aFlags, mContentId,
                                       aSerial, aExternalImageId);
-}
-
-PMediaSystemResourceManagerParent*
-ImageBridgeParent::AllocPMediaSystemResourceManagerParent() {
-  return new mozilla::media::MediaSystemResourceManagerParent();
-}
-
-bool ImageBridgeParent::DeallocPMediaSystemResourceManagerParent(
-    PMediaSystemResourceManagerParent* aActor) {
-  MOZ_RELEASE_ASSERT(aActor);
-  delete static_cast<mozilla::media::MediaSystemResourceManagerParent*>(aActor);
-  return true;
 }
 
 void ImageBridgeParent::SendAsyncMessage(

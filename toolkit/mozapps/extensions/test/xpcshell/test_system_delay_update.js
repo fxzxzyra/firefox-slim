@@ -24,7 +24,6 @@ const NORMAL_ID = "system1@tests.mozilla.org";
 
 const distroDir = FileUtils.getDir("ProfD", ["sysfeatures"]);
 distroDir.create(Ci.nsIFile.DIRECTORY_TYPE, FileUtils.PERMS_DIRECTORY);
-registerDirectory("XREAppFeat", distroDir);
 
 registerCleanupFunction(() => {
   distroDir.remove(true);

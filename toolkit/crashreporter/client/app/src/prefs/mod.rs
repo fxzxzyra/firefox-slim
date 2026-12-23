@@ -51,14 +51,14 @@ pub struct Prefs {
 }
 
 impl Prefs {
-    /// Update prefs from the given application directory.
+    /// Update prefs from the given resource directory.
     ///
     /// This will load files from known defaults directories. On Linux, this includes system
-    /// directories as well (not under `app_dir`).
-    pub fn update_from_app_dir(&mut self, app_dir: &Path) -> &mut Self {
+    /// directories as well (not under `resource_dir`).
+    pub fn update_from_resource_dir(&mut self, resource_dir: &Path) -> &mut Self {
         let prefs_files = [
-            app_dir.join("defaults/pref"),
-            app_dir.join("defaults/preferences"),
+            resource_dir.join("defaults/pref"),
+            resource_dir.join("browser/defaults/preferences"),
             // On linux, there is a sysconf directory to check.
             //
             // System-scoped directories have priority over install-scoped, so they come later in
@@ -298,21 +298,23 @@ mod test {
 
     #[test]
     fn directories() {
-        for default_dir in ["pref", "preferences"] {
+        for default_dir in ["defaults/pref", "browser/defaults/preferences"] {
             let files = MockFiles::new();
             files
                 .add_dir("app_dir")
                 .add_dir("app_dir/defaults")
-                .add_dir(format!("app_dir/defaults/{default_dir}"))
-                .add_file(format!("app_dir/defaults/{default_dir}/prefs.js"), "");
+                .add_dir("app_dir/browser")
+                .add_dir("app_dir/browser/defaults")
+                .add_dir(format!("app_dir/{default_dir}"))
+                .add_file(format!("app_dir/{default_dir}/prefs.js"), "");
             let prefs = mock::builder().set(MockFS, files).run(|| {
                 let mut prefs = Prefs::default();
-                prefs.update_from_app_dir(Path::new("app_dir"));
+                prefs.update_from_resource_dir(Path::new("app_dir"));
                 prefs
             });
             assert_eq!(
                 prefs.paths,
-                [format!("app_dir/defaults/{default_dir}/prefs.js").into()]
+                [format!("app_dir/{default_dir}/prefs.js").into()]
             );
         }
     }
@@ -327,15 +329,17 @@ mod test {
             .add_dir("app_dir")
             .add_dir("app_dir/defaults")
             .add_dir("app_dir/defaults/pref")
-            .add_dir("app_dir/defaults/preferences")
-            .add_file("app_dir/defaults/preferences/c_pref.js", "")
+            .add_dir("app_dir/browser")
+            .add_dir("app_dir/browser/defaults")
+            .add_dir("app_dir/browser/defaults/preferences")
+            .add_file("app_dir/browser/defaults/preferences/c_pref.js", "")
             .add_file("app_dir/defaults/pref/a_notjs.ts", "")
             .add_file("app_dir/defaults/pref/b_pref.js", "")
             .add_file("app_dir/defaults/pref/c_pref.js", "");
         let prefs = mock::builder().set(MockFS, files).run(|| {
             let mut prefs = Prefs::default();
             prefs
-                .update_from_app_dir(Path::new("app_dir"))
+                .update_from_resource_dir(Path::new("app_dir"))
                 .update_from_profile_dir(Path::new("profile_dir"));
             prefs
         });
@@ -344,7 +348,7 @@ mod test {
             [
                 "app_dir/defaults/pref/c_pref.js".into(),
                 "app_dir/defaults/pref/b_pref.js".into(),
-                "app_dir/defaults/preferences/c_pref.js".into(),
+                "app_dir/browser/defaults/preferences/c_pref.js".into(),
                 "profile_dir/prefs.js".into(),
                 "profile_dir/user.js".into(),
             ]
@@ -384,7 +388,7 @@ mod test {
                 .run(|| {
                     let mut prefs = Prefs::default();
                     prefs
-                        .update_from_app_dir(Path::new("app_dir"))
+                        .update_from_resource_dir(Path::new("app_dir"))
                         .update_from_profile_dir(Path::new("profile_dir"));
                     prefs
                 });

@@ -3991,6 +3991,7 @@ def application_install_paths(prefix, libdir, app_name):
         helpers_from_library=relpath(helpers, library),
         bin_from_helpers=relpath(join(prefix[0], "bin"), helpers),
         data_from_library=relpath(join(prefix[0], "share", app_name), library),
+        data_from_helpers=relpath(join(prefix[0], "share", app_name), helpers),
     )
 
 
@@ -3999,6 +4000,7 @@ set_config(
     "MOZ_APP_LIBDIR_FROM_LIBEXEC", application_install_paths.library_from_helpers
 )
 set_config("MOZ_APP_BINDIR_FROM_LIBEXEC", application_install_paths.bin_from_helpers)
+set_config("MOZ_APP_DATADIR_FROM_LIBEXEC", application_install_paths.data_from_helpers)
 set_define(
     "MOZ_APP_LIBDIR_FROM_BINDIR",
     depends(application_install_paths)(lambda p: f'"{p.library_from_bin}"'),

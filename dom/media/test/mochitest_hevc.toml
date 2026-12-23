@@ -1,10 +1,3 @@
-# This file lists tests which are compatible for testing Windows Media
-# Foundation media engine playback. These tests would still be testing on
-# different platforms, but we will use these tests to do additional testing on
-# Windows to test the media engine playback.
-
-# --------------------------------------------------------------------------
-
 # Media tests should be backend independent, i.e., not conditioned on ogg,
 # wave etc. (The only exception is the can_play_type tests, which
 # necessarily depend on the backend(s) configured.) As far as possible, each
@@ -30,7 +23,7 @@
 
 [DEFAULT]
 subsuite = "media"
-tags = "media-engine-compatible media-gpu"
+tags = "media-gpu"
 prefs = ["media.hevc.enabled=1"] # for test_hevc_playback
 support-files = [
   "16bit_wave_extrametadata.wav",
@@ -858,9 +851,6 @@ scheme = "https"
 ["test_load_source_empty_type.html"]
 
 ["test_loop.html"]
-skip-if = [
-  "wmfme", # Bug 1781539
-]
 
 ["test_looping_eventsOrder.html"]
 
@@ -874,10 +864,6 @@ scheme = "https"
 ["test_metadata.html"]
 
 ["test_mozHasAudio.html"]
-skip-if = [
-  "os == 'win' && os_version == '11.26100' && arch == 'x86_64' && debug && wmfme && verify-standalone",
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && debug && wmfme && verify-standalone",
-]
 
 ["test_mp3_with_multiple_ID3v2.html"]
 

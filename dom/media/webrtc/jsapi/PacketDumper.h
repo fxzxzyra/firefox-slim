@@ -5,8 +5,13 @@
 #ifndef PACKET_DUMPER_H_
 #define PACKET_DUMPER_H_
 
+#include <stddef.h>
+
+#include <string>
 #include <vector>
 
+#include "mozilla/Atomics.h"
+#include "mozilla/Mutex.h"
 #include "mozilla/RefPtr.h"
 #include "mozilla/dom/RTCPeerConnectionBinding.h"
 #include "nsISupportsImpl.h"

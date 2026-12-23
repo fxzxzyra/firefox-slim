@@ -18,7 +18,6 @@ const systemDefaults = FileUtils.getDir("ProfD", [
   "features",
 ]);
 systemDefaults.create(Ci.nsIFile.DIRECTORY_TYPE, FileUtils.PERMS_DIRECTORY);
-registerDirectory("XREAppFeat", systemDefaults);
 
 AddonTestUtils.usePrivilegedSignatures = () => "system";
 

@@ -195,7 +195,6 @@ class ManifestTokens:
         _condprof: Token = self.add(Token(t_type=t_variant, value="condprof"))
         _e10s: Token = self.add(Token(t_type=t_variant, value="e10s"))
         _emesigned: Token = self.add(Token(t_type=t_variant, value="emesigned"))
-        _emewmf: Token = self.add(Token(t_type=t_variant, value="emewmf"))
         _fission: Token = self.add(Token(t_type=t_variant, value="fission"))
         # fission-high-value -- not used in any manifests
         _headless: Token = self.add(Token(t_type=t_variant, value="headless"))
@@ -217,7 +216,6 @@ class ManifestTokens:
         _swgl: Token = self.add(Token(t_type=t_variant, value="swgl"))
         _trainhop: Token = self.add(Token(t_type=t_variant, value="trainhop"))
         _vertical_tab: Token = self.add(Token(t_type=t_variant, value="vertical_tab"))
-        _wmfme: Token = self.add(Token(t_type=t_variant, value="wmfme"))
         _xorigin: Token = self.add(Token(t_type=t_variant, value="xorigin"))
 
         # other flags

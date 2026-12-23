@@ -102,13 +102,9 @@ struct BootstrapConfig;
 #define XRE_APP_DISTRIBUTION_DIR "XREAppDist"
 
 /**
- * A directory service key which specifies the location for system add-ons.
- */
-#define XRE_APP_FEATURES_DIR "XREAppFeat"
-
-/**
- * A directory service key which specifies the location for app dir add-ons.
- * Should be a synonym for XCurProcD everywhere except in tests.
+ * The base directory for application-scoped extension packages.
+ * Packages are located under the loaded Gecko runtime, independently of the
+ * main executable and helper directories.
  */
 #define XRE_ADDON_APP_DIR "XREAddonAppDir"
 

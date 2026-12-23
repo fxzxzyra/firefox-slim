@@ -156,6 +156,7 @@ make-sourcestamp-file::
 	$(call py_action,make_sourcestamp_file,--output $(MOZ_SOURCESTAMP_FILE) --buildid-header $(DEPTH)/buildid.h $(if $(MOZ_INCLUDE_SOURCE_INFO),--source-repo-header $(DEPTH)/source-repo.h))
 
 INSTALL_DATA_DIRS = defaults distribution fonts dictionaries hyphenation res contentaccessible localization browser/localization browser/defaults browser/chrome/icons
+INSTALL_DATA_FILES = $(OMNIJAR_NAME) browser/$(OMNIJAR_NAME) application.ini platform.ini chrome.manifest browser/chrome.manifest greprefs.js default.locale jogfile.json interesting_serverknobs.json
 INSTALL_HELPER_PROGRAMS = gfxtest pingsender $(MOZ_CHILD_PROCESS_NAME)
 ifdef MOZ_CRASHREPORTER
 INSTALL_HELPER_PROGRAMS += crashreporter crashhelper
@@ -167,7 +168,8 @@ install:: prepare-package
 	(cd $(DIST)/$(MOZ_PKG_DIR) && $(TAR) \
 	  --exclude='./$(MOZ_APP_NAME)' --exclude='./$(MOZ_APP_NAME)-bin' \
 	  $(foreach file,$(INSTALL_HELPER_PROGRAMS),--exclude='./$(file)') \
-	  $(foreach dir,$(INSTALL_DATA_DIRS),--exclude='./$(dir)') $(TAR_CREATE_FLAGS) - .) | \
+	  $(foreach dir,$(INSTALL_DATA_DIRS),--exclude='./$(dir)') \
+	  $(foreach file,$(INSTALL_DATA_FILES),--exclude='./$(file)') $(TAR_CREATE_FLAGS) - .) | \
 	  (cd "$(DESTDIR)$(installdir)" && tar -xf -)
 	install -Dm755 "$(DIST)/$(MOZ_PKG_DIR)/$(INSTALL_MAIN_PROGRAM)" "$(DESTDIR)$(bindir)/$(MOZ_APP_NAME)"
 	set -e; for program in $(INSTALL_HELPER_PROGRAMS); do \
@@ -179,6 +181,11 @@ install:: prepare-package
 	  if test -d "$(DIST)/$(MOZ_PKG_DIR)/$${dir}"; then \
 	    install -d "$(DESTDIR)$(datadir)/$(MOZ_APP_NAME)/$${dir}"; \
 	    cp -a "$(DIST)/$(MOZ_PKG_DIR)/$${dir}/." "$(DESTDIR)$(datadir)/$(MOZ_APP_NAME)/$${dir}/"; \
+	  fi; \
+	done
+	set -e; for file in $(INSTALL_DATA_FILES); do \
+	  if test -f "$(DIST)/$(MOZ_PKG_DIR)/$${file}"; then \
+	    install -Dm644 "$(DIST)/$(MOZ_PKG_DIR)/$${file}" "$(DESTDIR)$(datadir)/$(MOZ_APP_NAME)/$${file}"; \
 	  fi; \
 	done
 	install -Dm644 "$(topsrcdir)/build-aux/org.mozilla.firefox.desktop" "$(DESTDIR)$(datadir)/applications/org.mozilla.firefox.desktop"

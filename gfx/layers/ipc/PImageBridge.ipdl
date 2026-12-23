@@ -6,7 +6,6 @@ include LayersSurfaces;
 include LayersMessages;
 include protocol PTexture;
 include ProtocolTypes;
-include protocol PMediaSystemResourceManager;
 
 include "mozilla/GfxMessageUtils.h";
 include "mozilla/layers/LayersMessageUtils.h";
@@ -29,7 +28,6 @@ namespace layers {
 sync protocol PImageBridge
 {
   manages PTexture;
-  manages PMediaSystemResourceManager;
 
 child:
   async ParentAsyncMessages(AsyncParentMessageData[] aMessages);
@@ -52,7 +50,6 @@ parent:
   async WillClose();
 
   async PTexture(SurfaceDescriptor aSharedData, ReadLockDescriptor aReadLock, LayersBackend aBackend, TextureFlags aTextureFlags, uint64_t aSerial, MaybeExternalImageId aExternalImageId);
-  async PMediaSystemResourceManager();
 
   sync NewCompositable(CompositableHandle aHandle, TextureInfo aInfo);
   async ReleaseCompositable(CompositableHandle aHandle);

@@ -34,7 +34,6 @@
 #include "mozilla/BasePrincipal.h"
 #include "mozilla/CycleCollectedJSContext.h"
 #include "mozilla/DisplayPortUtils.h"
-#include "mozilla/Hal.h"
 #include "mozilla/InputTaskManager.h"
 #include "mozilla/Logging.h"
 #include "mozilla/PendingFullscreenEvent.h"
@@ -54,7 +53,6 @@
 #include "mozilla/dom/AnimationTimelinesController.h"
 #include "mozilla/dom/BrowserChild.h"
 #include "mozilla/dom/CallbackDebuggerNotification.h"
-#include "mozilla/dom/ContentChild.h"
 #include "mozilla/dom/Document.h"
 #include "mozilla/dom/DocumentInlines.h"
 #include "mozilla/dom/DocumentTimeline.h"
@@ -791,20 +789,6 @@ class VsyncRefreshDriverTimer : public RefreshDriverTimer {
     mProcessedVsync = true;
   }
 
-  hal::PerformanceHintSession* GetPerformanceHintSession() {
-    // The ContentChild creates/destroys the PerformanceHintSession in response
-    // to the process' priority being foregrounded/backgrounded. We can only use
-    // this session when using a single vsync source for the process, otherwise
-    // these threads may be performing work for multiple
-    // VsyncRefreshDriverTimers and we will misreport the work duration.
-    const ContentChild* contentChild = ContentChild::GetSingleton();
-    if (contentChild && mVsyncChild) {
-      return contentChild->PerformanceHintSession();
-    }
-
-    return nullptr;
-  }
-
   void TickRefreshDriver(VsyncId aId, TimeStamp aVsyncTimestamp) {
     MOZ_ASSERT(NS_IsMainThread());
 
@@ -812,15 +796,7 @@ class VsyncRefreshDriverTimer : public RefreshDriverTimer {
 
     TimeStamp tickStart = TimeStamp::Now();
 
-    const TimeDuration previousRate = mVsyncRate;
     const TimeDuration rate = GetTimerRate();
-
-    if (rate != previousRate) {
-      if (auto* const performanceHintSession = GetPerformanceHintSession()) {
-        performanceHintSession->UpdateTargetWorkDuration(
-            ContentChild::GetPerformanceHintTarget(rate));
-      }
-    }
 
     if (TimeDuration::FromMilliseconds(nsRefreshDriver::DefaultInterval()) >
         rate) {
@@ -851,10 +827,6 @@ class VsyncRefreshDriverTimer : public RefreshDriverTimer {
     RunRefreshDrivers(aId, aVsyncTimestamp);
 
     TimeStamp tickEnd = TimeStamp::Now();
-
-    if (auto* const performanceHintSession = GetPerformanceHintSession()) {
-      performanceHintSession->ReportActualWorkDuration(tickEnd - tickStart);
-    }
 
     // Re-read mLastTickStart in case there was a nested tick inside this
     // tick.

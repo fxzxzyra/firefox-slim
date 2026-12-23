@@ -35,64 +35,6 @@ bool HostnameInValue(const nsACString& aList, const nsCString& aHostName);
  */
 bool HostnameInPref(const char* aPrefList, const nsCString& aHostName);
 
-/* media::NewRunnableFrom() - Create a Runnable from a lambda.
- *
- * Passing variables (closures) to an async function is clunky with Runnable:
- *
- *   void Foo()
- *   {
- *     class FooRunnable : public Runnable
- *     {
- *     public:
- *       FooRunnable(const Bar &aBar) : mBar(aBar) {}
- *       NS_IMETHOD Run() override
- *       {
- *         // Use mBar
- *       }
- *     private:
- *       RefPtr<Bar> mBar;
- *     };
- *
- *     RefPtr<Bar> bar = new Bar();
- *     NS_DispatchToMainThread(new FooRunnable(bar);
- *   }
- *
- * It's worse with more variables. Lambdas have a leg up with variable capture:
- *
- *   void Foo()
- *   {
- *     RefPtr<Bar> bar = new Bar();
- *     NS_DispatchToMainThread(media::NewRunnableFrom([bar]() mutable {
- *       // use bar
- *     }));
- *   }
- *
- * Capture is by-copy by default, so the nsRefPtr 'bar' is safely copied for
- * access on the other thread (threadsafe refcounting in bar is assumed).
- *
- * The 'mutable' keyword is only needed for non-const access to bar.
- */
-
-template <typename OnRunType>
-class LambdaRunnable : public Runnable {
- public:
-  explicit LambdaRunnable(OnRunType&& aOnRun)
-      : Runnable("media::LambdaRunnable"), mOnRun(std::move(aOnRun)) {}
-
- private:
-  NS_IMETHODIMP
-  Run() override { return mOnRun(); }
-  OnRunType mOnRun;
-};
-
-template <typename OnRunType>
-already_AddRefed<LambdaRunnable<OnRunType>> NewRunnableFrom(
-    OnRunType&& aOnRun) {
-  typedef LambdaRunnable<OnRunType> LambdaType;
-  RefPtr<LambdaType> lambda = new LambdaType(std::forward<OnRunType>(aOnRun));
-  return lambda.forget();
-}
-
 /* media::Refcountable - Add threadsafe ref-counting to something that isn't.
  *
  * Often, reference counting is the most practical way to share an object with
