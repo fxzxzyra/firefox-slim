@@ -12,7 +12,6 @@ EXTRA_COMPONENTS += [
 ]
 
 EXTRA_JS_MODULES += [
-    "ExtensionBrowsingData.sys.mjs",
     "ExtensionControlledPopup.sys.mjs",
     "ExtensionPopups.sys.mjs",
 ]

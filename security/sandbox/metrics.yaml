@@ -66,21 +66,3 @@ sandbox:
     notification_emails:
       - bowen@mozilla.com
     expires: never
-
-  content_win32k_lockdown_state:
-    type: quantity
-    unit: lockdown state
-    lifetime: application
-    description: |
-      The current win32k.sys lockdown state.
-      Possible values are defined in the ContentWin32kLockdownState enum.
-      Reported even on non-Windows machines.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950398
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950398
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - bowen@mozilla.com
-    expires: never

@@ -4,6 +4,9 @@
 const { TelemetryEnvironment } = ChromeUtils.importESModule(
   "resource://gre/modules/TelemetryEnvironment.sys.mjs"
 );
+const { MockRegistrar } = ChromeUtils.importESModule(
+  "resource://testing-common/MockRegistrar.sys.mjs"
+);
 const { SearchService } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/search/SearchService.sys.mjs"
 );
@@ -319,6 +322,56 @@ add_task(
     );
   }
 );
+
+add_task(async function test_defaultBrowser_provider() {
+  let result;
+  let failure;
+  const cid = MockRegistrar.register("@mozilla.org/browser/shell-service;1", {
+    QueryInterface: ChromeUtils.generateQI(["nsIShellService"]),
+    isDefaultBrowser() {
+      return result;
+    },
+    isDefaultBrowserAsync(forAllTypes) {
+      Assert.ok(forAllTypes, "Query all browser associations");
+      if (failure == "throw") {
+        throw Components.Exception("Shell query failed", Cr.NS_ERROR_FAILURE);
+      }
+      if (failure == "reject") {
+        return Promise.reject(
+          Components.Exception("Shell query failed", Cr.NS_ERROR_FAILURE)
+        );
+      }
+      return Promise.resolve(result);
+    },
+  });
+
+  try {
+    for (const expected of [false, true]) {
+      result = expected;
+      Services.obs.notifyObservers(null, "sessionstore-windows-restored");
+      await TelemetryEnvironment.testIsDefaultBrowser();
+      Assert.equal(
+        TelemetryEnvironment.currentEnvironment.settings.isDefaultBrowser,
+        expected
+      );
+      Assert.equal(Glean.browser.defaultAtLaunch.testGetValue(), expected);
+    }
+
+    for (failure of ["throw", "reject"]) {
+      Services.obs.notifyObservers(null, "sessionstore-windows-restored");
+      await TelemetryEnvironment.testIsDefaultBrowser();
+      Assert.equal(
+        TelemetryEnvironment.currentEnvironment.settings.isDefaultBrowser,
+        null
+      );
+      Assert.equal(Glean.browser.defaultAtLaunch.testGetValue(), true);
+    }
+  } finally {
+    MockRegistrar.unregister(cid);
+    Services.obs.notifyObservers(null, "sessionstore-windows-restored");
+    await TelemetryEnvironment.testIsDefaultBrowser();
+  }
+});
 
 add_task(async function test_osstrings() {
   // First test that numbers in sysinfo properties are converted to string fields

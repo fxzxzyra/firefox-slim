@@ -11,46 +11,20 @@
 #include <unistd.h>
 #include "mozilla/Sprintf.h"
 
-#if defined(GP_OS_android)
-// Only the Android /proc/<pid>/maps scan needs these.
-#  define PATH_MAX_TOSTRING(x) #x
-#  define PATH_MAX_STRING(x) PATH_MAX_TOSTRING(x)
-#  include <fstream>
-#  include "platform.h"
-#endif
-
-#if defined(GP_OS_linux)
-#  include <sys/auxv.h>
-#endif
+#include <sys/auxv.h>
 
 #include <algorithm>
 #include <arpa/inet.h>
 #include <elf.h>
 #include <fcntl.h>
-#if defined(GP_OS_linux) || defined(GP_OS_android)
-#  include <features.h>
-#endif
+#include <features.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <vector>
 #include <optional>
 
-#if defined(GP_OS_linux) || defined(GP_OS_android) || defined(GP_OS_freebsd)
-#  include <link.h>  // dl_phdr_info, ElfW()
-#else
-#  error "Unexpected configuration"
-#endif
-
-#if defined(GP_OS_android)
-extern "C" MOZ_EXPORT __attribute__((weak)) int dl_iterate_phdr(
-    int (*callback)(struct dl_phdr_info* info, size_t size, void* data),
-    void* data);
-#endif
-
-#if defined(GP_OS_freebsd) && !defined(ElfW)
-#  define ElfW(type) Elf_##type
-#endif
+#include <link.h>  // dl_phdr_info, ElfW()
 
 // ----------------------------------------------------------------------------
 // Starting imports from toolkit/crashreporter/google-breakpad/, as needed by
@@ -699,7 +673,6 @@ static std::string getCodeId(
   return {};
 }
 
-#if defined(GP_OS_linux)
 // Returns the path of the main executable, or an empty string if it can't be
 // determined.
 static std::string GetExecutablePath() {
@@ -723,7 +696,6 @@ static std::string GetExecutablePath() {
   }
   return resolved;
 }
-#endif  // defined(GP_OS_linux)
 
 static SharedLibrary SharedLibraryAtPath(
     std::string pathStr, unsigned long libStart, unsigned long libEnd,
@@ -747,17 +719,11 @@ static SharedLibrary SharedLibraryAtPath(
 class DLIterateState {
  public:
   SharedLibraryInfo& mInfo;
-#if defined(GP_OS_linux)
   bool mExeNameAssigned = false;
   std::string mExeName;
-#endif
 
-#if defined(GP_OS_linux)
   DLIterateState(SharedLibraryInfo& aInfo, std::string&& aExeName)
       : mInfo(aInfo), mExeName(std::move(aExeName)) {}
-#else
-  explicit DLIterateState(SharedLibraryInfo& aInfo) : mInfo(aInfo) {}
-#endif
 
   static int Callback(struct dl_phdr_info* dl_info, size_t size, void* data) {
     DLIterateState* state = reinterpret_cast<DLIterateState*>(data);
@@ -772,12 +738,6 @@ class DLIterateState {
     unsigned long baseAddress = dl_info->dlpi_addr;
 
     // Skip entries with null base address.
-    // Correct implementations of dl_iterate_phdr should never pass a null base
-    // address here, but we have a custom implementation of dl_iterate_phdr in
-    // in our custom linker which is used on Android 22 and older, and this
-    // implementation can sometimes pass null, e.g., from SystemElf::GetBase().
-    // We can remove this workaround once we remove the custom linker when we
-    // drop support for those Android versions.
     if (baseAddress == 0) {
       return 0;
     }
@@ -820,7 +780,6 @@ class DLIterateState {
     // std::string constructor.
     std::string libName = dl_info->dlpi_name ? dl_info->dlpi_name : "";
 
-#if defined(GP_OS_linux)
     // The main executable won't have a name and we need to fix that.  The
     // manpage for dl_iterate_phdr says that the item will be the main
     // executable.
@@ -834,16 +793,15 @@ class DLIterateState {
       MOZ_ASSERT(reinterpret_cast<void*>(getauxval(AT_PHDR)) ==
                  dl_info->dlpi_phdr);
 
-#  ifdef MOZ_DEBUG
+#ifdef MOZ_DEBUG
       unsigned long entry = getauxval(AT_ENTRY);
       MOZ_ASSERT(entry != 0 && firstMappingStart <= entry &&
                  entry < lastMappingEnd);
-#  endif
+#endif
 
       libName = mExeName;
       mExeNameAssigned = true;
     }
-#endif
 
     mInfo.AddSharedLibrary(SharedLibraryAtPath(
         std::move(libName), firstMappingStart, lastMappingEnd,
@@ -856,63 +814,7 @@ class DLIterateState {
 SharedLibraryInfo SharedLibraryInfo::GetInfoForSelf() {
   SharedLibraryInfo info;
 
-#if defined(GP_OS_android)
-  // If dl_iterate_phdr doesn't exist, we give up immediately.
-  if (!dl_iterate_phdr) {
-    // On ARM Android, dl_iterate_phdr is provided by the custom linker.
-    // So if libxul was loaded by the system linker (e.g. as part of
-    // xpcshell when running tests), it won't be available and we should
-    // not call it.
-    return info;
-  }
-#endif
-
-#if defined(GP_OS_android)
-  // Read info from /proc/self/maps. We ignore most of it.
-  pid_t pid = mozilla::baseprofiler::profiler_current_process_id().ToNumber();
-  char path[PATH_MAX];
-  SprintfLiteral(path, "/proc/%d/maps", pid);
-  std::ifstream maps(path);
-  std::string line;
-  while (std::getline(maps, line)) {
-    int ret;
-    unsigned long start;
-    unsigned long end;
-    char perm[6 + 1] = "";
-    unsigned long offset;
-    char modulePath[PATH_MAX + 1] = "";
-    ret = sscanf(line.c_str(),
-                 "%lx-%lx %6s %lx %*s %*x %" PATH_MAX_STRING(PATH_MAX) "s\n",
-                 &start, &end, perm, &offset, modulePath);
-    if (!strchr(perm, 'x')) {
-      // Ignore non executable entries
-      continue;
-    }
-    if (ret != 5 && ret != 4) {
-      // LOG("SharedLibraryInfo::GetInfoForSelf(): "
-      //     "reading /proc/self/maps failed");
-      continue;
-    }
-
-    // Use /proc/pid/maps to get the dalvik-jit section since it has no
-    // associated phdrs.
-    if (0 == strcmp(modulePath, "/dev/ashmem/dalvik-jit-code-cache")) {
-      info.AddSharedLibrary(
-          SharedLibraryAtPath(modulePath, start, end, offset));
-      if (info.GetSize() > 10000) {
-        // LOG("SharedLibraryInfo::GetInfoForSelf(): "
-        //     "implausibly large number of mappings acquired");
-        break;
-      }
-    }
-  }
-#endif
-
-#if defined(GP_OS_linux)
   DLIterateState state(info, GetExecutablePath());
-#else
-  DLIterateState state(info);
-#endif
 
   // We collect the bulk of the library info using dl_iterate_phdr.
   dl_iterate_phdr(DLIterateState::Callback, &state);

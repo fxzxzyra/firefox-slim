@@ -11,7 +11,6 @@ function entryDisabled(
     isAndroid,
     isAarch64,
     isInsecureContext,
-    isFennec,
     isCrossOriginIsolated,
   }
 ) {
@@ -24,8 +23,6 @@ function entryDisabled(
     entry.linux === !isLinux ||
     (entry.android === !isAndroid && !entry.nightlyAndroid) ||
     entry.aarch64 === !isAarch64 ||
-    entry.fennecOrDesktop === (isAndroid && !isFennec) ||
-    entry.fennec === !isFennec ||
     entry.release === !isRelease ||
     // The insecureContext test is very purposefully converting
     // entry.insecureContext to boolean, so undefined will convert to
@@ -147,12 +144,6 @@ if (typeof window !== "undefined") {
       isLinux: AppConstants.platform == "linux",
       isAarch64: sysinfo.get("arch") === "aarch64",
       isInsecureContext: !window.isSecureContext,
-      // Currently, MOZ_APP_NAME is always "fennec" for all mobile builds, so we can't use AppConstants for this
-      isFennec:
-        AppConstants.platform == "android" &&
-        SpecialPowers.Cc["@mozilla.org/android/bridge;1"].getService(
-          SpecialPowers.Ci.nsIGeckoViewBridge
-        ).isFennec,
       isCrossOriginIsolated: window.crossOriginIsolated,
     };
   };

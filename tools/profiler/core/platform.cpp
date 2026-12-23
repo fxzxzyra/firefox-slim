@@ -178,7 +178,7 @@
 // support FramePointerStackWalk or MozStackWalk. LUL Stackwalking requires
 // initializing LUL, and EHABIStackWalk requires initializing EHABI, both of
 // which can be expensive.
-#if defined(USE_FRAME_POINTER_STACK_WALK) || defined(USE_MOZ_STACK_WALK)
+#if defined(USE_FRAME_POINTER_STACK_WALK)
 #  define HAVE_FASTINIT_NATIVE_UNWIND
 #endif
 
@@ -2085,8 +2085,7 @@ class StackWalkControl {
     void* resumePc;
   };
 
-#if ((defined(USE_MOZ_STACK_WALK) || defined(USE_FRAME_POINTER_STACK_WALK)) && \
-     defined(GP_ARCH_amd64))
+#if defined(USE_FRAME_POINTER_STACK_WALK) && defined(GP_ARCH_amd64)
  public:
   static constexpr bool scIsSupported = true;
 
@@ -2462,7 +2461,7 @@ static void MergeStacks(
   }
 }
 
-#if defined(USE_FRAME_POINTER_STACK_WALK) || defined(USE_MOZ_STACK_WALK)
+#if defined(USE_FRAME_POINTER_STACK_WALK)
 static void StackWalkCallback([[maybe_unused]] uint32_t aFrameNumber, void* aPC,
                               void* aSP, void* aClosure) {
   NativeStack* nativeStack = static_cast<NativeStack*>(aClosure);
@@ -2545,104 +2544,6 @@ static void DoFramePointerBacktrace(
       regs.mSP = (Address)sp;
       regs.mFP = (Address)resumePoint->resumeBp;
 
-      previousResumeSp = sp;
-    }
-  }
-}
-#endif
-
-#if defined(USE_MOZ_STACK_WALK)
-static void DoMozStackWalkBacktrace(
-    const ThreadRegistration::UnlockedReaderAndAtomicRWOnThread& aThreadData,
-    const Registers& aRegs, NativeStack& aNativeStack,
-    StackWalkControl* aStackWalkControlIfSupported) {
-  // WARNING: this function runs within the profiler's "critical section".
-  // WARNING: this function might be called while the profiler is inactive, and
-  //          cannot rely on ActivePS.
-
-  // Start with the current function. We use 0 as the frame number here because
-  // the MozStackWalkThread() call below will use 1..N. This is a bit weird but
-  // it doesn't matter because StackWalkCallback() doesn't use the frame number
-  // argument.
-  StackWalkCallback(/* frameNum */ 0, aRegs.mPC, aRegs.mSP, &aNativeStack);
-
-  HANDLE thread = aThreadData.PlatformDataCRef().ProfiledThread();
-  MOZ_ASSERT(thread);
-
-  CONTEXT context_buf;
-  CONTEXT* context = nullptr;
-  if constexpr (StackWalkControl::scIsSupported) {
-    context = &context_buf;
-    memset(&context_buf, 0, sizeof(CONTEXT));
-    context_buf.ContextFlags = CONTEXT_FULL;
-#  if defined(_M_AMD64)
-    context_buf.Rsp = (DWORD64)aRegs.mSP;
-    context_buf.Rbp = (DWORD64)aRegs.mFP;
-    context_buf.Rip = (DWORD64)aRegs.mPC;
-#  else
-    static_assert(!StackWalkControl::scIsSupported,
-                  "Mismatched support between StackWalkControl and "
-                  "DoMozStackWalkBacktrace");
-#  endif
-  } else {
-    context = nullptr;
-  }
-
-  // This is to check forward-progress after using a resume point.
-  void* previousResumeSp = nullptr;
-
-  for (;;) {
-    MozStackWalkThread(StackWalkCallback,
-                       uint32_t(MAX_NATIVE_FRAMES - aNativeStack.mCount),
-                       &aNativeStack, thread, context);
-
-    if constexpr (!StackWalkControl::scIsSupported) {
-      break;
-    } else {
-      if (aNativeStack.mCount >= MAX_NATIVE_FRAMES) {
-        // No room to add more frames.
-        break;
-      }
-      if (!aStackWalkControlIfSupported ||
-          aStackWalkControlIfSupported->ResumePointCount() == 0) {
-        // No resume information.
-        break;
-      }
-      void* lastSP = aNativeStack.mSPs[aNativeStack.mCount - 1];
-      if (previousResumeSp &&
-          ((uintptr_t)lastSP <= (uintptr_t)previousResumeSp)) {
-        // No progress after the previous resume point.
-        break;
-      }
-      const StackWalkControl::ResumePoint* resumePoint =
-          aStackWalkControlIfSupported->GetResumePointCallingSp(lastSP);
-      if (!resumePoint) {
-        break;
-      }
-      void* sp = resumePoint->resumeSp;
-      if (!sp) {
-        // Null SP in a resume point means we stop here.
-        break;
-      }
-      void* pc = resumePoint->resumePc;
-      StackWalkCallback(/* frameNum */ aNativeStack.mCount, pc, sp,
-                        &aNativeStack);
-      ++aNativeStack.mCount;
-      if (aNativeStack.mCount >= MAX_NATIVE_FRAMES) {
-        break;
-      }
-      // Prepare context to resume stack walking.
-      memset(&context_buf, 0, sizeof(CONTEXT));
-      context_buf.ContextFlags = CONTEXT_FULL;
-#  if defined(_M_AMD64)
-      context_buf.Rsp = (DWORD64)sp;
-      context_buf.Rbp = (DWORD64)resumePoint->resumeBp;
-      context_buf.Rip = (DWORD64)pc;
-#  else
-      static_assert(!StackWalkControl::scIsSupported,
-                    "Mismatched support between StackWalkControl and "
-                    "DoMozStackWalkBacktrace");
-#  endif
       previousResumeSp = sp;
     }
   }
@@ -2815,9 +2716,6 @@ static void DoNativeBacktrace(
 #  elif defined(USE_FRAME_POINTER_STACK_WALK)
   DoFramePointerBacktrace(aThreadData, aRegs, aNativeStack,
                           aStackWalkControlIfSupported);
-#  elif defined(USE_MOZ_STACK_WALK)
-  DoMozStackWalkBacktrace(aThreadData, aRegs, aNativeStack,
-                          aStackWalkControlIfSupported);
 #  else
 #    error "Invalid configuration"
 #  endif
@@ -2826,7 +2724,7 @@ static void DoNativeBacktrace(
 void DoNativeBacktraceDirect(const void* stackTop, NativeStack& aNativeStack,
                              StackWalkControl* aStackWalkControlIfSupported) {
 #  if defined(MOZ_PROFILING)
-#    if defined(USE_FRAME_POINTER_STACK_WALK) || defined(USE_MOZ_STACK_WALK)
+#    if defined(USE_FRAME_POINTER_STACK_WALK)
   // StackWalkCallback(/* frameNum */ 0, aRegs.mPC, aRegs.mSP, &aNativeStack);
   void* previousResumeSp = nullptr;
   for (;;) {
@@ -2872,12 +2770,10 @@ void DoNativeBacktraceDirect(const void* stackTop, NativeStack& aNativeStack,
     }
   }
 #    else
-            // defined(USE_MOZ_STACK_WALK)
   MOZ_CRASH(
-      "Cannot call DoNativeBacktraceDirect without either "
-      "USE_FRAME_POINTER_STACK_WALK USE_MOZ_STACK_WALK");
+      "Cannot call DoNativeBacktraceDirect without "
+      "USE_FRAME_POINTER_STACK_WALK");
 #    endif  // defined(USE_FRAME_POINTER_STACK_WALK) ||
-            // defined(USE_MOZ_STACK_WALK)
 #  else
   aNativeStack.mCount = 0;
 #  endif
@@ -5205,7 +5101,7 @@ void SamplerThread::SpyOnUnregisteredThreads() {
 // We #include these files directly because it means those files can use
 // declarations from this file trivially.  These provide target-specific
 // implementations of all SamplerThread methods except Run().
-#include "platform-linux-android.cpp"
+#include "platform-linux.cpp"
 
 // END SamplerThread
 ////////////////////////////////////////////////////////////////////////
@@ -7679,9 +7575,6 @@ static void profiler_suspend_and_sample_thread(
       // initialized.
 #  if defined(USE_FRAME_POINTER_STACK_WALK)
       DoFramePointerBacktrace(aThreadData, aRegs, nativeStack,
-                              stackWalkControlIfSupported);
-#  elif defined(USE_MOZ_STACK_WALK)
-      DoMozStackWalkBacktrace(aThreadData, aRegs, nativeStack,
                               stackWalkControlIfSupported);
 #  else
 #    error "Invalid configuration"

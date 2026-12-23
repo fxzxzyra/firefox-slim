@@ -6,7 +6,8 @@
 #define nsgnomeshellservice_h_
 
 #include "nsIGNOMEShellService.h"
-#include "nsShellService.h"
+#include "nsISupportsImpl.h"
+#include "nsIToolkitShellService.h"
 #include "nsString.h"
 #ifdef MOZ_ENABLE_DBUS
 #  include "nsGNOMEShellSearchProvider.h"
@@ -14,12 +15,13 @@
 
 class nsIGIOService;
 
-class nsGNOMEShellService final : public nsShellService,
+class nsGNOMEShellService final : public nsIToolkitShellService,
                                   public nsIGNOMEShellService {
  public:
   nsGNOMEShellService() = default;
 
-  NS_DECL_ISUPPORTS_INHERITED
+  NS_DECL_ISUPPORTS
+  NS_DECL_NSITOOLKITSHELLSERVICE
   NS_DECL_NSISHELLSERVICE
   NS_DECL_NSIGNOMESHELLSERVICE
 

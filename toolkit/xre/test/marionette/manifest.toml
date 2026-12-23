@@ -22,11 +22,3 @@ support-files = [
 run-if = [
   "os == 'mac'",
 ]
-
-["test_win32k_enrollment.py"]
-run-if = [
-  "os == 'win'",
-]
-skip-if = [
-  "ccov", # Bug 1757102
-]

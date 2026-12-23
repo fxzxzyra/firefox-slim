@@ -5,8 +5,7 @@
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
-  // This helper contains the platform-specific bits of browsingData.
-  BrowsingDataDelegate: "resource:///modules/ExtensionBrowsingData.sys.mjs",
+  Sanitizer: "resource:///modules/Sanitizer.sys.mjs",
   ProxyCredentials:
     "moz-src:///toolkit/components/prompts/src/ProxyCredentials.sys.mjs",
   ServiceWorkerCleanUp: "resource://gre/modules/ServiceWorkerCleanUp.sys.mjs",
@@ -38,8 +37,6 @@ const makeRange = options => {
     ? null
     : [toPRTime(options.since), toPRTime(Date.now())];
 };
-global.makeRange = makeRange;
-
 // General implementation for clearing data using Services.clearData.
 // Currently Sanitizer.items uses this under the hood.
 async function clearData(options, flags) {
@@ -269,20 +266,19 @@ const clearServiceWorkers = options => {
 class BrowsingDataImpl {
   constructor(extension) {
     this.extension = extension;
-    // Some APIs cannot implement in a platform-independent way and they are
-    // delegated to a platform-specific delegate.
-    this.platformDelegate = new BrowsingDataDelegate(extension);
   }
 
   handleRemoval(dataType, options) {
-    // First, let's see if the platform implements this
-    let result = this.platformDelegate.handleRemoval(dataType, options);
-    if (result !== undefined) {
-      return result;
-    }
-
-    // ... if not, run the default behavior.
     switch (dataType) {
+      case "downloads":
+      case "history":
+        return Sanitizer.items[dataType].clear(makeRange(options), {
+          progress: {},
+        });
+      case "formData":
+        return Sanitizer.items.formdata.clear(makeRange(options), {
+          progress: {},
+        });
       case "cache":
         return clearCache(options);
       case "cookies":
@@ -293,7 +289,7 @@ class BrowsingDataImpl {
         return clearLocalStorage(options);
 
       case "passwords":
-        return ProxyCredentials.clear();
+        return ProxyCredentials.clear(options);
       case "pluginData":
         this.extension?.logger.warn(
           "pluginData has been deprecated (along with Flash plugin support)"
@@ -364,7 +360,38 @@ class BrowsingDataImpl {
   }
 
   settings() {
-    return this.platformDelegate.settings();
+    const PREF_DOMAIN = "privacy.cpd.";
+    // The following prefs are the only ones in Firefox that match corresponding
+    // values used by Chrome when rerturning settings.
+    const PREF_LIST = ["cache", "cookies", "history", "formdata", "downloads"];
+
+    // since will be the start of what is returned by Sanitizer.getClearRange
+    // divided by 1000 to convert to ms.
+    // If Sanitizer.getClearRange returns undefined that means the range is
+    // currently "Everything", so we should set since to 0.
+    let clearRange = Sanitizer.getClearRange();
+    let since = clearRange ? clearRange[0] / 1000 : 0;
+    let options = { since };
+
+    let dataToRemove = {};
+    let dataRemovalPermitted = {};
+
+    for (let item of PREF_LIST) {
+      // The property formData needs a different case than the
+      // formdata preference.
+      const name = item === "formdata" ? "formData" : item;
+      // We assume the pref exists, and throw if it doesn't.
+      dataToRemove[name] = Services.prefs.getBoolPref(`${PREF_DOMAIN}${item}`);
+      // Firefox doesn't have the same concept of dataRemovalPermitted
+      // as Chrome, so it will always be true.
+      dataRemovalPermitted[name] = true;
+    }
+
+    return Promise.resolve({
+      options,
+      dataToRemove,
+      dataRemovalPermitted,
+    });
   }
 }
 

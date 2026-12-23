@@ -1071,41 +1071,16 @@ EnvironmentCache.prototype = {
    * @returns null on error, true if we are the default browser, or false otherwise.
    */
   async _isDefaultBrowser() {
-    let isDefault = async (service, ...args) => {
-      try {
-        return await service.isDefaultBrowserAsync(...args);
-      } catch (ex) {
-        this._log.error(
-          "_isDefaultBrowser - Could not determine if default browser",
-          ex
-        );
-        return null;
-      }
-    };
-
-    if (!("@mozilla.org/browser/shell-service;1" in Cc)) {
-      this._log.info(
-        "_isDefaultBrowser - Could not obtain browser shell service"
-      );
-      return null;
-    }
-
     try {
-      let { ShellService } = ChromeUtils.importESModule(
-        "moz-src:///browser/components/shell/ShellService.sys.mjs"
-      );
-      return isDefault(ShellService, true);
+      const shellService = Cc[
+        "@mozilla.org/browser/shell-service;1"
+      ].getService(Ci.nsIShellService);
+      return await shellService.isDefaultBrowserAsync(true);
     } catch (ex) {
-      this._log.error("_isDefaultBrowser - Could not obtain shell service JSM");
-    }
-
-    try {
-      let shellService = Cc["@mozilla.org/browser/shell-service;1"].getService(
-        Ci.nsIShellService
+      this._log.error(
+        "_isDefaultBrowser - Could not determine if default browser",
+        ex
       );
-      return isDefault(shellService, true);
-    } catch (ex) {
-      this._log.error("_isDefaultBrowser - Could not obtain shell service", ex);
       return null;
     }
   },
@@ -1120,12 +1095,12 @@ EnvironmentCache.prototype = {
     this._currentEnvironment.settings = this._currentEnvironment.settings || {};
 
     this._isDefaultBrowserPromise = this._isDefaultBrowser();
-    this._currentEnvironment.settings.isDefaultBrowser =
-      await this._isDefaultBrowserPromise;
+    const isDefaultBrowser = await this._isDefaultBrowserPromise;
+    this._currentEnvironment.settings.isDefaultBrowser = isDefaultBrowser;
 
-    Glean.browser.defaultAtLaunch.set(
-      this._currentEnvironment.settings.isDefaultBrowser
-    );
+    if (isDefaultBrowser !== null) {
+      Glean.browser.defaultAtLaunch.set(isDefaultBrowser);
+    }
   },
 
   /**
@@ -1179,25 +1154,17 @@ EnvironmentCache.prototype = {
 
   _recordSandboxMetrics() {
     let effectiveContentProcessLevel = null;
-    let contentWin32kLockdownState = null;
     try {
       let sandboxSettings = Cc[
         "@mozilla.org/sandbox/sandbox-settings;1"
       ].getService(Ci.mozISandboxSettings);
       effectiveContentProcessLevel =
         sandboxSettings.effectiveContentSandboxLevel;
-
-      // The possible values for this are defined in the ContentWin32kLockdownState
-      // enum in security/sandbox/common/SandboxSettings.h
-      contentWin32kLockdownState = sandboxSettings.contentWin32kLockdownState;
     } catch (e) {}
     if (effectiveContentProcessLevel !== null) {
       Glean.sandbox.effectiveContentProcessLevel.set(
         effectiveContentProcessLevel
       );
-    }
-    if (contentWin32kLockdownState !== null) {
-      Glean.sandbox.contentWin32kLockdownState.set(contentWin32kLockdownState);
     }
   },
 

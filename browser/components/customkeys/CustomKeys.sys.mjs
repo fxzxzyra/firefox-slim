@@ -10,40 +10,6 @@ import { JSONFile } from "resource://gre/modules/JSONFile.sys.mjs";
 // otherwise, Fluent would overwrite the customization.
 const ATTRS = ["data-l10n-id", "key", "keycode", "modifiers"];
 
-// On macOS, the user can assign a shortcut to a menu item in System Settings.
-// The widget code then writes that shortcut over the key element's attributes,
-// marks the element with this attribute, and keeps the element's own
-// attributes in data-builtin-* copies. A customization made here goes into
-// those copies, so that it applies again once the system assignment is gone.
-const SYSTEM_SHORTCUT_ATTR = "data-has-system-shortcut";
-
-function isSystemAssigned(keyEl) {
-  return keyEl.hasAttribute(SYSTEM_SHORTCUT_ATTR);
-}
-
-// The name of the attribute to read or write for `attr`, on the layer this
-// module owns.
-function attrName(keyEl, attr) {
-  if (!isSystemAssigned(keyEl)) {
-    return attr;
-  }
-  return attr == "data-l10n-id"
-    ? "data-builtin-l10n-id"
-    : `data-builtin-${attr}`;
-}
-
-function getAttr(keyEl, attr) {
-  return keyEl.getAttribute(attrName(keyEl, attr));
-}
-
-function setAttr(keyEl, attr, val) {
-  keyEl.setAttribute(attrName(keyEl, attr), val);
-}
-
-function removeAttr(keyEl, attr) {
-  keyEl.removeAttribute(attrName(keyEl, attr));
-}
-
 // The original keys for any shortcuts that have been customized. This is used
 // to identify whether a shortcut has been customized, as well as to reset a
 // shortcut.
@@ -74,20 +40,20 @@ function applyToKeyEl(window, keyId) {
     // Save the original key in case the user wants to reset.
     const orig = (original[keyId] = {});
     for (const attr of ATTRS) {
-      const val = getAttr(keyEl, attr);
+      const val = keyEl.getAttribute(attr);
       if (val) {
         orig[attr] = val;
       }
     }
   }
   for (const attr of ATTRS) {
-    removeAttr(keyEl, attr);
+    keyEl.removeAttribute(attr);
   }
   const data = config.data[keyId];
   for (const attr of ["modifiers", "key", "keycode"]) {
     const val = data[attr];
     if (val) {
-      setAttr(keyEl, attr, val);
+      keyEl.setAttribute(attr, val);
     }
   }
 }
@@ -99,10 +65,10 @@ function resetKeyEl(window, keyId) {
   }
   const orig = original[keyId];
   for (const attr of ATTRS) {
-    removeAttr(keyEl, attr);
+    keyEl.removeAttribute(attr);
     const val = orig[attr];
     if (val !== undefined) {
-      setAttr(keyEl, attr, val);
+      keyEl.setAttribute(attr, val);
     }
   }
 }
@@ -149,8 +115,6 @@ function observe(window) {
     });
     windows.set(window, observer);
   }
-  // XUL documents without an HTML body, such as the macOS hidden window, only
-  // have the document to observe.
   for (const node of [window.document, window.document.body]) {
     if (node) {
       observer.observe(node, { childList: true });
@@ -246,8 +210,8 @@ export const CustomKeys = {
         // incorrectly mark them as customized.
         if (
           config.data[keyEl.id] ||
-          getAttr(keyEl, "key") ||
-          getAttr(keyEl, "keycode")
+          keyEl.getAttribute("key") ||
+          keyEl.getAttribute("keycode")
         ) {
           ids.add(keyEl.id);
         }
@@ -276,18 +240,6 @@ export const CustomKeys = {
 
   initWindow(window) {
     applyToNewWindow(window);
-  },
-
-  /**
-   * Whether the operating system assigned the shortcut of this key element,
-   * as the user can do for a menu item in System Settings on macOS. Such a
-   * shortcut cannot be changed from here; a customization applies again once
-   * the assignment is removed.
-   *
-   * @param {Element} keyEl The key element.
-   */
-  isSystemAssigned(keyEl) {
-    return isSystemAssigned(keyEl);
   },
 
   uninitWindow(window) {

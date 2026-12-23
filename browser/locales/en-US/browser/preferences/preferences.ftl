@@ -654,16 +654,6 @@ browsing-media-control =
     .label = Control media via keyboard, headset, or virtual interface
     .accesskey = v
 
-recommendations-group =
-    .label = Recommendations
-
-browsing-cfr-recommendations =
-    .label = Recommend extensions as you browse
-    .accesskey = R
-browsing-cfr-features =
-    .label = Recommend features as you browse
-    .accesskey = f
-
 ## General Section - Proxy
 
 network-proxy-group2 =
@@ -1226,9 +1216,6 @@ backup-multi-profile-warning-message =
 nimbus-rollouts =
     .label = Allow { -brand-short-name } to improve features, performance, and stability between updates
     .description = Changes will be rolled out remotely.
-addon-recommendations3 =
-    .label = Allow personalized extension recommendations
-    .description = Get extension recommendations to improve your browsing experience.
 
 # This message is displayed above disabled data sharing options in developer builds
 # or builds with no Telemetry support available.

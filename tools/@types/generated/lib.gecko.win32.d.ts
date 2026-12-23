@@ -25,17 +25,8 @@ interface nsITaskbarProgress extends nsISupports {
   setProgressState(state: nsTaskbarProgressState, currentValue?: u64, maxValue?: u64): void;
 }
 
-// https://searchfox.org/firefox-main/source/toolkit/xre/nsIWinAppHelper.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIWinAppHelper) --> */
-interface nsIWinAppHelper extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIWinAppHelper_userCanElevate) --> */
-  readonly userCanElevate: boolean;
-}
-
 interface nsIXPCComponents_Interfaces {
   nsITaskbarProgress: nsJSIID<nsITaskbarProgress>;
-  nsIWinAppHelper: nsJSIID<nsIWinAppHelper>;
 }
 
 }  // global

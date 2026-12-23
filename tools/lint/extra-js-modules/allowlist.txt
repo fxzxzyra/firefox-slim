@@ -13,7 +13,6 @@ browser/components/enterprisepolicies/helpers/ProxyPolicies.sys.mjs
 browser/components/enterprisepolicies/helpers/WebsiteFilter.sys.mjs
 browser/components/enterprisepolicies/schemas/policies-schema.json
 browser/components/enterprisepolicies/schemas/schema.sys.mjs
-browser/components/extensions/ExtensionBrowsingData.sys.mjs
 browser/components/extensions/ExtensionControlledPopup.sys.mjs
 browser/components/extensions/ExtensionPopups.sys.mjs
 browser/components/firefoxview/HistoryController.sys.mjs

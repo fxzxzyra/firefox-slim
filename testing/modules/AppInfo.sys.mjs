@@ -57,11 +57,6 @@ export var newAppInfo = function (options = {}) {
     get launcherProcessState() {
       return origRuntime.launcherProcessState;
     },
-
-    // nsIWinAppHelper
-    get userCanElevate() {
-      return false;
-    },
   };
 
   appInfo.lastAppBuildID = options.lastAppBuildID ?? appInfo.appBuildID;
@@ -73,9 +68,6 @@ export var newAppInfo = function (options = {}) {
     Ci.nsIXULRuntime,
     Ci.nsICrashReporter,
   ];
-  if ("nsIWinAppHelper" in Ci) {
-    interfaces.push(Ci.nsIWinAppHelper);
-  }
 
   // nsICrashReporter
   appInfo.annotations = {};

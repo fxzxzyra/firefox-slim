@@ -4834,14 +4834,6 @@ interface nsIFocusManager extends nsISupports {
   elementIsFocusable(aElement: Element, aFlags: u32): boolean;
 }
 
-// https://searchfox.org/firefox-main/source/dom/interfaces/base/nsIGeckoViewServiceWorker.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIGeckoViewServiceWorker) --> */
-interface nsIGeckoViewServiceWorker extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIGeckoViewServiceWorker_openWindow) --> */
-  openWindow(uri: nsIURI, aOpenWindowInfo: nsIOpenWindowInfo): Promise<any>;
-}
-
 // https://searchfox.org/firefox-main/source/dom/interfaces/base/nsIPermissionDelegateHandler.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIPermissionDelegateHandler) --> */
@@ -9814,14 +9806,6 @@ interface mozIThirdPartyUtil extends nsISupports {
   getURIFromWindow(aWindow: mozIDOMWindowProxy): nsIURI;
   /** <!-- binding_to(idl, method, XPIDL_mozIThirdPartyUtil_getPrincipalFromWindow) --> */
   getPrincipalFromWindow(aWindow: mozIDOMWindowProxy): nsIPrincipal;
-}
-
-// https://searchfox.org/firefox-main/source/netwerk/base/nsIAndroidContentInputStream.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIAndroidContentInputStream) --> */
-interface nsIAndroidContentInputStream extends nsIInputStream {
-  /** <!-- binding_to(idl, method, XPIDL_nsIAndroidContentInputStream_init) --> */
-  init(uri: nsIURI): void;
 }
 
 // https://searchfox.org/firefox-main/source/netwerk/base/nsIArrayBufferInputStream.idl
@@ -17142,10 +17126,6 @@ type nsIApplicationReputationCallback = Callable<{
 interface mozISandboxSettings extends nsISupports {
   /** <!-- binding_to(idl, attribute, XPIDL_mozISandboxSettings_effectiveContentSandboxLevel) --> */
   readonly effectiveContentSandboxLevel: i32;
-  /** <!-- binding_to(idl, attribute, XPIDL_mozISandboxSettings_contentWin32kLockdownState) --> */
-  readonly contentWin32kLockdownState: i32;
-  /** <!-- binding_to(idl, attribute, XPIDL_mozISandboxSettings_contentWin32kLockdownStateString) --> */
-  readonly contentWin32kLockdownStateString: string;
 }
 
 // https://searchfox.org/firefox-main/source/security/sandbox/common/test/mozISandboxTest.idl
@@ -23648,56 +23628,6 @@ interface nsIXULAppInfo extends nsIPlatformInfo {
 
 }  // global
 
-/** <!-- binding_to(idl, class, XPIDL_nsIXULRuntime_ExperimentStatus) --> */
-declare enum nsIXULRuntime_ExperimentStatus {
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_ExperimentStatus_eExperimentStatusUnenrolled) --> */
-  eExperimentStatusUnenrolled = 0,
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_ExperimentStatus_eExperimentStatusControl) --> */
-  eExperimentStatusControl = 1,
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_ExperimentStatus_eExperimentStatusTreatment) --> */
-  eExperimentStatusTreatment = 2,
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_ExperimentStatus_eExperimentStatusDisqualified) --> */
-  eExperimentStatusDisqualified = 3,
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_ExperimentStatus_eExperimentStatusRollout) --> */
-  eExperimentStatusRollout = 4,
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_ExperimentStatus_eExperimentStatusCount) --> */
-  eExperimentStatusCount = 5,
-}
-
-/** <!-- binding_to(idl, class, XPIDL_nsIXULRuntime_ContentWin32kLockdownState) --> */
-declare enum nsIXULRuntime_ContentWin32kLockdownState {
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_ContentWin32kLockdownState_LockdownEnabled) --> */
-  LockdownEnabled = 1,
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_ContentWin32kLockdownState_MissingWebRender) --> */
-  MissingWebRender = 2,
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_ContentWin32kLockdownState_OperatingSystemNotSupported) --> */
-  OperatingSystemNotSupported = 3,
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_ContentWin32kLockdownState_PrefNotSet) --> */
-  PrefNotSet = 4,
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_ContentWin32kLockdownState_MissingNonNativeTheming) --> */
-  MissingNonNativeTheming = 6,
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_ContentWin32kLockdownState_DisabledByEnvVar) --> */
-  DisabledByEnvVar = 7,
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_ContentWin32kLockdownState_DisabledByE10S) --> */
-  DisabledByE10S = 9,
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_ContentWin32kLockdownState_DisabledByUserPref) --> */
-  DisabledByUserPref = 10,
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_ContentWin32kLockdownState_EnabledByUserPref) --> */
-  EnabledByUserPref = 11,
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_ContentWin32kLockdownState_DisabledByControlGroup) --> */
-  DisabledByControlGroup = 12,
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_ContentWin32kLockdownState_EnabledByTreatmentGroup) --> */
-  EnabledByTreatmentGroup = 13,
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_ContentWin32kLockdownState_DisabledByDefault) --> */
-  DisabledByDefault = 14,
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_ContentWin32kLockdownState_EnabledByDefault) --> */
-  EnabledByDefault = 15,
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_ContentWin32kLockdownState_DecodersArentRemote) --> */
-  DecodersArentRemote = 16,
-  /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_ContentWin32kLockdownState_IncompatibleMitigationPolicy) --> */
-  IncompatibleMitigationPolicy = 17,
-}
-
 /** <!-- binding_to(idl, class, XPIDL_nsIXULRuntime_FissionDecisionStatus) --> */
 declare enum nsIXULRuntime_FissionDecisionStatus {
   /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_FissionDecisionStatus_eFissionStatusUnknown) --> */
@@ -23723,13 +23653,11 @@ declare enum nsIXULRuntime_FissionDecisionStatus {
 declare global {
 
 namespace nsIXULRuntime {
-  type ExperimentStatus = nsIXULRuntime_ExperimentStatus;
-  type ContentWin32kLockdownState = nsIXULRuntime_ContentWin32kLockdownState;
   type FissionDecisionStatus = nsIXULRuntime_FissionDecisionStatus;
 }
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIXULRuntime) --> */
-interface nsIXULRuntime extends nsISupports, Enums<typeof nsIXULRuntime_ExperimentStatus & typeof nsIXULRuntime_ContentWin32kLockdownState & typeof nsIXULRuntime_FissionDecisionStatus> {
+interface nsIXULRuntime extends nsISupports, Enums<typeof nsIXULRuntime_FissionDecisionStatus> {
   /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_PROCESS_TYPE_DEFAULT) --> */
   readonly PROCESS_TYPE_DEFAULT?: 0;
   /** <!-- binding_to(idl, const, XPIDL_nsIXULRuntime_PROCESS_TYPE_CONTENT) --> */
@@ -23751,12 +23679,6 @@ interface nsIXULRuntime extends nsISupports, Enums<typeof nsIXULRuntime_Experime
 
   /** <!-- binding_to(idl, attribute, XPIDL_nsIXULRuntime_inSafeMode) --> */
   readonly inSafeMode: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIXULRuntime_win32kExperimentStatus) --> */
-  readonly win32kExperimentStatus: nsIXULRuntime.ExperimentStatus;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIXULRuntime_win32kLiveStatusTestingOnly) --> */
-  readonly win32kLiveStatusTestingOnly: nsIXULRuntime.ContentWin32kLockdownState;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIXULRuntime_win32kSessionStatus) --> */
-  readonly win32kSessionStatus: nsIXULRuntime.ContentWin32kLockdownState;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIXULRuntime_fissionAutostart) --> */
   readonly fissionAutostart: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIXULRuntime_fissionDecisionStatus) --> */
@@ -24887,7 +24809,6 @@ interface nsIXPCComponents_Interfaces {
   nsIDOMWindowUtils: nsJSIID<nsIDOMWindowUtils, typeof nsIDOMWindowUtils_AsyncEnabledOption>;
   nsIJSRAIIHelper: nsJSIID<nsIJSRAIIHelper>;
   nsIFocusManager: nsJSIID<nsIFocusManager>;
-  nsIGeckoViewServiceWorker: nsJSIID<nsIGeckoViewServiceWorker>;
   nsIPermissionDelegateHandler: nsJSIID<nsIPermissionDelegateHandler>;
   nsIQueryContentEventResult: nsJSIID<nsIQueryContentEventResult>;
   nsIRemoteTab: nsJSIID<nsIRemoteTab, typeof nsIRemoteTab_NavigationType>;
@@ -25131,7 +25052,6 @@ interface nsIXPCComponents_Interfaces {
   mozIMozIntl: nsJSIID<mozIMozIntl>;
   mozIMozIntlHelper: nsJSIID<mozIMozIntlHelper>;
   mozIThirdPartyUtil: nsJSIID<mozIThirdPartyUtil>;
-  nsIAndroidContentInputStream: nsJSIID<nsIAndroidContentInputStream>;
   nsIArrayBufferInputStream: nsJSIID<nsIArrayBufferInputStream>;
   nsIAsyncStreamCopier: nsJSIID<nsIAsyncStreamCopier>;
   nsIAsyncStreamCopier2: nsJSIID<nsIAsyncStreamCopier2>;
@@ -25801,7 +25721,7 @@ interface nsIXPCComponents_Interfaces {
   nsIPlatformInfo: nsJSIID<nsIPlatformInfo>;
   nsISystemInfo: nsJSIID<nsISystemInfo>;
   nsIXULAppInfo: nsJSIID<nsIXULAppInfo>;
-  nsIXULRuntime: nsJSIID<nsIXULRuntime, typeof nsIXULRuntime_ExperimentStatus & typeof nsIXULRuntime_ContentWin32kLockdownState & typeof nsIXULRuntime_FissionDecisionStatus>;
+  nsIXULRuntime: nsJSIID<nsIXULRuntime, typeof nsIXULRuntime_FissionDecisionStatus>;
   nsIEnvironment: nsJSIID<nsIEnvironment>;
   nsIEventTarget: nsJSIID<nsIEventTarget, typeof nsIEventTarget_DispatchFlags & typeof nsIEventTarget_FeatureFlags>;
   nsINamed: nsJSIID<nsINamed>;

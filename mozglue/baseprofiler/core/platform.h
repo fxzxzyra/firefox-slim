@@ -112,17 +112,6 @@ extern mozilla::Atomic<int, mozilla::MemoryOrdering::Relaxed> gSkipSampling;
 
 typedef uint8_t* Address;
 
-class PlatformData;
-
-// We can't new/delete the type safely without defining it
-// (-Wdelete-incomplete).  Use these to hide the details from clients.
-struct PlatformDataDestructor {
-  void operator()(PlatformData*);
-};
-
-typedef UniquePtr<PlatformData, PlatformDataDestructor> UniquePlatformData;
-UniquePlatformData AllocPlatformData(BaseProfilerThreadId aThreadId);
-
 // Convert the array of strings to a bitfield.
 uint32_t ParseFeaturesFromStringArray(const char** aFeatures,
                                       uint32_t aFeatureCount,

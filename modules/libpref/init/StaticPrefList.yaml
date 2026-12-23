@@ -16531,18 +16531,6 @@
   value: 0
   mirror: always
 
-# Enrollment preferences for the win32k experiment, set and managed by Normandy
-- name: security.sandbox.content.win32k-experiment.enrollmentStatus
-  type: uint32_t
-  value: 0
-  mirror: never
-
-- name: security.sandbox.content.win32k-experiment.startupEnrollmentStatus
-  type: uint32_t
-  value: 0
-  mirror: never
-
-
 #if defined(XP_LINUX) && defined(MOZ_SANDBOX)
 - name: security.sandbox.warn_unprivileged_namespaces
   type: bool

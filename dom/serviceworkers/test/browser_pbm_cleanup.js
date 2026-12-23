@@ -6,16 +6,6 @@ Services.scriptloader.loadSubScript(
   this
 );
 
-// ASRouter may hit "closed database" IDB errors when
-// clearPrivateBrowsingData fires last-pb-context-exited while
-// it is recording impressions in a PBM window.
-const { PromiseTestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/PromiseTestUtils.sys.mjs"
-);
-PromiseTestUtils.allowMatchingRejectionsGlobally(
-  /Can't start a transaction on a closed database/
-);
-
 const TEST_ORIGIN = "http://mochi.test:8888";
 const PAGE_URL = `${TEST_ORIGIN}/${DIR_PATH}/empty_with_utils.html`;
 const SW_SCRIPT = "empty.js";

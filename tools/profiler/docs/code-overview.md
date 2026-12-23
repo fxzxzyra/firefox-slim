@@ -435,6 +435,9 @@ information under ProfilerThreadRegistrationData below).
 {searchfox}`The ProfilerThreadRegistrationData.h header <tools/profiler/public/ProfilerThreadRegistrationData.h>`
 contains a hierarchy of classes that encapsulate all the thread-related data.
 
+The dated diagrams use the former `PlatformData` name for the Linux
+`ThreadCpuClock` state.
+
 `ThreadRegistrationData` contains all the actual data members, including:
 
 - Some long-lived
@@ -443,8 +446,7 @@ contains a hierarchy of classes that encapsulate all the thread-related data.
   it's the main thread.
 - A `ProfilingStack` that gathers developer-provided pseudo-frames, and JS
   frames.
-- Some platform-specific `PlatformData` (usually required to actually record
-  profiling measurements for that thread).
+- A `ThreadCpuClock` containing the Linux thread CPU clock ID, when available.
 - A pointer to the top of the stack.
 - A shared pointer to the thread's `nsIThread`.
 - A pointer to the `JSContext`.
@@ -467,7 +469,7 @@ The accessor classes are, from base to most-derived:
 - `ThreadRegistrationData`, not an accessor itself, but it's the base class
   with all the `protected` data.
 - `ThreadRegistrationUnlockedConstReader`, giving unlocked `const` access to
-  : the `ThreadRegistrationInfo`, `PlatformData`, and stack top.
+  : the `ThreadRegistrationInfo`, `ThreadCpuClock`, and stack top.
 - `ThreadRegistrationUnlockedConstReaderAndAtomicRW`, giving unlocked
   access to the atomic data members: `ProfilingStack`, sleep-related data,
   `ThreadProfilingFeatures`.
@@ -752,8 +754,8 @@ starts, and is stored inside the `ActivePS`, see above for details.
 
 It includes:
 
-- A `Sampler` object that contains platform-specific details, which are
-  implemented in separate files like platform-win32.cpp, etc.
+- A `Sampler` object that implements Linux thread sampling in
+  `platform-linux-android.cpp`.
 - The same generation index as its owning `ActivePS`.
 - The requested interval between samples.
 - A handle to the thread where the sampling happens, its main function is

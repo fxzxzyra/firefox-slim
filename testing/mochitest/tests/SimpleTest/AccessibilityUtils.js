@@ -714,8 +714,6 @@ this.AccessibilityUtils = (function () {
     const hasLabel = node.querySelector("label, description");
     const isMenuItem =
       node.getAttribute("role") == "menuitem" ||
-      (node.tagName == "richlistitem" &&
-        node.classList.contains("autocomplete-richlistitem")) ||
       (node.tagName == "menuitem" &&
         node.classList.contains("urlbarView-result-menuitem"));
 

@@ -10,14 +10,8 @@
 #include "js/AllocationRecording.h"
 #include "js/ProfilingStack.h"
 
-#if defined(XP_WIN)
-#  include <windows.h>
-#elif defined(XP_DARWIN)
-#  include <pthread.h>
-#elif defined(XP_LINUX) && !defined(ANDROID)
-#  include "mozilla/ScopeExit.h"
-#  include <pthread.h>
-#endif
+#include "mozilla/ScopeExit.h"
+#include <pthread.h>
 
 #ifdef NIGHTLY_BUILD
 namespace geckoprofiler::markers {
@@ -67,7 +61,6 @@ struct ThreadCpuUseMarker : public BaseMarkerType<ThreadCpuUseMarker> {
 
 namespace mozilla::profiler {
 
-#if defined(XP_LINUX) && !defined(ANDROID)
 static const void* pthread_get_stacktop_linux(const void* aStackTop) {
   pthread_attr_t attr;
   if (pthread_getattr_np(pthread_self(), &attr) != 0) {
@@ -86,30 +79,12 @@ static const void* pthread_get_stacktop_linux(const void* aStackTop) {
   // <https://www.man7.org/linux/man-pages/man3/pthread_attr_getstack.3p.html>
   return static_cast<const char*>(stackBase) + stackSize;
 }
-#endif
 
 ThreadRegistrationData::ThreadRegistrationData(const char* aName,
                                                const void* aStackTop)
     : mInfo(aName),
-      mPlatformData(mInfo.ThreadId()),
-      mStackTop(
-#if defined(XP_WIN)
-          // We don't have to guess on Windows.
-          reinterpret_cast<const void*>(
-              reinterpret_cast<PNT_TIB>(NtCurrentTeb())->StackBase)
-#elif defined(XP_DARWIN)
-          // We don't have to guess on Mac/Darwin.
-          reinterpret_cast<const void*>(
-              pthread_get_stackaddr_np(pthread_self()))
-#elif defined(XP_LINUX) && !defined(ANDROID)
-          // We don't have to guess on non-Android Linux.
-          pthread_get_stacktop_linux(aStackTop)
-#else
-          // Otherwise use the given guess.
-          aStackTop
-#endif
-      ) {
-}
+      mCpuClock(mInfo.ThreadId()),
+      mStackTop(pthread_get_stacktop_linux(aStackTop)) {}
 
 // This is a simplified version of profiler_add_marker that can be easily passed
 // into the JS engine.
@@ -375,7 +350,7 @@ bool ThreadRegistrationUnlockedConstReaderAndAtomicRW::RecordWakeCount(
   }
 
   uint64_t cpuTimeNs;
-  if (!GetCpuTimeSinceThreadStartInNs(&cpuTimeNs, PlatformDataCRef())) {
+  if (!GetCpuTimeSinceThreadStartInNs(&cpuTimeNs, CpuClockCRef())) {
     cpuTimeNs = 0;
   }
 

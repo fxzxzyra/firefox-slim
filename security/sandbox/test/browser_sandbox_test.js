@@ -15,13 +15,7 @@ function test() {
   // For UtilityProcess, allow constructing a string made of the process type
   // and the sandbox variant we want to test, e.g.,
   // utility:0 for GENERIC_UTILITY
-  // utility:1 for AppleMedia/WMF on macOS/Windows
   var processTypes = ["tab", "rdd", "gmplugin", "utility:0", "gpu"];
-
-  const platform = SpecialPowers.Services.appinfo.OS;
-  if (platform === "WINNT" || platform === "Darwin") {
-    processTypes.push("utility:1");
-  }
 
   // A callback called after each test-result.
   let sandboxTestResult = (subject, topic, data) => {
@@ -39,14 +33,6 @@ function test() {
   let sandboxTestDone = () => {
     remainingTests = remainingTests - 1;
     if (remainingTests == 0) {
-      // Clean up test file
-      if (homeTestFile.exists()) {
-        ok(homeTestFile.isFile(), "homeTestFile should be a file");
-        if (homeTestFile.isFile()) {
-          homeTestFile.remove(false);
-        }
-      }
-
       Services.obs.removeObserver(sandboxTestResult, "sandbox-test-result");
       Services.obs.removeObserver(sandboxTestDone, "sandbox-test-done");
 
@@ -62,17 +48,6 @@ function test() {
   var comp = Cc["@mozilla.org/sandbox/sandbox-test;1"].getService(
     Ci.mozISandboxTest
   );
-
-  let homeTestFile;
-  try {
-    homeTestFile = Services.dirsvc.get("Home", Ci.nsIFile);
-    homeTestFile.append(".mozilla_gpu_sandbox_read_test");
-    if (!homeTestFile.exists()) {
-      homeTestFile.create(Ci.nsIFile.NORMAL_FILE_TYPE, 0o600);
-    }
-  } catch (e) {
-    ok(false, "Failed to create home test file: " + e);
-  }
 
   comp.startTests(processTypes);
 }

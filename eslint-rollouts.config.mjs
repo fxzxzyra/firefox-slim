@@ -1486,7 +1486,6 @@ export default [
       "security/manager/ssl/tests/mochitest/mixedcontent/test_dynUnsecureBackground.html",
       "security/manager/ssl/tests/mochitest/mixedcontent/test_dynUnsecurePicture.html",
       "security/manager/ssl/tests/mochitest/mixedcontent/test_dynUnsecurePicturePreload.html",
-      "security/sandbox/test/browser_bug1393259.js",
       "testing/mochitest/tests/SimpleTest/TestRunner.js",
       "testing/mozbase/mozprofile/tests/files/prefs_with_interpolation.js",
       "testing/talos/talos/tests/cpstartup/extension/api.js",

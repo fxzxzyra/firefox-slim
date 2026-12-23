@@ -115,33 +115,6 @@
   color: inherit;
 }
 
-.search-panel-tree > .autocomplete-richlistitem {
-  padding: 1px 3px;
-}
-
-.search-panel-tree > .autocomplete-richlistitem:hover {
-  background-color: var(--urlbarview-background-color-hover);
-  color: var(--urlbarview-text-color-hover);
-}
-
-.search-panel-tree > .autocomplete-richlistitem > .ac-type-icon {
-  display: flex;
-  width: 14px;
-  height: 14px;
-  margin-inline-end: 7px;
-}
-
-.search-panel-tree > .autocomplete-richlistitem[originaltype="fromhistory"] > .ac-type-icon {
-  list-style-image: url("chrome://browser/skin/history.svg");
-  -moz-context-properties: fill;
-  fill: currentColor;
-  fill-opacity: 0.6;
-}
-
-.search-panel-tree > .autocomplete-richlistitem[originaltype="fromhistory"][selected] > .ac-type-icon {
-  fill-opacity: 1;
-}
-
 .searchbar-separator {
   appearance: none;
   margin: var(--panel-separator-margin);

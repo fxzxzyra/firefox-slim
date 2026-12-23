@@ -9,10 +9,3 @@
   flex-direction: row;
   overflow: hidden;
 }
-
-.ac-title-text,
-.ac-url-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}

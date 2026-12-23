@@ -48,7 +48,6 @@ const PLATFORM_SPECIFIC = new Set([
   "nsIOpenTabsProvider.idl",
   "nsIPrintSettingsWin.idl",
   "nsITaskbarProgress.idl",
-  "nsIWinAppHelper.idl",
 ]);
 
 // Emit a typescript interface, along with any related enums.

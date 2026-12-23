@@ -9,7 +9,7 @@
 
 #include "mozilla/ProfileChunkedBuffer.h"
 #include "mozilla/ProfilerPlatformMacros.h"
-#include "mozilla/ProfilerThreadPlatformData.h"
+#include "mozilla/ProfilerThreadCpuClock.h"
 #include "mozilla/ProfilerThreadRegistration.h"
 #include "mozilla/ProfilerThreadRegistrationInfo.h"
 #include "mozilla/ProfilerThreadRegistry.h"
@@ -35,13 +35,6 @@
 
 #if defined(__x86_64__) || defined(__i386__)
 #  include <x86intrin.h>  // __rdtscp / _mm_lfence for the histogram bench timing
-#endif
-
-#if defined(GP_OS_windows)
-#  include <processthreadsapi.h>
-#  include <realtimeapiset.h>
-#elif defined(GP_OS_darwin)
-#  include <mach/thread_act.h>
 #endif
 
 #include "GeckoProfiler.h"
@@ -268,36 +261,15 @@ static void TestConstUnlockedConstReader(
   EXPECT_EQ(aData.Info().ThreadId(), aThreadId);
   EXPECT_FALSE(aData.Info().IsMainThread());
 
-#if defined(GP_OS_windows)
-  HANDLE threadHandle = aData.PlatformDataCRef().ProfiledThread();
-  EXPECT_NE(threadHandle, nullptr);
-  EXPECT_EQ(ProfilerThreadId::FromNumber(::GetThreadId(threadHandle)),
-            aThreadId);
-  // Test calling QueryThreadCycleTime, we cannot assume that it will always
-  // work, but at least it shouldn't crash.
-  ULONG64 cycles;
-  (void)QueryThreadCycleTime(threadHandle, &cycles);
-#elif defined(GP_OS_darwin)
-  // Test calling thread_info, we cannot assume that it will always work, but at
-  // least it shouldn't crash.
-  thread_basic_info_data_t threadBasicInfo;
-  mach_msg_type_number_t basicCount = THREAD_BASIC_INFO_COUNT;
-  (void)thread_info(
-      aData.PlatformDataCRef().ProfiledThread(), THREAD_BASIC_INFO,
-      reinterpret_cast<thread_info_t>(&threadBasicInfo), &basicCount);
-#elif (defined(GP_OS_linux) || defined(GP_OS_android) || defined(GP_OS_freebsd))
   // Test calling GetClockId, we cannot assume that it will always work, but at
   // least it shouldn't crash.
-  Maybe<clockid_t> maybeClockId = aData.PlatformDataCRef().GetClockId();
+  Maybe<clockid_t> maybeClockId = aData.CpuClockCRef().GetClockId();
   if (maybeClockId) {
     // Test calling clock_gettime, we cannot assume that it will always work,
     // but at least it shouldn't crash.
     timespec ts;
     (void)clock_gettime(*maybeClockId, &ts);
   }
-#else
-  (void)aData.PlatformDataCRef();
-#endif
 
 #if defined(MOZ_ASAN)
   // When ASan is enabled, onStackChar will be located on ASan's fake stack
@@ -4751,7 +4723,6 @@ TEST(GeckoProfiler, BaseProfilerHandOff)
 
 // Bug 1953108: Windows ASan builds frequently time out on
 // GeckoProfiler.FeatureCombinations.
-#if !defined(XP_WIN) || !defined(MOZ_ASAN)
 
 static std::string_view GetFeatureName(uint32_t feature) {
   switch (feature) {
@@ -4835,8 +4806,6 @@ TEST(GeckoProfiler, FeatureCombinations)
     }
   }
 }
-
-#endif  // if !defined(XP_WIN) || !defined(MOZ_ASAN)
 
 static void CountCPUDeltas(const Json::Value& aThread, size_t& aOutSamplings,
                            uint64_t& aOutCPUDeltaSum) {
@@ -4977,16 +4946,10 @@ TEST(GeckoProfiler, CPUUsage)
         {
           EXPECT_EQ_JSON(sampleUnits["time"], String, "ms");
           EXPECT_EQ_JSON(sampleUnits["eventDelay"], String, "ms");
-#if defined(GP_OS_windows) || defined(GP_OS_darwin) || defined(GP_OS_linux) || \
-    defined(GP_OS_android) || defined(GP_OS_freebsd)
           // Note: The exact string is not important here.
           EXPECT_TRUE(sampleUnits["threadCPUDelta"].isString())
               << "There should be a sampleUnits.threadCPUDelta on this "
                  "platform";
-#else
-        EXPECT_FALSE(sampleUnits.isMember("threadCPUDelta"))
-            << "Unexpected sampleUnits.threadCPUDelta on this platform";;
-#endif
         }
       }
 
@@ -5051,16 +5014,9 @@ TEST(GeckoProfiler, CPUUsage)
               EXPECT_GE(stackLeaves.size(), scSampleLabelCount);
             }
 
-#if defined(GP_OS_windows) || defined(GP_OS_darwin) || defined(GP_OS_linux) || \
-    defined(GP_OS_android) || defined(GP_OS_freebsd)
             EXPECT_GE(threadCPUDeltaCount, data.size() - 1u)
                 << "There should be 'threadCPUDelta' values in all but 1 "
                    "samples";
-#else
-          // All "threadCPUDelta" data should be absent or null on unsupported
-          // platforms.
-          EXPECT_EQ(threadCPUDeltaCount, 0u);
-#endif
           }
         } else if (name.asString() == "Idle test") {
           foundIdle = true;
@@ -5074,8 +5030,7 @@ TEST(GeckoProfiler, CPUUsage)
             EXPECT_GE(samplings, scMinSamplings);
           }
 #if !(defined(GP_OS_windows) || defined(GP_OS_darwin) || \
-      defined(GP_OS_linux) || defined(GP_OS_android) ||  \
-      defined(GP_OS_freebsd))
+      defined(GP_OS_linux) || defined(GP_OS_freebsd))
           // All "threadCPUDelta" data should be absent or null on unsupported
           // platforms.
           EXPECT_EQ(idleThreadCPUDeltaSum, 0u);
@@ -5092,8 +5047,7 @@ TEST(GeckoProfiler, CPUUsage)
             EXPECT_GE(samplings, scMinSamplings);
           }
 #if !(defined(GP_OS_windows) || defined(GP_OS_darwin) || \
-      defined(GP_OS_linux) || defined(GP_OS_android) ||  \
-      defined(GP_OS_freebsd))
+      defined(GP_OS_linux) || defined(GP_OS_freebsd))
           // All "threadCPUDelta" data should be absent or null on unsupported
           // platforms.
           EXPECT_EQ(busyThreadCPUDeltaSum, 0u);

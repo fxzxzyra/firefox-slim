@@ -52,9 +52,6 @@ function run_test() {
   checkService("vc", Ci.nsIVersionComparator);
   checkService("wm", Ci.nsIWindowMediator);
   checkService("ww", Ci.nsIWindowWatcher);
-  if ("nsIGeckoViewBridge" in Ci) {
-    checkService("geckoviewBridge", Ci.nsIGeckoViewBridge);
-  }
   if ("@mozilla.org/enterprisepolicies;1" in Cc) {
     checkService("policies", Ci.nsIEnterprisePolicies);
   }

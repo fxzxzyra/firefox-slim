@@ -21,6 +21,8 @@ prefs = [
   "browser.shell.desktop-entry-api=filesystem",
 ]
 
+["test_shellService.js"]
+
 ["test_writeShortcutIcon.js"]
 support-files = [
   "../../../places/tests/browser/favicon-normal16.png",

@@ -29,7 +29,6 @@ interface JSServices {
   io: nsIIOService & nsINetUtil & nsISpeculativeConnect;
   loadContextInfo: nsILoadContextInfoFactory;
   locale: mozILocaleService;
-  logins: nsILoginManager;
   mm: ChromeMessageBroadcaster;
   modelContext: nsIModelContextService;
   obs: nsIObserverService;

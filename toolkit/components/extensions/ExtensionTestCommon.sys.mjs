@@ -725,7 +725,7 @@ export var ExtensionTestCommon = class ExtensionTestCommon {
       //   - browserAction/pageAction.
       //   - tabs.create, tabs.update, tabs.remove (uses GeckoViewTabBridge).
       //   - downloads API
-      //   - browsingData API (via ExtensionBrowsingData.sys.mjs).
+      //   - browsingData API.
       //
       // In xpcshell tests, the AddonManager is optional, so the AddonManager
       // cannot unconditionally be enabled.

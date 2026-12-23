@@ -1349,11 +1349,6 @@
   }
 }
 
-#PopupSearchAutoComplete .autocomplete-richlistitem[selected] {
-  background: var(--urlbarview-background-color-selected);
-  color: var(--urlbarview-text-color-selected);
-}
-
 .urlbarView-tail150-overlay:popover-open {
   position: fixed;
   position-anchor: --urlbar-anchor;

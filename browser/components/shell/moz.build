@@ -9,14 +9,6 @@ XPIDL_SOURCES += [
     "nsIShellService.idl",
 ]
 
-SOURCES += [
-    "nsShellService.cpp",
-]
-
-SOURCE_HEADERS += [
-    "nsShellService.h",
-]
-
 XPIDL_SOURCES += [
     "nsIGNOMEShellService.idl",
     "nsIOpenTabsProvider.idl",
@@ -47,8 +39,7 @@ if CONFIG["MOZ_ENABLE_DBUS"]:
 
 XPIDL_MODULE = "shellservice"
 
-if SOURCES:
-    FINAL_LIBRARY = "browsercomps"
+FINAL_LIBRARY = "browsercomps"
 
 MOZ_SRC_FILES += [
     "HeadlessShell.sys.mjs",

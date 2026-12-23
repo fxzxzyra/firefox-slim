@@ -945,7 +945,6 @@
       "chrome://global/content/elements/radio.js",
       "chrome://global/content/elements/richlistbox.js",
       "chrome://global/content/elements/autocomplete-popup.js",
-      "chrome://global/content/elements/autocomplete-richlistitem.js",
       "chrome://global/content/elements/tabbox.js",
       "chrome://global/content/elements/text.js",
       "chrome://global/content/elements/toolbarbutton.js",

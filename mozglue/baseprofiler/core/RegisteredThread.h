@@ -146,7 +146,6 @@ class RegisteredThread final {
     return mRacyRegisteredThread;
   }
 
-  PlatformData* GetPlatformData() const { return mPlatformData.get(); }
   const void* StackTop() const { return mStackTop; }
 
   size_t SizeOfIncludingThis(MallocSizeOf aMallocSizeOf) const;
@@ -156,7 +155,6 @@ class RegisteredThread final {
  private:
   class RacyRegisteredThread mRacyRegisteredThread;
 
-  const UniquePlatformData mPlatformData;
   const void* mStackTop;
 
   const RefPtr<ThreadInfo> mThreadInfo;

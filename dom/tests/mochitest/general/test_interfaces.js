@@ -1237,7 +1237,7 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "PluginArray", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "PointerEvent", insecureContext: true, fennec: false },
+  { name: "PointerEvent", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "PopStateEvent", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -1591,7 +1591,7 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "StorageEvent", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "StorageManager", fennec: false },
+  { name: "StorageManager" },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "StylePropertyMap", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!

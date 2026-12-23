@@ -870,14 +870,6 @@ const SNAPSHOT_SCHEMA = {
           required: AppConstants.MOZ_SANDBOX,
           type: "number",
         },
-        contentWin32kLockdownState: {
-          required: AppConstants.MOZ_SANDBOX && AppConstants.platform == "win",
-          type: "string",
-        },
-        supportSandboxGpuLevel: {
-          required: AppConstants.MOZ_SANDBOX && AppConstants.platform == "win",
-          type: "number",
-        },
         syscallLog: {
           required: AppConstants.platform == "linux",
           type: "array",

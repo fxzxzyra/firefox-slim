@@ -95,13 +95,6 @@ function createChromeScript() {
 // Request creating functions
 
 function requestDocument() {
-  // GeckoView shows an error page for CSP errors, which breaks this test, so just skip in that case.
-  try {
-    if (!SpecialPowers.Cc["@mozilla.org/android/bridge;1"].getService(SpecialPowers.Ci.nsIGeckoViewBridge).isFennec) {
-      return false;
-    }
-  } catch (e){}
-
   top.location.href = testURL;
   return true;
 }

@@ -2,17 +2,8 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-window-minimize-command =
-    .label = Minimize
-
-window-zoom-command =
-    .label = Zoom
-
 window-new-shortcut =
     .key = N
-
-window-minimize-shortcut =
-    .key = M
 
 close-shortcut =
     .key = W
@@ -40,9 +31,6 @@ search-find-again-shortcut =
 
 search-find-again-shortcut-alt =
     .keycode = VK_F3
-
-search-find-selection-shortcut =
-    .key = E
 
 # Verify what shortcut for that operation
 # are recommended by the Human Interface Guidelines
@@ -77,14 +65,6 @@ save-page-shortcut =
 page-source-shortcut =
     .key = U
 
-# This should match the Option+Command keyboard shortcut letter that Safari
-# and Chrome use for "View Source" on macOS. `page-source-shortcut` above
-# is Firefox's official keyboard shortcut shown in the GUI.
-# Safari variant is an alias provided for the convenience of Safari and Chrome
-# users on macOS. See bug 1398988.
-page-source-shortcut-safari =
-    .key = U
-
 page-info-shortcut =
     .key = I
 
@@ -103,13 +83,6 @@ nav-fwd-shortcut-alt =
 nav-reload-shortcut =
     .key = R
 
-# Shortcut available only on macOS.
-nav-stop-shortcut =
-    .key = .
-
-ai-chatbot-sidebar-shortcut =
-    .key = X
-
 open-tabs-sidebar-shortcut2 =
     .key = U
 
@@ -119,29 +92,14 @@ toggle-sidebar-shortcut =
 history-show-all-shortcut =
     .key = H
 
-history-show-all-shortcut-mac =
-    .key = Y
-
 history-sidebar-shortcut =
     .key = H
 
 full-screen-shortcut =
     .key = F
 
-reader-mode-toggle-shortcut-windows =
-    .keycode = VK_F9
-
 reader-mode-toggle-shortcut-other =
     .key = R
-
-picture-in-picture-toggle-shortcut-mac =
-    .key = ]
-
-# Pick the key that is commonly present
-# in your locale keyboards above the
-# `picture-in-picture-toggle-shortcut-mac` key.
-picture-in-picture-toggle-shortcut-mac-alt =
-    .key = {"}"}
 
 picture-in-picture-toggle-shortcut =
     .key = ]
@@ -212,17 +170,7 @@ private-browsing-shortcut =
 search-tabs-shortcut =
     .key = A
 
-## The shortcuts below are for Mac specific
-## global menu.
+## Application shortcuts
 
 quit-app-shortcut =
     .key = Q
-
-preferences-shortcut =
-    .key = ,
-
-hide-app-shortcut =
-    .key = H
-
-hide-other-apps-shortcut =
-    .key = H

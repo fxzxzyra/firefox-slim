@@ -598,8 +598,6 @@ urlbar-revert-button =
 ## Action text shown in urlbar results, usually appended after the search
 ## string or the url, like "result value - action text".
 
-# Used for asking AI assistant chat.
-urlbar-result-action-ai-chat = Ask
 # Used when the private browsing engine differs from the default engine.
 # The "with" format was chosen because the search engine name can end with
 # "Search", and we would like to avoid strings like "Search MSN Search".
@@ -947,10 +945,6 @@ toolbar-button-email-link =
   .label = Email link
   .tooltiptext = Email a link to this page
 
-toolbar-button-logins =
-  .label = Passwords
-  .tooltiptext = View and manage your saved passwords
-
 qrcode-panel-error =
     .message = Failed to generate QR code. Please try again.
 
@@ -1086,13 +1080,6 @@ plugin-crashed-notification-reload-button =
 plugin-crashed-notification-submit-button =
     .label = Submit a crash report
     .accesskey = S
-
-## Password save/update panel
-
-panel-save-update-username-2 =
-    .label = Username
-panel-save-update-password-2 =
-    .label = Password
 
 ##
 

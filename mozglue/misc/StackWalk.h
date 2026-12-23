@@ -32,7 +32,7 @@ MOZ_BEGIN_EXTERN_C
 #define CallerPC() __builtin_extract_return_addr(__builtin_return_address(0))
 
 /**
- * The callback for MozStackWalk and MozStackWalkThread.
+ * The callback for MozStackWalk.
  *
  * @param aFrameNumber  The frame number (starts at 1, not 0).
  * @param aPC           The program counter value.
@@ -40,8 +40,7 @@ MOZ_BEGIN_EXTERN_C
  *                      pointer will be pointing to when the execution returns
  *                      to executing that at aPC. If no approximation can
  *                      be made it will be nullptr.
- * @param aClosure      Extra data passed in from MozStackWalk() or
- *                      MozStackWalkThread().
+ * @param aClosure      Extra data passed in from MozStackWalk().
  */
 typedef void (*MozWalkStackCallback)(uint32_t aFrameNumber, void* aPC,
                                      void* aSP, void* aClosure);
@@ -203,9 +202,7 @@ MFBT_API void FramePointerStackWalk(MozWalkStackCallback aCallback,
                                     uint32_t aMaxFrames, void* aClosure,
                                     void** aBp, void* aStackEnd);
 
-#  if defined(XP_LINUX) || defined(XP_FREEBSD)
 MFBT_API void DemangleSymbol(const char* aSymbol, char* aBuffer, int aBufLen);
-#  endif
 
 }  // namespace mozilla
 #endif

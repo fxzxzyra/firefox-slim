@@ -40,7 +40,7 @@
 #include "mozilla/Atomics.h"
 #include "mozilla/BaseProfilerDetail.h"
 #include "mozilla/MemoryReporting.h"
-#include "mozilla/ProfilerThreadPlatformData.h"
+#include "mozilla/ProfilerThreadCpuClock.h"
 #include "mozilla/ProfilerThreadRegistrationInfo.h"
 #include "nsCOMPtr.h"
 #include "nsIThread.h"
@@ -150,7 +150,7 @@ class ThreadRegistrationData {
   ProfilingStack mProfilingStack;
 
   // In practice, only read from thread and suspended thread.
-  PlatformData mPlatformData;
+  ThreadCpuClock mCpuClock;
 
   // Only read from thread and suspended thread.
   const void* const mStackTop;
@@ -297,9 +297,7 @@ class ThreadRegistrationUnlockedConstReader : public ThreadRegistrationData {
  public:
   [[nodiscard]] const ThreadRegistrationInfo& Info() const { return mInfo; }
 
-  [[nodiscard]] const PlatformData& PlatformDataCRef() const {
-    return mPlatformData;
-  }
+  [[nodiscard]] const ThreadCpuClock& CpuClockCRef() const { return mCpuClock; }
 
   [[nodiscard]] const void* StackTop() const { return mStackTop; }
 
@@ -355,7 +353,7 @@ class ThreadRegistrationUnlockedConstReaderAndAtomicRW
   // method or since the thread was started if this is the first call.
   uint64_t GetNewCpuTimeInNs() {
     uint64_t newCpuTimeNs;
-    if (!GetCpuTimeSinceThreadStartInNs(&newCpuTimeNs, PlatformDataCRef())) {
+    if (!GetCpuTimeSinceThreadStartInNs(&newCpuTimeNs, CpuClockCRef())) {
       newCpuTimeNs = 0;
     }
     uint64_t before = mThreadCpuTimeInNsAtLastSleep;

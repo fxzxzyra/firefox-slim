@@ -9,8 +9,6 @@
 #  include <string>
 #endif
 
-#include "nsIXULRuntime.h"
-
 #ifdef __OpenBSD__
 #  include "mozilla/ipc/UtilityProcessSandboxing.h"
 #  include "nsXULAppAPI.h"
@@ -39,13 +37,6 @@ bool GetLlvmProfileDir(std::string& parentPath);
 bool IsContentSandboxEnabled();
 
 bool IsGPUSandboxEnabled();
-
-const char* ContentWin32kLockdownStateToString(
-    nsIXULRuntime::ContentWin32kLockdownState aValue);
-
-bool GetContentWin32kLockdownEnabled();
-
-nsIXULRuntime::ContentWin32kLockdownState GetContentWin32kLockdownState();
 
 #if defined(XP_MACOSX)
 int ClampFlashSandboxLevel(const int aLevel);

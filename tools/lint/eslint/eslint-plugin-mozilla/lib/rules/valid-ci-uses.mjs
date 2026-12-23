@@ -13,7 +13,6 @@ import helpers from "../helpers.mjs";
 // These interfaces are all platform specific, so may be not present
 // on all platforms.
 const platformSpecificInterfaces = new Map([
-  ["nsIWinAppHelper", "windows"],
   ["nsIAccessibleMacEvent", "darwin"],
   ["nsIAccessibleMacInterface", "darwin"],
   ["nsICocoaAppShellTestUtils", "darwin"],
@@ -27,9 +26,6 @@ const platformSpecificInterfaces = new Map([
   // These are used in the ESLint test code.
   ["amIFoo", "any"],
   ["nsIMeh", "any"],
-  // Can't easily detect android builds from ESLint at the moment.
-  ["nsIGeckoViewBridge", "any"],
-  ["nsIGeckoViewView", "any"],
   ["nsIOhttpClientTest", "any"],
   // Code coverage is enabled only for certain builds (MOZ_CODE_COVERAGE).
   ["nsICodeCoverage", "any"],

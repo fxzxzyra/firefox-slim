@@ -26,15 +26,10 @@
 // OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
 // SUCH DAMAGE.
 
-// This file is used for both Linux and Android as well as FreeBSD.
-
 #include <stdio.h>
 #include <math.h>
 
 #include <pthread.h>
-#if defined(GP_OS_freebsd)
-#  include <sys/thr.h>
-#endif
 #include <semaphore.h>
 #include <signal.h>
 #include <sys/time.h>
@@ -61,54 +56,50 @@
 
 #include "prenv.h"
 #include "mozilla/PodOperations.h"
-#if defined(GP_OS_linux) || defined(GP_OS_android)
-#  include "common/linux/breakpad_getcontext.h"
-#endif
 
 using namespace mozilla;
+
+namespace mozilla {
+namespace baseprofiler {
+
+static int64_t MicrosecondsSince1970() {
+  struct timeval tv;
+  gettimeofday(&tv, NULL);
+  return int64_t(tv.tv_sec) * 1000000 + int64_t(tv.tv_usec);
+}
+
+void* GetStackTop(void* aGuess) { return aGuess; }
 
 static void PopulateRegsFromContext(Registers& aRegs, ucontext_t* aContext) {
   aRegs.mContext = aContext;
   mcontext_t& mcontext = aContext->uc_mcontext;
 
   // Extracting the sample from the context is extremely machine dependent.
-#if defined(GP_PLAT_x86_linux) || defined(GP_PLAT_x86_android)
+#if defined(GP_PLAT_x86_linux)
   aRegs.mPC = reinterpret_cast<Address>(mcontext.gregs[REG_EIP]);
   aRegs.mSP = reinterpret_cast<Address>(mcontext.gregs[REG_ESP]);
   aRegs.mFP = reinterpret_cast<Address>(mcontext.gregs[REG_EBP]);
   aRegs.mEcx = reinterpret_cast<Address>(mcontext.gregs[REG_ECX]);
   aRegs.mEdx = reinterpret_cast<Address>(mcontext.gregs[REG_EDX]);
-#elif defined(GP_PLAT_amd64_linux) || defined(GP_PLAT_amd64_android)
+#elif defined(GP_PLAT_amd64_linux)
   aRegs.mPC = reinterpret_cast<Address>(mcontext.gregs[REG_RIP]);
   aRegs.mSP = reinterpret_cast<Address>(mcontext.gregs[REG_RSP]);
   aRegs.mFP = reinterpret_cast<Address>(mcontext.gregs[REG_RBP]);
   aRegs.mR10 = reinterpret_cast<Address>(mcontext.gregs[REG_R10]);
   aRegs.mR12 = reinterpret_cast<Address>(mcontext.gregs[REG_R12]);
-#elif defined(GP_PLAT_amd64_freebsd)
-  aRegs.mPC = reinterpret_cast<Address>(mcontext.mc_rip);
-  aRegs.mSP = reinterpret_cast<Address>(mcontext.mc_rsp);
-  aRegs.mFP = reinterpret_cast<Address>(mcontext.mc_rbp);
-  aRegs.mR10 = reinterpret_cast<Address>(mcontext.mc_r10);
-  aRegs.mR12 = reinterpret_cast<Address>(mcontext.mc_r12);
-#elif defined(GP_PLAT_arm_linux) || defined(GP_PLAT_arm_android)
+#elif defined(GP_PLAT_arm_linux)
   aRegs.mPC = reinterpret_cast<Address>(mcontext.arm_pc);
   aRegs.mSP = reinterpret_cast<Address>(mcontext.arm_sp);
   aRegs.mFP = reinterpret_cast<Address>(mcontext.arm_fp);
   aRegs.mLR = reinterpret_cast<Address>(mcontext.arm_lr);
   aRegs.mR7 = reinterpret_cast<Address>(mcontext.arm_r7);
-#elif defined(GP_PLAT_arm64_linux) || defined(GP_PLAT_arm64_android)
+#elif defined(GP_PLAT_arm64_linux)
   aRegs.mPC = reinterpret_cast<Address>(mcontext.pc);
   aRegs.mSP = reinterpret_cast<Address>(mcontext.sp);
   aRegs.mFP = reinterpret_cast<Address>(mcontext.regs[29]);
   aRegs.mLR = reinterpret_cast<Address>(mcontext.regs[30]);
   aRegs.mR11 = reinterpret_cast<Address>(mcontext.regs[11]);
-#elif defined(GP_PLAT_arm64_freebsd)
-  aRegs.mPC = reinterpret_cast<Address>(mcontext.mc_gpregs.gp_elr);
-  aRegs.mSP = reinterpret_cast<Address>(mcontext.mc_gpregs.gp_sp);
-  aRegs.mFP = reinterpret_cast<Address>(mcontext.mc_gpregs.gp_x[29]);
-  aRegs.mLR = reinterpret_cast<Address>(mcontext.mc_gpregs.gp_lr);
-  aRegs.mR11 = reinterpret_cast<Address>(mcontext.mc_gpregs.gp_x[11]);
-#elif defined(GP_PLAT_mips64_linux) || defined(GP_PLAT_mips64_android)
+#elif defined(GP_PLAT_mips64_linux)
   aRegs.mPC = reinterpret_cast<Address>(mcontext.pc);
   aRegs.mSP = reinterpret_cast<Address>(mcontext.gregs[29]);
   aRegs.mFP = reinterpret_cast<Address>(mcontext.gregs[30]);
@@ -130,28 +121,9 @@ static void PopulateRegsFromContext(Registers& aRegs, ucontext_t* aContext) {
 #endif
 }
 
-#if defined(GP_OS_android)
-#  define SYS_tgkill __NR_tgkill
-#endif
-
-#if defined(GP_OS_linux) || defined(GP_OS_android)
 int tgkill(pid_t tgid, pid_t tid, int signalno) {
   return syscall(SYS_tgkill, tgid, tid, signalno);
 }
-#endif
-
-#if defined(GP_OS_freebsd)
-#  define tgkill thr_kill2
-#endif
-
-mozilla::profiler::PlatformData::PlatformData(ProfilerThreadId aThreadId) {
-  MOZ_ASSERT(aThreadId == profiler_current_thread_id());
-  if (clockid_t clockid; pthread_getcpuclockid(pthread_self(), &clockid) == 0) {
-    mClockId = Some(clockid);
-  }
-}
-
-mozilla::profiler::PlatformData::~PlatformData() = default;
 
 ////////////////////////////////////////////////////////////////////////
 // BEGIN Sampler target specifics
@@ -269,7 +241,7 @@ static void SigprofHandler(int aSignal, siginfo_t* aInfo, void* aContext) {
 
 Sampler::Sampler(PSLockRef aLock) : mMyPid(profiler_current_process_id()) {
 #if defined(USE_EHABI_STACKWALK)
-  mozilla::EHABIStackWalkInit();
+  EHABIStackWalkInit();
 #endif
 
   // NOTE: We don't initialize LUL here, instead initializing it in
@@ -293,127 +265,9 @@ void Sampler::Disable(PSLockRef aLock) {
   sigaction(SIGPROF, &mOldSigprofHandler, 0);
 }
 
-static void StreamMetaPlatformSampleUnits(PSLockRef aLock,
-                                          SpliceableJSONWriter& aWriter) {
-  aWriter.StringProperty("threadCPUDelta", "ns");
-}
-
-/* static */
-uint64_t RunningTimes::ConvertRawToJson(uint64_t aRawValue) {
-  return aRawValue;
-}
-
-namespace mozilla::profiler {
-bool GetCpuTimeSinceThreadStartInNs(
-    uint64_t* aResult, const mozilla::profiler::PlatformData& aPlatformData) {
-  Maybe<clockid_t> maybeCid = aPlatformData.GetClockId();
-  if (MOZ_UNLIKELY(!maybeCid)) {
-    return false;
-  }
-
-  timespec t;
-  if (clock_gettime(*maybeCid, &t) != 0) {
-    return false;
-  }
-
-  *aResult = uint64_t(t.tv_sec) * 1'000'000'000u + uint64_t(t.tv_nsec);
-  return true;
-}
-}  // namespace mozilla::profiler
-
-static RunningTimes GetProcessRunningTimesDiff(
-    PSLockRef aLock, RunningTimes& aPreviousRunningTimesToBeUpdated) {
-  AUTO_PROFILER_STATS(GetProcessRunningTimes);
-
-  RunningTimes newRunningTimes;
-  {
-    AUTO_PROFILER_STATS(GetProcessRunningTimes_clock_gettime);
-    if (timespec ts; clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &ts) == 0) {
-      newRunningTimes.SetThreadCPUDelta(uint64_t(ts.tv_sec) * 1'000'000'000u +
-                                        uint64_t(ts.tv_nsec));
-    }
-    newRunningTimes.SetPostMeasurementTimeStamp(TimeStamp::Now());
-  };
-
-  const RunningTimes diff = newRunningTimes - aPreviousRunningTimesToBeUpdated;
-  aPreviousRunningTimesToBeUpdated = newRunningTimes;
-  return diff;
-}
-
-static RunningTimes GetThreadRunningTimesDiff(
-    PSLockRef aLock,
-    ThreadRegistration::UnlockedRWForLockedProfiler& aThreadData) {
-  AUTO_PROFILER_STATS(GetRunningTimes_clock_gettime_thread);
-
-  const mozilla::profiler::PlatformData& platformData =
-      aThreadData.PlatformDataCRef();
-  Maybe<clockid_t> maybeCid = platformData.GetClockId();
-
-  if (MOZ_UNLIKELY(!maybeCid)) {
-    // No clock id -> Nothing to measure apart from the timestamp.
-    RunningTimes emptyRunningTimes;
-    emptyRunningTimes.SetPostMeasurementTimeStamp(TimeStamp::Now());
-    return emptyRunningTimes;
-  }
-
-  const RunningTimes newRunningTimes = GetRunningTimesWithTightTimestamp(
-      [cid = *maybeCid](RunningTimes& aRunningTimes) {
-        AUTO_PROFILER_STATS(GetRunningTimes_clock_gettime);
-        if (timespec ts; clock_gettime(cid, &ts) == 0) {
-          aRunningTimes.ResetThreadCPUDelta(
-              uint64_t(ts.tv_sec) * 1'000'000'000u + uint64_t(ts.tv_nsec));
-        } else {
-          aRunningTimes.ClearThreadCPUDelta();
-        }
-      });
-
-  ProfiledThreadData* profiledThreadData =
-      aThreadData.GetProfiledThreadData(aLock);
-  MOZ_ASSERT(profiledThreadData);
-  RunningTimes& previousRunningTimes =
-      profiledThreadData->PreviousThreadRunningTimesRef();
-  const RunningTimes diff = newRunningTimes - previousRunningTimes;
-  previousRunningTimes = newRunningTimes;
-  return diff;
-}
-
-static void DiscardSuspendedThreadRunningTimes(
-    PSLockRef aLock,
-    ThreadRegistration::UnlockedRWForLockedProfiler& aThreadData) {
-  AUTO_PROFILER_STATS(DiscardSuspendedThreadRunningTimes);
-
-  // On Linux, suspending a thread uses a signal that makes that thread work
-  // to handle it. So we want to discard any added running time since the call
-  // to GetThreadRunningTimesDiff, which is done by overwriting the thread's
-  // PreviousThreadRunningTimesRef() with the current running time now.
-
-  const mozilla::profiler::PlatformData& platformData =
-      aThreadData.PlatformDataCRef();
-  Maybe<clockid_t> maybeCid = platformData.GetClockId();
-
-  if (MOZ_UNLIKELY(!maybeCid)) {
-    // No clock id -> Nothing to measure.
-    return;
-  }
-
-  ProfiledThreadData* profiledThreadData =
-      aThreadData.GetProfiledThreadData(aLock);
-  MOZ_ASSERT(profiledThreadData);
-  RunningTimes& previousRunningTimes =
-      profiledThreadData->PreviousThreadRunningTimesRef();
-
-  if (timespec ts; clock_gettime(*maybeCid, &ts) == 0) {
-    previousRunningTimes.ResetThreadCPUDelta(
-        uint64_t(ts.tv_sec) * 1'000'000'000u + uint64_t(ts.tv_nsec));
-  } else {
-    previousRunningTimes.ClearThreadCPUDelta();
-  }
-}
-
 template <typename Func>
 void Sampler::SuspendAndSampleAndResumeThread(
-    PSLockRef aLock,
-    const ThreadRegistration::UnlockedReaderAndAtomicRWOnThread& aThreadData,
+    PSLockRef aLock, const RegisteredThread& aRegisteredThread,
     const TimeStamp& aNow, const Func& aProcessRegs) {
   // Only one sampler thread can be sampling at once.  So we expect to have
   // complete control over |sSigHandlerCoordinator|.
@@ -422,7 +276,7 @@ void Sampler::SuspendAndSampleAndResumeThread(
   if (!mSamplerTid.IsSpecified()) {
     mSamplerTid = profiler_current_thread_id();
   }
-  ProfilerThreadId sampleeTid = aThreadData.Info().ThreadId();
+  BaseProfilerThreadId sampleeTid = aRegisteredThread.Info()->ThreadId();
   MOZ_RELEASE_ASSERT(sampleeTid != mSamplerTid);
 
   //----------------------------------------------------------------//
@@ -518,54 +372,15 @@ SamplerThread::SamplerThread(PSLockRef aLock, uint32_t aActivityGeneration,
       mActivityGeneration(aActivityGeneration),
       mIntervalMicroseconds(
           std::max(1, int(floor(aIntervalMilliseconds * 1000 + 0.5)))) {
-#if defined(USE_LUL_STACKWALK)
-  lul::LUL* lul = CorePS::Lul();
-  if (!lul && ProfilerFeature::HasStackWalk(aFeatures)) {
-    CorePS::SetLul(std::make_unique<lul::LUL>(logging_sink_for_LUL));
-    // Read all the unwind info currently available.
-    lul = CorePS::Lul();
-    read_procmaps(lul);
-
-    // Switch into unwind mode. After this point, we can't add or remove any
-    // unwind info to/from this LUL instance. The only thing we can do with
-    // it is Unwind() calls.
-    lul->EnableUnwinding();
-
-    // Has a test been requested?
-    if (PR_GetEnv("MOZ_PROFILER_LUL_TEST")) {
-      int nTests = 0, nTestsPassed = 0;
-      RunLulUnitTests(&nTests, &nTestsPassed, lul);
-    }
-  }
-#endif
-
   // Start the sampling thread. It repeatedly sends a SIGPROF signal. Sending
   // the signal ourselves instead of relying on itimer provides much better
   // accuracy.
-  //
-  // At least 350 KiB of stack space are needed when built with TSAN. This
-  // includes lul::N_STACK_BYTES plus whatever else is needed for the sampler
-  // thread. Set the stack size to 800 KiB to keep a safe margin above that.
-  pthread_attr_t attr;
-  if (pthread_attr_init(&attr) != 0 ||
-      pthread_attr_setstacksize(&attr, 800 * 1024) != 0 ||
-      pthread_create(&mThread, &attr, ThreadEntry, this) != 0) {
+  if (pthread_create(&mThread, nullptr, ThreadEntry, this) != 0) {
     MOZ_CRASH("pthread_create failed");
   }
-  pthread_attr_destroy(&attr);
 }
 
-SamplerThread::~SamplerThread() {
-  if (pthread_equal(mThread, pthread_self())) {
-    pthread_detach(mThread);
-  } else {
-    pthread_join(mThread, nullptr);
-  }
-  // Just in the unlikely case some callbacks were added between the end of the
-  // thread and now.
-  InvokePostSamplingCallbacks(std::move(mPostSamplingCallbackList),
-                              SamplingState::JustStopped);
-}
+SamplerThread::~SamplerThread() { pthread_join(mThread, nullptr); }
 
 void SamplerThread::SleepMicro(uint32_t aMicroseconds) {
   if (aMicroseconds >= 1000000) {
@@ -602,8 +417,6 @@ void SamplerThread::Stop(PSLockRef aLock) {
 // END SamplerThread target specifics
 ////////////////////////////////////////////////////////////////////////
 
-#if defined(GP_OS_linux) || defined(GP_OS_freebsd)
-
 // We use pthread_atfork() to temporarily disable signal delivery during any
 // fork() call. Without that, fork() can be repeatedly interrupted by signal
 // delivery, requiring it to be repeatedly restarted, which can lead to *long*
@@ -614,9 +427,6 @@ void SamplerThread::Stop(PSLockRef aLock) {
 // clobbers all process state. Also, we don't want the sampler to resume in the
 // child process between fork() and exec(), it would be wasteful.
 //
-// Unfortunately all this is only doable on non-Android because Bionic doesn't
-// have pthread_atfork.
-
 // In the parent, before the fork, increase gSkipSampling to ensure that
 // profiler sampling loops will be skipped. There could be one in progress now,
 // causing a small delay, but further sampling will be skipped, allowing `fork`
@@ -632,15 +442,11 @@ static void PlatformInit(PSLockRef aLock) {
   pthread_atfork(paf_prepare, paf_parent, nullptr);
 }
 
-#else
-
-static void PlatformInit(PSLockRef aLock) {}
-
-#endif
-
 #if defined(HAVE_NATIVE_UNWIND)
-#  define REGISTERS_SYNC_POPULATE(regs)                         \
-    if (!getcontext(&regs.mContextSyncStorage)) {               \
-      PopulateRegsFromContext(regs, &regs.mContextSyncStorage); \
-    }
+// TODO port getcontext from breakpad, if profiler_get_backtrace is needed.
+#  define REGISTERS_SYNC_POPULATE(regs) \
+    MOZ_CRASH("profiler_get_backtrace() unsupported");
 #endif
+
+}  // namespace baseprofiler
+}  // namespace mozilla

@@ -22,9 +22,6 @@ exports.fixed = {
   "chrome://remote/content/webdriver-bidi/modules/ModuleRegistry.sys.mjs": [
     "remote/webdriver-bidi/modules/ModuleRegistry.sys.mjs",
   ],
-  "resource:///modules/ExtensionBrowsingData.sys.mjs": [
-    "browser/components/extensions/ExtensionBrowsingData.sys.mjs",
-  ],
   "resource://devtools/foo.js": undefined,
   "resource://devtools/client/shared/vendor/react.js": [
     "devtools/client/shared/vendor/react.mjs",

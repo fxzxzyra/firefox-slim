@@ -451,58 +451,6 @@ bool BrowserTabsRemoteAutostart() {
 
 }  // namespace mozilla
 
-// Win32k Infrastructure ==============================================
-
-// This bool tells us if we have initialized the following two statics
-// upon startup.
-
-static bool gWin32kInitialized = false;
-
-// Win32k Lockdown for the current session is determined once, at startup,
-// and then remains the same for the duration of the session.
-
-static nsIXULRuntime::ContentWin32kLockdownState gWin32kStatus;
-
-// The status of the win32k experiment. It is determined once, at startup,
-// and then remains the same for the duration of the session.
-
-static nsIXULRuntime::ExperimentStatus gWin32kExperimentStatus =
-    nsIXULRuntime::eExperimentStatusUnenrolled;
-
-namespace mozilla {
-void EnsureWin32kInitialized();
-}
-
-nsIXULRuntime::ContentWin32kLockdownState GetLiveWin32kLockdownState() {
-
-  return nsIXULRuntime::ContentWin32kLockdownState::OperatingSystemNotSupported;
-
-}
-
-namespace mozilla {
-
-void EnsureWin32kInitialized() {
-  if (gWin32kInitialized) {
-    return;
-  }
-  gWin32kInitialized = true;
-
-  gWin32kStatus =
-      nsIXULRuntime::ContentWin32kLockdownState::OperatingSystemNotSupported;
-  gWin32kExperimentStatus = nsIXULRuntime::eExperimentStatusUnenrolled;
-
-}
-
-nsIXULRuntime::ContentWin32kLockdownState GetWin32kLockdownState() {
-
-  return nsIXULRuntime::ContentWin32kLockdownState::OperatingSystemNotSupported;
-
-}
-
-}  // namespace mozilla
-
-// End Win32k Infrastructure ==========================================
-
 // Fission Infrastructure =============================================
 
 // Fission enablement for the current session is determined once, at startup,
@@ -891,41 +839,6 @@ nsXULAppInfo::GetLastAppBuildID(nsACString& aResult) {
 NS_IMETHODIMP
 nsXULAppInfo::GetFissionAutostart(bool* aResult) {
   *aResult = FissionAutostart();
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsXULAppInfo::GetWin32kExperimentStatus(ExperimentStatus* aResult) {
-  if (!XRE_IsParentProcess()) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-
-  EnsureWin32kInitialized();
-  *aResult = gWin32kExperimentStatus;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsXULAppInfo::GetWin32kLiveStatusTestingOnly(
-    nsIXULRuntime::ContentWin32kLockdownState* aResult) {
-  if (!XRE_IsParentProcess()) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-
-  EnsureWin32kInitialized();
-  *aResult = GetLiveWin32kLockdownState();
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsXULAppInfo::GetWin32kSessionStatus(
-    nsIXULRuntime::ContentWin32kLockdownState* aResult) {
-  if (!XRE_IsParentProcess()) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-
-  EnsureWin32kInitialized();
-  *aResult = gWin32kStatus;
   return NS_OK;
 }
 

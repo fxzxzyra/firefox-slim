@@ -5,7 +5,6 @@
 #include "mozilla/Preferences.h"
 #include "nsCOMPtr.h"
 #include "nsGNOMEShellService.h"
-#include "nsShellService.h"
 #include "nsIFile.h"
 #include "nsIProperties.h"
 #include "nsDirectoryServiceDefs.h"
@@ -18,6 +17,9 @@
 #include "mozilla/GUniquePtr.h"
 #include "mozilla/WidgetUtilsGtk.h"
 #include "mozilla/dom/Promise.h"
+#include "mozilla/ErrorResult.h"
+#include "mozilla/Try.h"
+#include "xpcpublic.h"
 #include "nsXULAppAPI.h"
 
 #ifdef MOZ_ENABLE_DBUS
@@ -70,8 +72,8 @@ nsresult nsGNOMEShellService::Init() {
   return appPath->GetNativePath(mAppPath);
 }
 
-NS_IMPL_ISUPPORTS_INHERITED(nsGNOMEShellService, nsShellService,
-                            nsIGNOMEShellService, nsIShellService)
+NS_IMPL_ISUPPORTS(nsGNOMEShellService, nsIToolkitShellService,
+                  nsIGNOMEShellService, nsIShellService)
 
 bool nsGNOMEShellService::KeyMatchesAppName(const char* aKeyValue) const {
   gchar* commandPath;
@@ -114,6 +116,11 @@ bool nsGNOMEShellService::CheckHandlerMatchesAppName(
     return false;  // the handler is set to another app
 
   return true;
+}
+
+NS_IMETHODIMP nsGNOMEShellService::IsDefaultApplication(
+    bool* aIsDefaultBrowser) {
+  return IsDefaultBrowser(false, aIsDefaultBrowser);
 }
 
 NS_IMETHODIMP
@@ -169,7 +176,20 @@ NS_IMETHODIMP
 nsGNOMEShellService::IsDefaultBrowserAsync(bool aForAllTypes,
                                            JSContext* aContext,
                                            mozilla::dom::Promise** _retval) {
-  return nsShellService::IsDefaultBrowserAsync(aForAllTypes, aContext, _retval);
+  mozilla::ErrorResult rv;
+  RefPtr<mozilla::dom::Promise> promise =
+      mozilla::dom::Promise::Create(xpc::CurrentNativeGlobal(aContext), rv);
+  if (rv.Failed()) [[unlikely]] {
+    return rv.StealNSResult();
+  }
+
+  bool isDefaultBrowser;
+  MOZ_TRY(IsDefaultBrowser(aForAllTypes, &isDefaultBrowser));
+
+  promise->MaybeResolve(isDefaultBrowser);
+
+  promise.forget(_retval);
+  return NS_OK;
 }
 
 bool nsGNOMEShellService::IsDefaultForSchemeHelper(

@@ -5070,7 +5070,6 @@ interface GleanImpl {
   }
 
   sandbox: {
-    contentWin32kLockdownState: GleanQuantity;
     effectiveContentProcessLevel: GleanQuantity;
     failedLaunchKeyed: Record<string, GleanCustomDistribution>;
     rejectedSyscalls: Record<string, GleanCounter>;

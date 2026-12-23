@@ -65,25 +65,11 @@
 #include "ThreadInfo.h"
 #include "VTuneProfiler.h"
 
-// Win32 builds always have frame pointers, so FramePointerStackWalk() always
-// works.
-
-// Win64 builds always omit frame pointers, so we use the slower
-// MozStackWalk(), which works in that case.
-
-// AArch64 Win64 doesn't seem to use frame pointers, so we use the slower
-// MozStackWalk().
-
-// Mac builds use FramePointerStackWalk(). Even if we build without
-// frame pointers, we'll still get useful stacks in system libraries
-// because those always have frame pointers.
-// We don't use MozStackWalk() on Mac.
-
 // We can only stackwalk without expensive initialization on platforms which
 // support FramePointerStackWalk or MozStackWalk. LUL Stackwalking requires
 // initializing LUL, and EHABIStackWalk requires initializing EHABI, both of
 // which can be expensive.
-#if defined(USE_FRAME_POINTER_STACK_WALK) || defined(USE_MOZ_STACK_WALK)
+#if defined(USE_FRAME_POINTER_STACK_WALK)
 #  define HAVE_FASTINIT_NATIVE_UNWIND
 #endif
 
@@ -1277,7 +1263,7 @@ static void MergeStacks(bool aIsSynchronous,
   }
 }
 
-#if defined(USE_FRAME_POINTER_STACK_WALK) || defined(USE_MOZ_STACK_WALK)
+#if defined(USE_FRAME_POINTER_STACK_WALK)
 static void StackWalkCallback(uint32_t aFrameNumber, void* aPC, void* aSP,
                               void* aClosure) {
   NativeStack* nativeStack = static_cast<NativeStack*>(aClosure);
@@ -1314,30 +1300,6 @@ static void DoFramePointerBacktrace(PSLockRef aLock,
 }
 #endif
 
-#if defined(USE_MOZ_STACK_WALK)
-static void DoMozStackWalkBacktrace(PSLockRef aLock,
-                                    const RegisteredThread& aRegisteredThread,
-                                    const Registers& aRegs,
-                                    NativeStack& aNativeStack) {
-  // WARNING: this function runs within the profiler's "critical section".
-  // WARNING: this function might be called while the profiler is inactive, and
-  //          cannot rely on ActivePS.
-
-  // Start with the current function. We use 0 as the frame number here because
-  // the MozStackWalkThread() call below will use 1..N. This is a bit weird but
-  // it doesn't matter because StackWalkCallback() doesn't use the frame number
-  // argument.
-  StackWalkCallback(/* frameNum */ 0, aRegs.mPC, aRegs.mSP, &aNativeStack);
-
-  uint32_t maxFrames = uint32_t(MAX_NATIVE_FRAMES - aNativeStack.mCount);
-
-  HANDLE thread = GetThreadHandle(aRegisteredThread.GetPlatformData());
-  MOZ_ASSERT(thread);
-  MozStackWalkThread(StackWalkCallback, maxFrames, &aNativeStack, thread,
-                     /* context */ nullptr);
-}
-#endif
-
 #ifdef USE_EHABI_STACKWALK
 static void DoEHABIBacktrace(PSLockRef aLock,
                              const RegisteredThread& aRegisteredThread,
@@ -1368,8 +1330,6 @@ static void DoNativeBacktrace(PSLockRef aLock,
   DoEHABIBacktrace(aLock, aRegisteredThread, aRegs, aNativeStack);
 #  elif defined(USE_FRAME_POINTER_STACK_WALK)
   DoFramePointerBacktrace(aLock, aRegisteredThread, aRegs, aNativeStack);
-#  elif defined(USE_MOZ_STACK_WALK)
-  DoMozStackWalkBacktrace(aLock, aRegisteredThread, aRegs, aNativeStack);
 #  else
 #    error "Invalid configuration"
 #  endif
@@ -2184,16 +2144,10 @@ void SamplerThread::Run() {
 // We #include these files directly because it means those files can use
 // declarations from this file trivially.  These provide target-specific
 // implementations of all SamplerThread methods except Run().
-#include "platform-linux-android.cpp"
+#include "platform-linux.cpp"
 
 namespace mozilla {
 namespace baseprofiler {
-
-UniquePlatformData AllocPlatformData(BaseProfilerThreadId aThreadId) {
-  return UniquePlatformData(new PlatformData(aThreadId));
-}
-
-void PlatformDataDestructor::operator()(PlatformData* aData) { delete aData; }
 
 // END SamplerThread
 ////////////////////////////////////////////////////////////////////////
@@ -3450,8 +3404,6 @@ void profiler_suspend_and_sample_thread(BaseProfilerThreadId aThreadId,
           // initialized.
 #  if defined(USE_FRAME_POINTER_STACK_WALK)
           DoFramePointerBacktrace(lock, registeredThread, aRegs, nativeStack);
-#  elif defined(USE_MOZ_STACK_WALK)
-          DoMozStackWalkBacktrace(lock, registeredThread, aRegs, nativeStack);
 #  else
 #    error "Invalid configuration"
 #  endif

@@ -6,8 +6,6 @@ Autocomplete can be triggered in the browser chrome UI as well as in several cas
 
 Due to this need to work in several different contexts, some of the autocomplete components may seem a bit unweildly to the novice reader. Although there are some historical complexities that may no longer be needed, mainly the autocomplete handling needs to work both for web page fields, where the input field is in a different process than the autocomplete popup itself, as well as in browser UI fields.
 
-You might also be interested in learning more about {doc}`address and credit card autofill </browser/extensions/formautofill/docs/index>`, which uses autocomplete, and is described separately.
-
 ## Autocomplete Types in the Browser UI
 
 There are several autocomplete usages in the browser UI, for example, the autcomplete in the search field that can be optionally added to the main toolbar. If a text field in the browser UI wishes to participate in autocomplete, it needs to be based off of the `autocomplete-input` type defined in {searchfox}`autocomplete-input.js <toolkit/content/widgets/autocomplete-input.js>`. This will handle opening the popup based on various key events in a consistent way across autocomplete fields. Some of this work is performed by a separate {searchfox}`nsAutocompleteController <toolkit/components/autocomplete/nsAutoCompleteController.cpp>` object which is shared between browser UI and web page autocomplete.
@@ -111,19 +109,16 @@ Result Object Fields:
 :comment: a serialized JSON object containing additional properties that might be used by the row
 ```
 
-The autocomplete popup supports around 10 or so different styles for rows to appear in, for example: "status" for status rows, and "autofill" for form fill items. Each style uses the label, image and comment in a different way. You can add more styles by adding an implementation to
-{searchfox}`autocomplete-richlistitem.js <toolkit/content/widgets/autocomplete-richlistitem.js>` and then adding a corresponding reference within {searchfox}`autocomplete-popup.js <toolkit/content/widgets/autocomplete-popup.js>` to match.
+The popup renders each result with the shared
+{searchfox}`autocomplete-row-item <toolkit/components/satchel/autocomplete-row-item/autocomplete-row-item.mjs>`
+component. The result label supplies its primary text. The JSON comment may
+supply `secondary`, `icon`, `ariaLabel`, and `secondaryAction` metadata; an
+invalid or absent comment leaves the ordinary result available.
 
-By default, the "value" field will be filled into the textbox when the item is selected from the popup. However, if the comment field contains `fillMessageName` and `fillMessageData` properties, these can be used to send custom messages to the actor which implements the autocomplete. The message name must match the actor, for example a message name `FormAutofill:SaveAddress` will map to the FormAutofill actor which was described earlier. This allows custom actions to be performed when selecting items from the autocomplete popup. The actor's `onAutoCompleteEntrySelected` function will be used to implement this. This behaviour is used when you need a custom action to be performed when selecting an item. For example, to open a settings panel.
-
-The form fill item also supports previewing an item when the user hovers the mouse over an item or selects an item with the cursor keys without pressing enter. This operates in a similar way but uses the `onAutoCompleteEntrySelected` function. Form Autofill uses this to temporaily highlight the value while the item is selected from the dropdown.
-
-A autofilled textbox is generally highlighted in yellow. This is done by setting the `autofillstate` property of the \<input> element when the value is filled or previewed, and cleared when the user modifies the value.
-
-## See Also
-
-```{toctree}
-:maxdepth: 1
-
-/browser/extensions/formautofill/docs/index
-```
+Ordinary selections fill the input with the result value. Results with
+`fillMessageName` and `fillMessageData` route their action through
+`AutoCompleteParent` to the corresponding parent actor. The retained
+`FormHistory` actor handles `FormHistory:RemoveEntry` and
+`FormHistory:PromptForAuthenticator`, so deleting a history entry and choosing
+a passkey reuse the same result and popup machinery. Secondary actions use
+this route without moving focus away from the input.

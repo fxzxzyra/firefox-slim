@@ -116,14 +116,46 @@ export const ProxyCredentials = {
     await this._run(async () => {
       const data = await this._read();
       const [ciphertext] = await lazy.sdr.asyncEncryptStrings([
-        JSON.stringify({ username, password, domain }),
+        JSON.stringify({ username, password, domain, modifiedAt: Date.now() }),
       ]);
       data.credentials[key] = ciphertext;
       await IOUtils.writeJSON(this.path, data, { tmpPath: this.path + ".tmp" });
     });
   },
 
-  clear() {
-    return this._run(() => IOUtils.remove(this.path, { ignoreAbsent: true }));
+  clear({ since = 0 } = {}) {
+    return this._run(async () => {
+      const cutoff = new Date(since).getTime();
+      if (!Number.isFinite(cutoff)) {
+        throw new TypeError("Invalid credential removal date");
+      }
+      if (cutoff === 0) {
+        await IOUtils.remove(this.path, { ignoreAbsent: true });
+        return;
+      }
+      const data = await this._read();
+      const entries = Object.entries(data.credentials);
+      if (!entries.length) {
+        return;
+      }
+      const plaintexts = await lazy.sdr.asyncDecryptStrings(
+        entries.map(([, ciphertext]) => ciphertext)
+      );
+      const keys = plaintexts.flatMap((plaintext, index) => {
+        const { modifiedAt } = JSON.parse(plaintext);
+        // Records predating timestamps are retained during bounded removals.
+        return Number.isFinite(modifiedAt) && modifiedAt >= cutoff
+          ? [entries[index][0]]
+          : [];
+      });
+      if (keys.length) {
+        for (const key of keys) {
+          delete data.credentials[key];
+        }
+        await IOUtils.writeJSON(this.path, data, {
+          tmpPath: this.path + ".tmp",
+        });
+      }
+    });
   },
 };

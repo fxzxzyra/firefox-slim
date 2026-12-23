@@ -11,25 +11,14 @@ namespace baseprofiler {
 
 RegisteredThread::RegisteredThread(ThreadInfo* aInfo, void* aStackTop)
     : mRacyRegisteredThread(aInfo->ThreadId()),
-      mPlatformData(AllocPlatformData(aInfo->ThreadId())),
       mStackTop(aStackTop),
-      mThreadInfo(aInfo) {
-  // We don't have to guess on mac
-#if defined(GP_OS_darwin)
-  pthread_t self = pthread_self();
-  mStackTop = pthread_get_stackaddr_np(self);
-#endif
-}
+      mThreadInfo(aInfo) {}
 
 RegisteredThread::~RegisteredThread() = default;
 
 size_t RegisteredThread::SizeOfIncludingThis(MallocSizeOf aMallocSizeOf) const {
   size_t n = aMallocSizeOf(this);
 
-  // Measurement of the following members may be added later if DMD finds it
-  // is worthwhile:
-  // - mPlatformData
-  //
   // The following members are not measured:
   // - mThreadInfo: because it is non-owning
 

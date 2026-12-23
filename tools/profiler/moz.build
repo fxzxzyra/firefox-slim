@@ -198,7 +198,7 @@ EXPORTS.mozilla += [
     "public/ProfilerMarkerTypes.h",
     "public/ProfilerRunnable.h",
     "public/ProfilerState.h",
-    "public/ProfilerThreadPlatformData.h",
+    "public/ProfilerThreadCpuClock.h",
     "public/ProfilerThreadRegistration.h",
     "public/ProfilerThreadRegistrationData.h",
     "public/ProfilerThreadRegistrationInfo.h",

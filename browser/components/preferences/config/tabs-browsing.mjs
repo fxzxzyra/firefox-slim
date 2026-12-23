@@ -427,8 +427,6 @@ Preferences.addSetting({
   },
 });
 
-// Recommendations settings
-
 // Browser layout settings
 Preferences.addSetting({
   id: "browserLayoutRadioGroup",

@@ -147,3 +147,98 @@ add_task(async function test_proxy_credentials() {
   Assert.ok(!(await IOUtils.exists(ProxyCredentials.path)));
   Assert.ok(!(await ProxyCredentials.fill(channel, empty())));
 });
+
+add_task(async function test_proxy_credential_time_ranges() {
+  do_get_profile();
+  const { ProxyCredentials } = ChromeUtils.importESModule(
+    "moz-src:///toolkit/components/prompts/src/ProxyCredentials.sys.mjs"
+  );
+  const { sinon } = ChromeUtils.importESModule(
+    "resource://testing-common/Sinon.sys.mjs"
+  );
+  const boundary = Date.now();
+  const clock = sinon.stub(Cu.getGlobalForObject(ProxyCredentials).Date, "now");
+  registerCleanupFunction(async () => {
+    clock.restore();
+    Services.prefs.clearUserPref("network.proxy.autologin");
+    await ProxyCredentials.clear();
+  });
+  Services.prefs.setBoolPref("network.proxy.autologin", true);
+  await ProxyCredentials.clear();
+  const channel = {
+    proxyInfo: { type: "http", host: "proxy.example", port: 8080 },
+    loadInfo: { originAttributes: { privateBrowsingId: 0 } },
+  };
+  const auth = realm => ({
+    flags: Ci.nsIAuthInformation.AUTH_PROXY,
+    realm,
+    authenticationScheme: "basic",
+    username: "proxy-user",
+    password: "proxy-secret",
+    domain: "",
+  });
+  clock.returns(boundary - 1000);
+  await ProxyCredentials.save(channel, auth("legacy"));
+  const data = await IOUtils.readJSON(ProxyCredentials.path);
+  const sdr = Cc["@mozilla.org/security/sdr;1"].getService(
+    Ci.nsISecretDecoderRing
+  );
+  for (const key of Object.keys(data.credentials)) {
+    const [plaintext] = await sdr.asyncDecryptStrings([data.credentials[key]]);
+    const record = JSON.parse(plaintext);
+    delete record.modifiedAt;
+    [data.credentials[key]] = await sdr.asyncEncryptStrings([
+      JSON.stringify(record),
+    ]);
+  }
+  await IOUtils.writeJSON(ProxyCredentials.path, data);
+  await ProxyCredentials.save(channel, auth("older"));
+  clock.returns(boundary);
+  await ProxyCredentials.save(channel, auth("recent"));
+
+  await Assert.rejects(
+    ProxyCredentials.clear({ since: new Date(NaN) }),
+    /Invalid credential removal date/,
+    "Invalid dates do not clear credentials"
+  );
+  for (const since of [
+    boundary + 1,
+    new Date(boundary + 1),
+    new Date(boundary + 1).toISOString(),
+  ]) {
+    await ProxyCredentials.clear({ since });
+    Assert.ok(
+      await ProxyCredentials.fill(channel, auth("recent")),
+      "A future cutoff preserves credentials for every supported date form"
+    );
+  }
+  await ProxyCredentials.clear({ since: new Date(boundary) });
+  Assert.ok(
+    !(await ProxyCredentials.fill(channel, auth("recent"))),
+    "The cutoff includes credentials saved at that time"
+  );
+  Assert.ok(
+    await ProxyCredentials.fill(channel, auth("older")),
+    "Older credentials survive bounded cleanup"
+  );
+  Assert.ok(
+    await ProxyCredentials.fill(channel, auth("legacy")),
+    "Existing credentials without timestamps survive bounded cleanup"
+  );
+
+  clock.returns(boundary + 1000);
+  await ProxyCredentials.save(channel, {
+    ...auth("older"),
+    password: "updated",
+  });
+  await ProxyCredentials.clear({ since: new Date(boundary).toISOString() });
+  Assert.ok(
+    !(await ProxyCredentials.fill(channel, auth("older"))),
+    "Updated credentials enter the removal range"
+  );
+  await ProxyCredentials.clear({ since: new Date(0) });
+  Assert.ok(
+    !(await IOUtils.exists(ProxyCredentials.path)),
+    "Unbounded cleanup removes all credential records"
+  );
+});
