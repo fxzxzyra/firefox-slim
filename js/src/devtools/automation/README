@@ -1,5 +1,5 @@
 autospider.py is intended both as the harness for running automation builds, as
-well as a way to easily reproduce automation builds on a developer workstation.
+well as a way to easily reproduce automation builds on a Linux developer workstation.
 Some brave souls also use it as the basis for doing their normal local builds.
 
 Basic usage:

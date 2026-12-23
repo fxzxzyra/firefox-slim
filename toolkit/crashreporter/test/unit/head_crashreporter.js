@@ -102,19 +102,9 @@ function getMinidump() {
   return null;
 }
 
-function getCrashReporterPath() {
-  const binPrefix =
-    AppConstants.platform === "macosx"
-      ? "crashreporter.app/Contents/MacOS/"
-      : "";
-  const binSuffix = AppConstants.platform === "win" ? ".exe" : "";
-  const exeName = binPrefix + "crashreporter" + binSuffix;
-
-  let exe = Services.dirsvc.get("GreBinD", Ci.nsIFile);
-  exe.appendRelativePath(exeName);
-
-  return exe;
-}
+var { getCrashReporterPath } = ChromeUtils.importESModule(
+  "resource://gre/modules/CrashService.sys.mjs"
+).CrashServiceUtils;
 
 function runMinidumpAnalyzer(dumpFile) {
   let bin = getCrashReporterPath();
@@ -278,92 +268,6 @@ async function do_triggered_content_crash(trigger, callback) {
   }
 }
 
-/**
- * Run the `crash` backgroundtask subprocess, crashing it in the
- * specified manner.
- *
- * @param crashType Integer `CrashTestUtils.CRASH_...` code.
- * @param crashExtras Dictionary of key-value pairs to include in
- *                    minidump extras.
- *
- * @param callback
- *        A JavaScript function to be called after the subprocess
- *        crashes. It will be passed (minidump, extra, extrafile), where
- *         - minidump is an nsIFile of the minidump file produced,
- *         - extra is an object containing the key,value pairs from
- *           the .extra file.
- *         - extrafile is an nsIFile of the extra file
- *
- * @param canReturnZero
- *       If true, the subprocess may return with a zero exit code.
- *       Certain types of crashes may not cause the process to
- *       exit with an error.
- */
-async function do_backgroundtask_crash(
-  crashType,
-  crashExtras,
-  callback,
-  canReturnZero
-) {
-  Assert.ok(false);
-
-  // Get full path to application (not xpcshell)
-  let bin = Services.dirsvc.get("GreBinD", Ci.nsIFile);
-  if (AppConstants.platform === "win") {
-    bin.append(AppConstants.MOZ_APP_NAME + ".exe");
-  } else {
-    bin.append(AppConstants.MOZ_APP_NAME);
-  }
-
-  // run `application --backgroundtask crash ...`.
-  let process = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
-  process.init(bin);
-
-  let args = ["--backgroundtask", "crash"];
-  args.push(crashType.toString());
-
-  // Sorted to be deterministic.
-  let sorted = Object.entries(crashExtras).sort((a, b) => a[0] < b[0]);
-  for (let [key, value] of sorted) {
-    args.push(key);
-    args.push(value);
-  }
-
-  let crashD = do_get_tempdir();
-  crashD.append("crash-events");
-  if (!crashD.exists()) {
-    crashD.create(crashD.DIRECTORY_TYPE, 0o700);
-  }
-
-  Services.env.set("CRASHES_EVENTS_DIR", crashD.path);
-
-  // Ensure `resource://testing-common` gets mapped.
-  let protocolHandler = Services.io
-    .getProtocolHandler("resource")
-    .QueryInterface(Ci.nsIResProtocolHandler);
-
-  let uri = protocolHandler.getSubstitution("testing-common");
-  Assert.ok(uri, "resource://testing-common is not substituted");
-
-  // The equivalent of _TESTING_MODULES_DIR in xpcshell.
-  Services.env.set("XPCSHELL_TESTING_MODULES_URI", uri.spec);
-
-  try {
-    process.run(true, args, args.length);
-  } catch (ex) {
-    // on Windows we exit with a -1 status when crashing.
-  } finally {
-    Services.env.set("CRASHES_EVENTS_DIR", "");
-    Services.env.set("XPCSHELL_TESTING_MODULES_URI", "");
-  }
-
-  if (!canReturnZero) {
-    // should exit with an error (should have crashed)
-    Assert.notEqual(process.exitValue, 0);
-  }
-
-  await handleMinidump(callback);
-}
 
 // Import binary APIs via js-ctypes.
 var { CrashTestUtils } = ChromeUtils.importESModule(

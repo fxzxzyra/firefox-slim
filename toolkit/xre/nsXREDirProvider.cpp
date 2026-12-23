@@ -90,7 +90,7 @@ nsresult nsXREDirProvider::Initialize(nsIFile* aXULAppDir, nsIFile* aGREDir) {
 
   mXULAppDir = aXULAppDir;
   mGREDir = aGREDir;
-  return aGREDir->Clone(getter_AddRefs(mGREBinDir));
+  return NS_OK;
 }
 
 nsresult nsXREDirProvider::SetProfile(nsIFile* aDir, nsIFile* aLocalDir) {
@@ -220,12 +220,9 @@ nsXREDirProvider::GetFile(const char* aProperty, bool* aPersistent,
     if (NS_FAILED(rv)) {
       return rv;
     }
-  } else if (!strcmp(aProperty, NS_GRE_DIR)) {
-    // On Android, internal files are inside the APK, a zip file, so this
-    // folder doesn't really make sense.
+  } else if (!strcmp(aProperty, NS_GRE_DIR) ||
+             !strcmp(aProperty, NS_GRE_BIN_DIR)) {
     rv = mGREDir->Clone(getter_AddRefs(file));
-  } else if (!strcmp(aProperty, NS_GRE_BIN_DIR)) {
-    rv = mGREBinDir->Clone(getter_AddRefs(file));
   } else if (!strcmp(aProperty, XRE_APP_LIBEXEC_DIR)) {
     rv = XRE_GetLibExecDirectory(getter_AddRefs(file));
   } else if (!strcmp(aProperty, XRE_APP_RESOURCE_DIR)) {

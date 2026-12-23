@@ -1351,7 +1351,7 @@ static void TeardownAppNotes() {
   notesField = nullptr;
 }
 
-nsresult SetExceptionHandler(nsIFile* aXREDirectory, bool force /*=false*/) {
+nsresult SetExceptionHandler(bool force /*=false*/) {
   if (gExceptionHandler) return NS_ERROR_ALREADY_INITIALIZED;
 
   if (!CrashReporterIsEnabled(force)) {
@@ -1581,7 +1581,7 @@ static nsresult SetupCrashReporterDirectory(nsIFile* aAppDataDirectory,
 // time since last crash, which must be calculated at
 // crash time.
 // If any piece of data doesn't exist, initialize it first.
-nsresult SetupExtraData(nsIFile* aAppDataDirectory, nsIFile* aXreDirectory) {
+nsresult SetupExtraData(nsIFile* aAppDataDirectory) {
   nsCOMPtr<nsIFile> dataDirectory;
   nsresult rv =
       SetupCrashReporterDirectory(aAppDataDirectory, "Crash Reports",
@@ -1599,12 +1599,7 @@ nsresult SetupExtraData(nsIFile* aAppDataDirectory, nsIFile* aXreDirectory) {
     return rv;
   }
 
-  nsAutoString xreDirPath;
-
-  uint64_t install_time = get_install_time(
-      xreDirPath.IsEmpty()
-          ? nullptr
-          : mozilla::BitwiseCast<const BreakpadChar*>(xreDirPath.get()));
+  uint64_t install_time = get_install_time();
   if (install_time != 0) {
     RecordAnnotationU64(Annotation::InstallTime, install_time);
   }
@@ -2410,9 +2405,7 @@ static bool MoveToPending(nsIFile* dumpFile, nsIFile* extraFile,
   return true;
 }
 
-nsresult OOPInit(nsIFile* aXREDirectory, bool force /*=false*/) {
-  // Android is exempt from early return because the helper has already been
-  // started and is unconditionally expecting a rendezvous.
+nsresult OOPInit(bool force /*=false*/) {
   if (!CrashReporterIsEnabled(force)) {
     return NS_OK;
   }

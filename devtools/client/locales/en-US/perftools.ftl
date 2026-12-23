@@ -147,14 +147,6 @@ perftools-record-all-registered-threads =
 perftools-tools-threads-input-label =
   .title = These thread names are a comma separated list that is used to enable profiling of the threads in the profiler. The name needs to be only a partial match of the thread name to be included. It is whitespace sensitive.
 
-## Onboarding UI labels. These labels are displayed in the new performance panel UI, when
-## devtools.performance.new-panel-onboarding preference is true.
-
-perftools-onboarding-message = <b>New</b>: { -profiler-brand-name } is now integrated into Developer Tools. <a>Learn more</a> about this powerful new tool.
-
-perftools-onboarding-close-button =
-  .aria-label = Close the onboarding message
-
 ## Profiler presets
 
 # Presets and their l10n IDs are defined in the file

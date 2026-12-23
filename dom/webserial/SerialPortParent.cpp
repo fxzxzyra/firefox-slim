@@ -159,9 +159,6 @@ void SerialPortParent::StopReadPump() {
     NS_CancelAsyncCopy(mReadCopierCtx, NS_BASE_STREAM_CLOSED);
     mReadCopierCtx = nullptr;
   }
-  // mPlatformInputStream is kept alive: on Windows, IOCP associates the kernel
-  // file object permanently, so re-registering a new duplicate handle fails.
-  // The reader is only destroyed in DestroyPlatformReader (port close).
 }
 
 void SerialPortParent::DestroyPlatformReader() {
@@ -216,9 +213,7 @@ void SerialPortParent::StartReadPump(
     }
   }
 
-  // aCloseSource=false: PlatformPipeReader must outlive the copy because its
-  // IOCP registration is permanent per file object on Windows, so we reuse
-  // it across flush/reattach cycles.
+  // Reattaching the data pipe must not close the port's reader.
   nsresult rv =
       NS_AsyncCopy(mPlatformInputStream, mReadPipeSender, service->IOThread(),
                    NS_ASYNCCOPY_VIA_READSEGMENTS, 4096, nullptr, nullptr,

@@ -699,7 +699,11 @@ def run_jstests(command_context, shell, params):
         js,
     ] + params
 
-    return subprocess.call(jstest_cmd)
+    env = os.environ.copy()
+    if not shell:
+        env["MOZ_DEVELOPER_OBJ_DIR"] = command_context.topobjdir
+
+    return subprocess.call(jstest_cmd, env=env)
 
 
 @Command(
@@ -732,6 +736,8 @@ def run_jittests(command_context, shell, cgc, params):
     ] + params
 
     env = os.environ.copy()
+    if not shell:
+        env["MOZ_DEVELOPER_OBJ_DIR"] = command_context.topobjdir
     if cgc:
         env["JS_GC_ZEAL"] = "IncrementalMultipleSlices"
 

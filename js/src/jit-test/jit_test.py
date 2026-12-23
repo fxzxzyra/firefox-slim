@@ -5,8 +5,6 @@
 
 import math
 import os
-import platform
-import posixpath
 import shlex
 import subprocess
 import sys
@@ -297,47 +295,6 @@ def main(argv):
         help="Number of tests to run in parallel (default %(default)s).",
     )
     op.add_argument(
-        "--remote", action="store_true", help="Run tests on a remote device"
-    )
-    op.add_argument(
-        "--deviceIP",
-        action="store",
-        type=str,
-        dest="device_ip",
-        help="IP address of remote device to test",
-    )
-    op.add_argument(
-        "--devicePort",
-        action="store",
-        type=int,
-        dest="device_port",
-        default=20701,
-        help="port of remote device to test",
-    )
-    op.add_argument(
-        "--deviceSerial",
-        action="store",
-        type=str,
-        dest="device_serial",
-        default=None,
-        help="ADB device serial number of remote device to test",
-    )
-    op.add_argument(
-        "--remoteTestRoot",
-        dest="remote_test_root",
-        action="store",
-        type=str,
-        default="/data/local/tmp/test_root",
-        help="The remote directory to use as test root (e.g.  %(default)s)",
-    )
-    op.add_argument(
-        "--localLib",
-        dest="local_lib",
-        action="store",
-        type=str,
-        help="The location of libraries to push -- preferably stripped",
-    )
-    op.add_argument(
         "--repeat", type=int, default=1, help="Repeat tests the given number of times."
     )
     op.add_argument("--this-chunk", type=int, default=1, help="The test chunk to run.")
@@ -349,13 +306,6 @@ def main(argv):
         dest="ignore_timeouts",
         metavar="FILE",
         help="Ignore timeouts of tests listed in [FILE]",
-    )
-    op.add_argument(
-        "--retry-remote-timeouts",
-        dest="timeout_retry",
-        type=int,
-        default=1,
-        help="Number of time to retry timeout on remote devices",
     )
     op.add_argument(
         "--test-reflect-stringify",
@@ -391,16 +341,10 @@ def main(argv):
 
     options, test_args = op.parse_known_args(argv)
     js_shell = which(options.js_shell)
-    test_environment = get_environment_overlay(js_shell, options.gc_zeal)
+    test_environment = get_environment_overlay(options.gc_zeal)
 
     if not (os.path.isfile(js_shell) and os.access(js_shell, os.X_OK)):
-        if (
-            platform.system() != "Windows"
-            or os.path.isfile(js_shell)
-            or not os.path.isfile(js_shell + ".exe")
-            or not os.access(js_shell + ".exe", os.X_OK)
-        ):
-            op.error("shell is not executable: " + js_shell)
+        op.error("shell is not executable: " + js_shell)
 
     if options.retest:
         options.read_tests = options.retest
@@ -507,8 +451,6 @@ def main(argv):
         options.shell_args + options.feature_args
     )
     prologue = os.path.join(jittests.LIB_DIR, "prologue.js")
-    if options.remote:
-        prologue = posixpath.join(options.remote_test_root, "lib", "prologue.js")
 
     prefix += ["-p", prologue]
 
@@ -568,12 +510,8 @@ def main(argv):
         sys.exit()
 
     try:
-        ok = None
-        if options.remote:
-            ok = jittests.run_tests(job_list, job_count, prefix, options, remote=True)
-        else:
-            with change_env(test_environment):
-                ok = jittests.run_tests(job_list, job_count, prefix, options)
+        with change_env(test_environment):
+            ok = jittests.run_tests(job_list, job_count, prefix, options)
         if not ok:
             sys.exit(2)
     except OSError:

@@ -76,6 +76,9 @@ run-if = [
   "false",
 ]
 
+["test_standalone_startup.js"]
+skip-if = ["!crashreporter"]
+
 ["test_tasks_skip.js"]
 
 ["test_tasks_skipall.js"]

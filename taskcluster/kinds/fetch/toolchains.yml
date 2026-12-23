@@ -148,29 +148,6 @@ nasm:
         sha256: 87336eba53b4acfe917424ab5d500d2b0054d9f5148d35c2273ccf2cfb712f0d
         size: 1531636
 
-nsis-3.07:
-    description: nsis 3.07 source code
-    fetch:
-        type: static-url
-        url: https://downloads.sourceforge.net/project/nsis/NSIS%203/3.07/nsis-3.07-src.tar.bz2
-        sha256: 4dfad3388589985b4cd91d20e18e1458aa31e7d139b5b8adf25c3a9c1015efba
-        size: 1784292
-
-nsis-3.07-win:
-    description: nsis 3.07 for windows
-    fetch:
-        type: static-url
-        # Temporary: pull down our own repackage of NSIS, with its plugin DLLs signed by Mozilla
-        # See https://bugzilla.mozilla.org/show_bug.cgi?id=1751450#c38 for more details
-        # bug 1771192 tracks adding a signing task downstream of the NSIS toolchain task
-        # to fix this more robustly.
-        url: https://github.com/mozilla-releng/adhoc-signing-blobs/raw/nsis/nsis-3.07-signed.zip
-        sha256: 5856cd49b52870caa41814d71ce30c4304d5001b80c04f4eb7028ffedd91df7e
-        size: 2618390
-        artifact-name: nsis.tar.zst
-        strip-components: 1
-        add-prefix: nsis/
-
 upx:
     description: upx 5.2.1 source
     fetch:

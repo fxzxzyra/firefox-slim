@@ -12,18 +12,7 @@ from taskgraph.util.schema import (
     validate_schema,
 )
 
-MOZCONFIG_PLATFORMS = (
-    "android-aarch64",
-    "android-arm",
-    "android-x86_64",
-    "linux64",
-    "linux64-aarch64",
-    "macosx64",
-    "macosx64-aarch64",
-    "win32",
-    "win64",
-    "win64-aarch64",
-)
+MOZCONFIG_PLATFORMS = ("linux64", "linux64-aarch64")
 
 
 class MozconfigSchema(Schema, kw_only=True):
@@ -69,10 +58,7 @@ def set_mozconfig(config, tasks):
             )
         app = mozconfig.get("app")
         if app is None:
-            if platform.startswith("android-"):
-                app = "mobile/android"
-            else:
-                app = config.graph_config["product-dir"]
+            app = config.graph_config["product-dir"]
         task.setdefault("worker", {}).setdefault("env", {})["MOZCONFIG"] = (
             f"{app}/config/mozconfigs/{platform}/{mozconfig['variant']}"
         )

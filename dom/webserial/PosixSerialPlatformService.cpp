@@ -836,10 +836,6 @@ nsresult PosixSerialPlatformService::SetSignalsImpl(
              this, fd, uint32_t(status)));
 
     // The spec requires that we set DTR first, then RTS, then break.
-    // We could do this with TIOCMBIS or TIOCMBIC to set or clear
-    // individual flags, but that seemed to return ENOTTY on Mac.
-    // So instead we somewhat clunkily get the current flags, toggle
-    // the bit, then set the flags for each thing we want to change.
     if (aSignals.dataTerminalReady().isSome()) {
       if (aSignals.dataTerminalReady().value()) {
         status |= TIOCM_DTR;
@@ -1170,10 +1166,5 @@ void PosixSerialPlatformService::ReadUdevChange() {
   }
 }
 
-
-already_AddRefed<SerialPlatformService>
-SerialPlatformService::GetInstanceImpl() {
-  return MakeAndAddRef<PosixSerialPlatformService>();
-}
 
 }  // namespace mozilla::dom

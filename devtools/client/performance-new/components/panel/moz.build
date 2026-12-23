@@ -6,7 +6,6 @@ DevToolsModules(
     "Description.js",
     "DevToolsPanel.js",
     "DevToolsPresetSelection.js",
-    "OnboardingMessage.js",
     "ProfilerEventHandling.js",
     "RecordingButton.js",
     "ToolboxHighlightController.js",

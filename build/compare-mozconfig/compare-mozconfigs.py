@@ -17,13 +17,7 @@ here = os.path.abspath(os.path.dirname(__file__))
 FAILURE_CODE = 1
 SUCCESS_CODE = 0
 
-PLATFORMS = (
-    "linux64",
-    "macosx64",
-    "win32",
-    "win64",
-    "win64-aarch64",
-)
+PLATFORMS = ("linux64",)
 
 log = logging.getLogger(__name__)
 

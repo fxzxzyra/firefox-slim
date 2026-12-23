@@ -61,9 +61,9 @@ static inline bool IsDummy() {
 #endif
 }
 
-nsresult OOPInit(nsIFile* aXREDirectory, bool force = false);
+nsresult OOPInit(bool force = false);
 void OOPDeinit();
-nsresult SetExceptionHandler(nsIFile* aXREDirectory, bool force = false);
+nsresult SetExceptionHandler(bool force = false);
 nsresult UnsetExceptionHandler();
 
 /**
@@ -156,7 +156,7 @@ void ClearInactiveStateStart();
 void SetInactiveStateStart();
 
 nsresult SetRestartArgs(int argc, char** argv);
-nsresult SetupExtraData(nsIFile* aAppDataDirectory, nsIFile* aXreDirectory);
+nsresult SetupExtraData(nsIFile* aAppDataDirectory);
 // Include heap regions of the crash context.
 void SetIncludeContextHeap(bool aValue);
 

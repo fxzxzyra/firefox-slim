@@ -3,24 +3,11 @@
 # This includes classes for representing and parsing JS manifests.
 
 import os
-import posixpath
 import re
 import sys
 from subprocess import PIPE, Popen
 
-from .remote import init_device
 from .tests import RefTestCase
-
-
-def split_path_into_dirs(path):
-    dirs = [path]
-
-    while True:
-        path, tail = os.path.split(path)
-        if not tail:
-            break
-        dirs.append(path)
-    return dirs
 
 
 class XULInfo:
@@ -45,43 +32,29 @@ var Android={str(self.os == "Android").lower()};
 """.replace("\n", "")
 
     @classmethod
-    def create(cls, jsdir):
+    def create(cls):
         """Create a XULInfo based on the current platform's characteristics."""
 
-        # Our strategy is to find the autoconf.mk generated for the build and
-        # read the values from there.
-
-        # Find config/autoconf.mk.
-        dirs = split_path_into_dirs(os.getcwd()) + split_path_into_dirs(jsdir)
-
-        path = None
-        for dir in dirs:
-            _path = posixpath.join(dir, "config", "autoconf.mk")
-            if os.path.isfile(_path):
-                path = _path
-                break
-
-        if path is None:
-            print(
-                "Can't find config/autoconf.mk on a directory containing"
-                f" the JS shell (searched from {jsdir})"
-            )
-            sys.exit(1)
+        objdir = os.environ.get("MOZ_DEVELOPER_OBJ_DIR")
+        if not objdir:
+            sys.exit("Use mach jstests, MOZ_DEVELOPER_OBJ_DIR or --xul-info")
+        path = os.path.join(objdir, "config", "autoconf.mk")
 
         # Read the values.
         val_re = re.compile(r"(TARGET_XPCOM_ABI|OS_TARGET|MOZ_DEBUG)\s*=\s*(.*)")
         kw = {"isdebug": False}
-        for line in open(path, encoding="utf-8"):
-            m = val_re.match(line)
-            if m:
-                key, val = m.groups()
-                val = val.rstrip()
-                if key == "TARGET_XPCOM_ABI":
-                    kw["abi"] = val
-                if key == "OS_TARGET":
-                    kw["os"] = val
-                if key == "MOZ_DEBUG":
-                    kw["isdebug"] = val == "1"
+        with open(path, encoding="utf-8") as config:
+            for line in config:
+                m = val_re.match(line)
+                if m:
+                    key, val = m.groups()
+                    val = val.rstrip()
+                    if key == "TARGET_XPCOM_ABI":
+                        kw["abi"] = val
+                    if key == "OS_TARGET":
+                        kw["os"] = val
+                    if key == "MOZ_DEBUG":
+                        kw["isdebug"] = val == "1"
         return cls(**kw)
 
 
@@ -90,74 +63,10 @@ class XULInfoTester:
         self.js_prologue = xulinfo.as_js()
         self.js_bin = options.js_shell
         self.js_args = js_args
-        # options here are the command line options
-        self.options = options
         # Maps JS expr to evaluation result.
         self.cache = {}
 
-        if not self.options.remote:
-            return
-        self.device = init_device(options)
-        self.js_bin = posixpath.join(options.remote_test_root, "bin", "js")
-
     def test(self, cond, options=[]):
-        if self.options.remote:
-            return self._test_remote(cond, options=options)
-        return self._test_local(cond, options=options)
-
-    def _test_remote(self, cond, options=[]):
-        from mozdevice import ADBDevice, ADBProcessError
-
-        ans = self.cache.get(cond, None)
-        if ans is not None:
-            return ans
-
-        env = {
-            "LD_LIBRARY_PATH": posixpath.join(self.options.remote_test_root, "bin"),
-        }
-
-        cmd = (
-            [self.js_bin]
-            + self.js_args
-            + options
-            + [
-                # run in safe configuration, since it is hard to debug
-                # crashes when running code here. In particular, msan will
-                # error out if the jit is active.
-                "--no-baseline",
-                "--no-blinterp",
-                "-e",
-                self.js_prologue,
-                "-e",
-                f"print(!!({cond}))",
-            ]
-        )
-        cmd = ADBDevice._escape_command_line(cmd)
-        try:
-            # Allow ADBError or ADBTimeoutError to terminate the test run,
-            # but handle ADBProcessError in order to support the use of
-            # non-zero exit codes in the JavaScript shell tests.
-            out = self.device.shell_output(
-                cmd, env=env, cwd=self.options.remote_test_root, timeout=None
-            )
-            err = ""
-        except ADBProcessError as e:
-            out = ""
-            err = str(e.adb_process.stdout)
-
-        if out == "true":
-            ans = True
-        elif out == "false":
-            ans = False
-        else:
-            raise Exception(
-                f"Failed to test XUL condition {cond!r};"
-                f" output was {out!r}, stderr was {err!r}"
-            )
-        self.cache[cond] = ans
-        return ans
-
-    def _test_local(self, cond, options=[]):
         """Test a XUL predicate condition against this local info."""
         ans = self.cache.get(cond, None)
         if ans is None:

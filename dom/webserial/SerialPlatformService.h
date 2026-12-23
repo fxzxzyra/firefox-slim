@@ -72,8 +72,6 @@ class SerialPlatformService {
   void NotifyPortDisconnected(const nsAString& aPortId);
 
  private:
-  static already_AddRefed<SerialPlatformService> GetInstanceImpl();
-
   virtual nsresult EnumeratePortsImpl(SerialPortList& aPorts,
                                       bool* aLikelyAccessDenied) = 0;
   virtual nsresult OpenImpl(const nsString& aPortId,

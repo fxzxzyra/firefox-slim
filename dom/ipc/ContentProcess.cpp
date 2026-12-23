@@ -13,31 +13,10 @@
 #include "mozilla/ipc/BackgroundChild.h"
 #include "mozilla/ipc/ProcessUtils.h"
 #include "nsAppRunner.h"
+#include "nsXULAppAPI.h"
 #include "nsCategoryManagerUtils.h"
 
 namespace mozilla::dom {
-
-static nsresult GetGREDir(nsIFile** aResult) {
-  nsCOMPtr<nsIFile> current;
-  nsresult rv = XRE_GetBinaryPath(getter_AddRefs(current));
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  const int depth = 1;
-
-  for (int i = 0; i < depth; ++i) {
-    nsCOMPtr<nsIFile> parent;
-    rv = current->GetParent(getter_AddRefs(parent));
-    NS_ENSURE_SUCCESS(rv, rv);
-
-    current = parent;
-    NS_ENSURE_TRUE(current, NS_ERROR_UNEXPECTED);
-  }
-
-
-  current.forget(aResult);
-
-  return NS_OK;
-}
 
 ContentProcess::ContentProcess(IPC::Channel::ChannelHandle aClientChannel,
                                ProcessId aParentPid,
@@ -108,9 +87,9 @@ void ContentProcess::InfallibleInit(int aArgc, char* aArgv[]) {
   mContent.Init(TakeInitialEndpoint(), *parentBuildID, *isForBrowser);
 
   nsCOMPtr<nsIFile> greDir;
-  nsresult rv = GetGREDir(getter_AddRefs(greDir));
+  nsresult rv = XRE_GetRuntimeDirectory(getter_AddRefs(greDir));
   if (NS_FAILED(rv)) {
-    MOZ_CRASH("GetGREDir failed");
+    MOZ_CRASH("XRE_GetRuntimeDirectory failed");
   }
 
   nsCOMPtr<nsIFile> xpcomAppDir = appDirArg ? appDirArg : greDir;

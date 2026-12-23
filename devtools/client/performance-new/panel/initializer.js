@@ -114,9 +114,6 @@ async function gInit(perfFront, traits, pageContext, openAboutProfiling) {
     "devtools/client/perftools.ftl",
     // For -brand-shorter-name used in some profiler preset descriptions.
     "branding/brand.ftl",
-    // Needed for the onboarding UI
-    "devtools/client/toolbox-options.ftl",
-    "toolkit/branding/brandings.ftl",
   ]);
 
   // Do some initialization, especially with privileged things that are part of the

@@ -1368,6 +1368,10 @@ class DesktopUnittest(TestingMixin, MercurialScript, MozbaseMixin, CodeCoverageM
                     env["MOZ_LAYERS_ALLOW_SOFTWARE_GL"] = "1"
 
                 env = self.query_env(partial_env=env, log_level=INFO)
+                if suite_category == "jittest":
+                    env["LD_LIBRARY_PATH"] = os.pathsep.join(
+                        filter(None, [dirs["abs_test_bin_dir"], env.get("LD_LIBRARY_PATH")])
+                    )
                 cmd_timeout = self.get_timeout_for_category(suite_category)
 
                 summary = {}

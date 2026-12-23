@@ -50,8 +50,7 @@ The `--debug` and `--os` switches can be used to get the other variants listed a
 ## Creating Try builds
 
 If for some reason you can't use the pre-built binaries mentioned in the
-previous section (e.g. you want a non-Linux build or you need to test a
-patch), you can either build Firefox yourself (see the following
+previous section (e.g. you need to test a patch), you can either build Firefox yourself (see the following
 section) or use the {doc}`try server </tools/try/index>` to
 create the customized build for you. Pushing to try requires L1 commit
 access. If you don't have this access yet you can request access (see
@@ -66,41 +65,12 @@ builds](https://searchfox.org/mozilla-central/search?q=&case=true&path=browser%2
 (the "nightly-asan" files create release builds, whereas the
 "debug-asan" files create debug+opt builds). For Linux builds, the
 appropriate configuration file is used by the `linux64-asan` target.
-If you want to create a macOS or Windows build, you'll need to copy the
-appropriate configuration file over the regular debug configuration
-before pushing to try. For example:
-
-```
-cp browser/config/mozconfigs/macosx64/debug-asan browser/config/mozconfigs/macosx64/debug
-```
-
 You can then [push to Try in the usual
 way](/tools/try/index.md)
 and, once the build is complete, download the appropriate build
 artifact.
 
-## Creating local builds on Windows
-
-On Windows, ASan is supported only in 64-bit builds.
-
-Run `mach bootstrap` to get an updated clang-cl in your
-`~/.mozbuild` directory, then use the following
-{doc}`mozconfig </setup/configuring_build_options>`:
-
-```
-ac_add_options --enable-address-sanitizer
-ac_add_options --disable-jemalloc
-```
-
-If you launch an ASan build under WinDbg, you may see spurious
-first-chance Access Violation exceptions. These come from ASan creating
-shadow memory pages on demand, and can be ignored. Run `sxi av` to
-ignore these exceptions. (You will still catch second-chance Access
-Violation exceptions if you actually crash.)
-
-LeakSanitizer (LSan) is not supported on Windows.
-
-## Creating local builds on Linux or Mac
+## Creating local builds on Linux
 
 ### Build prerequisites
 

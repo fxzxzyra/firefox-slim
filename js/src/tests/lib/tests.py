@@ -97,7 +97,7 @@ def valid_jitflags():
     return JITFLAGS.keys()
 
 
-def get_environment_overlay(js_shell, gc_zeal):
+def get_environment_overlay(gc_zeal):
     """
     Build a dict of additional environment variables that must be set to run
     tests successfully.
@@ -109,19 +109,11 @@ def get_environment_overlay(js_shell, gc_zeal):
         "TZ": "PST8PDT",
         # Force date strings to English.
         "LC_ALL": "en_US.UTF-8",
-        # Tell the shell to disable crash dialogs on windows.
-        "XRE_NO_WINDOWS_CRASH_DIALOG": "1",
     }
 
-    # Add the binary's directory to the library search path so that we find the
-    # nspr and icu we built, instead of the platform supplied ones (or none at
-    # all on windows).
-    if sys.platform.startswith("linux"):
-        env["LD_LIBRARY_PATH"] = os.path.dirname(js_shell)
-    elif sys.platform.startswith("darwin"):
-        env["DYLD_LIBRARY_PATH"] = os.path.dirname(js_shell)
-    elif sys.platform.startswith("win"):
-        env["PATH"] = os.path.dirname(js_shell)
+    objdir = os.environ.get("MOZ_DEVELOPER_OBJ_DIR")
+    if objdir:
+        env["LD_LIBRARY_PATH"] = os.path.join(objdir, "dist", "bin")
 
     if gc_zeal:
         env["JS_GC_ZEAL"] = gc_zeal

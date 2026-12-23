@@ -353,7 +353,7 @@ needed. The production builds aren't really appropriate for local
 builds."
 :::
 
-- ```{rubric} Firefox, [Debugging Build (macOS 64bits)](https://github.com/mozilla-firefox/firefox/blob/main/browser/config/mozconfigs/macosx64/debug)
+- ```{rubric} Firefox, [Debugging Build (Linux 64bits)](https://github.com/mozilla-firefox/firefox/blob/main/browser/config/mozconfigs/linux64/debug)
   :name: Firefox.2C_Default_Release_Configuration
   ```
 

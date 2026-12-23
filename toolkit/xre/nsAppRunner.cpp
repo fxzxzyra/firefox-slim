@@ -1170,23 +1170,12 @@ nsXULAppInfo::SetEnabled(bool aEnabled) {
       return NS_OK;
     }
 
-    nsCOMPtr<nsIFile> greBinDir;
-    NS_GetSpecialDirectory(NS_GRE_BIN_DIR, getter_AddRefs(greBinDir));
-    if (!greBinDir) {
-      return NS_ERROR_FAILURE;
-    }
-
-    nsCOMPtr<nsIFile> xreBinDirectory = greBinDir;
-    if (!xreBinDirectory) {
-      return NS_ERROR_FAILURE;
-    }
-
-    nsresult rv = CrashReporter::OOPInit(xreBinDirectory, true);
+    nsresult rv = CrashReporter::OOPInit(true);
     if (rv != NS_OK) {
       return rv;
     }
 
-    return CrashReporter::SetExceptionHandler(xreBinDirectory, true);
+    return CrashReporter::SetExceptionHandler(true);
   }
 
   if (!CrashReporter::GetEnabled()) {
@@ -1195,9 +1184,6 @@ nsXULAppInfo::SetEnabled(bool aEnabled) {
   }
 
   nsresult rv = CrashReporter::UnsetExceptionHandler();
-  // Don't deinit on Android as we can't get back up again
-  // (bug 2040673 comment 20).
-  // TODO: Fix it
   CrashReporter::OOPDeinit();
   return rv;
 }
@@ -3380,9 +3366,6 @@ int XREMain::XRE_mainInit(bool* aExitFlag) {
   FOG::SetApplicationID("thunderbird.desktop"_ns);
 #endif  // MOZ_THUNDERBIRD
 
-  nsCOMPtr<nsIFile> xreBinDirectory;
-  xreBinDirectory = mDirProvider.GetGREBinDir();
-
   // Unconditionally set the ServerURL exception before we launch the crash
   // helper or set the exception handler. This guarantees that the annotation
   // will be populated when we need it.
@@ -3391,12 +3374,12 @@ int XREMain::XRE_mainInit(bool* aExitFlag) {
   }
 
   if ((mAppData->flags & NS_XRE_ENABLE_CRASH_REPORTER) &&
-      NS_FAILED(CrashReporter::OOPInit(xreBinDirectory))) {
+      NS_FAILED(CrashReporter::OOPInit())) {
     NS_WARNING("Could not launch the crash helper");
   }
 
   if ((mAppData->flags & NS_XRE_ENABLE_CRASH_REPORTER) &&
-      NS_SUCCEEDED(CrashReporter::SetExceptionHandler(xreBinDirectory))) {
+      NS_SUCCEEDED(CrashReporter::SetExceptionHandler())) {
     nsCOMPtr<nsIFile> file;
     rv = nsXREDirProvider::GetUserAppDataDirectory(getter_AddRefs(file));
     if (NS_SUCCEEDED(rv)) {
@@ -3454,7 +3437,7 @@ int XREMain::XRE_mainInit(bool* aExitFlag) {
     nsCOMPtr<nsIFile> userAppDataDir;
     if (NS_SUCCEEDED(mDirProvider.GetUserAppDataDirectory(
             getter_AddRefs(userAppDataDir)))) {
-      CrashReporter::SetupExtraData(userAppDataDir, mAppData->xreDirectory);
+      CrashReporter::SetupExtraData(userAppDataDir);
     }
   } else {
     // We might have registered a runtime exception module very early in process

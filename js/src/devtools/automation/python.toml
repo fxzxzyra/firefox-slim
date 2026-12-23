@@ -1,0 +1,5 @@
+[DEFAULT]
+subsuite = "mozbuild"
+support-files = ["autospider.py", "variants/plain"]
+
+["test_autospider.py"]

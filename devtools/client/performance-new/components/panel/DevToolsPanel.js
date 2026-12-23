@@ -50,9 +50,7 @@ const Description = createFactory(
 const DevToolsPresetSelection = createFactory(
   require("resource://devtools/client/performance-new/components/panel/DevToolsPresetSelection.js")
 );
-const OnboardingMessage = createFactory(
-  require("resource://devtools/client/performance-new/components/panel/OnboardingMessage.js")
-);
+
 const ToolboxHighlightController = createFactory(
   require("resource://devtools/client/performance-new/components/panel/ToolboxHighlightController.js")
 );
@@ -81,24 +79,21 @@ class DevToolsPanel extends PureComponent {
       return null;
     }
 
-    return [
-      OnboardingMessage(),
-      div(
-        {
-          className:
-            pageContext === "devtools-remote"
-              ? `perf perf-devtools perf-devtools-remote`
-              : `perf perf-devtools`,
-        },
-        RecordingButton({ perfFront, onProfileReceived }),
-        panelWindow.gToolbox
-          ? ToolboxHighlightController({ toolbox: panelWindow.gToolbox })
-          : null,
-        Description(),
-        hr({ className: "perf-presets-hr" }),
-        DevToolsPresetSelection({ onEditSettingsLinkClicked })
-      ),
-    ];
+    return div(
+      {
+        className:
+          pageContext === "devtools-remote"
+            ? `perf perf-devtools perf-devtools-remote`
+            : `perf perf-devtools`,
+      },
+      RecordingButton({ perfFront, onProfileReceived }),
+      panelWindow.gToolbox
+        ? ToolboxHighlightController({ toolbox: panelWindow.gToolbox })
+        : null,
+      Description(),
+      hr({ className: "perf-presets-hr" }),
+      DevToolsPresetSelection({ onEditSettingsLinkClicked })
+    );
   }
 }
 

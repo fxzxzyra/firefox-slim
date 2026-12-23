@@ -11,9 +11,6 @@ See the adjacent README.txt for more details.
 
 import math
 import os
-import platform
-import posixpath
-import re
 import shlex
 import sys
 import tempfile
@@ -22,14 +19,13 @@ from copy import (
     copy,
     deepcopy,
 )
-from datetime import datetime
 from itertools import chain
 from os.path import abspath, dirname, isfile, realpath
-from subprocess import call, list2cmdline
+from subprocess import call
 
-from lib.adaptor import xdr_annotate
 from lib.progressbar import ProgressBar
-from lib.results import ResultsSink, TestOutput
+from lib.results import ResultsSink, escape_cmdline
+from lib.tasks_unix import run_all_tests
 from lib.tempfile import TemporaryDirectory
 from lib.tests import (
     RefTestCase,
@@ -38,11 +34,6 @@ from lib.tests import (
     get_environment_overlay,
     get_jitflags,
 )
-
-if sys.platform.startswith("linux") or sys.platform.startswith("darwin"):
-    from lib.tasks_unix import run_all_tests
-else:
-    from lib.tasks_win import run_all_tests
 
 here = dirname(abspath(__file__))
 
@@ -218,47 +209,6 @@ def parse_args():
         "--check-output",
         action="store_true",
         help="Run tests to check output for different jit-flags",
-    )
-    harness_og.add_argument(
-        "--remote", action="store_true", help="Run tests on a remote device"
-    )
-    harness_og.add_argument(
-        "--deviceIP",
-        action="store",
-        type=str,
-        dest="device_ip",
-        help="IP address of remote device to test",
-    )
-    harness_og.add_argument(
-        "--devicePort",
-        action="store",
-        type=int,
-        dest="device_port",
-        default=20701,
-        help="port of remote device to test",
-    )
-    harness_og.add_argument(
-        "--deviceSerial",
-        action="store",
-        type=str,
-        dest="device_serial",
-        default=None,
-        help="ADB device serial number of remote device to test",
-    )
-    harness_og.add_argument(
-        "--remoteTestRoot",
-        dest="remote_test_root",
-        action="store",
-        type=str,
-        default="/data/local/tmp/test_root",
-        help="The remote directory to use as test root (e.g. %(default)s)",
-    )
-    harness_og.add_argument(
-        "--localLib",
-        dest="local_lib",
-        action="store",
-        type=str,
-        help="The location of libraries to push -- preferably stripped",
     )
     harness_og.add_argument(
         "--no-xdr",
@@ -689,7 +639,7 @@ def load_tests(options, requested_paths, excluded_paths):
         xul_tester = manifest.NullXULInfoTester()
     else:
         if options.xul_info_src is None:
-            xul_info = manifest.XULInfo.create(options.js_shell)
+            xul_info = manifest.XULInfo.create()
         else:
             xul_abi, xul_os, xul_debug = options.xul_info_src.split(r":")
             xul_debug = xul_debug.lower() == "true"
@@ -793,17 +743,11 @@ def main():
     if options.js_shell is not None and not (
         isfile(options.js_shell) and os.access(options.js_shell, os.X_OK)
     ):
-        if (
-            platform.system() != "Windows"
-            or isfile(options.js_shell)
-            or not isfile(options.js_shell + ".exe")
-            or not os.access(options.js_shell + ".exe", os.X_OK)
-        ):
-            print("Could not find executable shell: " + options.js_shell)
-            return 1
+        print("Could not find executable shell: " + options.js_shell)
+        return 1
 
     test_count, test_gen = load_tests(options, requested_paths, excluded_paths)
-    test_environment = get_environment_overlay(options.js_shell, options.gc_zeal)
+    test_environment = get_environment_overlay(options.gc_zeal)
 
     if test_count == 0:
         print("no tests selected")
@@ -825,7 +769,7 @@ def main():
         ), TemporaryDirectory() as tempdir:
             cmd = next(test_gen).get_command(prefix, tempdir)
             if options.show_cmd:
-                print(list2cmdline(cmd))
+                print(escape_cmdline(cmd))
             call(cmd)
         return 0
 
@@ -841,29 +785,6 @@ def main():
         end = int(round(options.this_chunk * tests_per_chunk))
         test_gen = list(test_gen)[start:end]
 
-    if options.remote:
-        results = ResultsSink("jstests", options, test_count)
-        try:
-            from lib.remote import init_device, init_remote_dir
-
-            device = init_device(options)
-            tempdir = posixpath.join(options.remote_test_root, "tmp")
-            jtd_tests = posixpath.join(options.remote_test_root, "tests", "tests")
-            init_remote_dir(device, jtd_tests)
-            device.push(test_dir, jtd_tests, timeout=600)
-            device.chmod(jtd_tests, recursive=True)
-            prefix[0] = options.js_shell
-            if options.use_xdr:
-                test_gen = xdr_annotate(test_gen, options)
-            for test in test_gen:
-                out = run_test_remote(test, device, prefix, tempdir, options)
-                results.push(out)
-            results.finish(True)
-        except KeyboardInterrupt:
-            results.finish(False)
-
-        return 0 if results.all_passed() else 1
-
     with changedir(test_dir), change_env(
         test_environment
     ), TemporaryDirectory() as tempdir:
@@ -878,44 +799,6 @@ def main():
         return 0 if results.all_passed() else 1
 
     return 0
-
-
-def run_test_remote(test, device, prefix, tempdir, options):
-    from mozdevice import ADBDevice, ADBProcessError
-
-    cmd = test.get_command(prefix, tempdir)
-    test_root_parent = os.path.dirname(test.root)
-    jtd_tests = posixpath.join(options.remote_test_root, "tests")
-    cmd = [_.replace(test_root_parent, jtd_tests) for _ in cmd]
-
-    env = {"TZ": "PST8PDT", "LD_LIBRARY_PATH": os.path.dirname(prefix[0])}
-
-    adb_cmd = ADBDevice._escape_command_line(cmd)
-    start = datetime.now()
-    try:
-        # Allow ADBError or ADBTimeoutError to terminate the test run,
-        # but handle ADBProcessError in order to support the use of
-        # non-zero exit codes in the JavaScript shell tests.
-        out = device.shell_output(
-            adb_cmd, env=env, cwd=options.remote_test_root, timeout=int(options.timeout)
-        )
-        returncode = 0
-    except ADBProcessError as e:
-        # Treat ignorable intermittent adb communication errors as
-        # skipped tests.
-        out = str(e.adb_process.stdout)
-        returncode = e.adb_process.exitcode
-        re_ignore = re.compile(r"error: (closed|device .* not found)")
-        if returncode == 1 and re_ignore.search(out):
-            print(f"Skipping {test.path} due to ignorable adb error {out}")
-            test.skip_if_cond = "true"
-            returncode = test.SKIPPED_EXIT_STATUS
-
-    elapsed = (datetime.now() - start).total_seconds()
-
-    # We can't distinguish between stdout and stderr so we pass
-    # the same buffer to both.
-    return TestOutput(test, cmd, out, out, returncode, elapsed, False)
 
 
 if __name__ == "__main__":

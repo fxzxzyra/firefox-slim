@@ -246,23 +246,6 @@ linux64-makecab:
             - linux64-rust-toolchain
             - sysroot-x86_64-linux-gnu
 
-nsis:
-    description: "NSIS for Linux and Windows"
-    attributes:
-        local-toolchain: true
-    treeherder:
-        symbol: TL(nsis)
-    run:
-        script: build-nsis.sh
-        toolchain-artifact: public/build/nsis.tar.zst
-    fetches:
-        fetch:
-            - nsis-3.07
-            - nsis-3.07-win
-        toolchain:
-            - linux64-clang-toolchain
-            - sysroot-x86_64-linux-gnu
-
 linux64-afl-instrumentation:
     description: "AFL++ instrumentation toolchain build"
     treeherder:

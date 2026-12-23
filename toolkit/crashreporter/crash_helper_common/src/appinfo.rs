@@ -37,7 +37,7 @@ impl ApplicationInfo {
     pub fn new(build_id: String) -> Self {
         Self {
             build_id,
-            install_time: Self::compute_install_time(None).unwrap_or(0),
+            install_time: Self::compute_install_time().unwrap_or(0),
         }
     }
 
@@ -57,8 +57,8 @@ impl ApplicationInfo {
         self.install_time
     }
 
-    pub fn compute_install_time(path: Option<PathBuf>) -> Result<u64, AppInfoError> {
-        let exe_path = path.unwrap_or(Self::get_executable_path()?);
+    pub fn compute_install_time() -> Result<u64, AppInfoError> {
+        let exe_path = Self::get_executable_path()?;
         let metadata = fs::metadata(exe_path)?;
         let mod_time = metadata.modified()?;
         let install_time = mod_time.duration_since(UNIX_EPOCH)?;

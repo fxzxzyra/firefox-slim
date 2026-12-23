@@ -8,19 +8,16 @@
 
 import os
 import re
+import signal
 import sys
 import traceback
 from collections import namedtuple
 from enum import Enum
 
-if sys.platform.startswith("linux") or sys.platform.startswith("darwin"):
-    from .tasks_unix import run_all_tests
-else:
-    from .tasks_win import run_all_tests
-
 from .progressbar import NullProgressBar, ProgressBar
 from .results import escape_cmdline
 from .structuredlog import TestLogger
+from .tasks_unix import run_all_tests
 from .tempfile import TemporaryDirectory
 
 TESTS_LIB_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -116,8 +113,6 @@ class JitTest:
             "--show-possibly-lost=no",
             "--leak-check=full",
         ]
-        if os.uname()[0] == "Darwin":
-            VALGRIND_CMD.append("--dsymutil=yes")
 
     del paths
     del valgrinds
@@ -362,10 +357,8 @@ class JitTest:
 
         return test
 
-    def command(self, prefix, libdir, moduledir, tempdir, remote_prefix=None):
+    def command(self, prefix, libdir, moduledir, tempdir):
         path = self.path
-        if remote_prefix:
-            path = self.path.replace(TEST_DIR, remote_prefix)
 
         scriptdir_var = os.path.dirname(path)
         if not scriptdir_var.endswith("/"):
@@ -377,14 +370,7 @@ class JitTest:
         # instances.
         self.selfhosted_xdr_path = os.path.join(tempdir, SHELL_XDR)
 
-        # Platforms where subprocess immediately invokes exec do not care
-        # whether we use double or single quotes. On windows and when using
-        # a remote device, however, we have to be careful to use the quote
-        # style that is the opposite of what the exec wrapper uses.
-        if remote_prefix:
-            quotechar = '"'
-        else:
-            quotechar = "'"
+        quotechar = "'"
 
         # Don't merge the expressions: We want separate -e arguments to avoid
         # semicolons in the command line, bug 1351607.
@@ -488,25 +474,13 @@ def check_output(out, err, rc, timed_out, test, options):
             return OutputStatus.FAILED
 
     if test.expect_crash:
-        # Python 3 on Windows interprets process exit codes as unsigned
-        # integers, where Python 2 used to allow signed integers. Account for
-        # each possibility here.
-        if sys.platform == "win32" and rc in (3 - 2**31, 3 + 2**31):
-            return OutputStatus.OK
-
-        if sys.platform != "win32" and rc == -11:
+        if rc in (-signal.SIGSEGV, 128 + signal.SIGSEGV):
             return OutputStatus.OK
 
         # When building with ASan enabled, ASan will convert the -11 returned
         # value to 1. As a work-around we look for the error output which
         # includes the crash reason.
         if rc == 1 and ("Hit MOZ_CRASH" in err or "Assertion failure:" in err):
-            return OutputStatus.OK
-
-        # When running jittests on Android, SEGV results in a return code of
-        # 128 + 11 = 139. Due to a bug in tinybox, we have to check for 138 as
-        # well.
-        if rc in {139, 138}:
             return OutputStatus.OK
 
         # Crashing test should always crash as expected, otherwise this is an
@@ -769,16 +743,13 @@ def process_test_results(results, num_tests, pb, options, slog):
     return print_test_summary(num_tests, failures, complete, slow_tests, doing, options)
 
 
-def run_tests(tests, num_tests, prefix, options, remote=False):
+def run_tests(tests, num_tests, prefix, options):
     slog = None
     if options.format == "automation":
         slog = TestLogger("jittests")
         slog.suite_start()
 
-    if remote:
-        ok = run_tests_remote(tests, num_tests, prefix, options, slog)
-    else:
-        ok = run_tests_local(tests, num_tests, prefix, options, slog)
+    ok = run_tests_local(tests, num_tests, prefix, options, slog)
 
     if slog:
         slog.suite_end()
@@ -819,23 +790,6 @@ def run_tests_local(tests, num_tests, prefix, options, slog):
         pb = create_progressbar(num_tests, options)
         gen = run_all_tests(tests, prefix, tempdir, pb, shim_options)
         ok = process_test_results(gen, num_tests, pb, options, slog)
-    return ok
-
-
-def run_tests_remote(tests, num_tests, prefix, options, slog):
-    # Setup device with everything needed to run our tests.
-    from mozdevice import ADBError, ADBTimeoutError
-
-    from .tasks_adb_remote import get_remote_results
-
-    # Run all tests.
-    pb = create_progressbar(num_tests, options)
-    try:
-        gen = get_remote_results(tests, prefix, pb, options)
-        ok = process_test_results(gen, num_tests, pb, options, slog)
-    except (ADBError, ADBTimeoutError):
-        print("TEST-UNEXPECTED-FAIL | jit_test.py" + " : Device error during test")
-        raise
     return ok
 
 

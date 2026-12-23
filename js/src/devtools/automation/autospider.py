@@ -10,7 +10,6 @@ import logging
 import multiprocessing
 import os
 import platform
-import shlex
 import shutil
 import subprocess
 import sys
@@ -18,36 +17,26 @@ from collections import Counter, namedtuple
 from logging import info
 from os import environ as env
 from pathlib import Path
+from shlex import quote
 from subprocess import Popen
 from threading import Timer
 
 Dirs = namedtuple("Dirs", ["scripts", "js_src", "source", "fetches"])
 
 
-def directories(pathmodule, cwd, fixup=lambda s: s):
-    scripts = pathmodule.join(fixup(cwd), fixup(pathmodule.dirname(__file__)))
-    js_src = pathmodule.abspath(pathmodule.join(scripts, "..", ".."))
-    source = pathmodule.abspath(pathmodule.join(js_src, "..", ".."))
-    mozbuild = pathmodule.abspath(
-        # os.path.expanduser does not work on Windows.
-        env.get("MOZBUILD_STATE_PATH") or pathmodule.join(Path.home(), ".mozbuild")
+def directories(cwd):
+    scripts = os.path.join(cwd, os.path.dirname(__file__))
+    js_src = os.path.abspath(os.path.join(scripts, "..", ".."))
+    source = os.path.abspath(os.path.join(js_src, "..", ".."))
+    mozbuild = os.path.abspath(
+        env.get("MOZBUILD_STATE_PATH") or os.path.join(Path.home(), ".mozbuild")
     )
-    fetches = pathmodule.abspath(env.get("MOZ_FETCHES_DIR", mozbuild))
+    fetches = os.path.abspath(env.get("MOZ_FETCHES_DIR", mozbuild))
     return Dirs(scripts, js_src, source, fetches)
 
 
-def quote(s):
-    # shlex quotes for the purpose of passing to the native shell, which is cmd
-    # on Windows, and therefore will not replace backslashed paths with forward
-    # slashes. When such a path is passed to sh, the backslashes will be
-    # interpreted as escape sequences.
-    return shlex.quote(s).replace("\\", "/")
+DIR = directories(os.getcwd())
 
-
-# Some scripts will be called with sh, which cannot use backslashed
-# paths. So for direct subprocess.* invocation, use normal paths from
-# DIR, but when running under the shell, use POSIX style paths.
-DIR = directories(os.path, os.getcwd())
 
 AUTOMATION = bool(env.get("AUTOMATION"))
 
@@ -170,9 +159,6 @@ args = parser.parse_args()
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 
 env["CPP_UNIT_TESTS_DIR_JS_SRC"] = DIR.js_src
-if AUTOMATION and platform.system() == "Windows":
-    # build/win{32,64}/mozconfig.vs-latest uses TOOLTOOL_DIR to set VSPATH.
-    env["TOOLTOOL_DIR"] = DIR.fetches
 
 OBJDIR = args.objdir or os.path.join(DIR.source, "obj-spider")
 OBJDIR = os.path.abspath(OBJDIR)
@@ -219,13 +205,13 @@ with open(os.path.join(DIR.scripts, "variants", args.variant)) as fh:
 # Some of the variants request a particular word size (eg ARM simulators).
 word_bits = variant.get("bits")
 
-# On Linux and Windows, we build 32- and 64-bit versions on a 64 bit
+# On Linux, we build 32- and 64-bit versions on a 64 bit
 # host, so the caller has to specify what is desired.
 if word_bits is None and args.platform:
     platform_arch = args.platform.split("-")[0]
-    if platform_arch in ("win32", "linux"):
+    if platform_arch == "linux":
         word_bits = 32
-    elif platform_arch in ("win64", "linux64"):
+    elif platform_arch == "linux64":
         word_bits = 64
 
 # Fall back to the word size of the host.
@@ -235,21 +221,12 @@ if word_bits is None:
 # Need a platform name to use as a key in variant files.
 if args.platform:
     variant_platform = args.platform.split("-")[0]
-elif platform.system() == "Windows":
-    variant_platform = "win64" if word_bits == 64 else "win32"
-elif platform.system() == "Linux":
-    variant_platform = "linux64" if word_bits == 64 else "linux"
-elif platform.system() == "Darwin":
-    variant_platform = "macosx64"
 else:
-    variant_platform = "other"
+    variant_platform = "linux64" if word_bits == 64 else "linux"
 
 CONFIGURE_ARGS = variant["configure-args"]
 
-if variant_platform in ("win32", "win64"):
-    compiler = "clang-cl"
-else:
-    compiler = variant.get("compiler")
+compiler = variant.get("compiler")
 if compiler != "gcc" and "clang-plugin" not in CONFIGURE_ARGS:
     CONFIGURE_ARGS += " --enable-clang-plugin"
 
@@ -296,29 +273,14 @@ env["LD_LIBRARY_PATH"] = ":".join(
 )
 
 os.environ["SOURCE"] = DIR.source
-if platform.system() == "Windows":
-    MAKE = env.get("MAKE", "mozmake")
-
 # Configure flags, based on word length and cross-compilation
-if word_bits == 32:
-    if platform.system() == "Windows":
-        CONFIGURE_ARGS += " --target=i686-pc-windows-msvc"
-    elif platform.system() == "Linux":
-        if not platform.machine().startswith("arm"):
-            CONFIGURE_ARGS += " --target=i686-pc-linux"
+if word_bits == 32 and not platform.machine().startswith("arm"):
+    CONFIGURE_ARGS += " --target=i686-pc-linux"
+    sse_flags = "-msse -msse2 -mfpmath=sse"
+    env["CCFLAGS"] = "{} {}".format(env.get("CCFLAGS", ""), sse_flags)
+    env["CXXFLAGS"] = "{} {}".format(env.get("CXXFLAGS", ""), sse_flags)
 
-    # Add SSE2 support for x86/x64 architectures.
-    if not platform.machine().startswith("arm"):
-        if platform.system() == "Windows":
-            sse_flags = "-arch:SSE2"
-        else:
-            sse_flags = "-msse -msse2 -mfpmath=sse"
-        env["CCFLAGS"] = "{} {}".format(env.get("CCFLAGS", ""), sse_flags)
-        env["CXXFLAGS"] = "{} {}".format(env.get("CXXFLAGS", ""), sse_flags)
-elif platform.system() == "Windows":
-    CONFIGURE_ARGS += " --target=x86_64-pc-windows-msvc"
-
-if platform.system() == "Linux" and AUTOMATION:
+if AUTOMATION:
     CONFIGURE_ARGS = "--enable-stdcxx-compat " + CONFIGURE_ARGS
 
 # Timeouts.
@@ -348,20 +310,6 @@ info("MOZ_UPLOAD_DIR = {}".format(env["MOZ_UPLOAD_DIR"]))
 def run_command(command, check=False, **kwargs):
     kwargs.setdefault("cwd", OBJDIR)
     info("in directory {}, running {}".format(kwargs["cwd"], command))
-    if platform.system() == "Windows":
-        # Windows will use cmd for the shell, which causes all sorts of
-        # problems. Use sh instead, quoting appropriately. (Use sh in all
-        # cases, not just when shell=True, because we want to be able to use
-        # paths that sh understands and cmd does not.)
-        if not isinstance(command, list):
-            if kwargs.get("shell"):
-                command = shlex.split(command)
-            else:
-                command = [command]
-
-        command = " ".join(quote(c) for c in command)
-        command = ["sh", "-c", command]
-        kwargs["shell"] = False
     proc = Popen(command, **kwargs)
     ACTIVE_PROCESSES.add(proc)
     stdout, stderr = None, None
@@ -401,12 +349,8 @@ extra_args.update(variant.get("extra-args", {}))
 for v in extra_args.values():
     v[:] = [arg.format(**REPLACEMENTS) for arg in v]
 
-if AUTOMATION:
-    # Currently only supported on linux64.
-    if platform.system() == "Linux" and word_bits == 64:
-        use_minidump = variant.get("use_minidump", True)
-    else:
-        use_minidump = False
+if AUTOMATION and word_bits == 64:
+    use_minidump = variant.get("use_minidump", True)
 else:
     use_minidump = False
 
@@ -423,12 +367,7 @@ def resolve_path(dirs, *components):
 if use_minidump:
     env.setdefault("MINIDUMP_SAVE_PATH", env["MOZ_UPLOAD_DIR"])
 
-    injector_basename = {
-        "Linux": "libbreakpadinjector.so",
-        "Darwin": "breakpadinjector.dylib",
-    }.get(platform.system())
-
-    injector_lib = resolve_path((DIR.fetches,), "injector", injector_basename)
+    injector_lib = resolve_path((DIR.fetches,), "injector", "libbreakpadinjector.so")
     stackwalk = resolve_path((DIR.fetches,), "minidump-stackwalk", "minidump-stackwalk")
     if stackwalk is not None:
         env.setdefault("MINIDUMP_STACKWALK", stackwalk)
@@ -450,8 +389,6 @@ CONFIGURE_ARGS += f" --prefix={quote(OBJDIR)}/dist"
 
 # Generate a mozconfig.
 with open(mozconfig, "w") as fh:
-    if AUTOMATION and platform.system() == "Windows":
-        fh.write('. "$topsrcdir/build/mozconfig.clang-cl"\n')
     fh.write("ac_add_options --enable-project=js\n")
     fh.write("ac_add_options " + CONFIGURE_ARGS + "\n")
     fh.write("mk_add_options MOZ_OBJDIR=" + quote(OBJDIR) + "\n")
@@ -493,7 +430,7 @@ def run_test_command(command, **kwargs):
 
 def run_jsapitests(args):
     test_env = env.copy()
-    if use_minidump and platform.system() == "Linux":
+    if use_minidump:
         test_env["LD_PRELOAD"] = injector_lib
     st = run_mach_command(["jsapi-tests"], env=test_env)
     if st < 0:
@@ -542,18 +479,9 @@ if "all" in args.skip_tests.split(","):
 # lead to resource exhaustion, resulting in intermittent failures. This was
 # only seen on beefy machines (> 32 cores), so limit the number of parallel
 # workers for now.
-#
-# Bug 1391877 - Windows test runs are getting mysterious timeouts when run
-# through taskcluster, but only when running many jit-test jobs in parallel.
-# Even at 16, some tests can overflow the paging file.
 worker_max = multiprocessing.cpu_count()
 jstest_workers = worker_max
 jittest_workers = worker_max
-if platform.system() == "Windows":
-    jstest_workers = min(worker_max, 16)
-    extra_args["jstests"].append(f"-j{jstest_workers}")
-    jittest_workers = min(worker_max, 8)
-    extra_args["jit-test"].append(f"-j{jittest_workers}")
 print(
     f"using {jstest_workers}/{worker_max} workers for jstests, "
     f"{jittest_workers}/{worker_max} for jittest"
@@ -696,10 +624,4 @@ for name, st in results:
 # maximum absolute value instead of just the maximum.
 exit_status = max((st for _, st in results), key=abs)
 
-# The exit status on Windows can be something like 2147483651 (0x80000003),
-# which will be converted to status zero in the caller. Mask off the high bits,
-# but if the result is zero then fall back to returning 1.
-if exit_status & 0xFF:
-    sys.exit(exit_status & 0xFF)
-else:
-    sys.exit(1 if exit_status else 0)
+sys.exit(exit_status)

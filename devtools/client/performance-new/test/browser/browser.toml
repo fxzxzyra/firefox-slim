@@ -43,8 +43,6 @@ skip-if = [
 
 ["browser_devtools-interrupted.js"]
 
-["browser_devtools-onboarding.js"]
-
 ["browser_devtools-presets.js"]
 
 ["browser_devtools-previously-started.js"]

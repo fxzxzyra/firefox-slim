@@ -43,16 +43,10 @@ def run_mozconfig(run_transform, task, release_type="nightly", product_dir="brow
             id="explicit-platform",
         ),
         pytest.param(
-            "android-aarch64-shippable-lite/opt",
-            {"variant": "nightly", "platform": "android-aarch64-lite"},
-            "mobile/android/config/mozconfigs/android-aarch64-lite/nightly",
+            "linux64-aarch64-shippable/opt",
+            {"variant": "nightly", "platform": "linux64"},
+            "browser/config/mozconfigs/linux64/nightly",
             id="explicit-platform-overrides-default",
-        ),
-        pytest.param(
-            "android-x86_64-shippable/opt",
-            {"variant": "nightly"},
-            "mobile/android/config/mozconfigs/android-x86_64/nightly",
-            id="android-app",
         ),
         pytest.param(
             "linux64-rusttests/debug",
@@ -98,19 +92,33 @@ def test_mozconfig_product_dir(run_transform):
 @pytest.mark.parametrize(
     "task",
     (
-        pytest.param({"name": "macosx64-shippable/opt"}, id="absent"),
-        pytest.param({"name": "macosx64-shippable/opt", "mozconfig": None}, id="null"),
+        pytest.param({"name": "linux64-shippable/opt"}, id="absent"),
+        pytest.param({"name": "linux64-shippable/opt", "mozconfig": None}, id="null"),
     ),
 )
 def test_mozconfig_none(run_transform, task):
-    assert run_mozconfig(run_transform, task) == {"name": "macosx64-shippable/opt"}
+    assert run_mozconfig(run_transform, task) == {"name": "linux64-shippable/opt"}
 
 
-def test_mozconfig_unknown_platform(run_transform):
+@pytest.mark.parametrize(
+    "name",
+    [
+        "unknown-platform/opt",
+        "android-aarch64-shippable/opt",
+        "android-arm-shippable/opt",
+        "android-x86_64-shippable/opt",
+        "macosx64-shippable/opt",
+        "macosx64-aarch64-shippable/opt",
+        "win32-shippable/opt",
+        "win64-shippable/opt",
+        "win64-aarch64-shippable/opt",
+    ],
+)
+def test_mozconfig_unknown_platform(run_transform, name):
     with pytest.raises(Exception, match="needs mozconfig.platform"):
         run_mozconfig(
             run_transform,
-            {"name": "android-geckoview-docs/opt", "mozconfig": {"variant": "nightly"}},
+            {"name": name, "mozconfig": {"variant": "nightly"}},
         )
 
 

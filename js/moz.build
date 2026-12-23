@@ -31,6 +31,11 @@ with Files("public/**"):
 
 SPHINX_TREES["/js"] = "src/doc"
 
+PYTHON_UNITTEST_MANIFESTS += [
+    "src/devtools/automation/python.toml",
+    "src/tests/test/harness.toml",
+]
+
 # Listed here because artifact builds don't traverse js/src.
 if CONFIG["ENABLE_WEBDRIVER"]:
     MOZ_SRC_FILES += [

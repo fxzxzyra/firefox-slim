@@ -17,13 +17,13 @@ void AnnotatePendingIPC(size_t aNumOfPendingIPC, uint32_t aTopPendingIPCCount,
                         const char* aTopPendingIPCName,
                         uint32_t aTopPendingIPCType) {}
 
-nsresult OOPInit(nsIFile* aXREDirectory, bool force /*=false*/) {
+nsresult OOPInit(bool force /*=false*/) {
   return nsresult::NS_ERROR_NOT_AVAILABLE;
 }
 
 void OOPDeinit() {}
 
-nsresult SetExceptionHandler(nsIFile* aXREDirectory, bool force /*=false*/) {
+nsresult SetExceptionHandler(bool force /*=false*/) {
   return NS_ERROR_NOT_IMPLEMENTED;
 }
 
@@ -35,7 +35,7 @@ nsresult SetMinidumpPath(const nsAString& aPath) {
   return NS_ERROR_NOT_IMPLEMENTED;
 }
 
-nsresult SetupExtraData(nsIFile* aAppDataDirectory, nsIFile* aXreDirectory) {
+nsresult SetupExtraData(nsIFile* aAppDataDirectory) {
   return NS_ERROR_NOT_IMPLEMENTED;
 }
 

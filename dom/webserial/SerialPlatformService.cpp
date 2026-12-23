@@ -4,23 +4,17 @@
 
 #include "mozilla/dom/SerialPlatformService.h"
 
+#include "PosixSerialPlatformService.h"
 #include "SerialLogging.h"
 #include "TestSerialPlatformService.h"
 #include "mozilla/ClearOnShutdown.h"
+#include "mozilla/RefPtr.h"
 #include "mozilla/ShutdownPhase.h"
 #include "mozilla/StaticMutex.h"
 #include "mozilla/StaticPrefs_dom.h"
 #include "nsThreadUtils.h"
 
 namespace mozilla::dom {
-
-#if !defined(XP_WIN) && !defined(XP_MACOSX) && \
-    !(defined(XP_LINUX) && !defined(ANDROID)) && !defined(XP_FREEBSD)
-already_AddRefed<SerialPlatformService>
-SerialPlatformService::GetInstanceImpl() {
-  return MakeAndAddRef<TestSerialPlatformService>();
-}
-#endif
 
 SerialPlatformService::SerialPlatformService() {
   auto ioThread = mIOThread.Lock();
@@ -41,7 +35,7 @@ already_AddRefed<SerialPlatformService> SerialPlatformService::GetInstance() {
       if (useMockService) {
         mPtr = MakeRefPtr<TestSerialPlatformService>();
       } else {
-        mPtr = GetInstanceImpl();
+        mPtr = MakeRefPtr<PosixSerialPlatformService>();
       }
 
       nsresult rv = mPtr->Init();

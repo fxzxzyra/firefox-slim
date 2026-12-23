@@ -5,20 +5,12 @@ allowlist = {
     'nightly': {},
     }
 
-all_platforms = ['win64', 'win64-aarch64', 'win32', 'linux64', 'macosx64']
+all_platforms = ['linux64']
 
 for platform in all_platforms:
     allowlist['nightly'][platform] = [
         'ac_add_options --with-branding=browser/branding/nightly',
     ]
-
-allowlist['nightly']['macosx64'] += [
-    'ac_add_options --enable-instruments',
-]
-
-allowlist['nightly']['win64'] += [
-    '. "$topsrcdir/browser/config/mozconfigs/win64/common-win64"',
-]
 
 for platform in all_platforms:
     allowlist['release'][platform] = [

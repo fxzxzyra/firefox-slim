@@ -106,42 +106,6 @@ class TestTargetWindows(TargetTest):
         )
 
 
-class TestTargetAndroid(TargetTest):
-    HOST = "x86_64-pc-linux-gnu"
-
-    def test_target(self):
-        self.assertEqual(
-            self.get_target(["--enable-project=mobile/android"]),
-            "x86_64-unknown-linux-android",
-        )
-        self.assertEqual(
-            self.get_target(["--enable-project=mobile/android", "--target=i686"]),
-            "i686-unknown-linux-android",
-        )
-        self.assertEqual(
-            self.get_target(["--enable-project=mobile/android", "--target=x86_64"]),
-            "x86_64-unknown-linux-android",
-        )
-        self.assertEqual(
-            self.get_target(["--enable-project=mobile/android", "--target=aarch64"]),
-            "aarch64-unknown-linux-android",
-        )
-        self.assertEqual(
-            self.get_target(["--enable-project=mobile/android", "--target=arm"]),
-            "arm-unknown-linux-androideabi",
-        )
-
-
-class TestTargetAndroidAppleSiliconHost(TargetTest):
-    HOST = "aarch64-apple-darwin"
-
-    def test_target(self):
-        self.assertEqual(
-            self.get_target(["--enable-project=mobile/android"]),
-            "aarch64-unknown-linux-android",
-        )
-
-
 class TestTargetOpenBSD(TargetTest):
     # config.guess returns amd64 on OpenBSD, which we need to pass through to
     # config.sub so that it canonicalizes to x86_64.
@@ -156,43 +120,12 @@ class TestTargetOpenBSD(TargetTest):
         return super().config_sub(stdin, args)
 
 
-class TestMozConfigure(BaseConfigureTest):
-    def test_nsis_version(self):
-        this = self
-
-        class FakeNSIS:
-            def __init__(self, version):
-                self.version = version
-
-            def __call__(self, stdin, args):
-                this.assertEqual(args, ("-version",))
-                return 0, self.version, ""
-
-        def check_nsis_version(version):
-            sandbox = self.get_sandbox(
-                {"/usr/bin/makensis": FakeNSIS(version)},
-                {},
-                ["--target=x86_64-pc-windows-msvc", "--disable-bootstrap"],
-                {"PATH": "/usr/bin", "MAKENSISU": "/usr/bin/makensis"},
-            )
-            return sandbox._value_for(sandbox["nsis_version"])
-
-        with self.assertRaises(SystemExit):
-            check_nsis_version("v2.5")
-
-        with self.assertRaises(SystemExit):
-            check_nsis_version("v3.0a2")
-
-        self.assertEqual(check_nsis_version("v3.0b1"), "3.0b1")
-        self.assertEqual(check_nsis_version("v3.0b2"), "3.0b2")
-        self.assertEqual(check_nsis_version("v3.0rc1"), "3.0rc1")
-        self.assertEqual(check_nsis_version("v3.0"), "3.0")
-        self.assertEqual(check_nsis_version("v3.0-2"), "3.0")
-        self.assertEqual(check_nsis_version("v3.0.1"), "3.0")
-        self.assertEqual(check_nsis_version("v3.1"), "3.1")
-
-
 class TestConfVars(BaseConfigureTest):
+    def test_removed_project(self):
+        with self.assertRaises(SystemExit) as error:
+            self.get_sandbox({}, {}, ["--enable-project=mobile/android"])
+        self.assertEqual(error.exception.code, 1)
+
     def test_loading(self):
         sandbox = self.get_sandbox(
             paths={},

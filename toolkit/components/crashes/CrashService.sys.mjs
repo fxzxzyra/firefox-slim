@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { AsyncShutdown } from "resource://gre/modules/AsyncShutdown.sys.mjs";
 
 // Set to true if the application is quitting
@@ -31,16 +30,8 @@ async function maybeRunMinidumpAnalyzer(minidumpPath, allThreads) {
 }
 
 function getCrashReporterPath() {
-  const binPrefix =
-    AppConstants.platform === "macosx"
-      ? "crashreporter.app/Contents/MacOS/"
-      : "";
-  const binSuffix = AppConstants.platform === "win" ? ".exe" : "";
-  const exeName = binPrefix + "crashreporter" + binSuffix;
-
-  let exe = Services.dirsvc.get("GreBinD", Ci.nsIFile);
-  exe.appendRelativePath(exeName);
-
+  const exe = Services.dirsvc.get("XREAppLibExec", Ci.nsIFile);
+  exe.append("crashreporter");
   return exe;
 }
 

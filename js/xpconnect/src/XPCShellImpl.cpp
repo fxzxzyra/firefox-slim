@@ -89,12 +89,9 @@ class XPCShellDirProvider : public nsIDirectoryServiceProvider2 {
   XPCShellDirProvider() = default;
   ~XPCShellDirProvider() = default;
 
-  // The platform resource folder
-  void SetGREDirs(nsIFile* greDir);
-  void ClearGREDirs() {
-    mGREDir = nullptr;
-    mGREBinDir = nullptr;
-  }
+  // The explicit GRE directory
+  void SetGREDir(nsIFile* greDir);
+  void ClearGREDir() { mGREDir = nullptr; }
   // The application resource folder
   void SetAppDir(nsIFile* appFile);
   void ClearAppDir() { mAppDir = nullptr; }
@@ -104,7 +101,6 @@ class XPCShellDirProvider : public nsIDirectoryServiceProvider2 {
 
  private:
   nsCOMPtr<nsIFile> mGREDir;
-  nsCOMPtr<nsIFile> mGREBinDir;
   nsCOMPtr<nsIFile> mAppDir;
   nsCOMPtr<nsIFile> mAppFile;
 };
@@ -973,21 +969,10 @@ int XRE_XPCShellMain(int argc, char** argv, char** envp,
         return 1;
       }
 
-      dirprovider.SetGREDirs(greDir);
+      dirprovider.SetGREDir(greDir);
 
       argc -= 2;
       argv += 2;
-    } else {
-      nsAutoString workingDir;
-      if (!GetCurrentWorkingDirectory(workingDir)) {
-        printf("GetCurrentWorkingDirectory failed.\n");
-        return 1;
-      }
-      rv = NS_NewLocalFile(workingDir, getter_AddRefs(greDir));
-      if (NS_FAILED(rv)) {
-        printf("NS_NewLocalFile failed.\n");
-        return 1;
-      }
     }
 
     if (argc > 1 && !strcmp(argv[1], "-a")) {
@@ -1028,21 +1013,12 @@ int XRE_XPCShellMain(int argc, char** argv, char** envp,
 
     const char* val = getenv("MOZ_CRASHREPORTER");
     if (val && *val && !CrashReporter::IsDummy()) {
-      nsCOMPtr<nsIFile> greBinDir;
-      bool persistent = false;
-      rv = dirprovider.GetFile(NS_GRE_BIN_DIR, &persistent,
-                               getter_AddRefs(greBinDir));
-      if (NS_FAILED(rv)) {
-        printf("Could not get the GreBinD directory\n");
-        return 1;
-      }
-
-      rv = CrashReporter::OOPInit(greBinDir, /*force=*/true);
+      rv = CrashReporter::OOPInit(/*force=*/true);
       if (NS_FAILED(rv)) {
         printf("CrashReporter::OOPInit(): could not launch the crash helper\n");
       }
 
-      rv = CrashReporter::SetExceptionHandler(greBinDir, /*force=*/true);
+      rv = CrashReporter::SetExceptionHandler(/*force=*/true);
       if (NS_FAILED(rv)) {
         printf("CrashReporter::SetExceptionHandler failed!\n");
         return 1;
@@ -1226,7 +1202,7 @@ int XRE_XPCShellMain(int argc, char** argv, char** envp,
     }
     JS_GC(cx);
 
-    dirprovider.ClearGREDirs();
+    dirprovider.ClearGREDir();
     dirprovider.ClearAppDir();
     dirprovider.ClearAppFile();
   }  // this scopes the nsCOMPtrs
@@ -1257,10 +1233,7 @@ int XRE_XPCShellMain(int argc, char** argv, char** envp,
   return result;
 }
 
-void XPCShellDirProvider::SetGREDirs(nsIFile* greDir) {
-  mGREDir = greDir;
-  mGREDir->Clone(getter_AddRefs(mGREBinDir));
-}
+void XPCShellDirProvider::SetGREDir(nsIFile* greDir) { mGREDir = greDir; }
 
 void XPCShellDirProvider::SetAppFile(nsIFile* appFile) { mAppFile = appFile; }
 
@@ -1278,24 +1251,12 @@ NS_IMPL_QUERY_INTERFACE(XPCShellDirProvider, nsIDirectoryServiceProvider,
 NS_IMETHODIMP
 XPCShellDirProvider::GetFile(const char* prop, bool* persistent,
                              nsIFile** result) {
-  if (mGREDir && !strcmp(prop, NS_GRE_DIR)) {
+  if (mGREDir && (!strcmp(prop, NS_GRE_DIR) || !strcmp(prop, NS_GRE_BIN_DIR))) {
     *persistent = true;
     return mGREDir->Clone(result);
-  } else if (mGREBinDir && !strcmp(prop, NS_GRE_BIN_DIR)) {
-    *persistent = true;
-    return mGREBinDir->Clone(result);
   } else if (mAppFile && !strcmp(prop, XRE_EXECUTABLE_FILE)) {
     *persistent = true;
     return mAppFile->Clone(result);
-  } else if (mGREDir && !strcmp(prop, NS_APP_PREF_DEFAULTS_50_DIR)) {
-    nsCOMPtr<nsIFile> file;
-    *persistent = true;
-    if (NS_FAILED(mGREDir->Clone(getter_AddRefs(file))) ||
-        NS_FAILED(file->AppendNative("defaults"_ns)) ||
-        NS_FAILED(file->AppendNative("pref"_ns)))
-      return NS_ERROR_FAILURE;
-    file.forget(result);
-    return NS_OK;
   }
 
   return NS_ERROR_FAILURE;
@@ -1303,19 +1264,14 @@ XPCShellDirProvider::GetFile(const char* prop, bool* persistent,
 
 NS_IMETHODIMP
 XPCShellDirProvider::GetFiles(const char* prop, nsISimpleEnumerator** result) {
-  if (mGREDir && !strcmp(prop, "ChromeML")) {
+  if (!strcmp(prop, "ChromeML")) {
     nsCOMArray<nsIFile> dirs;
 
     nsCOMPtr<nsIFile> file;
-    mGREDir->Clone(getter_AddRefs(file));
-    file->AppendNative("chrome"_ns);
-    dirs.AppendObject(file);
-
     nsresult rv =
         NS_GetSpecialDirectory(NS_APP_CHROME_DIR, getter_AddRefs(file));
-    if (NS_SUCCEEDED(rv)) {
-      dirs.AppendObject(file);
-    }
+    NS_ENSURE_SUCCESS(rv, rv);
+    dirs.AppendObject(file);
 
     return NS_NewArrayEnumerator(result, dirs, NS_GET_IID(nsIFile));
   } else if (!strcmp(prop, NS_APP_PREFS_DEFAULTS_DIR_LIST)) {

@@ -91,8 +91,6 @@ async function gInit(
       "devtools/client/perftools.ftl",
       // For -brand-shorter-name used in some profiler preset descriptions.
       "branding/brand.ftl",
-      // Needed for the onboarding UI
-      "toolkit/branding/brandings.ftl",
     ],
     {
       setAttributesOnDocument: true,

@@ -68,7 +68,6 @@ class nsXREDirProvider final : public nsIDirectoryServiceProvider2,
 
   /* make sure you clone it, if you need to do stuff to it */
   nsIFile* GetGREDir() { return mGREDir; }
-  nsIFile* GetGREBinDir() { return mGREBinDir; }
   nsIFile* GetAppDir() {
     if (mXULAppDir) return mXULAppDir;
     return mGREDir;
@@ -116,11 +115,9 @@ class nsXREDirProvider final : public nsIDirectoryServiceProvider2,
 
   void Append(nsIFile* aDirectory);
 
-  // On OSX, mGREDir points to .app/Contents/Resources
+  // The loaded Gecko runtime directory.
   nsCOMPtr<nsIFile> mGREDir;
-  // On OSX, mGREBinDir points to .app/Contents/MacOS
-  nsCOMPtr<nsIFile> mGREBinDir;
-  // On OSX, mXULAppDir points to .app/Contents/Resources/browser
+  // The application's executable resources.
   nsCOMPtr<nsIFile> mXULAppDir;
   nsCOMPtr<nsIFile> mProfileDir;
   nsCOMPtr<nsIFile> mProfileLocalDir;

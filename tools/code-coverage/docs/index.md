@@ -103,10 +103,8 @@ ac_add_options --disable-sandbox
 ```
 
 Some additional options might be needed, check the code-coverage
-mozconfigs used on CI to be sure:
-browser/config/mozconfigs/linux64/code-coverage,
-browser/config/mozconfigs/win64/code-coverage,
-browser/config/mozconfigs/macosx64/code-coverage.
+mozconfig used on CI to be sure:
+browser/config/mozconfigs/linux64/code-coverage.
 
 Make sure you are not running with {doc}`artifact build </contributing/build/artifact_builds>`
 enabled, as it can prevent coverage artifacts from being created.

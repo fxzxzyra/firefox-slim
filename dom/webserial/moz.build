@@ -27,8 +27,6 @@ SOURCE_HEADERS += [
 CXXFLAGS += CONFIG["GLIB_CFLAGS"]
 
 UNIFIED_SOURCES += [
-    # Build this on all platforms so we can run the gtest
-    # everywhere. In product this is only used on POSIX.
     "PosixSerialParityDecodeStream.cpp",
     "Serial.cpp",
     "SerialManagerChild.cpp",

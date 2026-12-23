@@ -102,3 +102,8 @@ Adjusting when and how a test runs
     overrides one for an enclosing directory. The <type> "include" without a
     <failure-type> recursively loads another jstests.list file for further
     processing.
+
+When running a build-tree shell directly, set MOZ_DEVELOPER_OBJ_DIR to its
+object directory. Mach supplies this for its default shell. For an installed
+shell, use --xul-info to supply build metadata; normal Linux library lookup
+is used without a developer object directory.

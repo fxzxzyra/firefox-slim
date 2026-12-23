@@ -196,57 +196,6 @@
   font-weight: bold;
 }
 
-/* OnboardingMessage component styles */
-
-/*
- * The grid layout of the onboarding message is:
- *
- *  +-----------------------------+---+
- *  |     onboarding message      | X |
- *  +-----------------------------+---+
- */
-.perf-onboarding {
-  background-color: var(--theme-body-alternate-emphasized-background);
-  border-bottom: 1px solid var(--theme-splitter-color);
-  display: grid;
-  font-size: 13px;
-  grid-template-columns: auto 36px;
-  /* Override the max-width set on ".perf > *" */
-  max-width: unset;
-  width: 100%;
-}
-
-.perf-onboarding + .perf-devtools {
-  margin-top: 15px;
-}
-
-.perf-onboarding-message {
-  background-image: url(chrome://devtools/skin/images/fox-smiling.svg);
-  background-position: 12px center;
-  background-repeat: no-repeat;
-  background-size: 22px;
-  justify-self: center;
-  margin: 12px 0;
-  padding-inline-start: 46px;
-}
-
-.perf-onboarding-message:dir(rtl) {
-  background-position-x: right 12px;
-}
-
-.perf-onboarding-message-row {
-  margin: 6px 0;
-}
-
-.perf-onboarding-close-button {
-  background-image: url("chrome://devtools/skin/images/close.svg");
-  background-repeat: no-repeat;
-  background-position: center;
-  -moz-context-properties: fill;
-  fill: currentColor;
-  margin-top: 4px;
-}
-
 /* Nova design system styling for the profiler recording panel when it is
  * embedded in about:debugging (the "devtools-remote" page context). */
 @media -moz-pref("browser.nova.enabled") {
