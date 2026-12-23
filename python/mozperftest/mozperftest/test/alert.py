@@ -108,8 +108,6 @@ class TalosTestCommand:
     mach_command = "talos-test"
 
     def get_test_name(series_signature):
-        if "pdfpaint" in series_signature["suite"]:
-            return "-".join([series_signature["suite"], series_signature["test"]])
         return series_signature["suite"]
 
     def setup_test(series_signature):
@@ -119,8 +117,6 @@ class TalosTestCommand:
             "-a",
             series_signature["suite"],
         ]
-        if series_signature["suite"] == "pdfpaint":
-            test.extend(["--pdfPaintName", series_signature["test"]])
         return test
 
     def get_exact_options(command, series_signature):

@@ -17,18 +17,9 @@ transforms = TransformSequence()
 @transforms.add
 def run_profile_data(config, jobs):
     for job in jobs:
-        build_platform = job["attributes"].get("build_platform")
         instr = "instrumented-build-{}".format(job["name"])
-        if "android" in build_platform:
-            artifact = "geckoview-test_runner.apk"
-        elif "macosx64" in build_platform:
-            artifact = "target.dmg"
-        elif "win" in build_platform:
-            artifact = "target.zip"
-        else:
-            artifact = "target.tar.xz"
         job.setdefault("fetches", {})[instr] = [
-            {"artifact": artifact, "extract": not artifact.endswith((".dmg", ".apk"))},
+            {"artifact": "target.tar.xz", "extract": True},
             "target.crashreporter-symbols.zip",
         ]
         yield job

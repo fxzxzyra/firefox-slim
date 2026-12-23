@@ -442,7 +442,6 @@ Tart.prototype = {
 
   _startTest() {
     // Save prefs and states which will change during the test, to get restored when done.
-    var origPreload = Services.prefs.getBoolPref("browser.newtab.preload");
     var origDpi = Services.prefs.getCharPref("layout.css.devPixelsPerPx");
     var origPinned = this._tartTab.pinned;
 
@@ -493,7 +492,6 @@ Tart.prototype = {
       init: [
         // This is called before each subtest, so it's safe to assume the following prefs:
         function () {
-          Services.prefs.setBoolPref("browser.newtab.preload", false);
           self.pinTart();
           self.makeNewTabURLChangePromise("about:blank").then(next);
         },
@@ -502,7 +500,6 @@ Tart.prototype = {
       restore: [
         // Restore prefs which were modified during the test
         function () {
-          Services.prefs.setBoolPref("browser.newtab.preload", origPreload);
           Services.prefs.setCharPref("layout.css.devPixelsPerPx", origDpi);
           if (origPinned) {
             self.pinTart();
@@ -595,55 +592,6 @@ Tart.prototype = {
             "icon-close-DPI2",
             tabRefDuration
           );
-        },
-      ],
-
-      newtabNoPreload: [
-        function () {
-          Services.prefs.setCharPref("layout.css.devPixelsPerPx", "-1");
-          Services.prefs.setBoolPref("browser.newtab.preload", false);
-          self.makeNewTabURLChangePromise("about:newtab").then(next);
-        },
-        function () {
-          animate(
-            rest,
-            addTab,
-            next,
-            true,
-            "newtab-open-preload-no",
-            tabRefDuration
-          );
-        },
-        function () {
-          animate(0, closeCurrentTab, next);
-        },
-      ],
-
-      newtabYesPreload: [
-        function () {
-          Services.prefs.setCharPref("layout.css.devPixelsPerPx", "-1");
-          Services.prefs.setBoolPref("browser.newtab.preload", true);
-          self.makeNewTabURLChangePromise("about:newtab").then(next);
-        },
-        function () {
-          animate(0, addTab, next);
-        },
-        function () {
-          animate(0, closeCurrentTab, next);
-        },
-
-        function () {
-          animate(
-            1000,
-            addTab,
-            next,
-            true,
-            "newtab-open-preload-yes",
-            tabRefDuration
-          );
-        },
-        function () {
-          animate(0, closeCurrentTab, next);
         },
       ],
 

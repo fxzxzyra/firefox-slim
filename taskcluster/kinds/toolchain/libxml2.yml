@@ -33,22 +33,3 @@ linux64-aarch64-libxml2:
     fetches:
         toolchain:
             - linux64-aarch64-toolchain-sysroot
-
-win64-libxml2:
-    treeherder:
-        symbol: TW64(libxml2)
-    run:
-        arguments: ['x86_64-pc-windows-msvc']
-    fetches:
-        toolchain:
-            - vs-toolchain
-
-win64-aarch64-libxml2:
-    description: "libxml2 toolchain build"
-    treeherder:
-        symbol: TWA64(libxml2)
-    run:
-        arguments: ['aarch64-pc-windows-msvc']
-    fetches:
-        toolchain:
-            - vs-toolchain

@@ -7,5 +7,3 @@
 [include]
 # Needed by build-clang.py.
 path:tools/rewriting/
-# Needed by build-dxc.sh to dump symbols.
-path:toolkit/crashreporter/tools/

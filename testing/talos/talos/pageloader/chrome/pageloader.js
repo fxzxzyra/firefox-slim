@@ -38,8 +38,8 @@ var forceCC = true;
 var useMozAfterPaint = false;
 var useFNBPaint = false;
 var isFNBPaintPending = false;
-var usePDFPaint = false;
-var isPDFPaintPending = false;
+
+
 var useHero = false;
 var gPaintWindow = window;
 var gPaintListener = false;
@@ -142,25 +142,13 @@ async function plInit() {
     );
     useHero = Services.prefs.getBoolPref("talos.tphero", false);
     useFNBPaint = Services.prefs.getBoolPref("talos.fnbpaint", false);
-    usePDFPaint = Services.prefs.getBoolPref("talos.pdfpaint", false);
+
     loadNoCache = Services.prefs.getBoolPref("talos.tploadnocache", false);
     scrollTest = Services.prefs.getBoolPref("talos.tpscrolltest", false);
     useBrowserChrome = Services.prefs.getBoolPref("talos.tpchrome", false);
     useA11y = Services.prefs.getBoolPref("talos.a11y", false);
 
-    if (usePDFPaint) {
-      const workerRendering = !Services.prefs.getBoolPref(
-        "pdfjs.disableWorkerRendering",
-        true
-      );
-      const enableHWA = Services.prefs.getBoolPref("pdfjs.enableHWA", false);
-      const { usingAcceleratedCanvas } = Cc[
-        "@mozilla.org/gfx/info;1"
-      ].getService(Ci.nsIGfxInfo);
-      dumpLine(
-        `pdfpaint: worker rendering ${workerRendering}, enableHWA ${enableHWA}, accelerated canvas ${usingAcceleratedCanvas}`
-      );
-    }
+
 
     // for pageloader tests the profiling info is found in an env variable
     // because it is not available early enough to set it as a browser pref
@@ -327,9 +315,7 @@ function plLoadPage() {
     isFNBPaintPending = true;
   }
 
-  if (usePDFPaint) {
-    isPDFPaintPending = true;
-  }
+
 
   startAndLoadURI(pageURL);
 }
@@ -372,12 +358,6 @@ function loadFrameScripts(browser) {
     mm.loadFrameScript("chrome://pageloader/content/lh_moz.js", false, true);
   } else if (useHero) {
     mm.loadFrameScript("chrome://pageloader/content/lh_hero.js", false, true);
-  } else if (usePDFPaint) {
-    mm.loadFrameScript(
-      "chrome://pageloader/content/lh_pdfpaint.js",
-      false,
-      true
-    );
   } else {
     mm.loadFrameScript("chrome://pageloader/content/lh_dummy.js", false, true);
   }
@@ -434,10 +414,7 @@ function getCurrentPageShortName() {
   // this is also used by gecko profiling for the profile
   // file name; so ensure it is valid on Windows/Linux/OSX
   var pageName = pages[pageIndex].url.spec;
-  if (usePDFPaint) {
-    // Use the tested PDF's name instead of the placeholder's.
-    return new URL(pageName).searchParams.get("file").split("/").pop();
-  }
+
   let parts = pageName.split("/");
   if (parts.length > 5) {
     // Tear off the first parts and concatenate the rest into a name.
@@ -517,13 +494,7 @@ var plNextPage = async function () {
     }
   }
 
-  if (usePDFPaint) {
-    // don't move to next page until we've received pdfpaint
-    if (isPDFPaintPending) {
-      dumpLine("Waiting for pdfpaint");
-      await waitForPDFPaint();
-    }
-  }
+
 
   if (profilingInfo) {
     await TalosParentProfiler.finishTest();
@@ -592,18 +563,7 @@ function waitForFNBPaint() {
   });
 }
 
-function waitForPDFPaint() {
-  return new Promise(resolve => {
-    function checkForPDFPaint() {
-      if (!isPDFPaintPending) {
-        resolve();
-      } else {
-        setTimeout(checkForPDFPaint, 200);
-      }
-    }
-    checkForPDFPaint();
-  });
-}
+
 
 function forceContentGC() {
   return new Promise(resolve => {
@@ -810,13 +770,7 @@ function _loadHandler(paint_time = 0) {
     end_time = window.performance.now();
   }
 
-  var duration;
-  if (usePDFPaint) {
-    // PDF paint reports a duration.
-    duration = end_time;
-  } else {
-    duration = end_time - start_time;
-  }
+  var duration = end_time - start_time;
   TalosParentProfiler.subtestEnd("Bubbling load handler fired.");
 
   // does this page want to do its own timing?
@@ -843,8 +797,6 @@ function plLoadHandlerMessage(message) {
     if (message.json.name == "fnbpaint") {
       // we've received fnbpaint; no longer pending for this current pageload
       isFNBPaintPending = false;
-    } else if (message.json.name == "pdfpaint") {
-      isPDFPaintPending = false;
     }
   }
 

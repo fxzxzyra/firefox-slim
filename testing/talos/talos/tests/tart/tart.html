@@ -172,8 +172,6 @@ var defaultConfig = {
         iconDpi1: true,
         iconDpi2: true,
         iconFadeDpi2: true,
-        newtabNoPreload: true,
-        newtabYesPreload: true,
         simple3open3closeDpiCurrent: false,
         multi: false,
         simpleFadeDpiCurrent: false,
@@ -185,7 +183,6 @@ var defaultConfig = {
 
 var simpleInfo = "Measure open/close of a new tab of about:blank";
 var iconInfo   = "Measure open/close of a new empty tab with favicon and long title";
-var newtabInfo = "Measure open of the standard about:newtab";
 var fadeInfo   = "Open a new tab, then measure Fade-out/in";
 var dpi1Info   = " (@DPI 1.0)";
 var dpi2Info   = " (@DPI 2.0)";
@@ -196,8 +193,6 @@ var testsInfo = {
       iconDpi1: iconInfo + dpi1Info,
       iconDpi2: iconInfo + dpi2Info,
       iconFadeDpi2: fadeInfo + dpi2Info,
-      newtabNoPreload: newtabInfo + " (without preload)",
-      newtabYesPreload: newtabInfo + " (with preload)",
       simple3open3closeDpiCurrent: "Measure 3 tab opens and 3 tab closes" + dpiCurrentInfo,
       multi: "Open 6 tabs, then measures open/close of the 7th tab (@DPI 1.0 and 2.0)",
       simpleFadeDpiCurrent: fadeInfo + dpiCurrentInfo,

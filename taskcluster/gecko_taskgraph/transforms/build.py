@@ -121,7 +121,7 @@ def update_channel(config, jobs):
 # don't do.
 COMPILE_TOOLCHAINS = re.compile(
     r"^(?:linux64|win64)-(?:clang(?:-.*)?|cctools-port|rust(?:-.*)?|cbindgen"
-    r"|dump_syms|nasm|pkgconf|sccache|winchecksec)$"
+    r"|dump_syms|nasm|pkgconf|sccache)$"
     r"|^(?:sysroot|dxc)-.*$"
     r"|^(?:macosx64-sdk|vs)$"
 )

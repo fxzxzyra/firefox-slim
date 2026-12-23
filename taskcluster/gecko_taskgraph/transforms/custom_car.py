@@ -6,19 +6,12 @@ from taskgraph.transforms.base import TransformSequence
 
 transforms = TransformSequence()
 
-CUSTOM_CAR_TASKS = [
-    "linux64-custom-car",
-    "win64-custom-car",
-    "macosx64-aarch64-custom-car",
-    "android-custom-car",
-]
-
 
 @transforms.add
 def add_custom_car_optimization(config, tasks):
     for task in tasks:
         task_name = task["label"].removeprefix(f"{config.kind}-")
-        if task_name not in CUSTOM_CAR_TASKS:
+        if task_name != "linux64-custom-car":
             yield task
             continue
 

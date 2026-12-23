@@ -6,6 +6,7 @@ import taskgraph
 from mozunit import main as mozunit_main
 
 from gecko_taskgraph.main import main as taskgraph_main
+from gecko_taskgraph.util.workertypes import worker_type_implementation
 
 
 @pytest.fixture
@@ -26,6 +27,13 @@ def run_main(maketgg, monkeypatch):
         return tgg
 
     return inner
+
+
+def test_project_graph_configuration(graph_config):
+    _, worker_os = worker_type_implementation(
+        graph_config, {"project": "mozilla-central"}, "b-linux"
+    )
+    assert worker_os == "linux"
 
 
 @pytest.mark.parametrize(

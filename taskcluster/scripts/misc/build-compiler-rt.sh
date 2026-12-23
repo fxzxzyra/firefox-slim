@@ -6,21 +6,6 @@ artifact=$(basename $TOOLCHAIN_ARTIFACT)
 dir=${artifact%.tar.*}
 target=${dir#compiler-rt-}
 
-case "$target" in
-*-apple-darwin)
-  EXTRA_CMAKE_FLAGS="
-    -DCOMPILER_RT_ENABLE_IOS=OFF
-    -DCOMPILER_RT_ENABLE_WATCHOS=OFF
-    -DCOMPILER_RT_ENABLE_TVOS=OFF
-  "
-  ;;
-*-windows-msvc)
-  EXTRA_CMAKE_FLAGS="
-    -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
-  "
-  ;;
-esac
-
 EXTRA_CMAKE_FLAGS="
   $EXTRA_CMAKE_FLAGS
   -DCOMPILER_RT_DEFAULT_TARGET_ONLY=ON

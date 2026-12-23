@@ -3,6 +3,5 @@
     "cxx": "{MOZ_FETCHES_DIR}/clang/bin/clang++",
     "as": "{MOZ_FETCHES_DIR}/clang/bin/clang",
     "ar": "{MOZ_FETCHES_DIR}/clang/bin/llvm-ar",
-    "ranlib": "{MOZ_FETCHES_DIR}/clang/bin/llvm-ranlib",
-    "libtool": "{MOZ_FETCHES_DIR}/clang/bin/llvm-libtool-darwin"
+    "ranlib": "{MOZ_FETCHES_DIR}/clang/bin/llvm-ranlib"
 }

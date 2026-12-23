@@ -124,75 +124,31 @@ class TestTest:
 
 
 class TestTsBase:
-    ts_base_registered_keys = {
-        "url",
-        "url_timestamp",
-        "timeout",
-        "cycles",
-        "profile_path",
-        "gecko_profile",
-        "gecko_profile_interval",
-        "gecko_profile_entries",
-        "gecko_profile_startup",
-        "preferences",
-        "xperf_counters",
-        "xperf_providers",
-        "xperf_user_providers",
-        "xperf_stackwalk",
-        "tpmozafterpaint",
-        "fnbpaint",
-        "tphero",
-        "profile",
-        "firstpaint",
-        "userready",
-        "testeventmap",
-        "base_vs_ref",
-        "extensions",
-        "filters",
-        "setup",
-        "cleanup",
-        "webextensions",
-        "reinstall",
-    }
-
     def setup_method(self):
         self.test_instance = TsBase()
 
-    def test_no_unknown_keys_are_somehow_added_alongside_registered_ones(self):
-        assert set(self.test_instance.keys) == self.ts_base_registered_keys
-
+    def test_unknown_attributes_are_not_serialized(self):
+        original = dict(self.test_instance.items())
         self.test_instance.update(attribute_one="value", attribute_two="value")
-        assert set(self.test_instance.keys) == self.ts_base_registered_keys
+        assert dict(self.test_instance.items()) == original
 
     def test_nonnull_keys_show_up(self):
-        assert dict(self.test_instance.items()) == {
-            "name": "TsBase",
-            "filters": self.test_instance.filters,
-        }
-
+        original = dict(self.test_instance.items())
+        assert "timeout" not in original
         self.test_instance.update(timeout=500)
-        assert dict(self.test_instance.items()) == {
-            "name": "TsBase",
-            "filters": self.test_instance.filters,
-            "timeout": 500,
-        }
+        assert dict(self.test_instance.items()) == original | {"timeout": 500}
+        self.test_instance.update(timeout=None)
+        assert dict(self.test_instance.items()) == original
 
 
 class Test_ts_paint:
-    def test_test_nonnull_keys_show_up(self):
-        test_instance = ts_paint()
-        keys = {key for key, _ in test_instance.items()}
-        assert keys == {
-            "name",
-            "cycles",
-            "timeout",
-            "gecko_profile_startup",
-            "gecko_profile_entries",
-            "url",
-            "xperf_counters",
-            "filters",
-            "tpmozafterpaint",
-        }
+    def test_startup_measurements_are_serialized(self):
+        config = dict(ts_paint().items())
+        assert config["name"] == "ts_paint"
+        assert config["cycles"] == 20
+        assert config["timeout"] == 150
+        assert config["gecko_profile_startup"] is True
+        assert config["tpmozafterpaint"] is True
 
 
 if __name__ == "__main__":

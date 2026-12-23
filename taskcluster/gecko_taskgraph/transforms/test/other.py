@@ -242,18 +242,6 @@ def handle_keyed_by(config, tasks):
         yield task
 
 
-@transforms.add
-def add_dmg_tools(config, tasks):
-    """Let mozinstall extract the DMG without mounting it."""
-    for task in tasks:
-        test_platform = task["test-platform"]
-        if test_platform.startswith("macosx"):
-            intel = test_platform.startswith(("macosx1015", "macosx1470"))
-            task.setdefault("fetches", {}).setdefault("toolchain", []).append(
-                "macosx64-dmg" if intel else "macosx64-aarch64-dmg"
-            )
-        yield task
-
 
 @transforms.add
 def setup_raptor_external_browser_platforms(config, tasks):
@@ -263,12 +251,8 @@ def setup_raptor_external_browser_platforms(config, tasks):
             continue
 
         if is_external_browser(task["try-name"]):
-            if "win" in task["build-label"]:
-                task["build-platform"] = "windows2012-64/opt"
-                task["build-label"] = "build-win64/opt"
-            else:
-                task["build-platform"] = "linux64/opt"
-                task["build-label"] = "build-linux64/opt"
+            task["build-platform"] = "linux64/opt"
+            task["build-label"] = "build-linux64/opt"
 
         yield task
 

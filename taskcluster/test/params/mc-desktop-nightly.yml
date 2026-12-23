@@ -266,7 +266,6 @@ existing_tasks:
   fetch-macosx64-ninja: GJXTEcJ3TBKMzH3VeV4iNg
   fetch-makecab: XmC4rM9US_S6UTDcNpSdcA
   fetch-mingw-w64: CAalB6bUTfuZMw8w1dKf8w
-  fetch-mozilla-pdf.js: Y_Z2yLroR7697QOfaoz_xA
   fetch-mpc-1.0.3: T0upvpCbRU-SAfCbGEk4ew
   fetch-mpfr-3.1.4: KWesIGhCTUeKYPWkLu75vQ
   fetch-msix-packaging: ctbF9MK6TYiNw22cwLfARw
@@ -435,11 +434,6 @@ existing_tasks:
   repackage-win64-shippable/opt: C6GGYUfrR4mUaaCZUrbYLQ
   searchfox-linux64-searchfox/debug: Q_5RHKABR2KeHIu-YwPq5A
   searchfox-linux64-searchfox/opt: QvWlv4jhSFG7_qq2rR3nkw
-  searchfox-macosx64-aarch64-searchfox/debug: Z1TLRbv3R4iLJJacI9j_0w
-  searchfox-macosx64-aarch64-searchfox/opt: Us34AbMKQUCiJZAOdIkkyw
-  searchfox-macosx64-searchfox/debug: HVEvD_fESPCIAinxntQsMg
-  searchfox-win64-searchfox/debug: DlFaqfZcRD2owec4Yvg7Yg
-  searchfox-win64-searchfox/opt: VX0lOld-Raap-f4uJe6omA
   sentry-mach-release: PuIxTwQbRaesEY4SZeVbwA
   shippable-l10n-linux64-shippable-1/opt: HRVQHubRTq2dcwlZSRNBHQ
   shippable-l10n-linux64-shippable-10/opt: FPXYd7xJRx2Cgcg_Fw42zQ
@@ -571,7 +565,6 @@ existing_tasks:
   spidermonkey-sm-arm64-sim-linux64/debug: SSTWxrVZRP-ZvKGL8BRJ8A
   spidermonkey-sm-asan-linux64/opt: UuqNSPdiRTG7yOVOAfgpMA
   spidermonkey-sm-compacting-linux64/debug: YiXLlxiUSGC6b5mGos_cAw
-  spidermonkey-sm-compacting-win64/debug: I8ckkLddTCaln0mVSdTj_Q
   spidermonkey-sm-fuzzilli-linux64-aarch64/debug: Y3xPXt5rTBO9uer9pHQQPw
   spidermonkey-sm-fuzzilli-linux64/debug: JJVxVfPkTbGwr1_G8Eolxw
   spidermonkey-sm-fuzzing-linux32/debug: GWRQZZ0eSU2ydEjqLq7mYQ
@@ -589,10 +582,6 @@ existing_tasks:
   spidermonkey-sm-plain-linux32/debug: PRQ8FzCZSDWFe-lTf_LjTg
   spidermonkey-sm-plain-linux64/debug: Nz0fbfKCTiuhYXJoWbx08A
   spidermonkey-sm-plain-linux64/opt: X1MyjosWRyyx3OFcZYyTfw
-  spidermonkey-sm-plain-win32/debug: f3w4WifXRRSmsO9Aq6ixvw
-  spidermonkey-sm-plain-win32/opt: PMfwZCefT-6E2mRZ5GsT3Q
-  spidermonkey-sm-plain-win64/debug: Oxtk8Y_3ReaG30cppXnQVA
-  spidermonkey-sm-plain-win64/opt: RXoiJTFjS_67r2d9iKm3Cw
   spidermonkey-sm-rootanalysis-linux64/debug: cgqopzoUSyC8wWESRpmxUg
   spidermonkey-sm-tsan-linux64/opt: Aa1EVjAJRMKQcWwN8aWZHw
   spidermonkey-sm-wasm-no-experimental-linux64/debug: TQ2RhgrbQLWYCykT8WTKFQ
@@ -757,26 +746,6 @@ existing_tasks:
   test-linux1804-64-shippable-qr/opt-talos-g5-swr: KoGOyn8ISfGpP_VuxKhu-Q
   test-linux1804-64-shippable-qr/opt-talos-other: H7ZtGJYjSTK8OkpjQbXOEQ
   test-linux1804-64-shippable-qr/opt-talos-other-swr: Vuk7ZVYYSVyVc3eMW5DwNQ
-  test-linux1804-64-shippable-qr/opt-talos-pdfpaint-1: BeFN586fQcK-Lgg7TzR9-A
-  test-linux1804-64-shippable-qr/opt-talos-pdfpaint-1-swr: QqRG5nShT1SvnsfTYzSz4Q
-  test-linux1804-64-shippable-qr/opt-talos-pdfpaint-10: cVnv0djJTrKu6VCAtE6woQ
-  test-linux1804-64-shippable-qr/opt-talos-pdfpaint-10-swr: MMn6JG_KQJuXweojagwozQ
-  test-linux1804-64-shippable-qr/opt-talos-pdfpaint-2: bGdZickASjuqak-Uf-OhPw
-  test-linux1804-64-shippable-qr/opt-talos-pdfpaint-2-swr: EXVeIRsnQumldEyytHny1A
-  test-linux1804-64-shippable-qr/opt-talos-pdfpaint-3: JF9nJCv3Qp6bR_mjVcmyKA
-  test-linux1804-64-shippable-qr/opt-talos-pdfpaint-3-swr: UK7-DkXGS02-8eB4013Fvg
-  test-linux1804-64-shippable-qr/opt-talos-pdfpaint-4: Q6Gi5fjURISZjcUxQwXKuQ
-  test-linux1804-64-shippable-qr/opt-talos-pdfpaint-4-swr: O0BNDPLxSx64RhGR8kHLQg
-  test-linux1804-64-shippable-qr/opt-talos-pdfpaint-5: FFTLAK5wR36mGK87YpXHYA
-  test-linux1804-64-shippable-qr/opt-talos-pdfpaint-5-swr: XYlGAjfPRZi6lywa6C1vqg
-  test-linux1804-64-shippable-qr/opt-talos-pdfpaint-6: UUcT7P2gSAG6cZ_Y3Q_21w
-  test-linux1804-64-shippable-qr/opt-talos-pdfpaint-6-swr: K9aGCmysRl6B5f0atPlEiQ
-  test-linux1804-64-shippable-qr/opt-talos-pdfpaint-7: G-g5P_Q7Sd2eQsVr6lwC7A
-  test-linux1804-64-shippable-qr/opt-talos-pdfpaint-7-swr: PkIkM8txRymJorbxMQnr3A
-  test-linux1804-64-shippable-qr/opt-talos-pdfpaint-8: UTU7PG4WSySfoQF_pQ6YtQ
-  test-linux1804-64-shippable-qr/opt-talos-pdfpaint-8-swr: A2JSNIfgTHOP52v98lwCPg
-  test-linux1804-64-shippable-qr/opt-talos-pdfpaint-9: NnSs7yEFRaCKcEZGX3ZU8A
-  test-linux1804-64-shippable-qr/opt-talos-pdfpaint-9-swr: VYJbbhzVS1yeRRmP1FQFHQ
   test-linux1804-64-shippable-qr/opt-talos-perf-reftest: Eoeo6jIrQzaXDefUnhbNow
   test-linux1804-64-shippable-qr/opt-talos-perf-reftest-singletons: fXqb8B8cTd2f6-VfMMItbQ
   test-linux1804-64-shippable-qr/opt-talos-perf-reftest-swr: DVTiMjenQhuhR3j6I6wTog
@@ -2514,26 +2483,6 @@ existing_tasks:
   test-macosx1470-64-shippable/opt-talos-g5-swr: NFhGtaHURu-rMmRzLSjqGg
   test-macosx1470-64-shippable/opt-talos-other: A6OS5Z8pQ8m8zz3Zp1Wbkw
   test-macosx1470-64-shippable/opt-talos-other-swr: SXm2vxkOS7WpA4FK1nGKUg
-  test-macosx1470-64-shippable/opt-talos-pdfpaint-1: H-wm7jweTS2rS0wLS9p9JQ
-  test-macosx1470-64-shippable/opt-talos-pdfpaint-1-swr: Z3c1NRBSSgGQdpkuwuREUw
-  test-macosx1470-64-shippable/opt-talos-pdfpaint-10: bKCFYnC7TMaCdJO4LAIMmg
-  test-macosx1470-64-shippable/opt-talos-pdfpaint-10-swr: f9Cal9eDTZ267EQhNRo8_w
-  test-macosx1470-64-shippable/opt-talos-pdfpaint-2: TrfyTkksSme_Rob5wPcrww
-  test-macosx1470-64-shippable/opt-talos-pdfpaint-2-swr: DD8nQHVTTdWCk0cIlisCIA
-  test-macosx1470-64-shippable/opt-talos-pdfpaint-3: WLzzH0n7RDGl6oDMVsXvrg
-  test-macosx1470-64-shippable/opt-talos-pdfpaint-3-swr: Q_YNYKz3Ss-tFWAJpKUVnw
-  test-macosx1470-64-shippable/opt-talos-pdfpaint-4: XjcgLo_7R0SpMHv5t-Krzg
-  test-macosx1470-64-shippable/opt-talos-pdfpaint-4-swr: MoB5x2lERVm7K9RM7dIAWw
-  test-macosx1470-64-shippable/opt-talos-pdfpaint-5: WSDoE9h7SFu7v1PoiSrNig
-  test-macosx1470-64-shippable/opt-talos-pdfpaint-5-swr: Hd8hZkhCRamM0l34zoeVZA
-  test-macosx1470-64-shippable/opt-talos-pdfpaint-6: bUkPLVsbQOmgLjYQh1qcoA
-  test-macosx1470-64-shippable/opt-talos-pdfpaint-6-swr: OYgag9SiTlSAgB_Vel0Cjw
-  test-macosx1470-64-shippable/opt-talos-pdfpaint-7: NcipV5jZSz6gP3oDzd3QqA
-  test-macosx1470-64-shippable/opt-talos-pdfpaint-7-swr: O5HepPx-QyOJohfJS1VO6A
-  test-macosx1470-64-shippable/opt-talos-pdfpaint-8: QMRMcL6mRjelWHD6Zzq5qg
-  test-macosx1470-64-shippable/opt-talos-pdfpaint-8-swr: VAXscjcrS3mNFpoLesKOxw
-  test-macosx1470-64-shippable/opt-talos-pdfpaint-9: A5V_u2-RRMyBmQ7kIA0JvA
-  test-macosx1470-64-shippable/opt-talos-pdfpaint-9-swr: YHqJ0aF3RHO2czyfbp_SPg
   test-macosx1470-64-shippable/opt-talos-perf-reftest: KHhBX3mORey5ZeseNegIXg
   test-macosx1470-64-shippable/opt-talos-perf-reftest-singletons: Vk9r7ZqoQCuVqkHWf4xtCg
   test-macosx1470-64-shippable/opt-talos-perf-reftest-swr: Tvc_pixwQaGXO_KMLA3EWw
@@ -3525,26 +3474,6 @@ existing_tasks:
   test-windows11-64-24h2-shippable/opt-talos-g5-swr: b_VMSjAdTnSofCsdbu2dfw
   test-windows11-64-24h2-shippable/opt-talos-other: VZupwcTOTPyXijXMm9O25A
   test-windows11-64-24h2-shippable/opt-talos-other-swr: VqnNDeU3Tl2JizI-U2tdnw
-  test-windows11-64-24h2-shippable/opt-talos-pdfpaint-1: XwxkFLNlT0OQrAjKX6FnOA
-  test-windows11-64-24h2-shippable/opt-talos-pdfpaint-1-swr: A3q_NwtjR-65OBzvoPmu9g
-  test-windows11-64-24h2-shippable/opt-talos-pdfpaint-10: OIwBAB6OT2S_GTaLDTCQEw
-  test-windows11-64-24h2-shippable/opt-talos-pdfpaint-10-swr: Uox50eafSViDRYinRCaEkA
-  test-windows11-64-24h2-shippable/opt-talos-pdfpaint-2: eTGc1bpfRwKnLvBzQcb52g
-  test-windows11-64-24h2-shippable/opt-talos-pdfpaint-2-swr: US5Nd3vkQMOPrPNSlT5Xzg
-  test-windows11-64-24h2-shippable/opt-talos-pdfpaint-3: SmXKOoZGSm-aJr_eSTMSww
-  test-windows11-64-24h2-shippable/opt-talos-pdfpaint-3-swr: AwGzfKwSRAWt-HR5MvsBWw
-  test-windows11-64-24h2-shippable/opt-talos-pdfpaint-4: ZSGoP-hMRsSYW0jc3DYWIQ
-  test-windows11-64-24h2-shippable/opt-talos-pdfpaint-4-swr: SGJL0E4SRaKoUXxN2L3ABQ
-  test-windows11-64-24h2-shippable/opt-talos-pdfpaint-5: U7YrkhMITI-NjGAjaCBgCA
-  test-windows11-64-24h2-shippable/opt-talos-pdfpaint-5-swr: Pxv0yXlKT0yzZUXLlb_VTA
-  test-windows11-64-24h2-shippable/opt-talos-pdfpaint-6: IY5K-WRUThCCMMHr6vDMBw
-  test-windows11-64-24h2-shippable/opt-talos-pdfpaint-6-swr: VfcM4yy7QIm9_-paV_wxIA
-  test-windows11-64-24h2-shippable/opt-talos-pdfpaint-7: VPWRB7vYTnyaIAg9E26qzg
-  test-windows11-64-24h2-shippable/opt-talos-pdfpaint-7-swr: S2DEd6DyR_C9r8giS5tmaA
-  test-windows11-64-24h2-shippable/opt-talos-pdfpaint-8: GOuCLcx8QNm6Uv-6T3tbtg
-  test-windows11-64-24h2-shippable/opt-talos-pdfpaint-8-swr: Y3eiIcb1QUK8BIMQ3siVGg
-  test-windows11-64-24h2-shippable/opt-talos-pdfpaint-9: EUyZHYEdT72gXjQ4k1U6bQ
-  test-windows11-64-24h2-shippable/opt-talos-pdfpaint-9-swr: aaV30EIeQJmzuXmkW4Gskg
   test-windows11-64-24h2-shippable/opt-talos-perf-reftest: WLJeNaRmTlajE-v0edDmKQ
   test-windows11-64-24h2-shippable/opt-talos-perf-reftest-singletons: XQLWI6lNQMu2EglbxrfXSA
   test-windows11-64-24h2-shippable/opt-talos-perf-reftest-swr: eK0_yLfmTZy9zKgjNdPulg
@@ -3994,7 +3923,6 @@ existing_tasks:
   toolchain-sysroot-wasm32-wasi-clang-20: aivJyeOFR0-_MjhNDxVAqg
   toolchain-sysroot-x86_64-linux-gnu: e-kayK3OSiy_5TFuK1nU0g
   toolchain-sysroot-x86_64-linux-gnu-x11: VBqmVAZMRjau_gqCNj45aQ
-  toolchain-talos-pdfs: YncflsvsQC2W5_vyWMy6Kg
   toolchain-wasm32-wasi-compiler-rt-17: GitjwTRXQbOEGThAyyNxwA
   toolchain-wasm32-wasi-compiler-rt-19: Rp2QFEt2QMSMPqPZMi0C2w
   toolchain-wasm32-wasi-compiler-rt-20: G04oVNCdTYuHvqa6vMB7YQ

@@ -119,15 +119,6 @@
     },
     "h1": {
       "tests": ["ts_paint_heavy"]
-    },
-    "pdfpaint": {
-      "tests": ["pdfpaint"]
-    },
-    "pdfpaint-main-hwa": {
-      "tests": ["pdfpaint_main_hwa"]
-    },
-    "pdfpaint-main-sw": {
-      "tests": ["pdfpaint_main_sw"]
     }
   }
 }

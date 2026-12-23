@@ -79,48 +79,6 @@ linux64-libdmg:
             - linux64-clang-toolchain
             - linux64-toolchain-sysroot
 
-macosx64-libdmg:
-    description: "libdmg-hfsplus toolchain build"
-    attributes:
-        local-toolchain: true
-    treeherder:
-        symbol: TM(libdmg-hfs+)
-    run:
-        script: build-dmg-hfsplus-macosx.sh
-        arguments: ['x86_64-apple-darwin']
-        resources:
-            - 'taskcluster/scripts/misc/macos-setup.sh'
-        toolchain-artifact: public/build/dmg.tar.zst
-        toolchain-alias: macosx64-dmg
-    fetches:
-        fetch:
-            - libdmg-hfsplus
-            - xz
-        toolchain:
-            - linux64-clang-toolchain
-            - macosx64-sdk-toolchain
-
-macosx64-aarch64-libdmg:
-    description: "libdmg-hfsplus toolchain build"
-    attributes:
-        local-toolchain: true
-    treeherder:
-        symbol: TMA64(libdmg-hfs+)
-    run:
-        script: build-dmg-hfsplus-macosx.sh
-        arguments: ['aarch64-apple-darwin']
-        resources:
-            - 'taskcluster/scripts/misc/macos-setup.sh'
-        toolchain-artifact: public/build/dmg.tar.zst
-        toolchain-alias: macosx64-aarch64-dmg
-    fetches:
-        fetch:
-            - libdmg-hfsplus
-            - xz
-        toolchain:
-            - linux64-clang-toolchain
-            - macosx64-sdk-toolchain
-
 linux64-mar-tools:
     description: "mar-tools toolchain build"
     treeherder:
@@ -177,60 +135,6 @@ linux64-custom-v8:
             target_cpu="x64"
         ]
         toolchain-artifact: public/build/d8.tar.zst
-
-macosx64-xz:
-    description: "xz development library"
-    treeherder:
-        symbol: TM(xz)
-    worker:
-        max-run-time: 30000
-    use-python: system  # dependency of taskcluster python
-    run:
-        script: build-xz.sh
-        arguments: ['x86_64-apple-darwin']
-        toolchain-artifact: public/build/xz.tar.zst
-    fetches:
-        fetch:
-            - xz
-        toolchain:
-            - linux64-clang-toolchain
-            - macosx64-sdk-toolchain
-
-macosx64-aarch64-xz:
-    description: "xz development library"
-    treeherder:
-        symbol: TMA64(xz)
-    worker:
-        max-run-time: 30000
-    use-python: system  # dependency of taskcluster python
-    run:
-        script: build-xz.sh
-        arguments: ['aarch64-apple-darwin']
-        toolchain-artifact: public/build/xz.tar.zst
-    fetches:
-        fetch:
-            - xz
-        toolchain:
-            - linux64-clang-toolchain
-            - macosx64-sdk-toolchain
-
-macosx64-aarch64-openssl:
-    description: "openssl development library"
-    treeherder:
-        symbol: TMA64(openssl)
-    worker:
-        max-run-time: 30000
-    use-python: system  # dependency of taskcluster python
-    run:
-        script: build-openssl.sh
-        arguments: ['aarch64-apple-darwin']
-        toolchain-artifact: public/build/openssl.tar.zst
-    fetches:
-        fetch:
-            - openssl-1.1.1w
-        toolchain:
-            - linux64-clang-toolchain
-            - macosx64-sdk-toolchain
 
 browsertime:
     description: "npm install browsertime node_modules"
@@ -364,42 +268,6 @@ linux64-wine:
             - linux64-gcc-11
             - linux64-toolchain-sysroot-gcc11
 
-linux64-winchecksec:
-    description: "winchecksec"
-    attributes:
-        local-toolchain: true
-    treeherder:
-        symbol: TL(winchecksec)
-    run:
-        script: build-winchecksec.sh
-        arguments: ['x86_64-unknown-linux-gnu']
-        toolchain-artifact: public/build/winchecksec.tar.zst
-        tooltool-downloads: internal
-    fetches:
-        fetch:
-            - winchecksec
-        toolchain:
-            - linux64-clang-toolchain
-            - linux64-toolchain-sysroot
-
-win64-winchecksec:
-    description: "winchecksec"
-    attributes:
-        local-toolchain: true
-    treeherder:
-        symbol: TW64(winchecksec)
-    run:
-        script: build-winchecksec.sh
-        arguments: ['x86_64-pc-windows-msvc']
-        toolchain-artifact: public/build/winchecksec.tar.zst
-        tooltool-downloads: internal
-    fetches:
-        fetch:
-            - winchecksec
-        toolchain:
-            - linux64-clang-toolchain
-            - vs-toolchain
-
 linux64-makecab:
     description: "makecab toolchain build"
     treeherder:
@@ -419,40 +287,6 @@ linux64-makecab:
             - linux64-rust-toolchain
             - sysroot-x86_64-linux-gnu
 
-win64-mozmake:
-    description: "mozmake for Windows"
-    attributes:
-        local-toolchain: true
-    treeherder:
-        symbol: TW64(mozmake)
-    run:
-        script: build-mozmake.sh
-        arguments: ['x86_64-pc-windows-msvc']
-        toolchain-artifact: public/build/mozmake.tar.zst
-    fetches:
-        fetch:
-            - gnumake
-        toolchain:
-            - linux64-clang-toolchain
-            - vs-toolchain
-
-win64-aarch64-mozmake:
-    description: "mozmake for Windows"
-    attributes:
-        local-toolchain: true
-    treeherder:
-        symbol: TWA64(mozmake)
-    run:
-        script: build-mozmake.sh
-        arguments: ['aarch64-pc-windows-msvc']
-        toolchain-artifact: public/build/mozmake.tar.zst
-    fetches:
-        fetch:
-            - gnumake
-        toolchain:
-            - linux64-clang-toolchain
-            - vs-toolchain
-
 nsis:
     description: "NSIS for Linux and Windows"
     attributes:
@@ -469,47 +303,6 @@ nsis:
         toolchain:
             - linux64-clang-toolchain
             - sysroot-x86_64-linux-gnu
-
-win64-vs2026:
-    description: "VS 2026"
-    attributes:
-        local-toolchain: true
-    treeherder:
-        symbol: TW64(msvc2026)
-    worker:
-        env:
-            MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE: system
-    run:
-        script: get_vs.py
-        arguments:
-            - build/vs/vs2026.yaml
-        resources:
-            - build/vs/vs2026.yaml
-        toolchain-artifact: project/gecko/vs/vs.tar.zst
-        toolchain-alias:
-            - vs
-            - vs-toolchain
-
-
-
-
-win64-aarch64-vs2026:
-    description: "VS 2026 (AArch64)"
-    attributes:
-        local-toolchain: true
-    treeherder:
-        symbol: TWA64(msvc2026)
-    worker:
-        env:
-            MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE: system
-    run:
-        script: get_vs.py
-        arguments:
-            - build/vs/vs2026-aarch64.yaml
-        resources:
-            - build/vs/vs2026-aarch64.yaml
-        toolchain-artifact: project/gecko/vs/vs.tar.zst
-        toolchain-alias: win64-aarch64-vs
 
 linux64-afl-instrumentation:
     description: "AFL++ instrumentation toolchain build"
@@ -528,34 +321,3 @@ linux64-afl-instrumentation:
         toolchain:
             - linux64-clang
             - linux64-toolchain-sysroot
-
-win64-cmake:
-    description: "cmake toolchain build"
-    treeherder:
-        symbol: TW64(cmake)
-    run:
-        script: build-cmake.sh
-        toolchain-artifact: public/build/cmake.tar.zst
-    fetches:
-        fetch:
-            - cmake
-        toolchain:
-            - linux64-clang-toolchain
-            - vs-toolchain
-
-talos-pdfs:
-    description: "Gathers all the PDFs needed for the pdfpaint test"
-    treeherder:
-        symbol: TL(talos-pdfs)
-    worker:
-        max-run-time: 3600
-    run:
-        script: run-fetch-talos-pdfs.sh
-        sparse-profile: null
-        resources:
-            - 'taskcluster/scripts/misc/fetch-talos-pdfs.py'
-        toolchain-artifact: project/gecko/talos-pdfs/talos-pdfs.tar.zst
-    fetches:
-        fetch:
-            - mozilla-pdf.js
-            - mozilla-pdf.js.pdfs

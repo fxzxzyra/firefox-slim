@@ -13,7 +13,6 @@ CACHE_TYPE = "openh264.v1"
 # Files the build reads out of the checkout, and so which change its output.
 RESOURCES = [
     "taskcluster/scripts/openh264/build.sh",
-    "taskcluster/scripts/misc/vs-setup.sh",
     "python/mozbuild/mozbuild/action/packagesymbols.py",
 ]
 

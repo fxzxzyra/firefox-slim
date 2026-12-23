@@ -29,38 +29,13 @@ esac
 
 export PATH="$MOZ_FETCHES_DIR/clang/bin:$PATH"
 
-case "$1" in
-    win64)
-        TARGET=x86_64-w64-mingw32
-        CC=x86_64-w64-mingw32-clang
-        EXE=.exe
-        ;;
-    macosx64)
-        TARGET=x86_64-apple-darwin
-        EXE=
-	;;
-    macosx64-aarch64)
-        TARGET=aarch64-apple-darwin
-        EXE=
-	;;
-    *)
-        CC="clang --sysroot=$MOZ_FETCHES_DIR/sysroot-x86_64-linux-gnu"
-        EXE=
-        ;;
-esac
-case "$TARGET" in
-*-apple-darwin)
-    MACOS_TARGET=$TARGET
-    . $GECKO_PATH/taskcluster/scripts/misc/macos-setup.sh
-    CC="$MACOS_CC $MACOS_CFLAGS"
-    ;;
-esac
-./configure CC="$CC" AR=llvm-ar RANLIB=llvm-ranlib LDFLAGS=-fuse-ld=lld ${TARGET:+--host=$TARGET}
+CC="clang --sysroot=$MOZ_FETCHES_DIR/sysroot-x86_64-linux-gnu"
+./configure CC="$CC" AR=llvm-ar RANLIB=llvm-ranlib LDFLAGS=-fuse-ld=lld
 make -j$(nproc)
 
-mv nasm$EXE nasm-tmp
+mv nasm nasm-tmp
 mkdir nasm
-mv nasm-tmp nasm/nasm$EXE
+mv nasm-tmp nasm/nasm
 tar -acf nasm.tar.$COMPRESS_EXT nasm
 mkdir -p "$UPLOAD_DIR"
 cp nasm.tar.$COMPRESS_EXT "$UPLOAD_DIR"

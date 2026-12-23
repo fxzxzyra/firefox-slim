@@ -273,18 +273,6 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
                     "help": "Take a screenshot when the test fails.",
                 },
             ],
-            [
-                ["--pdfPaintChunk"],
-                {
-                    "type": "int",
-                    "dest": "pdfpaint_chunk",
-                    "default": None,
-                    "help": (
-                        "Chunk of the pdfpaint test to run (each chunk runs at most 100 pdfs). "
-                        "Defaults to None to run all the pdfs at the same time."
-                    ),
-                },
-            ],
         ]
         + testing_config_options
         + copy.deepcopy(code_coverage_config_options)
@@ -563,8 +551,6 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
             kw_options["symbolsPath"] = self.symbols_path
         if self.config.get("project", None):
             kw_options["project"] = self.config["project"]
-        if self.config.get("pdfpaint_chunk", None):
-            kw_options["pdfPaintChunk"] = str(self.config["pdfpaint_chunk"])
 
         kw_options.update(kw)
         # talos expects tests to be in the format (e.g.) 'ts:tp5:tsvg'

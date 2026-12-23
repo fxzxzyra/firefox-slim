@@ -226,7 +226,6 @@ existing_tasks:
   fetch-macosx64-ninja: M5ARWSS_ThWKoodzsENWag
   fetch-makecab: KU1TtvvaSD2aoUhbLHb76Q
   fetch-mingw-w64: FAa22VfURWKohDIDBfsNDw
-  fetch-mozilla-pdf.js: ZDJmh18dTeCYarJVxS16-Q
   fetch-mpc-1.0.3: aOEyJwCLQza8vXBagarURg
   fetch-mpfr-3.1.4: FBHatAopQ06JNX5MMIdu0w
   fetch-msix-packaging: fwJth7VnSnKgTmfZ7E54aw
@@ -2060,7 +2059,6 @@ existing_tasks:
   toolchain-sysroot-wasm32-wasi-clang-21: Lm4NXVHyTAewgZzyHA0YRg
   toolchain-sysroot-x86_64-linux-gnu: JPsNTNv7QZedT9MdUaxskQ
   toolchain-sysroot-x86_64-linux-gnu-x11: Iy6IJL9cRVGW6FM3y0GBsQ
-  toolchain-talos-pdfs: Be3g_1uJSoiT0zJy46Qi6w
   toolchain-terser: cLfc3RjkQrektn1jHU7vlA
   toolchain-wasm32-wasi-compiler-rt-17: WGLmyFeWSMu9Loe1LzSMXA
   toolchain-wasm32-wasi-compiler-rt-20: QWSmdC6LTIa87b8ltcMwEw

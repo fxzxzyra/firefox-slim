@@ -33,7 +33,6 @@ tasks-from:
     - clang.yml
     - compiler-rt.yml
     - custom-car.yml
-    - dxc.yml
     - dump-syms.yml
     - fix-stacks.yml
     - gcc.yml
@@ -44,8 +43,6 @@ tasks-from:
     - jj.yml
     - libxml2.yml
     - llvm-symbolizer.yml
-    - macos-sdk.yml
-    - mingw.yml
     - minidump-stackwalk.yml
     - misc.yml
     - mozcheck.yml

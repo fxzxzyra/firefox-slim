@@ -42,75 +42,14 @@ case "$TARGET" in
         export PATH="$MOZ_FETCHES_DIR/clang/bin:$MOZ_FETCHES_DIR/binutils/bin:$PATH"
         CC=clang; CXX=clang++
         ;;
-    # The mac targets deliberately don't use macos-setup.sh: new builds of the plugin are also
-    # shipped to older supported ESR releases with lower macOS minimums than the other toolchains
-    # target.
-    x86_64-apple-darwin)
-        PLATFORM=macosx64
-        MAKE_OS=darwin
-        MAKE_ARCH=x86_64
-        MACOS_SDK=$(ls -d "$MOZ_FETCHES_DIR"/MacOSX*.sdk)
-        CROSS_FLAGS="-target x86_64-apple-darwin -isysroot $MACOS_SDK -mmacosx-version-min=10.12"
-        export PATH="$MOZ_FETCHES_DIR/clang/bin:$MOZ_FETCHES_DIR/nasm:$PATH"
-        CC=clang; CXX=clang++
-        ;;
-    aarch64-apple-darwin)
-        PLATFORM=macosx64-aarch64
-        MAKE_OS=darwin
-        MAKE_ARCH=arm64
-        MACOS_SDK=$(ls -d "$MOZ_FETCHES_DIR"/MacOSX*.sdk)
-        CROSS_FLAGS="-target aarch64-apple-darwin -mcpu=apple-a12 -isysroot $MACOS_SDK -mmacosx-version-min=11.0"
-        export PATH="$MOZ_FETCHES_DIR/clang/bin:$PATH"
-        CC=clang; CXX=clang++
-        ;;
-    i686-pc-windows-msvc)
-        PLATFORM=win32
-        MAKE_OS=msvc
-        MAKE_ARCH=x86
-        ENABLE64BIT=No
-        CROSS_FLAGS="--target=i686-pc-windows-msvc"
-        export PATH="$MOZ_FETCHES_DIR/clang/bin:$MOZ_FETCHES_DIR/nasm:$PATH"
-        CC=clang-cl; CXX=clang-cl
-        ;;
-    x86_64-pc-windows-msvc)
-        PLATFORM=win64
-        MAKE_OS=msvc
-        MAKE_ARCH=x86_64
-        CROSS_FLAGS="--target=x86_64-pc-windows-msvc"
-        export PATH="$MOZ_FETCHES_DIR/clang/bin:$MOZ_FETCHES_DIR/nasm:$PATH"
-        CC=clang-cl; CXX=clang-cl
-        ;;
-    aarch64-pc-windows-msvc)
-        PLATFORM=win64-aarch64
-        MAKE_OS=msvc
-        MAKE_ARCH=arm64
-        CROSS_FLAGS="--target=aarch64-pc-windows-msvc"
-        export PATH="$MOZ_FETCHES_DIR/clang/bin:$PATH"
-        CC=clang-cl; CXX=clang-cl
-        ;;
     *)
         echo "Unknown target: $TARGET" >&2
         exit 1
         ;;
 esac
 
-case "$TARGET" in
-    *-windows-*)
-        OVERLAY="-Xclang -ivfsoverlay -Xclang $MOZ_FETCHES_DIR/vs/overlay.yaml"
-        export CFLAGS="$CROSS_FLAGS $OVERLAY"
-        CXX_LINK_O="$CROSS_FLAGS -nologo -fuse-ld=lld -Fe\$@"
-        MODULE_LDFLAGS="-PDBALTPATH:%_PDB% -Brepro"
-        . "$GECKO_PATH/taskcluster/scripts/misc/vs-setup.sh"
-        ;;
-    *-apple-darwin)
-        export CFLAGS="$CROSS_FLAGS"
-        export LDFLAGS="$CROSS_FLAGS -fuse-ld=lld"
-        ;;
-    *)
-        export CFLAGS="$CROSS_FLAGS"
-        export LDFLAGS="$CROSS_FLAGS"
-        ;;
-esac
+export CFLAGS="$CROSS_FLAGS"
+export LDFLAGS="$CROSS_FLAGS"
 
 MAKE_PARAMS=(
     "OS=$MAKE_OS"
@@ -119,17 +58,10 @@ MAKE_PARAMS=(
     "CC=$CC"
     "CXX=$CXX"
 )
-if [ -n "${CXX_LINK_O:-}" ]; then
-    MAKE_PARAMS+=("CXX_LINK_O=$CXX_LINK_O")
-fi
-if [ -n "${MODULE_LDFLAGS:-}" ]; then
-    MAKE_PARAMS+=("MODULE_LDFLAGS=$MODULE_LDFLAGS")
-fi
-
 make -C "$OPENH264_SRC" plugin "${MAKE_PARAMS[@]}"
 
 cd "$OPENH264_SRC"
-mapfile -t PLUGIN_FILES < <(ls libgmpopenh264.so gmpopenh264.dll libgmpopenh264.dylib gmpopenh264.info 2>/dev/null)
+mapfile -t PLUGIN_FILES < <(ls libgmpopenh264.so gmpopenh264.info 2>/dev/null)
 : "${PLUGIN_FILES[0]:?No plugin files found in build output}"
 
 ARTIFACT_ZIP="$PRIVATE_DIR/openh264-v$OPENH264_VERSION-$PLATFORM.zip"

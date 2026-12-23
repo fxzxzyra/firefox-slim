@@ -26,13 +26,13 @@ if [ "$upload" = "1" ]; then
     (
         cd "$OBJDIR/dist/bin"
         zip "$UPLOAD_DIR/target.jsshell.zip" \
-            js{,.exe} \
-            jsapi-tests{,.exe} \
+            js \
+            jsapi-tests \
             js-gdb.py \
-            {,lib}nspr4.{so,dll,dylib} \
-            {,lib}plds4.{so,dll,dylib} \
-            {,lib}plc4.{so,dll,dylib} \
-            {,lib}mozglue.{so,dll,dylib}
+            libnspr4.so \
+            libplds4.so \
+            libplc4.so \
+            libmozglue.so
     )
     cp -L "$OBJDIR/mozinfo.json" "$UPLOAD_DIR/target.mozinfo.json"
 

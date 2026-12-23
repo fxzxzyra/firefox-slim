@@ -195,12 +195,6 @@ class ts_paint_heavy(ts_paint):
     profile = "simple"
 
 
-
-
-
-
-
-
 @register_test()
 class sessionrestore(TsBase):
     """
@@ -323,7 +317,6 @@ class PageloaderTest(Test):
         "suite_should_alert",
         "subtest_alerts",
         "perfherder_framework",
-        "pdfpaint",
         "webextensions_folder",
         "a11y",
     ]
@@ -361,44 +354,6 @@ class twinopen(PageloaderTest):
     filters = filter.ignore_first.prepare(5) + filter.median.prepare()
     unit = "ms"
     preferences = {"browser.startup.homepage": "about:blank"}
-
-
-@register_test()
-class pdfpaint(PageloaderTest):
-    """Time first-page rendering with worker rendering enabled."""
-
-    alert_threshold = 6.0
-    tpmanifest = "${talos}/tests/pdfpaint/pdfpaint.manifest"
-    tppagecycles = 15
-    timeout = 2000
-    tptimeout = 60000
-    pdfpaint = True
-    unit = "ms"
-    subtest_alerts = True
-    preferences = {
-        "pdfjs.disableWorkerRendering": False,
-        "pdfjs.enableHWA": True,
-    }
-
-
-@register_test()
-class pdfpaint_main_hwa(pdfpaint):
-    """Time first-page rendering on the main thread with canvas HWA enabled."""
-
-    preferences = {
-        "pdfjs.disableWorkerRendering": True,
-        "pdfjs.enableHWA": True,
-    }
-
-
-@register_test()
-class pdfpaint_main_sw(pdfpaint):
-    """Time first-page rendering on the main thread with a software canvas."""
-
-    preferences = {
-        "pdfjs.disableWorkerRendering": True,
-        "pdfjs.enableHWA": False,
-    }
 
 
 @register_test()
@@ -447,7 +402,6 @@ class tabpaint(PageloaderTest):
         # and http://kb.mozillazine.org/Browser.link.open_newwindow.restriction
         "browser.link.open_newwindow": 3,
         "browser.link.open_newwindow.restriction": 2,
-        "browser.newtab.preload": False,
     }
 
 

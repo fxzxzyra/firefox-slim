@@ -1,7 +1,8 @@
 build-clang.py
 ==============
 
-A script to build clang from source.
+A script to build x86_64 and AArch64 Linux Clang toolchains from source.
+The `targets` setting selects compiler backends independently.
 
 ```
 usage: build-clang.py [-h] -c CONFIG [--clean]
@@ -19,7 +20,7 @@ Pre-requisites
 * git
 * CMake
 * Ninja
-* Python 2.7 and 3
+* Python 3 (with zstandard for tar packaging)
 
 Please use the latest available CMake for your platform to avoid surprises.
 
@@ -39,18 +40,10 @@ build-clang.py accepts a JSON config format with the following fields:
 * build_type: The type of build to make.  Supported types: Release, Debug, RelWithDebInfo or MinSizeRel.
 * targets: The targets supported by the final stage LLVM/clang.
 * build_clang_tidy: Whether to build clang-tidy with the Mozilla checks imported.  The default is false.
-* osx_cross_compile: Whether to invoke CMake for OS X cross compile builds.
 * assertions: Whether to enable LLVM assertions.  The default is false.
 * pgo: Whether to build with PGO (requires stages == 4).  The default is false.
 
 The revisions are defined in taskcluster/kinds/fetch/toolchains.yml. They are usually commit sha1s corresponding to upstream tags.
-
-Environment Variables
----------------------
-
-The following environment variables are used for cross-compile builds targeting OS X on Linux.
-
-* OSX_SYSROOT: Path to the OS X SDK directory for cross compile builds.
 
 Writing Patches
 ---------------

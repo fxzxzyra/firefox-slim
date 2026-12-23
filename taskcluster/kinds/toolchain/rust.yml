@@ -67,35 +67,6 @@ linux64-rust-1.95-dev:
             - linux64-clang-toolchain
             - linux64-toolchain-sysroot
 
-win64-rust-1.95-dev:
-    description: "build rust from source"
-    worker-type: b-win2022
-    treeherder:
-        symbol: TW64(rust-dev)
-    run:
-        arguments: [
-            '--patch', 'rust-vendor-std.patch',
-            '--patch', 'Zprofile.patch',
-            '--channel', 'dev',
-            '--host', 'x86_64-pc-windows-msvc',
-            '--target', 'x86_64-pc-windows-msvc',
-        ]
-        resources:
-            - build/build-rust/rust-vendor-std.patch
-            - build/build-rust/Zprofile.patch
-        toolchain-alias:
-            by-project:
-                toolchains: null
-                default: win64-rust-dev
-    fetches:
-        fetch:
-            - rust-1.95.0
-            - win64-ninja
-        toolchain:
-            - win64-clang-toolchain
-            - win64-cmake
-            - vs
-
 linux64-rust-cross-1.95:
     description: "rust repack with macos and windows cross support"
     treeherder:
@@ -174,53 +145,6 @@ linux64-rust-windows-1.95:
                 default:
                     - linux64-rust-windows
                     - linux64-rust-windows-toolchain
-
-win64-rust-1.95:
-    treeherder:
-        symbol: TW64(rust)
-    run:
-        arguments: [
-            '--channel', '1.95.0',
-            '--host', 'x86_64-pc-windows-msvc',
-            '--target', 'x86_64-pc-windows-msvc',
-            '--target', 'i686-pc-windows-msvc',
-            '--target', 'aarch64-pc-windows-msvc',
-        ]
-        toolchain-alias:
-            by-project:
-                toolchains: null
-                default: win64-rust
-
-macosx64-rust-1.95:
-    treeherder:
-        symbol: TM(rust)
-    run:
-        arguments: [
-            '--channel', '1.95.0',
-            '--host', 'x86_64-apple-darwin',
-            '--target', 'x86_64-apple-darwin',
-        ]
-        toolchain-alias:
-            by-project:
-                toolchains: null
-                default: macosx64-rust
-
-mingw32-rust-1.95:
-    treeherder:
-        symbol: TWM(rust)
-    run:
-        arguments: [
-            '--channel', '1.95.0',
-            '--host', 'x86_64-unknown-linux-gnu',
-            '--target', 'i686-unknown-linux-gnu',
-            '--target', 'i686-pc-windows-gnullvm',
-            '--target', 'x86_64-pc-windows-gnullvm',
-            '--target', 'x86_64-unknown-linux-gnu',
-        ]
-        toolchain-alias:
-            by-project:
-                toolchains: null
-                default: mingw32-rust
 
 linux64-rust-nightly:
     attributes:
@@ -317,37 +241,6 @@ linux64-rust-nightly-dev:
             - linux64-clang-toolchain
             - linux64-toolchain-sysroot
 
-win64-rust-nightly-dev:
-    attributes:
-        cached_task: false
-    description: "build rust from source"
-    worker-type: b-win2022
-    treeherder:
-        symbol: TW64(rust-dev-nightly)
-    run:
-        arguments: [
-            '--patch', 'rust-vendor-std.patch',
-            '--patch', 'Zprofile.patch',
-            '--channel', 'dev',
-            '--host', 'x86_64-pc-windows-msvc',
-            '--target', 'x86_64-pc-windows-msvc',
-        ]
-        resources:
-            - build/build-rust/rust-vendor-std.patch
-            - build/build-rust/Zprofile.patch
-        toolchain-alias:
-            by-project:
-                toolchains: win64-rust-dev
-                default: null
-    fetches:
-        fetch:
-            - rust-nightly
-            - win64-ninja
-        toolchain:
-            - win64-clang-toolchain
-            - win64-cmake
-            - vs
-
 linux64-rust-cross-nightly:
     attributes:
         cached_task: false
@@ -429,57 +322,4 @@ linux64-rust-windows-nightly:
         toolchain-alias:
             by-project:
                 toolchains: linux64-rust-windows
-                default: null
-
-win64-rust-nightly:
-    attributes:
-        cached_task: false
-    treeherder:
-        symbol: TW64(rust-nightly)
-    run:
-        arguments: [
-            '--channel', 'nightly', '--allow-generic-channel',
-            '--host', 'x86_64-pc-windows-msvc',
-            '--target', 'x86_64-pc-windows-msvc',
-            '--target', 'i686-pc-windows-msvc',
-            '--target', 'aarch64-pc-windows-msvc',
-        ]
-        toolchain-alias:
-            by-project:
-                toolchains: win64-rust
-                default: null
-
-macosx64-rust-nightly:
-    attributes:
-        cached_task: false
-    treeherder:
-        symbol: TM(rust-nightly)
-    run:
-        arguments: [
-            '--channel', 'nightly', '--allow-generic-channel',
-            '--host', 'x86_64-apple-darwin',
-            '--target', 'x86_64-apple-darwin',
-        ]
-        toolchain-alias:
-            by-project:
-                toolchains: macosx64-rust
-                default: null
-
-mingw32-rust-nightly:
-    attributes:
-        cached_task: false
-    treeherder:
-        symbol: TWM(rust-nightly)
-    run:
-        arguments: [
-            '--channel', 'nightly', '--allow-generic-channel',
-            '--host', 'x86_64-unknown-linux-gnu',
-            '--target', 'i686-unknown-linux-gnu',
-            '--target', 'i686-pc-windows-gnullvm',
-            '--target', 'x86_64-pc-windows-gnullvm',
-            '--target', 'x86_64-unknown-linux-gnu',
-        ]
-        toolchain-alias:
-            by-project:
-                toolchains: mingw32-rust
                 default: null

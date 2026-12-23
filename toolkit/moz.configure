@@ -2916,15 +2916,6 @@ check_prog(
 )
 
 
-check_prog(
-    "WINCHECKSEC",
-    ["winchecksec.exe", "winchecksec"],
-    bootstrap="winchecksec",
-    allow_missing=allow_missing_wintools,
-    when=compile_environment & target_is_windows,
-)
-
-
 # Fork server
 @depends(target, build_project)
 def forkserver_default(target, build_project):

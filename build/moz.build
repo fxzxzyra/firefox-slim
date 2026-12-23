@@ -23,8 +23,8 @@ if CONFIG["RUSTC"]:
     DIRS += ["rust/mozbuild"]
 
 PYTHON_UNITTEST_MANIFESTS += [
+    "build-clang/python.toml",
     "compare-mozconfig/python.toml",
-    "macosx/python.toml",
 ]
 
 if CONFIG["ENABLE_TESTS"] or CONFIG["MOZ_DMD"]:

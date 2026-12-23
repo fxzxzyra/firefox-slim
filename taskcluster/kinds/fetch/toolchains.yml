@@ -462,13 +462,6 @@ upload-symbols-linux64:
         artifact-name: 7z-src.tar.zst
         add-prefix: 7zz/
 
-winchecksec:
-    description: winchecksec source code
-    fetch:
-        type: git
-        repo: https://github.com/trailofbits/winchecksec/
-        revision: 93ffe67dbfc757bf6f440d80b8acf88e652ed60a
-
 makecab:
     description: makecab source code
     fetch:
@@ -718,24 +711,6 @@ libxml2:
         type: git
         repo: https://gitlab.gnome.org/GNOME/libxml2
         revision: 96498992efa48d52b0e8b83058bd88dbdaf153c1
-
-mozilla-pdf.js:
-    description: Mozilla pdf.js Github repo
-    fetch:
-        type: git
-        repo: https://github.com/mozilla/pdf.js
-        revision: b9a3dfc3c2ff1fe7692b30da63a588d4890b4a72
-
-mozilla-pdf.js.pdfs:
-    description: Mozilla pdf.js PDF corpus (private Github repo)
-    artifact-prefix: project/gecko/pdf.js.pdfs
-    fetch:
-        type: git
-        repo: git@github.com:mozilla/pdf.js.pdfs.git
-        revision: 37b3f48ef90a73bd9a193a5007b0c10a04758efd
-        path-prefix: pdf.js.pdfs
-        artifact-name: pdf.js.pdfs.tar.zst
-        ssh-key: project/perftest/gecko/level-{level}/pdfjs-pdfs-github-deploy-key
 
 xmlstarlet-1.6.1:
     description: xmlstarlet for Android Performance Tests

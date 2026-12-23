@@ -5,11 +5,6 @@
 task-defaults:
     max-run-time: 3600
     suite: talos
-    dependencies:
-        by-test-platform:
-            macosx(1500|2700)-aarch64(-vms)?-shippable/.*:
-                build: build-macosx64-aarch64-shippable/opt
-            default: {}
     use-python: system
     use-caches:
         by-test-platform:
@@ -746,56 +741,3 @@ talos-realworld-webextensions-profiling:
         extra-options:
             - --suite=realworld-webextensions
             - --gecko-profile
-
-talos-pdfpaint:
-    description: Talos pdfpaint
-    try-name: pdfpaint
-    treeherder-symbol: T(pdfpaint)
-    run-on-projects: &pdfpaint-projects
-        by-test-platform:
-            linux(?!.*shippable).*: []
-            macosx(?!.*shippable).*: []
-            windows(?!.*shippable).*: []
-            default: [trunk]
-    mozharness:
-        extra-options:
-            - --suite=pdfpaint
-    fetches: &pdfpaint-fetches
-        toolchain:
-            by-test-platform:
-                win.*:
-                    - win32-minidump-stackwalk
-                    - win32-fix-stacks
-                    - talos-pdfs
-                macosx.*-64.*:
-                    - macosx64-minidump-stackwalk
-                    - macosx64-fix-stacks
-                    - talos-pdfs
-                macosx.*-aarch64.*:
-                    - macosx64-aarch64-minidump-stackwalk
-                    - macosx64-aarch64-fix-stacks
-                    - talos-pdfs
-                default:
-                    - linux64-minidump-stackwalk
-                    - linux64-fix-stacks
-                    - talos-pdfs
-
-talos-pdfpaint-main-hwa:
-    description: Talos pdfpaint, main thread with an accelerated canvas
-    try-name: pdfpaint-main-hwa
-    treeherder-symbol: T(pdfpaint-main-hwa)
-    run-on-projects: *pdfpaint-projects
-    mozharness:
-        extra-options:
-            - --suite=pdfpaint-main-hwa
-    fetches: *pdfpaint-fetches
-
-talos-pdfpaint-main-sw:
-    description: Talos pdfpaint, main thread with a software canvas
-    try-name: pdfpaint-main-sw
-    treeherder-symbol: T(pdfpaint-main-sw)
-    run-on-projects: *pdfpaint-projects
-    mozharness:
-        extra-options:
-            - --suite=pdfpaint-main-sw
-    fetches: *pdfpaint-fetches

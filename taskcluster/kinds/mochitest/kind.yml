@@ -58,37 +58,11 @@ task-defaults:
                     - win64-ffmpeg-7.1
                 default: []
         toolchain:
-            by-test-platform:
-                win.*-64.*:
-                    - win64-node
-                    - win32-minidump-stackwalk
-                    - win32-fix-stacks
-                    - win64-samply
-                    - profiler-node-tools
-                win.*32.*:
-                    - win32-node
-                    - win32-minidump-stackwalk
-                    - win32-fix-stacks
-                    - win32-samply
-                    - profiler-node-tools
-                macosx.*-64.*:
-                    - macosx64-node
-                    - macosx64-minidump-stackwalk
-                    - macosx64-fix-stacks
-                    - macosx64-samply
-                    - profiler-node-tools
-                macosx.*-aarch64.*:
-                    - macosx64-aarch64-node
-                    - macosx64-aarch64-minidump-stackwalk
-                    - macosx64-aarch64-fix-stacks
-                    - macosx64-aarch64-samply
-                    - profiler-node-tools
-                default:
-                    - linux64-node
-                    - linux64-minidump-stackwalk
-                    - linux64-fix-stacks
-                    - linux64-samply
-                    - profiler-node-tools
+            - linux64-node
+            - linux64-minidump-stackwalk
+            - linux64-fix-stacks
+            - linux64-samply
+            - profiler-node-tools
     suite:
         category: mochitest
     target:
@@ -245,30 +219,6 @@ tasks:
                         - linux64-minidump-stackwalk
                         - linux64-fix-stacks
                         - linux64-samply
-                        - profiler-node-tools
-                    macosx.*-64.*:
-                        - macosx64-node
-                        - macosx64-minidump-stackwalk
-                        - macosx64-fix-stacks
-                        - macosx64-samply
-                        - profiler-node-tools
-                    macosx.*-aarch64.*:
-                        - macosx64-aarch64-node
-                        - macosx64-aarch64-minidump-stackwalk
-                        - macosx64-aarch64-fix-stacks
-                        - macosx64-aarch64-samply
-                        - profiler-node-tools
-                    win.*-64.*:
-                        - win64-node
-                        - win32-minidump-stackwalk
-                        - win32-fix-stacks
-                        - win64-samply
-                        - profiler-node-tools
-                    win.*32.*:
-                        - win32-node
-                        - win32-minidump-stackwalk
-                        - win32-fix-stacks
-                        - win32-samply
                         - profiler-node-tools
     mochitest-a11y:
         description: "Mochitest a11y run"
@@ -691,30 +641,6 @@ tasks:
                         - linux64-minidump-stackwalk
                         - linux64-fix-stacks
                         - linux64-samply
-                        - profiler-node-tools
-                    macosx.*-64.*:
-                        - macosx64-node
-                        - macosx64-minidump-stackwalk
-                        - macosx64-fix-stacks
-                        - macosx64-samply
-                        - profiler-node-tools
-                    macosx.*-aarch64.*:
-                        - macosx64-aarch64-node
-                        - macosx64-aarch64-minidump-stackwalk
-                        - macosx64-aarch64-fix-stacks
-                        - macosx64-aarch64-samply
-                        - profiler-node-tools
-                    win.*-64.*:
-                        - win64-node
-                        - win32-minidump-stackwalk
-                        - win32-fix-stacks
-                        - win64-samply
-                        - profiler-node-tools
-                    win.*32.*:
-                        - win32-node
-                        - win32-minidump-stackwalk
-                        - win32-fix-stacks
-                        - win32-samply
                         - profiler-node-tools
     mochitest-devtools-chrome-failures:
         description: "Mochitest devtools-chrome run"

@@ -46,21 +46,3 @@ artifact-linux64-validation:
     symbol: Linux64a
     new: artifact-build-linux64-artifact/opt
     original: build-linux64/opt
-
-artifact-macosx64-validation:
-    symbol: Macosx64a
-    new: artifact-build-macosx64-artifact/opt
-    original: build-macosx64/opt
-
-artifact-win64-validation:
-    symbol: Win64a
-    new: artifact-build-win64-artifact/opt
-    original: build-win64/opt
-    # Extra diffoscope arguments to account for:
-    # - about:buildconfig being expectedly different.
-    # - There are some differences in PE metadata in helper.exe because
-    #   it's (re)built in the EME build, and that part of the build is
-    #   not reproducible.
-    extra-args: >-
-        --exclude b/"$RESOURCE_DIR"/chrome/toolkit/content/global/buildconfig.html
-        --exclude b/firefox/uninstall/helper.exe

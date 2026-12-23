@@ -1631,7 +1631,6 @@ existing_tasks:
   fetch-macosx64-ninja: U-zSSjw_RHiaIsYndTCG2g
   fetch-makecab: S0CQtnbSSY2AYL3eyb_Ufw
   fetch-mingw-w64: QMeM_NaDQ4aTQ2w-UTlCoA
-  fetch-mozilla-pdf.js: JWHiH81wSSe8RflRCB7aQg
   fetch-mpc-1.0.3: HX02ZB_fQjaSRbTQIl6-zw
   fetch-mpfr-3.1.4: SQJdDNyTRd2CZSaDb1S-6A
   fetch-msix-packaging: bUz7FOWnSYqrEmFoiedQaA
@@ -6909,7 +6908,6 @@ existing_tasks:
   spidermonkey-sm-arm64-sim-linux64/debug: DHvpvq2jRUqzjH5QxrN5Hg
   spidermonkey-sm-asan-linux64/opt: JoEawK6WTGeAdKcEGQ9u2Q
   spidermonkey-sm-compacting-linux64/debug: CeyX-Ty9QRWWT2dA_LaZKA
-  spidermonkey-sm-compacting-win64/debug: Tx5sxQG7TDy-ez98faE1NA
   spidermonkey-sm-fuzzilli-linux64/debug: VB7RTOL_RVqLiCrMLIO2zQ
   spidermonkey-sm-fuzzing-linux64/opt: bYWGuIL_TOeqGzmPpmM-kQ
   spidermonkey-sm-gdb-linux64/debug: Sjyu64wwS8C6vsxp6mO0sg
@@ -6924,8 +6922,6 @@ existing_tasks:
   spidermonkey-sm-plain-linux32/debug: Jv7mGj09T6WTmetHnmIq5Q
   spidermonkey-sm-plain-linux64/debug: NYPBp1GSSsKiTH1ebTJC3g
   spidermonkey-sm-plain-linux64/opt: V9ZjreBQQAOWAjsVjD30nw
-  spidermonkey-sm-plain-win64/debug: VtPRcChLQnesuI0YR-vodQ
-  spidermonkey-sm-plain-win64/opt: SWdVo2ftSVqEGzgQl-qglw
   spidermonkey-sm-rootanalysis-linux64/debug: BmBmTm-YTaazomoCJLCubg
   spidermonkey-sm-tsan-linux64/opt: VSfyIk8wRVaByeamWgK6_g
   spidermonkey-sm-wasm-no-experimental-linux64/debug: WwpeX5Z-Tr6aj7YTuKOFMA
@@ -8761,7 +8757,6 @@ existing_tasks:
   toolchain-sysroot-wasm32-wasi-clang-8.0: IltTHXEnSDqhdbHuBa1Y8w
   toolchain-sysroot-x86_64-linux-gnu: KXFrDECzR9CBXzqI-n8fxg
   toolchain-sysroot-x86_64-linux-gnu-x11: AHY0_Zm8RHy1y70WhD6Usg
-  toolchain-talos-pdfs: Br2gVmlWSF27aB6uxPG5UQ
   toolchain-wasm32-wasi-compiler-rt-19: GRRN8wJrTQqZCL0s5FVLYw
   toolchain-wasm32-wasi-compiler-rt-20: fFlGNOutQIerfn9Wa06LoQ
   toolchain-wasm32-wasi-compiler-rt-8.0: SLoDgmSKRvCksQ1F9ZS_yg

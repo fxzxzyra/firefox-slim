@@ -306,7 +306,6 @@ export default [
       "testing/talos/talos/pageloader/chrome/lh_fnbpaint.js",
       "testing/talos/talos/pageloader/chrome/lh_hero.js",
       "testing/talos/talos/pageloader/chrome/lh_moz.js",
-      "testing/talos/talos/pageloader/chrome/lh_pdfpaint.js",
       "testing/talos/talos/pageloader/chrome/Profiler.js",
       "testing/talos/talos/pageloader/chrome/talos-content.js",
       "testing/talos/talos/pageloader/chrome/tscroll.js",

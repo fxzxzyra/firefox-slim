@@ -10,10 +10,7 @@ from typing import Literal, Optional, Union
 from taskgraph.util.schema import Schema
 
 from gecko_taskgraph.transforms.job import configure_taskdesc_for_run, run_job_using
-from gecko_taskgraph.transforms.job.common import (
-    docker_worker_add_artifacts,
-    generic_worker_add_artifacts,
-)
+from gecko_taskgraph.transforms.job.common import docker_worker_add_artifacts
 
 
 class SmRunSchema(Schema, kw_only=True):
@@ -62,43 +59,5 @@ def docker_worker_spidermonkey(config, job, taskdesc):
     run["using"] = "run-task"
     run["cwd"] = run["workdir"]
     run["command"] = [f"./checkouts/gecko/taskcluster/scripts/builder/{script}"]
-
-    configure_taskdesc_for_run(config, job, taskdesc, worker["implementation"])
-
-
-@run_job_using("generic-worker", "spidermonkey", schema=SmRunSchema)
-def generic_worker_spidermonkey(config, job, taskdesc):
-    assert job["worker"]["os"] == "windows", "only supports windows right now"
-
-    run = job["run"]
-
-    worker = taskdesc["worker"] = job["worker"]
-
-    generic_worker_add_artifacts(config, job, taskdesc)
-
-    env = worker.setdefault("env", {})
-    env.update({
-        "MOZHARNESS_DISABLE": "true",
-        "SPIDERMONKEY_VARIANT": run.pop("spidermonkey-variant"),
-        "MOZ_BUILD_DATE": config.params["moz_build_date"],
-        "MOZ_SCM_LEVEL": config.params["level"],
-        "SCCACHE_DISABLE": "1",
-        "WORK": ".",  # Override the defaults in build scripts
-        "UPLOAD_DIR": "./public/build",  # with values suiteable for windows generic worker
-    })
-    if "spidermonkey-platform" in run:
-        env["SPIDERMONKEY_PLATFORM"] = run.pop("spidermonkey-platform")
-
-    script = "build-sm.sh"
-    if run["using"] == "spidermonkey-package":
-        script = "build-sm-package.sh"
-        # Don't allow untested configurations yet
-        raise Exception("spidermonkey-package is not a supported configuration")
-
-    run["using"] = "run-task"
-    run["command"] = [
-        "c:\\mozilla-build\\msys2\\usr\\bin\\bash.exe "  # string concat
-        '"./build/src/taskcluster/scripts/builder/%s"' % script
-    ]
 
     configure_taskdesc_for_run(config, job, taskdesc, worker["implementation"])

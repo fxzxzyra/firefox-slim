@@ -23,12 +23,3 @@ linux64-upx:
         toolchain:
             - linux64-clang-toolchain
             - linux64-toolchain-sysroot
-
-win64-upx:
-    treeherder:
-        symbol: TW64(upx)
-    worker-type: b-win2022
-    fetches:
-        toolchain:
-            - win64-cmake
-            - vs-toolchain

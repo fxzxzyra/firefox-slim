@@ -65,7 +65,6 @@ def set_tp_preferences(test, browser_config):
         "tploadnocache",
         "tpscrolltest",
         "fnbpaint",
-        "pdfpaint",
         "a11y",
     ]
     CLI_options = ["tpcycles", "tppagecycles", "tptimeout", "tpmanifest"]

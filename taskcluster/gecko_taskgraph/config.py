@@ -115,7 +115,6 @@ class HardenedSignConfigEntry(Schema, kw_only=True):
 
 
 class MacSigningConfig(Schema, kw_only=True):
-    mac_requirements: optionally_keyed_by("platform", str, use_msgspec=True)
     hardened_sign_config: optionally_keyed_by(
         "hardened-signing-type",
         list[HardenedSignConfigEntry],
