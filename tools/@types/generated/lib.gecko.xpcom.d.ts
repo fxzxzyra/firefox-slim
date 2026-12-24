@@ -668,8 +668,8 @@ interface nsIAccessibleRole extends nsISupports {
   readonly ROLE_MATHML_OPERATOR?: 82;
   /** <!-- binding_to(idl, const, XPIDL_nsIAccessibleRole_ROLE_MATHML_TEXT) --> */
   readonly ROLE_MATHML_TEXT?: 83;
-  /** <!-- binding_to(idl, const, XPIDL_nsIAccessibleRole_ROLE_MATHML_STRING_LITERAL) --> */
-  readonly ROLE_MATHML_STRING_LITERAL?: 84;
+  /** <!-- binding_to(idl, const, XPIDL_nsIAccessibleRole_ROLE_MATHML_EMPTY_GROUP) --> */
+  readonly ROLE_MATHML_EMPTY_GROUP?: 84;
   /** <!-- binding_to(idl, const, XPIDL_nsIAccessibleRole_ROLE_MATHML_GLYPH) --> */
   readonly ROLE_MATHML_GLYPH?: 85;
   /** <!-- binding_to(idl, const, XPIDL_nsIAccessibleRole_ROLE_MATHML_ROW) --> */
@@ -706,8 +706,8 @@ interface nsIAccessibleRole extends nsISupports {
   readonly ROLE_MATHML_TABLE_ROW?: 101;
   /** <!-- binding_to(idl, const, XPIDL_nsIAccessibleRole_ROLE_MATHML_CELL) --> */
   readonly ROLE_MATHML_CELL?: 102;
-  /** <!-- binding_to(idl, const, XPIDL_nsIAccessibleRole_ROLE_MATHML_ACTION) --> */
-  readonly ROLE_MATHML_ACTION?: 103;
+  /** <!-- binding_to(idl, const, XPIDL_nsIAccessibleRole_ROLE_MATHML_LINK) --> */
+  readonly ROLE_MATHML_LINK?: 103;
   /** <!-- binding_to(idl, const, XPIDL_nsIAccessibleRole_ROLE_MATHML_ERROR) --> */
   readonly ROLE_MATHML_ERROR?: 104;
   /** <!-- binding_to(idl, const, XPIDL_nsIAccessibleRole_ROLE_MATHML_STACK) --> */
@@ -1295,12 +1295,32 @@ interface nsIAlertNotification extends nsISupports {
   getAction(aName: string): nsIAlertAction;
 }
 
+}  // global
+
+/** <!-- binding_to(idl, class, XPIDL_nsIAlertCallbacks_ApplicationState) --> */
+declare enum nsIAlertCallbacks_ApplicationState {
+  /** <!-- binding_to(idl, const, XPIDL_nsIAlertCallbacks_ApplicationState_UNKNOWN) --> */
+  UNKNOWN = 0,
+  /** <!-- binding_to(idl, const, XPIDL_nsIAlertCallbacks_ApplicationState_FOREGROUND) --> */
+  FOREGROUND = 1,
+  /** <!-- binding_to(idl, const, XPIDL_nsIAlertCallbacks_ApplicationState_BACKGROUND_WINDOWS) --> */
+  BACKGROUND_WINDOWS = 2,
+  /** <!-- binding_to(idl, const, XPIDL_nsIAlertCallbacks_ApplicationState_BACKGROUND_NO_WINDOWS) --> */
+  BACKGROUND_NO_WINDOWS = 3,
+}
+
+declare global {
+
+namespace nsIAlertCallbacks {
+  type ApplicationState = nsIAlertCallbacks_ApplicationState;
+}
+
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIAlertCallbacks) --> */
-interface nsIAlertCallbacks extends nsISupports {
+interface nsIAlertCallbacks extends nsISupports, Enums<typeof nsIAlertCallbacks_ApplicationState> {
   /** <!-- binding_to(idl, method, XPIDL_nsIAlertCallbacks_onAlertShow) --> */
   onAlertShow(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIAlertCallbacks_onAlertClick) --> */
-  onAlertClick(aAction?: nsIAlertAction): void;
+  onAlertClick(aAction?: nsIAlertAction, aState?: nsIAlertCallbacks.ApplicationState): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIAlertCallbacks_onAlertDismissedFromForeground) --> */
   onAlertDismissedFromForeground(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIAlertCallbacks_onAlertClosed) --> */
@@ -1553,6 +1573,14 @@ interface nsIAppStartup extends nsISupports, Enums<typeof nsIAppStartup_IDLShutd
   readonly wasSilentlyStarted: boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIAppStartup_getStartupInfo) --> */
   getStartupInfo(): any;
+}
+
+// https://searchfox.org/firefox-main/source/toolkit/components/prompts/src/nsIAuthPromptContext.idl
+
+/** <!-- binding_to(idl, interface_name, XPIDL_nsIAuthPromptContext) --> */
+interface nsIAuthPromptContext extends nsISupports {
+  /** <!-- binding_to(idl, attribute, XPIDL_nsIAuthPromptContext_browser) --> */
+  browser: Element;
 }
 
 // https://searchfox.org/firefox-main/source/toolkit/components/autocomplete/nsIAutoCompleteController.idl
@@ -2017,6 +2045,8 @@ interface nsIPrincipal extends nsISupports {
   readonly isOriginPotentiallyTrustworthy: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIPrincipal_isLoopbackHost) --> */
   readonly isLoopbackHost: boolean;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsIPrincipal_isSecureContextAllowlistedHost) --> */
+  readonly isSecureContextAllowlistedHost: boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIPrincipal_getAboutModuleFlags) --> */
   getAboutModuleFlags(): u32;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIPrincipal_storageOriginKey) --> */
@@ -2868,6 +2898,8 @@ declare enum nsIDocumentViewer_PermitUnloadResult {
   eCanceledByBeforeUnload = 1,
   /** <!-- binding_to(idl, const, XPIDL_nsIDocumentViewer_PermitUnloadResult_eCanceledByNavigate) --> */
   eCanceledByNavigate = 2,
+  /** <!-- binding_to(idl, const, XPIDL_nsIDocumentViewer_PermitUnloadResult_eInterceptedByNavigate) --> */
+  eInterceptedByNavigate = 3,
 }
 
 declare global {
@@ -3061,6 +3093,10 @@ interface nsIURIFixupInfo extends nsISupports {
   keywordProviderId: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIURIFixupInfo_keywordAsSent) --> */
   keywordAsSent: string;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsIURIFixupInfo_keywordPartnerCode) --> */
+  keywordPartnerCode: string;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsIURIFixupInfo_keywordTelemetryId) --> */
+  keywordTelemetryId: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIURIFixupInfo_schemelessInput) --> */
   schemelessInput: nsILoadInfo.SchemelessInputType;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIURIFixupInfo_fixupChangedProtocol) --> */
@@ -3354,6 +3390,8 @@ declare enum nsIContentPolicy_nsContentPolicyType {
   TYPE_TEXT = 65,
   /** <!-- binding_to(idl, const, XPIDL_nsIContentPolicy_nsContentPolicyType_TYPE_INTERNAL_TEXT_PRELOAD) --> */
   TYPE_INTERNAL_TEXT_PRELOAD = 66,
+  /** <!-- binding_to(idl, const, XPIDL_nsIContentPolicy_nsContentPolicyType_TYPE_INTERNAL_SPECULATION_RULES) --> */
+  TYPE_INTERNAL_SPECULATION_RULES = 67,
 }
 
 declare global {
@@ -3793,10 +3831,6 @@ interface nsIHangReport extends nsISupports {
   userCanceled(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIHangReport_terminateScript) --> */
   terminateScript(): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIHangReport_beginStartingDebugger) --> */
-  beginStartingDebugger(): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIHangReport_endStartingDebugger) --> */
-  endStartingDebugger(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIHangReport_isReportForBrowserOrChildren) --> */
   isReportForBrowserOrChildren(aFrameLoader: FrameLoader): boolean;
 }
@@ -4411,6 +4445,10 @@ interface nsIDOMWindowUtils extends nsISupports, Enums<typeof nsIDOMWindowUtils_
   activateNativeMenuItemAt(indexString: string): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_forceUpdateNativeMenuAt) --> */
   forceUpdateNativeMenuAt(indexString: string): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_getNativeMenuItemKeyEquivalent) --> */
+  getNativeMenuItemKeyEquivalent(elementId: string): string;
+  /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_getNativeMenuItemTitle) --> */
+  getNativeMenuItemTitle(elementId: string): string;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_GetSelectionAsPlaintext) --> */
   GetSelectionAsPlaintext(): string;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_garbageCollect) --> */
@@ -4494,7 +4532,7 @@ interface nsIDOMWindowUtils extends nsISupports, Enums<typeof nsIDOMWindowUtils_
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_getClassName) --> */
   getClassName(aObject: any): string;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_sendContentCommandEvent) --> */
-  sendContentCommandEvent(aType: string, aTransferable?: nsITransferable, aString?: string, aOffset?: u32, aReplaceSrcString?: string, aAdditionalFlags?: u32): void;
+  sendContentCommandEvent(aType: string, aTransferable?: nsITransferable, aString?: string, aOffset?: u32, aReplaceSrcString?: string, aAdditionalFlags?: u32): boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_sendQueryContentEvent) --> */
   sendQueryContentEvent(aType: u32, aOffset: i64, aLength: u32, aX: i32, aY: i32, aAdditionalFlags?: u32): nsIQueryContentEventResult;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_remoteFrameFullscreenChanged) --> */
@@ -4549,6 +4587,8 @@ interface nsIDOMWindowUtils extends nsISupports, Enums<typeof nsIDOMWindowUtils_
   restoreNormalRefresh(): void;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIDOMWindowUtils_isTestControllingRefreshes) --> */
   readonly isTestControllingRefreshes: boolean;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsIDOMWindowUtils_isMouseDown) --> */
+  readonly isMouseDown: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIDOMWindowUtils_asyncPanZoomEnabled) --> */
   readonly asyncPanZoomEnabled: boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_setAsyncScrollOffset) --> */
@@ -5079,15 +5119,13 @@ interface nsIServiceWorkerManager extends nsISupports {
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIStructuredCloneContainer) --> */
 interface nsIStructuredCloneContainer extends nsISupports {
   /** <!-- binding_to(idl, method, XPIDL_nsIStructuredCloneContainer_initFromBase64) --> */
-  initFromBase64(aData: string, aFormatVersion: u32): void;
+  initFromBase64(aData: string): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIStructuredCloneContainer_deserializeToJsval) --> */
   deserializeToJsval(): any;
   /** <!-- binding_to(idl, method, XPIDL_nsIStructuredCloneContainer_getDataAsBase64) --> */
   getDataAsBase64(): string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIStructuredCloneContainer_serializedNBytes) --> */
   readonly serializedNBytes: u64;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIStructuredCloneContainer_formatVersion) --> */
-  readonly formatVersion: u32;
 }
 
 // https://searchfox.org/firefox-main/source/dom/interfaces/base/nsITextInputProcessor.idl
@@ -5163,6 +5201,10 @@ interface nsITextInputProcessor extends nsISupports {
   guessCodeValueOfPrintableKeyInUSEnglishKeyboardLayout(aKeyValue: string, aLocation?: any): string;
   /** <!-- binding_to(idl, method, XPIDL_nsITextInputProcessor_guessKeyCodeValueOfPrintableKeyInUSEnglishKeyboardLayout) --> */
   guessKeyCodeValueOfPrintableKeyInUSEnglishKeyboardLayout(aKeyValue: string, aLocation?: any): u32;
+  /** <!-- binding_to(idl, method, XPIDL_nsITextInputProcessor_beginTextEventDispatcherBatchForTests) --> */
+  beginTextEventDispatcherBatchForTests(): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsITextInputProcessor_endTextEventDispatcherBatchForTests) --> */
+  endTextEventDispatcherBatchForTests(): void;
 }
 
 // https://searchfox.org/firefox-main/source/dom/interfaces/base/nsITextInputProcessorCallback.idl
@@ -6090,9 +6132,9 @@ interface nsIPushErrorReporter extends nsISupports {
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIPushNotifier) --> */
 interface nsIPushNotifier extends nsISupports {
   /** <!-- binding_to(idl, method, XPIDL_nsIPushNotifier_notifyPush) --> */
-  notifyPush(scope: string, principal: nsIPrincipal, messageId: string): void;
+  notifyPush(scope: string, principal: nsIPrincipal, messageId: string): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsIPushNotifier_notifyPushWithData) --> */
-  notifyPushWithData(scope: string, principal: nsIPrincipal, messageId: string, data: u8[]): void;
+  notifyPushWithData(scope: string, principal: nsIPrincipal, messageId: string, data: u8[]): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsIPushNotifier_notifySubscriptionChange) --> */
   notifySubscriptionChange(scope: string, principal: nsIPrincipal, oldSubscription?: nsIPushSubscription): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIPushNotifier_notifySubscriptionModified) --> */
@@ -6165,6 +6207,8 @@ type nsIPushClearResultCallback = Callable<{
 interface nsIPushService extends nsISupports {
   /** <!-- binding_to(idl, attribute, XPIDL_nsIPushService_pushTopic) --> */
   readonly pushTopic: string;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsIPushService_pushMessageHandledTopic) --> */
+  readonly pushMessageHandledTopic: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIPushService_subscriptionChangeTopic) --> */
   readonly subscriptionChangeTopic: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIPushService_subscriptionModifiedTopic) --> */
@@ -6205,6 +6249,8 @@ declare enum nsIQuotaArtificialFailure_Category {
   CATEGORY_OPEN_CLIENT_DIRECTORY = 2,
   /** <!-- binding_to(idl, const, XPIDL_nsIQuotaArtificialFailure_Category_CATEGORY_CREATE_DIRECTORY_METADATA2) --> */
   CATEGORY_CREATE_DIRECTORY_METADATA2 = 4,
+  /** <!-- binding_to(idl, const, XPIDL_nsIQuotaArtificialFailure_Category_CATEGORY_REMOVE_DATABASE_FILES) --> */
+  CATEGORY_REMOVE_DATABASE_FILES = 8,
 }
 
 declare global {
@@ -6303,6 +6349,8 @@ interface nsIQuotaManagerService extends nsISupports {
   persist(aPrincipal: nsIPrincipal): nsIQuotaRequest;
   /** <!-- binding_to(idl, method, XPIDL_nsIQuotaManagerService_estimate) --> */
   estimate(aPrincipal: nsIPrincipal): nsIQuotaRequest;
+  /** <!-- binding_to(idl, method, XPIDL_nsIQuotaManagerService_estimateGroupUsage) --> */
+  estimateGroupUsage(aPrincipal: nsIPrincipal): nsIQuotaRequest;
 }
 
 // https://searchfox.org/firefox-main/source/dom/quota/nsIQuotaManagerServiceInternal.idl
@@ -7797,6 +7845,8 @@ interface nsIEnterprisePolicies extends nsISupports {
   allowedInstallSource(uri: nsIURI): boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIEnterprisePolicies_isExemptExecutableExtension) --> */
   isExemptExecutableExtension(url: string, extension: string): boolean;
+  /** <!-- binding_to(idl, method, XPIDL_nsIEnterprisePolicies_getContainerForURI) --> */
+  getContainerForURI(uri: nsIURI): u32;
 }
 
 // https://searchfox.org/firefox-main/source/toolkit/mozapps/extensions/amIAddonManagerStartup.idl
@@ -7906,7 +7956,7 @@ interface nsIExternalProtocolService extends nsISupports {
   /** <!-- binding_to(idl, method, XPIDL_nsIExternalProtocolService_setProtocolHandlerDefaults) --> */
   setProtocolHandlerDefaults(aHandlerInfo: nsIHandlerInfo, aOSHandlerExists: boolean): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIExternalProtocolService_loadURI) --> */
-  loadURI(aURI: nsIURI, aTriggeringPrincipal?: nsIPrincipal, aRedirectPrincipal?: nsIPrincipal, aBrowsingContext?: BrowsingContext, aWasTriggeredExternally?: boolean, aHasValidUserGestureActivation?: boolean, aNewWindowTarget?: boolean): void;
+  loadURI(aURI: nsIURI, aTriggeringPrincipal: nsIPrincipal, aRedirectPrincipal?: nsIPrincipal, aBrowsingContext?: BrowsingContext, aWasTriggeredExternally?: boolean, aHasValidUserGestureActivation?: boolean, aNewWindowTarget?: boolean): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIExternalProtocolService_getApplicationDescription) --> */
   getApplicationDescription(aScheme: string): string;
   /** <!-- binding_to(idl, method, XPIDL_nsIExternalProtocolService_isCurrentAppOSDefaultForProtocol) --> */
@@ -9362,6 +9412,8 @@ interface nsILockstore extends nsISupports {
   lockKek(kekRef: string): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsILockstore_isKekUnlocked) --> */
   isKekUnlocked(kekRef: string): boolean;
+  /** <!-- binding_to(idl, method, XPIDL_nsILockstore_kekExists) --> */
+  kekExists(kekRef: string): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsILockstore_lock) --> */
   lock(): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsILockstore_createDek) --> */
@@ -9370,6 +9422,8 @@ interface nsILockstore extends nsISupports {
   importDek(dekName: string, kekRef: string, dekBytes: u8[], extractable: boolean): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsILockstore_isDekExtractable) --> */
   isDekExtractable(dekName: string): Promise<any>;
+  /** <!-- binding_to(idl, method, XPIDL_nsILockstore_dekExists) --> */
+  dekExists(dekName: string): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsILockstore_deleteDek) --> */
   deleteDek(dekName: string): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsILockstore_listDeks) --> */
@@ -9382,24 +9436,22 @@ interface nsILockstore extends nsISupports {
   removeKek(dekName: string, kekRef: string): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsILockstore_switchKek) --> */
   switchKek(dekName: string, oldKekRef: string, newKekRef: string): Promise<any>;
+  /** <!-- binding_to(idl, method, XPIDL_nsILockstore_migrateDeks) --> */
+  migrateDeks(fromKekRef: string, toKekRef: string): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsILockstore_encrypt) --> */
   encrypt(dekName: string, kekRef: string, plaintext: u8[]): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsILockstore_decrypt) --> */
   decrypt(dekName: string, kekRef: string, ciphertext: u8[]): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsILockstore_getDek) --> */
   getDek(dekName: string, kekRef: string): Promise<any>;
+  /** <!-- binding_to(idl, method, XPIDL_nsILockstore_getDekAutomatic) --> */
+  getDekAutomatic(dekName: string): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsILockstore_createKek) --> */
   createKek(kekType: string, identifier: string, secret: string, cacheTimeoutMs: u64): Promise<any>;
+  /** <!-- binding_to(idl, method, XPIDL_nsILockstore_changeKekPassword) --> */
+  changeKekPassword(kekRef: string, oldSecret: string, newSecret: string): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsILockstore_deleteKek) --> */
   deleteKek(kekRef: string): Promise<any>;
-}
-
-// https://searchfox.org/firefox-main/source/toolkit/components/prompts/src/nsIAuthPromptContext.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIAuthPromptContext) --> */
-interface nsIAuthPromptContext extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIAuthPromptContext_browser) --> */
-  browser: Element;
 }
 
 // https://searchfox.org/firefox-main/source/netwerk/mime/nsIMIMEHeaderParam.idl
@@ -9580,6 +9632,8 @@ interface nsIFind extends nsISupports {
   caseSensitive: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIFind_entireWord) --> */
   entireWord: boolean;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsIFind_segmenterWordBoundaries) --> */
+  segmenterWordBoundaries: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIFind_matchDiacritics) --> */
   matchDiacritics: boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIFind_Find) --> */
@@ -10404,6 +10458,8 @@ interface nsIFileInputStream extends nsIInputStream {
   readonly DEFER_OPEN?: 16;
   /** <!-- binding_to(idl, const, XPIDL_nsIFileInputStream_SHARE_DELETE) --> */
   readonly SHARE_DELETE?: 32;
+  /** <!-- binding_to(idl, const, XPIDL_nsIFileInputStream_NO_MAGIC_FILES) --> */
+  readonly NO_MAGIC_FILES?: 64;
 
   /** <!-- binding_to(idl, method, XPIDL_nsIFileInputStream_init) --> */
   init(file: nsIFile, ioFlags: i32, perm: i32, behaviorFlags: i32): void;
@@ -10509,6 +10565,10 @@ interface nsIIOService extends nsISupports {
   setConnectivityForTesting(connectivity: boolean): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIIOService_allowPort) --> */
   allowPort(aPort: i32, aScheme: string): boolean;
+  /** <!-- binding_to(idl, method, XPIDL_nsIIOService_addBlockedLocalPort) --> */
+  addBlockedLocalPort(aPort: i32): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIIOService_removeBlockedLocalPort) --> */
+  removeBlockedLocalPort(aPort: i32): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIIOService_extractScheme) --> */
   extractScheme(urlString: string): string;
   /** <!-- binding_to(idl, method, XPIDL_nsIIOService_hostnameIsLocalIPAddress) --> */
@@ -10523,10 +10583,6 @@ interface nsIIOService extends nsISupports {
   manageOfflineStatus: boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIIOService_newChannelFromURIWithProxyFlags) --> */
   newChannelFromURIWithProxyFlags(aURI: nsIURI, aProxyURI: nsIURI, aProxyFlags: u32, aLoadingNode: Node, aLoadingPrincipal: nsIPrincipal, aTriggeringPrincipal: nsIPrincipal, aSecurityFlags: u32, aContentPolicyType: nsContentPolicyType): nsIChannel;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIIOService_socketProcessLaunched) --> */
-  readonly socketProcessLaunched: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIIOService_socketProcessId) --> */
-  readonly socketProcessId: u64;
   /** <!-- binding_to(idl, method, XPIDL_nsIIOService_registerProtocolHandler) --> */
   registerProtocolHandler(aScheme: string, aHandler: nsIProtocolHandler, aProtocolFlags: u32, aDefaultPort: i32): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIIOService_unregisterProtocolHandler) --> */
@@ -10671,6 +10727,10 @@ interface nsILoadGroup extends nsIRequest {
   defaultLoadFlags: nsLoadFlags;
   /** <!-- binding_to(idl, attribute, XPIDL_nsILoadGroup_isBrowsingContextDiscarded) --> */
   readonly isBrowsingContextDiscarded: boolean;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsILoadGroup_parentLoadGroup) --> */
+  parentLoadGroup: nsILoadGroup;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsILoadGroup_rootLoadGroup) --> */
+  readonly rootLoadGroup: nsILoadGroup;
   /** <!-- binding_to(idl, method, XPIDL_nsILoadGroup_cancelRequest) --> */
   cancelRequest(aRequest: nsIRequest, aReason: string, aStatus: nsresult): void;
 }
@@ -10920,6 +10980,8 @@ interface nsILoadInfo extends nsISupports, Enums<typeof nsILoadInfo_StoragePermi
   readonly BLOCKING_REASON_EXTENSION_WEBREQUEST?: 6000;
   /** <!-- binding_to(idl, const, XPIDL_nsILoadInfo_BLOCKING_REASON_WEBDRIVER_BIDI) --> */
   readonly BLOCKING_REASON_WEBDRIVER_BIDI?: 7000;
+  /** <!-- binding_to(idl, const, XPIDL_nsILoadInfo_BLOCKING_REASON_CONNECTION_ALLOWLIST) --> */
+  readonly BLOCKING_REASON_CONNECTION_ALLOWLIST?: 8000;
 
   /** <!-- binding_to(idl, attribute, XPIDL_nsILoadInfo_loadingPrincipal) --> */
   readonly loadingPrincipal: nsIPrincipal;
@@ -10989,6 +11051,8 @@ interface nsILoadInfo extends nsISupports, Enums<typeof nsILoadInfo_StoragePermi
   isMetaRefresh: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsILoadInfo_activatedFromNavigationalPrefetch) --> */
   activatedFromNavigationalPrefetch: boolean;
+  /** <!-- binding_to(idl, attribute, XPIDL_nsILoadInfo_prefetchCandidateMatched) --> */
+  prefetchCandidateMatched: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsILoadInfo_forceInheritPrincipal) --> */
   readonly forceInheritPrincipal: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsILoadInfo_forceInheritPrincipalOverruleOwner) --> */
@@ -11159,6 +11223,14 @@ interface nsIMockNetworkLayerController extends nsISupports {
   failUDPAddrIO(aAddr: nsINetAddr): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIMockNetworkLayerController_clearFailedUDPAddr) --> */
   clearFailedUDPAddr(): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIMockNetworkLayerController_wouldBlockUDPAddrIO) --> */
+  wouldBlockUDPAddrIO(aAddr: nsINetAddr): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIMockNetworkLayerController_clearWouldBlockUDPAddr) --> */
+  clearWouldBlockUDPAddr(): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIMockNetworkLayerController_resetUDPAddrIO) --> */
+  resetUDPAddrIO(aAddr: nsINetAddr): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIMockNetworkLayerController_clearResetUDPAddr) --> */
+  clearResetUDPAddr(): void;
 }
 
 // https://searchfox.org/firefox-main/source/netwerk/base/nsIMultiPartChannel.idl
@@ -11293,8 +11365,6 @@ interface nsINetUtil extends nsISupports {
   unescapeString(aStr: string, aFlags: u32): string;
   /** <!-- binding_to(idl, method, XPIDL_nsINetUtil_extractCharsetFromContentType) --> */
   extractCharsetFromContentType(aTypeHeader: string, aCharset: OutParam<string>, aCharsetStart: OutParam<i32>, aCharsetEnd: OutParam<i32>): boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsINetUtil_socketProcessTelemetryPing) --> */
-  socketProcessTelemetryPing(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsINetUtil_notImplemented) --> */
   notImplemented(): void;
 }
@@ -11513,6 +11583,8 @@ interface nsIPermissionManager extends nsISupports {
   getAllWithTypePrefix(prefix: string): nsIPermission[];
   /** <!-- binding_to(idl, method, XPIDL_nsIPermissionManager_getAllByTypes) --> */
   getAllByTypes(types: string[]): nsIPermission[];
+  /** <!-- binding_to(idl, method, XPIDL_nsIPermissionManager_getAllForOriginAttributesPattern) --> */
+  getAllForOriginAttributesPattern(patternAsJSON: string, types: string[]): nsIPermission[];
   /** <!-- binding_to(idl, method, XPIDL_nsIPermissionManager_getAllByTypeSince) --> */
   getAllByTypeSince(type: string, since: i64): nsIPermission[];
   /** <!-- binding_to(idl, method, XPIDL_nsIPermissionManager_addFromPrincipal) --> */
@@ -13161,9 +13233,9 @@ interface nsICacheTesting extends nsISupports {
   /** <!-- binding_to(idl, method, XPIDL_nsICacheTesting_clearDictionaryCacheMemory) --> */
   clearDictionaryCacheMemory(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsICacheTesting_corruptDictionaryHash) --> */
-  corruptDictionaryHash(aURI: string): void;
+  corruptDictionaryHash(aURI: string, aOriginAttributes: any): void;
   /** <!-- binding_to(idl, method, XPIDL_nsICacheTesting_clearDictionaryDataForTesting) --> */
-  clearDictionaryDataForTesting(aURI: string): void;
+  clearDictionaryDataForTesting(aURI: string, aOriginAttributes: any): void;
 }
 
 // https://searchfox.org/firefox-main/source/netwerk/cookie/nsICookie.idl
@@ -13861,7 +13933,7 @@ interface nsICORSPreflightCacheEntry extends nsISupports {
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIEarlyHintObserver) --> */
 interface nsIEarlyHintObserver extends nsISupports {
   /** <!-- binding_to(idl, method, XPIDL_nsIEarlyHintObserver_earlyHint) --> */
-  earlyHint(linkHeader: string, referrerPolicy: string, cspHeader: string): void;
+  earlyHint(linkHeader: string, referrerPolicy: string, cspHeader: string, connectionAllowlistHeader: string): void;
 }
 
 // https://searchfox.org/firefox-main/source/netwerk/protocol/http/nsIHttpActivityObserver.idl
@@ -14727,12 +14799,15 @@ namespace nsIWebTransport {
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIWebTransport) --> */
 interface nsIWebTransport extends nsISupports, Enums<typeof nsIWebTransport_WebTransportError & typeof nsIWebTransport_HTTPVersion> {
+  /** <!-- binding_to(idl, const, XPIDL_nsIWebTransport_MAX_KEYING_MATERIAL_LENGTH) --> */
+  readonly MAX_KEYING_MATERIAL_LENGTH?: 4096;
+
   /** <!-- binding_to(idl, method, XPIDL_nsIWebTransport_asyncConnect) --> */
   asyncConnect(aURI: nsIURI, aDedicated: boolean, aServerCertHashes: nsIWebTransportHash[], aLoadingPrincipal: nsIPrincipal, aSecurityFlags: u32, aListener: WebTransportSessionEventListener, aVersion?: nsIWebTransport.HTTPVersion): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIWebTransport_getStats) --> */
   getStats(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIWebTransport_exportKeyingMaterial) --> */
-  exportKeyingMaterial(aLabel: u8[], aContext: u8[], aKeyingMaterial: OutParam<u8[]>): void;
+  exportKeyingMaterial(aLabel: u8[], aContext: u8[], aOutputLength: u32, aKeyingMaterial: OutParam<u8[]>): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIWebTransport_closeSession) --> */
   closeSession(aErrorCode: u32, aReason: string): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIWebTransport_createOutgoingBidirectionalStream) --> */
@@ -14745,10 +14820,22 @@ interface nsIWebTransport extends nsISupports, Enums<typeof nsIWebTransport_WebT
   getMaxDatagramSize(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIWebTransport_getHttpChannelID) --> */
   getHttpChannelID(): u64;
+  /** <!-- binding_to(idl, method, XPIDL_nsIWebTransport_setDatagramMaxBufferedDatagrams) --> */
+  setDatagramMaxBufferedDatagrams(aMaxBufferedDatagrams: u32): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIWebTransport_setDatagramMaxAge) --> */
+  setDatagramMaxAge(aMaxAge: double): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIWebTransport_getNegotiatedProtocol) --> */
   getNegotiatedProtocol(): string;
   /** <!-- binding_to(idl, method, XPIDL_nsIWebTransport_registerSendGroup) --> */
   registerSendGroup(groupId: u64): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIWebTransport_setAnticipatedConcurrentIncomingUnidirectionalStreams) --> */
+  setAnticipatedConcurrentIncomingUnidirectionalStreams(aValue: u16): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsIWebTransport_setAnticipatedConcurrentIncomingBidirectionalStreams) --> */
+  setAnticipatedConcurrentIncomingBidirectionalStreams(aValue: u16): void;
+}
+
+/** <!-- binding_to(idl, interface_name, XPIDL_nsIWebTransportSessionStats) --> */
+interface nsIWebTransportSessionStats extends nsISupports {
 }
 
 }  // global
@@ -14761,6 +14848,10 @@ declare enum WebTransportSessionEventListener_DatagramOutcome {
   DROPPED_TOO_MUCH_DATA = 1,
   /** <!-- binding_to(idl, const, XPIDL_WebTransportSessionEventListener_DatagramOutcome_SENT) --> */
   SENT = 2,
+  /** <!-- binding_to(idl, const, XPIDL_WebTransportSessionEventListener_DatagramOutcome_DROPPED_TOO_OLD) --> */
+  DROPPED_TOO_OLD = 3,
+  /** <!-- binding_to(idl, const, XPIDL_WebTransportSessionEventListener_DatagramOutcome_DROPPED_QUEUE_FULL) --> */
+  DROPPED_QUEUE_FULL = 4,
 }
 
 declare global {
@@ -14774,7 +14865,7 @@ interface WebTransportSessionEventListener extends nsISupports, Enums<typeof Web
   /** <!-- binding_to(idl, method, XPIDL_WebTransportSessionEventListener_onSessionReady) --> */
   onSessionReady(aSessionId: u64): void;
   /** <!-- binding_to(idl, method, XPIDL_WebTransportSessionEventListener_onSessionClosed) --> */
-  onSessionClosed(aCleanly: boolean, aErrorCode: u32, aReason: string): void;
+  onSessionClosed(aCleanly: boolean, aErrorCode: u32, aReason: string, aStats: nsIWebTransportSessionStats): void;
   /** <!-- binding_to(idl, method, XPIDL_WebTransportSessionEventListener_onDraining) --> */
   onDraining(): void;
   /** <!-- binding_to(idl, method, XPIDL_WebTransportSessionEventListener_onIncomingBidirectionalStreamAvailable) --> */
@@ -14782,15 +14873,17 @@ interface WebTransportSessionEventListener extends nsISupports, Enums<typeof Web
   /** <!-- binding_to(idl, method, XPIDL_WebTransportSessionEventListener_onIncomingUnidirectionalStreamAvailable) --> */
   onIncomingUnidirectionalStreamAvailable(aStream: nsIWebTransportReceiveStream): void;
   /** <!-- binding_to(idl, method, XPIDL_WebTransportSessionEventListener_onStopSending) --> */
-  onStopSending(aStreamId: u64, aError: nsresult): void;
+  onStopSending(aStreamId: u64, aErrorCode: u64): void;
   /** <!-- binding_to(idl, method, XPIDL_WebTransportSessionEventListener_onResetReceived) --> */
-  onResetReceived(aStreamId: u64, aError: nsresult): void;
+  onResetReceived(aStreamId: u64, aErrorCode: u64): void;
   /** <!-- binding_to(idl, method, XPIDL_WebTransportSessionEventListener_onDatagramReceived) --> */
   onDatagramReceived(aData: u8[]): void;
   /** <!-- binding_to(idl, method, XPIDL_WebTransportSessionEventListener_onMaxDatagramSize) --> */
   onMaxDatagramSize(aSize: u64): void;
   /** <!-- binding_to(idl, method, XPIDL_WebTransportSessionEventListener_onOutgoingDatagramOutCome) --> */
   onOutgoingDatagramOutCome(aId: u64, aOutCome: WebTransportSessionEventListener.DatagramOutcome): void;
+  /** <!-- binding_to(idl, method, XPIDL_WebTransportSessionEventListener_onStatsAvailable) --> */
+  onStatsAvailable(aStats: nsIWebTransportSessionStats): void;
 }
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIWebTransportStreamCallback) --> */
@@ -14858,7 +14951,7 @@ interface nsIWebTransportStreamStatsCallback extends nsISupports {
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIWebTransportReceiveStream) --> */
 interface nsIWebTransportReceiveStream extends nsISupports {
   /** <!-- binding_to(idl, method, XPIDL_nsIWebTransportReceiveStream_sendStopSending) --> */
-  sendStopSending(aError: u8): void;
+  sendStopSending(aErrorCode: u64): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIWebTransportReceiveStream_getReceiveStreamStats) --> */
   getReceiveStreamStats(aCallback: nsIWebTransportStreamStatsCallback): void;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIWebTransportReceiveStream_hasReceivedFIN) --> */
@@ -14874,7 +14967,7 @@ interface nsIWebTransportSendStream extends nsISupports {
   /** <!-- binding_to(idl, method, XPIDL_nsIWebTransportSendStream_sendFin) --> */
   sendFin(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIWebTransportSendStream_reset) --> */
-  reset(aErrorCode: u8): void;
+  reset(aErrorCode: u64): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIWebTransportSendStream_getSendStreamStats) --> */
   getSendStreamStats(aCallback: nsIWebTransportStreamStatsCallback): void;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIWebTransportSendStream_outputStream) --> */
@@ -14886,11 +14979,11 @@ interface nsIWebTransportSendStream extends nsISupports {
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIWebTransportBidirectionalStream) --> */
 interface nsIWebTransportBidirectionalStream extends nsISupports {
   /** <!-- binding_to(idl, method, XPIDL_nsIWebTransportBidirectionalStream_sendStopSending) --> */
-  sendStopSending(aError: u8): void;
+  sendStopSending(aErrorCode: u64): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIWebTransportBidirectionalStream_sendFin) --> */
   sendFin(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIWebTransportBidirectionalStream_reset) --> */
-  reset(aErrorCode: u8): void;
+  reset(aErrorCode: u64): void;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIWebTransportBidirectionalStream_hasReceivedFIN) --> */
   readonly hasReceivedFIN: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIWebTransportBidirectionalStream_inputStream) --> */
@@ -15282,6 +15375,54 @@ interface nsICryptoHash extends nsISupports {
   updateFromStream(aStream: nsIInputStream, aLen: u32): void;
   /** <!-- binding_to(idl, method, XPIDL_nsICryptoHash_finish) --> */
   finish(aASCII: boolean): string;
+}
+
+// https://searchfox.org/firefox-main/source/security/manager/ssl/nsICtapCableChannel.idl
+
+/** <!-- binding_to(idl, interface_name, XPIDL_nsICtapCableChannel) --> */
+interface nsICtapCableChannel extends nsISupports {
+  /** <!-- binding_to(idl, attribute, XPIDL_nsICtapCableChannel_hasKeys) --> */
+  readonly hasKeys: boolean;
+  /** <!-- binding_to(idl, method, XPIDL_nsICtapCableChannel_initializeKeys) --> */
+  initializeKeys(aDecryptKey: u8[], aEncryptKey: u8[]): void;
+  /** <!-- binding_to(idl, method, XPIDL_nsICtapCableChannel_encrypt) --> */
+  encrypt(aPlainText: u8[]): u8[];
+  /** <!-- binding_to(idl, method, XPIDL_nsICtapCableChannel_decrypt) --> */
+  decrypt(aCipherText: u8[]): u8[];
+}
+
+/** <!-- binding_to(idl, interface_name, XPIDL_nsICtapCableInitiator) --> */
+interface nsICtapCableInitiator extends nsICtapCableChannel {
+  /** <!-- binding_to(idl, attribute, XPIDL_nsICtapCableInitiator_handshakeHash) --> */
+  readonly handshakeHash: u8[];
+}
+
+/** <!-- binding_to(idl, interface_name, XPIDL_nsICtapCableResponder) --> */
+interface nsICtapCableResponder extends nsICtapCableChannel {
+  /** <!-- binding_to(idl, attribute, XPIDL_nsICtapCableResponder_handshakeHash) --> */
+  readonly handshakeHash: u8[];
+  /** <!-- binding_to(idl, attribute, XPIDL_nsICtapCableResponder_responseMessage) --> */
+  readonly responseMessage: u8[];
+}
+
+// https://searchfox.org/firefox-main/source/security/manager/ssl/nsICtapCableHandshake.idl
+
+/** <!-- binding_to(idl, interface_name, XPIDL_nsICtapCableInitiatorHandshake) --> */
+interface nsICtapCableInitiatorHandshake extends nsISupports {
+  /** <!-- binding_to(idl, attribute, XPIDL_nsICtapCableInitiatorHandshake_initialMessage) --> */
+  readonly initialMessage: u8[];
+  /** <!-- binding_to(idl, attribute, XPIDL_nsICtapCableInitiatorHandshake_consumed) --> */
+  readonly consumed: boolean;
+  /** <!-- binding_to(idl, method, XPIDL_nsICtapCableInitiatorHandshake_processHandshakeResponse) --> */
+  processHandshakeResponse(aResponseMessage: u8[]): nsICtapCableInitiator;
+}
+
+/** <!-- binding_to(idl, interface_name, XPIDL_nsICtapCableHandshakeService) --> */
+interface nsICtapCableHandshakeService extends nsISupports {
+  /** <!-- binding_to(idl, method, XPIDL_nsICtapCableHandshakeService_newQrInitiatedInitiatorHandshake) --> */
+  newQrInitiatedInitiatorHandshake(aPsk: u8[], aLocalIdentity: u8[]): nsICtapCableInitiatorHandshake;
+  /** <!-- binding_to(idl, method, XPIDL_nsICtapCableHandshakeService_newQrInitiatedResponder) --> */
+  newQrInitiatedResponder(aPsk: u8[], aPeerPubKey: u8[], aInitialMessage: u8[]): nsICtapCableResponder;
 }
 
 // https://searchfox.org/firefox-main/source/security/manager/ssl/nsIDataStorage.idl
@@ -17188,8 +17329,6 @@ interface nsISHEntry extends nsISupports {
   baseURI: nsIURI;
   /** <!-- binding_to(idl, attribute, XPIDL_nsISHEntry_scrollRestorationIsManual) --> */
   scrollRestorationIsManual: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsISHEntry_loadedInThisProcess) --> */
-  readonly loadedInThisProcess: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsISHEntry_childCount) --> */
   readonly childCount: i32;
   /** <!-- binding_to(idl, method, XPIDL_nsISHEntry_isTransient) --> */
@@ -18112,6 +18251,8 @@ interface nsIBounceTrackingProtection extends nsISupports, Enums<typeof nsIBounc
   testGetSiteHostExceptions(): string[];
   /** <!-- binding_to(idl, method, XPIDL_nsIBounceTrackingProtection_testRunPurgeBounceTrackers) --> */
   testRunPurgeBounceTrackers(): Promise<any>;
+  /** <!-- binding_to(idl, method, XPIDL_nsIBounceTrackingProtection_testFlushStorage) --> */
+  testFlushStorage(): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsIBounceTrackingProtection_testClearExpiredUserActivations) --> */
   testClearExpiredUserActivations(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIBounceTrackingProtection_testGetBounceTrackerCandidateHosts) --> */
@@ -18494,7 +18635,7 @@ interface nsIClearDataService extends nsISupports {
   /** <!-- binding_to(idl, const, XPIDL_nsIClearDataService_CLEAR_COOKIES_AND_SITE_DATA) --> */
   readonly CLEAR_COOKIES_AND_SITE_DATA?: 1879521953;
   /** <!-- binding_to(idl, const, XPIDL_nsIClearDataService_CLEAR_STATE_FOR_TRACKER_PURGING) --> */
-  readonly CLEAR_STATE_FOR_TRACKER_PURGING?: 1909406447;
+  readonly CLEAR_STATE_FOR_TRACKER_PURGING?: 1372535535;
 
   /** <!-- binding_to(idl, method, XPIDL_nsIClearDataService_deleteDataFromLocalFiles) --> */
   deleteDataFromLocalFiles(aIsUserRequest: boolean, aFlags: u32, aCallback: nsIClearDataCallback): void;
@@ -18693,6 +18834,8 @@ interface nsIToolkitShellService extends nsISupports {
 interface nsITerminatorTest extends nsISupports {
   /** <!-- binding_to(idl, method, XPIDL_nsITerminatorTest_getTicksForShutdownPhases) --> */
   getTicksForShutdownPhases(): any;
+  /** <!-- binding_to(idl, method, XPIDL_nsITerminatorTest_setTicksBeforeCrash) --> */
+  setTicksBeforeCrash(aTicks: u32): void;
 }
 
 // https://searchfox.org/firefox-main/source/toolkit/components/xulstore/nsIXULStore.idl
@@ -19850,6 +19993,8 @@ interface nsIWebBrowserChrome extends nsISupports {
   readonly CHROME_SUPPRESS_INITIAL_FULLSCREEN?: 8388608;
   /** <!-- binding_to(idl, const, XPIDL_nsIWebBrowserChrome_CHROME_SUPPRESS_ANIMATION) --> */
   readonly CHROME_SUPPRESS_ANIMATION?: 16777216;
+  /** <!-- binding_to(idl, const, XPIDL_nsIWebBrowserChrome_CHROME_MEDIA_PIP) --> */
+  readonly CHROME_MEDIA_PIP?: 33554432;
   /** <!-- binding_to(idl, const, XPIDL_nsIWebBrowserChrome_CHROME_CENTER_SCREEN) --> */
   readonly CHROME_CENTER_SCREEN?: 134217728;
   /** <!-- binding_to(idl, const, XPIDL_nsIWebBrowserChrome_CHROME_DEPENDENT) --> */
@@ -22093,10 +22238,6 @@ interface nsIClassInfo extends nsISupports {
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIComponentManager) --> */
 interface nsIComponentManager extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIComponentManager_getClassObject) --> */
-  getClassObject<T extends nsIID>(aClass: nsID, aIID: T): nsQIResult<T>;
-  /** <!-- binding_to(idl, method, XPIDL_nsIComponentManager_getClassObjectByContractID) --> */
-  getClassObjectByContractID<T extends nsIID>(aContractID: string, aIID: T): nsQIResult<T>;
   /** <!-- binding_to(idl, method, XPIDL_nsIComponentManager_getManifestLocations) --> */
   getManifestLocations(): nsIArray;
   /** <!-- binding_to(idl, method, XPIDL_nsIComponentManager_getComponentESModules) --> */
@@ -23689,6 +23830,8 @@ declare enum nsIEventTarget_FeatureFlags {
   SUPPORTS_SHUTDOWN_TASK_DISPATCH = 2,
   /** <!-- binding_to(idl, const, XPIDL_nsIEventTarget_FeatureFlags_SUPPORTS_PRIORITIZATION) --> */
   SUPPORTS_PRIORITIZATION = 4,
+  /** <!-- binding_to(idl, const, XPIDL_nsIEventTarget_FeatureFlags_SUPPORTS_TAIL_DISPATCH) --> */
+  SUPPORTS_TAIL_DISPATCH = 8,
 }
 
 declare global {
@@ -23755,23 +23898,23 @@ type nsIRunnable = Callable<{
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIRunnablePriority) --> */
 interface nsIRunnablePriority extends nsISupports {
   /** <!-- binding_to(idl, const, XPIDL_nsIRunnablePriority_PRIORITY_IDLE) --> */
-  readonly PRIORITY_IDLE?: 0;
+  readonly PRIORITY_IDLE?: 1;
   /** <!-- binding_to(idl, const, XPIDL_nsIRunnablePriority_PRIORITY_DEFERRED_TIMERS) --> */
-  readonly PRIORITY_DEFERRED_TIMERS?: 1;
+  readonly PRIORITY_DEFERRED_TIMERS?: 2;
   /** <!-- binding_to(idl, const, XPIDL_nsIRunnablePriority_PRIORITY_LOW) --> */
-  readonly PRIORITY_LOW?: 2;
+  readonly PRIORITY_LOW?: 3;
   /** <!-- binding_to(idl, const, XPIDL_nsIRunnablePriority_PRIORITY_NORMAL) --> */
-  readonly PRIORITY_NORMAL?: 4;
+  readonly PRIORITY_NORMAL?: 5;
   /** <!-- binding_to(idl, const, XPIDL_nsIRunnablePriority_PRIORITY_MEDIUMHIGH) --> */
-  readonly PRIORITY_MEDIUMHIGH?: 5;
+  readonly PRIORITY_MEDIUMHIGH?: 6;
   /** <!-- binding_to(idl, const, XPIDL_nsIRunnablePriority_PRIORITY_INPUT_HIGH) --> */
-  readonly PRIORITY_INPUT_HIGH?: 6;
+  readonly PRIORITY_INPUT_HIGH?: 7;
   /** <!-- binding_to(idl, const, XPIDL_nsIRunnablePriority_PRIORITY_VSYNC) --> */
-  readonly PRIORITY_VSYNC?: 7;
+  readonly PRIORITY_VSYNC?: 8;
   /** <!-- binding_to(idl, const, XPIDL_nsIRunnablePriority_PRIORITY_RENDER_BLOCKING) --> */
-  readonly PRIORITY_RENDER_BLOCKING?: 9;
+  readonly PRIORITY_RENDER_BLOCKING?: 10;
   /** <!-- binding_to(idl, const, XPIDL_nsIRunnablePriority_PRIORITY_CONTROL) --> */
-  readonly PRIORITY_CONTROL?: 10;
+  readonly PRIORITY_CONTROL?: 11;
 
   /** <!-- binding_to(idl, attribute, XPIDL_nsIRunnablePriority_priority) --> */
   readonly priority: u32;
@@ -24577,7 +24720,7 @@ interface nsIXPCComponents_Interfaces {
   nsIAccessibleValue: nsJSIID<nsIAccessibleValue>;
   nsIAlertAction: nsJSIID<nsIAlertAction>;
   nsIAlertNotification: nsJSIID<nsIAlertNotification>;
-  nsIAlertCallbacks: nsJSIID<nsIAlertCallbacks>;
+  nsIAlertCallbacks: nsJSIID<nsIAlertCallbacks, typeof nsIAlertCallbacks_ApplicationState>;
   nsIAlertsService: nsJSIID<nsIAlertsService>;
   nsIAlertsDoNotDisturb: nsJSIID<nsIAlertsDoNotDisturb>;
   nsIAppShellService: nsJSIID<nsIAppShellService>;
@@ -24587,6 +24730,7 @@ interface nsIXPCComponents_Interfaces {
   nsIWindowlessBrowser: nsJSIID<nsIWindowlessBrowser>;
   nsIXULBrowserWindow: nsJSIID<nsIXULBrowserWindow>;
   nsIAppStartup: nsJSIID<nsIAppStartup, typeof nsIAppStartup_IDLShutdownPhase>;
+  nsIAuthPromptContext: nsJSIID<nsIAuthPromptContext>;
   nsIAutoCompleteController: nsJSIID<nsIAutoCompleteController>;
   nsIAutoCompleteInput: nsJSIID<nsIAutoCompleteInput>;
   nsIAutoCompletePopup: nsJSIID<nsIAutoCompletePopup>;
@@ -24910,7 +25054,6 @@ interface nsIXPCComponents_Interfaces {
   mozILocaleService: nsJSIID<mozILocaleService>;
   mozIOSPreferences: nsJSIID<mozIOSPreferences>;
   nsILockstore: nsJSIID<nsILockstore>;
-  nsIAuthPromptContext: nsJSIID<nsIAuthPromptContext>;
   nsIMIMEHeaderParam: nsJSIID<nsIMIMEHeaderParam>;
   nsIHandlerInfo: nsJSIID<nsIHandlerInfo>;
   nsIMIMEInfo: nsJSIID<nsIMIMEInfo>;
@@ -25168,6 +25311,7 @@ interface nsIXPCComponents_Interfaces {
   nsIWebSocketListener: nsJSIID<nsIWebSocketListener>;
   nsIWebSocketProtocolHandler: nsJSIID<nsIWebSocketProtocolHandler>;
   nsIWebTransport: nsJSIID<nsIWebTransport, typeof nsIWebTransport_WebTransportError & typeof nsIWebTransport_HTTPVersion>;
+  nsIWebTransportSessionStats: nsJSIID<nsIWebTransportSessionStats>;
   WebTransportSessionEventListener: nsJSIID<WebTransportSessionEventListener, typeof WebTransportSessionEventListener_DatagramOutcome>;
   nsIWebTransportStreamCallback: nsJSIID<nsIWebTransportStreamCallback>;
   nsIWebTransportHash: nsJSIID<nsIWebTransportHash>;
@@ -25202,6 +25346,11 @@ interface nsIXPCComponents_Interfaces {
   nsIClientAuthRememberService: nsJSIID<nsIClientAuthRememberService, typeof nsIClientAuthRememberService_Duration>;
   nsIContentSignatureVerifier: nsJSIID<nsIContentSignatureVerifier>;
   nsICryptoHash: nsJSIID<nsICryptoHash>;
+  nsICtapCableChannel: nsJSIID<nsICtapCableChannel>;
+  nsICtapCableInitiator: nsJSIID<nsICtapCableInitiator>;
+  nsICtapCableResponder: nsJSIID<nsICtapCableResponder>;
+  nsICtapCableInitiatorHandshake: nsJSIID<nsICtapCableInitiatorHandshake>;
+  nsICtapCableHandshakeService: nsJSIID<nsICtapCableHandshakeService>;
   nsIDataStorageManager: nsJSIID<nsIDataStorageManager, typeof nsIDataStorageManager_DataStorage>;
   nsIDataStorage: nsJSIID<nsIDataStorage, typeof nsIDataStorage_DataType>;
   nsIDataStorageItem: nsJSIID<nsIDataStorageItem>;
@@ -25658,16 +25807,12 @@ type EpochTimeStamp = u64;
 type PRTime = i64;
 type PivotMoveReason = i16;
 type RequireTrustedTypesForDirectiveState = nsIContentSecurityPolicy.RequireTrustedTypesForDirectiveState;
-type nsBitsErrorAction = i32;
-type nsBitsErrorStage = i32;
-type nsBitsErrorType = i32;
 type nsContentPolicyType = nsIContentPolicy.nsContentPolicyType;
 type nsCookieAccess = i32;
 type nsCookiePolicy = i32;
 type nsCookieStatus = i32;
 type nsHandlerInfoAction = i32;
 type nsLoadFlags = u32;
-type nsProxyUsage = i32;
 type nsSecurityFlags = u32;
 type nsServerSocketFlag = u32;
 type nsSuspendedTypes = u32;

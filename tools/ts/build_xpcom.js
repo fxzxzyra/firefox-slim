@@ -39,7 +39,9 @@ export {};
 `;
 
 const PLATFORM_SPECIFIC = new Set([
+  "mozISandboxReporter.idl",
   "nsIApplicationChooser.idl",
+  "nsIAvailableMemoryWatcherTestingLinux.idl",
   "nsIGtkTaskbarProgress.idl",
   "nsIGNOMEShellService.idl",
   "nsIOpenTabsProvider.idl",
