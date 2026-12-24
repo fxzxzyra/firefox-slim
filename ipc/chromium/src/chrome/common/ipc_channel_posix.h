@@ -26,12 +26,11 @@
 
 namespace IPC {
 
-// An implementation of ChannelImpl for POSIX systems that works via
+// An implementation of Channel for POSIX systems that works via
 // socketpairs.  See the .cc file for an overview of the implementation.
 class ChannelPosix final : public Channel, public MessageLoopForIO::Watcher {
  public:
-  ChannelPosix(mozilla::UniqueFileHandle pipe, Mode mode,
-               base::ProcessId other_pid);
+  ChannelPosix(mozilla::UniqueFileHandle pipe, base::ProcessId other_pid);
 
   bool Connect(Listener* listener) MOZ_EXCLUDES(SendMutex()) override;
   void Close() MOZ_EXCLUDES(SendMutex()) override;
@@ -42,19 +41,9 @@ class ChannelPosix final : public Channel, public MessageLoopForIO::Watcher {
 
   void SetOtherPid(base::ProcessId other_pid) override;
 
-
-  const ChannelKind* GetKind() const override { return &sKind; }
-
-  static const ChannelKind sKind;
-
  private:
   ~ChannelPosix() { Close(); }
 
-  static bool CreateRawPipe(ChannelHandle* server, ChannelHandle* client);
-  static uint32_t NumRelayedAttachments(const IPC::Message& message);
-  static bool IsValidHandle(const ChannelHandle& handle);
-
-  void Init(Mode mode) MOZ_REQUIRES(SendMutex(), IOThread());
   void SetPipe(int fd) MOZ_REQUIRES(SendMutex(), IOThread());
   bool PipeBufHasSpaceAfter(size_t already_written)
       MOZ_REQUIRES_SHARED(chan_cap_);
@@ -69,12 +58,9 @@ class ChannelPosix final : public Channel, public MessageLoopForIO::Watcher {
   virtual void OnFileCanReadWithoutBlocking(int fd) override;
   virtual void OnFileCanWriteWithoutBlocking(int fd) override;
 
-
   void OutputQueuePush(mozilla::UniquePtr<Message> msg)
       MOZ_REQUIRES(SendMutex());
   void OutputQueuePop() MOZ_REQUIRES(SendMutex());
-
-  Mode mode_ MOZ_GUARDED_BY(chan_cap_);
 
   // After accepting one client connection on our server socket we want to
   // stop listening.
@@ -110,22 +96,10 @@ class ChannelPosix final : public Channel, public MessageLoopForIO::Watcher {
   mozilla::UniquePtr<char[]> input_buf_ MOZ_GUARDED_BY(IOThread());
   mozilla::UniquePtr<char[]> input_cmsg_buf_ MOZ_GUARDED_BY(IOThread());
 
-  // The control message buffer will hold all of the file descriptors that will
-  // be read in during a single recvmsg call. Message::WriteFileDescriptor
-  // always writes one word of data for every file descriptor added to the
-  // message, and the number of file descriptors per recvmsg will not exceed
-  // kControlBufferMaxFds. This is based on the true maximum SCM_RIGHTS
-  // descriptor count, which is just over 250 on both Linux and macOS.
-  //
-  // This buffer also holds a control message header of size CMSG_SPACE(0)
-  // bytes. However, CMSG_SPACE is not a constant on Macs, so we can't use it
-  // here. Consequently, we pick a number here that is at least CMSG_SPACE(0) on
-  // all platforms. We assert at runtime, in Channel::ChannelImpl::Init, that
-  // it's big enough.
+  // Keep the descriptor count below the Linux SCM_RIGHTS limit.
   static constexpr size_t kControlBufferMaxFds = 200;
-  static constexpr size_t kControlBufferHeaderSize = 32;
   static constexpr size_t kControlBufferSize =
-      kControlBufferMaxFds * sizeof(int) + kControlBufferHeaderSize;
+      CMSG_SPACE(sizeof(int) * kControlBufferMaxFds);
 
   // Large incoming messages that span multiple pipe buffers get built-up in the
   // buffers of this message.
@@ -134,16 +108,13 @@ class ChannelPosix final : public Channel, public MessageLoopForIO::Watcher {
       MOZ_GUARDED_BY(IOThread());
 
   // Will be set to `true` until `Connect()` has been called and communication
-  // is ready. For privileged connections on macOS, this will not be cleared
-  // until the peer mach port has been provided to allow transferring mach
-  // ports.
+  // is ready.
   bool waiting_connect_ MOZ_GUARDED_BY(chan_cap_) = true;
 
   // We keep track of the PID of the other side of this channel so that we can
   // record this when generating logs of IPC messages.
   base::ProcessId other_pid_ MOZ_GUARDED_BY(chan_cap_) =
       base::kInvalidProcessId;
-
 };
 
 }  // namespace IPC

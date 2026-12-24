@@ -62,7 +62,7 @@
 // isn't ideal, but the Windows implementation has the same issue).
 
 // Maximum amount of time (in milliseconds) to wait for the process to exit.
-// XXX/cjones: fairly arbitrary, chosen to match process_watcher_win.cc
+// XXX/cjones: fairly arbitrary
 static constexpr int kMaxWaitMs = 2000;
 
 // This is also somewhat arbitrary, but loosely based on Try results.

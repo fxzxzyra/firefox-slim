@@ -927,14 +927,7 @@ RefPtr<ProcessLaunchPromise> BaseProcessLauncher::Launch(
           LaunchError("InitializeChannel"), __func__);
     }
 
-    if (auto* handle = std::get_if<UniqueFileHandle>(&clientHandle)) {
-      geckoargs::sIPCHandle.Put(std::move(*handle), mChildArgs);
-    }
-    else {
-      MOZ_ASSERT_UNREACHABLE();
-      return ProcessLaunchPromise::CreateAndReject(LaunchError("BadPipeType"),
-                                                   __func__);
-    }
+    geckoargs::sIPCHandle.Put(std::move(clientHandle), mChildArgs);
   }
 
   return InvokeAsync(mLaunchThread, this, __func__,

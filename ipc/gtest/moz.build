@@ -6,8 +6,10 @@ Library("ipctest")
 
 SOURCES += [
     "TestBigBuffer.cpp",
+    "TestChannelHandle.cpp",
     "TestDataPipe.cpp",
     "TestLogging.cpp",
+    "TestMessageFlags.cpp",
     "TestRandomAccessStreamUtils.cpp",
     "TestSharedMemory.cpp",
 ]

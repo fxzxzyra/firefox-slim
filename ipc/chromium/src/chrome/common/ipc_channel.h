@@ -6,7 +6,6 @@
 #define CHROME_COMMON_IPC_CHANNEL_H_
 
 #include <cstdint>
-#include <variant>
 #include "base/basictypes.h"
 #include "base/process.h"
 #include "mozilla/EventTargetAndLockCapability.h"
@@ -16,7 +15,6 @@
 #include "chrome/common/ipc_message.h"
 
 #include "nsISerialEventTarget.h"
-
 
 namespace IPC {
 
@@ -33,9 +31,7 @@ class Channel {
 
   // For channels which are created after initialization, handles to the pipe
   // endpoints may be passed around directly using IPC messages.
-  using ChannelHandle =
-      std::variant<std::monostate, mozilla::UniqueFileHandle
-                   >;
+  using ChannelHandle = mozilla::UniqueFileHandle;
 
   // Implemented by consumers of a Channel to receive messages.
   //
@@ -57,8 +53,6 @@ class Channel {
     virtual void OnChannelError() {}
   };
 
-  enum Mode { MODE_BROKER_SERVER, MODE_BROKER_CLIENT, MODE_PEER };
-
   enum {
 
   // The maximum message size in bytes. Attempting to receive a
@@ -75,36 +69,19 @@ class Channel {
     kReadBufferSize = 4 * 1024,
   };
 
-  // Each channel implementation has a static ChannelKind vtable which can be
-  // used to access "static" methods, not associated with a Channel instance.
-  struct ChannelKind {
-    // Create a new pair of pipe endpoints which can be used to establish a
-    // native IPC::Channel connection.
-    bool (*create_raw_pipe)(ChannelHandle* server, ChannelHandle* client);
-
-    // The number of attachments in |message| which will need to be relayed via.
-    // the broker channel, rather than being sent directly to a non-broker peer.
-    uint32_t (*num_relayed_attachments)(const IPC::Message& message);
-
-    // Check if |handle| is a valid handle for creating a channel of this kind.
-    bool (*is_valid_handle)(const ChannelHandle& handle);
-  };
+  static bool CreateRawPipe(ChannelHandle* server, ChannelHandle* client);
 
   // Initialize a Channel.
   //
   // |pipe| identifies the pipe which will be used. It should have been created
   // using CreateRawPipe().
-  // |mode| specifies whether this channel is operating in server mode or client
-  // mode. One side of the connection should be the client, and the other should
-  // be the server.
-  // |other_pid| specifies the pid of the other side of this channel. This will
-  // be used for logging, and for transferring HANDLEs from a privileged process
-  // on Windows (if enabled).
+  // |other_pid| specifies the pid of the other side of this channel for
+  // logging.
   //
   // The Channel must be created and destroyed on the IO thread, and all
   // methods, unless otherwise noted, are only safe to call on the I/O thread.
   //
-  static already_AddRefed<Channel> Create(ChannelHandle pipe, Mode mode,
+  static already_AddRefed<Channel> Create(ChannelHandle pipe,
                                           base::ProcessId other_pid);
 
   Channel(const Channel&) = delete;
@@ -141,10 +118,6 @@ class Channel {
   // the same pid is reported.
   virtual void SetOtherPid(base::ProcessId other_pid)
       MOZ_EXCLUDES(SendMutex()) = 0;
-
-
-  // Get the static ChannelKind vtable for this Channel's implementation.
-  virtual const ChannelKind* GetKind() const = 0;
 
  protected:
   Channel();

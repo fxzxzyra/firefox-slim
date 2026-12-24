@@ -4,10 +4,6 @@
 
 #include "mozilla/ipc/IOThread.h"
 #include "mozilla/ipc/NodeController.h"
-#include "mozilla/Preferences.h"
-
-
-#  include "chrome/common/ipc_channel_posix.h"
 
 namespace mozilla {
 namespace ipc {
@@ -71,11 +67,6 @@ void IOThread::StopThread() {
 IOThreadParent::IOThreadParent() : IOThread("IPC I/O Parent") {
   MOZ_RELEASE_ASSERT(XRE_IsParentProcess());
 
-  // Select which type of channel will be used for IPC.
-  mChannelKind = [] {
-    return &IPC::ChannelPosix::sKind;
-  }();
-
   StartThread();
 }
 
@@ -84,15 +75,11 @@ IOThreadParent::~IOThreadParent() { StopThread(); }
 void IOThreadParent::Init() {
   IOThread::Init();
 
-
   // Initialize the ports library in the current thread.
-  NodeController::InitBrokerProcess(mChannelKind);
+  NodeController::InitBrokerProcess();
 }
 
-void IOThreadParent::CleanUp() {
-  NodeController::CleanUp();
-
-}
+void IOThreadParent::CleanUp() { NodeController::CleanUp(); }
 
 //
 // IOThreadChild

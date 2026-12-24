@@ -8,15 +8,6 @@
 #include <fcntl.h>
 #include <limits.h>
 #include "mozilla/Mutex.h"
-#if defined(XP_DARWIN)
-#  include <mach/message.h>
-#  include <mach/port.h>
-#  include "mozilla/UniquePtrExtensions.h"
-#  include "chrome/common/mach_ipc_mac.h"
-#endif
-#if defined(XP_DARWIN) || defined(XP_NETBSD)
-#  include <sched.h>
-#endif
 #include <stddef.h>
 #include <unistd.h>
 #include <sys/types.h>
@@ -44,8 +35,6 @@
 // Use OS specific iovec array limit where it's possible.
 #if defined(IOV_MAX)
 static const size_t kMaxIOVecSize = IOV_MAX;
-#elif defined(ANDROID)
-static const size_t kMaxIOVecSize = 256;
 #else
 static const size_t kMaxIOVecSize = 16;
 #endif
@@ -59,57 +48,20 @@ namespace {
 
 bool ErrorIsBrokenPipe(int err) { return err == EPIPE || err == ECONNRESET; }
 
-// Some Android ARM64 devices appear to have a bug where sendmsg
-// sometimes returns 0xFFFFFFFF, which we're assuming is a -1 that was
-// incorrectly truncated to 32-bit and then zero-extended.
-// See bug 1660826 for details.
-//
-// This is a workaround to detect that value and replace it with -1
-// (and check that there really was an error), because the largest
-// amount we'll ever write is Channel::kMaximumMessageSize (256MiB).
-//
-// The workaround is also enabled on x86_64 Android on debug builds,
-// although the bug isn't known to manifest there, so that there will
-// be some CI coverage of this code.
-
-static inline ssize_t corrected_sendmsg(int socket,
-                                        const struct msghdr* message,
-                                        int flags) {
-#if defined(ANDROID) && \
-    (defined(__aarch64__) || (defined(DEBUG) && defined(__x86_64__)))
-  static constexpr auto kBadValue = static_cast<ssize_t>(0xFFFFFFFF);
-  static_assert(kBadValue > 0);
-
-#  ifdef MOZ_DIAGNOSTIC_ASSERT_ENABLED
-  errno = 0;
-#  endif
-  ssize_t bytes_written = sendmsg(socket, message, flags);
-  if (bytes_written == kBadValue) {
-    MOZ_DIAGNOSTIC_ASSERT(errno != 0);
-    bytes_written = -1;
-  }
-  MOZ_DIAGNOSTIC_ASSERT(bytes_written < kBadValue);
-  return bytes_written;
-#else
-  return sendmsg(socket, message, flags);
-#endif
-}
-
 }  // namespace
 //------------------------------------------------------------------------------
 
-const Channel::ChannelKind ChannelPosix::sKind{
-    .create_raw_pipe = &ChannelPosix::CreateRawPipe,
-    .num_relayed_attachments = &ChannelPosix::NumRelayedAttachments,
-    .is_valid_handle = &ChannelPosix::IsValidHandle,
-};
-
-ChannelPosix::ChannelPosix(mozilla::UniqueFileHandle pipe, Mode mode,
+ChannelPosix::ChannelPosix(mozilla::UniqueFileHandle pipe,
                            base::ProcessId other_pid)
-    : other_pid_(other_pid) {
-  Init(mode);
-  SetPipe(pipe.release());
+    : input_buf_offset_(0),
+      input_buf_(std::make_unique<char[]>(Channel::kReadBufferSize)),
+      input_cmsg_buf_(std::make_unique<char[]>(kControlBufferSize)),
+      other_pid_(other_pid) {
+  // Verify that we fit in a "quantum-spaced" jemalloc bucket.
+  static_assert(sizeof(*this) <= 512, "Exceeded expected size class");
 
+  chan_cap_.NoteExclusiveAccess();
+  SetPipe(pipe.release());
   EnqueueHelloMessage();
 }
 
@@ -137,30 +89,6 @@ bool ChannelPosix::PipeBufHasSpaceAfter(size_t already_written) {
   // don't apply this limitation on the amount we try to write.
   return pipe_buf_len_ == 0 ||
          static_cast<size_t>(pipe_buf_len_) > already_written;
-}
-
-void ChannelPosix::Init(Mode mode) {
-  // Verify that we fit in a "quantum-spaced" jemalloc bucket.
-  static_assert(sizeof(*this) <= 512, "Exceeded expected size class");
-
-  MOZ_RELEASE_ASSERT(kControlBufferHeaderSize >= CMSG_SPACE(0));
-  MOZ_RELEASE_ASSERT(kControlBufferSize >=
-                     CMSG_SPACE(sizeof(int) * kControlBufferMaxFds));
-
-  chan_cap_.NoteExclusiveAccess();
-
-  mode_ = mode;
-  is_blocked_on_write_ = false;
-  partial_write_.reset();
-  input_buf_offset_ = 0;
-  input_buf_ = std::make_unique<char[]>(Channel::kReadBufferSize);
-  input_cmsg_buf_ = std::make_unique<char[]>(kControlBufferSize);
-  SetPipe(-1);
-  waiting_connect_ = true;
-#if defined(XP_DARWIN)
-  last_pending_fd_id_ = 0;
-  other_task_ = nullptr;
-#endif
 }
 
 bool ChannelPosix::EnqueueHelloMessage() {
@@ -191,15 +119,6 @@ bool ChannelPosix::Connect(Listener* listener) {
 bool ChannelPosix::ContinueConnect() {
   chan_cap_.NoteExclusiveAccess();
   MOZ_ASSERT(pipe_ != -1);
-
-#if defined(XP_DARWIN)
-  // If we're still waiting for our peer task to be provided, don't start
-  // listening yet. We'll start receiving messages once the task_t is set.
-  if (mode_ == MODE_BROKER_SERVER && !other_task_) {
-    MOZ_ASSERT(waiting_connect_);
-    return true;
-  }
-#endif
 
   MessageLoopForIO::current()->WatchFileDescriptor(
       pipe_, true, MessageLoopForIO::WATCH_READ, &read_watcher_, this);
@@ -417,19 +336,6 @@ bool ChannelPosix::ProcessIncomingMessages() {
           return false;
         }
 
-#if defined(XP_DARWIN)
-        // Send a message to the other side, indicating that we are now
-        // responsible for closing the descriptor.
-        auto fdAck = std::make_unique<Message>(MSG_ROUTING_NONE,
-                                               RECEIVED_FDS_MESSAGE_TYPE);
-        DCHECK(m.fd_cookie() != 0);
-        fdAck->set_fd_cookie(m.fd_cookie());
-        {
-          mozilla::MutexAutoLock lock(SendMutex());
-          OutputQueuePush(std::move(fdAck));
-        }
-#endif
-
         nsTArray<mozilla::UniqueFileHandle> msg_handles(msg_num_handles);
         for (size_t i = 0; i < msg_num_handles; ++i, ++fds_i) {
           msg_handles.AppendElement(std::move(fds[fds_i]));
@@ -454,19 +360,8 @@ bool ChannelPosix::ProcessIncomingMessages() {
         int32_t other_pid = MessageIterator(m).NextInt();
         SetOtherPid(other_pid);
         listener_->OnChannelConnected(other_pid);
-#if defined(XP_DARWIN)
-      } else if (m.routing_id() == MSG_ROUTING_NONE &&
-                 m.type() == RECEIVED_FDS_MESSAGE_TYPE) {
-        DCHECK(m.fd_cookie() != 0);
-        CloseDescriptors(m.fd_cookie());
-#endif
       } else {
         mozilla::LogIPCMessage::Run run(&m);
-#if defined(XP_DARWIN)
-        if (!AcceptMachPorts(m)) {
-          return false;
-        }
-#endif
         listener_->OnMessageReceived(std::move(incoming_message_));
       }
 
@@ -510,12 +405,6 @@ bool ChannelPosix::ProcessOutgoingMessages() {
     char cmsgBuf[kControlBufferSize];
 
     if (partial_write_.isNothing()) {
-#if defined(XP_DARWIN)
-      if (!TransferMachPorts(*msg)) {
-        return false;
-      }
-#endif
-
       size_t maxHandles = std::min<size_t>(
           msg->size(), IPC::Message::MAX_DESCRIPTORS_PER_MESSAGE);
       if (msg->attached_handles_.Length() > maxHandles) {
@@ -526,11 +415,6 @@ bool ChannelPosix::ProcessOutgoingMessages() {
       }
 
       msg->header()->num_handles = msg->attached_handles_.Length();
-#if defined(XP_DARWIN)
-      if (!msg->attached_handles_.IsEmpty()) {
-        msg->set_fd_cookie(++last_pending_fd_id_);
-      }
-#endif
 
       Pickle::BufferList::IterImpl iter(msg->Buffers());
       MOZ_DIAGNOSTIC_ASSERT(!iter.Done(), "empty message");
@@ -604,8 +488,7 @@ bool ChannelPosix::ProcessOutgoingMessages() {
     msgh.msg_iov = iov;
     msgh.msg_iovlen = iov_count;
 
-    ssize_t bytes_written =
-        HANDLE_EINTR(corrected_sendmsg(pipe_, &msgh, MSG_DONTWAIT));
+    ssize_t bytes_written = HANDLE_EINTR(sendmsg(pipe_, &msgh, MSG_DONTWAIT));
 
     if (bytes_written < 0) {
       switch (errno) {
@@ -613,33 +496,6 @@ bool ChannelPosix::ProcessOutgoingMessages() {
           // Not an error; the sendmsg would have blocked, so return to the
           // event loop and try again later.
           break;
-#if defined(XP_DARWIN) || defined(XP_NETBSD)
-          // (Note: this comment is copied from https://crrev.com/86c3d9ef4fdf6;
-          // see also bug 1142693 comment #73.)
-          //
-          // On OS X if sendmsg() is trying to send fds between processes and
-          // there isn't enough room in the output buffer to send the fd
-          // structure over atomically then EMSGSIZE is returned. The same
-          // applies to NetBSD as well.
-          //
-          // EMSGSIZE presents a problem since the system APIs can only call us
-          // when there's room in the socket buffer and not when there is
-          // "enough" room.
-          //
-          // The current behavior is to return to the event loop when EMSGSIZE
-          // is received and hopefull service another FD.  This is however still
-          // technically a busy wait since the event loop will call us right
-          // back until the receiver has read enough data to allow passing the
-          // FD over atomically.
-        case EMSGSIZE:
-          // Because this is likely to result in a busy-wait, we'll try to make
-          // it easier for the receiver to make progress, but only if we're on
-          // the I/O thread already.
-          if (IOThread().IsOnCurrentThread()) {
-            sched_yield();
-          }
-          break;
-#endif
         default:
           if (!ErrorIsBrokenPipe(errno)) {
             CHROMIUM_LOG(ERROR) << "pipe error: " << strerror(errno);
@@ -650,7 +506,7 @@ bool ChannelPosix::ProcessOutgoingMessages() {
 
     if (intentional_short_write ||
         static_cast<size_t>(bytes_written) != amt_to_write) {
-      // If write() fails with EAGAIN or EMSGSIZE then bytes_written will be -1.
+      // If write() fails with EAGAIN then bytes_written will be -1.
       if (bytes_written > 0) {
         MOZ_DIAGNOSTIC_ASSERT(intentional_short_write ||
                               static_cast<size_t>(bytes_written) <
@@ -685,16 +541,9 @@ bool ChannelPosix::ProcessOutgoingMessages() {
                  "not all handles were sent");
       partial_write_.reset();
 
-#if defined(XP_DARWIN)
-      if (!msg->attached_handles_.IsEmpty()) {
-        pending_fds_.push_back(PendingDescriptors{
-            msg->fd_cookie(), std::move(msg->attached_handles_)});
-      }
-#else
       if (bytes_written > 0) {
         msg->attached_handles_.Clear();
       }
-#endif
 
       // Message sent OK!
 
@@ -762,23 +611,6 @@ void ChannelPosix::OnFileCanReadWithoutBlocking(int fd) {
   }
 }
 
-#if defined(XP_DARWIN)
-void ChannelPosix::CloseDescriptors(uint32_t pending_fd_id) {
-  mozilla::MutexAutoLock lock(SendMutex());
-  chan_cap_.NoteExclusiveAccess();
-
-  DCHECK(pending_fd_id != 0);
-  for (std::list<PendingDescriptors>::iterator i = pending_fds_.begin();
-       i != pending_fds_.end(); i++) {
-    if ((*i).id == pending_fd_id) {
-      pending_fds_.erase(i);
-      return;
-    }
-  }
-  DCHECK(false) << "pending_fd_id not in our list!";
-}
-#endif
-
 void ChannelPosix::OutputQueuePush(mozilla::UniquePtr<Message> msg) {
   chan_cap_.NoteLockHeld();
 
@@ -835,358 +667,6 @@ void ChannelPosix::CloseLocked() {
 
   // Close any outstanding, received file descriptors
   input_overflow_fds_.Clear();
-
-#if defined(XP_DARWIN)
-  pending_fds_.clear();
-
-  other_task_ = nullptr;
-#endif
-}
-
-#if defined(XP_DARWIN)
-void ChannelPosix::SetOtherMachTask(task_t task) {
-  IOThread().AssertOnCurrentThread();
-  mozilla::MutexAutoLock lock(SendMutex());
-  chan_cap_.NoteExclusiveAccess();
-
-  if (NS_WARN_IF(pipe_ == -1)) {
-    return;
-  }
-
-  MOZ_ASSERT(mode_ == MODE_BROKER_SERVER && waiting_connect_);
-  other_task_ = mozilla::RetainMachSendRight(task);
-  // Now that `other_task_` is provided, we can continue connecting.
-  ContinueConnect();
-}
-
-//------------------------------------------------------------------------------
-// Mach port transferring logic
-//
-// It is currently not possible to directly transfer a mach send right between
-// two content processes using SCM_RIGHTS, unlike how we can handle file
-// descriptors. This means that mach ports need to be transferred through a
-// separate mechanism. This file only implements support for transferring mach
-// ports between a (potentially sandboxed) child process and the parent process.
-// Support for transferring mach ports between other process pairs is handled by
-// `NodeController`, which is responsible for relaying messages which carry
-// handles via the parent process.
-//
-// The logic which we use for doing this is based on the following from
-// Chromium, which pioneered this technique. As of this writing, chromium no
-// longer uses this strategy, as all IPC messages are sent using mach ports on
-// macOS.
-// https://source.chromium.org/chromium/chromium/src/+/9f707e5e04598d8303fa99ca29eb507c839767d8:mojo/core/mach_port_relay.cc
-// https://source.chromium.org/chromium/chromium/src/+/9f707e5e04598d8303fa99ca29eb507c839767d8:base/mac/mach_port_util.cc.
-//
-// As we only need to consider messages between the privileged (parent) and
-// unprivileged (child) processes in this code, there are 2 relevant cases which
-// we need to handle:
-//
-// # Unprivileged (child) to Privileged (parent)
-//
-// As the privileged process has access to the unprivileged process' `task_t`,
-// it is possible to directly extract the mach port from the target process'
-// address space, given its name, using `mach_port_extract_right`.
-//
-// To transfer the port, the unprivileged process will leak a reference to the
-// send right, and include the port's name in the message footer. The privileged
-// process will extract that port right (and drop the reference in the old
-// process) using `mach_port_extract_right` with `MACH_MSG_TYPE_MOVE_SEND`. The
-// call to `mach_port_extract_right` is handled by `BrokerExtractSendRight`
-//
-// # Privileged (parent) to Unprivileged (child)
-//
-// Unfortunately, the process of transferring a right into a target process is
-// more complex.  The only well-supported way to transfer a right into a process
-// is by sending it with `mach_msg`, and receiving it on the other side [1].
-//
-// To work around this, the privileged process uses `mach_port_allocate` to
-// create a new receive right in the target process using its `task_t`, and
-// `mach_port_extract_right` to extract a send-once right to that port. It then
-// sends a message to the port with port we're intending to send as an
-// attachment. This is handled by `BrokerTransferSendRight`, which returns the
-// name of the newly created receive right in the target process to be sent in
-// the message footer.
-//
-// In the unprivileged process, `mach_msg` is used to receive a single message
-// from the receive right, which will have the actual port we were trying to
-// transfer as an attachment. This is handled by the `MachReceivePortSendRight`
-// function.
-//
-// [1] We cannot use `mach_port_insert_right` to transfer the right into the
-// target process, as that method requires explicitly specifying the remote
-// port's name, and we do not control the port name allocator.
-
-// Extract a send right from the given peer task. A reference to the remote
-// right will be dropped.  See comment above for details.
-static mozilla::UniqueMachSendRight BrokerExtractSendRight(
-    task_t task, mach_port_name_t name) {
-  mach_port_t extractedRight = MACH_PORT_NULL;
-  mach_msg_type_name_t extractedRightType;
-  kern_return_t kr =
-      mach_port_extract_right(task, name, MACH_MSG_TYPE_MOVE_SEND,
-                              &extractedRight, &extractedRightType);
-  if (kr != KERN_SUCCESS) {
-    CHROMIUM_LOG(ERROR) << "failed to extract port right from other process. "
-                        << mach_error_string(kr);
-    return nullptr;
-  }
-  MOZ_ASSERT(extractedRightType == MACH_MSG_TYPE_PORT_SEND,
-             "We asked the OS for a send port");
-  return mozilla::UniqueMachSendRight(extractedRight);
-}
-
-// Transfer a send right to the given peer task. The name of a receive right in
-// the remote process will be returned if successful. The sent port can be
-// obtained from that port in the peer task using `MachReceivePortSendRight`.
-// See comment above for details.
-static mozilla::Maybe<mach_port_name_t> BrokerTransferSendRight(
-    task_t task, mozilla::UniqueMachSendRight port_to_send) {
-  mach_port_name_t endpoint;
-  kern_return_t kr =
-      mach_port_allocate(task, MACH_PORT_RIGHT_RECEIVE, &endpoint);
-  if (kr != KERN_SUCCESS) {
-    CHROMIUM_LOG(ERROR)
-        << "Unable to create receive right in TransferMachPorts. "
-        << mach_error_string(kr);
-    return mozilla::Nothing();
-  }
-
-  // Clean up the endpoint on error.
-  auto destroyEndpoint =
-      mozilla::MakeScopeExit([&] { mach_port_deallocate(task, endpoint); });
-
-  // Change its message queue limit so that it accepts one message.
-  mach_port_limits limits = {};
-  limits.mpl_qlimit = 1;
-  kr = mach_port_set_attributes(task, endpoint, MACH_PORT_LIMITS_INFO,
-                                reinterpret_cast<mach_port_info_t>(&limits),
-                                MACH_PORT_LIMITS_INFO_COUNT);
-  if (kr != KERN_SUCCESS) {
-    CHROMIUM_LOG(ERROR)
-        << "Unable configure receive right in TransferMachPorts. "
-        << mach_error_string(kr);
-    return mozilla::Nothing();
-  }
-
-  // Get a send right.
-  mach_port_t send_once_right;
-  mach_msg_type_name_t send_right_type;
-  kr = mach_port_extract_right(task, endpoint, MACH_MSG_TYPE_MAKE_SEND_ONCE,
-                               &send_once_right, &send_right_type);
-  if (kr != KERN_SUCCESS) {
-    CHROMIUM_LOG(ERROR) << "Unable extract send right in TransferMachPorts. "
-                        << mach_error_string(kr);
-    return mozilla::Nothing();
-  }
-  MOZ_ASSERT(MACH_MSG_TYPE_PORT_SEND_ONCE == send_right_type);
-
-  kr = MachSendPortSendRight(send_once_right, port_to_send.get(),
-                             mozilla::Some(0), MACH_MSG_TYPE_MOVE_SEND_ONCE);
-  if (kr != KERN_SUCCESS) {
-    // This right will be destroyed due to being a SEND_ONCE right if we
-    // succeed.
-    mach_port_deallocate(mach_task_self(), send_once_right);
-    CHROMIUM_LOG(ERROR) << "Unable to transfer right in TransferMachPorts. "
-                        << mach_error_string(kr);
-    return mozilla::Nothing();
-  }
-
-  destroyEndpoint.release();
-  return mozilla::Some(endpoint);
-}
-
-// Process footer information attached to the message, and acquire owning
-// references to any transferred mach ports. See comment above for details.
-bool ChannelPosix::AcceptMachPorts(Message& msg) {
-  chan_cap_.NoteOnTarget();
-
-  uint32_t num_send_rights = msg.header()->num_send_rights;
-  if (num_send_rights == 0) {
-    return true;
-  }
-
-  // Read in the payload from the footer, truncating the message.
-  nsTArray<uint32_t> payload;
-  payload.AppendElements(num_send_rights);
-  if (!msg.ReadFooter(payload.Elements(), num_send_rights * sizeof(uint32_t),
-                      /* truncate */ true)) {
-    CHROMIUM_LOG(ERROR) << "failed to read mach port payload from message";
-    return false;
-  }
-  msg.header()->num_send_rights = 0;
-
-  // Read in the handles themselves, transferring ownership as required.
-  nsTArray<mozilla::UniqueMachSendRight> rights(num_send_rights);
-  for (uint32_t name : payload) {
-    mozilla::UniqueMachSendRight right;
-    switch (mode_) {
-      case MODE_BROKER_SERVER:
-        if (!other_task_) {
-          CHROMIUM_LOG(ERROR) << "other_task_ is invalid in AcceptMachPorts";
-          return false;
-        }
-        right = BrokerExtractSendRight(other_task_.get(), name);
-        break;
-      case MODE_BROKER_CLIENT: {
-        kern_return_t kr = MachReceivePortSendRight(
-            mozilla::UniqueMachReceiveRight(name), mozilla::Some(0), &right);
-        if (kr != KERN_SUCCESS) {
-          CHROMIUM_LOG(ERROR)
-              << "failed to receive mach send right. " << mach_error_string(kr);
-          return false;
-        }
-        break;
-      }
-      default:
-        CHROMIUM_LOG(ERROR)
-            << "invalid message: " << msg.name()
-            << ". channel is not configured to accept mach ports";
-        return false;
-    }
-    if (!right) {
-      return false;
-    }
-    rights.AppendElement(std::move(right));
-  }
-
-  // We're done with the handle footer, truncate the message at that point.
-  msg.attached_send_rights_ = std::move(rights);
-  MOZ_ASSERT(msg.num_send_rights() == num_send_rights);
-  return true;
-}
-
-// Transfer ownership of any attached mach ports to the peer task, and add the
-// required information for AcceptMachPorts to the message footer. See comment
-// above for details.
-bool ChannelPosix::TransferMachPorts(Message& msg) {
-  uint32_t num_receive_rights = msg.num_receive_rights();
-  if (num_receive_rights != 0) {
-    CHROMIUM_LOG(ERROR) << "ChannelPosix does not support receive rights";
-    return false;
-  }
-
-  uint32_t num_send_rights = msg.num_send_rights();
-  if (num_send_rights == 0) {
-    return true;
-  }
-
-#  ifdef DEBUG
-  uint32_t rights_offset = msg.header()->payload_size;
-#  endif
-
-  nsTArray<uint32_t> payload(num_send_rights);
-  for (auto& port_to_send : msg.attached_send_rights_) {
-    switch (mode_) {
-      case MODE_BROKER_SERVER: {
-        if (!other_task_) {
-          CHROMIUM_LOG(ERROR) << "other_task_ is invalid in TransferMachPorts";
-          return false;
-        }
-        mozilla::Maybe<mach_port_name_t> endpoint =
-            BrokerTransferSendRight(other_task_.get(), std::move(port_to_send));
-        if (!endpoint) {
-          return false;
-        }
-        payload.AppendElement(*endpoint);
-        break;
-      }
-      case MODE_BROKER_CLIENT:
-        payload.AppendElement(port_to_send.release());
-        break;
-      default:
-        CHROMIUM_LOG(ERROR)
-            << "cannot send message: " << msg.name()
-            << ". channel is not configured to accept mach ports";
-        return false;
-    }
-  }
-  msg.attached_send_rights_.Clear();
-
-  msg.WriteFooter(payload.Elements(), payload.Length() * sizeof(uint32_t));
-  msg.header()->num_send_rights = num_send_rights;
-
-  MOZ_ASSERT(msg.header()->payload_size ==
-                 rights_offset + (sizeof(uint32_t) * num_send_rights),
-             "Unexpected number of bytes written for send rights footer?");
-  return true;
-}
-#endif
-
-// static
-bool ChannelPosix::CreateRawPipe(ChannelHandle* server, ChannelHandle* client) {
-  int fds[2];
-  int type = SOCK_STREAM;
-#ifdef SOCK_CLOEXEC
-  type |= SOCK_CLOEXEC;
-#endif
-#ifdef SOCK_NONBLOCK
-  type |= SOCK_NONBLOCK;
-#endif
-
-  if (socketpair(AF_UNIX, type, 0, fds) < 0) {
-    mozilla::ipc::AnnotateCrashReportWithErrno(
-        CrashReporter::Annotation::IpcCreatePipeSocketPairErrno, errno);
-    return false;
-  }
-
-  auto configureFd = [](int fd) -> bool {
-#ifndef SOCK_NONBLOCK
-    // Mark the endpoints as non-blocking
-    int flFlags = fcntl(fd, F_GETFL);
-    if (flFlags == -1) {
-      mozilla::ipc::AnnotateCrashReportWithErrno(
-          CrashReporter::Annotation::IpcCreatePipeFcntlErrno, errno);
-      return false;
-    }
-    if (fcntl(fd, F_SETFL, flFlags | O_NONBLOCK) == -1) {
-      mozilla::ipc::AnnotateCrashReportWithErrno(
-          CrashReporter::Annotation::IpcCreatePipeFcntlErrno, errno);
-      return false;
-    }
-#endif
-
-#ifndef SOCK_CLOEXEC
-    // Mark the pipes as FD_CLOEXEC
-    int fdFlags = fcntl(fd, F_GETFD);
-    if (fdFlags == -1) {
-      mozilla::ipc::AnnotateCrashReportWithErrno(
-          CrashReporter::Annotation::IpcCreatePipeCloExecErrno, errno);
-      return false;
-    }
-    if (fcntl(fd, F_SETFD, fdFlags | FD_CLOEXEC) == -1) {
-      mozilla::ipc::AnnotateCrashReportWithErrno(
-          CrashReporter::Annotation::IpcCreatePipeCloExecErrno, errno);
-      return false;
-    }
-#endif
-    return true;
-  };
-
-  if (!configureFd(fds[0]) || !configureFd(fds[1])) {
-    IGNORE_EINTR(close(fds[0]));
-    IGNORE_EINTR(close(fds[1]));
-    return false;
-  }
-
-  server->emplace<mozilla::UniqueFileHandle>(fds[0]);
-  client->emplace<mozilla::UniqueFileHandle>(fds[1]);
-  return true;
-}
-
-// static
-uint32_t ChannelPosix::NumRelayedAttachments(const Message& message) {
-#ifdef XP_DARWIN
-  return message.num_send_rights();
-#else
-  return 0;
-#endif
-}
-
-// static
-bool ChannelPosix::IsValidHandle(const ChannelHandle& handle) {
-  const auto* fileHandle = std::get_if<mozilla::UniqueFileHandle>(&handle);
-  return fileHandle && *fileHandle;
 }
 
 }  // namespace IPC

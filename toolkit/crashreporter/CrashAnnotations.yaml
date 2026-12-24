@@ -695,19 +695,6 @@ ipc_channel_error:
   type: string
   scope: ping
 
-IpcCreatePipeCloExecErrno:
-  description: >
-    errno value retrieved after failing to set the O_CLOEXEC flag on a pipe
-    used for IPC.
-  type: u32
-  scope: report
-
-IpcCreatePipeFcntlErrno:
-  description: >
-    errno value retrieved after a call to fcntl() on a pipe used for IPC failed.
-  type: u32
-  scope: report
-
 IpcCreatePipeSocketPairErrno:
   description: >
     errno value retrieved after a socketpair() call failed while creating an IPC

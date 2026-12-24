@@ -1263,9 +1263,10 @@ NS_IMETHODIMP IPCFuzzController::IPCFuzzLoop::Run() {
     if (!!getenv("MOZ_FUZZ_DEBUG")) {
       MOZ_FUZZING_NYX_PRINTF(
           "INFO: Flags: IsSync: %d IsReply: %d IsReplyError: %d IsConstructor: "
-          "%d IsRelay: %d IsLazySend: %d\n",
+          "%d HasValidHeaderFlags: %d IsLazySend: %d\n",
           msg->is_sync(), msg->is_reply(), msg->is_reply_error(),
-          msg->is_constructor(), msg->is_relay(), msg->is_lazy_send());
+          msg->is_constructor(), msg->has_valid_header_flags(),
+          msg->is_lazy_send());
     }
 
     // The number of messages we expect to see stopped.

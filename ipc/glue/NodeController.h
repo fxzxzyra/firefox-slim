@@ -96,7 +96,7 @@ class NodeController final : public mojo::core::ports::NodeDelegate,
                           ScopedPort* aInitialPort, NodeChannel** aNodeChannel);
 
   // Called as the IO thread is started in the parent process.
-  static void InitBrokerProcess(const IPC::Channel::ChannelKind* aChannelKind);
+  static void InitBrokerProcess();
 
   // Called as the IO thread is started in a child process.
   static ScopedPort InitChildProcess(
@@ -106,14 +106,11 @@ class NodeController final : public mojo::core::ports::NodeDelegate,
   static void CleanUp();
 
  private:
-  NodeController(const NodeName& aName,
-                 const IPC::Channel::ChannelKind* aChannelKind);
+  explicit NodeController(const NodeName& aName);
   ~NodeController();
 
-  UniquePtr<IPC::Message> SerializeEventMessage(
-      UniquePtr<Event> aEvent, const NodeName* aRelayTarget = nullptr);
-  UniquePtr<Event> DeserializeEventMessage(UniquePtr<IPC::Message> aMessage,
-                                           NodeName* aRelayTarget = nullptr);
+  UniquePtr<IPC::Message> SerializeEventMessage(UniquePtr<Event> aEvent);
+  UniquePtr<Event> DeserializeEventMessage(UniquePtr<IPC::Message> aMessage);
 
   // Get the `NodeChannel` for the named node.
   already_AddRefed<NodeChannel> GetNodeChannel(const NodeName& aName);
@@ -151,7 +148,6 @@ class NodeController final : public mojo::core::ports::NodeDelegate,
 
   const NodeName mName;
   const UniquePtr<Node> mNode;
-  const IPC::Channel::ChannelKind* const mChannelKind;
 
   template <class T>
   using NodeMap = nsTHashMap<NodeNameHashKey, T>;

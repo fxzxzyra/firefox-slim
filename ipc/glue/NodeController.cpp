@@ -51,11 +51,8 @@ static LazyLogModule gNodeControllerLog{"NodeController"};
     NODECONTROLLER_LOG(LogLevel::Warning, fmt_, ##__VA_ARGS__)
 #endif
 
-NodeController::NodeController(const NodeName& aName,
-                               const IPC::Channel::ChannelKind* aChannelKind)
-    : mName(aName),
-      mNode(std::make_unique<Node>(aName, this)),
-      mChannelKind(aChannelKind) {}
+NodeController::NodeController(const NodeName& aName)
+    : mName(aName), mNode(std::make_unique<Node>(aName, this)) {}
 
 NodeController::~NodeController() {
   auto state = mState.Lock();
@@ -163,8 +160,7 @@ bool NodeController::SendUserMessage(const PortRef& aPort,
   return false;
 }
 
-auto NodeController::SerializeEventMessage(UniquePtr<Event> aEvent,
-                                           const NodeName* aRelayTarget)
+auto NodeController::SerializeEventMessage(UniquePtr<Event> aEvent)
     -> UniquePtr<IPC::Message> {
   UniquePtr<IPC::Message> message;
   if (aEvent->type() == Event::kUserMessage) {
@@ -175,24 +171,14 @@ auto NodeController::SerializeEventMessage(UniquePtr<Event> aEvent,
         std::make_unique<IPC::Message>(MSG_ROUTING_CONTROL, EVENT_MESSAGE_TYPE);
   }
 
-  message->set_relay(aRelayTarget != nullptr);
-
   size_t length = aEvent->GetSerializedSize();
-  if (aRelayTarget) {
-    length += sizeof(NodeName);
-  }
 
   // Use an intermediate buffer to serialize to avoid potential issues with the
   // segmented `IPC::Message` bufferlist. This should be fairly cheap, as the
   // majority of events are fairly small.
   Vector<char, 256, InfallibleAllocPolicy> buffer;
   (void)buffer.initLengthUninitialized(length);
-  if (aRelayTarget) {
-    memcpy(buffer.begin(), aRelayTarget, sizeof(NodeName));
-    aEvent->Serialize(buffer.begin() + sizeof(NodeName));
-  } else {
-    aEvent->Serialize(buffer.begin());
-  }
+  aEvent->Serialize(buffer.begin());
 
   message->WriteFooter(buffer.begin(), buffer.length());
   message->set_event_footer_size(buffer.length());
@@ -210,11 +196,11 @@ auto NodeController::SerializeEventMessage(UniquePtr<Event> aEvent,
   return message;
 }
 
-auto NodeController::DeserializeEventMessage(UniquePtr<IPC::Message> aMessage,
-                                             NodeName* aRelayTarget)
+auto NodeController::DeserializeEventMessage(UniquePtr<IPC::Message> aMessage)
     -> UniquePtr<Event> {
-  if (aMessage->is_relay() && !aRelayTarget) {
-    NODECONTROLLER_WARNING("Unexpected relay message '%s'", aMessage->name());
+  if (!aMessage->has_valid_header_flags()) {
+    NODECONTROLLER_WARNING("Unsupported flags in message '%s'",
+                           aMessage->name());
     return nullptr;
   }
 
@@ -231,21 +217,7 @@ auto NodeController::DeserializeEventMessage(UniquePtr<IPC::Message> aMessage,
   }
   aMessage->set_event_footer_size(0);
 
-  UniquePtr<Event> event;
-  if (aRelayTarget) {
-    MOZ_ASSERT(aMessage->is_relay());
-    if (buffer.length() < sizeof(NodeName)) {
-      NODECONTROLLER_WARNING(
-          "Insufficient space in message footer for message '%s'",
-          aMessage->name());
-      return nullptr;
-    }
-    memcpy(aRelayTarget, buffer.begin(), sizeof(NodeName));
-    event = Event::Deserialize(buffer.begin() + sizeof(NodeName),
-                               buffer.length() - sizeof(NodeName));
-  } else {
-    event = Event::Deserialize(buffer.begin(), buffer.length());
-  }
+  UniquePtr<Event> event = Event::Deserialize(buffer.begin(), buffer.length());
 
   if (!event) {
     NODECONTROLLER_WARNING("Call to Event::Deserialize for message '%s' Failed",
@@ -318,22 +290,14 @@ void NodeController::ContactRemotePeer(const NodeName& aNode,
     return;
   }
 
-  // On Windows and macOS, messages holding HANDLEs or mach ports must be
-  // relayed via the broker process so it can transfer ownership.
-  bool needsRelay = false;
-
   UniquePtr<IPC::Message> message;
   if (aEvent) {
-    message =
-        SerializeEventMessage(std::move(aEvent), needsRelay ? &aNode : nullptr);
-    MOZ_ASSERT(message->is_relay() == needsRelay,
-               "Message relay status set incorrectly");
+    message = SerializeEventMessage(std::move(aEvent));
   }
 
   RefPtr<NodeChannel> peer;
   RefPtr<NodeChannel> broker;
   bool needsIntroduction = false;
-  bool needsBroker = needsRelay;
   {
     auto state = mState.Lock();
 
@@ -345,30 +309,26 @@ void NodeController::ContactRemotePeer(const NodeName& aNode,
       // introduction, or if we need to request a new one.
       auto& queue = state->mPendingMessages.LookupOrInsertWith(aNode, [&]() {
         needsIntroduction = true;
-        needsBroker = true;
         return Queue<UniquePtr<IPC::Message>, 64>{};
       });
-      // If we aren't relaying, queue up the message to be sent.
-      if (message && !needsRelay) {
+      if (message) {
         queue.Push(std::move(message));
       }
     }
 
-    if (needsBroker && !IsBroker()) {
+    if (needsIntroduction && !IsBroker()) {
       broker = state->mPeers.Get(kBrokerNodeName);
     }
   }
 
-  if (needsBroker && !broker) {
+  if (needsIntroduction && !broker) {
     NODECONTROLLER_WARNING(
         "Dropping message '%s'; no connection to unknown peer %s",
         message ? message->name() : "<null>", ToString(aNode).c_str());
-    if (needsIntroduction) {
-      // We have no broker and will never be able to be introduced to this node.
-      // Queue a task to clean up any ports connected to it.
-      XRE_GetAsyncIOEventTarget()->Dispatch(NewRunnableMethod<NodeName>(
-          "NodeController::DropPeer", this, &NodeController::DropPeer, aNode));
-    }
+    // We have no broker and will never be able to be introduced to this node.
+    // Queue a task to clean up any ports connected to it.
+    XRE_GetAsyncIOEventTarget()->Dispatch(NewRunnableMethod<NodeName>(
+        "NodeController::DropPeer", this, &NodeController::DropPeer, aNode));
     return;
   }
 
@@ -378,18 +338,8 @@ void NodeController::ContactRemotePeer(const NodeName& aNode,
     broker->RequestIntroduction(aNode);
   }
 
-  if (message) {
-    if (needsRelay) {
-      NODECONTROLLER_LOG(LogLevel::Info,
-                         "Relaying message '%s' for peer %s due to %" PRIu32
-                         " attachments",
-                         message->name(), ToString(aNode).c_str(),
-                         mChannelKind->num_relayed_attachments(*message));
-      MOZ_ASSERT(mChannelKind->num_relayed_attachments(*message) > 0 && broker);
-      broker->SendEventMessage(std::move(message));
-    } else if (peer) {
-      peer->SendEventMessage(std::move(message));
-    }
+  if (message && peer) {
+    peer->SendEventMessage(std::move(message));
   }
 }
 
@@ -439,18 +389,7 @@ void NodeController::OnEventMessage(const NodeName& aFromNode,
                                     UniquePtr<IPC::Message> aMessage) {
   AssertIOThread();
 
-  bool isRelay = aMessage->is_relay();
-  if (isRelay && mChannelKind->num_relayed_attachments(*aMessage) == 0) {
-    NODECONTROLLER_WARNING(
-        "Invalid relay message without relayed attachments from peer %s!",
-        ToString(aFromNode).c_str());
-    DropPeer(aFromNode);
-    return;
-  }
-
-  NodeName relayTarget;
-  UniquePtr<Event> event = DeserializeEventMessage(
-      std::move(aMessage), isRelay ? &relayTarget : nullptr);
+  UniquePtr<Event> event = DeserializeEventMessage(std::move(aMessage));
   if (!event) {
     NODECONTROLLER_WARNING("Invalid EventMessage from peer %s!",
                            ToString(aFromNode).c_str());
@@ -548,7 +487,7 @@ void NodeController::OnIntroduce(const NodeName& aFromNode,
   MOZ_ASSERT(aIntroduction.mMyPid == base::GetCurrentProcId(),
              "We're the wrong process to receive this?");
 
-  if (!mChannelKind->is_valid_handle(aIntroduction.mHandle)) {
+  if (!aIntroduction.mHandle) {
     NODECONTROLLER_WARNING("Could not be introduced to peer %s",
                            ToString(aIntroduction.mName).c_str());
     mNode->LostConnectionToNode(aIntroduction.mName);
@@ -558,10 +497,8 @@ void NodeController::OnIntroduce(const NodeName& aFromNode,
     return;
   }
 
-  RefPtr<IPC::Channel> channel =
-      IPC::Channel::Create(std::move(aIntroduction.mHandle),
-                           IPC::Channel::MODE_PEER, aIntroduction.mOtherPid);
-  MOZ_ASSERT(channel->GetKind() == mChannelKind);
+  RefPtr<IPC::Channel> channel = IPC::Channel::Create(
+      std::move(aIntroduction.mHandle), aIntroduction.mOtherPid);
 
   auto nodeChannel = MakeRefPtr<NodeChannel>(aIntroduction.mName, channel, this,
                                              aIntroduction.mOtherPid);
@@ -620,7 +557,7 @@ void NodeController::OnRequestIntroduction(const NodeName& aFromNode,
 
   RefPtr<NodeChannel> peerB = GetNodeChannel(aName);
   IPC::Channel::ChannelHandle handleA, handleB;
-  if (!peerB || !mChannelKind->create_raw_pipe(&handleA, &handleB)) {
+  if (!peerB || !IPC::Channel::CreateRawPipe(&handleA, &handleB)) {
     NODECONTROLLER_WARNING(
         "Rejecting introduction request from '%s' for unknown peer '%s'",
         ToString(aFromNode).c_str(), ToString(aName).c_str());
@@ -729,14 +666,12 @@ bool NodeController::InviteChildProcess(
   AssertIOThread();
 
   IPC::Channel::ChannelHandle serverHandle;
-  if (!mChannelKind->create_raw_pipe(&serverHandle, aClientHandle)) {
+  if (!IPC::Channel::CreateRawPipe(&serverHandle, aClientHandle)) {
     return false;
   }
 
-  RefPtr<IPC::Channel> channel = IPC::Channel::Create(
-      std::move(serverHandle), IPC::Channel::MODE_BROKER_SERVER,
-      base::kInvalidProcessId);
-  MOZ_ASSERT(channel->GetKind() == mChannelKind);
+  RefPtr<IPC::Channel> channel =
+      IPC::Channel::Create(std::move(serverHandle), base::kInvalidProcessId);
 
   // Create the peer with a randomly generated name, and store it in `mInvites`.
   // This channel and name will be used for communication with the node until it
@@ -762,11 +697,10 @@ bool NodeController::InviteChildProcess(
   return true;
 }
 
-void NodeController::InitBrokerProcess(
-    const IPC::Channel::ChannelKind* aChannelKind) {
+void NodeController::InitBrokerProcess() {
   AssertIOThread();
   MOZ_ASSERT(!gNodeController);
-  gNodeController = new NodeController(kBrokerNodeName, aChannelKind);
+  gNodeController = new NodeController(kBrokerNodeName);
 }
 
 ScopedPort NodeController::InitChildProcess(
@@ -774,11 +708,11 @@ ScopedPort NodeController::InitChildProcess(
   AssertIOThread();
   MOZ_ASSERT(!gNodeController);
 
-  RefPtr<IPC::Channel> channel = IPC::Channel::Create(
-      std::move(aChannelHandle), IPC::Channel::MODE_BROKER_CLIENT, aParentPid);
+  RefPtr<IPC::Channel> channel =
+      IPC::Channel::Create(std::move(aChannelHandle), aParentPid);
 
   auto nodeName = RandomNodeName();
-  gNodeController = new NodeController(nodeName, channel->GetKind());
+  gNodeController = new NodeController(nodeName);
 
   auto ports = gNodeController->CreatePortPair();
   PortRef toMerge = ports.second.Release();

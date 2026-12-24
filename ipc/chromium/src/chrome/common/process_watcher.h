@@ -8,12 +8,11 @@
 #include "base/basictypes.h"
 #include "base/process_util.h"
 #include "nsLiteralString.h"
-#  include "mozilla/UniquePtrExtensions.h"
+#include "mozilla/UniquePtrExtensions.h"
 
 // Fixed signature recorded via the CrashSignatureOverrideForTesting annotation
 // when the parent deliberately crashes a child hanging at shutdown, so these
-// crashes group under one signature across platforms. Shared by the
-// platform-specific implementations.
+// crashes group under one signature.
 inline constexpr nsLiteralCString kShutdownHangCrashSignature =
     "child process hang at shutdown"_ns;
 
@@ -34,9 +33,6 @@ class ProcessWatcher {
   // aggressive about ensuring that the process terminates.
   //
   // This method does not block the calling thread.
-  //
-  // NOTE: The process handle must have been opened with the PROCESS_TERMINATE
-  // and SYNCHRONIZE permissions.
   //
   static void EnsureProcessTerminated(base::ProcessHandle process_handle,
                                       bool force = kDefaultForce);

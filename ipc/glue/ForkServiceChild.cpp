@@ -14,8 +14,9 @@
 #include "ipc/IPCMessageUtilsSpecializations.h"
 #include "nsIObserverService.h"
 
+#include <errno.h>
+#include <sys/socket.h>
 #include <unistd.h>
-#include <fcntl.h>
 
 namespace mozilla {
 namespace ipc {
@@ -26,32 +27,13 @@ StaticMutex ForkServiceChild::sMutex;
 StaticRefPtr<ForkServiceChild> ForkServiceChild::sSingleton;
 Atomic<bool> ForkServiceChild::sForkServiceUsed;
 
-#ifndef SOCK_CLOEXEC
-static bool ConfigurePipeFd(int aFd) {
-  int flags = fcntl(aFd, F_GETFD, 0);
-  return flags != -1 && fcntl(aFd, F_SETFD, flags | FD_CLOEXEC) != -1;
-}
-#endif
-
 // Create a socketpair with both ends marked as close-on-exec
 static Result<Ok, LaunchError> CreateSocketPair(UniqueFileHandle& aFD0,
                                                 UniqueFileHandle& aFD1) {
   int fds[2];
-#ifdef SOCK_CLOEXEC
-  constexpr int type = SOCK_STREAM | SOCK_CLOEXEC;
-#else
-  constexpr int type = SOCK_STREAM;
-#endif
-
-  if (socketpair(AF_UNIX, type, 0, fds) < 0) {
+  if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, fds) < 0) {
     return Err(LaunchError("FSC::CSP::sp", errno));
   }
-
-#ifndef SOCK_CLOEXEC
-  if (!ConfigurePipeFd(server.get()) || !ConfigurePipeFd(client.get())) {
-    return Err(LaunchError("FSC::CSP::cfg", errno));
-  }
-#endif
 
   aFD0.reset(fds[0]);
   aFD1.reset(fds[1]);

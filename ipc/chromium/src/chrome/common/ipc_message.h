@@ -110,7 +110,6 @@ class Message : public mojo::core::ports::UserMessage, public Pickle {
       COMPRESS_BIT = 0x0200,
       COMPRESSALL_BIT = 0x0400,
       CONSTRUCTOR_BIT = 0x0800,
-      RELAY_BIT = 0x1000,
     };
 
    public:
@@ -151,20 +150,18 @@ class Message : public mojo::core::ports::UserMessage, public Pickle {
     bool IsReply() const { return (mFlags & REPLY_BIT) != 0; }
 
     bool IsReplyError() const { return (mFlags & REPLY_ERROR_BIT) != 0; }
-    bool IsRelay() const { return (mFlags & RELAY_BIT) != 0; }
+    bool IsValid() const {
+      constexpr uint32_t supported =
+          NESTED_MASK | PRIO_MASK | SYNC_BIT | REPLY_BIT | REPLY_ERROR_BIT |
+          LAZY_SEND_BIT | COMPRESS_BIT | COMPRESSALL_BIT | CONSTRUCTOR_BIT;
+      return (mFlags & ~supported) == 0;
+    }
 
    private:
     void SetConstructor() { mFlags |= CONSTRUCTOR_BIT; }
     void SetSync() { mFlags |= SYNC_BIT; }
     void SetReply() { mFlags |= REPLY_BIT; }
     void SetReplyError() { mFlags |= REPLY_ERROR_BIT; }
-    void SetRelay(bool relay) {
-      if (relay) {
-        mFlags |= RELAY_BIT;
-      } else {
-        mFlags &= ~RELAY_BIT;
-      }
-    }
 
     uint32_t mFlags;
   };
@@ -235,8 +232,7 @@ class Message : public mojo::core::ports::UserMessage, public Pickle {
 
   uint32_t num_handles() const;
 
-  bool is_relay() const { return header()->flags.IsRelay(); }
-  void set_relay(bool new_relay) { header()->flags.SetRelay(new_relay); }
+  bool has_valid_header_flags() const { return header()->flags.IsValid(); }
 
   template <class T>
   static bool Dispatch(const Message* /*msg*/, T* obj, void (T::*func)()) {
@@ -308,7 +304,6 @@ class Message : public mojo::core::ports::UserMessage, public Pickle {
   // IPC::Message.
   void SetAttachedFileHandles(nsTArray<mozilla::UniqueFileHandle> handles);
 
-
   void WritePort(mozilla::ipc::ScopedPort port);
 
   // This method consumes the port from the message, preventing the message's
@@ -323,7 +318,6 @@ class Message : public mojo::core::ports::UserMessage, public Pickle {
   // IPC. Must only be called when there are no ports on this IPC::Message.
   void SetAttachedPorts(nsTArray<mozilla::ipc::ScopedPort> ports);
 
-
 #ifdef FUZZING_SNAPSHOT
   bool IsFuzzMsg() const { return isFuzzMsg; }
   void SetFuzzMsg() { isFuzzMsg = true; }
@@ -337,9 +331,7 @@ class Message : public mojo::core::ports::UserMessage, public Pickle {
   }
 
   friend class Channel;
-  friend class ChannelMach;
   friend class ChannelPosix;
-  friend class ChannelWin;
   friend class MessageReplyDeserializer;
   friend class SyncMessage;
   friend class mozilla::ipc::MiniTransceiver;
@@ -378,7 +370,6 @@ class Message : public mojo::core::ports::UserMessage, public Pickle {
   // Mutable, as this array can be mutated during `ConsumePort` when
   // deserializing a message.
   mutable nsTArray<mozilla::ipc::ScopedPort> attached_ports_;
-
 
   // Total size of buffers which should have been sent in shared memory, but had
   // to fall back to being sent inline due to shmem allocation or mapping
