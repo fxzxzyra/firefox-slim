@@ -485,14 +485,6 @@ Typically this is set by the `taskgraph.transforms.from_deps` transforms.
 
 This attribute denotes which upstream task is the [primary one], and is typically used to indicate which upstream task other attributes should be derived from.
 
-## snap_test_type
-
-For Snap tests tasks, used to disambiguate task label
-
-## snap_test_release
-
-For Snap tests tasks, used to disambiguate task label by distro release
-
 ## build-type
 
 For android builds, the type of build: typically debug, nightly, beta, release.

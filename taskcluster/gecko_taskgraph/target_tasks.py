@@ -1760,20 +1760,6 @@ def target_tasks_holly(full_task_graph, parameters, graph_config):
     return [l for l, t in full_task_graph.tasks.items() if filter(t)]
 
 
-@register_target_task("snap_upstream_tasks")
-def target_tasks_snap_upstream_tasks(full_task_graph, parameters, graph_config):
-    """
-    Select tasks for building/testing Snap package built as upstream. Omit -try
-    because it does not really make sense on a m-c cron
-
-    Use test tasks for linux64 builds and only builds for arm* until there is
-    support for running tests (bug 1855463)
-    """
-    for name, task in full_task_graph.tasks.items():
-        if "snap-upstream" in name and not "-local" in name:
-            yield name
-
-
 @register_target_task("os-integration")
 def target_tasks_os_integration(full_task_graph, parameters, graph_config):
     candidate_attrs = load_yaml(os.path.join(TEST_CONFIGS, "os-integration.yml"))
@@ -1784,7 +1770,6 @@ def target_tasks_os_integration(full_task_graph, parameters, graph_config):
             "source-test",
             "perftest",
             "startup-test",
-            "snap-upstream-test",
         ):
             continue
 
@@ -1800,12 +1785,6 @@ def target_tasks_os_integration(full_task_graph, parameters, graph_config):
                 task.attributes.get("build_platform") == "macosx64"
                 or "android-hw" in label
             ):
-                continue
-
-            # The `-local` snap variants depend on local gecko checkouts and
-            # aren't meaningful on m-c; match the exclusion used by
-            # `snap_upstream_tasks`.
-            if task.kind == "snap-upstream-test" and "-local" in label:
                 continue
 
             # Perform additional filtering for non-try repos. We don't want to

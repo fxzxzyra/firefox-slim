@@ -420,10 +420,6 @@ Repackage-rpm-signing takes the repackaged RPMs and signs them.
 
 These repackage tasks take signed Firefox Linux binaries and langpacks, and builds a flatpak.
 
-## repackage-snap
-
-Repackage current packaged build as a Snap package
-
 ## repo-update
 
 Repo-Update tasks are tasks that perform some action on the project repo itself,
@@ -554,14 +550,6 @@ Performs fuzzing smoke tests
 ## startup-test
 
 Runs Firefox for a short period of time to see if it crashes
-
-## snap-upstream-build
-
-Perform a Firefox Snap build using upstream tooling
-
-## snap-upstream-test
-
-Test a Firefox Snap built using upstream tooling
 
 ## trigger-comm-central
 

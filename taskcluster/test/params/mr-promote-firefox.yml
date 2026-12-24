@@ -91,7 +91,6 @@ existing_tasks:
   docker-image-diffoscope: Z63B9h5iTRu1lo44t5HDYg
   docker-image-fetch: RIMp9riiQfiAWzacgZCaFg
   docker-image-firefox-flatpak: O-5N4dCGTpO4-DBmaQ_G7Q
-  docker-image-firefox-snap: YmvNSMSfQWW3YG6x_Fcdbg
   docker-image-funsize-update-generator: H14MbupWQoyjX2KXVFC7Cg
   docker-image-gdb-test: SqgEZnNpSoqvNxaY-P2OCA
   docker-image-image_builder: MWRymupRSheUkuqIQwF8TA
@@ -101,7 +100,6 @@ existing_tasks:
   docker-image-periodic-updates: cnxOSXWURD-bMiZM8_54JA
   docker-image-push-to-try: bGBpdccRTZWuPxLoBoqChw
   docker-image-sentry: Gb_QPGJ2S4SxgyNOgRtGAw
-  docker-image-snap-build-core22: eBGIUuVfT5CaJvXQA8LSQg
   docker-image-static-analysis-build: TFM3VDirShiEpmnz381zsQ
   docker-image-system-symbols-linux-scraper: P0Xx66cfRtW7q4E3I0lIDw
   docker-image-ubuntu1804-base: UiuWmjb7SMmTzWn1HreZ7g

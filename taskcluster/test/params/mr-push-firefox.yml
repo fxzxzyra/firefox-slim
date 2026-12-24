@@ -1315,7 +1315,6 @@ existing_tasks:
   docker-image-diffoscope: Bl0NV04sSSSea79GfUqy7Q
   docker-image-fetch: SI7eQzkeR_iigXzqBd4JJw
   docker-image-firefox-flatpak: O-5N4dCGTpO4-DBmaQ_G7Q
-  docker-image-firefox-snap: YmvNSMSfQWW3YG6x_Fcdbg
   docker-image-funsize-update-generator: YpyGQfXQQbGvpCIFyfWZ7A
   docker-image-gdb-test: SqgEZnNpSoqvNxaY-P2OCA
   docker-image-image_builder: OCRS9sC9SSeoQ96W91n8sQ
@@ -1325,7 +1324,6 @@ existing_tasks:
   docker-image-periodic-updates: cnxOSXWURD-bMiZM8_54JA
   docker-image-push-to-try: bHQzAdlOSQq3Y3JKwK9LnA
   docker-image-sentry: OW8LSMvLQc21Dflw6pID0g
-  docker-image-snap-build-core22: ahyHxdvPT-SXzcdiAtlkDw
   docker-image-static-analysis-build: TFM3VDirShiEpmnz381zsQ
   docker-image-system-symbols-linux-scraper: did3mu02Tr-ZWpzWWpxQng
   docker-image-ubuntu1804-base: KM44LhhoTReTOJNfJgSNBw
@@ -3596,7 +3594,6 @@ existing_tasks:
   release-partner-repack-repackage-signing-linux64-shippable-unitedinternet-gmx.es-es-ES: S01Z-y0nSEywBQKcUaI-Ng
   release-partner-repack-repackage-signing-linux64-shippable-unitedinternet-gmx.fr-en-US: UJXqkYb-QrqqQaqHJBiPKQ
   release-partner-repack-repackage-signing-linux64-shippable-unitedinternet-gmx.fr-fr: FX52oVCPQsuttl5DuCjHDQ
-  release-snap-repackage-firefox: dMztQQOXQgyMl0lcMtspcg
   release-source-checksums-signing-firefox-source/opt: QX7MjV25SOmLEzHytuC1jg
   release-source-firefox-source/opt: GXjGDG_uRWa2zOvhX3hNvw
   release-source-signing-firefox-source/opt: J7T-zOCdSESU38DoaC5wxQ

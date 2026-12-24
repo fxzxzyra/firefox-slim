@@ -409,16 +409,6 @@ jobs:
       when:
           - {hour: 0, minute: 00}
 
-    - name: snap-upstream
-      job:
-          type: decision-task
-          treeherder-symbol: snap-upstream
-          target-tasks-method: snap_upstream_tasks
-      run-on-projects:
-          - mozilla-central
-      when:
-          - {hour: 0, minute: 0}
-
     - name: os-integration
       job:
           type: decision-task

@@ -150,8 +150,6 @@ existing_tasks:
   docker-image-periodic-updates: JiU95bVGSGmM0xSHWxkxEQ
   docker-image-push-to-try: MJ7voSG4QVOHvQL6GxxN6g
   docker-image-sentry: X-dIJS-YTaG9IixPlFEH3w
-  docker-image-snap-build-core22: LLlcdT5gRJO5iAuxxDWTkg
-  docker-image-snap-build-core24: Ak5Cn4iqSQmsF7Er3YM_6w
   docker-image-static-analysis-build: SZ8BMoOjTcqUKGdiW4IoXA
   docker-image-system-symbols-linux-scraper: SnENbMY1RkelXQcO-tEtpQ
   docker-image-ubuntu1804-base: U2wQz4PIRXmnQ2ngASKY2w

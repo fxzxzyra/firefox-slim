@@ -178,8 +178,6 @@ existing_tasks:
   docker-image-periodic-updates: Bi79w1AvQZSUifL9TQ4JVQ
   docker-image-push-to-try: IoowjfsKS1KMGqbAwtJABQ
   docker-image-sentry: Q3hDrfioS9iUzWYZQlsq6w
-  docker-image-snap-build-core22: M_6VsSQXTRaVCUTWMMoBjA
-  docker-image-snap-build-core24: N3DXfRw2T1Wsmc3sYpnhXg
   docker-image-static-analysis-build: NnokF3TlQgilM9jeMPzRxw
   docker-image-system-symbols-linux-scraper: bAJW2K7tRt-jvrOz0nNFlg
   docker-image-ubuntu1804-base: agCK1liyT6uyR8aiS1EAKg
@@ -480,12 +478,6 @@ existing_tasks:
   shippable-l10n-signing-linux64-shippable-7/opt: e40zXBlnQiSdvgijDNMg4A
   shippable-l10n-signing-linux64-shippable-8/opt: Z0_nBB1JThavv0EiiRo-tQ
   shippable-l10n-signing-linux64-shippable-9/opt: Kg5JPbVUQnOHWFRSzD_DwA
-  snap-upstream-build-amd64-local/debug: e46SuKmaRpyUQhX_s53YOg
-  snap-upstream-build-amd64-local/opt: B5x-J6L_TaaaJIMmcRZlog
-  snap-upstream-build-arm64-local/debug: Ho4XEkbiSIqHa4UsyOgtGw
-  snap-upstream-build-arm64-local/opt: JVYAQn8pTkyQZECc6HDRdg
-  snap-upstream-build-armhf-local/debug: SJMia4MiSH6KbQ8ruZhfyA
-  snap-upstream-build-armhf-local/opt: ZMIepzG-TJeugQWfVwUyPw
   source-test-android-lint-android-components: YXkR9dw0QFmGVtkh8i6-ag
   source-test-android-lint-fenix: P-1ul2tAQ4eqyP9Wg3-Y_A
   source-test-android-lint-focus: Be6rQ5M8QSmgAB9UkoG3Kw
