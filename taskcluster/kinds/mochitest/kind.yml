@@ -85,7 +85,6 @@ tasks:
         loopback-video: true
         virtualization: virtual
         variants:
-            - aab+no-fission
             - conditioned_profile
             - xorigin
             - no-fission
@@ -93,8 +92,6 @@ tasks:
             - headless
             - http3
             - http2
-            - geckoview-fission-isolate-high-value
-            - geckoview-isolated-process
             - inc-origin-init
         run-on-projects:
             by-variant:
@@ -117,8 +114,6 @@ tasks:
                         windows11-64-24h2(-shippable)?(-qr)?/.*: ['trunk']
                         linux.*64-ccov/opt: ['mozilla-central']
                         default: []
-                aab+no-fission:
-                    []
                 standalone:
                     by-test-platform:
                         linux.*-64-shippable/opt: ['mozilla-central']
@@ -147,10 +142,6 @@ tasks:
                     by-test-platform:
                         linux2404-64/debug: built-projects
                         default: []
-                geckoview-fission-isolate-high-value:
-                    []
-                geckoview-isolated-process:
-                    []
                 inc-origin-init: []
                 default:
                     by-test-platform:
@@ -627,7 +618,6 @@ tasks:
         instance-size: default
         allow-software-gl-layers: false
 
-
     mochitest-plain-gpu:
         description: "Mochitest plain GPU run"
         suite:
@@ -643,7 +633,6 @@ tasks:
             - no-fission
             - webrender-sw+no-fission
             - webrender-sw
-            - geckoview-isolated-process
         run-on-projects:
             by-variant:
                 webrender-sw+no-fission:
@@ -663,8 +652,6 @@ tasks:
                         .*-wayland.*: []
                         linux.*: ['mozilla-central']  # linux opt/debug/asan
                         default: []
-                geckoview-isolated-process:
-                    []
                 default: built-projects
         virtualization: virtual-with-gpu
         tier:
@@ -726,19 +713,12 @@ tasks:
                 linux.*64-tsan/opt: 7200
                 default: 5400
         variants:
-            - media-gpu
             - no-fission
             - no-gpu-process
             - webrender-sw+no-fission
             - webrender-sw
-            - geckoview-isolated-process
-            - geckoview-java-media
         run-on-projects:
             by-variant:
-                geckoview-isolated-process:
-                    []
-                geckoview-java-media:
-                    []
                 webrender-sw+no-fission:
                     by-test-platform:
                         .*hw-ref.*: []
@@ -758,11 +738,6 @@ tasks:
                         linux2404-64-shippable/opt: ['mozilla-central']
                         linux2404-64-asan/opt: ['mozilla-central']
                         default: []
-                media-gpu:
-                    by-test-platform:
-                        windows11.*hw-ref.*: ['autoland', 'mozilla-central', 'mozilla-beta']
-                        macosx.*64(-shippable)?(-qr)?/.*: ['autoland', 'mozilla-central', 'mozilla-beta']
-                        default: []
                 default:
                     by-test-platform:
                         .*hw-ref.*: []
@@ -777,16 +752,13 @@ tasks:
         loopback-video: true
         chunks: dynamic
         default-chunks:
-            by-variant:
-                media-gpu: 1
-                default:
-                    by-test-platform:
-                        macosx.*/opt: 1
-                        windows11-64-24h2-asan/opt: 2
-                        windows11-.*/opt: 1
-                        linux.*/debug: 3
-                        linux.*64-tsan/opt: 5
-                        default: 2
+            by-test-platform:
+                macosx.*/opt: 1
+                windows11-64-24h2-asan/opt: 2
+                windows11-.*/opt: 1
+                linux.*/debug: 3
+                linux.*64-tsan/opt: 5
+                default: 2
         mozharness:
             mochitest-flavor: plain
             chunked:
@@ -811,14 +783,11 @@ tasks:
                         .*-ccov.*: 2
                         default: default
         worker-type:
-            by-variant:
-                media-gpu: default
-                default:
-                    by-test-platform:
-                        windows11.*-asan/.*: win11-64-25h2-large
-                        windows11.*aarch64.*/.*: win11-a64-25h2
-                        windows11.*/.*: win11-64-25h2
-                        default: default
+            by-test-platform:
+                windows11.*-asan/.*: win11-64-25h2-large
+                windows11.*aarch64.*/.*: win11-a64-25h2
+                windows11.*/.*: win11-64-25h2
+                default: default
 
     mochitest-valgrind:
         description: "Mochitest plain Valgrind run"

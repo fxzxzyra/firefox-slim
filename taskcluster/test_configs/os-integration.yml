@@ -43,12 +43,6 @@
       - no-fission
       - xorigin
 
-# android isolated-process
-- kind: test
-  test_platform: android-em.*/debug
-  unittest_suite: xpcshell
-  unittest_variant: geckoview-isolated-process
-
 # linux wayland
 - kind: *unittest-kinds
   test_platform:

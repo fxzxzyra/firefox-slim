@@ -93,14 +93,6 @@ def _run_task_arguments(command):
     return arguments
 
 
-def _compute_geckoview_version(app_version, moz_build_date):
-    """Geckoview version string that matches geckoview gradle configuration"""
-    # Must be synchronized with /mobile/android/geckoview/build.gradle computeVersionCode(...)
-    version_without_milestone = re.sub(r"a[0-9]", "", app_version, 1)
-    parts = version_without_milestone.split(".")
-    return f"{parts[0]}.{parts[1]}.{moz_build_date}"
-
-
 class TreeherderSchema(Schema, kw_only=True):
     # either a bare symbol, or "grp(sym)".
     symbol: Optional[str] = None
@@ -132,8 +124,6 @@ class IndexSchema(Schema, kw_only=True):
         "l10n",
         "shippable",
         "shippable-l10n",
-        "android-shippable",
-        "android-shippable-with-multi-l10n",
         "shippable-with-multi-l10n",
     ] = "generic"
     # The rank that the task will receive in the TaskCluster
@@ -294,10 +284,6 @@ V2_L10N_TEMPLATES = [
     "index.{trust-domain}.v2.{project}{head_ref}.pushlog-id.{pushlog_id}.{product}-l10n.{job-name}.{locale}",
     "index.{trust-domain}.v2.{project}{head_ref}.latest.{product}-l10n.{job-name}.{locale}",
 ]
-
-# This index is specifically for builds that include geckoview releases,
-# so we can hard-code the project to "geckoview"
-V2_GECKOVIEW_RELEASE = "index.{trust-domain}.v2.{project}{head_ref}.geckoview-version.{geckoview-version}.{product}.{job-name}"  # noqa - too long
 
 # the roots of the treeherder routes
 TREEHERDER_ROUTE_ROOT = "tc-treeherder"
@@ -1095,53 +1081,6 @@ def build_beetmover_push_to_release_payload(config, task, task_def):
     }
 
 
-class BeetmoverMavenReleasePropertiesSchema(
-    Schema, forbid_unknown_fields=False, kw_only=True
-):
-    app_name: str
-    app_version: str
-    branch: str
-    build_id: str
-    artifact_id: str
-    hash_type: str
-    platform: str
-
-
-class BeetmoverMavenArtifactSchema(
-    msgspec.Struct, kw_only=True, rename="camel", forbid_unknown_fields=True
-):
-    task_id: taskref_or_string_msgspec
-    task_type: str
-    paths: list[str]
-    zip_extract: Optional[bool] = None
-
-
-class BeetmoverMavenSchema(Schema, forbid_unknown_fields=False, kw_only=True):
-    max_run_time: Optional[int] = None
-    release_properties: BeetmoverMavenReleasePropertiesSchema
-    upstream_artifacts: list[BeetmoverMavenArtifactSchema]
-    artifact_map: Optional[object] = None
-
-
-@payload_builder("beetmover-maven", schema=BeetmoverMavenSchema)
-def build_beetmover_maven_payload(config, task, task_def):
-    build_beetmover_payload(config, task, task_def)
-
-    task_def["payload"]["artifact_id"] = task["worker"]["release-properties"][
-        "artifact-id"
-    ]
-    if task["worker"].get("artifact-map"):
-        task_def["payload"]["artifactMap"] = task["worker"]["artifact-map"]
-
-    task_def["payload"]["version"] = _compute_geckoview_version(
-        task["worker"]["release-properties"]["app-version"],
-        task["worker"]["release-properties"]["build-id"],
-    )
-
-    del task_def["payload"]["releaseProperties"]["hashType"]
-    del task_def["payload"]["releaseProperties"]["platform"]
-
-
 class _UpstreamArtifactSchema(
     msgspec.Struct, kw_only=True, rename="camel", forbid_unknown_fields=True
 ):
@@ -1902,42 +1841,6 @@ def add_shippable_l10n_index_routes(config, task, force_locale=None):
     for locale in locales:
         for tpl in V2_SHIPPABLE_L10N_TEMPLATES:
             routes.append(tpl.format(locale=locale, **subs))
-
-    return task
-
-
-def add_geckoview_index_routes(config, task):
-    index = task.get("index")
-    routes = task.setdefault("routes", [])
-    geckoview_version = _compute_geckoview_version(
-        config.params["app_version"], config.params["moz_build_date"]
-    )
-
-    subs = {
-        "geckoview-version": geckoview_version,
-        "head_ref": get_head_ref_index(config),
-        "job-name": index["job-name"],
-        "product": index["product"],
-        "project": get_project_alias(config),
-        "trust-domain": config.graph_config["trust-domain"],
-    }
-    routes.append(V2_GECKOVIEW_RELEASE.format(**subs))
-
-    return task
-
-
-@index_builder("android-shippable")
-def add_android_shippable_index_routes(config, task):
-    task = add_shippable_index_routes(config, task)
-    task = add_geckoview_index_routes(config, task)
-
-    return task
-
-
-@index_builder("android-shippable-with-multi-l10n")
-def add_android_shippable_multi_index_routes(config, task):
-    task = add_shippable_multi_index_routes(config, task)
-    task = add_geckoview_index_routes(config, task)
 
     return task
 

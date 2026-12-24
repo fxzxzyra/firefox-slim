@@ -66,32 +66,6 @@ a11y-checks:
             extra-options:
                 - "--enable-a11y-checks"
 
-aab:
-    description: "{description} with aab test_runner"
-    component: "GeckoView::General"
-    expiration: "2027-03-01"
-    when: &gv_e10s_filter
-        $eval: '"android" in task["test-platform"]'
-    suffix: "aab"
-    # Need to add jdk but there isn't a good way to do that
-    # so we just replace the toolchain list
-    merge:
-        fetches:
-            toolchain:
-                by-test-platform:
-                    android-em-14.*:
-                        - android34-system-image-x86_64-linux
-                        - android34-avd-x86_64-linux
-                        - android-emulator-linux
-                        - linux64-minidump-stackwalk
-                        - linux64-fix-stacks
-                        - linux64-jdk
-                        - linux64-hostutils
-                        - linux64-samply
-                        - profiler-node-tools
-    replace:
-        target: "geckoview-test_runner.aab"
-
 standalone:
     description: "{description} with browser restart after each test to identify test dependencies"
     component: "Testing::General"
@@ -107,78 +81,6 @@ standalone:
             extra-options:
                 - "--restart-between-tests"
 
-geckoview-fission-isolate-high-value:
-    description: "{description} with fission enabled and isolation strategy isolateHighValue"
-    component: "GeckoView::General"
-    expiration: "2027-03-01"
-    when:
-        <<: *gv_e10s_filter
-    suffix: "fis-hv"
-    mozinfo: "fission-high-value"
-    merge:
-        mozharness:
-            extra-options:
-                - "--setpref=fission.webContentIsolationStrategy=2"
-
-geckoview-isolated-process:
-    description: "{description} with content service isolated process"
-    component: "GeckoView::General"
-    expiration: "2027-03-01"
-    when:
-        <<: *gv_e10s_filter
-    suffix: "isolated"
-    treeherder-suffix: "iso"
-    mozinfo: "isolated_process"
-    merge:
-        mozharness:
-            extra-options:
-                - "--enable-isolated-process"
-                # The Java MediaCodec decoders are unavailable in an isolated process,
-                # so decode and encode with the MediaCodec NDK via ffmpeg in the GPU
-                # process, or in RDD if the GPU process is disabled.
-                - "--setpref=media.android-media-codec.enabled=false"
-                - "--setpref=media.android-media-codec.preferred=false"
-                - "--setpref=media.ffmpeg.encoder.enabled=true"
-                - "--setpref=media.ffvpx-hw.enabled=true"
-                - "--setpref=media.gmp.android.isolated-process=true"
-                - "--setpref=media.gpu-process-decoder=true"
-                - "--setpref=media.gpu-process-encoder=true"
-                - "--setpref=media.rdd-ffvpx.enabled=true"
-                - "--setpref=media.rdd-opus.enabled=true"
-                - "--setpref=media.rdd-process.enabled=true"
-                - "--setpref=media.rdd-vorbis.enabled=true"
-                - "--setpref=media.rdd-vpx.enabled=true"
-                - "--setpref=media.rdd-wav.enabled=true"
-                - "--setpref=media.use-remote-encoder.video.platform=true"
-
-geckoview-java-media:
-    description: "{description} with the Java MediaCodec pipeline"
-    component: "Core::Audio/Video: Playback"
-    expiration: "2027-06-01"
-    when:
-        <<: *gv_e10s_filter
-    suffix: "java-media"
-    treeherder-suffix: "java"
-    merge:
-        mozharness:
-            extra-options:
-                # Nightly decodes and encodes with the MediaCodec NDK via ffmpeg in
-                # the RDD/GPU processes, but release still uses the Java MediaCodec
-                # pipeline. Restore the release values until the NDK path ships.
-                - "--setpref=media.android-media-codec.enabled=true"
-                - "--setpref=media.android-media-codec.preferred=true"
-                - "--setpref=media.ffmpeg.encoder.enabled=false"
-                - "--setpref=media.ffvpx-hw.enabled=false"
-                - "--setpref=media.gpu-process-decoder=false"
-                - "--setpref=media.gpu-process-encoder=false"
-                - "--setpref=media.rdd-ffvpx.enabled=false"
-                - "--setpref=media.rdd-opus.enabled=false"
-                - "--setpref=media.rdd-process.enabled=false"
-                - "--setpref=media.rdd-vorbis.enabled=false"
-                - "--setpref=media.rdd-vpx.enabled=false"
-                - "--setpref=media.rdd-wav.enabled=false"
-                - "--setpref=media.use-remote-encoder.video.platform=false"
-
 no-fission:
     description: "{description} without fission enabled"
     component: "Core::DOM: Content Processes"
@@ -186,26 +88,11 @@ no-fission:
     suffix: "nofis"
     mozinfo: "fission"
     when:
-        $eval: '
-                "linux" in task["test-platform"]
-                || "android" in task["test-platform"]
-                '
+        $eval: '"linux" in task["test-platform"]'
     merge:
         mozharness:
             extra-options:
                 - "--disable-fission"
-
-geckoview-zygote:
-    description: "{description} with app Zygote preloading enabled"
-    component: "GeckoView::General"
-    expiration: "2027-03-01"
-    suffix: "zygote"
-    when:
-        <<: *gv_e10s_filter
-    merge:
-        mozharness:
-            extra-options:
-                - "--enable-isolated-zygote-process"
 
 xorigin:
     description: "{description} with cross-origin"
@@ -230,10 +117,7 @@ conditioned_profile:
     mozinfo: "condprof"
     when:
         $eval: '
-                (
-                    "linux" in task["test-platform"]
-                    || "windows" in task["test-platform"]
-                ) && (
+                "linux" in task["test-platform"] && (
                     "opt" in task["test-platform"]
                     && !(
                         "asan" in task["test-platform"]
@@ -253,75 +137,6 @@ conditioned_profile:
             extra-options:
                 - "--conditioned-profile"
 
-# -
-# Webrender DComp variants for Win10
-
-webrender-dcomp-disabled:
-    description: "{description} with dcomp disabled"
-    component: "Core::Graphics: WebRender"
-    expiration: "2027-03-01"
-    suffix: "wr-dc0"
-    when:
-        $eval: '"windows1" in task["test-platform"]'
-    merge:
-        mozharness:
-            extra-options:
-                - "--setpref=gfx.webrender.dcomp-win.enabled=false"
-                - "--setpref=gfx.webrender.dcomp-video-overlay-win=false"
-                - "--setpref=gfx.webrender.dcomp-video-overlay-win.force-enabled=false"
-                - "--setpref=gfx.webrender.compositor=false"
-                - "--setpref=gfx.webrender.compositor.force-enabled=false"
-
-webrender-dcomp-present:  # Default variant ends up like this.
-    description: "{description} with dcomp present but not overlays"
-    component: "Core::Graphics: WebRender"
-    expiration: "2027-03-01"
-    suffix: "wr-dc1-p"
-    when:
-        $eval: '"windows1" in task["test-platform"]'
-    merge:
-        mozharness:
-            extra-options:
-                - "--setpref=gfx.webrender.dcomp-win.enabled=true"
-                - "--setpref=gfx.webrender.dcomp-video-overlay-win=false"
-                - "--setpref=gfx.webrender.dcomp-video-overlay-win.force-enabled=false"
-                - "--setpref=gfx.webrender.compositor=false"
-                - "--setpref=gfx.webrender.compositor.force-enabled=false"
-
-webrender-dcomp-overlays:
-    description: "{description} with dcomp overlays but not compositing"
-    component: "Core::Graphics: WebRender"
-    expiration: "2027-03-01"
-    suffix: "wr-dc2-o"
-    when:
-        $eval: '"windows1" in task["test-platform"]'
-    merge:
-        mozharness:
-            extra-options:
-                - "--setpref=gfx.webrender.dcomp-win.enabled=true"
-                - "--setpref=gfx.webrender.dcomp-video-overlay-win=true"
-                - "--setpref=gfx.webrender.dcomp-video-overlay-win.force-enabled=true"
-                - "--setpref=gfx.webrender.compositor=false"
-                - "--setpref=gfx.webrender.compositor.force-enabled=false"
-
-webrender-dcomp-compositing:
-    description: "{description} with dcomp compositing"
-    component: "Core::Graphics: WebRender"
-    expiration: "2027-03-01"
-    suffix: "wr-dc3-c"
-    when:
-        $eval: '"windows1" in task["test-platform"]'
-    merge:
-        mozharness:
-            extra-options:
-                - "--setpref=gfx.webrender.dcomp-win.enabled=true"
-                - "--setpref=gfx.webrender.dcomp-video-overlay-win=true"
-                - "--setpref=gfx.webrender.dcomp-video-overlay-win.force-enabled=true"
-                - "--setpref=gfx.webrender.compositor=true"
-                - "--setpref=gfx.webrender.compositor.force-enabled=true"
-
-# -
-
 webrender-sw:
     description: "{description} with software webrender enabled"
     component: "Core::Graphics: WebRender"
@@ -333,20 +148,6 @@ webrender-sw:
         mozharness:
             extra-options:
                 - "--setpref=gfx.webrender.software=true"
-
-# For EME wpts which need the Widevine CDM to verify the host, i.e. a signed
-# build. Suites using this variant should set mozharness.requires-signed-builds
-# for it. Tests disabled due to the signing issue can be enabled with the
-# vmpSigned run info property, which is set when the build has Widevine VMP
-# signatures.
-eme-signed:
-    description: "{description} with a signed build for EME wpt"
-    component: "Core::Audio/Video: Playback"
-    expiration: "never"
-    when:
-        $eval: '"shippable" in task["test-platform"] && ("windows1" in task["test-platform"] || "macosx1500-aarch64" in task["test-platform"])'
-    suffix: "emesigned"
-    mozinfo: "emesigned"
 
 # Use OpenH264 plugin built in CI and make it preferred over other codecs.
 openh264:
@@ -382,40 +183,6 @@ openh264:
                 - "--setpref=media.gmp.encoder.preferred=true"
                 - "--setpref=media.gmp.decoder.preferred=true"
 
-media-gpu:
-    description: "{description} for running media tests on the GPU worker"
-    component: "Core::Audio/Video: Playback"
-    expiration: "never"
-    suffix: "mda-gpu"
-    mozinfo: "mda_gpu"
-    when:
-        $eval: '
-                    (
-                        "windows" in task["test-platform"]
-                        && "hw" in task["test-platform"]
-                    )
-                    ||
-                    (
-                        "macosx" in task["test-platform"]
-                        && !("vms" in task["test-platform"])
-                    )
-                    ||
-                    (
-                        "android" in task["test-platform"]
-                        && "hw" in task["test-platform"]
-                    )
-                '
-    merge:
-        worker:
-            env:
-                MOZHARNESS_TEST_TAG:
-                    - "media-gpu"
-                USE_HARDWARE: "1"
-        virtualization: virtual-with-gpu
-        mozharness:
-            extra-options:
-                - "--setpref=media.hardware-video-decoding.force-enabled=true"
-
 no-gpu-process:
     description: "{description} without a dedicated GPU process"
     component: "Core::Graphics"
@@ -423,12 +190,7 @@ no-gpu-process:
     suffix: "nogpu"
     mozinfo: "nogpu"
     when:
-        $eval: '
-                    "windows" in task["test-platform"]
-                    || "android" in task["test-platform"]
-                    || "linux" in task["test-platform"]
-                    || "macosx" in task["test-platform"]
-                '
+        $eval: '"linux" in task["test-platform"]'
     replace:
         virtualization: virtual
 
@@ -498,18 +260,6 @@ draw-snapshot:
         mozharness:
             extra-options:
                 - "--setpref=reftest.use-draw-snapshot=true"
-
-native-printer:
-    description: "{description} through the system PDF printer"
-    component: "Core::Printing: Output"
-    suffix: "np"
-    expiration: "never"
-    when:
-        $eval: '"windows" in task["test-platform"]'
-    merge:
-        mozharness:
-            extra-options:
-                - "--setpref=remote.print.printer_name=\"Microsoft Print to PDF\""
 
 async-event-dispatching:
     description: "{description} with async widget event dispatching"

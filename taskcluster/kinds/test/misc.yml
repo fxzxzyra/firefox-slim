@@ -34,7 +34,6 @@ test-verify:
     allow-software-gl-layers: false
     variants:
         - no-fission
-        - geckoview-isolated-process+no-fission
     run-on-projects:
         by-variant:
             no-fission:
@@ -46,8 +45,6 @@ test-verify:
                     .*-wayland.*: []
                     # do not run on mozilla-central, beta or release: usually just confirms earlier results
                     default: []
-            geckoview-isolated-process+no-fission:
-                []
             default:
                 by-test-platform:
                     # do not run on ccov or asan or shippable or wayland

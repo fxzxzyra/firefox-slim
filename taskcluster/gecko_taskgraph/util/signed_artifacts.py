@@ -7,8 +7,6 @@ Defines artifacts to sign before repackage.
 
 from taskgraph.util.taskcluster import get_artifact_path
 
-from gecko_taskgraph.util.declarative_artifacts import get_geckoview_upstream_artifacts
-
 LANGPACK_SIGN_PLATFORMS = {  # set
     "linux64",
     "linux64-shippable",
@@ -43,13 +41,6 @@ def generate_specifications_of_artifacts_to_sign(
         artifacts_specifications = [
             {
                 "artifacts": [get_artifact_path(job, "source.tar.xz")],
-                "formats": ["gcp_prod_autograph_gpg"],
-            }
-        ]
-    elif "android" in build_platform:
-        artifacts_specifications = [
-            {
-                "artifacts": get_geckoview_artifacts_to_sign(config, job),
                 "formats": ["gcp_prod_autograph_gpg"],
             }
         ]
@@ -167,15 +158,3 @@ def _strip_widevine_for_partners(artifacts_specifications):
             spec["formats"].remove("gcp_prod_autograph_widevine")
 
     return artifacts_specifications
-
-
-def get_geckoview_artifacts_to_sign(config, job):
-    upstream_artifacts = []
-    for package in job["attributes"]["maven_packages"]:
-        upstream_artifacts += get_geckoview_upstream_artifacts(config, job, package)
-    return [
-        path
-        for upstream_artifact in upstream_artifacts
-        for path in upstream_artifact["paths"]
-        if not path.endswith(".md5") and not path.endswith(".sha1")
-    ]

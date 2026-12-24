@@ -42,7 +42,6 @@ xpcshell:
     variants:
         - conditioned_profile
         - no-fission
-        - geckoview-isolated-process
         - inc-origin-init
         - privatebrowsing
     instance-size:
@@ -66,8 +65,6 @@ xpcshell:
                 by-test-platform:
                     linux2404-64.*: ['mozilla-central']
                     default: []
-            geckoview-isolated-process:
-                []
             inc-origin-init: []
             privatebrowsing: []
             default:
@@ -113,7 +110,6 @@ xpcshell:
                 by-test-platform:
                     linux.*: 2
                     default: default
-            geckoview-isolated-process: 2
             default:
                 by-test-platform:
                     windows.*-asan.*: 3

@@ -470,10 +470,6 @@ This deliberately excludes builds that are implemented using the artifact build
 machinery, but are not primarily intended to short-circuit build time. In
 particular the Windows aarch64 builds are not marked this way.
 
-## maven_packages
-
-List of maven packages produced by the build.
-
 ## supports-artifact-builds
 
 If false, the task requires a compiled build and will not work with artifact builds.
@@ -512,10 +508,6 @@ For android-components builds, the complete gradle name of the component.
 ## apks
 
 For android apk build tasks, the list of apk artifact names.
-
-## aab
-
-For android aab build tasks, the aab artifact names.
 
 ## release-type
 
