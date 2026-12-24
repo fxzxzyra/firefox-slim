@@ -32,6 +32,7 @@ self.addEventListener("message", async function (event) {
     const command_buffer = encoder.finish();
 
     device.queue.submit([command_buffer]);
+    await device.queue.onSubmittedWorkDone();
     self.postMessage([
       {
         value: command_buffer !== undefined,

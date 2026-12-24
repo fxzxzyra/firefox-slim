@@ -30,8 +30,6 @@ class nsPrinterListBase : public nsIPrinterList {
   NS_IMETHOD GetFallbackPaperList(JSContext*, Promise**) final;
 
   struct PrinterInfo {
-    // Both windows and CUPS: The name of the printer.
-    nsString mName;
     // CUPS only: Handle to owned cups_dest_t.
     void* mCupsHandle = nullptr;
     // UI sort hint: true means the print UI sorts this printer below those
@@ -61,13 +59,6 @@ class nsPrinterListBase : public nsIPrinterList {
   // returned printer info for a printer of the given name, but we expect
   // backends to have more efficient methods of implementing this.
   virtual mozilla::Maybe<PrinterInfo> PrinterByName(nsString aName) const = 0;
-
-  // Same as NamedPrinter, but uses the system name.
-  // Depending on whether or not there is a more efficient way to address the
-  // printer for a given backend, this may or may not be equivalent to
-  // NamedPrinter.
-  virtual mozilla::Maybe<PrinterInfo> PrinterBySystemName(
-      nsString aName) const = 0;
 
   // This is implemented separately from the IDL interface version so that it
   // can be made const, which allows it to be used while resolving promises.

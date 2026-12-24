@@ -102,10 +102,6 @@ bool CubebLatencyPrefSet();
 void GetCurrentBackend(nsAString& aBackend);
 cubeb_stream_prefs GetDefaultStreamPrefs(cubeb_device_type aType);
 char* GetForcedOutputDevice();
-// No-op on all platforms but Android, where it tells the device's AudioManager
-// to switch to "communication mode", which might change audio routing,
-// bluetooth communication type, etc.
-void SetInCommunication(bool aInCommunication);
 // Returns true if the output streams should be routed like a stream containing
 // voice data, and not generic audio. This can influence audio processing and
 // device selection.

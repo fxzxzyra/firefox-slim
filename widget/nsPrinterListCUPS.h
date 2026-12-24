@@ -20,8 +20,6 @@ class nsPrinterListCUPS final : public nsPrinterListBase {
   nsTArray<PrinterInfo> Printers() const final;
   RefPtr<nsIPrinter> CreatePrinter(PrinterInfo) const final;
   mozilla::Maybe<PrinterInfo> PrinterByName(nsString aPrinterName) const final;
-  mozilla::Maybe<PrinterInfo> PrinterBySystemName(
-      nsString aPrinterName) const final;
   nsresult SystemDefaultPrinterName(nsAString&) const final;
 
  private:

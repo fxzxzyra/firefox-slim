@@ -10,7 +10,6 @@
 #include "ExternalTexture.h"
 #include "mozilla/ScopeExit.h"
 #include "mozilla/dom/WebGPUBinding.h"
-#include "mozilla/gfx/FileHandleWrapper.h"
 #include "mozilla/gfx/Logging.h"
 #include "mozilla/gfx/gfxVars.h"
 #include "mozilla/layers/ImageDataSerializer.h"
@@ -168,12 +167,6 @@ extern void wgpu_server_dealloc_buffer_shmem(WGPUWebGPUParentPtr aParent,
   parent->DeallocBufferShmem(aId);
 }
 
-extern void wgpu_server_pre_device_drop(WGPUWebGPUParentPtr aParent,
-                                        WGPUDeviceId aId) {
-  auto* parent = static_cast<WebGPUParent*>(aParent);
-  parent->PreDeviceDrop(aId);
-}
-
 extern void wgpu_server_set_buffer_map_data(
     WGPUWebGPUParentPtr aParent, WGPUDeviceId aDeviceId, WGPUBufferId aBufferId,
     bool aHasMapFlags, uint64_t aMappedOffset, uint64_t aMappedSize,
@@ -205,16 +198,11 @@ extern void wgpu_parent_queue_submit(
     WGPUWebGPUParentPtr aParent, WGPUQueueId aQueueId,
     const WGPUCommandBufferId* aCommandBufferIds,
     uintptr_t aCommandBufferIdsLength, const WGPUTextureId* aTextureIds,
-    uintptr_t aTextureIdsLength,
-    const WGPUExternalTextureSourceId* aExternalTextureSourceIds,
-    uintptr_t aExternalTextureSourceIdsLength) {
+    uintptr_t aTextureIdsLength) {
   auto* parent = static_cast<WebGPUParent*>(aParent);
   auto command_buffers = Span(aCommandBufferIds, aCommandBufferIdsLength);
   auto textures = Span(aTextureIds, aTextureIdsLength);
-  auto externalTextureSources =
-      Span(aExternalTextureSourceIds, aExternalTextureSourceIdsLength);
-  parent->QueueSubmit(aQueueId, command_buffers, textures,
-                      externalTextureSources);
+  parent->QueueSubmit(aQueueId, command_buffers, textures);
 }
 
 extern void wgpu_parent_create_swap_chain(
@@ -256,13 +244,6 @@ extern void wgpu_parent_swap_chain_drop(
   auto* parent = static_cast<WebGPUParent*>(aParent);
   auto owner = layers::RemoteTextureOwnerId{aRemoteTextureOwnerId};
   parent->SwapChainDrop(owner, aTxnType, aTxnId);
-}
-
-
-extern void wgpu_parent_post_request_device(WGPUWebGPUParentPtr aParent,
-                                            WGPUDeviceId aDeviceId) {
-  auto* parent = static_cast<WebGPUParent*>(aParent);
-  parent->PostAdapterRequestDevice(aDeviceId);
 }
 
 extern ffi::WGPUBufferMapClosure wgpu_parent_build_buffer_map_closure(
@@ -390,16 +371,6 @@ WebGPUParent::~WebGPUParent() = default;
 
 void WebGPUParent::MaintainDevices() {
   ffi::wgpu_server_poll_all_devices(mContext.get(), false);
-}
-
-void WebGPUParent::PostAdapterRequestDevice(RawId aDeviceId) {
-}
-
-void WebGPUParent::PreDeviceDrop(RawId aDeviceId) {
-  auto it = mDeviceFenceHandles.find(aDeviceId);
-  if (it != mDeviceFenceHandles.end()) {
-    mDeviceFenceHandles.erase(it);
-  }
 }
 
 WebGPUParent::BufferMapData* WebGPUParent::GetBufferMapData(RawId aBufferId) {
@@ -600,23 +571,7 @@ void WebGPUParent::DropExternalTextureSource(RawId aSourceId) {
 
 void WebGPUParent::QueueSubmit(RawId aQueueId,
                                Span<const RawId> aCommandBuffers,
-                               Span<const RawId> aTextureIds,
-                               Span<const RawId> aExternalTextureSourceIds) {
-  for (const auto& sourceId : aExternalTextureSourceIds) {
-    auto it = mExternalTextureSources.find(sourceId);
-    if (it != mExternalTextureSources.end()) {
-      auto& source = it->second;
-      if (!source.OnBeforeQueueSubmit(this, aQueueId)) {
-        // If the above call failed we cannot submit the command buffers, as
-        // it would be invalid to read from the external textures.
-        return;
-      }
-    }
-  }
-
-  // Must come after the bail-out above: the semaphores created here are
-  // registered as pending signals on the queue, and only
-  // wgpu_server_queue_submit() disposes of them.
+                               Span<const RawId> aTextureIds) {
   nsTArray<ffi::WGPUVkSemaphoreHandle> signalSemaphores;
   for (const auto& textureId : aTextureIds) {
     auto it = mSharedTextures.find(textureId);
@@ -1081,15 +1036,6 @@ void WebGPUParent::PostSharedTexture(
     recycledTexture->CleanForRecycling();
     data->mRecycledSharedTextures.push_back(recycledTexture);
   }
-}
-
-RefPtr<gfx::FileHandleWrapper> WebGPUParent::GetDeviceFenceHandle(
-    const RawId aDeviceId) {
-  auto it = mDeviceFenceHandles.find(aDeviceId);
-  if (it == mDeviceFenceHandles.end()) {
-    return nullptr;
-  }
-  return it->second;
 }
 
 void WebGPUParent::SwapChainPresent(

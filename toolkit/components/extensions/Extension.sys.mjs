@@ -47,7 +47,6 @@ const lazy = XPCOMUtils.declareLazy({
     "resource://gre/modules/ExtensionProcessScript.sys.mjs",
   ExtensionScriptingStore:
     "resource://gre/modules/ExtensionScriptingStore.sys.mjs",
-  ExtensionStorage: "resource://gre/modules/ExtensionStorage.sys.mjs",
   ExtensionStorageIDB: "resource://gre/modules/ExtensionStorageIDB.sys.mjs",
   ExtensionUserScripts: "resource://gre/modules/ExtensionUserScripts.sys.mjs",
   ExtensionTelemetry: "resource://gre/modules/ExtensionTelemetry.sys.mjs",
@@ -579,12 +578,6 @@ var ExtensionAddonObserver = {
     );
 
     if (!Services.prefs.getBoolPref(LEAVE_STORAGE_PREF, false)) {
-      // Clear browser.storage.local backends.
-      addShutdownBlocker(
-        `Clear Extension Storage ${addonId} (File Backend)`,
-        lazy.ExtensionStorage.clear(addonId, { shouldNotifyListeners: false })
-      );
-
       // Clear browser.storage.sync rust-based backend.
       // (storage.sync clearOnUninstall will resolve and log an error on the
       // browser console in case of unexpected failures).
@@ -603,8 +596,6 @@ var ExtensionAddonObserver = {
           userContextId: WEBEXT_STORAGE_USER_CONTEXT_ID,
         });
       Services.qms.clearStoragesForPrincipal(storagePrincipal);
-
-      lazy.ExtensionStorageIDB.clearMigratedExtensionPref(addonId);
 
       // If LSNG is not enabled, we need to clear localStorage explicitly using
       // the old API.
@@ -4227,30 +4218,11 @@ export class Extension extends ExtensionData {
 
       this.updatePermissions(this.startupReason);
 
-      // Select the storage.local backend if it is already known,
-      // and start the data migration if needed.
       if (this.hasPermission("storage")) {
-        if (!lazy.ExtensionStorageIDB.isBackendEnabled) {
-          this.setSharedData("storageIDBBackend", false);
-        } else if (lazy.ExtensionStorageIDB.isMigratedExtension(this)) {
-          this.setSharedData("storageIDBBackend", true);
-          this.setSharedData(
-            "storageIDBPrincipal",
-            lazy.ExtensionStorageIDB.getStoragePrincipal(this)
-          );
-        } else if (
-          this.startupReason === "ADDON_INSTALL" &&
-          !Services.prefs.getBoolPref(LEAVE_STORAGE_PREF, false)
-        ) {
-          // If the extension has been just installed, set it as migrated,
-          // because there will not be any data to migrate.
-          lazy.ExtensionStorageIDB.setMigratedExtensionPref(this, true);
-          this.setSharedData("storageIDBBackend", true);
-          this.setSharedData(
-            "storageIDBPrincipal",
-            lazy.ExtensionStorageIDB.getStoragePrincipal(this)
-          );
-        }
+        this.setSharedData(
+          "storageIDBPrincipal",
+          lazy.ExtensionStorageIDB.getStoragePrincipal(this)
+        );
       }
 
       // Initialize DNR for the extension, only if the extension
@@ -4481,23 +4453,6 @@ export class Extension extends ExtensionData {
 
     if (!this.policy) {
       return;
-    }
-
-    if (
-      this.hasPermission("storage") &&
-      lazy.ExtensionStorageIDB.selectedBackendPromises.has(this)
-    ) {
-      this.state = "Shutdown: Storage";
-
-      // Wait the data migration to complete.
-      try {
-        await lazy.ExtensionStorageIDB.selectedBackendPromises.get(this);
-      } catch (err) {
-        Cu.reportError(
-          `Error while waiting for extension data migration on shutdown: ${this.policy.debugName} - ${err.message}::${err.stack}`
-        );
-      }
-      this.state = "Shutdown: Storage complete";
     }
 
     if (this.rootURI instanceof Ci.nsIJARURI) {

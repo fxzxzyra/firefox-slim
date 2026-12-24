@@ -99,19 +99,13 @@ nsPrinterCUPS::GetName(nsAString& aName) {
 
 NS_IMETHODIMP
 nsPrinterCUPS::GetSystemName(nsAString& aName) {
-  PrinterInfoLock lock = mPrinterInfoMutex.Lock();
-  CopyUTF8toUTF16(MakeStringSpan(lock->mPrinter->name), aName);
+  GetPrinterName(aName);
   return NS_OK;
 }
 
 void nsPrinterCUPS::GetPrinterName(nsAString& aName) const {
-  if (mDisplayName.IsEmpty()) {
-    aName.Truncate();
-    PrinterInfoLock lock = mPrinterInfoMutex.Lock();
-    CopyUTF8toUTF16(MakeStringSpan(lock->mPrinter->name), aName);
-  } else {
-    aName = mDisplayName;
-  }
+  PrinterInfoLock lock = mPrinterInfoMutex.Lock();
+  CopyUTF8toUTF16(MakeStringSpan(lock->mPrinter->name), aName);
 }
 
 const char* nsPrinterCUPS::LocalizeMediaName(http_t& aConnection,

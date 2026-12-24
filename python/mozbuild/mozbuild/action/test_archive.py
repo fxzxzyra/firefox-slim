@@ -39,20 +39,16 @@ TEST_HARNESS_BINS = [
     "ZeroRttAcceptServer",
     "SmokeDMD",
     "certutil",
-    "crashinject",
     "geckodriver",
     "http3server",
-    "minidumpwriter",
     "pk12util",
-    "screenshot",
     "screentopng",
     "ssltunnel",
-    "test_stub_installer",
     "xpcshell",
     "plugin-container",
 ]
 
-TEST_HARNESS_DLLS = ["crashinjectdll", "mozglue", "msvcp*", "vcruntime*"]
+TEST_HARNESS_DLLS = ["mozglue"]
 
 TRAIN_HOP_DLLS = [
     "xul",

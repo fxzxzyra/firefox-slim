@@ -10,17 +10,11 @@ https_first_disabled = true
 
 ["browser_clearReports.js"]
 
-["browser_cpu_microcode.js"]
-run-if = [
-  "os == 'win'",
-]
-reason = "Windows-specific crash annotation"
-
 ["browser_required_annotations.js"]
 
 ["browser_sandbox_crash.js"]
 run-if = [
-  "os == 'linux' && !release_or_beta", # Linux-specific crash type, release/beta builds do not crash on sandbox violations
+  "!release_or_beta", # Linux-specific crash type, release/beta builds do not crash on sandbox violations
 ]
 skip-if = [
   "ccov", # Bug 2057896: ccov builds use --disable-sandbox

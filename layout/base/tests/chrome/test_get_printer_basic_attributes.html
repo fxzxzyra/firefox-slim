@@ -17,6 +17,11 @@ async function run() {
     let printers = await printerList.printers;
     for (let printer of printers) {
       printer.QueryInterface(Ci.nsIPrinter);
+      is(printer.name, printer.systemName, "CUPS uses the system name for display");
+      const byName = await printerList.getPrinterByName(printer.name);
+      const bySystemName = await printerList.getPrinterBySystemName(printer.systemName);
+      is(byName.systemName, printer.systemName, "Name lookup returns the enumerated printer");
+      is(bySystemName.name, printer.name, "System name lookup returns the enumerated printer");
       info(`Listing basic attributes for ${printer.name}:`);
       let [supportsDuplex, supportsColor] = await Promise.all([printer.supportsDuplex, printer.supportsColor]);
       info(`* supportsDuplex: ${supportsDuplex}`);
@@ -24,6 +29,16 @@ async function run() {
       is(typeof printer.sortAfterLocal, "boolean",
          "sortAfterLocal is a boolean");
       info(`* sortAfterLocal: ${printer.sortAfterLocal}`);
+    }
+
+    const missingName = "nonexistent-" + crypto.randomUUID();
+    for (const lookup of ["getPrinterByName", "getPrinterBySystemName"]) {
+      try {
+        await printerList[lookup](missingName);
+        ok(false, `${lookup} should reject an unknown printer`);
+      } catch (error) {
+        is(error.name, "NotFoundError", `${lookup} rejects an unknown printer`);
+      }
     }
 
     ok(true, "Retrieved printer basic attributes successfully.");

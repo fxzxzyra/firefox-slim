@@ -87,11 +87,7 @@ AudioEncoderConfigInternal::AudioEncoderConfigInternal(
       // If no value is specificied, the default value is platform-specific:
       // User Agents SHOULD set a default of 5 for mobile platforms, and a
       // default of 9 for all other platforms.
-      if (IsOnAndroid()) {
-        specific.mComplexity = 5;
-      } else {
-        specific.mComplexity = 9;
-      }
+      specific.mComplexity = 9;
     }
     specific.mApplication = OpusSpecific::Application::Unspecified;
     specific.mFrameDuration = aConfig.mOpus.Value().mFrameDuration;
@@ -134,13 +130,9 @@ static void CloneConfiguration(RootedDictionary<AudioEncoderConfig>& aDest,
   }
   if (aConfig.mOpus.WasPassed()) {
     aDest.mOpus.Construct(aConfig.mOpus.Value());
-    // Handle the default value manually since it's different on mobile
+    // Include the default complexity in the cloned configuration.
     if (!aConfig.mOpus.Value().mComplexity.WasPassed()) {
-      if (IsOnAndroid()) {
-        aDest.mOpus.Value().mComplexity.Construct(5);
-      } else {
-        aDest.mOpus.Value().mComplexity.Construct(9);
-      }
+      aDest.mOpus.Value().mComplexity.Construct(9);
     }
   }
   aDest.mBitrateMode = aConfig.mBitrateMode;
@@ -154,10 +146,6 @@ static bool IsAudioEncodeSupported(const nsAString& aCodec) {
 
 static bool CanEncode(const RefPtr<AudioEncoderConfigInternal>& aConfig,
                       nsCString& aErrorMessage) {
-  // TODO: Enable WebCodecs on Android (Bug 1840508)
-  if (IsOnAndroid()) {
-    return false;
-  }
   if (!IsAudioEncodeSupported(aConfig->mCodec)) {
     return false;
   }

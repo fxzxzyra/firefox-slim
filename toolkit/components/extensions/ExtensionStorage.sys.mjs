@@ -9,7 +9,6 @@ const { DefaultWeakMap, ExtensionError } = ExtensionUtils;
 
 const lazy = XPCOMUtils.declareLazy({
   ExtensionCommon: "resource://gre/modules/ExtensionCommon.sys.mjs",
-  JSONFile: "resource://gre/modules/JSONFile.sys.mjs",
   enforceSessionQuota: {
     pref: "webextensions.storage.session.enforceQuota",
     default: false,
@@ -34,29 +33,6 @@ class SerializeableMap extends Map {
       }
 
       result[key] = value;
-    }
-    return result;
-  }
-
-  /**
-   * Like toJSON, but attempts to serialize every value separately, and
-   * elides any which fail to serialize. Should only be used if initial
-   * JSON serialization fails.
-   *
-   * @returns {object}
-   */
-  toJSONSafe() {
-    let result = {};
-    for (let [key, value] of this) {
-      try {
-        void JSON.stringify(value);
-
-        result[key] = value;
-      } catch (e) {
-        Cu.reportError(
-          new Error(`Failed to serialize browser.storage key "${key}": ${e}`)
-        );
-      }
     }
     return result;
   }
@@ -89,71 +65,10 @@ function serialize(name, anonymizedName, value) {
   return value;
 }
 
-/** @import {JSONFile} from "resource://gre/modules/JSONFile.sys.mjs" */
-
 export var ExtensionStorage = {
-  /** @type {Map<string, Promise<JSONFile>>} */
-  jsonFilePromises: new Map(),
-
-  listeners: new Map(),
-
-  /**
-   * Asynchronously reads the storage file for the given extension ID
-   * and returns a Promise for its initialized JSONFile object.
-   *
-   * @param {string} extensionId
-   *        The ID of the extension for which to return a file.
-   * @returns {Promise<JSONFile>}
-   */
-  async _readFile(extensionId) {
-    await IOUtils.makeDirectory(this.getExtensionDir(extensionId));
-
-    let jsonFile = new lazy.JSONFile({
-      path: this.getStorageFile(extensionId),
-    });
-    await jsonFile.load();
-
-    jsonFile.data = this._serializableMap(jsonFile.data);
-    return jsonFile;
-  },
-
   _serializableMap(data) {
     return new SerializeableMap(Object.entries(data));
   },
-
-  /**
-   * Returns a Promise for initialized JSONFile instance for the
-   * extension's storage file.
-   *
-   * @param {string} extensionId
-   *        The ID of the extension for which to return a file.
-   * @returns {Promise<JSONFile>}
-   */
-  getFile(extensionId) {
-    let promise = this.jsonFilePromises.get(extensionId);
-    if (!promise) {
-      promise = this._readFile(extensionId);
-      this.jsonFilePromises.set(extensionId, promise);
-    }
-    return promise;
-  },
-
-  /**
-   * Clear the cached jsonFilePromise for a given extensionId
-   * (used by ExtensionStorageIDB to free the jsonFile once the data migration
-   * has been completed).
-   *
-   * @param {string} extensionId
-   *        The ID of the extension for which to return a file.
-   */
-  async clearCachedFile(extensionId) {
-    let promise = this.jsonFilePromises.get(extensionId);
-    if (promise) {
-      this.jsonFilePromises.delete(extensionId);
-      await promise.then(jsonFile => jsonFile.finalize());
-    }
-  },
-
   /**
    * Sanitizes the given value, and returns a JSON-compatible
    * representation of it, based on the privileges of the given global.
@@ -174,289 +89,8 @@ export var ExtensionStorage = {
     }
     return JSON.parse(json);
   },
-
-  /**
-   * Returns the path to the storage directory within the profile for
-   * the given extension ID.
-   *
-   * @param {string} extensionId
-   *        The ID of the extension for which to return a directory path.
-   * @returns {string}
-   */
-  getExtensionDir(extensionId) {
-    return PathUtils.join(this.extensionDir, extensionId);
-  },
-
-  /**
-   * Returns the path to the JSON storage file for the given extension
-   * ID.
-   *
-   * @param {string} extensionId
-   *        The ID of the extension for which to return a file path.
-   * @returns {string}
-   */
-  getStorageFile(extensionId) {
-    return PathUtils.join(this.extensionDir, extensionId, "storage.js");
-  },
-
-  /**
-   * Asynchronously sets the values of the given storage items for the
-   * given extension.
-   *
-   * @param {string} extensionId
-   *        The ID of the extension for which to set storage values.
-   * @param {object} items
-   *        The storage items to set. For each property in the object,
-   *        the storage value for that property is set to its value in
-   *        said object. Any values which are StructuredCloneHolder
-   *        instances are deserialized before being stored.
-   * @returns {Promise<void>}
-   */
-  async set(extensionId, items) {
-    let jsonFile = await this.getFile(extensionId);
-
-    let changes = {};
-    for (let prop in items) {
-      let item = items[prop];
-      changes[prop] = {
-        oldValue: serialize(
-          `set/${extensionId}/old/${prop}`,
-          `set/${extensionId}/old/<anonymized>`,
-          jsonFile.data.get(prop)
-        ),
-        newValue: serialize(
-          `set/${extensionId}/new/${prop}`,
-          `set/${extensionId}/new/<anonymized>`,
-          item
-        ),
-      };
-      jsonFile.data.set(prop, item);
-    }
-
-    this.notifyListeners(extensionId, changes);
-
-    jsonFile.saveSoon();
-    return null;
-  },
-
-  /**
-   * Asynchronously removes the given storage items for the given
-   * extension ID.
-   *
-   * @param {string} extensionId
-   *        The ID of the extension for which to remove storage values.
-   * @param {Array<string>} items
-   *        A list of storage items to remove.
-   * @returns {Promise<void>}
-   */
-  async remove(extensionId, items) {
-    let jsonFile = await this.getFile(extensionId);
-
-    let changed = false;
-    let changes = {};
-
-    for (let prop of [].concat(items)) {
-      if (jsonFile.data.has(prop)) {
-        changes[prop] = {
-          oldValue: serialize(
-            `remove/${extensionId}/${prop}`,
-            `remove/${extensionId}/<anonymized>`,
-            jsonFile.data.get(prop)
-          ),
-        };
-        jsonFile.data.delete(prop);
-        changed = true;
-      }
-    }
-
-    if (changed) {
-      this.notifyListeners(extensionId, changes);
-      jsonFile.saveSoon();
-    }
-    return null;
-  },
-
-  /**
-   * Asynchronously clears all storage entries for the given extension
-   * ID.
-   *
-   * @param {string} extensionId
-   *        The ID of the extension for which to clear storage.
-   * @param {object} options
-   * @param {boolean} [options.shouldNotifyListeners = true]
-   *         Whether or not collect and send the changes to the listeners,
-   *         used when the extension data is being cleared on uninstall.
-   * @returns {Promise<void>}
-   */
-  async clear(extensionId, { shouldNotifyListeners = true } = {}) {
-    let jsonFile = await this.getFile(extensionId);
-
-    let changed = false;
-    let changes = {};
-
-    for (let [prop, oldValue] of jsonFile.data.entries()) {
-      if (shouldNotifyListeners) {
-        changes[prop] = {
-          oldValue: serialize(
-            `clear/${extensionId}/${prop}`,
-            `clear/${extensionId}/<anonymized>`,
-            oldValue
-          ),
-        };
-      }
-
-      jsonFile.data.delete(prop);
-      changed = true;
-    }
-
-    if (changed) {
-      if (shouldNotifyListeners) {
-        this.notifyListeners(extensionId, changes);
-      }
-
-      jsonFile.saveSoon();
-    }
-    return null;
-  },
-
-  /**
-   * Asynchronously retrieves the values for the given storage items for
-   * the given extension ID.
-   *
-   * @param {string} extensionId
-   *        The ID of the extension for which to get storage values.
-   * @param {Array<string>|object|null} [keys]
-   *        The storage items to get. If an array, the value of each key
-   *        in the array is returned. If null, the values of all items
-   *        are returned. If an object, the value for each key in the
-   *        object is returned, or that key's value if the item is not
-   *        set.
-   * @returns {Promise<object>}
-   *        An object which a property for each requested key,
-   *        containing that key's storage value. Values are
-   *        StructuredCloneHolder objects which can be deserialized to
-   *        the original storage value.
-   */
-  async get(extensionId, keys) {
-    let jsonFile = await this.getFile(extensionId);
-    return this._filterProperties(extensionId, jsonFile.data, keys);
-  },
-
-  /**
-   * Asynchronously retrieves the bytes in use for the given storage items.
-   *
-   * @param {string} extensionId
-   * @param {Array<string>|string|null} [keys]
-   * @returns {Promise<number>}
-   */
-  async getBytesInUse(extensionId, keys) {
-    const jsonFile = await this.getFile(extensionId);
-    const dataObj = Object.assign({}, jsonFile.data.toJSON());
-    if (typeof keys === "string") {
-      keys = [keys];
-    }
-    let bytesInUse = 0;
-    const utf8Encoder = new TextEncoder();
-    for (let key in dataObj) {
-      if (keys === null || keys.includes(key)) {
-        bytesInUse += utf8Encoder.encode(
-          key + JSON.stringify(dataObj[key])
-        ).length;
-      }
-    }
-    return bytesInUse;
-  },
-
-  /**
-   * Asynchronously retrieves the keys for the given extension ID.
-   *
-   * @param {string} extensionId
-   *        The ID of the extension for which to get storage keys.
-   * @returns {Promise<Array<string>>}
-   *        An array of keys for the given extension ID.
-   */
-
-  async getKeys(extensionId) {
-    let jsonFile = await this.getFile(extensionId);
-    return jsonFile.data.keys().toArray();
-  },
-
-  async _filterProperties(extensionId, data, keys) {
-    let result = {};
-    if (keys === null) {
-      Object.assign(result, data.toJSON());
-    } else if (typeof keys == "object" && !Array.isArray(keys)) {
-      for (let prop in keys) {
-        if (data.has(prop)) {
-          result[prop] = serialize(
-            `filterProperties/${extensionId}/${prop}`,
-            `filterProperties/${extensionId}/<anonymized>`,
-            data.get(prop)
-          );
-        } else {
-          result[prop] = keys[prop];
-        }
-      }
-    } else {
-      for (let prop of [].concat(keys)) {
-        if (data.has(prop)) {
-          result[prop] = serialize(
-            `filterProperties/${extensionId}/${prop}`,
-            `filterProperties/${extensionId}/<anonymized>`,
-            data.get(prop)
-          );
-        }
-      }
-    }
-
-    return result;
-  },
-
-  addOnChangedListener(extensionId, listener) {
-    let listeners = this.listeners.get(extensionId) || new Set();
-    listeners.add(listener);
-    this.listeners.set(extensionId, listeners);
-  },
-
-  removeOnChangedListener(extensionId, listener) {
-    let listeners = this.listeners.get(extensionId);
-    listeners.delete(listener);
-  },
-
-  notifyListeners(extensionId, changes) {
-    let listeners = this.listeners.get(extensionId);
-    if (listeners) {
-      for (let listener of listeners) {
-        listener(changes);
-      }
-    }
-  },
-
-  init() {
-    if (Services.appinfo.processType != Services.appinfo.PROCESS_TYPE_DEFAULT) {
-      return;
-    }
-    Services.obs.addObserver(this, "extension-invalidate-storage-cache");
-    Services.obs.addObserver(this, "xpcom-shutdown");
-  },
-
-  observe(subject, topic) {
-    if (topic == "xpcom-shutdown") {
-      Services.obs.removeObserver(this, "extension-invalidate-storage-cache");
-      Services.obs.removeObserver(this, "xpcom-shutdown");
-    } else if (topic == "extension-invalidate-storage-cache") {
-      for (let promise of this.jsonFilePromises.values()) {
-        promise.then(jsonFile => {
-          jsonFile.finalize();
-        });
-      }
-      this.jsonFilePromises.clear();
-    }
-  },
-
   // Serializes an arbitrary value into a StructuredCloneHolder, if appropriate.
   serialize,
-
   /**
    * Serializes the given storage items for transporting between processes.
    *
@@ -488,7 +122,6 @@ export var ExtensionStorage = {
     }
     return items;
   },
-
   /**
    * Deserializes the given storage items into the given extension context.
    *
@@ -518,12 +151,6 @@ export var ExtensionStorage = {
     return result;
   },
 };
-
-ChromeUtils.defineLazyGetter(ExtensionStorage, "extensionDir", () =>
-  PathUtils.join(PathUtils.profileDir, "browser-extension-data")
-);
-
-ExtensionStorage.init();
 
 class QuotaMap extends Map {
   static QUOTA_BYTES = 10485760;

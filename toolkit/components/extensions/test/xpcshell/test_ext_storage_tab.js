@@ -1,9 +1,5 @@
 "use strict";
 
-const { ExtensionStorageIDB } = ChromeUtils.importESModule(
-  "resource://gre/modules/ExtensionStorageIDB.sys.mjs"
-);
-
 async function test_multiple_pages() {
   let extension = ExtensionTestUtils.loadExtension({
     async background() {
@@ -100,18 +96,8 @@ async function test_multiple_pages() {
   await extension.unload();
 }
 
-add_task(async function test_storage_local_file_backend_from_tab() {
-  return runWithPrefs(
-    [[ExtensionStorageIDB.BACKEND_ENABLED_PREF, false]],
-    test_multiple_pages
-  );
-});
-
 add_task(async function test_storage_local_idb_backend_from_tab() {
-  return runWithPrefs(
-    [[ExtensionStorageIDB.BACKEND_ENABLED_PREF, true]],
-    test_multiple_pages
-  );
+  return test_multiple_pages();
 });
 
 async function test_storage_local_call_from_destroying_context() {
@@ -227,19 +213,7 @@ async function test_storage_local_call_from_destroying_context() {
 }
 
 add_task(
-  async function test_storage_local_file_backend_destroyed_context_promise() {
-    return runWithPrefs(
-      [[ExtensionStorageIDB.BACKEND_ENABLED_PREF, false]],
-      test_storage_local_call_from_destroying_context
-    );
-  }
-);
-
-add_task(
   async function test_storage_local_idb_backend_destroyed_context_promise() {
-    return runWithPrefs(
-      [[ExtensionStorageIDB.BACKEND_ENABLED_PREF, true]],
-      test_storage_local_call_from_destroying_context
-    );
+    return test_storage_local_call_from_destroying_context();
   }
 );

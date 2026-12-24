@@ -194,16 +194,11 @@ this.storage = class extends ExtensionAPIPersistent {
 
   registerLocalChangedListener(onStorageLocalChanged) {
     const extensionId = this.extension.id;
-    ExtensionStorage.addOnChangedListener(extensionId, onStorageLocalChanged);
     ExtensionStorageIDB.addOnChangedListener(
       extensionId,
       onStorageLocalChanged
     );
     return () => {
-      ExtensionStorage.removeOnChangedListener(
-        extensionId,
-        onStorageLocalChanged
-      );
       ExtensionStorageIDB.removeOnChangedListener(
         extensionId,
         onStorageLocalChanged
@@ -246,14 +241,9 @@ this.storage = class extends ExtensionAPIPersistent {
       storage: {
         local: {
           async callMethodInParentProcess(method, args) {
-            const res = await ExtensionStorageIDB.selectBackend({ extension });
-            if (!res.backendEnabled) {
-              return ExtensionStorage[method](extension.id, ...args);
-            }
-
             const persisted = extension.hasPermission("unlimitedStorage");
             const db = await ExtensionStorageIDB.open(
-              res.storagePrincipal.deserialize(this, true),
+              ExtensionStorageIDB.getStoragePrincipal(extension),
               persisted
             );
             try {
@@ -275,34 +265,17 @@ this.storage = class extends ExtensionAPIPersistent {
               });
             }
           },
-          // Private storage.local JSONFile backend methods (used internally by the child
-          // ext-storage.js module).
-          JSONFileBackend: {
-            get(spec) {
-              return ExtensionStorage.get(extension.id, spec);
-            },
-            getBytesInUse(keys) {
-              return ExtensionStorage.getBytesInUse(extension.id, keys);
-            },
-            getKeys() {
-              return ExtensionStorage.getKeys(extension.id);
-            },
-            set(items) {
-              return ExtensionStorage.set(extension.id, items);
-            },
-            remove(keys) {
-              return ExtensionStorage.remove(extension.id, keys);
-            },
-            clear() {
-              return ExtensionStorage.clear(extension.id);
-            },
-          },
-          // Private storage.local IDB backend methods (used internally by the child ext-storage.js
-          // module).
-          IDBBackend: {
-            selectBackend() {
-              return ExtensionStorageIDB.selectBackend(context);
-            },
+          getStoragePrincipal() {
+            const storagePrincipal =
+              ExtensionStorageIDB.getStoragePrincipal(extension);
+            extension.setSharedData("storageIDBPrincipal", storagePrincipal);
+            Services.ppmm.sharedData.flush();
+            return new StructuredCloneHolder(
+              "ExtensionStorageIDB/storagePrincipal",
+              null,
+              storagePrincipal,
+              this
+            );
           },
           onChanged: new EventManager({
             context,

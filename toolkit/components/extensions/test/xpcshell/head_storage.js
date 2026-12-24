@@ -1418,18 +1418,14 @@ async function test_storage_sync_telemetry_quota(backend, enforced = false) {
 
 // This test doesn't support the `managed` storage area or the Kinto
 // implementation of `sync` storage area.
-async function check_get_bytes_in_use(areaName, idbBackend) {
+async function check_get_bytes_in_use(areaName) {
   const storage = browser.storage[areaName];
-  let expectedKey = areaName;
-  if (areaName === "local") {
-    expectedKey += idbBackend ? "-idb" : "-json";
-  }
+
   const tests = [
     {
       key: null,
       expected: {
-        "local-json": 118,
-        "local-idb": 228,
+        local: 228,
         session: 228,
         sync: 118,
       },
@@ -1437,27 +1433,27 @@ async function check_get_bytes_in_use(areaName, idbBackend) {
     },
     {
       key: "key2",
-      expected: { "local-json": 23, "local-idb": 60, session: 60, sync: 23 },
+      expected: { local: 60, session: 60, sync: 23 },
       message: "getBytesInUse() returns correct value for a single key",
     },
     {
       key: "foo",
-      expected: { "local-json": 0, "local-idb": 0, session: 0, sync: 0 },
+      expected: { local: 0, session: 0, sync: 0 },
       message: "getBytesInUse() returns 0 for a key not in storage",
     },
     {
       key: [],
-      expected: { "local-json": 0, "local-idb": 0, session: 0, sync: 0 },
+      expected: { local: 0, session: 0, sync: 0 },
       message: "getBytesInUse() returns 0 for an empty array of keys",
     },
     {
       key: ["key1", "key3"],
-      expected: { "local-json": 21, "local-idb": 48, session: 48, sync: 21 },
+      expected: { local: 48, session: 48, sync: 21 },
       message: "getBytesInUse() returns correct value for an array of keys",
     },
     {
       key: "",
-      expected: { "local-json": 39, "local-idb": 56, session: 56, sync: 39 },
+      expected: { local: 56, session: 56, sync: 39 },
       message:
         'getBytesInUse() returns correct value for an empty string key ("")',
     },
@@ -1481,7 +1477,7 @@ async function check_get_bytes_in_use(areaName, idbBackend) {
 
     for (let test of tests) {
       browser.test.assertEq(
-        test.expected[expectedKey],
+        test.expected[areaName],
         await storage.getBytesInUse(test.key),
         test.message
       );
@@ -1496,13 +1492,11 @@ async function check_get_bytes_in_use(areaName, idbBackend) {
 
 /**
  *
- * @param {string} areaName Currently only `local` storage is supported.
- * @param {boolean} isIdbBackend Applicable for `local` storage only. If true, the
- *                             test expects the IndexedDB backend to be used.
+ * @param {string} areaName The local, session or sync storage area.
  */
-async function test_get_bytes_in_use(areaName, isIdbBackend) {
+async function test_get_bytes_in_use(areaName) {
   const extensionData = {
-    background: `(${check_get_bytes_in_use})("${areaName}", ${isIdbBackend})`,
+    background: `(${check_get_bytes_in_use})("${areaName}")`,
     manifest: {
       permissions: ["storage"],
       browser_specific_settings: {

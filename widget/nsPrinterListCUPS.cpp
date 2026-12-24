@@ -37,17 +37,6 @@ static bool IsAutoDiscoveredDest(const cups_dest_t& aDest) {
   return (type & CUPS_PRINTER_DISCOVERED) != 0;
 }
 
-/**
- * Retrieves a human-readable name for the printer from CUPS.
- * https://www.cups.org/doc/cupspm.html#basic-destination-information
- */
-static void GetDisplayNameForPrinter(const cups_dest_t& aDest,
-                                     nsAString& aName) {
-// macOS clients expect prettified printer names
-// while GTK clients expect non-prettified names.
-// If you change this, please change NamedPrinter accordingly.
-}
-
 NS_IMETHODIMP
 nsPrinterListCUPS::InitPrintSettingsFromPrinter(
     const nsAString& aPrinterName, nsIPrintSettings* aPrintSettings) {
@@ -86,11 +75,8 @@ static int CupsDestCallback(void* user_data, unsigned aFlags,
       CupsShim().cupsCopyDest(aDest, 0, &ownedDest);
   MOZ_ASSERT(numCopied == 1);
 
-  nsString name;
-  GetDisplayNameForPrinter(*aDest, name);
-
   printerInfoList->AppendElement(
-      PrinterInfo{std::move(name), ownedDest, IsAutoDiscoveredDest(*aDest)});
+      PrinterInfo{ownedDest, IsAutoDiscoveredDest(*aDest)});
 
   return aFlags == CUPS_DEST_FLAGS_MORE ? 1 : 0;
 }
@@ -119,10 +105,8 @@ nsTArray<PrinterInfo> nsPrinterListCUPS::Printers() const {
           CupsShim().cupsCopyDest(printers + i, 0, &ownedDest);
       MOZ_ASSERT(numCopied == 1);
 
-      nsString name;
-      GetDisplayNameForPrinter(printers[i], name);
-      printerInfoList.AppendElement(PrinterInfo{
-          std::move(name), ownedDest, IsAutoDiscoveredDest(printers[i])});
+      printerInfoList.AppendElement(
+          PrinterInfo{ownedDest, IsAutoDiscoveredDest(printers[i])});
     }
     CupsShim().cupsFreeDests(numPrinters, printers);
     return printerInfoList;
@@ -155,7 +139,7 @@ nsTArray<PrinterInfo> nsPrinterListCUPS::Printers() const {
 
 RefPtr<nsIPrinter> nsPrinterListCUPS::CreatePrinter(PrinterInfo aInfo) const {
   return mozilla::MakeRefPtr<nsPrinterCUPS>(
-      mCommonPaperInfo, CupsShim(), std::move(aInfo.mName),
+      mCommonPaperInfo, CupsShim(),
       static_cast<cups_dest_t*>(aInfo.mCupsHandle), aInfo.mSortAfterLocal);
 }
 
@@ -179,26 +163,7 @@ mozilla::Maybe<PrinterInfo> nsPrinterListCUPS::PrinterByName(
   }
 
   if (printer) {
-    // Since the printer name had to be passed by-value, we can move the
-    // name from that.
-    rv.emplace(PrinterInfo{std::move(aPrinterName), printer,
-                           IsAutoDiscoveredDest(*printer)});
-  }
-  return rv;
-}
-
-mozilla::Maybe<PrinterInfo> nsPrinterListCUPS::PrinterBySystemName(
-    nsString aPrinterName) const {
-  mozilla::Maybe<PrinterInfo> rv;
-  if (!CupsShim().InitOkay()) {
-    return rv;
-  }
-
-  const auto printerName = NS_ConvertUTF16toUTF8(aPrinterName);
-  if (cups_dest_t* const printer = CupsShim().cupsGetNamedDest(
-          CUPS_HTTP_DEFAULT, printerName.get(), nullptr)) {
-    rv.emplace(PrinterInfo{std::move(aPrinterName), printer,
-                           IsAutoDiscoveredDest(*printer)});
+    rv.emplace(PrinterInfo{printer, IsAutoDiscoveredDest(*printer)});
   }
   return rv;
 }
@@ -218,10 +183,7 @@ nsresult nsPrinterListCUPS::SystemDefaultPrinterName(nsAString& aName) const {
     return NS_OK;
   }
 
-  GetDisplayNameForPrinter(*dest, aName);
-  if (aName.IsEmpty()) {
-    CopyUTF8toUTF16(mozilla::MakeStringSpan(dest->name), aName);
-  }
+  CopyUTF8toUTF16(mozilla::MakeStringSpan(dest->name), aName);
 
   CupsShim().cupsFreeDests(1, dest);
   return NS_OK;

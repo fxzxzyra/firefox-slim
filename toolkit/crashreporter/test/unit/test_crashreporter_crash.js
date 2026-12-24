@@ -1,21 +1,4 @@
 add_task(async function run_test() {
-  var is_win7_or_newer = false;
-  var is_windows = false;
-  var ph = Cc["@mozilla.org/network/protocol;1?name=http"].getService(
-    Ci.nsIHttpProtocolHandler
-  );
-  var match = ph.userAgent.match(/Windows NT (\d+).(\d+)/);
-  if (match) {
-    is_windows = true;
-  }
-  if (
-    match &&
-    (parseInt(match[1]) > 6 ||
-      (parseInt(match[1]) == 6 && parseInt(match[2]) >= 1))
-  ) {
-    is_win7_or_newer = true;
-  }
-
   // try a basic crash
   await do_content_crash(null, function (mdump, extra) {
     Assert.ok(mdump.exists());
@@ -30,25 +13,6 @@ add_task(async function run_test() {
       )
     );
     Assert.ok(CrashTestUtils.dumpHasInstructionPointerMemory(mdump.path));
-    if (is_windows) {
-      [
-        "SystemMemoryUsePercentage",
-        "TotalVirtualMemory",
-        "AvailableVirtualMemory",
-        "AvailablePageFile",
-        "AvailablePhysicalMemory",
-      ].forEach(function (prop) {
-        Assert.ok(/^\d+$/.test(extra[prop].toString()));
-      });
-    }
-    if (is_win7_or_newer) {
-      Assert.ok(
-        CrashTestUtils.dumpHasStream(
-          mdump.path,
-          CrashTestUtils.MD_MEMORY_INFO_LIST_STREAM
-        )
-      );
-    }
   });
 
   // check setting some basic data

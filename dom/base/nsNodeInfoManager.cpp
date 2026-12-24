@@ -343,10 +343,6 @@ static bool IsSystemOrAddonOrAboutPrincipal(nsIPrincipal* aPrincipal) {
          aPrincipal->SchemeIs("about");
 }
 
-static bool IsAndroidResource(nsIURI* aURI) {
-  return false;
-}
-
 bool nsNodeInfoManager::InternalSVGEnabled() {
   MOZ_ASSERT(!mSVGEnabled, "Caller should use the cached mSVGEnabled!");
 
@@ -372,7 +368,6 @@ bool nsNodeInfoManager::InternalSVGEnabled() {
   // of system or add-on UI or about: page)
   bool conclusion =
       (SVGEnabled || IsSystemOrAddonOrAboutPrincipal(mPrincipal) ||
-       IsAndroidResource(mDocument->GetDocumentURI()) ||
        (loadInfo &&
         (loadInfo->GetExternalContentPolicyType() ==
              ExtContentPolicy::TYPE_IMAGE ||

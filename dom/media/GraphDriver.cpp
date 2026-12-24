@@ -482,17 +482,12 @@ AudioCallbackDriver::AudioCallbackDriver(
              .get(),
          mInputProcessingRequest.mGeneration));
     mInputDevicePreference = CUBEB_DEVICE_PREF_VOICE;
-    CubebUtils::SetInCommunication(true);
   } else {
     mInputDevicePreference = CUBEB_DEVICE_PREF_ALL;
   }
 }
 
-AudioCallbackDriver::~AudioCallbackDriver() {
-  if (mInputDevicePreference == CUBEB_DEVICE_PREF_VOICE) {
-    CubebUtils::SetInCommunication(false);
-  }
-}
+AudioCallbackDriver::~AudioCallbackDriver() = default;
 
 void AudioCallbackDriver::Init(const nsCString& aStreamName) {
   LOG(LogLevel::Debug, ("{}: AudioCallbackDriver::Init driver={}",

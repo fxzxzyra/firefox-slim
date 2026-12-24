@@ -20,7 +20,6 @@
 #include "mozilla/StaticPrefs_webgl.h"
 #include "mozilla/TimeStamp.h"
 #include "mozilla/UniquePtr.h"
-#include "mozilla/gfx/GPUParent.h"
 #include "mozilla/gfx/gfxVars.h"
 #include "mozilla/glean/GfxMetrics.h"
 #include "mozilla/layers/APZSampler.h"
@@ -684,15 +683,6 @@ bool WebRenderBridgeParent::UpdateResources(
     wr::TransactionBuilder& aUpdates) {
   wr::ShmSegmentsReader reader(aSmallShmems, aLargeShmems);
   UniquePtr<ScheduleSharedSurfaceRelease> scheduleRelease;
-
-  while (GPUParent::MaybeFlushMemory()) {
-    // If the GPU process has memory pressure, preemptively unmap some of our
-    // shared memory images. If we are in the parent process, the expiration
-    // tracker itself will listen for the memory pressure event.
-    if (!SharedSurfacesParent::AgeAndExpireOneGeneration()) {
-      break;
-    }
-  }
 
   // The snapshots of one adoption come from one bridge. Find it only once.
   Maybe<wr::IdNamespace> adoptSourceNamespace;

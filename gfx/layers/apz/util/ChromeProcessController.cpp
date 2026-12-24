@@ -216,11 +216,9 @@ void ChromeProcessController::HandleTap(
                                  aInputBlockId);
       break;
     }
-    case TapType::eLongTapUp: {
-      RefPtr<APZEventState> eventState(mAPZEventState);
-      eventState->ProcessLongTapUp(presShell, point, scale, aModifiers);
+    case TapType::eLongTapUp:
+      // Only the common pointer-capture cleanup below is needed.
       break;
-    }
   }
 
   // mAPZEventState may not dispatch the compatibility mouse events.  Therefore,

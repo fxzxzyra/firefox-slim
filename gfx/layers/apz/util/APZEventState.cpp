@@ -167,21 +167,15 @@ void APZEventState::ProcessLongTap(PresShell* aPresShell,
                             aModifiers, widget, mLastTouchSynthesizedForTests);
 
   const bool contextmenuOpen =
-      // On desktop platforms (other than Windows) unlike Android, context menu
-      // can be opened anywhere even if, for example, there's no link under the
-      // touch point. So we can assume that "not preventDefault" means a context
-      // menu is open.
+      // Context menus can open anywhere, even without a link under the touch
+      // point. Assume that "not preventDefault" means a context menu is open.
       preventDefaultResult == PreventDefaultResult::No;
   // Assuming that contextmenuOpen=true here means a context menu was opened, it
   // will be treated as "preventDefaulted" in APZ.
   mContentReceivedInputBlockCallback(aInputBlockId, contextmenuOpen);
 
   if (contextmenuOpen) {
-    // Also send a touchcancel to content
-    //  a) on Android if browser's contextmenu is open
-    //  b) on desktop platforms other than Windows if browser's contextmenu is
-    //     open
-    // so that listeners that might be waiting for a touchend don't trigger.
+    // Send touchcancel so listeners waiting for touchend do not trigger.
     WidgetTouchEvent cancelTouchEvent(true, eTouchCancel, widget.get());
     cancelTouchEvent.mFlags.mIsSynthesizedForTests =
         static_cast<bool>(mLastTouchSynthesizedForTests);
@@ -192,11 +186,6 @@ void APZEventState::ProcessLongTap(PresShell* aPresShell,
     APZCCallbackHelper::DispatchWidgetEvent(cancelTouchEvent);
   }
 }
-
-void APZEventState::ProcessLongTapUp(PresShell* aPresShell,
-                                     const CSSPoint& aPoint,
-                                     const CSSToLayoutDeviceScale& aScale,
-                                     Modifiers aModifiers) {}
 
 void APZEventState::ProcessTouchEvent(
     const WidgetTouchEvent& aEvent, const ScrollableLayerGuid& aGuid,

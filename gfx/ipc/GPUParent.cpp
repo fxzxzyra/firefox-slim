@@ -89,8 +89,6 @@ GPUParent* GPUParent::GetSingleton() {
   return sGPUParent;
 }
 
-/* static */ bool GPUParent::MaybeFlushMemory() { return false; }
-
 bool GPUParent::Init(mozilla::ipc::UntypedEndpoint&& aEndpoint,
                      const char* aParentBuildID) {
   // Initialize the thread manager before starting IPC. Otherwise, messages

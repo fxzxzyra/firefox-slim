@@ -83,8 +83,6 @@ class ExternalTexture final : public nsWrapperCache,
   void OnSubmit(uint64_t aSubmissionIndex);
   void OnSubmittedWorkDone(uint64_t aSubmissionIndex);
 
-  RefPtr<ExternalTextureSourceClient> Source() { return mSource; }
-
  private:
   explicit ExternalTexture(Device* const aParent, RawId aId,
                            RefPtr<ExternalTextureSourceClient> aSource);
@@ -226,11 +224,6 @@ class ExternalTextureSourceHost {
   // only available to the host side.
   ffi::WGPUExternalTextureDescriptorFromSource GetExternalTextureDescriptor(
       ffi::WGPUPredefinedColorSpace aDestColorSpace) const;
-
-  // Called prior to submitting commands which read from this external texture
-  // source. This can be used to wait on a fence, for example. If this returns
-  // false, the commands must *not* be submitted.
-  bool OnBeforeQueueSubmit(WebGPUParent* aParent, RawId aQueueId);
 
  private:
   ExternalTextureSourceHost(Span<const RawId> aTextureIds,

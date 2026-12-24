@@ -1532,7 +1532,6 @@ extern "C" {
         id: crate::ExternalTextureSourceId,
     );
     fn wgpu_server_dealloc_buffer_shmem(parent: WebGPUParentPtr, id: id::BufferId);
-    fn wgpu_server_pre_device_drop(parent: WebGPUParentPtr, id: id::DeviceId);
     fn wgpu_server_set_buffer_map_data(
         parent: WebGPUParentPtr,
         device_id: id::DeviceId,
@@ -1556,8 +1555,6 @@ extern "C" {
         command_buffer_ids_length: usize,
         texture_ids: *const id::TextureId,
         texture_ids_length: usize,
-        external_texture_source_ids: *const crate::ExternalTextureSourceId,
-        external_texture_source_ids_length: usize,
     );
     fn wgpu_parent_create_swap_chain(
         parent: WebGPUParentPtr,
@@ -1585,7 +1582,6 @@ extern "C" {
         txn_type: crate::RemoteTextureTxnType,
         txn_id: crate::RemoteTextureTxnId,
     );
-    fn wgpu_parent_post_request_device(parent: WebGPUParentPtr, device_id: id::DeviceId);
     fn wgpu_parent_build_buffer_map_closure(
         parent: WebGPUParentPtr,
         device_id: id::DeviceId,
@@ -2540,7 +2536,6 @@ unsafe fn process_message(
                 adapter_request_device(global, adapter_id, desc, device_id, queue_id).map(|()| {
                     set_uncaptured_error_handler(global, device_id);
                     set_device_lost_handler(global, device_id);
-                    wgpu_parent_post_request_device(global.owner, device_id);
                     // Not the limits we were asked for: wgpu-core adjusts them
                     // per <https://www.w3.org/TR/webgpu/#a-new-device>.
                     global.device_limits(device_id)
@@ -2596,21 +2591,16 @@ unsafe fn process_message(
         Message::BufferUnmap(device_id, buffer_id, flush) => {
             wgpu_parent_buffer_unmap(global.owner, device_id, buffer_id, flush);
         }
-        Message::QueueSubmit(
-            queue_id,
-            command_buffer_ids,
-            texture_ids,
-            external_texture_source_ids,
-        ) => wgpu_parent_queue_submit(
-            global.owner,
-            queue_id,
-            command_buffer_ids.as_ptr(),
-            command_buffer_ids.len(),
-            texture_ids.as_ptr(),
-            texture_ids.len(),
-            external_texture_source_ids.as_ptr(),
-            external_texture_source_ids.len(),
-        ),
+        Message::QueueSubmit(queue_id, command_buffer_ids, texture_ids) => {
+            wgpu_parent_queue_submit(
+                global.owner,
+                queue_id,
+                command_buffer_ids.as_ptr(),
+                command_buffer_ids.len(),
+                texture_ids.as_ptr(),
+                texture_ids.len(),
+            );
+        }
         Message::QueueOnSubmittedWorkDone {
             device_id: _,
             queue_id,
@@ -2754,7 +2744,6 @@ unsafe fn process_message(
             global.adapter_remove(id);
         }
         Message::DropDevice(id) => {
-            wgpu_server_pre_device_drop(global.owner, id);
             global.device_remove(id);
         }
         Message::DropQueue(id) => {

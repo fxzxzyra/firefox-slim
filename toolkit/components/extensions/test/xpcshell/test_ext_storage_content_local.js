@@ -1,9 +1,5 @@
 "use strict";
 
-const { ExtensionStorageIDB } = ChromeUtils.importESModule(
-  "resource://gre/modules/ExtensionStorageIDB.sys.mjs"
-);
-
 PromiseTestUtils.allowMatchingRejectionsGlobally(
   /WebExtension context not found/
 );
@@ -20,26 +16,10 @@ add_task(async function setup() {
   await ExtensionTestUtils.startAddonManager();
 });
 
-add_task(async function test_contentscript_storage_local_file_backend() {
-  return runWithPrefs([[ExtensionStorageIDB.BACKEND_ENABLED_PREF, false]], () =>
-    test_contentscript_storage("local")
-  );
-});
-
 add_task(async function test_contentscript_storage_local_idb_backend() {
-  return runWithPrefs([[ExtensionStorageIDB.BACKEND_ENABLED_PREF, true]], () =>
-    test_contentscript_storage("local")
-  );
-});
-
-add_task(async function test_contentscript_storage_local_file_getBytesInUse() {
-  return runWithPrefs([[ExtensionStorageIDB.BACKEND_ENABLED_PREF, false]], () =>
-    test_contentscript_storage_area_getBytesInUse("local")
-  );
+  return test_contentscript_storage("local");
 });
 
 add_task(async function test_contentscript_storage_local_idb_getBytesInUse() {
-  return runWithPrefs([[ExtensionStorageIDB.BACKEND_ENABLED_PREF, true]], () =>
-    test_contentscript_storage_area_getBytesInUse("local")
-  );
+  return test_contentscript_storage_area_getBytesInUse("local");
 });

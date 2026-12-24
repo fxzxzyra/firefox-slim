@@ -27,9 +27,11 @@ loadScripts(
 const { CommonUtils } = ChromeUtils.importESModule(
   "chrome://mochitests/content/browser/accessible/tests/browser/Common.sys.mjs"
 );
-const pdfjsLib = ChromeUtils.importESModule("resource://pdf.js/build/pdf.mjs");
+const pdfjsLib = ChromeUtils.importESModule(
+  "resource://testing-common/pdfjs/pdf.mjs"
+);
 pdfjsLib.GlobalWorkerOptions.workerSrc =
-  "resource://pdf.js/build/pdf.worker.mjs";
+  "resource://testing-common/pdfjs/pdf.worker.mjs";
 
 delete window.gDisableAccServiceInit;
 

@@ -855,9 +855,4 @@ ExternalTextureSourceHost::GetExternalTextureDescriptor(
   return desc;
 }
 
-bool ExternalTextureSourceHost::OnBeforeQueueSubmit(WebGPUParent* aParent,
-                                                    RawId aQueueId) {
-  return true;
-}
-
 }  // namespace mozilla::webgpu

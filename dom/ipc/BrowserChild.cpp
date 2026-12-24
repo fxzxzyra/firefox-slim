@@ -1363,10 +1363,7 @@ mozilla::ipc::IPCResult BrowserChild::RecvHandleTap(
       }
       break;
     case GeckoContentController::TapType::eLongTapUp:
-      if (mBrowserChildMessageManager) {
-        RefPtr<APZEventState> eventState(mAPZEventState);
-        eventState->ProcessLongTapUp(presShell, point, scale, aModifiers);
-      }
+      // Only the common pointer-capture cleanup below is needed.
       break;
   }
 

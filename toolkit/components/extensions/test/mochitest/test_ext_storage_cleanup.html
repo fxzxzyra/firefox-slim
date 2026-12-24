@@ -12,9 +12,6 @@
 <script type="text/javascript">
 "use strict";
 
-const { ExtensionStorageIDB } = SpecialPowers.ChromeUtils.importESModule(
-  "resource://gre/modules/ExtensionStorageIDB.sys.mjs"
-);
 
 const storageTestHelpers = {
   storageLocal: {
@@ -222,33 +219,13 @@ add_task(async function test_uninstall_with_webapi_storages() {
   });
 });
 
-// Test browser.storage.local with JSONFile backend gets cleaned up when the
-// extension is uninstalled.
-add_task(async function test_uninistall_with_storage_local_file_backend() {
-  await SpecialPowers.pushPrefEnv({
-    set: [[ExtensionStorageIDB.BACKEND_ENABLED_PREF, false]],
-  });
-
-  await test_uninstall({
-    extensionId: "storage.cleanup-JSONFileBackend@tests.mozilla.org",
-    ...(storageTestHelpers.storageLocal),
-  });
-
-  await SpecialPowers.popPrefEnv();
-});
-
-// Repeat the cleanup test when the storage.local IndexedDB backend is enabled.
+// Verify browser.storage.local is cleared on uninstall.
 add_task(async function test_uninistall_with_storage_local_idb_backend() {
-  await SpecialPowers.pushPrefEnv({
-    set: [[ExtensionStorageIDB.BACKEND_ENABLED_PREF, true]],
-  });
-
   await test_uninstall({
     extensionId: "storage.cleanup-IDBBackend@tests.mozilla.org",
     ...(storageTestHelpers.storageLocal),
   });
 
-  await SpecialPowers.popPrefEnv();
 });
 
 // Verify browser.storage.sync rust backend is also cleared on uninstall.

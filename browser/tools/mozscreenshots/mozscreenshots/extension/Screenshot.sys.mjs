@@ -22,13 +22,11 @@ ChromeUtils.defineLazyGetter(lazy, "log", () => {
 });
 
 export var Screenshot = {
-  _extensionPath: null,
   _path: null,
   _imagePrefix: "",
   _imageExtension: ".png",
-  _screenshotFunction: null,
 
-  init(path, extensionPath, imagePrefix = "") {
+  init(path, imagePrefix = "") {
     this._path = path;
 
     let dir = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
@@ -37,21 +35,7 @@ export var Screenshot = {
       dir.create(Ci.nsIFile.DIRECTORY_TYPE, 0o755);
     }
 
-    this._extensionPath = extensionPath;
     this._imagePrefix = imagePrefix;
-    switch (Services.appinfo.OS) {
-      case "WINNT":
-        this._screenshotFunction = this._screenshotWindows;
-        break;
-      case "Darwin":
-        this._screenshotFunction = this._screenshotOSX;
-        break;
-      case "Linux":
-        this._screenshotFunction = this._screenshotLinux;
-        break;
-      default:
-        throw new Error("Unsupported operating system");
-    }
   },
 
   _buildImagePath(baseName) {
@@ -64,59 +48,14 @@ export var Screenshot = {
   // Capture the whole screen using an external application.
   async captureExternal(filename) {
     let imagePath = this._buildImagePath(filename);
-    await this._screenshotFunction(imagePath);
+    await this._capture(imagePath);
     lazy.log.debug("saved screenshot: " + filename);
     return imagePath;
   },
 
   // helpers
 
-  _screenshotWindows(filename) {
-    return new Promise((resolve, reject) => {
-      let exe = Services.dirsvc.get("GreBinD", Ci.nsIFile);
-      exe.append("screenshot.exe");
-      if (!exe.exists()) {
-        exe = Services.dirsvc.get("CurWorkD", Ci.nsIFile).parent;
-        exe.append("bin");
-        exe.append("screenshot.exe");
-      }
-      let process = Cc["@mozilla.org/process/util;1"].createInstance(
-        Ci.nsIProcess
-      );
-      process.init(exe);
-
-      let args = [filename];
-      process.runAsync(
-        args,
-        args.length,
-        this._processObserver(resolve, reject)
-      );
-    });
-  },
-
-  _screenshotOSX(filename) {
-    return new Promise((resolve, reject) => {
-      let file = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
-      file.initWithPath("/usr/sbin/screencapture");
-
-      let process = Cc["@mozilla.org/process/util;1"].createInstance(
-        Ci.nsIProcess
-      );
-      process.init(file);
-
-      // -x captures the whole screen without the capture sound. Capturing a
-      // specific window would require an Apple Event to look up its id, which
-      // times out in CI without the Automation permission.
-      let args = ["-x", "-t", "png", filename];
-      process.runAsync(
-        args,
-        args.length,
-        this._processObserver(resolve, reject)
-      );
-    });
-  },
-
-  _screenshotLinux(filename) {
+  _capture(filename) {
     return new Promise((resolve, reject) => {
       let exe = Services.dirsvc.get("GreBinD", Ci.nsIFile);
       exe.append("screentopng");

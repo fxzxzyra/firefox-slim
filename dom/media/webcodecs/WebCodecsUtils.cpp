@@ -369,18 +369,6 @@ Maybe<VideoPixelFormat> GuessVideoPixelFormat(layers::Image* aImage) {
   return ImageToPixelFormat(aImage).andThen(ToVideoPixelFormat);
 }
 
-bool IsOnAndroid() {
-  return false;
-}
-
-bool IsOnMacOS() {
-  return false;
-}
-
-bool IsOnLinux() {
-  return true;
-}
-
 template <typename T>
 nsCString MaybeToString(const Maybe<T>& aMaybe) {
   return nsPrintfCString(
@@ -571,9 +559,8 @@ bool IsSupportedVideoCodec(const nsAString& aCodec) {
   if (!IsVP9CodecString(aCodec) && !IsH264CodecString(aCodec) &&
       !IsAV1CodecString(aCodec) && !aCodec.EqualsLiteral("vp8")) {
     if (IsH265CodecString(aCodec)) {
-      // H265 is supported only on MacOS in Nightly for now.
       return StaticPrefs::dom_media_webcodecs_h265_enabled() &&
-             StaticPrefs::media_hevc_enabled() && (IsOnMacOS() || IsOnLinux());
+             StaticPrefs::media_hevc_enabled();
     }
     return false;
   }

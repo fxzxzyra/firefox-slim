@@ -431,9 +431,6 @@ void ForceUnsetCubebContext() {
 }
 #endif
 
-void SetInCommunication(bool aInCommunication) {
-}
-
 bool InitPreferredSampleRate() MOZ_REQUIRES(sMutex) {
   sMutex.AssertCurrentThreadOwns();
   if (sPreferredSampleRate != 0) {

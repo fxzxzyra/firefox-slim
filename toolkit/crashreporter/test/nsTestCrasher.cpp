@@ -1,14 +1,14 @@
 #include "mozilla/Assertions.h"
 
 #include <stdio.h>
-#include <map>
+#include <stdlib.h>
+#include <string.h>
 #include <vector>
 
 #include "nscore.h"
 #include "ExceptionThrower.h"
 
-
-#  include <pthread.h>
+#include <pthread.h>
 
 #ifdef MOZ_PHC
 #  include "PHC.h"
@@ -42,9 +42,6 @@ void PureVirtualCall() {
   b.use();  // make sure b's actually used
 }
 
-extern "C" {
-}
-
 // Keep these in sync with CrashTestUtils.sys.mjs!
 const int16_t CRASH_INVALID_POINTER_DEREF = 0;
 const int16_t CRASH_PURE_VIRTUAL_CALL = 1;
@@ -59,7 +56,6 @@ const int16_t CRASH_PHC_BOUNDS_VIOLATION = 23;
 #endif
 const int16_t CRASH_STACK_OVERFLOW = 26;
 const int16_t CRASH_STL_VECTOR_OOB = 27;
-
 
 #ifdef MOZ_PHC
 uint8_t* GetPHCAllocation(size_t aSize) {
@@ -187,8 +183,3 @@ extern "C" NS_EXPORT void EnablePHC() {
   mozilla::phc::SetPHCState(mozilla::phc::PHCState::Enabled);
 #endif
 };
-
-
-extern "C" NS_EXPORT uint32_t GetWin64CFITestFnAddrOffset(int16_t fnid) {
-  return 0;
-}

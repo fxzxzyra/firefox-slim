@@ -26,9 +26,7 @@ class PathUtils final {
   /**
    * Initialize the given nsIFile with the given path.
    *
-   * This is equivalent to calling nsIFile::InitWithPath() with the caveat that
-   * on Windows debug or during Windows CI tests, we will crash if the path
-   * contains a forward slash.
+   * This is equivalent to calling nsIFile::InitWithPath().
    *
    * @param aFile The file to initialize.
    * @param aPath The path to initialize the file with.
@@ -65,10 +63,6 @@ class PathUtils final {
   static void JoinRelative(const dom::GlobalObject&, const nsAString& aBasePath,
                            const nsAString& aRelativePath, nsString& aResult,
                            ErrorResult& aErr);
-
-  static void ToExtendedWindowsPath(const dom::GlobalObject&,
-                                    const nsAString& aPath, nsString& aResult,
-                                    ErrorResult& aErr);
 
   static void Normalize(const dom::GlobalObject&, const nsAString& aPath,
                         nsString& aResult, ErrorResult& aErr);

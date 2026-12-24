@@ -46,7 +46,6 @@ class WebGPUParent final : public PWebGPUParent, public SupportsWeakPtr {
  public:
   explicit WebGPUParent(const dom::ContentParentId& aContentId);
 
-  void PostAdapterRequestDevice(RawId aDeviceId);
   void BufferUnmap(RawId aDeviceId, RawId aBufferId, bool aFlush);
   ipc::IPCResult RecvMessages(uint32_t nrOfMessages,
                               ipc::ByteBuf&& aSerializedMessages,
@@ -56,8 +55,7 @@ class WebGPUParent final : public PWebGPUParent, public SupportsWeakPtr {
       RawId aDeviceId, RawId aQueueId, RawId aExternalTextureSourceId,
       const ExternalTextureSourceDescriptor& aDesc);
   void QueueSubmit(RawId aQueueId, Span<const RawId> aCommandBuffers,
-                   Span<const RawId> aTextureIds,
-                   Span<const RawId> aExternalTextureSourceIds);
+                   Span<const RawId> aTextureIds);
   void DeviceCreateSwapChain(RawId aDeviceId, RawId aQueueId,
                              const layers::RGBDescriptor& aDesc,
                              const nsTArray<RawId>& aBufferIds,
@@ -121,8 +119,6 @@ class WebGPUParent final : public PWebGPUParent, public SupportsWeakPtr {
 
   ffi::WGPUGlobal* GetContext() const { return mContext.get(); }
 
-  RefPtr<gfx::FileHandleWrapper> GetDeviceFenceHandle(const RawId aDeviceId);
-
   void RemoveSharedTexture(RawId aTextureId);
 
   const ExternalTextureSourceHost& GetExternalTextureSource(
@@ -131,8 +127,6 @@ class WebGPUParent final : public PWebGPUParent, public SupportsWeakPtr {
   void DropExternalTextureSource(RawId aId);
 
   void DeallocBufferShmem(RawId aBufferId);
-  void PreDeviceDrop(RawId aDeviceId);
-
 
   struct MapRequest {
     WeakPtr<WebGPUParent> mParent;
@@ -192,9 +186,6 @@ class WebGPUParent final : public PWebGPUParent, public SupportsWeakPtr {
       mSharedTextures;
 
   std::unordered_map<RawId, ExternalTextureSourceHost> mExternalTextureSources;
-
-  // Shared handle of wgpu device's fence.
-  std::unordered_map<RawId, RefPtr<gfx::FileHandleWrapper>> mDeviceFenceHandles;
 };
 
 }  // namespace webgpu

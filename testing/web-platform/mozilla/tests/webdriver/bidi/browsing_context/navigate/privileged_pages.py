@@ -15,9 +15,7 @@ RESOURCE_URL = "resource://gre/modules/AppConstants.sys.mjs"
 
 
 @pytest.fixture
-def chrome_url(current_session):
-    if current_session.capabilities["platformName"] == "android":
-        return "chrome://geckoview/content/geckoview.xhtml"
+def chrome_url():
     return "chrome://browser/content/browser.xhtml"
 
 

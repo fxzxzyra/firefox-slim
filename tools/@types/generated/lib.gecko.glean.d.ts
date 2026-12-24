@@ -5269,8 +5269,6 @@ interface GleanImpl {
   }
 
   extensionsData: {
-    migrateResult: GleanEventWithExtras<{ addon_id?: string, backend?: string, data_migrated?: string, error_name?: string, has_jsonfile?: string, has_olddata?: string }>;
-    migrateResultCount: Record<"failure"|"success", GleanCounter>;
     storageLocalCorruptedReset: GleanEventWithExtras<{ addon_id?: string, after_reset?: string|boolean, is_addon_active?: string|boolean, reason?: string, reset_disabled?: string|boolean, reset_error_name?: string }>;
     storageLocalError: GleanEventWithExtras<{ addon_id?: string, error_name?: string, method?: string }>;
     syncUsageQuotas: GleanEventWithExtras<{ addon_id?: string, backend?: string, items_count?: string|number, items_over_quota?: string|number, total_size_bytes?: string|number }>;

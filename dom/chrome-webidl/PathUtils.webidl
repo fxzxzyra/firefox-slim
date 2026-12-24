@@ -27,8 +27,7 @@ namespace PathUtils {
    *
    * @return The ancestor directory.
    *
-   *         If the path provided is a root path (e.g., `C:` on Windows or `/`
-   *         on *NIX), then null is returned.
+   *         If the path provided is the root path (`/`), null is returned.
    */
   [Throws]
   DOMString? parent(DOMString path, optional long depth = 1);
@@ -52,19 +51,10 @@ namespace PathUtils {
   DOMString joinRelative(DOMString base, DOMString relativePath);
 
   /**
-   * Creates an adjusted path using a path whose length is already close
-   * to MAX_PATH. For windows only.
-   *
-   * @param path An absolute path.
-   */
-  [Throws]
-  DOMString toExtendedWindowsPath(DOMString path);
-
-  /**
    * Normalize a path by removing multiple separators and `..` and `.`
    * directories.
    *
-   * On UNIX platforms, the path must exist as symbolic links will be resolved.
+   * The path must exist as symbolic links will be resolved.
    *
    * @param path The absolute path to normalize.
    *

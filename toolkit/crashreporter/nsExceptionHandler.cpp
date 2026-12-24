@@ -170,14 +170,6 @@ static std::terminate_handler oldTerminateHandler = nullptr;
 static int clientSocketFd = -1;
 static int serverSocketFd = -1;
 
-
-
-static void ReserveResources() {
-}
-
-static void ReleaseResources() {
-}
-
 static inline void my_u64tostring(uint64_t aValue, char* aBuffer,
                                   size_t aBufferLength) {
   my_memset(aBuffer, 0, aBufferLength);
@@ -1231,14 +1223,9 @@ static void PrepareCrashTimeAnnotations() {
   }
 }
 
-// Do various actions to prepare the process for minidump generation.
-// This includes disabling the I/O interposer and DLL blocklist which both
-// would get in the way. We also free the resources we have reserved, such as
-// address space on 32-bit Windows builds, so that they're available to the
-// minidump generation code.
+// Disable I/O interposition and prepare annotations for minidump generation.
 static void PrepareForMinidump(bool isChildProcess = true) {
   mozilla::IOInterposer::Disable();
-  ReleaseResources();
   PrepareCrashTimeAnnotations();
 
   if (isChildProcess) {
@@ -1381,10 +1368,6 @@ nsresult SetExceptionHandler(bool force /*=false*/) {
   if (!BuildTempPath(tempPath)) {
     return NS_ERROR_FAILURE;
   }
-
-  ReserveResources();
-
-
 
   // Initialize the flag and mutex used to avoid dump processing
   // once browser termination has begun.

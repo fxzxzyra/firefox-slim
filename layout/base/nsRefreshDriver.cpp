@@ -1132,10 +1132,6 @@ static StaticRefPtr<RefreshDriverTimer> sRegularRateTimer;
 static StaticAutoPtr<nsTArray<RefreshDriverTimer*>> sRegularRateTimerList;
 static StaticRefPtr<InactiveRefreshDriverTimer> sThrottledRateTimer;
 
-static bool IsPresentingInVR() {
-  return false;
-}
-
 void nsRefreshDriver::CreateVsyncRefreshTimer() {
   MOZ_ASSERT(NS_IsMainThread());
 
@@ -2273,10 +2269,7 @@ void nsRefreshDriver::Tick(VsyncId aId, TimeStamp aNowTime,
   auto cleanupInExtraTick = MakeScopeExit([&] { mInNormalTick = false; });
   mInNormalTick = aIsExtraTick != IsExtraTick::Yes;
 
-  if (!IsPresentingInVR() && IsWaitingForPaint(aNowTime)) {
-    // In immersive VR mode, we do not get notifications when frames are
-    // presented, so we do not wait for the compositor in that mode.
-
+  if (IsWaitingForPaint(aNowTime)) {
     // We're currently suspended waiting for earlier Tick's to
     // be completed (on the Compositor). Mark that we missed the paint
     // and keep waiting.
@@ -2583,12 +2576,6 @@ void nsRefreshDriver::Tick(VsyncId aId, TimeStamp aNowTime,
 
 bool nsRefreshDriver::PaintIfNeeded() {
   if (mThrottled) {
-    return false;
-  }
-  if (IsPresentingInVR()) {
-    // Skip the paint in immersive VR mode because whatever we paint here will
-    // not end up on the screen. The screen is displaying WebGL content from a
-    // single canvas in that mode.
     return false;
   }
   if (mPresContext->Document()->IsRenderingSuppressed()) {

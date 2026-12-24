@@ -35,9 +35,6 @@ class GPUParent final : public PGPUParent {
   // process or the parent process.
   static void GetGPUProcessName(nsACString& aStr);
 
-  // Check for memory pressure and notify the parent process if necessary.
-  static bool MaybeFlushMemory();
-
   bool Init(mozilla::ipc::UntypedEndpoint&& aEndpoint,
             const char* aParentBuildID);
   void NotifyDeviceReset(DeviceResetReason aReason,

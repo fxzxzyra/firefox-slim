@@ -775,13 +775,8 @@
     );
   });
 
-  // Skip loading any extra custom elements in the extension dummy document
-  // and GeckoView windows.
-  const loadExtraCustomElements = !(
-    document.documentURI == "chrome://extensions/content/dummy.xhtml" ||
-    document.documentURI == "chrome://geckoview/content/geckoview.xhtml"
-  );
-  if (loadExtraCustomElements) {
+  // Skip loading extra custom elements in the extension dummy document.
+  if (document.documentURI != "chrome://extensions/content/dummy.xhtml") {
     // Lazily load the following elements
     for (let [tag, script] of [
       ["button-group", "chrome://global/content/elements/named-deck.js"],

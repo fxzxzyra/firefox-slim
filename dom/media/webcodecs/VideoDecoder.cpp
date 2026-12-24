@@ -188,10 +188,6 @@ static nsTArray<nsCString> GuessMIMETypes(const MIMECreateParam& aParam) {
 // https://w3c.github.io/webcodecs/#check-configuration-support
 template <typename Config>
 static bool CanDecode(const Config& aConfig) {
-  // TODO: Enable WebCodecs on Android (Bug 1840508)
-  if (IsOnAndroid()) {
-    return false;
-  }
   if (!IsSupportedVideoCodec(aConfig.mCodec)) {
     return false;
   }

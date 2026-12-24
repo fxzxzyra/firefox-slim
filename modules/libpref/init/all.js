@@ -2220,7 +2220,6 @@ pref("extensions.originControls.grantByDefault", true);
 pref("extensions.webextensions.protocol.remote", true);
 
 // Whether or not the installed extensions should be migrated to the storage.local IndexedDB backend.
-pref("extensions.webextensions.ExtensionStorageIDB.enabled", true);
 
 // Whether to allow the inline options browser in HTML about:addons page.
 pref("extensions.htmlaboutaddons.inline-options.enabled", true);

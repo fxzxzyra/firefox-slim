@@ -25,48 +25,6 @@ async function measureOp(telemetryMetric, extension, fn) {
 }
 
 this.storage = class extends ExtensionAPI {
-  getLocalFileBackend(context, { deserialize, serialize }) {
-    return {
-      get(keys) {
-        return context.childManager
-          .callParentAsyncFunction("storage.local.JSONFileBackend.get", [
-            serialize(keys),
-          ])
-          .then(deserialize);
-      },
-      getKeys() {
-        return context.childManager.callParentAsyncFunction(
-          "storage.local.JSONFileBackend.getKeys",
-          []
-        );
-      },
-      getBytesInUse(keys) {
-        return context.childManager.callParentAsyncFunction(
-          "storage.local.JSONFileBackend.getBytesInUse",
-          [serialize(keys)]
-        );
-      },
-      set(items) {
-        return context.childManager.callParentAsyncFunction(
-          "storage.local.JSONFileBackend.set",
-          [serialize(items)]
-        );
-      },
-      remove(keys) {
-        return context.childManager.callParentAsyncFunction(
-          "storage.local.JSONFileBackend.remove",
-          [serialize(keys)]
-        );
-      },
-      clear() {
-        return context.childManager.callParentAsyncFunction(
-          "storage.local.JSONFileBackend.clear",
-          []
-        );
-      },
-    };
-  }
-
   getLocalIDBBackend(context, { fireOnChanged, storagePrincipal }) {
     let dbPromise;
     async function getDB() {
@@ -219,44 +177,27 @@ this.storage = class extends ExtensionAPI {
       );
     }
 
-    // If the selected backend for the extension is not known yet, we have to lazily detect it
-    // by asking to the main process (as soon as the storage.local API has been accessed for
-    // the first time).
-    const getStorageLocalBackend = async () => {
-      const { backendEnabled, storagePrincipal } =
-        await ExtensionStorageIDB.selectBackend(context);
-
-      if (!backendEnabled) {
-        return this.getLocalFileBackend(context, { deserialize, serialize });
-      }
-
-      return this.getLocalIDBBackend(context, {
+    const createLocalStorage = storagePrincipal =>
+      this.getLocalIDBBackend(context, {
         storagePrincipal,
         fireOnChanged,
-        serialize,
       });
+    const initializeLocalStorage = async () => {
+      const principal = await context.childManager.callParentAsyncFunction(
+        "storage.local.getStoragePrincipal",
+        []
+      );
+      return createLocalStorage(principal.deserialize(this, true));
     };
 
-    // Synchronously select the backend if it is already known.
-    let selectedBackend;
+    const storagePrincipal = extension.getSharedData("storageIDBPrincipal");
+    let localStorage = storagePrincipal
+      ? createLocalStorage(storagePrincipal)
+      : null;
 
-    const useStorageIDBBackend = extension.getSharedData("storageIDBBackend");
-    if (useStorageIDBBackend === false) {
-      selectedBackend = this.getLocalFileBackend(context, {
-        deserialize,
-        serialize,
-      });
-    } else if (useStorageIDBBackend === true) {
-      selectedBackend = this.getLocalIDBBackend(context, {
-        storagePrincipal: extension.getSharedData("storageIDBPrincipal"),
-        fireOnChanged,
-        serialize,
-      });
-    }
+    let localStoragePromise;
 
-    let promiseStorageLocalBackend;
-
-    // Generate the backend-agnostic local API wrapped methods.
+    // Keep operations pending initialization alive in the parent process.
     const local = {
       onChanged: makeOnChangedEventTarget("storage.local.onChanged"),
     };
@@ -270,13 +211,13 @@ this.storage = class extends ExtensionAPI {
     ]) {
       local[method] = async function (...args) {
         try {
-          // Discover the selected backend if it is not known yet.
-          if (!selectedBackend) {
-            if (!promiseStorageLocalBackend) {
-              promiseStorageLocalBackend = getStorageLocalBackend().catch(
+          // Initialize storage if its principal has not been shared yet.
+          if (!localStorage) {
+            if (!localStoragePromise) {
+              localStoragePromise = initializeLocalStorage().catch(
                 err => {
                   // Clear the cached promise if it has been rejected.
-                  promiseStorageLocalBackend = null;
+                  localStoragePromise = null;
                   throw err;
                 }
               );
@@ -306,12 +247,12 @@ this.storage = class extends ExtensionAPI {
               }
             }
 
-            // Get the selected backend and cache it for the next API calls from this context.
-            selectedBackend = await promiseStorageLocalBackend;
+            // Cache storage for subsequent calls from this context.
+            localStorage = await localStoragePromise;
           }
 
           // Let the outer try to catch rejections returned by the backend methods.
-          const result = await selectedBackend[method](...args);
+          const result = await localStorage[method](...args);
           return result;
         } catch (err) {
           throw ExtensionStorageIDB.normalizeStorageError({

@@ -72,10 +72,6 @@ class APZEventState final {
   void ProcessLongTap(PresShell* aPresShell, const CSSPoint& aPoint,
                       const CSSToLayoutDeviceScale& aScale,
                       Modifiers aModifiers, uint64_t aInputBlockId);
-  MOZ_CAN_RUN_SCRIPT
-  void ProcessLongTapUp(PresShell* aPresShell, const CSSPoint& aPoint,
-                        const CSSToLayoutDeviceScale& aScale,
-                        Modifiers aModifiers);
   void ProcessTouchEvent(const WidgetTouchEvent& aEvent,
                          const ScrollableLayerGuid& aGuid,
                          uint64_t aInputBlockId, nsEventStatus aApzResponse,

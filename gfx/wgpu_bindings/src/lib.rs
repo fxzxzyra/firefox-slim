@@ -276,7 +276,6 @@ pub(crate) enum Message<'a> {
         id::QueueId,
         Cow<'a, [id::CommandBufferId]>,
         Cow<'a, [id::TextureId]>,
-        Cow<'a, [crate::ExternalTextureSourceId]>,
     ),
     QueueOnSubmittedWorkDone {
         device_id: id::DeviceId,

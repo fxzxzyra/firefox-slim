@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { BrowserTestUtils } from "resource://testing-common/BrowserTestUtils.sys.mjs";
 import { setTimeout } from "resource://gre/modules/Timer.sys.mjs";
 import { UrlClassifierTestUtils } from "resource://testing-common/UrlClassifierTestUtils.sys.mjs";
@@ -255,10 +254,6 @@ async function openIdentityPopup(expand) {
   // Ensure the popup is available, if it's never been opened.
   gIdentityHandler._initializePopup();
   gIdentityHandler._identityPopup.hidePopup();
-  // Disable the popup shadow on OSX until we have figured out bug 1425253.
-  if (AppConstants.platform == "macosx") {
-    gIdentityHandler._identityPopup.classList.add("no-shadow");
-  }
   gIdentityHandler._identityIconBox.click();
   if (expand) {
     // give some time for opening to avoid weird style issues
@@ -276,10 +271,6 @@ async function openProtectionsPopup() {
   // Force initializing the popup; we can't add classes otherwise.
   gProtectionsHandler._initializePopup();
   gProtectionsHandler._protectionsPopup.hidePopup();
-  // Disable the popup shadow on OSX until we have figured out bug 1425253.
-  if (AppConstants.platform == "macosx") {
-    gProtectionsHandler._protectionsPopup.classList.add("no-shadow");
-  }
   gProtectionsHandler.showProtectionsPopup();
   // Wait for any animation.
   await new Promise(_ => setTimeout(_, 500));

@@ -97,7 +97,6 @@ const startupPhases = {
     denylist: {
       modules: new Set([
         "resource://gre/modules/AsyncPrefs.sys.mjs",
-        "resource://gre/modules/LoginManagerContextMenu.sys.mjs",
       ]),
     },
   },

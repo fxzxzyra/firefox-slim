@@ -6,7 +6,6 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 import { IndexedDB } from "resource://gre/modules/IndexedDB.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
-  ExtensionStorage: "resource://gre/modules/ExtensionStorage.sys.mjs",
   ExtensionUtils: "resource://gre/modules/ExtensionUtils.sys.mjs",
   getTrimmedString: "resource://gre/modules/ExtensionTelemetry.sys.mjs",
 
@@ -28,31 +27,10 @@ const IDB_NAME = "webExtensions-storage-local";
 const IDB_DATA_STORENAME = "storage-local-data";
 const IDB_VERSION = 1;
 
-// Whether or not the installed extensions should be migrated to the storage.local IndexedDB backend.
-const BACKEND_ENABLED_PREF =
-  "extensions.webextensions.ExtensionStorageIDB.enabled";
-const IDB_MIGRATED_PREF_BRANCH =
-  "extensions.webextensions.ExtensionStorageIDB.migrated";
-
 export const ERROR_OPEN_ON_INACTIVE_POLICY =
   "Failed to open storage.local backend after the extension was already shutdown";
 
-class DataMigrationAbortedError extends Error {
-  get name() {
-    return "DataMigrationAbortedError";
-  }
-}
-
 var ErrorsTelemetry = {
-  initialized: false,
-
-  lazyInit() {
-    if (this.initialized) {
-      return;
-    }
-    this.initialized = true;
-  },
-
   /**
    * Get the DOMException error name for a given error object.
    *
@@ -69,10 +47,7 @@ var ErrorsTelemetry = {
       return undefined;
     }
 
-    if (
-      DOMException.isInstance(error) ||
-      error instanceof DataMigrationAbortedError
-    ) {
+    if (DOMException.isInstance(error)) {
       if (error.name.length > 80) {
         return lazy.getTrimmedString(error.name);
       }
@@ -82,68 +57,6 @@ var ErrorsTelemetry = {
 
     return "OtherError";
   },
-
-  /**
-   * Record telemetry related to a data migration result.
-   *
-   * @param {object} telemetryData
-   * @param {string} telemetryData.backend
-   *        The backend selected ("JSONFile" or "IndexedDB").
-   * @param {boolean} [telemetryData.dataMigrated]
-   *        Old extension data has been migrated successfully.
-   * @param {string} telemetryData.extensionId
-   *        The id of the extension migrated.
-   * @param {Error | undefined} telemetryData.error
-   *        The error raised during the data migration, if any.
-   * @param {boolean} [telemetryData.hasJSONFile]
-   *        The extension has an existing JSONFile to migrate.
-   * @param {boolean} [telemetryData.hasOldData]
-   *        The extension's JSONFile wasn't empty.
-   * @param {string} telemetryData.histogramCategory
-   *        The histogram category for the result ("success" or "failure").
-   */
-  recordDataMigrationResult(telemetryData) {
-    try {
-      const {
-        backend,
-        dataMigrated,
-        extensionId,
-        error,
-        hasJSONFile,
-        hasOldData,
-        histogramCategory,
-      } = telemetryData;
-
-      this.lazyInit();
-      Glean.extensionsData.migrateResultCount[histogramCategory].add(1);
-
-      const extra = { addon_id: lazy.getTrimmedString(extensionId), backend };
-
-      if (dataMigrated != null) {
-        extra.data_migrated = dataMigrated ? "y" : "n";
-      }
-
-      if (hasJSONFile != null) {
-        extra.has_jsonfile = hasJSONFile ? "y" : "n";
-      }
-
-      if (hasOldData != null) {
-        extra.has_olddata = hasOldData ? "y" : "n";
-      }
-
-      if (error) {
-        extra.error_name = this.getErrorName(error);
-      }
-
-      Glean.extensionsData.migrateResult.record(extra);
-    } catch (err) {
-      // Report any telemetry error on the browser console, but
-      // we treat it as a non-fatal error and we don't re-throw
-      // it to the caller.
-      Cu.reportError(err);
-    }
-  },
-
   /**
    * Record telemetry related to the unexpected errors raised while executing
    * a storage.local API call.
@@ -157,8 +70,6 @@ var ErrorsTelemetry = {
    *        The unexpected error raised during the API call.
    */
   recordStorageLocalError({ extensionId, storageMethod, error }) {
-    this.lazyInit();
-
     Glean.extensionsData.storageLocalError.record({
       addon_id: lazy.getTrimmedString(extensionId),
       method: storageMethod,
@@ -560,338 +471,17 @@ export class ExtensionStorageLocalIDB extends IndexedDB {
 }
 
 /**
- * Migrate the data stored in the JSONFile backend to the IDB Backend.
- *
- * Returns a promise which is resolved once the data migration has been
- * completed and the new IDB backend can be enabled.
- * Rejects if the data has been read successfully from the JSONFile backend
- * but it failed to be saved in the new IDB backend.
- *
- * This method is called only from the main process (where the file
- * can be opened).
- *
- * @param {Extension} extension
- *        The extension to migrate to the new IDB backend.
- * @param {nsIPrincipal} storagePrincipal
- *        The "internally reserved" extension storagePrincipal to be used to create
- *        the ExtensionStorageLocalIDB instance.
- */
-async function migrateJSONFileData(extension, storagePrincipal) {
-  let oldStoragePath;
-  let oldStorageExists;
-  let idbConn;
-  let jsonFile;
-  let hasEmptyIDB;
-  let nonFatalError;
-  let dataMigrateCompleted = false;
-  let hasOldData = false;
-
-  function abortIfShuttingDown() {
-    if (extension.hasShutdown || Services.startup.shuttingDown) {
-      throw new DataMigrationAbortedError("extension or app is shutting down");
-    }
-  }
-
-  if (ExtensionStorageIDB.isMigratedExtension(extension)) {
-    return;
-  }
-
-  try {
-    abortIfShuttingDown();
-    idbConn = await ExtensionStorageIDB.open(
-      storagePrincipal,
-      extension.hasPermission("unlimitedStorage")
-    );
-    abortIfShuttingDown();
-
-    hasEmptyIDB = await idbConn.isEmpty();
-
-    if (!hasEmptyIDB) {
-      // If the IDB backend is enabled and there is data already stored in the IDB backend,
-      // there is no "going back": any data that has not been migrated will be still on disk
-      // but it is not going to be migrated anymore, it could be eventually used to allow
-      // a user to manually retrieve the old data file).
-      ExtensionStorageIDB.setMigratedExtensionPref(extension, true);
-      return;
-    }
-  } catch (err) {
-    extension.logWarning(
-      `storage.local data migration cancelled, unable to open IDB connection: ${err.message}::${err.stack}`
-    );
-
-    ErrorsTelemetry.recordDataMigrationResult({
-      backend: "JSONFile",
-      extensionId: extension.id,
-      error: err,
-      histogramCategory: "failure",
-    });
-
-    throw err;
-  }
-
-  try {
-    abortIfShuttingDown();
-
-    oldStoragePath = lazy.ExtensionStorage.getStorageFile(extension.id);
-    oldStorageExists = await IOUtils.exists(oldStoragePath);
-
-    // Migrate any data stored in the JSONFile backend (if any), and remove the old data file
-    // if the migration has been completed successfully.
-    if (oldStorageExists) {
-      // Do not load the old JSON file content if shutting down is already in progress.
-      abortIfShuttingDown();
-
-      Services.console.logStringMessage(
-        `Migrating storage.local data for ${extension.policy.debugName}...`
-      );
-
-      jsonFile = await lazy.ExtensionStorage.getFile(extension.id);
-
-      abortIfShuttingDown();
-
-      const data = {};
-      for (let [key, value] of jsonFile.data.entries()) {
-        data[key] = value;
-        hasOldData = true;
-      }
-
-      await idbConn.set(data);
-      Services.console.logStringMessage(
-        `storage.local data successfully migrated to IDB Backend for ${extension.policy.debugName}.`
-      );
-    }
-
-    dataMigrateCompleted = true;
-  } catch (err) {
-    extension.logWarning(
-      `Error on migrating storage.local data file: ${err.message}::${err.stack}`
-    );
-
-    ErrorsTelemetry.recordDataMigrationResult({
-      backend: "JSONFile",
-      dataMigrated: dataMigrateCompleted,
-      extensionId: extension.id,
-      error: err,
-      hasJSONFile: oldStorageExists,
-      hasOldData,
-      histogramCategory: "failure",
-    });
-
-    if (oldStorageExists && !dataMigrateCompleted) {
-      // Discard a partial import so that the next startup can retry it.
-      await new Promise(resolve => {
-        let req = Services.qms.clearStoragesForPrincipal(storagePrincipal);
-        req.callback = resolve;
-      });
-    }
-
-    throw err;
-  } finally {
-    // Clear the jsonFilePromise cached by the ExtensionStorage.
-    await lazy.ExtensionStorage.clearCachedFile(extension.id).catch(err => {
-      extension.logWarning(err.message);
-    });
-  }
-
-  // If the IDB backend has been enabled, rename the old storage.local data file, but
-  // do not prevent the extension from switching to the IndexedDB backend if it fails.
-  if (oldStorageExists && dataMigrateCompleted) {
-    try {
-      // Only migrate the file when it actually exists (e.g. the file name is not going to exist
-      // when it is corrupted, because JSONFile internally rename it to `.corrupt`.
-      if (await IOUtils.exists(oldStoragePath)) {
-        const uniquePath = await IOUtils.createUniqueFile(
-          PathUtils.parent(oldStoragePath),
-          `${PathUtils.filename(oldStoragePath)}.migrated`
-        );
-        await IOUtils.move(oldStoragePath, uniquePath);
-      }
-    } catch (err) {
-      nonFatalError = err;
-      extension.logWarning(err.message);
-    }
-  }
-
-  ExtensionStorageIDB.setMigratedExtensionPref(extension, true);
-
-  ErrorsTelemetry.recordDataMigrationResult({
-    backend: "IndexedDB",
-    dataMigrated: dataMigrateCompleted,
-    extensionId: extension.id,
-    error: nonFatalError,
-    hasJSONFile: oldStorageExists,
-    hasOldData,
-    histogramCategory: "success",
-  });
-}
-
-/**
  * This ExtensionStorage class implements a backend for the storage.local API which
  * uses IndexedDB to store the data.
  */
 export var ExtensionStorageIDB = {
-  BACKEND_ENABLED_PREF,
-  IDB_MIGRATED_PREF_BRANCH,
-
   // Map<extension-id, Set<Function>>
   listeners: new Map(),
-
-  // Keep track if the IDB backend has been selected or not for a running extension
-  // (the selected backend should never change while the extension is running, even if the
-  // related preference has been changed in the meantime):
-  //
-  //   WeakMap<extension -> Promise<boolean>
-  selectedBackendPromises: new WeakMap(),
-
-  init() {
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
-      "isBackendEnabled",
-      BACKEND_ENABLED_PREF,
-      false
-    );
-  },
-
-  isMigratedExtension(extension) {
-    return Services.prefs.getBoolPref(
-      `${IDB_MIGRATED_PREF_BRANCH}.${extension.id}`,
-      false
-    );
-  },
-
-  setMigratedExtensionPref(extension, val) {
-    Services.prefs.setBoolPref(
-      `${IDB_MIGRATED_PREF_BRANCH}.${extension.id}`,
-      !!val
-    );
-  },
-
-  clearMigratedExtensionPref(extensionId) {
-    Services.prefs.clearUserPref(`${IDB_MIGRATED_PREF_BRANCH}.${extensionId}`);
-  },
-
   getStoragePrincipal(extension) {
     return extension.createPrincipal(extension.baseURI, {
       userContextId: WEBEXT_STORAGE_USER_CONTEXT_ID,
     });
   },
-
-  /**
-   * Select the preferred backend and return a promise which is resolved once the
-   * selected backend is ready to be used (e.g. if the extension is switching from
-   * the old JSONFile storage to the new IDB backend, any previously stored data will
-   * be migrated to the backend before the promise is resolved).
-   *
-   * This method is called from both the main and child (content or extension) processes:
-   * - an extension child context will call this method lazily, when the browser.storage.local
-   *   is being used for the first time, and it will result into asking the main process
-   *   to call the same method in the main process
-   * - on the main process side, it will check if the new IDB backend can be used (and if it can,
-   *   it will migrate any existing data into the new backend, which needs to happen in the
-   *   main process where the file can directly be accessed)
-   *
-   * The result will be cached while the extension is still running, and so an extension
-   * child context is going to ask the main process only once per child process, and on the
-   * main process side the backend selection and data migration will happen only once.
-   *
-   * @param {import("./ExtensionPageChild.sys.mjs").ExtensionBaseContextChild} context
-   *        The extension context that is selecting the storage backend.
-   *
-   * @returns {Promise<object>}
-   *          Returns a promise which resolves to an object which provides a
-   *          `backendEnabled` boolean property, and if it is true the extension should use
-   *          the IDB backend and the object also includes a `storagePrincipal` property
-   *          of type nsIPrincipal, otherwise `backendEnabled` will be false when the
-   *          extension should use the old JSONFile backend (e.g. because the IDB backend has
-   *          not been enabled from the preference).
-   */
-  selectBackend(context) {
-    const { extension } = context;
-
-    if (!this.selectedBackendPromises.has(extension)) {
-      let promise;
-
-      if (context.childManager) {
-        return context.childManager
-          .callParentAsyncFunction("storage.local.IDBBackend.selectBackend", [])
-          .then(parentResult => {
-            let result;
-
-            if (!parentResult.backendEnabled) {
-              result = { backendEnabled: false };
-            } else {
-              result = {
-                ...parentResult,
-                // In the child process, we need to deserialize the storagePrincipal
-                // from the StructuredCloneHolder used to send it across the processes.
-                storagePrincipal: parentResult.storagePrincipal.deserialize(
-                  this,
-                  true
-                ),
-              };
-            }
-
-            // Cache the result once we know that it has been resolved. The promise returned by
-            // context.childManager.callParentAsyncFunction will be dead when context.cloneScope
-            // is destroyed. To keep a promise alive in the cache, we wrap the result in an
-            // independent promise.
-            this.selectedBackendPromises.set(
-              extension,
-              Promise.resolve(result)
-            );
-
-            return result;
-          });
-      }
-
-      // If migrating to the IDB backend is not enabled by the preference, then we
-      // don't need to migrate any data and the new backend is not enabled.
-      if (!this.isBackendEnabled) {
-        promise = Promise.resolve({ backendEnabled: false });
-      } else {
-        // In the main process, lazily create a storagePrincipal isolated in a
-        // reserved user context id (its purpose is ensuring that the IndexedDB storage used
-        // by the browser.storage.local API is not directly accessible from the extension code).
-        const storagePrincipal = this.getStoragePrincipal(extension);
-
-        // Serialize the nsIPrincipal object into a StructuredCloneHolder related to the privileged
-        // js global, ready to be sent to the child processes.
-        const serializedPrincipal = new StructuredCloneHolder(
-          "ExtensionStorageIDB/selectBackend/serializedPrincipal",
-          null,
-          storagePrincipal,
-          this
-        );
-
-        promise = migrateJSONFileData(extension, storagePrincipal)
-          .then(() => {
-            extension.setSharedData("storageIDBBackend", true);
-            extension.setSharedData("storageIDBPrincipal", storagePrincipal);
-            Services.ppmm.sharedData.flush();
-            return {
-              backendEnabled: true,
-              storagePrincipal: serializedPrincipal,
-            };
-          })
-          .catch(err => {
-            // Keep the JSON backend for this session and retry migration on
-            // the next startup.
-            extension.logWarning(
-              `Keeping JSON storage.local after a migration failure: ${err.message}::${err.stack}`
-            );
-            extension.setSharedData("storageIDBBackend", false);
-            Services.ppmm.sharedData.flush();
-
-            return { backendEnabled: false };
-          });
-      }
-
-      this.selectedBackendPromises.set(extension, promise);
-    }
-
-    return this.selectedBackendPromises.get(extension);
-  },
-
   persist(storagePrincipal) {
     return new Promise((resolve, reject) => {
       const request = Services.qms.persist(storagePrincipal);
@@ -908,7 +498,6 @@ export var ExtensionStorageIDB = {
       };
     });
   },
-
   /**
    * Open a connection to the IDB storage.local db for a given extension.
    * given extension.
@@ -933,7 +522,6 @@ export var ExtensionStorageIDB = {
       ExtensionStorageLocalIDB.openForPrincipal(storagePrincipal)
     );
   },
-
   /**
    * Ensure that an error originated from the ExtensionStorageIDB methods is normalized
    * into an ExtensionError (e.g. DataCloneError and QuotaExceededError instances raised
@@ -989,18 +577,15 @@ export var ExtensionStorageIDB = {
 
     return new ExtensionError(errorMessage);
   },
-
   addOnChangedListener(extensionId, listener) {
     let listeners = this.listeners.get(extensionId) || new Set();
     listeners.add(listener);
     this.listeners.set(extensionId, listeners);
   },
-
   removeOnChangedListener(extensionId, listener) {
     let listeners = this.listeners.get(extensionId);
     listeners.delete(listener);
   },
-
   notifyListeners(extensionId, changes) {
     let listeners = this.listeners.get(extensionId);
     if (listeners) {
@@ -1009,11 +594,8 @@ export var ExtensionStorageIDB = {
       }
     }
   },
-
   hasListeners(extensionId) {
     let listeners = this.listeners.get(extensionId);
     return listeners && listeners.size > 0;
   },
 };
-
-ExtensionStorageIDB.init();

@@ -42751,8 +42751,6 @@ declare namespace PathUtils {
     function split(path: string): string[];
     /** <!-- binding_to(idl, method, WEBIDL_PathUtils_splitRelative) --> */
     function splitRelative(path: string, options?: SplitRelativeOptions): string[];
-    /** <!-- binding_to(idl, method, WEBIDL_PathUtils_toExtendedWindowsPath) --> */
-    function toExtendedWindowsPath(path: string): string;
     /** <!-- binding_to(idl, method, WEBIDL_PathUtils_toFileURI) --> */
     function toFileURI(path: string): string;
 }

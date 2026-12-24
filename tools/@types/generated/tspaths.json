@@ -4939,6 +4939,9 @@
       "resource://devtools/shared/worker/worker.sys.mjs": [
         "../../../devtools/shared/worker/worker.sys.mjs"
       ],
+      "resource://gre/actors/FormHistoryChild.sys.mjs": [
+        "../../../toolkit/components/satchel/FormHistoryChild.sys.mjs"
+      ],
       "resource://gre/modules/AboutPagesUtils.sys.mjs": [
         "../../../toolkit/modules/AboutPagesUtils.sys.mjs"
       ],
@@ -5256,9 +5259,6 @@
       ],
       "resource://gre/modules/FormHistoryAutoComplete.sys.mjs": [
         "../../../toolkit/components/satchel/FormHistoryAutoComplete.sys.mjs"
-      ],
-      "resource://gre/modules/FormHistoryChild.sys.mjs": [
-        "../../../toolkit/components/satchel/FormHistoryChild.sys.mjs"
       ],
       "resource://gre/modules/FormSecurity.sys.mjs": [
         "../../../toolkit/components/satchel/integrations/FormSecurity.sys.mjs"
@@ -5712,9 +5712,6 @@
       ],
       "resource://nimbus/lib/Telemetry.sys.mjs": [
         "../../../toolkit/components/nimbus/lib/Telemetry.sys.mjs"
-      ],
-      "resource://pdf.js/build/pdf.mjs": [
-        "../../../testing/modules/pdfjs/pdf.mjs"
       ],
       "resource://reftest/AsyncSpellCheckTestHelper.sys.mjs": [
         "../../../editor/AsyncSpellCheckTestHelper.sys.mjs"

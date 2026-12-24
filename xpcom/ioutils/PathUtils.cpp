@@ -28,7 +28,6 @@
 #include "nsNetUtil.h"
 #include "nsString.h"
 #include "nsURLHelper.h"
-#include "xpcpublic.h"
 
 using namespace mozilla::dom;
 
@@ -68,17 +67,8 @@ static void ThrowError(ErrorResult& aErr, const nsresult aResult,
   }
 }
 
-static bool DoWindowsPathCheck() {
-  return false;
-}
-
 /* static */
 nsresult PathUtils::InitFileWithPath(nsIFile* aFile, const nsAString& aPath) {
-  if (DoWindowsPathCheck()) {
-    MOZ_RELEASE_ASSERT(!aPath.Contains(u'/'),
-                       "Windows paths cannot include forward slashes");
-  }
-
   MOZ_ASSERT(aFile);
   return aFile->InitWithPath(aPath);
 }
@@ -87,8 +77,7 @@ MOZ_RUNINIT StaticDataMutex<Maybe<PathUtils::DirectoryCache>>
     PathUtils::sDirCache{"sDirCache"};
 
 /**
- * Return the leaf name, including leading path separators in the case of
- * Windows UNC drive paths.
+ * Return the leaf name, preserving the root directory.
  *
  * @param aFile The file whose leaf name is to be returned.
  * @param aResult The string to hold the resulting leaf name.
@@ -108,15 +97,7 @@ static nsresult GetLeafNamePreservingRoot(nsIFile* aFile, nsString& aResult,
     return aFile->GetLeafName(aResult);
   }
 
-  // We have reached the root path. On Windows, the leafname for a UNC path
-  // will not have the leading backslashes, so we need to use the entire path
-  // here:
-  //
-  // * for a UNIX root path (/) this will be /;
-  // * for a Windows drive path (e.g., C:), this will be the drive path (C:);
-  //   and
-  // * for a Windows UNC server path (e.g., \\\\server), this will be the full
-  //   server path (\\\\server).
+  // The root directory has no leaf name; return its path instead.
   return aFile->GetPath(aResult);
 }
 
@@ -230,13 +211,6 @@ void PathUtils::JoinRelative(const GlobalObject&, const nsAString& aBasePath,
   MOZ_ALWAYS_SUCCEEDS(path->GetPath(aResult));
 }
 
-void PathUtils::ToExtendedWindowsPath(const GlobalObject&,
-                                      const nsAString& aPath, nsString& aResult,
-                                      ErrorResult& aErr) {
-  aErr.ThrowNotAllowedError("Operation is windows specific"_ns);
-  return;
-}
-
 void PathUtils::Normalize(const GlobalObject&, const nsAString& aPath,
                           nsString& aResult, ErrorResult& aErr) {
   if (aPath.IsEmpty()) {
@@ -300,11 +274,6 @@ void PathUtils::SplitRelative(const GlobalObject& aGlobal,
   if (aPath.IsEmpty()) {
     aErr.ThrowNotAllowedError(ERROR_EMPTY_PATH);
     return;
-  }
-
-  if (DoWindowsPathCheck()) {
-    MOZ_RELEASE_ASSERT(!aPath.Contains(u'/'),
-                       "Windows paths cannot include forward slashes");
   }
 
   if (IsAbsolute(aGlobal, aPath)) {

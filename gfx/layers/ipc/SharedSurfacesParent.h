@@ -89,8 +89,6 @@ class SharedSurfacesParent final {
   static bool AgeOneGeneration(
       nsTArray<RefPtr<gfx::SourceSurfaceSharedDataWrapper>>& aExpired);
 
-  static bool AgeAndExpireOneGeneration();
-
  private:
   friend class CompositorManagerParent;
   friend class gfx::SourceSurfaceSharedDataWrapper;

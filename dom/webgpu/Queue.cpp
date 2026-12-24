@@ -99,12 +99,7 @@ void Queue::Submit(
     }
   }
 
-  nsTArray<RawId> externalTextureSourceIds;
-  for (auto& externalTexture : externalTextures) {
-    externalTextureSourceIds.AppendElement(externalTexture->Source()->GetId());
-  }
-
-  GetChild()->QueueSubmit(GetId(), list, externalTextureSourceIds);
+  GetChild()->QueueSubmit(GetId(), list);
 
   if (!externalTextures.IsEmpty()) {
     for (const auto& externalTexture : externalTextures) {

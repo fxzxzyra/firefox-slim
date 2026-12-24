@@ -5,7 +5,6 @@
 const APPLY_CONFIG_TIMEOUT_MS = 60 * 1000;
 const HOME_PAGE = "resource://mozscreenshots/lib/mozscreenshots.html";
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { setTimeout } from "resource://gre/modules/Timer.sys.mjs";
 import { Rect } from "resource://gre/modules/Geometry.sys.mjs";
 
@@ -28,7 +27,6 @@ export var TestRunner = {
 
   init(extensionPath) {
     this._extensionPath = extensionPath;
-    this.setupOS();
   },
 
   /**
@@ -39,33 +37,6 @@ export var TestRunner = {
    */
   initTest(mochitestScope) {
     this.mochitestScope = mochitestScope;
-  },
-
-  setupOS() {
-    switch (AppConstants.platform) {
-      case "macosx": {
-        this.disableNotificationCenter();
-        break;
-      }
-    }
-  },
-
-  disableNotificationCenter() {
-    let killall = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
-    killall.initWithPath("/bin/bash");
-
-    let killallP = Cc["@mozilla.org/process/util;1"].createInstance(
-      Ci.nsIProcess
-    );
-    killallP.init(killall);
-    let ncPlist =
-      "/System/Library/LaunchAgents/com.apple.notificationcenterui.plist";
-    let killallArgs = [
-      "-c",
-      `/bin/launchctl unload -w ${ncPlist} && ` +
-        "/usr/bin/killall -v NotificationCenter",
-    ];
-    killallP.run(true, killallArgs, killallArgs.length);
   },
 
   /**
@@ -90,7 +61,7 @@ export var TestRunner = {
       screenshotPrefix += "-" + jobName;
     }
     screenshotPrefix += "_";
-    lazy.Screenshot.init(screenshotPath, this._extensionPath, screenshotPrefix);
+    lazy.Screenshot.init(screenshotPath, screenshotPrefix);
     this._libDir = this._extensionPath
       .QueryInterface(Ci.nsIFileURL)
       .file.clone();

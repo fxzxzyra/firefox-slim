@@ -45,6 +45,7 @@
         const command_buffer = encoder.finish();
 
         device.queue.submit([command_buffer]);
+        await device.queue.onSubmittedWorkDone();
         ok(command_buffer !== undefined, "command_buffer !== undefined");
       };
 

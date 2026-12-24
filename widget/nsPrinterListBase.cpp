@@ -78,7 +78,7 @@ NS_IMETHODIMP nsPrinterListBase::GetPrinterBySystemName(
     const nsAString& aPrinterName, JSContext* aCx, Promise** aResult) {
   EnsureCommonPaperInfo(aCx);
   return PrintBackgroundTaskPromise(*this, aCx, aResult,
-                                    &nsPrinterListBase::PrinterBySystemName,
+                                    &nsPrinterListBase::PrinterByName,
                                     nsString{aPrinterName});
 }
 

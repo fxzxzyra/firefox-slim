@@ -392,14 +392,6 @@ bool SharedSurfacesParent::AgeOneGeneration(
 }
 
 /* static */
-bool SharedSurfacesParent::AgeAndExpireOneGeneration() {
-  nsTArray<RefPtr<SourceSurfaceSharedDataWrapper>> expired;
-  bool aged = AgeOneGeneration(expired);
-  ExpireMap(expired);
-  return aged;
-}
-
-/* static */
 void SharedSurfacesParent::ExpireMap(
     nsTArray<RefPtr<SourceSurfaceSharedDataWrapper>>& aExpired) {
   // The surfaces may have lost their last consumer after being taken out of

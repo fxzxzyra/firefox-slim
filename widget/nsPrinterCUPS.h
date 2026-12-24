@@ -35,11 +35,10 @@ class nsPrinterCUPS final : public nsPrinterBase {
   nsPrinterCUPS() = delete;
 
   nsPrinterCUPS(const mozilla::CommonPaperInfoArray* aArray,
-                const nsCUPSShim& aShim, nsString aDisplayName,
-                cups_dest_t* aPrinter, bool aSortAfterLocal)
+                const nsCUPSShim& aShim, cups_dest_t* aPrinter,
+                bool aSortAfterLocal)
       : nsPrinterBase(aArray, aSortAfterLocal),
         mShim(aShim),
-        mDisplayName(std::move(aDisplayName)),
         mPrinterInfoMutex(CUPSPrinterInfo{aPrinter},
                           "nsPrinterCUPS::mPrinterInfoMutex") {}
 
@@ -141,7 +140,6 @@ class nsPrinterCUPS final : public nsPrinterBase {
                             http_t* const aConnection) const;
 
   const nsCUPSShim& mShim;
-  nsString mDisplayName;
   mutable PrinterInfoMutex mPrinterInfoMutex;
 };
 

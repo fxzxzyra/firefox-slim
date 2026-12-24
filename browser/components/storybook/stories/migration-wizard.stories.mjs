@@ -75,15 +75,6 @@ const FAKE_MIGRATOR_LIST = [
   },
   {
     type: MigrationWizardConstants.MIGRATOR_TYPES.BROWSER,
-    key: "opera-gx",
-    displayName: "Opera GX",
-    resourceTypes: ["HISTORY", "FORMDATA", "BOOKMARKS"],
-    profile: { id: "Default", name: "Default" },
-    brandImage: "chrome://browser/content/migration/brands/operagx.png",
-    hasPermissions: true,
-  },
-  {
-    type: MigrationWizardConstants.MIGRATOR_TYPES.BROWSER,
     key: "vivaldi",
     displayName: "Vivaldi",
     resourceTypes: ["HISTORY"],

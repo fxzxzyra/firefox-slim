@@ -2049,14 +2049,6 @@ export class SpecialPowersChild extends JSWindowActorChild {
     return extension;
   }
 
-  invalidateExtensionStorageCache() {
-    this.notifyObserversInParentProcess(
-      null,
-      "extension-invalidate-storage-cache",
-      ""
-    );
-  }
-
   allowMedia(window, enable) {
     window.docShell.allowMedia = enable;
   }

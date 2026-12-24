@@ -41,29 +41,28 @@ const assertStorageLocalGleanData = ({
   allAddonsMetrics: { expectedSamplesCount },
   perAddonMetrics: { expectedLabelsValue },
 }) => {
-  if (ExtensionStorageIDB.isBackendEnabled) {
-    for (let metricId of GLEAN_STORAGE_LOCAL_METRICS) {
-      const { GleanTimingDistribution } = globalThis;
-      assertGleanMetricsSamplesCount({
-        metricId,
-        gleanMetric: Glean.extensionsTiming[metricId],
-        gleanMetricConstructor: GleanTimingDistribution,
-        expectedSamplesCount,
-      });
+  for (let metricId of GLEAN_STORAGE_LOCAL_METRICS) {
+    const { GleanTimingDistribution } = globalThis;
+    assertGleanMetricsSamplesCount({
+      metricId,
+      gleanMetric: Glean.extensionsTiming[metricId],
+      gleanMetricConstructor: GleanTimingDistribution,
+      expectedSamplesCount,
+    });
+  }
+  for (let metricId of GLEAN_STORAGE_LOCAL_METRICS_LABELED) {
+    // TODO(Bug 2028892): replace this for loop with the assertGleanLabeledMetric
+    // call that follows it once the underlying issue with testGetValue
+    // for labeled_* metrics.
+    for (const [k, v] of Object.entries(expectedLabelsValue)) {
+      Assert.equal(
+        Glean.extensionsTiming[metricId][k].testGetValue()?.count,
+        v.count,
+        `Got expected count on metric "${metricId}" and addon id "${k}"`
+      );
     }
-    for (let metricId of GLEAN_STORAGE_LOCAL_METRICS_LABELED) {
-      // TODO(Bug 2028892): replace this for loop with the assertGleanLabeledMetric
-      // call that follows it once the underlying issue with testGetValue
-      // for labeled_* metrics.
-      for (const [k, v] of Object.entries(expectedLabelsValue)) {
-        Assert.equal(
-          Glean.extensionsTiming[metricId][k].testGetValue()?.count,
-          v.count,
-          `Got expected count on metric "${metricId}" and addon id "${k}"`
-        );
-      }
 
-      /*
+    /*
       assertGleanLabeledMetric({
         metricId,
         gleanMetric: Glean.extensionsTiming[metricId],
@@ -80,12 +79,6 @@ const assertStorageLocalGleanData = ({
         preprocessLabelValueFn: v => ({ count: v.count }),
       });
       */
-    }
-  } else {
-    // NOTE: we do not collect telemetry for the legacy JSON backend anymore
-    // and so if the IDB backend is not enabled we expect the related Glean
-    // metrics to be empty.
-    assertNoStorageLocalGleanData();
   }
 };
 
@@ -209,32 +202,8 @@ async function test_telemetry_background() {
   await contentPage.close();
 }
 
-add_task(function test_telemetry_background_file_backend() {
-  return runWithPrefs(
-    [[ExtensionStorageIDB.BACKEND_ENABLED_PREF, false]],
-    test_telemetry_background
-  );
-});
-
 add_task(function test_telemetry_background_idb_backend() {
-  return runWithPrefs(
-    [
-      [ExtensionStorageIDB.BACKEND_ENABLED_PREF, true],
-      // Set the migrated preference for the two test extension, because the
-      // first storage.local call fallbacks to run in the parent process when we
-      // don't know which is the selected backend during the extension startup
-      // and so we can't choose the telemetry histogram to use.
-      [
-        `${ExtensionStorageIDB.IDB_MIGRATED_PREF_BRANCH}.${EXTENSION_ID1}`,
-        true,
-      ],
-      [
-        `${ExtensionStorageIDB.IDB_MIGRATED_PREF_BRANCH}.${EXTENSION_ID2}`,
-        true,
-      ],
-    ],
-    test_telemetry_background
-  );
+  return test_telemetry_background();
 });
 
 // This test verifies that we do record the expected telemetry event when we

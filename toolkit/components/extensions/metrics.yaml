@@ -397,60 +397,6 @@ extensions.apis.dnr:
 
 extensions.data:
 
-  migrate_result:
-    type: event
-    description: |
-      These events are sent when an extension is migrating its data to the new
-      IndexedDB backend.
-    bugs:
-      - https://bugzilla.mozilla.org/1470213
-      - https://bugzilla.mozilla.org/1553297
-      - https://bugzilla.mozilla.org/1590736
-      - https://bugzilla.mozilla.org/1630596
-      - https://bugzilla.mozilla.org/1672570
-      - https://bugzilla.mozilla.org/1714251
-      - https://bugzilla.mozilla.org/1749878
-      - https://bugzilla.mozilla.org/1781974
-      - https://bugzilla.mozilla.org/1817100
-      - https://bugzilla.mozilla.org/1861295
-      - https://bugzilla.mozilla.org/1912166
-      - https://bugzilla.mozilla.org/1958151
-      - https://bugzilla.mozilla.org/1994595
-      - https://bugzilla.mozilla.org/2041168/
-      - https://bugzilla.mozilla.org/2076968/
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1470213#c15
-      - https://bugzilla.mozilla.org/2041168/
-      - https://bugzilla.mozilla.org/2076968/
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - addons-dev-internal@mozilla.com
-    extra_keys:
-      addon_id:
-        description: Id of the addon.
-        type: string
-      backend:
-        description: The selected backend ("JSONFile" / "IndexedDB").
-        type: string
-      data_migrated:
-        description: The old extension data has been migrated ("y" / "n").
-        type: string
-      error_name:
-        description: |
-          A DOMException error name if any ("OtherError" for unknown errors).
-          The error has been fatal if the `backend` extra key is "JSONFile",
-          otherwise it is a non fatal error which didn't prevented the
-          extension from switching to the IndexedDB backend.
-        type: string
-      has_jsonfile:
-        description: The extension has a JSONFile ("y" / "n").
-        type: string
-      has_olddata:
-        description: Extension had some data stored in JSONFile ("y" / "n").
-        type: string
-    expires: 181
-
   storage_local_error:
     type: event
     description: |
@@ -583,55 +529,6 @@ extensions.data:
       backend:
         description: Backend engine used ("rust").
         type: string
-    expires: 181
-
-  migrate_result_count:
-    type: labeled_counter
-    description: >
-      The number of times a storage.local backend data migration has been
-      completed and results in one of the categories.
-
-      This metric was generated to correspond to the Legacy Telemetry
-      categorical histogram WEBEXT_STORAGE_LOCAL_IDB_MIGRATE_RESULT_COUNT.
-    labels:
-      - success
-      - failure
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1465129
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1513556
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1578225
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1623315
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1666980
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1706839
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1745271
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1777402
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1811155
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1861303
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1912170
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1958154
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1994581
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1994599
-      - https://bugzilla.mozilla.org/2018311/
-      - https://bugzilla.mozilla.org/2041168/
-      - https://bugzilla.mozilla.org/2076968/
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1465129
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1513556
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1578225
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1623315
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1666980
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1706839
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1745271
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1777402
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1811155
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1861303
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1912170
-      - https://bugzilla.mozilla.org/2018311/
-      - https://bugzilla.mozilla.org/2041168/
-      - https://bugzilla.mozilla.org/2076968/
-    notification_emails:
-      - addons-dev-internal@mozilla.com
-      - lgreco@mozilla.com
     expires: 181
 
 extensions.counters:

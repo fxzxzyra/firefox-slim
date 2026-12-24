@@ -8,7 +8,7 @@ const { AutoCompleteParent } = ChromeUtils.importESModule(
   "moz-src:///toolkit/actors/AutoCompleteParent.sys.mjs"
 );
 const { FormHistoryChild } = ChromeUtils.importESModule(
-  "resource://gre/modules/FormHistoryChild.sys.mjs"
+  "resource://gre/actors/FormHistoryChild.sys.mjs"
 );
 
 function searchFixture({ shouldSearch = true, query = async () => null } = {}) {

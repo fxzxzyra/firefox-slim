@@ -13,13 +13,8 @@ from ..addon_uninstall import uninstall_addon
 from . import navigate_to
 
 ABOUT_URL = "about:about"
+CHROME_URL = "chrome://browser/content/browser.xhtml"
 RESOURCE_URL = "resource://gre/modules/AppConstants.sys.mjs"
-
-
-def chrome_url(session):
-    if session.capabilities["platformName"] == "android":
-        return "chrome://geckoview/content/geckoview.xhtml"
-    return "chrome://browser/content/browser.xhtml"
 
 
 # To minimize Firefox restarts, run tests requiring system access first,
@@ -35,7 +30,7 @@ def test_about_url_with_system_access(session):
 
 @pytest.mark.geckodriver(allow_system_access=True)
 def test_chrome_url_with_system_access(session):
-    url = chrome_url(session)
+    url = CHROME_URL
 
     response = navigate_to(session, url)
     assert_success(response)
@@ -89,7 +84,7 @@ def test_about_url_without_system_access(session):
 
 
 def test_chrome_url_without_system_access(session):
-    response = navigate_to(session, chrome_url(session))
+    response = navigate_to(session, CHROME_URL)
     assert_error(response, "unsupported operation")
 
 
@@ -118,7 +113,6 @@ def test_web_safe_url_in_parent_process_context_without_system_access(
 def test_file_url_in_parent_process_context_without_system_access(
     parent_process_session,
 ):
-    # Bug 2040913: Reduce page load timeout to prevent hangs on Android
     parent_process_session.timeouts.page_load = 3
 
     with tempfile.NamedTemporaryFile(suffix=".html", delete=False) as f:

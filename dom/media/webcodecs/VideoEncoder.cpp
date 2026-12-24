@@ -344,10 +344,6 @@ VideoEncoderConfigInternal::Diff(
 // https://w3c.github.io/webcodecs/#check-configuration-support
 static bool CanEncode(const RefPtr<VideoEncoderConfigInternal>& aConfig,
                       nsIGlobalObject* aGlobal) {
-  // TODO: Enable WebCodecs on Android (Bug 1840508)
-  if (IsOnAndroid()) {
-    return false;
-  }
   if (!IsSupportedVideoCodec(aConfig->mCodec)) {
     return false;
   }

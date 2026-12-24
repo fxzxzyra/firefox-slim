@@ -14,7 +14,7 @@ export var Toolbars = {
         let personalToolbar =
           browserWindow.document.getElementById("PersonalToolbar");
         browserWindow.setToolbarVisibility(personalToolbar, false);
-        toggleMenubarIfNecessary(false);
+        setMenubarVisibility(false);
       },
     },
 
@@ -27,7 +27,7 @@ export var Toolbars = {
         let personalToolbar =
           browserWindow.document.getElementById("PersonalToolbar");
         browserWindow.setToolbarVisibility(personalToolbar, true);
-        toggleMenubarIfNecessary(true);
+        setMenubarVisibility(true);
       },
 
       async verifyConfig() {
@@ -44,11 +44,8 @@ export var Toolbars = {
 
 // helpers
 
-function toggleMenubarIfNecessary(visible) {
+function setMenubarVisibility(visible) {
   let browserWindow = Services.wm.getMostRecentWindow("navigator:browser");
-  // The menubar is not shown on OS X or while in fullScreen
-  if (Services.appinfo.OS != "Darwin" /* && !browserWindow.fullScreen*/) {
-    let menubar = browserWindow.document.getElementById("toolbar-menubar");
-    browserWindow.setToolbarVisibility(menubar, visible);
-  }
+  let menubar = browserWindow.document.getElementById("toolbar-menubar");
+  browserWindow.setToolbarVisibility(menubar, visible);
 }

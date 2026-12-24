@@ -136,9 +136,6 @@ static nsTArray<nsCString> GuessMIMETypes(const nsAString& aCodec) {
 // https://w3c.github.io/webcodecs/#check-configuration-support
 template <typename Config>
 static bool CanDecodeAudio(const Config& aConfig) {
-  if (IsOnAndroid() && IsAACCodecString(aConfig.mCodec)) {
-    return false;
-  }
   if (!IsSupportedAudioCodec(aConfig.mCodec)) {
     return false;
   }

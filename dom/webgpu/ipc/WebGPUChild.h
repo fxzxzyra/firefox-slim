@@ -110,8 +110,7 @@ class WebGPUChild final : public PWebGPUChild {
   void RegisterDevice(Device* const aDevice);
   void UnregisterDevice(RawId aDeviceId);
 
-  void QueueSubmit(RawId aSelfId, nsTArray<RawId>& aCommandBuffers,
-                   const nsTArray<RawId>& aUsedExternalTextureSources);
+  void QueueSubmit(RawId aSelfId, nsTArray<RawId>& aCommandBuffers);
   void NotifyWaitForSubmit(RawId aTextureId);
 
   static void JsWarning(nsIGlobalObject* aGlobal, const nsACString& aMessage);
