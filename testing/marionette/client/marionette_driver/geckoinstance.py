@@ -51,16 +51,10 @@ class GeckoInstance:
         # without small movements first being absorbed.
         "apz.touch_move_tolerance": "0.0",
         "apz.touch_start_tolerance": "0.0",
-        # Disable extension discovery
-        "browser.discovery.enabled": False,
         # Make sure error page is not shown for blank pages with 4xx or 5xx response code
         "browser.http.blank_page_with_error_response.enabled": True,
         # Disable geolocation ping (#1)
         "browser.region.network.url": "",
-        # Don't pull Top Sites content from the network
-        "browser.topsites.contile.enabled": False,
-        # Disable translations
-        "browser.translations.enable": False,
         # Defensively disable data reporting systems
         "datareporting.healthreport.documentServerURI": "http://%(server)s/dummy/healthreport/",
         "datareporting.healthreport.logging.consoleEnabled": False,

@@ -76,7 +76,6 @@ user_pref("remote.prefs.recommended", false);
 // and are still useful for raptor tests.
 
 // Avoid unexpected network connections and downloads during the tests.
-user_pref("browser.discovery.enabled", false);
 user_pref("browser.search.update", false);
 
 user_pref("browser.urlbar.suggest.searches", false);

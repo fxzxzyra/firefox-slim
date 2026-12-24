@@ -246,104 +246,95 @@ add_task(async function test_recover_overwrites_stale_selectable_prefs() {
  * data collection settings between the backup and the profile group.
  */
 add_task(async function test_recover_data_collection_prefs_most_restrictive() {
-  let sandbox = sinon.createSandbox();
-  let preferencesBackupResource = new PreferencesBackupResource();
-
-  let recoveryPath = await IOUtils.createUniqueDirectory(
-    PathUtils.tempDir,
-    "PreferencesBackupResource-data-collection-test"
-  );
-  let destProfilePath = await IOUtils.createUniqueDirectory(
-    PathUtils.tempDir,
-    "PreferencesBackupResource-dest-data-collection-test"
-  );
-
-  // Set initial values - we'll verify these change (or don't) based on backup vs group
-  Services.prefs.setBoolPref("browser.discovery.enabled", true);
-  Services.prefs.setBoolPref("datareporting.healthreport.uploadEnabled", false);
-  Services.prefs.setBoolPref("app.shield.optoutstudies.enabled", true);
-
-  // Get default for a pref we'll omit from backup to test the default fallback
-  const defaults = Services.prefs.getDefaultBranch(null);
-  const usageUploadDefault = defaults.getBoolPref(
+  const prefs = [
+    "app.shield.optoutstudies.enabled",
+    "datareporting.healthreport.uploadEnabled",
     "datareporting.usage.uploadEnabled",
-    false
+    "browser.crashReports.unsubmittedCheck.autoSubmit2",
+  ];
+  const defaults = Services.prefs.getDefaultBranch(null);
+  const originalValues = new Map(
+    prefs.map(pref => [
+      pref,
+      Services.prefs.prefHasUserValue(pref)
+        ? Services.prefs.getBoolPref(pref)
+        : null,
+    ])
   );
-  Services.prefs.clearUserPref("datareporting.usage.uploadEnabled");
-
-  // Create backup prefs.js - note datareporting.usage.uploadEnabled is missing
-  await IOUtils.writeUTF8(
-    PathUtils.join(recoveryPath, "prefs.js"),
-    `user_pref("browser.discovery.enabled", false);\n` +
-      `user_pref("datareporting.healthreport.uploadEnabled", true);\n` +
-      `user_pref("app.shield.optoutstudies.enabled", true);\n`
-  );
-
+  const sandbox = sinon.createSandbox();
+  const preferencesBackupResource = new PreferencesBackupResource();
   sandbox.stub(lazy.SelectableProfileService, "isEnabled").value(true);
   sandbox
     .stub(lazy.SelectableProfileService, "currentProfile")
     .value({ id: 1 });
-
-  // Group has all data collection prefs ENABLED
-  sandbox.stub(lazy.SelectableProfileService, "getDBPref").resolves(true);
-
+  const getDBPref = sandbox.stub(lazy.SelectableProfileService, "getDBPref");
   sandbox
     .stub(lazy.SelectableProfileService, "flushSharedPrefToDatabase")
     .resolves();
-
-  sandbox
+  const addProfilePrefs = sandbox
     .stub(lazy.SelectableProfileService, "addSelectableProfilePrefs")
     .resolves();
 
-  await preferencesBackupResource.recover(
-    { profilePath: "/some/original/path" },
-    recoveryPath,
-    destProfilePath
-  );
+  try {
+    for (const groupValue of [false, true]) {
+      getDBPref.resolves(groupValue);
+      for (const backupValue of [false, true, undefined]) {
+        const recoveryPath = await IOUtils.createUniqueDirectory(
+          PathUtils.tempDir,
+          "PreferencesBackupResource-data-collection-test"
+        );
+        const destProfilePath = await IOUtils.createUniqueDirectory(
+          PathUtils.tempDir,
+          "PreferencesBackupResource-dest-data-collection-test"
+        );
+        try {
+          for (const pref of prefs) {
+            Services.prefs.setBoolPref(pref, groupValue);
+          }
+          await IOUtils.writeUTF8(
+            PathUtils.join(recoveryPath, "prefs.js"),
+            backupValue === undefined
+              ? ""
+              : prefs
+                  .map(pref => `user_pref("${pref}", ${backupValue});\n`)
+                  .join("")
+          );
 
-  // backup=false, group=true -> set to false (most restrictive)
-  Assert.equal(
-    Services.prefs.getBoolPref("browser.discovery.enabled"),
-    false,
-    "browser.discovery.enabled: backup=false, group=true -> false"
-  );
+          await preferencesBackupResource.recover(
+            { profilePath: "/some/original/path" },
+            recoveryPath,
+            destProfilePath
+          );
 
-  // backup=true, group=true -> no change needed (both enabled)
-  Assert.equal(
-    Services.prefs.getBoolPref("datareporting.healthreport.uploadEnabled"),
-    false,
-    "datareporting.healthreport.uploadEnabled: backup=true, group=false -> false"
-  );
-
-  Assert.equal(
-    Services.prefs.getBoolPref("app.shield.optoutstudies.enabled"),
-    true,
-    "app.shield.optoutstudies.enabled: backup=true, group=true -> stays true"
-  );
-
-  // backup=missing, group=true -> uses default value
-  Assert.equal(
-    Services.prefs.getBoolPref("datareporting.usage.uploadEnabled"),
-    usageUploadDefault,
-    "datareporting.usage.uploadEnabled: backup=missing -> uses default"
-  );
-
-  Assert.ok(
-    lazy.SelectableProfileService.addSelectableProfilePrefs.calledOnceWith(
-      destProfilePath
-    ),
-    "addSelectableProfilePrefs should be called with destProfilePath"
-  );
-
-  // Clean up prefs set during test
-  Services.prefs.clearUserPref("browser.discovery.enabled");
-  Services.prefs.clearUserPref("datareporting.healthreport.uploadEnabled");
-  Services.prefs.clearUserPref("app.shield.optoutstudies.enabled");
-  Services.prefs.clearUserPref("datareporting.usage.uploadEnabled");
-
-  await maybeRemovePath(recoveryPath);
-  await maybeRemovePath(destProfilePath);
-  sandbox.restore();
+          for (const pref of prefs) {
+            const backupEnabled =
+              backupValue ?? defaults.getBoolPref(pref, false);
+            Assert.equal(
+              Services.prefs.getBoolPref(pref),
+              groupValue && backupEnabled,
+              `${pref}: recovery keeps the more restrictive collection setting`
+            );
+          }
+          Assert.ok(
+            addProfilePrefs.calledWith(destProfilePath),
+            "Recovery writes the selectable profile settings"
+          );
+        } finally {
+          await maybeRemovePath(recoveryPath);
+          await maybeRemovePath(destProfilePath);
+        }
+      }
+    }
+  } finally {
+    for (const [pref, value] of originalValues) {
+      if (value === null) {
+        Services.prefs.clearUserPref(pref);
+      } else {
+        Services.prefs.setBoolPref(pref, value);
+      }
+    }
+    sandbox.restore();
+  }
 });
 
 add_task(

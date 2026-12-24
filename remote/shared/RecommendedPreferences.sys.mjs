@@ -104,9 +104,6 @@ const COMMON_PREFERENCES = new Map([
   // Disable the profile backup service.
   ["browser.backup.enabled", false],
 
-  // Disable extension discovery
-  ["browser.discovery.enabled", false],
-
   // Set global `dump` function to log strings to `stdout` for release builds as well.
   ["browser.dom.window.dump.enabled", true],
 

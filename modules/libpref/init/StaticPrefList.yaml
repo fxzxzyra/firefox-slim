@@ -13741,14 +13741,6 @@
   value: true
   mirror: always
 
-# DnsQuery_A is broken for HTTPS queries on Windows 10.
-# Once it gets fixed, we can flip this pref to enable it.
-# Changes might not take effect until restart.
-- name: network.dns.native_https_query_win10
-  type: RelaxedAtomicBool
-  value: false
-  mirror: always
-
 # When true, the HTTPS query will actually call the native
 # platform API. When false it will return before the call
 # to the platform API

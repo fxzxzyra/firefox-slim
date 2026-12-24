@@ -22,7 +22,6 @@ const { NodeProxyFilter } = ChromeUtils.importESModule(
 
 add_task(async function setup() {
   Services.prefs.setBoolPref("network.dns.native_https_query", true);
-  Services.prefs.setBoolPref("network.dns.native_https_query_win10", true);
   const override = Cc["@mozilla.org/network/native-dns-override;1"].getService(
     Ci.nsINativeDNSResolverOverride
   );
@@ -36,7 +35,6 @@ add_task(async function setup() {
   override.addIPOverride("service.com", "127.0.0.1");
   registerCleanupFunction(() => {
     Services.prefs.clearUserPref("network.dns.native_https_query");
-    Services.prefs.clearUserPref("network.dns.native_https_query_win10");
     Services.prefs.clearUserPref("network.dns.localDomains");
     override.clearOverrides();
   });
