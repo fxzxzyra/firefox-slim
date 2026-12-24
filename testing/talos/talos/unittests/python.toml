@@ -5,6 +5,8 @@ subsuite = "talos"
 
 ["test_ffsetup.py"]
 
+["test_heavy.py"]
+
 ["test_test.py"]
 
 ["test_xtalos.py"]
