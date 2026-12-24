@@ -7,8 +7,6 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  ContextualIdentityService:
-    "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
   FormHistory: "resource://gre/modules/FormHistory.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   PrincipalsCollector: "resource://gre/modules/PrincipalsCollector.sys.mjs",
@@ -61,13 +59,6 @@ export var Sanitizer = {
    * Sanitizer.getClearRange.
    */
   PREF_TIMESPAN: "privacy.sanitize.timeSpan",
-
-  /**
-   * Pref to newTab segregation. If true, on shutdown, the private container
-   * used in about:newtab is cleaned up.  Exposed because used in tests.
-   */
-  PREF_NEWTAB_SEGREGATION:
-    "privacy.usercontext.about_newtab_segregation.enabled",
 
   /**
    * Time span constants corresponding to values of the privacy.sanitize.timeSpan
@@ -129,11 +120,6 @@ export var Sanitizer = {
    * sanitizations on startup.
    */
   shouldSanitizeOnShutdown: false,
-
-  /**
-   * Whether we should sanitize the private container for about:newtab.
-   */
-  shouldSanitizeNewTabContainer: false,
 
   /**
    * Shows a sanitization dialog to the user. Returns after the dialog box has
@@ -231,20 +217,6 @@ export var Sanitizer = {
       () => sanitizeOnShutdown(progress),
       { fetchState: () => ({ progress }) }
     );
-
-    this.shouldSanitizeNewTabContainer = Services.prefs.getBoolPref(
-      this.PREF_NEWTAB_SEGREGATION,
-      false
-    );
-    if (this.shouldSanitizeNewTabContainer) {
-      addPendingSanitization("newtab-container", [], {});
-    }
-
-    let i = pendingSanitizations.findIndex(s => s.id == "newtab-container");
-    if (i != -1) {
-      pendingSanitizations.splice(i, 1);
-      sanitizeNewTabSegregation();
-    }
 
     // Finally, run the sanitizations that were left pending, because we crashed
     // before completing them.
@@ -406,15 +378,6 @@ export var Sanitizer = {
             Sanitizer.PREF_SHUTDOWN_BRANCH
           );
           addPendingSanitization("shutdown", itemsToClear, {});
-        }
-      } else if (data == this.PREF_NEWTAB_SEGREGATION) {
-        this.shouldSanitizeNewTabContainer = Services.prefs.getBoolPref(
-          this.PREF_NEWTAB_SEGREGATION,
-          false
-        );
-        removePendingSanitization("newtab-container");
-        if (this.shouldSanitizeNewTabContainer) {
-          addPendingSanitization("newtab-container", [], {});
         }
       }
     }
@@ -1212,7 +1175,6 @@ async function sanitizeOnShutdown(progress) {
     ),
   };
 
-  let needsSyncSavePrefs = false;
   if (Sanitizer.shouldSanitizeOnShutdown) {
     // Need to sanitize upon shutdown
     progress.advancement = "shutdown-cleaner";
@@ -1225,17 +1187,6 @@ async function sanitizeOnShutdown(progress) {
     // We didn't crash during shutdown sanitization, so annotate it to avoid
     // sanitizing again on startup.
     removePendingSanitization("shutdown");
-    needsSyncSavePrefs = true;
-  }
-
-  if (Sanitizer.shouldSanitizeNewTabContainer) {
-    progress.advancement = "newtab-segregation";
-    sanitizeNewTabSegregation();
-    removePendingSanitization("newtab-container");
-    needsSyncSavePrefs = true;
-  }
-
-  if (needsSyncSavePrefs) {
     Services.prefs.savePrefFile(null);
   }
 
@@ -1427,17 +1378,6 @@ async function sanitizeSessionPrincipal(progress, principal, flags) {
     );
   });
   progress.sanitizePrincipal = "completed";
-}
-
-function sanitizeNewTabSegregation() {
-  let identity = lazy.ContextualIdentityService.getPrivateIdentity(
-    "userContextIdInternal.thumbnail"
-  );
-  if (identity) {
-    Services.clearData.deleteDataFromOriginAttributesPattern({
-      userContextId: identity.userContextId,
-    });
-  }
 }
 
 /**

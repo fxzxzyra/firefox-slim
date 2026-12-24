@@ -12,14 +12,11 @@ add_task(async function () {
     "resource:///modules/Sanitizer.sys.mjs"
   );
 
-  Services.prefs.setBoolPref(Sanitizer.PREF_NEWTAB_SEGREGATION, false);
-
   registerCleanupFunction(() => {
     Services.prefs.clearUserPref(Sanitizer.PREF_SANITIZE_ON_SHUTDOWN);
     Services.prefs.clearUserPref(
       Sanitizer.PREF_SHUTDOWN_BRANCH + "cookiesAndStorage"
     );
-    Services.prefs.clearUserPref(Sanitizer.PREF_NEWTAB_SEGREGATION);
   });
   Services.prefs.setBoolPref(Sanitizer.PREF_SANITIZE_ON_SHUTDOWN, true);
   Services.prefs.setBoolPref(

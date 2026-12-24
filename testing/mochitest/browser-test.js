@@ -856,12 +856,6 @@ Tester.prototype = {
         sidebar.docShell?.createAboutBlankDocumentViewer(null, null);
       }
     }
-
-    // Destroy BackgroundPageThumbs resources.
-    let { BackgroundPageThumbs } = ChromeUtils.importESModule(
-      "resource://gre/modules/BackgroundPageThumbs.sys.mjs"
-    );
-    BackgroundPageThumbs._destroy();
   },
 
   _shutdownCleanup(aCallback) {

@@ -11,10 +11,8 @@ XPIDL_SOURCES += [
     "nsIQuotaArtificialFailure.idl",
     "nsIQuotaCallbacks.idl",
     "nsIQuotaManagerService.idl",
-    "nsIQuotaManagerServiceInternal.idl",
     "nsIQuotaRequests.idl",
     "nsIQuotaResults.idl",
-    "nsIQuotaUtilsService.idl",
 ]
 
 XPIDL_MODULE = "dom_quota"
@@ -194,10 +192,6 @@ IPDL_SOURCES += [
     "PQuotaRequest.ipdl",
     "PQuotaUsageRequest.ipdl",
     "PRemoteQuotaObject.ipdl",
-]
-
-MOZ_SRC_FILES += [
-    "QuotaUtilsService.sys.mjs",
 ]
 
 include("/ipc/chromium/chromium-config.mozbuild")

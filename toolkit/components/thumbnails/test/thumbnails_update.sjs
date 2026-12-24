@@ -2,8 +2,8 @@
    http://creativecommons.org/publicdomain/zero/1.0/ */
 
 // This server-side script is used for browser_thumbnails_update.  One of the
-// main things it must do in all cases is ensure a Cache-Control: no-store
-// header, so the foreground capture doesn't interfere with the testing.
+// main things it must do is prevent responses from being reused from the HTTP
+// cache between captures.
 
 // If the querystring is "simple", then all it does it return some content -
 // it doesn't really matter what that content is.
@@ -19,8 +19,7 @@
 
 function handleRequest(aRequest, aResponse) {
   aResponse.setHeader("Content-Type", "text/html;charset=utf-8", false);
-  // we want to disable gBrowserThumbnails on-load capture for these responses,
-  // so set as a "no-store" response.
+  // Each load must exercise the server's state.
   aResponse.setHeader("Cache-Control", "no-store");
 
   // for the simple test - just return some content.
@@ -41,7 +40,7 @@ function handleRequest(aRequest, aResponse) {
     // set the  state so the next request does the "second request" thing below.
     setState(aRequest.queryString, "yep");
   } else {
-    // second request - this will be done by the b/g service.
+    // second request - the test reloads the page.
     // We always return a red background, but depending on the query string we
     // return either a 200 or 401 response.
     if (aRequest.queryString == "fail") {

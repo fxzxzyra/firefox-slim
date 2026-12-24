@@ -51,14 +51,6 @@ class TestQuotaManagerAndClearStorageWithBoolPair
     : public TestQuotaManagerAndClearStorage,
       public testing::WithParamInterface<BoolPairTestParams> {};
 
-class TestQuotaManagerAndShutdownFixture
-    : public QuotaManagerDependencyFixture {
- public:
-  void SetUp() override { ASSERT_NO_FATAL_FAILURE(InitializeFixture()); }
-
-  void TearDown() override { ASSERT_NO_FATAL_FAILURE(ShutdownFixture()); }
-};
-
 class TestQuotaManagerWithShortOriginFlushIntervals
     : public QuotaManagerDependencyFixture {
  public:
@@ -88,19 +80,6 @@ class TestQuotaManagerWithShortOriginFlushIntervals
         "dom.quotaManager.originMetadataFlushCheckIntervalMs"));
   }
 };
-
-TEST_F(TestQuotaManager, GetThumbnailPrivateIdentityId) {
-  PerformOnIOThread([]() {
-    QuotaManager* quotaManager = QuotaManager::Get();
-    ASSERT_TRUE(quotaManager);
-
-    const bool known = quotaManager->IsThumbnailPrivateIdentityIdKnown();
-    ASSERT_TRUE(known);
-
-    const uint32_t id = quotaManager->GetThumbnailPrivateIdentityId();
-    ASSERT_GT(id, 4u);
-  });
-}
 
 TEST_F(TestQuotaManagerWithShortOriginFlushIntervals,
        InitQuotaForOrigin_InitializesDirtyTimestamp) {
@@ -3856,18 +3835,13 @@ TEST_F(TestQuotaManager, SaveOriginAccessTimeCount_NonExistingOriginDirectory) {
 }
 
 TEST_P(TestQuotaManagerAndClearStorageWithBoolPair,
-       ClearStoragesForOriginAttributesPattern_ThumbnailPrivateIdentity) {
+       ClearStoragesForOriginAttributesPattern_Container) {
   const BoolPairTestParams& param = GetParam();
 
-  const bool createThumbnailPrivateIdentityOrigins = param.first;
+  const bool createContainerOrigins = param.first;
   const bool keepTemporaryStorageInitialized = param.second;
 
-  const uint32_t thumbnailPrivateIdentityId = PerformOnIOThread([]() {
-    QuotaManager* quotaManager = QuotaManager::Get();
-    MOZ_RELEASE_ASSERT(quotaManager);
-
-    return quotaManager->GetThumbnailPrivateIdentityId();
-  });
+  constexpr uint32_t containerId = 2;
 
   ASSERT_NO_FATAL_FAILURE(InitializeStorage());
 
@@ -3887,17 +3861,15 @@ TEST_P(TestQuotaManagerAndClearStorageWithBoolPair,
                         "http://www.mozilla.com"_ns),
       /* aCreateIfNonExistent */ true));
 
-  if (createThumbnailPrivateIdentityOrigins) {
+  if (createContainerOrigins) {
     ASSERT_NO_FATAL_FAILURE(InitializeTemporaryOrigin(
-        GetOriginMetadata(
-            nsFmtCString("^userContextId={}", thumbnailPrivateIdentityId),
-            "mozilla.org"_ns, "http://www.mozilla.org"_ns),
+        GetOriginMetadata(nsFmtCString("^userContextId={}", containerId),
+                          "mozilla.org"_ns, "http://www.mozilla.org"_ns),
         /* aCreateIfNonExistent */ true));
 
     ASSERT_NO_FATAL_FAILURE(InitializeTemporaryOrigin(
-        GetOriginMetadata(
-            nsFmtCString("^userContextId={}", thumbnailPrivateIdentityId),
-            "mozilla.com"_ns, "http://www.mozilla.com"_ns),
+        GetOriginMetadata(nsFmtCString("^userContextId={}", containerId),
+                          "mozilla.com"_ns, "http://www.mozilla.com"_ns),
         /* aCreateIfNonExistent */ true));
   }
 
@@ -3905,24 +3877,12 @@ TEST_P(TestQuotaManagerAndClearStorageWithBoolPair,
     ASSERT_NO_FATAL_FAILURE(ShutdownTemporaryStorage());
   }
 
-  const auto iterationsBefore = TotalDirectoryIterations();
-
   ClearStoragesForOriginAttributesPattern(
-      nsFmtString(u"{{ \"userContextId\": {} }}", thumbnailPrivateIdentityId));
+      nsFmtString(u"{{ \"userContextId\": {} }}", containerId));
 
-  const auto iterationsAfter = TotalDirectoryIterations();
-
-  const auto iterations = iterationsAfter - iterationsBefore;
-
-  uint64_t expectedIterations = createThumbnailPrivateIdentityOrigins ? 5u
-                                : !keepTemporaryStorageInitialized    ? 3u
-                                                                      : 0u;
-  ASSERT_EQ(iterations, expectedIterations);
-
-  const auto matchesUserContextId = [thumbnailPrivateIdentityId](
-                                        const auto& origin) {
-    return FindInReadable(
-        nsFmtCString("userContextId={}", thumbnailPrivateIdentityId), origin);
+  const auto matchesUserContextId = [containerId](const auto& origin) {
+    return FindInReadable(nsFmtCString("userContextId={}", containerId),
+                          origin);
   };
 
   const auto origins = ListOrigins();
@@ -3936,6 +3896,18 @@ TEST_P(TestQuotaManagerAndClearStorageWithBoolPair,
   const bool anyCachedOriginsMatch = std::any_of(
       cachedOrigins.cbegin(), cachedOrigins.cend(), matchesUserContextId);
   ASSERT_FALSE(anyCachedOriginsMatch);
+
+  for (const auto& metadata : {
+           GetOriginMetadata(""_ns, "mozilla.org"_ns,
+                             "http://www.mozilla.org"_ns),
+           GetOriginMetadata("^userContextId=1"_ns, "mozilla.org"_ns,
+                             "http://www.mozilla.org"_ns),
+           GetOriginMetadata("^userContextId=1"_ns, "mozilla.com"_ns,
+                             "http://www.mozilla.com"_ns),
+       }) {
+    ASSERT_TRUE(origins.Contains(metadata.mOrigin));
+    ASSERT_TRUE(cachedOrigins.Contains(metadata.mOrigin));
+  }
 }
 
 TEST_F(TestQuotaManagerAndClearStorage,
@@ -4012,186 +3984,31 @@ TEST_F(TestQuotaManagerAndClearStorage,
 INSTANTIATE_TEST_SUITE_P(
     , TestQuotaManagerAndClearStorageWithBoolPair,
     testing::Values(
-        std::make_pair(/* createThumbnailPrivateIdentityOrigins */ true,
+        std::make_pair(/* createContainerOrigins */ true,
                        /* keepTemporaryStorageInitialized */ true),
-        std::make_pair(/* createThumbnailPrivateIdentityOrigins */ true,
+        std::make_pair(/* createContainerOrigins */ true,
                        /* keepTemporaryStorageInitialized */ false),
-        std::make_pair(/* createThumbnailPrivateIdentityOrigins */ false,
+        std::make_pair(/* createContainerOrigins */ false,
                        /* keepTemporaryStorageInitialized */ true),
-        std::make_pair(/* createThumbnailPrivateIdentityOrigins */ false,
+        std::make_pair(/* createContainerOrigins */ false,
                        /* keepTemporaryStorageInitialized */ false)),
     [](const testing::TestParamInfo<BoolPairTestParams>& aParam)
         -> std::string {
       const BoolPairTestParams& param = aParam.param;
 
-      const bool createThumbnailPrivateIdentityOrigins = param.first;
+      const bool createContainerOrigins = param.first;
       const bool keepTemporaryStorageInitialized = param.second;
 
       std::stringstream ss;
 
-      ss << (createThumbnailPrivateIdentityOrigins
-                 ? "CreateThumbnailPrivateIdentityOrigins"
-                 : "NoThumbnailPrivateIdentityOrigins")
+      ss << (createContainerOrigins ? "CreateContainerOrigins"
+                                    : "NoContainerOrigins")
          << "_"
          << (keepTemporaryStorageInitialized ? "KeepTemporaryStorageInitialized"
                                              : "ShutdownTemporaryStorage");
 
       return ss.str();
     });
-
-TEST_F(TestQuotaManagerAndShutdownFixture,
-       ThumbnailPrivateIdentityTemporaryOriginCount) {
-  PerformOnIOThread([]() {
-    QuotaManager* quotaManager = QuotaManager::Get();
-    ASSERT_TRUE(quotaManager);
-
-    const uint32_t thumbnailPrivateIdentityId =
-        quotaManager->GetThumbnailPrivateIdentityId();
-
-    {
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                0u);
-
-      quotaManager->AddTemporaryOrigin(GetFullOriginMetadata(
-          ""_ns, "mozilla.org"_ns, "http://www.mozilla.org"_ns));
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                0u);
-
-      quotaManager->AddTemporaryOrigin(
-          GetFullOriginMetadata("^userContextId=1"_ns, "mozilla.org"_ns,
-                                "http://www.mozilla.org"_ns));
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                0u);
-
-      quotaManager->AddTemporaryOrigin(
-          GetFullOriginMetadata("^userContextId=1"_ns, "mozilla.com"_ns,
-                                "http://www.mozilla.com"_ns));
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                0u);
-
-      quotaManager->AddTemporaryOrigin(GetFullOriginMetadata(
-          nsFmtCString("^userContextId={}", thumbnailPrivateIdentityId),
-          "mozilla.org"_ns, "http://www.mozilla.org"_ns));
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                1u);
-
-      quotaManager->AddTemporaryOrigin(GetFullOriginMetadata(
-          nsFmtCString("^userContextId={}", thumbnailPrivateIdentityId),
-          "mozilla.com"_ns, "http://www.mozilla.com"_ns));
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                2u);
-
-      quotaManager->RemoveTemporaryOrigin(GetFullOriginMetadata(
-          ""_ns, "mozilla.org"_ns, "http://www.mozilla.org"_ns));
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                2u);
-
-      quotaManager->RemoveTemporaryOrigin(
-          GetFullOriginMetadata("^userContextId=1"_ns, "mozilla.org"_ns,
-                                "http://www.mozilla.org"_ns));
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                2u);
-
-      quotaManager->RemoveTemporaryOrigin(
-          GetFullOriginMetadata("^userContextId=1"_ns, "mozilla.com"_ns,
-                                "http://www.mozilla.com"_ns));
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                2u);
-
-      quotaManager->RemoveTemporaryOrigin(GetFullOriginMetadata(
-          nsFmtCString("^userContextId={}", thumbnailPrivateIdentityId),
-          "mozilla.org"_ns, "http://www.mozilla.org"_ns));
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                1u);
-
-      quotaManager->RemoveTemporaryOrigin(GetFullOriginMetadata(
-          nsFmtCString("^userContextId={}", thumbnailPrivateIdentityId),
-          "mozilla.com"_ns, "http://www.mozilla.com"_ns));
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                0u);
-    }
-
-    {
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                0u);
-
-      quotaManager->AddTemporaryOrigin(GetFullOriginMetadata(
-          ""_ns, "mozilla.org"_ns, "http://www.mozilla.org"_ns));
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                0u);
-
-      quotaManager->AddTemporaryOrigin(
-          GetFullOriginMetadata("^userContextId=1"_ns, "mozilla.org"_ns,
-                                "http://www.mozilla.org"_ns));
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                0u);
-
-      quotaManager->AddTemporaryOrigin(
-          GetFullOriginMetadata("^userContextId=1"_ns, "mozilla.com"_ns,
-                                "http://www.mozilla.com"_ns));
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                0u);
-
-      quotaManager->AddTemporaryOrigin(GetFullOriginMetadata(
-          nsFmtCString("^userContextId={}", thumbnailPrivateIdentityId),
-          "mozilla.org"_ns, "http://www.mozilla.org"_ns));
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                1u);
-
-      quotaManager->AddTemporaryOrigin(GetFullOriginMetadata(
-          nsFmtCString("^userContextId={}", thumbnailPrivateIdentityId),
-          "mozilla.com"_ns, "http://www.mozilla.com"_ns));
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                2u);
-
-      quotaManager->RemoveTemporaryOrigins(PERSISTENCE_TYPE_TEMPORARY);
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                2u);
-
-      quotaManager->RemoveTemporaryOrigins(PERSISTENCE_TYPE_DEFAULT);
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                0u);
-    }
-
-    {
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                0u);
-
-      quotaManager->AddTemporaryOrigin(GetFullOriginMetadata(
-          ""_ns, "mozilla.org"_ns, "http://www.mozilla.org"_ns));
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                0u);
-
-      quotaManager->AddTemporaryOrigin(
-          GetFullOriginMetadata("^userContextId=1"_ns, "mozilla.org"_ns,
-                                "http://www.mozilla.org"_ns));
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                0u);
-
-      quotaManager->AddTemporaryOrigin(
-          GetFullOriginMetadata("^userContextId=1"_ns, "mozilla.com"_ns,
-                                "http://www.mozilla.com"_ns));
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                0u);
-
-      quotaManager->AddTemporaryOrigin(GetFullOriginMetadata(
-          nsFmtCString("^userContextId={}", thumbnailPrivateIdentityId),
-          "mozilla.org"_ns, "http://www.mozilla.org"_ns));
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                1u);
-
-      quotaManager->AddTemporaryOrigin(GetFullOriginMetadata(
-          nsFmtCString("^userContextId={}", thumbnailPrivateIdentityId),
-          "mozilla.com"_ns, "http://www.mozilla.com"_ns));
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                2u);
-
-      quotaManager->RemoveTemporaryOrigins();
-      ASSERT_EQ(quotaManager->ThumbnailPrivateIdentityTemporaryOriginCount(),
-                0u);
-    }
-  });
-}
 
 TEST_F(TestQuotaManagerAndClearStorage,
        FlushDirtyOriginInfos_RetainsUninitializedOrigin) {

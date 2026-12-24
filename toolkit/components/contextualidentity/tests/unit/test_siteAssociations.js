@@ -182,21 +182,16 @@ add_task(function unknownContainer() {
     "Nothing was stored for the rejected call"
   );
 
-  let thumbnailId = cis.getPrivateIdentity(
-    "userContextIdInternal.thumbnail"
-  ).userContextId;
-  for (let internalId of [MAX_USER_CONTEXT_ID, thumbnailId]) {
-    Assert.throws(
-      () => cis.setSiteAssociation("example.com", internalId),
-      /unknown container/,
-      `Internal container ${internalId} is rejected`
-    );
-    equal(
-      cis.getSiteAssociation("example.com"),
-      0,
-      `Nothing was stored for internal container ${internalId}`
-    );
-  }
+  Assert.throws(
+    () => cis.setSiteAssociation("example.com", MAX_USER_CONTEXT_ID),
+    /unknown container/,
+    "The extension storage container cannot own a site association"
+  );
+  equal(
+    cis.getSiteAssociation("example.com"),
+    0,
+    "Nothing was stored for the internal container"
+  );
 
   for (let invalid of ["2", 2.5, NaN, null, undefined]) {
     Assert.throws(

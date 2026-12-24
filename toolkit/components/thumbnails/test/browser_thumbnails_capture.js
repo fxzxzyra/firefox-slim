@@ -35,3 +35,38 @@ add_task(async function thumbnails_capture() {
     }
   );
 });
+
+add_task(async function thumbnails_capture_fullScale() {
+  await BrowserTestUtils.withNewTab(
+    {
+      gBrowser,
+      url: "data:text/html,<body style='margin:0;overflow:hidden;background:red'>",
+    },
+    async browser => {
+      const [width, height] = await SpecialPowers.spawn(browser, [], () => [
+        content.innerWidth,
+        content.innerHeight,
+      ]);
+      const canvas = PageThumbs.createCanvas(window, 1, 1);
+      const result = await PageThumbs.captureToCanvas(browser, canvas, {
+        fullScale: true,
+      });
+      Assert.equal(result, canvas, "Capture returns the supplied canvas");
+      Assert.equal(
+        canvas.width,
+        width,
+        "Full-scale capture preserves page width"
+      );
+      Assert.equal(
+        canvas.height,
+        height,
+        "Full-scale capture preserves page height"
+      );
+      Assert.deepEqual(
+        Array.from(canvas.getContext("2d").getImageData(0, 0, 1, 1).data),
+        [255, 0, 0, 255],
+        "Full-scale capture contains the page pixels"
+      );
+    }
+  );
+});

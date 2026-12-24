@@ -3,8 +3,7 @@
  * file, you can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * Common thumbnailing routines used by various consumers, including
- * PageThumbs and BackgroundPageThumbs.
+ * Common thumbnailing routines used by PageThumbs and tab previews.
  */
 
 const lazy = {};
@@ -14,8 +13,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 export var PageThumbUtils = {
-  // The default thumbnail size for images
-  THUMBNAIL_DEFAULT_SIZE: 448,
   // The default background color for page thumbnails.
   THUMBNAIL_BG_COLOR: "#fff",
   // The namespace for thumbnail canvas elements.
@@ -126,61 +123,6 @@ export var PageThumbUtils = {
     let height = aWindow.innerHeight - sbHeight.value;
 
     return [width, height];
-  },
-
-  /**
-   * Renders an image onto a new canvas of a given width and proportional
-   * height. Uses an image that exists in the window and is loaded, or falls
-   * back to loading the url into a new image element.
-   */
-  async createImageThumbnailCanvas(
-    window,
-    url,
-    targetWidth = 448,
-    backgroundColor = this.THUMBNAIL_BG_COLOR
-  ) {
-    // 224px is the width of cards in ActivityStream; capture thumbnails at 2x
-    const doc = window.document;
-
-    let image = doc.querySelector("img");
-    if (!image) {
-      image = doc.createElementNS(this.HTML_NAMESPACE, "img");
-      await new Promise((resolve, reject) => {
-        image.onload = () => resolve();
-        image.onerror = () => reject(new Error("LOAD_FAILED"));
-        image.src = url;
-      });
-    }
-
-    // <img src="*.svg"> has width/height but not naturalWidth/naturalHeight
-    const imageWidth = image.naturalWidth || image.width;
-    const imageHeight = image.naturalHeight || image.height;
-    if (imageWidth === 0 || imageHeight === 0) {
-      throw new Error("IMAGE_ZERO_DIMENSION");
-    }
-    const width = Math.min(targetWidth, imageWidth);
-    const height = (imageHeight * width) / imageWidth;
-
-    // As we're setting the width and maintaining the aspect ratio, if an image
-    // is very tall we might get a very large thumbnail. Restricting the canvas
-    // size to {width}x{width} solves this problem. Here we choose to clip the
-    // image at the bottom rather than centre it vertically, based on an
-    // estimate that the focus of a tall image is most likely to be near the top
-    // (e.g., the face of a person).
-    const canvasHeight = Math.min(height, width);
-    const canvas = this.createCanvas(window, width, canvasHeight);
-    const context = canvas.getContext("2d");
-    context.fillStyle = backgroundColor;
-    context.fillRect(0, 0, width, canvasHeight);
-    context.drawImage(image, 0, 0, width, height);
-
-    let imgData = context.getImageData(0, 0, width, canvasHeight);
-
-    return {
-      width,
-      height: canvasHeight,
-      imageData: imgData.data,
-    };
   },
 
   /**

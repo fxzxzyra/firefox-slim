@@ -14,7 +14,6 @@ const MAINTENANCE_INTERVAL_SECONDS = 7 * 86400;
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  PlacesPreviews: "resource://gre/modules/PlacesPreviews.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   Sqlite: "resource://gre/modules/Sqlite.sys.mjs",
 });
@@ -38,7 +37,6 @@ export var PlacesDBUtils = {
       this.incrementalVacuum,
       this.optimize,
       this.removeOldCorruptDBs,
-      this.deleteOrphanPreviews,
     ];
     let timerId = Glean.places.idleMaintenanceTime.start();
     let taskStatusMap = await PlacesDBUtils.runTasks(tasks);
@@ -198,25 +196,6 @@ export var PlacesDBUtils = {
         "Unable to incrementally vacuum the favicons database " + ex
       );
     });
-  },
-
-  /**
-   * Expire orphan previews that don't have a Places entry anymore.
-   *
-   * @returns {Promise<string[]>}
-   *   Resolves with the logs when done.
-   */
-  async deleteOrphanPreviews() {
-    let logs = [];
-    try {
-      let deleted = await lazy.PlacesPreviews.deleteOrphans();
-      if (deleted) {
-        logs.push(`Orphan previews deleted.`);
-      }
-    } catch (ex) {
-      throw new Error("Unable to delete orphan previews " + ex);
-    }
-    return logs;
   },
 
   /**

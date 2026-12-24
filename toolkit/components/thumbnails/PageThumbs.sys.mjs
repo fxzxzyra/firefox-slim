@@ -204,8 +204,7 @@ export var PageThumbs = {
   /**
    * Captures a thumbnail from a given window and draws it to the given canvas.
    * Note, when dealing with remote content, this api draws into the passed
-   * canvas asynchronously. Pass aCallback to receive an async callback after
-   * canvas painting has completed.
+   * canvas asynchronously and resolves when painting has completed.
    *
    * @param aBrowser The browser to capture a thumbnail from.
    * @param aCanvas The canvas to draw to. The thumbnail will be scaled to match
@@ -213,36 +212,50 @@ export var PageThumbs = {
    *   will be resized to default thumbnail dimensions just prior to painting.
    * @param aArgs (optional) Additional named parameters:
    *   fullScale - request that a non-downscaled image be returned.
-   *   isImage - indicate that this should be treated as an image url.
    *   backgroundColor - background color to draw behind images.
-   *   targetWidth - desired width for images.
-   *   isBackgroundThumb - true if request is from the background thumb service.
    *   fullViewport - request that a screenshot for the viewport be
    *     captured. This makes it possible to get a screenshot that reflects
    *     the current scroll position of aBrowser.
-   * @param aSkipTelemetry skip recording telemetry
    */
-  async captureToCanvas(aBrowser, aCanvas, aArgs, aSkipTelemetry = false) {
+  async captureToCanvas(aBrowser, aCanvas, aArgs) {
     let telemetryCaptureTime = new Date();
     let args = {
       fullScale: aArgs ? aArgs.fullScale : false,
-      isImage: aArgs ? aArgs.isImage : false,
       backgroundColor:
         aArgs?.backgroundColor ?? lazy.PageThumbUtils.THUMBNAIL_BG_COLOR,
-      targetWidth:
-        aArgs?.targetWidth ?? lazy.PageThumbUtils.THUMBNAIL_DEFAULT_SIZE,
-      isBackgroundThumb: aArgs ? aArgs.isBackgroundThumb : false,
       fullViewport: aArgs?.fullViewport ?? false,
     };
 
-    return this._captureToCanvas(aBrowser, aCanvas, args).then(() => {
-      if (!aSkipTelemetry) {
-        Glean.thumbnails.captureTime.accumulateSingleSample(
-          new Date() - telemetryCaptureTime
-        );
+    if (aBrowser.isRemoteBrowser) {
+      let thumbnail = await this._captureRemoteThumbnail(
+        aBrowser,
+        aCanvas.width,
+        aCanvas.height,
+        args
+      );
+
+      // 'thumbnail' can be null if the browser has navigated away after starting
+      // the thumbnail request, so we check it here.
+      if (thumbnail) {
+        let ctx = thumbnail.getContext("2d");
+        let imgData = ctx.getImageData(0, 0, thumbnail.width, thumbnail.height);
+        aCanvas.width = thumbnail.width;
+        aCanvas.height = thumbnail.height;
+        aCanvas.getContext("2d").putImageData(imgData, 0, 0);
       }
-      return aCanvas;
-    });
+    } else {
+      // The content is a local page, grab a thumbnail sync.
+      await lazy.PageThumbUtils.createSnapshotThumbnail(
+        aBrowser,
+        aCanvas,
+        args
+      );
+    }
+
+    Glean.thumbnails.captureTime.accumulateSingleSample(
+      new Date() - telemetryCaptureTime
+    );
+    return aCanvas;
   },
 
   /**
@@ -277,34 +290,6 @@ export var PageThumbs = {
     );
   },
 
-  // The background thumbnail service captures to canvas but doesn't want to
-  // participate in this service's telemetry, which is why this method exists.
-  async _captureToCanvas(aBrowser, aCanvas, aArgs) {
-    if (aBrowser.isRemoteBrowser) {
-      let thumbnail = await this._captureRemoteThumbnail(
-        aBrowser,
-        aCanvas.width,
-        aCanvas.height,
-        aArgs
-      );
-
-      // 'thumbnail' can be null if the browser has navigated away after starting
-      // the thumbnail request, so we check it here.
-      if (thumbnail) {
-        let ctx = thumbnail.getContext("2d");
-        let imgData = ctx.getImageData(0, 0, thumbnail.width, thumbnail.height);
-        aCanvas.width = thumbnail.width;
-        aCanvas.height = thumbnail.height;
-        aCanvas.getContext("2d").putImageData(imgData, 0, 0);
-      }
-
-      return aCanvas;
-    }
-    // The content is a local page, grab a thumbnail sync.
-    await lazy.PageThumbUtils.createSnapshotThumbnail(aBrowser, aCanvas, aArgs);
-    return aCanvas;
-  },
-
   /**
    * Asynchronously render an appropriately scaled thumbnail to canvas.
    *
@@ -313,10 +298,7 @@ export var PageThumbs = {
    * @param aHeight The desired canvas height.
    * @param aArgs (optional) Additional named parameters:
    *   fullScale - request that a non-downscaled image be returned.
-   *   isImage - indicate that this should be treated as an image url.
    *   backgroundColor - background color to draw behind images.
-   *   targetWidth - desired width for images.
-   *   isBackgroundThumb - true if request is from the background thumb service.
    *   fullViewport - request that a screenshot for the viewport be
    *     captured. This makes it possible to get a screenshot that reflects
    *     the current scroll position of aBrowser.
@@ -327,16 +309,10 @@ export var PageThumbs = {
       return null;
     }
 
-    let thumbnailsActor = aBrowser.browsingContext.currentWindowGlobal.getActor(
-      aArgs.isBackgroundThumb ? "BackgroundThumbnails" : "Thumbnails"
-    );
+    let thumbnailsActor =
+      aBrowser.browsingContext.currentWindowGlobal.getActor("Thumbnails");
     let contentInfo = await thumbnailsActor.sendQuery(
-      "Browser:Thumbnail:ContentInfo",
-      {
-        isImage: aArgs.isImage,
-        targetWidth: aArgs.targetWidth,
-        backgroundColor: aArgs.backgroundColor,
-      }
+      "Browser:Thumbnail:ContentInfo"
     );
 
     let contentWidth = contentInfo.width;
@@ -355,39 +331,27 @@ export var PageThumbs = {
     );
 
     let ctx = thumbnail.getContext("2d");
-    if (contentInfo.imageData) {
-      thumbnail.width = contentWidth;
-      thumbnail.height = contentHeight;
+    let fullScale = aArgs ? aArgs.fullScale : false;
+    let scale = fullScale
+      ? 1
+      : Math.min(Math.max(aWidth / contentWidth, aHeight / contentHeight), 1);
 
-      let imageData = new aBrowser.documentGlobal.ImageData(
-        contentInfo.imageData,
-        contentWidth,
-        contentHeight
-      );
-      ctx.putImageData(imageData, 0, 0);
-    } else {
-      let fullScale = aArgs ? aArgs.fullScale : false;
-      let scale = fullScale
-        ? 1
-        : Math.min(Math.max(aWidth / contentWidth, aHeight / contentHeight), 1);
-
-      let image = await aBrowser.drawSnapshot(
-        0,
-        0,
-        contentWidth,
-        contentHeight,
-        scale,
-        aArgs.backgroundColor,
-        aArgs.fullViewport
-      );
-      if (!image) {
-        return null;
-      }
-
-      thumbnail.width = fullScale ? contentWidth : aWidth;
-      thumbnail.height = fullScale ? contentHeight : aHeight;
-      ctx.drawImage(image, 0, 0);
+    let image = await aBrowser.drawSnapshot(
+      0,
+      0,
+      contentWidth,
+      contentHeight,
+      scale,
+      aArgs.backgroundColor,
+      aArgs.fullViewport
+    );
+    if (!image) {
+      return null;
     }
+
+    thumbnail.width = fullScale ? contentWidth : aWidth;
+    thumbnail.height = fullScale ? contentHeight : aHeight;
+    ctx.drawImage(image, 0, 0);
 
     return thumbnail;
   },

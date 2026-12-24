@@ -52,9 +52,6 @@ async function checkCombinations(aCombinations, aResult) {
       set: [[PREF_DISK_CACHE_SSL, combination.diskCacheSSL]],
     });
 
-    // Add the test page as a top link so it has a chance to be thumbnailed
-    await PlacesTestUtils.addVisits(makeURI(url));
-
     await BrowserTestUtils.withNewTab(
       {
         gBrowser,

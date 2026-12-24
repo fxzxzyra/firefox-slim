@@ -4969,9 +4969,6 @@
       "resource://gre/modules/AsyncShutdown.sys.mjs": [
         "../../../toolkit/components/asyncshutdown/AsyncShutdown.sys.mjs"
       ],
-      "resource://gre/modules/BackgroundPageThumbs.sys.mjs": [
-        "../../../toolkit/components/thumbnails/BackgroundPageThumbs.sys.mjs"
-      ],
       "resource://gre/modules/BackgroundTasksManager.sys.mjs": [
         "../../../toolkit/components/backgroundtasks/BackgroundTasksManager.sys.mjs"
       ],
@@ -5364,9 +5361,6 @@
       ],
       "resource://gre/modules/PlacesDBUtils.sys.mjs": [
         "../../../toolkit/components/places/PlacesDBUtils.sys.mjs"
-      ],
-      "resource://gre/modules/PlacesPreviews.sys.mjs": [
-        "../../../toolkit/components/places/PlacesPreviews.sys.mjs"
       ],
       "resource://gre/modules/PlacesQuery.sys.mjs": [
         "../../../toolkit/components/places/PlacesQuery.sys.mjs"

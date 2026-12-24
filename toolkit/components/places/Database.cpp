@@ -69,8 +69,6 @@
 // from thinking it is a useful performance optimization they should enable.
 #define PREF_DISABLE_DURABILITY "places.database.disableDurability"
 
-#define PREF_PREVIEWS_ENABLED "places.previews.enabled"
-
 #define ENV_ALLOW_CORRUPTION \
   "ALLOW_PLACES_DATABASE_TO_LOSE_DATA_AND_BECOME_CORRUPT"
 
@@ -1289,10 +1287,6 @@ nsresult Database::InitSchema() {
     rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_PLACES_METADATA_SEARCH_QUERIES);
     NS_ENSURE_SUCCESS(rv, rv);
 
-    // moz_previews_tombstones
-    rv = mMainConn->ExecuteSimpleSQL(CREATE_MOZ_PREVIEWS_TOMBSTONES);
-    NS_ENSURE_SUCCESS(rv, rv);
-
     // The bookmarks roots get initialized in CheckRoots().
   }
 
@@ -1537,14 +1531,8 @@ nsresult Database::InitTempEntities() {
       CREATE_UPDATEORIGINSDELETE_AFTERDELETE_TRIGGER);
   NS_ENSURE_SUCCESS(rv, rv);
 
-  if (Preferences::GetBool(PREF_PREVIEWS_ENABLED, false)) {
-    rv = mMainConn->ExecuteSimpleSQL(
-        CREATE_PLACES_AFTERDELETE_WPREVIEWS_TRIGGER);
-    NS_ENSURE_SUCCESS(rv, rv);
-  } else {
-    rv = mMainConn->ExecuteSimpleSQL(CREATE_PLACES_AFTERDELETE_TRIGGER);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
+  rv = mMainConn->ExecuteSimpleSQL(CREATE_PLACES_AFTERDELETE_TRIGGER);
+  NS_ENSURE_SUCCESS(rv, rv);
 
   rv = mMainConn->ExecuteSimpleSQL(CREATE_PLACES_AFTERUPDATE_FRECENCY_TRIGGER);
   NS_ENSURE_SUCCESS(rv, rv);

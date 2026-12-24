@@ -11,7 +11,6 @@
 #include "mozilla/dom/ipc/IdType.h"
 #include "nsIObserver.h"
 #include "nsIQuotaManagerService.h"
-#include "nsIQuotaManagerServiceInternal.h"
 #include "nsISupports.h"
 
 #define QUOTAMANAGER_SERVICE_CONTRACTID \
@@ -39,7 +38,6 @@ class QuotaChild;
 class QuotaManager;
 
 class QuotaManagerService final : public nsIQuotaManagerService,
-                                  public nsIQuotaManagerServiceInternal,
                                   public nsIObserver,
                                   public hal::BatteryObserver {
   using PBackgroundChild = mozilla::ipc::PBackgroundChild;
@@ -89,7 +87,6 @@ class QuotaManagerService final : public nsIQuotaManagerService,
 
   NS_DECL_ISUPPORTS
   NS_DECL_NSIQUOTAMANAGERSERVICE
-  NS_DECL_NSIQUOTAMANAGERSERVICEINTERNAL
   NS_DECL_NSIOBSERVER
 
   // BatteryObserver override

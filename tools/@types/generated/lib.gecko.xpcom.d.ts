@@ -6353,14 +6353,6 @@ interface nsIQuotaManagerService extends nsISupports {
   estimateGroupUsage(aPrincipal: nsIPrincipal): nsIQuotaRequest;
 }
 
-// https://searchfox.org/firefox-main/source/dom/quota/nsIQuotaManagerServiceInternal.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIQuotaManagerServiceInternal) --> */
-interface nsIQuotaManagerServiceInternal extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIQuotaManagerServiceInternal_setThumbnailPrivateIdentityId) --> */
-  setThumbnailPrivateIdentityId(aThumbnailPrivateIdentityId: u32): void;
-}
-
 // https://searchfox.org/firefox-main/source/dom/quota/nsIQuotaRequests.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIQuotaRequestBase) --> */
@@ -6457,14 +6449,6 @@ interface nsIQuotaEstimateResult extends nsISupports {
   readonly usage: u64;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIQuotaEstimateResult_limit) --> */
   readonly limit: u64;
-}
-
-// https://searchfox.org/firefox-main/source/dom/quota/nsIQuotaUtilsService.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIQuotaUtilsService) --> */
-interface nsIQuotaUtilsService extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIQuotaUtilsService_getPrivateIdentityId) --> */
-  getPrivateIdentityId(aName: string): u32;
 }
 
 // https://searchfox.org/firefox-main/source/dom/interfaces/security/nsIContentSecurityManager.idl
@@ -16824,14 +16808,6 @@ interface nsINavHistoryService extends nsISupports, Enums<typeof nsINavHistorySe
   readonly connectionShutdownClient: nsIAsyncShutdownClient;
 }
 
-// https://searchfox.org/firefox-main/source/toolkit/components/places/nsIPlacesPreviewsHelperService.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIPlacesPreviewsHelperService) --> */
-interface nsIPlacesPreviewsHelperService extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIPlacesPreviewsHelperService_getFilePathForURL) --> */
-  getFilePathForURL(aURL: string): string;
-}
-
 // https://searchfox.org/firefox-main/source/toolkit/components/places/nsITaggingService.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsITaggingService) --> */
@@ -24913,7 +24889,6 @@ interface nsIXPCComponents_Interfaces {
   nsIQuotaUsageCallback: nsJSIID<nsIQuotaUsageCallback>;
   nsIQuotaCallback: nsJSIID<nsIQuotaCallback>;
   nsIQuotaManagerService: nsJSIID<nsIQuotaManagerService>;
-  nsIQuotaManagerServiceInternal: nsJSIID<nsIQuotaManagerServiceInternal>;
   nsIQuotaRequestBase: nsJSIID<nsIQuotaRequestBase>;
   nsIQuotaUsageRequest: nsJSIID<nsIQuotaUsageRequest>;
   nsIQuotaRequest: nsJSIID<nsIQuotaRequest>;
@@ -24921,7 +24896,6 @@ interface nsIXPCComponents_Interfaces {
   nsIQuotaUsageResult: nsJSIID<nsIQuotaUsageResult>;
   nsIQuotaOriginUsageResult: nsJSIID<nsIQuotaOriginUsageResult>;
   nsIQuotaEstimateResult: nsJSIID<nsIQuotaEstimateResult>;
-  nsIQuotaUtilsService: nsJSIID<nsIQuotaUtilsService>;
   nsIContentSecurityManager: nsJSIID<nsIContentSecurityManager>;
   nsIContentSecurityPolicy: nsJSIID<nsIContentSecurityPolicy, typeof nsIContentSecurityPolicy_CSPDirective & typeof nsIContentSecurityPolicy_RequireTrustedTypesForDirectiveState>;
   nsICSPEventListener: nsJSIID<nsICSPEventListener>;
@@ -25393,7 +25367,6 @@ interface nsIXPCComponents_Interfaces {
   nsINavHistoryQuery: nsJSIID<nsINavHistoryQuery>;
   nsINavHistoryQueryOptions: nsJSIID<nsINavHistoryQueryOptions, typeof nsINavHistoryQueryOptions_SortByType & typeof nsINavHistoryQueryOptions_ResultType>;
   nsINavHistoryService: nsJSIID<nsINavHistoryService, typeof nsINavHistoryService_TransitionType>;
-  nsIPlacesPreviewsHelperService: nsJSIID<nsIPlacesPreviewsHelperService>;
   nsITaggingService: nsJSIID<nsITaggingService>;
   nsIPrefBranch: nsJSIID<nsIPrefBranch, typeof nsIPrefBranch_PreferenceType>;
   nsIPrefLocalizedString: nsJSIID<nsIPrefLocalizedString>;

@@ -6244,12 +6244,7 @@ interface GleanImpl {
   }
 
   thumbnails: {
-    captureCanvasDrawTime: GleanTimingDistribution;
-    captureDoneReason2: GleanCustomDistribution;
-    capturePageLoadTime: GleanTimingDistribution;
-    captureQueueTime: GleanTimingDistribution;
     captureTime: GleanTimingDistribution;
-    queueSizeOnCapture: GleanCustomDistribution;
     storeTime: GleanTimingDistribution;
   }
 

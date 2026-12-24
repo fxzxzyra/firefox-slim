@@ -172,18 +172,6 @@ let JSWINDOWACTORS = {
     safeForUntrustedWebProcess: true,
   },
 
-  BackgroundThumbnails: {
-    child: {
-      esModuleURI:
-        "moz-src:///toolkit/actors/BackgroundThumbnailsChild.sys.mjs",
-      events: {
-        DOMDocElementInserted: { capture: true },
-      },
-    },
-    messageManagerGroups: ["thumbnails"],
-    safeForUntrustedWebProcess: true,
-  },
-
   BrowserElement: {
     parent: {
       esModuleURI: "moz-src:///toolkit/actors/BrowserElementParent.sys.mjs",

@@ -196,13 +196,6 @@ _ContextualIdentityService.prototype = {
     },
   ],
   _systemIdentities: [
-    {
-      public: false,
-      icon: "",
-      color: "",
-      name: "userContextIdInternal.thumbnail",
-      accessKey: "",
-    },
     // This userContextId is used by ExtensionStorageIDB.sys.mjs to create an IndexedDB database
     // opened with the extension principal but not directly accessible to the extension code
     // (do not change the userContextId assigned here, otherwise the installed extensions will
@@ -256,13 +249,7 @@ _ContextualIdentityService.prototype = {
         this._defaultIdentities.push(identity);
       }
     }
-    for (let identity of this._systemIdentities) {
-      if (!("userContextId" in identity)) {
-        identity.userContextId = userContextId;
-        userContextId++;
-      }
-      this._defaultIdentities.push(identity);
-    }
+    this._defaultIdentities.push(...this._systemIdentities);
   },
 
   async observe(aSubject, aTopic) {
@@ -304,11 +291,6 @@ _ContextualIdentityService.prototype = {
     Glean.containers.containerProfileLoaded.record({
       containers: this.getPublicUserContextIds().length,
     });
-
-    Services.obs.notifyObservers(
-      null,
-      "contextual-identity-service-load-finished"
-    );
   },
 
   resetDefault() {
@@ -996,8 +978,7 @@ _ContextualIdentityService.prototype = {
 
   notifyAllContainersCleared() {
     for (let identity of this._identities) {
-      // Don't clear the data related to private identities (e.g. the one used internally
-      // for the thumbnails and the one used for the storage.local IndexedDB backend).
+      // Don't clear private identity data used by the storage.local IndexedDB backend.
       if (!identity.public) {
         continue;
       }

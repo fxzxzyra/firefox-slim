@@ -504,7 +504,7 @@ void QuotaManagerService::RemoveIdleObserver() {
 NS_IMPL_ADDREF(QuotaManagerService)
 NS_IMPL_RELEASE_WITH_DESTROY(QuotaManagerService, Destroy())
 NS_IMPL_QUERY_INTERFACE(QuotaManagerService, nsIQuotaManagerService,
-                        nsIQuotaManagerServiceInternal, nsIObserver)
+                        nsIObserver)
 
 NS_IMETHODIMP
 QuotaManagerService::StorageName(nsIQuotaRequest** _retval) {
@@ -1643,19 +1643,6 @@ QuotaManagerService::ListCachedOrigins(nsIQuotaRequest** _retval) {
       CStringArrayResponsePromiseResolveOrRejectCallback(request));
 
   request.forget(_retval);
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-QuotaManagerService::SetThumbnailPrivateIdentityId(
-    uint32_t aThumbnailPrivateIdentityId) {
-  MOZ_ASSERT(NS_IsMainThread());
-
-  QM_TRY(MOZ_TO_RESULT(EnsureBackgroundActor()));
-
-  mBackgroundActor->SendSetThumbnailPrivateIdentityId(
-      aThumbnailPrivateIdentityId);
-
   return NS_OK;
 }
 

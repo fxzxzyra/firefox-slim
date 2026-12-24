@@ -55,7 +55,7 @@ add_task(async function migratedFile() {
         public: false,
         icon: "",
         color: "",
-        name: "userContextIdInternal.thumbnail",
+        name: "test-internal-container",
         accessKey: "",
       },
       {

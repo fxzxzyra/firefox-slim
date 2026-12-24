@@ -229,10 +229,4 @@
       "terms TEXT NOT NULL UNIQUE "                                      \
       ")")
 
-#define CREATE_MOZ_PREVIEWS_TOMBSTONES                        \
-  nsLiteralCString(                                           \
-      "CREATE TABLE IF NOT EXISTS moz_previews_tombstones ( " \
-      "  hash TEXT PRIMARY KEY "                              \
-      ") WITHOUT ROWID")
-
 #endif  // _nsPlacesTables_h_

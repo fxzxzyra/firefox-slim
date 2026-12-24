@@ -9,7 +9,6 @@ BROWSER_CHROME_MANIFESTS += ["test/browser.toml"]
 XPCSHELL_TESTS_MANIFESTS += ["test/xpcshell.toml"]
 
 EXTRA_JS_MODULES += [
-    "BackgroundPageThumbs.sys.mjs",
     "PageThumbs.sys.mjs",
     "PageThumbs.worker.js",
     "PageThumbsStorageService.sys.mjs",
@@ -29,5 +28,3 @@ XPCOM_MANIFESTS += [
 XPIDL_MODULE = "thumbnails"
 
 FINAL_LIBRARY = "xul"
-
-JAR_MANIFESTS += ["jar.mn"]

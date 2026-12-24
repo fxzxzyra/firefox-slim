@@ -35,7 +35,6 @@ MOZ_SRC_FILES += [
     "AutoplayParent.sys.mjs",
     "AutoScrollChild.sys.mjs",
     "AutoScrollParent.sys.mjs",
-    "BackgroundThumbnailsChild.sys.mjs",
     "BrowserElementChild.sys.mjs",
     "BrowserElementParent.sys.mjs",
     "ContentMetaChild.sys.mjs",

@@ -96,22 +96,6 @@
       "WHERE id = OLD.origin_id; "                                           \
       "END ")
 
-// This is an alternate version of CREATE_PLACES_AFTERDELETE_TRIGGER, with
-// support for previews tombstones. Only one of these should be used at the
-// same time
-#define CREATE_PLACES_AFTERDELETE_WPREVIEWS_TRIGGER                          \
-  nsLiteralCString(                                                          \
-      "CREATE TEMP TRIGGER moz_places_afterdelete_wpreviews_trigger "        \
-      "AFTER DELETE ON moz_places FOR EACH ROW "                             \
-      "BEGIN "                                                               \
-      "INSERT OR IGNORE INTO moz_updateoriginsdelete_temp (prefix, host) "   \
-      "VALUES (get_prefix(OLD.url), get_host_and_port(OLD.url)); "           \
-      "UPDATE moz_origins SET recalc_frecency = 1, recalc_alt_frecency = 1 " \
-      "WHERE id = OLD.origin_id; "                                           \
-      "INSERT OR IGNORE INTO moz_previews_tombstones VALUES "                \
-      "(sha256hex(OLD.url));"                                                \
-      "END ")
-
 // This is the supporting table for the "AFTER DELETE ON moz_places" triggers.
 #define CREATE_UPDATEORIGINSDELETE_AFTERDELETE_TRIGGER                   \
   nsLiteralCString(                                                      \

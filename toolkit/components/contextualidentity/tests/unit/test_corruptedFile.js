@@ -56,10 +56,6 @@ function hasCookie(userContextId) {
 
 // Correpted file should delete all.
 add_task(async function corruptedFile() {
-  const thumbnailPrivateId = ContextualIdentityService._defaultIdentities
-    .filter(identity => identity.name === "userContextIdInternal.thumbnail")
-    .pop().userContextId;
-
   const webextStoragePrivateId = ContextualIdentityService._defaultIdentities
     .filter(
       identity => identity.name === "userContextIdInternal.webextStorageLocal"
@@ -72,18 +68,11 @@ add_task(async function corruptedFile() {
   // Create a cookie in the userContextId 1.
   createCookie(1);
 
-  // Create a cookie in the thumbnail private userContextId.
-  createCookie(thumbnailPrivateId);
-
   // Create a cookie in the extension storage private userContextId.
   createCookie(webextStoragePrivateId);
 
   ok(hasCookie(0), "We have the new cookie the default firefox identity!");
   ok(hasCookie(1), "We have the new cookie in a public identity!");
-  ok(
-    hasCookie(thumbnailPrivateId),
-    "We have the new cookie in the thumbnail private identity!"
-  );
   ok(
     hasCookie(webextStoragePrivateId),
     "We have the new cookie in the extension storage private identity!"
@@ -110,21 +99,17 @@ add_task(async function corruptedFile() {
     "getPublicUserContextIds has matching user context IDs"
   );
 
-  // Verify that when the containers.json file is being rebuilt, the computed lastUserContextId
-  // is the expected one.
-  equal(
-    cis._lastUserContextId,
-    thumbnailPrivateId,
-    "Expect cis._lastUserContextId to be equal to the thumbnails userContextId"
+  const publicIds = cis.getPublicUserContextIds();
+  const created = cis.create("New Container", "fingerprint", "blue");
+  Assert.greater(
+    created.userContextId,
+    Math.max(...publicIds),
+    "A rebuilt store allocates a fresh public container id"
   );
-
-  const privThumbnailIdentity = cis.getPrivateIdentity(
-    "userContextIdInternal.thumbnail"
-  );
-  equal(
-    privThumbnailIdentity && privThumbnailIdentity.userContextId,
-    thumbnailPrivateId,
-    "We should have the default thumbnail private identity"
+  Assert.notEqual(
+    created.userContextId,
+    webextStoragePrivateId,
+    "Public container allocation does not use the extension storage id"
   );
 
   const privWebextStorageIdentity = cis.getPrivateIdentity(
@@ -148,12 +133,6 @@ add_task(async function corruptedFile() {
     "We should not have the new cookie in the default Firefox identity!"
   );
 
-  // The data stored in the non-public userContextId (e.g. thumbnails private identity)
-  // should have not be cleared.
-  ok(
-    hasCookie(thumbnailPrivateId),
-    "We should have the new cookie in the thumbnail private userContextId!"
-  );
   ok(
     hasCookie(webextStoragePrivateId),
     "We should have the new cookie in the extension storage private userContextId!"

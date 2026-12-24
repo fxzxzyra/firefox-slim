@@ -1520,7 +1520,6 @@ export default [
       "toolkit/components/cleardata/tests/browser/browser_sessionStorage.js",
       "toolkit/components/extensions/test/browser/browser_ext_downloads_filters.js",
       "toolkit/components/extensions/test/browser/browser_ext_themes_autocomplete_popup.js",
-      "toolkit/components/extensions/test/browser/browser_ext_thumbnails_bg_extension.js",
       "toolkit/components/extensions/test/mochitest/file_third_party.html",
       "toolkit/components/extensions/test/mochitest/test_chrome_ext_permissions.html",
       "toolkit/components/extensions/test/mochitest/test_chrome_ext_trackingprotection.html",

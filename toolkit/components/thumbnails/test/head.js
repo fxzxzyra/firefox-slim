@@ -2,9 +2,7 @@
    http://creativecommons.org/publicdomain/zero/1.0/ */
 
 ChromeUtils.defineESModuleGetters(this, {
-  BackgroundPageThumbs: "resource://gre/modules/BackgroundPageThumbs.sys.mjs",
   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
-  NewTabUtils: "resource://gre/modules/NewTabUtils.sys.mjs",
   PageThumbs: "resource://gre/modules/PageThumbs.sys.mjs",
   PageThumbsStorage: "resource://gre/modules/PageThumbs.sys.mjs",
   PlacesTestUtils: "resource://testing-common/PlacesTestUtils.sys.mjs",
@@ -112,7 +110,6 @@ function removeThumbnail(aURL) {
   file.remove(false);
 }
 
-
 /**
  * Resolves a Promise when the thumbnail for a given URL has been found
  * on disk. Keeps trying until the thumbnail has been created.
@@ -160,71 +157,5 @@ function dontExpireThumbnailURLs(aURLs) {
 
   registerCleanupFunction(function () {
     PageThumbs.removeExpirationFilter(dontExpireURLs);
-  });
-}
-
-function bgCapture(aURL, aOptions) {
-  return bgCaptureWithMethod("capture", aURL, aOptions);
-}
-
-function bgCaptureIfMissing(aURL, aOptions) {
-  return bgCaptureWithMethod("captureIfMissing", aURL, aOptions);
-}
-
-/**
- * Queues a BackgroundPageThumbs capture with the supplied method.
- *
- * @param {string} aMethodName One of the method names on BackgroundPageThumbs
- * for capturing thumbnails. Example: "capture", "captureIfMissing".
- * @param {string} aURL The URL of the page to capture.
- * @param {object} aOptions The options object to pass to BackgroundPageThumbs.
- *
- * @returns {Promise<Array>}
- *   Resolves once the capture has completed with an Array of results. The
- *   first element of the Array is the URL of the captured page, and the second
- *   element is the completion reason from the BackgroundPageThumbs module.
- */
-function bgCaptureWithMethod(aMethodName, aURL, aOptions = {}) {
-  // We'll get oranges if the expiration filter removes the file during the
-  // test.
-  dontExpireThumbnailURLs([aURL]);
-
-  return new Promise(resolve => {
-    let wrappedDoneFn = aOptions.onDone;
-    aOptions.onDone = (url, doneReason) => {
-      if (wrappedDoneFn) {
-        wrappedDoneFn(url, doneReason);
-      }
-      resolve([url, doneReason]);
-    };
-
-    BackgroundPageThumbs[aMethodName](aURL, aOptions);
-  });
-}
-
-function bgTestPageURL(aOpts = {}) {
-  let TEST_PAGE_URL =
-    "http://mochi.test:8888/browser/toolkit/components/thumbnails/test/thumbnails_background.sjs";
-  return TEST_PAGE_URL + "?" + encodeURIComponent(JSON.stringify(aOpts));
-}
-
-function bgAddPageThumbObserver(url) {
-  return new Promise((resolve, reject) => {
-    function observe(subject, topic, data) {
-      if (data === url) {
-        switch (topic) {
-          case "page-thumbnail:create":
-            resolve();
-            break;
-          case "page-thumbnail:error":
-            reject(new Error("page-thumbnail:error"));
-            break;
-        }
-        Services.obs.removeObserver(observe, "page-thumbnail:create");
-        Services.obs.removeObserver(observe, "page-thumbnail:error");
-      }
-    }
-    Services.obs.addObserver(observe, "page-thumbnail:create");
-    Services.obs.addObserver(observe, "page-thumbnail:error");
   });
 }

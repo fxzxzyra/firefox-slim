@@ -100,8 +100,6 @@ class UniversalDirectoryLock;
 
 namespace test {
 class GTEST_CLASS(TestGroupInfo, ReplacementNullsMGroupInfo);
-class GTEST_CLASS(TestQuotaManagerAndShutdownFixture,
-                  ThumbnailPrivateIdentityTemporaryOriginCount);
 }  // namespace test
 
 class QuotaManager final : public BackgroundThreadObject {
@@ -126,8 +124,6 @@ class QuotaManager final : public BackgroundThreadObject {
   friend class SaveOriginAccessTimeOp;
   friend class ShutdownStorageOp;
   friend class test::GTEST_CLASS(TestGroupInfo, ReplacementNullsMGroupInfo);
-  friend class test::GTEST_CLASS(TestQuotaManagerAndShutdownFixture,
-                                 ThumbnailPrivateIdentityTemporaryOriginCount);
   friend class UniversalDirectoryLock;
   friend class UsageTracker;
 
@@ -718,12 +714,6 @@ class QuotaManager final : public BackgroundThreadObject {
     return *mPrivateStoragePath;
   }
 
-  bool IsThumbnailPrivateIdentityIdKnown() const;
-
-  uint32_t GetThumbnailPrivateIdentityId() const;
-
-  void SetThumbnailPrivateIdentityId(uint32_t aThumbnailPrivateIdentityId);
-
   int64_t GetGroupLimit() const;
   static int64_t GetGroupLimitForLimit(int64_t aLimit);
 
@@ -1017,21 +1007,6 @@ class QuotaManager final : public BackgroundThreadObject {
 
   void RemoveTemporaryOrigins();
 
-  /**
-   * Retrieves the count of thumbnail private identity temporary origins.
-   *
-   * This method returns the current count of temporary origins associated with
-   * thumbnail private identity contexts. It requires that the thumbnail
-   * private identity id is known.
-   *
-   * @return The count of thumbnail private identity temporary origins.
-   *
-   * @note The thumbnail private identity id must be known before calling this
-   *   method. If the id is not known, it will cause a debug assertion failure
-   *   due to the `MOZ_ASSERT`.
-   */
-  uint32_t ThumbnailPrivateIdentityTemporaryOriginCount() const;
-
   PrincipalMetadataArray GetAllTemporaryGroups() const;
 
   OriginMetadataArray GetAllTemporaryOrigins() const;
@@ -1256,14 +1231,11 @@ class QuotaManager final : public BackgroundThreadObject {
   struct IOThreadAccessible {
     nsTHashMap<nsCStringHashKey, nsTArray<FullOriginMetadata>>
         mAllTemporaryOrigins;
-    Maybe<uint32_t> mThumbnailPrivateIdentityId;
     // Tracks the total number of directory iterations.
     // Note: This is currently incremented only during clearing operations.
     uint64_t mTotalDirectoryIterations = 0;
     // Tracks how many times SaveOriginAccessTime resulted in updating metadata.
     uint64_t mSaveOriginAccessTimeCount = 0;
-    // Tracks the count of thumbnail private identity temporary origins.
-    uint32_t mThumbnailPrivateIdentityTemporaryOriginCount = 0;
   };
   ThreadBound<IOThreadAccessible> mIOThreadAccessible;
 

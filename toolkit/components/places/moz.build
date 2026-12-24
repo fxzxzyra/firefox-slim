@@ -18,7 +18,6 @@ if CONFIG["MOZ_PLACES"]:
         "mozIPlacesPendingOperation.idl",
         "nsIFaviconService.idl",
         "nsINavBookmarksService.idl",
-        "nsIPlacesPreviewsHelperService.idl",
         "nsITaggingService.idl",
     ]
 
@@ -84,7 +83,6 @@ if CONFIG["MOZ_PLACES"]:
         "PlacesDBUtils.sys.mjs",
         "PlacesExpiration.sys.mjs",
         "PlacesFrecencyRecalculator.sys.mjs",
-        "PlacesPreviews.sys.mjs",
         "PlacesQuery.sys.mjs",
         "PlacesTransactions.sys.mjs",
         "PlacesUtils.sys.mjs",
