@@ -15,10 +15,10 @@ from gecko_taskgraph.transforms.job import configure_taskdesc_for_run, run_job_u
 from gecko_taskgraph.transforms.job.common import (
     docker_worker_add_artifacts,
     generic_worker_add_artifacts,
-    get_expiration,
     support_vcs_checkout,
 )
 from gecko_taskgraph.transforms.test import TestDescriptionSchema, normpath
+from gecko_taskgraph.util.attributes import get_expiration
 from gecko_taskgraph.util.chunking import get_test_tags
 from gecko_taskgraph.util.perftest import is_external_browser
 

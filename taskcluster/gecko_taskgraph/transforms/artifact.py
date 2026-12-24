@@ -13,7 +13,7 @@ import yaml
 from taskgraph.transforms.base import TransformSequence
 from yaml import YAMLError
 
-from gecko_taskgraph.transforms.job.common import get_expiration
+from gecko_taskgraph.util.attributes import get_expiration
 from gecko_taskgraph.util.workertypes import worker_type_implementation
 
 logger = logging.getLogger(__name__)

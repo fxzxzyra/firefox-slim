@@ -11,7 +11,6 @@ import dataclasses
 
 from taskgraph.transforms.run.common import CACHES, add_cache
 from taskgraph.util import json
-from taskgraph.util.keyed_by import evaluate_keyed_by
 from taskgraph.util.taskcluster import get_artifact_prefix
 
 SECRET_SCOPE = "secrets:get:project/releng/{trust_domain}/{kind}/level-{level}/{secret}"
@@ -243,12 +242,3 @@ def add_tooltool(config, job, taskdesc, internal=False):
         taskdesc["scopes"].extend([
             "project:releng:services/tooltool/api/download/internal",
         ])
-
-
-def get_expiration(config, policy="default"):
-    expires = evaluate_keyed_by(
-        config.graph_config["expiration-policy"],
-        "artifact expiration",
-        {"project": config.params["project"], "level": config.params["level"]},
-    )[policy]
-    return expires

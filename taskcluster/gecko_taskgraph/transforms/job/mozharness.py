@@ -20,9 +20,9 @@ from gecko_taskgraph.transforms.job import configure_taskdesc_for_run, run_job_u
 from gecko_taskgraph.transforms.job.common import (
     docker_worker_add_artifacts,
     generic_worker_add_artifacts,
-    get_expiration,
     setup_secrets,
 )
+from gecko_taskgraph.util.attributes import get_expiration
 
 
 class MozharnessRunSchema(Schema, kw_only=True):

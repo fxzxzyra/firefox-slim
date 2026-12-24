@@ -4,14 +4,50 @@
 
 
 import unittest
+from types import SimpleNamespace
 
 import pytest
 from mozunit import main
 
 from gecko_taskgraph.util.attributes import (
+    get_expiration,
     match_run_on_projects,
     match_run_on_repo_type,
 )
+
+
+@pytest.mark.parametrize(
+    "project,level,policy,expected",
+    [
+        ("mozilla-release", "3", None, "1 year"),
+        ("mozilla-release", "3", "medium", "90 days"),
+        ("try", "1", None, "1 day"),
+        ("try", "1", "medium", "3 days"),
+        ("autoland", "3", None, "28 days"),
+        ("autoland", "3", "medium", "14 days"),
+    ],
+)
+def test_expiration_policy(project, level, policy, expected):
+    config = SimpleNamespace(
+        params={"project": project, "level": level},
+        graph_config={
+            "expiration-policy": {
+                "by-project": {
+                    "mozilla-release": {"default": "1 year", "medium": "90 days"},
+                    "default": {
+                        "by-level": {
+                            "1": {"default": "1 day", "medium": "3 days"},
+                            "default": {"default": "28 days", "medium": "14 days"},
+                        }
+                    },
+                }
+            }
+        },
+    )
+    actual = (
+        get_expiration(config) if policy is None else get_expiration(config, policy)
+    )
+    assert actual == expected
 
 
 class MatchRunOnProjects(unittest.TestCase):

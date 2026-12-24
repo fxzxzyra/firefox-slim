@@ -2,12 +2,15 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import os
+import subprocess
+import sys
+
 import pytest
 from mozunit import main
 from taskgraph.config import GraphConfig
 
 from gecko_taskgraph.test.conftest import FakeParameters, FakeTransformConfig
-from gecko_taskgraph.transforms import job  # noqa: F401
 from gecko_taskgraph.transforms import task as task_transform
 from gecko_taskgraph.transforms.task import (
     TREEHERDER_ROOT_URL,
@@ -16,6 +19,30 @@ from gecko_taskgraph.transforms.task import (
     get_treeherder_project,
     try_task_config_env,
 )
+
+
+@pytest.mark.parametrize(
+    "module",
+    [
+        "gecko_taskgraph.transforms.task",
+        "gecko_taskgraph.transforms.artifact",
+        "gecko_taskgraph.transforms.job",
+    ],
+)
+def test_transform_entry_point_import(module):
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import importlib, sys; importlib.import_module(sys.argv[1])",
+            module,
+        ],
+        env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)},
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 @pytest.mark.parametrize(

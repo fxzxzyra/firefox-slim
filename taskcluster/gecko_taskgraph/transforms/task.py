@@ -42,9 +42,8 @@ from gecko_taskgraph import GECKO
 from gecko_taskgraph.optimize.schema import (
     OptimizationSchema,
 )
-from gecko_taskgraph.transforms.job.common import get_expiration
 from gecko_taskgraph.util import docker as dockerutil
-from gecko_taskgraph.util.attributes import TRUNK_PROJECTS
+from gecko_taskgraph.util.attributes import TRUNK_PROJECTS, get_expiration
 from gecko_taskgraph.util.chunking import TEST_VARIANTS
 from gecko_taskgraph.util.hash import hash_path
 from gecko_taskgraph.util.partners import get_partners_to_be_published

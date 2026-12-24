@@ -8,6 +8,7 @@ from typing import Literal, Union
 
 from mozilla_taskgraph.util.attributes import release_level
 from taskgraph.util.attributes import _match_run_on
+from taskgraph.util.keyed_by import evaluate_keyed_by
 
 INTEGRATION_PROJECTS = {
     "autoland",
@@ -125,3 +126,12 @@ def task_name(task):
     if task.label.startswith(task.kind + "-"):
         return task.label[len(task.kind) + 1 :]
     raise AttributeError(f"Task {task.label} does not have a name.")
+
+
+def get_expiration(config, policy="default"):
+    expires = evaluate_keyed_by(
+        config.graph_config["expiration-policy"],
+        "artifact expiration",
+        {"project": config.params["project"], "level": config.params["level"]},
+    )[policy]
+    return expires
