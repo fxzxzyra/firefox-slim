@@ -17,7 +17,7 @@
 #include "mozilla/Mutex.h"
 #include "mozilla/Sprintf.h"
 #include "mozilla/dom/AudioDeviceInfo.h"
-#include "nsNativeCharsetUtils.h"
+#include "nsReadableUtils.h"
 #include "nsPrintfCString.h"
 #include "prdtoa.h"
 #include "CallbackThreadRegistry.h"
@@ -377,9 +377,9 @@ void AudioStream::SetStreamName(const nsAString& aStreamName) {
   TRACE("AudioStream::SetStreamName");
 
   nsAutoCString aRawStreamName;
-  nsresult rv = NS_CopyUnicodeToNative(aStreamName, aRawStreamName);
+  CopyUTF16toUTF8(aStreamName, aRawStreamName);
 
-  if (NS_FAILED(rv) || aStreamName.IsEmpty()) {
+  if (aStreamName.IsEmpty()) {
     return;
   }
 

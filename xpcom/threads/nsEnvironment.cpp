@@ -9,7 +9,7 @@
 #include "nsBaseHashtable.h"
 #include "nsDependentString.h"
 #include "nsHashKeys.h"
-#include "nsNativeCharsetUtils.h"
+#include "nsReadableUtils.h"
 #include "nsPromiseFlatString.h"
 #include "prenv.h"
 
@@ -33,12 +33,8 @@ nsresult nsEnvironment::Create(REFNSIID aIID, void** aResult) {
 NS_IMETHODIMP
 nsEnvironment::Exists(const nsAString& aName, bool* aOutValue) {
   nsAutoCString nativeName;
-  nsresult rv = NS_CopyUnicodeToNative(aName, nativeName);
-  if (NS_WARN_IF(NS_FAILED(rv))) {
-    return rv;
-  }
+  CopyUTF16toUTF8(aName, nativeName);
 
-  nsAutoCString nativeVal;
   /* For Unix/Linux platforms we follow the Unix definition:
    * An environment variable exists when |getenv()| returns a non-nullptr
    * value. An environment variable does not exist when |getenv()| returns
@@ -53,21 +49,16 @@ nsEnvironment::Exists(const nsAString& aName, bool* aOutValue) {
 NS_IMETHODIMP
 nsEnvironment::Get(const nsAString& aName, nsAString& aOutValue) {
   nsAutoCString nativeName;
-  nsresult rv = NS_CopyUnicodeToNative(aName, nativeName);
-  if (NS_WARN_IF(NS_FAILED(rv))) {
-    return rv;
-  }
+  CopyUTF16toUTF8(aName, nativeName);
 
-  nsAutoCString nativeVal;
   const char* value = PR_GetEnv(nativeName.get());
   if (value && *value) {
-    rv = NS_CopyNativeToUnicode(nsDependentCString(value), aOutValue);
+    CopyUTF8toUTF16(nsDependentCString(value), aOutValue);
   } else {
     aOutValue.Truncate();
-    rv = NS_OK;
   }
 
-  return rv;
+  return NS_OK;
 }
 
 /* Environment strings must have static duration; We're gonna leak all of this
@@ -93,15 +84,8 @@ nsEnvironment::Set(const nsAString& aName, const nsAString& aValue) {
   nsAutoCString nativeName;
   nsAutoCString nativeVal;
 
-  nsresult rv = NS_CopyUnicodeToNative(aName, nativeName);
-  if (NS_WARN_IF(NS_FAILED(rv))) {
-    return rv;
-  }
-
-  rv = NS_CopyUnicodeToNative(aValue, nativeVal);
-  if (NS_WARN_IF(NS_FAILED(rv))) {
-    return rv;
-  }
+  CopyUTF16toUTF8(aName, nativeName);
+  CopyUTF16toUTF8(aValue, nativeVal);
 
   StaticMutexAutoLock lock(gEnvHashMutex);
   EnvEntryType* entry = EnsureEnvHash()->PutEntry(nativeName.get());

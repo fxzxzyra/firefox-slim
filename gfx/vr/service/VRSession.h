@@ -50,7 +50,6 @@ class VRSession {
                              float aIntensity, float aDuration) = 0;
   virtual void StopVibrateHaptic(uint32_t aControllerIdx) = 0;
   virtual void StopAllHaptics() = 0;
-  bool SubmitFrame(const mozilla::gfx::VRLayer_Stereo_Immersive& aLayer);
   bool ShouldQuit() const;
 
  protected:

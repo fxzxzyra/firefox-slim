@@ -3,9 +3,6 @@
 
 "use strict";
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
 const { setTimeout } = ChromeUtils.importESModule(
   "resource://gre/modules/Timer.sys.mjs"
 );
@@ -40,10 +37,7 @@ add_setup(function test_setup() {
   );
 
   // We need to initialize it once, otherwise operations will be stuck in the pre-init queue.
-  // On Android FOG is set up through head.js.
-  if (AppConstants.platform != "android") {
-    Services.fog.initializeFOG();
-  }
+  Services.fog.initializeFOG();
 });
 
 add_task(function test_gifft_counter() {

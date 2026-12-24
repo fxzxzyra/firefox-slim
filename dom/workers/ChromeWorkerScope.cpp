@@ -8,7 +8,7 @@
 #include "js/PropertyAndElement.h"  // JS_GetProperty
 #include "js/experimental/CTypes.h"  // JS::InitCTypesClass, JS::CTypesCallbacks, JS::SetCTypesCallbacks
 #include "jsapi.h"
-#include "nsNativeCharsetUtils.h"
+#include "nsReadableUtils.h"
 #include "nsString.h"
 
 namespace mozilla::dom {
@@ -22,10 +22,7 @@ char* UnicodeToNative(JSContext* aCx, const char16_t* aSource,
   nsDependentSubstring unicode(aSource, aSourceLen);
 
   nsAutoCString native;
-  if (NS_FAILED(NS_CopyUnicodeToNative(unicode, native))) {
-    JS_ReportErrorASCII(aCx, "Could not convert string to native charset!");
-    return nullptr;
-  }
+  CopyUTF16toUTF8(unicode, native);
 
   char* result = static_cast<char*>(JS_malloc(aCx, native.Length() + 1));
   if (!result) {

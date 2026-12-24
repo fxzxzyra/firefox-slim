@@ -47,12 +47,6 @@ so this is a debugging aid, not a general-purpose screenshot mode:
   in content scope. A capture with no content area to read back, such as one
   taken while the session is in chrome (privileged) scope, keeps using the
   non-WebRender `drawSnapshot` path.
-- **Not supported on macOS.** There the compositor runs in the GPU process and
-  cannot read back the composited window itself, so it asks the parent process
-  over `PNativeLayerRemote::RequestReadback`. The parent only honours that
-  request in automation (see `NativeLayerRootRemoteMacParent::RecvRequestReadback`),
-  and rejects it with `IPC_FAIL`, which crashes the parent process in a debug
-  build and kills the GPU process in a release build.
 - The capture reflects **whatever is currently composited**, so apply any zoom,
   scroll, or DOM change *before* capturing. Note that browser full-zoom is a
   chrome-scope operation and cannot be combined with a content-scope capture in a

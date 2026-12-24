@@ -322,13 +322,6 @@ extern "C" const char* FOG_MozAppVersionDisplay(void) {
 }
 
 NS_IMETHODIMP
-FOG::RegisterCustomPings() {
-  MOZ_ASSERT(XRE_IsParentProcess());
-  glean::impl::fog_register_pings();
-  return NS_OK;
-}
-
-NS_IMETHODIMP
 FOG::SetLogPings(bool aEnableLogPings) {
   MOZ_ASSERT(XRE_IsParentProcess());
   return glean::impl::fog_set_log_pings(aEnableLogPings);

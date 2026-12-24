@@ -77,7 +77,6 @@ parent:
   async UpdateVar(GfxVarUpdate[] var);
 
   async PreferenceUpdate(Pref pref);
-  async ScreenInformationChanged();
   async NotifyBatteryInfo(BatteryInformation aBatteryInfo);
 
   // Create a new content-process compositor bridge.

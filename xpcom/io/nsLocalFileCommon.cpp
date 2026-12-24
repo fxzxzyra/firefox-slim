@@ -10,7 +10,6 @@
 #include "nsCOMPtr.h"
 #include "nsCRT.h"
 #include "nsLocalFile.h"  // includes platform-specific headers
-#include "nsNativeCharsetUtils.h"
 #include "nsPrintfCString.h"
 #include "nsReadableUtils.h"
 #include "nsString.h"
@@ -255,17 +254,15 @@ nsLocalFile::CreateUnique(uint32_t aType, uint32_t aAttributes) {
       return NS_ERROR_FILE_UNRECOGNIZED_PATH;
     }
 
-    if (NS_IsNativeUTF8()) {
-      // ensure that we don't cut the name in mid-UTF8-character
-      // (assume the name is valid UTF8 to begin with)
-      while (UTF8traits::isInSeq(rootName[maxRootLength])) {
-        --maxRootLength;
-      }
+    // ensure that we don't cut the name in mid-UTF8-character
+    // (assume the name is valid UTF8 to begin with)
+    while (UTF8traits::isInSeq(rootName[maxRootLength])) {
+      --maxRootLength;
+    }
 
-      // Another check to avoid ending up with an empty leaf name.
-      if (maxRootLength == 0 && suffix.IsEmpty()) {
-        return NS_ERROR_FILE_UNRECOGNIZED_PATH;
-      }
+    // Another check to avoid ending up with an empty leaf name.
+    if (maxRootLength == 0 && suffix.IsEmpty()) {
+      return NS_ERROR_FILE_UNRECOGNIZED_PATH;
     }
 
     rootName.SetLength(maxRootLength);

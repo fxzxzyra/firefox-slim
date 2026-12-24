@@ -153,8 +153,6 @@ class MediaDecoderStateMachine
   void InvokeSuspendMediaSink() override;
   void InvokeResumeMediaSink() override;
 
-  nsresult IsCDMProxySupported(CDMProxy* aProxy) override;
-
   RefPtr<SetCDMPromise> SetCDMProxy(CDMProxy* aProxy) override;
 
  private:

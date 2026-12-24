@@ -30,7 +30,6 @@ using dom::MediaTrackCapabilities;
 using dom::MediaTrackConstraints;
 using dom::MediaTrackConstraintSet;
 using dom::MediaTrackSettings;
-using dom::VideoFacingModeEnum;
 using dom::VideoResizeModeEnum;
 
 /* static */
@@ -48,12 +47,6 @@ camera::CaptureEngine MediaEngineRemoteVideoSource::CaptureEngine(
     default:
       MOZ_CRASH();
   }
-}
-
-static Maybe<VideoFacingModeEnum> GetFacingMode(const nsString& aDeviceName) {
-  // Set facing mode based on device name.
-
-  return Nothing();
 }
 
 struct DesiredSizeInput {
@@ -159,15 +152,6 @@ MediaEngineRemoteVideoSource::MediaEngineRemoteVideoSource(
       mMediaDevice(aMediaDevice),
       mDeviceUUID(NS_ConvertUTF16toUTF8(aMediaDevice->mRawID)) {
   LOG("{}", __PRETTY_FUNCTION__);
-  if (mCapEngine == camera::CameraEngine) {
-    // Only cameras can have a facing mode.
-    Maybe<VideoFacingModeEnum> facingMode =
-        GetFacingMode(mMediaDevice->mRawName);
-    if (facingMode.isSome()) {
-      mFacingMode.emplace(
-          NS_ConvertASCIItoUTF16(dom::GetEnumString(*facingMode)));
-    }
-  }
 }
 
 /*static*/
@@ -284,18 +268,12 @@ nsresult MediaEngineRemoteVideoSource::Allocate(
   NS_DispatchToMainThread(NS_NewRunnableFunction(
       "MediaEngineRemoteVideoSource::Allocate::MainUpdate",
       [settings = mSettings, caps = mTrackCapabilities, dstSize, framerate,
-       facingMode = mFacingMode, resizeMode]() {
+       resizeMode]() {
         *settings = dom::MediaTrackSettings();
 
         settings->mWidth.Construct(dstSize.width);
         settings->mHeight.Construct(dstSize.height);
         settings->mFrameRate.Construct(framerate);
-
-        caps->mFacingMode.Reset();
-        if (facingMode) {
-          settings->mFacingMode.Construct(*facingMode);
-          caps->mFacingMode.Construct(nsTArray{*facingMode});
-        }
 
         caps->mResizeMode.Reset();
         if (resizeMode) {
@@ -774,7 +752,7 @@ uint32_t MediaEngineRemoteVideoSource::GetFitnessDistance(
 
   typedef MediaConstraintsHelper H;
   uint64_t distance =
-      uint64_t(H::FitnessDistance(mFacingMode, aConstraints.mFacingMode)) +
+      uint64_t(H::FitnessDistance(Maybe<nsString>{}, aConstraints.mFacingMode)) +
       uint64_t(aCandidate.width ? H::FitnessDistance(int32_t(aCandidate.width),
                                                      aConstraints.mWidth)
                                 : 0) +
@@ -798,7 +776,7 @@ uint32_t MediaEngineRemoteVideoSource::GetFeasibilityDistance(
 
   typedef MediaConstraintsHelper H;
   uint64_t distance =
-      uint64_t(H::FitnessDistance(mFacingMode, aConstraints.mFacingMode)) +
+      uint64_t(H::FitnessDistance(Maybe<nsString>{}, aConstraints.mFacingMode)) +
       uint64_t(aCandidate.width
                    ? H::FeasibilityDistance(int32_t(aCandidate.width),
                                             aConstraints.mWidth)

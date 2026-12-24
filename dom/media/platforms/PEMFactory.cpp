@@ -188,9 +188,6 @@ void PEMFactory::InitContentPEMs() {
     }
   }
 
-  if (!StaticPrefs::media_use_remote_encoder_video_platform()) {
-  }
-
 #ifdef MOZ_FFVPX
 #ifdef MOZ_FFVPX_AUDIOONLY
   if (!StaticPrefs::media_use_remote_encoder_audio_software() &&

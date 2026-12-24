@@ -35,7 +35,7 @@
 #include "nsIFile.h"
 #include "nsIObserverService.h"
 #include "nsIXULRuntime.h"
-#include "nsNativeCharsetUtils.h"
+#include "nsReadableUtils.h"
 #include "nsNetUtil.h"
 #include "nsXPCOMPrivate.h"
 #include "prio.h"
@@ -542,10 +542,7 @@ RefPtr<GenericPromise> GeckoMediaPluginServiceParent::LoadFromEnvironment() {
   }
 
   nsString allpaths;
-  if (NS_WARN_IF(NS_FAILED(
-          NS_CopyNativeToUnicode(nsDependentCString(env), allpaths)))) {
-    return GenericPromise::CreateAndReject(NS_ERROR_FAILURE, __func__);
-  }
+  CopyUTF8toUTF16(nsDependentCString(env), allpaths);
 
   nsTArray<RefPtr<GenericPromise>> promises;
   uint32_t pos = 0;

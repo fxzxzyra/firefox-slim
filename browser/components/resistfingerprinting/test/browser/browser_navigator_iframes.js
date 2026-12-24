@@ -186,6 +186,15 @@ async function testNavigator(result, expectedResults, extraData) {
     expectedResults.pluginsLength,
     `Navigator.plugins has a length of ${expectedResults.pluginsLength}.`
   );
+  is(result.pdfViewerEnabled, false, "Navigator reports no built-in PDF viewer.");
+  for (const [field, method] of [
+    ["mimeTypesItemIsNull", "MimeTypeArray.item"],
+    ["mimeTypesPdfItemIsNull", "MimeTypeArray.namedItem"],
+    ["pluginsItemIsNull", "PluginArray.item"],
+    ["pluginsPdfItemIsNull", "PluginArray.namedItem"],
+  ]) {
+    ok(result[field], `${method} returns null for an absent PDF viewer.`);
+  }
   is(
     result.oscpu,
     expectedResults.oscpu,

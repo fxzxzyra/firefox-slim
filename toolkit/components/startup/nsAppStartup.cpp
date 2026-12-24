@@ -18,7 +18,6 @@
 #include "nsIWindowMediator.h"
 #include "nsIXULRuntime.h"
 #include "nsIAppWindow.h"
-#include "nsNativeCharsetUtils.h"
 #include "nsThreadUtils.h"
 #include "nsString.h"
 #include "mozilla/AppShutdown.h"

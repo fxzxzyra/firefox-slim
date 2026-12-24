@@ -21,6 +21,13 @@ window.addEventListener("message", async function listener(event) {
     result.vendorSub = navigator.vendorSub;
     result.mimeTypesLength = navigator.mimeTypes.length;
     result.pluginsLength = navigator.plugins.length;
+    result.pdfViewerEnabled = navigator.pdfViewerEnabled;
+    result.mimeTypesItemIsNull = navigator.mimeTypes.item(0) === null;
+    result.mimeTypesPdfItemIsNull =
+      navigator.mimeTypes.namedItem("application/pdf") === null;
+    result.pluginsItemIsNull = navigator.plugins.item(0) === null;
+    result.pluginsPdfItemIsNull =
+      navigator.plugins.namedItem("PDF Viewer") === null;
     result.oscpu = navigator.oscpu;
     result.hardwareConcurrency = navigator.hardwareConcurrency;
     result.userAgentHTTPHeader = "unknown";

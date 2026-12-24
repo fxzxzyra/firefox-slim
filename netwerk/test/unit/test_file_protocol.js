@@ -11,7 +11,7 @@ const special_type = "application/x-our-special-type";
   test_read_dir_1,
   test_read_dir_2,
   test_upload_file,
-  test_load_shelllink,
+  test_read_lnk_file,
   do_test_finished,
 ].forEach(f => add_test(f));
 
@@ -259,9 +259,9 @@ function test_upload_file() {
   chan.asyncOpen(new FileStreamListener(on_upload_complete));
 }
 
-function test_load_shelllink() {
+function test_read_lnk_file() {
   // lnk files should not resolve to their targets
-  dump("*** test_load_shelllink\n");
+  dump("*** test_read_lnk_file\n");
   let file = do_get_file("data/system_root.lnk", false);
   // The test's support-file may be installed as an OS-level symlink in the
   // objdir; normalize so that nsFileChannel doesn't follow that symlink and
@@ -277,5 +277,14 @@ function test_load_shelllink() {
     chan.originalURI.pathQueryRef,
     Services.io.newFileURI(file).pathQueryRef
   );
-  run_next_test();
+  const stream = new_file_input_stream(file, false);
+  const expected = read_stream(stream, stream.available());
+  stream.close();
+
+  chan.asyncOpen(
+    new FileStreamListener(data => {
+      Assert.equal(data, expected, "The link file is read without redirection");
+      run_next_test();
+    })
+  );
 }

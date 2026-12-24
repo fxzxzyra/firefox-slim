@@ -7,7 +7,7 @@
 interface nsIFile;
 interface nsIURIMutator;
 
-[scriptable, uuid(1fb25bd5-4354-4dcd-8d97-621b7b3ed2e4)]
+[scriptable, uuid(f06f7bf4-616b-55e3-a8ca-2aad8034c69d)]
 interface nsIFileProtocolHandler : nsIProtocolHandler
 {
     /**
@@ -78,24 +78,12 @@ interface nsIFileProtocolHandler : nsIProtocolHandler
     nsIFile getFileFromURLSpec(in AUTF8String url);
 
     /**
-     * Takes a local file and tries to interpret it as an internet shortcut
-     * (e.g. .url files on windows).
+     * Takes a local file and tries to interpret it as a freedesktop.org
+     * .desktop entry with Type=Link.
      * @param file The local file to read
      * @return The URI the file refers to
      *
-     * @throw NS_ERROR_NOT_AVAILABLE if the OS does not support such files.
-     * @throw NS_ERROR_NOT_AVAILABLE if this file is not an internet shortcut.
+     * @throw NS_ERROR_NOT_AVAILABLE if this file is not a .desktop link.
      */
     nsIURI readURLFile(in nsIFile file);
-
-    /**
-     * Takes a local file and tries to interpret it as a shell link file
-     * (.lnk files on Windows)
-     * @param file The local file to read
-     * @return The URI the file refers to
-     *
-     * @throw NS_ERROR_NOT_AVAILABLE if the OS does not support such files.
-     * @throw NS_ERROR_NOT_AVAILABLE if this file is not a shell link.
-     */
-    nsIURI readShellLink(in nsIFile file);
 };

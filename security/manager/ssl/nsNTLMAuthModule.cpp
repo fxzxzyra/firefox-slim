@@ -22,7 +22,7 @@
 #include "nsCOMPtr.h"
 #include "nsComponentManagerUtils.h"
 #include "nsICryptoHash.h"
-#include "nsNativeCharsetUtils.h"
+#include "nsReadableUtils.h"
 #include "nsNetCID.h"
 #include "nsUnicharUtils.h"
 #include "pk11pub.h"
@@ -529,7 +529,7 @@ static nsresult GenerateType3Msg(const nsString& domain,
     domainLen = domain.Length() * 2;
 #endif
   } else {
-    NS_CopyUnicodeToNative(domain, oemDomainBuf);
+    CopyUTF16toUTF8(domain, oemDomainBuf);
     domainPtr = oemDomainBuf.get();
     domainLen = oemDomainBuf.Length();
   }
@@ -549,7 +549,7 @@ static nsresult GenerateType3Msg(const nsString& domain,
     userLen = username.Length() * 2;
 #endif
   } else {
-    NS_CopyUnicodeToNative(username, oemUserBuf);
+    CopyUTF16toUTF8(username, oemUserBuf);
     userPtr = oemUserBuf.get();
     userLen = oemUserBuf.Length();
   }

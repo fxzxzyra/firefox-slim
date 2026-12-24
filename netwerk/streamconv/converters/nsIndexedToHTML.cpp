@@ -20,7 +20,7 @@
 #include "nsITextToSubURI.h"
 #include "nsIThreadRetargetableStreamListener.h"
 #include "nsIURIMutator.h"
-#include "nsNativeCharsetUtils.h"
+#include "nsReadableUtils.h"
 #include "nsNetUtil.h"
 #include "nsString.h"
 #include "nsStringStream.h"

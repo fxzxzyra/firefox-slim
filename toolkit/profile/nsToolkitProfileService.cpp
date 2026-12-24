@@ -46,7 +46,6 @@
 #include "nsAppRunner.h"
 #include "nsString.h"
 #include "nsReadableUtils.h"
-#include "nsNativeCharsetUtils.h"
 #include "nsPrintfCString.h"
 #include "mozilla/dom/DOMMozPromiseRequestHolder.h"
 #include "mozilla/dom/Promise.h"
@@ -58,7 +57,6 @@
 #include "nsIFileStreams.h"
 #include "nsISafeOutputStream.h"
 #include "nsIToolkitShellService.h"
-#include "nsNativeCharsetUtils.h"
 #include "nsFmtString.h"
 #include "nsProxyRelease.h"
 #include "nsReadableUtils.h"
@@ -2170,11 +2168,7 @@ nsresult nsToolkitProfileService::CreateProfile(nsIFile* aRootDir,
     dirName = aName;
     SaltProfileName(dirName);
 
-    if (NS_IsNativeUTF8()) {
-      rootDir->AppendNative(dirName);
-    } else {
-      rootDir->Append(NS_ConvertUTF8toUTF16(dirName));
-    }
+    rootDir->AppendNative(dirName);
   }
 
   nsCOMPtr<nsIFile> localDir;

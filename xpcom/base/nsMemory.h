@@ -48,13 +48,6 @@ namespace nsMemory {
  */
 nsresult HeapMinimize(bool aImmediate);
 
-/**
- * This predicate can be used to determine if the platform is a "low-memory"
- * platform. Callers may use this to dynamically tune their behaviour
- * to favour reduced memory usage at the expense of performance. The value
- * returned by this function will not change over the lifetime of the process.
- */
-bool IsLowMemoryPlatform();
 }  // namespace nsMemory
 
 #endif  // nsMemory_h_

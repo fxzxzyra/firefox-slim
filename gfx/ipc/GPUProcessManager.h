@@ -235,7 +235,6 @@ class GPUProcessManager final : public GPUProcessHost::Listener {
 
  private:
   void OnPreferenceChange(const char16_t* aData);
-  void ScreenInformationChanged();
 
   bool CreateContentCompositorManager(
       mozilla::ipc::EndpointProcInfo aOtherProcess,

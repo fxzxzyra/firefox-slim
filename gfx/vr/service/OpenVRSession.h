@@ -70,10 +70,6 @@ class OpenVRSession : public VRSession {
   void UpdateTelemetry(VRSystemState& aSystemState);
   bool SetupContollerActions();
 
-  bool SubmitFrame(const VRLayerTextureHandle& aTextureHandle,
-                   ::vr::ETextureType aTextureType,
-                   const VRLayerEyeRect& aLeftEyeRect,
-                   const VRLayerEyeRect& aRightEyeRect);
   void GetControllerDeviceId(::vr::ETrackedDeviceClass aDeviceType,
                              ::vr::TrackedDeviceIndex_t aDeviceIndex,
                              nsCString& aId,

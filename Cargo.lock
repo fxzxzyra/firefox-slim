@@ -3686,11 +3686,8 @@ name = "kvstore"
 version = "0.1.0"
 dependencies = [
  "atomic_refcell",
- "chrono",
  "crossbeam-utils",
  "cstr",
- "futures",
- "hashbrown 0.13.999",
  "lazy_static",
  "libc",
  "log",
@@ -3698,9 +3695,6 @@ dependencies = [
  "nserror",
  "nsstring",
  "rkv",
- "rusqlite 0.37.0",
- "serde",
- "serde_json",
  "skv",
  "storage_variant",
  "tempfile",

@@ -173,8 +173,6 @@ class RenderCompositor {
   // compositor might require.
   virtual void GetCompositorCapabilities(CompositorCapabilities* aCaps);
 
-  virtual void GetWindowVisibility(WindowVisibility* aVisibility);
-
   // Called from WebRender Renderer::composite_simple().
   // WindowProperties is used to control how to composite with WebRender layer
   // compositor.

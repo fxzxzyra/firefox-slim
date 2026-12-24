@@ -63,7 +63,7 @@
 
 #include "nsClassHashtable.h"
 #include "nsHashKeys.h"
-#include "nsNativeCharsetUtils.h"
+#include "nsReadableUtils.h"
 #include "nsTArray.h"
 #include "nscore.h"  // for NS_FREE_PERMANENT_DATA
 #include "nsIThread.h"
@@ -770,7 +770,7 @@ Result<Ok, LaunchError> PosixProcessLauncher::DoSetup() {
   if (ShouldHaveDirectoryService()) {
     MOZ_ASSERT(gGREBinPath);
     nsCString path;
-    NS_CopyUnicodeToNative(nsDependentString(gGREBinPath), path);
+    CopyUTF16toUTF8(nsDependentString(gGREBinPath), path);
 #  if defined(XP_LINUX) || defined(__DragonFly__) || defined(XP_FREEBSD) || \
       defined(XP_NETBSD) || defined(XP_OPENBSD)
     const char* ld_library_path = PR_GetEnv("LD_LIBRARY_PATH");

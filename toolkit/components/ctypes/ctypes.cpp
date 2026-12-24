@@ -15,7 +15,7 @@
 #include "ErrorList.h"              // NS_OK, NS_ERROR_*
 #include "nsError.h"                // NS_FAILED
 #include "nsString.h"               // nsAutoCString, nsDependentSubstring
-#include "nsNativeCharsetUtils.h"   // NS_CopyUnicodeToNative
+#include "nsReadableUtils.h"
 #include "xpc_make_class.h"
 
 namespace mozilla::ctypes {
@@ -24,11 +24,7 @@ static char* UnicodeToNative(JSContext* cx, const char16_t* source,
                              size_t slen) {
   nsAutoCString native;
   nsDependentSubstring unicode(source, slen);
-  nsresult rv = NS_CopyUnicodeToNative(unicode, native);
-  if (NS_FAILED(rv)) {
-    JS_ReportErrorASCII(cx, "could not convert string to native charset");
-    return nullptr;
-  }
+  CopyUTF16toUTF8(unicode, native);
 
   char* result = static_cast<char*>(JS_malloc(cx, native.Length() + 1));
   if (!result) {

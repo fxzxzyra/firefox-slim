@@ -1499,7 +1499,6 @@ extern "C" {
     fn wr_compositor_end_frame(compositor: *mut c_void);
     fn wr_compositor_deinit(compositor: *mut c_void);
     fn wr_compositor_get_capabilities(compositor: *mut c_void, caps: *mut CompositorCapabilities);
-    fn wr_compositor_get_window_visibility(compositor: *mut c_void, caps: *mut WindowVisibility);
     fn wr_compositor_get_window_properties(compositor: *mut c_void, props: *mut WindowProperties);
     fn wr_compositor_bind_swapchain(
         compositor: *mut c_void,
@@ -1667,11 +1666,7 @@ impl Compositor for WrCompositor {
     }
 
     fn get_window_visibility(&self) -> WindowVisibility {
-        unsafe {
-            let mut visibility: WindowVisibility = Default::default();
-            wr_compositor_get_window_visibility(self.0, &mut visibility);
-            visibility
-        }
+        Default::default()
     }
 
     fn create_swapchain_surface(

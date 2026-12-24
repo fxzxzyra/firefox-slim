@@ -12,7 +12,6 @@
 #include <string>
 #include <vector>
 
-#include "cdm-test-output-protection.h"
 #include "cdm-test-storage.h"
 #include "mozilla/Assertions.h"
 
@@ -422,8 +421,6 @@ void FakeDecryptor::UpdateSession(uint32_t aPromiseId, const char* aSessionId,
   } else if (task == "retrieve-shutdown-token") {
     ReadRecord(FakeDecryptor::sInstance->mHost, "shutdown-token",
                ReportReadRecordContinuation("shutdown-token"));
-  } else if (task == "test-op-apis") {
-    mozilla::cdmtest::TestOuputProtectionAPIs();
   } else if (task == "crash") {
     MOZ_CRASH("Crash requested by the test");
   }

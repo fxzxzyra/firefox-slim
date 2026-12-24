@@ -20,10 +20,8 @@
 #include "nsIUUIDGenerator.h"
 #include "nsServiceManagerUtils.h"
 
-#ifdef MOZ_ENABLE_FREETYPE
-#  include "ft2build.h"
-#  include FT_FREETYPE_H
-#endif
+#include "ft2build.h"
+#include FT_FREETYPE_H
 
 #define LOG(log, args) MOZ_LOG(gfxPlatform::GetLog(log), LogLevel::Debug, args)
 
@@ -407,13 +405,6 @@ nsresult gfxFontUtils::ReadCMAPTableFormat14(const uint8_t* aBuf,
 #define acceptableUCS4Encoding(p, e, k) \
   ((p) == PLATFORM_ID_MICROSOFT && (e) == EncodingIDUCS4ForMicrosoftPlatform)
 
-#ifndef MOZ_ENABLE_FREETYPE
-static inline bool CheckFullFormat13Support() {
-  // On non-FreeType platforms, we can think format 13 table are always
-  // supported.
-  return true;
-}
-#else
 static inline bool CheckFullFormat13Support() {
   // FreeType 2.14.1 and below has bug on cmap format 13 table,
   // so only allow newer FreeType to use format 13 cmap with plat 0 encoding 6.
@@ -422,7 +413,6 @@ static inline bool CheckFullFormat13Support() {
   FT_Library_Version(gfx::Factory::GetFTLibrary(), &major, &minor, &patch);
   return major * 1000000 + minor * 1000 + patch > 2014001;
 }
-#endif
 
 #define acceptablePlatform(p) \
   ((p) == PLATFORM_ID_UNICODE || (p) == PLATFORM_ID_MICROSOFT)

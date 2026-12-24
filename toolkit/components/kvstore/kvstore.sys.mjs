@@ -52,73 +52,6 @@ export class KeyValueService {
 }
 
 /**
- * An experimental key-value storage service that uses
- * SQLite for persistence.
- */
-export class SQLiteKeyValueService {
-  static Importer = {
-    RKV_SAFE_MODE: "rkv-safe-mode",
-  };
-
-  static #service = Cc["@mozilla.org/sqlite-key-value-service;1"].getService(
-    Ci.nsIKeyValueService
-  );
-
-  static async getOrCreate(dir, name) {
-    return new KeyValueDatabase(
-      await promisify(this.#service.getOrCreate, dir, name)
-    );
-  }
-
-  static createImporter(type, dir) {
-    return new KeyValueImporter(this.#service.createImporter(type, dir));
-  }
-}
-
-export class KeyValueImporter {
-  static ConflictPolicy = {
-    ERROR: Ci.nsIKeyValueImporter.ERROR_ON_CONFLICT,
-    IGNORE: Ci.nsIKeyValueImporter.IGNORE_ON_CONFLICT,
-    REPLACE: Ci.nsIKeyValueImporter.REPLACE_ON_CONFLICT,
-  };
-
-  static CleanupPolicy = {
-    KEEP: Ci.nsIKeyValueImporter.KEEP_AFTER_IMPORT,
-    DELETE: Ci.nsIKeyValueImporter.DELETE_AFTER_IMPORT,
-  };
-
-  #importer;
-
-  constructor(importer) {
-    this.#importer = importer;
-  }
-
-  get type() {
-    return this.#importer.type;
-  }
-
-  get path() {
-    return this.#importer.path;
-  }
-
-  addPath(dir) {
-    return this.#importer.addPath(dir);
-  }
-
-  addDatabase(name) {
-    return this.#importer.addDatabase(name);
-  }
-
-  addAllDatabases() {
-    return this.#importer.addAllDatabases();
-  }
-
-  import() {
-    return promisify(this.#importer.import);
-  }
-}
-
-/**
  * A class that wraps an nsIKeyValueDatabase in a Promise-based API.
  *
  * This class isn't exported, so you can't instantiate it directly, but you
@@ -156,18 +89,6 @@ export class KeyValueImporter {
 class KeyValueDatabase {
   constructor(database) {
     this.database = database;
-  }
-
-  isEmpty() {
-    return promisify(this.database.isEmpty);
-  }
-
-  count() {
-    return promisify(this.database.count);
-  }
-
-  size() {
-    return promisify(this.database.size);
   }
 
   put(key, value) {
@@ -242,10 +163,6 @@ class KeyValueDatabase {
     return promisify(this.database.delete, key);
   }
 
-  deleteRange(fromKey, toKey) {
-    return promisify(this.database.deleteRange, fromKey, toKey);
-  }
-
   clear() {
     return promisify(this.database.clear);
   }
@@ -254,10 +171,6 @@ class KeyValueDatabase {
     return new KeyValueEnumerator(
       await promisify(this.database.enumerate, fromKey, toKey)
     );
-  }
-
-  async close() {
-    return promisify(this.database.close);
   }
 }
 

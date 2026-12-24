@@ -16,7 +16,6 @@
 #include "mozilla/Logging.h"
 #include "nsEscape.h"
 #include "nsIFile.h"
-#include "nsNativeCharsetUtils.h"
 #include "prtime.h"
 
 // NOTE: This runs on the _file transport_ thread.
@@ -34,27 +33,6 @@ nsDirectoryIndexStream::nsDirectoryIndexStream() {
 }
 
 static int compare(nsIFile* aElement1, nsIFile* aElement2) {
-  if (!NS_IsNativeUTF8()) {
-    // don't check for errors, because we can't report them anyway
-    nsAutoString name1, name2;
-    aElement1->GetLeafName(name1);
-    aElement2->GetLeafName(name2);
-
-    // Note - we should do the collation to do sorting. Why don't we?
-    // Because that is _slow_. Using TestProtocols to list file:///dev/
-    // goes from 3 seconds to 22. (This may be why nsXULSortService is
-    // so slow as well).
-    // Does this have bad effects? Probably, but since nsXULTree appears
-    // to use the raw RDF literal value as the sort key (which ammounts to an
-    // strcmp), it won't be any worse, I think.
-    // This could be made faster, by creating the keys once,
-    // but CompareString could still be smarter - see bug 99383 - bbaetz
-    // NB - 99393 has been WONTFIXed. So if the I18N code is ever made
-    // threadsafe so that this matters, we'd have to pass through a
-    // struct { nsIFile*, uint8_t* } with the pre-calculated key.
-    return Compare(name1, name2);
-  }
-
   nsAutoCString name1, name2;
   aElement1->GetNativeLeafName(name1);
   aElement2->GetNativeLeafName(name2);
@@ -198,27 +176,14 @@ nsDirectoryIndexStream::Read(char* aBuf, uint32_t aCount,
       mBuf.AppendLiteral("201: ");
 
       // The "filename" field
-      if (!NS_IsNativeUTF8()) {
-        nsAutoString leafname;
-        rv = current->GetLeafName(leafname);
-        if (NS_FAILED(rv)) return rv;
+      nsAutoCString leafname;
+      rv = current->GetNativeLeafName(leafname);
+      if (NS_FAILED(rv)) return rv;
 
-        nsAutoCString escaped;
-        if (!leafname.IsEmpty() &&
-            NS_Escape(NS_ConvertUTF16toUTF8(leafname), escaped, url_Path)) {
-          mBuf.Append(escaped);
-          mBuf.Append(' ');
-        }
-      } else {
-        nsAutoCString leafname;
-        rv = current->GetNativeLeafName(leafname);
-        if (NS_FAILED(rv)) return rv;
-
-        nsAutoCString escaped;
-        if (!leafname.IsEmpty() && NS_Escape(leafname, escaped, url_Path)) {
-          mBuf.Append(escaped);
-          mBuf.Append(' ');
-        }
+      nsAutoCString escaped;
+      if (!leafname.IsEmpty() && NS_Escape(leafname, escaped, url_Path)) {
+        mBuf.Append(escaped);
+        mBuf.Append(' ');
       }
 
       // The "content-length" field

@@ -1640,11 +1640,6 @@ nsresult AppWindow::GetDocXulStoreKeys(nsString& aUriSpec,
   return NS_OK;
 }
 
-nsresult AppWindow::MaybeSaveEarlyWindowPersistentValues(
-    const LayoutDeviceIntRect& aRect) {
-  return NS_OK;
-}
-
 bool AppWindow::ShouldSavePersistentValues() const {
   if (mChromeFlags & nsIWebBrowserChrome::CHROME_NO_PERSISTENCE) {
     return false;
@@ -1756,7 +1751,6 @@ void AppWindow::MaybeSavePersistentPositionAndSize(
     }
   }
 
-  MaybeSaveEarlyWindowPersistentValues(rect);
 }
 
 void AppWindow::MaybeSavePersistentMiscAttributes(

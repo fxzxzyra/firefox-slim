@@ -27,6 +27,5 @@ NO_PGO = True
 
 SOURCE_HEADERS += [
     "cdm-test-decryptor.h",
-    "cdm-test-output-protection.h",
     "cdm-test-storage.h",
 ]

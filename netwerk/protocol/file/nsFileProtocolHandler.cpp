@@ -62,11 +62,6 @@ nsFileProtocolHandler::ReadURLFile(nsIFile* aFile, nsIURI** aURI) {
 
 
 NS_IMETHODIMP
-nsFileProtocolHandler::ReadShellLink(nsIFile* aFile, nsIURI** aURI) {
-  return NS_ERROR_NOT_AVAILABLE;
-}
-
-NS_IMETHODIMP
 nsFileProtocolHandler::GetScheme(nsACString& result) {
   result.AssignLiteral("file");
   return NS_OK;

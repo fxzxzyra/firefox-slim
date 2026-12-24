@@ -3,41 +3,23 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /* Unix-specific local file uri parsing */
-#include "mozilla/Utf8.h"
 #include "nsEscape.h"
 #include "nsIFile.h"
-#include "nsNativeCharsetUtils.h"
 #include "nsURLHelper.h"
 
-using mozilla::IsUtf8;
-
 nsresult net_GetURLSpecFromActualFile(nsIFile* aFile, nsACString& result) {
-  nsresult rv;
-  nsAutoCString nativePath, ePath;
-  nsAutoString path;
-
-  rv = aFile->GetNativePath(nativePath);
+  nsAutoCString nativePath;
+  nsresult rv = aFile->GetNativePath(nativePath);
   if (NS_FAILED(rv)) return rv;
-
-  // Convert to unicode and back to check correct conversion to native charset
-  NS_CopyNativeToUnicode(nativePath, path);
-  NS_CopyUnicodeToNative(path, ePath);
-
-  // Use UTF8 version if conversion was successful
-  if (nativePath == ePath) {
-    CopyUTF16toUTF8(path, ePath);
-  } else {
-    ePath = std::move(nativePath);
-  }
 
   nsAutoCString escPath;
   constexpr auto prefix = "file://"_ns;
 
   // Escape the path with the directory mask
-  if (NS_EscapeURL(ePath.get(), -1, esc_Directory + esc_Forced, escPath)) {
+  if (NS_EscapeURL(nativePath.get(), -1, esc_Directory + esc_Forced, escPath)) {
     escPath.Insert(prefix, 0);
   } else {
-    escPath.Assign(prefix + ePath);
+    escPath.Assign(prefix + nativePath);
   }
 
   // esc_Directory does not escape the semicolons, so if a filename

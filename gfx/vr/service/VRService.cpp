@@ -279,24 +279,13 @@ void VRService::ServiceImmersiveMode() {
 
   uint64_t newFrameId = FrameIDFromBrowserState(mBrowserState);
   if (newFrameId != mSystemState.displayState.lastSubmittedFrameId) {
-    // A new immersive frame has been received.
-    // Submit the textures to the VR system compositor.
-    bool success = false;
-    for (const auto& layer : mBrowserState.layerState) {
-      if (layer.type == VRLayerType::LayerType_Stereo_Immersive) {
-        // SubmitFrame may block in order to control the timing for
-        // the next frame start
-        success = mSession->SubmitFrame(layer.layer_stereo_immersive);
-        break;
-      }
-    }
-
     // Changing mLastSubmittedFrameId triggers a new frame to start
     // rendering.  Changes to mLastSubmittedFrameId and the values
     // used for rendering, such as headset pose, must be pushed
     // atomically to the browser.
     mSystemState.displayState.lastSubmittedFrameId = newFrameId;
-    mSystemState.displayState.lastSubmittedFrameSuccessful = success;
+    // Native texture submission is not implemented by the Linux backends.
+    mSystemState.displayState.lastSubmittedFrameSuccessful = false;
 
     // StartFrame may block to control the timing for the next frame start
     mSession->StartFrame(mSystemState);

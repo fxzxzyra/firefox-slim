@@ -17,15 +17,11 @@ use xpcom::{RefPtr, XpCom};
 
 use glean::{ClientInfoMetrics, Configuration, ConfigurationBuilder};
 
-#[cfg(not(target_os = "android"))]
 mod upload_pref;
-#[cfg(not(target_os = "android"))]
 mod user_activity;
 mod viaduct_uploader;
 
-#[cfg(not(target_os = "android"))]
 use upload_pref::UploadPrefObserver;
-#[cfg(not(target_os = "android"))]
 use user_activity::UserActivityObserver;
 use viaduct_uploader::ViaductUploader;
 
@@ -33,7 +29,6 @@ use viaduct_uploader::ViaductUploader;
 ///
 /// This assembles client information and the Glean configuration and then initializes the global
 /// Glean instance.
-#[cfg(not(target_os = "android"))]
 #[no_mangle]
 pub extern "C" fn fog_init(
     data_path_override: &nsACString,
@@ -55,36 +50,6 @@ pub extern "C" fn fog_init(
         // so we take in `disable` but pass on `enable`.
         !disable_internal_pings,
         enable_store_submitted_pings,
-    )
-    .into()
-}
-
-/// Project FOG's entry point on Android.
-///
-/// This assembles client information and the Glean configuration and then initializes the global
-/// Glean instance.
-/// It always enables upload and set no uploader.
-/// This should only be called in test scenarios.
-/// In normal use Glean should be initialized and controlled by the Glean Kotlin SDK.
-#[cfg(target_os = "android")]
-#[no_mangle]
-pub extern "C" fn fog_init(
-    data_path_override: &nsACString,
-    app_id_override: &nsACString,
-    disable_internal_pings: bool,
-) -> nsresult {
-    // On Android always enable Glean upload.
-    let upload_enabled = true;
-    // Don't set up an uploader.
-    let uploader = None;
-
-    fog_init_internal(
-        data_path_override,
-        app_id_override,
-        upload_enabled,
-        uploader,
-        !disable_internal_pings,
-        false,
     )
     .into()
 }
@@ -205,7 +170,6 @@ fn build_configuration(
     Ok((builder.build(), client_info))
 }
 
-#[cfg(not(target_os = "android"))]
 fn setup_observers() -> Result<(), nsresult> {
     if let Err(e) = UploadPrefObserver::begin_observing() {
         log::error!(
@@ -223,12 +187,6 @@ fn setup_observers() -> Result<(), nsresult> {
         return Err(e);
     }
 
-    Ok(())
-}
-
-#[cfg(target_os = "android")]
-fn setup_observers() -> Result<(), nsresult> {
-    // No observers are set up on Android.
     Ok(())
 }
 
@@ -352,7 +310,6 @@ pub extern "C" fn fog_test_shutdown() {
 }
 
 // Split out into its own function so I could use `?`
-#[cfg(not(target_os = "android"))]
 fn fog_test_reset_internal(
     data_path_override: &nsACString,
     app_id_override: &nsACString,
@@ -374,25 +331,5 @@ fn fog_test_reset_internal(
     // Register all custom pings after we initialize.
     firefox_on_glean::factory::test_with_preserved_ping_state(|| pings::register_pings(None));
 
-    Ok(())
-}
-
-#[cfg(target_os = "android")]
-fn fog_test_reset_internal(
-    data_path_override: &nsACString,
-    app_id_override: &nsACString,
-) -> Result<(), nsresult> {
-    let (mut conf, client_info) = build_configuration(data_path_override, app_id_override)?;
-
-    // On Android always enable Glean upload.
-    conf.upload_enabled = true;
-
-    // Don't accidentally send "main" pings during tests.
-    conf.use_core_mps = false;
-
-    // Same as before, would prefer to reuse, but it gets moved into Glean so we build anew.
-    conf.uploader = Some(Box::new(ViaductUploader) as Box<dyn glean::net::PingUploader>);
-
-    glean::test_reset_glean(conf, client_info, true);
     Ok(())
 }

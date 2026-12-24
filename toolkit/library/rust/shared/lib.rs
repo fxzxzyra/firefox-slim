@@ -97,7 +97,7 @@ extern crate remotecerts;
 
 extern crate gkrust_uniffi_components;
 
-#[cfg(all(feature = "uniffi_fixtures", not(target_os = "android")))]
+#[cfg(feature = "uniffi_fixtures")]
 extern crate uniffi_bindgen_gecko_js_test_fixtures;
 
 extern crate viaduct_necko;

@@ -42,7 +42,6 @@
 #include "nsITelemetry.h"
 #include "nsCRTGlue.h"
 #include "nsJSUtils.h"
-#include "nsNativeCharsetUtils.h"
 #include "nsNetCID.h"
 #include "nsNetUtil.h"
 #include "nsProxyRelease.h"

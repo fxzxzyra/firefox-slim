@@ -191,6 +191,15 @@ async function testNavigator() {
     expectedResults.pluginsLength,
     `Navigator.plugins has a length of ${expectedResults.pluginsLength}.`
   );
+  is(result.pdfViewerEnabled, false, "Navigator reports no built-in PDF viewer.");
+  for (const [field, method] of [
+    ["mimeTypesItemIsNull", "MimeTypeArray.item"],
+    ["mimeTypesPdfItemIsNull", "MimeTypeArray.namedItem"],
+    ["pluginsItemIsNull", "PluginArray.item"],
+    ["pluginsPdfItemIsNull", "PluginArray.namedItem"],
+  ]) {
+    ok(result[field], `${method} returns null for an absent PDF viewer.`);
+  }
   is(
     result.oscpu,
     expectedResults.oscpu,
@@ -351,10 +360,10 @@ add_task(async function setupDefaultUserAgent() {
     testDesc: "default",
     appVersion: DEFAULT_APPVERSION[AppConstants.platform],
     hardwareConcurrency: navigator.hardwareConcurrency,
-    mimeTypesLength: 2,
+    mimeTypesLength: 0,
     oscpu: DEFAULT_OSCPU[AppConstants.platform],
     platform: DEFAULT_PLATFORM[AppConstants.platform],
-    pluginsLength: 5,
+    pluginsLength: 0,
     userAgent: defaultUserAgent,
   };
 
@@ -383,10 +392,10 @@ add_task(async function setupRFPExemptions() {
     testDesc: "RFP Exempted Domain",
     appVersion: DEFAULT_APPVERSION[AppConstants.platform],
     hardwareConcurrency: navigator.hardwareConcurrency,
-    mimeTypesLength: 2,
+    mimeTypesLength: 0,
     oscpu: DEFAULT_OSCPU[AppConstants.platform],
     platform: DEFAULT_PLATFORM[AppConstants.platform],
-    pluginsLength: 5,
+    pluginsLength: 0,
     userAgent: defaultUserAgent,
   };
 
@@ -432,10 +441,10 @@ add_task(async function setupETPToggleExemptions() {
     testDesc: "ETP toggle Exempted Domain",
     appVersion: DEFAULT_APPVERSION[AppConstants.platform],
     hardwareConcurrency: navigator.hardwareConcurrency,
-    mimeTypesLength: 2,
+    mimeTypesLength: 0,
     oscpu: DEFAULT_OSCPU[AppConstants.platform],
     platform: DEFAULT_PLATFORM[AppConstants.platform],
-    pluginsLength: 5,
+    pluginsLength: 0,
     userAgent: defaultUserAgent,
   };
 
@@ -478,10 +487,10 @@ add_task(async function setupResistFingerprinting() {
     testDesc: "spoofed",
     appVersion: SPOOFED_APPVERSION[AppConstants.platform],
     hardwareConcurrency: SPOOFED_HW_CONCURRENCY,
-    mimeTypesLength: 2,
+    mimeTypesLength: 0,
     oscpu: SPOOFED_OSCPU[AppConstants.platform],
     platform: DEFAULT_PLATFORM[AppConstants.platform],
-    pluginsLength: 5,
+    pluginsLength: 0,
     userAgent: spoofedUserAgent,
     maxTouchPoints: SPOOFED_MAX_TOUCH_POINTS[AppConstants.platform],
   };

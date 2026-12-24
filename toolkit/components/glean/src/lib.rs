@@ -17,8 +17,6 @@
 //! [privacy-policy]: https://www.mozilla.org/privacy/
 //! [docs]: https://firefox-source-docs.mozilla.org/toolkit/components/glean/
 
-#[cfg(target_os = "android")]
-use firefox_on_glean::pings;
 use firefox_on_glean::{ipc, metrics};
 use nserror::{nsresult, NS_ERROR_FAILURE, NS_OK};
 use nsstring::{nsACString, nsAString, nsCString};
@@ -32,7 +30,7 @@ use thin_vec::ThinVec;
 
 #[macro_use]
 extern crate cstr;
-#[cfg_attr(not(target_os = "android"), macro_use)]
+#[macro_use]
 extern crate xpcom;
 
 mod init;
@@ -75,15 +73,6 @@ pub unsafe extern "C" fn fog_set_application_id(c_app_id: *const c_char) {
     if !old_app_id.is_empty() {
         log::warn!("App ID was overriden. Old app ID: {old_app_id}");
     }
-}
-
-#[no_mangle]
-pub extern "C" fn fog_register_pings() {
-    #[cfg(not(target_os = "android"))]
-    log::warn!("fog_register_pings on not-Android has no effect.");
-
-    #[cfg(target_os = "android")]
-    pings::register_pings(Some("gecko"));
 }
 
 // Enough of unstable std::cell::SyncUnsafeCell for our needs, and

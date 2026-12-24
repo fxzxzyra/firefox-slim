@@ -5,10 +5,6 @@
 
 "use strict";
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 const { ObjectUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/ObjectUtils.sys.mjs"
 );
@@ -97,7 +93,7 @@ const METRICS = [
 ];
 
 add_setup(function test_setup() {
-  if (runningInParent && AppConstants.platform != "android") {
+  if (runningInParent) {
     do_get_profile();
     Services.fog.initializeFOG();
   }

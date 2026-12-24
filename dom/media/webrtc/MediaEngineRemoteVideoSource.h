@@ -260,7 +260,6 @@ class MediaEngineRemoteVideoSource : public MediaEngineSource,
 
   const RefPtr<const MediaDevice> mMediaDevice;
   const nsCString mDeviceUUID;
-  Maybe<nsString> mFacingMode;
   MediaEventProducer<void> mCaptureEndedEvent;
 };
 

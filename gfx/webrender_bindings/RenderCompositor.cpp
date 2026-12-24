@@ -143,12 +143,6 @@ void wr_compositor_get_capabilities(void* aCompositor,
   compositor->GetCompositorCapabilities(aCaps);
 }
 
-void wr_compositor_get_window_visibility(void* aCompositor,
-                                         WindowVisibility* aVisibility) {
-  RenderCompositor* compositor = static_cast<RenderCompositor*>(aCompositor);
-  compositor->GetWindowVisibility(aVisibility);
-}
-
 void wr_compositor_get_window_properties(void* aCompositor,
                                          WindowProperties* aProperties) {
   RenderCompositor* compositor = static_cast<RenderCompositor*>(aCompositor);
@@ -247,8 +241,6 @@ void RenderCompositor::GetCompositorCapabilities(
     aCaps->max_update_rects = 0;
   }
 }
-
-void RenderCompositor::GetWindowVisibility(WindowVisibility* aVisibility) {}
 
 void RenderCompositor::GetWindowProperties(WindowProperties* aProperties) {
   aProperties->is_opaque = true;

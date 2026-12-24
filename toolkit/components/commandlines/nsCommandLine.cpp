@@ -14,7 +14,7 @@
 #include "nsISimpleEnumerator.h"
 #include "mozilla/SimpleEnumerator.h"
 
-#include "nsNativeCharsetUtils.h"
+#include "nsReadableUtils.h"
 #include "nsNetUtil.h"
 #include "nsIFileProtocolHandler.h"
 #include "nsIURI.h"
@@ -192,7 +192,7 @@ nsresult nsCommandLine::ResolveRelativeFile(const nsAString& aArgument,
   // need here. So we hack around it.
 
   nsAutoCString nativeArg;
-  NS_CopyUnicodeToNative(aArgument, nativeArg);
+  CopyUTF16toUTF8(aArgument, nativeArg);
 
   nsAutoCString newpath;
   mWorkingDir->GetNativePath(newpath);
@@ -250,7 +250,7 @@ void nsCommandLine::appendArg(const char* arg) {
 #endif
 
   nsAutoString warg;
-  NS_CopyNativeToUnicode(nsDependentCString(arg), warg);
+  CopyUTF8toUTF16(nsDependentCString(arg), warg);
 
   mArgs.AppendElement(warg);
 }

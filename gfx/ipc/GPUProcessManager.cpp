@@ -121,7 +121,6 @@ GPUProcessManager::Observer::Observer() {
   if (nsCOMPtr<nsIObserverService> obsServ = services::GetObserverService()) {
     obsServ->AddObserver(this, "application-foreground", false);
     obsServ->AddObserver(this, "application-background", false);
-    obsServ->AddObserver(this, "screen-information-changed", false);
     obsServ->AddObserver(this, "xpcom-will-shutdown", false);
   }
 }
@@ -132,7 +131,6 @@ void GPUProcessManager::Observer::Shutdown() {
   if (nsCOMPtr<nsIObserverService> obsServ = services::GetObserverService()) {
     obsServ->RemoveObserver(this, "application-foreground");
     obsServ->RemoveObserver(this, "application-background");
-    obsServ->RemoveObserver(this, "screen-information-changed");
     obsServ->RemoveObserver(this, "xpcom-will-shutdown");
   }
 }
@@ -158,8 +156,6 @@ void GPUProcessManager::NotifyObserve(const char* aTopic,
     SetAppInForeground(true);
   } else if (!strcmp(aTopic, "application-background")) {
     SetAppInForeground(false);
-  } else if (!strcmp(aTopic, "screen-information-changed")) {
-    ScreenInformationChanged();
   }
 }
 
@@ -198,8 +194,6 @@ void GPUProcessManager::OnPreferenceChange(const char16_t* aData) {
     mQueuedPrefs.AppendElement(pref);
   }
 }
-
-void GPUProcessManager::ScreenInformationChanged() {}
 
 void GPUProcessManager::NotifyBatteryInfo(
     const hal::BatteryInformation& aBatteryInfo) {

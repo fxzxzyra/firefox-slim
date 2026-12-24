@@ -175,8 +175,6 @@ bool RenderCompositorOGLSWGL::Resume() {
   return true;
 }
 
-bool RenderCompositorOGLSWGL::IsPaused() { return false; }
-
 LayoutDeviceIntSize RenderCompositorOGLSWGL::GetBufferSize() {
   return mWidget->GetClientSize();
 }

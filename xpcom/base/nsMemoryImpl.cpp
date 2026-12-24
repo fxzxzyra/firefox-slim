@@ -3,7 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include "mozilla/Atomics.h"
-#include "mozilla/IntegerPrintfMacros.h"
 #include "mozilla/Services.h"
 #include "nsCOMPtr.h"
 #include "nsIObserver.h"
@@ -13,14 +12,8 @@
 #include "nsMemory.h"
 #include "nsThreadUtils.h"
 
-
 static mozilla::Atomic<bool> sIsFlushing;
 static PRIntervalTime sLastFlushTime = 0;
-
-// static
-bool nsMemory::IsLowMemoryPlatform() {
-  return false;
-}
 
 static void RunFlushers(const char16_t* aReason) {
   nsCOMPtr<nsIObserverService> os = mozilla::services::GetObserverService();

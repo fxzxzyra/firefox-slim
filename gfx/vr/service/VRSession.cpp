@@ -5,21 +5,10 @@
 #include "VRSession.h"
 
 #include "moz_external_vr.h"
-#include "mozilla/ipc/FileDescriptor.h"
-
-#if defined(MOZILLA_INTERNAL_API)
-#else
-#  define NS_WARNING(s)
-#endif
 
 using namespace mozilla::gfx;
 
 VRSession::VRSession() : mShouldQuit(false) {}
-
-bool VRSession::SubmitFrame(
-    const mozilla::gfx::VRLayer_Stereo_Immersive& aLayer) {
-  return false;
-}
 
 void VRSession::UpdateTrigger(VRControllerState& aState, uint32_t aButtonIndex,
                               float aValue, float aThreshold) {

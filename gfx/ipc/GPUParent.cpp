@@ -392,10 +392,6 @@ mozilla::ipc::IPCResult GPUParent::RecvPreferenceUpdate(const Pref& aPref) {
   return IPC_OK();
 }
 
-mozilla::ipc::IPCResult GPUParent::RecvScreenInformationChanged() {
-  return IPC_OK();
-}
-
 mozilla::ipc::IPCResult GPUParent::RecvNotifyBatteryInfo(
     const BatteryInformation& aBatteryInfo) {
   wr::RenderThread::Get()->SetBatteryInfo(aBatteryInfo);

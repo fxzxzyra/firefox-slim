@@ -29,7 +29,7 @@ class nsMIMEHeaderParamImpl : public nsIMIMEHeaderParam {
                                  const char* aParamName,
                                  ParamDecoding aDecoding,
                                  const nsACString& aFallbackCharset,
-                                 bool aTryLocaleCharset, char** aLang,
+                                 char** aLang,
                                  nsAString& aResult);
 
   static nsresult DoParameterInternal(const nsACString& aHeaderVal,

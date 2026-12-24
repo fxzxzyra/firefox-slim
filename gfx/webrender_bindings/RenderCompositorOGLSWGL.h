@@ -44,7 +44,6 @@ class RenderCompositorOGLSWGL : public RenderCompositorLayersSWGL {
 
   void Pause() override;
   bool Resume() override;
-  bool IsPaused() override;
 
   LayoutDeviceIntSize GetBufferSize() override;
 

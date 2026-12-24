@@ -9,20 +9,12 @@
 
 #include "mozilla/Mutex.h"
 
-// TODO: This should be a configure option, ideally.
-#  define CUPS_SHIM_RUNTIME_LINK
-
 struct PRLibrary;
 
 class nsCUPSShim {
  public:
-#ifdef CUPS_SHIM_RUNTIME_LINK
   nsCUPSShim();
   bool InitOkay() { return mInitOkay; }
-#else
-  nsCUPSShim() = default;
-  bool InitOkay() { return true; }
-#endif
 
   // We allow some functions to be missing, to degrade as gracefully as possible
   // for older versions of CUPS.
@@ -69,24 +61,15 @@ class nsCUPSShim {
   X(Optional::No, ippNewRequest)            \
   X(Optional::No, ippPort)
 
-#ifdef CUPS_SHIM_RUNTIME_LINK
   // Define a single field which holds a function pointer.
-#  define CUPS_SHIM_FUNC_DECL(opt_, fn_) decltype(::fn_)* fn_ = nullptr;
-#else
-  // Define a static constexpr function pointer. GCC can sometimes optimize
-  // away the pointer fetch for this.
-#  define CUPS_SHIM_FUNC_DECL(opt_, fn_) \
-    static constexpr decltype(::fn_)* const fn_ = ::fn_;
-#endif
+#define CUPS_SHIM_FUNC_DECL(opt_, fn_) decltype(::fn_)* fn_ = nullptr;
 
   CUPS_SHIM_ALL_FUNCS(CUPS_SHIM_FUNC_DECL)
 #undef CUPS_SHIM_FUNC_DECL
 
-#ifdef CUPS_SHIM_RUNTIME_LINK
  private:
   bool mInitOkay = false;
   PRLibrary* mCupsLib = nullptr;
-#endif
 };
 
 #endif /* nsCUPSShim_h_ */

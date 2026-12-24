@@ -5,7 +5,6 @@
 #include "mozilla/FileUtils.h"
 
 #include "mozilla/BaseProfilerMarkers.h"
-#include "mozilla/MemUtils.h"
 #include "nscore.h"
 #include "private/pprio.h"
 #include "prmem.h"

@@ -9,7 +9,7 @@
 #include "prenv.h"
 
 #include "nsCRT.h"
-#include "nsNativeCharsetUtils.h"
+#include "nsReadableUtils.h"
 #include "nsString.h"
 #include "nsXREDirProvider.h"
 #include "nsXULAppAPI.h"
@@ -71,7 +71,7 @@ void WriteConsoleLog() {
   for (auto& message : messages) {
     rv = message->GetMessageMoz(msg);
     if (NS_SUCCEEDED(rv)) {
-      NS_CopyUnicodeToNative(msg, nativemsg);
+      CopyUTF16toUTF8(msg, nativemsg);
       PR_fprintf(file, "%s" NS_LINEBREAK, nativemsg.get());
     }
   }

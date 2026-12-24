@@ -4899,10 +4899,6 @@ bool MediaDecoderStateMachine::HasLastDecodedData(MediaData::Type aType) {
   return mDecodedVideoEndTime != TimeUnit::Zero();
 }
 
-nsresult MediaDecoderStateMachine::IsCDMProxySupported(CDMProxy* aProxy) {
-  return NS_OK;
-}
-
 RefPtr<SetCDMPromise> MediaDecoderStateMachine::SetCDMProxy(CDMProxy* aProxy) {
   // Playback hasn't started yet.
   if (!mInitialized) {

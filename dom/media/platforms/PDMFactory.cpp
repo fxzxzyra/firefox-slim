@@ -72,9 +72,6 @@ class PDMInitializer final {
   static bool HasInitializedPDMs();
 
  private:
-  static void InitGpuPDMs() {
-  }
-
   static void InitRddPDMs() {
 #ifdef MOZ_FFMPEG
     if (StaticPrefs::media_rdd_ffmpeg_enabled()) {
@@ -143,8 +140,10 @@ void PDMInitializer::InitPDMs() {
   }
   if (XRE_IsGPUProcess()) {
     PDM_INIT_LOG("Init PDMs in GPU process");
-    InitGpuPDMs();
-  } else if (XRE_IsRDDProcess()) {
+    sHasInitializedPDMs = true;
+    return;
+  }
+  if (XRE_IsRDDProcess()) {
     PDM_INIT_LOG("Init PDMs in RDD process");
     InitRddPDMs();
   } else if (XRE_IsUtilityProcess()) {

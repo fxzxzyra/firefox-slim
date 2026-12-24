@@ -8,7 +8,7 @@
 # documentation and how to modify this file.
 repo: mozilla-central
 created_at: '2021-10-14T12:50:40.073465'
-updated_at: '2026-11-04T21:14:12.168432+00:00'
+updated_at: '2026-12-24T15:12:22.252040+00:00'
 export:
   path: ./docs/mots/index.md
   format: md
@@ -1365,20 +1365,6 @@ modules:
       components:
         - Developer Infrastructure::AI for Development
       review_group: ai4dev-reviewers
-  - machine_name: android_components
-    name: Android Components
-    description: A collection of independent, reusable Android library components
-      to make it easier to build browsers and browser-like applications.
-    includes:
-      - mobile/android/android-components/**/*
-    excludes: []
-    owners:
-      - *jonalmeida
-      - *matttighe
-    peers:
-      - *kaya
-    meta:
-      review_group: android-reviewers
   - machine_name: code_coverage
     name: Code Coverage
     description: Tools for code coverage instrumentation, and coverage data parsing
@@ -1686,7 +1672,6 @@ modules:
       - toolkit/components/crashes/**/*
       - tools/crashreporter/**/*
       - ipc/glue/CrashReporter*
-      - mobile/android/geckoview/src/main/java/org/mozilla/geckoview/CrashReporter.java
     meta:
       peers_emeritus:
         - Aria Beingessner
@@ -1708,7 +1693,6 @@ modules:
     description: API Surface for FedCM and WebAuthn
     includes:
       - toolkit/components/credentialmanagement/**/*
-      - browser/components/credentialmanager/**/*
       - dom/credentialmanagement/**/*
       - dom/webauthn/**/*
     excludes: []
@@ -1768,25 +1752,6 @@ modules:
     peers:
       - *smaug
     machine_name: core_cycle_collector
-
-  - name: 'Core: DLL Services'
-    description: Windows dynamic linker instrumentation and blocking
-    includes:
-      - toolkit/xre/dllservices/**/*
-    meta:
-      owners_emeritus:
-        - Aaron Klotz
-        - *toshi
-      peers_emeritus:
-        - *molly
-      components:
-        - Core::DLL Services
-      review_group: win-reviewers
-    owners:
-      - *handyman
-    peers:
-      - *gstoll
-    machine_name: core_dll_services
 
   - name: 'Core: docshell'
     description: ''
@@ -1981,39 +1946,6 @@ modules:
       - *florian
       - *jseward
     machine_name: core_gecko_profiler
-
-  - name: 'Core: GeckoView'
-    description: Framework for embedding Gecko into Android applications
-    includes:
-      - mobile/android/**/*
-      - widget/android/**/*
-      - hal/android/**/*
-    excludes:
-      - mobile/android/fenix/**/*
-      - mobile/android/focus-android/**/*
-      - mobile/android/android-components/**/*
-    meta:
-      owners_emeritus:
-        - James Willcox
-        - Agi Sferro
-      peers_emeritus:
-        - Dylan Roeh
-        - Eugen Sawin
-        - Aaron Klotz
-        - Jim Chen
-        - Randall E. Barker
-        - Jonathan Almeida
-      url: <https://wiki.mozilla.org/Mobile/GeckoView>
-      components:
-        - GeckoView::General
-      review_group: geckoview-reviewers
-    owners:
-      - *owlish
-    peers:
-      - *calu
-      - *mkato
-      - *olivia
-    machine_name: core_geckoview
 
   - name: 'Core: Global Key Bindings'
     description: Global hot keys for Firefox. Does not include underlined menu accelerators
@@ -2422,7 +2354,6 @@ modules:
       - media/libnestegg/**/*
       - media/libogg/**/*
       - media/libopus/**/*
-      - media/libtremor/**/*
       - media/libvorbis/**/*
       - media/libvpx/**/*
       - dom/media/platforms/omx/**/*
@@ -2540,26 +2471,6 @@ modules:
       - *jchen
     machine_name: core_mozglue
 
-  - name: 'Core: MSCOM'
-    description: Integration with Microsoft Distributed COM
-    includes:
-      - ipc/mscom/**/*
-    meta:
-      owners_emeritus:
-        - Aaron Klotz
-        - *Jamie
-      peers_emeritus:
-        - *jimm
-      group: dev-platform
-      components:
-        - 'Core::IPC: MSCOM'
-    owners:
-      - *handyman
-    peers:
-      - *Jamie
-      - *nrishel
-    machine_name: core_mscom
-
   - name: 'Core: Necko'
     description: The Mozilla Networking Library
     includes:
@@ -2651,8 +2562,6 @@ modules:
       - toolkit/components/alerts/**/*
       - toolkit/system/gnome/nsAlertsIconListener*
       - toolkit/system/gnome/nsSystemAlertsService*
-      - widget/windows/ToastNotification*
-      - widget/cocoa/MacOSNotificationCenter*
     meta:
       group: dev-platform
       components:
@@ -2797,7 +2706,6 @@ modules:
       web applications.
     includes:
       - dom/push/**/*
-      - dom/interfaces/push/**/*
     meta:
       owners_emeritus:
         - Doug Turner
@@ -2841,43 +2749,6 @@ modules:
     peers:
       - *gcp
     machine_name: core_sandboxing_linux
-
-  - name: 'Core: Sandboxing (macOS)'
-    description: Sandboxing for the macOS platform
-    includes:
-      - security/sandbox/mac/**/*
-    meta:
-      group: dev-platform
-      url: <https://wiki.mozilla.org/Security/Sandbox>
-      components:
-        - 'Core::Security: Process Sandboxing'
-    owners:
-      - *haik
-    peers: []
-    machine_name: core_sandboxing_osx
-
-  - name: 'Core: Sandboxing (Windows)'
-    description: Sandboxing for the Windows platform
-    includes:
-      - security/sandbox/win/**/*
-    meta:
-      owners_emeritus:
-        - Tim Abraldes
-      peers_emeritus:
-        - Brian Bondy
-        - Aaron Klotz
-        - *jimm
-        - *toshi
-      group: dev-platform
-      url: <https://wiki.mozilla.org/Security/Sandbox>
-      components:
-        - 'Core::Security: Process Sandboxing'
-    owners:
-      - *bobowen
-    peers:
-      - *handyman
-      - *yannis
-    machine_name: core_sandboxing_windows
 
   - name: 'Core: security'
     description: Crypto/PKI code, including NSS (Network Security Services) and JSS
@@ -3204,7 +3075,6 @@ modules:
       - dom/webgpu/**/*
       - gfx/wgpu_bindings/**/*
       - taskcluster/kinds/toolchain-symbols-upload/kind.yml
-      - taskcluster/kinds/toolchain/dxc.yml
       - third_party/rust/naga/**/*
       - third_party/rust/wgpu-*/**/*
       - testing/web-platform/tests/webgpu/**/*
@@ -3342,14 +3212,6 @@ modules:
       - *spohl
     machine_name: core_widget
 
-  - name: 'Core: Widget - Android'
-    description: This is part of the [https://wiki.mozilla.org/Modules/Core#GeckoView
-      GeckoView] module.
-    meta: {}
-    owners:
-      - *agi
-    machine_name: core_widget_android
-
   - name: 'Core: Widget - GTK'
     description: GTK widget support
     includes:
@@ -3383,60 +3245,6 @@ modules:
     owners: []
     peers: []
     machine_name: core_widget_headless
-
-  - name: 'Core: Widget - macOS'
-    description: ' macOS widget support'
-    includes:
-      - widget/cocoa/**/*
-    meta:
-      owners_emeritus:
-        - Robert O'Callahan
-        - Markus Stange
-      peers_emeritus:
-        - Benoit Girard
-        - Steven Michaud
-      group: dev-platform
-      components:
-        - 'Core::Widget: Cocoa'
-      review_group: mac-reviewers
-    owners:
-      - *spohl
-    peers:
-      - *mstange
-      - *haik
-      - *jaas
-      - *bradwerth
-    machine_name: core_widget_macos
-
-  - name: 'Core: Widget - Windows'
-    description: Windows widget support
-    includes:
-      - widget/windows/**/*
-    meta:
-      owners_emeritus:
-        - *jimm
-      peers_emeritus:
-        - Rob Strong
-        - Vladimir Vukicevic
-        - Brad Lassey
-        - Brian Bondy
-        - Christian Biesinger
-        - Doug Turner
-        - Josh 'timeless' Soref
-        - Rob Arnold
-        - Aaron Klotz
-        - Neil Rashbrook
-        - *toshi
-      group: dev-platform
-      components:
-        - 'Core::Widget: Win32'
-      review_group: win-reviewers
-    owners:
-      - *cmartin
-    peers:
-      - *handyman
-      - *molly
-    machine_name: core_widget_windows
 
   - name: 'Core: XML'
     description: XML in Mozilla, including XML, XHTML, Namespaces in XML, Associating
@@ -3498,7 +3306,6 @@ modules:
       - xpcom/system/**/*
       - xpcom/tests/**/*
       - xpcom/threads/**/*
-      - xpcom/windbgdlg/**/*
     meta:
       owners_emeritus:
         - Benjamin Smedberg
@@ -3674,28 +3481,9 @@ modules:
             - Firefox::Address Bar
           review_group: urlbar-reviewers
 
-      - name: Application Update
-        description: The application update services.
-        includes:
-          - toolkit/mozapps/update/**/*
-        owners:
-          - *cdupuis
-        peers:
-          - *bytesized
-        machine_name: application_update
-        meta:
-          owners_emeritus:
-            - Robin Steuber
-          peers_emeritus:
-            - Adam Gashlin
-            - Molly Howell
-          review_group: application-update-reviewers
-
-
       - name: Bookmarks & History
         description: The bookmarks and history services (Places).
         includes:
-          - browser/components/pagedata/**/*
           - browser/components/places/**/*
           - toolkit/components/places/**/*
         meta:
@@ -3831,10 +3619,9 @@ modules:
           - *jsudiaman
         meta:
           review_group: fxview-reviewers
-      - name: Form Autofill
-        description: Form detection and autocomplete.
+      - name: Form History and Autocomplete
+        description: Form history and shared autocomplete services.
         includes:
-          - browser/extensions/formautofill/**/*
           - toolkit/components/autocomplete/**/*
           - toolkit/components/satchel/**/*
         meta:
@@ -3845,7 +3632,6 @@ modules:
             - *tgiles
           components:
             - Toolkit::Autocomplete
-            - Toolkit::Form Autofill
             - Toolkit::Form Manager
           review_group: credential-management-reviewers
         owners:
@@ -3854,47 +3640,7 @@ modules:
           - *enndeakin
           - *issammani
           - *janika
-        machine_name: form_autofill
-
-      - name: IP Protection
-        description: Built-in IP Protection (VPN) in the browser.
-        includes:
-          - browser/components/ipprotection/**/*
-          - toolkit/components/ipprotection/**/*
-        meta:
-          components:
-            - Firefox::IP Protection
-          url: <https://firefox-source-docs.mozilla.org/toolkit/ipprotection/>
-          review_group: ip-protection-reviewers
-        owners:
-          - *fchasen
-        peers:
-          - *kpatenio
-          - *rking
-          - *niklas
-          - *basti
-          - *artem
-          - *mcleinman
-          - *baku
-        machine_name: ip_protection
-
-      - name: Launcher Process
-        description: Windows process for bootstrapping the browser process.
-        includes:
-          - browser/app/winlauncher/**/*
-        meta:
-          owners_emeritus:
-            - Aaron Klotz
-            - *toshi
-          components:
-            - Firefox::Launcher Process
-        owners:
-          - *rkraesig
-        peers:
-          - *molly
-          - *gstoll
-          - *handyman
-        machine_name: launcher_process
+        machine_name: form_history_autocomplete
 
       - machine_name: localization
         name: Localization
@@ -3908,38 +3654,6 @@ modules:
         peers:
           - *mathjazz
           - *eemeli
-      - name: Password Manager
-        description: Managing, saving and filling logins.
-        includes:
-          - toolkit/components/passwordmgr/**/*
-          - browser/components/aboutlogins/**/*
-        meta:
-          owners_emeritus:
-            - Matthew Noorenberghe
-            - *serg
-          peers_emeritus:
-            - Bianca Danforth
-            - Severin Rudie
-            - Jared Wein
-            - *tgiles
-            - *sfoster
-          url: <https://wiki.mozilla.org/Toolkit:Password_Manager>
-          components:
-            - Toolkit::Password Manager
-            - 'Toolkit::Password Manager: Site'
-            - Compatibility
-            - Firefox::about:logins
-          review_group: credential-management-reviewers
-        owners:
-          - *joschmidt
-          - *micah
-        peers:
-          - *dimi
-          - *enndeakin
-          - *issammani
-          - *janika
-        machine_name: password_manager
-
       - machine_name: firefox_pip
         name: Picture-in-Picture
         description: A component that allows video elements to be pulled out into
@@ -4198,85 +3912,6 @@ modules:
       components:
         - DevTools
       review_group: devtools-reviewers
-  - machine_name: fenix
-    name: Fenix
-    description: Android Project to build Firefox for Android
-    includes:
-      - mobile/android/fenix/**/*
-    excludes: []
-    owners:
-      - *boek
-      - *gl
-    peers:
-      - *royang
-      - *polly
-    meta:
-      peers_emeritus:
-        - Rahul Sainani
-      review_group: android-reviewers
-    submodules:
-
-      - machine_name: fenix_addons
-        name: Fenix - Add-ons
-        description: Submodule for the add-ons code in Firefox for Android.
-        includes:
-          - mobile/android/android-components/components/browser/engine-gecko/src/*/java/mozilla/components/browser/engine/gecko/webextension/*
-          - mobile/android/android-components/components/browser/state/src/*/java/mozilla/components/browser/state/state/extension/*
-          - mobile/android/android-components/components/concept/engine/src/*/java/mozilla/components/concept/engine/webextension/*
-          - mobile/android/android-components/components/feature/addons/**/*
-          - mobile/android/android-components/components/support/webextensions/**/*
-          - mobile/android/android-components/samples/browser/src/*/java/org/mozilla/samples/browser/addons/*
-          - mobile/android/fenix/app/src/*/java/org/mozilla/fenix/addons/*
-          - mobile/android/fenix/app/src/*/java/org/mozilla/fenix/extension/*
-        meta:
-          components:
-            - 'Firefox for Android :: WebExtensions'
-            - 'WebExtensions :: Android'
-          review_group: android-addons-reviewers
-        owners:
-          - *willdurand
-        peers:
-          - *rpl
-          - *robwu
-          - *zombie
-          - *tcampbell
-          - *jonalmeida
-      - machine_name: fenix_tabs
-        name: Fenix - Tabs
-        description: Submodule for the tabs code in Firefox for Android.
-        includes:
-          - mobile/android/android-components/components/browser/tabstray/**/*
-          - mobile/android/android-components/components/compose/tabstray/**/*
-          - mobile/android/android-components/components/concept/tabstray/**/*
-          - mobile/android/android-components/components/feature/tabs/**/*
-          - mobile/android/android-components/components/feature/tabgroups-storage/**/*
-          - mobile/android/android-components/components/feature/tabdata-coordinator/**/*
-          - mobile/android/fenix/app/src/*/java/org/mozilla/fenix/tabstray/**/*
-          - mobile/android/fenix/app/src/*/java/org/mozilla/fenix/tabgroups/**/*
-          - mobile/android/fenix/app/src/*/java/org/mozilla/fenix/components/tabs/**/*
-        meta:
-          components:
-            - 'Firefox for Android :: Tabs'
-          review_group: android-tabs-reviewers
-        owners:
-          - *007
-        peers:
-          - *calu
-          - *jdelorenzo
-
-  - machine_name: focus_android
-    name: Focus for Android
-    description: Android Project to build Focus for Android
-    includes:
-      - mobile/android/focus-android/**/*
-    excludes: []
-    owners:
-      - *mcarare
-      - *royang
-    peers:
-      - *giorga
-    meta:
-      review_group: android-reviewers
   - machine_name: javascript_usage
     name: JavaScript usage, tools, and style
     description: Aspects of JavaScript use such as language feature usage, tooling
@@ -4329,9 +3964,6 @@ modules:
     description: Platform-specific geolocation layer
     includes:
       - dom/system/*ocationProvider*
-      - dom/system/windows/location/**/*
-      - dom/system/windows/*WindowsUtils*
-      - dom/system/mac/*LocationProvider*
       - dom/system/linux/*LocationProvider*
       - toolkit/components/geolocation/*
     excludes: []
@@ -4393,7 +4025,6 @@ modules:
         includes:
           - remote/**/*
         excludes:
-          - remote/cdp/*
           - remote/marionette/*
           - remote/webdriver-bidi/*
         meta:
@@ -4405,29 +4036,6 @@ modules:
             - Yulia Startsev
           components:
             - 'Remote Protocol :: Agent'
-        owners:
-          - *whimboo
-        peers:
-          - *jdescottes
-          - *jgraham
-          - *Sasha
-
-      - machine_name: remote_protocol_cdp
-        name: CDP
-        description: The core implementation for CDP support. Please file domain specific
-          issues and requests under the appropriate CDP-prefixed Remote Protocol component.
-        includes:
-          - remote/cdp/*
-        meta:
-          owners_emeritus:
-            - Andreas Tolfsen
-          peers_emeritus:
-            - Maja Frydrychowicz
-            - Alexandre Poirot
-            - Yulia Startsev
-          components:
-            - 'Remote Protocol :: CDP'
-          review_group: webdriver-reviewers
         owners:
           - *whimboo
         peers:
@@ -4493,28 +4101,6 @@ modules:
       components:
         - 'Firefox :: Remote Settings Client'
       review_group: remote-settings-reviewers
-
-  - machine_name: sync
-    name: Sync
-    description: Firefox Sync client
-    includes:
-      - services/sync/**/*
-    excludes: []
-    owners:
-      - *markh
-    peers:
-      - *lougenia
-      - *teshaq
-      - *bdk
-      - *skhamis
-      - *lina
-    meta:
-      owners_emeritus:
-        - Ryan Kelly
-      url: <https://wiki.mozilla.org/Services/Process/Code_Review>
-      components:
-        - Sync
-      review_group: sync-reviewers
 
   - machine_name: testing_firefox_ui
     name: firefox-ui
@@ -4629,7 +4215,6 @@ modules:
       - python/mozperftest/**/*
       - testing/awsy/**/*
       - testing/jsshell/**/*
-      - tools/lint/perfdocs/**/*
       - testing/perfdocs/**/*
       - testing/performance/**/*
       - testing/condprofile/**/*
@@ -4794,8 +4379,6 @@ modules:
           reporting capabilities (Report Site Issue addon).
         includes:
           - browser/extensions/webcompat
-          - mobile/android/android-components/components/feature/webcompat
-          - mobile/android/android-components/components/feature/webcompat-reporter
           - toolkit/components/reportbrokensite
           - https://github.com/mozilla-extensions/webcompat-addon
         meta:
@@ -4901,5 +4484,5 @@ modules:
         - Ryan Tilder
       group: dev-platform
 hashes:
-  config: 6041448050373b763b07c29e782e847649d7ba6e
-  export: 6c8d1e88f8f578c7e97d090ded0e0950b384d38b
+  config: acdc64b488f034c1940ba23431fafc14530d5480
+  export: 5bb3725aae64287f03109795b86819772d9cd50e

@@ -168,8 +168,6 @@ class MediaDecoderStateMachineBase {
 
   virtual RefPtr<SetCDMPromise> SetCDMProxy(CDMProxy* aProxy);
 
-  virtual nsresult IsCDMProxySupported(CDMProxy* aProxy) = 0;
-
   bool IsLiveStream() const;
 
 #ifdef DEBUG

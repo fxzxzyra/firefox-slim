@@ -4,7 +4,7 @@
 
 #include "nsISupports.idl"
 
-[scriptable, uuid(98d0e975-9cad-4ce3-ae2f-f878b8be6307)]
+[scriptable, uuid(b507bb31-6498-4db5-9ac0-361393c467ba)]
 interface nsIFOG : nsISupports
 {
   /**
@@ -29,13 +29,6 @@ interface nsIFOG : nsISupports
    * used before this is true. Tests that read metrics early should wait on it.
    */
   readonly attribute boolean initialized;
-
-  /**
-   * Register custom pings.
-   *
-   * Ensure all custom pings are registered with Glean.
-   */
-  void registerCustomPings();
 
   /**
    * Enable or Disable the logging of pings in the Glean SDK.

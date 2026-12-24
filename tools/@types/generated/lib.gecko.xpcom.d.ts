@@ -8038,8 +8038,6 @@ interface nsIFOG extends nsISupports {
   initializeFOG(aDataPathOverride?: string, aAppIdOverride?: string, aDisableInternalPings?: boolean): void;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIFOG_initialized) --> */
   readonly initialized: boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIFOG_registerCustomPings) --> */
-  registerCustomPings(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIFOG_setLogPings) --> */
   setLogPings(aEnableLogPings: boolean): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIFOG_setTagPings) --> */
@@ -8984,73 +8982,10 @@ interface nsIKeyValueService extends nsISupports, Enums<typeof nsIKeyValueServic
   getOrCreate(callback: nsIKeyValueDatabaseCallback, path: string, name: string): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIKeyValueService_getOrCreateWithOptions) --> */
   getOrCreateWithOptions(callback: nsIKeyValueDatabaseCallback, path: string, name: string, recoveryStrategy?: nsIKeyValueService.RecoveryStrategy): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIKeyValueService_createImporter) --> */
-  createImporter(type: string, path: string): nsIKeyValueImporter;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIKeyValueImportSourceSpec) --> */
-interface nsIKeyValueImportSourceSpec extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIKeyValueImportSourceSpec_path) --> */
-  readonly path: string;
-  /** <!-- binding_to(idl, method, XPIDL_nsIKeyValueImportSourceSpec_addDatabase) --> */
-  addDatabase(name: string): nsIKeyValueDatabaseImportOptions;
-  /** <!-- binding_to(idl, method, XPIDL_nsIKeyValueImportSourceSpec_addAllDatabases) --> */
-  addAllDatabases(): nsIKeyValueDatabaseImportOptions;
-}
-
-}  // global
-
-/** <!-- binding_to(idl, class, XPIDL_nsIKeyValueImporter_ConflictPolicy) --> */
-declare enum nsIKeyValueImporter_ConflictPolicy {
-  /** <!-- binding_to(idl, const, XPIDL_nsIKeyValueImporter_ConflictPolicy_ERROR_ON_CONFLICT) --> */
-  ERROR_ON_CONFLICT = 0,
-  /** <!-- binding_to(idl, const, XPIDL_nsIKeyValueImporter_ConflictPolicy_IGNORE_ON_CONFLICT) --> */
-  IGNORE_ON_CONFLICT = 1,
-  /** <!-- binding_to(idl, const, XPIDL_nsIKeyValueImporter_ConflictPolicy_REPLACE_ON_CONFLICT) --> */
-  REPLACE_ON_CONFLICT = 2,
-}
-
-/** <!-- binding_to(idl, class, XPIDL_nsIKeyValueImporter_CleanupPolicy) --> */
-declare enum nsIKeyValueImporter_CleanupPolicy {
-  /** <!-- binding_to(idl, const, XPIDL_nsIKeyValueImporter_CleanupPolicy_KEEP_AFTER_IMPORT) --> */
-  KEEP_AFTER_IMPORT = 0,
-  /** <!-- binding_to(idl, const, XPIDL_nsIKeyValueImporter_CleanupPolicy_DELETE_AFTER_IMPORT) --> */
-  DELETE_AFTER_IMPORT = 1,
-}
-
-declare global {
-
-namespace nsIKeyValueImporter {
-  type ConflictPolicy = nsIKeyValueImporter_ConflictPolicy;
-  type CleanupPolicy = nsIKeyValueImporter_CleanupPolicy;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIKeyValueImporter) --> */
-interface nsIKeyValueImporter extends nsIKeyValueImportSourceSpec, Enums<typeof nsIKeyValueImporter_ConflictPolicy & typeof nsIKeyValueImporter_CleanupPolicy> {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIKeyValueImporter_type) --> */
-  readonly type: string;
-  /** <!-- binding_to(idl, method, XPIDL_nsIKeyValueImporter_addPath) --> */
-  addPath(path: string): nsIKeyValueImportSourceSpec;
-  /** <!-- binding_to(idl, method, XPIDL_nsIKeyValueImporter_import) --> */
-  import(callback: nsIKeyValueVoidCallback): void;
-}
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIKeyValueDatabaseImportOptions) --> */
-interface nsIKeyValueDatabaseImportOptions extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIKeyValueDatabaseImportOptions_setConflictPolicy) --> */
-  setConflictPolicy(conflictPolicy: nsIKeyValueImporter.ConflictPolicy): nsIKeyValueDatabaseImportOptions;
-  /** <!-- binding_to(idl, method, XPIDL_nsIKeyValueDatabaseImportOptions_setCleanupPolicy) --> */
-  setCleanupPolicy(cleanupPolicy: nsIKeyValueImporter.CleanupPolicy): nsIKeyValueDatabaseImportOptions;
 }
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIKeyValueDatabase) --> */
 interface nsIKeyValueDatabase extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIKeyValueDatabase_isEmpty) --> */
-  isEmpty(callback: nsIKeyValueVariantCallback): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIKeyValueDatabase_count) --> */
-  count(callback: nsIKeyValueVariantCallback): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIKeyValueDatabase_size) --> */
-  size(callback: nsIKeyValueVariantCallback): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIKeyValueDatabase_put) --> */
   put(callback: nsIKeyValueVoidCallback, key: string, value: nsIVariant): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIKeyValueDatabase_writeMany) --> */
@@ -9061,14 +8996,10 @@ interface nsIKeyValueDatabase extends nsISupports {
   has(callback: nsIKeyValueVariantCallback, key: string): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIKeyValueDatabase_delete) --> */
   delete(callback: nsIKeyValueVoidCallback, key: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIKeyValueDatabase_deleteRange) --> */
-  deleteRange(callback: nsIKeyValueVoidCallback, fromKey?: string, toKey?: string): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIKeyValueDatabase_clear) --> */
   clear(callback: nsIKeyValueVoidCallback): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIKeyValueDatabase_enumerate) --> */
   enumerate(callback: nsIKeyValueEnumeratorCallback, fromKey?: string, toKey?: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIKeyValueDatabase_close) --> */
-  close(callback: nsIKeyValueVoidCallback): void;
 }
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIKeyValuePair) --> */
@@ -13843,8 +13774,6 @@ interface nsIFileProtocolHandler extends nsIProtocolHandler {
   getFileFromURLSpec(url: string): nsIFile;
   /** <!-- binding_to(idl, method, XPIDL_nsIFileProtocolHandler_readURLFile) --> */
   readURLFile(file: nsIFile): nsIURI;
-  /** <!-- binding_to(idl, method, XPIDL_nsIFileProtocolHandler_readShellLink) --> */
-  readShellLink(file: nsIFile): nsIURI;
 }
 
 // https://searchfox.org/firefox-main/source/netwerk/protocol/data/nsIDataChannel.idl
@@ -24963,9 +24892,6 @@ interface nsIXPCComponents_Interfaces {
   IJSDebugger: nsJSIID<IJSDebugger>;
   nsIJSInspector: nsJSIID<nsIJSInspector>;
   nsIKeyValueService: nsJSIID<nsIKeyValueService, typeof nsIKeyValueService_RecoveryStrategy>;
-  nsIKeyValueImportSourceSpec: nsJSIID<nsIKeyValueImportSourceSpec>;
-  nsIKeyValueImporter: nsJSIID<nsIKeyValueImporter, typeof nsIKeyValueImporter_ConflictPolicy & typeof nsIKeyValueImporter_CleanupPolicy>;
-  nsIKeyValueDatabaseImportOptions: nsJSIID<nsIKeyValueDatabaseImportOptions>;
   nsIKeyValueDatabase: nsJSIID<nsIKeyValueDatabase>;
   nsIKeyValuePair: nsJSIID<nsIKeyValuePair>;
   nsIKeyValueEnumerator: nsJSIID<nsIKeyValueEnumerator>;

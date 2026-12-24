@@ -13,7 +13,7 @@
 #include "mozilla/Utf8.h"
 #include "nsCRT.h"
 #include "nsEscape.h"
-#include "nsNativeCharsetUtils.h"
+#include "nsReadableUtils.h"
 #include "nsTArray.h"
 #include "prprf.h"
 
@@ -99,20 +99,20 @@ NS_IMETHODIMP
 nsMIMEHeaderParamImpl::GetParameter(const nsACString& aHeaderVal,
                                     const char* aParamName,
                                     const nsACString& aFallbackCharset,
-                                    bool aTryLocaleCharset, char** aLang,
+                                    bool /* aTryLocaleCharset */, char** aLang,
                                     nsAString& aResult) {
   return DoGetParameter(aHeaderVal, aParamName, MIME_FIELD_ENCODING,
-                        aFallbackCharset, aTryLocaleCharset, aLang, aResult);
+                        aFallbackCharset, aLang, aResult);
 }
 
 NS_IMETHODIMP
 nsMIMEHeaderParamImpl::GetParameterHTTP(const nsACString& aHeaderVal,
                                         const char* aParamName,
                                         const nsACString& aFallbackCharset,
-                                        bool aTryLocaleCharset, char** aLang,
+                                        bool /* aTryLocaleCharset */, char** aLang,
                                         nsAString& aResult) {
   return DoGetParameter(aHeaderVal, aParamName, HTTP_FIELD_ENCODING,
-                        aFallbackCharset, aTryLocaleCharset, aLang, aResult);
+                        aFallbackCharset, aLang, aResult);
 }
 
 /* static */
@@ -120,7 +120,7 @@ nsresult nsMIMEHeaderParamImpl::GetParameterHTTP(const nsACString& aHeaderVal,
                                                  const char* aParamName,
                                                  nsAString& aResult) {
   return DoGetParameter(aHeaderVal, aParamName, HTTP_FIELD_ENCODING, ""_ns,
-                        false, nullptr, aResult);
+                        nullptr, aResult);
 }
 
 /* static */
@@ -144,12 +144,11 @@ bool nsMIMEHeaderParamImpl::ContainsTrailingCharPastNull(
   return false;
 }
 
-// XXX : aTryLocaleCharset is not yet effective.
 /* static */
 nsresult nsMIMEHeaderParamImpl::DoGetParameter(
     const nsACString& aHeaderVal, const char* aParamName,
     ParamDecoding aDecoding, const nsACString& aFallbackCharset,
-    bool aTryLocaleCharset, char** aLang, nsAString& aResult) {
+    char** aLang, nsAString& aResult) {
   aResult.Truncate();
   nsresult rv;
 
@@ -184,10 +183,6 @@ nsresult nsMIMEHeaderParamImpl::DoGetParameter(
   if (IsUtf8(str1)) {
     CopyUTF8toUTF16(str1, aResult);
     return NS_OK;
-  }
-
-  if (aTryLocaleCharset && !NS_IsNativeUTF8()) {
-    return NS_CopyNativeToUnicode(str1, aResult);
   }
 
   CopyASCIItoUTF16(str1, aResult);

@@ -27,38 +27,26 @@ impl WidePathBuf {
     }
 
     /// Returns the canonical, absolute form of a path, normalizing
-    /// `/./` and `/../` components, symbolic links, and
-    /// {drive, directory}-relative paths.
+    /// `/./` and `/../` components and symbolic links.
     ///
     /// ### Notes
     ///
-    /// This function calls [`std::fs::canonicalize`] on Windows, and
-    /// reimplements [`std::fs::canonicalize`] on Unix platforms
+    /// This function reimplements [`std::fs::canonicalize`] using `realpath`
     /// to work around an [allocator crash][1].
     ///
     /// [1]: https://bugzilla.mozilla.org/show_bug.cgi?id=1531887
     pub fn canonicalize(&self) -> io::Result<PathBuf> {
-        #[cfg(windows)]
-        {
-            use std::{ffi::OsString, os::windows::prelude::*};
-            std::fs::canonicalize(OsString::from_wide(&*self.0))
+        use std::{
+            ffi::{CStr, CString, OsString},
+            os::unix::prelude::*,
+        };
+        let path = CString::new(String::from_utf16(&*self.0).map_err(io::Error::other)?)?;
+        let mut bytes = [0 as libc::c_char; libc::PATH_MAX as usize];
+        let ptr = unsafe { libc::realpath(path.as_ptr(), bytes[..].as_mut_ptr()) };
+        if ptr.is_null() {
+            return Err(io::Error::last_os_error());
         }
-        #[cfg(unix)]
-        {
-            use std::{
-                ffi::{CStr, CString, OsString},
-                os::unix::prelude::*,
-            };
-            let path = CString::new(String::from_utf16(&*self.0).map_err(io::Error::other)?)?;
-            let mut bytes = [0 as libc::c_char; libc::PATH_MAX as usize];
-            let ptr = unsafe { libc::realpath(path.as_ptr(), bytes[..].as_mut_ptr()) };
-            if ptr.is_null() {
-                return Err(io::Error::last_os_error());
-            }
-            Ok(OsString::from_vec(unsafe { CStr::from_ptr(ptr) }.to_bytes().into()).into())
-        }
-        #[cfg(all(not(unix), not(windows)))]
-        compile_error!("`WidePathBuf::canonicalize` requires Windows or Unix")
+        Ok(OsString::from_vec(unsafe { CStr::from_ptr(ptr) }.to_bytes().into()).into())
     }
 }
 

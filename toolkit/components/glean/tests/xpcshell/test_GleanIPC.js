@@ -3,9 +3,6 @@
 
 "use strict";
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
 const { setTimeout } = ChromeUtils.importESModule(
   "resource://gre/modules/Timer.sys.mjs"
 );
@@ -16,8 +13,7 @@ function sleep(ms) {
 }
 
 add_setup(
-  /* on Android FOG is set up through head.js */
-  { skip_if: () => !runningInParent || AppConstants.platform == "android" },
+  { skip_if: () => !runningInParent },
   function test_setup() {
     // Give FOG a temp profile to init within.
     do_get_profile();

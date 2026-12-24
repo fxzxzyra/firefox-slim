@@ -51,7 +51,7 @@
 
 
 
-#include "nsNativeCharsetUtils.h"
+#include "nsReadableUtils.h"
 #include "nsTraceRefcnt.h"
 #include "nsXULAppAPI.h"
 
@@ -2298,7 +2298,6 @@ nsresult NS_NewNativeLocalFile(const nsACString& aPath, nsIFile** aResult) {
 }
 
 nsresult NS_NewUTF8LocalFile(const nsACString& aPath, nsIFile** aResult) {
-  static_assert(NS_IsNativeUTF8());
   return NS_NewNativeLocalFile(aPath, aResult);
 }
 
@@ -2311,28 +2310,27 @@ nsresult NS_NewPathStringLocalFile(const PathSubstring& aPath,
 // unicode support
 //-----------------------------------------------------------------------------
 
-#define SET_UCS(func, ucsArg)                          \
-  {                                                    \
-    nsAutoCString buf;                                 \
-    nsresult rv = NS_CopyUnicodeToNative(ucsArg, buf); \
-    if (NS_FAILED(rv)) return rv;                      \
-    return (func)(buf);                                \
+#define SET_UCS(func, ucsArg)     \
+  {                               \
+    nsAutoCString buf;            \
+    CopyUTF16toUTF8(ucsArg, buf); \
+    return (func)(buf);           \
   }
 
-#define GET_UCS(func, ucsArg)                   \
-  {                                             \
-    nsAutoCString buf;                          \
-    nsresult rv = (func)(buf);                  \
-    if (NS_FAILED(rv)) return rv;               \
-    return NS_CopyNativeToUnicode(buf, ucsArg); \
+#define GET_UCS(func, ucsArg)     \
+  {                               \
+    nsAutoCString buf;            \
+    nsresult rv = (func)(buf);    \
+    if (NS_FAILED(rv)) return rv; \
+    CopyUTF8toUTF16(buf, ucsArg); \
+    return NS_OK;                 \
   }
 
-#define SET_UCS_2ARGS_2(func, opaqueArg, ucsArg)       \
-  {                                                    \
-    nsAutoCString buf;                                 \
-    nsresult rv = NS_CopyUnicodeToNative(ucsArg, buf); \
-    if (NS_FAILED(rv)) return rv;                      \
-    return (func)(opaqueArg, buf);                     \
+#define SET_UCS_2ARGS_2(func, opaqueArg, ucsArg) \
+  {                                              \
+    nsAutoCString buf;                           \
+    CopyUTF16toUTF8(ucsArg, buf);                \
+    return (func)(opaqueArg, buf);               \
   }
 
 // Unicode interface Wrapper
@@ -2352,7 +2350,8 @@ nsresult nsLocalFile::SetLeafName(const nsAString& aLeafName) {
   SET_UCS(SetNativeLeafName, aLeafName);
 }
 nsresult nsLocalFile::GetPath(nsAString& aResult) {
-  return NS_CopyNativeToUnicode(mPath, aResult);
+  CopyUTF8toUTF16(mPath, aResult);
+  return NS_OK;
 }
 nsresult nsLocalFile::CopyTo(nsIFile* aNewParentDir,
                              const nsAString& aNewName) {
@@ -2414,9 +2413,6 @@ nsresult nsLocalFile::GetTarget(nsAString& aResult) {
 
 nsresult NS_NewLocalFile(const nsAString& aPath, nsIFile** aResult) {
   nsAutoCString buf;
-  nsresult rv = NS_CopyUnicodeToNative(aPath, buf);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
+  CopyUTF16toUTF8(aPath, buf);
   return NS_NewNativeLocalFile(buf, aResult);
 }

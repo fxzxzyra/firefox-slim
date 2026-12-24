@@ -32,7 +32,7 @@
 #include "nsHashKeys.h"
 #include "nsIObserverService.h"
 #include "nsIXULAppInfo.h"
-#include "nsNativeCharsetUtils.h"
+#include "nsReadableUtils.h"
 #include "nsXPCOMPrivate.h"
 #include "prio.h"
 #include "runnable_utils.h"

@@ -4,12 +4,7 @@
 
 #include "mozilla/MemUtils.h"
 
-#  include <sys/mman.h>
-
-
-bool mozilla::CanPrefetchMemory() {
-  return true;
-}
+#include <sys/mman.h>
 
 void mozilla::PrefetchMemory(const uint8_t* aStart, size_t aNumBytes) {
   if (aNumBytes == 0) {

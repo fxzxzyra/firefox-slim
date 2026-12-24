@@ -3,9 +3,6 @@
 
 "use strict";
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
 const { setTimeout } = ChromeUtils.importESModule(
   "resource://gre/modules/Timer.sys.mjs"
 );
@@ -15,17 +12,13 @@ function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-add_setup(
-  /* on Android FOG is set up through head.js */
-  { skip_if: () => AppConstants.platform == "android" },
-  function test_setup() {
-    // FOG needs a profile directory to put its data in.
-    do_get_profile();
+add_setup(function test_setup() {
+  // FOG needs a profile directory to put its data in.
+  do_get_profile();
 
-    // We need to initialize it once, otherwise operations will be stuck in the pre-init queue.
-    Services.fog.initializeFOG();
-  }
-);
+  // We need to initialize it once, otherwise operations will be stuck in the pre-init queue.
+  Services.fog.initializeFOG();
+});
 
 add_task(function test_fog_counter_works() {
   Glean.testOnly.badCode.add(31);

@@ -3,9 +3,6 @@
 
 "use strict";
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
 const { ContentTaskUtils } = ChromeUtils.importESModule(
   "resource://testing-common/ContentTaskUtils.sys.mjs"
 );
@@ -47,10 +44,7 @@ add_setup({ skip_if: () => !runningInParent }, function test_setup() {
   );
 
   // We need to initialize it once, otherwise operations will be stuck in the pre-init queue.
-  // on Android FOG is set up through head.js
-  if (AppConstants.platform != "android") {
-    Services.fog.initializeFOG();
-  }
+  Services.fog.initializeFOG();
 });
 
 const COUNT = 42;

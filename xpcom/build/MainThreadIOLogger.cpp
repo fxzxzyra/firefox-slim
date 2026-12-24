@@ -9,7 +9,7 @@
 #include "mozilla/IOInterposer.h"
 #include "mozilla/StaticPtr.h"
 #include "mozilla/TimeStamp.h"
-#include "nsNativeCharsetUtils.h"
+#include "nsReadableUtils.h"
 #include "nsThreadUtils.h"
 
 /**
@@ -146,9 +146,7 @@ void MainThreadIOLoggerImpl::IOThreadFunc() {
         nsAutoCString nativeFilename;
         nativeFilename.AssignLiteral("(not available)");
         if (!i->mFilename.IsEmpty()) {
-          if (NS_FAILED(NS_CopyUnicodeToNative(i->mFilename, nativeFilename))) {
-            nativeFilename.AssignLiteral("(conversion failed)");
-          }
+          CopyUTF16toUTF8(i->mFilename, nativeFilename);
         }
         // clang-format off
         /**
