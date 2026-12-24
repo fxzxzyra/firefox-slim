@@ -889,10 +889,7 @@ mac-signing:
                   globs:
                       - "/Contents/MacOS/crashhelper"
                       - "/Contents/MacOS/crashreporter.app"
-                      - "/Contents/MacOS/updater.app/Contents/Frameworks/UpdateSettings.framework"
-                      - "/Contents/MacOS/updater.app"
                       - "/Contents/MacOS/gpu-helper.app"
-                      - "/Contents/Library/LaunchServices/org.mozilla.updater"
                       - "/Contents/Library/LaunchServices/org.mozilla.dmgInstallHelper"
                       - "/Contents/MacOS/XUL"
                       - "/Contents/MacOS/pingsender"
@@ -944,10 +941,7 @@ mac-signing:
                   globs:
                       - "/Contents/MacOS/crashhelper"
                       - "/Contents/MacOS/crashreporter.app"
-                      - "/Contents/MacOS/updater.app/Contents/Frameworks/UpdateSettings.framework"
-                      - "/Contents/MacOS/updater.app"
                       - "/Contents/MacOS/gpu-helper.app"
-                      - "/Contents/Library/LaunchServices/org.mozilla.updater"
                       - "/Contents/Library/LaunchServices/org.mozilla.dmgInstallHelper"
                       - "/Contents/MacOS/pingsender"
                       - "/Contents/MacOS/nmhproxy"

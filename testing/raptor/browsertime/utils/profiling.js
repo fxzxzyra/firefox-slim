@@ -304,17 +304,6 @@ async function deferBackgroundTasks(context, commands) {
   const failures = await commands.js.runPrivilegedAsync(`
     const done = arguments[arguments.length - 1];
     const steps = {
-      // Mark the background update timer as just fired so that it doesn't
-      // load the update service during the test. This only helps if it runs
-      // before the timer manager's first check (app.update.timerFirstInterval,
-      // 30s after startup by default); otherwise the update service has
-      // already been loaded.
-      "update timer": () => {
-        Services.prefs.setIntPref(
-          "app.update.lastUpdateTime.background-update-timer",
-          Math.round(Date.now() / 1000)
-        );
-      },
       // Load GMP code now instead of during its late idle callback.
       "GMP": () => {
         ChromeUtils.importESModule(

@@ -1,6 +1,5 @@
 [
   "app.normandy.user_id",
-  "app.update.interval",
   "app.update.lastUpdateTime.*",
   "browser.bookmarks.restore_default_bookmarks",
   "browser.contentblocking.category",

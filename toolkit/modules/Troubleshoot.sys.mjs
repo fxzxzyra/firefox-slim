@@ -9,6 +9,7 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   PlacesDBUtils: "resource://gre/modules/PlacesDBUtils.sys.mjs",
+  UpdateUtils: "resource://gre/modules/UpdateUtils.sys.mjs",
 });
 
 // We use a list of prefs for display to make sure we only show prefs that
@@ -211,6 +212,7 @@ var dataProviders = {
         Services.sysinfo.getProperty("build"),
       version: AppConstants.MOZ_APP_VERSION_DISPLAY,
       buildID: Services.appinfo.appBuildID,
+      updateChannel: lazy.UpdateUtils.UpdateChannel,
       distributionID: Services.prefs
         .getDefaultBranch("")
         .getCharPref("distribution.id", ""),

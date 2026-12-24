@@ -167,6 +167,7 @@ const SNAPSHOT_SCHEMA = {
           type: "string",
         },
         updateChannel: {
+          required: true,
           type: "string",
         },
         supportURL: {

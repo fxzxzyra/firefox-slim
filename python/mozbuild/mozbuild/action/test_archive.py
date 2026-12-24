@@ -95,7 +95,6 @@ ARCHIVE_FILES = {
                 "awsy/**",
                 "web-platform/**",
                 "xpcshell/**",
-                "updater-dep/**",
                 "jsreftest/**",
                 "jit-test/**",
                 "jittest/**",  # To make the ignore checker happy
@@ -632,21 +631,6 @@ ARCHIVE_FILES = {
             "dest": "xpcshell/http3server/http3serverDB",
         },
     ],
-    "updater-dep": [
-        {
-            "source": buildconfig.topobjdir,
-            "base": "_tests/updater-dep",
-            "pattern": "**",
-            "dest": "updater-dep",
-        },
-        # Required by the updater on Linux
-        {
-            "source": buildconfig.topobjdir,
-            "base": "config/external/sqlite",
-            "pattern": "libmozsqlite3.so",
-            "dest": "updater-dep",
-        },
-    ],
     "jsreftest": [{"source": STAGE, "base": "", "pattern": "jsreftest/**"}],
     "fuzztest": [
         {"source": buildconfig.topsrcdir, "pattern": "tools/fuzzing/smoke/**"}
@@ -829,7 +813,7 @@ def find_files(archive):
         ignore = list(entry.get("ignore", []))
         ignore.extend(["**/.flake8", "**/.mkdir.done", "**/*.pyc"])
 
-        if archive not in ("common", "updater-dep") and base.startswith("_tests"):
+        if archive != "common" and base.startswith("_tests"):
             # We may have generated_harness_files to exclude from this entry.
             for path in generated_harness_files:
                 if path.startswith(base):
