@@ -772,7 +772,7 @@ fn to_marionette_message(
             MarionetteWebDriverCommand::DeleteCookies,
         )),
         DeleteSession => match browser {
-            Browser::Local(_) | Browser::Remote(_) => Ok(Command::Marionette(
+            Browser::Local(_) => Ok(Command::Marionette(
                 marionette_rs::marionette::Command::DeleteSession {
                     flags: vec![AppStatus::eForceQuit],
                 },
