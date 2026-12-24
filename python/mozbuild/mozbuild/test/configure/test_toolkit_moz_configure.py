@@ -135,6 +135,12 @@ class TestToolkitMozConfigure(BaseConfigureTest):
 
     def test_system_library_package_requirements(self):
         packages = [
+            (
+                "brotli",
+                "MOZ_BROTLI",
+                "libbrotlidec >= 1.2.0 libbrotlienc >= 1.2.0 libbrotlicommon >= 1.2.0",
+                "-lbrotlidec -lbrotlienc -lbrotlicommon",
+            ),
             ("sqlite", "MOZ_SQLITE", "sqlite3 >= 3.53.4", "-lsqlite3"),
             ("ogg", "MOZ_OGG", "ogg >= 1.3.6", "-logg"),
             ("zstd", "MOZ_ZSTD", "libzstd >= 1.5.7", "-lzstd"),
@@ -168,7 +174,9 @@ class TestToolkitMozConfigure(BaseConfigureTest):
                         {"PATH": "/usr/bin"},
                     )
                     if available:
-                        self.assertEqual(sandbox.get_config(f"{prefix}_LIBS"), (libraries,))
+                        self.assertEqual(
+                            sandbox.get_config(f"{prefix}_LIBS"), tuple(libraries.split())
+                        )
                         self.assertEqual(sandbox.get_config(f"{prefix}_CFLAGS"), (cflags,))
                     else:
                         with self.assertRaises(SystemExit):

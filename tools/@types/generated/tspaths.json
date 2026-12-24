@@ -1060,9 +1060,6 @@
       "resource:///modules/HomePage.sys.mjs": [
         "../../../browser/modules/HomePage.sys.mjs"
       ],
-      "resource:///modules/LaterRun.sys.mjs": [
-        "../../../browser/modules/LaterRun.sys.mjs"
-      ],
       "resource:///modules/LinksCache.sys.mjs": [
         "../../../browser/modules/LinksCache.sys.mjs"
       ],
@@ -5433,9 +5430,6 @@
       ],
       "resource://gre/modules/ResetProfile.sys.mjs": [
         "../../../toolkit/modules/ResetProfile.sys.mjs"
-      ],
-      "resource://gre/modules/RustSharedRemoteSettingsService.sys.mjs": [
-        "../../../toolkit/modules/RustSharedRemoteSettingsService.sys.mjs"
       ],
       "resource://gre/modules/SafeBrowsing.sys.mjs": [
         "../../../toolkit/components/url-classifier/SafeBrowsing.sys.mjs"

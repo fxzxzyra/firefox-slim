@@ -1,9 +1,6 @@
-user_pref("app.update.checkInstallTime", false);
-user_pref("app.update.disabledForTesting", true);
 user_pref("browser.dom.window.dump.enabled", true);
 user_pref("devtools.console.stdout.chrome", true);
 user_pref("browser.sessionstore.resume_from_crash", false);
-user_pref("browser.shell.checkDefaultBrowser", false);
 user_pref("security.fileuri.strict_origin_policy", false);
 user_pref("security.OCSP.enabled", 0);
 user_pref("dom.allow_scripts_to_close_windows", true);
@@ -24,6 +21,5 @@ user_pref("browser.safebrowsing.blockedURIs.enabled", false);
 user_pref("privacy.trackingprotection.annotate_channels", false);
 user_pref("privacy.trackingprotection.enabled", false);
 user_pref("privacy.trackingprotection.pbmode.enabled", false);
-user_pref("general.useragent.updates.enabled", false);
 user_pref("javascript.options.experimental.weakrefs.expose_cleanupSome", true);
 user_pref("javascript.options.experimental.iterator_helpers", true);

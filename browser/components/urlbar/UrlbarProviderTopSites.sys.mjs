@@ -18,8 +18,7 @@ const lazy = XPCOMUtils.declareLazy({
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   TopSites: "resource:///modules/topsites/TopSites.sys.mjs",
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
-  UrlbarProviderOpenTabs:
-    "moz-src:///browser/components/urlbar/UrlbarProviderOpenTabs.sys.mjs",
+  UrlbarOpenTabs: "moz-src:///browser/components/urlbar/UrlbarOpenTabs.sys.mjs",
   UrlbarResult: "chrome://browser/content/urlbar/UrlbarResult.mjs",
   UrlbarShared: "chrome://browser/content/urlbar/UrlbarShared.mjs",
   UrlbarSearchUtils:
@@ -122,15 +121,15 @@ export class UrlbarProviderTopSites extends UrlbarProvider {
 
     let tabUrlsToContextIds = new Map();
     if (lazy.UrlbarPrefs.get("suggest.openpage")) {
-      lazy.UrlbarProviderOpenTabs.getOpenTabUrls(
-        queryContext.isPrivate
-      ).forEach((userContextAndGroupIds, url) => {
-        let userContextIds = new Set();
-        for (let [userContextId] of userContextAndGroupIds) {
-          userContextIds.add(userContextId);
+      lazy.UrlbarOpenTabs.getOpenTabUrls(queryContext.isPrivate).forEach(
+        (userContextAndGroupIds, url) => {
+          let userContextIds = new Set();
+          for (let [userContextId] of userContextAndGroupIds) {
+            userContextIds.add(userContextId);
+          }
+          tabUrlsToContextIds.set(url, userContextIds);
         }
-        tabUrlsToContextIds.set(url, userContextIds);
-      });
+      );
     }
 
     for (let site of sites) {

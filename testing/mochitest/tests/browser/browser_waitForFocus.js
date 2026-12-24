@@ -98,7 +98,7 @@ add_task(async function () {
 // Tests focusing the sidebar, which is in a parent process subframe
 // and then switching the focus to another window.
 add_task(async function () {
-  await SidebarController.show("viewBookmarksSidebar");
+  await SidebarController.show("viewCustomizeSidebar");
 
   gURLBar.focus();
 

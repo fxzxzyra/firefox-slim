@@ -148,17 +148,8 @@ const COMMON_PREFERENCES = new Map([
   // Do not restore the last open set of tabs if the browser has crashed
   ["browser.sessionstore.resume_from_crash", false],
 
-  // Don't check for the default web browser during startup.
-  //
-  // These should also be set in the profile prior to starting Firefox,
-  // as it is picked up at runtime.
-  ["browser.shell.checkDefaultBrowser", false],
-
   // Disable session restore infobar
   ["browser.startup.couldRestoreSession.count", -1],
-
-  // Do not redirect user when a milstone upgrade of Firefox is detected
-  ["browser.startup.homepage_override.mstone", "ignore"],
 
   // Unload the previously selected tab immediately
   ["browser.tabs.remote.unloadDelayMs", 0],
@@ -279,9 +270,6 @@ const COMMON_PREFERENCES = new Map([
 
   // Allow the application to have focus even it runs in the background
   ["focusmanager.testmode", true],
-
-  // Disable useragent updates
-  ["general.useragent.updates.enabled", false],
 
   // Do not open system settings when geolocation is requested without OS permission
   ["geo.prompt.open_system_prefs", false],

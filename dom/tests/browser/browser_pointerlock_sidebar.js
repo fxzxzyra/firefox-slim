@@ -63,9 +63,10 @@ add_task(async function test_pointerlock_close_sidebar() {
 
   info("Open sidebar");
   const sidebar = win.document.getElementById("sidebar");
-  let loadPromise = BrowserTestUtils.waitForEvent(sidebar, "load", true);
-  await win.SidebarController.show("viewBookmarksSidebar");
-  await loadPromise;
+  await win.SidebarController.show("viewCustomizeSidebar");
+  if (sidebar.contentDocument?.readyState != "complete") {
+    await BrowserTestUtils.waitForEvent(sidebar, "load", true);
+  }
 
   info("Switch focus back to tab");
   const browser = tab.linkedBrowser;

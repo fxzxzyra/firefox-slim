@@ -1971,10 +1971,7 @@ def _run_desktop(
         and not noprofile
         and not skip_profile
     ):
-        prefs = {
-            "browser.aboutConfig.showWarning": False,
-            "browser.shell.checkDefaultBrowser": False,
-        }
+        prefs = {"browser.aboutConfig.showWarning": False}
         prefs.update(command_context._mach_context.settings.runprefs)
         prefs.update([p.split("=", 1) for p in setpref])
         for pref in prefs:

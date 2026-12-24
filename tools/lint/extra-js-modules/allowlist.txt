@@ -35,7 +35,6 @@ browser/modules/ExtensionsUI.sys.mjs
 browser/modules/FaviconLoader.sys.mjs
 browser/modules/FilterAdult.sys.mjs
 browser/modules/HomePage.sys.mjs
-browser/modules/LaterRun.sys.mjs
 browser/modules/LinksCache.sys.mjs
 browser/modules/MenuSectionLayout.sys.mjs
 browser/modules/PageActions.sys.mjs
@@ -296,7 +295,6 @@ toolkit/modules/FinderIterator.sys.mjs
 toolkit/modules/FinderParent.sys.mjs
 toolkit/modules/FinderSound.sys.mjs
 toolkit/modules/FirstStartup.sys.mjs
-toolkit/modules/FormLikeFactory.sys.mjs
 toolkit/modules/GMPExtractor.worker.js
 toolkit/modules/GMPInstallManager.sys.mjs
 toolkit/modules/GMPUtils.sys.mjs
@@ -327,7 +325,6 @@ toolkit/modules/ProfileKekPassword.sys.mjs
 toolkit/modules/Region.sys.mjs
 toolkit/modules/RemotePageAccessManager.sys.mjs
 toolkit/modules/ResetProfile.sys.mjs
-toolkit/modules/RustSharedRemoteSettingsService.sys.mjs
 toolkit/modules/SelectionUtils.sys.mjs
 toolkit/modules/ServiceRequest.sys.mjs
 toolkit/modules/ShortcutUtils.sys.mjs

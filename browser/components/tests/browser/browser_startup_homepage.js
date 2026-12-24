@@ -4,124 +4,106 @@
 "use strict";
 
 const HOME_URL = "https://home.example.com/";
+const SECOND_HOME_URL = "https://second-home.example.com/";
+const VERSION_PREF = "browser.startup.lastVersion";
 
-async function checkArgs(message, expect, prefs = {}) {
-  info(`Setting prefs: ${JSON.stringify(prefs)}`);
-  await SpecialPowers.pushPrefEnv({
-    set: Object.entries(prefs).map(keyVal => {
-      if (typeof keyVal[1] == "object") {
-        keyVal[1] = JSON.stringify(keyVal[1]);
-      }
-      return keyVal;
-    }),
+const browserHandler = Cc["@mozilla.org/browser/clh;1"].getService(
+  Ci.nsIBrowserHandler
+);
+
+add_setup(function () {
+  const { majorUpgrade, firstRunProfile } = browserHandler;
+  registerCleanupFunction(() => {
+    browserHandler.majorUpgrade = majorUpgrade;
+    browserHandler.firstRunProfile = firstRunProfile;
   });
+});
 
-  // Check the defaultArgs for startup behavior
-  Assert.equal(
-    Cc["@mozilla.org/browser/clh;1"]
-      .getService(Ci.nsIBrowserHandler)
-      .getFirstWindowArgs(),
-    expect,
-    message
-  );
+async function withStartupPrefs(prefs, task) {
+  await SpecialPowers.pushPrefEnv({ set: Object.entries(prefs) });
+  try {
+    await task();
+  } finally {
+    await SpecialPowers.popPrefEnv();
+  }
 }
 
-add_task(async function test_once_expire() {
-  const url = "https://www.mozilla.org/";
-  await checkArgs("no expiration", url, {
-    "browser.startup.homepage_override.once": { url },
-  });
-
-  await checkArgs("expired", "about:blank", {
-    "browser.startup.homepage_override.once": { expire: 0, url },
-  });
-
-  await checkArgs("not expired", url, {
-    "browser.startup.homepage_override.once": { expire: Date.now() * 2, url },
-  });
-});
-
-add_task(async function test_once_invalid() {
-  await checkArgs("not json", "about:blank", {
-    "browser.startup.homepage_override.once": "https://not.json",
-  });
-
-  await checkArgs("not string", "about:blank", {
-    "browser.startup.homepage_override.once": { url: 5 },
-  });
-
-  await checkArgs("not https", "about:blank", {
-    "browser.startup.homepage_override.once": {
-      url: "http://www.mozilla.org/",
-    },
-  });
-
-  await checkArgs("not portless", "about:blank", {
-    "browser.startup.homepage_override.once": {
-      url: "https://www.mozilla.org:123/",
-    },
-  });
-
-  await checkArgs("invalid protocol", "about:blank", {
-    "browser.startup.homepage_override.once": {
-      url: "data:text/plain,hello world",
-    },
-  });
-
-  await checkArgs("invalid domain", "about:blank", {
-    "browser.startup.homepage_override.once": {
-      url: "https://wwwmozilla.org/",
-    },
-  });
-
-  await checkArgs(
-    "invalid second domain",
-    "https://valid.firefox.com/|https://mozilla.org/",
+add_task(async function test_configured_startup_pages() {
+  const cases = [
+    { page: 0, home: HOME_URL, expected: "about:blank" },
+    { page: 1, home: HOME_URL, expected: HOME_URL },
+    { page: 3, home: HOME_URL, expected: HOME_URL },
     {
-      "browser.startup.homepage_override.once": {
-        url: "https://valid.firefox.com|https://invalidfirefox.com|https://mozilla.org",
+      page: 1,
+      home: "about:blank",
+      expected: "chrome://browser/content/blanktab.html",
+    },
+    {
+      page: 1,
+      home: `${HOME_URL}|${SECOND_HOME_URL}`,
+      expected: `${HOME_URL}|${SECOND_HOME_URL}`,
+    },
+  ];
+
+  for (const { page, home, expected } of cases) {
+    await withStartupPrefs(
+      {
+        "browser.startup.page": page,
+        "browser.startup.homepage": home,
       },
+      () => {
+        Assert.equal(browserHandler.getFirstWindowArgs(), expected);
+        Assert.equal(browserHandler.defaultArgs, expected);
+      }
+    );
+  }
+});
+
+add_task(async function test_new_profile_keeps_configured_homepage() {
+  await withStartupPrefs(
+    {
+      "browser.startup.page": 1,
+      "browser.startup.homepage": HOME_URL,
+      [VERSION_PREF]: "",
+    },
+    () => {
+      browserHandler.firstRunProfile = false;
+      browserHandler.majorUpgrade = false;
+
+      Assert.equal(browserHandler.getFirstWindowArgs(), HOME_URL);
+      Assert.ok(browserHandler.firstRunProfile);
+      Assert.ok(!browserHandler.majorUpgrade);
+      Assert.equal(
+        Services.prefs.getCharPref(VERSION_PREF),
+        Services.appinfo.platformVersion
+      );
     }
   );
 });
 
-add_task(async function test_once() {
-  await checkArgs("initial test prefs (no homepage)", "about:blank");
+add_task(async function test_existing_profile_startup_state() {
+  for (const previousVersion of [Services.appinfo.platformVersion, "1.0"]) {
+    await withStartupPrefs(
+      {
+        "browser.startup.page": 1,
+        "browser.startup.homepage": HOME_URL,
+        [VERSION_PREF]: previousVersion,
+      },
+      () => {
+        browserHandler.firstRunProfile = false;
+        browserHandler.majorUpgrade = false;
 
-  const url = "https://www.mozilla.org/";
-  await checkArgs("override once", url, {
-    "browser.startup.homepage_override.once": { url },
-  });
-
-  await checkArgs("once cleared", "about:blank");
-
-  await checkArgs("formatted", "https://www.mozilla.org/en-US", {
-    "browser.startup.homepage_override.once": {
-      url: "https://www.mozilla.org/%LOCALE%",
-    },
-  });
-
-  await checkArgs("use homepage", HOME_URL, {
-    "browser.startup.page": 1,
-    "browser.startup.homepage": HOME_URL,
-  });
-
-  await checkArgs("once with homepage", `${url}|${HOME_URL}`, {
-    "browser.startup.homepage_override.once": { url },
-  });
-
-  await checkArgs("once cleared again", HOME_URL);
-
-  await checkArgs(
-    "once override after a major version change",
-    `${url}|${HOME_URL}`,
-    {
-      "browser.startup.homepage_override.mstone": "1.0",
-      "browser.startup.homepage_override.once": { url },
-    }
-  );
-
-  await checkArgs("once consumed after major", HOME_URL);
-
-  await checkArgs("once cleared yet again", HOME_URL);
+        Assert.equal(browserHandler.getFirstWindowArgs(), HOME_URL);
+        Assert.ok(!browserHandler.firstRunProfile);
+        Assert.equal(
+          browserHandler.majorUpgrade,
+          previousVersion != Services.appinfo.platformVersion
+        );
+        Assert.equal(
+          Services.prefs.getCharPref(VERSION_PREF),
+          Services.appinfo.platformVersion
+        );
+      }
+    );
+  }
 });

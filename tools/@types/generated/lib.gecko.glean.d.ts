@@ -398,9 +398,7 @@ interface GleanImpl {
   }
 
   browser: {
-    aiControlChanged: GleanEventWithExtras<{ feature?: string, selection?: string }>;
     defaultAtLaunch: GleanBoolean;
-    globalAiControlToggled: GleanEventWithExtras<{ blocked?: string|boolean }>;
   }
 
   browserStartup: {
@@ -456,14 +454,6 @@ interface GleanImpl {
 
   sslkeylogging: {
     enabled: GleanBoolean;
-  }
-
-  taskbar: {
-    pinWinrt: GleanEventWithExtras<{ com_fallback?: string|boolean, hresult?: string, result?: string }>;
-  }
-
-  upgradeDialog: {
-    triggerReason: GleanEventWithExtras<{ value?: string }>;
   }
 
   browserMigration: {

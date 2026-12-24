@@ -26,9 +26,6 @@ with Files("test/browser/browser_urlBar_zoom.js"):
 with Files("test/unit/test_E10SUtils_nested_URIs.js"):
     BUG_COMPONENT = ("Core", "Security: Process Sandboxing")
 
-with Files("test/unit/test_LaterRun.js"):
-    BUG_COMPONENT = ("Firefox", "Tours")
-
 with Files("test/unit/test_SitePermissions.js"):
     BUG_COMPONENT = ("Firefox", "Site Permissions")
 
@@ -49,9 +46,6 @@ with Files("EveryWindow.sys.mjs"):
 
 with Files("ExtensionsUI.sys.mjs"):
     BUG_COMPONENT = ("WebExtensions", "General")
-
-with Files("LaterRun.sys.mjs"):
-    BUG_COMPONENT = ("Firefox", "Tours")
 
 with Files("PermissionUI.sys.mjs"):
     BUG_COMPONENT = ("Firefox", "Site Permissions")
@@ -95,7 +89,6 @@ EXTRA_JS_MODULES += [
     "FaviconLoader.sys.mjs",
     "FilterAdult.sys.mjs",
     "HomePage.sys.mjs",
-    "LaterRun.sys.mjs",
     "LinksCache.sys.mjs",
     "MenuSectionLayout.sys.mjs",
     "PermissionPromptTargeting.sys.mjs",

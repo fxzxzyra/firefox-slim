@@ -77,7 +77,7 @@ add_task(async function test_moz_src_is_not_reachable() {
   try {
     secMan.checkLoadURIWithPrincipal(
       principal,
-      Services.io.newURI("moz-src:///toolkit/actors/AboutPDFChild.sys.mjs"),
+      Services.io.newURI("moz-src:///toolkit/actors/FindBarChild.sys.mjs"),
       Ci.nsIScriptSecurityManager.ALLOW_CHROME,
       0
     );

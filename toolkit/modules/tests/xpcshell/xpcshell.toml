@@ -121,15 +121,8 @@ skip-if = ["tsan"]
 
 ["test_Region.js"]
 
-["test_RegionLocaleMap.js"]
-
 ["test_Region_geocoding.js"]
 requesttimeoutfactor = 4  # Slow and high CPU use on debug builds
-
-["test_RustSharedRemoteSettingsService.js"]
-skip-if = [
-  "os == 'android'",
-]
 
 ["test_Services.js"]
 

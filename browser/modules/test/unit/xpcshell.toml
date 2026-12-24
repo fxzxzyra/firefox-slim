@@ -17,8 +17,6 @@ prefs = ["browser.places.filterAdult=true"]
 
 ["test_HomePage_ignore.js"]
 
-["test_LaterRun.js"]
-
 ["test_LinksCache.js"]
 
 ["test_MenuSectionLayout.js"]

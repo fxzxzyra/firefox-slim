@@ -14,7 +14,6 @@ const {TestUtils} = ChromeUtils.importESModule(
 var prefBranch = Cc["@mozilla.org/preferences-service;1"]
                    .getService(Ci.nsIPrefBranch);
 prefBranch.setIntPref("browser.startup.page", 0);
-prefBranch.setCharPref("browser.startup.homepage_override.mstone", "ignore");
 
 var mainWindow = null;
 function startTest() {
@@ -251,7 +250,6 @@ function doTest() {
         aWin.close();
 
         prefBranch.clearUserPref("browser.startup.page")
-        prefBranch.clearUserPref("browser.startup.homepage_override.mstone");
         SimpleTest.finish();
       };
       SimpleTest.executeSoon(() => testOnWindow(true, callback));

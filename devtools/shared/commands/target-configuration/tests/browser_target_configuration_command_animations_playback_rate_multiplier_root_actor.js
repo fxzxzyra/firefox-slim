@@ -19,8 +19,8 @@ add_task(async function () {
   // We use a commands object for the main process
   await pushPref("devtools.chrome.enabled", true);
 
-  info("Open the bookmarks sidebar to get an in-process chrome subframe");
-  await SidebarController.show("viewBookmarksSidebar");
+  info("Open sidebar customization to get an in-process chrome subframe");
+  await SidebarController.show("viewCustomizeSidebar");
   registerCleanupFunction(() => SidebarController.hide());
 
   const commands = await CommandsFactory.forMainProcess();

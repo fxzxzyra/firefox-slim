@@ -7160,7 +7160,6 @@ static const PrefListEntry sRestrictFromWebContentProcesses[] = {
     PREF_LIST_ENTRY("toolkit.startup.last_success"),
 
     // Remove fingerprintable things
-    PREF_LIST_ENTRY("browser.startup.homepage_override.buildID"),
     PREF_LIST_ENTRY("extensions.lastAppBuildId"),
     PREF_LIST_ENTRY("media.gmp-manager.buildID"),
     PREF_LIST_ENTRY("toolkit.telemetry.previousBuildID"),

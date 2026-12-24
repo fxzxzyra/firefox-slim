@@ -31,8 +31,6 @@ user_pref("extensions.experiments.enabled", true);
 user_pref("extensions.update.enabled", false);
 // Treat WebExtension API/schema warnings as errors.
 user_pref("extensions.webextensions.warnings-as-errors", true);
-// Disable useragent updates.
-user_pref("general.useragent.updates.enabled", false);
 user_pref("media.gmp-manager.updateEnabled", false);
 // Don't do network connections for mitm priming
 user_pref("security.certerrors.mitm.priming.enabled", false);

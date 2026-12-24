@@ -48,8 +48,13 @@ UNIFIED_SOURCES += [
 DIRS += ["agnostic/bytestreams", "agnostic/eme", "agnostic/gmp", "omx"]
 
 UNIFIED_SOURCES += [
+    "ffmpeg/FFmpegDecodeStats.cpp",
     "ffmpeg/FFmpegLibWrapper.cpp",
 ]
+
+SOURCES += ["ffmpeg/FFmpegUtils.cpp"]
+
+LOCAL_INCLUDES += ["/media/ffvpx"]
 
 if CONFIG["MOZ_FFVPX"]:
     DIRS += ["ffmpeg/ffvpx"]

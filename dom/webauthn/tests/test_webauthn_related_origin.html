@@ -7,13 +7,6 @@
 <script>
 "use strict";
 
-function desktopOnly(fn) {
-  let t = add_task(fn);
-  if (AppConstants.platform == "android") {
-    t.skip();
-  }
-}
-
 // Tests run at https://example.com. We use rpId "example.org", which is not a
 // valid rpId for example.com, so every request goes through the RoR code path.
 // The well-known URL https://example.org/.well-known/webauthn is served by the
@@ -303,7 +296,7 @@ add_task(async function test_max_labels_exceeded() {
   is(getErr.name, "SecurityError", "max labels exceeded: get gives SecurityError");
 });
 
-desktopOnly(async function test_user_cancel() {
+add_task(async function test_user_cancel() {
   await SpecialPowers.pushPrefEnv({
     set: [
       ["security.webauthn.related_origin_requests_mode", 2],
@@ -319,7 +312,7 @@ desktopOnly(async function test_user_cancel() {
   await SpecialPowers.popPrefEnv();
 });
 
-desktopOnly(async function test_valid_create() {
+add_task(async function test_valid_create() {
   await SpecialPowers.pushPrefEnv({
     set: [
       ["security.webauthn.related_origin_requests_mode", 2],

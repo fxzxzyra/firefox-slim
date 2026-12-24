@@ -15262,7 +15262,7 @@ type nsIClientAuthDialogCallback = Callable<{
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIClientAuthDialogService) --> */
 interface nsIClientAuthDialogService extends nsISupports {
   /** <!-- binding_to(idl, method, XPIDL_nsIClientAuthDialogService_chooseCertificate) --> */
-  chooseCertificate(hostname: string, certArray: nsIX509Cert[], loadContext: nsILoadContext, caNames: u8[][], callback: nsIClientAuthDialogCallback): void;
+  chooseCertificate(hostname: string, certArray: nsIX509Cert[], loadContext: nsILoadContext, callback: nsIClientAuthDialogCallback): void;
 }
 
 // https://searchfox.org/firefox-main/source/security/manager/ssl/nsIClientAuthRememberService.idl

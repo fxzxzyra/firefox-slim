@@ -23,12 +23,6 @@ lazy_static! {
         // Do not restore the last open set of tabs if the browser crashed
         ("browser.sessionstore.resume_from_crash", Pref::new(false)),
 
-        // Skip check for default browser on startup
-
-        // Do not redirect user when a milestone upgrade of Firefox
-        // is detected
-        ("browser.startup.homepage_override.mstone", Pref::new("ignore")),
-
         // Start with a blank page (about:blank)
         ("browser.startup.page", Pref::new(0)),
 
@@ -65,9 +59,6 @@ lazy_static! {
         // Allow the application to have focus even it runs in the
         // background
         ("focusmanager.testmode", Pref::new(true)),
-
-        // Disable useragent updates
-        ("general.useragent.updates.enabled", Pref::new(false)),
 
         // Always use network provider for geolocation tests so we bypass
         // the macOS dialog raised by the corelocation provider

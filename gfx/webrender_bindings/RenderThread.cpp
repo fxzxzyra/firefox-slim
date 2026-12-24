@@ -1093,6 +1093,14 @@ void RenderThread::UnregisterExternalImage(
   }
 }
 
+void RenderThread::UnregisterExternalImageDuringShutdown(
+    const wr::ExternalImageId& aExternalImageId) {
+  MOZ_RELEASE_ASSERT(IsInRenderThread());
+  MutexAutoLock lock(mRenderTextureMapLock);
+  MOZ_ASSERT(mHasShutdown);
+  mRenderTextures.erase(aExternalImageId);
+}
+
 void RenderThread::DestroyExternalImagesSyncWait(
     const std::vector<wr::ExternalImageId>&& aIds) {
   if (!IsInRenderThread()) {

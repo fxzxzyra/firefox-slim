@@ -210,24 +210,15 @@ export class FirefoxProfileMigrator extends MigratorBase {
       Services.prefs.savePrefFile(newPrefsFile);
     }
 
-    function configureHomepage(resetSession) {
+    function configureStartup(resetSession) {
       // We just refreshed the profile, so don't show the profile reset prompt
       // on the homepage.
       Services.prefs.setBoolPref("browser.disableResetPrompt", true);
       if (resetSession) {
-        // We're resetting the user's session, not creating a new one. Set the
-        // homepage_override prefs so that the browser doesn't override our
-        // session with an unwanted homepage.
-        let buildID = Services.appinfo.platformBuildID;
-        let mstone = Services.appinfo.platformVersion;
-        Services.prefs.setCharPref(
-          "browser.startup.homepage_override.mstone",
-          mstone
-        );
-        Services.prefs.setCharPref(
-          "browser.startup.homepage_override.buildID",
-          buildID
-        );
+        // A refreshed profile continues the existing session, so record the
+        // current version before startup classifies it as a new profile.
+        let version = Services.appinfo.platformVersion;
+        Services.prefs.setCharPref("browser.startup.lastVersion", version);
       }
     }
 
@@ -320,7 +311,7 @@ export class FirefoxProfileMigrator extends MigratorBase {
                 "browser.sessionstore.resume_session_once",
                 true
               );
-              configureHomepage(true);
+              configureStartup(true);
               savePrefs();
             } catch (e) {
               console.error(e);
@@ -335,7 +326,7 @@ export class FirefoxProfileMigrator extends MigratorBase {
       // If this is first startup and the profile refresh was triggered via the
       // command line, such as through the stub installer, we do not restore the
       // previous session.
-      configureHomepage();
+      configureStartup();
       savePrefs();
     }
 

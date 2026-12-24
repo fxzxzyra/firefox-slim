@@ -119,8 +119,6 @@ class GeckoInstance:
         ),
         # Allow the application to have focus even it runs in the background
         "focusmanager.testmode": True,
-        # Disable useragent updates
-        "general.useragent.updates.enabled": False,
         # Do not open system settings when geolocation is requested without OS permission
         "geo.prompt.open_system_prefs": False,
         # Disable geolocation ping (#2)
@@ -650,8 +648,6 @@ class DesktopInstance(GeckoInstance):
         # Don't check for the default web browser during startup
         # Disable session restore infobar
         "browser.startup.couldRestoreSession.count": -1,
-        # Needed for branded builds to prevent opening a second tab on startup
-        "browser.startup.homepage_override.mstone": "ignore",
         # Start with a blank page by default
         "browser.startup.page": 0,
         # Unload the previously selected tab immediately

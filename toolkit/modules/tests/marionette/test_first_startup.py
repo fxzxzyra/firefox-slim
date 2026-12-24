@@ -10,7 +10,7 @@ class TestFirstStartup(MarionetteTestCase):
         MarionetteTestCase.setUp(self)
         self.marionette.quit()
         self.marionette.instance.prefs = {
-            "browser.startup.homepage_override.mstone": ""
+            "browser.startup.lastVersion": ""
         }
         self.marionette.instance.app_args = ["-first-startup"]
 

@@ -69,7 +69,7 @@ let gChooseCertificateHostnames = [];
 const gClientAuthDialogService = {
   QueryInterface: ChromeUtils.generateQI(["nsIClientAuthDialogService"]),
 
-  chooseCertificate(hostname, certArray, _loadContext, _caNames, callback) {
+  chooseCertificate(hostname, certArray, _loadContext, callback) {
     gChooseCertificateInvocations++;
     gChooseCertificateHostnames.push(hostname);
     // The delay keeps the holder's TLS handshake parked while HE's

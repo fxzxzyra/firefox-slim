@@ -74,18 +74,6 @@ homepage:
     extra_keys:
       webExtensionId: The identifier of the webextension, if known.
 
-upgrade_dialog:
-  trigger:
-    objects: ["reason"]
-    bug_numbers: [1697222]
-    description: >
-      Triggering behaviors of the upgrade dialog. Value indicates which condition failed or all satisfied.
-    expiry_version: never
-    notification_emails: ["edilee@mozilla.com"]
-    products: ["firefox"]
-    record_in_processes: ["main"]
-    release_channel_collection: opt-out
-
 aboutpreferences:
   show:
     objects: ["initial", "click", "hash"]

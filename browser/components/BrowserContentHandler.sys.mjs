@@ -13,20 +13,13 @@ ChromeUtils.defineESModuleGetters(lazy, {
   HeadlessShell: "moz-src:///browser/components/shell/HeadlessShell.sys.mjs",
   HomePage: "resource:///modules/HomePage.sys.mjs",
 
-  NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   SearchUIUtils: "moz-src:///browser/components/search/SearchUIUtils.sys.mjs",
-  SessionStartup:
-    "moz-src:///browser/components/sessionstore/SessionStartup.sys.mjs",
 });
 
 ChromeUtils.defineLazyGetter(lazy, "gSystemPrincipal", () =>
   Services.scriptSecurityManager.getSystemPrincipal()
 );
-
-// One-time startup homepage override configurations
-const ONCE_DOMAINS = new Set(["mozilla.org", "firefox.com"]);
-const ONCE_PREF = "browser.startup.homepage_override.once";
 
 function shouldLoadURI(aURI) {
   if (aURI && !aURI.schemeIs("chrome")) {
@@ -76,87 +69,26 @@ let gMajorUpgrade = false;
 let gFirstRunProfile = false;
 var gFirstWindow = false;
 
-const OVERRIDE_NONE = 0;
-const OVERRIDE_NEW_PROFILE = 1;
-const OVERRIDE_NEW_MSTONE = 2;
-const OVERRIDE_NEW_BUILD_ID = 3;
-/**
- * Determines whether a home page override is needed.
- *
- * @param {boolean} [updateMilestones=true]
- *   True if we should update the milestone prefs after comparing those prefs
- *   with the current platform version and build ID.
- *
- *   If updateMilestones is false, then this function has no side-effects.
- *
- * @returns {number}
- *   One of the following constants:
- *     OVERRIDE_NEW_PROFILE
- *       if this is the first run with a new profile.
- *     OVERRIDE_NEW_MSTONE
- *       if this is the first run with a build with a different Gecko milestone
- *       (i.e. right after an upgrade).
- *     OVERRIDE_NEW_BUILD_ID
- *       if this is the first run with a new build ID of the same Gecko
- *       milestone (i.e. after a nightly upgrade).
- *     OVERRIDE_NONE
- *       otherwise.
- */
-function needHomepageOverride(updateMilestones = true) {
-  var savedmstone = Services.prefs.getCharPref(
-    "browser.startup.homepage_override.mstone",
-    ""
-  );
+const STARTUP_VERSION_PREF = "browser.startup.lastVersion";
 
-  if (savedmstone == "ignore") {
-    return OVERRIDE_NONE;
+function isNewProfile() {
+  return !Services.prefs.getCharPref(STARTUP_VERSION_PREF, "");
+}
+
+/** Record this launch and expose profile lifecycle state to browser consumers. */
+function recordProfileStartup() {
+  const previousVersion = Services.prefs.getCharPref(STARTUP_VERSION_PREF, "");
+  const version = Services.appinfo.platformVersion;
+
+  if (!previousVersion) {
+    gFirstRunProfile = true;
+  } else if (previousVersion != version) {
+    gMajorUpgrade = true;
   }
 
-  var mstone = Services.appinfo.platformVersion;
-
-  var savedBuildID = Services.prefs.getCharPref(
-    "browser.startup.homepage_override.buildID",
-    ""
-  );
-
-  var buildID = Services.appinfo.platformBuildID;
-
-  if (mstone != savedmstone) {
-    // Bug 462254. Previous releases had a default pref to suppress the EULA
-    // agreement if the platform's installer had already shown one. Now with
-    // about:rights we've removed the EULA stuff and default pref, but we need
-    // a way to make existing profiles retain the default that we removed.
-    if (savedmstone) {
-      Services.prefs.setBoolPref("browser.rights.3.shown", true);
-
-      // Remember that we saw a major version change.
-      gMajorUpgrade = true;
-    }
-
-    if (updateMilestones) {
-      Services.prefs.setCharPref(
-        "browser.startup.homepage_override.mstone",
-        mstone
-      );
-      Services.prefs.setCharPref(
-        "browser.startup.homepage_override.buildID",
-        buildID
-      );
-    }
-    return savedmstone ? OVERRIDE_NEW_MSTONE : OVERRIDE_NEW_PROFILE;
+  if (previousVersion != version) {
+    Services.prefs.setCharPref(STARTUP_VERSION_PREF, version);
   }
-
-  if (buildID != savedBuildID) {
-    if (updateMilestones) {
-      Services.prefs.setCharPref(
-        "browser.startup.homepage_override.buildID",
-        buildID
-      );
-    }
-    return OVERRIDE_NEW_BUILD_ID;
-  }
-
-  return OVERRIDE_NONE;
 }
 
 /**
@@ -544,12 +476,8 @@ nsBrowserContentHandler.prototype = {
       }
     }
     if (cmdLine.handleFlag("first-startup", false)) {
-      // We don't want subsequent calls to needHompageOverride to have different
-      // values because the milestones in prefs got updated, so we intentionally
-      // tell needHomepageOverride to leave the milestone prefs alone when doing
-      // this check.
-      let override = needHomepageOverride(false /* updateMilestones */);
-      lazy.FirstStartup.init(override == OVERRIDE_NEW_PROFILE /* newProfile */);
+      // Run new-profile tasks before recording the first browser launch.
+      lazy.FirstStartup.init(isNewProfile());
     }
 
     var fileParam = cmdLine.handleFlagWithParam("file", false);
@@ -594,15 +522,8 @@ nsBrowserContentHandler.prototype = {
     return this.getNewWindowArgs();
   },
 
-  // This function is expected to be called in non-startup cases,
-  // a WNP will not be retrieved within this function, but it will retrieve
-  // any new profile override page(s) or regular startup page(s).
-  // For the startup version of this function, please use getFirstWindowArgs().
-  // See Bug 1642039 for more information.
-  getNewWindowArgs(skipStartPage = false) {
-    if (skipStartPage) {
-      return "about:blank";
-    }
+  // Return the pages configured for a new browser window.
+  getNewWindowArgs() {
     try {
       let choice = Services.prefs.getIntPref("browser.startup.page");
       if (choice == 1 || choice == 3) {
@@ -614,10 +535,8 @@ nsBrowserContentHandler.prototype = {
     return "about:blank";
   },
 
-  // Return configured startup pages and any one-time startup override.
+  // Record profile startup state and return the configured pages.
   getFirstWindowArgs() {
-    var prefb = Services.prefs;
-
     if (!gFirstWindow) {
       gFirstWindow = true;
       if (lazy.PrivateBrowsingUtils.isInTemporaryAutoStartMode) {
@@ -625,85 +544,13 @@ nsBrowserContentHandler.prototype = {
       }
     }
 
-    var override;
-    var overridePage = "";
-    var willRestoreSession = false;
     try {
-      override = needHomepageOverride();
-      if (override == OVERRIDE_NEW_PROFILE) {
-        gFirstRunProfile = true;
-      } else if (override == OVERRIDE_NEW_MSTONE) {
-        willRestoreSession = lazy.SessionStartup.isAutomaticRestoreEnabled();
-      }
-    } catch (ex) {}
-
-    // formatURLPref might return "about:blank" if getting the pref fails
-    if (overridePage == "about:blank") {
-      overridePage = "";
+      recordProfileStartup();
+    } catch (error) {
+      console.error(error);
     }
 
-    // Allow showing a one-time startup override if we're not showing one
-    if (overridePage == "" && prefb.prefHasUserValue(ONCE_PREF)) {
-      try {
-        // Show if we haven't passed the expiration or there's no expiration
-        let { expire, url, feature_id, slug } = JSON.parse(
-          prefb.getStringPref(ONCE_PREF)
-        );
-        url = Services.urlFormatter.formatURL(url);
-        if (!(Date.now() > expire)) {
-          // Only set allowed urls as override pages
-          overridePage = url
-            .split("|")
-            .map(val => {
-              let parsed = URL.parse(val);
-              if (!parsed) {
-                // Invalid URL, so filter out below
-                console.error(`Invalid once url: ${val}`);
-              }
-              return parsed;
-            })
-            .filter(
-              parsed =>
-                parsed?.protocol == "https:" &&
-                // Only accept exact hostname or subdomain; without port
-                ONCE_DOMAINS.has(
-                  Services.eTLD.getBaseDomainFromHost(parsed.host)
-                )
-            )
-            .join("|");
-          if (feature_id && slug) {
-            lazy.NimbusFeatures[feature_id]?.recordExposureEvent({ slug });
-          }
-          // Be noisy as properly configured urls should be unchanged
-          if (overridePage != url) {
-            console.error(`Mismatched once urls: ${url}`);
-          }
-        }
-      } catch (ex) {
-        // Invalid json pref, so ignore (and clear below)
-        console.error("Invalid once pref:", ex);
-      } finally {
-        prefb.clearUserPref(ONCE_PREF);
-      }
-    }
-
-    let skipStartPage =
-      override == OVERRIDE_NEW_PROFILE &&
-      prefb.getBoolPref("browser.startup.firstrunSkipsHomepage");
-
-    var startPage = this.getNewWindowArgs(skipStartPage && !willRestoreSession);
-
-    if (startPage == "about:blank") {
-      startPage = "";
-    }
-
-    // Only show the startPage if we're not restoring an update session and are
-    // not set to skip the start page on this profile
-    if (overridePage && startPage && !willRestoreSession && !skipStartPage) {
-      return overridePage + "|" + startPage;
-    }
-
-    return overridePage || startPage || "about:blank";
+    return this.getNewWindowArgs();
   },
 
   mFeatures: null,

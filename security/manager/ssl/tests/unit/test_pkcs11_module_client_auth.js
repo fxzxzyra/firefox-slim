@@ -25,7 +25,7 @@ const gClientAuthDialogService = {
     this._certificateNameToUse = name;
   },
 
-  chooseCertificate(hostname, certArray, loadContext, caNames, callback) {
+  chooseCertificate(hostname, certArray, loadContext, callback) {
     for (let cert of certArray) {
       if (cert.subjectName == this._certificateNameToUse) {
         callback.certificateChosen(cert, false);

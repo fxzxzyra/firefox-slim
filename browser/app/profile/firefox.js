@@ -124,15 +124,10 @@ pref("browser.compactmode.auto.threshold", "0.05");
 // Whether Firefox will show the Compact Mode UIDensity option.
 pref("browser.compactmode.show", false);
 
-pref("browser.shell.shortcutFavicons",true);
-
 // 0 = blank, 1 = home (browser.startup.homepage), 2 = last visited page, 3 = resume previous browser session
 // The behavior of option 3 is detailed at: http://wiki.mozilla.org/Session_Restore
 pref("browser.startup.page",                1);
 pref("browser.startup.homepage", "about:home");
-
-// Whether we should skip the homepage when opening the first-run page
-pref("browser.startup.firstrunSkipsHomepage", true);
 
 // Whether we should show the session-restore infobar on startup
 pref("browser.startup.couldRestoreSession.count", 0);
@@ -1410,10 +1405,6 @@ pref("view_source.tab", true);
 pref("toolkit.pageThumbs.minWidth", 280);
 pref("toolkit.pageThumbs.minHeight", 190);
 
-pref("browser.esedbreader.loglevel", "Error");
-
-pref("browser.laterrun.enabled", false);
-
 #ifdef FUZZING_SNAPSHOT
 pref("dom.ipc.processPrelaunch.enabled", false);
 #else
@@ -1429,7 +1420,6 @@ pref("browser.migrate.chrome.history.limit", 2000);
 // Number of recent visits to import per URL from Chrome history, capped at
 // places.frecency.pages.numSampledVisits.
 pref("browser.migrate.chrome.history.visit.limit", 5);
-pref("browser.migrate.chrome.payment_methods.enabled", true);
 pref("browser.migrate.chrome.extensions.enabled", true);
 pref("browser.migrate.chrome.get_permissions.enabled", true);
 
@@ -2105,13 +2095,6 @@ pref("browser.backup.enabled_on.profiles", "[]");
 // Pref to enable the new profiles
 pref("browser.profiles.enabled", true);
 pref("browser.profiles.profile-name.updated", false);
-
-pref("startup.homepage_override_url_nimbus", "");
-// These prefs are referring to the Fx update version
-pref("startup.homepage_override_nimbus_maxVersion", "");
-pref("startup.homepage_override_nimbus_minVersion", "");
-// Pref to disable all What's New pages
-pref("startup.homepage_override_nimbus_disable_wnp", false);
 
 // Pref to enable aboug:glean redesign.
 pref("about.glean.redesign.enabled", false);

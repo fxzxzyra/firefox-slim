@@ -117,7 +117,7 @@ function startServer(cert) {
 
 // Replace the UI dialog that prompts the user to pick a client certificate.
 const clientAuthDialogService = {
-  chooseCertificate(hostname, certArray, loadContext, caNames, callback) {
+  chooseCertificate(hostname, certArray, loadContext, callback) {
     callback.certificateChosen(certArray[0], false);
   },
   QueryInterface: ChromeUtils.generateQI(["nsIClientAuthDialogService"]),

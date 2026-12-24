@@ -1137,6 +1137,7 @@ pkg_check_modules(
     when="--with-system-brotli",
 )
 set_config("MOZ_SYSTEM_BROTLI", True, when="--with-system-brotli")
+set_define("BROTLI_SHARED_COMPILATION", True, when="--with-system-brotli")
 
 system_lib_option(
     "--with-system-lz4",

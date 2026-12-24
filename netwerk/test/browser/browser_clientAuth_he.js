@@ -21,7 +21,7 @@ let gCapturedDialogArgs = [];
 const gClientAuthDialogService = {
   QueryInterface: ChromeUtils.generateQI(["nsIClientAuthDialogService"]),
 
-  chooseCertificate(hostname, certArray, loadContext, _caNames, callback) {
+  chooseCertificate(hostname, certArray, loadContext, callback) {
     gCapturedDialogArgs.push({
       hostname,
       loadContext,
