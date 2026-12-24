@@ -1765,7 +1765,6 @@ already_AddRefed<WebRenderLayerManager> nsIWidget::CreateCompositorSession(
       if (textureFactoryIdentifier.mParentBackend != LayersBackend::LAYERS_WR) {
         retry = true;
         DestroyCompositor();
-        // gfxVars::UseDoubleBufferingWithCompositor() is also disabled.
         gpm->DisableWebRender(wr::WebRenderError::INITIALIZE, error);
       }
     }

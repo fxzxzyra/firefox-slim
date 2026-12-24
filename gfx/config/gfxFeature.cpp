@@ -77,14 +77,6 @@ void FeatureState::SetDefaultFromPref(const char* aPrefName, bool aIsEnablePref,
   SetDefaultFromPref(aPrefName, aIsEnablePref, aDefaultValue, userValue);
 }
 
-bool FeatureState::InitOrUpdate(bool aEnable, FeatureStatus aDisableStatus,
-                                const char* aDisableMessage) {
-  if (!IsInitialized()) {
-    return SetDefault(aEnable, aDisableStatus, aDisableMessage);
-  }
-  return MaybeSetFailed(aEnable, aDisableStatus, aDisableMessage, nsCString());
-}
-
 void FeatureState::UserEnable(const char* aMessage) {
   AssertInitialized();
   SetUser(FeatureStatus::Available, aMessage, nsCString());
@@ -194,11 +186,6 @@ void FeatureState::SetRuntime(FeatureStatus aStatus, const char* aMessage,
   AssertInitialized();
 
   mRuntime.Set(aStatus, aMessage, aFailureId);
-}
-
-const char* FeatureState::GetRuntimeMessage() const {
-  MOZ_ASSERT(IsFeatureStatusFailure(mRuntime.mStatus));
-  return mRuntime.mMessage;
 }
 
 void FeatureState::ForEachStatusChange(

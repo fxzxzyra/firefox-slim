@@ -331,12 +331,6 @@ mozilla::ipc::IPCResult GPUChild::RecvUpdateFeature(
   return IPC_OK();
 }
 
-mozilla::ipc::IPCResult GPUChild::RecvUsedFallback(const Fallback& aFallback,
-                                                   const nsCString& aMessage) {
-  gfxConfig::EnableFallback(aFallback, aMessage.get());
-  return IPC_OK();
-}
-
 mozilla::ipc::IPCResult GPUChild::RecvBHRThreadHang(
     const HangDetails& aDetails) {
   nsCOMPtr<nsIObserverService> obs = mozilla::services::GetObserverService();

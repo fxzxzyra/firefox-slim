@@ -171,7 +171,6 @@ mozilla::ipc::IPCResult RDDParent::RecvInitVideoBridge(
   gfxConfig::Inherit(
       {
           Feature::HW_COMPOSITING,
-          Feature::D3D11_COMPOSITING,
           Feature::OPENGL_COMPOSITING,
       },
       aContentDeviceData.prefs());

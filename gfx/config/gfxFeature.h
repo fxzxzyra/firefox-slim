@@ -19,10 +19,7 @@ namespace gfx {
 #define GFX_FEATURE_MAP(_)                                                   \
   /* Name,                        Type,         Description */               \
   _(HW_COMPOSITING, Feature, "Compositing")                                  \
-  _(D3D11_COMPOSITING, Feature, "Direct3D11 Compositing")                    \
   _(OPENGL_COMPOSITING, Feature, "OpenGL Compositing")                       \
-  _(D3D11_HW_ANGLE, Feature, "Direct3D11 hardware ANGLE")                    \
-  _(DIRECT_DRAW, Feature, "DirectDraw")                                      \
   _(GPU_PROCESS, Feature, "GPU Process")                                     \
   _(WEBRENDER, Feature, "WebRender")                                         \
   _(WEBRENDER_COMPOSITOR, Feature, "WebRender native compositor")            \
@@ -34,19 +31,14 @@ namespace gfx {
   _(WEBGPU, Feature, "WebGPU")                                               \
   _(X11_EGL, Feature, "X11 EGL")                                             \
   _(DMABUF, Feature, "DMABUF")                                               \
-  _(WINDOW_OCCLUSION, Feature, "WINDOW_OCCLUSION")                           \
   _(HARDWARE_VIDEO_DECODING, Feature, "Hardware video decoding")             \
   _(HARDWARE_VIDEO_DECODING_VULKAN, Feature,                                 \
     "Hardware video decoding (Vulkan)")                                      \
   _(HARDWARE_VIDEO_ENCODING, Feature, "Hardware video encoding")             \
-  _(VIDEO_HARDWARE_OVERLAY, Feature, "hardware decoded video overlay")       \
-  _(VIDEO_SOFTWARE_OVERLAY, Feature, "software decoded video overlay")       \
   _(HW_DECODED_VIDEO_ZERO_COPY, Feature, "Hardware decoded video zero copy") \
   _(VP8_HW_DECODE, Feature, "VP8 hardware decoding")                         \
   _(VP9_HW_DECODE, Feature, "VP9 hardware decoding")                         \
   _(DMABUF_SURFACE_EXPORT, Feature, "WebGL DMABuf surface export")           \
-  _(REUSE_DECODER_DEVICE, Feature, "Reuse decoder device")                   \
-  _(D3D11_FENCES, Feature, "D3D11 fences")                                   \
   _(BACKDROP_FILTER, Feature, "Backdrop filter")                             \
   _(CANVAS_RENDERER_THREAD, Feature, "canvas renderer thread")               \
   _(ACCELERATED_CANVAS2D, Feature, "Accelerated Canvas2D")                   \
@@ -59,7 +51,6 @@ namespace gfx {
   _(H264_HW_ENCODE, Feature, "H.264 hardware encoding")                      \
   _(AV1_HW_ENCODE, Feature, "AV1 hardware encoding")                         \
   _(HEVC_HW_ENCODE, Feature, "HEVC hardware encoding")                       \
-  _(WMF_HW_DRM, Feature, "Windows Media Foundation hardware DRM")            \
   _(GL_NORM16_TEXTURES, Feature, "OpenGL normalized 16-bit texture formats") \
   _(WEBGPU_EXTERNAL_TEXTURE, Feature, "WebGPU external textures")            \
   _(MESA_THREADING, Feature, "Mesa glthread enabled")                        \
@@ -89,8 +80,6 @@ class FeatureState {
                         const nsACString& aFailureId);
   bool SetDefault(bool aEnable, FeatureStatus aDisableStatus,
                   const char* aDisableMessage);
-  bool InitOrUpdate(bool aEnable, FeatureStatus aDisableStatus,
-                    const char* aMessage);
   void SetDefaultFromPref(const char* aPrefName, bool aIsEnablePref,
                           bool aDefaultValue, Maybe<bool> aUserValue);
   void SetDefaultFromPref(const char* aPrefName, bool aIsEnablePref,
@@ -135,7 +124,6 @@ class FeatureState {
   void SetRuntime(FeatureStatus aStatus, const char* aMessage,
                   const nsACString& aFailureId);
   bool IsForcedOnByUser() const;
-  const char* GetRuntimeMessage() const;
   bool IsInitialized() const { return mDefault.IsInitialized(); }
 
   void AssertInitialized() const { MOZ_ASSERT(IsInitialized()); }

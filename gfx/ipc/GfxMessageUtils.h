@@ -7,13 +7,14 @@
 
 #include <stdint.h>
 
+#include <type_traits>
+#include <utility>
+
 #include "FilterSupport.h"
 #include "ImageTypes.h"
-#include "MediaCodecsSupport.h"
 #include "RegionBuilder.h"
 #include "SharedFontList.h"
 #include "chrome/common/ipc_message_utils.h"
-#include "gfxFallback.h"
 #include "gfxFeature.h"
 #include "gfxPoint.h"
 #include "gfxRect.h"
@@ -121,24 +122,10 @@ struct ParamTraits<mozilla::gfx::BackendType>
 };
 
 template <>
-struct ParamTraits<mozilla::media::DrmSchemeSupport>
-    : public ContiguousEnumSerializerInclusive<
-          mozilla::media::DrmSchemeSupport,
-          mozilla::media::DrmSchemeSupport::Unknown,
-          mozilla::media::DrmSchemeSupport::Supported> {};
-
-template <>
 struct ParamTraits<mozilla::gfx::Feature>
     : public ContiguousEnumSerializer<mozilla::gfx::Feature,
                                       mozilla::gfx::Feature::HW_COMPOSITING,
                                       mozilla::gfx::Feature::NumValues> {};
-
-template <>
-struct ParamTraits<mozilla::gfx::Fallback>
-    : public ContiguousEnumSerializer<
-          mozilla::gfx::Fallback,
-          mozilla::gfx::Fallback::NO_CONSTANT_BUFFER_OFFSETTING,
-          mozilla::gfx::Fallback::NumValues> {};
 
 template <>
 struct ParamTraits<mozilla::gfx::FeatureStatus>

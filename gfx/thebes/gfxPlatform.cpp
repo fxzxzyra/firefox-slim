@@ -824,24 +824,9 @@ void gfxPlatform::Init() {
    * crash reports so we want to do it before
    * we try to load any drivers and do device detection
    * incase that code crashes. See bug #591561. */
-  nsCOMPtr<nsIGfxInfo> gfxInfo;
-  /* this currently will only succeed on Windows */
-  gfxInfo = components::GfxInfo::Service();
-
-  if (XRE_IsParentProcess()) {
-    // The primary adapter identifiers are only available from GfxInfo in the
-    // parent process; propagate them so other processes can attach them to
-    // telemetry.
-    if (gfxInfo) {
-      nsString adapterVendorID, adapterDeviceID, adapterDriverVersion;
-      gfxInfo->GetAdapterVendorID(adapterVendorID);
-      gfxInfo->GetAdapterDeviceID(adapterDeviceID);
-      gfxInfo->GetAdapterDriverVersion(adapterDriverVersion);
-      gfxVars::SetAdapterVendorID(NS_ConvertUTF16toUTF8(adapterVendorID));
-      gfxVars::SetAdapterDeviceID(NS_ConvertUTF16toUTF8(adapterDeviceID));
-      gfxVars::SetAdapterDriverVersion(
-          NS_ConvertUTF16toUTF8(adapterDriverVersion));
-    }
+  nsCOMPtr<nsIGfxInfo> gfxInfo = components::GfxInfo::Service();
+  if (gfxInfo && XRE_IsParentProcess()) {
+    gfxInfo->GetData();
   }
 
   gPlatform = new gfxPlatformGtk;
@@ -852,7 +837,6 @@ void gfxPlatform::Init() {
   gPlatform->InitHardwareVideoConfig();
   gPlatform->InitWebGLConfig();
   gPlatform->InitWebGPUConfig();
-  gPlatform->InitWindowOcclusionConfig();
   gPlatform->InitBackdropFilterConfig();
   gPlatform->InitAcceleratedCanvas2DConfig();
 
@@ -1642,7 +1626,6 @@ void gfxPlatform::InitBackendPrefs(BackendPrefsData&& aPrefsData) {
 
   if (XRE_IsParentProcess()) {
     gfxVars::SetContentBackend(mContentBackend);
-    gfxVars::SetSoftwareBackend(mSoftwareBackend);
   }
 }
 
@@ -2356,53 +2339,6 @@ void gfxPlatform::InitWebRenderConfig() {
     gfxVars::SetAllowSoftwareWebRenderOGL(true);
   }
 
-  bool allowOverlayVpAutoHDR = false;
-  if (StaticPrefs::gfx_webrender_overlay_vp_auto_hdr_AtStartup()) {
-    allowOverlayVpAutoHDR = true;
-
-    nsCString failureId;
-    int32_t status;
-    const nsCOMPtr<nsIGfxInfo> gfxInfo = components::GfxInfo::Service();
-    if (NS_FAILED(gfxInfo->GetFeatureStatus(
-            nsIGfxInfo::FEATURE_OVERLAY_VP_AUTO_HDR, failureId, &status))) {
-      allowOverlayVpAutoHDR = false;
-    } else {
-      if (status != nsIGfxInfo::FEATURE_STATUS_OK) {
-        allowOverlayVpAutoHDR = false;
-      }
-    }
-  }
-
-  if (allowOverlayVpAutoHDR) {
-    gfxVars::SetWebRenderOverlayVpAutoHDR(true);
-  }
-
-  if (StaticPrefs::gfx_webrender_overlay_hdr_AtStartup()) {
-    gfxVars::SetWebRenderOverlayHDR(true);
-  }
-
-  bool allowOverlayVpSuperResolution = false;
-  if (StaticPrefs::gfx_webrender_overlay_vp_super_resolution_AtStartup()) {
-    allowOverlayVpSuperResolution = true;
-
-    nsCString failureId;
-    int32_t status;
-    const nsCOMPtr<nsIGfxInfo> gfxInfo = components::GfxInfo::Service();
-    if (NS_FAILED(gfxInfo->GetFeatureStatus(
-            nsIGfxInfo::FEATURE_OVERLAY_VP_SUPER_RESOLUTION, failureId,
-            &status))) {
-      allowOverlayVpSuperResolution = false;
-    } else {
-      if (status != nsIGfxInfo::FEATURE_STATUS_OK) {
-        allowOverlayVpSuperResolution = false;
-      }
-    }
-  }
-
-  if (allowOverlayVpSuperResolution) {
-    gfxVars::SetWebRenderOverlayVpSuperResolution(true);
-  }
-
   if (gfxConfig::IsEnabled(Feature::WEBRENDER_COMPOSITOR)) {
     gfxVars::SetUseWebRenderCompositor(true);
   }
@@ -2573,7 +2509,6 @@ void gfxPlatform::InitHardwareVideoConfig() {
 
   nsCString message;
   gfxVars::SetCanUseHardwareVideoDecoding(featureDec.IsEnabled());
-  gfxVars::SetCanUseHardwareVideoEncoding(featureEnc.IsEnabled());
 
 #define CODEC_HW_FEATURE_SETUP_PLATFORM(name, type, encoder) \
   feature##type##name.EnableByDefault();
@@ -2792,12 +2727,6 @@ void gfxPlatform::InitWebGPUConfig() {
       "WebGPU external textures are not supported on this Operating System",
       "WEBGPU_EXTERNAL_TEXTURE_UNSUPPORTED_OS"_ns);
   gfxVars::SetAllowWebGPUExternalTexture(featureExternalTexture.IsEnabled());
-}
-
-void gfxPlatform::InitWindowOcclusionConfig() {
-  if (!XRE_IsParentProcess()) {
-    return;
-  }
 }
 
 static void BackdropFilterPrefChangeCallback(const char*, void*) {

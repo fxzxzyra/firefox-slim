@@ -5,7 +5,6 @@
 #include "gfxConfig.h"
 
 #include "mozilla/StaticPtr.h"
-#include "mozilla/gfx/GPUParent.h"
 #include "mozilla/gfx/GraphicsMessages.h"
 
 namespace mozilla {
@@ -21,12 +20,6 @@ static StaticAutoPtr<gfxConfig> sConfig;
 bool gfxConfig::IsEnabled(Feature aFeature) {
   const FeatureState& state = sConfig->GetState(aFeature);
   return state.IsEnabled();
-}
-
-/* static */
-bool gfxConfig::IsDisabledByDefault(Feature aFeature) {
-  const FeatureState& state = sConfig->GetState(aFeature);
-  return state.DisabledByDefault();
 }
 
 /* static */
@@ -50,32 +43,9 @@ bool gfxConfig::SetDefault(Feature aFeature, bool aEnable,
 }
 
 /* static */
-void gfxConfig::DisableByDefault(Feature aFeature, FeatureStatus aDisableStatus,
-                                 const char* aDisableMessage,
-                                 const nsACString& aFailureId) {
-  FeatureState& state = sConfig->GetState(aFeature);
-  state.DisableByDefault(aDisableStatus, aDisableMessage, aFailureId);
-}
-
-/* static */
 void gfxConfig::EnableByDefault(Feature aFeature) {
   FeatureState& state = sConfig->GetState(aFeature);
   state.EnableByDefault();
-}
-
-/* static */
-void gfxConfig::SetDefaultFromPref(Feature aFeature, const char* aPrefName,
-                                   bool aIsEnablePref, bool aDefaultValue) {
-  FeatureState& state = sConfig->GetState(aFeature);
-  return state.SetDefaultFromPref(aPrefName, aIsEnablePref, aDefaultValue);
-}
-
-/* static */
-bool gfxConfig::InitOrUpdate(Feature aFeature, bool aEnable,
-                             FeatureStatus aDisableStatus,
-                             const char* aDisableMessage) {
-  FeatureState& state = sConfig->GetState(aFeature);
-  return state.InitOrUpdate(aEnable, aDisableStatus, aDisableMessage);
 }
 
 /* static */
@@ -93,12 +63,6 @@ void gfxConfig::Disable(Feature aFeature, FeatureStatus aStatus,
 }
 
 /* static */
-void gfxConfig::UserEnable(Feature aFeature, const char* aMessage) {
-  FeatureState& state = sConfig->GetState(aFeature);
-  state.UserEnable(aMessage);
-}
-
-/* static */
 void gfxConfig::UserForceEnable(Feature aFeature, const char* aMessage) {
   FeatureState& state = sConfig->GetState(aFeature);
   state.UserForceEnable(aMessage);
@@ -109,22 +73,6 @@ void gfxConfig::UserDisable(Feature aFeature, const char* aMessage,
                             const nsACString& aFailureId) {
   FeatureState& state = sConfig->GetState(aFeature);
   state.UserDisable(aMessage, aFailureId);
-}
-
-/* static */
-void gfxConfig::Reenable(Feature aFeature, Fallback aFallback) {
-  FeatureState& state = sConfig->GetState(aFeature);
-  MOZ_ASSERT(IsFeatureStatusFailure(state.GetValue()));
-
-  const char* message = state.GetRuntimeMessage();
-  EnableFallback(aFallback, message);
-  state.SetRuntime(FeatureStatus::Available, nullptr, nsCString());
-}
-
-/* static */
-void gfxConfig::Reset(Feature aFeature) {
-  FeatureState& state = sConfig->GetState(aFeature);
-  state.Reset();
 }
 
 /* static */
@@ -169,51 +117,6 @@ void gfxConfig::Inherit(EnumSet<Feature> aFeatures,
   }
 }
 
-/* static */
-bool gfxConfig::UseFallback(Fallback aFallback) {
-  return sConfig->UseFallbackImpl(aFallback);
-}
-
-/* static */
-void gfxConfig::EnableFallback(Fallback aFallback, const char* aMessage) {
-  if (!NS_IsMainThread()) {
-    nsCString message(aMessage);
-    NS_DispatchToMainThread(
-        NS_NewRunnableFunction("gfxConfig::EnableFallback", [=]() -> void {
-          gfxConfig::EnableFallback(aFallback, message.get());
-        }));
-    return;
-  }
-
-  if (XRE_IsGPUProcess()) {
-    nsCString message(aMessage);
-    (void)GPUParent::GetSingleton()->SendUsedFallback(aFallback, message);
-    return;
-  }
-
-  sConfig->EnableFallbackImpl(aFallback, aMessage);
-}
-
-bool gfxConfig::UseFallbackImpl(Fallback aFallback) const {
-  return !!(mFallbackBits & (uint64_t(1) << uint64_t(aFallback)));
-}
-
-void gfxConfig::EnableFallbackImpl(Fallback aFallback, const char* aMessage) {
-  if (!UseFallbackImpl(aFallback)) {
-    MOZ_ASSERT(mNumFallbackLogEntries < kNumFallbacks);
-
-    FallbackLogEntry& entry = mFallbackLog[mNumFallbackLogEntries];
-    mNumFallbackLogEntries++;
-
-    entry.mFallback = aFallback;
-    MOZ_ASSERT(aMessage);
-    strncpy(entry.mMessage, aMessage, sizeof(entry.mMessage) - 1);
-    // ensure we end up with a null-terminated string
-    entry.mMessage[sizeof(entry.mMessage) - 1] = 0;
-  }
-  mFallbackBits |= (uint64_t(1) << uint64_t(aFallback));
-}
-
 struct FeatureInfo {
   const char* name;
   const char* description;
@@ -234,29 +137,6 @@ void gfxConfig::ForEachFeature(const FeatureIterCallback& aCallback) {
 
     aCallback(sFeatureInfo[i].name, sFeatureInfo[i].description, state);
   }
-}
-
-static const char* sFallbackNames[] = {
-#define FOR_EACH_FALLBACK(name) #name,
-    GFX_FALLBACK_MAP(FOR_EACH_FALLBACK)
-#undef FOR_EACH_FALLBACK
-        nullptr};
-
-/* static  */
-void gfxConfig::ForEachFallback(const FallbackIterCallback& aCallback) {
-  sConfig->ForEachFallbackImpl(aCallback);
-}
-
-void gfxConfig::ForEachFallbackImpl(const FallbackIterCallback& aCallback) {
-  for (size_t i = 0; i < mNumFallbackLogEntries; i++) {
-    const FallbackLogEntry& entry = mFallbackLog[i];
-    aCallback(sFallbackNames[size_t(entry.mFallback)], entry.mMessage);
-  }
-}
-
-/* static */ const nsCString& gfxConfig::GetFailureId(Feature aFeature) {
-  const FeatureState& state = sConfig->GetState(aFeature);
-  return state.GetFailureId();
 }
 
 /* static */

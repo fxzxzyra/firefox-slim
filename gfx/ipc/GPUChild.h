@@ -87,8 +87,6 @@ class GPUChild final : public mozilla::ipc::CrashReporterHelper<GPUChild>,
   mozilla::ipc::IPCResult RecvAddMemoryReport(const MemoryReport& aReport);
   mozilla::ipc::IPCResult RecvUpdateFeature(const Feature& aFeature,
                                             const FeatureFailure& aChange);
-  mozilla::ipc::IPCResult RecvUsedFallback(const Fallback& aFallback,
-                                           const nsCString& aMessage);
   mozilla::ipc::IPCResult RecvBHRThreadHang(const HangDetails& aDetails);
   mozilla::ipc::IPCResult RecvUpdateMediaCodecsSupported(
       const media::MediaCodecsSupported& aSupported);

@@ -7,10 +7,7 @@ include "mozilla/GfxMessageUtils.h";
 using struct mozilla::null_t from "mozilla/ipc/IPCCore.h";
 using mozilla::gfx::FeatureStatus from "gfxTelemetry.h";
 using mozilla::gfx::BackendType from "mozilla/gfx/Types.h";
-using mozilla::gfx::IntSize from "mozilla/gfx/Point.h";
 using gfxImageFormat from "mozilla/gfx/Types.h";
-using mozilla::media::MediaCodecsSupported from "MediaCodecsSupport.h";
-using mozilla::media::DrmSchemeSupport from "MediaCodecsSupport.h";
 
 namespace mozilla {
 namespace gfx {
@@ -47,15 +44,12 @@ union GfxVarValue
   BackendType;
   bool;
   gfxImageFormat;
-  IntSize;
   nsCString;
   nsString;
   int32_t;
   uint64_t;
   float;
   uint64_t[];
-  MediaCodecsSupported;
-  DrmSchemeSupport;
 };
 
 struct GfxVarUpdate

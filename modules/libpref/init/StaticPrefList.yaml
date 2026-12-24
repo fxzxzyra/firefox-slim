@@ -7845,24 +7845,6 @@
   value: false
   mirror: once
 
-# Enable VideoProcessor Super Resolution for video overlay
-- name: gfx.webrender.overlay-vp-super-resolution
-  type: bool
-  value: false
-  mirror: once
-
-# Enable VideoProcessor-HDR on SDR content for video overlay
-- name: gfx.webrender.overlay-vp-auto-hdr
-  type: bool
-  value: false
-  mirror: once
-
-# Enable overlays for HDR content
-- name: gfx.webrender.overlay-hdr
-  type: bool
-  value: true
-  mirror: once
-
 # Enable a dedicated arena on frame builder threads.
 - name: gfx.webrender.frame-builder-thread-local-arena
   type: bool

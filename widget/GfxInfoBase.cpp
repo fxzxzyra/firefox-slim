@@ -1539,36 +1539,10 @@ nsresult GfxInfoBase::GetFeatureLog(JSContext* aCx,
     }
   });
 
-  JS::Rooted<JSObject*> fallbackArray(aCx, JS::NewArrayObject(aCx, 0));
-  if (!fallbackArray) {
-    return NS_ERROR_OUT_OF_MEMORY;
-  }
-
-  // Collect fallbacks.
-  gfxConfig::ForEachFallback(
-      [&](const char* aName, const char* aMessage) -> void {
-        JS::Rooted<JSObject*> obj(aCx, JS_NewPlainObject(aCx));
-        if (!obj) {
-          return;
-        }
-
-        if (!SetJSPropertyString(aCx, obj, "name", aName) ||
-            !SetJSPropertyString(aCx, obj, "message", aMessage)) {
-          return;
-        }
-
-        if (!AppendJSElement(aCx, fallbackArray, obj)) {
-          return;
-        }
-      });
-
   JS::Rooted<JS::Value> val(aCx);
 
   val = JS::ObjectValue(*featureArray);
   JS_SetProperty(aCx, containerObj, "features", val);
-
-  val = JS::ObjectValue(*fallbackArray);
-  JS_SetProperty(aCx, containerObj, "fallbacks", val);
 
   return NS_OK;
 }

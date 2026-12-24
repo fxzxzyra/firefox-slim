@@ -843,7 +843,6 @@ class gfxPlatform : public mozilla::layers::MemoryPressureListener {
   void InitHardwareVideoConfig();
   virtual void InitWebGLConfig();
   virtual void InitWebGPUConfig();
-  virtual void InitWindowOcclusionConfig();
   void InitBackdropFilterConfig();
   void InitAcceleratedCanvas2DConfig();
 

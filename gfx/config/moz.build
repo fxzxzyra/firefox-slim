@@ -4,7 +4,6 @@
 
 EXPORTS += [
     "gfxConfig.h",
-    "gfxFallback.h",
     "gfxFeature.h",
 ]
 

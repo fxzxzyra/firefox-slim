@@ -179,14 +179,6 @@ interface nsIGfxInfo : nsISupports
   //       ]
   //     }
   //   ]
-  //   "fallbacks": [
-  //     // For each workaround:
-  //     {
-  //       "name:" <string>,
-  //       "description": <string>,
-  //       "message": <string>
-  //     ]
-  //   }
   //
   // When a message is prefixed with a '#', it is a special status code. Status
   // codes are unique identifiers that can be searched in the codebase to find

@@ -6,7 +6,6 @@
 
 #include <functional>
 
-#include "gfxFallback.h"
 #include "gfxFeature.h"
 #include "mozilla/Assertions.h"
 #include "mozilla/EnumSet.h"
@@ -46,13 +45,7 @@ class gfxConfig {
 
   // Query the history of a parameter. ForcedOnByUser returns whether or not
   // the user specifically used a "force" preference to enable the parameter.
-  // IsDisabledByDefault returns whether or not the initial status of the
-  // feature, before adding user prefs and runtime decisions, was disabled.
   static bool IsForcedOnByUser(Feature aFeature);
-
-  // This returns true if the feature was disabled by default, or was never
-  // initialized to begin with.
-  static bool IsDisabledByDefault(Feature aFeature);
 
   // Query the status value of a parameter. This is computed similar to
   // IsEnabled:
@@ -64,16 +57,10 @@ class gfxConfig {
   //  5. Return the default status.
   static FeatureStatus GetValue(Feature aFeature);
 
-  // Reset the entire state of a feature.
-  static void Reset(Feature aFeature);
-
   // Initialize the base value of a parameter. The return value is aEnable.
   static bool SetDefault(Feature aFeature, bool aEnable,
                          FeatureStatus aDisableStatus,
                          const char* aDisableMessage);
-  static void DisableByDefault(Feature aFeature, FeatureStatus aDisableStatus,
-                               const char* aDisableMessage,
-                               const nsACString& aFailureId = ""_ns);
   static void EnableByDefault(Feature aFeature);
 
   // Inherit a computed value from another process.
@@ -92,12 +79,6 @@ class gfxConfig {
                       const char* aMessage,
                       const nsACString& aFailureId = ""_ns);
 
-  // Given a preference name, infer the default value and whether or not the
-  // user has changed it. |aIsEnablePref| specifies whether or not the pref
-  // is intended to enable a feature (true), or disable it (false).
-  static void SetDefaultFromPref(Feature aFeature, const char* aPrefName,
-                                 bool aIsEnablePref, bool aDefaultValue);
-
   // Disable a parameter based on a runtime decision. This permanently
   // disables the feature, since runtime decisions override all other
   // decisions.
@@ -113,55 +94,11 @@ class gfxConfig {
     SetFailed(aFeature, aStatus, aMessage, aFailureId);
   }
 
-  // Convenience helpers for SetFailed().
-  static bool MaybeSetFailed(Feature aFeature, bool aEnable,
-                             FeatureStatus aDisableStatus,
-                             const char* aDisableMessage,
-                             const nsACString& aFailureId = ""_ns) {
-    if (!aEnable) {
-      SetFailed(aFeature, aDisableStatus, aDisableMessage, aFailureId);
-      return false;
-    }
-    return true;
-  }
-
-  // Convenience helper for SetFailed().
-  static bool MaybeSetFailed(Feature aFeature, FeatureStatus aStatus,
-                             const char* aDisableMessage,
-                             const nsACString& aFailureId = ""_ns) {
-    return MaybeSetFailed(aFeature,
-                          (aStatus != FeatureStatus::Available &&
-                           aStatus != FeatureStatus::ForceEnabled),
-                          aStatus, aDisableMessage, aFailureId);
-  }
-
-  // Re-enables a feature that was previously disabled, by attaching it to a
-  // fallback. The fallback inherits the message that was used for disabling
-  // the feature. This can be used, for example, when D3D11 fails at runtime
-  // but we acquire a second, successful device with WARP.
-  static void Reenable(Feature aFeature, Fallback aFallback);
-
-  // Same as SetDefault, except if the feature already has a default value
-  // set, the new value will be set as a runtime value. This is useful for
-  // when the base value can change (for example, via an update from the
-  // parent process).
-  static bool InitOrUpdate(Feature aFeature, bool aEnable,
-                           FeatureStatus aDisableStatus,
-                           const char* aDisableMessage);
-
   // Set a user status that overrides the base value (but not runtime value)
   // of a parameter.
-  static void UserEnable(Feature aFeature, const char* aMessage);
   static void UserForceEnable(Feature aFeature, const char* aMessage);
   static void UserDisable(Feature aFeature, const char* aMessage,
                           const nsACString& aFailureId = ""_ns);
-
-  // Query whether a fallback has been toggled.
-  static bool UseFallback(Fallback aFallback);
-
-  // Add a log entry denoting that a given fallback had to be used. This can
-  // be called from any thread in the UI or GPU process.
-  static void EnableFallback(Fallback aFallback, const char* aMessage);
 
   // Run a callback for each initialized FeatureState.
   typedef std::function<void(const char* aName, const char* aDescription,
@@ -169,22 +106,11 @@ class gfxConfig {
       FeatureIterCallback;
   static void ForEachFeature(const FeatureIterCallback& aCallback);
 
-  // Run a callback for each enabled fallback.
-  typedef std::function<void(const char* aName, const char* aMsg)>
-      FallbackIterCallback;
-  static void ForEachFallback(const FallbackIterCallback& aCallback);
-
-  // Get the most descriptive failure id message for this feature.
-  static const nsCString& GetFailureId(Feature aFeature);
-
   static void ImportChange(Feature aFeature,
                            const Maybe<FeatureFailure>& aChange);
 
   static void Init();
   static void Shutdown();
-
- private:
-  void ForEachFallbackImpl(const FallbackIterCallback& aCallback);
 
  private:
   FeatureState& GetState(Feature aFeature) {
@@ -196,25 +122,11 @@ class gfxConfig {
     return mFeatures[size_t(aFeature)];
   }
 
-  bool UseFallbackImpl(Fallback aFallback) const;
-  void EnableFallbackImpl(Fallback aFallback, const char* aMessage);
-
  private:
   static const size_t kNumFeatures = size_t(Feature::NumValues);
-  static const size_t kNumFallbacks = size_t(Fallback::NumValues);
 
  private:
   FeatureState mFeatures[kNumFeatures];
-  uint64_t mFallbackBits;
-
- private:
-  struct FallbackLogEntry {
-    Fallback mFallback;
-    char mMessage[80];
-  };
-
-  FallbackLogEntry mFallbackLog[kNumFallbacks];
-  size_t mNumFallbackLogEntries;
 };
 
 }  // namespace gfx

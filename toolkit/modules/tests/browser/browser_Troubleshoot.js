@@ -554,6 +554,33 @@ const SNAPSHOT_SCHEMA = {
         },
         featureLog: {
           type: "object",
+          properties: {
+            features: {
+              required: true,
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  name: { required: true, type: "string" },
+                  description: { required: true, type: "string" },
+                  status: { required: true, type: "string" },
+                  log: {
+                    required: true,
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        type: { required: true, type: "string" },
+                        status: { required: true, type: "string" },
+                        message: { type: "string" },
+                        failureId: { type: "string" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
         },
         targetFrameRate: {
           type: "number",

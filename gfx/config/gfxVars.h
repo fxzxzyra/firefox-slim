@@ -6,7 +6,7 @@
 
 #include <stdint.h>
 
-#include "MediaCodecsSupport.h"
+#include <functional>
 #include "mozilla/Assertions.h"
 #include "mozilla/StaticPtr.h"
 #include "mozilla/gfx/GraphicsMessages.h"
@@ -28,12 +28,10 @@ class MOZ_STACK_CLASS gfxVarsCollectUpdates;
   _(AllowWebgl2, bool, true)                                       \
   _(BrowserTabsRemoteAutostart, bool, false)                       \
   _(ContentBackend, BackendType, BackendType::NONE)                \
-  _(SoftwareBackend, BackendType, BackendType::NONE)               \
   _(OffscreenFormat, gfxImageFormat,                               \
     mozilla::gfx::SurfaceFormat::X8R8G8B8_UINT32)                  \
   _(RequiresAcceleratedGLContextForCompositorOGL, bool, false)     \
   _(CanUseHardwareVideoDecoding, bool, false)                      \
-  _(CanUseHardwareVideoEncoding, bool, false)                      \
   _(UseWebRenderCompositor, bool, false)                           \
   _(UseWebRenderProgramBinaryDisk, bool, false)                    \
   _(ShouldWarmUpWebRenderProgramBinaries, bool, false)             \
@@ -56,7 +54,6 @@ class MOZ_STACK_CLASS gfxVarsCollectUpdates;
   _(SwapIntervalGLX, bool, false)                                  \
   _(SwapIntervalEGL, bool, false)                                  \
   _(LayersWindowRecordingPath, nsCString, nsCString())             \
-  _(UseDoubleBufferingWithCompositor, bool, false)                 \
   _(UseGLSwizzle, bool, true)                                      \
   _(ForceSubpixelAAWherePossible, bool, false)                     \
   _(UseEGL, bool, false)                                           \
@@ -88,18 +85,12 @@ class MOZ_STACK_CLASS gfxVarsCollectUpdates;
   _(UseAcceleratedCanvas2D, bool, false)                           \
   _(AllowSoftwareWebRenderOGL, bool, false)                        \
   _(WebglUseHardware, bool, true)                                  \
-  _(WebRenderOverlayVpAutoHDR, bool, false)                        \
-  _(WebRenderOverlayVpSuperResolution, bool, false)                \
   _(AllowWebGPUPresentWithoutReadback, bool, false)                \
   _(GPUProcessEnabled, bool, false)                                \
   _(DMABufModifiersP010, ArrayOfuint64_t, nsTArray<uint64_t>())    \
   _(DMABufModifiersNV12, ArrayOfuint64_t, nsTArray<uint64_t>())    \
   _(AllowGLNorm16Textures, bool, false)                            \
-  _(WebRenderOverlayHDR, bool, false)                              \
   _(VideoHDR, bool, false)                                         \
-  _(AdapterVendorID, nsCString, nsCString())                       \
-  _(AdapterDeviceID, nsCString, nsCString())                       \
-  _(AdapterDriverVersion, nsCString, nsCString())                  \
   _(CanUseVulkanHardwareVideoDecoding, bool, false)                \
 /* Add new entries above this line. */
 
@@ -246,8 +237,6 @@ class gfxVars final {
   }
 
   using ArrayOfuint64_t = nsTArray<uint64_t>;
-  using MediaCodecsSupported = media::MediaCodecsSupported;
-  using DrmSchemeSupport = media::DrmSchemeSupport;
 
   GFX_VARS_LIST(GFX_VAR_DECL)
 #undef GFX_VAR_DECL

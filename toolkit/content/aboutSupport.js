@@ -879,16 +879,6 @@ var snapshotFormatters = {
       $("graphics-decisions-tbody").hidden = true;
     }
 
-    if (featureLog.fallbacks.length) {
-      for (let fallback of featureLog.fallbacks) {
-        addRow("workarounds", "#" + fallback.name, [
-          new Text(fallback.message),
-        ]);
-      }
-    } else {
-      $("graphics-workarounds-tbody").hidden = true;
-    }
-
     // Now that we're done, grab any remaining keys in data and drop them into
     // the diagnostics section.
     for (let key in data) {
