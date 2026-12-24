@@ -10,6 +10,9 @@ with Files('angle/**'):
 with Files('cairo/**'):
     BUG_COMPONENT = ('Core', 'Graphics: Cairo')
 
+with Files('cityhash/**'):
+    BUG_COMPONENT = ('Toolkit', 'Startup and Profile System')
+
 with Files('aom/**'):
     BUG_COMPONENT = ('Core', 'Audio/Video: Playback')
 
@@ -45,9 +48,6 @@ with Files('js/qrcode/**'):
 
 with Files('khronos/**'):
     BUG_COMPONENT = ('Core', 'Graphics')
-
-with Files('node/**'):
-    BUG_COMPONENT = ('Firefox Build System', 'General')
 
 with Files('rust/**'):
     BUG_COMPONENT = ('Core', 'General')

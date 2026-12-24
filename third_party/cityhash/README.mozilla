@@ -1,0 +1,8 @@
+CityHash Version 1 (2011), as supplied by Firefox 161.0.1.
+
+Source: firefox-161.0.1.source.tar.xz
+Original path: other-licenses/nsis/Contrib/CityHash/cityhash/
+Release import: 1f6ebd435f0
+
+The library files are unchanged. Their copyright and MIT license notices are
+included in city.cpp and city.h. The retained consumer is toolkit/xre/InstallHash.cpp.

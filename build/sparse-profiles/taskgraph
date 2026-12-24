@@ -97,7 +97,7 @@ path:.cron.yml
 path:gfx/wr/Cargo.lock
 path:gfx/wr/ci-scripts/
 
-path:other-licenses/nsis/Contrib/CityHash/cityhash/
+path:third_party/cityhash/
 path:third_party/abseil-cpp/
 path:third_party/googletest/
 

@@ -81,7 +81,7 @@ UNIFIED_SOURCES += [
 # they pull in OS X system headers.
 # nsEmbedFunctions.cpp cannot be built in unified mode because it pulls in X11 headers.
 SOURCES += [
-    "../../other-licenses/nsis/Contrib/CityHash/cityhash/city.cpp",
+    "../../third_party/cityhash/city.cpp",
     "nsAppRunner.cpp",
     "nsEmbedFunctions.cpp",
     "ProfileReset.cpp",
@@ -141,7 +141,7 @@ for var in ("APP_VERSION", "APP_ID"):
 DEFINES["MOZ_BUILD_APP_IS_BROWSER"] = True
 
 LOCAL_INCLUDES += [
-    "../../other-licenses/nsis/Contrib/CityHash/cityhash",
+    "../../third_party/cityhash",
     "../components/find",
     "../components/printingui/ipc",
     "../components/windowwatcher",
