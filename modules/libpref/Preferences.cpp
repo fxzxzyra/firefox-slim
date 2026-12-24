@@ -7129,9 +7129,6 @@ static const PrefListEntry sRestrictFromWebContentProcesses[] = {
     PREF_LIST_ENTRY("browser.uiCustomization.state"),
     PREF_LIST_ENTRY("browser.urlbar"),
     PREF_LIST_ENTRY("devtools.debugger.pending-selected-location"),
-    PREF_LIST_ENTRY("identity.fxaccounts.account.device.name"),
-    PREF_LIST_ENTRY("identity.fxaccounts.account.telemetry.sanitized_uid"),
-    PREF_LIST_ENTRY("identity.fxaccounts.lastSignedInUserHash"),
     PREF_LIST_ENTRY("print_printer"),
     PREF_LIST_ENTRY("services."),
     PREF_LIST_ENTRY("termsofuse."),
@@ -7147,10 +7144,7 @@ static const PrefListEntry sRestrictFromWebContentProcesses[] = {
 
     // Remove IDs that could be used to correlate across origins
     PREF_LIST_ENTRY("app.update.lastUpdateTime."),
-    PREF_LIST_ENTRY("browser.contextual-services.contextId"),
-    PREF_LIST_ENTRY("browser.laterrun.bookkeeping.profileCreationTime"),
     PREF_LIST_ENTRY("browser.sessionstore.upgradeBackup.latestBuildID"),
-    PREF_LIST_ENTRY("browser.shell.mostRecentDateSetAsDefault"),
     PREF_LIST_ENTRY("idle.lastDailyNotification"),
     PREF_LIST_ENTRY("media.gmp-gmpopenh264.lastUpdate"),
     PREF_LIST_ENTRY("media.gmp-manager.lastCheck"),
@@ -7191,7 +7185,6 @@ static const PrefListEntry sDynamicPrefOverrideList[]{
     PREF_LIST_ENTRY(
         "browser.tabs.remote.testOnly.failPBrowserCreation.browsingContext"),
     PREF_LIST_ENTRY("browser.urlbar.loglevel"),
-    PREF_LIST_ENTRY("browser.urlbar.opencompanionsearch.enabled"),
     PREF_LIST_ENTRY("capability.policy"),
     PREF_LIST_ENTRY("dom.securecontext.allowlist"),
     PREF_LIST_ENTRY("extensions.foobaz"),
@@ -7220,7 +7213,6 @@ static const PrefListEntry sDynamicPrefOverrideList[]{
     PREF_LIST_ENTRY("network.protocol-handler.external."),
     PREF_LIST_ENTRY("network.security.ports.banned"),
     PREF_LIST_ENTRY("nimbus.syncdatastore."),
-    PREF_LIST_ENTRY("plugins.force.wmode"),
     PREF_LIST_ENTRY("print.printer_"),
     PREF_LIST_ENTRY("print_printer"),
     PREF_LIST_ENTRY("places.interactions.customBlocklist"),
