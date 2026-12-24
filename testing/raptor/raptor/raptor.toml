@@ -101,7 +101,6 @@
 ["include:tests/custom/browsertime-webcodecs.toml"]
 # WebCodecs tests
 
-["include:tests/custom/browsertime-welcome.toml"]
 # First-install pageload test
 
 ["include:tests/interactive/browsertime-responsiveness.toml"]

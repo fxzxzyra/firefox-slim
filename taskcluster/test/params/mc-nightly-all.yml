@@ -24,7 +24,6 @@ existing_tasks:
   build-android-x86_64/debug-isolated-process: Gh5PNSNjRYCpSA_hpflYrQ
   build-android-x86_64/debug-isolated-process-upload-symbols: RqeFV5ztRJCe7NZAcYPjUQ
   build-android-x86_64/debug-upload-symbols: D1fzrr_6Qc-J8ak4jaEShw
-  build-extensions-browser: NA1Zs1swTHeHvUL9aUMfZw
   build-linux64-aarch64-shippable/opt: P8LVhqMuQCKiIIHQiuUNRw
   build-linux64-aarch64-shippable/opt-upload-symbols: M5FezjfdSe6rQZwwh8ercw
   build-linux64-aarch64/debug: PRtEP-UtThG2ZmdYZsBhBQ
@@ -660,7 +659,6 @@ existing_tasks:
   test-linux1804-64-shippable-qr/opt-browsertime-firefox-youtube-playback-widevine-h264-sfr: OcJhZXqSRwWQ_wP1l7keMg
   test-linux1804-64-shippable-qr/opt-browsertime-firefox-youtube-playback-widevine-hfr: RXmgu2LrT3Wdf-Y6uLBHAA
   test-linux1804-64-shippable-qr/opt-browsertime-firefox-youtube-playback-widevine-vp9-sfr: c51SgnquSyKqa-B1hD_z2Q
-  test-linux1804-64-shippable-qr/opt-browsertime-first-install-firefox-welcome: Cu8FLaoNQvSv20GpW5kQtg
   test-linux1804-64-shippable-qr/opt-browsertime-indexeddb-firefox-addMab1: NjkB7lICRSKniaL-tWSB9w
   test-linux1804-64-shippable-qr/opt-browsertime-indexeddb-firefox-addMabN: QajaVtYLQSme0BFEJ67Wfw
   test-linux1804-64-shippable-qr/opt-browsertime-indexeddb-firefox-addMar1: EBbTFvn0SheyfyFinm21NA
@@ -782,7 +780,6 @@ existing_tasks:
   test-linux1804-64-shippable-qr/opt-talos-perf-reftest: CVrlu2D2STazR7UgJmmA9Q
   test-linux1804-64-shippable-qr/opt-talos-perf-reftest-singletons: IcFuWslyRbab4Pu01m7dwQ
   test-linux1804-64-shippable-qr/opt-talos-perf-reftest-swr: T3kAhZNvTFygPo8XTZP34Q
-  test-linux1804-64-shippable-qr/opt-talos-realworld-webextensions: C5XfCbwKTn6F9we8EspRTA
   test-linux1804-64-shippable-qr/opt-talos-sessionrestore-many-windows: IOrnUsNhTLefjejp3pn8Dw
   test-linux1804-64-shippable-qr/opt-talos-sessionrestore-many-windows-swr: XefofsQSQqCOSSsPgCziEw
   test-linux1804-64-shippable-qr/opt-talos-svgr: RzVSGImmRJqWt4LuW5IZsw
@@ -1243,10 +1240,6 @@ existing_tasks:
   test-linux2404-64-ccov/opt-mochitest-browser-chrome-swr-8-cf: GGqRs4DtThS8xP2N3-RhyA
   test-linux2404-64-ccov/opt-mochitest-browser-chrome-swr-9: fDBdQxBlRgum7gAAA2j_dw
   test-linux2404-64-ccov/opt-mochitest-browser-chrome-swr-9-cf: Z8CLgTSwQYOoTJ3VeovIyg
-  test-linux2404-64-ccov/opt-mochitest-browser-chrome-trainhop-beta: SoxFiwlCR4ifqKaCgDT0TA
-  test-linux2404-64-ccov/opt-mochitest-browser-chrome-trainhop-beta-cf: G1nJfYlQSxe8wO8Ahs3usQ
-  test-linux2404-64-ccov/opt-mochitest-browser-chrome-trainhop-rel: PFm07tGwQVCJOI1FNedMTA
-  test-linux2404-64-ccov/opt-mochitest-browser-chrome-trainhop-rel-cf: YnPEIkQjSJqeA3oxHfSr5g
   test-linux2404-64-ccov/opt-mochitest-browser-chrome-vt: eloXpJRrS_yTV5zZvpHTpQ
   test-linux2404-64-ccov/opt-mochitest-browser-chrome-vt-cf: ee0k6-L8QmiimOecJlJALA
   test-linux2404-64-ccov/opt-mochitest-browser-media: bv6USDvpQjOVKUKbZMJchQ
@@ -1847,7 +1840,6 @@ existing_tasks:
   test-linux2404-64-shippable/opt-browsertime-firefox-youtube-playback-widevine-h264-sfr: WRxfBBeUQAC8dV4sJLh4ww
   test-linux2404-64-shippable/opt-browsertime-firefox-youtube-playback-widevine-hfr: Lz7uCvh0QrWXfo8TLZuugQ
   test-linux2404-64-shippable/opt-browsertime-firefox-youtube-playback-widevine-vp9-sfr: Bb_xfKyxRmaQtZK28c38Jw
-  test-linux2404-64-shippable/opt-browsertime-first-install-firefox-welcome: NKALZwI2SvGR4tuWyXqivg
   test-linux2404-64-shippable/opt-browsertime-indexeddb-firefox-addMab1: L1i5GNAvQjCY4Gzg6dCcug
   test-linux2404-64-shippable/opt-browsertime-indexeddb-firefox-addMabN: b77AXCTVT4CxSALJ2alhVA
   test-linux2404-64-shippable/opt-browsertime-indexeddb-firefox-addMar1: TZluum3WSeSJ5ONuSC4Cqg
@@ -1962,8 +1954,6 @@ existing_tasks:
   test-linux2404-64-shippable/opt-mochitest-browser-chrome-swr-a11y-checks-7: VgMWjzdDR6iodrnf8Kjkdw
   test-linux2404-64-shippable/opt-mochitest-browser-chrome-swr-a11y-checks-8: Vcp9fGI8SGKvDSVuSiYFXQ
   test-linux2404-64-shippable/opt-mochitest-browser-chrome-swr-a11y-checks-9: U2EI8yenQdaK5Lp5jebRVg
-  test-linux2404-64-shippable/opt-mochitest-browser-chrome-trainhop-beta: HS3zxmYBSuacVBUkBgc4TA
-  test-linux2404-64-shippable/opt-mochitest-browser-chrome-trainhop-rel: dt-OQM7TS76JJKW-1PrREQ
   test-linux2404-64-shippable/opt-mochitest-browser-chrome-vt: DHV88wp4Rv6cwcloEHTlpQ
   test-linux2404-64-shippable/opt-mochitest-browser-media: GfWRAhCvS4COEKHDGbxYdg
   test-linux2404-64-shippable/opt-mochitest-browser-screenshots: Xs4ImFxCTs-PYYjoTyeCnA
@@ -2774,8 +2764,6 @@ existing_tasks:
   test-macosx1015-64-shippable-qr/opt-mochitest-browser-chrome-7: LwwC9bxbSsC1A_2C-2FJNw
   test-macosx1015-64-shippable-qr/opt-mochitest-browser-chrome-8: dcHZ-e2YR4ilPPc75xs4NA
   test-macosx1015-64-shippable-qr/opt-mochitest-browser-chrome-9: L-DOkImTTpCNAI5ZTkbOdA
-  test-macosx1015-64-shippable-qr/opt-mochitest-browser-chrome-trainhop-beta: XCBza_9cQ064HH59x3qNTg
-  test-macosx1015-64-shippable-qr/opt-mochitest-browser-chrome-trainhop-rel: C-hnY8bLSa6FBKQIc_D3EA
   test-macosx1015-64-shippable-qr/opt-mochitest-browser-chrome-vt: Lc2wNHp1RMm8nelDLN-kCQ
   test-macosx1015-64-shippable-qr/opt-mochitest-media-1: WvYHx921TPeNfb-vCLDYFw
   test-macosx1015-64-shippable-qr/opt-mochitest-media-2: Bz49GBWxSGK8SUAZuoGQKw
@@ -2832,7 +2820,6 @@ existing_tasks:
   test-macosx1470-64-shippable/opt-browsertime-firefox-youtube-playback-widevine-h264-sfr: Be6SsIjmRPGEA98cyByIjg
   test-macosx1470-64-shippable/opt-browsertime-firefox-youtube-playback-widevine-hfr: Ty7nIWpsQpmfnh3hZv1uLA
   test-macosx1470-64-shippable/opt-browsertime-firefox-youtube-playback-widevine-vp9-sfr: KgDF5XFJQImhicwdr1i_8A
-  test-macosx1470-64-shippable/opt-browsertime-first-install-firefox-welcome: fcpWXZQiQnqm1CrKLy58Qw
   test-macosx1470-64-shippable/opt-browsertime-indexeddb-firefox-addMab1: FUDl5mpKS2GW4N9pNjuM3g
   test-macosx1470-64-shippable/opt-browsertime-indexeddb-firefox-addMabN: H642fRSAT5yfdft6RGlJ6A
   test-macosx1470-64-shippable/opt-browsertime-indexeddb-firefox-addMar1: QHBPxZORQyqlZrSxoYJ-tA
@@ -3838,10 +3825,6 @@ existing_tasks:
   test-windows11-64-24h2-ccov/opt-mochitest-browser-chrome-swr-8-cf: ehb3JBuLRly-YeKydcHgWw
   test-windows11-64-24h2-ccov/opt-mochitest-browser-chrome-swr-9: GSx4v_ihTsif0bGDHrQ5Ow
   test-windows11-64-24h2-ccov/opt-mochitest-browser-chrome-swr-9-cf: WgE8gu48QYusPke1E2DAug
-  test-windows11-64-24h2-ccov/opt-mochitest-browser-chrome-trainhop-beta: HfcGhrcXR66EpBCovdjH0g
-  test-windows11-64-24h2-ccov/opt-mochitest-browser-chrome-trainhop-beta-cf: E6vZ1vIaSAmrLLkDtxw8Iw
-  test-windows11-64-24h2-ccov/opt-mochitest-browser-chrome-trainhop-rel: RJp4gzPTSxeeQncmLSRMAQ
-  test-windows11-64-24h2-ccov/opt-mochitest-browser-chrome-trainhop-rel-cf: DSlo0RqsSf2CJzGn8OdAQA
   test-windows11-64-24h2-ccov/opt-mochitest-browser-chrome-vt: XWP8x8WZSOWjqfX9VYTW5Q
   test-windows11-64-24h2-ccov/opt-mochitest-browser-chrome-vt-cf: O_h3e-6cTfec_A3_qatVPA
   test-windows11-64-24h2-ccov/opt-mochitest-browser-media: Ae4_vBD6TwmK7dr27e3V-g
@@ -4352,7 +4335,6 @@ existing_tasks:
   test-windows11-64-24h2-shippable/opt-browsertime-firefox-youtube-playback-widevine-h264-sfr: fBfnZPMGSfKPHPMmGWYh3w
   test-windows11-64-24h2-shippable/opt-browsertime-firefox-youtube-playback-widevine-hfr: OAL1Jp6YTvC4pjSJERVqJg
   test-windows11-64-24h2-shippable/opt-browsertime-firefox-youtube-playback-widevine-vp9-sfr: Ymj-kBBOQ3ab4bA0eWlc7Q
-  test-windows11-64-24h2-shippable/opt-browsertime-first-install-firefox-welcome: C8KVTCzTSy-5g36vniwUng
   test-windows11-64-24h2-shippable/opt-browsertime-indexeddb-firefox-addMab1: GFz4lHbdROe-P1wM2m1EJg
   test-windows11-64-24h2-shippable/opt-browsertime-indexeddb-firefox-addMabN: cVeqlAUZQhmfPmGsO6_gEQ
   test-windows11-64-24h2-shippable/opt-browsertime-indexeddb-firefox-addMar1: ET-LcxvmS2qVSF_WYuRisg
@@ -4417,17 +4399,6 @@ existing_tasks:
   test-windows11-64-24h2-shippable/opt-browsertime-tp6-firefox-wikia: WqSN0TsaQMCRN9ncb48xuw
   test-windows11-64-24h2-shippable/opt-browsertime-tp6-firefox-youtube: NmWrJuWYSz61_hxoQN-H0A
   test-windows11-64-24h2-shippable/opt-browsertime-tp6-webextensions-firefox-amazon: fUXy3FPPRTiO_Vi6CaiUvA
-  test-windows11-64-24h2-shippable/opt-browsertime-trr-performance-firefox-dns-multi: A3BicRd3SUSadilvc3yFew
-  test-windows11-64-24h2-shippable/opt-browsertime-trr-performance-firefox-dns-native: F0SAANUmTWacAO3sJMBC4w
-  test-windows11-64-24h2-shippable/opt-browsertime-trr-performance-firefox-trr-cira: eQ1OTzGjSAu6EblpP5J-lg
-  test-windows11-64-24h2-shippable/opt-browsertime-trr-performance-firefox-trr-cloudf: Vw452amCTRCgDhS7ezZl7A
-  test-windows11-64-24h2-shippable/opt-browsertime-trr-performance-firefox-trr-comcas: bW5-lJbPRBeaXJBvksB6AQ
-  test-windows11-64-24h2-shippable/opt-browsertime-trr-performance-firefox-trr-multi: LqaIGU3WSlS3QboSdgZOxg
-  test-windows11-64-24h2-shippable/opt-browsertime-trr-performance-firefox-trr-next: RWiix7mPSgShFwgxXfjt2g
-  test-windows11-64-24h2-shippable/opt-browsertime-trr-performance-firefox-trr-w-cira: BIBSw-uSQLqMCf88hNV5bA
-  test-windows11-64-24h2-shippable/opt-browsertime-trr-performance-firefox-trr-w-clou: YedUv2wES-u4BDk1ojSX-w
-  test-windows11-64-24h2-shippable/opt-browsertime-trr-performance-firefox-trr-w-comc: aT59uHXcQJSYMPr4FblniQ
-  test-windows11-64-24h2-shippable/opt-browsertime-trr-performance-firefox-trr-w-next: U5H8-ek-TMS8vqhY7G8Y2g
   test-windows11-64-24h2-shippable/opt-browsertime-upload-firefox-upload: Mp6H3y6RQtiL8qQJ7TNQvg
   test-windows11-64-24h2-shippable/opt-browsertime-upload-firefox-upload-h3: F5mxvDGPS6yS7IIZ8b5lzQ
   test-windows11-64-24h2-shippable/opt-browsertime-webcodecs-firefox-ve-av1-q: ICWKwvyQTcSR2G0KtmaPtQ
@@ -4476,8 +4447,6 @@ existing_tasks:
   test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-msix-7: BVIpn-VDRVKjhVibGgxfWA
   test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-msix-8: EuuWZr_JRKyCeS9FhYBwqA
   test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-msix-9: SeQStSb-RmO_DSHyRKrwPw
-  test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-trainhop-beta: Cs-rmL7uQbKjcq1yd7WwGQ
-  test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-trainhop-rel: EyGS8v95Q5ubVM2FvYPOvg
   test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-vt: eqmOoWGGRxazVOr1IZfcxw
   test-windows11-64-24h2-shippable/opt-mochitest-browser-media: ViZ00dh-SHWth4KrSWP5IA
   test-windows11-64-24h2-shippable/opt-mochitest-chrome-1proc: G3qzWdh0S0WemPSBVAm2aw
@@ -4548,7 +4517,6 @@ existing_tasks:
   test-windows11-64-24h2-shippable/opt-talos-perf-reftest: HcxOYjATRYO69lFtpAk9oQ
   test-windows11-64-24h2-shippable/opt-talos-perf-reftest-singletons: XT2ORl8GRuS2YxEbSiWdPw
   test-windows11-64-24h2-shippable/opt-talos-perf-reftest-swr: HcGVH3InSpOWp2hMITIs2Q
-  test-windows11-64-24h2-shippable/opt-talos-realworld-webextensions: XVGQBtTVQsqYKdMtMCumgw
   test-windows11-64-24h2-shippable/opt-talos-sessionrestore-many-windows: GQe-USPZQH2rG4l0Hp9bRg
   test-windows11-64-24h2-shippable/opt-talos-sessionrestore-many-windows-swr: KW7vNECRQsGP1xx2odIM0A
   test-windows11-64-24h2-shippable/opt-talos-svgr: FvUmIyAPTyeVjwl1asnh8A

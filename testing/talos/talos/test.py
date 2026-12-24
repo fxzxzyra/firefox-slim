@@ -135,7 +135,6 @@ class TsBase(Test):
         "pine",
         "skip_reason",
         "webextensions",
-        "webextensions_folder",
         "reinstall",  # A list of files from the profile directory that
         # should be copied to the temporary profile prior to
         # running each cycle, to avoid one cycle overwriting
@@ -317,7 +316,6 @@ class PageloaderTest(Test):
         "suite_should_alert",
         "subtest_alerts",
         "perfherder_framework",
-        "webextensions_folder",
         "a11y",
     ]
 

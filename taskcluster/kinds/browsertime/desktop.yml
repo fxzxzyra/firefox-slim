@@ -877,24 +877,6 @@ browsertime-media-seek:
             default: 3
     treeherder-symbol: Btime(mseek)
 
-browsertime-first-install:
-    raptor:
-        apps: [firefox]
-        run-visual-metrics: true
-        subtests: [welcome]
-    description: Raptor (browsertime) custom pageload tests
-    max-run-time: 2700
-    mozharness:
-        extra-options:
-            - --chimera
-            - --extra-profiler-run
-    run-on-projects:
-        by-test-platform:
-            .*64(?!.*nightlyasrelease).*shippable.*: [trunk]
-            default: []
-    tier: 1
-    treeherder-symbol: Btime(welcome)
-
 browsertime-regression-tests:
     raptor:
         apps: [firefox]
@@ -1449,48 +1431,22 @@ browsertime-indexeddb:
                 default:
                     - --extra-profiler-run
 
-browsertime-trr-performance:
+browsertime-dns-performance:
     raptor:
         apps: [firefox]
         run-visual-metrics: false
         subtests:
             - dns-multi
             - dns-native
-            - trr-cira
-            - trr-cloudf
-            - trr-comcas
-            - trr-multi
-            - trr-next
-            - trr-w-cira
-            - trr-w-clou
-            - trr-w-comc
-            - trr-w-next
 
-    description: Raptor (browsertime) trr performance tests
+    description: Raptor (browsertime) native DNS performance tests
     max-run-time: 600
     run-on-projects:
         by-test-platform:
             windows11-64-24h2-shippable/opt: [mozilla-central]
             default: []
     tier: 3
-    treeherder-symbol: Btime(trrperf)
-
-browsertime-doh-busy-site:
-    raptor:
-        apps: [firefox]
-        run-visual-metrics: false
-        subtests:
-            - busydoh
-    description: Raptor (browsertime) DoH lookup timings while replaying recorded news-site request timelines
-    limit-platforms:
-        - .*shippable.*
-    max-run-time: 600
-    mozharness:
-        extra-options:
-            - --extra-profiler-run
-    run-on-projects: []
-    tier: 3
-    treeherder-symbol: Btime(dohbusy)
+    treeherder-symbol: Btime(dnsperf)
 
 browsertime-hev3-connection:
     raptor:
@@ -1500,9 +1456,7 @@ browsertime-hev3-connection:
             by-app:
                 firefox:
                     - he3off-dns
-                    - he3off-doh
                     - he3on-dns
-                    - he3on-doh
                 chrome:
                     - baseline
 

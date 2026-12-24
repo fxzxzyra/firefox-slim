@@ -51,8 +51,6 @@ Intel based Mac Minis. All of them have EDID devices attached that set the resol
 * **Location**: MDC1
 * **Worker pools, and their platforms**:
   * `releng-hardware/gecko-t-osx-1400-r8`
-    * `test-macosx1470-64-shippable/opt`
-    * `test-macosx1470-64/opt`
   * `releng-hardware/gecko-t-osx-1015-r8`
 
 ```text
@@ -76,11 +74,7 @@ Apple Silicon Mac Minis running macOS 15. They also host the Android arm64 emula
 
 * **Worker pools, and their platforms**:
   * `releng-hardware/gecko-t-osx-1500-m4`
-    * `test-android-em-14-arm64-shippable/opt`
-    * `test-macosx1500-aarch64-nightlyasrelease/opt`
-    * `test-macosx1500-aarch64-shippable/opt`
   * `releng-hardware/gecko-t-osx-2700-m4`
-    * `test-macosx2700-aarch64-shippable/opt`
 
 ```text
 Model Name: Mac mini
@@ -108,8 +102,6 @@ Low-end reference hardware used to catch regressions that are only visible on sl
 * **Machines**: 15 machines
 * **Worker pools, and their platforms**:
   * `releng-hardware/win11-64-24h2-hw-ref`
-    * `test-windows11-64-24h2-hw-ref-shippable/opt`
-    * `test-windows11-64-24h2-hw-ref/opt`
 
 ```text
 Model Name: NUC12WSKi3
@@ -131,9 +123,6 @@ Resolution: 1920 x 1080
 * **Machines**: 160 machines
 * **Worker pools, and their platforms**:
   * `releng-hardware/win11-64-24h2-hw`
-    * `test-windows11-64-24h2-nightlyasrelease/opt`
-    * `test-windows11-64-24h2-shippable/opt`
-    * `test-windows11-64-24h2/opt`
 
 ```text
 Model Name: NUC13ANHi5
@@ -160,9 +149,6 @@ The devices are split across two device farms: a subset of the performance tests
 * **Worker pools, and their platforms**:
   * `proj-autophone/gecko-t-bitbar-gw-perf-a55`
   * `proj-autophone/gecko-t-lambda-perf-a55`
-    * `test-android-hw-a55-14-0-aarch64-nightlyasrelease/opt`
-    * `test-android-hw-a55-14-0-aarch64-shippable/opt`
-    * `test-android-hw-a55-14-0-aarch64/opt`
 
 ```text
 Model Name: Samsung A55
@@ -185,8 +171,6 @@ More Info: https://www.phonemore.com/specs/samsung/galaxy-a55/
 * **Machines**: 4 devices total
 * **Worker pools, and their platforms**:
   * `proj-autophone/gecko-t-bitbar-gw-perf-s24`
-    * `test-android-hw-s24-14-0-aarch64-nightlyasrelease/opt`
-    * `test-android-hw-s24-14-0-aarch64-shippable/opt`
   * `proj-autophone/gecko-t-bitbar-gw-unit-s24`
 
 ```text
@@ -210,8 +194,6 @@ More Info: https://www.phonemore.com/specs/samsung/galaxy-s24/sm-s921bds-128gb/
 * **Machines**: 4 devices total
 * **Worker pools, and their platforms**:
   * `proj-autophone/gecko-t-bitbar-gw-perf-p6`
-    * `test-android-hw-p6-13-0-aarch64-nightlyasrelease/opt`
-    * `test-android-hw-p6-13-0-aarch64-shippable/opt`
   * `proj-autophone/gecko-t-bitbar-gw-unit-p6`
 
 ```text
@@ -257,11 +239,7 @@ Azure virtual machines. As with the Linux virtual machines above, they are only 
 
 * **Worker pools, and their platforms**:
   * `gecko-t/win11-64-25h2`
-    * `test-windows11-64-25h2-shippable/opt`
-    * `test-windows11-64-25h2/opt`
   * `gecko-t/win11-64-25h2-privileged`
-    * `test-windows11-64-25h2-shippable/opt`
-    * `test-windows11-64-25h2/opt`
 
 ```text
 Instance Type: Standard_F8alds_v7
@@ -279,7 +257,6 @@ macOS virtual machines run with tart on the Apple Silicon Mac Minis, two per hos
 * **Location**: MDC1
 * **Worker pools, and their platforms**:
   * `releng-hardware/gecko-t-osx-1500-m-vms`
-    * `test-macosx1500-aarch64-vms-shippable/opt`
 
 ```text
 Model Identifier: VirtualMac2,1

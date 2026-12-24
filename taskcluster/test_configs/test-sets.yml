@@ -71,7 +71,6 @@ talos:
     - talos-perf-reftest
     - talos-perf-reftest-singletons
     - talos-tabswitch
-    - talos-realworld-webextensions
     - talos-webgl
     # - talos-h1 Bug 1487031 - Disabled for not finding actionable regressions
     # - talos-h2 Bug 1487031 - Disabled for not finding actionable regressions
@@ -93,7 +92,6 @@ talos-profiling:
     - talos-svgr-profiling
     - talos-tp5o-profiling
     - talos-tabswitch-profiling
-    - talos-realworld-webextensions-profiling
     - talos-webgl-profiling
 
 browsertime:
@@ -111,7 +109,6 @@ browsertime:
     - browsertime-media-playback
     - browsertime-media-seek
     - browsertime-custom
-    - browsertime-first-install
     - browsertime-responsiveness
     - browsertime-regression-tests
     - browsertime-upload
@@ -124,9 +121,8 @@ browsertime:
     - browsertime-video-playback-latency
     - browsertime-network-bench
     - browsertime-webcodecs
-    - browsertime-trr-performance
+    - browsertime-dns-performance
     - browsertime-hev3-connection
-    - browsertime-doh-busy-site
 
 browsertime-clang:
     - browsertime-tp6

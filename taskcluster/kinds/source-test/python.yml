@@ -185,8 +185,6 @@ mozlint:
             - linux64-node
             - linux64-rust
             - linux64-mozcheck
-        fetch:
-            - pnpm
         clang-tidy:
             - artifact: clang-tidy.tar.zst
               dest: clang-tools

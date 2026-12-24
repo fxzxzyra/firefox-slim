@@ -454,22 +454,6 @@ test_dns_stress.js
 
 This test measures DNS resolver throughput by comparing baseline resolution times with low concurrency (within the thread pool) against performance under high concurrency (far exceeding the thread pool). It validates that the resolver scales with available threads rather than serializing all requests.
 
-test_trr_bench.js
-=================
-
-:owner: Network Team
-:name: TRR Benchmark
-:Default options:
-
-::
-
- --perfherder
- --perfherder-metrics name:average,unit:ms,shouldAlert:True,lowerIsBetter:True
-
-**Benchmark for TRR (Trusted Recursive Resolver) DNS lookup performance under various load conditions.**
-
-This test measures TRR DNS lookup performance by comparing baseline DNS resolution times with low contention against performance under high contention with many concurrent requests. It validates that TRR requests maintain acceptable performance even when the network is busy with other requests.
-
 test_http3_perf.js
 ==================
 

@@ -1,7 +1,13 @@
 # Any copyright is dedicated to the public domain.
 # http://creativecommons.org/publicdomain/zero/1.0/
 
+import json
+import re
+from pathlib import Path
+
 import pytest
+from gecko_taskgraph import GECKO
+from manifestparser import TestManifest
 from mozunit import main
 
 pytestmark = pytest.mark.slow
@@ -63,6 +69,30 @@ def test_test_setting(full_task_graph, filter_tasks):
             failstr += "\n\n" + f"... and {more} more"
 
         pytest.fail(f"Task validation errors:{failstr}")
+
+
+@pytest.mark.parametrize("suite,option", [("talos", "suite"), ("raptor", "test")])
+def test_performance_task_targets(full_task_graph, suite, option):
+    root = Path(GECKO)
+    if suite == "talos":
+        catalog = json.loads((root / "testing/talos/talos.json").read_text())["suites"]
+    else:
+        manifest = TestManifest(
+            [str(root / "testing/raptor/raptor/raptor.toml")], strict=False
+        )
+        catalog = {test["name"] for test in manifest.tests}
+
+    tasks = [
+        task
+        for task in full_task_graph.tasks.values()
+        if task.task.get("extra", {}).get("suite") == suite
+    ]
+    assert tasks
+    for task in tasks:
+        command = json.dumps(task.task["payload"]["command"])
+        targets = re.findall(r"--" + option + r"(?:=|\s+)([\w-]+)", command)
+        assert targets, task.label
+        assert set(targets) <= set(catalog), (task.label, targets)
 
 
 if __name__ == "__main__":

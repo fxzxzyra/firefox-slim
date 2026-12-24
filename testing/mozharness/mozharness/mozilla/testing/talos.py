@@ -335,7 +335,6 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
                     self.gecko_profile = True
         self.pagesets_name = None
         self.benchmark_zip = None
-        self.webextensions_zip = None
 
     # We accept some configuration options from the try commit message in the format
     # mozharness: <options>
@@ -472,19 +471,6 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
             )
             self.benchmark_zip_manifest = "jetstream-benchmark.manifest"
             return self.benchmark_zip
-
-    def query_webextensions_zip(self):
-        """Certain suites require external WebExtension sets to be downloaded and
-        extracted.
-        """
-        if self.webextensions_zip:
-            return self.webextensions_zip
-        if self.query_talos_json_config() and self.suite is not None:
-            self.webextensions_zip = self.talos_json_config["suites"][self.suite].get(
-                "webextensions_zip"
-            )
-            self.webextensions_zip_manifest = "webextensions.manifest"
-            return self.webextensions_zip
 
     def get_suite_from_test(self):
         """Retrieve the talos suite name from a given talos test name."""
@@ -632,7 +618,6 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
         src_talos_pageset_multidomain_dest = os.path.join(
             self.talos_path, "talos", "fis"
         )
-        webextension_dest = os.path.join(self.talos_path, "talos", "webextensions")
 
         if self.query_pagesets_name():
             # DAMP only loads pages from the fis/ copy.
@@ -654,13 +639,6 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
                 "name": self.benchmark_zip,
                 "manifest": self.benchmark_zip_manifest,
                 "dest": src_talos_pageset_dest,
-            })
-
-        if self.query_webextensions_zip():
-            tooltool_artifacts.append({
-                "name": self.webextensions_zip,
-                "manifest": self.webextensions_zip_manifest,
-                "dest": webextension_dest,
             })
 
         # now that have the suite name, check if artifact is required, if so download it

@@ -579,11 +579,6 @@ class MochitestServer:
             self._httpdPath = SCRIPT_DIR
         self._httpdPath = os.path.abspath(self._httpdPath)
 
-        self._trainHop = (
-            "browser.newtabpage.trainhopAddonDeployment.version=any"
-            in options.get("extraPrefs", [])
-        )
-
         MochitestServer.instance_count += 1
 
     def start(self):
@@ -597,21 +592,6 @@ class MochitestServer:
         else:
             env["LD_LIBRARY_PATH"] = ":".join([self._xrePath, env["LD_LIBRARY_PATH"]])
 
-        if self._trainHop:
-            env["LD_LIBRARY_PATH"] = ":".join([
-                os.path.join(os.path.dirname(here), "bin"),
-                env["LD_LIBRARY_PATH"],
-            ])
-            # The trainhop bundle ships an m-c libxul.so in tests/bin that gets
-            # loaded by this xpcshell. That libxul would rendez-vous with the
-            # crashhelper from the Beta/Release application directory, but the
-            # two speak incompatible IPC protocols (see bug 2037462), causing
-            # the synchronous startup rendez-vous to hang. The httpd xpcshell
-            # is not the SUT, so suppress its crash-reporter setup -- xpcshell
-            # only enters the OOPInit/SetExceptionHandler block when
-            # MOZ_CRASHREPORTER is set (XPCShellImpl.cpp), so we just unset it.
-            env.pop("MOZ_CRASHREPORTER", None)
-
         # When running with an ASan build, our xpcshell server will also be ASan-enabled,
         # thus consuming too much resources when running together with the browser on
         # the test machines. Try to limit the amount of resources by disabling certain
@@ -622,11 +602,6 @@ class MochitestServer:
         # also be TSan-enabled. Except that in this case, we don't really
         # care about races in xpcshell. So disable TSan for the server.
         env["TSAN_OPTIONS"] = "report_bugs=0"
-
-        # Trainhop runs this xpcshell against a Beta/Release libxul that can
-        # still launch the socket process.
-        # TODO: remove once Release no longer has the socket process (bug 2077172).
-        env["MOZ_DISABLE_SOCKET_PROCESS"] = "1"
 
         if mozinfo.isWin:
             env["PATH"] = env["PATH"] + ";" + str(self._xrePath)
@@ -2337,18 +2312,12 @@ toolbar#nav-bar {
         bin_suffix = mozinfo.info.get("bin_suffix", "")
         certutil = os.path.join(options.utilityPath, "certutil" + bin_suffix)
         pk12util = os.path.join(options.utilityPath, "pk12util" + bin_suffix)
-        toolsEnv = env
-        if (
-            "browser.newtabpage.trainhopAddonDeployment.version=any"
-            in options.extraPrefs
-        ):
-            toolsEnv["LD_LIBRARY_PATH"] = os.path.join(os.path.dirname(here), "bin")
         if mozinfo.info["asan"]:
             # Disable leak checking when running these tools
-            toolsEnv["ASAN_OPTIONS"] = "detect_leaks=0"
+            env["ASAN_OPTIONS"] = "detect_leaks=0"
         if mozinfo.info["tsan"]:
             # Disable race checking when running these tools
-            toolsEnv["TSAN_OPTIONS"] = "report_bugs=0"
+            env["TSAN_OPTIONS"] = "report_bugs=0"
 
         if self.certdbNew:
             # android uses the new DB formats exclusively
@@ -2368,7 +2337,7 @@ toolbar#nav-bar {
                     shutil.copy(os.path.join(install_dir, f), options.utilityPath)
 
         status = call(
-            [certutil, "-N", "-d", certdbPath, "-f", pwfilePath], env=toolsEnv
+            [certutil, "-N", "-d", certdbPath, "-f", pwfilePath], env=env
         )
         if status:
             return status
@@ -2396,7 +2365,7 @@ toolbar#nav-bar {
                         "-t",
                         trustBits,
                     ],
-                    env=toolsEnv,
+                    env=env,
                 )
             elif ext == ".client":
                 call(
@@ -2409,7 +2378,7 @@ toolbar#nav-bar {
                         "-d",
                         certdbPath,
                     ],
-                    env=toolsEnv,
+                    env=env,
                 )
 
         os.unlink(pwfilePath)

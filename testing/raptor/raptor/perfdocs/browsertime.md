@@ -115,8 +115,7 @@ Raptor uses Safari Technology Preview from `/Applications`.
 ## Running Page-load tests with third party WebExtensions
 
 Page-load tests can also be executed on Firefox Desktop with a set of popular
-third party extensions installed (similarly to talos-realworld-webextensions, which runs tp5 tests with a set of third
-party extensions installed).
+third party extensions installed.
 
 Any of the page-load tests can be executed locally with the preselected set of third party extensions installed by just
 adding to the base Raptor command the additional `--conditioned-profile settled-webext` command line option.

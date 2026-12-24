@@ -86,10 +86,6 @@ class FFSetup:
 
         self.env["MOZ_DISABLE_NONLOCAL_CONNECTIONS"] = "1"
 
-        self.env["LD_LIBRARY_PATH"] = os.path.dirname(
-            self.browser_config["browser_path"]
-        )
-
     def _init_profile(self):
         extensions = self.browser_config["extensions"][:]
         if self.test_config.get("extensions"):
@@ -152,36 +148,15 @@ class FFSetup:
                 preferences[name] = value
         profile.set_preferences(preferences)
 
-        # installing addons
+        webextension = self.test_config.get("webextensions")
+        if isinstance(webextension, str):
+            filename = utils.interpolate(webextension)
+            if filename.endswith(".xpi") and os.path.exists(filename):
+                extensions.append(filename)
+
         LOG.info("Installing Add-ons:")
         LOG.info(extensions)
         profile.addons.install(extensions)
-
-        # installing webextensions
-        webextensions_to_install = []
-        webextensions_folder = self.test_config.get("webextensions_folder", None)
-        if isinstance(webextensions_folder, str):
-            folder = utils.interpolate(webextensions_folder)
-            for file in os.listdir(folder):
-                if file.endswith(".xpi"):
-                    webextensions_to_install.append(os.path.join(folder, file))
-
-        webextensions = self.test_config.get("webextensions", None)
-        if isinstance(webextensions, str):
-            webextensions_to_install.append(webextensions)
-
-        if webextensions_to_install is not None:
-            LOG.info("Installing Webextensions:")
-            for webext in webextensions_to_install:
-                filename = utils.interpolate(webext)
-                if mozinfo.os == "win":
-                    filename = filename.replace("/", "\\")
-                if not filename.endswith(".xpi"):
-                    continue
-                if not os.path.exists(filename):
-                    continue
-                LOG.info(filename)
-                profile.addons.install(filename)
 
     def _run_profile(self):
         runner_cls = mozrunner.runners.get(

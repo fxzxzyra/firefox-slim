@@ -9,7 +9,6 @@ kind-dependencies:
     - build
     - fetch
     - toolchain
-    - build-extensions
 
 transforms:
     - gecko_taskgraph.transforms.test:transforms
@@ -242,28 +241,10 @@ tasks:
             - standalone
             - vertical-tabs
             - inc-origin-init
-            - trainhop-beta
-            - trainhop-release
             - urlbar-ipc
             - webrender-sw+urlbar-ipc
         run-on-projects:
             by-variant:
-                trainhop-beta:
-                    by-test-platform:
-                        .*-wayland.*: []
-                        .*-32.*: []
-                        linux2404-64(-shippable)?/opt: ['trunk']
-                        macosx1500-aarch64(-shippable)?/opt: ['trunk']
-                        windows11-64-25h2(-shippable)?/opt: ['trunk']
-                        default: []
-                trainhop-release:
-                    by-test-platform:
-                        .*-wayland.*: []
-                        .*-32.*: []
-                        linux2404-64(-shippable)?/opt: ['trunk']
-                        macosx1500-aarch64(-shippable)?/opt: ['trunk']
-                        windows11-64-25h2(-shippable)?/opt: ['trunk']
-                        default: []
                 webrender-sw:
                     by-test-platform:
                         linux.*64/debug: ['all']
@@ -321,19 +302,13 @@ tasks:
                         default: built-projects
         tier:
             by-variant:
-                trainhop-beta: 2
-                trainhop-release: 2
                 webrender-sw:
                     by-test-platform:
                         linux.*64-asan/opt: 1
                         linux.*64(-shippable)?/.*: 1
                         default: default
                 default: default
-        chunks:
-            by-variant:
-                trainhop-release: 1
-                trainhop-beta: 1
-                default: dynamic
+        chunks: dynamic
         default-chunks:
             by-variant:
                 standalone:

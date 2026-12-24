@@ -24,7 +24,6 @@ ALL_HARNESSES = [
     "jsreftest",
     "perftests",
     "fuzztest",
-    "trainhop",
 ]
 
 PACKAGE_SPECIFIED_HARNESSES = [
@@ -41,23 +40,12 @@ PACKAGE_SPECIFIED_HARNESSES = [
     "jsreftest",
     "perftests",
     "fuzztest",
-    "trainhop",
 ]
 
 # These packages are not present for every build configuration.
 OPTIONAL_PACKAGES = [
     "gtest",
 ]
-
-# Harnesses that load the train-hop NSS/libxul bundle at runtime
-# (see testing/mochitest/runtests.py for the consumer). Other harnesses
-# must not pull this in: on macOS aarch64 the trainhop archive contains
-# x86_64-only dylibs that overwrite the universal libnss3.dylib from
-# target.jsshell.zip and break jit-test (bug 1986386).
-HARNESSES_NEEDING_TRAINHOP = {
-    "mochitest",
-    "trainhop",
-}
 
 
 def parse_args():
@@ -118,7 +106,6 @@ def generate_package_data(args):
     harness_requirements = dict([(k, [tests_common]) for k in ALL_HARNESSES])
 
     condprof = args.condprof
-    trainhop = args.trainhop
 
     if args.jittest:
         harness_requirements["jittest"].append(jsshell)
@@ -136,8 +123,6 @@ def generate_package_data(args):
         harness_requirements[harness].append(pkg_name)
         if condprof:
             harness_requirements[harness].append(condprof)
-        if harness in HARNESSES_NEEDING_TRAINHOP and trainhop:
-            harness_requirements[harness].append(trainhop)
     return harness_requirements
 
 

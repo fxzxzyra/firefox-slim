@@ -101,26 +101,6 @@ mozilla-unified rwood$ kill 5439
 
 Now when you run Raptor again, the mitmproxy server will be able to start.
 
-### Manual Debugging on Firefox Android
-
-Be sure to read the above section first on how to debug the Raptor web extension when running on Firefox Desktop.
-
-When running Raptor tests on Firefox on Android (i.e. geckoview), to see the console.log() output from the Raptor web extension, do the following:
-
-1. With your android device all set up and connected to USB, invoke the Raptor test normally via `./mach raptor`
-2. Start up a local copy of the Firefox Nightly Desktop browser
-3. In Firefox Desktop choose "Tools => Web Developer => WebIDE"
-4. In the Firefox WebIDE dialog that appears, look under "USB Devices" listed on the top right. If your device is not there, there may be a link to install remote device tools - if that link appears click it and let that install.
-5. Under "USB Devices" on the top right your android device should be listed (i.e. "Firefox Custom on Android") - click on your device.
-6. The debugger opens. On the left side click on "Main Process", and click the "console" tab below - and the Raptor runner output should appear there.
-7. On the left side under "Tabs" you'll also see an option for the active tab/page; select that and the Raptor content console.log() output should be included there.
-
-Also note: When debugging Raptor on Android, the 'adb logcat' is very useful. More specifically for 'geckoview', the output (including for Raptor) is prefixed with "GeckoConsole" - so this command is very handy:
-
-```
-adb logcat | grep GeckoConsole
-```
-
 ### Manual Debugging on Google Chrome
 
 Same as on Firefox desktop above, but use the Google Chrome console: View ==> Developer ==> Developer Tools.

@@ -420,7 +420,7 @@ dom-workers-storage:
         - testing/web-platform/tests/workers/
     test_paths: *dom-workers-storage-paths
     query: &dom-storage-query
-        - "!shippable !gpu !msix !trainhop !no-nv !uipc !-vt !canvas !webrtc !webgpu !webcodecs !eme"
+        - "!shippable !gpu !msix !no-nv !uipc !-vt !canvas !webrtc !webgpu !webcodecs !eme"
 
 dom-storage:
     selector: fuzzy
