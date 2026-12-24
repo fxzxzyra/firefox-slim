@@ -20,8 +20,6 @@ namespace mozilla::gfx {
 class gfxVarReceiver;
 class MOZ_STACK_CLASS gfxVarsCollectUpdates;
 
-#define GFX_VARS_LIST_ANDROID(_)
-
 // Generator for graphics vars.
 #define GFX_VARS_LIST(_)                                           \
   /* C++ Name,                  Data Type,        Default Value */ \
@@ -103,7 +101,6 @@ class MOZ_STACK_CLASS gfxVarsCollectUpdates;
   _(AdapterDeviceID, nsCString, nsCString())                       \
   _(AdapterDriverVersion, nsCString, nsCString())                  \
   _(CanUseVulkanHardwareVideoDecoding, bool, false)                \
-  GFX_VARS_LIST_ANDROID(_)                                         \
 /* Add new entries above this line. */
 
 // Some graphics settings are computed on the UI process and must be
@@ -265,7 +262,6 @@ class gfxVars final {
 };
 
 #undef GFX_VARS_LIST
-#undef GFX_VARS_LIST_ANDROID
 
 // Helper class that batches changes to gfxVars into a single update to minimize
 // churn for receivers. This is particularly useful for the media processes

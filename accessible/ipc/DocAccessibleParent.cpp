@@ -28,11 +28,6 @@
 #include "xpcAccEvents.h"
 #include "xpcAccessibleDocument.h"
 
-
-#  define ACQUIRE_ANDROID_LOCK \
-    do {                       \
-    } while (0);
-
 namespace mozilla {
 
 namespace a11y {
@@ -123,8 +118,6 @@ mozilla::ipc::IPCResult DocAccessibleParent::ProcessShowEvent(
   PerfStats::AutoMetricRecording<PerfStats::Metric::A11Y_ProcessShowEvent>
       autoRecording;
   // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
-
-  ACQUIRE_ANDROID_LOCK
 
   MOZ_ASSERT(CheckDocTree());
 
@@ -426,7 +419,6 @@ mozilla::ipc::IPCResult DocAccessibleParent::ProcessHideEvent(
   PerfStats::AutoMetricRecording<PerfStats::Metric::A11Y_ProcessHideEvent>
       autoRecording;
   // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
-  ACQUIRE_ANDROID_LOCK
 
   MOZ_ASSERT(CheckDocTree());
 
@@ -493,7 +485,6 @@ mozilla::ipc::IPCResult DocAccessibleParent::ProcessHideEvent(
 
 mozilla::ipc::IPCResult DocAccessibleParent::RecvEvent(
     const uint64_t& aID, const uint32_t& aEventType) {
-  ACQUIRE_ANDROID_LOCK
   if (mShutdown) {
     return IPC_OK();
   }
@@ -548,7 +539,6 @@ void DocAccessibleParent::FireEvent(RemoteAccessible* aAcc,
 
 mozilla::ipc::IPCResult DocAccessibleParent::RecvStateChangeEvent(
     const uint64_t& aID, const uint64_t& aState, const bool& aEnabled) {
-  ACQUIRE_ANDROID_LOCK
   if (mShutdown) {
     return IPC_OK();
   }
@@ -589,7 +579,6 @@ mozilla::ipc::IPCResult DocAccessibleParent::RecvCaretMoveEvent(
     const int32_t& aOffset, const bool& aIsSelectionCollapsed,
     const bool& aIsAtEndOfLine, const int32_t& aGranularity,
     const bool& aFromUser, const bool& aSuppressEvent) {
-  ACQUIRE_ANDROID_LOCK
   if (mShutdown) {
     return IPC_OK();
   }
@@ -644,8 +633,6 @@ mozilla::ipc::IPCResult DocAccessibleParent::RecvCaretMoveEvent(
 mozilla::ipc::IPCResult DocAccessibleParent::ProcessTextChangeEvent(
     const uint64_t& aID, const nsAString& aStr, const int32_t& aStart,
     const uint32_t& aLen, const bool& aIsInsert, const bool& aFromUser) {
-  ACQUIRE_ANDROID_LOCK
-
   RemoteAccessible* target = GetAccessible(aID);
   if (!target) {
     NS_ERROR("text change event target is unknown!");
@@ -672,8 +659,6 @@ mozilla::ipc::IPCResult DocAccessibleParent::ProcessTextChangeEvent(
 
 mozilla::ipc::IPCResult DocAccessibleParent::RecvMutationEvents(
     nsTArray<MutationEventData>&& aData) {
-  // We do not use ACQUIRE_ANDROID_LOCK here since we call functions that do
-  // that for us. The lock is not re-entrant.
   mozilla::ipc::IPCResult result = IPC_OK();
   if (mShutdown) {
     return result;
@@ -724,7 +709,6 @@ mozilla::ipc::IPCResult DocAccessibleParent::RecvMutationEvents(
 }
 
 mozilla::ipc::IPCResult DocAccessibleParent::RecvRequestAckMutationEvents() {
-  ACQUIRE_ANDROID_LOCK
   if (!mShutdown) {
     if (!mIsInitialTreeDone) {
       // This is the first request for an ACK, which means we now have the
@@ -745,7 +729,6 @@ mozilla::ipc::IPCResult DocAccessibleParent::RecvRequestAckMutationEvents() {
 
 mozilla::ipc::IPCResult DocAccessibleParent::RecvSelectionEvent(
     const uint64_t& aID, const uint64_t& aWidgetID, const uint32_t& aType) {
-  ACQUIRE_ANDROID_LOCK
   if (mShutdown) {
     return IPC_OK();
   }
@@ -778,7 +761,6 @@ mozilla::ipc::IPCResult DocAccessibleParent::RecvScrollingEvent(
     const uint64_t& aID, const uint64_t& aType, const uint32_t& aScrollX,
     const uint32_t& aScrollY, const uint32_t& aMaxScrollX,
     const uint32_t& aMaxScrollY) {
-  ACQUIRE_ANDROID_LOCK
   if (mShutdown) {
     return IPC_OK();
   }
@@ -819,7 +801,6 @@ mozilla::ipc::IPCResult DocAccessibleParent::RecvCache(
       autoRecording;
   // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
 
-  ACQUIRE_ANDROID_LOCK
   if (mShutdown) {
     return IPC_OK();
   }
@@ -846,7 +827,6 @@ mozilla::ipc::IPCResult DocAccessibleParent::RecvCache(
 
 mozilla::ipc::IPCResult DocAccessibleParent::RecvSelectedAccessiblesChanged(
     nsTArray<uint64_t>&& aSelectedIDs, nsTArray<uint64_t>&& aUnselectedIDs) {
-  ACQUIRE_ANDROID_LOCK
   if (mShutdown) {
     return IPC_OK();
   }
@@ -890,7 +870,6 @@ mozilla::ipc::IPCResult DocAccessibleParent::RecvAccessiblesWillMove(
 mozilla::ipc::IPCResult DocAccessibleParent::RecvAnnouncementEvent(
     const uint64_t& aID, const nsAString& aAnnouncement,
     const uint16_t& aPriority) {
-  ACQUIRE_ANDROID_LOCK
   if (mShutdown) {
     return IPC_OK();
   }
@@ -919,7 +898,6 @@ mozilla::ipc::IPCResult DocAccessibleParent::RecvAnnouncementEvent(
 
 mozilla::ipc::IPCResult DocAccessibleParent::RecvTextSelectionChangeEvent(
     const uint64_t& aID, nsTArray<TextRangeData>&& aSelection) {
-  ACQUIRE_ANDROID_LOCK
   if (mShutdown) {
     return IPC_OK();
   }
@@ -952,7 +930,6 @@ mozilla::ipc::IPCResult DocAccessibleParent::RecvTextSelectionChangeEvent(
 
 mozilla::ipc::IPCResult DocAccessibleParent::RecvRoleChangedEvent(
     const uint8_t& aRoleMapEntryIndex) {
-  ACQUIRE_ANDROID_LOCK
   if (mShutdown) {
     return IPC_OK();
   }
@@ -973,7 +950,6 @@ mozilla::ipc::IPCResult DocAccessibleParent::RecvRoleChangedEvent(
 
 mozilla::ipc::IPCResult DocAccessibleParent::RecvBindChildDoc(
     NotNull<PDocAccessibleParent*> aChildDoc, const uint64_t& aID) {
-  ACQUIRE_ANDROID_LOCK
   // One document should never directly be the child of another.
   // We should always have at least an outer doc accessible in between.
   MOZ_ASSERT(aID);
@@ -1092,7 +1068,6 @@ ipc::IPCResult DocAccessibleParent::AddChildDoc(
 }
 
 mozilla::ipc::IPCResult DocAccessibleParent::RecvShutdown() {
-  ACQUIRE_ANDROID_LOCK
   Destroy();
 
   auto* mgr = Manager();
@@ -1207,10 +1182,8 @@ void DocAccessibleParent::Destroy() {
 void DocAccessibleParent::ActorDestroy(ActorDestroyReason /*aWhy*/) {
   MOZ_ASSERT(CheckDocTree());
   if (!mShutdown) {
-    ACQUIRE_ANDROID_LOCK
     Destroy();
   } else if (RemoteParent()) {
-    ACQUIRE_ANDROID_LOCK
     Unbind();
   }
 }
@@ -1247,7 +1220,6 @@ xpcAccessibleGeneric* DocAccessibleParent::GetXPCAccessible(
 
 mozilla::ipc::IPCResult DocAccessibleParent::RecvFocusEvent(
     const uint64_t& aID, const LayoutDeviceIntRect& aCaretRect) {
-  ACQUIRE_ANDROID_LOCK
   if (mShutdown) {
     return IPC_OK();
   }

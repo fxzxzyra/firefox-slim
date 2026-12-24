@@ -682,10 +682,7 @@ class GLContext : public GenericAtomicRefCounted, public SupportsWeakPtr {
 #  endif
 #endif
 
-#define ANDROID_ONLY_PROFILER_LABEL
-
 #define BEFORE_GL_CALL                               \
-  ANDROID_ONLY_PROFILER_LABEL                        \
   if (MOZ_LIKELY(BeforeGLCall(MOZ_FUNCTION_NAME))) { \
     do {                                             \
   } while (0)

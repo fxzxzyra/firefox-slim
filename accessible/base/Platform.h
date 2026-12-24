@@ -48,12 +48,9 @@ void MaybeStartForceEnabled(bool aAsync = false);
  * XXX: this function and the next defined in ApplicationAccessibleWrap.cpp
  */
 void PreInit();
-#endif
 
-#if defined(MOZ_ACCESSIBILITY_ATK) || defined(XP_DARWIN)
 /**
  * Is platform accessibility enabled.
- * Only used on Linux, MacOS and iOS for now.
  */
 bool ShouldA11yBeEnabled();
 #endif

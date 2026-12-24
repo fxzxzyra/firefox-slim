@@ -224,23 +224,14 @@ nsresult Omnijar::GetURIString(Type aType, nsACString& aResult) {
   return NS_OK;
 }
 
-#  define ANDROID_DIAGNOSTIC_CRASH_OR_EXIT(_msg)
-
 void Omnijar::ChildProcessInit(int& aArgc, char** aArgv) {
   nsCOMPtr<nsIFile> greOmni, appOmni;
 
-  // Android builds are always packaged, so if we can't find anything for
-  // greOmni, then this content process is useless, so kill it immediately.
-  // On release, we do this via QuickExit() because the crash volume is so
-  // high. See bug 1915788.
   if (auto greOmniStr = geckoargs::sGREOmni.Get(aArgc, aArgv)) {
     if (NS_WARN_IF(NS_FAILED(
             XRE_GetFileFromPath(*greOmniStr, getter_AddRefs(greOmni))))) {
-      ANDROID_DIAGNOSTIC_CRASH_OR_EXIT("XRE_GetFileFromPath failed");
       greOmni = nullptr;
     }
-  } else {
-    ANDROID_DIAGNOSTIC_CRASH_OR_EXIT("sGREOmni.Get failed");
   }
   if (auto appOmniStr = geckoargs::sAppOmni.Get(aArgc, aArgv)) {
     if (NS_WARN_IF(NS_FAILED(
@@ -264,7 +255,5 @@ void Omnijar::ChildProcessInit(int& aArgc, char** aArgv) {
     MOZ_ASSERT(!appOmni);
   }
 }
-
-#undef ANDROID_DIAGNOSTIC_CRASH_OR_EXIT
 
 } /* namespace mozilla */

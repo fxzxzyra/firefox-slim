@@ -22,10 +22,6 @@
 #include "mozilla/gtest/WaitFor.h"
 #include "mozilla/media/MediaUtils.h"  // For media::Await
 
-#  define SKIP_IF_ANDROID_SW() \
-    do {                       \
-    } while (0)
-
 #define RUN_IF_SUPPORTED(codecType, test)         \
   do {                                            \
     RefPtr<PEMFactory> f(new PEMFactory());       \
@@ -58,9 +54,7 @@ static gfx::IntSize kImageSize(640, 480);
 static gfx::IntSize kImageSize4K(3840, 2160);
 // The resolution Gecko computes as the H264 Annex A Table A-1 macroblock-cap
 // for level 5 (mbs=589824, fs=22080) at a 12800x7200-ish source aspect
-// ratio; see bug 2064678. Exceeds Android's real per-frame macroblock
-// budget (see H264EncodesLevel5CapAnnexBRealtime below), independent of the
-// declared level.
+// ratio; see bug 2064678.
 static gfx::IntSize kImageSizeLevel5Cap(3160, 1776);
 // Set codec to avc1.42001E - Base profile, constraint 0, level 30.
 MOZ_RUNINIT const H264Specific kH264SpecificAnnexB(H264_PROFILE_BASE,
@@ -453,8 +447,7 @@ TEST_F(MediaDataEncoderTest, H264Inits) {
 
 static void H264EncodesTest(Usage aUsage,
                             const EncoderConfig::CodecSpecific& aSpecific,
-                            MediaDataEncoderTest::FrameSource& aFrameSource,
-                            bool aToleratesInitFailureOnAndroid = false) {
+                            MediaDataEncoderTest::FrameSource& aFrameSource) {
   ASSERT_TRUE(aSpecific.is<H264Specific>());
   ASSERT_TRUE(aSpecific.as<H264Specific>().mFormat ==
                   H264BitStreamFormat::ANNEXB ||
@@ -513,31 +506,21 @@ TEST_F(MediaDataEncoderTest, H264EncodesAVCCRealtime) {
 }
 
 TEST_F(MediaDataEncoderTest, H264Encodes4KAnnexBRecord) {
-  SKIP_IF_ANDROID_SW();  // Android SW can't encode 4K.
   H264EncodesTest(Usage::Record, AsVariant(kH264SpecificAnnexB), mData4K);
 }
 
 TEST_F(MediaDataEncoderTest, H264Encodes4KAnnexBRealtime) {
-  SKIP_IF_ANDROID_SW();  // Android SW can't encode 4K.
   H264EncodesTest(Usage::Realtime, AsVariant(kH264SpecificAnnexB), mData4K);
 }
 
 TEST_F(MediaDataEncoderTest, H264Encodes4KAVCCRecord) {
-  SKIP_IF_ANDROID_SW();  // Android SW can't encode 4K.
   H264EncodesTest(Usage::Record, AsVariant(kH264SpecificAVCC), mData4K);
 }
 
 TEST_F(MediaDataEncoderTest, H264Encodes4KAVCCRealtime) {
-  SKIP_IF_ANDROID_SW();  // Android SW can't encode 4K.
   H264EncodesTest(Usage::Realtime, AsVariant(kH264SpecificAVCC), mData4K);
 }
 
-// This resolution is well within what H264 level 5 permits, but exceeds the
-// real per-frame macroblock budget Android's encoders actually have
-// (roughly level 4-equivalent, independent of the declared level) -- see
-// bug 2064678. Tolerate a graceful init failure there, but nowhere else:
-// on every other platform this resolution is expected to encode fine.
-//
 // NB: kH264SpecificAnnexB declares level 3, whose macroblock budget is far
 // too small for this resolution -- this deliberately mismatches declared
 // level vs. actual resolution, to check whether that mismatch itself (as
@@ -545,15 +528,13 @@ TEST_F(MediaDataEncoderTest, H264Encodes4KAVCCRealtime) {
 // against H264EncodesLevel5CapMatchedLevelAnnexBRealtime below.
 TEST_F(MediaDataEncoderTest, H264EncodesLevel5CapAnnexBRealtime) {
   H264EncodesTest(Usage::Realtime, AsVariant(kH264SpecificAnnexB),
-                  mDataLevel5Cap, /* aToleratesInitFailureOnAndroid */ true);
+                  mDataLevel5Cap);
 }
 
-// Same resolution as above, but with a level that actually matches it. Fails
-// the same way on Android, for the same reason: the declared level was never
-// the limiting factor, the platform's real macroblock budget is.
+// Same resolution as above, but with a level that actually matches it.
 TEST_F(MediaDataEncoderTest, H264EncodesLevel5CapMatchedLevelAnnexBRealtime) {
   H264EncodesTest(Usage::Realtime, AsVariant(kH264SpecificLevel5AnnexB),
-                  mDataLevel5Cap, /* aToleratesInitFailureOnAndroid */ true);
+                  mDataLevel5Cap);
 }
 
 static void H264EncodeBatchTest(
@@ -604,22 +585,18 @@ TEST_F(MediaDataEncoderTest, H264EncodeBatchAVCCRealtime) {
 }
 
 TEST_F(MediaDataEncoderTest, H264EncodeBatch4KAnnexBRecord) {
-  SKIP_IF_ANDROID_SW();  // Android SW can't encode 4K.
   H264EncodeBatchTest(Usage::Record, AsVariant(kH264SpecificAnnexB), mData4K);
 }
 
 TEST_F(MediaDataEncoderTest, H264EncodeBatch4KAnnexBRealtime) {
-  SKIP_IF_ANDROID_SW();  // Android SW can't encode 4K.
   H264EncodeBatchTest(Usage::Realtime, AsVariant(kH264SpecificAnnexB), mData4K);
 }
 
 TEST_F(MediaDataEncoderTest, H264EncodeBatch4KAVCCRecord) {
-  SKIP_IF_ANDROID_SW();  // Android SW can't encode 4K.
   H264EncodeBatchTest(Usage::Record, AsVariant(kH264SpecificAVCC), mData4K);
 }
 
 TEST_F(MediaDataEncoderTest, H264EncodeBatch4KAVCCRealtime) {
-  SKIP_IF_ANDROID_SW();  // Android SW can't encode 4K.
   H264EncodeBatchTest(Usage::Realtime, AsVariant(kH264SpecificAVCC), mData4K);
 }
 
@@ -787,8 +764,6 @@ TEST_F(MediaDataEncoderTest, H264AVCC) {
   });
 }
 
-
-// For Android HW encoder only.
 
 #if !(defined(MOZ_WIDGET_GTK) && defined(__i386__))
 static already_AddRefed<MediaDataEncoder> CreateVP8Encoder(
