@@ -677,8 +677,8 @@ def compose_cargo_build_edge_argv(
     if cmd.kind in ("library", "host-library"):
         argv.append("--lib")
 
-    if cmd.kind == "library" and cmd.cargo_crate_type:
-        argv += ["--crate-type", cmd.cargo_crate_type]
+    if cmd.kind == "library":
+        argv += ["--crate-type", cmd.cargo_crate_type or "staticlib"]
 
     argv.extend(_target_args(cmd, substs))
     argv.extend(_features_arg(cmd))

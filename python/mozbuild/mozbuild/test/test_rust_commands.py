@@ -393,6 +393,29 @@ class TestComposeArgv(unittest.TestCase):
         self.assertEqual(argv[1:4], ["rustc", "--timings", "--keep-going"])
         self.assertLess(argv.index("-j1"), argv.index("--"))
 
+    def test_target_library_selects_static_output_with_lto(self):
+        for name in (
+            "gkrust-uniffi-components",
+            "uniffi-bindgen-gecko-js-test-fixtures",
+        ):
+            with self.subTest(package=name):
+                cmd = _cmd(names=(name,))
+                substs = _substs(RUST_LTO_ELIGIBLE="1")
+                argv = _argv(cmd, substs)
+                self.assertEqual(argv[argv.index("--crate-type") + 1], "staticlib")
+                self.assertLess(argv.index("--crate-type"), argv.index("--"))
+                self.assertIn("-Clto", argv[argv.index("--") + 1 :])
+                self.assertNotIn("--crate-type", shell_split(_rustflags(cmd, substs)))
+
+    def test_static_output_selection_does_not_reach_other_build_kinds(self):
+        for kind in ("program", "host-program", "host-library", "test"):
+            with self.subTest(kind=kind):
+                argv = _argv(
+                    _cmd(kind=kind, names=("thing",)),
+                    _substs(MOZ_CARGO_HOST_TARGET_ARGS=TARGET_ARGS),
+                )
+                self.assertNotIn("--crate-type", argv)
+
     def test_custom_profile_library_gets_its_crate_type(self):
         argv = _argv(
             _cmd(cargo_profile_suffix="megazord", cargo_crate_type="staticlib"),
