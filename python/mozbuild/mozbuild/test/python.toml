@@ -165,6 +165,8 @@ subsuite = "mozbuild"
 
 ["test_telemetry_settings.py"]
 
+["test_uniffi_commands.py"]
+
 ["test_util.py"]
 
 ["test_toolchains.py"]

@@ -4,6 +4,7 @@
 
 import argparse
 import logging
+import os
 import subprocess
 import sys
 from collections import namedtuple
@@ -23,6 +24,8 @@ UniffiTargets = namedtuple(
     "UniffiTargets",
     [
         "binary_path",
+        "cargo_path",
+        "rustc_path",
         "library_path",
         "fixtures_library_path",
     ],
@@ -76,8 +79,31 @@ def build_uniffi_targets(command_context):
 
     return UniffiTargets(
         binary_path=binary_path,
+        cargo_path=substs["CARGO"],
+        rustc_path=substs["RUSTC"],
         library_path=library_path,
         fixtures_library_path=fixtures_library_path,
+    )
+
+
+def run_uniffi_bindgen(command_context, targets, args):
+    env = dict(
+        os.environ,
+        CARGO=targets.cargo_path,
+        RUSTC=targets.rustc_path,
+        CARGO_HOME=mozpath.join(command_context.topobjdir, ".cargo"),
+    )
+    subprocess.check_call(
+        [
+            targets.binary_path,
+            "--library-path",
+            targets.library_path,
+            "--fixtures-library-path",
+            targets.fixtures_library_path,
+        ]
+        + args,
+        cwd=command_context.topsrcdir,
+        env=env,
     )
 
 
@@ -100,23 +126,21 @@ def uniffi(command_context, *runargs, **lintargs):
 def generate_command(command_context):
     uniffi_targets = build_uniffi_targets(command_context)
 
-    cmdline = [
-        uniffi_targets.binary_path,
-        "--library-path",
-        uniffi_targets.library_path,
-        "--fixtures-library-path",
-        uniffi_targets.fixtures_library_path,
-        "generate",
-        "--js-dir",
-        JS_DIR,
-        "--fixture-js-dir",
-        FIXTURE_JS_DIR,
-        "--cpp-path",
-        CPP_PATH,
-        "--docs-path",
-        DOCS_PATH,
-    ]
-    subprocess.check_call(cmdline, cwd=command_context.topsrcdir)
+    run_uniffi_bindgen(
+        command_context,
+        uniffi_targets,
+        [
+            "generate",
+            "--js-dir",
+            JS_DIR,
+            "--fixture-js-dir",
+            FIXTURE_JS_DIR,
+            "--cpp-path",
+            CPP_PATH,
+            "--docs-path",
+            DOCS_PATH,
+        ],
+    )
 
     command_context.log(
         logging.INFO,
@@ -137,13 +161,5 @@ def generate_command(command_context):
 def pipeline_command(command_context, args):
     uniffi_targets = build_uniffi_targets(command_context)
 
-    cmdline = [
-        uniffi_targets.binary_path,
-        "--library-path",
-        uniffi_targets.library_path,
-        "--fixtures-library-path",
-        uniffi_targets.fixtures_library_path,
-        "pipeline",
-    ] + args
-    subprocess.check_call(cmdline, cwd=command_context.topsrcdir)
+    run_uniffi_bindgen(command_context, uniffi_targets, ["pipeline"] + args)
     return 0

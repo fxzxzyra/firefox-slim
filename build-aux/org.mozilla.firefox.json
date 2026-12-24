@@ -61,7 +61,7 @@
       ],
       "test-commands": [
         "./mach python --virtualenv build -m unittest discover -s python/mozversioncontrol/test -p test_file_commands.py",
-        "./mach python --virtualenv build -m unittest mozbuild.test.test_base mozbuild.test.test_mozconfig mach.test.test_process",
+        "./mach python --virtualenv build -m unittest mozbuild.test.test_base mozbuild.test.test_mozconfig mozbuild.test.test_uniffi_commands mach.test.test_process",
         "./mach python --virtualenv build -m unittest discover -s toolkit/components/telemetry/tests/python -p test_mirrors.py",
         "python3 -m unittest discover -s python/mozbuild/mozbuild/test -p test_appservices_rust_runner.py",
         "python3 -m unittest discover -s js/src/devtools/automation -p test_autospider.py",
