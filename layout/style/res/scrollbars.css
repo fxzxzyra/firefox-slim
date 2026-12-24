@@ -76,10 +76,6 @@ resizer {
   width: 15px;
   height: 15px;
 
-  @media (-moz-platform: android) {
-    pointer-events: none;
-  }
-
   &[dir="left"],
   &[dir="bottom"][flip],
   &[dir="bottomleft"] {
@@ -129,10 +125,6 @@ scrollbar {
 
   @media -moz-pref("layout.testing.scrollbars.always-hidden") {
     opacity: 0 !important;
-  }
-
-  @media (-moz-platform: android) {
-    pointer-events: none;
   }
 
   @media (-moz-overlay-scrollbars) {

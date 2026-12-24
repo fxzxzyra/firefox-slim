@@ -308,13 +308,6 @@ toolbox {
   flex-direction: column;
 }
 
-@media (-moz-platform: macos) {
-  toolbar[type="menubar"] {
-    min-height: 0 !important;
-    border: 0 !important;
-  }
-}
-
 toolbarspring {
   flex: 1000 1000;
 }
@@ -362,13 +355,12 @@ tooltip {
   background-color: InfoBackground;
   color: InfoText;
   font: message-box;
-  padding: 2px 3px;
   max-width: 40em;
   overflow: clip;
   pointer-events: none;
 
   /**
-   * Enforce wrapping and some per-platform styles in the UA sheet so these
+   * Enforce wrapping and native tooltip metrics in the UA sheet so these
    * rules apply in native anonymous content tooltips which lack author styles.
    */
 
@@ -378,30 +370,11 @@ tooltip {
      * See Bug 630864. */
     min-width: 1px;
   }
-
-  @media (-moz-platform: linux) {
-    padding: 6px 10px; /* Matches Adwaita. */
-    line-height: 1.4; /* For Noto Sans; note that 1.2 may clip descenders. */
-    border: 0.5px solid color-mix(in srgb, currentColor 60%, transparent);
-    @media (-moz-gtk-csd-transparency-available) {
-      border-radius: env(-moz-gtk-csd-tooltip-radius);
-    }
-  }
-  @media (-moz-platform: macos) {
-    padding: 2px 6px; /* Matches native metrics. */
-  }
-  @media (-moz-platform: windows) {
-    appearance: none;
-    border: 1px solid;
-
-    /* TODO(emilio): Probably make InfoText/InfoBackground do the right thing and
-     * remove this? */
-    @media not (prefers-contrast) {
-      background-color: light-dark(#f9f9fb, #2b2a33);
-      color: light-dark(black, white);
-      border-color: light-dark(#67676c, #f9f9fb);
-      border-radius: 4px;
-    }
+  padding: 6px 10px; /* Matches Adwaita. */
+  line-height: 1.4; /* For Noto Sans; note that 1.2 may clip descenders. */
+  border: 0.5px solid color-mix(in srgb, currentColor 60%, transparent);
+  @media (-moz-gtk-csd-transparency-available) {
+    border-radius: env(-moz-gtk-csd-tooltip-radius);
   }
 }
 

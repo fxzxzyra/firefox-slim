@@ -20,11 +20,7 @@ def main(argv):
     parser.add_argument("output_json", help="Output JSON file")
     parser.add_argument("buildhub_json", help="Output buildhub JSON file")
     parser.add_argument("output_txt", help="Output text file")
-    parser.add_argument(
-        "--no-download", action="store_true", help="Do not include download information"
-    )
     parser.add_argument("--package", help="Path to application package file")
-    parser.add_argument("--installer", help="Path to application installer file")
     args = parser.parse_args(argv)
     pkg_platform = buildconfig.substs["MOZ_PKG_PLATFORM"]
     mozinfo.find_and_update_from_json()
@@ -98,12 +94,7 @@ def main(argv):
             },
         }
 
-        if args.no_download:
-            package = None
-        elif args.installer and os.path.exists(args.installer):
-            package = args.installer
-        else:
-            package = args.package
+        package = args.package
         if package:
             st = os.stat(package)
             mtime = datetime.datetime.fromtimestamp(st.st_mtime)

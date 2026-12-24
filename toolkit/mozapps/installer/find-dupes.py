@@ -19,29 +19,12 @@ package format.
 """
 
 
-def normalize_osx_path(p):
-    """
-    Strips the first 3 elements of an OSX app path
-
-    >>> normalize_osx_path("Nightly.app/foo/bar/baz")
-    'baz'
-    """
-    bits = p.split("/")
-    if len(bits) > 3 and bits[0].endswith(".app"):
-        return "/".join(bits[3:])
-    return p
-
-
 def is_l10n_file(path):
     return (
         "/locale/" in path
         or "/localization/" in path
         or path.startswith("localization/")
     )
-
-
-def normalize_path(p):
-    return normalize_osx_path(p)
 
 
 class AllowedDupes:
@@ -97,9 +80,7 @@ def find_dupes(source, allowed_dupes, bail=True):
             num_dupes += 1
 
             for p in paths:
-                if not is_l10n_file(p) and not allowed_dupes.is_allowed(
-                    normalize_path(p)
-                ):
+                if not is_l10n_file(p) and not allowed_dupes.is_allowed(p):
                     unexpected_dupes.append(p)
 
     if num_dupes:

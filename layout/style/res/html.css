@@ -957,14 +957,9 @@ rt {
   text-emphasis: none;
   text-indent: 0;
 }
-@media not (-moz-platform: windows) {
-  rtc,
-  rt {
-    /* The widely-used Windows font Meiryo doesn't work fine with this
-    * setting, so disable this on Windows. We should re-enable it once
-    * Microsoft fixes this issue. See bug 1164279. */
-    font-variant-east-asian: ruby;
-  }
+rtc,
+rt {
+  font-variant-east-asian: ruby;
 }
 rtc:lang(zh),
 rt:lang(zh) {

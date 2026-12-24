@@ -2,8 +2,6 @@
 head = "head.js"
 firefox-appdir = "browser"
 support-files = [
-  "propertyLists/bug710259_propertyListBinary.plist",
-  "propertyLists/bug710259_propertyListXML.plist",
   "chromeappsstore.sqlite",
   "corrupt.sqlite",
   "zips/dummy_gmp.zip",
@@ -133,11 +131,6 @@ skip-if = [
   "os == 'android'",
 ]
 
-["test_ScheduledTask.js"]
-skip-if = [
-  "os == 'android'",
-]
-
 ["test_Services.js"]
 
 ["test_URLKeywordAnalyzer.js"]
@@ -161,12 +154,6 @@ skip-if = [
 tags = "os_integration"
 
 ["test_jsesc.js"]
-
-["test_propertyListsUtils.js"]
-run-if = [
-  "os == 'mac'",
-]
-tags = "os_integration"
 
 ["test_servicerequest_xhr.js"]
 

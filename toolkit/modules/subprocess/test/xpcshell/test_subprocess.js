@@ -366,14 +366,8 @@ add_task(async function test_subprocess_eof() {
 
 // Regression test for bug 1983138.
 add_task(async function test_subprocess_stdin_closed_by_program() {
-  // On Windows, the actual python.exe that runs the script is a child of the
-  // python.exe of the virtualenv, and closing stdin from that child does not
-  // propagate back, which would cause the proc.stdin.write() call below to
-  // succeed unexpectedly.
-  //
-  // To avoid this issue, use the real Python, see getRealPythonExecutable.
   let proc = await Subprocess.call({
-    command: await getRealPythonExecutable(PYTHON),
+    command: PYTHON,
     arguments: ["-u", TEST_SCRIPT, "close_stdin_and_wait_forever"],
   });
 
@@ -401,23 +395,15 @@ add_task(async function test_subprocess_stdin_closed_by_program() {
 
   let { exitCode } = await proc.kill();
 
-  // On UNIX platforms, our subprocess.kill() implementation sends SIGTERM,
-  // which Python handles and exiting with -15. On Windows, we send SIGKILL
-  // which the program cannot even handle and the exit code is -9.
-  const expectedExitCode = AppConstants.platform == "win" ? -9 : -15;
+  // Graceful termination sends SIGTERM, so Python exits with -15.
+  const expectedExitCode = -15;
   equal(exitCode, expectedExitCode, "Got expected exit code");
 });
 
 // Regression test for bug 1983138.
 add_task(async function test_subprocess_stdout_closed_by_program() {
-  // On Windows, the actual python.exe that runs the script is a child of the
-  // python.exe of the virtualenv, and closing stdout from that child does not
-  // propagate back, which would cause the proc.stdout.readString() call (via
-  // read) below to never resolve.
-  //
-  // To avoid this issue, use the real Python, see getRealPythonExecutable.
   let proc = await Subprocess.call({
-    command: await getRealPythonExecutable(PYTHON),
+    command: PYTHON,
     arguments: ["-u", TEST_SCRIPT, "close_pipes_and_wait_for_stdin"],
   });
 
@@ -430,10 +416,8 @@ add_task(async function test_subprocess_stdout_closed_by_program() {
 
   let { exitCode } = await proc.kill();
 
-  // On UNIX platforms, our subprocess.kill() implementation sends SIGTERM,
-  // which Python handles and exiting with -15. On Windows, we send SIGKILL
-  // which the program cannot even handle and the exit code is -9.
-  const expectedExitCode = AppConstants.platform == "win" ? -9 : -15;
+  // Graceful termination sends SIGTERM, so Python exits with -15.
+  const expectedExitCode = -15;
   equal(exitCode, expectedExitCode, "Got expected exit code");
 });
 
@@ -468,54 +452,6 @@ add_task(async function test_subprocess_invalid_json() {
 
   equal(exitCode, 0, "Got expected exit code");
 });
-
-if (AppConstants.platform == "win") {
-  add_task(async function test_subprocess_inherited_descriptors() {
-    let { libc, win32 } = ChromeUtils.importESModule(
-      "resource://gre/modules/subprocess/subprocess_win.sys.mjs"
-    );
-    const { ctypes } = ChromeUtils.importESModule(
-      "resource://gre/modules/ctypes.sys.mjs"
-    );
-
-    let secAttr = new win32.SECURITY_ATTRIBUTES();
-    secAttr.nLength = win32.SECURITY_ATTRIBUTES.size;
-    secAttr.bInheritHandle = true;
-
-    let handles = win32.createPipe(secAttr, 0);
-
-    let proc = await Subprocess.call({
-      command: PYTHON,
-      arguments: ["-u", TEST_SCRIPT, "echo"],
-    });
-
-    // Close the output end of the pipe.
-    // Ours should be the only copy, so reads should fail after this.
-    handles[1].dispose();
-
-    let buffer = new ArrayBuffer(1);
-    let succeeded = libc.ReadFile(
-      handles[0],
-      buffer,
-      buffer.byteLength,
-      null,
-      null
-    );
-
-    ok(!succeeded, "ReadFile should fail on broken pipe");
-    equal(
-      ctypes.winLastError,
-      win32.ERROR_BROKEN_PIPE,
-      "Read should fail with ERROR_BROKEN_PIPE"
-    );
-
-    proc.stdin.close();
-
-    let { exitCode } = await proc.wait();
-
-    equal(exitCode, 0, "Got expected exit code");
-  });
-}
 
 add_task(async function test_subprocess_wait() {
   let proc = await Subprocess.call({
@@ -596,9 +532,7 @@ add_task(async function test_subprocess_term() {
     arguments: ["-u", TEST_SCRIPT, "echo"],
   });
 
-  // Windows does not support killing processes gracefully, so they will
-  // always exit with -9 there.
-  let retVal = AppConstants.platform == "win" ? -9 : -15;
+  let retVal = -15;
 
   // Kill gracefully with the default timeout of 300ms.
   let { exitCode } = await proc.kill();
@@ -644,16 +578,12 @@ add_task(async function test_subprocess_kill_timeout() {
 
   let { exitCode } = await proc.kill(TIMEOUT);
 
-  // Graceful termination is not supported on Windows, so don't bother
-  // testing the timeout there.
-  if (AppConstants.platform != "win") {
-    let diff = Date.now() - startTime;
-    Assert.greaterOrEqual(
-      diff,
-      TIMEOUT,
-      `Process was killed after ${diff}ms (expected ~${TIMEOUT}ms)`
-    );
-  }
+  let diff = Date.now() - startTime;
+  Assert.greaterOrEqual(
+    diff,
+    TIMEOUT,
+    `Process was killed after ${diff}ms (expected ~${TIMEOUT}ms)`
+  );
 
   equal(exitCode, -9, "Got expected exit code");
 
@@ -693,16 +623,6 @@ add_task(async function test_subprocess_environment() {
     EMPTY: "",
     IGNORED: null,
   };
-
-  // Our Windows environment can't handle launching python without
-  // PATH variables.
-  if (AppConstants.platform == "win") {
-    Object.assign(environment, {
-      PATH: Services.env.get("PATH"),
-      PATHEXT: Services.env.get("PATHEXT"),
-      SYSTEMROOT: Services.env.get("SYSTEMROOT"),
-    });
-  }
 
   Services.env.set("BAR", "BAZ");
 
@@ -808,38 +728,36 @@ add_task(async function test_subprocess_environmentAppend() {
   equal(exitCode, 0, "Got expected exit code");
 });
 
-if (AppConstants.platform !== "win") {
-  add_task(async function test_subprocess_nonASCII() {
-    const { libc } = ChromeUtils.importESModule(
-      "resource://gre/modules/subprocess/subprocess_unix.sys.mjs"
-    );
+add_task(async function test_subprocess_nonASCII() {
+  const { libc } = ChromeUtils.importESModule(
+    "resource://gre/modules/subprocess/subprocess_unix.sys.mjs"
+  );
 
-    // Use TextDecoder rather than a string with a \xff escape, since
-    // the latter will automatically be normalized to valid UTF-8.
-    let val = new TextDecoder().decode(Uint8Array.of(1, 255));
+  // Use TextDecoder rather than a string with a \xff escape, since
+  // the latter will automatically be normalized to valid UTF-8.
+  let val = new TextDecoder().decode(Uint8Array.of(1, 255));
 
-    libc.setenv(
-      "FOO",
-      Uint8Array.from(val + "\0", c => c.charCodeAt(0)),
-      1
-    );
+  libc.setenv(
+    "FOO",
+    Uint8Array.from(val + "\0", c => c.charCodeAt(0)),
+    1
+  );
 
-    let proc = await Subprocess.call({
-      command: PYTHON,
-      arguments: ["-u", TEST_SCRIPT, "env", "FOO"],
-    });
-
-    let foo = await read(proc.stdout);
-
-    equal(foo, val, "Got expected $FOO value");
-
-    Services.env.set("FOO", "");
-
-    let { exitCode } = await proc.wait();
-
-    equal(exitCode, 0, "Got expected exit code");
+  let proc = await Subprocess.call({
+    command: PYTHON,
+    arguments: ["-u", TEST_SCRIPT, "env", "FOO"],
   });
-}
+
+  let foo = await read(proc.stdout);
+
+  equal(foo, val, "Got expected $FOO value");
+
+  Services.env.set("FOO", "");
+
+  let { exitCode } = await proc.wait();
+
+  equal(exitCode, 0, "Got expected exit code");
+});
 
 add_task(async function test_bad_executable() {
   // Test with a non-executable file.
@@ -854,9 +772,6 @@ add_task(async function test_bad_executable() {
   await Assert.rejects(
     promise,
     function (error) {
-      if (AppConstants.platform == "win") {
-        return /Failed to create process/.test(error.message);
-      }
       return error.errorCode == Subprocess.ERROR_BAD_EXECUTABLE;
     },
     "Subprocess.call should fail for a bad executable"
@@ -877,93 +792,87 @@ add_task(async function test_bad_executable() {
   );
 });
 
-add_task(
-  { skip_if: () => AppConstants.platform == "win" },
-  async function test_launch_failure_closes_pipes() {
-    // A script whose interpreter does not exist passes the executable check
-    // but cannot run. posix_spawn (macOS) reports that to the parent as a
-    // failed launch. Linux forks first, so the launch succeeds and the child
-    // exits without ever running. Neither case may leak descriptors.
-    let script = PathUtils.join(
-      PathUtils.tempDir,
-      "subprocess_missing_interpreter.sh"
-    );
-    await IOUtils.writeUTF8(script, "#!/nonexistent/interpreter\n");
-    await IOUtils.setPermissions(script, 0o755);
+add_task(async function test_launch_failure_closes_pipes() {
+  // A script whose interpreter does not exist passes the executable check.
+  // Linux forks first, so the launch succeeds and the child exits without
+  // ever running. The failed child must not leak descriptors.
+  let script = PathUtils.join(
+    PathUtils.tempDir,
+    "subprocess_missing_interpreter.sh"
+  );
+  await IOUtils.writeUTF8(script, "#!/nonexistent/interpreter\n");
+  await IOUtils.setPermissions(script, 0o755);
 
-    // Count only descriptors that are not regular files or directories, which
-    // is what pipes are, so that unrelated file activity cannot skew the count.
-    let fdDir = AppConstants.platform == "linux" ? "/proc/self/fd" : "/dev/fd";
-    let countPipeLikeFds = async () => {
-      let count = 0;
-      for (let fd of await IOUtils.getChildren(fdDir)) {
-        try {
-          if ((await IOUtils.stat(fd)).type == "other") {
-            count++;
-          }
-        } catch (e) {
-          // The descriptor was closed between listing and stat, or it is not
-          // something stat can describe.
-        }
-      }
-      return count;
-    };
-
-    let before = await countPipeLikeFds();
-    Assert.greater(before, 0, "The count sees the process's existing pipes");
-    const ATTEMPTS = 20;
-    let launchFailures = 0;
-    let childFailures = 0;
-    for (let i = 0; i < ATTEMPTS; i++) {
-      let proc;
+  // Count only descriptors that are not regular files or directories, which
+  // is what pipes are, so that unrelated file activity cannot skew the count.
+  let fdDir = "/proc/self/fd";
+  let countPipeLikeFds = async () => {
+    let count = 0;
+    for (let fd of await IOUtils.getChildren(fdDir)) {
       try {
-        proc = await Subprocess.call({
-          command: script,
-          arguments: [],
-          stderr: "pipe",
-        });
-      } catch (error) {
-        equal(
-          error.errorCode,
-          Subprocess.ERROR_BAD_EXECUTABLE,
-          "A failed launch is reported as a bad executable"
-        );
-        ok(
-          /^Failed to launch process/.test(error.message),
-          `A failed launch carries the launch error (${error.message})`
-        );
-        launchFailures++;
-        continue;
+        if ((await IOUtils.stat(fd)).type == "other") {
+          count++;
+        }
+      } catch (e) {
+        // The descriptor was closed between listing and stat, or it is not
+        // something stat can describe.
       }
-      let { exitCode } = await proc.wait();
-      notEqual(exitCode, 0, "The child could not run its interpreter");
-      // The worker closes the pipes itself once the child is gone. Closing one
-      // that is already closed rejects, and that is fine.
-      await Promise.allSettled([
-        proc.stdin.close(),
-        proc.stdout.close(),
-        proc.stderr.close(),
-      ]);
-      childFailures++;
     }
-    info(
-      `launch failures: ${launchFailures}, child failures: ${childFailures}`
-    );
-    equal(
-      launchFailures + childFailures,
-      ATTEMPTS,
-      "Every attempt failed one way or the other"
-    );
-    let after = await countPipeLikeFds();
-    Assert.less(
-      after - before,
-      ATTEMPTS,
-      `Failed launches should not leak descriptors (before ${before}, after ${after})`
-    );
+    return count;
+  };
 
-    await IOUtils.remove(script);
+  let before = await countPipeLikeFds();
+  Assert.greater(before, 0, "The count sees the process's existing pipes");
+  const ATTEMPTS = 20;
+  let launchFailures = 0;
+  let childFailures = 0;
+  for (let i = 0; i < ATTEMPTS; i++) {
+    let proc;
+    try {
+      proc = await Subprocess.call({
+        command: script,
+        arguments: [],
+        stderr: "pipe",
+      });
+    } catch (error) {
+      equal(
+        error.errorCode,
+        Subprocess.ERROR_BAD_EXECUTABLE,
+        "A failed launch is reported as a bad executable"
+      );
+      ok(
+        /^Failed to launch process/.test(error.message),
+        `A failed launch carries the launch error (${error.message})`
+      );
+      launchFailures++;
+      continue;
+    }
+    let { exitCode } = await proc.wait();
+    notEqual(exitCode, 0, "The child could not run its interpreter");
+    // The worker closes the pipes itself once the child is gone. Closing one
+    // that is already closed rejects, and that is fine.
+    await Promise.allSettled([
+      proc.stdin.close(),
+      proc.stdout.close(),
+      proc.stderr.close(),
+    ]);
+    childFailures++;
   }
-);
+  info(`launch failures: ${launchFailures}, child failures: ${childFailures}`);
+  equal(
+    launchFailures + childFailures,
+    ATTEMPTS,
+    "Every attempt failed one way or the other"
+  );
+  let after = await countPipeLikeFds();
+  Assert.less(
+    after - before,
+    ATTEMPTS,
+    `Failed launches should not leak descriptors (before ${before}, after ${after})`
+  );
+
+  await IOUtils.remove(script);
+});
 
 add_task(async function test_cleanup() {
   let { getSubprocessImplForTest } = ChromeUtils.importESModule(

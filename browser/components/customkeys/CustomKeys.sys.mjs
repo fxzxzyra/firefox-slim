@@ -29,6 +29,25 @@ const windows = new Map();
 // { "someKeyId": {} }
 const config = new JSONFile({
   path: PathUtils.join(PathUtils.profileDir, "customKeys.json"),
+  dataPostProcessor(data) {
+    let migrated = false;
+    for (const [oldId, id] of [
+      ["viewBookmarksSidebarKb", "viewBookmarksKb"],
+      ["viewOpenTabsSidebarKb", "viewOpenTabsKb"],
+    ]) {
+      if (Object.hasOwn(data, oldId)) {
+        if (!Object.hasOwn(data, id)) {
+          data[id] = data[oldId];
+        }
+        delete data[oldId];
+        migrated = true;
+      }
+    }
+    if (migrated) {
+      config.saveSoon();
+    }
+    return data;
+  },
 });
 
 function applyToKeyEl(window, keyId) {
@@ -239,7 +258,7 @@ export const CustomKeys = {
   },
 
   initWindow(window) {
-    applyToNewWindow(window);
+    return applyToNewWindow(window);
   },
 
   uninitWindow(window) {

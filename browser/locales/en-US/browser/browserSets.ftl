@@ -83,7 +83,7 @@ nav-fwd-shortcut-alt =
 nav-reload-shortcut =
     .key = R
 
-open-tabs-sidebar-shortcut2 =
+open-tabs-shortcut =
     .key = U
 
 toggle-sidebar-shortcut =
@@ -92,7 +92,7 @@ toggle-sidebar-shortcut =
 history-show-all-shortcut =
     .key = H
 
-history-sidebar-shortcut =
+history-shortcut =
     .key = H
 
 full-screen-shortcut =
@@ -116,13 +116,13 @@ bookmark-this-page-shortcut =
 # Verify what shortcut for that operation
 # are recommended by the Human Interface Guidelines
 # of each platform for your locale.
-bookmark-show-library-shortcut =
+bookmarks-manager-shortcut =
     .key = O
 
 # Verify what shortcut for that operation
 # are recommended by the Human Interface Guidelines
 # of each platform for your locale.
-bookmark-show-sidebar-shortcut =
+bookmarks-shortcut =
     .key = B
 
 # Verify what shortcut for that operation

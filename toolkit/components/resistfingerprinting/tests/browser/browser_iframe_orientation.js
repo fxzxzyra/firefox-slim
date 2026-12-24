@@ -65,10 +65,6 @@ add_setup(async () => {
 });
 
 add_task(async () => {
-  if (AppConstants.platform === "android") {
-    await runTest();
-  } else {
-    await runTest(1000, 600, "landscape-primary");
-    await runTest(400, 800, "portrait-primary");
-  }
+  await runTest(1000, 600, "landscape-primary");
+  await runTest(400, 800, "portrait-primary");
 });

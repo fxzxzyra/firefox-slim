@@ -42,33 +42,28 @@ function check_histogram(glean_name, histogram_type, name, min, max) {
 }
 
 // This MUST be the very first test of this file.
-add_task(
-  {
-    skip_if: () => gIsAndroid,
-  },
-  function test_instantiate() {
-    const ID = "TELEMETRY_TEST_COUNT";
-    let h = Telemetry.getHistogramById(ID);
+add_task(function test_instantiate() {
+  const ID = "TELEMETRY_TEST_COUNT";
+  let h = Telemetry.getHistogramById(ID);
 
-    // Instantiate the subsession histogram through |add| and make sure they match.
-    // This MUST be the first use of "TELEMETRY_TEST_COUNT" in this file, otherwise
-    // |add| will not instantiate the histogram.
-    Glean.testOnlyIpc.aCounterForHgram.add();
-    let snapshot = h.snapshot();
-    let subsession = Telemetry.getSnapshotForHistograms(
-      "main",
-      false /* clear */
-    ).parent;
-    Assert.ok(ID in subsession);
-    Assert.equal(
-      snapshot.sum,
-      subsession[ID].sum,
-      "Histogram and subsession histogram sum must match."
-    );
-    // Clear the histogram, so we don't void the assumptions from the other tests.
-    h.clear();
-  }
-);
+  // Instantiate the subsession histogram through |add| and make sure they match.
+  // This MUST be the first use of "TELEMETRY_TEST_COUNT" in this file, otherwise
+  // |add| will not instantiate the histogram.
+  Glean.testOnlyIpc.aCounterForHgram.add();
+  let snapshot = h.snapshot();
+  let subsession = Telemetry.getSnapshotForHistograms(
+    "main",
+    false /* clear */
+  ).parent;
+  Assert.ok(ID in subsession);
+  Assert.equal(
+    snapshot.sum,
+    subsession[ID].sum,
+    "Histogram and subsession histogram sum must match."
+  );
+  // Clear the histogram, so we don't void the assumptions from the other tests.
+  h.clear();
+});
 
 add_task(async function test_parameterChecks() {
   let kinds = [Telemetry.HISTOGRAM_EXPONENTIAL, Telemetry.HISTOGRAM_LINEAR];
@@ -243,55 +238,50 @@ add_task(async function test_keyed_histogram() {
   Assert.ok(threw, "getKeyedHistogramById should have thrown");
 });
 
-add_task(
-  {
-    skip_if: () => gIsAndroid,
-  },
-  async function test_clearHistogramsOnSnapshot() {
-    const COUNT = "TELEMETRY_TEST_COUNT";
-    let h = Telemetry.getHistogramById(COUNT);
-    h.clear();
-    let snapshot;
+add_task(async function test_clearHistogramsOnSnapshot() {
+  const COUNT = "TELEMETRY_TEST_COUNT";
+  let h = Telemetry.getHistogramById(COUNT);
+  h.clear();
+  let snapshot;
 
-    // The first snapshot should be empty, nothing recorded.
-    snapshot = Telemetry.getSnapshotForHistograms(
-      "main",
-      false /* clear */
-    ).parent;
-    Assert.ok(!(COUNT in snapshot));
+  // The first snapshot should be empty, nothing recorded.
+  snapshot = Telemetry.getSnapshotForHistograms(
+    "main",
+    false /* clear */
+  ).parent;
+  Assert.ok(!(COUNT in snapshot));
 
-    // After recording into a histogram, the data should be in the snapshot. Don't delete it.
-    Glean.testOnlyIpc.aCounterForHgram.add(1);
+  // After recording into a histogram, the data should be in the snapshot. Don't delete it.
+  Glean.testOnlyIpc.aCounterForHgram.add(1);
 
-    Assert.equal(h.snapshot().sum, 1);
-    snapshot = Telemetry.getSnapshotForHistograms(
-      "main",
-      false /* clear */
-    ).parent;
-    Assert.ok(COUNT in snapshot);
-    Assert.equal(snapshot[COUNT].sum, 1);
+  Assert.equal(h.snapshot().sum, 1);
+  snapshot = Telemetry.getSnapshotForHistograms(
+    "main",
+    false /* clear */
+  ).parent;
+  Assert.ok(COUNT in snapshot);
+  Assert.equal(snapshot[COUNT].sum, 1);
 
-    // After recording into a histogram again, the data should be updated and in the snapshot.
-    // Clean up after.
-    Glean.testOnlyIpc.aCounterForHgram.add(41);
+  // After recording into a histogram again, the data should be updated and in the snapshot.
+  // Clean up after.
+  Glean.testOnlyIpc.aCounterForHgram.add(41);
 
-    Assert.equal(h.snapshot().sum, 42);
-    snapshot = Telemetry.getSnapshotForHistograms(
-      "main",
-      true /* clear */
-    ).parent;
-    Assert.ok(COUNT in snapshot);
-    Assert.equal(snapshot[COUNT].sum, 42);
+  Assert.equal(h.snapshot().sum, 42);
+  snapshot = Telemetry.getSnapshotForHistograms(
+    "main",
+    true /* clear */
+  ).parent;
+  Assert.ok(COUNT in snapshot);
+  Assert.equal(snapshot[COUNT].sum, 42);
 
-    // Finally, no data should be in the snapshot.
-    Assert.equal(h.snapshot().sum, 0);
-    snapshot = Telemetry.getSnapshotForHistograms(
-      "main",
-      false /* clear */
-    ).parent;
-    Assert.ok(!(COUNT in snapshot));
-  }
-);
+  // Finally, no data should be in the snapshot.
+  Assert.equal(h.snapshot().sum, 0);
+  snapshot = Telemetry.getSnapshotForHistograms(
+    "main",
+    false /* clear */
+  ).parent;
+  Assert.ok(!(COUNT in snapshot));
+});
 
 add_task(async function test_can_record_in_process_regression_bug_1530361() {
   Telemetry.getSnapshotForHistograms("main", true);

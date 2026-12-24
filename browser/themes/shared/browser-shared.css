@@ -42,15 +42,9 @@ body {
   /* Vertical tabs need extra room in the nav bar for window controls,
      drag space, and the sidebar button. */
   --window-min-width-increase-for-vertical-tabs: calc(var(--window-controls-size) + 23px);
-  --window-controls-size: 138px;
-  @media (-moz-platform: macos) {
-    --window-controls-size: 76px;
-  }
-  @media (-moz-platform: linux) {
-    /* FIXME: Use --titlebar-button-* variables to calculate the window
+  /* FIXME: Use --titlebar-button-* variables to calculate the window
               controls' size. */
-    --window-controls-size: 115px;
-  }
+  --window-controls-size: 115px;
 
   user-select: none;
   color-scheme: light dark;
@@ -157,17 +151,7 @@ body {
 
   --inactive-window-transition: 0.2s ease;
   --inactive-titlebar-opacity: var(--opacity-deemphasized-strong);
-  /**
-   * On macOS and Linux, fading the whole titlebar is the native behavior.
-   *
-   * On Windows there's no particular standard, but the default .6 opacity
-   * feels like too much, specially because Windows "fades" the titlebar of
-   * unresponsive applications. Fade substantially less the titlebar on windows
-   * to account for this platform difference.
-   */
-  @media (-moz-platform: windows) {
-    --inactive-titlebar-opacity: 0.75;
-  }
+  /* On Linux, fading the whole titlebar is the native behavior. */
   @media (prefers-reduced-motion) {
     --inactive-window-transition: 0s;
   }
@@ -177,14 +161,7 @@ body {
     /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
     color: var(--lwt-text-color);
   }
-
-  --window-border-radius: 10px;
-  @media (-moz-platform: linux) {
-    --window-border-radius: env(-moz-gtk-csd-titlebar-radius);
-  }
-  @media (-moz-platform: windows) {
-    --window-border-radius: 4px;
-  }
+  --window-border-radius: env(-moz-gtk-csd-titlebar-radius);
   @media (-moz-windows-mica) {
     --window-border-radius: 8px;
   }
@@ -309,33 +286,6 @@ body {
   :root[customizing] & {
     border-bottom-style: none;
   }
-
-  @media (-moz-platform: macos) and (-moz-native-theme) {
-    /* This is conceptually a background, but putting this on a pseudo-element
-     * avoids it from suppressing the chrome-content separator border, etc.
-     *
-     * We make this exist unconditionally to prevent dynamic changes from
-     * reframing the whole toolbox when adding or removing it.
-     *
-     * See bug 1949528 and bug 1476281 (which would make this unnecessary). */
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-    }
-
-    /* Don't make the toolbox vibrant when in full-screen. macOS fullscreen has a
-     * native titlebar outside of the window (revealed on hover) anyways. */
-    :root[customtitlebar]:not([lwtheme], [macOSNativeFullscreen]) & {
-      background-color: transparent;
-
-      &::after {
-        -moz-default-appearance: -moz-window-titlebar;
-        appearance: auto;
-      }
-    }
-  }
 }
 
 :root:not([theme-image-in-toolbox]) body,
@@ -370,7 +320,6 @@ body {
     transition: opacity var(--inactive-window-transition);
 
     &:-moz-window-inactive {
-      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- to be addressed in 2033919 */
       opacity: var(--inactive-titlebar-opacity);
     }
   }
@@ -378,18 +327,6 @@ body {
 
 .titlebar-buttonbox-container {
   order: 1000;
-
-  @media (-moz-platform: macos) and (not (-moz-mac-rtl)) {
-    &:-moz-locale-dir(ltr) {
-      order: -1;
-    }
-  }
-
-  @media (-moz-mac-rtl) {
-    &:-moz-locale-dir(rtl) {
-      order: -1;
-    }
-  }
 
   #toolbar-menubar[autohide]:not([inactive]) ~ :is(#TabsToolbar, #nav-bar) > & {
     visibility: hidden;
@@ -410,13 +347,7 @@ body {
     display: none;
   }
 
-  @media (-moz-platform: windows) {
-    :root:not([sizemode="normal"]) &[type="pre-tabs"] {
-      display: none;
-    }
-  }
-
-  @media (-moz-platform: linux) and (-moz-gtk-csd-reversed-placement: 0) {
+  @media (-moz-gtk-csd-reversed-placement: 0) {
     :root:not([sizemode="normal"]) &[type="pre-tabs"],
     :root[tiled] &[type="pre-tabs"] {
       display: none;
@@ -600,24 +531,6 @@ body {
     padding-inline-end: var(--toolbar-edge-padding);
   }
 
-  @media (-moz-platform: macos) {
-    :root[inFullscreen] & {
-      padding-inline-end: var(--toolbar-edge-padding);
-    }
-  }
-
-  @media (-moz-platform: macos) and (not (-moz-mac-rtl)) {
-    &:-moz-locale-dir(ltr) {
-      padding-inline-end: var(--toolbar-edge-padding);
-    }
-  }
-
-  @media (-moz-mac-rtl) {
-    &:-moz-locale-dir(rtl) {
-      padding-inline-end: var(--toolbar-edge-padding);
-    }
-  }
-
   @media (-moz-gtk-csd-reversed-placement) {
     padding-inline-end: var(--toolbar-edge-padding);
   }
@@ -662,33 +575,13 @@ body {
    * the window controls' placement and visibility (see
    * .titlebar-buttonbox-container). */
   #navigator-toolbox[tabs-hidden] > & {
-    @media (-moz-platform: macos) and (not (-moz-mac-rtl)) {
-      :root[customtitlebar]:not([inFullscreen]) &:-moz-locale-dir(ltr) {
-        --toolbar-start-edge-padding: var(--toolbar-padding-inline);
-      }
-
-      :root[customtitlebar]:not([inFullscreen]) &:-moz-locale-dir(rtl) {
-        --toolbar-end-edge-padding: var(--toolbar-padding-inline);
-      }
-    }
-
-    @media (-moz-mac-rtl) {
-      :root[customtitlebar]:not([inFullscreen]) &:-moz-locale-dir(rtl) {
-        --toolbar-start-edge-padding: var(--toolbar-padding-inline);
-      }
-
-      :root[customtitlebar]:not([inFullscreen]) &:-moz-locale-dir(ltr) {
-        --toolbar-end-edge-padding: var(--toolbar-padding-inline);
-      }
-    }
-
     @media (-moz-gtk-csd-reversed-placement) {
       :root:is([customtitlebar], [inFullscreen]) & {
         --toolbar-start-edge-padding: var(--toolbar-padding-inline);
       }
     }
 
-    @media not ((-moz-platform: macos) or (-moz-gtk-csd-reversed-placement)) {
+    @media not (-moz-gtk-csd-reversed-placement) {
       :root:is([customtitlebar], [inFullscreen]) & {
         --toolbar-end-edge-padding: var(--toolbar-padding-inline);
       }
@@ -1285,8 +1178,7 @@ popupnotificationcontent {
   transition: fill 1s;
 }
 
-@media not (-moz-platform: macos) {
-  /*
+/*
    * Styles for the swipe navigation SVG icon.
    *
    * `will-navigate` class name is added to the <svg> element when the user's
@@ -1294,62 +1186,36 @@ popupnotificationcontent {
    * triggered. It's used for triggering three animations, an arrow color change,
    * a circle color change and a glowing effect outer the circle.
    */
-  .swipe-nav-icon-circle {
-    fill: var(--swipe-nav-icon-accent-color);
-    stroke: var(--swipe-nav-icon-primary-color);
 
-    .will-navigate > & {
-      fill: var(--swipe-nav-icon-primary-color);
-    }
-  }
+.swipe-nav-icon-circle {
+  fill: var(--swipe-nav-icon-accent-color);
+  stroke: var(--swipe-nav-icon-primary-color);
 
-  .swipe-nav-icon-circle-outline {
+  .will-navigate > & {
     fill: var(--swipe-nav-icon-primary-color);
-    stroke: var(--swipe-nav-icon-primary-color);
-    transition: opacity 1s;
-    will-change: opacity; /* a workaround for bug 1804189 */
-    opacity: 0;
-
-    .will-navigate > & {
-      transition-delay: 0.2s;
-      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- to be addressed in 2033919 */
-      opacity: 0.2;
-    }
-  }
-
-  .swipe-nav-icon-arrow {
-    fill: var(--swipe-nav-icon-primary-color);
-
-    .will-navigate > & {
-      fill: var(--swipe-nav-icon-accent-color);
-      stroke: var(--swipe-nav-icon-accent-color);
-    }
   }
 }
 
-@media (-moz-platform: macos) {
-  /*
-   * Styles for the swipe navigation SVG icon.
-   *
-   * `will-navigate` class name is added to the <svg> element when the user's
-   * swipe gesture reached to the point where history navigation will be
-   * triggered.
-   */
-  .swipe-nav-icon-circle-outline,
-  .swipe-nav-icon-arrow {
-    fill: var(--swipe-nav-icon-primary-color);
+.swipe-nav-icon-circle-outline {
+  fill: var(--swipe-nav-icon-primary-color);
+  stroke: var(--swipe-nav-icon-primary-color);
+  transition: opacity 1s;
+  will-change: opacity; /* a workaround for bug 1804189 */
+  opacity: 0;
 
-    .will-navigate > & {
-      fill: var(--swipe-nav-icon-accent-color);
-    }
+  .will-navigate > & {
+    transition-delay: 0.2s;
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens -- to be addressed in 2033919 */
+    opacity: 0.2;
   }
+}
 
-  .swipe-nav-icon-circle {
+.swipe-nav-icon-arrow {
+  fill: var(--swipe-nav-icon-primary-color);
+
+  .will-navigate > & {
     fill: var(--swipe-nav-icon-accent-color);
-
-    .will-navigate > & {
-      fill: var(--swipe-nav-icon-primary-color);
-    }
+    stroke: var(--swipe-nav-icon-accent-color);
   }
 }
 

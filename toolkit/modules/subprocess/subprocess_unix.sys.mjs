@@ -102,12 +102,7 @@ var SubprocessUnix = {
   },
 
   *getEnvironment() {
-    let environ;
-    if (Services.appinfo.OS === "Darwin") {
-      environ = libc._NSGetEnviron().contents;
-    } else {
-      environ = libc.environ;
-    }
+    const environ = libc.environ;
 
     const EQUAL = "=".charCodeAt(0);
     let decoder = new TextDecoder("utf-8", { fatal: true });
@@ -155,11 +150,6 @@ var SubprocessUnix = {
   /**
    * Searches for the given executable file in the system executable
    * file paths as specified by the PATH environment variable.
-   *
-   * On Windows, if the unadorned filename cannot be found, the
-   * extensions in the semicolon-separated list in the PATHEXT
-   * environment variable are successively appended to the original
-   * name and searched for in turn.
    *
    * @param {string} bin
    *        The name of the executable to find.

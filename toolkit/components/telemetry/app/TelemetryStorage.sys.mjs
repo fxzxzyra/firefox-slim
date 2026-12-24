@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { Log } from "resource://gre/modules/Log.sys.mjs";
 import { TelemetryUtils } from "resource://gre/modules/TelemetryUtils.sys.mjs";
 
@@ -36,10 +35,8 @@ const MAX_ARCHIVED_PINGS_RETENTION_MS = 60 * 24 * 60 * 60 * 1000; // 60 days
 
 // Maximum space the archive can take on disk (in Bytes).
 const ARCHIVE_QUOTA_BYTES = 120 * 1024 * 1024; // 120 MB
-// Maximum space the outgoing pings can take on disk, for Desktop (in Bytes).
-const PENDING_PINGS_QUOTA_BYTES_DESKTOP = 15 * 1024 * 1024; // 15 MB
-// Maximum space the outgoing pings can take on disk, for Mobile (in Bytes).
-const PENDING_PINGS_QUOTA_BYTES_MOBILE = 1024 * 1024; // 1 MB
+// Maximum space the outgoing pings can take on disk (in Bytes).
+const PENDING_PINGS_QUOTA_BYTES = 15 * 1024 * 1024; // 15 MB
 
 // The maximum size a pending/archived ping can take on disk.
 const PING_FILE_MAXIMUM_SIZE_BYTES = 1024 * 1024; // 1 MB
@@ -92,11 +89,7 @@ PingParseError.prototype.constructor = PingParseError;
 export var Policy = {
   now: () => new Date(),
   getArchiveQuota: () => ARCHIVE_QUOTA_BYTES,
-  getPendingPingsQuota: () =>
-    AppConstants.platform == "android"
-      ? PENDING_PINGS_QUOTA_BYTES_MOBILE
-      : PENDING_PINGS_QUOTA_BYTES_DESKTOP,
-
+  getPendingPingsQuota: () => PENDING_PINGS_QUOTA_BYTES,
 };
 
 /**

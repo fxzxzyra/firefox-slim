@@ -507,10 +507,6 @@ add_task(async function test_expiredHistogram() {
 });
 
 add_task(async function sessionTimeExcludingAndIncludingSuspend() {
-  if (gIsAndroid) {
-    // We don't support this new probe on android at the moment.
-    return;
-  }
   Services.prefs.setBoolPref(
     "toolkit.telemetry.testing.overrideProductsCheck",
     true
@@ -680,11 +676,6 @@ add_task(async function test_saveLoadPing() {
 });
 
 add_task(async function test_checkSubsessionScalars() {
-  if (gIsAndroid) {
-    // We don't support subsessions yet on Android.
-    return;
-  }
-
   // Clear the scalars.
   Telemetry.clearScalars();
   await TelemetryController.testReset();
@@ -792,11 +783,6 @@ add_task(async function test_checkSubsessionScalars() {
 });
 
 add_task(async function test_dailyCollection() {
-  if (gIsAndroid) {
-    // We don't do daily collections yet on Android.
-    return;
-  }
-
   let now = new Date(2030, 1, 1, 12, 0, 0);
   let nowHour = new Date(2030, 1, 1, 12, 0, 0);
   let schedulerTickCallback = null;
@@ -898,11 +884,6 @@ add_task(async function test_dailyCollection() {
 });
 
 add_task(async function test_dailyDuplication() {
-  if (gIsAndroid) {
-    // We don't do daily collections yet on Android.
-    return;
-  }
-
   await TelemetrySend.reset();
   await TelemetryStorage.testClearPendingPings();
   PingServer.clearRequests();
@@ -958,11 +939,6 @@ add_task(async function test_dailyDuplication() {
 });
 
 add_task(async function test_dailyOverdue() {
-  if (gIsAndroid) {
-    // We don't do daily collections yet on Android.
-    return;
-  }
-
   let schedulerTickCallback = null;
   let now = new Date(2030, 1, 1, 11, 0, 0);
   fakeNow(now);
@@ -1012,11 +988,6 @@ add_task(async function test_dailyOverdue() {
 });
 
 add_task(async function test_environmentChange() {
-  if (gIsAndroid) {
-    // We don't split subsessions on environment changes yet on Android.
-    return;
-  }
-
   await TelemetryStorage.testClearPendingPings();
   PingServer.clearRequests();
 
@@ -1100,11 +1071,6 @@ add_task(async function test_environmentChange() {
 });
 
 add_task(async function test_experimentAnnotations_subsession() {
-  if (gIsAndroid) {
-    // We don't split subsessions on environment changes yet on Android.
-    return;
-  }
-
   const EXPERIMENT1 = "experiment-1";
   const EXPERIMENT1_BRANCH = "nice-branch";
   const EXPERIMENT2 = "experiment-2";
@@ -1218,8 +1184,8 @@ add_task(async function test_savedPingsOnShutdown() {
 
   const ping = await PingServer.promiseNextPing();
 
-  let expectedType = gIsAndroid ? PING_TYPE_SAVED_SESSION : PING_TYPE_MAIN;
-  let expectedReason = gIsAndroid ? REASON_SAVED_SESSION : REASON_SHUTDOWN;
+  let expectedType = PING_TYPE_MAIN;
+  let expectedReason = REASON_SHUTDOWN;
 
   checkPingFormat(ping, expectedType, true, true);
   Assert.equal(ping.payload.info.reason, expectedReason);
@@ -1228,10 +1194,7 @@ add_task(async function test_savedPingsOnShutdown() {
 });
 
 add_task(async function test_sendShutdownPing() {
-  if (
-    gIsAndroid ||
-    (AppConstants.platform == "linux" && !Services.appinfo.is64Bit)
-  ) {
+  if (!Services.appinfo.is64Bit) {
     // We don't support the pingsender on Android, yet, see bug 1335917.
     // We also don't suppor the pingsender testing on Treeherder for
     // Linux 32 bit (due to missing libraries). So skip it there too.
@@ -1385,10 +1348,7 @@ add_task(async function test_sendShutdownPing() {
 });
 
 add_task(async function test_sendFirstShutdownPing() {
-  if (
-    gIsAndroid ||
-    (AppConstants.platform == "linux" && !Services.appinfo.is64Bit)
-  ) {
+  if (!Services.appinfo.is64Bit) {
     // We don't support the pingsender on Android, yet, see bug 1335917.
     // We also don't suppor the pingsender testing on Treeherder for
     // Linux 32 bit (due to missing libraries). So skip it there too.
@@ -1575,11 +1535,6 @@ add_task(async function test_savedSessionData() {
     () => expectedSubsessionUUID
   );
 
-  if (gIsAndroid) {
-    // We don't support subsessions yet on Android, so skip the next checks.
-    return;
-  }
-
   // Start TelemetrySession so that it loads the session data file.
   await TelemetryController.testReset();
 
@@ -1612,11 +1567,6 @@ add_task(async function test_savedSessionData() {
 });
 
 add_task(async function test_sessionData_ShortSession() {
-  if (gIsAndroid) {
-    // We don't support subsessions yet on Android, so skip the next checks.
-    return;
-  }
-
   const SESSION_STATE_PATH = PathUtils.join(
     DATAREPORTING_PATH,
     "session-state.json"
@@ -1704,11 +1654,6 @@ add_task(async function test_invalidSessionData() {
 });
 
 add_task(async function test_abortedSession() {
-  if (gIsAndroid) {
-    // We don't have the aborted session ping here.
-    return;
-  }
-
   const ABORTED_FILE = PathUtils.join(
     DATAREPORTING_PATH,
     ABORTED_PING_FILE_NAME
@@ -1778,11 +1723,6 @@ add_task(async function test_abortedSession() {
 });
 
 add_task(async function test_abortedSession_Shutdown() {
-  if (gIsAndroid) {
-    // We don't have the aborted session ping here.
-    return;
-  }
-
   const ABORTED_FILE = PathUtils.join(
     DATAREPORTING_PATH,
     ABORTED_PING_FILE_NAME
@@ -1822,11 +1762,6 @@ add_task(async function test_abortedSession_Shutdown() {
 });
 
 add_task(async function test_abortedDailyCoalescing() {
-  if (gIsAndroid) {
-    // We don't have the aborted session or the daily ping here.
-    return;
-  }
-
   const ABORTED_FILE = PathUtils.join(
     DATAREPORTING_PATH,
     ABORTED_PING_FILE_NAME
@@ -1890,11 +1825,6 @@ add_task(async function test_abortedDailyCoalescing() {
 });
 
 add_task(async function test_schedulerComputerSleep() {
-  if (gIsAndroid) {
-    // We don't have the aborted session or the daily ping here.
-    return;
-  }
-
   const ABORTED_FILE = PathUtils.join(
     DATAREPORTING_PATH,
     ABORTED_PING_FILE_NAME
@@ -1968,11 +1898,6 @@ add_task(async function test_schedulerComputerSleep() {
 });
 
 add_task(async function test_schedulerEnvironmentReschedules() {
-  if (gIsAndroid) {
-    // We don't have the aborted session or the daily ping here.
-    return;
-  }
-
   // Reset the test preference.
   const PREF_TEST = "toolkit.telemetry.test.pref1";
   Services.prefs.clearUserPref(PREF_TEST);
@@ -2034,11 +1959,6 @@ add_task(async function test_schedulerEnvironmentReschedules() {
 });
 
 add_task(async function test_schedulerNothingDue() {
-  if (gIsAndroid) {
-    // We don't have the aborted session or the daily ping here.
-    return;
-  }
-
   const ABORTED_FILE = PathUtils.join(
     DATAREPORTING_PATH,
     ABORTED_PING_FILE_NAME
@@ -2144,11 +2064,6 @@ add_task(async function test_pingExtendedStats() {
 });
 
 add_task(async function test_schedulerUserIdle() {
-  if (gIsAndroid) {
-    // We don't have the aborted session or the daily ping here.
-    return;
-  }
-
   const SCHEDULER_TICK_INTERVAL_MS = 5 * 60 * 1000;
   const SCHEDULER_TICK_IDLE_INTERVAL_MS = 60 * 60 * 1000;
 
@@ -2192,11 +2107,6 @@ add_task(async function test_schedulerUserIdle() {
 });
 
 add_task(async function test_DailyDueAndIdle() {
-  if (gIsAndroid) {
-    // We don't have the aborted session or the daily ping here.
-    return;
-  }
-
   await TelemetryStorage.testClearPendingPings();
   PingServer.clearRequests();
 
@@ -2246,11 +2156,6 @@ add_task(async function test_DailyDueAndIdle() {
 });
 
 add_task(async function test_userIdleAndSchedlerTick() {
-  if (gIsAndroid) {
-    // We don't have the aborted session or the daily ping here.
-    return;
-  }
-
   let receivedPingRequest = null;
   // Register a ping handler that will assert when receiving multiple daily pings.
   PingServer.registerPingHandler(req => {
@@ -2298,11 +2203,6 @@ add_task(async function test_userIdleAndSchedlerTick() {
 });
 
 add_task(async function test_changeThrottling() {
-  if (gIsAndroid) {
-    // We don't support subsessions yet on Android.
-    return;
-  }
-
   let getSubsessionCount = () => {
     return TelemetrySession.getPayload().info.subsessionCounter;
   };

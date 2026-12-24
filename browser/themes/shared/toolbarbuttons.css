@@ -170,10 +170,6 @@ toolbar .toolbarbutton-1 {
      * because otherwise an increase in text sizes would break things.
      */
     min-height: calc(16px + 2 * var(--toolbarbutton-padding-inner));
-
-    @media (-moz-platform: macos) {
-      padding-top: calc(var(--toolbarbutton-padding-inner) + 1px);
-    }
   }
 
   &[disabled] {

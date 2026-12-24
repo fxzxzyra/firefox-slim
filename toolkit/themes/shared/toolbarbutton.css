@@ -13,14 +13,11 @@ toolbarbutton {
   &:where(:focus-visible) {
     outline: auto;
   }
-
-  @media not (-moz-platform: macos) {
-    &:where(:hover) {
-      color: -moz-buttonhovertext;
-    }
-    &:where(:hover:active, [checked], [open]) {
-      color: -moz-buttonactivetext;
-    }
+  &:where(:hover) {
+    color: -moz-buttonhovertext;
+  }
+  &:where(:hover:active, [checked], [open]) {
+    color: -moz-buttonactivetext;
   }
 
   &:where([disabled]) {
@@ -66,20 +63,4 @@ toolbarbutton {
   text-align: center;
   align-self: start;
   justify-self: end;
-
-  @media (-moz-platform: windows) {
-    font-weight: var(--font-weight-bold);
-  }
-
-  @media (-moz-platform: macos) {
-    --toolbarbutton-badge-font-size: 9px;
-    line-height: 1.11;
-    padding-top: 1px;
-
-    toolbar[mode="icons"] > *|* > & {
-      /* Prefer pixels over rem spacing in chrome */
-      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-      margin-inline-end: -10px !important;
-    }
-  }
 }

@@ -763,9 +763,8 @@ already_AddRefed<Promise> IOUtils::Remove(GlobalObject& aGlobal,
         DispatchAndResolve<Ok>(
             state->mEventQueue, promise,
             [file = std::move(file), ignoreAbsent = aOptions.mIgnoreAbsent,
-             recursive = aOptions.mRecursive,
-             retryReadonly = aOptions.mRetryReadonly]() {
-              return RemoveSync(file, ignoreAbsent, recursive, retryReadonly);
+             recursive = aOptions.mRecursive]() {
+              return RemoveSync(file, ignoreAbsent, recursive);
             });
       });
 }
@@ -1664,12 +1663,8 @@ Result<Ok, IOUtils::IOError> IOUtils::CopyOrMoveSync(CopyOrMoveFn aMethod,
 /* static */
 Result<Ok, IOUtils::IOError> IOUtils::RemoveSync(nsIFile* aFile,
                                                  bool aIgnoreAbsent,
-                                                 bool aRecursive,
-                                                 bool aRetryReadonly) {
+                                                 bool aRecursive) {
   MOZ_ASSERT(!NS_IsMainThread());
-
-  // Prevent an unused variable warning.
-  (void)aRetryReadonly;
 
   nsresult rv = aFile->Remove(aRecursive);
   if (aIgnoreAbsent && IsFileNotFound(rv)) {

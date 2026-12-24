@@ -128,58 +128,53 @@ add_task(async function test_keyedScalarRecording() {
   checkValue(OPTIN_SCALAR, 6);
 });
 
-add_task(
-  {
-    skip_if: () => gIsAndroid,
-  },
-  async function test_productSpecificScalar() {
-    const DEFAULT_PRODUCT_SCALAR = "telemetry.test.default_products";
-    const DESKTOP_ONLY_SCALAR = "telemetry.test.desktop_only";
-    const MULTIPRODUCT_SCALAR = "telemetry.test.multiproduct";
-    const MOBILE_ONLY_SCALAR = "telemetry.test.mobile_only";
-    const MOBILE_ONLY_KEYED_SCALAR = "telemetry.test.keyed_mobile_only";
+add_task(async function test_productSpecificScalar() {
+  const DEFAULT_PRODUCT_SCALAR = "telemetry.test.default_products";
+  const DESKTOP_ONLY_SCALAR = "telemetry.test.desktop_only";
+  const MULTIPRODUCT_SCALAR = "telemetry.test.multiproduct";
+  const MOBILE_ONLY_SCALAR = "telemetry.test.mobile_only";
+  const MOBILE_ONLY_KEYED_SCALAR = "telemetry.test.keyed_mobile_only";
 
-    Telemetry.clearScalars();
+  Telemetry.clearScalars();
 
-    // Try to set the desktop scalars
-    let expectedValue = 11714;
-    Glean.testOnly.defaultProducts.add(expectedValue);
-    Glean.testOnly.desktopOnly.add(expectedValue);
-    Glean.testOnly.multiproduct.add(expectedValue);
+  // Try to set the desktop scalars
+  let expectedValue = 11714;
+  Glean.testOnly.defaultProducts.add(expectedValue);
+  Glean.testOnly.desktopOnly.add(expectedValue);
+  Glean.testOnly.multiproduct.add(expectedValue);
 
-    // Try to set the mobile-only scalar to some value. We will not be recording the value,
-    // but we shouldn't throw.
-    let expectedKey = "some_key";
-    Glean.testOnly.mobileOnly.add(11715);
-    Glean.testOnly.keyedMobileOnly[expectedKey].add(11715);
+  // Try to set the mobile-only scalar to some value. We will not be recording the value,
+  // but we shouldn't throw.
+  let expectedKey = "some_key";
+  Glean.testOnly.mobileOnly.add(11715);
+  Glean.testOnly.keyedMobileOnly[expectedKey].add(11715);
 
-    // Get a snapshot of the scalars.
-    const scalars = TelemetryTestUtils.getProcessScalars("parent");
-    const keyedScalars = TelemetryTestUtils.getProcessScalars("parent");
+  // Get a snapshot of the scalars.
+  const scalars = TelemetryTestUtils.getProcessScalars("parent");
+  const keyedScalars = TelemetryTestUtils.getProcessScalars("parent");
 
-    Assert.equal(
-      scalars[DEFAULT_PRODUCT_SCALAR],
-      expectedValue,
-      "The default platfomrs scalar must contain the right value"
-    );
-    Assert.equal(
-      scalars[DESKTOP_ONLY_SCALAR],
-      expectedValue,
-      "The desktop-only scalar must contain the right value"
-    );
-    Assert.equal(
-      scalars[MULTIPRODUCT_SCALAR],
-      expectedValue,
-      "The multiproduct scalar must contain the right value"
-    );
+  Assert.equal(
+    scalars[DEFAULT_PRODUCT_SCALAR],
+    expectedValue,
+    "The default platfomrs scalar must contain the right value"
+  );
+  Assert.equal(
+    scalars[DESKTOP_ONLY_SCALAR],
+    expectedValue,
+    "The desktop-only scalar must contain the right value"
+  );
+  Assert.equal(
+    scalars[MULTIPRODUCT_SCALAR],
+    expectedValue,
+    "The multiproduct scalar must contain the right value"
+  );
 
-    Assert.ok(
-      !(MOBILE_ONLY_SCALAR in scalars),
-      "The mobile-only scalar must not be persisted."
-    );
-    Assert.ok(
-      !(MOBILE_ONLY_KEYED_SCALAR in keyedScalars),
-      "The mobile-only keyed scalar must not be persisted."
-    );
-  }
-);
+  Assert.ok(
+    !(MOBILE_ONLY_SCALAR in scalars),
+    "The mobile-only scalar must not be persisted."
+  );
+  Assert.ok(
+    !(MOBILE_ONLY_KEYED_SCALAR in keyedScalars),
+    "The mobile-only keyed scalar must not be persisted."
+  );
+});

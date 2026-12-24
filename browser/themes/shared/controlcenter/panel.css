@@ -344,18 +344,6 @@
   > button {
     margin-inline: 0;
   }
-
-  @media (-moz-platform: macos) {
-    > button {
-      /* macOS native button min-height; no matching size token. */
-      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-      min-height: 30px;
-    }
-
-    > button:focus-visible {
-      outline: var(--focus-outline);
-    }
-  }
 }
 
 #identity-popup-content-verifier-unknown > label {
@@ -710,11 +698,9 @@
   outline: var(--focus-outline);
 }
 
-@media (-moz-platform: linux) {
-  .identity-popup-expander > .button-box,
+.identity-popup-expander > .button-box,
   .permission-popup-permission-remove-button > .button-box {
-    appearance: none;
-  }
+  appearance: none;
 }
 
 #blocked-popup-indicator-item,

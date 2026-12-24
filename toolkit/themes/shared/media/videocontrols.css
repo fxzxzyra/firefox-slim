@@ -434,13 +434,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-@media (-moz-platform: macos) {
-  .positionDurationBox {
-    font-size-adjust: unset;
-    font-family: "Helvetica Neue", "Helvetica", sans-serif;
-  }
-}
-
 .duration {
   display: inline-block;
   white-space: pre;
@@ -484,12 +477,6 @@
   background-image: url(chrome://global/skin/media/picture-in-picture-open.svg);
   -moz-context-properties: fill;
   fill: currentColor;
-}
-
-@media (-moz-platform: android) {
-  .statusIcon[type="pictureInPicture"] {
-    background-image: url(chrome://global/skin/media/picture-in-picture-open-android.svg);
-  }
 }
 
 .videocontrols[localedir="rtl"] .statusIcon[type="pictureInPicture"] {
@@ -568,13 +555,6 @@
 [status="errorGeneric"] > #errorGeneric,
 [status="pictureInPicture"] > #pictureInPicture {
   display: inline;
-}
-
-@media (-moz-platform: windows) and (prefers-contrast) {
-  .controlsSpacer,
-  .clickToPlay {
-    background-color: transparent;
-  }
 }
 
 .a11y-only {

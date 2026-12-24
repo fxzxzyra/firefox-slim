@@ -9,44 +9,12 @@ import os
 import signal
 import subprocess
 import sys
-from pathlib import Path
 from typing import Optional
 
 import mozshellutil
 from mozprocess.processhandler import ProcessHandlerMixin
 
 from .logging import LoggingMixin
-
-# Perform detection of operating system environment. This is used by command
-# execution. We only do this once to save redundancy. Yes, this can fail module
-# loading. That is arguably OK.
-if "SHELL" in os.environ:
-    _current_shell = os.environ["SHELL"]
-elif "MOZILLABUILD" in os.environ:
-    mozillabuild = os.environ["MOZILLABUILD"]
-    if (Path(mozillabuild) / "msys2").exists():
-        _current_shell = mozillabuild + "/msys2/usr/bin/sh.exe"
-    else:
-        _current_shell = mozillabuild + "/msys/bin/sh.exe"
-elif "COMSPEC" in os.environ:
-    _current_shell = os.environ["COMSPEC"]
-elif sys.platform != "win32":
-    # Fall back to a standard shell.
-    _current_shell = "/bin/sh"
-else:
-    raise Exception("Could not detect environment shell!")
-
-_in_msys = False
-
-if (
-    os.environ.get("MSYSTEM", None) in ("MINGW32", "MINGW64")
-    or "MOZILLABUILD" in os.environ
-):
-    _in_msys = True
-
-    if not _current_shell.lower().endswith(".exe"):
-        _current_shell += ".exe"
-
 
 class LineHandlingEarlyReturn(Exception):
     pass
@@ -65,7 +33,6 @@ class ProcessExecutionMixin(LoggingMixin):
         log_level=logging.INFO,
         line_handler=None,
         stderr_line_handler=None,
-        require_unix_environment=False,
         ensure_exit_code=0,
         ignore_children=False,
         pass_thru=False,
@@ -81,10 +48,6 @@ class ProcessExecutionMixin(LoggingMixin):
             set of environment variables.
         explicit_env -- Dict of environment variables to set for the new
             process. Any existing environment variables will be ignored.
-
-        require_unix_environment if True will ensure the command is executed
-        within a UNIX environment. Basically, if we are on Windows, it will
-        execute the command via an appropriate UNIX-like shell.
 
         ignore_children is proxied to mozprocess's ignore_children.
 
@@ -107,7 +70,7 @@ class ProcessExecutionMixin(LoggingMixin):
         in bug 1628838). This variable should be set to False to avoid bustage
         in those circumstances.
         """
-        args = self._normalize_command(args, require_unix_environment)
+        assert isinstance(args, list) and args
 
         self.log(
             logging.INFO,
@@ -198,9 +161,7 @@ class ProcessExecutionMixin(LoggingMixin):
                     if sig is None:
                         sig = signal.SIGINT
                     elif sig == signal.SIGINT:
-                        # If we've already tried SIGINT, escalate (if possible).
-                        # Note: SIGKILL is not available on Windows.
-                        getattr(signal, "SIGKILL", sig)
+                        sig = signal.SIGKILL
 
         if ensure_exit_code is False:
             return status
@@ -214,29 +175,3 @@ class ProcessExecutionMixin(LoggingMixin):
             )
 
         return status
-
-    def _normalize_command(self, args, require_unix_environment):
-        """Adjust command arguments to run in the necessary environment.
-
-        This exists mainly to facilitate execution of programs requiring a *NIX
-        shell when running on Windows. The caller specifies whether a shell
-        environment is required. If it is and we are running on Windows but
-        aren't running in the UNIX-like msys environment, then we rewrite the
-        command to execute via a shell.
-        """
-        assert isinstance(args, list) and len(args)
-
-        if not require_unix_environment or not _in_msys:
-            return args
-
-        # Always munge Windows-style into Unix style for the command.
-        prog = args[0].replace("\\", "/")
-
-        # PyMake removes the C: prefix. But, things seem to work here
-        # without it. Not sure what that's about.
-
-        # We run everything through the msys shell. We need to use
-        # '-c' and pass all the arguments as one argument because that is
-        # how sh works.
-        cline = subprocess.list2cmdline([prog] + args[1:])
-        return [_current_shell, "-c", cline]

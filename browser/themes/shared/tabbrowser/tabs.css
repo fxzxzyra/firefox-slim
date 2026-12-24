@@ -74,9 +74,6 @@
   --tab-dragover-transition: transform 200ms var(--animation-easing-function);
   --tab-dragover-outline-color: var(--focus-outline-color);
   --tab-vertical-scrollbar-color: auto;
-  @media (-moz-platform: macos) {
-    --tab-vertical-scrollbar-color: color-mix(in srgb, currentColor 26%, transparent) transparent;
-  }
 
   @media -moz-pref("browser.nova.enabled") {
     --tab-group-label-padding: 8px;
@@ -1564,13 +1561,6 @@ tab-group > tab-split-view-wrapper {
       &:-moz-locale-dir(rtl) {
         background-position-x: right calc(var(--tab-padding-inline) + var(--icon-size) - 7px) !important;
       }
-
-      @media not (-moz-platform: linux) {
-        background-position-x: left calc(var(--tab-padding-inline) + var(--icon-size) - 10px) !important;
-        &:-moz-locale-dir(rtl) {
-          background-position-x: right calc(var(--tab-padding-inline) + var(--icon-size) - 10px) !important;
-        }
-      }
     }
 
     /* prettier-ignore */
@@ -1866,13 +1856,6 @@ tab-group > tab-split-view-wrapper {
       background-position-x: left calc(var(--tab-padding-inline) + var(--icon-size) - 10px) !important;
       &:-moz-locale-dir(rtl) {
         background-position-x: right calc(var(--tab-padding-inline) + var(--icon-size) - 10px) !important;
-      }
-
-      @media not (-moz-platform: linux) {
-        background-position-x: left calc(var(--tab-padding-inline) + var(--icon-size) - 7px) !important;
-        &:-moz-locale-dir(rtl) {
-          background-position-x: right calc(var(--tab-padding-inline) + var(--icon-size) - 7px) !important;
-        }
       }
     }
   }
@@ -2670,10 +2653,6 @@ tab-group {
         transition:
           --tab-overflow-fade-start 150ms ease,
           --tab-overflow-fade-end 150ms ease;
-      }
-
-      @media (-moz-platform: macos) {
-        --tab-overflow-scrollbar-strip: 11px;
       }
 
       @media (-moz-overlay-scrollbars) {

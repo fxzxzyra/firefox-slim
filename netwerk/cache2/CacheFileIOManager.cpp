@@ -1413,13 +1413,8 @@ nsresult CacheFileIOManager::OnIdleDaily() {
               }
               if (leafName.Find(kPurgeExtension) != kNotFound) {
                 mozilla::glean::networking::residual_cache_folder_count.Add(1);
-                // A read-only entry anywhere in the folder makes both
-                // DeleteFileW and RemoveDirectoryW fail with ACCESS_DENIED, so
-                // clear the attribute and retry rather than leaving the folder
-                // behind forever (bug 1882163).
                 if (IOUtils::RemoveSync(subdir, /* aIgnoreAbsent */ true,
-                                        /* aRecursive */ true,
-                                        /* aRetryReadonly */ true)
+                                        /* aRecursive */ true)
                         .isOk()) {
                   mozilla::glean::networking::residual_cache_folder_removal
                       .Get("success"_ns)

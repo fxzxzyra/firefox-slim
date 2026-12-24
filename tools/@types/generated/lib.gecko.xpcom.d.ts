@@ -18882,7 +18882,7 @@ interface nsIToolkitProfileService extends nsISupports, Enums<typeof nsIToolkitP
   /** <!-- binding_to(idl, attribute, XPIDL_nsIToolkitProfileService_defaultProfile) --> */
   defaultProfile: nsIToolkitProfile;
   /** <!-- binding_to(idl, method, XPIDL_nsIToolkitProfileService_selectStartupProfile) --> */
-  selectStartupProfile(aArgv: string[], aIsResetting: boolean, aUpdateChannel: string, aLegacyInstallHash: string, aRootDir: OutParam<nsIFile>, aLocalDir: OutParam<nsIFile>, aProfile: OutParam<nsIToolkitProfile>): boolean;
+  selectStartupProfile(aArgv: string[], aIsResetting: boolean, aUpdateChannel: string, aRootDir: OutParam<nsIFile>, aLocalDir: OutParam<nsIFile>, aProfile: OutParam<nsIToolkitProfile>): boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIToolkitProfileService_getProfileByName) --> */
   getProfileByName(aName: string): nsIToolkitProfile;
   /** <!-- binding_to(idl, method, XPIDL_nsIToolkitProfileService_getProfileByDir) --> */

@@ -94,37 +94,15 @@ ifdef ENABLE_MOZSEARCH_PLUGIN
           zip -r5D '$(ABS_DIST)/$(PKG_PATH)$(MOZSEARCH_SCIP_INDEX_BASENAME).zip' \
           index.scip
 	rm $(topsrcdir)/rust-analyzer.json
-ifeq ($(MOZ_BUILD_APP),mobile/android)
-	@echo 'Generating mozsearch java/kotlin SCIP tarball...'
-	$(RM) $(MOZSEARCH_JAVA_INDEX_BASENAME).zip
-	cd $(topsrcdir)/ && \
-          $(PYTHON3) $(topsrcdir)/mach android compile-all && \
-          cd $(topobjdir)/mozsearch_java_index && \
-          zip -r5D '$(ABS_DIST)/$(PKG_PATH)$(MOZSEARCH_JAVA_INDEX_BASENAME).zip' .
-endif # MOZ_BUILD_APP == mobile/android
 endif
-ifeq (Darwin_cocoa, $(OS_ARCH)_$(MOZ_WIDGET_TOOLKIT))
-ifneq (,$(MOZ_ASAN)$(LIBFUZZER)$(MOZ_UBSAN))
-	@echo "Rewriting sanitizer runtime dylib paths for all binaries in $(DIST)/$(MOZ_PKG_DIR)/$(MOZ_PKG_BINPATH) ..."
-	$(PYTHON3) $(MOZILLA_DIR)/build/unix/rewrite_sanitizer_dylib.py '$(DIST)/$(MOZ_PKG_DIR)/$(MOZ_PKG_BINPATH)'
-endif # MOZ_ASAN || LIBFUZZER || MOZ_UBSAN
-endif # Darwin_cocoa
 ifndef MOZ_ARTIFACT_BUILDS
 ifdef COMPILE_ENVIRONMENT
 	@echo 'Generating XPT artifacts archive ($(XPT_ARTIFACTS_ARCHIVE_BASENAME).zip)'
 	$(call py_action,zip $(XPT_ARTIFACTS_ARCHIVE_BASENAME).zip,--error-if-empty -C $(topobjdir)/config/makefiles/xpidl '$(ABS_DIST)/$(PKG_PATH)$(XPT_ARTIFACTS_ARCHIVE_BASENAME).zip' '*.xpt')
-ifeq (Darwin_cocoa, $(OS_ARCH)_$(MOZ_WIDGET_TOOLKIT))
-	@echo 'Generating update-related macOS framework artifacts archive ($(UPDATE_FRAMEWORK_ARTIFACTS_ARCHIVE_BASENAME).zip)'
-	$(call py_action,zip $(UPDATE_FRAMEWORK_ARTIFACTS_ARCHIVE_BASENAME).zip,--error-if-empty -C '$(ABS_DIST)/update_framework_artifacts' '$(ABS_DIST)/$(PKG_PATH)$(UPDATE_FRAMEWORK_ARTIFACTS_ARCHIVE_BASENAME).zip' '*.framework')
-endif # Darwin_cocoa
 endif # COMPILE_ENVIRONMENT
 else
 	@echo 'Packaging existing XPT artifacts from artifact build into archive ($(XPT_ARTIFACTS_ARCHIVE_BASENAME).zip)'
 	$(call py_action,zip $(XPT_ARTIFACTS_ARCHIVE_BASENAME).zip,--error-if-empty -C $(ABS_DIST)/xpt_artifacts '$(ABS_DIST)/$(PKG_PATH)$(XPT_ARTIFACTS_ARCHIVE_BASENAME).zip' '*.xpt')
-ifeq (Darwin_cocoa, $(OS_ARCH)_$(MOZ_WIDGET_TOOLKIT))
-	@echo 'Packaging existing update-related macOS framework artifacts from artifact build into archive ($(UPDATE_FRAMEWORK_ARTIFACTS_ARCHIVE_BASENAME).zip)'
-	$(call py_action,zip $(UPDATE_FRAMEWORK_ARTIFACTS_ARCHIVE_BASENAME).zip,--error-if-empty -C $(ABS_DIST)/update_framework_artifacts '$(ABS_DIST)/$(PKG_PATH)$(UPDATE_FRAMEWORK_ARTIFACTS_ARCHIVE_BASENAME).zip' '*.framework')
-endif # Darwin_cocoa
 endif # MOZ_ARTIFACT_BUILDS
 
 make-package-internal: prepare-package make-sourcestamp-file
@@ -134,19 +112,11 @@ make-package-internal: prepare-package make-sourcestamp-file
 
 make-package: FORCE
 	$(MAKE) make-package-internal
-ifeq (WINNT,$(OS_ARCH))
-ifeq ($(MOZ_PKG_FORMAT),ZIP)
-	$(MAKE) -C windows ZIP_IN='$(ABS_DIST)/$(PACKAGE)' installer
-endif
-endif
 ifdef MOZ_AUTOMATION
 	cp $(DEPTH)/mozinfo.json $(MOZ_MOZINFO_FILE)
 	$(PYTHON3) $(MOZILLA_DIR)/toolkit/mozapps/installer/informulate.py \
 		$(MOZ_BUILDINFO_FILE) $(MOZ_BUILDHUB_JSON) $(MOZ_BUILDID_INFO_TXT_FILE) \
-		$(if $(or $(filter-out mobile/android,$(MOZ_BUILD_APP)),$(MOZ_ANDROID_WITH_FENNEC)), \
-		--package=$(DIST)/$(PACKAGE) --installer=$(INSTALLER_PACKAGE), \
-		--no-download \
-	  )
+		--package=$(DIST)/$(PACKAGE)
 endif
 	$(TOUCH) $@
 
@@ -206,15 +176,8 @@ upload:
 
 ALL_LOCALES = $(if $(filter en-US,$(LOCALES)),$(LOCALES),$(LOCALES) en-US)
 
-# Firefox uses @RESPATH@.
-# Fennec uses @BINPATH@ and doesn't have the @RESPATH@ variable defined.
-ifeq ($(MOZ_BUILD_APP),mobile/android)
-BASE_PATH:=@BINPATH@
-MULTILOCALE_DIR = $(DIST)/$(BINPATH)/res
-else
 BASE_PATH:=@RESPATH@
 MULTILOCALE_DIR = $(DIST)/$(RESPATH)/res
-endif
 
 # This version of the target uses MOZ_CHROME_MULTILOCALE to build multilocale.txt
 # and places it in dist/bin/res - it should be used when packaging a build.

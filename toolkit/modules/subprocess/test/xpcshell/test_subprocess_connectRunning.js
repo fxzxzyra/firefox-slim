@@ -2,14 +2,6 @@
 "use strict";
 
 add_task(async function test_subprocess_connectRunning() {
-  if (AppConstants.platform === "win") {
-    Assert.throws(
-      () => Subprocess.connectRunning([42, 58, 63]),
-      /Not implemented/
-    );
-    return;
-  }
-
   let tempFile = Services.dirsvc.get("TmpD", Ci.nsIFile);
   tempFile.append("test-subprocess-connectRunning.txt");
   if (tempFile.exists()) {

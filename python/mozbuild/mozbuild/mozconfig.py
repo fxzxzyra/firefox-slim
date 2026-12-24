@@ -129,30 +129,11 @@ class MozconfigLoader:
         result["make_extra"] = []
         result["make_flags"] = []
 
-        # Since mozconfig_loader is a shell script, running it "normally"
-        # actually leads to two shell executions on Windows. Avoid this by
-        # directly calling sh mozconfig_loader.
-        shell = "sh"
         env = sanitize_shell_env(os.environ)
         env["PYTHONIOENCODING"] = "utf-8"
 
-        if "MOZILLABUILD" in os.environ:
-            mozillabuild = os.environ["MOZILLABUILD"]
-            if (Path(mozillabuild) / "msys2").exists():
-                shell = mozillabuild + "/msys2/usr/bin/sh"
-            else:
-                shell = mozillabuild + "/msys/bin/sh"
-            prefer_mozillabuild_path = [
-                os.path.dirname(shell),
-                str(Path(mozillabuild) / "bin"),
-                env["PATH"],
-            ]
-            env["PATH"] = os.pathsep.join(prefer_mozillabuild_path)
-        if sys.platform == "win32":
-            shell = shell + ".exe"
-
         command = [
-            mozpath.normsep(shell),
+            "sh",
             mozpath.normsep(self._loader_script),
             mozpath.normsep(self.topsrcdir),
             mozpath.normsep(path),

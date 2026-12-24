@@ -80,13 +80,13 @@ add_task(async function testChangeKey() {
       consts.unusedKey,
       consts.unusedOptions
     );
-    Assert.equal(CustomKeys.getDefaultKey("viewBookmarksSidebarKb"), null);
-    CustomKeys.changeKey("viewBookmarksSidebarKb", {
+    Assert.equal(CustomKeys.getDefaultKey("viewBookmarksKb"), null);
+    CustomKeys.changeKey("viewBookmarksKb", {
       modifiers: consts.historyModifiers,
       key: "H",
     });
     Assert.deepEqual(
-      CustomKeys.getDefaultKey("viewBookmarksSidebarKb"),
+      CustomKeys.getDefaultKey("viewBookmarksKb"),
       { modifiers: "accel", key: "B" },
       "Customizing bookmarks preserves its default binding"
     );
@@ -102,6 +102,31 @@ add_task(async function testChangeKey() {
       BrowserTestUtils.removeTab(FirefoxViewHandler.tab);
     }
     CustomKeys.resetAll();
+  }
+});
+
+add_task(async function testOpenTabsShortcut() {
+  CustomKeys.changeKey("viewOpenTabsKb", {
+    modifiers: consts.unusedModifiers,
+    key: consts.unusedKey,
+  });
+  try {
+    await openManagementWithShortcut(
+      window,
+      consts.unusedKey,
+      consts.unusedOptions,
+      "opentabs"
+    );
+    await assertManagementShortcutReusesTab(
+      window,
+      consts.unusedKey,
+      consts.unusedOptions
+    );
+  } finally {
+    CustomKeys.resetKey("viewOpenTabsKb");
+    if (FirefoxViewHandler.tab) {
+      BrowserTestUtils.removeTab(FirefoxViewHandler.tab);
+    }
   }
 });
 
@@ -437,11 +462,11 @@ add_task(async function testOtherWindow() {
       consts.unusedKey,
       consts.unusedOptions
     );
-    CustomKeys.changeKey("viewBookmarksSidebarKb", {
+    CustomKeys.changeKey("viewBookmarksKb", {
       modifiers: consts.historyModifiers,
       key: "H",
     });
-    Assert.deepEqual(CustomKeys.getDefaultKey("viewBookmarksSidebarKb"), {
+    Assert.deepEqual(CustomKeys.getDefaultKey("viewBookmarksKb"), {
       modifiers: "accel",
       key: "B",
     });

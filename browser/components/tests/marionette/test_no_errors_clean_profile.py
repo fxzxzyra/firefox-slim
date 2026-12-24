@@ -46,7 +46,7 @@ known_errors = [
     {
         # Triggered as soon as anything tries to use shortcut keys.
         # Bug 1936426 to reconsider warning as we want ctrl-alt-u for open tabs.
-        "message": "viewOpenTabsSidebarKb",
+        "message": "viewOpenTabsKb",
     },
     {
         # Triggered as soon as anything tries to use shortcut keys.

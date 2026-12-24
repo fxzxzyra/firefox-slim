@@ -12,11 +12,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   MockRegistrar: "resource://testing-common/MockRegistrar.sys.mjs",
 });
 
-const gIsWindows = AppConstants.platform == "win";
-const gIsMac = AppConstants.platform == "macosx";
-const gIsAndroid = AppConstants.platform == "android";
-const gIsLinux = AppConstants.platform == "linux";
-
 const MILLISECONDS_PER_MINUTE = 60 * 1000;
 const MILLISECONDS_PER_HOUR = 60 * MILLISECONDS_PER_MINUTE;
 const MILLISECONDS_PER_DAY = 24 * MILLISECONDS_PER_HOUR;
@@ -250,15 +245,8 @@ export var TelemetryEnvironmentTesting = {
       lazy.AddonManager.checkCompatibility
     );
 
-    // Check "isDefaultBrowser" separately, as it is not available on Android an can either be
-    // null or boolean on other platforms.
-    if (gIsAndroid) {
-      lazy.Assert.ok(
-        !("isDefaultBrowser" in data.settings),
-        "Must not be available on Android."
-      );
-      lazy.Assert.equal(null, Glean.browser.defaultAtLaunch.testGetValue());
-    } else if ("isDefaultBrowser" in data.settings) {
+    // Check "isDefaultBrowser" separately, as it may be null or boolean.
+    if ("isDefaultBrowser" in data.settings) {
       // isDefaultBrowser might not be available in the payload, since it's
       // gathered after the session was restored.
       lazy.Assert.ok(this.checkNullOrBool(data.settings.isDefaultBrowser));
@@ -441,61 +429,40 @@ export var TelemetryEnvironmentTesting = {
     lazy.Assert.equal(data.system.memoryMB, Glean.system.memory.testGetValue());
 
     if (assertProcessData) {
-      if (gIsWindows || gIsMac || gIsLinux) {
-        let EXTRA_CPU_FIELDS = [
-          "cores",
-          "model",
-          "family",
-          "stepping",
-          "vendor",
-          "name",
-        ];
+      let EXTRA_CPU_FIELDS = [
+        "cores",
+        "model",
+        "family",
+        "stepping",
+        "vendor",
+        "name",
+      ];
 
-        for (let f of EXTRA_CPU_FIELDS) {
-          // Note this is testing TelemetryEnvironment.js only, not that the
-          // values are valid - null is the fallback.
-          lazy.Assert.ok(
-            f in data.system.cpu,
-            f + " must be available under cpu."
-          );
-        }
+      for (let f of EXTRA_CPU_FIELDS) {
+        // Note this is testing TelemetryEnvironment.js only, not that the
+        // values are valid - null is the fallback.
+        lazy.Assert.ok(
+          f in data.system.cpu,
+          f + " must be available under cpu."
+        );
+      }
 
-        if (gIsWindows) {
-          lazy.Assert.equal(
-            typeof data.system.isWow64,
-            "boolean",
-            "isWow64 must be available on Windows and have the correct type."
-          );
-          lazy.Assert.equal(
-            data.system.isWow64,
-            Glean.system.isWow64.testGetValue()
-          );
+      // These should be numbers if they are not null
+      for (let f of ["count", "model", "family", "stepping"]) {
+        lazy.Assert.ok(
+          !(f in data.system.cpu) ||
+            data.system.cpu[f] === null ||
+            Number.isFinite(data.system.cpu[f]),
+          f + " must be a number if non null."
+        );
+      }
 
-          for (let f of ["count", "model", "family", "stepping"]) {
-            lazy.Assert.ok(
-              Number.isFinite(data.system.cpu[f]),
-              f + " must be a number if non null."
-            );
-          }
-        }
-
-        // These should be numbers if they are not null
-        for (let f of ["count", "model", "family", "stepping"]) {
-          lazy.Assert.ok(
-            !(f in data.system.cpu) ||
-              data.system.cpu[f] === null ||
-              Number.isFinite(data.system.cpu[f]),
-            f + " must be a number if non null."
-          );
-        }
-
-        // We insist these are available
-        for (let f of ["cores"]) {
-          lazy.Assert.ok(
-            !(f in data.system.cpu) || Number.isFinite(data.system.cpu[f]),
-            f + " must be a number if non null."
-          );
-        }
+      // We insist these are available
+      for (let f of ["cores"]) {
+        lazy.Assert.ok(
+          !(f in data.system.cpu) || Number.isFinite(data.system.cpu[f]),
+          f + " must be a number if non null."
+        );
       }
     }
 
@@ -509,36 +476,17 @@ export var TelemetryEnvironmentTesting = {
       lazy.Assert.equal(osData.version, Glean.systemOs.version.testGetValue());
     }
 
-    // Service pack is only available on Windows.
-    if (gIsWindows) {
-      if ("windowsBuildNumber" in osData) {
-        // This might not be available on all Windows platforms.
-        lazy.Assert.ok(
-          Number.isFinite(osData.windowsBuildNumber),
-          "windowsBuildNumber must be a number."
-        );
-        lazy.Assert.equal(
-          osData.windowsBuildNumber,
-          Glean.systemOs.windowsBuildNumber.testGetValue()
-        );
-      }
-    } else if (gIsLinux) {
-      lazy.Assert.ok(this.checkNullOrString(osData.distro));
-      lazy.Assert.ok(this.checkNullOrString(osData.distroVersion));
-      lazy.Assert.equal(osData.distro, Glean.systemOs.distro.testGetValue());
-      lazy.Assert.equal(
-        osData.distroVersion,
-        Glean.systemOs.distroVersion.testGetValue()
-      );
-    }
+    lazy.Assert.ok(this.checkNullOrString(osData.distro));
+    lazy.Assert.ok(this.checkNullOrString(osData.distroVersion));
+    lazy.Assert.equal(osData.distro, Glean.systemOs.distro.testGetValue());
+    lazy.Assert.equal(
+      osData.distroVersion,
+      Glean.systemOs.distroVersion.testGetValue()
+    );
 
     this.checkGfx(data.system.gfx);
 
-    if (gIsMac) {
-      lazy.Assert.ok(!!Glean.system.appleModelId.testGetValue());
-    } else {
-      lazy.Assert.equal(null, Glean.system.appleModelId.testGetValue());
-    }
+    lazy.Assert.equal(null, Glean.system.appleModelId.testGetValue());
   },
 
   checkGfx(gfxData) {
@@ -581,26 +529,18 @@ export var TelemetryEnvironmentTesting = {
     });
 
     lazy.Assert.ok(Array.isArray(gfxData.monitors));
-    if (gIsWindows || gIsMac || gIsLinux) {
-      lazy.Assert.ok(
-        gfxData.monitors.length >= 1,
-        "There is at least one monitor."
-      );
-      lazy.Assert.equal(typeof gfxData.monitors[0].screenWidth, "number");
-      lazy.Assert.equal(typeof gfxData.monitors[0].screenHeight, "number");
-      lazy.Assert.equal(
-        typeof gfxData.monitors[0].defaultCSSScaleFactor,
-        "number"
-      );
-      lazy.Assert.equal(
-        typeof gfxData.monitors[0].contentsScaleFactor,
-        "number"
-      );
-      if (gIsWindows) {
-        lazy.Assert.equal(typeof gfxData.monitors[0].refreshRate, "number");
-        lazy.Assert.equal(typeof gfxData.monitors[0].pseudoDisplay, "boolean");
-      }
-    }
+    lazy.Assert.ok(
+      gfxData.monitors.length >= 1,
+      "There is at least one monitor."
+    );
+    lazy.Assert.equal(typeof gfxData.monitors[0].screenWidth, "number");
+    lazy.Assert.equal(typeof gfxData.monitors[0].screenHeight, "number");
+    lazy.Assert.equal(
+      typeof gfxData.monitors[0].defaultCSSScaleFactor,
+      "number"
+    );
+    lazy.Assert.equal(typeof gfxData.monitors[0].contentsScaleFactor, "number");
+
     lazy.Assert.deepEqual(gfxData.monitors, Glean.gfx.monitors.testGetValue());
 
     lazy.Assert.equal(typeof gfxData.features, "object");
@@ -611,25 +551,12 @@ export var TelemetryEnvironmentTesting = {
     lazy.Assert.equal(typeof gfxData.features.gpuProcess.status, "string");
     lazy.Assert.ok(!!Glean.gfxFeatures.gpuProcess.testGetValue().status);
 
-    if (gIsWindows && !!gfxData.features?.d3d11?.version) {
-      lazy.Assert.equal(typeof gfxData.features.d3d11.version, "number");
-      lazy.Assert.equal(
-        gfxData.features.d3d11.version,
-        Glean.gfxFeatures.d3d11.testGetValue().version
-      );
-    }
-
     try {
       // If we've not got nsIGfxInfoDebug, then this will throw and stop us doing
       // this test.
       let gfxInfo = Cc["@mozilla.org/gfx/info;1"].getService(
         Ci.nsIGfxInfoDebug
       );
-
-      if (gIsWindows || gIsMac) {
-        lazy.Assert.equal(GFX_VENDOR_ID, gfxData.adapters[0].vendorID);
-        lazy.Assert.equal(GFX_DEVICE_ID, gfxData.adapters[0].deviceID);
-      }
 
       let features = gfxInfo.getFeatures();
       lazy.Assert.equal(features.compositor, gfxData.features.compositor);

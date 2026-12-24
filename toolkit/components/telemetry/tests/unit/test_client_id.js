@@ -57,9 +57,7 @@ add_task(async function test_client_id() {
   let clientID = await ClientID.getClientID();
   Assert.equal(typeof clientID, "string");
   Assert.ok(uuidRegex.test(clientID));
-  if (AppConstants.platform != "android") {
-    Assert.equal(clientID, Glean.legacyTelemetry.clientId.testGetValue());
-  }
+  Assert.equal(clientID, Glean.legacyTelemetry.clientId.testGetValue());
 
   // We should be guarded against invalid DRS json.
   await ClientID._reset();
@@ -70,9 +68,7 @@ add_task(async function test_client_id() {
   clientID = await ClientID.getClientID();
   Assert.equal(typeof clientID, "string");
   Assert.ok(uuidRegex.test(clientID));
-  if (AppConstants.platform != "android") {
-    Assert.equal(clientID, Glean.legacyTelemetry.clientId.testGetValue());
-  }
+  Assert.equal(clientID, Glean.legacyTelemetry.clientId.testGetValue());
 
   // If the DRS data is broken, we should end up with the cached ID.
   let oldClientID = clientID;
@@ -81,9 +77,7 @@ add_task(async function test_client_id() {
     await IOUtils.writeJSON(drsPath, { clientID: invalidID });
     clientID = await ClientID.getClientID();
     Assert.equal(clientID, oldClientID);
-    if (AppConstants.platform != "android") {
-      Assert.equal(clientID, Glean.legacyTelemetry.clientId.testGetValue());
-    }
+    Assert.equal(clientID, Glean.legacyTelemetry.clientId.testGetValue());
   }
 
   // Test that valid DRS actually works.
@@ -92,18 +86,14 @@ add_task(async function test_client_id() {
   await IOUtils.writeJSON(drsPath, { clientID: validClientID });
   clientID = await ClientID.getClientID();
   Assert.equal(clientID, validClientID);
-  if (AppConstants.platform != "android") {
-    Assert.equal(clientID, Glean.legacyTelemetry.clientId.testGetValue());
-  }
+  Assert.equal(clientID, Glean.legacyTelemetry.clientId.testGetValue());
 
   // Test that reloading a valid DRS works.
   await ClientID._reset();
   Services.prefs.clearUserPref(PREF_CACHED_CLIENTID);
   clientID = await ClientID.getClientID();
   Assert.equal(clientID, validClientID);
-  if (AppConstants.platform != "android") {
-    Assert.equal(clientID, Glean.legacyTelemetry.clientId.testGetValue());
-  }
+  Assert.equal(clientID, Glean.legacyTelemetry.clientId.testGetValue());
 
   // Assure that cached IDs are being checked for validity.
   for (let [invalidID, prefFunc] of invalidIDs) {
@@ -148,12 +138,10 @@ add_task(async function test_profile_group_id() {
   Assert.ok(uuidRegex.test(profileGroupID));
   // A new client should have distinct client ID and profile group ID.
   Assert.notEqual(profileGroupID, clientID);
-  if (AppConstants.platform != "android") {
-    Assert.equal(
-      profileGroupID,
-      Glean.legacyTelemetry.profileGroupId.testGetValue()
-    );
-  }
+  Assert.equal(
+    profileGroupID,
+    Glean.legacyTelemetry.profileGroupId.testGetValue()
+  );
 
   // We should be guarded against invalid DRS json.
   await ClientID._reset();
@@ -165,12 +153,10 @@ add_task(async function test_profile_group_id() {
   profileGroupID = await ClientID.getProfileGroupID();
   Assert.equal(typeof profileGroupID, "string");
   Assert.ok(uuidRegex.test(profileGroupID));
-  if (AppConstants.platform != "android") {
-    Assert.equal(
-      profileGroupID,
-      Glean.legacyTelemetry.profileGroupId.testGetValue()
-    );
-  }
+  Assert.equal(
+    profileGroupID,
+    Glean.legacyTelemetry.profileGroupId.testGetValue()
+  );
 
   // If the DRS data is broken, we should end up with the cached ID.
   let oldGroupID = profileGroupID;
@@ -179,12 +165,10 @@ add_task(async function test_profile_group_id() {
     await IOUtils.writeJSON(drsPath, { clientID: invalidID });
     profileGroupID = await ClientID.getProfileGroupID();
     Assert.equal(profileGroupID, oldGroupID);
-    if (AppConstants.platform != "android") {
-      Assert.equal(
-        profileGroupID,
-        Glean.legacyTelemetry.profileGroupId.testGetValue()
-      );
-    }
+    Assert.equal(
+      profileGroupID,
+      Glean.legacyTelemetry.profileGroupId.testGetValue()
+    );
   }
 
   const validProfileGroupID = "5afebd62-a33c-416c-b519-5c60fb988e8e";
@@ -204,12 +188,10 @@ add_task(async function test_profile_group_id() {
   Assert.ok(uuidRegex.test(profileGroupID));
   Assert.equal(clientID, validClientID);
   Assert.equal(profileGroupID, clientID);
-  if (AppConstants.platform != "android") {
-    Assert.equal(
-      profileGroupID,
-      Glean.legacyTelemetry.profileGroupId.testGetValue()
-    );
-  }
+  Assert.equal(
+    profileGroupID,
+    Glean.legacyTelemetry.profileGroupId.testGetValue()
+  );
 
   // Test that valid DRS actually works.
   await ClientID._reset();
@@ -224,13 +206,11 @@ add_task(async function test_profile_group_id() {
   Assert.equal(profileGroupID, validProfileGroupID);
   clientID = await ClientID.getClientID();
   Assert.equal(clientID, validClientID);
-  if (AppConstants.platform != "android") {
-    Assert.equal(
-      profileGroupID,
-      Glean.legacyTelemetry.profileGroupId.testGetValue()
-    );
-    Assert.equal(clientID, Glean.legacyTelemetry.clientId.testGetValue());
-  }
+  Assert.equal(
+    profileGroupID,
+    Glean.legacyTelemetry.profileGroupId.testGetValue()
+  );
+  Assert.equal(clientID, Glean.legacyTelemetry.clientId.testGetValue());
 
   // Test that valid DRS actually works when the client ID is missing.
   await ClientID._reset();
@@ -242,13 +222,11 @@ add_task(async function test_profile_group_id() {
   profileGroupID = await ClientID.getProfileGroupID();
   Assert.equal(clientID, validClientID);
   Assert.equal(profileGroupID, validProfileGroupID);
-  if (AppConstants.platform != "android") {
-    Assert.equal(
-      profileGroupID,
-      Glean.legacyTelemetry.profileGroupId.testGetValue()
-    );
-    Assert.equal(clientID, Glean.legacyTelemetry.clientId.testGetValue());
-  }
+  Assert.equal(
+    profileGroupID,
+    Glean.legacyTelemetry.profileGroupId.testGetValue()
+  );
+  Assert.equal(clientID, Glean.legacyTelemetry.clientId.testGetValue());
 
   // Test that reloading a valid DRS works.
   await ClientID._reset();
@@ -256,12 +234,10 @@ add_task(async function test_profile_group_id() {
   Services.prefs.clearUserPref(PREF_CACHED_PROFILEGROUPID);
   profileGroupID = await ClientID.getProfileGroupID();
   Assert.equal(profileGroupID, validProfileGroupID);
-  if (AppConstants.platform != "android") {
-    Assert.equal(
-      profileGroupID,
-      Glean.legacyTelemetry.profileGroupId.testGetValue()
-    );
-  }
+  Assert.equal(
+    profileGroupID,
+    Glean.legacyTelemetry.profileGroupId.testGetValue()
+  );
 
   // Assure that cached IDs are being checked for validity.
   for (let [invalidID, prefFunc] of invalidIDs) {
@@ -311,12 +287,10 @@ add_task(async function test_set_profile_group_id() {
     profileGroupID,
     "Group ID should not have changed."
   );
-  if (AppConstants.platform != "android") {
-    Assert.equal(
-      profileGroupID,
-      Glean.legacyTelemetry.profileGroupId.testGetValue()
-    );
-  }
+  Assert.equal(
+    profileGroupID,
+    Glean.legacyTelemetry.profileGroupId.testGetValue()
+  );
 
   let validProfileGroupID = "5afebd62-a33c-416c-b519-5c60fb988e8e";
   await ClientID.setProfileGroupID(validProfileGroupID);
@@ -336,12 +310,10 @@ add_task(async function test_set_profile_group_id() {
     clientID,
     "Client ID should not have changed."
   );
-  if (AppConstants.platform != "android") {
-    Assert.equal(
-      validProfileGroupID,
-      Glean.legacyTelemetry.profileGroupId.testGetValue()
-    );
-  }
+  Assert.equal(
+    validProfileGroupID,
+    Glean.legacyTelemetry.profileGroupId.testGetValue()
+  );
 
   // New profile group ID should be stored in the cache.
   await ClientID._reset();
@@ -375,12 +347,10 @@ add_task(async function test_set_profile_group_id() {
     clientID,
     "Client ID should not have changed."
   );
-  if (AppConstants.platform != "android") {
-    Assert.equal(
-      validProfileGroupID,
-      Glean.legacyTelemetry.profileGroupId.testGetValue()
-    );
-  }
+  Assert.equal(
+    validProfileGroupID,
+    Glean.legacyTelemetry.profileGroupId.testGetValue()
+  );
 
   // And recoverable from the cache
   await ClientID._reset();
@@ -401,12 +371,10 @@ add_task(async function test_set_profile_group_id() {
     clientID,
     "Client ID should not have changed."
   );
-  if (AppConstants.platform != "android") {
-    Assert.equal(
-      validProfileGroupID,
-      Glean.legacyTelemetry.profileGroupId.testGetValue()
-    );
-  }
+  Assert.equal(
+    validProfileGroupID,
+    Glean.legacyTelemetry.profileGroupId.testGetValue()
+  );
 });
 
 add_task(async function test_setCanaryIdentifiers() {
@@ -426,13 +394,11 @@ add_task(async function test_setCanaryIdentifiers() {
   Assert.equal(KNOWN_CLIENT_UUID, clientID);
   let profileGroupID = await ClientID.getProfileGroupID();
   Assert.equal(KNOWN_PROFILE_GROUP_UUID, profileGroupID);
-  if (AppConstants.platform != "android") {
-    Assert.equal(clientID, Glean.legacyTelemetry.clientId.testGetValue());
-    Assert.equal(
-      profileGroupID,
-      Glean.legacyTelemetry.profileGroupId.testGetValue()
-    );
-  }
+  Assert.equal(clientID, Glean.legacyTelemetry.clientId.testGetValue());
+  Assert.equal(
+    profileGroupID,
+    Glean.legacyTelemetry.profileGroupId.testGetValue()
+  );
 
   let usageProfileID2 = await ClientID.getUsageProfileID();
   Assert.equal(usageProfileID, usageProfileID2);
@@ -467,13 +433,11 @@ add_task(async function test_removeParallelGet() {
   await ClientID.resetIdentifiers();
   let firstClientID = await ClientID.getClientID();
   let firstProfileGroupID = await ClientID.getProfileGroupID();
-  if (AppConstants.platform != "android") {
-    Assert.equal(firstClientID, Glean.legacyTelemetry.clientId.testGetValue());
-    Assert.equal(
-      firstProfileGroupID,
-      Glean.legacyTelemetry.profileGroupId.testGetValue()
-    );
-  }
+  Assert.equal(firstClientID, Glean.legacyTelemetry.clientId.testGetValue());
+  Assert.equal(
+    firstProfileGroupID,
+    Glean.legacyTelemetry.profileGroupId.testGetValue()
+  );
 
   // The IDs should differ after being reset.
   Assert.notEqual(firstClientID, firstProfileGroupID);
@@ -495,9 +459,7 @@ add_task(async function test_removeParallelGet() {
     otherClientID,
     "Getting the client ID in parallel to a reset should give the same id."
   );
-  if (AppConstants.platform != "android") {
-    Assert.equal(newClientID, Glean.legacyTelemetry.clientId.testGetValue());
-  }
+  Assert.equal(newClientID, Glean.legacyTelemetry.clientId.testGetValue());
 });
 
 add_task(async function test_usage_profile_id() {
@@ -571,9 +533,7 @@ add_task(async function test_usage_profile_id() {
   });
   usageProfileID = await ClientID.getUsageProfileID();
   Assert.equal(usageProfileID, validUsageProfileId);
-  if (AppConstants.platform != "android") {
-    Assert.equal(usageProfileID, Glean.usage.profileId.testGetValue());
-  }
+  Assert.equal(usageProfileID, Glean.usage.profileId.testGetValue());
 
   // Test that valid DRS actually works when the client ID is missing.
   await ClientID._reset();
@@ -585,9 +545,7 @@ add_task(async function test_usage_profile_id() {
   });
   usageProfileID = await ClientID.getUsageProfileID();
   Assert.equal(usageProfileID, validUsageProfileId);
-  if (AppConstants.platform != "android") {
-    Assert.equal(usageProfileID, Glean.usage.profileId.testGetValue());
-  }
+  Assert.equal(usageProfileID, Glean.usage.profileId.testGetValue());
 
   // Test that reloading a valid DRS works.
   await ClientID._reset();
@@ -597,9 +555,7 @@ add_task(async function test_usage_profile_id() {
   Services.prefs.clearUserPref(PREF_CACHED_USAGE_PROFILEGROUPID);
   usageProfileID = await ClientID.getUsageProfileID();
   Assert.equal(usageProfileID, validUsageProfileId);
-  if (AppConstants.platform != "android") {
-    Assert.equal(usageProfileID, Glean.usage.profileId.testGetValue());
-  }
+  Assert.equal(usageProfileID, Glean.usage.profileId.testGetValue());
 
   // Assure that cached IDs are being checked for validity.
   for (let [invalidID, prefFunc] of invalidIDs) {
@@ -693,12 +649,7 @@ add_task(async function test_usage_profile_group_id() {
   });
   usageProfileGroupID = await ClientID.getUsageProfileGroupID();
   Assert.equal(usageProfileGroupID, validUsageProfileGroupID);
-  if (AppConstants.platform != "android") {
-    Assert.equal(
-      usageProfileGroupID,
-      Glean.usage.profileGroupId.testGetValue()
-    );
-  }
+  Assert.equal(usageProfileGroupID, Glean.usage.profileGroupId.testGetValue());
 
   // Test that valid DRS actually works when the client ID is missing.
   await ClientID._reset();
@@ -710,12 +661,7 @@ add_task(async function test_usage_profile_group_id() {
   });
   usageProfileGroupID = await ClientID.getUsageProfileGroupID();
   Assert.equal(usageProfileGroupID, validUsageProfileGroupID);
-  if (AppConstants.platform != "android") {
-    Assert.equal(
-      usageProfileGroupID,
-      Glean.usage.profileGroupId.testGetValue()
-    );
-  }
+  Assert.equal(usageProfileGroupID, Glean.usage.profileGroupId.testGetValue());
 
   // Test that reloading a valid DRS works.
   await ClientID._reset();
@@ -725,12 +671,7 @@ add_task(async function test_usage_profile_group_id() {
   Services.prefs.clearUserPref(PREF_CACHED_USAGE_PROFILEGROUPID);
   usageProfileGroupID = await ClientID.getUsageProfileGroupID();
   Assert.equal(usageProfileGroupID, validUsageProfileGroupID);
-  if (AppConstants.platform != "android") {
-    Assert.equal(
-      usageProfileGroupID,
-      Glean.usage.profileGroupId.testGetValue()
-    );
-  }
+  Assert.equal(usageProfileGroupID, Glean.usage.profileGroupId.testGetValue());
 
   // Assure that cached IDs are being checked for validity.
   for (let [invalidID, prefFunc] of invalidIDs) {
@@ -819,9 +760,7 @@ add_task(async function test_set_usage_profile_id() {
     usageProfileID,
     "Usage Profile ID should not have changed."
   );
-  if (AppConstants.platform != "android") {
-    Assert.equal(usageProfileID, Glean.usage.profileId.testGetValue());
-  }
+  Assert.equal(usageProfileID, Glean.usage.profileId.testGetValue());
 
   let validUsageProfileID = "5afebd62-a33c-416c-b519-5c60fb988e8e";
   await ClientID.setUsageProfileID(validUsageProfileID);
@@ -841,9 +780,7 @@ add_task(async function test_set_usage_profile_id() {
     clientID,
     "Client ID should not have changed."
   );
-  if (AppConstants.platform != "android") {
-    Assert.equal(validUsageProfileID, Glean.usage.profileId.testGetValue());
-  }
+  Assert.equal(validUsageProfileID, Glean.usage.profileId.testGetValue());
 
   // New Usage Profile ID should be stored in the cache.
   await ClientID._reset();
@@ -877,9 +814,7 @@ add_task(async function test_set_usage_profile_id() {
     clientID,
     "Client ID should not have changed."
   );
-  if (AppConstants.platform != "android") {
-    Assert.equal(validUsageProfileID, Glean.usage.profileId.testGetValue());
-  }
+  Assert.equal(validUsageProfileID, Glean.usage.profileId.testGetValue());
 
   // And recoverable from the cache
   await ClientID._reset();
@@ -900,9 +835,7 @@ add_task(async function test_set_usage_profile_id() {
     clientID,
     "Client ID should not have changed."
   );
-  if (AppConstants.platform != "android") {
-    Assert.equal(validUsageProfileID, Glean.usage.profileId.testGetValue());
-  }
+  Assert.equal(validUsageProfileID, Glean.usage.profileId.testGetValue());
 });
 
 add_task(async function test_set_usage_profile_group_id() {
@@ -932,12 +865,7 @@ add_task(async function test_set_usage_profile_group_id() {
     usageProfileGroupID,
     "Usage Profile Group ID should not have changed."
   );
-  if (AppConstants.platform != "android") {
-    Assert.equal(
-      usageProfileGroupID,
-      Glean.usage.profileGroupId.testGetValue()
-    );
-  }
+  Assert.equal(usageProfileGroupID, Glean.usage.profileGroupId.testGetValue());
 
   let validUsageProfileGroupID = "01234567-890a-bcde-f012-123456789abc";
   await ClientID.setUsageProfileGroupID(validUsageProfileGroupID);
@@ -957,12 +885,10 @@ add_task(async function test_set_usage_profile_group_id() {
     clientID,
     "Client ID should not have changed."
   );
-  if (AppConstants.platform != "android") {
-    Assert.equal(
-      validUsageProfileGroupID,
-      Glean.usage.profileGroupId.testGetValue()
-    );
-  }
+  Assert.equal(
+    validUsageProfileGroupID,
+    Glean.usage.profileGroupId.testGetValue()
+  );
 
   // New Usage Profile Group ID should be stored in the cache.
   await ClientID._reset();
@@ -996,12 +922,10 @@ add_task(async function test_set_usage_profile_group_id() {
     clientID,
     "Client ID should not have changed."
   );
-  if (AppConstants.platform != "android") {
-    Assert.equal(
-      validUsageProfileGroupID,
-      Glean.usage.profileGroupId.testGetValue()
-    );
-  }
+  Assert.equal(
+    validUsageProfileGroupID,
+    Glean.usage.profileGroupId.testGetValue()
+  );
 
   // And recoverable from the cache
   await ClientID._reset();
@@ -1022,10 +946,8 @@ add_task(async function test_set_usage_profile_group_id() {
     clientID,
     "Client ID should not have changed."
   );
-  if (AppConstants.platform != "android") {
-    Assert.equal(
-      validUsageProfileGroupID,
-      Glean.usage.profileGroupId.testGetValue()
-    );
-  }
+  Assert.equal(
+    validUsageProfileGroupID,
+    Glean.usage.profileGroupId.testGetValue()
+  );
 });

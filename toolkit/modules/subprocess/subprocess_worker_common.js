@@ -3,8 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 "use strict";
 
-// This file is loaded into the same context as subprocess_unix.worker.js
-// and subprocess_win.worker.js
+// This file is loaded into the same context as subprocess_unix.worker.js.
 /* import-globals-from subprocess_unix.worker.js */
 
 /* exported BasePipe, BaseProcess, debug */

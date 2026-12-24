@@ -51,18 +51,6 @@
   #tabbrowser-tabpanels > :not(.split-view-panel) .browserContainer {
     --content-area-start-radius: var(--border-radius-medium);
 
-    @media (-moz-platform: macos) {
-      --content-scrollbar-inset-block: 0 var(--border-radius-medium);
-      --content-scrollbar-inset-inline-start: var(--border-radius-medium);
-      --content-scrollbar-inset-inline-end: var(--border-radius-medium);
-
-      :root[macOSNativeFullscreen] & {
-        --content-scrollbar-inset-block: 0;
-        --content-scrollbar-inset-inline-start: 0;
-        --content-scrollbar-inset-inline-end: 0;
-      }
-    }
-
     outline: none;
     box-shadow: none;
     border-block-start: var(--border-width) solid var(--chrome-content-separator-color);
@@ -83,31 +71,11 @@
     :root:not([inDOMFullscreen]) #tabbrowser-tabbox:not([sidebar-positionend]):is([sidebar-shown], [sidebar-panel-open]) & {
       border-inline-start: var(--border-width) solid var(--chrome-content-separator-color);
       border-start-start-radius: var(--content-area-start-radius);
-
-      @media (-moz-platform: macos) {
-        --content-scrollbar-inset-block: 0 var(--content-area-start-radius);
-        --content-scrollbar-inset-inline-start: 0;
-        :root:dir(rtl) & {
-          --content-scrollbar-inset-block: var(--content-area-start-radius) 0;
-        }
-
-        :root:is([macOSNativeFullscreen]) #tabbrowser-tabbox & {
-          --content-scrollbar-inset-block: 0;
-        }
-      }
     }
 
     :root:not([inDOMFullscreen]) #tabbrowser-tabbox:is([sidebar-positionend]:is([sidebar-shown], [sidebar-panel-open])) & {
       border-inline-end: var(--border-width) solid var(--chrome-content-separator-color);
       border-start-end-radius: var(--content-area-start-radius);
-
-      @media (-moz-platform: macos) {
-        --content-scrollbar-inset-inline-end: 0;
-
-        :root:dir(ltr) & {
-          --content-scrollbar-inset-block: var(--content-area-start-radius) 0;
-        }
-      }
     }
   }
 
@@ -199,12 +167,6 @@
      clipped belongs to the content document inside <browser>. Every rule below
      that sets a border-radius here must set the matching inset, which
      browser[type="content"] forwards into the content document. */
-
-  @media (-moz-platform: macos) {
-    --content-scrollbar-inset-block: 0;
-    --content-scrollbar-inset-inline-start: 0;
-    --content-scrollbar-inset-inline-end: 0;
-  }
 
   flex: 10000 10000;
   /* To contain the status panel */
@@ -404,13 +366,6 @@
     opacity: 0;
   }
 
-  @media (-moz-platform: macos) {
-    browser[type="content"] {
-      -moz-scrollbar-inset-block: var(--content-scrollbar-inset-block);
-      -moz-scrollbar-inset-inline: var(--content-scrollbar-inset-inline-start) var(--content-scrollbar-inset-inline-end);
-    }
-  }
-
   browser[type="content"] {
     color-scheme: env(-moz-content-preferred-color-scheme);
   }
@@ -472,18 +427,6 @@
     }
 
     .split-view-panel {
-      @media (-moz-platform: macos) {
-        .browserContainer {
-          --content-scrollbar-inset-block: var(--border-radius-medium);
-          --content-scrollbar-inset-inline-start: var(--border-radius-medium);
-          --content-scrollbar-inset-inline-end: var(--border-radius-medium);
-        }
-        :root[inDOMFullscreen] &.split-view-panel-active.deck-selected > .browserContainer {
-          --content-scrollbar-inset-block: 0;
-          --content-scrollbar-inset-inline-start: 0;
-          --content-scrollbar-inset-inline-end: 0;
-        }
-      }
 
       .browserContainer {
         border-radius: var(--border-radius-medium);
@@ -500,10 +443,7 @@
     .split-view-panel[column="0"] {
       order: 0;
       margin-inline-end: 0;
-
-      @media not (-moz-platform: macos) {
-        z-index: 1;
-      }
+      z-index: 1;
     }
 
     .split-view-splitter {
@@ -546,12 +486,6 @@
   /* Match the corner radius and separator border of unsplit panels. */
   #tabbrowser-tabpanels[splitview] .split-view-panel > .browserContainer {
     border-radius: var(--border-radius-medium);
-
-    @media (-moz-platform: macos) {
-      --content-scrollbar-inset-block: var(--border-radius-medium);
-      --content-scrollbar-inset-inline-start: var(--border-radius-medium);
-      --content-scrollbar-inset-inline-end: var(--border-radius-medium);
-    }
   }
 
   /* Maintain border around panels to avoid content box changing when activated */
@@ -712,12 +646,6 @@ split-view-footer {
   border-color: ThreeDShadow;
   color: -moz-dialogText;
   text-shadow: none;
-
-  @media (not (prefers-contrast)) and (not (-moz-platform: linux)) {
-    background-color: light-dark(#f9f9fa, hsl(240, 1%, 20%));
-    border-color: light-dark(#ddd, hsl(240, 1%, 40%));
-    color: light-dark(#444, rgb(249, 249, 250));
-  }
 }
 
 #statuspanel-label {
@@ -739,9 +667,7 @@ split-view-footer {
     padding-right: 4px;
 
     /* disabled on Windows for triggering grayscale AA (bug 659213): */
-    @media not (-moz-platform: windows) {
-      border-top-right-radius: 0.3em;
-    }
+    border-top-right-radius: 0.3em;
     margin-right: 1em;
   }
 
@@ -754,9 +680,7 @@ split-view-footer {
     padding-right: max(4px, var(--window-border-radius) / 2);
 
     /* disabled on Windows for triggering grayscale AA (bug 659213): */
-    @media not (-moz-platform: windows) {
-      border-top-left-radius: 0.3em;
-    }
+    border-top-left-radius: 0.3em;
     margin-left: 1em;
   }
 }

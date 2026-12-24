@@ -3,7 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { Log } from "resource://gre/modules/Log.sys.mjs";
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
 const LOGGER_NAME = "Toolkit.Telemetry";
 const LOGGER_PREFIX = "ClientID::";
@@ -435,9 +434,7 @@ var ClientIDImpl = {
   async getClientID() {
     if (!this._clientID) {
       let { clientID } = await this._loadDataReportingState();
-      if (AppConstants.platform != "android") {
-        Glean.legacyTelemetry.clientId.set(clientID);
-      }
+      Glean.legacyTelemetry.clientId.set(clientID);
       return clientID;
     }
 
@@ -453,9 +450,7 @@ var ClientIDImpl = {
   async getProfileGroupID() {
     if (!this._profileGroupID) {
       let { profileGroupID } = await this._loadDataReportingState();
-      if (AppConstants.platform != "android") {
-        Glean.legacyTelemetry.profileGroupId.set(profileGroupID);
-      }
+      Glean.legacyTelemetry.profileGroupId.set(profileGroupID);
       return profileGroupID;
     }
 
@@ -471,9 +466,7 @@ var ClientIDImpl = {
   async getUsageProfileID() {
     if (!this._usageProfileID) {
       let { usageProfileID } = await this._loadDataReportingState();
-      if (AppConstants.platform != "android") {
-        Glean.usage.profileId.set(usageProfileID);
-      }
+      Glean.usage.profileId.set(usageProfileID);
       return usageProfileID;
     }
 
@@ -489,9 +482,7 @@ var ClientIDImpl = {
   async getUsageProfileGroupID() {
     if (!this._usageProfileGroupID) {
       let { usageProfileGroupID } = await this._loadDataReportingState();
-      if (AppConstants.platform != "android") {
-        Glean.usage.profileGroupId.set(usageProfileGroupID);
-      }
+      Glean.usage.profileGroupId.set(usageProfileGroupID);
       return usageProfileGroupID;
     }
 
@@ -880,9 +871,7 @@ var ClientIDImpl = {
     }
 
     this._clientID = id;
-    if (AppConstants.platform != "android") {
-      Glean.legacyTelemetry.clientId.set(id);
-    }
+    Glean.legacyTelemetry.clientId.set(id);
 
     this._clientIDHash = null;
     Services.prefs.setStringPref(PREF_CACHED_CLIENTID, this._clientID);
@@ -904,9 +893,7 @@ var ClientIDImpl = {
     }
 
     this._profileGroupID = id;
-    if (AppConstants.platform != "android") {
-      Glean.legacyTelemetry.profileGroupId.set(id);
-    }
+    Glean.legacyTelemetry.profileGroupId.set(id);
 
     Services.prefs.setStringPref(
       PREF_CACHED_PROFILEGROUPID,
@@ -930,9 +917,7 @@ var ClientIDImpl = {
     }
 
     this._usageProfileID = id;
-    if (AppConstants.platform != "android") {
-      Glean.usage.profileId.set(id);
-    }
+    Glean.usage.profileId.set(id);
 
     Services.prefs.setStringPref(
       PREF_CACHED_USAGE_PROFILEID,
@@ -959,9 +944,7 @@ var ClientIDImpl = {
     }
 
     this._usageProfileGroupID = id;
-    if (AppConstants.platform != "android") {
-      Glean.usage.profileGroupId.set(id);
-    }
+    Glean.usage.profileGroupId.set(id);
 
     Services.prefs.setStringPref(
       PREF_CACHED_USAGE_PROFILEGROUPID,

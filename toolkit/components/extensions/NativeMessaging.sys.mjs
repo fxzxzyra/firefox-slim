@@ -114,7 +114,6 @@ export class NativeApp extends EventEmitter {
           arguments: [hostInfo.path, context.extension.id],
           workdir: PathUtils.parent(command),
           stderr: "pipe",
-          disclaim: true,
         });
       })
       .then(proc => {

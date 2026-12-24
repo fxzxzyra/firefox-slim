@@ -25,11 +25,6 @@
 
   --search-engine-name-max-width: 15em;
 
-  @media (-moz-platform: macos) {
-    /* On macOS we use native shadows via -moz-window-shadow */
-    --panel-box-shadow-margin: 0px;
-  }
-
   --popup-notification-body-width: calc(31em - calc(2 * var(--panel-padding)));
 
   &[lwtheme] {
@@ -74,16 +69,6 @@ h3 {
   --menuitem-padding-block: var(--panel-menuitem-padding-block);
   --menuitem-padding-inline: var(--panel-menuitem-padding-inline);
   --menuitem-margin: var(--panel-menuitem-margin);
-}
-
-@media -moz-pref("widget.macos.native-popovers") and (-moz-platform: macos) {
-  panel:not([nonnative]) {
-    background-color: transparent;
-    --panel-box-shadow: none;
-    --panel-border-color: transparent;
-    --panel-box-shadow-margin: 0px;
-    --panel-padding: 0px;
-  }
 }
 
 /* Lightweight theme roots */

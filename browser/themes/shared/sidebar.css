@@ -112,13 +112,6 @@
 #sidebar-launcher-splitter {
   /* We don't let the splitter overlap the sidebar on Linux since the
    * scrollbar is too narrow. */
-  @media not (-moz-platform: linux) {
-    margin-inline-start: calc(-1 * var(--splitter-width));
-
-    #sidebar-container[sidebar-positionend] + & {
-      margin-inline: 0 calc(-1 * var(--splitter-width));
-    }
-  }
 
   @media -moz-pref("browser.nova.enabled") {
     margin-inline: calc(-1 * var(--splitter-width)) 0;

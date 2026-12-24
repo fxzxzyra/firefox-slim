@@ -78,13 +78,6 @@ add_task(async function test_mathml_metrics() {
         );
         info(`MathML font family: ${fontFamily}`);
 
-        if (AppConstants.platform === "win") {
-          Assert.equal(
-            fontFamily,
-            "Cambria Math",
-            "Windows is expected to resolve MathML to Cambria Math"
-          );
-        }
 
         info("All MathML metric tests passed!");
       },

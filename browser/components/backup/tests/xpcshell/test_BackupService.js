@@ -3,9 +3,7 @@ https://creativecommons.org/publicdomain/zero/1.0/ */
 
 "use strict";
 
-const { BasePromiseWorker } = ChromeUtils.importESModule(
-  "resource://gre/modules/PromiseWorker.sys.mjs"
-);
+
 const { JsonSchema } = ChromeUtils.importESModule(
   "resource://gre/modules/JsonSchema.sys.mjs"
 );
@@ -428,11 +426,7 @@ async function testDeleteLastBackupHelper(taskFn) {
       await taskFn(LAST_BACKUP_FILE_PATH);
     }
 
-    // NB: On Windows, deletes of backups in tests run into an issue where
-    // the file is locked briefly by the system and deletes fail with
-    // NS_ERROR_FILE_IS_LOCKED.  See doFileRemovalOperation for details.
-    // We therefore retry this delete a few times before accepting failure.
-    await doFileRemovalOperation(async () => await bs.deleteLastBackup());
+    await bs.deleteLastBackup();
 
     Assert.equal(
       bs.state.lastBackupDate,
@@ -496,179 +490,63 @@ add_task(async function test_createBackup_calls_maybeAddToEnabledListPref() {
 });
 
 /**
- * Makes a folder readonly.  Windows does not support read-only folders, so
- * this creates a file inside the folder and makes that read-only.
+ * Sets the permissions of a test folder.
  *
  * @param {string}  folderpath Full path to folder to make read-only.
  * @param {boolean} isReadonly Whether to set or clear read-only status.
  */
 async function makeFolderReadonly(folderpath, isReadonly) {
-  if (AppConstants.platform !== "win") {
-    await IOUtils.setPermissions(folderpath, isReadonly ? 0o444 : 0o666);
-    let folder = await IOUtils.getFile(folderpath);
-    Assert.equal(
-      folder.isWritable(),
-      !isReadonly,
-      `folder is ${isReadonly ? "" : "not "}read-only`
-    );
-  } else if (isReadonly) {
-    // Permissions flags like 0o444 are not usually respected on Windows but in
-    // the case of creating a unique file, the read-only status is.  See
-    // OpenFile in nsLocalFileWin.cpp.
-    let tempFilename = await IOUtils.createUniqueFile(
-      folderpath,
-      "readonlyfile",
-      0o444
-    );
-    let file = await IOUtils.getFile(tempFilename);
-    Assert.equal(file.isWritable(), false, "file in folder is read-only");
-  } else {
-    // Recursively set any folder contents to be writeable.
-    let attrs = await IOUtils.getWindowsAttributes(folderpath);
-    attrs.readonly = false;
-    await IOUtils.setWindowsAttributes(folderpath, attrs, true /* recursive */);
-  }
+  await IOUtils.setPermissions(folderpath, isReadonly ? 0o444 : 0o666);
+  let folder = await IOUtils.getFile(folderpath);
+  Assert.equal(
+    folder.isWritable(),
+    !isReadonly,
+    `folder is ${isReadonly ? "" : "not "}read-only`
+  );
 }
 
 /**
  * Tests that read-only files in BackupService.createBackup cause backup
  * failure (createBackup returns null) and does not bubble up any errors.
  */
-add_task(
-  {
-    // We override read-only on Windows -- see
-    // test_createBackup_override_readonly below.
-    skip_if: () => AppConstants.platform == "win",
-  },
-  async function test_createBackup_robustToFileSystemErrors() {
-    let sandbox = sinon.createSandbox();
-    Services.fog.testResetFOG();
+add_task(async function test_createBackup_robustToFileSystemErrors() {
+  let sandbox = sinon.createSandbox();
+  Services.fog.testResetFOG();
 
-
-
-    // Create a read-only fake profile folder to which the backup service
-    // won't be able to make writes
-    let inaccessibleProfilePath = await IOUtils.createUniqueDirectory(
-      PathUtils.tempDir,
-      "createBackupErrorReadonly"
-    );
-    await makeFolderReadonly(inaccessibleProfilePath, true);
-
-    const bs = new BackupService({});
-
-    await bs
-      .createBackup({ profilePath: inaccessibleProfilePath })
-      .then(result => {
-        Assert.equal(result, null, "Should return null on error");
-
-        // Validate total backup time metrics were recorded
-        const totalBackupTime =
-          Glean.browserBackup.totalBackupTime.testGetValue();
-        Assert.equal(
-          totalBackupTime,
-          null,
-          "Should not have measured total backup time for failed backup"
-        );
-      })
-      .catch(() => {
-        // Failure bubbles up an error for handling by the caller
-      })
-      .finally(async () => {
-        await makeFolderReadonly(inaccessibleProfilePath, false);
-        await IOUtils.remove(inaccessibleProfilePath, { recursive: true });
-        sandbox.restore();
-      });
-  }
-);
-
-/**
- * Tests that BackupService.createBackup can override simple read-only status
- * when handling staging files.  That currently only works on Windows.
- */
-add_task(
-  {
-    skip_if: () => AppConstants.platform !== "win",
-  },
-  async function test_createBackup_override_readonly() {
-    let sandbox = sinon.createSandbox();
-
-
-
-    // Create a fake profile folder that contains a read-only file.  We do this
-    // because Windows does not respect read-only status on folders. The
-    // file's read-only status will make the folder un(re)movable.
-    let inaccessibleProfilePath = await IOUtils.createUniqueDirectory(
-      PathUtils.tempDir,
-      "createBackupErrorReadonly"
-    );
-    await makeFolderReadonly(inaccessibleProfilePath, true);
-    await Assert.rejects(
-      IOUtils.remove(inaccessibleProfilePath),
-      /Could not remove/,
-      "folder is not removable"
-    );
-
-    const bs = new BackupService({});
-
-    await bs
-      .createBackup({ profilePath: inaccessibleProfilePath })
-      .then(result => {
-        Assert.notEqual(result, null, "Should not return null on success");
-      })
-      .catch(e => {
-        console.error(e);
-        Assert.ok(false, "Should not have bubbled up an error");
-      })
-      .finally(async () => {
-        await makeFolderReadonly(inaccessibleProfilePath, false);
-        await IOUtils.remove(inaccessibleProfilePath, { recursive: true });
-        await bs.deleteLastBackup();
-        sandbox.restore();
-      });
-  }
-);
-
-/**
- * Creates a unique file in the given folder and tells a worker to keep it
- * open until we post a close message.  Checks that the folder is not
- * removable as a result.
- *
- * @param {string} folderpath
- * @returns {object} {{ path: string, worker: OpenFileWorker }}
- */
-async function openUniqueFileInFolder(folderpath) {
-  let testFile = await IOUtils.createUniqueFile(folderpath, "openfile");
-  await IOUtils.writeUTF8(testFile, "");
-  Assert.ok(
-    await IOUtils.exists(testFile),
-    testFile + " should have been created"
+  // Create a read-only fake profile folder to which the backup service
+  // won't be able to make writes
+  let inaccessibleProfilePath = await IOUtils.createUniqueDirectory(
+    PathUtils.tempDir,
+    "createBackupErrorReadonly"
   );
-  // Use a worker to keep the testFile open.
-  const worker = new BasePromiseWorker(
-    "resource://test/data/test_keep_file_open.worker.js"
-  );
-  await worker.post("open", [testFile]);
+  await makeFolderReadonly(inaccessibleProfilePath, true);
 
-  await Assert.rejects(
-    IOUtils.remove(folderpath, {
-      recursive: true,
-      retryReadonly: true,
-    }),
-    /NS_ERROR_FILE_DIR_NOT_EMPTY/,
-    "attempt to remove folder threw an exception"
-  );
-  Assert.ok(await IOUtils.exists(folderpath), "folder is not removable");
-  return { path: testFile, worker };
-}
+  const bs = new BackupService({});
 
-/**
- * Stop the worker returned from openUniqueFileInFolder and close the file.
- *
- * @param {object} worker The worker returned by openUniqueFileInFolder
- */
-async function closeTestFile(worker) {
-  await worker.post("close", []);
-}
+  await bs
+    .createBackup({ profilePath: inaccessibleProfilePath })
+    .then(result => {
+      Assert.equal(result, null, "Should return null on error");
+
+      // Validate total backup time metrics were recorded
+      const totalBackupTime =
+        Glean.browserBackup.totalBackupTime.testGetValue();
+      Assert.equal(
+        totalBackupTime,
+        null,
+        "Should not have measured total backup time for failed backup"
+      );
+    })
+    .catch(() => {
+      // Failure bubbles up an error for handling by the caller
+    })
+    .finally(async () => {
+      await makeFolderReadonly(inaccessibleProfilePath, false);
+      await IOUtils.remove(inaccessibleProfilePath, { recursive: true });
+      sandbox.restore();
+    });
+});
+
 
 /**
  * Run a backup and check that it either succeeded with a response or failed
@@ -719,10 +597,7 @@ async function checkBackupWithUnremovableItems(unremovableItemsLimit) {
   );
 
   let sandbox = sinon.createSandbox();
-
-
   const backupService = new BackupService({});
-
   let profilePath = await IOUtils.createUniqueDirectory(
     PathUtils.tempDir,
     "profileDir"
@@ -732,30 +607,28 @@ async function checkBackupWithUnremovableItems(unremovableItemsLimit) {
     BackupService.PROFILE_FOLDER_NAME,
     BackupService.SNAPSHOTS_FOLDER_NAME
   );
+  let blockedPaths = new Set();
+  let remove = sandbox.stub(IOUtils, "remove");
+  remove.callsFake((path, options) => {
+    if (blockedPaths.has(path)) {
+      return Promise.reject(
+        new DOMException("Cannot remove staging item", "NotAllowedError")
+      );
+    }
+    return remove.wrappedMethod.call(IOUtils, path, options);
+  });
 
-  let openFileWorkers = [];
   try {
     for (let i = 0; i < unremovableItemsLimit + 1; i++) {
-      info(`Performing backup #${i}`);
       await checkBackup(backupService, profilePath, true /* shouldSucceed */);
-
-      // Create and open a file so that the snapshots folder cannot be
-      // emptied.
-      openFileWorkers.push(await openUniqueFileInFolder(snapshotsFolder));
+      blockedPaths.add(
+        await IOUtils.createUniqueFile(snapshotsFolder, "unremovable")
+      );
     }
-
-    // We are now over the unremovableItemsLimit.
-    info(`Performing backup that should fail`);
     await checkBackup(backupService, profilePath, false /* shouldSucceed */);
   } finally {
-    await Promise.all(
-      openFileWorkers.map(async ofw => await closeTestFile(ofw.worker))
-    );
-    await Promise.all(
-      openFileWorkers.map(async ofw => await IOUtils.remove(ofw.path))
-    );
-    await IOUtils.remove(profilePath, { recursive: true });
     sandbox.restore();
+    await IOUtils.remove(profilePath, { recursive: true });
   }
 }
 
@@ -765,11 +638,6 @@ async function checkBackupWithUnremovableItems(unremovableItemsLimit) {
  * reached.
  */
 add_task(
-  {
-    // Windows will prevent folder deletion if the folder has an open file.
-    // Other platforms do not do this.
-    skip_if: () => AppConstants.platform !== "win",
-  },
   async function test_createBackup_robustToNonReadonlyFileSystemErrorsAllowOneNonReadonly() {
     await checkBackupWithUnremovableItems(1);
   }
@@ -780,11 +648,6 @@ add_task(
  * 0.
  */
 add_task(
-  {
-    // Windows will prevent folder deletion if the folder has an open file.
-    // Other platforms do not do this.
-    skip_if: () => AppConstants.platform !== "win",
-  },
   async function test_createBackup_robustToNonReadonlyFileSystemErrors() {
     await checkBackupWithUnremovableItems(0);
   }
@@ -1099,45 +962,33 @@ add_task(async function test__deleteLastBackup_file_does_not_exist() {
   });
 });
 
-/**
- * Tests that deleting the last backup also removes the now-empty backup folder
- * when that folder is read-only, as OneDrive can mark the folders it syncs.
- */
-add_task(
-  { skip_if: () => AppConstants.platform != "win" },
-  async function test_deleteLastBackup_removes_readonly_folder() {
-    const BACKUP_LOCATION_PREF_NAME = "browser.backup.location";
-    let originalLocation = Services.prefs.getStringPref(
-      BACKUP_LOCATION_PREF_NAME
-    );
-    let backupDirPath = await IOUtils.createUniqueDirectory(
-      PathUtils.tempDir,
-      "readonlyBackupFolderTest"
-    );
-    Services.prefs.setStringPref(BACKUP_LOCATION_PREF_NAME, backupDirPath);
-    registerCleanupFunction(async () => {
-      Services.prefs.setStringPref(BACKUP_LOCATION_PREF_NAME, originalLocation);
-      if (await IOUtils.exists(backupDirPath)) {
-        await IOUtils.setWindowsAttributes(backupDirPath, { readOnly: false });
-        await maybeRemovePath(backupDirPath);
-      }
-    });
-
-    await testDeleteLastBackupHelper(async lastBackupFilePath => {
-      Assert.equal(
-        PathUtils.parent(lastBackupFilePath),
-        backupDirPath,
-        "The backup was written to the test's backup folder."
-      );
-      await IOUtils.setWindowsAttributes(backupDirPath, { readOnly: true });
-    });
-
-    Assert.ok(
-      !(await IOUtils.exists(backupDirPath)),
-      "The read-only backup folder was removed."
-    );
-  }
-);
+add_task(async function test_deleteLastBackup_preserves_unrelated_files() {
+  const pref = "browser.backup.location";
+  const originalLocation = Services.prefs.getStringPref(pref);
+  const backupDirPath = await IOUtils.createUniqueDirectory(
+    PathUtils.tempDir,
+    "backupWithOtherFiles"
+  );
+  Services.prefs.setStringPref(pref, backupDirPath);
+  registerCleanupFunction(async () => {
+    Services.prefs.setStringPref(pref, originalLocation);
+    await maybeRemovePath(backupDirPath);
+  });
+  const otherPath = PathUtils.join(backupDirPath, "desktop.ini");
+  const contents = "user-owned file";
+  await testDeleteLastBackupHelper(async () => {
+    await IOUtils.writeUTF8(otherPath, contents);
+  });
+  Assert.ok(
+    await IOUtils.exists(backupDirPath),
+    "The nonempty backup folder remains"
+  );
+  Assert.equal(
+    await IOUtils.readUTF8(otherPath),
+    contents,
+    "Unrelated file contents are preserved"
+  );
+});
 
 /**
  * Tests that loadBackupFileInfo properly handles errors, and clears file info

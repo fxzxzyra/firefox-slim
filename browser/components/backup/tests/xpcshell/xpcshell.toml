@@ -1,7 +1,4 @@
 [DEFAULT]
-run-if = [
-  "os != 'android'",
-]
 head = "head.js"
 firefox-appdir = "browser"
 prefs = [
@@ -28,8 +25,7 @@ support-files = ["data/test_xulstore.json"]
 
 ["test_BackupService.js"]
 support-files = [
-  "data/test_archive.template.html",
-  "data/test_keep_file_open.worker.js"
+  "data/test_archive.template.html"
 ]
 
 ["test_BackupService_archive.js"]

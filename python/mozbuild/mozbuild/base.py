@@ -482,16 +482,8 @@ class MozbuildObject(ProcessExecutionMixin):
         """Returns current platform and architecture name"""
         import mozinfo
 
-        platform_name = None
         bits = str(mozinfo.info["bits"])
-        if mozinfo.isLinux:
-            platform_name = "linux" + bits
-        elif mozinfo.isWin:
-            platform_name = "win" + bits
-        elif mozinfo.isMac:
-            platform_name = "macosx" + bits
-
-        return platform_name, bits + "bit"
+        return "linux" + bits, bits + "bit"
 
     @functools.cached_property
     def repository(self):
@@ -623,12 +615,8 @@ class MozbuildObject(ProcessExecutionMixin):
         if where == "staged-package":
             stem = os.path.join(stem, substs["MOZ_APP_NAME"])
 
-        if substs["OS_ARCH"] == "Darwin" and "MOZ_MACBUNDLE_NAME" in substs:
-            stem = os.path.join(stem, substs["MOZ_MACBUNDLE_NAME"], "Contents", "MacOS")
-        elif where == "default":
+        if where == "default":
             stem = os.path.join(stem, "bin")
-
-        leaf = None
 
         leaf = (substs["MOZ_APP_NAME"] if what == "app" else what) + substs[
             "BIN_SUFFIX"
@@ -644,84 +632,27 @@ class MozbuildObject(ProcessExecutionMixin):
         return self.base_mozconfig_info["target"].alias
 
     def notify(self, msg):
-        """Show a desktop notification with the supplied message
-
-        On Linux and Mac, this will show a desktop notification with the message,
-        but on Windows we can only flash the screen.
-        """
+        """Show a desktop notification with the supplied message."""
         if "MOZ_NOSPAM" in os.environ or "MOZ_AUTOMATION" in os.environ:
             return
 
         try:
-            if sys.platform.startswith("darwin"):
-                notifier = which("terminal-notifier")
-                if not notifier:
-                    raise Exception(
-                        "Install terminal-notifier to get "
-                        "a notification when the build finishes."
-                    )
-                self.run_process(
-                    [
-                        notifier,
-                        "-title",
-                        "Mozilla Build System",
-                        "-group",
-                        "mozbuild",
-                        "-message",
-                        msg,
-                    ],
-                    ensure_exit_code=False,
+            notifier = which("notify-send")
+            if not notifier:
+                raise Exception(
+                    "Install notify-send (usually part of "
+                    "the libnotify package) to get a notification when "
+                    "the build finishes."
                 )
-            elif sys.platform.startswith("win"):
-                from ctypes import POINTER, WINFUNCTYPE, Structure, sizeof, windll
-                from ctypes.wintypes import BOOL, DWORD, HANDLE, UINT
-
-                class FLASHWINDOW(Structure):
-                    _fields_ = [
-                        ("cbSize", UINT),
-                        ("hwnd", HANDLE),
-                        ("dwFlags", DWORD),
-                        ("uCount", UINT),
-                        ("dwTimeout", DWORD),
-                    ]
-
-                FlashWindowExProto = WINFUNCTYPE(BOOL, POINTER(FLASHWINDOW))
-                FlashWindowEx = FlashWindowExProto(("FlashWindowEx", windll.user32))
-                FLASHW_CAPTION = 0x01
-                FLASHW_TRAY = 0x02
-                FLASHW_TIMERNOFG = 0x0C
-
-                # GetConsoleWindows returns NULL if no console is attached. We
-                # can't flash nothing.
-                console = windll.kernel32.GetConsoleWindow()
-                if not console:
-                    return
-
-                params = FLASHWINDOW(
-                    sizeof(FLASHWINDOW),
-                    console,
-                    FLASHW_CAPTION | FLASHW_TRAY | FLASHW_TIMERNOFG,
-                    3,
-                    0,
-                )
-                FlashWindowEx(params)
-            else:
-                notifier = which("notify-send")
-                if not notifier:
-                    raise Exception(
-                        "Install notify-send (usually part of "
-                        "the libnotify package) to get a notification when "
-                        "the build finishes."
-                    )
-                self.run_process(
-                    [
-                        notifier,
-                        "--app-name=Mozilla Build System",
-                        "Mozilla Build System",
-                        msg,
-                    ],
-                    ensure_exit_code=False,
-                )
+            self.run_process(
+                [
+                    notifier,
+                    "--app-name=Mozilla Build System",
+                    "Mozilla Build System",
+                    msg,
+                ],
+                ensure_exit_code=False,
+            )
         except Exception as e:
             self.log(
                 logging.WARNING,
@@ -919,12 +850,9 @@ class MozbuildObject(ProcessExecutionMixin):
             "append_env": append_env,
             "explicit_env": explicit_env,
             "log_level": logging.INFO,
-            "require_unix_environment": False,
             "ensure_exit_code": ensure_exit_code,
             "pass_thru": pass_thru,
             # Make manages its children, so mozprocess doesn't need to bother.
-            # Having mozprocess manage children can also have side-effects when
-            # building on Windows. See bug 796840.
             "ignore_children": True,
         }
 
@@ -938,12 +866,6 @@ class MozbuildObject(ProcessExecutionMixin):
 
     def _run_command_in_objdir(self, **args):
         return self.run_process(cwd=self.topobjdir, **args)
-
-    def _is_windows(self):
-        return os.name in ("nt", "ce")
-
-    def _is_osx(self):
-        return "darwin" in str(sys.platform).lower()
 
     def _spawn(self, cls):
         """Create a new MozbuildObject-derived class instance from ourselves.

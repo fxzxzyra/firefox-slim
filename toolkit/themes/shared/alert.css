@@ -12,38 +12,6 @@
   color: -moz-DialogText;
 }
 
-@media (-moz-platform: windows) {
-  #alertNotification {
-    appearance: none;
-    background: transparent;
-  }
-
-  #alertBox {
-    margin: 10px;
-    border-radius: var(--border-radius-xsmall);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.59);
-  }
-
-  @media (not (prefers-contrast)) and (prefers-color-scheme: light) {
-    #alertBox {
-      border-color: rgba(107, 107, 107, 0.3);
-      background-color: rgba(255, 255, 255, 0.9);
-      color: rgba(0, 0, 0, 0.9);
-    }
-  }
-}
-
-@media (-moz-platform: macos) {
-  #alertNotification {
-    appearance: none;
-    background: transparent;
-  }
-
-  #alertBox {
-    border-radius: var(--border-radius-xsmall);
-  }
-}
-
 #alertBox[animate] {
   animation-timing-function: cubic-bezier(0.12, 1.23, 0.48, 1.09);
 }

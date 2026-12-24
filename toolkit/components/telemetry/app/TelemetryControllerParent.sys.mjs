@@ -826,10 +826,7 @@ var Impl = {
       // ... and wait for any outstanding async ping activity.
       await this._connectionsBarrier.wait();
 
-      if (AppConstants.platform !== "android") {
-        // No PingSender on Android.
-        lazy.TelemetrySend.flushPingSenderBatch();
-      }
+      lazy.TelemetrySend.flushPingSenderBatch();
 
       // Perform final shutdown operations.
       await lazy.TelemetryStorage.shutdown();

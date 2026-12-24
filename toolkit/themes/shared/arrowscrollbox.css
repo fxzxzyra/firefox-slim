@@ -74,11 +74,8 @@ toolbarbutton {
   :host([orient="horizontal"]) > & {
     list-style-image: url("chrome://global/skin/icons/arrow-left.svg");
   }
-
-  @media not (-moz-platform: macos) {
-    :host(:not([clicktoscroll])) > & {
-      appearance: none;
-    }
+  :host(:not([clicktoscroll])) > & {
+    appearance: none;
   }
 
   > .toolbarbutton-text {

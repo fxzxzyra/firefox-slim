@@ -1,7 +1,4 @@
 [DEFAULT]
-run-if = [
-  "os != 'android'",
-]
 head = "head.js"
 firefox-appdir = "browser"
 subprocess = true
@@ -22,9 +19,8 @@ support-files = [
 ["test_subprocess_pathSearch.js"]
 
 ["test_subprocess_perf.js"]
-requesttimeoutfactor = 2  # Slow on Windows
+requesttimeoutfactor = 2
 
 ["test_subprocess_pipe_flags.js"]
-skip-if = ["os == 'win'"]
 
 ["test_subprocess_polling.js"]

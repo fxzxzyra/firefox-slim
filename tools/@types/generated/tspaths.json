@@ -5410,9 +5410,6 @@
       "resource://gre/modules/PromptUtils.sys.mjs": [
         "../../../toolkit/components/prompts/src/PromptUtils.sys.mjs"
       ],
-      "resource://gre/modules/PropertyListUtils.sys.mjs": [
-        "../../../toolkit/modules/PropertyListUtils.sys.mjs"
-      ],
       "resource://gre/modules/ProxyChannelFilter.sys.mjs": [
         "../../../toolkit/components/extensions/ProxyChannelFilter.sys.mjs"
       ],
@@ -5445,9 +5442,6 @@
       ],
       "resource://gre/modules/SandboxUtils.sys.mjs": [
         "../../../security/sandbox/common/SandboxUtils.sys.mjs"
-      ],
-      "resource://gre/modules/ScheduledTask.sys.mjs": [
-        "../../../toolkit/modules/ScheduledTask.sys.mjs"
       ],
       "resource://gre/modules/Schemas.sys.mjs": [
         "../../../toolkit/components/extensions/Schemas.sys.mjs"
@@ -5664,9 +5658,6 @@
       ],
       "resource://gre/modules/subprocess/subprocess_unix.sys.mjs": [
         "../../../toolkit/modules/subprocess/subprocess_unix.sys.mjs"
-      ],
-      "resource://gre/modules/subprocess/subprocess_win.sys.mjs": [
-        "../../../toolkit/modules/subprocess/subprocess_win.sys.mjs"
       ],
       "resource://gre/modules/third_party/jsesc/jsesc.mjs": [
         "../../../toolkit/modules/third_party/jsesc/jsesc.mjs"
@@ -6102,9 +6093,6 @@
       ],
       "resource://testing-common/StructuredLog.sys.mjs": [
         "../../../testing/modules/StructuredLog.sys.mjs"
-      ],
-      "resource://testing-common/SystemDelay.sys.mjs": [
-        "../../../toolkit/modules/tests/modules/SystemDelay.sys.mjs"
       ],
       "resource://testing-common/TabGroupTestUtils.sys.mjs": [
         "../../../browser/components/tabbrowser/test/TabGroupTestUtils.sys.mjs"

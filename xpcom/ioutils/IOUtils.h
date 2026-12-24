@@ -234,14 +234,11 @@ class IOUtils final {
    * @param aRecursive     If true, attempt to recursively remove descendant
    *                       files. This option is safe to use even if the target
    *                       is not a directory.
-   * @param aRetryReadonly Retry a delete that failed with a NotAllowedError by
-   *                       first removing the readonly attribute. Only has an
-   *                       effect on Windows.
    *
    * @return Ok if the file was removed successfully, or an error.
    */
   static Result<Ok, IOError> RemoveSync(nsIFile* aFile, bool aIgnoreAbsent,
-                                        bool aRecursive, bool aRetryReadonly);
+                                        bool aRecursive);
 
  private:
   ~IOUtils() = default;

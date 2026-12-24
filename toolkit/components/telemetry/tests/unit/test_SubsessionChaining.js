@@ -144,11 +144,6 @@ add_task(async function test_setup() {
 });
 
 add_task(async function test_subsessionsChaining() {
-  if (gIsAndroid) {
-    // We don't support subsessions yet on Android, so skip the next checks.
-    return;
-  }
-
   const PREF_TEST = PREF_BRANCH + "test.pref1";
   const PREFS_TO_WATCH = new Map([
     [PREF_TEST, { what: TelemetryEnvironment.RECORD_PREF_VALUE }],

@@ -23,7 +23,7 @@ add_task(async function test_polling_only_when_process_is_running() {
   );
 
   let proc = await Subprocess.call({
-    command: await getRealPythonExecutable(PYTHON),
+    command: PYTHON,
     arguments: ["-u", TEST_SCRIPT, "close_pipes_and_wait_for_stdin"],
   });
 

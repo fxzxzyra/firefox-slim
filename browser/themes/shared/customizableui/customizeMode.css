@@ -216,9 +216,7 @@ toolbarpaletteitem {
   &[place="palette"],
   &[place="panel"],
   &[place="toolbar"] {
-    @media not (-moz-platform: macos) {
-      -moz-user-focus: normal;
-    }
+    -moz-user-focus: normal;
 
     &:focus-visible {
       outline-width: 0;
@@ -393,21 +391,9 @@ toolbarpaletteitem {
     background-clip: padding-box;
     border-radius: var(--panel-border-radius);
     max-width: 29em;
-
-    @media (-moz-platform: macos) {
-      /* Native styling adds more 'oompf' to the popup box-shadow, so simulate that
-       * as best as we can here: */
-      box-shadow:
-        0 0 1px hsla(0, 0%, 0%, 0.3),
-        0 4px 10px hsla(0, 0%, 0%, 0.3);
-      appearance: none;
-    }
-
-    @media not (-moz-platform: macos) {
-      border: 1px solid var(--panel-border-color);
-      margin: 0;
-      box-shadow: 0 0 4px hsla(0, 0%, 0%, 0.2);
-    }
+    border: 1px solid var(--panel-border-color);
+    margin: 0;
+    box-shadow: 0 0 4px hsla(0, 0%, 0%, 0.2);
   }
 }
 
@@ -430,14 +416,6 @@ toolbarpaletteitem {
      */
     margin-inline-end: max(var(--panel-arrow-min-inline-end), calc(var(--panel-arrow-offset) - var(--customization-panel-padding) - 10px));
     vertical-align: top;
-
-    @media (-moz-platform: macos) {
-      /* The OS X image is 2px narrower than the windows/linux one.
-       * Add padding to compensate: */
-      padding: 0 1px;
-      /* specify width for hidpi image to fit correctly */
-      width: 20px;
-    }
   }
 }
 
@@ -530,11 +508,8 @@ toolbarpaletteitem {
   > toolbarpaletteitem > toolbarspring {
     margin: 0 -7px;
   }
-
-  @media (-moz-platform: linux) {
-    > toolbarpaletteitem[id^="wrapper-customizableui-special-spring"] {
-      font-size: 12px;
-    }
+  > toolbarpaletteitem[id^="wrapper-customizableui-special-spring"] {
+    font-size: 12px;
   }
 }
 

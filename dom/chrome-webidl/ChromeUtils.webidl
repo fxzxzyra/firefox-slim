@@ -59,11 +59,6 @@ dictionary InteractionData {
   unsigned long scrollingDistanceInPixels = 0;
 };
 
-/**
- * Confidence value of credit card fields. This is used by the native
- * Fathom Credit Card model to return the score to JS.
- */
-
 enum ResourceCacheType {
   "stylesheet",
   "script",

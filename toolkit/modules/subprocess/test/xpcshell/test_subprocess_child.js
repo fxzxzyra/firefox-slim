@@ -45,14 +45,8 @@ async function fetchResponseText(url, method) {
   }
 }
 
-async function do_test_spawn_parent_with_child(isBreakAwayJob) {
-  let testCmd;
-  if (isBreakAwayJob) {
-    Assert.equal(AppConstants.platform, "win", "Breakaway is Windows-only");
-    testCmd = "spawn_child_in_breakaway_job_and_exit";
-  } else {
-    testCmd = "spawn_child_and_exit";
-  }
+async function do_test_spawn_parent_with_child() {
+  const testCmd = "spawn_child_and_exit";
   const TEST_SCRIPT = do_get_file("data_test_child.py").path;
   info(`Launching proc: ${PYTHON} -u ${TEST_SCRIPT} ${testCmd}`);
   const proc = await Subprocess.call({
@@ -73,8 +67,6 @@ async function do_test_spawn_parent_with_child(isBreakAwayJob) {
   let stdoutDonePromise = (async () => {
     let seenParentExit = false;
     for (let s; (s = await proc.stdout.readString()); ) {
-      // On Windows, print() uses \r\n instead of \n. Drop it.
-      s = s.replaceAll("\r", "");
       stdoutText += s;
       dump(`Received stdout from test script: ${s}\n`);
 
@@ -118,16 +110,6 @@ async function do_test_spawn_parent_with_child(isBreakAwayJob) {
   equal(stdoutText, EXPECTED_STDOUT_AT_PARENT_EXIT, "stdout before exit");
   stdoutText = ""; // Reset again after checking its content.
 
-  // Now two things can happen:
-  // - Either the child lives on, and we can send a request to it to ask the
-  //   child to exit as well.
-  // - Or the process tree rooted at the parent dies, and the child is taken
-  //   with it. The initial fetch() might succeed or reject. A new fetch() is
-  //   most likely going to reject.
-  // On Linux and macOS, the child appears to live on.
-  // On Windows, the whole process tree dies, when run under this test
-  //  (but somehow not when the Python script is run in isolation...?).
-
   const responseToExitParent = await promiseResponseToExitParent;
   if (!responseToExitParent) {
     info("fetch() request to kill parent failed");
@@ -146,11 +128,7 @@ async function do_test_spawn_parent_with_child(isBreakAwayJob) {
     info("fetch() request to check child liveness failed");
   }
 
-  if (AppConstants.platform === "win" && !isBreakAwayJob) {
-    ok(!wasChildAlive, "Child process exits when the parent exits");
-  } else {
-    ok(wasChildAlive, "Child process outlives parent");
-  }
+  ok(wasChildAlive, "Child process outlives parent");
 
   await stdoutDonePromise;
 
@@ -165,26 +143,8 @@ async function do_test_spawn_parent_with_child(isBreakAwayJob) {
 // verify that the parent process is detected as exited, while the child
 // process is still running.
 add_task(async function test_spawn_child_outliving_parent_process() {
-  // Our subprocess implementation (subprocess_win.worker.js) puts the spawned
-  // process in a job, and cleans up that job upon process exit by calling
-  // TerminateJobObject. This causes all other (child) processes that are part
-  // of the job to terminate. To make sure that the child process outlives the
-  // parent, we have to launch it with the CREATE_BREAKAWAY_FROM_JOB flag.
-  const isBreakAwayJob = AppConstants.platform == "win";
-  await do_test_spawn_parent_with_child(isBreakAwayJob);
+  await do_test_spawn_parent_with_child();
 });
-
-// On Windows, child processes are terminated along with the parent by default,
-// because our subprocess implementation puts the process in a Job, and the
-// TerminateJobObject call terminates all associated child processes. This
-// test confirms the default behavior, as opposed to what we see in
-// test_spawn_child_outliving_parent_process.
-add_task(
-  { skip_if: () => AppConstants.platform != "win" },
-  async function test_child_terminated_on_process_termination() {
-    await do_test_spawn_parent_with_child(false);
-  }
-);
 
 add_task(async function test_cleanup() {
   let { getSubprocessImplForTest } = ChromeUtils.importESModule(

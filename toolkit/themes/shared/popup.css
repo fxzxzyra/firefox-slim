@@ -17,16 +17,6 @@
   --panel-padding: var(--panel-padding-block) 0;
   /* This should match GetMenuCornerRadius() on macOS, or be overridden below */
   --panel-border-radius: 6px;
-
-  @media (-moz-platform: macos) {
-    --panel-background-color: none;
-    --panel-border-color: transparent;
-
-    @media (-moz-mac-tahoe-theme) {
-      /* GetMenuCornerRadius() returns a larger value on Tahoe */
-      --panel-border-radius: 12px;
-    }
-  }
 }
 
 :is(menupopup, panel) {
@@ -42,24 +32,12 @@
   /* Panel design token theming */
   --background-color-canvas: var(--panel-background-color);
 
-  @media (-moz-platform: linux) and (not (-moz-gtk-csd-transparency-available)) {
+  @media not (-moz-gtk-csd-transparency-available) {
     /* On some linux WMs we need to draw square and opaque menus because alpha
      * is not available. */
     opacity: 1 !important;
     --panel-box-shadow-margin: 0px !important;
     --panel-border-radius: 0px !important;
-  }
-
-  @media (-moz-platform: macos) {
-    /* -moz-window-shadow does the trick on macOS */
-    --panel-box-shadow: none;
-    --panel-box-shadow-margin: 0px;
-    appearance: auto;
-    -moz-default-appearance: menupopup;
-    /* We set the default background here, rather than on ::part(content),
-     * because otherwise it'd interfere with the native look. Non-native-looking
-     * popups should get their background via --panel-background-color */
-    background-color: Menu;
   }
 
   &::part(content) {
@@ -151,7 +129,7 @@ panel[type="arrow"] {
    * "enable animations" setting (Animation Effects / gtk-enable-animations
    * respectively). So we disable the opacity transition there too even though
    * it's not quite a motion effect. */
-  @media (not (-moz-platform: macos)) and (not (prefers-reduced-motion)) {
+  @media not (prefers-reduced-motion) {
     will-change: transform, opacity;
     opacity: 0;
     transform: translateY(var(--panel-animation-offset)) scale(var(--panel-motion-scale));
@@ -171,26 +149,6 @@ panel[type="arrow"] {
    * This makes them a lot faster. These properties are not implemented on
    * other platforms.
    */
-  @media (-moz-platform: macos) {
-    /* The panel only scales out of its corner here, with no drop. Zeroing the
-     * direction rather than the transform covers the flipped [side="bottom"]
-     * case too. */
-    --panel-animation-direction-y: 0;
-
-    @media not (prefers-reduced-motion) {
-      -moz-window-transform: translateY(var(--panel-animation-offset)) scale(var(--panel-motion-scale));
-    }
-
-    /* Only do the fade-in animation on pre-Big Sur to avoid missing shadows on
-     * Big Sur+, see bug 1672091. */
-    @media not (-moz-mac-big-sur-theme) {
-      -moz-window-opacity: 0;
-    }
-    /* If the @media rule above is removed, then we can also remove this */
-    &[animate="cancel"] {
-      -moz-window-opacity: 0;
-    }
-  }
 
   &[animate="cancel"] {
     transition:

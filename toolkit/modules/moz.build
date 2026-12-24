@@ -202,7 +202,6 @@ EXTRA_JS_MODULES += [
     "RemotePageAccessManager.sys.mjs",
     "ResetProfile.sys.mjs",
     "RustSharedRemoteSettingsService.sys.mjs",
-    "ScheduledTask.sys.mjs",
     "SelectionUtils.sys.mjs",
     "ServiceRequest.sys.mjs",
     "ShortcutUtils.sys.mjs",
@@ -247,9 +246,6 @@ EXTRA_PP_JS_MODULES += ["AppConstants.sys.mjs"]
 # build time so they must exist before the preprocess step runs.
 PP_FILES_EXTRA_DEPS += ["!/buildid.h", "!/source-repo.h"]
 
-TESTING_JS_MODULES += [
-    "tests/modules/SystemDelay.sys.mjs",
-]
 DIRS += [
     "subprocess",
 ]

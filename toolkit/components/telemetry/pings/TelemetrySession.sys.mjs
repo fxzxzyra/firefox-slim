@@ -693,8 +693,7 @@ var Impl = {
 
     let payload;
     try {
-      const isMobile = AppConstants.platform == "android";
-      const isSubsession = isMobile ? false : !this._isClassicReason(reason);
+      const isSubsession = !this._isClassicReason(reason);
 
       // The order of the next two msSinceProcessStart* calls is somewhat
       // important. In theory, `session_time_including_suspend` is supposed to
@@ -709,10 +708,6 @@ var Impl = {
       Glean.browserEngagement.sessionTimeIncludingSuspend.set(
         Services.telemetry.msSinceProcessStartIncludingSuspend()
       );
-
-      if (isMobile) {
-        clearSubsession = false;
-      }
 
       let measurements = this.getSimpleMeasurements(
         reason == REASON_SAVED_SESSION,
@@ -772,10 +767,6 @@ var Impl = {
    */
   attachEarlyObservers() {
     if (!this._earlyObserversRegistered) {
-      if (AppConstants.platform === "android") {
-        this.addObserver("application-background");
-      }
-
       // Attach the active-ticks related observers.
       this.addObserver("user-interaction-active");
       this.addObserver("user-interaction-inactive");
@@ -902,8 +893,7 @@ var Impl = {
   },
 
   /**
-   * On Desktop: Save the "shutdown" ping to disk.
-   * On Android: Save the "saved-session" ping to disk.
+   * Save the "shutdown" ping to disk.
    * This needs to be called after TelemetrySend shuts down otherwise pings
    * would be sent instead of getting persisted to disk.
    */
@@ -980,30 +970,6 @@ var Impl = {
           )
         );
       }
-    }
-
-    if (
-      AppConstants.platform == "android" &&
-      Services.telemetry.canRecordExtended
-    ) {
-      let payload = this.getSessionPayload(REASON_SAVED_SESSION, false);
-
-      let options = {
-        addClientId: true,
-        addEnvironment: true,
-      };
-      p.push(
-        lazy.TelemetryController.submitExternalPing(
-          getPingType(payload),
-          payload,
-          options
-        ).catch(e =>
-          this._log.error(
-            "saveShutdownPings - failed to submit saved-session ping",
-            e
-          )
-        )
-      );
     }
 
     // Wait on pings to be saved.
@@ -1135,38 +1101,6 @@ var Impl = {
         Services.tm.dispatchToMainThread(function () {});
         break;
 
-      case "application-background": {
-        if (AppConstants.platform !== "android") {
-          break;
-        }
-        // On Android, we can get killed without warning once we are in the background,
-        // but we may also submit data and/or come back into the foreground without getting
-        // killed. To deal with this, we save the current session data to file when we are
-        // put into the background. This handles the following post-backgrounding scenarios:
-        // 1) We are killed immediately. In this case the current session data (which we
-        //    save to a file) will be loaded and submitted on a future run.
-        // 2) We submit the data while in the background, and then are killed. In this case
-        //    the file that we saved will be deleted by the usual process in
-        //    finishPingRequest after it is submitted.
-        // 3) We submit the data, and then come back into the foreground. Same as case (2).
-        // 4) We do not submit the data, but come back into the foreground. In this case
-        //    we have the option of either deleting the file that we saved (since we will either
-        //    send the live data while in the foreground, or create the file again on the next
-        //    backgrounding), or not (in which case we will delete it on submit, or overwrite
-        //    it on the next backgrounding). Not deleting it is faster, so that's what we do.
-        let payload = this.getSessionPayload(REASON_SAVED_SESSION, false);
-        let options = {
-          addClientId: true,
-          addEnvironment: true,
-          overwrite: true,
-        };
-        lazy.TelemetryController.addPendingPing(
-          getPingType(payload),
-          payload,
-          options
-        );
-        break;
-      }
       case "user-interaction-active":
         this._onActiveTick(true);
         break;

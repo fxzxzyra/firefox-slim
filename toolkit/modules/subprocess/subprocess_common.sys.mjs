@@ -672,11 +672,9 @@ export class BaseProcess {
    *
    * @param {integer} [timeout=300]
    *        A timeout, in milliseconds, after which the process will be forcibly
-   *        killed. On platforms which support it, the process will be sent
-   *        a `SIGTERM` signal immediately, so that it has a chance to terminate
-   *        gracefully, and a `SIGKILL` signal if it hasn't exited within
-   *        `timeout` milliseconds. On other platforms (namely Windows), the
-   *        process will be forcibly terminated immediately.
+   *        killed. The process will be sent a `SIGTERM` signal immediately,
+   *        so that it has a chance to terminate gracefully, and a `SIGKILL`
+   *        signal if it hasn't exited within `timeout` milliseconds.
    *
    * @returns {Promise<object>}
    *          Resolves to an object with an `exitCode` property when the process
@@ -710,11 +708,8 @@ export class BaseProcess {
    * Resolves to an object with an `exitCode` property, containing the
    * process's exit code, once the process has exited.
    *
-   * On Unix-like systems, a negative exit code indicates that the
-   * process was killed by a signal whose signal number is the absolute
-   * value of the error code. On Windows, an exit code of -9 indicates
-   * that the process was killed via the {@linkcode BaseProcess#kill kill()}
-   * method.
+   * A negative exit code indicates that the process was killed by a signal
+   * whose signal number is the absolute value of the error code.
    */
   wait() {
     return this.exitPromise;

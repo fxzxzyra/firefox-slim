@@ -8,7 +8,6 @@ from shutil import rmtree
 from tempfile import mkdtemp
 
 from mozfile.mozfile import NamedTemporaryFile
-from mozunit import main
 
 from mozbuild.mozconfig import MozconfigLoader, MozconfigLoadException
 
@@ -37,6 +36,14 @@ class TestMozconfigLoader(unittest.TestCase):
         self._temp_dirs.add(d)
 
         return d
+
+    def test_read_ignores_mozillabuild_shell(self):
+        os.environ["MOZILLABUILD"] = os.path.join(self.get_temp_dir(), "missing")
+        with NamedTemporaryFile(mode="w") as mozconfig:
+            mozconfig.write("ac_add_options --enable-linux-shell-test\n")
+            mozconfig.flush()
+            result = self.get_loader().read_mozconfig(mozconfig.name)
+        self.assertEqual(result["configure_args"], ["--enable-linux-shell-test"])
 
     def test_read_no_mozconfig(self):
         # This is basically to ensure changes to defaults incur a test failure.
@@ -272,4 +279,6 @@ class TestMozconfigLoader(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    from mozunit import main
+
     main()

@@ -82,12 +82,6 @@
   border-radius: var(--urlbar-border-radius);
 }
 
-@media (-moz-platform: windows) {
-  .searchbar-engine-one-off-item:focus-visible {
-    outline: none;
-  }
-}
-
 /* We don't handle `:active` because it doesn't work on the search or settings
    buttons due to event.preventDefault() in SearchOneOffs._on_mousedown(). */
 .searchbar-engine-one-off-item:not([selected]):hover {
@@ -139,16 +133,4 @@
   -moz-context-properties: fill, fill-opacity;
   fill: currentColor;
   fill-opacity: var(--urlbar-icon-fill-opacity);
-}
-
-@media (-moz-platform: windows) {
-  #PopupSearchAutoComplete {
-    --panel-border-radius: inherit;
-  }
-}
-
-@media (-moz-platform: macos) {
-  #PopupSearchAutoComplete {
-    border-radius: var(--border-radius-small);
-  }
 }

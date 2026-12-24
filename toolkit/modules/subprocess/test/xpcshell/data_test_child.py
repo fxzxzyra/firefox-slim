@@ -15,7 +15,7 @@ def sleep_for_a_little_bit():
     time.sleep(0.2)
 
 
-def spawn_child_and_exit(is_breakaway_job):
+def spawn_child_and_exit():
     """
     Spawns and exits child processes to allow tests to verify that they detect
     specifically the exit of this (parent) process.
@@ -55,15 +55,8 @@ def spawn_child_and_exit(is_breakaway_job):
     sleep_for_a_little_bit()
     print("3. parent_after_first_child_exit", flush=True)
 
-    creationflags = 0
-    if is_breakaway_job:
-        # See comment in test_subprocess_child.js; in short we need this flag
-        # to make sure that the child outlives the parent when the subprocess
-        # implementation calls TerminateJobObject.
-        creationflags = subprocess.CREATE_BREAKAWAY_FROM_JOB
     child_proc = subprocess.Popen(
         [sys.executable, "-u", __file__, "spawned_child"],
-        creationflags=creationflags,
         # We don't need this pipe, but when this side of the process exits,
         # the pipe is closed, which the child can use to detect that the parent
         # has exit.
@@ -151,9 +144,7 @@ def spawned_child():
 
 cmd = sys.argv[1]
 if cmd == "spawn_child_and_exit":
-    spawn_child_and_exit(is_breakaway_job=False)
-elif cmd == "spawn_child_in_breakaway_job_and_exit":
-    spawn_child_and_exit(is_breakaway_job=True)
+    spawn_child_and_exit()
 elif cmd == "spawned_child":
     spawned_child()
 else:

@@ -10,7 +10,7 @@ const DOES_NOT_EXIST = PathUtils.join(
   "ThisPathDoesNotExist"
 );
 
-const PATH_SEP = AppConstants.platform == "win" ? ";" : ":";
+const PATH_SEP = ":";
 
 add_task(async function test_pathSearchAbsolute() {
   let env = {};
@@ -59,29 +59,3 @@ add_task(async function test_pathSearchRelative() {
   let path = await Subprocess.pathSearch(PYTHON_BIN, env);
   equal(path, PYTHON, "Correct executable should be found in the path");
 });
-
-add_task(
-  {
-    skip_if: () => AppConstants.platform != "win",
-  },
-  async function test_pathSearch_PATHEXT() {
-    ok(PYTHON_BIN.endsWith(".exe"), "Python executable must end with .exe");
-
-    const python_bin = PYTHON_BIN.slice(0, -4);
-
-    let env = {
-      PATH: PYTHON_DIR,
-      PATHEXT: [".com", ".exe", ".foobar"].join(";"),
-    };
-
-    let path = await Subprocess.pathSearch(python_bin, env);
-    equal(
-      path,
-      PYTHON,
-      "Correct executable should be found in the path, with guessed extension"
-    );
-  }
-);
-// IMPORTANT: Do not add any tests beyond this point without removing
-// the `skip_if` condition from the previous task, or it will prevent
-// all succeeding tasks from running when it does not match.

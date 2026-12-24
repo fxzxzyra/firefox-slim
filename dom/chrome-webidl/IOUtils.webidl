@@ -555,14 +555,6 @@ dictionary RemoveOptions {
    * If true, and the target is a directory, recursively remove files.
    */
   boolean recursive = false;
-
-  /**
-   * If true, a failed delete on a readonly file will be retried by first
-   * removing the readonly attribute.
-   *
-   * Only has an effect on Windows.
-   */
-  boolean retryReadonly = false;
 };
 
 /**
@@ -717,12 +709,6 @@ dictionary LaunchOptions {
    */
   sequence<FdMapping> fdMap;
 
-  /**
-   * On macOS 10.14+, disclaims responsibility for the child process
-   * with respect to privacy/security permission prompts and
-   * decisions.  Ignored if not supported by the OS.
-   */
-  boolean disclaim = false;
 };
 
 /**

@@ -12,9 +12,7 @@
   --panel-padding: 20px 10px 10px;
   -moz-window-shadow: none;
   background-color: transparent;
-  @media not (-moz-platform: macos) {
-    font-weight: var(--font-weight-bold);
-  }
+  font-weight: var(--font-weight-bold);
 }
 
 #ctrlTab-previews {
@@ -34,7 +32,7 @@
 #ctrlTab-showAll {
   appearance: none;
   color: inherit;
-  /* remove the :-moz-focusring outline from button.css on Windows */
+  /* Remove the :-moz-focusring outline from button.css. */
   outline: none !important;
   margin: 0;
   text-shadow:

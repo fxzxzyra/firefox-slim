@@ -1073,8 +1073,7 @@ export var TelemetrySendImpl = {
     if (
       options.usePingSender &&
       !this._isOSShutdown &&
-      lazy.TelemetryReportingPolicy.canUpload() &&
-      AppConstants.platform != "android"
+      lazy.TelemetryReportingPolicy.canUpload()
     ) {
       const url = this._buildSubmissionURL(ping);
       // Serialize the ping to the disk and then spawn the PingSender.
@@ -1676,10 +1675,6 @@ export var TelemetrySendImpl = {
   },
 
   runPingSender(pings, observer) {
-    if (AppConstants.platform === "android") {
-      throw Components.Exception("", Cr.NS_ERROR_NOT_IMPLEMENTED);
-    }
-
     let suppressPingsender = Services.prefs.getBoolPref(
       "toolkit.telemetry.testing.suppressPingsender",
       false

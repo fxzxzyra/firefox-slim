@@ -37,9 +37,6 @@ const unix = {
 var libc = new Library("libc", LIBC_CHOICES, {
   environ: [ctypes.char.ptr.ptr],
 
-  // Darwin-only.
-  _NSGetEnviron: [ctypes.default_abi, ctypes.char.ptr.ptr.ptr],
-
   setenv: [
     ctypes.default_abi,
     ctypes.int,

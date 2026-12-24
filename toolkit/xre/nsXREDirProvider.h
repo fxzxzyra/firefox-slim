@@ -46,8 +46,6 @@ class nsXREDirProvider final : public nsIDirectoryServiceProvider2,
   // distinct from user profiles.
   nsresult GetBackgroundTasksProfilesRootDir(nsIFile** aResult);
 
-  nsresult GetLegacyInstallHash(nsAString& aPathHash);
-
   nsresult SetProfile(nsIFile* aProfileDir, nsIFile* aProfileLocalDir);
 
   void InitializeUserPrefs();

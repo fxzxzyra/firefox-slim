@@ -15,7 +15,6 @@ import mozpack.path as mozpath
 from buildconfig import topobjdir, topsrcdir
 from mach.logging import LoggingManager
 from mozfile.mozfile import NamedTemporaryFile
-from mozunit import main
 
 from mozbuild.backend.configenvironment import ConfigEnvironment
 from mozbuild.base import (
@@ -382,63 +381,55 @@ class TestMozbuildObject(unittest.TestCase):
 
     def test_get_binary_path(self):
         base = self.get_base(topobjdir=topobjdir)
-
-        platform = sys.platform
-
-        # We should ideally use the config.status from the build. Let's install
-        # a fake one.
         substs = [
             ("MOZ_APP_NAME", "awesomeapp"),
             ("MOZ_BUILD_APP", "awesomeapp"),
+            ("OS_ARCH", "Linux"),
+            ("BIN_SUFFIX", ""),
         ]
-        if sys.platform.startswith("darwin"):
-            substs.append(("OS_ARCH", "Darwin"))
-            substs.append(("BIN_SUFFIX", ""))
-            substs.append(("MOZ_MACBUNDLE_NAME", "Nightly.app"))
-        elif sys.platform.startswith(("win32", "cygwin")):
-            substs.append(("OS_ARCH", "WINNT"))
-            substs.append(("BIN_SUFFIX", ".exe"))
-        else:
-            substs.append(("OS_ARCH", "something"))
-            substs.append(("BIN_SUFFIX", ""))
-
         base._config_environment = ConfigEnvironment(
             base.topsrcdir, base.topobjdir, substs=substs
         )
 
-        p = base.get_binary_path("xpcshell", False)
-        if platform.startswith("darwin"):
-            self.assertTrue(p.endswith("Contents/MacOS/xpcshell"))
-        elif platform.startswith(("win32", "cygwin")):
-            self.assertTrue(p.endswith("xpcshell.exe"))
-        else:
-            self.assertTrue(p.endswith("dist/bin/xpcshell"))
-
-        p = base.get_binary_path(validate_exists=False)
-        if platform.startswith("darwin"):
-            self.assertTrue(p.endswith("Contents/MacOS/awesomeapp"))
-        elif platform.startswith(("win32", "cygwin")):
-            self.assertTrue(p.endswith("awesomeapp.exe"))
-        else:
-            self.assertTrue(p.endswith("dist/bin/awesomeapp"))
-
-        p = base.get_binary_path(validate_exists=False, where="staged-package")
-        if platform.startswith("darwin"):
-            self.assertTrue(
-                p.endswith("awesomeapp/Nightly.app/Contents/MacOS/awesomeapp")
+        self.assertTrue(
+            base.get_binary_path("xpcshell", False).endswith("dist/bin/xpcshell")
+        )
+        self.assertTrue(
+            base.get_binary_path(validate_exists=False).endswith("dist/bin/awesomeapp")
+        )
+        self.assertTrue(
+            base.get_binary_path(validate_exists=False, where="staged-package").endswith(
+                "awesomeapp/awesomeapp"
             )
-        elif platform.startswith(("win32", "cygwin")):
-            self.assertTrue(p.endswith("awesomeapp\\awesomeapp.exe"))
-        else:
-            self.assertTrue(p.endswith("awesomeapp/awesomeapp"))
-
+        )
         self.assertRaises(Exception, base.get_binary_path, where="somewhere")
+        self.assertTrue(base.get_binary_path("foobar", validate_exists=False).endswith("foobar"))
 
-        p = base.get_binary_path("foobar", validate_exists=False)
-        if platform.startswith("win32"):
-            self.assertTrue(p.endswith("foobar.exe"))
-        else:
-            self.assertTrue(p.endswith("foobar"))
+    def test_notify(self):
+        base = self.get_base(topobjdir=topobjdir)
+        with mock.patch.dict(os.environ, {}, clear=True):
+            with (
+                mock.patch("mozbuild.base.which", return_value="/usr/bin/notify-send"),
+                mock.patch.object(base, "run_process") as run,
+            ):
+                base.notify("Build finished")
+                self.assertEqual(run.call_count, 1)
+                self.assertEqual(run.call_args.args[0][0], "/usr/bin/notify-send")
+                self.assertEqual(run.call_args.args[0][-1], "Build finished")
+                self.assertFalse(run.call_args.kwargs["ensure_exit_code"])
+            for flag in ("MOZ_NOSPAM", "MOZ_AUTOMATION"):
+                with (
+                    mock.patch.dict(os.environ, {flag: "1"}),
+                    mock.patch.object(base, "run_process") as run,
+                ):
+                    base.notify("Build finished")
+                    run.assert_not_called()
+            with (
+                mock.patch("mozbuild.base.which", return_value=None),
+                mock.patch.object(base, "log") as log,
+            ):
+                base.notify("Build finished")
+                log.assert_called_once()
 
 
 class FakeMozbuildObject(MozbuildObject):
@@ -538,4 +529,6 @@ class TestPathArgument(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    from mozunit import main
+
     main()

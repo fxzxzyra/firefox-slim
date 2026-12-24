@@ -381,7 +381,6 @@ class Process extends BaseProcess {
 
     let launchOptions = {
       environment: options.environment,
-      disclaim: options.disclaim,
       fdMap: [],
     };
 
@@ -678,8 +677,7 @@ io = {
           // Only call the error handler in this iteration if we didn't also
           // have a success. This is necessary because Linux systems set POLLHUP
           // on a pipe when it's closed but there's still buffered data to be
-          // read, and Darwin sets POLLIN and POLLHUP on a closed pipe, even
-          // when there's no data to be read.
+          // read.
           if (
             !success &&
             pollfd.revents & (LIBC.POLLERR | LIBC.POLLHUP | LIBC.POLLNVAL)

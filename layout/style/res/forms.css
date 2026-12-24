@@ -295,10 +295,6 @@ select:-moz-select-list-box {
   appearance: auto;
   -moz-default-appearance: listbox;
   align-content: normal;
-
-  @media (-moz-platform: macos) {
-    scrollbar-width: thin;
-  }
 }
 
 select:-moz-select-list-box::-moz-select-content,
@@ -387,14 +383,6 @@ optgroup option {
 optgroup[label]::before {
   display: block;
   content: "\200b" attr(label);
-}
-
-@media (-moz-platform: android) {
-  /* These elements are handled by the prompt module. */
-  select option,
-  select optgroup {
-    pointer-events: none;
-  }
 }
 
 input:disabled,

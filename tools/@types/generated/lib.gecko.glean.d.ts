@@ -5988,7 +5988,6 @@ interface GleanImpl {
     languages: GleanString;
     machineModelName: GleanString;
     mathOps: GleanText;
-    mathOpsFdlibm: GleanText;
     mathOpsFdlibm2: GleanText;
     mathml1: GleanString;
     mathml10: GleanString;

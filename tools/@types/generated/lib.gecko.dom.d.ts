@@ -5965,8 +5965,6 @@ interface RemoveOptions {
     ignoreAbsent?: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_RemoveOptions_recursive) --> */
     recursive?: boolean;
-    /** <!-- binding_to(idl, attribute, WEBIDL_RemoveOptions_retryReadonly) --> */
-    retryReadonly?: boolean;
 }
 
 interface ReportingObserverOptions {

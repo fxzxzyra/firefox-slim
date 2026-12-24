@@ -13,13 +13,6 @@
   background-color: var(--input-background-color);
   color: var(--input-text-color);
 
-  @media (-moz-platform: macos) {
-    /* TODO(emilio, bug 1815264): The default macOS system font size is too
-     * small. Ensure some sane minimum. */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    font-size: max(1em, 12px);
-  }
-
   :host([invalid]) & {
     border-color: var(--border-color-error);
     accent-color: var(--border-color-error);

@@ -7,7 +7,6 @@ import { Log } from "resource://gre/modules/Log.sys.mjs";
 import { TelemetryUtils } from "resource://gre/modules/TelemetryUtils.sys.mjs";
 
 import { ObjectUtils } from "resource://gre/modules/ObjectUtils.sys.mjs";
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
 const Utils = TelemetryUtils;
 
@@ -312,14 +311,11 @@ const DEFAULT_ENVIRONMENT_PREFS = new Map([
     { what: RECORD_PREF_VALUE },
   ],
   ["nimbus.debug", { what: RECORD_PREF_VALUE }],
-]);
-
-if (AppConstants.platform == "linux" || AppConstants.platform == "macosx") {
-  DEFAULT_ENVIRONMENT_PREFS.set(
+  [
     "intl.ime.use_composition_events_for_insert_text",
-    { what: RECORD_PREF_VALUE }
-  );
-}
+    { what: RECORD_PREF_VALUE },
+  ],
+]);
 
 const LOGGER_NAME = "Toolkit.Telemetry";
 

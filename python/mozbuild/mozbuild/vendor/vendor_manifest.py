@@ -859,7 +859,6 @@ class VendorManifest(MozbuildObject):
                     args=[command] + args,
                     cwd=run_dir,
                     log_name=command,
-                    require_unix_environment=True,
                     append_env=extra_env,
                 )
             else:

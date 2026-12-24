@@ -45,13 +45,6 @@ menulist.folder-icon {
   min-height: 13px;
 }
 
-@media (-moz-platform: windows) {
-  #editBMPanel_tagsSelector > richlistitem > image {
-    border: 1px solid -moz-DialogText;
-    background: Field no-repeat 50% 50%;
-  }
-}
-
 #bookmarkpropertiesdialog #editBMPanel_tagsSelector {
   border-color: var(--border-color);
   padding: 12px;

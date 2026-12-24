@@ -332,10 +332,10 @@ document.addEventListener(
         case "bookmarkAllTabsKb":
           PlacesCommandHook.bookmarkTabs();
           break;
-        case "viewBookmarksSidebarKb":
+        case "viewBookmarksKb":
           FirefoxViewHandler.openTab("bookmarks");
           break;
-        case "viewOpenTabsSidebarKb":
+        case "viewOpenTabsKb":
           FirefoxViewHandler.openTab("opentabs");
           break;
         case "viewBookmarksToolbarKb":

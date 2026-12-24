@@ -204,63 +204,15 @@ async function assertFilesDoNotExist(parentPath, testFilesArray) {
   }
 }
 
-/**
- * Perform removalFn, potentially a few times, with special consideration for
- * Windows, which has issues with file removal.  Sometimes remove() throws
- * ERROR_LOCK_VIOLATION when the file is not unlocked soon enough.  This can
- * happen because kernel operations still hold a handle to it, or because e.g.
- * Windows Defender started a scan, or whatever.  Some applications (for
- * example SQLite) retry deletes with a delay on Windows.  We emulate that
- * here, since this happens very frequently in tests.
- *
- * This registers a test failure if it does not succeed.
- *
- * @param {Function} removalFn  Async function to (potentially repeatedly)
- *                              call.
- * @throws The resultant file system exception if removal fails, despite the
- *         special considerations.
- */
-async function doFileRemovalOperation(removalFn) {
-  const kMaxRetries = 5;
-  let nRetries = 0;
-  let lastException;
-  while (nRetries < kMaxRetries) {
-    nRetries++;
-    try {
-      await removalFn();
-      // Success!
-      return;
-    } catch (error) {
-      if (
-        AppConstants.platform !== "win" ||
-        !/NS_ERROR_FILE_IS_LOCKED/.test(error.message)
-      ) {
-        throw error;
-      }
-      lastException = error;
-    }
-    await new Promise(res => setTimeout(res, 100));
-  }
 
-  // All retries failed.  Re-throw last exception.
-  Assert.ok(false, `doRemovalOperation failed after ${nRetries} attempts`);
-  throw lastException;
-}
 
 /**
- * Remove a file or directory at a path if it exists and files are unlocked.
- * Prefer this to IOUtils.remove in tests to avoid intermittent failures
- * because of the Windows-ism mentioned in doFileRemovalOperation.
+ * Remove a file or directory at a path if it exists.
  *
  * @param {string} path path to remove.
  */
 async function maybeRemovePath(path) {
-  let nAttempts = 0;
-  await doFileRemovalOperation(async () => {
-    nAttempts++;
-    await IOUtils.remove(path, { ignoreAbsent: true, recursive: true });
-    Assert.ok(true, `Removed ${path} on attempt #${nAttempts}`);
-  });
+  await IOUtils.remove(path, { ignoreAbsent: true, recursive: true });
 }
 
 /**
@@ -376,7 +328,6 @@ function setupProfile() {
     ["xpcshell"],
     false,
     AppConstants.UPDATE_CHANNEL,
-    "",
     {},
     {},
     createdProfile

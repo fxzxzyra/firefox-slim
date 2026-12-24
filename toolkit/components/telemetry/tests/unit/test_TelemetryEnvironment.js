@@ -388,9 +388,6 @@ add_task(async function test_osstrings() {
 
   Assert.equal(data.system.os.version, "1");
   Assert.equal(data.system.os.name, "2");
-  if (AppConstants.platform == "android") {
-    Assert.equal(data.system.os.kernelVersion, "3");
-  }
 
   // Check that null values are also handled.
   TelemetryEnvironmentTesting.setSysInfoOverrides({
@@ -405,9 +402,6 @@ add_task(async function test_osstrings() {
 
   Assert.equal(data.system.os.version, null);
   Assert.equal(data.system.os.name, null);
-  if (AppConstants.platform == "android") {
-    Assert.equal(data.system.os.kernelVersion, null);
-  }
 
   // Clean up.
   TelemetryEnvironmentTesting.setSysInfoOverrides({});
@@ -611,34 +605,6 @@ add_task(async function test_experimentsAPI_limits() {
   data = TelemetryEnvironment.currentEnvironment;
   Assert.equal(data.experiments.exp.type, longType.substring(0, 20));
 });
-
-if (gIsWindows) {
-  add_task(async function test_environmentProcessInfo() {
-    await TelemetryEnvironment.testCleanRestart().onInitialized();
-    let data = TelemetryEnvironment.currentEnvironment;
-    Assert.deepEqual(data.system.isWow64, null, "Should have no data yet.");
-    await TelemetryEnvironment.delayedInit();
-    data = TelemetryEnvironment.currentEnvironment;
-    Assert.equal(
-      typeof data.system.isWow64,
-      "boolean",
-      "isWow64 must be a boolean."
-    );
-    // These should be numbers if they are not null
-    for (let f of ["count", "model", "family", "stepping", "cores"]) {
-      Assert.ok(
-        !(f in data.system.cpu) ||
-          data.system.cpu[f] === null ||
-          Number.isFinite(data.system.cpu[f]),
-        f + " must be a number if non null."
-      );
-    }
-    Assert.ok(
-      TelemetryEnvironmentTesting.checkString(data.system.cpu.vendor),
-      "vendor must be a valid string."
-    );
-  });
-}
 
 add_task(async function test_environmentShutdown() {
   // Define and reset the test preference.

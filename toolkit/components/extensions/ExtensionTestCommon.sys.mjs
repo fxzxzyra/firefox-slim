@@ -372,7 +372,7 @@ export class MockExtension {
         });
       })
       .then(() => {
-        return IOUtils.remove(this.file.path, { retryReadonly: true });
+        return IOUtils.remove(this.file.path);
       });
   }
 

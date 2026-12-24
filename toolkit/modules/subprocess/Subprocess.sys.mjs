@@ -8,20 +8,13 @@
  * differs drastically.
  */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { SubprocessConstants } from "resource://gre/modules/subprocess/subprocess_common.sys.mjs";
 
 const lazy = {};
 
-if (AppConstants.platform == "win") {
-  ChromeUtils.defineESModuleGetters(lazy, {
-    SubprocessImpl: "resource://gre/modules/subprocess/subprocess_win.sys.mjs",
-  });
-} else {
-  ChromeUtils.defineESModuleGetters(lazy, {
-    SubprocessImpl: "resource://gre/modules/subprocess/subprocess_unix.sys.mjs",
-  });
-}
+ChromeUtils.defineESModuleGetters(lazy, {
+  SubprocessImpl: "resource://gre/modules/subprocess/subprocess_unix.sys.mjs",
+});
 
 function encodeEnvVar(name, value) {
   if (typeof name === "string" && typeof value === "string") {
@@ -34,10 +27,6 @@ function encodeEnvVar(name, value) {
   }
 
   return Uint8Array.of(...encode(name), ...encode("="), ...encode(value), 0);
-}
-
-function platformSupportsDisclaimedSpawn() {
-  return AppConstants.platform === "macosx";
 }
 
 /**
@@ -85,13 +74,6 @@ export var Subprocess = {
    * @param {string} [options.workdir]
    *        The working directory in which to launch the new process.
    *
-   * @param {boolean} [options.disclaim]
-   * macOS-specific option for 10.14+ OS versions. If true, enables a
-   * macOS-specific process launch option allowing the parent process to
-   * disclaim responsibility for the child process with respect to privacy/
-   * security permission prompts and decisions. This option is ignored on
-   * platforms that do not support it.
-   *
    * @returns {Promise<Process>}
    *
    * @throws {Error}
@@ -111,7 +93,6 @@ export var Subprocess = {
 
     options.stderr = options.stderr || "ignore";
     options.workdir = options.workdir || null;
-    options.disclaim = options.disclaim || false;
 
     let environment = {};
     if (!options.environment || options.environmentAppend) {
@@ -127,10 +108,6 @@ export var Subprocess = {
       .filter(s => s);
 
     options.arguments = Array.from(options.arguments || []);
-
-    if (options.disclaim && !platformSupportsDisclaimedSpawn()) {
-      options.disclaim = false;
-    }
 
     return Promise.resolve(
       lazy.SubprocessImpl.isExecutableFile(options.command)
@@ -166,11 +143,6 @@ export var Subprocess = {
   /**
    * Searches for the given executable file in the system executable
    * file paths as specified by the PATH environment variable.
-   *
-   * On Windows, if the unadorned filename cannot be found, the
-   * extensions in the semicolon-separated list in the PATHSEP
-   * environment variable are successively appended to the original
-   * name and searched for in turn.
    *
    * @param {string} command
    *        The name of the executable to find.

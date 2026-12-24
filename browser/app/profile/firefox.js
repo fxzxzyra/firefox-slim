@@ -137,12 +137,6 @@ pref("browser.startup.firstrunSkipsHomepage", true);
 // Whether we should show the session-restore infobar on startup
 pref("browser.startup.couldRestoreSession.count", 0);
 
-// Show a skeleton UI window prior to loading libxul. Only visible for windows
-// users as it is not implemented anywhere else.
-
-// Show an upgrade dialog on major upgrades.
-pref("browser.startup.upgradeDialog.enabled", false);
-
 pref("browser.chrome.site_icons", true);
 // browser.warnOnQuit == false will override all other possible prompts when quitting or restarting
 pref("browser.warnOnQuit", true);

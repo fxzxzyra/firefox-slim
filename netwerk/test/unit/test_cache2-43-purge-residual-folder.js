@@ -3,27 +3,11 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 "use strict";
 
-// CacheFileIOManager::OnIdleDaily is the fallback that removes cache folders the
-// purge background task failed to delete. A single read-only entry makes both
-// DeleteFileW and RemoveDirectoryW fail with ACCESS_DENIED, so without forcing
-// the removal the folder stays around forever (bug 1882163).
-
 const { TestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/TestUtils.sys.mjs"
 );
 
 const RESIDUAL_LEAF = "cache2.2024-01-01-00-00-00.purge.bg_rm";
-
-function clearReadOnlyRecursive(aFile) {
-  try {
-    if (aFile.isDirectory()) {
-      for (let child of aFile.directoryEntries) {
-        clearReadOnlyRecursive(child);
-      }
-    }
-    aFile.QueryInterface(Ci.nsILocalFileWin).readOnly = false;
-  } catch (e) {}
-}
 
 // Mirrors the layout reported in bug 1848542 comment #30: two empty
 // subdirectories and three zero-length context eviction files.
@@ -51,14 +35,15 @@ function createReadOnlyResidualFolder() {
   }
 
   for (let child of children) {
-    child.QueryInterface(Ci.nsILocalFileWin).readOnly = true;
+    if (!child.isDirectory()) {
+      child.permissions = 0o444;
+    }
   }
 
   return dir;
 }
 
 add_task(
-  { skip_if: () => mozinfo.os != "win" },
   async function test_readonly_residual_folder_removed_on_idle_daily() {
     do_get_profile();
 
@@ -93,7 +78,6 @@ add_task(
         "read-only residual cache folder should be removed by the daily sweep"
       );
     } finally {
-      clearReadOnlyRecursive(dir);
       if (dir.exists()) {
         dir.remove(true);
       }

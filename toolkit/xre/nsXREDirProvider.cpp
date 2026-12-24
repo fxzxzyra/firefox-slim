@@ -579,29 +579,6 @@ nsresult nsXREDirProvider::GetInstallHash(nsAString& aPathHash) {
   return NS_OK;
 }
 
-/**
- * Before bug 1555319 the directory hashed can have had an incorrect case.
- * Access to that hash is still available through this function. It is needed so
- * we can migrate users who may have an incorrect hash in profiles.ini. This
- * support can probably be removed in a few releases time.
- */
-nsresult nsXREDirProvider::GetLegacyInstallHash(nsAString& aPathHash) {
-  nsCOMPtr<nsIFile> installDir;
-  nsCOMPtr<nsIFile> appFile;
-  bool per = false;
-  nsresult rv = GetFile(XRE_EXECUTABLE_FILE, &per, getter_AddRefs(appFile));
-  NS_ENSURE_SUCCESS(rv, rv);
-  rv = appFile->GetParent(getter_AddRefs(installDir));
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  nsAutoString installPath;
-  rv = installDir->GetPath(installPath);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  aPathHash.AssignASCII(mozilla::GetInstallHash(installPath).get());
-  return NS_OK;
-}
-
 nsresult nsXREDirProvider::GetProfileStartupDir(nsIFile** aResult) {
   if (mProfileDir) {
     return mProfileDir->Clone(aResult);

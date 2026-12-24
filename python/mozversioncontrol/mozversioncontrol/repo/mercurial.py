@@ -233,7 +233,7 @@ class HgRepository(Repository):
         simplified_version = float(m.group(0)) if m else 0
         if simplified_version >= 3.9:
             args = ["--config", "extensions.automv="] + args
-        self._run_batched(*args, paths=paths)
+        self._run(*args, *paths)
 
     def forget_add_remove_files(self, *paths: Union[str, Path]):
         if not paths:
@@ -241,7 +241,7 @@ class HgRepository(Repository):
 
         paths = [str(path) for path in paths]
 
-        self._run_batched("forget", paths=paths)
+        self._run('forget', *paths)
 
     def get_tracked_files_finder(self, path=None):
         # Can return backslashes on Windows. Normalize to forward slashes.

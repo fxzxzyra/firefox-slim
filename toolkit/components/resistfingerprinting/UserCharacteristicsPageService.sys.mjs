@@ -28,13 +28,6 @@ ChromeUtils.defineLazyGetter(lazy, "contentPrefs", () => {
   );
 });
 
-ChromeUtils.defineLazyGetter(lazy, "isAndroid", () => {
-  return Services.appinfo.OS === "Android";
-});
-
-ChromeUtils.defineLazyGetter(lazy, "windowType", () => {
-  return lazy.isAndroid ? "navigator:geckoview" : "navigator:browser";
-});
 
 export class UserCharacteristicsPageService {
   classId = Components.ID("{ce3e9659-e311-49fb-b18b-7f27c6659b23}");
@@ -46,10 +39,9 @@ export class UserCharacteristicsPageService {
   _isParentProcess = false;
 
   /**
-   * A map of hidden browsers to a resolve function that should be passed the
-   * actor that was created for the browser.
+   * A map of hidden browsers to callbacks resolving their collected page data.
    *
-   * @type {WeakMap<Browser, function(PageDataParent): void>}
+   * @type {WeakMap<Browser, (data: object) => void>}
    */
   _backgroundBrowsers = new WeakMap();
 
@@ -248,7 +240,7 @@ export class UserCharacteristicsPageService {
     }
   }
 
-  *getActorFromTabsOrWindows(windows, name, diagnostics = {}) {
+  *getTabActors(windows, name, diagnostics = {}) {
     for (const win of windows) {
       diagnostics.winCount++;
       if (win.closed) {
@@ -256,19 +248,6 @@ export class UserCharacteristicsPageService {
         continue;
       }
 
-      if (lazy.isAndroid) {
-        diagnostics.tabCount++;
-        try {
-          const actor = win.moduleManager.getActor(name);
-          diagnostics.noActor += !actor;
-          yield { success: !!actor, actor };
-        } catch (e) {
-          diagnostics.noActor++;
-          yield { success: false, error: e };
-        }
-
-        continue;
-      }
 
       for (const tab of win.gBrowser.tabs) {
         diagnostics.tabCount++;
@@ -328,8 +307,8 @@ export class UserCharacteristicsPageService {
       safeForUntrustedWebProcess: true,
     });
 
-    for (const { success, actor, error } of this.getActorFromTabsOrWindows(
-      Services.wm.getEnumerator(lazy.windowType),
+    for (const { success, actor, error } of this.getTabActors(
+      Services.wm.getEnumerator("navigator:browser"),
       actorName
     )) {
       if (success) {
@@ -711,8 +690,8 @@ export class UserCharacteristicsPageService {
       // Try to find a window that supports hardware rendering
       let acceleratedActor = null;
       let fallbackActor = null;
-      for (const { success, actor, error } of this.getActorFromTabsOrWindows(
-        Services.wm.getEnumerator(lazy.windowType),
+      for (const { success, actor, error } of this.getTabActors(
+        Services.wm.getEnumerator("navigator:browser"),
         actorName,
         diagnostics
       )) {
@@ -1182,13 +1161,7 @@ export class UserCharacteristicsPageService {
 
     Glean.characteristics.mathOps.set(JSON.stringify(getResults()));
 
-    if (AppConstants.platform === "win") {
-      const sandbox = Cu.Sandbox(null, {
-        alwaysUseFdlibm: true,
-      });
-      const results = Cu.evalInSandbox(`(${getResults.toString()})()`, sandbox);
-      Glean.characteristics.mathOpsFdlibm.set(JSON.stringify(results));
-    }
+
   }
 
   async populateMathOpsFdlibm2() {
