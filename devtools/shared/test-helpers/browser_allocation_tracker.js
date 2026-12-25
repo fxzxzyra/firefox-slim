@@ -18,7 +18,7 @@ const loader = useDistinctSystemPrincipalLoader(requester);
 registerCleanupFunction(() => releaseDistinctSystemPrincipalLoader(requester));
 
 const { allocationTracker } = loader.require(
-  "chrome://mochitests/content/browser/devtools/shared/test-helpers/allocation-tracker"
+  "resource://devtools/shared/test-helpers/allocation-tracker.js"
 );
 const TrackedObjects = loader.require(
   "resource://devtools/shared/test-helpers/tracked-objects.sys.mjs"

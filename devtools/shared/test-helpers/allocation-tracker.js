@@ -4,7 +4,7 @@
 
 /*
  * This file helps tracking Javascript object allocations.
- * It is only included in local builds as a debugging helper.
+ * This is a debugging helper for DevTools tests.
  *
  * It is typicaly used when running DevTools tests (either mochitests or DAMP).
  * To use it, you need to set the following environment variable:
