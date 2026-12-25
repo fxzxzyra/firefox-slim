@@ -1082,6 +1082,8 @@ def gtest(
     debugger,
     debugger_args,
 ):
+    from mozrunner.utils import create_user_data_environment
+
     # We lazy build gtest because it's slow to link
     try:
         command_context.config_environment
@@ -1201,25 +1203,27 @@ def gtest(
     # - running the debugger
     # - combining suites with one job
     if list_tests or is_debugging or (combine_suites and jobs == 1):
-        if is_debugging:
+        with tempfile.TemporaryDirectory(suffix=".gtest-user-data") as directory:
+            gtest_env.update(create_user_data_environment(directory))
+            if is_debugging:
+                result = command_context.run_process(
+                    args=args,
+                    append_env=gtest_env,
+                    cwd=cwd,
+                    ensure_exit_code=False,
+                    pass_thru=True,
+                )
+                gtest_log.shutdown()
+                return result
             result = command_context.run_process(
                 args=args,
                 append_env=gtest_env,
                 cwd=cwd,
                 ensure_exit_code=False,
-                pass_thru=True,
+                line_handler=format_gtest_line,
             )
             gtest_log.shutdown()
             return result
-        result = command_context.run_process(
-            args=args,
-            append_env=gtest_env,
-            cwd=cwd,
-            ensure_exit_code=False,
-            line_handler=format_gtest_line,
-        )
-        gtest_log.shutdown()
-        return result
 
     report = AggregatedGTestReport()
 
@@ -1236,6 +1240,8 @@ def gtest(
             # Allow the new environment to overwrite system environment variables.
             env.update(append_env)
 
+            directory = tempfile.mkdtemp(dir=report.result_dir.name)
+            env.update(create_user_data_environment(directory))
             report.set_output_in_env(env, job_id)
 
             proc = ProcessHandlerMixin(

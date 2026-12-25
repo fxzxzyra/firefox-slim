@@ -6,6 +6,9 @@ import itertools
 import os
 import re
 import subprocess
+import tempfile
+
+from mozrunner.utils import create_user_data_environment
 
 
 def get_gtest_suites(args, cwd, gtest_env):
@@ -19,14 +22,19 @@ def get_gtest_suites(args, cwd, gtest_env):
     Returns a list of the suite names.
     """
     # List the tests to get the suite names
-    args.append("--gtest_list_tests")
-
     env = {}
     env.update(os.environ)
     env.update(gtest_env)
-    completed_proc = subprocess.run(
-        args, cwd=cwd, env=env, capture_output=True, check=True, text=True
-    )
+    with tempfile.TemporaryDirectory(suffix=".gtest-user-data") as directory:
+        env.update(create_user_data_environment(directory))
+        completed_proc = subprocess.run(
+            [*args, "--gtest_list_tests"],
+            cwd=cwd,
+            env=env,
+            capture_output=True,
+            check=True,
+            text=True,
+        )
     output = completed_proc.stdout
 
     # Suite names are exclusively text without whitespace, and followed by
@@ -43,9 +51,6 @@ def get_gtest_suites(args, cwd, gtest_env):
     suites = list(
         filter(lambda x: x is not None, map(get_suite_name, output.splitlines()))
     )
-
-    # Remove the `--gtest_list_tests` arg that we added
-    args.pop()
 
     return suites
 

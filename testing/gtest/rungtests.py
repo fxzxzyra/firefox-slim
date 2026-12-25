@@ -11,13 +11,14 @@ import os
 import pathlib
 import re
 import sys
+import tempfile
 
 import mozcrash
 import mozinfo
 import mozprocess
 from mozfile import load_source
 from mozlog import commandline
-from mozrunner.utils import get_stack_fixer_function
+from mozrunner.utils import create_user_data_environment, get_stack_fixer_function
 from suites import get_gtest_suites, suite_filters
 
 HERE = os.path.abspath(os.path.dirname(__file__))
@@ -129,22 +130,25 @@ class GTests:
 
             timeout_handler.timed_out = False
 
-            proc = mozprocess.run_and_wait(
-                args,
-                cwd=cwd,
-                env=env,
-                output_line_handler=output_line_handler,
-                timeout=self.gtest_timeout_value(),
-                timeout_handler=functools.partial(
-                    timeout_handler, self.gtest_timeout_value(), ""
-                ),
-                output_timeout=GTests.TEST_PROC_NO_OUTPUT_TIMEOUT,
-                output_timeout_handler=functools.partial(
-                    timeout_handler,
-                    GTests.TEST_PROC_NO_OUTPUT_TIMEOUT,
-                    " without output",
-                ),
-            )
+            with tempfile.TemporaryDirectory(suffix=".gtest-user-data") as directory:
+                env = env.copy()
+                env.update(create_user_data_environment(directory))
+                proc = mozprocess.run_and_wait(
+                    args,
+                    cwd=cwd,
+                    env=env,
+                    output_line_handler=output_line_handler,
+                    timeout=self.gtest_timeout_value(),
+                    timeout_handler=functools.partial(
+                        timeout_handler, self.gtest_timeout_value(), ""
+                    ),
+                    output_timeout=GTests.TEST_PROC_NO_OUTPUT_TIMEOUT,
+                    output_timeout_handler=functools.partial(
+                        timeout_handler,
+                        GTests.TEST_PROC_NO_OUTPUT_TIMEOUT,
+                        " without output",
+                    ),
+                )
             returncode = proc.returncode
 
             log.info(f"{test_name} | process wait complete, returncode={returncode}")
