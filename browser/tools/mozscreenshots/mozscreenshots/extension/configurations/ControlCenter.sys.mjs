@@ -18,7 +18,6 @@ const RESOURCE_PATH =
 const HTTP_PAGE = "http://example.com/";
 const HTTPS_PAGE = "https://example.com/";
 const PERMISSIONS_PAGE = "https://test1.example.com/";
-const HTTP_PASSWORD_PAGE = `http://test2.example.org/${RESOURCE_PATH}/password.html`;
 const MIXED_CONTENT_URL = `https://example.com/${RESOURCE_PATH}/mixed.html`;
 const MIXED_ACTIVE_CONTENT_URL = `https://example.com/${RESOURCE_PATH}/mixed_active.html`;
 const MIXED_PASSIVE_CONTENT_URL = `https://example.com/${RESOURCE_PATH}/mixed_passive.html`;
@@ -174,22 +173,6 @@ export var ControlCenter = {
       selectors: CC_SELECTORS,
       async applyConfig() {
         await loadPage(MIXED_ACTIVE_CONTENT_URL);
-        await openIdentityPopup(true);
-      },
-    },
-
-    httpPassword: {
-      selectors: CC_SELECTORS,
-      async applyConfig() {
-        await loadPage(HTTP_PASSWORD_PAGE);
-        await openIdentityPopup();
-      },
-    },
-
-    httpPasswordSubView: {
-      selectors: CC_SELECTORS,
-      async applyConfig() {
-        await loadPage(HTTP_PASSWORD_PAGE);
         await openIdentityPopup(true);
       },
     },

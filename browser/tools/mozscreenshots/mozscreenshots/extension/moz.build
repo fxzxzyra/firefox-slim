@@ -48,7 +48,6 @@ control_center_files = [
     "lib/controlCenter/mixed.html",
     "lib/controlCenter/mixed_active.html",
     "lib/controlCenter/mixed_passive.html",
-    "lib/controlCenter/password.html",
     "lib/controlCenter/tracking.html",
 ]
 

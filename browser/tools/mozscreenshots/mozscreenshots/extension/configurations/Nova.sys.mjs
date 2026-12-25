@@ -38,7 +38,7 @@ export var Nova = {
     },
 
     // 02 - Bookmarks management
-    sidebar: {
+    firefoxViewBookmarks: {
       selectors: [":root"],
       async applyConfig() {
         let win = await reset();

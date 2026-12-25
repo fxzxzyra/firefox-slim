@@ -5,7 +5,7 @@
 // Various parts here are run in the content process.
 /* global content */
 
-import { TestUtils } from "resource://testing-common/TestUtils.sys.mjs";
+import { BrowserTestUtils } from "resource://testing-common/BrowserTestUtils.sys.mjs";
 
 export var Preferences = {
   init() {
@@ -63,24 +63,30 @@ let prefHelper = async function (primary, customFn = null) {
     }
   );
 
-  let readyPromise = null;
-  if (selectedBrowser.currentURI.specIgnoringRef == "about:preferences") {
-    if (
-      selectedBrowser.currentURI.spec ==
-      "about:preferences#" + primary.replace(/^pane/, "")
-    ) {
-      // We're already on the correct pane.
-      readyPromise = Promise.resolve();
-    } else {
-      readyPromise = new Promise(r => browserWindow.requestAnimationFrame(r));
-    }
-  } else {
-    readyPromise = TestUtils.topicObserved("privacy-pane-loaded");
+  if (
+    !["about:preferences", "about:settings"].includes(
+      selectedBrowser.currentURI.specIgnoringRef
+    )
+  ) {
+    let initialized = BrowserTestUtils.waitForEvent(
+      selectedBrowser,
+      "Initialized",
+      true
+    );
+    BrowserTestUtils.startLoadingURIString(
+      selectedBrowser,
+      "about:preferences"
+    );
+    await initialized;
   }
 
-  browserWindow.openPreferences(primary);
-
-  await readyPromise;
+  await selectedBrowser.documentGlobal.SpecialPowers.spawn(
+    selectedBrowser,
+    [primary],
+    async category => {
+      await content.window.gotoPref(category);
+    }
+  );
 
   if (customFn) {
     let customPaintPromise = paintPromise(browserWindow);

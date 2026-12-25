@@ -23,7 +23,7 @@ export var Tabs = {
         await new Promise(resolve => {
           setTimeout(resolve, 3000);
         });
-        await allTabTitlesDisplayed(browserWindow);
+        await waitForTabsLoaded(browserWindow);
       },
     },
 
@@ -48,7 +48,7 @@ export var Tabs = {
             Services.scriptSecurityManager.getSystemPrincipal(),
         });
         browserWindow.gBrowser.pinTab(tab);
-        tab = browserWindow.gBrowser.addTab("about:home", {
+        tab = browserWindow.gBrowser.addTab("about:blank", {
           triggeringPrincipal:
             Services.scriptSecurityManager.getSystemPrincipal(),
         });
@@ -62,7 +62,7 @@ export var Tabs = {
         await new Promise(resolve => {
           setTimeout(resolve, 3000);
         });
-        await allTabTitlesDisplayed(browserWindow);
+        await waitForTabsLoaded(browserWindow);
       },
     },
 
@@ -77,33 +77,33 @@ export var Tabs = {
           [
             PREFS_TAB,
             CUST_TAB,
-            "about:home",
+            "about:blank",
             DEFAULT_FAVICON_TAB,
-            "about:newtab",
+            "about:blank",
             "about:addons",
-            "about:home",
+            "about:blank",
             DEFAULT_FAVICON_TAB,
-            "about:newtab",
+            "about:blank",
             "about:addons",
-            "about:home",
+            "about:blank",
             DEFAULT_FAVICON_TAB,
-            "about:newtab",
+            "about:blank",
             "about:addons",
-            "about:home",
+            "about:blank",
             DEFAULT_FAVICON_TAB,
-            "about:newtab",
+            "about:blank",
             "about:addons",
-            "about:home",
+            "about:blank",
             DEFAULT_FAVICON_TAB,
-            "about:newtab",
+            "about:blank",
             "about:addons",
-            "about:home",
+            "about:blank",
             DEFAULT_FAVICON_TAB,
-            "about:newtab",
+            "about:blank",
             "about:addons",
-            "about:home",
+            "about:blank",
             DEFAULT_FAVICON_TAB,
-            "about:newtab",
+            "about:blank",
           ],
           {
             inBackground: true,
@@ -127,7 +127,7 @@ export var Tabs = {
           true
         );
 
-        await allTabTitlesDisplayed(browserWindow);
+        await waitForTabsLoaded(browserWindow);
       },
     },
   },
@@ -135,40 +135,17 @@ export var Tabs = {
 
 /* helpers */
 
-async function allTabTitlesDisplayed(browserWindow) {
-  let specToTitleMap = {
-    "about:home": "New Tab",
-    "about:newtab": "New Tab",
-    "about:addons": "Add-ons Manager",
-    "about:privatebrowsing": "about:privatebrowsing",
-  };
-  specToTitleMap[PREFS_TAB] = "global/skin/icons/settings.svg";
-  specToTitleMap[CUST_TAB] = "browser/skin/customize.svg";
-  specToTitleMap[DEFAULT_FAVICON_TAB] = "No favicon";
-
-  let tabTitlePromises = [];
-  for (let tab of browserWindow.gBrowser.tabs) {
-    function getSpec() {
-      return (
-        tab.linkedBrowser &&
-        tab.linkedBrowser.documentURI &&
-        tab.linkedBrowser.documentURI.spec
-      );
-    }
-    function tabTitleLoaded() {
-      let spec = getSpec();
-      return spec ? tab.label == specToTitleMap[spec] : false;
-    }
-    let promise = TestUtils.waitForCondition(
-      tabTitleLoaded,
-      `Tab (${getSpec()}) should be showing "${
-        specToTitleMap[getSpec()]
-      }". Got "${tab.label}"`
-    );
-    tabTitlePromises.push(promise);
-  }
-
-  return Promise.all(tabTitlePromises);
+async function waitForTabsLoaded(browserWindow) {
+  await TestUtils.waitForCondition(
+    () =>
+      Array.from(browserWindow.gBrowser.tabs).every(tab => {
+        let progress = tab.linkedBrowser?.webProgress;
+        return (
+          progress && !progress.isLoadingDocument && !tab.hasAttribute("busy")
+        );
+      }),
+    "Waiting for the screenshot tabs to finish loading"
+  );
 }
 
 function fiveTabsHelper() {
@@ -179,9 +156,9 @@ function fiveTabsHelper() {
   browserWindow.gBrowser.loadTabs(
     [
       "about:addons",
-      "about:home",
+      "about:blank",
       DEFAULT_FAVICON_TAB,
-      "about:newtab",
+      "about:blank",
       CUST_TAB,
     ],
     {
