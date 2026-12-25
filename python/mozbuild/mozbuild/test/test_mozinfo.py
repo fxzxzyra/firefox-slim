@@ -9,7 +9,6 @@ import tempfile
 import unittest
 from io import StringIO
 
-import mozunit
 from mozfile.mozfile import NamedTemporaryFile
 
 from mozbuild.backend.configenvironment import ConfigEnvironment
@@ -330,4 +329,6 @@ class TestWriteMozinfo(unittest.TestCase, Base):
 
 
 if __name__ == "__main__":
+    import mozunit
+
     mozunit.main()

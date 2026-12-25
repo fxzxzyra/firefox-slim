@@ -1,27 +1,12 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
-import filecmp
 import os
-import shutil
 from collections import defaultdict
 from pathlib import Path
 
 from mozperftest.layers import Layer
 from mozperftest.utils import NoPerfMetricsError, temp_dir
-
-
-def copy_tree_update(src_path, dst_path):
-    for src_file in src_path.rglob("*"):
-        dst_file = dst_path / src_file.relative_to(src_path)
-        if src_file.is_dir():
-            if not dst_file.exists():
-                dst_file.mkdir(parents=True)
-        elif not dst_file.exists() or not filecmp.cmp(
-            src_file, dst_file, shallow=False
-        ):
-            dst_file.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src_file, dst_file)
 
 
 class XPCShellTestError(Exception):
@@ -112,38 +97,23 @@ class XPCShell(Layer):
         if binary is None:
             binary = self.mach_cmd.get_binary_path("xpcshell")
         kwargs["xpcshell"] = binary
-        binary = Path(binary)
         mozinfo = self.get_arg("mozinfo")
         if mozinfo is None:
-            mozinfo = binary.parent / ".." / "mozinfo.json"
-            if not mozinfo.exists():
-                mozinfo = Path(self.topobjdir, "mozinfo.json")
-        else:
-            mozinfo = Path(mozinfo)
+            mozinfo = Path(self.topobjdir, "mozinfo.json")
 
         kwargs["mozInfo"] = str(mozinfo)
         kwargs["symbolsPath"] = str(Path(self.distdir, "crashreporter-symbols"))
         kwargs["logfiles"] = True
         kwargs["profileName"] = "firefox"
-        plugins = binary.parent / "plugins"
-        if not plugins.exists():
-            plugins = Path(self.distdir, "plugins")
-        kwargs["pluginsPath"] = str(plugins)
-
-        modules = Path(self.topobjdir, "_tests", "modules")
-        if not modules.exists():
-            modules = binary.parent / "modules"
-
-        kwargs["testingModulesDir"] = str(modules)
+        kwargs["testingModulesDir"] = str(Path(self.topobjdir, "_tests", "modules"))
         kwargs["utility_path"] = self.bindir
         kwargs["manifest"] = str(manifest)
         kwargs["totalChunks"] = 1
         xre_path = self.get_arg("xre-path")
         if xre_path is not None:
-            self.info(f"Copying {xre_path} elements to {binary.parent}")
-            copy_tree_update(Path(xre_path), binary.parent)
+            kwargs["xrePath"] = xre_path
 
-        http3server = binary.parent / "http3server"
+        http3server = Path(self.bindir, "http3server")
         if http3server.exists():
             kwargs["http3server"] = str(http3server)
 
