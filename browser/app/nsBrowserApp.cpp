@@ -9,12 +9,10 @@
 #include "ApplicationData.h"
 #include "mozilla/Bootstrap.h"
 #include "mozilla/ProcessType.h"
-#include "mozilla/RuntimeExceptionModule.h"
-#include "mozilla/ScopeExit.h"
 #include "BrowserDefines.h"
-#  include <sys/resource.h>
-#  include <unistd.h>
-#  include <fcntl.h>
+#include <sys/resource.h>
+#include <unistd.h>
+#include <fcntl.h>
 
 #include <stdio.h>
 #include <stdarg.h>
@@ -72,14 +70,9 @@ __attribute__((constructor)) static void SSE2Check() {
 }
 #endif
 
-#  define MOZ_BROWSER_CAN_BE_CONTENTPROC
-
 using namespace mozilla;
 
 #define kDesktopFolder "browser"
-
-// Only `Output` below cares about this, and only on Windows, where it decides
-// whether to pop up a message box.
 
 static MOZ_FORMAT_PRINTF(1, 2) void Output(const char* fmt, ...) {
   va_list ap;
@@ -93,7 +86,7 @@ static MOZ_FORMAT_PRINTF(1, 2) void Output(const char* fmt, ...) {
 /**
  * Return true if |arg| is a flag with the given string.
  *
- * A flag starts with one or two `-` characters, or a `/` character on windows.
+ * A flag starts with one or two `-` characters.
  */
 static bool IsFlag(const char* arg, const char* s) {
   if (*arg == '-') {
@@ -101,15 +94,13 @@ static bool IsFlag(const char* arg, const char* s) {
     return !strcasecmp(arg, s);
   }
 
-
   return false;
 }
-
 
 constinit Bootstrap::UniquePtr gBootstrap;
 
 static int do_main(int argc, char* argv[], char* envp[]) {
-  // Allow firefox.exe to launch XULRunner apps via -app <application.ini>
+  // Allow the browser launcher to run XULRunner apps via -app <application.ini>
   // Note that -app must be the *first* argument.
   const char* appDataFile = getenv("XUL_APP_FILE");
   if ((!appDataFile || !*appDataFile) && (argc > 1 && IsFlag(argv[1], "app"))) {
@@ -155,7 +146,6 @@ static int do_main(int argc, char* argv[], char* envp[]) {
     config.appData = kStaticAppData;
     config.appDataPath = kDesktopFolder;
   }
-
 
 #ifdef LIBFUZZER
   if (getenv("FUZZER"))
@@ -213,11 +203,6 @@ static nsresult InitXPCOMGlue(LibLoadingStrategy aLibLoadingStrategy) {
   return NS_OK;
 }
 
-#ifdef HAS_DLL_BLOCKLIST
-// NB: This must be extern, as this value is checked elsewhere
-uint32_t gBlocklistInitFlags = eDllBlocklistInitFlagDefault;
-#endif
-
 static void ReserveDefaultFileDescriptors() {
   // Reserve the lower positions of the file descriptors to make sure
   // we don't reuse stdin/stdout/stderr in case they were closed
@@ -252,14 +237,12 @@ static void ExpandFileDescriptorTable() {
 int main(int argc, char* argv[], char* envp[]) {
   ReserveDefaultFileDescriptors();
 
-
-#ifdef MOZ_BROWSER_CAN_BE_CONTENTPROC
   if (argc > 1 && IsFlag(argv[1], "contentproc")) {
     // Set the process type and gecko child id.
     SetGeckoProcessType(argv[--argc]);
     SetGeckoChildID(argv[--argc]);
 
-#  if defined(MOZ_ENABLE_FORKSERVER)
+#if defined(MOZ_ENABLE_FORKSERVER)
     if (GetGeckoProcessType() == GeckoProcessType_ForkServer) {
       nsresult rv = InitXPCOMGlue(LibLoadingStrategy::NoReadAhead);
       if (NS_FAILED(rv)) {
@@ -283,9 +266,8 @@ int main(int argc, char* argv[], char* envp[]) {
         return 0;
       }
     }
-#  endif
-  }
 #endif
+  }
 
   // Do this as early as possible but after the fork server hook,
   // because forking resets the fd table size.
@@ -296,27 +278,9 @@ int main(int argc, char* argv[], char* envp[]) {
   AUTO_BASE_PROFILER_INIT;
   AUTO_BASE_PROFILER_LABEL("nsBrowserApp main", OTHER);
 
-  // Register an external module to report on otherwise uncatchable exceptions.
-  // Note that in child processes this must be called after Gecko process type
-  // has been set.
-  CrashReporter::RegisterRuntimeExceptionModule();
-
-  // Make sure we unregister the runtime exception module before returning.
-  auto unregisterRuntimeExceptionModule =
-      MakeScopeExit([] { CrashReporter::UnregisterRuntimeExceptionModule(); });
-
-#ifdef MOZ_BROWSER_CAN_BE_CONTENTPROC
   // We are launching as a content process, delegate to the appropriate
   // main
   if (GetGeckoProcessType() != GeckoProcessType_Default) {
-
-#  ifdef HAS_DLL_BLOCKLIST
-    uint32_t initFlags =
-        gBlocklistInitFlags | eDllBlocklistInitFlagIsChildProcess;
-    SetDllBlocklistProcessTypeFlags(initFlags, GetGeckoProcessType());
-    DllBlocklist_Initialize(initFlags);
-#  endif  // HAS_DLL_BLOCKLIST
-
 
     nsresult rv = InitXPCOMGlue(LibLoadingStrategy::NoReadAhead);
     if (NS_FAILED(rv)) {
@@ -325,27 +289,13 @@ int main(int argc, char* argv[], char* envp[]) {
 
     XREChildData childData;
 
-
     rv = gBootstrap->XRE_InitChildProcess(argc, argv, &childData);
-
-#  if defined(DEBUG) && defined(HAS_DLL_BLOCKLIST)
-    DllBlocklist_Shutdown();
-#  endif
 
     // InitXPCOMGlue calls NS_LogInit, so we need to balance it here.
     gBootstrap->NS_LogTerm();
 
     return NS_FAILED(rv) ? 1 : 0;
   }
-#endif
-
-#ifdef HAS_DLL_BLOCKLIST
-  DllBlocklist_Initialize(gBlocklistInitFlags);
-#endif
-
-// We will likely only ever support this as a command line argument on Windows
-// and OSX, so we're ifdefing here just to not create any expectations.
-
 
   nsresult rv = InitXPCOMGlue(LibLoadingStrategy::ReadAhead);
   if (NS_FAILED(rv)) {
@@ -354,19 +304,11 @@ int main(int argc, char* argv[], char* envp[]) {
 
   gBootstrap->XRE_StartupTimelineRecord(mozilla::StartupTimeline::START, start);
 
-#ifdef MOZ_BROWSER_CAN_BE_CONTENTPROC
   gBootstrap->XRE_EnableSameExecutableForContentProc();
-#endif
 
   int result = do_main(argc, argv, envp);
 
-
   gBootstrap->NS_LogTerm();
-
-#if defined(DEBUG) && defined(HAS_DLL_BLOCKLIST)
-  DllBlocklist_Shutdown();
-#endif
-
 
   gBootstrap.reset();
 

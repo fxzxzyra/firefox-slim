@@ -23732,8 +23732,6 @@ interface nsIXULRuntime extends nsISupports, Enums<typeof nsIXULRuntime_FissionD
   readonly defaultUpdateChannel: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIXULRuntime_distributionID) --> */
   readonly distributionID: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIXULRuntime_windowsDLLBlocklistStatus) --> */
-  readonly windowsDLLBlocklistStatus: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIXULRuntime_restartedByOS) --> */
   readonly restartedByOS: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIXULRuntime_nativeMenubar) --> */

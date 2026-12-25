@@ -16,7 +16,7 @@
 #include "mozilla/EnumeratedRange.h"
 #include "mozilla/Services.h"
 #include "nsIObserverService.h"
-#include "mozilla/RuntimeExceptionModule.h"
+#include "mozilla/CrashReporterEnvironment.h"
 #include "mozilla/StaticPrefs_browser.h"
 #include "mozilla/ToString.h"
 #include "mozilla/TimeStamp.h"
@@ -1349,7 +1349,6 @@ nsresult SetExceptionHandler(bool force /*=false*/) {
   // the crash reporter client
   doReport = ShouldReport();
 
-  RegisterRuntimeExceptionModule();
   InitializeAppNotes();
   RegisterAnnotations();
 
@@ -2506,7 +2505,6 @@ bool SetRemoteExceptionHandler(int& aArgc, char** aArgv) {
 
   crash_helper_rendezvous(raw_connector, GetGeckoChildID(),
                           pid_arg.isSome() ? &pid : nullptr);
-  RegisterRuntimeExceptionModule();
   InitializeAppNotes();
   RegisterAnnotations();
 

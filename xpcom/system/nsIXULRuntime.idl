@@ -241,12 +241,6 @@ interface nsIXULRuntime : nsISupports
   readonly attribute AUTF8String distributionID;
 
   /**
-   * True if Windows DLL blocklist initialized correctly. This is
-   * primarily for automated testing purposes.
-   */
-  readonly attribute boolean windowsDLLBlocklistStatus;
-
-  /**
    * True if this application was started by the OS as part of an automatic
    * restart mechanism (such as RegisterApplicationRestart on Windows).
    */

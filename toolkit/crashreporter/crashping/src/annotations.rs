@@ -9,7 +9,6 @@ use glean::private::{
     TimespanMetric,
 };
 use glean::TestGetValue;
-use std::borrow::Cow;
 
 pub struct Annotation {
     pub key: &'static str,
@@ -28,14 +27,6 @@ impl std::fmt::Debug for Annotation {
             .finish_non_exhaustive()
     }
 }
-
-impl PartialEq for Annotation {
-    fn eq(&self, other: &Self) -> bool {
-        self.key == other.key
-    }
-}
-
-impl Eq for Annotation {}
 
 macro_rules! convert {
     ( $category:ident :: $metric:ident = $func:ident ($key:literal $(, $($args:expr),*)? ) ) => {
@@ -174,14 +165,6 @@ fn convert_to_environment_uptime(metric: &TimespanMetric, value: &str) -> anyhow
     Ok(())
 }
 
-fn convert_to_crash_windows_file_dialog_error_code(
-    metric: &StringMetric,
-    value: &str,
-) -> anyhow::Result<()> {
-    metric.set(value.to_owned()); // Just assume it is an integer as expected
-    Ok(())
-}
-
 fn convert_to_crash_async_shutdown_timeout(
     metric: &ObjectMetric<glean_metrics::crash::AsyncShutdownTimeoutObject>,
     value: &str,
@@ -309,53 +292,6 @@ fn convert_to_crash_stack_traces(
     Ok(())
 }
 
-// The format of the JSON value is defined in getStacktraceAsJsonString
-// (mobile/android/android-components/components/support/base/src/main/java/mozilla/components/support/base/ext/Throwable.kt).
-fn convert_to_crash_java_exception(
-    metric: &ObjectMetric<glean_metrics::crash::JavaExceptionObject>,
-    value: &str,
-) -> anyhow::Result<()> {
-    // The JSON value is stored as a string, so we need to deserialize it.
-    let value: serde_json::Map<String, serde_json::Value> = serde_json::from_str(value)?;
-    let throwables = value["exception"]["values"]
-        .as_array()
-        .context("expected throwables array")?
-        .iter()
-        // The format stores throwables in reverse order (deepest cause first), but we define the
-        // glean format to be by top cause first.
-        .rev()
-        .map(|throwable| &throwable["stacktrace"])
-        .map(
-            |throwable| glean_metrics::crash::JavaExceptionObjectThrowablesItem {
-                type_name: throwable["module"]
-                    .as_str()
-                    .zip(throwable["type"].as_str())
-                    .map(|(m, t)| format!("{m}.{t}")),
-                stack: throwable["frames"]
-                    .as_array()
-                    .map(|frames| {
-                        frames
-                            .iter()
-                            .map(|frame| {
-                                glean_metrics::crash::JavaExceptionObjectThrowablesItemStackItem {
-                                    class_name: frame["module"].as_str().map(ToOwned::to_owned),
-                                    method_name: frame["function"].as_str().map(ToOwned::to_owned),
-                                    is_native: frame["in_app"].as_bool().map(|b| !b),
-                                    line: frame["lineno"].as_i64(),
-                                    file: frame["filename"].as_str().map(ToOwned::to_owned),
-                                }
-                            })
-                            .collect()
-                    })
-                    .unwrap_or_default(),
-            },
-        )
-        .collect();
-
-    metric.set(glean_metrics::crash::JavaExceptionObject { throwables });
-    Ok(())
-}
-
 fn glean_datetime(datetime: time::OffsetDateTime) -> glean::Datetime {
     glean::Datetime {
         year: datetime.year(),
@@ -367,31 +303,4 @@ fn glean_datetime(datetime: time::OffsetDateTime) -> glean::Datetime {
         nanosecond: datetime.nanosecond(),
         offset_seconds: datetime.offset().whole_seconds(),
     }
-}
-
-pub fn sanitize<'a>(
-    annotation: &'static Annotation,
-    value: &'a serde_json::Value,
-) -> Cow<'a, serde_json::Value> {
-    maybe_sanitize(annotation, value)
-        .map(Cow::Owned)
-        .unwrap_or(Cow::Borrowed(value))
-}
-
-fn maybe_sanitize(
-    annotation: &'static Annotation,
-    value: &serde_json::Value,
-) -> Option<serde_json::Value> {
-    if annotation == &JavaException {
-        // Remove the java exception messages, which may be arbitrary strings
-        let value: serde_json::Value = serde_json::from_str(value.as_str()?).ok()?;
-        let mut value = value.clone();
-        let throwables = value["exception"]["values"].as_array_mut()?;
-        for throwable in throwables {
-            let stacktrace = throwable["stacktrace"].as_object_mut()?;
-            stacktrace.remove("value");
-        }
-        return Some(serde_json::Value::String(value.to_string()));
-    }
-    None
 }

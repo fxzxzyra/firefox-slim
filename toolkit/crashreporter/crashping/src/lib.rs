@@ -155,9 +155,8 @@ fn set_metrics_from_annotations(annotations: &serde_json::Value) -> anyhow::Resu
     let mut meta_annotations = serde_json::Map::default();
     for annotation in ANNOTATIONS {
         if let Some(value) = annotations.get(annotation.key) {
-            let sanitized_value = annotations::sanitize(annotation, value);
-            (annotation.set_glean_metric)(sanitized_value.as_ref())?;
-            meta_annotations.insert(annotation.key.to_owned(), sanitized_value.into_owned());
+            (annotation.set_glean_metric)(value)?;
+            meta_annotations.insert(annotation.key.to_owned(), value.clone());
         }
     }
     glean_metrics::meta::annotations.set(glean_metrics::meta::AnnotationsObject {
@@ -247,31 +246,11 @@ mod test {
             // Set test values here if the default values aren't sufficient nor applicable.
             let mut annotations = serde_json::json!({
                 "AsyncShutdownTimeout": "{\"phase\":\"abcd\",\"conditions\":[{\"foo\":\"bar\"}],\"brokenAddBlockers\":[\"foo\"]}",
-                "BlockedDllList": "Foo.dll;bar.dll;rawr.dll",
                 "CrashTime": "1234",
                 "InstallTime": "1784641473",
-                "JumpListShellCallStart": "1234",
                 "LastInteractionDuration": "100",
                 "NimbusEnrollments": "a,b,c,d,e",
                 "QuotaManagerShutdownTimeout": "line1\nline2\nline3",
-                "JavaException": r#"{
-                    "exception": {
-                        "values": [{
-                            "stacktrace": {
-                                "value": "something went wrong",
-                                "module": "foo.bar",
-                                "type": "FooBarType",
-                                "frames": [{
-                                    "module": "org.mozilla",
-                                    "function": "FooBar",
-                                    "in_app": true,
-                                    "lineno": 42,
-                                    "file": "FooBar.java"
-                                }]
-                            }
-                        }]
-                    }
-                }"#,
                 "SecondsSinceLastCrash": "50000",
                 // Add extraneous field `foobar` to ensure it doesn't affect setting the metric
                 "StackTraces": r#"{
@@ -314,7 +293,6 @@ mod test {
                 "StartupTime": "1784642478",
                 "UptimeTS": "400.5",
                 "UtilityActorsName": "abc,def",
-                "WindowsFileDialogErrorCode": "40",
             });
 
             // For convenience, automatically populate example values for the simple cases.
@@ -377,15 +355,15 @@ mod test {
         glean_test(|| {
             let mut annotations = serde_json::json!({
                 "AsyncShutdownTimeout": "{\"phase\":\"abcd\",\"conditions\":[{\"foo\":\"bar\"}],\"brokenAddBlockers\":[\"foo\"]}",
-                "BlockedDllList": "Foo.dll;bar.dll;rawr.dll",
+                "NimbusEnrollments": "foo:control,bar:treatment-a",
                 "CrashEventID": "2ce9f2ba-1801-4661-8045-c48d8a3456c7",
                 "CrashTime": "1234",
-                "CrashType": "test",
+                "StartupCrash": "1",
                 "LastInteractionDuration": "100",
                 "MozCrashReason": "testing",
             });
 
-            let expected_string = annotations.to_string();
+            let expected_annotations = annotations.clone();
 
             annotations["NonExistentAnnotation"] = "should not be there".into();
             annotations["TestKey"] = "should only be in reports".into();
@@ -397,81 +375,18 @@ mod test {
                 let success = success.clone();
                 let metric_tested = metric_tested.clone();
                 test_before_next_send(move |_| {
+                    let meta_annotations = glean_metrics::meta::annotations
+                        .test_get_value(Some("crash".into()));
+                    let actual_annotations = meta_annotations
+                        .as_ref()
+                        .and_then(|value| value.get("source"))
+                        .and_then(serde_json::Value::as_str)
+                        .and_then(|value| serde_json::from_str::<serde_json::Value>(value).ok());
                     success.assert(
-                        glean_metrics::meta::annotations.test_get_value(Some("crash".into()))
-                            == Some(serde_json::json!({"source": expected_string})),
+                        actual_annotations.as_ref() == Some(&expected_annotations),
                         "incorrect meta annotation content",
                     );
                     metric_tested.clear();
-                });
-            }
-
-            send(&annotations, Some("crash")).expect("failed to set metrics");
-        });
-    }
-
-    #[test]
-    fn java_exception_sanitization() {
-        glean_test(|| {
-            let annotations = serde_json::json!({
-                "JavaException": r#"{
-                    "exception": {
-                        "values": [
-                            {
-                                "stacktrace": {
-                                    "value": "POISON",
-                                    "module": "foo.bar",
-                                    "type": "FooBarType",
-                                    "frames": [{
-                                        "module": "org.mozilla",
-                                        "function": "FooBar",
-                                        "in_app": true,
-                                        "lineno": 42,
-                                        "filename": "FooBar.java"
-                                    }]
-                                }
-                            },
-                            {
-                                "stacktrace": {
-                                    "value": "POISON",
-                                    "module": "foo.bar2",
-                                    "type": "FooBar2Type",
-                                    "frames": [{
-                                        "module": "org.mozilla",
-                                        "function": "FooBar2",
-                                        "in_app": true,
-                                        "lineno": 43,
-                                        "filename": "FooBar2.java"
-                                    }]
-                                }
-                            }
-                        ]
-                    }
-                }"#
-            });
-
-            // Check that the payload doesn't contain "POISON"
-            let success = SoftAssert::new(false, "one or more failures occurred");
-            let metrics_tested = SoftAssert::new(true, "test_before_next_send did not run");
-            {
-                let success = success.clone();
-                let metrics_tested = metrics_tested.clone();
-                test_before_next_send(move |_| {
-                    let meta_annotations = glean_metrics::meta::annotations
-                        .test_get_value(Some("crash".into()))
-                        .expect("no meta annotations");
-                    success.assert(
-                        !meta_annotations.to_string().contains("POISON"),
-                        "JavaException not sanitized in meta annotations",
-                    );
-                    let exc = glean_metrics::crash::java_exception
-                        .test_get_value(Some("crash".into()))
-                        .expect("no java exception");
-                    success.assert(
-                        !exc.to_string().contains("POISON"),
-                        "JavaException not sanitized in metric",
-                    );
-                    metrics_tested.clear();
                 });
             }
 
@@ -547,47 +462,6 @@ mod test {
                 "broken_add_blockers": [
                     "JSON store: writing data for 'creditcards' - IOUtils: waiting for profileBeforeChange IO to complete finished",
                     "StorageSyncService: shutdown - profile-change-teardown finished"
-                ]
-            }
-        }
-
-        test_blocked_dll_list(BlockedDllList) {
-            "Foo.dll;bar.dll;rawr.dll" => ["Foo.dll", "bar.dll", "rawr.dll"]
-        }
-
-        test_java_exception(JavaException) {
-            r#"{
-                "exception": {
-                    "values": [{
-                        "stacktrace": {
-                            "value": "something went wrong",
-                            "module": "foo.bar",
-                            "type": "FooBarType",
-                            "frames": [{
-                                "module": "org.mozilla",
-                                "function": "FooBar",
-                                "in_app": true,
-                                "lineno": 42,
-                                "filename": "FooBar.java"
-                            }]
-                        }
-                    }]
-                }
-            }"#
-            => {
-                "throwables": [
-                    {
-                        "type_name": "foo.bar.FooBarType",
-                        "stack": [
-                            {
-                                "class_name": "org.mozilla",
-                                "method_name": "FooBar",
-                                "file": "FooBar.java",
-                                "is_native": false,
-                                "line": 42
-                            }
-                        ]
-                    }
                 ]
             }
         }

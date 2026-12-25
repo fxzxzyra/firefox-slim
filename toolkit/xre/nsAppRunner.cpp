@@ -25,7 +25,6 @@
 #include "mozilla/Printf.h"
 #include "mozilla/ProcessType.h"
 #include "mozilla/ResultExtensions.h"
-#include "mozilla/RuntimeExceptionModule.h"
 #include "mozilla/SHA1.h"
 #include "mozilla/FileUtils.h"
 #include "mozilla/ScopeExit.h"
@@ -1048,16 +1047,6 @@ nsXULAppInfo::GetDefaultUpdateChannel(nsACString& aResult) {
 NS_IMETHODIMP
 nsXULAppInfo::GetDistributionID(nsACString& aResult) {
   aResult.AssignLiteral(MOZ_DISTRIBUTION_ID);
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsXULAppInfo::GetWindowsDLLBlocklistStatus(bool* aResult) {
-#if defined(HAS_DLL_BLOCKLIST)
-  *aResult = DllBlocklist_CheckStatus();
-#else
-  *aResult = false;
-#endif
   return NS_OK;
 }
 
@@ -3384,11 +3373,6 @@ int XREMain::XRE_mainInit(bool* aExitFlag) {
             getter_AddRefs(userAppDataDir)))) {
       CrashReporter::SetupExtraData(userAppDataDir);
     }
-  } else {
-    // We might have registered a runtime exception module very early in process
-    // startup to catch early crashes. This is before we have access to ini file
-    // data, so unregister here if it turns out the crash reporter is disabled.
-    CrashReporter::UnregisterRuntimeExceptionModule();
   }
 
   SaveToEnv("MOZ_LAUNCHED_CHILD=");

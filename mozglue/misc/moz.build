@@ -60,13 +60,13 @@ if CONFIG["TARGET_CPU"] == "loongarch64":
 
 if not CONFIG["JS_STANDALONE"]:
     EXPORTS.mozilla += [
+        "CrashReporterEnvironment.h",
         "ProcessType.h",
-        "RuntimeExceptionModule.h",
     ]
 
     SOURCES += [
+        "CrashReporterEnvironment.cpp",
         "ProcessType.cpp",
-        "RuntimeExceptionModule.cpp",
     ]
 
 OS_LIBS += CONFIG["REALTIME_LIBS"]

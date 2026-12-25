@@ -12,49 +12,18 @@ add_task(async function run_test() {
       crashReporter.annotateCrashReport("TestKey", "Yes");
     },
     function (mdump, extra) {
-      const { AppConstants } = ChromeUtils.importESModule(
-        "resource://gre/modules/AppConstants.sys.mjs"
-      );
       Assert.equal(extra.TestKey, "Yes");
 
       // A list of pairs [annotation name, must be > 0]
-      let annotations;
-      switch (AppConstants.platform) {
-        case "win":
-          annotations = [
-            ["OOMAllocationSize", true],
-            ["SystemMemoryUsePercentage", false],
-            ["TotalVirtualMemory", true],
-            ["AvailableVirtualMemory", false],
-            ["TotalPageFile", false],
-            ["AvailablePageFile", false],
-            ["TotalPhysicalMemory", true],
-            ["AvailablePhysicalMemory", false],
-          ];
-          break;
-        case "linux":
-          annotations = [
-            ["OOMAllocationSize", true],
-            ["AvailablePageFile", false],
-            ["AvailablePhysicalMemory", false],
-            ["AvailableSwapMemory", false],
-            ["AvailableVirtualMemory", false],
-            ["TotalPageFile", false],
-            ["TotalPhysicalMemory", true],
-          ];
-          break;
-        case "macosx":
-          annotations = [
-            ["OOMAllocationSize", true],
-            ["AvailablePhysicalMemory", false],
-            ["AvailableSwapMemory", false],
-            ["PurgeablePhysicalMemory", false],
-            ["TotalPhysicalMemory", true],
-          ];
-          break;
-        default:
-          annotations = [];
-      }
+      const annotations = [
+        ["OOMAllocationSize", true],
+        ["AvailablePageFile", false],
+        ["AvailablePhysicalMemory", false],
+        ["AvailableSwapMemory", false],
+        ["AvailableVirtualMemory", false],
+        ["TotalPageFile", false],
+        ["TotalPhysicalMemory", true],
+      ];
       for (let [label, shouldBeGreaterThanZero] of annotations) {
         Assert.ok(label in extra, `Annotation ${label} is present`);
 

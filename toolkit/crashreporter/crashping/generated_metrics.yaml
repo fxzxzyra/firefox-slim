@@ -55,21 +55,6 @@ crash:
     send_in_pings:
     - crash
     type: string
-  application_build_id:
-    bugs:
-    - https://bugzilla.mozilla.org/1950749
-    data_reviews:
-    - https://bugzilla.mozilla.org/1950749
-    data_sensitivity:
-    - technical
-    description: The Android application's build ID.
-    expires: never
-    notification_emails:
-    - crash-reporting-wg@mozilla.org
-    - stability@mozilla.org
-    send_in_pings:
-    - crash
-    type: string
   async_shutdown_timeout:
     bugs:
     - https://bugzilla.mozilla.org/1950749
@@ -140,21 +125,6 @@ crash:
     - technical
     description: Information about the CPU, as a string. This typically includes family,
       model, and stepping.
-    expires: never
-    notification_emails:
-    - crash-reporting-wg@mozilla.org
-    - stability@mozilla.org
-    send_in_pings:
-    - crash
-    type: string
-  crash_type:
-    bugs:
-    - https://bugzilla.mozilla.org/1950749
-    data_reviews:
-    - https://bugzilla.mozilla.org/1950749
-    data_sensitivity:
-    - technical
-    description: The type of crash that occurred (Android-only).
     expires: never
     notification_emails:
     - crash-reporting-wg@mozilla.org
@@ -325,73 +295,6 @@ crash:
     send_in_pings:
     - crash
     type: boolean
-  java_exception:
-    bugs:
-    - https://bugzilla.mozilla.org/1904847
-    - https://bugzilla.mozilla.org/1961011
-    - https://bugzilla.mozilla.org/2073234
-    data_reviews:
-    - https://bugzilla.mozilla.org/1904847
-    - https://bugzilla.mozilla.org/1961011
-    - https://bugzilla.mozilla.org/2073234
-    data_sensitivity:
-    - technical
-    description: JSON structured Java stack trace, only present on Firefox for Android
-      if we encounter an uncaught Java exception.
-    expires: never
-    notification_emails:
-    - crash-reporting-wg@mozilla.org
-    - stability@mozilla.org
-    send_in_pings:
-    - crash
-    structure:
-      properties:
-        throwables:
-          items:
-            properties:
-              stack:
-                items:
-                  properties:
-                    class_name:
-                      type: string
-                    file:
-                      type: string
-                    is_native:
-                      type: boolean
-                    line:
-                      type: number
-                    method_name:
-                      type: string
-                  type: object
-                type: array
-              type_name:
-                type: string
-            type: object
-          type: array
-      type: object
-    type: object
-    version: 1
-  jump_list_shell_call_start:
-    bugs:
-    - https://bugzilla.mozilla.org/2073787
-    data_reviews:
-    - https://bugzilla.mozilla.org/2073787
-    data_sensitivity:
-    - technical
-    description: Time, in seconds since the Epoch, at which the Windows Shell call
-      currently running on the Jump List thread was started. It is cleared when the
-      call returns, so its presence in a crash report means the call never returned,
-      and CrashTime minus this value is how long it had been blocked. If calls from
-      the normal and private-browsing builders overlap, which in practice only happens
-      at startup, this reflects the most recent one.
-    expires: 165
-    notification_emails:
-    - crash-reporting-wg@mozilla.org
-    - stability@mozilla.org
-    send_in_pings:
-    - crash
-    time_unit: second
-    type: datetime
   last_interaction_duration:
     bugs:
     - https://bugzilla.mozilla.org/1950749
@@ -849,87 +752,6 @@ crash:
     send_in_pings:
     - crash
     type: string_list
-crash.windows:
-  error_reporting:
-    bugs:
-    - https://bugzilla.mozilla.org/1950749
-    data_reviews:
-    - https://bugzilla.mozilla.org/1950749
-    data_sensitivity:
-    - technical
-    description: Set to 1 if this crash was intercepted via the Windows Error Reporting
-      runtime exception module.
-    expires: never
-    notification_emails:
-    - crash-reporting-wg@mozilla.org
-    - stability@mozilla.org
-    send_in_pings:
-    - crash
-    type: boolean
-  file_dialog_error_code:
-    bugs:
-    - https://bugzilla.mozilla.org/1950749
-    data_reviews:
-    - https://bugzilla.mozilla.org/1950749
-    data_sensitivity:
-    - technical
-    description: The HRESULT returned from a Win32 system call leading to termination
-      of the file-dialog utility process. MozCrashReason is expected to provide context
-      for the value.
-    expires: never
-    notification_emails:
-    - crash-reporting-wg@mozilla.org
-    - stability@mozilla.org
-    send_in_pings:
-    - crash
-    type: string
-dll_blocklist:
-  init_failed:
-    bugs:
-    - https://bugzilla.mozilla.org/1950749
-    data_reviews:
-    - https://bugzilla.mozilla.org/1950749
-    data_sensitivity:
-    - technical
-    description: Set to 1 if the DLL blocklist could not be initialized.
-    expires: never
-    notification_emails:
-    - crash-reporting-wg@mozilla.org
-    - stability@mozilla.org
-    send_in_pings:
-    - crash
-    type: boolean
-  list:
-    bugs:
-    - https://bugzilla.mozilla.org/1950749
-    data_reviews:
-    - https://bugzilla.mozilla.org/1950749
-    data_sensitivity:
-    - technical
-    description: Semicolon-separated list of blocked DLLS, Windows-only
-    expires: never
-    notification_emails:
-    - crash-reporting-wg@mozilla.org
-    - stability@mozilla.org
-    send_in_pings:
-    - crash
-    type: string_list
-  user32_loaded_before:
-    bugs:
-    - https://bugzilla.mozilla.org/1950749
-    data_reviews:
-    - https://bugzilla.mozilla.org/1950749
-    data_sensitivity:
-    - technical
-    description: Set to 1 if user32.dll was loaded before we could install the DLL
-      blocklist.
-    expires: never
-    notification_emails:
-    - crash-reporting-wg@mozilla.org
-    - stability@mozilla.org
-    send_in_pings:
-    - crash
-    type: boolean
 environment:
   headless_mode:
     bugs:
@@ -1049,8 +871,7 @@ memory:
     description: Amount of free virtual memory in bytes - Under Windows, populated
       with the contents of the MEMORYSTATUSEX's structure ullAvailVirtual field. -
       Under Linux, populated with /proc/meminfo's MemAvailable. - Not available on
-      other platforms. - For macOS, see AvailableSwapMemory, AvailablePhysicalMemory
-      and PurgeablePhysicalMemory.
+      other platforms.
     expires: never
     notification_emails:
     - crash-reporting-wg@mozilla.org
@@ -1094,23 +915,6 @@ memory:
     send_in_pings:
     - crash
     type: string
-  low_physical:
-    bugs:
-    - https://bugzilla.mozilla.org/1950749
-    data_reviews:
-    - https://bugzilla.mozilla.org/1950749
-    data_sensitivity:
-    - technical
-    description: Number of times the available memory tracker has detected that free
-      physical memory is running low. This is a Windows-specific annotation.
-    expires: never
-    notification_emails:
-    - crash-reporting-wg@mozilla.org
-    - stability@mozilla.org
-    send_in_pings:
-    - crash
-    type: quantity
-    unit: events
   oom_allocation_size:
     bugs:
     - https://bugzilla.mozilla.org/1950749
@@ -1127,42 +931,6 @@ memory:
     - crash
     type: quantity
     unit: bytes
-  purgeable_physical:
-    bugs:
-    - https://bugzilla.mozilla.org/1950749
-    data_reviews:
-    - https://bugzilla.mozilla.org/1950749
-    data_sensitivity:
-    - technical
-    description: macOS only. Amount of physical memory currently allocated but which
-      may be deallocated by the system in case of memory pressure. Populated from
-      vm_statistics64_data_t::purgeable_count * vm_page_size.
-    expires: never
-    notification_emails:
-    - crash-reporting-wg@mozilla.org
-    - stability@mozilla.org
-    send_in_pings:
-    - crash
-    type: quantity
-    unit: bytes
-  system_use_percentage:
-    bugs:
-    - https://bugzilla.mozilla.org/1950749
-    data_reviews:
-    - https://bugzilla.mozilla.org/1950749
-    data_sensitivity:
-    - technical
-    description: Windows-only, percentage of physical memory in use. This annotation
-      is populated with the contents of the MEMORYSTATUSEX's structure dwMemoryLoad
-      field.
-    expires: never
-    notification_emails:
-    - crash-reporting-wg@mozilla.org
-    - stability@mozilla.org
-    send_in_pings:
-    - crash
-    type: quantity
-    unit: percent
   texture:
     bugs:
     - https://bugzilla.mozilla.org/1950749
@@ -1218,24 +986,6 @@ memory:
     - crash
     type: quantity
     unit: bytes
-  total_virtual:
-    bugs:
-    - https://bugzilla.mozilla.org/1950749
-    data_reviews:
-    - https://bugzilla.mozilla.org/1950749
-    data_sensitivity:
-    - technical
-    description: "Size of the virtual address space. - Under Windows, populated with\
-      \ the contents of the MEMORYSTATUSEX's structure\n  ullTotalVirtual field.\n\
-      - Not available on other platforms."
-    expires: never
-    notification_emails:
-    - crash-reporting-wg@mozilla.org
-    - stability@mozilla.org
-    send_in_pings:
-    - crash
-    type: quantity
-    unit: bytes
 meta:
   annotations:
     bugs:
@@ -1257,23 +1007,3 @@ meta:
           type: string
       type: object
     type: object
-windows:
-  package_family_name:
-    bugs:
-    - https://bugzilla.mozilla.org/1950749
-    data_reviews:
-    - https://bugzilla.mozilla.org/1950749
-    data_sensitivity:
-    - technical
-    description: 'If running in a Windows package context, the package family name,
-      per https://docs.microsoft.com/en-us/windows/win32/api/appmodel/nf-appmodel-getcurrentpackagefamilyname.
-
-      The package family name is only included when it is likely to have been produced
-      by Mozilla: it starts "Mozilla." or "MozillaCorporation.".'
-    expires: never
-    notification_emails:
-    - crash-reporting-wg@mozilla.org
-    - stability@mozilla.org
-    send_in_pings:
-    - crash
-    type: string
