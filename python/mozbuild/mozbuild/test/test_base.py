@@ -448,7 +448,7 @@ class TestMozbuildObject(unittest.TestCase):
                         base.get_binary_path("pingsender", where="staged-package"), helper
                     )
 
-    def test_run_uses_selected_installation(self):
+    def get_mach_commands(self):
         from mach.registrar import Registrar
 
         with (
@@ -459,8 +459,12 @@ class TestMozbuildObject(unittest.TestCase):
             for category in ("build", "post-build", "misc", "testing", "devenv", "build-dev"):
                 if category not in Registrar.categories:
                     Registrar.register_category(category, category, category)
-            from mozbuild.mach_commands import _run_desktop
+            from mozbuild import mach_commands
 
+        return mach_commands
+
+    def test_run_uses_selected_installation(self):
+        commands = self.get_mach_commands()
         with tempfile.TemporaryDirectory() as objdir:
             base = self.get_base(topobjdir=objdir)
             base._config_environment = ConfigEnvironment(
@@ -484,48 +488,181 @@ class TestMozbuildObject(unittest.TestCase):
                     os.path.join(objdir, "dist/package/firefox/app/lib/firefox"),
                 ),
             ):
-                for appdata in (False, None, os.path.join(objdir, "user-data")):
-                    with self.subTest(packaged=packaged, appdata=appdata):
-                        os.makedirs(os.path.dirname(binary), exist_ok=True)
-                        with open(binary, "w"):
-                            pass
-                        with (
-                            mock.patch.dict(
-                                os.environ,
-                                {"PATH": os.environ.get("PATH", os.defpath), "LD_LIBRARY_PATH": "/extra/lib"},
-                                clear=True,
-                            ),
-                            mock.patch.object(base, "run_process", return_value=0) as run,
+                diagnostics = [
+                    "--debugger=gdb",
+                    "--debugger-args=--quiet",
+                    "--dmd",
+                    "--mode=scan",
+                    "--stacks=full",
+                    "--show-dump-stats",
+                ]
+                for argv, forwarded in (
+                    ([], []),
+                    ([], ["--backgroundtask", "success"]),
+                    (diagnostics, ["--backgroundtask", "success"]),
+                ):
+                    for appdata in (False, None, os.path.join(objdir, "user-data")):
+                        with self.subTest(
+                            packaged=packaged,
+                            appdata=appdata,
+                            argv=argv,
+                            forwarded=forwarded,
                         ):
-                            result = _run_desktop(
-                                base, params=[], packaged=packaged, app=None,
-                                background=False, noprofile=True, appdata=appdata,
-                                default_appdata=False, disable_e10s=False,
-                                enable_crash_reporter=True, disable_fission=False,
-                                setpref=[], temp_profile=False, macos_open=False,
-                                debug=False, debugger=None, debugger_args=None,
-                                dmd=False, mode=None, stacks=None, show_dump_stats=False,
+                            os.makedirs(os.path.dirname(binary), exist_ok=True)
+                            with open(binary, "w"):
+                                pass
+                            with (
+                                mock.patch.dict(
+                                    os.environ,
+                                    {
+                                        "PATH": os.environ.get("PATH", os.defpath),
+                                        "LD_LIBRARY_PATH": "/extra/lib",
+                                    },
+                                    clear=True,
+                                ),
+                                mock.patch.object(base, "run_process", return_value=0) as run,
+                                mock.patch(
+                                    "mozbuild.mach_commands.prepend_debugger_args",
+                                    side_effect=lambda args, *rest: ["gdb", "--args", *args],
+                                ) as debug_args,
+                            ):
+                                options = vars(
+                                    commands._get_desktop_run_parser().parse_args(argv)
+                                )
+                                options.update(
+                                    params=forwarded,
+                                    packaged=packaged,
+                                    appdata=appdata,
+                                    noprofile=not forwarded,
+                                    enable_crash_reporter=True,
+                                )
+                                result = commands._run_desktop(base, **options)
+                            self.assertEqual(result, 0)
+                            expected = [binary, *forwarded]
+                            if argv:
+                                debug_args.assert_called_once_with(
+                                    expected, "gdb", "--quiet"
+                                )
+                                expected = ["gdb", "--args", *expected]
+                            else:
+                                debug_args.assert_not_called()
+                            self.assertEqual(run.call_args.kwargs["args"], expected)
+                            if forwarded:
+                                self.assertFalse(
+                                    os.path.exists(os.path.join(objdir, "tmp/profile-default"))
+                                )
+                            environment = run.call_args.kwargs["append_env"]
+                            if argv:
+                                self.assertEqual(
+                                    environment["DMD"],
+                                    "--mode=scan --stacks=full --show-dump-stats=yes",
+                                )
+                            self.assertEqual(
+                                environment["LD_LIBRARY_PATH"], runtime + ":/extra/lib"
                             )
-                        self.assertEqual(result, 0)
-                        self.assertEqual(run.call_args.kwargs["args"][0], binary)
-                        environment = run.call_args.kwargs["append_env"]
-                        self.assertEqual(environment["LD_LIBRARY_PATH"], runtime + ":/extra/lib")
-                        if packaged:
-                            self.assertNotIn("MOZ_DEVELOPER_OBJ_DIR", environment)
-                            self.assertNotIn("MOZ_DEVELOPER_REPO_DIR", environment)
+                            if packaged:
+                                self.assertNotIn("MOZ_DEVELOPER_OBJ_DIR", environment)
+                                self.assertNotIn("MOZ_DEVELOPER_REPO_DIR", environment)
+                            else:
+                                self.assertEqual(environment["MOZ_DEVELOPER_OBJ_DIR"], objdir)
+                                self.assertEqual(
+                                    environment["MOZ_DEVELOPER_REPO_DIR"], base.topsrcdir
+                                )
+                            keys = ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME")
+                            if appdata is False:
+                                for key in keys:
+                                    self.assertNotIn(key, environment)
+                            else:
+                                directory = appdata or os.path.join(objdir, "tmp")
+                                self.assertEqual(
+                                    len({environment[key] for key in keys}), 3
+                                )
+                                for key in keys:
+                                    self.assertTrue(
+                                        environment[key].startswith(directory + os.sep)
+                                    )
+                                    self.assertTrue(os.path.isdir(environment[key]))
+
+    def test_show_log_reaps_pager_and_restores_logging(self):
+        import errno
+        import logging
+        import subprocess
+        from io import BytesIO
+        from pathlib import Path
+
+        show_log = self.get_mach_commands().show_log
+
+        popen = subprocess.Popen
+        for mode in ("normal", "closed", "read-error"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
+                terminal = StringIO()
+                manager = LoggingManager()
+                base = MozbuildObject(topsrcdir, None, manager, topobjdir=directory)
+                manager.register_structured_logger(base._logger)
+                manager.add_terminal_logging(fh=terminal)
+                original_raise_exceptions = logging.raiseExceptions
+                record = Path(directory) / "pager-input"
+                processes = []
+
+                def start_pager(*args, **kwargs):
+                    program = (
+                        "import sys,pathlib; "
+                        f"pathlib.Path({str(record)!r}).write_text(sys.stdin.read())"
+                    )
+                    if mode == "closed":
+                        program = "pass"
+                    process = popen([sys.executable, "-c", program], **kwargs)
+                    processes.append(process)
+                    if mode == "closed":
+                        process.wait(timeout=5)
+                    return process
+
+                def unreadable_log():
+                    raise OSError(errno.EINVAL, "input failure")
+                    yield
+
+                log = (
+                    unreadable_log()
+                    if mode == "read-error"
+                    else BytesIO(
+                        (json.dumps([1.0, "line", {"line": "input"}, "{line}"]) + "\n")
+                        .encode()
+                    )
+                )
+                try:
+                    with (
+                        tempfile.TemporaryFile(mode="w+") as stdout,
+                        mock.patch("mozbuild.mach_commands.os.isatty", return_value=True),
+                        mock.patch("mozbuild.mach_commands.sys.stdout", stdout),
+                        mock.patch(
+                            "mozbuild.mach_commands.subprocess.Popen",
+                            side_effect=start_pager,
+                        ),
+                    ):
+                        if mode == "read-error":
+                            with self.assertRaises(OSError) as raised:
+                                show_log(base, log)
+                            self.assertEqual(raised.exception.errno, errno.EINVAL)
                         else:
-                            self.assertEqual(environment["MOZ_DEVELOPER_OBJ_DIR"], objdir)
-                            self.assertEqual(environment["MOZ_DEVELOPER_REPO_DIR"], base.topsrcdir)
-                        keys = ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME")
-                        if appdata is False:
-                            for key in keys:
-                                self.assertNotIn(key, environment)
-                        else:
-                            directory = appdata or os.path.join(objdir, "tmp")
-                            self.assertEqual(len({environment[key] for key in keys}), 3)
-                            for key in keys:
-                                self.assertTrue(environment[key].startswith(directory + os.sep))
-                                self.assertTrue(os.path.isdir(environment[key]))
+                            show_log(base, log)
+                    self.assertEqual(len(processes), 1)
+                    self.assertIsNotNone(processes[0].returncode)
+                    self.assertTrue(processes[0].stdin.closed)
+                    if mode != "closed":
+                        self.assertTrue(record.is_file())
+                        if mode == "normal":
+                            self.assertGreater(record.stat().st_size, 0)
+                    self.assertEqual(logging.raiseExceptions, original_raise_exceptions)
+                    self.assertEqual(terminal.getvalue(), "")
+                    base.log(logging.INFO, "after", {"line": "output"}, "{line}")
+                    self.assertTrue(terminal.getvalue())
+                finally:
+                    manager.replace_terminal_handler(None)
+                    for process in processes:
+                        if process.poll() is None:
+                            process.kill()
+                        process.wait(timeout=5)
+                        process.stdin.close()
 
     def test_notify(self):
         base = self.get_base(topobjdir=topobjdir)

@@ -12,7 +12,6 @@ import operator
 import os
 import os.path
 import platform
-import re
 import shutil
 import subprocess
 import sys
@@ -553,7 +552,7 @@ def doctor(command_context, fix=False, verbose=False):
     )
 
 
-CLOBBER_CHOICES = {"objdir", "python", "gradle", "artifacts", "mach_func_cache"}
+CLOBBER_CHOICES = {"objdir", "python", "artifacts", "mach_func_cache"}
 
 
 @Command(
@@ -580,15 +579,11 @@ def clobber(command_context, what, full=False):
     things work again. This command can be used to perform that cleanup.
 
     The `objdir` target removes most files in the current object directory
-    (where build output is stored). Some files (like Visual Studio project
-    files) are not removed by default. If you would like to remove the
-    object directory in its entirety, run with `--full`.
+    (where build output is stored). To remove the object directory in its
+    entirety, run with `--full`.
 
     The `python` target will clean up Python's generated files (virtualenvs,
     ".pyc", "__pycache__", etc).
-
-    The `gradle` target will remove the "gradle" subdirectory of the object
-    directory and all ".gradle" cache directories in the source tree.
 
     The `artifacts` target will remove cached artifact files from
     ~/.mozbuild/package-frontend or $MOZBUILD_STATE_PATH/package-frontend.
@@ -617,22 +612,9 @@ def clobber(command_context, what, full=False):
         except BuildEnvironmentNotFoundException:
             substs = {}
 
-        try:
-            Clobberer(
-                command_context.topsrcdir, command_context.topobjdir, substs
-            ).remove_objdir(full)
-        except OSError as e:
-            if sys.platform.startswith("win"):
-                if isinstance(e, WindowsError) and e.winerror in (5, 32):
-                    command_context.log(
-                        logging.ERROR,
-                        "file_access_error",
-                        {"error": e},
-                        "Could not clobber because a file was in use. If the "
-                        "application is running, try closing it. {error}",
-                    )
-                    return 1
-            raise
+        Clobberer(
+            command_context.topsrcdir, command_context.topobjdir, substs
+        ).remove_objdir(full)
 
         if full:
             what.add("mach_func_cache")
@@ -677,13 +659,6 @@ def clobber(command_context, what, full=False):
             # If no supported vcs we use a pure python approach
             _pure_python_clean(topsrcdir)
 
-        # We'll keep this around to delete the legacy "_virtualenv" dir folders
-        # so that people don't get confused if they see it and try to manipulate
-        # it, but it has no effect.
-        shutil.rmtree(
-            mozpath.join(command_context.topobjdir, "_virtualenvs"),
-            ignore_errors=True,
-        )
         from mach.util import get_virtualenv_base_dir
 
         virtualenv_dir = Path(get_virtualenv_base_dir(command_context.topsrcdir))
@@ -696,15 +671,6 @@ def clobber(command_context, what, full=False):
                 pass
             else:
                 shutil.rmtree(specific_venv, ignore_errors=True)
-
-    if "gradle" in what:
-        shutil.rmtree(
-            mozpath.join(command_context.topobjdir, "gradle"), ignore_errors=True
-        )
-        topsrcdir = Path(command_context.topsrcdir)
-        for gradle_cache in topsrcdir.rglob(".gradle"):
-            if gradle_cache.is_dir():
-                shutil.rmtree(gradle_cache, ignore_errors=True)
 
     if "artifacts" in what:
         from mach.util import get_state_dir
@@ -764,61 +730,27 @@ def show_log(command_context, log_file=None):
         if "LESS" not in env:
             # Sensible default flags if none have been set in the user environment.
             env["LESS"] = "FRX"
-        less = subprocess.Popen(
-            ["less"], stdin=subprocess.PIPE, env=env, encoding="UTF-8"
-        )
-
         try:
-            # Create a new logger handler with the stream being the stdin of our 'less'
-            # process so that we can pipe the logger output into 'less'
-            less_handler = logging.StreamHandler(stream=less.stdin)
-            less_handler.setFormatter(
-                command_context.log_manager.terminal_handler.formatter
-            )
-            less_handler.setLevel(command_context.log_manager.terminal_handler.level)
-
-            # replace the existing terminal handler with the new one for 'less' while
-            # still keeping the original one to set back later
-            original_handler = command_context.log_manager.replace_terminal_handler(
-                less_handler
-            )
-
-            # Save this value so we can set it back to the original value later
-            original_logging_raise_exceptions = logging.raiseExceptions
-
-            # We need to explicitly disable raising exceptions inside logging so
-            # that we can catch them here ourselves to ignore the ones we want
-            logging.raiseExceptions = False
-
-            # Parses the log file line by line and streams
-            # (to less.stdin) the relevant records we want
-            handle_log_file(command_context, log_file)
-
-            # At this point we've piped the entire log file to
-            # 'less', so we can close the input stream
-            less.stdin.close()
-
-            # Wait for the user to manually terminate `less`
-            less.wait()
-        except OSError as os_error:
-            # (POSIX)   errno.EPIPE: BrokenPipeError: [Errno 32] Broken pipe
-            # (Windows) errno.EINVAL: OSError:        [Errno 22] Invalid argument
-            if os_error.errno in {errno.EPIPE, errno.EINVAL}:
-                # If the user manually terminates 'less' before the entire log file
-                # is piped (without scrolling close enough to the bottom) we will get
-                # one of these errors (depends on the OS) because the logger will still
-                # attempt to stream to the now invalid less.stdin. To prevent a bunch
-                # of errors being shown after a user terminates 'less', we just catch
-                # the first of those exceptions here, and stop parsing the log file.
-                pass
-            else:
-                raise
-        except Exception:
-            raise
-        finally:
-            # Ensure these values are changed back to the originals, regardless of outcome
-            command_context.log_manager.replace_terminal_handler(original_handler)
-            logging.raiseExceptions = original_logging_raise_exceptions
+            with subprocess.Popen(
+                ["less"], stdin=subprocess.PIPE, env=env, encoding="UTF-8"
+            ) as less:
+                less_handler = logging.StreamHandler(stream=less.stdin)
+                less_handler.setFormatter(
+                    command_context.log_manager.terminal_handler.formatter
+                )
+                less_handler.setLevel(command_context.log_manager.terminal_handler.level)
+                original_handler = command_context.log_manager.replace_terminal_handler(
+                    less_handler
+                )
+                original_logging_raise_exceptions = logging.raiseExceptions
+                try:
+                    logging.raiseExceptions = False
+                    handle_log_file(command_context, log_file)
+                finally:
+                    command_context.log_manager.replace_terminal_handler(original_handler)
+                    logging.raiseExceptions = original_logging_raise_exceptions
+        except BrokenPipeError:
+            pass
     else:
         # Not in a terminal context, so just handle the log file with the
         # default stream without piping it to a pager (less)
@@ -1098,11 +1030,6 @@ def gtest(
         print("Could not build xul-gtest")
         return res
 
-    if command_context.substs.get("MOZ_WIDGET_TOOLKIT") == "cocoa":
-        command_context._run_make(
-            directory="browser/app", target="repackage", ensure_exit_code=True
-        )
-
     cwd = os.path.join(command_context.topobjdir, "_tests", "gtest")
 
     if not os.path.isdir(cwd):
@@ -1127,9 +1054,6 @@ def gtest(
     gtest_env = dict(os.environ)
     gtest_env["GTEST_FILTER"] = gtest_filter
 
-    # Note: we must normalize the path here so that gtest on Windows sees
-    # a MOZ_GMP_PATH which has only Windows dir seperators, because
-    # nsIFile cannot open the paths with non-Windows dir seperators.
     xre_path = os.path.join(os.path.normpath(command_context.topobjdir), "dist", "bin")
     gtest_env["MOZ_XRE_DIR"] = xre_path
     gtest_env["MOZ_DEVELOPER_OBJ_DIR"] = command_context.topobjdir
@@ -1552,7 +1476,7 @@ def source_package(command_context, output, upload):
 @Command(
     "package",
     category="post-build",
-    description="Package the built product for distribution as an APK, DMG, etc.",
+    description="Package the built product as a Linux archive.",
 )
 @CommandArgument(
     "-v",
@@ -1647,18 +1571,11 @@ def _get_jsshell_run_parser():
 
 
 def _get_desktop_run_parser():
-
     parser = ForwardingArgumentParser()
     group = parser.add_argument_group("Compiled Program Environment Options")
     group.add_argument("--packaged", action="store_true", help="Run a packaged build.")
     group.add_argument(
         "--app", help="Path to executable to run (default: output of ./mach build)"
-    )
-    group.add_argument(
-        "--background",
-        "-b",
-        action="store_true",
-        help="Do not pass the --foreground argument by default on Mac.",
     )
     group.add_argument(
         "--noprofile",
@@ -1712,14 +1629,6 @@ def _get_desktop_run_parser():
         "--temp-profile",
         action="store_true",
         help="Run the program using a new temporary profile created inside the objdir.",
-    )
-    group.add_argument(
-        "--macos-open",
-        action="store_true",
-        help="On macOS, run the program using the open(1) command. Per open(1), "
-        "the browser is launched \"just as if you had double-clicked the file's "
-        'icon". The browser can not be launched under a debugger with this '
-        "option.",
     )
 
     group = parser.add_argument_group("Debugging")
@@ -1833,7 +1742,6 @@ def _run_desktop(
     params,
     packaged,
     app,
-    background,
     noprofile,
     appdata,
     default_appdata,
@@ -1842,7 +1750,6 @@ def _run_desktop(
     disable_fission,
     setpref,
     temp_profile,
-    macos_open,
     debug,
     debugger,
     debugger_args,
@@ -1907,33 +1814,10 @@ def _run_desktop(
             command_context.log(logging.INFO, "run", {"help": e.help()}, "{help}")
             return 1
 
-    args = []
-    if macos_open:
-        if debug:
-            print(
-                "The browser can not be launched in the debugger "
-                "when using the macOS open command."
-            )
-            return 1
-        try:
-            m = re.search(r"^.+\.app", binpath)
-            apppath = m.group(0)
-            args = ["open", apppath, "--args"]
-        except Exception as e:
-            print(
-                "Couldn't get the .app path from the binary path. "
-                "The macOS open option can only be used on macOS"
-            )
-            print(e)
-            return 1
-    else:
-        args = [binpath]
+    args = [binpath]
 
     if params:
         args.extend(params)
-
-    if not background and sys.platform == "darwin":
-        args.append("-foreground")
 
     tmpdir = os.path.join(command_context.topobjdir, "tmp")
     if not os.path.exists(tmpdir):
@@ -1971,26 +1855,6 @@ def _run_desktop(
         return 1
 
     some_debugging_option = debug or debugger or debugger_args
-
-    # By default, because Firefox is a GUI app, on Windows it will not
-    # 'create' a console to which stdout/stderr is printed. This means
-    # printf/dump debugging is invisible. We default to adding the
-    # -attach-console argument to fix this. We avoid this if we're launched
-    # under a debugger (which can do its own picking up of stdout/stderr).
-    # We also check for both the -console and -attach-console flags:
-    # -console causes Firefox to create a separate window;
-    # -attach-console just ends us up with output that gets relayed via mach.
-    # We shouldn't override the user using -console. For more info, see
-    # https://bugzilla.mozilla.org/show_bug.cgi?id=1257155
-    if (
-        sys.platform.startswith("win")
-        and not some_debugging_option
-        and "-console" not in args
-        and "--console" not in args
-        and "-attach-console" not in args
-        and "--attach-console" not in args
-    ):
-        args.append("-attach-console")
 
     application = get_application_directories(
         binpath,
@@ -2170,8 +2034,7 @@ def _environment_json(command_context, out, verbose):
 @Command(
     "package-multi-locale",
     category="post-build",
-    description="Package a multi-locale version of the built product "
-    "for distribution as an APK, DMG, etc.",
+    description="Package a multi-locale Linux archive of the built product.",
 )
 @CommandArgument(
     "--locales",
@@ -2282,8 +2145,7 @@ def run_mach(command_context, cmd, **kwargs):
 @Command(
     "repackage-single-locales",
     category="post-build",
-    description="Repackage single-locale versions of the built product "
-    "for distribution as APKs, DMGs, etc.",
+    description="Repackage single-locale Linux archives of the built product.",
 )
 @CommandArgument(
     "--locales",
