@@ -1655,10 +1655,18 @@ class XPCShellTests:
         # enable non-local connections for the purposes of local testing.
         # Don't override the user's choice here.  See bug 1049688.
         self.env.setdefault("MOZ_DISABLE_NONLOCAL_CONNECTIONS", "1")
-        if self.mozInfo.get("topsrcdir") is not None:
-            self.env["MOZ_DEVELOPER_REPO_DIR"] = self.mozInfo["topsrcdir"]
-        if self.mozInfo.get("topobjdir") is not None:
-            self.env["MOZ_DEVELOPER_OBJ_DIR"] = self.mozInfo["topobjdir"]
+        objdir = self.mozInfo.get("topobjdir")
+        if (
+            objdir
+            and self.xrePath
+            and os.path.normpath(self.xrePath)
+            == os.path.normpath(os.path.join(objdir, "dist", "bin"))
+        ):
+            self.env.setdefault("MOZ_DEVELOPER_OBJ_DIR", objdir)
+            if self.mozInfo.get("topsrcdir"):
+                self.env.setdefault(
+                    "MOZ_DEVELOPER_REPO_DIR", self.mozInfo["topsrcdir"]
+                )
 
         # Disable the content process sandbox for the xpcshell tests. They
         # currently attempt to do things like bind() sockets, which is not

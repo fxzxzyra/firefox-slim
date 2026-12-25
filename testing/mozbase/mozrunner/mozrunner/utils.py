@@ -63,9 +63,15 @@ def test_environment(
         path for path in (xrePath, env.get("LD_LIBRARY_PATH")) if path
     )
 
-    # Allow non-packaged builds to access symlinked modules in the source dir
-    env["MOZ_DEVELOPER_REPO_DIR"] = mozinfo.info.get("topsrcdir")
-    env["MOZ_DEVELOPER_OBJ_DIR"] = mozinfo.info.get("topobjdir")
+    # Source resources belong to the matching developer runtime, not an
+    # installed application tested with metadata from another build.
+    objdir = mozinfo.info.get("topobjdir")
+    if objdir and os.path.normpath(xrePath) == os.path.normpath(
+        os.path.join(objdir, "dist", "bin")
+    ):
+        env.setdefault("MOZ_DEVELOPER_OBJ_DIR", objdir)
+        if mozinfo.info.get("topsrcdir"):
+            env.setdefault("MOZ_DEVELOPER_REPO_DIR", mozinfo.info["topsrcdir"])
 
     # crashreporter
     env["GNOME_DISABLE_CRASH_DIALOG"] = "1"

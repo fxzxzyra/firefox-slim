@@ -6,6 +6,8 @@ skip-if = ["automation && os == 'win'"]
 
 ["test_crash.py"]
 
+["test_environment.py"]
+
 ["test_interactive.py"]
 
 ["test_start.py"]
