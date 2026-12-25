@@ -316,6 +316,8 @@ nsDirectoryService::GetFile(const char* aProp, bool* aPersistent,
            inAtom == nsGkAtoms::DirectoryService_GRE_BinDirectory ||
            !strcmp(aProp, XRE_ADDON_APP_DIR)) {
     rv = XRE_GetRuntimeDirectory(getter_AddRefs(localFile));
+  } else if (!strcmp(aProp, XRE_APP_BINARY_DIR)) {
+    rv = XRE_GetAppBinaryDirectory(getter_AddRefs(localFile));
   } else if (!strcmp(aProp, XRE_APP_LIBEXEC_DIR)) {
     rv = XRE_GetLibExecDirectory(getter_AddRefs(localFile));
   } else if (!strcmp(aProp, XRE_APP_RESOURCE_DIR)) {

@@ -32,7 +32,8 @@ struct BootstrapConfig;
 /** User configuration directory under XDG_CONFIG_HOME. */
 #define XRE_USER_APP_CONFIG_DIR "UAppCfg"
 
-/** Internal executables and architecture-independent application resources. */
+/** Application executables, internal helpers and shared resources. */
+#define XRE_APP_BINARY_DIR "XREAppBin"
 #define XRE_APP_LIBEXEC_DIR "XREAppLibExec"
 #define XRE_APP_RESOURCE_DIR "XREAppResources"
 
@@ -149,6 +150,9 @@ nsresult XRE_GetBinaryPath(nsIFile** aResult);
 
 /** Directory containing the loaded Gecko library. */
 nsresult XRE_GetRuntimeDirectory(nsIFile** aResult);
+
+/** Directory containing the main application executable. */
+nsresult XRE_GetAppBinaryDirectory(nsIFile** aResult);
 
 /** Directory containing internal helper executables. */
 nsresult XRE_GetLibExecDirectory(nsIFile** aResult);

@@ -223,6 +223,8 @@ nsXREDirProvider::GetFile(const char* aProperty, bool* aPersistent,
   } else if (!strcmp(aProperty, NS_GRE_DIR) ||
              !strcmp(aProperty, NS_GRE_BIN_DIR)) {
     rv = mGREDir->Clone(getter_AddRefs(file));
+  } else if (!strcmp(aProperty, XRE_APP_BINARY_DIR)) {
+    rv = XRE_GetAppBinaryDirectory(getter_AddRefs(file));
   } else if (!strcmp(aProperty, XRE_APP_LIBEXEC_DIR)) {
     rv = XRE_GetLibExecDirectory(getter_AddRefs(file));
   } else if (!strcmp(aProperty, XRE_APP_RESOURCE_DIR)) {

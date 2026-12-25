@@ -1631,6 +1631,10 @@ static nsresult GetApplicationDirectory(const nsACString& aRelativePath,
   return NS_OK;
 }
 
+nsresult XRE_GetAppBinaryDirectory(nsIFile** aResult) {
+  return GetApplicationDirectory(MOZ_APP_BINDIR_FROM_LIBDIR ""_ns, aResult);
+}
+
 nsresult XRE_GetLibExecDirectory(nsIFile** aResult) {
   return GetApplicationDirectory(MOZ_APP_LIBEXEC_FROM_LIBDIR ""_ns, aResult);
 }

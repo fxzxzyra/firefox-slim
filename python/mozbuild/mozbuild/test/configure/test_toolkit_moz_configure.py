@@ -72,6 +72,28 @@ class TestToolkitMozConfigure(BaseConfigureTest):
             get_value_for(["--enable-application=browser", "--with-foo=foo bar"]),
         )
 
+    def test_linux_application_binary_directory(self):
+        for prefix, libdir in [
+            ("/app", "/app/lib"),
+            ("/usr", "/usr/lib64"),
+            ("/opt/firefox", "/usr/lib/x86_64-linux-gnu"),
+        ]:
+            with self.subTest(prefix=prefix, libdir=libdir):
+                sandbox = self.get_sandbox(
+                    {},
+                    {},
+                    [
+                        "--enable-application=browser",
+                        "--prefix=" + prefix,
+                        "--libdir=" + libdir,
+                    ],
+                )
+                relative = sandbox.get_config("MOZ_APP_BINDIR_FROM_LIBDIR")
+                self.assertEqual(
+                    os.path.normpath(os.path.join(libdir, "firefox", relative)),
+                    os.path.join(prefix, "bin"),
+                )
+
     def test_linux_audio_backends(self):
         backends = ("alsa", "jack", "oss", "pulseaudio", "sndio")
         selections = [[], *[[backend] for backend in backends], list(backends)]

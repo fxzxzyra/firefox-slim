@@ -447,6 +447,16 @@ add_task(async function test_background_task_process() {
   );
 });
 
+add_task(function test_main_executable_uses_configured_directory() {
+  const { AppConstants } = ChromeUtils.importESModule(
+    "resource://gre/modules/AppConstants.sys.mjs"
+  );
+  const executable = Services.dirsvc.get("XREAppBin", Ci.nsIFile);
+  executable.append(AppConstants.MOZ_APP_NAME);
+  Assert.ok(executable.isFile(), "Main application executable is available");
+  Assert.ok(executable.isExecutable(), "Main application can be launched");
+});
+
 add_task(function test_native_resources_use_shared_directory() {
   const resources = Services.dirsvc.get("XREAppResources", Ci.nsIFile);
   const handler = Services.io

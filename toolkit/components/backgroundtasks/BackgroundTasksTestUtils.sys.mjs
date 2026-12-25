@@ -7,8 +7,8 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { Subprocess } from "resource://gre/modules/Subprocess.sys.mjs";
 
 function getFirefoxExecutableFile() {
-  const file = Services.dirsvc.get("XREExeF", Ci.nsIFile);
-  file.leafName = AppConstants.MOZ_APP_NAME;
+  const file = Services.dirsvc.get("XREAppBin", Ci.nsIFile);
+  file.append(AppConstants.MOZ_APP_NAME);
   return file;
 }
 
