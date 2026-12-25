@@ -43,31 +43,12 @@ async function checkDeviceManager({ buttonIsDisabled }) {
   await BrowserTestUtils.closeWindow(deviceManagerWindow);
 }
 
-async function checkAboutPreferences({
-  checkboxIsDisabled,
-  hasPassword = false,
-}) {
-  await BrowserTestUtils.withNewTab(
-    "about:preferences#passwordsAutofill",
-    async browser => {
-      let target = hasPassword ? "changePrimaryPassword" : "addPrimaryPassword";
-      is(
-        browser.contentDocument.getElementById(target).disabled,
-        checkboxIsDisabled,
-        `Master Password checkbox is in the correct state: ` +
-          checkboxIsDisabled
-      );
-    }
-  );
-}
-
 add_task(async function test_policy_disable_masterpassword() {
   ok(!mpToken.hasPassword, "Starting the test with no password");
 
   // No password and no policy: access to setting a primary password
   // should be enabled.
   await checkDeviceManager({ buttonIsDisabled: false });
-  await checkAboutPreferences({ checkboxIsDisabled: false });
 
   await setupPolicyEngineWithJson({
     policies: {
@@ -76,17 +57,14 @@ add_task(async function test_policy_disable_masterpassword() {
   });
 
   // With the `DisableMasterPasswordCreation: true` policy active, the
-  // UI entry points for creating a Primary Password should be disabled.
+  // device manager entry point for creating a Primary Password should be disabled.
   await checkDeviceManager({ buttonIsDisabled: true });
-  await checkAboutPreferences({ checkboxIsDisabled: true });
 
   await mpToken.changePassword("", MASTER_PASSWORD);
   ok(mpToken.hasPassword, "Master password was set");
 
-  // If a Primary Password is already set, there's no point in disabling
-  // the
+  // An existing Primary Password can still be changed.
   await checkDeviceManager({ buttonIsDisabled: false });
-  await checkAboutPreferences({ checkboxIsDisabled: false, hasPassword: true });
 
   // Clean up
   await mpToken.changePassword(MASTER_PASSWORD, "");

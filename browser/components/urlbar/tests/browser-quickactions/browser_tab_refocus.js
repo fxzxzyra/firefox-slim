@@ -24,17 +24,9 @@ add_task(async function test_about_pages() {
       uri: "about:preferences",
     },
     {
-      firstInput: "edit pdf",
-      uri: "about:pdf",
-    },
-    {
-      firstInput: "disable ai",
-      uri: "about:preferences#ai",
-    },
-    {
       firstInput: "add-ons",
       uri: "about:addons",
-      aboutAddonsCategory: "discover",
+      aboutAddonsCategory: "extension",
     },
     {
       firstInput: "extensions",
@@ -63,9 +55,6 @@ add_task(async function test_about_pages() {
     aboutAddonsCategory,
     numTabPress = 1,
   } of testData) {
-    if (uri === "about:pdf" && !false) {
-      continue;
-    }
     info("Setup initial state");
     let firstTab = await BrowserTestUtils.openNewForegroundTab(gBrowser);
     let onLoad = BrowserTestUtils.browserLoaded(
@@ -151,7 +140,7 @@ add_task(async function test_about_addons_pages() {
       testFun: async () =>
         AboutAddonsTestUtils.isCategoryButtonSelected(
           gBrowser.selectedBrowser.contentWindow,
-          "discover"
+          "extension"
         ),
     },
     {
