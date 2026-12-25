@@ -74,5 +74,61 @@ def test_common_prefs_are_all_set(build_profile, profile_data_dir):
         assert k and actual_prefs[k] == v
 
 
+@pytest.mark.parametrize("packaged", [False, True])
+@pytest.mark.parametrize("override", [False, True])
+def test_http3_environment(
+    monkeypatch, setup_test_harness, parser, tmp_path, packaged, override
+):
+    setup_test_harness(*setup_args)
+    runtests = pytest.importorskip("runtests")
+    md = runtests.MochitestDesktop("browser", {"log_tbpl": "-"})
+    monkeypatch.setattr(
+        md,
+        "environment",
+        lambda **kwargs: {
+            "MOZ_HTTP3_SERVER_PATH": "/stale/http3server",
+            "MOZ_HTTP3_CERT_DB_PATH": "/stale/certs",
+        },
+    )
+    monkeypatch.setattr(md, "getGMPPluginPath", lambda options: None)
+    md.leak_report_file = str(tmp_path / "leaks.log")
+
+    source = tmp_path / "source"
+    harness = tmp_path / "tests" / "mochitest"
+    utilities = tmp_path / "test utilities"
+    utilities.mkdir()
+    binary = utilities / ("http3server" + runtests.mozinfo.info["bin_suffix"])
+    binary.touch()
+    certs = (
+        harness / "http3server" / "http3serverDB"
+        if packaged
+        else source / "netwerk" / "test" / "http3serverDB"
+    )
+    certs.mkdir(parents=True)
+    (certs / "cert9.db").touch()
+    monkeypatch.setattr(
+        runtests, "build", None if packaged else Namespace(topsrcdir=str(source))
+    )
+    monkeypatch.setattr(runtests, "SCRIPT_DIR", str(harness))
+    monkeypatch.chdir(tmp_path)
+
+    options = parser.parse_args([])
+    options.utilityPath = os.path.relpath(utilities)
+    options.environment = []
+    if override:
+        options.environment = [
+            "MOZ_HTTP3_SERVER_PATH=/custom/http3server",
+            "MOZ_HTTP3_CERT_DB_PATH=/custom/certs",
+        ]
+    env = md.buildBrowserEnv(options)
+    assert env["MOZ_HTTP3_SERVER_PATH"] == (
+        "/custom/http3server" if override else str(binary)
+    )
+    assert env["MOZ_HTTP3_CERT_DB_PATH"] == (
+        "/custom/certs" if override else str(certs)
+    )
+    assert env["MOZ_TEST_UTILS_DIR"] == str(utilities)
+
+
 if __name__ == "__main__":
     mozunit.main()

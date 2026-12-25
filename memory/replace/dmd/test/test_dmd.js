@@ -33,8 +33,6 @@ function getScriptInputFile(aFilename) {
   return getTempFile(aFilename);
 }
 
-// If we're testing locally, the executable file is in "CurProcD". Otherwise,
-// it is in another location that we have to find.
 var gDmdTestFile = FileTestUtils.getTestUtilityFile("SmokeDMD");
 var gDmdScriptFile = FileTestUtils.getTestUtilityFile("dmd.py");
 

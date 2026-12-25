@@ -477,88 +477,32 @@ add_task(async function test_local_network_prompt_shown() {
   );
 });
 
-// Resolve paths for the h3 server binary and its cert DB. Mochitest does not
-// set MOZ_HTTP3_SERVER_PATH / MOZ_HTTP3_CERT_DB_PATH the way xpcshell does, so
-// fall back to the conventional build layout.
-function resolveHttp3Paths() {
-  let binPath = Services.env.get("MOZ_HTTP3_SERVER_PATH");
-  if (!binPath) {
-    let binary = Services.dirsvc.get("GreBinD", Ci.nsIFile).clone();
-    binary.append("http3server");
-    if (binary.exists()) {
-      binPath = binary.path;
-    }
-  }
-
-  let dbPath = Services.env.get("MOZ_HTTP3_CERT_DB_PATH");
-  if (!dbPath) {
-    // Walk up from CurWorkD to find a repo/obj root containing
-    // netwerk/test/http3serverDB.
-    let dir = Services.dirsvc.get("CurWorkD", Ci.nsIFile).clone();
-    while (dir) {
-      let candidate = dir.clone();
-      candidate.append("netwerk");
-      candidate.append("test");
-      candidate.append("http3serverDB");
-      if (candidate.exists() && candidate.isDirectory()) {
-        dbPath = candidate.path;
-        break;
-      }
-      let parent = dir.parent;
-      if (!parent || parent.equals(dir)) {
-        break;
-      }
-      dir = parent;
-    }
-  }
-
-  return { binPath, dbPath };
-}
-
-// Run `body(server)` against an h3 server, mapping `host` to the local h3
-// listener via the alt-svc-mapping-for-testing pref. Skips the test if the
-// http3server binary or cert DB cannot be located.
 async function withHttp3Server(host, body) {
-  let { binPath, dbPath } = resolveHttp3Paths();
-  if (!binPath || !dbPath) {
-    info(
-      `Skipping h3 variant: http3server binary or DB not found ` +
-        `(bin=${binPath}, db=${dbPath})`
-    );
-    return;
-  }
+  const binPath = Services.env.get("MOZ_HTTP3_SERVER_PATH");
+  const dbPath = Services.env.get("MOZ_HTTP3_CERT_DB_PATH");
+  Assert.ok(binPath, "The harness provides the HTTP/3 server executable");
+  Assert.ok(dbPath, "The harness provides the HTTP/3 certificate database");
 
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["network.http.http3.enable", true],
-      ["network.dns.disableIPv6", true],
-    ],
-  });
-
-  let server = new HTTP3Server();
+  const server = new HTTP3Server();
   try {
     await server.start(binPath, dbPath);
-  } catch (e) {
-    info(`Skipping h3 variant: failed to start http3server: ${e}`);
-    await SpecialPowers.popPrefEnv();
-    return;
-  }
-
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      [
-        "network.http.http3.alt-svc-mapping-for-testing",
-        `${host};h3=:${server.port()}`,
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        ["network.http.http3.enable", true],
+        ["network.dns.disableIPv6", true],
+        [
+          "network.http.http3.alt-svc-mapping-for-testing",
+          `${host};h3=:${server.port()}`,
+        ],
       ],
-    ],
-  });
-
-  try {
-    await body(server);
+    });
+    try {
+      await body(server);
+    } finally {
+      await SpecialPowers.popPrefEnv();
+    }
   } finally {
     await server.stop();
-    await SpecialPowers.popPrefEnv();
-    await SpecialPowers.popPrefEnv();
   }
 }
 

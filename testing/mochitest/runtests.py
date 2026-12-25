@@ -2099,6 +2099,15 @@ toolbar#nav-bar {
 
         if options.utilityPath:
             browserEnv["MOZ_TEST_UTILS_DIR"] = os.path.abspath(options.utilityPath)
+            browserEnv["MOZ_HTTP3_SERVER_PATH"] = os.path.join(
+                browserEnv["MOZ_TEST_UTILS_DIR"],
+                "http3server" + mozinfo.info["bin_suffix"],
+            )
+        browserEnv["MOZ_HTTP3_CERT_DB_PATH"] = (
+            os.path.join(build.topsrcdir, "netwerk", "test", "http3serverDB")
+            if build
+            else os.path.join(SCRIPT_DIR, "http3server", "http3serverDB")
+        )
 
         if options.headless:
             browserEnv["MOZ_HEADLESS"] = "1"

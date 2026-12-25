@@ -261,6 +261,12 @@ ARCHIVE_FILES = {
     "mochitest": [
         OBJDIR_TEST_FILES["mochitest"],
         {
+            "source": buildconfig.topsrcdir,
+            "base": "netwerk/test/http3serverDB",
+            "pattern": "**",
+            "dest": "mochitest/http3server/http3serverDB",
+        },
+        {
             "source": buildconfig.topobjdir,
             "base": "_tests/testing",
             "pattern": "mochitest/**",
