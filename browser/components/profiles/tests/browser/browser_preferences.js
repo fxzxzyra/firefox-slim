@@ -16,24 +16,28 @@ ChromeUtils.defineESModuleGetters(lazy, {
 // Note: copied from preferences head.js. We can remove this when we migrate
 // this test into that component.
 async function openPreferencesViaOpenPreferencesAPI(aPane, aOptions) {
-  let finalPaneEvent = "privacy-pane-loaded";
-  let finalPrefPaneLoaded = TestUtils.topicObserved(finalPaneEvent, () => true);
   gBrowser.selectedTab = BrowserTestUtils.addTab(gBrowser, "about:blank", {
     allowInheritPrincipal: true,
   });
-  openPreferences(aPane, aOptions);
   let newTabBrowser = gBrowser.selectedBrowser;
-
-  if (!newTabBrowser.contentWindow) {
-    await BrowserTestUtils.waitForEvent(newTabBrowser, "Initialized", true);
-    if (newTabBrowser.contentDocument.readyState != "complete") {
-      await BrowserTestUtils.waitForEvent(newTabBrowser.contentWindow, "load");
+  let onInitialized;
+  let initialized = new Promise(resolve => {
+    onInitialized = resolve;
+    newTabBrowser.addEventListener("Initialized", onInitialized, {
+      capture: true,
+      once: true,
+    });
+  });
+  try {
+    await openPreferences(aPane, aOptions);
+    if (gBrowser.selectedBrowser === newTabBrowser) {
+      await initialized;
     }
-    await finalPrefPaneLoaded;
+  } finally {
+    newTabBrowser.removeEventListener("Initialized", onInitialized, true);
   }
 
-  let win = gBrowser.contentWindow;
-  let selectedPane = win.history.state;
+  let selectedPane = gBrowser.contentWindow.gLastCategory?.category;
   if (!aOptions || !aOptions.leaveOpen) {
     gBrowser.removeCurrentTab();
   }

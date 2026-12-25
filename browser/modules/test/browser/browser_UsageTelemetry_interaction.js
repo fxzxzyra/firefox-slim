@@ -958,7 +958,7 @@ add_task(async function mainMenu() {
 
 add_task(async function preferences() {
   let finalPrefPaneLoaded = TestUtils.topicObserved(
-    "privacy-pane-loaded",
+    "home-pane-loaded",
     () => true
   );
 

@@ -103,7 +103,7 @@ add_task(async function test_prefs_entrypoint() {
   });
 
   let finalPrefPaneLoaded = TestUtils.topicObserved(
-    "privacy-pane-loaded",
+    "general-pane-loaded",
     () => true
   );
   await BrowserTestUtils.withNewTab(

@@ -329,3 +329,43 @@ add_task(async function test_paneXxx_prefix_normalization_end_to_end() {
 
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
 });
+
+add_task(async function test_opener_waits_for_reused_pane_navigation() {
+  await openPreferencesViaOpenPreferencesAPI("general", { leaveOpen: true });
+  const tab = gBrowser.selectedTab;
+  const prefsWindow = tab.linkedBrowser.contentWindow;
+  const originalGotoPref = prefsWindow.gotoPref;
+  const started = Promise.withResolvers();
+  const ready = Promise.withResolvers();
+  prefsWindow.gotoPref = async (...args) => {
+    started.resolve();
+    await ready.promise;
+    return originalGotoPref.apply(prefsWindow, args);
+  };
+
+  let opening;
+  try {
+    let completed = false;
+    opening = openPreferences("paneSearch").then(() => {
+      completed = true;
+    });
+    await Promise.race([started.promise, opening]);
+    await TestUtils.waitForTick();
+    Assert.ok(!completed, "The opener waits for category navigation");
+    ready.resolve();
+    await opening;
+    Assert.equal(
+      prefsWindow.gLastCategory.category,
+      "paneSearch",
+      "The requested category is ready when the opener completes"
+    );
+  } finally {
+    ready.resolve();
+    try {
+      await opening;
+    } finally {
+      prefsWindow.gotoPref = originalGotoPref;
+      BrowserTestUtils.removeTab(tab);
+    }
+  }
+});

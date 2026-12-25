@@ -262,29 +262,12 @@ add_task(async function test_show_banner_open_preferences_and_no_more() {
 
   const { win, tab } = await openAboutPrivateBrowsing();
 
-  // This is "borrowed" from the preferences test code, as waiting for the
-  // full preferences to load helps avoid leaking a window.
-
-  let finalPrefPaneLoaded = TestUtils.topicObserved(
-    "privacy-pane-loaded",
-    () => true
+  // Preferences can open in another browser in this window.
+  const waitForInitialized = BrowserTestUtils.waitForEvent(
+    win.gBrowser.tabpanels,
+    "Initialized",
+    true
   );
-  const waitForInitialized = new Promise(resolve => {
-    tab.addEventListener(
-      "Initialized",
-      () => {
-        tab.contentWindow.addEventListener(
-          "load",
-          async function () {
-            await finalPrefPaneLoaded;
-            resolve();
-          },
-          { once: true }
-        );
-      },
-      { capture: true, once: true }
-    );
-  });
 
   await SpecialPowers.spawn(tab, [], async function () {
     await ContentTaskUtils.waitForCondition(
@@ -305,6 +288,11 @@ add_task(async function test_show_banner_open_preferences_and_no_more() {
 
   info("Waiting for preference window load");
   await waitForInitialized;
+  Assert.equal(
+    win.gBrowser.contentWindow.gLastCategory?.category,
+    "paneSearch",
+    "The search settings pane was initialized"
+  );
 
   await BrowserTestUtils.closeWindow(win);
 

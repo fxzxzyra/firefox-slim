@@ -48,7 +48,7 @@ async function selectSettings(win, activateFn) {
 
       await UrlbarTestUtils.promisePopupClose(win, async () => {
         let prefPaneLoaded = TestUtils.topicObserved(
-          "privacy-pane-loaded",
+          "search-pane-loaded",
           () => true
         );
 

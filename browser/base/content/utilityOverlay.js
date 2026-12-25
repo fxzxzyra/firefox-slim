@@ -508,7 +508,7 @@ async function openPreferences(paneID, extraArgs) {
         });
       });
     }
-    browser.contentWindow.gotoPref(paneID);
+    await browser.contentWindow.gotoPref(paneID);
   }
 }
 
