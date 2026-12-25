@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// Encoded test URI to work on all platforms/independent of file encoding
+// Encode the test URI independently of the source file encoding.
 const kTestURI = "http://\u65e5\u672c\u8a93.jp/";
 const kExpectedURI = "http://xn--wgv71a309e.jp/";
 const kOutputFile = "result.txt";
@@ -55,24 +55,12 @@ function checkFile() {
   // Now remove the old file
   tempFile.remove(false);
 
-  // This currently fails on Mac with an argument like -psn_0_nnnnnn
-  // This seems to be to do with how the executable is called, but I couldn't
-  // find a way around it.
-  // Additionally the lack of OS detection in xpcshell tests sucks, so we'll
-  // have to check for the argument mac gives us.
-  if (data.substring(0, 7) != "-psn_0_") {
-    Assert.equal(data, kExpectedURI);
-  }
+  Assert.equal(data, kExpectedURI);
 
   do_test_finished();
 }
 
 function run_test() {
-  if (mozinfo.os == "mac") {
-    dump("INFO | test_punycodeURIs.js | Skipping test on mac, bug 599475");
-    return;
-  }
-
   // set up the uri to test with
   var ioService = Services.io;
 
@@ -88,11 +76,7 @@ function run_test() {
   exe.append("WriteArgument");
 
   if (!exe.exists()) {
-    // Maybe we are on windows
-    exe.leafName = "WriteArgument.exe";
-    if (!exe.exists()) {
-      do_throw("Could not locate the WriteArgument tests executable\n");
-    }
+    do_throw("Could not locate the WriteArgument tests executable\n");
   }
 
   var outFile = tempDir.clone();
@@ -101,13 +85,8 @@ function run_test() {
   // Set an environment variable for WriteArgument to pick up
   // The Write Argument file needs to know where its libraries are, so
   // just force the path variable
-  // For mac
-  var greDir = Services.dirsvc.get("GreD", Ci.nsIFile);
-
-  Services.env.set("DYLD_LIBRARY_PATH", greDir.path);
-  // For Linux
+  var greDir = Services.dirsvc.get("GreBinD", Ci.nsIFile);
   Services.env.set("LD_LIBRARY_PATH", greDir.path);
-  // XXX: handle windows
 
   // Now tell it where we want the file.
   Services.env.set("WRITE_ARGUMENT_FILE", outFile.path);

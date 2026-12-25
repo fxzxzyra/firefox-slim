@@ -483,12 +483,10 @@ add_task(async function test_local_network_prompt_shown() {
 function resolveHttp3Paths() {
   let binPath = Services.env.get("MOZ_HTTP3_SERVER_PATH");
   if (!binPath) {
-    let greD = Services.dirsvc.get("GreD", Ci.nsIFile).clone();
-    greD.append(
-      "http3server" + (Services.appinfo.OS === "WINNT" ? ".exe" : "")
-    );
-    if (greD.exists()) {
-      binPath = greD.path;
+    let binary = Services.dirsvc.get("GreBinD", Ci.nsIFile).clone();
+    binary.append("http3server");
+    if (binary.exists()) {
+      binPath = binary.path;
     }
   }
 

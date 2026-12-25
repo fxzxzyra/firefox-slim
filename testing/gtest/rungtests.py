@@ -220,27 +220,18 @@ class GTests:
             raise Exception("xre_path does not exist: %s", self.xre_path)
         env = dict(os.environ)
         env = self.build_core_environment(env)
-        # Some gtests spawn a Python helper via the PYTHON env var (e.g.
-        # DesktopLauncherDownloaderTest launches `python -m http.server`).
-        # Point it at the interpreter running the harness rather than
-        # inheriting a bare `python3` that ShellExecuteExW on Windows would
-        # resolve to the WindowsApps alias.
+        # Point helper processes at the interpreter running this harness.
         env["PYTHON"] = sys.executable
-        env["PERFHERDER_ALERTING_ENABLED"] = "1"
-        pathvar = ""
-        if mozinfo.os == "linux":
-            pathvar = "LD_LIBRARY_PATH"
-            # disable alerts for unstable tests (Bug 1369807)
-            del env["PERFHERDER_ALERTING_ENABLED"]
-        elif mozinfo.os == "mac":
-            pathvar = "DYLD_LIBRARY_PATH"
-        elif mozinfo.os == "win":
-            pathvar = "PATH"
-        if pathvar:
-            if pathvar in env:
-                env[pathvar] = "%s%s%s" % (self.xre_path, os.pathsep, env[pathvar])
-            else:
-                env[pathvar] = self.xre_path
+        # Disable alerts for unstable tests (Bug 1369807).
+        env.pop("PERFHERDER_ALERTING_ENABLED", None)
+        if "LD_LIBRARY_PATH" in env:
+            env["LD_LIBRARY_PATH"] = "%s%s%s" % (
+                self.xre_path,
+                os.pathsep,
+                env["LD_LIBRARY_PATH"],
+            )
+        else:
+            env["LD_LIBRARY_PATH"] = self.xre_path
 
         symbolizer_path = None
         if mozinfo.info["asan"]:

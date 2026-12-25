@@ -133,24 +133,10 @@ class CPPUnitTests:
             raise Exception("xre_path does not exist: %s", self.xre_path)
         env = dict(os.environ)
         env = self.build_core_environment(env)
-        pathvar = ""
-        libpath = self.xre_path
-        if mozinfo.os == "linux":
-            pathvar = "LD_LIBRARY_PATH"
-        elif mozinfo.os == "mac":
-            applibpath = os.path.join(os.path.dirname(libpath), "MacOS")
-            if os.path.exists(applibpath):
-                # Set the library load path to Contents/MacOS if we're run from
-                # the app bundle.
-                libpath = applibpath
-            pathvar = "DYLD_LIBRARY_PATH"
-        elif mozinfo.os == "win":
-            pathvar = "PATH"
-        if pathvar:
-            if pathvar in env:
-                env[pathvar] = f"{libpath}{os.pathsep}{env[pathvar]}"
-            else:
-                env[pathvar] = libpath
+        if "LD_LIBRARY_PATH" in env:
+            env["LD_LIBRARY_PATH"] = f"{self.xre_path}{os.pathsep}{env['LD_LIBRARY_PATH']}"
+        else:
+            env["LD_LIBRARY_PATH"] = self.xre_path
 
         symbolizer_path = None
         if mozinfo.info["asan"]:

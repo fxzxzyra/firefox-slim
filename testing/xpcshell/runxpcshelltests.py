@@ -1702,16 +1702,7 @@ class XPCShellTests:
         """
         self.env = dict(os.environ)
         self.buildCoreEnvironment()
-        if sys.platform == "win32":
-            self.env["PATH"] = self.env["PATH"] + ";" + self.xrePath
-        elif sys.platform in ("os2emx", "os2knix"):
-            os.environ["BEGINLIBPATH"] = self.xrePath + ";" + self.env["BEGINLIBPATH"]
-            os.environ["LIBPATHSTRICT"] = "T"
-        elif sys.platform == "osx" or sys.platform == "darwin":
-            self.env["DYLD_LIBRARY_PATH"] = os.path.join(
-                os.path.dirname(self.xrePath), "MacOS"
-            )
-        elif "LD_LIBRARY_PATH" not in self.env or self.env["LD_LIBRARY_PATH"] is None:
+        if "LD_LIBRARY_PATH" not in self.env or self.env["LD_LIBRARY_PATH"] is None:
             self.env["LD_LIBRARY_PATH"] = self.xrePath
         else:
             self.env["LD_LIBRARY_PATH"] = ":".join([
@@ -1849,27 +1840,15 @@ class XPCShellTests:
         """
         Start a Http3 test server.
         """
-        binSuffix = ""
-        if sys.platform == "win32":
-            binSuffix = ".exe"
         http3ServerPath = self.http3ServerPath
         serverEnv = self.env.copy()
         if not http3ServerPath:
-            if self.mozInfo["buildapp"] == "mobile/android":
-                # For android, use binary from host utilities.
-                http3ServerPath = os.path.join(self.xrePath, "http3server" + binSuffix)
-                if sys.platform == "darwin":
-                    serverEnv["DYLD_LIBRARY_PATH"] = self.xrePath
-                else:
-                    serverEnv["LD_LIBRARY_PATH"] = self.xrePath
-            elif build:
+            if build:
                 http3ServerPath = os.path.join(
-                    build.topobjdir, "dist", "bin", "http3server" + binSuffix
+                    build.topobjdir, "dist", "bin", "http3server"
                 )
             else:
-                http3ServerPath = os.path.join(
-                    SCRIPT_DIR, "http3server", "http3server" + binSuffix
-                )
+                http3ServerPath = os.path.join(SCRIPT_DIR, "http3server", "http3server")
 
         # Treat missing http3server as a non-fatal error, because tests that do not
         # depend on http3server may work just fine.

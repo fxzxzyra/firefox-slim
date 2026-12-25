@@ -14,8 +14,5 @@ function set_process_running_environment() {
     Ci.nsIProperties
   );
   var greBinDir = dirSvc.get("GreBinD", Ci.nsIFile);
-  Services.env.set("DYLD_LIBRARY_PATH", greBinDir.path);
-  // For Linux
   Services.env.set("LD_LIBRARY_PATH", greBinDir.path);
-  // XXX: handle windows
 }

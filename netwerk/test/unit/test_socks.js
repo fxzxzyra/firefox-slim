@@ -1,9 +1,5 @@
 "use strict";
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 var CC = Components.Constructor;
 
 const ServerSocket = CC(
@@ -49,14 +45,12 @@ function runScriptSubprocess(script, args) {
   var proc = new Process(bin);
   var procArgs = [];
 
-  if (AppConstants.platform != "macosx") {
-    var grebind = ds.get("GreBinD", Ci.nsIFile);
-    if (!grebind.exists()) {
-      do_throw("Could not find binary dir");
-    }
-
-    procArgs.push("-g", grebind.path);
+  var grebind = ds.get("GreBinD", Ci.nsIFile);
+  if (!grebind.exists()) {
+    do_throw("Could not find binary dir");
   }
+
+  procArgs.push("-g", grebind.path);
 
   procArgs.push(file.path);
   procArgs = procArgs.concat(args);

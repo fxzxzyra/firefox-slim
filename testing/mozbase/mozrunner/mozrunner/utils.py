@@ -7,7 +7,6 @@
 """Utility functions for mozrunner"""
 
 import os
-import subprocess
 import sys
 
 import mozinfo
@@ -60,25 +59,9 @@ def test_environment(
 
     assert os.path.isabs(xrePath)
 
-    if mozinfo.isMac:
-        ldLibraryPath = os.path.join(os.path.dirname(xrePath), "MacOS")
-    else:
-        ldLibraryPath = xrePath
-
-    envVar = None
-    if mozinfo.isLinux:
-        envVar = "LD_LIBRARY_PATH"
-    elif mozinfo.isMac:
-        envVar = "DYLD_LIBRARY_PATH"
-    elif mozinfo.isWin:
-        envVar = "PATH"
-    if envVar:
-        envValue = (
-            (env.get(envVar), str(ldLibraryPath))
-            if mozinfo.isWin
-            else (ldLibraryPath, env.get(envVar))
-        )
-        env[envVar] = os.path.pathsep.join([path for path in envValue if path])
+    env["LD_LIBRARY_PATH"] = os.path.pathsep.join(
+        path for path in (xrePath, env.get("LD_LIBRARY_PATH")) if path
+    )
 
     # Allow non-packaged builds to access symlinked modules in the source dir
     env["MOZ_DEVELOPER_REPO_DIR"] = mozinfo.info.get("topsrcdir")
@@ -115,12 +98,8 @@ def test_environment(
     if "ASAN_SYMBOLIZER_PATH" in env and os.path.isfile(env["ASAN_SYMBOLIZER_PATH"]):
         llvmsym = env["ASAN_SYMBOLIZER_PATH"]
     else:
-        if mozinfo.isMac:
-            llvmSymbolizerDir = ldLibraryPath
-        else:
-            llvmSymbolizerDir = xrePath
         llvmsym = os.path.join(
-            llvmSymbolizerDir, "llvm-symbolizer" + mozinfo.info["bin_suffix"]
+            xrePath, "llvm-symbolizer" + mozinfo.info["bin_suffix"]
         )
     asan = bool(mozinfo.info.get("asan"))
     if asan:
@@ -136,21 +115,7 @@ def test_environment(
                 )
 
             # Returns total system memory in kilobytes.
-            if mozinfo.isWin:
-                argstring = "(Get-CimInstance -ClassName Win32_ComputerSystem).TotalPhysicalMemory / 1024"
-                args = ["powershell.exe", "-c", argstring]
-                output = subprocess.run(
-                    args, text=True, capture_output=True, check=True
-                ).stdout
-
-                totalMemory = int(output.strip())
-            elif mozinfo.isMac:
-                # pylint --py3k W1619
-                totalMemory = (
-                    int(os.popen("sysctl hw.memsize").readlines()[0].split()[1]) / 1024
-                )
-            else:
-                totalMemory = int(os.popen("free").readlines()[1].split()[1])
+            totalMemory = int(os.popen("free").readlines()[1].split()[1])
 
             # Only 4 GB RAM or less available? Use custom ASan options to reduce
             # the amount of resources required to do the tests. Standard options
@@ -188,7 +153,7 @@ def test_environment(
             log.info(message)
 
     tsan = bool(mozinfo.info.get("tsan"))
-    if tsan and mozinfo.isLinux:
+    if tsan:
         # Symbolizer support.
         if os.path.isfile(llvmsym):
             tsanOptions = env.get("TSAN_OPTIONS", "")
@@ -204,7 +169,7 @@ def test_environment(
             )
 
     ubsan = bool(mozinfo.info.get("ubsan"))
-    if ubsan and (mozinfo.isLinux or mozinfo.isMac):
+    if ubsan:
         log.info("UBSan enabled.")
 
     return env
