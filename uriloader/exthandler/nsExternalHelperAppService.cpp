@@ -861,37 +861,6 @@ NS_IMETHODIMP nsExternalHelperAppService::ApplyDecodingForExtension(
   return NS_OK;
 }
 
-nsresult nsExternalHelperAppService::GetFileTokenForPath(
-    const char16_t* aPlatformAppPath, nsIFile** aFile) {
-  nsDependentString platformAppPath(aPlatformAppPath);
-  // First, check if we have an absolute path
-  nsIFile* localFile = nullptr;
-  nsresult rv = NS_NewLocalFile(platformAppPath, &localFile);
-  if (NS_SUCCEEDED(rv)) {
-    *aFile = localFile;
-    bool exists;
-    if (NS_FAILED((*aFile)->Exists(&exists)) || !exists) {
-      NS_RELEASE(*aFile);
-      return NS_ERROR_FILE_NOT_FOUND;
-    }
-    return NS_OK;
-  }
-
-  // Second, check if file exists in mozilla program directory
-  rv = NS_GetSpecialDirectory(NS_XPCOM_CURRENT_PROCESS_DIR, aFile);
-  if (NS_SUCCEEDED(rv)) {
-    rv = (*aFile)->Append(platformAppPath);
-    if (NS_SUCCEEDED(rv)) {
-      bool exists = false;
-      rv = (*aFile)->Exists(&exists);
-      if (NS_SUCCEEDED(rv) && exists) return NS_OK;
-    }
-    NS_RELEASE(*aFile);
-  }
-
-  return NS_ERROR_NOT_AVAILABLE;
-}
-
 //////////////////////////////////////////////////////////////////////////////////////////////////////
 // begin external protocol service default implementation...
 //////////////////////////////////////////////////////////////////////////////////////////////////////

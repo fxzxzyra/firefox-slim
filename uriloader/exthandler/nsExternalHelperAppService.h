@@ -90,23 +90,6 @@ class nsExternalHelperAppService : public nsIExternalHelperAppService,
   NS_IMETHOD SetProtocolHandlerDefaults(nsIHandlerInfo* aHandlerInfo,
                                         bool aOSHandlerExists) override;
 
-  /**
-   * Given a string identifying an application, create an nsIFile representing
-   * it. This function should look in $PATH for the application.
-   * The base class implementation will first try to interpret platformAppPath
-   * as an absolute path, and if that fails it will look for a file next to the
-   * mozilla executable. Subclasses can override this method if they want a
-   * different behaviour.
-   * @param platformAppPath A platform specific path to an application that we
-   *                        got out of the rdf data source. This can be a mac
-   *                        file spec, a unix path or a windows path depending
-   *                        on the platform
-   * @param aFile           [out] An nsIFile representation of that platform
-   *                        application path.
-   */
-  virtual nsresult GetFileTokenForPath(const char16_t* platformAppPath,
-                                       nsIFile** aFile);
-
   NS_IMETHOD OSProtocolHandlerExists(const char* aScheme, bool* aExists) = 0;
 
   /**

@@ -25,9 +25,6 @@ class nsOSHelperAppServiceChild : public nsExternalHelperAppService {
                                           bool* found,
                                           nsIHandlerInfo** _retval) override;
 
-  nsresult GetFileTokenForPath(const char16_t* platformAppPath,
-                               nsIFile** aFile) override;
-
   NS_IMETHOD ExternalProtocolHandlerExists(const char* aProtocolScheme,
                                            bool* aHandlerExists) override;
 

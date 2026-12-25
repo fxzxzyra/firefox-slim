@@ -39,14 +39,7 @@ class nsOSHelperAppService : public nsExternalHelperAppService {
   NS_IMETHOD IsCurrentAppOSDefaultForProtocol(const nsACString& aScheme,
                                               bool* _retval) override;
 
-  // GetFileTokenForPath must be implemented by each platform.
-  // platformAppPath --> a platform specific path to an application that we got
-  //                     out of the rdf data source. This can be a mac file
-  //                     spec, a unix path or a windows path depending on the
-  //                     platform
-  // aFile --> an nsIFile representation of that platform application path.
-  virtual nsresult GetFileTokenForPath(const char16_t* platformAppPath,
-                                       nsIFile** aFile) override;
+  static nsresult FindApplication(const char16_t* aApplication, nsIFile** aFile);
 
  protected:
   already_AddRefed<nsMIMEInfoBase> GetFromType(const nsCString& aMimeType);

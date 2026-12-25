@@ -5,6 +5,7 @@
 
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <glib.h>
 
 #include "nsOSHelperAppService.h"
 #include "nsMIMEInfoUnix.h"
@@ -21,7 +22,6 @@
 #include "nsILineInputStream.h"
 #include "nsIFile.h"
 #include "nsIProcess.h"
-#include "nsLocalFile.h"
 #include "nsNetCID.h"
 #include "nsXPCOM.h"
 #include "nsComponentManagerUtils.h"
@@ -32,6 +32,7 @@
 #include "ContentHandlerService.h"
 #include "prenv.h"  // for PR_GetEnv()
 #include "mozilla/EnumeratedRange.h"
+#include "mozilla/GUniquePtr.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/ClearOnShutdown.h"
 #include "nsMimeTypes.h"
@@ -1127,68 +1128,20 @@ NS_IMETHODIMP nsOSHelperAppService::IsCurrentAppOSDefaultForProtocol(
   return NS_OK;
 }
 
-nsresult nsOSHelperAppService::GetFileTokenForPath(
-    const char16_t* platformAppPath, nsIFile** aFile) {
-  LOG("-- nsOSHelperAppService::GetFileTokenForPath: '%s'\n",
-      NS_LossyConvertUTF16toASCII(platformAppPath).get());
-  if (!*platformAppPath) {  // empty filename--return error
-    NS_WARNING("Empty filename passed in.");
+nsresult nsOSHelperAppService::FindApplication(const char16_t* aApplication,
+                                               nsIFile** aFile) {
+  *aFile = nullptr;
+  if (!aApplication || !*aApplication) {
     return NS_ERROR_INVALID_ARG;
   }
 
-  // first check if the base class implementation finds anything
-  nsresult rv =
-      nsExternalHelperAppService::GetFileTokenForPath(platformAppPath, aFile);
-  if (NS_SUCCEEDED(rv)) return rv;
-  // If the reason for failure was that the file doesn't exist, return too
-  // (because it means the path was absolute, and so that we shouldn't search in
-  // the path)
-  if (rv == NS_ERROR_FILE_NOT_FOUND) return rv;
-
-  // If we get here, we really should have a relative path.
-  NS_ASSERTION(*platformAppPath != char16_t('/'), "Unexpected absolute path");
-
-  bool exists = false;
-  // ugly hack.  Walk the PATH variable...
-  char* unixpath = PR_GetEnv("PATH");
-  nsAutoCString path(unixpath);
-
-  const char* start_iter = path.BeginReading(start_iter);
-  const char* colon_iter = start_iter;
-  const char* end_iter = path.EndReading(end_iter);
-
-  nsCOMPtr<nsIFile> localFile = new nsLocalFile();
-  while (start_iter != end_iter && !exists) {
-    while (colon_iter != end_iter && *colon_iter != ':') {
-      ++colon_iter;
-    }
-    rv = localFile->InitWithNativePath(Substring(start_iter, colon_iter));
-    NS_ENSURE_SUCCESS(rv, rv);
-    rv = localFile->AppendRelativePath(nsDependentString(platformAppPath));
-    // Failing AppendRelativePath is a bad thing - it should basically always
-    // succeed given a relative path. Show a warning if it does fail.
-    // To prevent infinite loops when it does fail, return at this point.
-    NS_ENSURE_SUCCESS(rv, rv);
-    localFile->Exists(&exists);
-    if (!exists) {
-      if (colon_iter == end_iter) {
-        break;
-      }
-      ++colon_iter;
-      start_iter = colon_iter;
-    }
+  GUniquePtr<char> executable(
+      g_find_program_in_path(NS_ConvertUTF16toUTF8(aApplication).get()));
+  if (!executable) {
+    return *aApplication == u'/' ? NS_ERROR_FILE_NOT_FOUND
+                                 : NS_ERROR_NOT_AVAILABLE;
   }
-
-  if (exists) {
-    rv = NS_OK;
-  } else {
-    rv = NS_ERROR_NOT_AVAILABLE;
-  }
-
-  *aFile = localFile;
-  NS_IF_ADDREF(*aFile);
-
-  return rv;
+  return NS_NewNativeLocalFile(nsDependentCString(executable.get()), aFile);
 }
 
 already_AddRefed<nsMIMEInfoBase> nsOSHelperAppService::GetFromExtension(
@@ -1262,7 +1215,7 @@ already_AddRefed<nsMIMEInfoBase> nsOSHelperAppService::GetFromExtension(
 
   if (NS_SUCCEEDED(rv)) {
     nsCOMPtr<nsIFile> handlerFile;
-    rv = GetFileTokenForPath(handler.get(), getter_AddRefs(handlerFile));
+    rv = FindApplication(handler.get(), getter_AddRefs(handlerFile));
 
     if (NS_SUCCEEDED(rv)) {
       mimeInfo->SetDefaultApplication(handlerFile);
@@ -1375,7 +1328,7 @@ already_AddRefed<nsMIMEInfoBase> nsOSHelperAppService::GetFromType(
   rv = NS_ERROR_NOT_AVAILABLE;
   nsCOMPtr<nsIFile> handlerFile;
   if (!handler.IsEmpty()) {
-    rv = GetFileTokenForPath(handler.get(), getter_AddRefs(handlerFile));
+    rv = FindApplication(handler.get(), getter_AddRefs(handlerFile));
   }
 
   if (NS_SUCCEEDED(rv)) {
