@@ -611,12 +611,15 @@ class MozbuildObject(ProcessExecutionMixin):
 
         substs = self.substs
 
-        stem = self.distdir
         if where == "staged-package":
-            stem = os.path.join(stem, substs["MOZ_APP_NAME"])
-
-        if where == "default":
-            stem = os.path.join(stem, "bin")
+            stem = os.path.join(self.distdir, "package", substs["MOZ_PKG_DIR_DEFAULT"])
+            if what in ("app", substs["MOZ_APP_NAME"]):
+                directory = substs["bindir"]
+            else:
+                directory = os.path.join(substs["libexec"], substs["MOZ_APP_NAME"])
+            stem = os.path.join(stem, directory.lstrip(os.sep))
+        else:
+            stem = os.path.join(self.distdir, "bin")
 
         leaf = (substs["MOZ_APP_NAME"] if what == "app" else what) + substs[
             "BIN_SUFFIX"

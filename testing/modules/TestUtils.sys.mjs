@@ -370,7 +370,7 @@ export var TestUtils = {
     omniJa.append("omni.ja");
     if (!omniJa.exists()) {
       const arg = Services.env.exists("XPCSHELL_TEST_PROFILE_DIR")
-        ? "--app-binary=$OBJDIR/dist/firefox/firefox"
+        ? "--app-binary=/path/to/installation/bin/firefox"
         : "--appname=dist";
       throw new Error(
         `This test requires a packaged build, run 'mach package' and then use ${arg}`

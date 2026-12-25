@@ -56,16 +56,6 @@ Mozilla build system.
 mozbuild/index
 ```
 
-## Snap Package
-
-[Snap](https://snapcraft.io/docs) is a packaging format
-
-```{toctree}
-:maxdepth: 1
-
-snap
-```
-
 ## Flatpak Package
 
 [Flatpak](https://docs.flatpak.org/en/latest/) is a packaging format

@@ -19,6 +19,7 @@ from mozfile.mozfile import NamedTemporaryFile
 from mozbuild.backend.configenvironment import ConfigEnvironment
 from mozbuild.base import (
     BadEnvironmentException,
+    BinaryNotFoundException,
     MachCommandBase,
     MozbuildObject,
     PathArgument,
@@ -384,6 +385,9 @@ class TestMozbuildObject(unittest.TestCase):
         substs = [
             ("MOZ_APP_NAME", "awesomeapp"),
             ("MOZ_BUILD_APP", "awesomeapp"),
+            ("MOZ_PKG_DIR_DEFAULT", "awesomeapp"),
+            ("bindir", "/usr/local/bin"),
+            ("libexec", "/usr/local/libexec"),
             ("OS_ARCH", "Linux"),
             ("BIN_SUFFIX", ""),
         ]
@@ -399,11 +403,118 @@ class TestMozbuildObject(unittest.TestCase):
         )
         self.assertTrue(
             base.get_binary_path(validate_exists=False, where="staged-package").endswith(
-                "awesomeapp/awesomeapp"
+                "package/awesomeapp/usr/local/bin/awesomeapp"
             )
         )
         self.assertRaises(Exception, base.get_binary_path, where="somewhere")
         self.assertTrue(base.get_binary_path("foobar", validate_exists=False).endswith("foobar"))
+
+    def test_get_staged_binary_paths(self):
+        with tempfile.TemporaryDirectory() as objdir:
+            base = self.get_base(topobjdir=objdir)
+            for prefix in ("/app", "/usr", "/opt/browser"):
+                with self.subTest(prefix=prefix):
+                    substs = {
+                        "MOZ_APP_NAME": "awesomeapp",
+                        "MOZ_PKG_DIR_DEFAULT": "release-tree",
+                        "bindir": prefix + "/bin",
+                        "libexec": prefix + "/libexec",
+                        "BIN_SUFFIX": "",
+                    }
+                    base._config_environment = ConfigEnvironment(
+                        base.topsrcdir, base.topobjdir, substs=list(substs.items())
+                    )
+                    root = os.path.join(objdir, "dist", "package", "release-tree")
+                    binary = os.path.join(root, prefix.lstrip("/"), "bin", "awesomeapp")
+                    helper = os.path.join(
+                        root, prefix.lstrip("/"), "libexec", "awesomeapp", "pingsender"
+                    )
+                    old_binary = os.path.join(objdir, "dist", "awesomeapp", "awesomeapp")
+                    os.makedirs(os.path.dirname(old_binary), exist_ok=True)
+                    with open(old_binary, "w"):
+                        pass
+                    with self.assertRaises(BinaryNotFoundException) as missing:
+                        base.get_binary_path(where="staged-package")
+                    self.assertEqual(missing.exception.path, binary)
+                    for filename in (binary, helper):
+                        os.makedirs(os.path.dirname(filename), exist_ok=True)
+                        with open(filename, "w"):
+                            pass
+                    self.assertEqual(base.get_binary_path(where="staged-package"), binary)
+                    self.assertEqual(
+                        base.get_binary_path("awesomeapp", where="staged-package"), binary
+                    )
+                    self.assertEqual(
+                        base.get_binary_path("pingsender", where="staged-package"), helper
+                    )
+
+    def test_run_uses_selected_installation(self):
+        from mach.registrar import Registrar
+
+        with (
+            mock.patch.dict(Registrar.categories),
+            mock.patch.dict(Registrar.commands_by_category),
+            mock.patch.dict(Registrar.command_handlers),
+        ):
+            for category in ("build", "post-build", "misc", "testing", "devenv", "build-dev"):
+                if category not in Registrar.categories:
+                    Registrar.register_category(category, category, category)
+            from mozbuild.mach_commands import _run_desktop
+
+        with tempfile.TemporaryDirectory() as objdir:
+            base = self.get_base(topobjdir=objdir)
+            base._config_environment = ConfigEnvironment(
+                base.topsrcdir,
+                base.topobjdir,
+                substs=[
+                    ("MOZ_APP_NAME", "firefox"),
+                    ("MOZ_PKG_DIR_DEFAULT", "firefox"),
+                    ("bindir", "/app/bin"),
+                    ("libexec", "/app/libexec"),
+                    ("BIN_SUFFIX", ""),
+                    ("MOZ_APP_LIBDIR_FROM_BINDIR", "../lib/firefox"),
+                    ("MOZ_APP_DATADIR_FROM_LIBDIR", "../../share/firefox"),
+                ],
+            )
+            for packaged, binary, runtime in (
+                (False, os.path.join(objdir, "dist/bin/firefox"), base.bindir),
+                (
+                    True,
+                    os.path.join(objdir, "dist/package/firefox/app/bin/firefox"),
+                    os.path.join(objdir, "dist/package/firefox/app/lib/firefox"),
+                ),
+            ):
+                with self.subTest(packaged=packaged):
+                    os.makedirs(os.path.dirname(binary), exist_ok=True)
+                    with open(binary, "w"):
+                        pass
+                    with (
+                        mock.patch.dict(
+                            os.environ,
+                            {"PATH": os.environ.get("PATH", os.defpath), "LD_LIBRARY_PATH": "/extra/lib"},
+                            clear=True,
+                        ),
+                        mock.patch.object(base, "run_process", return_value=0) as run,
+                    ):
+                        result = _run_desktop(
+                            base, params=[], packaged=packaged, app=None,
+                            background=False, noprofile=True, appdata=False,
+                            default_appdata=False, disable_e10s=False,
+                            enable_crash_reporter=True, disable_fission=False,
+                            setpref=[], temp_profile=False, macos_open=False,
+                            debug=False, debugger=None, debugger_args=None,
+                            dmd=False, mode=None, stacks=None, show_dump_stats=False,
+                        )
+                    self.assertEqual(result, 0)
+                    self.assertEqual(run.call_args.kwargs["args"][0], binary)
+                    environment = run.call_args.kwargs["append_env"]
+                    self.assertEqual(environment["LD_LIBRARY_PATH"], runtime + ":/extra/lib")
+                    if packaged:
+                        self.assertNotIn("MOZ_DEVELOPER_OBJ_DIR", environment)
+                        self.assertNotIn("MOZ_DEVELOPER_REPO_DIR", environment)
+                    else:
+                        self.assertEqual(environment["MOZ_DEVELOPER_OBJ_DIR"], objdir)
+                        self.assertEqual(environment["MOZ_DEVELOPER_REPO_DIR"], base.topsrcdir)
 
     def test_notify(self):
         base = self.get_base(topobjdir=topobjdir)

@@ -23,7 +23,7 @@ export USE_ELF_HACK
 
 MOZ_PKG_DUPEFLAGS ?= $(addprefix -f ,$(MOZ_PKG_ALLOWED_DUPES))
 
-stage-package: multilocale.txt locale-manifest.in $(MOZ_PKG_MANIFEST)
+prepare-package: multilocale.txt locale-manifest.in $(MOZ_PKG_MANIFEST)
 	NO_PKG_FILES="$(NO_PKG_FILES)" \
 	$(PYTHON3) $(MOZILLA_DIR)/toolkit/mozapps/installer/packager.py $(DEFINES) $(ACDEFINES) \
 		--format $(MOZ_PACKAGER_FORMAT) \
@@ -38,7 +38,6 @@ stage-package: multilocale.txt locale-manifest.in $(MOZ_PKG_MANIFEST)
 		$(MOZ_PKG_MANIFEST) '$(DIST)' '$(DIST)'/$(MOZ_PKG_DIR) \
 		$(if $(filter omni,$(MOZ_PACKAGER_FORMAT)),$(if $(NON_OMNIJAR_FILES),--non-resource $(NON_OMNIJAR_FILES)))
 
-prepare-package: stage-package
 ifdef RUN_FIND_DUPES
 	$(PYTHON3) $(MOZILLA_DIR)/toolkit/mozapps/installer/find-dupes.py $(DEFINES) $(ACDEFINES) $(MOZ_PKG_DUPEFLAGS) $(DIST)/$(MOZ_PKG_DIR)
 endif # RUN_FIND_DUPES
@@ -107,9 +106,11 @@ endif # MOZ_ARTIFACT_BUILDS
 
 PACKAGE_STAGE_DIR = $(ABS_DIST)/package
 
-make-package-internal: make-sourcestamp-file
+stage-package: make-sourcestamp-file
 	$(RM) -r "$(PACKAGE_STAGE_DIR)"
 	$(MAKE) install DESTDIR="$(PACKAGE_STAGE_DIR)/$(MOZ_PKG_DIR)"
+
+make-package-internal: stage-package
 	@echo 'Compressing...'
 	$(call MAKE_PACKAGE,$(PACKAGE_STAGE_DIR))
 	echo $(PACKAGE) > $(ABS_DIST)/package_name.txt
