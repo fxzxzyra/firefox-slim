@@ -54,7 +54,7 @@ git apply /setup/arcanist_no_gzip.patch
 ln -s /builds/worker/.mozbuild/arcanist/bin/arc /usr/local/bin/arc
 popd
 
-. install-node-for-pdfjs.sh
+. install-node.sh
 
 # Install the Claude Code CLI, used for AI-assisted tasks (e.g. attempting a
 # vendor when `./mach vendor` fails). The launcher and its platform binary are
@@ -69,17 +69,6 @@ npm ci
 ln -s /builds/worker/.mozbuild/claude-code/node_modules/.bin/claude /usr/local/bin/claude
 popd
 claude --version  # verify
-
-# pdf.js setup
-# We want to aviod downloading a ton of packages all the time, so
-# we will preload the pdf.js repo (and packages) in the Docker image
-# and only update it at runtime. This means that the `./mach vendor`
-# behavior for pdf.js will also be kind of custom
-npm install -g gulp-cli
-cd /builds/worker/
-git clone https://github.com/mozilla/pdf.js.git
-cd /builds/worker/pdf.js
-npm ci --legacy-peer-deps
 
 # seed a v8 repository because it's large, and doing an update will
 # be much faster than a new clone each time.
