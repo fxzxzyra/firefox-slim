@@ -61,7 +61,11 @@ export var TestRunner = {
       screenshotPrefix += "-" + jobName;
     }
     screenshotPrefix += "_";
-    lazy.Screenshot.init(screenshotPath, screenshotPrefix);
+    lazy.Screenshot.init(
+      screenshotPath,
+      this.mochitestScope.SimpleTest.harnessParameters.utilityPath,
+      screenshotPrefix
+    );
     this._libDir = this._extensionPath
       .QueryInterface(Ci.nsIFileURL)
       .file.clone();
