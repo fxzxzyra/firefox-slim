@@ -89,19 +89,17 @@ class TLSTokenResumptionTestCase(SSLTokensCacheMixin, MarionetteTestCase):
         ):
             (Path(self.certdir) / fname).write_bytes((src_base / fname).read_bytes())
 
-        self.server_bin = self._find_binary("ZeroRttAcceptServer")
+        with self.marionette.using_context("chrome"):
+            lib_dir = self.marionette.execute_script(
+                'return Services.dirsvc.get("GreBinD", Ci.nsIFile).path;'
+            )
+        self.server_bin = self._find_binary("ZeroRttAcceptServer", lib_dir)
         if not self.server_bin:
             self.skipTest("ZeroRttAcceptServer binary not found")
 
         # Launch from Python so the server outlives in-app restarts.
         env = os.environ.copy()
-        lib_dir = os.path.dirname(self.marionette.bin)
-        if sys.platform == "darwin":
-            env["DYLD_LIBRARY_PATH"] = lib_dir
-        elif sys.platform.startswith("linux"):
-            env["LD_LIBRARY_PATH"] = lib_dir
-        elif sys.platform in ("win32", "cygwin"):
-            env["PATH"] = os.path.pathsep.join([lib_dir, env.get("PATH", "")])
+        env["LD_LIBRARY_PATH"] = lib_dir
 
         self.server = subprocess.Popen(
             [self.server_bin, f"sql:{self.certdir}", str(os.getpid())],
@@ -145,29 +143,19 @@ class TLSTokenResumptionTestCase(SSLTokensCacheMixin, MarionetteTestCase):
         self.marionette.restart(in_app=False, clean=True)
         super().tearDown()
 
-    def _find_binary(self, name):
+    def _find_binary(self, name, lib_dir):
         """Return the path to a test utility binary, or None if not found."""
-        exe = name + (".exe" if sys.platform in ("win32", "cygwin") else "")
-
-        # Local build: on macOS the Firefox binary lives in the app bundle
-        # (dist/NightlyDebug.app/Contents/MacOS/firefox); test utilities live
-        # in dist/bin alongside the dylibs.
-        ff_bin_dir = os.path.dirname(self.marionette.bin)
-        if sys.platform == "darwin" and ".app/Contents/MacOS" in ff_bin_dir:
-            dist_dir = os.path.dirname(os.path.dirname(os.path.dirname(ff_bin_dir)))
-            candidate = os.path.join(dist_dir, "bin", exe)
-        else:
-            candidate = os.path.join(ff_bin_dir, exe)
-
-        if os.path.isfile(candidate):
-            return candidate
+        # Local builds place test utilities alongside the runtime libraries.
+        candidate = Path(lib_dir) / name
+        if candidate.is_file():
+            return str(candidate)
 
         # CI / test archive: walk up the directory tree to find bin/<exe>.
         # TEST_HARNESS_BINS land in bin/ at the test-archive root, which may
         # be several levels above the test file.
         d = Path(os.path.dirname(__file__))
         while d != d.parent:
-            candidate = d / "bin" / exe
+            candidate = d / "bin" / name
             if candidate.is_file():
                 return str(candidate)
             d = d.parent

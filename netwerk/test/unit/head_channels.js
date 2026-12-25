@@ -379,10 +379,7 @@ async function asyncStartTLSTestServer(
   const CALLBACK_PORT = 8444;
 
   let greBinDir = Services.dirsvc.get("GreBinD", Ci.nsIFile);
-  Services.env.set("DYLD_LIBRARY_PATH", greBinDir.path);
-  // TODO(bug 1107794): Android libraries are in /data/local/xpcb, but "GreBinD"
-  // does not return this path on Android, so hard code it here.
-  Services.env.set("LD_LIBRARY_PATH", greBinDir.path + ":/data/local/xpcb");
+  Services.env.set("LD_LIBRARY_PATH", greBinDir.path);
   Services.env.set("MOZ_TLS_SERVER_DEBUG_LEVEL", "3");
   Services.env.set("MOZ_TLS_SERVER_CALLBACK_PORT", CALLBACK_PORT);
   Services.env.set("MOZ_TLS_ECH_ALPN_FLAG", "1");
@@ -425,7 +422,7 @@ async function asyncStartTLSTestServer(
   certDir = certDirCopy;
   let process = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
   process.init(serverBin);
-  // Using "sql:" causes the SQL DB to be used so we can run tests on Android.
+  // Use the SQL database format for the certificate database.
   process.run(false, ["sql:" + certDir.path, Services.appinfo.processID], 2);
 
   registerCleanupFunction(function () {
@@ -437,13 +434,7 @@ async function asyncStartTLSTestServer(
 }
 
 function _getBinaryUtil(binaryUtilName) {
-  let utilBin = Services.dirsvc.get("GreD", Ci.nsIFile);
-  // On macOS, GreD is .../Contents/Resources, and most binary utilities
-  // are located there, but certutil is in GreBinD (or .../Contents/MacOS),
-  // so we have to change the path accordingly.
-  if (binaryUtilName === "certutil") {
-    utilBin = Services.dirsvc.get("GreBinD", Ci.nsIFile);
-  }
+  let utilBin = Services.dirsvc.get("GreBinD", Ci.nsIFile);
   utilBin.append(binaryUtilName + mozinfo.bin_suffix);
   // If we're testing locally, the above works. If not, the server executable
   // is in another location.
@@ -454,11 +445,6 @@ function _getBinaryUtil(binaryUtilName) {
     }
     utilBin.append("bin");
     utilBin.append(binaryUtilName + mozinfo.bin_suffix);
-  }
-  // But maybe we're on Android, where binaries are in /data/local/xpcb.
-  if (!utilBin.exists()) {
-    utilBin.initWithPath("/data/local/xpcb/");
-    utilBin.append(binaryUtilName);
   }
   Assert.ok(utilBin.exists(), `Binary util ${binaryUtilName} should exist`);
   return utilBin;
