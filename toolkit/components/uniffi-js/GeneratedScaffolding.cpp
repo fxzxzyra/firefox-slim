@@ -35,12 +35,6 @@ using dom::UniFFIScaffoldingCallResult;
 
 extern "C" {
 
-  typedef void (*RustFutureContinuationCallback)(uint64_t, int8_t);
-  RustBuffer ffi_error_support_rustbuffer_alloc(uint64_t, RustCallStatus*);
-  RustBuffer ffi_error_support_rustbuffer_from_bytes(ForeignBytes, RustCallStatus*);
-  void ffi_error_support_rustbuffer_free(RustBuffer, RustCallStatus*);
-  RustBuffer ffi_error_support_rustbuffer_reserve(RustBuffer, uint64_t, RustCallStatus*);
-  uint32_t ffi_error_support_uniffi_contract_version();
   RustBuffer ffi_filter_adult_rustbuffer_alloc(uint64_t, RustCallStatus*);
   RustBuffer ffi_filter_adult_rustbuffer_from_bytes(ForeignBytes, RustCallStatus*);
   void ffi_filter_adult_rustbuffer_free(RustBuffer, RustCallStatus*);
@@ -52,92 +46,6 @@ extern "C" {
   uint64_t uniffi_filter_adult_fn_constructor_filteradultcomponent_new(RustCallStatus*);
   uint64_t uniffi_filter_adult_fn_clone_filteradultcomponent(uint64_t, RustCallStatus*);
   void uniffi_filter_adult_fn_free_filteradultcomponent(uint64_t, RustCallStatus*);
-  RustBuffer ffi_fxcontainers_rustbuffer_alloc(uint64_t, RustCallStatus*);
-  RustBuffer ffi_fxcontainers_rustbuffer_from_bytes(ForeignBytes, RustCallStatus*);
-  void ffi_fxcontainers_rustbuffer_free(RustBuffer, RustCallStatus*);
-  RustBuffer ffi_fxcontainers_rustbuffer_reserve(RustBuffer, uint64_t, RustCallStatus*);
-  uint32_t ffi_fxcontainers_uniffi_contract_version();
-  uint16_t uniffi_fxcontainers_checksum_func_color_code();
-  uint16_t uniffi_fxcontainers_checksum_func_color_from_name();
-  uint16_t uniffi_fxcontainers_checksum_func_color_gecko_l10n_id();
-  uint16_t uniffi_fxcontainers_checksum_func_color_name();
-  uint16_t uniffi_fxcontainers_checksum_func_container_color_aliases();
-  uint16_t uniffi_fxcontainers_checksum_func_container_colors();
-  uint16_t uniffi_fxcontainers_checksum_func_container_icons();
-  uint16_t uniffi_fxcontainers_checksum_func_icon_from_name();
-  uint16_t uniffi_fxcontainers_checksum_func_icon_gecko_l10n_id();
-  uint16_t uniffi_fxcontainers_checksum_func_icon_name();
-  uint16_t uniffi_fxcontainers_checksum_func_label_gecko_l10n_id();
-  uint16_t uniffi_fxcontainers_checksum_func_latest_version();
-  uint16_t uniffi_fxcontainers_checksum_func_max_user_context_id();
-  uint16_t uniffi_fxcontainers_checksum_func_normalize_site();
-  uint16_t uniffi_fxcontainers_checksum_func_resolve_color();
-  uint16_t uniffi_fxcontainers_checksum_method_containersstore_create();
-  uint16_t uniffi_fxcontainers_checksum_method_containersstore_create_for_policy();
-  uint16_t uniffi_fxcontainers_checksum_method_containersstore_get_site_association();
-  uint16_t uniffi_fxcontainers_checksum_method_containersstore_get_site_associations();
-  uint16_t uniffi_fxcontainers_checksum_method_containersstore_move_containers();
-  uint16_t uniffi_fxcontainers_checksum_method_containersstore_policy_identities();
-  uint16_t uniffi_fxcontainers_checksum_method_containersstore_policy_identity();
-  uint16_t uniffi_fxcontainers_checksum_method_containersstore_private_identity();
-  uint16_t uniffi_fxcontainers_checksum_method_containersstore_private_user_context_ids();
-  uint16_t uniffi_fxcontainers_checksum_method_containersstore_public_identities();
-  uint16_t uniffi_fxcontainers_checksum_method_containersstore_public_identity_from_id();
-  uint16_t uniffi_fxcontainers_checksum_method_containersstore_public_user_context_ids();
-  uint16_t uniffi_fxcontainers_checksum_method_containersstore_remove();
-  uint16_t uniffi_fxcontainers_checksum_method_containersstore_remove_policy_identity();
-  uint16_t uniffi_fxcontainers_checksum_method_containersstore_remove_site_association();
-  uint16_t uniffi_fxcontainers_checksum_method_containersstore_serialize();
-  uint16_t uniffi_fxcontainers_checksum_method_containersstore_set_site_association();
-  uint16_t uniffi_fxcontainers_checksum_method_containersstore_unset_callback();
-  uint16_t uniffi_fxcontainers_checksum_method_containersstore_update();
-  uint16_t uniffi_fxcontainers_checksum_constructor_containersstore_new();
-  RustBuffer uniffi_fxcontainers_fn_func_color_code(RustBuffer, int8_t, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_func_color_from_name(RustBuffer, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_func_color_gecko_l10n_id(RustBuffer, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_func_color_name(RustBuffer, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_func_container_color_aliases(RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_func_container_colors(RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_func_container_icons(RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_func_icon_from_name(RustBuffer, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_func_icon_gecko_l10n_id(RustBuffer, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_func_icon_name(RustBuffer, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_func_label_gecko_l10n_id(RustBuffer, RustCallStatus*);
-  uint32_t uniffi_fxcontainers_fn_func_latest_version(RustCallStatus*);
-  uint32_t uniffi_fxcontainers_fn_func_max_user_context_id(RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_func_normalize_site(RustBuffer, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_func_resolve_color(RustBuffer, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_method_containersstore_create(uint64_t, RustBuffer, RustBuffer, RustBuffer, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_method_containersstore_create_for_policy(uint64_t, RustBuffer, RustCallStatus*);
-  uint32_t uniffi_fxcontainers_fn_method_containersstore_get_site_association(uint64_t, RustBuffer, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_method_containersstore_get_site_associations(uint64_t, RustBuffer, RustCallStatus*);
-  int8_t uniffi_fxcontainers_fn_method_containersstore_move_containers(uint64_t, RustBuffer, int64_t, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_method_containersstore_policy_identities(uint64_t, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_method_containersstore_policy_identity(uint64_t, RustBuffer, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_method_containersstore_private_identity(uint64_t, RustBuffer, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_method_containersstore_private_user_context_ids(uint64_t, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_method_containersstore_public_identities(uint64_t, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_method_containersstore_public_identity_from_id(uint64_t, uint32_t, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_method_containersstore_public_user_context_ids(uint64_t, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_method_containersstore_remove(uint64_t, uint32_t, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_method_containersstore_remove_policy_identity(uint64_t, uint32_t, RustCallStatus*);
-  void uniffi_fxcontainers_fn_method_containersstore_remove_site_association(uint64_t, RustBuffer, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_method_containersstore_serialize(uint64_t, RustCallStatus*);
-  void uniffi_fxcontainers_fn_method_containersstore_set_site_association(uint64_t, RustBuffer, uint32_t, RustCallStatus*);
-  void uniffi_fxcontainers_fn_method_containersstore_unset_callback(uint64_t, RustCallStatus*);
-  RustBuffer uniffi_fxcontainers_fn_method_containersstore_update(uint64_t, uint32_t, RustBuffer, RustBuffer, RustBuffer, RustCallStatus*);
-  uint64_t uniffi_fxcontainers_fn_constructor_containersstore_new(RustBuffer, RustBuffer, uint64_t, RustCallStatus*);
-  uint64_t uniffi_fxcontainers_fn_clone_containersstore(uint64_t, RustCallStatus*);
-  void uniffi_fxcontainers_fn_free_containersstore(uint64_t, RustCallStatus*);
-  typedef void (*CallbackInterfaceFxcontainersContainersCallbackMethod0)(uint64_t, void*, RustCallStatus*);
-  typedef uint64_t (*CallbackInterfaceCloneFxcontainers_ContainersCallback)(uint64_t);
-  typedef void (*CallbackInterfaceFreeFxcontainers_ContainersCallback)(uint64_t);
-  struct VTableCallbackInterfaceFxcontainersContainersCallback {
-    CallbackInterfaceFreeFxcontainers_ContainersCallback uniffi_free;
-    CallbackInterfaceCloneFxcontainers_ContainersCallback uniffi_clone;
-    CallbackInterfaceFxcontainersContainersCallbackMethod0 persist;
-  };
-  void uniffi_fxcontainers_fn_init_callback_vtable_containerscallback(VTableCallbackInterfaceFxcontainersContainersCallback*);
   RustBuffer ffi_remote_settings_rustbuffer_alloc(uint64_t, RustCallStatus*);
   RustBuffer ffi_remote_settings_rustbuffer_from_bytes(ForeignBytes, RustCallStatus*);
   void ffi_remote_settings_rustbuffer_free(RustBuffer, RustCallStatus*);
@@ -239,20 +147,6 @@ extern "C" {
   void uniffi_webext_storage_fn_free_webextstoragestore(uint64_t, RustCallStatus*);
 
 #ifdef MOZ_UNIFFI_FIXTURES
-  struct ForeignFutureResultRustBuffer {
-    RustBuffer return_value;
-    RustCallStatus call_status;
-  };
-  typedef void (*ForeignFutureCompleterust_buffer)(uint64_t, ForeignFutureResultRustBuffer);
-  typedef void (*ForeignFutureDroppedCallback)(uint64_t);
-  struct ForeignFutureDroppedCallbackStruct {
-    uint64_t handle;
-    ForeignFutureDroppedCallback free;
-  };
-  struct ForeignFutureResultVoid {
-    RustCallStatus call_status;
-  };
-  typedef void (*ForeignFutureCompletevoid)(uint64_t, ForeignFutureResultVoid);
   RustBuffer ffi_uniffi_bindings_tests_rustbuffer_alloc(uint64_t, RustCallStatus*);
   RustBuffer ffi_uniffi_bindings_tests_rustbuffer_from_bytes(ForeignBytes, RustCallStatus*);
   void ffi_uniffi_bindings_tests_rustbuffer_free(RustBuffer, RustCallStatus*);
@@ -444,6 +338,15 @@ extern "C" {
   void uniffi_uniffi_bindings_tests_fn_free_testinterface(uint64_t, RustCallStatus*);
   uint64_t uniffi_uniffi_bindings_tests_fn_clone_testtraitinterface(uint64_t, RustCallStatus*);
   void uniffi_uniffi_bindings_tests_fn_free_testtraitinterface(uint64_t, RustCallStatus*);
+  struct ForeignFutureResultVoid {
+    RustCallStatus call_status;
+  };
+  typedef void (*ForeignFutureCompletevoid)(uint64_t, ForeignFutureResultVoid);
+  typedef void (*ForeignFutureDroppedCallback)(uint64_t);
+  struct ForeignFutureDroppedCallbackStruct {
+    uint64_t handle;
+    ForeignFutureDroppedCallback free;
+  };
   typedef void (*CallbackInterfaceUniffiBindingsTestsAsyncTestTraitInterfaceMethod0)(uint64_t, ForeignFutureCompletevoid, uint64_t, ForeignFutureDroppedCallbackStruct*);
   struct ForeignFutureResultU32 {
     uint32_t return_value;
@@ -452,6 +355,11 @@ extern "C" {
   typedef void (*ForeignFutureCompleteu32)(uint64_t, ForeignFutureResultU32);
   typedef void (*CallbackInterfaceUniffiBindingsTestsAsyncTestTraitInterfaceMethod1)(uint64_t, ForeignFutureCompleteu32, uint64_t, ForeignFutureDroppedCallbackStruct*);
   typedef void (*CallbackInterfaceUniffiBindingsTestsAsyncTestTraitInterfaceMethod2)(uint64_t, uint32_t, ForeignFutureCompletevoid, uint64_t, ForeignFutureDroppedCallbackStruct*);
+  struct ForeignFutureResultRustBuffer {
+    RustBuffer return_value;
+    RustCallStatus call_status;
+  };
+  typedef void (*ForeignFutureCompleterust_buffer)(uint64_t, ForeignFutureResultRustBuffer);
   typedef void (*CallbackInterfaceUniffiBindingsTestsAsyncTestTraitInterfaceMethod3)(uint64_t, RustBuffer, ForeignFutureCompleterust_buffer, uint64_t, ForeignFutureDroppedCallbackStruct*);
   typedef uint64_t (*CallbackInterfaceCloneUniffiBindingsTests_AsyncTestTraitInterface)(uint64_t);
   typedef void (*CallbackInterfaceFreeUniffiBindingsTests_AsyncTestTraitInterface)(uint64_t);
@@ -509,6 +417,7 @@ extern "C" {
     CallbackInterfaceUniffiBindingsTestsTestCallbackInterfaceMethod3 throw_if_equal;
   };
   void uniffi_uniffi_bindings_tests_fn_init_callback_vtable_testcallbackinterface(VTableCallbackInterfaceUniffiBindingsTestsTestCallbackInterface*);
+  typedef void (*RustFutureContinuationCallback)(uint64_t, int8_t);
   void ffi_uniffi_bindings_tests_rust_future_poll_u8(uint64_t, RustFutureContinuationCallback, uint64_t);
   void ffi_uniffi_bindings_tests_rust_future_cancel_u8(uint64_t);
   uint8_t ffi_uniffi_bindings_tests_rust_future_complete_u8(uint64_t, RustCallStatus*);
@@ -595,186 +504,10 @@ extern "C" {
 // Define pointer types
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-const static mozilla::uniffi::UniFFIPointerType kPointerType13 {
+const static mozilla::uniffi::UniFFIPointerType kPointerType0 {
   "filter_adult::FilterAdultComponent"_ns,
   uniffi_filter_adult_fn_clone_filteradultcomponent,
   uniffi_filter_adult_fn_free_filteradultcomponent,
-};
-class FfiValueObjectHandle1686 {
- private:
-  uint64_t mValue = 0;
-
- public:
-  FfiValueObjectHandle1686() = default;
-  explicit FfiValueObjectHandle1686(uint64_t aValue) : mValue(aValue) {}
-
-  // Delete copy constructor and assignment as this type is non-copyable.
-  FfiValueObjectHandle1686(const FfiValueObjectHandle1686&) = delete;
-  FfiValueObjectHandle1686& operator=(const FfiValueObjectHandle1686&) = delete;
-
-  FfiValueObjectHandle1686& operator=(FfiValueObjectHandle1686&& aOther) {
-    FreeHandle();
-    mValue = aOther.mValue;
-    aOther.mValue = 0;
-    return *this;
-  }
-
-  void Lower(const dom::OwningUniFFIScaffoldingValue& aValue,
-             ErrorResult& aError) {
-    if (!aValue.IsUniFFIPointer()) {
-      aError.ThrowTypeError("Expected UniFFI pointer argument"_ns);
-      return;
-    }
-    dom::UniFFIPointer& value = aValue.GetAsUniFFIPointer();
-    if (!value.IsSamePtrType(&kPointerType13)) {
-      aError.ThrowTypeError("Incorrect UniFFI pointer type"_ns);
-      return;
-    }
-    FreeHandle();
-    mValue = value.ClonePtr();
-  }
-
-  // LowerReceiver is used for method receivers.  For non-trait interfaces, it works exactly the
-  // same as `Lower`
-  void LowerReciever(const dom::OwningUniFFIScaffoldingValue& aValue,
-             ErrorResult& aError) {
-    Lower(aValue, aError);
-  }
-
-  void Lift(JSContext* aContext, dom::OwningUniFFIScaffoldingValue* aDest,
-            ErrorResult& aError) {
-    aDest->SetAsUniFFIPointer() =
-        dom::UniFFIPointer::Create(mValue, &kPointerType13);
-    mValue = 0;
-  }
-
-  uint64_t IntoRust() {
-    auto temp = mValue;
-    mValue = 0;
-    return temp;
-  }
-
-  static FfiValueObjectHandle1686 FromRust(uint64_t aValue) {
-    return FfiValueObjectHandle1686(aValue);
-  }
-
-  void FreeHandle() {
-    if (mValue) {
-      RustCallStatus callStatus{};
-      (uniffi_filter_adult_fn_free_filteradultcomponent)(mValue, &callStatus);
-      // No need to check `RustCallStatus`, it's only part of the API to match
-      // other FFI calls.  The free function can never fail.
-    }
-  }
-
-  ~FfiValueObjectHandle1686() {
-    // If the pointer is non-null, this means Lift/IntoRust was never called
-    // because there was some failure along the way. Free the pointer to avoid a
-    // leak
-    FreeHandle();
-  }
-};
-
-const static mozilla::uniffi::UniFFIPointerType kPointerType14 {
-  "fxcontainers::ContainersStore"_ns,
-  uniffi_fxcontainers_fn_clone_containersstore,
-  uniffi_fxcontainers_fn_free_containersstore,
-};
-class FfiValueObjectHandle1889 {
- private:
-  uint64_t mValue = 0;
-
- public:
-  FfiValueObjectHandle1889() = default;
-  explicit FfiValueObjectHandle1889(uint64_t aValue) : mValue(aValue) {}
-
-  // Delete copy constructor and assignment as this type is non-copyable.
-  FfiValueObjectHandle1889(const FfiValueObjectHandle1889&) = delete;
-  FfiValueObjectHandle1889& operator=(const FfiValueObjectHandle1889&) = delete;
-
-  FfiValueObjectHandle1889& operator=(FfiValueObjectHandle1889&& aOther) {
-    FreeHandle();
-    mValue = aOther.mValue;
-    aOther.mValue = 0;
-    return *this;
-  }
-
-  void Lower(const dom::OwningUniFFIScaffoldingValue& aValue,
-             ErrorResult& aError) {
-    if (!aValue.IsUniFFIPointer()) {
-      aError.ThrowTypeError("Expected UniFFI pointer argument"_ns);
-      return;
-    }
-    dom::UniFFIPointer& value = aValue.GetAsUniFFIPointer();
-    if (!value.IsSamePtrType(&kPointerType14)) {
-      aError.ThrowTypeError("Incorrect UniFFI pointer type"_ns);
-      return;
-    }
-    FreeHandle();
-    mValue = value.ClonePtr();
-  }
-
-  // LowerReceiver is used for method receivers.  For non-trait interfaces, it works exactly the
-  // same as `Lower`
-  void LowerReciever(const dom::OwningUniFFIScaffoldingValue& aValue,
-             ErrorResult& aError) {
-    Lower(aValue, aError);
-  }
-
-  void Lift(JSContext* aContext, dom::OwningUniFFIScaffoldingValue* aDest,
-            ErrorResult& aError) {
-    aDest->SetAsUniFFIPointer() =
-        dom::UniFFIPointer::Create(mValue, &kPointerType14);
-    mValue = 0;
-  }
-
-  uint64_t IntoRust() {
-    auto temp = mValue;
-    mValue = 0;
-    return temp;
-  }
-
-  static FfiValueObjectHandle1889 FromRust(uint64_t aValue) {
-    return FfiValueObjectHandle1889(aValue);
-  }
-
-  void FreeHandle() {
-    if (mValue) {
-      RustCallStatus callStatus{};
-      (uniffi_fxcontainers_fn_free_containersstore)(mValue, &callStatus);
-      // No need to check `RustCallStatus`, it's only part of the API to match
-      // other FFI calls.  The free function can never fail.
-    }
-  }
-
-  ~FfiValueObjectHandle1889() {
-    // If the pointer is non-null, this means Lift/IntoRust was never called
-    // because there was some failure along the way. Free the pointer to avoid a
-    // leak
-    FreeHandle();
-  }
-};
-
-
-
-
-const static mozilla::uniffi::UniFFIPointerType kPointerType18 {
-  "remote_settings::RemoteSettingsClient"_ns,
-  uniffi_remote_settings_fn_clone_remotesettingsclient,
-  uniffi_remote_settings_fn_free_remotesettingsclient,
 };
 class FfiValueObjectHandle162 {
  private:
@@ -802,7 +535,7 @@ class FfiValueObjectHandle162 {
       return;
     }
     dom::UniFFIPointer& value = aValue.GetAsUniFFIPointer();
-    if (!value.IsSamePtrType(&kPointerType18)) {
+    if (!value.IsSamePtrType(&kPointerType0)) {
       aError.ThrowTypeError("Incorrect UniFFI pointer type"_ns);
       return;
     }
@@ -820,7 +553,7 @@ class FfiValueObjectHandle162 {
   void Lift(JSContext* aContext, dom::OwningUniFFIScaffoldingValue* aDest,
             ErrorResult& aError) {
     aDest->SetAsUniFFIPointer() =
-        dom::UniFFIPointer::Create(mValue, &kPointerType18);
+        dom::UniFFIPointer::Create(mValue, &kPointerType0);
     mValue = 0;
   }
 
@@ -837,7 +570,7 @@ class FfiValueObjectHandle162 {
   void FreeHandle() {
     if (mValue) {
       RustCallStatus callStatus{};
-      (uniffi_remote_settings_fn_free_remotesettingsclient)(mValue, &callStatus);
+      (uniffi_filter_adult_fn_free_filteradultcomponent)(mValue, &callStatus);
       // No need to check `RustCallStatus`, it's only part of the API to match
       // other FFI calls.  The free function can never fail.
     }
@@ -851,24 +584,24 @@ class FfiValueObjectHandle162 {
   }
 };
 
-const static mozilla::uniffi::UniFFIPointerType kPointerType19 {
-  "remote_settings::RemoteSettingsService"_ns,
-  uniffi_remote_settings_fn_clone_remotesettingsservice,
-  uniffi_remote_settings_fn_free_remotesettingsservice,
+const static mozilla::uniffi::UniFFIPointerType kPointerType1 {
+  "remote_settings::RemoteSettingsClient"_ns,
+  uniffi_remote_settings_fn_clone_remotesettingsclient,
+  uniffi_remote_settings_fn_free_remotesettingsclient,
 };
-class FfiValueObjectHandle144 {
+class FfiValueObjectHandle32 {
  private:
   uint64_t mValue = 0;
 
  public:
-  FfiValueObjectHandle144() = default;
-  explicit FfiValueObjectHandle144(uint64_t aValue) : mValue(aValue) {}
+  FfiValueObjectHandle32() = default;
+  explicit FfiValueObjectHandle32(uint64_t aValue) : mValue(aValue) {}
 
   // Delete copy constructor and assignment as this type is non-copyable.
-  FfiValueObjectHandle144(const FfiValueObjectHandle144&) = delete;
-  FfiValueObjectHandle144& operator=(const FfiValueObjectHandle144&) = delete;
+  FfiValueObjectHandle32(const FfiValueObjectHandle32&) = delete;
+  FfiValueObjectHandle32& operator=(const FfiValueObjectHandle32&) = delete;
 
-  FfiValueObjectHandle144& operator=(FfiValueObjectHandle144&& aOther) {
+  FfiValueObjectHandle32& operator=(FfiValueObjectHandle32&& aOther) {
     FreeHandle();
     mValue = aOther.mValue;
     aOther.mValue = 0;
@@ -882,7 +615,7 @@ class FfiValueObjectHandle144 {
       return;
     }
     dom::UniFFIPointer& value = aValue.GetAsUniFFIPointer();
-    if (!value.IsSamePtrType(&kPointerType19)) {
+    if (!value.IsSamePtrType(&kPointerType1)) {
       aError.ThrowTypeError("Incorrect UniFFI pointer type"_ns);
       return;
     }
@@ -900,7 +633,7 @@ class FfiValueObjectHandle144 {
   void Lift(JSContext* aContext, dom::OwningUniFFIScaffoldingValue* aDest,
             ErrorResult& aError) {
     aDest->SetAsUniFFIPointer() =
-        dom::UniFFIPointer::Create(mValue, &kPointerType19);
+        dom::UniFFIPointer::Create(mValue, &kPointerType1);
     mValue = 0;
   }
 
@@ -910,8 +643,88 @@ class FfiValueObjectHandle144 {
     return temp;
   }
 
-  static FfiValueObjectHandle144 FromRust(uint64_t aValue) {
-    return FfiValueObjectHandle144(aValue);
+  static FfiValueObjectHandle32 FromRust(uint64_t aValue) {
+    return FfiValueObjectHandle32(aValue);
+  }
+
+  void FreeHandle() {
+    if (mValue) {
+      RustCallStatus callStatus{};
+      (uniffi_remote_settings_fn_free_remotesettingsclient)(mValue, &callStatus);
+      // No need to check `RustCallStatus`, it's only part of the API to match
+      // other FFI calls.  The free function can never fail.
+    }
+  }
+
+  ~FfiValueObjectHandle32() {
+    // If the pointer is non-null, this means Lift/IntoRust was never called
+    // because there was some failure along the way. Free the pointer to avoid a
+    // leak
+    FreeHandle();
+  }
+};
+
+const static mozilla::uniffi::UniFFIPointerType kPointerType2 {
+  "remote_settings::RemoteSettingsService"_ns,
+  uniffi_remote_settings_fn_clone_remotesettingsservice,
+  uniffi_remote_settings_fn_free_remotesettingsservice,
+};
+class FfiValueObjectHandle66 {
+ private:
+  uint64_t mValue = 0;
+
+ public:
+  FfiValueObjectHandle66() = default;
+  explicit FfiValueObjectHandle66(uint64_t aValue) : mValue(aValue) {}
+
+  // Delete copy constructor and assignment as this type is non-copyable.
+  FfiValueObjectHandle66(const FfiValueObjectHandle66&) = delete;
+  FfiValueObjectHandle66& operator=(const FfiValueObjectHandle66&) = delete;
+
+  FfiValueObjectHandle66& operator=(FfiValueObjectHandle66&& aOther) {
+    FreeHandle();
+    mValue = aOther.mValue;
+    aOther.mValue = 0;
+    return *this;
+  }
+
+  void Lower(const dom::OwningUniFFIScaffoldingValue& aValue,
+             ErrorResult& aError) {
+    if (!aValue.IsUniFFIPointer()) {
+      aError.ThrowTypeError("Expected UniFFI pointer argument"_ns);
+      return;
+    }
+    dom::UniFFIPointer& value = aValue.GetAsUniFFIPointer();
+    if (!value.IsSamePtrType(&kPointerType2)) {
+      aError.ThrowTypeError("Incorrect UniFFI pointer type"_ns);
+      return;
+    }
+    FreeHandle();
+    mValue = value.ClonePtr();
+  }
+
+  // LowerReceiver is used for method receivers.  For non-trait interfaces, it works exactly the
+  // same as `Lower`
+  void LowerReciever(const dom::OwningUniFFIScaffoldingValue& aValue,
+             ErrorResult& aError) {
+    Lower(aValue, aError);
+  }
+
+  void Lift(JSContext* aContext, dom::OwningUniFFIScaffoldingValue* aDest,
+            ErrorResult& aError) {
+    aDest->SetAsUniFFIPointer() =
+        dom::UniFFIPointer::Create(mValue, &kPointerType2);
+    mValue = 0;
+  }
+
+  uint64_t IntoRust() {
+    auto temp = mValue;
+    mValue = 0;
+    return temp;
+  }
+
+  static FfiValueObjectHandle66 FromRust(uint64_t aValue) {
+    return FfiValueObjectHandle66(aValue);
   }
 
   void FreeHandle() {
@@ -923,7 +736,7 @@ class FfiValueObjectHandle144 {
     }
   }
 
-  ~FfiValueObjectHandle144() {
+  ~FfiValueObjectHandle66() {
     // If the pointer is non-null, this means Lift/IntoRust was never called
     // because there was some failure along the way. Free the pointer to avoid a
     // leak
@@ -931,24 +744,24 @@ class FfiValueObjectHandle144 {
   }
 };
 
-const static mozilla::uniffi::UniFFIPointerType kPointerType20 {
+const static mozilla::uniffi::UniFFIPointerType kPointerType3 {
   "search::SearchEngineSelector"_ns,
   uniffi_search_fn_clone_searchengineselector,
   uniffi_search_fn_free_searchengineselector,
 };
-class FfiValueObjectHandle2899 {
+class FfiValueObjectHandle283 {
  private:
   uint64_t mValue = 0;
 
  public:
-  FfiValueObjectHandle2899() = default;
-  explicit FfiValueObjectHandle2899(uint64_t aValue) : mValue(aValue) {}
+  FfiValueObjectHandle283() = default;
+  explicit FfiValueObjectHandle283(uint64_t aValue) : mValue(aValue) {}
 
   // Delete copy constructor and assignment as this type is non-copyable.
-  FfiValueObjectHandle2899(const FfiValueObjectHandle2899&) = delete;
-  FfiValueObjectHandle2899& operator=(const FfiValueObjectHandle2899&) = delete;
+  FfiValueObjectHandle283(const FfiValueObjectHandle283&) = delete;
+  FfiValueObjectHandle283& operator=(const FfiValueObjectHandle283&) = delete;
 
-  FfiValueObjectHandle2899& operator=(FfiValueObjectHandle2899&& aOther) {
+  FfiValueObjectHandle283& operator=(FfiValueObjectHandle283&& aOther) {
     FreeHandle();
     mValue = aOther.mValue;
     aOther.mValue = 0;
@@ -962,7 +775,7 @@ class FfiValueObjectHandle2899 {
       return;
     }
     dom::UniFFIPointer& value = aValue.GetAsUniFFIPointer();
-    if (!value.IsSamePtrType(&kPointerType20)) {
+    if (!value.IsSamePtrType(&kPointerType3)) {
       aError.ThrowTypeError("Incorrect UniFFI pointer type"_ns);
       return;
     }
@@ -980,7 +793,7 @@ class FfiValueObjectHandle2899 {
   void Lift(JSContext* aContext, dom::OwningUniFFIScaffoldingValue* aDest,
             ErrorResult& aError) {
     aDest->SetAsUniFFIPointer() =
-        dom::UniFFIPointer::Create(mValue, &kPointerType20);
+        dom::UniFFIPointer::Create(mValue, &kPointerType3);
     mValue = 0;
   }
 
@@ -990,8 +803,8 @@ class FfiValueObjectHandle2899 {
     return temp;
   }
 
-  static FfiValueObjectHandle2899 FromRust(uint64_t aValue) {
-    return FfiValueObjectHandle2899(aValue);
+  static FfiValueObjectHandle283 FromRust(uint64_t aValue) {
+    return FfiValueObjectHandle283(aValue);
   }
 
   void FreeHandle() {
@@ -1003,7 +816,7 @@ class FfiValueObjectHandle2899 {
     }
   }
 
-  ~FfiValueObjectHandle2899() {
+  ~FfiValueObjectHandle283() {
     // If the pointer is non-null, this means Lift/IntoRust was never called
     // because there was some failure along the way. Free the pointer to avoid a
     // leak
@@ -1011,29 +824,24 @@ class FfiValueObjectHandle2899 {
   }
 };
 
-
-
-
-
-
-const static mozilla::uniffi::UniFFIPointerType kPointerType28 {
+const static mozilla::uniffi::UniFFIPointerType kPointerType4 {
   "webextstorage::WebExtStorageStore"_ns,
   uniffi_webext_storage_fn_clone_webextstoragestore,
   uniffi_webext_storage_fn_free_webextstoragestore,
 };
-class FfiValueObjectHandle4108 {
+class FfiValueObjectHandle421 {
  private:
   uint64_t mValue = 0;
 
  public:
-  FfiValueObjectHandle4108() = default;
-  explicit FfiValueObjectHandle4108(uint64_t aValue) : mValue(aValue) {}
+  FfiValueObjectHandle421() = default;
+  explicit FfiValueObjectHandle421(uint64_t aValue) : mValue(aValue) {}
 
   // Delete copy constructor and assignment as this type is non-copyable.
-  FfiValueObjectHandle4108(const FfiValueObjectHandle4108&) = delete;
-  FfiValueObjectHandle4108& operator=(const FfiValueObjectHandle4108&) = delete;
+  FfiValueObjectHandle421(const FfiValueObjectHandle421&) = delete;
+  FfiValueObjectHandle421& operator=(const FfiValueObjectHandle421&) = delete;
 
-  FfiValueObjectHandle4108& operator=(FfiValueObjectHandle4108&& aOther) {
+  FfiValueObjectHandle421& operator=(FfiValueObjectHandle421&& aOther) {
     FreeHandle();
     mValue = aOther.mValue;
     aOther.mValue = 0;
@@ -1047,7 +855,7 @@ class FfiValueObjectHandle4108 {
       return;
     }
     dom::UniFFIPointer& value = aValue.GetAsUniFFIPointer();
-    if (!value.IsSamePtrType(&kPointerType28)) {
+    if (!value.IsSamePtrType(&kPointerType4)) {
       aError.ThrowTypeError("Incorrect UniFFI pointer type"_ns);
       return;
     }
@@ -1065,7 +873,7 @@ class FfiValueObjectHandle4108 {
   void Lift(JSContext* aContext, dom::OwningUniFFIScaffoldingValue* aDest,
             ErrorResult& aError) {
     aDest->SetAsUniFFIPointer() =
-        dom::UniFFIPointer::Create(mValue, &kPointerType28);
+        dom::UniFFIPointer::Create(mValue, &kPointerType4);
     mValue = 0;
   }
 
@@ -1075,8 +883,8 @@ class FfiValueObjectHandle4108 {
     return temp;
   }
 
-  static FfiValueObjectHandle4108 FromRust(uint64_t aValue) {
-    return FfiValueObjectHandle4108(aValue);
+  static FfiValueObjectHandle421 FromRust(uint64_t aValue) {
+    return FfiValueObjectHandle421(aValue);
   }
 
   void FreeHandle() {
@@ -1088,7 +896,7 @@ class FfiValueObjectHandle4108 {
     }
   }
 
-  ~FfiValueObjectHandle4108() {
+  ~FfiValueObjectHandle421() {
     // If the pointer is non-null, this means Lift/IntoRust was never called
     // because there was some failure along the way. Free the pointer to avoid a
     // leak
@@ -1098,24 +906,24 @@ class FfiValueObjectHandle4108 {
 
 #ifdef MOZ_UNIFFI_FIXTURES
 
-const static mozilla::uniffi::UniFFIPointerType kPointerType29 {
+const static mozilla::uniffi::UniFFIPointerType kPointerType5 {
   "uniffi_bindings_tests::TestInterface"_ns,
   uniffi_uniffi_bindings_tests_fn_clone_testinterface,
   uniffi_uniffi_bindings_tests_fn_free_testinterface,
 };
-class FfiValueObjectHandle286 {
+class FfiValueObjectHandle86 {
  private:
   uint64_t mValue = 0;
 
  public:
-  FfiValueObjectHandle286() = default;
-  explicit FfiValueObjectHandle286(uint64_t aValue) : mValue(aValue) {}
+  FfiValueObjectHandle86() = default;
+  explicit FfiValueObjectHandle86(uint64_t aValue) : mValue(aValue) {}
 
   // Delete copy constructor and assignment as this type is non-copyable.
-  FfiValueObjectHandle286(const FfiValueObjectHandle286&) = delete;
-  FfiValueObjectHandle286& operator=(const FfiValueObjectHandle286&) = delete;
+  FfiValueObjectHandle86(const FfiValueObjectHandle86&) = delete;
+  FfiValueObjectHandle86& operator=(const FfiValueObjectHandle86&) = delete;
 
-  FfiValueObjectHandle286& operator=(FfiValueObjectHandle286&& aOther) {
+  FfiValueObjectHandle86& operator=(FfiValueObjectHandle86&& aOther) {
     FreeHandle();
     mValue = aOther.mValue;
     aOther.mValue = 0;
@@ -1129,7 +937,7 @@ class FfiValueObjectHandle286 {
       return;
     }
     dom::UniFFIPointer& value = aValue.GetAsUniFFIPointer();
-    if (!value.IsSamePtrType(&kPointerType29)) {
+    if (!value.IsSamePtrType(&kPointerType5)) {
       aError.ThrowTypeError("Incorrect UniFFI pointer type"_ns);
       return;
     }
@@ -1147,7 +955,7 @@ class FfiValueObjectHandle286 {
   void Lift(JSContext* aContext, dom::OwningUniFFIScaffoldingValue* aDest,
             ErrorResult& aError) {
     aDest->SetAsUniFFIPointer() =
-        dom::UniFFIPointer::Create(mValue, &kPointerType29);
+        dom::UniFFIPointer::Create(mValue, &kPointerType5);
     mValue = 0;
   }
 
@@ -1157,8 +965,8 @@ class FfiValueObjectHandle286 {
     return temp;
   }
 
-  static FfiValueObjectHandle286 FromRust(uint64_t aValue) {
-    return FfiValueObjectHandle286(aValue);
+  static FfiValueObjectHandle86 FromRust(uint64_t aValue) {
+    return FfiValueObjectHandle86(aValue);
   }
 
   void FreeHandle() {
@@ -1170,7 +978,7 @@ class FfiValueObjectHandle286 {
     }
   }
 
-  ~FfiValueObjectHandle286() {
+  ~FfiValueObjectHandle86() {
     // If the pointer is non-null, this means Lift/IntoRust was never called
     // because there was some failure along the way. Free the pointer to avoid a
     // leak
@@ -1178,24 +986,24 @@ class FfiValueObjectHandle286 {
   }
 };
 
-const static mozilla::uniffi::UniFFIPointerType kPointerType30 {
+const static mozilla::uniffi::UniFFIPointerType kPointerType6 {
   "uniffi_bindings_tests::AsyncInterface"_ns,
   uniffi_uniffi_bindings_tests_fn_clone_asyncinterface,
   uniffi_uniffi_bindings_tests_fn_free_asyncinterface,
 };
-class FfiValueObjectHandle284 {
+class FfiValueObjectHandle83 {
  private:
   uint64_t mValue = 0;
 
  public:
-  FfiValueObjectHandle284() = default;
-  explicit FfiValueObjectHandle284(uint64_t aValue) : mValue(aValue) {}
+  FfiValueObjectHandle83() = default;
+  explicit FfiValueObjectHandle83(uint64_t aValue) : mValue(aValue) {}
 
   // Delete copy constructor and assignment as this type is non-copyable.
-  FfiValueObjectHandle284(const FfiValueObjectHandle284&) = delete;
-  FfiValueObjectHandle284& operator=(const FfiValueObjectHandle284&) = delete;
+  FfiValueObjectHandle83(const FfiValueObjectHandle83&) = delete;
+  FfiValueObjectHandle83& operator=(const FfiValueObjectHandle83&) = delete;
 
-  FfiValueObjectHandle284& operator=(FfiValueObjectHandle284&& aOther) {
+  FfiValueObjectHandle83& operator=(FfiValueObjectHandle83&& aOther) {
     FreeHandle();
     mValue = aOther.mValue;
     aOther.mValue = 0;
@@ -1209,7 +1017,7 @@ class FfiValueObjectHandle284 {
       return;
     }
     dom::UniFFIPointer& value = aValue.GetAsUniFFIPointer();
-    if (!value.IsSamePtrType(&kPointerType30)) {
+    if (!value.IsSamePtrType(&kPointerType6)) {
       aError.ThrowTypeError("Incorrect UniFFI pointer type"_ns);
       return;
     }
@@ -1227,7 +1035,7 @@ class FfiValueObjectHandle284 {
   void Lift(JSContext* aContext, dom::OwningUniFFIScaffoldingValue* aDest,
             ErrorResult& aError) {
     aDest->SetAsUniFFIPointer() =
-        dom::UniFFIPointer::Create(mValue, &kPointerType30);
+        dom::UniFFIPointer::Create(mValue, &kPointerType6);
     mValue = 0;
   }
 
@@ -1237,8 +1045,8 @@ class FfiValueObjectHandle284 {
     return temp;
   }
 
-  static FfiValueObjectHandle284 FromRust(uint64_t aValue) {
-    return FfiValueObjectHandle284(aValue);
+  static FfiValueObjectHandle83 FromRust(uint64_t aValue) {
+    return FfiValueObjectHandle83(aValue);
   }
 
   void FreeHandle() {
@@ -1250,7 +1058,7 @@ class FfiValueObjectHandle284 {
     }
   }
 
-  ~FfiValueObjectHandle284() {
+  ~FfiValueObjectHandle83() {
     // If the pointer is non-null, this means Lift/IntoRust was never called
     // because there was some failure along the way. Free the pointer to avoid a
     // leak
@@ -1258,19 +1066,19 @@ class FfiValueObjectHandle284 {
   }
 };
 
-const static mozilla::uniffi::UniFFIPointerType kPointerType31 {
+const static mozilla::uniffi::UniFFIPointerType kPointerType7 {
   "uniffi_bindings_tests::AsyncTestTraitInterface"_ns,
   uniffi_uniffi_bindings_tests_fn_clone_asynctesttraitinterface,
   uniffi_uniffi_bindings_tests_fn_free_asynctesttraitinterface,
 };
 // Forward declare the free and clone functions, which are defined later on in `CallbackInterfaces.cpp`
-extern "C" void callback_free_10(uint64_t uniffiHandle);
-extern "C" uint64_t callback_clone_10(uint64_t uniffiHandle);
+extern "C" void callback_free_3(uint64_t uniffiHandle);
+extern "C" uint64_t callback_clone_3(uint64_t uniffiHandle);
 
 // Trait interface FFI value class for uniffi_bindings_tests::AsyncTestTraitInterface.
 //
 // This is a hybrid between the one for interfaces and callback interface version
-class FfiValueObjectHandle287 {
+class FfiValueObjectHandle87 {
  private:
   // The raw FFI value is a uint64_t in all cases.
   // For callback interfaces, the uint64_t handle gets casted to a pointer.  Callback interface
@@ -1279,14 +1087,14 @@ class FfiValueObjectHandle287 {
   uint64_t mValue = 0;
 
  public:
-  FfiValueObjectHandle287() = default;
-  explicit FfiValueObjectHandle287(uint64_t aValue) : mValue(aValue) {}
+  FfiValueObjectHandle87() = default;
+  explicit FfiValueObjectHandle87(uint64_t aValue) : mValue(aValue) {}
 
   // Delete copy constructor and assignment as this type is non-copyable.
-  FfiValueObjectHandle287(const FfiValueObjectHandle287&) = delete;
-  FfiValueObjectHandle287& operator=(const FfiValueObjectHandle287&) = delete;
+  FfiValueObjectHandle87(const FfiValueObjectHandle87&) = delete;
+  FfiValueObjectHandle87& operator=(const FfiValueObjectHandle87&) = delete;
 
-  FfiValueObjectHandle287& operator=(FfiValueObjectHandle287&& aOther) {
+  FfiValueObjectHandle87& operator=(FfiValueObjectHandle87&& aOther) {
     FreeHandle();
     mValue = aOther.mValue;
     aOther.mValue = 0;
@@ -1300,7 +1108,7 @@ class FfiValueObjectHandle287 {
     if (aValue.IsUniFFIPointer()) {
       // Rust handle.  Clone the handle and return it.
       dom::UniFFIPointer& value = aValue.GetAsUniFFIPointer();
-      if (!value.IsSamePtrType(&kPointerType31)) {
+      if (!value.IsSamePtrType(&kPointerType7)) {
         aError.ThrowTypeError("Incorrect UniFFI pointer type"_ns);
         return;
       }
@@ -1327,7 +1135,7 @@ class FfiValueObjectHandle287 {
     if ((mValue & 1) == 0) {
       // Rust handle
       aDest->SetAsUniFFIPointer() =
-          dom::UniFFIPointer::Create(mValue, &kPointerType31);
+          dom::UniFFIPointer::Create(mValue, &kPointerType7);
     } else {
       // JS handle
       aDest->SetAsDouble() = mValue;
@@ -1341,8 +1149,8 @@ class FfiValueObjectHandle287 {
     return temp;
   }
 
-  static FfiValueObjectHandle287 FromRust(uint64_t aValue) {
-    return FfiValueObjectHandle287(aValue);
+  static FfiValueObjectHandle87 FromRust(uint64_t aValue) {
+    return FfiValueObjectHandle87(aValue);
   }
 
   void FreeHandle() {
@@ -1359,12 +1167,12 @@ class FfiValueObjectHandle287 {
       // other FFI calls.  The free function can never fail.
     } else {
       // JS implementation
-      callback_free_10(mValue);
+      callback_free_3(mValue);
     }
     mValue = 0;
   }
 
-  ~FfiValueObjectHandle287() {
+  ~FfiValueObjectHandle87() {
     // If the pointer is non-null, this means Lift/IntoRust was never called
     // because there was some failure along the way. Free the pointer to avoid a
     // leak
@@ -1372,24 +1180,24 @@ class FfiValueObjectHandle287 {
   }
 };
 
-const static mozilla::uniffi::UniFFIPointerType kPointerType32 {
+const static mozilla::uniffi::UniFFIPointerType kPointerType8 {
   "uniffi_bindings_tests::ComplexMethods"_ns,
   uniffi_uniffi_bindings_tests_fn_clone_complexmethods,
   uniffi_uniffi_bindings_tests_fn_free_complexmethods,
 };
-class FfiValueObjectHandle4308 {
+class FfiValueObjectHandle485 {
  private:
   uint64_t mValue = 0;
 
  public:
-  FfiValueObjectHandle4308() = default;
-  explicit FfiValueObjectHandle4308(uint64_t aValue) : mValue(aValue) {}
+  FfiValueObjectHandle485() = default;
+  explicit FfiValueObjectHandle485(uint64_t aValue) : mValue(aValue) {}
 
   // Delete copy constructor and assignment as this type is non-copyable.
-  FfiValueObjectHandle4308(const FfiValueObjectHandle4308&) = delete;
-  FfiValueObjectHandle4308& operator=(const FfiValueObjectHandle4308&) = delete;
+  FfiValueObjectHandle485(const FfiValueObjectHandle485&) = delete;
+  FfiValueObjectHandle485& operator=(const FfiValueObjectHandle485&) = delete;
 
-  FfiValueObjectHandle4308& operator=(FfiValueObjectHandle4308&& aOther) {
+  FfiValueObjectHandle485& operator=(FfiValueObjectHandle485&& aOther) {
     FreeHandle();
     mValue = aOther.mValue;
     aOther.mValue = 0;
@@ -1403,7 +1211,7 @@ class FfiValueObjectHandle4308 {
       return;
     }
     dom::UniFFIPointer& value = aValue.GetAsUniFFIPointer();
-    if (!value.IsSamePtrType(&kPointerType32)) {
+    if (!value.IsSamePtrType(&kPointerType8)) {
       aError.ThrowTypeError("Incorrect UniFFI pointer type"_ns);
       return;
     }
@@ -1421,7 +1229,7 @@ class FfiValueObjectHandle4308 {
   void Lift(JSContext* aContext, dom::OwningUniFFIScaffoldingValue* aDest,
             ErrorResult& aError) {
     aDest->SetAsUniFFIPointer() =
-        dom::UniFFIPointer::Create(mValue, &kPointerType32);
+        dom::UniFFIPointer::Create(mValue, &kPointerType8);
     mValue = 0;
   }
 
@@ -1431,8 +1239,8 @@ class FfiValueObjectHandle4308 {
     return temp;
   }
 
-  static FfiValueObjectHandle4308 FromRust(uint64_t aValue) {
-    return FfiValueObjectHandle4308(aValue);
+  static FfiValueObjectHandle485 FromRust(uint64_t aValue) {
+    return FfiValueObjectHandle485(aValue);
   }
 
   void FreeHandle() {
@@ -1444,7 +1252,7 @@ class FfiValueObjectHandle4308 {
     }
   }
 
-  ~FfiValueObjectHandle4308() {
+  ~FfiValueObjectHandle485() {
     // If the pointer is non-null, this means Lift/IntoRust was never called
     // because there was some failure along the way. Free the pointer to avoid a
     // leak
@@ -1452,19 +1260,19 @@ class FfiValueObjectHandle4308 {
   }
 };
 
-const static mozilla::uniffi::UniFFIPointerType kPointerType33 {
+const static mozilla::uniffi::UniFFIPointerType kPointerType9 {
   "uniffi_bindings_tests::TestTraitInterface"_ns,
   uniffi_uniffi_bindings_tests_fn_clone_testtraitinterface,
   uniffi_uniffi_bindings_tests_fn_free_testtraitinterface,
 };
 // Forward declare the free and clone functions, which are defined later on in `CallbackInterfaces.cpp`
-extern "C" void callback_free_11(uint64_t uniffiHandle);
-extern "C" uint64_t callback_clone_11(uint64_t uniffiHandle);
+extern "C" void callback_free_4(uint64_t uniffiHandle);
+extern "C" uint64_t callback_clone_4(uint64_t uniffiHandle);
 
 // Trait interface FFI value class for uniffi_bindings_tests::TestTraitInterface.
 //
 // This is a hybrid between the one for interfaces and callback interface version
-class FfiValueObjectHandle288 {
+class FfiValueObjectHandle88 {
  private:
   // The raw FFI value is a uint64_t in all cases.
   // For callback interfaces, the uint64_t handle gets casted to a pointer.  Callback interface
@@ -1473,14 +1281,14 @@ class FfiValueObjectHandle288 {
   uint64_t mValue = 0;
 
  public:
-  FfiValueObjectHandle288() = default;
-  explicit FfiValueObjectHandle288(uint64_t aValue) : mValue(aValue) {}
+  FfiValueObjectHandle88() = default;
+  explicit FfiValueObjectHandle88(uint64_t aValue) : mValue(aValue) {}
 
   // Delete copy constructor and assignment as this type is non-copyable.
-  FfiValueObjectHandle288(const FfiValueObjectHandle288&) = delete;
-  FfiValueObjectHandle288& operator=(const FfiValueObjectHandle288&) = delete;
+  FfiValueObjectHandle88(const FfiValueObjectHandle88&) = delete;
+  FfiValueObjectHandle88& operator=(const FfiValueObjectHandle88&) = delete;
 
-  FfiValueObjectHandle288& operator=(FfiValueObjectHandle288&& aOther) {
+  FfiValueObjectHandle88& operator=(FfiValueObjectHandle88&& aOther) {
     FreeHandle();
     mValue = aOther.mValue;
     aOther.mValue = 0;
@@ -1494,7 +1302,7 @@ class FfiValueObjectHandle288 {
     if (aValue.IsUniFFIPointer()) {
       // Rust handle.  Clone the handle and return it.
       dom::UniFFIPointer& value = aValue.GetAsUniFFIPointer();
-      if (!value.IsSamePtrType(&kPointerType33)) {
+      if (!value.IsSamePtrType(&kPointerType9)) {
         aError.ThrowTypeError("Incorrect UniFFI pointer type"_ns);
         return;
       }
@@ -1521,7 +1329,7 @@ class FfiValueObjectHandle288 {
     if ((mValue & 1) == 0) {
       // Rust handle
       aDest->SetAsUniFFIPointer() =
-          dom::UniFFIPointer::Create(mValue, &kPointerType33);
+          dom::UniFFIPointer::Create(mValue, &kPointerType9);
     } else {
       // JS handle
       aDest->SetAsDouble() = mValue;
@@ -1535,8 +1343,8 @@ class FfiValueObjectHandle288 {
     return temp;
   }
 
-  static FfiValueObjectHandle288 FromRust(uint64_t aValue) {
-    return FfiValueObjectHandle288(aValue);
+  static FfiValueObjectHandle88 FromRust(uint64_t aValue) {
+    return FfiValueObjectHandle88(aValue);
   }
 
   void FreeHandle() {
@@ -1553,12 +1361,12 @@ class FfiValueObjectHandle288 {
       // other FFI calls.  The free function can never fail.
     } else {
       // JS implementation
-      callback_free_11(mValue);
+      callback_free_4(mValue);
     }
     mValue = 0;
   }
 
-  ~FfiValueObjectHandle288() {
+  ~FfiValueObjectHandle88() {
     // If the pointer is non-null, this means Lift/IntoRust was never called
     // because there was some failure along the way. Free the pointer to avoid a
     // leak
@@ -1571,51 +1379,46 @@ Maybe<already_AddRefed<UniFFIPointer>> ReadPointer(const GlobalObject& aGlobal, 
   const UniFFIPointerType* type;
   switch (aId) {
 
-    case 13: {
-      type = &kPointerType13;
+    case 0: {
+      type = &kPointerType0;
       break;
     }
-    case 14: {
-      type = &kPointerType14;
+    case 1: {
+      type = &kPointerType1;
       break;
     }
-    case 18: {
-      type = &kPointerType18;
+    case 2: {
+      type = &kPointerType2;
       break;
     }
-    case 19: {
-      type = &kPointerType19;
+    case 3: {
+      type = &kPointerType3;
       break;
     }
-    case 20: {
-      type = &kPointerType20;
-      break;
-    }
-
-    case 28: {
-      type = &kPointerType28;
+    case 4: {
+      type = &kPointerType4;
       break;
     }
 
 #ifdef MOZ_UNIFFI_FIXTURES
-    case 29: {
-      type = &kPointerType29;
+    case 5: {
+      type = &kPointerType5;
       break;
     }
-    case 30: {
-      type = &kPointerType30;
+    case 6: {
+      type = &kPointerType6;
       break;
     }
-    case 31: {
-      type = &kPointerType31;
+    case 7: {
+      type = &kPointerType7;
       break;
     }
-    case 32: {
-      type = &kPointerType32;
+    case 8: {
+      type = &kPointerType8;
       break;
     }
-    case 33: {
-      type = &kPointerType33;
+    case 9: {
+      type = &kPointerType9;
       break;
     }
 #endif /* MOZ_UNIFFI_FIXTURES */
@@ -1629,51 +1432,46 @@ bool WritePointer(const GlobalObject& aGlobal, uint64_t aId, const UniFFIPointer
   const UniFFIPointerType* type;
   switch (aId) {
 
-    case 13: {
-      type = &kPointerType13;
+    case 0: {
+      type = &kPointerType0;
       break;
     }
-    case 14: {
-      type = &kPointerType14;
+    case 1: {
+      type = &kPointerType1;
       break;
     }
-    case 18: {
-      type = &kPointerType18;
+    case 2: {
+      type = &kPointerType2;
       break;
     }
-    case 19: {
-      type = &kPointerType19;
+    case 3: {
+      type = &kPointerType3;
       break;
     }
-    case 20: {
-      type = &kPointerType20;
-      break;
-    }
-
-    case 28: {
-      type = &kPointerType28;
+    case 4: {
+      type = &kPointerType4;
       break;
     }
 
 #ifdef MOZ_UNIFFI_FIXTURES
-    case 29: {
-      type = &kPointerType29;
+    case 5: {
+      type = &kPointerType5;
       break;
     }
-    case 30: {
-      type = &kPointerType30;
+    case 6: {
+      type = &kPointerType6;
       break;
     }
-    case 31: {
-      type = &kPointerType31;
+    case 7: {
+      type = &kPointerType7;
       break;
     }
-    case 32: {
-      type = &kPointerType32;
+    case 8: {
+      type = &kPointerType8;
       break;
     }
-    case 33: {
-      type = &kPointerType33;
+    case 9: {
+      type = &kPointerType9;
       break;
     }
 #endif /* MOZ_UNIFFI_FIXTURES */
@@ -1693,22 +1491,20 @@ bool WritePointer(const GlobalObject& aGlobal, uint64_t aId, const UniFFIPointer
 // These need to come first so they're defined for the scaffolding call code
 
 
-
-
 // Forward declare the free function, which is defined later on in `CallbackInterfaces.cpp`
-extern "C" void callback_free_5(uint64_t uniffiHandle);
+extern "C" void callback_free_0(uint64_t uniffiHandle);
 
-// FfiValue class for ContainersCallback callback interface handles
+// FfiValue class for EventSink callback interface handles
 //
 // This works like the `FfiValueInt<uint64_t>`, except it has extra code to
 // cleanup the callback handles.
-class FfiValueObjectHandle112 {
+class FfiValueObjectHandle68 {
  private:
   uint64_t mValue = 0;
 
  public:
-  FfiValueObjectHandle112() = default;
-  explicit FfiValueObjectHandle112(uint64_t aValue) : mValue(aValue) {}
+  FfiValueObjectHandle68() = default;
+  explicit FfiValueObjectHandle68(uint64_t aValue) : mValue(aValue) {}
 
   void Lower(const dom::OwningUniFFIScaffoldingValue& aValue,
              ErrorResult& aError) {
@@ -1739,7 +1535,189 @@ class FfiValueObjectHandle112 {
     return handle;
   }
 
-  static FfiValueObjectHandle112 FromRust(uint64_t aValue) { return FfiValueObjectHandle112(aValue); };
+  static FfiValueObjectHandle68 FromRust(uint64_t aValue) { return FfiValueObjectHandle68(aValue); };
+
+  void ReleaseHandleIfSet() {
+    // A non-zero value indicates that we own a callback handle that was never passed to Rust or
+    // lifted to JS.  Call the free function to decrease the refcount.
+    if (mValue != 0) {
+        callback_free_0(mValue);
+        mValue = 0;
+    }
+  }
+
+  ~FfiValueObjectHandle68() {
+    ReleaseHandleIfSet();
+  }
+};
+
+#ifdef MOZ_UNIFFI_FIXTURES
+
+// Forward declare the free function, which is defined later on in `CallbackInterfaces.cpp`
+extern "C" void callback_free_1(uint64_t uniffiHandle);
+
+// FfiValue class for TestAsyncCallbackInterface callback interface handles
+//
+// This works like the `FfiValueInt<uint64_t>`, except it has extra code to
+// cleanup the callback handles.
+class FfiValueObjectHandle92 {
+ private:
+  uint64_t mValue = 0;
+
+ public:
+  FfiValueObjectHandle92() = default;
+  explicit FfiValueObjectHandle92(uint64_t aValue) : mValue(aValue) {}
+
+  void Lower(const dom::OwningUniFFIScaffoldingValue& aValue,
+             ErrorResult& aError) {
+    if (!aValue.IsDouble()) {
+      aError.ThrowTypeError("Bad argument type"_ns);
+      return;
+    }
+    double floatValue = aValue.GetAsDouble();
+
+    uint64_t intValue = static_cast<uint64_t>(floatValue);
+    if (intValue != floatValue) {
+      aError.ThrowTypeError("Not an integer"_ns);
+      return;
+    }
+    ReleaseHandleIfSet();
+    mValue = intValue;
+  }
+
+  void Lift(JSContext* aContext, dom::OwningUniFFIScaffoldingValue* aDest,
+            ErrorResult& aError) {
+    aDest->SetAsDouble() = mValue;
+    mValue = 0;
+  }
+
+  uint64_t IntoRust() {
+    auto handle = mValue;
+    mValue = 0;
+    return handle;
+  }
+
+  static FfiValueObjectHandle92 FromRust(uint64_t aValue) { return FfiValueObjectHandle92(aValue); };
+
+  void ReleaseHandleIfSet() {
+    // A non-zero value indicates that we own a callback handle that was never passed to Rust or
+    // lifted to JS.  Call the free function to decrease the refcount.
+    if (mValue != 0) {
+        callback_free_1(mValue);
+        mValue = 0;
+    }
+  }
+
+  ~FfiValueObjectHandle92() {
+    ReleaseHandleIfSet();
+  }
+};
+
+// Forward declare the free function, which is defined later on in `CallbackInterfaces.cpp`
+extern "C" void callback_free_2(uint64_t uniffiHandle);
+
+// FfiValue class for TestCallbackInterface callback interface handles
+//
+// This works like the `FfiValueInt<uint64_t>`, except it has extra code to
+// cleanup the callback handles.
+class FfiValueObjectHandle93 {
+ private:
+  uint64_t mValue = 0;
+
+ public:
+  FfiValueObjectHandle93() = default;
+  explicit FfiValueObjectHandle93(uint64_t aValue) : mValue(aValue) {}
+
+  void Lower(const dom::OwningUniFFIScaffoldingValue& aValue,
+             ErrorResult& aError) {
+    if (!aValue.IsDouble()) {
+      aError.ThrowTypeError("Bad argument type"_ns);
+      return;
+    }
+    double floatValue = aValue.GetAsDouble();
+
+    uint64_t intValue = static_cast<uint64_t>(floatValue);
+    if (intValue != floatValue) {
+      aError.ThrowTypeError("Not an integer"_ns);
+      return;
+    }
+    ReleaseHandleIfSet();
+    mValue = intValue;
+  }
+
+  void Lift(JSContext* aContext, dom::OwningUniFFIScaffoldingValue* aDest,
+            ErrorResult& aError) {
+    aDest->SetAsDouble() = mValue;
+    mValue = 0;
+  }
+
+  uint64_t IntoRust() {
+    auto handle = mValue;
+    mValue = 0;
+    return handle;
+  }
+
+  static FfiValueObjectHandle93 FromRust(uint64_t aValue) { return FfiValueObjectHandle93(aValue); };
+
+  void ReleaseHandleIfSet() {
+    // A non-zero value indicates that we own a callback handle that was never passed to Rust or
+    // lifted to JS.  Call the free function to decrease the refcount.
+    if (mValue != 0) {
+        callback_free_2(mValue);
+        mValue = 0;
+    }
+  }
+
+  ~FfiValueObjectHandle93() {
+    ReleaseHandleIfSet();
+  }
+};
+
+// Forward declare the free function, which is defined later on in `CallbackInterfaces.cpp`
+extern "C" void callback_free_5(uint64_t uniffiHandle);
+
+// FfiValue class for TestCallbackInterface callback interface handles
+//
+// This works like the `FfiValueInt<uint64_t>`, except it has extra code to
+// cleanup the callback handles.
+class FfiValueObjectHandle110 {
+ private:
+  uint64_t mValue = 0;
+
+ public:
+  FfiValueObjectHandle110() = default;
+  explicit FfiValueObjectHandle110(uint64_t aValue) : mValue(aValue) {}
+
+  void Lower(const dom::OwningUniFFIScaffoldingValue& aValue,
+             ErrorResult& aError) {
+    if (!aValue.IsDouble()) {
+      aError.ThrowTypeError("Bad argument type"_ns);
+      return;
+    }
+    double floatValue = aValue.GetAsDouble();
+
+    uint64_t intValue = static_cast<uint64_t>(floatValue);
+    if (intValue != floatValue) {
+      aError.ThrowTypeError("Not an integer"_ns);
+      return;
+    }
+    ReleaseHandleIfSet();
+    mValue = intValue;
+  }
+
+  void Lift(JSContext* aContext, dom::OwningUniFFIScaffoldingValue* aDest,
+            ErrorResult& aError) {
+    aDest->SetAsDouble() = mValue;
+    mValue = 0;
+  }
+
+  uint64_t IntoRust() {
+    auto handle = mValue;
+    mValue = 0;
+    return handle;
+  }
+
+  static FfiValueObjectHandle110 FromRust(uint64_t aValue) { return FfiValueObjectHandle110(aValue); };
 
   void ReleaseHandleIfSet() {
     // A non-zero value indicates that we own a callback handle that was never passed to Rust or
@@ -1750,249 +1728,7 @@ class FfiValueObjectHandle112 {
     }
   }
 
-  ~FfiValueObjectHandle112() {
-    ReleaseHandleIfSet();
-  }
-};
-
-// Forward declare the free function, which is defined later on in `CallbackInterfaces.cpp`
-extern "C" void callback_free_6(uint64_t uniffiHandle);
-
-// FfiValue class for EventSink callback interface handles
-//
-// This works like the `FfiValueInt<uint64_t>`, except it has extra code to
-// cleanup the callback handles.
-class FfiValueObjectHandle257 {
- private:
-  uint64_t mValue = 0;
-
- public:
-  FfiValueObjectHandle257() = default;
-  explicit FfiValueObjectHandle257(uint64_t aValue) : mValue(aValue) {}
-
-  void Lower(const dom::OwningUniFFIScaffoldingValue& aValue,
-             ErrorResult& aError) {
-    if (!aValue.IsDouble()) {
-      aError.ThrowTypeError("Bad argument type"_ns);
-      return;
-    }
-    double floatValue = aValue.GetAsDouble();
-
-    uint64_t intValue = static_cast<uint64_t>(floatValue);
-    if (intValue != floatValue) {
-      aError.ThrowTypeError("Not an integer"_ns);
-      return;
-    }
-    ReleaseHandleIfSet();
-    mValue = intValue;
-  }
-
-  void Lift(JSContext* aContext, dom::OwningUniFFIScaffoldingValue* aDest,
-            ErrorResult& aError) {
-    aDest->SetAsDouble() = mValue;
-    mValue = 0;
-  }
-
-  uint64_t IntoRust() {
-    auto handle = mValue;
-    mValue = 0;
-    return handle;
-  }
-
-  static FfiValueObjectHandle257 FromRust(uint64_t aValue) { return FfiValueObjectHandle257(aValue); };
-
-  void ReleaseHandleIfSet() {
-    // A non-zero value indicates that we own a callback handle that was never passed to Rust or
-    // lifted to JS.  Call the free function to decrease the refcount.
-    if (mValue != 0) {
-        callback_free_6(mValue);
-        mValue = 0;
-    }
-  }
-
-  ~FfiValueObjectHandle257() {
-    ReleaseHandleIfSet();
-  }
-};
-
-#ifdef MOZ_UNIFFI_FIXTURES
-
-// Forward declare the free function, which is defined later on in `CallbackInterfaces.cpp`
-extern "C" void callback_free_8(uint64_t uniffiHandle);
-
-// FfiValue class for TestAsyncCallbackInterface callback interface handles
-//
-// This works like the `FfiValueInt<uint64_t>`, except it has extra code to
-// cleanup the callback handles.
-class FfiValueObjectHandle292 {
- private:
-  uint64_t mValue = 0;
-
- public:
-  FfiValueObjectHandle292() = default;
-  explicit FfiValueObjectHandle292(uint64_t aValue) : mValue(aValue) {}
-
-  void Lower(const dom::OwningUniFFIScaffoldingValue& aValue,
-             ErrorResult& aError) {
-    if (!aValue.IsDouble()) {
-      aError.ThrowTypeError("Bad argument type"_ns);
-      return;
-    }
-    double floatValue = aValue.GetAsDouble();
-
-    uint64_t intValue = static_cast<uint64_t>(floatValue);
-    if (intValue != floatValue) {
-      aError.ThrowTypeError("Not an integer"_ns);
-      return;
-    }
-    ReleaseHandleIfSet();
-    mValue = intValue;
-  }
-
-  void Lift(JSContext* aContext, dom::OwningUniFFIScaffoldingValue* aDest,
-            ErrorResult& aError) {
-    aDest->SetAsDouble() = mValue;
-    mValue = 0;
-  }
-
-  uint64_t IntoRust() {
-    auto handle = mValue;
-    mValue = 0;
-    return handle;
-  }
-
-  static FfiValueObjectHandle292 FromRust(uint64_t aValue) { return FfiValueObjectHandle292(aValue); };
-
-  void ReleaseHandleIfSet() {
-    // A non-zero value indicates that we own a callback handle that was never passed to Rust or
-    // lifted to JS.  Call the free function to decrease the refcount.
-    if (mValue != 0) {
-        callback_free_8(mValue);
-        mValue = 0;
-    }
-  }
-
-  ~FfiValueObjectHandle292() {
-    ReleaseHandleIfSet();
-  }
-};
-
-// Forward declare the free function, which is defined later on in `CallbackInterfaces.cpp`
-extern "C" void callback_free_9(uint64_t uniffiHandle);
-
-// FfiValue class for TestCallbackInterface callback interface handles
-//
-// This works like the `FfiValueInt<uint64_t>`, except it has extra code to
-// cleanup the callback handles.
-class FfiValueObjectHandle293 {
- private:
-  uint64_t mValue = 0;
-
- public:
-  FfiValueObjectHandle293() = default;
-  explicit FfiValueObjectHandle293(uint64_t aValue) : mValue(aValue) {}
-
-  void Lower(const dom::OwningUniFFIScaffoldingValue& aValue,
-             ErrorResult& aError) {
-    if (!aValue.IsDouble()) {
-      aError.ThrowTypeError("Bad argument type"_ns);
-      return;
-    }
-    double floatValue = aValue.GetAsDouble();
-
-    uint64_t intValue = static_cast<uint64_t>(floatValue);
-    if (intValue != floatValue) {
-      aError.ThrowTypeError("Not an integer"_ns);
-      return;
-    }
-    ReleaseHandleIfSet();
-    mValue = intValue;
-  }
-
-  void Lift(JSContext* aContext, dom::OwningUniFFIScaffoldingValue* aDest,
-            ErrorResult& aError) {
-    aDest->SetAsDouble() = mValue;
-    mValue = 0;
-  }
-
-  uint64_t IntoRust() {
-    auto handle = mValue;
-    mValue = 0;
-    return handle;
-  }
-
-  static FfiValueObjectHandle293 FromRust(uint64_t aValue) { return FfiValueObjectHandle293(aValue); };
-
-  void ReleaseHandleIfSet() {
-    // A non-zero value indicates that we own a callback handle that was never passed to Rust or
-    // lifted to JS.  Call the free function to decrease the refcount.
-    if (mValue != 0) {
-        callback_free_9(mValue);
-        mValue = 0;
-    }
-  }
-
-  ~FfiValueObjectHandle293() {
-    ReleaseHandleIfSet();
-  }
-};
-
-// Forward declare the free function, which is defined later on in `CallbackInterfaces.cpp`
-extern "C" void callback_free_12(uint64_t uniffiHandle);
-
-// FfiValue class for TestCallbackInterface callback interface handles
-//
-// This works like the `FfiValueInt<uint64_t>`, except it has extra code to
-// cleanup the callback handles.
-class FfiValueObjectHandle309 {
- private:
-  uint64_t mValue = 0;
-
- public:
-  FfiValueObjectHandle309() = default;
-  explicit FfiValueObjectHandle309(uint64_t aValue) : mValue(aValue) {}
-
-  void Lower(const dom::OwningUniFFIScaffoldingValue& aValue,
-             ErrorResult& aError) {
-    if (!aValue.IsDouble()) {
-      aError.ThrowTypeError("Bad argument type"_ns);
-      return;
-    }
-    double floatValue = aValue.GetAsDouble();
-
-    uint64_t intValue = static_cast<uint64_t>(floatValue);
-    if (intValue != floatValue) {
-      aError.ThrowTypeError("Not an integer"_ns);
-      return;
-    }
-    ReleaseHandleIfSet();
-    mValue = intValue;
-  }
-
-  void Lift(JSContext* aContext, dom::OwningUniFFIScaffoldingValue* aDest,
-            ErrorResult& aError) {
-    aDest->SetAsDouble() = mValue;
-    mValue = 0;
-  }
-
-  uint64_t IntoRust() {
-    auto handle = mValue;
-    mValue = 0;
-    return handle;
-  }
-
-  static FfiValueObjectHandle309 FromRust(uint64_t aValue) { return FfiValueObjectHandle309(aValue); };
-
-  void ReleaseHandleIfSet() {
-    // A non-zero value indicates that we own a callback handle that was never passed to Rust or
-    // lifted to JS.  Call the free function to decrease the refcount.
-    if (mValue != 0) {
-        callback_free_12(mValue);
-        mValue = 0;
-    }
-  }
-
-  ~FfiValueObjectHandle309() {
+  ~FfiValueObjectHandle110() {
     ReleaseHandleIfSet();
   }
 };
@@ -2003,522 +1739,11 @@ class FfiValueObjectHandle309 {
 
 // Define scaffolding call classes for each combination of return/argument types
 
-class ScaffoldingCallHandler8 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueRustBuffer mColor{};
-  FfiValueInt<int8_t> mNova{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 2) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_func_color_code (expected: 2, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mColor.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mNova.Lower(aArgs[1], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_func_color_code(
-        mColor.IntoRust(),
-        mNova.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler9 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueRustBuffer mName{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 1) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_func_color_from_name (expected: 1, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mName.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_func_color_from_name(
-        mName.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler10 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueRustBuffer mColor{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 1) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_func_color_gecko_l10n_id (expected: 1, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mColor.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_func_color_gecko_l10n_id(
-        mColor.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler11 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueRustBuffer mColor{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 1) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_func_color_name (expected: 1, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mColor.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_func_color_name(
-        mColor.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler12 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_func_container_color_aliases(
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler13 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_func_container_colors(
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler14 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_func_container_icons(
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler15 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueRustBuffer mName{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 1) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_func_icon_from_name (expected: 1, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mName.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_func_icon_from_name(
-        mName.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler16 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueRustBuffer mIcon{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 1) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_func_icon_gecko_l10n_id (expected: 1, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mIcon.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_func_icon_gecko_l10n_id(
-        mIcon.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler17 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueRustBuffer mIcon{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 1) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_func_icon_name (expected: 1, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mIcon.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_func_icon_name(
-        mIcon.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler18 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueRustBuffer mLabel{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 1) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_func_label_gecko_l10n_id (expected: 1, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mLabel.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_func_label_gecko_l10n_id(
-        mLabel.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler19 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueInt<uint32_t> mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueInt<uint32_t>::FromRust(
-      uniffi_fxcontainers_fn_func_latest_version(
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler20 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueInt<uint32_t> mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueInt<uint32_t>::FromRust(
-      uniffi_fxcontainers_fn_func_max_user_context_id(
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler21 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueRustBuffer mSite{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 1) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_func_normalize_site (expected: 1, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mSite.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_func_normalize_site(
-        mSite.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler22 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueRustBuffer mName{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 1) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_func_resolve_color (expected: 1, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mName.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_func_resolve_color(
-        mName.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler28 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler0 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mTargets{};
-  FfiValueObjectHandle257 mSink{};
+  FfiValueObjectHandle68 mSink{};
 
   // MakeRustCall stores the result of the call in these fields
   FfiValueInt<uint32_t> mUniffiReturnValue{};
@@ -2557,7 +1782,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler29 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler1 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueInt<uint32_t> mId{};
@@ -2586,26 +1811,19 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-
-
-
-
-
-
-
-class ScaffoldingCallHandler134 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler2 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
 
   // MakeRustCall stores the result of the call in these fields
-  FfiValueObjectHandle1686 mUniffiReturnValue{};
+  FfiValueObjectHandle162 mUniffiReturnValue{};
 
 public:
   void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
   }
 
   void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueObjectHandle1686::FromRust(
+    mUniffiReturnValue = FfiValueObjectHandle162::FromRust(
       uniffi_filter_adult_fn_constructor_filteradultcomponent_new(
         aOutStatus
       )
@@ -2620,10 +1838,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler135 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler3 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle1686 mUniffiPtr{};
+  FfiValueObjectHandle162 mUniffiPtr{};
   FfiValueRustBuffer mBaseDomainToCheck{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -2663,858 +1881,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler136 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler4 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueRustBuffer mBytes{};
-  FfiValueRustBuffer mDefaultIdentities{};
-  FfiValueObjectHandle112 mCallback{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueObjectHandle1889 mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 3) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_constructor_containersstore_new (expected: 3, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mBytes.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mDefaultIdentities.Lower(aArgs[1], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mCallback.Lower(aArgs[2], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueObjectHandle1889::FromRust(
-      uniffi_fxcontainers_fn_constructor_containersstore_new(
-        mBytes.IntoRust(),
-        mDefaultIdentities.IntoRust(),
-        mCallback.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler137 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle1889 mUniffiPtr{};
-  FfiValueRustBuffer mName{};
-  FfiValueRustBuffer mIcon{};
-  FfiValueRustBuffer mColor{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 4) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_method_containersstore_create (expected: 4, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mUniffiPtr.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mName.Lower(aArgs[1], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mIcon.Lower(aArgs[2], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mColor.Lower(aArgs[3], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_method_containersstore_create(
-        mUniffiPtr.IntoRust(),
-        mName.IntoRust(),
-        mIcon.IntoRust(),
-        mColor.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler138 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle1889 mUniffiPtr{};
-  FfiValueRustBuffer mPolicyId{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 2) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_method_containersstore_create_for_policy (expected: 2, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mUniffiPtr.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mPolicyId.Lower(aArgs[1], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_method_containersstore_create_for_policy(
-        mUniffiPtr.IntoRust(),
-        mPolicyId.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler139 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle1889 mUniffiPtr{};
-  FfiValueRustBuffer mSite{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueInt<uint32_t> mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 2) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_method_containersstore_get_site_association (expected: 2, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mUniffiPtr.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mSite.Lower(aArgs[1], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueInt<uint32_t>::FromRust(
-      uniffi_fxcontainers_fn_method_containersstore_get_site_association(
-        mUniffiPtr.IntoRust(),
-        mSite.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler140 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle1889 mUniffiPtr{};
-  FfiValueRustBuffer mUserContextId{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 2) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_method_containersstore_get_site_associations (expected: 2, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mUniffiPtr.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mUserContextId.Lower(aArgs[1], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_method_containersstore_get_site_associations(
-        mUniffiPtr.IntoRust(),
-        mUserContextId.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler141 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle1889 mUniffiPtr{};
-  FfiValueRustBuffer mUserContextIds{};
-  FfiValueInt<int64_t> mPosition{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueInt<int8_t> mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 3) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_method_containersstore_move_containers (expected: 3, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mUniffiPtr.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mUserContextIds.Lower(aArgs[1], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mPosition.Lower(aArgs[2], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueInt<int8_t>::FromRust(
-      uniffi_fxcontainers_fn_method_containersstore_move_containers(
-        mUniffiPtr.IntoRust(),
-        mUserContextIds.IntoRust(),
-        mPosition.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler142 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle1889 mUniffiPtr{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 1) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_method_containersstore_policy_identities (expected: 1, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mUniffiPtr.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_method_containersstore_policy_identities(
-        mUniffiPtr.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler143 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle1889 mUniffiPtr{};
-  FfiValueRustBuffer mPolicyId{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 2) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_method_containersstore_policy_identity (expected: 2, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mUniffiPtr.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mPolicyId.Lower(aArgs[1], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_method_containersstore_policy_identity(
-        mUniffiPtr.IntoRust(),
-        mPolicyId.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler144 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle1889 mUniffiPtr{};
-  FfiValueRustBuffer mName{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 2) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_method_containersstore_private_identity (expected: 2, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mUniffiPtr.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mName.Lower(aArgs[1], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_method_containersstore_private_identity(
-        mUniffiPtr.IntoRust(),
-        mName.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler145 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle1889 mUniffiPtr{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 1) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_method_containersstore_private_user_context_ids (expected: 1, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mUniffiPtr.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_method_containersstore_private_user_context_ids(
-        mUniffiPtr.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler146 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle1889 mUniffiPtr{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 1) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_method_containersstore_public_identities (expected: 1, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mUniffiPtr.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_method_containersstore_public_identities(
-        mUniffiPtr.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler147 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle1889 mUniffiPtr{};
-  FfiValueInt<uint32_t> mUserContextId{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 2) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_method_containersstore_public_identity_from_id (expected: 2, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mUniffiPtr.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mUserContextId.Lower(aArgs[1], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_method_containersstore_public_identity_from_id(
-        mUniffiPtr.IntoRust(),
-        mUserContextId.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler148 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle1889 mUniffiPtr{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 1) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_method_containersstore_public_user_context_ids (expected: 1, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mUniffiPtr.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_method_containersstore_public_user_context_ids(
-        mUniffiPtr.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler149 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle1889 mUniffiPtr{};
-  FfiValueInt<uint32_t> mUserContextId{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 2) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_method_containersstore_remove (expected: 2, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mUniffiPtr.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mUserContextId.Lower(aArgs[1], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_method_containersstore_remove(
-        mUniffiPtr.IntoRust(),
-        mUserContextId.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler150 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle1889 mUniffiPtr{};
-  FfiValueInt<uint32_t> mUserContextId{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 2) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_method_containersstore_remove_policy_identity (expected: 2, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mUniffiPtr.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mUserContextId.Lower(aArgs[1], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_method_containersstore_remove_policy_identity(
-        mUniffiPtr.IntoRust(),
-        mUserContextId.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler151 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle1889 mUniffiPtr{};
-  FfiValueRustBuffer mSite{};
-
-  // MakeRustCall stores the result of the call in these fields
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 2) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_method_containersstore_remove_site_association (expected: 2, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mUniffiPtr.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mSite.Lower(aArgs[1], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    uniffi_fxcontainers_fn_method_containersstore_remove_site_association(
-      mUniffiPtr.IntoRust(),
-      mSite.IntoRust(),
-      aOutStatus
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-  }
-};
-class ScaffoldingCallHandler152 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle1889 mUniffiPtr{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 1) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_method_containersstore_serialize (expected: 1, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mUniffiPtr.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_method_containersstore_serialize(
-        mUniffiPtr.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler153 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle1889 mUniffiPtr{};
-  FfiValueRustBuffer mSite{};
-  FfiValueInt<uint32_t> mUserContextId{};
-
-  // MakeRustCall stores the result of the call in these fields
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 3) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_method_containersstore_set_site_association (expected: 3, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mUniffiPtr.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mSite.Lower(aArgs[1], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mUserContextId.Lower(aArgs[2], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    uniffi_fxcontainers_fn_method_containersstore_set_site_association(
-      mUniffiPtr.IntoRust(),
-      mSite.IntoRust(),
-      mUserContextId.IntoRust(),
-      aOutStatus
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-  }
-};
-class ScaffoldingCallHandler154 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle1889 mUniffiPtr{};
-
-  // MakeRustCall stores the result of the call in these fields
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 1) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_method_containersstore_unset_callback (expected: 1, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mUniffiPtr.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    uniffi_fxcontainers_fn_method_containersstore_unset_callback(
-      mUniffiPtr.IntoRust(),
-      aOutStatus
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-  }
-};
-class ScaffoldingCallHandler155 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle1889 mUniffiPtr{};
-  FfiValueInt<uint32_t> mUserContextId{};
-  FfiValueRustBuffer mName{};
-  FfiValueRustBuffer mIcon{};
-  FfiValueRustBuffer mColor{};
-
-  // MakeRustCall stores the result of the call in these fields
-  FfiValueRustBuffer mUniffiReturnValue{};
-
-public:
-  void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    if (aArgs.Length() < 5) {
-      aError.ThrowUnknownError(nsPrintfCString("LowerRustArgs: Incorrect argument length for uniffi_fxcontainers_fn_method_containersstore_update (expected: 5, actual: %zu)", aArgs.Length()));
-      return;
-    }
-    mUniffiPtr.Lower(aArgs[0], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mUserContextId.Lower(aArgs[1], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mName.Lower(aArgs[2], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mIcon.Lower(aArgs[3], aError);
-    if (aError.Failed()) {
-      return;
-    }
-    mColor.Lower(aArgs[4], aError);
-    if (aError.Failed()) {
-      return;
-    }
-  }
-
-  void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueRustBuffer::FromRust(
-      uniffi_fxcontainers_fn_method_containersstore_update(
-        mUniffiPtr.IntoRust(),
-        mUserContextId.IntoRust(),
-        mName.IntoRust(),
-        mIcon.IntoRust(),
-        mColor.IntoRust(),
-        aOutStatus
-      )
-    );
-  }
-
-  virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
-    mUniffiReturnValue.Lift(
-      aCx,
-      &aDest.Construct(),
-      aError
-    );
-  }
-};
-class ScaffoldingCallHandler216 : public UniffiSyncCallHandler {
-private:
-  // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle162 mUniffiPtr{};
+  FfiValueObjectHandle32 mUniffiPtr{};
 
   // MakeRustCall stores the result of the call in these fields
   FfiValueRustBuffer mUniffiReturnValue{};
@@ -3548,10 +1918,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler217 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler5 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle162 mUniffiPtr{};
+  FfiValueObjectHandle32 mUniffiPtr{};
   FfiValueRustBuffer mRecord{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -3591,10 +1961,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler218 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler6 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle162 mUniffiPtr{};
+  FfiValueObjectHandle32 mUniffiPtr{};
 
   // MakeRustCall stores the result of the call in these fields
   FfiValueRustBuffer mUniffiReturnValue{};
@@ -3628,10 +1998,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler219 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler7 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle162 mUniffiPtr{};
+  FfiValueObjectHandle32 mUniffiPtr{};
   FfiValueInt<int8_t> mSyncIfEmpty{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -3671,10 +2041,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler220 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler8 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle162 mUniffiPtr{};
+  FfiValueObjectHandle32 mUniffiPtr{};
   FfiValueInt<int8_t> mSyncIfEmpty{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -3714,10 +2084,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler221 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler9 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle162 mUniffiPtr{};
+  FfiValueObjectHandle32 mUniffiPtr{};
 
   // MakeRustCall stores the result of the call in these fields
 
@@ -3743,10 +2113,10 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler222 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler10 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle162 mUniffiPtr{};
+  FfiValueObjectHandle32 mUniffiPtr{};
 
   // MakeRustCall stores the result of the call in these fields
 
@@ -3772,10 +2142,10 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler223 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler11 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle162 mUniffiPtr{};
+  FfiValueObjectHandle32 mUniffiPtr{};
 
   // MakeRustCall stores the result of the call in these fields
 
@@ -3801,14 +2171,14 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler224 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler12 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mStorageDir{};
   FfiValueRustBuffer mConfig{};
 
   // MakeRustCall stores the result of the call in these fields
-  FfiValueObjectHandle144 mUniffiReturnValue{};
+  FfiValueObjectHandle66 mUniffiReturnValue{};
 
 public:
   void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
@@ -3827,7 +2197,7 @@ public:
   }
 
   void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueObjectHandle144::FromRust(
+    mUniffiReturnValue = FfiValueObjectHandle66::FromRust(
       uniffi_remote_settings_fn_constructor_remotesettingsservice_new(
         mStorageDir.IntoRust(),
         mConfig.IntoRust(),
@@ -3844,10 +2214,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler225 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler13 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle144 mUniffiPtr{};
+  FfiValueObjectHandle66 mUniffiPtr{};
 
   // MakeRustCall stores the result of the call in these fields
   FfiValueRustBuffer mUniffiReturnValue{};
@@ -3881,14 +2251,14 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler226 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler14 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle144 mUniffiPtr{};
+  FfiValueObjectHandle66 mUniffiPtr{};
   FfiValueRustBuffer mCollectionName{};
 
   // MakeRustCall stores the result of the call in these fields
-  FfiValueObjectHandle162 mUniffiReturnValue{};
+  FfiValueObjectHandle32 mUniffiReturnValue{};
 
 public:
   void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
@@ -3907,7 +2277,7 @@ public:
   }
 
   void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueObjectHandle162::FromRust(
+    mUniffiReturnValue = FfiValueObjectHandle32::FromRust(
       uniffi_remote_settings_fn_method_remotesettingsservice_make_client(
         mUniffiPtr.IntoRust(),
         mCollectionName.IntoRust(),
@@ -3924,10 +2294,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler227 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler15 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle144 mUniffiPtr{};
+  FfiValueObjectHandle66 mUniffiPtr{};
 
   // MakeRustCall stores the result of the call in these fields
   FfiValueRustBuffer mUniffiReturnValue{};
@@ -3961,10 +2331,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler228 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler16 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle144 mUniffiPtr{};
+  FfiValueObjectHandle66 mUniffiPtr{};
   FfiValueRustBuffer mConfig{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -3996,19 +2366,19 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler229 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler17 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
 
   // MakeRustCall stores the result of the call in these fields
-  FfiValueObjectHandle2899 mUniffiReturnValue{};
+  FfiValueObjectHandle283 mUniffiReturnValue{};
 
 public:
   void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
   }
 
   void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueObjectHandle2899::FromRust(
+    mUniffiReturnValue = FfiValueObjectHandle283::FromRust(
       uniffi_search_fn_constructor_searchengineselector_new(
         aOutStatus
       )
@@ -4023,10 +2393,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler230 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler18 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle2899 mUniffiPtr{};
+  FfiValueObjectHandle283 mUniffiPtr{};
   FfiValueRustBuffer mUserEnvironment{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -4066,10 +2436,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler231 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler19 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle2899 mUniffiPtr{};
+  FfiValueObjectHandle283 mUniffiPtr{};
   FfiValueRustBuffer mUserEnvironment{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -4109,10 +2479,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler232 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler20 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle2899 mUniffiPtr{};
+  FfiValueObjectHandle283 mUniffiPtr{};
   FfiValueRustBuffer mOverrides{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -4144,10 +2514,10 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler233 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler21 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle2899 mUniffiPtr{};
+  FfiValueObjectHandle283 mUniffiPtr{};
   FfiValueRustBuffer mConfiguration{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -4179,10 +2549,10 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler234 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler22 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle2899 mUniffiPtr{};
+  FfiValueObjectHandle283 mUniffiPtr{};
   FfiValueRustBuffer mConfiguration{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -4214,11 +2584,11 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler235 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler23 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle2899 mUniffiPtr{};
-  FfiValueObjectHandle144 mService{};
+  FfiValueObjectHandle283 mUniffiPtr{};
+  FfiValueObjectHandle66 mService{};
   FfiValueInt<int8_t> mApplyEngineOverrides{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -4255,11 +2625,11 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler236 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler24 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle2899 mUniffiPtr{};
-  FfiValueObjectHandle144 mService{};
+  FfiValueObjectHandle283 mUniffiPtr{};
+  FfiValueObjectHandle66 mService{};
 
   // MakeRustCall stores the result of the call in these fields
 
@@ -4290,14 +2660,13 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-
-class ScaffoldingCallHandler301 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler25 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mPath{};
 
   // MakeRustCall stores the result of the call in these fields
-  FfiValueObjectHandle4108 mUniffiReturnValue{};
+  FfiValueObjectHandle421 mUniffiReturnValue{};
 
 public:
   void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
@@ -4312,7 +2681,7 @@ public:
   }
 
   void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueObjectHandle4108::FromRust(
+    mUniffiReturnValue = FfiValueObjectHandle421::FromRust(
       uniffi_webext_storage_fn_constructor_webextstoragestore_new(
         mPath.IntoRust(),
         aOutStatus
@@ -4328,10 +2697,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler303 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler26 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle4108 mUniffiPtr{};
+  FfiValueObjectHandle421 mUniffiPtr{};
   FfiValueRustBuffer mExtId{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -4371,10 +2740,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler304 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler27 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle4108 mUniffiPtr{};
+  FfiValueObjectHandle421 mUniffiPtr{};
 
   // MakeRustCall stores the result of the call in these fields
 
@@ -4400,10 +2769,10 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler305 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler28 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle4108 mUniffiPtr{};
+  FfiValueObjectHandle421 mUniffiPtr{};
   FfiValueRustBuffer mExtId{};
   FfiValueRustBuffer mKeys{};
 
@@ -4449,10 +2818,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler306 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler29 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle4108 mUniffiPtr{};
+  FfiValueObjectHandle421 mUniffiPtr{};
   FfiValueRustBuffer mExtId{};
   FfiValueRustBuffer mKeys{};
 
@@ -4498,10 +2867,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler307 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler30 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle4108 mUniffiPtr{};
+  FfiValueObjectHandle421 mUniffiPtr{};
   FfiValueRustBuffer mExtId{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -4541,10 +2910,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler309 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler31 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle4108 mUniffiPtr{};
+  FfiValueObjectHandle421 mUniffiPtr{};
   FfiValueRustBuffer mExtId{};
   FfiValueRustBuffer mKeys{};
 
@@ -4590,10 +2959,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler310 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler32 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle4108 mUniffiPtr{};
+  FfiValueObjectHandle421 mUniffiPtr{};
   FfiValueRustBuffer mExtId{};
   FfiValueRustBuffer mVal{};
 
@@ -4641,9 +3010,9 @@ public:
 };
 
 #ifdef MOZ_UNIFFI_FIXTURES
-class ScaffoldingCallHandler320 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler34 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler320() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler34() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_f32,
         ffi_uniffi_bindings_tests_rust_future_free_f32
     ) { }
@@ -4682,9 +3051,9 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler321 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler35 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler321() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler35() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_f64,
         ffi_uniffi_bindings_tests_rust_future_free_f64
     ) { }
@@ -4723,9 +3092,9 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler322 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler36 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler322() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler36() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_i16,
         ffi_uniffi_bindings_tests_rust_future_free_i16
     ) { }
@@ -4764,9 +3133,9 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler323 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler37 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler323() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler37() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_i32,
         ffi_uniffi_bindings_tests_rust_future_free_i32
     ) { }
@@ -4805,9 +3174,9 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler324 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler38 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler324() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler38() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_i64,
         ffi_uniffi_bindings_tests_rust_future_free_i64
     ) { }
@@ -4846,9 +3215,9 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler325 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler39 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler325() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler39() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_i8,
         ffi_uniffi_bindings_tests_rust_future_free_i8
     ) { }
@@ -4887,9 +3256,9 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler326 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler40 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler326() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler40() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_rust_buffer,
         ffi_uniffi_bindings_tests_rust_future_free_rust_buffer
     ) { }
@@ -4928,23 +3297,23 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler327 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler41 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler327() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler41() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_u64,
         ffi_uniffi_bindings_tests_rust_future_free_u64
     ) { }
 
 private:
   // Complete stores the result of the call in mUniffiReturnValue
-  FfiValueObjectHandle284 mUniffiReturnValue{};
+  FfiValueObjectHandle83 mUniffiReturnValue{};
 
 protected:
   // Convert a sequence of JS arguments and call the scaffolding function.
   // Always called on the main thread since async Rust calls don't block, they
   // return a future.
   void LowerArgsAndMakeRustCall(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    FfiValueObjectHandle284 mV{};
+    FfiValueObjectHandle83 mV{};
     mV.Lower(aArgs[0], aError);
     if (aError.Failed()) {
       return;
@@ -4956,7 +3325,7 @@ protected:
   }
 
   void CallCompleteFn(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueObjectHandle284::FromRust(
+    mUniffiReturnValue = FfiValueObjectHandle83::FromRust(
       ffi_uniffi_bindings_tests_rust_future_complete_u64(mFutureHandle, aOutStatus));
   }
 
@@ -4969,9 +3338,9 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler328 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler42 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler328() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler42() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_rust_buffer,
         ffi_uniffi_bindings_tests_rust_future_free_rust_buffer
     ) { }
@@ -5010,9 +3379,9 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler329 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler43 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler329() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler43() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_u16,
         ffi_uniffi_bindings_tests_rust_future_free_u16
     ) { }
@@ -5051,9 +3420,9 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler330 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler44 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler330() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler44() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_u32,
         ffi_uniffi_bindings_tests_rust_future_free_u32
     ) { }
@@ -5092,9 +3461,9 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler331 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler45 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler331() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler45() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_u64,
         ffi_uniffi_bindings_tests_rust_future_free_u64
     ) { }
@@ -5133,9 +3502,9 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler332 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler46 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler332() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler46() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_u8,
         ffi_uniffi_bindings_tests_rust_future_free_u8
     ) { }
@@ -5174,9 +3543,9 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler333 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler47 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler333() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler47() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_rust_buffer,
         ffi_uniffi_bindings_tests_rust_future_free_rust_buffer
     ) { }
@@ -5215,9 +3584,9 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler334 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler48 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler334() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler48() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_void,
         ffi_uniffi_bindings_tests_rust_future_free_void
     ) { }
@@ -5243,13 +3612,13 @@ public:
   void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler335 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler49 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle286 mInt{};
+  FfiValueObjectHandle86 mInt{};
 
   // MakeRustCall stores the result of the call in these fields
-  FfiValueObjectHandle286 mUniffiReturnValue{};
+  FfiValueObjectHandle86 mUniffiReturnValue{};
 
 public:
   void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
@@ -5264,7 +3633,7 @@ public:
   }
 
   void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueObjectHandle286::FromRust(
+    mUniffiReturnValue = FfiValueObjectHandle86::FromRust(
       uniffi_uniffi_bindings_tests_fn_func_clone_interface(
         mInt.IntoRust(),
         aOutStatus
@@ -5280,13 +3649,13 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler336 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler50 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueInt<uint32_t> mValue{};
 
   // MakeRustCall stores the result of the call in these fields
-  FfiValueObjectHandle287 mUniffiReturnValue{};
+  FfiValueObjectHandle87 mUniffiReturnValue{};
 
 public:
   void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
@@ -5301,7 +3670,7 @@ public:
   }
 
   void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueObjectHandle287::FromRust(
+    mUniffiReturnValue = FfiValueObjectHandle87::FromRust(
       uniffi_uniffi_bindings_tests_fn_func_create_async_test_trait_interface(
         mValue.IntoRust(),
         aOutStatus
@@ -5317,13 +3686,13 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler337 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler51 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueInt<uint32_t> mValue{};
 
   // MakeRustCall stores the result of the call in these fields
-  FfiValueObjectHandle288 mUniffiReturnValue{};
+  FfiValueObjectHandle88 mUniffiReturnValue{};
 
 public:
   void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
@@ -5338,7 +3707,7 @@ public:
   }
 
   void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueObjectHandle288::FromRust(
+    mUniffiReturnValue = FfiValueObjectHandle88::FromRust(
       uniffi_uniffi_bindings_tests_fn_func_create_test_trait_interface(
         mValue.IntoRust(),
         aOutStatus
@@ -5354,7 +3723,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler338 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler52 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mArg{};
@@ -5391,7 +3760,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler339 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler53 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueInt<uint32_t> mInput{};
@@ -5420,7 +3789,7 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler340 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler54 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueInt<uint32_t> mInput{};
@@ -5449,7 +3818,7 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler341 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler55 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mTheArgument{};
@@ -5486,7 +3855,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler342 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler56 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
 
@@ -5513,9 +3882,9 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler343 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler57 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler343() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler57() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_u32,
         ffi_uniffi_bindings_tests_rust_future_free_u32
     ) { }
@@ -5529,7 +3898,7 @@ protected:
   // Always called on the main thread since async Rust calls don't block, they
   // return a future.
   void LowerArgsAndMakeRustCall(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    FfiValueObjectHandle287 mInt{};
+    FfiValueObjectHandle87 mInt{};
     mInt.Lower(aArgs[0], aError);
     if (aError.Failed()) {
       return;
@@ -5554,9 +3923,9 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler344 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler58 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler344() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler58() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_void,
         ffi_uniffi_bindings_tests_rust_future_free_void
     ) { }
@@ -5569,7 +3938,7 @@ protected:
   // Always called on the main thread since async Rust calls don't block, they
   // return a future.
   void LowerArgsAndMakeRustCall(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    FfiValueObjectHandle287 mInt{};
+    FfiValueObjectHandle87 mInt{};
     mInt.Lower(aArgs[0], aError);
     if (aError.Failed()) {
       return;
@@ -5588,9 +3957,9 @@ public:
   void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler345 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler59 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler345() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler59() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_void,
         ffi_uniffi_bindings_tests_rust_future_free_void
     ) { }
@@ -5603,7 +3972,7 @@ protected:
   // Always called on the main thread since async Rust calls don't block, they
   // return a future.
   void LowerArgsAndMakeRustCall(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    FfiValueObjectHandle287 mInt{};
+    FfiValueObjectHandle87 mInt{};
     mInt.Lower(aArgs[0], aError);
     if (aError.Failed()) {
       return;
@@ -5628,9 +3997,9 @@ public:
   void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler346 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler60 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler346() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler60() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_rust_buffer,
         ffi_uniffi_bindings_tests_rust_future_free_rust_buffer
     ) { }
@@ -5644,7 +4013,7 @@ protected:
   // Always called on the main thread since async Rust calls don't block, they
   // return a future.
   void LowerArgsAndMakeRustCall(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    FfiValueObjectHandle287 mInt{};
+    FfiValueObjectHandle87 mInt{};
     mInt.Lower(aArgs[0], aError);
     if (aError.Failed()) {
       return;
@@ -5675,9 +4044,9 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler347 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler61 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler347() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler61() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_u32,
         ffi_uniffi_bindings_tests_rust_future_free_u32
     ) { }
@@ -5691,7 +4060,7 @@ protected:
   // Always called on the main thread since async Rust calls don't block, they
   // return a future.
   void LowerArgsAndMakeRustCall(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    FfiValueObjectHandle292 mCbi{};
+    FfiValueObjectHandle92 mCbi{};
     mCbi.Lower(aArgs[0], aError);
     if (aError.Failed()) {
       return;
@@ -5716,9 +4085,9 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler348 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler62 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler348() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler62() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_void,
         ffi_uniffi_bindings_tests_rust_future_free_void
     ) { }
@@ -5731,7 +4100,7 @@ protected:
   // Always called on the main thread since async Rust calls don't block, they
   // return a future.
   void LowerArgsAndMakeRustCall(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    FfiValueObjectHandle292 mCbi{};
+    FfiValueObjectHandle92 mCbi{};
     mCbi.Lower(aArgs[0], aError);
     if (aError.Failed()) {
       return;
@@ -5750,9 +4119,9 @@ public:
   void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler349 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler63 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler349() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler63() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_void,
         ffi_uniffi_bindings_tests_rust_future_free_void
     ) { }
@@ -5765,7 +4134,7 @@ protected:
   // Always called on the main thread since async Rust calls don't block, they
   // return a future.
   void LowerArgsAndMakeRustCall(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    FfiValueObjectHandle292 mCbi{};
+    FfiValueObjectHandle92 mCbi{};
     mCbi.Lower(aArgs[0], aError);
     if (aError.Failed()) {
       return;
@@ -5790,9 +4159,9 @@ public:
   void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler350 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler64 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler350() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler64() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_rust_buffer,
         ffi_uniffi_bindings_tests_rust_future_free_rust_buffer
     ) { }
@@ -5806,7 +4175,7 @@ protected:
   // Always called on the main thread since async Rust calls don't block, they
   // return a future.
   void LowerArgsAndMakeRustCall(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    FfiValueObjectHandle292 mCbi{};
+    FfiValueObjectHandle92 mCbi{};
     mCbi.Lower(aArgs[0], aError);
     if (aError.Failed()) {
       return;
@@ -5837,10 +4206,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler351 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler65 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle293 mCbi{};
+  FfiValueObjectHandle93 mCbi{};
 
   // MakeRustCall stores the result of the call in these fields
   FfiValueInt<uint32_t> mUniffiReturnValue{};
@@ -5874,10 +4243,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler352 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler66 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle293 mCbi{};
+  FfiValueObjectHandle93 mCbi{};
 
   // MakeRustCall stores the result of the call in these fields
 
@@ -5903,10 +4272,10 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler353 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler67 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle293 mCbi{};
+  FfiValueObjectHandle93 mCbi{};
   FfiValueInt<uint32_t> mValue{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -5938,10 +4307,10 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler354 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler68 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle293 mCbi{};
+  FfiValueObjectHandle93 mCbi{};
   FfiValueRustBuffer mNumbers{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -5981,10 +4350,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler355 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler69 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle288 mInt{};
+  FfiValueObjectHandle88 mInt{};
 
   // MakeRustCall stores the result of the call in these fields
   FfiValueInt<uint32_t> mUniffiReturnValue{};
@@ -6018,10 +4387,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler356 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler70 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle288 mInt{};
+  FfiValueObjectHandle88 mInt{};
 
   // MakeRustCall stores the result of the call in these fields
 
@@ -6047,10 +4416,10 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler357 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler71 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle288 mInt{};
+  FfiValueObjectHandle88 mInt{};
   FfiValueInt<uint32_t> mValue{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -6082,10 +4451,10 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler358 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler72 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle288 mInt{};
+  FfiValueObjectHandle88 mInt{};
   FfiValueRustBuffer mNumbers{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -6125,13 +4494,13 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler359 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler73 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle287 mInt{};
+  FfiValueObjectHandle87 mInt{};
 
   // MakeRustCall stores the result of the call in these fields
-  FfiValueObjectHandle287 mUniffiReturnValue{};
+  FfiValueObjectHandle87 mUniffiReturnValue{};
 
 public:
   void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
@@ -6146,7 +4515,7 @@ public:
   }
 
   void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueObjectHandle287::FromRust(
+    mUniffiReturnValue = FfiValueObjectHandle87::FromRust(
       uniffi_uniffi_bindings_tests_fn_func_roundtrip_async_test_trait_interface(
         mInt.IntoRust(),
         aOutStatus
@@ -6162,7 +4531,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler360 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler74 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mIntList{};
@@ -6199,7 +4568,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler361 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler75 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueInt<int8_t> mA{};
@@ -6236,7 +4605,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler362 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler76 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mA{};
@@ -6273,7 +4642,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler363 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler77 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mEn{};
@@ -6310,7 +4679,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler364 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler78 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mRec{};
@@ -6347,7 +4716,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler365 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler79 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueInt<uint64_t> mHandle{};
@@ -6384,7 +4753,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler366 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler80 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mEn{};
@@ -6421,7 +4790,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler367 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler81 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mEn{};
@@ -6458,7 +4827,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler368 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler82 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueFloat<float> mA{};
@@ -6495,7 +4864,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler369 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler83 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueFloat<double> mA{};
@@ -6532,7 +4901,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler370 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler84 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mA{};
@@ -6569,7 +4938,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler371 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler85 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueInt<int16_t> mA{};
@@ -6606,7 +4975,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler372 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler86 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueInt<int32_t> mA{};
@@ -6643,7 +5012,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler373 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler87 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueInt<int64_t> mA{};
@@ -6680,7 +5049,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler374 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler88 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueInt<int8_t> mA{};
@@ -6717,7 +5086,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler375 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler89 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mA{};
@@ -6754,7 +5123,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler376 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler90 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mRec{};
@@ -6791,7 +5160,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler377 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler91 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mA{};
@@ -6828,13 +5197,13 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler378 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler92 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle288 mInt{};
+  FfiValueObjectHandle88 mInt{};
 
   // MakeRustCall stores the result of the call in these fields
-  FfiValueObjectHandle288 mUniffiReturnValue{};
+  FfiValueObjectHandle88 mUniffiReturnValue{};
 
 public:
   void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
@@ -6849,7 +5218,7 @@ public:
   }
 
   void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueObjectHandle288::FromRust(
+    mUniffiReturnValue = FfiValueObjectHandle88::FromRust(
       uniffi_uniffi_bindings_tests_fn_func_roundtrip_test_trait_interface(
         mInt.IntoRust(),
         aOutStatus
@@ -6865,7 +5234,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler379 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler93 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mIntList{};
@@ -6902,7 +5271,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler380 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler94 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueInt<int64_t> mTime{};
@@ -6939,7 +5308,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler381 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler95 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueFloat<double> mTime{};
@@ -6976,7 +5345,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler382 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler96 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueFloat<float> mTime{};
@@ -7013,7 +5382,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler383 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler97 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueInt<uint16_t> mA{};
@@ -7050,7 +5419,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler384 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler98 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueInt<uint32_t> mA{};
@@ -7087,7 +5456,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler385 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler99 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueInt<uint64_t> mA{};
@@ -7124,7 +5493,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler386 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler100 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueInt<uint8_t> mA{};
@@ -7161,7 +5530,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler387 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler101 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mUrl{};
@@ -7198,7 +5567,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler388 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler102 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mA{};
@@ -7235,7 +5604,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler389 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler103 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueInt<uint8_t> mA{};
@@ -7332,7 +5701,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler390 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler104 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mInterfaces{};
@@ -7369,7 +5738,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler391 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler105 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
 
@@ -7388,10 +5757,10 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler392 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler106 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle309 mCb{};
+  FfiValueObjectHandle110 mCb{};
 
   // MakeRustCall stores the result of the call in these fields
   FfiValueRustBuffer mUniffiReturnValue{};
@@ -7425,7 +5794,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler393 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler107 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueInt<uint64_t> mCustom{};
@@ -7462,7 +5831,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler394 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler108 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mEn{};
@@ -7499,13 +5868,13 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler395 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler109 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle286 mInt{};
+  FfiValueObjectHandle86 mInt{};
 
   // MakeRustCall stores the result of the call in these fields
-  FfiValueObjectHandle286 mUniffiReturnValue{};
+  FfiValueObjectHandle86 mUniffiReturnValue{};
 
 public:
   void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
@@ -7520,7 +5889,7 @@ public:
   }
 
   void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueObjectHandle286::FromRust(
+    mUniffiReturnValue = FfiValueObjectHandle86::FromRust(
       uniffi_uniffi_bindings_tests_external_types_fn_func_roundtrip_ext_interface(
         mInt.IntoRust(),
         aOutStatus
@@ -7536,7 +5905,7 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler396 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler110 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mRec{};
@@ -7573,13 +5942,13 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler397 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler111 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueRustBuffer mName{};
 
   // MakeRustCall stores the result of the call in these fields
-  FfiValueObjectHandle284 mUniffiReturnValue{};
+  FfiValueObjectHandle83 mUniffiReturnValue{};
 
 public:
   void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
@@ -7594,7 +5963,7 @@ public:
   }
 
   void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueObjectHandle284::FromRust(
+    mUniffiReturnValue = FfiValueObjectHandle83::FromRust(
       uniffi_uniffi_bindings_tests_fn_constructor_asyncinterface_new(
         mName.IntoRust(),
         aOutStatus
@@ -7610,9 +5979,9 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler398 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler112 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler398() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler112() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_rust_buffer,
         ffi_uniffi_bindings_tests_rust_future_free_rust_buffer
     ) { }
@@ -7626,7 +5995,7 @@ protected:
   // Always called on the main thread since async Rust calls don't block, they
   // return a future.
   void LowerArgsAndMakeRustCall(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    FfiValueObjectHandle284 mUniffiPtr{};
+    FfiValueObjectHandle83 mUniffiPtr{};
     mUniffiPtr.Lower(aArgs[0], aError);
     if (aError.Failed()) {
       return;
@@ -7651,9 +6020,9 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler399 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler113 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler399() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler113() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_void,
         ffi_uniffi_bindings_tests_rust_future_free_void
     ) { }
@@ -7666,7 +6035,7 @@ protected:
   // Always called on the main thread since async Rust calls don't block, they
   // return a future.
   void LowerArgsAndMakeRustCall(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    FfiValueObjectHandle287 mUniffiPtr{};
+    FfiValueObjectHandle87 mUniffiPtr{};
     mUniffiPtr.Lower(aArgs[0], aError);
     if (aError.Failed()) {
       return;
@@ -7685,9 +6054,9 @@ public:
   void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler400 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler114 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler400() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler114() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_u32,
         ffi_uniffi_bindings_tests_rust_future_free_u32
     ) { }
@@ -7701,7 +6070,7 @@ protected:
   // Always called on the main thread since async Rust calls don't block, they
   // return a future.
   void LowerArgsAndMakeRustCall(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    FfiValueObjectHandle287 mUniffiPtr{};
+    FfiValueObjectHandle87 mUniffiPtr{};
     mUniffiPtr.Lower(aArgs[0], aError);
     if (aError.Failed()) {
       return;
@@ -7726,9 +6095,9 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler401 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler115 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler401() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler115() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_void,
         ffi_uniffi_bindings_tests_rust_future_free_void
     ) { }
@@ -7741,7 +6110,7 @@ protected:
   // Always called on the main thread since async Rust calls don't block, they
   // return a future.
   void LowerArgsAndMakeRustCall(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    FfiValueObjectHandle287 mUniffiPtr{};
+    FfiValueObjectHandle87 mUniffiPtr{};
     mUniffiPtr.Lower(aArgs[0], aError);
     if (aError.Failed()) {
       return;
@@ -7766,9 +6135,9 @@ public:
   void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler402 : public UniffiAsyncCallHandler {
+class ScaffoldingCallHandler116 : public UniffiAsyncCallHandler {
 public:
-  ScaffoldingCallHandler402() : UniffiAsyncCallHandler(
+  ScaffoldingCallHandler116() : UniffiAsyncCallHandler(
         ffi_uniffi_bindings_tests_rust_future_poll_rust_buffer,
         ffi_uniffi_bindings_tests_rust_future_free_rust_buffer
     ) { }
@@ -7782,7 +6151,7 @@ protected:
   // Always called on the main thread since async Rust calls don't block, they
   // return a future.
   void LowerArgsAndMakeRustCall(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
-    FfiValueObjectHandle287 mUniffiPtr{};
+    FfiValueObjectHandle87 mUniffiPtr{};
     mUniffiPtr.Lower(aArgs[0], aError);
     if (aError.Failed()) {
       return;
@@ -7813,19 +6182,19 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler403 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler117 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
 
   // MakeRustCall stores the result of the call in these fields
-  FfiValueObjectHandle4308 mUniffiReturnValue{};
+  FfiValueObjectHandle485 mUniffiReturnValue{};
 
 public:
   void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
   }
 
   void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueObjectHandle4308::FromRust(
+    mUniffiReturnValue = FfiValueObjectHandle485::FromRust(
       uniffi_uniffi_bindings_tests_fn_constructor_complexmethods_new(
         aOutStatus
       )
@@ -7840,10 +6209,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler404 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler118 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle4308 mUniffiPtr{};
+  FfiValueObjectHandle485 mUniffiPtr{};
   FfiValueRustBuffer mArg{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -7883,10 +6252,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler405 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler119 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle4308 mUniffiPtr{};
+  FfiValueObjectHandle485 mUniffiPtr{};
   FfiValueRustBuffer mTheArgument{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -7926,13 +6295,13 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler406 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler120 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
   FfiValueInt<uint32_t> mValue{};
 
   // MakeRustCall stores the result of the call in these fields
-  FfiValueObjectHandle286 mUniffiReturnValue{};
+  FfiValueObjectHandle86 mUniffiReturnValue{};
 
 public:
   void LowerRustArgs(const dom::Sequence<dom::OwningUniFFIScaffoldingValue>& aArgs, ErrorResult& aError) override {
@@ -7947,7 +6316,7 @@ public:
   }
 
   void MakeRustCall(RustCallStatus* aOutStatus) override {
-    mUniffiReturnValue = FfiValueObjectHandle286::FromRust(
+    mUniffiReturnValue = FfiValueObjectHandle86::FromRust(
       uniffi_uniffi_bindings_tests_fn_constructor_testinterface_new(
         mValue.IntoRust(),
         aOutStatus
@@ -7963,10 +6332,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler407 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler121 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle286 mUniffiPtr{};
+  FfiValueObjectHandle86 mUniffiPtr{};
 
   // MakeRustCall stores the result of the call in these fields
   FfiValueInt<uint32_t> mUniffiReturnValue{};
@@ -8000,10 +6369,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler408 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler122 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle286 mUniffiPtr{};
+  FfiValueObjectHandle86 mUniffiPtr{};
 
   // MakeRustCall stores the result of the call in these fields
   FfiValueInt<uint32_t> mUniffiReturnValue{};
@@ -8037,10 +6406,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler409 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler123 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle288 mUniffiPtr{};
+  FfiValueObjectHandle88 mUniffiPtr{};
 
   // MakeRustCall stores the result of the call in these fields
 
@@ -8066,10 +6435,10 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler410 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler124 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle288 mUniffiPtr{};
+  FfiValueObjectHandle88 mUniffiPtr{};
 
   // MakeRustCall stores the result of the call in these fields
   FfiValueInt<uint32_t> mUniffiReturnValue{};
@@ -8103,10 +6472,10 @@ public:
     );
   }
 };
-class ScaffoldingCallHandler411 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler125 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle288 mUniffiPtr{};
+  FfiValueObjectHandle88 mUniffiPtr{};
   FfiValueInt<uint32_t> mValue{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -8138,10 +6507,10 @@ public:
   virtual void LiftSuccessfulCallResult(JSContext* aCx, dom::Optional<dom::OwningUniFFIScaffoldingValue>& aDest, ErrorResult& aError) override {
   }
 };
-class ScaffoldingCallHandler412 : public UniffiSyncCallHandler {
+class ScaffoldingCallHandler126 : public UniffiSyncCallHandler {
 private:
   // LowerRustArgs stores the resulting arguments in these fields
-  FfiValueObjectHandle288 mUniffiPtr{};
+  FfiValueObjectHandle88 mUniffiPtr{};
   FfiValueRustBuffer mNumbers{};
 
   // MakeRustCall stores the result of the call in these fields
@@ -8186,6 +6555,30 @@ public:
 UniquePtr<UniffiSyncCallHandler> GetSyncCallHandler(uint64_t aId) {
   switch (aId) {
 
+    case 0: {
+      return std::make_unique<ScaffoldingCallHandler0>();
+    }
+    case 1: {
+      return std::make_unique<ScaffoldingCallHandler1>();
+    }
+    case 2: {
+      return std::make_unique<ScaffoldingCallHandler2>();
+    }
+    case 3: {
+      return std::make_unique<ScaffoldingCallHandler3>();
+    }
+    case 4: {
+      return std::make_unique<ScaffoldingCallHandler4>();
+    }
+    case 5: {
+      return std::make_unique<ScaffoldingCallHandler5>();
+    }
+    case 6: {
+      return std::make_unique<ScaffoldingCallHandler6>();
+    }
+    case 7: {
+      return std::make_unique<ScaffoldingCallHandler7>();
+    }
     case 8: {
       return std::make_unique<ScaffoldingCallHandler8>();
     }
@@ -8231,367 +6624,232 @@ UniquePtr<UniffiSyncCallHandler> GetSyncCallHandler(uint64_t aId) {
     case 22: {
       return std::make_unique<ScaffoldingCallHandler22>();
     }
+    case 23: {
+      return std::make_unique<ScaffoldingCallHandler23>();
+    }
+    case 24: {
+      return std::make_unique<ScaffoldingCallHandler24>();
+    }
+    case 25: {
+      return std::make_unique<ScaffoldingCallHandler25>();
+    }
+    case 26: {
+      return std::make_unique<ScaffoldingCallHandler26>();
+    }
+    case 27: {
+      return std::make_unique<ScaffoldingCallHandler27>();
+    }
     case 28: {
       return std::make_unique<ScaffoldingCallHandler28>();
     }
     case 29: {
       return std::make_unique<ScaffoldingCallHandler29>();
     }
-
-
-
-
-
-
-    case 134: {
-      return std::make_unique<ScaffoldingCallHandler134>();
+    case 30: {
+      return std::make_unique<ScaffoldingCallHandler30>();
     }
-    case 135: {
-      return std::make_unique<ScaffoldingCallHandler135>();
+    case 31: {
+      return std::make_unique<ScaffoldingCallHandler31>();
     }
-    case 136: {
-      return std::make_unique<ScaffoldingCallHandler136>();
-    }
-    case 137: {
-      return std::make_unique<ScaffoldingCallHandler137>();
-    }
-    case 138: {
-      return std::make_unique<ScaffoldingCallHandler138>();
-    }
-    case 139: {
-      return std::make_unique<ScaffoldingCallHandler139>();
-    }
-    case 140: {
-      return std::make_unique<ScaffoldingCallHandler140>();
-    }
-    case 141: {
-      return std::make_unique<ScaffoldingCallHandler141>();
-    }
-    case 142: {
-      return std::make_unique<ScaffoldingCallHandler142>();
-    }
-    case 143: {
-      return std::make_unique<ScaffoldingCallHandler143>();
-    }
-    case 144: {
-      return std::make_unique<ScaffoldingCallHandler144>();
-    }
-    case 145: {
-      return std::make_unique<ScaffoldingCallHandler145>();
-    }
-    case 146: {
-      return std::make_unique<ScaffoldingCallHandler146>();
-    }
-    case 147: {
-      return std::make_unique<ScaffoldingCallHandler147>();
-    }
-    case 148: {
-      return std::make_unique<ScaffoldingCallHandler148>();
-    }
-    case 149: {
-      return std::make_unique<ScaffoldingCallHandler149>();
-    }
-    case 150: {
-      return std::make_unique<ScaffoldingCallHandler150>();
-    }
-    case 151: {
-      return std::make_unique<ScaffoldingCallHandler151>();
-    }
-    case 152: {
-      return std::make_unique<ScaffoldingCallHandler152>();
-    }
-    case 153: {
-      return std::make_unique<ScaffoldingCallHandler153>();
-    }
-    case 154: {
-      return std::make_unique<ScaffoldingCallHandler154>();
-    }
-    case 155: {
-      return std::make_unique<ScaffoldingCallHandler155>();
-    }
-    case 216: {
-      return std::make_unique<ScaffoldingCallHandler216>();
-    }
-    case 217: {
-      return std::make_unique<ScaffoldingCallHandler217>();
-    }
-    case 218: {
-      return std::make_unique<ScaffoldingCallHandler218>();
-    }
-    case 219: {
-      return std::make_unique<ScaffoldingCallHandler219>();
-    }
-    case 220: {
-      return std::make_unique<ScaffoldingCallHandler220>();
-    }
-    case 221: {
-      return std::make_unique<ScaffoldingCallHandler221>();
-    }
-    case 222: {
-      return std::make_unique<ScaffoldingCallHandler222>();
-    }
-    case 223: {
-      return std::make_unique<ScaffoldingCallHandler223>();
-    }
-    case 224: {
-      return std::make_unique<ScaffoldingCallHandler224>();
-    }
-    case 225: {
-      return std::make_unique<ScaffoldingCallHandler225>();
-    }
-    case 226: {
-      return std::make_unique<ScaffoldingCallHandler226>();
-    }
-    case 227: {
-      return std::make_unique<ScaffoldingCallHandler227>();
-    }
-    case 228: {
-      return std::make_unique<ScaffoldingCallHandler228>();
-    }
-    case 229: {
-      return std::make_unique<ScaffoldingCallHandler229>();
-    }
-    case 230: {
-      return std::make_unique<ScaffoldingCallHandler230>();
-    }
-    case 231: {
-      return std::make_unique<ScaffoldingCallHandler231>();
-    }
-    case 232: {
-      return std::make_unique<ScaffoldingCallHandler232>();
-    }
-    case 233: {
-      return std::make_unique<ScaffoldingCallHandler233>();
-    }
-    case 234: {
-      return std::make_unique<ScaffoldingCallHandler234>();
-    }
-    case 235: {
-      return std::make_unique<ScaffoldingCallHandler235>();
-    }
-    case 236: {
-      return std::make_unique<ScaffoldingCallHandler236>();
-    }
-    case 301: {
-      return std::make_unique<ScaffoldingCallHandler301>();
-    }
-    case 303: {
-      return std::make_unique<ScaffoldingCallHandler303>();
-    }
-    case 304: {
-      return std::make_unique<ScaffoldingCallHandler304>();
-    }
-    case 305: {
-      return std::make_unique<ScaffoldingCallHandler305>();
-    }
-    case 306: {
-      return std::make_unique<ScaffoldingCallHandler306>();
-    }
-    case 307: {
-      return std::make_unique<ScaffoldingCallHandler307>();
-    }
-    case 309: {
-      return std::make_unique<ScaffoldingCallHandler309>();
-    }
-    case 310: {
-      return std::make_unique<ScaffoldingCallHandler310>();
+    case 32: {
+      return std::make_unique<ScaffoldingCallHandler32>();
     }
 
 #ifdef MOZ_UNIFFI_FIXTURES
-    case 335: {
-      return std::make_unique<ScaffoldingCallHandler335>();
+    case 49: {
+      return std::make_unique<ScaffoldingCallHandler49>();
     }
-    case 336: {
-      return std::make_unique<ScaffoldingCallHandler336>();
+    case 50: {
+      return std::make_unique<ScaffoldingCallHandler50>();
     }
-    case 337: {
-      return std::make_unique<ScaffoldingCallHandler337>();
+    case 51: {
+      return std::make_unique<ScaffoldingCallHandler51>();
     }
-    case 338: {
-      return std::make_unique<ScaffoldingCallHandler338>();
+    case 52: {
+      return std::make_unique<ScaffoldingCallHandler52>();
     }
-    case 339: {
-      return std::make_unique<ScaffoldingCallHandler339>();
+    case 53: {
+      return std::make_unique<ScaffoldingCallHandler53>();
     }
-    case 340: {
-      return std::make_unique<ScaffoldingCallHandler340>();
+    case 54: {
+      return std::make_unique<ScaffoldingCallHandler54>();
     }
-    case 341: {
-      return std::make_unique<ScaffoldingCallHandler341>();
+    case 55: {
+      return std::make_unique<ScaffoldingCallHandler55>();
     }
-    case 342: {
-      return std::make_unique<ScaffoldingCallHandler342>();
+    case 56: {
+      return std::make_unique<ScaffoldingCallHandler56>();
     }
-    case 351: {
-      return std::make_unique<ScaffoldingCallHandler351>();
+    case 65: {
+      return std::make_unique<ScaffoldingCallHandler65>();
     }
-    case 352: {
-      return std::make_unique<ScaffoldingCallHandler352>();
+    case 66: {
+      return std::make_unique<ScaffoldingCallHandler66>();
     }
-    case 353: {
-      return std::make_unique<ScaffoldingCallHandler353>();
+    case 67: {
+      return std::make_unique<ScaffoldingCallHandler67>();
     }
-    case 354: {
-      return std::make_unique<ScaffoldingCallHandler354>();
+    case 68: {
+      return std::make_unique<ScaffoldingCallHandler68>();
     }
-    case 355: {
-      return std::make_unique<ScaffoldingCallHandler355>();
+    case 69: {
+      return std::make_unique<ScaffoldingCallHandler69>();
     }
-    case 356: {
-      return std::make_unique<ScaffoldingCallHandler356>();
+    case 70: {
+      return std::make_unique<ScaffoldingCallHandler70>();
     }
-    case 357: {
-      return std::make_unique<ScaffoldingCallHandler357>();
+    case 71: {
+      return std::make_unique<ScaffoldingCallHandler71>();
     }
-    case 358: {
-      return std::make_unique<ScaffoldingCallHandler358>();
+    case 72: {
+      return std::make_unique<ScaffoldingCallHandler72>();
     }
-    case 359: {
-      return std::make_unique<ScaffoldingCallHandler359>();
+    case 73: {
+      return std::make_unique<ScaffoldingCallHandler73>();
     }
-    case 360: {
-      return std::make_unique<ScaffoldingCallHandler360>();
+    case 74: {
+      return std::make_unique<ScaffoldingCallHandler74>();
     }
-    case 361: {
-      return std::make_unique<ScaffoldingCallHandler361>();
+    case 75: {
+      return std::make_unique<ScaffoldingCallHandler75>();
     }
-    case 362: {
-      return std::make_unique<ScaffoldingCallHandler362>();
+    case 76: {
+      return std::make_unique<ScaffoldingCallHandler76>();
     }
-    case 363: {
-      return std::make_unique<ScaffoldingCallHandler363>();
+    case 77: {
+      return std::make_unique<ScaffoldingCallHandler77>();
     }
-    case 364: {
-      return std::make_unique<ScaffoldingCallHandler364>();
+    case 78: {
+      return std::make_unique<ScaffoldingCallHandler78>();
     }
-    case 365: {
-      return std::make_unique<ScaffoldingCallHandler365>();
+    case 79: {
+      return std::make_unique<ScaffoldingCallHandler79>();
     }
-    case 366: {
-      return std::make_unique<ScaffoldingCallHandler366>();
+    case 80: {
+      return std::make_unique<ScaffoldingCallHandler80>();
     }
-    case 367: {
-      return std::make_unique<ScaffoldingCallHandler367>();
+    case 81: {
+      return std::make_unique<ScaffoldingCallHandler81>();
     }
-    case 368: {
-      return std::make_unique<ScaffoldingCallHandler368>();
+    case 82: {
+      return std::make_unique<ScaffoldingCallHandler82>();
     }
-    case 369: {
-      return std::make_unique<ScaffoldingCallHandler369>();
+    case 83: {
+      return std::make_unique<ScaffoldingCallHandler83>();
     }
-    case 370: {
-      return std::make_unique<ScaffoldingCallHandler370>();
+    case 84: {
+      return std::make_unique<ScaffoldingCallHandler84>();
     }
-    case 371: {
-      return std::make_unique<ScaffoldingCallHandler371>();
+    case 85: {
+      return std::make_unique<ScaffoldingCallHandler85>();
     }
-    case 372: {
-      return std::make_unique<ScaffoldingCallHandler372>();
+    case 86: {
+      return std::make_unique<ScaffoldingCallHandler86>();
     }
-    case 373: {
-      return std::make_unique<ScaffoldingCallHandler373>();
+    case 87: {
+      return std::make_unique<ScaffoldingCallHandler87>();
     }
-    case 374: {
-      return std::make_unique<ScaffoldingCallHandler374>();
+    case 88: {
+      return std::make_unique<ScaffoldingCallHandler88>();
     }
-    case 375: {
-      return std::make_unique<ScaffoldingCallHandler375>();
+    case 89: {
+      return std::make_unique<ScaffoldingCallHandler89>();
     }
-    case 376: {
-      return std::make_unique<ScaffoldingCallHandler376>();
+    case 90: {
+      return std::make_unique<ScaffoldingCallHandler90>();
     }
-    case 377: {
-      return std::make_unique<ScaffoldingCallHandler377>();
+    case 91: {
+      return std::make_unique<ScaffoldingCallHandler91>();
     }
-    case 378: {
-      return std::make_unique<ScaffoldingCallHandler378>();
+    case 92: {
+      return std::make_unique<ScaffoldingCallHandler92>();
     }
-    case 379: {
-      return std::make_unique<ScaffoldingCallHandler379>();
+    case 93: {
+      return std::make_unique<ScaffoldingCallHandler93>();
     }
-    case 380: {
-      return std::make_unique<ScaffoldingCallHandler380>();
+    case 94: {
+      return std::make_unique<ScaffoldingCallHandler94>();
     }
-    case 381: {
-      return std::make_unique<ScaffoldingCallHandler381>();
+    case 95: {
+      return std::make_unique<ScaffoldingCallHandler95>();
     }
-    case 382: {
-      return std::make_unique<ScaffoldingCallHandler382>();
+    case 96: {
+      return std::make_unique<ScaffoldingCallHandler96>();
     }
-    case 383: {
-      return std::make_unique<ScaffoldingCallHandler383>();
+    case 97: {
+      return std::make_unique<ScaffoldingCallHandler97>();
     }
-    case 384: {
-      return std::make_unique<ScaffoldingCallHandler384>();
+    case 98: {
+      return std::make_unique<ScaffoldingCallHandler98>();
     }
-    case 385: {
-      return std::make_unique<ScaffoldingCallHandler385>();
+    case 99: {
+      return std::make_unique<ScaffoldingCallHandler99>();
     }
-    case 386: {
-      return std::make_unique<ScaffoldingCallHandler386>();
+    case 100: {
+      return std::make_unique<ScaffoldingCallHandler100>();
     }
-    case 387: {
-      return std::make_unique<ScaffoldingCallHandler387>();
+    case 101: {
+      return std::make_unique<ScaffoldingCallHandler101>();
     }
-    case 388: {
-      return std::make_unique<ScaffoldingCallHandler388>();
+    case 102: {
+      return std::make_unique<ScaffoldingCallHandler102>();
     }
-    case 389: {
-      return std::make_unique<ScaffoldingCallHandler389>();
+    case 103: {
+      return std::make_unique<ScaffoldingCallHandler103>();
     }
-    case 390: {
-      return std::make_unique<ScaffoldingCallHandler390>();
+    case 104: {
+      return std::make_unique<ScaffoldingCallHandler104>();
     }
-    case 391: {
-      return std::make_unique<ScaffoldingCallHandler391>();
+    case 105: {
+      return std::make_unique<ScaffoldingCallHandler105>();
     }
-    case 392: {
-      return std::make_unique<ScaffoldingCallHandler392>();
+    case 106: {
+      return std::make_unique<ScaffoldingCallHandler106>();
     }
-    case 393: {
-      return std::make_unique<ScaffoldingCallHandler393>();
+    case 107: {
+      return std::make_unique<ScaffoldingCallHandler107>();
     }
-    case 394: {
-      return std::make_unique<ScaffoldingCallHandler394>();
+    case 108: {
+      return std::make_unique<ScaffoldingCallHandler108>();
     }
-    case 395: {
-      return std::make_unique<ScaffoldingCallHandler395>();
+    case 109: {
+      return std::make_unique<ScaffoldingCallHandler109>();
     }
-    case 396: {
-      return std::make_unique<ScaffoldingCallHandler396>();
+    case 110: {
+      return std::make_unique<ScaffoldingCallHandler110>();
     }
-    case 397: {
-      return std::make_unique<ScaffoldingCallHandler397>();
+    case 111: {
+      return std::make_unique<ScaffoldingCallHandler111>();
     }
-    case 403: {
-      return std::make_unique<ScaffoldingCallHandler403>();
+    case 117: {
+      return std::make_unique<ScaffoldingCallHandler117>();
     }
-    case 404: {
-      return std::make_unique<ScaffoldingCallHandler404>();
+    case 118: {
+      return std::make_unique<ScaffoldingCallHandler118>();
     }
-    case 405: {
-      return std::make_unique<ScaffoldingCallHandler405>();
+    case 119: {
+      return std::make_unique<ScaffoldingCallHandler119>();
     }
-    case 406: {
-      return std::make_unique<ScaffoldingCallHandler406>();
+    case 120: {
+      return std::make_unique<ScaffoldingCallHandler120>();
     }
-    case 407: {
-      return std::make_unique<ScaffoldingCallHandler407>();
+    case 121: {
+      return std::make_unique<ScaffoldingCallHandler121>();
     }
-    case 408: {
-      return std::make_unique<ScaffoldingCallHandler408>();
+    case 122: {
+      return std::make_unique<ScaffoldingCallHandler122>();
     }
-    case 409: {
-      return std::make_unique<ScaffoldingCallHandler409>();
+    case 123: {
+      return std::make_unique<ScaffoldingCallHandler123>();
     }
-    case 410: {
-      return std::make_unique<ScaffoldingCallHandler410>();
+    case 124: {
+      return std::make_unique<ScaffoldingCallHandler124>();
     }
-    case 411: {
-      return std::make_unique<ScaffoldingCallHandler411>();
+    case 125: {
+      return std::make_unique<ScaffoldingCallHandler125>();
     }
-    case 412: {
-      return std::make_unique<ScaffoldingCallHandler412>();
+    case 126: {
+      return std::make_unique<ScaffoldingCallHandler126>();
     }
 #endif /* MOZ_UNIFFI_FIXTURES */
 
@@ -8604,92 +6862,90 @@ UniquePtr<UniffiAsyncCallHandler> GetAsyncCallHandler(uint64_t aId) {
   switch (aId) {
 
 
-
-
 #ifdef MOZ_UNIFFI_FIXTURES
-    case 320: {
-      return std::make_unique<ScaffoldingCallHandler320>();
+    case 34: {
+      return std::make_unique<ScaffoldingCallHandler34>();
     }
-    case 321: {
-      return std::make_unique<ScaffoldingCallHandler321>();
+    case 35: {
+      return std::make_unique<ScaffoldingCallHandler35>();
     }
-    case 322: {
-      return std::make_unique<ScaffoldingCallHandler322>();
+    case 36: {
+      return std::make_unique<ScaffoldingCallHandler36>();
     }
-    case 323: {
-      return std::make_unique<ScaffoldingCallHandler323>();
+    case 37: {
+      return std::make_unique<ScaffoldingCallHandler37>();
     }
-    case 324: {
-      return std::make_unique<ScaffoldingCallHandler324>();
+    case 38: {
+      return std::make_unique<ScaffoldingCallHandler38>();
     }
-    case 325: {
-      return std::make_unique<ScaffoldingCallHandler325>();
+    case 39: {
+      return std::make_unique<ScaffoldingCallHandler39>();
     }
-    case 326: {
-      return std::make_unique<ScaffoldingCallHandler326>();
+    case 40: {
+      return std::make_unique<ScaffoldingCallHandler40>();
     }
-    case 327: {
-      return std::make_unique<ScaffoldingCallHandler327>();
+    case 41: {
+      return std::make_unique<ScaffoldingCallHandler41>();
     }
-    case 328: {
-      return std::make_unique<ScaffoldingCallHandler328>();
+    case 42: {
+      return std::make_unique<ScaffoldingCallHandler42>();
     }
-    case 329: {
-      return std::make_unique<ScaffoldingCallHandler329>();
+    case 43: {
+      return std::make_unique<ScaffoldingCallHandler43>();
     }
-    case 330: {
-      return std::make_unique<ScaffoldingCallHandler330>();
+    case 44: {
+      return std::make_unique<ScaffoldingCallHandler44>();
     }
-    case 331: {
-      return std::make_unique<ScaffoldingCallHandler331>();
+    case 45: {
+      return std::make_unique<ScaffoldingCallHandler45>();
     }
-    case 332: {
-      return std::make_unique<ScaffoldingCallHandler332>();
+    case 46: {
+      return std::make_unique<ScaffoldingCallHandler46>();
     }
-    case 333: {
-      return std::make_unique<ScaffoldingCallHandler333>();
+    case 47: {
+      return std::make_unique<ScaffoldingCallHandler47>();
     }
-    case 334: {
-      return std::make_unique<ScaffoldingCallHandler334>();
+    case 48: {
+      return std::make_unique<ScaffoldingCallHandler48>();
     }
-    case 343: {
-      return std::make_unique<ScaffoldingCallHandler343>();
+    case 57: {
+      return std::make_unique<ScaffoldingCallHandler57>();
     }
-    case 344: {
-      return std::make_unique<ScaffoldingCallHandler344>();
+    case 58: {
+      return std::make_unique<ScaffoldingCallHandler58>();
     }
-    case 345: {
-      return std::make_unique<ScaffoldingCallHandler345>();
+    case 59: {
+      return std::make_unique<ScaffoldingCallHandler59>();
     }
-    case 346: {
-      return std::make_unique<ScaffoldingCallHandler346>();
+    case 60: {
+      return std::make_unique<ScaffoldingCallHandler60>();
     }
-    case 347: {
-      return std::make_unique<ScaffoldingCallHandler347>();
+    case 61: {
+      return std::make_unique<ScaffoldingCallHandler61>();
     }
-    case 348: {
-      return std::make_unique<ScaffoldingCallHandler348>();
+    case 62: {
+      return std::make_unique<ScaffoldingCallHandler62>();
     }
-    case 349: {
-      return std::make_unique<ScaffoldingCallHandler349>();
+    case 63: {
+      return std::make_unique<ScaffoldingCallHandler63>();
     }
-    case 350: {
-      return std::make_unique<ScaffoldingCallHandler350>();
+    case 64: {
+      return std::make_unique<ScaffoldingCallHandler64>();
     }
-    case 398: {
-      return std::make_unique<ScaffoldingCallHandler398>();
+    case 112: {
+      return std::make_unique<ScaffoldingCallHandler112>();
     }
-    case 399: {
-      return std::make_unique<ScaffoldingCallHandler399>();
+    case 113: {
+      return std::make_unique<ScaffoldingCallHandler113>();
     }
-    case 400: {
-      return std::make_unique<ScaffoldingCallHandler400>();
+    case 114: {
+      return std::make_unique<ScaffoldingCallHandler114>();
     }
-    case 401: {
-      return std::make_unique<ScaffoldingCallHandler401>();
+    case 115: {
+      return std::make_unique<ScaffoldingCallHandler115>();
     }
-    case 402: {
-      return std::make_unique<ScaffoldingCallHandler402>();
+    case 116: {
+      return std::make_unique<ScaffoldingCallHandler116>();
     }
 #endif /* MOZ_UNIFFI_FIXTURES */
 
@@ -8749,67 +7005,6 @@ public:
       }
     }
 
-    }
-};
-
-/**
-  * Handle callback interface return values for a single return type
-  */
-class CallbackLowerReturnRustBuffer {
-public:
-  /**
-    * Lower return values
-    *
-    * This inputs a UniFFIScaffoldingCallResult from JS and converts it to
-    * something that can be passed to Rust.
-    *
-    * - On success, it returns the FFI return value
-    * - On error, it updates the `RustCallStatus` struct and returns a default FFI value.
-    */
-  static RustBuffer
-  Lower(const RootedDictionary<UniFFIScaffoldingCallResult>& aCallResult,
-              RustCallStatus* aOutCallStatus,
-              ErrorResult& aRv) {
-    aOutCallStatus->code = RUST_CALL_INTERNAL_ERROR;
-    FfiValueRustBuffer returnValue;
-    switch (aCallResult.mCode) {
-      case UniFFIScaffoldingCallCode::Success: {
-        if (!aCallResult.mData.WasPassed()) {
-          MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[CallbackLowerReturnRustBuffer] No data passed"));
-          break;
-        }
-        returnValue.Lower(aCallResult.mData.Value(), aRv);
-        if (aRv.Failed()) {
-          MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[CallbackLowerReturnRustBuffer] Failed to lower return value"));
-          break;
-        }
-        aOutCallStatus->code = RUST_CALL_SUCCESS;
-        break;
-      }
-
-      case UniFFIScaffoldingCallCode::Error: {
-        if (!aCallResult.mData.WasPassed()) {
-          MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[CallbackLowerReturnRustBuffer] No data passed"));
-          break;
-        }
-        FfiValueRustBuffer errorBuf;
-        errorBuf.Lower(aCallResult.mData.Value(), aRv);
-        if (aRv.Failed()) {
-          MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[CallbackLowerReturnRustBuffer] Failed to lower error buffer"));
-          break;
-        }
-
-        aOutCallStatus->error_buf = errorBuf.IntoRust();
-        aOutCallStatus->code = RUST_CALL_ERROR;
-        break;
-      }
-
-      default: {
-        break;
-      }
-    }
-
-    return returnValue.IntoRust();
     }
 };
 
@@ -8875,10 +7070,721 @@ public:
     return returnValue.IntoRust();
     }
 };
+
+/**
+  * Handle callback interface return values for a single return type
+  */
+class CallbackLowerReturnRustBuffer {
+public:
+  /**
+    * Lower return values
+    *
+    * This inputs a UniFFIScaffoldingCallResult from JS and converts it to
+    * something that can be passed to Rust.
+    *
+    * - On success, it returns the FFI return value
+    * - On error, it updates the `RustCallStatus` struct and returns a default FFI value.
+    */
+  static RustBuffer
+  Lower(const RootedDictionary<UniFFIScaffoldingCallResult>& aCallResult,
+              RustCallStatus* aOutCallStatus,
+              ErrorResult& aRv) {
+    aOutCallStatus->code = RUST_CALL_INTERNAL_ERROR;
+    FfiValueRustBuffer returnValue;
+    switch (aCallResult.mCode) {
+      case UniFFIScaffoldingCallCode::Success: {
+        if (!aCallResult.mData.WasPassed()) {
+          MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[CallbackLowerReturnRustBuffer] No data passed"));
+          break;
+        }
+        returnValue.Lower(aCallResult.mData.Value(), aRv);
+        if (aRv.Failed()) {
+          MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[CallbackLowerReturnRustBuffer] Failed to lower return value"));
+          break;
+        }
+        aOutCallStatus->code = RUST_CALL_SUCCESS;
+        break;
+      }
+
+      case UniFFIScaffoldingCallCode::Error: {
+        if (!aCallResult.mData.WasPassed()) {
+          MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[CallbackLowerReturnRustBuffer] No data passed"));
+          break;
+        }
+        FfiValueRustBuffer errorBuf;
+        errorBuf.Lower(aCallResult.mData.Value(), aRv);
+        if (aRv.Failed()) {
+          MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[CallbackLowerReturnRustBuffer] Failed to lower error buffer"));
+          break;
+        }
+
+        aOutCallStatus->error_buf = errorBuf.IntoRust();
+        aOutCallStatus->code = RUST_CALL_ERROR;
+        break;
+      }
+
+      default: {
+        break;
+      }
+    }
+
+    return returnValue.IntoRust();
+    }
+};
 #endif /* MOZ_UNIFFI_FIXTURES */
 
 // Callback interface method handlers, vtables, etc.
 
+static StaticRefPtr<dom::UniFFICallbackHandler> gUniffiCallbackHandler0;
+/**
+ * Callback method handler subclass for callback_interface_method_0_0
+ *
+ * This is like the handler for an async function except:
+ *
+ * - It doesn't input the complete callback function/data
+ * - It doesn't override HandleReturn and returns `nullptr` from MakeCall.
+ *   This means ScheduleAsyncCall will schedule `MakeCall` and not do anything
+ *   with the result, which is what we want.
+ */
+class CallbackInterfaceMethod00 final : public AsyncCallbackMethodHandlerBase {
+private:
+  // Rust arguments
+  FfiValueRustBuffer mEvent{};
+
+public:
+  CallbackInterfaceMethod00(
+      uint64_t aUniffiHandle,
+      RustBuffer aEvent
+  ) : AsyncCallbackMethodHandlerBase ("EventSink.callback_interface_method_0_0", aUniffiHandle),
+      mEvent(FfiValueRustBuffer::FromRust(aEvent)){ }
+
+  MOZ_CAN_RUN_SCRIPT
+  already_AddRefed<dom::Promise>
+  MakeCall(JSContext* aCx, dom::UniFFICallbackHandler* aJsHandler, ErrorResult& aError) override {
+    // Convert arguments
+    nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
+    SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aCx, &uniffiArgs);
+    if (!uniffiArgs.AppendElements(1, mozilla::fallible)) {
+      aError.Throw(NS_ERROR_OUT_OF_MEMORY);
+      return nullptr;
+    }
+    mEvent.Lift(aCx, &uniffiArgs[0], aError);
+    if (aError.Failed()) {
+      return nullptr;
+    }
+
+    RefPtr<dom::Promise> result = aJsHandler->CallAsync(mUniffiHandle.IntoRust(), 0, uniffiArgs, aError);
+    return nullptr;
+  }
+};
+
+/**
+ * callback_interface_method_0_0 -- C function to handle the callback method
+ *
+ * This is what Rust calls when it invokes a callback method.
+ */
+extern "C" void callback_interface_method_0_0(
+  uint64_t aUniffiHandle,
+  RustBuffer event,
+  void* aUniffiOutReturn,
+  RustCallStatus* uniffiOutStatus
+) {
+  UniquePtr<AsyncCallbackMethodHandlerBase> handler = std::make_unique<CallbackInterfaceMethod00>(aUniffiHandle, event);
+  AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(std::move(handler), &gUniffiCallbackHandler0);
+}
+
+extern "C" void callback_free_0(uint64_t aUniffiHandle) {
+  if (CallbackHandleRelease(aUniffiHandle) == 0) {
+   // Callback object handles are keys in a map stored in the JS handler. To
+   // handle the free call, schedule a fire-and-forget JS call to remove the key.
+   AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(
+      std::make_unique<CallbackFreeHandler>("EventSink.uniffi_free", aUniffiHandle),
+      &gUniffiCallbackHandler0);
+  }
+}
+
+extern "C" uint64_t callback_clone_0(uint64_t aUniffiHandle) {
+  CallbackHandleAddRef(aUniffiHandle);
+  return aUniffiHandle;
+}
+
+static VTableCallbackInterfaceTracingEventSink kUniffiVtable0 {
+  callback_free_0,
+  callback_clone_0,
+  callback_interface_method_0_0,
+};
+
+#ifdef MOZ_UNIFFI_FIXTURES
+static StaticRefPtr<dom::UniFFICallbackHandler> gUniffiCallbackHandler1;
+/**
+ * Callback method handler subclass for callback_interface_method_1_0
+ *
+ * This handles the specifics of the async call.
+ * AsyncCallbackMethodHandlerBase::ScheduleAsyncCall handles the general parts.
+ */
+class CallbackInterfaceMethod10 final : public AsyncCallbackMethodHandlerBase {
+private:
+  // Rust arguments
+  ForeignFutureCompletevoid mUniffiCompleteCallback;
+  uint64_t mUniffiCallbackData;
+
+public:
+  CallbackInterfaceMethod10(
+      uint64_t aUniffiHandle,
+      ForeignFutureCompletevoid aUniffiCompleteCallback,
+      uint64_t aUniffiCallbackData
+  ) : AsyncCallbackMethodHandlerBase ("TestAsyncCallbackInterface.callback_interface_method_1_0", aUniffiHandle),
+      mUniffiCompleteCallback(aUniffiCompleteCallback),
+      mUniffiCallbackData(aUniffiCallbackData) { }
+
+  MOZ_CAN_RUN_SCRIPT
+  already_AddRefed<dom::Promise>
+  MakeCall(JSContext* aCx, dom::UniFFICallbackHandler* aJsHandler, ErrorResult& aError) override {
+    // Convert arguments
+    nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
+    SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aCx, &uniffiArgs);
+    if (!uniffiArgs.AppendElements(0, mozilla::fallible)) {
+      aError.Throw(NS_ERROR_OUT_OF_MEMORY);
+      return nullptr;
+    }
+
+    RefPtr<dom::Promise> result = aJsHandler->CallAsync(mUniffiHandle.IntoRust(), 0, uniffiArgs, aError);
+    return result.forget();
+  }
+
+  void HandleReturn(const RootedDictionary<UniFFIScaffoldingCallResult>& aCallResult,
+                    ErrorResult& aRv) override {
+    if (!mUniffiCompleteCallback) {
+      MOZ_ASSERT_UNREACHABLE("HandleReturn called multiple times");
+      return;
+    }
+
+    ForeignFutureResultVoid result{};
+    CallbackLowerReturnVoid::Lower(aCallResult, &result.call_status, aRv);
+    mUniffiCompleteCallback(mUniffiCallbackData, result);
+    mUniffiCompleteCallback = nullptr;
+  }
+
+  ~CallbackInterfaceMethod10() {
+    if (mUniffiCompleteCallback) {
+      MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[CallbackLowerReturnVoid] promise never completed"));
+      ForeignFutureResultVoid result{};
+      result.call_status.code = RUST_CALL_INTERNAL_ERROR;
+      mUniffiCompleteCallback(mUniffiCallbackData, result);
+    }
+  }
+};
+
+/**
+ * callback_interface_method_1_0 -- C function to handle the callback method
+ *
+ * This is what Rust calls when it invokes a callback method.
+ */
+extern "C" void callback_interface_method_1_0(
+  uint64_t aUniffiHandle,
+  ForeignFutureCompletevoid aUniffiForeignFutureCallback,
+  uint64_t aUniffiForeignFutureCallbackData,
+  // This can be used to detected when the future is dropped from the Rust side and cancel the
+  // async task on the foreign side.  However, there's no way to do that in JS, so we just ignore
+  // it.
+  ForeignFutureDroppedCallbackStruct *aUniffiOutForeignFuture
+) {
+  UniquePtr<AsyncCallbackMethodHandlerBase> handler = std::make_unique<CallbackInterfaceMethod10>(
+        aUniffiHandle,
+        aUniffiForeignFutureCallback,
+        aUniffiForeignFutureCallbackData);
+  // Now that everything is set up, schedule the call in the JS main thread.
+  AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(std::move(handler), &gUniffiCallbackHandler1);
+}
+/**
+ * Callback method handler subclass for callback_interface_method_1_1
+ *
+ * This handles the specifics of the async call.
+ * AsyncCallbackMethodHandlerBase::ScheduleAsyncCall handles the general parts.
+ */
+class CallbackInterfaceMethod11 final : public AsyncCallbackMethodHandlerBase {
+private:
+  // Rust arguments
+  ForeignFutureCompleteu32 mUniffiCompleteCallback;
+  uint64_t mUniffiCallbackData;
+
+public:
+  CallbackInterfaceMethod11(
+      uint64_t aUniffiHandle,
+      ForeignFutureCompleteu32 aUniffiCompleteCallback,
+      uint64_t aUniffiCallbackData
+  ) : AsyncCallbackMethodHandlerBase ("TestAsyncCallbackInterface.callback_interface_method_1_1", aUniffiHandle),
+      mUniffiCompleteCallback(aUniffiCompleteCallback),
+      mUniffiCallbackData(aUniffiCallbackData) { }
+
+  MOZ_CAN_RUN_SCRIPT
+  already_AddRefed<dom::Promise>
+  MakeCall(JSContext* aCx, dom::UniFFICallbackHandler* aJsHandler, ErrorResult& aError) override {
+    // Convert arguments
+    nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
+    SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aCx, &uniffiArgs);
+    if (!uniffiArgs.AppendElements(0, mozilla::fallible)) {
+      aError.Throw(NS_ERROR_OUT_OF_MEMORY);
+      return nullptr;
+    }
+
+    RefPtr<dom::Promise> result = aJsHandler->CallAsync(mUniffiHandle.IntoRust(), 1, uniffiArgs, aError);
+    return result.forget();
+  }
+
+  void HandleReturn(const RootedDictionary<UniFFIScaffoldingCallResult>& aCallResult,
+                    ErrorResult& aRv) override {
+    if (!mUniffiCompleteCallback) {
+      MOZ_ASSERT_UNREACHABLE("HandleReturn called multiple times");
+      return;
+    }
+
+    ForeignFutureResultU32 result{};
+    result.return_value  = CallbackLowerReturnUInt32::Lower(aCallResult, &result.call_status, aRv);
+    mUniffiCompleteCallback(mUniffiCallbackData, result);
+    mUniffiCompleteCallback = nullptr;
+  }
+
+  ~CallbackInterfaceMethod11() {
+    if (mUniffiCompleteCallback) {
+      MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[CallbackLowerReturnUInt32] promise never completed"));
+      ForeignFutureResultU32 result{};
+      result.call_status.code = RUST_CALL_INTERNAL_ERROR;
+      mUniffiCompleteCallback(mUniffiCallbackData, result);
+    }
+  }
+};
+
+/**
+ * callback_interface_method_1_1 -- C function to handle the callback method
+ *
+ * This is what Rust calls when it invokes a callback method.
+ */
+extern "C" void callback_interface_method_1_1(
+  uint64_t aUniffiHandle,
+  ForeignFutureCompleteu32 aUniffiForeignFutureCallback,
+  uint64_t aUniffiForeignFutureCallbackData,
+  // This can be used to detected when the future is dropped from the Rust side and cancel the
+  // async task on the foreign side.  However, there's no way to do that in JS, so we just ignore
+  // it.
+  ForeignFutureDroppedCallbackStruct *aUniffiOutForeignFuture
+) {
+  UniquePtr<AsyncCallbackMethodHandlerBase> handler = std::make_unique<CallbackInterfaceMethod11>(
+        aUniffiHandle,
+        aUniffiForeignFutureCallback,
+        aUniffiForeignFutureCallbackData);
+  // Now that everything is set up, schedule the call in the JS main thread.
+  AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(std::move(handler), &gUniffiCallbackHandler1);
+}
+/**
+ * Callback method handler subclass for callback_interface_method_1_2
+ *
+ * This handles the specifics of the async call.
+ * AsyncCallbackMethodHandlerBase::ScheduleAsyncCall handles the general parts.
+ */
+class CallbackInterfaceMethod12 final : public AsyncCallbackMethodHandlerBase {
+private:
+  // Rust arguments
+  FfiValueInt<uint32_t> mValue{};
+  ForeignFutureCompletevoid mUniffiCompleteCallback;
+  uint64_t mUniffiCallbackData;
+
+public:
+  CallbackInterfaceMethod12(
+      uint64_t aUniffiHandle,
+      uint32_t aValue,
+      ForeignFutureCompletevoid aUniffiCompleteCallback,
+      uint64_t aUniffiCallbackData
+  ) : AsyncCallbackMethodHandlerBase ("TestAsyncCallbackInterface.callback_interface_method_1_2", aUniffiHandle),
+      mValue(FfiValueInt<uint32_t>::FromRust(aValue)),
+      mUniffiCompleteCallback(aUniffiCompleteCallback),
+      mUniffiCallbackData(aUniffiCallbackData) { }
+
+  MOZ_CAN_RUN_SCRIPT
+  already_AddRefed<dom::Promise>
+  MakeCall(JSContext* aCx, dom::UniFFICallbackHandler* aJsHandler, ErrorResult& aError) override {
+    // Convert arguments
+    nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
+    SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aCx, &uniffiArgs);
+    if (!uniffiArgs.AppendElements(1, mozilla::fallible)) {
+      aError.Throw(NS_ERROR_OUT_OF_MEMORY);
+      return nullptr;
+    }
+    mValue.Lift(aCx, &uniffiArgs[0], aError);
+    if (aError.Failed()) {
+      return nullptr;
+    }
+
+    RefPtr<dom::Promise> result = aJsHandler->CallAsync(mUniffiHandle.IntoRust(), 2, uniffiArgs, aError);
+    return result.forget();
+  }
+
+  void HandleReturn(const RootedDictionary<UniFFIScaffoldingCallResult>& aCallResult,
+                    ErrorResult& aRv) override {
+    if (!mUniffiCompleteCallback) {
+      MOZ_ASSERT_UNREACHABLE("HandleReturn called multiple times");
+      return;
+    }
+
+    ForeignFutureResultVoid result{};
+    CallbackLowerReturnVoid::Lower(aCallResult, &result.call_status, aRv);
+    mUniffiCompleteCallback(mUniffiCallbackData, result);
+    mUniffiCompleteCallback = nullptr;
+  }
+
+  ~CallbackInterfaceMethod12() {
+    if (mUniffiCompleteCallback) {
+      MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[CallbackLowerReturnVoid] promise never completed"));
+      ForeignFutureResultVoid result{};
+      result.call_status.code = RUST_CALL_INTERNAL_ERROR;
+      mUniffiCompleteCallback(mUniffiCallbackData, result);
+    }
+  }
+};
+
+/**
+ * callback_interface_method_1_2 -- C function to handle the callback method
+ *
+ * This is what Rust calls when it invokes a callback method.
+ */
+extern "C" void callback_interface_method_1_2(
+  uint64_t aUniffiHandle,
+  uint32_t value,
+  ForeignFutureCompletevoid aUniffiForeignFutureCallback,
+  uint64_t aUniffiForeignFutureCallbackData,
+  // This can be used to detected when the future is dropped from the Rust side and cancel the
+  // async task on the foreign side.  However, there's no way to do that in JS, so we just ignore
+  // it.
+  ForeignFutureDroppedCallbackStruct *aUniffiOutForeignFuture
+) {
+  UniquePtr<AsyncCallbackMethodHandlerBase> handler = std::make_unique<CallbackInterfaceMethod12>(
+        aUniffiHandle,
+        value,
+        aUniffiForeignFutureCallback,
+        aUniffiForeignFutureCallbackData);
+  // Now that everything is set up, schedule the call in the JS main thread.
+  AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(std::move(handler), &gUniffiCallbackHandler1);
+}
+/**
+ * Callback method handler subclass for callback_interface_method_1_3
+ *
+ * This handles the specifics of the async call.
+ * AsyncCallbackMethodHandlerBase::ScheduleAsyncCall handles the general parts.
+ */
+class CallbackInterfaceMethod13 final : public AsyncCallbackMethodHandlerBase {
+private:
+  // Rust arguments
+  FfiValueRustBuffer mNumbers{};
+  ForeignFutureCompleterust_buffer mUniffiCompleteCallback;
+  uint64_t mUniffiCallbackData;
+
+public:
+  CallbackInterfaceMethod13(
+      uint64_t aUniffiHandle,
+      RustBuffer aNumbers,
+      ForeignFutureCompleterust_buffer aUniffiCompleteCallback,
+      uint64_t aUniffiCallbackData
+  ) : AsyncCallbackMethodHandlerBase ("TestAsyncCallbackInterface.callback_interface_method_1_3", aUniffiHandle),
+      mNumbers(FfiValueRustBuffer::FromRust(aNumbers)),
+      mUniffiCompleteCallback(aUniffiCompleteCallback),
+      mUniffiCallbackData(aUniffiCallbackData) { }
+
+  MOZ_CAN_RUN_SCRIPT
+  already_AddRefed<dom::Promise>
+  MakeCall(JSContext* aCx, dom::UniFFICallbackHandler* aJsHandler, ErrorResult& aError) override {
+    // Convert arguments
+    nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
+    SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aCx, &uniffiArgs);
+    if (!uniffiArgs.AppendElements(1, mozilla::fallible)) {
+      aError.Throw(NS_ERROR_OUT_OF_MEMORY);
+      return nullptr;
+    }
+    mNumbers.Lift(aCx, &uniffiArgs[0], aError);
+    if (aError.Failed()) {
+      return nullptr;
+    }
+
+    RefPtr<dom::Promise> result = aJsHandler->CallAsync(mUniffiHandle.IntoRust(), 3, uniffiArgs, aError);
+    return result.forget();
+  }
+
+  void HandleReturn(const RootedDictionary<UniFFIScaffoldingCallResult>& aCallResult,
+                    ErrorResult& aRv) override {
+    if (!mUniffiCompleteCallback) {
+      MOZ_ASSERT_UNREACHABLE("HandleReturn called multiple times");
+      return;
+    }
+
+    ForeignFutureResultRustBuffer result{};
+    result.return_value  = CallbackLowerReturnRustBuffer::Lower(aCallResult, &result.call_status, aRv);
+    mUniffiCompleteCallback(mUniffiCallbackData, result);
+    mUniffiCompleteCallback = nullptr;
+  }
+
+  ~CallbackInterfaceMethod13() {
+    if (mUniffiCompleteCallback) {
+      MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[CallbackLowerReturnRustBuffer] promise never completed"));
+      ForeignFutureResultRustBuffer result{};
+      result.call_status.code = RUST_CALL_INTERNAL_ERROR;
+      mUniffiCompleteCallback(mUniffiCallbackData, result);
+    }
+  }
+};
+
+/**
+ * callback_interface_method_1_3 -- C function to handle the callback method
+ *
+ * This is what Rust calls when it invokes a callback method.
+ */
+extern "C" void callback_interface_method_1_3(
+  uint64_t aUniffiHandle,
+  RustBuffer numbers,
+  ForeignFutureCompleterust_buffer aUniffiForeignFutureCallback,
+  uint64_t aUniffiForeignFutureCallbackData,
+  // This can be used to detected when the future is dropped from the Rust side and cancel the
+  // async task on the foreign side.  However, there's no way to do that in JS, so we just ignore
+  // it.
+  ForeignFutureDroppedCallbackStruct *aUniffiOutForeignFuture
+) {
+  UniquePtr<AsyncCallbackMethodHandlerBase> handler = std::make_unique<CallbackInterfaceMethod13>(
+        aUniffiHandle,
+        numbers,
+        aUniffiForeignFutureCallback,
+        aUniffiForeignFutureCallbackData);
+  // Now that everything is set up, schedule the call in the JS main thread.
+  AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(std::move(handler), &gUniffiCallbackHandler1);
+}
+
+extern "C" void callback_free_1(uint64_t aUniffiHandle) {
+  if (CallbackHandleRelease(aUniffiHandle) == 0) {
+   // Callback object handles are keys in a map stored in the JS handler. To
+   // handle the free call, schedule a fire-and-forget JS call to remove the key.
+   AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(
+      std::make_unique<CallbackFreeHandler>("TestAsyncCallbackInterface.uniffi_free", aUniffiHandle),
+      &gUniffiCallbackHandler1);
+  }
+}
+
+extern "C" uint64_t callback_clone_1(uint64_t aUniffiHandle) {
+  CallbackHandleAddRef(aUniffiHandle);
+  return aUniffiHandle;
+}
+
+static VTableCallbackInterfaceUniffiBindingsTestsTestAsyncCallbackInterface kUniffiVtable1 {
+  callback_free_1,
+  callback_clone_1,
+  callback_interface_method_1_0,
+  callback_interface_method_1_1,
+  callback_interface_method_1_2,
+  callback_interface_method_1_3,
+};
+static StaticRefPtr<dom::UniFFICallbackHandler> gUniffiCallbackHandler2;
+/**
+ * callback_interface_method_2_0 -- C function to handle the callback method
+ *
+ * This is what Rust calls when it invokes a callback method.
+ */
+extern "C" void callback_interface_method_2_0(
+  uint64_t aUniffiHandle,
+  void* aUniffiOutReturn,
+  RustCallStatus* aUniffiOutStatus
+) {
+  MOZ_RELEASE_ASSERT(NS_IsMainThread());
+  // Take our own reference to the callback handler to ensure that it
+  // stays alive for the duration of this call
+  RefPtr<dom::UniFFICallbackHandler> jsHandler = gUniffiCallbackHandler2;
+  // Create a JS context for the call
+  JSObject* global = jsHandler->CallbackGlobalOrNull();
+  if (!global) {
+    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_2_0] JS handler has null global"));
+    return;
+  }
+  dom::AutoEntryScript aes(global, "callback_interface_method_2_0");
+
+  // Convert arguments
+  nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
+  SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aes.cx(), &uniffiArgs);
+  if (!uniffiArgs.AppendElements(0, mozilla::fallible)) {
+    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_2_0] Failed to allocate arguments"));
+    return;
+  }
+  IgnoredErrorResult error;
+
+  RootedDictionary<UniFFIScaffoldingCallResult> callResult(aes.cx());
+  jsHandler->CallSync(aUniffiHandle, 0, uniffiArgs, callResult, error);
+  if (error.Failed()) {
+    MOZ_LOG(
+        gUniffiLogger, LogLevel::Error,
+        ("[callback_interface_method_2_0] Error invoking JS handler"));
+    return;
+  }
+  CallbackLowerReturnVoid::Lower(callResult, aUniffiOutStatus, error);
+  }
+/**
+ * callback_interface_method_2_1 -- C function to handle the callback method
+ *
+ * This is what Rust calls when it invokes a callback method.
+ */
+extern "C" void callback_interface_method_2_1(
+  uint64_t aUniffiHandle,
+  uint32_t* aUniffiOutReturn,
+  RustCallStatus* aUniffiOutStatus
+) {
+  MOZ_RELEASE_ASSERT(NS_IsMainThread());
+  // Take our own reference to the callback handler to ensure that it
+  // stays alive for the duration of this call
+  RefPtr<dom::UniFFICallbackHandler> jsHandler = gUniffiCallbackHandler2;
+  // Create a JS context for the call
+  JSObject* global = jsHandler->CallbackGlobalOrNull();
+  if (!global) {
+    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_2_1] JS handler has null global"));
+    return;
+  }
+  dom::AutoEntryScript aes(global, "callback_interface_method_2_1");
+
+  // Convert arguments
+  nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
+  SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aes.cx(), &uniffiArgs);
+  if (!uniffiArgs.AppendElements(0, mozilla::fallible)) {
+    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_2_1] Failed to allocate arguments"));
+    return;
+  }
+  IgnoredErrorResult error;
+
+  RootedDictionary<UniFFIScaffoldingCallResult> callResult(aes.cx());
+  jsHandler->CallSync(aUniffiHandle, 1, uniffiArgs, callResult, error);
+  if (error.Failed()) {
+    MOZ_LOG(
+        gUniffiLogger, LogLevel::Error,
+        ("[callback_interface_method_2_1] Error invoking JS handler"));
+    return;
+  }
+  *aUniffiOutReturn = CallbackLowerReturnUInt32::Lower(callResult, aUniffiOutStatus, error);
+  }
+/**
+ * callback_interface_method_2_2 -- C function to handle the callback method
+ *
+ * This is what Rust calls when it invokes a callback method.
+ */
+extern "C" void callback_interface_method_2_2(
+  uint64_t aUniffiHandle,
+  uint32_t aValue,
+  void* aUniffiOutReturn,
+  RustCallStatus* aUniffiOutStatus
+) {
+  MOZ_RELEASE_ASSERT(NS_IsMainThread());
+  // Take our own reference to the callback handler to ensure that it
+  // stays alive for the duration of this call
+  RefPtr<dom::UniFFICallbackHandler> jsHandler = gUniffiCallbackHandler2;
+  // Create a JS context for the call
+  JSObject* global = jsHandler->CallbackGlobalOrNull();
+  if (!global) {
+    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_2_2] JS handler has null global"));
+    return;
+  }
+  dom::AutoEntryScript aes(global, "callback_interface_method_2_2");
+
+  // Convert arguments
+  nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
+  SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aes.cx(), &uniffiArgs);
+  if (!uniffiArgs.AppendElements(1, mozilla::fallible)) {
+    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_2_2] Failed to allocate arguments"));
+    return;
+  }
+  IgnoredErrorResult error;
+  FfiValueInt<uint32_t> value = FfiValueInt<uint32_t>::FromRust(aValue);
+  value.Lift(aes.cx(), &uniffiArgs[0], error);
+  if (error.Failed()) {
+    MOZ_LOG(
+        gUniffiLogger, LogLevel::Error,
+        ("[callback_interface_method_2_2] Failed to lift value"));
+    return;
+  }
+
+  RootedDictionary<UniFFIScaffoldingCallResult> callResult(aes.cx());
+  jsHandler->CallSync(aUniffiHandle, 2, uniffiArgs, callResult, error);
+  if (error.Failed()) {
+    MOZ_LOG(
+        gUniffiLogger, LogLevel::Error,
+        ("[callback_interface_method_2_2] Error invoking JS handler"));
+    return;
+  }
+  CallbackLowerReturnVoid::Lower(callResult, aUniffiOutStatus, error);
+  }
+/**
+ * callback_interface_method_2_3 -- C function to handle the callback method
+ *
+ * This is what Rust calls when it invokes a callback method.
+ */
+extern "C" void callback_interface_method_2_3(
+  uint64_t aUniffiHandle,
+  RustBuffer aNumbers,
+  RustBuffer* aUniffiOutReturn,
+  RustCallStatus* aUniffiOutStatus
+) {
+  MOZ_RELEASE_ASSERT(NS_IsMainThread());
+  // Take our own reference to the callback handler to ensure that it
+  // stays alive for the duration of this call
+  RefPtr<dom::UniFFICallbackHandler> jsHandler = gUniffiCallbackHandler2;
+  // Create a JS context for the call
+  JSObject* global = jsHandler->CallbackGlobalOrNull();
+  if (!global) {
+    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_2_3] JS handler has null global"));
+    return;
+  }
+  dom::AutoEntryScript aes(global, "callback_interface_method_2_3");
+
+  // Convert arguments
+  nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
+  SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aes.cx(), &uniffiArgs);
+  if (!uniffiArgs.AppendElements(1, mozilla::fallible)) {
+    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_2_3] Failed to allocate arguments"));
+    return;
+  }
+  IgnoredErrorResult error;
+  FfiValueRustBuffer numbers = FfiValueRustBuffer::FromRust(aNumbers);
+  numbers.Lift(aes.cx(), &uniffiArgs[0], error);
+  if (error.Failed()) {
+    MOZ_LOG(
+        gUniffiLogger, LogLevel::Error,
+        ("[callback_interface_method_2_3] Failed to lift numbers"));
+    return;
+  }
+
+  RootedDictionary<UniFFIScaffoldingCallResult> callResult(aes.cx());
+  jsHandler->CallSync(aUniffiHandle, 3, uniffiArgs, callResult, error);
+  if (error.Failed()) {
+    MOZ_LOG(
+        gUniffiLogger, LogLevel::Error,
+        ("[callback_interface_method_2_3] Error invoking JS handler"));
+    return;
+  }
+  *aUniffiOutReturn = CallbackLowerReturnRustBuffer::Lower(callResult, aUniffiOutStatus, error);
+  }
+
+extern "C" void callback_free_2(uint64_t aUniffiHandle) {
+  if (CallbackHandleRelease(aUniffiHandle) == 0) {
+   // Callback object handles are keys in a map stored in the JS handler. To
+   // handle the free call, schedule a fire-and-forget JS call to remove the key.
+   AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(
+      std::make_unique<CallbackFreeHandler>("TestCallbackInterface.uniffi_free", aUniffiHandle),
+      &gUniffiCallbackHandler2);
+  }
+}
+
+extern "C" uint64_t callback_clone_2(uint64_t aUniffiHandle) {
+  CallbackHandleAddRef(aUniffiHandle);
+  return aUniffiHandle;
+}
+
+static VTableCallbackInterfaceUniffiBindingsTestsTestCallbackInterface kUniffiVtable2 {
+  callback_free_2,
+  callback_clone_2,
+  callback_interface_method_2_0,
+  callback_interface_method_2_1,
+  callback_interface_method_2_2,
+  callback_interface_method_2_3,
+};
 static StaticRefPtr<dom::UniFFICallbackHandler> gUniffiCallbackHandler5;
 /**
  * Callback method handler subclass for callback_interface_method_5_0
@@ -8897,7 +7803,7 @@ private:
 public:
   CallbackInterfaceMethod50(
       uint64_t aUniffiHandle
-  ) : AsyncCallbackMethodHandlerBase ("ContainersCallback.callback_interface_method_5_0", aUniffiHandle){ }
+  ) : AsyncCallbackMethodHandlerBase ("TestCallbackInterface.callback_interface_method_5_0", aUniffiHandle){ }
 
   MOZ_CAN_RUN_SCRIPT
   already_AddRefed<dom::Promise>
@@ -8922,7 +7828,7 @@ public:
  */
 extern "C" void callback_interface_method_5_0(
   uint64_t aUniffiHandle,
-  void* aUniffiOutReturn,
+  RustBuffer* aUniffiOutReturn,
   RustCallStatus* uniffiOutStatus
 ) {
   UniquePtr<AsyncCallbackMethodHandlerBase> handler = std::make_unique<CallbackInterfaceMethod50>(aUniffiHandle);
@@ -8934,7 +7840,7 @@ extern "C" void callback_free_5(uint64_t aUniffiHandle) {
    // Callback object handles are keys in a map stored in the JS handler. To
    // handle the free call, schedule a fire-and-forget JS call to remove the key.
    AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(
-      std::make_unique<CallbackFreeHandler>("ContainersCallback.uniffi_free", aUniffiHandle),
+      std::make_unique<CallbackFreeHandler>("TestCallbackInterface.uniffi_free", aUniffiHandle),
       &gUniffiCallbackHandler5);
   }
 }
@@ -8944,110 +7850,30 @@ extern "C" uint64_t callback_clone_5(uint64_t aUniffiHandle) {
   return aUniffiHandle;
 }
 
-static VTableCallbackInterfaceFxcontainersContainersCallback kUniffiVtable5 {
+static VTableCallbackInterfaceUniffiBindingsTestsCollisionTestCallbackInterface kUniffiVtable5 {
   callback_free_5,
   callback_clone_5,
   callback_interface_method_5_0,
 };
-static StaticRefPtr<dom::UniFFICallbackHandler> gUniffiCallbackHandler6;
+static StaticRefPtr<dom::UniFFICallbackHandler> gUniffiCallbackHandler3;
 /**
- * Callback method handler subclass for callback_interface_method_6_0
- *
- * This is like the handler for an async function except:
- *
- * - It doesn't input the complete callback function/data
- * - It doesn't override HandleReturn and returns `nullptr` from MakeCall.
- *   This means ScheduleAsyncCall will schedule `MakeCall` and not do anything
- *   with the result, which is what we want.
- */
-class CallbackInterfaceMethod60 final : public AsyncCallbackMethodHandlerBase {
-private:
-  // Rust arguments
-  FfiValueRustBuffer mEvent{};
-
-public:
-  CallbackInterfaceMethod60(
-      uint64_t aUniffiHandle,
-      RustBuffer aEvent
-  ) : AsyncCallbackMethodHandlerBase ("EventSink.callback_interface_method_6_0", aUniffiHandle),
-      mEvent(FfiValueRustBuffer::FromRust(aEvent)){ }
-
-  MOZ_CAN_RUN_SCRIPT
-  already_AddRefed<dom::Promise>
-  MakeCall(JSContext* aCx, dom::UniFFICallbackHandler* aJsHandler, ErrorResult& aError) override {
-    // Convert arguments
-    nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
-    SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aCx, &uniffiArgs);
-    if (!uniffiArgs.AppendElements(1, mozilla::fallible)) {
-      aError.Throw(NS_ERROR_OUT_OF_MEMORY);
-      return nullptr;
-    }
-    mEvent.Lift(aCx, &uniffiArgs[0], aError);
-    if (aError.Failed()) {
-      return nullptr;
-    }
-
-    RefPtr<dom::Promise> result = aJsHandler->CallAsync(mUniffiHandle.IntoRust(), 0, uniffiArgs, aError);
-    return nullptr;
-  }
-};
-
-/**
- * callback_interface_method_6_0 -- C function to handle the callback method
- *
- * This is what Rust calls when it invokes a callback method.
- */
-extern "C" void callback_interface_method_6_0(
-  uint64_t aUniffiHandle,
-  RustBuffer event,
-  void* aUniffiOutReturn,
-  RustCallStatus* uniffiOutStatus
-) {
-  UniquePtr<AsyncCallbackMethodHandlerBase> handler = std::make_unique<CallbackInterfaceMethod60>(aUniffiHandle, event);
-  AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(std::move(handler), &gUniffiCallbackHandler6);
-}
-
-extern "C" void callback_free_6(uint64_t aUniffiHandle) {
-  if (CallbackHandleRelease(aUniffiHandle) == 0) {
-   // Callback object handles are keys in a map stored in the JS handler. To
-   // handle the free call, schedule a fire-and-forget JS call to remove the key.
-   AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(
-      std::make_unique<CallbackFreeHandler>("EventSink.uniffi_free", aUniffiHandle),
-      &gUniffiCallbackHandler6);
-  }
-}
-
-extern "C" uint64_t callback_clone_6(uint64_t aUniffiHandle) {
-  CallbackHandleAddRef(aUniffiHandle);
-  return aUniffiHandle;
-}
-
-static VTableCallbackInterfaceTracingEventSink kUniffiVtable6 {
-  callback_free_6,
-  callback_clone_6,
-  callback_interface_method_6_0,
-};
-
-#ifdef MOZ_UNIFFI_FIXTURES
-static StaticRefPtr<dom::UniFFICallbackHandler> gUniffiCallbackHandler8;
-/**
- * Callback method handler subclass for callback_interface_method_8_0
+ * Callback method handler subclass for callback_interface_method_3_0
  *
  * This handles the specifics of the async call.
  * AsyncCallbackMethodHandlerBase::ScheduleAsyncCall handles the general parts.
  */
-class CallbackInterfaceMethod80 final : public AsyncCallbackMethodHandlerBase {
+class CallbackInterfaceMethod30 final : public AsyncCallbackMethodHandlerBase {
 private:
   // Rust arguments
   ForeignFutureCompletevoid mUniffiCompleteCallback;
   uint64_t mUniffiCallbackData;
 
 public:
-  CallbackInterfaceMethod80(
+  CallbackInterfaceMethod30(
       uint64_t aUniffiHandle,
       ForeignFutureCompletevoid aUniffiCompleteCallback,
       uint64_t aUniffiCallbackData
-  ) : AsyncCallbackMethodHandlerBase ("TestAsyncCallbackInterface.callback_interface_method_8_0", aUniffiHandle),
+  ) : AsyncCallbackMethodHandlerBase ("AsyncTestTraitInterface.callback_interface_method_3_0", aUniffiHandle),
       mUniffiCompleteCallback(aUniffiCompleteCallback),
       mUniffiCallbackData(aUniffiCallbackData) { }
 
@@ -9079,7 +7905,7 @@ public:
     mUniffiCompleteCallback = nullptr;
   }
 
-  ~CallbackInterfaceMethod80() {
+  ~CallbackInterfaceMethod30() {
     if (mUniffiCompleteCallback) {
       MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[CallbackLowerReturnVoid] promise never completed"));
       ForeignFutureResultVoid result{};
@@ -9090,11 +7916,11 @@ public:
 };
 
 /**
- * callback_interface_method_8_0 -- C function to handle the callback method
+ * callback_interface_method_3_0 -- C function to handle the callback method
  *
  * This is what Rust calls when it invokes a callback method.
  */
-extern "C" void callback_interface_method_8_0(
+extern "C" void callback_interface_method_3_0(
   uint64_t aUniffiHandle,
   ForeignFutureCompletevoid aUniffiForeignFutureCallback,
   uint64_t aUniffiForeignFutureCallbackData,
@@ -9103,31 +7929,31 @@ extern "C" void callback_interface_method_8_0(
   // it.
   ForeignFutureDroppedCallbackStruct *aUniffiOutForeignFuture
 ) {
-  UniquePtr<AsyncCallbackMethodHandlerBase> handler = std::make_unique<CallbackInterfaceMethod80>(
+  UniquePtr<AsyncCallbackMethodHandlerBase> handler = std::make_unique<CallbackInterfaceMethod30>(
         aUniffiHandle,
         aUniffiForeignFutureCallback,
         aUniffiForeignFutureCallbackData);
   // Now that everything is set up, schedule the call in the JS main thread.
-  AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(std::move(handler), &gUniffiCallbackHandler8);
+  AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(std::move(handler), &gUniffiCallbackHandler3);
 }
 /**
- * Callback method handler subclass for callback_interface_method_8_1
+ * Callback method handler subclass for callback_interface_method_3_1
  *
  * This handles the specifics of the async call.
  * AsyncCallbackMethodHandlerBase::ScheduleAsyncCall handles the general parts.
  */
-class CallbackInterfaceMethod81 final : public AsyncCallbackMethodHandlerBase {
+class CallbackInterfaceMethod31 final : public AsyncCallbackMethodHandlerBase {
 private:
   // Rust arguments
   ForeignFutureCompleteu32 mUniffiCompleteCallback;
   uint64_t mUniffiCallbackData;
 
 public:
-  CallbackInterfaceMethod81(
+  CallbackInterfaceMethod31(
       uint64_t aUniffiHandle,
       ForeignFutureCompleteu32 aUniffiCompleteCallback,
       uint64_t aUniffiCallbackData
-  ) : AsyncCallbackMethodHandlerBase ("TestAsyncCallbackInterface.callback_interface_method_8_1", aUniffiHandle),
+  ) : AsyncCallbackMethodHandlerBase ("AsyncTestTraitInterface.callback_interface_method_3_1", aUniffiHandle),
       mUniffiCompleteCallback(aUniffiCompleteCallback),
       mUniffiCallbackData(aUniffiCallbackData) { }
 
@@ -9159,7 +7985,7 @@ public:
     mUniffiCompleteCallback = nullptr;
   }
 
-  ~CallbackInterfaceMethod81() {
+  ~CallbackInterfaceMethod31() {
     if (mUniffiCompleteCallback) {
       MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[CallbackLowerReturnUInt32] promise never completed"));
       ForeignFutureResultU32 result{};
@@ -9170,11 +7996,11 @@ public:
 };
 
 /**
- * callback_interface_method_8_1 -- C function to handle the callback method
+ * callback_interface_method_3_1 -- C function to handle the callback method
  *
  * This is what Rust calls when it invokes a callback method.
  */
-extern "C" void callback_interface_method_8_1(
+extern "C" void callback_interface_method_3_1(
   uint64_t aUniffiHandle,
   ForeignFutureCompleteu32 aUniffiForeignFutureCallback,
   uint64_t aUniffiForeignFutureCallbackData,
@@ -9183,20 +8009,20 @@ extern "C" void callback_interface_method_8_1(
   // it.
   ForeignFutureDroppedCallbackStruct *aUniffiOutForeignFuture
 ) {
-  UniquePtr<AsyncCallbackMethodHandlerBase> handler = std::make_unique<CallbackInterfaceMethod81>(
+  UniquePtr<AsyncCallbackMethodHandlerBase> handler = std::make_unique<CallbackInterfaceMethod31>(
         aUniffiHandle,
         aUniffiForeignFutureCallback,
         aUniffiForeignFutureCallbackData);
   // Now that everything is set up, schedule the call in the JS main thread.
-  AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(std::move(handler), &gUniffiCallbackHandler8);
+  AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(std::move(handler), &gUniffiCallbackHandler3);
 }
 /**
- * Callback method handler subclass for callback_interface_method_8_2
+ * Callback method handler subclass for callback_interface_method_3_2
  *
  * This handles the specifics of the async call.
  * AsyncCallbackMethodHandlerBase::ScheduleAsyncCall handles the general parts.
  */
-class CallbackInterfaceMethod82 final : public AsyncCallbackMethodHandlerBase {
+class CallbackInterfaceMethod32 final : public AsyncCallbackMethodHandlerBase {
 private:
   // Rust arguments
   FfiValueInt<uint32_t> mValue{};
@@ -9204,12 +8030,12 @@ private:
   uint64_t mUniffiCallbackData;
 
 public:
-  CallbackInterfaceMethod82(
+  CallbackInterfaceMethod32(
       uint64_t aUniffiHandle,
       uint32_t aValue,
       ForeignFutureCompletevoid aUniffiCompleteCallback,
       uint64_t aUniffiCallbackData
-  ) : AsyncCallbackMethodHandlerBase ("TestAsyncCallbackInterface.callback_interface_method_8_2", aUniffiHandle),
+  ) : AsyncCallbackMethodHandlerBase ("AsyncTestTraitInterface.callback_interface_method_3_2", aUniffiHandle),
       mValue(FfiValueInt<uint32_t>::FromRust(aValue)),
       mUniffiCompleteCallback(aUniffiCompleteCallback),
       mUniffiCallbackData(aUniffiCallbackData) { }
@@ -9246,7 +8072,7 @@ public:
     mUniffiCompleteCallback = nullptr;
   }
 
-  ~CallbackInterfaceMethod82() {
+  ~CallbackInterfaceMethod32() {
     if (mUniffiCompleteCallback) {
       MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[CallbackLowerReturnVoid] promise never completed"));
       ForeignFutureResultVoid result{};
@@ -9257,11 +8083,11 @@ public:
 };
 
 /**
- * callback_interface_method_8_2 -- C function to handle the callback method
+ * callback_interface_method_3_2 -- C function to handle the callback method
  *
  * This is what Rust calls when it invokes a callback method.
  */
-extern "C" void callback_interface_method_8_2(
+extern "C" void callback_interface_method_3_2(
   uint64_t aUniffiHandle,
   uint32_t value,
   ForeignFutureCompletevoid aUniffiForeignFutureCallback,
@@ -9271,21 +8097,21 @@ extern "C" void callback_interface_method_8_2(
   // it.
   ForeignFutureDroppedCallbackStruct *aUniffiOutForeignFuture
 ) {
-  UniquePtr<AsyncCallbackMethodHandlerBase> handler = std::make_unique<CallbackInterfaceMethod82>(
+  UniquePtr<AsyncCallbackMethodHandlerBase> handler = std::make_unique<CallbackInterfaceMethod32>(
         aUniffiHandle,
         value,
         aUniffiForeignFutureCallback,
         aUniffiForeignFutureCallbackData);
   // Now that everything is set up, schedule the call in the JS main thread.
-  AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(std::move(handler), &gUniffiCallbackHandler8);
+  AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(std::move(handler), &gUniffiCallbackHandler3);
 }
 /**
- * Callback method handler subclass for callback_interface_method_8_3
+ * Callback method handler subclass for callback_interface_method_3_3
  *
  * This handles the specifics of the async call.
  * AsyncCallbackMethodHandlerBase::ScheduleAsyncCall handles the general parts.
  */
-class CallbackInterfaceMethod83 final : public AsyncCallbackMethodHandlerBase {
+class CallbackInterfaceMethod33 final : public AsyncCallbackMethodHandlerBase {
 private:
   // Rust arguments
   FfiValueRustBuffer mNumbers{};
@@ -9293,12 +8119,12 @@ private:
   uint64_t mUniffiCallbackData;
 
 public:
-  CallbackInterfaceMethod83(
+  CallbackInterfaceMethod33(
       uint64_t aUniffiHandle,
       RustBuffer aNumbers,
       ForeignFutureCompleterust_buffer aUniffiCompleteCallback,
       uint64_t aUniffiCallbackData
-  ) : AsyncCallbackMethodHandlerBase ("TestAsyncCallbackInterface.callback_interface_method_8_3", aUniffiHandle),
+  ) : AsyncCallbackMethodHandlerBase ("AsyncTestTraitInterface.callback_interface_method_3_3", aUniffiHandle),
       mNumbers(FfiValueRustBuffer::FromRust(aNumbers)),
       mUniffiCompleteCallback(aUniffiCompleteCallback),
       mUniffiCallbackData(aUniffiCallbackData) { }
@@ -9335,7 +8161,7 @@ public:
     mUniffiCompleteCallback = nullptr;
   }
 
-  ~CallbackInterfaceMethod83() {
+  ~CallbackInterfaceMethod33() {
     if (mUniffiCompleteCallback) {
       MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[CallbackLowerReturnRustBuffer] promise never completed"));
       ForeignFutureResultRustBuffer result{};
@@ -9346,11 +8172,11 @@ public:
 };
 
 /**
- * callback_interface_method_8_3 -- C function to handle the callback method
+ * callback_interface_method_3_3 -- C function to handle the callback method
  *
  * This is what Rust calls when it invokes a callback method.
  */
-extern "C" void callback_interface_method_8_3(
+extern "C" void callback_interface_method_3_3(
   uint64_t aUniffiHandle,
   RustBuffer numbers,
   ForeignFutureCompleterust_buffer aUniffiForeignFutureCallback,
@@ -9360,685 +8186,45 @@ extern "C" void callback_interface_method_8_3(
   // it.
   ForeignFutureDroppedCallbackStruct *aUniffiOutForeignFuture
 ) {
-  UniquePtr<AsyncCallbackMethodHandlerBase> handler = std::make_unique<CallbackInterfaceMethod83>(
+  UniquePtr<AsyncCallbackMethodHandlerBase> handler = std::make_unique<CallbackInterfaceMethod33>(
         aUniffiHandle,
         numbers,
         aUniffiForeignFutureCallback,
         aUniffiForeignFutureCallbackData);
   // Now that everything is set up, schedule the call in the JS main thread.
-  AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(std::move(handler), &gUniffiCallbackHandler8);
+  AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(std::move(handler), &gUniffiCallbackHandler3);
 }
 
-extern "C" void callback_free_8(uint64_t aUniffiHandle) {
-  if (CallbackHandleRelease(aUniffiHandle) == 0) {
-   // Callback object handles are keys in a map stored in the JS handler. To
-   // handle the free call, schedule a fire-and-forget JS call to remove the key.
-   AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(
-      std::make_unique<CallbackFreeHandler>("TestAsyncCallbackInterface.uniffi_free", aUniffiHandle),
-      &gUniffiCallbackHandler8);
-  }
-}
-
-extern "C" uint64_t callback_clone_8(uint64_t aUniffiHandle) {
-  CallbackHandleAddRef(aUniffiHandle);
-  return aUniffiHandle;
-}
-
-static VTableCallbackInterfaceUniffiBindingsTestsTestAsyncCallbackInterface kUniffiVtable8 {
-  callback_free_8,
-  callback_clone_8,
-  callback_interface_method_8_0,
-  callback_interface_method_8_1,
-  callback_interface_method_8_2,
-  callback_interface_method_8_3,
-};
-static StaticRefPtr<dom::UniFFICallbackHandler> gUniffiCallbackHandler9;
-/**
- * callback_interface_method_9_0 -- C function to handle the callback method
- *
- * This is what Rust calls when it invokes a callback method.
- */
-extern "C" void callback_interface_method_9_0(
-  uint64_t aUniffiHandle,
-  void* aUniffiOutReturn,
-  RustCallStatus* aUniffiOutStatus
-) {
-  MOZ_RELEASE_ASSERT(NS_IsMainThread());
-  // Take our own reference to the callback handler to ensure that it
-  // stays alive for the duration of this call
-  RefPtr<dom::UniFFICallbackHandler> jsHandler = gUniffiCallbackHandler9;
-  // Create a JS context for the call
-  JSObject* global = jsHandler->CallbackGlobalOrNull();
-  if (!global) {
-    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_9_0] JS handler has null global"));
-    return;
-  }
-  dom::AutoEntryScript aes(global, "callback_interface_method_9_0");
-
-  // Convert arguments
-  nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
-  SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aes.cx(), &uniffiArgs);
-  if (!uniffiArgs.AppendElements(0, mozilla::fallible)) {
-    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_9_0] Failed to allocate arguments"));
-    return;
-  }
-  IgnoredErrorResult error;
-
-  RootedDictionary<UniFFIScaffoldingCallResult> callResult(aes.cx());
-  jsHandler->CallSync(aUniffiHandle, 0, uniffiArgs, callResult, error);
-  if (error.Failed()) {
-    MOZ_LOG(
-        gUniffiLogger, LogLevel::Error,
-        ("[callback_interface_method_9_0] Error invoking JS handler"));
-    return;
-  }
-  CallbackLowerReturnVoid::Lower(callResult, aUniffiOutStatus, error);
-  }
-/**
- * callback_interface_method_9_1 -- C function to handle the callback method
- *
- * This is what Rust calls when it invokes a callback method.
- */
-extern "C" void callback_interface_method_9_1(
-  uint64_t aUniffiHandle,
-  uint32_t* aUniffiOutReturn,
-  RustCallStatus* aUniffiOutStatus
-) {
-  MOZ_RELEASE_ASSERT(NS_IsMainThread());
-  // Take our own reference to the callback handler to ensure that it
-  // stays alive for the duration of this call
-  RefPtr<dom::UniFFICallbackHandler> jsHandler = gUniffiCallbackHandler9;
-  // Create a JS context for the call
-  JSObject* global = jsHandler->CallbackGlobalOrNull();
-  if (!global) {
-    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_9_1] JS handler has null global"));
-    return;
-  }
-  dom::AutoEntryScript aes(global, "callback_interface_method_9_1");
-
-  // Convert arguments
-  nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
-  SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aes.cx(), &uniffiArgs);
-  if (!uniffiArgs.AppendElements(0, mozilla::fallible)) {
-    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_9_1] Failed to allocate arguments"));
-    return;
-  }
-  IgnoredErrorResult error;
-
-  RootedDictionary<UniFFIScaffoldingCallResult> callResult(aes.cx());
-  jsHandler->CallSync(aUniffiHandle, 1, uniffiArgs, callResult, error);
-  if (error.Failed()) {
-    MOZ_LOG(
-        gUniffiLogger, LogLevel::Error,
-        ("[callback_interface_method_9_1] Error invoking JS handler"));
-    return;
-  }
-  *aUniffiOutReturn = CallbackLowerReturnUInt32::Lower(callResult, aUniffiOutStatus, error);
-  }
-/**
- * callback_interface_method_9_2 -- C function to handle the callback method
- *
- * This is what Rust calls when it invokes a callback method.
- */
-extern "C" void callback_interface_method_9_2(
-  uint64_t aUniffiHandle,
-  uint32_t aValue,
-  void* aUniffiOutReturn,
-  RustCallStatus* aUniffiOutStatus
-) {
-  MOZ_RELEASE_ASSERT(NS_IsMainThread());
-  // Take our own reference to the callback handler to ensure that it
-  // stays alive for the duration of this call
-  RefPtr<dom::UniFFICallbackHandler> jsHandler = gUniffiCallbackHandler9;
-  // Create a JS context for the call
-  JSObject* global = jsHandler->CallbackGlobalOrNull();
-  if (!global) {
-    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_9_2] JS handler has null global"));
-    return;
-  }
-  dom::AutoEntryScript aes(global, "callback_interface_method_9_2");
-
-  // Convert arguments
-  nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
-  SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aes.cx(), &uniffiArgs);
-  if (!uniffiArgs.AppendElements(1, mozilla::fallible)) {
-    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_9_2] Failed to allocate arguments"));
-    return;
-  }
-  IgnoredErrorResult error;
-  FfiValueInt<uint32_t> value = FfiValueInt<uint32_t>::FromRust(aValue);
-  value.Lift(aes.cx(), &uniffiArgs[0], error);
-  if (error.Failed()) {
-    MOZ_LOG(
-        gUniffiLogger, LogLevel::Error,
-        ("[callback_interface_method_9_2] Failed to lift value"));
-    return;
-  }
-
-  RootedDictionary<UniFFIScaffoldingCallResult> callResult(aes.cx());
-  jsHandler->CallSync(aUniffiHandle, 2, uniffiArgs, callResult, error);
-  if (error.Failed()) {
-    MOZ_LOG(
-        gUniffiLogger, LogLevel::Error,
-        ("[callback_interface_method_9_2] Error invoking JS handler"));
-    return;
-  }
-  CallbackLowerReturnVoid::Lower(callResult, aUniffiOutStatus, error);
-  }
-/**
- * callback_interface_method_9_3 -- C function to handle the callback method
- *
- * This is what Rust calls when it invokes a callback method.
- */
-extern "C" void callback_interface_method_9_3(
-  uint64_t aUniffiHandle,
-  RustBuffer aNumbers,
-  RustBuffer* aUniffiOutReturn,
-  RustCallStatus* aUniffiOutStatus
-) {
-  MOZ_RELEASE_ASSERT(NS_IsMainThread());
-  // Take our own reference to the callback handler to ensure that it
-  // stays alive for the duration of this call
-  RefPtr<dom::UniFFICallbackHandler> jsHandler = gUniffiCallbackHandler9;
-  // Create a JS context for the call
-  JSObject* global = jsHandler->CallbackGlobalOrNull();
-  if (!global) {
-    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_9_3] JS handler has null global"));
-    return;
-  }
-  dom::AutoEntryScript aes(global, "callback_interface_method_9_3");
-
-  // Convert arguments
-  nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
-  SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aes.cx(), &uniffiArgs);
-  if (!uniffiArgs.AppendElements(1, mozilla::fallible)) {
-    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_9_3] Failed to allocate arguments"));
-    return;
-  }
-  IgnoredErrorResult error;
-  FfiValueRustBuffer numbers = FfiValueRustBuffer::FromRust(aNumbers);
-  numbers.Lift(aes.cx(), &uniffiArgs[0], error);
-  if (error.Failed()) {
-    MOZ_LOG(
-        gUniffiLogger, LogLevel::Error,
-        ("[callback_interface_method_9_3] Failed to lift numbers"));
-    return;
-  }
-
-  RootedDictionary<UniFFIScaffoldingCallResult> callResult(aes.cx());
-  jsHandler->CallSync(aUniffiHandle, 3, uniffiArgs, callResult, error);
-  if (error.Failed()) {
-    MOZ_LOG(
-        gUniffiLogger, LogLevel::Error,
-        ("[callback_interface_method_9_3] Error invoking JS handler"));
-    return;
-  }
-  *aUniffiOutReturn = CallbackLowerReturnRustBuffer::Lower(callResult, aUniffiOutStatus, error);
-  }
-
-extern "C" void callback_free_9(uint64_t aUniffiHandle) {
-  if (CallbackHandleRelease(aUniffiHandle) == 0) {
-   // Callback object handles are keys in a map stored in the JS handler. To
-   // handle the free call, schedule a fire-and-forget JS call to remove the key.
-   AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(
-      std::make_unique<CallbackFreeHandler>("TestCallbackInterface.uniffi_free", aUniffiHandle),
-      &gUniffiCallbackHandler9);
-  }
-}
-
-extern "C" uint64_t callback_clone_9(uint64_t aUniffiHandle) {
-  CallbackHandleAddRef(aUniffiHandle);
-  return aUniffiHandle;
-}
-
-static VTableCallbackInterfaceUniffiBindingsTestsTestCallbackInterface kUniffiVtable9 {
-  callback_free_9,
-  callback_clone_9,
-  callback_interface_method_9_0,
-  callback_interface_method_9_1,
-  callback_interface_method_9_2,
-  callback_interface_method_9_3,
-};
-static StaticRefPtr<dom::UniFFICallbackHandler> gUniffiCallbackHandler12;
-/**
- * Callback method handler subclass for callback_interface_method_12_0
- *
- * This is like the handler for an async function except:
- *
- * - It doesn't input the complete callback function/data
- * - It doesn't override HandleReturn and returns `nullptr` from MakeCall.
- *   This means ScheduleAsyncCall will schedule `MakeCall` and not do anything
- *   with the result, which is what we want.
- */
-class CallbackInterfaceMethod120 final : public AsyncCallbackMethodHandlerBase {
-private:
-  // Rust arguments
-
-public:
-  CallbackInterfaceMethod120(
-      uint64_t aUniffiHandle
-  ) : AsyncCallbackMethodHandlerBase ("TestCallbackInterface.callback_interface_method_12_0", aUniffiHandle){ }
-
-  MOZ_CAN_RUN_SCRIPT
-  already_AddRefed<dom::Promise>
-  MakeCall(JSContext* aCx, dom::UniFFICallbackHandler* aJsHandler, ErrorResult& aError) override {
-    // Convert arguments
-    nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
-    SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aCx, &uniffiArgs);
-    if (!uniffiArgs.AppendElements(0, mozilla::fallible)) {
-      aError.Throw(NS_ERROR_OUT_OF_MEMORY);
-      return nullptr;
-    }
-
-    RefPtr<dom::Promise> result = aJsHandler->CallAsync(mUniffiHandle.IntoRust(), 0, uniffiArgs, aError);
-    return nullptr;
-  }
-};
-
-/**
- * callback_interface_method_12_0 -- C function to handle the callback method
- *
- * This is what Rust calls when it invokes a callback method.
- */
-extern "C" void callback_interface_method_12_0(
-  uint64_t aUniffiHandle,
-  RustBuffer* aUniffiOutReturn,
-  RustCallStatus* uniffiOutStatus
-) {
-  UniquePtr<AsyncCallbackMethodHandlerBase> handler = std::make_unique<CallbackInterfaceMethod120>(aUniffiHandle);
-  AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(std::move(handler), &gUniffiCallbackHandler12);
-}
-
-extern "C" void callback_free_12(uint64_t aUniffiHandle) {
-  if (CallbackHandleRelease(aUniffiHandle) == 0) {
-   // Callback object handles are keys in a map stored in the JS handler. To
-   // handle the free call, schedule a fire-and-forget JS call to remove the key.
-   AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(
-      std::make_unique<CallbackFreeHandler>("TestCallbackInterface.uniffi_free", aUniffiHandle),
-      &gUniffiCallbackHandler12);
-  }
-}
-
-extern "C" uint64_t callback_clone_12(uint64_t aUniffiHandle) {
-  CallbackHandleAddRef(aUniffiHandle);
-  return aUniffiHandle;
-}
-
-static VTableCallbackInterfaceUniffiBindingsTestsCollisionTestCallbackInterface kUniffiVtable12 {
-  callback_free_12,
-  callback_clone_12,
-  callback_interface_method_12_0,
-};
-static StaticRefPtr<dom::UniFFICallbackHandler> gUniffiCallbackHandler10;
-/**
- * Callback method handler subclass for callback_interface_method_10_0
- *
- * This handles the specifics of the async call.
- * AsyncCallbackMethodHandlerBase::ScheduleAsyncCall handles the general parts.
- */
-class CallbackInterfaceMethod100 final : public AsyncCallbackMethodHandlerBase {
-private:
-  // Rust arguments
-  ForeignFutureCompletevoid mUniffiCompleteCallback;
-  uint64_t mUniffiCallbackData;
-
-public:
-  CallbackInterfaceMethod100(
-      uint64_t aUniffiHandle,
-      ForeignFutureCompletevoid aUniffiCompleteCallback,
-      uint64_t aUniffiCallbackData
-  ) : AsyncCallbackMethodHandlerBase ("AsyncTestTraitInterface.callback_interface_method_10_0", aUniffiHandle),
-      mUniffiCompleteCallback(aUniffiCompleteCallback),
-      mUniffiCallbackData(aUniffiCallbackData) { }
-
-  MOZ_CAN_RUN_SCRIPT
-  already_AddRefed<dom::Promise>
-  MakeCall(JSContext* aCx, dom::UniFFICallbackHandler* aJsHandler, ErrorResult& aError) override {
-    // Convert arguments
-    nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
-    SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aCx, &uniffiArgs);
-    if (!uniffiArgs.AppendElements(0, mozilla::fallible)) {
-      aError.Throw(NS_ERROR_OUT_OF_MEMORY);
-      return nullptr;
-    }
-
-    RefPtr<dom::Promise> result = aJsHandler->CallAsync(mUniffiHandle.IntoRust(), 0, uniffiArgs, aError);
-    return result.forget();
-  }
-
-  void HandleReturn(const RootedDictionary<UniFFIScaffoldingCallResult>& aCallResult,
-                    ErrorResult& aRv) override {
-    if (!mUniffiCompleteCallback) {
-      MOZ_ASSERT_UNREACHABLE("HandleReturn called multiple times");
-      return;
-    }
-
-    ForeignFutureResultVoid result{};
-    CallbackLowerReturnVoid::Lower(aCallResult, &result.call_status, aRv);
-    mUniffiCompleteCallback(mUniffiCallbackData, result);
-    mUniffiCompleteCallback = nullptr;
-  }
-
-  ~CallbackInterfaceMethod100() {
-    if (mUniffiCompleteCallback) {
-      MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[CallbackLowerReturnVoid] promise never completed"));
-      ForeignFutureResultVoid result{};
-      result.call_status.code = RUST_CALL_INTERNAL_ERROR;
-      mUniffiCompleteCallback(mUniffiCallbackData, result);
-    }
-  }
-};
-
-/**
- * callback_interface_method_10_0 -- C function to handle the callback method
- *
- * This is what Rust calls when it invokes a callback method.
- */
-extern "C" void callback_interface_method_10_0(
-  uint64_t aUniffiHandle,
-  ForeignFutureCompletevoid aUniffiForeignFutureCallback,
-  uint64_t aUniffiForeignFutureCallbackData,
-  // This can be used to detected when the future is dropped from the Rust side and cancel the
-  // async task on the foreign side.  However, there's no way to do that in JS, so we just ignore
-  // it.
-  ForeignFutureDroppedCallbackStruct *aUniffiOutForeignFuture
-) {
-  UniquePtr<AsyncCallbackMethodHandlerBase> handler = std::make_unique<CallbackInterfaceMethod100>(
-        aUniffiHandle,
-        aUniffiForeignFutureCallback,
-        aUniffiForeignFutureCallbackData);
-  // Now that everything is set up, schedule the call in the JS main thread.
-  AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(std::move(handler), &gUniffiCallbackHandler10);
-}
-/**
- * Callback method handler subclass for callback_interface_method_10_1
- *
- * This handles the specifics of the async call.
- * AsyncCallbackMethodHandlerBase::ScheduleAsyncCall handles the general parts.
- */
-class CallbackInterfaceMethod101 final : public AsyncCallbackMethodHandlerBase {
-private:
-  // Rust arguments
-  ForeignFutureCompleteu32 mUniffiCompleteCallback;
-  uint64_t mUniffiCallbackData;
-
-public:
-  CallbackInterfaceMethod101(
-      uint64_t aUniffiHandle,
-      ForeignFutureCompleteu32 aUniffiCompleteCallback,
-      uint64_t aUniffiCallbackData
-  ) : AsyncCallbackMethodHandlerBase ("AsyncTestTraitInterface.callback_interface_method_10_1", aUniffiHandle),
-      mUniffiCompleteCallback(aUniffiCompleteCallback),
-      mUniffiCallbackData(aUniffiCallbackData) { }
-
-  MOZ_CAN_RUN_SCRIPT
-  already_AddRefed<dom::Promise>
-  MakeCall(JSContext* aCx, dom::UniFFICallbackHandler* aJsHandler, ErrorResult& aError) override {
-    // Convert arguments
-    nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
-    SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aCx, &uniffiArgs);
-    if (!uniffiArgs.AppendElements(0, mozilla::fallible)) {
-      aError.Throw(NS_ERROR_OUT_OF_MEMORY);
-      return nullptr;
-    }
-
-    RefPtr<dom::Promise> result = aJsHandler->CallAsync(mUniffiHandle.IntoRust(), 1, uniffiArgs, aError);
-    return result.forget();
-  }
-
-  void HandleReturn(const RootedDictionary<UniFFIScaffoldingCallResult>& aCallResult,
-                    ErrorResult& aRv) override {
-    if (!mUniffiCompleteCallback) {
-      MOZ_ASSERT_UNREACHABLE("HandleReturn called multiple times");
-      return;
-    }
-
-    ForeignFutureResultU32 result{};
-    result.return_value  = CallbackLowerReturnUInt32::Lower(aCallResult, &result.call_status, aRv);
-    mUniffiCompleteCallback(mUniffiCallbackData, result);
-    mUniffiCompleteCallback = nullptr;
-  }
-
-  ~CallbackInterfaceMethod101() {
-    if (mUniffiCompleteCallback) {
-      MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[CallbackLowerReturnUInt32] promise never completed"));
-      ForeignFutureResultU32 result{};
-      result.call_status.code = RUST_CALL_INTERNAL_ERROR;
-      mUniffiCompleteCallback(mUniffiCallbackData, result);
-    }
-  }
-};
-
-/**
- * callback_interface_method_10_1 -- C function to handle the callback method
- *
- * This is what Rust calls when it invokes a callback method.
- */
-extern "C" void callback_interface_method_10_1(
-  uint64_t aUniffiHandle,
-  ForeignFutureCompleteu32 aUniffiForeignFutureCallback,
-  uint64_t aUniffiForeignFutureCallbackData,
-  // This can be used to detected when the future is dropped from the Rust side and cancel the
-  // async task on the foreign side.  However, there's no way to do that in JS, so we just ignore
-  // it.
-  ForeignFutureDroppedCallbackStruct *aUniffiOutForeignFuture
-) {
-  UniquePtr<AsyncCallbackMethodHandlerBase> handler = std::make_unique<CallbackInterfaceMethod101>(
-        aUniffiHandle,
-        aUniffiForeignFutureCallback,
-        aUniffiForeignFutureCallbackData);
-  // Now that everything is set up, schedule the call in the JS main thread.
-  AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(std::move(handler), &gUniffiCallbackHandler10);
-}
-/**
- * Callback method handler subclass for callback_interface_method_10_2
- *
- * This handles the specifics of the async call.
- * AsyncCallbackMethodHandlerBase::ScheduleAsyncCall handles the general parts.
- */
-class CallbackInterfaceMethod102 final : public AsyncCallbackMethodHandlerBase {
-private:
-  // Rust arguments
-  FfiValueInt<uint32_t> mValue{};
-  ForeignFutureCompletevoid mUniffiCompleteCallback;
-  uint64_t mUniffiCallbackData;
-
-public:
-  CallbackInterfaceMethod102(
-      uint64_t aUniffiHandle,
-      uint32_t aValue,
-      ForeignFutureCompletevoid aUniffiCompleteCallback,
-      uint64_t aUniffiCallbackData
-  ) : AsyncCallbackMethodHandlerBase ("AsyncTestTraitInterface.callback_interface_method_10_2", aUniffiHandle),
-      mValue(FfiValueInt<uint32_t>::FromRust(aValue)),
-      mUniffiCompleteCallback(aUniffiCompleteCallback),
-      mUniffiCallbackData(aUniffiCallbackData) { }
-
-  MOZ_CAN_RUN_SCRIPT
-  already_AddRefed<dom::Promise>
-  MakeCall(JSContext* aCx, dom::UniFFICallbackHandler* aJsHandler, ErrorResult& aError) override {
-    // Convert arguments
-    nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
-    SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aCx, &uniffiArgs);
-    if (!uniffiArgs.AppendElements(1, mozilla::fallible)) {
-      aError.Throw(NS_ERROR_OUT_OF_MEMORY);
-      return nullptr;
-    }
-    mValue.Lift(aCx, &uniffiArgs[0], aError);
-    if (aError.Failed()) {
-      return nullptr;
-    }
-
-    RefPtr<dom::Promise> result = aJsHandler->CallAsync(mUniffiHandle.IntoRust(), 2, uniffiArgs, aError);
-    return result.forget();
-  }
-
-  void HandleReturn(const RootedDictionary<UniFFIScaffoldingCallResult>& aCallResult,
-                    ErrorResult& aRv) override {
-    if (!mUniffiCompleteCallback) {
-      MOZ_ASSERT_UNREACHABLE("HandleReturn called multiple times");
-      return;
-    }
-
-    ForeignFutureResultVoid result{};
-    CallbackLowerReturnVoid::Lower(aCallResult, &result.call_status, aRv);
-    mUniffiCompleteCallback(mUniffiCallbackData, result);
-    mUniffiCompleteCallback = nullptr;
-  }
-
-  ~CallbackInterfaceMethod102() {
-    if (mUniffiCompleteCallback) {
-      MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[CallbackLowerReturnVoid] promise never completed"));
-      ForeignFutureResultVoid result{};
-      result.call_status.code = RUST_CALL_INTERNAL_ERROR;
-      mUniffiCompleteCallback(mUniffiCallbackData, result);
-    }
-  }
-};
-
-/**
- * callback_interface_method_10_2 -- C function to handle the callback method
- *
- * This is what Rust calls when it invokes a callback method.
- */
-extern "C" void callback_interface_method_10_2(
-  uint64_t aUniffiHandle,
-  uint32_t value,
-  ForeignFutureCompletevoid aUniffiForeignFutureCallback,
-  uint64_t aUniffiForeignFutureCallbackData,
-  // This can be used to detected when the future is dropped from the Rust side and cancel the
-  // async task on the foreign side.  However, there's no way to do that in JS, so we just ignore
-  // it.
-  ForeignFutureDroppedCallbackStruct *aUniffiOutForeignFuture
-) {
-  UniquePtr<AsyncCallbackMethodHandlerBase> handler = std::make_unique<CallbackInterfaceMethod102>(
-        aUniffiHandle,
-        value,
-        aUniffiForeignFutureCallback,
-        aUniffiForeignFutureCallbackData);
-  // Now that everything is set up, schedule the call in the JS main thread.
-  AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(std::move(handler), &gUniffiCallbackHandler10);
-}
-/**
- * Callback method handler subclass for callback_interface_method_10_3
- *
- * This handles the specifics of the async call.
- * AsyncCallbackMethodHandlerBase::ScheduleAsyncCall handles the general parts.
- */
-class CallbackInterfaceMethod103 final : public AsyncCallbackMethodHandlerBase {
-private:
-  // Rust arguments
-  FfiValueRustBuffer mNumbers{};
-  ForeignFutureCompleterust_buffer mUniffiCompleteCallback;
-  uint64_t mUniffiCallbackData;
-
-public:
-  CallbackInterfaceMethod103(
-      uint64_t aUniffiHandle,
-      RustBuffer aNumbers,
-      ForeignFutureCompleterust_buffer aUniffiCompleteCallback,
-      uint64_t aUniffiCallbackData
-  ) : AsyncCallbackMethodHandlerBase ("AsyncTestTraitInterface.callback_interface_method_10_3", aUniffiHandle),
-      mNumbers(FfiValueRustBuffer::FromRust(aNumbers)),
-      mUniffiCompleteCallback(aUniffiCompleteCallback),
-      mUniffiCallbackData(aUniffiCallbackData) { }
-
-  MOZ_CAN_RUN_SCRIPT
-  already_AddRefed<dom::Promise>
-  MakeCall(JSContext* aCx, dom::UniFFICallbackHandler* aJsHandler, ErrorResult& aError) override {
-    // Convert arguments
-    nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
-    SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aCx, &uniffiArgs);
-    if (!uniffiArgs.AppendElements(1, mozilla::fallible)) {
-      aError.Throw(NS_ERROR_OUT_OF_MEMORY);
-      return nullptr;
-    }
-    mNumbers.Lift(aCx, &uniffiArgs[0], aError);
-    if (aError.Failed()) {
-      return nullptr;
-    }
-
-    RefPtr<dom::Promise> result = aJsHandler->CallAsync(mUniffiHandle.IntoRust(), 3, uniffiArgs, aError);
-    return result.forget();
-  }
-
-  void HandleReturn(const RootedDictionary<UniFFIScaffoldingCallResult>& aCallResult,
-                    ErrorResult& aRv) override {
-    if (!mUniffiCompleteCallback) {
-      MOZ_ASSERT_UNREACHABLE("HandleReturn called multiple times");
-      return;
-    }
-
-    ForeignFutureResultRustBuffer result{};
-    result.return_value  = CallbackLowerReturnRustBuffer::Lower(aCallResult, &result.call_status, aRv);
-    mUniffiCompleteCallback(mUniffiCallbackData, result);
-    mUniffiCompleteCallback = nullptr;
-  }
-
-  ~CallbackInterfaceMethod103() {
-    if (mUniffiCompleteCallback) {
-      MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[CallbackLowerReturnRustBuffer] promise never completed"));
-      ForeignFutureResultRustBuffer result{};
-      result.call_status.code = RUST_CALL_INTERNAL_ERROR;
-      mUniffiCompleteCallback(mUniffiCallbackData, result);
-    }
-  }
-};
-
-/**
- * callback_interface_method_10_3 -- C function to handle the callback method
- *
- * This is what Rust calls when it invokes a callback method.
- */
-extern "C" void callback_interface_method_10_3(
-  uint64_t aUniffiHandle,
-  RustBuffer numbers,
-  ForeignFutureCompleterust_buffer aUniffiForeignFutureCallback,
-  uint64_t aUniffiForeignFutureCallbackData,
-  // This can be used to detected when the future is dropped from the Rust side and cancel the
-  // async task on the foreign side.  However, there's no way to do that in JS, so we just ignore
-  // it.
-  ForeignFutureDroppedCallbackStruct *aUniffiOutForeignFuture
-) {
-  UniquePtr<AsyncCallbackMethodHandlerBase> handler = std::make_unique<CallbackInterfaceMethod103>(
-        aUniffiHandle,
-        numbers,
-        aUniffiForeignFutureCallback,
-        aUniffiForeignFutureCallbackData);
-  // Now that everything is set up, schedule the call in the JS main thread.
-  AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(std::move(handler), &gUniffiCallbackHandler10);
-}
-
-extern "C" void callback_free_10(uint64_t aUniffiHandle) {
+extern "C" void callback_free_3(uint64_t aUniffiHandle) {
   if (CallbackHandleRelease(aUniffiHandle) == 0) {
    // Callback object handles are keys in a map stored in the JS handler. To
    // handle the free call, schedule a fire-and-forget JS call to remove the key.
    AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(
       std::make_unique<CallbackFreeHandler>("AsyncTestTraitInterface.uniffi_free", aUniffiHandle),
-      &gUniffiCallbackHandler10);
+      &gUniffiCallbackHandler3);
   }
 }
 
-extern "C" uint64_t callback_clone_10(uint64_t aUniffiHandle) {
+extern "C" uint64_t callback_clone_3(uint64_t aUniffiHandle) {
   CallbackHandleAddRef(aUniffiHandle);
   return aUniffiHandle;
 }
 
-static VTableCallbackInterfaceUniffiBindingsTestsAsyncTestTraitInterface kUniffiVtable10 {
-  callback_free_10,
-  callback_clone_10,
-  callback_interface_method_10_0,
-  callback_interface_method_10_1,
-  callback_interface_method_10_2,
-  callback_interface_method_10_3,
+static VTableCallbackInterfaceUniffiBindingsTestsAsyncTestTraitInterface kUniffiVtable3 {
+  callback_free_3,
+  callback_clone_3,
+  callback_interface_method_3_0,
+  callback_interface_method_3_1,
+  callback_interface_method_3_2,
+  callback_interface_method_3_3,
 };
-static StaticRefPtr<dom::UniFFICallbackHandler> gUniffiCallbackHandler11;
+static StaticRefPtr<dom::UniFFICallbackHandler> gUniffiCallbackHandler4;
 /**
- * callback_interface_method_11_0 -- C function to handle the callback method
+ * callback_interface_method_4_0 -- C function to handle the callback method
  *
  * This is what Rust calls when it invokes a callback method.
  */
-extern "C" void callback_interface_method_11_0(
+extern "C" void callback_interface_method_4_0(
   uint64_t aUniffiHandle,
   void* aUniffiOutReturn,
   RustCallStatus* aUniffiOutStatus
@@ -10046,20 +8232,20 @@ extern "C" void callback_interface_method_11_0(
   MOZ_RELEASE_ASSERT(NS_IsMainThread());
   // Take our own reference to the callback handler to ensure that it
   // stays alive for the duration of this call
-  RefPtr<dom::UniFFICallbackHandler> jsHandler = gUniffiCallbackHandler11;
+  RefPtr<dom::UniFFICallbackHandler> jsHandler = gUniffiCallbackHandler4;
   // Create a JS context for the call
   JSObject* global = jsHandler->CallbackGlobalOrNull();
   if (!global) {
-    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_11_0] JS handler has null global"));
+    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_4_0] JS handler has null global"));
     return;
   }
-  dom::AutoEntryScript aes(global, "callback_interface_method_11_0");
+  dom::AutoEntryScript aes(global, "callback_interface_method_4_0");
 
   // Convert arguments
   nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
   SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aes.cx(), &uniffiArgs);
   if (!uniffiArgs.AppendElements(0, mozilla::fallible)) {
-    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_11_0] Failed to allocate arguments"));
+    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_4_0] Failed to allocate arguments"));
     return;
   }
   IgnoredErrorResult error;
@@ -10069,17 +8255,17 @@ extern "C" void callback_interface_method_11_0(
   if (error.Failed()) {
     MOZ_LOG(
         gUniffiLogger, LogLevel::Error,
-        ("[callback_interface_method_11_0] Error invoking JS handler"));
+        ("[callback_interface_method_4_0] Error invoking JS handler"));
     return;
   }
   CallbackLowerReturnVoid::Lower(callResult, aUniffiOutStatus, error);
   }
 /**
- * callback_interface_method_11_1 -- C function to handle the callback method
+ * callback_interface_method_4_1 -- C function to handle the callback method
  *
  * This is what Rust calls when it invokes a callback method.
  */
-extern "C" void callback_interface_method_11_1(
+extern "C" void callback_interface_method_4_1(
   uint64_t aUniffiHandle,
   uint32_t* aUniffiOutReturn,
   RustCallStatus* aUniffiOutStatus
@@ -10087,20 +8273,20 @@ extern "C" void callback_interface_method_11_1(
   MOZ_RELEASE_ASSERT(NS_IsMainThread());
   // Take our own reference to the callback handler to ensure that it
   // stays alive for the duration of this call
-  RefPtr<dom::UniFFICallbackHandler> jsHandler = gUniffiCallbackHandler11;
+  RefPtr<dom::UniFFICallbackHandler> jsHandler = gUniffiCallbackHandler4;
   // Create a JS context for the call
   JSObject* global = jsHandler->CallbackGlobalOrNull();
   if (!global) {
-    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_11_1] JS handler has null global"));
+    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_4_1] JS handler has null global"));
     return;
   }
-  dom::AutoEntryScript aes(global, "callback_interface_method_11_1");
+  dom::AutoEntryScript aes(global, "callback_interface_method_4_1");
 
   // Convert arguments
   nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
   SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aes.cx(), &uniffiArgs);
   if (!uniffiArgs.AppendElements(0, mozilla::fallible)) {
-    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_11_1] Failed to allocate arguments"));
+    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_4_1] Failed to allocate arguments"));
     return;
   }
   IgnoredErrorResult error;
@@ -10110,17 +8296,17 @@ extern "C" void callback_interface_method_11_1(
   if (error.Failed()) {
     MOZ_LOG(
         gUniffiLogger, LogLevel::Error,
-        ("[callback_interface_method_11_1] Error invoking JS handler"));
+        ("[callback_interface_method_4_1] Error invoking JS handler"));
     return;
   }
   *aUniffiOutReturn = CallbackLowerReturnUInt32::Lower(callResult, aUniffiOutStatus, error);
   }
 /**
- * callback_interface_method_11_2 -- C function to handle the callback method
+ * callback_interface_method_4_2 -- C function to handle the callback method
  *
  * This is what Rust calls when it invokes a callback method.
  */
-extern "C" void callback_interface_method_11_2(
+extern "C" void callback_interface_method_4_2(
   uint64_t aUniffiHandle,
   uint32_t aValue,
   void* aUniffiOutReturn,
@@ -10129,20 +8315,20 @@ extern "C" void callback_interface_method_11_2(
   MOZ_RELEASE_ASSERT(NS_IsMainThread());
   // Take our own reference to the callback handler to ensure that it
   // stays alive for the duration of this call
-  RefPtr<dom::UniFFICallbackHandler> jsHandler = gUniffiCallbackHandler11;
+  RefPtr<dom::UniFFICallbackHandler> jsHandler = gUniffiCallbackHandler4;
   // Create a JS context for the call
   JSObject* global = jsHandler->CallbackGlobalOrNull();
   if (!global) {
-    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_11_2] JS handler has null global"));
+    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_4_2] JS handler has null global"));
     return;
   }
-  dom::AutoEntryScript aes(global, "callback_interface_method_11_2");
+  dom::AutoEntryScript aes(global, "callback_interface_method_4_2");
 
   // Convert arguments
   nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
   SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aes.cx(), &uniffiArgs);
   if (!uniffiArgs.AppendElements(1, mozilla::fallible)) {
-    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_11_2] Failed to allocate arguments"));
+    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_4_2] Failed to allocate arguments"));
     return;
   }
   IgnoredErrorResult error;
@@ -10151,7 +8337,7 @@ extern "C" void callback_interface_method_11_2(
   if (error.Failed()) {
     MOZ_LOG(
         gUniffiLogger, LogLevel::Error,
-        ("[callback_interface_method_11_2] Failed to lift value"));
+        ("[callback_interface_method_4_2] Failed to lift value"));
     return;
   }
 
@@ -10160,17 +8346,17 @@ extern "C" void callback_interface_method_11_2(
   if (error.Failed()) {
     MOZ_LOG(
         gUniffiLogger, LogLevel::Error,
-        ("[callback_interface_method_11_2] Error invoking JS handler"));
+        ("[callback_interface_method_4_2] Error invoking JS handler"));
     return;
   }
   CallbackLowerReturnVoid::Lower(callResult, aUniffiOutStatus, error);
   }
 /**
- * callback_interface_method_11_3 -- C function to handle the callback method
+ * callback_interface_method_4_3 -- C function to handle the callback method
  *
  * This is what Rust calls when it invokes a callback method.
  */
-extern "C" void callback_interface_method_11_3(
+extern "C" void callback_interface_method_4_3(
   uint64_t aUniffiHandle,
   RustBuffer aNumbers,
   RustBuffer* aUniffiOutReturn,
@@ -10179,20 +8365,20 @@ extern "C" void callback_interface_method_11_3(
   MOZ_RELEASE_ASSERT(NS_IsMainThread());
   // Take our own reference to the callback handler to ensure that it
   // stays alive for the duration of this call
-  RefPtr<dom::UniFFICallbackHandler> jsHandler = gUniffiCallbackHandler11;
+  RefPtr<dom::UniFFICallbackHandler> jsHandler = gUniffiCallbackHandler4;
   // Create a JS context for the call
   JSObject* global = jsHandler->CallbackGlobalOrNull();
   if (!global) {
-    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_11_3] JS handler has null global"));
+    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_4_3] JS handler has null global"));
     return;
   }
-  dom::AutoEntryScript aes(global, "callback_interface_method_11_3");
+  dom::AutoEntryScript aes(global, "callback_interface_method_4_3");
 
   // Convert arguments
   nsTArray<dom::OwningUniFFIScaffoldingValue> uniffiArgs;
   SequenceRooter<dom::OwningUniFFIScaffoldingValue> uniffiArgsRooter(aes.cx(), &uniffiArgs);
   if (!uniffiArgs.AppendElements(1, mozilla::fallible)) {
-    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_11_3] Failed to allocate arguments"));
+    MOZ_LOG(gUniffiLogger, LogLevel::Error, ("[callback_interface_method_4_3] Failed to allocate arguments"));
     return;
   }
   IgnoredErrorResult error;
@@ -10201,7 +8387,7 @@ extern "C" void callback_interface_method_11_3(
   if (error.Failed()) {
     MOZ_LOG(
         gUniffiLogger, LogLevel::Error,
-        ("[callback_interface_method_11_3] Failed to lift numbers"));
+        ("[callback_interface_method_4_3] Failed to lift numbers"));
     return;
   }
 
@@ -10210,111 +8396,100 @@ extern "C" void callback_interface_method_11_3(
   if (error.Failed()) {
     MOZ_LOG(
         gUniffiLogger, LogLevel::Error,
-        ("[callback_interface_method_11_3] Error invoking JS handler"));
+        ("[callback_interface_method_4_3] Error invoking JS handler"));
     return;
   }
   *aUniffiOutReturn = CallbackLowerReturnRustBuffer::Lower(callResult, aUniffiOutStatus, error);
   }
 
-extern "C" void callback_free_11(uint64_t aUniffiHandle) {
+extern "C" void callback_free_4(uint64_t aUniffiHandle) {
   if (CallbackHandleRelease(aUniffiHandle) == 0) {
    // Callback object handles are keys in a map stored in the JS handler. To
    // handle the free call, schedule a fire-and-forget JS call to remove the key.
    AsyncCallbackMethodHandlerBase::ScheduleAsyncCall(
       std::make_unique<CallbackFreeHandler>("TestTraitInterface.uniffi_free", aUniffiHandle),
-      &gUniffiCallbackHandler11);
+      &gUniffiCallbackHandler4);
   }
 }
 
-extern "C" uint64_t callback_clone_11(uint64_t aUniffiHandle) {
+extern "C" uint64_t callback_clone_4(uint64_t aUniffiHandle) {
   CallbackHandleAddRef(aUniffiHandle);
   return aUniffiHandle;
 }
 
-static VTableCallbackInterfaceUniffiBindingsTestsTestTraitInterface kUniffiVtable11 {
-  callback_free_11,
-  callback_clone_11,
-  callback_interface_method_11_0,
-  callback_interface_method_11_1,
-  callback_interface_method_11_2,
-  callback_interface_method_11_3,
+static VTableCallbackInterfaceUniffiBindingsTestsTestTraitInterface kUniffiVtable4 {
+  callback_free_4,
+  callback_clone_4,
+  callback_interface_method_4_0,
+  callback_interface_method_4_1,
+  callback_interface_method_4_2,
+  callback_interface_method_4_3,
 };
 #endif /* MOZ_UNIFFI_FIXTURES */
 
 void RegisterCallbackHandler(uint64_t aInterfaceId, UniFFICallbackHandler& aCallbackHandler, ErrorResult& aError) {
   switch (aInterfaceId) {
 
-    case 5: {
-      if (gUniffiCallbackHandler5) {
-        aError.ThrowUnknownError("[UniFFI] Callback handler already registered for ContainersCallback"_ns);
-        return;
-      }
-
-      gUniffiCallbackHandler5 = &aCallbackHandler;
-      uniffi_fxcontainers_fn_init_callback_vtable_containerscallback(&kUniffiVtable5);
-      break;
-    }
-    case 6: {
-      if (gUniffiCallbackHandler6) {
+    case 0: {
+      if (gUniffiCallbackHandler0) {
         aError.ThrowUnknownError("[UniFFI] Callback handler already registered for EventSink"_ns);
         return;
       }
 
-      gUniffiCallbackHandler6 = &aCallbackHandler;
-      uniffi_tracing_support_fn_init_callback_vtable_eventsink(&kUniffiVtable6);
+      gUniffiCallbackHandler0 = &aCallbackHandler;
+      uniffi_tracing_support_fn_init_callback_vtable_eventsink(&kUniffiVtable0);
       break;
     }
 
-
 #ifdef MOZ_UNIFFI_FIXTURES
-    case 8: {
-      if (gUniffiCallbackHandler8) {
+    case 1: {
+      if (gUniffiCallbackHandler1) {
         aError.ThrowUnknownError("[UniFFI] Callback handler already registered for TestAsyncCallbackInterface"_ns);
         return;
       }
 
-      gUniffiCallbackHandler8 = &aCallbackHandler;
-      uniffi_uniffi_bindings_tests_fn_init_callback_vtable_testasynccallbackinterface(&kUniffiVtable8);
+      gUniffiCallbackHandler1 = &aCallbackHandler;
+      uniffi_uniffi_bindings_tests_fn_init_callback_vtable_testasynccallbackinterface(&kUniffiVtable1);
       break;
     }
-    case 9: {
-      if (gUniffiCallbackHandler9) {
+    case 2: {
+      if (gUniffiCallbackHandler2) {
         aError.ThrowUnknownError("[UniFFI] Callback handler already registered for TestCallbackInterface"_ns);
         return;
       }
 
-      gUniffiCallbackHandler9 = &aCallbackHandler;
-      uniffi_uniffi_bindings_tests_fn_init_callback_vtable_testcallbackinterface(&kUniffiVtable9);
+      gUniffiCallbackHandler2 = &aCallbackHandler;
+      uniffi_uniffi_bindings_tests_fn_init_callback_vtable_testcallbackinterface(&kUniffiVtable2);
       break;
     }
-    case 12: {
-      if (gUniffiCallbackHandler12) {
+    case 5: {
+      if (gUniffiCallbackHandler5) {
         aError.ThrowUnknownError("[UniFFI] Callback handler already registered for TestCallbackInterface"_ns);
         return;
       }
 
-      gUniffiCallbackHandler12 = &aCallbackHandler;
-      uniffi_uniffi_bindings_tests_collision_fn_init_callback_vtable_testcallbackinterface(&kUniffiVtable12);
+      gUniffiCallbackHandler5 = &aCallbackHandler;
+      uniffi_uniffi_bindings_tests_collision_fn_init_callback_vtable_testcallbackinterface(&kUniffiVtable5);
       break;
     }
-    case 10: {
-      if (gUniffiCallbackHandler10) {
+    case 3: {
+      if (gUniffiCallbackHandler3) {
         aError.ThrowUnknownError("[UniFFI] Callback handler already registered for AsyncTestTraitInterface"_ns);
         return;
       }
 
-      gUniffiCallbackHandler10 = &aCallbackHandler;
-      uniffi_uniffi_bindings_tests_fn_init_callback_vtable_asynctesttraitinterface(&kUniffiVtable10);
+      gUniffiCallbackHandler3 = &aCallbackHandler;
+      uniffi_uniffi_bindings_tests_fn_init_callback_vtable_asynctesttraitinterface(&kUniffiVtable3);
       break;
     }
-    case 11: {
-      if (gUniffiCallbackHandler11) {
+    case 4: {
+      if (gUniffiCallbackHandler4) {
         aError.ThrowUnknownError("[UniFFI] Callback handler already registered for TestTraitInterface"_ns);
         return;
       }
 
-      gUniffiCallbackHandler11 = &aCallbackHandler;
-      uniffi_uniffi_bindings_tests_fn_init_callback_vtable_testtraitinterface(&kUniffiVtable11);
+      gUniffiCallbackHandler4 = &aCallbackHandler;
+      uniffi_uniffi_bindings_tests_fn_init_callback_vtable_testtraitinterface(&kUniffiVtable4);
       break;
     }
 #endif /* MOZ_UNIFFI_FIXTURES */
@@ -10328,70 +8503,60 @@ void RegisterCallbackHandler(uint64_t aInterfaceId, UniFFICallbackHandler& aCall
 void DeregisterCallbackHandler(uint64_t aInterfaceId, ErrorResult& aError) {
   switch (aInterfaceId) {
 
+    case 0: {
+      if (!gUniffiCallbackHandler0) {
+        aError.ThrowUnknownError("[UniFFI] Callback handler not registered for EventSink"_ns);
+        return;
+      }
+
+      gUniffiCallbackHandler0 = nullptr;
+      break;
+    }
+
+#ifdef MOZ_UNIFFI_FIXTURES
+    case 1: {
+      if (!gUniffiCallbackHandler1) {
+        aError.ThrowUnknownError("[UniFFI] Callback handler not registered for TestAsyncCallbackInterface"_ns);
+        return;
+      }
+
+      gUniffiCallbackHandler1 = nullptr;
+      break;
+    }
+    case 2: {
+      if (!gUniffiCallbackHandler2) {
+        aError.ThrowUnknownError("[UniFFI] Callback handler not registered for TestCallbackInterface"_ns);
+        return;
+      }
+
+      gUniffiCallbackHandler2 = nullptr;
+      break;
+    }
     case 5: {
       if (!gUniffiCallbackHandler5) {
-        aError.ThrowUnknownError("[UniFFI] Callback handler not registered for ContainersCallback"_ns);
+        aError.ThrowUnknownError("[UniFFI] Callback handler not registered for TestCallbackInterface"_ns);
         return;
       }
 
       gUniffiCallbackHandler5 = nullptr;
       break;
     }
-    case 6: {
-      if (!gUniffiCallbackHandler6) {
-        aError.ThrowUnknownError("[UniFFI] Callback handler not registered for EventSink"_ns);
-        return;
-      }
-
-      gUniffiCallbackHandler6 = nullptr;
-      break;
-    }
-
-
-#ifdef MOZ_UNIFFI_FIXTURES
-    case 8: {
-      if (!gUniffiCallbackHandler8) {
-        aError.ThrowUnknownError("[UniFFI] Callback handler not registered for TestAsyncCallbackInterface"_ns);
-        return;
-      }
-
-      gUniffiCallbackHandler8 = nullptr;
-      break;
-    }
-    case 9: {
-      if (!gUniffiCallbackHandler9) {
-        aError.ThrowUnknownError("[UniFFI] Callback handler not registered for TestCallbackInterface"_ns);
-        return;
-      }
-
-      gUniffiCallbackHandler9 = nullptr;
-      break;
-    }
-    case 12: {
-      if (!gUniffiCallbackHandler12) {
-        aError.ThrowUnknownError("[UniFFI] Callback handler not registered for TestCallbackInterface"_ns);
-        return;
-      }
-
-      gUniffiCallbackHandler12 = nullptr;
-      break;
-    }
-    case 10: {
-      if (!gUniffiCallbackHandler10) {
+    case 3: {
+      if (!gUniffiCallbackHandler3) {
         aError.ThrowUnknownError("[UniFFI] Callback handler not registered for AsyncTestTraitInterface"_ns);
         return;
       }
 
-      gUniffiCallbackHandler10 = nullptr;
+      gUniffiCallbackHandler3 = nullptr;
       break;
     }
-    case 11: {
-      if (!gUniffiCallbackHandler11) {
+    case 4: {
+      if (!gUniffiCallbackHandler4) {
         aError.ThrowUnknownError("[UniFFI] Callback handler not registered for TestTraitInterface"_ns);
         return;
       }
 
-      gUniffiCallbackHandler11 = nullptr;
+      gUniffiCallbackHandler4 = nullptr;
       break;
     }
 #endif /* MOZ_UNIFFI_FIXTURES */

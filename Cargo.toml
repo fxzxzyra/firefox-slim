@@ -13,7 +13,6 @@ members = [
   "security/manager/ssl/tests/unit/pkcs11testmodule",
   "security/manager/ssl/tests/unit/test_trust_anchors",
   "testing/geckodriver",
-  "services/application-services/components/fxcontainers",
   "services/application-services/components/filter_adult",
   "services/application-services/components/remote_settings",
   "services/application-services/components/search",
@@ -325,7 +324,6 @@ sql-support = { path = "services/application-services/components/support/sql" }
 tracing-support = { path = "services/application-services/components/support/tracing" }
 viaduct = { path = "services/application-services/components/viaduct" }
 webext-storage = { path = "services/application-services/components/webext-storage" }
-fxcontainers = { path = "services/application-services/components/fxcontainers" }
 # temporary ohttp override enabling app-services build-related hacks while we wait for a new version.
 ohttp = { git = "https://github.com/martinthomson/ohttp", rev = "600931b5a1e947776cbaad931ed78f1e89005352" }
 

@@ -9,28 +9,6 @@
 
 # TODO: Upgrade the TOML crate and switch to array of tables syntax.
 
-[fxcontainers.async_wrappers]
-# ContainersStore keeps its data in memory behind a lock and delegates
-# persistence to ContainersCallback.persist, so no method performs I/O.
-ContainersStore = "Sync"
-"ContainersCallback.persist" = "FireAndForget"
-# Lookups over the static colour, icon and l10n tables in fxcontainers::data.
-"color_code" = "Sync"
-"color_from_name" = "Sync"
-"color_gecko_l10n_id" = "Sync"
-"color_name" = "Sync"
-"container_color_aliases" = "Sync"
-"container_colors" = "Sync"
-"container_icons" = "Sync"
-"icon_from_name" = "Sync"
-"icon_gecko_l10n_id" = "Sync"
-"icon_name" = "Sync"
-"label_gecko_l10n_id" = "Sync"
-"latest_version" = "Sync"
-"max_user_context_id" = "Sync"
-"normalize_site" = "Sync"
-"resolve_color" = "Sync"
-
 [filter_adult.async_wrappers]
 "FilterAdultComponent.new" = "Sync"
 "FilterAdultComponent.contains" = "Sync"

@@ -3,7 +3,6 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 mod reexport_appservices_uniffi_scaffolding {
-    fxcontainers::uniffi_reexport_scaffolding!();
     webext_storage::uniffi_reexport_scaffolding!();
     search::uniffi_reexport_scaffolding!();
     filter_adult::uniffi_reexport_scaffolding!();

@@ -4,7 +4,6 @@
 
 MOZ_SRC_FILES += [
     "generated/RustFilterAdult.sys.mjs",
-    "generated/RustFxcontainers.sys.mjs",
     "generated/RustRemoteSettings.sys.mjs",
     "generated/RustSearch.sys.mjs",
     "generated/RustTracing.sys.mjs",

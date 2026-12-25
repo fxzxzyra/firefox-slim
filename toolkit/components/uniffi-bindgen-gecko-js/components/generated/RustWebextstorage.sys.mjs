@@ -33,6 +33,9 @@ export var UnitTestObjs = {
     uniffiObjectPtr,
 };
 
+
+
+
 export class FfiConverterTypeJsonValue extends FfiConverter {
     static lift(value) {
         return FfiConverterString.lift(value);
@@ -103,12 +106,12 @@ export class FfiConverterOptionalTypeJsonValue extends FfiConverterArrayBuffer {
 export class StorageValueChange {
     constructor(
         {
-            key,
-            oldValue,
+            key, 
+            oldValue, 
             newValue
         } = {
-            key: undefined,
-            oldValue: undefined,
+            key: undefined, 
+            oldValue: undefined, 
             newValue: undefined
         }
     ) {
@@ -320,11 +323,6 @@ export class FfiConverterTypeStorageChanges extends FfiConverterArrayBuffer {
         }
     }
 }
-/**
- * SyncedExtensionChange
- */
-
-// Export the FFIConverter object to make external types work.
 
 /**
  * QuotaReason
@@ -395,6 +393,7 @@ export class FfiConverterTypeQuotaReason extends FfiConverterArrayBuffer {
  * WebExtStorageApiError
  */
 export class WebExtStorageApiError extends Error {}
+
 
 /**
  * UnexpectedError
@@ -509,96 +508,12 @@ export class FfiConverterTypeWebExtStorageApiError extends FfiConverterArrayBuff
     static errorClass = WebExtStorageApiError;
 }
 
-// Export the FFIConverter object to make external types work.
-export class FfiConverterSequenceString extends FfiConverterArrayBuffer {
-    static read(dataStream) {
-        const len = dataStream.readInt32();
-        const arr = [];
-        for (let i = 0; i < len; i++) {
-            arr.push(FfiConverterString.read(dataStream));
-        }
-        return arr;
-    }
 
-    static write(dataStream, value) {
-        dataStream.writeInt32(value.length);
-        value.forEach((innerValue) => {
-            FfiConverterString.write(dataStream, innerValue);
-        })
-    }
-
-    static computeSize(value) {
-        // The size of the length
-        let size = 4;
-        for (const innerValue of value) {
-            size += FfiConverterString.computeSize(innerValue);
-        }
-        return size;
-    }
-
-    static checkType(value) {
-        if (!Array.isArray(value)) {
-            throw new UniFFITypeError(`${value} is not an array`);
-        }
-        value.forEach((innerValue, idx) => {
-            try {
-                FfiConverterString.checkType(innerValue);
-            } catch (e) {
-                if (e instanceof UniFFITypeError) {
-                    e.addItemDescriptionPart(`[${idx}]`);
-                }
-                throw e;
-            }
-        })
-    }
-}
-// Export the FFIConverter object to make external types work.
-export class FfiConverterOptionalString extends FfiConverterArrayBuffer {
-    static checkType(value) {
-        if (value !== undefined && value !== null) {
-            FfiConverterString.checkType(value)
-        }
-    }
-
-    static read(dataStream) {
-        const code = dataStream.readUint8(0);
-        switch (code) {
-            case 0:
-                return null
-            case 1:
-                return FfiConverterString.read(dataStream)
-            default:
-                throw new UniFFIError(`Unexpected code: ${code}`);
-        }
-    }
-
-    static write(dataStream, value) {
-        if (value === null || value === undefined) {
-            dataStream.writeUint8(0);
-            return;
-        }
-        dataStream.writeUint8(1);
-        FfiConverterString.write(dataStream, value)
-    }
-
-    static computeSize(value) {
-        if (value === null || value === undefined) {
-            return 1;
-        }
-        return 1 + FfiConverterString.computeSize(value)
-    }
-}
-
-// Export the FFIConverter object to make external types work.
-
-// Export the FFIConverter object to make external types work.
 
 /**
  * WebExtStorageStoreInterface
  */
 export class WebExtStorageStoreInterface {
-
-
     /**
      * clear
      * @param {string} extId
@@ -621,7 +536,7 @@ export class WebExtStorageStoreInterface {
      * @returns {Promise<JsonValue>}}
      */
     async get(
-        extId,
+        extId, 
         keys) {
       throw Error("get not implemented");
     }
@@ -632,7 +547,7 @@ export class WebExtStorageStoreInterface {
      * @returns {Promise<number>}}
      */
     async getBytesInUse(
-        extId,
+        extId, 
         keys) {
       throw Error("getBytesInUse not implemented");
     }
@@ -645,8 +560,6 @@ export class WebExtStorageStoreInterface {
         extId) {
       throw Error("getKeys not implemented");
     }
-
-
     /**
      * remove
      * @param {string} extId
@@ -654,7 +567,7 @@ export class WebExtStorageStoreInterface {
      * @returns {Promise<StorageChanges>}}
      */
     async remove(
-        extId,
+        extId, 
         keys) {
       throw Error("remove not implemented");
     }
@@ -665,7 +578,7 @@ export class WebExtStorageStoreInterface {
      * @returns {Promise<StorageChanges>}}
      */
     async set(
-        extId,
+        extId, 
         val) {
       throw Error("set not implemented");
     }
@@ -696,10 +609,10 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
      */
     static async init(
         path) {
-
+       
         FfiConverterString.checkType(path);
         const result = await UniFFIScaffolding.callAsyncWrapper(
-            301, // uniffi_webext_storage_fn_constructor_webextstoragestore_new
+            25, // uniffi_webext_storage_fn_constructor_webextstoragestore_new
             FfiConverterString.lower(path),
         )
         return handleRustResult(
@@ -709,8 +622,6 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
         )
     }
 
-
-
     /**
      * clear
      * @param {string} extId
@@ -718,10 +629,10 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
      */
     async clear(
         extId) {
-
+       
         FfiConverterString.checkType(extId);
         const result = await UniFFIScaffolding.callAsyncWrapper(
-            303, // uniffi_webext_storage_fn_method_webextstoragestore_clear
+            26, // uniffi_webext_storage_fn_method_webextstoragestore_clear
             FfiConverterTypeWebExtStorageStore.lowerReceiver(this),
             FfiConverterString.lower(extId),
         )
@@ -736,9 +647,9 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
      * close
      */
     async close() {
-
+       
         const result = await UniFFIScaffolding.callAsyncWrapper(
-            304, // uniffi_webext_storage_fn_method_webextstoragestore_close
+            27, // uniffi_webext_storage_fn_method_webextstoragestore_close
             FfiConverterTypeWebExtStorageStore.lowerReceiver(this),
         )
         return handleRustResult(
@@ -755,13 +666,13 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
      * @returns {Promise<JsonValue>}}
      */
     async get(
-        extId,
+        extId, 
         keys) {
-
+       
         FfiConverterString.checkType(extId);
         FfiConverterTypeJsonValue.checkType(keys);
         const result = await UniFFIScaffolding.callAsyncWrapper(
-            305, // uniffi_webext_storage_fn_method_webextstoragestore_get
+            28, // uniffi_webext_storage_fn_method_webextstoragestore_get
             FfiConverterTypeWebExtStorageStore.lowerReceiver(this),
             FfiConverterString.lower(extId),
             FfiConverterTypeJsonValue.lower(keys),
@@ -780,13 +691,13 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
      * @returns {Promise<number>}}
      */
     async getBytesInUse(
-        extId,
+        extId, 
         keys) {
-
+       
         FfiConverterString.checkType(extId);
         FfiConverterTypeJsonValue.checkType(keys);
         const result = await UniFFIScaffolding.callAsyncWrapper(
-            306, // uniffi_webext_storage_fn_method_webextstoragestore_get_bytes_in_use
+            29, // uniffi_webext_storage_fn_method_webextstoragestore_get_bytes_in_use
             FfiConverterTypeWebExtStorageStore.lowerReceiver(this),
             FfiConverterString.lower(extId),
             FfiConverterTypeJsonValue.lower(keys),
@@ -805,10 +716,10 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
      */
     async getKeys(
         extId) {
-
+       
         FfiConverterString.checkType(extId);
         const result = await UniFFIScaffolding.callAsyncWrapper(
-            307, // uniffi_webext_storage_fn_method_webextstoragestore_get_keys
+            30, // uniffi_webext_storage_fn_method_webextstoragestore_get_keys
             FfiConverterTypeWebExtStorageStore.lowerReceiver(this),
             FfiConverterString.lower(extId),
         )
@@ -819,8 +730,6 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
         )
     }
 
-
-
     /**
      * remove
      * @param {string} extId
@@ -828,13 +737,13 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
      * @returns {Promise<StorageChanges>}}
      */
     async remove(
-        extId,
+        extId, 
         keys) {
-
+       
         FfiConverterString.checkType(extId);
         FfiConverterTypeJsonValue.checkType(keys);
         const result = await UniFFIScaffolding.callAsyncWrapper(
-            309, // uniffi_webext_storage_fn_method_webextstoragestore_remove
+            31, // uniffi_webext_storage_fn_method_webextstoragestore_remove
             FfiConverterTypeWebExtStorageStore.lowerReceiver(this),
             FfiConverterString.lower(extId),
             FfiConverterTypeJsonValue.lower(keys),
@@ -853,13 +762,13 @@ export class WebExtStorageStore extends WebExtStorageStoreInterface {
      * @returns {Promise<StorageChanges>}}
      */
     async set(
-        extId,
+        extId, 
         val) {
-
+       
         FfiConverterString.checkType(extId);
         FfiConverterTypeJsonValue.checkType(val);
         const result = await UniFFIScaffolding.callAsyncWrapper(
-            310, // uniffi_webext_storage_fn_method_webextstoragestore_set
+            32, // uniffi_webext_storage_fn_method_webextstoragestore_set
             FfiConverterTypeWebExtStorageStore.lowerReceiver(this),
             FfiConverterString.lower(extId),
             FfiConverterTypeJsonValue.lower(val),
@@ -895,14 +804,15 @@ export class FfiConverterTypeWebExtStorageStore extends FfiConverter {
     }
 
     static read(dataStream) {
-        return this.lift(dataStream.readPointer(28));
+        return this.lift(dataStream.readPointer(4));
     }
 
     static write(dataStream, value) {
-        dataStream.writePointer(28, this.lower(value));
+        dataStream.writePointer(4, this.lower(value));
     }
 
     static computeSize(value) {
         return 8;
     }
 }
+

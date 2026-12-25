@@ -2286,19 +2286,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "fxcontainers"
-version = "0.1.0"
-dependencies = [
- "error-support",
- "idna",
- "parking_lot",
- "serde",
- "serde_json",
- "thiserror 2.0.12",
- "uniffi",
-]
-
-[[package]]
 name = "gecko-fuzz-targets"
 version = "0.1.0"
 dependencies = [
@@ -2611,7 +2598,6 @@ name = "gkrust-uniffi-components"
 version = "0.1.0"
 dependencies = [
  "filter_adult",
- "fxcontainers",
  "mozilla-central-workspace-hack",
  "rc_crypto",
  "search",

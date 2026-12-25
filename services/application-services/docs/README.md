@@ -4,8 +4,7 @@ This directory documents the application-service components retained in Firefox
 Slim. Their source is maintained directly in the browser tree, as described in
 the [component provenance and maintenance notes](../README.md).
 
-Retained components include [container identities](../components/fxcontainers/),
-[adult-domain filtering](../components/filter_adult/),
+Retained components include [adult-domain filtering](../components/filter_adult/),
 [Remote Settings](../components/remote_settings/),
 [search configuration](../components/search/),
 [HTTP integration](../components/viaduct/) and
