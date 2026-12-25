@@ -105,9 +105,13 @@ else
 	$(call py_action,zip $(XPT_ARTIFACTS_ARCHIVE_BASENAME).zip,--error-if-empty -C $(ABS_DIST)/xpt_artifacts '$(ABS_DIST)/$(PKG_PATH)$(XPT_ARTIFACTS_ARCHIVE_BASENAME).zip' '*.xpt')
 endif # MOZ_ARTIFACT_BUILDS
 
-make-package-internal: prepare-package make-sourcestamp-file
+PACKAGE_STAGE_DIR = $(ABS_DIST)/package
+
+make-package-internal: make-sourcestamp-file
+	$(RM) -r "$(PACKAGE_STAGE_DIR)"
+	$(MAKE) install DESTDIR="$(PACKAGE_STAGE_DIR)/$(MOZ_PKG_DIR)"
 	@echo 'Compressing...'
-	$(call MAKE_PACKAGE,$(DIST))
+	$(call MAKE_PACKAGE,$(PACKAGE_STAGE_DIR))
 	echo $(PACKAGE) > $(ABS_DIST)/package_name.txt
 
 make-package: FORCE

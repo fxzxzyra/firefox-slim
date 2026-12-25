@@ -93,8 +93,18 @@ def test_archive_contents(tmp_path, format, suffix, extra, tools, absolute_outpu
 
     package = tmp_path / "firefox"
     package.mkdir()
-    payload = b"Firefox package contents\x00\xff"
-    (package / "payload").write_bytes(payload)
+    payloads = {
+        "usr/bin/firefox": b"main executable",
+        "usr/lib64/firefox/libxul.so": b"private runtime\x00\xff",
+        "usr/libexec/firefox/plugin-container": b"child executable",
+        "usr/share/firefox/distribution/extensions/test.xpi": b"distribution addon",
+    }
+    executables = {"usr/bin/firefox", "usr/libexec/firefox/plugin-container"}
+    for name, payload in payloads.items():
+        path = package / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(payload)
+        path.chmod(0o755 if name in executables else 0o644)
     (package / ".mkdir.done").touch()
     output = tmp_path / "output"
     package_dir = "." if "--app-name" in extra else "firefox"
@@ -116,14 +126,25 @@ def test_archive_contents(tmp_path, format, suffix, extra, tools, absolute_outpu
     archive_path = output / ("firefox" + suffix)
     if format == "ZIP":
         with ZipFile(archive_path) as archive:
-            assert set(archive.namelist()) == {"firefox/payload"}
-            assert archive.read("firefox/payload") == payload
+            files = {name for name in archive.namelist() if not name.endswith("/")}
+            assert files == {"firefox/" + name for name in payloads}
+            for name, payload in payloads.items():
+                member = archive.getinfo("firefox/" + name)
+                assert bool((member.external_attr >> 16) & 0o111) == (
+                    name in executables
+                )
+                assert archive.read(member) == payload
     else:
         with tarfile.open(archive_path) as archive:
             files = [member for member in archive if not member.isdir()]
-            assert [member.name for member in files] == ["firefox/payload"]
-            assert files[0].uid == files[0].gid == 0
-            assert archive.extractfile(files[0]).read() == payload
+            assert {member.name for member in files} == {
+                "firefox/" + name for name in payloads
+            }
+            for name, payload in payloads.items():
+                member = archive.getmember("firefox/" + name)
+                assert member.uid == member.gid == 0
+                assert bool(member.mode & 0o111) == (name in executables)
+                assert archive.extractfile(member).read() == payload
 
 
 @pytest.mark.parametrize("compressed", [False, True])

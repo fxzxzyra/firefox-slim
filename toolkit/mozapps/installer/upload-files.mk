@@ -16,7 +16,7 @@ MAKE_PACKAGE = $(call py_action,package $(MOZ_PKG_FORMAT), \
   --format $(MOZ_PKG_FORMAT) \
   --cwd '$(1)' \
   --pkg-dir '$(MOZ_PKG_DIR)' \
-  --output-dir '$(PKG_PATH)' \
+  --output-dir '$(abspath $(DIST)/$(PKG_PATH))' \
   --basename '$(PKG_BASENAME)' \
   --tar '$(TAR)' \
   $(MOZ_PACKAGE_EXTRA_ARGS))
