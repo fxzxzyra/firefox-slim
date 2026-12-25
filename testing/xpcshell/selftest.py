@@ -530,6 +530,41 @@ class XPCShellTestsTests(unittest.TestCase):
         mozfile.remove(self.tempdir)
         self.x.shutdownNode()
 
+    def testDeveloperEnvironmentMatchesRuntime(self):
+        objdir = os.path.join(self.tempdir, "obj")
+        source_runtime = os.path.join(objdir, "dist", "bin")
+        installed_runtime = os.path.join(self.tempdir, "lib", "firefox")
+        info = {"topobjdir": objdir, "topsrcdir": self.tempdir}
+        source_roots = {
+            "MOZ_DEVELOPER_OBJ_DIR": objdir,
+            "MOZ_DEVELOPER_REPO_DIR": self.tempdir,
+        }
+        explicit_roots = {
+            "MOZ_DEVELOPER_OBJ_DIR": os.path.join(self.tempdir, "chosen-obj"),
+            "MOZ_DEVELOPER_REPO_DIR": os.path.join(self.tempdir, "chosen-source"),
+        }
+        cases = [
+            (source_runtime, info, {}, source_roots),
+            (installed_runtime, info, {}, {}),
+            (installed_runtime, {}, {}, {}),
+            (None, info, {}, {}),
+            (source_runtime, info, explicit_roots, explicit_roots),
+            (installed_runtime, info, explicit_roots, explicit_roots),
+        ]
+        for runtime, build_info, supplied, expected in cases:
+            with self.subTest(runtime=runtime, supplied=supplied):
+                self.x.xrePath = runtime
+                self.x.mozInfo = build_info
+                self.x.env = supplied.copy()
+                self.x.debuggerInfo = None
+                self.x.selfTest = True
+                self.x.buildCoreEnvironment()
+                for key in source_roots:
+                    if key in expected:
+                        self.assertEqual(self.x.env[key], expected[key])
+                    else:
+                        self.assertNotIn(key, self.x.env)
+
     def writeFile(self, name, contents, mode="w"):
         """
         Write |contents| to a file named |name| in the temp directory,
