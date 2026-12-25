@@ -142,35 +142,29 @@ class SessionStoreTestCase(WindowManagerMixin, MarionetteTestCase):
 
     # Open a Firefox web app (taskbar tab) window
     def open_taskbartab_window(self):
-        self.marionette.execute_async_script(
+        current_windows = set(self.marionette.chrome_window_handles)
+        error = self.marionette.execute_async_script(
             """
-            let [resolve] = arguments;
+            let [url, resolve] = arguments;
             (async () => {
-                    let extraOptions = Cc["@mozilla.org/hash-property-bag;1"].createInstance(
-                        Ci.nsIWritablePropertyBag2
-                    );
-                    extraOptions.setPropertyAsBool("taskbartab", true);
-
-                    let args = Cc["@mozilla.org/array;1"].createInstance(Ci.nsIMutableArray);
-                    args.appendElement(null);
-                    args.appendElement(extraOptions);
-                    args.appendElement(null);
-
-                    // Simulate opening a taskbar tab window
-                    let win = Services.ww.openWindow(
-                        null,
-                        AppConstants.BROWSER_CHROME_URL,
-                        "_blank",
-                        "chrome,dialog=no,titlebar,close,toolbar,location,personalbar=no,status,menubar=no,resizable,minimizable",
-                        args
-                    );
-                    await new Promise(resolve => {
-                        win.addEventListener("load", resolve, { once: true });
-                    });
-                    await win.delayedStartupPromise;
-            })().then(resolve);
-        """
+                const { TaskbarTabsRegistry } = ChromeUtils.importESModule(
+                    "moz-src:///browser/components/taskbartabs/TaskbarTabsRegistry.sys.mjs"
+                );
+                const { TaskbarTabsWindowManager } = ChromeUtils.importESModule(
+                    "moz-src:///browser/components/taskbartabs/TaskbarTabsWindowManager.sys.mjs"
+                );
+                const registry = new TaskbarTabsRegistry({ save() {} }, []);
+                const { taskbarTab } = registry.findOrCreateTaskbarTab(
+                    Services.io.newURI(url), 0, { manifest: { start_url: url } }
+                );
+                await new TaskbarTabsWindowManager().openWindow(taskbarTab);
+            })().then(() => resolve(null), error => resolve(String(error)));
+            """,
+            script_args=[self.marionette.absolute_url("empty.html")],
         )
+        self.assertIsNone(error)
+        [new_window] = set(self.marionette.chrome_window_handles) - current_windows
+        return new_window
 
     # Helper function for taskbar tabs tests, opens a taskbar tab window,
     # closes the regular window, and reopens another regular window.
@@ -185,9 +179,9 @@ class SessionStoreTestCase(WindowManagerMixin, MarionetteTestCase):
         self, extra_options: dict, features="chrome,dialog=no,all"
     ):
         """Open a new browser window with the given extraOptions and
-        features string, mirroring how real callers (WebExtensions
-        windows.create, URILoadingHelper's "chromeless" open, taskbar
-        tabs) build the arguments array passed to Services.ww.openWindow.
+        features string, mirroring how WebExtensions windows.create and
+        URILoadingHelper's "chromeless" open build the arguments array
+        passed to Services.ww.openWindow.
 
         @param extra_options (dict)
                Maps nsIWritablePropertyBag2 keys to bool/string values to

@@ -471,14 +471,6 @@ class TestPrivateWindowSessionRestore(SessionStoreTestCase):
         )
 
 
-# Mirrors the features string session_store_test_case.py's
-# open_taskbartab_window() builds for a taskbar tab window.
-TASKBARTAB_FEATURES = (
-    "chrome,dialog=no,titlebar,close,toolbar,location,personalbar=no,"
-    "status,menubar=no,resizable,minimizable"
-)
-
-
 class TestTaskbarTabWindowSessionRestore(SessionStoreTestCase):
     """
     Bug 1915738: Don't restore last session into an open taskbar tab window.
@@ -489,6 +481,7 @@ class TestTaskbarTabWindowSessionRestore(SessionStoreTestCase):
             startup_page=1,
             include_private=False,
             restore_on_demand=False,
+            taskbartabs_enable=True,
             test_windows=set(),
         )
 
@@ -504,8 +497,9 @@ class TestTaskbarTabWindowSessionRestore(SessionStoreTestCase):
 
         # Make the top window at restore time a taskbar tab window instead
         # of the normal startup window.
-        self.replace_current_window({"taskbartab": True}, features=TASKBARTAB_FEATURES)
-        taskbartab_window = self.marionette.current_chrome_window_handle
+        taskbartab_window = self.open_taskbartab_window()
+        self.marionette.close_chrome_window()
+        self.marionette.switch_to_window(taskbartab_window)
         self.assertTrue(
             self.get_window_document_attribute("taskbartab"),
             msg="Top window at restore time should be a genuine taskbar tab window",
