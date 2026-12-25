@@ -536,6 +536,20 @@ class XPCShellTestsTests(unittest.TestCase):
         self.assertEqual(self.x.testCount, 0)
         self.assertEqual(self.x.failCount, 0)
 
+    def testUtilityDirectoryEnvironment(self):
+        self.x.mozInfo = {}
+        self.x.xrePath = self.tempdir
+        self.x.debuggerInfo = None
+        self.x.selfTest = True
+        for directory in (os.path.join(self.tempdir, "utilities"), "relative-utilities"):
+            with self.subTest(directory=directory):
+                self.x.env = {"MOZ_TEST_UTILS_DIR": "stale-directory"}
+                self.x.utility_path = directory
+                self.x.buildCoreEnvironment()
+                self.assertEqual(
+                    self.x.env["MOZ_TEST_UTILS_DIR"], os.path.abspath(directory)
+                )
+
     def testApplicationBinaryRuntimeDirectory(self):
         objdir = os.path.join(self.tempdir, "obj")
         installed = os.path.join(self.tempdir, "usr", "bin", "firefox")

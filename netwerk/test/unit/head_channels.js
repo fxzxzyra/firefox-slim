@@ -434,20 +434,10 @@ async function asyncStartTLSTestServer(
 }
 
 function _getBinaryUtil(binaryUtilName) {
-  let utilBin = Services.dirsvc.get("GreBinD", Ci.nsIFile);
-  utilBin.append(binaryUtilName + mozinfo.bin_suffix);
-  // If we're testing locally, the above works. If not, the server executable
-  // is in another location.
-  if (!utilBin.exists()) {
-    utilBin = Services.dirsvc.get("CurWorkD", Ci.nsIFile);
-    while (utilBin.path.includes("xpcshell")) {
-      utilBin = utilBin.parent;
-    }
-    utilBin.append("bin");
-    utilBin.append(binaryUtilName + mozinfo.bin_suffix);
-  }
-  Assert.ok(utilBin.exists(), `Binary util ${binaryUtilName} should exist`);
-  return utilBin;
+  const { FileTestUtils } = ChromeUtils.importESModule(
+    "resource://testing-common/FileTestUtils.sys.mjs"
+  );
+  return FileTestUtils.getTestUtilityFile(binaryUtilName + mozinfo.bin_suffix);
 }
 
 function promiseAsyncOpen(chan) {

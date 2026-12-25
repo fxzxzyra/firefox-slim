@@ -1410,6 +1410,7 @@ class XPCShellTests:
         self.http3Server = None
         self.mozHttp2Server = None
         self.conditioned_profile_dir = None
+        self.utility_path = None
 
     def getTestManifest(self, manifest):
         if isinstance(manifest, TestManifest):
@@ -1634,6 +1635,8 @@ class XPCShellTests:
         """
         # Make assertions fatal
         self.env["XPCOM_DEBUG_BREAK"] = "stack-and-abort"
+        if self.utility_path:
+            self.env["MOZ_TEST_UTILS_DIR"] = os.path.abspath(self.utility_path)
         # Crash reporting interferes with debugging
         if not self.debuggerInfo:
             self.env["MOZ_CRASHREPORTER"] = "1"

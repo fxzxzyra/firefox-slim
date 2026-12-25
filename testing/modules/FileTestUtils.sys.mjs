@@ -15,6 +15,20 @@ let gFileCounter = 1;
 let gPathsToRemove = [];
 
 export var FileTestUtils = {
+  getTestUtilityFile(filename) {
+    const directory = Services.env.get("MOZ_TEST_UTILS_DIR");
+    if (!directory || !PathUtils.isAbsolute(directory)) {
+      throw new Error(
+        "The test harness must provide an absolute utility directory"
+      );
+    }
+    const file = new FileUtils.File(PathUtils.join(directory, filename));
+    if (!file.exists() || !file.isFile()) {
+      throw new Error(`Test utility does not exist: ${file.path}`);
+    }
+    return file;
+  },
+
   /**
    * Returns a reference to a temporary file that is guaranteed not to exist and
    * to have never been created before. If a file or a directory with this name

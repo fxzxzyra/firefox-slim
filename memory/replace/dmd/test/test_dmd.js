@@ -4,6 +4,10 @@
 
 "use strict";
 
+const { FileTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/FileTestUtils.sys.mjs"
+);
+
 const { FileUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/FileUtils.sys.mjs"
 );
@@ -31,25 +35,8 @@ function getScriptInputFile(aFilename) {
 
 // If we're testing locally, the executable file is in "CurProcD". Otherwise,
 // it is in another location that we have to find.
-function getExecutable(aFilename) {
-  let file = new FileUtils.File(
-    PathUtils.join(Services.dirsvc.get("CurProcD", Ci.nsIFile).path, aFilename)
-  );
-  if (!file.exists()) {
-    file = gCwd.clone();
-    while (file.path.includes("xpcshell")) {
-      file = file.parent;
-    }
-    file.append("bin");
-    file.append(aFilename);
-  }
-  return file;
-}
-
-var gIsWindows = Services.appinfo.OS === "WINNT";
-var gDmdTestFile = getExecutable("SmokeDMD" + (gIsWindows ? ".exe" : ""));
-
-var gDmdScriptFile = getExecutable("dmd.py");
+var gDmdTestFile = FileTestUtils.getTestUtilityFile("SmokeDMD");
+var gDmdScriptFile = FileTestUtils.getTestUtilityFile("dmd.py");
 
 var gScanTestFile = getRelativeFile("scan-test.py");
 

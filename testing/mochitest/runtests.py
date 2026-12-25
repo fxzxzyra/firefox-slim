@@ -2097,6 +2097,9 @@ toolbar#nav-bar {
             xrePath=options.xrePath, env=env, debugger=debugger, useLSan=useLSan
         )
 
+        if options.utilityPath:
+            browserEnv["MOZ_TEST_UTILS_DIR"] = os.path.abspath(options.utilityPath)
+
         if options.headless:
             browserEnv["MOZ_HEADLESS"] = "1"
 
