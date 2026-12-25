@@ -1130,11 +1130,6 @@ EnvironmentCache.prototype = {
     Glean.blocklist.enabled.set(
       Services.prefs.getBoolPref(PREF_BLOCKLIST_ENABLED, true)
     );
-    // Services.appinfo.launcherProcessState is not available in all build
-    // configurations, in which case an exception may be thrown.
-    try {
-      Glean.launcherProcess.state.set(Services.appinfo.launcherProcessState);
-    } catch (e) {}
     Glean.e10s.enabled.set(Services.appinfo.browserTabsRemoteAutostart);
     Glean.e10s.multiProcesses.set(Services.appinfo.maxWebProcessCount);
     Glean.fission.enabled.set(Services.appinfo.fissionAutostart);

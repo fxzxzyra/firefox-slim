@@ -6434,10 +6434,6 @@ interface GleanImpl {
     version: GleanString;
   }
 
-  launcherProcess: {
-    state: GleanQuantity;
-  }
-
   osEnvironment: {
     isAdminWithoutUac: GleanBoolean;
   }

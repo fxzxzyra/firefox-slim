@@ -122,23 +122,6 @@ var snapshotFormatters = {
       ).path;
     }
 
-    try {
-      let launcherStatusTextId = "launcher-process-status-unknown";
-      switch (data.launcherProcessState) {
-        case 0:
-        case 1:
-        case 2:
-          launcherStatusTextId =
-            "launcher-process-status-" + data.launcherProcessState;
-          break;
-      }
-
-      document.l10n.setAttributes(
-        $("launcher-process-box"),
-        launcherStatusTextId
-      );
-    } catch (e) {}
-
     const STATUS_STRINGS = {
       disabledByE10sEnv: "fission-status-disabled-by-e10s-env",
       enabledByEnv: "fission-status-enabled-by-env",

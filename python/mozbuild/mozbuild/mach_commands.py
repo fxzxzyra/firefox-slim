@@ -1110,12 +1110,6 @@ def gtest(
     app_path = command_context.get_binary_path("app")
     args = [app_path, "-unittest", "--gtest_death_test_style=threadsafe"]
 
-    if (
-        sys.platform.startswith("win")
-        and "MOZ_LAUNCHER_PROCESS" in command_context.defines
-    ):
-        args.append("--wait-for-browser")
-
     if list_tests:
         args.append("--gtest_list_tests")
 
@@ -1948,12 +1942,6 @@ def _run_desktop(
 
     if not background and sys.platform == "darwin":
         args.append("-foreground")
-
-    if (
-        sys.platform.startswith("win")
-        and "MOZ_LAUNCHER_PROCESS" in command_context.defines
-    ):
-        args.append("-wait-for-browser")
 
     tmpdir = os.path.join(command_context.topobjdir, "tmp")
     if not os.path.exists(tmpdir):

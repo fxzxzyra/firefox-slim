@@ -189,11 +189,9 @@ extern void InstallSignalHandlers(const char* ProgramName);
 #define FILE_INVALIDATE_CACHES ".purgecaches"_ns
 #define FILE_STARTUP_INCOMPLETE u".startup-incomplete"_ns
 
-#if defined(MOZ_BLOCK_PROFILE_DOWNGRADE) || defined(MOZ_LAUNCHER_PROCESS)
+#ifdef MOZ_BLOCK_PROFILE_DOWNGRADE
 static const char kPrefHealthReportUploadEnabled[] =
     "datareporting.healthreport.uploadEnabled";
-#endif  // defined(MOZ_BLOCK_PROFILE_DOWNGRADE) || defined(MOZ_LAUNCHER_PROCESS)
-#ifdef MOZ_BLOCK_PROFILE_DOWNGRADE
 // Holds a hash of the machine ID. Never send this in telemetry.
 static const char kPrefMachineId[] = "toolkit.profiles.machineID";
 #endif
@@ -1112,16 +1110,6 @@ nsXULAppInfo::GetIsWayland(bool* aResult) {
   return NS_OK;
 }
 
-NS_IMETHODIMP
-nsXULAppInfo::GetProcessStartupShortcut([[maybe_unused]] nsAString& aShortcut) {
-  return NS_ERROR_NOT_AVAILABLE;
-}
-
-NS_IMETHODIMP
-nsXULAppInfo::GetLauncherProcessState([[maybe_unused]] uint32_t* aResult) {
-  return NS_ERROR_NOT_AVAILABLE;
-}
-
 // Get the CrashReporter::Annotation referred to by the `aKey` string. This
 // wraps `CrashReporter::AnnotationFromString` to assert the annotation string
 // is valid in debug builds, and otherwise returns an NS_ERROR_INVALID_ARG if
@@ -1667,9 +1655,6 @@ nsresult LaunchChild(bool aBlankCommandLine, bool aTryExec) {
   }
 
   SaveToEnv("MOZ_LAUNCHED_CHILD=1");
-#if defined(MOZ_LAUNCHER_PROCESS)
-  SaveToEnv("MOZ_LAUNCHER_PROCESS=1");
-#endif  // defined(MOZ_LAUNCHER_PROCESS)
 
   nsCOMPtr<nsIFile> lf;
   nsresult rv = XRE_GetBinaryPath(getter_AddRefs(lf));
@@ -3437,10 +3422,6 @@ int XREMain::XRE_mainInit(bool* aExitFlag) {
   // should remove them from the command line anyway.
   CheckArg("new-instance");
 #endif
-
-  // This command line argument is only implemented on Windows. It should be
-  // removed from the command line if present on other platforms.
-  CheckArg("wait-for-browser");
 
   ar = CheckArg("offline");
   if (ar || EnvHasValue("XRE_START_OFFLINE")) {

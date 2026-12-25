@@ -41,7 +41,7 @@ should do before starting down this path. This falls under the category of
   well as how it will be handled on any platforms where it will *not* exist.
   For example, an application's process hierarchy forms a tree where one process
   spawns another. Currently, all processes in Firefox are spawned by the main
-  process (excepting the [launcher process]). There is good reason for this,
+  process. There is good reason for this,
   mostly based on our sandboxing restrictions that forbid non-main processes
   from launching new processes themselves. But it means that the main process
   will need to know to create your process. If you make the decision to do
@@ -1168,4 +1168,3 @@ said, any of these strategies would be enough to facilitate easily breaking on
 
 [.childdbg]: https://docs.microsoft.com/en-us/windows-hardware/drivers/debugger/-childdbg--debug-child-processes-
 [child process debugging tool]: https://marketplace.visualstudio.com/items?itemName=vsdbgplat.MicrosoftChildProcessDebuggingPowerTool
-[launcher process]: https://wiki.mozilla.org/Platform/Integration/InjectEject/Launcher_Process/

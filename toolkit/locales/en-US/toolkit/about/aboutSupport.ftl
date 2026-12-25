@@ -70,7 +70,6 @@ app-basics-performance = Performance
 app-basics-service-workers = Registered Service Workers
 app-basics-third-party = Third-party Modules
 app-basics-profiles = Profiles
-app-basics-launcher-process-status = Launcher Process
 app-basics-multi-process-support = Multiprocess Windows
 app-basics-fission-support = Fission Windows
 app-basics-remote-processes-count = Remote Processes
@@ -381,11 +380,6 @@ startup-cache-disk-cache-path = Disk Cache Path
 startup-cache-ignore-disk-cache = Ignore Disk Cache
 startup-cache-found-disk-cache-on-init = Found Disk Cache on Init
 startup-cache-wrote-to-disk-cache = Wrote to Disk Cache
-
-launcher-process-status-0 = Enabled
-launcher-process-status-1 = Disabled due to failure
-launcher-process-status-2 = Disabled forcibly
-launcher-process-status-unknown = Unknown status
 
 # Variables
 # $remoteWindows (integer) - Number of remote windows

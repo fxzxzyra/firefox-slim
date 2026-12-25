@@ -149,10 +149,7 @@ def run_tests(config, browser_config):
         if not test.get("profile", False):
             test["profile"] = config.get("profile")
 
-    if mozinfo.os == "win":
-        browser_config["extra_args"] = ["-wait-for-browser", "-no-deelevate"]
-    else:
-        browser_config["extra_args"] = []
+    browser_config["extra_args"] = []
 
     # Pass subtests filter argument via a preference
     if browser_config["subtests"]:

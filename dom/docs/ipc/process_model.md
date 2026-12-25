@@ -13,7 +13,6 @@ For more details on how process types are added and managed by IPC, see the proc
     compound=true;
     node [shape=rectangle];
 
-    launcher [label=<Launcher Process>]
     parent [label=<Parent Process>]
 
     subgraph cluster_child {
@@ -66,7 +65,6 @@ For more details on how process types are added and managed by IPC, see the proc
         ]
     }
 
-    subgraph { rank=same; launcher -> parent; }
 
     parent -> web [lhead="cluster_content"];
     parent -> helper;
@@ -310,19 +308,6 @@ For more details about the planned utility process architecture changes, see [th
 The fork server process is used to reduce the memory overhead and improve launch efficiency for new processes. When a new supported process is requested and the feature is enabled, the parent process will ask the fork server to `fork(2)` itself, and then begin executing. This avoids the need to re-load `libxul.so` and re-perform relocations.
 
 The fork server must run before having initialized XPCOM or the IPC layer, and therefore uses a custom low-level IPC system called `MiniTransceiver` rather than IPDL to communicate.
-
-(launcher-process)=
-
-## Launcher Process
-
-```{eval-rst}
-
-:platform: Windows only
-:metabug: `Bug 1435780 <https://bugzilla.mozilla.org/show_bug.cgi?id=1435780>`_
-:sandboxed?: no
-```
-
-The launcher process is used to bootstrap Firefox on Windows before launching the main Firefox process, allowing things like DLL injection blocking to initialize before the main thread even starts running, and improving stability. Unlike the other utility processes, this process is not launched by the parent process, but rather launches it.
 
 ## IPDLUnitTest
 

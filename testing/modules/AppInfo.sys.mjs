@@ -54,9 +54,6 @@ export var newAppInfo = function (options = {}) {
     get maxWebProcessCount() {
       return origRuntime.maxWebProcessCount;
     },
-    get launcherProcessState() {
-      return origRuntime.launcherProcessState;
-    },
   };
 
   appInfo.lastAppBuildID = options.lastAppBuildID ?? appInfo.appBuildID;

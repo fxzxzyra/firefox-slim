@@ -5,12 +5,10 @@
 import copy
 import os
 import shutil
-import sys
 import tempfile
 
 import mozinfo
 
-from ..application import DefaultContext, FirefoxContext
 from .runner import BaseRunner
 
 
@@ -28,33 +26,9 @@ class GeckoRuntimeRunner(BaseRunner):
         self.binary = binary
         self.cmdargs = copy.copy(cmdargs) or []
 
-        if (
-            mozinfo.isWin
-            and (
-                isinstance(self.app_ctx, FirefoxContext)
-                or isinstance(self.app_ctx, DefaultContext)
-            )
-            and "--wait-for-browser" not in self.cmdargs
-        ):
-            # The launcher process is present in this configuration. Always
-            # pass this flag so that we can wait for the browser to complete
-            # its execution.
-            self.cmdargs.append("--wait-for-browser")
-
         # Disable crash reporting dialogs that interfere with debugging
         self.env["GNOME_DISABLE_CRASH_DIALOG"] = "1"
         self.env["XRE_NO_WINDOWS_CRASH_DIALOG"] = "1"
-
-        # set the library path if needed on linux
-        if sys.platform == "linux2" and self.binary.endswith("-bin"):
-            dirname = os.path.dirname(self.binary)
-            if os.environ.get("LD_LIBRARY_PATH", None):
-                self.env["LD_LIBRARY_PATH"] = "%s:%s" % (
-                    os.environ["LD_LIBRARY_PATH"],
-                    dirname,
-                )
-            else:
-                self.env["LD_LIBRARY_PATH"] = dirname
 
     @property
     def command(self):

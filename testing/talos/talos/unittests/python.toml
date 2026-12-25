@@ -7,6 +7,8 @@ subsuite = "talos"
 
 ["test_heavy.py"]
 
+["test_talos_process.py"]
+
 ["test_test.py"]
 
 ["test_xtalos.py"]

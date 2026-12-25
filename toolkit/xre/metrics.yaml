@@ -86,23 +86,6 @@ os.environment:
     expires: never
     telemetry_mirror: OS_ENVIRONMENT_IS_ADMIN_WITHOUT_UAC
 
-launcher.process:
-  state:
-    type: quantity
-    unit: LauncherRegistryInfo::EnabledState
-    description: |
-      Whether, and in what mode, the launcher process is enabled (or not).
-      See `nsIXULRuntime.launcherProcessState`
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950389
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950389
-    notification_emails:
-      - gstoll@mozilla.com
-    data_sensitivity:
-      - technical
-    expires: never
-
 e10s:
   enabled:
     type: boolean

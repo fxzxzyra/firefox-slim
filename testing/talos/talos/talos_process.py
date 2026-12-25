@@ -4,7 +4,6 @@
 import pprint
 import signal
 import subprocess
-import sys
 import time
 import traceback
 from threading import Timer
@@ -25,10 +24,9 @@ class ProcessContext:
     Store useful results of the browser execution.
     """
 
-    def __init__(self, is_launcher=False):
+    def __init__(self):
         self.output = None
         self.process = None
-        self.is_launcher = is_launcher
 
     @property
     def pid(self):
@@ -39,34 +37,25 @@ class ProcessContext:
         Kill the process, returning the exit code or None if the process
         is already finished.
         """
-        parentProc = self.process
-        # If we're using a launcher process, terminate that instead of us:
-        kids = parentProc and parentProc.is_running() and parentProc.children()
-        if self.is_launcher and kids and len(kids) == 1 and kids[0].is_running():
-            LOG.debug(
-                f"Launcher process {parentProc} detected. Terminating parent"
-                f" process {kids[0]} instead."
-            )
-            parentProc = kids[0]
-
-        if parentProc and parentProc.is_running():
-            LOG.debug("Terminating %s" % parentProc)
+        process = self.process
+        if process and process.is_running():
+            LOG.debug("Terminating %s" % process)
             try:
-                parentProc.terminate()
+                process.terminate()
             except psutil.NoSuchProcess:
-                procs = parentProc.children()
+                procs = process.children()
                 for p in procs:
                     c = ProcessContext()
                     c.process = p
                     c.kill_process()
-                return parentProc.returncode
+                return process.returncode
             try:
-                return parentProc.wait(3)
+                return process.wait(3)
             except psutil.TimeoutExpired:
-                LOG.debug("Killing %s" % parentProc)
-                parentProc.kill()
+                LOG.debug("Killing %s" % process)
+                process.kill()
                 # will raise TimeoutExpired if unable to kill
-                return parentProc.wait(3)
+                return process.wait(3)
 
 
 class Reader:
@@ -142,8 +131,7 @@ def run_browser(
             command_under_dbg, on_started=on_started, env=kwargs.get("env")
         )
 
-    is_launcher = sys.platform.startswith("win") and "-wait-for-browser" in command
-    context = ProcessContext(is_launcher)
+    context = ProcessContext()
     first_time = int(time.time()) * 1000
     wait_for_quit_timeout = 20
     reader = Reader()
@@ -252,14 +240,6 @@ def run_in_debug_mode(command_under_dbg, on_started=None, env=None):
 
 def kill_and_get_minidump(context, minidump_dir):
     proc = context.process
-    if context.is_launcher:
-        kids = context.process.children()
-        if len(kids) == 1:
-            LOG.debug(
-                f"Launcher process {proc} detected. Killing parent"
-                f" process {kids[0]} instead."
-            )
-            proc = kids[0]
     LOG.debug("Killing %s and writing a minidump file" % proc)
     mozcrash.kill_and_get_minidump(proc.pid, minidump_dir)
 

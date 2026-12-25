@@ -1965,34 +1965,6 @@ def extensions_webidl_enabled(value):
 
 set_config("MOZ_WEBEXT_WEBIDL_ENABLED", extensions_webidl_enabled)
 
-# Launcher process (Windows only)
-# ==============================================================
-
-
-@depends(target)
-def launcher_process_default(target):
-    return target.os == "WINNT"
-
-
-option(
-    "--enable-launcher-process",
-    default=launcher_process_default,
-    help="{Enable|Disable} launcher process by default",
-)
-
-
-@depends("--enable-launcher-process", target)
-def launcher(value, target):
-    enabled = bool(value)
-    if enabled and target.os != "WINNT":
-        die("Cannot enable launcher process on %s", target.os)
-    if enabled:
-        return True
-
-
-set_config("MOZ_LAUNCHER_PROCESS", launcher)
-set_define("MOZ_LAUNCHER_PROCESS", launcher)
-
 # Bundled fonts on desktop platform
 # ==============================================================
 

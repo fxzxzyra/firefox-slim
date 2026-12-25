@@ -23752,10 +23752,6 @@ interface nsIXULRuntime extends nsISupports, Enums<typeof nsIXULRuntime_FissionD
   readonly desktopEnvironment: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIXULRuntime_isWayland) --> */
   readonly isWayland: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIXULRuntime_processStartupShortcut) --> */
-  readonly processStartupShortcut: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIXULRuntime_launcherProcessState) --> */
-  readonly launcherProcessState: u32;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIXULRuntime_lastAppVersion) --> */
   readonly lastAppVersion: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIXULRuntime_lastAppBuildID) --> */
