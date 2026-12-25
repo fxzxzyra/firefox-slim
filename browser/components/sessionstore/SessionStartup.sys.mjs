@@ -77,10 +77,7 @@ class _SessionStartup {
 
   #resumeSessionEnabled = null;
 
-  // The values of browser.sessionstore.resuming_after_os_restart and
-  // browser.sessionstore.resume_session_once as they were found at startup,
-  // before init() and SessionStore clear them.
-  #resumingAfterOsRestart = false;
+  // Snapshot the one-off resume preference before SessionStore clears it.
   #resumeSessionOnce = false;
 
   #didRestore = false;
@@ -104,30 +101,9 @@ class _SessionStartup {
       return;
     }
 
-    this.#resumingAfterOsRestart = Services.prefs.getBoolPref(
-      "browser.sessionstore.resuming_after_os_restart"
-    );
     this.#resumeSessionOnce = Services.prefs.getBoolPref(
       "browser.sessionstore.resume_session_once"
     );
-    if (this.#resumingAfterOsRestart) {
-      lazy.sessionStoreLogger.debug("resuming_after_os_restart");
-      if (!Services.appinfo.restartedByOS) {
-        // We had set resume_session_once in order to resume after an OS restart,
-        // but we aren't automatically started by the OS (or else appinfo.restartedByOS
-        // would have been set). Therefore we should clear resume_session_once
-        // to avoid forcing a resume for a normal startup.
-        Services.prefs.setBoolPref(
-          "browser.sessionstore.resume_session_once",
-          false
-        );
-      }
-      Services.prefs.setBoolPref(
-        "browser.sessionstore.resuming_after_os_restart",
-        false
-      );
-    }
-
     lazy.SessionFile.read().then(
       result => {
         lazy.sessionStoreLogger.debug(
@@ -183,8 +159,6 @@ class _SessionStartup {
       resume_from_crash: Services.prefs.getBoolPref(
         "browser.sessionstore.resume_from_crash"
       ),
-      restarted_by_os: Services.appinfo.restartedByOS,
-      resuming_after_os_restart: this.#resumingAfterOsRestart,
     };
     Glean.sessionRestore.startupSessionAvailability.record(availability);
     lazy.sessionStoreLogger.debug("Session availability", availability);

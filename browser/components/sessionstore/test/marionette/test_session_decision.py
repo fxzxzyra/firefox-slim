@@ -33,16 +33,10 @@ class SessionDecisionTestCase(SessionStoreTestCase):
     """Restart the browser for real, then read back the telemetry describing
     what Session Restore decided to do with the session it found."""
 
-    def _quit_and_restore(self, os_restarted=False):
+    def _quit_and_restore(self):
         self.marionette.quit()
-        saved_args = self.marionette.instance.app_args
-        try:
-            if os_restarted:
-                self.marionette.instance.app_args = ["-os-restarted"]
-            self.marionette.start_session()
-            self.marionette.set_context("chrome")
-        finally:
-            self.marionette.instance.app_args = saved_args
+        self.marionette.start_session()
+        self.marionette.set_context("chrome")
 
     def _read_decision_telemetry(self):
         """Read the session_restore.startup_session_decision event that the
@@ -153,18 +147,10 @@ class TestOneOffResume(SessionDecisionTestCase):
         self.assertEqual(decision["resume_reason"], "resume_session_once")
         self.assertEqual(decision["action"], "restore")
 
-    def test_resume_after_an_os_restart_is_distinguished(self):
-        self.marionette.set_prefs({
-            "browser.sessionstore.resume_session_once": True,
-            "browser.sessionstore.resuming_after_os_restart": True,
-        })
-
-        self._quit_and_restore(os_restarted=True)
-
-        decision = self._read_decision_telemetry()
-        self.assertEqual(decision["session_type"], "resume")
-        self.assertEqual(
-            decision["resume_reason"],
-            "os_restart",
-            "A resume the OS asked for is not the same as an update restart.",
+        self.assertFalse(
+            self.marionette.get_pref("browser.sessionstore.resume_session_once")
         )
+        self._quit_and_restore()
+        decision = self._read_decision_telemetry()
+        self.assertEqual(decision["session_type"], "defer")
+        self.assertNotIn("resume_reason", decision)

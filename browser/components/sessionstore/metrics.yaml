@@ -122,15 +122,6 @@ session_restore:
           Whether browser.sessionstore.resume_from_crash allows a crash to lead
           to a restore
         type: boolean
-      restarted_by_os:
-        description: >
-          Whether the OS started the browser, rather than the user
-        type: boolean
-      resuming_after_os_restart:
-        description: >
-          Whether a session resume was armed for an OS-initiated restart, as it
-          was found at startup
-        type: boolean
 
   startup_session_decision:
     type: event
@@ -159,8 +150,7 @@ session_restore:
       resume_reason:
         description: >
           Why a session was resumed, set when session_type is "resume". One of
-          "os_restart" (armed before the OS restarted us), "resume_session_once"
-          (a one-off resume, as set for restarts due to application update) or
+          "resume_session_once" (a one-off resume after an application restart) or
           "startup_page" (the user asks for their session every time). Where
           more than one applies, the most specific is reported.
         type: string

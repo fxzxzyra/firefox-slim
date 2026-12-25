@@ -42,7 +42,7 @@ bool BFCacheInParent();
  *                    stable/frozen, please contact Benjamin Smedberg.
  */
 
-[scriptable, uuid(03602fac-fa3f-4a50-9baa-b88456fb4a0f)]
+[scriptable, uuid(f9848e31-99f9-4d4e-bb7d-630e35958998)]
 interface nsIXULRuntime : nsISupports
 {
   /**
@@ -239,12 +239,6 @@ interface nsIXULRuntime : nsISupports
    * The distribution ID for this build (MOZ_DISTRIBUTION_ID).
    */
   readonly attribute AUTF8String distributionID;
-
-  /**
-   * True if this application was started by the OS as part of an automatic
-   * restart mechanism (such as RegisterApplicationRestart on Windows).
-   */
-  readonly attribute boolean restartedByOS;
 
   /** Whether the desktop environment uses a native menubar */
   readonly attribute boolean nativeMenubar;

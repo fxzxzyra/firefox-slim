@@ -1004,11 +1004,7 @@ class _SessionStore {
 
     if (sessionType == "resume") {
       if (resumeSessionOnce) {
-        // A resume armed before an OS restart is only honoured if the OS
-        // really did restart us; SessionStartup withdraws it otherwise.
-        extra.resume_reason = Services.appinfo.restartedByOS
-          ? "os_restart"
-          : "resume_session_once";
+        extra.resume_reason = "resume_session_once";
       } else {
         extra.resume_reason = "startup_page";
       }
@@ -2785,17 +2781,8 @@ class _SessionStore {
    *        Type of quitting
    */
   #onQuitApplication(aData) {
-    if (aData == "restart" || aData == "os-restart") {
+    if (aData == "restart") {
       if (!PrivateBrowsingUtils.permanentPrivateBrowsing) {
-        if (
-          aData == "os-restart" &&
-          !this.#prefBranch.getBoolPref("sessionstore.resume_session_once")
-        ) {
-          this.#prefBranch.setBoolPref(
-            "sessionstore.resuming_after_os_restart",
-            true
-          );
-        }
         this.#prefBranch.setBoolPref("sessionstore.resume_session_once", true);
       }
 

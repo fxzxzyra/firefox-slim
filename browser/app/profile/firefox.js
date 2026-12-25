@@ -874,7 +874,6 @@ pref("browser.lna.warning.infoURL", "https://support.mozilla.org/%LOCALE%/kb/con
 
 pref("browser.sessionstore.resume_from_crash", true);
 pref("browser.sessionstore.resume_session_once", false);
-pref("browser.sessionstore.resuming_after_os_restart", false);
 pref("browser.sessionstore.encryption.available", false);
 pref("browser.sessionstore.encryption.enabled", false);
 
@@ -1100,9 +1099,6 @@ pref("nimbus.qa.pref-2", "default");
 // number of startup crashes that can occur before starting into safe mode automatically
 // (this pref has no effect if more than 6 hours have passed since the last crash)
 pref("toolkit.startup.max_resumed_crashes", 3);
-
-// Whether to use RegisterApplicationRestart to restart the browser and resume
-// the session on next Windows startup
 
 // Is the sidebar positioned ahead of the content browser
 pref("sidebar.position_start", true);

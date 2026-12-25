@@ -218,9 +218,6 @@ constinit static RefPtr<nsStartupLock> gStartupLock;
 int gRestartArgc;
 char** gRestartArgv;
 
-// If gRestartedByOS is set, we were automatically restarted by the OS.
-bool gRestartedByOS = false;
-
 bool gIsGtest = false;
 
 bool gKioskMode = false;
@@ -1045,12 +1042,6 @@ nsXULAppInfo::GetDefaultUpdateChannel(nsACString& aResult) {
 NS_IMETHODIMP
 nsXULAppInfo::GetDistributionID(nsACString& aResult) {
   aResult.AssignLiteral(MOZ_DISTRIBUTION_ID);
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsXULAppInfo::GetRestartedByOS(bool* aResult) {
-  *aResult = gRestartedByOS;
   return NS_OK;
 }
 
@@ -2003,16 +1994,6 @@ static ReturnAbortOnError ShowProfileDialog(const char* aDialogURL,
     SaveFileToEnv("XRE_PROFILE_LOCAL_PATH", profLD);
   }
   SaveToEnv(aTelemetryEnvVar);
-
-  if (gRestartedByOS) {
-    // Re-add this argument when actually starting the application.
-    char** newArgv =
-        (char**)realloc(gRestartArgv, sizeof(char*) * (gRestartArgc + 2));
-    NS_ENSURE_TRUE(newArgv, NS_ERROR_OUT_OF_MEMORY);
-    gRestartArgv = newArgv;
-    gRestartArgv[gRestartArgc++] = const_cast<char*>("-os-restarted");
-    gRestartArgv[gRestartArgc] = nullptr;
-  }
 
   return LaunchChild(false, true);
 }
@@ -3354,12 +3335,6 @@ int XREMain::XRE_mainInit(bool* aExitFlag) {
   }
 
   SaveToEnv("MOZ_LAUNCHED_CHILD=");
-
-  // On Windows, the -os-restarted command line switch lets us know when we are
-  // restarted via RegisterApplicationRestart. May be used for other OSes later.
-  if (CheckArg("os-restarted", nullptr, CheckArgFlag::RemoveArg) == ARG_FOUND) {
-    gRestartedByOS = true;
-  }
 
   gRestartArgc = gArgc;
   gRestartArgv =
