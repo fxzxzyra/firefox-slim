@@ -15,10 +15,8 @@ from mozbuild.mozconfig import MozconfigLoader, MozconfigLoadException
 class TestMozconfigLoader(unittest.TestCase):
     def setUp(self):
         self._old_env = dict(os.environ)
-        os.environ.pop("MOZCONFIG", None)
-        os.environ.pop("MOZ_OBJDIR", None)
-        os.environ.pop("CC", None)
-        os.environ.pop("CXX", None)
+        for variable in MozconfigLoader.ENVIRONMENT_VARIABLES | {"MOZCONFIG"}:
+            os.environ.pop(variable, None)
         self._temp_dirs = set()
 
     def tearDown(self):
@@ -77,6 +75,18 @@ class TestMozconfigLoader(unittest.TestCase):
                 self.assertEqual(len(result["env"][f]), 0)
 
             self.assertEqual(result["env"]["unmodified"], {})
+
+    def test_read_inherited_compiler_flags(self):
+        flags = {
+            "CFLAGS": "-O2 -pipe",
+            "CXXFLAGS": "-O2 -pipe -D_FORTIFY_SOURCE=3",
+            "LDFLAGS": "-Wl,--as-needed",
+        }
+        os.environ.update(flags)
+        with NamedTemporaryFile(mode="w") as mozconfig:
+            result = self.get_loader().read_mozconfig(mozconfig.name)
+        self.assertEqual(result["env"]["unmodified"], flags)
+        self.assertEqual(result["env"]["modified"], {})
 
     def test_read_capture_ac_options(self):
         """Ensures ac_add_options calls are captured."""
