@@ -253,10 +253,6 @@ promotion.
 
 Beetmover-source publishes release source. This is part of release promotion.
 
-## beetmover-repackage-rpm
-
-Beetmover-repackage-rpm publishes Linux .rpm packages (main package and all langpacks) to the candidates directory.
-
 ## condprof
 
 condprof creates and updates realistic profiles.
@@ -287,10 +283,6 @@ Runs performance tests using mozperftest.
 
 Binary transparency creates a publicly verifiable log of binary shas for downstream
 release auditing. <https://wiki.mozilla.org/Security/Binary_Transparency>
-
-## release-flatpak-push
-
-Pushes Flatpak repackage on Flathub
 
 ## release-notify-av-announce
 
@@ -399,26 +391,6 @@ Sets up bouncer products for partners.
 ## release-early-tagging
 
 Utilises landoscript to perform tagging that should happen near the start of a release.
-
-## repackage-deb
-
-These repackage tasks take signed Firefox Linux binaries and puts them in Debian packages.
-
-## repackage-deb-l10n
-
-These repackage tasks take the signed langpacks (.xpi) binaries and puts them in Debian packages.
-
-## repackage-rpm
-
-These repackage tasks take signed Firefox Linux binaries and puts them in RPM packages.
-
-## repackage-rpm-signing
-
-Repackage-rpm-signing takes the repackaged RPMs and signs them.
-
-## repackage-flatpak
-
-These repackage tasks take signed Firefox Linux binaries and langpacks, and builds a flatpak.
 
 ## repo-update
 

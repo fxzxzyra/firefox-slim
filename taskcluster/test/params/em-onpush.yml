@@ -127,37 +127,6 @@ release_partner_config:
           - linux64-aarch64-enterprise-shippable
           - macosx64-enterprise-shippable
           - win64-enterprise-shippable
-  repackage-deb:
-    hosted:
-      pilotProd:
-        locales:
-          - en-US
-          - fr
-        platforms:
-          - linux64-enterprise-shippable
-          - linux64-aarch64-enterprise-shippable
-      pilotStage:
-        locales:
-          - en-US
-          - fr
-        platforms:
-          - linux64-enterprise-shippable
-          - linux64-aarch64-enterprise-shippable
-    moz:
-      prodGCP:
-        locales:
-          - en-US
-          - fr
-        platforms:
-          - linux64-enterprise-shippable
-          - linux64-aarch64-enterprise-shippable
-      stageGCP:
-        locales:
-          - en-US
-          - fr
-        platforms:
-          - linux64-enterprise-shippable
-          - linux64-aarch64-enterprise-shippable
   repackage-msi:
     hosted:
       pilotProd:

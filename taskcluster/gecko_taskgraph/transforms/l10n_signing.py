@@ -48,7 +48,7 @@ def define_upstream_artifacts(config, jobs):
             job["attributes"]["chunk_locales"] = dep_job.attributes.get("chunk_locales")
         elif dep_job.attributes.get("all_locales"):
             # The non-shippable `l10n` kind is unchunked and carries `all_locales`
-            # instead; forward it so downstream fan-out (e.g. repackage-deb-l10n)
+            # instead; forward it so downstream signed-locale uploads
             # has a locale list to split on.
             job["attributes"]["all_locales"] = dep_job.attributes.get("all_locales")
 

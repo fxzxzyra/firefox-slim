@@ -1,6 +1,10 @@
 # Any copyright is dedicated to the public domain.
 # http://creativecommons.org/publicdomain/zero/1.0/
 
+import os
+import subprocess
+import sys
+
 import pytest
 import taskgraph
 from mozunit import main as mozunit_main
@@ -34,6 +38,27 @@ def test_project_graph_configuration(graph_config):
         graph_config, {"project": "mozilla-central"}, "b-linux"
     )
     assert worker_os == "linux"
+
+
+def test_project_kind_dependencies(graph_config):
+    program = """
+import sys
+import gecko_taskgraph
+from taskgraph.generator import TaskGraphGenerator
+from taskgraph.parameters import Parameters
+
+graph = TaskGraphGenerator(
+    sys.argv[1], Parameters(strict=False, files_changed=[])
+).kind_graph
+assert graph.nodes
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", program, graph_config.root_dir],
+        env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)},
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 @pytest.mark.parametrize(

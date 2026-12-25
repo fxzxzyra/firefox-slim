@@ -66,8 +66,7 @@ task. These kinds include `build-signing` and `l10n-signing`.
 
 **Build repackage signing**: Once we take the signed internals and package them
 (known as a `repackage`), certain formats require a signed external package.
-These kinds include `repackage-rpm-signing` and
-`release-partner-repack-repackage-signing`.
+This applies to `release-partner-repack-repackage-signing`.
 
 `release-source-signing` signs the release source tarball.
 

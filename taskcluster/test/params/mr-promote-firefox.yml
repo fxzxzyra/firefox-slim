@@ -82,7 +82,6 @@ existing_tasks:
   docker-image-debian12-base: WXbU5ds5RMyI8cr4AOF0pA
   docker-image-debian12-packages: Su4o4NxwRkCMGspPHLy2Hg
   docker-image-debian12-raw: Daxy00qcR8e40o84tUY66g
-  docker-image-debian12-repackage: BTtj-rx-SEm7jRtWwgFQMg
   docker-image-debian8-i386-packages: QYk9Oc3yS-eDzwWZ8oYU4w
   docker-image-debian8-i386-raw: HqkONbonRpi6-ADBIuzhSw
   docker-image-debian8-packages: YhsS-yBOTiG1Cxi6V0LeVw

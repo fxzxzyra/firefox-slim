@@ -651,14 +651,6 @@ workers:
                 by-release-level:
                     production: gecko-signing-mac14m2
                     staging: dep-gecko-signing-mac14m2
-        pushflatpak:
-            provisioner: scriptworker-k8s
-            implementation: push-flatpak
-            os: linux
-            worker-type:
-                by-release-level:
-                    staging: '{trust-domain}-1-pushflatpak'
-                    production: '{trust-domain}-3-pushflatpak'
         lando:
             provisioner: scriptworker-k8s
             implementation: landoscript

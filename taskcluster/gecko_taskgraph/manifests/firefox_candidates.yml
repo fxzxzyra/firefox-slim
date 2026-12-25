@@ -45,10 +45,6 @@ default_locales:
 tasktype_map:
     build: build
     signing: signing
-    repackage-deb: repackage
-    repackage-deb-l10n: repackage
-    repackage-rpm: repackage
-    repackage-rpm-signing: signing
     langpack-copy: scriptworker
 platform_names:
     path_platform:
@@ -230,23 +226,6 @@ mapping:
         destinations:
             - ${version}-candidates/build${build_number}/${path_platform}/xpi
         expiry: "1 year"
-    target.langpack.deb:
-        <<: *default
-        all_locales: true
-        description: "langpack.xpi repackaged as a .deb"
-        locale_prefix: ''
-        from:
-            - repackage-deb-l10n
-        only_for_platforms:
-            - linux64-shippable
-            - linux64-aarch64-shippable
-            - linux64-aarch64-devedition
-            - linux64-devedition
-        pretty_name: ${locale}.deb
-        checksums_path: ${path_platform}/deb-l10n/${locale}.deb
-        destinations:
-            - ${version}-candidates/build${build_number}/${path_platform}/deb-l10n
-        expiry: "1 year"
     target.tar.xz:
         <<: *default
         description: "Main installer for Linux platforms"
@@ -290,66 +269,4 @@ mapping:
             - win64-aarch64-devedition
         pretty_name: firefox-${version}.zip
         checksums_path: ${path_platform}/${locale}/firefox-${version}.zip
-        expiry: "1 year"
-    target.deb:
-        <<: *default
-        description: "Firefox as a .deb package"
-        only_for_platforms:
-            - linux64-shippable
-            - linux64-aarch64-shippable
-            - linux64-devedition
-            - linux64-aarch64-devedition
-        pretty_name: firefox-${version}.deb
-        checksums_path: ${path_platform}/${locale}/firefox-${version}.deb
-        from:
-            - repackage-deb
-        expiry: "1 year"
-    RPM-KEY:
-        <<: *default
-        description: "Public GPG Key used to sign the .rpm packages, without the revoked subkeys that rpm chokes on"
-        locale_prefix: ''
-        only_for_platforms:
-            - linux64-shippable
-            - linux64-aarch64-shippable
-            - linux64-devedition
-            - linux64-aarch64-devedition
-        pretty_name: RPM-KEY
-        checksums_path: RPM-KEY
-        from:
-            - repackage-rpm-signing
-        destinations:
-            - ${version}-candidates/build${build_number}
-    target.rpm:
-        <<: *default
-        description: "Firefox as a .rpm package"
-        locale_prefix: ''
-        only_for_platforms:
-            - linux64-shippable
-            - linux64-aarch64-shippable
-            - linux64-devedition
-            - linux64-aarch64-devedition
-        pretty_name: firefox-${version}.rpm
-        checksums_path: ${path_platform}/rpm/firefox-${version}.rpm
-        from:
-            - repackage-rpm-signing
-        destinations:
-            - ${version}-candidates/build${build_number}/${path_platform}/rpm
-        expiry: "1 year"
-    langpack-${locale}.noarch.rpm:
-        <<: *default
-        description: "langpack.xpi repackaged as a .rpm"
-        all_locales: true
-        locale_prefix: ''
-        source_path_modifier: ''
-        from:
-            - repackage-rpm-signing
-        not_for_locales:
-            - en-US
-        only_for_platforms:
-            - linux64-shippable
-            - linux64-devedition
-        pretty_name: firefox-l10n-${locale}-${version}.noarch.rpm
-        checksums_path: ${path_platform}/rpm/firefox-l10n-${locale}-${version}.noarch.rpm
-        destinations:
-            - ${version}-candidates/build${build_number}/${path_platform}/rpm
         expiry: "1 year"

@@ -1103,11 +1103,6 @@ class BouncerSubmissionSchema(Schema, forbid_unknown_fields=False, kw_only=True)
     entries: object
 
 
-class PushFlatpakSchema(Schema, forbid_unknown_fields=False, kw_only=True):
-    channel: str
-    upstream_artifacts: list[_UpstreamArtifactSchema]
-
-
 class ShipitUpdateProductChannelVersionSchema(
     Schema, forbid_unknown_fields=False, kw_only=True
 ):
@@ -1167,16 +1162,6 @@ def build_bouncer_submission_payload(config, task, task_def):
     task_def["payload"] = {
         "locales": worker["locales"],
         "submission_entries": worker["entries"],
-    }
-
-
-@payload_builder("push-flatpak", schema=PushFlatpakSchema)
-def build_push_flatpak_payload(config, task, task_def):
-    worker = task["worker"]
-
-    task_def["payload"] = {
-        "channel": worker["channel"],
-        "upstreamArtifacts": worker["upstream-artifacts"],
     }
 
 

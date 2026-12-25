@@ -1306,7 +1306,6 @@ existing_tasks:
   docker-image-debian12-base: a1D048p5THq3FPJbJat1uA
   docker-image-debian12-packages: AwFdeQtMQ4Sm0l7sPwGeJQ
   docker-image-debian12-raw: Eb1sbbRoRzCb45kRzgQ3TA
-  docker-image-debian12-repackage: BTtj-rx-SEm7jRtWwgFQMg
   docker-image-debian8-i386-packages: Op2f4lOFTr6y4x7NgQL5LA
   docker-image-debian8-i386-raw: dElIzh8wSPOD1H3r5IAfIg
   docker-image-debian8-packages: WC4DJ7uYRcWsfn3gsnW_KQ
@@ -3718,109 +3717,6 @@ existing_tasks:
   release-update-verify-firefox-win64-aarch64-7/16: Fxo4ei3tT_-DJTLEEr5faQ
   release-update-verify-firefox-win64-aarch64-8/16: PYIjpKvfTlOva_sNJMt9Ew
   release-update-verify-firefox-win64-aarch64-9/16: Mwz3_GPGSPaaOAxWsLVPQg
-  repackage-deb-l10n-ach-linux64-shippable/opt: a_6paHzITQePsQtcp8-jlg
-  repackage-deb-l10n-af-linux64-shippable/opt: MnhIkKQKR-m8g2Rbo1E-Mg
-  repackage-deb-l10n-an-linux64-shippable/opt: He3p0kQQTC2y_OCRT21nbA
-  repackage-deb-l10n-ar-linux64-shippable/opt: BvAKTwG5Quy4qLukXA28Kw
-  repackage-deb-l10n-ast-linux64-shippable/opt: XhYXQtZLTmOYmKHB8lBm8w
-  repackage-deb-l10n-az-linux64-shippable/opt: d8q5wexaSJKxG4BsrX0PDw
-  repackage-deb-l10n-be-linux64-shippable/opt: OJOT8PrESAGjBjIl1TyBug
-  repackage-deb-l10n-bg-linux64-shippable/opt: G5sHw3v1QMuj_KUQI6b39A
-  repackage-deb-l10n-bn-linux64-shippable/opt: D_a9Cl-wQh60XIql9XqJZQ
-  repackage-deb-l10n-br-linux64-shippable/opt: D3Z1Gy6bRI6aPK9SbANguQ
-  repackage-deb-l10n-bs-linux64-shippable/opt: fuFawwe7RgCUWmlrVCyE7A
-  repackage-deb-l10n-ca-linux64-shippable/opt: NOnnsElETI2yKo4x29aVjA
-  repackage-deb-l10n-ca-valencia-linux64-shippable/opt: Hsl5c3u1Qkisy8Yp2SfOwg
-  repackage-deb-l10n-cak-linux64-shippable/opt: KttpYTmWS5ubwfAV0sIcKg
-  repackage-deb-l10n-cs-linux64-shippable/opt: OnmtymuWTyqzZgx6D_6_rg
-  repackage-deb-l10n-cy-linux64-shippable/opt: TuVdx7a4TTmTHKmZs5egcA
-  repackage-deb-l10n-da-linux64-shippable/opt: WEaLApPGQzWXBJu06--NKg
-  repackage-deb-l10n-de-linux64-shippable/opt: J98Ch368TX6n5iiJNQ6YeA
-  repackage-deb-l10n-dsb-linux64-shippable/opt: S8Q5EkP0RaCPOglG3T1Glg
-  repackage-deb-l10n-el-linux64-shippable/opt: O2A-UtRWT5Kwrr1amxhQqg
-  repackage-deb-l10n-en-CA-linux64-shippable/opt: bEH-n7r_RPOXaCuDEIcU6Q
-  repackage-deb-l10n-en-GB-linux64-shippable/opt: Gc5eiTk9QmWUHeE0n6isEA
-  repackage-deb-l10n-eo-linux64-shippable/opt: Ww9SyvklRKGEiYAegl4Uhw
-  repackage-deb-l10n-es-AR-linux64-shippable/opt: DS2KqMsMTIarXBtBVDxy8w
-  repackage-deb-l10n-es-CL-linux64-shippable/opt: Pczh9NrIRHaeonhGl7LXqg
-  repackage-deb-l10n-es-ES-linux64-shippable/opt: cubzm5X7SR6jICn59uV_RA
-  repackage-deb-l10n-es-MX-linux64-shippable/opt: SQeV8mdiT1y26yNLisx4ng
-  repackage-deb-l10n-et-linux64-shippable/opt: bxDxzA9YTtufuKA5px7iUw
-  repackage-deb-l10n-eu-linux64-shippable/opt: LNdqHgc4Rx2Jt13QOcvn7A
-  repackage-deb-l10n-fa-linux64-shippable/opt: V_ZB6xZKSDWwEz_8E2dZ9g
-  repackage-deb-l10n-ff-linux64-shippable/opt: MqYgxyUlScerJVdXjxiaVQ
-  repackage-deb-l10n-fi-linux64-shippable/opt: Ds4x-HOiSg2uUC6uEXpU3A
-  repackage-deb-l10n-fr-linux64-shippable/opt: HhDgVnX_RjeFiCRur6vNUw
-  repackage-deb-l10n-fur-linux64-shippable/opt: UUoyKnS7T9G9Cgt-MdEA2A
-  repackage-deb-l10n-fy-NL-linux64-shippable/opt: QZl12BwRRS2EY2mOxWrWyg
-  repackage-deb-l10n-ga-IE-linux64-shippable/opt: PiuwdqwXRoGPmyGrnAeZuA
-  repackage-deb-l10n-gd-linux64-shippable/opt: OrTSsg0_RNe5X990O5i2bg
-  repackage-deb-l10n-gl-linux64-shippable/opt: KT_MwYvgSVqj8u8yMupfsA
-  repackage-deb-l10n-gn-linux64-shippable/opt: Lmao-NykSR6iQSKhhvve2A
-  repackage-deb-l10n-gu-IN-linux64-shippable/opt: cJ6Ze_9oRF6cO4ZSUzeD3g
-  repackage-deb-l10n-he-linux64-shippable/opt: WAMFueacSlO31nDaFBYFgA
-  repackage-deb-l10n-hi-IN-linux64-shippable/opt: NhGvGNDRTd-p-gD1625WZA
-  repackage-deb-l10n-hr-linux64-shippable/opt: Z9W5IzWUSDu4pEw9EYwiRg
-  repackage-deb-l10n-hsb-linux64-shippable/opt: eQTaMeKtSq2G6OUNsZkjNg
-  repackage-deb-l10n-hu-linux64-shippable/opt: ei2K-G-LQRuFshwA9R-z8Q
-  repackage-deb-l10n-hy-AM-linux64-shippable/opt: JziSdiGrSfubnbfRoM810A
-  repackage-deb-l10n-ia-linux64-shippable/opt: W6BQN_j2Q7KoQNE9whEnpQ
-  repackage-deb-l10n-id-linux64-shippable/opt: SFNmTdvZTRqYyLSxZQQ6zA
-  repackage-deb-l10n-is-linux64-shippable/opt: P9Xa0batQwqN13NNt5mB1w
-  repackage-deb-l10n-it-linux64-shippable/opt: KhCmqgDJSg--Ljc-Ah298Q
-  repackage-deb-l10n-ja-linux64-shippable/opt: Lys4azg4QHKFkgYllsPQMQ
-  repackage-deb-l10n-ka-linux64-shippable/opt: QUtj-oCGQPKLDQpsD_2PZw
-  repackage-deb-l10n-kab-linux64-shippable/opt: ZpKMVvruSISm8BMlEtXMRg
-  repackage-deb-l10n-kk-linux64-shippable/opt: B-8suUXGSMKeIegFi3RhZw
-  repackage-deb-l10n-km-linux64-shippable/opt: NPWAOaYyR1CWb06g9eKaog
-  repackage-deb-l10n-kn-linux64-shippable/opt: AI8DGfUFTS6KqD3kbkGe5g
-  repackage-deb-l10n-ko-linux64-shippable/opt: OW3Jp8CUQnGxNHbPv2iQGQ
-  repackage-deb-l10n-lij-linux64-shippable/opt: a93JaqmxRiCC9al-Ky4InA
-  repackage-deb-l10n-lt-linux64-shippable/opt: TSdKBCgVRWu6uMQPFaknGg
-  repackage-deb-l10n-lv-linux64-shippable/opt: a4jaMhtaQSG5SzBgS1xw6Q
-  repackage-deb-l10n-mk-linux64-shippable/opt: BZJ6KzjQTLmqiKxhx14q1g
-  repackage-deb-l10n-mr-linux64-shippable/opt: LpTu5mrrQtKHUBQpwbaCeA
-  repackage-deb-l10n-ms-linux64-shippable/opt: Jgfhk2HsR-GvBkFZ-0j1sg
-  repackage-deb-l10n-my-linux64-shippable/opt: Qf1E8zO2SYCio5jqdEQaCQ
-  repackage-deb-l10n-nb-NO-linux64-shippable/opt: aJ3nTktOSzOJD0kQ9Y7D6Q
-  repackage-deb-l10n-ne-NP-linux64-shippable/opt: AWUwTHs1Sp-SJN47XiLrtg
-  repackage-deb-l10n-nl-linux64-shippable/opt: PM2wNP6OQIeSz-cCGinXzw
-  repackage-deb-l10n-nn-NO-linux64-shippable/opt: ULa8cYuSQouwkPEUhXcgaA
-  repackage-deb-l10n-oc-linux64-shippable/opt: dhlT-TpNT7meUMz1K0Bhqg
-  repackage-deb-l10n-pa-IN-linux64-shippable/opt: AQK5IpKTTSmKBjJiX9dGVg
-  repackage-deb-l10n-pl-linux64-shippable/opt: ZgEOqV05QuSuH9s91AqWAw
-  repackage-deb-l10n-pt-BR-linux64-shippable/opt: NNHuIWFUTECVX1mzj1aAig
-  repackage-deb-l10n-pt-PT-linux64-shippable/opt: QyyaaOOTQqycLWsTi9a42Q
-  repackage-deb-l10n-rm-linux64-shippable/opt: UsGQR-wSRUeFh5y3uRVCFg
-  repackage-deb-l10n-ro-linux64-shippable/opt: EaYUlq26Sf-GVoqA4GNYfw
-  repackage-deb-l10n-ru-linux64-shippable/opt: QJpqdw3uRY-loYiiz8bpdQ
-  repackage-deb-l10n-sat-linux64-shippable/opt: Mb85yMj6TYSg4lYp_clg_g
-  repackage-deb-l10n-sc-linux64-shippable/opt: Y_4j60dKQlyBMRZtTpYzPw
-  repackage-deb-l10n-sco-linux64-shippable/opt: Xyc10KSVS1-Ue4WlGB-NUQ
-  repackage-deb-l10n-si-linux64-shippable/opt: C_G-mxIRS6K2FG1yarnmeg
-  repackage-deb-l10n-sk-linux64-shippable/opt: cDF7RJLORxWehV5fdzrvfw
-  repackage-deb-l10n-sl-linux64-shippable/opt: MdgkdDgqTg6Sqeau3XqU9w
-  repackage-deb-l10n-son-linux64-shippable/opt: Q19dnapISD67k2FlGagQig
-  repackage-deb-l10n-sq-linux64-shippable/opt: LPgDvXWDQpye671bq4vX0w
-  repackage-deb-l10n-sr-linux64-shippable/opt: OcV0WgQiQT6geY65s4Pq6Q
-  repackage-deb-l10n-sv-SE-linux64-shippable/opt: dFziZx1fQrCbuDXVV4tumA
-  repackage-deb-l10n-szl-linux64-shippable/opt: EELeRwgfQ1e4b8L5pgo_sA
-  repackage-deb-l10n-ta-linux64-shippable/opt: VaNRpyJ3TVKrntWxYSChug
-  repackage-deb-l10n-te-linux64-shippable/opt: FUf3zYwfSAGIbdwlhTR-Ew
-  repackage-deb-l10n-tg-linux64-shippable/opt: OWrmRq5ATBaIaMMhx3z4kQ
-  repackage-deb-l10n-th-linux64-shippable/opt: Asc4TkgSRbachC-7oZlTJw
-  repackage-deb-l10n-tl-linux64-shippable/opt: c0JoJtlOTbaUVD8rRzZj_A
-  repackage-deb-l10n-tr-linux64-shippable/opt: AYb8gDg3S7SAUzMh7ubazA
-  repackage-deb-l10n-trs-linux64-shippable/opt: adZC5g7ZQdCKgsbsxis17w
-  repackage-deb-l10n-uk-linux64-shippable/opt: ECUouRO9R_OwUKUHKXcNdw
-  repackage-deb-l10n-ur-linux64-shippable/opt: YT6DqwEQQa2DnbC3Ghblyg
-  repackage-deb-l10n-uz-linux64-shippable/opt: Ah9bJwqeQNWVcRsuzrtsAA
-  repackage-deb-l10n-vi-linux64-shippable/opt: bZKkTf_RT2q-zoKJ4nepeg
-  repackage-deb-l10n-xh-linux64-shippable/opt: DWaDMoy4SJyYri9zFo8LJA
-  repackage-deb-l10n-zh-CN-linux64-shippable/opt: PUgMJMOhQT2HiOyn6JXvJw
-  repackage-deb-l10n-zh-TW-linux64-shippable/opt: BhrwDCTJQ2SuZO_bNfqhaw
-  repackage-deb-linux-shippable/opt: UObI3boeRE2lNylD0JZYGg
-  repackage-deb-linux64-shippable/opt: RYWA0DNkTjaGgEBbd54P9A
   repackage-l10n-ach-linux-shippable/opt: XmWHvwUkSW-wQQUxOOGw3Q
   repackage-l10n-ach-linux64-shippable/opt: c0ihLEi0SK-F7DKXFjAW3Q
   repackage-l10n-ach-macosx64-shippable/opt: Q8FblEQDSIGhp76lQmL_Mg

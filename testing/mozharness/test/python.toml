@@ -22,5 +22,3 @@ subsuite = "mozharness"
 ["test_mozilla_structured.py"]
 
 ["test_mozilla_testing_errors.py"]
-
-["test_repackage.py"]

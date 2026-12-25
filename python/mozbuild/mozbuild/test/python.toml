@@ -99,12 +99,6 @@ subsuite = "mozbuild"
 
 ["frontend/test_sandbox.py"]
 
-["repackaging/test_deb.py"]
-
-["repackaging/test_utils.py"]
-
-["repackaging/test_rpm.py"]
-
 ["test_appservices_rust_runner.py"]
 
 ["test_artifact_cache.py"]

@@ -97,8 +97,6 @@ transforms.add_validate(BeetmoverDescriptionSchema)
 @transforms.add
 def make_task_description(config, jobs):
     optional_kinds = {
-        "repackage-deb",
-        "repackage-deb-l10n",
         "upload-symbols",
         "upload-symbols-dummy",
     }
@@ -131,8 +129,7 @@ def make_task_description(config, jobs):
         symbol = source.task["extra"]["treeherder"]["symbol"]
         treeherder.setdefault("symbol", replace_group(symbol, "BMR"))
         dependencies = {"build": source, "signing": signed}
-        deb_kind = "repackage-deb-l10n" if locale else "repackage-deb"
-        for kind in (deb_kind, "upload-symbols", "upload-symbols-dummy"):
+        for kind in ("upload-symbols", "upload-symbols-dummy"):
             dep = optional_inputs.get((kind, _package_identity(signed), locale))
             if dep:
                 dependencies[kind] = dep

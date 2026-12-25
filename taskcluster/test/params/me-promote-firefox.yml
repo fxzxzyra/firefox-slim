@@ -85,11 +85,8 @@ existing_tasks:
   docker-image-deb12-toolchain-build: fxObUHUzQe6hmjqoYlB3wg
   docker-image-debian12-amd64-build: EkCDjYUwTGqEjxesopa3wA
   docker-image-debian12-base: I1JUOZ0MRDC403spSUywbQ
-  docker-image-debian12-flatpak: Btdw9frBTW-fw4SXxTupwg
   docker-image-debian12-packages: Bjkb0XFZTh6ZJ71wn3LmYA
   docker-image-debian12-raw: clK2zG0WRQOfG_pg_PAo2Q
-  docker-image-debian12-repackage: Ibqp7UQ6SeaW--W18OqsTQ
-  docker-image-debian12-rpm-repackage: YPR7m7IfSRaki2NQkf78CQ
   docker-image-debian8-i386-packages: XYYsNebzQfCoSgbIVYdO2Q
   docker-image-debian8-i386-raw: aQ6FNXuwSG-dfEnrg1lw6w
   docker-image-debian8-packages: cDEmChbcSiWp4gSu74mnNg

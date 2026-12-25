@@ -70,20 +70,9 @@ def package_tasks(arch, variant, mode, optional):
     )
     source = add("shippable-l10n", "-locales", locale_attrs)
     add("l10n-signing", "-locales", locale_attrs, {"shippable-l10n": source.label})
-    if optional in ("deb", "all"):
-        add("repackage-deb")
-        add("repackage-deb", "-other-product", {"shipping_product": "another-product"})
-        for locale in locales:
-            add(
-                "repackage-deb-l10n",
-                "-" + locale,
-                {
-                    "locale": locale,
-                    "chunk_locales": locales,
-                },
-            )
-    if optional in ("symbols", "all"):
+    if optional == "symbols":
         add("upload-symbols")
+        add("upload-symbols", "-other-product", {"shipping_product": "another-product"})
     if optional == "dummy-symbols":
         add("upload-symbols-dummy")
     return tasks, locales
@@ -126,7 +115,7 @@ def describe_packages(config, jobs):
 @pytest.mark.parametrize("arch", ["linux64", "linux64-aarch64"])
 @pytest.mark.parametrize("variant", ["shippable", "devedition"])
 @pytest.mark.parametrize("mode", ["single", "chunk", "unchunked"])
-@pytest.mark.parametrize("optional", ["none", "deb", "symbols", "all", "dummy-symbols"])
+@pytest.mark.parametrize("optional", ["none", "symbols", "dummy-symbols"])
 def test_signed_package_locale_sources(graph_config, arch, variant, mode, optional):
     tasks, locales = package_tasks(arch, variant, mode, optional)
     config, jobs = package_config(graph_config, tasks)
@@ -144,13 +133,7 @@ def test_signed_package_locale_sources(graph_config, arch, variant, mode, option
             dep.attributes["shipping_product"] == job["attributes"]["shipping_product"]
             for dep in deps.values()
         )
-        deb = "repackage-deb-l10n" if locale else "repackage-deb"
-        assert (deb in deps) == (optional in ("deb", "all"))
-        if locale and deb in deps:
-            assert deps[deb].attributes["locale"] == locale
-        assert ("upload-symbols" in deps) == (
-            not locale and optional in ("symbols", "all")
-        )
+        assert ("upload-symbols" in deps) == (not locale and optional == "symbols")
         assert ("upload-symbols-dummy" in deps) == (
             not locale and optional == "dummy-symbols"
         )
@@ -193,9 +176,9 @@ def test_missing_package_source_fails(graph_config):
 
 
 def test_duplicate_optional_source_fails(graph_config):
-    tasks, _ = package_tasks("linux64", "shippable", "chunk", "deb")
+    tasks, _ = package_tasks("linux64", "shippable", "chunk", "symbols")
     duplicate = copy.deepcopy(
-        next(task for task in tasks if task.kind == "repackage-deb")
+        next(task for task in tasks if task.kind == "upload-symbols")
     )
     duplicate.label += "-duplicate"
     tasks.append(duplicate)

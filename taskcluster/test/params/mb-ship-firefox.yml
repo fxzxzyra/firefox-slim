@@ -119,18 +119,12 @@ existing_tasks:
   docker-image-debian10-arm64-raw: SpaxpYLcSxK7lCPQlcdGKQ
   docker-image-debian12-amd64-build: AgALpc0yTp63wcJDnsQ2Zg
   docker-image-debian12-base: O5TjvZX0RQC6jBxsAmrQLg
-  docker-image-debian12-flatpak: ee1YHFmAS6erHgGBCTvBag
   docker-image-debian12-packages: GbKJxciwQfOaVT8mUiPnFw
   docker-image-debian12-raw: Ju9XyICYR9O-UtdV0S9WIQ
-  docker-image-debian12-repackage: QOatha1OTHy6rT_KNyZxGA
-  docker-image-debian12-rpm-repackage: WZKUYR69QlKL0aUBfSW0EQ
   docker-image-debian13-amd64-build: IpVswTPvSmm7IJBsPw_ABA
   docker-image-debian13-base: MkWbHPKcQpeEnL9hoH2N8A
-  docker-image-debian13-flatpak: Uz-EeD6ZSBaV7N_DnIZf4A
   docker-image-debian13-packages: OX7M-D2kTfWu64jWs9ln6w
   docker-image-debian13-raw: PdCSsLkTSI615Y0fWd4P0Q
-  docker-image-debian13-repackage: UZWu1zXASleM9AdfQu9Szw
-  docker-image-debian13-rpm-repackage: TYJzpfUoRiOScbLMG893RA
   docker-image-debian8-i386-packages: MNRX2aN4SZyMoqE_YQXJfw
   docker-image-debian8-i386-raw: Dz9Nc9kHRw6WSAn8YGzC2Q
   docker-image-debian8-packages: MCajwDcCQpqzqiQ5DW7bog
