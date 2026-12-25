@@ -174,7 +174,6 @@ var allowlist = [
   {
     file: "moz-src:///browser/components/backup/resources/CookiesBackupResource.sys.mjs",
   },
-
 ];
 
 if (AppConstants.NIGHTLY_BUILD) {
@@ -698,12 +697,10 @@ add_task(async function checkAllTheFiles() {
     ".xhtml",
   ];
 
-  let appDir = Services.dirsvc.get("GreD", Ci.nsIFile);
   // This asynchronously produces a list of URLs (sadly, mostly sync on our
   // test infrastructure because it runs against jarfiles there, and
   // our zipreader APIs are all sync)
-  let uris = await generateURIsFromDirTree(
-    appDir,
+  let uris = await getApplicationResourceURIs(
     [
       ".css",
       ".manifest",

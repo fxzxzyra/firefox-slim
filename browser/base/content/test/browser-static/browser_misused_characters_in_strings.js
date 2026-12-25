@@ -195,27 +195,11 @@ function testForErrors(filepath, key, str) {
   );
 }
 
-async function getAllTheFiles(extension) {
-  let appDirGreD = Services.dirsvc.get("GreD", Ci.nsIFile);
-  let appDirXCurProcD = Services.dirsvc.get("XCurProcD", Ci.nsIFile);
-  if (appDirGreD.contains(appDirXCurProcD)) {
-    return generateURIsFromDirTree(appDirGreD, [extension]);
-  }
-  if (appDirXCurProcD.contains(appDirGreD)) {
-    return generateURIsFromDirTree(appDirXCurProcD, [extension]);
-  }
-  let urisGreD = await generateURIsFromDirTree(appDirGreD, [extension]);
-  let urisXCurProcD = await generateURIsFromDirTree(appDirXCurProcD, [
-    extension,
-  ]);
-  return Array.from(new Set(urisGreD.concat(urisXCurProcD)));
-}
-
 add_task(async function checkAllTheProperties() {
   // This asynchronously produces a list of URLs (sadly, mostly sync on our
   // test infrastructure because it runs against jarfiles there, and
   // our zipreader APIs are all sync)
-  let uris = await getAllTheFiles(".properties");
+  let uris = await getApplicationResourceURIs(".properties");
   ok(
     uris.length,
     `Found ${uris.length} .properties files to scan for misused characters`
@@ -231,7 +215,7 @@ add_task(async function checkAllTheProperties() {
 });
 
 add_task(async function checkAllTheFluents() {
-  let uris = await getAllTheFiles(".ftl");
+  let uris = await getApplicationResourceURIs(".ftl");
 
   let domParser = new DOMParser();
   domParser.forceEnableDTD();

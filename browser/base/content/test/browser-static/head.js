@@ -24,7 +24,6 @@ var { PerfTestHelpers } = ChromeUtils.importESModule(
 const kESModuleList = new Set([
   /toolkit\/content\/global\/certviewer\/components\/.*\.js$/,
   /toolkit\/content\/global\/certviewer\/.*\.js$/,
-  /toolkit\/content\/global\/ml\/transformers.*\.js$/,
 ]);
 
 /**
@@ -47,28 +46,25 @@ function uriIsESModule(uri) {
 }
 
 /**
- * Returns a promise that is resolved with a list of files that have one of the
- * extensions passed, represented by their nsIURI objects, which exist inside
- * the directory passed.
+ * Collect matching files from application resources, including bundled archives.
  *
- * @param dir the directory which to scan for files (nsIFile)
- * @param extensions the extensions of files we're interested in (Array).
+ * @param extensions the file extensions to scan (Array or string).
  */
-function generateURIsFromDirTree(dir, extensions) {
+async function getApplicationResourceURIs(extensions) {
   if (!Array.isArray(extensions)) {
     extensions = [extensions];
   }
-  let dirQueue = [dir.path];
-  return (async function () {
-    let rv = [];
-    while (dirQueue.length) {
-      let nextDir = dirQueue.shift();
-      let { subdirs, files } = await iterateOverPath(nextDir, extensions);
-      dirQueue.push(...subdirs);
-      rv.push(...files);
-    }
-    return rv;
-  })();
+  const resourceDir = Services.dirsvc.get("XREAppResources", Ci.nsIFile);
+  let dirQueue = [resourceDir.path];
+  let uris = [];
+  while (dirQueue.length) {
+    let nextDir = dirQueue.shift();
+    let { subdirs, files } = await iterateOverPath(nextDir, extensions);
+    dirQueue.push(...subdirs);
+    uris.push(...files);
+  }
+  Assert.ok(uris.length, `Found application resources matching ${extensions}`);
+  return uris;
 }
 
 /**
@@ -86,7 +82,7 @@ function generateURIsFromDirTree(dir, extensions) {
  *           - files: an array of nsIURIs corresponding to
  *             files that match the extensions passed
  *           - subdirs: an array of paths for subdirectories we need to recurse
- *             into (handled by generateURIsFromDirTree above)
+ *             into (handled by getApplicationResourceURIs above)
  */
 async function iterateOverPath(path, extensions) {
   const children = await IOUtils.getChildren(path);

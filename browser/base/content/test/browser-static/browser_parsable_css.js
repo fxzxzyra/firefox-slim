@@ -578,11 +578,10 @@ add_task(async function checkAllTheCSS() {
   // better to not have some messages from previous tests in the array.
   Services.console.reset();
 
-  let appDir = Services.dirsvc.get("GreD", Ci.nsIFile);
   // This asynchronously produces a list of URLs (sadly, mostly sync on our
   // test infrastructure because it runs against jarfiles there, and
   // our zipreader APIs are all sync)
-  let uris = await generateURIsFromDirTree(appDir, [".css", ".manifest"]);
+  let uris = await getApplicationResourceURIs([".css", ".manifest"]);
 
   // Create a clean iframe to load all the files into. This needs to live at a
   // chrome URI so that it's allowed to load and parse any styles.

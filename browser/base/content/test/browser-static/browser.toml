@@ -29,6 +29,8 @@ skip-if = [
 
 ["browser_parsable_script.js"]
 
+["browser_resource_scan.js"]
+
 ["browser_sentence_case_strings.js"]
 
 ["browser_title_case_menus.js"]
