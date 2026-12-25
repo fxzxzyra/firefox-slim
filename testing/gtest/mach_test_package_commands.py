@@ -28,9 +28,7 @@ def run_gtest(context, **kwargs):
 
 def run_gtest_desktop(context, args):
     prog = context.firefox_bin
-    xre_path = os.path.dirname(context.firefox_bin)
-    if sys.platform == "darwin":
-        xre_path = os.path.join(xre_path, "Resources")
+    xre_path = context.application_directories(prog).runtime
     utility_path = context.bin_dir
     cwd = os.path.join(context.package_root, "gtest")
 

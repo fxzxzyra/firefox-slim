@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import types
+from functools import partial
 
 SEARCH_PATHS = [
     "gtest",
@@ -211,6 +212,13 @@ def bootstrap(test_package_root):
 
         if key == "normalize_test_path":
             return normalize_test_path
+
+        if key == "application_directories":
+            from mozrunner.utils import get_application_directories
+
+            with open(os.path.join(test_package_root, "mozinfo.json")) as source:
+                build_info = json.load(source)
+            return partial(get_application_directories, build_info=build_info)
 
         if key == "firefox_bin":
             return find_firefox(context)

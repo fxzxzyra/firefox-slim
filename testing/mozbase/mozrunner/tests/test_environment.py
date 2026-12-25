@@ -7,6 +7,7 @@ import os
 import mozinfo
 import pytest
 
+from mozrunner.utils import get_application_directories
 from mozrunner.utils import test_environment as build_environment
 
 
@@ -64,3 +65,70 @@ def test_absent_build_roots_do_not_add_empty_values(monkeypatch, tmp_path):
 
     assert "MOZ_DEVELOPER_OBJ_DIR" not in env
     assert "MOZ_DEVELOPER_REPO_DIR" not in env
+
+
+@pytest.fixture
+def application_info(build_info, monkeypatch):
+    monkeypatch.delenv("MOZ_DEVELOPER_OBJ_DIR", raising=False)
+    build_info.update({
+        "app_libdir_from_bindir": "../lib/firefox",
+        "app_datadir_from_libdir": "../../share/firefox",
+    })
+    return build_info
+
+
+@pytest.mark.parametrize(
+    "prefix,libdir", [("app", "app/lib"), ("usr", "usr/lib64"), ("usr", "opt/lib")]
+)
+def test_configured_application_directories(tmp_path, application_info, prefix, libdir):
+    binary_dir = tmp_path / prefix / "bin"
+    runtime = tmp_path / libdir / "firefox"
+    resources = tmp_path / prefix / "share" / "firefox"
+    application_info.update({
+        "app_libdir_from_bindir": os.path.relpath(runtime, binary_dir),
+        "app_datadir_from_libdir": os.path.relpath(resources, runtime),
+    })
+    dirs = get_application_directories(binary_dir / "firefox", application_info)
+    assert dirs.runtime == str(runtime)
+    assert dirs.resources == str(resources)
+
+
+def test_source_application_directories(application_info):
+    runtime = os.path.join(application_info["topobjdir"], "dist", "bin")
+    dirs = get_application_directories(os.path.join(runtime, "firefox"))
+    assert dirs.runtime == runtime
+    assert dirs.resources == runtime
+
+
+def test_application_symlink_uses_real_installation(tmp_path, application_info):
+    binary = tmp_path / "app" / "bin" / "firefox"
+    binary.parent.mkdir(parents=True)
+    binary.touch()
+    link = tmp_path / "launch"
+    link.symlink_to(binary)
+    dirs = get_application_directories(link, application_info)
+    assert dirs.runtime == str(tmp_path / "app" / "lib" / "firefox")
+    assert dirs.resources == str(tmp_path / "app" / "share" / "firefox")
+
+
+def test_explicit_source_resources_keep_installed_runtime(
+    tmp_path, application_info, monkeypatch
+):
+    objdir = tmp_path / "chosen-obj"
+    monkeypatch.setenv("MOZ_DEVELOPER_OBJ_DIR", str(objdir))
+    dirs = get_application_directories(tmp_path / "app" / "bin" / "firefox")
+    assert dirs.runtime == str(tmp_path / "app" / "lib" / "firefox")
+    assert dirs.resources == str(objdir / "dist" / "bin")
+
+
+def test_installed_application_requires_layout_metadata(tmp_path, build_info):
+    with pytest.raises(ValueError):
+        get_application_directories(tmp_path / "app" / "bin" / "firefox", build_info)
+
+
+def test_relative_explicit_source_directory_is_rejected(
+    tmp_path, application_info, monkeypatch
+):
+    monkeypatch.setenv("MOZ_DEVELOPER_OBJ_DIR", "relative-obj")
+    with pytest.raises(ValueError):
+        get_application_directories(tmp_path / "app" / "bin" / "firefox")

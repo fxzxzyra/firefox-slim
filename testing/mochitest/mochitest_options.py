@@ -920,6 +920,7 @@ class MochitestArguments:
     ]
 
     defaults = {
+        "appResourcesPath": None,
         # Bug 1065098 - The gmplugin process fails to produce a leak
         # log for some reason.
         "ignoreMissingLeaks": ["gmplugin"],
@@ -993,22 +994,22 @@ class MochitestArguments:
 
             options.extra_mozinfo_json = json.load(open(options.extra_mozinfo_json))
 
-        if options.xrePath is None:
-            # default xrePath to the app path if not provided
-            # but only if an app path was explicitly provided
-            if options.app != parser.get_default("app"):
-                options.xrePath = os.path.dirname(options.app)
-                if mozinfo.isMac:
-                    options.xrePath = os.path.join(
-                        os.path.dirname(options.xrePath), "Resources"
-                    )
-            elif build_obj is not None:
-                # otherwise default to dist/bin
-                options.xrePath = build_obj.bindir
-            else:
-                parser.error(
-                    "could not find xre directory, --xre-path must be specified"
-                )
+        if options.xrePath is None or options.appResourcesPath is None:
+            from mozrunner.utils import get_application_directories
+
+            build_info = mozinfo.info
+            if build_obj is not None:
+                from mozbuild.mozinfo import build_dict
+
+                build_info = build_dict(build_obj.config_environment)
+            try:
+                application = get_application_directories(options.app, build_info)
+            except ValueError as error:
+                parser.error(str(error))
+            if options.xrePath is None:
+                options.xrePath = application.runtime
+            if options.appResourcesPath is None:
+                options.appResourcesPath = application.resources
 
         # allow relative paths
         if options.xrePath:

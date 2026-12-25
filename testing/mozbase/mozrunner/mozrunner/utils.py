@@ -8,6 +8,7 @@
 
 import os
 import sys
+from types import SimpleNamespace
 
 import mozinfo
 
@@ -43,6 +44,34 @@ def _raw_log():
     import logging
 
     return logging.getLogger(__name__)
+
+
+def get_application_directories(binary, build_info=None):
+    """Resolve application runtime and resources from its configured layout."""
+    info = mozinfo.info if build_info is None else build_info
+    binary_dir = os.path.dirname(os.path.realpath(binary))
+    objdir = info.get("topobjdir")
+    if objdir and binary_dir == os.path.realpath(os.path.join(objdir, "dist", "bin")):
+        runtime = resources = binary_dir
+    else:
+        try:
+            runtime = os.path.normpath(
+                os.path.join(binary_dir, info["app_libdir_from_bindir"])
+            )
+            resources = os.path.normpath(
+                os.path.join(runtime, info["app_datadir_from_libdir"])
+            )
+        except KeyError as error:
+            raise ValueError(
+                "Application install paths are missing from mozinfo"
+            ) from error
+
+    developer_objdir = os.environ.get("MOZ_DEVELOPER_OBJ_DIR")
+    if developer_objdir:
+        if not os.path.isabs(developer_objdir):
+            raise ValueError("MOZ_DEVELOPER_OBJ_DIR must be absolute")
+        resources = os.path.join(developer_objdir, "dist", "bin")
+    return SimpleNamespace(runtime=runtime, resources=resources)
 
 
 def test_environment(

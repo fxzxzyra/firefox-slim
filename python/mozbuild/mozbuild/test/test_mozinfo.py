@@ -37,6 +37,22 @@ class TestBuildDict(unittest.TestCase, Base):
         with self.assertRaises(Exception):
             build_dict(self._config(substs=dict(MOZ_WIDGET_TOOLKIT="foo")))
 
+    def test_application_install_paths(self):
+        substs = {
+            "OS_TARGET": "Linux",
+            "TARGET_CPU": "x86_64",
+            "MOZ_APP_LIBDIR_FROM_BINDIR": "../lib64/firefox",
+            "MOZ_APP_DATADIR_FROM_LIBDIR": "../../share/firefox",
+        }
+        info = build_dict(self._config(substs))
+        self.assertEqual(info["app_libdir_from_bindir"], "../lib64/firefox")
+        self.assertEqual(info["app_datadir_from_libdir"], "../../share/firefox")
+        del substs["MOZ_APP_LIBDIR_FROM_BINDIR"]
+        del substs["MOZ_APP_DATADIR_FROM_LIBDIR"]
+        info = build_dict(self._config(substs))
+        self.assertNotIn("app_libdir_from_bindir", info)
+        self.assertNotIn("app_datadir_from_libdir", info)
+
     def test_win(self):
         d = build_dict(
             self._config(

@@ -14,12 +14,17 @@ from xpcshellcommandline import parser_desktop
 
 def run_xpcshell(context, **kwargs):
     args = Namespace(**kwargs)
-    args.appPath = args.appPath or os.path.dirname(context.firefox_bin)
+    if not args.appPath or not args.xrePath:
+        application = context.application_directories(
+            args.app_binary or context.firefox_bin
+        )
+        args.appPath = args.appPath or application.resources
+        args.xrePath = args.xrePath or application.runtime
     args.utility_path = context.bin_dir
-    args.testingModulesDir = context.modules_dir
+    args.testingModulesDir = context.module_dir
 
     if not args.xpcshell:
-        args.xpcshell = os.path.join(args.appPath, "xpcshell")
+        args.xpcshell = os.path.join(context.bin_dir, "xpcshell")
 
     log = mozlog.commandline.setup_logging(
         "XPCShellTests", args, {"mach": sys.stdout}, {"verbose": True}

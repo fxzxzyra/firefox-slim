@@ -48,6 +48,13 @@ def build_dict(config, env=os.environ):
     if "MOZ_APP_NAME" in substs:
         d["appname"] = substs["MOZ_APP_NAME"]
 
+    for key, subst in (
+        ("app_libdir_from_bindir", "MOZ_APP_LIBDIR_FROM_BINDIR"),
+        ("app_datadir_from_libdir", "MOZ_APP_DATADIR_FROM_LIBDIR"),
+    ):
+        if subst in substs:
+            d[key] = substs[subst]
+
     # Build app name
     if "MOZ_BUILD_APP" in substs:
         d["buildapp"] = substs["MOZ_BUILD_APP"]

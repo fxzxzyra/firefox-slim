@@ -83,7 +83,11 @@ from mozlog import commandline, get_proxy_logger
 from mozprofile import Profile
 from mozprofile.cli import KeyValueParseError, parse_key_value, parse_preferences
 from mozprofile.permissions import ServerLocations
-from mozrunner.utils import get_stack_fixer_function, test_environment
+from mozrunner.utils import (
+    get_application_directories,
+    get_stack_fixer_function,
+    test_environment,
+)
 from mozscreenshot import dump_screen
 from moztest.assertions import AssertionFailureParser
 from moztest.tsan import TSANErrorParser
@@ -1731,19 +1735,16 @@ toolbar#nav-bar {
     def getExtensionsToInstall(self, options):
         "Return a list of extensions to install in the profile"
         extensions = []
-        appDir = (
-            options.app[: options.app.rfind(os.sep)]
-            if options.app
-            else options.utilityPath
-        )
-
         extensionDirs = [
             # Extensions distributed with the test harness.
             os.path.normpath(os.path.join(SCRIPT_DIR, "extensions")),
         ]
-        if appDir:
+        if options.app:
             # Extensions distributed with the application.
-            extensionDirs.append(os.path.join(appDir, "distribution", "extensions"))
+            resources = getattr(options, "appResourcesPath", None)
+            if resources is None:
+                resources = get_application_directories(options.app).resources
+            extensionDirs.append(os.path.join(resources, "distribution", "extensions"))
 
         for extensionDir in extensionDirs:
             if os.path.isdir(extensionDir):

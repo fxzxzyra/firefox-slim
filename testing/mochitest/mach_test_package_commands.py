@@ -95,6 +95,11 @@ def run_test(context, **kwargs):
 
 def run_mochitest_desktop(context, args):
     args.app = args.app or context.firefox_bin
+    if args.app:
+        application = context.application_directories(args.app)
+        if args.xrePath is None:
+            args.xrePath = application.runtime
+        args.appResourcesPath = application.resources
     args.utilityPath = context.bin_dir
     args.extraProfileFiles.append(os.path.join(context.bin_dir, "plugins"))
     args.extraPrefs.append("webgl.force-enabled=true")

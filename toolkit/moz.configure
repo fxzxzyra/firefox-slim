@@ -3976,6 +3976,7 @@ set_config(
 set_config("MOZ_APP_BINDIR_FROM_LIBEXEC", application_install_paths.bin_from_helpers)
 set_config("MOZ_APP_BINDIR_FROM_LIBDIR", application_install_paths.bin_from_library)
 set_config("MOZ_APP_DATADIR_FROM_LIBEXEC", application_install_paths.data_from_helpers)
+set_config("MOZ_APP_DATADIR_FROM_LIBDIR", application_install_paths.data_from_library)
 set_define(
     "MOZ_APP_LIBDIR_FROM_BINDIR",
     depends(application_install_paths)(lambda p: f'"{p.library_from_bin}"'),
