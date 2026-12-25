@@ -345,7 +345,13 @@ class MarionetteTest(TestingMixin, MercurialScript, CodeCoverageMixin):
         # build the marionette command arguments
         python = self.query_python_path("python")
 
-        cmd = [python, "-u", os.path.join(dirs["abs_marionette_dir"], "runtests.py")]
+        cmd = [
+            python,
+            "-u",
+            os.path.join(dirs["abs_marionette_dir"], "runtests.py"),
+            "--utility-path",
+            os.path.join(dirs["abs_test_install_dir"], "bin"),
+        ]
 
         if self.config.get("test_tags"):
             cmd.extend([f"--tag={t}" for t in self.config["test_tags"]])

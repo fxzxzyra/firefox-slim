@@ -78,6 +78,10 @@ class TLSTokenResumptionTestCase(SSLTokensCacheMixin, MarionetteTestCase):
     def setUp(self):
         super().setUp()
 
+        self.assertIsNotNone(self.utility_path, "The harness provides test utilities")
+        self.server_bin = str(Path(self.utility_path) / "ZeroRttAcceptServer")
+        self.assertTrue(Path(self.server_bin).is_file(), "TLS test server must exist")
+
         # Copy the cert/key files the server needs into a writable temp dir.
         self.certdir = tempfile.mkdtemp()
         src_base = Path(os.path.dirname(__file__))
@@ -93,10 +97,6 @@ class TLSTokenResumptionTestCase(SSLTokensCacheMixin, MarionetteTestCase):
             lib_dir = self.marionette.execute_script(
                 'return Services.dirsvc.get("GreBinD", Ci.nsIFile).path;'
             )
-        self.server_bin = self._find_binary("ZeroRttAcceptServer", lib_dir)
-        if not self.server_bin:
-            self.skipTest("ZeroRttAcceptServer binary not found")
-
         # Launch from Python so the server outlives in-app restarts.
         env = os.environ.copy()
         env["LD_LIBRARY_PATH"] = lib_dir
@@ -142,25 +142,6 @@ class TLSTokenResumptionTestCase(SSLTokensCacheMixin, MarionetteTestCase):
             shutil.rmtree(self.certdir, ignore_errors=True)
         self.marionette.restart(in_app=False, clean=True)
         super().tearDown()
-
-    def _find_binary(self, name, lib_dir):
-        """Return the path to a test utility binary, or None if not found."""
-        # Local builds place test utilities alongside the runtime libraries.
-        candidate = Path(lib_dir) / name
-        if candidate.is_file():
-            return str(candidate)
-
-        # CI / test archive: walk up the directory tree to find bin/<exe>.
-        # TEST_HARNESS_BINS land in bin/ at the test-archive root, which may
-        # be several levels above the test file.
-        d = Path(os.path.dirname(__file__))
-        while d != d.parent:
-            candidate = d / "bin" / name
-            if candidate.is_file():
-                return str(candidate)
-            d = d.parent
-
-        return None
 
     def _import_ca_cert(self):
         """Import test-ca.pem into the current profile's cert9.db."""

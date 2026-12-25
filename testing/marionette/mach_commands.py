@@ -45,9 +45,11 @@ def run_marionette(
 
     parser.verify_usage(args)
 
+    if getattr(args, "env", None) is None:
+        args.env = os.environ.copy()
     # Causes Firefox to crash when using non-local connections.
     if not allow_nonlocal_connections:
-        os.environ["MOZ_DISABLE_NONLOCAL_CONNECTIONS"] = "1"
+        args.env["MOZ_DISABLE_NONLOCAL_CONNECTIONS"] = "1"
 
     if not args.logger:
         args.logger = commandline.setup_logging(
@@ -115,6 +117,32 @@ def marionette_test(command_context, tests, allow_nonlocal_connections=False, **
             )
             return 1
 
+    if kwargs.get("binary"):
+        from mozrunner.utils import get_application_directories
+
+        application = get_application_directories(
+            kwargs["binary"],
+            {
+                "topobjdir": command_context.topobjdir,
+                "app_libdir_from_bindir": command_context.substs[
+                    "MOZ_APP_LIBDIR_FROM_BINDIR"
+                ],
+                "app_datadir_from_libdir": command_context.substs[
+                    "MOZ_APP_DATADIR_FROM_LIBDIR"
+                ],
+            },
+        )
+        env = os.environ.copy()
+        env["LD_LIBRARY_PATH"] = os.pathsep.join(
+            path
+            for path in [application.runtime, env.get("LD_LIBRARY_PATH")]
+            if path
+        )
+        if application.runtime == os.path.realpath(command_context.bindir):
+            env["MOZ_DEVELOPER_OBJ_DIR"] = command_context.topobjdir
+            env["MOZ_DEVELOPER_REPO_DIR"] = command_context.topsrcdir
+        kwargs["env"] = env
+    kwargs["utility_path"] = kwargs.get("utility_path") or command_context.bindir
     return run_marionette(
         tests,
         topsrcdir=command_context.topsrcdir,

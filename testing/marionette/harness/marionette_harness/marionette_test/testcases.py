@@ -336,6 +336,7 @@ class MarionetteTestCase(CommonTestCase):
     ):
         self.filepath = filepath
         self.testvars = kwargs.pop("testvars", None)
+        self.utility_path = kwargs.pop("utility_path", None)
 
         super().__init__(
             methodName,

@@ -2,6 +2,8 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import unittest
+
 import mozunit
 import pytest
 
@@ -90,6 +92,46 @@ def test_parse_arg_tag(argv, expected_value):
     args = parser.parse_args(args=argv)
 
     assert args.test_tags == expected_value
+
+
+def test_utility_path_reaches_loaded_test(
+    mach_parsed_kwargs, mock_marionette, monkeypatch, tmp_path
+):
+    from marionette_harness import MarionetteTestCase
+
+    tools = tmp_path / "test utilities"
+    tools.mkdir()
+    (tools / "fixture-tool").touch()
+    monkeypatch.chdir(tmp_path)
+    args = MarionetteArguments().parse_args(["--utility-path", "test utilities"])
+    mach_parsed_kwargs["utility_path"] = args.utility_path
+    runner = MarionetteTestRunner(**mach_parsed_kwargs)
+    assert "utility_path" not in runner._build_kwargs()
+
+    test_file = tmp_path / "test_utility.py"
+    test_file.write_text(
+        "from pathlib import Path\n"
+        "from marionette_harness import MarionetteTestCase\n"
+        "class UtilityTest(MarionetteTestCase):\n"
+        "    def test_tool(self):\n"
+        "        tool = Path(self.utility_path) / 'fixture-tool'\n"
+        "        self.assertTrue(tool.is_absolute())\n"
+        "        self.assertTrue(tool.is_file())\n"
+    )
+    suite = unittest.TestSuite()
+    MarionetteTestCase.add_tests_to_suite(
+        "test_utility",
+        str(test_file),
+        suite,
+        unittest.TestLoader(),
+        mock_marionette,
+        runner.fixtures,
+        runner.testvars,
+        **runner.test_kwargs,
+    )
+    assert suite.countTestCases() == 1
+    result = suite.run(unittest.TestResult())
+    assert result.wasSuccessful(), (result.errors, result.failures)
 
 
 if __name__ == "__main__":

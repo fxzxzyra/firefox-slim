@@ -13,11 +13,12 @@ parser = None
 
 
 def run_marionette(context, **kwargs):
-    from marionette.runtests import MarionetteHarness, MarionetteTestRunner
+    from marionette_harness.runtests import MarionetteHarness, MarionetteTestRunner
     from mozlog.structured import commandline
 
     args = argparse.Namespace(**kwargs)
     args.binary = args.binary or context.firefox_bin
+    args.utility_path = args.utility_path or context.bin_dir
 
     test_root = os.path.join(context.package_root, "marionette", "tests")
     if not args.tests:
@@ -47,10 +48,10 @@ def run_marionette(context, **kwargs):
 
 
 def setup_marionette_argument_parser():
-    from marionette.runner.base import BaseMarionetteArguments
+    from marionette_harness.runtests import MarionetteArguments
 
     global parser
-    parser = BaseMarionetteArguments()
+    parser = MarionetteArguments()
     return parser
 
 

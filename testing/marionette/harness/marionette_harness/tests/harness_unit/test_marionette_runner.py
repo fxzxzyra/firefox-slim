@@ -579,5 +579,33 @@ def test_option_run_until_failure(mach_parsed_kwargs, repeat, run_until_failure)
             assert runner.repeat == repeat
 
 
+@pytest.mark.parametrize("explicit", [False, True])
+def test_browser_process_environment(
+    mach_parsed_kwargs, monkeypatch, tmp_path, explicit
+):
+    from marionette_driver.geckoinstance import GeckoInstance
+
+    monkeypatch.setenv("MARIONETTE_ENV_SENTINEL", "parent")
+    requested = {"MARIONETTE_ENV_SENTINEL": "child"} if explicit else None
+    mach_parsed_kwargs["env"] = requested
+    runner = MarionetteTestRunner(**mach_parsed_kwargs)
+    args = runner._build_kwargs()
+    if explicit:
+        assert args["env"] == requested
+    else:
+        assert "env" not in args
+    instance = GeckoInstance(
+        bin=str(tmp_path / "firefox"),
+        workspace=str(tmp_path),
+        gecko_log=str(tmp_path / "gecko.log"),
+        env=args.get("env"),
+    )
+    env = instance._get_runner_args()["env"]
+    assert env["MARIONETTE_ENV_SENTINEL"] == ("child" if explicit else "parent")
+    assert "MOZ_MARIONETTE_REQUIRED_PREFS" in env
+    if explicit:
+        assert requested == {"MARIONETTE_ENV_SENTINEL": "child"}
+
+
 if __name__ == "__main__":
     mozunit.main("-p", "no:terminalreporter", "--log-tbpl=-", "--capture", "no")

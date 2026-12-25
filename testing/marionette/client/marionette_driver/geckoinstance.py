@@ -189,8 +189,10 @@ class GeckoInstance:
         workspace=None,
         verbose=0,
         headless=False,
+        env=None,
     ):
         self.runner_class = Runner
+        self.env = env.copy() if env is not None else None
         self.app_args = app_args or []
         self.debugger_info = debugger_info
         self.runner = None
@@ -392,7 +394,7 @@ class GeckoInstance:
         else:
             process_args["logfile"] = self.gecko_log
 
-        env = os.environ.copy()
+        env = self.env.copy() if self.env is not None else os.environ.copy()
 
         # Store all required preferences for tests which need to create clean profiles.
         required_prefs_keys = list(self.required_prefs.keys())

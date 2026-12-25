@@ -283,6 +283,11 @@ class BaseMarionetteArguments(ArgumentParser):
             help="path to gecko executable to launch before running the test",
         )
         self.add_argument(
+            "--utility-path",
+            type=os.path.abspath,
+            help="directory containing native test utilities",
+        )
+        self.add_argument(
             "--address", help="host:port of running Gecko instance to connect to"
         )
         self.add_argument(
@@ -654,6 +659,7 @@ class BaseMarionetteTestRunner:
         emulator=False,
         headless=False,
         disable_fission=False,
+        env=None,
         **kwargs,
     ):
         self._appName = None
@@ -699,6 +705,7 @@ class BaseMarionetteTestRunner:
         self.workspace_path = workspace or os.getcwd()
         self.verbose = verbose
         self.headless = headless
+        self.env = env
 
         self.prefs.update({"fission.autostart": not disable_fission})
 
@@ -907,6 +914,8 @@ class BaseMarionetteTestRunner:
                     exc_cls, _, tb = sys.exc_info()
                     msg = "Connection attempt to {0}:{1} failed with error: {2}"
                     raise exc_cls(msg.format(host, port, e)).with_traceback(tb)
+        if self.env is not None:
+            kwargs["env"] = self.env
         if self.workspace:
             kwargs["workspace"] = self.workspace_path
         if self.headless:
