@@ -124,11 +124,6 @@ class BaseProcessLauncher {
 
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(BaseProcessLauncher);
 
-#ifdef ALLOW_GECKO_CHILD_PROCESS_ARCH
-  void SetLaunchArchitecture(uint32_t aLaunchArch) {
-    mLaunchArch = aLaunchArch;
-  }
-#endif
 
   RefPtr<ProcessLaunchPromise> Launch(GeckoChildProcessHost*);
 
@@ -156,9 +151,6 @@ class BaseProcessLauncher {
   nsCOMPtr<nsISerialEventTarget> mLaunchThread;
   GeckoProcessType mProcessType;
   UniquePtr<base::LaunchOptions> mLaunchOptions;
-#ifdef ALLOW_GECKO_CHILD_PROCESS_ARCH
-  uint32_t mLaunchArch = base::PROCESS_ARCH_INVALID;
-#endif
   geckoargs::ChildProcessArgs mChildArgs;
   SandboxingKind mUtilitySandbox;
   LaunchResults mResults = LaunchResults();
@@ -368,9 +360,6 @@ bool GeckoChildProcessHost::AsyncLaunch(
   RefPtr<BaseProcessLauncher> launcher =
       MakeRefPtr<ProcessLauncher>(this, std::move(aExtraOpts));
   TimeStamp startTimeStamp = TimeStamp::Now();
-#ifdef ALLOW_GECKO_CHILD_PROCESS_ARCH
-  launcher->SetLaunchArchitecture(mLaunchArch);
-#endif
 
   if (!mHandlePromise) {
     StaticMutexAutoLock lock(sGeckoChildProcessHostsMutex);

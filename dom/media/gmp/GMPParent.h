@@ -210,10 +210,6 @@ class GMPParent final : public PGMPParent,
 
   int mChildPid;
 
-#ifdef ALLOW_GECKO_CHILD_PROCESS_ARCH
-  // The child process architecture to use.
-  uint32_t mChildLaunchArch;
-#endif
 
   const nsCOMPtr<nsISerialEventTarget> mMainThread;
   const nsCOMPtr<nsISerialEventTarget> mGMPEventTarget;

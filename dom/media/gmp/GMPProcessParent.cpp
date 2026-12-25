@@ -115,9 +115,6 @@ bool GMPProcessParent::Launch(int32_t aTimeoutMs) {
   geckoargs::sPluginNativeEvent.Put(
       StaticPrefs::media_gmp_use_native_event_processing(), args);
 
-#ifdef ALLOW_GECKO_CHILD_PROCESS_ARCH
-  GMP_LOG_DEBUG("GMPProcessParent::Launch() mLaunchArch: {}", mLaunchArch);
-#endif
 
   // Resolve symlinks in the plugin path. The sandbox prevents
   // resolving symlinks in the child process if access to link

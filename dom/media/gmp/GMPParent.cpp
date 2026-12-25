@@ -61,9 +61,6 @@ GMPParent::GMPParent(nsISerialEventTarget* aGMPEventTarget)
       mCanDecrypt(false),
       mGMPContentChildCount(0),
       mChildPid(0),
-#ifdef ALLOW_GECKO_CHILD_PROCESS_ARCH
-      mChildLaunchArch(base::PROCESS_ARCH_INVALID),
-#endif
       mMainThread(GetMainThreadSerialEventTarget()),
       mGMPEventTarget(aGMPEventTarget) {
   MOZ_ASSERT(GMPEventTarget()->IsOnCurrentThread());
@@ -93,9 +90,6 @@ void GMPParent::CloneFrom(const GMPParent* aOther) {
   }
   mAdapter = aOther->mAdapter;
 
-#ifdef ALLOW_GECKO_CHILD_PROCESS_ARCH
-  mChildLaunchArch = aOther->mChildLaunchArch;
-#endif
 }
 
 RefPtr<GenericPromise> GMPParent::Init(GeckoMediaPluginServiceParent* aService,
@@ -192,9 +186,6 @@ nsresult GMPParent::LoadProcess() {
   if (!mProcess) {
     mProcess = new GMPProcessParent(NS_ConvertUTF16toUTF8(path).get());
 
-#ifdef ALLOW_GECKO_CHILD_PROCESS_ARCH
-    mProcess->SetLaunchArchitecture(mChildLaunchArch);
-#endif
 
     // Coverage builds instrument plugin-container.exe heavily enough that
     // startup reliably exceeds the default 30s budget; give it headroom so we
