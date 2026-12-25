@@ -8,7 +8,7 @@ include "mozilla/dom/CSPMessageUtils.h";
 include "mozilla/dom/PolicyContainerMessageUtils.h";
 include "mozilla/dom/DocShellMessageUtils.h";
 include "mozilla/dom/NavigationAPIIPCUtils.h";
-include "mozilla/dom/PermissionMessageUtils.h";
+include "mozilla/dom/PrincipalMessageUtils.h";
 include "mozilla/dom/PropertyBagUtils.h";
 include "mozilla/dom/ReferrerInfoUtils.h";
 include "mozilla/dom/TabMessageUtils.h";

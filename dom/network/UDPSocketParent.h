@@ -5,7 +5,7 @@
 #ifndef mozilla_dom_UDPSocketParent_h_
 #define mozilla_dom_UDPSocketParent_h_
 
-#include "mozilla/dom/PermissionMessageUtils.h"
+#include "mozilla/dom/PrincipalMessageUtils.h"
 #include "mozilla/net/PUDPSocketParent.h"
 #include "nsCOMPtr.h"
 #include "nsISocketFilter.h"

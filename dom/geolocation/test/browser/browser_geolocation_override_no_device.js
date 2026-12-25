@@ -7,8 +7,7 @@
 // BrowsingContext.setGeolocationServiceOverride must be served entirely from
 // the override: the platform geolocation provider must not be started for it,
 // neither for getCurrentPosition nor for watchPosition. Starting the provider
-// would access the real location and, on some platforms, prompt the user for
-// the system geolocation permission.
+// would access the real location.
 //
 // The parent process notifies "geolocation-device-events" with "starting"
 // whenever the provider is started, so we count those notifications. A

@@ -33,7 +33,7 @@
 #include "mozilla/dom/NavigationAPIIPCUtils.h"
 #include "mozilla/dom/nsCSPContext.h"
 #include "mozilla/dom/nsCSPUtils.h"
-#include "mozilla/dom/PermissionMessageUtils.h"
+#include "mozilla/dom/PrincipalMessageUtils.h"
 #include "mozilla/dom/PolicyContainer.h"
 #include "mozilla/dom/ReferrerInfoUtils.h"
 #include "mozilla/ipc/ProtocolUtils.h"

@@ -5352,14 +5352,6 @@ interface mozITestInterfaceJS extends nsISupports {
 
 // https://searchfox.org/firefox-main/source/dom/interfaces/events/nsIDOMEventListener.idl
 
-// https://searchfox.org/firefox-main/source/dom/geolocation/nsIGeolocationUIUtils.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIGeolocationUIUtils) --> */
-interface nsIGeolocationUIUtils extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIGeolocationUIUtils_dismissPrompts) --> */
-  dismissPrompts(aBC: BrowsingContext): void;
-}
-
 // https://searchfox.org/firefox-main/source/dom/interfaces/geolocation/nsIDOMGeoPosition.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIDOMGeoPosition) --> */
@@ -6060,14 +6052,6 @@ interface nsIPaymentUIService extends nsISupports {
   updatePayment(requestId: string): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIPaymentUIService_closePayment) --> */
   closePayment(requestId: string): void;
-}
-
-// https://searchfox.org/firefox-main/source/dom/permission/nsIPermissionMonitor.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIPermissionMonitor) --> */
-interface nsIPermissionMonitor extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIPermissionMonitor_startMonitoring) --> */
-  startMonitoring(aCapabilityName: string): void;
 }
 
 // https://searchfox.org/firefox-main/source/dom/power/nsIDOMWakeLockListener.idl
@@ -24819,7 +24803,6 @@ interface nsIXPCComponents_Interfaces {
   nsIScriptErrorNote: nsJSIID<nsIScriptErrorNote>;
   nsIScriptError: nsJSIID<nsIScriptError>;
   mozITestInterfaceJS: nsJSIID<mozITestInterfaceJS>;
-  nsIGeolocationUIUtils: nsJSIID<nsIGeolocationUIUtils>;
   nsIDOMGeoPosition: nsJSIID<nsIDOMGeoPosition>;
   nsIDOMGeoPositionCallback: nsJSIID<nsIDOMGeoPositionCallback>;
   nsIDOMGeoPositionCoords: nsJSIID<nsIDOMGeoPositionCoords>;
@@ -24865,7 +24848,6 @@ interface nsIXPCComponents_Interfaces {
   nsIPaymentRequest: nsJSIID<nsIPaymentRequest>;
   nsIPaymentRequestService: nsJSIID<nsIPaymentRequestService>;
   nsIPaymentUIService: nsJSIID<nsIPaymentUIService>;
-  nsIPermissionMonitor: nsJSIID<nsIPermissionMonitor>;
   nsIDOMMozWakeLockListener: nsJSIID<nsIDOMMozWakeLockListener>;
   nsIPowerManagerService: nsJSIID<nsIPowerManagerService>;
   nsIWakeLock: nsJSIID<nsIWakeLock>;

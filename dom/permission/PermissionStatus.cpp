@@ -28,14 +28,10 @@ RefPtr<PermissionStatus::SimplePromise> PermissionStatus::Init() {
 
   return mSink->Init()->Then(
       GetCurrentSerialEventTarget(), __func__,
-      [self = RefPtr(this)](
-          const PermissionStatusSink::InternalPermissionStatesPromise::
-              ResolveOrRejectValue& aResult) {
+      [self = RefPtr(this)](const PermissionStatusSink::PermissionStatePromise::
+                                ResolveOrRejectValue& aResult) {
         if (aResult.IsResolve()) {
-          PermissionStatusSink::InternalPermissionStates states =
-              aResult.ResolveValue();
-          self->mState = self->ComputeStateFromAction(states.mBrowser);
-          self->mSystemState = states.mSystem;
+          self->mState = self->ComputeStateFromAction(aResult.ResolveValue());
           return SimplePromise::CreateAndResolve(NS_OK, __func__);
         }
 
@@ -71,21 +67,6 @@ void PermissionStatus::PermissionChanged(uint32_t aAction) {
 
   // Step 4: Queue a task on the permissions task source to fire an
   // event named change at status.
-  RefPtr eventDispatcher =
-      MakeRefPtr<AsyncEventDispatcher>(this, u"change"_ns, CanBubble::eNo);
-  eventDispatcher->PostDOMEvent();
-}
-
-void PermissionStatus::SystemPermissionChanged(
-    PermissionState aNewSystemState) {
-  const PermissionState oldEffective = State();
-  mSystemState = aNewSystemState;
-  const PermissionState newEffective = State();
-
-  if (oldEffective == newEffective) {
-    return;
-  }
-
   RefPtr eventDispatcher =
       MakeRefPtr<AsyncEventDispatcher>(this, u"change"_ns, CanBubble::eNo);
   eventDispatcher->PostDOMEvent();

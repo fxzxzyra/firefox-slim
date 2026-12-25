@@ -46,7 +46,7 @@
 #include "mozilla/Components.h"
 #include "mozilla/dom/ContentChild.h"
 #include "mozilla/ContentClassifierService.h"
-#include "mozilla/dom/PermissionMessageUtils.h"
+#include "mozilla/dom/PrincipalMessageUtils.h"
 #include "mozilla/dom/URLClassifierChild.h"
 #include "mozilla/net/UrlClassifierFeatureFactory.h"
 #include "mozilla/net/UrlClassifierFeatureResult.h"

@@ -5,9 +5,6 @@
 with Files("**"):
     BUG_COMPONENT = ("Core", "DOM: Geolocation")
 
-with Files("GeolocationSystemWin.cpp"):
-    BUG_COMPONENT = ("Core", "Widget: Win32")
-
 EXPORTS += [
     "nsGeoPositionIPCSerialiser.h",
 ]
@@ -15,10 +12,8 @@ EXPORTS += [
 EXPORTS.mozilla.dom += [
     "Geolocation.h",
     "GeolocationCoordinates.h",
-    "GeolocationIPCUtils.h",
     "GeolocationPosition.h",
     "GeolocationPositionError.h",
-    "GeolocationSystem.h",
 ]
 
 SOURCES += [
@@ -31,21 +26,6 @@ SOURCES += [
 UNIFIED_SOURCES += [
     "MLSFallback.cpp",
 ]
-
-# MinGW is missing the headers needed to build the Windows Geolocation System
-# Permission UI so it uses the platform-agnostic version.
-UNIFIED_SOURCES += [
-    "GeolocationSystem.cpp",
-]
-
-MOZ_SRC_FILES += [
-    "GeolocationUIUtils.sys.mjs",
-]
-XPCOM_MANIFESTS += [
-    "components.conf",
-]
-XPIDL_SOURCES += ["nsIGeolocationUIUtils.idl"]
-XPIDL_MODULE = "dom_geolocation"
 
 include("/ipc/chromium/chromium-config.mozbuild")
 

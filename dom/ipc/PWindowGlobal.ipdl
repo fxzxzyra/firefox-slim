@@ -6,7 +6,7 @@ include "ipc/ErrorIPCUtils.h";
 include "ipc/MediaControlIPC.h";
 include "mozilla/dom/DocShellMessageUtils.h";
 include "mozilla/dom/IdentityCredentialSerializationHelpers.h";
-include "mozilla/dom/PermissionMessageUtils.h";
+include "mozilla/dom/PrincipalMessageUtils.h";
 include "mozilla/dom/SessionStoreMessageUtils.h";
 include "mozilla/dom/WindowGlobalMessageUtils.h";
 include "mozilla/ipc/URIUtils.h";

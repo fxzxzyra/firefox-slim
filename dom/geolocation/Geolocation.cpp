@@ -4,15 +4,12 @@
 
 #include "Geolocation.h"
 
-#include "GeolocationIPCUtils.h"
-#include "GeolocationSystem.h"
 #include "mozilla/ClearOnShutdown.h"
 #include "mozilla/CycleCollectedJSContext.h"  // for nsAutoMicroTask
 #include "mozilla/EventStateManager.h"
 #include "mozilla/GeolocationService.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/Services.h"
-#include "mozilla/StaticPrefs_geo.h"
 #include "mozilla/StaticPtr.h"
 #include "mozilla/UniquePtr.h"
 #include "mozilla/WeakPtr.h"
@@ -21,7 +18,7 @@
 #include "mozilla/dom/Document.h"
 #include "mozilla/dom/GeolocationPositionError.h"
 #include "mozilla/dom/GeolocationPositionErrorBinding.h"
-#include "mozilla/dom/PermissionMessageUtils.h"
+#include "mozilla/dom/PrincipalMessageUtils.h"
 #include "mozilla/glean/DomGeolocationMetrics.h"
 #include "mozilla/ipc/MessageChannel.h"
 #include "nsComponentManagerUtils.h"
@@ -30,7 +27,6 @@
 #include "nsGlobalWindowInner.h"
 #include "nsINamed.h"
 #include "nsIObserverService.h"
-#include "nsIPromptService.h"
 #include "nsIScriptError.h"
 #include "nsPIDOMWindow.h"
 #include "nsPIDOMWindowInlines.h"
@@ -50,7 +46,6 @@ class nsIPrincipal;
 
 using namespace mozilla;
 using namespace mozilla::dom;
-using namespace mozilla::dom::geolocation;
 
 extern mozilla::LazyLogModule gGeolocationLog;
 
@@ -74,7 +69,6 @@ class nsGeolocationRequest final : public ContentPermissionRequestBase,
   // nsIContentPermissionRequest
   MOZ_CAN_RUN_SCRIPT NS_IMETHOD Cancel(void) override;
   MOZ_CAN_RUN_SCRIPT NS_IMETHOD Allow(JS::Handle<JS::Value> choices) override;
-  void GetPermissionOptions(nsTArray<nsString>& aOptions) const override;
 
   void Shutdown();
 
@@ -93,18 +87,6 @@ class nsGeolocationRequest final : public ContentPermissionRequestBase,
 
   bool IsWatch() { return mIsWatchPositionRequest; }
   int32_t WatchId() { return mWatchId; }
-
-  void SetPromptBehavior(
-      geolocation::SystemGeolocationPermissionBehavior aBehavior) {
-    mBehavior = aBehavior;
-  }
-
-  NS_IMETHOD GetIgnoreAllowSitePermission(
-      bool* aIgnoreAllowSitePermission) override {
-    *aIgnoreAllowSitePermission =
-        mBehavior != geolocation::SystemGeolocationPermissionBehavior::NoPrompt;
-    return NS_OK;
-  }
 
  private:
   virtual ~nsGeolocationRequest();
@@ -143,8 +125,6 @@ class nsGeolocationRequest final : public ContentPermissionRequestBase,
   bool mShutdown;
   bool mSeenAnySignal = false;
   nsCOMPtr<nsIEventTarget> mMainThreadSerialEventTarget;
-
-  SystemGeolocationPermissionBehavior mBehavior;
 };
 
 static UniquePtr<PositionOptions> CreatePositionOptionsCopy(
@@ -238,8 +218,7 @@ nsGeolocationRequest::nsGeolocationRequest(
       mLocator(aLocator),
       mWatchId(aWatchId),
       mShutdown(false),
-      mMainThreadSerialEventTarget(aMainThreadSerialEventTarget),
-      mBehavior(SystemGeolocationPermissionBehavior::NoPrompt) {
+      mMainThreadSerialEventTarget(aMainThreadSerialEventTarget) {
   RecordUserActivationOnRequest(mWindow);
 }
 
@@ -283,167 +262,11 @@ nsGeolocationRequest::Cancel() {
   return NS_OK;
 }
 
-/**
- * When the promise for the cancel dialog is resolved or rejected, we should
- * stop waiting for permission.  If it was granted then the
- * SystemGeolocationPermissionRequest should already be resolved, so we do
- * nothing.  Otherwise, we were either cancelled or got an error, so we cancel
- * the SystemGeolocationPermissionRequest.
- */
-class CancelSystemGeolocationPermissionRequest : public PromiseNativeHandler {
- public:
-  NS_DECL_ISUPPORTS
-
-  explicit CancelSystemGeolocationPermissionRequest(
-      SystemGeolocationPermissionRequest* aRequest)
-      : mRequest(aRequest) {}
-
-  MOZ_CAN_RUN_SCRIPT_BOUNDARY
-  void ResolvedCallback(JSContext* aCx, JS::Handle<JS::Value> aValue,
-                        ErrorResult& aRv) override {
-    mRequest->Stop();
-  }
-
-  MOZ_CAN_RUN_SCRIPT_BOUNDARY
-  void RejectedCallback(JSContext* aCx, JS::Handle<JS::Value> aValue,
-                        ErrorResult& aRv) override {
-    mRequest->Stop();
-  }
-
- private:
-  ~CancelSystemGeolocationPermissionRequest() = default;
-  RefPtr<SystemGeolocationPermissionRequest> mRequest;
-};
-
-NS_IMPL_ISUPPORTS0(CancelSystemGeolocationPermissionRequest)
-
-/* static */
-void Geolocation::ReallowWithSystemPermissionOrCancel(
-    BrowsingContext* aBrowsingContext,
-    geolocation::ParentRequestResolver&& aResolver) {
-  // Make sure we don't return without responding to the geolocation request.
-  auto denyPermissionOnError =
-      MakeScopeExit([&aResolver]() MOZ_CAN_RUN_SCRIPT_BOUNDARY_LAMBDA {
-        aResolver(GeolocationPermissionStatus::Error);
-      });
-
-  NS_ENSURE_TRUE_VOID(aBrowsingContext);
-
-  nsCOMPtr<nsIStringBundle> bundle;
-  nsCOMPtr<nsIStringBundleService> sbs =
-      do_GetService(NS_STRINGBUNDLE_CONTRACTID);
-  NS_ENSURE_TRUE_VOID(sbs);
-
-  sbs->CreateBundle("chrome://browser/locale/browser.properties",
-                    getter_AddRefs(bundle));
-  NS_ENSURE_TRUE_VOID(bundle);
-
-  nsAutoString title;
-  nsresult rv =
-      bundle->GetStringFromName("geolocation.systemSettingsTitle", title);
-  NS_ENSURE_SUCCESS_VOID(rv);
-
-  nsAutoString brandName;
-  rv = nsContentUtils::GetLocalizedString(PropertiesFile::BRAND_PROPERTIES,
-                                          "brandShortName", brandName);
-  NS_ENSURE_SUCCESS_VOID(rv);
-  AutoTArray<nsString, 1> formatParams;
-  formatParams.AppendElement(brandName);
-  nsAutoString message;
-  rv = bundle->FormatStringFromName("geolocation.systemSettingsMessage",
-                                    formatParams, message);
-  NS_ENSURE_SUCCESS_VOID(rv);
-
-  // We MUST do this because aResolver is moved below.
-  denyPermissionOnError.release();
-
-  RefPtr<SystemGeolocationPermissionRequest> permissionRequest =
-      geolocation::RequestLocationPermissionFromUser(aBrowsingContext,
-                                                     std::move(aResolver));
-  NS_ENSURE_TRUE_VOID(permissionRequest);
-
-  auto cancelRequestOnError = MakeScopeExit([&]() {
-    // Stop waiting for the system permission and just leave it up to the user.
-    permissionRequest->Stop();
-  });
-
-  nsCOMPtr<nsIPromptService> promptSvc =
-      do_GetService("@mozilla.org/prompter;1", &rv);
-  NS_ENSURE_SUCCESS_VOID(rv);
-
-  // The dialog should include a cancel button if Gecko is prompting the user
-  // for system permission.  It should have no buttons if the OS will be
-  // doing the prompting.
-  bool geckoWillPrompt =
-      GetLocationOSPermission() ==
-      geolocation::SystemGeolocationPermissionBehavior::GeckoWillPromptUser;
-  // This combination of flags removes all buttons and adds a spinner to the
-  // title.
-  const auto kSpinnerNoButtonFlags =
-      nsIPromptService::BUTTON_NONE | nsIPromptService::SHOW_SPINNER;
-  // This combination of flags indicates there is only one button labeled
-  // "Cancel".
-  const auto kCancelButtonFlags =
-      nsIPromptService::BUTTON_TITLE_CANCEL * nsIPromptService::BUTTON_POS_0;
-  RefPtr<mozilla::dom::Promise> tabBlockingDialogPromise;
-  rv = promptSvc->AsyncConfirmEx(
-      aBrowsingContext, nsIPromptService::MODAL_TYPE_TAB, title.get(),
-      message.get(),
-      geckoWillPrompt ? kCancelButtonFlags : kSpinnerNoButtonFlags, nullptr,
-      nullptr, nullptr, nullptr, false, JS::UndefinedHandleValue,
-      getter_AddRefs(tabBlockingDialogPromise));
-  NS_ENSURE_SUCCESS_VOID(rv);
-  MOZ_ASSERT(tabBlockingDialogPromise);
-
-  // If the tab blocking dialog promise is resolved or rejected then the dialog
-  // is no longer visible so we should stop waiting for permission, whether it
-  // was granted or not.
-  tabBlockingDialogPromise->AppendNativeHandler(
-      new CancelSystemGeolocationPermissionRequest(permissionRequest));
-
-  cancelRequestOnError.release();
-}
-
 NS_IMETHODIMP
 nsGeolocationRequest::Allow(JS::Handle<JS::Value> aChoices) {
   MOZ_ASSERT(aChoices.isUndefined());
 
   if (mLocator->ClearPendingRequest(this)) {
-    return NS_OK;
-  }
-
-  auto onSystemPermissionResult =
-      [self = RefPtr{this}](GeolocationPermissionStatus
-                                aResult) MOZ_CAN_RUN_SCRIPT_BOUNDARY_LAMBDA {
-        if (aResult == GeolocationPermissionStatus::Granted ||
-            !StaticPrefs::dom_geolocation_require_system_permission_enabled()) {
-          self->Allow(JS::UndefinedHandleValue);
-          return;
-        }
-        self->Cancel();
-      };
-
-  if (mBehavior != SystemGeolocationPermissionBehavior::NoPrompt) {
-    // Asynchronously present the system dialog or open system preferences
-    // (RequestGeolocationPermissionFromUser will know which to do), and wait
-    // for the permission to change or the request to be canceled.  If the
-    // permission is (maybe) granted then it will call Allow again.  It actually
-    // will also re-call Allow if the permission is denied, in order to get the
-    // "denied permission" behavior.
-    mBehavior = SystemGeolocationPermissionBehavior::NoPrompt;
-    RefPtr<BrowsingContext> browsingContext = mWindow->GetBrowsingContext();
-    if (ContentChild* cc = ContentChild::GetSingleton()) {
-      cc->SendRequestGeolocationPermissionFromUser(
-          browsingContext, onSystemPermissionResult,
-          [onSystemPermissionResult](
-              mozilla::ipc::ResponseRejectReason aReason) {
-            onSystemPermissionResult(GeolocationPermissionStatus::Canceled);
-          });
-      return NS_OK;
-    }
-
-    Geolocation::ReallowWithSystemPermissionOrCancel(browsingContext,
-                                                     onSystemPermissionResult);
     return NS_OK;
   }
 
@@ -676,20 +499,6 @@ void nsGeolocationRequest::Shutdown() {
     if (gs) {
       gs->UpdateAccuracy();
     }
-  }
-}
-
-void nsGeolocationRequest::GetPermissionOptions(
-    nsTArray<nsString>& aOptions) const {
-  switch (mBehavior) {
-    case SystemGeolocationPermissionBehavior::SystemWillPromptUser:
-      aOptions.AppendElement(u"sysdlg"_ns);
-      break;
-    case SystemGeolocationPermissionBehavior::GeckoWillPromptUser:
-      aOptions.AppendElement(u"syssetting"_ns);
-      break;
-    default:
-      break;
   }
 }
 
@@ -1161,82 +970,22 @@ void Geolocation::NotifyAllowedRequest(nsGeolocationRequest* aRequest) {
   }
 }
 
-/* static */ bool Geolocation::RegisterRequestWithPrompt(
-    nsGeolocationRequest* request) {
+void Geolocation::RequestIfPermitted(nsGeolocationRequest* request) {
   nsIEventTarget* target = GetMainThreadSerialEventTarget();
   ContentPermissionRequestBase::PromptResult pr = request->CheckPromptPrefs();
   if (pr == ContentPermissionRequestBase::PromptResult::Granted) {
     request->RequestDelayedTask(target,
                                 nsGeolocationRequest::DelayedTaskType::Allow);
-    return true;
+    return;
   }
   if (pr == ContentPermissionRequestBase::PromptResult::Denied) {
     request->RequestDelayedTask(target,
                                 nsGeolocationRequest::DelayedTaskType::Deny);
-    return true;
+    return;
   }
 
   request->RequestDelayedTask(target,
                               nsGeolocationRequest::DelayedTaskType::Request);
-  return true;
-}
-
-/* static */ geolocation::SystemGeolocationPermissionBehavior
-Geolocation::GetLocationOSPermission() {
-  auto permission = geolocation::GetGeolocationPermissionBehavior();
-
-  if (!StaticPrefs::geo_prompt_open_system_prefs() &&
-      permission == geolocation::SystemGeolocationPermissionBehavior::
-                        GeckoWillPromptUser) {
-    return geolocation::SystemGeolocationPermissionBehavior::NoPrompt;
-  }
-  return permission;
-}
-
-void Geolocation::RequestIfPermitted(nsGeolocationRequest* request) {
-  // The override service never reaches the platform, so the system
-  // geolocation permission does not apply to it.
-  RefPtr<GeolocationService> gs =
-      GeolocationService::GetGeolocationService(mBrowsingContext);
-  if (gs && gs->IsOverride()) {
-    RegisterRequestWithPrompt(request);
-    return;
-  }
-
-  auto getPermission = [request = RefPtr{request}](auto aPermission) {
-    switch (aPermission) {
-      case geolocation::SystemGeolocationPermissionBehavior::
-          SystemWillPromptUser:
-      case geolocation::SystemGeolocationPermissionBehavior::
-          GeckoWillPromptUser:
-        request->SetPromptBehavior(aPermission);
-        break;
-      case geolocation::SystemGeolocationPermissionBehavior::NoPrompt:
-        // Either location access is already permitted by OS or the system
-        // permission UX is not available for this platform.  Do nothing.
-        break;
-      default:
-        MOZ_ASSERT_UNREACHABLE(
-            "unexpected GeolocationPermissionBehavior value");
-        break;
-    }
-    RegisterRequestWithPrompt(request);
-  };
-
-  if (auto* contentChild = ContentChild::GetSingleton()) {
-    contentChild->SendGetSystemGeolocationPermissionBehavior(
-        std::move(getPermission),
-        [request =
-             RefPtr{request}](mozilla::ipc::ResponseRejectReason aReason) {
-          NS_WARNING("Error sending GetSystemGeolocationPermissionBehavior");
-          // We still need to run the location request, even if we don't
-          // have permission.
-          RegisterRequestWithPrompt(request);
-        });
-  } else {
-    MOZ_ASSERT(XRE_IsParentProcess());
-    getPermission(GetLocationOSPermission());
-  }
 }
 
 void Geolocation::SetService(GeolocationService* aService) {

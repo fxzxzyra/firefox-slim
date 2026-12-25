@@ -6,7 +6,7 @@
 #define mozilla_dom_ContentParent_h
 
 #include "MainThreadUtils.h"
-#include "PermissionMessageUtils.h"
+#include "PrincipalMessageUtils.h"
 #include "ProfileAdditionalInformation.h"
 #include "mozilla/Attributes.h"
 #include "mozilla/DataMutex.h"
@@ -1368,17 +1368,6 @@ class ContentParent final : public PContentParent,
 
   mozilla::ipc::IPCResult RecvGetSystemIcon(nsIURI* aURI,
                                             GetSystemIconResolver&& aResolver);
-
-  mozilla::ipc::IPCResult RecvGetSystemGeolocationPermissionBehavior(
-      GetSystemGeolocationPermissionBehaviorResolver&& aResolver);
-
-  static void BroadcastSystemPermissionChanged(PermissionName aName,
-                                               PermissionState aState);
-
-  MOZ_CAN_RUN_SCRIPT_BOUNDARY mozilla::ipc::IPCResult
-  RecvRequestGeolocationPermissionFromUser(
-      const MaybeDiscardedBrowsingContext& aBrowsingContext,
-      RequestGeolocationPermissionFromUserResolver&& aResolver);
 
 #ifdef FUZZING_SNAPSHOT
   mozilla::ipc::IPCResult RecvSignalFuzzingReady();

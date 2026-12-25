@@ -8,7 +8,7 @@
 #include "mozilla/StaticPrefs_dom.h"
 #include "mozilla/dom/BrowsingContext.h"
 #include "mozilla/dom/Document.h"
-#include "mozilla/dom/PermissionMessageUtils.h"
+#include "mozilla/dom/PrincipalMessageUtils.h"
 #include "mozilla/dom/PermissionsPolicyViolationReportBody.h"
 #include "mozilla/dom/ReportingUtils.h"
 #include "nsContentUtils.h"

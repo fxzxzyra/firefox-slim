@@ -102,12 +102,6 @@ XPCOMUtils.defineLazyServiceGetter(
   Ci.nsISiteCategory
 );
 
-ChromeUtils.defineLazyGetter(lazy, "gBrandBundle", function () {
-  return Services.strings.createBundle(
-    "chrome://branding/locale/brand.properties"
-  );
-});
-
 ChromeUtils.defineLazyGetter(lazy, "gBrowserBundle", function () {
   return Services.strings.createBundle(
     "chrome://browser/locale/browser.properties"
@@ -862,14 +856,6 @@ class GeolocationPermissionPrompt extends PermissionPromptForRequest {
   constructor(request) {
     super();
     this.request = request;
-    let types = request.types.QueryInterface(Ci.nsIArray);
-    let perm = types.queryElementAt(0, Ci.nsIContentPermissionType);
-    if (perm.options.length) {
-      this.systemPermissionMsg = perm.options.queryElementAt(
-        0,
-        Ci.nsISupportsString
-      );
-    }
   }
 
   get type() {
@@ -936,26 +922,6 @@ class GeolocationPermissionPrompt extends PermissionPromptForRequest {
       "geolocation.shareWithSite4",
       ["<>"]
     );
-  }
-
-  get hintText() {
-    let productName = lazy.gBrandBundle.GetStringFromName("brandShortName");
-
-    if (this.systemPermissionMsg == "sysdlg") {
-      return lazy.gBrowserBundle.formatStringFromName(
-        "geolocation.systemWillRequestPermission",
-        [productName]
-      );
-    }
-
-    if (this.systemPermissionMsg == "syssetting") {
-      return lazy.gBrowserBundle.formatStringFromName(
-        "geolocation.needsSystemSetting",
-        [productName]
-      );
-    }
-
-    return undefined;
   }
 
   get promptActions() {

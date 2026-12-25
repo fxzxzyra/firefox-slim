@@ -2911,13 +2911,6 @@
   value: false
   mirror: always
 
-# Whether to require system permission for geolocation access.
-# See also `geo.prompt.open_system_prefs` for opening the system preferences dialog.
-- name: dom.geolocation.require_system_permission.enabled
-  type: bool
-  value: false
-  mirror: always
-
 # <img loading=lazy sizes=auto>
 # https://html.spec.whatwg.org/multipage/embedded-content.html#allows-auto-sizes
 - name: dom.image.sizes_auto.enabled
@@ -6589,13 +6582,6 @@
   mirror: always
 #endif
 
-
-# If true, open system preferences for the user when geolocation is requested
-# by the user but OS geolocation permission is not available.
-- name: geo.prompt.open_system_prefs
-  type: bool
-  value: true
-  mirror: always
 
 #---------------------------------------------------------------------------
 # Prefs starting with "gfx."

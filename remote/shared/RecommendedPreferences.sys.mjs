@@ -269,7 +269,6 @@ const COMMON_PREFERENCES = new Map([
   ["focusmanager.testmode", true],
 
   // Do not open system settings when geolocation is requested without OS permission
-  ["geo.prompt.open_system_prefs", false],
 
   // Disable geolocation ping(#2)
   ["geo.provider.network.url", ""],

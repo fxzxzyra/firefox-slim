@@ -111,7 +111,6 @@ user_pref("geo.provider.network.url", "https://web-platform.test:8444/_mozilla/g
 // If we are on a platform where we can detect that we don't have OS
 // geolocation permission, and we can open it and wait for the user to give
 // permission, then don't do that.
-user_pref("geo.prompt.open_system_prefs", false);
 
 // prefs to force font, specifically from ubuntu 18.04
 user_pref("font.name.serif.x-western", "DejaVu Serif");

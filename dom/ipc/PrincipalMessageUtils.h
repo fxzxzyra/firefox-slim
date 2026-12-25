@@ -2,27 +2,15 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#ifndef mozilla_dom_permission_message_utils_h_
-#define mozilla_dom_permission_message_utils_h_
+#ifndef mozilla_dom_principal_message_utils_h_
+#define mozilla_dom_principal_message_utils_h_
 
 #include "ipc/IPCMessageUtils.h"
 #include "mozilla/dom/BindingIPCUtils.h"
-#include "mozilla/dom/PermissionStatusBinding.h"
-#include "mozilla/dom/PermissionsBinding.h"
 #include "nsCOMPtr.h"
 #include "nsIPrincipal.h"
 
 namespace IPC {
-
-template <>
-struct ParamTraits<mozilla::dom::PermissionState>
-    : public mozilla::dom::WebIDLEnumSerializer<mozilla::dom::PermissionState> {
-};
-
-template <>
-struct ParamTraits<mozilla::dom::PermissionName>
-    : public mozilla::dom::WebIDLEnumSerializer<mozilla::dom::PermissionName> {
-};
 
 template <>
 struct ParamTraits<nsIPrincipal*> {
@@ -43,4 +31,4 @@ struct ParamTraits<nsIPrincipal*> {
 
 }  // namespace IPC
 
-#endif  // mozilla_dom_permission_message_utils_h_
+#endif  // mozilla_dom_principal_message_utils_h_

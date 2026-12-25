@@ -16,6 +16,10 @@ fail-if = [
   "xorigin",
 ]
 
+["test_permission_status_worker.html"]
+scheme = "https"
+support-files = ["file_permission_status_worker.js"]
+
 ["test_permissions_api.html"]
 skip-if = [
   "xorigin", # Hangs

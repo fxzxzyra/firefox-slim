@@ -28,10 +28,6 @@ class PermissionObserver final : public nsIObserver,
   void AddSink(PermissionStatusSink* aSink);
   void RemoveSink(PermissionStatusSink* aSink);
 
-  static void NotifySystemPermissionChanged(PermissionName aName,
-                                            PermissionState aState);
-  static void EnsureMonitoringInParent(PermissionName aName);
-
  private:
   PermissionObserver();
   virtual ~PermissionObserver();

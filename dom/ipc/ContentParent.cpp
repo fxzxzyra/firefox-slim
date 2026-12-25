@@ -96,7 +96,6 @@
 #include "mozilla/dom/FileSystemSecurity.h"
 #include "mozilla/dom/GeolocationBinding.h"
 #include "mozilla/dom/GeolocationPositionError.h"
-#include "mozilla/dom/GeolocationSystem.h"
 #include "mozilla/dom/GetFilesHelper.h"
 #include "mozilla/dom/IPCBlobUtils.h"
 #include "mozilla/dom/JSActorService.h"
@@ -109,7 +108,6 @@
 #include "mozilla/dom/PCycleCollectWithLogsParent.h"
 #include "mozilla/dom/ParentProcessChannelHandle.h"
 #include "mozilla/dom/ParentProcessMessageManager.h"
-#include "mozilla/dom/PermissionObserver.h"
 #include "mozilla/dom/PermissionStatusBinding.h"
 #include "mozilla/dom/Permissions.h"
 #include "mozilla/dom/ProcessMessageManager.h"
@@ -7457,35 +7455,6 @@ IPCResult ContentParent::RecvGetSystemIcon(nsIURI* aURI,
     bytebuf = Nothing();
   }
   aResolver(ResolverArgs(rv, std::move(bytebuf)));
-  return IPC_OK();
-}
-
-IPCResult ContentParent::RecvGetSystemGeolocationPermissionBehavior(
-    GetSystemGeolocationPermissionBehaviorResolver&& aResolver) {
-  PermissionObserver::EnsureMonitoringInParent(PermissionName::Geolocation);
-  aResolver(Geolocation::GetLocationOSPermission());
-  return IPC_OK();
-}
-
-/* static */
-void ContentParent::BroadcastSystemPermissionChanged(PermissionName aName,
-                                                     PermissionState aState) {
-  for (auto* cp : AllProcesses(eLive)) {
-    (void)cp->SendSystemPermissionChanged(aName, aState);
-  }
-}
-
-IPCResult ContentParent::RecvRequestGeolocationPermissionFromUser(
-    const MaybeDiscardedBrowsingContext& aBrowsingContext,
-    RequestGeolocationPermissionFromUserResolver&& aResolver) {
-  if (MOZ_UNLIKELY(aBrowsingContext.IsNullOrDiscarded())) {
-    aResolver(GeolocationPermissionStatus::Error);
-    return IPC_OK();
-  }
-  RefPtr<BrowsingContext> browsingContext = aBrowsingContext.get();
-
-  Geolocation::ReallowWithSystemPermissionOrCancel(browsingContext,
-                                                   std::move(aResolver));
   return IPC_OK();
 }
 

@@ -4,7 +4,7 @@
 
 #include "nsClipboardProxy.h"
 
-#include "PermissionMessageUtils.h"
+#include "PrincipalMessageUtils.h"
 #include "mozilla/ClipboardReadRequestChild.h"
 #include "mozilla/ClipboardWriteRequestChild.h"
 #include "mozilla/Components.h"

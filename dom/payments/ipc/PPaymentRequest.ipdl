@@ -4,7 +4,7 @@
 
 include protocol PBrowser;
 
-include "mozilla/dom/PermissionMessageUtils.h";
+include "mozilla/dom/PrincipalMessageUtils.h";
 
 [RefCounted] using class nsIPrincipal from "nsIPrincipal.h";
 

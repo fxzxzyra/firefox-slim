@@ -90,7 +90,7 @@
 #include "mozilla/dom/Element.h"
 #include "mozilla/dom/IDBFactoryBinding.h"
 #include "mozilla/dom/IndexedDatabaseManager.h"
-#include "mozilla/dom/PermissionMessageUtils.h"
+#include "mozilla/dom/PrincipalMessageUtils.h"
 #include "mozilla/dom/Text.h"
 #include "mozilla/dom/quota/PersistenceType.h"
 #include "mozilla/dom/quota/PrincipalUtils.h"

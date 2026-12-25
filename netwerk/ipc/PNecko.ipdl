@@ -22,7 +22,7 @@ include IPCStream;
 include NeckoChannelParams;
 include protocol PAltDataOutputStream;
 
-include "mozilla/dom/PermissionMessageUtils.h";
+include "mozilla/dom/PrincipalMessageUtils.h";
 
 using mozilla::dom::MaybeDiscardedBrowsingContext from "mozilla/dom/BrowsingContext.h";
 using class IPC::SerializedLoadContext from "SerializedLoadContext.h";

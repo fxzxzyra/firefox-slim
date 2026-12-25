@@ -8,7 +8,7 @@
 #include "LocalStorageManager.h"
 #include "StorageUtils.h"
 #include "mozilla/Preferences.h"
-#include "mozilla/dom/PermissionMessageUtils.h"
+#include "mozilla/dom/PrincipalMessageUtils.h"
 #include "mozilla/dom/StorageBinding.h"
 #include "mozilla/dom/StorageEvent.h"
 #include "mozilla/dom/StorageEventBinding.h"

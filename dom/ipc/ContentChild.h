@@ -836,9 +836,6 @@ class ContentChild final : public PContentChild,
 
   mozilla::ipc::IPCResult RecvFlushFOGData(FlushFOGDataResolver&& aResolver);
 
-  mozilla::ipc::IPCResult RecvSystemPermissionChanged(PermissionName aName,
-                                                      PermissionState aState);
-
   mozilla::ipc::IPCResult RecvUpdateMediaCodecsSupported(
       RemoteMediaIn aLocation, const media::MediaCodecsSupported& aSupported);
 

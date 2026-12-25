@@ -5,12 +5,8 @@
 #ifndef mozilla_dom_Geolocation_h
 #define mozilla_dom_Geolocation_h
 
-// Microsoft's API Name hackery sucks
-#undef CreateEvent
-
 #include "GeolocationCoordinates.h"
 #include "GeolocationPosition.h"
-#include "GeolocationSystem.h"
 #include "mozilla/Attributes.h"
 #include "mozilla/WeakPtr.h"
 #include "mozilla/dom/BindingDeclarations.h"
@@ -38,9 +34,7 @@ using GeoPositionCallback =
     CallbackObjectHolder<PositionCallback, nsIDOMGeoPositionCallback>;
 using GeoPositionErrorCallback =
     CallbackObjectHolder<PositionErrorCallback, nsIDOMGeoPositionErrorCallback>;
-namespace geolocation {
-enum class LocationOSPermission;
-}
+
 }  // namespace mozilla::dom
 
 namespace mozilla::dom {
@@ -123,13 +117,6 @@ class Geolocation final : public nsIGeolocationUpdate,
   // null.
   static already_AddRefed<Geolocation> NonWindowSingleton();
 
-  static geolocation::SystemGeolocationPermissionBehavior
-  GetLocationOSPermission();
-
-  static MOZ_CAN_RUN_SCRIPT void ReallowWithSystemPermissionOrCancel(
-      BrowsingContext* aBrowsingContext,
-      geolocation::ParentRequestResolver&& aResolver);
-
  private:
   ~Geolocation();
 
@@ -144,8 +131,6 @@ class Geolocation final : public nsIGeolocationUpdate,
                         GeoPositionErrorCallback aErrorCallback,
                         UniquePtr<PositionOptions>&& aOptions,
                         CallerType aCallerType, ErrorResult& aRv);
-
-  static bool RegisterRequestWithPrompt(nsGeolocationRequest* request);
 
   // Check if clearWatch is already called
   bool IsAlreadyCleared(nsGeolocationRequest* aRequest);

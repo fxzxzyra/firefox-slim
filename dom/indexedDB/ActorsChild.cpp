@@ -39,7 +39,7 @@
 #include "mozilla/dom/IDBRecord.h"
 #include "mozilla/dom/IDBRecordBinding.h"
 #include "mozilla/dom/IPCBlobUtils.h"
-#include "mozilla/dom/PermissionMessageUtils.h"
+#include "mozilla/dom/PrincipalMessageUtils.h"
 #include "mozilla/dom/WorkerPrivate.h"
 #include "mozilla/dom/WorkerRunnable.h"
 #include "mozilla/dom/indexedDB/PBackgroundIDBDatabaseFileChild.h"

@@ -106,7 +106,7 @@
 #include "FilePickerParent.h"
 #include "IHistory.h"
 #include "MMPrinter.h"
-#include "PermissionMessageUtils.h"
+#include "PrincipalMessageUtils.h"
 #include "ProcessPriorityManager.h"
 #include "StructuredCloneData.h"
 #include "UnitTransforms.h"
