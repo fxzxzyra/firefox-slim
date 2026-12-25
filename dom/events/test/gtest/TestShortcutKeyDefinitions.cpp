@@ -19,20 +19,12 @@ namespace mozilla {
  * the mapping.
  */
 
-#  define MODIFIER_ACCEL MODIFIER_CONTROL
-
 struct ShortcutKeyMap final {
   uint32_t const mKeyCode;
   char32_t const mCharCode;
   Modifiers const mModifiers;
-  const char16ptr_t mCommandWin;
-  const char16ptr_t mCommandMac;
-  const char16ptr_t mCommandLinux;
-  const char16ptr_t mCommandAndroid;
-  const char16ptr_t mCommandEmacs;
+  const char16ptr_t mCommand;
 };
-
-#  define GetCommandForPlatform(aMap) aMap.mCommandLinux
 
 static bool GetCommandFor(KeyEventHandler* aFirstHandler,
                           dom::KeyboardEvent* aDOMEvent, nsAString& aCommand) {
@@ -58,7 +50,7 @@ static char16ptr_t GetExpectedCommandFor(
     if (aWidgetEvent.mKeyCode == map.mKeyCode &&
         aWidgetEvent.mCharCode == map.mCharCode &&
         aWidgetEvent.mModifiers == map.mModifiers) {
-      return GetCommandForPlatform(map);
+      return map.mCommand;
     }
   }
   return nullptr;
@@ -81,7 +73,6 @@ static const KeyCodeAndStr kKeyCodes[] = {
     {NS_VK_UP, KEY_NAME_INDEX_ArrowUp, "ArrowUp"},
     {NS_VK_RIGHT, KEY_NAME_INDEX_ArrowRight, "ArrowRight"},
     {NS_VK_DOWN, KEY_NAME_INDEX_ArrowDown, "ArrowDown"},
-    // No Insert key on macOS
     {NS_VK_INSERT, KEY_NAME_INDEX_Insert, "Insert"},
     {NS_VK_DELETE, KEY_NAME_INDEX_Delete, "Delete"},
     {NS_VK_F1, KEY_NAME_INDEX_F1, "F1"},
@@ -198,7 +189,7 @@ static void TestAllKeyCodes(KeyEventHandler* aFirstHandler,
   }
   uint32_t expectedCommandCount = 0;
   for (const auto& map : aExpectedMap) {
-    if (GetCommandForPlatform(map)) {
+    if (map.mCommand) {
       expectedCommandCount++;
     }
   }
@@ -217,80 +208,70 @@ TEST(ShortcutKeyDefinitions, HTMLInputElement)
 {
   // clang-format off
   const nsTArray<ShortcutKeyMap> expectedMap{
-    // KeyCode       Modifiers         Windows             macOS    Linux               Android              Emacs
-    {NS_VK_LEFT,  0, MODIFIER_NONE,    u"cmd_moveLeft",    nullptr, u"cmd_moveLeft",    u"cmd_moveLeft",     u"cmd_moveLeft"},
-    {NS_VK_RIGHT, 0, MODIFIER_NONE,    u"cmd_moveRight",   nullptr, u"cmd_moveRight",   u"cmd_moveRight",    u"cmd_moveRight"},
-    {NS_VK_LEFT,  0, MODIFIER_SHIFT,   u"cmd_selectLeft",  nullptr, u"cmd_selectLeft",  u"cmd_selectLeft",   u"cmd_selectLeft"},
-    {NS_VK_RIGHT, 0, MODIFIER_SHIFT,   u"cmd_selectRight", nullptr, u"cmd_selectRight", u"cmd_selectRight",  u"cmd_selectRight"},
-    {NS_VK_LEFT,  0, MODIFIER_CONTROL, u"cmd_moveLeft2",   nullptr, nullptr,            u"cmd_wordPrevious", u"cmd_wordPrevious"},
-    {NS_VK_RIGHT, 0, MODIFIER_CONTROL, u"cmd_moveRight2",  nullptr, nullptr,            u"cmd_wordNext",     u"cmd_wordNext"},
-    {NS_VK_LEFT,  0, MODIFIER_ALT,     nullptr,            nullptr, nullptr,            u"cmd_beginLine",    nullptr},
-    {NS_VK_RIGHT, 0, MODIFIER_ALT,     nullptr,            nullptr, nullptr,            u"cmd_endLine",      nullptr},
-    {NS_VK_UP,    0, MODIFIER_NONE,    u"cmd_moveUp",      nullptr, u"cmd_moveUp",      u"cmd_moveUp",       u"cmd_moveUp"},
-    {NS_VK_DOWN,  0, MODIFIER_NONE,    u"cmd_moveDown",    nullptr, u"cmd_moveDown",    u"cmd_moveDown",     u"cmd_moveDown"},
-    {NS_VK_UP,    0, MODIFIER_SHIFT,   u"cmd_selectUp",    nullptr, u"cmd_selectUp",    u"cmd_selectUp",     u"cmd_selectUp"},
-    {NS_VK_DOWN,  0, MODIFIER_SHIFT,   u"cmd_selectDown",  nullptr, u"cmd_selectDown",  u"cmd_selectDown",   u"cmd_selectDown"},
-    {NS_VK_UP,    0, MODIFIER_CONTROL, u"cmd_moveUp2",     nullptr, nullptr,            nullptr,             nullptr},
-    {NS_VK_DOWN,  0, MODIFIER_CONTROL, u"cmd_moveDown2",   nullptr, nullptr,            nullptr,             nullptr},
+    {NS_VK_LEFT, 0, MODIFIER_NONE, u"cmd_moveLeft"},
+    {NS_VK_RIGHT, 0, MODIFIER_NONE, u"cmd_moveRight"},
+    {NS_VK_LEFT, 0, MODIFIER_SHIFT, u"cmd_selectLeft"},
+    {NS_VK_RIGHT, 0, MODIFIER_SHIFT, u"cmd_selectRight"},
+    {NS_VK_LEFT, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_RIGHT, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_LEFT, 0, MODIFIER_ALT, nullptr},
+    {NS_VK_RIGHT, 0, MODIFIER_ALT, nullptr},
+    {NS_VK_UP, 0, MODIFIER_NONE, u"cmd_moveUp"},
+    {NS_VK_DOWN, 0, MODIFIER_NONE, u"cmd_moveDown"},
+    {NS_VK_UP, 0, MODIFIER_SHIFT, u"cmd_selectUp"},
+    {NS_VK_DOWN, 0, MODIFIER_SHIFT, u"cmd_selectDown"},
+    {NS_VK_UP, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_DOWN, 0, MODIFIER_CONTROL, nullptr},
 
-    // KeyCode       Modifiers                          Windows              macOS    Linux    Android                    Emacs
-    {NS_VK_LEFT,  0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectLeft2",  nullptr, nullptr, u"cmd_selectWordPrevious", u"cmd_selectWordPrevious"},
-    {NS_VK_RIGHT, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectRight2", nullptr, nullptr, u"cmd_selectWordNext",     u"cmd_selectWordNext"},
-    {NS_VK_LEFT,  0, MODIFIER_SHIFT | MODIFIER_ALT,     nullptr,             nullptr, nullptr, u"cmd_selectBeginLine",    nullptr},
-    {NS_VK_RIGHT, 0, MODIFIER_SHIFT | MODIFIER_ALT,     nullptr,             nullptr, nullptr, u"cmd_selectEndLine",      nullptr},
-    {NS_VK_UP,    0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectUp2",    nullptr, nullptr, nullptr,                   nullptr},
-    {NS_VK_DOWN,  0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectDown2",  nullptr, nullptr, nullptr,                   nullptr},
+    {NS_VK_LEFT, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, nullptr},
+    {NS_VK_RIGHT, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, nullptr},
+    {NS_VK_LEFT, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
+    {NS_VK_RIGHT, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
+    {NS_VK_UP, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, nullptr},
+    {NS_VK_DOWN, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, nullptr},
 
-    // KeyCode       Modifiers         Windows                 macOS    Linux    Android                 Emacs
-    {NS_VK_HOME,  0, MODIFIER_NONE,    u"cmd_beginLine",       nullptr, nullptr, u"cmd_beginLine",       u"cmd_beginLine"},
-    {NS_VK_END,   0, MODIFIER_NONE,    u"cmd_endLine",         nullptr, nullptr, u"cmd_endLine",         u"cmd_endLine"},
-    {NS_VK_HOME,  0, MODIFIER_SHIFT,   u"cmd_selectBeginLine", nullptr, nullptr, u"cmd_selectBeginLine", u"cmd_selectBeginLine"},
-    {NS_VK_END,   0, MODIFIER_SHIFT,   u"cmd_selectEndLine",   nullptr, nullptr, u"cmd_selectEndLine",   u"cmd_selectEndLine"},
-    {NS_VK_HOME,  0, MODIFIER_CONTROL, u"cmd_moveTop",         nullptr, nullptr, nullptr,                u"cmd_beginLine"},
-    {NS_VK_END,   0, MODIFIER_CONTROL, u"cmd_moveBottom",      nullptr, nullptr, nullptr,                u"cmd_endLine"},
+    {NS_VK_HOME, 0, MODIFIER_NONE, nullptr},
+    {NS_VK_END, 0, MODIFIER_NONE, nullptr},
+    {NS_VK_HOME, 0, MODIFIER_SHIFT, nullptr},
+    {NS_VK_END, 0, MODIFIER_SHIFT, nullptr},
+    {NS_VK_HOME, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_END, 0, MODIFIER_CONTROL, nullptr},
 
-    // KeyCode       Modifiers                          Windows              macOS    Linux    Android  Emacs
-    {NS_VK_HOME,  0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectTop",    nullptr, nullptr, nullptr, u"cmd_selectBeginLine"},
-    {NS_VK_END,   0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectBottom", nullptr, nullptr, nullptr, u"cmd_selectEndLine"},
+    {NS_VK_HOME, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, nullptr},
+    {NS_VK_END, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, nullptr},
 
-    // KeyCode         Modifiers         Windows                    macOS    Linux    Android
-    {NS_VK_INSERT,  0, MODIFIER_SHIFT,   u"cmd_paste",              nullptr, nullptr, nullptr,                        u"cmd_paste"},
-    {NS_VK_INSERT,  0, MODIFIER_CONTROL, u"cmd_copy",               nullptr, nullptr, nullptr,                        u"cmd_copy"},
-    {NS_VK_DELETE,  0, MODIFIER_SHIFT,   u"cmd_cutOrDelete",        nullptr, nullptr, nullptr,                        u"cmd_cutOrDelete"},
-    {NS_VK_DELETE,  0, MODIFIER_CONTROL, u"cmd_deleteWordForward",  nullptr, nullptr, u"cmd_deleteWordForward",       u"cmd_copyOrDelete"},
-    {NS_VK_DELETE,  0, MODIFIER_ALT,     nullptr,                   nullptr, nullptr, u"cmd_deleteToEndOfLine",       nullptr},
-    {NS_VK_BACK,    0, MODIFIER_CONTROL, u"cmd_deleteWordBackward", nullptr, nullptr, u"cmd_deleteWordBackward",      u"cmd_deleteWordBackward"},
-    {NS_VK_BACK,    0, MODIFIER_ALT,     u"cmd_undo",               nullptr, nullptr, u"cmd_deleteToBeginningOfLine", nullptr},
+    {NS_VK_INSERT, 0, MODIFIER_SHIFT, nullptr},
+    {NS_VK_INSERT, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_DELETE, 0, MODIFIER_SHIFT, nullptr},
+    {NS_VK_DELETE, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_DELETE, 0, MODIFIER_ALT, nullptr},
+    {NS_VK_BACK, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_BACK, 0, MODIFIER_ALT, nullptr},
 
-    // KeyCode      Modifiers                      Windows      macOS    Linux    Android  Emacs
-    {NS_VK_BACK, 0, MODIFIER_SHIFT | MODIFIER_ALT, u"cmd_redo", nullptr, nullptr, nullptr, nullptr},
+    {NS_VK_BACK, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
 
-    // charCode Modifiers,      Windows           macOS             Linux             Android           Emacs
-    {0, 'a',    MODIFIER_ACCEL, u"cmd_selectAll", u"cmd_selectAll", u"cmd_selectAll", u"cmd_selectAll", nullptr},
-    {0, 'a',    MODIFIER_ALT,   nullptr,          nullptr,          nullptr,          nullptr,          u"cmd_selectAll"},
-    {0, 'c',    MODIFIER_ACCEL, u"cmd_copy",      u"cmd_copy",      u"cmd_copy",      u"cmd_copy",      u"cmd_copy"},
-    {0, 'x',    MODIFIER_ACCEL, u"cmd_cut",       u"cmd_cut",       u"cmd_cut",       u"cmd_cut",       u"cmd_cut"},
-    {0, 'v',    MODIFIER_ACCEL, u"cmd_paste",     u"cmd_paste",     u"cmd_paste",     u"cmd_paste",     u"cmd_paste"},
-    {0, 'y',    MODIFIER_ACCEL, u"cmd_redo",      nullptr,          u"cmd_redo",      nullptr,          u"cmd_redo"},
-    {0, 'z',    MODIFIER_ACCEL, u"cmd_undo",      u"cmd_undo",      u"cmd_undo",      u"cmd_undo",      u"cmd_undo"},
+    {0, 'a', MODIFIER_CONTROL, u"cmd_selectAll"},
+    {0, 'a', MODIFIER_ALT, nullptr},
+    {0, 'c', MODIFIER_CONTROL, u"cmd_copy"},
+    {0, 'x', MODIFIER_CONTROL, u"cmd_cut"},
+    {0, 'v', MODIFIER_CONTROL, u"cmd_paste"},
+    {0, 'y', MODIFIER_CONTROL, u"cmd_redo"},
+    {0, 'z', MODIFIER_CONTROL, u"cmd_undo"},
 
-    // charCode Modifiers,                                      Windows                   macOS                     Linux                     Android                   Emacs
-    {0, 'v',    MODIFIER_SHIFT | MODIFIER_ACCEL,                u"cmd_pasteNoFormatting", u"cmd_pasteNoFormatting", u"cmd_pasteNoFormatting", u"cmd_pasteNoFormatting", u"cmd_pasteNoFormatting"},
-    {0, 'v',    MODIFIER_SHIFT | MODIFIER_ALT | MODIFIER_ACCEL, nullptr,                  u"cmd_pasteNoFormatting", nullptr,                  nullptr,                  nullptr},
+    {0, 'v', MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_pasteNoFormatting"},
+    {0, 'v', MODIFIER_SHIFT | MODIFIER_ALT | MODIFIER_CONTROL, nullptr},
 
-    // charCode Modifiers                        Windows      macOS        Linux        Android      Emacs
-    {0, 'z',    MODIFIER_SHIFT | MODIFIER_ACCEL, u"cmd_redo", u"cmd_redo", u"cmd_redo", u"cmd_redo", u"cmd_redo"},
+    {0, 'z', MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_redo"},
 
-    // charCode Modifiers         Windows  macOS    Linux    Android  Emacs
-    {0, 'a',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_beginLine"},
-    {0, 'b',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_charPrevious"},
-    {0, 'd',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_deleteCharForward"},
-    {0, 'e',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_endLine"},
-    {0, 'f',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_charNext"},
-    {0, 'h',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_deleteCharBackward"},
-    {0, 'k',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_deleteToEndOfLine"},
-    {0, 'u',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_deleteToBeginningOfLine"},
-    {0, 'w',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_deleteWordBackward"},
+    {0, 'a', MODIFIER_CONTROL, nullptr},
+    {0, 'b', MODIFIER_CONTROL, nullptr},
+    {0, 'd', MODIFIER_CONTROL, nullptr},
+    {0, 'e', MODIFIER_CONTROL, nullptr},
+    {0, 'f', MODIFIER_CONTROL, nullptr},
+    {0, 'h', MODIFIER_CONTROL, nullptr},
+    {0, 'k', MODIFIER_CONTROL, nullptr},
+    {0, 'u', MODIFIER_CONTROL, nullptr},
+    {0, 'w', MODIFIER_CONTROL, nullptr},
   };
   // clang-format on
 
@@ -303,98 +284,86 @@ TEST(ShortcutKeyDefinitions, HTMLTextAreaElement)
 {
   // clang-format off
   const nsTArray<ShortcutKeyMap> expectedMap{
-    // KeyCode       Modifiers         Windows             macOS    Linux               Android              Emacs
-    {NS_VK_LEFT,  0, MODIFIER_NONE,    u"cmd_moveLeft",    nullptr, u"cmd_moveLeft",    u"cmd_moveLeft",     u"cmd_moveLeft"},
-    {NS_VK_RIGHT, 0, MODIFIER_NONE,    u"cmd_moveRight",   nullptr, u"cmd_moveRight",   u"cmd_moveRight",    u"cmd_moveRight"},
-    {NS_VK_LEFT,  0, MODIFIER_SHIFT,   u"cmd_selectLeft",  nullptr, u"cmd_selectLeft",  u"cmd_selectLeft",   u"cmd_selectLeft"},
-    {NS_VK_RIGHT, 0, MODIFIER_SHIFT,   u"cmd_selectRight", nullptr, u"cmd_selectRight", u"cmd_selectRight",  u"cmd_selectRight"},
-    {NS_VK_LEFT,  0, MODIFIER_CONTROL, u"cmd_moveLeft2",   nullptr, nullptr,            u"cmd_wordPrevious", u"cmd_wordPrevious"},
-    {NS_VK_RIGHT, 0, MODIFIER_CONTROL, u"cmd_moveRight2",  nullptr, nullptr,            u"cmd_wordNext",     u"cmd_wordNext"},
-    {NS_VK_LEFT,  0, MODIFIER_ALT,     nullptr,            nullptr, nullptr,            u"cmd_beginLine",    nullptr},
-    {NS_VK_RIGHT, 0, MODIFIER_ALT,     nullptr,            nullptr, nullptr,            u"cmd_endLine",      nullptr},
-    {NS_VK_UP,    0, MODIFIER_NONE,    u"cmd_moveUp",      nullptr, u"cmd_moveUp",      u"cmd_moveUp",       u"cmd_moveUp"},
-    {NS_VK_DOWN,  0, MODIFIER_NONE,    u"cmd_moveDown",    nullptr, u"cmd_moveDown",    u"cmd_moveDown",     u"cmd_moveDown"},
-    {NS_VK_UP,    0, MODIFIER_SHIFT,   u"cmd_selectUp",    nullptr, u"cmd_selectUp",    u"cmd_selectUp",     u"cmd_selectUp"},
-    {NS_VK_DOWN,  0, MODIFIER_SHIFT,   u"cmd_selectDown",  nullptr, u"cmd_selectDown",  u"cmd_selectDown",   u"cmd_selectDown"},
-    {NS_VK_UP,    0, MODIFIER_CONTROL, u"cmd_moveUp2",     nullptr, nullptr,            nullptr,             nullptr},
-    {NS_VK_DOWN,  0, MODIFIER_CONTROL, u"cmd_moveDown2",   nullptr, nullptr,            nullptr,             nullptr},
-    {NS_VK_UP,    0, MODIFIER_ALT,     nullptr,            nullptr, nullptr,            u"cmd_moveTop",      nullptr},
-    {NS_VK_DOWN,  0, MODIFIER_ALT,     nullptr,            nullptr, nullptr,            u"cmd_moveBottom",   nullptr},
+    {NS_VK_LEFT, 0, MODIFIER_NONE, u"cmd_moveLeft"},
+    {NS_VK_RIGHT, 0, MODIFIER_NONE, u"cmd_moveRight"},
+    {NS_VK_LEFT, 0, MODIFIER_SHIFT, u"cmd_selectLeft"},
+    {NS_VK_RIGHT, 0, MODIFIER_SHIFT, u"cmd_selectRight"},
+    {NS_VK_LEFT, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_RIGHT, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_LEFT, 0, MODIFIER_ALT, nullptr},
+    {NS_VK_RIGHT, 0, MODIFIER_ALT, nullptr},
+    {NS_VK_UP, 0, MODIFIER_NONE, u"cmd_moveUp"},
+    {NS_VK_DOWN, 0, MODIFIER_NONE, u"cmd_moveDown"},
+    {NS_VK_UP, 0, MODIFIER_SHIFT, u"cmd_selectUp"},
+    {NS_VK_DOWN, 0, MODIFIER_SHIFT, u"cmd_selectDown"},
+    {NS_VK_UP, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_DOWN, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_UP, 0, MODIFIER_ALT, nullptr},
+    {NS_VK_DOWN, 0, MODIFIER_ALT, nullptr},
 
-    // KeyCode       Modifiers                          Windows              macOS    Linux    Android                    Emacs
-    {NS_VK_LEFT,  0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectLeft2",  nullptr, nullptr, u"cmd_selectWordPrevious", u"cmd_selectWordPrevious"},
-    {NS_VK_RIGHT, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectRight2", nullptr, nullptr, u"cmd_selectWordNext",     u"cmd_selectWordNext"},
-    {NS_VK_LEFT,  0, MODIFIER_SHIFT | MODIFIER_ALT,     nullptr,             nullptr, nullptr, u"cmd_selectBeginLine",    nullptr},
-    {NS_VK_RIGHT, 0, MODIFIER_SHIFT | MODIFIER_ALT,     nullptr,             nullptr, nullptr, u"cmd_selectEndLine",      nullptr},
-    {NS_VK_UP,    0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectUp2",    nullptr, nullptr, nullptr,                   nullptr},
-    {NS_VK_DOWN,  0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectDown2",  nullptr, nullptr, nullptr,                   nullptr},
-    {NS_VK_UP,    0, MODIFIER_SHIFT | MODIFIER_ALT,     nullptr,             nullptr, nullptr, u"cmd_selectTop",          nullptr},
-    {NS_VK_DOWN,  0, MODIFIER_SHIFT | MODIFIER_ALT,     nullptr,             nullptr, nullptr, u"cmd_selectBottom",       nullptr},
+    {NS_VK_LEFT, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, nullptr},
+    {NS_VK_RIGHT, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, nullptr},
+    {NS_VK_LEFT, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
+    {NS_VK_RIGHT, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
+    {NS_VK_UP, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, nullptr},
+    {NS_VK_DOWN, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, nullptr},
+    {NS_VK_UP, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
+    {NS_VK_DOWN, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
 
-    // KeyCode           Modifiers       Windows                macOS    Linux    Android                Emacs
-    {NS_VK_PAGE_UP,   0, MODIFIER_NONE,  u"cmd_movePageUp",     nullptr, nullptr, u"cmd_movePageUp",     u"cmd_movePageUp"},
-    {NS_VK_PAGE_DOWN, 0, MODIFIER_NONE,  u"cmd_movePageDown",   nullptr, nullptr, u"cmd_movePageDown",   u"cmd_movePageDown"},
-    {NS_VK_PAGE_UP,   0, MODIFIER_SHIFT, u"cmd_selectPageUp",   nullptr, nullptr, u"cmd_selectPageUp",   u"cmd_selectPageUp"},
-    {NS_VK_PAGE_DOWN, 0, MODIFIER_SHIFT, u"cmd_selectPageDown", nullptr, nullptr, u"cmd_selectPageDown", u"cmd_selectPageDown"},
-    {NS_VK_PAGE_UP,   0, MODIFIER_ALT,   nullptr,               nullptr, nullptr, u"cmd_moveTop",        nullptr},
-    {NS_VK_PAGE_DOWN, 0, MODIFIER_ALT,   nullptr,               nullptr, nullptr, u"cmd_moveBottom",     nullptr},
+    {NS_VK_PAGE_UP, 0, MODIFIER_NONE, nullptr},
+    {NS_VK_PAGE_DOWN, 0, MODIFIER_NONE, nullptr},
+    {NS_VK_PAGE_UP, 0, MODIFIER_SHIFT, nullptr},
+    {NS_VK_PAGE_DOWN, 0, MODIFIER_SHIFT, nullptr},
+    {NS_VK_PAGE_UP, 0, MODIFIER_ALT, nullptr},
+    {NS_VK_PAGE_DOWN, 0, MODIFIER_ALT, nullptr},
 
-    // KeyCode           Modifiers                        Windows  macOS    Linux    Android              Emacs
-    {NS_VK_PAGE_UP,   0, MODIFIER_SHIFT | MODIFIER_ALT,   nullptr, nullptr, nullptr, u"cmd_selectTop",    nullptr},
-    {NS_VK_PAGE_DOWN, 0, MODIFIER_SHIFT | MODIFIER_ALT,   nullptr, nullptr, nullptr, u"cmd_selectBottom", nullptr},
+    {NS_VK_PAGE_UP, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
+    {NS_VK_PAGE_DOWN, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
 
-    // KeyCode       Modifiers         Windows                 macOS    Linux    Android                 Emacs
-    {NS_VK_HOME,  0, MODIFIER_NONE,    u"cmd_beginLine",       nullptr, nullptr, u"cmd_beginLine",       u"cmd_beginLine"},
-    {NS_VK_END,   0, MODIFIER_NONE,    u"cmd_endLine",         nullptr, nullptr, u"cmd_endLine",         u"cmd_endLine"},
-    {NS_VK_HOME,  0, MODIFIER_SHIFT,   u"cmd_selectBeginLine", nullptr, nullptr, u"cmd_selectBeginLine", u"cmd_selectBeginLine"},
-    {NS_VK_END,   0, MODIFIER_SHIFT,   u"cmd_selectEndLine",   nullptr, nullptr, u"cmd_selectEndLine",   u"cmd_selectEndLine"},
-    {NS_VK_HOME,  0, MODIFIER_CONTROL, u"cmd_moveTop",         nullptr, nullptr, u"cmd_moveTop",         u"cmd_moveTop"},
-    {NS_VK_END,   0, MODIFIER_CONTROL, u"cmd_moveBottom",      nullptr, nullptr, u"cmd_moveBottom",      u"cmd_moveBottom"},
+    {NS_VK_HOME, 0, MODIFIER_NONE, nullptr},
+    {NS_VK_END, 0, MODIFIER_NONE, nullptr},
+    {NS_VK_HOME, 0, MODIFIER_SHIFT, nullptr},
+    {NS_VK_END, 0, MODIFIER_SHIFT, nullptr},
+    {NS_VK_HOME, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_END, 0, MODIFIER_CONTROL, nullptr},
 
-    // KeyCode       Modifiers                          Windows              macOS    Linux    Android              Emacs
-    {NS_VK_HOME,  0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectTop",    nullptr, nullptr, u"cmd_selectTop",    u"cmd_selectTop"},
-    {NS_VK_END,   0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectBottom", nullptr, nullptr, u"cmd_selectBottom", u"cmd_selectBottom"},
+    {NS_VK_HOME, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, nullptr},
+    {NS_VK_END, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, nullptr},
 
-    // KeyCode         Modifiers         Windows                    macOS    Linux    Android                         Emacs
-    {NS_VK_INSERT,  0, MODIFIER_SHIFT,   u"cmd_paste",              nullptr, nullptr, nullptr,                        u"cmd_paste"},
-    {NS_VK_INSERT,  0, MODIFIER_CONTROL, u"cmd_copy",               nullptr, nullptr, nullptr,                        u"cmd_copy"},
-    {NS_VK_DELETE,  0, MODIFIER_SHIFT,   u"cmd_cutOrDelete",        nullptr, nullptr, nullptr,                        u"cmd_cutOrDelete"},
-    {NS_VK_DELETE,  0, MODIFIER_CONTROL, u"cmd_deleteWordForward",  nullptr, nullptr, u"cmd_deleteWordForward",       u"cmd_copyOrDelete"},
-    {NS_VK_DELETE,  0, MODIFIER_ALT,     nullptr,                   nullptr, nullptr, u"cmd_deleteToEndOfLine",       nullptr},
-    {NS_VK_BACK,    0, MODIFIER_CONTROL, u"cmd_deleteWordBackward", nullptr, nullptr, u"cmd_deleteWordBackward",      u"cmd_deleteWordBackward"},
-    {NS_VK_BACK,    0, MODIFIER_ALT,     u"cmd_undo",               nullptr, nullptr, u"cmd_deleteToBeginningOfLine", nullptr},
+    {NS_VK_INSERT, 0, MODIFIER_SHIFT, nullptr},
+    {NS_VK_INSERT, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_DELETE, 0, MODIFIER_SHIFT, nullptr},
+    {NS_VK_DELETE, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_DELETE, 0, MODIFIER_ALT, nullptr},
+    {NS_VK_BACK, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_BACK, 0, MODIFIER_ALT, nullptr},
 
-    // KeyCode      Modifiers                      Windows      macOS    Linux    Android  Emacs
-    {NS_VK_BACK, 0, MODIFIER_SHIFT | MODIFIER_ALT, u"cmd_redo", nullptr, nullptr, nullptr, nullptr},
+    {NS_VK_BACK, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
 
-    // charCode Modifiers,      Windows           macOS             Linux             Android           Emacs
-    {0, 'a',    MODIFIER_ACCEL, u"cmd_selectAll", u"cmd_selectAll", u"cmd_selectAll", u"cmd_selectAll", nullptr},
-    {0, 'a',    MODIFIER_ALT,   nullptr,          nullptr,          nullptr,          nullptr,          u"cmd_selectAll"},
-    {0, 'c',    MODIFIER_ACCEL, u"cmd_copy",      u"cmd_copy",      u"cmd_copy",      u"cmd_copy",      u"cmd_copy"},
-    {0, 'x',    MODIFIER_ACCEL, u"cmd_cut",       u"cmd_cut",       u"cmd_cut",       u"cmd_cut",       u"cmd_cut"},
-    {0, 'v',    MODIFIER_ACCEL, u"cmd_paste",     u"cmd_paste",     u"cmd_paste",     u"cmd_paste",     u"cmd_paste"},
-    {0, 'y',    MODIFIER_ACCEL, u"cmd_redo",      nullptr,          u"cmd_redo",      nullptr,          u"cmd_redo"},
-    {0, 'z',    MODIFIER_ACCEL, u"cmd_undo",      u"cmd_undo",      u"cmd_undo",      u"cmd_undo",      u"cmd_undo"},
+    {0, 'a', MODIFIER_CONTROL, u"cmd_selectAll"},
+    {0, 'a', MODIFIER_ALT, nullptr},
+    {0, 'c', MODIFIER_CONTROL, u"cmd_copy"},
+    {0, 'x', MODIFIER_CONTROL, u"cmd_cut"},
+    {0, 'v', MODIFIER_CONTROL, u"cmd_paste"},
+    {0, 'y', MODIFIER_CONTROL, u"cmd_redo"},
+    {0, 'z', MODIFIER_CONTROL, u"cmd_undo"},
 
-    // charCode Modifiers,                                      Windows                   macOS                     Linux                     Android                   Emacs
-    {0, 'v',    MODIFIER_SHIFT | MODIFIER_ACCEL,                u"cmd_pasteNoFormatting", u"cmd_pasteNoFormatting", u"cmd_pasteNoFormatting", u"cmd_pasteNoFormatting", u"cmd_pasteNoFormatting"},
-    {0, 'v',    MODIFIER_SHIFT | MODIFIER_ALT | MODIFIER_ACCEL, nullptr,                  u"cmd_pasteNoFormatting", nullptr,                  nullptr,                  nullptr},
+    {0, 'v', MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_pasteNoFormatting"},
+    {0, 'v', MODIFIER_SHIFT | MODIFIER_ALT | MODIFIER_CONTROL, nullptr},
 
-    // charCode Modifiers                        Windows      macOS        Linux        Android      Emacs
-    {0, 'z',    MODIFIER_SHIFT | MODIFIER_ACCEL, u"cmd_redo", u"cmd_redo", u"cmd_redo", u"cmd_redo", u"cmd_redo"},
+    {0, 'z', MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_redo"},
 
-    // charCode Modifiers         Windows  macOS    Linux    Android  Emacs
-    {0, 'a',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_beginLine"},
-    {0, 'b',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_charPrevious"},
-    {0, 'd',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_deleteCharForward"},
-    {0, 'e',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_endLine"},
-    {0, 'f',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_charNext"},
-    {0, 'h',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_deleteCharBackward"},
-    {0, 'k',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_deleteToEndOfLine"},
-    {0, 'n',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_lineNext"},
-    {0, 'p',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_linePrevious"},
-    {0, 'u',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_deleteToBeginningOfLine"},
-    {0, 'w',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_deleteWordBackward"},
+    {0, 'a', MODIFIER_CONTROL, nullptr},
+    {0, 'b', MODIFIER_CONTROL, nullptr},
+    {0, 'd', MODIFIER_CONTROL, nullptr},
+    {0, 'e', MODIFIER_CONTROL, nullptr},
+    {0, 'f', MODIFIER_CONTROL, nullptr},
+    {0, 'h', MODIFIER_CONTROL, nullptr},
+    {0, 'k', MODIFIER_CONTROL, nullptr},
+    {0, 'n', MODIFIER_CONTROL, nullptr},
+    {0, 'p', MODIFIER_CONTROL, nullptr},
+    {0, 'u', MODIFIER_CONTROL, nullptr},
+    {0, 'w', MODIFIER_CONTROL, nullptr},
   };
   // clang-format on
 
@@ -408,87 +377,76 @@ TEST(ShortcutKeyDefinitions, Browser)
 {
   // clang-format off
   const nsTArray<ShortcutKeyMap> expectedMap{
-    // KeyCode       Modifiers         Windows             macOS                  Linux               Android                    Emacs
-    {NS_VK_LEFT,  0, MODIFIER_NONE,    u"cmd_moveLeft",    u"cmd_moveLeft",       u"cmd_moveLeft",    u"cmd_moveLeft",           u"cmd_moveLeft"},
-    {NS_VK_RIGHT, 0, MODIFIER_NONE,    u"cmd_moveRight",   u"cmd_moveRight",      u"cmd_moveRight",   u"cmd_moveRight",          u"cmd_moveRight"},
-    {NS_VK_LEFT,  0, MODIFIER_SHIFT,   u"cmd_selectLeft",  u"cmd_selectLeft",     u"cmd_selectLeft",  u"cmd_selectCharPrevious", u"cmd_selectLeft"},
-    {NS_VK_RIGHT, 0, MODIFIER_SHIFT,   u"cmd_selectRight", u"cmd_selectRight",    u"cmd_selectRight", u"cmd_selectCharNext",     u"cmd_selectRight"},
-    {NS_VK_LEFT,  0, MODIFIER_CONTROL, u"cmd_moveLeft2",   nullptr,               u"cmd_moveLeft2",   u"cmd_wordPrevious",       u"cmd_wordPrevious"},
-    {NS_VK_RIGHT, 0, MODIFIER_CONTROL, u"cmd_moveRight2",  nullptr,               u"cmd_moveRight2",  u"cmd_wordNext",           u"cmd_wordNext"},
-    {NS_VK_LEFT,  0, MODIFIER_ALT,     nullptr,            u"cmd_moveLeft2",      nullptr,            u"cmd_beginLine",          nullptr},
-    {NS_VK_RIGHT, 0, MODIFIER_ALT,     nullptr,            u"cmd_moveRight2",     nullptr,            u"cmd_endLine",            nullptr},
-    {NS_VK_UP,    0, MODIFIER_NONE,    u"cmd_moveUp",      u"cmd_moveUp",         u"cmd_moveUp",      u"cmd_moveUp",             u"cmd_moveUp"},
-    {NS_VK_DOWN,  0, MODIFIER_NONE,    u"cmd_moveDown",    u"cmd_moveDown",       u"cmd_moveDown",    u"cmd_moveDown",           u"cmd_moveDown"},
-    {NS_VK_UP,    0, MODIFIER_SHIFT,   u"cmd_selectUp",    u"cmd_selectUp",       u"cmd_selectUp",    u"cmd_selectLinePrevious", u"cmd_selectUp"},
-    {NS_VK_DOWN,  0, MODIFIER_SHIFT,   u"cmd_selectDown",  u"cmd_selectDown",     u"cmd_selectDown",  u"cmd_selectLineNext",     u"cmd_selectDown"},
-    {NS_VK_UP,    0, MODIFIER_CONTROL, u"cmd_moveUp2",     nullptr,               u"cmd_moveUp2",     nullptr,                   nullptr},
-    {NS_VK_DOWN,  0, MODIFIER_CONTROL, u"cmd_moveDown2",   nullptr,               u"cmd_moveDown2",   nullptr,                   nullptr},
-    {NS_VK_UP,    0, MODIFIER_ALT,     nullptr,            u"cmd_scrollPageUp",   nullptr,            u"cmd_moveTop",            nullptr},
-    {NS_VK_DOWN,  0, MODIFIER_ALT,     nullptr,            u"cmd_scrollPageDown", nullptr,            u"cmd_moveBottom",         nullptr},
-    {NS_VK_UP,    0, MODIFIER_META,    nullptr,            u"cmd_moveUp2",        nullptr,            nullptr,                   nullptr},
-    {NS_VK_DOWN,  0, MODIFIER_META,    nullptr,            u"cmd_moveDown2",      nullptr,            nullptr,                   nullptr},
+    {NS_VK_LEFT, 0, MODIFIER_NONE, u"cmd_moveLeft"},
+    {NS_VK_RIGHT, 0, MODIFIER_NONE, u"cmd_moveRight"},
+    {NS_VK_LEFT, 0, MODIFIER_SHIFT, u"cmd_selectLeft"},
+    {NS_VK_RIGHT, 0, MODIFIER_SHIFT, u"cmd_selectRight"},
+    {NS_VK_LEFT, 0, MODIFIER_CONTROL, u"cmd_moveLeft2"},
+    {NS_VK_RIGHT, 0, MODIFIER_CONTROL, u"cmd_moveRight2"},
+    {NS_VK_LEFT, 0, MODIFIER_ALT, nullptr},
+    {NS_VK_RIGHT, 0, MODIFIER_ALT, nullptr},
+    {NS_VK_UP, 0, MODIFIER_NONE, u"cmd_moveUp"},
+    {NS_VK_DOWN, 0, MODIFIER_NONE, u"cmd_moveDown"},
+    {NS_VK_UP, 0, MODIFIER_SHIFT, u"cmd_selectUp"},
+    {NS_VK_DOWN, 0, MODIFIER_SHIFT, u"cmd_selectDown"},
+    {NS_VK_UP, 0, MODIFIER_CONTROL, u"cmd_moveUp2"},
+    {NS_VK_DOWN, 0, MODIFIER_CONTROL, u"cmd_moveDown2"},
+    {NS_VK_UP, 0, MODIFIER_ALT, nullptr},
+    {NS_VK_DOWN, 0, MODIFIER_ALT, nullptr},
+    {NS_VK_UP, 0, MODIFIER_META, nullptr},
+    {NS_VK_DOWN, 0, MODIFIER_META, nullptr},
 
-    // KeyCode       Modifiers                          Windows              macOS                Linux                Android                    Emacs
-    {NS_VK_LEFT,  0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectLeft2",  nullptr,             u"cmd_selectLeft2",  u"cmd_selectWordPrevious", u"cmd_selectWordPrevious"},
-    {NS_VK_RIGHT, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectRight2", nullptr,             u"cmd_selectRight2", u"cmd_selectWordNext",     u"cmd_selectWordNext"},
-    {NS_VK_LEFT,  0, MODIFIER_SHIFT | MODIFIER_ALT,     nullptr,             u"cmd_selectLeft2",  nullptr,             u"cmd_selectBeginLine",    nullptr},
-    {NS_VK_RIGHT, 0, MODIFIER_SHIFT | MODIFIER_ALT,     nullptr,             u"cmd_selectRight2", nullptr,             u"cmd_selectEndLine",      nullptr},
-    {NS_VK_UP,    0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectUp2",    nullptr,             u"cmd_selectUp2",    nullptr,                   u"cmd_selectWordPrevious"},
-    {NS_VK_DOWN,  0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectDown2",  nullptr,             u"cmd_selectDown2",  nullptr,                   u"cmd_selectWordNext"},
-    {NS_VK_UP,    0, MODIFIER_SHIFT | MODIFIER_ALT,     nullptr,             u"cmd_selectUp2",    nullptr,             u"cmd_selectTop",          nullptr},
-    {NS_VK_DOWN,  0, MODIFIER_SHIFT | MODIFIER_ALT,     nullptr,             u"cmd_selectDown2",  nullptr,             u"cmd_selectBottom",       nullptr},
+    {NS_VK_LEFT, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectLeft2"},
+    {NS_VK_RIGHT, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectRight2"},
+    {NS_VK_LEFT, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
+    {NS_VK_RIGHT, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
+    {NS_VK_UP, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectUp2"},
+    {NS_VK_DOWN, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectDown2"},
+    {NS_VK_UP, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
+    {NS_VK_DOWN, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
 
-    // KeyCode           Modifiers       Windows                macOS                  Linux                  Android                Emacs
-    {NS_VK_PAGE_UP,   0, MODIFIER_NONE,  u"cmd_movePageUp",     u"cmd_scrollPageUp",   u"cmd_movePageUp",     u"cmd_movePageUp",     u"cmd_movePageUp"},
-    {NS_VK_PAGE_DOWN, 0, MODIFIER_NONE,  u"cmd_movePageDown",   u"cmd_scrollPageDown", u"cmd_movePageDown",   u"cmd_movePageDown",   u"cmd_movePageDown"},
-    {NS_VK_PAGE_UP,   0, MODIFIER_SHIFT, u"cmd_selectPageUp",   nullptr,               u"cmd_selectPageUp",   u"cmd_selectPageUp",   u"cmd_selectPageUp"},
-    {NS_VK_PAGE_DOWN, 0, MODIFIER_SHIFT, u"cmd_selectPageDown", nullptr,               u"cmd_selectPageDown", u"cmd_selectPageDown", u"cmd_selectPageDown"},
-    {NS_VK_PAGE_UP,   0, MODIFIER_ALT,   nullptr,               nullptr,               nullptr,               u"cmd_moveTop",        nullptr},
-    {NS_VK_PAGE_DOWN, 0, MODIFIER_ALT,   nullptr,               nullptr,               nullptr,               u"cmd_moveBottom",     nullptr},
+    {NS_VK_PAGE_UP, 0, MODIFIER_NONE, u"cmd_movePageUp"},
+    {NS_VK_PAGE_DOWN, 0, MODIFIER_NONE, u"cmd_movePageDown"},
+    {NS_VK_PAGE_UP, 0, MODIFIER_SHIFT, u"cmd_selectPageUp"},
+    {NS_VK_PAGE_DOWN, 0, MODIFIER_SHIFT, u"cmd_selectPageDown"},
+    {NS_VK_PAGE_UP, 0, MODIFIER_ALT, nullptr},
+    {NS_VK_PAGE_DOWN, 0, MODIFIER_ALT, nullptr},
 
-    // KeyCode           Modifiers                        Windows  macOS    Linux    Android              Emacs
-    {NS_VK_PAGE_UP,   0, MODIFIER_SHIFT | MODIFIER_ALT,   nullptr, nullptr, nullptr, u"cmd_selectTop",    nullptr},
-    {NS_VK_PAGE_DOWN, 0, MODIFIER_SHIFT | MODIFIER_ALT,   nullptr, nullptr, nullptr, u"cmd_selectBottom", nullptr},
+    {NS_VK_PAGE_UP, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
+    {NS_VK_PAGE_DOWN, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
 
-    // KeyCode       Modifiers         Windows                 macOS                Linux                   Android                 Emacs
-    {NS_VK_HOME,  0, MODIFIER_NONE,    u"cmd_beginLine",       u"cmd_scrollTop",    u"cmd_beginLine",       u"cmd_beginLine",       u"cmd_beginLine"},
-    {NS_VK_END,   0, MODIFIER_NONE,    u"cmd_endLine",         u"cmd_scrollBottom", u"cmd_endLine",         u"cmd_endLine",         u"cmd_endLine"},
-    {NS_VK_HOME,  0, MODIFIER_SHIFT,   u"cmd_selectBeginLine", nullptr,             u"cmd_selectBeginLine", u"cmd_selectBeginLine", u"cmd_selectBeginLine"},
-    {NS_VK_END,   0, MODIFIER_SHIFT,   u"cmd_selectEndLine",   nullptr,             u"cmd_selectEndLine",   u"cmd_selectEndLine",   u"cmd_selectEndLine"},
-    {NS_VK_HOME,  0, MODIFIER_CONTROL, u"cmd_moveTop",         nullptr,             u"cmd_moveTop",         u"cmd_moveTop",         u"cmd_moveTop"},
-    {NS_VK_END,   0, MODIFIER_CONTROL, u"cmd_moveBottom",      nullptr,             u"cmd_moveBottom",      u"cmd_moveBottom",      u"cmd_moveBottom"},
+    {NS_VK_HOME, 0, MODIFIER_NONE, u"cmd_beginLine"},
+    {NS_VK_END, 0, MODIFIER_NONE, u"cmd_endLine"},
+    {NS_VK_HOME, 0, MODIFIER_SHIFT, u"cmd_selectBeginLine"},
+    {NS_VK_END, 0, MODIFIER_SHIFT, u"cmd_selectEndLine"},
+    {NS_VK_HOME, 0, MODIFIER_CONTROL, u"cmd_moveTop"},
+    {NS_VK_END, 0, MODIFIER_CONTROL, u"cmd_moveBottom"},
 
-    // KeyCode       Modifiers                          Windows              macOS    Linux                Android              Emacs
-    {NS_VK_HOME,  0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectTop",    nullptr, u"cmd_selectTop",    u"cmd_selectTop",    u"cmd_selectTop"},
-    {NS_VK_END,   0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectBottom", nullptr, u"cmd_selectBottom", u"cmd_selectBottom", u"cmd_selectBottom"},
+    {NS_VK_HOME, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectTop"},
+    {NS_VK_END, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectBottom"},
 
-    // KeyCode         Modifiers         Windows                    macOS    Linux        Android                         Emacs
-    {NS_VK_INSERT,  0, MODIFIER_CONTROL, u"cmd_copy",               nullptr, u"cmd_copy", nullptr,                        u"cmd_copy"},
-    {NS_VK_DELETE,  0, MODIFIER_SHIFT,   u"cmd_cut",                nullptr, u"cmd_cut",  nullptr,                        u"cmd_cut"},
-    {NS_VK_DELETE,  0, MODIFIER_CONTROL, u"cmd_deleteWordForward",  nullptr, u"cmd_copy", u"cmd_deleteWordForward",       u"cmd_copy"},
-    {NS_VK_DELETE,  0, MODIFIER_ALT,     nullptr,                   nullptr, nullptr,     u"cmd_deleteToEndOfLine",       nullptr},
-    {NS_VK_BACK,    0, MODIFIER_CONTROL, nullptr,                   nullptr, nullptr,     u"cmd_deleteWordBackward",      nullptr},
-    {NS_VK_BACK,    0, MODIFIER_ALT,     nullptr,                   nullptr, nullptr,     u"cmd_deleteToBeginningOfLine", nullptr},
+    {NS_VK_INSERT, 0, MODIFIER_CONTROL, u"cmd_copy"},
+    {NS_VK_DELETE, 0, MODIFIER_SHIFT, u"cmd_cut"},
+    {NS_VK_DELETE, 0, MODIFIER_CONTROL, u"cmd_copy"},
+    {NS_VK_DELETE, 0, MODIFIER_ALT, nullptr},
+    {NS_VK_BACK, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_BACK, 0, MODIFIER_ALT, nullptr},
 
-    // charCode Modifiers,      Windows                macOS                  Linux                  Android                Emacs
-    {0, ' ',    MODIFIER_NONE,  u"cmd_scrollPageDown", u"cmd_scrollPageDown", u"cmd_scrollPageDown", u"cmd_scrollPageDown", u"cmd_scrollPageDown"},
-    {0, ' ',    MODIFIER_SHIFT, u"cmd_scrollPageUp",   u"cmd_scrollPageUp",   u"cmd_scrollPageUp",   u"cmd_scrollPageUp",   u"cmd_scrollPageUp"},
-    {0, 'a',    MODIFIER_ACCEL, u"cmd_selectAll",      u"cmd_selectAll",      u"cmd_selectAll",      u"cmd_selectAll",      u"cmd_selectAll"},
-    {0, 'a',    MODIFIER_ALT,   nullptr,               nullptr,               nullptr,               nullptr,               u"cmd_selectAll"},
-    {0, 'c',    MODIFIER_ACCEL, u"cmd_copy",           u"cmd_copy",           u"cmd_copy",           u"cmd_copy",           u"cmd_copy"},
-    {0, 'x',    MODIFIER_ACCEL, u"cmd_cut",            u"cmd_cut",            u"cmd_cut",            u"cmd_cut",            u"cmd_cut"},
-    {0, 'v',    MODIFIER_ACCEL, u"cmd_paste",          u"cmd_paste",          u"cmd_paste",          u"cmd_paste",          u"cmd_paste"},
-    {0, 'y',    MODIFIER_ACCEL, u"cmd_redo",           nullptr,               nullptr,               nullptr,               nullptr},
-    {0, 'z',    MODIFIER_ACCEL, u"cmd_undo",           u"cmd_undo",           u"cmd_undo",           u"cmd_undo",           u"cmd_undo"},
+    {0, ' ', MODIFIER_NONE, u"cmd_scrollPageDown"},
+    {0, ' ', MODIFIER_SHIFT, u"cmd_scrollPageUp"},
+    {0, 'a', MODIFIER_CONTROL, u"cmd_selectAll"},
+    {0, 'a', MODIFIER_ALT, nullptr},
+    {0, 'c', MODIFIER_CONTROL, u"cmd_copy"},
+    {0, 'x', MODIFIER_CONTROL, u"cmd_cut"},
+    {0, 'v', MODIFIER_CONTROL, u"cmd_paste"},
+    {0, 'y', MODIFIER_CONTROL, nullptr},
+    {0, 'z', MODIFIER_CONTROL, u"cmd_undo"},
 
-    // charCode Modifiers,                                      Windows       macOS         Linux         Android       Emacs
-    {0, 'v',    MODIFIER_SHIFT | MODIFIER_ACCEL,                u"cmd_pasteNoFormatting", u"cmd_pasteNoFormatting", u"cmd_pasteNoFormatting", u"cmd_pasteNoFormatting", u"cmd_pasteNoFormatting"},
+    {0, 'v', MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_pasteNoFormatting"},
 
-    // charCode Modifiers,                                      Windows  macOS                     Linux    Android  Emacs
-    {0, 'v',    MODIFIER_SHIFT | MODIFIER_ALT | MODIFIER_ACCEL, nullptr, u"cmd_pasteNoFormatting", nullptr, nullptr, nullptr},
+    {0, 'v', MODIFIER_SHIFT | MODIFIER_ALT | MODIFIER_CONTROL, nullptr},
 
-    // charCode Modifiers                        Windows      macOS        Linux        Android      Emacs
-    {0, 'z',    MODIFIER_SHIFT | MODIFIER_ACCEL, u"cmd_redo", u"cmd_redo", u"cmd_redo", u"cmd_redo", u"cmd_redo"},
+    {0, 'z', MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_redo"},
   };
   // clang-format on
 
@@ -502,100 +460,88 @@ TEST(ShortcutKeyDefinitions, HTMLEditor)
 {
   // clang-format off
   const nsTArray<ShortcutKeyMap> expectedMap{
-    // KeyCode       Modifiers         Windows             macOS    Linux               Android              Emacs
-    {NS_VK_LEFT,  0, MODIFIER_NONE,    u"cmd_moveLeft",    nullptr, u"cmd_moveLeft",    u"cmd_moveLeft",     u"cmd_moveLeft"},
-    {NS_VK_RIGHT, 0, MODIFIER_NONE,    u"cmd_moveRight",   nullptr, u"cmd_moveRight",   u"cmd_moveRight",    u"cmd_moveRight"},
-    {NS_VK_LEFT,  0, MODIFIER_SHIFT,   u"cmd_selectLeft",  nullptr, u"cmd_selectLeft",  u"cmd_selectLeft",   u"cmd_selectLeft"},
-    {NS_VK_RIGHT, 0, MODIFIER_SHIFT,   u"cmd_selectRight", nullptr, u"cmd_selectRight", u"cmd_selectRight",  u"cmd_selectRight"},
-    {NS_VK_LEFT,  0, MODIFIER_CONTROL, u"cmd_moveLeft2",   nullptr, nullptr,            u"cmd_wordPrevious", u"cmd_wordPrevious"},
-    {NS_VK_RIGHT, 0, MODIFIER_CONTROL, u"cmd_moveRight2",  nullptr, nullptr,            u"cmd_wordNext",     u"cmd_wordNext"},
-    {NS_VK_LEFT,  0, MODIFIER_ALT,     nullptr,            nullptr, nullptr,            u"cmd_beginLine",    nullptr},
-    {NS_VK_RIGHT, 0, MODIFIER_ALT,     nullptr,            nullptr, nullptr,            u"cmd_endLine",      nullptr},
-    {NS_VK_UP,    0, MODIFIER_NONE,    u"cmd_moveUp",      nullptr, u"cmd_moveUp",      u"cmd_moveUp",       u"cmd_moveUp"},
-    {NS_VK_DOWN,  0, MODIFIER_NONE,    u"cmd_moveDown",    nullptr, u"cmd_moveDown",    u"cmd_moveDown",     u"cmd_moveDown"},
-    {NS_VK_UP,    0, MODIFIER_SHIFT,   u"cmd_selectUp",    nullptr, u"cmd_selectUp",    u"cmd_selectUp",     u"cmd_selectUp"},
-    {NS_VK_DOWN,  0, MODIFIER_SHIFT,   u"cmd_selectDown",  nullptr, u"cmd_selectDown",  u"cmd_selectDown",   u"cmd_selectDown"},
-    {NS_VK_UP,    0, MODIFIER_CONTROL, u"cmd_moveUp2",     nullptr, nullptr,            nullptr,             nullptr},
-    {NS_VK_DOWN,  0, MODIFIER_CONTROL, u"cmd_moveDown2",   nullptr, nullptr,            nullptr,             nullptr},
-    {NS_VK_UP,    0, MODIFIER_ALT,     nullptr,            nullptr, nullptr,            u"cmd_moveTop",      nullptr},
-    {NS_VK_DOWN,  0, MODIFIER_ALT,     nullptr,            nullptr, nullptr,            u"cmd_moveBottom",   nullptr},
+    {NS_VK_LEFT, 0, MODIFIER_NONE, u"cmd_moveLeft"},
+    {NS_VK_RIGHT, 0, MODIFIER_NONE, u"cmd_moveRight"},
+    {NS_VK_LEFT, 0, MODIFIER_SHIFT, u"cmd_selectLeft"},
+    {NS_VK_RIGHT, 0, MODIFIER_SHIFT, u"cmd_selectRight"},
+    {NS_VK_LEFT, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_RIGHT, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_LEFT, 0, MODIFIER_ALT, nullptr},
+    {NS_VK_RIGHT, 0, MODIFIER_ALT, nullptr},
+    {NS_VK_UP, 0, MODIFIER_NONE, u"cmd_moveUp"},
+    {NS_VK_DOWN, 0, MODIFIER_NONE, u"cmd_moveDown"},
+    {NS_VK_UP, 0, MODIFIER_SHIFT, u"cmd_selectUp"},
+    {NS_VK_DOWN, 0, MODIFIER_SHIFT, u"cmd_selectDown"},
+    {NS_VK_UP, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_DOWN, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_UP, 0, MODIFIER_ALT, nullptr},
+    {NS_VK_DOWN, 0, MODIFIER_ALT, nullptr},
 
-    // KeyCode       Modifiers                          Windows              macOS    Linux    Android                    Emacs
-    {NS_VK_LEFT,  0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectLeft2",  nullptr, nullptr, u"cmd_selectWordPrevious", u"cmd_selectWordPrevious"},
-    {NS_VK_RIGHT, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectRight2", nullptr, nullptr, u"cmd_selectWordNext",     u"cmd_selectWordNext"},
-    {NS_VK_LEFT,  0, MODIFIER_SHIFT | MODIFIER_ALT,     nullptr,             nullptr, nullptr, u"cmd_selectBeginLine",    nullptr},
-    {NS_VK_RIGHT, 0, MODIFIER_SHIFT | MODIFIER_ALT,     nullptr,             nullptr, nullptr, u"cmd_selectEndLine",      nullptr},
-    {NS_VK_UP,    0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectUp2",    nullptr, nullptr, nullptr,                   nullptr},
-    {NS_VK_DOWN,  0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectDown2",  nullptr, nullptr, nullptr,                   nullptr},
-    {NS_VK_UP,    0, MODIFIER_SHIFT | MODIFIER_ALT,     nullptr,             nullptr, nullptr, u"cmd_selectTop",          nullptr},
-    {NS_VK_DOWN,  0, MODIFIER_SHIFT | MODIFIER_ALT,     nullptr,             nullptr, nullptr, u"cmd_selectBottom",       nullptr},
+    {NS_VK_LEFT, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, nullptr},
+    {NS_VK_RIGHT, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, nullptr},
+    {NS_VK_LEFT, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
+    {NS_VK_RIGHT, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
+    {NS_VK_UP, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, nullptr},
+    {NS_VK_DOWN, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, nullptr},
+    {NS_VK_UP, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
+    {NS_VK_DOWN, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
 
-    // KeyCode           Modifiers       Windows                macOS    Linux    Android                Emacs
-    {NS_VK_PAGE_UP,   0, MODIFIER_NONE,  u"cmd_movePageUp",     nullptr, nullptr, u"cmd_movePageUp",     u"cmd_movePageUp"},
-    {NS_VK_PAGE_DOWN, 0, MODIFIER_NONE,  u"cmd_movePageDown",   nullptr, nullptr, u"cmd_movePageDown",   u"cmd_movePageDown"},
-    {NS_VK_PAGE_UP,   0, MODIFIER_SHIFT, u"cmd_selectPageUp",   nullptr, nullptr, u"cmd_selectPageUp",   u"cmd_selectPageUp"},
-    {NS_VK_PAGE_DOWN, 0, MODIFIER_SHIFT, u"cmd_selectPageDown", nullptr, nullptr, u"cmd_selectPageDown", u"cmd_selectPageDown"},
-    {NS_VK_PAGE_UP,   0, MODIFIER_ALT,   nullptr,               nullptr, nullptr, u"cmd_moveTop",        nullptr},
-    {NS_VK_PAGE_DOWN, 0, MODIFIER_ALT,   nullptr,               nullptr, nullptr, u"cmd_moveBottom",     nullptr},
+    {NS_VK_PAGE_UP, 0, MODIFIER_NONE, nullptr},
+    {NS_VK_PAGE_DOWN, 0, MODIFIER_NONE, nullptr},
+    {NS_VK_PAGE_UP, 0, MODIFIER_SHIFT, nullptr},
+    {NS_VK_PAGE_DOWN, 0, MODIFIER_SHIFT, nullptr},
+    {NS_VK_PAGE_UP, 0, MODIFIER_ALT, nullptr},
+    {NS_VK_PAGE_DOWN, 0, MODIFIER_ALT, nullptr},
 
-    // KeyCode           Modifiers                        Windows  macOS    Linux    Android              Emacs
-    {NS_VK_PAGE_UP,   0, MODIFIER_SHIFT | MODIFIER_ALT,   nullptr, nullptr, nullptr, u"cmd_selectTop",    nullptr},
-    {NS_VK_PAGE_DOWN, 0, MODIFIER_SHIFT | MODIFIER_ALT,   nullptr, nullptr, nullptr, u"cmd_selectBottom", nullptr},
+    {NS_VK_PAGE_UP, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
+    {NS_VK_PAGE_DOWN, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
 
-    // KeyCode       Modifiers         Windows                 macOS    Linux    Android                 Emacs
-    {NS_VK_HOME,  0, MODIFIER_NONE,    u"cmd_beginLine",       nullptr, nullptr, u"cmd_beginLine",       u"cmd_beginLine"},
-    {NS_VK_END,   0, MODIFIER_NONE,    u"cmd_endLine",         nullptr, nullptr, u"cmd_endLine",         u"cmd_endLine"},
-    {NS_VK_HOME,  0, MODIFIER_SHIFT,   u"cmd_selectBeginLine", nullptr, nullptr, u"cmd_selectBeginLine", u"cmd_selectBeginLine"},
-    {NS_VK_END,   0, MODIFIER_SHIFT,   u"cmd_selectEndLine",   nullptr, nullptr, u"cmd_selectEndLine",   u"cmd_selectEndLine"},
-    {NS_VK_HOME,  0, MODIFIER_CONTROL, u"cmd_moveTop",         nullptr, nullptr, u"cmd_moveTop",         u"cmd_moveTop"},
-    {NS_VK_END,   0, MODIFIER_CONTROL, u"cmd_moveBottom",      nullptr, nullptr, u"cmd_moveBottom",      u"cmd_moveBottom"},
+    {NS_VK_HOME, 0, MODIFIER_NONE, nullptr},
+    {NS_VK_END, 0, MODIFIER_NONE, nullptr},
+    {NS_VK_HOME, 0, MODIFIER_SHIFT, nullptr},
+    {NS_VK_END, 0, MODIFIER_SHIFT, nullptr},
+    {NS_VK_HOME, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_END, 0, MODIFIER_CONTROL, nullptr},
 
-    // KeyCode       Modifiers                          Windows              macOS    Linux    Android              Emacs
-    {NS_VK_HOME,  0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectTop",    nullptr, nullptr, u"cmd_selectTop",    u"cmd_selectTop"},
-    {NS_VK_END,   0, MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_selectBottom", nullptr, nullptr, u"cmd_selectBottom", u"cmd_selectBottom"},
+    {NS_VK_HOME, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, nullptr},
+    {NS_VK_END, 0, MODIFIER_SHIFT | MODIFIER_CONTROL, nullptr},
 
-    // KeyCode         Modifiers         Windows                    macOS    Linux    Android                         Emacs
-    {NS_VK_INSERT,  0, MODIFIER_SHIFT,   u"cmd_paste",              nullptr, nullptr, nullptr,                        u"cmd_paste"},
-    {NS_VK_INSERT,  0, MODIFIER_CONTROL, u"cmd_copy",               nullptr, nullptr, nullptr,                        u"cmd_copy"},
-    {NS_VK_DELETE,  0, MODIFIER_SHIFT,   u"cmd_cutOrDelete",        nullptr, nullptr, nullptr,                        u"cmd_cutOrDelete"},
-    {NS_VK_DELETE,  0, MODIFIER_CONTROL, u"cmd_deleteWordForward",  nullptr, nullptr, u"cmd_deleteWordForward",       u"cmd_copyOrDelete"},
-    {NS_VK_DELETE,  0, MODIFIER_ALT,     nullptr,                   nullptr, nullptr, u"cmd_deleteToEndOfLine",       nullptr},
-    {NS_VK_BACK,    0, MODIFIER_CONTROL, u"cmd_deleteWordBackward", nullptr, nullptr, u"cmd_deleteWordBackward",      u"cmd_deleteWordBackward"},
-    {NS_VK_BACK,    0, MODIFIER_ALT,     u"cmd_undo",               nullptr, nullptr, u"cmd_deleteToBeginningOfLine", nullptr},
+    {NS_VK_INSERT, 0, MODIFIER_SHIFT, nullptr},
+    {NS_VK_INSERT, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_DELETE, 0, MODIFIER_SHIFT, nullptr},
+    {NS_VK_DELETE, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_DELETE, 0, MODIFIER_ALT, nullptr},
+    {NS_VK_BACK, 0, MODIFIER_CONTROL, nullptr},
+    {NS_VK_BACK, 0, MODIFIER_ALT, nullptr},
 
-    // KeyCode      Modifiers                      Windows      macOS    Linux    Android  Emacs
-    {NS_VK_BACK, 0, MODIFIER_SHIFT | MODIFIER_ALT, u"cmd_redo", nullptr, nullptr, nullptr, nullptr},
+    {NS_VK_BACK, 0, MODIFIER_SHIFT | MODIFIER_ALT, nullptr},
 
-    // charCode Modifiers,      Windows                macOS                  Linux                  Android                Emacs
-    {0, ' ',    MODIFIER_NONE,  u"cmd_scrollPageDown", u"cmd_scrollPageDown", u"cmd_scrollPageDown", u"cmd_scrollPageDown", u"cmd_scrollPageDown"},
-    {0, ' ',    MODIFIER_SHIFT, u"cmd_scrollPageUp",   u"cmd_scrollPageUp",   u"cmd_scrollPageUp",   u"cmd_scrollPageUp",   u"cmd_scrollPageUp"},
-    {0, 'a',    MODIFIER_ACCEL, u"cmd_selectAll",      u"cmd_selectAll",      u"cmd_selectAll",      u"cmd_selectAll",      nullptr},
-    {0, 'a',    MODIFIER_ALT,   nullptr,               nullptr,               nullptr,               nullptr,               u"cmd_selectAll"},
-    {0, 'c',    MODIFIER_ACCEL, u"cmd_copy",           u"cmd_copy",           u"cmd_copy",           u"cmd_copy",           u"cmd_copy"},
-    {0, 'x',    MODIFIER_ACCEL, u"cmd_cut",            u"cmd_cut",            u"cmd_cut",            u"cmd_cut",            u"cmd_cut"},
-    {0, 'v',    MODIFIER_ACCEL, u"cmd_paste",          u"cmd_paste",          u"cmd_paste",          u"cmd_paste",          u"cmd_paste"},
-    {0, 'y',    MODIFIER_ACCEL, u"cmd_redo",           nullptr,               u"cmd_redo",           nullptr,               u"cmd_redo"},
-    {0, 'z',    MODIFIER_ACCEL, u"cmd_undo",           u"cmd_undo",           u"cmd_undo",           u"cmd_undo",           u"cmd_undo"},
+    {0, ' ', MODIFIER_NONE, u"cmd_scrollPageDown"},
+    {0, ' ', MODIFIER_SHIFT, u"cmd_scrollPageUp"},
+    {0, 'a', MODIFIER_CONTROL, u"cmd_selectAll"},
+    {0, 'a', MODIFIER_ALT, nullptr},
+    {0, 'c', MODIFIER_CONTROL, u"cmd_copy"},
+    {0, 'x', MODIFIER_CONTROL, u"cmd_cut"},
+    {0, 'v', MODIFIER_CONTROL, u"cmd_paste"},
+    {0, 'y', MODIFIER_CONTROL, u"cmd_redo"},
+    {0, 'z', MODIFIER_CONTROL, u"cmd_undo"},
 
-    // charCode Modifiers                        Windows                   macOS                     Linux                     Android                   Emacs
-    {0, 'v',    MODIFIER_SHIFT | MODIFIER_ACCEL, u"cmd_pasteNoFormatting", u"cmd_pasteNoFormatting", u"cmd_pasteNoFormatting", u"cmd_pasteNoFormatting", u"cmd_pasteNoFormatting"},
-    {0, 'z',    MODIFIER_SHIFT | MODIFIER_ACCEL, u"cmd_redo",              u"cmd_redo",              u"cmd_redo",              u"cmd_redo",              u"cmd_redo"},
+    {0, 'v', MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_pasteNoFormatting"},
+    {0, 'z', MODIFIER_SHIFT | MODIFIER_CONTROL, u"cmd_redo"},
 
-    // charCode Modifiers                                       Windows  macOS                     Linux    Android  Emacs
-    {0, 'v',    MODIFIER_SHIFT | MODIFIER_ACCEL | MODIFIER_ALT, nullptr, u"cmd_pasteNoFormatting", nullptr, nullptr, nullptr},
+    {0, 'v', MODIFIER_SHIFT | MODIFIER_CONTROL | MODIFIER_ALT, nullptr},
 
-    // charCode Modifiers         Windows  macOS    Linux    Android  Emacs
-    {0, 'a',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_beginLine"},
-    {0, 'b',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_charPrevious"},
-    {0, 'd',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_deleteCharForward"},
-    {0, 'e',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_endLine"},
-    {0, 'f',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_charNext"},
-    {0, 'h',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_deleteCharBackward"},
-    {0, 'k',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_deleteToEndOfLine"},
-    {0, 'n',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_lineNext"},
-    {0, 'p',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_linePrevious"},
-    {0, 'u',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_deleteToBeginningOfLine"},
-    {0, 'w',    MODIFIER_CONTROL, nullptr, nullptr, nullptr, nullptr, u"cmd_deleteWordBackward"},
+    {0, 'a', MODIFIER_CONTROL, nullptr},
+    {0, 'b', MODIFIER_CONTROL, nullptr},
+    {0, 'd', MODIFIER_CONTROL, nullptr},
+    {0, 'e', MODIFIER_CONTROL, nullptr},
+    {0, 'f', MODIFIER_CONTROL, nullptr},
+    {0, 'h', MODIFIER_CONTROL, nullptr},
+    {0, 'k', MODIFIER_CONTROL, nullptr},
+    {0, 'n', MODIFIER_CONTROL, nullptr},
+    {0, 'p', MODIFIER_CONTROL, nullptr},
+    {0, 'u', MODIFIER_CONTROL, nullptr},
+    {0, 'w', MODIFIER_CONTROL, nullptr},
   };
   // clang-format on
 
@@ -603,8 +549,5 @@ TEST(ShortcutKeyDefinitions, HTMLEditor)
 
   ShortcutKeys::Shutdown();  // Destroy the singleton instance.
 }
-
-#undef MODIFIER_ACCEL
-#undef GetCommandForPlatform
 
 }  // namespace mozilla
