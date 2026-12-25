@@ -7,7 +7,8 @@
 #include <errno.h>
 #include <sys/socket.h>
 #include "base/message_loop.h"
-#include "mozilla/ipc/ProtocolUtils.h"
+#include "mozilla/RefPtr.h"
+#include "nsExceptionHandler.h"
 
 #include "chrome/common/ipc_channel_posix.h"
 
@@ -29,8 +30,11 @@ bool Channel::CreateRawPipe(ChannelHandle* server, ChannelHandle* client) {
   int fds[2];
   if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0, fds) <
       0) {
-    mozilla::ipc::AnnotateCrashReportWithErrno(
-        CrashReporter::Annotation::IpcCreatePipeSocketPairErrno, errno);
+    const int error = errno;
+    CrashReporter::RecordAnnotationU32(
+        CrashReporter::Annotation::IpcCreatePipeSocketPairErrno,
+        static_cast<uint32_t>(error));
+    errno = error;
     return false;
   }
 

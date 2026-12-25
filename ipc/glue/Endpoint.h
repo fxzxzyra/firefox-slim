@@ -6,7 +6,6 @@
 #define IPC_GLUE_ENDPOINT_H_
 
 #include <utility>
-#include "CrashAnnotations.h"
 #include "base/process.h"
 #include "base/process_util.h"
 #include "mozilla/Assertions.h"
@@ -141,9 +140,6 @@ class Endpoint final : public UntypedEndpoint {
     return UntypedEndpoint::Bind(aActor, aEventTarget);
   }
 };
-
-inline void AnnotateCrashReportWithErrno(CrashReporter::Annotation tag,
-                                         int error) {}
 
 // This function is used internally to create a pair of Endpoints. See the
 // comment above Endpoint for a description of how it might be used.
