@@ -172,8 +172,6 @@ class GeckoInstance:
         "widget.windows.window_occlusion_tracking.enabled": False,
     }
 
-    _appdata_tmpdir = None
-
     def __init__(
         self,
         host=None,
@@ -190,8 +188,13 @@ class GeckoInstance:
         verbose=0,
         headless=False,
         env=None,
+        user_data_dir=None,
     ):
         self.runner_class = Runner
+        self.user_data_dir = (
+            os.path.abspath(user_data_dir) if user_data_dir is not None else None
+        )
+        self._user_data_dir = None
         self.env = env.copy() if env is not None else None
         self.app_args = app_args or []
         self.debugger_info = debugger_info
@@ -412,17 +415,13 @@ class GeckoInstance:
             "MOZ_CRASHREPORTER_SHUTDOWN": "1",
         })
 
-        if "MOZ_APP_DATA" not in env:
-            if not self._appdata_tmpdir:
-                self._appdata_tmpdir = tempfile.mkdtemp(
-                    suffix=".moz-appdata", dir=self.workspace
+        directory = self.user_data_dir
+        if directory is None:
+            if self._user_data_dir is None:
+                self._user_data_dir = tempfile.TemporaryDirectory(
+                    suffix=".moz-user-data", dir=self.workspace
                 )
-            env["MOZ_APP_DATA"] = os.path.normpath(
-                os.path.join(self._appdata_tmpdir, "AppData", "Roaming")
-            )
-            env["MOZ_LOCAL_APP_DATA"] = os.path.normpath(
-                os.path.join(self._appdata_tmpdir, "Local")
-            )
+            directory = self._user_data_dir.name
 
         # Default to allow system access unless it is already set.
         if env.get("MOZ_REMOTE_ALLOW_SYSTEM_ACCESS") is None:
@@ -430,6 +429,7 @@ class GeckoInstance:
 
         args = {
             "binary": self.binary,
+            "user_data_dir": directory,
             "profile": self.profile,
             "cmdargs": self.app_args + ["-marionette"],
             "env": env,
@@ -462,11 +462,6 @@ class GeckoInstance:
             if isinstance(self.profile, Profile):
                 self.profile.cleanup()
             self.profile = None
-
-    def __del__(self):
-        if self._appdata_tmpdir and os.path.exists(self._appdata_tmpdir):
-            shutil.rmtree(self._appdata_tmpdir, ignore_errors=True)
-            self._appdata_tmpdir = None
 
     def restart(self, prefs=None, clean=True):
         """

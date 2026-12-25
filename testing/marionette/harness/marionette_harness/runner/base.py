@@ -288,6 +288,11 @@ class BaseMarionetteArguments(ArgumentParser):
             help="directory containing native test utilities",
         )
         self.add_argument(
+            "--user-data-dir",
+            type=os.path.abspath,
+            help="directory for test configuration, data and caches",
+        )
+        self.add_argument(
             "--address", help="host:port of running Gecko instance to connect to"
         )
         self.add_argument(
@@ -660,6 +665,7 @@ class BaseMarionetteTestRunner:
         headless=False,
         disable_fission=False,
         env=None,
+        user_data_dir=None,
         **kwargs,
     ):
         self._appName = None
@@ -706,6 +712,7 @@ class BaseMarionetteTestRunner:
         self.verbose = verbose
         self.headless = headless
         self.env = env
+        self.user_data_dir = user_data_dir
 
         self.prefs.update({"fission.autostart": not disable_fission})
 
@@ -916,6 +923,8 @@ class BaseMarionetteTestRunner:
                     raise exc_cls(msg.format(host, port, e)).with_traceback(tb)
         if self.env is not None:
             kwargs["env"] = self.env
+        if self.user_data_dir is not None:
+            kwargs["user_data_dir"] = self.user_data_dir
         if self.workspace:
             kwargs["workspace"] = self.workspace_path
         if self.headless:

@@ -4,12 +4,12 @@
 
 import copy
 import os
-import shutil
 import tempfile
 
 import mozinfo
 
 from .runner import BaseRunner
+from ..utils import create_user_data_environment
 
 
 class GeckoRuntimeRunner(BaseRunner):
@@ -18,9 +18,12 @@ class GeckoRuntimeRunner(BaseRunner):
     such as Firefox and Thunderbird.
     """
 
-    def __init__(self, binary, cmdargs=None, **runner_args):
+    def __init__(self, binary, cmdargs=None, user_data_dir=None, **runner_args):
         self.show_crash_reporter = runner_args.pop("show_crash_reporter", False)
-        self._appdata_tmpdir = None
+        self.user_data_dir = (
+            os.path.abspath(user_data_dir) if user_data_dir is not None else None
+        )
+        self._user_data_dir = None
         BaseRunner.__init__(self, **runner_args)
 
         self.binary = binary
@@ -57,14 +60,12 @@ class GeckoRuntimeRunner(BaseRunner):
                 "%s : failure to reset profile" % self.__class__.__name__
             )
 
-        if "MOZ_APP_DATA" not in self.env:
-            self._appdata_tmpdir = tempfile.mkdtemp(suffix=".moz-appdata")
-            self.env["MOZ_APP_DATA"] = os.path.normpath(
-                os.path.join(self._appdata_tmpdir, "AppData", "Roaming")
-            )
-            self.env["MOZ_LOCAL_APP_DATA"] = os.path.normpath(
-                os.path.join(self._appdata_tmpdir, "Local")
-            )
+        directory = self.user_data_dir
+        if directory is None:
+            if self._user_data_dir is None:
+                self._user_data_dir = tempfile.TemporaryDirectory(suffix=".moz-user-data")
+            directory = self._user_data_dir.name
+        self.env.update(create_user_data_environment(directory))
 
         has_debugger = "debug_args" in kwargs and kwargs["debug_args"]
         if has_debugger:
@@ -79,9 +80,9 @@ class GeckoRuntimeRunner(BaseRunner):
 
     def cleanup(self, *args, **kwargs):
         BaseRunner.cleanup(self, *args, **kwargs)
-        if self._appdata_tmpdir and os.path.exists(self._appdata_tmpdir):
-            shutil.rmtree(self._appdata_tmpdir, ignore_errors=True)
-            self._appdata_tmpdir = None
+        if self._user_data_dir is not None:
+            self._user_data_dir.cleanup()
+            self._user_data_dir = None
 
 
 class BlinkRuntimeRunner(BaseRunner):

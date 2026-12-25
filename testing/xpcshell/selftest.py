@@ -550,6 +550,23 @@ class XPCShellTestsTests(unittest.TestCase):
                     self.x.env["MOZ_TEST_UTILS_DIR"], os.path.abspath(directory)
                 )
 
+    def testUserDataDirectoryIsolation(self):
+        parent = {key: os.path.join(self.tempdir, "parent", key) for key in (
+            "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"
+        )}
+        first = XPCShellTestThread({}, env=parent, tempDir=self.tempdir, log=self.x.log)
+        second = XPCShellTestThread({}, env=parent, tempDir=self.tempdir, log=self.x.log)
+        first_root = first.setupTempDir()
+        second_root = second.setupTempDir()
+        self.assertNotEqual(first_root, second_root)
+        for key in parent:
+            self.assertNotEqual(first.env[key], second.env[key])
+            self.assertTrue(first.env[key].startswith(first_root + os.sep))
+            self.assertTrue(second.env[key].startswith(second_root + os.sep))
+            self.assertTrue(os.path.isdir(first.env[key]))
+            self.assertTrue(os.path.isdir(second.env[key]))
+            self.assertFalse(os.path.exists(parent[key]))
+
     def testApplicationBinaryRuntimeDirectory(self):
         objdir = os.path.join(self.tempdir, "obj")
         installed = os.path.join(self.tempdir, "usr", "bin", "firefox")

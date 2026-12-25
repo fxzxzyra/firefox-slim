@@ -698,11 +698,6 @@ nsresult nsXREDirProvider::GetSystemExtensionsDirectory(nsIFile** aFile) {
 }
 
 nsresult nsXREDirProvider::GetUserDataDirectory(nsIFile** aFile, bool aLocal) {
-  nsCOMPtr<nsIFile> localDir;
-  nsCOMPtr<nsIFile> customDir = mozilla::GetFileFromEnv("MOZ_APP_DATA");
-  nsCOMPtr<nsIFile> customLocalDir =
-      mozilla::GetFileFromEnv("MOZ_LOCAL_APP_DATA");
-
   if (aLocal && gDataDirProfileLocal) {
     return gDataDirProfileLocal->Clone(aFile);
   }
@@ -710,25 +705,12 @@ nsresult nsXREDirProvider::GetUserDataDirectory(nsIFile** aFile, bool aLocal) {
     return gDataDirProfile->Clone(aFile);
   }
 
-  nsresult rv;
-  if (aLocal && customLocalDir) {
-    localDir = customLocalDir;
-  } else if (!aLocal && customDir) {
-    localDir = customDir;
-  } else {
-    rv = GetUserDataDirectoryHome(getter_AddRefs(localDir), aLocal);
-    NS_ENSURE_SUCCESS(rv, rv);
-
-    rv = AppendAppDirectory(localDir);
-    NS_ENSURE_SUCCESS(rv, rv);
-  }
-
-  rv = EnsureDirectoryExists(localDir);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  nsXREDirProvider::SetUserDataProfileDirectory(localDir, aLocal);
-
-  return localDir->Clone(aFile);
+  nsCOMPtr<nsIFile> directory;
+  MOZ_TRY(GetUserDataDirectoryHome(getter_AddRefs(directory), aLocal));
+  MOZ_TRY(AppendAppDirectory(directory));
+  MOZ_TRY(EnsureDirectoryExists(directory));
+  SetUserDataProfileDirectory(directory, aLocal);
+  return directory->Clone(aFile);
 }
 
 nsresult nsXREDirProvider::EnsureDirectoryExists(nsIFile* aDirectory) {

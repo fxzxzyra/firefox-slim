@@ -100,7 +100,11 @@ from manifestparser.util import normsep, split_manifest_list
 from mozlog import commandline
 from mozprofile import Profile
 from mozprofile.cli import parse_key_value, parse_preferences
-from mozrunner.utils import get_application_directories, get_stack_fixer_function
+from mozrunner.utils import (
+    create_user_data_environment,
+    get_application_directories,
+    get_stack_fixer_function,
+)
 from moztest.assertions import AssertionFailureParser
 from moztest.ubsan import UBSanErrorParser
 
@@ -665,15 +669,7 @@ class XPCShellTestThread(Thread):
         if self.interactive:
             self.log.info("temp dir is %s" % tempDir)
 
-        if "MOZ_APP_DATA" not in os.environ:
-            appdata_dir = os.path.join(tempDir, "moz-appdata")
-            os.makedirs(appdata_dir, exist_ok=True)
-            self.env["MOZ_APP_DATA"] = os.path.normpath(
-                os.path.join(appdata_dir, "AppData", "Roaming")
-            )
-            self.env["MOZ_LOCAL_APP_DATA"] = os.path.normpath(
-                os.path.join(appdata_dir, "Local")
-            )
+        self.env.update(create_user_data_environment(os.path.join(tempDir, "user-data")))
 
         return tempDir
 

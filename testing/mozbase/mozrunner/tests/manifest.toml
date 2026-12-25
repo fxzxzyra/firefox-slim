@@ -18,4 +18,6 @@ skip-if = ["automation && os == 'win'"]
 
 ["test_threads.py"]
 
+["test_user_data.py"]
+
 ["test_wait.py"]

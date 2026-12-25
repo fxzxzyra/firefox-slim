@@ -47,8 +47,9 @@ class BaseXREAppDir : public ::testing::Test {
 // There is no need to mock on macOS because nsXREDirProvider relies on macOS
 // level APIs, see below
     mMockedHomeDir = GetNewHome();
+    ASSERT_FALSE(mMockedHomeDir.IsEmpty());
     for (const char* name : {"XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME",
-                             "MOZ_APP_DATA", "MOZ_LOCAL_APP_DATA", "FLATPAK_ID"}) {
+                             "FLATPAK_ID"}) {
       UnsetEnv(name);
     }
 
@@ -68,7 +69,12 @@ class BaseXREAppDir : public ::testing::Test {
       PR_SetEnv(ToNewCString(entry.GetKey() + "="_ns + entry.GetData()));
     }
 
-    rv = mMockedHome->Remove(true);
+    nsDirectoryService::gService->Undefine(NS_APP_USER_PROFILES_ROOT_DIR);
+    nsDirectoryService::gService->Undefine(NS_APP_USER_PROFILES_LOCAL_ROOT_DIR);
+    if (mOwnsHome) {
+      rv = mMockedHome->Remove(true);
+      EXPECT_NS_SUCCEEDED(rv);
+    }
 
     if (mOriginalAppData) {
       SwitchFakeAppDataOff();
@@ -168,6 +174,10 @@ class BaseXREAppDir : public ::testing::Test {
 
     rv = mMockedHome->CreateUnique(nsIFile::DIRECTORY_TYPE, 0700);
     EXPECT_NS_SUCCEEDED(rv);
+    if (NS_FAILED(rv)) {
+      return nsCString();
+    }
+    mOwnsHome = true;
 
     nsCString homedir = mMockedHome->NativePath();
     SetEnv("HOME", homedir.get());
@@ -204,6 +214,7 @@ class BaseXREAppDir : public ::testing::Test {
   }
 
   nsCOMPtr<nsIFile> mMockedHome;
+  bool mOwnsHome = false;
   nsCString mMockedHomeDir;
 
   const XREAppData* mOriginalAppData = nullptr;
@@ -1291,4 +1302,72 @@ TEST_F(CacheXREAppDir_Env, GetUserProfilesLocalDir) {
   ASSERT_EQ(
       nsCString(mMockedHomeDir + "/.xdgCacheDir/firefox/profiles"_ns),
       GetUserProfilesLocalDir());
+}
+
+class XDGDataXREAppDir : public BaseXREAppDir {
+ protected:
+  void SetUp() override {
+    BaseXREAppDir::SetUp();
+    MkHomeSubdir("data", mData);
+    SetEnv("XDG_DATA_HOME", mData.get());
+  }
+  nsCString mData;
+};
+
+TEST_F(XDGDataXREAppDir, UserDataAndProfiles) {
+  EXPECT_EQ(nsCString(mData + "/firefox"_ns), GetUserAppDataDirectory());
+  EXPECT_EQ(nsCString(mData + "/firefox/profiles"_ns),
+            GetUserProfilesRootDir());
+  EXPECT_EQ(nsCString(mData + "/firefox/profiles"_ns),
+            GetFromDirectoryService(NS_APP_USER_PROFILES_ROOT_DIR));
+  EXPECT_EQ(nsCString(mMockedHomeDir + "/.cache/firefox"_ns),
+            GetUserLocalDataDirectory());
+}
+
+TEST_F(XDGDataXREAppDir, RelativeDataDirectoryUsesHome) {
+  SetEnv("XDG_DATA_HOME", "relative/data");
+  EXPECT_EQ(nsCString(mMockedHomeDir + "/.local/share/firefox"_ns),
+            GetUserAppDataDirectory());
+}
+
+class FlatpakXREAppDir : public BaseXREAppDir {
+ protected:
+  void SetUp() override {
+    BaseXREAppDir::SetUp();
+    MkHomeSubdir("configuration", mConfig);
+    MkHomeSubdir("data", mData);
+    MkHomeSubdir("cache", mCache);
+    SetEnv("FLATPAK_ID", "org.mozilla.firefox");
+    SetEnv("XDG_CONFIG_HOME", mConfig.get());
+    SetEnv("XDG_DATA_HOME", mData.get());
+    SetEnv("XDG_CACHE_HOME", mCache.get());
+  }
+  nsCString mConfig;
+  nsCString mData;
+  nsCString mCache;
+};
+
+TEST_F(FlatpakXREAppDir, ApplicationScopedDirectories) {
+  nsCOMPtr<nsIFile> config;
+  ASSERT_NS_SUCCEEDED(
+      nsXREDirProvider::GetUserAppConfigDirectory(getter_AddRefs(config)));
+  EXPECT_EQ(mConfig, config->NativePath());
+  EXPECT_EQ(mData, GetUserAppDataDirectory());
+  EXPECT_EQ(mCache, GetUserLocalDataDirectory());
+  EXPECT_EQ(nsCString(mData + "/profiles"_ns), GetUserProfilesRootDir());
+  EXPECT_EQ(nsCString(mCache + "/profiles"_ns), GetUserProfilesLocalDir());
+  EXPECT_EQ(nsCString(mData + "/profiles"_ns),
+            GetFromDirectoryService(NS_APP_USER_PROFILES_ROOT_DIR));
+  EXPECT_EQ(nsCString(mCache + "/profiles"_ns),
+            GetFromDirectoryService(NS_APP_USER_PROFILES_LOCAL_ROOT_DIR));
+}
+
+TEST_F(FlatpakXREAppDir, AbsoluteDirectoriesDoNotNeedHome) {
+  UnsetEnv("HOME");
+  nsCOMPtr<nsIFile> config;
+  ASSERT_NS_SUCCEEDED(
+      nsXREDirProvider::GetUserAppConfigDirectory(getter_AddRefs(config)));
+  EXPECT_EQ(mConfig, config->NativePath());
+  EXPECT_EQ(mData, GetUserAppDataDirectory());
+  EXPECT_EQ(mCache, GetUserLocalDataDirectory());
 }

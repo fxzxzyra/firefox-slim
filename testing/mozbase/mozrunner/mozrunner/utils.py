@@ -74,6 +74,20 @@ def get_application_directories(binary, build_info=None):
     return SimpleNamespace(runtime=runtime, resources=resources)
 
 
+def create_user_data_environment(directory):
+    environment = {}
+    directory = os.path.abspath(directory)
+    for name, leaf in (
+        ("XDG_CONFIG_HOME", "config"),
+        ("XDG_DATA_HOME", "data"),
+        ("XDG_CACHE_HOME", "cache"),
+    ):
+        path = os.path.join(directory, leaf)
+        os.makedirs(path, mode=0o700, exist_ok=True)
+        environment[name] = path
+    return environment
+
+
 def test_environment(
     xrePath, env=None, crashreporter=True, debugger=False, useLSan=False, log=None
 ):

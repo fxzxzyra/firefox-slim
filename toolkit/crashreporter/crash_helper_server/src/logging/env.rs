@@ -4,7 +4,7 @@
 
 use mozbuild::config;
 use std::{
-    ffi::{OsStr, OsString},
+    ffi::OsStr,
     fs::{self, File},
     io::{self, Write},
     path::PathBuf,
@@ -12,7 +12,10 @@ use std::{
 
 /// Initialize logging
 pub(crate) fn init() {
-    let user_app_data_dir = guess_user_app_data_dir(std::env::var_os("MOZ_APP_DATA"));
+    let user_app_data_dir = user_app_data_dir(
+        dirs::data_dir(),
+        std::env::var_os("FLATPAK_ID").as_deref(),
+    );
     let log_target = make_log_target(user_app_data_dir, config::MOZ_UPDATE_CHANNEL);
 
     env_logger::builder()
@@ -26,44 +29,15 @@ pub(crate) fn init() {
         .init();
 }
 
-// The crash helper might be launched before Firefox has a chance to provide
-// the UAppData special directory, so we generate its value autonomously here.
-// On Unix, use the directory in MOZ_APP_DATA if it's set, as the main process
-// does.
-fn guess_user_app_data_dir(custom_dir: Option<OsString>) -> Option<PathBuf> {
-    if let Some(custom_dir) = custom_dir.and_then(path_from_env_value) {
-        return Some(custom_dir);
-    }
-
-    let mut data_path = dirs::data_dir()?;
-    if std::env::var_os("FLATPAK_ID").as_deref() != Some(OsStr::new("org.mozilla.firefox")) {
+fn user_app_data_dir(
+    data_directory: Option<PathBuf>,
+    flatpak_id: Option<&OsStr>,
+) -> Option<PathBuf> {
+    let mut data_path = data_directory?;
+    if flatpak_id != Some(OsStr::new("org.mozilla.firefox")) {
         data_path.push(config::MOZ_APP_NAME);
     }
     Some(data_path)
-}
-
-/// Turns the value of MOZ_APP_DATA into a path the way nsLocalFile does: an
-/// absolute path is used as is, `~` and a path starting with `~/` are relative
-/// to the home directory, and a path starting with `~user/` is relative to that
-/// user's home directory. Anything else is rejected.
-fn path_from_env_value(value: OsString) -> Option<PathBuf> {
-    use std::{os::unix::ffi::OsStrExt, path::Path};
-
-    let bytes = value.as_bytes();
-    match bytes {
-        [b'/', ..] => Some(PathBuf::from(value)),
-        [b'~'] | [b'~', b'/'] => dirs::home_dir(),
-        [b'~', suffix @ ..] if suffix.starts_with(b"/") => {
-            // Append the rest of the value as is, like nsLocalFile does, so
-            // that `~//dir` stays inside the home directory instead of
-            // becoming `/dir`.
-            let mut path = dirs::home_dir()?.into_os_string();
-            path.push(OsStr::from_bytes(suffix));
-            Some(PathBuf::from(path))
-        }
-        [b'~', rest @ ..] => Some(Path::new("/home").join(OsStr::from_bytes(rest))),
-        _ => None,
-    }
 }
 
 fn make_log_target(
@@ -94,52 +68,33 @@ mod tests {
     use super::*;
 
     #[test]
-    fn custom_app_data_dir_is_used() {
-        let custom_dir = std::env::temp_dir().join("custom_app_data");
+    fn application_namespace_matches_flatpak_scope() {
+        let directory = PathBuf::from("/configured/data");
+        for flatpak in [None, Some(OsStr::new("org.example.other"))] {
+            assert_eq!(
+                user_app_data_dir(Some(directory.clone()), flatpak),
+                Some(directory.join(config::MOZ_APP_NAME))
+            );
+        }
         assert_eq!(
-            guess_user_app_data_dir(Some(custom_dir.clone().into_os_string())),
-            Some(custom_dir)
+            user_app_data_dir(
+                Some(directory.clone()),
+                Some(OsStr::new("org.mozilla.firefox"))
+            ),
+            Some(directory)
         );
+        assert_eq!(user_app_data_dir(None, None), None);
     }
 
-    #[test]
-    fn custom_app_data_dir_with_tilde_is_expanded() {
-        use std::path::Path;
-
-        let home_dir = dirs::home_dir().unwrap();
-        assert_eq!(
-            guess_user_app_data_dir(Some(OsString::from("~"))),
-            Some(home_dir.clone())
-        );
-        assert_eq!(
-            guess_user_app_data_dir(Some(OsString::from("~/some/dir"))),
-            Some(home_dir.join("some/dir"))
-        );
-        assert_eq!(
-            guess_user_app_data_dir(Some(OsString::from("~//some/dir"))),
-            Some(home_dir.join("some/dir"))
-        );
-        assert_eq!(
-            guess_user_app_data_dir(Some(OsString::from("~someone/some/dir"))),
-            Some(Path::new("/home").join("someone/some/dir"))
-        );
-    }
-
-    #[test]
-    fn empty_or_relative_custom_app_data_dir_is_ignored() {
-        let default_dir = guess_user_app_data_dir(None);
-        assert_eq!(guess_user_app_data_dir(Some(OsString::new())), default_dir);
-        assert_eq!(
-            guess_user_app_data_dir(Some(OsString::from("relative/dir"))),
-            default_dir
-        );
+    fn create_test_directory(name: &str) -> PathBuf {
+        let directory = std::env::temp_dir().join(format!("{name}_{}", uuid::Uuid::new_v4()));
+        fs::create_dir(&directory).unwrap();
+        directory
     }
 
     #[test]
     fn log_file_is_truncated_on_start() {
-        let directory =
-            std::env::temp_dir().join(format!("crash_helper_truncate_{}", std::process::id()));
-        let _ = fs::remove_dir_all(&directory);
+        let directory = create_test_directory("crash_helper_truncate");
 
         for line in ["first\n", "second\n"] {
             let mut log = make_log_target(Some(directory.clone()), "nightly");
@@ -156,9 +111,7 @@ mod tests {
 
     #[test]
     fn log_files_of_other_channels_are_kept() {
-        let directory =
-            std::env::temp_dir().join(format!("crash_helper_channels_{}", std::process::id()));
-        let _ = fs::remove_dir_all(&directory);
+        let directory = create_test_directory("crash_helper_channels");
 
         let mut release_log = make_log_target(Some(directory.clone()), "release");
         release_log.write_all(b"release error\n").unwrap();

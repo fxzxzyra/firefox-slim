@@ -36,7 +36,6 @@ from mozlog.formatters import MachFormatter
 from mozlog.handlers import ResourceHandler, StreamHandler
 from mozlog.structuredlog import StructuredLogger
 from mozlog.structuredlog import log_actions as get_log_actions
-from packaging.version import Version
 
 from mozbuild.base import (
     BinaryNotFoundException,
@@ -1823,23 +1822,6 @@ def _run_jsshell(command_context, params, debug, debugger, debugger_args):
     )
 
 
-MOZILLA_MACOS_TEAM_ID = "43AQ936H96"
-
-
-def _macos_is_signed_by_mozilla(path):
-    try:
-        proc = subprocess.run(
-            ["codesign", "-dvv", path],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-    except OSError:
-        return False
-    m = re.search(r"^TeamIdentifier=(.+)$", proc.stderr, re.MULTILINE)
-    return bool(m) and m.group(1) == MOZILLA_MACOS_TEAM_ID
-
-
 def _run_desktop(
     command_context,
     params,
@@ -1864,7 +1846,10 @@ def _run_desktop(
     show_dump_stats,
 ):
     from mozprofile import Preferences, Profile
-    from mozrunner.utils import get_application_directories
+    from mozrunner.utils import (
+        create_user_data_environment,
+        get_application_directories,
+    )
 
     if default_appdata:
         use_appdata = False
@@ -2019,71 +2004,9 @@ def _run_desktop(
         if path
     )
 
-    if (
-        not use_appdata
-        and sys.platform == "darwin"
-        and conditions.is_firefox(command_context)
-        and "MOZ_APP_DATA" not in os.environ
-        and Version(platform.mac_ver()[0]) >= Version("27")
-    ):
-        # Starting with macOS 27, Firefox's data directory (by default
-        # `~/Library/Application Support/Firefox` unless overriden by the
-        # environment variable MOZ_APP_DATA) is not accessible unless the
-        # application is signed by Mozilla or given permission to read
-        # Firefox data in macOS Privacy & Security system settings. For
-        # `./mach run`, which launches Firefox by bare executable (unless
-        # --macos-open is used), the terminal application is the
-        # "responsible process" and therefore giving it permission to read
-        # Firefox data is sufficient for `./mach run` to work normally.
-        # The extended attribute `com.apple.macl` indicates protection is
-        # enabled for the directory, but reading the attribute is prevented
-        # when the protection is enabled. For `--macos-open`, either an
-        # alternate app data directory or a signed build must be used.
-        if macos_open:
-            app_data_protected = not _macos_is_signed_by_mozilla(apppath)
-        else:
-            app_data_dir = os.path.expanduser("~/Library/Application Support/Firefox")
-            app_data_protected = os.path.isdir(app_data_dir) and not os.access(
-                app_data_dir, os.R_OK
-            )
-
-        if app_data_protected:
-            command_context.log(
-                logging.ERROR,
-                "run",
-                {},
-                "Firefox's application data directory could not be read "
-                "due to macOS application data protections. Allow the "
-                "terminal access to Firefox data in macOS Privacy & "
-                "Security -> Files & Folders settings to allow builds launched "
-                "from the CLI to access profile data. Alternatively, remove "
-                "`--default-appdata` OR set MOZ_APP_DATA & MOZ_LOCAL_APP_DATA "
-                "environment variables to use an alternate app directory for "
-                "all instances launched from the terminal. See bug 2068208 for "
-                "more information.",
-            )
-
     if use_appdata:
         appdata_dir = use_appdata if isinstance(use_appdata, str) else tmpdir
-
-        extra_env["MOZ_APP_DATA"] = os.path.normpath(
-            os.path.join(appdata_dir, "AppData", "Roaming")
-        )
-        command_context.log(
-            logging.INFO,
-            "run",
-            {"app_data": extra_env["MOZ_APP_DATA"]},
-            "Overriding application data directory to {app_data}",
-        )
-        extra_env["MOZ_LOCAL_APP_DATA"] = os.path.normpath(
-            os.path.join(appdata_dir, "Local")
-        )
-        command_context.log(
-            logging.INFO,
-            "run",
-            {"local_app_data": extra_env["MOZ_LOCAL_APP_DATA"]},
-            "Overriding local application data directory to {local_app_data}",
-        )
+        extra_env.update(create_user_data_environment(appdata_dir))
 
     if not enable_crash_reporter:
         extra_env["MOZ_CRASHREPORTER_DISABLE"] = "1"

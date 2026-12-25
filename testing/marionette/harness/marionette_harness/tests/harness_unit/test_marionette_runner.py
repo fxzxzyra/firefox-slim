@@ -11,7 +11,7 @@ import pytest
 
 from unittest.mock import Mock, patch, mock_open, sentinel, DEFAULT
 
-from marionette_harness.runtests import MarionetteTestRunner
+from marionette_harness.runtests import MarionetteArguments, MarionetteTestRunner
 
 
 @pytest.fixture
@@ -605,6 +605,64 @@ def test_browser_process_environment(
     assert "MOZ_MARIONETTE_REQUIRED_PREFS" in env
     if explicit:
         assert requested == {"MARIONETTE_ENV_SENTINEL": "child"}
+
+
+@pytest.mark.parametrize("caller_owned", [False, True])
+def test_user_data_survives_profile_restarts(
+    mach_parsed_kwargs, tmp_path, caller_owned
+):
+    import gc
+    from pathlib import Path
+    from unittest.mock import create_autospec
+
+    from marionette_driver.geckoinstance import GeckoInstance
+    from mozprocess import ProcessHandler
+    from mozrunner.base import GeckoRuntimeRunner
+
+    process = create_autospec(ProcessHandler)
+    process.return_value.pid = 42
+    process.return_value.poll.return_value = 0
+    root = tmp_path / "caller-data" if caller_owned else None
+    args = MarionetteArguments().parse_args(
+        ["--user-data-dir", str(root)] if caller_owned else []
+    )
+    mach_parsed_kwargs["user_data_dir"] = args.user_data_dir
+    runner = MarionetteTestRunner(**mach_parsed_kwargs)
+    options = runner._build_kwargs()
+    instance = GeckoInstance(
+        bin="unused-firefox",
+        workspace=str(tmp_path),
+        gecko_log=str(tmp_path / "gecko.log"),
+        user_data_dir=options.get("user_data_dir"),
+    )
+    instance.runner_class = lambda **args: GeckoRuntimeRunner(
+        process_class=process, **args
+    )
+    try:
+        instance.start()
+        environment = instance.runner.env
+        data = Path(environment["XDG_DATA_HOME"])
+        config = Path(environment["XDG_CONFIG_HOME"])
+        cache = Path(environment["XDG_CACHE_HOME"])
+        marker = data / "saved-state"
+        marker.touch()
+        first_profile = instance.profile.profile
+        instance.restart(clean=False)
+        assert instance.profile.profile == first_profile
+        assert marker.is_file()
+        instance.restart(clean=True)
+        assert instance.profile.profile != first_profile
+        assert marker.is_file()
+        assert instance.runner.env["XDG_CONFIG_HOME"] == str(config)
+        assert instance.runner.env["XDG_CACHE_HOME"] == str(cache)
+    finally:
+        instance.close(clean=True)
+    assert marker.is_file()
+    del instance
+    gc.collect()
+    assert marker.exists() == caller_owned
+    assert config.exists() == caller_owned
+    assert cache.exists() == caller_owned
 
 
 if __name__ == "__main__":

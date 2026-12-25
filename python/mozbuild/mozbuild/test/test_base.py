@@ -484,37 +484,48 @@ class TestMozbuildObject(unittest.TestCase):
                     os.path.join(objdir, "dist/package/firefox/app/lib/firefox"),
                 ),
             ):
-                with self.subTest(packaged=packaged):
-                    os.makedirs(os.path.dirname(binary), exist_ok=True)
-                    with open(binary, "w"):
-                        pass
-                    with (
-                        mock.patch.dict(
-                            os.environ,
-                            {"PATH": os.environ.get("PATH", os.defpath), "LD_LIBRARY_PATH": "/extra/lib"},
-                            clear=True,
-                        ),
-                        mock.patch.object(base, "run_process", return_value=0) as run,
-                    ):
-                        result = _run_desktop(
-                            base, params=[], packaged=packaged, app=None,
-                            background=False, noprofile=True, appdata=False,
-                            default_appdata=False, disable_e10s=False,
-                            enable_crash_reporter=True, disable_fission=False,
-                            setpref=[], temp_profile=False, macos_open=False,
-                            debug=False, debugger=None, debugger_args=None,
-                            dmd=False, mode=None, stacks=None, show_dump_stats=False,
-                        )
-                    self.assertEqual(result, 0)
-                    self.assertEqual(run.call_args.kwargs["args"][0], binary)
-                    environment = run.call_args.kwargs["append_env"]
-                    self.assertEqual(environment["LD_LIBRARY_PATH"], runtime + ":/extra/lib")
-                    if packaged:
-                        self.assertNotIn("MOZ_DEVELOPER_OBJ_DIR", environment)
-                        self.assertNotIn("MOZ_DEVELOPER_REPO_DIR", environment)
-                    else:
-                        self.assertEqual(environment["MOZ_DEVELOPER_OBJ_DIR"], objdir)
-                        self.assertEqual(environment["MOZ_DEVELOPER_REPO_DIR"], base.topsrcdir)
+                for appdata in (False, None, os.path.join(objdir, "user-data")):
+                    with self.subTest(packaged=packaged, appdata=appdata):
+                        os.makedirs(os.path.dirname(binary), exist_ok=True)
+                        with open(binary, "w"):
+                            pass
+                        with (
+                            mock.patch.dict(
+                                os.environ,
+                                {"PATH": os.environ.get("PATH", os.defpath), "LD_LIBRARY_PATH": "/extra/lib"},
+                                clear=True,
+                            ),
+                            mock.patch.object(base, "run_process", return_value=0) as run,
+                        ):
+                            result = _run_desktop(
+                                base, params=[], packaged=packaged, app=None,
+                                background=False, noprofile=True, appdata=appdata,
+                                default_appdata=False, disable_e10s=False,
+                                enable_crash_reporter=True, disable_fission=False,
+                                setpref=[], temp_profile=False, macos_open=False,
+                                debug=False, debugger=None, debugger_args=None,
+                                dmd=False, mode=None, stacks=None, show_dump_stats=False,
+                            )
+                        self.assertEqual(result, 0)
+                        self.assertEqual(run.call_args.kwargs["args"][0], binary)
+                        environment = run.call_args.kwargs["append_env"]
+                        self.assertEqual(environment["LD_LIBRARY_PATH"], runtime + ":/extra/lib")
+                        if packaged:
+                            self.assertNotIn("MOZ_DEVELOPER_OBJ_DIR", environment)
+                            self.assertNotIn("MOZ_DEVELOPER_REPO_DIR", environment)
+                        else:
+                            self.assertEqual(environment["MOZ_DEVELOPER_OBJ_DIR"], objdir)
+                            self.assertEqual(environment["MOZ_DEVELOPER_REPO_DIR"], base.topsrcdir)
+                        keys = ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME")
+                        if appdata is False:
+                            for key in keys:
+                                self.assertNotIn(key, environment)
+                        else:
+                            directory = appdata or os.path.join(objdir, "tmp")
+                            self.assertEqual(len({environment[key] for key in keys}), 3)
+                            for key in keys:
+                                self.assertTrue(environment[key].startswith(directory + os.sep))
+                                self.assertTrue(os.path.isdir(environment[key]))
 
     def test_notify(self):
         base = self.get_base(topobjdir=topobjdir)

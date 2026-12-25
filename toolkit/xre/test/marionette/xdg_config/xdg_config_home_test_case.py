@@ -20,7 +20,7 @@ class XdgConfigHomeTestCase(MarionetteTestCase):
         self.tmphome = os.path.join(self.tmproot, "DEFAULT")
         self.homedir = self.get_home_root()
 
-        self._env = os.environ.copy()
+        self._env = self._marionette_weakref().instance.runner.env.copy()
         for key in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "FLATPAK_ID"):
             self._env.pop(key, None)
         self._env.update({"HOME": self.homedir, "MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1"})
