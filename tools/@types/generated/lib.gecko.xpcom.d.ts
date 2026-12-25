@@ -7322,9 +7322,7 @@ interface nsIDOMXULSelectControlItemElement extends nsISupports {
 /** <!-- binding_to(idl, interface_name, XPIDL_mozIDownloadPlatform) --> */
 interface mozIDownloadPlatform extends nsISupports {
   /** <!-- binding_to(idl, method, XPIDL_mozIDownloadPlatform_downloadDone) --> */
-  downloadDone(aSource: nsIURI, aReferrer: nsIURI, aTarget: nsIFile, aContentType: string, aIsPrivate: boolean): Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_mozIDownloadPlatform_maybeWriteDownloadOriginInformation) --> */
-  maybeWriteDownloadOriginInformation(aTargetFile: nsIFile, aSourceUrl: nsIURI, aReferrerInfo: nsIReferrerInfo, aIsPrivate: boolean): Promise<any>;
+  downloadDone(aSource: nsIURI, aTarget: nsIFile, aIsPrivate: boolean): void;
 }
 
 // https://searchfox.org/firefox-main/source/editor/nsIDocumentStateListener.idl

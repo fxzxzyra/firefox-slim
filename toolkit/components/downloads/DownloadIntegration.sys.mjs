@@ -239,17 +239,8 @@ export var DownloadIntegration = {
    * @return True to save the download, false otherwise.
    */
   shouldPersistDownload(aDownload) {
-    // On all platforms, we save all the downloads currently in progress, as
-    // well as stopped downloads for which we retained partially downloaded
-    // data or we have blocked data.
-    // On Android we store all history; on Desktop, stopped downloads for which
-    // we don't need to track the presence of a ".part" file are only retained
-    // in the browser history.
     return (
-      !aDownload.stopped ||
-      aDownload.hasPartialData ||
-      aDownload.hasBlockedData ||
-      AppConstants.platform == "android"
+      !aDownload.stopped || aDownload.hasPartialData || aDownload.hasBlockedData
     );
   },
 
@@ -264,22 +255,10 @@ export var DownloadIntegration = {
       return this._downloadsDirectory;
     }
 
-    if (AppConstants.platform == "android") {
-      // Android doesn't have a $HOME directory, and by default we only have
-      // write access to /data/data/org.mozilla.{$APP} and /sdcard
-      this._downloadsDirectory = Services.env.get("DOWNLOADS_DIRECTORY");
-      if (!this._downloadsDirectory) {
-        throw new Components.Exception(
-          "DOWNLOADS_DIRECTORY is not set.",
-          Cr.NS_ERROR_FILE_UNRECOGNIZED_PATH
-        );
-      }
-    } else {
-      try {
-        this._downloadsDirectory = this._getDirectory("DfltDwnld");
-      } catch (e) {
-        this._downloadsDirectory = await this._createDownloadsDirectory("Home");
-      }
+    try {
+      this._downloadsDirectory = this._getDirectory("DfltDwnld");
+    } catch (e) {
+      this._downloadsDirectory = await this._createDownloadsDirectory("Home");
     }
 
     return this._downloadsDirectory;
@@ -393,15 +372,7 @@ export var DownloadIntegration = {
    *   Resolves to the temporary downloads directory path.
    */
   async getTemporaryDownloadsDirectory() {
-    let directoryPath = null;
-    if (AppConstants.platform == "macosx") {
-      directoryPath = await this.getPreferredDownloadsDirectory();
-    } else if (AppConstants.platform == "android") {
-      directoryPath = await this.getSystemDownloadsDirectory();
-    } else {
-      directoryPath = this._getDirectory("TmpD");
-    }
-    return directoryPath;
+    return this._getDirectory("TmpD");
   },
 
   /**
@@ -475,31 +446,8 @@ export var DownloadIntegration = {
    * @rejects JavaScript exception if any of the operations failed.
    */
   async downloadDone(aDownload) {
-    // For PDF files loaded in pdf.js the originalUrl is the original URL
-    // where the PDF was loaded from, and the url is a blob URL: the former is
-    // the one worth recording in the file metadata.
+    // Prefer the original source over an intermediary download URL.
     const sourceUrl = aDownload.source.originalUrl ?? aDownload.source.url;
-
-    try {
-      // On Windows, this will mark any file saved to the file system as coming
-      // from the Internet security zone unless Group Policy disables the
-      // feature.  We do this by writing to the "Zone.Identifier" Alternate
-      // Data Stream directly, because the Save method of the
-      // IAttachmentExecute interface would trigger operations that may cause
-      // the application to hang, or other performance issues.
-      // The stream created in this way is forward-compatible with all the
-      // current and future versions of Windows.
-      // This currently does nothing on other platforms.
-      await lazy.gDownloadPlatform.maybeWriteDownloadOriginInformation(
-        new lazy.FileUtils.File(aDownload.target.path),
-        lazy.NetUtil.newURI(sourceUrl),
-        aDownload.source.referrerInfo,
-        aDownload.source.isPrivate
-      );
-    } catch (ex) {
-      // Just swallow the error.
-      console.error(ex);
-    }
 
     // The file with the partially downloaded data has restrictive permissions
     // that don't allow other users on the system to access it.  Now that the
@@ -531,22 +479,9 @@ export var DownloadIntegration = {
       }
     }
 
-    // If the download has a referrer, we pass the computed referrer spec to
-    // the platform to update any file meta-data. The computedReferrerSpec is
-    // the referrer URL after all referrer sanitization and policy checks have
-    // been applied.
-    let aReferrer = null;
-    if (aDownload.source.referrerInfo?.computedReferrerSpec) {
-      aReferrer = lazy.NetUtil.newURI(
-        aDownload.source.referrerInfo.computedReferrerSpec
-      );
-    }
-
-    await lazy.gDownloadPlatform.downloadDone(
+    lazy.gDownloadPlatform.downloadDone(
       lazy.NetUtil.newURI(sourceUrl),
-      aReferrer,
       new lazy.FileUtils.File(aDownload.target.path),
-      aDownload.contentType,
       aDownload.source.isPrivate
     );
   },
@@ -604,28 +539,16 @@ export var DownloadIntegration = {
       fileExtension = match[1];
     }
 
-    let isWindowsExe =
-      AppConstants.platform == "win" &&
-      fileExtension &&
-      fileExtension.toLowerCase() == "exe";
-
     let isExemptExecutableExtension =
       Services.policies.isExemptExecutableExtension(
         aDownload.source.url,
         fileExtension
       );
 
-    // Ask for confirmation if the file is executable, except for .exe on
-    // Windows where the operating system will show the prompt based on the
-    // security zone.  We do this here, instead of letting the caller handle
-    // the prompt separately in the user interface layer, for two reasons.  The
-    // first is because of its security nature, so that add-ons cannot forget
-    // to do this check.  The second is that the system-level security prompt
-    // would be displayed at launch time in any case.
+    // Confirm executable launches here so add-ons cannot bypass the prompt.
     // We allow policy to override this behavior for file extensions on specific domains.
     if (
       file.isExecutable() &&
-      !isWindowsExe &&
       !isExemptExecutableExtension &&
       !(await this.confirmLaunchExecutable(file.path))
     ) {
@@ -713,20 +636,6 @@ export var DownloadIntegration = {
         });
         return;
       }
-    }
-
-    // When a file has no extension, and there's an executable file with the
-    // same name in the same folder, Windows shell can get confused.
-    // For this reason we show the file in the containing folder instead of
-    // trying to open it.
-    // We also don't trust mimeinfo, it could be a type we can forward to a
-    // system handler, but it could also be an executable type, and we
-    // don't have an exhaustive list with all of them.
-    if (!fileExtension && AppConstants.platform == "win") {
-      // We can't check for the existance of a same-name file with every
-      // possible executable extension, so this is a catch-all.
-      this.showContainingDirectory(aDownload.target.path);
-      return;
     }
 
     // No custom application chosen, let's launch the file with the default

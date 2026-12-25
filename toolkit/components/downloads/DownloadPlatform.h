@@ -20,9 +20,6 @@ class DownloadPlatform : public mozIDownloadPlatform {
   static DownloadPlatform* gDownloadPlatformService;
 
   static DownloadPlatform* GetDownloadPlatform();
-
- private:
-  static bool IsURLPossiblyFromWeb(nsIURI* aURI);
 };
 
 #endif

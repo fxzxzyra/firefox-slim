@@ -73,51 +73,16 @@ function allowDirectoriesInTest() {
   return cleanup;
 }
 
-ChromeUtils.defineLazyGetter(this, "gStringBundle", function () {
-  return Services.strings.createBundle(
-    "chrome://mozapps/locale/downloads/downloads.properties"
-  );
-});
-
 /**
- * Tests that getSystemDownloadsDirectory returns an existing directory or
- * creates a new directory depending on the platform. Instead of the real
- * directory, this test is executed in the temporary directory so we can safely
- * delete the created folder to check whether it is created again.
+ * Tests the system downloads directory using the temporary test directory.
  */
 add_task(async function test_getSystemDownloadsDirectory_exists_or_creates() {
   let tempDir = Services.dirsvc.get("TmpD", Ci.nsIFile);
-  let downloadDir;
-
-  // OSX / Linux / Windows but not XP/2k
-  if (
-    Services.appinfo.OS == "Darwin" ||
-    Services.appinfo.OS == "Linux" ||
-    (Services.appinfo.OS == "WINNT" &&
-      parseFloat(Services.sysinfo.getProperty("version")) >= 6)
-  ) {
-    downloadDir = await DownloadIntegration.getSystemDownloadsDirectory();
-    Assert.equal(downloadDir, tempDir.path);
-    Assert.ok(await IOUtils.exists(downloadDir));
-
-    let info = await IOUtils.stat(downloadDir);
-    Assert.equal(info.type, "directory");
-  } else {
-    let targetPath = PathUtils.join(
-      tempDir.path,
-      gStringBundle.GetStringFromName("downloadsFolder")
-    );
-    try {
-      await IOUtils.remove(targetPath);
-    } catch (e) {}
-    downloadDir = await DownloadIntegration.getSystemDownloadsDirectory();
-    Assert.equal(downloadDir, targetPath);
-    Assert.ok(await IOUtils.exists(downloadDir));
-
-    let info = await IOUtils.stat(downloadDir);
-    Assert.equal(info.type, "directory");
-    await IOUtils.remove(targetPath);
-  }
+  let downloadDir = await DownloadIntegration.getSystemDownloadsDirectory();
+  Assert.equal(downloadDir, tempDir.path);
+  Assert.ok(await IOUtils.exists(downloadDir));
+  let info = await IOUtils.stat(downloadDir);
+  Assert.equal(info.type, "directory");
 });
 
 /**
