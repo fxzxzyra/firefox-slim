@@ -84,8 +84,6 @@ results.
 In-tree examples:
 
 - [intl/benchmarks/test/xpcshell/](https://searchfox.org/mozilla-central/source/intl/benchmarks/test/xpcshell)
-- [netwerk/test/unit/test_trr_bench.js](https://searchfox.org/mozilla-central/source/netwerk/test/unit/test_trr_bench.js)
-  ([bug 2009372](https://bugzilla.mozilla.org/show_bug.cgi?id=2009372))
 
 **Test file** ([intl/benchmarks/test/xpcshell/perftest_dateTimeFormat.js](https://searchfox.org/mozilla-central/source/intl/benchmarks/test/xpcshell/perftest_dateTimeFormat.js)):
 

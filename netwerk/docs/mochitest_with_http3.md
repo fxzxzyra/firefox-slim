@@ -25,7 +25,7 @@ graph LR
     B -->|Request| C["Back-end Server (127.0.0.1:8888)<br/>Handles *.sjs, *.html, *.jpg, ..."]
     C -->|Response| B
     B -->|Response| A
-    A -->|DNS lookup| D[DoH Server]
+    A -->|DNS lookup| D[Native DNS test overrides]
     D -->|DNS response| A
 ```
 
@@ -37,12 +37,17 @@ This is the same as the existing httpd.js.
 
 Our reverse proxy, positioned in front of the back-end server, intercepts Firefox requests. Acting as the gateway for Firefox's HTTP/2 or HTTP/3 connections, the reverse proxy accepts these requests and translates them into HTTP/1.1 format before forwarding to the back-end server. Upon receiving a response from the back-end server, the reverse proxy subsequently relays this response back to Firefox.
 
-### DoH Server
+### Native DNS test overrides
 
-In order to route HTTP requests to the reverse proxy server, we’ll need a DoH server to be configured. The DoH server should return 127.0.0.1 for every A/AAAA DNS lookup.
-Moreover, the DoH server will also return an HTTPS RR for two reasons below:
-With the port information provided in the HTTPS RR, we can map all different port numbers in server-locations.txt to the port number that is used by the reverse proxy.
-With the “alpn” defined in the HTTPS RR, Firefox will automatically perform HTTPS upgrade and establish HTTP/2 or HTTP/3 connection to the reverse proxy server.
+The harness creates local HTTPS resource records for the hosts in
+`server-locations.txt` and loads them through the native DNS test override
+service. These records direct requests to the reverse proxy using the selected
+server port, the `h2` or `h3` ALPN, and a `127.0.0.1` address hint. No separate DNS
+server is needed.
+
+The HTTPS records enable HTTPS upgrades and route the different origin ports to
+the selected reverse proxy port. The harness disables the normal Mochitest PAC
+proxy for these runs so requests reach the HTTP/2 or HTTP/3 server directly.
 
 ### How to run test with HTTP/2 or HTTP/3 locally
 

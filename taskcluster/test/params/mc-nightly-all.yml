@@ -369,8 +369,6 @@ existing_tasks:
   packages-ub24-python-zstandard: YpJYHnMLRb6Ddwgs9BE8Rw
   perftest-linux-browsertime-sample-linux1804-64-shippable/opt: dmk_oQS2R9Wo7pj0oMvJpg
   perftest-linux-browsertime-sample-linux2404-64-shippable/opt: ExMcChd-RiSV3QX5OQ3m0g
-  perftest-linux-busy-trr-linux1804-64-shippable/opt: TDz4L6SrQh6i0Uw0wDOz0w
-  perftest-linux-busy-trr-linux2404-64-shippable/opt: fHED1v-OTou_SIoHui7Cvg
   perftest-linux-ml-llama-summarizer-perf-linux1804-64-shippable/opt: JoT6VHHfT--Cviedfe7gjg
   perftest-linux-ml-multi-perf-linux1804-64-shippable/opt: RB7C3bHqQdGcOMbbo8i6nA
   perftest-linux-ml-perf-autofill-linux1804-64-shippable/opt: XscUiKgpT1CsAy254RuXZw
