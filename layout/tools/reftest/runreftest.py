@@ -36,7 +36,11 @@ import mozprofile
 import mozrunner
 from manifestparser import TestManifest
 from manifestparser import filters as mpf
-from mozrunner.utils import get_stack_fixer_function, test_environment
+from mozrunner.utils import (
+    get_application_directories,
+    get_stack_fixer_function,
+    test_environment,
+)
 from mozscreenshot import dump_screen, printstatus
 
 try:
@@ -1175,7 +1179,10 @@ def run_test_harness(parser, options):
         )
 
     if options.xrePath is None:
-        options.xrePath = os.path.dirname(options.app)
+        try:
+            options.xrePath = get_application_directories(options.app).runtime
+        except ValueError as error:
+            parser.error(str(error))
 
     if options.verify:
         result = reftest.verifyTests(options.tests, options)

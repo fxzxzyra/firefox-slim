@@ -39,7 +39,7 @@ def run_xpcshell(context, **kwargs):
     import runxpcshelltests
 
     xpcshell = runxpcshelltests.XPCShellTests(log=log)
-    return xpcshell.runTests(**vars(args))
+    return xpcshell.runTests(vars(args))
 
 
 @Command(

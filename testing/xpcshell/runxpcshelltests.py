@@ -100,7 +100,7 @@ from manifestparser.util import normsep, split_manifest_list
 from mozlog import commandline
 from mozprofile import Profile
 from mozprofile.cli import parse_key_value, parse_preferences
-from mozrunner.utils import get_stack_fixer_function
+from mozrunner.utils import get_application_directories, get_stack_fixer_function
 from moztest.assertions import AssertionFailureParser
 from moztest.ubsan import UBSanErrorParser
 
@@ -757,9 +757,6 @@ class XPCShellTestThread(Thread):
         """
         # - NOTE: if you rename/add any of the constants set here, update
         #   do_load_child_test_harness() in head.js
-        if not self.appPath:
-            self.appPath = self.xrePath
-
         if self.app_binary:
             xpcsCmd = [
                 self.app_binary,
@@ -770,11 +767,10 @@ class XPCShellTestThread(Thread):
                 self.xpcshell,
             ]
 
+        xpcsCmd += ["-g", self.xrePath]
+        if self.appPath:
+            xpcsCmd += ["-a", self.appPath]
         xpcsCmd += [
-            "-g",
-            self.xrePath,
-            "-a",
-            self.appPath,
             "-m",
             "-e",
             'const _HEAD_JS_PATH = "%s";' % self.headJSPath,
@@ -1577,21 +1573,14 @@ class XPCShellTests:
             self.app_binary = os.path.abspath(self.app_binary)
 
         if self.xrePath is None:
-            binary_path = self.app_binary or self.xpcshell
-            self.xrePath = os.path.dirname(binary_path)
-            if mozinfo.isMac:
-                # Check if we're run from an OSX app bundle and override
-                # self.xrePath if we are.
-                appBundlePath = os.path.join(
-                    os.path.dirname(os.path.dirname(self.xpcshell)), "Resources"
-                )
-                if os.path.exists(os.path.join(appBundlePath, "application.ini")):
-                    self.xrePath = appBundlePath
+            if self.app_binary:
+                self.xrePath = get_application_directories(
+                    self.app_binary, self.mozInfo
+                ).runtime
+            else:
+                self.xrePath = os.path.dirname(self.xpcshell)
         else:
             self.xrePath = os.path.abspath(self.xrePath)
-
-        if self.mozInfo is None:
-            self.mozInfo = os.path.join(self.testharnessdir, "mozinfo.json")
 
     def buildPrefsFile(self, extraPrefs):
         # Create the prefs.js file
@@ -1908,27 +1897,6 @@ class XPCShellTests:
         self.todoCount += test.todoCount
 
     def updateMozinfo(self, prefs, options):
-        # Handle filenames in mozInfo
-        if not isinstance(self.mozInfo, dict):
-            mozInfoFile = self.mozInfo
-            if not os.path.isfile(mozInfoFile):
-                self.log.error(
-                    "Error: couldn't find mozinfo.json at '%s'. Perhaps you "
-                    "need to use --build-info-json?" % mozInfoFile
-                )
-                return False
-            self.mozInfo = json.load(open(mozInfoFile))
-
-        # mozinfo.info is used as kwargs.  Some builds are done with
-        # an older Python that can't handle Unicode keys in kwargs.
-        # All of the keys in question should be ASCII.
-        fixedInfo = {}
-        for k, v in self.mozInfo.items():
-            if isinstance(k, bytes):
-                k = k.decode("utf-8")
-            fixedInfo[k] = v
-        self.mozInfo = fixedInfo
-
         self.mozInfo["fission"] = prefs.get("fission.autostart", True)
         self.mozInfo["sessionHistoryInParent"] = True
 
@@ -1960,7 +1928,6 @@ class XPCShellTests:
         self.mozInfo["isolated_process"] = options.get("isolated_process", False)
 
         mozinfo.update(self.mozInfo)
-        return True
 
     @property
     def conditioned_profile_copy(self):
@@ -2164,16 +2131,15 @@ class XPCShellTests:
         # Number of times to repeat test(s) in --verify mode
         VERIFY_REPEAT = 10
 
-        # Try to guess modules directory.
-        # This somewhat grotesque hack allows the buildbot machines to find the
-        # modules directory without having to configure the buildbot hosts. This
-        # code path should never be executed in local runs because the build system
-        # should always set this argument.
-        if not options.get("testingModulesDir"):
-            possible = os.path.join(here, os.path.pardir, "modules")
+        self.testCount = 0
+        self.passCount = 0
+        self.failCount = 0
+        self.todoCount = 0
 
-            if os.path.isdir(possible):
-                testingModulesDir = possible
+        testingModulesDir = options.get("testingModulesDir")
+        if not testingModulesDir:
+            self.log.error("--testing-modules-dir is required")
+            return False
 
         if options.get("rerun_failures"):
             if os.path.exists(options.get("failure_manifest")):
@@ -2186,17 +2152,9 @@ class XPCShellTests:
                 self.log.error("No failures were found to re-run.")
                 sys.exit(1)
 
-        if options.get("testingModulesDir"):
-            # The resource loader expects native paths. Depending on how we were
-            # invoked, a UNIX style path may sneak in on Windows. We try to
-            # normalize that.
-            testingModulesDir = os.path.normpath(options["testingModulesDir"])
-
-            if not os.path.isabs(testingModulesDir):
-                testingModulesDir = os.path.abspath(testingModulesDir)
-
-            if not testingModulesDir.endswith(os.path.sep):
-                testingModulesDir += os.path.sep
+        testingModulesDir = os.path.abspath(testingModulesDir)
+        if not testingModulesDir.endswith(os.path.sep):
+            testingModulesDir += os.path.sep
 
         self.debuggerInfo = None
 
@@ -2258,18 +2216,28 @@ class XPCShellTests:
             self.app_binary = options.get("msix_app_binary")
             self.xpcshell = None
 
-        self.testCount = 0
-        self.passCount = 0
-        self.failCount = 0
-        self.todoCount = 0
-
         if self.conditionedProfile:
             self.conditioned_profile_dir = self.downloadConditionedProfile(
                 "full", self.appPath
             )
             options["self_test"] = False
 
-        self.setAbsPath()
+        if self.mozInfo is None:
+            self.mozInfo = os.path.join(SCRIPT_DIR, "mozinfo.json")
+        if not isinstance(self.mozInfo, dict):
+            if not os.path.isfile(self.mozInfo):
+                self.log.error(
+                    "Error: couldn't find mozinfo.json at '%s'. Perhaps you "
+                    "need to use --build-info-json?" % self.mozInfo
+                )
+                return False
+            with open(self.mozInfo) as source:
+                self.mozInfo = json.load(source)
+        try:
+            self.setAbsPath()
+        except ValueError as error:
+            self.log.error(str(error))
+            return False
 
         eprefs = options.get("extraPrefs") or []
         # enable fission by default
@@ -2284,8 +2252,7 @@ class XPCShellTests:
 
         self.event = Event()
 
-        if not self.updateMozinfo(prefs, options):
-            return False
+        self.updateMozinfo(prefs, options)
 
         self.log.info(
             "These variables are available in the mozinfo environment and "

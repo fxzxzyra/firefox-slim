@@ -10,6 +10,7 @@ const { Subprocess } = ChromeUtils.importESModule(
 
 add_task(async function test_standalone_xpcshell_paths() {
   const command = Services.dirsvc.get("XREExeF", Ci.nsIFile).path;
+  const embedded = Services.appinfo instanceof Ci.nsIXULAppInfo;
   const runtime = Services.dirsvc.get("GreBinD", Ci.nsIFile).path;
   const resources = Services.dirsvc.get("XREAppResources", Ci.nsIFile).path;
   const chrome = Services.dirsvc.get("AChrom", Ci.nsIFile).path;
@@ -22,6 +23,38 @@ add_task(async function test_standalone_xpcshell_paths() {
   );
   registerCleanupFunction(() =>
     IOUtils.remove(appDirectory, { recursive: true })
+  );
+
+  const developerObject = PathUtils.join(do_get_tempdir().path, "startup-obj");
+  const developerResources = PathUtils.join(developerObject, "dist", "bin");
+  await IOUtils.makeDirectory(developerResources, { createAncestors: true });
+  registerCleanupFunction(() =>
+    IOUtils.remove(developerObject, { recursive: true })
+  );
+  const resourceEntries = (await IOUtils.getChildren(resources)).filter(
+    entry => PathUtils.filename(entry) !== "defaults"
+  );
+  if (resourceEntries.length) {
+    const link = await Subprocess.call({
+      command: await Subprocess.pathSearch("ln"),
+      arguments: ["-s", "--", ...resourceEntries, developerResources],
+    });
+    const [linkError, linkResult] = await Promise.all([
+      link.stderr.readString(),
+      link.wait(),
+    ]);
+    Assert.equal(linkResult.exitCode, 0, linkError);
+  }
+  const defaultPreferences = PathUtils.join(
+    developerResources,
+    "defaults",
+    "preferences"
+  );
+  await IOUtils.makeDirectory(defaultPreferences, { createAncestors: true });
+  await IOUtils.writeUTF8(
+    PathUtils.join(defaultPreferences, "startup.js"),
+    'pref("test.xpcshell.defaultAppDirectory", true);',
+    { mode: "create" }
   );
 
   const script = `
@@ -46,10 +79,14 @@ add_task(async function test_standalone_xpcshell_paths() {
     report.crashReporterEnabled = Components.classes[
       "@mozilla.org/xre/app-info;1"
     ].getService(Components.interfaces.nsICrashReporter).crashReporterEnabled;
-    report.applicationPreference = Components.classes[
+    const prefs = Components.classes[
       "@mozilla.org/preferences-service;1"
-    ].getService(Components.interfaces.nsIPrefBranch).getBoolPref(
+    ].getService(Components.interfaces.nsIPrefBranch);
+    report.applicationPreference = prefs.getBoolPref(
       "test.xpcshell.explicitAppDirectory", false
+    );
+    report.defaultApplicationPreference = prefs.getBoolPref(
+      "test.xpcshell.defaultAppDirectory", false
     );
     print("XPCSHELL_PATHS=" + JSON.stringify(report));
   `;
@@ -62,20 +99,44 @@ add_task(async function test_standalone_xpcshell_paths() {
   }
   cases.push({ enabled: true, explicitGRE: true, explicitApp: true });
 
-  for (const { enabled, explicitGRE, explicitApp } of cases) {
+  for (const explicitApp of [false, true]) {
+    cases.push({
+      enabled: false,
+      explicitGRE: true,
+      explicitApp,
+      developerDirectory: true,
+    });
+  }
+
+  for (const {
+    enabled,
+    explicitGRE,
+    explicitApp,
+    developerDirectory = false,
+  } of cases) {
     const args = explicitGRE ? ["-g", runtime] : [];
     if (explicitApp) {
       args.push("-a", appDirectory);
     }
+    if (embedded) {
+      args.unshift("--xpcshell");
+    }
+    const environment = {
+      ...Subprocess.getEnvironment(),
+      MOZ_CRASHREPORTER: enabled ? "1" : "",
+      MOZ_CRASHREPORTER_NO_REPORT: "1",
+    };
+    if (developerDirectory) {
+      environment.MOZ_DEVELOPER_OBJ_DIR = developerObject;
+    }
+    const selectedResources = developerDirectory
+      ? developerResources
+      : resources;
     const child = await Subprocess.call({
       command,
       arguments: [...args, "-e", script],
       workdir: do_get_tempdir().path,
-      environment: {
-        ...Subprocess.getEnvironment(),
-        MOZ_CRASHREPORTER: enabled ? "1" : "",
-        MOZ_CRASHREPORTER_NO_REPORT: "1",
-      },
+      environment,
     });
     const [stdout, stderr, result] = await Promise.all([
       child.stdout.readString(),
@@ -92,9 +153,20 @@ add_task(async function test_standalone_xpcshell_paths() {
     Assert.equal(report.GreD, runtime);
     Assert.equal(report.GreBinD, runtime);
     Assert.equal(report.XREAddonAppDir, runtime);
-    Assert.equal(report.XREAppResources, resources);
-    Assert.equal(report.PrfDef, PathUtils.join(resources, "defaults", "pref"));
-    Assert.deepEqual(report.chrome, [chrome]);
+    Assert.equal(report.XREAppResources, selectedResources);
+    Assert.equal(
+      report.PrfDef,
+      PathUtils.join(selectedResources, "defaults", "pref")
+    );
+    Assert.deepEqual(report.chrome, [
+      developerDirectory
+        ? PathUtils.join(selectedResources, "browser", "chrome")
+        : chrome,
+    ]);
     Assert.equal(report.applicationPreference, explicitApp);
+    Assert.equal(
+      report.defaultApplicationPreference,
+      developerDirectory && !explicitApp
+    );
   }
 });

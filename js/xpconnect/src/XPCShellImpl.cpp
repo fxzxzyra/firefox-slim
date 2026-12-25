@@ -954,6 +954,7 @@ int XRE_XPCShellMain(int argc, char** argv, char** envp,
       printf("Couldn't get application directory.\n");
       return 1;
     }
+    dirprovider.SetAppDir(appDir);
 
     dirprovider.SetAppFile(appFile);
 

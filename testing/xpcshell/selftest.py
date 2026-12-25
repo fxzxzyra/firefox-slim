@@ -16,12 +16,13 @@ import re
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 
 import mozfile
 import mozinfo
 import six
 from mozlog import structured
-from runxpcshelltests import XPCShellTests
+from runxpcshelltests import XPCShellTestThread, XPCShellTests
 
 TEST_PASS_STRING = "TEST-PASS"
 TEST_FAIL_STRING = "TEST-UNEXPECTED-FAIL"
@@ -529,6 +530,63 @@ class XPCShellTestsTests(unittest.TestCase):
     def tearDown(self):
         mozfile.remove(self.tempdir)
         self.x.shutdownNode()
+
+    def testMissingTestingModulesDirectory(self):
+        self.assertFalse(self.x.runTests({"testingModulesDir": None}))
+        self.assertEqual(self.x.testCount, 0)
+        self.assertEqual(self.x.failCount, 0)
+
+    def testApplicationBinaryRuntimeDirectory(self):
+        objdir = os.path.join(self.tempdir, "obj")
+        installed = os.path.join(self.tempdir, "usr", "bin", "firefox")
+        source = os.path.join(objdir, "dist", "bin", "firefox")
+        runtime = os.path.join(self.tempdir, "usr", "lib64", "firefox")
+        explicit = os.path.join(self.tempdir, "chosen-runtime")
+        info = {
+            "topobjdir": objdir,
+            "app_libdir_from_bindir": "../lib64/firefox",
+            "app_datadir_from_libdir": "../../share/firefox",
+        }
+        for binary, supplied, expected in (
+            (installed, None, runtime),
+            (source, None, os.path.dirname(source)),
+            (installed, explicit, explicit),
+        ):
+            with self.subTest(binary=binary, supplied=supplied):
+                self.x.app_binary = binary
+                self.x.xpcshell = None
+                self.x.xrePath = supplied
+                self.x.mozInfo = info
+                self.x.setAbsPath()
+                self.assertEqual(self.x.xrePath, expected)
+
+    def testApplicationDirectoryArguments(self):
+        for app_binary in (None, os.path.join(self.tempdir, "firefox")):
+            for app_directory in (None, os.path.join(self.tempdir, "resources")):
+                with self.subTest(binary=app_binary, app_directory=app_directory):
+                    thread = SimpleNamespace(
+                        appPath=app_directory,
+                        app_binary=app_binary,
+                        xpcshell=os.path.join(self.tempdir, "xpcshell"),
+                        xrePath=os.path.join(self.tempdir, "runtime"),
+                        headJSPath=os.path.join(self.tempdir, "head.js"),
+                        mozInfoJSPath=os.path.join(self.tempdir, "mozinfo.json"),
+                        prefsFile=os.path.join(self.tempdir, "prefs.js"),
+                        testingModulesDir=None,
+                        testharnessdir=self.tempdir,
+                        debuggerInfo=None,
+                    )
+                    command = XPCShellTestThread.buildXpcsCmd(thread)
+                    if app_binary:
+                        self.assertEqual(command[:2], [app_binary, "--xpcshell"])
+                    else:
+                        self.assertEqual(command[0], thread.xpcshell)
+                    self.assertEqual(command[command.index("-g") + 1], thread.xrePath)
+                    if app_directory:
+                        self.assertEqual(command[command.index("-a") + 1], app_directory)
+                    else:
+                        self.assertNotIn("-a", command)
+                    self.assertEqual(thread.appPath, app_directory)
 
     def testDeveloperEnvironmentMatchesRuntime(self):
         objdir = os.path.join(self.tempdir, "obj")
