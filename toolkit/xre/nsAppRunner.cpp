@@ -1303,17 +1303,6 @@ nsXULAppInfo::AppendAppNotesToCrashReport(const nsACString& data) {
 }
 
 NS_IMETHODIMP
-nsXULAppInfo::WriteMinidumpForException([[maybe_unused]] void* aExceptionInfo) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
-NS_IMETHODIMP
-nsXULAppInfo::AppendObjCExceptionInfoToAppNotes(
-    [[maybe_unused]] void* aException) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
-NS_IMETHODIMP
 nsXULAppInfo::GetSubmitReports(bool* aEnabled) {
   return CrashReporter::GetSubmitReports(aEnabled);
 }
