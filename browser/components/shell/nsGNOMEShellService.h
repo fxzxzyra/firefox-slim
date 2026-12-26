@@ -30,6 +30,7 @@ class nsGNOMEShellService final : public nsIToolkitShellService,
  private:
   ~nsGNOMEShellService() = default;
 
+  nsresult CheckDefaultBrowser(bool* aIsDefaultBrowser);
   bool KeyMatchesAppName(const char* aKeyValue) const;
   bool CheckHandlerMatchesAppName(const nsACString& handler) const;
   bool IsDefaultForSchemeHelper(const nsACString& aScheme,

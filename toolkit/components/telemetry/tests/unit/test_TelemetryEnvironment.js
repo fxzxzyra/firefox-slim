@@ -328,11 +328,7 @@ add_task(async function test_defaultBrowser_provider() {
   let failure;
   const cid = MockRegistrar.register("@mozilla.org/browser/shell-service;1", {
     QueryInterface: ChromeUtils.generateQI(["nsIShellService"]),
-    isDefaultBrowser() {
-      return result;
-    },
-    isDefaultBrowserAsync(forAllTypes) {
-      Assert.ok(forAllTypes, "Query all browser associations");
+    isDefaultBrowserAsync() {
       if (failure == "throw") {
         throw Components.Exception("Shell query failed", Cr.NS_ERROR_FAILURE);
       }

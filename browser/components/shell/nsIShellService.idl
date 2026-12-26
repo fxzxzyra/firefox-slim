@@ -4,32 +4,14 @@
 
 #include "nsISupports.idl"
 
-[scriptable, uuid(2d1a95e4-5bd8-4eeb-b0a8-c1455fd2a357)]
+[scriptable, uuid(a8be5b5e-241b-4057-8091-1796d2ad7f69)]
 interface nsIShellService : nsISupports
 {
   /**
-   * Determines whether or not Firefox is the "Default Browser."
-   * This is simply whether or not Firefox is registered to handle
-   * http links.
-   *
-   * @param aForAllTypes  true if the check should be made for HTTP and HTML.
-   *                      false if the check should be made for HTTP only.
-   *                      This parameter may be ignored on some platforms.
-   */
-  boolean isDefaultBrowser([optional] in boolean aForAllTypes);
-
-  /**
-   * Asynchronously determines whether or not Firefox is the "Default Browser."
-   *
-   * New callers should prefer this method over isDefaultBrowser(). The
-   * synchronous version may be removed once existing callers have been
-   * migrated to the asynchronous API. See bug 2074009.
-   *
-   * @param aForAllTypes  true if the check should be made for HTTP and HTML.
-   *                      false if the check should be made for HTTP only.
-   *                      This parameter may be ignored on some platforms.
+   * Asynchronously reports whether Firefox handles both HTTP and HTTPS links.
+   * This only queries the current system associations.
    */
   [implicit_jscontext]
-  Promise isDefaultBrowserAsync([optional] in boolean aForAllTypes);
+  Promise isDefaultBrowserAsync();
 
 };

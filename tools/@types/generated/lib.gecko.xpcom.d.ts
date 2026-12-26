@@ -17201,10 +17201,8 @@ interface nsISessionStoreRestoreData extends nsISupports {
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIShellService) --> */
 interface nsIShellService extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIShellService_isDefaultBrowser) --> */
-  isDefaultBrowser(aForAllTypes?: boolean): boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIShellService_isDefaultBrowserAsync) --> */
-  isDefaultBrowserAsync(aForAllTypes?: boolean): Promise<any>;
+  isDefaultBrowserAsync(): Promise<any>;
 }
 
 // https://searchfox.org/firefox-main/source/docshell/shistory/nsIBFCacheEntry.idl

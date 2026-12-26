@@ -49,16 +49,12 @@ ChromeUtils.defineLazyGetter(lazy, "log", () => {
 });
 
 /**
- * Internal functionality to save and restore the docShell.allow* properties.
+ * Browser-facing system queries and desktop entry management for Linux.
  */
 let ShellServiceInternal = {
-  isDefaultBrowser(forAllTypes = false) {
-    return this.shellService?.isDefaultBrowser(forAllTypes) ?? false;
-  },
-
-  async isDefaultBrowserAsync(forAllTypes = false) {
+  async isDefaultBrowserAsync() {
     return this.shellService
-      ? await this.shellService.isDefaultBrowserAsync(forAllTypes)
+      ? await this.shellService.isDefaultBrowserAsync()
       : false;
   },
 

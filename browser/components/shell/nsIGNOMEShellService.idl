@@ -7,7 +7,7 @@
 interface nsIINIParserWriter;
 interface mozIDOMWindowProxy;
 
-[scriptable, uuid(cc47f853-e06a-43a0-a564-84f299d9f246)]
+[scriptable, uuid(4633bd57-1d0e-4dcc-86cd-83bf3af2df69)]
 interface nsIGNOMEShellService : nsIShellService
 {
   /**

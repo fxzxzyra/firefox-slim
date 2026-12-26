@@ -22,6 +22,5 @@ add_task(async function test_shared_shell_service() {
     toolkit.QueryInterface(Ci.nsISupports)
   );
   Assert.equal(typeof toolkit.isDefaultApplication(), "boolean");
-  Assert.equal(typeof shell.isDefaultBrowser(false), "boolean");
-  Assert.equal(typeof (await shell.isDefaultBrowserAsync(true)), "boolean");
+  Assert.equal(typeof (await shell.isDefaultBrowserAsync()), "boolean");
 });

@@ -33,18 +33,7 @@
 
 using namespace mozilla;
 
-struct ProtocolAssociation {
-  const char* name;
-  bool essential;
-};
-
-static const ProtocolAssociation appProtocols[] = {
-    // clang-format off
-  { "http",   true     },
-  { "https",  true     },
-  { "chrome", false }
-    // clang-format on
-};
+static constexpr const char* kBrowserSchemes[] = {"http", "https"};
 
 nsresult nsGNOMEShellService::Init() {
   nsresult rv;
@@ -120,12 +109,10 @@ bool nsGNOMEShellService::CheckHandlerMatchesAppName(
 
 NS_IMETHODIMP nsGNOMEShellService::IsDefaultApplication(
     bool* aIsDefaultBrowser) {
-  return IsDefaultBrowser(false, aIsDefaultBrowser);
+  return CheckDefaultBrowser(aIsDefaultBrowser);
 }
 
-NS_IMETHODIMP
-nsGNOMEShellService::IsDefaultBrowser(bool /*aForAllTypes*/,
-                                      bool* aIsDefaultBrowser) {
+nsresult nsGNOMEShellService::CheckDefaultBrowser(bool* aIsDefaultBrowser) {
   *aIsDefaultBrowser = false;
 
   if (widget::IsRunningUnderSnap()) {
@@ -156,13 +143,8 @@ nsGNOMEShellService::IsDefaultBrowser(bool /*aForAllTypes*/,
 
   nsCOMPtr<nsIGIOService> giovfs = do_GetService(NS_GIOSERVICE_CONTRACTID);
 
-  for (auto appProtocol : appProtocols) {
-    if (!appProtocol.essential) {
-      continue;
-    }
-
-    if (!IsDefaultForSchemeHelper(nsDependentCString(appProtocol.name),
-                                  giovfs)) {
+  for (const char* scheme : kBrowserSchemes) {
+    if (!IsDefaultForSchemeHelper(nsDependentCString(scheme), giovfs)) {
       return NS_OK;
     }
   }
@@ -172,10 +154,8 @@ nsGNOMEShellService::IsDefaultBrowser(bool /*aForAllTypes*/,
   return NS_OK;
 }
 
-NS_IMETHODIMP
-nsGNOMEShellService::IsDefaultBrowserAsync(bool aForAllTypes,
-                                           JSContext* aContext,
-                                           mozilla::dom::Promise** _retval) {
+NS_IMETHODIMP nsGNOMEShellService::IsDefaultBrowserAsync(
+    JSContext* aContext, mozilla::dom::Promise** _retval) {
   mozilla::ErrorResult rv;
   RefPtr<mozilla::dom::Promise> promise =
       mozilla::dom::Promise::Create(xpc::CurrentNativeGlobal(aContext), rv);
@@ -184,7 +164,7 @@ nsGNOMEShellService::IsDefaultBrowserAsync(bool aForAllTypes,
   }
 
   bool isDefaultBrowser;
-  MOZ_TRY(IsDefaultBrowser(aForAllTypes, &isDefaultBrowser));
+  MOZ_TRY(CheckDefaultBrowser(&isDefaultBrowser));
 
   promise->MaybeResolve(isDefaultBrowser);
 

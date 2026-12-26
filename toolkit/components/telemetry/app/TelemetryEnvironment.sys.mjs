@@ -1071,7 +1071,7 @@ EnvironmentCache.prototype = {
       const shellService = Cc[
         "@mozilla.org/browser/shell-service;1"
       ].getService(Ci.nsIShellService);
-      return await shellService.isDefaultBrowserAsync(true);
+      return await shellService.isDefaultBrowserAsync();
     } catch (ex) {
       this._log.error(
         "_isDefaultBrowser - Could not determine if default browser",
