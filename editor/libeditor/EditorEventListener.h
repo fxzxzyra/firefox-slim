@@ -24,11 +24,6 @@ class nsPresContext;
 #  undef KeyPress
 #endif
 
-#ifdef XP_WIN
-// On Windows, we support switching the text direction by pressing Ctrl+Shift
-#  define HANDLE_NATIVE_TEXT_DIRECTION_SWITCH
-#endif
-
 namespace mozilla {
 class PresShell;
 namespace dom {
@@ -69,10 +64,6 @@ class EditorEventListener : public nsIDOMEventListener {
   nsresult InstallToEditor();
   void UninstallFromEditor();
 
-#ifdef HANDLE_NATIVE_TEXT_DIRECTION_SWITCH
-  nsresult KeyDown(const WidgetKeyboardEvent* aKeyboardEvent);
-  MOZ_CAN_RUN_SCRIPT nsresult KeyUp(const WidgetKeyboardEvent* aKeyboardEvent);
-#endif
   MOZ_CAN_RUN_SCRIPT nsresult KeyPress(WidgetKeyboardEvent* aKeyboardEvent);
   MOZ_CAN_RUN_SCRIPT nsresult
   HandleChangeComposition(WidgetCompositionEvent* aCompositionEvent);
@@ -127,11 +118,6 @@ class EditorEventListener : public nsIDOMEventListener {
   bool mCommitText;
   bool mInTransaction;
   bool mMouseDownOrUpConsumedByIME;
-#ifdef HANDLE_NATIVE_TEXT_DIRECTION_SWITCH
-  bool mHaveBidiKeyboards;
-  bool mShouldSwitchTextDirection;
-  bool mSwitchToRTL;
-#endif
 };
 
 }  // namespace mozilla

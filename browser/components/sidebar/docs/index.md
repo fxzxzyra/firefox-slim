@@ -2,21 +2,26 @@
 
 # Sidebar
 
-The new sidebar builds on existing legacy sidebar code treating `browser-sidebar.js` as a `SidebarController`. As part of the new sidebar and vertical tabs project, we've added new components including top-level system module `SidebarManager.sys.mjs` and a per window state manager, `SidebarState.sys.ms`. We've added new UI components that use a combination of moz components and custom lit components. The sidebar team maintains the existing synced tabs and history panels.
+The sidebar hosts extension pages and extension action popups. Firefox View
+provides bookmark, history, tab and download management. Vertical tabs remain a
+separate browser layout capability.
 
-## Introducing a new panel
+`browser-sidebar.js` contains `SidebarController`, which manages panel lifecycles.
+`SidebarManager.sys.mjs` owns global preferences and startup work, while
+`SidebarState.sys.mjs` owns each window's state. The launcher, panel header and
+customization page use Lit components.
 
-Every panel that is registered and enabled in `` browser-sidebar.js` `` and the `toolsNameMap` map will show as an option in the Customize Sidebar menu (which is a sidebar panel that contains settings).
+## Extension panels
 
-The launcher is a container for tools (ie, icons that when clicked open or close the associated panel). Registering a panel - which should be behind a pref until it is ready to be introduced - does not automatically add a new icon to the launcher.
+Extensions register sidebar pages through `sidebarAction`. Extension
+action popups use the same sidebar host while retaining their popup API identity:
+a popup is created when opened and destroyed when closed, and moving focus to the
+webpage leaves it open.
 
-A tool can be added once for all users by adding it to the designated pref branch `sidebar.newTool.migration.` in `profile/firefox.js`. So an example would be `pref("sidebar.newTool.migration.bookmarks", '{}')`. The pref suffix (`bookmarks` in this example) is the `toolID` that should match what you added as the value portion of the relevant entry in the `toolsNameMap` map in `browser-sidebar.js`. It's important to note that if you have a pref governing the visibility of your sidebar panel, it will need to be enabled at the same time in order to be shown in a user's launcher - either via a nimbus rollout or in-tree.
-
-If you only want to add this item if the pref governing visibility is true, you can pass the pref you want to observe, e.g. `pref("sidebar.newTool.migration.reviewchecker", '{ "visibilityPref": "browser.shopping.experience2023.integratedSidebar"}')` where `browser.shopping.experience2023.integratedSidebar` is the pref controlling the visibility of the review checker panel.
-
-In both cases, the tool will be introduced to the launcher one time (appended to a user's customized list of tools) and any customization after that (ie, removing it) takes precedence. If it's not removed, it will persist after that session.
-
-If you only want to introduce a tool to new users, you can do so by adding it to the `DEFAULT_LAUNCHER_TOOLS` list in `SidebarManager` and the `toolsNameMap`. You can do this even if you have previously introduced a tool via a pref branch migration as there is logic that will prevent a tool from being added twice, however the expectation is that when adding it to `defaultTools` the pref governing panel visibility is also enabled in-tree.
+The launcher displays installed extensions. Users can customize its pinned items;
+`sidebar.extensions.unpinned` records extensions excluded from the launcher.
+The customization panel is the only built-in sidebar page. Browser management
+features belong in Firefox View rather than adding another built-in panel.
 
 ## State Management
 
@@ -25,7 +30,7 @@ The sidebar includes a variety of options that users can customize, such as:
 - Sidebar visibility (e.g., expand on hover, hide tabs and sidebar)
 - Sidebar position (left or right)
 - Tab strip orientation (vertical or horizontal)
-- Available tools (which can be enabled or disabled)
+- Pinned extension entries
 
 These options are stored internally as preference values, meaning they persist across
 browser windows. For example, if you have two windows open and move the sidebar to the
@@ -69,7 +74,7 @@ tasks to each instance of `SidebarController` (a per-window module).
 Use cases for `SidebarManager` include:
 
 - Updating visibility preferences when the tab orientation changes.
-- Managing the default set of tools for new sidebar users.
+- Managing extension launcher preferences.
 - Detecting when the sidebar button is removed from `CustomizableUI`, thereby signaling
   all `SidebarController` instances to close the sidebar if it is open.
 
@@ -93,7 +98,7 @@ is handled:
 
 #### Global State Change
 
-Suppose a user removes the toolbar button. Since `CustomizableUI` changes are synced
+Suppose a user removes the toolbar button. Since `CustomizableUI` changes are shared
 across windows, this is treated as a global state change. The interaction is handled as
 follows:
 

@@ -22,7 +22,6 @@ const platformSpecificInterfaces = new Map([
   // These are used in the ESLint test code.
   ["amIFoo", "any"],
   ["nsIMeh", "any"],
-  ["nsIOhttpClientTest", "any"],
   // Code coverage is enabled only for certain builds (MOZ_CODE_COVERAGE).
   ["nsICodeCoverage", "any"],
   // Layout debugging is enabled only for certain builds (MOZ_LAYOUT_DEBUGGER).

@@ -360,13 +360,10 @@ inline void EnsureCommandlineSafe(
 }
 
 
-// SaveToEnv and EnvHasValue are only available on Windows or when
-// MOZILLA_INTERNAL_API is defined
-#if defined(MOZILLA_INTERNAL_API) || defined(XP_WIN)
+#ifdef MOZILLA_INTERNAL_API
 
 // Save literal putenv string to environment variable.
 MOZ_NEVER_INLINE inline void SaveToEnv(const char* aEnvString) {
-#  if defined(MOZILLA_INTERNAL_API)
   char* expr = strdup(aEnvString);
   if (expr) {
     PR_SetEnv(expr);
@@ -374,17 +371,14 @@ MOZ_NEVER_INLINE inline void SaveToEnv(const char* aEnvString) {
 
   // We intentionally leak |expr| here since it is required by PR_SetEnv.
   MOZ_LSAN_INTENTIONALLY_LEAK_OBJECT(expr);
-#  endif
 }
 
 inline bool EnvHasValue(const char* aVarName) {
-#  if defined(MOZILLA_INTERNAL_API)
   const char* val = PR_GetEnv(aVarName);
   return val && *val;
-#  endif
 }
 
-#endif  // end windows/internal_api-only definitions
+#endif  // MOZILLA_INTERNAL_API
 
 #ifndef NS_NO_XPCOM
 already_AddRefed<nsIFile> GetFileFromEnv(const char* name);

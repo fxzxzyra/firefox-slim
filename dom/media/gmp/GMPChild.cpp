@@ -380,7 +380,7 @@ mozilla::ipc::IPCResult GMPChild::RecvStartPlugin(const nsString& aAdapter) {
   InitPlatformAPI(*platformAPI, this);
 
   mGMPLoader = std::make_unique<GMPLoader>();
-#if defined(MOZ_SANDBOX) && !defined(XP_MACOSX)
+#ifdef MOZ_SANDBOX
   if (!mGMPLoader->CanSandbox()) {
     GMP_CHILD_LOG_DEBUG("{} Can't sandbox GMP, failing", __FUNCTION__);
     delete platformAPI;

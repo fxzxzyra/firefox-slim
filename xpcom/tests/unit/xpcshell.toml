@@ -134,8 +134,3 @@ skip-if = [
 skip-if = [
   "os == 'win' && asan", # Bug 1763002
 ]
-
-["test_windows_cmdline_file.js"]
-run-if = [
-  "os == 'win'",
-]

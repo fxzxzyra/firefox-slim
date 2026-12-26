@@ -133,7 +133,7 @@ class ScopedXPCOM : public nsIDirectoryServiceProvider2 {
     // Note that runcppunittests.py will run tests with a temp
     // directory as the cwd, so just put something under that.
     nsCOMPtr<nsIFile> profD;
-    nsresult rv = NS_GetSpecialDirectory(NS_OS_CURRENT_PROCESS_DIR,
+    nsresult rv = NS_GetSpecialDirectory(NS_OS_CURRENT_WORKING_DIR,
                                          getter_AddRefs(profD));
     NS_ENSURE_SUCCESS(rv, nullptr);
 

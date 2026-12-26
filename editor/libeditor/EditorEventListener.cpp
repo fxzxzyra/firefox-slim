@@ -51,10 +51,6 @@
 #include "nsServiceManagerUtils.h"  // for do_GetService
 #include "nsString.h"               // for nsAutoString
 #include "nsQueryObject.h"          // for do_QueryObject
-#ifdef HANDLE_NATIVE_TEXT_DIRECTION_SWITCH
-#  include "nsContentUtils.h"   // for nsContentUtils, etc.
-#  include "nsIBidiKeyboard.h"  // for nsIBidiKeyboard
-#endif
 
 #include "mozilla/dom/BrowserParent.h"
 
@@ -99,15 +95,7 @@ EditorEventListener::EditorEventListener()
     : mEditorBase(nullptr),
       mCommitText(false),
       mInTransaction(false),
-      mMouseDownOrUpConsumedByIME(false)
-#ifdef HANDLE_NATIVE_TEXT_DIRECTION_SWITCH
-      ,
-      mHaveBidiKeyboards(false),
-      mShouldSwitchTextDirection(false),
-      mSwitchToRTL(false)
-#endif
-{
-}
+      mMouseDownOrUpConsumedByIME(false) {}
 
 EditorEventListener::~EditorEventListener() {
   if (mEditorBase) {
@@ -121,14 +109,6 @@ nsresult EditorEventListener::Connect(EditorBase* aEditorBase) {
     return NS_ERROR_INVALID_ARG;
   }
 
-#ifdef HANDLE_NATIVE_TEXT_DIRECTION_SWITCH
-  nsIBidiKeyboard* bidiKeyboard = nsContentUtils::GetBidiKeyboard();
-  if (bidiKeyboard) {
-    bool haveBidiKeyboards = false;
-    bidiKeyboard->GetHaveBidiKeyboards(&haveBidiKeyboards);
-    mHaveBidiKeyboards = haveBidiKeyboards;
-  }
-#endif
 
   mEditorBase = aEditorBase;
 
@@ -161,10 +141,6 @@ nsresult EditorEventListener::InstallToEditor() {
   const EventListenerFlags flags = mEditorBase->IsHTMLEditor()
                                        ? TrustedEventsAtSystemGroupCapture()
                                        : TrustedEventsAtSystemGroupBubble();
-#ifdef HANDLE_NATIVE_TEXT_DIRECTION_SWITCH
-  eventListenerManager->AddEventListenerByType(this, u"keydown"_ns, flags);
-  eventListenerManager->AddEventListenerByType(this, u"keyup"_ns, flags);
-#endif
 
   eventListenerManager->AddEventListenerByType(this, u"keypress"_ns, flags);
   eventListenerManager->AddEventListenerByType(this, u"dragover"_ns, flags);
@@ -235,10 +211,6 @@ void EditorEventListener::UninstallFromEditor() {
   EventListenerFlags flags = mEditorBase->IsHTMLEditor()
                                  ? TrustedEventsAtSystemGroupCapture()
                                  : TrustedEventsAtSystemGroupBubble();
-#ifdef HANDLE_NATIVE_TEXT_DIRECTION_SWITCH
-  eventListenerManager->RemoveEventListenerByType(this, u"keydown"_ns, flags);
-  eventListenerManager->RemoveEventListenerByType(this, u"keyup"_ns, flags);
-#endif
   eventListenerManager->RemoveEventListenerByType(this, u"keypress"_ns, flags);
   eventListenerManager->RemoveEventListenerByType(this, u"dragover"_ns, flags);
   eventListenerManager->RemoveEventListenerByType(this, u"dragleave"_ns, flags);
@@ -358,22 +330,6 @@ NS_IMETHODIMP EditorEventListener::HandleEvent(Event* aEvent) {
                            "EditorEventListener::DragLeave() failed");
       return rv;
     }
-#ifdef HANDLE_NATIVE_TEXT_DIRECTION_SWITCH
-    // keydown
-    case eKeyDown: {
-      nsresult rv = KeyDown(internalEvent->AsKeyboardEvent());
-      NS_WARNING_ASSERTION(NS_SUCCEEDED(rv),
-                           "EditorEventListener::KeyDown() failed");
-      return rv;
-    }
-    // keyup
-    case eKeyUp: {
-      nsresult rv = KeyUp(internalEvent->AsKeyboardEvent());
-      NS_WARNING_ASSERTION(NS_SUCCEEDED(rv),
-                           "EditorEventListener::KeyUp() failed");
-      return rv;
-    }
-#endif  // #ifdef HANDLE_NATIVE_TEXT_DIRECTION_SWITCH
     // keypress
     case eKeyPress: {
       nsresult rv = KeyPress(internalEvent->AsKeyboardEvent());
@@ -484,93 +440,6 @@ NS_IMETHODIMP EditorEventListener::HandleEvent(Event* aEvent) {
   return NS_OK;
 }
 
-#ifdef HANDLE_NATIVE_TEXT_DIRECTION_SWITCH
-
-// This function is borrowed from Chromium's ImeInput::IsCtrlShiftPressed
-bool IsCtrlShiftPressed(const WidgetKeyboardEvent* aKeyboardEvent,
-                        bool& isRTL) {
-  MOZ_ASSERT(aKeyboardEvent);
-  // To check if a user is pressing only a control key and a right-shift key
-  // (or a left-shift key), we use the steps below:
-  // 1. Check if a user is pressing a control key and a right-shift key (or
-  //    a left-shift key).
-  // 2. If the condition 1 is true, we should check if there are any other
-  //    keys pressed at the same time.
-  //    To ignore the keys checked in 1, we set their status to 0 before
-  //    checking the key status.
-
-  if (!aKeyboardEvent->IsControl()) {
-    return false;
-  }
-
-  switch (aKeyboardEvent->mLocation) {
-    case eKeyLocationRight:
-      isRTL = true;
-      break;
-    case eKeyLocationLeft:
-      isRTL = false;
-      break;
-    default:
-      return false;
-  }
-
-  // Scan the key status to find pressed keys. We should abandon changing the
-  // text direction when there are other pressed keys.
-  return !aKeyboardEvent->IsAlt() && !aKeyboardEvent->IsMeta();
-}
-
-// This logic is mostly borrowed from Chromium's
-// RenderWidgetHostViewWin::OnKeyEvent.
-
-nsresult EditorEventListener::KeyUp(const WidgetKeyboardEvent* aKeyboardEvent) {
-  if (NS_WARN_IF(!aKeyboardEvent) || DetachedFromEditor()) {
-    return NS_OK;
-  }
-
-  if (!mHaveBidiKeyboards) {
-    return NS_OK;
-  }
-
-  // XXX Why doesn't this method check if it's consumed?
-  RefPtr<EditorBase> editorBase(mEditorBase);
-  if ((aKeyboardEvent->mKeyCode == NS_VK_SHIFT ||
-       aKeyboardEvent->mKeyCode == NS_VK_CONTROL) &&
-      mShouldSwitchTextDirection &&
-      (editorBase->IsTextEditor() ||
-       editorBase->AsHTMLEditor()->IsPlaintextMailComposer())) {
-    editorBase->SwitchTextDirectionTo(mSwitchToRTL
-                                          ? EditorBase::TextDirection::eRTL
-                                          : EditorBase::TextDirection::eLTR);
-    mShouldSwitchTextDirection = false;
-  }
-  return NS_OK;
-}
-
-nsresult EditorEventListener::KeyDown(
-    const WidgetKeyboardEvent* aKeyboardEvent) {
-  if (NS_WARN_IF(!aKeyboardEvent) || DetachedFromEditor()) {
-    return NS_OK;
-  }
-
-  if (!mHaveBidiKeyboards) {
-    return NS_OK;
-  }
-
-  // XXX Why isn't this method check if it's consumed?
-  if (aKeyboardEvent->mKeyCode == NS_VK_SHIFT) {
-    bool switchToRTL;
-    if (IsCtrlShiftPressed(aKeyboardEvent, switchToRTL)) {
-      mShouldSwitchTextDirection = true;
-      mSwitchToRTL = switchToRTL;
-    }
-  } else if (aKeyboardEvent->mKeyCode != NS_VK_CONTROL) {
-    // In case the user presses any other key besides Ctrl and Shift
-    mShouldSwitchTextDirection = false;
-  }
-  return NS_OK;
-}
-
-#endif  // #ifdef HANDLE_NATIVE_TEXT_DIRECTION_SWITCH
 
 nsresult EditorEventListener::KeyPress(WidgetKeyboardEvent* aKeyboardEvent) {
   if (NS_WARN_IF(!aKeyboardEvent)) {

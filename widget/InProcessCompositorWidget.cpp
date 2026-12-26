@@ -13,10 +13,7 @@ namespace widget {
 
 // Platforms with no OOP compositor process support use
 // InProcessCompositorWidget by default.
-// macOS doesn't have a platform-specific in process compositor,
-// so it uses this implementation to create a generic in process
-// compositor, when requested.
-#if !defined(MOZ_WIDGET_SUPPORTS_OOP_COMPOSITING) || defined(XP_MACOSX)
+#ifndef MOZ_WIDGET_SUPPORTS_OOP_COMPOSITING
 /* static */
 RefPtr<CompositorWidget> CompositorWidget::CreateLocal(
     const CompositorWidgetInitData& aInitData,
@@ -44,16 +41,6 @@ InProcessCompositorWidget::InProcessCompositorWidget(
   // will give us the earliest possible notification that we're headed for
   // a crash.
   MOZ_RELEASE_ASSERT(mWidget);
-}
-
-bool InProcessCompositorWidget::PreRender(WidgetRenderingContext* aContext) {
-  CheckWidgetSanity();
-  return mWidget->PreRender(aContext);
-}
-
-void InProcessCompositorWidget::PostRender(WidgetRenderingContext* aContext) {
-  CheckWidgetSanity();
-  mWidget->PostRender(aContext);
 }
 
 layers::NativeLayerRoot* InProcessCompositorWidget::GetNativeLayerRoot() {

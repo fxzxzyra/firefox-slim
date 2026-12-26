@@ -41,7 +41,6 @@ SimpleTest.waitForFocus(() => {
       "EditorBase::NotifyEditorObservers: Getting value should be succeeded immediately after reinitializing the editor");
     textarea.value = "abc";
   })();
-  // TODO: Cannot test EditorBase::SwitchTextDirectionTo() since it requires bidi keyboard layout activated.
   SimpleTest.finish();
 });
 </script>

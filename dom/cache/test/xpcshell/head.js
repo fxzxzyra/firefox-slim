@@ -10,7 +10,7 @@
 /* global testSteps */
 
 const NS_APP_USER_PROFILE_50_DIR = "ProfD";
-const osWindowsName = "WINNT";
+
 const pathDelimiter = "/";
 
 const persistentPersistence = "persistent";
@@ -179,11 +179,6 @@ function getRelativeFile(relativePath) {
   let file = Services.dirsvc
     .get(NS_APP_USER_PROFILE_50_DIR, Ci.nsIFile)
     .clone();
-
-  if (Services.appinfo.OS === osWindowsName) {
-    let winFile = file.QueryInterface(Ci.nsILocalFileWin);
-    winFile.useDOSDevicePathSyntax = true;
-  }
 
   relativePath.split(pathDelimiter).forEach(function (component) {
     if (component == "..") {

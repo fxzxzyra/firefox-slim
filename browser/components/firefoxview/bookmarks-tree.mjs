@@ -1111,7 +1111,7 @@ export class BookmarksTree extends MozLitElement {
    * @param {string} guid The guid of the bookmark being revealed.
    */
   async #renderAncestorChain(fetchInfo, guid) {
-    // `path` runs from a folder the sidebar shows at top level down to and
+    // `path` runs from a folder shown at top level down to and
     // including the bookmark's parent.
     let list = this.bookmarkList;
     for (const ancestor of fetchInfo.path ?? []) {

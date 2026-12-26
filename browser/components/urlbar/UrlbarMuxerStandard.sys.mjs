@@ -1312,7 +1312,7 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
 
       // If same suggestedIndex, change the displaying order along to following
       // provider priority.
-      // GlobalActions == TabToSearch (legacy) > QuickSuggest > Other providers
+      // GlobalActions == TabToSearch > Other providers
       if (
         a.providerName === "UrlbarProviderTabToSearch" ||
         a.providerName === "UrlbarProviderGlobalActions"

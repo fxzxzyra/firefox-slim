@@ -137,7 +137,6 @@ class CompositorWidget;
 class CompositorWidgetInitData;
 class CompositorWidgetDelegate;
 class InProcessCompositorWidget;
-class WidgetRenderingContext;
 class Screen;
 }  // namespace widget
 namespace wr {
@@ -1291,13 +1290,9 @@ class nsIWidget : public nsSupportsWeakReference {
   virtual ~nsIWidget();
   explicit nsIWidget(BorderStyle);
 
-  // These are methods for CompositorWidgetWrapper, and should only be
+  // These are methods for InProcessCompositorWidget, and should only be
   // accessed from that class. Derived widgets can choose which methods to
   // implement, or none if supporting out-of-process compositing.
-  virtual bool PreRender(mozilla::widget::WidgetRenderingContext* aContext) {
-    return true;
-  }
-  virtual void PostRender(mozilla::widget::WidgetRenderingContext* aContext) {}
   virtual mozilla::layers::NativeLayerRoot* GetNativeLayerRoot() {
     return nullptr;
   }

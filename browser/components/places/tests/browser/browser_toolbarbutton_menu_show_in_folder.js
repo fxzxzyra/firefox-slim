@@ -1,92 +1,82 @@
-/**
- * This test checks that the Show in Folder context menu item in the
- * bookmarks menu under the app menu actually shows the bookmark in
- * its folder location in the sidebar.
- */
+/* Any copyright is dedicated to the Public Domain.
+ * http://creativecommons.org/publicdomain/zero/1.0/ */
+
 "use strict";
-
-const TEST_PARENT_FOLDER = "The Parent Folder";
-const TEST_URL = "https://example.com/";
-const TEST_TITLE = "Test Bookmark";
-
-let appMenuButton = document.getElementById("PanelUI-menu-button");
-let bookmarksAppMenu = document.getElementById("PanelUI-bookmarks");
-let sidebarWasAlreadyOpen = SidebarController.isOpen;
 
 const { CustomizableUITestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/CustomizableUITestUtils.sys.mjs"
 );
-let gCUITestUtils = new CustomizableUITestUtils(window);
 
 add_task(async function toolbarBookmarkShowInFolder() {
-  let parentFolder = await PlacesUtils.bookmarks.insert({
+  const parentFolder = await PlacesUtils.bookmarks.insert({
     parentGuid: PlacesUtils.bookmarks.unfiledGuid,
     type: PlacesUtils.bookmarks.TYPE_FOLDER,
-    title: TEST_PARENT_FOLDER,
+    title: "Show-in-folder parent",
   });
-  await PlacesUtils.bookmarks.insert({
+  const bookmark = await PlacesUtils.bookmarks.insert({
     parentGuid: parentFolder.guid,
-    url: TEST_URL,
-    title: TEST_TITLE,
+    url: "https://example.com/show-in-folder",
+    title: "Show-in-folder bookmark",
   });
+  const menu = new CustomizableUITestUtils(window);
+  try {
+    await menu.openMainMenu();
+    const bookmarksView = document.getElementById("PanelUI-bookmarks");
+    const shown = BrowserTestUtils.waitForEvent(bookmarksView, "ViewShown");
+    document.getElementById("appMenu-bookmarks-button").click();
+    await shown;
 
-  // Open app menu and select bookmarks view
-  await gCUITestUtils.openMainMenu();
-  let appMenuBookmarks = document.getElementById("appMenu-bookmarks-button");
-  appMenuBookmarks.click();
-  let bookmarksView = document.getElementById("PanelUI-bookmarks");
-  let bmViewPromise = BrowserTestUtils.waitForEvent(bookmarksView, "ViewShown");
-  await bmViewPromise;
+    const list = document.getElementById("panelMenu_bookmarksMenu");
+    const listItem = [...list.children].find(
+      node => node.label === bookmark.title
+    );
+    Assert.ok(listItem, "The saved bookmark is available in the menu");
+    const contextMenu = document.getElementById("placesContext");
+    const popup = BrowserTestUtils.waitForEvent(contextMenu, "popupshown");
+    EventUtils.synthesizeMouseAtCenter(listItem, {
+      button: 2,
+      type: "contextmenu",
+    });
+    await popup;
+    contextMenu.activateItem(
+      document.getElementById("placesContext_showInFolder")
+    );
 
-  // Find the test bookmark and open the context menu on it
-  let list = document.getElementById("panelMenu_bookmarksMenu");
-  let listItem = [...list.children].find(node => node.label == TEST_TITLE);
-  let placesContext = document.getElementById("placesContext");
-  let contextPromise = BrowserTestUtils.waitForEvent(
-    placesContext,
-    "popupshown"
-  );
-  EventUtils.synthesizeMouseAtCenter(listItem, {
-    button: 2,
-    type: "contextmenu",
-  });
-  await contextPromise;
+    const { component, contentWindow } =
+      await BookmarksTestUtils.showBookmarks(window);
+    await TestUtils.waitForCondition(
+      () => component.treeView.getSelectedTabItems()[0]?.guid === bookmark.guid,
+      "The menu command selects the bookmark in Firefox View"
+    );
+    const selected = component.treeView.getSelectedTabItems();
+    Assert.equal(selected.length, 1, "Only the requested bookmark is selected");
+    Assert.equal(selected[0].title, bookmark.title);
+    Assert.equal(selected[0].url, bookmark.url.href);
+    const summary = component
+      .getNodesInOrder()
+      .find(node => node.item.guid === parentFolder.guid).domNode;
+    Assert.ok(summary.parentElement.open, "The containing folder is expanded");
 
-  // Select Show in Folder and wait for the sidebar to show up
-  let sidebarShownPromise = BrowserTestUtils.waitForEvent(
-    window,
-    "SidebarShown"
-  );
-  placesContext.activateItem(
-    document.getElementById("placesContext_showInFolder")
-  );
-  await sidebarShownPromise;
-
-  // Get the sidebar tree element and find the selected node
-  let sidebar = document.getElementById("sidebar");
-  let tree = sidebar.contentDocument.getElementById("bookmarks-view");
-  let treeNode = tree.selectedNode;
-
-  Assert.equal(
-    treeNode.parent.bookmarkGuid,
-    parentFolder.guid,
-    "Containing folder node is correct"
-  );
-  Assert.equal(
-    treeNode.title,
-    listItem.label,
-    "The bookmark title matches selected node"
-  );
-  Assert.equal(
-    treeNode.uri,
-    TEST_URL,
-    "The bookmark URL matches selected node"
-  );
-
-  // Cleanup
-  await PlacesUtils.bookmarks.eraseEverything();
-  if (!sidebarWasAlreadyOpen) {
-    SidebarController.hide();
+    summary.scrollIntoView({ block: "nearest" });
+    EventUtils.synthesizeMouseAtCenter(summary, {}, contentWindow);
+    await TestUtils.waitForCondition(
+      () =>
+        component.treeView.getSelectedTabItems()[0]?.guid === parentFolder.guid,
+      "An inactive folder remains reachable through the tree's roving focus"
+    );
+  } finally {
+    const contextMenu = document.getElementById("placesContext");
+    if (contextMenu.state !== "closed") {
+      const hidden = BrowserTestUtils.waitForEvent(contextMenu, "popuphidden");
+      contextMenu.hidePopup();
+      await hidden;
+    }
+    if (PanelUI.panel.state === "open") {
+      await menu.hideMainMenu();
+    } else if (PanelUI.panel.state !== "closed") {
+      await BrowserTestUtils.waitForEvent(PanelUI.panel, "popuphidden");
+    }
+    BookmarksTestUtils.close(window);
+    await PlacesUtils.bookmarks.remove(parentFolder.guid);
   }
-  await gCUITestUtils.hideMainMenu();
 });

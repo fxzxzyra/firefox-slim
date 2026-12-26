@@ -59,7 +59,7 @@ var kVersion = 28;
 /**
  * Buttons removed from built-ins by version they were removed. kVersion must be
  * bumped any time a new id is added to this. Use the button id as key, and
- * version the button is removed in as the value.  e.g. "pocket-button": 5
+ * version the button is removed in as the value.
  */
 var ObsoleteBuiltinButtons = {
   "feed-button": 15,
@@ -633,22 +633,6 @@ var CustomizableUIInternal = {
       }
     }
 
-    if (currentVersion < 12) {
-      const removedButtons = [
-        "loop-call-button",
-        "loop-button-throttled",
-        "pocket-button",
-      ];
-      for (let placements of Object.values(gSavedState.placements)) {
-        for (let button of removedButtons) {
-          let buttonIndex = placements.indexOf(button);
-          if (buttonIndex != -1) {
-            placements.splice(buttonIndex, 1);
-          }
-        }
-      }
-    }
-
     // Remove the old placements from the now-gone Nightly-only
     // "New non-e10s window" button.
     if (currentVersion < 13) {
@@ -745,16 +729,6 @@ var CustomizableUIInternal = {
           navbarPlacements.shift();
           navbarPlacements.push("sidebar-button");
         }
-      }
-    }
-
-    if (currentVersion < 23) {
-      const navbarPlacements =
-        gSavedState.placements[CustomizableUI.AREA_NAVBAR];
-
-      let buttonIndex = navbarPlacements.indexOf("save-to-pocket-button");
-      if (buttonIndex != -1) {
-        navbarPlacements.splice(buttonIndex, 1);
       }
     }
 

@@ -16,11 +16,6 @@
 #  include "mozilla/StaticPrefs_media.h"
 #endif
 
-#if defined(WEBRTC_MAC)
-#  include "modules/desktop_capture/mac/screen_capturer_sck.h"
-#  include "mozilla/StaticPrefs_media.h"
-#endif
-
 #define FAKE_ONDEVICECHANGE_EVENT_PERIOD_IN_MS 500
 
 static mozilla::LazyLogModule sGetUserMediaLog("GetUserMedia");
@@ -62,21 +57,13 @@ void MediaEngineWebRTC::EnumerateVideoDevices(
   // flag sources with cross-origin exploit potential
   bool scaryKind = (aMediaSource == MediaSourceEnum::Screen ||
                     aMediaSource == MediaSourceEnum::Browser);
+#if defined(WEBRTC_USE_PIPEWIRE)
   bool desktopKind = aMediaSource == MediaSourceEnum::Application ||
                      aMediaSource == MediaSourceEnum::Screen ||
                      aMediaSource == MediaSourceEnum::Window;
-  (void)desktopKind;  // Suppress "unused variable" on Windows and Android.
-#if defined(WEBRTC_USE_PIPEWIRE)
   bool canRequestOsLevelPrompt =
       mozilla::StaticPrefs::media_webrtc_capture_allow_pipewire() &&
       webrtc::DesktopCapturer::IsRunningUnderWayland() && desktopKind;
-#elif defined(WEBRTC_MAC)
-  bool canRequestOsLevelPrompt =
-      mozilla::StaticPrefs::
-          media_getdisplaymedia_screencapturekit_enabled_AtStartup() &&
-      mozilla::StaticPrefs::
-          media_getdisplaymedia_screencapturekit_picker_enabled_AtStartup() &&
-      webrtc::GenericCapturerSckWithPickerAvailable() && desktopKind;
 #else
   bool canRequestOsLevelPrompt = false;
 #endif
@@ -205,8 +192,7 @@ void MediaEngineWebRTC::EnumerateSpeakerDevices(
       uuid.Append(u"_Speaker"_ns);
       RefPtr device = new MediaDevice(this, deviceInfo, uuid);
       if (deviceInfo->Preferred()) {
-        // In windows is possible to have more than one preferred device
-#if defined(DEBUG) && !defined(XP_WIN)
+#ifdef DEBUG
         MOZ_ASSERT(!preferredDeviceFound, "More than one preferred device");
         preferredDeviceFound = true;
 #endif

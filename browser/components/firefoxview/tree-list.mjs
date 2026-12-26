@@ -207,7 +207,7 @@ export class TreeList extends FxviewTabListBase {
 customElements.define("view-tree-list", TreeList);
 
 /**
- * A sidebar-specific tab row.
+ * A Firefox View tree row.
  *
  * Three Boolean states coexist on this row and they each mean something
  * different:
@@ -279,8 +279,7 @@ export class TreeRow extends FxviewTabRowBase {
   }
 
   /**
-   * Fallback to the native implementation in sidebar. We want to focus the
-   * entire row instead of delegating it to link or hover buttons.
+   * Focus the entire row instead of delegating to its link or hover buttons.
    */
   focus(options) {
     HTMLElement.prototype.focus.call(this, options);

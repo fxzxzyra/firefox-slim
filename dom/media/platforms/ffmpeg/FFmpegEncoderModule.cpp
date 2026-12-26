@@ -28,10 +28,8 @@ namespace mozilla {
 
 template <int V>
 /* static */ void FFmpegEncoderModule<V>::Init(const FFmpegLibWrapper* aLib) {
-#if (defined(XP_WIN) || defined(MOZ_WIDGET_GTK) ||                \
-     defined(MOZ_WIDGET_ANDROID)) &&                              \
-    defined(MOZ_USE_HWDECODE) && !defined(MOZ_FFVPX_AUDIOONLY) && \
-    LIBAVCODEC_VERSION_MAJOR >= 58
+#if defined(MOZ_WIDGET_GTK) && defined(MOZ_USE_HWDECODE) && \
+    !defined(MOZ_FFVPX_AUDIOONLY) && LIBAVCODEC_VERSION_MAJOR >= 58
   if (!XRE_IsRDDProcess() &&
       !(XRE_IsParentProcess() && PR_GetEnv("MOZ_RUN_GTEST")))
   {
@@ -90,8 +88,7 @@ template <int V>
     MOZ_LOG_FMT(sPEMLog, LogLevel::Debug, "Support {} for hw encoding",
                 AVCodecToString(entry.mId));
   }
-#endif  // (XP_WIN || MOZ_WIDGET_GTK || MOZ_WIDGET_ANDROID) && MOZ_USE_HWDECODE
-        // && !MOZ_FFVPX_AUDIOONLY && LIBAVCODEC_VERSION_MAJOR >= 58
+#endif
 }  // namespace mozilla
 
 template <int V>

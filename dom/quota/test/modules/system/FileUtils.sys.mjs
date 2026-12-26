@@ -15,11 +15,6 @@ export const FileUtils = {
 
     let file = baseFile.clone();
 
-    if (Services.appinfo.OS === "WINNT") {
-      const winFile = file.QueryInterface(Ci.nsILocalFileWin);
-      winFile.useDOSDevicePathSyntax = true;
-    }
-
     relativePath.split("/").forEach(function (component) {
       if (component == "..") {
         file = file.parent;

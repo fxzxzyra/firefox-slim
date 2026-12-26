@@ -16,19 +16,13 @@ function getProfileDir() {
 // Given a "/"-delimited path relative to a base file (or the profile
 // directory if a base file is not provided) return an nsIFile representing the
 // path.  This does not test for the existence of the file or parent
-// directories.  It is safe even on Windows where the directory separator is
-// not "/", but make sure you're not passing in a "\"-delimited path.
+// directories.
 function getRelativeFile(relativePath, baseFile) {
   if (!baseFile) {
     baseFile = getProfileDir();
   }
 
   let file = baseFile.clone();
-
-  if (Services.appinfo.OS === "WINNT") {
-    let winFile = file.QueryInterface(Ci.nsILocalFileWin);
-    winFile.useDOSDevicePathSyntax = true;
-  }
 
   relativePath.split("/").forEach(function (component) {
     if (component == "..") {

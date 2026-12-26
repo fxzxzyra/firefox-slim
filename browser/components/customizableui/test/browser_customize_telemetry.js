@@ -52,7 +52,6 @@ add_setup(async function () {
     Services.prefs.clearUserPref(
       "browser.toolbarbuttons.introduced.sidebar-button"
     );
-    Services.prefs.clearUserPref("sidebar.newTool.migration.passwords");
   });
 });
 

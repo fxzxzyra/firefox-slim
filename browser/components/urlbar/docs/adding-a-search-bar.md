@@ -1,15 +1,14 @@
 # Adding a Search Bar
 
-The address bar's code also runs the search bar in the toolbar and the search
-bar on the New Tab page. This page lists what a new search bar needs, using
-those two as examples. Most steps fail somewhere other than where the mistake
+The address bar's code also runs the search bar in the toolbar. This page
+lists what a browser chrome search input needs, using the toolbar search
+bar as its example. Most steps fail somewhere other than where the mistake
 is, often by recording nothing rather than by throwing, so each step says what
 you see when it is missing.
 
-Each input has a *search access point* (SAP) name, such as `urlbar`,
-`searchbar` or `newtab_searchbar`. The name selects the input's providers and
-result groups, decides which shared behaviors it gets, and appears in its
-telemetry.
+Each input has a *search access point* (SAP) name: `urlbar` or `searchbar`. The
+name selects the input's providers and result groups, decides which shared
+behaviors it gets, and appears in its telemetry.
 
 ## The Element
 
@@ -18,9 +17,7 @@ Subclass `UrlbarInputBase` and define your own custom element, as
 does for `<moz-searchbar>`. Put behavior that belongs to your element alone in
 the base class's hooks (`sapInit`, `sapConnectedCallback`,
 `sapDisconnectedCallback`, `initSapContextMenuItems`,
-`handleEmptyValueNavigation`) rather than in `sapName` checks in the base. The
-New Tab search bar predates this and still runs on `<moz-urlbar>`
-([Bug 2077531](https://bugzilla.mozilla.org/show_bug.cgi?id=2077531)).
+`handleEmptyValueNavigation`) rather than in `sapName` checks in the base.
 
 Whatever creates the element has to set its `sap-name` attribute. Without it,
 the parent controller can't be created and the input does nothing.
@@ -40,9 +37,6 @@ because most of it runs in providers in the parent process, which only see
   `sapName` is `searchbar`.
 - Other checks for `sapName == "searchbar"`, such as the view hiding action
   labels, belong to the toolbar search bar alone.
-
-[Bug 2064651 comment 7](https://bugzilla.mozilla.org/show_bug.cgi?id=2064651#c7)
-records how each of these branches was decided for the New Tab search bar.
 
 Features that belong to the address bar, such as search terms persistence,
 run only when `sapName` is `urlbar`, so a new input gets none of them.
@@ -80,9 +74,8 @@ Nothing checks that a SAP name is registered everywhere it needs to be, and the
 `sap` keys in the metric definitions are `type: string`, so a half-registered
 name records wrong or missing data without an error.
 
-- **The name.** Pick one that can't be confused with existing values:
-  `newtab_searchbar` sits beside `urlbar_newtab` and `urlbar_handoff`. The name
-  ships in telemetry.
+- **The name.** Keep the SAP name distinct from engagement labels such as
+  `urlbar_newtab` and `urlbar_handoff`. The name ships in telemetry.
 - **Providers.** Each entry in `localProviderModules` in
   `UrlbarProvidersManager.sys.mjs` lists its `supportedSAPs`. A new name starts
   with no providers, so its queries return no results.
@@ -100,8 +93,7 @@ name records wrong or missing data without an error.
   `Unknown source for search:` and records nothing for a source missing from
   `KNOWN_SEARCH_SOURCES`, and records without an action label for one missing
   from its `switch`. `browser.engagement.navigation.<source>` needs a metric for
-  the new source; without one, the search is lost along with
-  `newtab.search.issued`.
+  the new source; without one, the search cannot be recorded.
 - **Metric documentation.** Add the name to every `sap` description in
   {searchfox}`browser/components/urlbar/metrics.yaml <browser/components/urlbar/metrics.yaml>`,
   to the `urlbar.zeroprefix2` labels there, to the enumerations in

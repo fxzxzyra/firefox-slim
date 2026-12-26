@@ -299,12 +299,6 @@ EditorBase::EditorBase(EditorType aEditorType)
       mHidingCaret(false),
       mSpellCheckerDictionaryUpdated(true),
       mIsHTMLEditorClass(aEditorType == EditorType::HTML) {
-#ifdef XP_WIN
-  if (!mCaretStyle && !IsTextEditor()) {
-    // Wordpad-like caret behavior.
-    mCaretStyle = 1;
-  }
-#endif  // #ifdef XP_WIN
   if (mNewlineHandling < nsIEditor::eNewlinesPasteIntact ||
       mNewlineHandling > nsIEditor::eNewlinesStripSurroundingWhitespace) {
     mNewlineHandling = nsIEditor::eNewlinesPasteToFirst;
@@ -6500,51 +6494,6 @@ nsresult EditorBase::ToggleTextDirectionAsAction(nsIPrincipal* aPrincipal) {
   DispatchInputEvent();
 
   return NS_OK;
-}
-
-void EditorBase::SwitchTextDirectionTo(TextDirection aTextDirection) {
-  MOZ_ASSERT(aTextDirection == TextDirection::eLTR ||
-             aTextDirection == TextDirection::eRTL);
-
-  AutoEditActionDataSetter editActionData(*this, EditAction::eSetTextDirection);
-  if (NS_WARN_IF(!editActionData.CanHandle())) {
-    return;
-  }
-
-  nsresult rv = DetermineCurrentDirection();
-  if (NS_WARN_IF(NS_FAILED(rv))) {
-    return;
-  }
-
-  editActionData.SetData(aTextDirection == TextDirection::eLTR ? u"ltr"_ns
-                                                               : u"rtl"_ns);
-
-  // FYI: Oddly, Chrome does not dispatch beforeinput event in this case but
-  //      dispatches input event.
-  rv = editActionData.MaybeDispatchBeforeInputEvent();
-  if (NS_FAILED(rv)) {
-    NS_WARNING_ASSERTION(rv == NS_ERROR_EDITOR_ACTION_CANCELED,
-                         "MaybeDispatchBeforeInputEvent() failed");
-    return;
-  }
-
-  if ((aTextDirection == TextDirection::eLTR && IsRightToLeft()) ||
-      (aTextDirection == TextDirection::eRTL && IsLeftToRight())) {
-    // Do it only when the direction is still different from the original
-    // new direction.  Note that "beforeinput" event listener may have already
-    // changed the direction here, but they may not cancel the event.
-    nsresult rv = SetTextDirectionTo(aTextDirection);
-    if (NS_FAILED(rv)) {
-      NS_WARNING("EditorBase::SetTextDirectionTo() failed");
-      return;
-    }
-  }
-
-  editActionData.MarkAsHandled();
-
-  // XXX When we don't change the text direction, do we really need to
-  //     dispatch input event?
-  DispatchInputEvent();
 }
 
 nsresult EditorBase::SetTextDirectionTo(TextDirection aTextDirection) {

@@ -31,52 +31,6 @@ function promiseClipboard(aPopulateClipboardFn, aFlavor) {
   });
 }
 
-async function synthesizeClickOnSelectedTreeCell(aTree, aOptions) {
-  if (aTree.view.selection.count < 1) {
-    throw new Error("The test node should be successfully selected");
-  }
-  await TestUtils.waitForCondition(
-    () => aTree.getBoundingClientRect().width > 0,
-    "Tree should have non-zero width before clicking"
-  );
-  // Get selection rowID.
-  let min = {},
-    max = {};
-  aTree.view.selection.getRangeAt(0, min, max);
-  let rowID = min.value;
-  aTree.ensureRowIsVisible(rowID);
-  // Calculate the click coordinates. getCoordsForCellItem returns the width the
-  // text would need rather than the space it actually gets, so for a cropped
-  // cell the rect can extend past the tree body (bug 1708159). Clamp it to the
-  // body's content box, which is what the rows are laid out in, or the midpoint
-  // we click lands outside the tree and hits an unrelated element.
-  let rect = aTree.getCoordsForCellItem(rowID, aTree.columns[0], "text");
-  let minX = aTree.body.clientLeft;
-  let maxX = minX + aTree.body.clientWidth;
-  let x = (Math.max(rect.x, minX) + Math.min(rect.x + rect.width, maxX)) / 2;
-  let y = rect.y + rect.height / 2;
-  if (aTree.id == "bookmarks-view" || aTree.id == "historyTree") {
-    // We are purposefully keeping the main <tree> element unlabeled, because in
-    // this specific case, the on-screen label for either "Bookmarks" or
-    // "History" sidebar is positioned closely to the tree, visually and in DOM.
-    // We want to avoid making a screen reader user to listen to a redundant
-    // announcement, therefore no accessible name is provided to the container
-    // and we account for this in a11y-checks:
-    AccessibilityUtils.setEnv({
-      labelRule: false,
-    });
-  }
-  // Simulate the click.
-  EventUtils.synthesizeMouse(
-    aTree.body,
-    x,
-    y,
-    aOptions || {},
-    aTree.documentGlobal
-  );
-  AccessibilityUtils.resetEnv();
-}
-
 /**
  * Makes the specified toolbar visible or invisible and returns a Promise object
  * that is resolved when the toolbar has completed any animations associated

@@ -28,10 +28,6 @@
 #include "nsServiceManagerUtils.h"
 #include "nsUnicharUtils.h"
 
-#if defined(MOZ_WIDGET_ANDROID)
-#  include "mozilla/gfx/gfxVars.h"
-#endif
-
 namespace mozilla::dom {
 
 #define LOG(msg, ...) \

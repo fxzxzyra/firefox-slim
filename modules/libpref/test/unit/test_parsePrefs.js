@@ -3,11 +3,6 @@
 
 "use strict";
 
-// // This undoes some of the configuration from
-// Services.dirsvc
-//   .QueryInterface(Ci.nsIDirectoryService)
-//   .unregisterProvider(provider);
-
 class PrefObserver {
   constructor() {
     this.events = [];

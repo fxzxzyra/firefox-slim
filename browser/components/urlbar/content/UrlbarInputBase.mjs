@@ -181,7 +181,6 @@ export class UrlbarInputBase extends HTMLElement {
                it contains text even when searchmode-switcher-title is hidden. -->
           <span class="urlbar-visually-hidden" aria-hidden="true">a</span>
           <span class="searchmode-switcher-content">
-            <span class="searchmode-switcher-wordmark" aria-hidden="true" />
             <img class="searchmode-switcher-dropmarker"
                  data-l10n-id="urlbar-searchmode-dropmarker2"
                  draggable="false" />
@@ -788,10 +787,6 @@ ${
     return this.#sapName;
   }
 
-  get isSidebarMode() {
-    return false;
-  }
-
   /**
    * Whether this is a bar dedicated to search.
    *
@@ -801,27 +796,6 @@ ${
    */
   get isSearchbarSAP() {
     return UrlbarShared.isSearchbarSAP(this.#sapName);
-  }
-
-  /**
-   * Whether this input shows layout variant A. New Tab's registrant sets the
-   * attribute from the urlbar's `newtabVariantA` Nimbus variable.
-   *
-   * @type {boolean}
-   */
-  get variantA() {
-    return this.hasAttribute("variant-a");
-  }
-
-  /**
-   * Whether this input shows layout variant B, with the search engine button on
-   * its own row above the input. New Tab's registrant sets the attribute from
-   * the urlbar's `newtabVariantB` Nimbus variable.
-   *
-   * @type {boolean}
-   */
-  get variantB() {
-    return this.hasAttribute("variant-b");
   }
 
   /**

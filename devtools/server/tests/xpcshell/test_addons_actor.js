@@ -10,12 +10,6 @@ async function connect() {
   return [client, addons];
 }
 
-function getPlatformFilePath(path) {
-  const allowMissing = false;
-  const usePlatformSeparator = true;
-  return getFilePath(path, allowMissing, usePlatformSeparator);
-}
-
 // The AddonsManager test helper can only be called once per test script.
 // This `setup` task will run first.
 add_setup(async () => {
@@ -25,7 +19,7 @@ add_setup(async () => {
 add_task(async function testSuccessfulInstall() {
   const [client, addons] = await connect();
 
-  const addonPath = getPlatformFilePath("addons/web-extension");
+  const addonPath = getFilePath("addons/web-extension");
   const installedAddon = await addons.installTemporaryAddon(addonPath, false);
   equal(installedAddon.id, "test-addons-actor@mozilla.org");
   // The returned object is currently not a proper actor.
@@ -54,7 +48,7 @@ add_task(async function testInvalidExtensionMissingManifestJson() {
   const [client, addons] = await connect();
 
   await Assert.rejects(
-    addons.installTemporaryAddon(getPlatformFilePath("addons"), false),
+    addons.installTemporaryAddon(getFilePath("addons"), false),
     /Could not install add-on.*does not contain a valid manifest/
   );
 
@@ -66,7 +60,7 @@ add_task(async function testInvalidExtensionManifestJsonIsNotJson() {
 
   await Assert.rejects(
     addons.installTemporaryAddon(
-      getPlatformFilePath("addons/invalid-extension-manifest-badjson"),
+      getFilePath("addons/invalid-extension-manifest-badjson"),
       false
     ),
     // It would be ideal if the error message contained manifest.json, but at
@@ -82,7 +76,7 @@ add_task(async function testInvalidExtensionManifestJsonMissingRequiredKey() {
 
   await Assert.rejects(
     addons.installTemporaryAddon(
-      getPlatformFilePath("addons/invalid-extension-manifest"),
+      getFilePath("addons/invalid-extension-manifest"),
       false
     ),
     /Could not install add-on.*Error: Extension is invalid\nReading manifest: Property "name" is required/
@@ -96,7 +90,7 @@ add_task(async function testInvalidExtensionMissingLocales() {
 
   await Assert.rejects(
     addons.installTemporaryAddon(
-      getPlatformFilePath("addons/invalid-extension-missing-locales"),
+      getFilePath("addons/invalid-extension-missing-locales"),
       false
     ),
     // It would be ideal if the error message contained manifest.json, but at

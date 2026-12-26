@@ -1,4 +1,4 @@
 [DEFAULT]
 firefox-appdir = "browser"
 
-["test_CustomKeys_migration.js"]
+["test_CustomKeys_persistence.js"]

@@ -834,14 +834,10 @@ this.AccessibilityUtils = (function () {
           node.getRootNode().host?.localName === "moz-radio") ||
         (role === Ci.nsIAccessibleRole.ROLE_RADIOBUTTON &&
           node.getRootNode().host?.localName === "moz-visual-picker-item") ||
-        // Sidebar lists also use a roving tabindex.
+        // Bookmark lists also use a roving tabindex.
         ((role === Ci.nsIAccessibleRole.ROLE_SUMMARY ||
           role === Ci.nsIAccessibleRole.ROLE_OUTLINEITEM) &&
-          node.getRootNode().host?.localName === "sidebar-bookmark-list") ||
-        (role === Ci.nsIAccessibleRole.ROLE_OUTLINEITEM &&
-          node.getRootNode().host?.localName === "moz-card" &&
-          node.getRootNode().host.getRootNode().host?.localName ===
-            "sidebar-history") ||
+          node.getRootNode().host?.localName === "bookmark-list") ||
         shouldIgnoreTabIndex(node))
     );
   }

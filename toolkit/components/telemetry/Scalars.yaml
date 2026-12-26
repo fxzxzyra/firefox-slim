@@ -606,44 +606,6 @@ browser.engagement.navigation:
     record_in_processes:
       - 'main'
 
-  about_home:
-    bug_numbers:
-      - 1271313
-    description: >
-      The count of URI loads triggered in a subsession from about:home,
-      broken down by the originating action.
-    expires: never
-    kind: uint
-    keyed: true
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-      - 'fennec'
-    record_in_processes:
-      - 'main'
-
-  about_newtab:
-    bug_numbers:
-      - 1271313
-    description: >
-      The count of URI loads triggered in a subsession from about:newtab,
-      broken down by the originating action.
-    expires: never
-    kind: uint
-    keyed: true
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-      - 'fennec'
-    record_in_processes:
-      - 'main'
-
   contextmenu:
     bug_numbers:
       - 1271313
@@ -2242,50 +2204,6 @@ browser.search.content:
     record_in_processes:
       - main
 
-  about_home:
-    bug_numbers:
-      - 1089670
-      - 1475571
-      - 1482158
-      - 1545172
-      - 1634564
-    description: >
-      Records counts for in-content searches where the search was most likely started from the about:home. The key format is <provider>:[tagged|tagged-follow-on|organic]:[code|other|none]
-      See https://firefox-source-docs.mozilla.org/browser/search/telemetry.html#browser-search-content
-    expires: never
-    keyed: true
-    kind: uint
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-    record_in_processes:
-      - main
-
-  about_newtab:
-    bug_numbers:
-      - 1089670
-      - 1475571
-      - 1482158
-      - 1545172
-      - 1634564
-    description: >
-      Records counts for in-content searches where the search was most likely started from the about:newtab. The key format is <provider>:[tagged|tagged-follow-on|organic]:[code|other|none]
-      See https://firefox-source-docs.mozilla.org/browser/search/telemetry.html#browser-search-content
-    expires: never
-    keyed: true
-    kind: uint
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-    record_in_processes:
-      - main
-
   contextmenu:
     bug_numbers:
       - 1089670
@@ -2501,42 +2419,6 @@ browser.search.withads:
     record_in_processes:
       - main
 
-  about_home:
-    bug_numbers:
-      - 1664847
-    description: >
-      Records counts of SERP pages with adverts displayed where the search was started from about:home. The key format is ‘<provider>:<tagged|organic>’
-      See https://firefox-source-docs.mozilla.org/browser/search/telemetry.html#browser-search-content
-    expires: never
-    keyed: true
-    kind: uint
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-    record_in_processes:
-      - main
-
-  about_newtab:
-    bug_numbers:
-      - 1664847
-    description: >
-      Records counts of SERP pages with adverts displayed where the search was started from about:newtab. The key format is ‘<provider>:<tagged|organic>’
-      See https://firefox-source-docs.mozilla.org/browser/search/telemetry.html#browser-search-content
-    expires: never
-    keyed: true
-    kind: uint
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-    record_in_processes:
-      - main
-
   contextmenu:
     bug_numbers:
       - 1664847
@@ -2723,42 +2605,6 @@ browser.search.adclicks:
       - 1664847
     description: >
       Records clicks of adverts on SERP pages where the search was started from the search bar. The key format is ‘<provider>:<tagged|organic>’
-      See https://firefox-source-docs.mozilla.org/browser/search/telemetry.html#browser-search-content
-    expires: never
-    keyed: true
-    kind: uint
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-    record_in_processes:
-      - main
-
-  about_home:
-    bug_numbers:
-      - 1664847
-    description: >
-      Records clicks of adverts on SERP pages where the search was started from about:home. The key format is ‘<provider>:<tagged|organic>’
-      See https://firefox-source-docs.mozilla.org/browser/search/telemetry.html#browser-search-content
-    expires: never
-    keyed: true
-    kind: uint
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    release_channel_collection: opt-out
-    products:
-      - 'firefox'
-    record_in_processes:
-      - main
-
-  about_newtab:
-    bug_numbers:
-      - 1664847
-    description: >
-      Records clicks of adverts on SERP pages where the search was started from about:newtab. The key format is ‘<provider>:<tagged|organic>’
       See https://firefox-source-docs.mozilla.org/browser/search/telemetry.html#browser-search-content
     expires: never
     keyed: true

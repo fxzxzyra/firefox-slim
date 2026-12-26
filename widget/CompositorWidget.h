@@ -61,8 +61,7 @@ class CompositorWidgetDelegate {
 };
 
 // Platforms that support out-of-process widgets.
-#if defined(XP_WIN) || defined(MOZ_X11) || defined(MOZ_WIDGET_ANDROID) || \
-    defined(MOZ_WAYLAND) || defined(XP_MACOSX)
+#if defined(MOZ_X11) || defined(MOZ_WAYLAND)
 // CompositorWidgetParent should implement CompositorWidget and
 // PCompositorWidgetParent.
 class CompositorWidgetParent;
@@ -73,10 +72,6 @@ class CompositorWidgetChild;
 
 #  define MOZ_WIDGET_SUPPORTS_OOP_COMPOSITING
 #endif
-
-class WidgetRenderingContext {
- public:
-};
 
 /**
  * Access to a widget from the compositor is restricted to these methods.
@@ -92,24 +87,6 @@ class CompositorWidget {
   static RefPtr<CompositorWidget> CreateLocal(
       const CompositorWidgetInitData& aInitData,
       const layers::CompositorOptions& aOptions, nsIWidget* aWidget);
-
-  /**
-   * Called before rendering using OMTC. Returns false when the widget is
-   * not ready to be rendered (for example while the window is closed).
-   *
-   * Always called from the compositing thread, which may be the main-thread if
-   * OMTC is not enabled.
-   */
-  virtual bool PreRender(WidgetRenderingContext* aContext) { return true; }
-
-  /**
-   * Called after rendering using OMTC. Not called when rendering was
-   * cancelled by a negative return value from PreRender.
-   *
-   * Always called from the compositing thread, which may be the main-thread if
-   * OMTC is not enabled.
-   */
-  virtual void PostRender(WidgetRenderingContext* aContext) {}
 
   /**
    * Called before the first composite. If the result is non-null, one or more

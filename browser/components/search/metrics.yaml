@@ -38,13 +38,9 @@ sap:
         description: |
           The search access point from which the user initiated the search.
           Possible values are:
-          `about_home`,
           `contextmenu`,
           `contextmenu_visual`,
-          `about_newtab`,
-          `newtab_search_widget`,
           `errorpage`,
-          `newtab_searchbar`,
           `searchbar`,
           `system`,
           `text_selection`,
@@ -140,8 +136,7 @@ sap:
       source:
         description: |
           The search access point from which the user initiated the search.
-          Possible values are `newtab_searchbar`, `searchbar` and
-          `urlbar`.
+          Possible values are `searchbar` and `urlbar`.
         type: string
       provider_id:
         description: |
@@ -245,8 +240,6 @@ serp:
           `opened_in_new_tab`,
           `reload`,
           `searchbar`,
-          `newtab_searchbar`,
-          `newtab_search_widget`,
           `system`,
           `text_selection`,
           `urlbar`,
@@ -742,56 +735,6 @@ browser.engagement.navigation:
     expires: never
     telemetry_mirror: BROWSER_ENGAGEMENT_NAVIGATION_SEARCHBAR
 
-  about_home:
-    type: labeled_counter
-    description: |
-      The count of URI loads triggered from about:home,
-      broken down by the originating action.
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar browser.engagement.navigation.about_home.
-    bugs:
-      - https://bugzil.la/1271313
-    data_reviews:
-      - https://bugzil.la/1271313
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    expires: never
-    telemetry_mirror: BROWSER_ENGAGEMENT_NAVIGATION_ABOUT_HOME
-
-  about_newtab:
-    type: labeled_counter
-    description: |
-      The count of URI loads triggered from about:newtab,
-      broken down by the originating action.
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar browser.engagement.navigation.about_newtab.
-    bugs:
-      - https://bugzil.la/1271313
-    data_reviews:
-      - https://bugzil.la/1271313
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    expires: never
-    telemetry_mirror: BROWSER_ENGAGEMENT_NAVIGATION_ABOUT_NEWTAB
-
-  newtab_search_widget:
-    type: labeled_counter
-    data_sensitivity:
-      - interaction
-    description: |
-      The count of URI loads triggered from a search widget on
-      about:newtab, broken down by the originating action.
-    bugs:
-      - https://bugzil.la/2063718
-    data_reviews:
-      - https://bugzil.la/2063718
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    expires: never
-
   contextmenu:
     type: labeled_counter
     description: |
@@ -840,22 +783,6 @@ browser.engagement.navigation:
       - rev-data@mozilla.com
     expires: never
     telemetry_mirror: BROWSER_ENGAGEMENT_NAVIGATION_WEBEXTENSION
-
-  newtab_searchbar:
-    type: labeled_counter
-    description: |
-      The count of URI loads triggered from the New Tab search
-      bar, broken down by the originating action.
-    data_sensitivity:
-      - interaction
-    bugs:
-      - https://bugzil.la/2062210
-    data_reviews:
-      - https://bugzil.la/2062210
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    expires: never
 
   errorpage:
     type: labeled_counter
@@ -1005,60 +932,6 @@ browser.search.content:
       - rev-data@mozilla.com
     expires: never
     telemetry_mirror: BROWSER_SEARCH_CONTENT_SEARCHBAR
-
-  about_home:
-    type: labeled_counter
-    description: |
-      Records counts for in-content searches where the search was most
-      likely started from the about:home. The key format is
-      <provider>:[tagged|tagged-follow-on|organic]:[code|other|none]
-      See https://firefox-source-docs.mozilla.org/browser/search/telemetry.html#browser-search-content
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar browser.search.content.about_home.
-    bugs:
-      - https://bugzil.la/1089670
-      - https://bugzil.la/1475571
-      - https://bugzil.la/1482158
-      - https://bugzil.la/1545172
-      - https://bugzil.la/1634564
-    data_reviews:
-      - https://bugzil.la/1089670
-      - https://bugzil.la/1475571
-      - https://bugzil.la/1482158
-      - https://bugzil.la/1545172
-      - https://bugzil.la/1634564
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    expires: never
-    telemetry_mirror: BROWSER_SEARCH_CONTENT_ABOUT_HOME
-
-  about_newtab:
-    type: labeled_counter
-    description: |
-      Records counts for in-content searches where the search was most
-      likely started from the about:newtab. The key format is
-      <provider>:[tagged|tagged-follow-on|organic]:[code|other|none]
-      See https://firefox-source-docs.mozilla.org/browser/search/telemetry.html#browser-search-content
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar browser.search.content.about_newtab.
-    bugs:
-      - https://bugzil.la/1089670
-      - https://bugzil.la/1475571
-      - https://bugzil.la/1482158
-      - https://bugzil.la/1545172
-      - https://bugzil.la/1634564
-    data_reviews:
-      - https://bugzil.la/1089670
-      - https://bugzil.la/1475571
-      - https://bugzil.la/1482158
-      - https://bugzil.la/1545172
-      - https://bugzil.la/1634564
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    expires: never
-    telemetry_mirror: BROWSER_SEARCH_CONTENT_ABOUT_NEWTAB
 
   contextmenu:
     type: labeled_counter
@@ -1318,44 +1191,6 @@ browser.search.withads:
     expires: never
     telemetry_mirror: BROWSER_SEARCH_WITHADS_SEARCHBAR
 
-  about_home:
-    type: labeled_counter
-    description: |
-      Records counts of SERP pages with adverts displayed where the search
-      was started from about:home. The key format is
-      ‘<provider>:<tagged|organic>’
-      See https://firefox-source-docs.mozilla.org/browser/search/telemetry.html#browser-search-content
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar browser.search.withads.about_home.
-    bugs:
-      - https://bugzil.la/1664847
-    data_reviews:
-      - https://bugzil.la/1664847
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    expires: never
-    telemetry_mirror: BROWSER_SEARCH_WITHADS_ABOUT_HOME
-
-  about_newtab:
-    type: labeled_counter
-    description: |
-      Records counts of SERP pages with adverts displayed where the search
-      was started from about:newtab. The key format is
-      ‘<provider>:<tagged|organic>’
-      See https://firefox-source-docs.mozilla.org/browser/search/telemetry.html#browser-search-content
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar browser.search.withads.about_newtab.
-    bugs:
-      - https://bugzil.la/1664847
-    data_reviews:
-      - https://bugzil.la/1664847
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    expires: never
-    telemetry_mirror: BROWSER_SEARCH_WITHADS_ABOUT_NEWTAB
-
   contextmenu:
     type: labeled_counter
     description: |
@@ -1578,42 +1413,6 @@ browser.search.adclicks:
       - rev-data@mozilla.com
     expires: never
     telemetry_mirror: BROWSER_SEARCH_ADCLICKS_SEARCHBAR
-
-  about_home:
-    type: labeled_counter
-    description: |
-      Records clicks of adverts on SERP pages where the search was started
-      from about:home. The key format is ‘<provider>:<tagged|organic>’. See
-      https://firefox-source-docs.mozilla.org/browser/search/telemetry.html#browser-search-content
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar browser.search.adclicks.about_home.
-    bugs:
-      - https://bugzil.la/1664847
-    data_reviews:
-      - https://bugzil.la/1664847
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    expires: never
-    telemetry_mirror: BROWSER_SEARCH_ADCLICKS_ABOUT_HOME
-
-  about_newtab:
-    type: labeled_counter
-    description: |
-      Records clicks of adverts on SERP pages where the search was started
-      from about:newtab. The key format is ‘<provider>:<tagged|organic>’
-      See https://firefox-source-docs.mozilla.org/browser/search/telemetry.html#browser-search-content
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar browser.search.adclicks.about_newtab.
-    bugs:
-      - https://bugzil.la/1664847
-    data_reviews:
-      - https://bugzil.la/1664847
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    expires: never
-    telemetry_mirror: BROWSER_SEARCH_ADCLICKS_ABOUT_NEWTAB
 
   contextmenu:
     type: labeled_counter

@@ -33,13 +33,6 @@ def untar(fileobj, dest):
         tar_data.extractall(path=dest)
 
 
-def unzip(fileobj, dest):
-    import zipfile
-
-    with zipfile.ZipFile(fileobj) as zip_data:
-        zip_data.extractall(path=dest)
-
-
 def writable_dir(path):
     if not os.path.isdir(path):
         raise argparse.ArgumentTypeError(f"{path} is not a valid dir")
@@ -185,36 +178,21 @@ class InterventionTest(MozbuildObject):
             kwargs["webdriver_binary"] = webdriver_binary
 
     def platform_string_geckodriver(self):
-        uname = platform.uname()
-        platform_name = {"Linux": "linux", "Windows": "win", "Darwin": "macos"}.get(
-            uname[0]
-        )
-
-        arch = uname[4].lower()
+        arch = platform.machine().lower()
         if arch in {"aarch64", "arm64"}:
-            bits = "-aarch64"
-        elif platform_name in ("linux", "win"):
-            bits = "64" if arch == "x86_64" else "32"
-        elif platform_name == "macos":
-            bits = ""
-        else:
-            raise ValueError(f"No precompiled geckodriver for platform {uname}")
-
-        return f"{platform_name}{bits}"
+            return "linux-aarch64"
+        return "linux64" if arch == "x86_64" else "linux32"
 
     def install_geckodriver(self, logger, dest):
         """Install latest Geckodriver."""
         if dest is None:
             dest = os.path.join(self.distdir, "dist", "bin")
 
-        is_windows = platform.uname()[0] == "Windows"
-
         release = get(
             "https://api.github.com/repos/mozilla/geckodriver/releases/latest"
         ).json()
-        ext = "zip" if is_windows else "tar.gz"
         platform_name = self.platform_string_geckodriver()
-        name_suffix = f"-{platform_name}.{ext}"
+        name_suffix = f"-{platform_name}.tar.gz"
         for item in release["assets"]:
             if item["name"].endswith(name_suffix):
                 url = item["browser_download_url"]
@@ -226,11 +204,9 @@ class InterventionTest(MozbuildObject):
 
         data = io.BytesIO(get(url).content)
         data.seek(0)
-        decompress = unzip if ext == "zip" else untar
-        decompress(data, dest=dest)
+        untar(data, dest=dest)
 
-        exe_ext = ".exe" if is_windows else ""
-        path = os.path.join(dest, f"geckodriver{exe_ext}")
+        path = os.path.join(dest, "geckodriver")
 
         return path
 

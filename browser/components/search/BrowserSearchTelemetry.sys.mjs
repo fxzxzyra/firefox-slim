@@ -56,13 +56,9 @@ class BrowserSearchTelemetryHandler {
    * in snake_case which is how they are reported via telemetry.
    */
   KNOWN_SEARCH_SOURCES = Object.freeze({
-    about_home: "abouthome",
-    about_newtab: "newtab",
     contextmenu: "contextmenu",
     contextmenu_visual: "contextmenu_visual",
     errorpage: "errorpage",
-    newtab_search_widget: "newtab-search-widget",
-    newtab_searchbar: "newtab-searchbar",
     searchbar: "searchbar",
     system: "system",
     text_selection: "text_selection",
@@ -247,13 +243,7 @@ class BrowserSearchTelemetryHandler {
 
       // Dispatch the search signal to other handlers.
       switch (source) {
-        case "about_home":
-        case "about_newtab":
-        case "newtab_search_widget":
-          this.#recordSearch(browser, source, "enter");
-          break;
         case "errorpage":
-        case "newtab_searchbar":
         case "searchbar":
         case "urlbar":
         case "urlbar_handoff":
@@ -265,7 +255,6 @@ class BrowserSearchTelemetryHandler {
           this.#recordSearch(browser, source);
           break;
       }
-
     } catch (ex) {
       // Catch any errors here, so that search actions are not broken if
       // telemetry is broken for some reason.

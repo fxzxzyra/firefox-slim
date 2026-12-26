@@ -23177,20 +23177,6 @@ interface nsILineInputStream extends nsISupports {
   readLine(aLine: OutParam<string>): boolean;
 }
 
-// https://searchfox.org/firefox-main/source/xpcom/io/nsILocalFileWin.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsILocalFileWin) --> */
-interface nsILocalFileWin extends nsIFile {
-  /** <!-- binding_to(idl, method, XPIDL_nsILocalFileWin_initWithCommandLine) --> */
-  initWithCommandLine(aCommandLine: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsILocalFileWin_getVersionInfoField) --> */
-  getVersionInfoField(aField: string): string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILocalFileWin_readOnly) --> */
-  readOnly: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsILocalFileWin_useDOSDevicePathSyntax) --> */
-  useDOSDevicePathSyntax: boolean;
-}
-
 // https://searchfox.org/firefox-main/source/xpcom/io/nsIMultiplexInputStream.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIMultiplexInputStream) --> */
@@ -25657,7 +25643,6 @@ interface nsIXPCComponents_Interfaces {
   nsIInputStreamPriority: nsJSIID<nsIInputStreamPriority>;
   nsIInputStreamTee: nsJSIID<nsIInputStreamTee>;
   nsILineInputStream: nsJSIID<nsILineInputStream>;
-  nsILocalFileWin: nsJSIID<nsILocalFileWin>;
   nsIMultiplexInputStream: nsJSIID<nsIMultiplexInputStream>;
   nsIObjectInputStream: nsJSIID<nsIObjectInputStream>;
   nsIObjectOutputStream: nsJSIID<nsIObjectOutputStream>;

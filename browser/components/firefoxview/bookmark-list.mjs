@@ -28,7 +28,7 @@ const DRAG_HOVER_EXPAND_DELAY_MS = 1000;
 let activeDropList = null;
 
 /**
- * A row in the sidebar bookmarks tree.
+ * A row in the bookmarks tree.
  *
  * @typedef {object} BookmarkItem
  *

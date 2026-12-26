@@ -262,8 +262,7 @@ urlbar:
           `BookmarkKeywords`, `calculator`, `UrlbarProviderContextualSearch`,
           `HeuristicFallback`, `HistoryUrlHeuristic`, `InputHistory`,
           `UrlbarProviderInterventions`, `Omnibox`, `OpenTabs`, `Places`,
-          `PrivateSearch`, `quickactions`, `UrlbarProviderQuickSuggest`,
-          `RemoteTabs`, `SearchSuggestions`,
+          `PrivateSearch`, `quickactions`, `SearchSuggestions`,
           `TabToSearch`, `TokenAliasEngines`, `UrlbarProviderTopSites`,
           `UnitConversion` and `UnifiedComplete`.
           If engagement_type is `drop_go` or `paste_go`, this will be null
@@ -440,8 +439,7 @@ urlbar:
           `BookmarkKeywords`, `calculator`, `UrlbarProviderContextualSearch`,
           `HeuristicFallback`, `HistoryUrlHeuristic`, `InputHistory`,
           `UrlbarProviderInterventions`, `Omnibox`, `OpenTabs`, `Places`,
-          `PrivateSearch`, `quickactions`, `UrlbarProviderQuickSuggest`,
-          `RemoteTabs`, `SearchSuggestions`,
+          `PrivateSearch`, `quickactions`, `SearchSuggestions`,
           `TabToSearch`, `TokenAliasEngines`, `UrlbarProviderTopSites`,
           `UnitConversion` and `UnifiedComplete`.
           If engagement_type is `drop_go` or `paste_go`, this will be null

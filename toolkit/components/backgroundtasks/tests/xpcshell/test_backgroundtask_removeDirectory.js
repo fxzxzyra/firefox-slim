@@ -132,44 +132,6 @@ add_task(async function test_missing_folder() {
   equal(dir.exists(), false);
 });
 
-add_task(
-  { skip_if: () => mozinfo.os != "win" },
-  async function test_ro_file_in_folder() {
-    let dir = do_get_profile();
-    dir.append(LEAF_NAME);
-    dir.create(Ci.nsIFile.DIRECTORY_TYPE, 0o744);
-    equal(dir.exists(), true);
-
-    let file = dir.clone();
-    file.append("ro_file");
-    file.create(Ci.nsIFile.NORMAL_FILE_TYPE, 0o644);
-    file.QueryInterface(Ci.nsILocalFileWin).readOnly = true;
-
-    // Make sure that we can move with a readonly file in the directory
-    dir.moveTo(null, "newName");
-
-    // This will fail because of the readonly file.
-    let exitCode = await do_backgroundtask("removeDirectory", {
-      extraArgs: [do_get_profile().path, "newName", "1", ""],
-    });
-
-    equal(exitCode, EXIT_CODE.EXCEPTION);
-
-    dir = do_get_profile();
-    dir.append("newName");
-    file = dir.clone();
-    file.append("ro_file");
-    equal(file.exists(), true);
-
-    // Remove readonly attribute and try again.
-    // As a followup we might want to force an old cache dir to be deleted, even if it has readonly files in it.
-    file.QueryInterface(Ci.nsILocalFileWin).readOnly = false;
-    dir.remove(true);
-    equal(file.exists(), false);
-    equal(dir.exists(), false);
-  }
-);
-
 add_task(async function test_purgeFile() {
   // Test that only directories are purged by the background task
   let file = do_get_profile();

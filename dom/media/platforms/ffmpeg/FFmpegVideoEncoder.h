@@ -13,7 +13,7 @@
 // This must be the last header included
 #include "FFmpegLibs.h"
 
-#if LIBAVCODEC_VERSION_MAJOR < 60 || defined(MOZ_WIDGET_ANDROID)
+#if LIBAVCODEC_VERSION_MAJOR < 60
 #  define MOZ_FFMPEG_ENCODER_USE_DURATION_MAP
 #endif
 

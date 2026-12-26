@@ -242,3 +242,66 @@ add_task(async function test_proxy_credential_time_ranges() {
     "Unbounded cleanup removes all credential records"
   );
 });
+
+add_task(async function test_proxy_credentials_reject_unknown_store_version() {
+  do_get_profile();
+  const { ProxyCredentials } = ChromeUtils.importESModule(
+    "moz-src:///toolkit/components/prompts/src/ProxyCredentials.sys.mjs"
+  );
+  Services.prefs.setBoolPref("network.proxy.autologin", true);
+  registerCleanupFunction(async () => {
+    Services.prefs.clearUserPref("network.proxy.autologin");
+    await ProxyCredentials.clear();
+  });
+  await ProxyCredentials.clear();
+
+  const channel = {
+    proxyInfo: { type: "http", host: "proxy.example", port: 8080 },
+    loadInfo: { originAttributes: { privateBrowsingId: 0 } },
+  };
+  const authInfo = {
+    flags: Ci.nsIAuthInformation.AUTH_PROXY,
+    realm: "proxy-realm",
+    authenticationScheme: "basic",
+    username: "proxy-user",
+    password: "proxy-secret",
+    domain: "",
+  };
+  await IOUtils.writeJSON(ProxyCredentials.path, {
+    version: 2,
+    credentials: { futureRecord: "opaque-data" },
+    metadata: { retained: true },
+  });
+  const original = await IOUtils.readUTF8(ProxyCredentials.path);
+
+  for (const operation of [
+    () => ProxyCredentials.fill(channel, { ...authInfo }),
+    () => ProxyCredentials.save(channel, authInfo),
+    () => ProxyCredentials.clear({ since: new Date(1) }),
+  ]) {
+    await Assert.rejects(
+      operation(),
+      /Unsupported proxy credential store/,
+      "Unsupported versions reject operations that interpret stored records"
+    );
+    Assert.equal(
+      await IOUtils.readUTF8(ProxyCredentials.path),
+      original,
+      "Rejected operations preserve every byte of the existing store"
+    );
+  }
+
+  await ProxyCredentials.clear();
+  Assert.ok(
+    !(await IOUtils.exists(ProxyCredentials.path)),
+    "Explicit unbounded removal can discard an unsupported store"
+  );
+  await ProxyCredentials.save(channel, authInfo);
+  const restored = { ...authInfo, username: "", password: "" };
+  Assert.ok(
+    await ProxyCredentials.fill(channel, restored),
+    "Rejected operations do not block subsequent credential operations"
+  );
+  Assert.equal(restored.username, authInfo.username);
+  Assert.equal(restored.password, authInfo.password);
+});

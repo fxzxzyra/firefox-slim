@@ -1000,18 +1000,11 @@ include("../build/moz.configure/keyfiles.configure")
 
 simple_keyfile("Mozilla API")
 
-with only_when(depends(target.os)(lambda os: os not in ("Android", "WINNT"))):
-    simple_keyfile("Google Location Service API")
+simple_keyfile("Google Location Service API")
 
 simple_keyfile("Google Safebrowsing API")
 
 id_and_secret_keyfile("Bing API")
-
-simple_keyfile("Adjust SDK")
-
-id_and_secret_keyfile("Leanplum SDK")
-
-simple_keyfile("Pocket API")
 
 
 # WebRender Debugger integration

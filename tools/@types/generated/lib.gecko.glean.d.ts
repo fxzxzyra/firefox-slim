@@ -640,13 +640,9 @@ interface GleanImpl {
   }
 
   browserEngagementNavigation: {
-    aboutHome: Record<string, GleanCounter>;
-    aboutNewtab: Record<string, GleanCounter>;
     contextmenu: Record<string, GleanCounter>;
     contextmenuVisual: Record<string, GleanCounter>;
     errorpage: Record<string, GleanCounter>;
-    newtabSearchWidget: Record<string, GleanCounter>;
-    newtabSearchbar: Record<string, GleanCounter>;
     searchbar: Record<string, GleanCounter>;
     textSelection: Record<string, GleanCounter>;
     urlbar: Record<string, GleanCounter>;
@@ -657,8 +653,6 @@ interface GleanImpl {
   }
 
   browserSearchAdclicks: {
-    aboutHome: Record<string, GleanCounter>;
-    aboutNewtab: Record<string, GleanCounter>;
     contextmenu: Record<string, GleanCounter>;
     contextmenuVisual: Record<string, GleanCounter>;
     reload: Record<string, GleanCounter>;
@@ -674,8 +668,6 @@ interface GleanImpl {
   }
 
   browserSearchContent: {
-    aboutHome: Record<string, GleanCounter>;
-    aboutNewtab: Record<string, GleanCounter>;
     contextmenu: Record<string, GleanCounter>;
     contextmenuVisual: Record<string, GleanCounter>;
     reload: Record<string, GleanCounter>;
@@ -691,8 +683,6 @@ interface GleanImpl {
   }
 
   browserSearchWithads: {
-    aboutHome: Record<string, GleanCounter>;
-    aboutNewtab: Record<string, GleanCounter>;
     contextmenu: Record<string, GleanCounter>;
     contextmenuVisual: Record<string, GleanCounter>;
     reload: Record<string, GleanCounter>;

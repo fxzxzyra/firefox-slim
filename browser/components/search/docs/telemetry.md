@@ -91,12 +91,8 @@ SAP names can be:
 >   they may be used inappropriately: aliases refer to search engines, while
 >   keywords refer to bookmarks. We expect no results for this SAP in Firefox
 >   83+, since urlbar-searchmode replaces it.
-> - `abouthome`
 > - `contextmenu`
 > - `errorpage` Used when a DNS error occurs
-> - `newtab`
-> - `newtab-searchbar` Used when searching from the New Tab search bar.
-> - `newtab-search-widget` Used when searching from the New Tab search widget.
 > - `searchbar`
 > - `system`
 > - `urlbar` Except aliases and search mode.
@@ -115,20 +111,17 @@ It counts loads triggered in a subsession from the specified SAP, broken down
 by the originating action.
 Possible SAPs are:
 
-> - `about_home`
-> - `about_newtab`
 > - `contextmenu`
 > - `contextmenu_visual` Used when searching from the context menu's visual
 >   search menuitem.
 > - `errorpage` Used when a DNS error occurs
-> - `newtab_searchbar` Used when searching from the New Tab search bar.
-> - `newtab_search_widget` Used when searching from the New Tab search widget.
 > - `searchbar`
 > - `system` Indicates a search from the command line.
 > - `text_selection` Used when searching from the actions menu shown when
 >   text is selected on a page.
 > - `urlbar` Except search mode.
-> - `urlbar_handoff` Used when searching from `about:newtab`.
+> - `urlbar_handoff` Used when the private browsing page hands a search to
+>   the address bar.
 > - `urlbar_persisted` Used when searching from the Urlbar while it
 >   was in a Persisted Search state.
 > - `urlbar_searchmode` Used when the Urlbar is in search mode.
@@ -142,8 +135,7 @@ Recorded actions may be:
 > - `search_alias`
 >   For `urlbar`, indicates the user confirmed a search through an alias.
 > - `search_enter`
->   For `about_home` and `about:newtab` this counts any search.
->   For the other SAPs it tracks typing and then pressing Enter.
+>   Tracks typing and then pressing Enter.
 > - `search_formhistory`
 >   For `urlbar`, indicates the user picked a form history result.
 > - `search_oneoff`
@@ -188,8 +180,6 @@ They are broken down by the originating SAP where known:
   was in a Persisted Search state.
 - `urlbar_searchmode` Used when the Urlbar is in search mode.
 - `searchbar`
-- `about_home`
-- `about_newtab`
 - `contextmenu`
 - `webextension`
 - `system` Indicates a search from the command line.

@@ -17,8 +17,6 @@ class InProcessCompositorWidget : public CompositorWidget {
   InProcessCompositorWidget(const layers::CompositorOptions& aOptions,
                             nsIWidget* aWidget);
 
-  bool PreRender(WidgetRenderingContext* aManager) override;
-  void PostRender(WidgetRenderingContext* aManager) override;
   layers::NativeLayerRoot* GetNativeLayerRoot() override;
   already_AddRefed<gfx::DrawTarget> StartRemoteDrawing() override;
   already_AddRefed<gfx::DrawTarget> StartRemoteDrawingInRegion(

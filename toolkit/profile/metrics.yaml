@@ -326,10 +326,6 @@ profiles:
           Created by restoring a profile from a backup
         copy
           Created by copying a profile from the selectable profiles UI
-        sync-warning
-          Created when warning the user about signing into a different account
-        asrouter
-          Created from the messaging system.
         backgroundtasks
           A profile created for a background task
         unknown

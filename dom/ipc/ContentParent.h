@@ -65,7 +65,6 @@ class nsIDumpGCAndCCLogsCallback;
 class nsIRemoteTab;
 class nsITimer;
 class ParentIdleListener;
-class nsIOriginsListLoadCallback;
 class nsIWidget;
 
 namespace CrashReporter {

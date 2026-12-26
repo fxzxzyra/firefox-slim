@@ -8,8 +8,6 @@ license:
         - build/pgo/js-input
         # License not super clear
         - browser/branding/
-        # Trademarks
-        - browser/themes/shared/urlbar/engine-wordmarks/
         # We probably want a specific license
         - browser/extensions/webcompat/injections/
         # Different license

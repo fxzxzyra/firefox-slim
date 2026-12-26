@@ -25,7 +25,7 @@ add_task(async function test_webext_run_apis() {
 
   // installTemporaryAddon
   const addonId = "test-addons-actor@mozilla.org";
-  const addonPath = getFilePath("addons/web-extension", false, true);
+  const addonPath = getFilePath("addons/web-extension");
   const promiseStarted = AddonTestUtils.promiseWebExtensionStartup(addonId);
   const addon = await addons.installTemporaryAddon(
     addonPath,

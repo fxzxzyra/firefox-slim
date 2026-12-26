@@ -17,7 +17,6 @@
 #include "mozilla/layers/ProfilerScreenshots.h"
 #include "mozilla/webrender/RenderCompositor.h"
 #include "mozilla/webrender/RenderTextureHost.h"
-#include "mozilla/widget/CompositorWidget.h"
 
 namespace mozilla {
 namespace wr {
@@ -157,27 +156,15 @@ RenderedFrameId RendererOGL::UpdateAndRender(
     const Maybe<wr::ImageFormat>& aReadbackFormat,
     const Maybe<Range<uint8_t>>& aReadbackBuffer, bool* aNeedsYFlip,
     const wr::FrameReadyParams& aFrameParams, RendererStats* aOutStats) {
-  mozilla::widget::WidgetRenderingContext widgetContext;
-
   // If present is false, WebRender needs to render some offscreen content
   // but we don't want to touch the window, so we avoid most interactions
   // with mCompositor.
   bool present = aFrameParams.present;
 
   bool fullRender = false;
-  bool needPostRenderCall = false;
   bool beginFrame = !mThread->IsHandlingDeviceReset();
 
   if (beginFrame && present) {
-    if (!mCompositor->GetWidget()->PreRender(&widgetContext)) {
-      // XXX This could cause oom in webrender since pending_texture_updates is
-      // not handled. It needs to be addressed.
-      return RenderedFrameId();
-    }
-    needPostRenderCall = true;
-
-    // XXX set clear color if MOZ_WIDGET_ANDROID is defined.
-
     if (aReadbackBuffer.isSome() || layers::ProfilerScreenshots::IsEnabled()) {
       if (mCompositor->UseLayerCompositor()) {
         mCompositor->EnableAsyncScreenshot();
@@ -203,9 +190,6 @@ RenderedFrameId RendererOGL::UpdateAndRender(
   if (!beginFrame) {
     CheckGraphicsResetStatus(gfx::DeviceResetDetectPlace::WR_BEGIN_FRAME,
                              /* aForce */ true);
-    if (needPostRenderCall) {
-      mCompositor->GetWidget()->PostRender(&widgetContext);
-    }
     return RenderedFrameId();
   }
 
@@ -232,9 +216,6 @@ RenderedFrameId RendererOGL::UpdateAndRender(
   if (!rendered) {
     if (present) {
       mCompositor->CancelFrame();
-    }
-    if (needPostRenderCall) {
-      mCompositor->GetWidget()->PostRender(&widgetContext);
     }
     RenderThread::Get()->HandleWebRenderError(WebRenderError::RENDER);
     return RenderedFrameId();
@@ -276,8 +257,6 @@ RenderedFrameId RendererOGL::UpdateAndRender(
     // might invalidate it.
     MaybeRecordFrame(mLastPipelineInfo);
     frameId = mCompositor->EndFrame(dirtyRects);
-    MOZ_ASSERT(needPostRenderCall);
-    mCompositor->GetWidget()->PostRender(&widgetContext);
   }
 
 #if defined(ENABLE_FRAME_LATENCY_LOG)

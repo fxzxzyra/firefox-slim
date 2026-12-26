@@ -278,7 +278,7 @@ class EditorBase : public nsIEditor,
   nsresult CommitComposition();
 
   /**
-   * ToggleTextDirection() toggles text-direction of the root element.
+   * ToggleTextDirectionAsAction() toggles text-direction of the root element.
    *
    * @param aPrincipal          Set subject principal if it may be called by
    *                            JS.  If set to nullptr, will be treated as
@@ -286,16 +286,6 @@ class EditorBase : public nsIEditor,
    */
   MOZ_CAN_RUN_SCRIPT nsresult
   ToggleTextDirectionAsAction(nsIPrincipal* aPrincipal = nullptr);
-
-  /**
-   * SwitchTextDirectionTo() sets the text-direction of the root element to
-   * LTR or RTL.
-   */
-  enum class TextDirection {
-    eLTR,
-    eRTL,
-  };
-  MOZ_CAN_RUN_SCRIPT void SwitchTextDirectionTo(TextDirection aTextDirection);
 
   /**
    * Finalizes selection and caret for the editor.
@@ -2979,10 +2969,14 @@ class EditorBase : public nsIEditor,
 
   AutoEditActionDataSetter* mEditActionData;
 
+  enum class TextDirection {
+    eLTR,
+    eRTL,
+  };
+
   /**
-   * SetTextDirectionTo() sets text-direction of the root element.
-   * Should use SwitchTextDirectionTo() or ToggleTextDirection() instead.
-   * This is a helper class of them.
+   * SetTextDirectionTo() sets text-direction of the root element for
+   * ToggleTextDirectionAsAction().
    */
   MOZ_CAN_RUN_SCRIPT nsresult SetTextDirectionTo(TextDirection aTextDirection);
 

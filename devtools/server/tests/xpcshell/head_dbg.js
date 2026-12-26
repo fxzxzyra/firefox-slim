@@ -476,25 +476,9 @@ function getFileUrl(name, allowMissing = false) {
  * Returns the full path of the file with the specified name in a
  * platform-independent and URL-like form.
  */
-function getFilePath(
-  name,
-  allowMissing = false,
-  usePlatformPathSeparator = false
-) {
+function getFilePath(name, allowMissing = false) {
   const file = do_get_file(name, allowMissing);
-  let path = Services.io.newFileURI(file).spec;
-  let filePrePath = "file://";
-  if ("nsILocalFileWin" in Ci && file instanceof Ci.nsILocalFileWin) {
-    filePrePath += "/";
-  }
-
-  path = path.slice(filePrePath.length);
-
-  if (usePlatformPathSeparator && path.match(/^\w:/)) {
-    path = path.replace(/\//g, "\\");
-  }
-
-  return path;
+  return Services.io.newFileURI(file).spec.slice("file://".length);
 }
 
 /**
