@@ -132,3 +132,9 @@ def test_relative_explicit_source_directory_is_rejected(
     monkeypatch.setenv("MOZ_DEVELOPER_OBJ_DIR", "relative-obj")
     with pytest.raises(ValueError):
         get_application_directories(tmp_path / "app" / "bin" / "firefox")
+
+
+if __name__ == "__main__":
+    import mozunit
+
+    mozunit.main()

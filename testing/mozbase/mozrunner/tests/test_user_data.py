@@ -93,3 +93,9 @@ def test_failed_launch_can_be_cleaned(make_runner):
     roots = [Path(runner.env[key]) for key in USER_DIRS]
     runner.cleanup()
     assert all(not root.exists() for root in roots)
+
+
+if __name__ == "__main__":
+    import mozunit
+
+    mozunit.main()

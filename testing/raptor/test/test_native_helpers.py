@@ -15,3 +15,9 @@ def test_native_browsertime_helpers(case):
     if node is None:
         pytest.skip("Node.js is unavailable")
     subprocess.run([node, str(Path(__file__).with_suffix(".cjs")), case], check=True)
+
+
+if __name__ == "__main__":
+    import mozunit
+
+    mozunit.main()

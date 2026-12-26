@@ -79,3 +79,9 @@ def test_cleanup_pending_preserves_report_history(
     assert history.read_text() == "submitted report"
     assert settings.read_text() == "settings"
     assert old_report.read_bytes() == b"old report"
+
+
+if __name__ == "__main__":
+    import mozunit
+
+    mozunit.main()
