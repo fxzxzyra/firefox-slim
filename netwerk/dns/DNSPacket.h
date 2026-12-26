@@ -17,7 +17,7 @@ namespace net {
 
 class DNSPacket {
  public:
-  static const unsigned int MAX_SIZE = 3200;
+  static constexpr unsigned int MAX_SIZE = 3200;
 
   static nsresult EncodeHost(nsCString& aBody, const nsACString& aHost);
   nsresult DecodeHTTPS(const nsACString& aHost, nsCString& aCname,
