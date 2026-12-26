@@ -16,7 +16,7 @@ setup(
         "Intended Audience :: Developers",
         "License :: OSI Approved :: Mozilla Public License 2.0 (MPL 2.0)",
         "Natural Language :: English",
-        "Operating System :: OS Independent",
+        "Operating System :: POSIX :: Linux",
         "Programming Language :: Python",
         "Programming Language :: Python :: 3 :: Only",
         "Programming Language :: Python :: 3.8",
@@ -35,7 +35,6 @@ setup(
     packages=["mozprocess"],
     include_package_data=True,
     zip_safe=False,
-    install_requires=["mozinfo"],
     entry_points="""
       # -*- Entry points: -*-
       """,

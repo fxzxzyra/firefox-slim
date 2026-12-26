@@ -2,7 +2,6 @@
 
 import os
 
-import mozunit
 import proctest
 from mozprocess import processhandler
 
@@ -49,4 +48,6 @@ class ProcTestMisc(proctest.ProcTest):
 
 
 if __name__ == "__main__":
+    import mozunit
+
     mozunit.main()

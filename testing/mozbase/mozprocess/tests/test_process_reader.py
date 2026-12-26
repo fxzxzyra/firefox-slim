@@ -2,7 +2,6 @@ import subprocess
 import sys
 import unittest
 
-import mozunit
 from mozprocess.processhandler import ProcessReader, StoreOutput
 
 
@@ -116,4 +115,6 @@ class TestProcessReader(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    import mozunit
+
     mozunit.main()

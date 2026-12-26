@@ -42,19 +42,8 @@ def run_and_wait(
     :param output_timeout_handler: function to be called if output_timeout is reached
     :param output_line_handler: function to be called for every line of process output
     """
-    is_win = os.name == "nt"
-
     if env is None:
         env = os.environ.copy()
-
-    if is_win:
-        kwargs = {
-            "creationflags": subprocess.CREATE_NEW_PROCESS_GROUP,
-        }
-    else:
-        kwargs = {
-            "preexec_fn": os.setsid,
-        }
 
     deadline = None if timeout is None else time.monotonic() + timeout
 
@@ -86,7 +75,7 @@ def run_and_wait(
         stderr=subprocess.STDOUT,
         text=text,
         errors="replace" if text else None,
-        **kwargs,
+        preexec_fn=os.setsid,
     )
 
     def reader(fh, queue):

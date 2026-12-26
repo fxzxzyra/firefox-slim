@@ -19,31 +19,12 @@ import subprocess
 import sys
 import threading
 import time
-import traceback
-from datetime import datetime
 from queue import Empty, Queue
 
 # Set the MOZPROCESS_DEBUG environment variable to 1 to see some debugging output
 MOZPROCESS_DEBUG = os.getenv("MOZPROCESS_DEBUG")
 
 INTERVAL_PROCESS_ALIVE_CHECK = 0.02
-
-# We dont use mozinfo because it is expensive to import, see bug 933558.
-isWin = os.name == "nt"
-isPosix = os.name == "posix"  # includes MacOS X
-
-if isWin:
-    from ctypes import WinError, addressof, byref, c_longlong, c_ulong, sizeof
-
-    from . import winprocess
-    from .qijo import (
-        IO_COUNTERS,
-        JOBOBJECT_ASSOCIATE_COMPLETION_PORT,
-        JOBOBJECT_BASIC_LIMIT_INFORMATION,
-        JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
-        JobObjectAssociateCompletionPortInformation,
-        JobObjectExtendedLimitInformation,
-    )
 
 
 class ProcessHandlerMixin:
@@ -86,7 +67,6 @@ class ProcessHandlerMixin:
         It adds a kill() method which allows it to be stopped explicitly.
         """
 
-        MAX_IOCOMPLETION_PORT_NOTIFICATION_DELAY = 180
         TIMEOUT_BEFORE_SIGKILL = 1.0
 
         def __init__(
@@ -110,12 +90,8 @@ class ProcessHandlerMixin:
         ):
             # Parameter for whether or not we should attempt to track child processes
             self._ignore_children = ignore_children
-            self._job = None
-            self._io_port = None
-            if isWin:
-                self._cleanup_lock = threading.Lock()
 
-            if not self._ignore_children and not isWin:
+            if not self._ignore_children:
                 # Set the process group id for linux systems
                 # Sets process group id to the pid of the parent process
                 # NOTE: This prevents you from using preexec_fn and managing
@@ -154,116 +130,66 @@ class ProcessHandlerMixin:
             thread = threading.current_thread().name
             print(f"DBG::MOZPROC PID:{self.pid} ({thread}) | {msg}")
 
-        def __del__(self):
-            if isWin:
-                _maxint = sys.maxsize
-                handle = getattr(self, "_handle", None)
-                if handle:
-                    # _internal_poll is a Python3 built-in call and requires _handle to be an int on Windows
-                    # It's only an AutoHANDLE for legacy Python2 reasons that are non-trivial to remove
-                    self._handle = int(self._handle)
-                    self._internal_poll(_deadstate=_maxint)
-                    # Revert it back to the saved 'handle' (AutoHANDLE) for self._cleanup()
-                    self._handle = handle
-                if handle or self._job or self._io_port:
-                    self._cleanup()
-            else:
-                subprocess.Popen.__del__(self)
-
         def send_signal(self, sig=None):
-            if isWin:
-                try:
-                    if not self._ignore_children and self._handle and self._job:
-                        self.debug("calling TerminateJobObject")
-                        winprocess.TerminateJobObject(
-                            self._job, winprocess.ERROR_CONTROL_C_EXIT
-                        )
-                    elif self._handle:
-                        self.debug("calling TerminateProcess")
-                        winprocess.TerminateProcess(
-                            self._handle, winprocess.ERROR_CONTROL_C_EXIT
-                        )
-                except OSError:
-                    self._cleanup()
+            def send_sig(sig, retries=0):
+                pid = self.detached_pid or self.pid
+                if not self._ignore_children:
+                    try:
+                        os.killpg(pid, sig)
+                    except BaseException as e:
+                        self.debug(f"Exception from killpg({pid}, {sig}): {e}")
+                        # On MacOS, if the process group contains only zombie processes or
+                        # processes doing uninterruptible teardown, killpg results in a
+                        # PermissionError (EPERM). Sleep a bit and hope they exit. We need to
+                        # `wait` for the main process, otherwise we will get EPERM when the
+                        # process itself is all that remains and is a zombie. But `wait` only
+                        # waits on our direct child, not grandchildren, so we still want to call
+                        # `killpg` again after waiting.
+                        if retries < 3 and (
+                            isinstance(e, PermissionError)
+                            or getattr(e, "errno", None) == errno.EPERM
+                        ):
+                            time.sleep(self.TIMEOUT_BEFORE_SIGKILL)
+                            try:
+                                os.waitpid(-pid, os.WNOHANG)
+                            except OSError:
+                                pass
+                            return send_sig(sig, retries + 1)
 
-                    traceback.print_exc()
-                    raise OSError("Could not terminate process")
-
-            else:
-
-                def send_sig(sig, retries=0):
-                    pid = self.detached_pid or self.pid
-                    if not self._ignore_children:
-                        try:
-                            os.killpg(pid, sig)
-                        except BaseException as e:
-                            self.debug(f"Exception from killpg({pid}, {sig}): {e}")
-                            # On MacOS, if the process group contains only zombie processes or
-                            # processes doing uninterruptible teardown, killpg results in a
-                            # PermissionError (EPERM). Sleep a bit and hope they exit. We need to
-                            # `wait` for the main process, otherwise we will get EPERM when the
-                            # process itself is all that remains and is a zombie. But `wait` only
-                            # waits on our direct child, not grandchildren, so we still want to call
-                            # `killpg` again after waiting.
-                            if retries < 3 and (
-                                isinstance(e, PermissionError)
-                                or getattr(e, "errno", None) == errno.EPERM
-                            ):
-                                time.sleep(self.TIMEOUT_BEFORE_SIGKILL)
-                                try:
-                                    os.waitpid(-pid, os.WNOHANG)
-                                except OSError:
-                                    pass
-                                return send_sig(sig, retries + 1)
-
-                            # ProcessLookupError/ESRCH is a "no such process" failure, which is
-                            # fine because the application might already have terminated. Any other
-                            # error would indicate a problem in killing the process.
-                            if not (
-                                isinstance(e, ProcessLookupError)
-                                or getattr(e, "errno", None) == errno.ESRCH
-                            ):
-                                print(
-                                    "Could not terminate process: %s" % self.pid,
-                                    file=sys.stderr,
-                                )
-                                raise
-                    else:
-                        os.kill(pid, sig)
-
-                if sig is None and isPosix:
-                    # ask the process for termination and wait a bit
-                    send_sig(signal.SIGTERM)
-                    limit = time.time() + self.TIMEOUT_BEFORE_SIGKILL
-                    while time.time() <= limit:
-                        if self.poll() is not None:
-                            # process terminated nicely
-                            break
-                        time.sleep(INTERVAL_PROCESS_ALIVE_CHECK)
-                    else:
-                        # process did not terminate - send SIGKILL to force
-                        send_sig(signal.SIGKILL)
+                        # ProcessLookupError/ESRCH is a "no such process" failure, which is
+                        # fine because the application might already have terminated. Any other
+                        # error would indicate a problem in killing the process.
+                        if not (
+                            isinstance(e, ProcessLookupError)
+                            or getattr(e, "errno", None) == errno.ESRCH
+                        ):
+                            print(
+                                "Could not terminate process: %s" % self.pid,
+                                file=sys.stderr,
+                            )
+                            raise
                 else:
-                    # a signal was explicitly set or not posix
-                    send_sig(sig or signal.SIGKILL)
+                    os.kill(pid, sig)
+
+            if sig is None:
+                # ask the process for termination and wait a bit
+                send_sig(signal.SIGTERM)
+                limit = time.time() + self.TIMEOUT_BEFORE_SIGKILL
+                while time.time() <= limit:
+                    if self.poll() is not None:
+                        # process terminated nicely
+                        break
+                    time.sleep(INTERVAL_PROCESS_ALIVE_CHECK)
+                else:
+                    # process did not terminate - send SIGKILL to force
+                    send_sig(signal.SIGKILL)
+            else:
+                # a signal was explicitly set
+                send_sig(sig or signal.SIGKILL)
 
         def kill(self, sig=None, timeout=None):
             self.send_signal(sig)
-            self.wait(timeout)
-            self._cleanup()
-            return self.returncode
-
-        def poll(self):
-            """Popen.poll
-            Check if child process has terminated. Set and return returncode attribute.
-            """
-            if isWin:
-                returncode = self._custom_wait(timeout=0)
-            else:
-                returncode = subprocess.Popen.poll(self)
-            if returncode is not None:
-                self._cleanup()
-            return returncode
+            return self.wait(timeout)
 
         def wait(self, timeout=None):
             """Popen.wait
@@ -271,525 +197,10 @@ class ProcessHandlerMixin:
             its exit code
             Returns the main process's exit code
             """
-            # This call will be different for each OS
-            self._custom_wait(timeout=timeout)
-            if self.returncode is not None:
-                self._cleanup()
-            return self.returncode
-
-        """ Private Members of Process class """
-
-        if isWin:
-            # Redefine the execute child so that we can track process groups
-            def _execute_child(self, *args_tuple):
-                (
-                    args,
-                    executable,
-                    preexec_fn,
-                    close_fds,
-                    pass_fds,
-                    cwd,
-                    env,
-                    startupinfo,
-                    creationflags,
-                    shell,
-                    p2cread,
-                    p2cwrite,
-                    c2pread,
-                    c2pwrite,
-                    errread,
-                    errwrite,
-                    *_,
-                ) = args_tuple
-                if not isinstance(args, str):
-                    args = subprocess.list2cmdline(args)
-
-                # Always or in the create new process group
-                creationflags |= winprocess.CREATE_NEW_PROCESS_GROUP
-
-                if startupinfo is None:
-                    startupinfo = winprocess.STARTUPINFO()
-
-                if None not in (p2cread, c2pwrite, errwrite):
-                    startupinfo.dwFlags |= winprocess.STARTF_USESTDHANDLES
-                    startupinfo.hStdInput = int(p2cread)
-                    startupinfo.hStdOutput = int(c2pwrite)
-                    startupinfo.hStdError = int(errwrite)
-                if shell:
-                    startupinfo.dwFlags |= winprocess.STARTF_USESHOWWINDOW
-                    startupinfo.wShowWindow = winprocess.SW_HIDE
-                    comspec = os.environ.get("COMSPEC", "cmd.exe")
-                    args = comspec + " /c " + args
-
-                # Determine if we can create a job or create nested jobs.
-                can_create_job = winprocess.CanCreateJobObject()
-                can_nest_jobs = self._can_nest_jobs()
-
-                # Ensure we write a warning message if we are falling back
-                if not (can_create_job or can_nest_jobs) and not self._ignore_children:
-                    # We can't create job objects AND the user wanted us to
-                    # Warn the user about this.
-                    print(
-                        "ProcessManager UNABLE to use job objects to manage "
-                        "child processes",
-                        file=sys.stderr,
-                    )
-
-                # set process creation flags
-                creationflags |= winprocess.CREATE_SUSPENDED
-                creationflags |= winprocess.CREATE_UNICODE_ENVIRONMENT
-                if can_create_job:
-                    creationflags |= winprocess.CREATE_BREAKAWAY_FROM_JOB
-                if not (can_create_job or can_nest_jobs):
-                    # Since we've warned, we just log info here to inform you
-                    # of the consequence of setting ignore_children = True
-                    print("ProcessManager NOT managing child processes")
-
-                # create the process
-                hp, ht, pid, tid = winprocess.CreateProcess(
-                    executable,
-                    args,
-                    None,
-                    None,  # No special security
-                    1,  # Must inherit handles!
-                    creationflags,
-                    winprocess.EnvironmentBlock(env),
-                    cwd,
-                    startupinfo,
-                )
-                self._child_created = True
-                self._handle = hp
-                self._thread = ht
-                self.pid = pid
-                self.tid = tid
-
-                if not self._ignore_children and (can_create_job or can_nest_jobs):
-                    try:
-                        # We create a new job for this process, so that we can kill
-                        # the process and any sub-processes
-                        # Create the IO Completion Port
-                        self._io_port = winprocess.CreateIoCompletionPort()
-                        self._job = winprocess.CreateJobObject()
-
-                        # Now associate the io comp port and the job object
-                        joacp = JOBOBJECT_ASSOCIATE_COMPLETION_PORT(
-                            winprocess.COMPKEY_JOBOBJECT, self._io_port
-                        )
-                        winprocess.SetInformationJobObject(
-                            self._job,
-                            JobObjectAssociateCompletionPortInformation,
-                            addressof(joacp),
-                            sizeof(joacp),
-                        )
-
-                        # Allow subprocesses to break away from us - necessary when
-                        # Firefox restarts, or flash with protected mode
-                        limit_flags = winprocess.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-                        if not can_nest_jobs:
-                            # This allows sandbox processes to create their own job,
-                            # and is necessary to set for older versions of Windows
-                            # without nested job support.
-                            limit_flags |= winprocess.JOB_OBJECT_LIMIT_BREAKAWAY_OK
-
-                        jbli = JOBOBJECT_BASIC_LIMIT_INFORMATION(
-                            c_longlong(0),  # per process time limit (ignored)
-                            c_longlong(0),  # per job user time limit (ignored)
-                            limit_flags,
-                            0,  # min working set (ignored)
-                            0,  # max working set (ignored)
-                            0,  # active process limit (ignored)
-                            None,  # affinity (ignored)
-                            0,  # Priority class (ignored)
-                            0,  # Scheduling class (ignored)
-                        )
-
-                        iocntr = IO_COUNTERS()
-                        jeli = JOBOBJECT_EXTENDED_LIMIT_INFORMATION(
-                            jbli,  # basic limit info struct
-                            iocntr,  # io_counters (ignored)
-                            0,  # process mem limit (ignored)
-                            0,  # job mem limit (ignored)
-                            0,  # peak process limit (ignored)
-                            0,
-                        )  # peak job limit (ignored)
-
-                        winprocess.SetInformationJobObject(
-                            self._job,
-                            JobObjectExtendedLimitInformation,
-                            addressof(jeli),
-                            sizeof(jeli),
-                        )
-
-                        # Assign the job object to the process
-                        winprocess.AssignProcessToJobObject(self._job, int(hp))
-
-                        # It's overkill, but we use Queue to signal between threads
-                        # because it handles errors more gracefully than event or condition.
-                        self._process_events = Queue()
-
-                        # Spin up our thread for managing the IO Completion Port
-                        self._procmgrthread = threading.Thread(target=self._procmgr)
-                    except Exception:
-                        print(
-                            """Exception trying to use job objects;
-falling back to not using job objects for managing child processes""",
-                            file=sys.stderr,
-                        )
-                        tb = traceback.format_exc()
-                        print(tb, file=sys.stderr)
-                        # Ensure no dangling handles left behind
-                        self._cleanup_job_io_port()
-                else:
-                    self._job = None
-
-                winprocess.ResumeThread(int(ht))
-                if getattr(self, "_procmgrthread", None):
-                    self._procmgrthread.start()
-                ht.Close()
-
-                for i in (p2cread, c2pwrite, errwrite):
-                    if i is not None:
-                        i.Close()
-
-            # Per:
-            # https://msdn.microsoft.com/en-us/library/windows/desktop/hh448388%28v=vs.85%29.aspx
-            # Nesting jobs came in with windows versions starting with 6.2 according to the table
-            # on this page:
-            # https://msdn.microsoft.com/en-us/library/ms724834%28v=vs.85%29.aspx
-            def _can_nest_jobs(self):
-                winver = sys.getwindowsversion()
-                return winver.major > 6 or winver.major == 6 and winver.minor >= 2
-
-            # Windows Process Manager - watches the IO Completion Port and
-            # keeps track of child processes
-            def _procmgr(self):
-                if not (self._io_port) or not (self._job):
-                    return
-
-                try:
-                    self._poll_iocompletion_port()
-                except Exception:
-                    traceback.print_exc()
-                    # If _poll_iocompletion_port threw an exception for some unexpected reason,
-                    # send an event that will make _custom_wait throw an Exception.
-                    self._process_events.put({})
-                except KeyboardInterrupt:
-                    raise KeyboardInterrupt
-
-            def _poll_iocompletion_port(self):
-                # Watch the IO Completion port for status
-                self._spawned_procs = {}
-                countdowntokill = 0
-
-                self.debug("start polling IO completion port")
-
-                while True:
-                    msgid = c_ulong(0)
-                    compkey = c_ulong(0)
-                    pid = c_ulong(0)
-                    portstatus = winprocess.GetQueuedCompletionStatus(
-                        self._io_port, byref(msgid), byref(compkey), byref(pid), 5000
-                    )
-
-                    # If the countdowntokill has been activated, we need to check
-                    # if we should start killing the children or not.
-                    if countdowntokill != 0:
-                        diff = datetime.now() - countdowntokill
-                        # Arbitrarily wait 3 minutes for windows to get its act together
-                        # Windows sometimes takes a small nap between notifying the
-                        # IO Completion port and actually killing the children, and we
-                        # don't want to mistake that situation for the situation of an unexpected
-                        # parent abort (which is what we're looking for here).
-                        if diff.seconds > self.MAX_IOCOMPLETION_PORT_NOTIFICATION_DELAY:
-                            print(
-                                "WARNING | IO Completion Port failed to signal "
-                                "process shutdown",
-                                file=sys.stderr,
-                            )
-                            print(
-                                "Parent process %s exited with children alive:"
-                                % self.pid,
-                                file=sys.stderr,
-                            )
-                            print(
-                                "PIDS: %s"
-                                % ", ".join([str(i) for i in self._spawned_procs]),
-                                file=sys.stderr,
-                            )
-                            print(
-                                "Attempting to kill them, but no guarantee of success",
-                                file=sys.stderr,
-                            )
-
-                            self.send_signal()
-                            self._process_events.put({self.pid: "FINISHED"})
-                            break
-
-                    if not portstatus:
-                        # Check to see what happened
-                        errcode = winprocess.GetLastError()
-                        if errcode == winprocess.ERROR_ABANDONED_WAIT_0:
-                            # Then something has killed the port, break the loop
-                            print(
-                                "IO Completion Port unexpectedly closed",
-                                file=sys.stderr,
-                            )
-                            self._process_events.put({self.pid: "FINISHED"})
-                            break
-                        elif errcode == winprocess.WAIT_TIMEOUT:
-                            # Timeouts are expected, just keep on polling
-                            continue
-                        else:
-                            print(
-                                "Error Code %s trying to query IO Completion Port, "
-                                "exiting" % errcode,
-                                file=sys.stderr,
-                            )
-                            raise WinError(errcode)
-
-                    if compkey.value == winprocess.COMPKEY_TERMINATE.value:
-                        self.debug("compkeyterminate detected")
-                        # Then we're done
-                        break
-
-                    # Check the status of the IO Port and do things based on it
-                    if compkey.value == winprocess.COMPKEY_JOBOBJECT.value:
-                        if msgid.value == winprocess.JOB_OBJECT_MSG_ACTIVE_PROCESS_ZERO:
-                            # No processes left, time to shut down
-                            # Signal anyone waiting on us that it is safe to shut down
-                            self.debug("job object msg active processes zero")
-                            self._process_events.put({self.pid: "FINISHED"})
-                            break
-                        elif msgid.value == winprocess.JOB_OBJECT_MSG_NEW_PROCESS:
-                            # New Process started
-                            # Add the child proc to our list in case our parent flakes out on us
-                            # without killing everything.
-                            if pid.value != self.pid:
-                                self._spawned_procs[pid.value] = 1
-                                self.debug(
-                                    "new process detected with pid value: %s"
-                                    % pid.value
-                                )
-                        elif msgid.value == winprocess.JOB_OBJECT_MSG_EXIT_PROCESS:
-                            self.debug("process id %s exited normally" % pid.value)
-                            # One process exited normally
-                            if pid.value == self.pid and len(self._spawned_procs) > 0:
-                                # Parent process dying, start countdown timer
-                                countdowntokill = datetime.now()
-                            elif pid.value in self._spawned_procs:
-                                # Child Process died remove from list
-                                del self._spawned_procs[pid.value]
-                        elif (
-                            msgid.value
-                            == winprocess.JOB_OBJECT_MSG_ABNORMAL_EXIT_PROCESS
-                        ):
-                            # One process existed abnormally
-                            self.debug("process id %s exited abnormally" % pid.value)
-                            if pid.value == self.pid and len(self._spawned_procs) > 0:
-                                # Parent process dying, start countdown timer
-                                countdowntokill = datetime.now()
-                            elif pid.value in self._spawned_procs:
-                                # Child Process died remove from list
-                                del self._spawned_procs[pid.value]
-                        else:
-                            # We don't care about anything else
-                            self.debug("We got a message %s" % msgid.value)
-                            pass
-
-            def _update_returncode(self, exited=False):
-                """Set returncode if the process has exited. Returns False if
-                its handle has already been closed by _cleanup (possibly on
-                another thread).
-
-                - exited: the caller knows the process has exited, so an exit
-                  code equal to STILL_ACTIVE is the real exit code.
-                """
-                with self._cleanup_lock:
-                    if not self._handle:
-                        return False
-                    returncode = winprocess.GetExitCodeProcess(self._handle)
-                    if exited or returncode != winprocess.STILL_ACTIVE:
-                        self.returncode = returncode
-                    return True
-
-            def _custom_wait(self, timeout=None):
-                """Custom implementation of wait.
-
-                - timeout: number of seconds before timing out. If None,
-                  will wait indefinitely.
-                """
-                # First, check to see if the process is still running
-                if not self._update_returncode():
-                    # Dude, the process is like totally dead!
-                    return self.returncode
-
-                # On Windows, an unlimited timeout prevents KeyboardInterrupt from
-                # being caught.
-                the_timeout = 0.1 if timeout is None else timeout
-
-                if self._job:
-                    self.debug("waiting with IO completion port")
-                    # Then we are managing with IO Completion Ports
-                    # wait on a signal so we know when we have seen the last
-                    # process come through.
-                    # We use queues to synchronize between the thread and this
-                    # function because events just didn't have robust enough error
-                    # handling on pre-2.7 versions
-                    try:
-                        while True:
-                            try:
-                                item = self._process_events.get(timeout=the_timeout)
-                            except Empty:
-                                # The timeout was not given by the user, we just have a
-                                # timeout to allow KeyboardInterrupt, so retry.
-                                if timeout is None:
-                                    continue
-                                else:
-                                    raise
-                            break
-
-                        # re-emit the event in case some other thread is also calling wait()
-                        self._process_events.put(item)
-                        if item[self.pid] == "FINISHED":
-                            self.debug("received 'FINISHED' from _procmgrthread")
-                            self._process_events.task_done()
-                    except Empty:
-                        # There was no event within the expected time.
-                        pass
-                    except Exception:
-                        traceback.print_exc()
-                        raise OSError(
-                            "IO Completion Port failed to signal process shutdown"
-                        )
-                    finally:
-                        self._update_returncode()
-
-                else:
-                    # Not managing with job objects, so all we can reasonably do
-                    # is call waitforsingleobject and hope for the best
-                    self.debug("waiting without IO completion port")
-
-                    if not self._ignore_children:
-                        self.debug("NOT USING JOB OBJECTS!!!")
-                    # First, make sure we have not already ended
-                    if self.returncode is not None:
-                        return self.returncode
-
-                    rc = None
-                    if self._handle:
-                        # timeout for WaitForSingleObject is in ms
-                        the_timeout = int(the_timeout * 1000)
-                        while True:
-                            rc = winprocess.WaitForSingleObject(
-                                self._handle, the_timeout
-                            )
-                            # The timeout was not given by the user, we just have a
-                            # timeout to allow KeyboardInterrupt, so retry.
-                            if timeout is None and rc == winprocess.WAIT_TIMEOUT:
-                                continue
-                            break
-
-                    if rc == winprocess.WAIT_TIMEOUT:
-                        # Timeout happened as asked.
-                        pass
-                    elif rc == winprocess.WAIT_OBJECT_0:
-                        # We caught WAIT_OBJECT_0, which indicates all is well
-                        self.debug("Single process terminated successfully")
-                        self._update_returncode(exited=True)
-                    else:
-                        # An error occured we should probably throw
-                        rc = winprocess.GetLastError()
-                        if rc:
-                            raise WinError(rc)
-
+            try:
+                return super().wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
                 return self.returncode
-
-            def _cleanup_job_io_port(self):
-                """Do the job and IO port cleanup separately because there are
-                cases where we want to clean these without killing _handle
-                (i.e. if we fail to create the job object in the first place)
-                """
-                # Signal the manager thread to exit before closing handles,
-                # to avoid ERROR_ABANDONED_WAIT_0 race conditions.
-                if (
-                    getattr(self, "_io_port", None)
-                    and self._io_port != winprocess.INVALID_HANDLE_VALUE
-                ):
-                    try:
-                        winprocess.PostQueuedCompletionStatus(
-                            self._io_port,
-                            0,
-                            winprocess.COMPKEY_TERMINATE.value,
-                            None,
-                        )
-                    except Exception:
-                        self.info(
-                            "Failed to post completion status to IO port (may already be closed)"
-                        )
-
-                if getattr(self, "_procmgrthread", None):
-                    if self._procmgrthread.is_alive():
-                        self._procmgrthread.join(timeout=10)
-                        if self._procmgrthread.is_alive():
-                            self.info(
-                                "Process manager thread still alive after 10s timeout"
-                            )
-                    self._procmgrthread = None
-
-                if (
-                    getattr(self, "_job")
-                    and self._job != winprocess.INVALID_HANDLE_VALUE
-                ):
-                    self._job.Close()
-                    self._job = None
-                else:
-                    # If windows already freed our handle just set it to none
-                    # (saw this intermittently while testing)
-                    self._job = None
-
-                if (
-                    getattr(self, "_io_port", None)
-                    and self._io_port != winprocess.INVALID_HANDLE_VALUE
-                ):
-                    self._io_port.Close()
-                    self._io_port = None
-                else:
-                    self._io_port = None
-
-            def _cleanup(self):
-                self._cleanup_lock.acquire()
-                self._cleanup_job_io_port()
-                if self._thread and self._thread != winprocess.INVALID_HANDLE_VALUE:
-                    self._thread.Close()
-                    self._thread = None
-                else:
-                    self._thread = None
-
-                if self._handle and self._handle != winprocess.INVALID_HANDLE_VALUE:
-                    self._handle.Close()
-                    self._handle = None
-                else:
-                    self._handle = None
-                self._cleanup_lock.release()
-
-        else:
-
-            def _custom_wait(self, timeout=None):
-                """Haven't found any reason to differentiate between these platforms
-                so they all use the same wait callback.  If it is necessary to
-                craft different styles of wait, then a new _custom_wait method
-                could be easily implemented.
-                """
-                # For non-group wait, call base class
-                try:
-                    subprocess.Popen.wait(self, timeout=timeout)
-                except subprocess.TimeoutExpired:
-                    # We want to return None in this case
-                    pass
-                return self.returncode
-
-            def _cleanup(self):
-                pass
 
     def __init__(
         self,
@@ -907,10 +318,8 @@ falling back to not using job objects for managing child processes""",
         # launch the process
         self.proc = self.Process([self.cmd] + self.args, **args)
 
-        if isPosix:
-            # Keep track of the initial process group in case the process detaches itself
-            self.proc.pgid = self._getpgid(self.proc.pid)
-            self.proc.detached_pid = None
+        self.proc.pgid = self._getpgid(self.proc.pid)
+        self.proc.detached_pid = None
 
         self.processOutput(timeout=timeout, outputTimeout=outputTimeout)
 
@@ -927,7 +336,6 @@ falling back to not using job objects for managing child processes""",
         it immediately kills the process.
 
         :param sig: Signal used to kill the process, defaults to SIGKILL
-                    (has no effect on Windows)
         """
         if not hasattr(self, "proc"):
             raise RuntimeError("Process hasn't been started yet")
@@ -1030,34 +438,12 @@ falling back to not using job objects for managing child processes""",
         if pid < 0:
             return False
 
-        if isWin:
-            try:
-                process = winprocess.OpenProcess(
-                    winprocess.PROCESS_QUERY_INFORMATION | winprocess.PROCESS_VM_READ,
-                    False,
-                    pid,
-                )
-                return winprocess.GetExitCodeProcess(process) == winprocess.STILL_ACTIVE
-
-            except OSError as e:
-                # no such process
-                if e.winerror == winprocess.ERROR_INVALID_PARAMETER:
-                    return False
-
-                # access denied
-                if e.winerror == winprocess.ERROR_ACCESS_DENIED:
-                    return True
-
-                # re-raise for any other type of exception
-                raise
-
-        elif isPosix:
-            try:
-                os.kill(pid, 0)
-            except OSError as e:
-                return e.errno == errno.EPERM
-            else:
-                return True
+        try:
+            os.kill(pid, 0)
+        except OSError as e:
+            return e.errno == errno.EPERM
+        else:
+            return True
 
     @classmethod
     def _getpgid(cls, pid):
@@ -1081,17 +467,16 @@ falling back to not using job objects for managing child processes""",
         if not hasattr(self, "proc"):
             raise RuntimeError("Process hasn't been started yet")
 
-        if isPosix:
-            new_pgid = self._getpgid(new_pid)
+        new_pgid = self._getpgid(new_pid)
 
-            if new_pgid and new_pgid != self.proc.pgid:
-                self.proc.detached_pid = new_pid
-                print(
-                    'Child process with id "%s" has been marked as detached because it is no '
-                    "longer in the managed process group. Keeping reference to the process id "
-                    '"%s" which is the new child process.' % (self.pid, new_pid),
-                    file=sys.stdout,
-                )
+        if new_pgid and new_pgid != self.proc.pgid:
+            self.proc.detached_pid = new_pid
+            print(
+                'Child process with id "%s" has been marked as detached because it is no '
+                "longer in the managed process group. Keeping reference to the process id "
+                '"%s" which is the new child process.' % (self.pid, new_pid),
+                file=sys.stdout,
+            )
 
 
 class CallableList(list):
@@ -1233,7 +618,6 @@ class ProcessReader:
         if self.thread:
             self.thread.join(timeout=timeout)
 
-
 # default output handlers
 # these should be callables that take the output line
 
@@ -1292,7 +676,6 @@ class LogOutput(StreamOutput):
     def __del__(self):
         if self.file_obj is not None:
             self.file_obj.close()
-
 
 # front end class with the default handlers
 

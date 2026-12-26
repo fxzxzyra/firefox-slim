@@ -6,7 +6,6 @@
 
 import unittest
 
-import mozunit
 from mozprocess import processhandler
 
 
@@ -91,4 +90,6 @@ class ParamTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    import mozunit
+
     mozunit.main()

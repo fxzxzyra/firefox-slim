@@ -8,18 +8,13 @@ from queue import Empty
 from unittest import mock
 
 import mozprocess
-import mozunit
 import proctest
 
 here = os.path.dirname(os.path.abspath(__file__))
 
 
 def kill(proc):
-    is_win = os.name == "nt"
-    if is_win:
-        proc.send_signal(signal.CTRL_BREAK_EVENT)
-    else:
-        os.killpg(proc.pid, signal.SIGKILL)
+    os.killpg(proc.pid, signal.SIGKILL)
     proc.wait()
 
 
@@ -261,4 +256,6 @@ print("survived sleep!")
 
 
 if __name__ == "__main__":
+    import mozunit
+
     mozunit.main()

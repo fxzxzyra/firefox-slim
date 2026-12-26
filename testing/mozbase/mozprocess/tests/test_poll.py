@@ -2,12 +2,8 @@
 
 import os
 import signal
-import sys
 import time
-import unittest
 
-import mozinfo
-import mozunit
 import proctest
 from mozprocess import processhandler
 
@@ -67,14 +63,9 @@ class ProcTestPoll(proctest.ProcTest):
         returncode = p.kill()
 
         # We killed the process, so the returncode should be non-zero
-        if mozinfo.isWin:
-            self.assertGreater(
-                returncode, 0, 'Positive returncode expected, got "%s"' % returncode
-            )
-        else:
-            self.assertLess(
-                returncode, 0, 'Negative returncode expected, got "%s"' % returncode
-            )
+        self.assertLess(
+            returncode, 0, 'Negative returncode expected, got "%s"' % returncode
+        )
 
         self.assertEqual(returncode, p.poll())
 
@@ -95,14 +86,9 @@ class ProcTestPoll(proctest.ProcTest):
         returncode = p.kill()
 
         # We killed the process, so the returncode should be non-zero
-        if mozinfo.isWin:
-            self.assertGreater(
-                returncode, 0, 'Positive returncode expected, got "%s"' % returncode
-            )
-        else:
-            self.assertLess(
-                returncode, 0, 'Negative returncode expected, got "%s"' % returncode
-            )
+        self.assertLess(
+            returncode, 0, 'Negative returncode expected, got "%s"' % returncode
+        )
 
         self.assertEqual(returncode, p.poll())
 
@@ -118,20 +104,14 @@ class ProcTestPoll(proctest.ProcTest):
         returncode = p.kill()
 
         # We killed the process, so the returncode should be non-zero
-        if mozinfo.isWin:
-            self.assertGreater(
-                returncode, 0, 'Positive returncode expected, got "%s"' % returncode
-            )
-        else:
-            self.assertLess(
-                returncode, 0, 'Negative returncode expected, got "%s"' % returncode
-            )
+        self.assertLess(
+            returncode, 0, 'Negative returncode expected, got "%s"' % returncode
+        )
 
         self.assertEqual(returncode, p.poll())
 
         self.determine_status(p)
 
-    @unittest.skipIf(sys.platform.startswith("win"), "Bug 1493796")
     def test_poll_after_external_kill(self):
         """Process is killed externally, and poll() is called."""
         p = processhandler.ProcessHandler(
@@ -149,18 +129,11 @@ class ProcTestPoll(proctest.ProcTest):
                 break
 
         # We killed the process, so the returncode should be non-zero
-        if mozinfo.isWin:
-            self.assertEqual(
-                returncode,
-                signal.SIGTERM,
-                'Positive returncode expected, got "%s"' % returncode,
-            )
-        else:
-            self.assertEqual(
-                returncode,
-                -signal.SIGTERM,
-                '%s expected, got "%s"' % (-signal.SIGTERM, returncode),
-            )
+        self.assertEqual(
+            returncode,
+            -signal.SIGTERM,
+            '%s expected, got "%s"' % (-signal.SIGTERM, returncode),
+        )
 
         self.assertEqual(returncode, p.wait())
 
@@ -168,4 +141,6 @@ class ProcTestPoll(proctest.ProcTest):
 
 
 if __name__ == "__main__":
+    import mozunit
+
     mozunit.main()

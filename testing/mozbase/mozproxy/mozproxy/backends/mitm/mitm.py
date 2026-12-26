@@ -636,15 +636,6 @@ class Mitmproxy(Playback):
         LOG.info(
             f"Stopping mitmproxy playback, killing process {self.mitmproxy_proc.pid}"
         )
-        # On Windows, mozprocess brutally kills mitmproxy with TerminateJobObject
-        # The process has no chance to gracefully shutdown.
-        # Here, we send the process a break event to give it a chance to wrapup.
-        # See the signal handler in the alternate-server-replay-4.0.4.py script
-        if mozinfo.os == "win":
-            LOG.info("Sending CTRL_BREAK_EVENT to mitmproxy")
-            os.kill(self.mitmproxy_proc.pid, signal.CTRL_BREAK_EVENT)
-            time.sleep(2)
-
         exit_code = self.mitmproxy_proc.kill()
         self.mitmproxy_proc = None
 
@@ -653,17 +644,6 @@ class Mitmproxy(Playback):
                 LOG.error("Failed to kill the mitmproxy playback process")
                 return
 
-            if mozinfo.os == "win":
-                from mozprocess.winprocess import (  # noqa
-                    ERROR_CONTROL_C_EXIT,
-                    ERROR_CONTROL_C_EXIT_DECIMAL,
-                )
-
-                if exit_code in [ERROR_CONTROL_C_EXIT, ERROR_CONTROL_C_EXIT_DECIMAL]:
-                    LOG.info(
-                        f"Successfully killed the mitmproxy playback process with exit code {exit_code}"
-                    )
-                    return
             log_func = LOG.error
             if self.ignore_mitmdump_exit_failure:
                 log_func = LOG.info

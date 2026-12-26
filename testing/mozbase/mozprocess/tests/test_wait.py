@@ -3,8 +3,6 @@
 import os
 import signal
 
-import mozinfo
-import mozunit
 import proctest
 from mozprocess import processhandler
 
@@ -48,9 +46,7 @@ class ProcTestWait(proctest.ProcTest):
         p.run(timeout=10)
         p.wait()
 
-        if mozinfo.isLinux:
-            # process was killed, so returncode should be negative
-            self.assertLess(p.proc.returncode, 0)
+        self.assertLess(p.proc.returncode, 0)
 
         self.determine_status(p, False, ["returncode", "didtimeout"])
 
@@ -91,14 +87,9 @@ class ProcTestWait(proctest.ProcTest):
         self.determine_status(p)
 
         # We killed the process, so the returncode should be non-zero
-        if mozinfo.isWin:
-            self.assertGreater(
-                returncode2, 0, 'Positive returncode expected, got "%s"' % returncode2
-            )
-        else:
-            self.assertLess(
-                returncode2, 0, 'Negative returncode expected, got "%s"' % returncode2
-            )
+        self.assertLess(
+            returncode2, 0, 'Negative returncode expected, got "%s"' % returncode2
+        )
         self.assertEqual(
             returncode1, returncode2, "Expected both returncodes of wait() to be equal"
         )
@@ -113,18 +104,11 @@ class ProcTestWait(proctest.ProcTest):
         returncode = p.wait()
 
         # We killed the process, so the returncode should be non-zero
-        if mozinfo.isWin:
-            self.assertEqual(
-                returncode,
-                signal.SIGTERM,
-                'Positive returncode expected, got "%s"' % returncode,
-            )
-        else:
-            self.assertEqual(
-                returncode,
-                -signal.SIGTERM,
-                '%s expected, got "%s"' % (-signal.SIGTERM, returncode),
-            )
+        self.assertEqual(
+            returncode,
+            -signal.SIGTERM,
+            '%s expected, got "%s"' % (-signal.SIGTERM, returncode),
+        )
 
         self.assertEqual(returncode, p.poll())
 
@@ -132,4 +116,6 @@ class ProcTestWait(proctest.ProcTest):
 
 
 if __name__ == "__main__":
+    import mozunit
+
     mozunit.main()

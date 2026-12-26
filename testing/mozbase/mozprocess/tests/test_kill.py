@@ -3,9 +3,7 @@
 import os
 import signal
 import time
-import unittest
 
-import mozunit
 import proctest
 from mozprocess import processhandler
 
@@ -84,7 +82,6 @@ class ProcTestKill(proctest.ProcTest):
 
         self.determine_status(p, expectedfail=("returncode",))
 
-    @unittest.skipUnless(processhandler.isPosix, "posix only")
     def test_process_kill_with_sigterm(self):
         script = os.path.join(here, "scripts", "infinite_loop.py")
         p = processhandler.ProcessHandler([self.python, script])
@@ -94,7 +91,6 @@ class ProcTestKill(proctest.ProcTest):
 
         self.assertEqual(p.proc.returncode, -signal.SIGTERM)
 
-    @unittest.skipUnless(processhandler.isPosix, "posix only")
     def test_process_kill_with_sigint_if_needed(self):
         script = os.path.join(here, "scripts", "infinite_loop.py")
         p = processhandler.ProcessHandler([self.python, script, "deadlock"])
@@ -105,7 +101,6 @@ class ProcTestKill(proctest.ProcTest):
 
         self.assertEqual(p.proc.returncode, -signal.SIGKILL)
 
-    @unittest.skipUnless(processhandler.isPosix, "posix only")
     def test_process_kill_with_timeout(self):
         script = os.path.join(here, "scripts", "ignore_sigterm.py")
         p = processhandler.ProcessHandler([self.python, script])
@@ -122,4 +117,6 @@ class ProcTestKill(proctest.ProcTest):
 
 
 if __name__ == "__main__":
+    import mozunit
+
     mozunit.main()
