@@ -92,6 +92,7 @@
       "build-commands": [
         "cp build-aux/mozconfig .mozconfig",
         "chmod +x build-tools/cbindgen",
+        "python3 build-aux/check_cpp_allocation_api.py",
         "./mach build",
         "./mach install"
       ],

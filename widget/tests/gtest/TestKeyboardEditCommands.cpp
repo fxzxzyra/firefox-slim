@@ -2,13 +2,14 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#include <memory>
+
 #include "PuppetWidget.h"
 #include "chrome/common/ipc_message.h"
 #include "gtest/gtest.h"
 #include "ipc/nsGUIEventIPC.h"
 #include "mozilla/RefPtr.h"
 #include "mozilla/TextEvents.h"
-#include "mozilla/UniquePtr.h"
 
 namespace mozilla {
 
@@ -19,7 +20,7 @@ MOZ_CAN_RUN_SCRIPT_BOUNDARY static bool InitializeKeyboardEditCommands(
 
 static bool RoundTripKeyboardEvent(const WidgetKeyboardEvent& aIn,
                                    WidgetKeyboardEvent* aOut) {
-  auto message = MakeUnique<IPC::Message>(MSG_ROUTING_NONE, 0);
+  auto message = std::make_unique<IPC::Message>(MSG_ROUTING_NONE, 0);
   {
     IPC::MessageWriter writer(*message);
     IPC::ParamTraits<WidgetKeyboardEvent>::Write(&writer, aIn);
