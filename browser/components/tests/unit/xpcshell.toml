@@ -18,4 +18,4 @@ support-files = ["distribution.ini"]
 
 ["test_distribution_observer.js"]
 
-["test_downstream_features.js"]
+["test_runtime_layout.js"]
