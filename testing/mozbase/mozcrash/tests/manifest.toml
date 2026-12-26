@@ -9,6 +9,8 @@ subsuite = "mozbase"
 
 ["test_java_exception.py"]
 
+["test_process.py"]
+
 ["test_save_path.py"]
 
 ["test_stackwalk.py"]

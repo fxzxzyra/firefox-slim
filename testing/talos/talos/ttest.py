@@ -174,7 +174,6 @@ class TTest:
             try:
                 pcontext = run_browser(
                     command_args,
-                    minidump_dir,
                     timeout=timeout,
                     env=setup.env,
                     # start collecting counters as soon as possible

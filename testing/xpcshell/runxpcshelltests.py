@@ -57,7 +57,7 @@ except ImportError:
 HARNESS_TIMEOUT = 30
 # How long to wait for a force-killed process to exit on its own after
 # kill_and_get_minidump asked it for a minidump (a SIGABRT the process handles
-# itself on Linux/macOS), before giving up and letting postCheck SIGKILL it.
+# itself), before giving up and letting postCheck SIGKILL it.
 TIMEOUT_MINIDUMP_WAIT = 30
 TBPL_RETRY = 4  # defined in mozharness
 
@@ -394,9 +394,7 @@ class XPCShellTestThread(Thread):
 
     def killTimeout(self, proc):
         if proc is not None and hasattr(proc, "pid"):
-            mozcrash.kill_and_get_minidump(
-                proc.pid, self.tempDir, utility_path=self.utility_path
-            )
+            mozcrash.kill_and_get_minidump(proc.pid)
         else:
             self.log.info("not killing -- proc or pid unknown")
 
@@ -479,7 +477,7 @@ class XPCShellTestThread(Thread):
             # a while due to stack fixing.
             self.killTimeout(proc)
 
-            # On Linux/macOS kill_and_get_minidump only sends SIGABRT, so wait for
+            # kill_and_get_minidump only sends SIGABRT, so wait for
             # the process to finish writing its minidump before postCheck's SIGKILL
             # cuts it off, then symbolicate it -- this timeout path returns before
             # run_test's own checkForCrashes.

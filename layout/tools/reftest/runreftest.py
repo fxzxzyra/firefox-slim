@@ -41,7 +41,7 @@ from mozrunner.utils import (
     get_stack_fixer_function,
     test_environment,
 )
-from mozscreenshot import dump_screen, printstatus
+from mozscreenshot import dump_screen
 
 try:
     from marionette_driver.addons import Addons
@@ -817,23 +817,12 @@ class RefTest:
             self.dumpScreen(utilityPath)
 
         if mozinfo.info.get("crashreporter", True) and not debuggerInfo:
-            if mozinfo.isWin:
-                # We should have a "crashinject" program in our utility path
-                crashinject = os.path.normpath(
-                    os.path.join(utilityPath, "crashinject.exe")
-                )
-                if os.path.exists(crashinject):
-                    status = subprocess.Popen([crashinject, str(process.pid)]).wait()
-                    printstatus("crashinject", status)
-                    if status == 0:
-                        return
-            else:
-                try:
-                    process.kill(sig=signal.SIGABRT)
-                except OSError:
-                    # https://bugzilla.mozilla.org/show_bug.cgi?id=921509
-                    self.log.info("Can't trigger Breakpad, process no longer exists")
-                return
+            try:
+                process.kill(sig=signal.SIGABRT)
+            except OSError:
+                # https://bugzilla.mozilla.org/show_bug.cgi?id=921509
+                self.log.info("Can't trigger Breakpad, process no longer exists")
+            return
         self.log.info("Can't trigger Breakpad, just killing process")
         process.kill()
 

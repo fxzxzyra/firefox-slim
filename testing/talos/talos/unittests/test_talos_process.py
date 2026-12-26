@@ -56,15 +56,15 @@ def test_completed_process():
     assert process.returncode == 0
 
 
-def test_minidump_targets_browser(monkeypatch, tmp_path):
+def test_minidump_targets_browser(monkeypatch):
     context = talos_process.ProcessContext()
     context.process = SimpleNamespace(
         pid=123, children=lambda: [SimpleNamespace(pid=456)]
     )
     collect = Mock()
     monkeypatch.setattr(talos_process.mozcrash, "kill_and_get_minidump", collect)
-    talos_process.kill_and_get_minidump(context, str(tmp_path))
-    collect.assert_called_once_with(123, str(tmp_path))
+    talos_process.kill_and_get_minidump(context)
+    collect.assert_called_once_with(123)
 
 
 if __name__ == "__main__":

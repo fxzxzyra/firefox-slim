@@ -90,7 +90,6 @@ class Reader:
 
 def run_browser(
     command,
-    minidump_dir,
     timeout=None,
     on_started=None,
     debug=None,
@@ -109,9 +108,6 @@ def run_browser(
     the end. If this is not possible, an exception will be raised.
 
     :param command: the commad (as a string list) to run the browser
-    :param minidump_dir: a path where to extract minidumps in case the
-                         browser hang. This have to be the same value
-                         used in `mozcrash.check_for_crashes`.
     :param timeout: if specified, timeout to wait for the browser before
                     we raise a :class:`TalosError`
     :param on_started: a callback that can be used to do things just after
@@ -165,7 +161,7 @@ def run_browser(
                 LOG.info("Timeout waiting for test completion; killing browser...")
                 # try to extract the minidump stack if the browser hangs
                 dump_screen_on_failure(utility_path)
-                kill_and_get_minidump(context, minidump_dir)
+                kill_and_get_minidump(context)
                 raise TalosError("timeout")
                 break
 
@@ -177,7 +173,7 @@ def run_browser(
                     " process."
                 )
                 dump_screen_on_failure(utility_path)
-                kill_and_get_minidump(context, minidump_dir)
+                kill_and_get_minidump(context)
                 raise TalosError(
                     f"Browser shutdown timed out after {wait_for_quit_timeout} seconds, killed"
                     " process."
@@ -238,10 +234,10 @@ def run_in_debug_mode(command_under_dbg, on_started=None, env=None):
     return context
 
 
-def kill_and_get_minidump(context, minidump_dir):
+def kill_and_get_minidump(context):
     proc = context.process
     LOG.debug("Killing %s and writing a minidump file" % proc)
-    mozcrash.kill_and_get_minidump(proc.pid, minidump_dir)
+    mozcrash.kill_and_get_minidump(proc.pid)
 
 
 def dump_screen_on_failure(utility_path):

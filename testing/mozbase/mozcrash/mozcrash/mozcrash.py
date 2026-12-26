@@ -17,7 +17,6 @@ from collections import namedtuple
 from urllib.request import urlopen
 
 import mozfile
-import mozinfo
 import mozlog
 from redo import retriable
 
@@ -297,8 +296,6 @@ class CrashInfo:
                 os.path.expanduser(os.path.join("~", ".mozbuild")),
             )
             stackwalk_binary = os.path.join(state_dir, executable_name, executable_name)
-            if mozinfo.isWin and not stackwalk_binary.endswith(".exe"):
-                stackwalk_binary += ".exe"
             if os.path.exists(stackwalk_binary):
                 # If we reach this point, then we're almost certainly
                 # running on a local user's machine. Full minidump-stackwalk
@@ -353,13 +350,6 @@ class CrashInfo:
         file in self.dump_directory. The extra files may not exist."""
         if self._dump_files is None:
             paths = [self.dump_directory]
-            if mozinfo.isWin:
-                # Add the hard-coded paths used for minidumps recorded by
-                # Windows Error Reporting in automation
-                paths += [
-                    "C:\\error-dumps\\",
-                    "Z:\\error-dumps\\",
-                ]
             self._dump_files = []
             for path in paths:
                 self._dump_files += [
@@ -753,220 +743,23 @@ def check_for_java_exception(logcat, test_name=None, quiet=False):
     return found_exception
 
 
-if mozinfo.isWin:
-    import ctypes
-    import uuid
+def kill_and_get_minidump(pid):
+    """Send SIGABRT to request a minidump from the process's crash handler.
 
-    kernel32 = ctypes.windll.kernel32
-    OpenProcess = kernel32.OpenProcess
-    CloseHandle = kernel32.CloseHandle
-
-    def write_minidump(pid, dump_directory, utility_path):
-        """
-        Write a minidump for a process.
-
-        :param pid: PID of the process to write a minidump for.
-        :param dump_directory: Directory in which to write the minidump.
-        """
-        PROCESS_QUERY_INFORMATION = 0x0400
-        PROCESS_VM_READ = 0x0010
-        GENERIC_READ = 0x80000000
-        GENERIC_WRITE = 0x40000000
-        CREATE_ALWAYS = 2
-        FILE_ATTRIBUTE_NORMAL = 0x80
-        INVALID_HANDLE_VALUE = -1
-
-        log = get_logger()
-        file_name = os.path.join(dump_directory, str(uuid.uuid4()) + ".dmp")
-
-        if not os.path.exists(dump_directory):
-            # `kernal32.CreateFileW` can fail to create the dmp file if the dump
-            # directory was deleted or doesn't exist (error code 3).
-            os.makedirs(dump_directory)
-
-        if mozinfo.info["bits"] != ctypes.sizeof(ctypes.c_voidp) * 8 and utility_path:
-            # We're not going to be able to write a minidump with ctypes if our
-            # python process was compiled for a different architecture than
-            # firefox, so we invoke the minidumpwriter utility program.
-
-            minidumpwriter = os.path.normpath(
-                os.path.join(utility_path, "minidumpwriter.exe")
-            )
-            log.info(
-                f"Using {minidumpwriter} to write a dump to {file_name} for [{pid}]"
-            )
-            if not os.path.exists(minidumpwriter):
-                log.error(f"minidumpwriter not found in {utility_path}")
-                return
-
-            status = subprocess.Popen([minidumpwriter, str(pid), file_name]).wait()
-            if status:
-                log.error(f"minidumpwriter exited with status: {status}")
-            return
-
-        log.info(f"Writing a dump to {file_name} for [{pid}]")
-
-        # MINIDUMP_FULL_MEMORY opts into a full-memory dump so heap objects
-        # (e.g. lock owners) can be inspected; these dumps are large.
-        dump_type = 0  # MiniDumpNormal
-        if os.environ.get("MINIDUMP_FULL_MEMORY"):
-            dump_type = 0x00000002  # MiniDumpWithFullMemory
-
-        proc_handle = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, 0, pid)
-        if not proc_handle:
-            err = kernel32.GetLastError()
-            log.warning(f"unable to get handle for pid {pid}: {err}")
-            return
-
-        if not isinstance(file_name, str):
-            # Convert to unicode explicitly so our path will be valid as input
-            # to CreateFileW
-            file_name = str(file_name, sys.getfilesystemencoding())
-
-        file_handle = kernel32.CreateFileW(
-            file_name,
-            GENERIC_READ | GENERIC_WRITE,
-            0,
-            None,
-            CREATE_ALWAYS,
-            FILE_ATTRIBUTE_NORMAL,
-            None,
-        )
-        if file_handle != INVALID_HANDLE_VALUE:
-            if not ctypes.windll.dbghelp.MiniDumpWriteDump(
-                proc_handle,
-                pid,
-                file_handle,
-                dump_type,
-                # Exception parameter
-                None,
-                # User stream parameter
-                None,
-                # Callback parameter
-                None,
-            ):
-                err = kernel32.GetLastError()
-                log.warning(f"unable to dump minidump file for pid {pid}: {err}")
-            CloseHandle(file_handle)
-        else:
-            err = kernel32.GetLastError()
-            log.warning(f"unable to create minidump file for pid {pid}: {err}")
-        CloseHandle(proc_handle)
-
-    def kill_pid(pid):
-        """
-        Terminate a process with extreme prejudice.
-
-        :param pid: PID of the process to terminate.
-        """
-        PROCESS_TERMINATE = 0x0001
-        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
-        SYNCHRONIZE = 0x00100000
-        WAIT_OBJECT_0 = 0x0
-        WAIT_FAILED = -1
-        ERROR_ACCESS_DENIED = 5
-        STILL_ACTIVE = 259
-        logger = get_logger()
-        handle = OpenProcess(
-            PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, 0, pid
-        )
-        if handle:
-            if kernel32.TerminateProcess(handle, 1):
-                # TerminateProcess is async; wait up to 30 seconds for process to
-                # actually terminate, then give up so that clients are not kept
-                # waiting indefinitely for hung processes.
-                status = kernel32.WaitForSingleObject(handle, 30000)
-                if status == WAIT_FAILED:
-                    err = kernel32.GetLastError()
-                    logger.warning(
-                        f"kill_pid(): wait failed ({status}) terminating pid {pid}: error {err}"
-                    )
-                elif status != WAIT_OBJECT_0:
-                    logger.warning(
-                        f"kill_pid(): wait failed ({status}) terminating pid {pid}"
-                    )
-            else:
-                err = kernel32.GetLastError()
-                status = ctypes.c_uint()
-                result = kernel32.GetExitCodeProcess(handle, ctypes.byref(status))
-                if (err == ERROR_ACCESS_DENIED) and result and (status != STILL_ACTIVE):
-                    pass  # Process had already terminated when we called `TerminateProcess()`
-                else:
-                    logger.warning(
-                        f"kill_pid(): unable to terminate pid {pid}: error {err}"
-                    )
-                    if not result:
-                        logger.warning(
-                            f"kill_pid(): process {pid} status is unknown: error {kernel32.GetLastError()}"
-                        )
-            CloseHandle(handle)
-        else:
-            err = kernel32.GetLastError()
-            logger.warning(f"kill_pid(): unable to get handle for pid {pid}: {err}")
-
-else:
-
-    def kill_pid(pid):
-        """
-        Terminate a process with extreme prejudice.
-
-        :param pid: PID of the process to terminate.
-        """
-        os.kill(pid, signal.SIGKILL)
-
-
-def kill_and_get_minidump(pid, dump_directory, utility_path=None):
+    A hung process may not respond; the caller remains responsible for
+    terminating it if it does not exit.
     """
-    Attempt to kill a process and leave behind a minidump describing its
-    execution state.
-
-    :param pid: The PID of the process to kill.
-    :param dump_directory: The directory where a minidump should be written on
-    Windows, where the dump will be written from outside the process.
-
-    On Windows a dump will be written using the MiniDumpWriteDump function
-    from DbgHelp.dll. On Linux and OS X the process will be sent a SIGABRT
-    signal to trigger minidump writing via a Breakpad signal handler. On other
-    platforms the process will simply be killed via SIGKILL.
-
-    If the process is hung in such a way that it cannot respond to SIGABRT
-    it may still be running after this function returns. In that case it
-    is the caller's responsibility to deal with killing it.
-    """
-    needs_killing = True
-    if mozinfo.isWin:
-        write_minidump(pid, dump_directory, utility_path)
-    elif mozinfo.isLinux or mozinfo.isMac:
-        os.kill(pid, signal.SIGABRT)
-        needs_killing = False
-    if needs_killing:
-        kill_pid(pid)
+    os.kill(pid, signal.SIGABRT)
 
 
 def cleanup_pending_crash_reports():
-    """
-    Delete any pending crash reports.
-
-    The presence of pending crash reports may be reported by the browser,
-    affecting test results; it is best to ensure that these are removed
-    before starting any browser tests.
-
-    Firefox stores pending crash reports in "<UAppData>/Crash Reports".
-    If the browser is not running, it cannot provide <UAppData>, so this
-    code tries to anticipate its value.
-
-    See dom/system/OSFileConstants.cpp for platform variations of <UAppData>.
-    """
-    if mozinfo.isWin:
-        location = os.path.expanduser(
-            "~\\AppData\\Roaming\\Mozilla\\Firefox\\Crash Reports"
-        )
-    elif mozinfo.isMac:
-        location = os.path.expanduser(
-            "~/Library/Application Support/Firefox/Crash Reports"
-        )
-    else:
-        location = os.path.expanduser("~/.mozilla/firefox/Crash Reports")
+    """Remove pending crash reports before tests without deleting report history."""
+    location = os.environ.get("XDG_DATA_HOME", "")
+    if not os.path.isabs(location):
+        location = os.path.expanduser("~/.local/share")
+    if os.environ.get("FLATPAK_ID") != "org.mozilla.firefox":
+        location = os.path.join(location, "firefox")
+    location = os.path.join(location, "Crash Reports", "pending")
     logger = get_logger()
     if os.path.exists(location):
         try:

@@ -126,7 +126,7 @@ class GTests:
             def timeout_handler(timeout, context, proc):
                 timeout_handler.timed_out = True
                 log.error(f"{test_name} | timed out after {timeout} seconds{context}")
-                mozcrash.kill_and_get_minidump(proc.pid, cwd, utility_path)
+                mozcrash.kill_and_get_minidump(proc.pid)
 
             timeout_handler.timed_out = False
 

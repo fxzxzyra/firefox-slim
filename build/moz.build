@@ -11,10 +11,7 @@ SPHINX_TREES["buildsystem"] = "docs"
 with Files("docs/**"):
     SCHEDULES.exclusive = ["docs"]
 
-if CONFIG["OS_ARCH"] == "WINNT":
-    DIRS += ["win32"]
-else:
-    DIRS += ["unix"]
+DIRS += ["unix"]
 
 if CONFIG["MOZ_STDCXX_COMPAT"]:
     DIRS += ["unix/stdc++compat"]

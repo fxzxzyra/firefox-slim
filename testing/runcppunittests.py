@@ -59,7 +59,7 @@ class CPPUnitTests:
             self.log.test_end(
                 basename, status="TIMEOUT", expected="PASS", message=message
             )
-            mozcrash.kill_and_get_minidump(proc.pid, tempdir, utility_path)
+            mozcrash.kill_and_get_minidump(proc.pid)
 
         def output_timeout_handler(proc):
             CPPUnitTests.run_one_test.timed_out = True
@@ -67,7 +67,7 @@ class CPPUnitTests:
             self.log.test_end(
                 basename, status="TIMEOUT", expected="PASS", message=message
             )
-            mozcrash.kill_and_get_minidump(proc.pid, tempdir, utility_path)
+            mozcrash.kill_and_get_minidump(proc.pid)
 
         def output_line_handler(_, line):
             fixed_line = self.fix_stack(line) if self.fix_stack else line
