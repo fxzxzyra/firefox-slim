@@ -379,7 +379,9 @@ add_task(async function test_load_existing_invalid_file_preserves_bytes() {
     await IOUtils.writeUTF8(file.path, contents);
     await Assert.rejects(
       new TaskbarTabsRegistryStorage(file).load(),
-      undefined,
+      contents === "{broken JSON"
+        ? error => error.name === "SyntaxError"
+        : /invalid for the Taskbar Tabs Schema/,
       "Existing invalid registry data cannot initialize an empty registry"
     );
     Assert.equal(
@@ -395,7 +397,7 @@ add_task(async function test_load_unreadable_path_rejects() {
   await IOUtils.makeDirectory(directory.path);
   await Assert.rejects(
     new TaskbarTabsRegistryStorage(directory).load(),
-    undefined,
+    error => error.name === "InvalidAccessError",
     "An unreadable path cannot initialize an empty registry"
   );
   Assert.equal(

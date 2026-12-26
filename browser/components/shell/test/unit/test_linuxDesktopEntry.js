@@ -13,35 +13,6 @@ const gBrowserExe = Services.dirsvc.get("XREExeF", Ci.nsIFile).path;
 const gTmpDir = Services.dirsvc.get("TmpD", Ci.nsIFile);
 gTmpDir.append("createLinuxDesktopEntry-" + Date.now());
 
-const gDirectoryServiceProvider = {
-  getFile(prop, persistent) {
-    persistent.value = false;
-
-    // We only expect a narrow range of calls.
-    let folder;
-    let type = Ci.nsIFile.DIRECTORY_TYPE;
-    switch (prop) {
-      case "Home":
-        folder = gTmpDir.clone();
-        folder.append("home");
-        break;
-      default:
-        console.error(`Access to unexpected directory '${prop}'`);
-        return Cr.NS_ERROR_FAILURE;
-    }
-
-    try {
-      folder.create(type, 0o755);
-    } catch (e) {
-      if (e.result !== Cr.NS_ERROR_FILE_ALREADY_EXISTS) {
-        throw e;
-      }
-    }
-
-    return folder;
-  },
-};
-
 /**
  * Parses the INI file at the given path.
  *
@@ -59,17 +30,21 @@ async function parseINI(path) {
 }
 
 add_setup(async function setup() {
-  Services.dirsvc
-    .QueryInterface(Ci.nsIDirectoryService)
-    .registerProvider(gDirectoryServiceProvider);
-});
-
-registerCleanupFunction(async function cleanupTmp() {
-  gTmpDir.remove(true);
-});
-
-add_setup(function setupEnv() {
+  do_get_profile();
+  const originalHome = Services.dirsvc.get("Home", Ci.nsIFile);
+  const originalDataHome = Services.env.get("XDG_DATA_HOME");
+  const home = gTmpDir.clone();
+  home.append("home");
+  await IOUtils.makeDirectory(home.path);
+  Services.dirsvc.undefine("Home");
+  Services.dirsvc.set("Home", home);
   Services.env.set("XDG_DATA_HOME", "");
+  registerCleanupFunction(async () => {
+    Services.dirsvc.undefine("Home");
+    Services.dirsvc.set("Home", originalHome);
+    Services.env.set("XDG_DATA_HOME", originalDataHome);
+    await IOUtils.remove(gTmpDir.path, { recursive: true, ignoreAbsent: true });
+  });
 });
 
 add_task(async function test_validateAppId() {
@@ -247,7 +222,6 @@ add_task(async function test_deletion() {
 });
 
 add_task(async function test_overrideApi() {
-  // Implicitly it's "default", and the other tests would've failed if not.
   Services.prefs.setStringPref("browser.shell.desktop-entry-api", "filesystem");
   equal(
     ShellService.desktopEntryApi,

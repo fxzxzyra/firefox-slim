@@ -13,7 +13,7 @@ const { CredentialsAndSecurityBackupResource } = ChromeUtils.importESModule(
 add_task(async function test_measure() {
   Services.fog.testResetFOG();
 
-  const EXPECTED_CREDENTIALS_KILOBYTES_SIZE = 402;
+  const EXPECTED_CREDENTIALS_KILOBYTES_SIZE = 401;
   const EXPECTED_SECURITY_KILOBYTES_SIZE = 231;
 
   // Create resource files in temporary directory

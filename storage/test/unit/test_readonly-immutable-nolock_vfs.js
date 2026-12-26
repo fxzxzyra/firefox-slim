@@ -27,7 +27,13 @@ add_task(async function test() {
   // Windows doesn't disallow creating files in read only folders.
   if (AppConstants.platform == "macosx" || AppConstants.platform == "linux") {
     await Assert.rejects(
-      Sqlite.openConnection({ path: dbpath, readOnly: true }),
+      (async () => {
+        const unexpectedConnection = await Sqlite.openConnection({
+          path: dbpath,
+          readOnly: true,
+        });
+        await unexpectedConnection.close();
+      })(),
       /NS_ERROR_FILE/,
       "Should not be able to open the db because it can't create a wal journal"
     );
@@ -38,10 +44,13 @@ add_task(async function test() {
     path: dbpath,
     ignoreLockingMode: true,
   });
-  await conn2.execute("SELECT * FROM sqlite_master");
-  Assert.ok(
-    !(await IOUtils.exists(dbpath + "-wal")),
-    "wal journal was not created"
-  );
-  await conn2.close();
+  try {
+    await conn2.execute("SELECT * FROM sqlite_master");
+    Assert.ok(
+      !(await IOUtils.exists(dbpath + "-wal")),
+      "wal journal was not created"
+    );
+  } finally {
+    await conn2.close();
+  }
 });

@@ -31,7 +31,7 @@ add_task(function test() {
 
   Assert.deepEqual(
     UrlbarPrefs.get("autoFill.adaptiveHistory.useCountThreshold"),
-    0.47
+    Math.fround(0.47)
   );
   UrlbarPrefs.set("autoFill.adaptiveHistory.useCountThreshold", 0.75);
   // Due to rounding errors, floats are slightly imprecise, so we can't

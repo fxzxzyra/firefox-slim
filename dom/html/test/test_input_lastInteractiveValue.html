@@ -2,13 +2,9 @@
 <title>Test for HTMLInputElement.lastInteractiveValue</title>
 <script src="/tests/SimpleTest/SimpleTest.js"></script>
 <script src="/tests/SimpleTest/EventUtils.js"></script>
-<script src="/tests/SimpleTest/NativeKeyCodes.js"></script>
 <link href="/tests/SimpleTest/test.css"/>
 <body>
 <script>
-const kIsMac = navigator.platform.indexOf("Mac") > -1;
-const kIsWin = navigator.platform.indexOf("Win") > -1;
-
 function getFreshInput() {
   let input = document.body.appendChild(document.createElement("input"));
   input.focus();
@@ -98,22 +94,6 @@ add_task(async function exec_command() {
 });
 
 add_task(async function cut_paste() {
-  if (true) {
-    // TODO: the above condition should be if (!kIsMac && !kIsWin), but this
-    // fails (intermittently?) in those platforms, see bug 1776838. Disable for
-    // now.
-    todo(false, "synthesizeNativeKey doesn't work elsewhere (yet)");
-    return;
-  }
-
-  function doSynthesizeNativeKey(keyCode, modifiers, chars) {
-    return new Promise((resolve, reject) => {
-      if (!synthesizeNativeKey(KEYBOARD_LAYOUT_EN_US, keyCode, modifiers, chars, chars, resolve)) {
-        reject(new Error("Couldn't synthesize native key"));
-      }
-    });
-  }
-
   let input = getFreshInput();
 
   sendString("abc");
@@ -122,11 +102,21 @@ add_task(async function cut_paste() {
 
   is(SpecialPowers.wrap(input).lastInteractiveValue, "abc", ".lastInteractiveValue before cut");
 
-  await doSynthesizeNativeKey(kIsMac ? MAC_VK_ANSI_X : WIN_VK_X, { accelKey: true }, "x");
+  let cutInput = new Promise(resolve => {
+    input.addEventListener("input", resolve, { once: true });
+  });
+  await SimpleTest.promiseClipboardChange("abc", () => {
+    synthesizeKey("x", { accelKey: true });
+  });
+  await cutInput;
 
   is(SpecialPowers.wrap(input).lastInteractiveValue, "", ".lastInteractiveValue after cut");
 
-  await doSynthesizeNativeKey(kIsMac ? MAC_VK_ANSI_V : WIN_VK_V, { accelKey: true }, "v");
+  let pasteInput = new Promise(resolve => {
+    input.addEventListener("input", resolve, { once: true });
+  });
+  synthesizeKey("v", { accelKey: true });
+  await pasteInput;
 
   is(SpecialPowers.wrap(input).lastInteractiveValue, "abc", ".lastInteractiveValue after paste");
 });

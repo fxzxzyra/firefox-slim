@@ -108,7 +108,6 @@ export class UrlbarProviderTopSites extends UrlbarProvider {
         subtype: link.type,
         url: link.url_urlbar || link.url,
         isPinned: !!link.isPinned,
-        isSponsored: false,
         // The newtab page allows the user to set custom site titles, which
         // are stored in `label`, so prefer it.  Search top sites currently
         // don't have titles but `hostname` instead.
@@ -140,7 +139,6 @@ export class UrlbarProviderTopSites extends UrlbarProvider {
             url: site.url,
             icon: site.favicon,
             isPinned: site.isPinned,
-            isSponsored: site.isSponsored,
           };
 
           // Fuzzy match both the URL as-is, and the URL without ref, then

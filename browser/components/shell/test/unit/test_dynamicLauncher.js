@@ -121,10 +121,11 @@ add_setup(async function setup() {
 
   // dbusmock is used to mock the native messaging portal's D-Bus API.
   DBUS_MOCK = await Subprocess.call({
-    command: await Subprocess.pathSearch("python3"),
+    command:
+      Services.env.get("MOZ_DBUSMOCK") ||
+      (await Subprocess.pathSearch("python3")),
     arguments: [
-      "-m",
-      "dbusmock",
+      ...(!Services.env.get("MOZ_DBUSMOCK") ? ["-m", "dbusmock"] : []),
       portalBusName,
       portalObjectPath,
       portalInterfaceName,
@@ -502,13 +503,22 @@ add_task(async function test_negativeResponseFromPrepareInstall() {
     };
     let ini = desktopEntryFromObject(object);
 
-    let { monitorReady, senderPromise } = sniffDbusMethodCaller("PrepareInstall");
+    let { monitorReady, senderPromise } =
+      sniffDbusMethodCaller("PrepareInstall");
     await monitorReady;
 
-    let promise = ShellService.requestInstallDynamicLauncher("a.b.c", ini, null);
+    let promise = ShellService.requestInstallDynamicLauncher(
+      "a.b.c",
+      ini,
+      null
+    );
 
     let senderName = await senderPromise;
-    let result = await expectDbusMockCall(portalObjectPath, "PrepareInstall", 0);
+    let result = await expectDbusMockCall(
+      portalObjectPath,
+      "PrepareInstall",
+      0
+    );
 
     let match = result.params.match(/'handle_token': <'(?<token>.*)'>/);
     ok(match, "Start arguments contain a handle token");

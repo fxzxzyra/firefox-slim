@@ -112,6 +112,8 @@ support-files = ["redirect_error.sjs"]
 ["browser_remoteness_switch.js"]
 https_first_disabled = true
 
+["browser_result_menu_activate_by_space.js"]
+
 ["browser_restrict_keywords.js"]
 
 ["browser_restrict_keywords_autofill.js"]

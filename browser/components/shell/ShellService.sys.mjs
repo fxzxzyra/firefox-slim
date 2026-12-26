@@ -145,12 +145,12 @@ let ShellServiceInternal = {
     );
 
     switch (this.desktopEntryApi) {
-      case "filesystem":
-        await IOUtils.writeUTF8(
-          ShellService._getLinuxDesktopEntryPath(appId),
-          ini.writeToString()
-        );
+      case "filesystem": {
+        const path = ShellService._getLinuxDesktopEntryPath(appId);
+        await IOUtils.makeDirectory(PathUtils.parent(path));
+        await IOUtils.writeUTF8(path, ini.writeToString());
         return;
+      }
       case "dynamiclauncher":
         await ShellService.requestInstallDynamicLauncher(appId, ini, window);
         return;

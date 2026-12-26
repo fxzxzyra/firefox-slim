@@ -3,7 +3,6 @@ https://creativecommons.org/publicdomain/zero/1.0/ */
 
 "use strict";
 
-
 const { JsonSchema } = ChromeUtils.importESModule(
   "resource://gre/modules/JsonSchema.sys.mjs"
 );
@@ -468,14 +467,12 @@ add_task(async function test_createBackup() {
   sandbox.restore();
 });
 
-
 /**
  * Tests that createBackup calls maybeAddToEnabledListPref after a successful
  * backup so that legacy-to-selectable profile transitions are tracked.
  */
 add_task(async function test_createBackup_calls_maybeAddToEnabledListPref() {
   let sandbox = sinon.createSandbox();
-
 
   let spy = sandbox.spy(BackupService, "maybeAddToEnabledListPref");
 
@@ -496,7 +493,7 @@ add_task(async function test_createBackup_calls_maybeAddToEnabledListPref() {
  * @param {boolean} isReadonly Whether to set or clear read-only status.
  */
 async function makeFolderReadonly(folderpath, isReadonly) {
-  await IOUtils.setPermissions(folderpath, isReadonly ? 0o444 : 0o666);
+  await IOUtils.setPermissions(folderpath, isReadonly ? 0o555 : 0o755);
   let folder = await IOUtils.getFile(folderpath);
   Assert.equal(
     folder.isWritable(),
@@ -546,7 +543,6 @@ add_task(async function test_createBackup_robustToFileSystemErrors() {
       sandbox.restore();
     });
 });
-
 
 /**
  * Run a backup and check that it either succeeded with a response or failed
@@ -670,7 +666,6 @@ add_task(async function test_createBackup_deletesStaleStagingItems() {
   );
 
   let sandbox = sinon.createSandbox();
-
 
   const backupService = new BackupService({});
 

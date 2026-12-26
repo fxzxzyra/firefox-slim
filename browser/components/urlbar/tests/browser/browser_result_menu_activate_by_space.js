@@ -1,12 +1,6 @@
 /* Any copyright is dedicated to the Public Domain.
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
-const NativeKeyConstants = {};
-Services.scriptloader.loadSubScript(
-  "chrome://mochikit/content/tests/SimpleTest/NativeKeyCodes.js",
-  NativeKeyConstants
-);
-
 add_setup(async function init() {
   registerCleanupFunction(async function () {
     await PlacesUtils.history.clear();
@@ -52,7 +46,7 @@ async function doSpaceKeyTest({ input, targetRowIndex }) {
 
   // Select the target row.
   gURLBar.view.selectedRowIndex = targetRowIndex;
-  // Focus on the resule menu button.
+  // Focus on the result menu button.
   EventUtils.synthesizeKey("KEY_Tab");
 
   // Keep the urlbar value to compare after opening result menu.
@@ -64,18 +58,7 @@ async function doSpaceKeyTest({ input, targetRowIndex }) {
     "shown"
   );
 
-  await new Promise(resolve => {
-    EventUtils.synthesizeNativeKey(
-      EventUtils.KEYBOARD_LAYOUT_EN_US,
-      Services.appinfo.OS == "WINNT"
-        ? NativeKeyConstants.WIN_VK_SPACE
-        : NativeKeyConstants.MAC_VK_Space,
-      {},
-      " ",
-      " ",
-      resolve
-    );
-  });
+  EventUtils.synthesizeKey(" ");
 
   await promiseMenuOpen;
   Assert.ok(true, "Menu is opened by space");
