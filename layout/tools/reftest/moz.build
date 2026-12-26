@@ -21,7 +21,6 @@ TEST_HARNESS_FILES.reftest += [
     "mach_test_package_commands.py",
     "output.py",
     "reftestcommandline.py",
-    "remotereftest.py",
     "runreftest.py",
 ]
 

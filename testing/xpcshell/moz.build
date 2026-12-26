@@ -4,6 +4,8 @@
 
 TEST_DIRS += ["test"]
 
+PYTHON_UNITTEST_MANIFESTS += ["python.toml"]
+
 TESTING_JS_MODULES += [
     "dbg-actors.js",
 ]

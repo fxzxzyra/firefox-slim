@@ -241,12 +241,6 @@ ARCHIVE_FILES = {
         {
             "source": buildconfig.topsrcdir,
             "base": "testing",
-            "pattern": "remotecppunittests.py",
-            "dest": "cppunittest",
-        },
-        {
-            "source": buildconfig.topsrcdir,
-            "base": "testing",
             "pattern": "cppunittest.toml",
             "dest": "cppunittest",
         },
@@ -588,7 +582,6 @@ ARCHIVE_FILES = {
                 "node_ip/**",
                 "node-ws/**",
                 "dns-packet/**",
-                "remotexpcshelltests.py",
                 "runxpcshelltests.py",
                 "selftest.py",
                 "xpcshellcommandline.py",

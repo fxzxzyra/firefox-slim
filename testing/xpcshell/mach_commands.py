@@ -11,10 +11,9 @@ import sys
 
 from mach.decorators import Command
 from mozbuild.base import BinaryNotFoundException, MozbuildObject
-from mozbuild.base import MachCommandConditions as conditions
-from mozbuild.util import cpu_count, macos_performance_cores
+from mozbuild.util import cpu_count
 from mozlog import structured
-from xpcshellcommandline import parser_desktop, parser_remote
+from xpcshellcommandline import parser_desktop
 
 here = os.path.abspath(os.path.dirname(__file__))
 
@@ -127,81 +126,8 @@ class XPCShellRunner(MozbuildObject):
         return int(not result)
 
 
-class AndroidXPCShellRunner(MozbuildObject):
-    """Run Android xpcshell tests."""
-
-    def run_test(self, **kwargs):
-        # TODO Bug 794506 remove once mach integrates with virtualenv.
-        build_path = os.path.join(self.topobjdir, "build")
-        if build_path not in sys.path:
-            sys.path.append(build_path)
-
-        import remotexpcshelltests
-
-        log = kwargs.pop("log")
-        self.log_manager.enable_unstructured()
-
-        if kwargs["xpcshell"] is None:
-            kwargs["xpcshell"] = "xpcshell"
-
-        if not kwargs["objdir"]:
-            kwargs["objdir"] = self.topobjdir
-
-        if not kwargs["localBin"]:
-            kwargs["localBin"] = os.path.join(self.topobjdir, "dist/bin")
-
-        if not kwargs["testingModulesDir"]:
-            kwargs["testingModulesDir"] = os.path.join(self.topobjdir, "_tests/modules")
-
-        if not kwargs["mozInfo"]:
-            kwargs["mozInfo"] = os.path.join(self.topobjdir, "mozinfo.json")
-
-        if not kwargs["manifest"]:
-            kwargs["manifest"] = os.path.join(
-                self.topobjdir, "_tests/xpcshell/xpcshell.toml"
-            )
-
-        if not kwargs["symbolsPath"]:
-            kwargs["symbolsPath"] = os.path.join(self.distdir, "crashreporter-symbols")
-
-        if not kwargs["localAPK"]:
-            for root, _, paths in os.walk(os.path.join(kwargs["objdir"], "gradle")):
-                for file_name in paths:
-                    if file_name.endswith(".apk") and file_name.startswith(
-                        "test_runner"
-                    ):
-                        kwargs["localAPK"] = os.path.join(root, file_name)
-                        print("using APK: %s" % kwargs["localAPK"])
-                        break
-                if kwargs["localAPK"]:
-                    break
-            else:
-                raise Exception("APK not found in objdir. You must specify an APK.")
-
-        if not kwargs["xrePath"]:
-            MOZ_HOST_BIN = os.environ.get("MOZ_HOST_BIN")
-            if MOZ_HOST_BIN:
-                kwargs["xrePath"] = MOZ_HOST_BIN
-
-        xpcshell = remotexpcshelltests.XPCShellRemote(kwargs, log)
-
-        result = xpcshell.runTests(
-            kwargs,
-            testClass=remotexpcshelltests.RemoteXPCShellTestThread,
-            mobileArgs=xpcshell.mobileArgs,
-        )
-
-        self.log_manager.disable_unstructured()
-
-        return int(not result)
-
-
 def get_parser():
-    build_obj = MozbuildObject.from_environment(cwd=here)
-    if conditions.is_android(build_obj):
-        parser = parser_remote()
-    else:
-        parser = parser_desktop()
+    parser = parser_desktop()
     parser.add_argument(
         "--force",
         action="store_true",
@@ -215,7 +141,6 @@ def get_parser():
     "xpcshell-test",
     category="testing",
     description="Run XPCOM Shell tests (API direct unit testing)",
-    conditions=[lambda *args: True],
     parser=get_parser,
 )
 def run_xpcshell_test(command_context, test_objects=None, **params):
@@ -258,72 +183,39 @@ def run_xpcshell_test(command_context, test_objects=None, **params):
         params["log"].add_handler(ResourceHandler(command_context))
 
     if not params["threadCount"]:
-        if sys.platform == "darwin":
-            # On Apple Silicon, we have found that increasing the number of
-            # threads (processes) above the CPU count reduces the performance
-            # (bug 1917833), and makes the machine less performant. It is even
-            # better if we can use the exact number of performance cores, so we
-            # attempt to do that here.
-            perf_cores = macos_performance_cores()
-            if perf_cores > 0:
-                params["threadCount"] = perf_cores
-            else:
-                params["threadCount"] = int((cpu_count() * 3) / 2)
-        else:
-            # pylint --py3k W1619
-            params["threadCount"] = int((cpu_count() * 3) / 2)
+        params["threadCount"] = int((cpu_count() * 3) / 2)
 
-    if conditions.is_android(command_context):
-        from mozrunner.devices.android_device import (
-            InstallIntent,
-            get_adb_path,
-            verify_android_device,
-        )
-
-        install = InstallIntent.YES if params["setup"] else InstallIntent.NO
-        device_serial = params.get("deviceSerial")
-        verify_android_device(
-            command_context,
-            network=True,
-            install=install,
-            device_serial=device_serial,
-        )
-        if not params["adbPath"]:
-            params["adbPath"] = get_adb_path(command_context)
-        xpcshell = command_context._spawn(AndroidXPCShellRunner)
-    else:
-        xpcshell = command_context._spawn(XPCShellRunner)
+    xpcshell = command_context._spawn(XPCShellRunner)
     xpcshell.cwd = command_context._mach_context.cwd
 
-    if sys.platform == "linux":
+    install_portal_test_dependencies = False
+    if "manifest" in params and params["manifest"]:
+        # When run from "mach test", the manifest is available now.
+        try:
+            tags = " ".join(params["manifest"].get("tags")).split(" ")
+        except KeyError:
+            # .get("tags") may raise KeyError.
+            tags = []
+        if "portal" in tags:
+            install_portal_test_dependencies = True
+    else:
+        # When run from "mach xpcshell-test", the manifest is not available
+        # yet. We could default to True to force the initialization of the
+        # virtualenv, but that would force this dependency on every use of
+        # "mach xpcshell-test". So for now, force it to False.
+        # If a dev wants to run the test, they can run "mach test" instead.
         install_portal_test_dependencies = False
-        if "manifest" in params and params["manifest"]:
-            # When run from "mach test", the manifest is available now.
-            try:
-                tags = " ".join(params["manifest"].get("tags")).split(" ")
-            except KeyError:
-                # .get("tags") may raise KeyError.
-                tags = []
-            if "portal" in tags:
-                install_portal_test_dependencies = True
-        else:
-            # When run from "mach xpcshell-test", the manifest is not available
-            # yet. We could default to True to force the initialization of the
-            # virtualenv, but that would force this dependency on every use of
-            # "mach xpcshell-test". So for now, force it to False.
-            # If a dev wants to run the test, they can run "mach test" instead.
-            install_portal_test_dependencies = False
 
-        if install_portal_test_dependencies:
-            # Only Linux xpcshell tests that mock D-Bus interfaces need this.
-            req = os.path.join(
-                here,
-                "linux_portal_requirements.txt",
-            )
-            command_context.virtualenv_manager.activate()
-            command_context.virtualenv_manager.install_pip_requirements(
-                req, require_hashes=False
-            )
+    if install_portal_test_dependencies:
+        # Only Linux xpcshell tests that mock D-Bus interfaces need this.
+        req = os.path.join(
+            here,
+            "linux_portal_requirements.txt",
+        )
+        command_context.virtualenv_manager.activate()
+        command_context.virtualenv_manager.install_pip_requirements(
+            req, require_hashes=False
+        )
 
     try:
         return xpcshell.run_test(**params)

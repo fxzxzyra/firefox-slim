@@ -34,7 +34,6 @@ class CPPUnitTests:
         prog,
         env,
         symbols_path=None,
-        utility_path=None,
         interactive=False,
         timeout_factor=1,
     ):
@@ -196,7 +195,7 @@ class CPPUnitTests:
             test_path = prog[0]
             timeout_factor = prog[1]
             single_result = self.run_one_test(
-                test_path, env, symbols_path, utility_path, interactive, timeout_factor
+                test_path, env, symbols_path, interactive, timeout_factor
             )
             if single_result:
                 pass_count += 1

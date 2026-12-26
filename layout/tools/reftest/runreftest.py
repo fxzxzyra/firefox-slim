@@ -1182,6 +1182,6 @@ def run_test_harness(parser, options):
 
 
 if __name__ == "__main__":
-    parser = reftestcommandline.DesktopArgumentsParser()
+    parser = reftestcommandline.ReftestArgumentsParser()
     options = parser.parse_args()
     sys.exit(run_test_harness(parser, options))

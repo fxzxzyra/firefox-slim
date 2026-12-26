@@ -40,7 +40,7 @@ def normalize():
 def parser(setup_test_harness):
     setup_test_harness(*setup_args)
     cmdline = pytest.importorskip("reftestcommandline")
-    return cmdline.DesktopArgumentsParser()
+    return cmdline.ReftestArgumentsParser()
 
 
 @pytest.fixture

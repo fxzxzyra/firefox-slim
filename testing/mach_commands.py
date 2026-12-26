@@ -599,16 +599,6 @@ def run_cppunit_test(command_context, **params):
 
     utility_path = command_context.bindir
 
-    if conditions.is_android(command_context):
-        from mozrunner.devices.android_device import (
-            InstallIntent,
-            verify_android_device,
-        )
-
-        verify_android_device(command_context, install=InstallIntent.NO)
-        return run_android_test(
-            command_context, tests, symbols_path, manifest_path, log
-        )
 
     return run_desktop_test(
         command_context, tests, symbols_path, manifest_path, utility_path, log
@@ -632,38 +622,6 @@ def run_desktop_test(
 
     try:
         result = cppunittests.run_test_harness(options, tests)
-    except Exception as e:
-        log.error(f"Caught exception running cpp unit tests: {str(e)}")
-        result = False
-        raise
-
-    return 0 if result else 1
-
-
-def run_android_test(command_context, tests, symbols_path, manifest_path, log):
-    import remotecppunittests
-    from mozlog import commandline
-
-    parser = remotecppunittests.RemoteCPPUnittestOptions()
-    commandline.add_logging_group(parser)
-    options, args = parser.parse_args()
-
-    if not options.adb_path:
-        from mozrunner.devices.android_device import get_adb_path
-
-        options.adb_path = get_adb_path(command_context)
-    options.symbols_path = symbols_path
-    options.manifest_path = manifest_path
-    options.xre_path = command_context.bindir
-    options.local_lib = command_context.bindir.replace("bin", "geckoview")
-    for file in os.listdir(os.path.join(command_context.topobjdir, "dist")):
-        if file.endswith(".apk") and file.startswith("geckoview"):
-            options.local_apk = os.path.join(command_context.topobjdir, "dist", file)
-            log.info("using APK: " + options.local_apk)
-            break
-
-    try:
-        result = remotecppunittests.run_test_harness(options, tests)
     except Exception as e:
         log.error(f"Caught exception running cpp unit tests: {str(e)}")
         result = False

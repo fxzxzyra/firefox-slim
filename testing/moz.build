@@ -9,9 +9,6 @@ with Files("*cppunittest*"):
     BUG_COMPONENT = ("Testing", "CPPUnitTest")
     SCHEDULES.exclusive = ["cppunittest"]
 
-with Files("remote*"):
-    BUG_COMPONENT = ("GeckoView", "General")
-
 PYTHON_UNITTEST_MANIFESTS += [
     "test/python.toml",
 ]

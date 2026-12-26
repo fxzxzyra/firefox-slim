@@ -62,6 +62,7 @@
         "./mach python --virtualenv build -m unittest discover -s python/mozversioncontrol/test -p test_file_commands.py",
         "./mach python --virtualenv build -m unittest mozbuild.test.test_base mozbuild.test.test_gtest mozbuild.test.test_mozconfig mozbuild.test.test_mozinfo mozbuild.test.test_uniffi_commands mach.test.test_process mozperftest.tests.test_xpcshell_paths",
         "./mach python --virtualenv build -m unittest discover -s testing/mozbase/mozprocess/tests -p 'test_*.py'",
+        "./mach python --virtualenv build -m unittest discover -s testing/xpcshell -p 'test_runxpcshelltests.py'",
         "./mach python-test testing/mochitest/tests/python/test_build_profile.py testing/marionette/harness/marionette_harness/tests/harness_unit testing/mozbase/mozrunner/tests/test_user_data.py testing/mozbase/mozcrash/tests",
         "./mach python --virtualenv build -m unittest discover -s toolkit/components/telemetry/tests/python -p test_mirrors.py",
         "python3 -m unittest discover -s python/mozbuild/mozbuild/test -p test_appservices_rust_runner.py",

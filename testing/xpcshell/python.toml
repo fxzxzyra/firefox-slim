@@ -1,0 +1,4 @@
+[DEFAULT]
+subsuite = "xpcshell"
+
+["test_runxpcshelltests.py"]

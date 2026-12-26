@@ -75,7 +75,6 @@ TBPL_RETRY = 4  # defined in mozharness
 NUM_THREADS = int(cpu_count() * 2.5)
 
 EXPECTED_LOG_ACTIONS = set([
-    "crash_reporter_init",
     "test_status",
     "log",
 ])
@@ -166,7 +165,6 @@ class XPCShellTestThread(Thread):
         retry=None,
         verbose=False,
         usingTSan=False,
-        usingCrashReporter=False,
         **kwargs,
     ):
         Thread.__init__(self)
@@ -183,7 +181,6 @@ class XPCShellTestThread(Thread):
         self.is_retry = kwargs.get("is_retry", False)
         self.verbose = verbose
         self.usingTSan = usingTSan
-        self.usingCrashReporter = usingCrashReporter
 
         self.appPath = kwargs.get("appPath")
         self.xrePath = kwargs.get("xrePath")
@@ -239,7 +236,6 @@ class XPCShellTestThread(Thread):
         # Context for output processing
         self.output_lines = []
         self.has_failure_output = False
-        self.saw_crash_reporter_init = False
         self.saw_proc_start = False
         self.saw_proc_end = False
         self.command = None
@@ -278,31 +274,9 @@ class XPCShellTestThread(Thread):
         self.done = True
         self.event.set()
 
-    def kill(self, proc):
-        """
-        Simple wrapper to kill a process.
-        On a remote system, this is overloaded to handle remote process communication.
-        """
-        return proc.kill()
-
-    def removeDir(self, dirname):
-        """
-        Simple wrapper to remove (recursively) a given directory.
-        On a remote system, we need to overload this to work on the remote filesystem.
-        """
-        mozfile.remove(dirname)
-
-    def poll(self, proc):
-        """
-        Simple wrapper to check if a process has terminated.
-        On a remote system, this is overloaded to handle remote process communication.
-        """
-        return proc.poll()
-
     def createLogFile(self, test_file, stdout):
         """
         For a given test file and stdout buffer, create a log file.
-        On a remote system we have to fix the test name since it can contain directories.
         """
         with open(test_file + ".log", "w") as f:
             f.write(stdout)
@@ -310,7 +284,6 @@ class XPCShellTestThread(Thread):
     def getReturnCode(self, proc):
         """
         Simple wrapper to get the return code for a given process.
-        On a remote system we overload this to work with the remote process management.
         """
         if proc is not None and hasattr(proc, "returncode"):
             return proc.returncode
@@ -319,11 +292,7 @@ class XPCShellTestThread(Thread):
     def communicate(self, proc):
         """
         Simple wrapper to communicate with a process.
-        On a remote system, this is overloaded to handle remote process communication.
         """
-        # Processing of incremental output put here to
-        # sidestep issues on remote platforms, where what we know
-        # as proc is a file pulled off of a device.
         if proc.stdout:
             while True:
                 line = proc.stdout.readline()
@@ -334,17 +303,14 @@ class XPCShellTestThread(Thread):
             if self.saw_proc_start and not self.saw_proc_end:
                 self.has_failure_output = True
 
+        self.assertion_parser.flush()
+        self.ubsan_parser.flush()
         return proc.communicate()
 
-    def launchProcess(
-        self, cmd, stdout, stderr, env, cwd, timeout=None, test_name=None
-    ):
+    def launchProcess(self, cmd, stdout, stderr, env, cwd):
         """
         Simple wrapper to launch a process.
-        On a remote system, this is more complex and we need to overload this function.
         """
-        # timeout is needed by remote xpcshell to extend the
-        # remote device timeout. It is not used in this function.
         if six.PY3:
             cwd = six.ensure_str(cwd)
             for i in range(len(cmd)):
@@ -360,7 +326,6 @@ class XPCShellTestThread(Thread):
     def checkForCrashes(self, dump_directory, symbols_path, test_name=None):
         """
         Simple wrapper to check for crashes.
-        On a remote system, this is more complex and we need to overload this function.
         """
         quiet = self.crashAsPass or self.retry
         # For selftests, set dump_save_path to prevent crash dumps from being saved
@@ -403,14 +368,14 @@ class XPCShellTestThread(Thread):
         We can sometimes get here before the process has terminated, which would
         cause removeDir() to fail - so check for the process and kill it if needed.
         """
-        if proc and self.poll(proc) is None:
+        if proc and proc.poll() is None:
             if HAVE_PSUTIL:
                 try:
-                    self.kill(proc)
+                    proc.kill()
                 except psutil.NoSuchProcess:
                     pass
             else:
-                self.kill(proc)
+                proc.kill()
             message = "%s | Process still running after test!" % self.test_object["id"]
             if self.retry:
                 self.log.info(message)
@@ -483,7 +448,7 @@ class XPCShellTestThread(Thread):
             # run_test's own checkForCrashes.
             if proc is not None and hasattr(proc, "pid"):
                 deadline = time.time() + TIMEOUT_MINIDUMP_WAIT
-                while self.poll(proc) is None and time.time() < deadline:
+                while proc.poll() is None and time.time() < deadline:
                     time.sleep(0.1)
             self.checkForCrashes(
                 self.tempDir, self.symbolsPath, test_name=self.test_object["id"]
@@ -589,10 +554,7 @@ class XPCShellTestThread(Thread):
         # with the prefs from the manifest and the prefs specified
         # in the extraPrefs option.
         if "prefs" in self.test_object:
-            # Merge the user preferences in a fake profile dir in a
-            # local temporary dir (self.tempDir is the remoteTmpDir
-            # for the RemoteXPCShellTestThread subclass and so we
-            # can't use that tempDir here).
+            # Merge the per-test preferences in a separate local profile.
             localTempDir = mkdtemp(prefix="xpc-other-", dir=self._rootTempDir)
 
             filename = "user.js"
@@ -657,7 +619,6 @@ class XPCShellTestThread(Thread):
     def buildCmdTestFile(self, name):
         """
         Build the command line arguments for the test file.
-        On a remote system, this may be overloaded to use a remote path structure.
         """
         return ["-e", 'const _TEST_FILE = ["%s"];' % name.replace("\\", "/")]
 
@@ -677,7 +638,6 @@ class XPCShellTestThread(Thread):
         When running check-interactive and check-one, the directory is well-defined and
         retained for inspection once the tests complete.
 
-        On a remote system, this may be overloaded to use a remote path structure.
         """
         if self.conditionedProfileDir:
             profileDir = self.conditioned_profile_copy
@@ -685,7 +645,7 @@ class XPCShellTestThread(Thread):
             profileDir = os.path.join(gettempdir(), self.profileName, "xpcshellprofile")
             try:
                 # This could be left over from previous runs
-                self.removeDir(profileDir)
+                mozfile.remove(profileDir)
             except Exception:
                 pass
             os.makedirs(profileDir)
@@ -707,7 +667,6 @@ class XPCShellTestThread(Thread):
         Build the command line arguments for the head files,
         along with the address of the webserver which some tests require.
 
-        On a remote system, this is overloaded to resolve quoting issues over a
         secondary command line.
         """
         headfiles = self.getHeadFiles(self.test_object)
@@ -796,7 +755,7 @@ class XPCShellTestThread(Thread):
         try_count = 0
         while try_count < TRY_LIMIT:
             try:
-                self.removeDir(directory)
+                mozfile.remove(directory)
             except OSError:
                 self.log.info("Failed to remove directory: %s. Waiting." % directory)
                 # We suspect the filesystem may still be making changes. Wait a
@@ -817,17 +776,6 @@ class XPCShellTestThread(Thread):
             self.cleanupDir(self.profileDir, name)
 
         self.cleanupDir(self.tempDir, name)
-
-    def parse_output(self, output):
-        """Parses process output for structured messages and saves output as it is
-        read. Sets self.has_failure_output in case of evidence of a failure"""
-        for line_string in output.splitlines():
-            self.process_line(line_string)
-        self.assertion_parser.flush()
-        self.ubsan_parser.flush()
-
-        if self.saw_proc_start and not self.saw_proc_end:
-            self.has_failure_output = True
 
     def fix_text_output(self, line):
         line = cleanup_encoding(line)
@@ -956,10 +904,6 @@ class XPCShellTestThread(Thread):
         ):
             # The test process output JSON.
             self.report_message(line_string)
-            return
-
-        if line_object["action"] == "crash_reporter_init":
-            self.saw_crash_reporter_init = True
             return
 
         action = line_object["action"]
@@ -1165,15 +1109,9 @@ class XPCShellTestThread(Thread):
                 stderr=self.pStderr,
                 env=self.env,
                 cwd=test_dir,
-                timeout=testTimeoutInterval,
-                test_name=name,
             )
 
-            if hasattr(proc, "pid"):
-                self.proc_ident = proc.pid
-            else:
-                # On mobile, "proc" is just a file.
-                self.proc_ident = name
+            self.proc_ident = proc.pid
 
             if self.interactive:
                 self.log.info("%s | Process ID: %d" % (name, self.proc_ident))
@@ -1230,10 +1168,6 @@ class XPCShellTestThread(Thread):
                 self.reportTimeoutResult()
                 return
 
-            if process_output:
-                # For the remote case, stdout is not yet depleted, so we parse
-                # it here all at once.
-                self.parse_output(process_output)
 
             return_code = self.getReturnCode(proc)
 
@@ -1253,32 +1187,7 @@ class XPCShellTestThread(Thread):
                 self.usingTSan and return_code == TSAN_EXIT_CODE_WITH_RACES
             )
 
-            # Due to the limitation on the remote xpcshell test, the process
-            # return code does not represent the process crash.
-            # If crash_reporter_init log has not been seen and the return code
-            # is 0, it means the process crashed before setting up the crash
-            # reporter.
-            #
-            # NOTE: Crash reporter is not enabled on some configuration, such
-            #       as ASAN and TSAN. Those configuration shouldn't be using
-            #       remote xpcshell test, and the crash should be caught by
-            #       the process return code.
-            # NOTE: self.saw_crash_reporter_init is False also when adb failed
-            #       to launch process, and in that case the return code is
-            #       not 0.
-            #       (see launchProcess in remotexpcshelltests.py)
-            ended_before_crash_reporter_init = (
-                return_code_ok
-                and self.usingCrashReporter
-                and not self.saw_crash_reporter_init
-                and len(process_output) > 0
-            )
-
-            passed = (
-                (not self.has_failure_output)
-                and not ended_before_crash_reporter_init
-                and return_code_ok
-            )
+            passed = not self.has_failure_output and return_code_ok
 
             status = "PASS" if passed else "FAIL"
             expected = "PASS" if expect_pass else "FAIL"
@@ -1300,17 +1209,8 @@ class XPCShellTestThread(Thread):
             if self.timeout_factor > 1:
                 extra = {"timeoutfactor": self.timeout_factor}
 
-            if status != expected or ended_before_crash_reporter_init:
-                if ended_before_crash_reporter_init:
-                    self.log.test_end(
-                        name,
-                        "CRASH",
-                        expected=expected,
-                        message="Test ended before setting up the crash reporter",
-                        group=group,
-                        extra=extra,
-                    )
-                elif self.retry:
+            if status != expected:
+                if self.retry:
                     retry_message = (
                         "Test crashed, will retry"
                         if status == "CRASH"
@@ -1755,7 +1655,6 @@ class XPCShellTests:
     def verifyDirPath(self, dirname):
         """
         Simple wrapper to get the absolute path for a given directory name.
-        On a remote system, we need to overload this to work on the remote filesystem.
         """
         return os.path.abspath(dirname)
 
@@ -2107,7 +2006,7 @@ class XPCShellTests:
             self.log.group_end(name="selftests")
             self.log.suite_end()
 
-    def runTests(self, options, testClass=XPCShellTestThread, mobileArgs=None):
+    def runTests(self, options, testClass=XPCShellTestThread):
         """
         Run xpcshell tests.
         """
@@ -2120,11 +2019,11 @@ class XPCShellTests:
             self.tempDir = mkdtemp(prefix="xpc-")
         self.tempDir = os.path.normpath(self.tempDir)
         try:
-            return self._runTests(options, testClass, mobileArgs)
+            return self._runTests(options, testClass)
         finally:
             self.removeOwnedTempDir()
 
-    def _runTests(self, options, testClass, mobileArgs):
+    def _runTests(self, options, testClass):
         # Number of times to repeat test(s) in --verify mode
         VERIFY_REPEAT = 10
 
@@ -2437,9 +2336,6 @@ class XPCShellTests:
         # that has an effect on interpretation of the process return value.
         usingTSan = "tsan" in self.mozInfo and self.mozInfo["tsan"]
 
-        usingCrashReporter = (
-            "crashreporter" in self.mozInfo and self.mozInfo["crashreporter"]
-        )
 
         # create a queue of all tests that will run
         tests_queue = deque()
@@ -2473,8 +2369,6 @@ class XPCShellTests:
                         test_object,
                         verbose=self.verbose or test_object.get("verbose") == "true",
                         usingTSan=usingTSan,
-                        usingCrashReporter=usingCrashReporter,
-                        mobileArgs=mobileArgs,
                         **kwargs,
                     )
                     if (
@@ -2499,7 +2393,7 @@ class XPCShellTests:
                 )
 
             status = self.runTestList(
-                tests_queue, sequential_tests, testClass, mobileArgs, **kwargs
+                tests_queue, sequential_tests, testClass, **kwargs
             )
         else:
             #
@@ -2515,11 +2409,11 @@ class XPCShellTests:
                 for i in range(VERIFY_REPEAT):
                     self.testCount += 1
                     test = testClass(
-                        test_object, retry=False, mobileArgs=mobileArgs, **kwargs
+                        test_object, retry=False, **kwargs
                     )
                     sequential_tests.append(test)
                 status = self.runTestList(
-                    tests_queue, sequential_tests, testClass, mobileArgs, **kwargs
+                    tests_queue, sequential_tests, testClass, **kwargs
                 )
                 return status
 
@@ -2537,11 +2431,11 @@ class XPCShellTests:
                 for i in range(VERIFY_REPEAT):
                     self.testCount += 1
                     test = testClass(
-                        test_object, retry=False, mobileArgs=mobileArgs, **kwargs
+                        test_object, retry=False, **kwargs
                     )
                     sequential_tests.append(test)
                 status = self.runTestList(
-                    tests_queue, sequential_tests, testClass, mobileArgs, **kwargs
+                    tests_queue, sequential_tests, testClass, **kwargs
                 )
                 kwargs["harness_timeout"] = self.harness_timeout
                 return status
@@ -2596,12 +2490,6 @@ class XPCShellTests:
 
         return status
 
-    def start_test(self, test):
-        test.start()
-
-    def test_ended(self, test):
-        pass
-
     def join_test(self, test):
         """Wait for a test to be done rather than for its thread to exit: a test
         that timed out leaving a child process holding its stdout pipe open
@@ -2610,9 +2498,7 @@ class XPCShellTests:
         while not test.done:
             test.join(1)
 
-    def runTestList(
-        self, tests_queue, sequential_tests, testClass, mobileArgs, **kwargs
-    ):
+    def runTestList(self, tests_queue, sequential_tests, testClass, **kwargs):
         if self.sequential:
             self.log.info("Running tests sequentially.")
         else:
@@ -2657,7 +2543,7 @@ class XPCShellTests:
             ):
                 test = tests_queue.popleft()
                 running_tests.add(test)
-                self.start_test(test)
+                test.start()
 
             # queue is full (for now) or no more new tests,
             # process the finished tests so far
@@ -2670,7 +2556,6 @@ class XPCShellTests:
             done_tests = set()
             for test in running_tests:
                 if test.done:
-                    self.test_ended(test)
                     done_tests.add(test)
                     test.join(
                         1
@@ -2717,9 +2602,8 @@ class XPCShellTests:
                         "after killing one with SIGINT)"
                     )
                     break
-                self.start_test(test)
+                test.start()
                 self.join_test(test)
-                self.test_ended(test)
                 if (test.failCount > 0 or test.passCount <= 0) and test.retry:
                     self.try_again_list.append(test.test_object)
                     # Print the failure output now, marking failures as expected
@@ -2749,12 +2633,10 @@ class XPCShellTests:
             test = testClass(
                 test_object,
                 verbose=self.verbose,
-                mobileArgs=mobileArgs,
                 **try_again_kwargs,
             )
-            self.start_test(test)
+            test.start()
             self.join_test(test)
-            self.test_ended(test)
             self.addTestResults(test)
             # did the test encounter any exception?
             if test.exception:

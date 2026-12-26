@@ -359,10 +359,13 @@ class ReftestArgumentsParser(argparse.ArgumentParser):
 
         mozlog.commandline.add_logging_group(self)
 
-    def get_ip(self):
-        import moznetwork
-
-        return moznetwork.get_ip()
+        self.add_argument(
+            "--run-tests-in-parallel",
+            action="store_true",
+            default=False,
+            dest="runTestsInParallel",
+            help="run tests in parallel if possible",
+        )
 
     def set_default_suite(self, options):
         manifests = {
@@ -449,22 +452,6 @@ class ReftestArgumentsParser(argparse.ArgumentParser):
             else:
                 options.topsrcdir = os.getcwd()
 
-
-class DesktopArgumentsParser(ReftestArgumentsParser):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-
-        self.add_argument(
-            "--run-tests-in-parallel",
-            action="store_true",
-            default=False,
-            dest="runTestsInParallel",
-            help="run tests in parallel if possible",
-        )
-
-    def validate(self, options, reftest):
-        super().validate(options, reftest)
-
         if options.runTestsInParallel:
             if options.logFile is not None:
                 self.error("cannot specify logfile with parallel tests")
@@ -487,10 +474,7 @@ class DesktopArgumentsParser(ReftestArgumentsParser):
             self.error("No test files specified.")
 
         if options.app is None:
-            if (
-                self.build_obj
-                and self.build_obj.substs["MOZ_BUILD_APP"] != "mobile/android"
-            ):
+            if self.build_obj:
                 from mozbuild.base import BinaryNotFoundException
 
                 try:
@@ -508,125 +492,3 @@ class DesktopArgumentsParser(ReftestArgumentsParser):
             options.symbolsPath = reftest.getFullPath(options.symbolsPath)
 
         options.utilityPath = reftest.getFullPath(options.utilityPath)
-
-
-class RemoteArgumentsParser(ReftestArgumentsParser):
-    def __init__(self, **kwargs):
-        super().__init__()
-
-        # app, xrePath and utilityPath variables are set in main function
-        self.set_defaults(
-            logFile="reftest.log", app="", xrePath="", utilityPath="", localLogName=None
-        )
-
-        self.add_argument(
-            "--adbpath",
-            action="store",
-            type=str,
-            dest="adb_path",
-            default=None,
-            help="Path to adb binary.",
-        )
-
-        self.add_argument(
-            "--deviceSerial",
-            action="store",
-            type=str,
-            dest="deviceSerial",
-            help="adb serial number of remote device. This is required "
-            "when more than one device is connected to the host. "
-            "Use 'adb devices' to see connected devices.",
-        )
-
-        self.add_argument(
-            "--remote-webserver",
-            action="store",
-            type=str,
-            dest="remoteWebServer",
-            help="IP address of the remote web server.",
-        )
-
-        self.add_argument(
-            "--http-port",
-            action="store",
-            type=str,
-            dest="httpPort",
-            help="http port of the remote web server.",
-        )
-
-        self.add_argument(
-            "--ssl-port",
-            action="store",
-            type=str,
-            dest="sslPort",
-            help="ssl port of the remote web server.",
-        )
-
-        self.add_argument(
-            "--remoteTestRoot",
-            action="store",
-            type=str,
-            dest="remoteTestRoot",
-            help="Remote directory to use as test root "
-            "(eg. /data/local/tmp/test_root).",
-        )
-
-        self.add_argument(
-            "--httpd-path",
-            action="store",
-            type=str,
-            dest="httpdPath",
-            help="Path to the httpd.js file.",
-        )
-
-        self.add_argument(
-            "--no-install",
-            action="store_true",
-            default=False,
-            help="Skip the installation of the APK.",
-        )
-
-        self.add_argument(
-            "--enable-isolated-process",
-            action="store_true",
-            dest="isolated_process",
-            default=False,
-            help="Enable the content service isolated process.",
-        )
-
-    def validate_remote(self, options):
-        DEFAULT_HTTP_PORT = 8888
-        DEFAULT_SSL_PORT = 4443
-
-        if options.remoteWebServer is None:
-            options.remoteWebServer = self.get_ip()
-
-        if options.remoteWebServer == "127.0.0.1":
-            self.error(
-                "ERROR: Either you specified the loopback for the remote webserver or ",
-                "your local IP cannot be detected.  "
-                "Please provide the local ip in --remote-webserver",
-            )
-
-        if not options.httpPort:
-            options.httpPort = DEFAULT_HTTP_PORT
-
-        if not options.sslPort:
-            options.sslPort = DEFAULT_SSL_PORT
-
-        if options.xrePath is None:
-            self.error(
-                "ERROR: You must specify the path to the controller xre directory"
-            )
-        else:
-            # Ensure xrepath is a full path
-            options.xrePath = os.path.abspath(options.xrePath)
-
-        # httpd-path is specified by standard makefile targets and may be specified
-        # on the command line to select a particular version of httpd.js. If not
-        # specified, try to select the one from hostutils.zip, as required in
-        # bug 882932.
-        if not options.httpdPath:
-            options.httpdPath = os.path.join(options.utilityPath, "components")
-
-        return options

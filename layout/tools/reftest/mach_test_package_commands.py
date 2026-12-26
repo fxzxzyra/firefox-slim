@@ -14,7 +14,6 @@ logger = None
 
 
 def run_reftest(context, **kwargs):
-    import mozinfo
     from mozlog.commandline import setup_logging
 
     if not kwargs.get("log"):
@@ -35,12 +34,6 @@ def run_reftest(context, **kwargs):
     if kwargs.get("allow_software_gl_layers"):
         os.environ["MOZ_LAYERS_ALLOW_SOFTWARE_GL"] = "1"
 
-    if mozinfo.info.get("buildapp") == "mobile/android":
-        return run_reftest_android(context, args)
-    return run_reftest_desktop(context, args)
-
-
-def run_reftest_desktop(context, args):
     from runreftest import run_test_harness
 
     args.app = args.app or context.firefox_bin
@@ -52,35 +45,6 @@ def run_reftest_desktop(context, args):
     args.extraPrefs.append("layers.acceleration.force-enabled=true")
 
     logger.info("mach calling runreftest with args: " + str(args))
-
-    return run_test_harness(parser, args)
-
-
-def run_reftest_android(context, args):
-    from remotereftest import run_test_harness
-
-    args.app = args.app or "org.mozilla.geckoview.test_runner"
-    args.utilityPath = context.hostutils
-    args.xrePath = context.hostutils
-    args.httpdPath = context.module_dir
-    args.ignoreWindowSize = True
-
-    config = context.mozharness_config
-    if config:
-        host = os.environ.get("HOST_IP", "10.0.2.2")
-        args.remoteWebServer = config.get("remote_webserver", host)
-        args.httpPort = config.get("http_port", 8854)
-        args.sslPort = config.get("ssl_port", 4454)
-        args.adb_path = config["exes"]["adb"] % {
-            "abs_work_dir": context.mozharness_workdir
-        }
-        args.deviceSerial = (
-            os.environ.get("ANDROID_SERIAL")
-            or os.environ.get("DEVICE_SERIAL")
-            or "emulator-5554"
-        )
-
-    logger.info("mach calling remotereftest with args: " + str(args))
 
     return run_test_harness(parser, args)
 
@@ -99,10 +63,7 @@ def setup_argument_parser():
 
     global parser
     mozinfo.find_and_update_from_json(here)
-    if mozinfo.info.get("buildapp") == "mobile/android":
-        parser = reftestcommandline.RemoteArgumentsParser()
-    else:
-        parser = reftestcommandline.DesktopArgumentsParser()
+    parser = reftestcommandline.ReftestArgumentsParser()
     add_global_arguments(parser)
     return parser
 

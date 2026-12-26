@@ -370,98 +370,9 @@ def add_common_arguments(parser):
     )
 
 
-def add_remote_arguments(parser):
-    parser.add_argument(
-        "--objdir",
-        action="store",
-        type=str,
-        dest="objdir",
-        help="Local objdir, containing xpcshell binaries.",
-    )
-
-    parser.add_argument(
-        "--apk",
-        action="store",
-        type=str,
-        dest="localAPK",
-        help="Local path to Firefox for Android APK.",
-    )
-
-    parser.add_argument(
-        "--deviceSerial",
-        action="store",
-        type=str,
-        dest="deviceSerial",
-        help="adb serial number of remote device. This is required "
-        "when more than one device is connected to the host. "
-        "Use 'adb devices' to see connected devices.",
-    )
-
-    parser.add_argument(
-        "--adbPath",
-        action="store",
-        type=str,
-        dest="adbPath",
-        default=None,
-        help="Path to adb binary.",
-    )
-
-    parser.add_argument(
-        "--noSetup",
-        action="store_false",
-        dest="setup",
-        default=True,
-        help="Do not copy any files to device (to be used only if "
-        "device is already setup).",
-    )
-    parser.add_argument(
-        "--no-install",
-        action="store_false",
-        dest="setup",
-        default=True,
-        help="Don't install the app or any files to the device (to be used if "
-        "the device is already set up)",
-    )
-
-    parser.add_argument(
-        "--local-bin-dir",
-        action="store",
-        type=str,
-        dest="localBin",
-        help="Local path to bin directory.",
-    )
-
-    parser.add_argument(
-        "--remoteTestRoot",
-        action="store",
-        type=str,
-        dest="remoteTestRoot",
-        help="Remote directory to use as test root (eg. /data/local/tmp/test_root).",
-    )
-
-    parser.add_argument(
-        "--enable-isolated-process",
-        action="store_true",
-        dest="isolated_process",
-        default=False,
-        help="Enable the content service isolated process.",
-    )
-
-
 def parser_desktop():
     parser = argparse.ArgumentParser()
     add_common_arguments(parser)
-    commandline.add_logging_group(parser)
-
-    return parser
-
-
-def parser_remote():
-    parser = argparse.ArgumentParser()
-    common = parser.add_argument_group("Common Options")
-    add_common_arguments(common)
-    remote = parser.add_argument_group("Remote Options")
-    add_remote_arguments(remote)
     commandline.add_logging_group(parser)
 
     return parser
