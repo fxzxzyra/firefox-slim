@@ -1,12 +1,9 @@
 # Utilities
 
-Various modules provide shared utilities to the other components. Code that runs
-only in the parent process can use any of them. Code that can also run in a
-content process, such as the input and the view, imports system modules only
-behind a check for a privileged realm, and otherwise uses the modules that are
-safe in a content realm: *UrlbarShared*, *UrlbarContentPrefs* and
-*UrlbarContentUtils*. When adding a helper, put it in *UrlbarShared* if both
-sides need it and it uses nothing privileged, and in *UrlbarUtils* otherwise.
+The browser-window inputs, view and providers share constants and utility
+modules. Use `UrlbarShared` for common result and query helpers, `UrlbarUtils`
+for search-service and Places operations, and `UrlbarContentUtils` for browser
+services used by input and view code.
 
 ## {searchfox}`UrlbarPrefs.sys.mjs <browser/components/urlbar/UrlbarPrefs.sys.mjs>`
 
@@ -27,11 +24,8 @@ Newly added preferences should always be properly documented in UrlbarPrefs.
 
 ## {searchfox}`UrlbarContentPrefs.mjs <browser/components/urlbar/content/UrlbarContentPrefs.mjs>`
 
-A content-side module imports this instead of *UrlbarPrefs*. In a privileged
-realm it re-exports *UrlbarPrefs* itself. In a content process it forwards to the
-port that the *Urlbar* actor publishes on the window, which offers only a subset
-of *UrlbarPrefs*, such as `get`, `addObserver` and `removeObserver`. Exposing
-another method requires changing the actor.
+The input and view import this module to obtain the system-global
+`UrlbarPrefs` singleton.
 
 ```JavaScript
 import UrlbarPrefs from "chrome://browser/content/urlbar/UrlbarContentPrefs.mjs";
@@ -50,33 +44,22 @@ import { UrlbarUtils } from "moz-src:///browser/components/urlbar/UrlbarUtils.sy
 
 ## {searchfox}`UrlbarShared.mjs <browser/components/urlbar/content/UrlbarShared.mjs>`
 
-Holds the constants shared across all the components, such as the
-[result types and sources](overview.md#urlbarresult), and the helpers that both
-sides of the [message path](overview.md#direct-path-and-message-path) need. It
-can be imported into system and content realms alike, so it must not use
-privileged APIs or content-only globals like `window`. Each realm that imports
-it gets its own copy of the module, so any state it holds is per-realm.
+Holds constants shared across the components, such as the
+[result types and sources](overview.md#urlbarresult), and query and DOM helpers.
+It is imported by both system modules and browser-window modules. Its state,
+including loggers, is per importing realm.
 
 ```JavaScript
 import { UrlbarShared } from "chrome://browser/content/urlbar/UrlbarShared.mjs";
 ```
 
-To check whether a value implements a DOM interface, use
-`UrlbarShared.isInstance(value, iface)`. The interface's own `isInstance()` is
-chrome-only, so it throws in a content realm, and `instanceof` fails for a value
-from another global, such as an event from another window.
-`UrlbarShared.isInstance()` calls the interface's `isInstance()` where it
-exists, and in a content realm falls back to `instanceof`, which compares
-against that realm's own interface object.
+Use `UrlbarShared.isInstance(value, iface)` to check DOM interfaces across
+browser globals; it calls the interface's chrome-only `isInstance()` method.
 
 ## {searchfox}`UrlbarContentUtils.mjs <browser/components/urlbar/content/UrlbarContentUtils.mjs>`
 
-Accessors for things a content module can't reach for itself, such as the
-platform, the containers, or whether a window is private. Each accessor goes
-through the *Urlbar* actor's port when one is published on the window, and
-reaches the value directly otherwise. Because it checks for the port rather than
-for the process, an input in the parent process that uses the message path takes
-the same route as one in a content process.
+Accessors for browser services used by the input and view, including platform,
+containers, private-window state, clipboard reads and URI display formatting.
 
 ```JavaScript
 import { UrlbarContentUtils } from "chrome://browser/content/urlbar/UrlbarContentUtils.mjs";

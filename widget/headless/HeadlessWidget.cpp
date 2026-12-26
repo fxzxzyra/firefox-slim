@@ -6,17 +6,11 @@
 #include "BasicEvents.h"
 #include "ErrorList.h"
 #include "HeadlessCompositorWidget.h"
-#include "HeadlessKeyBindings.h"
 #include "InputData.h"
 #include "MouseEvents.h"
 #include "UnitTransforms.h"
 #include "mozilla/ClearOnShutdown.h"
-#include "mozilla/Maybe.h"
-#include "mozilla/NativeKeyBindingsType.h"
 #include "mozilla/Preferences.h"
-#include "mozilla/TextEventDispatcher.h"
-#include "mozilla/TextEvents.h"
-#include "mozilla/WritingModes.h"
 #include "mozilla/gfx/gfxVars.h"
 #include "mozilla/widget/HeadlessWidgetTypes.h"
 #include "mozilla/widget/PlatformWidgetTypes.h"
@@ -367,31 +361,6 @@ nsresult HeadlessWidget::MakeFullScreen(bool aFullScreen) {
       }));
 
   return NS_OK;
-}
-
-nsresult HeadlessWidget::AttachNativeKeyEvent(WidgetKeyboardEvent& aEvent) {
-  HeadlessKeyBindings& bindings = HeadlessKeyBindings::GetInstance();
-  return bindings.AttachNativeKeyEvent(aEvent);
-}
-
-bool HeadlessWidget::GetEditCommands(NativeKeyBindingsType aType,
-                                     const WidgetKeyboardEvent& aEvent,
-                                     nsTArray<CommandInt>& aCommands) {
-  // Validate the arguments.
-  if (NS_WARN_IF(!nsIWidget::GetEditCommands(aType, aEvent, aCommands))) {
-    return false;
-  }
-
-  Maybe<WritingMode> writingMode;
-  if (aEvent.NeedsToRemapNavigationKey()) {
-    if (RefPtr<TextEventDispatcher> dispatcher = GetTextEventDispatcher()) {
-      writingMode = dispatcher->MaybeQueryWritingModeAtSelection();
-    }
-  }
-
-  HeadlessKeyBindings& bindings = HeadlessKeyBindings::GetInstance();
-  bindings.GetEditCommands(aType, aEvent, writingMode, aCommands);
-  return true;
 }
 
 nsresult HeadlessWidget::SynthesizeNativeMouseEvent(

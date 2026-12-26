@@ -41,8 +41,6 @@ function runTest()
 
 function runTestSet(suffix)
 {
-  var isMac = (navigator.platform.includes("Mac"));
-
   var one = $("one" + suffix);
   var two = $("two" + suffix);
   var three = $("three" + suffix);
@@ -53,13 +51,7 @@ function runTestSet(suffix)
   checkAttributes(three, "Three", "T", true, false);
   checkAttributes(four, "Four", "F", false, false);
 
-  if (isMac && suffix) {
-    var utils = window.windowUtils;
-    utils.forceUpdateNativeMenuAt("0");
-  }
-  else {
-    $("menu" + suffix).open = true;
-  }
+  $("menu" + suffix).open = true;
 
   checkAttributes(one, "One", null, false, true);
   checkAttributes(two, "Cat", "C", false, true);

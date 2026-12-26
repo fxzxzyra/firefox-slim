@@ -20,7 +20,6 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserTestUtils: "resource://testing-common/BrowserTestUtils.sys.mjs",
   BrowserUIUtils: "resource:///modules/BrowserUIUtils.sys.mjs",
-  ContentTaskUtils: "resource://testing-common/ContentTaskUtils.sys.mjs",
   DEFAULT_FORM_HISTORY_PARAM:
     "moz-src:///toolkit/components/search/SearchSuggestionController.sys.mjs",
   ExperimentAPI: "resource://nimbus/ExperimentAPI.sys.mjs",
@@ -179,8 +178,7 @@ export class UrlbarInputBaseTestUtils {
   /**
    * Registers a listener with a controller and hands back the listener as
    * registered, which is what `removeListener` matches on. A subclass driving a
-   * controller in another realm overrides this to hand over something that
-   * realm can read.
+   * controller may override this to adapt listener registration.
    *
    * @param {UrlbarChildController} controller
    * @param {object} listener
@@ -193,30 +191,12 @@ export class UrlbarInputBaseTestUtils {
   }
 
   /**
-   * The DOM test helpers to use on a node. A node in a content document gets the
-   * content-task copy, since `BrowserTestUtils` registers window actors as it
-   * loads and only a parent-process caller may do that.
-   *
-   * `nodePrincipal` is ChromeOnly, so a waiver hides it -- and a waived node is
-   * by construction one in a content document, so falling through is right.
-   *
-   * @param {Node} node
-   * @returns {{waitForEvent: Function, isVisible: Function}}
-   */
-  #domTestUtils(node) {
-    let doc = node.ownerDocument ?? node;
-    return doc.nodePrincipal?.isSystemPrincipal
-      ? lazy.BrowserTestUtils
-      : lazy.ContentTaskUtils;
-  }
-
-  /**
    * @param {EventTarget} target
    * @param {string} eventName
    * @returns {Promise<Event>}
    */
   #waitForEvent(target, eventName) {
-    return this.#domTestUtils(target).waitForEvent(
+    return lazy.BrowserTestUtils.waitForEvent(
       target,
       eventName,
       false,
@@ -232,7 +212,7 @@ export class UrlbarInputBaseTestUtils {
    * @returns {boolean}
    */
   #isVisible(element) {
-    return this.#domTestUtils(element).isVisible(element);
+    return lazy.BrowserTestUtils.isVisible(element);
   }
 
   /**
@@ -297,8 +277,7 @@ export class UrlbarInputBaseTestUtils {
   /**
    * Waits until an `UrlbarPrefs` preference holds the given value, checking the
    * current value first and otherwise observing subsequent changes, then
-   * records an assertion. Handy for prefs a provider updates parent-side, which
-   * land asynchronously over the actor message path.
+   * records an assertion.
    *
    * @param {string} pref
    *   The preference name, relative to the `browser.urlbar.` branch.
@@ -813,8 +792,7 @@ export class UrlbarInputBaseTestUtils {
 
   /**
    * The url and post data a result would load, as `getDetailsOfResultAt`
-   * reports them. Resolving a search result's url takes the search service, so
-   * an input in a content process leaves this to its parent-side facade.
+   * reports them.
    *
    * @param {UrlbarResult} result
    * @returns {{url: ?string, postData: ?nsIInputStream}}
@@ -899,7 +877,7 @@ export class UrlbarInputBaseTestUtils {
    * Returns a promise resolved when the picked result's provider has handled the
    * engagement (its `onEngagement` hook ran). Set it up before triggering the
    * engagement, since the notification can land as soon as the pick is processed
-   * (and a round-trip later on the actor message path). Lets a test await a
+   * after an asynchronous provider operation. Lets a test await a
    * provider's parent-side engagement side effect.
    *
    * @param {ChromeWindow} win The window containing the urlbar.
@@ -942,12 +920,8 @@ export class UrlbarInputBaseTestUtils {
     // for the current query. For now let's just wait for the search to be
     // complete.
     return this.promiseSearchComplete(win).then(context => {
-      // Look for search suggestions. For a urlbar in a content process, a
-      // callback another realm's `findIndex` invokes gets its results
-      // Xray-wrapped, and an Xray over a class instance reads every property as
-      // undefined.
+      // Look for search suggestions.
       let firstSearchSuggestionIndex = context.results.findIndex(result => {
-        result = Cu.waiveXrays(result);
         return (
           result.type == UrlbarShared.RESULT_TYPE.SEARCH &&
           result.payload.suggestion
@@ -1043,7 +1017,7 @@ export class UrlbarInputBaseTestUtils {
   /**
    * Returns a promise that resolves the next time the given controller
    * notification is dispatched. Useful for awaiting an effect that arrives
-   * asynchronously on the actor message path (e.g. a result dismissal) while
+   * asynchronously (e.g. a result dismissal) while
    * resolving synchronously on the in-process path. Register it before
    * triggering the effect.
    *
@@ -1147,13 +1121,7 @@ export class UrlbarInputBaseTestUtils {
   }
 
   /**
-   * Asserts that the result and element carried by an `onEngagement` details
-   * match what the view presented. `onEngagement` runs parent-side, so on the
-   * message path the details are wire-reconstructed: `element` is dropped (a
-   * DOM node can't cross the actor boundary) and `result` is a wire copy
-   * resolved back to the live result by its stable `id`, not the view row's
-   * result object. So the result is compared by `id`, and the element is
-   * expected to be null on the message path.
+   * Asserts that the picked result and element match what the view presented.
    *
    * @param {UrlbarResult} pickedResult
    *   The result carried by the engagement details.
@@ -1163,33 +1131,15 @@ export class UrlbarInputBaseTestUtils {
    *   The result the view presented.
    * @param {Element} expectedElement
    *   The element the view presented.
-   * @param {object} [options]
-   * @param {boolean} [options.usesMessagePath]
-   *   Whether the input took the message path. Defaults to what the pref says,
-   *   which is the answer for an input in a chrome window; one in a content
-   *   document takes that path whatever the pref.
    */
   assertPickedResult(
     pickedResult,
     pickedElement,
     expectedResult,
-    expectedElement,
-    { usesMessagePath = lazy.UrlbarPrefs.get("ipc.chromeMessagePassing") } = {}
+    expectedElement
   ) {
-    this.Assert.equal(
-      pickedResult.id,
-      expectedResult.id,
-      "Picked result has the expected id"
-    );
-    if (usesMessagePath) {
-      this.Assert.equal(
-        pickedElement,
-        null,
-        "Picked element is null on the message path"
-      );
-    } else {
-      this.Assert.equal(pickedElement, expectedElement, "Picked element");
-    }
+    this.Assert.equal(pickedResult, expectedResult, "Picked result");
+    this.Assert.equal(pickedElement, expectedElement, "Picked element");
   }
 
   /**
@@ -1202,9 +1152,7 @@ export class UrlbarInputBaseTestUtils {
    *   The expected search mode object.
    */
   async assertSearchMode(window, expectedSearchMode) {
-    // Entering and exiting search mode resolves the engine through the engine
-    // store, which is asynchronous on the message path, so let the mode settle
-    // before asserting.
+    // Wait for any pending engine-store update before asserting search mode.
     await lazy.TestUtils.waitForCondition(
       () => !!this.#urlbar(window).searchMode == !!expectedSearchMode
     ).catch(() => {
@@ -1279,18 +1227,10 @@ export class UrlbarInputBaseTestUtils {
       expectedSearchMode.isPreview = false;
     }
 
-    let inParentProcess =
-      Services.appinfo.processType == Services.appinfo.PROCESS_TYPE_DEFAULT;
     if (
       expectedSearchMode.engineName &&
       !expectedSearchMode.hasOwnProperty("isGeneralPurposeEngine")
     ) {
-      if (!inParentProcess) {
-        // The search service is parent-only.
-        throw new Error(
-          "isGeneralPurposeEngine must be supplied in content processes."
-        );
-      }
       let engine = lazy.SearchService.getEngineByName(
         expectedSearchMode.engineName
       );
@@ -1415,9 +1355,7 @@ export class UrlbarInputBaseTestUtils {
               "Search mode result matches engine name."
             );
           }
-        } else if (!historyInSearchMode && inParentProcess) {
-          // The search service is only available in the main process.
-          // Skip the check in child processes.
+        } else if (!historyInSearchMode) {
           let engine = lazy.SearchService.getEngineByName(
             expectedSearchMode.engineName
           );
@@ -1647,7 +1585,7 @@ export class UrlbarInputBaseTestUtils {
    *
    * Mirrors production: the returned controller is a `UrlbarChildController`
    * (which owns listener registration and dispatch) wrapping a
-   * `UrlbarParentController` reached through a stubbed Urlbar actor. The
+   * `UrlbarParentController` created with the input's browser window. The
    * underlying parent is exposed as `controller.parentController` for tests
    * that need it (e.g. to assert it's the controller passed to the providers
    * manager).
@@ -1691,24 +1629,11 @@ export class UrlbarInputBaseTestUtils {
     // input always has one, so give the mock's input a no-op stand-in. Set here
     // after the merge, since a caller-supplied `input` replaces the default one.
     parentOptions.input.eventBufferer = { queryStarting() {} };
-    // The parent controller resolves the browser window from its actor (for the
-    // SAP window facts telemetry reads). Mock a minimal one representing a
-    // non-blank, non-extension page, exposed on the stubbed actor.
-    let browserWindow = {
+    Object.assign(parentOptions.input.browserWindow, {
       closed: false,
       isBlankPageURL: () => false,
       gBrowser: { currentURI: Services.io.newURI("https://example.com/") },
-    };
-    // Stub the actor so the child controller builds a direct-path parent
-    // controller (the child owns construction; the actor only resolves the
-    // chrome window). It is exposed as `controller.parentController`.
-    parentOptions.input.browserWindow.windowGlobalChild = {
-      parentActor: {
-        getActor: () => ({
-          browsingContext: { topChromeWindow: browserWindow },
-        }),
-      },
-    };
+    });
     // A provided `manager` stands in for the per-sap `ProvidersManager` the
     // child-built parent controller resolves at construction. Swap it in for the
     // duration of construction so the controller adopts it without touching the
@@ -1721,10 +1646,8 @@ export class UrlbarInputBaseTestUtils {
       let controller = new lazy.UrlbarChildController({
         input: parentOptions.input,
       });
-      // A query waits for the engine store, which this fixture never populates:
-      // the stubbed actor has nothing to service the request with. Mark it ready
-      // so the mock dispatches queries the way a real controller does once its
-      // store is up. Tests that need engines populate it themselves.
+      // Queries wait for the engine store. Tests that need engines populate it
+      // themselves; mark it ready for tests that only exercise query dispatch.
       controller.engineStore.initialized = true;
       return controller;
     } finally {
@@ -1997,29 +1920,7 @@ export class UrlbarInputBaseTestUtils {
   }
 
   /**
-   * Reads the image behind an icon URL, so that icons can be compared by what
-   * they show rather than by how they are addressed.
-   *
-   * @param {?string} url
-   * @returns {Promise<?string>}
-   *   The image's bytes, or null if there is no URL or it couldn't be read.
-   */
-  async #readIconImage(url) {
-    if (!url) {
-      return null;
-    }
-    try {
-      let buffer = await (await fetch(url)).arrayBuffer();
-      return new Uint8Array(buffer).join();
-    } catch {
-      return null;
-    }
-  }
-
-  /**
-   * Whether the search mode switcher is showing the given icon. Its iconsrc can
-   * be a different string for the same image: over the message path an icon's
-   * bytes cross the actor boundary and are addressed anew on the content side.
+   * Whether the search mode switcher is showing the given engine icon.
    *
    * @param {Window} win
    * @param {?string} expected
@@ -2027,12 +1928,7 @@ export class UrlbarInputBaseTestUtils {
    * @returns {Promise<boolean>}
    */
   async searchModeSwitcherIconIs(win, expected) {
-    let actual = this.getSearchModeSwitcherIcon(win);
-    if (actual == expected) {
-      return true;
-    }
-    let image = await this.#readIconImage(actual);
-    return !!image && image == (await this.#readIconImage(expected));
+    return this.getSearchModeSwitcherIcon(win) == expected;
   }
 
   /**

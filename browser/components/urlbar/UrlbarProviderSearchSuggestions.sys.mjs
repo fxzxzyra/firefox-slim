@@ -555,7 +555,7 @@ export class UrlbarProviderSearchSuggestions extends UrlbarProvider {
               description: entry.description || undefined,
               query,
               icon: !entry.value
-                ? await UrlbarUtils.getEngineIconUrl(engine, controller)
+                ? await engine.getIconURL()
                 : UrlbarUtils.getRemoteImageUrl({
                     controller,
                     url: entry.icon,

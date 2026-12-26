@@ -9,8 +9,6 @@
 
 class nsIWidget;
 
-#  define HAS_NATIVE_MENU_SUPPORT 1
-
 namespace mozilla {
 
 namespace dom {
@@ -33,9 +31,6 @@ class NativeMenuSupport final {
   // as a native popup menu.
   static already_AddRefed<NativeMenu> CreateNativePopupMenu(
       dom::Element* aPopup);
-
-  // Whether or not native anchored menus are enabled.
-  static bool ShouldUseNativeAnchoredMenus();
 
   // Whether or not native context menus are enabled.
   static bool ShouldUseNativeContextMenus();

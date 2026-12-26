@@ -2595,8 +2595,6 @@ const IMENotificationRequests& nsIWidget::IMENotificationRequestsRef() {
   return dispatcher->IMENotificationRequestsRef();
 }
 
-void nsIWidget::PostHandleKeyEvent(mozilla::WidgetKeyboardEvent* aEvent) {}
-
 bool nsIWidget::GetEditCommands(NativeKeyBindingsType aType,
                                 const WidgetKeyboardEvent& aEvent,
                                 nsTArray<CommandInt>& aCommands) {

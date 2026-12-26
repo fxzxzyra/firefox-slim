@@ -536,10 +536,6 @@ async function doDeletionTest({
     await trigger();
 
     if (expectedScalar) {
-      // With `browser.urlbar.ipc.chromeMessagePassing`, the deletion is
-      // recorded parent-side after an async actor round-trip, so reading the
-      // scalar right after the trigger can race it. On the default in-process
-      // path it's already recorded and this resolves immediately.
       await TestUtils.waitForCondition(
         () =>
           TelemetryTestUtils.getProcessScalars("parent")[

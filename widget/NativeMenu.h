@@ -10,7 +10,6 @@
 
 class nsIURI;
 class nsIFrame;
-class nsMenuPopupFrame;
 class nsPresContext;
 
 namespace mozilla {
@@ -37,12 +36,6 @@ class NativeMenu {
 
   // Given a <menu> or <menuitem> element, get the relevant icon's URI.
   static NativeMenuIcon GetIcon(dom::Element&);
-
-  // Show this menu anchored to the specified rect and position.
-  // This call assumes that the popupshowing event for the root popup has
-  // already been sent and "approved", i.e. preventDefault() was not called.
-  virtual void ShowMenuAnchored(nsIFrame* aClickedFrame,
-                                const nsMenuPopupFrame* aPopupFrame) = 0;
 
   // Show this menu at the specified position.
   // This call assumes that the popupshowing event for the root popup has

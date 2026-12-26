@@ -181,9 +181,6 @@
       "chrome://browser/content/urlbar/UrlbarChildController.mjs": [
         "../../../browser/components/urlbar/content/UrlbarChildController.mjs"
       ],
-      "chrome://browser/content/urlbar/UrlbarChildTelemetry.mjs": [
-        "../../../browser/components/urlbar/content/UrlbarChildTelemetry.mjs"
-      ],
       "chrome://browser/content/urlbar/UrlbarContentPrefs.mjs": [
         "../../../browser/components/urlbar/content/UrlbarContentPrefs.mjs"
       ],
@@ -198,9 +195,6 @@
       ],
       "chrome://browser/content/urlbar/UrlbarInputBase.mjs": [
         "../../../browser/components/urlbar/content/UrlbarInputBase.mjs"
-      ],
-      "chrome://browser/content/urlbar/UrlbarParentControllerProxy.mjs": [
-        "../../../browser/components/urlbar/content/UrlbarParentControllerProxy.mjs"
       ],
       "chrome://browser/content/urlbar/UrlbarQueryContext.mjs": [
         "../../../browser/components/urlbar/content/UrlbarQueryContext.mjs"

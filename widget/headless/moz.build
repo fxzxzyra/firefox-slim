@@ -40,13 +40,6 @@ UNIFIED_SOURCES += [
     "HeadlessCompositorWidgetParent.cpp",
 ]
 
-UNIFIED_SOURCES += [
-    "HeadlessKeyBindings.cpp",
-]
-SOURCE_HEADERS += [
-    "HeadlessKeyBindings.h",
-]
-
 include("/ipc/chromium/chromium-config.mozbuild")
 
 FINAL_LIBRARY = "xul"

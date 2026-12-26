@@ -54,7 +54,6 @@ template <typename T>
 class nsPtrHashKey;
 
 namespace mozilla {
-enum class NativeKeyBindingsType : uint8_t;
 
 class AbstractThread;
 class PresShell;
@@ -67,10 +66,6 @@ class IAPZCTreeManager;
 class ImageCompositeNotification;
 class PCompositorBridgeChild;
 }  // namespace layers
-
-namespace widget {
-struct AutoCacheNativeKeyCommands;
-}  // namespace widget
 
 namespace dom {
 
@@ -460,10 +455,6 @@ class BrowserChild final : public nsMessageManagerScriptExecutor,
 
   MOZ_CAN_RUN_SCRIPT_BOUNDARY virtual mozilla::ipc::IPCResult RecvUpdateEffects(
       const EffectsInfo& aEffects);
-
-  void RequestEditCommands(NativeKeyBindingsType aType,
-                           const WidgetKeyboardEvent& aEvent,
-                           nsTArray<CommandInt>& aCommands);
 
   bool IsVisible();
   bool IsPreservingLayers() const { return mIsPreservingLayers; }

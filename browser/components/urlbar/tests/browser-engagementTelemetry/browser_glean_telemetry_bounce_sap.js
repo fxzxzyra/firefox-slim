@@ -63,9 +63,7 @@ async function doEngagementAndNavigateBack(win, engage) {
  * Engages with the second of two searches, which bounces the first one, then
  * navigates back to the first one's page, which bounces the second one.
  *
- * The wait for the first bounce is required on the message path, where it is
- * recorded after a round trip that the second search's bounce tracking waits
- * for.
+ * Wait for the first bounce before checking the second search.
  *
  * @param {Window} win
  *   The browser window the searches happened in.

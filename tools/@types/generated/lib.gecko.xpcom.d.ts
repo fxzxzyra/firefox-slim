@@ -4441,16 +4441,6 @@ interface nsIDOMWindowUtils extends nsISupports, Enums<typeof nsIDOMWindowUtils_
   sendNativeTouchpadPan(aEventPhase: u32, aScreenX: i32, aScreenY: i32, aDeltaX: double, aDeltaY: double, aModifierFlags: i32, aCallback?: nsISynthesizedEventCallback): void;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIDOMWindowUtils_parsedStyleSheets) --> */
   readonly parsedStyleSheets: u32;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_activateNativeMenuItemAt) --> */
-  activateNativeMenuItemAt(indexString: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_forceUpdateNativeMenuAt) --> */
-  forceUpdateNativeMenuAt(indexString: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_getNativeMenuItemKeyEquivalent) --> */
-  getNativeMenuItemKeyEquivalent(elementId: string): string;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_getNativeMenuItemTitle) --> */
-  getNativeMenuItemTitle(elementId: string): string;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_GetSelectionAsPlaintext) --> */
-  GetSelectionAsPlaintext(): string;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_garbageCollect) --> */
   garbageCollect(aListener?: nsICycleCollectorListener): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_cycleCollect) --> */
@@ -21440,16 +21430,6 @@ interface nsISound extends nsISupports {
   playEventSound(aEventId: u32): void;
 }
 
-// https://searchfox.org/firefox-main/source/widget/nsISystemStatusBar.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsISystemStatusBar) --> */
-interface nsISystemStatusBar extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsISystemStatusBar_addItem) --> */
-  addItem(aMenuElement: Element): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsISystemStatusBar_removeItem) --> */
-  removeItem(aMenuElement: Element): void;
-}
-
 // https://searchfox.org/firefox-main/source/widget/nsITransferable.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIFlavorDataProvider) --> */
@@ -25530,7 +25510,6 @@ interface nsIXPCComponents_Interfaces {
   nsIScreenManager: nsJSIID<nsIScreenManager>;
   nsISharePicker: nsJSIID<nsISharePicker>;
   nsISound: nsJSIID<nsISound>;
-  nsISystemStatusBar: nsJSIID<nsISystemStatusBar>;
   nsIFlavorDataProvider: nsJSIID<nsIFlavorDataProvider>;
   nsITransferable: nsJSIID<nsITransferable>;
   nsIUserIdleService: nsJSIID<nsIUserIdleService>;

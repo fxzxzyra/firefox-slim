@@ -4,7 +4,6 @@
   <title>Testing ns*Event::Assign*EventData()</title>
   <script src="/tests/SimpleTest/SimpleTest.js"></script>
   <script src="/tests/SimpleTest/EventUtils.js"></script>
-  <script src="/tests/SimpleTest/NativeKeyCodes.js"></script>
   <link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css">
   <style>
     #a {
@@ -77,8 +76,8 @@
 SimpleTest.waitForExplicitFinish();
 SimpleTest.expectAssertions(0, 34);
 
-const kIsMac = (navigator.platform.indexOf("Mac") == 0);
-const kIsWin = (navigator.platform.indexOf("Win") == 0);
+
+
 
 var gDescription = "";
 var gEvent = null;
@@ -112,14 +111,7 @@ function onEvent(aEvent) {
   SimpleTest.executeSoon(gCallback);
 }
 
-function observeKeyUpOnContent(aKeyCode, aCallback) {
-  document.addEventListener("keyup", function keyUp(ev) {
-    if (ev.keyCode == aKeyCode) {
-      document.removeEventListener("keyup", keyUp);
-      SimpleTest.executeSoon(aCallback);
-    }
-  });
-}
+
 
 const kTests = [
   { description: "InternalScrollAreaEvent (MozScrolledAreaChanged, spreading)",
@@ -147,50 +139,39 @@ const kTests = [
   { description: "WidgetKeyboardEvent (keydown of 'a' key without modifiers)",
     targetID: "input-text", eventType: "keydown",
     dispatchEvent() {
-      document.getElementById(this.targetID).value = "";
-      document.getElementById(this.targetID).focus();
-      synthesizeNativeKey(KEYBOARD_LAYOUT_EN_US, kIsWin ? WIN_VK_A : MAC_VK_ANSI_A,
-                          {}, "a", "a");
-      observeKeyUpOnContent(KeyboardEvent.DOM_VK_A, runNextTest);
-      return true;
+      const input = document.getElementById(this.targetID);
+      input.value = "";
+      input.focus();
+      synthesizeKey("a", {});
     },
     canRun() {
-      return (kIsMac || kIsWin);
+      return true;
     },
     todoMismatch: [],
   },
   { description: "WidgetKeyboardEvent (keyup of 'a' key without modifiers)",
-    targetID: "input-text", eventType: "keydown",
+    targetID: "input-text", eventType: "keyup",
     dispatchEvent() {
-      document.getElementById(this.targetID).value = "";
-      document.getElementById(this.targetID).focus();
-      synthesizeNativeKey(KEYBOARD_LAYOUT_EN_US, kIsWin ? WIN_VK_A : MAC_VK_ANSI_A,
-                          {}, "a", "a");
-      observeKeyUpOnContent(KeyboardEvent.DOM_VK_A, runNextTest);
-      return true;
+      const input = document.getElementById(this.targetID);
+      input.value = "";
+      input.focus();
+      synthesizeKey("a", {});
     },
     canRun() {
-      return (kIsMac || kIsWin);
+      return true;
     },
     todoMismatch: [],
   },
   { description: "WidgetKeyboardEvent (keypress of 'b' key with Shift)",
     targetID: "input-text", eventType: "keypress",
     dispatchEvent() {
-      document.getElementById(this.targetID).value = "";
-      document.getElementById(this.targetID).focus();
-      synthesizeNativeKey(KEYBOARD_LAYOUT_EN_US, kIsWin ? WIN_VK_B : MAC_VK_ANSI_B,
-                          { shiftKey: true }, "B", "B");
-
-      // On Windows, synthesizeNativeKey will also fire keyup for shiftKey.
-      // We have to wait for it to prevent the key event break the next test case.
-      let waitKeyCode = _EU_isWin(window) ? KeyboardEvent.DOM_VK_SHIFT :
-                                            KeyboardEvent.DOM_VK_B;
-      observeKeyUpOnContent(waitKeyCode, runNextTest);
-      return true;
+      const input = document.getElementById(this.targetID);
+      input.value = "";
+      input.focus();
+      synthesizeKey("B", { shiftKey: true });
     },
     canRun() {
-      return (kIsMac || kIsWin);
+      return true;
     },
     todoMismatch: [],
   },
@@ -323,15 +304,13 @@ const kTests = [
   { description: "InternalEditorInputEvent (input at key input)",
     targetID: "input-text", eventType: "input",
     dispatchEvent() {
-      document.getElementById(this.targetID).value = "";
-      document.getElementById(this.targetID).focus();
-      synthesizeNativeKey(KEYBOARD_LAYOUT_EN_US, kIsWin ? WIN_VK_B : MAC_VK_ANSI_B,
-                          { shiftKey: true }, "B", "B");
-      observeKeyUpOnContent(KeyboardEvent.DOM_VK_B, runNextTest);
-      return true;
+      const input = document.getElementById(this.targetID);
+      input.value = "";
+      input.focus();
+      synthesizeKey("B", { shiftKey: true });
     },
     canRun() {
-      return (kIsMac || kIsWin);
+      return true;
     },
     todoMismatch: [],
   },
@@ -372,13 +351,10 @@ const kTests = [
       const input = document.getElementById(this.targetID);
       input.value = "";
       input.focus();
-      synthesizeNativeKey(KEYBOARD_LAYOUT_EN_US, kIsWin ? WIN_VK_B : MAC_VK_ANSI_B,
-                          { shiftKey: true }, "B", "B");
-      observeKeyUpOnContent(KeyboardEvent.DOM_VK_B, runNextTest);
-      return true;
+      synthesizeKey("B", { shiftKey: true });
     },
     canRun() {
-      return (kIsMac || kIsWin);
+      return true;
     },
     todoMismatch: [],
   },
@@ -389,18 +365,18 @@ const kTests = [
       editingHost.innerHTML = "abc";
       editingHost.focus();
       getSelection().selectAllChildren(editingHost);
-      synthesizeNativeKey(KEYBOARD_LAYOUT_EN_US, kIsWin ? WIN_VK_C : MAC_VK_ANSI_C,
-                          { accelKey: true }, "", "c");
-      const waitForInput = new Promise(resolve => {
-        editingHost.addEventListener("input", resolve, {once: true});
+      await SimpleTest.promiseClipboardChange("abc", () => {
+        synthesizeKey("c", { accelKey: true });
+      });
+      const waitForTextInput = new Promise(resolve => {
+        editingHost.addEventListener("textInput", resolve, { once: true });
       });
       // In this case, TextEvent.data is stored with a dataTransfer.
-      synthesizeNativeKey(KEYBOARD_LAYOUT_EN_US, kIsWin ? WIN_VK_V : MAC_VK_ANSI_V,
-                          { accelKey: true }, "", "v");
-      await waitForInput;
+      synthesizeKey("v", { accelKey: true });
+      await waitForTextInput;
     },
     canRun() {
-      return (kIsMac || kIsWin);
+      return true;
     },
     todoMismatch: [],
   },

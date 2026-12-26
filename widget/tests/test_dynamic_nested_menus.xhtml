@@ -2,7 +2,7 @@
 <?xml-stylesheet href="chrome://global/skin" type="text/css"?>
 <?xml-stylesheet href="chrome://mochikit/content/tests/SimpleTest/test.css"
                  type="text/css"?>
-<window title="Native context menu tests" onload="runTests()"
+<window title="Dynamic nested menu tests" onload="runTests()"
   xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul">
 
   <script src="chrome://mochikit/content/tests/SimpleTest/SimpleTest.js" />
@@ -28,7 +28,7 @@
 <command id="cmd_NewItem5" oncommand="gExecutedCommandID = 'cmd_NewItem5';"/>
 
 <popupset>
-  <menupopup id="rootMenupopup">
+  <menupopup id="rootMenupopup" nonnative="true">
     <menu id="fooMenu" label="Foo">
       <menupopup id="fooMenupopup">
         <menuitem label="FooItem0" command="cmd_FooItem0"/>
@@ -112,14 +112,12 @@ const gTests = [
     const newItem = createXULMenuItem("Dynamically added", "cmd_NewItem0");
     barMenupopup.appendChild(newItem);
 
-    // Activate the newly-added item. This will run consistency asserts in the native code.
+    // Activate the newly-added item and close the menu chain.
     const allHidden = promiseHidden(rootMenupopup);
     barMenupopup.activateItem(newItem);
     await allHidden;
 
     // Make sure the added item's command was run.
-    // This is a nice side check, but the real check was that we didn't crash in the
-    // MOZ_RELEASE_ASSERTs that run during activateItem.
     is(gExecutedCommandID, "cmd_NewItem0", "Should activate the item in the nested menu");
   }
 ];

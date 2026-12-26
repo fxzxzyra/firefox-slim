@@ -38,8 +38,6 @@ class WebRenderLayerManager;
 
 namespace widget {
 
-struct AutoCacheNativeKeyCommands;
-
 class PuppetWidget final : public nsIWidget,
                            public TextEventDispatcherListener,
                            public layers::MemoryPressureListener {
@@ -145,8 +143,6 @@ class PuppetWidget final : public nsIWidget,
   MOZ_CAN_RUN_SCRIPT bool GetEditCommands(
       NativeKeyBindingsType aType, const mozilla::WidgetKeyboardEvent& aEvent,
       nsTArray<mozilla::CommandInt>& aCommands) override;
-
-  friend struct AutoCacheNativeKeyCommands;
 
   //
   // nsIWidget methods we override

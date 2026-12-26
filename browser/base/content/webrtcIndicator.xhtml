@@ -7,7 +7,6 @@
 
 <html
   xmlns="http://www.w3.org/1999/xhtml"
-  xmlns:xul="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
   id="webrtcIndicator"
   windowtype="Browser:WebRTCGlobalIndicator"
   customtitlebar="true"
@@ -23,28 +22,6 @@
     <script src="chrome://global/content/customElements.js" />
     <script src="chrome://browser/content/webrtcIndicator.js"></script>
   </head>
-
-  <xul:menu
-    id="webRTC-sharingCamera-menu"
-    class="menu-iconic"
-    data-l10n-id="webrtc-camera-system-menu"
-  >
-    <xul:menupopup type="Camera"> </xul:menupopup>
-  </xul:menu>
-  <xul:menu
-    id="webRTC-sharingMicrophone-menu"
-    class="menu-iconic"
-    data-l10n-id="webrtc-microphone-system-menu"
-  >
-    <xul:menupopup type="Microphone"> </xul:menupopup>
-  </xul:menu>
-  <xul:menu
-    id="webRTC-sharingScreen-menu"
-    class="menu-iconic"
-    data-l10n-id="webrtc-screen-system-menu"
-  >
-    <xul:menupopup type="Screen"> </xul:menupopup>
-  </xul:menu>
 
   <body role="alert">
     <div id="drag-indicator" />

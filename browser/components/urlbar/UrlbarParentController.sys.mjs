@@ -12,7 +12,6 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
  * @import {WindowMode} from "moz-src:///browser/components/urlbar/content/UrlbarInputBase.mjs"
  * @import {SearchEngineInfo} from "chrome://browser/content/urlbar/SearchEngineStore.mjs"
  * @import {UrlbarLoadRequest, LoadURLParams} from "chrome://browser/content/urlbar/UrlbarShared.mjs"
- * @import {UrlbarChildControllerProxy, UrlbarInputProxy, UrlbarParent, UrlbarViewProxy} from "moz-src:///browser/components/urlbar/actors/UrlbarParent.sys.mjs"
  */
 
 const lazy = XPCOMUtils.declareLazy({
@@ -66,11 +65,8 @@ function engineToEngineInfo(engine) {
  * The address bar controller handles queries from the address bar, obtains
  * results and returns them to the UI for display.
  *
- * In the parent/child controller split, this class owns the bits that must
- * run in the parent process: the {@link ProvidersManager}, query lifecycle,
- * and parent-only telemetry. `UrlbarChildController` reaches it directly when
- * both run in the parent process (chrome `<moz-urlbar>`), or through the
- * `Urlbar` JSWindowActor pair when the child runs in a content process.
+ * UrlbarChildController connects the browser-window input and view to this
+ * controller, which owns the provider manager, query lifecycle and telemetry.
  *
  * Listeners may be added to listen for the results. They may support the
  * following methods which may be called when a query is run:
@@ -95,22 +91,14 @@ export class UrlbarParentController {
   static _lastAutofillReintegrationPromise = Promise.resolve();
 
   /**
-   * The paired UrlbarChildController or an object that can forward calls to it.
+   * The paired UrlbarChildController.
    * Listener registration and notification dispatch live on it, keeping
    * dispatch on the side where the listeners (the view, the event bufferer)
    * live. The child is always set before any query runs.
    *
-   * @type {UrlbarChildControllerProxy | UrlbarChildController}
+   * @type {UrlbarChildController}
    */
   #child = null;
-
-  /**
-   * The associated UrlbarParent actor.
-   * Null in unit tests.
-   *
-   * @type {?UrlbarParent}
-   */
-  #actor = null;
 
   // Whether the controller serves the address bar.
   #isAddressbar = false;
@@ -128,14 +116,13 @@ export class UrlbarParentController {
    *   The search access point name.
    * @param {boolean} [options.isPrivate]
    *   Whether the controller serves a private-browsing input.
-   * @param {UrlbarParent} [options.actor]
-   *   The owning `UrlbarParent` JSWindowActor, used to resolve the chrome
-   *   window. Omitted in unit tests.
+   * @param {BrowserWindow} [options.browserWindow]
+   *   The input's browser window. Omitted in unit tests.
    * @param {object} [options.manager]
    *   Optional fake providers manager to override the built-in providers manager.
    *   Intended for use in unit tests only.
    */
-  constructor({ sapName, isPrivate = false, actor, manager }) {
+  constructor({ sapName, isPrivate = false, browserWindow, manager }) {
     if (!sapName) {
       throw new Error("Missing options: sapName");
     }
@@ -143,10 +130,7 @@ export class UrlbarParentController {
     this.sapName = sapName;
     this.#isAddressbar = sapName == "urlbar";
     this.isPrivate = isPrivate;
-    this.#actor = actor;
-    this.#browserWindow = /** @type {BrowserWindow} */ (
-      actor?.browsingContext.topChromeWindow
-    );
+    this.#browserWindow = browserWindow;
 
     /**
      * @type {ProvidersManager}
@@ -160,9 +144,9 @@ export class UrlbarParentController {
   }
 
   /**
-   * The input or an object that can forward calls to the input.
+   * The paired input.
    *
-   * @type {UrlbarInputProxy | UrlbarInput}
+   * @type {UrlbarInput}
    */
   get input() {
     return this.#child?.input;
@@ -178,31 +162,14 @@ export class UrlbarParentController {
   }
 
   /**
-   * Whether the view showing these results renders in a content process, which
-   * decodes what it displays itself. For an in-page urlbar that is the
-   * privileged about process.
-   *
-   * @type {boolean}
-   */
-  get rendersInContentProcess() {
-    return !!this.#actor?.browsingContext?.isContent;
-  }
-
-  /**
-   * Resolves the `<browser>` a `browserId` refers to. A content sender always
-   * targets its own tab, so its `browserId` is ignored; only a chrome sender
-   * resolves a pinned id globally.
+   * Resolves a pinned browser id to its tab.
    *
    * @param {?number} browserId
-   *   The browser id a chrome sender pinned, if any.
+   *   The browser id pinned by the input, if any.
    * @returns {?MozBrowser}
    *   The target `<browser>`, or null if there's nothing to resolve.
    */
   resolveTargetBrowser(browserId) {
-    let browsingContext = this.#actor?.browsingContext;
-    if (browsingContext?.isContent) {
-      return browsingContext.top.embedderElement;
-    }
     let target = /** @type {?CanonicalBrowsingContext} */ (
       browserId ? BrowsingContext.getCurrentTopByBrowserId(browserId) : null
     );
@@ -210,9 +177,9 @@ export class UrlbarParentController {
   }
 
   /**
-   * The view or an object that can forward calls to the view.
+   * The paired view.
    *
-   * @type {UrlbarViewProxy | UrlbarView}
+   * @type {UrlbarView}
    */
   get view() {
     return this.#child?.view;
@@ -417,44 +384,6 @@ export class UrlbarParentController {
     }
 
     return queryContext;
-  }
-
-  /**
-   * Records an engagement shipped by a message-path child collector. The
-   * counterpart to the proxy's `recordEngagement()`: deserializes the payload
-   * and hands it to the recorder. On the direct path the child collector isn't
-   * used, so this isn't called.
-   *
-   * @param {object} wire
-   *   The payload from `UrlbarTelemetryUtils.recordedEngagementToWire()`.
-   */
-  recordEngagement(wire) {
-    this.engagementEvent.recordFromChild(
-      lazy.UrlbarTelemetryUtils.recordedEngagementFromWire(
-        wire,
-        this.liveResults
-      )
-    );
-  }
-
-  /**
-   * Resets the recorder's cross-session telemetry state. The counterpart to the
-   * proxy's `resetEngagement()`.
-   */
-  resetEngagement() {
-    this.engagementEvent.reset();
-  }
-
-  /**
-   * Tracks a potential bounce a message-path child collector built. The
-   * counterpart to the proxy's `startTrackingBuiltBounce()`.
-   *
-   * @param {BuiltBounce} payload
-   *   The bounce the child collector built.
-   * @returns {Promise<void>}
-   */
-  startTrackingBuiltBounce(payload) {
-    return this.engagementEvent.startTrackingBuiltBounce(payload);
   }
 
   /**
@@ -804,7 +733,7 @@ export class UrlbarParentController {
    * and notification dispatch. It must be set before any query runs, since
    * the query lifecycle notifies through it.
    *
-   * @param {UrlbarChildControllerProxy | UrlbarChildController} child
+   * @param {UrlbarChildController} child
    */
   setChild(child) {
     this.#child = child;
@@ -822,7 +751,7 @@ export class UrlbarParentController {
    * @param {boolean} [inBackground]
    * @param {number} [browserId]
    *   The target browser's id. Only used if `where == current` and the call
-   *   isn't coming from a content process. If it's not specified and
+   *   is available. If it's not specified and
    *   `where == current`, the currently selected tab is used.
    * @param {?UrlbarSearchData} [searchData]
    *   The search data, recorded with the submission's partner
@@ -872,7 +801,7 @@ export class UrlbarParentController {
    * @param {boolean} [inBackground]
    * @param {number} [browserId]
    *   The target browser's id. Only used if `where == current` and the call
-   *   isn't coming from a content process. If it's not specified and
+   *   is available. If it's not specified and
    *   `where == current`, the currently selected tab is used.
    */
   openSearchForm(engineId, where, inBackground = false, browserId = null) {
@@ -925,7 +854,7 @@ export class UrlbarParentController {
       lazy.logger.warn(`No engine found for id ${engineId}`);
       return null;
     }
-    return (await lazy.UrlbarUtils.getEngineIconUrl(engine, this)) ?? null;
+    return (await engine.getIconURL()) ?? null;
   }
 
   /**
@@ -1061,7 +990,7 @@ export class UrlbarParentController {
     if (!browser) {
       // The tab was closed before the load got here; don't hand its load to
       // whichever tab is selected now.
-      if ((browserId || this.rendersInContentProcess) && where == "current") {
+      if (browserId && where == "current") {
         return { reverted: false, browserId };
       }
       browser = this.browserWindow.gBrowser.selectedBrowser;
@@ -1350,16 +1279,6 @@ export class UrlbarParentController {
   }
 
   /**
-   * The last query's results, which are the authoritative objects a result
-   * reconstructed from the wire resolves back to. See `UrlbarResult.fromWire()`.
-   *
-   * @type {UrlbarResult[]}
-   */
-  get liveResults() {
-    return this._lastQueryContextWrapper?.queryContext.results ?? [];
-  }
-
-  /**
    * Notifies listeners of results, by dispatching through the paired
    * UrlbarChildController, which owns the listeners.
    *
@@ -1367,18 +1286,7 @@ export class UrlbarParentController {
    * @param {object} params Parameters to pass with the notification.
    */
   notify(name, ...params) {
-    if (this.#child.isProxy === true) {
-      this.#child.notifyFromWire(
-        name,
-        ...params.map(param =>
-          param instanceof lazy.UrlbarQueryContext
-            ? { serializedQueryContext: param.toWire() }
-            : param
-        )
-      );
-    } else {
-      this.#child.notify(name, ...params);
-    }
+    this.#child.notify(name, ...params);
   }
 
   #engineStoreInitStarted = false;
@@ -1400,9 +1308,6 @@ export class UrlbarParentController {
   /**
    * Initializes the engine store synchronously if the search service
    * is already loaded and initialized.
-   *
-   * Since this is only useful if  it can be called synchronously,
-   * it's intentionally not exposed in UrlbarParentControllerProxy.
    *
    * @returns {boolean}
    *   Whether the engine store was initialized successfully.
@@ -1533,20 +1438,6 @@ export class UrlbarParentController {
  *   Whether the search opens in a new private window, in which case it's
  *   not added to form history. If this is false but the current window
  *   is private, it's not added either.
- */
-
-/**
- * A bounce a message-path child collector built at engagement time.
- *
- * @typedef {object} BuiltBounce
- * @property {object} built
- *   The Glean event from `UrlbarTelemetryUtils.buildEventInfo()`, minus
- *   `view_time`, which only the parent knows and only at trigger time.
- * @property {string} searchSource
- *   The engagement's search source, which the SAP is resolved from.
- * @property {?number} browserId
- *   The stable browser id of the tab the engagement happened in, or null when
- *   the input has no chrome window to read one from.
  */
 
 /**
@@ -1855,10 +1746,7 @@ export class TelemetryEvent {
   }
 
   /**
-   * Internal record method, see the record function. Builds the engagement the
-   * same way the content-side collector does, then records it through the shared
-   * `recordFromChild()`; the only in-process difference is that exposures are
-   * resolved here from the parent's own queue rather than shipped.
+   * Builds and records an engagement snapshot.
    *
    * @param {Event} event
    * @param {ActionDetails} details
@@ -1888,7 +1776,7 @@ export class TelemetryEvent {
       ? null
       : this.#resolveExposureList(queryContext, engagementData.visibleResults);
 
-    this.recordFromChild({
+    this.#recordEngagementData({
       built,
 
       method: snapshot.method,
@@ -1956,14 +1844,10 @@ export class TelemetryEvent {
   }
 
   /**
-   * Records an engagement a message-path child collector built and shipped via
-   * `RecordEngagement`. The child already built the Glean event; the parent
-   * fills the fields that need parent-only services and makes the `Glean` call,
-   * records the shipped exposures, and runs the parent-side provider steps
-   * (`notifyEngagementChange`) from the shipped result.
+   * Records an engagement and its exposures, then notifies providers.
    *
    * @param {object} data
-   *   The deserialized `recordedEngagementToWire()` payload.
+   *   The built engagement and input snapshot.
    * @param {?{metric: string, eventInfo: object}} data.built
    *   The built Glean event (metric + partial event), or null.
    * @param {"engagement"|"abandonment"} data.method
@@ -1971,15 +1855,14 @@ export class TelemetryEvent {
    * @param {string} data.searchSource
    *   The search source.
    * @param {object} data.internalDetails
-   *   The interaction details; `event` and `element` are null on the message
-   *   path.
+   *   The interaction details.
    * @param {?object[]} data.exposures
    *   The resolved exposure list, or null when the session stays open.
    * @param {?UrlbarResult[]} data.visibleResults
    *   The results shown at engagement, for the provider impression/abandonment
-   *   hooks (the parent's own view has none on the message path).
+   *   hooks.
    */
-  recordFromChild({
+  #recordEngagementData({
     built,
     method,
     searchSource,
@@ -2019,7 +1902,7 @@ export class TelemetryEvent {
   /**
    * Fills the fields a built Glean event needs from parent-only services and
    * records it. Shared by the engagement/abandonment recorder, the disable and
-   * bounce recorders, and the message-path bounce trigger.
+   * bounce recorders.
    *
    * @param {{metric: string, eventInfo: object}} built
    *   The built event from `UrlbarTelemetryUtils.buildEventInfo()`.
@@ -2176,8 +2059,7 @@ export class TelemetryEvent {
   /**
    * Resolves the queued exposures to their recordable form (computing the
    * terminal flag against the live results and query context) and clears the
-   * queues. `recordFromChild()` records the returned list, so the direct and
-   * message paths record exposures the same way.
+   * queues. #recordEngagementData() records the returned list.
    *
    * @param {UrlbarQueryContext} queryContext
    *   The query the exposures belong to.
@@ -2207,10 +2089,7 @@ export class TelemetryEvent {
 
   /**
    * Records the `exposure` Glean event (and any `keyword_exposure` events and
-   * the `urlbar-keyword-exposure` ping) from a resolved exposure list. The
-   * parent-side recording half of exposure telemetry; fed either by
-   * `#recordExposures()` on the direct path or by the list a child collector
-   * ships on the message path.
+   * the `urlbar-keyword-exposure` ping) from a resolved exposure list.
    *
    * @param {Array<{resultType: string, keyword: ?string, terminal: boolean}>} list
    *   The resolved exposures.
@@ -2437,9 +2316,7 @@ export class TelemetryEvent {
 
   /**
    * Start tracking a potential bounce event after the user has engaged
-   * with a URL bar result. The direct path's counterpart to
-   * `startTrackingBuiltBounce()`, which takes an event a child collector has
-   * already built.
+   * with a URL bar result.
    *
    * @param {?number} browserId
    *   The stable browser id of the tab the engagement happened in, or null when
@@ -2473,29 +2350,6 @@ export class TelemetryEvent {
     await this.#startTrackingBounce(browserId, viewTime =>
       this.#recordBounce(snapshot, viewTime, sap)
     );
-  }
-
-  /**
-   * Tracks a potential bounce a message-path child collector built. The
-   * collector builds the event at engagement time, since its page can be gone
-   * by the time the bounce triggers: the New Tab search bar navigates the very
-   * tab it lives in, and the trigger then reaches us through a chrome window
-   * input.
-   *
-   * @param {BuiltBounce} payload
-   *   The bounce the child collector built.
-   */
-  async startTrackingBuiltBounce(payload) {
-    let { built, searchSource, browserId } = payload;
-    let sap = this.#searchSourceToSap(searchSource);
-    if (!sap) {
-      return;
-    }
-    await this.#startTrackingBounce(browserId, viewTime => {
-      // view_time is only known now, once Interactions has reported it.
-      built.eventInfo.view_time = (viewTime / 1000).toString();
-      this.#fillAndRecord(built, sap);
-    });
   }
 
   /**

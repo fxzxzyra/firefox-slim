@@ -269,9 +269,7 @@ add_task(async function test_pages() {
     );
 
     if (loadType == LOAD_TYPE.PRE_LOADED) {
-      // The action opens and selects the tab from a parent-side engagement
-      // hook, which is async on the actor message path, so capture it only
-      // after testFun has confirmed the page is loaded.
+      // Capture the selected tab after testFun confirms the page is loaded.
       newTab = gBrowser.selectedTab;
     }
 

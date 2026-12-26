@@ -90,7 +90,6 @@ XPIDL_SOURCES += [
     "nsIScreenManager.idl",
     "nsISharePicker.idl",
     "nsISound.idl",
-    "nsISystemStatusBar.idl",
     "nsITransferable.idl",
     "nsIUserIdleService.idl",
     "nsIUserIdleServiceInternal.idl",

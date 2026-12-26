@@ -5,10 +5,7 @@
 const { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
 );
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-const { showStreamSharingMenu, webrtcUI } = ChromeUtils.importESModule(
+const { webrtcUI } = ChromeUtils.importESModule(
   "resource:///modules/webrtcUI.sys.mjs"
 );
 
@@ -59,9 +56,6 @@ const WebRTCIndicator = {
     this.updatingIndicatorState = false;
     this.loaded = false;
     this.isClosingInternally = false;
-
-    this.statusBar = null;
-    this.statusBarMenus = new Set();
 
     this.showGlobalMuteToggles = Services.prefs.getBoolPref(
       "privacy.webrtc.globalMuteToggles",
@@ -115,24 +109,6 @@ const WebRTCIndicator = {
     let showCameraIndicator = webrtcUI.showCameraIndicator;
     let showMicrophoneIndicator = webrtcUI.showMicrophoneIndicator;
     let showScreenSharingIndicator = webrtcUI.showScreenSharingIndicator;
-    if (this.statusBar) {
-      let statusMenus = new Map([
-        ["Camera", showCameraIndicator],
-        ["Microphone", showMicrophoneIndicator],
-        ["Screen", showScreenSharingIndicator],
-      ]);
-
-      for (let [name, shouldShow] of statusMenus) {
-        let menu = document.getElementById(`webRTC-sharing${name}-menu`);
-        if (shouldShow && !this.statusBarMenus.has(menu)) {
-          this.statusBar.addItem(menu);
-          this.statusBarMenus.add(menu);
-        } else if (!shouldShow && this.statusBarMenus.has(menu)) {
-          this.statusBar.removeItem(menu);
-          this.statusBarMenus.delete(menu);
-        }
-      }
-    }
 
     if (!this.showGlobalMuteToggles && !webrtcUI.showScreenSharingIndicator) {
       this.setVisibility(false);
@@ -208,14 +184,12 @@ const WebRTCIndicator = {
       // On Linux GTK, the style of window we're using by default is resizable. We
       // workaround this by setting explicit limits on the height and width of the
       // window.
-      if (AppConstants.platform == "linux") {
-        let { width, height } = window.windowUtils.getBoundsWithoutFlushing(
-          document.documentElement
-        );
+      let { width, height } = window.windowUtils.getBoundsWithoutFlushing(
+        document.documentElement
+      );
 
-        docElStyle.minWidth = docElStyle.maxWidth = `${width}px`;
-        docElStyle.minHeight = docElStyle.maxHeight = `${height}px`;
-      }
+      docElStyle.minWidth = docElStyle.maxWidth = `${width}px`;
+      docElStyle.minHeight = docElStyle.maxHeight = `${height}px`;
 
       this.ensureOnScreen();
 
@@ -312,18 +286,6 @@ const WebRTCIndicator = {
         }
         break;
       }
-      case "popupshowing": {
-        this.onPopupShowing(event);
-        break;
-      }
-      case "popuphiding": {
-        this.onPopupHiding(event);
-        break;
-      }
-      case "command": {
-        this.onCommand(event);
-        break;
-      }
       case "DOMWindowClose":
       case "close": {
         this.onClose(event);
@@ -334,12 +296,6 @@ const WebRTCIndicator = {
 
   onLoad() {
     this.loaded = true;
-
-    if (AppConstants.platform == "macosx" || AppConstants.platform == "win") {
-      this.statusBar = Cc["@mozilla.org/widget/systemstatusbar;1"].getService(
-        Ci.nsISystemStatusBar
-      );
-    }
 
     this.updateIndicatorState();
 
@@ -352,13 +308,6 @@ const WebRTCIndicator = {
     // cases here.
     window.addEventListener("DOMWindowClose", this);
     window.addEventListener("close", this);
-
-    if (this.statusBar) {
-      // We only want these events for the system status bar menus.
-      window.addEventListener("popupshowing", this);
-      window.addEventListener("popuphiding", this);
-      window.addEventListener("command", this);
-    }
 
     window.windowRoot.addEventListener("MozUpdateWindowPos", this);
 
@@ -381,8 +330,7 @@ const WebRTCIndicator = {
     //
     // We want to do that if we're not showing the global mute toggles
     // and we're still sharing a camera or a microphone so that we can
-    // keep the status bar indicators present (since those status bar
-    // indicators are bound to this window).
+    // keep the indicator available for subsequent stream updates.
     if (
       !this.showGlobalMuteToggles &&
       (webrtcUI.showCameraIndicator || webrtcUI.showMicrophoneIndicator)
@@ -421,12 +369,6 @@ const WebRTCIndicator = {
     Services.ppmm.sharedData.set("WebRTC:GlobalCameraMute", false);
     Services.ppmm.sharedData.set("WebRTC:GlobalMicrophoneMute", false);
     Services.ppmm.sharedData.flush();
-
-    if (this.statusBar) {
-      for (let menu of this.statusBarMenus) {
-        this.statusBar.removeItem(menu);
-      }
-    }
   },
 
   onClick(event) {
@@ -476,53 +418,6 @@ const WebRTCIndicator = {
         break;
       }
     }
-  },
-
-  onPopupShowing(event) {
-    if (this.eventIsForDeviceMenuPopup(event)) {
-      // When the indicator is hidden by default, opening the menu from the
-      // system tray _might_ cause the indicator to try to become visible again.
-      // We work around this by re-hiding it if it wasn't already visible.
-      if (document.documentElement.getAttribute("visible") != "true") {
-        let baseWin = window.docShell.treeOwner.QueryInterface(
-          Ci.nsIBaseWindow
-        );
-        baseWin.visibility = false;
-      }
-
-      showStreamSharingMenu(window, event, true);
-    }
-  },
-
-  onPopupHiding(event) {
-    if (!this.eventIsForDeviceMenuPopup(event)) {
-      return;
-    }
-
-    let menu = event.target;
-    while (menu.firstChild) {
-      menu.firstChild.remove();
-    }
-  },
-
-  onCommand(event) {
-    webrtcUI.showSharingDoorhanger(event.target.stream, event);
-  },
-
-  /**
-   * Returns true if an event was fired for one of the shared device
-   * menupopups.
-   *
-   * @param event (Event)
-   *   The event to check.
-   * @returns True if the event was for one of the shared device
-   *   menupopups.
-   */
-  eventIsForDeviceMenuPopup(event) {
-    let menupopup = event.target;
-    let type = menupopup.getAttribute("type");
-
-    return ["Camera", "Microphone", "Screen"].includes(type);
   },
 
   /**

@@ -81,8 +81,7 @@ add_task(async function test_switchtab() {
   EventUtils.synthesizeKey("KEY_Tab", {}, win);
   EventUtils.synthesizeKey("KEY_Enter", {}, win);
 
-  // The switch-to-tab action runs parent-side; await the switch (async on the
-  // message path) before asserting.
+  // Wait for the switch-to-tab action before asserting.
   await TestUtils.waitForCondition(
     () => win.gBrowser.tabs.length == 1,
     "We switched to previous tab"

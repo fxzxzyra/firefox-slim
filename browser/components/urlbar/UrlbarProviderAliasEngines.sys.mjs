@@ -54,9 +54,8 @@ export class UrlbarProviderAliasEngines extends UrlbarProvider {
    * @param {UrlbarQueryContext} queryContext
    * @param {(provider: UrlbarProvider, result: UrlbarResult) => void} addCallback
    *   Callback invoked by the provider to add a new result.
-   * @param {UrlbarParentController} controller The controller instance.
    */
-  async startQuery(queryContext, addCallback, controller) {
+  async startQuery(queryContext, addCallback) {
     let instance = this.queryInstance;
     let alias = queryContext.tokens[0]?.value;
     let engine = await lazy.UrlbarSearchUtils.engineForAlias(
@@ -66,7 +65,7 @@ export class UrlbarProviderAliasEngines extends UrlbarProvider {
     if (!engine || instance != this.queryInstance) {
       return;
     }
-    let icon = await UrlbarUtils.getEngineIconUrl(engine, controller);
+    let icon = await engine.getIconURL();
     if (instance != this.queryInstance) {
       return;
     }

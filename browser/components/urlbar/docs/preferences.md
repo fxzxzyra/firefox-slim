@@ -27,7 +27,7 @@ Some search bars read a different preference, or ignore one:
 
 - The toolbar search bar reads `browser.search.openintab` instead of
   `browser.urlbar.openintab`.
-- The toolbar and New Tab search bars ignore `keyword.enabled` and
+- The toolbar search bar ignores `keyword.enabled` and
   `browser.urlbar.unifiedSearchButton.always`, and show recent searches
   regardless of `browser.urlbar.suggest.recentsearches`.
 

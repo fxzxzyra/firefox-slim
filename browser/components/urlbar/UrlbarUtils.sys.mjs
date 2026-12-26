@@ -35,7 +35,6 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///toolkit/components/search/SearchSuggestionController.sys.mjs",
   UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
   UrlUtils: "resource://gre/modules/UrlUtils.sys.mjs",
-  blobAsDataURL: "moz-src:///toolkit/modules/FaviconUtils.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 
@@ -44,13 +43,6 @@ const lazy = XPCOMUtils.declareLazy({
     default: true,
   },
 });
-
-/**
- * Data URLs of engine icons, keyed by the blob URL they were read from.
- *
- * @type {Map<string, Promise<string|undefined>>}
- */
-const gEngineIconDataUrls = new Map();
 
 /*
  * Factor applied to the previous `moz_inputhistory.use_count` each time a
@@ -315,9 +307,7 @@ export var UrlbarUtils = {
    * @param {string} options.url
    *   The URL of the image.
    * @param {UrlbarParentController} options.controller
-   *   The controller the query runs on. It supplies the window the image
-   *   renders in, and whether that window is in a content process, which
-   *   decodes what it displays itself and can't load the wrapper's scheme.
+   *   The controller the query runs on. It supplies the window the image renders in.
    *   Tests may omit this but otherwise it should always be passed in.
    * @param {number} [options.size]
    *   This param is relevant only if `url` is remote; it's unused otherwise. It
@@ -336,10 +326,7 @@ export var UrlbarUtils = {
       return null;
     }
     let scheme = parsedUrl.protocol.slice(0, -1);
-    if (
-      !controller?.rendersInContentProcess &&
-      !lazy.FaviconUtils.TRUSTED_FAVICON_SCHEMES.includes(scheme)
-    ) {
+    if (!lazy.FaviconUtils.TRUSTED_FAVICON_SCHEMES.includes(scheme)) {
       // XPCShell tests don't have a real window, just use fallback values.
       let opts = {
         stretch: false,
@@ -357,47 +344,6 @@ export var UrlbarUtils = {
       return lazy.FaviconUtils.getMozRemoteImageURL(url, opts);
     }
     return url;
-  },
-
-  /**
-   * Returns an engine's icon URL in a form the view can load. A config
-   * engine's icon is a blob URL, which only resolves in the process that
-   * created it, and an add-on engine's is a moz-extension URL, which a content
-   * document may not load, so a view in a content process gets a data URL.
-   *
-   * @param {SearchEngine} engine The engine whose icon to return.
-   * @param {UrlbarParentController} [controller]
-   *   The controller the query runs on. It supplies whether the view renders in
-   *   a content process. Omitted in unit tests.
-   * @returns {Promise<string|undefined>}
-   *   The icon URL, or undefined if the engine has no icon or its icon could
-   *   not be read.
-   */
-  async getEngineIconUrl(engine, controller) {
-    let url = await engine.getIconURL();
-    if (
-      !controller?.rendersInContentProcess ||
-      !/^(?:blob|moz-extension):/.test(url ?? "")
-    ) {
-      return url;
-    }
-    // A config engine keeps one blob URL per icon size, so it's a stable cache
-    // key that a new icon invalidates by itself.
-    let dataUrl = gEngineIconDataUrls.get(url);
-    if (!dataUrl) {
-      dataUrl = (async () => {
-        try {
-          let response = await fetch(url);
-          return await lazy.blobAsDataURL(await response.blob());
-        } catch (ex) {
-          console.error(`Could not read the icon of engine ${engine.id}`, ex);
-          gEngineIconDataUrls.delete(url);
-          return undefined;
-        }
-      })();
-      gEngineIconDataUrls.set(url, dataUrl);
-    }
-    return dataUrl;
   },
 
   /**
@@ -519,8 +465,7 @@ export var UrlbarUtils = {
 
   /**
    * Returns the parts of a string's URI fixup info that a consumer which can't
-   * hold an XPCOM object can use, notably the content realm, which is served
-   * across the `UrlbarChild` actor boundary.
+   * hold an XPCOM object can use.
    *
    * @param {string} searchString
    *   The string to fix up.

@@ -339,18 +339,3 @@ privatebrowsing-inc-origin-init:
         mozharness:
             extra-options:
                 - "--setpref=browser.privatebrowsing.autostart=true"
-
-urlbar-ipc:
-    description: "{description} with the urlbar actor message-passing path forced on"
-    component: "Firefox::Address Bar"
-    expiration: "never"
-    suffix: "uipc"
-    mozinfo: "urlbar_ipc"
-    merge:
-        worker:
-            env:
-                MOZHARNESS_TEST_TAG:
-                    - "urlbar"
-        mozharness:
-            extra-options:
-                - "--setpref=browser.urlbar.ipc.chromeMessagePassing=true"

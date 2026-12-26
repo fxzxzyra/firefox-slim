@@ -399,13 +399,7 @@ function assertBounceTelemetry(expectedExtraList) {
 
 /**
  * Waits for the expected number of events to be recorded, then asserts on them
- * with `assertGleanTelemetry`. The New Tab search bar, and the address bar with
- * `browser.urlbar.ipc.chromeMessagePassing`, record telemetry parent-side after
- * an async actor round-trip, so a test that asserts synchronously right after
- * the triggering action can race it. The
- * `assert{Abandonment,Engagement,Exposure,Bounce}Telemetry` helpers go through
- * here; where the recording is in-process the events are already there, so the
- * wait resolves immediately.
+ * with `assertGleanTelemetry`.
  *
  * An empty `expectedExtraList` has nothing to wait for, so it asserts that no
  * event has been recorded *yet*. The caller has to have awaited the point at

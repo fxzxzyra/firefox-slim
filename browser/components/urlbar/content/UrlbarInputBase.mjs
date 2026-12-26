@@ -78,12 +78,11 @@ import { UrlbarShared } from "chrome://browser/content/urlbar/UrlbarShared.mjs";
  * @typedef {Partial<Omit<SearchMode, "isGeneralPurposeEngine">>} SearchModeInput
  */
 
-const { XPCOMUtils } =
-  typeof ChromeUtils == "undefined"
-    ? { XPCOMUtils: null }
-    : ChromeUtils.importESModule("resource://gre/modules/XPCOMUtils.sys.mjs");
+const { XPCOMUtils } = ChromeUtils.importESModule(
+  "resource://gre/modules/XPCOMUtils.sys.mjs"
+);
 
-const lazy = XPCOMUtils?.declareLazy({
+const lazy = XPCOMUtils.declareLazy({
   BrowserUIUtils: "resource:///modules/BrowserUIUtils.sys.mjs",
   CustomizableUI:
     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
@@ -116,7 +115,7 @@ const logger = () => UrlbarShared.getLogger({ prefix: "Input" });
 const UNLIMITED_MAX_RESULTS = 99;
 
 // `nsILoadInfo.SchemelessInputTypeSchemeful` and `SchemelessInputTypeSchemeless`,
-// which a content realm has no `Ci` to read them from.
+// used by the input and view.
 const SCHEMELESS_INPUT_SCHEMEFUL = 1;
 const SCHEMELESS_INPUT_SCHEMELESS = 2;
 
@@ -393,24 +392,6 @@ ${
   }
 
   /**
-   * Links the stylesheets a content document needs. A chrome window imports the
-   * same set through browser-shared.css.
-   */
-  #addStylesheet() {
-    const HREF = "chrome://browser/skin/urlbar.css";
-    if (
-      typeof ChromeUtils != "undefined" ||
-      document.querySelector(`link[href="${HREF}"]`)
-    ) {
-      return;
-    }
-    let link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = HREF;
-    document.head.appendChild(link);
-  }
-
-  /**
    * Initialization that happens once on the first connect.
    */
   #init() {
@@ -419,8 +400,6 @@ ${
     );
     this.#isAddressbar = this.#sapName == "urlbar";
     this.#navigationEnabled = UrlbarShared.navigationEnabled(this.#sapName);
-
-    this.#addStylesheet();
 
     this.appendChild(UrlbarInputBase.fragment);
 
@@ -620,9 +599,7 @@ ${
       // A content document has no toolbar to overlay, so there the embedder
       // saying the bar is hosted in a page is what says it may use the top
       // layer.
-      (typeof ChromeUtils == "undefined"
-        ? this.hasAttribute("in-page")
-        : !!this.closest("toolbar")) &&
+      !!this.closest("toolbar") &&
       !document.documentElement.hasAttribute("customizing");
     this.updatePopover();
 
@@ -1301,8 +1278,8 @@ ${
 
   /**
    * The search-mode engine an Enter-key press should search, or null. In an
-   * engine search mode the selected engine is authoritative; on the message path
-   * the auto-selected heuristic can lag a search-mode change (its query is in
+   * engine search mode the selected engine is authoritative; the auto-selected
+   * heuristic can lag a search-mode change (its query is in
    * flight), so a stale heuristic would search the previous engine. Returns null
    * when an explicitly selected (non-heuristic) result should be used instead.
    *
@@ -1383,8 +1360,7 @@ ${
    * history, and loads its SERP as a search visit. Shared by the one-off and
    * search-mode Enter paths, which return once it's done. The engine only needs
    * to carry an id and name -- the parent resolves the full engine and builds
-   * the submission URL -- so this stays content-safe for a message-path
-   * `<moz-urlbar>`.
+   * the submission URL.
    *
    * @param {PartialSearchEngine|SearchEngine} engine The engine to search.
    * @param {string} searchString The string to search for.
@@ -2934,7 +2910,7 @@ ${
         }
       }
     }
-    lazy?.UrlbarSearchTermsPersistence.onSearchModeChanged(this.browserWindow);
+    lazy.UrlbarSearchTermsPersistence.onSearchModeChanged(this.browserWindow);
     this.dispatchEvent(new Event("searchmodechanged"));
   }
 
@@ -4778,7 +4754,7 @@ ${
       this.setPageProxyState("invalid", true);
     }
 
-    lazy?.UrlbarSearchTermsPersistence.onSearchModeChanged(this.browserWindow);
+    lazy.UrlbarSearchTermsPersistence.onSearchModeChanged(this.browserWindow);
     this.dispatchEvent(new Event("searchmodechanged"));
   }
 
@@ -5123,7 +5099,7 @@ ${
 
     // The extension input sessions depends more on blur than on the fact we
     // actually cancel a running query, so we do it here.
-    if (lazy?.ExtensionSearchHandler.hasActiveInputSession()) {
+    if (lazy.ExtensionSearchHandler.hasActiveInputSession()) {
       lazy.ExtensionSearchHandler.handleInputCancelled();
     }
 
@@ -5151,9 +5127,7 @@ ${
     this._isKeyDownWithMeta = false;
     this._isKeyDownWithMetaAndLeft = false;
 
-    if (typeof ChromeUtils != "undefined") {
-      Services.obs.notifyObservers(null, "urlbar-blur");
-    }
+    Services.obs.notifyObservers(null, "urlbar-blur");
   }
 
   _on_click(event) {

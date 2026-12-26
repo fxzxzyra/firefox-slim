@@ -384,11 +384,6 @@ NativeMenuGtk::~NativeMenuGtk() {
 
 RefPtr<dom::Element> NativeMenuGtk::Element() { return mMenuModel->Element(); }
 
-void NativeMenuGtk::ShowMenuAnchored(nsIFrame* aClickedFrame,
-                                     const nsMenuPopupFrame* aPopupFrame) {
-  MOZ_ASSERT_UNREACHABLE("GTK native anchored menus are not implemented");
-}
-
 void NativeMenuGtk::ShowMenuAtPosition(nsIFrame* aClickedFrame,
                                        const CSSIntPoint& aPosition,
                                        bool aIsContextMenu) {

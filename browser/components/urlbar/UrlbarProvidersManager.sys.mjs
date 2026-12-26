@@ -543,8 +543,8 @@ export class ProvidersManager {
    * @param {UrlbarParentController} controller
    *   The controller associated with the engagement
    * @param {UrlbarResult[]} [visibleResults]
-   *   The results shown at engagement. Passed on the message path, where the
-   *   parent's view has none; falls back to the view on the direct path.
+   *   The results captured at engagement, before any provider changes the view.
+   *   Defaults to the view's current results.
    */
   notifyEngagementChange(
     state,
@@ -558,8 +558,6 @@ export class ProvidersManager {
       return;
     }
 
-    // On the message path the parent's view has no results; the caller passes
-    // the results shown content-side. Fall back to the view for the direct path.
     visibleResults ??=
       "visibleResults" in controller.view ? controller.view.visibleResults : [];
     const visibleResultsByProviderName = new Map();

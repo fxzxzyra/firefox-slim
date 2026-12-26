@@ -13,8 +13,6 @@ MOZ_SRC_FILES += [
     "ActionsProvider.sys.mjs",
     "ActionsProviderContextualSearch.sys.mjs",
     "ActionsProviderTabGroups.sys.mjs",
-    "actors/UrlbarChild.sys.mjs",
-    "actors/UrlbarParent.sys.mjs",
     "UrlbarOpenTabs.sys.mjs",
     "UrlbarPrefs.sys.mjs",
     "UrlbarProviderAboutPages.sys.mjs",

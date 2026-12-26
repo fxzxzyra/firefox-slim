@@ -28,8 +28,6 @@ async function checkShortcutLoading(modifierKeys) {
 
   // We stub getHeuristicResult to guarantee it doesn't resolve until after
   // we've loaded a new page, so the fallback's staleness guard is exercised.
-  // Stubbing the prototype covers the parent controller on both the direct and
-  // message paths.
   let entered = Promise.withResolvers();
   let original = UrlbarParentController.prototype.getHeuristicResult;
   sandbox
@@ -48,7 +46,7 @@ async function checkShortcutLoading(modifierKeys) {
   gURLBar.userTypedValue = true;
   EventUtils.synthesizeKey("KEY_Enter", modifierKeys);
 
-  // The message path round-trips the fallback, so wait for the query to start.
+  // Wait for the fallback query to start.
   await entered.promise;
   Assert.ok(
     UrlbarParentController.prototype.getHeuristicResult.calledOnce,

@@ -104,8 +104,7 @@ It is split into two classes:
   runs in the parent process. It owns the *ProvidersManager*, drives the query
   lifecycle, and reports Telemetry.
 - {searchfox}`UrlbarChildController <browser/components/urlbar/content/UrlbarChildController.mjs>`
-  lives alongside the *View* (in a content process for about:newtab, or in the
-  parent process for the toolbar). The *Input* and *View* talk to it; it forwards
+  lives alongside the browser-window *View*. The *Input* and *View* talk to it; it forwards
   query work to the *UrlbarParentController* and dispatches result notifications
   to listeners.
 
@@ -116,31 +115,9 @@ Each *View* has a different controller instance.
 {doc}`UrlbarParentController` and {doc}`UrlbarChildController` document the
 two classes.
 
-### Direct path and message path
-
-The *UrlbarChildController* reaches its *UrlbarParentController* in one of two
-ways, chosen when the controller is created:
-
-- **Direct path.** Both controllers live in the parent process, so the child
-  controller creates the parent controller itself and calls it directly. The
-  address bar and the search bar in the toolbar use this path.
-- **Message path.** The child controller holds a
-  {searchfox}`UrlbarParentControllerProxy <browser/components/urlbar/content/UrlbarParentControllerProxy.mjs>`
-  instead, which sends each call to the parent process as a message over the
-  *Urlbar* JSWindowActor pair.
-  {searchfox}`UrlbarParent <browser/components/urlbar/actors/UrlbarParent.sys.mjs>`
-  creates the real controller on the other side and sends its notifications
-  back. A search bar in a content process, such as the one on about:newtab, uses
-  this path.
-
-Both paths give the child controller the same interface, but on the message path
-every call and notification is asynchronous. Setting
-`browser.urlbar.ipc.chromeMessagePassing` to `true` puts the toolbar's inputs on
-the message path too, which lets tests exercise it in the parent process.
-
-On the message path the parent keeps one controller per input. It drops the
-controller when the input is garbage collected, or when the input's window
-global goes away.
+Both controllers run in the parent process. The child controller creates its
+query controller with the input's browser window and calls it directly. Query
+notifications return through the child controller to the input and view.
 
 ## The View
 

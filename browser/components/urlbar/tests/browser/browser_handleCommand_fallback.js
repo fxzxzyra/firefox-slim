@@ -141,8 +141,6 @@ add_task(async function no_heuristic_test() {
     gURLBar.value = value;
     EventUtils.synthesizeKey("KEY_Enter");
     // The fallback always fixes up to a valid url, so this should never throw.
-    // Awaiting it also lets the message path round-trip the fallback before we
-    // check the stub below.
     new URL((await promise)[0].urlLoad.url);
     Assert.ok(stub.called, "invoked getHeuristicResult");
   }

@@ -488,7 +488,6 @@ bool PuppetWidget::GetEditCommands(NativeKeyBindingsType aType,
   if (NS_WARN_IF(!mBrowserChild)) {
     return false;
   }
-  mBrowserChild->RequestEditCommands(aType, aEvent, aCommands);
   return true;
 }
 

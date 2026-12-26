@@ -4,13 +4,12 @@
 
 /**
  * This module exports UrlbarQueryContext, the object describing a single urlbar
- * query. It can be imported into system and content realms, so it should not
+ * query. It can be imported into system and browser-window realms, so it should not
  * use content-only globals like `window`.
  */
 
 import UrlbarPrefs from "chrome://browser/content/urlbar/UrlbarContentPrefs.mjs";
 import { UrlbarShared } from "chrome://browser/content/urlbar/UrlbarShared.mjs";
-import { UrlbarResult } from "chrome://browser/content/urlbar/UrlbarResult.mjs";
 
 /**
  * @import {UrlbarSearchStringTokenData} from "moz-src:///browser/components/urlbar/UrlbarTokenizer.sys.mjs"
@@ -185,9 +184,8 @@ export class UrlbarQueryContext {
   heuristicResult;
 
   /**
-   * Identifies this query among the ones its input started. It survives the
-   * trip across the actor boundary, so a notification can be matched with the
-   * query it belongs to, and results of a superseded query discarded.
+   * Identifies this query among the ones its input started, so results of a
+   * superseded query can be discarded.
    *
    * @type {number}
    */
@@ -521,47 +519,12 @@ export class UrlbarQueryContext {
     // Allow remote results.
     return true;
   }
-
-  /**
-   * Serializes this context to a plain, structured-cloneable object for sending
-   * across the Urlbar actor boundary. The context's own fields survive
-   * structured-clone on their own, but its nested UrlbarResults keep their data
-   * in private fields, so they're replaced with their wire forms.
-   *
-   * @returns {object} The wire representation; reconstruct with fromWire().
-   */
-  toWire() {
-    return {
-      ...this,
-      results: this.results?.map(result => result.toWire()),
-      heuristicResult: this.heuristicResult?.toWire(),
-    };
-  }
-
-  /**
-   * Reconstructs a UrlbarQueryContext from the plain object produced by
-   * toWire(), e.g. after it has crossed the Urlbar actor boundary: structured-
-   * clone preserved the context's own fields but dropped its class identity and
-   * its results' private-field data, so restore the prototype and rebuild the
-   * results.
-   *
-   * @param {object} wire The wire representation from toWire().
-   * @returns {UrlbarQueryContext} The reconstructed context.
-   */
-  static fromWire(wire) {
-    Object.setPrototypeOf(wire, UrlbarQueryContext.prototype);
-    wire.results = wire.results?.map(r => UrlbarResult.fromWire(r)) ?? [];
-    if (wire.heuristicResult) {
-      wire.heuristicResult = UrlbarResult.fromWire(wire.heuristicResult);
-    }
-    return wire;
-  }
 }
 
 // In chrome window globals, we re-export the UrlbarQueryContext from the system
 // global. Otherwise, UrlbarQueryContexts created in a window global but cached
 // in the system global would leak the window.
-if (typeof ChromeUtils != "undefined" && typeof window != "undefined") {
+if (typeof window != "undefined") {
   // @ts-ignore
   // eslint-disable-next-line no-class-assign
   ({ UrlbarQueryContext } = ChromeUtils.importESModule(

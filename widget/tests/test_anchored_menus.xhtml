@@ -2,9 +2,9 @@
 <?xml-stylesheet href="chrome://global/skin" type="text/css"?>
 <?xml-stylesheet href="chrome://mochikit/content/tests/SimpleTest/test.css" type="text/css"?>
 
-<window title="Native anchored menu tests"
+<window title="Anchored menu tests"
         xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul">
-  <title>Native anchored menu tests</title>
+  <title>Anchored menu tests</title>
 
   <script type="application/javascript"
           src="chrome://mochikit/content/tests/SimpleTest/SimpleTest.js"/>
@@ -23,58 +23,45 @@
       });
     }
 
-    add_task(async function testMenuNativeness() {
+    add_task(async function testAnchoredMenus() {
       const anchor = document.querySelector("#anchor");
 
-      // Test that an element which has an associated menu opens as a native menu.
+      // Test that an element which has an associated menu opens an anchored popup.
       const buttonMenu = document.querySelector("#buttonMenu");
       const buttonMenuShown = promiseShown(buttonMenu);
       anchor.click();
       await buttonMenuShown;
 
-      ok(buttonMenu.isNativeMenu, "Button menupopup is native");
+      ok(!buttonMenu.isNativeMenu, "Button menu uses a XUL popup");
 
       const buttonMenuHidden = promiseHidden(buttonMenu);
       buttonMenu.hidePopup();
       await buttonMenuHidden;
 
 
-      // Test that a menupopup with an anchor element opens as a native menu.
+      // Test that a menupopup with an anchor element opens an anchored popup.
       const menupopup = document.querySelector("#menupopup");
-      const nativeShown = promiseShown(menupopup);
+      const elementShown = promiseShown(menupopup);
       menupopup.openPopup(anchor);
-      await nativeShown;
+      await elementShown;
 
-      ok(menupopup.isNativeMenu, "Menupopup with anchor element is native");
+      ok(!menupopup.isNativeMenu, "Element-anchored menu uses a XUL popup");
 
-      const nativeHidden = promiseHidden(menupopup);
+      const elementHidden = promiseHidden(menupopup);
       menupopup.hidePopup();
-      await nativeHidden;
+      await elementHidden;
 
 
-      // Test that a menupopup with an anchor rect opens as a native menu.
-      const nativeRectShown = promiseShown(menupopup);
+      // Test that a menupopup with an anchor rect opens an anchored popup.
+      const rectShown = promiseShown(menupopup);
       menupopup.openPopupAtScreenRect("after_start", 0, 0, 100, 30);
-      await nativeRectShown;
+      await rectShown;
 
-      ok(menupopup.isNativeMenu, "Menupopup with anchor rect is native");
+      ok(!menupopup.isNativeMenu, "Rectangle-anchored menu uses a XUL popup");
 
-      const nativeRectHidden = promiseHidden(menupopup);
+      const rectHidden = promiseHidden(menupopup);
       menupopup.hidePopup();
-      await nativeRectHidden;
-
-
-      // Test that a menupopup with the nonnative attribute set opens as a non-native menu.
-      menupopup.toggleAttribute("nonnative", true);
-      const nonNativeShown = promiseShown(menupopup);
-      menupopup.openPopup(anchor);
-      await nonNativeShown;
-
-      ok(!menupopup.isNativeMenu, "Menupopup with nonnative attribute set is non-native");
-
-      const nonNativeHidden = promiseHidden(menupopup);
-      menupopup.hidePopup();
-      await nonNativeHidden;
+      await rectHidden;
 
 
       // Test that a popup that is not a menupopup does not open as a native menu.

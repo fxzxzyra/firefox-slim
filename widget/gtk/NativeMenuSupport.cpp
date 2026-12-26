@@ -32,8 +32,6 @@ already_AddRefed<NativeMenu> NativeMenuSupport::CreateNativePopupMenu(
   return MakeAndAddRef<NativeMenuGtk>(aPopup);
 }
 
-bool NativeMenuSupport::ShouldUseNativeAnchoredMenus() { return false; }
-
 bool NativeMenuSupport::ShouldUseNativeContextMenus() {
   return NativeMenuGtk::CanUse();
 }

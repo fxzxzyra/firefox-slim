@@ -427,7 +427,7 @@ add_task(async function test_keyword_disabled() {
   Assert.ok(true, "Updated the placeholder to the keyword enabled one.");
 });
 
-add_task(async function test_engine_change_while_engine_store_initializes() {
+add_task(async function test_engine_change_in_new_window() {
   await SearchService.setDefault(
     appDefaultEngine,
     SearchService.CHANGE_REASON.UNKNOWN
@@ -436,23 +436,6 @@ add_task(async function test_engine_change_while_engine_store_initializes() {
     () => UrlbarPrefs.get("placeholderName") == appDefaultEngine.name,
     "The engine name should be saved for the next window's placeholder."
   );
-
-  // Over the message path a new window's engine store initializes
-  // asynchronously, so a default engine change can land before it has. Force
-  // that ordering by holding the init; on the direct path the store is
-  // initialized before the window is usable, so there is nothing to hold.
-  let release;
-  let held = new Promise(r => (release = r));
-  let stub;
-  if (UrlbarPrefs.get("ipc.chromeMessagePassing")) {
-    let realInit = UrlbarParentController.prototype.initEngineStore;
-    stub = sinon
-      .stub(UrlbarParentController.prototype, "initEngineStore")
-      .callsFake(async function () {
-        await held;
-        return realInit.call(this);
-      });
-  }
 
   const win = await BrowserTestUtils.openNewBrowserWindow();
   await TestUtils.waitForCondition(
@@ -465,8 +448,6 @@ add_task(async function test_engine_change_while_engine_store_initializes() {
     SearchService.CHANGE_REASON.UNKNOWN
   );
 
-  release();
-  stub?.restore();
   await TestUtils.waitForCondition(
     () => win.gURLBar.placeholder == noEngineString,
     "The placeholder should match the default placeholder for non-built-in engines."

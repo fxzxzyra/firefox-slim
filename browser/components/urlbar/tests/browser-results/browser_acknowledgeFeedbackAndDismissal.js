@@ -129,8 +129,7 @@ add_task(async function acknowledgeFeedbackAndDismissal() {
     resultIndex: RESULT_INDEX,
   });
 
-  // The feedback acknowledgment is applied to the row content-side; on the
-  // message path it arrives asynchronously over the actor. Immediate in-process.
+  // Wait until the feedback acknowledgment is applied to the row.
   await BrowserTestUtils.waitForMutationCondition(
     details.element.row,
     { attributes: true, attributeFilter: ["feedback-acknowledgment"] },
@@ -364,10 +363,7 @@ async function doDismissTest({
 
   let resultCount = UrlbarTestUtils.getResultCount(window);
 
-  // On the message path the dismissal round-trips over the actor (the
-  // engagement runs parent-side, calls removeResult, and notifies back), so the
-  // row updates asynchronously. Await the removal notification; it fires
-  // synchronously on the in-process path.
+  // Register for result removal before clicking the dismissal command.
   let promiseRemoved = UrlbarTestUtils.promiseControllerNotification(
     window,
     "onQueryResultRemoved"

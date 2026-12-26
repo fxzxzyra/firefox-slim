@@ -2,17 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-const { XPCOMUtils } =
-  typeof ChromeUtils == "undefined"
-    ? { XPCOMUtils: null }
-    : ChromeUtils.importESModule("resource://gre/modules/XPCOMUtils.sys.mjs");
-
-const lazy = XPCOMUtils?.declareLazy({
-  UrlbarPrefs: "moz-src:///browser/components/urlbar/UrlbarPrefs.sys.mjs",
-});
-
 /**
- * @import {UrlbarActorPort} from "moz-src:///browser/components/urlbar/actors/UrlbarChild.sys.mjs"
  * @import {URIFixupPrimitives} from "chrome://browser/content/urlbar/UrlbarShared.mjs"
  */
 
@@ -32,31 +22,14 @@ const lazy = XPCOMUtils?.declareLazy({
  *   The container's color as a CSS color, null if its color isn't a known one.
  */
 
-/**
- * The port the actor publishes on a realm that routes through it, or null where
- * this realm reaches its privileged side itself. The actor's own scope has no
- * window, so its handlers always take the direct branch and never re-enter.
- *
- * @returns {?UrlbarActorPort}
- */
-function port() {
-  return globalThis.window?.UrlbarActorPort ?? null;
-}
-
 let platform;
 
 /**
- * Per-realm accessors for things a content module can't reach for itself. Where
- * the Urlbar actor has published a port on the window, they go through it;
- * otherwise this realm reaches them directly. Keying on the port rather than on
- * the realm means the chrome message path takes the same route an unprivileged
- * input does. One class for all of them, so the branch isn't duplicated per
- * accessor.
+ * Browser services used by the address-bar input and view.
  */
 export class UrlbarContentUtils {
   /**
-   * The platform, as `AppConstants.platform` names it. Read on first use rather
-   * than on import: a content realm has no port until the actor publishes one.
+   * The platform, as `AppConstants.platform` names it.
    *
    * @returns {string}
    *   The platform, e.g. "macosx", "win" or "linux".
@@ -65,16 +38,9 @@ export class UrlbarContentUtils {
     if (platform) {
       return platform;
     }
-    if (!port()) {
-      platform = ChromeUtils.importESModule(
-        "resource://gre/modules/AppConstants.sys.mjs"
-      ).AppConstants.platform;
-    } else {
-      // In child processes the Urlbar actor exposes this on the window, as part of
-      // the single port it publishes there. To expose more, change the Urlbar
-      // actor.
-      platform = port().getPlatform();
-    }
+    platform = ChromeUtils.importESModule(
+      "resource://gre/modules/AppConstants.sys.mjs"
+    ).AppConstants.platform;
     return platform;
   }
 
@@ -86,12 +52,9 @@ export class UrlbarContentUtils {
    * @returns {boolean}
    */
   static isWindowPrivate(win) {
-    if (!port()) {
-      return ChromeUtils.importESModule(
-        "resource://gre/modules/PrivateBrowsingUtils.sys.mjs"
-      ).PrivateBrowsingUtils.isWindowPrivate(win);
-    }
-    return port().isWindowPrivate;
+    return ChromeUtils.importESModule(
+      "resource://gre/modules/PrivateBrowsingUtils.sys.mjs"
+    ).PrivateBrowsingUtils.isWindowPrivate(win);
   }
 
   /**
@@ -103,14 +66,11 @@ export class UrlbarContentUtils {
    *   The display spec, or null if the URL can't be parsed.
    */
   static getDisplaySpec(url) {
-    if (!port()) {
-      try {
-        return Services.io.newURI(url).displaySpec;
-      } catch (ex) {
-        return null;
-      }
+    try {
+      return Services.io.newURI(url).displaySpec;
+    } catch (ex) {
+      return null;
     }
-    return port().getDisplaySpec(url);
   }
 
   /**
@@ -121,13 +81,10 @@ export class UrlbarContentUtils {
    *   The display spec, or null if `url` isn't a well-formed about:reader URL.
    */
   static getReaderOriginalDisplaySpec(url) {
-    if (!port()) {
-      let uri = ChromeUtils.importESModule(
-        "moz-src:///toolkit/components/reader/ReaderMode.sys.mjs"
-      ).ReaderMode.getOriginalUrlObjectForDisplay(url);
-      return uri ? uri.displaySpec : null;
-    }
-    return port().getReaderOriginalDisplaySpec(url);
+    let uri = ChromeUtils.importESModule(
+      "moz-src:///toolkit/components/reader/ReaderMode.sys.mjs"
+    ).ReaderMode.getOriginalUrlObjectForDisplay(url);
+    return uri ? uri.displaySpec : null;
   }
 
   /**
@@ -139,10 +96,7 @@ export class UrlbarContentUtils {
    * @returns {string}
    */
   static unEscapeURIForUI(uri) {
-    if (!port()) {
-      return Services.textToSubURI.unEscapeURIForUI(uri);
-    }
-    return port().unEscapeURIForUI(uri);
+    return Services.textToSubURI.unEscapeURIForUI(uri);
   }
 
   /**
@@ -153,10 +107,7 @@ export class UrlbarContentUtils {
    * @returns {string}
    */
   static getSupportUrl(topic) {
-    if (!port()) {
-      return Services.urlFormatter.formatURLPref("app.support.baseURL") + topic;
-    }
-    return port().getSupportUrl(topic);
+    return Services.urlFormatter.formatURLPref("app.support.baseURL") + topic;
   }
 
   /**
@@ -171,12 +122,9 @@ export class UrlbarContentUtils {
    *   The primitives, or null if fixup threw.
    */
   static getFixupPrimitives(searchString, isPrivate) {
-    if (!port()) {
-      return ChromeUtils.importESModule(
-        "moz-src:///browser/components/urlbar/UrlbarUtils.sys.mjs"
-      ).UrlbarUtils.getFixupPrimitives(searchString, isPrivate);
-    }
-    return port().getFixupPrimitives(searchString, isPrivate);
+    return ChromeUtils.importESModule(
+      "moz-src:///browser/components/urlbar/UrlbarUtils.sys.mjs"
+    ).UrlbarUtils.getFixupPrimitives(searchString, isPrivate);
   }
 
   /**
@@ -191,12 +139,9 @@ export class UrlbarContentUtils {
    *   The text, or null if it exceeds the threshold or can't be read.
    */
   static getClipboardTextIfSmallerThan(threshold, win) {
-    if (!port()) {
-      return ChromeUtils.importESModule(
-        "moz-src:///browser/components/urlbar/UrlbarUtils.sys.mjs"
-      ).UrlbarUtils.getClipboardTextIfSmallerThan(threshold, win);
-    }
-    return port().getClipboardTextIfSmallerThan(threshold);
+    return ChromeUtils.importESModule(
+      "moz-src:///browser/components/urlbar/UrlbarUtils.sys.mjs"
+    ).UrlbarUtils.getClipboardTextIfSmallerThan(threshold, win);
   }
 
   /**
@@ -205,18 +150,14 @@ export class UrlbarContentUtils {
    * @param {string} value
    *   The text to check.
    * @param {Window} win
-   *   Any window.
-   *   When calling from a content global, this window must have a UrlbarActorPort.
+   *   The browser window.
    * @returns {boolean}
    */
   static isTextDirectionRTL(value, win) {
-    if (!port()) {
-      return (
-        win.windowUtils.getDirectionFromText(value) ==
-        win.windowUtils.DIRECTION_RTL
-      );
-    }
-    return port().isTextDirectionRTL(value, win);
+    return (
+      win.windowUtils.getDirectionFromText(value) ==
+      win.windowUtils.DIRECTION_RTL
+    );
   }
 
   /**
@@ -227,12 +168,9 @@ export class UrlbarContentUtils {
    * @returns {"current" | "tabshifted" | "tab" | "save" | "window"}
    */
   static whereToOpenLink(event) {
-    if (!port()) {
-      return ChromeUtils.importESModule(
-        "resource://gre/modules/BrowserUtils.sys.mjs"
-      ).BrowserUtils.whereToOpenLink(event, false, false);
-    }
-    return port().whereToOpenLink(event);
+    return ChromeUtils.importESModule(
+      "resource://gre/modules/BrowserUtils.sys.mjs"
+    ).BrowserUtils.whereToOpenLink(event, false, false);
   }
 
   /**
@@ -245,25 +183,17 @@ export class UrlbarContentUtils {
    * @returns {boolean}
    */
   static willLoadInBackground(where, params) {
-    if (!port()) {
-      return ChromeUtils.importESModule(
-        "resource://gre/modules/BrowserUtils.sys.mjs"
-      ).BrowserUtils.willLoadInBackground(where, params);
-    }
-    return port().willLoadInBackground(where, params);
+    return ChromeUtils.importESModule(
+      "resource://gre/modules/BrowserUtils.sys.mjs"
+    ).BrowserUtils.willLoadInBackground(where, params);
   }
 
   /**
-   * The public containers, in display order. Async because
-   * `ContextualIdentityService` reads the profile, which only the parent process
-   * can do, so a content realm takes them over the actor.
+   * The public containers, in display order.
    *
    * @returns {Promise<ContainerInfo[]>}
    */
   static getContainers() {
-    if (port()) {
-      return port().sendQuery("GetContainers", {});
-    }
     let { ContextualIdentityService } = ChromeUtils.importESModule(
       "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs"
     );
@@ -278,19 +208,6 @@ export class UrlbarContentUtils {
           identity.color
         ),
       }))
-    );
-  }
-
-  /**
-   * Whether the message path or direct path should be used.
-   *
-   * @returns {boolean}
-   */
-  static usesMessagePath() {
-    return (
-      !lazy ||
-      Services.appinfo.processType != Services.appinfo.PROCESS_TYPE_DEFAULT ||
-      lazy.UrlbarPrefs.get("ipc.chromeMessagePassing")
     );
   }
 }

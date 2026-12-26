@@ -5,20 +5,11 @@
 with Files("**"):
     BUG_COMPONENT = ("Core", "Widget")
 
-with Files("browser/browser_test_ContentCache.html"):
-    BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
-
-with Files("*428405*"):
-    BUG_COMPONENT = ("Core", "Widget: Cocoa")
-
 with Files("*429954*"):
     BUG_COMPONENT = ("Core", "Widget: Cocoa")
 
 with Files("*444800*"):
     BUG_COMPONENT = ("Core", "Widget: Win32")
-
-with Files("*466599*"):
-    BUG_COMPONENT = ("Core", "Widget: Cocoa")
 
 with Files("*478536*"):
     BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
@@ -28,9 +19,6 @@ with Files("*485118*"):
 
 with Files("*517396*"):
     BUG_COMPONENT = ("Toolkit", "UI Widgets")
-
-with Files("*522217*"):
-    BUG_COMPONENT = ("Core", "Widget: Cocoa")
 
 with Files("*538242*"):
     BUG_COMPONENT = ("Core", "Widget: Cocoa")
@@ -44,9 +32,6 @@ with Files("*586713*"):
 with Files("*593307*"):
     BUG_COMPONENT = ("Core", "Widget: Win32")
 
-with Files("*596600*"):
-    BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
-
 with Files("*673301*"):
     BUG_COMPONENT = ("Firefox", "Bookmarks & History")
 
@@ -56,20 +41,11 @@ with Files("test_assign_event_data.html"):
 with Files("test_input_events_on_deactive_window.xhtml"):
     BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
 
-with Files("*chrome_context_menus_win*"):
-    BUG_COMPONENT = ("Core", "General")
-
 with Files("*composition_text_querycontent*"):
     BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
 
-with Files("*key_event_counts*"):
-    BUG_COMPONENT = ("Core", "Widget: Cocoa")
-
 with Files("*imestate*"):
     BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
-
-with Files("*mouse_scroll*"):
-    BUG_COMPONENT = ("Core", "Widget: Win32")
 
 with Files("*native*"):
     BUG_COMPONENT = ("Core", "Widget: Cocoa")
@@ -87,9 +63,6 @@ with Files("*position_on_resize*"):
     BUG_COMPONENT = ("Core", "Widget: Gtk")
 
 with Files("test_sizemode_events.xhtml"):
-    BUG_COMPONENT = ("Core", "Widget: Cocoa")
-
-with Files("*system_status_bar*"):
     BUG_COMPONENT = ("Core", "Widget: Cocoa")
 
 with Files("*taskbar_progress*"):

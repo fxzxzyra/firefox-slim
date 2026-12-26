@@ -13,10 +13,6 @@ const SIZE = 16;
 const DATA_URL =
   "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
-// A controller whose view renders in a content process, which decodes what it
-// displays itself.
-const CONTENT_CONTROLLER = { rendersInContentProcess: true };
-
 /**
  * Asserts that an icon URL came back wrapped in `moz-remote-image:`.
  *
@@ -96,53 +92,6 @@ add_task(function nonUrlsYieldNull() {
       `${iconUrl} is not a URL`
     );
   }
-});
-
-add_task(function contentProcessViewTakesTheIconAsItIs() {
-  for (let iconUrl of [
-    DATA_URL,
-    "https://example.com/favicon.ico",
-    "chrome://global/skin/icons/search-glass.svg",
-  ]) {
-    Assert.equal(
-      UrlbarUtils.getRemoteImageUrl({
-        url: iconUrl,
-        size: SIZE,
-        controller: CONTENT_CONTROLLER,
-      }),
-      iconUrl,
-      `${iconUrl} is used as it is`
-    );
-  }
-
-  // The scheme check the wrapper would apply doesn't apply here, but the page
-  // still can't load these -- http because its CSP allows only https:, data:,
-  // blob: and chrome: -- so the row falls back to a broken-image icon.
-  for (let iconUrl of [
-    "javascript:alert(1)",
-    "file:///etc/passwd",
-    "http://example.com/favicon.ico",
-  ]) {
-    Assert.equal(
-      UrlbarUtils.getRemoteImageUrl({
-        url: iconUrl,
-        size: SIZE,
-        controller: CONTENT_CONTROLLER,
-      }),
-      iconUrl,
-      `${iconUrl} is used as it is`
-    );
-  }
-
-  Assert.equal(
-    UrlbarUtils.getRemoteImageUrl({
-      url: "not a url",
-      size: SIZE,
-      controller: CONTENT_CONTROLLER,
-    }),
-    null,
-    "A string that isn't a URL is still rejected"
-  );
 });
 
 add_task(function noSize() {

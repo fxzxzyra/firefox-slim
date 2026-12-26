@@ -498,19 +498,6 @@ class nsXULPopupManager final : public nsIDOMEventListener,
                              mozilla::dom::Event* aTriggerEvent);
 
   /**
-   * Open a popup as a native menu, anchored to content specified by
-   * aAnchorContent, aligned as specified by aPosition.
-   *
-   * This fires the popupshowing event synchronously.
-   *
-   * Returns whether native menus are supported for aPopup on this platform.
-   * TODO: Convert this to MOZ_CAN_RUN_SCRIPT (bug 1415230)
-   */
-  MOZ_CAN_RUN_SCRIPT_BOUNDARY bool ShowPopupAtAnchorAsNativeMenu(
-      nsIContent* aAnchorContent, Element* aPopup, const nsAString& aPosition,
-      bool aAttributesOverride, mozilla::dom::Event* aTriggerEvent);
-
-  /**
    * Open a popup as a native menu, at a specific screen position specified by
    * aXPos and aYPos, measured in CSS pixels.
    *
@@ -521,20 +508,6 @@ class nsXULPopupManager final : public nsIDOMEventListener,
    */
   MOZ_CAN_RUN_SCRIPT_BOUNDARY bool ShowPopupAtScreenAsNativeMenu(
       Element* aPopup, mozilla::CSSIntPoint aScreenPoint, bool aIsContextMenu,
-      mozilla::dom::Event* aTriggerEvent);
-
-  /**
-   * Open a popup as a native menu, anchored to a specific screen rect specified
-   * by aRect, measured in CSS pixels, aligned as specified by aPosition.
-   *
-   * This fires the popupshowing event synchronously.
-   *
-   * Returns whether native menus are supported for aPopup on this platform.
-   * TODO: Convert this to MOZ_CAN_RUN_SCRIPT (bug 1415230)
-   */
-  MOZ_CAN_RUN_SCRIPT_BOUNDARY bool ShowPopupAtScreenRectAsNativeMenu(
-      Element* aPopup, const nsAString& aPosition,
-      const mozilla::CSSIntRect& aRect, bool aAttributesOverride,
       mozilla::dom::Event* aTriggerEvent);
 
   /**
@@ -843,14 +816,6 @@ class nsXULPopupManager final : public nsIDOMEventListener,
   MOZ_CAN_RUN_SCRIPT bool HandleKeyboardNavigationInPopup(
       nsMenuChainItem* aItem, nsMenuPopupFrame* aFrame,
       nsNavigationDirection aDir);
-
-  MOZ_CAN_RUN_SCRIPT_BOUNDARY bool ShowNativeMenuInternal(
-      Element* aPopup, nsIFrame* aClickedFrame,
-      mozilla::dom::Event* aTriggerEvent,
-      mozilla::FunctionRef<void(nsMenuPopupFrame*, nsIContent*)> aInitFn,
-      mozilla::FunctionRef<void(mozilla::widget::NativeMenu*, nsMenuPopupFrame*,
-                                nsIFrame*)>
-          aShowFn);
 
  protected:
   already_AddRefed<nsINode> GetLastTriggerNode(

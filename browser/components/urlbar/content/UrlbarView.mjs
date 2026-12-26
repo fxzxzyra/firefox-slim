@@ -12,12 +12,11 @@ import { UrlbarResult } from "chrome://browser/content/urlbar/UrlbarResult.mjs";
 import { UrlbarShared } from "chrome://browser/content/urlbar/UrlbarShared.mjs";
 import { L10nCache } from "chrome://browser/content/urlbar/L10nCache.mjs";
 
-const { XPCOMUtils } =
-  typeof ChromeUtils == "undefined"
-    ? { XPCOMUtils: null }
-    : ChromeUtils.importESModule("resource://gre/modules/XPCOMUtils.sys.mjs");
+const { XPCOMUtils } = ChromeUtils.importESModule(
+  "resource://gre/modules/XPCOMUtils.sys.mjs"
+);
 
-const lazy = XPCOMUtils?.declareLazy({
+const lazy = XPCOMUtils.declareLazy({
   UrlbarSearchOneOffs:
     "moz-src:///browser/components/urlbar/UrlbarSearchOneOffs.sys.mjs",
 });
@@ -1205,8 +1204,6 @@ export class UrlbarView {
    * Refreshes a result's menu commands while it stays in the view (e.g. a "show
    * less frequently" cap is reached, removing that command), replacing the baked
    * commands and dropping the stale cache entry so the menu rebuilds from them.
-   * The UrlbarResult is located by id so this works on the message path, where
-   * the provider runs against a different result instance than the view's row.
    *
    * @param {number} resultId
    *   The id of the UrlbarResult whose commands changed.
@@ -1326,10 +1323,6 @@ export class UrlbarView {
    * to avoid closing the overflow panel.
    */
   maybeRollupPopups() {
-    if (typeof ChromeUtils == "undefined") {
-      // There are no other chrome popups to roll up in a content document.
-      return;
-    }
     if (
       UrlbarPrefs.get("closeOtherPanelsOnOpen") &&
       !this.input.inOverflowPanel

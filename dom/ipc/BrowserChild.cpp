@@ -28,7 +28,6 @@
 #include "mozilla/MediaFeatureChange.h"
 #include "mozilla/MiscEvents.h"
 #include "mozilla/MouseEvents.h"
-#include "mozilla/NativeKeyBindingsType.h"
 #include "mozilla/NullPrincipal.h"
 #include "mozilla/PointerLockManager.h"
 #include "mozilla/PresShell.h"
@@ -2332,32 +2331,6 @@ BrowserChild::RecvDispatchToDropTargetAndResumeEndDragSession(
       widget, mDelayedDropPoint, aShouldDrop, allowedPaths);
   mDelayedDropPoint = {};
   return IPC_OK();
-}
-
-void BrowserChild::RequestEditCommands(NativeKeyBindingsType aType,
-                                       const WidgetKeyboardEvent& aEvent,
-                                       nsTArray<CommandInt>& aCommands) {
-  MOZ_ASSERT(aCommands.IsEmpty());
-
-  if (NS_WARN_IF(aEvent.IsEditCommandsInitialized(aType))) {
-    aCommands = aEvent.EditCommandsConstRef(aType).Clone();
-    return;
-  }
-
-  switch (aType) {
-    case NativeKeyBindingsType::SingleLineEditor:
-    case NativeKeyBindingsType::MultiLineEditor:
-    case NativeKeyBindingsType::RichTextEditor:
-      break;
-    default:
-      MOZ_ASSERT_UNREACHABLE("Invalid native key bindings type");
-  }
-
-  // Don't send aEvent to the parent process directly because it'll be marked
-  // as posted to remote process.
-  // NOLINTNEXTLINE(performance-unnecessary-copy-initialization)
-  WidgetKeyboardEvent localEvent(aEvent);
-  SendRequestNativeKeyBindings(aType, localEvent, &aCommands);
 }
 
 mozilla::ipc::IPCResult BrowserChild::RecvSynthesizedEventResponse(

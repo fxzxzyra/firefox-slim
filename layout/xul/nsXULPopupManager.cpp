@@ -707,22 +707,6 @@ auto nsXULPopupManager::MayShowMenu(nsIContent* aMenu) -> MayShowMenuResult {
   return {false, menu, popupFrame};
 }
 
-static bool ShouldUseNativeAnchoredMenus() {
-#ifdef HAS_NATIVE_MENU_SUPPORT
-  return mozilla::widget::NativeMenuSupport::ShouldUseNativeAnchoredMenus();
-#else
-  return false;
-#endif
-}
-
-static bool ShouldUseNativeContextMenus() {
-#ifdef HAS_NATIVE_MENU_SUPPORT
-  return mozilla::widget::NativeMenuSupport::ShouldUseNativeContextMenus();
-#else
-  return false;
-#endif
-}
-
 void nsXULPopupManager::ShowMenu(nsIContent* aMenu, bool aSelectFirstItem) {
   auto mayShowResult = MayShowMenu(aMenu);
   if (NS_WARN_IF(!mayShowResult)) {
@@ -743,101 +727,19 @@ void nsXULPopupManager::ShowMenu(nsIContent* aMenu, bool aSelectFirstItem) {
 
   nsAutoString position;
 
-
-      if (onMenuBar || !onmenu) {
+  if (onMenuBar || !onmenu) {
     position.AssignLiteral("after_start");
   } else {
     position.AssignLiteral("end_before");
   }
 
   RefPtr popup = &popupFrame->PopupElement();
-  if ((!parentIsContextMenu || ShouldUseNativeContextMenus()) &&
-      ShowPopupAtAnchorAsNativeMenu(aMenu, popup, position, true, nullptr)) {
-    return;
-  }
-
   // there is no trigger event for menus
   popupFrame->InitializePopup(aMenu, nullptr, position, 0, 0,
                               MenuPopupAnchorType::Node, true,
                               IsNativeMenu::No);
   PendingPopup pendingPopup(popup, nullptr);
   BeginShowingPopup(pendingPopup, parentIsContextMenu, aSelectFirstItem);
-}
-
-bool nsXULPopupManager::ShowNativeMenuInternal(
-    Element* aPopup, nsIFrame* aClickedFrame, Event* aTriggerEvent,
-    mozilla::FunctionRef<void(nsMenuPopupFrame*, nsIContent*)> aInitFn,
-    mozilla::FunctionRef<void(NativeMenu*, nsMenuPopupFrame*, nsIFrame*)>
-        aShowFn) {
-  if (!aPopup->IsXULElement(nsGkAtoms::menupopup)) {
-    // NativeMenu supports only menupopup elements.
-    return false;
-  }
-
-  if (aPopup->GetBoolAttr(nsGkAtoms::nonnative)) {
-    return false;
-  }
-
-  // Close any existing native menu
-  if (mNativeMenu) {
-    NS_WARNING("Native menu still open when trying to open another");
-    RefPtr<NativeMenu> menu = mNativeMenu;
-    (void)menu->Close();
-    mNativeMenu = nullptr;
-  }
-
-  RefPtr<NativeMenu> menu;
-#ifdef HAS_NATIVE_MENU_SUPPORT
-  menu = mozilla::widget::NativeMenuSupport::CreateNativePopupMenu(aPopup);
-#endif
-
-  if (!menu) {
-    return false;
-  }
-
-  // Hide the menu from our accessibility code so that we don't dispatch custom
-  // accessibility notifications which would conflict with the system ones.
-  aPopup->SetAttr(kNameSpaceID_None, nsGkAtoms::aria_hidden, u"true"_ns, true,
-                  IsKnownNewAttr::No);
-
-  nsMenuPopupFrame* popupFrame = GetPopupFrameForContent(aPopup, true);
-  if (!popupFrame) {
-    // If there is no frame, we cannot show a native or a non-native menu.
-    return true;
-  }
-
-  PendingPopup pendingPopup(aPopup, aTriggerEvent);
-  nsCOMPtr<nsIContent> triggerContent = pendingPopup.GetTriggerContent();
-
-  aInitFn(popupFrame, triggerContent);
-
-  RefPtr<nsPresContext> presContext = popupFrame->PresContext();
-  nsEventStatus status = FirePopupShowingEvent(pendingPopup, presContext);
-
-  if ((popupFrame = GetPopupFrameForContent(aPopup, true))) {
-    // if the event was cancelled, don't open the popup, reset its state back
-    // to closed and clear its trigger content.
-    if (status == nsEventStatus_eConsumeNoDefault) {
-      popupFrame->SetPopupState(ePopupClosed);
-      popupFrame->ClearTriggerContent();
-      popupFrame->ClearAnchorContent();
-      return true;
-    }
-
-    mNativeMenu = menu;
-
-    if (!aClickedFrame) {
-      aClickedFrame =
-          popupFrame->PresContext()->PresShell()->GetCurrentEventFrame();
-      if (!aClickedFrame) {
-        aClickedFrame = popupFrame->PresContext()->PresShell()->GetRootFrame();
-      }
-    }
-
-    aShowFn(menu, popupFrame, aClickedFrame);
-  }
-
-  return true;
 }
 
 void nsXULPopupManager::ShowPopup(Element* aPopup, nsIContent* aAnchorContent,
@@ -859,26 +761,6 @@ void nsXULPopupManager::ShowPopup(Element* aPopup, nsIContent* aAnchorContent,
                               aAttributesOverride, IsNativeMenu::No);
 
   BeginShowingPopup(pendingPopup, aIsContextMenu, aSelectFirstItem);
-}
-
-bool nsXULPopupManager::ShowPopupAtAnchorAsNativeMenu(
-    nsIContent* aAnchorContent, Element* aPopup, const nsAString& aPosition,
-    bool aAttributesOverride, Event* aTriggerEvent) {
-  if (!ShouldUseNativeAnchoredMenus()) {
-    return false;
-  }
-
-  return ShowNativeMenuInternal(
-      aPopup, aAnchorContent->GetPrimaryFrame(), aTriggerEvent,
-      [&](nsMenuPopupFrame* popupFrame, nsIContent* triggerContent) {
-        popupFrame->InitializePopup(aAnchorContent, triggerContent, aPosition,
-                                    0, 0, MenuPopupAnchorType::Node,
-                                    aAttributesOverride, IsNativeMenu::Yes);
-      },
-      [&](NativeMenu* menu, nsMenuPopupFrame* popupFrame,
-          nsIFrame* clickedFrame) {
-        menu->ShowMenuAnchored(clickedFrame, popupFrame);
-      });
 }
 
 void nsXULPopupManager::ShowPopupAtScreen(Element* aPopup, int32_t aXPos,
@@ -912,21 +794,73 @@ bool nsXULPopupManager::ShowPopupAtScreenAsNativeMenu(Element* aPopup,
                                                       CSSIntPoint aScreenPoint,
                                                       bool aIsContextMenu,
                                                       Event* aTriggerEvent) {
-  if (!ShouldUseNativeContextMenus()) {
+  if (!mozilla::widget::NativeMenuSupport::ShouldUseNativeContextMenus()) {
     return false;
   }
 
-  return ShowNativeMenuInternal(
-      aPopup, nullptr, aTriggerEvent,
-      [&](nsMenuPopupFrame* popupFrame, nsIContent* triggerContent) {
-        popupFrame->InitializePopupAtScreen(triggerContent, aScreenPoint.x,
-                                            aScreenPoint.y, aIsContextMenu,
-                                            IsNativeMenu::Yes);
-      },
-      [&](NativeMenu* menu, nsMenuPopupFrame* popupFrame,
-          nsIFrame* clickedFrame) {
-        menu->ShowMenuAtPosition(clickedFrame, aScreenPoint, aIsContextMenu);
-      });
+  if (!aPopup->IsXULElement(nsGkAtoms::menupopup)) {
+    // NativeMenu supports only menupopup elements.
+    return false;
+  }
+
+  if (aPopup->GetBoolAttr(nsGkAtoms::nonnative)) {
+    return false;
+  }
+
+  // Close any existing native menu
+  if (mNativeMenu) {
+    NS_WARNING("Native menu still open when trying to open another");
+    RefPtr<NativeMenu> menu = mNativeMenu;
+    (void)menu->Close();
+    mNativeMenu = nullptr;
+  }
+
+  RefPtr<NativeMenu> menu =
+      mozilla::widget::NativeMenuSupport::CreateNativePopupMenu(aPopup);
+
+  // Hide the menu from our accessibility code so that we don't dispatch custom
+  // accessibility notifications which would conflict with the system ones.
+  aPopup->SetAttr(kNameSpaceID_None, nsGkAtoms::aria_hidden, u"true"_ns, true,
+                  IsKnownNewAttr::No);
+
+  nsMenuPopupFrame* popupFrame = GetPopupFrameForContent(aPopup, true);
+  if (!popupFrame) {
+    // If there is no frame, we cannot show a native or a non-native menu.
+    return true;
+  }
+
+  PendingPopup pendingPopup(aPopup, aTriggerEvent);
+  nsCOMPtr<nsIContent> triggerContent = pendingPopup.GetTriggerContent();
+
+  popupFrame->InitializePopupAtScreen(triggerContent, aScreenPoint.x,
+                                      aScreenPoint.y, aIsContextMenu,
+                                      IsNativeMenu::Yes);
+
+  RefPtr<nsPresContext> presContext = popupFrame->PresContext();
+  nsEventStatus status = FirePopupShowingEvent(pendingPopup, presContext);
+
+  if ((popupFrame = GetPopupFrameForContent(aPopup, true))) {
+    // if the event was cancelled, don't open the popup, reset its state back
+    // to closed and clear its trigger content.
+    if (status == nsEventStatus_eConsumeNoDefault) {
+      popupFrame->SetPopupState(ePopupClosed);
+      popupFrame->ClearTriggerContent();
+      popupFrame->ClearAnchorContent();
+      return true;
+    }
+
+    mNativeMenu = menu;
+
+    nsIFrame* clickedFrame =
+        popupFrame->PresContext()->PresShell()->GetCurrentEventFrame();
+    if (!clickedFrame) {
+      clickedFrame = popupFrame->PresContext()->PresShell()->GetRootFrame();
+    }
+
+    menu->ShowMenuAtPosition(clickedFrame, aScreenPoint, aIsContextMenu);
+  }
+
+  return true;
 }
 
 void nsXULPopupManager::OnNativeMenuOpened(NativeMenu* aMenu) {
@@ -954,7 +888,7 @@ void nsXULPopupManager::OnNativeMenuOpened(NativeMenu* aMenu) {
     activeESM->StopTrackingDragGesture(true);
   }
 
-  PointerLockManager::Unlock("ShowNativeMenuInternal");
+  PointerLockManager::Unlock("ShowPopupAtScreenAsNativeMenu");
   PresShell::ReleaseCapturingContent();
 }
 
@@ -1042,15 +976,6 @@ void nsXULPopupManager::OnNativeMenuWillActivateItem(
 void nsXULPopupManager::ShowPopupAtScreenRect(
     Element* aPopup, const nsAString& aPosition, const nsIntRect& aRect,
     bool aIsContextMenu, bool aAttributesOverride, Event* aTriggerEvent) {
-  if (ShowPopupAtScreenRectAsNativeMenu(
-          aPopup, aPosition,
-          CSSIntRect(aRect.x, aRect.y, aRect.width, aRect.height),
-          aAttributesOverride, aTriggerEvent)) {
-    // Native context menus don't anchor to a rect, so aIsContextMenu is not
-    // passed here.
-    return;
-  }
-
   nsMenuPopupFrame* popupFrame = GetPopupFrameForContent(aPopup, true);
   if (!popupFrame || !MayShowPopup(popupFrame)) {
     return;
@@ -1063,26 +988,6 @@ void nsXULPopupManager::ShowPopupAtScreenRect(
                                     aAttributesOverride, IsNativeMenu::No);
 
   BeginShowingPopup(pendingPopup, aIsContextMenu, false);
-}
-
-bool nsXULPopupManager::ShowPopupAtScreenRectAsNativeMenu(
-    Element* aPopup, const nsAString& aPosition, const CSSIntRect& aRect,
-    bool aAttributesOverride, Event* aTriggerEvent) {
-  if (!ShouldUseNativeAnchoredMenus()) {
-    return false;
-  }
-
-  return ShowNativeMenuInternal(
-      aPopup, nullptr, aTriggerEvent,
-      [&](nsMenuPopupFrame* popupFrame, nsIContent* triggerContent) {
-        popupFrame->InitializePopupAtRect(
-            triggerContent, aPosition, aRect.ToUnknownRect(),
-            aAttributesOverride, IsNativeMenu::Yes);
-      },
-      [&](NativeMenu* menu, nsMenuPopupFrame* popupFrame,
-          nsIFrame* clickedFrame) {
-        menu->ShowMenuAnchored(clickedFrame, popupFrame);
-      });
 }
 
 void nsXULPopupManager::ShowTooltipAtScreen(

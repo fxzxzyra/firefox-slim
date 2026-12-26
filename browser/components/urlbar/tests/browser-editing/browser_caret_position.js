@@ -554,8 +554,7 @@ async function checkIfKeyStartsQuery(key, shouldStartQuery, win) {
   EventUtils.synthesizeKey(key, {}, win);
   win.gURLBar.eventBufferer.replayDeferredEvents(false);
   if (shouldStartQuery) {
-    // On the message path the onQueryStarted notification round-trips from the
-    // parent, so wait for it before asserting.
+    // Wait for the new query before asserting.
     await queryStartedPromise;
   }
   win.gURLBar.controller.removeListener(queryListener);

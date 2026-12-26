@@ -14,12 +14,11 @@ import UrlbarPrefs from "chrome://browser/content/urlbar/UrlbarContentPrefs.mjs"
 import { UrlbarContentUtils } from "chrome://browser/content/urlbar/UrlbarContentUtils.mjs";
 import { UrlbarShared } from "chrome://browser/content/urlbar/UrlbarShared.mjs";
 
-const { XPCOMUtils } =
-  typeof ChromeUtils == "undefined"
-    ? { XPCOMUtils: null }
-    : ChromeUtils.importESModule("resource://gre/modules/XPCOMUtils.sys.mjs");
+const { XPCOMUtils } = ChromeUtils.importESModule(
+  "resource://gre/modules/XPCOMUtils.sys.mjs"
+);
 
-const lazy = XPCOMUtils?.declareLazy({
+const lazy = XPCOMUtils.declareLazy({
   CustomizableUI:
     "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
   OpenSearchManager:
@@ -522,7 +521,7 @@ export class SearchModeSwitcher {
         "#hasAdjacentSearchbar should not be called from search bar"
       );
     }
-    return !!lazy?.CustomizableUI.getPlacementOfWidget("search-container");
+    return !!lazy.CustomizableUI.getPlacementOfWidget("search-container");
   }
 
   /**
@@ -539,10 +538,6 @@ export class SearchModeSwitcher {
    * had a badge shown 3 times.
    */
   #badgeIfUnderSiteCap() {
-    // Content prefs are chrome-only.
-    if (!lazy) {
-      throw new Error("addEngine badge code should not be called in content");
-    }
     let browser = this.#input.browserWindow?.gBrowser?.selectedBrowser;
     let uri = browser?.currentURI;
     if (!uri) {

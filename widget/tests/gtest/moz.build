@@ -5,6 +5,7 @@
 UNIFIED_SOURCES = [
     "TestFilePickerInputProtection.cpp",
     "TestGfxInfo.cpp",
+    "TestKeyboardEditCommands.cpp",
     "TestTimeConverter.cpp",
     "TestTouchResampler.cpp",
     "TestWidgetMouseEventCtors.cpp",

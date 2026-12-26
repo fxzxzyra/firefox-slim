@@ -246,31 +246,6 @@ toolbar[inactive="true"] .urlbar,
   }
 }
 
-.urlbar[in-page] {
-  /* In a page the input takes its height from the embedder and is taller than in
-     a chrome window, leaving the buttons a uniform inset on all four sides. The
-     size derivation repeats the one on the root because that one runs where the
-     padding still has its chrome value. */
-  --urlbar-container-padding-block: 0px;
-  --urlbar-input-container-padding: 10px;
-  --urlbar-basic-component-size: calc(var(--urlbar-height) - 2 * var(--urlbar-input-container-padding));
-  --urlbar-border-radius: calc(var(--urlbar-height) / 2);
-  --urlbarview-border-radius: var(--urlbar-border-radius);
-
-  /* When the input isn't in a toolbar, it can't use a background that may have
-     significant transparency since it counts on the toolbar background behind
-     it. */
-  --urlbar-background-color: var(--input-background-color);
-  --urlbar-background-color-focus: var(--input-background-color);
-  --toolbar-field-text-color: var(--input-text-color);
-  --toolbar-field-text-color-focus: var(--input-text-color);
-  --toolbar-field-border-color: var(--border-color-deemphasized);
-
-  /* The action text follows the toolbar field text color, which the token on
-     the root would resolve before the override above. */
-  --urlbarview-text-color-action: var(--toolbar-field-text-color);
-}
-
 .urlbar-background {
   display: block;
   position: absolute;
@@ -279,10 +254,6 @@ toolbar[inactive="true"] .urlbar,
   background-clip: border-box;
   border-radius: var(--urlbar-background-border-radius);
   border: var(--urlbar-background-border);
-
-  .urlbar[in-page]:not([popover-open]) > & {
-    background-clip: padding-box;
-  }
 
   .urlbar:is([focused], [open]) > & {
     background-color: var(--urlbar-background-color-focus);
@@ -348,8 +319,7 @@ toolbar[inactive="true"] .urlbar,
     outline: var(--urlbar-input-container-outline-open-focused);
   }
 
-  /* Only the address bar has site-info pills to separate. The in-page bar
-     and the search bar have nothing to separate. */
+  /* Only the address bar has site-info pills to separate. */
   #urlbar > & {
     column-gap: var(--urlbar-component-gap);
   }
@@ -403,8 +373,6 @@ toolbar[inactive="true"] .urlbar,
 }
 
 .urlbar-input {
-  /* global-shared.css sets this in chrome documents, but not in the page that
-     hosts an in-page bar. */
   min-width: 0;
 
   /* Make the editable line box span the field's full inner height so clicking

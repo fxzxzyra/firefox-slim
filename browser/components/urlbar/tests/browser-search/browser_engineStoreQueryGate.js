@@ -48,15 +48,14 @@ async function pinUninitializedEngineStore(win) {
 
 /**
  * Waits long enough that work dispatched without waiting for the engine store
- * would have reported back, on both transports: the icon lookup is a parent
- * round trip over the message path and a microtask without it.
+ * would have reported back, including an icon lookup and a microtask.
  *
  * @param {Window} win
  *   The browser window to flush.
  * @param {string} engineId
  *   An engine id to look the icon up for, from before the store was pinned.
  */
-async function flushParentRoundTrip(win, engineId) {
+async function flushEngineIconLookup(win, engineId) {
   await win.gURLBar.parentController.getEngineIconURL(engineId);
   await TestUtils.waitForTick();
 }
@@ -80,7 +79,7 @@ add_task(async function queryWaitsForEngineStore() {
   await UrlbarTestUtils.inputIntoURLBar(win, "test");
   let queryPromise = win.gURLBar.lastQueryContextPromise;
 
-  await flushParentRoundTrip(win, engineId);
+  await flushEngineIconLookup(win, engineId);
   Assert.ok(!started, "Query didn't start while the engine store was empty");
   Assert.ok(!results, "No results while the engine store was empty");
 
@@ -117,7 +116,7 @@ add_task(async function cancelWhileWaitingForEngineStore() {
 
   letInitFinish();
   await queryPromise;
-  await flushParentRoundTrip(win, engineId);
+  await flushEngineIconLookup(win, engineId);
 
   Assert.ok(
     !started,
@@ -208,7 +207,7 @@ add_task(async function fallbackNavigationWaitsForEngineStore() {
       return details;
     });
 
-  await flushParentRoundTrip(win, engineId);
+  await flushEngineIconLookup(win, engineId);
   Assert.ok(!resolved, "Fallback navigation waited for the engine store");
 
   letInitFinish();

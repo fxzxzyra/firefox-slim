@@ -17,7 +17,6 @@
     mozilla::dom::WheelEvent_Binding::DOM_DELTA_LINE
 
 namespace mozilla {
-enum class NativeKeyBindingsType : uint8_t;
 namespace widget {
 
 class HeadlessWidget final : public nsIWidget {
@@ -68,12 +67,6 @@ class HeadlessWidget final : public nsIWidget {
   WindowRenderer* GetWindowRenderer() override;
 
   void SetCompositorWidgetDelegate(CompositorWidgetDelegate* delegate) override;
-
-  [[nodiscard]] nsresult AttachNativeKeyEvent(
-      WidgetKeyboardEvent& aEvent) override;
-  MOZ_CAN_RUN_SCRIPT bool GetEditCommands(
-      NativeKeyBindingsType aType, const WidgetKeyboardEvent& aEvent,
-      nsTArray<CommandInt>& aCommands) override;
 
   nsresult SynthesizeNativeMouseEvent(
       LayoutDeviceIntPoint aPoint, NativeMouseMessage aNativeMessage,

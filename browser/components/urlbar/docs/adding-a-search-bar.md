@@ -41,32 +41,11 @@ because most of it runs in providers in the parent process, which only see
 Features that belong to the address bar, such as search terms persistence,
 run only when `sapName` is `urlbar`, so a new input gets none of them.
 
-## Hosting the Element in a Page
+## Hosting the Element
 
-An input in a page lives in a content process and reaches the parent through
-the *Urlbar* actor pair, as {doc}`process-boundary` describes. The actor's
-registration in
-{searchfox}`DesktopActorRegistry.sys.mjs <browser/components/DesktopActorRegistry.sys.mjs>`
-lists the pages it runs in, and its `remoteTypes` allow only the parent process
-and privileged about pages. Add the new page there, and never a page that loads
-in a web content process.
-The child actor is created on `DOMDocElementInserted`, before page script runs,
-because a content-realm input reads `window.UrlbarActorPort` synchronously as
-it connects and cannot create the actor itself.
-
-### Styling
-
-A page gets the address bar's styles by linking `chrome://browser/skin/urlbar.css`
-(the registrant's `stylesURLs`). Content can load a stylesheet from a chrome
-package marked `contentaccessible`, which `browser` and `global` are and
-`mozapps` is not. A load that a node starts, such as an `<img>` pointing at a
-`chrome:` URL, is still refused. In a content process,
-`UrlbarUtils.getEngineIconUrl()` turns blob and `moz-extension:` engine icon
-URLs into data URLs.
-
-The results view is a `popover="manual"` element, so it opens in the top layer.
-A page has no toolbar to decide whether the view may extend past the input, so
-the input's `in-page` attribute allows the popover in a content document.
+Host the input in a browser-window toolbar. The window imports its styles from
+`browser-shared.css`; toolbar placement determines whether the results popover
+may extend past the input. Engine icons use the search service's icon URLs.
 
 ## Registering the Search Access Point
 
@@ -100,9 +79,7 @@ name records wrong or missing data without an error.
   {searchfox}`browser/components/search/metrics.yaml <browser/components/search/metrics.yaml>`,
   and to the lists in {doc}`/browser/search/telemetry`.
 - **Bounce events.** The parent tracks a bounce against the input's `<browser>`.
-  An input in a page gets its own browser automatically; an input with no
-  browser records no bounce events, while the other engagement events still
-  record.
+  Pass the input's pinned browser id to associate the event with the correct tab.
 - **Data classification.** The revision needs the data classification tag that
   matches the `data_sensitivity` of the metrics it touches.
 - **Checking it.** On a real profile, open `about:glean`, then perform an
@@ -111,16 +88,13 @@ name records wrong or missing data without an error.
 
 ## Navigation and Focus
 
-Decide where a picked result loads (the same tab, or a new one under
-modifiers), what focuses the input, where focus goes when the view is
-dismissed, and what a query records when its tab goes to the background. If a
-pick unloads the page the input lives in, the engagement still has to be
-recorded.
-[Engagements from a search bar in a web page](telemetry.md#engagements-from-a-search-bar-in-a-web-page)
-describes how the New Tab search bar orders its messages so that it is.
+Decide where a picked result loads under modifiers, what focuses the input,
+where focus goes when the view closes, and how the input reacts to tab changes.
+Pin the browser id at engagement time so deferred navigation and bounce events
+refer to the tab the user engaged in.
 
 ## Tests
 
 Give the input its own test suite, with a manifest that sets the prefs it
 needs. {doc}`testing` describes the shared test utilities, and how a test drives
-an input that lives in a page.
+the browser-window inputs.

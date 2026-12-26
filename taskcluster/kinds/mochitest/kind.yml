@@ -232,8 +232,6 @@ tasks:
             - standalone
             - vertical-tabs
             - inc-origin-init
-            - urlbar-ipc
-            - webrender-sw+urlbar-ipc
         run-on-projects:
             by-variant:
                 webrender-sw:
@@ -270,21 +268,6 @@ tasks:
                         windows1.*-64.*(-shippable)?/.*: ['autoland', 'mozilla-central']
                         default: []
                 inc-origin-init: []
-                urlbar-ipc:
-                    by-test-platform:
-                        .*-artifact.*: []
-                        .*-asan.*: []
-                        .*-ccov.*: []
-                        macosx1[45].*64(-shippable)?(-qr)?/opt: ['autoland', 'mozilla-central']
-                        windows11.*-64.*(-shippable)?/opt: ['autoland', 'mozilla-central']
-                        default: []
-                webrender-sw+urlbar-ipc:
-                    by-test-platform:
-                        .*-artifact.*: []
-                        .*-asan.*: []
-                        .*-ccov.*: []
-                        linux.*64(-shippable)?/opt: ['autoland', 'mozilla-central']
-                        default: []
                 default:
                     by-test-platform:
                         linux.*: []  # linux runs M-swr(bc), not M(bc)

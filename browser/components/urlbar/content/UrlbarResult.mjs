@@ -9,18 +9,17 @@
  * containing the data. A few getters allow to retrieve information common to all
  * the result types.
  *
- * This module can be imported into system and content realms. For this reason,
+ * This module can be imported into system and browser-window realms. For this reason,
  * it is not possible to rely on instanceof checks or global state.
  */
 
 import { UrlbarShared } from "chrome://browser/content/urlbar/UrlbarShared.mjs";
 
-const { XPCOMUtils } =
-  typeof ChromeUtils == "undefined"
-    ? { XPCOMUtils: null }
-    : ChromeUtils.importESModule("resource://gre/modules/XPCOMUtils.sys.mjs");
+const { XPCOMUtils } = ChromeUtils.importESModule(
+  "resource://gre/modules/XPCOMUtils.sys.mjs"
+);
 
-const lazy = XPCOMUtils?.declareLazy({
+const lazy = XPCOMUtils.declareLazy({
   JsonSchemaValidator:
     "resource://gre/modules/components-utils/JsonSchemaValidator.sys.mjs",
   UrlbarUtils: "moz-src:///browser/components/urlbar/UrlbarUtils.sys.mjs",
@@ -75,10 +74,6 @@ export class UrlbarResult {
    * @param {Payload} [params.payload]
    * @param {Highlights} [params.highlights]
    * @param {boolean} [params.testForceNewContent] Used for test only.
-   * @param {boolean} [params.skipPayloadValidation]
-   *   Skips payload schema validation. Set by `UrlbarResult.fromWire` when
-   *   reconstructing a result that was already validated before serialization;
-   *   the wire payload can carry internal fields added after validation.
    */
   constructor({
     type,
@@ -100,7 +95,6 @@ export class UrlbarResult {
     payload,
     highlights = null,
     testForceNewContent,
-    skipPayloadValidation = false,
   }) {
     // Type describes the payload and visualization that should be used for
     // this result.
@@ -130,9 +124,7 @@ export class UrlbarResult {
       this.#highlights = Object.freeze(highlights);
     }
 
-    this.#payload = skipPayloadValidation
-      ? payload
-      : this.#validatePayload(payload);
+    this.#payload = this.#validatePayload(payload);
 
     this.#autofill = autofill;
     this.#exposureTelemetry = exposureTelemetry;
@@ -169,7 +161,7 @@ export class UrlbarResult {
    * A stable id assigned once when the result is finalized by
    * UrlbarProvidersManager. Unlike rowIndex it never changes and is
    * independent of the results' order, so it matches this result to its
-   * context entry and view row across the actor boundary.
+   * context entry and view row.
    *
    * @type {number}
    */
@@ -521,23 +513,10 @@ export class UrlbarResult {
    * Returns the given payload if it's valid or throws an error if it's not.
    * The schemas in UrlbarUtils.RESULT_PAYLOAD_SCHEMA are used for validation.
    *
-   * This must only validate the payload, never transform it or add/remove
-   * properties: the constructor's skipPayloadValidation option bypasses this
-   * method entirely, so any such change would make skipPayloadValidation
-   * consumers (e.g. fromWire) diverge from validated results.
-   *
    * @param {object} payload The payload object.
    * @returns {object} `payload` if it's valid.
    */
   #validatePayload(payload) {
-    if (!lazy) {
-      // The schemas and the validator live in system modules, out of reach of a
-      // content realm. Skipping this does mean that in a content realm, we will
-      // not validate payloads built directly by the view, such as a dismissal
-      // acknowledge tip. All provider results cross the actor boundary already
-      // validated.
-      return payload;
-    }
     let schema = lazy.UrlbarUtils.getPayloadSchema(this.type);
     if (!schema) {
       throw new Error(`Unrecognized result type: ${this.type}`);
@@ -575,78 +554,6 @@ export class UrlbarResult {
     return JSON.stringify(this);
   }
 
-  /**
-   * Serializes this result to a plain, structured-cloneable object for sending
-   * across the Urlbar actor boundary. Most data lives in private fields that a
-   * bare structuredClone() would drop, so capture it explicitly; `id`,
-   * `rowIndex`, `commands`, and `isSERP` are the public own properties.
-   *
-   * @returns {object} The wire representation; reconstruct with fromWire().
-   */
-  toWire() {
-    return {
-      type: this.#type,
-      source: this.#source,
-      autofill: this.#autofill,
-      exposureTelemetry: this.#exposureTelemetry,
-      group: this.#group,
-      heuristic: this.#heuristic,
-      hideRowLabel: this.#hideRowLabel,
-      isBottomUrlSuggestion: this.#isBottomUrlSuggestion,
-      isRichSuggestion: this.#isRichSuggestion,
-      isSuggestedIndexRelativeToGroup: this.#isSuggestedIndexRelativeToGroup,
-      providerName: this.#providerName,
-      providerType: this.#providerType,
-      resultSpan: this.#resultSpan,
-      richSuggestionIconSize: this.#richSuggestionIconSize,
-      rowLabel: this.#rowLabel,
-      showFeedbackMenu: this.#showFeedbackMenu,
-      suggestedIndex: this.#suggestedIndex,
-      testForceNewContent: this.#testForceNewContent,
-      payload: this.#payload,
-      highlights: this.#highlights,
-      id: this.id,
-      rowIndex: this.rowIndex,
-      commands: this.commands,
-      isSERP: this.isSERP,
-    };
-  }
-
-  /**
-   * Reconstructs a UrlbarResult from the plain object produced by toWire(),
-   * e.g. after it has crossed the Urlbar actor boundary.
-   *
-   * Structured clone strips provider-owned prototypes, so a reconstruction
-   * is distinct from the original result. Where the originals are
-   * still around -- the parent's own query results -- pass them as
-   * `liveResults` to get the original back instead, carrying over the
-   * view-assigned `rowIndex` the wire preserves (the original never went
-   * through a view).
-   *
-   * @param {object} wire The wire representation from toWire().
-   * @param {?UrlbarResult[]} [liveResults] Results to match `wire` against by id.
-   * @returns {UrlbarResult} The matching result from `liveResults`, else the
-   *   reconstruction.
-   */
-  static fromWire(wire, liveResults = null) {
-    let liveResult = liveResults?.find(r => r.id === wire.id);
-    if (liveResult) {
-      if (wire.rowIndex != null) {
-        liveResult.rowIndex = wire.rowIndex;
-      }
-      return liveResult;
-    }
-
-    let result = new UrlbarResult({ ...wire, skipPayloadValidation: true });
-    // The following aren't constructor parameters, so re-apply them.
-    result.providerType = wire.providerType;
-    result.id = wire.id;
-    result.rowIndex = wire.rowIndex;
-    result.commands = wire.commands;
-    result.isSERP = wire.isSERP;
-    return result;
-  }
-
   #type;
   #source;
   #autofill;
@@ -673,7 +580,7 @@ export class UrlbarResult {
 // In chrome window globals, we re-export the UrlbarResult from the system
 // global. Otherwise, UrlbarResults created in a window global but cached in
 // the system global would leak the window.
-if (typeof ChromeUtils != "undefined" && typeof window != "undefined") {
+if (typeof window != "undefined") {
   // @ts-ignore
   // eslint-disable-next-line no-class-assign
   ({ UrlbarResult } = ChromeUtils.importESModule(

@@ -79,7 +79,6 @@ using struct mozilla::dom::RemoteDOMEvent from "mozilla/dom/TabMessageTypes.h";
 using struct mozilla::layers::TextureFactoryIdentifier from "mozilla/layers/CompositorTypes.h";
 using mozilla::layers::CompositorOptions from "mozilla/layers/CompositorOptions.h";
 using mozilla::CSSToScreenScale from "Units.h";
-using mozilla::CommandInt from "mozilla/EventForwards.h";
 using mozilla::HapticFeedbackType from "nsIWidget.h";
 using nsIWidget::NativeMouseMessage from "nsIWidget.h";
 using nsIWidget::NativeModifiers from "nsIWidget.h";
@@ -111,7 +110,6 @@ using mozilla::dom::CallerType from "mozilla/dom/BindingDeclarations.h";
 using mozilla::dom::EmbedderElementEventType from "mozilla/dom/TabMessageTypes.h";
 using mozilla::IntrinsicSize from "nsIFrame.h";
 using mozilla::AspectRatio from "mozilla/AspectRatio.h";
-using mozilla::NativeKeyBindingsType from "mozilla/widget/WidgetMessageUtils.h";
 using mozilla::StyleImageRendering from "mozilla/ServoStyleConsts.h";
 [MoveOnly] using class mozilla::ipc::BigBuffer from "mozilla/ipc/BigBuffer.h";
 using nsIFilePicker::Mode from "nsIFilePicker.h";
@@ -439,19 +437,6 @@ parent:
      *                  a remote process.
      */
     async ReplyKeyEvent(WidgetKeyboardEvent aEvent, nsID aUUID);
-
-    /**
-     * Retrieves edit commands for the key combination represented by aEvent.
-     *
-     * @param aType       One of NativeKeyBindingsType.
-     * @param aEvent      KeyboardEvent which represents a key combination.
-     *                    Note that this must be a trusted event.
-     * @return            Array of edit commands which should be executed in
-     *                    editor of native applications.
-     */
-    sync RequestNativeKeyBindings(NativeKeyBindingsType aType,
-                                  WidgetKeyboardEvent aEvent)
-        returns (CommandInt[] commands);
 
     async SynthesizeNativeKeyEvent(int32_t aNativeKeyboardLayout,
                                    int32_t aNativeKeyCode,

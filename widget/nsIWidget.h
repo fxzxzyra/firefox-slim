@@ -1956,82 +1956,6 @@ class nsIWidget : public nsSupportsWeakReference {
 
  public:
   /**
-   * If key events have not been handled by content or XBL handlers, they can
-   * be offered to the system (for custom application shortcuts set in system
-   * preferences, for example).
-   */
-  virtual void PostHandleKeyEvent(mozilla::WidgetKeyboardEvent* aEvent);
-
-  /**
-   * Activates a native menu item at the position specified by the index
-   * string. The index string is a string of positive integers separated
-   * by the "|" (pipe) character. The last integer in the string represents
-   * the item index in a submenu located using the integers preceding it.
-   *
-   * Example: 1|0|4
-   * In this string, the first integer represents the top-level submenu
-   * in the native menu bar. Since the integer is 1, it is the second submeu
-   * in the native menu bar. Within that, the first item (index 0) is a
-   * submenu, and we want to activate the 5th item within that submenu.
-   */
-  virtual nsresult ActivateNativeMenuItemAt(const nsAString& indexString) {
-    return NS_ERROR_NOT_IMPLEMENTED;
-  }
-
-  /**
-   * This is used for native menu system testing.
-   *
-   * Returns the key equivalent carried by the native menu item built from the
-   * element with id aElementId, as "<modifiers>|<key>", or the empty string if
-   * it has none. Fails if no menu item was built from that element.
-   */
-  virtual nsresult GetNativeMenuItemKeyEquivalent(const nsAString& aElementId,
-                                                  nsAString& aResult) {
-    return NS_ERROR_NOT_IMPLEMENTED;
-  }
-
-  /**
-   * This is used for native menu system testing.
-   *
-   * Returns the title of the native menu item built from the element with id
-   * aElementId. Fails if no menu item was built from that element.
-   */
-  virtual nsresult GetNativeMenuItemTitle(const nsAString& aElementId,
-                                          nsAString& aResult) {
-    return NS_ERROR_NOT_IMPLEMENTED;
-  }
-
-  /**
-   * This is used for native menu system testing.
-   *
-   * Updates a native menu at the position specified by the index string.
-   * The index string is a string of positive integers separated by the "|"
-   * (pipe) character.
-   *
-   * Example: 1|0|4
-   * In this string, the first integer represents the top-level submenu
-   * in the native menu bar. Since the integer is 1, it is the second submeu
-   * in the native menu bar. Within that, the first item (index 0) is a
-   * submenu, and we want to update submenu at index 4 within that submenu.
-   *
-   * If this is called with an empty string it forces a full reload of the
-   * menu system.
-   */
-  virtual nsresult ForceUpdateNativeMenuAt(const nsAString& indexString) {
-    return NS_ERROR_NOT_IMPLEMENTED;
-  }
-
-  /**
-   * This is used for testing macOS service menu code.
-   *
-   * @param aResult - the current text selection. Is empty if no selection.
-   * @return nsresult - whether or not aResult was assigned the selected text.
-   */
-  [[nodiscard]] virtual nsresult GetSelectionAsPlaintext(nsAString& aResult) {
-    return NS_ERROR_NOT_IMPLEMENTED;
-  }
-
-  /**
    * Notify IME of the specified notification.
    *
    * @return If the notification is mouse button event and it's consumed by
@@ -2071,17 +1995,6 @@ class nsIWidget : public nsSupportsWeakReference {
    * has non-native input transaction.  Otherwise, returns nullptr.
    */
   void* GetPseudoIMEContext();
-
-  /*
-   * Given a WidgetKeyboardEvent, this method synthesizes a corresponding
-   * native (OS-level) event for it. This method allows tests to simulate
-   * keystrokes that trigger native key bindings (which require a native
-   * event).
-   */
-  [[nodiscard]] virtual nsresult AttachNativeKeyEvent(
-      mozilla::WidgetKeyboardEvent& aEvent) {
-    return NS_ERROR_NOT_IMPLEMENTED;
-  }
 
   /**
    * Retrieve edit commands when the key combination of aEvent is used

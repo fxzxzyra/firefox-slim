@@ -33,8 +33,6 @@ prefs = ["browser.urlbar.suggest.engines=false"]
 
 ["test_UrlbarResult_getDisplayableValueAndHighlights.js"]
 
-["test_UrlbarResult_wireSerialization.js"]
-
 ["test_UrlbarSearchUtils.js"]
 
 ["test_UrlbarShared_deepEqual.js"]
@@ -49,7 +47,7 @@ prefs = ["browser.urlbar.suggest.engines=false"]
 
 ["test_UrlbarShared_unEscapeURIForUI.js"]
 
-["test_UrlbarTelemetryUtils_wireSerialization.js"]
+["test_UrlbarTelemetryUtils_snapshots.js"]
 
 ["test_UrlbarUtils_addToInputHistoryWhenReady.js"]
 

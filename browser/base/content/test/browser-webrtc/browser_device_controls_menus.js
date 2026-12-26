@@ -33,23 +33,26 @@ add_task(async function test_bug_1669801() {
       SHARE_WINDOW
     );
 
-    let indicator = await indicatorPromise;
-    let doc = indicator.document;
+    await indicatorPromise;
 
-    let menupopup = doc.querySelector("menupopup[type='Screen']");
-    let popupShownPromise = BrowserTestUtils.waitForEvent(
-      menupopup,
-      "popupshown"
-    );
-    menupopup.openPopup(doc.body, {});
-    await popupShownPromise;
+    let menupopup = document.getElementById("tabSharingMenuPopup");
+    Assert.ok(menupopup, "The browser sharing menu exists");
 
-    let popupHiddenPromise = BrowserTestUtils.waitForEvent(
-      menupopup,
-      "popuphidden"
-    );
-    menupopup.hidePopup();
-    await popupHiddenPromise;
+    for (let i = 0; i < 2; i++) {
+      menupopup.dispatchEvent(new MouseEvent("popupshowing"));
+      Assert.equal(menupopup.children.length, 1, "One window-sharing stream");
+      Assert.equal(
+        menupopup.firstElementChild.stream.browser,
+        browser,
+        "The sharing control targets the sharing browser"
+      );
+      menupopup.dispatchEvent(new MouseEvent("popuphiding"));
+      Assert.equal(
+        menupopup.children.length,
+        0,
+        "Sharing controls are cleared"
+      );
+    }
     await closeStream();
   });
 });

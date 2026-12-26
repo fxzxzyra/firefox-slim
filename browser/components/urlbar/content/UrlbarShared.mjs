@@ -4,7 +4,7 @@
 
 /**
  * This module exports urlbar related constants and helpers. It can be imported
- * into system and content realms, so it should not use content-only globals
+ * into system and browser-window realms, so it should not use content-only globals
  * like `window`. Any state it holds is per-realm (each importing realm gets
  * its own copy of the module).
  */
@@ -68,8 +68,7 @@ import UrlbarPrefs from "chrome://browser/content/urlbar/UrlbarContentPrefs.mjs"
 
 /**
  * @typedef {object} URIFixupPrimitives
- *   The parts of an `nsIURIFixupInfo` that survive the actor boundary, so a
- *   content-realm consumer never holds an XPCOM object. Produced by
+ *   The display and keyword fields read from an `nsIURIFixupInfo`. Produced by
  *   `UrlbarUtils.getFixupPrimitives()`.
  *
  * @property {string} keywordAsSent
@@ -83,28 +82,22 @@ import UrlbarPrefs from "chrome://browser/content/urlbar/UrlbarContentPrefs.mjs"
 // windows. Real container ids are non-negative, so -1 is a safe sentinel.
 const PRIVATE_USER_CONTEXT_ID = -1;
 
-// `nsIScriptSecurityManager.DEFAULT_USER_CONTEXT_ID`, which a content realm has
-// no `Ci` to read it from.
+// Default user context for ordinary tabs.
 const DEFAULT_USER_CONTEXT_ID = 0;
 
 export const UrlbarShared = {
   /**
    * Measures an element without flushing layout where that is possible.
-   * `windowUtils` is chrome-only, so a content realm takes the flushing path.
    *
    * @param {Element} element
    *   The element to measure.
    * @returns {DOMRect}
    */
-  getBoundsWithoutFlushing:
-    typeof ChromeUtils != "undefined"
-      ? element =>
-          element.documentGlobal.windowUtils.getBoundsWithoutFlushing(element)
-      : element => element.getBoundingClientRect(),
+  getBoundsWithoutFlushing: element =>
+    element.documentGlobal.windowUtils.getBoundsWithoutFlushing(element),
   /**
    * Checks whether a value implements a DOM interface. `isInstance` is
-   * chrome-only, and unlike `instanceof` it holds for a value from another
-   * global; a content realm compares against its own interface object.
+   * chrome-only, and unlike `instanceof` it holds for a value from another global.
    *
    * @template T
    * @param {any} value
@@ -114,10 +107,7 @@ export const UrlbarShared = {
    * @returns {value is T}
    */
   isInstance(value, iface) {
-    if (typeof ChromeUtils != "undefined") {
-      return iface.isInstance(value);
-    }
-    return value instanceof iface;
+    return iface.isInstance(value);
   },
   // REGEXP_ constants are duplicated from UrlUtils.sys.mjs
   // Regex matching on whitespaces.
@@ -143,28 +133,8 @@ export const UrlbarShared = {
     QUERY_FINISHED: "onQueryFinished",
     VIEW_OPEN: "onViewOpen",
     VIEW_CLOSE: "onViewClose",
-    // Fires after the picked result's provider handled the engagement (its
-    // `onEngagement` hook ran), letting content-side listeners await a
-    // provider's parent-side engagement side effect, which lands after an actor
-    // round-trip on the message path.
+    // Fires after the picked result's provider handled the engagement.
     PROVIDER_ENGAGEMENT: "onProviderEngagement",
-  }),
-  /**
-   * The UrlbarChildController/UrlbarInput/UrlbarView methods the parent may
-   * invoke over the `UrlbarChild` actor as an `InvokeContentAction` message.
-   *
-   * The parameters of these functions MUST be structured-clonable.
-   */
-  INVOKABLE_CONTENT_ACTIONS: Object.freeze({
-    controller: /** @type {const} */ (["notifyFromWire", "updateEngineStore"]),
-    input: /** @type {const} */ (["search", "setValue", "startQuery"]),
-    view: /** @type {const} */ ([
-      "acknowledgeFeedback",
-      "clearL10nCache",
-      "close",
-      "startTail150",
-      "updateResultMenuCommands",
-    ]),
   }),
   TOKEN_TYPE: Object.freeze({
     TEXT: 1,
@@ -487,8 +457,7 @@ export const UrlbarShared = {
    * @param {string} [options.prefix]
    *   Prefix to use for the logged messages.
    * @param {string} [options.maxLogLevelPref]
-   *   The pref holding the maximum log level. It has to be known to
-   *   `UrlbarPrefs`, which is how the logger reads it outside chrome.
+   *   The pref holding the maximum log level.
    * @returns {Console}
    *   The console logger.
    */
@@ -499,11 +468,7 @@ export const UrlbarShared = {
     }
 
     let fullPrefix = `URLBar${prefix ? " - " + prefix : ""}`;
-    if (console.createInstance) {
-      logger = createLoggerChrome(fullPrefix, maxLogLevelPref);
-    } else {
-      logger = createLoggerContent(fullPrefix, maxLogLevelPref);
-    }
+    logger = createLoggerChrome(fullPrefix, maxLogLevelPref);
     loggers.set(prefix, logger);
     return logger;
   },
@@ -1713,49 +1678,6 @@ function createLoggerChrome(prefix, maxLogLevelPref) {
   // Casting from ConsoleInstance to Console. Note that it is technically not a
   // `Console` because it is missing the chrome-only property `createInstance`.
   return /** @type {Console} */ (/** @type {unknown} */ (logger));
-}
-
-/**
- * Create a logger that uses the global `console`.
- *
- * @param {string} prefix
- * @param {string} maxLogLevelPref
- * @returns {Console}
- */
-function createLoggerContent(prefix, maxLogLevelPref) {
-  let tag = `[${prefix}]`;
-  const LEVEL_NUMBERS = {
-    all: 0,
-    trace: 1,
-    debug: 2,
-    log: 3,
-    info: 3,
-    warn: 4,
-    error: 5,
-    off: Infinity,
-  };
-  const LEVELS = ["debug", "log", "info", "trace", "warn", "error"];
-
-  // UrlbarPrefs names prefs in the `browser.urlbar.` branch relative to it.
-  let levelPref = maxLogLevelPref.replace(/^browser\.urlbar\./, "");
-
-  let shouldLog = level => {
-    let maxLevel =
-      LEVEL_NUMBERS[UrlbarPrefs.get(levelPref).toLowerCase()] ??
-      LEVEL_NUMBERS.warn;
-    return maxLevel <= LEVEL_NUMBERS[level];
-  };
-
-  return new Proxy(console, {
-    get(target, prop) {
-      if (typeof prop == "string" && LEVELS.includes(prop)) {
-        return (...args) => shouldLog(prop) && target[prop](tag, ...args);
-      }
-
-      let value = target[prop];
-      return typeof value == "function" ? value.bind(target) : value;
-    },
-  });
 }
 
 /** @type {Map<string, Console>} */

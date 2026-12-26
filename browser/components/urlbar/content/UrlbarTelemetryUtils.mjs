@@ -3,25 +3,18 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import UrlbarPrefs from "chrome://browser/content/urlbar/UrlbarContentPrefs.mjs";
-import { UrlbarResult } from "chrome://browser/content/urlbar/UrlbarResult.mjs";
 import { UrlbarShared } from "chrome://browser/content/urlbar/UrlbarShared.mjs";
 
-const { XPCOMUtils } =
-  typeof ChromeUtils == "undefined"
-    ? { XPCOMUtils: null }
-    : ChromeUtils.importESModule("resource://gre/modules/XPCOMUtils.sys.mjs");
+const { XPCOMUtils } = ChromeUtils.importESModule(
+  "resource://gre/modules/XPCOMUtils.sys.mjs"
+);
 
-const lazy = XPCOMUtils?.declareLazy({
+const lazy = XPCOMUtils.declareLazy({
   UrlbarUtils: "moz-src:///browser/components/urlbar/UrlbarUtils.sys.mjs",
 });
 
 /**
- * Stateless helpers for assembling the urlbar's engagement-telemetry snapshot.
- * They're split out so the parent-side recorder and a content-side collector
- * can build the same snapshot from their own `start()`/`record()` orchestration
- * without sharing state or each other's dependencies. Everything here is
- * derived purely from the DOM event, the picked result, and the search string,
- * so it runs on whichever side holds the input and view.
+ * Stateless helpers for assembling engagement, exposure and bounce snapshots.
  */
 export class UrlbarTelemetryUtils {
   /**
@@ -239,8 +232,7 @@ export class UrlbarTelemetryUtils {
 
   /**
    * The input/view state the engagement recording reads, gathered from the live
-   * objects. On the message path the child collector gathers this content-side
-   * and ships it; the parent recorder is fed the shipped copy.
+   * objects.
    *
    * @param {object} input
    *   The `UrlbarInput`.
@@ -280,7 +272,7 @@ export class UrlbarTelemetryUtils {
   /**
    * Whether an exposed result was still present at session end (a "terminal"
    * exposure). This is an identity check against the live results, so it must
-   * run wherever those results live (content-side for a content-process urlbar).
+   * use the same result objects as the view.
    *
    * @param {object} result
    *   The exposed result.
@@ -298,69 +290,9 @@ export class UrlbarTelemetryUtils {
   }
 
   /**
-   * Serializes a recorded engagement for the `RecordEngagement` actor message.
-   * The child has already built the Glean event; the parent still needs the
-   * picked result (in wire form) for the provider notifications it runs,
-   * alongside the primitive built event, the search
-   * source, and the resolved exposure list.
-   *
-   * @param {object} data
-   *   `{built, method, searchSource, internalDetails, exposures,
-   *   visibleResults}`.
-   * @returns {object} The wire payload; reconstruct with
-   *   `recordedEngagementFromWire()`.
-   */
-  static recordedEngagementToWire(data) {
-    // The DOM event and element can't cross the boundary, and the parent-side
-    // steps don't need them; drop them and reduce the picked result to wire form.
-    let { result, ...internalDetails } = data.internalDetails;
-    delete internalDetails.event;
-    delete internalDetails.element;
-    return {
-      ...data,
-      // The results shown at engagement, in wire form, so the parent can notify
-      // providers' impression/abandonment hooks (which key off them) -- the
-      // parent's own view has none on the message path.
-      visibleResults: data.visibleResults?.map(r => r.toWire()) ?? null,
-      internalDetails: {
-        ...internalDetails,
-        result: result?.toWire() ?? null,
-      },
-    };
-  }
-
-  /**
-   * Reconstructs a recorded engagement from `recordedEngagementToWire()`,
-   * parent-side. The dropped `event`/`element` come back as null.
-   *
-   * @param {object} wire
-   *   The payload from `recordedEngagementToWire()`.
-   * @param {?UrlbarResult[]} [liveResults]
-   *   The parent's own results, which the shipped ones resolve back to. See
-   *   `UrlbarResult.fromWire()`.
-   * @returns {object} The reconstructed data.
-   */
-  static recordedEngagementFromWire(wire, liveResults = null) {
-    return {
-      ...wire,
-      visibleResults:
-        wire.visibleResults?.map(r => UrlbarResult.fromWire(r, liveResults)) ??
-        [],
-      internalDetails: {
-        ...wire.internalDetails,
-        event: null,
-        element: null,
-        result: wire.internalDetails.result
-          ? UrlbarResult.fromWire(wire.internalDetails.result, liveResults)
-          : null,
-      },
-    };
-  }
-
-  /**
    * Resolves the data a bounce recording needs from the picked result and the
    * DOM event at pick time, so the deferred recording (which runs after the
-   * event is gone, and parent-side on the message path) needs neither. Like
+   * event is gone) needs neither. Like
    * `collectSnapshot()`, but for the bounce method, whose recording differs.
    *
    * @param {?Event} event
@@ -500,7 +432,7 @@ export class UrlbarTelemetryUtils {
     let next = previousSearchWords;
     if (
       (method === "engagement" &&
-        lazy?.UrlbarUtils.isPersistedSearchTermsEnabled()) ||
+        lazy.UrlbarUtils.isPersistedSearchTermsEnabled()) ||
       method === "abandonment"
     ) {
       next = new Set(searchWords);
@@ -512,8 +444,7 @@ export class UrlbarTelemetryUtils {
 
   /**
    * Builds the Glean event object for an engagement/abandonment/bounce
-   * from data available wherever the input and view live (so it runs child-side
-   * on the message path). Everything here is derived from the picked result, the
+   * from input and view data. Everything here is derived from the picked result, the
    * search string, the visible results, and the session; the fields that need
    * parent-only services (`sap` and `search_engine_default_id`) are filled in by
    * the recorder, which also makes the actual `Glean` call.

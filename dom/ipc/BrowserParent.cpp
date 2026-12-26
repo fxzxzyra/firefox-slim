@@ -21,7 +21,6 @@
 #include "mozilla/Maybe.h"
 #include "mozilla/MiscEvents.h"
 #include "mozilla/MouseEvents.h"
-#include "mozilla/NativeKeyBindingsType.h"
 #include "mozilla/NeverDestroyed.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/PresShell.h"
@@ -1784,38 +1783,6 @@ mozilla::ipc::IPCResult BrowserParent::RecvDispatchTouchEvent(
   return IPC_OK();
 }
 
-mozilla::ipc::IPCResult BrowserParent::RecvRequestNativeKeyBindings(
-    const NativeKeyBindingsType& aType, const WidgetKeyboardEvent& aEvent,
-    nsTArray<CommandInt>* aCommands) {
-  MOZ_ASSERT(aCommands);
-  MOZ_ASSERT(aCommands->IsEmpty());
-
-  NS_ENSURE_TRUE(xpc::IsInAutomation(), IPC_FAIL(this, "Unexpected event"));
-
-  nsCOMPtr<nsIWidget> widget = GetWidget();
-  if (!widget) {
-    return IPC_OK();
-  }
-
-  WidgetKeyboardEvent localEvent(aEvent);
-  localEvent.mWidget = widget;
-
-  if (NS_FAILED(widget->AttachNativeKeyEvent(localEvent))) {
-    return IPC_OK();
-  }
-
-  Maybe<WritingMode> writingMode;
-  if (RefPtr<widget::TextEventDispatcher> dispatcher =
-          widget->GetTextEventDispatcher()) {
-    writingMode = dispatcher->MaybeQueryWritingModeAtSelection();
-  }
-  if (localEvent.InitEditCommandsFor(aType, writingMode)) {
-    *aCommands = localEvent.EditCommandsConstRef(aType).Clone();
-  }
-
-  return IPC_OK();
-}
-
 class SynthesizedEventCallback final : public nsISynthesizedEventCallback {
   NS_DECL_ISUPPORTS
 
@@ -2814,15 +2781,6 @@ mozilla::ipc::IPCResult BrowserParent::RecvReplyKeyEvent(
                               &status);
   } else {
     MOZ_ASSERT(localEvent.DefaultPrevented());
-  }
-
-  if (!localEvent.DefaultPrevented() &&
-      !localEvent.mFlags.mIsSynthesizedForTests) {
-    nsCOMPtr<nsIWidget> widget = GetWidget();
-    if (widget) {
-      widget->PostHandleKeyEvent(&localEvent);
-      localEvent.StopPropagation();
-    }
   }
 
   return IPC_OK();

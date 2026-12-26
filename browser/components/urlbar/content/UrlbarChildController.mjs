@@ -2,20 +2,16 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { UrlbarShared } from "chrome://browser/content/urlbar/UrlbarShared.mjs";
-import { UrlbarQueryContext } from "chrome://browser/content/urlbar/UrlbarQueryContext.mjs";
-import { UrlbarChildTelemetry } from "chrome://browser/content/urlbar/UrlbarChildTelemetry.mjs";
-import { UrlbarParentControllerProxy } from "chrome://browser/content/urlbar/UrlbarParentControllerProxy.mjs";
 import { UrlbarContentUtils } from "chrome://browser/content/urlbar/UrlbarContentUtils.mjs";
+import { UrlbarShared } from "chrome://browser/content/urlbar/UrlbarShared.mjs";
 import UrlbarPrefs from "chrome://browser/content/urlbar/UrlbarContentPrefs.mjs";
 import { SearchEngineStore } from "chrome://browser/content/urlbar/SearchEngineStore.mjs";
 
-const { XPCOMUtils } =
-  typeof ChromeUtils == "undefined"
-    ? { XPCOMUtils: null }
-    : ChromeUtils.importESModule("resource://gre/modules/XPCOMUtils.sys.mjs");
+const { XPCOMUtils } = ChromeUtils.importESModule(
+  "resource://gre/modules/XPCOMUtils.sys.mjs"
+);
 
-const lazy = XPCOMUtils?.declareLazy({
+const lazy = XPCOMUtils.declareLazy({
   UrlbarParentController:
     "moz-src:///browser/components/urlbar/UrlbarParentController.sys.mjs",
 });
@@ -23,33 +19,14 @@ const lazy = XPCOMUtils?.declareLazy({
 /**
  * @import {TelemetryEvent} from "moz-src:///browser/components/urlbar/UrlbarParentController.sys.mjs"
  * @import {UrlbarView} from "chrome://browser/content/urlbar/UrlbarView.mjs"
- * @import {UrlbarParent} from "moz-src:///browser/components/urlbar/actors/UrlbarParent.sys.mjs"
  */
 
 /**
- * The in-process face of the address bar controller. Lives next to the
- * `<moz-urlbar>` custom element and forwards work that has to happen in
- * the parent process to a paired `UrlbarParentController` via the
- * `UrlbarChild`/`UrlbarParent` JSWindowActor pair. The actor owns the
- * per-instance bookkeeping (instance id, lifetime); this wrapper just
- * holds the controller it hands back.
- *
- * The wrapper abstracts the transport: on the direct path (chrome `<moz-urlbar>`)
- * the actor pair hands back the real `UrlbarParentController` and calls happen
- * synchronously, while on the message path (a content-process `<moz-urlbar>`, or
- * chrome with the pref) it gets a proxy implementing the same surface. Callers
- * (`UrlbarInput`, `UrlbarView`) don't distinguish them.
+ * Connects the input, view and engine store to the query controller.
  */
 export class UrlbarChildController {
   /** @type {Console} */
   static #logger;
-
-  /**
-   * Whether this is a UrlbarChildController or a UrlbarChildControllerProxy.
-   *
-   * @type {false}
-   */
-  isProxy = false;
 
   get logger() {
     if (!UrlbarChildController.#logger) {
@@ -67,12 +44,7 @@ export class UrlbarChildController {
   /** @type {UrlbarView} */
   #view = null;
 
-  /**
-   * Listeners (the view, the event bufferer, the search one-offs) live here, on
-   * the child's side; the parent delegates its notifications to us via
-   * setChild(). Keeping dispatch where the listeners are is what lets
-   * `<moz-urlbar>` run in a content process.
-   */
+  /** Listeners for query and view notifications. */
   #listeners = new Set();
 
   /** @type {"arrow"|"tab"|"none"} */
@@ -93,14 +65,6 @@ export class UrlbarChildController {
   #queryCancelled = false;
 
   /**
-   * The content-side engagement-telemetry collector, created lazily on the
-   * message path (where the parent stand-in has no `engagementEvent`).
-   *
-   * @type {UrlbarChildTelemetry}
-   */
-  #childTelemetry = null;
-
-  /**
    * @param {object} options
    * @param {UrlbarInput} options.input
    */
@@ -110,17 +74,11 @@ export class UrlbarChildController {
     }
     this.#input = options.input;
 
-    this.#parentController = UrlbarContentUtils.usesMessagePath()
-      ? new UrlbarParentControllerProxy(options.input)
-      : new lazy.UrlbarParentController({
-          sapName: options.input.sapName,
-          isPrivate: options.input.isPrivate,
-          actor: /** @type {UrlbarParent} */ (
-            options.input.browserWindow.windowGlobalChild.parentActor.getActor(
-              "Urlbar"
-            )
-          ),
-        });
+    this.#parentController = new lazy.UrlbarParentController({
+      sapName: options.input.sapName,
+      isPrivate: options.input.isPrivate,
+      browserWindow: options.input.browserWindow,
+    });
     this.#parentController.setChild(this);
 
     this.engineStore = new SearchEngineStore(this);
@@ -135,26 +93,21 @@ export class UrlbarChildController {
   }
 
   /**
-   * The paired parent controller -- the real `UrlbarParentController` on the
-   * direct path, or the `UrlbarParentControllerProxy` on the message path.
+   * The query controller paired with this input.
    *
-   * @type {UrlbarParentController | UrlbarParentControllerProxy}
+   * @type {UrlbarParentController}
    */
   get parentController() {
     return this.#parentController;
   }
 
   /**
-   * Direct path: the real parent controller's recorder. Message path: the
-   * parent stand-in has none, so use a content-side collector that ships
-   * engagements to the parent recorder.
+   * The engagement recorder for this input.
    *
-   * @type {UrlbarChildTelemetry|TelemetryEvent}
+   * @type {TelemetryEvent}
    */
   get engagementEvent() {
-    return this.#parentController instanceof UrlbarParentControllerProxy
-      ? (this.#childTelemetry ??= new UrlbarChildTelemetry(this))
-      : this.#parentController.engagementEvent;
+    return this.#parentController.engagementEvent;
   }
 
   /**
@@ -197,26 +150,6 @@ export class UrlbarChildController {
 
   removeListener(listener) {
     this.#listeners.delete(listener);
-  }
-
-  /**
-   * Takes a notification off the wire, building the query context in this realm
-   * before anything reads it.
-   *
-   * @param {string} notification
-   *   The notification, one of `UrlbarShared.NOTIFICATIONS`.
-   * @param {...any} params
-   *   The notification's arguments, the query context in its wire form.
-   */
-  notifyFromWire(notification, ...params) {
-    this.notify(
-      notification,
-      ...params.map(param =>
-        param?.serializedQueryContext
-          ? UrlbarQueryContext.fromWire(param.serializedQueryContext)
-          : param
-      )
-    );
   }
 
   /**
@@ -314,10 +247,8 @@ export class UrlbarChildController {
   #dispatchQuery(queryContext) {
     let queryContextPromise = this.#parentController.startQuery(queryContext);
     // Arm the event bufferer as the query starts so a just-typed Enter is
-    // deferred until results arrive; it can't wait for the QUERY_STARTED
-    // notification, which arrives a round-trip late over the message path, after
-    // the key event. Arm after dispatching so the parent's synchronous teardown
-    // of the previous query (in-process) can't clobber the freshly-armed state.
+    // deferred until results arrive. Arm after dispatching so synchronous
+    // teardown of the previous query cannot clobber the freshly-armed state.
     this.#input.eventBufferer.queryStarting(queryContext);
     return queryContextPromise;
   }
@@ -353,8 +284,7 @@ export class UrlbarChildController {
    * cancelled: nothing more of it reaches them, results or end. The input calls
    * this when it takes the query over after the first result -- entering search
    * mode and restarting it -- since the results are about to be replaced. The
-   * query keeps running until the restart cancels it, which over the message
-   * path takes a round trip.
+   * query keeps running until the restart cancels it.
    *
    * @param {UrlbarQueryContext} queryContext
    *   The context of the query being discarded.
@@ -435,15 +365,7 @@ export class UrlbarChildController {
           if (this.view.isOpen) {
             this.view.close();
           } else if (
-            // An in-page urlbar returns focus to the host page.
-            !this.#input.browserWindow?.gBrowser &&
-            UrlbarPrefs.get("focusContentDocumentOnEsc") &&
-            !this.input.searchMode &&
-            this.input.value == ""
-          ) {
-            this.input.blur();
-          } else if (
-            // A chrome urlbar moves focus into the content document instead.
+            // Move focus into the selected tab.
             this.#input.browserWindow?.gBrowser &&
             UrlbarPrefs.get("focusContentDocumentOnEsc") &&
             !this.input.searchMode &&
@@ -748,7 +670,7 @@ export class UrlbarChildController {
    * Determines where a URL/page picked in `<moz-urlbar>` should be opened. Only
    * the call to `BrowserUtils.whereToOpenLink` (a system module the content-web
    * scope can't import) goes through `UrlbarContentUtils`; everything else,
-   * including the guarded empty-tab read, is content-safe and stays here.
+   * including the guarded empty-tab read, stays with the input.
    *
    * @param {Event} event
    *   The event that triggered the opening.
@@ -832,10 +754,6 @@ export class UrlbarChildController {
   }
 
   maybeInitEngineStore() {
-    if (this.#parentController instanceof UrlbarParentControllerProxy) {
-      // Synchronous initialization isn't supported in the message path.
-      return false;
-    }
     return this.#parentController.maybeInitEngineStore();
   }
 
