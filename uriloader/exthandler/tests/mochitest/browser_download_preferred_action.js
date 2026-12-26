@@ -34,14 +34,17 @@ const FILE_TYPES_TO_TEST = [
   {
     extension: "pdf",
     mimeType: "application/pdf",
+    blockHandleInternally: true,
   },
   {
     extension: "pdf",
     mimeType: "application/unknown",
+    blockHandleInternally: true,
   },
   {
     extension: "pdf",
     mimeType: "binary/octet-stream",
+    blockHandleInternally: true,
   },
   // text/plain files automatically render in the browser unless
   // the CD header explicitly tells the browser to download it
@@ -91,9 +94,7 @@ async function createDownloadTest(
   ) {
     return;
   }
-  let skipDownload =
-    action.id === Ci.nsIHandlerInfo.handleInternally &&
-    file.mimeType === "application/pdf";
+  let skipDownload = false;
   // Types that require the CD header only display as handleInternally
   // when the CD header is missing
   if (file.requireContentDispositionHeader && !useContentDispositionHeader) {

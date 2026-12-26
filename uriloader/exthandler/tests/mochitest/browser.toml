@@ -28,8 +28,8 @@ support-files = ["download.bin"]
 
 ["browser_download_force_save_attachments.js"]
 support-files = [
-  "file_pdf_application_pdf.pdf",
-  "file_pdf_application_pdf.pdf^headers^",
+  "file_image_svgxml.svg",
+  "file_image_svgxml.svg^headers^",
 ]
 
 ["browser_download_idn_blocklist.js"]
@@ -134,8 +134,6 @@ support-files = [
 ["browser_pdf_sandboxed_iframe.js"]
 support-files = [
   "file_pdf.pdf",
-  "file_pdf_content_disposition.pdf",
-  "file_pdf_content_disposition.pdf^headers^",
 ]
 
 ["browser_pdf_save_as.js"]

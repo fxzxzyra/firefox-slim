@@ -14,7 +14,41 @@ const TEST_PATH = getRootDirectory(gTestPath).replace(
   "https://example.com"
 );
 
-async function getPdfCategoryItem() {
+const HandlerService = Cc[
+  "@mozilla.org/uriloader/handler-service;1"
+].getService(Ci.nsIHandlerService);
+const MIMEService = Cc["@mozilla.org/mime;1"].getService(Ci.nsIMIMEService);
+
+add_setup(function () {
+  for (const [type, extension] of [
+    ["application/pdf", "pdf"],
+    ["image/svg+xml", "svg"],
+  ]) {
+    const handler = MIMEService.getFromTypeAndExtension(type, extension);
+    const existed = HandlerService.exists(handler);
+    const action = handler.preferredAction;
+    const ask = handler.alwaysAskBeforeHandling;
+    registerCleanupFunction(() => {
+      const restored = MIMEService.getFromTypeAndExtension(type, extension);
+      restored.preferredAction = action;
+      restored.alwaysAskBeforeHandling = ask;
+      if (existed) {
+        HandlerService.store(restored);
+      } else {
+        HandlerService.remove(restored);
+      }
+    });
+    // PDF is an ordinary download type, so create its preferences row without
+    // relying on a built-in viewer or a handler installed on the test host.
+    if (type === "application/pdf") {
+      handler.preferredAction = Ci.nsIHandlerInfo.saveToDisk;
+      handler.alwaysAskBeforeHandling = false;
+      HandlerService.store(handler);
+    }
+  }
+});
+
+async function getCategoryItem(mimeType = "application/pdf") {
   let appHandlerInitialized = TestUtils.topicObserved("app-handler-loaded");
   await openPreferencesViaOpenPreferencesAPI("downloads", { leaveOpen: true });
   info("Preferences page opened on the downloads pane.");
@@ -24,11 +58,7 @@ async function getPdfCategoryItem() {
   let container = win.document.getElementById("applicationsHandlersView");
   await container.updateComplete;
 
-  let pdfCategory = container.querySelector(
-    "moz-box-item[type='application/pdf']"
-  );
-
-  return pdfCategory;
+  return container.querySelector(`moz-box-item[type='${mimeType}']`);
 }
 
 /**
@@ -73,10 +103,6 @@ async function removeTheFile(download) {
 
   try {
     info("removing " + download.target.path);
-    if (Services.appinfo.OS === "WINNT") {
-      // We need to make the file writable to delete it on Windows.
-      await IOUtils.setPermissions(download.target.path, 0o600);
-    }
     await IOUtils.remove(download.target.path);
   } catch (ex) {
     info("The file " + download.target.path + " is not removed, " + ex);
@@ -91,7 +117,7 @@ add_task(async function alwaysAskPreferenceWorks() {
     ],
   });
 
-  let pdfCategory = await getPdfCategoryItem();
+  let pdfCategory = await getCategoryItem();
   let list = pdfCategory.querySelector(".actionsMenu");
 
   let alwaysAskItem = list.querySelector(
@@ -139,44 +165,62 @@ add_task(async function handleInternallyPreferenceWorks() {
     set: [
       ["browser.download.always_ask_before_handling_new_types", false],
       ["browser.download.useDownloadDir", true],
+      ["browser.download.force_save_internally_handled_attachments", false],
     ],
   });
+  const mimeInfo = MIMEService.getFromTypeAndExtension("image/svg+xml", "svg");
+  mimeInfo.preferredAction = Ci.nsIHandlerInfo.saveToDisk;
+  mimeInfo.alwaysAskBeforeHandling = false;
+  HandlerService.store(mimeInfo);
 
-  let pdfCategory = await getPdfCategoryItem();
-
-  let list = pdfCategory.querySelector(".actionsMenu");
-
-  let handleInternallyItem = list.querySelector(
+  const svgCategory = await getCategoryItem("image/svg+xml");
+  Assert.ok(svgCategory);
+  const list = svgCategory.querySelector(".actionsMenu");
+  const internalItem = list.querySelector(
     `moz-option[action='${Ci.nsIHandlerInfo.handleInternally}']`
   );
-
-  await selectItemInPopup(handleInternallyItem);
-
+  Assert.ok(internalItem);
+  await selectItemInPopup(internalItem);
+  Assert.equal(list.value, internalItem.value);
   Assert.equal(
-    list.value,
-    handleInternallyItem.value,
-    "Should have selected 'handle internally' for pdf"
+    MIMEService.getFromTypeAndExtension("image/svg+xml", "svg").preferredAction,
+    Ci.nsIHandlerInfo.handleInternally
   );
 
-  let loadingTab = await BrowserTestUtils.openNewForegroundTab({
+  const publicList = await Downloads.getList(Downloads.PUBLIC);
+  registerCleanupFunction(() => publicList.removeFinished());
+  const finished = downloadHadFinished(publicList);
+  const opened = BrowserTestUtils.waitForNewTab(
     gBrowser,
-    opening: TEST_PATH + "empty_pdf_file.pdf",
+    url => url.startsWith("file:") && url.endsWith(".svg"),
+    true,
+    true
+  );
+  const loadingTab = await BrowserTestUtils.openNewForegroundTab({
+    gBrowser,
+    opening: TEST_PATH + "file_image_svgxml.svg",
     waitForLoad: false,
     waitForStateStop: true,
   });
-
-  await SpecialPowers.spawn(loadingTab.linkedBrowser, [], async () => {
-    await ContentTaskUtils.waitForCondition(
-      () => content.document.readyState == "complete"
+  const download = await finished;
+  Assert.ok(download.succeeded);
+  const viewedTab = await opened;
+  Assert.equal(
+    Services.io
+      .newURI(viewedTab.linkedBrowser.currentURI.spec)
+      .QueryInterface(Ci.nsIFileURL).file.path,
+    download.target.path
+  );
+  await SpecialPowers.spawn(viewedTab.linkedBrowser, [], () => {
+    Assert.equal(
+      content.document.documentElement.namespaceURI,
+      "http://www.w3.org/2000/svg"
     );
-    Assert.ok(
-      content.document.querySelector("div#viewer"),
-      "document content has viewer UI"
-    );
+    Assert.equal(content.document.documentElement.localName, "svg");
   });
-
+  BrowserTestUtils.removeTab(viewedTab);
   BrowserTestUtils.removeTab(loadingTab);
-
+  await removeTheFile(download);
   gBrowser.removeCurrentTab();
 });
 
@@ -188,7 +232,7 @@ add_task(async function saveToDiskPreferenceWorks() {
     ],
   });
 
-  let pdfCategory = await getPdfCategoryItem();
+  let pdfCategory = await getCategoryItem();
   let list = pdfCategory.querySelector(".actionsMenu");
 
   let saveToDiskItem = list.querySelector(
@@ -232,7 +276,7 @@ add_task(async function useSystemDefaultPreferenceWorks() {
     ],
   });
 
-  let pdfCategory = await getPdfCategoryItem();
+  let pdfCategory = await getCategoryItem();
   let list = pdfCategory.querySelector(".actionsMenu");
 
   let useSystemDefaultItem = list.querySelector(

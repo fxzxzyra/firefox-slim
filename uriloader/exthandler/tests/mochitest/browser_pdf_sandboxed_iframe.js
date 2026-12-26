@@ -17,8 +17,7 @@ const TEST_PATH = getRootDirectory(gTestPath).replace(
   "https://example.com"
 );
 
-const { saveToDisk, alwaysAsk, handleInternally, useSystemDefault } =
-  Ci.nsIHandlerInfo;
+const { saveToDisk, alwaysAsk, useSystemDefault } = Ci.nsIHandlerInfo;
 
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
@@ -27,6 +26,14 @@ add_setup(async function () {
       ["browser.download.useDownloadDir", false],
     ],
   });
+
+  const originalInfo = MIMEService.getFromTypeAndExtension(
+    "application/pdf",
+    "pdf"
+  );
+  const existed = HandlerService.exists(originalInfo);
+  const originalAction = originalInfo.preferredAction;
+  const originalAsk = originalInfo.alwaysAskBeforeHandling;
 
   registerCleanupFunction(async () => {
     let publicList = await Downloads.getList(Downloads.PUBLIC);
@@ -45,7 +52,8 @@ add_setup(async function () {
       "application/pdf",
       "pdf"
     );
-    let existed = HandlerService.exists(mimeInfo);
+    mimeInfo.preferredAction = originalAction;
+    mimeInfo.alwaysAskBeforeHandling = originalAsk;
     if (existed) {
       HandlerService.store(mimeInfo);
     } else {
@@ -136,11 +144,6 @@ async function onBlockedBySandbox(test, file) {
   });
 }
 
-function autopass(test) {
-  ok(true);
-  test();
-}
-
 const tests = [
   {
     preferredAction: alwaysAsk,
@@ -154,16 +157,6 @@ const tests = [
     runTest: onFilePickerShown,
     header: "preferredAction = saveToDisk",
     file: "file_pdf.pdf",
-    sandbox: "allow-downloads",
-  },
-  {
-    // The preferredAction handleInternally is only noticed when we're getting
-    // an externally handled PDF that we forcefully handle internally.
-    preferredAction: handleInternally,
-    runTest: onBlockedBySandbox,
-    header: "preferredAction = handleInternally",
-    prefs: ["browser.download.open_pdf_attachments_inline", true],
-    file: "file_pdf_content_disposition.pdf",
     sandbox: "allow-downloads",
   },
   {
@@ -186,15 +179,6 @@ const tests = [
     file: "file_pdf.pdf",
   },
   {
-    // The preferredAction handleInternally is only noticed when we're getting
-    // an externally handled PDF that we forcefully handle internally.
-    preferredAction: handleInternally,
-    runTest: onBlockedBySandbox,
-    header: "preferredAction = handleInternally",
-    prefs: ["browser.download.open_pdf_attachments_inline", true],
-    file: "file_pdf_content_disposition.pdf",
-  },
-  {
     preferredAction: useSystemDefault,
     runTest: onBlockedBySandbox,
     header: "preferredAction = useSystemDefault",
@@ -210,14 +194,7 @@ const tests = [
 add_task(async function test_pdf_save_as_link() {
   let mimeInfo;
 
-  for (let {
-    preferredAction,
-    runTest,
-    header,
-    prefs,
-    file,
-    sandbox,
-  } of tests) {
+  for (let { preferredAction, runTest, header, file, sandbox } of tests) {
     mimeInfo = MIMEService.getFromTypeAndExtension("application/pdf", "pdf");
     mimeInfo.alwaysAskBeforeHandling = preferredAction === alwaysAsk;
     mimeInfo.preferredAction = preferredAction;
@@ -225,22 +202,12 @@ add_task(async function test_pdf_save_as_link() {
 
     info(`Running test: ${header}, ${sandbox ? sandbox : "no sandbox"}`);
 
-    if (prefs) {
-      await SpecialPowers.pushPrefEnv({
-        set: [prefs],
-      });
-    }
-
     await runTest(() => {
       gBrowser.selectedTab = BrowserTestUtils.addTab(
         gBrowser,
         `data:text/html,<!doctype html><iframe sandbox="${sandbox ?? ""}" src=${TEST_PATH}${file}></iframe>`
       );
     }, file);
-
-    if (prefs) {
-      await SpecialPowers.popPrefEnv();
-    }
 
     BrowserTestUtils.removeTab(gBrowser.selectedTab);
   }

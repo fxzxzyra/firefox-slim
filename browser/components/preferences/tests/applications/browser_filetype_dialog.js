@@ -13,7 +13,7 @@ let gHandlerService = Cc["@mozilla.org/uriloader/handler-service;1"].getService(
 let gOldMailHandlers = [];
 let gDummyHandlers = [];
 let gOriginalPreferredMailHandler;
-let gOriginalPreferredPDFHandler;
+let gOriginalPDFState;
 
 /**
  * @type {Promise<void>}
@@ -49,18 +49,27 @@ registerCleanupFunction(function () {
   mailHandlerInfo.preferredApplicationHandler = gOriginalPreferredMailHandler;
   gHandlerService.store(mailHandlerInfo);
 
-  let pdfHandlerInfo =
-    HandlerServiceTestUtils.getHandlerInfo("application/pdf");
-  pdfHandlerInfo.preferredAction = Ci.nsIHandlerInfo.handleInternally;
-  pdfHandlerInfo.preferredApplicationHandler = gOriginalPreferredPDFHandler;
-  let handlers = pdfHandlerInfo.possibleApplicationHandlers;
-  for (let i = handlers.Count() - 1; i >= 0; i--) {
-    let app = handlers.queryElementAt(i, Ci.nsIHandlerApp);
-    if (app.name == "Foopydoopydoo") {
-      handlers.removeElementAt(i);
+  if (gOriginalPDFState) {
+    let pdfHandlerInfo =
+      HandlerServiceTestUtils.getHandlerInfo("application/pdf");
+    pdfHandlerInfo.preferredAction = gOriginalPDFState.preferredAction;
+    pdfHandlerInfo.alwaysAskBeforeHandling =
+      gOriginalPDFState.alwaysAskBeforeHandling;
+    pdfHandlerInfo.preferredApplicationHandler =
+      gOriginalPDFState.preferredApplicationHandler;
+    let handlers = pdfHandlerInfo.possibleApplicationHandlers;
+    for (let i = handlers.Count() - 1; i >= 0; i--) {
+      let app = handlers.queryElementAt(i, Ci.nsIHandlerApp);
+      if (app.name == "Foopydoopydoo") {
+        handlers.removeElementAt(i);
+      }
+    }
+    if (gOriginalPDFState.existed) {
+      gHandlerService.store(pdfHandlerInfo);
+    } else {
+      gHandlerService.remove(pdfHandlerInfo);
     }
   }
-  gHandlerService.store(pdfHandlerInfo);
 
   gBrowser.removeCurrentTab();
 });
@@ -113,14 +122,19 @@ add_setup(async function () {
   let pdfHandlerInfo =
     HandlerServiceTestUtils.getHandlerInfo("application/pdf");
   // PDF doesn't have built-in web handlers, so no need to scrub.
-  gOriginalPreferredPDFHandler = pdfHandlerInfo.preferredApplicationHandler;
+  gOriginalPDFState = {
+    existed: gHandlerService.exists(pdfHandlerInfo),
+    preferredAction: pdfHandlerInfo.preferredAction,
+    alwaysAskBeforeHandling: pdfHandlerInfo.alwaysAskBeforeHandling,
+    preferredApplicationHandler: pdfHandlerInfo.preferredApplicationHandler,
+  };
   let handlers = pdfHandlerInfo.possibleApplicationHandlers;
   let appHandler = Cc[
     "@mozilla.org/uriloader/local-handler-app;1"
   ].createInstance(Ci.nsILocalHandlerApp);
   appHandler.name = "Foopydoopydoo";
   appHandler.executable = Services.dirsvc.get("ProfD", Ci.nsIFile);
-  appHandler.executable.append("dummy.exe");
+  appHandler.executable.append("dummy-handler");
   // Prefs are picky and want this to exist and be executable (bug 1626009):
   if (!appHandler.executable.exists()) {
     appHandler.executable.create(Ci.nsIFile.NORMAL_FILE_TYPE, 0o777);
@@ -163,30 +177,7 @@ add_task(async function dialogShowsCorrectContent() {
 
   let dialogWin = await promiseDialogLoaded;
 
-  // Then verify that the description is correct.
-  let desc = dialogWin.document.getElementById("appDescription");
-  let descL10n = dialogWin.document.l10n.getAttributes(desc);
-  is(descL10n.id, "app-manager-handle-file", "Should have right string");
-  if (AppConstants.platform === "win") {
-    // On Windows, reading iconURLForSystemDefault while building the actions
-    // menu causes nsMIMEInfoWin::UpdateDefaultInfoIfStale to clobber the
-    // description override applied in nsExternalHelperAppService::
-    // GetMIMEInfoFromOS with the OS registry value (e.g. "Microsoft Edge PDF
-    // Document"), so only assert that we got a non-empty description.
-    Assert.ok(
-      typeof descL10n.args.type === "string" && descL10n.args.type.length,
-      `Should have a non-empty PDF description (got "${descL10n.args.type}").`
-    );
-  } else {
-    let stringBundle = Services.strings.createBundle(
-      "chrome://mozapps/locale/downloads/unknownContentType.properties"
-    );
-    is(
-      descL10n.args.type,
-      stringBundle.GetStringFromName("pdfExtHandlerDescription"),
-      "Should have PDF string bits."
-    );
-  }
+  Assert.equal(dialogWin.arguments[0].type, "application/pdf");
 
   // And that there's one item in the list, with the correct name:
   let appList = dialogWin.document.getElementById("appList");

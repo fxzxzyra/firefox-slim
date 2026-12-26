@@ -105,33 +105,27 @@ add_task(async function test_viewable_internally() {
   // SVG shouldn't be cleared as it's still enabled
   checkAll(SVG_MIME, "svg", true);
 
+  Assert.ok(!shouldView(PDF_MIME), "PDF has no internal viewer");
   Assert.ok(
-    shouldView(PDF_MIME),
-    "application/pdf should be unaffected by pref"
+    !shouldView(OCTET_MIME, "pdf"),
+    "PDF cannot select an internal viewer by extension"
   );
   Assert.ok(
-    shouldView(OCTET_MIME, "pdf"),
-    ".pdf should be accepted by extension"
-  );
-  Assert.ok(
-    shouldView(OCTET_MIME, "PDF"),
-    ".pdf should be detected case-insensitively"
+    !shouldView(OCTET_MIME, "PDF"),
+    "Uppercase PDF cannot select an internal viewer"
   );
   Assert.ok(!shouldView(OCTET_MIME, "exe"), ".exe shouldn't be accepted");
 
   Assert.ok(!shouldView(AVIF_MIME), "image/avif should be disabled by pref");
 
   // Enable, check that everything is enabled again
-  Services.prefs.setCharPref(PREF_ENABLED_TYPES, "xml,svg,avif");
+  Services.prefs.setCharPref(PREF_ENABLED_TYPES, "pdf,xml,svg,avif");
 
   checkAll(XML_MIME, "xml", true);
   checkAll(SVG_MIME, "svg", true);
   checkPreferInternal(AVIF_MIME, "avif", true);
 
-  Assert.ok(
-    shouldView(PDF_MIME),
-    "application/pdf should be unaffected by pref"
-  );
+  Assert.ok(!shouldView(PDF_MIME), "PDF has no internal viewer");
   Assert.ok(shouldView(XML_MIME), "text/xml should be enabled by pref");
   Assert.ok(
     shouldView("application/xml"),

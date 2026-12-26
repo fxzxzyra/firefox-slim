@@ -12,4 +12,7 @@ tags = "os_integration"
 
 ["browser_open_download_preferences.js"]
 support-files = [
-  "head.js","../empty_pdf_file.pdf"]
+  "../empty_pdf_file.pdf",
+  "../../../../../uriloader/exthandler/tests/mochitest/file_image_svgxml.svg",
+  "../../../../../uriloader/exthandler/tests/mochitest/file_image_svgxml.svg^headers^",
+]

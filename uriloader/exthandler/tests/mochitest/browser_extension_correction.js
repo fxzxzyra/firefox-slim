@@ -38,31 +38,12 @@ async function testLinkWithoutExtension(type, shouldHaveExtension) {
     });
   };
 
-  await checkDownloadWithExtensionState(task, {
-    type,
-    shouldHaveExtension,
-    alwaysViewPDFInline: false,
-  });
-
-  if (type == "application/pdf") {
-    // For PDF, try again with the always open inline preference set
-    await SpecialPowers.pushPrefEnv({
-      set: [["browser.download.open_pdf_attachments_inline", true]],
-    });
-
-    await checkDownloadWithExtensionState(task, {
-      type,
-      shouldHaveExtension,
-      alwaysViewPDFInline: true,
-    });
-
-    await SpecialPowers.popPrefEnv();
-  }
+  await checkDownloadWithExtensionState(task, { type, shouldHaveExtension });
 }
 
 async function checkDownloadWithExtensionState(
   task,
-  { type, shouldHaveExtension, expectedName = null, alwaysViewPDFInline }
+  { type, shouldHaveExtension, expectedName = null }
 ) {
   const shouldExpectDialog = Services.prefs.getBoolPref(
     "browser.download.always_ask_before_handling_new_types",
@@ -81,17 +62,7 @@ async function checkDownloadWithExtensionState(
     ? promiseDownloadFinished(publicList)
     : null;
 
-  // PDF should load using the internal viewer without downloading it.
-  let waitForLoad;
-  if (
-    (!shouldExpectDialog || alwaysViewPDFInline) &&
-    type == "application/pdf"
-  ) {
-    waitForLoad = BrowserTestUtils.waitForNewTab(gBrowser);
-  }
-
   await task();
-  await waitForLoad;
 
   let win;
   if (shouldExpectDialog) {
@@ -124,44 +95,24 @@ async function checkDownloadWithExtensionState(
     dialog.acceptDialog();
   }
 
-  if (!shouldExpectDialog && type == "application/pdf") {
-    if (alwaysViewPDFInline) {
-      is(
-        gURLBar.inputField.value,
-        "data:application/pdf,hello",
-        "url is correct for " + type
-      );
-    } else {
-      ok(
-        gURLBar.inputField.value.startsWith("file://") &&
-          gURLBar.inputField.value.endsWith("somefile.pdf"),
-        "url is correct for " + type
-      );
-    }
-
-    BrowserTestUtils.removeTab(gBrowser.selectedTab);
-  }
-
-  if (shouldExpectDialog || !alwaysViewPDFInline || type != "application/pdf") {
-    // Wait for the download if it exists (may produce null).
-    let download = await downloadFinishedPromise;
-    if (download) {
-      // Check the download's extension is correct.
-      is(
-        PathUtils.filename(download.target.path),
-        expectedName,
-        `Downloaded file should match ${expectedName}`
-      );
-      gPathsToRemove.push(download.target.path);
-      let pathToRemove = download.target.path;
-      // Avoid one file interfering with subsequent files.
-      await publicList.removeFinished();
-      await IOUtils.remove(pathToRemove);
-    } else if (win) {
-      // We just cancel out for files that would end up without a path, as we'd
-      // prompt for a filename.
-      win.close();
-    }
+  // Wait for the download if it exists (may produce null).
+  let download = await downloadFinishedPromise;
+  if (download) {
+    // Check the download's extension is correct.
+    is(
+      PathUtils.filename(download.target.path),
+      expectedName,
+      `Downloaded file should match ${expectedName}`
+    );
+    gPathsToRemove.push(download.target.path);
+    let pathToRemove = download.target.path;
+    // Avoid one file interfering with subsequent files.
+    await publicList.removeFinished();
+    await IOUtils.remove(pathToRemove);
+  } else if (win) {
+    // We just cancel out for files that would end up without a path, as we'd
+    // prompt for a filename.
+    win.close();
   }
 
   return closedPromise;

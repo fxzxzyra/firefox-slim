@@ -13,7 +13,7 @@ const TEST_PATH = getRootDirectory(gTestPath).replace(
   "https://example.com"
 );
 
-const PDF_URL = TEST_PATH + "file_pdf_application_pdf.pdf";
+const SVG_URL = TEST_PATH + "file_image_svgxml.svg";
 
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
@@ -23,8 +23,10 @@ add_setup(async function () {
     ],
   });
 
-  let mimeInfo = MIMEService.getFromTypeAndExtension("application/pdf", "pdf");
+  let mimeInfo = MIMEService.getFromTypeAndExtension("image/svg+xml", "svg");
   let existed = HandlerService.exists(mimeInfo);
+  let originalAction = mimeInfo.preferredAction;
+  let originalAsk = mimeInfo.alwaysAskBeforeHandling;
 
   mimeInfo.preferredAction = Ci.nsIHandlerInfo.handleInternally;
   mimeInfo.alwaysAskBeforeHandling = false;
@@ -32,9 +34,11 @@ add_setup(async function () {
 
   registerCleanupFunction(async () => {
     let restoreInfo = MIMEService.getFromTypeAndExtension(
-      "application/pdf",
-      "pdf"
+      "image/svg+xml",
+      "svg"
     );
+    restoreInfo.preferredAction = originalAction;
+    restoreInfo.alwaysAskBeforeHandling = originalAsk;
     if (existed) {
       HandlerService.store(restoreInfo);
     } else {
@@ -48,9 +52,6 @@ async function cleanupDownload(download) {
     return;
   }
   try {
-    if (Services.appinfo.OS === "WINNT") {
-      await IOUtils.setPermissions(download.target.path, 0o600);
-    }
     await IOUtils.remove(download.target.path);
   } catch (ex) {
     info("The file " + download.target.path + " is not removed, " + ex);
@@ -59,11 +60,11 @@ async function cleanupDownload(download) {
 
 /**
  * With browser.download.force_save_internally_handled_attachments enabled,
- * a PDF served with Content-Disposition: attachment should be saved to disk
- * without being opened in pdf.js, even when the preferred action for PDFs
+ * an SVG served with Content-Disposition: attachment should be saved to disk
+ * without being opened internally, even when the preferred action for SVG
  * is handleInternally.
  */
-add_task(async function test_force_save_pdf_attachment() {
+add_task(async function test_force_save_svg_attachment() {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.download.force_save_internally_handled_attachments", true]],
   });
@@ -74,12 +75,12 @@ add_task(async function test_force_save_pdf_attachment() {
   await BrowserTestUtils.withNewTab(
     { gBrowser, url: "about:blank" },
     async browser => {
-      BrowserTestUtils.startLoadingURIString(browser, PDF_URL);
+      BrowserTestUtils.startLoadingURIString(browser, SVG_URL);
       let download = await downloadFinishedPromise;
 
       Assert.ok(
         await IOUtils.exists(download.target.path),
-        "The PDF should have been downloaded to disk."
+        "The SVG should have been downloaded to disk."
       );
       Assert.ok(
         !download.handleInternally,
