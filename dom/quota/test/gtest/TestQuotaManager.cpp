@@ -3897,6 +3897,12 @@ TEST_P(TestQuotaManagerAndClearStorageWithBoolPair,
       cachedOrigins.cbegin(), cachedOrigins.cend(), matchesUserContextId);
   ASSERT_FALSE(anyCachedOriginsMatch);
 
+  if (!keepTemporaryStorageInitialized) {
+    ASSERT_NO_FATAL_FAILURE(AssertTemporaryStorageNotInitialized());
+    ASSERT_TRUE(cachedOrigins.IsEmpty());
+    ASSERT_NO_FATAL_FAILURE(InitializeTemporaryStorage());
+  }
+
   for (const auto& metadata : {
            GetOriginMetadata(""_ns, "mozilla.org"_ns,
                              "http://www.mozilla.org"_ns),
@@ -3906,8 +3912,18 @@ TEST_P(TestQuotaManagerAndClearStorageWithBoolPair,
                              "http://www.mozilla.com"_ns),
        }) {
     ASSERT_TRUE(origins.Contains(metadata.mOrigin));
-    ASSERT_TRUE(cachedOrigins.Contains(metadata.mOrigin));
+    if (keepTemporaryStorageInitialized) {
+      ASSERT_TRUE(cachedOrigins.Contains(metadata.mOrigin));
+    } else {
+      ASSERT_NO_FATAL_FAILURE(InitializeTemporaryOrigin(
+          metadata, /* aCreateIfNonExistent */ false));
+      ASSERT_TRUE(ListCachedOrigins().Contains(metadata.mOrigin));
+    }
   }
+
+  const auto reloadedOrigins = ListCachedOrigins();
+  ASSERT_FALSE(std::any_of(reloadedOrigins.cbegin(), reloadedOrigins.cend(),
+                           matchesUserContextId));
 }
 
 TEST_F(TestQuotaManagerAndClearStorage,
