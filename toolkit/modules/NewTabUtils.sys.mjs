@@ -829,7 +829,7 @@ var ActivityStreamLinks = {
   },
 
   /**
-   * Get the top sites to show on Activity Stream
+   * Get frequent sites from local browsing history.
    *
    * @return {Promise} Returns a promise with the array of links as the payload
    */

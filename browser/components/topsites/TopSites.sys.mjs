@@ -184,7 +184,7 @@ class _TopSites {
           delete this._currentSearchHostname;
           this._currentSearchHostname = getShortHostnameForCurrentSearch();
         }
-        this.refresh({ broadcast: true });
+        this.refresh();
         break;
       case "newtab-linkBlocked":
         this.frecentCache.expire();
@@ -605,7 +605,7 @@ class _TopSites {
   }
 
   /**
-   * Refresh the top sites data for content.
+   * Refresh the cached list of local Top Sites.
    *
    * @param {object} options
    * @param {bool} options.isStartup Being called during initial site loading.
