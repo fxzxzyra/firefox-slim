@@ -6,9 +6,7 @@
 @template
 @imports("textwrap")
 @imports(_from="mozbuild.configure", _import="SandboxDependsFunction")
-def compiler_class(compiler, host_or_target):
-    is_target = host_or_target is target
-
+def compiler_class(compiler):
     class Compiler(SandboxDependsFunction):
         def _try_compile_or_link(
             self,
@@ -158,7 +156,6 @@ def compiler_class(compiler, host_or_target):
             @depends(
                 self,
                 dependable(flags),
-                extra_toolchain_flags,
                 dependable(header),
                 onerror,
                 configure_cache,
@@ -168,14 +165,11 @@ def compiler_class(compiler, host_or_target):
             def func(
                 compiler,
                 flags,
-                extra_flags,
                 header,
                 onerror,
                 configure_cache,
             ):
                 flags = list(flags or [])
-                if is_target:
-                    flags += extra_flags
                 header = header or ""
                 if isinstance(header, (list, tuple)):
                     header = "\n".join(header)

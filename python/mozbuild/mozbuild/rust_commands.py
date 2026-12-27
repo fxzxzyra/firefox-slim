@@ -110,13 +110,11 @@ CARGO_CONFIG_KEYS = {
     "MOZ_RUSTFLAGS_DEFAULT_LINKER_LIBRARIES": _as_list,
     "MOZ_RUSTFLAGS_TARGET_COMMON": _as_list,
     "MOZ_RUSTFLAGS_TARGET_LTOABLE": _as_list,
-    "MOZ_RUST_COREAUDIO_SDK_PATH": _as_str,
     "MOZ_RUST_DEFAULT_FLAGS": _as_list,
     "MOZ_RUST_LIBRARY_RUSTCFLAGS": _as_list,
     "MOZ_RUST_SANITIZER_OPTION_VARS": _as_list,
     "MOZ_TSAN": _bool,
     "MOZ_UBSAN": _bool,
-    "OS_ARCH": _as_str,
     "PKG_CONFIG": _as_str,
     "PKG_CONFIG_LIBDIR": _as_str,
     "PKG_CONFIG_PATH": _as_str,
@@ -495,17 +493,12 @@ def compose_env(
     substs = _cargo_config(substs)
     env = dict(environ)
 
-    library_search_path = {
-        "Linux": ("LD_LIBRARY_PATH", ":"),
-        "WINNT": ("PATH", ";"),
-    }.get(substs.get("OS_ARCH"))
-    if cmd.kind == "test" and library_search_path:
+    if cmd.kind == "test":
         # Find native libraries without depending on Cargo's output layout.
-        var, separator = library_search_path
         libpath = f"{topobjdir}/dist/bin"
-        if existing := env.get(var):
-            libpath += f"{separator}{existing}"
-        env[var] = libpath
+        if existing := env.get("LD_LIBRARY_PATH"):
+            libpath += f":{existing}"
+        env["LD_LIBRARY_PATH"] = libpath
 
     # Set both host and target tool variables for every edge. Only Cargo's
     # --target argument is edge specific.
@@ -580,9 +573,6 @@ def compose_env(
     )
     env["CARGO_PROFILE_DEV_OPT_LEVEL"] = substs.get("CARGO_PROFILE_DEV_OPT_LEVEL")
     env["BINDGEN_EXTRA_CLANG_ARGS"] = " ".join(substs.get("BINDGEN_EXTRA_CLANG_ARGS"))
-
-    if coreaudio_sdk := substs.get("MOZ_RUST_COREAUDIO_SDK_PATH"):
-        env["COREAUDIO_SDK_PATH"] = coreaudio_sdk
 
     # Use the same prefix as set through modules/zlib/src/mozzconf.h for
     # libz-rs-sys, since we still use the headers from there.

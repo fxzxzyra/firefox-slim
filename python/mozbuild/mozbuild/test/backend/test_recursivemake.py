@@ -352,9 +352,7 @@ class TestRecursiveMakeBackend(BackendTester):
         lines = [l.strip() for l in open(backend_path).readlines()[2:]]
 
         expected = {
-            "RCFILE": ["RCFILE := $(srcdir)/foo.rc"],
-            "RCINCLUDE": ["RCINCLUDE := $(srcdir)/bar.rc"],
-            "WIN32_EXE_LDFLAGS": ["WIN32_EXE_LDFLAGS += -subsystem:console"],
+            "EXTRA_DSO_LDOPTS": ["EXTRA_DSO_LDOPTS += -Wl,--as-needed"],
         }
 
         for var, val in expected.items():
@@ -371,7 +369,6 @@ class TestRecursiveMakeBackend(BackendTester):
 
         expected = {
             "ASFILES": ["ASFILES += $(srcdir)/bar.s", "ASFILES += $(srcdir)/foo.asm"],
-            "CMMSRCS": ["CMMSRCS += $(srcdir)/fuga.mm", "CMMSRCS += $(srcdir)/hoge.mm"],
             "CSRCS": ["CSRCS += $(srcdir)/baz.c", "CSRCS += $(srcdir)/qux.c"],
             "HOST_CPPSRCS": [
                 "HOST_CPPSRCS += $(srcdir)/bar.cpp",
@@ -2225,24 +2222,6 @@ class TestRecursiveMakeBackend(BackendTester):
                     if line.startswith(prefix)
                 ][0]
                 self.assertEqual(shared_lib, expected_shared_lib)
-
-    def test_shared_lib_import_lib_paths(self):
-        """On Windows, import libraries are installed to dist/lib, mirroring
-        DIST_SUBDIR so that same-named libraries don't collide."""
-        env = self._get_environment(
-            "shared-lib-paths-windows", srcdir_name="shared-lib-paths"
-        )
-        env = self._consume("shared-lib-paths", RecursiveMakeBackend, env=env)
-
-        def backend_mk(subdir):
-            with open(os.path.join(env.topobjdir, subdir, "backend.mk")) as fh:
-                return fh.read()
-
-        self.assertIn(
-            "IMPORT_LIB_DEST = $(DIST)/lib$(DIST_SUBDIR:%=/%)\n",
-            backend_mk("dist-subdir"),
-        )
-        self.assertNotIn("IMPORT_LIB_DEST", backend_mk("not-installed"))
 
     def test_licenses_json(self):
         """LICENSES declarations are aggregated into licenses.json."""

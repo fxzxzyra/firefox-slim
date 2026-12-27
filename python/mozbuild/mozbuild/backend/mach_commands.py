@@ -23,7 +23,7 @@ from mozbuild.util import cpu_count
     virtualenv_name="ide",
 )
 @CommandArgument(
-    "ide", choices=["eclipse", "sublime", "visualstudio", "vscode", "vscodium", "zed"]
+    "ide", choices=["eclipse", "sublime", "vscode", "vscodium", "zed"]
 )
 @CommandArgument(
     "--no-interactive",
@@ -85,8 +85,6 @@ def run(command_context, ide, no_interactive, args):
     backend = None
     if ide == "eclipse":
         backend = "CppEclipse"
-    elif ide == "visualstudio":
-        backend = "VisualStudio"
     elif ide in clangd_ides:
         if not command_context.config_environment.is_artifact_build:
             backend = "Clangd"
@@ -106,9 +104,6 @@ def run(command_context, ide, no_interactive, args):
         subprocess.check_call(["eclipse", "-data", eclipse_workspace_dir])
     elif ide == "sublime":
         return setup_sublime(command_context, interactive)
-    elif ide == "visualstudio":
-        visual_studio_workspace_dir = get_visualstudio_workspace_path(command_context)
-        subprocess.call(["explorer.exe", visual_studio_workspace_dir])
     elif ide in {"vscode", "vscodium"}:
         return setup_vscode_or_vscodium(ide, command_context, interactive)
     elif ide == "zed":
@@ -120,12 +115,6 @@ def get_eclipse_workspace_path(command_context):
 
     return CppEclipseBackend.get_workspace_path(
         command_context.topsrcdir, command_context.topobjdir
-    )
-
-
-def get_visualstudio_workspace_path(command_context):
-    return os.path.normpath(
-        os.path.join(command_context.topobjdir, "msvc", "mozilla.sln")
     )
 
 

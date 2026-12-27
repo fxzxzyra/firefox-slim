@@ -64,21 +64,11 @@ install:: js-config
 	cp $^ js$(MOZJS_MAJOR_VERSION)-config
 	$(SYSINSTALL) js$(MOZJS_MAJOR_VERSION)-config $(DESTDIR)$(bindir)
 
-# Use install_name_tool to set the install_name properly for standalone
-# installed libraries on macOS
-install:: $(REAL_LIBRARY) $(SHARED_LIBRARY) $(IMPORT_LIBRARY)
+install:: $(REAL_LIBRARY) $(SHARED_LIBRARY)
 ifneq (,$(REAL_LIBRARY))
 	$(SYSINSTALL) $(REAL_LIBRARY) $(DESTDIR)$(libdir)
 	mv -f $(DESTDIR)$(libdir)/$(REAL_LIBRARY) $(subst $(STATIC_LIBRARY_NAME),$(LIBRARY_NAME),$(DESTDIR)$(libdir)/$(REAL_LIBRARY))
 endif
 ifneq (,$(SHARED_LIBRARY))
 	$(SYSINSTALL) $(SHARED_LIBRARY) $(DESTDIR)$(libdir)
-ifeq ($(OS_ARCH),Darwin)
-	$(INSTALL_NAME_TOOL) -id $(abspath $(libdir)/$(notdir $(SHARED_LIBRARY))) $(DESTDIR)$(libdir)/$(notdir $(SHARED_LIBRARY))
-endif
-endif
-ifneq (,$(IMPORT_LIBRARY))
-ifneq ($(IMPORT_LIBRARY),$(SHARED_LIBRARY))
-	$(SYSINSTALL) $(IMPORT_LIBRARY) $(DESTDIR)$(libdir)
-endif
 endif

@@ -18,7 +18,6 @@ check_and_add_flag("-fno-aligned-new", compiler=cxx_compiler)
 # ==============================================================
 @depends(
     cxx_compiler,
-    extra_toolchain_flags,
     linker_ldflags,
     llvm_objdump,
     when=target_has_linux_kernel,
@@ -29,7 +28,6 @@ check_and_add_flag("-fno-aligned-new", compiler=cxx_compiler)
 @imports(_from="mozshellutil", _import="split", _as="shell_split")
 def link_libstdcxx_statically(
     cxx_compiler,
-    extra_toolchain_flags,
     linker_ldflags,
     llvm_objdump,
 ):
@@ -58,7 +56,7 @@ def link_libstdcxx_statically(
                     #include <iostream>
                     int main() { std::cout << 1;}
                 """,
-                ["-o", bin_path] + extra_toolchain_flags,
+                ["-o", bin_path],
                 wrapper=cxx_compiler.wrapper,
                 onerror=lambda: None,
             )
@@ -100,27 +98,19 @@ with only_when(building_with_gnu_compatible_cc):
     add_flag("-fno-math-errno")
     add_flag("-fno-exceptions", compiler=cxx_compiler)
 
-add_flag("-D_HAS_EXCEPTIONS=0", when=target_is_windows)
-
-# Make sure that path separators are consistent in cross builds.
-check_and_add_flag("-ffile-reproducible", when=target_is_windows)
-
 # Use absolute paths for diagnostics if supported.
 check_and_add_flag("-fdiagnostics-absolute-paths")
 
 
 @depends(
     c_compiler,
-    extra_toolchain_flags,
     linker_ldflags,
     llvm_objdump,
     when=building_with_gnu_compatible_cc & gcc_use_gnu_ld & enable_icf,
 )
 @checking("whether the linker supports Identical Code Folding")
 @imports("os")
-def linker_supports_icf(
-    c_compiler, extra_toolchain_flags, linker_ldflags, llvm_objdump
-):
+def linker_supports_icf(c_compiler, linker_ldflags, llvm_objdump):
     with create_temporary_file(suffix=".out") as bin_path:
         if (
             try_invoke_compiler(
@@ -132,8 +122,7 @@ def linker_supports_icf(
                                  int bar() {return 42;}
                                  int main() {return 0;}
                                  """,
-                ["-o", bin_path, "-Wl,--icf=safe", "-ffunction-sections"]
-                + extra_toolchain_flags,
+                ["-o", bin_path, "-Wl,--icf=safe", "-ffunction-sections"],
                 wrapper=c_compiler.wrapper,
                 onerror=lambda: None,
             )
@@ -166,24 +155,18 @@ option(
 @depends(
     "--enable-new-pass-manager",
     c_compiler,
-    host,
-    target,
-    "MOZ_PGO",
     enable_fuzzing,
     ubsan,
 )
-def pass_manager(enabled, compiler, host, target, pgo, enable_fuzzing, ubsan):
-    if compiler.type not in ("clang", "clang-cl"):
+def pass_manager(enabled, compiler, enable_fuzzing, ubsan):
+    if compiler.type != "clang":
         return None
 
     # As of clang 13, the default pass manager is the new one.
     if compiler.version >= "13.0.0":
         if enabled:
             return namespace(flags=None, enabled=True)
-        if compiler.type == "clang":
-            return namespace(flags=["-flegacy-pass-manager"], enabled=False)
-        if compiler.type == "clang-cl":
-            return namespace(flags=["-Xclang", "-flegacy-pass-manager"], enabled=False)
+        return namespace(flags=["-flegacy-pass-manager"], enabled=False)
 
     if not enabled:
         if compiler.version >= "15.0.0":
@@ -194,24 +177,6 @@ def pass_manager(enabled, compiler, host, target, pgo, enable_fuzzing, ubsan):
             die("--enable-new-pass-manager is only supported with clang >= 9")
         return None
 
-    if host.os == "OSX":
-        # Some native Mac builds hang with the new pass manager. Given the
-        # inability to test in CI, don't take the risk of further breakage.
-        if enabled.origin != "default":
-            die(
-                "--enable-new-pass-manager causes problems on mac hosts with clang < 13"
-            )
-        return None
-    if target.os == "OSX" and not pgo:
-        # Also disable when cross-compiling to Mac, because plain-ish opt
-        # builds hang. Variants like asan and ccov work fine, but it would be
-        # too tedious to test them all here. PGO is the only thing that matters
-        # enough to make an exception for.
-        if enabled.origin != "default":
-            die(
-                "--enable-new-pass-manager causes problems on mac builds with clang < 13"
-            )
-        return None
     if enable_fuzzing and compiler.version < "10.0.0":
         # Clang 9 does not seem to play well with libFuzzer
         if enabled.origin != "default":
@@ -227,12 +192,7 @@ def pass_manager(enabled, compiler, host, target, pgo, enable_fuzzing, ubsan):
                 "--enable-new-pass-manager causes problems with ubsan builds with clang 10.0.0"
             )
         return None
-    if compiler.type == "clang":
-        return namespace(flags=["-fexperimental-new-pass-manager"], enabled=True)
-    elif compiler.type == "clang-cl":
-        return namespace(
-            flags=["-Xclang", "-fexperimental-new-pass-manager"], enabled=True
-        )
+    return namespace(flags=["-fexperimental-new-pass-manager"], enabled=True)
 
 
 set_config("MOZ_PASS_MANAGER_FLAGS", pass_manager.flags)
@@ -248,24 +208,13 @@ with only_when("--trace-compiler"):
 
     @depends(c_compiler.type)
     def check_trace_compiler_validity(ct):
-        if ct not in ("clang", "clang-cl"):
+        if ct != "clang":
             die("--trace-compiler not supported for current target compiler")
 
     check_and_add_flag("-ftime-trace")
 
 # Debugging options
 ##
-
-
-@depends(moz_debug, asan, target, "--enable-jemalloc")
-def moz_no_debug_rtl(moz_debug, asan, target, enable_jemalloc):
-    if not moz_debug or asan:
-        return True
-    if enable_jemalloc and target.kernel == "WINNT":
-        return True
-
-
-set_config("MOZ_NO_DEBUG_RTL", moz_no_debug_rtl)
 
 
 @depends(
@@ -305,7 +254,7 @@ def file_prefix_map_flags(path_remapping, path_remappings, compiler):
         return []
 
     if (compiler.type == "gcc" and compiler.version < "8.1") or (
-        compiler.type in ("clang", "clang-cl") and compiler.version < "10.0.0"
+        compiler.type == "clang" and compiler.version < "10.0.0"
     ):
         die(
             f"Compiler of type {compiler.type} and version {compiler.version} "
@@ -314,14 +263,9 @@ def file_prefix_map_flags(path_remapping, path_remappings, compiler):
 
     flags = []
     for old, new in path_remappings:
-        # We would prefer to use just -ffile-prefix-map, but clang-cl doesn't
-        # seem to recognize it.
         for flag in ("-fdebug-prefix-map", "-fmacro-prefix-map"):
             flag = f"{flag}={old}={new}"
-            if compiler.type in ("gcc", "clang"):
-                flags.append(flag)
-            elif compiler.type == "clang-cl":
-                flags.extend(["-Xclang", flag])
+            flags.append(flag)
 
     return flags
 
@@ -351,100 +295,29 @@ check_and_add_linker_flag("-Wl,-z,relro", when=building_with_gnu_compatible_cc)
 check_and_add_linker_flag("-Wl,-z,now", when=building_with_gnu_compatible_cc)
 check_and_add_linker_flag("-Wl,-z,nocopyreloc", when=building_with_gnu_compatible_cc)
 
-check_and_add_linker_optimize_flag("-Wl,-dead_strip", when=target_is_darwin)
-
-check_and_add_asm_flag(
-    "-fPIC", when=building_with_gnu_compatible_cc & ~target_is_windows
-)
-check_and_add_flag("-fPIC", when=building_with_gnu_compatible_cc & ~target_is_windows)
-set_define("PIC", True, when=target_is_netbsd)
-
-add_asm_flag("-nologo", when=assembler_is_masm | assembler_is_armasm)
-add_asm_flag("-quiet", when=assembler_is_masm)
+check_and_add_asm_flag("-fPIC", when=building_with_gnu_compatible_cc)
+check_and_add_flag("-fPIC", when=building_with_gnu_compatible_cc)
 
 # DSO flags manipulations
-have_linker_support_ignore_unresolved = try_link(
-    flags=["-Wl,--ignore-unresolved-symbol,environ"],
-    check_msg="for --ignore-unresolved-symbol option to the linker",
-    when=building_with_gnu_compatible_cc
-    & gcc_use_gnu_ld
-    & depends(target)(lambda t: t.os in ("DragonFly", "FreeBSD", "NetBSD", "OpenBSD")),
-)
-
-
 @depends(
     dso_flags,
     gcc_use_gnu_ld,
-    target,
     asan | msan | any_ubsan | tsan | enable_fuzzing_interfaces,
-    have_linker_support_ignore_unresolved,
     when=building_with_gnu_compatible_cc,
 )
-@imports(_from="os", _import="environ")
-def add_gnu_specific_dso_flags(
-    dso_flags,
-    use_gnu_ld,
-    target,
-    use_sanitizer_runtime,
-    have_linker_support_ignore_unresolved,
-):
-    ldopts = []
-    if target.kernel != "Darwin":
-        ldopts.append("-shared")
-
-    if use_gnu_ld:
-        # Some tools like ASan use a runtime library that is only
-        # linked against executables, so we must allow undefined
-        # symbols for shared objects in some cases.
-        if not use_sanitizer_runtime:
-            if target.os != "WINNT":
-                # Don't allow undefined symbols in libraries
-                ldopts.append("-Wl,-z,defs")
-
-            # BSDs need `environ' exposed for posix_spawn (bug 753046)
-            if target.os in ("DragonFly", "FreeBSD", "NetBSD", "OpenBSD"):
-                if have_linker_support_ignore_unresolved:
-                    ldopts.append("-Wl,--ignore-unresolved-symbol,environ")
-                else:
-                    ldopts.append("-Wl,--warn-unresolved-symbols")
-
-                if librunpath := environ.get("LIBRUNPATH"):
-                    if target.os == "NetBSD":
-                        ldopts.insert(0, f"-Wl,-R{librunpath}")
-                    elif target.os == "OpenBSD":
-                        ldopts.insert(0, f"-R{librunpath}")
-
-    dso_flags.ldopts.extend(ldopts)
-
-
-@depends(dso_flags, target, when=~building_with_gnu_compatible_cc)
-def add_non_gnu_dso_flags(dso_flags, target):
-    ldopts = ["-SUBSYSTEM:WINDOWS,{}".format(win32_subsystem_version())]
-    if target.cpu == "x86":
-        ldopts.append("-MACHINE:X86")
-    if target.cpu == "x86_64":
-        ldopts.append("-MACHINE:X64")
-    if target.cpu == "aarch64":
-        ldopts.append("-MACHINE:ARM64")
-
+def add_gnu_specific_dso_flags(dso_flags, use_gnu_ld, use_sanitizer_runtime):
+    ldopts = ["-shared"]
+    # Some sanitizer runtimes only link against executables.
+    if use_gnu_ld and not use_sanitizer_runtime:
+        ldopts.append("-Wl,-z,defs")
     dso_flags.ldopts.extend(ldopts)
 
 
 @depends(target, build_environment)
-@imports(_from="os", _import="environ")
 def moz_fix_link_paths(target, build_env):
-    dist = build_env.dist
-    flags = [f"-Wl,-rpath-link,{dist}/bin"]
-    if target.kernel == "Darwin":
-        return []
-    if target.kernel == "WINNT":
-        return []
-    if target.kernel == "SunOS":
-        return [f"-L{dist}/bin"]
     if target.os == "WASI":
         return []
-
-    return flags
+    return [f"-Wl,-rpath-link,{build_env.dist}/bin"]
 
 
 set_config("MOZ_FIX_LINK_PATHS", moz_fix_link_paths)
@@ -465,11 +338,11 @@ check_and_add_linker_flag("-Wl,-Bsymbolic", when=check_Bsymbolic)
 
 
 # Check what kind of list files are supported by the linker
-@depends(c_compiler, link, linker_ldflags, extra_toolchain_flags)
+@depends(c_compiler, linker_ldflags)
 @checking("what kind of list files are supported by the linker")
 @imports("os")
 @imports(_from="__builtin__", _import="open")
-def expand_libs_list_style(c_compiler, link, linker_flags, extra_flags):
+def expand_libs_list_style(c_compiler, linker_flags):
     with create_temporary_file(suffix=".o") as objname, create_temporary_file(
         suffix=".list"
     ) as listname, create_temporary_file(suffix=".out") as outname:
@@ -494,20 +367,12 @@ def expand_libs_list_style(c_compiler, link, linker_flags, extra_flags):
         ):
             die("couldn't compile a simple C file")
 
-        ldflags = linker_flags + extra_flags
+        ldflags = linker_flags
 
-        if c_compiler.type == "clang-cl":
-            base_linker_cmd = [link] + ldflags + [f"-OUT:{outname}"]
-        else:
-            base_linker_cmd = [c_compiler.compiler] + cflags + ldflags + ["-o", outname]
+        base_linker_cmd = [c_compiler.compiler] + cflags + ldflags + ["-o", outname]
 
-        # -filelist is for the OS X linker.  We need to try -filelist
-        # first because clang understands @file, but may pass an
-        # oversized argument list to the linker depending on the
-        # contents of @file.
         options = [
             ("linkerlist", f"-Wl,@{listname}"),
-            ("filelist", f"-Wl,@{listname}"),
             ("list", f"@{listname}"),
         ]
         for kind, option in options:
@@ -524,72 +389,24 @@ set_config("EXPAND_LIBS_LIST_STYLE", expand_libs_list_style)
 # ---------------------------------
 @depends(building_with_gnu_compatible_cc, target)
 def moz_program_ldflags(building_with_gnu_compatible_cc, target):
-    if building_with_gnu_compatible_cc and target.kernel not in ("Darwin", "WASI"):
+    if building_with_gnu_compatible_cc and target.kernel != "WASI":
         return ["-pie"]
 
 
 set_config("MOZ_PROGRAM_LDFLAGS", moz_program_ldflags)
 
 
-@depends(host, when=depends(c_compiler)(lambda c: c.type == "clang-cl"))
-def moz_debug_ldflags(host):
-    flags = ["-DEBUG"]
-    if host.kernel != "WINNT":
-        # %_PDB% is a special signal to emit only the PDB basename. This
-        # avoids problems in Windows tools that don't like forward-slashes.
-        flags.append("-PDBALTPATH:%_PDB%")
-    return flags
-
-
-set_config("MOZ_DEBUG_LDFLAGS", moz_debug_ldflags)
-
-
-# Objective-C/ Objective-C++ flags.
-# ---------------------------------
-@depends(compilation_flags, toolkit)
-def add_cmflags(compilation_flags, toolkit):
-    cmflags = ["-x", "objective-c", "-fobjc-exceptions"]
-    cmmflags = ["-x", "objective-c++", "-fobjc-exceptions"]
-
-    compilation_flags.cmflags.extend(cmflags)
-    compilation_flags.cmmflags.extend(cmmflags)
-    if toolkit == "uikit":
-        uiflags = ["-fobjc-abi-version=2", "-fobjc-legacy-dispatch"]
-        compilation_flags.cmflags.extend(uiflags)
-        compilation_flags.cmmflags.extend(uiflags)
-
-
-set_config("OS_COMPILE_CMFLAGS", compilation_flags.cmflags)
-set_config("OS_COMPILE_CMMFLAGS", compilation_flags.cmmflags)
-
-
 # Final flags settings
 # ---------------------------------
-@depends(host_c_compiler)
-def host_optimize_flags(compiler):
-    if compiler.type == "clang-cl":
-        return ["-O2"]
-    else:
-        return ["-O3"]
 
 
-set_config("HOST_OPTIMIZE_FLAGS", host_optimize_flags)
+set_config("HOST_OPTIMIZE_FLAGS", ["-O3"])
 
 
-@depends("HOST_CPPFLAGS", host, host_c_compiler)
+@depends("HOST_CPPFLAGS")
 @imports(_from="mozshellutil", _import="split")
-def host_cppflags(base_cppflags, host, compiler):
-    flags = []
-    if host.kernel == "WINNT":
-        if compiler.type != "clang-cl":
-            flags += ["-mwindows"]
-        flags += ["-DXP_WIN", "-DWIN32", "-D_WIN32", "-D_CRT_SECURE_NO_WARNINGS"]
-        if host.cpu == "x86_64":
-            flags += ["-D_AMD64_"]
-    elif host.kernel == "Darwin":
-        flags += ["-DXP_UNIX", "-DXP_MACOSX"]
-    else:
-        flags += ["-DXP_UNIX"]
+def host_cppflags(base_cppflags):
+    flags = ["-DXP_UNIX"]
     if base_cppflags:
         flags += split(base_cppflags[0])
     return flags
@@ -613,18 +430,13 @@ def host_cxxflags(base_cxxflags, compilation_flags):
     return flags
 
 
-@depends("HOST_LDFLAGS", linker_flags, host_linker_ldflags, host, host_c_compiler)
+@depends("HOST_LDFLAGS", linker_flags, host_linker_ldflags)
 @imports(_from="mozshellutil", _import="split")
-def host_ldflags(env_ldflags, linker_flags, host_linker_ldflags, host, compiler):
+def host_ldflags(env_ldflags, linker_flags, host_linker_ldflags):
     flags = []
     if env_ldflags:
         flags += split(env_ldflags[0])
     flags += host_linker_ldflags
-    if host.kernel == "WINNT" and compiler.type == "clang-cl":
-        if host.cpu == "x86":
-            flags += ["-MACHINE:X86"]
-        elif host.cpu == "x86_64":
-            flags += ["-MACHINE:X64"]
     flags += linker_flags.host_ldflags
     return flags
 
@@ -667,7 +479,6 @@ def os_cxxflags(env_cxxflags, compilation_flags, all_arm_flags):
     asm_flags,
     all_arm_flags,
     defines_cpp_flags,
-    c_compiler,
     build_project,
 )
 @imports(_from="mozshellutil", _import="split")
@@ -676,37 +487,17 @@ def os_asflags(
     asm_flags,
     all_arm_flags,
     defines_cpp_flags,
-    c_compiler,
     build_project,
 ):
     flags = []
     if all_arm_flags:
         flags.extend(all_arm_flags)
     flags.extend(asm_flags.asflags)
-    if build_project != "js" and c_compiler.type != "clang-cl":
+    if build_project != "js":
         flags.extend(defines_cpp_flags)
     if env_asflags:
         flags.extend(split(env_asflags[0]))
     return flags
-
-
-# VS2012+ defaults to -arch:SSE2. We want to target nothing more recent, so set
-# that explicitly here unless another target arch has already been set.
-@template
-def add_sse2_flag_if_needed(flags):
-    @depends(
-        flags,
-        when=~building_with_gnu_compatible_cc
-        & depends(target.cpu)(lambda cpu: cpu == "x86"),
-    )
-    def add_sse2_flag(flags):
-        is_arch_flag = lambda flag: flag.lower().startswith(("-arch:", "/arch:"))
-        if not any(is_arch_flag(flag) for flag in flags):
-            flags.append("-arch:SSE2")
-
-
-add_sse2_flag_if_needed(os_cflags)
-add_sse2_flag_if_needed(os_cxxflags)
 
 
 @depends(compilation_flags, when=depends(target.os)(lambda os: os == "WASI"))

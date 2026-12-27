@@ -110,18 +110,3 @@ def GeckoSharedLibrary(name, output_category=None, **kwargs):
     kwargs.setdefault("linkage", None)
 
     GeckoBinary(**kwargs)
-
-
-@template
-def GeckoFramework(name, output_category=None, **kwargs):
-    """Template for OSX frameworks related to Gecko.
-
-    `name` identifies the library base name.
-    See the documentation for `GeckoBinary` for other possible arguments.
-    """
-    Framework(name, output_category)
-
-    kwargs.setdefault("mozglue", "library")
-    kwargs.setdefault("linkage", None)
-
-    GeckoBinary(**kwargs)

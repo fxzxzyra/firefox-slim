@@ -46,8 +46,7 @@ minidump-stackwalk.
 ## Using the MS Visual Studio debugger
 
 1. Set up the debugger to {doc}`use the Mozilla symbol
-   server </toolkit/crashreporter/crashreporter/Using_the_Mozilla_symbol_server>` and
-   {doc}`source server </taskcluster/using-the-mozilla-source-server>`.
+   server </toolkit/crashreporter/crashreporter/Using_the_Mozilla_symbol_server>`.
 2. Double-click on the minidump file to open it in the debugger.
 3. When it loads, click the green icon in the visual studio debugger
    toolbar that looks like a play button.

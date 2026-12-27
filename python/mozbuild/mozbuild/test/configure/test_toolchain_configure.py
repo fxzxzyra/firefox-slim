@@ -10,7 +10,7 @@ from io import StringIO
 from mozboot.util import MINIMUM_RUST_VERSION
 from mozpack import path as mozpath
 from mozunit import main
-from test_toolchain_helpers import CompilerResult, FakeCompiler, PrependFlags
+from test_toolchain_helpers import CompilerResult, FakeCompiler
 
 from common import BaseConfigureTest
 from mozbuild.configure.util import Version
@@ -117,19 +117,10 @@ GCC_PLATFORM_ARM = FakeCompiler(GCC_PLATFORM_LITTLE_ENDIAN) + {"__arm__": 1}
 
 GCC_PLATFORM_LINUX = {"__linux__": 1}
 
-GCC_PLATFORM_DARWIN = {"__APPLE__": 1}
-
-GCC_PLATFORM_WIN = {"_WIN32": 1, "WINNT": 1}
-
-GCC_PLATFORM_OPENBSD = {"__OpenBSD__": 1}
 
 GCC_PLATFORM_X86_LINUX = FakeCompiler(GCC_PLATFORM_X86, GCC_PLATFORM_LINUX)
 GCC_PLATFORM_X86_64_LINUX = FakeCompiler(GCC_PLATFORM_X86_64, GCC_PLATFORM_LINUX)
 GCC_PLATFORM_ARM_LINUX = FakeCompiler(GCC_PLATFORM_ARM, GCC_PLATFORM_LINUX)
-GCC_PLATFORM_X86_OSX = FakeCompiler(GCC_PLATFORM_X86, GCC_PLATFORM_DARWIN)
-GCC_PLATFORM_X86_64_OSX = FakeCompiler(GCC_PLATFORM_X86_64, GCC_PLATFORM_DARWIN)
-GCC_PLATFORM_X86_WIN = FakeCompiler(GCC_PLATFORM_X86, GCC_PLATFORM_WIN)
-GCC_PLATFORM_X86_64_WIN = FakeCompiler(GCC_PLATFORM_X86_64, GCC_PLATFORM_WIN)
 
 
 @cache
@@ -159,35 +150,11 @@ def CLANGXX(version):
     )
 
 
-def XCODE(compiler):
-    return compiler + {
-        # Real Xcode clang has a full version here, but we don't care about it.
-        "__apple_build_version__": "1"
-    }
-
-
 CLANG_14 = CLANG("14.0.0") + DEFAULT_C17
 CLANGXX_14 = CLANGXX("14.0.0") + DEFAULT_CXX_14
 CLANG_19 = CLANG("19.1.7") + DEFAULT_C17
 CLANGXX_19 = CLANGXX("19.1.7") + DEFAULT_CXX_17 + SUPPORTS_CXX20 + SUPPORTS_GNUXX20
 
-XCODE_CLANG_14 = XCODE(CLANG("14.0.0") + DEFAULT_C17)
-XCODE_CLANGXX_14 = XCODE(
-    CLANGXX("14.0.0")
-    + SUPPORTS_GNUXX17
-    + SUPPORTS_CXX17
-    + SUPPORTS_GNUXX20
-    + SUPPORTS_CXX20
-)
-XCODE_CLANG_19 = XCODE(CLANG("17.0.0") + DEFAULT_C17)
-XCODE_CLANGXX_19 = XCODE(
-    CLANGXX("17.0.0")
-    + DEFAULT_CXX_14
-    + SUPPORTS_GNUXX17
-    + SUPPORTS_CXX17
-    + SUPPORTS_GNUXX20
-    + SUPPORTS_CXX20
-)
 DEFAULT_CLANG = CLANG_19
 DEFAULT_CLANGXX = CLANGXX_19
 
@@ -195,9 +162,7 @@ DEFAULT_CLANGXX = CLANGXX_19
 def CLANG_PLATFORM(gcc_platform):
     base = {
         "--target=x86_64-linux-gnu": GCC_PLATFORM_X86_64_LINUX[None],
-        "--target=x86_64-apple-darwin11.2.0": GCC_PLATFORM_X86_64_OSX[None],
         "--target=i686-linux-gnu": GCC_PLATFORM_X86_LINUX[None],
-        "--target=i686-apple-darwin11.2.0": GCC_PLATFORM_X86_OSX[None],
         "--target=arm-linux-gnu": GCC_PLATFORM_ARM_LINUX[None],
     }
     undo_gcc_platform = {
@@ -208,104 +173,14 @@ def CLANG_PLATFORM(gcc_platform):
 
 CLANG_PLATFORM_X86_LINUX = CLANG_PLATFORM(GCC_PLATFORM_X86_LINUX)
 CLANG_PLATFORM_X86_64_LINUX = CLANG_PLATFORM(GCC_PLATFORM_X86_64_LINUX)
-CLANG_PLATFORM_X86_OSX = CLANG_PLATFORM(GCC_PLATFORM_X86_OSX)
-CLANG_PLATFORM_X86_64_OSX = CLANG_PLATFORM(GCC_PLATFORM_X86_64_OSX)
-CLANG_PLATFORM_X86_WIN = CLANG_PLATFORM(GCC_PLATFORM_X86_WIN)
-CLANG_PLATFORM_X86_64_WIN = CLANG_PLATFORM(GCC_PLATFORM_X86_64_WIN)
 
 
-@cache
-def VS(version):
-    version = Version(version)
-    return FakeCompiler({
-        None: {
-            "_MSC_VER": "%02d%02d" % (version.major, version.minor),
-            "_MSC_FULL_VER": "%02d%02d%05d"
-            % (version.major, version.minor, version.patch),
-            "_MT": "1",
-        },
-        "*.cpp": DEFAULT_CXX_97,
-    })
-
-
-VS_2017u8 = VS("19.15.26726")
-
-VS_PLATFORM_X86 = {"_M_IX86": 600, "_WIN32": 1}
-
-VS_PLATFORM_X86_64 = {"_M_X64": 100, "_WIN32": 1, "_WIN64": 1}
-
-# Despite the 32 in the name, this macro is defined for 32- and 64-bit.
-MINGW32 = {"__MINGW32__": True}
-
-# Note: In reality, the -std=gnu* options are only supported when preceded by
-# -Xclang.
-CLANG_CL_14 = (
-    CLANG_14
-    + VS("18.00.00000")
-    + SUPPORTS_GNU99
-    + SUPPORTS_GNUXX11
-    + SUPPORTS_CXX14
-    + SUPPORTS_CXX17
-    + SUPPORTS_CXX20
-) + {"*.cpp": {"__STDC_VERSION__": False, "__cplusplus": "201703L"}}
-CLANG_CL_19 = (
-    CLANG_19
-    + VS("18.00.00000")
-    + SUPPORTS_GNU17
-    + SUPPORTS_GNUXX11
-    + SUPPORTS_CXX14
-    + SUPPORTS_CXX17
-    + SUPPORTS_CXX20
-) + {"*.cpp": {"__STDC_VERSION__": False, "__cplusplus": "201703L"}}
-
-CLANG_CL_PLATFORM_X86 = FakeCompiler(
-    VS_PLATFORM_X86, GCC_PLATFORM_X86[None], GCC_PLATFORM_LITTLE_ENDIAN
-)
-CLANG_CL_PLATFORM_X86_64 = FakeCompiler(
-    VS_PLATFORM_X86_64, GCC_PLATFORM_X86_64[None], GCC_PLATFORM_LITTLE_ENDIAN
-)
-
-LIBRARY_NAME_INFOS = {
-    "linux-gnu": {
-        "DLL_PREFIX": "lib",
-        "DLL_SUFFIX": ".so",
-        "LIB_PREFIX": "lib",
-        "LIB_SUFFIX": "a",
-        "IMPORT_LIB_SUFFIX": "",
-        "OBJ_SUFFIX": "o",
-    },
-    "darwin11.2.0": {
-        "DLL_PREFIX": "lib",
-        "DLL_SUFFIX": ".dylib",
-        "LIB_PREFIX": "lib",
-        "LIB_SUFFIX": "a",
-        "IMPORT_LIB_SUFFIX": "",
-        "OBJ_SUFFIX": "o",
-    },
-    "windows-msvc": {
-        "DLL_PREFIX": "",
-        "DLL_SUFFIX": ".dll",
-        "LIB_PREFIX": "",
-        "LIB_SUFFIX": "lib",
-        "IMPORT_LIB_SUFFIX": "lib",
-        "OBJ_SUFFIX": "obj",
-    },
-    "windows-gnu": {
-        "DLL_PREFIX": "",
-        "DLL_SUFFIX": ".dll",
-        "LIB_PREFIX": "lib",
-        "LIB_SUFFIX": "a",
-        "IMPORT_LIB_SUFFIX": "a",
-        "OBJ_SUFFIX": "o",
-    },
-    "openbsd6.1": {
-        "DLL_PREFIX": "lib",
-        "DLL_SUFFIX": ".so.1.0",
-        "LIB_PREFIX": "lib",
-        "LIB_SUFFIX": "a",
-        "IMPORT_LIB_SUFFIX": "",
-        "OBJ_SUFFIX": "o",
-    },
+LIBRARY_NAME_INFO = {
+    "DLL_PREFIX": "lib",
+    "DLL_SUFFIX": ".so",
+    "LIB_PREFIX": "lib",
+    "LIB_SUFFIX": "a",
+    "OBJ_SUFFIX": "o",
 }
 
 
@@ -376,35 +251,26 @@ class BaseToolchainTest(BaseConfigureTest):
                 self.assertEqual((var, result), (var, self.out.getvalue().strip()))
                 return
 
-        # Normalize the target os to match what we have as keys in
-        # LIBRARY_NAME_INFOS.
-        target_os = getattr(self, "TARGET", self.HOST).split("-", 2)[2]
-        if target_os == "linux-gnuabi64":
-            target_os = "linux-gnu"
+        self.do_library_name_info_test(sandbox)
 
-        self.do_library_name_info_test(target_os, sandbox)
-
-        # Try again on artifact builds. In that case, we always get library
-        # name info for msvc on Windows
+        # Try again on artifact builds.
         sandbox = self.get_sandbox(
             paths, {}, args + ["--enable-artifact-builds"], environ, logger=self.logger
         )
 
-        self.do_library_name_info_test(target_os, sandbox)
+        self.do_library_name_info_test(sandbox)
 
-    def do_library_name_info_test(self, target_os, sandbox):
-        library_name_info = LIBRARY_NAME_INFOS[target_os]
+    def do_library_name_info_test(self, sandbox):
         for k in (
             "DLL_PREFIX",
             "DLL_SUFFIX",
             "LIB_PREFIX",
             "LIB_SUFFIX",
-            "IMPORT_LIB_SUFFIX",
             "OBJ_SUFFIX",
         ):
             self.assertEqual(
                 "%s=%s" % (k, sandbox.get_config(k)),
-                "%s=%s" % (k, library_name_info[k]),
+                "%s=%s" % (k, LIBRARY_NAME_INFO[k]),
             )
 
 
@@ -787,383 +653,6 @@ class LinuxX86_64CrossToolchainTest(BaseToolchainTest):
         )
 
 
-def xcrun(stdin, args):
-    if args == ("--show-sdk-path",):
-        return (
-            0,
-            mozpath.join(os.path.abspath(os.path.dirname(__file__)), "macos_fake_sdk"),
-            "",
-        )
-    raise NotImplementedError()
-
-
-class OSXToolchainTest(BaseToolchainTest):
-    HOST = "x86_64-apple-darwin11.2.0"
-    PATHS = {
-        "/usr/bin/gcc-7": GCC_7 + GCC_PLATFORM_X86_64_OSX,
-        "/usr/bin/g++-7": GXX_7 + GCC_PLATFORM_X86_64_OSX,
-        "/usr/bin/gcc-11": GCC_11 + GCC_PLATFORM_X86_64_OSX,
-        "/usr/bin/g++-11": GXX_11 + GCC_PLATFORM_X86_64_OSX,
-        "/usr/bin/clang": XCODE_CLANG_19 + CLANG_PLATFORM_X86_64_OSX,
-        "/usr/bin/clang++": XCODE_CLANGXX_19 + CLANG_PLATFORM_X86_64_OSX,
-        "/usr/bin/clang-14": XCODE_CLANG_14 + CLANG_PLATFORM_X86_64_OSX,
-        "/usr/bin/clang++-14": XCODE_CLANGXX_14 + CLANG_PLATFORM_X86_64_OSX,
-        "/usr/bin/xcrun": xcrun,
-    }
-    CLANG_14_RESULT = (
-        "Only clang/llvm 19.0 or newer is supported (found version 14.0.0)."
-    )
-    CLANGXX_14_RESULT = (
-        "Only clang/llvm 19.0 or newer is supported (found version 14.0.0)."
-    )
-    DEFAULT_CLANG_RESULT = CompilerResult(
-        flags=[],
-        version="19.1.4.or.more",
-        type="clang",
-        compiler="/usr/bin/clang",
-        language="C",
-    )
-    DEFAULT_CLANGXX_RESULT = CompilerResult(
-        flags=["-stdlib=libc++", "-std=gnu++20"],
-        version="19.1.4.or.more",
-        type="clang",
-        compiler="/usr/bin/clang++",
-        language="C++",
-    )
-    GCC_7_RESULT = LinuxToolchainTest.GCC_7_RESULT
-    GXX_7_RESULT = LinuxToolchainTest.GXX_7_RESULT
-    GCC_11_RESULT = LinuxToolchainTest.GCC_11_RESULT
-    GXX_11_RESULT = LinuxToolchainTest.GXX_11_RESULT
-    SYSROOT_FLAGS = {
-        "flags": PrependFlags([
-            "-isysroot",
-            xcrun("", ("--show-sdk-path",))[1],
-            "-mmacosx-version-min=10.15",
-        ])
-    }
-
-    def test_clang(self):
-        # We only try clang because gcc is known not to work.
-        self.do_toolchain_test(
-            self.PATHS,
-            {
-                "c_compiler": self.DEFAULT_CLANG_RESULT + self.SYSROOT_FLAGS,
-                "cxx_compiler": self.DEFAULT_CLANGXX_RESULT + self.SYSROOT_FLAGS,
-            },
-        )
-
-    def test_not_gcc(self):
-        # We won't pick GCC if it's the only thing available.
-        paths = {
-            k: v
-            for k, v in self.PATHS.items()
-            if os.path.basename(k) not in ("clang", "clang++")
-        }
-        self.do_toolchain_test(
-            paths, {"c_compiler": "Cannot find the target C compiler"}
-        )
-
-    def test_unsupported_clang(self):
-        self.do_toolchain_test(
-            self.PATHS,
-            {
-                "c_compiler": self.CLANG_14_RESULT,
-                "cxx_compiler": self.CLANGXX_14_RESULT,
-            },
-            environ={"CC": "clang-14", "CXX": "clang++-14"},
-        )
-
-    def test_forced_gcc(self):
-        # GCC can still be forced if the user really wants it.
-        self.do_toolchain_test(
-            self.PATHS,
-            {
-                "c_compiler": self.GCC_11_RESULT + self.SYSROOT_FLAGS,
-                "cxx_compiler": self.GXX_11_RESULT + self.SYSROOT_FLAGS,
-            },
-            environ={"CC": "gcc-11", "CXX": "g++-11"},
-        )
-
-    def test_forced_unsupported_gcc(self):
-        self.do_toolchain_test(
-            self.PATHS,
-            {"c_compiler": self.GCC_7_RESULT},
-            environ={"CC": "gcc-7", "CXX": "g++-7"},
-        )
-
-
-class WindowsToolchainTest(BaseToolchainTest):
-    HOST = "i686-pc-windows-msvc"
-
-    # For the purpose of this test, it doesn't matter that the paths are not
-    # real Windows paths.
-    PATHS = {
-        "/usr/bin/cl": VS_2017u8 + VS_PLATFORM_X86,
-        "/usr/bin/clang-cl-14": CLANG_CL_14 + CLANG_CL_PLATFORM_X86,
-        "/usr/bin/clang-cl": CLANG_CL_19 + CLANG_CL_PLATFORM_X86,
-        "/usr/bin/gcc": DEFAULT_GCC + GCC_PLATFORM_X86_WIN + MINGW32,
-        "/usr/bin/g++": DEFAULT_GXX + GCC_PLATFORM_X86_WIN + MINGW32,
-        "/usr/bin/gcc-7": GCC_7 + GCC_PLATFORM_X86_WIN + MINGW32,
-        "/usr/bin/g++-7": GXX_7 + GCC_PLATFORM_X86_WIN + MINGW32,
-        "/usr/bin/gcc-11": GCC_11 + GCC_PLATFORM_X86_WIN + MINGW32,
-        "/usr/bin/g++-11": GXX_11 + GCC_PLATFORM_X86_WIN + MINGW32,
-        "/usr/bin/clang": DEFAULT_CLANG + CLANG_PLATFORM_X86_WIN,
-        "/usr/bin/clang++": DEFAULT_CLANGXX + CLANG_PLATFORM_X86_WIN,
-        "/usr/bin/clang-14": CLANG_14 + CLANG_PLATFORM_X86_WIN,
-        "/usr/bin/clang++-14": CLANGXX_14 + CLANG_PLATFORM_X86_WIN,
-    }
-    CLANG_14_RESULT = LinuxToolchainTest.CLANG_14_RESULT
-    CLANGXX_14_RESULT = LinuxToolchainTest.CLANGXX_14_RESULT
-    CLANG_CL_14_RESULT = (
-        "Only clang-cl 19.0 or newer is supported (found version 14.0.0)."
-    )
-    CLANG_CL_19_RESULT = CompilerResult(
-        version="19.1.7",
-        flags=[],
-        type="clang-cl",
-        compiler="/usr/bin/clang-cl",
-        language="C",
-    )
-    CLANGXX_CL_19_RESULT = CompilerResult(
-        version="19.1.7",
-        flags=["-std:c++20"],
-        type="clang-cl",
-        compiler="/usr/bin/clang-cl",
-        language="C++",
-    )
-    DEFAULT_CLANG_RESULT = LinuxToolchainTest.DEFAULT_CLANG_RESULT
-    DEFAULT_CLANGXX_RESULT = LinuxToolchainTest.DEFAULT_CLANGXX_RESULT
-
-    def test_unsupported_msvc(self):
-        self.do_toolchain_test(
-            self.PATHS,
-            {"c_compiler": "Unknown compiler or compiler not supported."},
-            environ={"CC": "/usr/bin/cl"},
-        )
-
-    def test_unsupported_clang_cl(self):
-        self.do_toolchain_test(
-            self.PATHS,
-            {"c_compiler": self.CLANG_CL_14_RESULT},
-            environ={"CC": "/usr/bin/clang-cl-14"},
-        )
-
-    def test_clang_cl(self):
-        self.do_toolchain_test(
-            self.PATHS,
-            {
-                "c_compiler": self.CLANG_CL_19_RESULT,
-                "cxx_compiler": self.CLANGXX_CL_19_RESULT,
-            },
-        )
-
-    def test_unsupported_gcc(self):
-        paths = {
-            k: v for k, v in self.PATHS.items() if os.path.basename(k) != "clang-cl"
-        }
-        self.do_toolchain_test(
-            paths,
-            {"c_compiler": "Cannot find the target C compiler"},
-        )
-
-    def test_overridden_unsupported_gcc(self):
-        self.do_toolchain_test(
-            self.PATHS,
-            {"c_compiler": "Unknown compiler or compiler not supported."},
-            environ={"CC": "gcc-7", "CXX": "g++-7"},
-        )
-
-    def test_unsupported_clang(self):
-        paths = {
-            k: v
-            for k, v in self.PATHS.items()
-            if os.path.basename(k) not in ("clang-cl", "gcc")
-        }
-        self.do_toolchain_test(
-            paths,
-            {"c_compiler": "Cannot find the target C compiler"},
-        )
-
-    def test_overridden_unsupported_clang(self):
-        self.do_toolchain_test(
-            self.PATHS,
-            {"c_compiler": "Unknown compiler or compiler not supported."},
-            environ={"CC": "clang-14", "CXX": "clang++-14"},
-        )
-
-    VC_COMPILER_PATH = ["/vc/14.38.33130/bin/Hostx64/x64"]
-    WINDOWS_SDK = ReadOnlyNamespace(
-        path="/sdk",
-        include="/sdk/Include/10.0.22621.0",
-        lib="/sdk/Lib/10.0.22621.0",
-    )
-    VC_SDK_CL_FLAGS = [
-        "-vctoolsdir",
-        "/vc/14.38.33130",
-        "-winsdkdir",
-        "/sdk",
-        "-winsdkversion",
-        "10.0.22621.0",
-    ]
-
-    def get_msvc_sysroot_flags(self, overrides):
-        sandbox = self.get_sandbox(self.PATHS, {}, ["--disable-bootstrap"], {})
-        for name, value in overrides.items():
-            sandbox._dependency_overrides[sandbox._depends[sandbox[name]]] = value
-        return sandbox._value_for(sandbox["msvc_sysroot_flags"])
-
-    def test_msvc_sysroot_flags(self):
-        self.assertIsNone(self.get_msvc_sysroot_flags({"vc_compiler_path": None}))
-        self.assertIsNone(
-            self.get_msvc_sysroot_flags({
-                "vc_compiler_path": self.VC_COMPILER_PATH,
-                "valid_windows_sdk_dir": None,
-            })
-        )
-
-        flags = self.get_msvc_sysroot_flags({
-            "winsysroot": None,
-            "vc_compiler_path": self.VC_COMPILER_PATH,
-            "valid_windows_sdk_dir": self.WINDOWS_SDK,
-        })
-        self.assertEqual(flags.cl, self.VC_SDK_CL_FLAGS)
-        self.assertEqual(
-            flags.clang,
-            [
-                "-Xmicrosoft-visualc-tools-root",
-                "/vc/14.38.33130",
-                "-Xmicrosoft-windows-sdk-root",
-                "/sdk",
-                "-Xmicrosoft-windows-sdk-version",
-                "10.0.22621.0",
-            ],
-        )
-
-        flags = self.get_msvc_sysroot_flags({
-            "winsysroot": "/winsysroot",
-            "vc_compiler_path": self.VC_COMPILER_PATH,
-            "valid_windows_sdk_dir": self.WINDOWS_SDK,
-        })
-        self.assertEqual(flags.cl, ["-winsysroot", "/winsysroot"])
-        self.assertEqual(flags.clang, ["-Xmicrosoft-windows-sys-root", "/winsysroot"])
-
-    def test_clang_cl_msvc_sysroot_flags(self):
-        for winsysroot, sysroot_flags in (
-            (None, self.VC_SDK_CL_FLAGS),
-            ("/winsysroot", ["-winsysroot", "/winsysroot"]),
-        ):
-            with self.subTest(winsysroot=winsysroot):
-                version_flags = ["-fms-compatibility-version=19.38"]
-                self.do_toolchain_test(
-                    self.PATHS,
-                    {
-                        "c_compiler": self.CLANG_CL_19_RESULT
-                        + {"flags": version_flags + sysroot_flags},
-                        "cxx_compiler": self.CLANGXX_CL_19_RESULT
-                        + {"flags": PrependFlags(version_flags)}
-                        + {"flags": sysroot_flags},
-                    },
-                    overrides={
-                        "winsysroot": winsysroot,
-                        "vc_compiler_path": self.VC_COMPILER_PATH,
-                        "valid_windows_sdk_dir": self.WINDOWS_SDK,
-                    },
-                )
-
-
-class Windows64ToolchainTest(WindowsToolchainTest):
-    HOST = "x86_64-pc-windows-msvc"
-
-    PATHS = {
-        "/usr/bin/cl": VS_2017u8 + VS_PLATFORM_X86_64,
-        "/usr/bin/clang-cl": CLANG_CL_19 + CLANG_CL_PLATFORM_X86_64,
-        "/usr/bin/clang-cl-14": CLANG_CL_14 + CLANG_CL_PLATFORM_X86_64,
-        "/usr/bin/gcc": DEFAULT_GCC + GCC_PLATFORM_X86_64_WIN + MINGW32,
-        "/usr/bin/g++": DEFAULT_GXX + GCC_PLATFORM_X86_64_WIN + MINGW32,
-        "/usr/bin/gcc-7": GCC_7 + GCC_PLATFORM_X86_64_WIN + MINGW32,
-        "/usr/bin/g++-7": GXX_7 + GCC_PLATFORM_X86_64_WIN + MINGW32,
-        "/usr/bin/gcc-11": GCC_11 + GCC_PLATFORM_X86_64_WIN + MINGW32,
-        "/usr/bin/g++-11": GXX_11 + GCC_PLATFORM_X86_64_WIN + MINGW32,
-        "/usr/bin/clang": DEFAULT_CLANG + CLANG_PLATFORM_X86_64_WIN,
-        "/usr/bin/clang++": DEFAULT_CLANGXX + CLANG_PLATFORM_X86_64_WIN,
-        "/usr/bin/clang-14": CLANG_14 + CLANG_PLATFORM_X86_64_WIN,
-        "/usr/bin/clang++-14": CLANGXX_14 + CLANG_PLATFORM_X86_64_WIN,
-    }
-
-
-class WindowsGnuToolchainTest(BaseToolchainTest):
-    HOST = "i686-pc-windows-gnu"
-
-    PATHS = WindowsToolchainTest.PATHS
-
-    def test_unsupported_msvc(self):
-        self.do_toolchain_test(
-            self.PATHS,
-            {"c_compiler": "Unknown compiler or compiler not supported."},
-            environ={"CC": "/usr/bin/cl"},
-        )
-
-    def test_unsupported_clang_cl(self):
-        paths = {
-            k: v for k, v in self.PATHS.items() if os.path.basename(k) == "clang-cl"
-        }
-        self.do_toolchain_test(
-            paths,
-            {"c_compiler": "Cannot find the target C compiler"},
-        )
-
-    def test_overridden_unsupported_clang_cl(self):
-        self.do_toolchain_test(
-            self.PATHS,
-            {"c_compiler": "Unknown compiler or compiler not supported."},
-            environ={"CC": "clang-cl", "CXX": "clang-cl"},
-        )
-
-    def test_unsupported_gcc(self):
-        paths = {k: v for k, v in self.PATHS.items() if os.path.basename(k) == "gcc"}
-        self.do_toolchain_test(
-            paths,
-            {"c_compiler": "Cannot find the target C compiler"},
-        )
-
-    def test_overridden_unsupported_gcc(self):
-        self.do_toolchain_test(
-            self.PATHS,
-            {"c_compiler": "Unknown compiler or compiler not supported."},
-            environ={"CC": "gcc-7", "CXX": "g++-7"},
-        )
-
-    def test_clang(self):
-        paths = {
-            k: v
-            for k, v in self.PATHS.items()
-            if os.path.basename(k) not in ("clang-cl", "gcc")
-        }
-        self.do_toolchain_test(
-            paths,
-            {
-                "c_compiler": WindowsToolchainTest.DEFAULT_CLANG_RESULT,
-                "cxx_compiler": WindowsToolchainTest.DEFAULT_CLANGXX_RESULT,
-            },
-        )
-
-    def test_overridden_unsupported_clang(self):
-        self.do_toolchain_test(
-            self.PATHS,
-            {
-                "c_compiler": WindowsToolchainTest.CLANG_14_RESULT,
-                "cxx_compiler": WindowsToolchainTest.CLANGXX_14_RESULT,
-            },
-            environ={"CC": "clang-14", "CXX": "clang++-14"},
-        )
-
-
-class WindowsGnu64ToolchainTest(WindowsGnuToolchainTest):
-    HOST = "x86_64-pc-windows-gnu"
-
-    PATHS = Windows64ToolchainTest.PATHS
-
-
 class LinuxCrossCompileToolchainTest(BaseToolchainTest):
     TARGET = "arm-unknown-linux-gnu"
     PATHS = {
@@ -1437,97 +926,6 @@ class LinuxCrossCompileToolchainTest(BaseToolchainTest):
                 "host_cxx_compiler": afl_clangxx_result,
             },
             environ={"CC": "afl-clang-fast", "CXX": "afl-clang-fast++"},
-        )
-
-
-class OSXCrossToolchainTest(BaseToolchainTest):
-    TARGET = "i686-apple-darwin11.2.0"
-    PATHS = dict(LinuxToolchainTest.PATHS)
-    PATHS.update({
-        "/usr/bin/clang": CLANG_19 + CLANG_PLATFORM_X86_64_LINUX,
-        "/usr/bin/clang++": CLANGXX_19 + CLANG_PLATFORM_X86_64_LINUX,
-    })
-    DEFAULT_CLANG_RESULT = CompilerResult(
-        flags=[],
-        version="19.1.7",
-        type="clang",
-        compiler="/usr/bin/clang",
-        language="C",
-    )
-    DEFAULT_CLANGXX_RESULT = CompilerResult(
-        flags=["-std=gnu++20"],
-        version="19.1.7",
-        type="clang",
-        compiler="/usr/bin/clang++",
-        language="C++",
-    )
-
-    def test_osx_cross(self):
-        self.do_toolchain_test(
-            self.PATHS,
-            {
-                "c_compiler": self.DEFAULT_CLANG_RESULT
-                + OSXToolchainTest.SYSROOT_FLAGS
-                + {"flags": ["--target=i686-apple-darwin11.2.0"]},
-                "cxx_compiler": self.DEFAULT_CLANGXX_RESULT
-                + {"flags": PrependFlags(["-stdlib=libc++"])}
-                + OSXToolchainTest.SYSROOT_FLAGS
-                + {"flags": ["--target=i686-apple-darwin11.2.0"]},
-                "host_c_compiler": self.DEFAULT_CLANG_RESULT,
-                "host_cxx_compiler": self.DEFAULT_CLANGXX_RESULT,
-            },
-            environ={"CC": "clang"},
-            args=["--with-macos-sdk=%s" % OSXToolchainTest.SYSROOT_FLAGS["flags"][1]],
-        )
-
-    def test_cannot_osx_cross(self):
-        self.do_toolchain_test(
-            self.PATHS,
-            {
-                "c_compiler": "Target C compiler target kernel (Linux) does not "
-                "match --target kernel (Darwin)"
-            },
-            environ={"CC": "gcc"},
-            args=["--with-macos-sdk=%s" % OSXToolchainTest.SYSROOT_FLAGS["flags"][1]],
-        )
-
-
-class WindowsCrossToolchainTest(BaseToolchainTest):
-    TARGET = "x86_64-pc-windows-msvc"
-    DEFAULT_CLANG_RESULT = LinuxToolchainTest.DEFAULT_CLANG_RESULT
-    DEFAULT_CLANGXX_RESULT = LinuxToolchainTest.DEFAULT_CLANGXX_RESULT
-
-    def test_clang_cl_cross(self):
-        paths = {"/usr/bin/clang-cl": CLANG_CL_19 + CLANG_CL_PLATFORM_X86_64}
-        paths.update(LinuxToolchainTest.PATHS)
-        self.do_toolchain_test(
-            paths,
-            {
-                "c_compiler": WindowsToolchainTest.CLANG_CL_19_RESULT,
-                "cxx_compiler": WindowsToolchainTest.CLANGXX_CL_19_RESULT,
-                "host_c_compiler": self.DEFAULT_CLANG_RESULT,
-                "host_cxx_compiler": self.DEFAULT_CLANGXX_RESULT,
-            },
-        )
-
-
-class OpenBSDToolchainTest(BaseToolchainTest):
-    HOST = "x86_64-unknown-openbsd6.1"
-    TARGET = "x86_64-unknown-openbsd6.1"
-    PATHS = {
-        "/usr/bin/gcc": DEFAULT_GCC + GCC_PLATFORM_X86_64 + GCC_PLATFORM_OPENBSD,
-        "/usr/bin/g++": DEFAULT_GXX + GCC_PLATFORM_X86_64 + GCC_PLATFORM_OPENBSD,
-    }
-    DEFAULT_GCC_RESULT = LinuxToolchainTest.DEFAULT_GCC_RESULT
-    DEFAULT_GXX_RESULT = LinuxToolchainTest.DEFAULT_GXX_RESULT
-
-    def test_gcc(self):
-        self.do_toolchain_test(
-            self.PATHS,
-            {
-                "c_compiler": self.DEFAULT_GCC_RESULT,
-                "cxx_compiler": self.DEFAULT_GXX_RESULT,
-            },
         )
 
 

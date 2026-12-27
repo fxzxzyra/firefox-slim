@@ -838,8 +838,6 @@ class TreeMetadataEmitter(LoggingMixin):
         static_name = context.get("STATIC_LIBRARY_NAME")
         shared_name = context.get("SHARED_LIBRARY_NAME")
 
-        is_framework = context.get("IS_FRAMEWORK")
-
         soname = context.get("SONAME")
 
         lib_defines = context.get("LIBRARY_DEFINES")
@@ -860,24 +858,10 @@ class TreeMetadataEmitter(LoggingMixin):
                     "FINAL_LIBRARY conflicts with FORCE_SHARED_LIB. Please remove one.",
                     context,
                 )
-            if is_framework:
-                raise SandboxValidationError(
-                    "FINAL_LIBRARY conflicts with IS_FRAMEWORK. Please remove one.",
-                    context,
-                )
             static_args["link_into"] = final_lib
             static_lib = True
 
         if libname:
-            if is_framework:
-                if soname:
-                    raise SandboxValidationError(
-                        "IS_FRAMEWORK conflicts with SONAME. Please remove one.",
-                        context,
-                    )
-                shared_lib = True
-                shared_args["variant"] = SharedLibrary.FRAMEWORK
-
             if not static_lib and not shared_lib:
                 static_lib = True
 
@@ -957,10 +941,6 @@ class TreeMetadataEmitter(LoggingMixin):
                 if not shared_lib:
                     raise SandboxValidationError(
                         "SYMBOLS_FILE can only be used with a SHARED_LIBRARY.", context
-                    )
-                if context.get("DEFFILE"):
-                    raise SandboxValidationError(
-                        "SYMBOLS_FILE cannot be used along DEFFILE.", context
                     )
                 if isinstance(symbols_file, SourcePath):
                     if not os.path.exists(symbols_file.full_path):
@@ -1203,8 +1183,6 @@ class TreeMetadataEmitter(LoggingMixin):
         suffix_map = {
             ".s": set([".asm"]),
             ".c": set(),
-            ".m": set(),
-            ".mm": set(),
             ".h": set([".h", ".H", ".hh", ".hpp"]),
             ".cpp": set([".cc", ".cxx"]),
             ".S": set(),
@@ -1224,7 +1202,7 @@ class TreeMetadataEmitter(LoggingMixin):
             SOURCES=(Sources, source_suffixes),
             SOURCE_HEADERS=(Headers, [".h"]),
             HOST_SOURCES=(HostSources, [".c", ".cpp"]),
-            UNIFIED_SOURCES=(UnifiedSources, [".c", ".mm", ".m", ".cpp"]),
+            UNIFIED_SOURCES=(UnifiedSources, [".c", ".cpp"]),
         )
         # Only include a WasmSources context if there are any WASM_SOURCES.
         # (This is going to matter later because we inject an extra .c file to
@@ -1261,7 +1239,7 @@ class TreeMetadataEmitter(LoggingMixin):
             # Yield an object for each canonical suffix, grouping generated and
             # static sources together to allow them to be unified together.
             for canonical_suffix in sorted(by_canonical_suffix.keys()):
-                if canonical_suffix in (".cpp", ".mm"):
+                if canonical_suffix == ".cpp":
                     cxx_sources[variable] = True
                 elif canonical_suffix in (".s", ".S"):
                     self._asm_compile_dirs.add(context.objdir)
@@ -1357,9 +1335,6 @@ class TreeMetadataEmitter(LoggingMixin):
         varlist = [
             "DUMP_SYMBOLS_FLAGS",
             "EXTRA_DSO_LDOPTS",
-            "RCFILE",
-            "RCINCLUDE",
-            "WIN32_EXE_LDFLAGS",
             "WASM_LIBS",
         ]
         for v in varlist:
@@ -1369,22 +1344,7 @@ class TreeMetadataEmitter(LoggingMixin):
         if "XPI_TESTDIR" in context and "XPI_PKGNAME" not in context:
             raise SandboxValidationError("XPI_TESTDIR set but XPI_PKGNAME not set")
 
-        if (
-            context.config.substs.get("OS_TARGET") == "WINNT"
-            and context["DELAYLOAD_DLLS"]
-        ):
-            if context.config.substs.get("CC_TYPE") != "clang":
-                context["LDFLAGS"].extend([
-                    ("-DELAYLOAD:%s" % dll) for dll in context["DELAYLOAD_DLLS"]
-                ])
-            else:
-                context["LDFLAGS"].extend([
-                    ("-Wl,-Xlink=-DELAYLOAD:%s" % dll)
-                    for dll in context["DELAYLOAD_DLLS"]
-                ])
-            context["OS_LIBS"].append("delayimp")
-
-        for v in ["CXXFLAGS", "CFLAGS", "CMFLAGS", "CMMFLAGS"]:
+        for v in ["CXXFLAGS", "CFLAGS"]:
             if v in context and context[v]:
                 computed_flags.resolve_flags("MOZBUILD_%s" % v, context[v])
 
@@ -1402,62 +1362,11 @@ class TreeMetadataEmitter(LoggingMixin):
         if "HOST_LDFLAGS" in context and context["HOST_LDFLAGS"]:
             computed_host_link_flags.resolve_flags("MOZBUILD", context["HOST_LDFLAGS"])
 
-        # Set compiler and link flags according to whether we want a console.
-        if context.config.substs.get("TARGET_OS") == "WINNT":
-            if context.get("WINCONSOLE", True):
-                context["WIN32_EXE_LDFLAGS"] += context.config.substs.get(
-                    "WIN32_CONSOLE_EXE_LDFLAGS", []
-                )
-                if "WINCONSOLE" in context:
-                    context["DEFINES"]["MOZ_WINCONSOLE"] = True
-            else:
-                context["WIN32_EXE_LDFLAGS"] += context.config.substs.get(
-                    "WIN32_GUI_EXE_LDFLAGS", []
-                )
-
-        deffile = context.get("DEFFILE")
-        if deffile and context.config.substs.get("OS_TARGET") == "WINNT":
-            if isinstance(deffile, SourcePath):
-                if not os.path.exists(deffile.full_path):
-                    raise SandboxValidationError(
-                        "Path specified in DEFFILE does not exist: %s "
-                        "(resolved to %s)" % (deffile, deffile.full_path),
-                        context,
-                    )
-                path = mozpath.relpath(deffile.full_path, context.objdir)
-            else:
-                path = deffile.target_basename
-
-            if context.config.substs.get("CC_TYPE") == "clang-cl":
-                computed_link_flags.resolve_flags("DEFFILE", ["-DEF:" + path])
-            else:
-                computed_link_flags.resolve_flags("DEFFILE", [path])
-
         dist_install = context["DIST_INSTALL"]
         if dist_install is True:
             passthru.variables["DIST_INSTALL"] = True
         elif dist_install is False:
             passthru.variables["NO_DIST_INSTALL"] = True
-
-        # Ideally, this should be done in templates, but this is difficult at
-        # the moment because USE_STATIC_MSVCRT can be set after a template
-        # returns. Eventually, with context-based templates, it will be
-        # possible.
-        if (
-            context.config.substs.get("OS_ARCH") == "WINNT"
-            and context.config.substs.get("CC_TYPE") == "clang-cl"
-        ):
-            use_static_msvcrt = context.get(
-                "USE_STATIC_MSVCRT"
-            ) and not context.config.substs.get("MOZ_ASAN")
-            rtl_flag = "-MT" if use_static_msvcrt else "-MD"
-            if context.config.substs.get("MOZ_DEBUG") and not context.config.substs.get(
-                "MOZ_NO_DEBUG_RTL"
-            ):
-                rtl_flag += "d"
-            computed_flags.resolve_flags("RTL", [rtl_flag])
-            if not context.config.substs.get("CROSS_COMPILE"):
-                computed_host_flags.resolve_flags("RTL", [rtl_flag])
 
         generated_files = set()
         localized_generated_files = set()
@@ -1779,17 +1688,9 @@ class TreeMetadataEmitter(LoggingMixin):
                 raise SandboxValidationError("nasm is not available", context)
             passthru.variables["AS"] = nasm
             passthru.variables["AS_DASH_C_FLAG"] = ""
-            passthru.variables["ASOUTOPTION"] = "-o "
             computed_as_flags.resolve_flags(
                 "OS", context.config.substs.get("NASM_ASFLAGS", [])
             )
-
-        if context.get("USE_INTEGRATED_CLANGCL_AS") is True:
-            if context.config.substs.get("CC_TYPE") != "clang-cl":
-                raise SandboxValidationError("clang-cl is not available", context)
-            passthru.variables["AS"] = quote(*context.config.substs.get("CC"))
-            passthru.variables["AS_DASH_C_FLAG"] = "-c"
-            passthru.variables["ASOUTOPTION"] = "-o "
 
         if passthru.variables:
             yield passthru

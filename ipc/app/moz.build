@@ -15,32 +15,8 @@ LOCAL_INCLUDES += [
     "/xpcom/base",
 ]
 
-# DELAYLOAD_DLLS in this block ensures that the DLL blocklist is functional
-
-
-if CONFIG["CC_TYPE"] == "clang-cl":
-    # Always enter a Windows program through wmain, whether or not we're
-    # a console application.
-    WIN32_EXE_LDFLAGS += ["-ENTRY:wmainCRTStartup"]
-
-# Control the default heap size.
-# This is the heap returned by GetProcessHeap().
-# As we use the CRT heap, the default size is too large and wastes VM.
-#
-# The default heap size is 1MB on Win32.
-# The heap will grow if need be.
-#
-# Set it to 256k.  See bug 127069.
-
 if CONFIG["CC_TYPE"] in ("clang", "gcc"):
     COMPILE_FLAGS["WARNINGS_CXXFLAGS"] += ["-Wshadow"]
-
-if CONFIG["MOZ_DEBUG"]:
-    WINCONSOLE = True
-else:
-    WINCONSOLE = False
-
-
 
 with Files("**"):
     BUG_COMPONENT = ("Core", "DOM: Content Processes")

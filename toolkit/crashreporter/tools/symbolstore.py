@@ -14,18 +14,13 @@
 #
 #   Parameters accepted:
 #     -c           : Copy debug info files to the same directory structure
-#                    as sym files. On Windows, this will also copy
-#                    binaries into the symbol store.
-#     -a "<archs>" : Run dump_syms -a <arch> for each space separated
-#                    cpu architecture in <archs> (only on OS X)
+#                    as sym files.
 #     -s <srcdir>  : Use <srcdir> as the top source directory to
 #                    generate relative filenames.
 
-import ctypes
 import errno
 import functools
 import os
-import platform
 import re
 import shutil
 import subprocess
@@ -269,52 +264,7 @@ class GitFileInfo(VCSFileInfo):
 # prevent extra filesystem activity or process launching.
 vcsFileInfoCache = {}
 
-if platform.system() == "Windows":
-
-    def realpath(path):
-        """
-        Normalize a path using `GetFinalPathNameByHandleW` to get the
-        path with all components in the case they exist in on-disk, so
-        that making links to a case-sensitive server (hg.mozilla.org) works.
-
-        This function also resolves any symlinks in the path.
-        """
-        # Return the original path if something fails, which can happen for paths that
-        # don't exist on this system (like paths from the CRT).
-        result = path
-
-        ctypes.windll.kernel32.SetErrorMode(ctypes.c_uint(1))
-        handle = ctypes.windll.kernel32.CreateFileW(
-            path,
-            # GENERIC_READ
-            0x80000000,
-            # FILE_SHARE_READ
-            1,
-            None,
-            # OPEN_EXISTING
-            3,
-            # FILE_FLAG_BACKUP_SEMANTICS
-            # This is necessary to open
-            # directory handles.
-            0x02000000,
-            None,
-        )
-        if handle != -1:
-            size = ctypes.windll.kernel32.GetFinalPathNameByHandleW(handle, None, 0, 0)
-            buf = ctypes.create_unicode_buffer(size)
-            if (
-                ctypes.windll.kernel32.GetFinalPathNameByHandleW(handle, buf, size, 0)
-                > 0
-            ):
-                # The return value of GetFinalPathNameByHandleW uses the
-                # '\\?\' prefix.
-                result = buf.value[4:]
-            ctypes.windll.kernel32.CloseHandle(handle)
-        return result
-
-else:
-    # Just use the os.path version otherwise.
-    realpath = os.path.realpath
+realpath = os.path.realpath
 
 
 def IsInDir(file, dir):
@@ -441,98 +391,36 @@ def get_generated_file_s3_path(filename, rel_path, bucket):
         return f"s3:{bucket}:{path}:"
 
 
-def GetPlatformSpecificDumper(platform=None, **kwargs):
-    """This function simply returns a instance of a subclass of Dumper
-    that is appropriate for the current platform."""
-    platform = platform or buildconfig.substs["OS_ARCH"]
-    return {"WINNT": Dumper_Win32, "Linux": Dumper_Linux, "Darwin": Dumper_Mac}[
-        platform
-    ](**kwargs)
-
-
-def SourceIndex(fileStream, outputPath, vcs_root, s3_bucket):
-    """Takes a list of files, writes info to a data block in a .stream file"""
-    # Creates a .pdb.stream file in the mozilla\objdir to be used for source indexing
-    # Create the srcsrv data block that indexes the pdb file
-    result = True
-    pdbStreamFile = open(outputPath, "w")
-    pdbStreamFile.write(
-        "SRCSRV: ini ------------------------------------------------\r\n"
-        + "VERSION=2\r\n"
-        + "INDEXVERSION=2\r\n"
-        + "VERCTRL=http\r\n"
-        + "SRCSRV: variables ------------------------------------------\r\n"
-        + "SRCSRVVERCTRL=http\r\n"
-        + f"RUST_GITHUB_TARGET=https://{RUST_GITHUB}/raw/%var4%/%var3%\r\n"
-        + f"FIREFOX_GITHUB_TARGET=https://{FIREFOX_GITHUB}/raw/%var4%/%var3%\r\n"
-    )
-    pdbStreamFile.write("HGSERVER=" + vcs_root + "\r\n")
-    pdbStreamFile.write("HG_TARGET=%hgserver%/raw-file/%var4%/%var3%\r\n")
-
-    if s3_bucket:
-        pdbStreamFile.write("S3_BUCKET=" + s3_bucket + "\r\n")
-        pdbStreamFile.write("S3_TARGET=https://%s3_bucket%.s3.amazonaws.com/%var3%\r\n")
-
-    # Allow each entry to choose its template via "var2".
-    # Possible values for var2 are: HG_TARGET / S3_TARGET / RUST_GITHUB_TARGET / FIREFOX_GITHUB_TARGET
-    pdbStreamFile.write("SRCSRVTRG=%fnvar%(%var2%)\r\n")
-
-    pdbStreamFile.write(
-        "SRCSRV: source files ---------------------------------------\r\n"
-    )
-    pdbStreamFile.write(fileStream)
-    pdbStreamFile.write(
-        "SRCSRV: end ------------------------------------------------\r\n\n"
-    )
-    pdbStreamFile.close()
-    return result
-
-
 class Dumper:
     """This class can dump symbols from a file with debug info, and
     store the output in a directory structure that is valid for use as
     a Breakpad symbol server.  Requires a path to a dump_syms binary--
     |dump_syms| and a directory to store symbols in--|symbol_path|.
-    Optionally takes a list of processor architectures to process from
-    each debug file--|archs|, the full path to the top source
-    directory--|srcdir|, for generating relative source file names,
-    and an option to copy debug info files alongside the dumped
-    symbol files--|copy_debug|, mostly useful for creating a
-    Microsoft Symbol Server from the resulting output.
-
-    You don't want to use this directly if you intend to process files.
-    Instead, call GetPlatformSpecificDumper to get an instance of a
-    subclass."""
+    Optionally takes the full path to the top source directory--|srcdir|,
+    for generating relative source file names, and an option to copy debug
+    info files alongside the dumped symbol files--|copy_debug|."""
 
     srcdirRepoInfo = {}
+    objcopy = os.environ["OBJCOPY"] if "OBJCOPY" in os.environ else "objcopy"
 
     def __init__(
         self,
         dump_syms,
         symbol_path,
-        archs=None,
         srcdirs=[],
         copy_debug=False,
         vcsinfo=False,
-        srcsrv=False,
         s3_bucket=None,
         file_mapping=None,
         include_moz_extra_info=True,
         map_rust_sources=True,
     ):
-        # popen likes absolute paths, at least on windows
         self.dump_syms = os.path.abspath(dump_syms)
         self.symbol_path = symbol_path
-        if archs is None:
-            # makes the loop logic simpler
-            self.archs = [""]
-        else:
-            self.archs = ["-a %s" % a for a in archs.split()]
         # Any paths that get compared to source file names need to go through realpath.
         self.srcdirs = [realpath(s) for s in srcdirs]
         self.copy_debug = copy_debug
         self.vcsinfo = vcsinfo
-        self.srcsrv = srcsrv
         self.s3_bucket = s3_bucket
         self.file_mapping = file_mapping or {}
         self.include_moz_extra_info = include_moz_extra_info
@@ -546,57 +434,55 @@ class Dumper:
                 rust_srcdir, rust_sha, f"https://{RUST_GITHUB}/"
             )
 
-    # subclasses override this
     def ShouldProcess(self, file):
-        return True
+        """This function will allow processing of files that are
+        executable, or end with the .so extension, and are ELF files."""
+        if file.endswith(".so") or os.access(file, os.X_OK):
+            return executables.get_type(file) == executables.ELF
+        return False
 
-    # This is a no-op except on Win32
-    def SourceServerIndexing(
-        self, file, debug_file, guid, sourceFileStream, vcs_root, s3_bucket
-    ):
-        return ""
-
-    # subclasses override this if they want to support this
-    def CopyExeAndDebugInfo(self, file, debug_file, guid, code_file, code_id):
-        """This function will copy a library or executable and the file holding the
-        debug information to |symbol_path|"""
-        pass
+    def CopyDebugInfo(self, file, debug_file, guid):
+        # We want to strip out the debug info, and add a
+        # .gnu_debuglink section to the object, so the debugger can
+        # actually load our debug info later.
+        # In some odd cases, the object might already have an irrelevant
+        # .gnu_debuglink section, and objcopy doesn't want to add one in
+        # such cases, so we make it remove it any existing one first.
+        file_dbg = file + ".dbg"
+        if (
+            subprocess.call([self.objcopy, "--only-keep-debug", file, file_dbg]) == 0
+            and subprocess.call([
+                self.objcopy,
+                "--remove-section",
+                ".gnu_debuglink",
+                "--add-gnu-debuglink=%s" % file_dbg,
+                file,
+            ])
+            == 0
+        ):
+            rel_path = os.path.join(debug_file, guid, debug_file + ".dbg")
+            full_path = os.path.normpath(os.path.join(self.symbol_path, rel_path))
+            shutil.move(file_dbg, full_path)
+            print(rel_path)
+        elif os.path.isfile(file_dbg):
+            os.unlink(file_dbg)
 
     def Process(self, file_to_process, count_ctors=False):
         """Process the given file."""
         if self.ShouldProcess(os.path.abspath(file_to_process)):
             self.ProcessFile(file_to_process, count_ctors=count_ctors)
 
-    def ProcessFile(self, file, dsymbundle=None, count_ctors=False):
-        """Dump symbols from these files into a symbol file, stored
-        in the proper directory structure in  |symbol_path|; processing is performed
-        asynchronously, and Finish must be called to wait for it complete and cleanup.
-        All files after the first are fallbacks in case the first file does not process
-        successfully; if it does, no other files will be touched."""
+    def ProcessFile(self, file, count_ctors=False):
+        """Dump symbols from a file into the symbol store."""
         print("Beginning work for file: %s" % file, file=sys.stderr)
+        self.ProcessFileWork(file, count_ctors=count_ctors)
 
-        # tries to get the vcs root from the .mozconfig first - if it's not set
-        # the tinderbox vcs path will be assigned further down
-        vcs_root = os.environ.get("MOZ_SOURCE_REPO")
-        for arch_num, arch in enumerate(self.archs):
-            self.ProcessFileWork(
-                file, arch_num, arch, vcs_root, dsymbundle, count_ctors=count_ctors
-            )
-
-    def dump_syms_cmdline(self, file, arch, dsymbundle=None):
-        """
-        Get the commandline used to invoke dump_syms.
-        """
-        # The Mac dumper overrides this.
-        cmdline = [
-            self.dump_syms,
-            "--inlines",
-        ]
-
+    def dump_syms_cmdline(self, file):
+        """Get the commandline used to invoke dump_syms."""
+        cmdline = [self.dump_syms, "--inlines"]
         if self.include_moz_extra_info:
             cmdline.extend(self.dump_syms_extra_info())
         cmdline.append(file)
-
         return cmdline
 
     def dump_syms_extra_info(self):
@@ -635,17 +521,13 @@ class Dumper:
 
         return cmdline
 
-    def ProcessFileWork(
-        self, file, arch_num, arch, vcs_root, dsymbundle=None, count_ctors=False
-    ):
+    def ProcessFileWork(self, file, count_ctors=False):
         ctors = 0
         t_start = time.time()
         print("Processing file: %s" % file, file=sys.stderr)
 
-        sourceFileStream = ""
-        code_id, code_file = None, None
         try:
-            cmd = self.dump_syms_cmdline(file, arch, dsymbundle=dsymbundle)
+            cmd = self.dump_syms_cmdline(file)
             print(" ".join(cmd), file=sys.stderr)
             proc = subprocess.Popen(
                 cmd,
@@ -659,8 +541,7 @@ class Dumper:
             if module_line.startswith("MODULE"):
                 # MODULE os cpu guid debug_file
                 (guid, debug_file) = (module_line.split())[3:5]
-                # strip off .pdb extensions, and append .sym
-                sym_file = re.sub(r"\.pdb$", "", debug_file) + ".sym"
+                sym_file = debug_file + ".sym"
                 # we do want forward slashes here
                 rel_path = os.path.join(debug_file, guid, sym_file).replace("\\", "/")
                 full_path = os.path.normpath(os.path.join(self.symbol_path, rel_path))
@@ -675,8 +556,6 @@ class Dumper:
                     if line.startswith("FILE"):
                         # FILE index filename
                         (x, index, filename) = line.rstrip().split(None, 2)
-                        # We want original file paths for the source server.
-                        sourcepath = filename
                         filename = realpath(filename)
                         if filename in self.file_mapping:
                             filename = self.file_mapping[filename]
@@ -697,51 +576,14 @@ class Dumper:
                                 filename = get_generated_file_s3_path(
                                     filename, str(rel_gen_path), self.s3_bucket
                                 )
-                                rootname = ""
                             else:
-                                (filename, rootname) = GetVCSFilename(
-                                    filename, self.srcdirs
-                                )
-                            # sets vcs_root in case the loop through files were to end
-                            # on an empty rootname
-                            if vcs_root is None:
-                                if rootname:
-                                    vcs_root = rootname
-                        # Emit an entry for the file mapping for the srcsrv stream
-                        if filename.startswith("hg:"):
-                            (vcs, repo, source_file, revision) = filename.split(":", 3)
-                            sourceFileStream += sourcepath + "*HG_TARGET*" + source_file
-                            sourceFileStream += "*" + revision + "\r\n"
-                        elif filename.startswith("s3:"):
-                            (vcs, bucket, source_file, nothing) = filename.split(":", 3)
-                            sourceFileStream += sourcepath + "*S3_TARGET*"
-                            sourceFileStream += source_file + "\r\n"
-                        elif filename.startswith(f"git:{RUST_GITHUB}:"):
-                            (vcs, repo, source_file, revision) = filename.split(":", 3)
-                            sourceFileStream += sourcepath + "*RUST_GITHUB_TARGET*"
-                            sourceFileStream += source_file + "*" + revision + "\r\n"
-                        elif filename.startswith(f"git:{FIREFOX_GITHUB}:"):
-                            (vcs, repo, source_file, revision) = filename.split(":", 3)
-                            sourceFileStream += sourcepath + "*FIREFOX_GITHUB_TARGET*"
-                            sourceFileStream += source_file + "*" + revision + "\r\n"
+                                filename, _ = GetVCSFilename(filename, self.srcdirs)
                         f.write("FILE %s %s\n" % (index, filename))
-                    elif line.startswith("INFO CODE_ID "):
-                        # INFO CODE_ID code_id code_file
-                        # This gives some info we can use to
-                        # store binaries in the symbol store.
-                        bits = line.rstrip().split(None, 3)
-                        if len(bits) == 4:
-                            code_id, code_file = bits[2:]
-                        f.write(line)
                     else:
                         if count_ctors and line.startswith("FUNC "):
                             # Static initializers, as created by clang and gcc
                             # have symbols that start with "_GLOBAL_sub"
                             if "_GLOBAL__sub_" in line:
-                                ctors += 1
-                            # MSVC creates `dynamic initializer for '...'`
-                            # symbols.
-                            elif "`dynamic initializer for '" in line:
                                 ctors += 1
 
                         # pass through all other lines unchanged
@@ -756,19 +598,8 @@ class Dumper:
                 # we output relative paths so callers can get a list of what
                 # was generated
                 print(rel_path)
-                if self.srcsrv and vcs_root:
-                    # add source server indexing to the pdb file
-                    self.SourceServerIndexing(
-                        file,
-                        debug_file,
-                        guid,
-                        sourceFileStream,
-                        vcs_root,
-                        self.s3_bucket,
-                    )
-                # only copy debug the first time if we have multiple architectures
-                if self.copy_debug and arch_num == 0:
-                    self.CopyExeAndDebugInfo(file, debug_file, guid, code_file, code_id)
+                if self.copy_debug:
+                    self.CopyDebugInfo(file, debug_file, guid)
             else:
                 # For some reason, we didn't see the MODULE line as the first
                 # line of output, this is strictly required so fail irrespective
@@ -784,9 +615,6 @@ class Dumper:
         except Exception as e:
             print("Unexpected error: %s" % str(e), file=sys.stderr)
             raise
-
-        if dsymbundle:
-            shutil.rmtree(dsymbundle)
 
         if count_ctors:
             import json
@@ -828,276 +656,6 @@ class Dumper:
         print("Finished processing %s in %.2fs" % (file, elapsed), file=sys.stderr)
 
 
-# Platform-specific subclasses.  For the most part, these just have
-# logic to determine what files to extract symbols from.
-
-
-def locate_pdb(path):
-    """Given a path to a binary, attempt to locate the matching pdb file with simple heuristics:
-    * Look for a pdb file with the same base name next to the binary
-    * Look for a pdb file with the same base name in the cwd
-
-    Returns the path to the pdb file if it exists, or None if it could not be located.
-    """
-    path, ext = os.path.splitext(path)
-    pdb = path + ".pdb"
-    if os.path.isfile(pdb):
-        return pdb
-    # If there's no pdb next to the file, see if there's a pdb with the same root name
-    # in the cwd. We build some binaries directly into dist/bin, but put the pdb files
-    # in the relative objdir, which is the cwd when running this script.
-    base = os.path.basename(pdb)
-    pdb = os.path.join(os.getcwd(), base)
-    if os.path.isfile(pdb):
-        return pdb
-    return None
-
-
-class Dumper_Win32(Dumper):
-    fixedFilenameCaseCache = {}
-
-    def ShouldProcess(self, file):
-        """This function will allow processing of exe or dll files that have pdb
-        files with the same base name next to them."""
-        if file.endswith(".exe") or file.endswith(".dll"):
-            if locate_pdb(file) is not None:
-                return True
-        return False
-
-    def CopyExeAndDebugInfo(self, file, debug_file, guid, code_file, code_id):
-        """This function will copy the executable or dll and pdb files to |symbol_path|"""
-        pdb_file = locate_pdb(file)
-
-        rel_path = os.path.join(debug_file, guid, debug_file).replace("\\", "/")
-        full_path = os.path.normpath(os.path.join(self.symbol_path, rel_path))
-        shutil.copyfile(pdb_file, full_path)
-        print(rel_path)
-
-        # Copy the binary file as well
-        if code_file and code_id:
-            full_code_path = os.path.join(os.path.dirname(file), code_file)
-            if os.path.exists(full_code_path):
-                rel_path = os.path.join(code_file, code_id, code_file).replace(
-                    "\\", "/"
-                )
-                full_path = os.path.normpath(os.path.join(self.symbol_path, rel_path))
-                try:
-                    os.makedirs(os.path.dirname(full_path))
-                except OSError as e:
-                    if e.errno != errno.EEXIST:
-                        raise
-                shutil.copyfile(full_code_path, full_path)
-                print(rel_path)
-
-    def SourceServerIndexing(
-        self, file, debug_file, guid, sourceFileStream, vcs_root, s3_bucket
-    ):
-        pdb_file = os.path.abspath(locate_pdb(file))
-        # Creates a .pdb.stream file in the mozilla\objdir to be used for source indexing
-        stream_output_path = pdb_file + ".stream"
-        # Call SourceIndex to create the .stream file
-        result = SourceIndex(sourceFileStream, stream_output_path, vcs_root, s3_bucket)
-        if self.copy_debug:
-            pdbstr = buildconfig.substs["PDBSTR"]
-            wine = buildconfig.substs.get("WINE")
-            if wine:
-                cmd = [wine, pdbstr]
-            else:
-                cmd = [pdbstr]
-            subprocess.call(
-                cmd
-                + [
-                    "-w",
-                    "-p:" + os.path.basename(pdb_file),
-                    "-i:" + os.path.basename(stream_output_path),
-                    "-s:srcsrv",
-                ],
-                cwd=os.path.dirname(stream_output_path),
-            )
-            # clean up all the .stream files when done
-            os.remove(stream_output_path)
-        return result
-
-
-class Dumper_Linux(Dumper):
-    objcopy = os.environ["OBJCOPY"] if "OBJCOPY" in os.environ else "objcopy"
-
-    def ShouldProcess(self, file):
-        """This function will allow processing of files that are
-        executable, or end with the .so extension, and additionally
-        file(1) reports as being ELF files.  It expects to find the file
-        command in PATH."""
-        if file.endswith(".so") or os.access(file, os.X_OK):
-            return executables.get_type(file) == executables.ELF
-        return False
-
-    def CopyExeAndDebugInfo(self, file, debug_file, guid, code_file, code_id):
-        # We want to strip out the debug info, and add a
-        # .gnu_debuglink section to the object, so the debugger can
-        # actually load our debug info later.
-        # In some odd cases, the object might already have an irrelevant
-        # .gnu_debuglink section, and objcopy doesn't want to add one in
-        # such cases, so we make it remove it any existing one first.
-        file_dbg = file + ".dbg"
-        if (
-            subprocess.call([self.objcopy, "--only-keep-debug", file, file_dbg]) == 0
-            and subprocess.call([
-                self.objcopy,
-                "--remove-section",
-                ".gnu_debuglink",
-                "--add-gnu-debuglink=%s" % file_dbg,
-                file,
-            ])
-            == 0
-        ):
-            rel_path = os.path.join(debug_file, guid, debug_file + ".dbg")
-            full_path = os.path.normpath(os.path.join(self.symbol_path, rel_path))
-            shutil.move(file_dbg, full_path)
-            print(rel_path)
-        elif os.path.isfile(file_dbg):
-            os.unlink(file_dbg)
-
-
-class Dumper_Solaris(Dumper):
-    def ShouldProcess(self, file):
-        """This function will allow processing of files that are
-        executable, or end with the .so extension, and additionally
-        file(1) reports as being ELF files.  It expects to find the file
-        command in PATH."""
-        if file.endswith(".so") or os.access(file, os.X_OK):
-            return executables.get_type(file) == executables.ELF
-        return False
-
-
-class Dumper_Mac(Dumper):
-    def ShouldProcess(self, file):
-        """This function will allow processing of files that are
-        executable, or end with the .dylib extension, and additionally
-        file(1) reports as being Mach-O files.  It expects to find the file
-        command in PATH."""
-        if file.endswith(".dylib") or os.access(file, os.X_OK):
-            return executables.get_type(file) == executables.MACHO
-        return False
-
-    def ProcessFile(self, file, count_ctors=False):
-        print("Starting Mac pre-processing on file: %s" % file, file=sys.stderr)
-        dsymbundle = self.GenerateDSYM(file)
-        if dsymbundle:
-            # kick off new jobs per-arch with our new list of files
-            Dumper.ProcessFile(
-                self, file, dsymbundle=dsymbundle, count_ctors=count_ctors
-            )
-
-    def dump_syms_cmdline(self, file, arch, dsymbundle=None):
-        """
-        Get the commandline used to invoke dump_syms.
-        """
-        # dump_syms wants the path to the original binary and the .dSYM
-        # in order to dump all the symbols.
-        if dsymbundle:
-            # This is the .dSYM bundle.
-            cmdline = [self.dump_syms]
-
-            cmdline.extend(arch.split())
-            cmdline.extend([
-                "--inlines",
-                "-j",
-                "2",
-            ])
-
-            if self.include_moz_extra_info:
-                cmdline.extend(self.dump_syms_extra_info())
-            cmdline.extend([dsymbundle, file])
-
-            return cmdline
-
-        return Dumper.dump_syms_cmdline(self, file, arch)
-
-    def GenerateDSYM(self, file):
-        """dump_syms on Mac needs to be run on a dSYM bundle produced
-        by dsymutil(1), so run dsymutil here and pass the bundle name
-        down to the superclass method instead."""
-        t_start = time.time()
-        print("Running Mac pre-processing on file: %s" % (file,), file=sys.stderr)
-
-        dsymbundle = file + ".dSYM"
-        if os.path.exists(dsymbundle):
-            shutil.rmtree(dsymbundle)
-        dsymutil = os.environ.get("DSYMUTIL") or buildconfig.substs["DSYMUTIL"]
-        # dsymutil takes --arch=foo instead of -a foo like everything else
-        cmd = (
-            [dsymutil] + [a.replace("-a ", "--arch=") for a in self.archs if a] + [file]
-        )
-        print(" ".join(cmd), file=sys.stderr)
-
-        dsymutil_proc = subprocess.Popen(
-            cmd, universal_newlines=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE
-        )
-        dsymout, dsymerr = dsymutil_proc.communicate()
-        if dsymutil_proc.returncode != 0:
-            raise RuntimeError("Error running dsymutil: %s" % dsymerr)
-
-        # Regular dsymutil won't produce a .dSYM for files without symbols.
-        if not os.path.exists(dsymbundle):
-            print("No symbols found in file: %s" % (file,), file=sys.stderr)
-            return False
-
-        # llvm-dsymutil will produce a .dSYM for files without symbols or
-        # debug information, but only sometimes will it warn you about this.
-        # We don't want to run dump_syms on such bundles, because asserts
-        # will fire in debug mode and who knows what will happen in release.
-        #
-        # So we check for the error message and bail if it appears.  If it
-        # doesn't, we carefully check the bundled DWARF to see if dump_syms
-        # will be OK with it.
-        if "warning: no debug symbols in" in dsymerr:
-            print(dsymerr, file=sys.stderr)
-            return False
-
-        contents_dir = os.path.join(dsymbundle, "Contents", "Resources", "DWARF")
-        if not os.path.exists(contents_dir):
-            print(
-                "No DWARF information in .dSYM bundle %s" % (dsymbundle,),
-                file=sys.stderr,
-            )
-            return False
-
-        files = os.listdir(contents_dir)
-        if len(files) != 1:
-            print("Unexpected files in .dSYM bundle %s" % (files,), file=sys.stderr)
-            return False
-
-        otool = os.environ.get("OTOOL") or buildconfig.substs["OTOOL"]
-        otool_out = subprocess.check_output(
-            [otool, "-l", os.path.join(contents_dir, files[0])],
-            universal_newlines=True,
-        )
-        if "sectname __debug_info" not in otool_out:
-            print("No symbols in .dSYM bundle %s" % (dsymbundle,), file=sys.stderr)
-            return False
-
-        elapsed = time.time() - t_start
-        print("Finished processing %s in %.2fs" % (file, elapsed), file=sys.stderr)
-        return dsymbundle
-
-    def CopyExeAndDebugInfo(self, file, debug_file, guid, code_file, code_id):
-        """ProcessFile has already produced a dSYM bundle, so we should just
-        copy that to the destination directory. However, we'll package it
-        into a .tar because it's a bundle, so it's a directory. |file| here is
-        the original filename."""
-        dsymbundle = file + ".dSYM"
-        rel_path = os.path.join(debug_file, guid, os.path.basename(dsymbundle) + ".tar")
-        full_path = os.path.abspath(os.path.join(self.symbol_path, rel_path))
-        success = subprocess.call(
-            ["tar", "cf", full_path, os.path.basename(dsymbundle)],
-            cwd=os.path.dirname(dsymbundle),
-            stdout=open(os.devnull, "w"),
-            stderr=subprocess.STDOUT,
-        )
-        if success == 0 and os.path.exists(full_path):
-            print(rel_path)
-
-
 # Entry point if called as a standalone program
 
 
@@ -1112,14 +670,6 @@ def main():
         dest="copy_debug",
         default=False,
         help="Copy debug info files into the same directory structure as symbol files",
-    )
-    parser.add_option(
-        "-a",
-        "--archs",
-        action="store",
-        dest="archs",
-        help="Run dump_syms -a <arch> for each space separated"
-        + "cpu architecture in ARCHS (only on OS X)",
     )
     parser.add_option(
         "-s",
@@ -1137,15 +687,6 @@ def main():
         help="Try to retrieve VCS info for each FILE listed in the output",
     )
     parser.add_option(
-        "-i",
-        "--source-index",
-        action="store_true",
-        dest="srcsrv",
-        default=False,
-        help="Add source index information to debug files, making them suitable"
-        + " for use in a source server.",
-    )
-    parser.add_option(
         "--install-manifest",
         action="append",
         dest="install_manifests",
@@ -1160,16 +701,6 @@ to canonical locations in the source repository. Specify
         dest="count_ctors",
         default=False,
         help="Count static initializers",
-    )
-    parser.add_option(
-        "--platform",
-        action="store",
-        dest="platform",
-        default=None,
-        help="Force a specific platform for processing symbols. "
-        + "Valid values: `WINNT`, `Linux`, `Darwin`. "
-        + "Useful for processing cross-compiled symbols. If unset, require `OS_ARCH` to be set "
-        + "either through build config. or through environment variables.",
     )
     parser.add_option(
         "--no-moz-extra-info",
@@ -1190,12 +721,6 @@ to canonical locations in the source repository. Specify
     )
     (options, args) = parser.parse_args()
 
-    # check to see if the pdbstr.exe exists
-    if options.srcsrv:
-        if "PDBSTR" not in buildconfig.substs:
-            print("pdbstr was not found by configure.\n", file=sys.stderr)
-            sys.exit(1)
-
     if len(args) < 3:
         parser.error("not enough arguments")
         sys.exit(1)
@@ -1207,17 +732,14 @@ to canonical locations in the source repository. Specify
         sys.exit(1)
     file_mapping = make_file_mapping(manifests)
     _, bucket = get_s3_region_and_bucket()
-    dumper = GetPlatformSpecificDumper(
+    dumper = Dumper(
         dump_syms=args[0],
         symbol_path=args[1],
         copy_debug=options.copy_debug,
-        archs=options.archs,
         srcdirs=options.srcdir,
         vcsinfo=options.vcsinfo,
-        srcsrv=options.srcsrv,
         s3_bucket=bucket,
         file_mapping=file_mapping,
-        platform=options.platform,
         include_moz_extra_info=not options.no_moz_extra_info,
         map_rust_sources=not options.no_rust,
     )

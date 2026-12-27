@@ -413,29 +413,14 @@ class Linkable(ContextDerived):
         # The '$' check is here as a special temporary rule, allowing the
         # inherited use of make variables, most notably in TK_LIBS.
         if not lib.startswith("$") and not lib.startswith("-"):
-            type_var = "HOST_CC_TYPE" if self.KIND == "host" else "CC_TYPE"
-            compiler_type = self.config.substs.get(type_var)
-            if compiler_type in ("gcc", "clang"):
-                lib = "-l%s" % lib
-            elif self.KIND == "host":
-                lib = "%s%s%s" % (
-                    self.config.host_import_prefix,
-                    lib,
-                    self.config.host_import_suffix,
-                )
-            else:
-                lib = "%s%s%s" % (
-                    self.config.import_prefix,
-                    lib,
-                    self.config.import_suffix,
-                )
+            lib = "-l%s" % lib
         self.linked_system_libs.append(lib)
 
     def source_files(self):
         all_sources = []
         # This is ordered for reproducibility and consistently w/
         # config/rules.mk
-        for suffix in (".c", ".S", ".cpp", ".m", ".mm", ".s"):
+        for suffix in (".c", ".S", ".cpp", ".s"):
             all_sources += self.sources.get(suffix, [])
         return all_sources
 
@@ -839,7 +824,6 @@ class SharedLibrary(Library):
 
     __slots__ = (
         "soname",
-        "variant",
         "symbols_file",
         "output_category",
         "symbols_link_arg",
@@ -854,38 +838,25 @@ class SharedLibrary(Library):
         "soname",
     }
 
-    FRAMEWORK = 1
-    MAX_VARIANT = 2
-
     def __init__(
         self,
         context,
         basename,
         real_name=None,
         soname=None,
-        variant=None,
         symbols_file=False,
     ):
-        assert variant in range(1, self.MAX_VARIANT) or variant is None
         Library.__init__(self, context, basename, real_name)
-        self.variant = variant
         self.lib_name = real_name or basename
         self.output_category = context.get("SHARED_LIBRARY_OUTPUT_CATEGORY")
         assert self.lib_name
 
-        if variant == self.FRAMEWORK:
-            self.import_name = self.lib_name
-        else:
-            self.import_name = "%s%s%s" % (
-                context.config.import_prefix,
-                self.lib_name,
-                context.config.import_suffix,
-            )
-            self.lib_name = "%s%s%s" % (
-                context.config.dll_prefix,
-                self.lib_name,
-                context.config.dll_suffix,
-            )
+        self.lib_name = "%s%s%s" % (
+            context.config.dll_prefix,
+            self.lib_name,
+            context.config.dll_suffix,
+        )
+        self.import_name = self.lib_name
         if soname:
             self.soname = "%s%s%s" % (
                 context.config.dll_prefix,
@@ -900,39 +871,17 @@ class SharedLibrary(Library):
             self.symbols_file = None
         elif symbols_file is True:
             # Symbols file with default name.
-            if context.config.substs["OS_TARGET"] == "WINNT":
-                self.symbols_file = "%s.def" % self.lib_name
-            else:
-                self.symbols_file = "%s.symbols" % self.lib_name
+            self.symbols_file = "%s.symbols" % self.lib_name
         else:
             # Explicitly provided name.
             self.symbols_file = symbols_file
 
         if self.symbols_file:
-            os_target = context.config.substs["OS_TARGET"]
-            if os_target == "Darwin":
-                self.symbols_link_arg = (
-                    "-Wl,-exported_symbols_list," + self.symbols_file
-                )
-            elif os_target == "SunOS":
-                self.symbols_link_arg = (
-                    "-z gnu-version-script-compat -Wl,--version-script,"
-                    + self.symbols_file
-                )
-            elif os_target == "WINNT":
-                if context.config.substs.get("CC_TYPE") == "clang-cl":
-                    self.symbols_link_arg = "-DEF:" + self.symbols_file
-                else:
-                    self.symbols_link_arg = self.symbols_file
-            elif context.config.substs.get("GCC_USE_GNU_LD"):
+            if context.config.substs.get("GCC_USE_GNU_LD"):
                 self.symbols_link_arg = "-Wl,--version-script," + self.symbols_file
 
     @property
     def import_path(self):
-        if self.config.substs.get("OS_ARCH") == "WINNT":
-            # We build import libs on windows in a library's objdir
-            # to avoid cluttering up dist/bin.
-            return ObjDirPath(self._context, "!" + self.import_name)
         assert self.import_name == self.name
         return self.output_path
 
@@ -1584,8 +1533,6 @@ class GeneratedFile(ContextDerived):
                 ".cpp",
                 ".dat",  # ICU data, read by icu_data.S via .incbin
                 ".inc",
-                ".m",
-                ".mm",
                 ".def",
                 ".plist",
                 ".s",

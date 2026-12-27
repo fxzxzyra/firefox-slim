@@ -365,7 +365,6 @@ class HostCompileFlags(BaseCompileFlags):
                 self._optimize_flags(),
                 ("HOST_CFLAGS", "HOST_CXXFLAGS"),
             ),
-            ("RTL", None, ("HOST_CFLAGS",)),
             ("HOST_DEFINES", None, ("HOST_CFLAGS", "HOST_CXXFLAGS")),
             ("MOZBUILD_HOST_CFLAGS", [], ("HOST_CFLAGS",)),
             ("MOZBUILD_HOST_CXXFLAGS", [], ("HOST_CXXFLAGS",)),
@@ -435,10 +434,6 @@ class AsmFlags(BaseCompileFlags):
             return []
 
         if self._context.get("USE_NASM"):
-            if self._context.config.substs.get("OS_ARCH") == "Darwin":
-                return []
-            if self._context.config.substs.get("OS_ARCH") == "WINNT":
-                return ["-F", "cv8"]
             return ["-F", "dwarf"]
 
         return self._context.config.substs.get("MOZ_DEBUG_ASFLAGS", [])
@@ -455,7 +450,6 @@ class LinkFlags(BaseCompileFlags):
                 context.config.substs.get("MOZ_HARDENING_LDFLAGS"),
                 ("LDFLAGS",),
             ),
-            ("DEFFILE", None, ("LDFLAGS",)),
             ("MOZBUILD", None, ("LDFLAGS",)),
             (
                 "FIX_LINK_PATHS",
@@ -471,57 +465,11 @@ class LinkFlags(BaseCompileFlags):
                 ),
                 ("LDFLAGS",),
             ),
-            (
-                "CETCOMPAT",
-                (
-                    context.config.substs.get("MOZ_CETCOMPAT_LDFLAGS")
-                    if context.config.substs.get("NIGHTLY_BUILD")
-                    else []
-                ),
-                ("LDFLAGS",),
-            ),
-            (
-                "WIN32_EXE_DEFAULT",
-                context.config.substs.get("WIN32_EXE_DEFAULT_LDFLAGS"),
-                ("PROGRAM_LDFLAGS",),
-            ),
-            (
-                # For Mac executables, set the @rpath to be @executable_path by
-                # default so that shared libraries built with an @rpath install
-                # name in the same directory as the executable can be resolved.
-                # Executables not in the same directory should override the
-                # @rpath with a relative path such as @executable_path/../
-                # depending on their install location.
-                "MACOS_RPATH",
-                (
-                    ["-Wl,-rpath,@executable_path"]
-                    if context.config.substs.get("OS_ARCH") == "Darwin"
-                    else []
-                ),
-                ("PROGRAM_LDFLAGS",),
-            ),
         )
         BaseCompileFlags.__init__(self, context)
 
     def _os_ldflags(self):
-        flags = self._context.config.substs.get("OS_LDFLAGS", [])[:]
-
-        if self._context.config.substs.get(
-            "MOZ_DEBUG"
-        ) or self._context.config.substs.get("MOZ_DEBUG_SYMBOLS"):
-            flags += self._context.config.substs.get("MOZ_DEBUG_LDFLAGS", [])
-
-        # TODO: This is pretty convoluted, and isn't really a per-context thing,
-        # configure would be a better place to aggregate these.
-        if all([
-            self._context.config.substs.get("OS_ARCH") == "WINNT",
-            self._context.config.substs.get("CC_TYPE") == "clang-cl",
-            not self._context.config.substs.get("MOZ_DEBUG"),
-        ]):
-            if self._context.config.substs.get("MOZ_OPTIMIZE"):
-                flags.append("-OPT:REF,ICF")
-
-        return flags
+        return self._context.config.substs.get("OS_LDFLAGS", [])[:]
 
 
 class TargetCompileFlags(BaseCompileFlags):
@@ -626,7 +574,6 @@ class CompileFlags(TargetCompileFlags):
                 ),
                 ("CXXFLAGS", "CFLAGS"),
             ),
-            ("RTL", None, ("CXXFLAGS", "CFLAGS")),
             (
                 "OS_COMPILE_CFLAGS",
                 context.config.substs.get("OS_COMPILE_CFLAGS"),
@@ -636,16 +583,6 @@ class CompileFlags(TargetCompileFlags):
                 "OS_COMPILE_CXXFLAGS",
                 context.config.substs.get("OS_COMPILE_CXXFLAGS"),
                 ("CXXFLAGS",),
-            ),
-            (
-                "OS_COMPILE_CMFLAGS",
-                context.config.substs.get("OS_COMPILE_CMFLAGS"),
-                ("CMFLAGS",),
-            ),
-            (
-                "OS_COMPILE_CMMFLAGS",
-                context.config.substs.get("OS_COMPILE_CMMFLAGS"),
-                ("CMMFLAGS",),
             ),
             (
                 "OS_CPPFLAGS",
@@ -699,8 +636,6 @@ class CompileFlags(TargetCompileFlags):
             ),
             ("MOZBUILD_CFLAGS", None, ("CFLAGS",)),
             ("MOZBUILD_CXXFLAGS", None, ("CXXFLAGS",)),
-            ("MOZBUILD_CMFLAGS", None, ("CMFLAGS",)),
-            ("MOZBUILD_CMMFLAGS", None, ("CMMFLAGS",)),
             (
                 "COVERAGE",
                 context.config.substs.get("COVERAGE_CFLAGS"),
@@ -1716,15 +1651,6 @@ VARIABLES = {
         alternative, you may add a `-DKEY=value` entry to `ASFLAGS`.
         """,
     ),
-    "DELAYLOAD_DLLS": (
-        List,
-        list,
-        """Delay-loaded DLLs.
-
-        This variable contains a list of DLL files which the module being linked
-        should load lazily.  This only has an effect when building with MSVC.
-        """,
-    ),
     "DIRS": (
         ContextDerivedTypedList(SourcePath),
         list,
@@ -1849,12 +1775,6 @@ VARIABLES = {
         current locale is `en-US`.
         """,
     ),
-    "WINCONSOLE": (
-        bool,
-        bool,
-        """Whether the current binary requires a console.
-        """,
-    ),
     "MOZ_SRC_FILES": (
         ContextDerivedTypedList(SourcePath, StrictOrderingOnAppendList),
         list,
@@ -1943,15 +1863,6 @@ VARIABLES = {
         bool,
         bool,
         """Whether the library in this directory is a static library.
-        """,
-    ),
-    "USE_STATIC_MSVCRT": (
-        bool,
-        bool,
-        """Whether the code in this directory is a built against the static
-        runtime library.
-
-        This variable only has an effect when building with MSVC.
         """,
     ),
     "HOST_SOURCES": (
@@ -2165,15 +2076,6 @@ VARIABLES = {
         the programs will not be built as part of the default build.
         """,
     ),
-    "IS_FRAMEWORK": (
-        bool,
-        bool,
-        """Whether the library to build should be built as a framework on OSX.
-
-        This implies the name of the library won't be prefixed nor suffixed.
-        Implies FORCE_SHARED_LIB.
-        """,
-    ),
     "STATIC_LIBRARY_NAME": (
         str,
         str,
@@ -2219,30 +2121,6 @@ VARIABLES = {
         """System link libraries.
 
         This variable contains a list of system libaries to link against.
-        """,
-    ),
-    "RCFILE": (
-        Path,
-        str,
-        """The program .rc file.
-
-        This variable can only be used on Windows.
-        """,
-    ),
-    "RCINCLUDE": (
-        Path,
-        str,
-        """The resource script file to be included in the default .res file.
-
-        This variable can only be used on Windows.
-        """,
-    ),
-    "DEFFILE": (
-        Path,
-        str,
-        """The program .def (module definition) file.
-
-        This variable can only be used on Windows.
         """,
     ),
     "SYMBOLS_FILE": (
@@ -2839,28 +2717,6 @@ VARIABLES = {
         This variable contains a list of wasm system libaries to link against.
         """,
     ),
-    "CMFLAGS": (
-        List,
-        list,
-        """Flags passed to the Objective-C compiler for all of the Objective-C
-           source files declared in this directory.
-
-           Note that the ordering of flags matters here; these flags will be
-           added to the compiler's command line in the same order as they
-           appear in the moz.build file.
-        """,
-    ),
-    "CMMFLAGS": (
-        List,
-        list,
-        """Flags passed to the Objective-C++ compiler for all of the
-           Objective-C++ source files declared in this directory.
-
-           Note that the ordering of flags matters here; these flags will be
-           added to the compiler's command line in the same order as they
-           appear in the moz.build file.
-        """,
-    ),
     "ASFLAGS": (
         List,
         list,
@@ -2938,19 +2794,6 @@ VARIABLES = {
            appear in the moz.build file.
         """,
     ),
-    "WIN32_EXE_LDFLAGS": (
-        List,
-        list,
-        """Flags passed to the linker when linking a Windows .exe executable
-           declared in this directory.
-
-           Note that the ordering of flags matter here, these flags will be
-           added to the linker's command line in the same order as they
-           appear in the moz.build file.
-
-           This variable only has an effect on Windows.
-        """,
-    ),
     "TEST_HARNESS_FILES": (
         ContextDerivedTypedHierarchicalStringList(Path),
         list,
@@ -3004,16 +2847,6 @@ VARIABLES = {
         current target architecture, an error will be raised.
         """,
     ),
-    "USE_INTEGRATED_CLANGCL_AS": (
-        bool,
-        bool,
-        """Use the integrated clang-cl assembler to assemble assembly files from SOURCES.
-
-        This allows using clang-cl to assemble assembly files which is useful
-        on platforms like aarch64 where the alternative is to have to run a
-        pre-processor to generate files with suitable syntax.
-        """,
-    ),
 }
 
 # Sanity check: we don't want any variable above to have a list as storage type.
@@ -3028,7 +2861,6 @@ TEMPLATE_VARIABLES = {
     "HOST_PROGRAM",
     "HOST_LIBRARY_NAME",
     "HOST_SIMPLE_PROGRAMS",
-    "IS_FRAMEWORK",
     "IS_GKRUST",
     "LIBRARY_NAME",
     "PROGRAM",
@@ -3481,16 +3313,6 @@ DEPRECATION_HINTS = {
             Library('foo') [ or LIBRARY_NAME = 'foo' ]
             FORCE_SHARED_LIB = True
         """,
-    "IS_FRAMEWORK": """
-        Please use
-
-            Framework('foo')
-
-        instead of
-
-            Library('foo') [ or LIBRARY_NAME = 'foo' ]
-            IS_FRAMEWORK = True
-        """,
     "IS_GKRUST": """
         Please use
 
@@ -3540,7 +3362,6 @@ DEPRECATION_HINTS = {
 
             DIST_FILES += [ 'foo' ]
     """,
-    "USE_STATIC_LIBS": "Please use the USE_STATIC_MSVCRT variable instead.",
 }
 
 # Make sure that all template variables have a deprecation hint.

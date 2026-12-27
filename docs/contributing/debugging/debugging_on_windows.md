@@ -63,12 +63,7 @@ Debugger](http://msdn.microsoft.com/en-us/library/vstudio/3s68z0b3.aspx).
 ## Debugging Release and Nightly Builds
 
 Refer to the steps to {doc}`use the Mozilla symbol
-server </toolkit/crashreporter/crashreporter/Using_the_Mozilla_symbol_server>` and {doc}`source
-server </taskcluster/using-the-mozilla-source-server>`
-
-## Creating a Visual Studio project for Firefox
-
-Please refer to {doc}`this </build/buildsystem/visualstudio>`.
+server </toolkit/crashreporter/crashreporter/Using_the_Mozilla_symbol_server>`.
 
 ## Changing/setting the executable to debug
 

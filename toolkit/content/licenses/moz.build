@@ -648,25 +648,3 @@ LICENSES["x264"].notice = """
 LICENSES["x264"].paths = [
     "third_party/aom/third_party/x86inc/x86inc.asm",
 ]
-
-if CONFIG["MOZ_DXCOMPILER"]:
-    LICENSES += ["llvm"]
-    LICENSES["llvm"].title = "LLVM Release License"
-    LICENSES["llvm"].text = "llvm.txt"
-    LICENSES["llvm"].spdx = "NCSA"
-    LICENSES["llvm"].notice = """
-    <p>These libraries are only bundled with Firefox on Windows.</p>
-    <p>This license applies to the following dynamic libraries:</p>
-    """
-
-if CONFIG["MOZ_DXCOMPILER"]:
-    LICENSES += ["dxcompiler-deps"]
-    LICENSES["dxcompiler-deps"].title = "DirectXShaderCompiler dependencies"
-    LICENSES["dxcompiler-deps"].text = "dxcompiler-deps.html"
-    LICENSES["dxcompiler-deps"].spdx = "MIT"
-    LICENSES["dxcompiler-deps"].notice = """
-    <p>These libraries are only bundled with Firefox on Windows.</p>
-    <p>For more details, refer to <a href="https://github.com/microsoft/DirectXShaderCompiler/blob/main/LICENSE.TXT">
-    DirectXShaderCompiler's upstream repository</a>.</p>
-    <p>These licenses apply to various subsets of the code within the following dynamic libraries:</p>
-    """

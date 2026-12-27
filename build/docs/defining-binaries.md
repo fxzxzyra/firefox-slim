@@ -105,23 +105,8 @@ SharedLibrary("foo")
 When this template is used, no static library is built. See further below to
 build both types of libraries.
 
-With a `SharedLibrary` name of `foo`, the library file name will be
-`libfoo.dylib` on OSX, `libfoo.so` on ELF systems (Linux, etc.), and
-`foo.dll` on Windows. On Windows, there is also an import library named
-`foo.lib`, used on the linker command line. `libfoo.dylib` and
-`libfoo.so` are considered the import library name for, resp. OSX and ELF
-systems.
-
-On OSX, one may want to create a special kind of dynamic library: frameworks.
-This is done with the `Framework` template.
-
-```python
-Framework("foo")
-```
-
-With a `Framework` name of `foo`, the framework file name will be `foo`.
-This template however affects the behavior on all platforms, so it needs to
-be set only on OSX.
+With a `SharedLibrary` name of `foo`, the library file name is `libfoo.so`.
+This file is also used when linking consumers of the library.
 
 ## Executables
 

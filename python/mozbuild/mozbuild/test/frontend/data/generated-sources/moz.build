@@ -20,13 +20,6 @@ SOURCES += [
     "!d.c",
 ]
 
-SOURCES += [
-    "!e.m",
-]
-
-SOURCES += [
-    "!f.mm",
-]
 
 SOURCES += [
     "!g.S",

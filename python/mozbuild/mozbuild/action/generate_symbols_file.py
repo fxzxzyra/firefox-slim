@@ -31,49 +31,16 @@ def generate_symbols_file(output, *args):
     # Hack until MOZ_DEBUG_FLAGS are simply part of buildconfig.defines
     if buildconfig.substs.get("MOZ_DEBUG"):
         pp.context["DEBUG"] = "1"
-    # Ensure @DATA@ works as expected (see the Windows section further below)
-    if buildconfig.substs["OS_TARGET"] == "WINNT":
-        pp.context["DATA"] = "DATA"
-    else:
-        pp.context["DATA"] = ""
+    pp.context["DATA"] = ""
     pp.out = StringIO()
     pp.do_filter("substitution")
     pp.do_include(input)
 
     symbols = [s.strip() for s in pp.out.getvalue().splitlines() if s.strip()]
 
-    libname, ext = os.path.splitext(os.path.basename(output.name))
+    libname = os.path.splitext(os.path.basename(output.name))[0]
 
-    if buildconfig.substs["OS_TARGET"] == "WINNT":
-        # A def file is generated for MSVC link.exe that looks like the
-        # following:
-        # LIBRARY library.dll
-        # EXPORTS
-        #   symbol1
-        #   symbol2
-        #   ...
-        #
-        # link.exe however requires special markers for data symbols, so in
-        # that case the symbols look like:
-        #   data_symbol1 DATA
-        #   data_symbol2 DATA
-        #   ...
-        #
-        # In the input file, this is just annotated with the following syntax:
-        #   data_symbol1 @DATA@
-        #   data_symbol2 @DATA@
-        #   ...
-        # The DATA variable is "simply" expanded by the preprocessor, to
-        # nothing on non-Windows, such that we only get the symbol name on
-        # those platforms, and to DATA on Windows, so that the "DATA" part
-        # is, in fact, part of the symbol name as far as the symbols variable
-        # is concerned.
-        assert ext == ".def"
-        output.write(f"LIBRARY {libname}\nEXPORTS\n  " + "\n  ".join(symbols) + "\n")
-    elif (
-        buildconfig.substs.get("GCC_USE_GNU_LD")
-        or buildconfig.substs["OS_TARGET"] == "SunOS"
-    ):
+    if buildconfig.substs.get("GCC_USE_GNU_LD"):
         # A linker version script is generated for GNU LD that looks like the
         # following:
         # liblibrary.so {
@@ -87,9 +54,5 @@ def generate_symbols_file(output, *args):
         output.write(
             f"{libname} {{\nglobal:\n  " + ";\n  ".join(symbols) + ";\nlocal:\n  *;\n};"
         )
-    elif buildconfig.substs["OS_TARGET"] == "Darwin":
-        # A list of symbols is generated for Apple ld that simply lists all
-        # symbols, with an underscore prefix.
-        output.write("".join(f"_{s}\n" for s in symbols))
 
     return set(pp.includes)

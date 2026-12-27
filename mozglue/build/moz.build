@@ -2,38 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-# Build mozglue as a shared lib on Windows and OSX. But not for
-# embedders!
-# If this is ever changed, update MOZ_SHARED_MOZGLUE in browser/installer/Makefile.in
-if CONFIG["JS_STANDALONE"] and not CONFIG["MOZ_MEMORY"]:
-    Library("mozglue")
-elif CONFIG["OS_TARGET"] in ("WINNT", "Darwin"):
-    SharedLibrary("mozglue")
-else:
-    Library("mozglue")
-
-if CONFIG["OS_TARGET"] == "WINNT":
-    if CONFIG["MOZ_MEMORY"]:
-        DEFFILE = "mozglue.def"
-    OS_LIBS += [
-        "advapi32",
-        "user32",
-        "winmm",
-        "uuid",
-    ]
-    # We'll break the DLL blocklist if we immediately load user32.dll.
-    # For the same reason, we delayload these other DLLs to avoid eager
-    # dependencies on user32.dll.
-    DELAYLOAD_DLLS += [
-        "advapi32.dll",
-        "crypt32.dll",
-        "dbghelp.dll",
-        "oleaut32.dll",
-        "ole32.dll",
-        "user32.dll",
-        "version.dll",
-        "winmm.dll",
-    ]
+Library("mozglue")
 
 if CONFIG["MOZ_WIDGET_TOOLKIT"]:
     if CONFIG["MOZ_MEMORY"] and FORCE_SHARED_LIB:
@@ -44,11 +13,6 @@ if CONFIG["MOZ_WIDGET_TOOLKIT"]:
         NoVisibilityFlags()
         SOURCES += [
             "dummy.cpp",
-        ]
-
-    if CONFIG["OS_TARGET"] == "WINNT":
-        LOCAL_INCLUDES += [
-            "/memory/build",
         ]
 
     EXPORTS.mozilla += [

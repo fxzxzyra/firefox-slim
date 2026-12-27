@@ -469,8 +469,6 @@ def compilation_flags():
         cxxflags=[],
         host_cflags=[],
         host_cxxflags=[],
-        cmflags=[],
-        cmmflags=[],
     )
 
 

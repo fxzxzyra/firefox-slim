@@ -1336,9 +1336,7 @@ nsresult XPCJSContext::Initialize() {
   const size_t kTrustedScriptBuffer = 180 * 1024;
 #  endif
 #elif defined(XP_WIN)
-  // 1MB is the default stack size on Windows. We use the -STACK linker flag
-  // (see WIN32_EXE_DEFAULT_LDFLAGS in build/moz.configure/windows.configure) to
-  // request a larger stack, so we determine the stack size at runtime.
+  // Determine the Windows stack size at runtime.
   const size_t kUncappedStackQuota = GetWindowsStackSize();
 #  if defined(MOZ_ASAN)
   // See the standalone MOZ_ASAN branch below for the ASan case.

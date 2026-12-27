@@ -166,14 +166,6 @@ def SharedLibrary(name, output_category=None):
 
 
 @template
-def Framework(name, output_category=None):
-    """Template for OSX Frameworks."""
-    SharedLibrary(name, output_category)
-
-    IS_FRAMEWORK = True
-
-
-@template
 def HostProgram(name):
     """Template for build tools executables."""
     HOST_PROGRAM = name

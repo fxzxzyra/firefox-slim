@@ -41,8 +41,6 @@ subsuite = "mozbuild"
 
 ["backend/test_test_manifest.py"]
 
-["backend/test_visualstudio.py"]
-
 ["backend/test_xpi_archive.py"]
 
 ["code_analysis/test_mach_commands.py"]

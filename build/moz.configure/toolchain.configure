@@ -164,148 +164,6 @@ def moz_optimize_flags(
         return ["-O"]
 
 
-@depends(target, host)
-def is_windows(target, host):
-    return host.kernel == "WINNT" or target.kernel == "WINNT"
-
-
-include("windows-toolchain.configure", when=is_windows)
-
-
-@depends(windows_toolchain_flags)
-def extra_toolchain_flags(windows_toolchain_flags):
-    return windows_toolchain_flags or []
-
-
-with only_when(target_is_osx):
-    # MacOS deployment target version
-    # ==============================================================
-    # This needs to happen before any compilation test is done.
-
-    option(
-        "--enable-macos-target",
-        env="MACOSX_DEPLOYMENT_TARGET",
-        nargs=1,
-        default=depends(target, developer_options)
-        # We continue to target 10.15 on Intel, but can target 11.0 for
-        # aarch64 since the earliest hardware was released alongside 11.0.
-        # For local builds, we want to target 10.15 regardless of the
-        # underlying platform to catch any errors or warnings that wouldn't
-        # show up when targeting 11.0, since these would later show up on
-        # CI for Intel builds.
-        (lambda t, d: "11.0" if (t.cpu == "aarch64" and not d) else "10.15"),
-        help="Set the minimum MacOS version needed at runtime{|}",
-    )
-
-    @depends_if("--enable-macos-target", developer_options)
-    def macos_target(value, _):
-        return value[0]
-
-
-@imports("plistlib")
-@imports(_from="__builtin__", _import="open")
-@imports(_from="__builtin__", _import="Exception")
-def get_sdk_settings(sdk):
-    with open(os.path.join(sdk, "SDKSettings.plist"), "rb") as plist:
-        obj = plistlib.load(plist)
-    if not obj:
-        raise Exception(
-            "Error parsing SDKSettings.plist in the SDK directory: %s" % sdk
-        )
-    return obj
-
-
-@imports(_from="__builtin__", _import="Exception")
-def get_sdk_version_from_settings(sdk, settings):
-    if "Version" not in settings:
-        raise Exception(
-            "Error finding Version information in SDKSettings.plist from the SDK: %s"
-            % sdk
-        )
-    return Version(settings["Version"])
-
-
-def get_sdk_version(sdk):
-    return get_sdk_version_from_settings(sdk, get_sdk_settings(sdk))
-
-
-with only_when(host_is_osx | target_is_osx):
-    # MacOS SDK
-    # =========
-    option(
-        "--with-macos-sdk",
-        env="MACOS_SDK_DIR",
-        nargs=1,
-        help="Location of platform SDK to use",
-    )
-
-    def mac_sdk_min_version():
-        return "26.5"
-
-    @depends(
-        "--with-macos-sdk",
-        host,
-        bootstrap_path(
-            "MacOSX{}.sdk".format(mac_sdk_min_version()),
-            when=depends("--with-macos-sdk")(lambda x: not x),
-            allow_failure=True,
-        ),
-    )
-    @imports(_from="__builtin__", _import="Exception")
-    @imports(_from="os.path", _import="isdir")
-    @imports(_from="os", _import="listdir")
-    def macos_sdk(sdk, host, bootstrapped):
-        if bootstrapped:
-            sdk = [bootstrapped]
-        if sdk:
-            sdk = sdk[0]
-            try:
-                version = get_sdk_version(sdk)
-            except Exception as e:
-                die(e)
-        elif host.os == "OSX":
-            sdk = check_cmd_output(
-                "xcrun", "--show-sdk-path", onerror=lambda: ""
-            ).rstrip()
-            if not sdk:
-                die(
-                    "Could not find the macOS SDK. Please use --with-macos-sdk to give "
-                    "the path to a macOS SDK."
-                )
-            # Scan the parent directory xcrun returns for the most recent SDK.
-            sdk_dir = os.path.dirname(sdk)
-            versions = []
-            for d in listdir(sdk_dir):
-                if d.lower().startswith("macos"):
-                    try:
-                        sdk = os.path.join(sdk_dir, d)
-                        versions.append((get_sdk_version(sdk), sdk))
-                    except Exception:
-                        pass
-            version, sdk = max(versions)
-        else:
-            die(
-                "Need a macOS SDK when targeting macOS. Please use --with-macos-sdk "
-                "to give the path to a macOS SDK."
-            )
-
-        if not isdir(sdk):
-            die(
-                "SDK not found in %s. When using --with-macos-sdk, you must specify a "
-                "valid SDK. SDKs are installed when the optional cross-development "
-                "tools are selected during the Xcode/Developer Tools installation."
-                % sdk
-            )
-        if version < Version(mac_sdk_min_version()):
-            die(
-                'SDK version "%s" is too old. Please upgrade to at least %s. Try '
-                "updating your system Xcode." % (version, mac_sdk_min_version())
-            )
-        return sdk
-
-    set_config("MACOS_SDK_DIR", macos_sdk)
-
-
 # GC rooting and hazard analysis.
 # ==============================================================
 option(env="MOZ_HAZARD", help="Build for the GC rooting hazard analysis")
@@ -1074,20 +932,16 @@ def sysroot(host_or_target, target_sysroot=None):
 
     @depends(
         sysroot_input,
-        host_or_target,
-        macos_sdk,
         bootstrap_path(
             depends(host_or_target)(lambda t: "sysroot-{}".format(t.toolchain)),
             when=bootstrap_sysroot,
         ),
     )
     @imports("os")
-    def sysroot(sysroot_input, host_or_target, macos_sdk, path):
+    def sysroot(sysroot_input, path):
         version = None
         if sysroot_input:
             path = sysroot_input[0]
-        elif host_or_target.os == "OSX" and macos_sdk:
-            path = macos_sdk
         if path:
             # Find the version of libstdc++ headers in the sysroot
             include = os.path.join(path, "usr/include/c++")
@@ -1155,17 +1009,15 @@ host_multiarch_dir = multiarch_dir(host)
 @depends(
     build_environment,
     target_sysroot.path,
-    valid_windows_sdk_dir,
-    vc_path,
     when=using_sccache & moz_automation,
 )
 @imports("os")
-def default_sccache_basedirs(build_env, sysroot_path, windows_sdk_dir, vc_path):
+def default_sccache_basedirs(build_env, sysroot_path):
     # sccache rewrites paths under these base directories to be relative
     # before computing cache keys, so builds in different checkouts hit the
     # same cache entries instead of missing on differing absolute paths. These
     # are the same directories as the path remapping below: the object and
-    # source directories, plus the sysroot and SDKs.
+    # source directories, plus the sysroot.
     #
     # This is limited to automation, whose remote cache doesn't use
     # preprocessor cache mode. Combined with the local disk cache, it can hand
@@ -1174,10 +1026,6 @@ def default_sccache_basedirs(build_env, sysroot_path, windows_sdk_dir, vc_path):
     basedirs = [build_env.topobjdir, build_env.topsrcdir]
     if sysroot_path:
         basedirs.append(sysroot_path)
-    if windows_sdk_dir:
-        basedirs.append(windows_sdk_dir.path)
-    if vc_path:
-        basedirs.append(vc_path)
 
     return os.pathsep.join(basedirs)
 
@@ -1309,12 +1157,7 @@ def compiler(
         compiler_wrapper,
         host_or_target,
         sysroot,
-        macos_target,
-        vc_compiler_version,
         multiarch_dir,
-        winsysroot,
-        msvc_sysroot_flags,
-        host,
         sccache_environment,
     )
     @checking("whether %s can be used" % what, lambda x: bool(x))
@@ -1327,12 +1170,7 @@ def compiler(
         compiler_wrapper,
         host_or_target,
         sysroot,
-        macos_target,
-        vc_compiler_version,
         multiarch_dir,
-        winsysroot,
-        msvc_sysroot_flags,
-        host,
         sccache_environment,
     ):
         # This is only a dependency for its side effect of setting the sccache
@@ -1344,13 +1182,7 @@ def compiler(
         wrapper = list(compiler_wrapper or ())
         flags = []
         if sysroot.path:
-            if host_or_target.kernel == "Darwin":
-                # While --sysroot and -isysroot are roughly equivalent, when not using
-                # -isysroot on mac, clang takes the SDKROOT environment variable into
-                # consideration, which may be set by python and break things.
-                flags.extend(("-isysroot", sysroot.path))
-            else:
-                flags.extend(("--sysroot", sysroot.path))
+            flags.extend(("--sysroot", sysroot.path))
         if provided_compiler:
             wrapper.extend(provided_compiler.wrapper)
             flags.extend(provided_compiler.flags)
@@ -1362,22 +1194,6 @@ def compiler(
             host_or_target,
             wrapper=wrapper,
         )
-
-        if host_or_target.os == "OSX" and macos_target:
-            flags.append("-mmacosx-version-min=%s" % macos_target)
-
-        # When not given an explicit compatibility version, clang-cl tries
-        # to get one from MSVC, which might not even be the one used by the
-        # build. And when it can't find one, its default might also not match
-        # what the build is using. So if we were able to figure out the version
-        # we're building with, explicitly use that.
-        # This also means that, as a side effect, clang-cl will not try to find
-        # MSVC, which saves a little overhead.
-        if info.type == "clang-cl" and vc_compiler_version:
-            flags.append(f"-fms-compatibility-version={vc_compiler_version}")
-
-        if info.type == "clang" and language == "C++" and host_or_target.os == "OSX":
-            flags.append("-stdlib=libc++")
 
         # Check that the additional flags we got are enough to not require any
         # more flags. If we get an exception, just ignore it; it's liable to be
@@ -1467,14 +1283,6 @@ def compiler(
                 ):
                     flags.extend(("-isystem", os.path.join(sysroot.path, path)))
 
-        if info.type == "clang-cl":
-            if winsysroot and host.os != "WINNT":
-                overlay = os.path.join(winsysroot, "overlay.yaml")
-                if os.path.exists(overlay):
-                    flags.extend(["-Xclang", "-ivfsoverlay", "-Xclang", overlay])
-            if msvc_sysroot_flags:
-                flags.extend(msvc_sysroot_flags.cl)
-
         if (info.type, host_or_target.abi) in (
             ("clang", "msvc"),
             ("clang-cl", "mingw"),
@@ -1562,7 +1370,7 @@ def compiler(
             "%s_VERSION" % var, depends(valid_compiler.version)(lambda v: str(v))
         )
 
-    valid_compiler = compiler_class(valid_compiler, host_or_target)
+    valid_compiler = compiler_class(valid_compiler)
 
     def compiler_error():
         raise FatalCheckError(
@@ -1658,9 +1466,6 @@ set_config("MOZ_STDCXX_COMPAT", True, when=stdcxx_compat)
 # Linker detection
 # ==============================================================
 # The policy is as follows:
-# For Windows:
-# - the linker is picked via the LINKER environment variable per windows.configure,
-#   but ought to be lld-link in any case.
 # For macOS:
 # - the linker is lld if the clang used is >= 15 (per LLVM version, not Xcode version).
 # - the linker is also lld on local developer builds if the clang used is >= 13 (per LLVM
@@ -1708,7 +1513,6 @@ def select_linker_tmpl(host_or_target):
             "--enable-linker",
             c_compiler,
             developer_options,
-            extra_toolchain_flags,
             target,
             stdcxx_compat,
             when=is_linker_option_enabled,
@@ -1719,7 +1523,6 @@ def select_linker_tmpl(host_or_target):
             dependable(None),
             host_c_compiler,
             developer_options,
-            dependable([]),
             host,
             stdcxx_compat,
             when=is_not_winnt_or_sunos(host_or_target),
@@ -1731,7 +1534,7 @@ def select_linker_tmpl(host_or_target):
     @imports("os")
     @imports("shutil")
     def select_linker(
-        linker, c_compiler, developer_options, toolchain_flags, target, stdcxx_compat
+        linker, c_compiler, developer_options, target, stdcxx_compat
     ):
         if linker:
             linker = linker[0]
@@ -1765,7 +1568,7 @@ def select_linker_tmpl(host_or_target):
                 linker_flag = ["-fuse-ld=" + linker]
             else:
                 linker_flag = []
-            cmd = cmd_base + linker_flag + version_check + toolchain_flags
+            cmd = cmd_base + linker_flag + version_check
 
             # ld64 doesn't have anything to print out a version. It does print out
             # "ld64: For information on command line options please use 'man ld'."
@@ -1946,20 +1749,10 @@ include("arm.configure", when=depends(target.cpu)(lambda cpu: cpu == "arm"))
 # Libstdc++ feature detection
 # ==============================================================
 
-using_msvc_stl = depends(cxx_compiler)(lambda c: c.type == "clang-cl")
-
-using_msvc_stl_202503_or_newer = try_compile(
-    language="C++",
-    includes=["version"],
-    body="#if !defined(_MSVC_STL_UPDATE) || _MSVC_STL_UPDATE < 202503L\n#error 1\n#endif",
-    when=using_msvc_stl,
-)
-
 using_libstdcxx = try_compile(
     language="C++",
     includes=["version"],
     body="#ifndef __GLIBCXX__\n#error 1\n#endif",
-    when=~using_msvc_stl,
 )
 
 using_libcxx = try_compile(
@@ -1991,21 +1784,6 @@ def check_have_64_bit(have_64_bit, compiler_have_64_bit):
         )
 
 
-@depends(cxx_compiler, target)
-def needs_libstdcxx_newness_check(cxx_compiler, target):
-    # We only have to care about this on Linux and MinGW.
-    if cxx_compiler.type == "clang-cl":
-        return
-
-    if target.kernel not in ("Linux", "WINNT"):
-        return
-
-    if target.os == "Android":
-        return
-
-    return True
-
-
 def die_on_old_libstdcxx():
     die(
         "The libstdc++ in use is not new enough.  Please run "
@@ -2030,18 +1808,13 @@ try_compile(
         "#endif",
     ]),
     check_msg="for new enough STL headers from libstdc++",
-    when=needs_libstdcxx_newness_check,
+    when=target_has_linux_kernel,
     onerror=die_on_old_libstdcxx,
 )
 
 
-@depends(c_compiler, target)
-def default_debug_flags(compiler_info, target):
-    # Debug info is ON by default.
-    if compiler_info.type == "clang-cl":
-        return ("-Z7",)
-    elif target.kernel == "WINNT" and compiler_info.type == "clang":
-        return ("-g", "-gcodeview")
+@depends(c_compiler)
+def default_debug_flags(compiler_info):
     # The oldest versions of supported compilers default to DWARF-4, but
     # newer versions may default to DWARF-5 or newer (e.g. clang 14), which
     # Valgrind doesn't support. Force-use DWARF-4.
@@ -2632,47 +2405,6 @@ set_define("MOZ_UBSAN", True, when=any_ubsan)
 set_config("MOZ_UBSAN", any_ubsan)
 
 
-# We only want to include windows.configure when we are compiling on
-# Windows, or for Windows.
-include("windows.configure", when=is_windows)
-
-# llvm-dlltool (Windows only)
-# ==============================================================
-
-
-@depends(build_project, target, "--enable-compile-environment")
-def check_for_llvm_dlltool(build_project, target, compile_environment):
-    if build_project != "browser":
-        return
-
-    if target.os != "WINNT":
-        return
-
-    return compile_environment
-
-
-llvm_dlltool = check_prog(
-    "LLVM_DLLTOOL",
-    ("llvm-dlltool",),
-    what="llvm-dlltool",
-    when=check_for_llvm_dlltool,
-    paths=clang_search_path,
-)
-
-
-@depends(target, when=llvm_dlltool)
-def llvm_dlltool_flags(target):
-    arch = {
-        "x86": "i386",
-        "x86_64": "i386:x86-64",
-        "aarch64": "arm64",
-    }[target.cpu]
-
-    return ["-m", arch]
-
-
-set_config("LLVM_DLLTOOL_FLAGS", llvm_dlltool_flags)
-
 # Security Hardening
 # ==============================================================
 
@@ -2812,14 +2544,9 @@ set_config(
 )
 
 
-@depends(moz_debug, target)
-def want_stl_hardening(debug, target):
-    return debug or target.os in ("WINNT", "OSX")
-
-
 option(
     "--enable-stl-hardening",
-    default=want_stl_hardening,
+    default=moz_debug,
     help="{Enable|Disable} C++ STL hardening",
 )
 
@@ -2827,7 +2554,6 @@ option(
 @depends(
     "--enable-stl-hardening",
     moz_debug,
-    using_msvc_stl_202503_or_newer,
     using_libstdcxx,
     using_libcxx,
     using_libcxx_19_or_newer,
@@ -2835,7 +2561,6 @@ option(
 def stl_hardening_flags(
     enabled,
     debug,
-    using_msvc_stl_202503_or_newer,
     using_libstdcxx,
     using_libcxx,
     using_libcxx_19_or_newer,
@@ -2843,8 +2568,6 @@ def stl_hardening_flags(
     if not enabled:
         return
 
-    if using_msvc_stl_202503_or_newer:
-        return ["-D_MSVC_STL_HARDENING=1"]
     if using_libstdcxx:
         return ["-D_GLIBCXX_ASSERTIONS=1"]
     if using_libcxx:
@@ -2867,34 +2590,10 @@ def stl_hardening_flags(
 set_config("MOZ_STL_HARDENING_FLAGS", stl_hardening_flags)
 
 
-# Intel Control-flow Enforcement Technology
-# ==============================================================
-# We keep this separate from the hardening flags above, because we want to be
-# able to easily remove the flags in the build files for certain executables.
-@depends(c_compiler, target)
-def cet_ldflags(c_compiler, target):
-    ldflags = []
-    if (
-        c_compiler.type == "clang-cl"
-        and c_compiler.version >= "11"
-        and target.cpu == "x86_64"
-    ):
-        ldflags.append("-CETCOMPAT")
-    return ldflags
-
-
-set_config("MOZ_CETCOMPAT_LDFLAGS", cet_ldflags)
-
-
 # Frame pointers
 # ==============================================================
-@depends(c_compiler)
-def frame_pointer_flags(compiler):
-    if compiler.type == "clang-cl":
-        return namespace(
-            enable=["-Oy-"],
-            disable=["-Oy"],
-        )
+@dependable
+def frame_pointer_flags():
     return namespace(
         enable=["-fno-omit-frame-pointer", "-funwind-tables"],
         disable=["-fomit-frame-pointer", "-funwind-tables"],
@@ -2904,20 +2603,17 @@ def frame_pointer_flags(compiler):
 @depends(
     moz_optimize,
     moz_debug,
-    target,
     "--enable-memory-sanitizer",
     "--enable-address-sanitizer",
     "--enable-undefined-sanitizer",
 )
-def frame_pointer_default(optimize, debug, target, msan, asan, ubsan):
+def frame_pointer_default(optimize, debug, msan, asan, ubsan):
     return bool(
         not optimize
         or debug
         or msan
         or asan
         or ubsan
-        or (target.os == "WINNT" and target.cpu in ("x86", "aarch64"))
-        or target.os == "OSX"
     )
 
 
@@ -3023,30 +2719,6 @@ add_linker_flag("--coverage", when=code_coverage & building_with_gnu_compatible_
 option(env="AS", nargs=1, help="Path to the assembler")
 
 
-@depends(target, c_compiler)
-def as_info(target, c_compiler):
-    if c_compiler.type == "clang-cl":
-        if target.cpu == "aarch64":
-            return namespace(type="armasm", names=("armasm64.exe",))
-        ml = {
-            "x86": "ml.exe",
-            "x86_64": "ml64.exe",
-        }.get(target.cpu)
-        return namespace(type="masm", names=(ml,))
-    # When building with anything but clang-cl, we just use the C compiler as the assembler.
-    return namespace(type="gcc", names=(c_compiler.compiler,))
-
-
-assembler_is_masm = depends(as_info)(lambda info: info.type == "masm")
-assembler_is_armasm = depends(as_info)(lambda info: info.type == "armasm")
-
-
-@depends(msvc_include_dirs, asm_flags, when=assembler_is_masm)
-def masm_include_flags(msvc_include_dirs, asm_flags):
-    for path in msvc_include_dirs:
-        asm_flags.asflags.extend(["-I", path])
-
-
 # One would expect the assembler to be specified merely as a program.  But in
 # cases where the assembler is passed down into js/, it can be specified in
 # the same way as CC: a program + a list of argument flags.  We might as well
@@ -3058,20 +2730,14 @@ assembler = check_prog(
     "_AS",
     input=provided_assembler.program,
     what="the assembler",
-    progs=as_info.names,
-    paths=vc_toolchain_search_path,
+    progs=depends(c_compiler)(lambda c: (c.compiler,)),
 )
 
 
-@depends(as_info, assembler, provided_assembler, c_compiler)
-def as_with_flags(as_info, assembler, provided_assembler, c_compiler):
+@depends(assembler, provided_assembler, c_compiler)
+def as_with_flags(assembler, provided_assembler, c_compiler):
     if provided_assembler:
         return provided_assembler.wrapper + [assembler] + provided_assembler.flags
-
-    if as_info.type in ("masm", "armasm"):
-        return assembler
-
-    assert as_info.type == "gcc"
 
     # Need to add compiler wrappers and flags as appropriate.
     return c_compiler.wrapper + [assembler] + c_compiler.flags
@@ -3080,16 +2746,16 @@ def as_with_flags(as_info, assembler, provided_assembler, c_compiler):
 set_config("AS", as_with_flags)
 
 
-@depends(assembler, c_compiler, extra_toolchain_flags)
+@depends(assembler, c_compiler)
 @imports("subprocess")
 @imports(_from="os", _import="devnull")
-def gnu_as(assembler, c_compiler, toolchain_flags):
+def gnu_as(assembler, c_compiler):
     # clang uses a compatible GNU assembler.
     if c_compiler.type == "clang":
         return True
 
     if c_compiler.type == "gcc":
-        cmd = [assembler] + c_compiler.flags + toolchain_flags
+        cmd = [assembler] + c_compiler.flags
         cmd += ["-Wa,--version", "-c", "-o", devnull, "-x", "assembler", "-"]
         # We don't actually have to provide any input on stdin, `Popen.communicate` will
         # close the stdin pipe.
@@ -3102,43 +2768,8 @@ def gnu_as(assembler, c_compiler, toolchain_flags):
 set_config("GNU_AS", gnu_as)
 
 
-@depends(as_info)
-def as_dash_c_flag(as_info):
-    # armasm64 doesn't understand -c.
-    if as_info.type == "armasm":
-        return ""
-    else:
-        return "-c"
-
-
-set_config("AS_DASH_C_FLAG", as_dash_c_flag)
-
-
-@depends(as_info)
-def as_outoption(as_info):
-    # The uses of ASOUTOPTION depend on the spacing for -o/-Fo.
-    if as_info.type == "masm":
-        return "-Fo"
-
-    return "-o "
-
-
-set_config("ASOUTOPTION", as_outoption)
-
-
-@depends(as_info, debug_flags)
-def debug_asflags(as_info, debug_flags):
-    if as_info.type == "masm":
-        # Unintuitively, -Zi for ml/ml64 is equivalent to -Z7 for cl.exe.
-        # -Zi for cl.exe has a different purpose, so this is only used here.
-        return ["-Zi"]
-    if as_info.type == "armasm":
-        # armasm64 accepts a paucity of options compared to ml/ml64.
-        return []
-    return debug_flags
-
-
-set_config("MOZ_DEBUG_ASFLAGS", debug_asflags)
+set_config("AS_DASH_C_FLAG", "-c")
+set_config("MOZ_DEBUG_ASFLAGS", debug_flags)
 
 
 # clang plugin handling
@@ -3423,58 +3054,15 @@ llvm_symbolizer = check_prog(
 
 
 # XXX: The use of makefile constructs in these variables is awful.
-@depends(target, c_compiler)
-def make_shared_library(target, compiler):
-    if target.os == "WINNT":
-        if compiler.type == "gcc":
-            return namespace(
-                mkshlib=["$(CXX)", "$(DSO_LDOPTS)", "-o", "$@"],
-                mkcshlib=["$(CC)", "$(DSO_LDOPTS)", "-o", "$@"],
-            )
-        elif compiler.type == "clang":
-            return namespace(
-                mkshlib=[
-                    "$(CXX)",
-                    "$(DSO_LDOPTS)",
-                    "-Wl,-pdb,$(LINK_PDBFILE)",
-                    "-o",
-                    "$@",
-                ],
-                mkcshlib=[
-                    "$(CC)",
-                    "$(DSO_LDOPTS)",
-                    "-Wl,-pdb,$(LINK_PDBFILE)",
-                    "-o",
-                    "$@",
-                ],
-            )
-        else:
-            linker = [
-                "$(LINKER)",
-                "-NOLOGO",
-                "-DLL",
-                "-OUT:$@",
-                "-PDB:$(LINK_PDBFILE)",
-                "$(DSO_LDOPTS)",
-            ]
-            return namespace(
-                mkshlib=linker,
-                mkcshlib=linker,
-            )
+@depends(c_compiler)
+def make_shared_library(compiler):
+    assert compiler.type in ("gcc", "clang")
 
     cc = ["$(CC)", "$(COMPUTED_C_LDFLAGS)"]
     cxx = ["$(CXX)", "$(COMPUTED_CXX_LDFLAGS)"]
     flags = ["$(DSO_LDOPTS)"]
     output = ["-o", "$@"]
-
-    if target.kernel == "Darwin":
-        soname = []
-    elif target.os == "NetBSD":
-        soname = ["-Wl,-soname,$(DSO_SONAME)"]
-    else:
-        assert compiler.type in ("gcc", "clang")
-
-        soname = ["-Wl,-h,$(DSO_SONAME)"]
+    soname = ["-Wl,-h,$(DSO_SONAME)"]
 
     return namespace(
         mkshlib=cxx + flags + soname + output,
@@ -3484,16 +3072,6 @@ def make_shared_library(target, compiler):
 
 set_config("MKSHLIB", make_shared_library.mkshlib)
 set_config("MKCSHLIB", make_shared_library.mkcshlib)
-
-
-@depends(c_compiler, toolchain_prefix, when=target_is_windows)
-def rc_names(c_compiler, toolchain_prefix):
-    if c_compiler.type in ("gcc", "clang"):
-        return tuple("%s%s" % (p, "windres") for p in ("",) + (toolchain_prefix or ()))
-    return ("llvm-rc",)
-
-
-check_prog("RC", rc_names, paths=clang_search_path, when=target_is_windows)
 
 
 @template
@@ -3538,13 +3116,13 @@ target_ar = check_prog("AR", target_ar_config.names, paths=clang_search_path)
 set_config("AR_FLAGS", target_ar_config.flags)
 
 
-@depends(c_compiler, extra_toolchain_flags, target_ar, target_ar_config)
+@depends(c_compiler, target_ar, target_ar_config)
 @checking("whether ar supports response files")
 @imports("os")
 @imports(_from="__builtin__", _import="FileNotFoundError")
 @imports(_from="__builtin__", _import="open")
 @imports(_from="mozbuild.configure.util", _import="LineIO")
-def ar_supports_response_files(c_compiler, extra_toolchain_flags, ar, ar_config):
+def ar_supports_response_files(c_compiler, ar, ar_config):
     lib_path = list_path = None
     with create_temporary_file(suffix=".o") as obj_path:
         if (
@@ -3555,7 +3133,7 @@ def ar_supports_response_files(c_compiler, extra_toolchain_flags, ar, ar_config)
                 [c_compiler.compiler] + c_compiler.flags,
                 c_compiler.language,
                 "void foo() {}",
-                ["-c", "-o", obj_path] + extra_toolchain_flags,
+                ["-c", "-o", obj_path],
                 wrapper=c_compiler.wrapper,
                 onerror=lambda: None,
             )
@@ -3639,16 +3217,11 @@ def path_remapping(value):
 
 
 @depends(
-    target,
     build_environment,
     target_sysroot.path,
-    valid_windows_sdk_dir,
-    vc_path,
     when="--enable-path-remapping",
 )
-def path_remappings(target, build_env, sysroot_path, windows_sdk_dir, vc_path):
-    win = target.kernel == "WINNT"
-
+def path_remappings(build_env, sysroot_path):
     # The prefix maps are processed in the order they're specified on the
     # command line.  Therefore, to accommodate object directories in the source
     # directory, it's important that we map the topobjdir before the topsrcdir,
@@ -3658,24 +3231,11 @@ def path_remappings(target, build_env, sysroot_path, windows_sdk_dir, vc_path):
 
     path_remappings = []
 
-    # We will have only one sysroot or SDK, so all can have the same mnemonic: K
-    # for "kit" (since S is taken for "source").  See
-    # https://blog.llvm.org/2019/11/deterministic-builds-with-clang-and-lld.html
-    # for how to use the Windows `subst` command to map these in debuggers and
-    # IDEs.
     if sysroot_path:
-        path_remappings.append((sysroot_path, "k:/" if win else "/sysroot/"))
-    if windows_sdk_dir:
-        path_remappings.append((
-            windows_sdk_dir.path,
-            "k:/" if win else "/windows_sdk/",
-        ))
-    if vc_path:
-        path_remappings.append((vc_path, "v:/" if win else "/vc/"))
-
+        path_remappings.append((sysroot_path, "/sysroot/"))
     path_remappings += [
-        (build_env.topobjdir, "o:/" if win else "/topobjdir/"),
-        (build_env.topsrcdir, "s:/" if win else "/topsrcdir/"),
+        (build_env.topobjdir, "/topobjdir/"),
+        (build_env.topsrcdir, "/topsrcdir/"),
     ]
 
     path_remappings = [

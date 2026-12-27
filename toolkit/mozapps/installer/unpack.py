@@ -4,7 +4,6 @@
 
 import argparse
 import sys
-import os
 from mozpack.packager.unpack import unpack
 import buildconfig
 

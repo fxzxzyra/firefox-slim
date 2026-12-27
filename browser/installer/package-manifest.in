@@ -17,19 +17,6 @@
 ; ; file comment
 ;
 
-; Due to Apple Mac OS X packaging requirements, files that are in the same
-; directory on other platforms must be located in different directories on
-; Mac OS X. The following defines allow specifying the Mac OS X bundle
-; location which also work on other platforms.
-;
-; @BINPATH@
-; Equals Contents/MacOS/ on Mac OS X and is the path to the main binary on other
-; platforms.
-;
-; @RESPATH@
-; Equals Contents/Resources/ on Mac OS X and is equivalent to @BINPATH@ on other
-; platforms.
-
 #filter substitution
 
 
@@ -67,12 +54,6 @@
 #endif
 #endif
 
-; We don't have a complete view of which dlls to expect when doing an artifact
-; build because we haven't run the relevant parts of configure, so we guess
-; here and trust what came from our source build.
-#ifdef MOZ_ARTIFACT_BUILDS
-#endif
-
 [browser]
 ; [Base Browser Files]
 @BINPATH@/@MOZ_APP_NAME@-bin
@@ -93,8 +74,6 @@
 #endif
 
 ; [Components]
-#ifdef ACCESSIBILITY
-#endif
 
 ; JavaScript components
 @RESPATH@/browser/components/*.manifest
@@ -118,13 +97,6 @@
 @BINPATH@/libEGL@DLL_SUFFIX@
 @BINPATH@/libGLESv2@DLL_SUFFIX@
 #endif # MOZ_ANGLE_RENDERER
-
-#ifdef MOZ_DXCOMPILER
-@BINPATH@/@MOZ_DXC_DLL_NAME@
-#endif
-
-; Bundled stub PDFs handed to the OS "Open with" picker by the
-; set-default-PDF-handler flow (see WindowsSetDefaultAppCmdHandler).
 
 ; [Browser Chrome Files]
 @RESPATH@/browser/chrome.manifest
@@ -150,10 +122,6 @@
 @RESPATH@/browser/@PREF_DIR@/debugger.js
 
 
-; shell icons
-
-; shell assets
-
 ; [Default Preferences]
 ; All the pref files must be part of base to prevent migration bugs
 @RESPATH@/browser/@PREF_DIR@/firefox.js
@@ -164,14 +132,12 @@
 ; Remote Settings JSON dumps
 @RESPATH@/browser/defaults/settings
 
-# channel-prefs.js has been removed on macOS.
 ; Warning: changing the path to channel-prefs.js can cause bugs (Bug 756325)
 ; Technically this is an app pref file, but we are keeping it in the original
 ; gre location for now.
 @RESPATH@/defaults/pref/channel-prefs.js
 
 ; Background tasks-specific preferences.
-; These are in the GRE location since they apply to all tasks at this time.
 ; These are in the GRE location since they apply to all tasks at this time.
 @RESPATH@/defaults/backgroundtasks/backgroundtasks.js
 ; While these override browser-specific prefs in `firefox.js`.
@@ -258,21 +224,6 @@
 ; [ Ping Sender ]
 ;
 @BINPATH@/pingsender@BIN_SUFFIX@
-
-; [ Native Messaging Host Proxy ]
-;
-
-; [ Notification COM Server ]
-;
-#if defined(MOZ_NOTIFICATION_SERVER)
-@BINPATH@/@DLL_PREFIX@notificationserver@DLL_SUFFIX@
-#endif
-
-; [ Push Notification Helper ]
-;
-#if defined(MOZ_PUSH_NOTIFICATION_HELPER)
-@BINPATH@/notification-helper@BIN_SUFFIX@
-#endif
 
 #ifdef LLVM_SYMBOLIZER
 @BINPATH@/@LLVM_SYMBOLIZER@

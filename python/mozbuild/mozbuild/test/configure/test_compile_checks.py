@@ -52,10 +52,6 @@ class BaseCompileChecks(unittest.TestCase):
             """\
             moz_automation = dependable(False)
             @depends(when=True)
-            def extra_toolchain_flags():
-                return []
-
-            @depends(when=True)
             def linker_ldflags():
                 return []
 
@@ -78,7 +74,7 @@ class BaseCompileChecks(unittest.TestCase):
 
             @template
             def wrap_compiler(compiler):
-                return compiler_class(compiler, False)
+                return compiler_class(compiler)
 
             @wrap_compiler
             @depends(when=True)

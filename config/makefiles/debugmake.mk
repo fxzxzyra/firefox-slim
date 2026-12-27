@@ -45,7 +45,6 @@ ifneq (,$(filter $(PROGRAM) $(HOST_PROGRAM) $(SIMPLE_PROGRAMS) $(LIBRARY) $(SHAR
 		SHARED_LIBRARY \
 		LIBS \
 		DEF_FILE \
-		IMPORT_LIBRARY \
 		STATIC_LIBS \
 		SHARED_LIBS \
 		EXTRA_DSO_LDOPTS \
@@ -56,7 +55,6 @@ endif
 	$(LOOP_OVER_DIRS)
 
 showbuild showhost: _DEPEND_CFLAGS=
-showbuild showhost: COMPILE_PDB_FLAG=
 showbuild:
 	$(call print_vars,\
 		MOZ_WIDGET_TOOLKIT \
@@ -75,8 +73,6 @@ showbuild:
 		CXXFLAGS \
 		OS_CXXFLAGS \
 		COMPILE_CXXFLAGS \
-		COMPILE_CMFLAGS \
-		COMPILE_CMMFLAGS \
 		LDFLAGS \
 		OS_LDFLAGS \
 		DSO_LDOPTS \
@@ -89,7 +85,6 @@ showbuild:
 		BIN_SUFFIX \
 		LIB_SUFFIX \
 		DLL_SUFFIX \
-		IMPORT_LIB_SUFFIX \
 		INSTALL \
 		VPATH \
 	)

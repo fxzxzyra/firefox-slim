@@ -10,14 +10,6 @@ You can generate an Eclipse project by running:
 
 See also the [Eclipse CDT](https://developer.mozilla.org/en-US/docs/Mozilla/Developer_guide/Eclipse/Eclipse_CDT) docs on MDN.
 
-## Visual Studio
-
-You can run a Visual Studio project by running:
-
-```
-./mach ide visualstudio
-```
-
 ## Zed
 
 You can generate a Zed configuration by running:

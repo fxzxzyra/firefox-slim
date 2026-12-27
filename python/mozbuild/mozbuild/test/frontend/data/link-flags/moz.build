@@ -12,5 +12,5 @@ Library("dummy")
 
 UNIFIED_SOURCES += ["test1.c"]
 
-LDFLAGS += ["-Wl,-U_foo"]
-LDFLAGS += ["-framework Foo", "-x"]
+LDFLAGS += ["-Wl,--no-undefined"]
+LDFLAGS += ["-Wl,--as-needed", "-pthread"]

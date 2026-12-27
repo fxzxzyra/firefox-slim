@@ -12,36 +12,16 @@ from mozpack.packager import (
     Component,
     SimpleManifestSink,
 )
-from mozpack.files import (
-    GeneratedFile,
-    FileFinder,
-    File,
-)
+from mozpack.files import FileFinder
 from mozpack.copier import (
     FileCopier,
     Jarrer,
 )
 from mozpack.errors import errors
-from mozpack.files import ExecutableFile
 import mozpack.path as mozpath
 import buildconfig
 from argparse import ArgumentParser
 import os
-import plistlib
-import subprocess
-
-
-class PackagerFileFinder(FileFinder):
-    def get(self, path, known_to_exist=False):
-        f = super(PackagerFileFinder, self).get(path, known_to_exist)
-        # Normalize Info.plist files, and remove the MozillaDeveloper*Path
-        # entries which are only needed on unpackaged builds.
-        if mozpath.basename(path) == "Info.plist":
-            info = plistlib.load(f.open())
-            info.pop("MozillaDeveloperObjPath", None)
-            info.pop("MozillaDeveloperRepoPath", None)
-            return GeneratedFile(plistlib.dumps(info, sort_keys=False))
-        return f
 
 
 def split_define(define):
@@ -202,7 +182,7 @@ def main():
             minify_js=args.minify_js,
             ignore_broken_symlinks=args.ignore_broken_symlinks,
         )
-        finder = PackagerFileFinder(args.source, find_executables=True, **finder_args)
+        finder = FileFinder(args.source, find_executables=True, **finder_args)
         if "NO_PKG_FILES" in os.environ:
             sinkformatter = NoPkgFilesRemover(formatter, args.manifest is not None)
         else:
@@ -213,22 +193,6 @@ def main():
         else:
             sink.add(Component(""), "bin/*")
         sink.close(args.manifest is not None)
-
-    # If a pdb file is present and we were instructed to copy it, include it.
-    # Run on all OSes to capture MinGW builds
-    if buildconfig.substs.get("MOZ_COPY_PDBS"):
-        # We want to mutate the copier while we're iterating through it, so copy
-        # the items to a list first.
-        copier_items = [(p, f) for p, f in copier]
-        for p, f in copier_items:
-            if isinstance(f, ExecutableFile):
-                fpath = f.inputs()[0]
-                pdbname = os.path.splitext(fpath)[0] + ".pdb"
-                if os.path.exists(pdbname):
-                    copier.add(
-                        mozpath.join(mozpath.dirname(p), mozpath.basename(pdbname)),
-                        File(pdbname),
-                    )
 
     # Setup preloading
     if args.jarlog:

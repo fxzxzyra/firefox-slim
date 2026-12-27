@@ -618,43 +618,23 @@ class TestComposeEnv(unittest.TestCase):
             ),
         ):
             with self.subTest(environ=environ):
-                env = _env(_cmd(kind="test"), {"OS_ARCH": "Linux"}, environ)
+                env = _env(_cmd(kind="test"), {}, environ)
                 self.assertEqual(env["LD_LIBRARY_PATH"], expected)
 
-    def test_windows_tests_find_shared_libraries_in_dist_bin(self):
-        for environ, expected in (
-            ({}, "/obj/dist/bin"),
-            ({"PATH": ""}, "/obj/dist/bin"),
-            ({"PATH": "C:/tools;C:/Windows"}, "/obj/dist/bin;C:/tools;C:/Windows"),
-        ):
-            with self.subTest(environ=environ):
-                env = _env(_cmd(kind="test"), {"OS_ARCH": "WINNT"}, environ)
-                self.assertEqual(env["PATH"], expected)
-
-    def test_windows_path_only_changes_for_tests(self):
-        for kind, os_arch in (
-            ("library", "WINNT"),
-            ("program", "WINNT"),
-            ("test", "Darwin"),
-            ("test", "Linux"),
-        ):
-            with self.subTest(kind=kind, os_arch=os_arch):
-                env = _env(_cmd(kind=kind), {"OS_ARCH": os_arch}, {"PATH": "/tools"})
+    def test_path_is_preserved(self):
+        for kind in ("library", "host-library", "program", "host-program", "test"):
+            with self.subTest(kind=kind):
+                env = _env(_cmd(kind=kind), {}, {"PATH": "/tools"})
                 self.assertEqual(env["PATH"], "/tools")
 
-    def test_library_search_path_only_changes_for_linux_tests(self):
-        for kind, os_arch in (
-            ("library", "Linux"),
-            ("program", "Linux"),
-            ("test", "Darwin"),
-            ("test", "WINNT"),
-        ):
-            with self.subTest(kind=kind, os_arch=os_arch):
-                env = _env(_cmd(kind=kind), {"OS_ARCH": os_arch})
+    def test_library_search_path_only_changes_for_tests(self):
+        for kind in ("library", "host-library", "program", "host-program"):
+            with self.subTest(kind=kind):
+                env = _env(_cmd(kind=kind), {})
                 self.assertNotIn("LD_LIBRARY_PATH", env)
                 env = _env(
                     _cmd(kind=kind),
-                    {"OS_ARCH": os_arch},
+                    {},
                     {"LD_LIBRARY_PATH": "/inherited"},
                 )
                 self.assertEqual(env["LD_LIBRARY_PATH"], "/inherited")
@@ -823,13 +803,13 @@ class TestComposeEnv(unittest.TestCase):
             "MOZ_CARGO_LD_CXX": ["clang++", "--target=t"],
             "MOZ_CARGO_HOST_LD": ["host-clang"],
             "MOZ_CARGO_HOST_LD_CXX": ["host-clang++"],
-            "MOZ_CARGO_HOST_LDFLAGS": ["-fuse-ld=lld", '"-LIBPATH:C:/lib"'],
+            "MOZ_CARGO_HOST_LDFLAGS": ["-fuse-ld=lld", '"-Wl,-rpath,/host/lib path"'],
         }
         host = _env(_cmd(kind="host-program", names=("x",)), substs)
         self.assertEqual(host["MOZ_CARGO_WRAP_LD"], "host-clang")
         self.assertEqual(host["MOZ_CARGO_WRAP_LD_CXX"], "host-clang++")
         self.assertEqual(
-            host["MOZ_CARGO_WRAP_LDFLAGS"], '-fuse-ld=lld "-LIBPATH:C:/lib"'
+            host["MOZ_CARGO_WRAP_LDFLAGS"], '-fuse-ld=lld "-Wl,-rpath,/host/lib path"'
         )
         target = _env(_cmd(link_flags=("-Wl,-z,relro",)), substs)
         self.assertEqual(target["MOZ_CARGO_WRAP_LD"], "clang --target=t")
@@ -839,7 +819,7 @@ class TestComposeEnv(unittest.TestCase):
             self.assertEqual(env["MOZ_CARGO_WRAP_HOST_LD"], "host-clang")
             self.assertEqual(env["MOZ_CARGO_WRAP_HOST_LD_CXX"], "host-clang++")
             self.assertEqual(
-                env["MOZ_CARGO_WRAP_HOST_LDFLAGS"], '-fuse-ld=lld "-LIBPATH:C:/lib"'
+                env["MOZ_CARGO_WRAP_HOST_LDFLAGS"], '-fuse-ld=lld "-Wl,-rpath,/host/lib path"'
             )
 
     def test_cflags_assemble_base_lto_computed_pgo(self):
@@ -909,14 +889,6 @@ class TestComposeEnv(unittest.TestCase):
         self.assertEqual(env["ASAN_OPTIONS"], "detect_leaks=0:intercept_tls_get_addr=0")
         self.assertEqual(env["UBSAN_OPTIONS"], "intercept_tls_get_addr=0")
         self.assertNotIn("TSAN_OPTIONS", env)
-
-    def test_coreaudio_sdk(self):
-        substs = {"MOZ_RUST_COREAUDIO_SDK_PATH": "/sdk/MacOSX.sdk"}
-        env = _env(_cmd(), substs, {"PATH": "/usr/bin"})
-        self.assertEqual(env["COREAUDIO_SDK_PATH"], "/sdk/MacOSX.sdk")
-        self.assertEqual(env["PATH"], "/usr/bin")
-        env = _env(_cmd(), {}, {"PATH": "/usr/bin"})
-        self.assertNotIn("COREAUDIO_SDK_PATH", env)
 
 
 class TestComposeMachCargo(unittest.TestCase):

@@ -49,10 +49,6 @@ else:
         'simple_idct_neon.S',
     ]
 
-if CONFIG['OS_ARCH'] == 'WINNT':
-    USE_INTEGRATED_CLANGCL_AS = True
-    DEFINES['EXTERN_ASM'] = ''
-
 FINAL_LIBRARY = 'mozavcodec'
 
 include('/media/ffvpx/ffvpxcommon.mozbuild')

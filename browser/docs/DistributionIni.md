@@ -45,7 +45,7 @@ For `about`, Firefox uses `about.<locale>` if it exists for the current requeste
 id=example
 ```
 
-This sets `distribution.id` and nothing else, which is enough for the build to be identified in telemetry, in update requests and in search configuration.
+This sets `distribution.id` and nothing else, which is enough for the build to be identified in telemetry and search configuration.
 
 The About dialog only shows distribution information when `distribution.about` is set. It then shows the `about` text and, below it, the id, followed by `- <version>` if `distribution.version` is set. An id-only distribution is not shown in the About dialog but its id is listed on `about:support`.
 
@@ -166,7 +166,7 @@ Any prefs under `app.partner.` change the update channel that Firefox reports. `
 app.partner.acme="acme"
 ```
 
-gives the update channel `release-cck-acme`. This channel is used in update requests (the `%CHANNEL%` part of the update URL), so the update server can serve partner-specific updates. `distribution.id` and `distribution.version` are also sent in update requests (`%DISTRIBUTION%` and `%DISTRIBUTION_VERSION%`).
+gives the update channel `release-cck-acme`. `UpdateUtils.formatUpdateURL` exposes this channel as `%CHANNEL%` and the distribution id and version as `%DISTRIBUTION%` and `%DISTRIBUTION_VERSION%`. Add-on installation and media plugin updates retain this URL formatting helper. Telemetry and experiment targeting use the base channel without partner names.
 
 ## Telemetry
 
@@ -183,7 +183,7 @@ The partner section of the {doc}`Telemetry environment </toolkit/components/tele
 
 The same values, except `distributionId`, are recorded in the Glean `glean.distribution.ext` metric.
 
-`distribution.id` is also used by other code, for example to choose search engine configuration, in experiment and messaging targeting, and on `about:support`.
+`distribution.id` is also used by other code, for example to choose search engine configuration, in experiment targeting, and on `about:support`.
 
 ## Example
 

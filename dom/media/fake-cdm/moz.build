@@ -18,8 +18,6 @@ DEFINES["CDM_IMPLEMENTATION"] = True
 
 SharedLibrary("fake")
 
-
-USE_STATIC_MSVCRT = True
 NoVisibilityFlags()
 # Don't use STL wrappers; this isn't Gecko code
 DisableStlWrapping()

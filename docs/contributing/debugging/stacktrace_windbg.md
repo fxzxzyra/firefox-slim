@@ -215,4 +215,3 @@ Internet Explorer to ensure "Work Offline" is unchecked.
 ## See also
 
 - {doc}`symbol server </toolkit/crashreporter/crashreporter/Using_the_Mozilla_symbol_server>` Maps addresses to human readable strings.
-- {doc}`source server </taskcluster/using-the-mozilla-source-server>` Maps addresses to source code lines

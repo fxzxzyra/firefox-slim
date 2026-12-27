@@ -42,7 +42,6 @@ test_certificates
 :maxdepth: 1
 
 cppeclipse
-visualstudio
 ```
 
 ## mozbuild

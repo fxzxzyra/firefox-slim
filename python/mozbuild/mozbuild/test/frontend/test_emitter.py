@@ -71,7 +71,7 @@ class TestEmitterBasic(unittest.TestCase):
             ENABLE_TESTS="1" if enable_tests else "",
             BIN_SUFFIX=".prog",
             HOST_BIN_SUFFIX=".hostprog",
-            OS_TARGET="WINNT",
+            OS_TARGET="Linux",
             COMPILE_ENVIRONMENT="1",
             STL_FLAGS=["-I/path/to/topobjdir/dist/stl_wrappers"],
             VISIBILITY_FLAGS=["-include", "$(topsrcdir)/config/gcc_hidden.h"],
@@ -199,9 +199,7 @@ class TestEmitterBasic(unittest.TestCase):
 
         wanted = {
             "NO_DIST_INSTALL": True,
-            "RCFILE": "foo.rc",
-            "RCINCLUDE": "bar.rc",
-            "WIN32_EXE_LDFLAGS": ["-subsystem:console"],
+            "EXTRA_DSO_LDOPTS": ["-Wl,--as-needed"],
         }
 
         variables = objs[0].variables
@@ -224,33 +222,6 @@ class TestEmitterBasic(unittest.TestCase):
         self.assertEqual(flags.flags["MOZBUILD_CFLAGS"], ["-Os", "-funroll-loops"])
         self.assertEqual(flags.flags["MOZBUILD_CXXFLAGS"], ["-funroll-loops", "-Os"])
 
-    def test_win32_exe_default_ldflags(self):
-        reader = self.reader(
-            "host-compile-flags",
-            extra_substs={"WIN32_EXE_DEFAULT_LDFLAGS": ["-STACK:8388608"]},
-        )
-        sources, ldflags, host_flags, host_ldflags, lib, target_flags = (
-            self.read_topsrcdir(reader)
-        )
-        link_flags = dict(ldflags.get_flags())
-        self.assertEqual(link_flags["PROGRAM_LDFLAGS"], ["-STACK:8388608"])
-        self.assertNotIn("-STACK:8388608", link_flags.get("LDFLAGS", []))
-        for _, flags in host_ldflags.get_flags():
-            self.assertNotIn("-STACK:8388608", flags)
-
-    def test_macos_program_rpath(self):
-        reader = self.reader(
-            "compile-flags",
-            extra_substs={"OS_ARCH": "Darwin"},
-        )
-        sources, ldflags, lib, flags = self.read_topsrcdir(reader)
-        self.assertEqual(ldflags.flags["MACOS_RPATH"], ["-Wl,-rpath,@executable_path"])
-
-    def test_macos_program_rpath_other_os(self):
-        reader = self.reader("compile-flags")
-        sources, ldflags, lib, flags = self.read_topsrcdir(reader)
-        self.assertEqual(ldflags.flags["MACOS_RPATH"], [])
-
     def test_per_source_object_deps(self):
         reader = self.reader("per-source-object-deps")
         objs = self.read_topsrcdir(reader)
@@ -271,7 +242,7 @@ class TestEmitterBasic(unittest.TestCase):
             self.read_topsrcdir(reader)
 
     def test_asflags(self):
-        reader = self.reader("asflags", extra_substs={"ASFLAGS": ["-safeseh"]})
+        reader = self.reader("asflags", extra_substs={"ASFLAGS": ["-Wa,--noexecstack"]})
         as_sources, sources, ldflags, lib, flags, asflags = self.read_topsrcdir(reader)
         self.assertIsInstance(asflags, ComputedFlags)
         self.assertEqual(asflags.flags["OS"], reader.config.substs["ASFLAGS"])
@@ -299,66 +270,30 @@ class TestEmitterBasic(unittest.TestCase):
         reader = self.reader(
             "link-flags",
             extra_substs={
-                "OS_LDFLAGS": ["-Wl,rpath-link=/usr/lib"],
+                "OS_LDFLAGS": ["-Wl,-rpath-link,/usr/lib"],
                 "MOZ_OPTIMIZE": "",
-                "MOZ_OPTIMIZE_LDFLAGS": ["-Wl,-dead_strip"],
-                "MOZ_DEBUG_LDFLAGS": ["-framework ExceptionHandling"],
+                "MOZ_OPTIMIZE_LDFLAGS": ["-Wl,-O1"],
             },
         )
         sources, ldflags, lib, compile_flags = self.read_topsrcdir(reader)
         self.assertIsInstance(ldflags, ComputedFlags)
         self.assertEqual(ldflags.flags["OS"], reader.config.substs["OS_LDFLAGS"])
         self.assertEqual(
-            ldflags.flags["MOZBUILD"], ["-Wl,-U_foo", "-framework Foo", "-x"]
+            ldflags.flags["MOZBUILD"], ["-Wl,--no-undefined", "-Wl,--as-needed", "-pthread"]
         )
         self.assertEqual(ldflags.flags["OPTIMIZE"], [])
 
-    def test_debug_ldflags(self):
+    def test_link_flags_with_debug_symbols(self):
         reader = self.reader(
             "link-flags",
             extra_substs={
                 "MOZ_DEBUG_SYMBOLS": "1",
-                "MOZ_DEBUG_LDFLAGS": ["-framework ExceptionHandling"],
+                "OS_LDFLAGS": ["-Wl,--build-id=sha1"],
             },
         )
         sources, ldflags, lib, compile_flags = self.read_topsrcdir(reader)
         self.assertIsInstance(ldflags, ComputedFlags)
-        self.assertEqual(ldflags.flags["OS"], reader.config.substs["MOZ_DEBUG_LDFLAGS"])
-
-    def test_windows_opt_link_flags(self):
-        reader = self.reader(
-            "link-flags",
-            extra_substs={
-                "OS_ARCH": "WINNT",
-                "CC_TYPE": "clang-cl",
-                "MOZ_OPTIMIZE": "1",
-                "MOZ_DEBUG_LDFLAGS": ["-DEBUG"],
-                "MOZ_DEBUG_SYMBOLS": "1",
-                "MOZ_OPTIMIZE_FLAGS": [],
-                "MOZ_OPTIMIZE_LDFLAGS": [],
-            },
-        )
-        sources, ldflags, lib, compile_flags = self.read_topsrcdir(reader)
-        self.assertIsInstance(ldflags, ComputedFlags)
-        self.assertIn("-DEBUG", ldflags.flags["OS"])
-        self.assertIn("-OPT:REF,ICF", ldflags.flags["OS"])
-
-    def test_windows_dmd_link_flags(self):
-        reader = self.reader(
-            "link-flags",
-            extra_substs={
-                "OS_ARCH": "WINNT",
-                "CC_TYPE": "clang-cl",
-                "MOZ_DMD": "1",
-                "MOZ_DEBUG_LDFLAGS": ["-DEBUG"],
-                "MOZ_DEBUG_SYMBOLS": "1",
-                "MOZ_OPTIMIZE": "1",
-                "MOZ_OPTIMIZE_FLAGS": [],
-            },
-        )
-        sources, ldflags, lib, compile_flags = self.read_topsrcdir(reader)
-        self.assertIsInstance(ldflags, ComputedFlags)
-        self.assertEqual(ldflags.flags["OS"], ["-DEBUG", "-OPT:REF,ICF"])
+        self.assertEqual(ldflags.flags["OS"], reader.config.substs["OS_LDFLAGS"])
 
     def test_host_compile_flags(self):
         reader = self.reader(
@@ -429,21 +364,6 @@ class TestEmitterBasic(unittest.TestCase):
         )
         self.assertIsInstance(host_flags, ComputedFlags)
         self.assertEqual(host_flags.flags["HOST_OPTIMIZE"], ["-O3"])
-
-    def test_host_rtl_flag(self):
-        reader = self.reader(
-            "host-compile-flags",
-            extra_substs={
-                "OS_ARCH": "WINNT",
-                "MOZ_DEBUG": "1",
-                "CC_TYPE": "clang-cl",
-            },
-        )
-        sources, ldflags, host_flags, host_ldflags, lib, target_flags = (
-            self.read_topsrcdir(reader)
-        )
-        self.assertIsInstance(host_flags, ComputedFlags)
-        self.assertEqual(host_flags.flags["RTL"], ["-MDd"])
 
     def test_compile_flags_validation(self):
         reader = self.reader("compile-flags-field-validation")
@@ -567,7 +487,7 @@ class TestEmitterBasic(unittest.TestCase):
         self.maxDiff = None
         self.assertEqual(
             passthru.variables,
-            {"AS": "nasm", "AS_DASH_C_FLAG": "", "ASOUTOPTION": "-o "},
+            {"AS": "nasm", "AS_DASH_C_FLAG": ""},
         )
         self.maxDiff = maxDiff
 
@@ -1386,18 +1306,16 @@ class TestEmitterBasic(unittest.TestCase):
         self.assertTrue(linkable.cxx_link)
         ld_flags = objs.pop()
         self.assertIsInstance(ld_flags, ComputedFlags)
-        self.assertEqual(len(objs), 6)
+        self.assertEqual(len(objs), 4)
         for o in objs:
             self.assertIsInstance(o, Sources)
 
         suffix_map = {obj.canonical_suffix: obj for obj in objs}
-        self.assertEqual(len(suffix_map), 6)
+        self.assertEqual(len(suffix_map), 4)
 
         expected = {
             ".cpp": ["a.cpp", "b.cc", "c.cxx"],
             ".c": ["d.c"],
-            ".m": ["e.m"],
-            ".mm": ["f.mm"],
             ".S": ["g.S"],
             ".s": ["h.s", "i.asm"],
         }
@@ -1507,21 +1425,19 @@ class TestEmitterBasic(unittest.TestCase):
         self.assertTrue(linkable.cxx_link)
         flags = objs.pop()
         self.assertIsInstance(flags, ComputedFlags)
-        self.assertEqual(len(objs), 6)
+        self.assertEqual(len(objs), 4)
 
         generated_sources = [
             o for o in objs if isinstance(o, Sources) and o.generated_files
         ]
-        self.assertEqual(len(generated_sources), 6)
+        self.assertEqual(len(generated_sources), 4)
 
         suffix_map = {obj.canonical_suffix: obj for obj in generated_sources}
-        self.assertEqual(len(suffix_map), 6)
+        self.assertEqual(len(suffix_map), 4)
 
         expected = {
             ".cpp": ["a.cpp", "b.cc", "c.cxx"],
             ".c": ["d.c"],
-            ".m": ["e.m"],
-            ".mm": ["f.mm"],
             ".S": ["g.S"],
             ".s": ["h.s", "i.asm"],
         }
@@ -1634,16 +1550,15 @@ class TestEmitterBasic(unittest.TestCase):
         # followed by ldflags, ignore them.
         linkable = objs[-2]
         objs = objs[:-3]
-        self.assertEqual(len(objs), 3)
+        self.assertEqual(len(objs), 2)
         for o in objs:
             self.assertIsInstance(o, UnifiedSources)
 
         suffix_map = {obj.canonical_suffix: obj for obj in objs}
-        self.assertEqual(len(suffix_map), 3)
+        self.assertEqual(len(suffix_map), 2)
 
         expected = {
             ".cpp": ["bar.cxx", "foo.cpp", "quux.cc"],
-            ".mm": ["objc1.mm", "objc2.mm"],
             ".c": ["c1.c", "c2.c"],
         }
         for suffix, files in expected.items():
@@ -1675,16 +1590,15 @@ class TestEmitterBasic(unittest.TestCase):
         # The last object is a Linkable, the second to last ComputedFlags,
         # followed by ldflags, ignore them.
         objs = objs[:-3]
-        self.assertEqual(len(objs), 3)
+        self.assertEqual(len(objs), 2)
         for o in objs:
             self.assertIsInstance(o, UnifiedSources)
 
         suffix_map = {obj.canonical_suffix: obj for obj in objs}
-        self.assertEqual(len(suffix_map), 3)
+        self.assertEqual(len(suffix_map), 2)
 
         expected = {
             ".cpp": ["bar.cxx", "foo.cpp", "quux.cc"],
-            ".mm": ["objc1.mm", "objc2.mm"],
             ".c": ["c1.c", "c2.c"],
         }
         for suffix, files in expected.items():
@@ -2112,15 +2026,13 @@ class TestEmitterBasic(unittest.TestCase):
 
     def test_symbols_file(self):
         """Test that SYMBOLS_FILE works"""
-        reader = self.reader("test-symbols-file")
+        reader = self.reader("test-symbols-file", extra_substs={"OS_TARGET": "Linux"})
         genfile, ldflags, shlib, flags = self.read_topsrcdir(reader)
         self.assertIsInstance(genfile, GeneratedFile)
         self.assertIsInstance(flags, ComputedFlags)
         self.assertIsInstance(ldflags, ComputedFlags)
         self.assertIsInstance(shlib, SharedLibrary)
-        # This looks weird but MockConfig sets DLL_{PREFIX,SUFFIX} and
-        # the reader method in this class sets OS_TARGET=WINNT.
-        self.assertEqual(shlib.symbols_file, "libfoo.so.def")
+        self.assertEqual(shlib.symbols_file, "libfoo.so.symbols")
 
     def test_symbols_file_objdir(self):
         """Test that a SYMBOLS_FILE in the objdir works"""

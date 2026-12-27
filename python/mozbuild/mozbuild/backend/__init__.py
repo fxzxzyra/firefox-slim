@@ -12,7 +12,6 @@ backends = {
     "RecursiveMake": "mozbuild.backend.recursivemake",
     "StaticAnalysis": "mozbuild.backend.static_analysis",
     "TestManifest": "mozbuild.backend.test_manifest",
-    "VisualStudio": "mozbuild.backend.visualstudio",
 }
 
 

@@ -642,9 +642,7 @@ class CommonBackend(BuildBackend):
         list_file_path = mozpath.join(objdir, name)
         objs = [os.path.relpath(o, objdir) for o in objs]
         content = "\n".join(objs)
-        if list_style == "filelist":
-            ref = "-Wl,-filelist," + list_file_path
-        elif list_style == "linkerlist":
+        if list_style == "linkerlist":
             ref = "-Wl,@" + list_file_path
         elif list_style == "list":
             ref = "@" + list_file_path

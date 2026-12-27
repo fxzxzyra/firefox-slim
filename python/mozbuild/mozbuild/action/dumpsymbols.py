@@ -26,23 +26,8 @@ def dump_symbols(
         for d in dirs:
             shutil.rmtree(os.path.join(symbols_path, d), ignore_errors=True)
 
-    # Build default args for symbolstore.py based on platform.
-    sym_store_args = []
-
+    sym_store_args = ["-c", "--vcs-info"]
     dump_syms_bin = buildconfig.substs["DUMP_SYMS"]
-    os_arch = buildconfig.substs["OS_ARCH"]
-    if os_arch == "WINNT":
-        sym_store_args.extend(["-c", "--vcs-info"])
-        if "PDBSTR" in buildconfig.substs:
-            sym_store_args.append("-i")
-    elif os_arch == "Darwin":
-        cpu = {
-            "x86": "i386",
-            "aarch64": "arm64",
-        }.get(buildconfig.substs["TARGET_CPU"], buildconfig.substs["TARGET_CPU"])
-        sym_store_args.extend(["-c", "-a", cpu, "--vcs-info"])
-    elif os_arch == "Linux":
-        sym_store_args.extend(["-c", "--vcs-info"])
 
     install_manifest = os.path.join(
         buildconfig.topobjdir, "_build_manifests", "install", "dist_include"

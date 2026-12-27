@@ -150,7 +150,6 @@ keep-runtime-typing = true
 "**/*.configure" = ["F821"]
 # These paths contain Python-2 only syntax.
 "build/compare-mozconfig/compare-mozconfigs.py" = ["F821"]
-"build/midl.py" = ["F821"]
 "build/pgo/genpgocert.py" = ["F821"]
 "config/check_source_count.py" = ["F821"]
 "js/src/**" = ["F633", "F821"]

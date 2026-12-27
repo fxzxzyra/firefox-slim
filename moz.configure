@@ -65,14 +65,6 @@ def moz_build_hook(value):
 set_config("MOZ_BUILD_HOOK", moz_build_hook)
 
 
-option(
-    env="MOZ_COPY_PDBS",
-    help="For builds that do not support symbols in the normal fashion,"
-    " generate and copy them into the resulting build archive",
-)
-
-set_config("MOZ_COPY_PDBS", depends_if("MOZ_COPY_PDBS")(lambda _: True))
-
 imply_option(
     "--enable-compile-environment", imply_disable_compile_environment, reason="default"
 )
@@ -282,77 +274,14 @@ set_define("MOZ_VALGRIND", check_valgrind)
 set_config("MOZ_VALGRIND", check_valgrind)
 
 
-@depends(target, host)
-def is_openbsd(target, host):
-    return target.kernel == "OpenBSD" or host.kernel == "OpenBSD"
-
-
-option(
-    env="SO_VERSION",
-    nargs=1,
-    default="1.0",
-    when=is_openbsd,
-    help="Shared library version for OpenBSD systems",
+library_name_info = dependable(
+    namespace(
+        dll=namespace(prefix="lib", suffix=".so"),
+        lib=namespace(prefix="lib", suffix="a"),
+        obj=namespace(prefix="", suffix="o"),
+    )
 )
-
-
-@depends("SO_VERSION", when=is_openbsd)
-def so_version(value):
-    return value
-
-
-@template
-def library_name_info_template(host_or_target):
-    assert host_or_target in {host, target}
-    windows_abi = {
-        host: host.abi,
-        target: target.abi,
-    }[host_or_target]
-
-    @depends(host_or_target, host_or_target.abi | windows_abi, so_version)
-    def library_name_info_impl(host_or_target, windows_abi, so_version):
-        if host_or_target.kernel == "WINNT":
-            # There aren't artifacts for mingw builds, so it's OK that the
-            # results are inaccurate in that case.
-            if windows_abi and windows_abi != "msvc":
-                return namespace(
-                    dll=namespace(prefix="", suffix=".dll"),
-                    lib=namespace(prefix="lib", suffix="a"),
-                    import_lib=namespace(prefix="lib", suffix="a"),
-                    obj=namespace(prefix="", suffix="o"),
-                )
-
-            return namespace(
-                dll=namespace(prefix="", suffix=".dll"),
-                lib=namespace(prefix="", suffix="lib"),
-                import_lib=namespace(prefix="", suffix="lib"),
-                obj=namespace(prefix="", suffix="obj"),
-            )
-
-        elif host_or_target.kernel == "Darwin":
-            return namespace(
-                dll=namespace(prefix="lib", suffix=".dylib"),
-                lib=namespace(prefix="lib", suffix="a"),
-                import_lib=namespace(prefix=None, suffix=""),
-                obj=namespace(prefix="", suffix="o"),
-            )
-        elif so_version:
-            so = ".so.%s" % so_version
-        else:
-            so = ".so"
-
-        return namespace(
-            dll=namespace(prefix="lib", suffix=so),
-            lib=namespace(prefix="lib", suffix="a"),
-            import_lib=namespace(prefix=None, suffix=""),
-            obj=namespace(prefix="", suffix="o"),
-        )
-
-    return library_name_info_impl
-
-
-host_library_name_info = library_name_info_template(host)
-library_name_info = library_name_info_template(target)
+host_library_name_info = library_name_info
 
 set_config("DLL_PREFIX", library_name_info.dll.prefix)
 set_config("DLL_SUFFIX", library_name_info.dll.suffix)
@@ -361,7 +290,6 @@ set_config("HOST_DLL_SUFFIX", host_library_name_info.dll.suffix)
 set_config("LIB_PREFIX", library_name_info.lib.prefix)
 set_config("LIB_SUFFIX", library_name_info.lib.suffix)
 set_config("OBJ_SUFFIX", library_name_info.obj.suffix)
-set_config("IMPORT_LIB_SUFFIX", library_name_info.import_lib.suffix)
 set_define(
     "MOZ_DLL_PREFIX", depends(library_name_info.dll.prefix)(lambda s: '"%s"' % s)
 )
@@ -369,19 +297,11 @@ set_define(
     "MOZ_DLL_SUFFIX", depends(library_name_info.dll.suffix)(lambda s: '"%s"' % s)
 )
 set_config("HOST_LIB_PREFIX", host_library_name_info.lib.prefix)
-set_config("HOST_IMPORT_LIB_SUFFIX", host_library_name_info.import_lib.suffix)
 set_config("WASM_OBJ_SUFFIX", "wasm")
 
 
-@template
-def bin_suffix(host_or_target):
-    return depends(host_or_target)(
-        lambda host_or_target: ".exe" if host_or_target.os == "WINNT" else ""
-    )
-
-
-set_config("BIN_SUFFIX", bin_suffix(target))
-set_config("HOST_BIN_SUFFIX", bin_suffix(host))
+set_config("BIN_SUFFIX", "")
+set_config("HOST_BIN_SUFFIX", "")
 
 
 @template

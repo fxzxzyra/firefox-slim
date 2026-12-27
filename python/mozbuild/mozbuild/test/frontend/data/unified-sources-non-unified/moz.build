@@ -16,10 +16,6 @@ UNIFIED_SOURCES += [
     "quux.cc",
 ]
 
-UNIFIED_SOURCES += [
-    "objc1.mm",
-    "objc2.mm",
-]
 
 UNIFIED_SOURCES += [
     "c1.c",

@@ -17,7 +17,6 @@ HOST_SOURCES += ["baz.c", "qux.c"]
 
 SOURCES += ["baz.c", "qux.c"]
 
-SOURCES += ["fuga.mm", "hoge.mm"]
 
 SOURCES += ["titi.S", "toto.S"]
 

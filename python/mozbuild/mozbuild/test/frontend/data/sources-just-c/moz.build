@@ -14,9 +14,6 @@ SOURCES += [
     "d.c",
 ]
 
-SOURCES += [
-    "e.m",
-]
 
 SOURCES += [
     "g.S",

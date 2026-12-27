@@ -333,8 +333,6 @@ def process_gyp_result(
                     ".c": "CFLAGS",
                     ".cpp": "CXXFLAGS",
                     ".cc": "CXXFLAGS",
-                    ".m": "CMFLAGS",
-                    ".mm": "CMMFLAGS",
                 }
                 variables = (suffix_map[e] for e in extensions if e in suffix_map)
                 for var in variables:

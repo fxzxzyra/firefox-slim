@@ -241,8 +241,6 @@ elif CONFIG['TARGET_CPU'] == 'arm' or CONFIG['TARGET_CPU'] == 'aarch64':
 
 if CONFIG['TARGET_CPU'] in ('x86', 'x86_64'):
     USE_NASM = True
-elif CONFIG['TARGET_CPU'] == 'aarch64' and CONFIG['OS_TARGET'] == 'WINNT':
-    USE_INTEGRATED_CLANGCL_AS = True
 
 FINAL_LIBRARY = 'xul'
 

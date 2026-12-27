@@ -31,42 +31,8 @@ def write_elf(filename):
     )
 
 
-def write_macho(filename):
-    open(filename, "wb").write(struct.pack("<I28x", 0xFEEDFACE))
-
-
-def write_dll(filename):
-    open(filename, "w").write("aaa")
-    # write out a fake PDB too
-    open(os.path.splitext(filename)[0] + ".pdb", "w").write("aaa")
-
-
-def target_platform():
-    return buildconfig.substs["OS_TARGET"]
-
-
-def host_platform():
-    return buildconfig.substs["HOST_OS_ARCH"]
-
-
-writer = {
-    "WINNT": write_dll,
-    "Linux": write_elf,
-    "Sunos5": write_elf,
-    "Darwin": write_macho,
-}[target_platform()]
-extension = {"WINNT": ".dll", "Linux": ".so", "Sunos5": ".so", "Darwin": ".dylib"}[
-    target_platform()
-]
-file_output = [
-    {"WINNT": "bogus data", "Linux": "ELF executable", "Darwin": "Mach-O executable"}[
-        target_platform()
-    ]
-]
-
-
 def add_extension(files):
-    return [f + extension for f in files]
+    return [f + ".so" for f in files]
 
 
 class HelperMixin:
@@ -107,7 +73,7 @@ class HelperMixin:
         for f in files:
             f = os.path.join(self.test_dir, f)
             self.make_dirs(f)
-            writer(f)
+            write_elf(f)
 
 
 def mock_dump_syms(module_id, filename, extra=[]):
@@ -154,14 +120,11 @@ class TestCopyDebug(HelperMixin, unittest.TestCase):
         for s in self.stdouts:
             yield iter(s)
 
-    def test_copy_debug_universal(self):
-        """
-        Test that dumping symbols for multiple architectures only copies debug symbols once
-        per file.
-        """
+    def test_copy_debug(self):
+        """Copy debug symbols once after extracting a file's symbols."""
         copied = []
 
-        def mock_copy_debug(filename, debug_file, guid, code_file, code_id):
+        def mock_copy_debug(filename, debug_file, guid):
             copied.append(
                 filename[len(self.symbol_dir) :]
                 if filename.startswith(self.symbol_dir)
@@ -169,55 +132,16 @@ class TestCopyDebug(HelperMixin, unittest.TestCase):
             )
 
         self.add_test_files(add_extension(["foo"]))
-        # Windows doesn't call file(1) to figure out if the file should be processed.
-        if target_platform() != "WINNT":
-            self.stdouts.append(file_output)
         self.stdouts.append(mock_dump_syms("X" * 33, add_extension(["foo"])[0]))
-        self.stdouts.append(mock_dump_syms("Y" * 33, add_extension(["foo"])[0]))
 
-        def mock_dsymutil(args, **kwargs):
-            filename = args[-1]
-            os.makedirs(filename + ".dSYM")
-            return 0
-
-        self.mock_call.side_effect = mock_dsymutil
-        d = symbolstore.GetPlatformSpecificDumper(
+        d = symbolstore.Dumper(
             dump_syms="dump_syms",
             symbol_path=self.symbol_dir,
             copy_debug=True,
-            archs="abc xyz",
         )
-        d.CopyDebug = mock_copy_debug
+        d.CopyDebugInfo = mock_copy_debug
         d.Process(os.path.join(self.test_dir, add_extension(["foo"])[0]))
         self.assertEqual(1, len(copied))
-
-    def test_copy_debug_copies_binaries(self):
-        """
-        Test that CopyDebug copies binaries as well on Windows.
-        """
-        test_file = os.path.join(self.test_dir, "foo.dll")
-        write_dll(test_file)
-        code_file = "foo.dll"
-        code_id = "abc123"
-        self.stdouts.append(
-            mock_dump_syms(
-                "X" * 33, "foo.pdb", ["INFO CODE_ID %s %s" % (code_id, code_file)]
-            )
-        )
-
-        def mock_compress(args, **kwargs):
-            filename = args[-1]
-            open(filename, "w").write("stuff")
-            return 0
-
-        self.mock_call.side_effect = mock_compress
-        d = symbolstore.Dumper_Win32(
-            dump_syms="dump_syms", symbol_path=self.symbol_dir, copy_debug=True
-        )
-        d.Process(test_file)
-        self.assertTrue(
-            os.path.isfile(os.path.join(self.symbol_dir, code_file, code_id, code_file))
-        )
 
 
 class TestGetVCSFilename(HelperMixin, unittest.TestCase):
@@ -267,7 +191,9 @@ class TestGetVCSFilename(HelperMixin, unittest.TestCase):
             symbolstore.GetVCSFilename(filename2, [srcdir1, srcdir2])[0],
         )
 
-    def testVCSFilenameEnv(self):
+    @patch("subprocess.Popen")
+    def testVCSFilenameEnv(self, mock_Popen):
+        mock_Popen.return_value.communicate.return_value = ("", "")
         # repo URL and changeset read from environment variables if defined.
         os.environ["MOZ_SOURCE_REPO"] = "https://somewhere.com/repo"
         os.environ["MOZ_SOURCE_CHANGESET"] = "abcdef0123456"
@@ -346,145 +272,6 @@ class TestGeneratedFilePath(HelperMixin, unittest.TestCase):
         self.assertEqual(
             expected, symbolstore.get_generated_file_s3_path(g, rel_path, "bucket")
         )
-
-
-if host_platform() == "WINNT":
-
-    class TestRealpath(HelperMixin, unittest.TestCase):
-        def test_realpath(self):
-            # self.test_dir is going to be 8.3 paths...
-            junk = os.path.join(self.test_dir, "x")
-            with open(junk, "w") as o:
-                o.write("x")
-            fixed_dir = os.path.dirname(realpath(junk))
-            files = [
-                "one\\two.c",
-                "three\\Four.d",
-                "Five\\Six.e",
-                "seven\\Eight\\nine.F",
-            ]
-            for rel_path in files:
-                full_path = os.path.normpath(os.path.join(self.test_dir, rel_path))
-                self.make_dirs(full_path)
-                with open(full_path, "w") as o:
-                    o.write("x")
-                fixed_path = realpath(full_path.lower())
-                fixed_path = os.path.relpath(fixed_path, fixed_dir)
-                self.assertEqual(rel_path, fixed_path)
-
-
-if target_platform() == "WINNT":
-
-    class TestSourceServer(HelperMixin, unittest.TestCase):
-        @patch("subprocess.call")
-        @patch("subprocess.Popen")
-        @patch.dict("buildconfig.substs._dict", {"PDBSTR": "pdbstr"})
-        def test_HGSERVER(self, mock_Popen, mock_call):
-            """
-            Test that HGSERVER gets set correctly in the source server index.
-            """
-            symbolpath = os.path.join(self.test_dir, "symbols")
-            os.makedirs(symbolpath)
-            srcdir = os.path.join(self.test_dir, "srcdir")
-            os.makedirs(os.path.join(srcdir, ".hg"))
-            sourcefile = os.path.join(srcdir, "foo.c")
-            test_files = add_extension(["foo"])
-            self.add_test_files(test_files)
-            # mock calls to `dump_syms`, `hg parent` and
-            # `hg showconfig paths.default`
-            mock_Popen.return_value.stdout = iter([
-                "MODULE os x86 %s %s" % ("X" * 33, test_files[0]),
-                "FILE 0 %s" % sourcefile,
-                "PUBLIC xyz 123",
-            ])
-            mock_Popen.return_value.wait.return_value = 0
-            mock_communicate = mock_Popen.return_value.communicate
-            mock_communicate.side_effect = [
-                ("abcd1234", ""),
-                ("http://example.com/repo", ""),
-            ]
-            # And mock the call to pdbstr to capture the srcsrv stream data.
-            global srcsrv_stream
-            srcsrv_stream = None
-
-            def mock_pdbstr(args, cwd="", **kwargs):
-                for arg in args:
-                    if arg.startswith("-i:"):
-                        global srcsrv_stream
-                        srcsrv_stream = open(os.path.join(cwd, arg[3:])).read()
-                return 0
-
-            mock_call.side_effect = mock_pdbstr
-            d = symbolstore.GetPlatformSpecificDumper(
-                dump_syms="dump_syms",
-                symbol_path=symbolpath,
-                srcdirs=[srcdir],
-                vcsinfo=True,
-                srcsrv=True,
-                copy_debug=True,
-            )
-            # stub out CopyDebug
-            d.CopyDebug = lambda *args: True
-            d.Process(os.path.join(self.test_dir, test_files[0]))
-            self.assertNotEqual(srcsrv_stream, None)
-            hgserver = [
-                x.rstrip()
-                for x in srcsrv_stream.splitlines()
-                if x.startswith("HGSERVER=")
-            ]
-            self.assertEqual(len(hgserver), 1)
-            self.assertEqual(hgserver[0].split("=")[1], "http://example.com/repo")
-
-        @patch("subprocess.call")
-        @patch("subprocess.Popen")
-        @patch.dict("buildconfig.substs._dict", {"PDBSTR": "pdbstr"})
-        def test_pdb_next_to_binary(self, mock_Popen, mock_call):
-            """
-            Test that pdbstr is run against the PDB next to the binary rather
-            than against one in the current directory.
-            """
-            symbolpath = os.path.join(self.test_dir, "symbols")
-            os.makedirs(symbolpath)
-            srcdir = os.path.join(self.test_dir, "srcdir")
-            os.makedirs(os.path.join(srcdir, ".hg"))
-            sourcefile = os.path.join(srcdir, "foo.c")
-            test_files = add_extension([os.path.join("target", "release", "foo")])
-            self.add_test_files(test_files)
-            mock_Popen.return_value.stdout = iter([
-                f"MODULE os x86 {'X' * 33} foo.pdb",
-                f"FILE 0 {sourcefile}",
-                "PUBLIC xyz 123",
-            ])
-            mock_Popen.return_value.wait.return_value = 0
-            mock_Popen.return_value.communicate.side_effect = [
-                ("abcd1234", ""),
-                ("http://example.com/repo", ""),
-            ]
-            pdbstr_calls = []
-
-            def mock_pdbstr(args, cwd="", **kwargs):
-                pdbstr_calls.append((args, cwd))
-                return 0
-
-            mock_call.side_effect = mock_pdbstr
-            d = symbolstore.GetPlatformSpecificDumper(
-                dump_syms="dump_syms",
-                symbol_path=symbolpath,
-                srcdirs=[srcdir],
-                vcsinfo=True,
-                srcsrv=True,
-                copy_debug=True,
-            )
-            d.Process(os.path.join(self.test_dir, test_files[0]))
-            self.assertEqual(len(pdbstr_calls), 1)
-            args, cwd = pdbstr_calls[0]
-            pdb_arg = next(a[3:] for a in args if a.startswith("-p:"))
-            self.assertEqual(
-                os.path.normpath(os.path.join(cwd, pdb_arg)),
-                os.path.normpath(
-                    os.path.join(self.test_dir, "target", "release", "foo.pdb")
-                ),
-            )
 
 
 class TestInstallManifest(HelperMixin, unittest.TestCase):
@@ -598,7 +385,8 @@ class TestFileMapping(HelperMixin, unittest.TestCase):
 
         d = symbolstore.Dumper("dump_syms", self.symboldir, file_mapping=file_mapping)
         f = os.path.join(self.objdir, "somefile")
-        open(f, "w").write("blah")
+        write_elf(f)
+        os.chmod(f, 0o700)
         d.Process(f)
         expected_output = "".join(mk_output(expected_files))
         symbol_file = os.path.join(
@@ -634,18 +422,9 @@ class TestFunctional(HelperMixin, unittest.TestCase):
         if not self.dump_syms:
             self.skip_test = True
 
-        if target_platform() == "WINNT":
-            self.target_bin = os.path.join(
-                buildconfig.topobjdir, "dist", "bin", "firefox.exe"
-            )
-        elif target_platform() == "Darwin":
-            self.target_bin = os.path.join(
-                buildconfig.topobjdir, "dist", "bin", "firefox"
-            )
-        else:
-            self.target_bin = os.path.join(
-                buildconfig.topobjdir, "dist", "bin", "firefox-bin"
-            )
+        self.target_bin = os.path.join(
+            buildconfig.topobjdir, "dist", "bin", "firefox-bin"
+        )
 
     def tearDown(self):
         HelperMixin.tearDown(self)

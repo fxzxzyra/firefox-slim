@@ -176,12 +176,6 @@ the thunderbird directory at symbols.mozilla.org. Its contents are a
 list of paths to files, all relative to the directory the
 BLAH-symbols.txt file is found in.
 
-## The source server
-
-In addition to symbols, Mozilla also has a
-{doc}`source server </taskcluster/using-the-mozilla-source-server>`, letting you do
-source-level debugging and inspection on demand.
-
 ## Troubleshooting: Symbols will not download
 
 If symbols will not download no matter what you do, the problem may be

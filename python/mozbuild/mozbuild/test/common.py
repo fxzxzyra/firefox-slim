@@ -57,8 +57,6 @@ class MockConfig:
 
         self.lib_prefix = "lib"
         self.lib_suffix = ".a"
-        self.import_prefix = "lib"
-        self.import_suffix = ".so"
         self.dll_prefix = "lib"
         self.dll_suffix = ".so"
         self.error_is_fatal = error_is_fatal
