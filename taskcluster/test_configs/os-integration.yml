@@ -39,7 +39,6 @@
   unittest_variant:
       - null
       - 1proc
-      - msix
       - no-fission
       - xorigin
 

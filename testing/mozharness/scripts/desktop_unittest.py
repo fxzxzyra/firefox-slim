@@ -262,15 +262,6 @@ class DesktopUnittest(TestingMixin, MercurialScript, MozbaseMixin, CodeCoverageM
                 },
             ],
             [
-                ["--variant"],
-                {
-                    "action": "store",
-                    "dest": "variant",
-                    "default": "",
-                    "help": "specify a variant if mozharness needs to setup paths",
-                },
-            ],
-            [
                 ["--gpu-required"],
                 {
                     "action": "store_true",
@@ -435,7 +426,6 @@ class DesktopUnittest(TestingMixin, MercurialScript, MozbaseMixin, CodeCoverageM
                 "install",
                 "stage-files",
                 "run-tests",
-                "uninstall",
             ],
             require_config_file=require_config_file,
             config={"require_test_zip": True},
@@ -451,8 +441,7 @@ class DesktopUnittest(TestingMixin, MercurialScript, MozbaseMixin, CodeCoverageM
         # the download_and_extract action
         self.installer_path = c.get("installer_path")
         self.binary_path = c.get("binary_path")
-        self.abs_app_dir = None
-        self.abs_res_dir = None
+        self.application_directories = None
         self.mochitest_flavor = c.get("mochitest_flavor", None)
 
         # Construct an identifier to be used to identify Perfherder data
@@ -552,35 +541,31 @@ class DesktopUnittest(TestingMixin, MercurialScript, MozbaseMixin, CodeCoverageM
 
         return self.abs_dirs
 
+    def query_application_directories(self):
+        if self.application_directories is None:
+            self.activate_virtualenv()
+            from mozrunner.utils import get_application_directories
+
+            if not self.binary_path:
+                self.fatal(
+                    "Can't determine application directories (binary_path not set!)"
+                )
+            with open(
+                os.path.join(self.query_abs_dirs()["abs_test_install_dir"], "mozinfo.json")
+            ) as source:
+                build_info = json.load(source)
+            self.application_directories = get_application_directories(
+                self.binary_path, build_info
+            )
+        return self.application_directories
+
     def query_abs_app_dir(self):
-        """We can't set this in advance, because OSX install directories
-        change depending on branding and opt/debug.
-        """
-        if self.abs_app_dir:
-            return self.abs_app_dir
-        if not self.binary_path:
-            self.fatal("Can't determine abs_app_dir (binary_path not set!)")
-        self.abs_app_dir = os.path.dirname(self.binary_path)
-        return self.abs_app_dir
+        """Return the configured runtime library directory."""
+        return self.query_application_directories().runtime
 
     def query_abs_res_dir(self):
-        """The directory containing resources like plugins and extensions. On
-        OSX this is Contents/Resources, on all other platforms its the same as
-        the app dir.
-
-        As with the app dir, we can't set this in advance, because OSX install
-        directories change depending on branding and opt/debug.
-        """
-        if self.abs_res_dir:
-            return self.abs_res_dir
-
-        abs_app_dir = self.query_abs_app_dir()
-        if self._is_darwin():
-            res_subdir = self.config.get("mac_res_subdir", "Resources")
-            self.abs_res_dir = os.path.join(os.path.dirname(abs_app_dir), res_subdir)
-        else:
-            self.abs_res_dir = abs_app_dir
-        return self.abs_res_dir
+        """Return the configured application resource directory."""
+        return self.query_application_directories().resources
 
     @PreScriptAction("create-virtualenv")
     def _pre_create_virtualenv(self, action):
@@ -839,9 +824,6 @@ class DesktopUnittest(TestingMixin, MercurialScript, MozbaseMixin, CodeCoverageM
             if c.get("threads"):
                 base_cmd.extend(["--threads", c["threads"]])
 
-            if c["variant"]:
-                base_cmd.append("--variant={}".format(c["variant"]))
-
             if c["enable_xorigin_tests"]:
                 base_cmd.append("--enable-xorigin-tests")
 
@@ -1067,12 +1049,9 @@ class DesktopUnittest(TestingMixin, MercurialScript, MozbaseMixin, CodeCoverageM
             if suites and stage:
                 stage(suites)
 
-    def _stage_files(self, bin_name=None, fail_if_not_exists=True):
+    def _stage_files(self, bin_name=None, fail_if_not_exists=True, binary_dir=None):
         dirs = self.query_abs_dirs()
-        abs_app_dir = self.query_abs_app_dir()
-
-        # For mac these directories are in Contents/Resources, on other
-        # platforms abs_res_dir will point to abs_app_dir.
+        binary_dir = binary_dir or self.query_abs_app_dir()
         abs_res_dir = self.query_abs_res_dir()
         abs_res_components_dir = os.path.join(abs_res_dir, "components")
         abs_res_plugins_dir = os.path.join(abs_res_dir, "plugins")
@@ -1082,9 +1061,9 @@ class DesktopUnittest(TestingMixin, MercurialScript, MozbaseMixin, CodeCoverageM
             src = os.path.join(dirs["abs_test_bin_dir"], bin_name)
             if os.path.exists(src):
                 self.info(
-                    "copying %s to %s" % (src, os.path.join(abs_app_dir, bin_name))
+                    "copying %s to %s" % (src, os.path.join(binary_dir, bin_name))
                 )
-                shutil.copy2(src, os.path.join(abs_app_dir, bin_name))
+                shutil.copy2(src, os.path.join(binary_dir, bin_name))
             elif fail_if_not_exists:
                 raise OSError("File %s not found" % src)
         self.copytree(
@@ -1107,18 +1086,13 @@ class DesktopUnittest(TestingMixin, MercurialScript, MozbaseMixin, CodeCoverageM
             )
 
     def _stage_xpcshell(self, suites):
-        if "WindowsApps" in self.binary_path:
-            self.log(
-                "Skipping stage xpcshell for MSIX tests because we cannot copy files into the installation directory."
-            )
-            return
-
         self._stage_files(self.config["xpcshell_name"])
         if "plugin_container_name" in self.config:
-            self._stage_files(self.config["plugin_container_name"])
-        # http3server isn't built for Windows tests or Linux asan/tsan
-        # builds. Only stage if the `http3server_name` config is set and if
-        # the file actually exists.
+            self._stage_files(
+                self.config["plugin_container_name"],
+                binary_dir=self.query_application_directories().helpers,
+            )
+        # Some sanitizer builds omit http3server from the test archive.
         if self.config.get("http3server_name"):
             self._stage_files(self.config["http3server_name"], fail_if_not_exists=False)
 
@@ -1134,7 +1108,6 @@ class DesktopUnittest(TestingMixin, MercurialScript, MozbaseMixin, CodeCoverageM
             self.move(f, abs_res_dir)
 
     def _stage_gtest(self, suites):
-        abs_res_dir = self.query_abs_res_dir()
         abs_app_dir = self.query_abs_app_dir()
         dirs = self.query_abs_dirs()
         abs_gtest_dir = dirs["abs_gtest_dir"]
@@ -1143,7 +1116,7 @@ class DesktopUnittest(TestingMixin, MercurialScript, MozbaseMixin, CodeCoverageM
         files = glob.glob(os.path.join(dirs["abs_test_bin_plugins_dir"], "gmp-*"))
         files.append(os.path.join(abs_gtest_dir, "dependentlibs.list.gtest"))
         for f in files:
-            self.move(f, abs_res_dir)
+            self.move(f, abs_app_dir)
 
         self.copytree(
             os.path.join(abs_gtest_dir, "gtest_bin"), os.path.join(abs_app_dir)
@@ -1301,8 +1274,6 @@ class DesktopUnittest(TestingMixin, MercurialScript, MozbaseMixin, CodeCoverageM
 
                 replace_dict = {
                     "abs_app_dir": abs_app_dir,
-                    # Mac specific, but points to abs_app_dir on other
-                    # platforms.
                     "abs_res_dir": abs_res_dir,
                     "binary_path": self.binary_path,
                     "install_dir": self.install_dir,
@@ -1504,16 +1475,6 @@ class DesktopUnittest(TestingMixin, MercurialScript, MozbaseMixin, CodeCoverageM
         else:
             self.debug("There were no suites to run for %s" % suite_category)
         return True
-
-    def uninstall(self):
-        # Technically, we might miss this step if earlier steps fail badly.
-        # If that becomes a big issue we should consider moving this to
-        # something that is more likely to execute, such as
-        # postflight_run_cmd_suites
-        if "WindowsApps" in self.binary_path:
-            self.uninstall_app(self.binary_path)
-        else:
-            self.log("Skipping uninstall for non-MSIX test")
 
 
 # main {{{1

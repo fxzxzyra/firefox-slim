@@ -54,13 +54,7 @@ task-defaults:
     max-run-time:
         5400
     mozharness:
-        requires-signed-builds:
-            by-test-platform:
-                windows1.*:
-                    by-variant:
-                        msix: true
-                        default: false
-                default: false
+        requires-signed-builds: false
         script: web_platform_tests.py
         config:
             by-test-platform:

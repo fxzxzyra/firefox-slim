@@ -53,13 +53,7 @@ task-defaults:
         null
     tier: default
     mozharness:
-        requires-signed-builds:
-            by-test-platform:
-                windows1.*:
-                    by-variant:
-                        msix: true
-                        default: false
-                default: false
+        requires-signed-builds: false
         script:
             desktop_unittest.py
         config:

@@ -1862,6 +1862,9 @@ def _run_desktop(
             "topobjdir": command_context.topobjdir,
             "app_libdir_from_bindir": command_context.substs["MOZ_APP_LIBDIR_FROM_BINDIR"],
             "app_datadir_from_libdir": command_context.substs["MOZ_APP_DATADIR_FROM_LIBDIR"],
+            "app_libexec_from_libdir": command_context.substs[
+                "MOZ_APP_LIBEXEC_FROM_LIBDIR"
+            ],
         },
     )
     extra_env = {"RUST_BACKTRACE": "full"}

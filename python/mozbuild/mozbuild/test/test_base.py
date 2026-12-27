@@ -478,6 +478,7 @@ class TestMozbuildObject(unittest.TestCase):
                     ("BIN_SUFFIX", ""),
                     ("MOZ_APP_LIBDIR_FROM_BINDIR", "../lib/firefox"),
                     ("MOZ_APP_DATADIR_FROM_LIBDIR", "../../share/firefox"),
+                    ("MOZ_APP_LIBEXEC_FROM_LIBDIR", "../../libexec/firefox"),
                 ],
             )
             for packaged, binary, runtime in (

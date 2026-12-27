@@ -3963,6 +3963,7 @@ def application_install_paths(prefix, libdir, app_name):
 
 
 set_config("MOZ_APP_LIBDIR_FROM_BINDIR", application_install_paths.library_from_bin)
+set_config("MOZ_APP_LIBEXEC_FROM_LIBDIR", application_install_paths.helpers_from_library)
 set_config(
     "MOZ_APP_LIBDIR_FROM_LIBEXEC", application_install_paths.library_from_helpers
 )

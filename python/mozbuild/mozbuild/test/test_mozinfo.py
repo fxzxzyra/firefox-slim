@@ -41,16 +41,20 @@ class TestBuildDict(unittest.TestCase, Base):
             "OS_TARGET": "Linux",
             "TARGET_CPU": "x86_64",
             "MOZ_APP_LIBDIR_FROM_BINDIR": "../lib64/firefox",
+            "MOZ_APP_LIBEXEC_FROM_LIBDIR": "../../libexec/firefox",
             "MOZ_APP_DATADIR_FROM_LIBDIR": "../../share/firefox",
         }
         info = build_dict(self._config(substs))
         self.assertEqual(info["app_libdir_from_bindir"], "../lib64/firefox")
         self.assertEqual(info["app_datadir_from_libdir"], "../../share/firefox")
+        self.assertEqual(info["app_libexec_from_libdir"], "../../libexec/firefox")
         del substs["MOZ_APP_LIBDIR_FROM_BINDIR"]
         del substs["MOZ_APP_DATADIR_FROM_LIBDIR"]
+        del substs["MOZ_APP_LIBEXEC_FROM_LIBDIR"]
         info = build_dict(self._config(substs))
         self.assertNotIn("app_libdir_from_bindir", info)
         self.assertNotIn("app_datadir_from_libdir", info)
+        self.assertNotIn("app_libexec_from_libdir", info)
 
     def test_win(self):
         d = build_dict(

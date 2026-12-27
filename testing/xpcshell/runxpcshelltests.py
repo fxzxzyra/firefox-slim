@@ -721,8 +721,13 @@ class XPCShellTestThread(Thread):
             ]
 
         xpcsCmd += ["-g", self.xrePath]
-        if self.appPath:
-            xpcsCmd += ["-a", self.appPath]
+        app_dir = self.appPath
+        if self.app_dir_key and self.app_dir_key in self.test_object:
+            app_dir = os.path.abspath(
+                os.path.join(app_dir or self.xrePath, self.test_object[self.app_dir_key])
+            )
+        if app_dir:
+            xpcsCmd += ["-a", app_dir]
         xpcsCmd += [
             "-m",
             "-e",
@@ -946,15 +951,6 @@ class XPCShellTestThread(Thread):
 
         # Check for known-fail tests
         expect_pass = self.test_object["expected"] == "pass"
-
-        # By default self.appPath will equal the gre dir. If specified in the
-        # xpcshell.toml file, set a different app dir for this test.
-        if self.app_dir_key and self.app_dir_key in self.test_object:
-            rel_app_dir = self.test_object[self.app_dir_key]
-            rel_app_dir = os.path.join(self.xrePath, rel_app_dir)
-            self.appPath = os.path.abspath(rel_app_dir)
-        else:
-            self.appPath = None
 
         test_dir = os.path.dirname(path)
 
@@ -1805,7 +1801,6 @@ class XPCShellTests:
         self.mozInfo["privateBrowsing"] = os.environ.get("MOZ_PRIVATE_BROWSING") == "1"
 
         self.mozInfo["condprof"] = options.get("conditionedProfile", False)
-        self.mozInfo["msix"] = options.get("variant", "") == "msix"
 
         self.mozInfo["is_ubuntu"] = "Ubuntu" in platform.version()
 
@@ -2103,14 +2098,7 @@ class XPCShellTests:
         self.crashAsPass = options.get("crashAsPass")
         self.conditionedProfile = options.get("conditionedProfile")
         self.repeat = options.get("repeat", 0)
-        self.variant = options.get("variant", "")
         self.profiler = options.get("profiler")
-
-        if self.variant == "msix":
-            self.appPath = options.get("msixAppPath")
-            self.xrePath = options.get("msixXrePath")
-            self.app_binary = options.get("msix_app_binary")
-            self.xpcshell = None
 
         if self.conditionedProfile:
             self.conditioned_profile_dir = self.downloadConditionedProfile(

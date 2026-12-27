@@ -577,6 +577,7 @@ class XPCShellTestsTests(unittest.TestCase):
             "topobjdir": objdir,
             "app_libdir_from_bindir": "../lib64/firefox",
             "app_datadir_from_libdir": "../../share/firefox",
+            "app_libexec_from_libdir": "../../libexec/firefox",
         }
         for binary, supplied, expected in (
             (installed, None, runtime),
@@ -594,30 +595,48 @@ class XPCShellTestsTests(unittest.TestCase):
     def testApplicationDirectoryArguments(self):
         for app_binary in (None, os.path.join(self.tempdir, "firefox")):
             for app_directory in (None, os.path.join(self.tempdir, "resources")):
-                with self.subTest(binary=app_binary, app_directory=app_directory):
-                    thread = SimpleNamespace(
-                        appPath=app_directory,
-                        app_binary=app_binary,
-                        xpcshell=os.path.join(self.tempdir, "xpcshell"),
-                        xrePath=os.path.join(self.tempdir, "runtime"),
-                        headJSPath=os.path.join(self.tempdir, "head.js"),
-                        mozInfoJSPath=os.path.join(self.tempdir, "mozinfo.json"),
-                        prefsFile=os.path.join(self.tempdir, "prefs.js"),
-                        testingModulesDir=None,
-                        testharnessdir=self.tempdir,
-                        debuggerInfo=None,
-                    )
-                    command = XPCShellTestThread.buildXpcsCmd(thread)
-                    if app_binary:
-                        self.assertEqual(command[:2], [app_binary, "--xpcshell"])
-                    else:
-                        self.assertEqual(command[0], thread.xpcshell)
-                    self.assertEqual(command[command.index("-g") + 1], thread.xrePath)
-                    if app_directory:
-                        self.assertEqual(command[command.index("-a") + 1], app_directory)
-                    else:
-                        self.assertNotIn("-a", command)
-                    self.assertEqual(thread.appPath, app_directory)
+                for manifest_directory in (None, "browser"):
+                    with self.subTest(
+                        binary=app_binary,
+                        app_directory=app_directory,
+                        manifest_directory=manifest_directory,
+                    ):
+                        thread = SimpleNamespace(
+                            appPath=app_directory,
+                            app_dir_key="firefox-appdir",
+                            test_object=(
+                                {"firefox-appdir": manifest_directory}
+                                if manifest_directory
+                                else {}
+                            ),
+                            app_binary=app_binary,
+                            xpcshell=os.path.join(self.tempdir, "xpcshell"),
+                            xrePath=os.path.join(self.tempdir, "runtime"),
+                            headJSPath=os.path.join(self.tempdir, "head.js"),
+                            mozInfoJSPath=os.path.join(self.tempdir, "mozinfo.json"),
+                            prefsFile=os.path.join(self.tempdir, "prefs.js"),
+                            testingModulesDir=None,
+                            testharnessdir=self.tempdir,
+                            debuggerInfo=None,
+                        )
+                        command = XPCShellTestThread.buildXpcsCmd(thread)
+                        if app_binary:
+                            self.assertEqual(command[:2], [app_binary, "--xpcshell"])
+                        else:
+                            self.assertEqual(command[0], thread.xpcshell)
+                        self.assertEqual(
+                            command[command.index("-g") + 1], thread.xrePath
+                        )
+                        expected = app_directory
+                        if manifest_directory:
+                            expected = os.path.join(
+                                app_directory or thread.xrePath, manifest_directory
+                            )
+                        if expected:
+                            self.assertEqual(command[command.index("-a") + 1], expected)
+                        else:
+                            self.assertNotIn("-a", command)
+                        self.assertEqual(thread.appPath, app_directory)
 
     def testDeveloperEnvironmentMatchesRuntime(self):
         objdir = os.path.join(self.tempdir, "obj")

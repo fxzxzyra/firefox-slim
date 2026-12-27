@@ -50,6 +50,7 @@ def build_dict(config, env=os.environ):
 
     for key, subst in (
         ("app_libdir_from_bindir", "MOZ_APP_LIBDIR_FROM_BINDIR"),
+        ("app_libexec_from_libdir", "MOZ_APP_LIBEXEC_FROM_LIBDIR"),
         ("app_datadir_from_libdir", "MOZ_APP_DATADIR_FROM_LIBDIR"),
     ):
         if subst in substs:

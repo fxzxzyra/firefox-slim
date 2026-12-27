@@ -130,6 +130,9 @@ def marionette_test(command_context, tests, allow_nonlocal_connections=False, **
                 "app_datadir_from_libdir": command_context.substs[
                     "MOZ_APP_DATADIR_FROM_LIBDIR"
                 ],
+                "app_libexec_from_libdir": command_context.substs[
+                    "MOZ_APP_LIBEXEC_FROM_LIBDIR"
+                ],
             },
         )
         env = os.environ.copy()

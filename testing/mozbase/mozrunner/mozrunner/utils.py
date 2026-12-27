@@ -47,12 +47,12 @@ def _raw_log():
 
 
 def get_application_directories(binary, build_info=None):
-    """Resolve application runtime and resources from its configured layout."""
+    """Resolve runtime, resource and helper directories from the configured layout."""
     info = mozinfo.info if build_info is None else build_info
     binary_dir = os.path.dirname(os.path.realpath(binary))
     objdir = info.get("topobjdir")
     if objdir and binary_dir == os.path.realpath(os.path.join(objdir, "dist", "bin")):
-        runtime = resources = binary_dir
+        runtime = resources = helpers = binary_dir
     else:
         try:
             runtime = os.path.normpath(
@@ -60,6 +60,9 @@ def get_application_directories(binary, build_info=None):
             )
             resources = os.path.normpath(
                 os.path.join(runtime, info["app_datadir_from_libdir"])
+            )
+            helpers = os.path.normpath(
+                os.path.join(runtime, info["app_libexec_from_libdir"])
             )
         except KeyError as error:
             raise ValueError(
@@ -71,7 +74,7 @@ def get_application_directories(binary, build_info=None):
         if not os.path.isabs(developer_objdir):
             raise ValueError("MOZ_DEVELOPER_OBJ_DIR must be absolute")
         resources = os.path.join(developer_objdir, "dist", "bin")
-    return SimpleNamespace(runtime=runtime, resources=resources)
+    return SimpleNamespace(runtime=runtime, resources=resources, helpers=helpers)
 
 
 def create_user_data_environment(directory):

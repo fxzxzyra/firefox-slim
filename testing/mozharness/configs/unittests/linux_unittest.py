@@ -121,6 +121,8 @@ config = {
         "xpcshell": {
             "options": [
                 "--self-test",
+                "--xre-path=%(abs_app_dir)s",
+                "--app-path=%(abs_res_dir)s",
                 "--testing-modules-dir=tests/modules",
                 "--symbols-path=%(symbols_path)s",
                 "--log-errorsummary=%(error_summary_file)s",
@@ -132,7 +134,7 @@ config = {
         },
         "gtest": {
             "options": [
-                "--xre-path=%(abs_res_dir)s",
+                "--xre-path=%(abs_app_dir)s",
                 "--cwd=%(gtest_dir)s",
                 "--symbols-path=%(symbols_path)s",
                 "--utility-path=tests/bin",

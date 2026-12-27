@@ -72,6 +72,7 @@ def application_info(build_info, monkeypatch):
     monkeypatch.delenv("MOZ_DEVELOPER_OBJ_DIR", raising=False)
     build_info.update({
         "app_libdir_from_bindir": "../lib/firefox",
+        "app_libexec_from_libdir": "../../libexec/firefox",
         "app_datadir_from_libdir": "../../share/firefox",
     })
     return build_info
@@ -84,13 +85,16 @@ def test_configured_application_directories(tmp_path, application_info, prefix, 
     binary_dir = tmp_path / prefix / "bin"
     runtime = tmp_path / libdir / "firefox"
     resources = tmp_path / prefix / "share" / "firefox"
+    helpers = tmp_path / prefix / "libexec" / "firefox"
     application_info.update({
         "app_libdir_from_bindir": os.path.relpath(runtime, binary_dir),
         "app_datadir_from_libdir": os.path.relpath(resources, runtime),
+        "app_libexec_from_libdir": os.path.relpath(helpers, runtime),
     })
     dirs = get_application_directories(binary_dir / "firefox", application_info)
     assert dirs.runtime == str(runtime)
     assert dirs.resources == str(resources)
+    assert dirs.helpers == str(helpers)
 
 
 def test_source_application_directories(application_info):
@@ -98,6 +102,7 @@ def test_source_application_directories(application_info):
     dirs = get_application_directories(os.path.join(runtime, "firefox"))
     assert dirs.runtime == runtime
     assert dirs.resources == runtime
+    assert dirs.helpers == runtime
 
 
 def test_application_symlink_uses_real_installation(tmp_path, application_info):
@@ -119,6 +124,7 @@ def test_explicit_source_resources_keep_installed_runtime(
     dirs = get_application_directories(tmp_path / "app" / "bin" / "firefox")
     assert dirs.runtime == str(tmp_path / "app" / "lib" / "firefox")
     assert dirs.resources == str(objdir / "dist" / "bin")
+    assert dirs.helpers == str(tmp_path / "app" / "libexec" / "firefox")
 
 
 def test_installed_application_requires_layout_metadata(tmp_path, build_info):

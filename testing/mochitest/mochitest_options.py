@@ -909,14 +909,6 @@ class MochitestArguments:
                 "help": "Restart the browser between each test to identify tests with undocumented dependencies.",
             },
         ],
-        [
-            ["--variant"],
-            {
-                "dest": "variant",
-                "default": "",
-                "help": "use specified variant for any harness level changes.",
-            },
-        ],
     ]
 
     defaults = {
