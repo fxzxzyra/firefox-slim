@@ -78,6 +78,12 @@ class CardContainer extends MozLitElement {
     this.isExpanded = this.detailsExpanded;
 
     this.updateTabLists();
+    this.dispatchEvent(
+      new CustomEvent("card-container-toggle", {
+        bubbles: true,
+        composed: true,
+      })
+    );
 
     if (!this.shortPageName) {
       return;
@@ -114,7 +120,9 @@ class CardContainer extends MozLitElement {
   }
 
   updateTabLists() {
-    let tabLists = this.querySelectorAll("fxview-tab-list, opentabs-tab-list");
+    let tabLists = this.querySelectorAll(
+      "fxview-tab-list, opentabs-tab-list, view-tree-list"
+    );
     if (tabLists) {
       tabLists.forEach(tabList => {
         tabList.updatesPaused = !this.visible || !this.isExpanded;

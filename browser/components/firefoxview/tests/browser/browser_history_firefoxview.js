@@ -335,7 +335,7 @@ add_task(async function test_observers_removed_when_view_is_hidden() {
     const historyComponent = document.querySelector("view-history");
     historyComponent.controller.profileAge = 8;
     let visitList = await TestUtils.waitForCondition(
-      () => historyComponent.cards?.[0]?.querySelector("fxview-tab-list"),
+      () => historyComponent.cards?.[0]?.querySelector("view-tree-list"),
       "the first history card to have a tab list"
     );
     info("The list should show a visit from the new tab.");
@@ -365,7 +365,7 @@ add_task(async function test_observers_removed_when_view_is_hidden() {
     info("The list should update when Firefox View is visible.");
     await openFirefoxViewTab(browser.documentGlobal);
     visitList = await TestUtils.waitForCondition(
-      () => historyComponent.cards?.[0]?.querySelector("fxview-tab-list"),
+      () => historyComponent.cards?.[0]?.querySelector("view-tree-list"),
       "the first history card to have a tab list"
     );
     await TestUtils.waitForCondition(
@@ -708,6 +708,20 @@ add_task(async function test_complete_history_collection() {
       );
 
       await history.updateComplete;
+      const nodes = history.getNodesInOrder();
+      const first = nodes[0];
+      const last = nodes.at(-1);
+      first.list.scrollIntoView({ block: "start" });
+      await TestUtils.waitForCondition(
+        () => first.domNode,
+        "The first history row rendered"
+      );
+      first.domNode.focus();
+      EventUtils.synthesizeKey("KEY_End", {}, browser.contentWindow);
+      await TestUtils.waitForCondition(
+        () => last.domNode?.matches(":focus"),
+        "End renders and focuses the last row of the full history collection"
+      );
       const search = history.searchTextbox;
       EventUtils.synthesizeMouseAtCenter(search, {}, content);
       EventUtils.sendString("complete-history", content);
@@ -724,4 +738,386 @@ add_task(async function test_complete_history_collection() {
   } finally {
     await PlacesUtils.history.clear();
   }
+});
+
+const HISTORY_BULK_URLS = [
+  "https://example.com/history-bulk-a",
+  "https://example.com/history-bulk-b",
+  "https://example.com/history-bulk-c",
+  "https://example.com/history-bulk-keep",
+];
+
+async function withHistoryBulkFixture(callback) {
+  await PlacesUtils.history.clear();
+  const now = new Date();
+  const older = new Date(now.getTime() - DAY_MS);
+  await PlacesUtils.history.insertMany(
+    HISTORY_BULK_URLS.map((url, index) => ({
+      url,
+      title: `History <page> ${index}`,
+      visits:
+        index === 0
+          ? [{ date: now }, { date: older }]
+          : [{ date: index === 2 ? older : now }],
+    }))
+  );
+  try {
+    await withFirefoxView({}, async browser => {
+      const history =
+        await browser.documentGlobal.FirefoxViewHandler.getView("history");
+      history.controller.profileAge = 8;
+      await TestUtils.waitForCondition(
+        () => history.controller.totalVisitsCount === 5,
+        "All fixture visits are available across date groups"
+      );
+      await history.updateComplete;
+      await TestUtils.waitForCondition(
+        () => history.getNodesInOrder().length === 5,
+        "History lists received the fixture rows"
+      );
+      await callback(history, browser);
+    });
+  } finally {
+    await PlacesUtils.history.clear();
+  }
+}
+
+async function clickHistoryNode(history, node, modifiers = {}) {
+  node.list.scrollIntoView({ block: "center" });
+  await TestUtils.waitForCondition(
+    () => node.domNode,
+    "The history row rendered"
+  );
+  EventUtils.synthesizeMouseAtCenter(
+    node.domNode.mainEl,
+    modifiers,
+    history.documentGlobal
+  );
+  await TestUtils.waitForCondition(
+    () => node.domNode?.getAttribute("aria-selected") === "true",
+    "The history row is selected"
+  );
+}
+
+add_task(async function test_history_bulk_copy_and_delete() {
+  const bookmark = await PlacesUtils.bookmarks.insert({
+    parentGuid: PlacesUtils.bookmarks.unfiledGuid,
+    url: HISTORY_BULK_URLS[0],
+    title: "Preserved bookmark",
+  });
+  try {
+    await withHistoryBulkFixture(async (history, browser) => {
+      const nodes = history.getNodesInOrder();
+      const repeated = nodes.filter(
+        node => node.item.url === HISTORY_BULK_URLS[0]
+      );
+      const second = nodes.find(node => node.item.url === HISTORY_BULK_URLS[1]);
+      await clickHistoryNode(history, repeated[0], { ctrlKey: true });
+      await clickHistoryNode(history, second, { ctrlKey: true });
+      await clickHistoryNode(history, repeated[1], { ctrlKey: true });
+      Assert.equal(
+        history.treeView.getSelectedTabItems().length,
+        3,
+        "Selection spans multiple date groups"
+      );
+      Assert.deepEqual(
+        history.selectedHistory.map(page => page.url).sort(),
+        HISTORY_BULK_URLS.slice(0, 2),
+        "Repeated visits are handled as two distinct pages"
+      );
+      for (const list of history.lists) {
+        Assert.equal(
+          list.shadowRoot
+            .getElementById("fxview-tab-list")
+            .getAttribute("aria-multiselectable"),
+          "true",
+          "The collection exposes multiple selection"
+        );
+      }
+      const copy = () =>
+        EventUtils.synthesizeKey(
+          "c",
+          { accelKey: true },
+          browser.contentWindow
+        );
+      await SimpleTest.promiseClipboardChange(
+        text =>
+          text.split(/\r?\n/).sort().join("\n") ===
+          HISTORY_BULK_URLS.slice(0, 2).join("\n"),
+        copy
+      );
+      const { PlacesUIUtils } = ChromeUtils.importESModule(
+        "moz-src:///browser/components/places/PlacesUIUtils.sys.mjs"
+      );
+      const clipboard = PlacesUIUtils.readBookmarkClipboard();
+      Assert.deepEqual(
+        clipboard.validNodes
+          .map(node => ({ uri: node.uri, title: node.title }))
+          .sort((a, b) => a.uri.localeCompare(b.uri)),
+        HISTORY_BULK_URLS.slice(0, 2).map((uri, index) => ({
+          uri,
+          title: `History <page> ${index}`,
+        })),
+        "Copied history can be pasted as bookmarks with its titles"
+      );
+      EventUtils.synthesizeKey("KEY_Delete", {}, browser.contentWindow);
+      await TestUtils.waitForCondition(
+        () => history.controller.totalVisitsCount === 2,
+        "Bulk deletion removes every visit of each selected page"
+      );
+      Assert.deepEqual(
+        history.controller.historyVisits
+          .flatMap(card => card.items.map(item => item.url))
+          .sort(),
+        HISTORY_BULK_URLS.slice(2).sort(),
+        "Unselected pages remain"
+      );
+      Assert.ok(
+        await PlacesUtils.bookmarks.fetch(bookmark.guid),
+        "Deleting history preserves the existing bookmark"
+      );
+    });
+  } finally {
+    await PlacesUtils.bookmarks.remove(bookmark.guid);
+  }
+});
+
+add_task(async function test_history_select_all_and_open_warning() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.tabs.warnOnOpen", true],
+      ["browser.tabs.maxOpenBeforeWarn", 2],
+    ],
+  });
+  try {
+    await withHistoryBulkFixture(async (history, browser) => {
+      const first = history.getNodesInOrder()[0];
+      await clickHistoryNode(history, first, { ctrlKey: true });
+      EventUtils.synthesizeKey("a", { accelKey: true }, browser.contentWindow);
+      Assert.equal(
+        history.treeView.getSelectedTabItems().length,
+        5,
+        "Select all covers every expanded date group"
+      );
+      Assert.equal(
+        history.selectedHistory.length,
+        4,
+        "Opening uses distinct pages rather than duplicate visits"
+      );
+      const win = browser.documentGlobal;
+      const loadTabs = sinon.stub(win.gBrowser, "loadTabs").returns([]);
+      try {
+        let dialog = BrowserTestUtils.promiseAlertDialogOpen("cancel");
+        await Promise.all([
+          history.openSelectedInTabs(new win.MouseEvent("click")),
+          dialog,
+        ]);
+        Assert.ok(
+          loadTabs.notCalled,
+          "Canceling the warning does not open any tabs"
+        );
+        dialog = BrowserTestUtils.promiseAlertDialogOpen("accept");
+        await Promise.all([
+          history.openSelectedInTabs(new win.MouseEvent("click")),
+          dialog,
+        ]);
+        Assert.ok(loadTabs.calledOnce, "Accepting opens one set of tabs");
+        Assert.deepEqual(
+          Array.from(loadTabs.firstCall.args[0]).sort(),
+          [...HISTORY_BULK_URLS].sort(),
+          "Every selected page is opened once"
+        );
+        Assert.ok(
+          !loadTabs.firstCall.args[1].replace,
+          "Opening does not replace the management tab"
+        );
+      } finally {
+        loadTabs.restore();
+      }
+      const collapsed = first.list.closest("card-container");
+      collapsed.summaryEl.click();
+      await TestUtils.waitForCondition(
+        () => !collapsed.isExpanded,
+        "The date group collapsed"
+      );
+      Assert.ok(
+        history.treeView
+          .getSelectedTabItems()
+          .every(
+            item =>
+              !collapsed
+                .querySelector("view-tree-list")
+                .tabItems.some(hidden => hidden.guid === item.guid)
+          ),
+        "Collapsing a group releases its selection"
+      );
+    });
+  } finally {
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
+add_task(async function test_history_bookmark_selected_pages() {
+  let folderGuid;
+  try {
+    await withHistoryBulkFixture(async (history, browser) => {
+      const first = history.getNodesInOrder()[0];
+      await clickHistoryNode(history, first, { ctrlKey: true });
+      EventUtils.synthesizeKey("a", { accelKey: true }, browser.contentWindow);
+      const dialog = BrowserTestUtils.promiseAlertDialogOpen(
+        null,
+        "chrome://browser/content/places/bookmarkProperties.xhtml",
+        {
+          isSubDialog: true,
+          callback: async win => {
+            await win.document.mozSubdialogReady;
+            win.document.querySelector("dialog").acceptDialog();
+          },
+        }
+      );
+      await Promise.all([history.bookmarkSelected(), dialog]);
+      const bookmarks = [];
+      for (const url of HISTORY_BULK_URLS) {
+        const bookmark = await PlacesUtils.bookmarks.fetch({ url });
+        Assert.ok(bookmark, "The selected page was bookmarked");
+        bookmarks.push(bookmark);
+        folderGuid ??= bookmark.parentGuid;
+      }
+      Assert.ok(
+        bookmarks.every(bookmark => bookmark.parentGuid === folderGuid),
+        "Selected pages share the new bookmark folder"
+      );
+      const tree = await PlacesUtils.promiseBookmarksTree(folderGuid);
+      Assert.equal(
+        tree.children.length,
+        4,
+        "The repeated history page creates only one bookmark"
+      );
+    });
+  } finally {
+    if (folderGuid) {
+      await PlacesUtils.bookmarks.remove(folderGuid);
+    }
+  }
+});
+
+add_task(async function test_history_keyboard_activation_opens_once() {
+  await withHistoryBulkFixture(async (history, browser) => {
+    const node = history.getNodesInOrder()[0];
+    await clickHistoryNode(history, node, { ctrlKey: true });
+    const win = browser.documentGlobal;
+    const openLink = sinon.stub(win, "openTrustedLinkIn");
+    try {
+      node.domNode.mainEl.focus();
+      EventUtils.synthesizeKey("KEY_Enter", {}, browser.contentWindow);
+      Assert.ok(
+        openLink.calledOnce,
+        "One Enter activation opens exactly one page"
+      );
+      Assert.equal(
+        openLink.firstCall.args[0],
+        node.item.url,
+        "The focused history page is opened"
+      );
+    } finally {
+      openLink.restore();
+    }
+  });
+});
+
+add_task(async function test_management_preserves_browser_shortcuts() {
+  const { BookmarksTestUtils } = ChromeUtils.importESModule(
+    "resource://testing-common/BookmarksTestUtils.sys.mjs"
+  );
+  const bookmark = await PlacesUtils.bookmarks.insert({
+    parentGuid: PlacesUtils.bookmarks.unfiledGuid,
+    title: "Browser shortcut fixture",
+    url: "https://example.com/browser-shortcut-fixture",
+  });
+  const assertShortcutsPassThrough = row => {
+    for (const options of [
+      { key: "A", code: "KeyA", ctrlKey: true, shiftKey: true },
+      { key: "C", code: "KeyC", ctrlKey: true, shiftKey: true },
+      { key: "Delete", code: "Delete", ctrlKey: true, shiftKey: true },
+      { key: "ArrowLeft", code: "ArrowLeft", altKey: true },
+      { key: "Delete", code: "Delete", altKey: true },
+    ]) {
+      const event = new row.documentGlobal.KeyboardEvent("keydown", {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+        ...options,
+      });
+      row.dispatchEvent(event);
+      Assert.ok(
+        !event.defaultPrevented,
+        `${options.key} browser shortcut is not consumed by the collection`
+      );
+    }
+  };
+  try {
+    await withHistoryBulkFixture(async (history, browser) => {
+      const node = history.getNodesInOrder()[0];
+      await clickHistoryNode(history, node, { ctrlKey: true });
+      assertShortcutsPassThrough(node.domNode);
+      const { component } = await BookmarksTestUtils.showBookmarks(
+        browser.documentGlobal
+      );
+      await component.showInFolder(bookmark.guid);
+      const bookmarkNode = component
+        .getNodesInOrder()
+        .find(item => item.item.guid === bookmark.guid);
+      await TestUtils.waitForCondition(
+        () => bookmarkNode.domNode,
+        "The bookmark shortcut fixture rendered"
+      );
+      assertShortcutsPassThrough(bookmarkNode.domNode);
+    });
+  } finally {
+    await PlacesUtils.bookmarks.remove(bookmark.guid);
+  }
+});
+
+add_task(async function test_history_sort_transition_releases_selection() {
+  await withHistoryBulkFixture(async (history, browser) => {
+    let node = history.getNodesInOrder()[0];
+    await clickHistoryNode(history, node, { ctrlKey: true });
+    EventUtils.synthesizeMouseAtCenter(
+      history.sortInputs[1],
+      {},
+      browser.contentWindow
+    );
+    await TestUtils.waitForCondition(
+      () => history.controller.historyCache.sortOption === "site",
+      "Site grouping loaded"
+    );
+    Assert.equal(
+      history.treeView.selectedRows.size,
+      0,
+      "Changing grouping clears selection"
+    );
+    await history.updateComplete;
+    node = history.getNodesInOrder()[0];
+    await clickHistoryNode(history, node, { ctrlKey: true });
+    EventUtils.synthesizeMouseAtCenter(
+      history.sortInputs[0],
+      {},
+      browser.contentWindow
+    );
+    await TestUtils.waitForCondition(
+      () => history.controller.historyCache.sortOption === "date",
+      "Date grouping loaded again"
+    );
+    await history.updateComplete;
+    Assert.equal(
+      history.treeView.selectedRows.size,
+      0,
+      "Returning to date grouping clears selection"
+    );
+    Assert.equal(
+      history.getNodesInOrder().length,
+      5,
+      "All grouped visits remain available after both transitions"
+    );
+  });
 });

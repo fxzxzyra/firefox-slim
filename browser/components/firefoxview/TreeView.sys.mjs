@@ -17,7 +17,7 @@
 
 /**
  * A controller that enables selection and keyboard navigation within a "tree"
- * view. This tree represents hierarchical URL collections such as bookmarks.
+ * view. This tree represents URL collections such as bookmarks and history.
  *
  * Selection is keyed on `(list, guid)` because guids are not globally unique
  * across the tree. (The same URL appears in multiple cards, and each card has
@@ -56,12 +56,14 @@ export class TreeView {
    * @type {TreeViewNode}
    */
   #tabStopNode = null;
+  #forcedVirtualList = null;
 
-  constructor(host, { multiSelect = true } = {}) {
+  constructor(host, { multiSelect = true, selectAllInView = false } = {}) {
     this.host = host;
     host.addController(this);
 
     this.multiSelect = multiSelect;
+    this.selectAllInView = selectAllInView;
     this.selectedRows = new Map();
   }
 
@@ -79,6 +81,10 @@ export class TreeView {
     this.host.removeEventListener("shift-select", this);
     this.host.removeEventListener("focus-row", this);
     this.host.removeEventListener("folder-toggle", this);
+    if (this.#forcedVirtualList) {
+      this.#forcedVirtualList.root.isAlwaysVisible = false;
+      this.#forcedVirtualList = null;
+    }
   }
 
   /**
@@ -167,6 +173,7 @@ export class TreeView {
       selection.add(guid);
     }
     list.requestVirtualListUpdate();
+    this.host.requestUpdate();
   }
 
   selectAllInList(list) {
@@ -175,6 +182,7 @@ export class TreeView {
       selection.add(guid);
     }
     list.requestVirtualListUpdate();
+    this.host.requestUpdate();
   }
 
   #getSelectedGuids(list) {
@@ -192,8 +200,15 @@ export class TreeView {
    * @param {KeyboardEvent} event
    */
   handleKeydown(event) {
+    if (event.defaultPrevented || event.altKey) {
+      return;
+    }
     const accel = event.getModifierState("Accel");
-    if (accel && event.key.toUpperCase() === this.selectAllShortcut) {
+    if (
+      accel &&
+      !event.shiftKey &&
+      event.key.toUpperCase() === this.selectAllShortcut
+    ) {
       this.#selectAll(event);
       return;
     }
@@ -273,7 +288,15 @@ export class TreeView {
     const list = event.originalTarget.getRootNode().host;
     if (list?.tabItems) {
       event.preventDefault();
-      this.selectAllInList(list);
+      if (this.selectAllInView) {
+        for (const visibleList of new Set(
+          this.treeNodes.map(node => node.list).filter(Boolean)
+        )) {
+          this.selectAllInList(visibleList);
+        }
+      } else {
+        this.selectAllInList(list);
+      }
     }
   }
 
@@ -335,11 +358,11 @@ export class TreeView {
    *
    * @param {TreeViewNode} node
    */
-  #focusNode(node) {
-    const el = node.domNode;
-    if (!el) {
-      return;
+  async #focusNode(node) {
+    if (!this.host.isConnected) {
+      return false;
     }
+    const previousForced = this.#forcedVirtualList;
     const prevList =
       this.#tabStopNode?.type !== "card-summary"
         ? this.#tabStopNode?.list
@@ -350,10 +373,39 @@ export class TreeView {
       newList.activeIndex = node.index;
     }
     this.#updateTabStop();
+    if (newList && !node.domNode) {
+      await newList.updateComplete;
+      if (!this.host.isConnected || !newList.isConnected) {
+        return false;
+      }
+      const virtualList = newList.rootVirtualListEl;
+      if (virtualList) {
+        if (!virtualList.isAlwaysVisible) {
+          virtualList.isAlwaysVisible = true;
+          this.#forcedVirtualList = { owner: newList, root: virtualList };
+        }
+        await virtualList.updateComplete;
+        await newList.requestVirtualListUpdate();
+        if (!this.host.isConnected || !newList.isConnected) {
+          return false;
+        }
+      }
+    }
+    const el = node.domNode;
+    if (!el) {
+      return false;
+    }
     prevList?.requestVirtualListUpdate();
     newList?.requestVirtualListUpdate();
     el.focus({ preventScroll: true });
     el.scrollIntoView({ block: "nearest" });
+    if (previousForced && previousForced.root !== newList?.rootVirtualListEl) {
+      previousForced.root.isAlwaysVisible = false;
+      if (this.#forcedVirtualList === previousForced) {
+        this.#forcedVirtualList = null;
+      }
+    }
+    return true;
   }
 
   /**
@@ -408,6 +460,7 @@ export class TreeView {
   selectRowInList(list, guid) {
     this.#getSelectedGuids(list).add(guid);
     list.requestVirtualListUpdate();
+    this.host.requestUpdate();
   }
 
   /**
@@ -463,6 +516,7 @@ export class TreeView {
     for (const list of listsToUpdate) {
       list.requestVirtualListUpdate();
     }
+    this.host.requestUpdate();
   }
 
   /**
@@ -489,27 +543,12 @@ export class TreeView {
     }
 
     let newIndex;
-    let shouldFlushBeforeFocus = false;
     switch (direction) {
       case "home": {
-        const scrollContainer = this.host.shadowRoot.querySelector(
-          ".sidebar-panel-scrollable-content"
-        );
-        if (scrollContainer) {
-          scrollContainer.scrollTop = 0;
-          shouldFlushBeforeFocus = true;
-        }
         newIndex = 0;
         break;
       }
       case "end": {
-        const scrollContainer = this.host.shadowRoot.querySelector(
-          ".sidebar-panel-scrollable-content"
-        );
-        if (scrollContainer) {
-          scrollContainer.scrollTop = scrollContainer.scrollHeight;
-          shouldFlushBeforeFocus = true;
-        }
         newIndex = nodes.length - 1;
         break;
       }
@@ -525,16 +564,9 @@ export class TreeView {
     if (!newSelection) {
       return;
     }
-    // TODO: Double RAF usually gives enough time to re-render before focus,
-    // but it's not guaranteed.
-    // @see Bug 2037918 - Add virtual list function which scrolls to and focuses the first or last item
-    if (shouldFlushBeforeFocus) {
-      await new Promise(resolve => {
-        const { requestAnimationFrame } = this.host.documentGlobal;
-        requestAnimationFrame(() => requestAnimationFrame(resolve));
-      });
+    if (!(await this.#focusNode(newSelection))) {
+      return;
     }
-    this.#focusNode(newSelection);
 
     if (keepSelection) {
       return;
@@ -561,10 +593,19 @@ export class TreeView {
    * @param {CustomEvent} event
    */
   #handleFocusRow(event) {
-    if (this.#selectionAnchor.guid) {
-      return;
+    const node = this.treeNodes.find(
+      candidate =>
+        candidate.list === event.originalTarget &&
+        candidate.item?.guid === event.detail.guid
+    );
+    if (node && !isSameNode(this.#activeNode, node)) {
+      this.#activeNode = node;
+      this.#updateTabStop();
+      this.host.requestUpdate();
     }
-    this.#setAnchor(event.originalTarget, event.detail.guid);
+    if (!this.#selectionAnchor.guid) {
+      this.#setAnchor(event.originalTarget, event.detail.guid);
+    }
   }
 
   /**
@@ -585,11 +626,31 @@ export class TreeView {
   }
 
   reconcileSelection(list) {
+    const existing = new Set(list.tabItems.map(item => item.guid));
+    if (
+      this.#activeNode?.list === list &&
+      !existing.has(this.#activeNode.item.guid)
+    ) {
+      this.#activeNode = null;
+      this.host.requestUpdate();
+    }
+    if (
+      this.#forcedVirtualList?.owner === list &&
+      this.#forcedVirtualList.root !== list.rootVirtualListEl
+    ) {
+      this.#forcedVirtualList.root.isAlwaysVisible = false;
+      this.#forcedVirtualList = null;
+    }
+    if (
+      this.#selectionAnchor.list === list &&
+      (!list.isConnected || !existing.has(this.#selectionAnchor.guid))
+    ) {
+      this.#resetAnchor();
+    }
     const guids = this.selectedRows.get(list);
     if (!guids) {
       return;
     }
-    const existing = new Set(list.tabItems.map(item => item.guid));
     for (const guid of guids) {
       if (!existing.has(guid)) {
         guids.delete(guid);
@@ -598,21 +659,27 @@ export class TreeView {
     if (!list.isConnected || !guids.size) {
       this.selectedRows.delete(list);
     }
-    if (
-      this.#selectionAnchor.list === list &&
-      (!list.isConnected || !existing.has(this.#selectionAnchor.guid))
-    ) {
-      this.#resetAnchor();
-    }
   }
 
   clearSelectionForList(list) {
+    this.#invalidateCachedTreeNodes();
     if (this.#selectionAnchor.list === list) {
       this.#resetAnchor();
+    }
+    if (this.#activeNode?.list === list) {
+      this.#activeNode = null;
+    }
+    if (this.#tabStopNode?.list === list) {
+      this.#tabStopNode = null;
+    }
+    if (this.#forcedVirtualList?.owner === list) {
+      this.#forcedVirtualList.root.isAlwaysVisible = false;
+      this.#forcedVirtualList = null;
     }
     if (this.selectedRows.delete(list)) {
       list.requestVirtualListUpdate();
     }
+    this.host.requestUpdate();
   }
 
   #clearSelection() {
@@ -621,6 +688,7 @@ export class TreeView {
     for (const list of listsToUpdate) {
       list.requestVirtualListUpdate();
     }
+    this.host.requestUpdate();
   }
 
   resetSelection() {

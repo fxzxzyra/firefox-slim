@@ -125,8 +125,11 @@ export class HistoryController {
     Services.prefs.setBoolPref(IMPORT_HISTORY_DISMISSED_PREF, true);
   }
 
-  deleteFromHistory() {
-    return lazy.PlacesUtils.history.remove(this.host.triggerNode.url);
+  deleteFromHistory(pages = [this.host.triggerNode]) {
+    const urls = [...new Set(pages.filter(Boolean).map(page => page.url))];
+    return urls.length
+      ? lazy.PlacesUtils.history.remove(urls)
+      : Promise.resolve(false);
   }
 
   onSearchQuery(e) {

@@ -15,13 +15,22 @@ import "chrome://browser/content/migration/migration-wizard.mjs";
 import "chrome://global/content/elements/moz-button.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://global/content/elements/moz-label.mjs";
+// eslint-disable-next-line import-x/no-unassigned-import
+import "chrome://browser/content/firefoxview/tree-list.mjs";
 
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   HistoryController: "resource:///modules/HistoryController.sys.mjs",
+  TreeView: "moz-src:///browser/components/firefoxview/TreeView.sys.mjs",
+  PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
+  PlacesUIUtils: "moz-src:///browser/components/places/PlacesUIUtils.sys.mjs",
+  OpenInTabsUtils:
+    "moz-src:///browser/components/tabbrowser/OpenInTabsUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
 });
+
+const historyLocalization = new Localization(["browser/firefoxView.ftl"], true);
 
 const NEVER_REMEMBER_HISTORY_PREF = "browser.privatebrowsing.autostart";
 
@@ -36,6 +45,7 @@ class HistoryInView extends ViewPage {
   }
 
   controller = new lazy.HistoryController(this);
+  treeView = new lazy.TreeView(this, { selectAllInView: true });
 
   start() {
     if (this._started) {
@@ -78,7 +88,7 @@ class HistoryInView extends ViewPage {
     cards: { all: "card-container:not([hidden])" },
     migrationWizardDialog: "#migrationWizardDialog",
     emptyState: "fxview-empty-state",
-    lists: { all: "fxview-tab-list" },
+    lists: { all: "view-tree-list" },
     searchTextbox: "moz-input-search",
     sortInputs: { all: "input[name=history-sort-option]" },
     panelList: "panel-list",
@@ -90,6 +100,39 @@ class HistoryInView extends ViewPage {
   }
 
   onPrimaryAction(e) {
+    const row = e.originalTarget;
+    const list = row.getRootNode().host;
+    const { originalEvent } = e.detail;
+    row.focus();
+    if (
+      originalEvent.shiftKey &&
+      (originalEvent.type === "click" || originalEvent.code === "Space")
+    ) {
+      list.dispatchEvent(
+        new CustomEvent("shift-select", {
+          bubbles: true,
+          composed: true,
+          detail: { row },
+        })
+      );
+      return;
+    }
+    if (
+      (originalEvent.type === "click" &&
+        originalEvent.getModifierState("Accel")) ||
+      (originalEvent.type === "keydown" && originalEvent.code === "Space")
+    ) {
+      list.toggleRowSelection(row.guid);
+      list.dispatchEvent(
+        new CustomEvent("set-anchor", {
+          bubbles: true,
+          composed: true,
+          detail: { guid: row.guid },
+        })
+      );
+      return;
+    }
+    this.treeView.resetSelection();
     navigateToLink(e);
     // Record telemetry
     Glean.firefoxviewNext.historyVisits.record();
@@ -117,17 +160,189 @@ class HistoryInView extends ViewPage {
     this.recordContextMenuTelemetry("forget-about-this-site", e, "history");
   }
 
+  get selectedHistory() {
+    if (!this.treeView.selectedRows.size) {
+      return [];
+    }
+    return [
+      ...new Map(
+        this.getNodesInOrder()
+          .filter(node => this.treeView.isSelected(node.list, node.item.guid))
+          .map(node => [node.item.url, node.item])
+      ).values(),
+    ];
+  }
+
+  getNodesInOrder() {
+    const nodes = [];
+    for (const list of this.lists) {
+      const card = list.closest("card-container");
+      if (card?.isExpanded === false || card?.hidden) {
+        continue;
+      }
+      for (const [index, item] of list.tabItems.entries()) {
+        nodes.push({
+          type: "row",
+          list,
+          item,
+          index,
+          get domNode() {
+            return list.shadowRoot.querySelector(
+              `[data-guid="${CSS.escape(item.guid)}"]`
+            );
+          },
+        });
+      }
+    }
+    return nodes;
+  }
+
+  setExpanded() {
+    return false;
+  }
+
+  onCardToggle(event) {
+    if (!event.target.isExpanded) {
+      for (const list of event.target.querySelectorAll("view-tree-list")) {
+        this.treeView.clearSelectionForList(list);
+      }
+    }
+    this.requestUpdate();
+  }
+
+  selectContextRow(row) {
+    const list = row.getRootNode().host;
+    this.triggerNode = row;
+    if (!this.treeView.isSelected(list, row.guid)) {
+      this.treeView.resetSelection();
+      this.treeView.selectRowInList(list, row.guid);
+    }
+  }
+
   onSecondaryAction(e) {
-    this.triggerNode = e.originalTarget;
+    this.selectContextRow(e.originalTarget);
     this.panelList.toggle(e.detail.originalEvent);
   }
 
-  deleteFromHistory(e) {
-    this.controller.deleteFromHistory().catch(console.error);
-    this.recordContextMenuTelemetry("delete-from-history", e);
+  onContextMenu(event) {
+    const row = event
+      .composedPath()
+      .find(node => node.localName === "view-tree-row");
+    if (!row) {
+      return;
+    }
+    event.preventDefault();
+    this.selectContextRow(row);
+    this.panelList.show(event, row);
+  }
+
+  onHistoryKeydown(event) {
+    if (event.defaultPrevented || event.altKey || event.shiftKey) {
+      return;
+    }
+    const row = event
+      .composedPath()
+      .find(node => node.localName === "view-tree-row");
+    if (!row) {
+      return;
+    }
+    if (!event.getModifierState("Accel") && event.key === "Delete") {
+      event.preventDefault();
+      this.selectContextRow(row);
+      this.deleteFromHistory();
+    } else if (
+      event.getModifierState("Accel") &&
+      event.key.toLowerCase() === "c"
+    ) {
+      event.preventDefault();
+      this.selectContextRow(row);
+      this.copyLink();
+    }
+  }
+
+  async deleteFromHistory(event) {
+    if (event) {
+      this.recordContextMenuTelemetry("delete-from-history", event);
+    }
+    try {
+      await this.controller.deleteFromHistory(this.selectedHistory);
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  copyLink(event) {
+    const pages = this.selectedHistory;
+    if (!pages.length) {
+      return;
+    }
+    const transferable = Cc[
+      "@mozilla.org/widget/transferable;1"
+    ].createInstance(Ci.nsITransferable);
+    transferable.init(null);
+    for (const type of [
+      lazy.PlacesUtils.TYPE_X_MOZ_URL,
+      lazy.PlacesUtils.TYPE_HTML,
+      lazy.PlacesUtils.TYPE_PLAINTEXT,
+    ]) {
+      const text = pages
+        .map(page =>
+          lazy.PlacesUtils.wrapNode(
+            {
+              type: Ci.nsINavHistoryResultNode.RESULT_TYPE_URI,
+              uri: page.url,
+              title: page.title,
+            },
+            type
+          )
+        )
+        .join(lazy.PlacesUtils.endl);
+      transferable.addDataFlavor(type);
+      transferable.setTransferData(
+        type,
+        lazy.PlacesUtils.toISupportsString(text)
+      );
+    }
+    Services.clipboard.setData(
+      transferable,
+      null,
+      Ci.nsIClipboard.kGlobalClipboard
+    );
+    if (event) {
+      this.recordContextMenuTelemetry("copy-link", event);
+    }
+  }
+
+  async openSelectedInTabs(event) {
+    const pages = this.selectedHistory;
+    if (
+      pages.length &&
+      (await lazy.OpenInTabsUtils.promiseConfirmOpenInTabs(
+        pages.length,
+        this.getWindow()
+      ))
+    ) {
+      lazy.PlacesUIUtils.openTabset(
+        pages.map(page => ({ uri: page.url, isBookmark: false })),
+        event,
+        this.getWindow()
+      );
+    }
+  }
+
+  bookmarkSelected() {
+    return lazy.PlacesUIUtils.showBookmarkPagesDialog(
+      this.selectedHistory.map(page => ({
+        uri: Services.io.newURI(page.url),
+        title: page.title,
+      })),
+      [],
+      this.getWindow()
+    );
   }
 
   onChangeSortOption(e) {
+    this.treeView.resetSelection();
     this.controller.onChangeSortOption(e);
     Glean.firefoxviewNext.sortHistoryTabs.record({
       sort_type: this.controller.sortOption,
@@ -136,6 +351,7 @@ class HistoryInView extends ViewPage {
   }
 
   onSearchQuery(e) {
+    this.treeView.resetSelection();
     if (!this.recentBrowsing) {
       Glean.firefoxviewNext.searchInitiatedSearch.record({
         page: "history",
@@ -186,17 +402,27 @@ class HistoryInView extends ViewPage {
     return html`
       <panel-list slot="menu" data-tab-type="history">
         <panel-item
+          data-l10n-id="firefoxview-history-open-selected"
+          @click=${this.openSelectedInTabs}
+        ></panel-item>
+        <panel-item
+          data-l10n-id="firefoxview-history-bookmark-selected"
+          @click=${this.bookmarkSelected}
+        ></panel-item>
+        <panel-item
           @click=${this.deleteFromHistory}
           data-l10n-id="firefoxview-history-context-delete"
           data-l10n-attrs="accesskey"
         ></panel-item>
         <panel-item
+          ?hidden=${this.selectedHistory.length !== 1}
           @click=${this.forgetAboutThisSite}
           data-l10n-id="firefoxview-history-context-forget-site"
           data-l10n-attrs="accesskey"
         ></panel-item>
         <hr />
         <panel-item
+          ?hidden=${this.selectedHistory.length !== 1}
           @click=${this.openInNewWindow}
           data-l10n-id="fxviewtabrow-open-in-window"
           data-l10n-attrs="accesskey"
@@ -205,7 +431,8 @@ class HistoryInView extends ViewPage {
           @click=${this.openInNewPrivateWindow}
           data-l10n-id="fxviewtabrow-open-in-private-window"
           data-l10n-attrs="accesskey"
-          ?hidden=${!lazy.PrivateBrowsingUtils.enabled}
+          ?hidden=${!lazy.PrivateBrowsingUtils.enabled ||
+          this.selectedHistory.length !== 1}
         ></panel-item>
         <hr />
         <panel-item
@@ -231,7 +458,10 @@ class HistoryInView extends ViewPage {
 
   #historyCardsTemplate() {
     let cardsTemplate = [];
-    switch (this.controller.sortOption) {
+    switch (
+      this.controller.historyCache.sortOption ??
+      this.controller.sortOption
+    ) {
       case "date":
         cardsTemplate = this.controller.historyVisits.map(historyItem => {
           let dateArg = JSON.stringify({ date: historyItem.items[0].time });
@@ -241,8 +471,16 @@ class HistoryInView extends ViewPage {
               data-l10n-id=${historyItem.l10nId}
               data-l10n-args=${dateArg}
             ></h3>
-            <fxview-tab-list
+            <view-tree-list
               slot="main"
+              inTree
+              mediumView
+              showFullUrl
+              .label=${historyItem.domain ||
+              historyLocalization.formatValueSync(historyItem.l10nId, {
+                date: historyItem.items[0].time,
+              })}
+              @contextmenu=${this.onContextMenu}
               secondaryActionClass="options-button"
               dateTimeFormat=${historyItem.l10nId.includes("prev-month")
                 ? "dateTime"
@@ -253,7 +491,7 @@ class HistoryInView extends ViewPage {
               @fxview-tab-list-primary-action=${this.onPrimaryAction}
               @fxview-tab-list-secondary-action=${this.onSecondaryAction}
             >
-            </fxview-tab-list>
+            </view-tree-list>
           </card-container>`;
         });
         break;
@@ -263,8 +501,16 @@ class HistoryInView extends ViewPage {
             <h3 slot="header" data-l10n-id=${ifDefined(historyItem.l10nId)}>
               ${historyItem.domain}
             </h3>
-            <fxview-tab-list
+            <view-tree-list
               slot="main"
+              inTree
+              mediumView
+              showFullUrl
+              .label=${historyItem.domain ||
+              historyLocalization.formatValueSync(historyItem.l10nId, {
+                date: historyItem.items[0].time,
+              })}
+              @contextmenu=${this.onContextMenu}
               secondaryActionClass="options-button"
               dateTimeFormat="dateTime"
               hasPopup="menu"
@@ -273,7 +519,7 @@ class HistoryInView extends ViewPage {
               @fxview-tab-list-primary-action=${this.onPrimaryAction}
               @fxview-tab-list-secondary-action=${this.onSecondaryAction}
             >
-            </fxview-tab-list>
+            </view-tree-list>
           </card-container>`;
         });
         break;
@@ -351,8 +597,15 @@ class HistoryInView extends ViewPage {
             })}
           ></h3>`
       )}
-      <fxview-tab-list
+      <view-tree-list
         slot="main"
+        inTree
+        mediumView
+        showFullUrl
+        .label=${historyLocalization.formatValueSync(
+          "firefoxview-history-header"
+        )}
+        @contextmenu=${this.onContextMenu}
         secondaryActionClass="options-button"
         dateTimeFormat="dateTime"
         hasPopup="menu"
@@ -362,7 +615,7 @@ class HistoryInView extends ViewPage {
         @fxview-tab-list-primary-action=${this.onPrimaryAction}
         @fxview-tab-list-secondary-action=${this.onSecondaryAction}
       >
-      </fxview-tab-list>
+      </view-tree-list>
     </card-container>`;
   }
 
@@ -423,7 +676,11 @@ class HistoryInView extends ViewPage {
           </div>
         </div>
       </div>
-      <div class="cards-container">
+      <div
+        class="cards-container"
+        @keydown=${this.onHistoryKeydown}
+        @card-container-toggle=${this.onCardToggle}
+      >
         <card-container
           class="import-history-banner"
           hideHeader="true"

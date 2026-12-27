@@ -239,7 +239,7 @@ export class FxviewTabListBase extends MozLitElement {
 
   async requestVirtualListUpdate() {
     const updates = [];
-    for (const sublist of this.rootVirtualListEl.children) {
+    for (const sublist of this.rootVirtualListEl?.children ?? []) {
       sublist.requestUpdate();
       updates.push(sublist.updateComplete);
     }

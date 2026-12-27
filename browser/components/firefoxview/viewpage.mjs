@@ -175,13 +175,16 @@ export class ViewPage extends ViewPageContent {
               currentTabLists.push(viewCard.tabList);
             });
           } else {
-            currentTabLists =
-              viewComponent.shadowRoot.querySelectorAll("fxview-tab-list");
+            currentTabLists = viewComponent.shadowRoot.querySelectorAll(
+              "fxview-tab-list, view-tree-list"
+            );
           }
           tabLists.push(...currentTabLists);
         });
       } else {
-        tabLists = this.shadowRoot.querySelectorAll("fxview-tab-list");
+        tabLists = this.shadowRoot.querySelectorAll(
+          "fxview-tab-list, view-tree-list"
+        );
       }
       tabLists.forEach(tabList => {
         if (!tabList.updatesPaused && tabList.rootVirtualListEl?.isVisible) {
@@ -196,7 +199,9 @@ export class ViewPage extends ViewPageContent {
     let tabLists = [];
     if (!isOpenTabs) {
       cards = this.shadowRoot.querySelectorAll("card-container");
-      tabLists = this.shadowRoot.querySelectorAll("fxview-tab-list");
+      tabLists = this.shadowRoot.querySelectorAll(
+        "fxview-tab-list, view-tree-list"
+      );
     } else {
       this.viewCards.forEach(viewCard => {
         if (viewCard.cardEl) {

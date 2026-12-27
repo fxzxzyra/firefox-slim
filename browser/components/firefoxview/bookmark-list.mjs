@@ -73,7 +73,6 @@ export class BookmarkList extends TreeList {
     this.getItemHeight = (item, h) => this.#itemHeightGetter(item, h);
   }
 
-  #selectionController = null;
   #containingDetails = null;
   #onContainingDetailsToggle = () => {
     if (this.#containingDetails?.open) {
@@ -91,7 +90,6 @@ export class BookmarkList extends TreeList {
 
   connectedCallback() {
     super.connectedCallback();
-    this.#selectionController = this.treeView;
     this.#containingDetails = this.closest("details");
     this.#containingDetails?.addEventListener(
       "toggle",
@@ -101,8 +99,6 @@ export class BookmarkList extends TreeList {
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    this.#selectionController?.clearSelectionForList(this);
-    this.#selectionController = null;
     this.#containingDetails?.removeEventListener(
       "toggle",
       this.#onContainingDetailsToggle
@@ -176,9 +172,6 @@ export class BookmarkList extends TreeList {
 
   updated(changes) {
     super.updated(changes);
-    if (changes.has("tabItems")) {
-      this.#selectionController?.reconcileSelection(this);
-    }
     if (changes.has("cutGuids") && this.rootVirtualListEl) {
       this.requestVirtualListUpdate();
     }
@@ -350,7 +343,11 @@ export class BookmarkList extends TreeList {
         tabindex=${tabIndex}
         .title=${title}
         .url=${tabItem.url}
-        @keydown=${e => e.currentTarget.primaryActionHandler(e)}
+        @keydown=${e => {
+          if (!e.defaultPrevented) {
+            e.currentTarget.primaryActionHandler(e);
+          }
+        }}
       ></bookmark-row>
     `;
   };

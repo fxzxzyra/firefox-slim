@@ -34,6 +34,8 @@ export class TreeList extends FxviewTabListBase {
   static properties = {
     inTree: { type: Boolean },
     level: { type: Number },
+    label: { type: String },
+    showFullUrl: { type: Boolean },
     mediumView: { type: Boolean, reflect: true, attribute: "medium-view" },
     inactiveWindow: {
       type: Boolean,
@@ -74,21 +76,34 @@ export class TreeList extends FxviewTabListBase {
     );
   };
 
+  #selectionController = null;
+
   connectedCallback() {
     super.connectedCallback();
+    this.#selectionController = this.treeView;
     this.addEventListener("focusin", this.#dispatchFocusRowEvent);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     this.removeEventListener("focusin", this.#dispatchFocusRowEvent);
+    this.#selectionController?.clearSelectionForList(this);
+    this.#selectionController = null;
   }
 
   willUpdate(changedProperties) {
+    super.willUpdate(changedProperties);
     if (changedProperties.has("tabItems") && Array.isArray(this.tabItems)) {
       for (const item of this.tabItems) {
         item.guid ??= Services.uuid.generateUUID().toString();
       }
+    }
+  }
+
+  updated(changes) {
+    super.updated(changes);
+    if (changes.has("tabItems")) {
+      this.#selectionController?.reconcileSelection(this);
     }
   }
 
@@ -140,6 +155,7 @@ export class TreeList extends FxviewTabListBase {
         .hasPopup=${this.hasPopup}
         .indicators=${tabItem.indicators}
         .mediumView=${this.mediumView}
+        .showFullUrl=${this.showFullUrl}
         .inactiveWindow=${this.inactiveWindow}
         role=${this.inTree ? "treeitem" : "listitem"}
         aria-level=${ifDefined(this.inTree ? this.level : undefined)}
@@ -154,6 +170,9 @@ export class TreeList extends FxviewTabListBase {
         .secondaryL10nArgs=${ifDefined(tabItem.secondaryL10nArgs)}
         .secondaryL10nId=${tabItem.secondaryL10nId}
         .selected=${this.isTabItemSelected(tabItem)}
+        aria-selected=${this.inTree
+          ? this.isTabItemSelected(tabItem)
+          : ifDefined(undefined)}
         .sourceClosedId=${ifDefined(tabItem.sourceClosedId)}
         .sourceWindowId=${ifDefined(tabItem.sourceWindowId)}
         .tabElement=${ifDefined(tabItem.tabElement)}
@@ -162,7 +181,11 @@ export class TreeList extends FxviewTabListBase {
         .timeMsPref=${this.timeMsPref}
         .title=${tabItem.title}
         .url=${tabItem.url}
-        @keydown=${e => e.currentTarget.primaryActionHandler(e)}
+        @keydown=${e => {
+          if (!e.defaultPrevented) {
+            e.currentTarget.primaryActionHandler(e);
+          }
+        }}
       ></view-tree-row>
     `;
   };
@@ -191,6 +214,10 @@ export class TreeList extends FxviewTabListBase {
         id="fxview-tab-list"
         class="fxview-tab-list"
         role=${this.level > 1 ? "group" : "tree"}
+        aria-label=${ifDefined(this.label)}
+        aria-multiselectable=${this.level > 1
+          ? ifDefined(undefined)
+          : !!this.treeView?.multiSelect}
         @keydown=${this.handleFocusElementInRow}
       >
         <virtual-list
@@ -226,6 +253,7 @@ export class TreeRow extends FxviewTabRowBase {
     selected: { type: Boolean, reflect: true },
     current: { type: Boolean, reflect: true },
     indicators: { type: Array },
+    showFullUrl: { type: Boolean, reflect: true, attribute: "show-full-url" },
     mediumView: { type: Boolean, reflect: true, attribute: "medium-view" },
     inactiveWindow: {
       type: Boolean,
@@ -236,7 +264,7 @@ export class TreeRow extends FxviewTabRowBase {
 
   static queries = {
     ...FxviewTabRowBase.queries,
-    domainEl: "#view-tree-row-domain",
+    urlEl: "#view-tree-row-url",
     timeEl: "#fxview-tab-row-time",
   };
 
@@ -304,7 +332,10 @@ export class TreeRow extends FxviewTabRowBase {
     )}`;
   }
 
-  #getDomain() {
+  #getURLLabel() {
+    if (this.showFullUrl) {
+      return this.formatURIForDisplay(this.url);
+    }
     if (!this.url) {
       return "";
     }
@@ -317,12 +348,12 @@ export class TreeRow extends FxviewTabRowBase {
     }
   }
 
-  #domainTemplate() {
+  #urlLabelTemplate() {
     return html`<span
-      class="view-tree-row-domain text-truncated-ellipsis"
-      id="view-tree-row-domain"
+      class="view-tree-row-url text-truncated-ellipsis"
+      id="view-tree-row-url"
     >
-      ${this.#getDomain()}
+      ${this.#getURLLabel()}
     </span>`;
   }
 
@@ -385,7 +416,13 @@ export class TreeRow extends FxviewTabRowBase {
         ${this.faviconTemplate()} ${this.titleTemplate()}
         ${when(
           this.mediumView,
-          () => html`${this.#domainTemplate()} ${this.timeTemplate()}`
+          () =>
+            html`${this.#urlLabelTemplate()}
+            ${this.showFullUrl
+              ? html`<span class="view-tree-row-date-time"
+                  >${this.dateTemplate()} ${this.timeTemplate()}</span
+                >`
+              : this.timeTemplate()}`
         )}
       </a>
       ${this.#containerIndicatorTemplate()} ${this.secondaryButtonTemplate()}

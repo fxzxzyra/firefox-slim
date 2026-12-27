@@ -244,3 +244,6 @@ firefoxview-bookmarks-backup-count =
         [one] One item
        *[other] { $count } items
     }
+
+firefoxview-history-open-selected = Open Selected Pages in Tabs
+firefoxview-history-bookmark-selected = Bookmark Selected Pages…
