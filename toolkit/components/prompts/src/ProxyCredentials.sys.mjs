@@ -81,6 +81,7 @@ export const ProxyCredentials = {
           await IOUtils.writeJSON(this.path, data, {
             tmpPath: this.path + ".tmp",
           });
+          Services.obs.notifyObservers(null, "proxy-credentials-removed");
         }
         return false;
       }
@@ -131,6 +132,7 @@ export const ProxyCredentials = {
       }
       if (cutoff === 0) {
         await IOUtils.remove(this.path, { ignoreAbsent: true });
+        Services.obs.notifyObservers(null, "proxy-credentials-removed");
         return;
       }
       const data = await this._read();
@@ -155,6 +157,7 @@ export const ProxyCredentials = {
         await IOUtils.writeJSON(this.path, data, {
           tmpPath: this.path + ".tmp",
         });
+        Services.obs.notifyObservers(null, "proxy-credentials-removed");
       }
     });
   },

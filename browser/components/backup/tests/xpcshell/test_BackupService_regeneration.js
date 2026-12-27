@@ -31,6 +31,10 @@ const { CookieXPCShellUtils } = ChromeUtils.importESModule(
   "resource://testing-common/CookieXPCShellUtils.sys.mjs"
 );
 
+const { ProxyCredentials } = ChromeUtils.importESModule(
+  "moz-src:///toolkit/components/prompts/src/ProxyCredentials.sys.mjs"
+);
+
 ExtensionTestUtils.init(this);
 AddonTestUtils.init(this);
 AddonTestUtils.createAppInfo("xpcshell@tests.mozilla.org", "XPCShell", "1");
@@ -343,13 +347,49 @@ add_task(async function test_all_downloads_removed() {
   }, "Saw regeneration on all downloads removed.");
 });
 
-/**
- * Tests that backup regeneration occurs when removing a password.
- */
+add_task(async function test_proxy_credentials_removed() {
+  Services.prefs.setBoolPref("network.proxy.autologin", true);
+  registerCleanupFunction(async () => {
+    Services.prefs.clearUserPref("network.proxy.autologin");
+    await ProxyCredentials.clear();
+  });
+  const channel = {
+    proxyInfo: { type: "http", host: "proxy.example", port: 8080 },
+    loadInfo: { originAttributes: { privateBrowsingId: 0 } },
+  };
+  const authInfo = {
+    flags: Ci.nsIAuthInformation.AUTH_PROXY,
+    realm: "backup-test",
+    authenticationScheme: "basic",
+    username: "proxy-user",
+    password: "proxy-secret",
+    domain: "",
+  };
 
-/**
- * Tests that backup regeneration occurs when all passwords are removed.
- */
+  await ProxyCredentials.save(channel, authInfo);
+  await expectRegeneration(
+    () => ProxyCredentials.clear({ since: 1 }),
+    "Removing recent proxy credentials regenerates the backup."
+  );
+  await ProxyCredentials.save(channel, authInfo);
+  await expectRegeneration(
+    () => ProxyCredentials.clear(),
+    "Clearing proxy credentials regenerates the backup."
+  );
+  await ProxyCredentials.save(channel, authInfo);
+  await expectRegeneration(
+    () =>
+      ProxyCredentials.fill(channel, {
+        ...authInfo,
+        flags: authInfo.flags | Ci.nsIAuthInformation.PREVIOUS_FAILED,
+      }),
+    "Discarding failed proxy credentials regenerates the backup."
+  );
+  await expectNoRegeneration(
+    () => ProxyCredentials.clear({ since: 1 }),
+    "A bounded removal with no credentials leaves the backup unchanged."
+  );
+});
 
 /**
  * Tests that backup regeneration occurs when removing a bookmark.
@@ -408,14 +448,6 @@ add_task(async function test_addon_uninstalled() {
     await testExtension.unload();
   }, "Saw regeneration on test extension uninstall.");
 });
-
-/**
- * Tests that backup regeneration occurs when removing a payment method.
- */
-
-/**
- * Tests that backup regeneration occurs when removing an address.
- */
 
 /**
  * Tests that backup regeneration occurs after any kind of data sanitization.
