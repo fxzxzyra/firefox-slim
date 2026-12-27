@@ -20,6 +20,7 @@
 #include "mozilla/dom/UserActivation.h"
 #include "mozilla/layers/KeyboardMap.h"
 #include "nsCRT.h"
+#include "nsCommandParams.h"
 #include "nsContentUtils.h"
 #include "nsControllerCommandTable.h"
 #include "nsCopySupport.h"
