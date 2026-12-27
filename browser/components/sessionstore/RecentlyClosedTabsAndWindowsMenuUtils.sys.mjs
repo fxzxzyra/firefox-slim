@@ -235,7 +235,10 @@ export var RecentlyClosedTabsAndWindowsMenuUtils = {
         }
       );
     }
-    if (lazy.closedTabsFromClosedWindowsEnabled) {
+    if (
+      !lazy.PrivateBrowsingUtils.isWindowPrivate(currentWindow) &&
+      lazy.closedTabsFromClosedWindowsEnabled
+    ) {
       let tabData = lazy.SessionStore.getClosedTabDataFromClosedWindows();
 
       undoAllInTabData(

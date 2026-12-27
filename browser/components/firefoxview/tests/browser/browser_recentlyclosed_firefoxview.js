@@ -615,3 +615,67 @@ add_task(async function test_search_recent_browsing() {
     ok(BrowserTestUtils.isHidden(showAllLink), "The show all link is hidden.");
   });
 });
+
+add_task(async function test_private_view_and_restore_all_keep_session_scope() {
+  const { RecentlyClosedTabsAndWindowsMenuUtils } = ChromeUtils.importESModule(
+    "moz-src:///browser/components/sessionstore/RecentlyClosedTabsAndWindowsMenuUtils.sys.mjs"
+  );
+  const { cleanup } = await prepareClosedTabs();
+  let privateWindow;
+  try {
+    privateWindow = await BrowserTestUtils.openNewBrowserWindow({
+      private: true,
+    });
+    await open_then_close(URLs[0], privateWindow);
+    const privateIds = SessionStore.getClosedTabData({
+      sourceWindow: privateWindow,
+    }).map(tab => tab.closedId);
+    is(privateIds.length, 1, "One private tab is available to restore");
+    await privateWindow.FirefoxViewHandler.getView("recentlyclosed");
+    await withFirefoxView({ win: privateWindow }, async browser => {
+      const view = browser.contentDocument.querySelector(
+        "named-deck > view-recentlyclosed"
+      );
+      await TestUtils.waitForCondition(
+        () =>
+          view.fullyUpdated &&
+          view.tabList?.rowEls.length === privateIds.length,
+        "The private view shows only its private closed tabs"
+      );
+      Assert.deepEqual(
+        Array.from(view.tabList.rowEls, row => Number(row.closedId)),
+        privateIds,
+        "Equal URLs in normal windows do not substitute for private session identities"
+      );
+      const normalCount = SessionStore.getClosedTabCountFromClosedWindows();
+      Assert.greater(
+        normalCount,
+        0,
+        "There are normal closed-window records to preserve"
+      );
+      const restored = BrowserTestUtils.waitForNewTab(
+        privateWindow.gBrowser,
+        URLs[0]
+      );
+      RecentlyClosedTabsAndWindowsMenuUtils.onRestoreAllTabsCommand({
+        target: privateWindow.document.documentElement,
+      });
+      await restored;
+      is(
+        SessionStore.getClosedTabCountFromClosedWindows(),
+        normalCount,
+        "Restore All in a private window leaves normal closed-window data untouched"
+      );
+      is(
+        SessionStore.getClosedTabCount({ sourceWindow: privateWindow }),
+        0,
+        "The private closed tab was restored"
+      );
+    });
+  } finally {
+    if (privateWindow && !privateWindow.closed) {
+      await BrowserTestUtils.closeWindow(privateWindow);
+    }
+    await cleanup();
+  }
+});

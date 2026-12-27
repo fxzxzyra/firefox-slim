@@ -176,3 +176,60 @@ add_task(async function test_management_search_shortcut_from_embedded_views() {
     });
   });
 });
+
+add_task(async function test_download_paste_keeps_initiating_privacy() {
+  const { PrivateBrowsingUtils } = ChromeUtils.importESModule(
+    "resource://gre/modules/PrivateBrowsingUtils.sys.mjs"
+  );
+  const privateWindow = await BrowserTestUtils.openNewBrowserWindow({
+    private: true,
+  });
+  try {
+    for (const [owner, other] of [
+      [window, privateWindow],
+      [privateWindow, window],
+    ]) {
+      await owner.FirefoxViewHandler.getView("downloads");
+      await withFirefoxView({ win: owner }, async browser => {
+        await navigateToViewAndWait(browser.contentDocument, "downloads");
+        const downloads =
+          browser.contentDocument.querySelector("view-downloads");
+        const view = await TestUtils.waitForCondition(
+          () =>
+            downloads.downloadsWindow?.document.getElementById(
+              "downloadsListBox"
+            )?._placesView,
+          "The owning downloads view is ready"
+        );
+        const frame = downloads.downloadsWindow;
+        const clipboard = sinon
+          .stub(view, "_getURLFromClipboardData")
+          .returns(["https://example.com/download-owner", "download-owner"]);
+        const startDownload = sinon.stub(frame, "DownloadURL");
+        try {
+          await SimpleTest.promiseFocus(other);
+          view.cmd_paste();
+          ok(startDownload.calledOnce, "Paste starts one download");
+          const initiatingDocument = startDownload.firstCall.args[2];
+          is(
+            initiatingDocument,
+            frame.document,
+            "The download retains the initiating frame document after focus changes"
+          );
+          is(
+            PrivateBrowsingUtils.isContentWindowPrivate(
+              initiatingDocument.defaultView
+            ),
+            PrivateBrowsingUtils.isWindowPrivate(owner),
+            "The initiating privacy matches the owner rather than the other focused window"
+          );
+        } finally {
+          startDownload.restore();
+          clipboard.restore();
+        }
+      });
+    }
+  } finally {
+    await BrowserTestUtils.closeWindow(privateWindow);
+  }
+});

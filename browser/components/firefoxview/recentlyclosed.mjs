@@ -21,6 +21,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   SessionStore:
     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
   AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
+  PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
 });
 
 const SS_NOTIFY_CLOSED_OBJECTS_CHANGED = "sessionstore-closed-objects-changed";
@@ -165,10 +166,14 @@ class RecentlyClosedTabsInView extends ViewPage {
   }
 
   updateRecentlyClosedTabs() {
+    const sourceWindow = getWindow();
     let recentlyClosedTabsData = lazy.SessionStore.getClosedTabData({
-      sourceWindow: getWindow(),
+      sourceWindow,
     });
-    if (Services.prefs.getBoolPref(INCLUDE_CLOSED_TABS_FROM_CLOSED_WINDOWS)) {
+    if (
+      !lazy.PrivateBrowsingUtils.isWindowPrivate(sourceWindow) &&
+      Services.prefs.getBoolPref(INCLUDE_CLOSED_TABS_FROM_CLOSED_WINDOWS)
+    ) {
       recentlyClosedTabsData.push(
         ...lazy.SessionStore.getClosedTabDataFromClosedWindows()
       );

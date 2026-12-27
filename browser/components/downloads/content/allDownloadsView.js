@@ -687,9 +687,7 @@ DownloadsPlacesView.prototype = {
   cmd_paste() {
     let [url, name] = this._getURLFromClipboardData();
     if (url) {
-      let browserWin = BrowserWindowTracker.getTopWindow();
-      let initiatingDoc = browserWin ? browserWin.document : document;
-      DownloadURL(url, name, initiatingDoc);
+      DownloadURL(url, name, document);
     }
   },
 
@@ -850,13 +848,11 @@ DownloadsPlacesView.prototype = {
       return;
     }
     aEvent.preventDefault();
-    let browserWin = BrowserWindowTracker.getTopWindow();
-    let initiatingDoc = browserWin ? browserWin.document : document;
     for (let link of links) {
       if (link.url.startsWith("about:")) {
         continue;
       }
-      DownloadURL(link.url, link.name, initiatingDoc);
+      DownloadURL(link.url, link.name, document);
     }
   },
 };
