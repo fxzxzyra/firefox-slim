@@ -226,3 +226,21 @@ firefoxview-bookmarks-folder-menu = Bookmarks Menu
 firefoxview-bookmarks-folder-mobile = Mobile Bookmarks
 firefoxview-bookmarks-folder-other = Other Bookmarks
 firefoxview-bookmarks-folder-toolbar = Bookmarks Toolbar
+
+## Bookmark file management
+
+firefoxview-bookmarks-file-menu =
+    .label = Import and Backup
+firefoxview-bookmarks-backup = Backup…
+firefoxview-bookmarks-restore = Restore
+firefoxview-bookmarks-restore-file = Choose File…
+firefoxview-bookmarks-import = Import Bookmarks from HTML…
+firefoxview-bookmarks-export = Export Bookmarks to HTML…
+firefoxview-bookmarks-import-browser = Import Data from Another Browser…
+# Variables:
+#   $count (Number): number of bookmarks in the backup
+firefoxview-bookmarks-backup-count =
+    { $count ->
+        [one] One item
+       *[other] { $count } items
+    }

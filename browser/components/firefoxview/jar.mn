@@ -11,6 +11,7 @@ browser.jar:
     content/browser/firefoxview/bookmark-list.mjs
     content/browser/firefoxview/bookmarks-tree.html
     content/browser/firefoxview/bookmarks-tree.mjs
+    content/browser/firefoxview/bookmarks-file-menu.mjs
     content/browser/firefoxview/bookmarks.mjs
     content/browser/firefoxview/management.css
     content/browser/firefoxview/downloads.mjs

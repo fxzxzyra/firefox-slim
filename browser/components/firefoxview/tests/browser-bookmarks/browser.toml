@@ -1,6 +1,8 @@
 [DEFAULT]
 support-files = ["head.js"]
 
+["browser_bookmark_backup_export_import.js"]
+
 ["browser_bookmarks_a11y_tree.js"]
 
 ["browser_bookmarks_keyboard_navigation.js"]

@@ -10,6 +10,8 @@ import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 import { escapeHtmlEntities } from "chrome://browser/content/firefoxview/helpers.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://browser/content/firefoxview/bookmark-list.mjs";
+// eslint-disable-next-line import-x/no-unassigned-import
+import "chrome://browser/content/firefoxview/bookmarks-file-menu.mjs";
 
 let XPCOMUtils;
 
@@ -2005,6 +2007,7 @@ export class BookmarksTree extends MozLitElement {
             data-l10n-attrs="placeholder"
             @MozInputSearch:search=${this.onSearchQuery}
           ></moz-input-search>
+          <bookmarks-file-menu></bookmarks-file-menu>
         </div>
         <div
           class="sidebar-panel-scrollable-content"

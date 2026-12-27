@@ -21,3 +21,5 @@ places-bookmarks-export = Export Bookmarks File
 
 places-bookmarks-paste-error-title = Invalid URL(s) found
 places-bookmarks-paste-error-message-header = The following URL(s) couldn’t be added to your bookmarks. Try checking the formatting and adding them again.
+
+places-bookmarks-file-error = Unable to read or write the bookmarks file.
