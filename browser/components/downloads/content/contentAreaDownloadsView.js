@@ -27,6 +27,11 @@ var ContentAreaDownloadsView = {
   },
   init() {
     let box = document.getElementById("downloadsListBox");
+    document
+      .getElementById("downloadsSearch")
+      .addEventListener("MozInputSearch:search", event => {
+        box._placesView.searchTerm = event.detail.query;
+      });
     let suppressionFlag = DownloadsCommon.SUPPRESS_CONTENT_AREA_DOWNLOADS_OPEN;
     box.addEventListener(
       "InitialDownloadsLoaded",

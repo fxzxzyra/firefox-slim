@@ -109,3 +109,16 @@ add_task(async function test_clear_downloads_context_menu() {
     contextMenu.activateItem(clearDownloadsButton);
   });
 });
+
+add_task(async function test_clear_downloads_toolbar() {
+  const button = win.document.getElementById("clearDownloadsButton");
+  Assert.ok(button.disabled, "Clear downloads is disabled for an empty list");
+  await testClearingDownloads(async () => {
+    Assert.ok(
+      !button.disabled,
+      "Finished downloads enable the toolbar command"
+    );
+    EventUtils.synthesizeMouseAtCenter(button, {}, win);
+  });
+  Assert.ok(button.disabled, "Clearing the list disables the toolbar command");
+});

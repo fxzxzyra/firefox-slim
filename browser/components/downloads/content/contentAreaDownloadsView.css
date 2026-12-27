@@ -6,3 +6,13 @@
 #downloadsListBox:empty {
   display: none;
 }
+
+#downloadsToolbar {
+  gap: var(--space-medium);
+  padding: var(--space-medium);
+}
+
+#downloadsSearch {
+  flex: 1;
+  min-width: 0;
+}

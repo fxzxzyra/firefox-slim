@@ -44,6 +44,16 @@
 
 #include ../../../../toolkit/content/editMenuKeys.inc.xhtml
 
+  <hbox id="downloadsToolbar" align="center">
+    <html:moz-input-search id="downloadsSearch"
+                           data-l10n-id="downloads-search"
+                           data-l10n-attrs="placeholder"
+                           aria-controls="downloadsListBox"/>
+    <toolbarbutton id="clearDownloadsButton"
+                   command="downloadsCmd_clearDownloads"
+                   data-l10n-id="downloads-clear-downloads-button"/>
+  </hbox>
+
   <richlistbox flex="1"
                seltype="multiple"
                id="downloadsListBox"

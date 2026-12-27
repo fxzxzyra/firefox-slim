@@ -14,6 +14,10 @@ class ViewDownloads extends ViewPage {
     return this.renderRoot.querySelector("iframe")?.contentWindow;
   }
 
+  get searchTextbox() {
+    return this.downloadsWindow?.document.getElementById("downloadsSearch");
+  }
+
   enter() {
     this.loaded = true;
     super.enter();

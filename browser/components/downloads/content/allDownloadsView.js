@@ -119,6 +119,21 @@ class HistoryDownloadElementShell extends DownloadsViewUI.DownloadElementShell {
     this.confirmUnblock(window, "chooseOpen");
   }
 
+  matchesSearchTerm(term) {
+    if (!term) {
+      return true;
+    }
+    term = term.toLowerCase();
+    const displayName = DownloadsViewUI.getDisplayName(this.download);
+    return (
+      (typeof displayName === "string" &&
+        displayName.toLowerCase().includes(term)) ||
+      (this.download.source.originalUrl || this.download.source.url)
+        .toLowerCase()
+        .includes(term)
+    );
+  }
+
   // Handles double-click and return keypress on the element (the keypress
   // listener is set in the DownloadsPlacesView object).
   doDefaultCommand(event) {
@@ -206,6 +221,7 @@ function DownloadsPlacesView(aRichListBox, aIncludeHistory, aSuppressionFlag) {
 
   // Map downloads to their element shells.
   this._viewItemsForDownloads = new WeakMap();
+  this._searchTerm = "";
 
   // Register as a downloads view.
   this._initiallySelectedElement = null;
@@ -350,6 +366,24 @@ DownloadsPlacesView.prototype = {
     return this._richlistbox.controller;
   },
 
+  get searchTerm() {
+    return this._searchTerm;
+  },
+  set searchTerm(value) {
+    if (this._searchTerm === value) {
+      return;
+    }
+    this._searchTerm = value;
+    this._richlistbox.clearSelection();
+    for (const element of this._richlistbox.children) {
+      element.hidden = !element._shell.matchesSearchTerm(value);
+    }
+    if (this._richlistbox.currentItem?.hidden) {
+      this._richlistbox.currentItem = null;
+    }
+    this._ensureVisibleElementsAreActive();
+  },
+
   /**
    * When the view loads, we want to select the first item.
    * However, because session downloads, for which the data is loaded
@@ -368,8 +402,13 @@ DownloadsPlacesView.prototype = {
   _ensureInitialSelection() {
     // Either they're both null, or the selection has not changed in between.
     if (this._richlistbox.selectedItem == this._initiallySelectedElement) {
-      let firstDownloadElement = this._richlistbox.firstChild;
-      if (firstDownloadElement != this._initiallySelectedElement) {
+      const firstDownloadElement = Array.from(this._richlistbox.children).find(
+        element => !element.hidden
+      );
+      if (
+        firstDownloadElement &&
+        firstDownloadElement != this._initiallySelectedElement
+      ) {
         // We may be called before _ensureVisibleElementsAreActive,
         // therefore, ensure the first item is activated.
         firstDownloadElement._shell.ensureActive();
@@ -457,6 +496,8 @@ DownloadsPlacesView.prototype = {
       (this.batchFragment || this._richlistbox).prepend(shell.element);
     }
 
+    shell.element.hidden = !shell.matchesSearchTerm(this.searchTerm);
+
     // Don't update commands and visible elements during a batch change.
     if (!this.batchFragment) {
       this._ensureVisibleElementsAreActive();
@@ -465,23 +506,38 @@ DownloadsPlacesView.prototype = {
   },
 
   onDownloadChanged(download) {
-    this._viewItemsForDownloads.get(download).onChanged();
+    const shell = this._viewItemsForDownloads.get(download);
+    const wasHidden = shell.element.hidden;
+    shell.element.hidden = !shell.matchesSearchTerm(this.searchTerm);
+    if (wasHidden !== shell.element.hidden) {
+      if (shell.element.hidden) {
+        this._richlistbox.removeItemFromSelection(shell.element);
+      }
+      this._ensureVisibleElementsAreActive();
+    }
+    shell.onChanged();
   },
 
   onDownloadRemoved(download) {
     let element = this._viewItemsForDownloads.get(download).element;
 
     // If the element was selected exclusively, select its next
-    // sibling first, if not, try for previous sibling, if any.
+    // visible sibling first, if not, try for a previous visible sibling.
+    let next = element.nextSibling;
+    while (next?.hidden) {
+      next = next.nextSibling;
+    }
+    let previous = element.previousSibling;
+    while (previous?.hidden) {
+      previous = previous.previousSibling;
+    }
     if (
-      (element.nextSibling || element.previousSibling) &&
+      (next || previous) &&
       this._richlistbox.selectedItems &&
       this._richlistbox.selectedItems.length == 1 &&
       this._richlistbox.selectedItems[0] == element
     ) {
-      this._richlistbox.selectItem(
-        element.nextSibling || element.previousSibling
-      );
+      this._richlistbox.selectItem(next || previous);
     }
 
     this._richlistbox.removeItemFromSelection(element);
@@ -617,7 +673,15 @@ DownloadsPlacesView.prototype = {
   },
 
   cmd_selectAll() {
-    this._richlistbox.selectAll();
+    if (!this.searchTerm) {
+      this._richlistbox.selectAll();
+      return;
+    }
+    for (const element of this._richlistbox.children) {
+      if (!element.hidden) {
+        this._richlistbox.addItemToSelection(element);
+      }
+    }
   },
 
   cmd_paste() {

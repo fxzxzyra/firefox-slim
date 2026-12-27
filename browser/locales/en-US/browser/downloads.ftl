@@ -328,3 +328,6 @@ downloads-size-unknown = Unknown size
 
 downloads-status-separator = { $start } — { $end }
 downloads-status-separator-before-number = { $start } —  { $end }
+
+downloads-search =
+    .placeholder = Search Downloads
