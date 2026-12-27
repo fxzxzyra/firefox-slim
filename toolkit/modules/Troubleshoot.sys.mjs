@@ -224,12 +224,6 @@ var dataProviders = {
         .diskSpaceAvailable,
     };
 
-    if (Services.sysinfo.getProperty("name") == "Windows_NT") {
-      if ((await Services.sysinfo.processInfo).isWindowsSMode) {
-        data.osVersion += " S";
-      }
-    }
-
     // eslint-disable-next-line mozilla/use-default-preference-values
     try {
       data.vendor = Services.prefs.getCharPref("app.support.vendor");
@@ -242,36 +236,10 @@ var dataProviders = {
 
     data.osTheme = Services.sysinfo.getProperty("osThemeInfo");
 
-    try {
-      // MacOSX: Check for rosetta status, if it exists
-      data.rosetta = Services.sysinfo.getProperty("rosettaStatus");
-    } catch (e) {}
-
-    try {
-      // Windows - Get info about attached pointing devices
-      data.pointingDevices = [];
-      if (Services.sysinfo.getProperty("hasMouse")) {
-        data.pointingDevices.push("pointing-device-mouse");
-      }
-      if (Services.sysinfo.getProperty("hasTouch")) {
-        data.pointingDevices.push("pointing-device-touchscreen");
-      }
-      if (Services.sysinfo.getProperty("hasPen")) {
-        data.pointingDevices.push("pointing-device-pen-digitizer");
-      }
-      if (!data.pointingDevices.length) {
-        data.pointingDevices.push("pointing-device-none");
-      }
-    } catch (e) {}
-
     data.numTotalWindows = 0;
     data.numFissionWindows = 0;
     data.numRemoteWindows = 0;
-    for (let { docShell } of Services.wm.getEnumerator(
-      AppConstants.platform == "android"
-        ? "navigator:geckoview"
-        : "navigator:browser"
-    )) {
+    for (let { docShell } of Services.wm.getEnumerator("navigator:browser")) {
       docShell.QueryInterface(Ci.nsILoadContext);
       data.numTotalWindows++;
       if (docShell.useRemoteSubframes) {
@@ -354,26 +322,6 @@ var dataProviders = {
     );
   },
 
-  securitySoftware: function securitySoftware(done) {
-    let data = {};
-
-    const keys = [
-      "registeredAntiVirus",
-      "registeredAntiSpyware",
-      "registeredFirewall",
-    ];
-    for (let key of keys) {
-      let prop = "";
-      try {
-        prop = Services.sysinfo.getProperty(key);
-      } catch (e) {}
-
-      data[key] = prop;
-    }
-
-    done(data);
-  },
-
   processes: async function processes(done) {
     let remoteTypes = {};
     const processInfo = await ChromeUtils.requestProcInfo();
@@ -434,11 +382,6 @@ var dataProviders = {
   },
 
   async legacyUserStylesheets(done) {
-    if (AppConstants.platform == "android") {
-      done({ active: false, types: [] });
-      return;
-    }
-
     let active = Services.prefs.getBoolPref(
       "toolkit.legacyUserProfileCustomizations.stylesheets"
     );
@@ -453,11 +396,6 @@ var dataProviders = {
   },
 
   async environmentVariables(done) {
-    if (AppConstants.platform == "android") {
-      // Subprocess is not available.
-      done({});
-      return;
-    }
     const { Subprocess } = ChromeUtils.importESModule(
       "resource://gre/modules/Subprocess.sys.mjs"
     );
@@ -614,9 +552,7 @@ var dataProviders = {
     }
 
     if (!data.numAcceleratedWindows && gfxInfo) {
-      let win = AppConstants.platform == "win";
-      let feature = win ? "DIRECT3D_9_LAYERS" : "OPENGL_LAYERS";
-      data.numAcceleratedWindowsMessage = statusMsgForFeature(feature);
+      data.numAcceleratedWindowsMessage = statusMsgForFeature("OPENGL_LAYERS");
     }
 
     if (gfxInfo) {
@@ -1039,38 +975,37 @@ if (AppConstants.MOZ_CRASHREPORTER) {
 if (AppConstants.MOZ_SANDBOX) {
   dataProviders.sandbox = function sandbox(done) {
     let data = {};
-    if (AppConstants.unixstyle == "linux") {
-      const keys = [
-        "hasSeccompBPF",
-        "hasSeccompTSync",
-        "hasPrivilegedUserNamespaces",
-        "hasUserNamespaces",
-        "canSandboxContent",
-        "canSandboxMedia",
-      ];
 
-      for (let key of keys) {
-        if (Services.sysinfo.hasKey(key)) {
-          data[key] = Services.sysinfo.getPropertyAsBool(key);
-        }
-      }
+    const keys = [
+      "hasSeccompBPF",
+      "hasSeccompTSync",
+      "hasPrivilegedUserNamespaces",
+      "hasUserNamespaces",
+      "canSandboxContent",
+      "canSandboxMedia",
+    ];
 
-      let reporter = Cc["@mozilla.org/sandbox/syscall-reporter;1"].getService(
-        Ci.mozISandboxReporter
-      );
-      const snapshot = reporter.snapshot();
-      let syscalls = [];
-      for (let index = snapshot.begin; index < snapshot.end; ++index) {
-        let report = snapshot.getElement(index);
-        let { msecAgo, pid, tid, procType, syscall } = report;
-        let args = [];
-        for (let i = 0; i < report.numArgs; ++i) {
-          args.push(report.getArg(i));
-        }
-        syscalls.push({ index, msecAgo, pid, tid, procType, syscall, args });
+    for (let key of keys) {
+      if (Services.sysinfo.hasKey(key)) {
+        data[key] = Services.sysinfo.getPropertyAsBool(key);
       }
-      data.syscallLog = syscalls;
     }
+
+    let reporter = Cc["@mozilla.org/sandbox/syscall-reporter;1"].getService(
+      Ci.mozISandboxReporter
+    );
+    const snapshot = reporter.snapshot();
+    let syscalls = [];
+    for (let index = snapshot.begin; index < snapshot.end; ++index) {
+      let report = snapshot.getElement(index);
+      let { msecAgo, pid, tid, procType, syscall } = report;
+      let args = [];
+      for (let i = 0; i < report.numArgs; ++i) {
+        args.push(report.getArg(i));
+      }
+      syscalls.push({ index, msecAgo, pid, tid, procType, syscall, args });
+    }
+    data.syscallLog = syscalls;
 
     if (AppConstants.MOZ_SANDBOX) {
       let sandboxSettings = Cc[

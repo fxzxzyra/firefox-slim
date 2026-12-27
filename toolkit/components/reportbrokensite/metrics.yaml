@@ -739,59 +739,6 @@ broken_site_report.browser_info.prefs:
     send_in_pings:
       - broken-site-report
 
-broken_site_report.browser_info.security:
-  antivirus:
-    type: string_list
-    expires: never
-    data_sensitivity:
-      - technical
-    description: >
-      Which antivirus software was reported on this system.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852340
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852340#c16
-    notification_emails:
-      - twisniewski@mozilla.com
-      - webcompat-reporting-tool-telemetry@mozilla.com
-    send_in_pings:
-      - broken-site-report
-
-  antispyware:
-    type: string_list
-    expires: never
-    data_sensitivity:
-      - technical
-    description: >
-      Which antispyware software was reported on this system.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852340
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852340#c16
-    notification_emails:
-      - twisniewski@mozilla.com
-      - webcompat-reporting-tool-telemetry@mozilla.com
-    send_in_pings:
-      - broken-site-report
-
-  firewall:
-    type: string_list
-    expires: never
-    data_sensitivity:
-      - technical
-    description: >
-      Which firewall software was reported on this system.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852340
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852340#c16
-    notification_emails:
-      - twisniewski@mozilla.com
-      - webcompat-reporting-tool-telemetry@mozilla.com
-    send_in_pings:
-      - broken-site-report
-
-
 webcompatreporting:
   learn_more:
     type: event

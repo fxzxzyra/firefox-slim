@@ -27,12 +27,6 @@ legacy-user-stylesheets-title = Legacy User Stylesheets
 legacy-user-stylesheets-enabled = Active
 legacy-user-stylesheets-stylesheet-types = Stylesheets
 legacy-user-stylesheets-no-stylesheets-found = No stylesheets found
-security-software-title = Security Software
-security-software-type = Type
-security-software-name = Name
-security-software-antivirus = Antivirus
-security-software-antispyware = Antispyware
-security-software-firewall = Firewall
 processes-title = Remote Processes
 processes-type = Type
 processes-count = Count
@@ -44,27 +38,16 @@ app-basics-distribution-id = Distribution ID
 app-basics-update-channel = Update Channel
 # This message refers to the folder used to store updates on the device,
 # as in "Folder for updates". "Update" is a noun, not a verb.
-app-basics-update-dir =
-    { PLATFORM() ->
-        [linux] Update Directory
-       *[other] Update Folder
-    }
+app-basics-update-dir = Update Directory
 app-basics-update-history = Update History
 app-basics-show-update-history = Show Update History
 # Represents the path to the binary used to start the application.
 app-basics-binary = Application Binary
-app-basics-profile-dir =
-    { PLATFORM() ->
-        [linux] Profile Directory
-       *[other] Profile Folder
-    }
+app-basics-profile-dir = Profile Directory
 app-basics-build-config = Build Configuration
 app-basics-user-agent = User Agent
 app-basics-os = OS
 app-basics-os-theme = OS Theme
-# Rosetta is Apple's translation process to run apps containing x86_64
-# instructions on Apple Silicon. This should remain in English.
-app-basics-rosetta = Rosetta Translated
 app-basics-memory-use = Memory Use
 app-basics-performance = Performance
 app-basics-service-workers = Registered Service Workers
@@ -80,19 +63,13 @@ app-basics-key-mozilla = Mozilla Location Service Key
 app-basics-safe-mode = Safe Mode
 app-basics-memory-size = Memory Size (RAM)
 app-basics-disk-available = Disk Space Available
-app-basics-pointing-devices = Pointing Devices
 
 # Variables:
 #   $value (number) - Amount of data being stored
 #   $unit (string) - The unit of data being stored (e.g. MB)
 app-basics-data-size = { $value } { $unit }
 
-show-dir-label =
-    { PLATFORM() ->
-        [macos] Show in Finder
-        [windows] Open Folder
-       *[other] Open Directory
-    }
+show-dir-label = Open Directory
 environment-variables-title = Environment Variables
 environment-variables-name = Name
 environment-variables-value = Value
@@ -452,10 +429,3 @@ support-remote-experiments-see-about-studies = See <a data-l10n-name="support-ab
 support-remote-features-title = Remote Features
 support-remote-features-name = Name
 support-remote-features-status = Status
-
-## Pointing devices
-
-pointing-device-mouse = Mouse
-pointing-device-touchscreen = Touchscreen
-pointing-device-pen-digitizer = Pen Digitizer
-pointing-device-none = No pointing devices

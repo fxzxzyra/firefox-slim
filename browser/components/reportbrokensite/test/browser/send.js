@@ -20,10 +20,6 @@ function getSysinfoProperty(propertyName, defaultValue) {
   return defaultValue;
 }
 
-function securityStringToArray(str) {
-  return str ? str.split(";") : null;
-}
-
 function getExpectedGraphicsDevices(snapshot) {
   const { graphics } = snapshot;
   return [
@@ -83,7 +79,7 @@ function getExpectedGraphicsFeatures(snapshot) {
 async function getExpectedWebCompatInfo(tab, snapshot, fullAppData = false) {
   const gfxInfo = Cc["@mozilla.org/gfx/info;1"].getService(Ci.nsIGfxInfo);
 
-  const { application, graphics, intl, securitySoftware } = snapshot;
+  const { application, graphics, intl } = snapshot;
 
   const { fissionAutoStart, memorySizeBytes, updateChannel, userAgent } =
     application;
@@ -103,9 +99,6 @@ async function getExpectedWebCompatInfo(tab, snapshot, fullAppData = false) {
   }
 
   const hasTouchScreen = graphics.info.ApzTouchInput == 1;
-
-  const { registeredAntiVirus, registeredAntiSpyware, registeredFirewall } =
-    securitySoftware;
 
   const browserInfo = {
     addons: [],
@@ -193,21 +186,6 @@ async function getExpectedWebCompatInfo(tab, snapshot, fullAppData = false) {
       memory: Math.round(memorySizeBytes / 1024 / 1024),
     },
   };
-  if (registeredAntiSpyware) {
-    browserInfo.security ??= {};
-    browserInfo.security.antispyware = securityStringToArray(
-      registeredAntiSpyware
-    );
-  }
-  if (registeredAntiVirus) {
-    browserInfo.security ??= {};
-    browserInfo.security.antivirus = securityStringToArray(registeredAntiVirus);
-  }
-  if (registeredFirewall) {
-    browserInfo.security ??= {};
-    browserInfo.security.firewall = securityStringToArray(registeredFirewall);
-  }
-
   const tabInfo = await tab.linkedBrowser.documentGlobal.SpecialPowers.spawn(
     tab.linkedBrowser,
     [],
@@ -274,15 +252,6 @@ function extractBrokenSiteReportFromGleanPing(Glean) {
     prefs: extractPingData(Glean.brokenSiteReportBrowserInfoPrefs),
     system: extractPingData(Glean.brokenSiteReportBrowserInfoSystem),
   };
-  const security = extractPingData(Glean.brokenSiteReportBrowserInfoSecurity);
-  for (const [k, v] of Object.entries(security)) {
-    if (v === null) {
-      delete security[k];
-    }
-  }
-  if (Object.keys(security).length) {
-    ping.browserInfo.security = security;
-  }
   return ping;
 }
 

@@ -159,10 +159,7 @@ const SNAPSHOT_SCHEMA = {
         osTheme: {
           type: "string",
         },
-        rosetta: {
-          required: false,
-          type: "boolean",
-        },
+
         vendor: {
           type: "string",
         },
@@ -212,10 +209,6 @@ const SNAPSHOT_SCHEMA = {
         },
         diskAvailableBytes: {
           type: "number",
-        },
-        pointingDevices: {
-          required: false,
-          type: "array",
         },
       },
     },
@@ -283,24 +276,7 @@ const SNAPSHOT_SCHEMA = {
         },
       },
     },
-    securitySoftware: {
-      required: false,
-      type: "object",
-      properties: {
-        registeredAntiVirus: {
-          required: true,
-          type: "string",
-        },
-        registeredAntiSpyware: {
-          required: true,
-          type: "string",
-        },
-        registeredFirewall: {
-          required: true,
-          type: "string",
-        },
-      },
-    },
+
     processes: {
       required: true,
       type: "object",
@@ -855,19 +831,19 @@ const SNAPSHOT_SCHEMA = {
       type: "object",
       properties: {
         hasSeccompBPF: {
-          required: AppConstants.platform == "linux",
+          required: true,
           type: "boolean",
         },
         hasSeccompTSync: {
-          required: AppConstants.platform == "linux",
+          required: true,
           type: "boolean",
         },
         hasUserNamespaces: {
-          required: AppConstants.platform == "linux",
+          required: true,
           type: "boolean",
         },
         hasPrivilegedUserNamespaces: {
-          required: AppConstants.platform == "linux",
+          required: true,
           type: "boolean",
         },
         canSandboxContent: {
@@ -887,7 +863,7 @@ const SNAPSHOT_SCHEMA = {
           type: "number",
         },
         syscallLog: {
-          required: AppConstants.platform == "linux",
+          required: true,
           type: "array",
           items: {
             type: "object",

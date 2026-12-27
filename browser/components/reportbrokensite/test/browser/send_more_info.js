@@ -27,7 +27,7 @@ async function reformatExpectedWebCompatInfo(tab, overrides) {
   const snapshot = await Troubleshoot.snapshot();
   const expected = await getExpectedWebCompatInfo(tab, snapshot, true);
   const { browserInfo, tabInfo } = expected;
-  const { app, graphics, prefs, security } = browserInfo;
+  const { app, graphics, prefs } = browserInfo;
   const {
     applicationName,
     defaultUseragentString,
@@ -174,16 +174,9 @@ async function reformatExpectedWebCompatInfo(tab, overrides) {
   }
 
   // We only care about this pref on Linux right now on webcompat.com.
-  if (AppConstants.platform != "linux") {
-    delete prefs.forcedAcceleratedLayers;
-  } else {
-    reformatted.details["layers.acceleration.force-enabled"] =
-      prefs.forcedAcceleratedLayers;
-  }
 
-  if (security) {
-    reformatted.details.additionalData.browserInfo.security = security;
-  }
+  reformatted.details["layers.acceleration.force-enabled"] =
+    prefs.forcedAcceleratedLayers;
 
   if (blockList != "basic") {
     extra_labels.push(`type-tracking-protection-${blockList}`);

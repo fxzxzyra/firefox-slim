@@ -131,7 +131,6 @@ async function testTabOrder(menu, expectBlockedTrackersToggle = false) {
 
   const rbs = await menu.openReportBrokenSite();
 
-  // The number of summary elements can vary (on Windows there may be security details)
   const expectedSummaries = Object.keys(await rbs.reportData());
 
   const expectBackButton = menu.showsBackButton;

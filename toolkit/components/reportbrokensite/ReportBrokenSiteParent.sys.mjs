@@ -307,21 +307,6 @@ export class ReportBrokenSiteParent extends JSWindowActorParent {
       };
     }
 
-    if (browser.security) {
-      const actuallySet = {};
-      for (const name of ["antispyware", "antivirus", "firewall"]) {
-        if (browser.security[name]?.length) {
-          actuallySet[name] = {
-            value: browser.security[name],
-            glean: "browserInfo.security",
-          };
-        }
-      }
-      if (Object.keys(actuallySet).length) {
-        reportData.security = actuallySet;
-      }
-    }
-
     return reportData;
   }
 
@@ -607,7 +592,7 @@ export class ReportBrokenSiteParent extends JSWindowActorParent {
     return prefs;
   }
 
-  async #getPlatformInfo(troubleshootingInfo) {
+  #getPlatformInfo(troubleshootingInfo) {
     const { application } = troubleshootingInfo;
     const { memorySizeBytes, fissionAutoStart } = application;
 
@@ -625,37 +610,9 @@ export class ReportBrokenSiteParent extends JSWindowActorParent {
       name: AppConstants.platform,
     };
     if (info.osVersion !== null) {
-      // Android can return a number, but we want a string.
       info.osVersion = String(info.osVersion);
     }
-    if (info.os === "android") {
-      info.device = this.#getSysinfoProperty("device", null);
-      info.isTablet = this.#getSysinfoProperty("tablet", false);
-    }
-    if (
-      info.osName == "Windows_NT" &&
-      (await Services.sysinfo.processInfo).isWindowsSMode
-    ) {
-      info.osVersion += " S";
-    }
     return info;
-  }
-
-  #getSecurityInfo(troubleshootingInfo) {
-    const result = {};
-    for (const [k, v] of Object.entries(troubleshootingInfo.securitySoftware)) {
-      result[k.replace("registered", "").toLowerCase()] = v
-        ? v.split(";")
-        : null;
-    }
-
-    // Right now, security data is only available for Windows builds, and
-    // we might as well not return anything at all if no data is available.
-    if (!Object.values(result).filter(e => e).length) {
-      return undefined;
-    }
-
-    return result;
   }
 
   static AUTOMATION_ADDON_IDS = [
@@ -718,8 +675,7 @@ export class ReportBrokenSiteParent extends JSWindowActorParent {
       graphics: this.#getGraphicsInfo(troubleshootingInfo),
       locales: troubleshootingInfo.intl.localeService.available,
       prefs: this.#getPrefs(),
-      platform: await this.#getPlatformInfo(troubleshootingInfo),
-      security: this.#getSecurityInfo(troubleshootingInfo),
+      platform: this.#getPlatformInfo(troubleshootingInfo),
     };
   }
 

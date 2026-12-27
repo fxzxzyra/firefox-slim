@@ -85,20 +85,7 @@ var snapshotFormatters = {
     } else {
       $("os-theme-row").hidden = true;
     }
-    if (AppConstants.platform == "macosx") {
-      $("rosetta-box").textContent = data.rosetta;
-    }
-    if (AppConstants.platform == "win") {
-      const translatedList = await Promise.all(
-        data.pointingDevices.map(deviceName => {
-          return document.l10n.formatValue(deviceName);
-        })
-      );
 
-      const formatter = new Intl.ListFormat();
-
-      $("pointing-devices-box").textContent = formatter.format(translatedList);
-    }
     $("binary-box").textContent = Services.dirsvc.get(
       "XREExeF",
       Ci.nsIFile
@@ -115,12 +102,10 @@ var snapshotFormatters = {
       $("updatechannel-box").textContent = data.updateChannel;
     }
 
-    if (AppConstants.platform != "android") {
-      $("profile-dir-box").textContent = Services.dirsvc.get(
-        "ProfD",
-        Ci.nsIFile
-      ).path;
-    }
+    $("profile-dir-box").textContent = Services.dirsvc.get(
+      "ProfD",
+      Ci.nsIFile
+    ).path;
 
     const STATUS_STRINGS = {
       disabledByE10sEnv: "fission-status-disabled-by-e10s-env",
@@ -313,18 +298,6 @@ var snapshotFormatters = {
     );
   },
 
-  securitySoftware(data) {
-    if (AppConstants.platform !== "win") {
-      $("security-software").hidden = true;
-      $("security-software-table").hidden = true;
-      return;
-    }
-
-    $("security-software-antivirus").textContent = data.registeredAntiVirus;
-    $("security-software-antispyware").textContent = data.registeredAntiSpyware;
-    $("security-software-firewall").textContent = data.registeredFirewall;
-  },
-
   async processes(data) {
     async function buildEntry(name, value) {
       const fluentName = ProcessType.fluentNameFromProcessTypeString(name);
@@ -460,9 +433,6 @@ var snapshotFormatters = {
   },
 
   printingPreferences(data) {
-    if (AppConstants.platform == "android") {
-      return;
-    }
     const tbody = $("support-printing-prefs-tbody");
     $.append(tbody, prefsTable(data));
     $("support-printing-clear-settings-button").addEventListener(
@@ -584,10 +554,7 @@ var snapshotFormatters = {
       }
     }
 
-    if (
-      (AppConstants.NIGHTLY_BUILD || AppConstants.MOZ_DEV_EDITION) &&
-      AppConstants.platform != "macosx"
-    ) {
+    if (AppConstants.NIGHTLY_BUILD || AppConstants.MOZ_DEV_EDITION) {
       let gpuDeviceResetButton = $.new("button");
 
       gpuDeviceResetButton.addEventListener("click", function () {
@@ -1345,9 +1312,7 @@ var snapshotFormatters = {
         "media-codec-support-error"
       );
     }
-    if (["win", "macosx", "linux", "android"].includes(AppConstants.platform)) {
-      insertBasicInfo("media-codec-support-info", supportInfo);
-    }
+    insertBasicInfo("media-codec-support-info", supportInfo);
 
     // CDM info
     insertContentDecryptionModuleInfo();
@@ -1743,14 +1708,7 @@ async function copyContentsToClipboard() {
 // of pretty-printing to make it human-readable.
 function createTextForElement(elem) {
   let serializer = new Serializer();
-  let text = serializer.serialize(elem);
-
-  // Actual CR/LF pairs are needed for some Windows text editors.
-  if (AppConstants.platform == "win") {
-    text = text.replace(/\n/g, "\r\n");
-  }
-
-  return text;
+  return serializer.serialize(elem);
 }
 
 function Serializer() {}
@@ -1951,7 +1909,7 @@ function populateActionBox() {
   if (ResetProfile.resetSupported()) {
     $("reset-box").hidden = false;
   }
-  if (!Services.appinfo.inSafeMode && AppConstants.platform !== "android") {
+  if (!Services.appinfo.inSafeMode) {
     $("safe-mode-box").hidden = false;
 
     if (Services.policies && !Services.policies.isAllowed("safeMode")) {
@@ -2059,11 +2017,10 @@ function setupEventListeners() {
   $("copy-to-clipboard").addEventListener("click", function () {
     copyContentsToClipboard();
   });
-  if (AppConstants.platform != "android") {
-    $("profile-dir-button").addEventListener("click", function () {
-      openProfileDirectory();
-    });
-  }
+
+  $("profile-dir-button").addEventListener("click", function () {
+    openProfileDirectory();
+  });
 }
 
 /**

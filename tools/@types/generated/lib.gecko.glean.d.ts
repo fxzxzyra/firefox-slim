@@ -5627,12 +5627,6 @@ interface GleanImpl {
     thirdPartyCookieBlockingEnabledInPbm: GleanBoolean;
   }
 
-  brokenSiteReportBrowserInfoSecurity: {
-    antispyware: GleanStringList;
-    antivirus: GleanStringList;
-    firewall: GleanStringList;
-  }
-
   brokenSiteReportBrowserInfoSystem: {
     isTablet: GleanBoolean;
     memory: GleanQuantity;
