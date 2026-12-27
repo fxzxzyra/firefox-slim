@@ -454,6 +454,138 @@
 
     await SpecialPowers.popPrefEnv();
   });
+
+  add_task(async function test_keyboard_focus_across_virtual_chunks() {
+    const previousItems = fxviewTabList.tabItems;
+    const previousLimit = fxviewTabList.maxTabsLength;
+    try {
+      const chunkSize = fxviewTabList.rootVirtualListEl.maxRenderCountEstimate;
+      fxviewTabList.maxTabsLength = -1;
+      fxviewTabList.tabItems = Array.from(
+        { length: 3 * chunkSize + 5 },
+        (_, i) => ({
+          title: `History row ${i}`,
+          url: `https://example.com/focus/${i}`,
+          primaryL10nId: "fxviewtabrow-tabs-list-tab",
+          primaryL10nArgs: JSON.stringify({
+            targetURI: `https://example.com/focus/${i}`,
+          }),
+        })
+      );
+      await fxviewTabList.getUpdateComplete();
+      const root = fxviewTabList.rootVirtualListEl;
+      fxviewTabList.scrollIntoView({ block: "start" });
+      await TestUtils.waitForCondition(
+        () => root.isVisible,
+        "The flat list is visible"
+      );
+      const target = 2 * root.maxRenderCountEstimate;
+      await fxviewTabList.focusIndex(target - 1);
+      ok(
+        isActiveElement(root.getItem(target - 1).mainEl),
+        "The row before the virtual boundary has focus"
+      );
+      const targetChunk = root.getSubListForItem(target);
+      targetChunk.isVisible = false;
+      await targetChunk.updateComplete;
+      ok(!root.getItem(target), "The next virtual chunk is not rendered yet");
+
+      synthesizeKey("KEY_ArrowDown", {});
+      await TestUtils.waitForCondition(
+        () =>
+          root.getItem(target) && isActiveElement(root.getItem(target).mainEl),
+        "ArrowDown reaches a row in the next virtual chunk"
+      );
+      const focused = root.getItem(target).mainEl;
+      for (const modifier of ["altKey", "ctrlKey", "metaKey", "shiftKey"]) {
+        const event = new KeyboardEvent("keydown", {
+          key: "ArrowRight",
+          code: "ArrowRight",
+          [modifier]: true,
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        });
+        focused.dispatchEvent(event);
+        ok(
+          !event.defaultPrevented,
+          "Modified arrows remain available to outer shortcut handlers"
+        );
+        ok(
+          isActiveElement(focused),
+          "A modified arrow does not move the row focus"
+        );
+      }
+    } finally {
+      fxviewTabList.maxTabsLength = previousLimit;
+      fxviewTabList.tabItems = previousItems;
+      fxviewTabList.activeIndex = 0;
+      await fxviewTabList.getUpdateComplete();
+    }
+  });
+
+  add_task(async function test_keyboard_focus_with_pinned_virtual_offset() {
+    await import("chrome://browser/content/firefoxview/opentabs-tab-list.mjs");
+    const list = document.createElement("opentabs-tab-list");
+    list.pinnedTabsGridView = true;
+    list.maxTabsLength = -1;
+    list.updatesPaused = false;
+    list.dateTimeFormat = "dateTime";
+    const chunkSize = fxviewTabList.rootVirtualListEl.maxRenderCountEstimate;
+    list.tabItems = Array.from({ length: 3 * chunkSize + 5 }, (_, i) => ({
+      title: `Open tab ${i}`,
+      url: `https://example.com/open-focus/${i}`,
+      indicators: i === 0 ? ["pinned"] : [],
+      primaryL10nId:
+        i === 0
+          ? "firefoxview-opentabs-pinned-tab"
+          : "fxviewtabrow-tabs-list-tab",
+      primaryL10nArgs: JSON.stringify({
+        tabTitle: `Open tab ${i}`,
+        url: `https://example.com/open-focus/${i}`,
+        targetURI: `https://example.com/open-focus/${i}`,
+      }),
+    }));
+    document.body.append(list);
+    try {
+      await list.getUpdateComplete();
+      const root = list.rootVirtualListEl;
+      list.scrollIntoView({ block: "start" });
+      await TestUtils.waitForCondition(
+        () => root.isVisible,
+        "The pinned list is visible"
+      );
+      await root.updateComplete;
+      is(
+        list.rowEls[0].getAttribute("role"),
+        "presentation",
+        "The pinned row wrapper does not add a listitem inside the tablist"
+      );
+      is(
+        list.rowEls[0].pinnedTabButtonEl.getAttribute("role"),
+        "tab",
+        "The pinned button retains its accessible tab role"
+      );
+      await list.focusIndex(list.pinnedTabs.length);
+      ok(
+        isActiveElement(root.getItem(0).mainEl),
+        "The first unpinned row can receive focus"
+      );
+      const target = 2 * root.maxRenderCountEstimate;
+      const targetChunk = root.getSubListForItem(target - list.pinnedTabs.length);
+      targetChunk.isVisible = false;
+      await targetChunk.updateComplete;
+      await list.focusIndex(target);
+      const row = root.getItem(target - list.pinnedTabs.length);
+      ok(
+        row,
+        "The chunk containing the logical target is rendered with the pinned offset"
+      );
+      ok(isActiveElement(row.mainEl), "The correct unpinned row has focus");
+    } finally {
+      list.remove();
+    }
+  });
 </script>
 </pre>
 </body>

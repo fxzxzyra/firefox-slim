@@ -9,6 +9,7 @@ import {
   styleMap,
   when,
 } from "chrome://global/content/vendor/lit.all.mjs";
+import { hasModifierKey } from "chrome://global/content/lit-utils.mjs";
 import {
   FxviewTabListBase,
   FxviewTabRowBase,
@@ -78,6 +79,9 @@ export class OpenTabsTabList extends FxviewTabListBase {
    * The currently focused/active element ID within a row is stored in this.currentActiveElementId
    */
   handleFocusElementInRow(e) {
+    if (e.defaultPrevented || hasModifierKey(e)) {
+      return;
+    }
     let fxviewTabRow = e.target;
     if (e.code == "ArrowUp") {
       // Focus either the link or button of the previous row based on this.currentActiveElementId
@@ -122,36 +126,16 @@ export class OpenTabsTabList extends FxviewTabListBase {
   }
 
   async focusIndex(index) {
-    // Focus link or button of item
     if (
-      (this.pinnedTabsGridView && index > this.pinnedTabs.length) ||
-      !this.pinnedTabsGridView
+      this.pinnedTabsGridView &&
+      index >= 0 &&
+      index < this.pinnedTabs.length
     ) {
-      let row = this.rootVirtualListEl.getItem(index - this.pinnedTabs.length);
-      if (!row) {
-        return;
-      }
-      let subList = this.rootVirtualListEl.getSubListForItem(
-        index - this.pinnedTabs.length
-      );
-      if (!subList) {
-        return;
-      }
+      this.rowEls[index]?.focus();
       this.activeIndex = index;
-
-      // In Bug 1866845, these manual updates to the sublists should be removed
-      // and scrollIntoView() should also be iterated on so that we aren't constantly
-      // moving the focused item to the center of the viewport
-      for (const sublist of Array.from(this.rootVirtualListEl.children)) {
-        await sublist.requestUpdate();
-        await sublist.updateComplete;
-      }
-      row.scrollIntoView({ block: "center" });
-      row.focus();
-    } else if (index >= 0 && index < this.rowEls?.length) {
-      this.rowEls[index].focus();
-      this.activeIndex = index;
+      return;
     }
+    await super.focusIndex(index);
   }
 
   #getTabListWrapperClasses() {
@@ -201,7 +185,9 @@ export class OpenTabsTabList extends FxviewTabListBase {
       .sourceClosedId=${ifDefined(tabItem.sourceClosedId)}
       .sourceWindowId=${ifDefined(tabItem.sourceWindowId)}
       .closedId=${ifDefined(tabItem.closedId || tabItem.closedId)}
-      role=${tabItem.pinned && this.pinnedTabsGridView ? "tab" : "listitem"}
+      role=${this.pinnedTabsGridView && tabItem.indicators?.includes("pinned")
+        ? "presentation"
+        : "listitem"}
       .tabElement=${ifDefined(tabItem.tabElement)}
       .time=${ifDefined(time)}
       .title=${tabItem.title}

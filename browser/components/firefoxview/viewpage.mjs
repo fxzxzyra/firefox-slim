@@ -131,12 +131,16 @@ export class ViewPage extends ViewPageContent {
   }
 
   onResize() {
-    this.windowResizeTask = new lazy.DeferredTask(
+    if (this.paused || !this.isConnected) {
+      return;
+    }
+    this.windowResizeTask ??= new lazy.DeferredTask(
       () => this.updateAllVirtualLists(),
       WIN_RESIZE_DEBOUNCE_RATE_MS,
       WIN_RESIZE_DEBOUNCE_TIMEOUT_MS
     );
-    this.windowResizeTask?.arm();
+    this.windowResizeTask.disarm();
+    this.windowResizeTask.arm();
   }
 
   onTabSelect() {
@@ -149,6 +153,7 @@ export class ViewPage extends ViewPageContent {
       this.viewVisibleCallback();
     } else {
       this.paused = true;
+      this.windowResizeTask?.disarm();
       this.viewHiddenCallback();
     }
   }
@@ -159,6 +164,9 @@ export class ViewPage extends ViewPageContent {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this.windowResizeTask?.disarm();
+    this.windowResizeTask?.finalize();
+    this.windowResizeTask = null;
     this.getWindow().removeEventListener("resize", this.onResize);
     this.getWindow().removeEventListener("TabSelect", this.onTabSelect);
   }
@@ -244,9 +252,7 @@ export class ViewPage extends ViewPageContent {
     this.selectedTab = false;
     this.paused = true;
     this.viewHiddenCallback();
-    if (!this.windowResizeTask?.isFinalized) {
-      this.windowResizeTask?.finalize();
-    }
+    this.windowResizeTask?.disarm();
     this.getWindow().removeEventListener("resize", this.onResize);
     this.getWindow().removeEventListener("TabSelect", this.onTabSelect);
   }

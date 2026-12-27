@@ -88,6 +88,9 @@ class OpenTabsInView extends ViewPage {
     // tabs, while those windows are still potentially opening, flip this property
     // once the promise resolves and we'll bail out of rendering until then.
     this.openTabsTarget.readyWindowsPromise.finally(() => {
+      if (!this._started || !this.isConnected) {
+        return;
+      }
       this.initialWindowsReady = true;
       this._updateWindowList();
     });

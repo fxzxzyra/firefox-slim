@@ -10,7 +10,10 @@ import {
   styleMap,
   when,
 } from "chrome://global/content/vendor/lit.all.mjs";
-import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
+import {
+  MozLitElement,
+  hasModifierKey,
+} from "chrome://global/content/lit-utils.mjs";
 import { escapeRegExp } from "./search-helpers.mjs";
 import { escapeHtmlEntities } from "./helpers.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
@@ -177,6 +180,9 @@ export class FxviewTabListBase extends MozLitElement {
    * The currently focused/active element ID within a row is stored in this.currentActiveElementId
    */
   handleFocusElementInRow(e) {
+    if (e.defaultPrevented || hasModifierKey(e)) {
+      return;
+    }
     let fxviewTabRow = e.target;
     if (e.code == "ArrowUp") {
       // Focus either the link or button of the previous row based on this.currentActiveElementId
@@ -216,22 +222,23 @@ export class FxviewTabListBase extends MozLitElement {
   }
 
   async focusIndex(index) {
-    // Focus link or button of item
-    if (index >= 0 && index < this.rowEls?.length) {
-      let row = this.rootVirtualListEl.getItem(index);
-      if (!row) {
-        return;
-      }
-      let subList = this.rootVirtualListEl.getSubListForItem(index);
-      if (!subList) {
-        return;
-      }
-      this.activeIndex = index;
-
-      // In Bug 1866845, these manual updates to the sublists should be removed
-      // and scrollIntoView() should also be iterated on so that we aren't constantly
-      // moving the focused item to the center of the viewport
-      await this.requestVirtualListUpdate();
+    if (index < 0 || index >= this.tabItems.length) {
+      return;
+    }
+    this.activeIndex = index;
+    await this.updateComplete;
+    const virtualList = this.rootVirtualListEl;
+    await virtualList?.updateComplete;
+    await this.requestVirtualListUpdate();
+    if (
+      !this.isConnected ||
+      this.activeIndex !== index ||
+      this.rootVirtualListEl !== virtualList
+    ) {
+      return;
+    }
+    const row = virtualList?.getItem(index - virtualList.pinnedTabsIndexOffset);
+    if (row) {
       row.scrollIntoView({ block: "center" });
       row.focus();
     }
@@ -1048,8 +1055,11 @@ export class VirtualList extends MozLitElement {
       .getItemHeight=${this.getItemHeight}
       .itemOffset=${i * this.maxRenderCountEstimate +
       this.pinnedTabsIndexOffset}
-      .isAlwaysVisible=${i ==
-      parseInt(this.activeIndex / this.maxRenderCountEstimate, 10)}
+      .isAlwaysVisible=${i ===
+      Math.floor(
+        (this.activeIndex - this.pinnedTabsIndexOffset) /
+          this.maxRenderCountEstimate
+      )}
       isSubList
     ></virtual-list>`;
   };
