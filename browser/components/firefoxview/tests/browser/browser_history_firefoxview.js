@@ -1121,3 +1121,252 @@ add_task(async function test_history_sort_transition_releases_selection() {
     );
   });
 });
+
+async function withHistoryGroupFixture(entries, callback) {
+  await PlacesUtils.history.clear();
+  await PlacesUtils.history.insertMany(entries);
+  try {
+    await withFirefoxView({}, async browser => {
+      const history =
+        await browser.documentGlobal.FirefoxViewHandler.getView("history");
+      history.controller.profileAge = 8;
+      await TestUtils.waitForCondition(
+        () =>
+          history.controller.totalVisitsCount ===
+          entries.reduce((count, entry) => count + entry.visits.length, 0),
+        "Every fixture day is loaded"
+      );
+      await history.updateComplete;
+      await callback(history, browser);
+    });
+  } finally {
+    await PlacesUtils.history.clear();
+  }
+}
+
+async function openHistoryGroupMenu(history, browser, group) {
+  const index = history.controller.historyVisits.indexOf(group);
+  const card = history.lists[index].closest("card-container");
+  const button = card.querySelector("moz-button[slot=secondary-header]");
+  button.scrollIntoView({ block: "center" });
+  const shown = BrowserTestUtils.waitForEvent(history.panelList, "shown");
+  EventUtils.synthesizeMouseAtCenter(button, {}, browser.contentWindow);
+  await shown;
+  await history.updateComplete;
+  return card;
+}
+
+async function deleteHistoryGroupFromMenu(history) {
+  const command = history.panelList.querySelector(
+    '[data-l10n-id="firefoxview-history-delete-period"], ' +
+      '[data-l10n-id="firefoxview-history-delete-sites"], ' +
+      '[data-l10n-id="firefoxview-history-delete-local-files"]'
+  );
+  const priorCache = history.controller.historyCache;
+  command.click();
+  await TestUtils.waitForCondition(
+    () =>
+      !history.contextGroup && history.controller.historyCache !== priorCache,
+    "The history observer refreshed the deleted group"
+  );
+}
+
+add_task(async function test_history_delete_day_group() {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const before = new Date(start - 1);
+  const shared = "https://example.com/history-group-shared";
+  const midnight = "https://example.com/history-group-midnight";
+  const witness = "https://example.net/history-group-before";
+  const bookmark = await PlacesUtils.bookmarks.insert({
+    parentGuid: PlacesUtils.bookmarks.unfiledGuid,
+    url: shared,
+    title: "Preserve this bookmark",
+  });
+  try {
+    await withHistoryGroupFixture(
+      [
+        { url: shared, visits: [{ date: start }, { date: before }] },
+        { url: midnight, visits: [{ date: start }] },
+        { url: witness, visits: [{ date: before }] },
+      ],
+      async (history, browser) => {
+        const group = history.controller.historyVisits.find(entry =>
+          entry.items.some(item => item.url === midnight)
+        );
+        const card =
+          history.lists[
+            history.controller.historyVisits.indexOf(group)
+          ].closest("card-container");
+        card.summaryEl.click();
+        await TestUtils.waitForCondition(() => !card.isExpanded);
+        await openHistoryGroupMenu(history, browser, group);
+        Assert.ok(!card.isExpanded, "Group actions do not expand the card");
+        Assert.equal(
+          history.contextPages.length,
+          2,
+          "A collapsed group exposes all of its pages"
+        );
+        await deleteHistoryGroupFromMenu(history);
+        Assert.ok(
+          !(await PlacesUtils.history.hasVisits(shared)),
+          "All visits of a matching page are removed"
+        );
+        Assert.ok(
+          !(await PlacesUtils.history.hasVisits(midnight)),
+          "The start of the period is included"
+        );
+        Assert.ok(
+          await PlacesUtils.history.hasVisits(witness),
+          "The preceding period is preserved"
+        );
+        Assert.ok(
+          await PlacesUtils.bookmarks.fetch(bookmark.guid),
+          "The bookmark remains after history removal"
+        );
+      }
+    );
+  } finally {
+    await PlacesUtils.bookmarks.remove(bookmark.guid);
+  }
+});
+
+add_task(async function test_history_delete_month_group() {
+  const now = new Date();
+  const begin = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+  const end = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const urls = ["begin", "end", "before", "after"].map(
+    part => `https://example.com/history-month-${part}`
+  );
+  await withHistoryGroupFixture(
+    [
+      { url: urls[0], visits: [{ date: begin }] },
+      { url: urls[1], visits: [{ date: new Date(end - 1) }] },
+      { url: urls[2], visits: [{ date: new Date(begin - 1) }] },
+      { url: urls[3], visits: [{ date: end }] },
+    ],
+    async (history, browser) => {
+      await PlacesUtils.withConnectionWrapper(
+        "history group boundary fixture",
+        db =>
+          db.execute(
+            `UPDATE moz_historyvisits SET visit_date = :date
+           WHERE place_id = (SELECT id FROM moz_places WHERE url = :url)`,
+            { date: PlacesUtils.toPRTime(end) - 1, url: urls[1] }
+          )
+      );
+      const group = history.controller.historyVisits.find(entry =>
+        entry.items.some(item => item.url === urls[0])
+      );
+      await openHistoryGroupMenu(history, browser, group);
+      await deleteHistoryGroupFromMenu(history);
+      for (const url of urls.slice(0, 2)) {
+        Assert.ok(
+          !(await PlacesUtils.history.hasVisits(url)),
+          "Both ends of the month are removed"
+        );
+      }
+      for (const url of urls.slice(2)) {
+        Assert.ok(
+          await PlacesUtils.history.hasVisits(url),
+          "Adjacent months are preserved"
+        );
+      }
+    }
+  );
+});
+
+add_task(async function test_history_delete_site_group() {
+  const urls = [
+    "https://example.com/history-site",
+    "https://example.com:8080/history-site",
+    "https://sub.example.com/history-site",
+    "https://example.net/history-site",
+    "https://[::1]/history-site",
+    "https://[::1]:8080/history-site",
+    "file:///tmp/firefox-view-history-group.html",
+  ];
+  await withHistoryGroupFixture(
+    urls.map(url => ({ url, visits: [{ date: new Date() }] })),
+    async (history, browser) => {
+      EventUtils.synthesizeMouseAtCenter(
+        history.sortInputs[1],
+        {},
+        browser.contentWindow
+      );
+      await TestUtils.waitForCondition(
+        () => history.controller.historyCache.sortOption === "site"
+      );
+      await history.updateComplete;
+      for (const [target, removed] of [
+        [urls[0], urls.slice(0, 3)],
+        [urls[4], urls.slice(4, 6)],
+        [urls[6], [urls[6]]],
+      ]) {
+        const group = history.controller.historyVisits.find(entry =>
+          entry.items.some(item => item.url === target)
+        );
+        await openHistoryGroupMenu(history, browser, group);
+        await deleteHistoryGroupFromMenu(history);
+        for (const url of removed) {
+          Assert.ok(
+            !(await PlacesUtils.history.hasVisits(url)),
+            "The selected site's full history is removed"
+          );
+        }
+        Assert.ok(
+          await PlacesUtils.history.hasVisits(urls[3]),
+          "An unrelated site remains"
+        );
+        await history.updateComplete;
+      }
+    }
+  );
+});
+
+add_task(async function test_history_group_menu_ownership() {
+  await withHistoryBulkFixture(async (history, browser) => {
+    const first = history.getNodesInOrder()[0];
+    await clickHistoryNode(history, first, { ctrlKey: true });
+    const group = history.controller.historyVisits.find(
+      entry => !entry.items.some(item => item.guid === first.item.guid)
+    );
+    await openHistoryGroupMenu(history, browser, group);
+    Assert.deepEqual(
+      Array.from(history.contextPages, item => item.url).sort(),
+      [...new Set(group.items.map(item => item.url))].sort(),
+      "Group commands use that group's pages instead of the unrelated row selection"
+    );
+    const copiedURLs = history.contextPages
+      .map(item => item.url)
+      .sort()
+      .join("\n");
+    await SimpleTest.promiseClipboardChange(
+      text => text.split(/\r?\n/).sort().join("\n") === copiedURLs,
+      () =>
+        history.panelList
+          .querySelector('[data-l10n-id="fxviewtabrow-copy-link"]')
+          .click()
+    );
+    const row = first.domNode;
+    history.selectContextRow(row);
+    Assert.deepEqual(
+      Array.from(history.contextPages, item => item.url),
+      [first.item.url],
+      "Row commands reclaim their selection after group commands"
+    );
+    await openHistoryGroupMenu(history, browser, group);
+    EventUtils.synthesizeMouseAtCenter(
+      history.sortInputs[1],
+      {},
+      browser.contentWindow
+    );
+    await TestUtils.waitForCondition(
+      () => history.controller.historyCache.sortOption === "site"
+    );
+    Assert.ok(
+      !history.contextGroup,
+      "Changing grouping clears the prior group command target"
+    );
+  });
+});

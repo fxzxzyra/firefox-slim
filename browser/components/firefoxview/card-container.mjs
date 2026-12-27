@@ -191,6 +191,7 @@ class CardContainer extends MozLitElement {
                   : "firefoxview-collapse-button-show"}
               ></span>
               <slot name="header"></slot>
+              <slot name="secondary-header"></slot>
             </summary>
             <a
               href="about:firefoxview#${this.shortPageName}"

@@ -515,3 +515,39 @@ add_task(async function test_page_title_changed() {
 
   await PlacesUtils.history.clear();
 });
+
+add_task(async function test_site_groups_keep_protocols_separate() {
+  await PlacesUtils.history.clear();
+  const urls = [
+    "file:///tmp/places-query-group.html",
+    "ftp://example.net/places-query-group",
+    "https://example.com/places-query-group",
+  ];
+  const query = new PlacesQuery();
+  try {
+    await PlacesUtils.history.insertMany(
+      urls.map(url => ({ url, visits: [{ date: new Date() }] }))
+    );
+    const history = await query.getHistory({ sortBy: "site" });
+    Assert.deepEqual(
+      history.get("").map(item => item.url),
+      [urls[0]],
+      "The local files group contains only local files"
+    );
+    Assert.equal(
+      history.size,
+      urls.length,
+      "Other protocols keep their own site group"
+    );
+    Assert.deepEqual(
+      [...history.values()]
+        .flatMap(items => items.map(item => item.url))
+        .sort(),
+      [...urls].sort(),
+      "Grouping retains every page"
+    );
+  } finally {
+    query.close();
+    await PlacesUtils.history.clear();
+  }
+});

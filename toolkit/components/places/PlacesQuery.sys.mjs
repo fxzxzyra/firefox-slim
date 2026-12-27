@@ -640,16 +640,15 @@ class HistoryCache {
    * @param {string} url
    *  The URL to extract a site key from.
    * @returns {string}
-   *   The site key for grouping, or empty string if the URL is invalid or uses
-   *   unsupported protocols.
+   *   The site key for grouping, or empty string for local files.
    */
   #getSiteKey(url) {
     let protocol = URL.parse(url)?.protocol;
     // It could be worth caching the site key string to avoid recomputing it
     // multiple times for the same url.
-    return protocol == "http:" || protocol == "https:"
-      ? lazy.BrowserUtils.formatURIStringForDisplay(url)
-      : "";
+    return protocol === "file:"
+      ? ""
+      : lazy.BrowserUtils.formatURIStringForDisplay(url);
   }
 
   /**

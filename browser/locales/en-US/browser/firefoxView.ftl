@@ -245,5 +245,10 @@ firefoxview-bookmarks-backup-count =
        *[other] { $count } items
     }
 
-firefoxview-history-open-selected = Open Selected Pages in Tabs
-firefoxview-history-bookmark-selected = Bookmark Selected Pages…
+firefoxview-history-open-pages = Open Pages in Tabs
+firefoxview-history-bookmark-pages = Bookmark Pages…
+firefoxview-history-group-actions =
+    .aria-label = Actions for { $group }
+firefoxview-history-delete-period = Delete History for This Period
+firefoxview-history-delete-sites = Delete History for These Sites and Their Subdomains
+firefoxview-history-delete-local-files = Delete All Local File History

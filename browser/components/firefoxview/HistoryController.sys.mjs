@@ -27,6 +27,7 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
  * @property {string} domain
  * @property {HistoryVisit[]} items
  * @property {string} l10nId
+ * @property {{beginDate: Date, endDate: Date}} [dateRange]
  */
 
 export class HistoryController {
@@ -130,6 +131,62 @@ export class HistoryController {
     return urls.length
       ? lazy.PlacesUtils.history.remove(urls)
       : Promise.resolve(false);
+  }
+
+  async deleteHistoryGroup(group) {
+    const urls = new Set();
+    const hosts = new Set();
+    let localFiles = false;
+    if (group.dateRange) {
+      const { beginDate, endDate } = group.dateRange;
+      const query = lazy.PlacesUtils.history.getNewQuery();
+      query.beginTime = lazy.PlacesUtils.toPRTime(beginDate);
+      query.endTime = lazy.PlacesUtils.toPRTime(endDate) - 1;
+      this.#collectHistoryURLs(query, urls);
+    } else {
+      for (const item of group.items) {
+        const uri = Services.io.newURI(item.url);
+        if (uri.schemeIs("file")) {
+          localFiles = true;
+          continue;
+        }
+        let host;
+        try {
+          host = uri.asciiHost;
+        } catch {}
+        if (host) {
+          hosts.add(host);
+        } else {
+          urls.add(item.url);
+        }
+      }
+    }
+    for (const host of hosts) {
+      const query = lazy.PlacesUtils.history.getNewQuery();
+      query.domain = host;
+      query.domainIsHost = false;
+      this.#collectHistoryURLs(query, urls);
+    }
+    if (urls.size) {
+      await lazy.PlacesUtils.history.remove([...urls]);
+    }
+    if (localFiles) {
+      await lazy.PlacesUtils.history.removeByFilter({ host: "." });
+    }
+  }
+
+  #collectHistoryURLs(query, urls) {
+    const options = lazy.PlacesUtils.history.getNewQueryOptions();
+    options.includeHidden = true;
+    const { root } = lazy.PlacesUtils.history.executeQuery(query, options);
+    try {
+      root.containerOpen = true;
+      for (let index = 0; index < root.childCount; index++) {
+        urls.add(root.getChild(index).uri);
+      }
+    } finally {
+      root.containerOpen = false;
+    }
   }
 
   onSearchQuery(e) {
@@ -314,6 +371,24 @@ export class HistoryController {
         items: visits,
       });
     });
+    for (const entry of entries) {
+      const date = entry.items[0].date;
+      const monthly = entry.l10nId === "firefoxview-history-date-prev-month";
+      const beginDate = new Date(
+        date.getFullYear(),
+        date.getMonth(),
+        monthly ? 1 : date.getDate()
+      );
+      let endDate = new Date(
+        date.getFullYear(),
+        date.getMonth() + (monthly ? 1 : 0),
+        monthly ? 1 : date.getDate() + 1
+      );
+      if (monthly && this.#yesterdaysDate < endDate) {
+        endDate = this.#yesterdaysDate;
+      }
+      entry.dateRange = { beginDate, endDate };
+    }
     return entries;
   }
 

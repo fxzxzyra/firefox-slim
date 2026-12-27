@@ -63,6 +63,8 @@ class HistoryInView extends ViewPage {
       return;
     }
     this._started = false;
+    this.clearGroupContext();
+    this.panelList?.hide(undefined, { force: true });
 
     this.toggleVisibilityInCardContainer();
   }
@@ -100,6 +102,7 @@ class HistoryInView extends ViewPage {
   }
 
   onPrimaryAction(e) {
+    this.clearGroupContext();
     const row = e.originalTarget;
     const list = row.getRootNode().host;
     const { originalEvent } = e.detail;
@@ -211,12 +214,65 @@ class HistoryInView extends ViewPage {
   }
 
   selectContextRow(row) {
+    this.clearGroupContext();
     const list = row.getRootNode().host;
     this.triggerNode = row;
     if (!this.treeView.isSelected(list, row.guid)) {
       this.treeView.resetSelection();
       this.treeView.selectRowInList(list, row.guid);
     }
+  }
+
+  onHistoryMenuHidden() {
+    if (!this.panelList.open) {
+      this.clearGroupContext();
+    }
+  }
+
+  clearGroupContext() {
+    if (this.contextGroup) {
+      this.contextGroup = null;
+      this.requestUpdate();
+    }
+  }
+
+  get contextPages() {
+    return this.contextGroup
+      ? [
+          ...new Map(
+            this.contextGroup.items.map(item => [item.url, item])
+          ).values(),
+        ]
+      : this.selectedHistory;
+  }
+
+  openGroupMenu(event, group) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.contextGroup = group;
+    this.triggerNode = null;
+    this.requestUpdate();
+    this.panelList.show(event, event.currentTarget);
+  }
+
+  groupMenuTemplate(group) {
+    return html`<moz-button
+      slot="secondary-header"
+      type="icon ghost"
+      iconsrc="chrome://global/skin/icons/more.svg"
+      data-l10n-id="firefoxview-history-group-actions"
+      data-l10n-args=${JSON.stringify({
+        group:
+          group.domain ||
+          historyLocalization.formatValueSync(group.l10nId, {
+            date: group.items[0].time,
+          }),
+      })}
+      aria-haspopup="menu"
+      aria-expanded=${String(this.contextGroup === group)}
+      @click=${event => this.openGroupMenu(event, group)}
+      @contextmenu=${event => this.openGroupMenu(event, group)}
+    ></moz-button>`;
   }
 
   onSecondaryAction(e) {
@@ -265,14 +321,18 @@ class HistoryInView extends ViewPage {
       this.recordContextMenuTelemetry("delete-from-history", event);
     }
     try {
-      await this.controller.deleteFromHistory(this.selectedHistory);
+      if (this.contextGroup) {
+        await this.controller.deleteHistoryGroup(this.contextGroup);
+      } else {
+        await this.controller.deleteFromHistory(this.selectedHistory);
+      }
     } catch (error) {
       console.error(error);
     }
   }
 
   copyLink(event) {
-    const pages = this.selectedHistory;
+    const pages = this.contextPages;
     if (!pages.length) {
       return;
     }
@@ -314,7 +374,7 @@ class HistoryInView extends ViewPage {
   }
 
   async openSelectedInTabs(event) {
-    const pages = this.selectedHistory;
+    const pages = this.contextPages;
     if (
       pages.length &&
       (await lazy.OpenInTabsUtils.promiseConfirmOpenInTabs(
@@ -332,7 +392,7 @@ class HistoryInView extends ViewPage {
 
   bookmarkSelected() {
     return lazy.PlacesUIUtils.showBookmarkPagesDialog(
-      this.selectedHistory.map(page => ({
+      this.contextPages.map(page => ({
         uri: Services.io.newURI(page.url),
         title: page.title,
       })),
@@ -342,6 +402,8 @@ class HistoryInView extends ViewPage {
   }
 
   onChangeSortOption(e) {
+    this.clearGroupContext();
+    this.panelList?.hide(undefined, { force: true });
     this.treeView.resetSelection();
     this.controller.onChangeSortOption(e);
     Glean.firefoxviewNext.sortHistoryTabs.record({
@@ -351,6 +413,8 @@ class HistoryInView extends ViewPage {
   }
 
   onSearchQuery(e) {
+    this.clearGroupContext();
+    this.panelList?.hide(undefined, { force: true });
     this.treeView.resetSelection();
     if (!this.recentBrowsing) {
       Glean.firefoxviewNext.searchInitiatedSearch.record({
@@ -392,6 +456,13 @@ class HistoryInView extends ViewPage {
   }
 
   updated() {
+    if (
+      this.contextGroup &&
+      !this.controller.historyVisits.includes(this.contextGroup)
+    ) {
+      this.clearGroupContext();
+      this.panelList?.hide(undefined, { force: true });
+    }
     this.fullyUpdated = true;
     if (this.lists?.length) {
       this.toggleVisibilityInCardContainer();
@@ -399,30 +470,44 @@ class HistoryInView extends ViewPage {
   }
 
   panelListTemplate() {
+    let deleteLabel = "firefoxview-history-context-delete";
+    if (this.contextGroup) {
+      if (this.contextGroup.dateRange) {
+        deleteLabel = "firefoxview-history-delete-period";
+      } else {
+        deleteLabel = this.contextGroup.domain
+          ? "firefoxview-history-delete-sites"
+          : "firefoxview-history-delete-local-files";
+      }
+    }
     return html`
-      <panel-list slot="menu" data-tab-type="history">
+      <panel-list
+        slot="menu"
+        data-tab-type="history"
+        @hidden=${this.onHistoryMenuHidden}
+      >
         <panel-item
-          data-l10n-id="firefoxview-history-open-selected"
+          data-l10n-id="firefoxview-history-open-pages"
           @click=${this.openSelectedInTabs}
         ></panel-item>
         <panel-item
-          data-l10n-id="firefoxview-history-bookmark-selected"
+          data-l10n-id="firefoxview-history-bookmark-pages"
           @click=${this.bookmarkSelected}
         ></panel-item>
         <panel-item
           @click=${this.deleteFromHistory}
-          data-l10n-id="firefoxview-history-context-delete"
+          data-l10n-id=${deleteLabel}
           data-l10n-attrs="accesskey"
         ></panel-item>
         <panel-item
-          ?hidden=${this.selectedHistory.length !== 1}
+          ?hidden=${!!this.contextGroup || this.selectedHistory.length !== 1}
           @click=${this.forgetAboutThisSite}
           data-l10n-id="firefoxview-history-context-forget-site"
           data-l10n-attrs="accesskey"
         ></panel-item>
         <hr />
         <panel-item
-          ?hidden=${this.selectedHistory.length !== 1}
+          ?hidden=${!!this.contextGroup || this.selectedHistory.length !== 1}
           @click=${this.openInNewWindow}
           data-l10n-id="fxviewtabrow-open-in-window"
           data-l10n-attrs="accesskey"
@@ -431,7 +516,8 @@ class HistoryInView extends ViewPage {
           @click=${this.openInNewPrivateWindow}
           data-l10n-id="fxviewtabrow-open-in-private-window"
           data-l10n-attrs="accesskey"
-          ?hidden=${!lazy.PrivateBrowsingUtils.enabled ||
+          ?hidden=${!!this.contextGroup ||
+          !lazy.PrivateBrowsingUtils.enabled ||
           this.selectedHistory.length !== 1}
         ></panel-item>
         <hr />
@@ -471,6 +557,7 @@ class HistoryInView extends ViewPage {
               data-l10n-id=${historyItem.l10nId}
               data-l10n-args=${dateArg}
             ></h3>
+            ${this.groupMenuTemplate(historyItem)}
             <view-tree-list
               slot="main"
               inTree
@@ -501,6 +588,7 @@ class HistoryInView extends ViewPage {
             <h3 slot="header" data-l10n-id=${ifDefined(historyItem.l10nId)}>
               ${historyItem.domain}
             </h3>
+            ${this.groupMenuTemplate(historyItem)}
             <view-tree-list
               slot="main"
               inTree
