@@ -651,8 +651,6 @@ var CustomizableUIInternal = {
       }
     }
 
-    // Add the FxA toolbar menu as the right most button item
-
     // Add firefox-view if not present
     if (currentVersion < 18) {
       let tabstripPlacements =

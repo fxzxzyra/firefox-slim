@@ -104,15 +104,12 @@ def run(
         "browser/config/version.txt": f"{app_version}\n",
         "browser/config/version_display.txt": f"{version}\n",
         "config/milestone.txt": f"{app_version}\n",
-        "mobile/android/version.txt": f"{version}\n",
     }
     with open("browser/config/version.txt") as f:
         current_version = FirefoxVersion.parse(f.read())
     format_options = {
         "current_major_version": current_version.major_number,
         "next_major_version": version.major_number,
-        "current_weave_version": current_version.major_number + 2,
-        "next_weave_version": version.major_number + 2,
     }
 
     release_type = version.version_type.name.lower()

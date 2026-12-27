@@ -48,9 +48,10 @@ components that present those to the user.
 
 {doc}`Read more <places/index>`
 
-## Firefox Sync and Application Services
+## Application Services
 
-Application services includes the sync engines and Firefox Accounts integration.
+Retained Application Services components provide search configuration, adult-domain
+filtering, extension storage and Remote Settings support.
 
 {doc}`Read more </services/index>`
 

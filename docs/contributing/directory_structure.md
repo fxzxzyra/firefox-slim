@@ -346,9 +346,8 @@ and import configuration. NSS library sources are in `third_party/nss`.
 
 ## services
 
-Firefox accounts and sync (history, preferences, tabs, bookmarks,
-telemetry, startup time, which addons are installed, etc). See
-[here](https://docs.services.mozilla.com/).
+Shared service utilities, Remote Settings clients and the retained Application
+Services components. See {doc}`/services/index` for service documentation.
 
 ## servo
 

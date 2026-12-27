@@ -41,10 +41,8 @@ The simplest guarantee is inspectable source code that never transmits the
 data[^1]. This is how Firefox handles browsing data modulo a _very_ small number
 of exceptions. Those exceptions are situations where we use some form of
 encryption to create a verifiable guarantee for an important online use-case.
-For example, the history and bookmark sync feature for Firefox Accounts uses
-end-to-end encryption to store browsing history on Mozilla’s servers without
-Mozilla learning the contents. The approved technologies for verifiable
-guarantees are outlined [below](#verifiable-guarantees).
+The approved technologies for verifiable guarantees are outlined
+[below](#verifiable-guarantees).
 
 The consequence of these restrictions on sensitive data is that nearly all of
 the data transmitted by Firefox to Mozilla falls into the

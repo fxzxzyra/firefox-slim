@@ -279,7 +279,7 @@ var gProfiles = {
         break;
       }
     }
-    /* Subpanel profile events that may be triggered in FxA menu or app menu */
+    /* Profile selection events from the app menu subpanel. */
     if (
       aEvent.target.classList.contains("profile-item") &&
       aEvent.target.hasAttribute("profileid") &&

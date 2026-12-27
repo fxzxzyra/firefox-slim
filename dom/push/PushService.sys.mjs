@@ -1079,8 +1079,7 @@ export var PushService = {
   },
 
   /**
-   * Returns the unexpired subscriptions, excluding system subscriptions such
-   * as the one held by Firefox Accounts.
+   * Returns the unexpired subscriptions, excluding system subscriptions.
    *
    * Resolves with an empty array when push has not started, is
    * disabled, or fails to activate.

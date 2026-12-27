@@ -718,8 +718,7 @@ Result<NavigationIsolationOptions, nsresult> IsolationOptionsForNavigation(
       // As a temporary measure, extension iframes loaded within web content
       // must be loaded within the same process as their parent document, such
       // that content scripts can synchronously access them. The same applies
-      // to file:// process remote types and privilegedmozilla (in particular
-      // for the subset extensions that will be allowed to access FxA web pages)
+      // to file:// process remote types and privilegedmozilla
       // and when the extension process is completely disabled through prefs.
       const RemoteType& parentRemoteType = aParentWindow->GetRemoteType();
       if (!ExtensionPolicyService::GetSingleton().UseRemoteExtensions() ||
