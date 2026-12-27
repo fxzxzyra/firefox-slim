@@ -49,6 +49,21 @@ bookmarks, proxies and website filtering. They are configuration examples, not
 files loaded automatically at startup. `schemas/configuration.json` describes the
 complete configuration file and references the adjacent `policies-schema.json`.
 
+## Certificate installation
+
+`Certificates.Install` accepts absolute certificate file paths and file names.
+Relative names are looked up in the `certificates` subdirectory of these roots,
+in order:
+
+1. The packaged distribution directory, `XREAppDist`.
+2. The user configuration directory, `UAppCfg`.
+3. The system configuration directory, `SysConfD`.
+
+The latter two are normally `$XDG_CONFIG_HOME/firefox` and `/etc/firefox`;
+Flatpak uses its application-scoped user configuration directory and
+`/app/etc/firefox`. Use an absolute path to install a certificate from a
+different directory.
+
 ## Policy schema and metadata
 
 For policies, there is a schema file located at {searchfox}`policies-schema.json <browser/components/enterprisepolicies/schemas/policies-schema.json>`.

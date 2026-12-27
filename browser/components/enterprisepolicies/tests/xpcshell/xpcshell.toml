@@ -15,6 +15,9 @@ support-files = [
 
 ["test_addon_update.js"]
 
+["test_certificate_install.js"]
+support-files = ["../../../../../security/manager/ssl/tests/unit/test_cert_trust/ca.pem"]
+
 ["test_cleanup.js"]
 
 ["test_clear_blocked_cookies.js"]

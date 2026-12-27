@@ -372,23 +372,11 @@ export var Policies = {
       }
       if ("Install" in param) {
         (async () => {
-          let dirs = [];
-          const platform = AppConstants.platform;
-          if (platform == "win") {
-            dirs = [
-              // Ugly, but there is no official way to get %USERNAME\AppData\Roaming\Mozilla.
-              Services.dirsvc.get("XREUSysExt", Ci.nsIFile).parent,
-              // Even more ugly, but there is no official way to get %USERNAME\AppData\Local\Mozilla.
-              Services.dirsvc.get("DefProfLRt", Ci.nsIFile).parent.parent,
-            ];
-          } else if (platform == "macosx" || platform == "linux") {
-            dirs = [
-              // These two keys are named wrong. They return the Mozilla directory.
-              Services.dirsvc.get("XREUserNativeManifests", Ci.nsIFile),
-              Services.dirsvc.get("XRESysNativeManifests", Ci.nsIFile),
-            ];
-          }
-          dirs.unshift(Services.dirsvc.get("XREAppDist", Ci.nsIFile));
+          const dirs = [
+            Services.dirsvc.get("XREAppDist", Ci.nsIFile),
+            Services.dirsvc.get("UAppCfg", Ci.nsIFile),
+            Services.dirsvc.get("SysConfD", Ci.nsIFile),
+          ];
           for (const certfilename of param.Install) {
             let certfile;
             try {
@@ -399,9 +387,7 @@ export var Policies = {
             } catch (e) {
               for (const dir of dirs) {
                 certfile = dir.clone();
-                certfile.append(
-                  platform == "linux" ? "certificates" : "Certificates"
-                );
+                certfile.append("certificates");
                 certfile.append(certfilename);
                 if (certfile.exists()) {
                   break;
@@ -1181,9 +1167,7 @@ export var Policies = {
               for (const location of param.Install) {
                 let uri;
                 try {
-                  // We need to try as a file first because
-                  // Windows paths are valid URIs.
-                  // This is done for legacy support (old API)
+                  // Install locations may be absolute file paths or URLs.
                   const xpiFile = new lazy.FileUtils.File(location);
                   uri = Services.io.newFileURI(xpiFile);
                 } catch (e) {
@@ -1247,8 +1231,6 @@ export var Policies = {
           extensionSettings["*"].installation_mode == "blocked"
         ) {
           blockAllExtensions = true;
-          // Turn off discovery pane in about:addons
-          // Turn off recommendations
           manager.disallowFeature("installTemporaryAddon");
         }
         if ("restricted_domains" in extensionSettings["*"]) {
