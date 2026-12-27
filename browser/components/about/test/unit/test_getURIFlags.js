@@ -1,14 +1,20 @@
-const contract = "@mozilla.org/network/protocol/about;1?what=newtab";
-const am = Cc[contract].getService(Ci.nsIAboutModule);
-const uri = Services.io.newURI("about:newtab");
-
 function run_test() {
-  test_AS_enabled_flags();
-}
+  for (const page of ["home", "newtab"]) {
+    const contract = `@mozilla.org/network/protocol/about;1?what=${page}`;
+    const aboutModule = Cc[contract].getService(Ci.nsIAboutModule);
+    const flags = aboutModule.getURIFlags(Services.io.newURI(`about:${page}`));
 
-// Activity Stream, however, is e10s-capable, and should advertise it.
-function test_AS_enabled_flags() {
-  let flags = am.getURIFlags(uri);
-
-  ok(flags & Ci.nsIAboutModule.URI_MUST_LOAD_IN_CHILD);
+    ok(
+      flags & Ci.nsIAboutModule.URI_SAFE_FOR_UNTRUSTED_CONTENT,
+      `about:${page} remains safe for untrusted content`
+    );
+    ok(
+      flags & Ci.nsIAboutModule.URI_CAN_LOAD_IN_CHILD,
+      `about:${page} can load in a child process`
+    );
+    ok(
+      !(flags & Ci.nsIAboutModule.URI_MUST_LOAD_IN_CHILD),
+      `about:${page} does not require a child process`
+    );
+  }
 }

@@ -11,8 +11,7 @@
 const TEST_QUERY = "test string";
 const SUGGESTIONS_ENGINE_NAME = "searchSuggestionEngine.xml";
 
-// These need to have different domains because otherwise new tab and/or
-// activity stream collapses them.
+// Use different domains so that local Top Sites does not deduplicate them.
 const TOP_SITES_URLS = [
   "http://top-site-0.com/",
   "http://top-site-1.com/",

@@ -222,7 +222,7 @@ add_task(async function testNimbusTargetingContextAllKeysPresent() {
 
   // Stub this for userMonthlyActivity
   sandbox
-    .stub(NewTabUtils.activityStreamProvider, "getUserMonthlyActivity")
+    .stub(NewTabUtils.placesProvider, "getUserMonthlyActivity")
     .returns(Promise.resolve([[1, "1960-01-01"]]));
 
   await GleanPings.nimbusTargetingContext.testSubmission(() => {

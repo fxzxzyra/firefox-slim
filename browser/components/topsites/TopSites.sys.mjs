@@ -86,8 +86,8 @@ class _TopSites {
     );
     this.dedupe = new Dedupe(this._dedupeKey);
     this.frecentCache = new lazy.LinksCache(
-      lazy.NewTabUtils.activityStreamLinks,
-      "getTopSites",
+      lazy.NewTabUtils.placesProvider,
+      "getTopFrecentSites",
       [],
       (oldOptions, newOptions) =>
         // Refresh if no old options or requesting more items
@@ -550,8 +550,8 @@ class _TopSites {
         // Add in favicons if we don't already have it
         if (!copy.favicon) {
           try {
-            lazy.NewTabUtils.activityStreamProvider._faviconBytesToDataURI(
-              await lazy.NewTabUtils.activityStreamProvider._addFavicons([copy])
+            lazy.NewTabUtils.placesProvider._faviconBytesToDataURI(
+              await lazy.NewTabUtils.placesProvider._addFavicons([copy])
             );
 
             for (const prop of PINNED_FAVICON_PROPS_TO_MIGRATE) {
@@ -812,7 +812,7 @@ export class FaviconProvider {
   async getFaviconInfo(uri) {
     let favicon = await lazy.PlacesUtils.favicons.getFaviconForPage(
       uri,
-      lazy.NewTabUtils.activityStreamProvider.THUMB_FAVICON_SIZE
+      lazy.NewTabUtils.placesProvider.THUMB_FAVICON_SIZE
     );
     return favicon
       ? { iconUri: favicon.uri, faviconSize: favicon.width }
@@ -984,11 +984,13 @@ export class FaviconProvider {
     FROM path
   `;
 
-    const visits =
-      await lazy.NewTabUtils.activityStreamProvider.executePlacesQuery(query, {
+    const visits = await lazy.NewTabUtils.placesProvider.executePlacesQuery(
+      query,
+      {
         columns: ["visit_id", "url"],
         params: { url },
-      });
+      }
+    );
     return visits;
   }
 }

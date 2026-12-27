@@ -28,7 +28,7 @@
   --fxview-margin-top: 72px;
   --fxview-card-padding-inline: 4px;
 
-  /* copy over newtab background color from activity-stream-[os].css files */
+  /* Keep the local page background aligned with the new-tab theme colors. */
   --newtab-background-color: light-dark(#f9f9fb, #2b2a33);
   &[lwt-newtab] {
     color-scheme: light;

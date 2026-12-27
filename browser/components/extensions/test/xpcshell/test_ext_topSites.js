@@ -76,8 +76,8 @@ add_task(async function test_topSites() {
   faviconData.set("http://example0.com", IMAGE_1x1);
   await PlacesTestUtils.addFavicons(faviconData);
 
-  // Ensure our links show up in activityStream.
-  let links = await NewTabUtils.activityStreamLinks.getTopSites({
+  // Ensure our links show up in the local Places query.
+  let links = await NewTabUtils.placesProvider.getTopFrecentSites({
     onePerDomain: false,
     topsiteFrecency: 1,
   });
@@ -135,7 +135,7 @@ add_task(async function test_topSites() {
     "got topSites all links"
   );
 
-  NewTabUtils.activityStreamLinks.blockURL(visits[0]);
+  NewTabUtils.blockedLinks.block(visits[0]);
   ok(
     NewTabUtils.blockedLinks.isBlocked(visits[0]),
     `link ${visits[0].url} is blocked`
@@ -234,7 +234,7 @@ add_task(async function test_topSites_complete() {
       NewTabUtils.pinnedLinks.pin(info, entry.pinned);
     }
     if (entry.type == "blocked") {
-      NewTabUtils.activityStreamLinks.blockURL({ url: entry.url });
+      NewTabUtils.blockedLinks.block({ url: entry.url });
     }
   }
 

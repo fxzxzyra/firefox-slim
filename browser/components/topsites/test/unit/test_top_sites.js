@@ -92,24 +92,22 @@ add_setup(async () => {
   });
 
   gGetTopSitesStub = sandbox
-    .stub(NewTabUtils.activityStreamLinks, "getTopSites")
+    .stub(NewTabUtils.placesProvider, "getTopFrecentSites")
     .resolves(FAKE_LINKS);
 
   gSearchServiceInitStub = sandbox.stub(SearchService, "init").resolves();
 
-  sandbox.stub(NewTabUtils.activityStreamProvider, "_faviconBytesToDataURI");
+  sandbox.stub(NewTabUtils.placesProvider, "_faviconBytesToDataURI");
 
-  sandbox
-    .stub(NewTabUtils.activityStreamProvider, "_addFavicons")
-    .callsFake(l => {
-      return Promise.resolve(
-        l.map(link => {
-          link.favicon = FAKE_FAVICON;
-          link.faviconSize = FAKE_FAVICON_SIZE;
-          return link;
-        })
-      );
-    });
+  sandbox.stub(NewTabUtils.placesProvider, "_addFavicons").callsFake(l => {
+    return Promise.resolve(
+      l.map(link => {
+        link.favicon = FAKE_FAVICON;
+        link.faviconSize = FAKE_FAVICON_SIZE;
+        return link;
+      })
+    );
+  });
 
   registerCleanupFunction(() => {
     sandbox.restore();
@@ -263,7 +261,7 @@ add_task(function test_searchShortcutPreference_reset() {
 });
 
 add_task(async function test_getLinksWithDefaults() {
-  NewTabUtils.activityStreamLinks.getTopSites.resetHistory();
+  NewTabUtils.placesProvider.getTopFrecentSites.resetHistory();
 
   let sandbox = sinon.createSandbox();
   let cleanup = stubTopSites(sandbox);
@@ -281,7 +279,7 @@ add_task(async function test_getLinksWithDefaults() {
   );
 
   Assert.deepEqual(result, reference);
-  Assert.ok(NewTabUtils.activityStreamLinks.getTopSites.calledOnce);
+  Assert.ok(NewTabUtils.placesProvider.getTopFrecentSites.calledOnce);
 
   info("getLinksWithDefaults should indicate the links get typed bonus");
   Assert.ok(result[0].typedBonus, "Expected typed bonus property to be true.");
@@ -493,8 +491,8 @@ add_task(async function test_getLinksWithDefaults_reuse_cache() {
   await TopSites.getLinksWithDefaults();
 
   Assert.ok(
-    NewTabUtils.activityStreamLinks.getTopSites.calledOnce,
-    "getTopSites only called once"
+    NewTabUtils.placesProvider.getTopFrecentSites.calledOnce,
+    "getTopFrecentSites only called once"
   );
 
   sandbox.restore();
@@ -516,8 +514,8 @@ add_task(
     await TopSites.getLinksWithDefaults();
 
     Assert.ok(
-      NewTabUtils.activityStreamLinks.getTopSites.calledTwice,
-      "getTopSites called twice"
+      NewTabUtils.placesProvider.getTopFrecentSites.calledTwice,
+      "getTopFrecentSites called twice"
     );
 
     Services.prefs.clearUserPref("browser.topsites.limit");
@@ -544,14 +542,13 @@ add_task(
 
     await TopSites.getLinksWithDefaults();
 
-    let originalCallCount =
-      NewTabUtils.activityStreamProvider._addFavicons.callCount;
+    let originalCallCount = NewTabUtils.placesProvider._addFavicons.callCount;
     TopSites.pinnedCache.expire();
 
     let result = await TopSites.getLinksWithDefaults();
 
     Assert.equal(
-      NewTabUtils.activityStreamProvider._addFavicons.callCount,
+      NewTabUtils.placesProvider._addFavicons.callCount,
       originalCallCount,
       "_addFavicons was not called again."
     );
@@ -580,7 +577,7 @@ add_task(async function test_getLinksWithDefaults_no_internal_properties() {
 });
 
 add_task(async function test_getLinksWithDefaults_copy_frecent_screenshot() {
-  // TopSites pulls data from NewTabUtils.activityStreamLinks.getTopSites()
+  // TopSites pulls data from NewTabUtils.placesProvider.getTopFrecentSites()
   // which can still pass screenshots to it if they are available.
   let sandbox = sinon.createSandbox();
   info(
@@ -609,7 +606,7 @@ add_task(async function test_getLinksWithDefaults_copy_frecent_screenshot() {
 });
 
 add_task(async function test_getLinksWithDefaults_copies_both_screenshots() {
-  // TopSites pulls data from NewTabUtils.activityStreamLinks.getTopSites()
+  // TopSites pulls data from NewTabUtils.placesProvider.getTopFrecentSites()
   // and NewTabUtils.pinnedLinks which can pass screenshot data to it if they
   // are available.
   let sandbox = sinon.createSandbox();
@@ -723,30 +720,32 @@ add_task(
   }
 );
 
-add_task(async function test_getLinksWithDefaults_concurrency_getTopSites() {
-  let sandbox = sinon.createSandbox();
-  info(
-    "getLinksWithDefaults concurrent calls should call the backing data once"
-  );
+add_task(
+  async function test_getLinksWithDefaults_concurrency_getTopFrecentSites() {
+    let sandbox = sinon.createSandbox();
+    info(
+      "getLinksWithDefaults concurrent calls should call the backing data once"
+    );
 
-  let cleanup = stubTopSites(sandbox);
-  TopSites.refreshDefaults("https://foo.com");
+    let cleanup = stubTopSites(sandbox);
+    TopSites.refreshDefaults("https://foo.com");
 
-  NewTabUtils.activityStreamLinks.getTopSites.resetHistory();
+    NewTabUtils.placesProvider.getTopFrecentSites.resetHistory();
 
-  await Promise.all([
-    TopSites.getLinksWithDefaults(),
-    TopSites.getLinksWithDefaults(),
-  ]);
+    await Promise.all([
+      TopSites.getLinksWithDefaults(),
+      TopSites.getLinksWithDefaults(),
+    ]);
 
-  Assert.ok(
-    NewTabUtils.activityStreamLinks.getTopSites.calledOnce,
-    "getTopSites only called once"
-  );
+    Assert.ok(
+      NewTabUtils.placesProvider.getTopFrecentSites.calledOnce,
+      "getTopFrecentSites only called once"
+    );
 
-  sandbox.restore();
-  await cleanup();
-});
+    sandbox.restore();
+    await cleanup();
+  }
+);
 
 add_task(async function test_getLinksWithDefaults_deduping_no_dedupe_pinned() {
   let sandbox = sinon.createSandbox();

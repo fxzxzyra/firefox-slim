@@ -208,7 +208,7 @@ async function getTopSiteURLs() {
   // Get both the top sites returned by the query, and also any pinned sites
   // that the user might have added manually that also need a screenshot.
   // Also include top sites that don't have rich icons
-  let topSites = await NewTabUtils.activityStreamLinks.getTopSites();
+  let topSites = await NewTabUtils.placesProvider.getTopFrecentSites();
   sites.push(...topSites.filter(link => !(link.faviconSize >= 96)));
   sites.push(...NewTabUtils.pinnedLinks.links);
   return sites.reduce((urls, link) => {

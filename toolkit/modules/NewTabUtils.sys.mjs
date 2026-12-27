@@ -36,11 +36,11 @@ XPCOMUtils.defineLazyServiceGetter(
   Ci.nsIIDNService
 );
 
-// Some default query limit for Activity Stream requests
-const ACTIVITY_STREAM_DEFAULT_LIMIT = 12;
+// Default limit for local Places queries.
+const PLACES_QUERY_DEFAULT_LIMIT = 12;
 
-// Some default seconds ago for Activity Stream recent requests
-const ACTIVITY_STREAM_DEFAULT_RECENT = 5 * 24 * 60 * 60;
+// Default age limit in seconds for recent bookmark queries.
+const DEFAULT_BOOKMARK_AGE_SECONDS = 5 * 24 * 60 * 60;
 
 // The fallback value for the width of smallFavicon in pixels.
 // This value will be multiplied by the current window's devicePixelRatio.
@@ -308,10 +308,9 @@ var BlockedLinks = {
 };
 
 /**
- * Queries history to retrieve the most frecent sites. Emits events when the
- * history changes.
+ * Queries local history and bookmarks for Top Sites and Nimbus consumers.
  */
-var ActivityStreamProvider = {
+var PlacesProvider = {
   THUMB_FAVICON_SIZE: 96,
 
   /**
@@ -405,7 +404,7 @@ var ActivityStreamProvider = {
 
   /**
    * Get favicon data (and metadata) for a uri. Fetches both the largest favicon
-   * available, for Activity Stream; and a normal-sized favicon, for the Urlbar.
+   * available, for local site consumers; and a normal-sized favicon, for the Urlbar.
    *
    * @param {nsIURI} aUri Page to check for favicon data
    * @param {number} preferredFaviconWidth
@@ -473,7 +472,7 @@ var ActivityStreamProvider = {
       });
     }
     // We fetch two copies of a page's favicon: the largest available, for
-    // Activity Stream; and a smaller size appropriate for the Urlbar.
+    // local site consumers; and a smaller size appropriate for the Urlbar.
     const preferredFaviconWidth =
       DEFAULT_SMALL_FAVICON_WIDTH * (win ? win.devicePixelRatio : 2);
     // Each link in the array needs a favicon for it's page - so we fire off a
@@ -523,9 +522,9 @@ var ActivityStreamProvider = {
   async getRecentBookmarks(aOptions) {
     const options = Object.assign(
       {
-        bookmarkSecondsAgo: ACTIVITY_STREAM_DEFAULT_RECENT,
+        bookmarkSecondsAgo: DEFAULT_BOOKMARK_AGE_SECONDS,
         ignoreBlocked: false,
-        numItems: ACTIVITY_STREAM_DEFAULT_LIMIT,
+        numItems: PLACES_QUERY_DEFAULT_LIMIT,
       },
       aOptions || {}
     );
@@ -601,7 +600,7 @@ var ActivityStreamProvider = {
   },
 
   /**
-   * Gets the top frecent sites for Activity Stream.
+   * Gets the top frecent sites from local browsing history.
    *
    * @param {object} aOptions
    *   {bool} ignoreBlocked: Do not filter out blocked links.
@@ -616,7 +615,7 @@ var ActivityStreamProvider = {
     const options = Object.assign(
       {
         ignoreBlocked: false,
-        numItems: ACTIVITY_STREAM_DEFAULT_LIMIT,
+        numItems: PLACES_QUERY_DEFAULT_LIMIT,
         // 30 days ago, 7 visits. The threshold avoids one non-typed visit from
         // immediately being included in recent history and is slightly higher than
         // Top Sites to mimic how this had a higher threshold.
@@ -815,31 +814,7 @@ var ActivityStreamProvider = {
 };
 
 /**
- * Queries and filtering for retained top-site consumers.
- */
-var ActivityStreamLinks = {
-  /**
-   * Block a url
-   *
-   * @param {object} aLink
-   *          The link which contains a URL to add to the block list
-   */
-  blockURL(aLink) {
-    BlockedLinks.block(aLink);
-  },
-
-  /**
-   * Get frequent sites from local browsing history.
-   *
-   * @return {Promise} Returns a promise with the array of links as the payload
-   */
-  async getTopSites(aOptions = {}) {
-    return ActivityStreamProvider.getTopFrecentSites(aOptions);
-  },
-};
-
-/**
- * Singleton that provides the public API of this JSM.
+ * Shared local site storage, display helpers, and Places queries.
  */
 export var NewTabUtils = {
   /**
@@ -929,6 +904,5 @@ export var NewTabUtils = {
 
   pinnedLinks: PinnedLinks,
   blockedLinks: BlockedLinks,
-  activityStreamLinks: ActivityStreamLinks,
-  activityStreamProvider: ActivityStreamProvider,
+  placesProvider: PlacesProvider,
 };

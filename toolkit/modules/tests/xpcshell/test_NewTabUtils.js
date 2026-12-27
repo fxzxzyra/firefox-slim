@@ -34,8 +34,8 @@ function isVisitDateOK(timestampMS) {
   return Math.abs(Date.now() - timestampMS) < range;
 }
 
-// a set up function to prep the activity stream provider
-function setUpActivityStreamTest() {
+// Prepare the local Places query provider.
+function setUpPlacesTest() {
   return (async function () {
     await PlacesUtils.history.clear();
     await PlacesUtils.bookmarks.eraseEverything();
@@ -147,7 +147,7 @@ add_task(async function faviconBytesToDataURI() {
       },
     ],
   ];
-  let provider = NewTabUtils.activityStreamProvider;
+  let provider = NewTabUtils.placesProvider;
 
   for (let test of tests) {
     let clone = JSON.parse(JSON.stringify(test));
@@ -163,8 +163,8 @@ add_task(async function faviconBytesToDataURI() {
 });
 
 add_task(async function addFavicons() {
-  await setUpActivityStreamTest();
-  let provider = NewTabUtils.activityStreamProvider;
+  await setUpPlacesTest();
+  let provider = NewTabUtils.placesProvider;
 
   // start by passing in a bad uri and check that we get a null favicon back
   let links = [{ url: "mozilla.com" }];
@@ -252,8 +252,8 @@ add_task(async function addFavicons() {
 });
 
 add_task(async function getRecentBookmarks() {
-  await setUpActivityStreamTest();
-  const provider = NewTabUtils.activityStreamProvider;
+  await setUpPlacesTest();
+  const provider = NewTabUtils.placesProvider;
   Assert.deepEqual(await provider.getRecentBookmarks(), [], "No bookmarks yet");
 
   const day = 24 * 60 * 60;
@@ -328,10 +328,10 @@ add_task(async function getRecentBookmarks() {
 });
 
 add_task(async function getTopFrecentSites() {
-  await setUpActivityStreamTest();
+  await setUpPlacesTest();
 
-  let provider = NewTabUtils.activityStreamLinks;
-  let links = await provider.getTopSites({
+  let provider = NewTabUtils.placesProvider;
+  let links = await provider.getTopFrecentSites({
     topsiteFrecency: FRECENCY_THRESHOLD,
   });
   Assert.equal(links.length, 0, "empty history yields empty links");
@@ -340,14 +340,16 @@ add_task(async function getTopFrecentSites() {
   let testURI = "http://mozilla.com/";
   await PlacesTestUtils.addVisits(testURI);
 
-  links = await provider.getTopSites();
+  links = await provider.getTopFrecentSites();
   Assert.equal(
     links.length,
     0,
     "adding a single visit doesn't exceed default threshold"
   );
 
-  links = await provider.getTopSites({ topsiteFrecency: FRECENCY_THRESHOLD });
+  links = await provider.getTopFrecentSites({
+    topsiteFrecency: FRECENCY_THRESHOLD,
+  });
   Assert.equal(links.length, 1, "adding a visit yields a link");
   Assert.equal(links[0].url, testURI, "added visit corresponds to added url");
 });
@@ -361,15 +363,15 @@ add_task(
       ) /* see bug 1664502 */,
   },
   async function getTopFrecentSites_improveSearch() {
-    await setUpActivityStreamTest();
+    await setUpPlacesTest();
     const SEARCH_SHORTCUTS_ENABLED_PREF = "browser.topsites.searchShortcuts";
     Services.prefs.setBoolPref(SEARCH_SHORTCUTS_ENABLED_PREF, true);
 
     let testURI = "https://www.amazon.com?search=tv";
     await PlacesTestUtils.addVisits(testURI);
 
-    let provider = NewTabUtils.activityStreamLinks;
-    let links = await provider.getTopSites({
+    let provider = NewTabUtils.placesProvider;
+    let links = await provider.getTopFrecentSites({
       topsiteFrecency: FRECENCY_THRESHOLD,
     });
     Assert.equal(
@@ -388,10 +390,10 @@ add_task(
 );
 
 add_task(async function getTopFrecentSites_no_dedup() {
-  await setUpActivityStreamTest();
+  await setUpPlacesTest();
 
-  let provider = NewTabUtils.activityStreamLinks;
-  let links = await provider.getTopSites({
+  let provider = NewTabUtils.placesProvider;
+  let links = await provider.getTopFrecentSites({
     topsiteFrecency: FRECENCY_THRESHOLD,
   });
   Assert.equal(links.length, 0, "empty history yields empty links");
@@ -403,14 +405,16 @@ add_task(async function getTopFrecentSites_no_dedup() {
   ];
   await PlacesTestUtils.addVisits(testURIs);
 
-  links = await provider.getTopSites();
+  links = await provider.getTopFrecentSites();
   Assert.equal(
     links.length,
     0,
     "adding a single visit doesn't exceed default threshold"
   );
 
-  links = await provider.getTopSites({ topsiteFrecency: FRECENCY_THRESHOLD });
+  links = await provider.getTopFrecentSites({
+    topsiteFrecency: FRECENCY_THRESHOLD,
+  });
   Assert.equal(links.length, 1, "adding a visit yields a link");
   // Plain domain is returned when deduped.
   Assert.equal(
@@ -419,7 +423,7 @@ add_task(async function getTopFrecentSites_no_dedup() {
     "added visit corresponds to added url"
   );
 
-  links = await provider.getTopSites({
+  links = await provider.getTopFrecentSites({
     topsiteFrecency: FRECENCY_THRESHOLD,
     onePerDomain: false,
   });
@@ -437,11 +441,11 @@ add_task(async function getTopFrecentSites_no_dedup() {
 });
 
 add_task(async function getTopFrecentSites_dedupeWWW() {
-  await setUpActivityStreamTest();
+  await setUpPlacesTest();
 
-  let provider = NewTabUtils.activityStreamLinks;
+  let provider = NewTabUtils.placesProvider;
 
-  let links = await provider.getTopSites({
+  let links = await provider.getTopFrecentSites({
     topsiteFrecency: FRECENCY_THRESHOLD,
   });
   Assert.equal(links.length, 0, "empty history yields empty links");
@@ -457,7 +461,9 @@ add_task(async function getTopFrecentSites_dedupeWWW() {
   let frecency2 = await getFrecencyForUrl(testURI);
 
   // Test combined frecency score
-  links = await provider.getTopSites({ topsiteFrecency: FRECENCY_THRESHOLD });
+  links = await provider.getTopFrecentSites({
+    topsiteFrecency: FRECENCY_THRESHOLD,
+  });
   Assert.equal(links.length, 1, "adding both www. and no-www. yields one link");
   Assert.equal(
     links[0].frecency,
@@ -472,7 +478,9 @@ add_task(async function getTopFrecentSites_dedupeWWW() {
   let withWWW = "http://www.mozilla.com/page";
   await PlacesTestUtils.addVisits(withWWW);
   let withWWWFrecency = await getFrecencyForUrl(withWWW);
-  links = await provider.getTopSites({ topsiteFrecency: FRECENCY_THRESHOLD });
+  links = await provider.getTopFrecentSites({
+    topsiteFrecency: FRECENCY_THRESHOLD,
+  });
   Assert.equal(links.length, 1, "adding both www. and no-www. yields one link");
   Assert.equal(
     links[0].frecency,
@@ -483,7 +491,9 @@ add_task(async function getTopFrecentSites_dedupeWWW() {
   // add another visit with www
   await PlacesTestUtils.addVisits(withWWW);
   withWWWFrecency = await getFrecencyForUrl(withWWW);
-  links = await provider.getTopSites({ topsiteFrecency: FRECENCY_THRESHOLD });
+  links = await provider.getTopFrecentSites({
+    topsiteFrecency: FRECENCY_THRESHOLD,
+  });
   Assert.equal(links.length, 1, "still yields one link");
   Assert.equal(links[0].url, withWWW, "more frecent www link is used");
   Assert.equal(
@@ -496,7 +506,9 @@ add_task(async function getTopFrecentSites_dedupeWWW() {
   await PlacesTestUtils.addVisits(noWWW);
   await PlacesTestUtils.addVisits(noWWW);
   noWWWFrecency = await getFrecencyForUrl(noWWW);
-  links = await provider.getTopSites({ topsiteFrecency: FRECENCY_THRESHOLD });
+  links = await provider.getTopFrecentSites({
+    topsiteFrecency: FRECENCY_THRESHOLD,
+  });
   Assert.equal(links.length, 1, "still yields one link");
   Assert.equal(links[0].url, noWWW, "now more frecent no-www link is used");
   Assert.equal(
@@ -507,9 +519,9 @@ add_task(async function getTopFrecentSites_dedupeWWW() {
 });
 
 add_task(async function getTopFrencentSites_maxLimit() {
-  await setUpActivityStreamTest();
+  await setUpPlacesTest();
 
-  let provider = NewTabUtils.activityStreamLinks;
+  let provider = NewTabUtils.placesProvider;
 
   // add many visits
   const MANY_LINKS = 20;
@@ -518,7 +530,7 @@ add_task(async function getTopFrencentSites_maxLimit() {
     await PlacesTestUtils.addVisits(testURI);
   }
 
-  let links = await provider.getTopSites({
+  let links = await provider.getTopFrecentSites({
     topsiteFrecency: FRECENCY_THRESHOLD,
   });
   Assert.less(
@@ -530,15 +542,15 @@ add_task(async function getTopFrencentSites_maxLimit() {
 });
 
 add_task(async function getTopFrencentSites_allowedProtocols() {
-  await setUpActivityStreamTest();
+  await setUpPlacesTest();
 
-  let provider = NewTabUtils.activityStreamLinks;
+  let provider = NewTabUtils.placesProvider;
 
   // add a visit from a file:// site
   let testURI = "file:///some/file/path.png";
   await PlacesTestUtils.addVisits(testURI);
 
-  let links = await provider.getTopSites({
+  let links = await provider.getTopFrecentSites({
     topsiteFrecency: FRECENCY_THRESHOLD,
   });
   Assert.equal(links.length, 0, "don't get sites with the file:// protocol");
@@ -547,14 +559,18 @@ add_task(async function getTopFrencentSites_allowedProtocols() {
   testURI = "http://www.mozilla.com";
   await PlacesTestUtils.addVisits(testURI);
 
-  links = await provider.getTopSites({ topsiteFrecency: FRECENCY_THRESHOLD });
+  links = await provider.getTopFrecentSites({
+    topsiteFrecency: FRECENCY_THRESHOLD,
+  });
   Assert.equal(links.length, 1, "http:// is an allowed protocol");
 
   // and just to be sure, add a visit to a site with ftp:// protocol
   testURI = "ftp://bad/example";
   await PlacesTestUtils.addVisits(testURI);
 
-  links = await provider.getTopSites({ topsiteFrecency: FRECENCY_THRESHOLD });
+  links = await provider.getTopFrecentSites({
+    topsiteFrecency: FRECENCY_THRESHOLD,
+  });
   Assert.equal(
     links.length,
     1,
@@ -565,7 +581,9 @@ add_task(async function getTopFrencentSites_allowedProtocols() {
   testURI = "https://https";
   await PlacesTestUtils.addVisits(testURI);
 
-  links = await provider.getTopSites({ topsiteFrecency: FRECENCY_THRESHOLD });
+  links = await provider.getTopFrecentSites({
+    topsiteFrecency: FRECENCY_THRESHOLD,
+  });
   Assert.equal(
     links.length,
     2,
@@ -574,9 +592,9 @@ add_task(async function getTopFrencentSites_allowedProtocols() {
 });
 
 add_task(async function getTopFrecentSites_order() {
-  await setUpActivityStreamTest();
+  await setUpPlacesTest();
 
-  let provider = NewTabUtils.activityStreamLinks;
+  let provider = NewTabUtils.placesProvider;
   let { TRANSITION_TYPED } = PlacesUtils.history;
 
   let timeEarlier = timeDaysAgo(0);
@@ -605,7 +623,7 @@ add_task(async function getTopFrecentSites_order() {
     { uri: "https://mozilla0.com/", visitDate: timeLater },
   ];
 
-  let links = await provider.getTopSites({ topsiteFrecency: 0 });
+  let links = await provider.getTopFrecentSites({ topsiteFrecency: 0 });
   Assert.equal(links.length, 0, "empty history yields empty links");
 
   // map of page url to favicon url
@@ -615,7 +633,7 @@ add_task(async function getTopFrecentSites_order() {
   await PlacesTestUtils.addVisits(visits);
   await PlacesTestUtils.addFavicons(faviconData);
 
-  links = await provider.getTopSites({ topsiteFrecency: 0 });
+  links = await provider.getTopFrecentSites({ topsiteFrecency: 0 });
   Assert.equal(
     links.length,
     visits.length,
@@ -676,8 +694,8 @@ add_task(async function getTopFrecentSites_order() {
 });
 
 add_task(async function getTopFrecentSites_queryParameters() {
-  await setUpActivityStreamTest();
-  const provider = NewTabUtils.activityStreamLinks;
+  await setUpPlacesTest();
+  const provider = NewTabUtils.placesProvider;
   for (const params of [
     "",
     "test",
@@ -689,7 +707,7 @@ add_task(async function getTopFrecentSites_queryParameters() {
     const url = new URL("http://example.com/");
     url.search = params;
     await PlacesTestUtils.addVisits(url);
-    const links = await provider.getTopSites({
+    const links = await provider.getTopFrecentSites({
       topsiteFrecency: FRECENCY_THRESHOLD,
     });
     Assert.equal(links.length, 1);
@@ -698,8 +716,8 @@ add_task(async function getTopFrecentSites_queryParameters() {
   }
 });
 
-add_task(async function activityStream_blockedURLs() {
-  await setUpActivityStreamTest();
+add_task(async function blockedURLs() {
+  await setUpPlacesTest();
   const link = { url: "https://blocked.example.com/" };
   await PlacesTestUtils.addVisits({
     uri: link.url,
@@ -708,9 +726,9 @@ add_task(async function activityStream_blockedURLs() {
   registerCleanupFunction(() => NewTabUtils.blockedLinks.unblock(link));
 
   const options = { topsiteFrecency: 0, includeFavicon: false };
-  const provider = NewTabUtils.activityStreamLinks;
+  const provider = NewTabUtils.placesProvider;
   const urls = async extra =>
-    (await provider.getTopSites({ ...options, ...extra })).map(
+    (await provider.getTopFrecentSites({ ...options, ...extra })).map(
       site => site.url
     );
   Assert.ok((await urls()).includes(link.url), "Visited site is available");
@@ -718,7 +736,7 @@ add_task(async function activityStream_blockedURLs() {
   const notified = TestUtils.topicObserved("newtab-linkBlocked", () =>
     NewTabUtils.blockedLinks.isBlocked(link)
   );
-  provider.blockURL(link);
+  NewTabUtils.blockedLinks.block(link);
   await notified;
   Assert.ok(!(await urls()).includes(link.url), "Blocked site is filtered");
   Assert.ok(
@@ -730,10 +748,10 @@ add_task(async function activityStream_blockedURLs() {
   Assert.ok((await urls()).includes(link.url), "Unblocked site is available");
 });
 
-add_task(async function activityStream_getTotalBookmarksCount() {
-  await setUpActivityStreamTest();
+add_task(async function getTotalBookmarksCount() {
+  await setUpPlacesTest();
 
-  let provider = NewTabUtils.activityStreamProvider;
+  let provider = NewTabUtils.placesProvider;
   let bookmarks = [
     {
       url: "https://mozilla1.com/0",

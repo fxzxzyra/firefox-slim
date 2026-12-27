@@ -292,7 +292,7 @@ export class UrlbarProviderTopSites extends UrlbarProvider {
 
     switch (selType) {
       case "dismiss": {
-        lazy.NewTabUtils.activityStreamLinks.blockURL({
+        lazy.NewTabUtils.blockedLinks.block({
           url: result.payload.url,
         });
         controller.removeResult(result);

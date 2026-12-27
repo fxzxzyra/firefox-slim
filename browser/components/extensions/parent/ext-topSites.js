@@ -17,7 +17,7 @@ this.topSites = class extends ExtensionAPI {
     return {
       topSites: {
         get: async function (options) {
-          let links = await NewTabUtils.activityStreamLinks.getTopSites({
+          let links = await NewTabUtils.placesProvider.getTopFrecentSites({
             ignoreBlocked: options.includeBlocked,
             onePerDomain: options.onePerDomain,
             numItems: options.limit,
@@ -27,12 +27,9 @@ this.topSites = class extends ExtensionAPI {
           if (options.includePinned) {
             let pinnedLinks = NewTabUtils.pinnedLinks.links;
             if (options.includeFavicon) {
-              pinnedLinks =
-                NewTabUtils.activityStreamProvider._faviconBytesToDataURI(
-                  await NewTabUtils.activityStreamProvider._addFavicons(
-                    pinnedLinks
-                  )
-                );
+              pinnedLinks = NewTabUtils.placesProvider._faviconBytesToDataURI(
+                await NewTabUtils.placesProvider._addFavicons(pinnedLinks)
+              );
             }
             pinnedLinks.forEach((pinnedLink, index) => {
               if (

@@ -2747,7 +2747,7 @@ ${
 
   /**
    * Focus without the focus styles.
-   * This is used by Activity Stream and about:privatebrowsing for search hand-off.
+   * This is used for search hand-off to the address bar.
    */
   setHiddenFocus() {
     this._hideFocus = true;
@@ -2760,7 +2760,7 @@ ${
 
   /**
    * Restore focus styles.
-   * This is used by Activity Stream and about:privatebrowsing for search hand-off.
+   * This is used for search hand-off to the address bar.
    *
    * @param {boolean} forceSuppressFocusBorder
    *   Set true to suppress-focus-border attribute if this flag is true.

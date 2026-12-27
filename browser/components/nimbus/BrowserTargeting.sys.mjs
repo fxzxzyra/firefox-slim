@@ -120,7 +120,7 @@ XPCOMUtils.defineLazyServiceGetters(lazy, {
   ],
 });
 
-const { activityStreamProvider: asProvider } = NewTabUtils;
+const { placesProvider } = NewTabUtils;
 
 const FRECENT_SITES_UPDATE_INTERVAL = 6 * 60 * 60 * 1000; // Six hours
 const FRECENT_SITES_IGNORE_BLOCKED = false;
@@ -143,7 +143,7 @@ function CachedTargetingGetter(
   property,
   options = null,
   updateInterval = FRECENT_SITES_UPDATE_INTERVAL,
-  getter = asProvider
+  getter = placesProvider
 ) {
   return {
     _lastUpdated: 0,

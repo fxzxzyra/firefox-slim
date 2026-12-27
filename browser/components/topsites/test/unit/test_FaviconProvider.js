@@ -169,12 +169,10 @@ add_task(async function test_fetchIconFromRedirects_with_valid_favicon() {
 
   info("Setup stub to use dummy site data from FaviconProvider.getSite()");
   const sandbox = sinon.createSandbox();
-  sandbox
-    .stub(NewTabUtils.activityStreamProvider, "executePlacesQuery")
-    .resolves([
-      { visit_id: 1, url: destination.spec },
-      { visit_id: 2, url: TEST_PAGE_URL.spec },
-    ]);
+  sandbox.stub(NewTabUtils.placesProvider, "executePlacesQuery").resolves([
+    { visit_id: 1, url: destination.spec },
+    { visit_id: 2, url: TEST_PAGE_URL.spec },
+  ]);
 
   info("Setup valid favicon data on the redirect destination (TEST_PAGE_URL)");
   await PlacesUtils.favicons.setFaviconForPage(
