@@ -13,14 +13,6 @@ pub fn terminal_size() -> Option<(Width, Height)> {
     Some((Width(80), Height(25)))
 }
 
-#[cfg(unix)]
 pub fn terminal_size_using_fd(_fd: std::os::unix::io::RawFd) -> Option<(Width, Height)> {
-    Some((Width(80), Height(25)))
-}
-
-#[cfg(windows)]
-pub fn terminal_size_using_handle(
-    _handle: std::os::windows::io::RawHandle,
-) -> Option<(Width, Height)> {
     Some((Width(80), Height(25)))
 }

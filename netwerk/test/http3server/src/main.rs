@@ -35,17 +35,11 @@ use std::rc::Rc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use cfg_if::cfg_if;
-
-cfg_if! {
-    if #[cfg(not(target_os = "android"))] {
-        use std::sync::mpsc::{channel, Receiver, TryRecvError};
-        use http_body_util::{BodyExt, Full};
-        use hyper::header::{HeaderName, HeaderValue};
-        use hyper::Method;
-        use hyper_util::client::legacy::Client;
-    }
-}
+use http_body_util::{BodyExt, Full};
+use hyper::header::{HeaderName, HeaderValue};
+use hyper::Method;
+use hyper_util::client::legacy::Client;
+use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
 use std::cmp::min;
 use std::collections::hash_map::DefaultHasher;
@@ -899,7 +893,6 @@ struct Http3ReverseProxyServer {
     responses: HashMap<Http3OrWebTransportStream, Vec<u8>>,
     server_port: i32,
     requests: HashMap<Http3OrWebTransportStream, (Vec<Header>, Vec<u8>)>,
-    #[cfg(not(target_os = "android"))]
     response_to_send: HashMap<Http3OrWebTransportStream, Receiver<(Vec<Header>, Vec<u8>)>>,
 }
 
@@ -916,12 +909,10 @@ impl Http3ReverseProxyServer {
             responses: HashMap::new(),
             server_port,
             requests: HashMap::new(),
-            #[cfg(not(target_os = "android"))]
             response_to_send: HashMap::new(),
         }
     }
 
-    #[cfg(not(target_os = "android"))]
     fn new_response(&mut self, stream: Http3OrWebTransportStream, mut data: Vec<u8>, now: Instant) {
         if data.len() == 0 {
             let _ = stream.stream_close_send(now);
@@ -961,7 +952,6 @@ impl Http3ReverseProxyServer {
         }
     }
 
-    #[cfg(not(target_os = "android"))]
     async fn fetch_url(
         request: http::Request<Full<hyper::body::Bytes>>,
         out_header: &mut Vec<Header>,
@@ -999,7 +989,6 @@ impl Http3ReverseProxyServer {
         Ok(())
     }
 
-    #[cfg(not(target_os = "android"))]
     fn fetch(
         &mut self,
         stream: Http3OrWebTransportStream,
@@ -1069,17 +1058,6 @@ impl Http3ReverseProxyServer {
         self.response_to_send.insert(stream, receiver);
     }
 
-    #[cfg(target_os = "android")]
-    fn fetch(
-        &mut self,
-        mut _stream: Http3OrWebTransportStream,
-        _request_headers: &Vec<Header>,
-        _request_body: Vec<u8>,
-    ) {
-        // do nothing
-    }
-
-    #[cfg(not(target_os = "android"))]
     fn maybe_process_response(&mut self, now: Instant) {
         let mut data_to_send = HashMap::new();
         self.response_to_send
@@ -1113,7 +1091,6 @@ impl HttpServer for Http3ReverseProxyServer {
     ) -> OutputBatch {
         let output = self.server.process_multiple(dgrams, now, max_datagrams);
 
-        #[cfg(not(target_os = "android"))]
         let output = if self.response_to_send.is_empty() {
             output
         } else {
@@ -1132,7 +1109,6 @@ impl HttpServer for Http3ReverseProxyServer {
     }
 
     fn process_events(&mut self, now: Instant) {
-        #[cfg(not(target_os = "android"))]
         self.maybe_process_response(now);
         while let Some(event) = self.server.next_event() {
             qtrace!("Event: {:?}", event);
@@ -1657,11 +1633,7 @@ fn spawn_server<S: HttpServer + Unpin + 'static>(
     task_set: &LocalSet,
     hosts: &mut Vec<SocketAddr>,
 ) -> Result<(), io::Error> {
-    let addr: SocketAddr = if cfg!(target_os = "windows") {
-        format!("127.0.0.1:{}", port).parse().unwrap()
-    } else {
-        format!("[::]:{}", port).parse().unwrap()
-    };
+    let addr: SocketAddr = format!("[::]:{}", port).parse().unwrap();
 
     let socket = match neqo_bin::udp::Socket::bind(&addr) {
         Err(err) => {

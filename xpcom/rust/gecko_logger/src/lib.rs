@@ -20,8 +20,6 @@ use std::{cmp, env};
 extern "C" {
     fn ExternMozLog(tag: *const c_char, prio: c_int, text: *const c_char);
     fn gfx_critical_note(msg: *const c_char);
-    #[cfg(target_os = "android")]
-    fn __android_log_write(prio: c_int, tag: *const c_char, text: *const c_char) -> c_int;
 }
 
 lazy_static! {
@@ -218,35 +216,12 @@ impl GeckoLogger {
         }
     }
 
-    #[cfg(not(target_os = "android"))]
     fn log_out(&self, record: &log::Record) {
         // If the log wasn't handled by the gecko platform logger, just pass it
         // to the env_logger.
         use log::Log;
         if !log_to_gecko(record) {
             self.logger.log(record);
-        }
-    }
-
-    #[cfg(target_os = "android")]
-    fn log_out(&self, record: &log::Record) {
-        if !self.logger.matches(record) {
-            return;
-        }
-
-        let msg = CString::new(format!("{}", record.args())).unwrap();
-        let tag = CString::new(record.module_path().unwrap()).unwrap();
-        let prio = match record.metadata().level() {
-            Level::Error => 6, /* ERROR */
-            Level::Warn => 5,  /* WARN */
-            Level::Info => 4,  /* INFO */
-            Level::Debug => 3, /* DEBUG */
-            Level::Trace => 2, /* VERBOSE */
-        };
-        // Output log directly to android log, since env_logger can output log
-        // only to stderr or stdout.
-        unsafe {
-            __android_log_write(prio, tag.as_ptr(), msg.as_ptr());
         }
     }
 }

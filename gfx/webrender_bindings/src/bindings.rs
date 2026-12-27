@@ -1922,12 +1922,7 @@ pub extern "C" fn wr_window_new(
 
     let cached_programs = program_cache.map(|program_cache| Rc::clone(&program_cache.rc_get()));
 
-    let color = if cfg!(target_os = "android") {
-        // The color is for avoiding black flash before receiving display list.
-        ColorF::new(1.0, 1.0, 1.0, 1.0)
-    } else {
-        ColorF::new(0.0, 0.0, 0.0, 0.0)
-    };
+    let color = ColorF::new(0.0, 0.0, 0.0, 0.0);
 
     let compositor_config = if software {
         CompositorConfig::Native {
@@ -1971,8 +1966,6 @@ pub extern "C" fn wr_window_new(
     } else {
         false
     };
-
-    let enable_yuv_overlay_stability = cfg!(target_os = "windows");
 
     let enable_shared_instance_buffer = static_prefs::pref!("gfx.webrender.shared-instance-buffer");
 
@@ -2043,7 +2036,6 @@ pub extern "C" fn wr_window_new(
         low_quality_pinch_zoom,
         max_shared_surface_size,
         enable_dithering,
-        enable_yuv_overlay_stability,
         limit_sdr_yuv_external_composites,
         enable_shared_instance_buffer,
         ..Default::default()

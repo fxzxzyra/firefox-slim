@@ -151,19 +151,7 @@ extern "C" {
 
     fn realloc(ptr: *mut c_void, size: usize) -> *mut c_void;
 
-    #[cfg(windows)]
-    fn _aligned_malloc(size: usize, align: usize) -> *mut c_void;
-
-    #[cfg(windows)]
-    fn _aligned_free(ptr: *mut c_void);
-
-    #[cfg(not(windows))]
     fn memalign(align: usize, size: usize) -> *mut c_void;
-}
-
-#[cfg(windows)]
-unsafe fn memalign(align: usize, size: usize) -> *mut c_void {
-    _aligned_malloc(size, align)
 }
 
 pub struct GeckoAlloc;
@@ -189,19 +177,6 @@ unsafe impl GlobalAlloc for GeckoAlloc {
         }
     }
 
-    // On Windows, _aligned_free must be used to free memory allocated with
-    // _aligned_malloc. Except when mozjemalloc is enabled, in which case
-    // _aligned_malloc-allocated memory can be freed with free.
-    #[cfg(all(windows, not(feature = "moz_memory")))]
-    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        if need_memalign(layout) {
-            _aligned_free(ptr as *mut c_void)
-        } else {
-            free(ptr as *mut c_void)
-        }
-    }
-
-    #[cfg(any(not(windows), feature = "moz_memory"))]
     unsafe fn dealloc(&self, ptr: *mut u8, _layout: Layout) {
         free(ptr as *mut c_void)
     }

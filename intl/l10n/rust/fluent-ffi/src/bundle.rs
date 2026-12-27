@@ -82,19 +82,7 @@ pub fn adapt_bundle_for_gecko(bundle: &mut FluentBundleRc, pseudo_strategy: Opti
     bundle.set_formatter(Some(format_numbers));
 
     bundle
-        .add_function("PLATFORM", |_args, _named_args| {
-            if cfg!(target_os = "linux") {
-                "linux".into()
-            } else if cfg!(target_os = "windows") {
-                "windows".into()
-            } else if cfg!(target_os = "macos") {
-                "macos".into()
-            } else if cfg!(target_os = "android") {
-                "android".into()
-            } else {
-                "other".into()
-            }
-        })
+        .add_function("PLATFORM", |_args, _named_args| "linux".into())
         .expect("Failed to add a function to the bundle.");
     bundle
         .add_function("NUMBER", |args, named| {

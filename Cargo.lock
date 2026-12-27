@@ -3012,7 +3012,6 @@ version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "bindgen 0.73.1",
- "cfg-if",
  "http",
  "http-body-util",
  "hyper",

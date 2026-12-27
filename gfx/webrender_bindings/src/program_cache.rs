@@ -66,23 +66,6 @@ fn deserialize_program_binary(path: &Path) -> Result<Arc<ProgramBinary>, Error> 
     Ok(Arc::new(binary))
 }
 
-#[cfg(target_os = "windows")]
-fn get_cache_path_from_prof_path(prof_path: &nsAString) -> Option<PathBuf> {
-    if prof_path.is_empty() {
-        // Empty means that we do not use disk cache.
-        return None;
-    }
-
-    use std::os::windows::prelude::*;
-
-    let prof_path = OsString::from_wide(prof_path.as_ref());
-    let mut cache_path = PathBuf::from(&prof_path);
-    cache_path.push("shader-cache");
-
-    Some(cache_path)
-}
-
-#[cfg(not(target_os = "windows"))]
 fn get_cache_path_from_prof_path(prof_path: &nsAString) -> Option<PathBuf> {
     if prof_path.is_empty() {
         // Empty means that we do not use disk cache.
