@@ -1951,10 +1951,7 @@ class _SessionStore {
 
       if (closedWindowState) {
         let newWindowState;
-        if (
-          AppConstants.platform == "macosx" ||
-          !lazy.SessionStartup.willRestore()
-        ) {
+        if (!lazy.SessionStartup.willRestore()) {
           // We want to split the window up into pinned tabs and unpinned tabs.
           // Pinned tabs should be restored. If there are any remaining tabs,
           // they should be added back to #closedWindows.
@@ -2212,11 +2209,9 @@ class _SessionStore {
           tabbrowser.selectedTab.label;
       }
 
-      if (AppConstants.platform != "macosx") {
-        // Until we decide otherwise elsewhere, this window is part of a series
-        // of closing windows to quit.
-        winData._shouldRestore = true;
-      }
+      // Until we decide otherwise elsewhere, this window is part of a series
+      // of closing windows to quit.
+      winData._shouldRestore = true;
 
       // Store the window's close date to figure out when each individual tab
       // was closed. This timestamp should allow re-arranging data based on how
@@ -2446,23 +2441,6 @@ class _SessionStore {
         this.#log.debug(
           `Saved closed window:${winData.closedId} with ${winData.tabs.length} open tabs, ${winData._closedTabs.length} closed tabs`
         );
-
-        // The first time we close a window, ensure it can be restored from the
-        // hidden window.
-        if (
-          AppConstants.platform == "macosx" &&
-          this.#closedWindows.length == 1
-        ) {
-          // Fake a popupshowing event so shortcuts work:
-          let window = /** @type {Window} */ (
-            Services.appShell.hiddenDOMWindow
-          );
-          let historyMenu = /** @type {XULMenuElement} */ (
-            window.document.getElementById("history-menu")
-          );
-          let evt = new window.CustomEvent("popupshowing", { bubbles: true });
-          historyMenu.menupopup.dispatchEvent(evt);
-        }
       } else if (!shouldStore) {
         if (
           winData._closedTabs.length &&
@@ -5900,23 +5878,21 @@ class _SessionStore {
     // shallow copy this.#closedWindows to preserve current state
     let lastClosedWindowsCopy = this.#closedWindows.slice();
 
-    if (AppConstants.platform != "macosx") {
-      // If no non-popup browser window remains open, return the state of the last
-      // closed window(s). We only want to do this when we're actually "ending"
-      // the session.
-      // XXXzpao We should do this for #restoreLastWindow == true, but that has
-      //        its own check for popups. c.f. bug 597619
-      if (
-        nonPopupCount == 0 &&
-        !!lastClosedWindowsCopy.length &&
-        lazy.RunState.isQuitting
-      ) {
-        // prepend the last non-popup browser window, so that if the user loads more tabs
-        // at startup we don't accidentally add them to a popup window
-        do {
-          total.unshift(lastClosedWindowsCopy.shift());
-        } while (total[0].isPopup && lastClosedWindowsCopy.length);
-      }
+    // If no non-popup browser window remains open, return the state of the last
+    // closed window(s). We only want to do this when we're actually "ending"
+    // the session.
+    // XXXzpao We should do this for #restoreLastWindow == true, but that has
+    //        its own check for popups. c.f. bug 597619
+    if (
+      nonPopupCount == 0 &&
+      !!lastClosedWindowsCopy.length &&
+      lazy.RunState.isQuitting
+    ) {
+      // prepend the last non-popup browser window, so that if the user loads more tabs
+      // at startup we don't accidentally add them to a popup window
+      do {
+        total.unshift(lastClosedWindowsCopy.shift());
+      } while (total[0].isPopup && lastClosedWindowsCopy.length);
     }
 
     if (activeWindow) {
@@ -8363,27 +8339,24 @@ class _SessionStore {
   }
 
   /**
-   * Resize this.#closedWindows to the value of the pref, except in the case
-   * where we don't have any non-popup windows on Windows and Linux. Then we must
-   * resize such that we have at least one non-popup window.
+   * Apply the closed-window undo limit while retaining the most recent
+   * non-popup window when it would otherwise be discarded.
    */
   #capClosedWindows() {
     if (this.#closedWindows.length <= this.#max_windows_undo) {
       return;
     }
     let spliceTo = this.#max_windows_undo;
-    if (AppConstants.platform != "macosx") {
-      let normalWindowIndex = 0;
-      // try to find a non-popup window in this.#closedWindows
-      while (
-        normalWindowIndex < this.#closedWindows.length &&
-        !!this.#closedWindows[normalWindowIndex].isPopup
-      ) {
-        normalWindowIndex++;
-      }
-      if (normalWindowIndex >= this.#max_windows_undo) {
-        spliceTo = normalWindowIndex + 1;
-      }
+    let normalWindowIndex = 0;
+    // try to find a non-popup window in this.#closedWindows
+    while (
+      normalWindowIndex < this.#closedWindows.length &&
+      !!this.#closedWindows[normalWindowIndex].isPopup
+    ) {
+      normalWindowIndex++;
+    }
+    if (normalWindowIndex >= this.#max_windows_undo) {
+      spliceTo = normalWindowIndex + 1;
     }
     if (spliceTo < this.#closedWindows.length) {
       this.#closedWindows.splice(spliceTo, this.#closedWindows.length);

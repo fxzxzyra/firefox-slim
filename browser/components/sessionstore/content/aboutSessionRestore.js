@@ -4,9 +4,6 @@
 
 "use strict";
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
 const { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
 );
@@ -271,14 +268,12 @@ function onListClick(aEvent) {
 
   var cell = treeView.treeBox.getCellAt(aEvent.clientX, aEvent.clientY);
   if (cell.col) {
-    // Restore this specific tab in the same window for middle/double/accel clicking
+    // Restore this specific tab in the same window for middle/double/Ctrl clicking
     // on a tab's title.
-    let accelKey =
-      AppConstants.platform == "macosx" ? aEvent.metaKey : aEvent.ctrlKey;
     if (
       (aEvent.button == 1 ||
         (aEvent.button == 0 && aEvent.detail == 2) ||
-        accelKey) &&
+        aEvent.ctrlKey) &&
       cell.col.id == "title" &&
       !treeView.isContainer(cell.row)
     ) {

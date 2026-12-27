@@ -240,9 +240,6 @@ https_first_disabled = true
 ["browser_624727.js"]
 
 ["browser_625016.js"]
-run-if = [
-  "os != 'mac'", # not running on macOS where closing all windows doesn't quit the application
-]
 
 ["browser_628270.js"]
 

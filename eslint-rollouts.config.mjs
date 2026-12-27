@@ -759,7 +759,6 @@ export default [
       "browser/components/sessionstore/test/browser_586068-select.js",
       "browser/components/sessionstore/test/browser_586068-window_state.js",
       "browser/components/sessionstore/test/browser_586068-window_state_override.js",
-      "browser/components/sessionstore/test/browser_589246.js",
       "browser/components/sessionstore/test/browser_590268.js",
       "browser/components/sessionstore/test/browser_595601-restore_hidden.js",
       "browser/components/sessionstore/test/browser_597071.js",

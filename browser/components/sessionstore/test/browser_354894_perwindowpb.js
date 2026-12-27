@@ -17,9 +17,6 @@
  * This is crucial, because otherwise there would be two browser windows around,
  * said main test window and the one opened by the tests, and hence the new
  * logic wouldn't be executed at all.
- * Note: Mac only tests the new notifications, as restoring the last window is
- * not enabled on that platform (platform shim; the application is kept running
- * although there are no windows left)
  * Note: There is a difference when closing a browser window with
  * BrowserCommands.tryToCloseWindow() as opposed to close(). The former will make
  * nsSessionStore restore a window next time it gets a chance and will post
@@ -51,8 +48,6 @@ const POPUP_FEATURES = "toolbar=no,resizable=no,status=no";
 
 // Window features of browser windows
 const CHROME_FEATURES = "chrome,all,dialog=no";
-
-const IS_MAC = navigator.platform.match(/Mac/);
 
 /**
  * Returns an Object with two properties:
@@ -210,8 +205,6 @@ function closeWindowForRestoration(win) {
 /**
  * Normal in-session restore
  *
- * Note: Non-Mac only
- *
  * Should do the following:
  *  1. Open a new browser window
  *  2. Add some tabs
@@ -220,10 +213,6 @@ function closeWindowForRestoration(win) {
  *  5. Checks that state is restored
  */
 add_task(async function test_open_close_normal() {
-  if (IS_MAC) {
-    return;
-  }
-
   await setupTest({ denyFirst: true }, async function (newWin, obs) {
     let closed = await closeWindowForRestoration(newWin);
     ok(!closed, "First close request should have been denied");
@@ -260,8 +249,6 @@ add_task(async function test_open_close_normal() {
 /**
  * PrivateBrowsing in-session restore
  *
- * Note: Non-Mac only
- *
  * Should do the following:
  *  1. Open a new browser window A
  *  2. Add some tabs
@@ -273,10 +260,6 @@ add_task(async function test_open_close_normal() {
  *  8. Make sure that new window C has restored tabs from A
  */
 add_task(async function test_open_close_private_browsing() {
-  if (IS_MAC) {
-    return;
-  }
-
   await setupTest({}, async function (newWin, obs) {
     let closed = await closeWindowForRestoration(newWin);
     ok(closed, "Should be able to close the window");
@@ -321,8 +304,6 @@ add_task(async function test_open_close_private_browsing() {
  * Open some popup window to check it isn't restored. Instead nothing at all
  * should be restored
  *
- * Note: Non-Mac only
- *
  * Should do the following:
  *  1. Open a popup
  *  2. Add another tab to the popup (so that it gets stored) and close it again
@@ -334,10 +315,6 @@ add_task(async function test_open_close_private_browsing() {
  *  8. Check that nothing at all is restored
  */
 add_task(async function test_open_close_only_popup() {
-  if (IS_MAC) {
-    return;
-  }
-
   await setupTest({}, async function (newWin, obs) {
     // We actually don't care about the initial window in this test.
     await BrowserTestUtils.closeWindow(newWin);
@@ -402,8 +379,6 @@ add_task(async function test_open_close_only_popup() {
  * Open some windows and do undoCloseWindow. This should prevent any
  * restoring later in the test
  *
- * Note: Non-Mac only
- *
  * Should do the following:
  *  1. Open two browser windows and close them again
  *  2. undoCloseWindow() one
@@ -411,10 +386,6 @@ add_task(async function test_open_close_only_popup() {
  *  4. Make sure nothing at all is restored
  */
 add_task(async function test_open_close_restore_from_popup() {
-  if (IS_MAC) {
-    return;
-  }
-
   await setupTest({}, async function (newWin) {
     let newWin2 = await promiseNewWindowLoaded();
     await injectTestTabs(newWin2);
@@ -464,10 +435,7 @@ add_task(async function test_open_close_restore_from_popup() {
  * should still restore the closed normal window, but it should skip over the
  * any more-recently-closed popup windows.
  *
- * What actually gets restored differs by platform:
- * - on Mac, only pinned tabs are restored, leaving unpinned tabs behind in
- *   the closed windows list
- * - elsewhere it restores the whole window regardless of pinned state.
+ * The whole closed normal window is restored, including its unpinned tabs.
  */
 add_task(async function test_open_close_skips_popups() {
   await setupTest({}, async function (newWin) {
@@ -503,49 +471,11 @@ add_task(async function test_open_close_skips_popups() {
       restoredURLs.includes(TEST_URLS[0]),
       "Restored the closed normal window's pinned tab"
     );
-    if (IS_MAC) {
-      Assert.ok(
-        !restoredURLs.includes(TEST_URLS[1]),
-        "Did not restore the unpinned tab on Mac; only pinned tabs are restored there"
-      );
-    } else {
-      Assert.ok(
-        restoredURLs.includes(TEST_URLS[1]),
-        "Restored the unpinned tab too, since the whole window is restored on this platform"
-      );
-    }
+    Assert.ok(
+      restoredURLs.includes(TEST_URLS[1]),
+      "Restored the unpinned tab too, since the whole window is restored on this platform"
+    );
 
     await BrowserTestUtils.closeWindow(newWin);
-  });
-});
-
-/**
- * Test if closing can be denied on Mac.
- *
- * Note: Mac only
- */
-add_task(async function test_mac_notifications() {
-  if (!IS_MAC) {
-    return;
-  }
-
-  await setupTest({ denyFirst: true }, async function (newWin, obs) {
-    let closed = await closeWindowForRestoration(newWin);
-    ok(!closed, "First close attempt should be denied");
-    closed = await closeWindowForRestoration(newWin);
-    ok(closed, "Second close attempt should be granted");
-
-    // We tried closing once, and got denied. Then we tried again and
-    // succeeded. That means 2 close requests, and 1 close granted.
-    is(
-      obs["browser-lastwindow-close-requested"],
-      2,
-      "Got expected browser-lastwindow-close-requested notifications"
-    );
-    is(
-      obs["browser-lastwindow-close-granted"],
-      1,
-      "Got expected browser-lastwindow-close-granted notifications"
-    );
   });
 });

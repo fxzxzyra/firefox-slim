@@ -9,7 +9,6 @@ import {
   setTimeout,
 } from "resource://gre/modules/Timer.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
 /*
  * Minimal interval between two save operations (in milliseconds).
@@ -261,33 +260,29 @@ class _SessionSaver {
       delete state.deferredInitialState;
     }
 
-    if (AppConstants.platform != "macosx") {
-      // We want to restore closed windows that are marked with _shouldRestore.
-      // We're doing this here because we want to control this only when saving
-      // the file.
-      if (lazy.sessionStoreLogger.debugEnabled) {
+    // We want to restore closed windows that are marked with _shouldRestore.
+    // We're doing this here because we want to control this only when saving
+    // the file.
+    if (lazy.sessionStoreLogger.debugEnabled) {
+      lazy.sessionStoreLogger.debug("SessionSaver._saveState, closed windows:");
+      for (let closedWin of state._closedWindows) {
         lazy.sessionStoreLogger.debug(
-          "SessionSaver._saveState, closed windows:"
+          `\t${closedWin.closedId}\t${closedWin.closedAt}\t${closedWin._shouldRestore}`
         );
-        for (let closedWin of state._closedWindows) {
-          lazy.sessionStoreLogger.debug(
-            `\t${closedWin.closedId}\t${closedWin.closedAt}\t${closedWin._shouldRestore}`
-          );
-        }
+      }
+    }
+
+    while (state._closedWindows.length) {
+      let i = state._closedWindows.length - 1;
+
+      if (!state._closedWindows[i]._shouldRestore) {
+        // We only need to go until _shouldRestore
+        // is falsy since we're going in reverse.
+        break;
       }
 
-      while (state._closedWindows.length) {
-        let i = state._closedWindows.length - 1;
-
-        if (!state._closedWindows[i]._shouldRestore) {
-          // We only need to go until _shouldRestore
-          // is falsy since we're going in reverse.
-          break;
-        }
-
-        delete state._closedWindows[i]._shouldRestore;
-        state.windows.unshift(state._closedWindows.pop());
-      }
+      delete state._closedWindows[i]._shouldRestore;
+      state.windows.unshift(state._closedWindows.pop());
     }
 
     // Clear cookies and storage on clean shutdown.
