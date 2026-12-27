@@ -639,7 +639,10 @@ add_task(async function test_keyboard_bookmark_clipboard_and_delete() {
   } finally {
     Services.clipboard.emptyClipboard(Ci.nsIClipboard.kGlobalClipboard);
     BookmarksTestUtils.close(window);
-    await PlacesUtils.bookmarks.remove([source.guid, destination.guid]);
+    await PlacesUtils.bookmarks.remove([
+      { guid: source.guid },
+      { guid: destination.guid },
+    ]);
   }
 });
 

@@ -96,7 +96,11 @@ add_task(async function test_bookmarks_drag_reorders_items() {
     2,
     "The third bookmark remains unmoved"
   );
-  await PlacesUtils.bookmarks.remove([bmA.guid, bmB.guid, bmC.guid]);
+  await PlacesUtils.bookmarks.remove([
+    { guid: bmA.guid },
+    { guid: bmB.guid },
+    { guid: bmC.guid },
+  ]);
   BookmarksTestUtils.close(window);
 });
 
@@ -395,7 +399,10 @@ add_task(async function test_drag_root_creates_a_shortcut() {
     );
   } finally {
     BookmarksTestUtils.close(window);
-    await PlacesUtils.bookmarks.remove([bookmark.guid, destination.guid]);
+    await PlacesUtils.bookmarks.remove([
+      { guid: bookmark.guid },
+      { guid: destination.guid },
+    ]);
   }
 });
 
@@ -440,7 +447,10 @@ add_task(async function test_drag_moves_a_bookmark_out_of_saved_query() {
     );
   } finally {
     BookmarksTestUtils.close(window);
-    await PlacesUtils.bookmarks.remove([savedQuery.guid, destination.guid]);
+    await PlacesUtils.bookmarks.remove([
+      { guid: savedQuery.guid },
+      { guid: destination.guid },
+    ]);
     if (await PlacesUtils.bookmarks.fetch(bookmark.guid)) {
       await PlacesUtils.bookmarks.remove(bookmark.guid);
     }
@@ -510,7 +520,10 @@ add_task(async function test_drag_ancestor_with_selected_descendant() {
       );
     } finally {
       BookmarksTestUtils.close(window);
-      await PlacesUtils.bookmarks.remove([parent.guid, destination.guid]);
+      await PlacesUtils.bookmarks.remove([
+        { guid: parent.guid },
+        { guid: destination.guid },
+      ]);
     }
   }
 });
@@ -573,7 +586,10 @@ add_task(async function test_drag_selected_siblings_preserves_subtrees() {
     );
   } finally {
     BookmarksTestUtils.close(window);
-    await PlacesUtils.bookmarks.remove([parent.guid, destination.guid]);
+    await PlacesUtils.bookmarks.remove([
+      { guid: parent.guid },
+      { guid: destination.guid },
+    ]);
   }
 });
 
@@ -610,7 +626,10 @@ add_task(async function test_drop_into_folder_shortcut_targets_real_folder() {
     );
   } finally {
     BookmarksTestUtils.close(window);
-    await PlacesUtils.bookmarks.remove([shortcut.guid, destination.guid]);
+    await PlacesUtils.bookmarks.remove([
+      { guid: shortcut.guid },
+      { guid: destination.guid },
+    ]);
     if (await PlacesUtils.bookmarks.fetch(source.guid)) {
       await PlacesUtils.bookmarks.remove(source.guid);
     }
@@ -687,10 +706,10 @@ add_task(async function test_drop_into_tag_query_adds_membership() {
     PlacesUtils.tagging.untagURI(tagged.url.URI, [tag]);
     PlacesUtils.tagging.untagURI(source.url.URI, [tag]);
     await PlacesUtils.bookmarks.remove([
-      tagged.guid,
-      source.guid,
-      savedQuery.guid,
-      folderSource.guid,
+      { guid: tagged.guid },
+      { guid: source.guid },
+      { guid: savedQuery.guid },
+      { guid: folderSource.guid },
     ]);
   }
 });
@@ -723,7 +742,10 @@ add_task(
       );
     } finally {
       BookmarksTestUtils.close(window);
-      await PlacesUtils.bookmarks.remove([source.guid, savedQuery.guid]);
+      await PlacesUtils.bookmarks.remove([
+        { guid: source.guid },
+        { guid: savedQuery.guid },
+      ]);
     }
   }
 );
@@ -829,7 +851,11 @@ add_task(async function test_drop_into_a_virtual_tag_in_a_readonly_query() {
     BookmarksTestUtils.close(window);
     PlacesUtils.tagging.untagURI(tagged.url.URI, [tag]);
     PlacesUtils.tagging.untagURI(source.url.URI, [tag]);
-    await PlacesUtils.bookmarks.remove([tags.guid, tagged.guid, source.guid]);
+    await PlacesUtils.bookmarks.remove([
+      { guid: tags.guid },
+      { guid: tagged.guid },
+      { guid: source.guid },
+    ]);
   }
 });
 
@@ -873,7 +899,10 @@ add_task(async function test_drop_into_a_nested_folder_through_a_saved_query() {
     );
   } finally {
     BookmarksTestUtils.close(window);
-    await PlacesUtils.bookmarks.remove([shortcut.guid, destination.guid]);
+    await PlacesUtils.bookmarks.remove([
+      { guid: shortcut.guid },
+      { guid: destination.guid },
+    ]);
     if (await PlacesUtils.bookmarks.fetch(source.guid)) {
       await PlacesUtils.bookmarks.remove(source.guid);
     }
@@ -995,9 +1024,9 @@ add_task(
     } finally {
       BookmarksTestUtils.close(window);
       await PlacesUtils.bookmarks.remove([
-        source.guid,
-        target.guid,
-        folder.guid,
+        { guid: source.guid },
+        { guid: target.guid },
+        { guid: folder.guid },
       ]);
     }
   }

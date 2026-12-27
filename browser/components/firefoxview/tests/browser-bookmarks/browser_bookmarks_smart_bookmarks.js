@@ -674,9 +674,9 @@ add_task(async function test_history_query_results_copy_as_links() {
     Services.clipboard.emptyClipboard(Ci.nsIClipboard.kGlobalClipboard);
     BookmarksTestUtils.close(window);
     await PlacesUtils.bookmarks.remove([
-      savedQuery.guid,
-      original.guid,
-      destination.guid,
+      { guid: savedQuery.guid },
+      { guid: original.guid },
+      { guid: destination.guid },
     ]);
     await PlacesUtils.history.remove(url);
   }
@@ -841,7 +841,10 @@ add_task(
       );
     } finally {
       BookmarksTestUtils.close(window);
-      await PlacesUtils.bookmarks.remove([shortcut.guid, folder.guid]);
+      await PlacesUtils.bookmarks.remove([
+        { guid: shortcut.guid },
+        { guid: folder.guid },
+      ]);
     }
   }
 );
@@ -879,7 +882,10 @@ add_task(async function test_folder_query_preserves_requested_sorting() {
     );
   } finally {
     BookmarksTestUtils.close(window);
-    await PlacesUtils.bookmarks.remove([shortcut.guid, folder.guid]);
+    await PlacesUtils.bookmarks.remove([
+      { guid: shortcut.guid },
+      { guid: folder.guid },
+    ]);
   }
 });
 
