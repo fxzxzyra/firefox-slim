@@ -179,7 +179,7 @@ function effectiveTypes(schema) {
     types.push(schema.type);
   }
   // A "boolean or enumerated string" policy is expressed with anyOf; gather the
-  // branch types too so a 0/1 boolean (as GPO/macOS deliver it) is coerced.
+  // branch types too so numeric 0/1 boolean inputs are coerced.
   if (Array.isArray(schema.anyOf)) {
     for (let branch of schema.anyOf) {
       if (Array.isArray(branch.type)) {
@@ -257,8 +257,8 @@ function normalize(value, schema) {
 
   const types = effectiveTypes(schema);
 
-  // GPO (REG_DWORD) and macOS (NSNumber) deliver booleans as 0/1. Only coerce
-  // when the field is boolean and not also numeric, otherwise a numeric field
+  // Accept numeric 0/1 for boolean fields, but only coerce when the field is
+  // not also numeric, otherwise a numeric field
   // (e.g. a Preferences value typed number|boolean|string) would lose its
   // integer value.
   if (

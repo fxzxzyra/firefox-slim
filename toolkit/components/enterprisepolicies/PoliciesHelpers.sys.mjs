@@ -161,12 +161,8 @@ export const PoliciesUtils = {
           throw new Error(`Non-integer value for ${prefName}`);
         }
 
-        // This is ugly, but necessary. On Windows GPO and macOS
-        // configs, booleans are converted to 0/1. In the previous
-        // Preferences implementation, the schema took care of
-        // automatically converting these values to booleans.
-        // Since we allow arbitrary prefs now, we have to do
-        // something different. See bug 1666836.
+        // Preserve a boolean default when a numeric 0 or 1 is provided.
+        // Existing integer preferences and other numeric values stay integers.
         if (
           defaults.getPrefType(prefName) == defaults.PREF_INT ||
           ![0, 1].includes(prefValue)

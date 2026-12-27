@@ -36,7 +36,7 @@ add_task(function test_delegates_structural_validation() {
   assertInvalid({ id: "nope" }, schema);
 });
 
-add_task(function test_boolean_coercion_from_gpo_dword() {
+add_task(function test_numeric_boolean_coercion() {
   const schema = { type: "boolean" };
 
   Assert.strictEqual(assertValid(1, schema), true, "1 coerces to true");
@@ -103,7 +103,7 @@ add_task(function test_uri_or_empty() {
 
 add_task(function test_boolean_or_enum_accepts_integer_boolean() {
   // DisplayMenuBar/DisplayBookmarksToolbar shape: a boolean or an enumerated
-  // string. GPO (REG_DWORD) and macOS (NSNumber) deliver booleans as 0/1.
+  // string. Numeric 0/1 values are accepted for the boolean alternative.
   const schema = {
     anyOf: [{ type: "boolean" }, { type: "string", enum: ["always", "never"] }],
   };
@@ -126,7 +126,7 @@ add_task(function test_json_string_parsing() {
   };
 
   Assert.deepEqual(assertValid({ foo: "bar" }, schema), { foo: "bar" });
-  // A JSON string (as GPO/macOS deliver ExtensionSettings) is parsed.
+  // An encoded JSON policy object is parsed.
   Assert.deepEqual(assertValid('{"foo":"bar"}', schema), { foo: "bar" });
   // Unparseable JSON reports the real cause, not a downstream type mismatch.
   const parseError = assertInvalid("not json", schema);

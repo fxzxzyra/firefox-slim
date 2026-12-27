@@ -2034,13 +2034,6 @@ export var Policies = {
                   throw new Error(`Non-integer value for ${preference}`);
                 }
 
-                // This is ugly, but necessary. On Windows GPO and macOS
-                // configs, booleans are converted to 0/1. In the previous
-                // Preferences implementation, the schema took care of
-                // automatically converting these values to booleans.
-                // Since we allow arbitrary prefs now, we have to do
-                // something different. See bug 1666836, 1668374, and 1872267.
-
                 // We only set something as int if it was explicit in policy,
                 // the same type as the default pref, or NOT 0/1. Otherwise
                 // we set it as bool.

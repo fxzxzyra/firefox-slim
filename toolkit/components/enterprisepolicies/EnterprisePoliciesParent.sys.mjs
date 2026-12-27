@@ -653,24 +653,8 @@ EnterprisePoliciesManager.prototype = {
   },
 
   get isEnterprise() {
-    let excludedDistributionIDs = [
-      "mozilla-mac-eol-esr115",
-      "mozilla-win-eol-esr115",
-    ];
-    let distroId = Services.prefs
-      .getDefaultBranch(null)
-      .getCharPref("distribution.id", "");
-
-    let policiesLength = Object.keys(this._parsedPolicies || {}).length;
-
-    let isEnterprise =
-      // As we migrate folks to ESR for other reasons (deprecating an OS),
-      // we need to add checks here for distribution IDs.
-      (AppConstants.IS_ESR && !excludedDistributionIDs.includes(distroId)) ||
-      // If there are policies then its enterprise.
-      policiesLength > 0;
-
-    return isEnterprise;
+    const policiesLength = Object.keys(this._parsedPolicies || {}).length;
+    return AppConstants.IS_ESR || policiesLength > 0;
   },
 };
 
