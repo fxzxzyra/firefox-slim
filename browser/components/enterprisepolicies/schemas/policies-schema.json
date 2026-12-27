@@ -972,7 +972,7 @@
         "firefox_enterprise": { "version_added": false }
       },
       "x-restart-required": true,
-      "description": "Remove the master password functionality.",
+      "description": "Prevent creating a primary password.",
       "examples": [true]
     },
 
@@ -2743,7 +2743,7 @@
         "notes": "The object form was added in Firefox 68 / Firefox ESR 68. Earlier versions accept only `true` / `false`."
       },
       "x-restart-required": true,
-      "description": "Clear specified data on shutdown, such as History, Cookies, Logins, Cache, Form History, Site Preferences and Offline Website Data.",
+      "description": "Clear configured browsing data on shutdown: cache, cookies, downloads, form data, history, active sessions, site settings and offline website data.",
       "examples": [
         true,
         {
