@@ -12,14 +12,8 @@ fuzzy(0-1,0-500) needs-focus == select.html select-ref.html
 != height-small-font.html height-small-font-notref.html
 
 # Autofill tests
-== autofill-blank.html autofill-preview-blank.html
 != autofill.html autofill-blank.html
-!= autofill-preview.html autofill-preview-blank.html
-== autofill.html autofill-preview.html
-== autofill-prefilled-value.html autofill-preview.html
-== autofill-preview-line-height.html autofill-line-height.html
 == autofill-author-background.html autofill.html
-== autofill-preview-field-sizing.html autofill-preview.html
 
 == pseudo-class-lock.html pseudo-class-lock-ref.html
 

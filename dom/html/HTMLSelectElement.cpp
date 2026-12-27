@@ -1573,7 +1573,7 @@ void HTMLSelectElement::OnSelectionChanged() {
   }
 
   if (State().HasState(ElementState::AUTOFILL)) {
-    RemoveStates(ElementState::AUTOFILL | ElementState::AUTOFILL_PREVIEW);
+    RemoveStates(ElementState::AUTOFILL);
   }
 
   UpdateSelectedOptions();
@@ -1593,12 +1593,6 @@ void HTMLSelectElement::SetUserInteracted(bool aInteracted) {
   UpdateValidityElementStates(true);
 }
 
-void HTMLSelectElement::SetPreviewValue(const nsAString& aValue) {
-  mPreviewValue = aValue;
-  nsContentUtils::RemoveNewlines(mPreviewValue);
-  SelectedContentTextMightHaveChanged();
-}
-
 static void OptionValueMightHaveChanged(nsIContent* aMutatingNode) {
 #ifdef ACCESSIBILITY
   if (nsAccessibilityService* acc = GetAccService()) {
@@ -1615,9 +1609,7 @@ void HTMLSelectElement::SelectedContentTextMightHaveChanged(
     return;
   }
   nsAutoString newText;
-  if (!mPreviewValue.IsEmpty()) {
-    newText.Assign(mPreviewValue);
-  } else if (auto* selectedOption = GetSelectedOption(aIgnored)) {
+  if (auto* selectedOption = GetSelectedOption(aIgnored)) {
     selectedOption->GetRenderedLabel(newText);
   }
   ButtonControlFrame::EnsureNonEmptyLabel(newText);

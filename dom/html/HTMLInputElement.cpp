@@ -7144,7 +7144,7 @@ void HTMLInputElement::OnValueChanged(ValueChangeKind aKind,
     }
     if (mLastValueChangeWasInteractive &&
         State().HasState(ElementState::AUTOFILL)) {
-      RemoveStates(ElementState::AUTOFILL | ElementState::AUTOFILL_PREVIEW);
+      RemoveStates(ElementState::AUTOFILL);
     }
   }
 

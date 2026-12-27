@@ -339,14 +339,6 @@ class HTMLSelectElement final : public nsGenericHTMLFormControlElementWithState,
     SetStates(ElementState::OPEN, aOpen);
   }
 
-  void GetPreviewValue(nsAString& aValue) { aValue = mPreviewValue; }
-  void SetPreviewValue(const nsAString& aValue);
-
-  void SetAutofillState(const nsAString& aState) {
-    SetFormAutofillState(aState);
-  }
-  void GetAutofillState(nsAString& aState) { GetFormAutofillState(aState); }
-
   HTMLButtonElement* GetFirstButton() const;
 
   void SetupShadowTree();
@@ -583,11 +575,6 @@ class HTMLSelectElement final : public nsGenericHTMLFormControlElementWithState,
    * The live list of selected options.
    */
   RefPtr<ContentList> mSelectedOptions;
-
-  /**
-   * The current displayed preview text.
-   */
-  nsString mPreviewValue;
 
   static constexpr int32_t kNothingSelected = -1;
 

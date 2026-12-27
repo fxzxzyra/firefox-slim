@@ -308,7 +308,6 @@ class TextControlState final : public SupportsWeakPtr {
   void ClearLastInteractiveValue() { mLastInteractiveValue.SetIsVoid(true); }
 
   Element* GetRootNode();
-  Element* GetPreviewNode();
 
   bool IsSingleLineTextControl() const {
     return mTextCtrlElement->IsSingleLineTextControl();

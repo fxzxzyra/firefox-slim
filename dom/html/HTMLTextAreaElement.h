@@ -84,12 +84,6 @@ class HTMLTextAreaElement final : public TextControlElement,
   nsISelectionController* GetSelectionController() override;
   nsFrameSelection* GetIndependentFrameSelection() const override;
   TextControlState* GetTextControlState() const override { return mState; }
-  void SetAutofillState(const nsAString& aState) override {
-    SetFormAutofillState(aState);
-  }
-  void GetAutofillState(nsAString& aState) override {
-    GetFormAutofillState(aState);
-  }
   void UpdatePlaceholderShownState();
   void OnValueChanged(ValueChangeKind, bool aNewValueEmpty,
                       const nsAString* aKnownNewValue) override;

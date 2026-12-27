@@ -44,60 +44,12 @@ static RefPtr<Element> MakeAnonElement(Document& aDoc,
   return element;
 }
 
-RefPtr<Element> MakePlaceholderOrPreview(Document& aDoc,
-                                         PseudoStyleType aPseudoType,
-                                         const nsAString& aValue) {
-  RefPtr el = MakeAnonElement(aDoc, aPseudoType);
+static RefPtr<Element> MakePlaceholder(Document& aDoc,
+                                       const nsAString& aValue) {
+  RefPtr el = MakeAnonElement(aDoc, PseudoStyleType::Placeholder);
   RefPtr text = aDoc.CreateTextNode(aValue);
   el->AppendChildTo(text, false, IgnoreErrors());
   return el;
-}
-
-void TextControlElement::GetPreviewValue(nsAString& aValue) {
-  Element* existing = FindShadowPseudo(PseudoStyleType::MozTextControlPreview);
-  if (!existing) {
-    return;
-  }
-  auto* text = Text::FromNodeOrNull(existing->GetFirstChild());
-  if (NS_WARN_IF(!text)) {
-    return;
-  }
-  text->GetData(aValue);
-}
-
-void TextControlElement::SetPreviewValue(const nsAString& aValue) {
-  RefPtr sr = GetShadowRoot();
-  if (!sr) {
-    return;
-  }
-  RefPtr existing = FindShadowPseudo(PseudoStyleType::MozTextControlPreview);
-  if (aValue.IsEmpty()) {
-    if (existing) {
-      existing->Remove();
-    }
-    return;
-  }
-  if (existing) {
-    RefPtr text = Text::FromNodeOrNull(existing->GetFirstChild());
-    if (NS_WARN_IF(!text)) {
-      return;
-    }
-    text->SetData(aValue, IgnoreErrors());
-    return;
-  }
-  // Preview goes after the root or placeholder.
-  RefPtr prevSibling = FindShadowPseudo(PseudoStyleType::Placeholder);
-  if (!prevSibling) {
-    prevSibling = FindShadowPseudo(PseudoStyleType::MozTextControlEditingRoot);
-  }
-  if (NS_WARN_IF(!prevSibling)) {
-    // This can happen if we get called on e.g. a datetimebox or so.
-    return;
-  }
-  RefPtr preview = MakePlaceholderOrPreview(
-      *OwnerDoc(), PseudoStyleType::MozTextControlPreview, aValue);
-  sr->InsertChildBefore(preview, prevSibling->GetNextSibling(),
-                        /* aNotify = */ true, IgnoreErrors());
 }
 
 static void ProcessPlaceholder(nsAString& aValue, bool aTextArea) {
@@ -143,8 +95,7 @@ void TextControlElement::UpdatePlaceholder(const nsAttrValue* aOldValue,
   nsAutoString value;
   aNewValue->ToString(value);
   ProcessPlaceholder(value, IsTextArea());
-  RefPtr ph = MakePlaceholderOrPreview(*OwnerDoc(),
-                                       PseudoStyleType::Placeholder, value);
+  RefPtr ph = MakePlaceholder(*OwnerDoc(), value);
   // Placeholder goes after editing root.
   RefPtr editingRoot =
       FindShadowPseudo(PseudoStyleType::MozTextControlEditingRoot);
@@ -239,8 +190,7 @@ void TextControlElement::SetupShadowTree(ShadowRoot& aShadow, bool aNotify) {
   nsAutoString value;
   if (GetAttr(nsGkAtoms::placeholder, value)) {
     ProcessPlaceholder(value, IsTextArea());
-    RefPtr ph =
-        MakePlaceholderOrPreview(doc, PseudoStyleType::Placeholder, value);
+    RefPtr ph = MakePlaceholder(doc, value);
     aShadow.AppendChildTo(ph, aNotify, IgnoreErrors());
   }
 
@@ -265,10 +215,6 @@ Element* TextControlElement::GetTextEditorRoot() const {
 
 Element* TextControlElement::GetTextEditorPlaceholder() const {
   return FindShadowPseudo(PseudoStyleType::Placeholder);
-}
-
-Element* TextControlElement::GetTextEditorPreview() const {
-  return FindShadowPseudo(PseudoStyleType::MozTextControlPreview);
 }
 
 Element* TextControlElement::GetTextEditorButton() const {

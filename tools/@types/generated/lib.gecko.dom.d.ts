@@ -19349,8 +19349,6 @@ interface HTMLInputElement extends HTMLElement, MozEditableElement, MozImageLoad
     alt: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_HTMLInputElement_autocomplete) --> */
     autocomplete: string;
-    /** <!-- binding_to(idl, attribute, WEBIDL_HTMLInputElement_autofillState) --> */
-    autofillState: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_HTMLInputElement_capture) --> */
     capture: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_HTMLInputElement_checked) --> */
@@ -19411,8 +19409,6 @@ interface HTMLInputElement extends HTMLElement, MozEditableElement, MozImageLoad
     pattern: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_HTMLInputElement_placeholder) --> */
     placeholder: string;
-    /** <!-- binding_to(idl, attribute, WEBIDL_HTMLInputElement_previewValue) --> */
-    previewValue: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_HTMLInputElement_readOnly) --> */
     readOnly: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_HTMLInputElement_required) --> */
@@ -20393,8 +20389,6 @@ declare var HTMLScriptElement: {
 interface HTMLSelectElement extends HTMLElement {
     /** <!-- binding_to(idl, attribute, WEBIDL_HTMLSelectElement_autocomplete) --> */
     autocomplete: string;
-    /** <!-- binding_to(idl, attribute, WEBIDL_HTMLSelectElement_autofillState) --> */
-    autofillState: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_HTMLSelectElement_disabled) --> */
     disabled: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_HTMLSelectElement_form) --> */
@@ -20413,8 +20407,6 @@ interface HTMLSelectElement extends HTMLElement {
     openInParentProcess: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_HTMLSelectElement_options) --> */
     readonly options: HTMLOptionsCollection;
-    /** <!-- binding_to(idl, attribute, WEBIDL_HTMLSelectElement_previewValue) --> */
-    previewValue: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_HTMLSelectElement_required) --> */
     required: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_HTMLSelectElement_selectedIndex) --> */
@@ -20828,8 +20820,6 @@ declare var HTMLTemplateElement: {
 interface HTMLTextAreaElement extends HTMLElement, MozEditableElement {
     /** <!-- binding_to(idl, attribute, WEBIDL_HTMLTextAreaElement_autocomplete) --> */
     autocomplete: string;
-    /** <!-- binding_to(idl, attribute, WEBIDL_HTMLTextAreaElement_autofillState) --> */
-    autofillState: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_HTMLTextAreaElement_cols) --> */
     cols: number;
     /** <!-- binding_to(idl, attribute, WEBIDL_HTMLTextAreaElement_controllers) --> */
@@ -20852,8 +20842,6 @@ interface HTMLTextAreaElement extends HTMLElement, MozEditableElement {
     name: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_HTMLTextAreaElement_placeholder) --> */
     placeholder: string;
-    /** <!-- binding_to(idl, attribute, WEBIDL_HTMLTextAreaElement_previewValue) --> */
-    previewValue: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_HTMLTextAreaElement_readOnly) --> */
     readOnly: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_HTMLTextAreaElement_required) --> */

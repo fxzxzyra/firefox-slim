@@ -18,11 +18,5 @@ fuzzy(0-1,0-1) == rtl.html rtl-dynamic-style.html
 != padding-text-overflow.html padding-text-overflow-notref.html
 
 # Autofill tests
-== autofill-blank.html autofill-preview-blank.html
 != autofill.html autofill-blank.html
-!= autofill-preview.html autofill-preview-blank.html
-== autofill.html autofill-preview.html
-== autofill-prefilled-value.html autofill-preview.html
-== autofill-preview-line-height.html autofill-line-height.html
 == autofill-author-background.html autofill.html
-== autofill-preview-field-sizing.html autofill-preview.html

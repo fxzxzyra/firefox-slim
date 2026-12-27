@@ -2,8 +2,8 @@
 <style>input { font-family: system-ui; font-size: 13px }</style>
 <input type=text style="background-color: red; background-image: linear-gradient(red, blue);">
 <script>
-  let input = SpecialPowers.wrap(document.querySelector("input"));
+  let input = document.querySelector("input");
   input.getBoundingClientRect();
-  input.previewValue = "Autofill";
-  input.autofillState = "preview";
+  input.value = "Autofill";
+  SpecialPowers.wrap(window).InspectorUtils.addPseudoClassLock(input, ":autofill", true);
 </script>

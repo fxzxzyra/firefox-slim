@@ -235,12 +235,6 @@ class HTMLInputElement final : public TextControlElement,
   TextControlState* GetTextControlState() const override {
     return GetEditorState();
   }
-  void SetAutofillState(const nsAString& aState) override {
-    SetFormAutofillState(aState);
-  }
-  void GetAutofillState(nsAString& aState) override {
-    GetFormAutofillState(aState);
-  }
   void OnValueChanged(ValueChangeKind, bool aNewValueEmpty,
                       const nsAString* aKnownNewValue) override;
   void GetValueFromSetRangeText(nsAString& aValue) override;

@@ -1380,10 +1380,6 @@ Element* TextControlState::GetRootNode() {
   return mTextCtrlElement ? mTextCtrlElement->GetTextEditorRoot() : nullptr;
 }
 
-Element* TextControlState::GetPreviewNode() {
-  return mTextCtrlElement ? mTextCtrlElement->GetTextEditorPreview() : nullptr;
-}
-
 void TextControlState::Clear() {
   MOZ_ASSERT(mHandlingState);
   MOZ_ASSERT(mHandlingState->Is(TextControlAction::Destructor) ||

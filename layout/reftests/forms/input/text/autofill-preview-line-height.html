@@ -1,9 +1,0 @@
-<!doctype html>
-<style>input { height: 4em; font-family: system-ui; font-size: 13px; }</style>
-<input value="Autofill">
-<script>
-  let input = SpecialPowers.wrap(document.querySelector("input"));
-  input.getBoundingClientRect();
-  input.previewValue = "Autofill";
-  input.autofillState = "preview";
-</script>

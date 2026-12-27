@@ -2,7 +2,7 @@
 <style>input { font-family: system-ui; font-size: 13px }</style>
 <input type=text>
 <script>
-  let input = SpecialPowers.wrap(document.querySelector("input"));
+  let input = document.querySelector("input");
   input.getBoundingClientRect();
-  input.autofillState = "autofill";
+  SpecialPowers.wrap(window).InspectorUtils.addPseudoClassLock(input, ":autofill", true);
 </script>

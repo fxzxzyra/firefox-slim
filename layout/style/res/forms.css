@@ -133,8 +133,7 @@ button,
 }
 
 ::placeholder,
-::-moz-text-control-editing-root,
-::-moz-text-control-preview {
+::-moz-text-control-editing-root {
   display: inline-block;
   text-decoration: inherit;
   ime-mode: inherit;
@@ -145,14 +144,9 @@ button,
   baseline-source: first;
 }
 
-:-moz-autofill-preview::-moz-text-control-editing-root {
-  visibility: hidden;
-}
-
-::placeholder,
-::-moz-text-control-preview {
+::placeholder {
   /*
-   * The placeholder or preview should be ignored by pointer / selection / etc.
+   * The placeholder should be ignored by pointer / selection / etc.
    * Otherwise, we might have some unexpected behavior like the resize handle
    * not being selectable.
    */
@@ -163,13 +157,8 @@ button,
   margin-inline-start: -100%;
 }
 
-input::placeholder,
-input::-moz-text-control-preview {
+input::placeholder {
   overflow-inline: clip;
-}
-
-::-moz-text-control-preview {
-  font-family: system-ui;
 }
 
 ::placeholder {
@@ -177,14 +166,12 @@ input::-moz-text-control-preview {
   color: color-mix(in srgb, currentColor 54%, transparent);
 }
 
-:placeholder-shown:not(:-moz-autofill-preview)::placeholder,
-:-moz-autofill-preview::-moz-text-control-preview {
+:placeholder-shown::placeholder {
   display: inline-block;
 }
 
 input::placeholder,
-input::-moz-text-control-editing-root,
-input::-moz-text-control-preview {
+input::-moz-text-control-editing-root {
   word-wrap: normal;
   white-space: pre;
   hyphens: none;
@@ -194,8 +181,7 @@ input[type="password"] {
   -moz-default-appearance: password-input;
 }
 
-input[type="password"]::-moz-text-control-editing-root,
-input[type="password"]::-moz-text-control-preview {
+input[type="password"]::-moz-text-control-editing-root {
   /*
    * In password fields, any character should be put same direction.  Otherwise,
    * caret position at typing tells everybody whether the character is an RTL

@@ -152,26 +152,6 @@ class TextControlElement : public nsGenericHTMLFormControlElementWithState {
 
   virtual TextControlState* GetTextControlState() const = 0;
 
-  /**
-   * Update preview value for the text control.
-   */
-  void SetPreviewValue(const nsAString& aValue);
-
-  /**
-   * Get the current preview value for text control.
-   */
-  void GetPreviewValue(nsAString& aValue);
-
-  /**
-   * Enable preview or autofilled state for the text control.
-   */
-  virtual void SetAutofillState(const nsAString& aState) = 0;
-
-  /**
-   * Get the current preview or autofilled state for the text control.
-   */
-  virtual void GetAutofillState(nsAString& aState) = 0;
-
   enum class ValueChangeKind {
     Internal,
     Script,
@@ -220,9 +200,6 @@ class TextControlElement : public nsGenericHTMLFormControlElementWithState {
   // Returns the ::placeholder pseudo-element if it exists.
   // It always has one text node child.
   Element* GetTextEditorPlaceholder() const;
-  // Returns the ::-moz-text-control-preview pseudo-element if it exists.
-  // It always has one non-empty text node child if it does.
-  Element* GetTextEditorPreview() const;
   // Returns the auxiliary button pseudo-element like ::-moz-reveal /
   // ::-moz-search-clear-button / ::-moz-number-spin-box.
   Element* GetTextEditorButton() const;
