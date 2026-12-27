@@ -7,9 +7,6 @@
 // This is loaded into all XUL windows. Wrap in a block to prevent
 // leaking to window scope.
 {
-  const { AppConstants } = ChromeUtils.importESModule(
-    "resource://gre/modules/AppConstants.sys.mjs"
-  );
   const { XPCOMUtils } = ChromeUtils.importESModule(
     "resource://gre/modules/XPCOMUtils.sys.mjs"
   );
@@ -468,14 +465,10 @@
         return true;
       }
 
-      const isMac = AppConstants.platform == "macosx";
       var cancel = false;
 
-      // Catch any keys that could potentially move the caret. Ctrl can be
-      // used in combination with these keys on Windows and Linux; and Alt
-      // can be used on OS X, so make sure the unused one isn't used.
-      let metaKey = isMac ? aEvent.ctrlKey : aEvent.altKey;
-      if (!metaKey) {
+      // Ctrl can modify caret navigation; Alt combinations are shortcuts.
+      if (!aEvent.altKey) {
         switch (aEvent.keyCode) {
           case KeyEvent.DOM_VK_LEFT:
           case KeyEvent.DOM_VK_RIGHT:
@@ -506,18 +499,6 @@
         }
       }
 
-      // Handle readline/emacs-style navigation bindings on Mac.
-      if (
-        isMac &&
-        this.popup.popupOpen &&
-        aEvent.ctrlKey &&
-        (aEvent.key === "n" || aEvent.key === "p")
-      ) {
-        const effectiveKey =
-          aEvent.key === "p" ? KeyEvent.DOM_VK_UP : KeyEvent.DOM_VK_DOWN;
-        cancel = this.mController.handleKeyNavigation(effectiveKey);
-      }
-
       // Handle keys we know aren't part of a shortcut, even with Alt or
       // Ctrl.
       switch (aEvent.keyCode) {
@@ -525,27 +506,13 @@
           cancel = this.mController.handleEscape();
           break;
         case KeyEvent.DOM_VK_RETURN:
-          if (isMac) {
-            // Prevent the default action, since it will beep on Mac
-            if (aEvent.metaKey) {
-              aEvent.preventDefault();
-            }
-          }
           if (this.popup.selectedIndex >= 0) {
             this.popupSelectedIndex = this.popup.selectedIndex;
           }
           cancel = this.handleEnter(aEvent);
           break;
         case KeyEvent.DOM_VK_DELETE:
-          if (isMac && !aEvent.shiftKey) {
-            break;
-          }
           cancel = this.handleDelete();
-          break;
-        case KeyEvent.DOM_VK_BACK_SPACE:
-          if (isMac && aEvent.shiftKey) {
-            cancel = this.handleDelete();
-          }
           break;
         case KeyEvent.DOM_VK_DOWN:
         case KeyEvent.DOM_VK_UP:
@@ -554,9 +521,7 @@
           }
           break;
         case KeyEvent.DOM_VK_F4:
-          if (!isMac) {
-            this.toggleHistoryPopup();
-          }
+          this.toggleHistoryPopup();
           break;
       }
 

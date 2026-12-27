@@ -2,43 +2,21 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = {};
-
-let prefsChanged = false;
-
-const onPrefsChanged = () => (prefsChanged = true);
 
 XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
   "DOM_FORMS_SELECTSEARCH",
   "dom.forms.selectSearch",
-  false,
-  onPrefsChanged
+  false
 );
 
 XPCOMUtils.defineLazyPreferenceGetter(
   lazy,
   "CUSTOM_STYLING_ENABLED",
   "dom.forms.select.customstyling",
-  false,
-  onPrefsChanged
-);
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "MAC_NATIVE_SELECT_ENABLED",
-  "widget.macos.allow-native-select",
-  false,
-  onPrefsChanged
-);
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "MAC_NATIVE_ANCHORED_MENUS_ENABLED",
-  "widget.macos.native-anchored-menus",
   false
 );
 
@@ -125,17 +103,6 @@ export var SelectParentHelper = {
     menupopup.setAttribute("style", "");
     menupopup.style.colorScheme = isDarkBackground ? "dark" : "light";
     menupopup.style.direction = selectStyle.direction;
-
-    // Apply the font size of the <select> to the <menupopup> for use with
-    // native menus, which do not have access to the <select>.
-    if (
-      AppConstants.platform == "macosx" &&
-      lazy.MAC_NATIVE_ANCHORED_MENUS_ENABLED &&
-      !this.disableMacNativeMenu()
-    ) {
-      menupopup.style.fontSize =
-        zoom * parseFloat(selectStyle["font-size"], 10) + "px";
-    }
 
     stylesheet = doc.createElementNS("http://www.w3.org/1999/xhtml", "style");
     stylesheet.setAttribute("id", "ContentSelectDropdownStylesheet");
@@ -346,7 +313,7 @@ export var SelectParentHelper = {
       menupopup.setConstraintRect(new win.DOMRect(0, 0, 0, 0));
     }
     menupopup.openPopupAtScreenRect(
-      AppConstants.platform == "macosx" ? "selection" : "after_start",
+      "after_start",
       rect.left,
       rect.top,
       rect.width,
@@ -669,15 +636,6 @@ export var SelectParentHelper = {
     return nthChildIndex;
   },
 
-  disableMacNativeMenu() {
-    return (
-      AppConstants.platform == "macosx" &&
-      (lazy.CUSTOM_STYLING_ENABLED ||
-        lazy.DOM_FORMS_SELECTSEARCH ||
-        !lazy.MAC_NATIVE_SELECT_ENABLED)
-    );
-  },
-
   onSearchKeydown(event, menulist) {
     if (event.defaultPrevented) {
       return;
@@ -786,10 +744,7 @@ export var SelectParentHelper = {
 
   onSearchBlur(event) {
     let menupopup = event.target.closest("menupopup");
-    menupopup.setAttribute(
-      "ignorekeys",
-      AppConstants.platform == "win" ? "shortcuts" : "false"
-    );
+    menupopup.setAttribute("ignorekeys", "false");
   },
 };
 
@@ -819,12 +774,6 @@ export class SelectParent extends JSWindowActorParent {
     popup.setAttribute("position", "after_start");
     popup.setAttribute("tabspecific", "true");
     popup.setAttribute("level", "parent");
-    if (AppConstants.platform == "win") {
-      popup.setAttribute("consumeoutsideclicks", "false");
-      popup.setAttribute("ignorekeys", "shortcuts");
-    } else if (SelectParentHelper.disableMacNativeMenu()) {
-      popup.toggleAttribute("nonnative", true);
-    }
 
     let container =
       document.getElementById("mainPopupSet") ||
@@ -841,16 +790,6 @@ export class SelectParent extends JSWindowActorParent {
     switch (message.name) {
       case "Forms:ShowDropDown": {
         let menulist = this._menulist || this._createMenulist();
-
-        if (prefsChanged) {
-          if (AppConstants.platform == "macosx") {
-            menulist.menupopup.toggleAttribute(
-              "nonnative",
-              SelectParentHelper.disableMacNativeMenu()
-            );
-          }
-          prefsChanged = false;
-        }
 
         let data = message.data;
 

@@ -72,11 +72,6 @@ skip-if = [
 
 ["test_autocomplete_emphasis.xhtml"]
 
-["test_autocomplete_mac_caret.xhtml"]
-run-if = [
-  "os == 'mac'",
-]
-
 ["test_autocomplete_placehold_last_complete.xhtml"]
 
 ["test_autocomplete_with_composition_on_input.html"]

@@ -6,10 +6,6 @@
 // are lots of errors that may show up in an editor due to our TypeScript
 // configuration. Skip this for now, until these are resolved.
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 const { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
 );
@@ -1346,16 +1342,8 @@ export class MozBrowser extends MozElements.MozElementMixin(XULFrameElement) {
     // we need these attributes so themers don't need to create per-platform packages
     if (screen.colorDepth > 8) {
       // need high color for transparency
-      // Exclude second-rate platforms
-      this._autoScrollPopup.setAttribute(
-        "transparent",
-        !/BeOS|OS\/2/.test(navigator.appVersion)
-      );
-      // Enable translucency on Windows and Mac
-      this._autoScrollPopup.setAttribute(
-        "translucent",
-        AppConstants.platform == "win" || AppConstants.platform == "macosx"
-      );
+      this._autoScrollPopup.setAttribute("transparent", true);
+      this._autoScrollPopup.setAttribute("translucent", false);
     }
 
     this._autoScrollPopup.setAttribute("scrolldir", scrolldir);
