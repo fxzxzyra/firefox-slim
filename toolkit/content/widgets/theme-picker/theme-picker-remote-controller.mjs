@@ -70,7 +70,6 @@ export class ThemePickerRemoteController {
     this.installSource = this.host.getAttribute("installsource") || "unknown";
     this.dispatchActorEvent("ThemePickerGetInitialState", {
       installSource: this.installSource,
-      showInCompactLayout: this.host.layout === "compact",
     });
   }
 

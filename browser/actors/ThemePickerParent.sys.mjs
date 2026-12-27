@@ -61,9 +61,9 @@ export class ThemePickerParent extends JSWindowActorParent {
     return null;
   }
 
-  async getInitialState({ installSource, showInCompactLayout }) {
+  async getInitialState({ installSource }) {
     const themesManager = await this.getThemesManager(installSource);
-    const themes = themesManager.getThemesInfo({ showInCompactLayout });
+    const themes = await themesManager.getThemesInfo();
     const { activeThemeId } = this.getActiveThemeId();
     const { nativeTheme } = this.getNativeTheme();
     const appearance = this.getAppearanceFromPref();

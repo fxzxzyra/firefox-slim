@@ -585,37 +585,6 @@ themes-mode-device =
 themes-mode =
   .aria-label = Appearance
 
-# Heading for the in-product themes picker section in about:addons
-aboutaddons-themes-picker-heading =
-    .heading = { -brand-product-name } themes
-
-# Heading for the section of the themes picker listing the classic themes
-# (a selection of official Firefox themes from previous Firefox releases,
-# for users who prefer a gradient-free look).
-aboutaddons-classic-themes-heading =
-    .heading = Classic themes
-
-# Show more / show less button at the bottom of the themes picker
-aboutaddons-themes-picker-see-more = Show more
-aboutaddons-themes-picker-see-less = Show less
-
-## Enable/disable/install buttons on each theme card inside the theme picker.
-
-aboutaddons-themes-picker-enable-button =
-    .label = Enable
-
-aboutaddons-themes-picker-disable-button =
-    .label = Disable
-
-aboutaddons-themes-picker-install-button =
-    .label = Install
-
-# Shown when a Nova theme fails to be downloaded, installed, enabled, or
-# disabled (e.g. no network access to reach the AMO-hosted theme, or a
-# local install/disk failure).
-aboutaddons-themes-picker-error-message =
-    .message = Couldn’t update your theme. Check your connection and try again.
-
 # Checkbox shown inside the enabled default theme's addon-card, on Linux
 # only, to opt-in/opt-out matching the GTK/system theme colors instead of
 # the built-in default theme colors.

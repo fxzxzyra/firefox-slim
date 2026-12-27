@@ -6,7 +6,7 @@
 
 window.MozXULElement?.insertFTLIfNeeded("toolkit/global/theme-picker.ftl");
 
-import { html, styleMap } from "../vendor/lit.all.mjs";
+import { html, styleMap } from "chrome://global/content/vendor/lit.all.mjs";
 import { MozLitElement } from "../lit-utils.mjs";
 import { ThemePickerStorybookController } from "chrome://global/content/elements/theme-picker-storybook-controller.mjs";
 import { ThemePickerRemoteController } from "chrome://global/content/elements/theme-picker-remote-controller.mjs";
@@ -14,21 +14,6 @@ import { ThemePickerRemoteController } from "chrome://global/content/elements/th
 /**
  * @import { ThemePickerDirectController } from "chrome://global/content/elements/theme-picker-direct-controller.mjs"
  */
-
-const THEME_L10N_IDS = {
-  "default-theme@mozilla.org": "theme-picker-default",
-  "nova-sun@mozilla.org": "theme-picker-sun",
-  "nova-spark@mozilla.org": "theme-picker-spark",
-  "nova-flame@mozilla.org": "theme-picker-flame",
-  "nova-flare@mozilla.org": "theme-picker-flare",
-  "nova-lavender@mozilla.org": "theme-picker-lavender",
-  "nova-dusk@mozilla.org": "theme-picker-dusk",
-  "nova-lagoon@mozilla.org": "theme-picker-lagoon",
-  "nova-pine@mozilla.org": "theme-picker-pine",
-  "nova-tide@mozilla.org": "theme-picker-tide",
-  "nova-ash@mozilla.org": "theme-picker-ash",
-  "nova-smoke@mozilla.org": "theme-picker-smoke",
-};
 
 /** @type {typeof ThemePickerDirectController | null} */
 let ThemePickerDirectControllerClass = null;
@@ -57,6 +42,7 @@ const DEFAULT_THEME_ID = "default-theme@mozilla.org";
 /**
  * @typedef {object} ThemePickerTheme
  * @property {string} id
+ * @property {string} name
  * @property {{ light: { type: string, value: string }, dark: { type: string, value: string } } | null} themePickerColors
  */
 
@@ -187,6 +173,15 @@ export class ThemePicker extends MozLitElement {
    * @param {ThemePickerTheme} theme
    */
   themeStyle(theme) {
+    if (!theme.themePickerColors) {
+      return styleMap({
+        backgroundColor: "Canvas",
+        backgroundImage:
+          'url("chrome://global/skin/icons/color-picker-20.svg")',
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
+      });
+    }
     let effectiveAppearance =
       this.appearance === "device" ? this.deviceAppearance : this.appearance;
     let colors =
@@ -257,13 +252,11 @@ export class ThemePicker extends MozLitElement {
         @change=${this.themeChange}
       >
         ${this.themes.map(theme => {
-          const baseL10nId = THEME_L10N_IDS[theme.id];
           return html`<moz-visual-picker-item
             value=${theme.id}
             labelposition="outside"
-            data-l10n-id=${this.showLabels
-              ? baseL10nId
-              : `${baseL10nId}-aria-label`}
+            .label=${this.showLabels ? theme.name : ""}
+            .ariaLabel=${theme.name}
             ><span class="theme-preview" style=${this.themeStyle(theme)}></span
           ></moz-visual-picker-item>`;
         })}

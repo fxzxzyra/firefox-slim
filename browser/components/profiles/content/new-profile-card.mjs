@@ -7,7 +7,6 @@ import { EditProfileCard } from "chrome://browser/content/profiles/edit-profile-
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://global/content/elements/moz-support-link.mjs";
 
-const DEFAULT_THEME_ID = "default-theme@mozilla.org";
 const TEN_MINUTES_IN_MS = 10 * 60 * 1000;
 
 /**
@@ -41,10 +40,7 @@ export class NewProfileCard extends EditProfileCard {
     this.themes = themes;
     this.novaEnabled = novaEnabled;
 
-    await Promise.all([
-      this.setInitialInput(),
-      this.setRandomTheme(isInAutomation),
-    ]);
+    await this.setInitialInput();
   }
 
   /**
@@ -62,33 +58,6 @@ export class NewProfileCard extends EditProfileCard {
       window.removeEventListener("beforeunload", this);
       window.location.replace("about:editprofile");
     }
-  }
-
-  async setRandomTheme(isInAutomation) {
-    if (this.profile.themeId !== DEFAULT_THEME_ID) {
-      return;
-    }
-
-    let possibleThemes = this.themes;
-    if (isInAutomation && !this.novaEnabled) {
-      possibleThemes = possibleThemes.filter(t => t.useInAutomation);
-    }
-    let newTheme =
-      possibleThemes[Math.floor(Math.random() * possibleThemes.length)];
-
-    if (this.novaEnabled) {
-      await this.updateComplete;
-      this.themesPicker.dispatchEvent(
-        new CustomEvent("themechange", {
-          bubbles: true,
-          composed: true,
-          detail: { property: "theme", value: newTheme.id },
-        })
-      );
-      return;
-    }
-
-    await super.updateTheme(newTheme.id);
   }
 
   async setInitialInput() {

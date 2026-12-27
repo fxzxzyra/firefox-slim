@@ -9,6 +9,7 @@ const { AppConstants } = ChromeUtils.importESModule(
   "resource://gre/modules/AppConstants.sys.mjs"
 );
 const lazy = XPCOMUtils.declareLazy({
+  AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
   // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
   getThemesList: "moz-src:///browser/themes/ThemesList.sys.mjs",
 });
@@ -66,23 +67,38 @@ export class ThemePickerDirectController {
   }
 
   hostConnected() {
-    this.themesManagerPromise ??= lazy
+    this.themesManagerPromise = lazy
       .getThemesList({
         installSource: this.host.getAttribute("installsource") || "unknown",
       })
-      .then(tm => {
+      .then(async tm => {
         this.themesManager = tm;
-        this.host.themes = tm.getThemesInfo({
-          showInCompactLayout: this.host.layout === "compact",
-        });
+        this.host.themes = await tm.getThemesInfo();
         this.updateHost();
       });
+    lazy.AddonManager.addAddonListener(this);
     Services.obs.addObserver(this.updateHost, "look-and-feel-changed");
     this.updateHost();
   }
 
   hostDisconnected() {
+    lazy.AddonManager.removeAddonListener(this);
     Services.obs.removeObserver(this.updateHost, "look-and-feel-changed");
+  }
+
+  async refreshThemes(addon) {
+    if (addon.type === "theme") {
+      await this.themesManagerPromise;
+      this.host.themes = await this.themesManager.getThemesInfo();
+    }
+  }
+
+  onInstalled(addon) {
+    this.refreshThemes(addon);
+  }
+
+  onUninstalled(addon) {
+    this.refreshThemes(addon);
   }
 
   /**

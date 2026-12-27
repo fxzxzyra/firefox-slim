@@ -267,9 +267,31 @@ add_task(async function test_new_profile_theme() {
   );
   await defaultTheme.enable();
 
-  // Set the profile to the built-in light theme to avoid theme randomization
-  // by the new profile card and make the built-in dark theme card available
-  // to be clicked.
+  await BrowserTestUtils.withNewTab(
+    { gBrowser, url: "about:newprofile" },
+    async browser => {
+      await SpecialPowers.spawn(browser, [], async () => {
+        const card =
+          content.document.querySelector("new-profile-card").wrappedJSObject;
+        await ContentTaskUtils.waitForCondition(
+          () => card.initialized,
+          "Waiting for profile initialization"
+        );
+        Assert.equal(
+          card.profile.themeId,
+          "default-theme@mozilla.org",
+          "Creating a profile preserves its default theme"
+        );
+        card.nameInput.value = "test";
+      });
+      ok(
+        defaultTheme.isActive,
+        "The default theme was not replaced automatically"
+      );
+    }
+  );
+
+  // Start with the light theme to test switching back to the default theme.
   let lightTheme = await lazy.AddonManager.getAddonByID(
     "firefox-compact-light@mozilla.org"
   );

@@ -13,8 +13,6 @@ toolkit.jar:
   content/mozapps/extensions/abuse-reports.mjs                  (content/abuse-reports.mjs)
   content/mozapps/extensions/components                         (content/components/*.css)
   content/mozapps/extensions/components/aboutaddons-themes-mode.mjs (content/components/aboutaddons-themes-mode.mjs)
-  content/mozapps/extensions/components/aboutaddons-themes-picker.mjs (content/components/aboutaddons-themes-picker.mjs)
-  content/mozapps/extensions/components/aboutaddons-themes-pickers.mjs (content/components/aboutaddons-themes-pickers.mjs)
   content/mozapps/extensions/components/addon-card.mjs (content/components/addon-card.mjs)
   content/mozapps/extensions/components/addon-details.mjs (content/components/addon-details.mjs)
   content/mozapps/extensions/components/addon-list.mjs (content/components/addon-list.mjs)

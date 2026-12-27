@@ -311,14 +311,14 @@
         setThemePrefs({
           systemUsesDark: 1,
           nativeTheme: true,
-          activeThemeId: "nova-sun@mozilla.org",
+          activeThemeId: "sample-theme@example.com",
         });
         let darkPicker = await renderThemePicker();
         is(darkPicker.appearance, "dark", "systemUsesDark=1 maps to dark.");
         ok(darkPicker.nativeTheme, "Native theme pref is reflected.");
         is(
           darkPicker.activeThemeId,
-          "nova-sun@mozilla.org",
+          "sample-theme@example.com",
           "The active theme id pref is reflected."
         );
 
@@ -443,7 +443,7 @@
           controller.hostConnected();
           controller.onThemechange({
             property: "theme",
-            value: "nova-sun@mozilla.org",
+            value: "sample-theme@example.com",
           });
           controller.onThemechange({ property: "appearance", value: "dark" });
           controller.onThemechange({ property: "nativeTheme", value: true });
@@ -451,7 +451,7 @@
           SimpleTest.isDeeply(
             details.get("ThemePickerUpdateTheme"),
             {
-              themeId: "nova-sun@mozilla.org",
+              themeId: "sample-theme@example.com",
               installsource: "test-source",
               layout: "compact",
             },
@@ -637,15 +637,15 @@
       });
 
       // Selecting a theme delegates to the themes manager and reflects the
-      // resulting active theme. The manager's install/enable behavior (which
-      // talks to AddonManager) is covered by FirefoxThemesList tests, so it is
+      // resulting active theme. The manager's installed-theme switching behavior (which
+      // talks to AddonManager) is covered by ThemesList tests, so it is
       // stubbed here to keep the test focused on the controller.
       add_task(async function testDirectThemeChange() {
         useController(ThemePickerDirectController);
         setThemePrefs({
           systemUsesDark: null,
           nativeTheme: false,
-          activeThemeId: DEFAULT_THEME_ID,
+          activeThemeId: "sample-theme@example.com",
         });
         let picker = await renderThemePicker();
 
@@ -663,13 +663,13 @@
         let themeItems = picker.shadowRoot.querySelectorAll(
           "moz-visual-picker-item"
         );
-        let novaSunItem = [...themeItems].find(
-          item => item.value === "nova-sun@mozilla.org"
+        let defaultThemeItem = [...themeItems].find(
+          item => item.value === DEFAULT_THEME_ID
         );
 
-        synthesizeMouseAtCenter(novaSunItem, {});
+        synthesizeMouseAtCenter(defaultThemeItem, {});
         await waitForCondition(
-          () => picker.activeThemeId == "nova-sun@mozilla.org",
+          () => picker.activeThemeId == DEFAULT_THEME_ID,
           "The active theme is updated after selecting a theme."
         );
 
@@ -677,7 +677,7 @@
           requested,
           [
             {
-              themeId: "nova-sun@mozilla.org",
+              themeId: DEFAULT_THEME_ID,
               enabled: true,
               options: { layout: "full" },
             },
@@ -805,15 +805,15 @@
         ok(picker.showLabels, "showLabels defaults to true.");
         let item = picker.shadowRoot.querySelector("moz-visual-picker-item");
         ok(
-          !item.getAttribute("data-l10n-id").endsWith("-aria-label"),
-          "Uses base l10n ID when showLabels is true."
+          !!item.label && item.ariaLabel === item.label,
+          "The installed theme name labels the visible and accessible item."
         );
 
         picker.showLabels = false;
         await picker.updateComplete;
         ok(
-          item.getAttribute("data-l10n-id").endsWith("-aria-label"),
-          "Uses aria-label l10n ID when showLabels is false."
+          !item.label && !!item.ariaLabel,
+          "The theme name remains accessible when the visible label is hidden."
         );
       });
 
@@ -823,17 +823,17 @@
           setThemePrefs({
             systemUsesDark: null,
             nativeTheme: false,
-            activeThemeId: "nova-sun@mozilla.org",
+            activeThemeId: DEFAULT_THEME_ID,
           });
           let picker = await renderThemePicker();
 
           is(picker.appearance, "device", "Appearance starts in device mode.");
 
           let themeItem = picker.shadowRoot.querySelector(
-            "moz-visual-picker-item[value='nova-sun@mozilla.org']"
+            "moz-visual-picker-item[value='default-theme@mozilla.org']"
           );
           let themePreview = themeItem.querySelector(".theme-preview");
-          let initialColor = getComputedStyle(themePreview).backgroundColor;
+          let initialColor = getComputedStyle(themePreview).backgroundImage;
 
           ok(initialColor, "Theme preview has an initial background color.");
 
@@ -841,11 +841,11 @@
 
           await waitForCondition(
             () =>
-              getComputedStyle(themePreview).backgroundColor !== initialColor,
+              getComputedStyle(themePreview).backgroundImage !== initialColor,
             "Theme swatch color changes after OS switches to dark mode."
           );
 
-          let darkColor = getComputedStyle(themePreview).backgroundColor;
+          let darkColor = getComputedStyle(themePreview).backgroundImage;
           isnot(
             darkColor,
             initialColor,
@@ -856,11 +856,11 @@
 
           await waitForCondition(
             () =>
-              getComputedStyle(themePreview).backgroundColor === initialColor,
+              getComputedStyle(themePreview).backgroundImage === initialColor,
             "Theme swatch color changes back after OS switches to light mode."
           );
 
-          let lightColor = getComputedStyle(themePreview).backgroundColor;
+          let lightColor = getComputedStyle(themePreview).backgroundImage;
           is(
             lightColor,
             initialColor,

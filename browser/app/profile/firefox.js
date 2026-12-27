@@ -64,11 +64,6 @@ pref("extensions.dataCollectionPermissions.enabled", true);
 // Dictionary download preference
 pref("browser.dictionaries.download.url", "https://addons.mozilla.org/%LOCALE%/firefox/language-tools/");
 
-// Whether the Nova Themes picker should be enabled in the about:addons page.
-// (needs also browser.nova.enabled for the Nova Themes picker to be shown
-// in the about:addons page).
-pref("browser.aboutaddons.novaThemesPickerEnabled", true);
-
 // The minimum delay in seconds for the timer to fire between the notification
 // of each consumer of the timer manager.
 // minimum=30 seconds, default=120 seconds, and maximum=300 seconds

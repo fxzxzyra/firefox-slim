@@ -292,8 +292,7 @@ addons_manager:
           "install-from-file" or "url" as method), one of: "amWebAPI",
           "drag-and-drop", "installTrigger", "install-from-file",
           "link", "management-webext-api", "sideload", "onboarding",
-          "rtamo", "synthetic-install", "url", "product-updates",
-          "FirefoxThemesList".
+          "rtamo", "synthetic-install", "url", "product-updates".
         type: string
       num_strings:
         description: |

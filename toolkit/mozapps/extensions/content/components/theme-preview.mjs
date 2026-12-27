@@ -11,22 +11,12 @@ import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 import {
   DEFAULT_THEME_PREVIEW_NOVA_URL,
   getScreenshotForAddon,
-  getThemesModeColorScheme,
 } from "../aboutaddons-utils.mjs";
-import { isNovaThemesPickerEnabled } from "./aboutaddons-themes-picker.mjs";
-
-const lazy = {};
-ChromeUtils.defineESModuleGetters(lazy, {
-  // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
-  getThemesList: "moz-src:///browser/themes/ThemesList.sys.mjs",
-});
 
 export class ThemePreview extends MozLitElement {
   static properties = {
     addon: { type: Object },
   };
-
-  #themesListManager = null;
 
   #colorSchemeMediaQuery = window.matchMedia("(-moz-system-dark-theme)");
   #onColorSchemeChange = () => this.requestUpdate();
@@ -37,7 +27,6 @@ export class ThemePreview extends MozLitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.#getExtraThemesListManager();
     this.#colorSchemeMediaQuery.addEventListener(
       "change",
       this.#onColorSchemeChange
@@ -57,17 +46,7 @@ export class ThemePreview extends MozLitElement {
       return nothing;
     }
 
-    // The official extra themes reuse the default theme Nova preview svg
-    // bundled into the omni jar, recolored through link-parameters.
-    const linkParameters =
-      this.#themesListManager?.getThemePreviewLinkParameters(this.addon.id);
-    const screenshot = linkParameters
-      ? {
-          url: DEFAULT_THEME_PREVIEW_NOVA_URL,
-          linkParameters,
-          colorScheme: getThemesModeColorScheme(),
-        }
-      : getScreenshotForAddon(this.addon);
+    const screenshot = getScreenshotForAddon(this.addon);
     if (!screenshot.url) {
       return nothing;
     }
@@ -86,32 +65,6 @@ export class ThemePreview extends MozLitElement {
         linkParameters: screenshot.linkParameters,
       })}
     />`;
-  }
-
-  #getExtraThemesListManager() {
-    if (!isNovaThemesPickerEnabled()) {
-      // Skip fetching custom theme preview SVGs via Desktop-only
-      // ThemesList.sys.mjs module when the Nova Themes Picker UI
-      // is disabled (the about:config pref gating the Nova Themes
-      // Picker UI, `browser.aboutaddons.novaThemesPickerEnabled`,
-      // is set to false at toolkit-level and enabled in Firefox
-      // Desktop builds where the ThemesList.sys.mjs module is
-      // actually available)
-      //
-      // NOTE: on builds where that is the case, the preview image
-      // for the Nova themes hosted on AMO falls back to the AMO
-      // API's png, which only covers light mode and won't switch
-      // with dark/light theme mode changes like the SVG bundled
-      // in the Firefox omni jar does.
-      return;
-    }
-
-    lazy
-      .getThemesList({ installSource: "about:addons" })
-      .then(themesListManager => {
-        this.#themesListManager = themesListManager;
-        this.requestUpdate();
-      });
   }
 }
 customElements.define("theme-preview", ThemePreview);

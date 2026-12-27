@@ -10,9 +10,7 @@
   --z-index-sticky-container: 5;
   --z-index-popup: 10;
 
-  /* Link-parameter used by the Nova theme preview svg to mirror itself,
-   * set on :root to ensure it is always defined, including inside the
-   * aboutaddons-themes-picker shadow DOM. */
+  /* Link-parameter used by the default theme preview SVG to mirror itself. */
   --theme-preview-rtl-flip: none;
   &:dir(rtl) {
     --theme-preview-rtl-flip: scaleX(-1);
@@ -172,19 +170,6 @@ aboutaddons-themes-mode {
     @media not -moz-pref("browser.nova.enabled") {
       display: none;
     }
-  }
-}
-
-aboutaddons-themes-pickers {
-  display: contents;
-}
-
-aboutaddons-themes-picker {
-  display: block;
-  margin-block-end: var(--space-large);
-
-  @media not -moz-pref("browser.nova.enabled") {
-    display: none;
   }
 }
 

@@ -1643,10 +1643,7 @@ defineAddonWrapperProperty("signedDate", function () {
     let addon = addonFor(this);
 
     let formattedValue;
-    // We want to make sure that all built-in themes that are localizable can
-    // be actually localized, particularly those for thunderbird and desktop, as
-    // well as curated AMO-hosted themes with bundled Fluent localization (e.g.
-    // Nova themes).
+    // Use bundled localization for built-in themes.
     if (
       (aProp === "name" || aProp === "description") &&
       addon.type === "theme" &&

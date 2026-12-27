@@ -12,15 +12,15 @@ const { AddonTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/AddonTestUtils.sys.mjs"
 );
 
-const NOVA_SUN_ID = "nova-sun@mozilla.org";
-const NOVA_SPARK_ID = "nova-spark@mozilla.org";
+const FIRST_THEME_ID = "first-theme@example.com";
+const SECOND_THEME_ID = "second-theme@example.com";
 const DEFAULT_THEME_ID = "default-theme@mozilla.org";
 
-const NOVA_THEMES = {
-  [NOVA_SUN_ID]: {
-    name: NOVA_SUN_ID,
+const TEST_THEMES = {
+  [FIRST_THEME_ID]: {
+    name: FIRST_THEME_ID,
     version: "1.0",
-    browser_specific_settings: { gecko: { id: NOVA_SUN_ID } },
+    browser_specific_settings: { gecko: { id: FIRST_THEME_ID } },
     theme: {
       colors: {
         frame: "#FDE8B5",
@@ -28,10 +28,10 @@ const NOVA_THEMES = {
       },
     },
   },
-  [NOVA_SPARK_ID]: {
-    name: NOVA_SPARK_ID,
+  [SECOND_THEME_ID]: {
+    name: SECOND_THEME_ID,
     version: "1.0",
-    browser_specific_settings: { gecko: { id: NOVA_SPARK_ID } },
+    browser_specific_settings: { gecko: { id: SECOND_THEME_ID } },
     theme: {
       colors: {
         frame: "#FFDBC5",
@@ -41,8 +41,8 @@ const NOVA_THEMES = {
   },
 };
 
-const installNovaTheme = async themeId => {
-  let manifest = NOVA_THEMES[themeId];
+const installTestTheme = async themeId => {
+  let manifest = TEST_THEMES[themeId];
   let xpi = await AddonTestUtils.createTempWebExtensionFile({ manifest });
 
   let install = await lazy.AddonManager.getInstallForFile(
@@ -101,8 +101,8 @@ add_task(async function test_edit_profile_theme() {
 
   await setup();
 
-  let uninstallSun = await installNovaTheme(NOVA_SUN_ID);
-  let uninstallSpark = await installNovaTheme(NOVA_SPARK_ID);
+  let uninstallFirstTheme = await installTestTheme(FIRST_THEME_ID);
+  let uninstallSecondTheme = await installTestTheme(SECOND_THEME_ID);
 
   await Services.fog.testFlushAllChildren();
   Services.fog.testResetFOG();
@@ -151,37 +151,37 @@ add_task(async function test_edit_profile_theme() {
 
         const EventUtils = ContentTaskUtils.getEventUtils(content);
 
-        let sunThemeItem = themePicker.shadowRoot.querySelector(
-          "moz-visual-picker-item[value='nova-sun@mozilla.org']"
+        let firstThemeItem = themePicker.shadowRoot.querySelector(
+          "moz-visual-picker-item[value='first-theme@example.com']"
         );
 
         Assert.ok(
-          !sunThemeItem.checked,
-          "Sun theme chip should not be selected initially"
+          !firstThemeItem.checked,
+          "First theme chip should not be selected initially"
         );
 
-        sunThemeItem.scrollIntoView();
-        EventUtils.synthesizeMouseAtCenter(sunThemeItem, {}, content);
+        firstThemeItem.scrollIntoView();
+        EventUtils.synthesizeMouseAtCenter(firstThemeItem, {}, content);
 
         await ContentTaskUtils.waitForCondition(
-          () => sunThemeItem.checked,
-          "Waiting for the sun theme chip to be selected"
+          () => firstThemeItem.checked,
+          "Waiting for the first theme chip to be selected"
         );
 
         Assert.ok(
-          sunThemeItem.checked,
-          "Sun theme chip should be selected after click"
+          firstThemeItem.checked,
+          "First theme chip should be selected after click"
         );
       });
 
       // Wait for profile to be updated with the new theme
       await profileUpdated;
 
-      let sunAddon = await lazy.AddonManager.getAddonByID(NOVA_SUN_ID);
-      Assert.ok(sunAddon, "Nova Sun theme should be installed");
-      Assert.ok(sunAddon.isActive, "Nova Sun theme should be active");
+      let firstAddon = await lazy.AddonManager.getAddonByID(FIRST_THEME_ID);
+      Assert.ok(firstAddon, "First test theme should be installed");
+      Assert.ok(firstAddon.isActive, "First test theme should be active");
 
-      await assertThemePickerThemeChange(NOVA_SUN_ID);
+      await assertThemePickerThemeChange(FIRST_THEME_ID);
       Services.fog.testResetFOG();
 
       profileUpdated = TestUtils.topicObserved("sps-profiles-updated");
@@ -201,8 +201,8 @@ add_task(async function test_edit_profile_theme() {
 
         Assert.equal(
           selectedTheme.value,
-          "nova-sun@mozilla.org",
-          "Sun theme should be selected"
+          "first-theme@example.com",
+          "First theme should be selected"
         );
 
         // Send arrow key right and space to select theme
@@ -217,24 +217,24 @@ add_task(async function test_edit_profile_theme() {
         Assert.ok(nextTheme.checked, "Next theme should be checked");
         Assert.equal(
           nextTheme.value,
-          "nova-spark@mozilla.org",
-          "Spark theme should be selected after arrow key"
+          "second-theme@example.com",
+          "Second theme should be selected after arrow key"
         );
       });
 
       // Wait for profile to be updated with the new theme
       await profileUpdated;
 
-      let sparkAddon = await lazy.AddonManager.getAddonByID(NOVA_SPARK_ID);
-      Assert.ok(sparkAddon, "Nova Spark theme should be installed");
-      Assert.ok(sparkAddon.isActive, "Nova Spark theme should be active");
+      let secondAddon = await lazy.AddonManager.getAddonByID(SECOND_THEME_ID);
+      Assert.ok(secondAddon, "Second test theme should be installed");
+      Assert.ok(secondAddon.isActive, "Second test theme should be active");
 
-      await assertThemePickerThemeChange(NOVA_SPARK_ID);
+      await assertThemePickerThemeChange(SECOND_THEME_ID);
     }
   );
 
-  await uninstallSpark();
-  await uninstallSun();
+  await uninstallSecondTheme();
+  await uninstallFirstTheme();
   await SpecialPowers.popPrefEnv();
 });
 
@@ -460,7 +460,7 @@ add_task(async function test_avatar_colors_update_with_theme() {
 
   await setup();
 
-  let uninstallTheme = await installNovaTheme(NOVA_SUN_ID);
+  let uninstallTheme = await installTestTheme(FIRST_THEME_ID);
 
   await BrowserTestUtils.withNewTab(
     {
@@ -485,11 +485,11 @@ add_task(async function test_avatar_colors_update_with_theme() {
 
         const EventUtils = ContentTaskUtils.getEventUtils(content);
         let themePicker = card.shadowRoot.querySelector("theme-picker");
-        let sunThemeItem = themePicker.shadowRoot.querySelector(
-          "moz-visual-picker-item[value='nova-sun@mozilla.org']"
+        let firstThemeItem = themePicker.shadowRoot.querySelector(
+          "moz-visual-picker-item[value='first-theme@example.com']"
         );
 
-        EventUtils.synthesizeMouseAtCenter(sunThemeItem, {}, content);
+        EventUtils.synthesizeMouseAtCenter(firstThemeItem, {}, content);
 
         await ContentTaskUtils.waitForCondition(
           () => card.headerAvatar.style.fill !== initialFill,
@@ -570,7 +570,7 @@ add_task(async function test_device_appearance_changes_theme_swatch_colors() {
 
   await setup();
 
-  let uninstallTheme = await installNovaTheme(NOVA_SUN_ID);
+  let uninstallTheme = await installTestTheme(FIRST_THEME_ID);
 
   await BrowserTestUtils.withNewTab(
     {
@@ -610,10 +610,10 @@ add_task(async function test_device_appearance_changes_theme_swatch_colors() {
 
         await lightThemeEnabled;
 
-        let sunThemeItem = themePicker.shadowRoot.querySelector(
-          "moz-visual-picker-item[value='nova-sun@mozilla.org']"
+        let firstThemeItem = themePicker.shadowRoot.querySelector(
+          "moz-visual-picker-item[value='first-theme@example.com']"
         );
-        let themePreview = sunThemeItem.querySelector(".theme-preview");
+        let themePreview = firstThemeItem.querySelector(".theme-preview");
         let initialColor =
           content.getComputedStyle(themePreview).backgroundColor;
 
@@ -677,7 +677,7 @@ add_task(async function test_theme_picker_responds_to_external_theme_change() {
 
   await setup();
 
-  let uninstallSun = await installNovaTheme(NOVA_SUN_ID);
+  let uninstallFirstTheme = await installTestTheme(FIRST_THEME_ID);
 
   const { SelectableProfileService } = ChromeUtils.importESModule(
     "resource:///modules/profiles/SelectableProfileService.sys.mjs"
@@ -717,8 +717,8 @@ add_task(async function test_theme_picker_responds_to_external_theme_change() {
         );
       });
 
-      let sunAddon = await lazy.AddonManager.getAddonByID(NOVA_SUN_ID);
-      await sunAddon.enable();
+      let firstAddon = await lazy.AddonManager.getAddonByID(FIRST_THEME_ID);
+      await firstAddon.enable();
 
       await SpecialPowers.spawn(browser, [], async () => {
         let editProfileCard =
@@ -727,20 +727,20 @@ add_task(async function test_theme_picker_responds_to_external_theme_change() {
           editProfileCard.shadowRoot.querySelector("theme-picker");
 
         await ContentTaskUtils.waitForCondition(
-          () => themePicker.activeThemeId === "nova-sun@mozilla.org",
-          "Waiting for theme picker to update to sun theme"
+          () => themePicker.activeThemeId === "first-theme@example.com",
+          "Waiting for theme picker to update to first theme"
         );
 
         Assert.equal(
           themePicker.activeThemeId,
-          "nova-sun@mozilla.org",
-          "Theme picker should update to sun theme"
+          "first-theme@example.com",
+          "Theme picker should update to first theme"
         );
 
-        let sunThemeItem = themePicker.shadowRoot.querySelector(
-          "moz-visual-picker-item[value='nova-sun@mozilla.org']"
+        let firstThemeItem = themePicker.shadowRoot.querySelector(
+          "moz-visual-picker-item[value='first-theme@example.com']"
         );
-        Assert.ok(sunThemeItem.checked, "Sun theme should be checked");
+        Assert.ok(firstThemeItem.checked, "First theme should be checked");
       });
 
       await TestUtils.waitForCondition(
@@ -773,7 +773,7 @@ add_task(async function test_theme_picker_responds_to_external_theme_change() {
   );
 
   let profileUpdated = TestUtils.topicObserved("sps-profiles-updated");
-  await uninstallSun();
+  await uninstallFirstTheme();
   await profileUpdated;
   await SpecialPowers.popPrefEnv();
 });

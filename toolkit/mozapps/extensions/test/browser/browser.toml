@@ -113,7 +113,7 @@ https_first_disabled = true
 
 ["browser_html_themes_mode.js"]
 
-["browser_html_themes_picker.js"]
+["browser_html_installed_themes.js"]
 
 ["browser_html_updates.js"]
 https_first_disabled = true
