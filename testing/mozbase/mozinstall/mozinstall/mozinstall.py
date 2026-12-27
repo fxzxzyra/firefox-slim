@@ -128,10 +128,7 @@ def install(src, dest, verify=True, dmg_tool=None, hfs_tool=None):
     trbk = None
     try:
         install_dir = None
-        if src.lower().endswith(".msix"):
-            # MSIX packages _are_ ZIP files, so we need to look for them first.
-            install_dir = _install_msix(src)
-        elif src.lower().endswith(".dmg"):
+        if src.lower().endswith(".dmg"):
             install_dir = _install_dmg(
                 src, dest, verify=verify, dmg_tool=dmg_tool, hfs_tool=hfs_tool
             )
@@ -175,7 +172,7 @@ def is_installer(src):
     Supported types:
     All: zip, tar.gz, tar.bz2, tar.xz
     Linux, Mac: dmg
-    Windows: exe, msix
+    Windows: exe
 
     On Windows pefile will be used to determine if the executable is the
     right type, if it is installed on the system.
@@ -187,9 +184,6 @@ def is_installer(src):
     if not os.path.isfile(src):
         return False
 
-    if mozinfo.isWin and src.lower().endswith(".msix"):
-        # MSIX packages _are_ ZIP files, so look for them first.
-        return True
     if zipfile.is_zipfile(src):
         return True
     if tarfile.is_tarfile(src):
@@ -221,16 +215,6 @@ def uninstall(install_folder):
     :param install_folder: Path of the installation folder
 
     """
-    # Uninstallation for MSIX applications is totally different than
-    # any other installs...
-    if "WindowsApps" in install_folder:
-        # At the time of writing, the package installation directory is always
-        # the package full name, so this assumption is valid (for now....).
-        packageFullName = install_folder.split("WindowsApps\\")[1].split("\\")[0]
-        cmd = f"powershell.exe Remove-AppxPackage -Package {packageFullName}"
-        subprocess.check_call(cmd)
-        return
-
     install_folder = os.path.realpath(install_folder)
     assert os.path.isdir(install_folder), (
         'installation folder "%s" exists.' % install_folder
@@ -478,63 +462,6 @@ def _install_exe(src, dest):
     subprocess.check_call(cmd)
 
     return dest
-
-
-def _get_msix_install_location(pkg):
-    with zipfile.ZipFile(pkg) as zf:
-        # First, we pull the app identity out of the AppxManifest...
-        with zf.open("AppxManifest.xml") as am:
-            for line in am.readlines():
-                line = line.decode("utf-8")
-                if "<Identity" in line:
-                    for part in line.split(" "):
-                        if part.startswith("Name"):
-                            pkgname = part.split("=")[-1].strip('"\r\n')
-
-                            # ...then we can use it to find the install location
-                            # with this cmdlet
-                            cmd = (
-                                f'powershell.exe "Get-AppxPackage" "-Name" "{pkgname}"'
-                            )
-                            # Powershell "helpfully" wraps long lines and there's
-                            # no tidy way to tell it not to, so we'll have to
-                            # reconstruct the value. Output could look like this:
-                            # InstallLocation   : C:\Program
-                            #                     Files\WindowsApps\...
-                            # Don't strip trailing spaces. The space between
-                            # "Program" and "Files" is at the end of the first
-                            # line. (Not in this comment, due to linting.)
-                            location = None
-                            for line in (
-                                subprocess
-                                .check_output(cmd)
-                                .decode("utf-8")
-                                .splitlines()
-                            ):
-                                if line.startswith("InstallLocation"):
-                                    location = line[line.find(": ") + 2 :]
-                                elif location is not None:
-                                    if line.startswith(" "):
-                                        location += line.lstrip()
-                                    else:
-                                        break
-                            return location
-
-    raise Exception(f"Couldn't find install location of {pkg}")
-
-
-def _install_msix(src):
-    """Install the MSIX package and return the installation path.
-
-    Arguments:
-    src -- MSIX package to install
-
-    """
-    # possibly gets around UAC in vista (still need to run as administrator)
-    cmd = f'powershell.exe "Add-AppxPackage" "-Path" "{src}"'
-    subprocess.check_call(cmd)
-
-    return _get_msix_install_location(src)
 
 
 def install_cli(argv=sys.argv[1:]):

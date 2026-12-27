@@ -59,6 +59,3 @@ support-files = ["handlers.json"]
 skip-if = ["os == 'android'"]
 
 ["test_punycodeURIs.js"]
-skip-if = [
-  "os == 'win' && msix", # https://bugzilla.mozilla.org/show_bug.cgi?id=1809485
-]

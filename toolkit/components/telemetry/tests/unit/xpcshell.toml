@@ -102,14 +102,12 @@ skip-if = [
 requesttimeoutfactor = 2  # Slow on Windows
 skip-if = [
   "os == 'android'",
-  "os == 'win' && msix", # https://bugzilla.mozilla.org/show_bug.cgi?id=1807929
 ]
 tags = "addons"
 
 ["test_TelemetryEnvironment_search.js"]
 skip-if = [
   "os == 'android'",
-  "os == 'win' && msix", # https://bugzilla.mozilla.org/show_bug.cgi?id=1807929
 ]
 
 ["test_TelemetryHistograms.js"]
@@ -124,9 +122,6 @@ tags = "addons"
 ["test_TelemetryScalars.js"]
 
 ["test_TelemetryScalars_buildFaster.js"]
-skip-if = [
-  "os == 'win' && msix", # https://bugzilla.mozilla.org/show_bug.cgi?id=1807929
-]
 
 ["test_TelemetryScalars_impressionId.js"]
 

@@ -6,9 +6,6 @@ prefs = [
   "security.pki.certificate_transparency.mode=1",
   "security.utility_pkcs11_module_process.enabled=true",
 ]
-skip-if = [
-  "msix", # Bug 1809477
-]
 support-files = [
   "bad_certs/**",
   "ocsp_certs/**",
@@ -169,20 +166,12 @@ run-if = [
   "debug", # Requires hard-coded debug-only data
 ]
 run-sequentially = ["true"] # hardcoded ports
-skip-if = [
-  "os == 'win' && os_version == '11.26100' && arch == 'x86_64' && msix",
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix",
-]
 
 ["test_ct_stapled.js"]
 run-if = [
   "debug", # Requires hard-coded debug-only data
 ]
 run-sequentially = ["true"] # hardcoded ports
-skip-if = [
-  "os == 'win' && os_version == '11.26100' && arch == 'x86_64' && msix",
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && msix",
-]
 
 ["test_ctap_cable_channel.js"]
 

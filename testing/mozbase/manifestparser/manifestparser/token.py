@@ -204,7 +204,6 @@ class ManifestTokens:
             Token(t_type=t_variant, value="inc_origin_init")
         )
         _mda_gpu: Token = self.add(Token(t_type=t_variant, value="mda_gpu"))
-        _msix: Token = self.add(Token(t_type=t_variant, value="msix"))
         _nogpu: Token = self.add(Token(t_type=t_variant, value="nogpu"))
         _nova: Token = self.add(Token(t_type=t_variant, value="nova"))
         _private_browsing: Token = self.add(
@@ -243,7 +242,6 @@ class ManifestTokens:
             Token(t_type=t_other_flags, value="is_ubuntu")
         )  # deprecated
         _macos_vm: Token = self.add(Token(t_type=t_other_flags, value="macos_vm"))
-        _msix: Token = self.add(Token(t_type=t_other_flags, value="msix"))
         _nightly_build: Token = self.add(
             Token(t_type=t_other_flags, value="nightly_build")
         )

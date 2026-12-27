@@ -268,9 +268,6 @@
 @BINPATH@/@DLL_PREFIX@notificationserver@DLL_SUFFIX@
 #endif
 
-; [ MSIX Background Task COM Server ]
-;
-
 ; [ Push Notification Helper ]
 ;
 #if defined(MOZ_PUSH_NOTIFICATION_HELPER)

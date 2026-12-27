@@ -30,9 +30,6 @@ skip-if = [
 # Any test that has to delete certificates (e.g. as part of cleanup) is
 # fundamentally incompatible with verify due to how NSS handles deleting
 # certificates.
-skip-if = [
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && debug && msix && verify-standalone",
-]
 
 ["browser_clientAuth_dialog.js"]
 

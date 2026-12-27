@@ -102,8 +102,6 @@ treeherder:
         'Mn-ioi': 'Marionette tests tagged with inc-origin-init'
         'MSI': 'Repack installers into MSIs'
         'MSIs': 'Signing of Repacked installers of MSIs'
-        'MSIX': 'Repack into MSIX package'
-        'MSIXs': 'Signing of Repack into MSIX package'
         'OpenH264': 'OpenH264 plugin'
         'Pup': "Puppeteer tests"
         'R': 'Reftests'

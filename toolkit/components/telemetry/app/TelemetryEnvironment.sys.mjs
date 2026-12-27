@@ -1448,10 +1448,6 @@ EnvironmentCache.prototype = {
       gfx: this._getGFXData(),
     };
     Glean.system.appleModelId.set(getSysinfoProperty("appleModelId", null));
-    const hasWinPackageId = getSysinfoProperty("hasWinPackageId", null);
-    if (hasWinPackageId !== null) {
-      Glean.system.hasWinPackageId.set(hasWinPackageId);
-    }
 
     return data;
   },

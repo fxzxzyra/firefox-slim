@@ -14,15 +14,9 @@ support-files = ["head.js"]
 
 ["browser_misused_characters_in_strings.js"]
 support-files = ["bug1262648_string_with_newlines.dtd"]
-run-if = [
-  "!msix", # Permafail on MSIX packages due to it running on files it shouldn't.
-]
 
 ["browser_parsable_css.js"]
 support-files = ["dummy_page.html"]
-run-if = [
-  "!msix", # Permafail on MSIX packages due to it running on files it shouldn't.
-]
 skip-if = [
   "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && opt", # Bug 2057532
 ]

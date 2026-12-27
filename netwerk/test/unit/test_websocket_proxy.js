@@ -105,7 +105,6 @@ add_task(async function test_http2_proxy() {
 });
 
 // Skipped on Android due to H3 proxy server not working - Bug 1982955
-// Also doesn't work on msix - Bug 1808049
 add_task(
   {
     skip_if: () =>

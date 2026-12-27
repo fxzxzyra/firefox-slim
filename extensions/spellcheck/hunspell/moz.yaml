@@ -18,7 +18,7 @@ origin:
 updatebot:
   maintainer-phab: smaug
   maintainer-bz: smaug@mozilla.com
-  fuzzy-query: "'mochitest-plain | 'mochitest-chrome-1proc | 'xpcshell !android !gpu !swr !http !xorig !headless !standalone !no-nv !msix !nofis"
+  fuzzy-query: "'mochitest-plain | 'mochitest-chrome-1proc | 'xpcshell !android !gpu !swr !http !xorig !headless !standalone !no-nv !nofis"
   fuzzy-paths:
     - extensions/spellcheck
     - editor/spellchecker

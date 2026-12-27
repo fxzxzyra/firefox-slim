@@ -15,8 +15,6 @@ def test_is_installer(request, get_installer):
     assert mozinstall.is_installer(get_installer("zip"))
 
     if mozinfo.isWin:
-        assert mozinstall.is_installer(get_installer("msix"))
-
         # test exe installer
         assert mozinstall.is_installer(get_installer("exe"))
 

@@ -57,7 +57,6 @@ Expression ranks:
    - http3
    - inc_origin_init
    - mda_gpu
-   - msix
    - nogpu
    - nova
    - privateBrowsing
@@ -80,7 +79,6 @@ Expression ranks:
    - isolated_process
    - is_emulator
    - is_ubuntu (*deprecated*)
-   - msix
    - nightly_build
    - release_or_beta
    - require_signing

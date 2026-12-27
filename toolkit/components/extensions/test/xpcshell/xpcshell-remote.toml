@@ -40,7 +40,6 @@ skip-if = [
 ["test_ext_proxy_http3.js"]
 support-files = ["!/netwerk/test/unit/proxy-ca.pem", "!/netwerk/test/unit/http2-ca.pem"]
 skip-if = [
-  "msix", # H3 server not working on msix
   "os == 'android'", # bug 1992996
   "os == 'mac' && os_version == '10.15' && arch == 'x86_64'",
   # Setting dontfragment socket option on MacOS 10.15 fails with -5987. Without

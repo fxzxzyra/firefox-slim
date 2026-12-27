@@ -144,7 +144,6 @@ Add-ons that should only be installed for some locales, such as language packs a
 
 At startup the names of the `locale-*` directories are negotiated against the requested locales (`Services.locale.negotiateLanguages` with the matching strategy), and add-ons are installed from every directory that matches, in addition to the top-level `distribution/extensions/` directory. Matching falls back from region to language, so a requested locale of `es-UY` matches `locale-es-ES` if there is no `locale-es-UY`. Directories for other locales are ignored, and only one level of `locale-*` directories is checked.
 
-This was added for MSIX builds (bug 1726214), which ship every locale and pick one based on the operating system, but it works for any build.
 
 ### When add-ons are installed
 

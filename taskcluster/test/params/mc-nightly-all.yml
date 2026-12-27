@@ -268,7 +268,6 @@ existing_tasks:
   fetch-mingw-w64: erlTc-rUQ4WOTgEnsLgIpw
   fetch-mpc-1.0.3: J3i1nLfHTHGrokpoR3-8jQ
   fetch-mpfr-3.1.4: dyxK2fV-TzSpcHNYksXsWA
-  fetch-msix-packaging: fwJth7VnSnKgTmfZ7E54aw
   fetch-nasm-2.14.02: LUux-bdrRgqPkW4CtElclw
   fetch-nasm-3.01: djJDKe15RZugpdxUDD7ZDA
   fetch-nodejs-12-linux64: GHcDf9HCQc6C8WKUo0uKEQ
@@ -421,16 +420,8 @@ existing_tasks:
   repackage-linux64-shippable/opt: fW2dmyXnQoeXTeO_p_j7Hg
   repackage-msi-win32-shippable/opt: WZeGmWl0SFqzyQgYiMd7Vg
   repackage-msi-win64-shippable/opt: NdzHfgPQT5mzMS5dMGO-XQ
-  repackage-msix-win64/debug: DbBWlFUXSsmTt45MvA32Rg
-  repackage-shippable-l10n-msix-win32-shippable/opt: A22ssi2CQe2JJK_4o9kDnA
-  repackage-shippable-l10n-msix-win64-aarch64-shippable/opt: a98JhqLTT7Cuelor_gikKQ
-  repackage-shippable-l10n-msix-win64-shippable/opt: PefrOcrORraRMPn3tqt9mA
   repackage-signing-msi-win32-shippable/opt: Ph9JpzhERoe5wMUTyyAxXA
   repackage-signing-msi-win64-shippable/opt: Kvw8jfXQTF-P3GC6Jh7vWw
-  repackage-signing-msix-win64/debug: VbJ3NuFyQ8CJcQpbGRxwSg
-  repackage-signing-shippable-l10n-msix-win32-shippable/opt: E7S9OAPbQ82Tf2-tMp9TYQ
-  repackage-signing-shippable-l10n-msix-win64-aarch64-shippable/opt: ceypuhnMSqS6UtY0z0b3Kw
-  repackage-signing-shippable-l10n-msix-win64-shippable/opt: aJp-1E4JQKuuBOzPZFZObw
   repackage-signing-win32-shippable/opt: cl-kwsFYS-SvCnpqRxa0TA
   repackage-signing-win64-aarch64-shippable/opt: KTNvxv37Q9qg1cCzKzgxcA
   repackage-signing-win64-shippable/opt: G0xoU1DRR66w6R1jIu-GzQ
@@ -4420,19 +4411,6 @@ existing_tasks:
   test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-7: Te4j8LjkSgGEo0uPBjspNQ
   test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-8: BGlHbBQaQna5aX5KJIVa7Q
   test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-9: X_pKV96cTr2y2KKWcYD41g
-  test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-msix-1: HP4V_CUeRrKBWiIfdsXiLQ
-  test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-msix-10: CK25MbBcQcWgcAB2SERN6A
-  test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-msix-11: SGcufGtzRPiFC2qyoFg-Nw
-  test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-msix-12: TuxrZhFBSHilqkHjaR6eQw
-  test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-msix-13: NIfhlzT-RTeBm6w0R8Oa-Q
-  test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-msix-2: WsaW6m35Qx6D6jwkELbj-Q
-  test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-msix-3: TdBL2yfsQBGn6z4G0tZbdQ
-  test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-msix-4: ZERtwC9RTBG7GU2a3TIf6Q
-  test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-msix-5: Iv2P2IQ6SHaRHJ43UxkUfA
-  test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-msix-6: fz9620EgTsaeF9Af9UFyhw
-  test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-msix-7: BVIpn-VDRVKjhVibGgxfWA
-  test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-msix-8: EuuWZr_JRKyCeS9FhYBwqA
-  test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-msix-9: SeQStSb-RmO_DSHyRKrwPw
   test-windows11-64-24h2-shippable/opt-mochitest-browser-chrome-vt: eqmOoWGGRxazVOr1IZfcxw
   test-windows11-64-24h2-shippable/opt-mochitest-browser-media: ViZ00dh-SHWth4KrSWP5IA
   test-windows11-64-24h2-shippable/opt-mochitest-chrome-1proc: G3qzWdh0S0WemPSBVAm2aw
@@ -4444,8 +4422,6 @@ existing_tasks:
   test-windows11-64-24h2-shippable/opt-mochitest-devtools-chrome-5: RD6KZAnMS3ON6swrg1tssw
   test-windows11-64-24h2-shippable/opt-mochitest-media-1: HLN1W3oFT36JmR7eWWMA3g
   test-windows11-64-24h2-shippable/opt-mochitest-media-2: Xr9-ap6_TxSXMIsq5Mb9xg
-  test-windows11-64-24h2-shippable/opt-mochitest-media-msix-1: V1Z6QGBISh--An9sJ2VlGw
-  test-windows11-64-24h2-shippable/opt-mochitest-media-msix-2: J5SI8GCIQ4CSQ1rljrAPaw
   test-windows11-64-24h2-shippable/opt-mochitest-media-nogpu-1: J6gX8cvET8uDwiyauejt4w
   test-windows11-64-24h2-shippable/opt-mochitest-media-nogpu-2: a1yV0EZYSB-ZSP76DP9JnA
   test-windows11-64-24h2-shippable/opt-mochitest-media-spi-1: Q3SP7gezTGi0wme2y1VWlQ
@@ -4560,7 +4536,6 @@ existing_tasks:
   test-windows11-64-24h2-shippable/opt-xpcshell-condprof-6: KGOKszsdQGurwQHaymWLVQ
   test-windows11-64-24h2-shippable/opt-xpcshell-condprof-7: At-IAIGiQUqez35H2L5-Qg
   test-windows11-64-24h2-shippable/opt-xpcshell-condprof-8: G4k8IMDsQ_mTahW2J2Af2w
-  test-windows11-64-24h2-shippable/opt-xpcshell-msix: TthSOUOOQZG6WWM8VdbGcw
   test-windows11-64-24h2/debug-cppunittest-1proc: UXQOUVjWRHCunUo6wPWZQA
   test-windows11-64-24h2/debug-crashtest: RV08bXWySnqhG_2EsILtRw
   test-windows11-64-24h2/debug-crashtest-swr: TpIvJGnHRmeRyOnDdIvJQA
@@ -4603,32 +4578,6 @@ existing_tasks:
   test-windows11-64-24h2/debug-mochitest-browser-chrome-7: YNW4PhpSRfScN7FpKhz23g
   test-windows11-64-24h2/debug-mochitest-browser-chrome-8: WHALHuE0Sp6hqMUBzVClBA
   test-windows11-64-24h2/debug-mochitest-browser-chrome-9: H84lHkijT-KcQT0exdzkYQ
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-1: KVs6GNhCRi-pqLoFzEU1Ng
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-10: Sa8V5WhqRy6FsZXwB4hCAA
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-11: beIjNFPCT1mvgaLHl-Cv7w
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-12: FQDYKtOOSTaF0Vgxex718Q
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-13: NQRkrYUwQ5muzL1z5nPqww
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-14: BLhcv4_cRL26FyhpGuWR9Q
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-15: dOIuBx3BQMG1olZKRp1_6Q
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-16: cUy_27xJTMi3o0DFOAoISA
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-17: Kzxh7p-sT3aSDXdyYHUD7g
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-18: O2E3ZavwSvKmuUwJIEy6xA
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-19: GUNkWmJISpGiA9d6E2pTHg
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-2: Bqq4DEnsTjKpVeqNDaimpg
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-20: ReHiPirKQbSMeAuUAF7DFg
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-21: S670hmALQ8qIsQf5_aOqyQ
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-22: PTnEXoZlTGKM2yiiBnAEMQ
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-23: SMxRBrpuScm8aHmsaEnJSw
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-24: J-W5WormQ1OLi9g0JO-3ng
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-25: BEgRvgtJS7u7US7qXbx8cA
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-26: Cggou8EOQji20rP3V5cOdQ
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-3: MMBd3aQBTqOTlc4-5KDUMg
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-4: C-SMJJfOTdG8KlOcMhIg6g
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-5: OO6MeGzLQJWVoXw_0NAMeg
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-6: SCkxQY_4Rr2kWtyC-Oih_Q
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-7: BfBOdVF7QDORW7fIOODB-g
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-8: LBG2RY0SRDyFUCcBMw38cw
-  test-windows11-64-24h2/debug-mochitest-browser-chrome-msix-9: RgtjXagdSw6Rtp7DZy8UVQ
   test-windows11-64-24h2/debug-mochitest-browser-chrome-vt: WLLyqlSTReyURh2G1eSFjQ
   test-windows11-64-24h2/debug-mochitest-browser-media: QXdo52dvQV6uv0kPEUHSFg
   test-windows11-64-24h2/debug-mochitest-chrome-1proc-1: M38UuZUCRjmkNqDbjl_sfg
@@ -4788,8 +4737,6 @@ existing_tasks:
   test-windows11-64-24h2/debug-web-platform-tests-webgpu-long-2: dAMPYSdBSnWJW8nKCj6lsg
   test-windows11-64-24h2/debug-xpcshell-1: KEl_ZWSmQ3G3HVFxIhMmDw
   test-windows11-64-24h2/debug-xpcshell-2: AjPa7C1kS3GeZylF15Ea0A
-  test-windows11-64-24h2/debug-xpcshell-msix-1: eu9VP-QFSg6sKowaptlWBA
-  test-windows11-64-24h2/debug-xpcshell-msix-2: RYTzWCf1R7-NKgcDO_ZqTQ
   test-windows11-aarch64-24h2-shippable/opt-cppunittest-1proc: VrsvDRLqSlmQT3xSBbD7hg
   test-windows11-aarch64-24h2/debug-cppunittest-1proc: MRrpoRw8Rr6Ov3iJmY20TA
   toolchain-aboutwelcome-node-modules: cm6LYjGmQW6PwHFtLC5PXg
@@ -4878,7 +4825,6 @@ existing_tasks:
   toolchain-linux64-mingw-fxc2-x86: GLsZgOuyQc2Psfxu0VlBgQ
   toolchain-linux64-mingw32-nsis: Om89UhyRTGKla-VJgwJ4DA
   toolchain-linux64-minidump-stackwalk: Xb9jJJyTQ4muAUETyESTZg
-  toolchain-linux64-msix-packaging: BILKNqCQTuKlJ1foPlYbRQ
   toolchain-linux64-nasm: OqlPTI92QSy3pCcnNJVthw
   toolchain-linux64-nasm-2.14.02: fsLK2JhuTqS-M135Eo0wVg
   toolchain-linux64-nimbus-fml: fxcFGqTfT-ibLrHx4dFoPg

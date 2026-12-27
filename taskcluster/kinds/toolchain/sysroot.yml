@@ -214,8 +214,6 @@ linux64-toolchain-sysroot:
             - libcurl4-openssl-dev
             - libssl-dev
             - libbz2-dev
-            # For msix-package
-            - libicu-dev
             # For libdmg-hfsplus
             - liblzma-dev
             # For socorro-cli
@@ -243,8 +241,6 @@ linux64-toolchain-sysroot-gcc11:
             - libcurl4-openssl-dev
             - libssl-dev
             - libbz2-dev
-            # For msix-package
-            - libicu-dev
             # For libdmg-hfsplus
             - liblzma-dev
             # For hfsplus

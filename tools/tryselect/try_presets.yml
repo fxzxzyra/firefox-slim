@@ -53,7 +53,7 @@ desktop-frontend:
     description: >-
         Run mochitest-browser, xpcshell, mochitest-chrome, mochitest-a11y,
         marionette, firefox-ui-functional on all desktop platforms.
-        Excludes non-shipped/duplicate configurations like asan/tsan/msix
+        Excludes non-shipped/duplicate configurations like asan/tsan
         to reduce the runtime of the push as well as infra load.
         Use with --artifact to speed up your trypush.
         If this is green, you can be 99% sure that any frontend change will
@@ -63,14 +63,14 @@ desktop-frontend:
         # Runs desktop frontend-tests. Tries to avoid running
         # asan/tsan because they're not available as artifact builds, and
         # rarely offer different results from debug/opt. It also avoids running
-        # msix/swr/a11y-checks/gpu/nofis/headless variants of otherwise
+        # swr/a11y-checks/gpu/nofis/headless variants of otherwise
         # identical tests, as again those are unlikely to show different
         # results for frontend-only changes.
         # This won't run 32-bit debug tests, which seems an acceptable
         # trade-off for query complexity + runtime on infrastructure.
-        - "'browser-chrome     !standalone !spi !asan !tsan !msix !a11y !swr | 'linux"
+        - "'browser-chrome     !standalone !spi !asan !tsan !a11y !swr | 'linux"
         - "'mochitest-chrome   !standalone !spi !asan !tsan             !swr !gpu"
-        - "'xpcshell                       !spi !asan !tsan !msix !nofis !condprof !android"
+        - "'xpcshell                       !spi !asan !tsan !nofis !condprof !android"
         - "'browser-a11y | 'mochitest-a11y !spi !asan !tsan !no-cache   !swr"
         - "'marionette                          !asan       !source !headless !swr"
         - "'firefox-ui-functional               !asan !tsan"
@@ -247,10 +247,10 @@ mochitest-bc:
     description: >-
         Runs mochitest-browser-chrome on all Desktop platforms in both opt
         and debug. Excludes jobs that require non-artifact builds (asan,
-        tsan, msix, etc.) and some non-default configurations. For frontend
+        tsan, etc.) and some non-default configurations. For frontend
         only changes, use this with --artifact to speed up your trypushes.
     query:
-        - "'browser-chrome !standalone !tsan !asan !msix !spi !a11y !swr | 'linux"
+        - "'browser-chrome !standalone !tsan !asan !spi !a11y !swr | 'linux"
     selector: fuzzy
 
 os-integration:
@@ -378,7 +378,7 @@ webextensions:
         - toolkit/components/extensions/test/
         - toolkit/mozapps/extensions/test/
     query:
-        - "'android | '64/ | 'windows11-64- !wpt !gpu !msix !-lite !-asan"
+        - "'android | '64/ | 'windows11-64- !wpt !gpu !-lite !-asan"
 
 webgl:
     selector: fuzzy
@@ -420,7 +420,7 @@ dom-workers-storage:
         - testing/web-platform/tests/workers/
     test_paths: *dom-workers-storage-paths
     query: &dom-storage-query
-        - "!shippable !gpu !msix !no-nv !uipc !-vt !canvas !webrtc !webgpu !webcodecs !eme"
+        - "!shippable !gpu !no-nv !uipc !-vt !canvas !webrtc !webgpu !webcodecs !eme"
 
 dom-storage:
     selector: fuzzy

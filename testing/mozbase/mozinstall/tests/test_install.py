@@ -17,8 +17,6 @@ def test_is_installer(request, get_installer):
     assert mozinstall.is_installer(get_installer("zip"))
 
     if mozinfo.isWin:
-        assert mozinstall.is_installer(get_installer("msix"))
-
         # test exe installer
         assert mozinstall.is_installer(get_installer("exe"))
 
@@ -46,7 +44,7 @@ def test_invalid_source_error(get_installer):
 
     elif mozinfo.isLinux:
         with pytest.raises(mozinstall.InvalidSource):
-            mozinstall.install(get_installer("msix"), "firefox")
+            mozinstall.install(get_installer("exe"), "firefox")
 
     elif mozinfo.isMac:
         with pytest.raises(mozinstall.InvalidSource):

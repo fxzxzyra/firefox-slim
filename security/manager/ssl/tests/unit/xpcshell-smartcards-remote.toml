@@ -20,9 +20,6 @@ prefs = [
 
 ["test_pkcs11_module_client_auth.js"]
 run-sequentially = ["true"] # hardcoded ports
-skip-if = [
-  "msix", # Bug 1809477
-]
 prefs = [
   "security.pki.certificate_transparency.mode=1",
 ]

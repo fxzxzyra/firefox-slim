@@ -24,7 +24,6 @@ Structure:
     button: <int> // The button the user chose to click from the UI:
                   //   0 - Quit
                   //   1 - Create new profile
-    isMSIX: false, // This Linux build is not an MSIX package
     profileSelectionReason: "", // How the profile was selected during startup (see the startup.profile_selection_reason metric)
     daysSinceLock: <int>, // (optional) Days since the profile lock was last held
     isDifferentInstall: <bool>, // Whether the profile was last used by a different install of the application

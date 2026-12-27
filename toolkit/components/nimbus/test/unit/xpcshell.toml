@@ -58,13 +58,11 @@ requesttimeoutfactor = 2  # Slow on Windows
 requesttimeoutfactor = 2  # Slow on Windows
 skip-if = [
   "artifact",
-  "os == 'win' && msix", # Bug 1991153
 ]
 
 ["test_localization.js"]
 
 ["test_nimbusTelemetry.js"]
-requesttimeoutfactor = 3  # Slow on Windows msix
 
 ["test_policy.js"]
 

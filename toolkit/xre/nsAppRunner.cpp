@@ -2307,7 +2307,6 @@ Maybe<mozilla::PathString> GenerateDowngradeTelemetry(
       w.StringProperty("lastBuildId", PromiseFlatCString(lastBuildId));
       w.BoolProperty("hasSync", false);
       w.IntProperty("button", aButton);
-      w.BoolProperty("isMSIX", false);
       w.StringProperty("profileSelectionReason",
                        PromiseFlatCString(aProfileSelectionReason));
 
