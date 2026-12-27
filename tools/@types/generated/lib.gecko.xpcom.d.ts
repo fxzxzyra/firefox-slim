@@ -17125,14 +17125,6 @@ type nsIFormFillCompleteObserver = Callable<{
   onSearchCompletion(result: nsIAutoCompleteResult): void;
 }>
 
-// https://searchfox.org/firefox-main/source/services/interfaces/mozIInterruptible.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_mozIInterruptible) --> */
-interface mozIInterruptible extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_mozIInterruptible_interrupt) --> */
-  interrupt(): void;
-}
-
 // https://searchfox.org/firefox-main/source/toolkit/components/sessionstore/nsISessionStoreFunctions.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsISessionStoreFunctions) --> */
@@ -25306,7 +25298,6 @@ interface nsIXPCComponents_Interfaces {
   mozISandboxTest: nsJSIID<mozISandboxTest>;
   nsIFormFillController: nsJSIID<nsIFormFillController>;
   nsIFormFillCompleteObserver: nsJSIID<nsIFormFillCompleteObserver>;
-  mozIInterruptible: nsJSIID<mozIInterruptible>;
   nsISessionStoreFunctions: nsJSIID<nsISessionStoreFunctions>;
   nsISessionStoreRestoreData: nsJSIID<nsISessionStoreRestoreData>;
   nsIShellService: nsJSIID<nsIShellService>;

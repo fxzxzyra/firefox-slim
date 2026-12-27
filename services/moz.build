@@ -10,7 +10,6 @@ with Files("application-services/**"):
 
 DIRS += [
     "common",
-    "interfaces",
     "settings",
 ]
 
