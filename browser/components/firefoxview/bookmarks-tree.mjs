@@ -107,6 +107,29 @@ export class BookmarksTree extends MozLitElement {
     }
   };
 
+  #undoController = {
+    supportsCommand: command =>
+      (command === "cmd_undo" || command === "cmd_redo") &&
+      this.isConnected &&
+      !!this.bookmarkList &&
+      this.getNodesInOrder().some(node =>
+        node.domNode?.matches(":focus-within")
+      ),
+    isCommandEnabled: command =>
+      this.#undoController.supportsCommand(command) &&
+      (command === "cmd_undo"
+        ? lazy.PlacesTransactions.topUndoEntry
+        : lazy.PlacesTransactions.topRedoEntry) != null,
+    doCommand: command => {
+      if (this.#undoController.isCommandEnabled(command)) {
+        lazy.PlacesTransactions[
+          command === "cmd_undo" ? "undo" : "redo"
+        ]().catch(console.error);
+      }
+    },
+    onEvent() {},
+  };
+
   #clipboardOwner = null;
   #faviconRequests = new WeakMap();
   #bookmarksRevision = 0;
@@ -290,6 +313,7 @@ export class BookmarksTree extends MozLitElement {
       this.#onHistoryEvents
     );
     this.addContextMenuListeners();
+    this.documentGlobal.controllers.insertControllerAt(0, this.#undoController);
   }
 
   disconnectedCallback() {
@@ -316,6 +340,7 @@ export class BookmarksTree extends MozLitElement {
       this.#onFaviconEvents
     );
     this.removeContextMenuListeners();
+    this.documentGlobal.controllers.removeController(this.#undoController);
   }
 
   setHistoryUpdatesPaused(paused) {
@@ -333,12 +358,20 @@ export class BookmarksTree extends MozLitElement {
   }
 
   #onEditKeydown(event) {
-    if (event.defaultPrevented || event.altKey || event.shiftKey) {
+    if (event.defaultPrevented || event.altKey) {
       return;
     }
-    const command = event.getModifierState("Accel")
-      ? { c: "copy", x: "cut", v: "paste" }[event.key.toLowerCase()]
-      : event.key === "Delete" && "delete";
+    const key = event.key.toLowerCase();
+    let command;
+    if (event.getModifierState("Accel")) {
+      if (key === "z") {
+        command = event.shiftKey ? "redo" : "undo";
+      } else if (!event.shiftKey) {
+        command = { c: "copy", x: "cut", v: "paste", y: "redo" }[key];
+      }
+    } else if (!event.shiftKey && event.key === "Delete") {
+      command = "delete";
+    }
     if (!command) {
       return;
     }
@@ -347,6 +380,12 @@ export class BookmarksTree extends MozLitElement {
       path.includes(node.domNode)
     );
     if (!focused) {
+      return;
+    }
+    if (command === "undo" || command === "redo") {
+      event.preventDefault();
+      event.stopPropagation();
+      this.#undoController.doCommand(`cmd_${command}`);
       return;
     }
     const asBookmark = item => ({
@@ -626,9 +665,9 @@ export class BookmarksTree extends MozLitElement {
         if (folderEl) {
           const isEmpty = folderEl.classList.contains("bookmark-folder-label");
           const title =
-            folderEl.querySelector("summary")?.textContent?.trim() ??
-            folderEl.textContent?.trim() ??
-            "";
+            folderEl
+              .querySelector(".bookmark-folder-title")
+              ?.textContent.trim() ?? "";
           const folderKind = folderEl.dataset.folderKind;
           const children = folderEl.querySelector("bookmark-list")?.tabItems;
           const item = folderEl
@@ -1081,7 +1120,10 @@ export class BookmarksTree extends MozLitElement {
       );
       return;
     }
-    if (!bookmark.bookmarkGuid || bookmark.isRootFolder) {
+    if (
+      !bookmark.bookmarkGuid ||
+      lazy.PlacesUtils.isRootItem(bookmark.bookmarkGuid)
+    ) {
       throw new Error("Only non-root bookmarks can be edited.");
     }
     const fetchInfo = await lazy.PlacesUtils.bookmarks.fetch({

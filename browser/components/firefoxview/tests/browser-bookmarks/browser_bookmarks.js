@@ -1386,3 +1386,223 @@ add_task(
     );
   }
 );
+
+add_task(async function test_bookmark_undo_redo_commands_and_focus() {
+  const { PlacesTransactions } = ChromeUtils.importESModule(
+    "resource://gre/modules/PlacesTransactions.sys.mjs"
+  );
+  let deletionEntry;
+  const bookmark = await addBookmark({ title: "Undoable bookmark" });
+  const { component } = await showBookmarks(window);
+  const frame = component.documentGlobal;
+  const focusToolbar = async () => {
+    await component.updateComplete;
+    await component.bookmarkList.updateComplete;
+    const toolbar = await TestUtils.waitForCondition(() =>
+      component.bookmarkList.shadowRoot.querySelector(
+        `[data-guid="${PlacesUtils.bookmarks.toolbarGuid}"]`
+      )
+    );
+    toolbar.focus();
+  };
+  const waitForBookmark = async present => {
+    await TestUtils.waitForCondition(async () => {
+      return (
+        !!(await PlacesUtils.bookmarks.fetch(bookmark.guid)) === present &&
+        component.bookmarks.children
+          .find(item => item.guid === PlacesUtils.bookmarks.toolbarGuid)
+          .children.some(item => item.guid === bookmark.guid) === present &&
+        (present
+          ? PlacesTransactions.topRedoEntry
+          : PlacesTransactions.topUndoEntry) === deletionEntry
+      );
+    }, "The bookmark transaction updates storage");
+  };
+  try {
+    let row = await getBookmarkRow(component.bookmarkList, bookmark);
+    row.mainEl.focus();
+    const previousUndoEntry = PlacesTransactions.topUndoEntry;
+    const removed = PlacesTestUtils.waitForNotification("bookmark-removed");
+    EventUtils.synthesizeKey("KEY_Delete", {}, frame);
+    await removed;
+    await TestUtils.waitForCondition(
+      () => PlacesTransactions.topUndoEntry !== previousUndoEntry,
+      "Deletion finishes recording its undo transaction"
+    );
+    deletionEntry = PlacesTransactions.topUndoEntry;
+    await waitForBookmark(false);
+    await focusToolbar();
+    const controller = frame.controllers.getControllerForCommand("cmd_undo");
+    Assert.ok(
+      controller?.isCommandEnabled("cmd_undo"),
+      "Deletion can be undone"
+    );
+    Assert.equal(
+      document.commandDispatcher.getControllerForCommand("cmd_undo"),
+      controller,
+      "The browser edit menu routes to the focused bookmark view"
+    );
+    window.goDoCommand("cmd_undo");
+    await waitForBookmark(true);
+
+    row = await getBookmarkRow(component.bookmarkList, bookmark);
+    row.mainEl.focus();
+    EventUtils.synthesizeKey("z", { accelKey: true, shiftKey: true }, frame);
+    await waitForBookmark(false);
+    await focusToolbar();
+    EventUtils.synthesizeKey("z", { accelKey: true }, frame);
+    await waitForBookmark(true);
+
+    row = await getBookmarkRow(component.bookmarkList, bookmark);
+    row.mainEl.focus();
+    EventUtils.synthesizeKey("y", { accelKey: true }, frame);
+    await waitForBookmark(false);
+    await focusToolbar();
+    window.goDoCommand("cmd_undo");
+    await waitForBookmark(true);
+
+    component.searchInput.focus();
+    Assert.ok(
+      !controller.supportsCommand("cmd_undo"),
+      "Search text owns its editing commands"
+    );
+    Assert.ok(
+      !controller.isCommandEnabled("cmd_redo"),
+      "Bookmark redo is unavailable while editing search text"
+    );
+    component.remove();
+    Assert.notEqual(
+      frame.controllers.getControllerForCommand("cmd_undo"),
+      controller,
+      "Disconnect removes the bookmark transaction controller"
+    );
+  } finally {
+    await PlacesUtils.bookmarks.eraseEverything();
+    BookmarksTestUtils.close(window);
+  }
+});
+
+add_task(
+  async function test_folder_copy_preserves_name_with_metadata_columns() {
+    const folder = await addFolder("Folder name & metadata");
+    const emptyFolder = await addFolder("Empty folder name");
+    await addBookmark({ parentGuid: folder.guid });
+    const originalColumns = Services.xulStore.getValue(
+      "about:firefoxview",
+      "bookmarks",
+      "columns"
+    );
+    try {
+      const { component } = await showBookmarks(window);
+      component.columns.setVisible("visitCount", true);
+      component.columns.setVisible("dateAdded", true);
+      await component.updateComplete;
+      for (const item of [folder, emptyFolder]) {
+        const list = await getBookmarkList(
+          component.bookmarkList,
+          item.parentGuid
+        );
+        await list.updateComplete;
+        await list.renderItemForGuid(item.guid);
+        const node = await TestUtils.waitForCondition(() =>
+          list.shadowRoot.querySelector(`[data-guid="${item.guid}"]`)
+        );
+        await activateContextMenuItem(
+          node,
+          "firefoxview-bookmarks-context-copy"
+        );
+        const clipboard = PlacesUIUtils.readBookmarkClipboard();
+        Assert.equal(clipboard.validNodes.length, 1, "One folder is copied");
+        Assert.equal(
+          clipboard.validNodes[0].title,
+          item.title,
+          "The copied folder keeps its name without displayed metadata"
+        );
+      }
+    } finally {
+      BookmarksTestUtils.close(window);
+      Services.clipboard.emptyClipboard(Ci.nsIClipboard.kGlobalClipboard);
+      await PlacesUtils.bookmarks.remove([
+        { guid: folder.guid },
+        { guid: emptyFolder.guid },
+      ]);
+      if (originalColumns) {
+        Services.xulStore.setValue(
+          "about:firefoxview",
+          "bookmarks",
+          "columns",
+          originalColumns
+        );
+      } else {
+        Services.xulStore.removeValue(
+          "about:firefoxview",
+          "bookmarks",
+          "columns"
+        );
+      }
+    }
+  }
+);
+
+add_task(async function test_protected_roots_reject_editing_commands() {
+  const bookmark = await addBookmark({ title: "Protected root child" });
+  try {
+    const { component, contentWindow } = await showBookmarks(window);
+    const menu = document.getElementById(component.contextMenuId);
+    const list = component.bookmarkList;
+    for (const root of list.tabItems.filter(item =>
+      PlacesUtils.isRootItem(item.guid)
+    )) {
+      await list.renderItemForGuid(root.guid);
+      const node = await TestUtils.waitForCondition(() =>
+        list.shadowRoot.querySelector(`[data-guid="${root.guid}"]`)
+      );
+      await openAndWaitForContextMenu(menu, node);
+      for (const command of ["edit-bookmark", "cut", "delete-bookmark"]) {
+        Assert.ok(
+          document.getElementById(`firefoxview-bookmarks-context-${command}`)
+            .disabled,
+          "Protected roots cannot be renamed, cut or deleted"
+        );
+      }
+      const hidden = BrowserTestUtils.waitForPopupEvent(menu, "hidden");
+      menu.hidePopup();
+      await hidden;
+      node.focus();
+      EventUtils.synthesizeKey("KEY_Delete", {}, contentWindow);
+      Assert.ok(
+        await PlacesUtils.bookmarks.fetch(root.guid),
+        "Delete preserves the root"
+      );
+      Cc["@mozilla.org/widget/clipboardhelper;1"]
+        .getService(Ci.nsIClipboardHelper)
+        .copyString("root-cut-marker");
+      EventUtils.synthesizeKey("x", { accelKey: true }, contentWindow);
+      Assert.ok(!component.cutGuids.size, "Cut does not mark a protected root");
+      const transferable = Cc[
+        "@mozilla.org/widget/transferable;1"
+      ].createInstance(Ci.nsITransferable);
+      transferable.init(null);
+      transferable.addDataFlavor(PlacesUtils.TYPE_PLAINTEXT);
+      Services.clipboard.getData(
+        transferable,
+        Ci.nsIClipboard.kGlobalClipboard
+      );
+      const text = {};
+      transferable.getTransferData(PlacesUtils.TYPE_PLAINTEXT, text);
+      Assert.equal(
+        text.value.QueryInterface(Ci.nsISupportsString).data,
+        "root-cut-marker",
+        "Rejected root cuts preserve the clipboard"
+      );
+    }
+    Assert.ok(
+      await PlacesUtils.bookmarks.fetch(bookmark.guid),
+      "Root editing attempts preserve descendant bookmarks"
+    );
+  } finally {
+    BookmarksTestUtils.close(window);
+    Services.clipboard.emptyClipboard(Ci.nsIClipboard.kGlobalClipboard);
+    await PlacesUtils.bookmarks.remove(bookmark.guid);
+  }
+});
