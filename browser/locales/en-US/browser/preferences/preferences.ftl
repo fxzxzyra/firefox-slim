@@ -459,10 +459,6 @@ check-user-spelling =
 spellcheck-download-dictionaries =
     .label = Download dictionaries
 
-spellcheck-promo =
-    .heading = How to use spell checking
-    .message = Right-click a text field to turn spell check on or off or to change the language. Not all fields support spell check.
-
 ## General Section - Files and Applications
 
 download-save-files-header =

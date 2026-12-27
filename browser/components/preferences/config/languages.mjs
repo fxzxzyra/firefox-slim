@@ -809,10 +809,6 @@ Preferences.addSetting({
   id: "downloadDictionaries",
 });
 
-Preferences.addSetting({
-  id: "spellCheckPromo",
-});
-
 SettingGroupManager.registerGroups({
   browserLanguage: {
     l10nId: "browser-language-heading",
@@ -918,17 +914,6 @@ SettingGroupManager.registerGroups({
           href: Services.urlFormatter.formatURLPref(
             "browser.dictionaries.download.url"
           ),
-        },
-      },
-      {
-        id: "spellCheckPromo",
-        l10nId: "spellcheck-promo",
-        control: "moz-promo",
-        controlAttrs: {
-          imagesrc:
-            "chrome://browser/content/preferences/spell-check-promo.svg",
-          imagewidth: "large",
-          imagedisplay: "cover",
         },
       },
     ],
