@@ -203,6 +203,21 @@ async function handleDroppedLink(
  * modules that implement the tab strip. Nothing else may use those.
  */
 export class Tabbrowser {
+  static #windowEvents = [
+    "framefocusrequested",
+    "activate",
+    "deactivate",
+    "TabGroupCollapse",
+    "TabGroupCreateByUser",
+    "TabGroupCreateDone",
+    "TabGrouped",
+    "TabUngrouped",
+    "TabSplitViewActivate",
+    "TabSplitViewDeactivate",
+  ];
+
+  #colorSchemeQuery = null;
+
   /**
    * The preferences the tab strip's other modules read.
    */
@@ -249,20 +264,14 @@ export class Tabbrowser {
       mozSystemGroup: true,
     });
     this.document.addEventListener("visibilitychange", this);
-    this.documentGlobal.addEventListener("framefocusrequested", this);
-    this.documentGlobal.addEventListener("activate", this);
-    this.documentGlobal.addEventListener("deactivate", this);
-    this.documentGlobal.addEventListener("TabGroupCollapse", this);
-    this.documentGlobal.addEventListener("TabGroupCreateByUser", this);
-    this.documentGlobal.addEventListener("TabGroupCreateDone", this);
-    this.documentGlobal.addEventListener("TabGrouped", this);
-    this.documentGlobal.addEventListener("TabUngrouped", this);
-    this.documentGlobal.addEventListener("TabSplitViewActivate", this);
-    this.documentGlobal.addEventListener("TabSplitViewDeactivate", this);
+    for (const event of Tabbrowser.#windowEvents) {
+      this.documentGlobal.addEventListener(event, this);
+    }
 
-    this.documentGlobal
-      .matchMedia("(prefers-color-scheme: dark)")
-      .addEventListener("change", this);
+    this.#colorSchemeQuery = this.documentGlobal.matchMedia(
+      "(prefers-color-scheme: dark)"
+    );
+    this.#colorSchemeQuery.addEventListener("change", this);
 
     this.tabContainer.init();
 
@@ -1220,12 +1229,7 @@ export class Tabbrowser {
     let { sharedData } = Services.ppmm;
     if (!sharedData.has("Findbar:Shortcut")) {
       let keyEl = this.document.getElementById("key_find");
-      let mods = keyEl
-        .getAttribute("modifiers")
-        .replace(
-          /accel/i,
-          AppConstants.platform == "macosx" ? "meta" : "control"
-        );
+      let mods = keyEl.getAttribute("modifiers").replace(/accel/i, "control");
       sharedData.set("Findbar:Shortcut", {
         key: keyEl.getAttribute("key"),
         shiftKey: mods.includes("shift"),
@@ -1738,11 +1742,7 @@ export class Tabbrowser {
   #cachedTitleInfo = null;
   #populateTitleCache() {
     this.#cachedTitleInfo = {};
-    for (let id of [
-      "mainWindowTitle",
-      "privateWindowTitle",
-      "privateWindowSuffixForContent",
-    ]) {
+    for (let id of ["mainWindowTitle", "privateWindowTitle"]) {
       this.#cachedTitleInfo[id] =
         this.document.getElementById(id)?.textContent || "";
     }
@@ -1908,24 +1908,8 @@ export class Tabbrowser {
     let taskbarTabTitle = this.#determineTaskbarTabTitle(profileIdentifier);
     let parts = [contentTitle, taskbarTabTitle ?? profileIdentifier];
 
-    // On macOS PB windows, add the private window suffix if we have a content
-    // title. We'll add the brand name and private window suffix for all other
-    // platforms below.
-    if (
-      AppConstants.platform == "macosx" &&
-      contentTitle &&
-      isTemporaryPrivateWindow
-    ) {
-      parts.push(this.#cachedTitleInfo.privateWindowSuffixForContent);
-    }
-
-    // Show the brand name if we aren't a Taskbar Tab, since that is done in
-    // #determineTaskbarTabTitle. On macOS we only do this if we don't have a
-    // content title; elsewhere, the brand becomes a suffix in the title bar.
-    if (
-      !taskbarTabTitle &&
-      (!contentTitle || AppConstants.platform != "macosx")
-    ) {
+    // Taskbar Tab titles already include the brand; other windows use a suffix.
+    if (!taskbarTabTitle) {
       parts.push(
         this.#cachedTitleInfo[
           isTemporaryPrivateWindow ? "privateWindowTitle" : "mainWindowTitle"
@@ -6519,14 +6503,10 @@ export class Tabbrowser {
    */
   #closeWindowForLastTabs(promptFunction) {
     let win = this.documentGlobal;
-    // If the user explicitly closes the last tabs in the window close remaining tabs. Bug 490136
-    // Closing the last window doesn't quit the application on OS X.
-    let dontRestoreTabs = AppConstants.platform != "macosx";
-    if (dontRestoreTabs) {
-      lazy.SessionStore.maybeDontRestoreTabs(win);
-    }
+    // Explicitly closing the last tabs also closes any remaining hidden tabs.
+    lazy.SessionStore.maybeDontRestoreTabs(win);
     let closed = win.closeWindow(true, promptFunction, "close-last-tab");
-    if (dontRestoreTabs && !closed) {
+    if (!closed) {
       lazy.SessionStore.clearMaybeDontRestoreTabs(win);
     }
     return closed;
@@ -9721,15 +9701,15 @@ export class Tabbrowser {
     this.document.removeEventListener("keydown", this, {
       mozSystemGroup: true,
     });
-    if (AppConstants.platform == "macosx") {
-      this.document.removeEventListener("keypress", this, {
-        mozSystemGroup: true,
-      });
-    }
+    this.document.removeEventListener("keypress", this, {
+      mozSystemGroup: true,
+    });
     this.document.removeEventListener("visibilitychange", this);
-    this.documentGlobal.removeEventListener("framefocusrequested", this);
-    this.documentGlobal.removeEventListener("activate", this);
-    this.documentGlobal.removeEventListener("deactivate", this);
+    for (const event of Tabbrowser.#windowEvents) {
+      this.documentGlobal.removeEventListener(event, this);
+    }
+    this.#colorSchemeQuery?.removeEventListener("change", this);
+    this.#colorSchemeQuery = null;
 
     if (this.documentGlobal.gMultiProcessBrowser) {
       if (this._switcher) {

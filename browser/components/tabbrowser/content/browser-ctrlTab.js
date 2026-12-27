@@ -768,10 +768,6 @@ var ctrlTab = {
       case "click":
         if (event.button == 1) {
           this.remove(event.currentTarget);
-        } else if (AppConstants.platform == "macosx" && event.button == 2) {
-          // Control+click is a right click on macOS, but in this case we want
-          // to handle it like a left click.
-          this.pick(event.currentTarget);
         }
         break;
     }

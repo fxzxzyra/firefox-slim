@@ -806,21 +806,8 @@
             gBrowser.TabMetrics.METRIC_SOURCE.DRAG_AND_DROP
           ),
         };
-        if (window.fullScreen && AppConstants.platform == "macosx") {
-          // `left` and `top` above leave room for a window as large as this
-          // one, and a fullscreen window covers the screen, so they collapse
-          // onto the corner of it. The new window doesn't take our size
-          // either, so there is no drop position to compute for it and it is
-          // better off opening where any other new window would.
-          //
-          // The flag below keeps macOS from adopting the new window into its
-          // own fullscreen space during its initial show, which can hang on a
-          // synchronous transition to the Dock (bug 2051071).
-          props.suppressinitialfullscreen = 1;
-        } else {
-          props.screenX = left;
-          props.screenY = top;
-        }
+        props.screenX = left;
+        props.screenY = top;
         gBrowser.replaceTabsWithWindow(draggedTab, props);
       }
       event.stopPropagation();
@@ -1278,42 +1265,29 @@
         context.fillStyle = "white";
         context.fillRect(0, 0, canvas.width, canvas.height);
 
-        let captureListener;
-        let platform = AppConstants.platform;
-        // On Windows and Mac we can update the drag image during a drag
-        // using updateDragImage. On Linux, we can use a panel.
-        if (platform == "win" || platform == "macosx") {
-          captureListener = function () {
-            dt.updateDragImage(canvas, dragImageOffset, dragImageOffset);
-          };
-        } else {
-          // Create a panel to use it in setDragImage
-          // which will tell xul to render a panel that follows
-          // the pointer while a dnd session is on.
-          if (!this._tabbrowserTabs._dndPanel) {
-            this._tabbrowserTabs._dndCanvas = canvas;
-            this._tabbrowserTabs._dndPanel = document.createXULElement("panel");
-            this._tabbrowserTabs._dndPanel.className = "dragfeedback-tab";
-            this._tabbrowserTabs._dndPanel.setAttribute("type", "drag");
-            let wrapper = document.createElementNS(
-              "http://www.w3.org/1999/xhtml",
-              "div"
-            );
-            wrapper.style.width = "160px";
-            wrapper.style.height = "90px";
-            wrapper.appendChild(canvas);
-            this._tabbrowserTabs._dndPanel.appendChild(wrapper);
-            document.documentElement.appendChild(
-              this._tabbrowserTabs._dndPanel
-            );
-          }
-          toDrag = this._tabbrowserTabs._dndPanel;
+        // Create a panel to use it in setDragImage
+        // which will tell xul to render a panel that follows
+        // the pointer while a dnd session is on.
+        if (!this._tabbrowserTabs._dndPanel) {
+          this._tabbrowserTabs._dndCanvas = canvas;
+          this._tabbrowserTabs._dndPanel = document.createXULElement("panel");
+          this._tabbrowserTabs._dndPanel.className = "dragfeedback-tab";
+          this._tabbrowserTabs._dndPanel.setAttribute("type", "drag");
+          let wrapper = document.createElementNS(
+            "http://www.w3.org/1999/xhtml",
+            "div"
+          );
+          wrapper.style.width = "160px";
+          wrapper.style.height = "90px";
+          wrapper.appendChild(canvas);
+          this._tabbrowserTabs._dndPanel.appendChild(wrapper);
+          document.documentElement.appendChild(this._tabbrowserTabs._dndPanel);
         }
-        // PageThumb is async with e10s but that's fine
-        // since we can update the image during the dnd.
-        PageThumbs.captureToCanvas(browser, canvas)
-          .then(captureListener)
-          .catch(e => console.error(e));
+        toDrag = this._tabbrowserTabs._dndPanel;
+        // The panel displays the live canvas when asynchronous capture completes.
+        PageThumbs.captureToCanvas(browser, canvas).catch(e =>
+          console.error(e)
+        );
       } else {
         // For the non e10s case we can just use PageThumbs
         // sync, so let's use the canvas for setDragImage.

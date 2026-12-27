@@ -13,10 +13,6 @@ browser-main-private-window-title = { PLATFORM() ->
      *[other] { -brand-full-name } Private Browsing
   }
 
-# This is only used on macOS; on other OSes we use the full private window
-# title (so including the brand name) as a suffix
-browser-main-private-suffix-for-content = Private Browsing
-
 # The non-variable portion of this MUST match the translation of
 # "PRIVATE_BROWSING_SHORTCUT_TITLE" in custom.properties
 private-browsing-shortcut-text-2 = { -brand-shortcut-name } Private Browsing
