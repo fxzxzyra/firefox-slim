@@ -426,6 +426,7 @@ class GypProcessor:
         action_overrides,
         non_unified_sources,
     ):
+        path = mozpath.normpath(path)
         self._path = path
         self._config = config
         self._output = output

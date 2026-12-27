@@ -30,14 +30,20 @@ class TestGypProcessor(unittest.TestCase):
             sandbox_vars={},
             install_static_libs=[],
         )
-        path = mozpath.join(config.topsrcdir, "test.gyp")
-        with BuildReader(config)._gyp_worker_pool as executor:
-            processor = GypProcessor(config, attrs, path, "out", executor, {}, [])
-            (context,) = processor.results
+        for relative_path in ("test.gyp", "../gyp-env/test.gyp"):
+            path = mozpath.join(config.topsrcdir, relative_path)
+            with self.subTest(path=relative_path):
+                with BuildReader(config)._gyp_worker_pool as executor:
+                    processor = GypProcessor(
+                        config, attrs, path, "out", executor, {}, []
+                    )
+                    (context,) = processor.results
 
-        self.assertEqual(
-            [str(path) for path in context["LOCAL_INCLUDES"]], ["%/usr/include"]
-        )
+                self.assertEqual(context["LIBRARY_NAME"], "test")
+                self.assertEqual(
+                    [str(path) for path in context["LOCAL_INCLUDES"]],
+                    ["%/usr/include"],
+                )
 
     @mock.patch.dict(os.environ)
     def test_env_does_not_leak(self):
