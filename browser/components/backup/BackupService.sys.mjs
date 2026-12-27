@@ -5298,7 +5298,6 @@ export class BackupService extends EventTarget {
    *
    * Assumptions:
    *
-   * - Intended to be called before ``about:welcome`` opens.
    * - Clears any existing ``lastBackupFileName`` and ``backupFileToRestore``
    *   in the internal state prior to searching.
    *
@@ -5309,7 +5308,7 @@ export class BackupService extends EventTarget {
    *   when multiple files are found
    * @param {string} [options.source] - If provided, records a
    *   backup_detection_complete telemetry event with this value as the source
-   *   (e.g. "onboarding", "preferences"). If omitted, no event is recorded.
+   *   (e.g. "preferences"). If omitted, no event is recorded.
    *
    * @returns {Promise<object>} A result object with the following properties:
    * - {boolean} found — Whether a backup file was found.

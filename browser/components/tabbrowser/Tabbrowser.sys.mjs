@@ -4761,8 +4761,8 @@ export class Tabbrowser {
       remoteType,
     });
 
-    // Hack to ensure that the about:newtab, and about:welcome favicon is loaded
-    // instantaneously, to avoid flickering and improve perceived performance.
+    // Load the about:newtab favicon instantaneously to avoid flickering and
+    // improve perceived performance.
     this.setDefaultIcon(tab, uri);
 
     return b;

@@ -1055,9 +1055,6 @@ pref("termsofuse.minimumVersion", 4);
 // Global Nova redesign enabled pref
 pref("browser.nova.enabled", true);
 
-// Disable singleProfile messaging mitigation (Bug 1963213) for multiProfile feature users
-pref("messaging-system.profile.singleProfileMessaging.disable", true);
-
 // Experiment Manager
 // See Console.sys.mjs LOG_LEVELS for all possible values
 pref("messaging-system.log", "warn");

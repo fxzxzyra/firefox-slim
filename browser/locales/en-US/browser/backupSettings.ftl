@@ -266,21 +266,11 @@ backup-file-other-browser-restore-step-1 = Download and install { -brand-short-n
 backup-file-download-moz-browser-button = Download
 # The ☰ character is intended as a visual icon representing the Firefox
 # application menu.
-backup-file-other-browser-restore-step-2 = Start { -brand-short-name }, open the application menu ☰ and go to Settings > Sync
+backup-file-other-browser-restore-step-2 = Start { -brand-short-name }, open the application menu ☰ and go to Settings > General > Backup
 backup-file-other-browser-restore-step-3-1 = Click “Restore your data” and select this file
 backup-file-other-browser-restore-step-4 = Restart { -brand-short-name } when asked
 
-## These strings are used in the about:restore and about:welcome pages
-## These pages guide the user on browser startup to help them restore a backup
-## if they have one on their file system.
-
-# Variables:
-# $numberOfOtherBackupsFound (number) - The number of backups found other than the displayed default backup
-other-backup-files-founds =
-    { $numberOfOtherBackupsFound ->
-        [one] <b>Note:</b> { $numberOfOtherBackupsFound } other backup file found
-       *[other] <b>Note:</b> { $numberOfOtherBackupsFound } other backup files found
-    }
+## Backup restore details
 
 # Variables:
 #   $profileName (String) - The name of the profile that was backed up.

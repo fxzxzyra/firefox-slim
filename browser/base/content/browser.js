@@ -413,8 +413,8 @@ ChromeUtils.defineLazyGetter(this, "PopupNotifications", () => {
     // including the virtual focus in the results popup, and the URL is being
     // edited or the page proxy state is invalid while async tab switching.
     let shouldSuppress = () => {
-      // "Blank" pages, like about:welcome, have a pageproxystate of "invalid", but
-      // popups like CFRs should not automatically be suppressed when the address
+      // "Blank" pages, like about:blank, have a pageproxystate of "invalid", but
+      // notifications should not automatically be suppressed when the address
       // bar has focus on these pages as it disrupts user navigation using FN+F6.
       // See `UrlbarInput.setURI()` where pageproxystate is set to "invalid" for
       // all pages that the "isBlankPageURL" method returns true for.

@@ -1762,7 +1762,7 @@ theme_picker:
         type: string
         description: >
           The surface that hosts the picker. The values are `"about:newtab"`,
-          `"about:addons"`, `"profiles"`, and `"about:welcome"`.
+          `"about:addons"`, and `"profiles"`.
       layout:
         type: string
         description: >
@@ -1791,7 +1791,7 @@ theme_picker:
         type: string
         description: >
           The surface that hosts the picker. The values are `"about:newtab"`,
-          `"about:addons"`, `"profiles"`, and `"about:welcome"`.
+          `"about:addons"`, and `"profiles"`.
       layout:
         type: string
         description: >

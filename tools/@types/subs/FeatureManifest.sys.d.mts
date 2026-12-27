@@ -1945,14 +1945,6 @@ export const FeatureManifest: {
                     pref: string;
                 };
             };
-            aboutWelcomeBehavior: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
             migrateExtensions: {
                 description: string;
                 type: string;

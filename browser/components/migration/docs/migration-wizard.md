@@ -5,7 +5,7 @@ The migration wizard is the piece of UI that allows users to migrate from other 
 The migration wizard can be embedded in the following contexts:
 
 1. In a top level stand-alone dialog window
-2. Within privileged `about:` pages, like `about:welcome`, and `about:preferences`
+2. Within privileged `about:` pages, such as `about:preferences`
 
 To accommodate these contexts, the migration wizard was developed as a reusable component using pure HTML, with an architecture that decouples the control of the wizard from how the wizard is presented to the user. This architecture not only helps to ensure that the wizard can function similarly in these different contexts, but also makes the component viewable in tools like Storybook for easier development.
 
@@ -46,8 +46,6 @@ Notably, the `MigrationWizard` does not contain any internal logic or privileged
 
 If the `MigrationWizard` is embedded in a dialog, it should have the `dialog-mode` attribute set on it so that dialog-appropriate buttons and styles are applied.
 
-If the `MigrationWizard` is used in a messaging system surface that uses the same underlying component as `about:welcome` such as the Spotlight modal or Feature Callout, it should have the `is-aboutwelcome-bundle` attribute set so that anchor click events are appropriately captured and handled.
-
 ### `MigrationWizardConstants`
 
 The `MigrationWizardConstants` module exports a single object of the same name. The properties of that object are constants that can be used to set the state of a `MigrationWizard` instance using `MigrationWizard.setState`.
@@ -57,7 +55,7 @@ The `MigrationWizardConstants` module exports a single object of the same name. 
 The `MigrationWizardChild` is a `JSWindowActorChild` (see [JSActors]) that is responsible for listening for events from a `MigrationWizard`, and then either updating the state of that `MigrationWizard` immediately, or to message its paired `MigrationWizardParent` to perform tasks with `MigrationUtils`.
 
 :::{note}
-While a `MigrationWizardChild` can run in a content process (for out-of-process pages like `about:welcome`), it can also run in parent-process contexts - for example, within the parent-process `about:preferences` page, or standalone window dialog. The same flow of events and messaging applies in all contexts.
+The same flow of events and messaging applies to the embedded `about:preferences` page and the standalone window dialog. The actor registration controls which built-in documents can load the migration actors.
 :::
 
 The `MigrationWizardChild` also waives Xrays so that it can directly call the `setState` method to update the appearance of the `MigrationWizard`. See [XrayVision] for much more information on Xrays.
@@ -80,7 +78,7 @@ Since the `MigrationWizard` might be embedded in unprivileged documents, additio
 
 This document is meant for being loaded in a window dialog, and embeds the `MigrationWizard` reusable component, setting `dialog-mode` on it. It listens for dialog-specific events from the `MigrationWizard`, such as `MigrationWizard:Close`, which indicates that a "Cancel" button that should close the dialog was clicked.
 
-Pages like `about:preferences` or `about:welcome` can embed the `MigrationWizard` component directly, rather than use `migration-dialog-window.html`.
+Pages like `about:preferences` can embed the `MigrationWizard` component directly, rather than use `migration-dialog-window.html`.
 
 [jsactors]: /dom/ipc/jsactors.md
 [xrayvision]: /dom/scriptSecurity/xray_vision.md

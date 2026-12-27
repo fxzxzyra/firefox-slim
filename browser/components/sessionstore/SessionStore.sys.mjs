@@ -4057,9 +4057,8 @@ class _SessionStore {
       newTab.setAttribute("busy", "true");
     }
 
-    // Hack to ensure that the about:home, about:newtab, and about:welcome
-    // favicon is loaded instantaneously, to avoid flickering and improve
-    // perceived performance.
+    // Load the about:home and about:newtab favicons instantaneously to avoid
+    // flickering and improve perceived performance.
     aWindow.gBrowser.setDefaultIcon(newTab, uriObj);
 
     // Collect state before flushing.
