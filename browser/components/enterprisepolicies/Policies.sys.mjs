@@ -55,7 +55,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   setDefaultPermission: "resource://gre/modules/PoliciesHelpers.sys.mjs",
   runOncePerModification: "resource://gre/modules/PoliciesHelpers.sys.mjs",
   uninstallListedAddons: "resource://gre/modules/PoliciesHelpers.sys.mjs",
-  SitePolicyUtils: "resource://gre/modules/SitePolicyUtils.sys.mjs",
 });
 
 const PREF_LOGLEVEL = "browser.policies.loglevel";
@@ -150,21 +149,6 @@ export var Policies = {
   "3rdparty": {
     onBeforeAddons(manager, param) {
       manager.setExtensionPolicies(param.Extensions);
-    },
-  },
-
-  AllowedDomainsForApps: {
-    onBeforeAddons(manager, param) {
-      Services.obs.addObserver(function (subject) {
-        const channel = subject.QueryInterface(Ci.nsIHttpChannel);
-        if (
-          lazy.SitePolicyUtils.stripTrailingDots(channel.URI.host).endsWith(
-            ".google.com"
-          )
-        ) {
-          channel.setRequestHeader("X-GoogApps-Allowed-Domains", param, true);
-        }
-      }, "http-on-modify-request");
     },
   },
 

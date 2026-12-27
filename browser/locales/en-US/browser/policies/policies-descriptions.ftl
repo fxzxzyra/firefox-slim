@@ -4,14 +4,11 @@
 
 ## The Enterprise Policies feature is aimed at system administrators
 ## who want to deploy these settings across several Firefox installations
-## all at once. This is traditionally done through the Windows Group Policy
-## feature, but the system also supports other forms of deployment.
+## all at once. This downstream loads them from a local policies.json file.
 ## These are short descriptions for individual policies, to be displayed
 ## in the documentation section in about:policies.
 
 policy-3rdparty = Set policies that WebExtensions can access via chrome.storage.managed.
-
-policy-AllowedDomainsForApps = Define domains allowed to access Google Workspace.
 
 policy-AllowFileSelectionDialogs = Allow file selection dialogs.
 
