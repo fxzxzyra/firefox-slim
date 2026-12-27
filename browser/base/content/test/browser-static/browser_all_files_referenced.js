@@ -164,12 +164,6 @@ var allowlist = [
 
   // A QA and dev debug tool.
   { file: "chrome://browser/content/places/interactionsViewer.html" },
-
-  // Bug 1984409: We're doing backups to cloud-synced locations first. We'll do local backups eventually,
-  // and this file will be needed for that.
-  {
-    file: "moz-src:///browser/components/backup/resources/CookiesBackupResource.sys.mjs",
-  },
 ];
 
 if (AppConstants.NIGHTLY_BUILD) {

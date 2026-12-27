@@ -21,11 +21,6 @@ Each `BackupResource` subclass is registered for use by the
 :private-members:
 ```
 
-```{js:autoclass} CookiesBackupResource
-:members:
-:private-members:
-```
-
 ```{js:autoclass} CredentialsAndSecurityBackupResource
 :members:
 :private-members:

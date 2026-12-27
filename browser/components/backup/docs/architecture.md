@@ -51,9 +51,9 @@ Note: Some `BackupResource` subclasses only have `backup` called if
 the user has configured backups to be encrypted. This is because we want
 to do our best to protect a backup file that may be sent over untrusted
 channels - for example, uploaded over the network to Dropbox or Google
-Drive, or even sent through email. The most sensitive data (passwords,
-cookies and payment methods) are only included in the backup when
-encryption is enabled.
+Drive, or even sent through email. Security certificates, keys and proxy
+credentials are only included in encrypted backups. Session cookies are
+excluded from session backups.
 
 For JSON or binary files that are atomically written to, simple file
 copy operations are used by each `BackupResource`. For SQLite

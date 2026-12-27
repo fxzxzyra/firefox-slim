@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { BackupResource } from "moz-src:///browser/components/backup/resources/BackupResource.sys.mjs";
 
 const lazy = {};
@@ -259,7 +258,6 @@ export class PreferencesBackupResource extends BackupResource {
       simpleCopyFiles
     );
 
-    const LINEBREAK = AppConstants.platform === "win" ? "\r\n" : "\n";
     let prefsFile = await IOUtils.getFile(destProfilePath);
     prefsFile.append("prefs.js");
     // We should always have recovered a prefs.js but, if we didn't for any
@@ -270,7 +268,7 @@ export class PreferencesBackupResource extends BackupResource {
 
     // Append browser.backup.scheduled.last-backup-file to prefs.js with the
     // current timestamp.
-    addToPrefsJs += `user_pref("${PROFILE_RESTORATION_DATE_PREF}", ${Math.round(Date.now() / 1000)});${LINEBREAK}`;
+    addToPrefsJs += `user_pref("${PROFILE_RESTORATION_DATE_PREF}", ${Math.round(Date.now() / 1000)});\n`;
 
     await IOUtils.writeUTF8(prefsFile.path, addToPrefsJs, {
       mode: "appendOrCreate",
@@ -280,9 +278,9 @@ export class PreferencesBackupResource extends BackupResource {
     // we don't use stale prefs from the backup
     if (!lazy.SelectableProfileService.isEnabled) {
       let setToLegacyPrefs =
-        `user_pref("${PROFILES_ENABLED_PREF}", ${Services.prefs.getBoolPref(PROFILES_ENABLED_PREF, false)});${LINEBREAK}` +
-        `user_pref("${PROFILES_CREATED_PREF}", ${Services.prefs.getBoolPref(PROFILES_CREATED_PREF, false)});${LINEBREAK}` +
-        `user_pref("${STOREID_PREF}", "");${LINEBREAK}`;
+        `user_pref("${PROFILES_ENABLED_PREF}", ${Services.prefs.getBoolPref(PROFILES_ENABLED_PREF, false)});\n` +
+        `user_pref("${PROFILES_CREATED_PREF}", ${Services.prefs.getBoolPref(PROFILES_CREATED_PREF, false)});\n` +
+        `user_pref("${STOREID_PREF}", "");\n`;
 
       await IOUtils.writeUTF8(prefsFile.path, setToLegacyPrefs, {
         mode: "appendOrCreate",

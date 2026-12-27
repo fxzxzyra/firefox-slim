@@ -236,7 +236,6 @@ interface GleanImpl {
     browserExtensionDataSize: GleanQuantity;
     changeLocation: GleanEventNoExtras;
     compressedArchiveSize: GleanMemoryDistribution;
-    cookiesSize: GleanQuantity;
     created: GleanEventWithExtras<{ encrypted?: string|boolean, location?: string, size?: string|number }>;
     credentialsDataSize: GleanQuantity;
     enabled: GleanBoolean;

@@ -329,22 +329,6 @@ browser.backup:
       - mconley@mozilla.com
     expires: never
 
-  cookies_size:
-    type: quantity
-    unit: kilobyte
-    description: >
-      The total file size of the cookies.sqlite db located in the current profile
-      directory, in kilobytes.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1883740
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1883740
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - mconley@mozilla.com
-    expires: never
-
   form_history_size:
     type: quantity
     unit: kilobyte

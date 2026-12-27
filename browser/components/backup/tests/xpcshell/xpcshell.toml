@@ -87,8 +87,6 @@ prefs = [
 
 ["test_BookmarksBackupResource.js"]
 
-["test_CookiesBackupResource.js"]
-
 ["test_CredentialsAndSecurityBackupResource.js"]
 
 ["test_FormHistoryBackupResource.js"]

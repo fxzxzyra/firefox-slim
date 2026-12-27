@@ -475,12 +475,6 @@
       "chrome://mozapps/content/extensions/components/aboutaddons-themes-mode.mjs": [
         "../../../toolkit/mozapps/extensions/content/components/aboutaddons-themes-mode.mjs"
       ],
-      "chrome://mozapps/content/extensions/components/aboutaddons-themes-picker.mjs": [
-        "../../../toolkit/mozapps/extensions/content/components/aboutaddons-themes-picker.mjs"
-      ],
-      "chrome://mozapps/content/extensions/components/aboutaddons-themes-pickers.mjs": [
-        "../../../toolkit/mozapps/extensions/content/components/aboutaddons-themes-pickers.mjs"
-      ],
       "chrome://mozapps/content/extensions/components/addon-card.mjs": [
         "../../../toolkit/mozapps/extensions/content/components/addon-card.mjs"
       ],
@@ -3631,6 +3625,12 @@
       "resource://devtools/client/shared/source-map-loader/wasm-dwarf/wasmXScopes.js": [
         "../../../devtools/client/shared/source-map-loader/wasm-dwarf/wasmXScopes.js"
       ],
+      "resource://devtools/client/shared/source-map/lib/util.js": [
+        "../../../third_party/source-map/lib/util.js"
+      ],
+      "resource://devtools/client/shared/source-map/source-map.js": [
+        "../../../third_party/source-map/source-map.js"
+      ],
       "resource://devtools/client/shared/source-utils.js": [
         "../../../devtools/client/shared/source-utils.js"
       ],
@@ -3759,12 +3759,6 @@
       ],
       "resource://devtools/client/shared/vendor/reselect.js": [
         "../../../devtools/client/shared/vendor/reselect.js"
-      ],
-      "resource://devtools/client/shared/source-map/lib/util.js": [
-        "../../../third_party/source-map/lib/util.js"
-      ],
-      "resource://devtools/client/shared/source-map/source-map.js": [
-        "../../../third_party/source-map/source-map.js"
       ],
       "resource://devtools/client/shared/widgets/Chart.js": [
         "../../../devtools/client/shared/widgets/Chart.js"
@@ -6158,7 +6152,7 @@
         "../../../netwerk/test/httpserver/httpd.sys.mjs"
       ],
       "resource://testing-common/pdfjs/pdf.mjs": [
-        "../../../testing/modules/pdfjs/pdf.mjs"
+        "../../../third_party/js/pdfjs/pdf.mjs"
       ],
       "resource://testing-common/services/common/logging.sys.mjs": [
         "../../../services/common/modules-testing/logging.sys.mjs"

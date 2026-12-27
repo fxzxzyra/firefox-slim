@@ -391,11 +391,10 @@ add_task(async function test_recover_legacy_profilePath_cross_platform() {
     { compress: true }
   );
 
-  // Simulate a backup created on macOS: full Unix-style profilePath, no
-  // profileDirName. The leaf "co5b6bfs.some-profile" must be extracted with
-  // a cross-platform split rather than PathUtils.filename().
-  const LEGACY_UNIX_PROFILE_PATH =
-    "/Users/someone/Library/Application Support/Firefox/Profiles/co5b6bfs.some-profile";
+  const LEGACY_PROFILE_PATHS = [
+    "/Users/someone/Library/Application Support/Firefox/Profiles/co5b6bfs.some-profile",
+    "C:\\Users\\someone\\AppData\\Roaming\\Mozilla\\Firefox\\Profiles\\co5b6bfs.some-profile",
+  ];
   const EXPECTED_DIR_NAME = "co5b6bfs.some-profile";
 
   const EXPECTED_HASH = "newly generated hash";
@@ -414,38 +413,38 @@ add_task(async function test_recover_legacy_profilePath_cross_platform() {
     .onCall(5)
     .returns(EXPECTED_HASH);
 
-  let postRecoveryEntry = await preferencesBackupResource.recover(
-    { profilePath: LEGACY_UNIX_PROFILE_PATH },
-    recoveryPath,
-    destProfilePath
-  );
-  Assert.equal(
-    postRecoveryEntry,
-    null,
-    "PreferencesBackupResource.recover should return null as its post recovery entry"
-  );
+  for (const profilePath of LEGACY_PROFILE_PATHS) {
+    SearchUtils.getVerificationHash.resetHistory();
+    let postRecoveryEntry = await preferencesBackupResource.recover(
+      { profilePath },
+      recoveryPath,
+      destProfilePath
+    );
+    Assert.equal(
+      postRecoveryEntry,
+      null,
+      "PreferencesBackupResource.recover should return null as its post recovery entry"
+    );
 
-  // The fallback must extract just the leaf name from the Unix path and pass
-  // it to getVerificationHash — not the full path and not a Windows parse
-  // of a Unix path.
-  Assert.ok(
-    SearchUtils.getVerificationHash
-      .getCall(0)
-      .calledWith(TEST_SEARCH_ENGINE_LOAD_PATH, EXPECTED_DIR_NAME),
-    "getVerificationHash called with Unix path leaf name, not the full path"
-  );
-  Assert.ok(
-    SearchUtils.getVerificationHash
-      .getCall(2)
-      .calledWith(TEST_DEFAULT_ENGINE_ID, EXPECTED_DIR_NAME),
-    "getVerificationHash called with Unix path leaf name for default engine"
-  );
-  Assert.ok(
-    SearchUtils.getVerificationHash
-      .getCall(4)
-      .calledWith(TEST_PRIVATE_DEFAULT_ENGINE_ID, EXPECTED_DIR_NAME),
-    "getVerificationHash called with Unix path leaf name for private default engine"
-  );
+    Assert.ok(
+      SearchUtils.getVerificationHash
+        .getCall(0)
+        .calledWith(TEST_SEARCH_ENGINE_LOAD_PATH, EXPECTED_DIR_NAME),
+      "getVerificationHash called with the original profile directory name, not the full path"
+    );
+    Assert.ok(
+      SearchUtils.getVerificationHash
+        .getCall(2)
+        .calledWith(TEST_DEFAULT_ENGINE_ID, EXPECTED_DIR_NAME),
+      "getVerificationHash called with the original profile directory name for default engine"
+    );
+    Assert.ok(
+      SearchUtils.getVerificationHash
+        .getCall(4)
+        .calledWith(TEST_PRIVATE_DEFAULT_ENGINE_ID, EXPECTED_DIR_NAME),
+      "getVerificationHash called with the original profile directory name for private default engine"
+    );
+  }
 
   await maybeRemovePath(recoveryPath);
   await maybeRemovePath(destProfilePath);

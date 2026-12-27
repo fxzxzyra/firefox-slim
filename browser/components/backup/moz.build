@@ -30,7 +30,6 @@ MOZ_SRC_FILES += [
     "resources/AddonsBackupResource.sys.mjs",
     "resources/BackupResource.sys.mjs",
     "resources/BookmarksBackupResource.sys.mjs",
-    "resources/CookiesBackupResource.sys.mjs",
     "resources/FormHistoryBackupResource.sys.mjs",
     "resources/PlacesBackupResource.sys.mjs",
     "resources/PreferencesBackupResource.sys.mjs",

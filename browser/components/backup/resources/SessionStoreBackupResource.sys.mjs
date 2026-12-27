@@ -52,9 +52,8 @@ export class SessionStoreBackupResource extends BackupResource {
   }
 
   static get requiresEncryption() {
-    // Session store data does not require encryption, but if encryption is
-    // disabled, then session cookies will be cleared from the backup before
-    // writing it to the disk.
+    // Session cookies are excluded from backups, so session store data does
+    // not require encryption.
     return false;
   }
 
