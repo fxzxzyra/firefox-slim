@@ -30,7 +30,7 @@ categories:
         - modules/libpref
         - networking
         - remote
-        - services
+        - services/settings
         - permissions
         - uriloader
         - accessible

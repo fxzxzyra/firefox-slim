@@ -16,5 +16,3 @@ DIRS += [
 DIRS += [
     "application-services/components/viaduct-necko",
 ]
-
-SPHINX_TREES["/services"] = "docs"

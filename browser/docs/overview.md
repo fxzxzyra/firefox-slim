@@ -53,7 +53,7 @@ components that present those to the user.
 Retained Application Services components provide search configuration, adult-domain
 filtering, extension storage and Remote Settings support.
 
-{doc}`Read more </services/index>`
+{doc}`Remote Settings documentation </services/settings/index>`
 
 ## Developer Tools
 

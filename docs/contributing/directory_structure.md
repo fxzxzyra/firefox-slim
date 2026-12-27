@@ -347,7 +347,7 @@ and import configuration. NSS library sources are in `third_party/nss`.
 ## services
 
 Shared service utilities, Remote Settings clients and the retained Application
-Services components. See {doc}`/services/index` for service documentation.
+Services components. See {doc}`/services/settings/index` for Remote Settings documentation.
 
 ## servo
 
