@@ -2,9 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-.history-sort-options:not([hidden]) {
+.history-sort-options:not([hidden]),
+.history-sort-fields {
   display: flex;
-  gap: 24px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
 }
 
 .history-sort-option {

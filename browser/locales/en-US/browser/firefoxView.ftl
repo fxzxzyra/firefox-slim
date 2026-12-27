@@ -252,3 +252,19 @@ firefoxview-history-group-actions =
 firefoxview-history-delete-period = Delete History for This Period
 firefoxview-history-delete-sites = Delete History for These Sites and Their Subdomains
 firefoxview-history-delete-local-files = Delete All Local File History
+
+firefoxview-history-sort-fields =
+    .aria-label = History grouping and sorting
+firefoxview-history-sort-name = Name
+firefoxview-history-sort-url = Address
+firefoxview-history-sort-last-visit = Last Visit
+firefoxview-history-sort-visit-count = Visit Count
+firefoxview-history-sort-direction = Order
+firefoxview-history-sort-ascending = Ascending
+firefoxview-history-sort-descending = Descending
+firefoxview-history-visit-count =
+    { $count ->
+        [one] One visit
+       *[other] { $count } visits
+    }
+    .title = Visit count: { $count }

@@ -1370,3 +1370,195 @@ add_task(async function test_history_group_menu_ownership() {
     );
   });
 });
+
+const HISTORY_ORDER_URLS = ["c", "a", "b"].map(
+  suffix => `https://example.com/history-order-${suffix}`
+);
+const HISTORY_ORDER_TITLES = ["Page 10", "Page 2", "Zed"];
+const HISTORY_ORDER_COUNTS = [3, 1, 2];
+
+async function withHistoryOrderingFixture(callback) {
+  await withHistoryGroupFixture(
+    HISTORY_ORDER_URLS.map((url, index) => ({
+      url,
+      title: HISTORY_ORDER_TITLES[index],
+      visits: Array.from(
+        { length: HISTORY_ORDER_COUNTS[index] },
+        (_, visit) => ({
+          date: new Date(2024, 0, [1, 5, 3][index] + visit, 12),
+        })
+      ),
+    })),
+    callback
+  );
+}
+
+async function chooseHistoryOrder(history, browser, value) {
+  const input = Array.from(history.sortInputs).find(
+    option => option.value === value
+  );
+  EventUtils.synthesizeMouseAtCenter(input, {}, browser.contentWindow);
+  await TestUtils.waitForCondition(
+    () => history.controller.historyCache.sortOption === value,
+    "The selected ordering finished loading"
+  );
+  await history.updateComplete;
+}
+
+async function reverseHistoryOrder(history, browser) {
+  const descending = !history.controller.sortDescending;
+  const direction = history.shadowRoot.getElementById("history-sort-direction");
+  direction.value = descending ? "descending" : "ascending";
+  direction.dispatchEvent(
+    new browser.contentWindow.Event("change", { bubbles: true })
+  );
+  await TestUtils.waitForCondition(
+    () => history.controller.historyCache.sortDescending === descending,
+    "The changed direction finished loading"
+  );
+  await history.updateComplete;
+}
+
+add_task(async function test_history_ordering_and_visit_metadata() {
+  await withHistoryOrderingFixture(async (history, browser) => {
+    for (const [field, expected] of [
+      ["title", [1, 0, 2]],
+      ["url", [1, 2, 0]],
+      ["lastvisited", [1, 2, 0]],
+      ["mostvisited", [0, 2, 1]],
+    ]) {
+      await chooseHistoryOrder(history, browser, field);
+      Assert.equal(
+        history.cards.length,
+        1,
+        "An ungrouped list contains the complete history"
+      );
+      Assert.deepEqual(
+        Array.from(history.controller.historyVisits[0].items, item => item.url),
+        expected.map(index => HISTORY_ORDER_URLS[index]),
+        `All pages follow ${field} ordering`
+      );
+      const nodes = history.getNodesInOrder();
+      await clickHistoryNode(history, nodes[0], { ctrlKey: true });
+      await reverseHistoryOrder(history, browser);
+      Assert.equal(
+        history.selectedHistory.length,
+        0,
+        "Reordering clears the previous range selection"
+      );
+      Assert.deepEqual(
+        Array.from(history.controller.historyVisits[0].items, item => item.url),
+        [...expected].reverse().map(index => HISTORY_ORDER_URLS[index]),
+        "The opposite direction contains the same pages in reverse order"
+      );
+      await history.lists[0].updateComplete;
+      for (const row of history.lists[0].rowEls) {
+        const index = HISTORY_ORDER_URLS.indexOf(row.url);
+        Assert.equal(
+          row.title,
+          HISTORY_ORDER_TITLES[index],
+          "The page title is retained"
+        );
+        Assert.equal(
+          row.visitCount,
+          HISTORY_ORDER_COUNTS[index],
+          "Visits from all days are counted"
+        );
+        Assert.equal(
+          row.time,
+          new Date(2024, 0, [3, 5, 4][index], 12).getTime(),
+          "The date is the page's most recent visit"
+        );
+        const count = row.shadowRoot.querySelector(
+          ".view-tree-row-visit-count"
+        );
+        Assert.equal(
+          JSON.parse(count.dataset.l10nArgs).count,
+          HISTORY_ORDER_COUNTS[index],
+          "The visit count is available in the row metadata"
+        );
+      }
+    }
+    await PlacesUtils.history.clear();
+    await TestUtils.waitForCondition(() => history.controller.isHistoryEmpty);
+    await history.updateComplete;
+    Assert.ok(
+      history.emptyState,
+      "Clearing the flat list exposes the history empty state"
+    );
+  });
+});
+
+add_task(async function test_history_ordering_live_changes_and_search() {
+  await withHistoryOrderingFixture(async (history, browser) => {
+    await chooseHistoryOrder(history, browser, "mostvisited");
+    await PlacesUtils.history.insert({
+      url: HISTORY_ORDER_URLS[1],
+      visits: Array.from({ length: 3 }, (_, index) => ({
+        date: new Date(Date.now() - index),
+      })),
+    });
+    await TestUtils.waitForCondition(
+      () =>
+        history.controller.historyVisits[0].items[0].url ===
+          HISTORY_ORDER_URLS[1] &&
+        history.controller.historyVisits[0].items[0].visitCount === 4,
+      "A new visit reorders the live visit-count list"
+    );
+    await chooseHistoryOrder(history, browser, "title");
+    await PlacesUtils.history.insert({
+      url: HISTORY_ORDER_URLS[0],
+      title: "First page",
+      visits: [{ date: new Date(2024, 0, 3, 12, 1) }],
+    });
+    await TestUtils.waitForCondition(
+      () => history.controller.historyVisits[0].items[0].title === "First page",
+      "A title change reorders the live name list"
+    );
+    history.searchTextbox.focus();
+    EventUtils.sendString("history-order", browser.contentWindow);
+    await TestUtils.waitForCondition(
+      () => history.controller.searchResults?.length === 3
+    );
+    await chooseHistoryOrder(history, browser, "url");
+    Assert.deepEqual(
+      Array.from(history.controller.searchResults, item => item.url),
+      [1, 2, 0].map(index => HISTORY_ORDER_URLS[index]),
+      "Search results follow the selected field"
+    );
+    await reverseHistoryOrder(history, browser);
+    Assert.deepEqual(
+      Array.from(history.controller.searchResults, item => item.url),
+      [0, 2, 1].map(index => HISTORY_ORDER_URLS[index]),
+      "Search results follow the selected direction"
+    );
+    history.searchTextbox.select();
+    EventUtils.synthesizeKey("KEY_Backspace", {}, browser.contentWindow);
+    await TestUtils.waitForCondition(
+      () => !history.controller.historyCache.searchQuery
+    );
+    for (const field of [
+      "date",
+      "site",
+      "title",
+      "lastvisited",
+      "mostvisited",
+    ]) {
+      const input = Array.from(history.sortInputs).find(
+        option => option.value === field
+      );
+      EventUtils.synthesizeMouseAtCenter(input, {}, browser.contentWindow);
+    }
+    await TestUtils.waitForCondition(
+      () =>
+        history.controller.historyCache.sortOption === "mostvisited" &&
+        history.controller.historyVisits[0].items.length === 3,
+      "Rapid grouping and ordering changes retain one row per page"
+    );
+    Assert.equal(
+      history.controller.historyVisits[0].items[0].url,
+      HISTORY_ORDER_URLS[1],
+      "The final sort owns the displayed results"
+    );
+  });
+});

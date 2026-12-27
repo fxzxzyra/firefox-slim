@@ -84,6 +84,7 @@ export class PlacesQuery {
   #isClosed = false;
 
   #searchInProgress = false;
+  #historyFetch = null;
 
   get cachedHistory() {
     return this.#cache?.data ?? null;
@@ -100,8 +101,8 @@ export class PlacesQuery {
    *   The maximum number of visits to return.
    * @param {Values<typeof SORT_BY>} [options.sortBy]
    *   The sorting order of history visits. See SORT_BY.
-   * @returns {Promise<CachedHistory>}
-   *   History visits obtained from the database query.
+   * @returns {Promise<CachedHistory|null>}
+   *   History visits, or null if the query was closed or replaced while loading.
    */
   async getHistory({ daysOld = 60, limit, sortBy = SORT_BY.DATE } = {}) {
     const options = { daysOld, limit, sortBy };
@@ -110,7 +111,20 @@ export class PlacesQuery {
       !lazy.ObjectUtils.deepEqual(options, this.cachedHistoryOptions);
     if (cacheInvalid) {
       this.initializeCache(options);
-      await this.fetchHistory();
+      this.#historyFetch = this.fetchHistory();
+    }
+    const cache = this.#cache;
+    try {
+      await this.#historyFetch;
+    } catch (error) {
+      if (cache === this.#cache) {
+        this.#cache = null;
+        this.#historyFetch = null;
+      }
+      throw error;
+    }
+    if (this.#isClosed || cache !== this.#cache) {
+      return null;
     }
     if (!this.#historyListener && !this.#isClosed) {
       this.#initHistoryListener();
@@ -126,6 +140,7 @@ export class PlacesQuery {
    */
   initializeCache(options = this.cachedHistoryOptions) {
     this.#cache = new HistoryCache(options.sortBy, this);
+    this.#historyFetch = null;
     this.cachedHistoryOptions = options;
     this.#isClosed = false;
   }
@@ -134,6 +149,7 @@ export class PlacesQuery {
    * Run the database query and populate the history cache.
    */
   async fetchHistory() {
+    const cache = this.#cache;
     const { daysOld, limit, sortBy } = this.cachedHistoryOptions;
     const db = await lazy.PlacesUtils.promiseDBConnection();
     let groupBy;
@@ -168,13 +184,13 @@ export class PlacesQuery {
       ORDER BY ${orderBy}
       LIMIT ${limit > 0 ? limit : -1}`;
     const rows = await db.executeCached(sql);
-    if (this.#isClosed) {
-      // Do not cache visits if this instance is closed already.
+    if (this.#isClosed || cache !== this.#cache) {
+      // The result belongs to the cache that started the query.
       return;
     }
     for (const row of rows) {
       const visit = this.formatRowAsVisit(row);
-      this.#cache.append(visit);
+      cache.append(visit);
     }
   }
 
@@ -254,6 +270,7 @@ export class PlacesQuery {
   close() {
     this.#isClosed = true;
     this.#cache = null;
+    this.#historyFetch = null;
     this.cachedHistoryOptions = null;
     if (this.#historyListener) {
       PlacesObservers.removeListener(
@@ -280,9 +297,12 @@ export class PlacesQuery {
   #initHistoryListener() {
     this.#historyObserverTask = new lazy.DeferredTask(
       async () => {
-        if (typeof this.#historyListenerCallback === "function") {
+        const callback = this.#historyListenerCallback;
+        if (typeof callback === "function") {
           const history = await this.getHistory(this.cachedHistoryOptions);
-          this.#historyListenerCallback(history);
+          if (history && callback === this.#historyListenerCallback) {
+            callback(history);
+          }
         }
       },
       OBSERVER_DEBOUNCE_RATE_MS,

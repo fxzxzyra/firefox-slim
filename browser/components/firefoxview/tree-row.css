@@ -203,3 +203,9 @@
     gap: var(--space-small);
   }
 }
+
+.view-tree-row-visit-count {
+  max-inline-size: 12ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

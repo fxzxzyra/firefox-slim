@@ -178,6 +178,7 @@ export class TreeList extends FxviewTabListBase {
         .tabElement=${ifDefined(tabItem.tabElement)}
         tabindex=${tabIndex}
         .time=${time}
+        .visitCount=${tabItem.visitCount}
         .timeMsPref=${this.timeMsPref}
         .title=${tabItem.title}
         .url=${tabItem.url}
@@ -254,6 +255,7 @@ export class TreeRow extends FxviewTabRowBase {
     current: { type: Boolean, reflect: true },
     indicators: { type: Array },
     showFullUrl: { type: Boolean, reflect: true, attribute: "show-full-url" },
+    visitCount: { type: Number },
     mediumView: { type: Boolean, reflect: true, attribute: "medium-view" },
     inactiveWindow: {
       type: Boolean,
@@ -420,7 +422,18 @@ export class TreeRow extends FxviewTabRowBase {
             html`${this.#urlLabelTemplate()}
             ${this.showFullUrl
               ? html`<span class="view-tree-row-date-time"
-                  >${this.dateTemplate()} ${this.timeTemplate()}</span
+                  >${this.dateTemplate()} ${this.timeTemplate()}
+                  ${when(
+                    Number.isFinite(this.visitCount),
+                    () =>
+                      html`<span
+                        class="view-tree-row-visit-count"
+                        data-l10n-id="firefoxview-history-visit-count"
+                        data-l10n-args=${JSON.stringify({
+                          count: this.visitCount,
+                        })}
+                      ></span>`
+                  )}</span
                 >`
               : this.timeTemplate()}`
         )}

@@ -551,3 +551,105 @@ add_task(async function test_site_groups_keep_protocols_separate() {
     await PlacesUtils.history.clear();
   }
 });
+
+async function withPausedHistoryQuery(callback) {
+  placesQuery.close();
+  await PlacesUtils.history.clear();
+  const url = "https://example.com/history-query-ownership";
+  await PlacesUtils.history.insert({
+    url,
+    visits: [{ date: new Date(2024, 0, 1) }, { date: new Date(2024, 0, 2) }],
+  });
+  const db = await PlacesUtils.promiseDBConnection();
+  let resume, started;
+  const paused = new Promise(resolve => {
+    resume = resolve;
+  });
+  const ready = new Promise(resolve => {
+    started = resolve;
+  });
+  let calls = 0;
+  const connection = sinon.stub(PlacesUtils, "promiseDBConnection").resolves({
+    async executeCached(...args) {
+      const rows = await db.executeCached(...args);
+      if (++calls === 1) {
+        started();
+        await paused;
+      }
+      return rows;
+    },
+  });
+  const query = new PlacesQuery();
+  try {
+    await callback({ query, ready, resume, url, calls: () => calls });
+  } finally {
+    resume();
+    query.close();
+    connection.restore();
+    await PlacesUtils.history.clear();
+  }
+}
+
+add_task(async function test_concurrent_history_queries_keep_cache_ownership() {
+  await withPausedHistoryQuery(async ({ query, ready, resume, url }) => {
+    const dated = query.getHistory({ sortBy: "date" });
+    await ready;
+    const flat = await query.getHistory({ sortBy: "lastvisited" });
+    resume();
+    Assert.equal(
+      await dated,
+      null,
+      "The replaced query does not expose a different cache shape"
+    );
+    Assert.equal(
+      flat.length,
+      1,
+      "The page appears once in the replacement list"
+    );
+    Assert.equal(flat[0].url, url);
+    Assert.equal(
+      query.cachedHistory,
+      flat,
+      "Old day rows do not contaminate the flat cache"
+    );
+  });
+});
+
+add_task(async function test_concurrent_matching_history_queries_share_fetch() {
+  await withPausedHistoryQuery(async ({ query, ready, resume, url, calls }) => {
+    const first = query.getHistory({ sortBy: "lastvisited" });
+    await ready;
+    let settled = false;
+    const second = query.getHistory({ sortBy: "lastvisited" }).then(result => {
+      settled = true;
+      return result;
+    });
+    await TestUtils.waitForTick();
+    Assert.ok(
+      !settled,
+      "A second caller waits for the pending database result"
+    );
+    resume();
+    const [one, two] = await Promise.all([first, second]);
+    Assert.equal(one, two, "Both callers receive the completed cache");
+    Assert.equal(two[0].url, url);
+    Assert.equal(calls(), 1, "The query runs only once");
+  });
+});
+
+add_task(async function test_history_query_close_during_fetch() {
+  await withPausedHistoryQuery(async ({ query, ready, resume }) => {
+    const pending = query.getHistory();
+    await ready;
+    query.close();
+    resume();
+    Assert.equal(
+      await pending,
+      null,
+      "A closed owner does not publish a pending result"
+    );
+    Assert.equal(query.cachedHistory, null, "The cache remains released");
+    const reopened = await query.getHistory({ sortBy: "lastvisited" });
+    Assert.equal(reopened.length, 1, "A new owner can reopen the query");
+  });
+});

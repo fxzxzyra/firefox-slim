@@ -255,19 +255,22 @@ class HistoryInView extends ViewPage {
     this.panelList.show(event, event.currentTarget);
   }
 
+  #groupLabel(group) {
+    return (
+      group.domain ||
+      historyLocalization.formatValueSync(group.l10nId, {
+        date: group.items[0].time,
+      })
+    );
+  }
+
   groupMenuTemplate(group) {
     return html`<moz-button
       slot="secondary-header"
       type="icon ghost"
       iconsrc="chrome://global/skin/icons/more.svg"
       data-l10n-id="firefoxview-history-group-actions"
-      data-l10n-args=${JSON.stringify({
-        group:
-          group.domain ||
-          historyLocalization.formatValueSync(group.l10nId, {
-            date: group.items[0].time,
-          }),
-      })}
+      data-l10n-args=${JSON.stringify({ group: this.#groupLabel(group) })}
       aria-haspopup="menu"
       aria-expanded=${String(this.contextGroup === group)}
       @click=${event => this.openGroupMenu(event, group)}
@@ -410,6 +413,13 @@ class HistoryInView extends ViewPage {
       sort_type: this.controller.sortOption,
       search_start: this.controller.searchQuery ? "true" : "false",
     });
+  }
+
+  onChangeSortDirection(e) {
+    this.clearGroupContext();
+    this.panelList?.hide(undefined, { force: true });
+    this.treeView.resetSelection();
+    this.controller.onChangeSortDirection(e);
   }
 
   onSearchQuery(e) {
@@ -558,27 +568,11 @@ class HistoryInView extends ViewPage {
               data-l10n-args=${dateArg}
             ></h3>
             ${this.groupMenuTemplate(historyItem)}
-            <view-tree-list
-              slot="main"
-              inTree
-              mediumView
-              showFullUrl
-              .label=${historyItem.domain ||
-              historyLocalization.formatValueSync(historyItem.l10nId, {
-                date: historyItem.items[0].time,
-              })}
-              @contextmenu=${this.onContextMenu}
-              secondaryActionClass="options-button"
-              dateTimeFormat=${historyItem.l10nId.includes("prev-month")
-                ? "dateTime"
-                : "time"}
-              hasPopup="menu"
-              maxTabsLength=${this.maxTabsLength}
-              .tabItems=${historyItem.items}
-              @fxview-tab-list-primary-action=${this.onPrimaryAction}
-              @fxview-tab-list-secondary-action=${this.onSecondaryAction}
-            >
-            </view-tree-list>
+            ${this.#historyListTemplate(
+              historyItem.items,
+              this.#groupLabel(historyItem),
+              historyItem.l10nId.includes("prev-month") ? "dateTime" : "time"
+            )}
           </card-container>`;
         });
         break;
@@ -589,30 +583,44 @@ class HistoryInView extends ViewPage {
               ${historyItem.domain}
             </h3>
             ${this.groupMenuTemplate(historyItem)}
-            <view-tree-list
-              slot="main"
-              inTree
-              mediumView
-              showFullUrl
-              .label=${historyItem.domain ||
-              historyLocalization.formatValueSync(historyItem.l10nId, {
-                date: historyItem.items[0].time,
-              })}
-              @contextmenu=${this.onContextMenu}
-              secondaryActionClass="options-button"
-              dateTimeFormat="dateTime"
-              hasPopup="menu"
-              maxTabsLength=${this.maxTabsLength}
-              .tabItems=${historyItem.items}
-              @fxview-tab-list-primary-action=${this.onPrimaryAction}
-              @fxview-tab-list-secondary-action=${this.onSecondaryAction}
-            >
-            </view-tree-list>
+            ${this.#historyListTemplate(
+              historyItem.items,
+              this.#groupLabel(historyItem)
+            )}
           </card-container>`;
         });
         break;
     }
+    if (!cardsTemplate.length && this.controller.historyVisits.length) {
+      cardsTemplate = html`<card-container toggleDisabled>
+        <h3 slot="header" data-l10n-id="firefoxview-history-header"></h3>
+        ${this.#historyListTemplate(this.controller.historyVisits[0].items)}
+      </card-container>`;
+    }
     return cardsTemplate;
+  }
+
+  #historyListTemplate(
+    items,
+    label = historyLocalization.formatValueSync("firefoxview-history-header"),
+    dateTimeFormat = "dateTime"
+  ) {
+    return html`<view-tree-list
+      slot="main"
+      inTree
+      mediumView
+      showFullUrl
+      .label=${label}
+      @contextmenu=${this.onContextMenu}
+      secondaryActionClass="options-button"
+      dateTimeFormat=${dateTimeFormat}
+      hasPopup="menu"
+      maxTabsLength=${this.maxTabsLength}
+      .searchQuery=${this.controller.searchQuery}
+      .tabItems=${items}
+      @fxview-tab-list-primary-action=${this.onPrimaryAction}
+      @fxview-tab-list-secondary-action=${this.onSecondaryAction}
+    ></view-tree-list>`;
   }
 
   #emptyMessageTemplate() {
@@ -685,25 +693,7 @@ class HistoryInView extends ViewPage {
             })}
           ></h3>`
       )}
-      <view-tree-list
-        slot="main"
-        inTree
-        mediumView
-        showFullUrl
-        .label=${historyLocalization.formatValueSync(
-          "firefoxview-history-header"
-        )}
-        @contextmenu=${this.onContextMenu}
-        secondaryActionClass="options-button"
-        dateTimeFormat="dateTime"
-        hasPopup="menu"
-        maxTabsLength="-1"
-        .searchQuery=${this.controller.searchQuery}
-        .tabItems=${this.controller.searchResults}
-        @fxview-tab-list-primary-action=${this.onPrimaryAction}
-        @fxview-tab-list-secondary-action=${this.onSecondaryAction}
-      >
-      </view-tree-list>
+      ${this.#historyListTemplate(this.controller.searchResults)}
     </card-container>`;
   }
 
@@ -732,35 +722,60 @@ class HistoryInView extends ViewPage {
               @MozInputSearch:search=${this.onSearchQuery}
             ></moz-input-search>
           </div>
-          <div class="history-sort-option">
-            <input
-              type="radio"
-              id="sort-by-date"
-              name="history-sort-option"
-              value="date"
-              ?checked=${this.controller.sortOption === "date"}
-              @click=${this.onChangeSortOption}
-            />
-            <label
-              is="moz-label"
-              for="sort-by-date"
-              data-l10n-id="firefoxview-sort-history-by-date-label"
-            ></label>
+          <div
+            class="history-sort-fields"
+            role="radiogroup"
+            data-l10n-id="firefoxview-history-sort-fields"
+          >
+            ${[
+              ["date", "firefoxview-sort-history-by-date-label"],
+              ["site", "firefoxview-sort-history-by-site-label"],
+              ["title", "firefoxview-history-sort-name"],
+              ["url", "firefoxview-history-sort-url"],
+              ["lastvisited", "firefoxview-history-sort-last-visit"],
+              ["mostvisited", "firefoxview-history-sort-visit-count"],
+            ].map(
+              ([value, label]) =>
+                html`<div class="history-sort-option">
+                  <input
+                    type="radio"
+                    id=${`sort-by-${value}`}
+                    name="history-sort-option"
+                    .value=${value}
+                    ?checked=${this.controller.sortOption === value}
+                    @click=${this.onChangeSortOption}
+                  />
+                  <label
+                    is="moz-label"
+                    for=${`sort-by-${value}`}
+                    data-l10n-id=${label}
+                  ></label>
+                </div>`
+            )}
           </div>
-          <div class="history-sort-option">
-            <input
-              type="radio"
-              id="sort-by-site"
-              name="history-sort-option"
-              value="site"
-              ?checked=${this.controller.sortOption === "site"}
-              @click=${this.onChangeSortOption}
-            />
+          <div
+            class="history-sort-option"
+            ?hidden=${!this.controller.isFlatSort}
+          >
             <label
-              is="moz-label"
-              for="sort-by-site"
-              data-l10n-id="firefoxview-sort-history-by-site-label"
+              for="history-sort-direction"
+              data-l10n-id="firefoxview-history-sort-direction"
             ></label>
+            <select
+              id="history-sort-direction"
+              @change=${this.onChangeSortDirection}
+            >
+              <option
+                value="ascending"
+                ?selected=${!this.controller.sortDescending}
+                data-l10n-id="firefoxview-history-sort-ascending"
+              ></option>
+              <option
+                value="descending"
+                ?selected=${this.controller.sortDescending}
+                data-l10n-id="firefoxview-history-sort-descending"
+              ></option>
+            </select>
           </div>
         </div>
       </div>

@@ -32,12 +32,13 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export class HistoryController {
   /**
-   * @type {{ entries: CardEntry[]; searchQuery: string; sortOption: string; }}
+   * @type {{ entries: CardEntry[]; searchQuery: string; sortOption: string; sortDescending: boolean; }}
    */
   historyCache;
   host;
   searchQuery;
   sortOption;
+  sortDescending;
   #profileAge = Infinity;
   #todaysDate;
   #yesterdaysDate;
@@ -52,10 +53,12 @@ export class HistoryController {
     this.placesQuery = new lazy.PlacesQuery();
     this.searchQuery = "";
     this.sortOption = "date";
+    this.sortDescending = true;
     this.historyCache = {
       entries: null,
       searchQuery: null,
       sortOption: null,
+      sortDescending: null,
     };
     this.host = host;
 
@@ -78,7 +81,7 @@ export class HistoryController {
   }
 
   hostConnected() {
-    this.placesQuery.observeHistory(historyMap => this.updateCache(historyMap));
+    this.placesQuery.observeHistory(() => this.updateCache());
     if (!this.importHistoryDismissed && !this.hasImportedHistory) {
       this.#updateProfileAge();
     }
@@ -196,7 +199,17 @@ export class HistoryController {
 
   onChangeSortOption(e) {
     this.sortOption = e.target.value;
+    this.sortDescending = !["site", "title", "url"].includes(this.sortOption);
     this.updateCache();
+  }
+
+  onChangeSortDirection(e) {
+    this.sortDescending = e.target.value === "descending";
+    this.updateCache();
+  }
+
+  get isFlatSort() {
+    return this.sortOption !== "date" && this.sortOption !== "site";
   }
 
   get historyVisits() {
@@ -233,24 +246,52 @@ export class HistoryController {
    *   it from the db).
    */
   async updateCache(historyMap) {
-    const { searchQuery, sortOption } = this;
+    const { searchQuery, sortOption, sortDescending } = this;
     const entries = searchQuery
       ? await this.#getVisitsForSearchQuery(searchQuery)
       : await this.#getVisitsForSortOption(sortOption, historyMap);
     if (
       this.searchQuery !== searchQuery ||
       this.sortOption !== sortOption ||
+      this.sortDescending !== sortDescending ||
       !entries
     ) {
       // This query is stale, discard results and do not update the cache / UI.
       return;
+    }
+    if (searchQuery || this.isFlatSort) {
+      const collator = new Intl.Collator(undefined, {
+        numeric: true,
+        sensitivity: "base",
+      });
+      for (const entry of entries) {
+        entry.items = [...entry.items].sort((a, b) => {
+          let result;
+          switch (sortOption) {
+            case "title":
+              result = collator.compare(a.title || a.url, b.title || b.url);
+              break;
+            case "site":
+            case "url":
+              result = (a.url > b.url) - (a.url < b.url);
+              break;
+            case "mostvisited":
+              result = a.visitCount - b.visitCount || a.date - b.date;
+              break;
+            default:
+              result = a.date - b.date;
+          }
+          result ||= (a.url > b.url) - (a.url < b.url);
+          return sortDescending ? -result : result;
+        });
+      }
     }
     for (const { items } of entries) {
       for (const item of items) {
         this.#normalizeVisit(item);
       }
     }
-    this.historyCache = { entries, searchQuery, sortOption };
+    this.historyCache = { entries, searchQuery, sortOption, sortDescending };
     this.host.requestUpdate();
   }
 
@@ -310,6 +351,11 @@ export class HistoryController {
         return this.#getVisitsForDate(historyMap);
       case "site":
         return this.#getVisitsForSite(historyMap);
+      case "title":
+      case "url":
+      case "lastvisited":
+      case "mostvisited":
+        return historyMap.length ? [{ items: [...historyMap] }] : [];
       default:
         return [];
     }
@@ -515,7 +561,7 @@ export class HistoryController {
     return this.placesQuery.getHistory({
       daysOld: Infinity,
       limit: -1,
-      sortBy: this.sortOption,
+      sortBy: this.isFlatSort ? "lastvisited" : this.sortOption,
     });
   }
 }
