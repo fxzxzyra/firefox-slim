@@ -102,33 +102,23 @@ export var UpdateUtils = {
   },
 
   /**
-   * Gets the locale from the default.locale file for replacing %LOCALE% in the
-   * update url. The default.locale file can be located in the application
-   * directory or the GRE directory with preference given to it being located in
-   * the application directory.
+   * Gets the packaged locale for download URLs.
    */
   async getLocale() {
     if (this._locale !== undefined) {
       return this._locale;
     }
 
-    for (let res of ["app", "gre"]) {
-      const url = `resource://${res}/${FILE_DEFAULT_LOCALE}`;
-      let data;
-      try {
-        data = await fetch(url);
-      } catch (e) {
-        continue;
-      }
+    const data = await fetch(`resource://gre/${FILE_DEFAULT_LOCALE}`).catch(
+      () => null
+    );
+    if (data) {
       const locale = await data.text();
       if (locale) {
         return (this._locale = locale.trim());
       }
     }
-    console.error(
-      FILE_DEFAULT_LOCALE,
-      " file doesn't exist in either the application or GRE directories"
-    );
+    console.error(FILE_DEFAULT_LOCALE, " file doesn't exist in GRE resources");
 
     return (this._locale = null);
   },
