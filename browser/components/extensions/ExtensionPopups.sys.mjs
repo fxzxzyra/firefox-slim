@@ -81,10 +81,10 @@ export class SidebarPopup {
   async open(triggerNode) {
     try {
       if (
-        !(await this.window.SidebarController.openExtensionPopup(
-          this,
-          triggerNode
-        )) ||
+        !(await Promise.race([
+          this.window.SidebarController.openExtensionPopup(this, triggerNode),
+          this.closed,
+        ])) ||
         this.destroyed
       ) {
         return false;
@@ -99,7 +99,7 @@ export class SidebarPopup {
       }
       this.shown = true;
       this.window.SidebarController._recordBrowserSize();
-      await this.focus();
+      await Promise.race([this.focus(), this.closed]);
       if (this.destroyed) {
         return false;
       }

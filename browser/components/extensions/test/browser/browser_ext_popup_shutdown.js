@@ -1,5 +1,12 @@
 "use strict";
 
+const { SidebarPopup } = ChromeUtils.importESModule(
+  "resource:///modules/ExtensionPopups.sys.mjs"
+);
+const { sinon } = ChromeUtils.importESModule(
+  "resource://testing-common/Sinon.sys.mjs"
+);
+
 let getExtension = () => {
   return ExtensionTestUtils.loadExtension({
     background: async function () {
@@ -90,4 +97,69 @@ add_task(async function testPageAction() {
     !window.SidebarController.extensionPopup,
     "The sidebar releases the unloaded extension"
   );
+});
+
+async function checkPopupCanceledWhileWaiting(stage) {
+  const extension = getExtension();
+  const sandbox = sinon.createSandbox();
+  const requested = Promise.withResolvers();
+  const released = Promise.withResolvers();
+  let popup;
+  let opening;
+  let loaded = false;
+  try {
+    await extension.startup();
+    loaded = true;
+    await extension.awaitMessage("pageAction ready");
+    popup = new SidebarPopup(
+      extension.extension,
+      window,
+      extension.extension.baseURI.resolve("popup.html"),
+      false,
+      null
+    );
+    if (stage === "initialization") {
+      sandbox.stub(SidebarController, "promiseInitialized").get(() => {
+        requested.resolve();
+        return released.promise;
+      });
+    } else {
+      sandbox.stub(popup, "focus").callsFake(() => {
+        requested.resolve();
+        return released.promise;
+      });
+    }
+    let settled = false;
+    opening = popup.open().then(result => {
+      settled = true;
+      return result;
+    });
+    await requested.promise;
+    await extension.unload();
+    loaded = false;
+    await TestUtils.waitForTick();
+    Assert.ok(settled, "Unloading cancels the pending popup opening request");
+    Assert.equal(await opening, false, "The canceled popup was not opened");
+    Assert.ok(!popup.viewNode.isConnected, "The canceled surface is removed");
+    Assert.ok(
+      !SidebarController.extensionPopup,
+      "The sidebar releases the popup"
+    );
+  } finally {
+    released.resolve();
+    sandbox.restore();
+    popup?.destroy();
+    if (loaded) {
+      await extension.unload();
+    }
+    await opening;
+  }
+}
+
+add_task(async function testUnloadWhileSidebarInitializing() {
+  await checkPopupCanceledWhileWaiting("initialization");
+});
+
+add_task(async function testUnloadWhilePopupFocusPending() {
+  await checkPopupCanceledWhileWaiting("focus");
 });
