@@ -174,7 +174,7 @@ class RecentlyClosedTabsInView extends ViewPage {
       );
     }
     // sort the aggregated list to most-recently-closed first
-    recentlyClosedTabsData.sort((a, b) => a.closedAt < b.closedAt);
+    recentlyClosedTabsData.sort((a, b) => b.closedAt - a.closedAt);
     this.recentlyClosedTabs = recentlyClosedTabsData;
     this.normalizeRecentlyClosedData();
     if (this.searchQuery) {
@@ -218,7 +218,7 @@ class RecentlyClosedTabsInView extends ViewPage {
       : null;
 
     if (isNaN(sourceClosedId)) {
-      lazy.SessionStore.undoCloseById(closedId, win);
+      lazy.SessionStore.undoCloseById(closedId, undefined, win);
     } else {
       lazy.SessionStore.undoClosedTabFromClosedWindow(
         { sourceClosedId },
