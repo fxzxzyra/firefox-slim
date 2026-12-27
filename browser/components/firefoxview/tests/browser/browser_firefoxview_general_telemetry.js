@@ -214,7 +214,9 @@ add_task(async function test_context_menu_new_window_telemetry() {
     let panelItems = Array.from(panelList.children).filter(
       panelItem => panelItem.nodeName === "PANEL-ITEM"
     );
-    let openInNewWindowOption = panelItems[2];
+    let openInNewWindowOption = panelItems.find(
+      item => item.dataset.l10nId === "fxviewtabrow-open-in-window"
+    );
     let newWindowPromise = BrowserTestUtils.waitForNewWindow({
       url: URLs[0],
     });
@@ -283,7 +285,9 @@ add_task(async function test_context_menu_private_window_telemetry() {
     await BrowserTestUtils.waitForEvent(panelList, "shown");
     info("Context menu shown.");
     Services.fog.testResetFOG();
-    let openInPrivateWindowOption = panelItems[3];
+    let openInPrivateWindowOption = panelItems.find(
+      item => item.dataset.l10nId === "fxviewtabrow-open-in-private-window"
+    );
     let newWindowPromise = BrowserTestUtils.waitForNewWindow({
       url: URLs[0],
     });
@@ -359,9 +363,11 @@ add_task(async function test_context_menu_delete_from_history_telemetry() {
     await BrowserTestUtils.waitForEvent(panelList, "shown");
     info("Context menu shown.");
     Services.fog.testResetFOG();
-    let deleteFromHistoryOption = panelItems[0];
+    let deleteFromHistoryOption = panelItems.find(
+      item => item.dataset.l10nId === "firefoxview-history-context-delete"
+    );
     ok(
-      deleteFromHistoryOption.textContent.includes("Delete"),
+      deleteFromHistoryOption,
       "Delete from history button is present in the context menu."
     );
     EventUtils.synthesizeMouseAtCenter(deleteFromHistoryOption, {}, content);
@@ -427,9 +433,11 @@ add_task(async function test_context_menu_forget_about_this_site_telemetry() {
     let panelItems = Array.from(panelList.children).filter(
       panelItem => panelItem.nodeName === "PANEL-ITEM"
     );
-    let forgetAboutThisSiteOption = panelItems[1];
+    let forgetAboutThisSiteOption = panelItems.find(
+      item => item.dataset.l10nId === "firefoxview-history-context-forget-site"
+    );
     ok(
-      forgetAboutThisSiteOption.textContent.includes("Forget"),
+      forgetAboutThisSiteOption,
       "Forget About This Site button is present in the context menu."
     );
     let dialogOpened = BrowserTestUtils.promiseAlertDialogOpen(

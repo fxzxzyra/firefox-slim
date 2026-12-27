@@ -169,17 +169,38 @@ class HistoryInView extends ViewPage {
     }
   }
 
-  async forgetAboutThisSite(e) {
-    let host = Services.io.newURI(this.triggerNode.url).host;
-    let baseDomain;
+  get #forgetSiteTarget() {
+    if (this.contextGroup) {
+      return null;
+    }
+    const pages = this.selectedHistory;
+    if (pages.length !== 1) {
+      return null;
+    }
+    let host;
     try {
-      baseDomain = Services.eTLD.getBaseDomainFromHost(host);
+      host = Services.io.newURI(pages[0].url).host;
     } catch (ex) {
-      // If there is no baseDomain we fall back to host
+      return null;
+    }
+    if (!host) {
+      return null;
+    }
+    let hostOrBaseDomain = host;
+    try {
+      hostOrBaseDomain = Services.eTLD.getBaseDomainFromHost(host);
+    } catch (ex) {}
+    return { host, hostOrBaseDomain };
+  }
+
+  async forgetAboutThisSite(e) {
+    const target = this.#forgetSiteTarget;
+    if (!target) {
+      return;
     }
     await this.getWindow().gDialogBox.open(
       "chrome://browser/content/places/clearDataForSite.xhtml",
-      { host, hostOrBaseDomain: baseDomain ?? host }
+      target
     );
     this.recordContextMenuTelemetry("forget-about-this-site", e, "history");
   }
@@ -557,7 +578,7 @@ class HistoryInView extends ViewPage {
           data-l10n-attrs="accesskey"
         ></panel-item>
         <panel-item
-          ?hidden=${!!this.contextGroup || this.selectedHistory.length !== 1}
+          ?hidden=${!this.#forgetSiteTarget}
           @click=${this.forgetAboutThisSite}
           data-l10n-id="firefoxview-history-context-forget-site"
           data-l10n-attrs="accesskey"

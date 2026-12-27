@@ -1745,3 +1745,151 @@ add_task(async function test_same_search_keeps_latest_metadata_refresh() {
     }
   });
 });
+
+add_task(async function test_forget_site_scope_and_cancellation() {
+  const target = "https://news.example.com/forget-site-scope";
+  const sibling = "https://shop.example.com/forget-site-scope";
+  const unrelated = "https://notexample.com/forget-site-scope";
+  const lookalike = "https://example.com.invalid/forget-site-scope";
+  const local = "file:///tmp/firefox-forget-site-scope.html";
+  const ip = "https://127.0.0.1/forget-site-scope";
+  const ipv6 = "https://[::1]/forget-site-scope";
+  const localhost = "https://localhost/forget-site-scope";
+  const urls = [
+    target,
+    sibling,
+    unrelated,
+    lookalike,
+    local,
+    ip,
+    ipv6,
+    localhost,
+  ];
+  const { ForgetAboutSite } = ChromeUtils.importESModule(
+    "moz-src:///toolkit/components/forgetaboutsite/ForgetAboutSite.sys.mjs"
+  );
+  const forget = sinon.spy(ForgetAboutSite, "removeDataFromBaseDomain");
+  await PlacesUtils.history.clear();
+  const bookmark = await PlacesUtils.bookmarks.insert({
+    parentGuid: PlacesUtils.bookmarks.unfiledGuid,
+    url: target,
+    title: "Preserved site bookmark",
+  });
+  try {
+    await PlacesUtils.history.insertMany(
+      urls.map(url => ({ url, visits: [{ date: new Date() }] }))
+    );
+    await withDefaultHistoryView({}, async browser => {
+      try {
+        const win = browser.contentWindow;
+        await navigateToViewAndWait(win.document, "history");
+        const view = win.document.querySelector("view-history");
+        await TestUtils.waitForCondition(
+          () => view.controller.totalVisitsCount === urls.length
+        );
+        const openMenu = async url => {
+          const row = await TestUtils.waitForCondition(
+            () =>
+              view.getNodesInOrder().find(node => node.item.url === url)
+                ?.domNode
+          );
+          const shown = BrowserTestUtils.waitForEvent(view.panelList, "shown");
+          EventUtils.synthesizeMouseAtCenter(row.secondaryButtonEl, {}, win);
+          await shown;
+          await view.updateComplete;
+          return view.panelList.querySelector(
+            '[data-l10n-id="firefoxview-history-context-forget-site"]'
+          );
+        };
+        const openDialog = async option => {
+          const opened = BrowserTestUtils.promiseAlertDialogOpen(
+            null,
+            "chrome://browser/content/places/clearDataForSite.xhtml",
+            { isSubDialog: true }
+          );
+          EventUtils.synthesizeMouseAtCenter(option, {}, win);
+          return opened;
+        };
+        const localOption = await openMenu(local);
+        Assert.ok(
+          localOption.hidden,
+          "Hostless history entries have no forget-site action"
+        );
+        const hidden = BrowserTestUtils.waitForEvent(view.panelList, "hidden");
+        view.panelList.hide();
+        await hidden;
+        for (const [url, expectedDomain] of [
+          [target, "example.com"],
+          [ip, "127.0.0.1"],
+          [ipv6, "::1"],
+          [localhost, "localhost"],
+        ]) {
+          const option = await openMenu(url);
+          Assert.ok(
+            !option.hidden,
+            "A host-based history entry can be forgotten"
+          );
+          const dialog = await openDialog(option);
+          const args = dialog.arguments[0];
+          Assert.equal(
+            args.hostOrBaseDomain,
+            expectedDomain,
+            "Confirmation shows the actual site scope, including IP and single-label hosts"
+          );
+          const closed = BrowserTestUtils.waitForEvent(dialog, "unload");
+          dialog.document.querySelector("dialog").getButton("cancel").click();
+          await closed;
+          Assert.ok(
+            forget.notCalled,
+            "Cancellation never calls the data cleaner"
+          );
+        }
+        for (const url of urls) {
+          Assert.ok(
+            await PlacesUtils.history.hasVisits(url),
+            "Cancellation preserves every history entry"
+          );
+        }
+        const option = await openMenu(target);
+        const dialog = await openDialog(option);
+        const closed = BrowserTestUtils.waitForEvent(dialog, "unload");
+        dialog.document.querySelector("dialog").getButton("accept").click();
+        await closed;
+        Assert.ok(
+          forget.calledOnce,
+          "Confirmation calls the retained cleaner once"
+        );
+        Assert.equal(
+          forget.firstCall.args[0],
+          "news.example.com",
+          "The confirmed host is passed to the retained base-domain normalizer"
+        );
+        await forget.firstCall.returnValue;
+        Assert.ok(
+          !(await PlacesUtils.history.hasVisits(target)),
+          "The selected subdomain history is removed"
+        );
+        Assert.ok(
+          !(await PlacesUtils.history.hasVisits(sibling)),
+          "Sibling subdomain history shares the confirmed base-domain scope"
+        );
+        for (const url of [unrelated, lookalike, local, ip, ipv6, localhost]) {
+          Assert.ok(
+            await PlacesUtils.history.hasVisits(url),
+            "Unrelated hosts, lookalikes, files and IP addresses retain their history"
+          );
+        }
+        Assert.ok(
+          await PlacesUtils.bookmarks.fetch(bookmark.guid),
+          "Forgetting a site preserves its bookmark"
+        );
+      } finally {
+        BrowserTestUtils.removeTab(gBrowser.getTabForBrowser(browser));
+      }
+    });
+  } finally {
+    forget.restore();
+    await PlacesUtils.history.clear();
+    await PlacesUtils.bookmarks.remove(bookmark.guid);
+  }
+});
