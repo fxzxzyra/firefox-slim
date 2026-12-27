@@ -17,15 +17,13 @@ import "chrome://browser/content/sidebar/sidebar-panel-switcher.mjs";
 export class SidebarPanelHeader extends MozLitElement {
   static properties = {
     view: { type: String },
-    heading: { type: String },
+    heading: { type: String, attribute: "label", fluent: true },
   };
 
   static queries = {
     closeButton: "moz-button",
     switcher: "sidebar-panel-switcher",
   };
-
-  #l10n = new Localization(["browser/sidebar.ftl"], true);
 
   closeSidebarPanel(e) {
     e.preventDefault();
@@ -40,7 +38,7 @@ export class SidebarPanelHeader extends MozLitElement {
   }
 
   /**
-   * Set the active view and compute the new heading.
+   * Set the active view and its title.
    *
    * @param {string} view
    */
@@ -48,29 +46,19 @@ export class SidebarPanelHeader extends MozLitElement {
     this.view = view;
     const panelInfo = window.SidebarController.sidebars.get(view);
     if (panelInfo?.l10nId) {
-      this.heading = this.#getLabelForL10nId(panelInfo.l10nId);
-    } else if (panelInfo?.label) {
-      this.heading = panelInfo.label;
+      document.l10n.setAttributes(this, panelInfo.l10nId);
     } else {
-      this.heading = "";
-      console.error(`Could not find a label for view: ${view}`);
+      this.removeAttribute("data-l10n-id");
+      this.removeAttribute("data-l10n-args");
+      this.removeAttribute("label");
+      this.heading = panelInfo?.label ?? "";
+      if (!panelInfo?.label) {
+        console.error(`Could not find a label for view: ${view}`);
+      }
     }
     this.toggleAttribute(
       "panel-has-custom-header",
       !!panelInfo?.hasCustomHeader
-    );
-  }
-
-  /**
-   * Extract the "label" value from the specified Fluent message.
-   *
-   * @param {string} id
-   * @returns {string}
-   */
-  #getLabelForL10nId(id) {
-    const [message] = this.#l10n.formatMessagesSync([{ id }]);
-    return (
-      message?.attributes?.find(attr => attr.name === "label")?.value ?? ""
     );
   }
 

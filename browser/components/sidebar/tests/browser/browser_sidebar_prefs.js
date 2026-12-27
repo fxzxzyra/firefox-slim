@@ -5,7 +5,7 @@
 
 add_setup(setupSidebarTestPanels);
 
-add_task(async function test_layout_switch_preserves_extension_document() {
+add_task(async function test_layout_and_locale_preserve_extension_document() {
   const win = await BrowserTestUtils.openNewBrowserWindow();
   try {
     await SidebarTestUtils.showPanel(win, SIDEBAR_TEST_PANELS.first);
@@ -54,6 +54,36 @@ add_task(async function test_layout_switch_preserves_extension_document() {
         await SpecialPowers.popPrefEnv();
       }
     }
+
+    controller.browser.focus();
+    await TestUtils.waitForCondition(
+      () => win.document.activeElement === controller.browser,
+      "The extension panel browser is focused"
+    );
+    Services.obs.notifyObservers(null, "intl:app-locales-changed");
+    await sidebarMain.updateComplete;
+    Assert.equal(
+      controller.currentID,
+      SIDEBAR_TEST_PANELS.first,
+      "A locale change preserves the selected extension panel"
+    );
+    Assert.equal(
+      controller.browser.contentDocument.getElementById(
+        "webext-panels-browser"
+      ),
+      panel,
+      "A locale change preserves the extension browser"
+    );
+    Assert.equal(
+      panel.browsingContext.currentWindowGlobal?.innerWindowId,
+      windowId,
+      "A locale change preserves the extension document and its state"
+    );
+    Assert.equal(
+      win.document.activeElement,
+      controller.browser,
+      "A locale change preserves focus in the extension panel"
+    );
   } finally {
     await BrowserTestUtils.closeWindow(win);
   }

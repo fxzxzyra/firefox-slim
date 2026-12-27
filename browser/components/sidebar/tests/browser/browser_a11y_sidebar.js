@@ -83,7 +83,7 @@ add_task(async function test_keyboard_navigation() {
   EventUtils.synthesizeKey("KEY_ArrowDown", {});
   ok(isActiveElement(toolButtons[2]), "Third tool button is focused.");
 
-  // 3rd tool is history, which is a less-moving target than the chat panel
+  // Open the third extension panel.
   info("Press Enter key.");
   promisePanelFocused = BrowserTestUtils.waitForEvent(window, "SidebarFocused");
   EventUtils.synthesizeKey("KEY_Enter", {});

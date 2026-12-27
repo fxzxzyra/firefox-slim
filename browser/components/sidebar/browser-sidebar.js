@@ -513,11 +513,6 @@ var SidebarController = {
   observe(subject, topic, _data) {
     switch (topic) {
       case "intl:app-locales-changed": {
-        if (this.isOpen && !this.extensionPopup) {
-          this.hide({ dismissPanel: false });
-          this.showInitially(this.lastOpenedId);
-          break;
-        }
         if (this.componentsLoaded) {
           this.sidebarMain.requestUpdate();
         }
