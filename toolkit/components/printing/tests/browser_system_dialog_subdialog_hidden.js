@@ -13,17 +13,10 @@ add_task(async function testSystemDialogLinkState() {
     );
 
     let systemLink = helper.get("open-dialog-link");
-    if (AppConstants.platform == "win") {
-      ok(
-        BrowserTestUtils.isHidden(systemLink),
-        "Link is hidden on Windows with no extra printers"
-      );
-    } else {
-      ok(
-        BrowserTestUtils.isVisible(systemLink),
-        "Link is visible on Linux/macOS"
-      );
-    }
+    ok(
+      BrowserTestUtils.isVisible(systemLink),
+      "System dialog link remains available without a printer"
+    );
   });
 });
 

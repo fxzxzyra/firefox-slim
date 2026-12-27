@@ -7,8 +7,6 @@
  * infrastructure, and are fission-compatible.
  */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 /**
  * Fission-compatible JSProcess implementations.
  * Each actor options object takes the form of a ProcessActorOptions dictionary.
@@ -538,126 +536,121 @@ JSWINDOWACTORS.ContentMeta = {
   safeForUntrustedWebProcess: true,
 };
 
-if (AppConstants.platform != "android") {
-  // Note that GeckoView has another implementation in mobile/android/actors.
-  JSWINDOWACTORS.Select = {
-    parent: {
-      esModuleURI: "moz-src:///toolkit/actors/SelectParent.sys.mjs",
-    },
+JSWINDOWACTORS.Select = {
+  parent: {
+    esModuleURI: "moz-src:///toolkit/actors/SelectParent.sys.mjs",
+  },
 
-    child: {
-      esModuleURI: "moz-src:///toolkit/actors/SelectChild.sys.mjs",
-      events: {
-        mozshowdropdown: {},
-        "mozshowdropdown-sourcetouch": {},
-        mozhidedropdown: { mozSystemGroup: true },
-      },
+  child: {
+    esModuleURI: "moz-src:///toolkit/actors/SelectChild.sys.mjs",
+    events: {
+      mozshowdropdown: {},
+      "mozshowdropdown-sourcetouch": {},
+      mozhidedropdown: { mozSystemGroup: true },
     },
+  },
 
-    includeChrome: true,
-    allFrames: true,
-    safeForUntrustedWebProcess: true,
-  };
+  includeChrome: true,
+  allFrames: true,
+  safeForUntrustedWebProcess: true,
+};
 
-  // Note that GeckoView handles MozOpenDateTimePicker in GeckoViewPrompt.
-  JSWINDOWACTORS.DateTimePicker = {
-    parent: {
-      esModuleURI: "moz-src:///toolkit/actors/DateTimePickerParent.sys.mjs",
-    },
+JSWINDOWACTORS.DateTimePicker = {
+  parent: {
+    esModuleURI: "moz-src:///toolkit/actors/DateTimePickerParent.sys.mjs",
+  },
 
-    child: {
-      esModuleURI: "moz-src:///toolkit/actors/DateTimePickerChild.sys.mjs",
-      events: {
-        MozOpenDateTimePicker: {},
-        MozCloseDateTimePicker: {},
-      },
+  child: {
+    esModuleURI: "moz-src:///toolkit/actors/DateTimePickerChild.sys.mjs",
+    events: {
+      MozOpenDateTimePicker: {},
+      MozCloseDateTimePicker: {},
     },
+  },
 
-    includeChrome: true,
-    allFrames: true,
-    safeForUntrustedWebProcess: true,
-  };
+  includeChrome: true,
+  allFrames: true,
+  safeForUntrustedWebProcess: true,
+};
 
-  JSWINDOWACTORS.PictureInPictureLauncher = {
-    parent: {
-      esModuleURI:
-        "moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs",
+JSWINDOWACTORS.PictureInPictureLauncher = {
+  parent: {
+    esModuleURI:
+      "moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs",
+  },
+  child: {
+    esModuleURI: "moz-src:///toolkit/actors/PictureInPictureChild.sys.mjs",
+    events: {
+      MozTogglePictureInPicture: { capture: true },
     },
-    child: {
-      esModuleURI: "moz-src:///toolkit/actors/PictureInPictureChild.sys.mjs",
-      events: {
-        MozTogglePictureInPicture: { capture: true },
-      },
-    },
-    messageManagerGroups: ["browsers"],
-    allFrames: true,
-    safeForUntrustedWebProcess: true,
-  };
+  },
+  messageManagerGroups: ["browsers"],
+  allFrames: true,
+  safeForUntrustedWebProcess: true,
+};
 
-  JSWINDOWACTORS.PictureInPicture = {
-    parent: {
-      esModuleURI:
-        "moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs",
-    },
-    child: {
-      esModuleURI: "moz-src:///toolkit/actors/PictureInPictureChild.sys.mjs",
-    },
-    messageManagerGroups: ["browsers", "pip-player"],
-    allFrames: true,
-    safeForUntrustedWebProcess: true,
-  };
+JSWINDOWACTORS.PictureInPicture = {
+  parent: {
+    esModuleURI:
+      "moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs",
+  },
+  child: {
+    esModuleURI: "moz-src:///toolkit/actors/PictureInPictureChild.sys.mjs",
+  },
+  messageManagerGroups: ["browsers", "pip-player"],
+  allFrames: true,
+  safeForUntrustedWebProcess: true,
+};
 
-  JSWINDOWACTORS.PictureInPictureToggle = {
-    parent: {
-      esModuleURI:
-        "moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs",
+JSWINDOWACTORS.PictureInPictureToggle = {
+  parent: {
+    esModuleURI:
+      "moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs",
+  },
+  child: {
+    esModuleURI: "moz-src:///toolkit/actors/PictureInPictureChild.sys.mjs",
+    events: {
+      UAWidgetSetupOrChange: {},
+      contextmenu: { capture: true },
     },
-    child: {
-      esModuleURI: "moz-src:///toolkit/actors/PictureInPictureChild.sys.mjs",
-      events: {
-        UAWidgetSetupOrChange: {},
-        contextmenu: { capture: true },
-      },
-    },
-    messageManagerGroups: ["browsers"],
-    allFrames: true,
-    safeForUntrustedWebProcess: true,
-  };
+  },
+  messageManagerGroups: ["browsers"],
+  allFrames: true,
+  safeForUntrustedWebProcess: true,
+};
 
-  JSWINDOWACTORS.ColorPicker = {
-    parent: {
-      esModuleURI: "moz-src:///toolkit/actors/ColorPickerParent.sys.mjs",
-    },
+JSWINDOWACTORS.ColorPicker = {
+  parent: {
+    esModuleURI: "moz-src:///toolkit/actors/ColorPickerParent.sys.mjs",
+  },
 
-    child: {
-      esModuleURI: "moz-src:///toolkit/actors/ColorPickerChild.sys.mjs",
-      events: {
-        MozOpenColorPicker: {},
-        MozCloseColorPicker: {},
-      },
+  child: {
+    esModuleURI: "moz-src:///toolkit/actors/ColorPickerChild.sys.mjs",
+    events: {
+      MozOpenColorPicker: {},
+      MozCloseColorPicker: {},
     },
+  },
 
-    includeChrome: true,
-    allFrames: true,
-    safeForUntrustedWebProcess: true,
-  };
+  includeChrome: true,
+  allFrames: true,
+  safeForUntrustedWebProcess: true,
+};
 
-  // GeckoView implements WebChannel communication at the embedder-level.
-  JSWINDOWACTORS.WebChannel = {
-    parent: {
-      esModuleURI: "moz-src:///toolkit/actors/WebChannelParent.sys.mjs",
+JSWINDOWACTORS.WebChannel = {
+  parent: {
+    esModuleURI: "moz-src:///toolkit/actors/WebChannelParent.sys.mjs",
+  },
+  child: {
+    esModuleURI: "moz-src:///toolkit/actors/WebChannelChild.sys.mjs",
+    events: {
+      WebChannelMessageToChrome: { capture: true, wantUntrusted: true },
     },
-    child: {
-      esModuleURI: "moz-src:///toolkit/actors/WebChannelChild.sys.mjs",
-      events: {
-        WebChannelMessageToChrome: { capture: true, wantUntrusted: true },
-      },
-    },
+  },
 
-    allFrames: true,
-    safeForUntrustedWebProcess: true,
-  };
-}
+  allFrames: true,
+  safeForUntrustedWebProcess: true,
+};
 
 export var ActorManagerParent = {
   _addActors(actors, kind) {

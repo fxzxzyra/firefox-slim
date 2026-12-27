@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-const { PrintUtils, Services, AppConstants } =
+const { PrintUtils, Services } =
   window.docShell.chromeEventHandler.documentGlobal;
 
 ChromeUtils.defineESModuleGetters(this, {
@@ -1636,13 +1636,6 @@ class PrintUIForm extends PrintUIControlMixin(HTMLFormElement) {
   }
 
   update(settings) {
-    // If there are no default system printers available and we are not on mac,
-    // we should hide the system dialog because it won't be populated with
-    // the correct settings. Mac and Gtk support save to pdf functionality
-    // in the native dialog, so it can be shown regardless.
-    this.querySelector("#system-print").hidden =
-      AppConstants.platform === "win" && !settings.defaultSystemPrinter;
-
     this.querySelector("#two-sided-printing").hidden = !settings.supportsDuplex;
   }
 
@@ -1764,10 +1757,7 @@ class PrintSettingSelect extends PrintUIControlMixin(HTMLSelectElement) {
         [this.settingName]: e.target.value,
       });
     } else if (e.type == "keypress") {
-      if (
-        e.key == "Enter" &&
-        (!e.metaKey || AppConstants.platform == "macosx")
-      ) {
+      if (e.key == "Enter" && !e.metaKey) {
         this.form.requestPrint();
       }
     }
