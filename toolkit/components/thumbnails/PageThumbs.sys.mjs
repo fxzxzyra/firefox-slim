@@ -2,9 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-const PREF_STORAGE_VERSION = "browser.pagethumbnails.storage_version";
-const LATEST_STORAGE_VERSION = 3;
-
 const EXPIRATION_MIN_CHUNK_SIZE = 50;
 const EXPIRATION_INTERVAL_SECS = 3600;
 
@@ -12,11 +9,6 @@ const EXPIRATION_INTERVAL_SECS = 3600;
 // (or don't find one at all) we automatically queue a request to generate a
 // new one.
 const MAX_THUMBNAIL_AGE_SECS = 172800; // 2 days == 60*60*24*2 == 172800 secs.
-
-/**
- * Name of the directory in the profile that contains the thumbnails.
- */
-const THUMBNAIL_DIRECTORY = "thumbnails";
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
@@ -116,8 +108,6 @@ export var PageThumbs = {
         this._placesObserver
       );
 
-      // Migrate the underlying storage, if needed.
-      PageThumbsStorageMigrator.migrate();
       PageThumbsExpiration.init();
     }
   },
@@ -802,64 +792,6 @@ export var PageThumbsStorage = {
         throw err;
       }
     };
-  },
-};
-
-var PageThumbsStorageMigrator = {
-  get currentVersion() {
-    try {
-      return Services.prefs.getIntPref(PREF_STORAGE_VERSION);
-    } catch (e) {
-      // The pref doesn't exist, yet. Return version 0.
-      return 0;
-    }
-  },
-
-  set currentVersion(aVersion) {
-    Services.prefs.setIntPref(PREF_STORAGE_VERSION, aVersion);
-  },
-
-  migrate: function Migrator_migrate() {
-    let version = this.currentVersion;
-
-    // Storage version 1 never made it to beta.
-    // At the time of writing only Windows had (ProfD != ProfLD) and we
-    // needed to move thumbnails from the roaming profile to the locale
-    // one so that they're not needlessly included in backups and/or
-    // written via SMB.
-
-    // Storage version 2 also never made it to beta.
-    // The thumbnail folder structure has been changed and old thumbnails
-    // were not migrated. Instead, we just renamed the current folder to
-    // "<name>-old" and will remove it later.
-
-    if (version < 3) {
-      this.migrateToVersion3();
-    }
-
-    this.currentVersion = LATEST_STORAGE_VERSION;
-  },
-
-  /**
-   * Bug 239254 added support for having the disk cache and thumbnail
-   * directories on a local path (i.e. ~/.cache/) under Linux. We'll first
-   * try to move the old thumbnails to their new location. If that's not
-   * possible (because ProfD might be on a different file system than
-   * ProfLD) we'll just discard them.
-   *
-   * @param {string*} local The path to the local profile directory.
-   * Used for testing. Default argument is good for all non-testing uses.
-   * @param {string*} roaming The path to the roaming profile directory.
-   * Used for testing. Default argument is good for all non-testing uses.
-   */
-  migrateToVersion3: function Migrator_migrateToVersion3(
-    local = Services.dirsvc.get("ProfLD", Ci.nsIFile).path,
-    roaming = Services.dirsvc.get("ProfD", Ci.nsIFile).path
-  ) {
-    PageThumbsWorker.post("moveOrDeleteAllThumbnails", [
-      PathUtils.join(roaming, THUMBNAIL_DIRECTORY),
-      PathUtils.join(local, THUMBNAIL_DIRECTORY),
-    ]);
   },
 };
 

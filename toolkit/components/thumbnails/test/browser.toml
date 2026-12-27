@@ -32,9 +32,4 @@ support-files = [
 
 ["browser_thumbnails_storage.js"]
 
-["browser_thumbnails_storage_migrate3.js"]
-skip-if = [
-  "true", # Bug 1592079
-]
-
 ["browser_thumbnails_update.js"]

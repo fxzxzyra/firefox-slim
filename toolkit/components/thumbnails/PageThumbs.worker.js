@@ -86,39 +86,6 @@ var Agent = {
     return entries;
   },
 
-  async moveOrDeleteAllThumbnails(pathFrom, pathTo) {
-    await IOUtils.makeDirectory(pathTo);
-    if (pathFrom == pathTo) {
-      return true;
-    }
-    let children = await IOUtils.getChildren(pathFrom, { ignoreAbsent: true });
-    for (let entry of children) {
-      let stat = await IOUtils.stat(entry);
-      if (stat.type !== "regular") {
-        continue;
-      }
-
-      let fileName = PathUtils.filename(entry);
-      let from = PathUtils.join(pathFrom, fileName);
-      let to = PathUtils.join(pathTo, fileName);
-
-      try {
-        await IOUtils.move(from, to, { noOverwrite: true });
-      } catch (e) {
-        await IOUtils.remove(from);
-      }
-    }
-
-    try {
-      await IOUtils.remove(pathFrom, { recursive: true, ignoreAbsent: true });
-    } catch (e) {
-      // This could fail if there's something in
-      // the folder we're not permitted to remove.
-    }
-
-    return true;
-  },
-
   writeAtomic(path, buffer, options) {
     return IOUtils.write(path, buffer, options);
   },
