@@ -188,18 +188,10 @@ class TargetingContextMetricTests(unittest.TestCase):
         metric = metrics["nimbus_targeting_environment"]["attr_eval_errors"]
         labels = metric["labels"]
 
-        for attr in attrs:
-            attr_name = attr["attr_name"]
-            self.assertIn(
-                attr_name,
-                labels,
-                f"attribute {attr_name} should appear in "
-                "nimbus_targeting_environment.attr_errors.labels",
-            )
-
-        self.assertTrue(
-            labels == sorted(labels),
-            "nimbus_targeting_environment.attr_errors.labels should be sorted",
+        self.assertEqual(
+            labels,
+            sorted(attr["attr_name"] for attr in attrs),
+            "Attribute error labels should match the targeting attributes in sorted order",
         )
 
     def test_nimbus_targeting_environment_pref_errors(self):
@@ -213,18 +205,10 @@ class TargetingContextMetricTests(unittest.TestCase):
         metric = metrics["nimbus_targeting_environment"]["pref_type_errors"]
         labels = metric["labels"]
 
-        for pref in dump["prefs"]:
-            pref_name = pref["pref_name"]
-            self.assertIn(
-                pref_name,
-                labels,
-                f"pref {pref_name} should appear in "
-                "nimbus_targeting_environment.pref_type_errors.labels",
-            )
-
-        self.assertTrue(
-            labels == sorted(labels),
-            "nimbus_targeting_environment.pref_type_errors.labels are sorted",
+        self.assertEqual(
+            labels,
+            sorted(pref["pref_name"] for pref in dump["prefs"]),
+            "Pref error labels should match the targeting prefs in sorted order",
         )
 
     def test_nimbus_targeting_environment_pref_values(self):

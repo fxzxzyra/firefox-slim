@@ -15,7 +15,6 @@ generation.
 
 * Less work than creating a multiple implementations.
 * More consistent behavior across different applications.
-* Better sync integrations (this follows from the last point, since behavior differences often become larger bugs when sync is involved).
 * Build JavaScript, Kotlin, and Swift docs from the Rust docstrings.
 
 ### Cons
@@ -23,7 +22,8 @@ generation.
 * More work than creating a single implementation.
 * Requires engineers to write and understand Rust.
 * Still requires some application glue code to integrate the component.
-  Often it's trivial like [TabsStore](https://searchfox.org/firefox-main/source/services/sync/modules/TabsStore.sys.mjs), but sometimes it's larger.
+  Generated JavaScript bindings expose retained components such as
+  [FilterAdult](../api/js/filter_adult.md).
 
 ### Neutral
 

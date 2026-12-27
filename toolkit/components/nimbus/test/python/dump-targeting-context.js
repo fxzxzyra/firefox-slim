@@ -8,7 +8,6 @@
 
 const {
   PREFS,
-  TargetingContextRecorder,
   ATTRIBUTE_TRANSFORMS,
   normalizePrefName,
 } = ChromeUtils.importESModule("resource://nimbus/lib/TargetingContextRecorder.sys.mjs");
@@ -18,25 +17,7 @@ const { PREF_STRING, PREF_INT, PREF_BOOL } = Ci.nsIPrefBranch;
 const DUMP_TARGETING_CONTEXT_PATH = "DUMP_TARGETING_CONTEXT_PATH";
 
 function toGleanMetricsYamlName(attr) {
-  switch(attr) {
-    case "isFxAEnabled":
-      // Would transform to `is_fx_aenabled`.
-      return "is_fx_a_enabled";
-
-    case "isFxASignedIn":
-      // Would transform to `is_fx_asigned_in`.
-      return "is_fx_a_signed_in";
-
-
-    case "defaultPDFHandler":
-      // Would transform to `default_pdfhandler`.
-      return "default_pdf_handler";
-
-    default:
-      return attr.replaceAll(/[A-Z]+/g, substr => {
-        return `_${substr.toLowerCase()}`;
-      });
-  }
+  return attr.replaceAll(/[A-Z]+/g, substr => `_${substr.toLowerCase()}`);
 }
 
 function prefTypeToObjectMetricType(pref, type) {

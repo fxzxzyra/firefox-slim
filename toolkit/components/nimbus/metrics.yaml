@@ -136,7 +136,6 @@ nimbus_targeting_environment:
       - "locale"
       - "memoryMB"
       - "os"
-      - "previousSessionEnd"
       - "primaryResolution"
       - "profileAgeCreated"
       - "profileGroupProfileCount"
@@ -194,6 +193,10 @@ nimbus_targeting_environment:
           type: boolean
         media__videocontrols__picture_in_picture__video_toggle__has_used:
           type: boolean
+        nimbus__qa__pref_1:
+          type: string
+        nimbus__qa__pref_2:
+          type: string
         security__sandbox__content__level:
           type: number
 nimbus_targeting_context:
@@ -453,26 +456,6 @@ nimbus_targeting_context:
       - interaction
     type: boolean
 
-  is_default_handler:
-    bugs: *targeting_context_bugs
-    data_reviews: *targeting_context_data_reviews
-    expires: *targeting_context_expiry
-    notification_emails: *targeting_context_notification_emails
-    send_in_pings: *targeting_context_pings
-    description: >
-      Whether the current browser is registered as the default handler for various
-      filetypes.
-    data_sensitivity:
-      - interaction
-    type: object
-    structure:
-      type: object
-      properties:
-        html:
-          type: boolean
-        mailto:
-          type: boolean
-
   is_first_startup:
     bugs: *targeting_context_bugs
     data_reviews: *targeting_context_data_reviews
@@ -524,19 +507,6 @@ nimbus_targeting_context:
       properties:
         isLinux:
           type: boolean
-
-  previous_session_end:
-    bugs: *targeting_context_bugs
-    data_reviews: *targeting_context_data_reviews
-    expires: *targeting_context_expiry
-    notification_emails: *targeting_context_notification_emails
-    send_in_pings: *targeting_context_pings
-    description: >
-      Timestamp of the previously closed session.
-    data_sensitivity:
-      - interaction
-    type: quantity
-    unit: milliseconds since UNIX epoch
 
   primary_resolution:
     bugs: *targeting_context_bugs

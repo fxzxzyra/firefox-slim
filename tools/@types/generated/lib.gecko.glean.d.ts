@@ -5429,12 +5429,10 @@ interface GleanImpl {
     hasPinnedTabs: GleanBoolean;
     homePageSettings: GleanObject;
     isDefaultBrowser: GleanBoolean;
-    isDefaultHandler: GleanObject;
     isFirstStartup: GleanBoolean;
     locale: GleanString;
     memoryMb: GleanQuantity;
     os: GleanObject;
-    previousSessionEnd: GleanQuantity;
     primaryResolution: GleanObject;
     profileAgeCreated: GleanQuantity;
     profileGroupProfileCount: GleanQuantity;
@@ -5447,7 +5445,7 @@ interface GleanImpl {
   }
 
   nimbusTargetingEnvironment: {
-    attrEvalErrors: Record<"activeExperiments"|"activeRollouts"|"activeWebPushSubscriptionCount"|"addonsInfo"|"allowedNotificationOrigins"|"archBits"|"browserSettings"|"buildId"|"currentDate"|"distributionId"|"enrollmentsMap"|"firefoxVersion"|"forgetButtonAreaType"|"hasActiveEnterprisePolicies"|"hasPinnedTabs"|"homePageSettings"|"isDefaultBrowser"|"isFirstStartup"|"locale"|"memoryMB"|"os"|"previousSessionEnd"|"primaryResolution"|"profileAgeCreated"|"profileGroupProfileCount"|"profileLastUse"|"region"|"totalBookmarksCount"|"userMonthlyActivity"|"userPrefersReducedMotion"|"version", GleanCounter>;
+    attrEvalErrors: Record<"activeExperiments"|"activeRollouts"|"activeWebPushSubscriptionCount"|"addonsInfo"|"allowedNotificationOrigins"|"archBits"|"browserSettings"|"buildId"|"currentDate"|"distributionId"|"enrollmentsMap"|"firefoxVersion"|"forgetButtonAreaType"|"hasActiveEnterprisePolicies"|"hasPinnedTabs"|"homePageSettings"|"isDefaultBrowser"|"isFirstStartup"|"locale"|"memoryMB"|"os"|"primaryResolution"|"profileAgeCreated"|"profileGroupProfileCount"|"profileLastUse"|"region"|"totalBookmarksCount"|"userMonthlyActivity"|"userPrefersReducedMotion"|"version", GleanCounter>;
     prefTypeErrors: Record<"browser.profiles.created"|"browser.startup.page"|"browser.tabs.splitview.hasUsed"|"browser.toolbars.bookmarks.visibility"|"browser.urlbar.lastUrlbarSearchSeconds"|"browser.urlbar.showSearchSuggestionsFirst"|"media.videocontrols.picture-in-picture.enabled"|"media.videocontrols.picture-in-picture.video-toggle.enabled"|"media.videocontrols.picture-in-picture.video-toggle.has-used"|"nimbus.qa.pref-1"|"nimbus.qa.pref-2"|"security.sandbox.content.level", GleanCounter>;
     prefValues: GleanObject;
     targetingContextValue: GleanText;

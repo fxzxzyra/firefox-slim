@@ -657,13 +657,11 @@ add_task(
   }
 );
 
-// permissions can be absent in two real cases: non-extension add-ons (themes,
-// langpacks, etc.) have no userPermissions, and the sync install path
-// (services/sync/modules/addonutils.sys.mjs) never passes them (bug 2033101).
+// Non-extension add-ons (themes, langpacks, etc.) have no userPermissions.
 // With no permissions, blocked_permissions has nothing to match, so it cannot
 // block.
 add_task(async function test_may_install_addon_tolerates_missing_permissions() {
-  let id = "syncshape@tests.mozilla.org";
+  let id = "missing-permissions@tests.mozilla.org";
   await setupPolicyEngineWithJson({
     policies: {
       ExtensionSettings: {
