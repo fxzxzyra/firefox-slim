@@ -3,31 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 var testnum = 0;
-var dbConnection; // used for deleted table tests
-
-async function countDeletedEntries(expected) {
-  let stmt = "SELECT COUNT(*) AS numEntries FROM moz_deleted_formhistory";
-  try {
-    let requiredRow = await dbConnection.executeCached(stmt);
-    Assert.equal(expected, requiredRow[0].getResultByName("numEntries"));
-  } catch (error) {
-    do_throw("Error occurred counting deleted entries: " + error);
-  }
-}
-
-async function checkTimeDeleted(guid, checkFunction) {
-  let stmt =
-    "SELECT timeDeleted FROM moz_deleted_formhistory WHERE guid = :guid";
-  let params = { guid };
-
-  try {
-    let requiredRow = await dbConnection.executeCached(stmt, params);
-    checkFunction(requiredRow[0].getResultByName("timeDeleted"));
-  } catch (error) {
-    do_throw("Error occurred getting deleted entries: " + error);
-  }
-}
-
 function promiseUpdateEntry(op, name, value) {
   let change = { op };
   if (name !== null) {
@@ -40,9 +15,6 @@ function promiseUpdateEntry(op, name, value) {
 }
 
 add_task(async function () {
-  let oldSupportsDeletedTable = FormHistory._supportsDeletedTable;
-  FormHistory._supportsDeletedTable = true;
-
   try {
     // ===== test init =====
     let testfile = do_get_file("formhistory_apitest.sqlite");
@@ -78,22 +50,6 @@ add_task(async function () {
     await promiseCountEntries("name-D", "value-D", checkExists);
     // time-A/B/C/D checked below.
 
-    // Delete anything from the deleted table
-    let dbFile = Services.dirsvc.get("ProfD", Ci.nsIFile).clone();
-    dbFile.append("formhistory.sqlite");
-
-    dbConnection = await Sqlite.openConnection({
-      path: dbFile.path,
-      sharedMemoryCache: false,
-    });
-
-    let stmt = "DELETE FROM moz_deleted_formhistory";
-    try {
-      await dbConnection.executeCached(stmt);
-    } catch (error) {
-      do_throw("Error occurred counting deleted all entries: " + error);
-    }
-
     // ===== 2 =====
     // Test looking for nonexistent / bogus data.
     testnum++;
@@ -122,7 +78,6 @@ add_task(async function () {
     await promiseCountEntries("name-B", "value-B2", checkExists);
     await promiseCountEntries("name-C", "value-C", checkExists);
     await promiseCountEntries("name-D", "value-D", checkExists);
-    await countDeletedEntries(1);
 
     // ===== 4 =====
     // Test removeEntriesForName with multiple matching values
@@ -134,7 +89,6 @@ add_task(async function () {
     await promiseCountEntries("name-B", "value-B2", checkNotExists);
     await promiseCountEntries("name-C", "value-C", checkExists);
     await promiseCountEntries("name-D", "value-D", checkExists);
-    await countDeletedEntries(3);
 
     // ===== 5 =====
     // Test removing by time range (single entry, not surrounding entries)
@@ -153,7 +107,6 @@ add_task(async function () {
     await promiseCountEntries("time-B", null, checkExists);
     await promiseCountEntries("time-C", null, checkNotExists);
     await promiseCountEntries("time-D", null, checkExists);
-    await countDeletedEntries(4);
 
     // ===== 6 =====
     // Test removing by time range (multiple entries)
@@ -168,7 +121,6 @@ add_task(async function () {
     await promiseCountEntries("time-B", null, checkNotExists);
     await promiseCountEntries("time-C", null, checkNotExists);
     await promiseCountEntries("time-D", null, checkExists);
-    await countDeletedEntries(6);
 
     // ===== 7 =====
     // test removeAllEntries
@@ -181,7 +133,6 @@ add_task(async function () {
     await promiseCountEntries("name-D", "value-D", checkNotExists);
 
     await promiseCountEntries(null, null, checkNotExists);
-    await countDeletedEntries(6);
 
     // ===== 8 =====
     // Add a single entry back
@@ -342,7 +293,6 @@ add_task(async function () {
     // ===== 17 =====
     // Remove an entry
     testnum++;
-    await countDeletedEntries(7);
 
     results = await FormHistory.search(["guid"], {
       fieldname: "field1",
@@ -354,11 +304,6 @@ add_task(async function () {
     await promiseCountEntries("field1", "modifiedValue", checkExists);
     await promiseCountEntries("field1", "value1b", checkNotExists);
     await promiseCountEntries(null, null, num => Assert.equal(num, 3));
-
-    await countDeletedEntries(8);
-    await checkTimeDeleted(guid, timeDeleted =>
-      Assert.greater(timeDeleted, 10000)
-    );
 
     // ===== 18 =====
     // Add yet another single entry
@@ -386,7 +331,6 @@ add_task(async function () {
     await promiseCountEntries("field3", "value3", checkExists);
     await promiseCountEntries("field4", "value4", checkNotExists);
     await promiseCountEntries(null, null, num => Assert.equal(num, 2));
-    await countDeletedEntries(10);
 
     // ===== 20 =====
     // Bump multiple existing entries at once
@@ -476,9 +420,6 @@ add_task(async function () {
     Services.prefs.clearUserPref("browser.formfill.enable");
   } catch (e) {
     throw new Error(`FAILED in test #${testnum} -- ${e}`);
-  } finally {
-    FormHistory._supportsDeletedTable = oldSupportsDeletedTable;
-    await dbConnection.close(do_test_finished);
   }
 });
 

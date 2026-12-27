@@ -81,8 +81,6 @@
  *            record that should be updated.
  */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -91,14 +89,12 @@ ChromeUtils.defineESModuleGetters(lazy, {
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
 
-const DB_SCHEMA_VERSION = 5;
+const DB_SCHEMA_VERSION = 6;
 const DAY_IN_MS = 86400000; // 1 day in milliseconds
 const MAX_SEARCH_TOKENS = 10;
 const DB_FILENAME = "formhistory.sqlite";
 
 const MAX_FIELD_LENGTH = 200;
-
-var supportsDeletedTable = AppConstants.platform == "android";
 
 const wait = ms => new Promise(res => lazy.setTimeout(res, ms));
 
@@ -218,11 +214,6 @@ const dbSchema = {
       timesUsed: "INTEGER",
       firstUsed: "INTEGER",
       lastUsed: "INTEGER",
-      guid: "TEXT",
-    },
-    moz_deleted_formhistory: {
-      id: "INTEGER PRIMARY KEY",
-      timeDeleted: "INTEGER",
       guid: "TEXT",
     },
     moz_sources: {
@@ -357,15 +348,6 @@ function generateGUID() {
 }
 
 var Migrators = {
-  // Bug 506402 - Adds deleted form history table.
-  async dbAsyncMigrateToVersion4(conn) {
-    const tableName = "moz_deleted_formhistory";
-    const tableExists = await conn.tableExists(tableName);
-    if (!tableExists) {
-      await createTable(conn, tableName);
-    }
-  },
-
   // Bug 1654862 - Adds sources and moz_history_to_sources tables.
   async dbAsyncMigrateToVersion5(conn) {
     if (!(await conn.tableExists("moz_sources"))) {
@@ -373,6 +355,10 @@ var Migrators = {
         await createTable(conn, tableName);
       }
     }
+  },
+
+  async dbAsyncMigrateToVersion6(conn) {
+    await conn.execute("DROP TABLE IF EXISTS moz_deleted_formhistory");
   },
 };
 
@@ -542,24 +528,6 @@ async function updateFormHistoryWrite(aChanges) {
           });
         } catch (e) {
           log("Error getting guids from moz_formhistory: " + e);
-        }
-
-        if (supportsDeletedTable) {
-          log("Moving to deleted table " + change);
-          let query = "INSERT INTO moz_deleted_formhistory (guid, timeDeleted)";
-
-          // TODO: Add these items to the deleted items table once we've sorted
-          //       out the issues from bug 756701
-          if (change.guid || queryTerms) {
-            query += change.guid
-              ? " VALUES (:guid, :timeDeleted)"
-              : " SELECT guid, :timeDeleted FROM moz_formhistory WHERE " +
-                queryTerms;
-            queries.push({
-              query,
-              params: Object.assign({ timeDeleted: now }, params),
-            });
-          }
         }
 
         let query = "DELETE FROM moz_formhistory";
@@ -886,6 +854,7 @@ var DB = {
         // Change the stored version to the current version. If the user
         // runs the newer code again, it will see the lower version number
         // and re-upgrade (to fixup any entries the old code added).
+        await Migrators.dbAsyncMigrateToVersion6(conn);
         await conn.setSchemaVersion(DB_SCHEMA_VERSION);
         return conn;
       }
@@ -924,10 +893,10 @@ var DB = {
       } else {
         // Case 5: Old database requiring a migration
         await conn.executeTransaction(async () => {
-          for (let v = dbVersion + 1; v <= DB_SCHEMA_VERSION; v++) {
-            log(`Upgrading to version ${v}...`);
-            await Migrators["dbAsyncMigrateToVersion" + v](conn);
+          if (dbVersion < 5) {
+            await Migrators.dbAsyncMigrateToVersion5(conn);
           }
+          await Migrators.dbAsyncMigrateToVersion6(conn);
         });
       }
 
@@ -1326,14 +1295,6 @@ export let FormHistory = {
       results.push(entry);
     });
     return results;
-  },
-
-  // This is used only so that the test can verify deleted table support.
-  get _supportsDeletedTable() {
-    return supportsDeletedTable;
-  },
-  set _supportsDeletedTable(val) {
-    supportsDeletedTable = val;
   },
 
   // The remaining methods are called by FormHistoryStartup.sys.mjs

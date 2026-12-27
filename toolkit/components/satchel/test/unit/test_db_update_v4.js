@@ -36,16 +36,19 @@ add_task(async function () {
       sharedMemoryCache: false,
     });
 
-    // Do something that will cause FormHistory to access and upgrade the
-    // database
-    await FormHistory.count({});
+    try {
+      // Do something that will cause FormHistory to access and upgrade the
+      // database
+      await FormHistory.count({});
 
-    // check for upgraded schema.
-    Assert.equal(CURRENT_SCHEMA, await getDBVersion(destFile));
+      // check for upgraded schema.
+      Assert.equal(CURRENT_SCHEMA, await getDBVersion(destFile));
 
-    // Check that the index was added
-    Assert.ok(dbConnection.tableExists("moz_deleted_formhistory"));
-    dbConnection.close();
+      // The obsolete Android deletion table is not retained.
+      Assert.ok(!(await dbConnection.tableExists("moz_deleted_formhistory")));
+    } finally {
+      await dbConnection.close();
+    }
 
     // check for upgraded schema.
     Assert.equal(CURRENT_SCHEMA, await getDBVersion(destFile));

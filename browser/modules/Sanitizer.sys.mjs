@@ -862,8 +862,7 @@ export var Sanitizer = {
           ? this._collectPinnedTabs(windowList)
           : [];
 
-        // First create a new window. We do this first so that on non-mac, we don't
-        // accidentally close the app by closing all the windows.
+        // Create the replacement first so closing all old windows cannot quit the app.
         let handler = Cc["@mozilla.org/browser/clh;1"].getService(
           Ci.nsIBrowserHandler
         );
@@ -875,23 +874,6 @@ export var Sanitizer = {
           features,
           defaultArgs
         );
-
-        let onFullScreen = null;
-        if (AppConstants.platform == "macosx") {
-          onFullScreen = function (e) {
-            newWindow.removeEventListener("fullscreen", onFullScreen);
-            let docEl = newWindow.document.documentElement;
-            let sizemode = docEl.getAttribute("sizemode");
-            if (!newWindow.fullScreen && sizemode == "fullscreen") {
-              docEl.setAttribute("sizemode", "normal");
-              e.preventDefault();
-              e.stopPropagation();
-              return false;
-            }
-            return undefined;
-          };
-          newWindow.addEventListener("fullscreen", onFullScreen);
-        }
 
         let promiseReady = new Promise(resolve => {
           // Window creation and destruction is asynchronous. We need to wait
@@ -910,9 +892,6 @@ export var Sanitizer = {
               onWindowOpened,
               "browser-delayed-startup-finished"
             );
-            if (AppConstants.platform == "macosx") {
-              newWindow.removeEventListener("fullscreen", onFullScreen);
-            }
             newWindowOpened = true;
             // If we're the last thing to happen, invoke callback.
             if (numWindowsClosing == 0) {

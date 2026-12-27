@@ -36,6 +36,9 @@ run-if = [
   "!condprof", # Bug 1769154 - not supported
 ]
 
+["test_db_update_v6.js"]
+run-if = ["!condprof"]
+
 ["test_db_update_v999a.js"]
 
 ["test_db_update_v999b.js"]

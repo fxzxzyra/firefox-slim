@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-const CURRENT_SCHEMA = 5;
+const CURRENT_SCHEMA = 6;
 const PR_HOURS = 60 * 60 * 1000000;
 
 var { XPCOMUtils } = ChromeUtils.importESModule(

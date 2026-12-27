@@ -18,8 +18,9 @@ add_task(async function () {
   // Check that the source tables were added.
   let db = await Sqlite.openConnection({ path: destPath });
   try {
-    Assert.ok(db.tableExists("moz_sources"));
-    Assert.ok(db.tableExists("moz_sources_to_history"));
+    Assert.ok(await db.tableExists("moz_sources"));
+    Assert.ok(await db.tableExists("moz_history_to_sources"));
+    Assert.ok(!(await db.tableExists("moz_deleted_formhistory")));
   } finally {
     await db.close();
   }
