@@ -115,12 +115,13 @@ class OpenTabsTarget extends EventTarget {
   }
 
   includeWindowFilter(win) {
+    if (!win.gBrowser || win.closed) {
+      return false;
+    }
     if (this.#exclusiveWindowWeakRef) {
       return win == this.exclusiveWindow;
     }
     return (
-      win.gBrowser &&
-      !win.closed &&
       this.usePrivateWindows == lazy.PrivateBrowsingUtils.isWindowPrivate(win)
     );
   }
@@ -150,7 +151,7 @@ class OpenTabsTarget extends EventTarget {
       windowList.map(win => win.delayedStartupPromise)
     ).then(() => {
       // re-filter the list as properties might have changed in the interim
-      return windowList.filter(() => this.includeWindowFilter);
+      return windowList.filter(win => this.includeWindowFilter(win));
     });
   }
 

@@ -538,3 +538,57 @@ add_task(async function test_tabsFromPrivateWindows() {
 
   await cleanup("TabChange");
 });
+
+add_task(async function test_readyWindows_rechecks_closed_windows() {
+  const otherWindow = await BrowserTestUtils.openNewBrowserWindow();
+  let privateWindow;
+  const startup = Promise.withResolvers();
+  const originalStartup = otherWindow.delayedStartupPromise;
+  try {
+    privateWindow = await BrowserTestUtils.openNewBrowserWindow({
+      private: true,
+    });
+    const exclusiveTabs = getTabsTargetForWindow(otherWindow);
+    // Hold the readiness snapshot until the real browser window has closed.
+    otherWindow.delayedStartupPromise = startup.promise;
+    const normalReady = NonPrivateTabs.readyWindowsPromise;
+    const exclusiveReady = exclusiveTabs.readyWindowsPromise;
+    otherWindow.delayedStartupPromise = originalStartup;
+
+    await BrowserTestUtils.closeWindow(otherWindow);
+    startup.resolve();
+    const normalWindows = await normalReady;
+    ok(normalWindows.includes(window), "The live normal window remains ready");
+    ok(
+      !normalWindows.includes(otherWindow),
+      "The closed normal window is removed after waiting for startup"
+    );
+    ok(
+      !normalWindows.includes(privateWindow),
+      "Normal readiness excludes private windows"
+    );
+    Assert.deepEqual(
+      await exclusiveReady,
+      [],
+      "An exclusive target cannot retain its closed browser window"
+    );
+    ok(
+      !exclusiveTabs.includeWindowFilter(otherWindow),
+      "Exclusive targets reject closed windows consistently"
+    );
+    Assert.deepEqual(
+      await getTabsTargetForWindow(privateWindow).readyWindowsPromise,
+      [privateWindow],
+      "A live private target contains only its own window"
+    );
+  } finally {
+    startup.resolve();
+    if (!otherWindow.closed) {
+      otherWindow.delayedStartupPromise = originalStartup;
+      await BrowserTestUtils.closeWindow(otherWindow);
+    }
+    if (privateWindow && !privateWindow.closed) {
+      await BrowserTestUtils.closeWindow(privateWindow);
+    }
+  }
+});
