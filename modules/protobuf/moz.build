@@ -57,9 +57,11 @@ EXPORTS.google.protobuf += [
     "/third_party/protobuf/src/google/protobuf/unknown_field_set.h",
     "/third_party/protobuf/src/google/protobuf/varint_shuffle.h",
     "/third_party/protobuf/src/google/protobuf/wire_format_lite.h",
-    # utf8_range headers land in google/protobuf/ so that the bare
-    # #include "utf8_validity.h" in parse_context.h resolves for external
-    # consumers that include any generated .pb.h.
+]
+
+# Protobuf public headers include these by basename. Export them at the
+# include root so consumers can resolve them through the public include path.
+EXPORTS += [
     "/third_party/protobuf/third_party/utf8_range/utf8_range.h",
     "/third_party/protobuf/third_party/utf8_range/utf8_validity.h",
 ]
