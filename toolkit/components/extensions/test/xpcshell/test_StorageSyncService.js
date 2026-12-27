@@ -14,10 +14,6 @@ ChromeUtils.defineESModuleGetters(this, {
     "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustWebextstorage.sys.mjs",
 });
 
-const { storageSyncService } = ChromeUtils.importESModule(
-  "resource://gre/modules/ExtensionStorageComponents.sys.mjs"
-);
-
 const SYNC_QUOTA_BYTES = 102400;
 
 add_task(async function setup_storage_sync() {
@@ -105,7 +101,7 @@ add_task(async function test_storage_sync_service() {
 });
 
 add_task(async function test_storage_sync_quota() {
-  const service = await storageSyncService.getStorageAreaInstance();
+  const service = await extensionStorageSync.getStorageAreaInstance();
   await service.clear("ext-1");
   await service.set("ext-1", JSON.stringify({ x: "hi" }));
   await service.set("ext-1", JSON.stringify({ longer: "value" }));
@@ -133,7 +129,7 @@ add_task(async function test_storage_sync_quota() {
 // The main test is that this doesn't crash the browser:
 // https://bugzilla.mozilla.org/show_bug.cgi?id=1989840
 add_task(async function test_invalid_json() {
-  const service = await storageSyncService.getStorageAreaInstance();
+  const service = await extensionStorageSync.getStorageAreaInstance();
   await service.clear("ext-1");
   await Assert.rejects(
     service.set("ext-1", "{invalid-json"),
@@ -150,7 +146,7 @@ add_task(async function test_invalid_json() {
 // Let's wait for getting more info before doing anything though:
 // https://bugzilla.mozilla.org/show_bug.cgi?id=1990313
 add_task(async function test_storage_sync_recursion_limit() {
-  const service = await storageSyncService.getStorageAreaInstance();
+  const service = await extensionStorageSync.getStorageAreaInstance();
   await service.clear("ext-1");
   // Construct an object with lots of nested fields
   const obj = {};

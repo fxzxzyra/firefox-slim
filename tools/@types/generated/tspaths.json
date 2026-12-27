@@ -5182,9 +5182,6 @@
       "resource://gre/modules/ExtensionStorage.sys.mjs": [
         "../../../toolkit/components/extensions/ExtensionStorage.sys.mjs"
       ],
-      "resource://gre/modules/ExtensionStorageComponents.sys.mjs": [
-        "../../../toolkit/components/extensions/storage/ExtensionStorageComponents.sys.mjs"
-      ],
       "resource://gre/modules/ExtensionStorageIDB.sys.mjs": [
         "../../../toolkit/components/extensions/ExtensionStorageIDB.sys.mjs"
       ],

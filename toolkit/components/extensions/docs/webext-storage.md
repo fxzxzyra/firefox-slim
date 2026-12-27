@@ -2,7 +2,9 @@
 
 This document describes the implementation of the `storage.sync` part of the
 [WebExtensions Storage APIs](https://developer.mozilla.org/docs/Mozilla/Add-ons/WebExtensions/API/storage).
-The implementation lives in the {searchfox}`toolkit/components/extensions/storage folder <toolkit/components/extensions/storage>`
+The JavaScript implementation lives in
+{searchfox}`ExtensionStorageSync.sys.mjs <toolkit/components/extensions/ExtensionStorageSync.sys.mjs>`,
+which owns database initialization and shutdown.
 
 The Rust implementation is maintained in `services/application-services/components/webext-storage`,
 with reviewed changes integrated from [application-services upstream](https://github.com/mozilla/application-services/tree/main/components/webext-storage).

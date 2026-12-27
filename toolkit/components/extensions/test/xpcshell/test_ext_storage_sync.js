@@ -61,18 +61,18 @@ add_task(async function test_storage_sync_sanitizes_internal_error() {
   await extension.startup();
   await extension.awaitMessage("ready_to_call_sync");
   const { messages } = await promiseConsoleOutput(async () => {
-    const { storageSyncService } = ChromeUtils.importESModule(
-      "resource://gre/modules/ExtensionStorageComponents.sys.mjs"
+    const { extensionStorageSync } = ChromeUtils.importESModule(
+      "resource://gre/modules/ExtensionStorageSync.sys.mjs"
     );
-    const orig = storageSyncService._storageAreaPromise;
-    storageSyncService._storageAreaPromise = Promise.reject(
+    const orig = extensionStorageSync._storageAreaPromise;
+    extensionStorageSync._storageAreaPromise = Promise.reject(
       new Error("Some fake internal error")
     );
     try {
       extension.sendMessage("call_storage_sync");
       await extension.awaitMessage("done");
     } finally {
-      storageSyncService._storageAreaPromise = orig;
+      extensionStorageSync._storageAreaPromise = orig;
     }
   });
   AddonTestUtils.checkMessages(messages, {

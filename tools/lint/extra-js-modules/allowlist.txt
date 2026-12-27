@@ -183,7 +183,6 @@ toolkit/components/extensions/WPTEventsParent.sys.mjs
 toolkit/components/extensions/WebNavigation.sys.mjs
 toolkit/components/extensions/WebNavigationFrames.sys.mjs
 toolkit/components/extensions/extensionProcessScriptLoader.js
-toolkit/components/extensions/storage/ExtensionStorageComponents.sys.mjs
 toolkit/components/extensions/webrequest/SecurityInfo.sys.mjs
 toolkit/components/extensions/webrequest/WebRequest.sys.mjs
 toolkit/components/extensions/webrequest/WebRequestUpload.sys.mjs

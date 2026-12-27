@@ -5,10 +5,11 @@
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
+  AsyncShutdown: "resource://gre/modules/AsyncShutdown.sys.mjs",
   ExtensionCommon: "resource://gre/modules/ExtensionCommon.sys.mjs",
   ExtensionUtils: "resource://gre/modules/ExtensionUtils.sys.mjs",
-  storageSyncService:
-    "resource://gre/modules/ExtensionStorageComponents.sys.mjs",
+  WebExtStorageStore:
+    "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustWebextstorage.sys.mjs",
   QuotaError:
     "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustWebextstorage.sys.mjs",
 });
@@ -18,10 +19,25 @@ export class ExtensionStorageSync {
   constructor() {
     this.listeners = new Map();
     this.backend = "rust";
+    this._storageAreaPromise = null;
   }
 
-  async #getRustStore() {
-    return await lazy.storageSyncService.getStorageAreaInstance();
+  async getStorageAreaInstance() {
+    if (!this._storageAreaPromise) {
+      let path = PathUtils.join(PathUtils.profileDir, "storage-sync-v2.sqlite");
+      this._storageAreaPromise = lazy.WebExtStorageStore.init(path);
+
+      lazy.AsyncShutdown.profileChangeTeardown.addBlocker(
+        "StorageSyncService: shutdown",
+        async () => {
+          let store = await this._storageAreaPromise;
+          await store.close();
+          this._storageAreaPromise = null;
+        }
+      );
+    }
+
+    return await this._storageAreaPromise;
   }
 
   async callRustStoreFn(fnName, extension, ...args) {
@@ -29,7 +45,7 @@ export class ExtensionStorageSync {
 
     try {
       let extId = extension.id;
-      let rustStore = await this.#getRustStore();
+      let rustStore = await this.getStorageAreaInstance();
       switch (fnName) {
         case "set": {
           let changes = this._parseRustStorageValueChangeList(
@@ -99,7 +115,7 @@ export class ExtensionStorageSync {
     // or rejected (and report the error on the browser console in case of
     // unexpected clear failures on addon uninstall).
     try {
-      let rustStore = await this.#getRustStore();
+      let rustStore = await this.getStorageAreaInstance();
       await rustStore.clear(extensionId);
     } catch (err) {
       Cu.reportError(err);
