@@ -26,6 +26,8 @@ const TAB_ATTRS_TO_WATCH = Object.freeze([
 const TAB_CHANGE_EVENTS = Object.freeze([
   "TabAttrModified",
   "TabClose",
+  "TabHide",
+  "TabShow",
   "TabMove",
   "TabOpen",
   "TabPinned",
@@ -38,6 +40,8 @@ const TAB_RECENCY_CHANGE_EVENTS = Object.freeze([
   "sizemodechange",
   "TabAttrModified",
   "TabClose",
+  "TabHide",
+  "TabShow",
   "TabOpen",
   "TabPinned",
   "TabUnpinned",
@@ -250,6 +254,8 @@ class OpenTabsTarget extends EventTarget {
     const { tabContainer } = win.gBrowser;
     tabContainer.addEventListener("TabAttrModified", this);
     tabContainer.addEventListener("TabClose", this);
+    tabContainer.addEventListener("TabHide", this);
+    tabContainer.addEventListener("TabShow", this);
     tabContainer.addEventListener("TabMove", this);
     tabContainer.addEventListener("TabOpen", this);
     tabContainer.addEventListener("TabPinned", this);
@@ -284,6 +290,8 @@ class OpenTabsTarget extends EventTarget {
       const { tabContainer } = win.gBrowser;
       tabContainer.removeEventListener("TabAttrModified", this);
       tabContainer.removeEventListener("TabClose", this);
+      tabContainer.removeEventListener("TabHide", this);
+      tabContainer.removeEventListener("TabShow", this);
       tabContainer.removeEventListener("TabMove", this);
       tabContainer.removeEventListener("TabOpen", this);
       tabContainer.removeEventListener("TabPinned", this);

@@ -680,3 +680,50 @@ add_task(async function test_bookmark_refresh_preserves_current_tabs() {
     }
   }
 });
+
+add_task(async function test_hidden_tabs_update_both_sort_orders() {
+  const otherWindow = await BrowserTestUtils.openNewBrowserWindow();
+  try {
+    const tab = BrowserTestUtils.addTab(otherWindow.gBrowser, "about:robots");
+    await BrowserTestUtils.browserLoaded(tab.linkedBrowser);
+    await withFirefoxView({ win: window }, async browser => {
+      await navigateToOpenTabs(browser);
+      const openTabs = getOpenTabsComponent(browser);
+      const hasTabRow = () =>
+        Array.from(openTabs.viewCards).some(card =>
+          Array.from(card.tabList?.rowEls ?? []).some(
+            row => row.tabElement === tab
+          )
+        );
+      for (const sort of ["tabStripOrder", "recency"]) {
+        setSortOption(openTabs, sort);
+        await TestUtils.waitForCondition(
+          hasTabRow,
+          "The visible tab has a row"
+        );
+        for (const [method, sourceEvent, visible] of [
+          ["hideTab", "TabHide", false],
+          ["showTab", "TabShow", true],
+        ]) {
+          const changes = ["TabChange", "TabRecencyChange"].map(type =>
+            BrowserTestUtils.waitForEvent(
+              openTabs.openTabsTarget,
+              type,
+              false,
+              event => event.detail.sourceEvents.includes(sourceEvent)
+            )
+          );
+          otherWindow.gBrowser[method](tab);
+          await Promise.all(changes);
+          is(tab.hidden, !visible, `The browser tab was updated by ${method}`);
+          await TestUtils.waitForCondition(
+            () => hasTabRow() === visible,
+            `${sort} reflects ${sourceEvent} without another tab change`
+          );
+        }
+      }
+    });
+  } finally {
+    await BrowserTestUtils.closeWindow(otherWindow);
+  }
+});
