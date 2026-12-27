@@ -4,7 +4,7 @@
 
 "use strict";
 
-/* global AppConstants, ChromeUtils, ExtensionAPI, Services */
+/* global ChromeUtils, ExtensionAPI, Services */
 
 ChromeUtils.defineESModuleGetters(this, {
   KEYBOARD_CONTROLS:
@@ -30,12 +30,6 @@ this.pictureInPictureParent = class extends ExtensionAPI {
     return {
       pictureInPictureParent: {
         setOverrides(overrides) {
-          // The Picture-in-Picture toggle is only implemented for Desktop, so make
-          // this a no-op for non-Desktop builds.
-          if (AppConstants.platform == "android") {
-            return;
-          }
-
           Services.ppmm.sharedData.set(
             "PictureInPicture:SiteOverrides",
             overrides
@@ -64,21 +58,9 @@ this.pictureInPictureChild = class extends ExtensionAPI {
     return {
       pictureInPictureChild: {
         getKeyboardControls() {
-          // The Picture-in-Picture toggle is only implemented for Desktop, so make
-          // this return nothing for non-Desktop builds.
-          if (AppConstants.platform == "android") {
-            return Cu.cloneInto({}, context.cloneScope);
-          }
-
           return Cu.cloneInto(KEYBOARD_CONTROLS, context.cloneScope);
         },
         getPolicies() {
-          // The Picture-in-Picture toggle is only implemented for Desktop, so make
-          // this return nothing for non-Desktop builds.
-          if (AppConstants.platform == "android") {
-            return Cu.cloneInto({}, context.cloneScope);
-          }
-
           return Cu.cloneInto(TOGGLE_POLICIES, context.cloneScope);
         },
       },

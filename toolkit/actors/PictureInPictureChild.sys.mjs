@@ -17,7 +17,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///toolkit/components/pictureinpicture/PictureInPictureControls.sys.mjs",
 });
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { WebVTT } from "moz-src:///dom/media/webvtt/vtt.sys.mjs";
 import { setTimeout, clearTimeout } from "resource://gre/modules/Timer.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
@@ -1071,11 +1070,7 @@ export class PictureInPictureToggleChild extends JSWindowActorChild {
    */
   onPointerDown(event) {
     // The toggle ignores non-primary mouse clicks.
-    // Ignore ctrl+click for macOS too, since it acts like right click.
-    if (
-      event.button != 0 ||
-      (AppConstants.platform == "macosx" && event.button == 0 && event.ctrlKey)
-    ) {
+    if (event.button != 0) {
       return;
     }
 
@@ -1164,11 +1159,7 @@ export class PictureInPictureToggleChild extends JSWindowActorChild {
    */
   onMouseButtonEvent(event) {
     // The toggle ignores non-primary mouse clicks.
-    // Ignore ctrl+click for macOS too, since it acts like right click.
-    if (
-      event.button != 0 ||
-      (AppConstants.platform == "macosx" && event.button == 0 && event.ctrlKey)
-    ) {
+    if (event.button != 0) {
       return;
     }
 
@@ -2579,20 +2570,15 @@ export class PictureInPictureChild extends JSWindowActorChild {
       }
     }
 
-    // On Android the embedder has already loaded a document in the player session, so there is
-    // nothing to wait for. Reloading would swap the WindowGlobal and destroy this actor before
-    // it could reply to PictureInPicture:SetupPlayer.
-    if (AppConstants.platform != "android") {
-      let loadPromise = new Promise(resolve => {
-        this.contentWindow.addEventListener("load", resolve, {
-          once: true,
-          mozSystemGroup: true,
-          capture: true,
-        });
+    let loadPromise = new Promise(resolve => {
+      this.contentWindow.addEventListener("load", resolve, {
+        once: true,
+        mozSystemGroup: true,
+        capture: true,
       });
-      this.contentWindow.location.reload();
-      await loadPromise;
-    }
+    });
+    this.contentWindow.location.reload();
+    await loadPromise;
 
     // We're committed to adding the video to this window now. Ensure we track
     // the content window before we do so, so that the toggle actor can
@@ -2781,20 +2767,11 @@ export class PictureInPictureChild extends JSWindowActorChild {
     if (shiftKey) {
       keystroke += "shift-";
     }
-    if (this.contentWindow.navigator.platform.startsWith("Mac")) {
-      if (metaKey) {
-        keystroke += "accel-";
-      }
-      if (ctrlKey) {
-        keystroke += "control-";
-      }
-    } else {
-      if (metaKey) {
-        keystroke += "meta-";
-      }
-      if (ctrlKey) {
-        keystroke += "accel-";
-      }
+    if (metaKey) {
+      keystroke += "meta-";
+    }
+    if (ctrlKey) {
+      keystroke += "accel-";
     }
 
     switch (keyCode) {
