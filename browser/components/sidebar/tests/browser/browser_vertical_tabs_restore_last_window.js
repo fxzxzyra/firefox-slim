@@ -4,11 +4,8 @@
 "use strict";
 
 /**
- * Closing the last browser window on macOS leaves the browser running, and
- * SessionStore restores the pinned tabs and sidebar state of that window into
- * the next window that opens. SidebarController waits for that restore to
- * complete before applying tab layout changes, so this test makes sure such a
- * window still switches between vertical and horizontal tabs.
+ * Restoring a closed window restores its pinned tabs and sidebar state. The
+ * restored tab strip must still switch between vertical and horizontal tabs.
  */
 
 add_setup(async function () {
@@ -35,28 +32,13 @@ add_task(async function test_toggle_tabstrip_in_restored_last_window() {
     "The closed window was saved."
   );
 
-  // This is what the macOS window closing path notifies once the last browser
-  // window goes away without the browser quitting.
-  Services.obs.notifyObservers(null, "browser-lastwindow-close-granted");
-
-  // A window opened from the Dock or with Cmd+N has no opener, so the sidebar
-  // has no window to adopt its state from and relies on session restore.
-  const restoredWin = await BrowserTestUtils.openNewBrowserWindow({
-    openerWindow: null,
-  });
+  const restoredWin = SessionStore.undoCloseWindow(0);
   try {
+    await BrowserTestUtils.waitForEvent(restoredWin, "SSWindowStateReady");
+    await SidebarTestUtils.waitForInitialized(restoredWin);
     Assert.ok(
       restoredWin.gBrowser.tabs.some(tab => tab.pinned),
       "The closed window's pinned tab was restored into the new window."
-    );
-
-    let initialized = false;
-    restoredWin.SidebarController.promiseInitialized.then(() => {
-      initialized = true;
-    });
-    await TestUtils.waitForCondition(
-      () => initialized,
-      "SidebarController.promiseInitialized resolves in the restored window."
     );
 
     await SpecialPowers.pushPrefEnv({ set: [[VERTICAL_TABS_PREF, false]] });

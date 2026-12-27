@@ -117,10 +117,7 @@ add_task(async function test_toolbar_button_toggles_panel() {
         id: expectedOpen
           ? "sidebar-widget-hide-sidebar2"
           : "sidebar-widget-show-sidebar2",
-        args:
-          AppConstants.platform === "macosx"
-            ? { shortcut: "⌃Z" }
-            : { shortcut: "Alt+Ctrl+Z" },
+        args: { shortcut: "Alt+Ctrl+Z" },
       },
       "Toolbar button has the correct tooltip."
     );
@@ -217,6 +214,47 @@ add_task(async function test_switcher_dropdown_switches_panel() {
   await SidebarController.waitUntilStable();
 });
 
+add_task(async function test_switcher_cancels_pending_open() {
+  await SidebarController.show(SIDEBAR_TEST_PANELS.first);
+  await SidebarController.waitUntilStable();
+  const switcher = await getPanelSwitcher();
+  const items = await SidebarController.getSwitcherItems();
+  const pending = Promise.withResolvers();
+  const getItems = sinon
+    .stub(SidebarController, "getSwitcherItems")
+    .returns(pending.promise);
+  try {
+    switcher.button.click();
+    Assert.equal(getItems.callCount, 1, "Opening waits for the current panels");
+    SidebarController.hide();
+    pending.resolve(items);
+    await TestUtils.waitForTick();
+    await switcher.updateComplete;
+    Assert.ok(!switcher.panelList.open, "Closing the panel cancels its menu");
+
+    await SidebarController.show(SIDEBAR_TEST_PANELS.first);
+    await SidebarController.waitUntilStable();
+    const next = Promise.withResolvers();
+    getItems.returns(next.promise);
+    switcher.button.click();
+    switcher.button.click();
+    next.resolve(items);
+    await TestUtils.waitForTick();
+    await switcher.updateComplete;
+    Assert.equal(
+      getItems.callCount,
+      2,
+      "A second click cancels the pending open"
+    );
+    Assert.ok(!switcher.panelList.open, "The canceled menu stays closed");
+  } finally {
+    pending.resolve(items);
+    getItems.restore();
+    SidebarController.hide();
+    await SidebarController.waitUntilStable();
+  }
+});
+
 async function getPanelItemForView(items, view) {
   const switcherItems = await SidebarController.getSwitcherItems();
   const target = switcherItems.find(item => item.view === view);
@@ -238,7 +276,7 @@ add_task(async function test_switcher_identifies_unpinned_extension() {
     ],
   });
 
-  info("Open the extension panel while bookmarks isn't an enabled tool.");
+  info("Open the extension panel while its launcher button is unpinned.");
   await SidebarController.show(SIDEBAR_TEST_PANELS.second);
   await SidebarController.waitUntilStable();
 

@@ -57,7 +57,7 @@ export default class SidebarMain extends MozLitElement {
     this.expanded = false;
 
     this.shouldShowOverflowButton = false;
-    this.overflowMenuOpen = false;
+    this.isOverflowMenuOpen = false;
   }
 
   connectedCallback() {
@@ -123,6 +123,7 @@ export default class SidebarMain extends MozLitElement {
     window.removeEventListener("SidebarItemAdded", this);
     window.removeEventListener("SidebarItemChanged", this);
     window.removeEventListener("SidebarItemRemoved", this);
+    window.removeEventListener("keydown", this.handleOverflowKeypress);
 
     this._tabsOverflowObserver?.disconnect();
     this._toolsIntersectionObserver?.disconnect();
@@ -267,7 +268,7 @@ export default class SidebarMain extends MozLitElement {
         newButton.setAttribute("type", isActiveView ? "icon" : "icon ghost");
         this._toolsOverflowMenu.hidePopup();
       });
-      newButton.setAttribute("title", newButtonValues.tooltip);
+      newButton.setAttribute("title", newButtonValues.actionLabel);
       newButton.iconSrc = newButtonValues.action.iconUrl;
       newButton.textContent = newButtonValues.actionLabel;
       if (newButtonValues.action.view?.includes("-sidebar-action")) {
@@ -323,7 +324,7 @@ export default class SidebarMain extends MozLitElement {
       this.contextMenuTarget?.className.includes("tab") ||
       isToolbarTarget
     ) {
-      this.updateExtensionContextMenuItems();
+      await this.updateExtensionContextMenuItems();
       return;
     }
 
@@ -596,7 +597,7 @@ export default class SidebarMain extends MozLitElement {
   }
 
   getEntrypointValues(action) {
-    if (action.disabled || action.hidden) {
+    if (action.disabled) {
       return null;
     }
     const isActiveView = this.open && action.view === this.selectedView;
@@ -609,9 +610,8 @@ export default class SidebarMain extends MozLitElement {
       actionLabel = attributes?.find(attr => attr.name === "label")?.value;
     }
 
-    let tooltip = actionLabel;
     let toolsOverflowing = this.isToolsOverflowing();
-    return { action, isActiveView, toolsOverflowing, tooltip, actionLabel };
+    return { action, isActiveView, toolsOverflowing, actionLabel };
   }
 
   entrypointTemplate(action) {
@@ -631,11 +631,10 @@ export default class SidebarMain extends MozLitElement {
           view=${buttonValues.action.view}
           @click=${e =>
             this.showView(buttonValues.action.view, e.currentTarget)}
-          title=${buttonValues.tooltip}
+          title=${buttonValues.actionLabel}
           .iconSrc=${buttonValues.action.iconUrl}
           ?extension=${buttonValues.action.view?.includes("-sidebar-action")}
           extensionId=${ifDefined(buttonValues.action.extensionId)}
-          ?attention=${!!action?.attention}
         >
         </moz-button>
       `

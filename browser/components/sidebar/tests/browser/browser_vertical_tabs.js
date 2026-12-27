@@ -355,7 +355,7 @@ add_task(async function test_toggle_vertical_tabs() {
       );
       ok(
         document.getElementById("sidebarToolsSeparator").hidden,
-        "If vertical tabs are enabled we should hide sidebar revamp separator"
+        "If vertical tabs are enabled we should hide the sidebar separator"
       );
     }
   );
@@ -434,6 +434,7 @@ add_task(async function test_toggle_vertical_tabs() {
 });
 
 add_task(async function test_vertical_tabs_overflow() {
+  await SpecialPowers.pushPrefEnv({ set: [[VERTICAL_TABS_PREF, true]] });
   await SidebarTestUtils.waitForTabstripOrientation(window, "vertical");
   let tabsContainer = document.getElementById("tabbrowser-tabs");
   info("Open new tabs until they overflow");
@@ -465,6 +466,7 @@ add_task(async function test_vertical_tabs_overflow() {
   );
 
   cleanUpExtraTabs();
+  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_vertical_tabs_expanded() {
@@ -548,6 +550,7 @@ add_task(async function test_vertical_tabs_min_width() {
     gBrowser.selectedTab,
     BrowserTestUtils.addTab(gBrowser, "about:blank"),
   ];
+  gBrowser.pinTab(tabs[0]);
   gBrowser.pinTab(tabs[1]);
   let pinnedTabsContainer = document.querySelector("#pinned-tabs-container");
   ok(
@@ -592,6 +595,7 @@ add_task(async function test_vertical_tabs_min_width() {
   // clean up extra tabs
   cleanUpExtraTabs();
   await SpecialPowers.popPrefEnv();
+  await SpecialPowers.popPrefEnv();
 });
 
 add_task(
@@ -601,7 +605,7 @@ add_task(
     await SidebarTestUtils.waitForTabstripOrientation(window, "vertical");
     ok(
       BrowserTestUtils.isVisible(sidebarMain),
-      "Revamped sidebar main is shown initially."
+      "Sidebar launcher is shown initially."
     );
     ok(
       sidebarMain.expanded,
@@ -614,7 +618,7 @@ add_task(
     await sidebarMain.updateComplete;
     ok(
       BrowserTestUtils.isHidden(sidebarMain),
-      "Revamped sidebar main hidden when we switch to hide-sidebar."
+      "Sidebar launcher hidden when we switch to hide-sidebar."
     );
 
     // toggle the launcher back open.
@@ -622,7 +626,7 @@ add_task(
     await sidebarMain.updateComplete;
     ok(
       BrowserTestUtils.isVisible(sidebarMain),
-      "Revamped sidebar main visible again."
+      "Sidebar launcher visible again."
     );
     ok(
       sidebarMain.expanded,
@@ -635,7 +639,7 @@ add_task(
 
     ok(
       BrowserTestUtils.isVisible(sidebarMain),
-      "Revamped sidebar main is still visible when we switch to horizontal tabs."
+      "Sidebar launcher is still visible when we switch to horizontal tabs."
     );
     ok(
       !sidebarMain.expanded,

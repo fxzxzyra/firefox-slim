@@ -93,10 +93,7 @@ add_task(async function test_expanded_state_for_always_show() {
         id: expanded
           ? "sidebar-widget-collapse-sidebar2"
           : "sidebar-widget-expand-sidebar2",
-        args:
-          AppConstants.platform === "macosx"
-            ? { shortcut: "⌃Z" }
-            : { shortcut: "Alt+Ctrl+Z" },
+        args: { shortcut: "Alt+Ctrl+Z" },
       },
       "Toolbar button has the correct tooltip."
     );
@@ -233,10 +230,7 @@ add_task(async function test_states_for_hide_sidebar_vertical() {
         id: hidden
           ? "sidebar-widget-show-sidebar2"
           : "sidebar-widget-hide-sidebar2",
-        args:
-          AppConstants.platform === "macosx"
-            ? { shortcut: "⌃Z" }
-            : { shortcut: "Alt+Ctrl+Z" },
+        args: { shortcut: "Alt+Ctrl+Z" },
       },
       "Toolbar button has the correct tooltip."
     );

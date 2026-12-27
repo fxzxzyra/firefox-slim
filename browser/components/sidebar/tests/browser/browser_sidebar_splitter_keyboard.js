@@ -53,8 +53,8 @@ async function tabThroughSidebarToSplitter(splitter, sidebarBrowser) {
     "Sidebar browser has focus"
   );
   // Tab through the sidebar panel's focusable content.
-  // The panel header has a close button, and the synced tabs panel has a
-  // search input. Tab through all of those until we reach the splitter.
+  // Tab through the shared panel header and the extension panel until we
+  // reach the splitter.
   info("Tab until we reach the splitter");
   let maxTabs = 20;
   while (document.activeElement !== splitter && --maxTabs > 0) {
@@ -211,7 +211,6 @@ add_task(async function test_sidebarSplitterKeyboardResize() {
   );
 
   SidebarTestUtils.closePanel(window);
-  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_sidebar_splitter_has_a11y_attributes() {

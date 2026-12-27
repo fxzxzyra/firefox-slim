@@ -67,7 +67,7 @@
     /* A .browserContainer edge is only separated and rounded when it faces chrome.
      * SidebarController.setPosition updates the order of all of #browser's
      * (flex) children according to the sidebar.position_start pref.
-     * The AI sidebar always docks opposite the browser sidebar. */
+     */
     :root:not([inDOMFullscreen]) #tabbrowser-tabbox:not([sidebar-positionend]):is([sidebar-shown], [sidebar-panel-open]) & {
       border-inline-start: var(--border-width) solid var(--chrome-content-separator-color);
       border-start-start-radius: var(--content-area-start-radius);

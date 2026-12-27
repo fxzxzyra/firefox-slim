@@ -3,6 +3,10 @@
 
 "use strict";
 
+const { SidebarPopup } = ChromeUtils.importESModule(
+  "resource:///modules/ExtensionPopups.sys.mjs"
+);
+
 add_task(async function test_popup_sidebar_identity_focus_and_lifecycle() {
   SidebarTestUtils.restoreStateAtCleanup(window);
   await SpecialPowers.pushPrefEnv({
@@ -208,6 +212,11 @@ add_task(async function test_popup_sidebar_identity_focus_and_lifecycle() {
           await BrowserTestUtils.closeWindow(owner);
         }
         Assert.equal(await extension.awaitMessage("popup-disconnected"), 7);
+        Assert.equal(
+          SidebarPopup.for(extension.extension, owner),
+          undefined,
+          "Closing the owning window releases its popup registration"
+        );
         Assert.ok(
           !ownedBrowser.isConnected,
           "Closing the owning window destroys its popup document"

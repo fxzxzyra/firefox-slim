@@ -188,17 +188,6 @@ add_task(async function test_custom_width_persists() {
   await BrowserTestUtils.closeWindow(win);
 });
 
-add_task(async function test_drag_show_and_hide_for_horizontal_tabs() {
-  await SidebarController.updateUIState({
-    launcherExpanded: false,
-    userLauncherVisible: true,
-  });
-
-  await dragLauncher(-200, false);
-  ok(!SidebarController.sidebarContainer.hidden, "Sidebar is not hidden.");
-  ok(!SidebarController.sidebarContainer.expanded, "Sidebar is not expanded.");
-});
-
 add_task(async function test_resize_after_switching_tab_orientation() {
   await SidebarController.updateUIState({
     launcherExpanded: true,
@@ -247,11 +236,11 @@ add_task(async function test_resize_of_pinned_tabs() {
     gBrowser.pinTab(gBrowser.selectedTab);
   }
   await SidebarController.waitUntilStable();
-  await dragPinnedTabs(-200, true);
+  await dragPinnedTabs(-200);
   await SidebarController.waitUntilStable();
   info("Resize the pinned tabs container.");
   const originalHeight = getPinnedTabsHeight();
-  await dragPinnedTabs(200, true);
+  await dragPinnedTabs(200);
   await SidebarController.waitUntilStable();
   const newHeight = getPinnedTabsHeight();
   info(`original: ${originalHeight}, new: ${newHeight}`);

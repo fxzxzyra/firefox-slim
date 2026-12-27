@@ -23,6 +23,11 @@ The launcher displays installed extensions. Users can customize its pinned items
 The customization panel is the only built-in sidebar page. Browser management
 features belong in Firefox View rather than adding another built-in panel.
 
+`SidebarController.show()` and `showInitially()` resolve to `true` when the native
+panel request completes, or `false` when it is hidden, replaced or cancelled by
+window shutdown. Pending load listeners and timers belong to that request.
+Only `show()` requests focus; startup and window restoration use `showInitially()`.
+
 ## State Management
 
 The sidebar includes a variety of options that users can customize, such as:
@@ -47,8 +52,9 @@ These state values are usually stored in `SessionStore`. However, if the user ha
 disabled session restore (e.g., via permanent private browsing mode), they are serialized
 and stored under the `sidebar.backupState` preference instead.
 
-State values are per-window and do not carry over between windows. For example, if you
-load a panel in one window, other windows will not display that same panel.
+A new browser window can adopt its opener's restorable state. After that, each
+window owns its state independently. Temporary action popups are neither persisted
+nor adopted, and single-tab windows do not supply sidebar state to other windows.
 
 ### SidebarState: Per-Window State
 
@@ -60,10 +66,10 @@ maintaining internal state values, and determining the appropriate DOM updates.
 When state values are changed, `SidebarState` immediately applies corresponding
 adjustments to the UI. For example:
 
-- The `userLauncherVisible` is intended to reflect a users choice, so when it is set to `false` - as when toggling the sidebar button to hide the launcher that behavior is respected in future interactions. The `launcherVisible` is read-only, derived from a
-  `sidebar.visibility`'s defined behavior which is described as properties on the VISIBILITY_MODES object.
-- When `launcherWidth` or `panelWidth` are updated, inline CSS is modified to ensure
-  that the sidebar does not occupy more than 75% of the browser's width.
+- `userLauncherVisible` records the user's choice in modes that allow hiding the
+  launcher. The read-only `launcherVisible` applies the current visibility mode.
+- The controller recomputes the combined maximum width when the launcher is
+  expanded and a panel is open, limiting them to 75% of the viewport width.
 
 ### SidebarManager: Global State
 
@@ -78,23 +84,23 @@ Use cases for `SidebarManager` include:
 - Detecting when the sidebar button is removed from `CustomizableUI`, thereby signaling
   all `SidebarController` instances to close the sidebar if it is open.
 
-:::{note}
-`SidebarManager` should also be responsible for updating the customize panel when
-preferences are changed from another source, but that is currently not the case. This
-should be addressed in [Bug 1945530](https://bugzil.la/1945530).
-:::
+The customize component observes its preferences directly, so changes from another
+window or preference editor update the displayed settings.
 
 ### Example Workflows
 
 #### Per-Window State Change
 
-Suppose a user clicks the toolbar button to show the sidebar. This is how the interaction
-is handled:
+In `hide-on-close` or `hide-sidebar` mode, clicking the toolbar button shows or
+hides the launcher:
 
 1. `SidebarController.handleToolbarButtonClick()` is called, which sets
    `state.userLauncherVisible`.
 2. `SidebarState` applies the new derived `launcherVisible`, removing the `hidden`
    attribute from the launcher element.
+
+In `always-show` and `expand-on-hover` mode the button toggles expansion instead.
+In `hide-launcher` mode it toggles the panel while leaving the launcher hidden.
 
 #### Global State Change
 

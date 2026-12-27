@@ -248,9 +248,10 @@ add_task(async function test_vertical_tabs_right_click_new_tab_button() {
   });
   const sidebar = window.document.querySelector("sidebar-main");
   await TestUtils.waitForCondition(
-    () => sidebar.toolButtons,
-    "Tool buttons are shown."
+    () => gBrowser.tabContainer.getAttribute("orient") === "vertical",
+    "The tab strip is vertical."
   );
+  await SidebarController.waitUntilStable();
   const newTabButton = sidebar.querySelector("#tabs-newtab-button");
 
   let popup = findPopup();
@@ -282,9 +283,10 @@ add_task(async function test_vertical_tabs_right_click_other_new_tab_button() {
   });
   const sidebar = window.document.querySelector("sidebar-main");
   await TestUtils.waitForCondition(
-    () => sidebar.toolButtons,
-    "Tool buttons are shown."
+    () => gBrowser.tabContainer.getAttribute("orient") === "vertical",
+    "The tab strip is vertical."
   );
+  await SidebarController.waitUntilStable();
 
   const numTabs = 50;
   const winData = {

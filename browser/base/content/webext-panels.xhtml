@@ -24,14 +24,12 @@
       rel="stylesheet"
       href="chrome://browser/content/usercontext/usercontext.css"
     />
-    <html:link rel="stylesheet" href="chrome://browser/content/webext-panels.css"/>
 
     <html:link rel="localization" href="toolkit/branding/brandings.ftl"/>
     <html:link rel="localization" href="toolkit/global/textActions.ftl"/>
     <html:link rel="localization" href="toolkit/global/viewSource.ftl" />
     <html:link rel="localization" href="browser/browserContext.ftl"/>
     <html:link rel="localization" href="browser/miniWindow.ftl"/>
-    <html:link rel="localization" href="browser/sidebar.ftl"/>
   </linkset>
 
   <!-- nsContextMenu.initNavigationItems expects these elements -->
@@ -53,8 +51,6 @@
            norolluponanchor="true" />
 
     <menupopup id="contentAreaContextMenu"
-# read by macOS cocoa code to enable the "services" menu here:
-             showservicesmenu="true"
              accesskey-conflicts-bug="2073889">
 #include browser-context.inc.xhtml
     </menupopup>

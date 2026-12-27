@@ -137,17 +137,17 @@ this.sidebarAction = class extends ExtensionAPI {
     if (!this.extension.canAccessWindow(window)) {
       return;
     }
-    this.panel = details.panel;
     let { SidebarController, devicePixelRatio } = window;
     SidebarController.registerExtension(this.id, {
       iconUrl: this.getMenuIcon(details, devicePixelRatio),
       menuId: this.menuId,
       title: details.title,
+      panel: details.panel,
       extensionId: this.extension.id,
       onload: () =>
         SidebarController.browser.contentWindow.loadPanel(
           this.extension.id,
-          this.panel,
+          this.tabContext.get(window.gBrowser.selectedTab).panel,
           this.browserStyle
         ),
     });
@@ -186,18 +186,11 @@ this.sidebarAction = class extends ExtensionAPI {
       // point if the extension updates the sidebar during its startup.
       this.createMenuItem(window, tabData);
     }
-    let urlChanged = tabData.panel !== this.panel;
-    if (urlChanged) {
-      this.panel = tabData.panel;
-    }
-    SidebarController.setExtensionAttributes(
-      this.id,
-      {
-        iconUrl: this.getMenuIcon(tabData, devicePixelRatio),
-        label: title,
-      },
-      urlChanged
-    );
+    SidebarController.setExtensionAttributes(this.id, {
+      iconUrl: this.getMenuIcon(tabData, devicePixelRatio),
+      label: title,
+      panel: tabData.panel,
+    });
   }
 
   /**

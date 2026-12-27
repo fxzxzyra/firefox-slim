@@ -123,6 +123,7 @@ var SidebarController = {
   _mainResizeObserver: null,
   _activeViewTransition: null,
   _viewTransitionPromise: null,
+  _panelLoadController: null,
   _inViewTransitionUpdate: false,
   _collapsedWidthMeasurementID: 0,
   _expandOnHoverToggleID: 0,
@@ -214,7 +215,7 @@ var SidebarController = {
 
   /**
    * The sidebar header, which also functions as a switcher when the launcher
-   * is hidden. (Revamp only)
+   * is hidden.
    *
    * @return {SidebarPanelHeader}
    */
@@ -359,6 +360,11 @@ var SidebarController = {
   uninit() {
     // Set a flag to allow us to ignore pref changes while the host document is being unloaded.
     this._uninitializing = true;
+    this._activeViewTransition?.skipTransition();
+    this._cancelPanelLoad();
+    this._expandOnHoverToggleID++;
+    this._stopExpandOnHover();
+    this.extensionPopup?.destroy();
     if (this._fullscreenObserver) {
       this._fullscreenObserver.disconnect();
       this._fullscreenObserver = null;
@@ -374,7 +380,6 @@ var SidebarController = {
 
     if (this._sidebarMainKeydownHandler) {
       window.removeEventListener("keydown", this._sidebarMainKeydownHandler);
-      this._sidebarMainKeydownHandler = null;
     }
     this._sidebarMainKeydownHandler = null;
     Services.obs.removeObserver(this, "intl:app-locales-changed");
@@ -396,7 +401,7 @@ var SidebarController = {
     }
 
     if (this.componentsLoaded) {
-      // Explicitly disconnect the revamp elements so that listeners
+      // Explicitly disconnect the sidebar elements so that listeners
       // setup by reactive controllers will also be removed.
       this.sidebarMain.remove();
       this.panelHeader.remove();
@@ -425,6 +430,9 @@ var SidebarController = {
   },
 
   requestMaxWidthUpdate() {
+    if (this.uninitializing) {
+      return;
+    }
     if (!this._maxWidthUpdateTask) {
       this._maxWidthUpdateTask = new DeferredTask(
         () => this._updateLauncherAndPanelMaxWidths(),
@@ -439,6 +447,9 @@ var SidebarController = {
    * combined widths don't exceed 75% of the viewport width.
    */
   async _updateLauncherAndPanelMaxWidths() {
+    if (this.uninitializing) {
+      return;
+    }
     const launcherEl = this.sidebarContainer;
     const panelEl = this._box;
     const expandOnHoverEnabled = document.documentElement.hasAttribute(
@@ -459,6 +470,9 @@ var SidebarController = {
         launcherWidth: launcherEl.getBoundingClientRect().width,
         panelMinWidth: parseFloat(getComputedStyle(panelEl).minWidth),
       }));
+    if (this.uninitializing) {
+      return;
+    }
     launcherEl.style.maxWidth = `calc(75vw - ${panelMinWidth}px)`;
     panelEl.style.maxWidth = `calc(75vw - ${launcherWidth}px)`;
   },
@@ -478,6 +492,9 @@ var SidebarController = {
    */
   async updateUIState(state = {}) {
     await this.waitUntilStable(); // Finish currently scheduled tasks.
+    if (this.uninitializing) {
+      return;
+    }
     if (
       this.extensionPopup &&
       (Object.hasOwn(state, "command") || Object.hasOwn(state, "panelOpen"))
@@ -489,7 +506,13 @@ var SidebarController = {
       state.command = "";
     }
     await this._state.loadCurrentState(state);
+    if (this.uninitializing) {
+      return;
+    }
     await this.waitUntilStable(); // Finish newly scheduled tasks.
+    if (this.uninitializing) {
+      return;
+    }
     this.updateToolbarButton();
     if (this.sidebarVisibility === "expand-on-hover") {
       await this.toggleExpandOnHover(true);
@@ -615,7 +638,7 @@ var SidebarController = {
         !this._positionStart
       );
 
-    this.panelHeader.switcher?.panelList?.hide();
+    this.panelHeader.hideSwitcher?.();
 
     let content = SidebarController.browser.contentWindow;
     if (content && content.updatePosition) {
@@ -639,13 +662,7 @@ var SidebarController = {
       return null;
     }
 
-    // Adopt the other window's UI state (it too could be a popup)
-    // We get the properties directly forom the SidebarState instance as in this case
-    // we need the command property even if no panel is currently open.
-    const sourceState = sourceController.inPopup
-      ? null
-      : sourceController._state?.getProperties();
-    return sourceState;
+    return sourceController.getUIState();
   },
 
   /**
@@ -847,7 +864,7 @@ var SidebarController = {
    * @returns {Promise<boolean>}
    */
   async _showAnimated(commandID, triggerNode) {
-    let shown;
+    let shown = false;
     await this._maybeAnimate(() => {
       shown = this.show(commandID, triggerNode);
     });
@@ -1234,6 +1251,7 @@ var SidebarController = {
       classAttribute: "menuitem-iconic webextension-menuitem",
       // The following properties are specific to extensions
       extensionId: props.extensionId,
+      panel: props.panel,
       onload: props.onload,
     };
     this.sidebars.set(commandID, sidebar);
@@ -1245,7 +1263,7 @@ var SidebarController = {
 
     this._setExtensionAttributes(
       commandID,
-      { iconUrl: props.iconUrl, label: props.title },
+      { iconUrl: props.iconUrl, label: props.title, panel: props.panel },
       sidebar
     );
   },
@@ -1287,20 +1305,17 @@ var SidebarController = {
    * @param {object} attributes
    * @param {string} attributes.iconUrl
    * @param {string} attributes.label
-   * @param {boolean} needsRefresh
+   * @param {string} attributes.panel
    */
-  setExtensionAttributes(commandID, attributes, needsRefresh) {
+  setExtensionAttributes(commandID, attributes) {
     const sidebar = this.sidebars.get(commandID);
-    this._setExtensionAttributes(commandID, attributes, sidebar, needsRefresh);
+    this._setExtensionAttributes(commandID, attributes, sidebar);
     this.addOrUpdateExtension(commandID, sidebar);
   },
 
-  _setExtensionAttributes(
-    commandID,
-    { iconUrl, label },
-    sidebar,
-    needsRefresh = false
-  ) {
+  _setExtensionAttributes(commandID, { iconUrl, label, panel }, sidebar) {
+    const needsRefresh = sidebar.panel !== panel;
+    sidebar.panel = panel;
     sidebar.iconUrl = iconUrl;
     sidebar.label = label;
 
@@ -1386,10 +1401,9 @@ var SidebarController = {
    * @returns {boolean}
    */
   _canShow(commandID) {
-    // Extensions without private window access wont be in the sidebars map.
-    // Some sidebars can be conditionally visible depending on the window.
+    // Extensions without private window access are not in the sidebars map.
     const sidebar = this.sidebars.get(commandID);
-    return !!sidebar && !sidebar.transient && (sidebar.visible ?? true);
+    return !!sidebar && !sidebar.transient;
   },
 
   extensionPopup: null,
@@ -1444,12 +1458,12 @@ var SidebarController = {
    * @returns {Promise<boolean>}
    */
   async show(commandID, triggerNode) {
+    if (this.uninitializing || this.inSingleTabWindow) {
+      return false;
+    }
     if (this.extensionPopup?.id === commandID) {
       await this.extensionPopup.focus();
       return true;
-    }
-    if (this.inSingleTabWindow) {
-      return false;
     }
     if (this.currentID && commandID !== this.currentID) {
       // If there is currently a panel open, we are about to hide it in order
@@ -1461,7 +1475,7 @@ var SidebarController = {
     if (!this._canShow(commandID)) {
       return false;
     }
-    return this._show(commandID).then(() => {
+    return this._show(commandID, () => {
       this._loadSidebarExtension(commandID);
 
       if (triggerNode) {
@@ -1471,7 +1485,6 @@ var SidebarController = {
       this.updateToolbarButton();
 
       this._fireFocusedEvent();
-      return true;
     });
   },
 
@@ -1482,7 +1495,7 @@ var SidebarController = {
    * @returns {Promise<boolean>}
    */
   async showInitially(commandID) {
-    if (this.inSingleTabWindow) {
+    if (this.uninitializing || this.inSingleTabWindow) {
       return false;
     }
     this._recordPanelToggle(commandID, true);
@@ -1490,74 +1503,96 @@ var SidebarController = {
     if (!this._canShow(commandID)) {
       return false;
     }
-    return this._show(commandID).then(() => {
-      this._loadSidebarExtension(commandID);
-      return true;
-    });
+    return this._show(commandID, () => this._loadSidebarExtension(commandID));
+  },
+
+  _cancelPanelLoad() {
+    this._panelLoadController?.abort();
+    this._panelLoadController = null;
   },
 
   /**
    * Load a registered sidebar panel and update its visible state.
    *
    * @param {string} commandID ID of the sidebar.
-   * @returns {Promise<void>}
+   * @param {Function} onLoaded Called while the loaded panel is still current.
+   * @returns {Promise<boolean>} Whether the panel finished opening.
    */
-  _show(commandID) {
+  async _show(commandID, onLoaded) {
     if (this.extensionPopup) {
       this.hide();
     }
-    return new Promise(resolve => {
+    this._cancelPanelLoad();
+    const loading = new AbortController();
+    this._panelLoadController = loading;
+    const { signal } = loading;
+    let timerID;
+    try {
       this._state.panelOpen = true;
       this._box.dispatchEvent(
         new CustomEvent("sidebar-show", { detail: { viewId: commandID } })
       );
+      if (signal.aborted) {
+        return false;
+      }
       this.panelHeader.setView(commandID);
-
       this.selectMenuItem(commandID);
       this._box.hidden = this._splitter.hidden = false;
-
       this._box.setAttribute("checked", "true");
       this._state.command = commandID;
-
-      const { url } = this.sidebars.get(commandID);
-
       this.lastOpenedId = commandID;
 
-      this.browser.setAttribute("src", url); // kick off async load
-
-      if (this.browser.contentDocument.location.href != url) {
-        // make sure to clear the timeout if the load is aborted
-        this.browser.addEventListener("unload", () => {
-          if (this.browser.loadingTimerID) {
-            clearTimeout(this.browser.loadingTimerID);
-            delete this.browser.loadingTimerID;
-            resolve();
-          }
-        });
-        this.browser.addEventListener(
-          "load",
-          () => {
-            // We're handling the 'load' event before it bubbles up to the usual
-            // (non-capturing) event handlers. Let it bubble up before resolving.
-            this.browser.loadingTimerID = setTimeout(() => {
-              delete this.browser.loadingTimerID;
-              resolve();
-
-              // Now that the currentId is updated, fire a show event.
-              this._fireShowEvent();
-              this._recordBrowserSize();
-            }, 0);
-          },
-          { capture: true, once: true }
-        );
+      const browser = this.browser;
+      const { url } = this.sidebars.get(commandID);
+      if (
+        browser.contentDocument.location.href === url &&
+        browser.contentDocument.readyState === "complete"
+      ) {
+        browser.setAttribute("src", url);
       } else {
-        resolve();
-
-        // Now that the currentId is updated, fire a show event.
-        this._fireShowEvent();
-        this._recordBrowserSize();
+        await new Promise(resolve => {
+          signal.addEventListener(
+            "abort",
+            () => {
+              clearTimeout(timerID);
+              resolve();
+            },
+            { once: true }
+          );
+          const onLoad = event => {
+            if (event.target !== browser.contentDocument) {
+              return;
+            }
+            browser.removeEventListener("load", onLoad, true);
+            // Let the capturing load event reach the panel's other listeners.
+            timerID = setTimeout(resolve, 0);
+          };
+          browser.addEventListener("load", onLoad, { capture: true, signal });
+          browser.setAttribute("src", url);
+        });
       }
-    });
+      if (signal.aborted) {
+        return false;
+      }
+      this._fireShowEvent();
+      if (signal.aborted) {
+        return false;
+      }
+      this._recordBrowserSize();
+      // Keep extension loading and focus after the shown event.
+      await Promise.resolve();
+      if (signal.aborted) {
+        return false;
+      }
+      onLoaded();
+      return true;
+    } finally {
+      clearTimeout(timerID);
+      loading.abort();
+      if (this._panelLoadController === loading) {
+        this._panelLoadController = null;
+      }
+    }
   },
 
   /**
@@ -1570,11 +1605,12 @@ var SidebarController = {
    * @param {boolean} options.restoreFocus - Return focus to the control that opened the panel.
    */
   hide({ triggerNode, dismissPanel = true, restoreFocus = false } = {}) {
+    this._cancelPanelLoad();
     if (!this.isOpen) {
       return;
     }
 
-    this.panelHeader.switcher?.panelList?.hide();
+    this.panelHeader.hideSwitcher?.();
     this._recordPanelToggle(this.currentID, false);
     this._state.panelOpen = false;
     const popup = this.extensionPopup;
@@ -1694,25 +1730,15 @@ var SidebarController = {
    * none if the argument is an empty string.
    */
   selectMenuItem(commandID) {
-    for (let [id, { menuId, triggerButtonId }] of this.sidebars) {
+    for (let [id, { menuId }] of this.sidebars) {
       let menu = document.getElementById(menuId);
       if (!menu) {
         continue;
       }
-      let triggerbutton =
-        triggerButtonId && document.getElementById(triggerButtonId);
       if (id == commandID) {
         menu.setAttribute("checked", "true");
-        if (triggerbutton) {
-          triggerbutton.setAttribute("checked", "true");
-          updateToggleControlLabel(triggerbutton);
-        }
       } else {
         menu.removeAttribute("checked");
-        if (triggerbutton) {
-          triggerbutton.removeAttribute("checked");
-          updateToggleControlLabel(triggerbutton);
-        }
       }
     }
   },
@@ -1766,6 +1792,9 @@ var SidebarController = {
    * @returns {Promise}
    */
   async _maybeAnimate(callback, types = []) {
+    if (this.uninitializing) {
+      return undefined;
+    }
     if (
       !this._animationEnabled ||
       window.gReduceMotion ||
@@ -1796,6 +1825,9 @@ var SidebarController = {
    */
   async _startViewTransition(callback, types) {
     await this.sidebarMain.updateComplete;
+    if (this.uninitializing) {
+      return undefined;
+    }
     let wasOpen = this.isOpen;
     let previousID = this.currentID;
     let wasLauncherVisible = this._state.launcherVisible;
@@ -1804,11 +1836,17 @@ var SidebarController = {
     let transition = document.startViewTransition({
       types,
       update: async () => {
+        if (this.uninitializing) {
+          return;
+        }
         this._inViewTransitionUpdate = true;
         try {
           await callback();
         } finally {
           this._inViewTransitionUpdate = false;
+        }
+        if (this.uninitializing) {
+          return;
         }
         let { launcherVisible, launcherExpanded } = this._state;
         if (launcherExpanded != wasLauncherExpanded) {
@@ -1855,6 +1893,9 @@ var SidebarController = {
     return transition.finished.finally(() => {
       if (this._activeViewTransition == transition) {
         this._activeViewTransition = null;
+        if (this.uninitializing) {
+          return;
+        }
         document.documentElement.style.removeProperty(
           "--sidebar-content-separator-color"
         );
@@ -1892,9 +1933,13 @@ var SidebarController = {
     this._mouseEnterDeferred.resolve();
   },
 
-  _collapseLauncher() {
+  _cancelMouseEnter() {
     this.mouseEnterTask?.disarm();
     this._mouseEnterDeferred?.resolve();
+  },
+
+  _collapseLauncher() {
+    this._cancelMouseEnter();
     const contentArea = document.getElementById("tabbrowser-tabbox");
     this._box.toggleAttribute("sidebar-launcher-hovered", false);
     contentArea.toggleAttribute("sidebar-launcher-hovered", false);
@@ -1917,6 +1962,7 @@ var SidebarController = {
   },
 
   onMouseLeave() {
+    this._cancelMouseEnter();
     // Ignore hover changes while animating or while a popup is open; the state
     // is reconciled once the animation settles or the popup closes.
     if (this._activeViewTransition || this._isMenuPopupOpen()) {
@@ -1947,13 +1993,20 @@ var SidebarController = {
         return;
       }
     }
+    this._cancelMouseEnter();
     this._mouseEnterDeferred = Promise.withResolvers();
     this.mouseEnterTask = new DeferredTask(
       () => {
         let isHovered = this._checkIsHoveredOverLauncher();
         // Only expand sidebar if mouse is still hovering over sidebar launcher
-        if (isHovered) {
+        if (
+          isHovered &&
+          !this._activeViewTransition &&
+          !this._isMenuPopupOpen()
+        ) {
           this.debouncedMouseEnter();
+        } else {
+          this._cancelMouseEnter();
         }
       },
       this._animationExpandOnHoverDelayDurationMs,
@@ -1994,12 +2047,18 @@ var SidebarController = {
    * stale width recorded.
    */
   async setLauncherCollapsedWidth() {
+    if (this.uninitializing) {
+      return;
+    }
     let browserEl = document.getElementById("browser");
     const measurementID = ++this._collapsedWidthMeasurementID;
     if (this.getUIState().launcherExpanded) {
       this._state.launcherExpanded = false;
     }
     await this.waitUntilStable();
+    if (measurementID !== this._collapsedWidthMeasurementID) {
+      return;
+    }
     let collapsedWidth = await window.promiseDocumentFlushed(
       () => this.sidebarContainer.getBoundingClientRect().width
     );
@@ -2065,6 +2124,9 @@ var SidebarController = {
   },
 
   async toggleExpandOnHover(isEnabled, isDragEnded) {
+    if (this.uninitializing) {
+      return;
+    }
     const toggleID = ++this._expandOnHoverToggleID;
     if (isEnabled) {
       this._updateExpandOnHoverDuration();
@@ -2100,22 +2162,20 @@ var SidebarController = {
         ? ""
         : "0";
     } else {
-      this._openPopups.clear();
-      MousePosTracker.removeListener(this);
-      if (!this.mouseOverTask?.isFinalized) {
-        this.mouseOverTask?.finalize();
-      }
-      document.removeEventListener("popupshown", this);
-      document.removeEventListener("popuphidden", this);
-      window.removeEventListener("uidensitychanged", this);
-      this._launcherCollapsedWidthStale = false;
+      this._stopExpandOnHover();
       this._state.updateToolsHeight();
     }
+  },
 
-    document.documentElement.toggleAttribute(
-      "sidebar-expand-on-hover",
-      isEnabled
-    );
+  _stopExpandOnHover() {
+    this._collapsedWidthMeasurementID++;
+    this._openPopups.clear();
+    MousePosTracker.removeListener(this);
+    this._cancelMouseEnter();
+    document.removeEventListener("popupshown", this);
+    document.removeEventListener("popuphidden", this);
+    window.removeEventListener("uidensitychanged", this);
+    this._launcherCollapsedWidthStale = false;
   },
 
   /**

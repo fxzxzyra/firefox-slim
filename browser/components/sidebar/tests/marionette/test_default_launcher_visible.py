@@ -21,11 +21,6 @@ class TestDefaultLauncherVisible(MarionetteTestCase):
         finally:
             super().tearDown()
 
-    def _close_last_tab(self):
-        # "self.marionette.close" cannot be used because it doesn't
-        # allow closing the very last tab.
-        self.marionette.execute_script("window.close()")
-
     def restart_with_default_prefs(self, prefs, clean=False, in_app=True):
         pref_path = Path(self.marionette.profile_path) / "prefs.js"
         # shutdown the browser so we can update prefs while at rest and not trigger any pref observers
@@ -46,7 +41,8 @@ class TestDefaultLauncherVisible(MarionetteTestCase):
 
         with open(pref_path, "a") as prefs_file:
             for name, value in prefs.items():
-                prefs_file.write(f'user_pref("{name}", {json.dumps(value)});')
+                if value is not None:
+                    prefs_file.write(f'user_pref("{name}", {json.dumps(value)});')
         self.marionette.start_session()
 
     def is_launcher_visible(self):

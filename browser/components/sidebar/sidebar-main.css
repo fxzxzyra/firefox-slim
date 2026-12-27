@@ -105,7 +105,6 @@
 
   > moz-button {
     --button-icon-fill: var(--toolbarbutton-icon-fill);
-    --button-attention-dot-color: light-dark(#53b93a, #73d25d);
   }
 
   > moz-button:not(.tools-overflow) {
@@ -207,13 +206,6 @@
 
 .bottom-actions > moz-button:last-of-type {
   --button-outer-padding-block-end: var(--space-medium);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  moz-button::part(moz-button-label) {
-    opacity: 0;
-    transition: opacity 300ms ease-in-out;
-  }
 }
 
 .bottom-actions {

@@ -15,18 +15,10 @@
   color: var(--sidebar-text-color);
   font: menu;
   height: 100%;
-
-  --sidebar-panel-list-item-height: var(--size-item-large);
-  --sidebar-panel-subheading-min-height: auto;
-  --sidebar-panel-subheading-padding-block: var(--space-medium);
   --sidebar-panel-scrollable-margin-inline-end: 0;
   --sidebar-panel-scrollable-padding-inline-end: var(--space-xsmall);
 
   &[uidensity="compact"] {
-    --sidebar-panel-list-item-height: 28px;
-    --sidebar-panel-subheading-min-height: 36px;
-    --sidebar-panel-subheading-padding-block: 0;
-
     @media -moz-pref("sidebar.verticalTabs") {
       --sidebar-panel-scrollable-margin-inline-end: calc(-1 * var(--space-large) + 1px);
       --sidebar-panel-scrollable-padding-inline-end: calc(var(--space-large) + var(--space-xsmall) - 1px);
@@ -47,47 +39,6 @@ body {
   height: 100%;
 }
 
-moz-card {
-  --card-gap: var(--space-small);
-  --card-padding: 8px;
-  --card-heading-padding-inline: 12px;
-  @media -moz-pref("browser.nova.enabled") {
-    --card-background-color: transparent;
-  }
-
-  margin-block-start: var(--space-medium);
-  box-shadow: none;
-  color: var(--sidebar-box-color);
-  border: var(--sidebar-box-border);
-  @media -moz-pref("browser.nova.enabled") {
-    --card-padding: 0;
-    border: none;
-
-    &::part(moz-card-heading-wrapper) {
-      padding-inline: var(--space-small);
-    }
-    .notabs {
-      padding-inline: var(--space-small);
-      color: var(--text-color-deemphasized);
-    }
-  }
-
-  &::part(summary) {
-    min-height: var(--sidebar-panel-subheading-min-height);
-    padding-block: var(--sidebar-panel-subheading-padding-block);
-  }
-
-  &::part(heading) {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &:first-of-type {
-    margin-block-start: 0;
-  }
-}
-
 .sidebar-panel {
   display: flex;
   flex-direction: column;
@@ -100,10 +51,6 @@ moz-card {
   width: 100%;
   height: 100%;
 
-  moz-input-search {
-    display: block;
-  }
-
   .sidebar-panel-scrollable-content {
     overflow: hidden auto;
     flex: 1;
@@ -112,38 +59,4 @@ moz-card {
     margin-inline-end: var(--sidebar-panel-scrollable-margin-inline-end);
     padding-inline-end: var(--sidebar-panel-scrollable-padding-inline-end);
   }
-}
-
-fxview-empty-state {
-  &::part(container) {
-    margin-block-start: var(--space-medium);
-    padding-block: 83px;
-    padding-inline: var(--space-medium);
-    background-color: var(--sidebar-box-background);
-    color: var(--sidebar-box-color);
-    border: var(--sidebar-box-border);
-    border-radius: var(--border-radius-medium);
-  }
-
-  &::part(header) {
-    font-size: var(--font-size-large);
-  }
-
-  &::part(image-container) {
-    min-width: auto;
-    width: 100%;
-    max-width: 250px;
-  }
-}
-
-.options-container {
-  display: flex;
-  gap: var(--space-small);
-  width: 100%;
-  align-items: center;
-  margin-block-end: var(--space-large);
-}
-
-moz-input-search {
-  width: 100%;
 }

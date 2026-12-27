@@ -83,7 +83,7 @@ add_task(async function test_sidebar_expand() {
   );
 });
 
-async function testSidebarToggle(commandID, gleanEvent, otherCommandID) {
+async function testSidebarToggle(commandID, gleanEvent) {
   info(`Load the ${commandID} panel.`);
   await SidebarTestUtils.showPanel(window, commandID);
 
@@ -95,13 +95,8 @@ async function testSidebarToggle(commandID, gleanEvent, otherCommandID) {
     "Event indicates that the panel was opened."
   );
 
-  if (otherCommandID) {
-    info(`Load the ${otherCommandID} panel.`);
-    await SidebarTestUtils.showPanel(window, otherCommandID);
-  } else {
-    info(`Unload the ${commandID} panel.`);
-    SidebarTestUtils.closePanel(window);
-  }
+  info(`Unload the ${commandID} panel.`);
+  SidebarTestUtils.closePanel(window);
 
   events = gleanEvent.testGetValue();
   Assert.equal(events?.length, 2, "Two events were reported.");
@@ -110,10 +105,6 @@ async function testSidebarToggle(commandID, gleanEvent, otherCommandID) {
     "false",
     "Event indicates that the panel was closed."
   );
-  info(`Maybe closing the ${otherCommandID || ""} panel`);
-  if (otherCommandID) {
-    SidebarTestUtils.closePanel(window);
-  }
   Assert.ok(!SidebarController.isOpen, "Sidebar is not open");
   Assert.equal(SidebarController.currentID, "", "No current id");
   // Leave the launcher visible.
@@ -386,13 +377,11 @@ add_task(async function test_sidebar_position_rtl_ui() {
   await SidebarController.waitUntilStable();
 });
 
-async function getActionButtonElement({ view, extensionId }) {
+async function getActionButtonElement(extensionId) {
   const overflowGroup = document.getElementById("tools-overflow-list");
   const overflowPanel = document.getElementById("sidebar-tools-overflow");
 
-  let btnSelector = view
-    ? `moz-button[view="${view}"]`
-    : `moz-button[extensionId="${extensionId}"]`;
+  const btnSelector = `moz-button[extensionId="${extensionId}"]`;
   // is the button in the overflow menu?
   let buttonEl = overflowGroup.querySelector(btnSelector);
   if (buttonEl) {
@@ -449,9 +438,9 @@ async function testIconClick(expanded) {
     () =>
       BrowserTestUtils.isVisible(sidebarMain) && sidebarMain.extensionButtons[0]
   );
-  let buttonEl = await getActionButtonElement({
-    extensionId: sidebarMain.extensionButtons[0].getAttribute("extensionId"),
-  });
+  const buttonEl = await getActionButtonElement(
+    sidebarMain.extensionButtons[0].getAttribute("extensionId")
+  );
   EventUtils.synthesizeMouseAtCenter(buttonEl, {});
 
   const events = Glean.sidebar.addonIconClick.testGetValue();

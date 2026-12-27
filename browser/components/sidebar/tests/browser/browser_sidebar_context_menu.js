@@ -12,7 +12,7 @@ add_setup(async () => {
   Assert.equal(
     SidebarController.sidebarVisibility,
     "hide-on-close",
-    "revamp.visibility has the expected value"
+    "sidebar.visibility has the expected value"
   );
 });
 
@@ -22,7 +22,9 @@ const initialTabDirection = Services.prefs.getBoolPref(VERTICAL_TABS_PREF)
 
 add_task(async function test_extension_context_menu() {
   const win = await BrowserTestUtils.openNewBrowserWindow();
-  await waitForBrowserWindowActive(win);
+  if (Services.focus.activeWindow !== win) {
+    await BrowserTestUtils.waitForEvent(win, "activate");
+  }
   await SidebarTestUtils.ensureLauncherVisible(win);
   const { document } = win;
   const sidebar = document.querySelector("sidebar-main");

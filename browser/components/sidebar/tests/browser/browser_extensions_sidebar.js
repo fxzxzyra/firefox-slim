@@ -23,8 +23,6 @@ add_setup(() =>
   })
 );
 
-const extData2 = { ...extData };
-
 async function sendMessage(extension, msg, data) {
   extension.sendMessage({ msg, data });
   await extension.awaitMessage("done");
@@ -363,7 +361,7 @@ add_task(async function test_extensions_keyboard_navigation() {
   await extension.awaitMessage("sidebar");
   await SidebarTestUtils.ensureLauncherVisible(window);
   is(sidebar.extensionButtons.length, 1, "Extension is shown in the sidebar.");
-  const extension2 = ExtensionTestUtils.loadExtension({ ...extData2 });
+  const extension2 = ExtensionTestUtils.loadExtension({ ...extData });
   await extension2.startup();
   await extension2.awaitMessage("sidebar");
   await SidebarTestUtils.ensureLauncherVisible(window);
@@ -610,5 +608,107 @@ add_task(async function test_upgrades_preserve_sidebar_pin_choices() {
   } finally {
     const addon = await AddonManager.getAddonByID(id);
     await addon?.uninstall();
+  }
+});
+
+add_task(async function test_panel_load_cancellation() {
+  const extension = ExtensionTestUtils.loadExtension({
+    useAddonManager: "temporary",
+    manifest: {
+      sidebar_action: {
+        default_panel: "panel.html",
+        open_at_install: false,
+      },
+    },
+    files: { "panel.html": "<!doctype html><title>Panel load</title>" },
+  });
+  const focused = sinon.spy(SidebarController, "_fireFocusedEvent");
+  let win;
+  const stable = Promise.withResolvers();
+  let restoring;
+  let toolbar;
+  try {
+    await extension.startup();
+    const { commandID } = SidebarController.getExtensions().find(
+      panel => panel.extensionId === extension.id
+    );
+    SidebarController.hide();
+
+    const hidden = SidebarController.show(commandID);
+    SidebarController.hide();
+    Assert.equal(
+      await hidden,
+      false,
+      "Hiding cancels an unfinished panel load"
+    );
+    Assert.ok(focused.notCalled, "A cancelled load does not request focus");
+
+    const replaced = SidebarController.show(commandID);
+    const current = SidebarController.show(commandID);
+    Assert.equal(
+      await replaced,
+      false,
+      "A newer load replaces the old request"
+    );
+    Assert.equal(await current, true, "The current request finishes opening");
+    Assert.equal(
+      SidebarController.browser.contentDocument.readyState,
+      "complete",
+      "The panel host finishes loading before show resolves"
+    );
+    Assert.equal(focused.callCount, 1, "Only the current panel requests focus");
+
+    win = await BrowserTestUtils.openNewBrowserWindow();
+    const controller = win.SidebarController;
+    await controller.promiseInitialized;
+    controller.hide();
+    const wait = sinon
+      .stub(controller, "waitUntilStable")
+      .returns(stable.promise);
+    try {
+      restoring = controller.updateUIState({
+        command: commandID,
+        panelOpen: true,
+      });
+    } finally {
+      wait.restore();
+    }
+    toolbar = sinon.spy(controller, "updateToolbarButton");
+    let result = "pending";
+    controller.show(commandID).then(
+      value => (result = value),
+      error => (result = error)
+    );
+    const animated = controller._showAnimated(commandID);
+    // Stop navigation so the request remains pending until its owner closes.
+    controller.browser.stop();
+    await BrowserTestUtils.closeWindow(win);
+    stable.resolve();
+    await restoring;
+    Assert.equal(
+      await animated,
+      false,
+      "Window close cancels the animated request"
+    );
+    Assert.ok(
+      toolbar.notCalled,
+      "Window close cancels unfinished state restoration"
+    );
+    await TestUtils.waitForTick();
+    Assert.equal(
+      result,
+      false,
+      "Window close settles its unfinished panel load"
+    );
+  } finally {
+    focused.restore();
+    if (win && !win.closed) {
+      await BrowserTestUtils.closeWindow(win);
+    }
+    stable.resolve();
+    await restoring;
+    toolbar?.restore();
+    SidebarController.hide();
+    await extension.unload();
   }
 });

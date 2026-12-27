@@ -13,9 +13,11 @@ add_task(async function test_close_panel() {
   const sidebarPanelHeader = win.SidebarController.panelHeader;
   let closeButton = sidebarPanelHeader.closeButton;
   closeButton.click();
+  await win.SidebarController.waitUntilStable();
+  ok(!win.SidebarController.isOpen, "The sidebar panel is closed");
   ok(
-    !document.querySelector("sidebar-customize"),
-    "Sidebar customize panel has been closed."
+    BrowserTestUtils.isHidden(document.getElementById("sidebar-box")),
+    "The closed panel is hidden"
   );
 
   await BrowserTestUtils.closeWindow(win);

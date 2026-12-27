@@ -3,8 +3,8 @@
 
 // This test verifies that the sidebar launcher (tools and vertical tabs) is
 // hidden when the nav toolbox is autohidden in F11 fullscreen mode, and
-// restored when exiting fullscreen, while sidebar panels (bookmarks, history,
-// etc.) stay visible and toggleable like they do with horizontal tabs.
+// restored when exiting fullscreen, while extension panels stay visible and
+// toggleable like they do with horizontal tabs.
 
 "use strict";
 
@@ -289,7 +289,7 @@ add_task(async function test_mouse_target_rect_has_initial_value() {
   await exitFullscreen();
 });
 
-// Regression test for Bug 2052711: sidebar panels (bookmarks, history, etc.)
+// Regression test for Bug 2052711: extension panels
 // must stay visible and appear when toggled in F11 fullscreen, like they do
 // with horizontal tabs. Only the sidebar launcher (vertical tabs / tools) hides
 // with the nav toolbox.
@@ -320,7 +320,7 @@ add_task(async function test_f11_keeps_panel_sidebar_visible() {
   );
 
   await SidebarTestUtils.showPanel(window, SIDEBAR_TEST_PANELS.second);
-  ok(SidebarController.isOpen, "Bookmarks panel opened in fullscreen");
+  ok(SidebarController.isOpen, "Extension panel opened in fullscreen");
   ok(
     BrowserTestUtils.isVisible(sidebarPanel),
     "Sidebar panel is visible in fullscreen when the toolbox is hidden"

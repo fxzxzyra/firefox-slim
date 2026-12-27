@@ -41,6 +41,11 @@ async function test_sidebar_hidden_on_popup() {
 
   const popupSidebar = popup.document.getElementById("sidebar-container");
   ok(popupSidebar.hidden, "Sidebar is hidden on popup window");
+  Assert.equal(
+    win.SidebarController.getAdoptedStateFromWindow(popup),
+    null,
+    "Popup windows do not provide sidebar state to normal windows"
+  );
 
   const menubar = popup.document.getElementById("viewSidebarMenu");
   ok(

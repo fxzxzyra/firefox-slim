@@ -636,3 +636,119 @@ add_task(async function test_tools_height_restored_on_disable() {
   state.updateToolsHeight();
   await SpecialPowers.popPrefEnv();
 });
+
+add_task(async function test_pending_hover_is_cancelled() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [SIDEBAR_VISIBILITY_PREF, "expand-on-hover"],
+      ["sidebar.animation.expand-on-hover.delay-duration-ms", 60000],
+    ],
+  });
+  window.windowUtils.disableNonTestMouseEvents(true);
+  const hovered = sinon
+    .stub(SidebarController, "_checkIsHoveredOverLauncher")
+    .returns(true);
+  try {
+    await SidebarController.toggleExpandOnHover(true);
+    SidebarController._state.launcherExpanded = false;
+    await SidebarController.waitUntilStable();
+
+    for (const cancel of [
+      () => SidebarController.onMouseLeave(),
+      () => SidebarController.toggleExpandOnHover(false),
+    ]) {
+      SidebarController.onMouseEnter();
+      const task = SidebarController.mouseEnterTask;
+      const pending = SidebarController.expandOnHoverComplete;
+      Assert.ok(task.isArmed, "Hover expansion is pending");
+      await cancel();
+      Assert.ok(!task.isArmed, "The pending expansion was cancelled");
+      await pending;
+      Assert.ok(
+        !SidebarController._state.launcherExpanded,
+        "Cancelling a pending hover does not expand the launcher"
+      );
+    }
+
+    await SidebarController.toggleExpandOnHover(true);
+    SidebarController._state.launcherExpanded = false;
+    await SidebarController.waitUntilStable();
+    SidebarController.onMouseEnter();
+    const previousTask = SidebarController.mouseEnterTask;
+    const previousWait = SidebarController.expandOnHoverComplete;
+    SidebarController.onMouseEnter();
+    Assert.ok(!previousTask.isArmed, "A new hover replaces the pending one");
+    await previousWait;
+
+    const popup = { state: "open" };
+    SidebarController._openPopups.add(popup);
+    try {
+      const pending = SidebarController.expandOnHoverComplete;
+      await SidebarController.mouseEnterTask.finalize();
+      await pending;
+      Assert.ok(
+        !SidebarController._state.launcherExpanded,
+        "An open popup suppresses a pending hover expansion"
+      );
+    } finally {
+      SidebarController._openPopups.delete(popup);
+    }
+  } finally {
+    SidebarController.mouseEnterTask?.disarm();
+    SidebarController._mouseEnterDeferred?.resolve();
+    hovered.restore();
+    await SidebarController.toggleExpandOnHover(false);
+    window.windowUtils.disableNonTestMouseEvents(false);
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
+add_task(async function test_window_close_cancels_pending_hover() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [SIDEBAR_VISIBILITY_PREF, "expand-on-hover"],
+      ["sidebar.animation.expand-on-hover.delay-duration-ms", 60000],
+    ],
+  });
+  const win = await BrowserTestUtils.openNewBrowserWindow();
+  const stable = Promise.withResolvers();
+  let enabling;
+  let listenerSpy;
+  try {
+    const controller = win.SidebarController;
+    await controller.promiseInitialized;
+    win.windowUtils.disableNonTestMouseEvents(true);
+    controller._state.launcherExpanded = false;
+    await controller.waitUntilStable();
+    controller.onMouseEnter();
+    const task = controller.mouseEnterTask;
+    const pending = controller.expandOnHoverComplete;
+    Assert.ok(task.isArmed, "The window has a pending hover expansion");
+    listenerSpy = sinon.spy(win.MousePosTracker, "addListener");
+    const wait = sinon
+      .stub(controller, "waitUntilStable")
+      .returns(stable.promise);
+    try {
+      enabling = controller.toggleExpandOnHover(true);
+    } finally {
+      wait.restore();
+    }
+    await BrowserTestUtils.closeWindow(win);
+    stable.resolve();
+    await enabling;
+    Assert.ok(
+      listenerSpy.notCalled,
+      "An unfinished enable operation does not add listeners after window close"
+    );
+    Assert.ok(!task.isArmed, "Closing the window cancels its pending hover");
+    await pending;
+  } finally {
+    stable.resolve();
+    await enabling;
+    listenerSpy?.restore();
+    if (!win.closed) {
+      await BrowserTestUtils.closeWindow(win);
+    }
+    await SpecialPowers.popPrefEnv();
+  }
+});

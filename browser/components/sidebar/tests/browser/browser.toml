@@ -1,8 +1,5 @@
 [DEFAULT]
 support-files = ["head.js"]
-prefs = [
-  "browser.tabs.firefox-view.importHistory.dismissed=true",
-]
 
 ["browser_a11y_sidebar.js"]
 

@@ -37,12 +37,19 @@ export class SidebarPanelHeader extends MozLitElement {
     });
   }
 
+  hideSwitcher() {
+    if (this.shadowRoot) {
+      this.switcher?.hide();
+    }
+  }
+
   /**
    * Set the active view and its title.
    *
    * @param {string} view
    */
   setView(view) {
+    this.hideSwitcher();
     this.view = view;
     const panelInfo = window.SidebarController.sidebars.get(view);
     if (panelInfo?.l10nId) {
@@ -56,10 +63,6 @@ export class SidebarPanelHeader extends MozLitElement {
         console.error(`Could not find a label for view: ${view}`);
       }
     }
-    this.toggleAttribute(
-      "panel-has-custom-header",
-      !!panelInfo?.hasCustomHeader
-    );
   }
 
   render() {

@@ -12,10 +12,7 @@ import "chrome://global/content/elements/panel-list.mjs";
  * horizontal-tabs "hide-launcher" mode, where there is no launcher to switch
  * panels with. The element shows the current panel's name and, on click, lists
  * the other panels to switch to. It hides itself (via CSS) outside that mode.
- *
- * Built-in panels set the `view` attribute to the command ID of the panel
- * hosting it. Extension panels leave it unset, so they are identified by
- * whichever panel the sidebar currently has open instead.
+ * The shared panel header supplies the active panel ID and label.
  */
 export class SidebarPanelSwitcher extends MozLitElement {
   static properties = {
@@ -38,20 +35,47 @@ export class SidebarPanelSwitcher extends MozLitElement {
     this.open = false;
   }
 
-  get #currentView() {
-    return this.view || window.SidebarController.currentID;
+  #opening = null;
+
+  disconnectedCallback() {
+    this.hide();
+    super.disconnectedCallback();
+  }
+
+  hide() {
+    this.#opening = null;
+    const panel = this.shadowRoot && this.panelList;
+    if (panel?.open) {
+      panel.hide(null, { force: true });
+    }
   }
 
   async #onButtonClick(e) {
-    // Rebuild the list each time so it reflects the currently enabled tools and
-    // extensions, then open the dropdown anchored to the switcher button.
-    this.items = await window.SidebarController.getSwitcherItems();
-    await this.updateComplete;
-    this.panelList.toggle(e);
+    if (this.panelList.open || this.#opening) {
+      this.hide();
+      return;
+    }
+    const opening = window.SidebarController.getSwitcherItems();
+    this.#opening = opening;
+    try {
+      const items = await opening;
+      if (this.#opening !== opening || !this.isConnected) {
+        return;
+      }
+      this.items = items;
+      await this.updateComplete;
+      if (this.#opening === opening && this.isConnected) {
+        this.panelList.show(e);
+      }
+    } finally {
+      if (this.#opening === opening) {
+        this.#opening = null;
+      }
+    }
   }
 
   #onItemClick(view) {
-    if (view !== this.#currentView) {
+    if (view !== this.view) {
       window.SidebarController.show(view);
     }
   }
@@ -80,7 +104,7 @@ export class SidebarPanelSwitcher extends MozLitElement {
           item => html`
             <panel-item
               type="checkbox"
-              ?checked=${item.view === this.#currentView}
+              ?checked=${item.view === this.view}
               @click=${() => this.#onItemClick(item.view)}
             >
               ${item.label}

@@ -8,27 +8,10 @@
   > * + * {
     margin-top: var(--space-xlarge);
   }
-
-  > sidebar-panel-header + * {
-    margin-top: var(--space-medium);
-  }
 }
 
 .medium-top-margin {
   margin-block-start: var(--space-medium);
-}
-
-.customize-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  -moz-context-properties: fill;
-  fill: currentColor;
-  color: currentColor;
-
-  .customize-close-button::part(button) {
-    background-image: url("resource://content-accessible/close-12.svg");
-  }
 }
 
 .icon {

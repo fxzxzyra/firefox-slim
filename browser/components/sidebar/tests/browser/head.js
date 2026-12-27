@@ -67,7 +67,6 @@ const MODIFIED_PREFS = Object.freeze([
   kPrefCustomizationHorizontalTabstrip,
   kPrefCustomizationNavBarWhenVerticalTabs,
   "browser.engagement.home-button.has-removed",
-  "browser.engagement.home-button.has-removed",
   "browser.toolbarbuttons.introduced.sidebar-button",
 ]);
 
@@ -152,17 +151,6 @@ registerCleanupFunction(async () => {
   Services.fog.testResetFOG();
   clearModifiedPrefs();
 });
-
-function waitForBrowserWindowActive(win) {
-  // eslint-disable-next-line consistent-return
-  return new Promise(resolve => {
-    if (Services.focus.activeWindow == win) {
-      resolve();
-    } else {
-      return BrowserTestUtils.waitForEvent(win, "activate");
-    }
-  });
-}
 
 async function openAndWaitForContextMenu(popup, button, onShown) {
   const menuShownPromise = BrowserTestUtils.waitForPopupEvent(popup, "shown");

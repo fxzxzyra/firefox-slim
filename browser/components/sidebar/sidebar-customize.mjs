@@ -63,7 +63,6 @@ export class SidebarCustomize extends MozLitElement {
     this.verticalTabsEnabled = this.#prefValues.verticalTabsEnabled;
     this.expandOnHoverEnabled = this.#prefValues.expandOnHoverEnabled;
 
-    this.boundObserve = (...args) => this.observe(...args);
   }
 
   #prefValues = {};
@@ -99,13 +98,6 @@ export class SidebarCustomize extends MozLitElement {
     this.getWindow().removeEventListener("SidebarItemRemoved", this);
   }
 
-  get fluentStrings() {
-    if (!this._fluentStrings) {
-      this._fluentStrings = new Localization(["browser/sidebar.ftl"], true);
-    }
-    return this._fluentStrings;
-  }
-
   getWindow() {
     return window.browsingContext.embedderWindowGlobal.browsingContext.window;
   }
@@ -134,10 +126,6 @@ export class SidebarCustomize extends MozLitElement {
   }
 
   extensionInputTemplate(extension) {
-    if (extension.hidden) {
-      return null;
-    }
-
     return html`
       <moz-checkbox
         class="tool"

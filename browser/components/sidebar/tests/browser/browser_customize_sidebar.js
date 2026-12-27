@@ -24,32 +24,9 @@ registerCleanupFunction(() => {
 
 async function showCustomizePanel(win) {
   await win.SidebarController.show("viewCustomizeSidebar");
-  // `.show()` can return before the pane has fired its `load` event if
-  // we were already trying to load that same pane in the same browser.
-  // This should be fixed in SidebarController, bug 1954987
-  if (win.SidebarController.browser.contentDocument.readyState != "complete") {
-    await BrowserTestUtils.waitForEvent(
-      win.SidebarController.browser,
-      "load",
-      true
-    );
-  }
   const document = win.SidebarController.browser.contentDocument;
-  let customizeComponent = document.querySelector("sidebar-customize");
-  info("Waiting for customize panel children to be present");
-  await BrowserTestUtils.waitForMutationCondition(
-    customizeComponent.shadowRoot,
-    { subTree: true, childList: true },
-    () => {
-      if (win.SidebarController.sidebarVerticalTabsEnabled) {
-        return (
-          customizeComponent?.positionInput &&
-          customizeComponent?.visibilityInput
-        );
-      }
-      return customizeComponent?.positionInput;
-    }
-  );
+  const customizeComponent = document.querySelector("sidebar-customize");
+  await customizeComponent.updateComplete;
 
   ok(true, "Customize panel is shown.");
   return customizeComponent;

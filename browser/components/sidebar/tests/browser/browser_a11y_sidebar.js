@@ -42,10 +42,6 @@ add_setup(async () => {
   );
 });
 
-function isActiveElement(el) {
-  return el.getRootNode().activeElement == el;
-}
-
 add_task(async function test_keyboard_navigation() {
   const sidebar = document.querySelector("sidebar-main");
   let promisePanelFocused;
@@ -282,7 +278,6 @@ add_task(async function test_menu_items_labeled() {
     () => !!sidebar.extensionButtons.length
   );
   const allButtons = sidebar.allButtons;
-  const dynamicTooltips = Object.keys(SidebarController.sidebarMain.tooltips);
 
   await SidebarController.updateUIState({ launcherExpanded: false });
   await sidebar.updateComplete;
@@ -290,14 +285,12 @@ add_task(async function test_menu_items_labeled() {
     const view = button.getAttribute("view");
     const title = button.title;
     ok(title, `${view} button has a tooltip.`);
-    if (dynamicTooltips.includes(view)) {
-      await SidebarController.show(view);
-      isnot(
+    if (view) {
+      is(
+        button.buttonEl.getAttribute("aria-label"),
         title,
-        button.title,
-        `${view} button has a different tooltip when the panel is open.`
+        `${view} button exposes its label to assistive technology.`
       );
-      SidebarController.hide();
     }
     ok(!button.hasVisibleLabel, `Collapsed ${view} button has no label.`);
   }
@@ -354,7 +347,7 @@ add_task(async function test_keyboard_navigation_vertical_tabs() {
     () => BrowserTestUtils.isVisible(extensionButton)
   );
   EventUtils.synthesizeKey("KEY_Tab", {});
-  ok(isActiveElement(extensionButton), "Open tabs tool button is focused.");
+  ok(isActiveElement(extensionButton), "Extension panel button is focused.");
 
   info("Shift+Tab back to new tab button.");
   EventUtils.synthesizeKey("KEY_Tab", { shiftKey: true }, window);
