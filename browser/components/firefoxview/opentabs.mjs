@@ -389,6 +389,8 @@ customElements.define("view-opentabs", OpenTabsInView);
  *   The window title.
  */
 class OpenTabsInViewCard extends ViewPageContent {
+  #bookmarkUpdate = 0;
+
   static properties = {
     showMore: { type: Boolean },
     tabs: { type: Array },
@@ -621,21 +623,42 @@ class OpenTabsInViewCard extends ViewPageContent {
   }
 
   async updateBookmarkStars() {
-    const tabItems = [...this.tabList.tabItems];
-    for (const row of tabItems) {
-      const isBookmark = await this.bookmarkList.isBookmark(row.url);
-      if (isBookmark && !row.indicators.includes("bookmark")) {
-        row.indicators.push("bookmark");
-      }
-      if (!isBookmark && row.indicators.includes("bookmark")) {
-        row.indicators = row.indicators.filter(i => i !== "bookmark");
-      }
-      row.primaryL10nId = this.controller.getPrimaryL10nId(
-        this.isRecentBrowsing,
-        row.indicators
-      );
+    const update = ++this.#bookmarkUpdate;
+    const { tabList, bookmarkList } = this;
+    if (!tabList || this.paused || !this.isConnected) {
+      return;
     }
-    this.tabList.tabItems = tabItems;
+    const bookmarkStates = new Map();
+    for (const { url } of tabList.tabItems) {
+      const isBookmark = await bookmarkList.isBookmark(url);
+      if (
+        update !== this.#bookmarkUpdate ||
+        this.paused ||
+        !this.isConnected ||
+        this.tabList !== tabList ||
+        this.bookmarkList !== bookmarkList
+      ) {
+        return;
+      }
+      bookmarkStates.set(url, isBookmark);
+    }
+    tabList.tabItems = tabList.tabItems.map(row => {
+      if (!bookmarkStates.has(row.url)) {
+        return row;
+      }
+      const indicators = row.indicators.filter(i => i !== "bookmark");
+      if (bookmarkStates.get(row.url)) {
+        indicators.push("bookmark");
+      }
+      return {
+        ...row,
+        indicators,
+        primaryL10nId: this.controller.getPrimaryL10nId(
+          this.recentBrowsing,
+          indicators
+        ),
+      };
+    });
   }
 }
 customElements.define("view-opentabs-card", OpenTabsInViewCard);

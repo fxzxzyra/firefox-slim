@@ -592,3 +592,91 @@ add_task(async function test_readyWindows_rechecks_closed_windows() {
     }
   }
 });
+
+add_task(async function test_bookmark_refresh_preserves_current_tabs() {
+  const otherWindow = await BrowserTestUtils.openNewBrowserWindow();
+  const pending = Promise.withResolvers();
+  const queryStarted = Promise.withResolvers();
+  let lookup;
+  let bookmark;
+  try {
+    const oldTab = await BrowserTestUtils.openNewForegroundTab(
+      otherWindow.gBrowser,
+      "about:robots"
+    );
+    bookmark = await PlacesUtils.bookmarks.insert({
+      parentGuid: PlacesUtils.bookmarks.unfiledGuid,
+      url: "about:mozilla",
+      title: "Current tab bookmark",
+    });
+    await withFirefoxView({ win: window }, async browser => {
+      await navigateToOpenTabs(browser);
+      const openTabs = getOpenTabsComponent(browser);
+      const card = await TestUtils.waitForCondition(
+        () =>
+          Array.from(openTabs.viewCards).find(
+            item =>
+              item.dataset.innerId ==
+              String(otherWindow.windowGlobalChild.innerWindowId)
+          ),
+        "The other window has an open-tabs card"
+      );
+      await TestUtils.waitForCondition(
+        () =>
+          Array.from(card.tabList?.rowEls ?? []).some(
+            row => row.tabElement === oldTab
+          ),
+        "The original tab is shown"
+      );
+      const bookmarkList = card.bookmarkList;
+      const isBookmark = bookmarkList.isBookmark.bind(bookmarkList);
+      lookup = sinon.stub(bookmarkList, "isBookmark").callsFake(url => {
+        if (url === "about:robots") {
+          queryStarted.resolve();
+          return pending.promise;
+        }
+        return isBookmark(url);
+      });
+      const oldRefresh = card.updateBookmarkStars();
+      await queryStarted.promise;
+
+      const newTab = BrowserTestUtils.addTab(
+        otherWindow.gBrowser,
+        "about:mozilla"
+      );
+      await BrowserTestUtils.browserLoaded(newTab.linkedBrowser);
+      BrowserTestUtils.removeTab(oldTab);
+      await TestUtils.waitForCondition(
+        () =>
+          Array.from(card.tabList.rowEls).some(
+            row =>
+              row.tabElement === newTab && row.indicators.includes("bookmark")
+          ),
+        "The new tab and its real bookmark are shown before the old query finishes"
+      );
+      pending.resolve(false);
+      await oldRefresh;
+      await card.tabList.updateComplete;
+      ok(
+        !Array.from(card.tabList.rowEls).some(row => row.tabElement === oldTab),
+        "Completing the old query cannot restore the closed tab"
+      );
+      ok(
+        Array.from(card.tabList.rowEls).some(
+          row =>
+            row.tabElement === newTab && row.indicators.includes("bookmark")
+        ),
+        "The current tab and its bookmark indicator survive the old result"
+      );
+    });
+  } finally {
+    pending.resolve(false);
+    lookup?.restore();
+    if (bookmark) {
+      await PlacesUtils.bookmarks.remove(bookmark.guid);
+    }
+    if (!otherWindow.closed) {
+      await BrowserTestUtils.closeWindow(otherWindow);
+    }
+  }
+});
