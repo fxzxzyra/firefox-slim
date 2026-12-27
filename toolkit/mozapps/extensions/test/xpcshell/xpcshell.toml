@@ -139,8 +139,6 @@ run-if = [
   "os != 'android'", # Test passes, but not relevant because extensions.installDistroAddons=false in GeckoView.
 ]
 
-["test_embedderDisabled.js"]
-
 ["test_error.js"]
 
 ["test_ext_management.js"]

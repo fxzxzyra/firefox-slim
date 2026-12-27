@@ -11,7 +11,6 @@ const PREF_SIGNATURES_REQUIRED = "xpinstall.signatures.required";
 const PREF_LANGPACK_SIGNATURES = "extensions.langpacks.signatures.required";
 const PREF_ALLOW_EXPERIMENTS = "extensions.experiments.enabled";
 const PREF_EM_SIDELOAD_SCOPES = "extensions.sideloadScopes";
-const PREF_IS_EMBEDDED = "extensions.isembedded";
 const PREF_UPDATE_REQUIREBUILTINCERTS = "extensions.update.requireBuiltInCerts";
 const PREF_INSTALL_REQUIREBUILTINCERTS =
   "extensions.install.requireBuiltInCerts";
@@ -67,18 +66,6 @@ XPCOMUtils.defineLazyPreferenceGetter(
   !AppConstants.MOZ_REQUIRE_SIGNING &&
     !AppConstants.MOZ_APP_VERSION_DISPLAY.endsWith("esr")
 );
-
-// Whether or not we're running in GeckoView embedded in an Android app
-if (Cu.isInAutomation) {
-  XPCOMUtils.defineLazyPreferenceGetter(
-    AddonSettings,
-    "IS_EMBEDDED",
-    PREF_IS_EMBEDDED,
-    false
-  );
-} else {
-  makeConstant("IS_EMBEDDED", AppConstants.platform === "android");
-}
 
 /**
  * AddonSettings.EXPERIMENTS_ENABLED

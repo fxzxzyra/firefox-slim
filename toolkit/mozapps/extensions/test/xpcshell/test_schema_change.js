@@ -3,11 +3,6 @@
  */
 
 const PREF_DB_SCHEMA = "extensions.databaseSchema";
-const PREF_IS_EMBEDDED = "extensions.isembedded";
-
-registerCleanupFunction(() => {
-  Services.prefs.clearUserPref(PREF_IS_EMBEDDED);
-});
 
 const profileDir = gProfD.clone();
 profileDir.append("extensions");
@@ -123,10 +118,8 @@ add_task(async function run_tests() {
   }
 });
 
-add_task(async function embedder_disabled_stays_disabled() {
-  Services.prefs.setBoolPref(PREF_IS_EMBEDDED, true);
-
-  const ID = "embedder-disabled@tests.mozilla.org";
+add_task(async function user_disabled_stays_disabled() {
+  const ID = "user-disabled@tests.mozilla.org";
 
   await promiseInstallWebExtension({
     manifest: {
@@ -137,11 +130,9 @@ add_task(async function embedder_disabled_stays_disabled() {
   });
 
   let addon = await promiseAddonByID(ID);
-
-  equal(addon.embedderDisabled, false);
-
-  await addon.setEmbedderDisabled(true);
-  equal(addon.embedderDisabled, true);
+  await addon.disable();
+  equal(addon.userDisabled, true);
+  equal(addon.isActive, false);
 
   await promiseShutdownManager();
 
@@ -151,7 +142,12 @@ add_task(async function embedder_disabled_stays_disabled() {
   await promiseStartupManager();
 
   addon = await promiseAddonByID(ID);
-  equal(addon.embedderDisabled, true);
+  equal(addon.userDisabled, true);
+  equal(addon.isActive, false);
+
+  await addon.enable();
+  equal(addon.userDisabled, false);
+  equal(addon.isActive, true);
 
   await addon.uninstall();
 });
