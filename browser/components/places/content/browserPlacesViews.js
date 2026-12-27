@@ -2252,9 +2252,7 @@ this.PlacesPanelview = class PlacesPanelview extends PlacesViewBase {
       return;
     }
 
-    let modifKey =
-      AppConstants.platform === "macosx" ? event.metaKey : event.ctrlKey;
-    if (!PlacesUIUtils.openInTabClosesMenu && modifKey) {
+    if (!PlacesUIUtils.openInTabClosesMenu && event.ctrlKey) {
       // If 'Recent Bookmarks' in Bookmarks Panel.
       if (button.parentNode.id == "panelMenu_bookmarksMenu") {
         button.setAttribute("closemenu", "none");

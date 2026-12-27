@@ -797,11 +797,9 @@
         }
 
         if (
-          (AppConstants.platform == "macosx" &&
-            aEvent.keyCode == KeyEvent.DOM_VK_F4) ||
-          (aEvent.getModifierState("Alt") &&
-            (aEvent.keyCode == KeyEvent.DOM_VK_DOWN ||
-              aEvent.keyCode == KeyEvent.DOM_VK_UP))
+          aEvent.getModifierState("Alt") &&
+          (aEvent.keyCode == KeyEvent.DOM_VK_DOWN ||
+            aEvent.keyCode == KeyEvent.DOM_VK_UP)
         ) {
           if (!this.textbox.openSearch()) {
             aEvent.preventDefault();

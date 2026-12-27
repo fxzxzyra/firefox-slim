@@ -213,13 +213,11 @@
       let where = lazy.BrowserUtils.whereToOpenLink(aEvent, false, true);
       let params = {};
 
-      // But open ctrl/cmd clicks on autocomplete items in a new background tab.
-      let modifier =
-        AppConstants.platform == "macosx" ? aEvent.metaKey : aEvent.ctrlKey;
+      // Open Ctrl-clicks on autocomplete items in a new background tab.
       if (
         where == "tab" &&
         MouseEvent.isInstance(aEvent) &&
-        (aEvent.button == 1 || modifier)
+        (aEvent.button == 1 || aEvent.ctrlKey)
       ) {
         params.inBackground = true;
       }
