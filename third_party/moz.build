@@ -46,6 +46,9 @@ with Files('js/cfworker/**'):
 with Files('js/PKI.js/**'):
     BUG_COMPONENT = ('Firefox', 'Security')
 
+with Files('js/pdfjs/**'):
+    BUG_COMPONENT = ('Testing', 'General')
+
 with Files('js/qrcode/**'):
     BUG_COMPONENT = ('Firefox', 'General')
 

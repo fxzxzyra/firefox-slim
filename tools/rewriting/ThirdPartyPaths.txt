@@ -123,4 +123,3 @@ unicode/
 xpcom/build/mach_override.c
 xpcom/build/mach_override.h
 xpcom/io/crc32c.c
-testing/modules/pdfjs/

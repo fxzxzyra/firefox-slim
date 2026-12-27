@@ -39,6 +39,6 @@ with Files("tests/browser/**"):
 
 # Used only by printing tests and the reftest PDF comparison harness.
 TESTING_JS_MODULES.pdfjs += [
-    "pdfjs/pdf.mjs",
-    "pdfjs/pdf.worker.mjs",
+    "/third_party/js/pdfjs/pdf.mjs",
+    "/third_party/js/pdfjs/pdf.worker.mjs",
 ]

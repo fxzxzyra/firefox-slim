@@ -1,0 +1,12 @@
+schema: 1
+bugzilla:
+  product: Testing
+  component: General
+origin:
+  name: PDF.js
+  description: Portable Document Format (PDF) viewer that is built with HTML5
+  url: https://github.com/mozilla/pdf.js
+  release: c7ca8a32e5676764ddf94226e9ef1720405fc631 (2026-11-02T21:33:30Z).
+  revision: c7ca8a32e5676764ddf94226e9ef1720405fc631
+  license: Apache-2.0
+  license-file: LICENSE
