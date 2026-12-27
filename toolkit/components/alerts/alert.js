@@ -2,18 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 // Copied from nsILookAndFeel.h, see comments on eMetric_AlertNotificationOrigin
 const NS_ALERT_HORIZONTAL = 1;
 const NS_ALERT_LEFT = 2;
 const NS_ALERT_TOP = 4;
 
-const WINDOW_MARGIN = AppConstants.platform == "win" ? 0 : 10;
+const WINDOW_MARGIN = 10;
 const BODY_TEXT_LIMIT = 200;
-const WINDOW_SHADOW_SPREAD = AppConstants.platform == "win" ? 10 : 0;
 
 var gOrigin = 0; // Default value: alert from bottom right.
 var gReplacedWindow = null;
@@ -310,15 +305,9 @@ function moveWindowToEnd() {
   for (let alertWindow of Services.wm.getEnumerator("alert:alert")) {
     if (alertWindow != window && alertWindow.gIsActive) {
       if (gOrigin & NS_ALERT_TOP) {
-        y = Math.max(
-          y,
-          alertWindow.screenY + alertWindow.outerHeight - WINDOW_SHADOW_SPREAD
-        );
+        y = Math.max(y, alertWindow.screenY + alertWindow.outerHeight);
       } else {
-        y = Math.min(
-          y,
-          alertWindow.screenY - window.outerHeight + WINDOW_SHADOW_SPREAD
-        );
+        y = Math.min(y, alertWindow.screenY - window.outerHeight);
       }
     }
   }
@@ -333,7 +322,7 @@ function moveWindowToEnd() {
 function onAlertBeforeUnload() {
   if (!gIsReplaced) {
     // Move other alert windows to fill the gap left by closing alert.
-    let heightDelta = window.outerHeight + WINDOW_MARGIN - WINDOW_SHADOW_SPREAD;
+    let heightDelta = window.outerHeight + WINDOW_MARGIN;
     for (let alertWindow of Services.wm.getEnumerator("alert:alert")) {
       if (alertWindow != window && alertWindow.gIsActive) {
         if (gOrigin & NS_ALERT_TOP) {

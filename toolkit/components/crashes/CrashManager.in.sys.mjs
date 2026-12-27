@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { setTimeout } from "resource://gre/modules/Timer.sys.mjs";
 
 const lazy = {};
@@ -516,7 +515,7 @@ CrashManager.prototype = Object.freeze({
       let offset = this.PURGE_OLDER_THAN_DAYS * MILLISECONDS_IN_DAY;
       await this.pruneOldCrashes(new Date(Date.now() - offset));
 
-      if (AppConstants.platform !== "android" && !this._disableGleanPing) {
+      if (!this._disableGleanPing) {
         this._cleanupPingsResult = await cleanupPings().catch(error => {
           // The pipes can race (especially if the program exits quickly) and
           // throw File closed. Don't treat it as an error.
@@ -832,19 +831,12 @@ CrashManager.prototype = Object.freeze({
       return;
     }
 
-    // Glean crash pings should not be sent on Android: they are handled
-    // separately in lib-crash for Fenix (and potentially other GeckoView
-    // users).
     this._gleanPingPromise = null;
     const telemetryEnabled = Services.prefs.getBoolPref(
       "datareporting.healthreport.uploadEnabled",
       true
     );
-    if (
-      telemetryEnabled &&
-      AppConstants.platform !== "android" &&
-      !this._disableGleanPing
-    ) {
+    if (telemetryEnabled && !this._disableGleanPing) {
       const pingMeta = Cu.cloneInto(metadata, {});
       // Delete unused fields from legacy telemetry
       delete pingMeta.TelemetryEnvironment;
