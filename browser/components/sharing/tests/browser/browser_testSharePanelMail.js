@@ -11,17 +11,10 @@ add_task(async function test_mailButtonVisibility() {
     const panel = await openSharePanel(window);
     const mailButton = panel.querySelector(`#${MAIL_BUTTON_ID}`);
 
-    if (AppConstants.platform === "linux") {
-      ok(
-        BrowserTestUtils.isVisible(mailButton),
-        "Mail button is visible on Linux for a shareable page"
-      );
-    } else {
-      ok(
-        BrowserTestUtils.isHidden(mailButton),
-        "Mail button is hidden on non-Linux platforms"
-      );
-    }
+    ok(
+      BrowserTestUtils.isVisible(mailButton),
+      "Mail button is visible for a shareable page"
+    );
 
     await closeSharePanel(window);
   });
@@ -42,11 +35,6 @@ add_task(async function test_mailButtonHiddenForNonShareablePage() {
 });
 
 add_task(async function test_sendEmail() {
-  if (AppConstants.platform !== "linux") {
-    info("Mail button is Linux-only; skipping launch test.");
-    return;
-  }
-
   let launchedURI = null;
   SharingUtils.testOnlyMockExternalProtocolService({
     loadURI(uri) {
