@@ -1893,3 +1893,84 @@ add_task(async function test_forget_site_scope_and_cancellation() {
     await PlacesUtils.bookmarks.remove(bookmark.guid);
   }
 });
+
+add_task(async function test_new_navigation_cancels_pending_virtual_focus() {
+  const now = new Date();
+  const earlier = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() - 1,
+    12
+  );
+  await withHistoryGroupFixture(
+    [
+      {
+        url: "https://example.com/tree-focus/current",
+        visits: [{ date: now }],
+      },
+      ...Array.from({ length: 140 }, (_, index) => ({
+        url: `https://example.com/tree-focus/${index}`,
+        visits: [{ date: earlier }],
+      })),
+    ],
+    async (history, browser) => {
+      await TestUtils.waitForCondition(
+        () => history.treeView.treeNodes[0]?.domNode,
+        "The first history row is rendered"
+      );
+      const nodes = history.treeView.treeNodes;
+      const first = nodes[0];
+      const last = nodes.at(-1);
+      isnot(first.list, last.list, "The rows belong to different day groups");
+      const root = last.list.rootVirtualListEl;
+      root.isVisible = true;
+      await root.updateComplete;
+      const chunk = root.getSubListForItem(last.index);
+      chunk.isVisible = false;
+      await chunk.updateComplete;
+      ok(!last.domNode, "The last row requires virtual rendering");
+
+      const pending = Promise.withResolvers();
+      const entered = Promise.withResolvers();
+      const originalUpdate = last.list.getUpdateComplete.bind(last.list);
+      let held = false;
+      const update = sinon
+        .stub(last.list, "getUpdateComplete")
+        .callsFake(() => {
+          if (!held) {
+            held = true;
+            entered.resolve();
+            return pending.promise;
+          }
+          return originalUpdate();
+        });
+      try {
+        first.domNode.focus();
+        EventUtils.synthesizeKey("KEY_End", {}, browser.contentWindow);
+        await entered.promise;
+        EventUtils.synthesizeKey("KEY_Home", {}, browser.contentWindow);
+        await TestUtils.waitForCondition(
+          () => history.treeView.isActiveNode(first.list, first.item.guid),
+          "The newer navigation owns the first row"
+        );
+        pending.resolve();
+        await last.list.updateComplete;
+        await root.updateComplete;
+        await last.list.requestVirtualListUpdate();
+        await TestUtils.waitForTick();
+        ok(
+          isActiveElement(first.domNode),
+          "The older request cannot steal focus"
+        );
+        ok(
+          history.treeView.isActiveNode(first.list, first.item.guid),
+          "The tab stop agrees with the focused row"
+        );
+        ok(!root.isAlwaysVisible, "Canceled focus leaves no forced rendering");
+      } finally {
+        pending.resolve();
+        update.restore();
+      }
+    }
+  );
+});

@@ -57,6 +57,7 @@ export class TreeView {
    */
   #tabStopNode = null;
   #forcedVirtualList = null;
+  #focusGeneration = 0;
 
   constructor(host, { multiSelect = true, selectAllInView = false } = {}) {
     this.host = host;
@@ -76,6 +77,7 @@ export class TreeView {
   }
 
   hostDisconnected() {
+    ++this.#focusGeneration;
     this.host.removeEventListener("clear-selection", this);
     this.host.removeEventListener("set-anchor", this);
     this.host.removeEventListener("shift-select", this);
@@ -359,6 +361,7 @@ export class TreeView {
    * @param {TreeViewNode} node
    */
   async #focusNode(node) {
+    const generation = ++this.#focusGeneration;
     if (!this.host.isConnected) {
       return false;
     }
@@ -369,43 +372,69 @@ export class TreeView {
         : null;
     this.#activeNode = node;
     const newList = node.type !== "card-summary" ? node.list : null;
-    if (newList) {
-      newList.activeIndex = node.index;
-    }
-    this.#updateTabStop();
-    if (newList && !node.domNode) {
-      await newList.updateComplete;
-      if (!this.host.isConnected || !newList.isConnected) {
-        return false;
+    const isCurrent = () =>
+      generation === this.#focusGeneration &&
+      this.host.isConnected &&
+      (!newList || newList.isConnected) &&
+      isSameNode(this.#activeNode, node);
+    let forcedList = null;
+    let focused = false;
+    try {
+      if (newList) {
+        newList.activeIndex = node.index;
       }
-      const virtualList = newList.rootVirtualListEl;
-      if (virtualList) {
-        if (!virtualList.isAlwaysVisible) {
-          virtualList.isAlwaysVisible = true;
-          this.#forcedVirtualList = { owner: newList, root: virtualList };
-        }
-        await virtualList.updateComplete;
-        await newList.requestVirtualListUpdate();
-        if (!this.host.isConnected || !newList.isConnected) {
+      this.#updateTabStop();
+      if (newList && !node.domNode) {
+        await newList.updateComplete;
+        if (!isCurrent()) {
           return false;
         }
+        const virtualList = newList.rootVirtualListEl;
+        if (virtualList) {
+          if (!virtualList.isAlwaysVisible) {
+            virtualList.isAlwaysVisible = true;
+            forcedList = { owner: newList, root: virtualList };
+            this.#forcedVirtualList = forcedList;
+          }
+          await virtualList.updateComplete;
+          if (!isCurrent()) {
+            return false;
+          }
+          await newList.requestVirtualListUpdate();
+        }
       }
-    }
-    const el = node.domNode;
-    if (!el) {
-      return false;
-    }
-    prevList?.requestVirtualListUpdate();
-    newList?.requestVirtualListUpdate();
-    el.focus({ preventScroll: true });
-    el.scrollIntoView({ block: "nearest" });
-    if (previousForced && previousForced.root !== newList?.rootVirtualListEl) {
-      previousForced.root.isAlwaysVisible = false;
-      if (this.#forcedVirtualList === previousForced) {
+      const el = node.domNode;
+      if (!isCurrent() || !el?.isConnected) {
+        return false;
+      }
+      prevList?.requestVirtualListUpdate();
+      newList?.requestVirtualListUpdate();
+      el.focus({ preventScroll: true });
+      el.scrollIntoView({ block: "nearest" });
+      if (
+        previousForced &&
+        previousForced.root !== newList?.rootVirtualListEl &&
+        this.#forcedVirtualList === previousForced
+      ) {
         this.#forcedVirtualList = null;
       }
+      focused = true;
+      return generation;
+    } finally {
+      if (
+        !focused &&
+        generation === this.#focusGeneration &&
+        (this.#forcedVirtualList === forcedList ||
+          this.#forcedVirtualList === previousForced)
+      ) {
+        this.#forcedVirtualList = null;
+      }
+      for (const forced of [previousForced, forcedList]) {
+        if (forced && forced !== this.#forcedVirtualList) {
+          forced.root.isAlwaysVisible = false;
+        }
+      }
     }
-    return true;
   }
 
   /**
@@ -564,7 +593,8 @@ export class TreeView {
     if (!newSelection) {
       return;
     }
-    if (!(await this.#focusNode(newSelection))) {
+    const generation = await this.#focusNode(newSelection);
+    if (!generation || generation !== this.#focusGeneration) {
       return;
     }
 
@@ -599,7 +629,18 @@ export class TreeView {
         candidate.item?.guid === event.detail.guid
     );
     if (node && !isSameNode(this.#activeNode, node)) {
+      ++this.#focusGeneration;
       this.#activeNode = node;
+      if (node.type !== "card-summary" && node.list) {
+        node.list.activeIndex = node.index;
+      }
+      if (
+        this.#forcedVirtualList &&
+        this.#forcedVirtualList.owner !== node.list
+      ) {
+        this.#forcedVirtualList.root.isAlwaysVisible = false;
+        this.#forcedVirtualList = null;
+      }
       this.#updateTabStop();
       this.host.requestUpdate();
     }

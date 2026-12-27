@@ -586,6 +586,48 @@
       list.remove();
     }
   });
+  add_task(async function test_time_preference_respects_list_lifecycle() {
+    await import("chrome://browser/content/firefoxview/opentabs-tab-list.mjs");
+    await import("chrome://browser/content/firefoxview/tree-list.mjs");
+    for (const name of ["fxview-tab-list", "opentabs-tab-list", "view-tree-list"]) {
+      const list = document.createElement(name);
+      list.updatesPaused = false;
+      document.body.append(list);
+      try {
+        await list.updateComplete;
+        ok(list.intervalID, `${name} refreshes relative timestamps while active`);
+        for (const [paused, format] of [[true, "relative"], [false, "dateTime"]]) {
+          list.updatesPaused = paused;
+          list.dateTimeFormat = format;
+          await list.updateComplete;
+          ok(!list.intervalID, `${name} stops refreshing for paused=${paused}, format=${format}`);
+          await SpecialPowers.pushPrefEnv({
+            set: [["browser.tabs.firefox-view.updateTimeMs", 93001]],
+          });
+          try {
+            ok(!list.intervalID, `${name} keeps its timer stopped after a preference change`);
+          } finally {
+            await SpecialPowers.popPrefEnv();
+          }
+        }
+        list.dateTimeFormat = "relative";
+        await list.updateComplete;
+        ok(list.intervalID, `${name} resumes refreshing relative timestamps`);
+        list.remove();
+        ok(!list.intervalID, `${name} releases its timer on disconnect`);
+        await SpecialPowers.pushPrefEnv({
+          set: [["browser.tabs.firefox-view.updateTimeMs", 93002]],
+        });
+        try {
+          ok(!list.intervalID, `${name} remains stopped after a disconnected preference change`);
+        } finally {
+          await SpecialPowers.popPrefEnv();
+        }
+      } finally {
+        list.remove();
+      }
+    }
+  });
 </script>
 </pre>
 </body>

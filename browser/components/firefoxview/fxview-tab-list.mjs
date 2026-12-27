@@ -115,6 +115,14 @@ export class FxviewTabListBase extends MozLitElement {
 
   startIntervalTimer() {
     this.clearIntervalTimer();
+    if (
+      !this.isConnected ||
+      this.updatesPaused ||
+      this.dateTimeFormat !== "relative" ||
+      window.IS_STORYBOOK
+    ) {
+      return;
+    }
     this.intervalID = setInterval(
       () => this.onIntervalUpdate(),
       this.timeMsPref

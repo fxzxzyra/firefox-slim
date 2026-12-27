@@ -168,10 +168,6 @@ async function withFirefoxView({ openNewWindow = false, win = null }, taskFn) {
   return result;
 }
 
-function isFirefoxViewTabSelectedInWindow(win) {
-  return win.gBrowser.selectedBrowser.currentURI.spec == getFirefoxViewURL();
-}
-
 /**
  * Adds the Firefox View button to the tabstrip. It will be removed after the
  * test ends.
@@ -195,7 +191,6 @@ export {
   assertFirefoxViewTabSelected,
   openFirefoxViewTab,
   closeFirefoxViewTab,
-  isFirefoxViewTabSelectedInWindow,
   getFirefoxViewURL,
   enableFirefoxViewButton,
 };

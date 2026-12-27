@@ -9,14 +9,11 @@ const {
   assertFirefoxViewTabSelected,
   openFirefoxViewTab,
   closeFirefoxViewTab,
-  isFirefoxViewTabSelectedInWindow,
   enableFirefoxViewButton,
   init: FirefoxViewTestUtilsInit,
 } = ChromeUtils.importESModule(
   "resource://testing-common/FirefoxViewTestUtils.sys.mjs"
 );
-
-/* exported testVisibility */
 
 const { sinon } = ChromeUtils.importESModule(
   "resource://testing-common/Sinon.sys.mjs"
@@ -41,10 +38,7 @@ ChromeUtils.defineESModuleGetters(this, {
     "moz-src:///browser/components/sessionstore/TabStateFlusher.sys.mjs",
 });
 
-/**
- * URLs used for browser_recently_closed_tabs_keyboard and
- * browser_firefoxview_accessibility
- */
+/** URLs shared by the open-tab and recently closed tests. */
 const URLs = [
   "http://mochi.test:8888/browser/",
   "https://www.example.com/",
@@ -53,44 +47,6 @@ const URLs = [
   "about:robots",
   "https://www.mozilla.org/",
 ];
-
-function testVisibility(browser, expected) {
-  const { document } = browser.contentWindow;
-  for (let [selector, shouldBeVisible] of Object.entries(
-    expected.expectedVisible
-  )) {
-    const elem = document.querySelector(selector);
-    if (shouldBeVisible) {
-      ok(
-        BrowserTestUtils.isVisible(elem),
-        `Expected ${selector} to be visible`
-      );
-    } else {
-      ok(BrowserTestUtils.isHidden(elem), `Expected ${selector} to be hidden`);
-    }
-  }
-}
-
-async function waitForElementVisible(browser, selector, isVisible = true) {
-  const { document } = browser.contentWindow;
-  const elem = document.querySelector(selector);
-  if (!isVisible && !elem) {
-    return;
-  }
-  ok(elem, `Got element with selector: ${selector}`);
-
-  await BrowserTestUtils.waitForMutationCondition(
-    elem,
-    {
-      attributeFilter: ["hidden"],
-    },
-    () => {
-      return isVisible
-        ? BrowserTestUtils.isVisible(elem)
-        : BrowserTestUtils.isHidden(elem);
-    }
-  );
-}
 
 /**
  * Helper function to open and close a tab so the recently
@@ -110,15 +66,6 @@ async function open_then_close(url, win = window) {
  */
 function clearHistory() {
   Services.obs.notifyObservers(null, "browser:purge-session-history");
-}
-
-/**
- * Cleanup function for tab pickup tests.
- *
- */
-
-function isFirefoxViewTabSelected(win = window) {
-  return isFirefoxViewTabSelectedInWindow(win);
 }
 
 function promiseAllButPrimaryWindowClosed() {
@@ -184,8 +131,6 @@ function isElInViewport(element) {
   );
 }
 
-// TODO once we port over old tests, helpers and cleanup old firefox view
-// we should decide whether to keep this or openFirefoxViewTab.
 async function clickFirefoxViewButton(win) {
   await BrowserTestUtils.synthesizeMouseAtCenter(
     "#firefox-view-button",

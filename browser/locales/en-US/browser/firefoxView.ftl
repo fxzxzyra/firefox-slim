@@ -18,18 +18,10 @@ firefoxview-page-heading =
 firefoxview-page-label =
   .label = { -firefoxview-brand-name }
 
-# Used instead of the localized relative time when a timestamp is within a minute or so of now
-firefoxview-just-now-timestamp = Just now
-
 # Variables:
 #   $tabTitle (string) - Title of tab being dismissed
 firefoxview-closed-tabs-dismiss-tab =
   .title = Dismiss { $tabTitle }
-
-# Variables:
-#   $targetURI (string) - URL that will be opened in the new tab
-firefoxview-tabs-list-tab-button =
-  .title = Open { $targetURI } in a new tab
 
 firefoxview-collapse-button-show =
   .title = Show list
@@ -83,9 +75,6 @@ firefoxview-show-more = Show more
 firefoxview-show-less = Show less
 firefoxview-show-all = Show all
 
-firefoxview-search-text-box-clear-button =
-  .title = Clear
-
 # Placeholder for the input field to search in recent browsing ("search" is a verb).
 firefoxview-search-text-box-recentbrowsing =
   .placeholder = Search
@@ -101,10 +90,6 @@ firefoxview-search-text-box-bookmarks =
 # Placeholder for the input field to search in recently closed tabs ("search" is a verb).
 firefoxview-search-text-box-recentlyclosed =
   .placeholder = Search recently closed tabs
-
-# Placeholder for the input field to search in tabs from other devices ("search" is a verb).
-firefoxview-search-text-box-tabs =
-  .placeholder = Search tabs
 
 # Placeholder for the input field to search in open tabs ("search" is a verb).
 firefoxview-search-text-box-opentabs =

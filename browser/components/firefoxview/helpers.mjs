@@ -8,60 +8,13 @@ const loggersByName = new Map();
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   Log: "resource://gre/modules/Log.sys.mjs",
-  PlacesUIUtils: "moz-src:///browser/components/places/PlacesUIUtils.sys.mjs",
   AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
 });
 
-ChromeUtils.defineLazyGetter(lazy, "relativeTimeFormat", () => {
-  return new Services.intl.RelativeTimeFormat(undefined, { style: "narrow" });
-});
-
-// Cutoff of 1.5 minutes + 1 second to determine what text string to display
-export const NOW_THRESHOLD_MS = 91000;
-
 // Configure logging level via this pref
-export const LOGGING_PREF = "browser.tabs.firefox-view.logLevel";
+const LOGGING_PREF = "browser.tabs.firefox-view.logLevel";
 
 export const MAX_TABS_FOR_RECENT_BROWSING = 5;
-
-export function formatURIForDisplay(uriString) {
-  return lazy.BrowserUtils.formatURIStringForDisplay(uriString, {
-    showFilenameForLocalURIs: true,
-  });
-}
-
-export function convertTimestamp(
-  timestamp,
-  fluentStrings,
-  _nowThresholdMs = NOW_THRESHOLD_MS
-) {
-  if (!timestamp) {
-    // It's marginally better to show nothing instead of "53 years ago"
-    return "";
-  }
-  const elapsed = Date.now() - timestamp;
-  let formattedTime;
-  if (elapsed <= _nowThresholdMs) {
-    // Use a different string for very recent timestamps
-    formattedTime = fluentStrings.formatValueSync(
-      "firefoxview-just-now-timestamp"
-    );
-  } else {
-    formattedTime = lazy.relativeTimeFormat.formatBestUnit(new Date(timestamp));
-  }
-  return formattedTime;
-}
-
-export function createFaviconElement(image, targetURI = "") {
-  let favicon = document.createElement("div");
-  favicon.style.backgroundImage = `url('${getImageUrl(image, targetURI)}')`;
-  favicon.classList.add("favicon");
-  return favicon;
-}
-
-export function getImageUrl(icon, targetURI) {
-  return icon ? lazy.PlacesUIUtils.getImageURL(icon) : `page-icon:${targetURI}`;
-}
 
 /**
  * Get or create a logger, whose log-level is controlled by a pref

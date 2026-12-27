@@ -47,6 +47,11 @@ skip-if = [
 ]
 
 ["browser_opentabs_pinned_tabs.js"]
+support-files = [
+  "!/browser/base/content/test/browser-tabPrompts/openPromptOffTimeout.html",
+  "!/dom/base/test/file_audioLoop.html",
+  "!/dom/base/test/audio.ogg",
+]
 skip-if = [
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11'", # Bug 1896042
   "os == 'win' && os_version == '11.26200' && arch == 'x86'", # Bug 1896042
@@ -66,8 +71,19 @@ fail-if = [
 ]
 
 ["browser_opentabs_tab_favicons.js"]
+support-files = [
+  "!/browser/base/content/test/browser-favicons/file_with_favicon.html",
+  "!/browser/base/content/test/browser-favicons/file_generic_favicon.ico",
+  "!/browser/base/content/test/browser-favicons/file_favicon_svg.html",
+  "!/browser/base/content/test/browser-favicons/file_favicon.svg",
+]
 
 ["browser_opentabs_tab_indicators.js"]
+support-files = [
+  "!/browser/base/content/test/browser-tabPrompts/openPromptOffTimeout.html",
+  "!/dom/base/test/file_audioLoop.html",
+  "!/dom/base/test/audio.ogg",
+]
 
 ["browser_recentlyclosed_firefoxview.js"]
 
@@ -76,5 +92,9 @@ fail-if = [
 ["browser_tab_close_last_tab.js"]
 
 ["browser_tab_list_keyboard_navigation.js"]
+support-files = [
+  "!/dom/base/test/file_audioLoop.html",
+  "!/dom/base/test/audio.ogg",
+]
 
 ["browser_tab_on_close_warning.js"]

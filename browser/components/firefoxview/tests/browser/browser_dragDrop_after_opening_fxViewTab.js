@@ -12,25 +12,16 @@ add_task(async function () {
   info("Setting browser to RTL locale");
   await BrowserTestUtils.enableRtlLocale();
 
-  const TEST_ROOT = getRootDirectory(gTestPath).replace(
-    "chrome://mochitests/content",
-    "https://example.com"
-  );
+  const draggedURL = "https://example.com/#test";
   let newTab = gBrowser.tabs[0];
+  let testTab = await BrowserTestUtils.openNewForegroundTab(gBrowser, "about:blank");
 
-  let waitForTestTabPromise = BrowserTestUtils.waitForNewTab(
-    gBrowser,
-    TEST_ROOT + "file_new_tab_page.html"
-  );
-  let testTab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    TEST_ROOT + "file_new_tab_page.html"
-  );
-  await waitForTestTabPromise;
-
-  // FIXME (bug 1958909): This uses the wrong document.
-  let linkSrcEl = document.querySelector("a");
-  ok(linkSrcEl, "Link exists");
+  // Supply an explicit link payload, as in the tab strip's other drop tests.
+  let linkSrcEl = document.createXULElement("label");
+  linkSrcEl.setAttribute("value", "Draggable Link");
+  linkSrcEl.setAttribute("draggable", "true");
+  document.documentElement.appendChild(linkSrcEl);
+  registerCleanupFunction(() => linkSrcEl.remove());
 
   let dropPromise = BrowserTestUtils.waitForEvent(
     gBrowser.tabContainer,
@@ -65,14 +56,14 @@ add_task(async function () {
 
   let waitForDraggedTabPromise = BrowserTestUtils.waitForNewTab(
     gBrowser,
-    "https://example.com/#test"
+    draggedURL
   );
 
   info("Dragging link between test tab and new tab");
   EventUtils.synthesizeDrop(
     linkSrcEl,
     testTab,
-    [[{ type: "text/plain", data: "https://example.com/#test" }]],
+    [[{ type: "text/plain", data: draggedURL }]],
     "link",
     window,
     window,
@@ -80,6 +71,8 @@ add_task(async function () {
       clientX: testTab.getBoundingClientRect().right,
     }
   );
+
+  linkSrcEl.remove();
 
   info("Waiting for drop event");
   await dropPromise;

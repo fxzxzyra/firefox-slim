@@ -117,6 +117,25 @@
 
     await SpecialPowers.popPrefEnv();
   });
+
+  add_task(async function test_empty_state_description_link_updates() {
+    await import("chrome://browser/content/firefoxview/fxview-empty-state.mjs");
+    const empty = document.createElement("fxview-empty-state");
+    empty.descriptionLabels = ["firefoxview-dont-remember-history-empty-description-2"];
+    empty.descriptionLink = { name: "history-settings-url-two", url: "about:preferences#privacy" };
+    document.body.append(empty);
+    try {
+      await empty.updateComplete;
+      const link = () => empty.shadowRoot.querySelector('a[data-l10n-name="history-settings-url-two"]');
+      is(link().getAttribute("href"), "about:preferences#privacy", "The initial description link is rendered");
+      empty.descriptionLink = { name: "history-settings-url-two", url: "about:preferences#general", sameTarget: true };
+      await empty.updateComplete;
+      is(link().getAttribute("href"), "about:preferences#general", "Changing only the description link updates the destination");
+      is(link().getAttribute("target"), "_self", "The updated link retains its requested target");
+    } finally {
+      empty.remove();
+    }
+  });
 </script>
 </pre>
 </body>
