@@ -13,4 +13,5 @@ Integrate reviewed upstream commits into the retained components directly;
 do not replace this directory through `mach vendor`. Ordinary external
 libraries remain under `third_party/rust` at the versions supplied by Firefox.
 Use the [build guide](docs/building.md) and [Rust testing guide](docs/howtos/testing-a-rust-component.md)
-for this tree. Historical design documents retain their upstream context.
+for this tree. Historical architectural decision records retain their upstream
+context.

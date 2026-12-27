@@ -1,9 +1,9 @@
-# Design Documents
+# Retained component design
 
-* [Megazords](megazords.md) - Megazords and how we ship code
-* [Sync Manager](sync-manager.md) - Our Sync Manager and how Sync works in using it
-* [Shipping Rust Components as Swift Packages](swift-package-manager.md) - High level design of how use the Swift Package Manager to distribute our Rust components to iOS
-* [Sync overview](sync-overview.md) - High level overview of how Firefox sync works
-* [Rust Component's Strategy](components-strategy.md) - High level description of our Rust components strategy
-* [Metrics - (Glean Telemetry)](metrics.md)
-* [Rust Version Policy](rust-versions.md)
+* [Component API and persistence](../howtos/building-a-rust-component.md)
+* [SQLite connection setup](db-pragmas.md)
+* [Metrics and Glean](metrics.md)
+* [Rust version requirements](rust-versions.md)
+
+The numbered [architectural decision records](../adr/README.md) retain the
+original upstream context of earlier design decisions.

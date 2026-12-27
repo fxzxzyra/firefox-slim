@@ -13,8 +13,8 @@ support crates. They use the root Cargo workspace and Gecko integration.
 
 Start with the [build guide](building.md) and
 [component testing guide](howtos/testing-a-rust-component.md).
-The [documentation index](SUMMARY.md) also includes historical architectural
-notes, whose original platforms and components may no longer be retained.
+The [documentation index](SUMMARY.md) also includes numbered architectural
+decision records, retained with their original upstream context.
 
 ## License
 
