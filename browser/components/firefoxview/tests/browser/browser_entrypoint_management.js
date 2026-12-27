@@ -122,3 +122,57 @@ add_task(async function test_bookmark_selection_survives_section_switch() {
     await PlacesUtils.bookmarks.remove(bookmark.guid);
   }
 });
+
+add_task(async function test_management_search_shortcut_from_embedded_views() {
+  const [message] = await document.l10n.formatMessages([
+    { id: "find-shortcut" },
+  ]);
+  const key = message.attributes
+    .find(attribute => attribute.name === "key")
+    .value.toLocaleLowerCase();
+  await withFirefoxView({}, async browser => {
+    const win = browser.documentGlobal;
+    for (const name of ["history", "bookmarks", "downloads"]) {
+      const view = await win.FirefoxViewHandler.getView(name);
+      await TestUtils.waitForCondition(
+        () => view.searchTextbox,
+        `${name} search is available`
+      );
+      const input = view.searchTextbox;
+      const contentWindow = input.documentGlobal;
+      await contentWindow.customElements.whenDefined("moz-input-search");
+      await input.updateComplete;
+      await SimpleTest.promiseFocus(contentWindow);
+      const focusTarget = contentWindow.document.documentElement;
+      focusTarget.setAttribute("tabindex", "-1");
+      focusTarget.focus();
+      EventUtils.synthesizeKey(key, { accelKey: true }, contentWindow);
+      await TestUtils.waitForCondition(
+        () => input.matches(":focus-within"),
+        `${name} Find shortcut focuses its search`
+      );
+      ok(
+        !win.gBrowser.getCachedFindBar(win.FirefoxViewHandler.tab) ||
+          win.gBrowser.getCachedFindBar(win.FirefoxViewHandler.tab).hidden,
+        "Management search does not open the browser findbar"
+      );
+      win.gURLBar.focus();
+      EventUtils.synthesizeKey(key, { accelKey: true }, win);
+      ok(
+        !input.matches(":focus-within"),
+        "A chrome shortcut does not refocus the management search"
+      );
+      win.gBrowser.getCachedFindBar(win.FirefoxViewHandler.tab)?.close();
+      focusTarget.removeAttribute("tabindex");
+    }
+    await BrowserTestUtils.withNewTab("about:blank", async otherBrowser => {
+      await SimpleTest.promiseFocus(otherBrowser);
+      EventUtils.synthesizeKey(key, { accelKey: true }, win);
+      await TestUtils.waitForCondition(() => {
+        const findBar = win.gBrowser.getCachedFindBar();
+        return findBar && !findBar.hidden;
+      }, "A normal tab still opens its browser findbar");
+      win.gBrowser.getCachedFindBar().close();
+    });
+  });
+});

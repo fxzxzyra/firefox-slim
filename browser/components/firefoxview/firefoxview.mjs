@@ -149,11 +149,30 @@ function recordEnteredTelemetry() {
   });
 }
 
-document.addEventListener("keydown", e => {
-  if (e.getModifierState("Accel") && e.key === searchKeyboardShortcut) {
-    activeComponent.searchTextbox?.focus();
+function onSearchShortcut(event) {
+  if (
+    document.hidden ||
+    !event.getModifierState("Accel") ||
+    event.altKey ||
+    event.shiftKey ||
+    event.key !== searchKeyboardShortcut
+  ) {
+    return;
   }
-});
+  let context = event.view?.browsingContext;
+  while (context && context !== window.browsingContext) {
+    context = context.parent;
+  }
+  const input = context && activeComponent?.searchTextbox;
+  if (!input) {
+    return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  input.focus();
+}
+
+topChromeWindow.addEventListener("keydown", onSearchShortcut, true);
 
 window.addEventListener(
   "unload",
@@ -162,6 +181,7 @@ window.addEventListener(
     // properly and all of the custom elements can cleanup.
     document.body.textContent = "";
     topChromeWindow.removeEventListener("command", onCommand);
+    topChromeWindow.removeEventListener("keydown", onSearchShortcut, true);
     Services.obs.removeObserver(onLocalesChanged, "intl:app-locales-changed");
   },
   { once: true }
