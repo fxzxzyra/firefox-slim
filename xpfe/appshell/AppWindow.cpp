@@ -1468,9 +1468,6 @@ void AppWindow::SyncAttributesToWidget() {
 
   NS_ENSURE_TRUE_VOID(mWindow);
 
-  mWindow->SetMicaBackdrop(windowElement->GetBoolAttr(nsGkAtoms::windowsmica));
-  NS_ENSURE_TRUE_VOID(mWindow);
-
   // "windowtype", "windowclass", "windowname" attributes
   nsAutoString windowClassAttr, windowNameAttr;
   windowElement->GetAttr(nsGkAtoms::windowtype, attr);
@@ -1492,30 +1489,6 @@ void AppWindow::SyncAttributesToWidget() {
   if (!attr.IsEmpty()) {
     mWindow->SetIcon(attr);
     NS_ENSURE_TRUE_VOID(mWindow);
-  }
-
-  // "hidetitlebarseparator" attribute
-  mWindow->SetHideTitlebarSeparator(
-      windowElement->GetBoolAttr(nsGkAtoms::hidetitlebarseparator));
-  NS_ENSURE_TRUE_VOID(mWindow);
-
-  // "macnativefullscreen" attribute. Only override the creation-time default
-  // when the attribute is actually present; absence means "use the
-  // window-creation default" (set in nsCocoaWindow::CreateNativeWindow), not
-  // "force off". Read the attribute value as a boolean so an explicit
-  // macnativefullscreen="false" correctly turns native fullscreen off, rather
-  // than just turning it on the way HasAttribute would (bug 2038980).
-  if (windowElement->HasAttribute(u"macnativefullscreen"_ns)) {
-    nsAutoString value;
-    windowElement->GetAttribute(u"macnativefullscreen"_ns, value);
-    mWindow->SetSupportsNativeFullscreen(!value.EqualsLiteral("false"));
-    NS_ENSURE_TRUE_VOID(mWindow);
-  }
-
-  // "macanimationtype" attribute
-  windowElement->GetAttribute(u"macanimationtype"_ns, attr);
-  if (attr.EqualsLiteral("document")) {
-    mWindow->SetWindowAnimationType(nsIWidget::eDocumentWindowAnimation);
   }
 
   // Check if the client size did change and if we want to restore it.
@@ -2507,15 +2480,6 @@ void AppWindow::FinishFullscreenChange(bool aInFullscreen) {
   }
 }
 
-void AppWindow::MacFullscreenMenubarOverlapChanged(
-    mozilla::DesktopCoord aOverlapAmount) {
-  if (mDocShell) {
-    if (nsCOMPtr<nsPIDOMWindowOuter> ourWindow = mDocShell->GetWindow()) {
-      ourWindow->MacFullscreenMenubarOverlapChanged(aOverlapAmount);
-    }
-  }
-}
-
 void AppWindow::RecomputeBrowsingContextVisibility() {
   if (!mDocShell) {
     return;
@@ -2949,12 +2913,6 @@ void AppWindow::WidgetListenerDelegate::FullscreenChangeFailed(
     bool aInFullscreen) {
   RefPtr<AppWindow> holder = mAppWindow;
   holder->FullscreenChangeFailed(aInFullscreen);
-}
-
-void AppWindow::WidgetListenerDelegate::MacFullscreenMenubarOverlapChanged(
-    DesktopCoord aOverlapAmount) {
-  RefPtr<AppWindow> holder = mAppWindow;
-  return holder->MacFullscreenMenubarOverlapChanged(aOverlapAmount);
 }
 
 void AppWindow::WidgetListenerDelegate::OcclusionStateChanged(

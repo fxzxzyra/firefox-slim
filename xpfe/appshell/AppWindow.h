@@ -95,9 +95,6 @@ class AppWindow final : public nsIBaseWindow,
     MOZ_CAN_RUN_SCRIPT_BOUNDARY
     void FullscreenChangeFailed(bool aInFullscreen) override;
     MOZ_CAN_RUN_SCRIPT_BOUNDARY
-    void MacFullscreenMenubarOverlapChanged(
-        mozilla::DesktopCoord aOverlapAmount) override;
-    MOZ_CAN_RUN_SCRIPT_BOUNDARY
     void OcclusionStateChanged(bool aIsFullyOccluded) override;
     MOZ_CAN_RUN_SCRIPT_BOUNDARY
     void WindowActivated() override;
@@ -151,8 +148,6 @@ class AppWindow final : public nsIBaseWindow,
   MOZ_CAN_RUN_SCRIPT void FullscreenChangeFailed(bool aInFullscreen);
   MOZ_CAN_RUN_SCRIPT void FullscreenWillChange(bool aInFullscreen);
   MOZ_CAN_RUN_SCRIPT void FullscreenChanged(bool aInFullscreen);
-  MOZ_CAN_RUN_SCRIPT void MacFullscreenMenubarOverlapChanged(
-      mozilla::DesktopCoord aOverlapAmount);
   MOZ_CAN_RUN_SCRIPT void OcclusionStateChanged(bool aIsFullyOccluded);
   void RecomputeBrowsingContextVisibility();
   MOZ_CAN_RUN_SCRIPT void WindowActivated();

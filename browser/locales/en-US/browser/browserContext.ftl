@@ -93,20 +93,6 @@ main-context-menu-bookmark-page-2 =
     .aria-label = Bookmark Page…
     .tooltiptext = Bookmark page
 
-# This menuitem is only visible on macOS
-# Cannot be shown at the same time as main-context-menu-edit-bookmark-mac,
-# so should probably have the same access key if possible.
-main-context-menu-bookmark-page-mac =
-    .label = Bookmark Page…
-    .accesskey = m
-
-# This menuitem is only visible on macOS
-# Cannot be shown at the same time as main-context-menu-bookmark-page-mac,
-# so should probably have the same access key if possible.
-main-context-menu-edit-bookmark-mac =
-    .label = Edit Bookmark…
-    .accesskey = m
-
 # Variables
 #   $shortcut (String) - A keyboard shortcut for the add bookmark command.
 main-context-menu-bookmark-page-with-shortcut-2 =

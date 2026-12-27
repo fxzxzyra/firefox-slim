@@ -371,11 +371,6 @@ class MOZ_STACK_CLASS ContentEventHandler {
   // Get the text length of aTextNode.
   static uint32_t GetTextLength(const dom::Text& aTextNode,
                                 uint32_t aMaxLength = UINT32_MAX);
-  // Get the text length of a given range of a content node in
-  // the given line break type.
-  static uint32_t GetTextLengthInRange(const dom::Text& aTextNode,
-                                       uint32_t aXPStartOffset,
-                                       uint32_t aXPEndOffset);
   // Get the contents in aElement (meaning all children of aElement) as plain
   // text.  E.g., specifying mRootElement gets whole text in it.
   // Note that the result is not same as .textContent.  The result is
@@ -482,13 +477,6 @@ class MOZ_STACK_CLASS ContentEventHandler {
   nsresult ExpandToClusterBoundary(dom::Text& aTextNode, bool aForward,
                                    uint32_t* aXPOffset) const;
 
-  using FontRangeArray = nsTArray<mozilla::FontRange>;
-  static void AppendFontRanges(FontRangeArray& aFontRanges,
-                               const dom::Text& aTextNode, uint32_t aBaseOffset,
-                               uint32_t aXPStartOffset, uint32_t aXPEndOffset);
-  nsresult GenerateFlatFontRanges(const UnsafeSimpleRange& aSimpleRange,
-                                  FontRangeArray& aFontRanges,
-                                  uint32_t& aLength);
   nsresult QueryTextRectByRange(const SimpleRange& aSimpleRange,
                                 LayoutDeviceIntRect& aRect,
                                 WritingMode& aWritingMode);

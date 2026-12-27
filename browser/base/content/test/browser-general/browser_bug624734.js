@@ -30,7 +30,6 @@ add_task(async function () {
     [
       "main-context-menu-bookmark-page-2",
       "main-context-menu-bookmark-page-with-shortcut-2",
-      "main-context-menu-bookmark-page-mac",
     ].includes(l10n.id)
   );
 

@@ -174,11 +174,6 @@ add_task(
         ["permissions.fullscreen.allowed", false],
         ["security.notification_enable_delay", TEST_SECURITY_DELAY],
         ["ui.prefersReducedMotion", 0],
-        // macOS is not affected by the sec delay bug because it uses the native
-        // macOS full screen API. Revert back to legacy behavior so we can also
-        // test on macOS. If this pref is removed in the future we can consider
-        // skipping the testcase for macOS altogether.
-        ["full-screen-api.macos-native-full-screen", false],
       ],
     });
 
@@ -295,7 +290,6 @@ add_task(
         ["permissions.fullscreen.allowed", false],
         ["security.notification_enable_delay", TEST_SECURITY_DELAY],
         ["ui.prefersReducedMotion", 1],
-        ["full-screen-api.macos-native-full-screen", false],
       ],
     });
 

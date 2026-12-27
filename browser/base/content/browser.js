@@ -551,9 +551,7 @@ var gFissionBrowser = window.docShell.QueryInterface(
 
 var gBrowserAllowScriptsToCloseInitialTabs = false;
 
-if (AppConstants.platform != "macosx") {
-  var gEditUIVisible = true;
-}
+var gEditUIVisible = true;
 
 Object.defineProperty(this, "gReduceMotion", {
   enumerable: true,
@@ -1598,17 +1596,8 @@ function OpenBrowserWindow(options) {
  * If the UI isn't visible, we enable all edit commands so keyboard shortcuts
  * still work and just lazily disable them as needed when the user presses a
  * shortcut.
- *
- * This doesn't work on Mac, since Mac menus flash when users press their
- * keyboard shortcuts, so edit UI is essentially always visible on the Mac,
- * and we need to always update the edit commands.  Thus on Mac this function
- * is a no op.
  */
 function updateEditUIVisibility() {
-  if (AppConstants.platform == "macosx") {
-    return;
-  }
-
   let editMenuPopupState = document.getElementById("menu_EditPopup").state;
   let contextMenuPopupState = document.getElementById(
     "contentAreaContextMenu"
@@ -3543,8 +3532,7 @@ function WindowIsClosing(event) {
     } else if (target?.nodeName == "toolbarbutton") {
       source = "close-button";
     } else {
-      let key = AppConstants.platform == "macosx" ? "metaKey" : "ctrlKey";
-      source = event[key] ? "shortcut" : "OS";
+      source = event.ctrlKey ? "shortcut" : "OS";
     }
   }
   if (!closeWindow(false, warnAboutClosingWindow, source)) {
@@ -3639,17 +3627,7 @@ function warnAboutClosingWindow() {
 
   os.notifyObservers(null, "browser-lastwindow-close-granted");
 
-  // OS X doesn't quit the application when the last window is closed, but keeps
-  // the session alive. Hence don't prompt users to save tabs, but warn about
-  // closing multiple tabs.
-  return (
-    AppConstants.platform != "macosx" ||
-    isPBWindow ||
-    gBrowser.warnAboutClosingTabs(
-      gBrowser.openTabs.length,
-      Tabbrowser.closingTabsEnum.ALL
-    )
-  );
+  return true;
 }
 
 var MailIntegration = {

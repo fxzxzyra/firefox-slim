@@ -23,18 +23,20 @@ div:hover {
 <script>
 "use strict";
 
-addEventListener("DOMContentLoaded", () => {
-  document.body.innerHTML = "";
-  for (let i = 0; i < 100; i++) {
-    const div = document.createElement("div");
-    div.id = `div${i}`;
-    document.body.appendChild(div);
-  }
-  document.documentElement.getBoundingClientRect();
-  waitUntilApzStable()
-    .then(test)
-    .then(subtestDone, subtestFailed);
-}, {once: true});
+addEventListener(
+  "DOMContentLoaded",
+  () => {
+    document.body.innerHTML = "";
+    for (let i = 0; i < 100; i++) {
+      const div = document.createElement("div");
+      div.id = `div${i}`;
+      document.body.appendChild(div);
+    }
+    document.documentElement.getBoundingClientRect();
+    waitUntilApzStable().then(test).then(subtestDone, subtestFailed);
+  },
+  { once: true }
+);
 
 async function test() {
   while (document.documentElement.scrollY == 0) {
@@ -44,9 +46,11 @@ async function test() {
     await promiseApzFlushedRepaints();
   }
   const height = window.innerHeight;
-  const divToBeSwiped = document.body.querySelector(`div:nth-child(${
-    Math.floor(height / document.body.firstElementChild.getBoundingClientRect().height)
-  })`);
+  const divToBeSwiped = document.body.querySelector(
+    `div:nth-child(${Math.floor(
+      height / document.body.firstElementChild.getBoundingClientRect().height
+    )})`
+  );
   const divToBeSwipedRect = divToBeSwiped.getBoundingClientRect();
   ok(
     height > divToBeSwipedRect.height * 5,
@@ -58,9 +62,7 @@ async function test() {
   // before doing some since it'll fix the `:hover` state and mouse/pointer
   // boundary event state with the latest layout.
   function flushPendingSynthesizedMouseMove(aCallback) {
-    requestAnimationFrame(
-      () => requestAnimationFrame(aCallback)
-    );
+    requestAnimationFrame(() => requestAnimationFrame(aCallback));
   }
   function promiseFlushPendingSynthesizedMouseMove() {
     return new Promise(resolve => {
@@ -69,27 +71,36 @@ async function test() {
   }
 
   // First, make PresShell forgets the last mouse location which may be set accidentally.
-  synthesizeMouseAtCenter(divToBeSwiped, {type: "mousecancel"}, {once: true});
+  synthesizeMouseAtCenter(
+    divToBeSwiped,
+    { type: "mousecancel" },
+    { once: true }
+  );
   // Hopefully, synthesize a tap first.  That may cause PresShell storing the
   // tap point as the last mouse location since that should cause a set of
   // compatibility mouse events.
   info("Synthesizing a tap...");
   const waitForClick = new Promise(resolve => {
-    addEventListener("click", event => {
-      is(
-        event.target,
-        divToBeSwiped,
-        "`click` should be fired on the bottom <div>"
-      );
-      const clickPosition = { x: event.clientX, y: event.clientY };
-      flushPendingSynthesizedMouseMove(() => resolve(clickPosition));
-    }, {once: true});
+    addEventListener(
+      "click",
+      event => {
+        is(
+          event.target,
+          divToBeSwiped,
+          "`click` should be fired on the bottom <div>"
+        );
+        const clickPosition = { x: event.clientX, y: event.clientY };
+        flushPendingSynthesizedMouseMove(() => resolve(clickPosition));
+      },
+      { once: true }
+    );
   });
-  await promiseNativePointerTap(
+  await promiseNativeTouchDrag(
     divToBeSwiped,
-    "touch",
     divToBeSwipedRect.width / 2,
-    divToBeSwipedRect.height / 2
+    divToBeSwipedRect.height / 2,
+    0,
+    0
   );
   info("Waiting for the click...");
   const clickPosition = await waitForClick;
@@ -97,12 +108,11 @@ async function test() {
   info("Synthesizing a swipe...");
   const scrollTopBefore = document.documentElement.scrollTop;
   const waitForPointerCancel = new Promise(resolve => {
-    addEventListener("pointercancel", resolve, {once: true});
+    addEventListener("pointercancel", resolve, { once: true });
   });
   const transformEndPromise = promiseTransformEnd();
-  await promiseNativePointerDrag(
+  await promiseNativeTouchDrag(
     divToBeSwiped,
-    "touch",
     divToBeSwipedRect.width / 2,
     divToBeSwipedRect.height / 2,
     0, // deltaX
@@ -127,7 +137,10 @@ async function test() {
   // user must not want the <div> to have the :hover state since they have not
   // touched the <div>.
   const hoveredDiv = document.querySelector("div:hover");
-  const elementAtClickedPosition = document.elementFromPoint(clickPosition.x, clickPosition.y);
+  const elementAtClickedPosition = document.elementFromPoint(
+    clickPosition.x,
+    clickPosition.y
+  );
   ok(
     !hoveredDiv || hoveredDiv != elementAtClickedPosition,
     `The div element at the previously clicked position should not have :hover state, got ${

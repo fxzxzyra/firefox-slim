@@ -35,7 +35,6 @@ import {
   WindowDimensions,
 } from "chrome://browser/content/screenshots/overlayHelpers.mjs";
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 import { ShortcutUtils } from "resource://gre/modules/ShortcutUtils.sys.mjs";
 import { SELECTION_MODES } from "moz-src:///browser/components/screenshots/ScreenshotsSelectionModes.sys.mjs";
@@ -673,20 +672,6 @@ export class ScreenshotsOverlay {
     }
   }
 
-  /**
-   * Gets the accel key depending on the platform.
-   * metaKey for macOS. ctrlKey for Windows and Linux.
-   *
-   * @param {Event} event The keydown event
-   * @returns {boolean} True if the accel key is pressed, false otherwise.
-   */
-  getAccelKey(event) {
-    if (AppConstants.platform === "macosx") {
-      return event.metaKey;
-    }
-    return event.ctrlKey;
-  }
-
   crosshairsKeyDown(event) {
     switch (event.key) {
       case "ArrowLeft":
@@ -840,7 +825,7 @@ export class ScreenshotsOverlay {
         if (
           this.mode !== SELECTION_MODES.MINI_WINDOW &&
           this.state === "selected" &&
-          this.getAccelKey(event)
+          event.ctrlKey
         ) {
           this.copySelectedRegion();
         }
@@ -849,7 +834,7 @@ export class ScreenshotsOverlay {
         if (
           this.mode !== SELECTION_MODES.MINI_WINDOW &&
           this.state === "selected" &&
-          this.getAccelKey(event)
+          event.ctrlKey
         ) {
           this.downloadSelectedRegion();
         }
@@ -861,7 +846,7 @@ export class ScreenshotsOverlay {
    * Move the region or its left or right side to the left.
    * Just the arrow key will move the region by 1px.
    * Arrow key + shift will move the region by 10px.
-   * Arrow key + control/meta will move to the edge of the window.
+   * Arrow key + control will move to the edge of the window.
    *
    * @param {Event} event The keydown event
    */
@@ -879,7 +864,7 @@ export class ScreenshotsOverlay {
    * Move the region or its left or right side to the left.
    * Just the arrow key will move the region by 1px.
    * Arrow key + shift will move the region by 10px.
-   * Arrow key + control/meta will move to the edge of the window.
+   * Arrow key + control will move to the edge of the window.
    *
    * @param {Event} event The keydown event
    */
@@ -887,7 +872,7 @@ export class ScreenshotsOverlay {
     let exponent = event.shiftKey ? 1 : 0;
     switch (event.originalTarget.id) {
       case "highlight":
-        if (this.getAccelKey(event)) {
+        if (event.ctrlKey) {
           let width = this.selectionRegion.width;
           this.selectionRegion.left = this.windowDimensions.scrollX;
           this.selectionRegion.right = this.windowDimensions.scrollX + width;
@@ -898,7 +883,7 @@ export class ScreenshotsOverlay {
       // eslint-disable-next-line no-fallthrough
       case "mover-topLeft":
       case "mover-bottomLeft":
-        if (this.getAccelKey(event)) {
+        if (event.ctrlKey) {
           this.selectionRegion.left = this.windowDimensions.scrollX;
           break;
         }
@@ -911,7 +896,7 @@ export class ScreenshotsOverlay {
         break;
       case "mover-topRight":
       case "mover-bottomRight":
-        if (this.getAccelKey(event)) {
+        if (event.ctrlKey) {
           let left = this.selectionRegion.left;
           this.selectionRegion.left = this.windowDimensions.scrollX;
           this.selectionRegion.right = left;
@@ -940,7 +925,7 @@ export class ScreenshotsOverlay {
    * Move the region or its top or bottom side upward.
    * Just the arrow key will move the region by 1px.
    * Arrow key + shift will move the region by 10px.
-   * Arrow key + control/meta will move to the edge of the window.
+   * Arrow key + control will move to the edge of the window.
    *
    * @param {Event} event The keydown event
    */
@@ -958,7 +943,7 @@ export class ScreenshotsOverlay {
    * Move the region or its top or bottom side upward.
    * Just the arrow key will move the region by 1px.
    * Arrow key + shift will move the region by 10px.
-   * Arrow key + control/meta will move to the edge of the window.
+   * Arrow key + control will move to the edge of the window.
    *
    * @param {Event} event The keydown event
    */
@@ -966,7 +951,7 @@ export class ScreenshotsOverlay {
     let exponent = event.shiftKey ? 1 : 0;
     switch (event.originalTarget.id) {
       case "highlight":
-        if (this.getAccelKey(event)) {
+        if (event.ctrlKey) {
           let height = this.selectionRegion.height;
           this.selectionRegion.top = this.windowDimensions.scrollY;
           this.selectionRegion.bottom = this.windowDimensions.scrollY + height;
@@ -977,7 +962,7 @@ export class ScreenshotsOverlay {
       // eslint-disable-next-line no-fallthrough
       case "mover-topLeft":
       case "mover-topRight":
-        if (this.getAccelKey(event)) {
+        if (event.ctrlKey) {
           this.selectionRegion.top = this.windowDimensions.scrollY;
           break;
         }
@@ -990,7 +975,7 @@ export class ScreenshotsOverlay {
         break;
       case "mover-bottomLeft":
       case "mover-bottomRight":
-        if (this.getAccelKey(event)) {
+        if (event.ctrlKey) {
           let top = this.selectionRegion.top;
           this.selectionRegion.top = this.windowDimensions.scrollY;
           this.selectionRegion.bottom = top;
@@ -1019,7 +1004,7 @@ export class ScreenshotsOverlay {
    * Move the region or its left or right side to the right.
    * Just the arrow key will move the region by 1px.
    * Arrow key + shift will move the region by 10px.
-   * Arrow key + control/meta will move to the edge of the window.
+   * Arrow key + control will move to the edge of the window.
    *
    * @param {Event} event The keydown event
    */
@@ -1037,7 +1022,7 @@ export class ScreenshotsOverlay {
    * Move the region or its left or right side to the right.
    * Just the arrow key will move the region by 1px.
    * Arrow key + shift will move the region by 10px.
-   * Arrow key + control/meta will move to the edge of the window.
+   * Arrow key + control will move to the edge of the window.
    *
    * @param {Event} event The keydown event
    */
@@ -1045,7 +1030,7 @@ export class ScreenshotsOverlay {
     let exponent = event.shiftKey ? 1 : 0;
     switch (event.originalTarget.id) {
       case "highlight":
-        if (this.getAccelKey(event)) {
+        if (event.ctrlKey) {
           let width = this.selectionRegion.width;
           let { scrollX, clientWidth } = this.windowDimensions.dimensions;
           this.selectionRegion.right = scrollX + clientWidth;
@@ -1057,7 +1042,7 @@ export class ScreenshotsOverlay {
       // eslint-disable-next-line no-fallthrough
       case "mover-topRight":
       case "mover-bottomRight":
-        if (this.getAccelKey(event)) {
+        if (event.ctrlKey) {
           this.selectionRegion.right =
             this.windowDimensions.scrollX + this.windowDimensions.clientWidth;
           break;
@@ -1071,7 +1056,7 @@ export class ScreenshotsOverlay {
         break;
       case "mover-topLeft":
       case "mover-bottomLeft":
-        if (this.getAccelKey(event)) {
+        if (event.ctrlKey) {
           let right = this.selectionRegion.right;
           this.selectionRegion.right =
             this.windowDimensions.scrollX + this.windowDimensions.clientWidth;
@@ -1101,7 +1086,7 @@ export class ScreenshotsOverlay {
    * Move the region or its top or bottom side downward.
    * Just the arrow key will move the region by 1px.
    * Arrow key + shift will move the region by 10px.
-   * Arrow key + control/meta will move to the edge of the window.
+   * Arrow key + control will move to the edge of the window.
    *
    * @param {Event} event The keydown event
    */
@@ -1119,7 +1104,7 @@ export class ScreenshotsOverlay {
     let exponent = event.shiftKey ? 1 : 0;
     switch (event.originalTarget.id) {
       case "highlight":
-        if (this.getAccelKey(event)) {
+        if (event.ctrlKey) {
           let height = this.selectionRegion.height;
           let { scrollY, clientHeight } = this.windowDimensions.dimensions;
           this.selectionRegion.bottom = scrollY + clientHeight;
@@ -1131,7 +1116,7 @@ export class ScreenshotsOverlay {
       // eslint-disable-next-line no-fallthrough
       case "mover-bottomLeft":
       case "mover-bottomRight":
-        if (this.getAccelKey(event)) {
+        if (event.ctrlKey) {
           this.selectionRegion.bottom =
             this.windowDimensions.scrollY + this.windowDimensions.clientHeight;
           break;
@@ -1145,7 +1130,7 @@ export class ScreenshotsOverlay {
         break;
       case "mover-topLeft":
       case "mover-topRight":
-        if (this.getAccelKey(event)) {
+        if (event.ctrlKey) {
           let bottom = this.selectionRegion.bottom;
           this.selectionRegion.bottom =
             this.windowDimensions.scrollY + this.windowDimensions.clientHeight;

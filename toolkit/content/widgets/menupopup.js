@@ -7,28 +7,14 @@
 // This is loaded into all XUL windows. Wrap in a block to prevent
 // leaking to window scope.
 {
-  const { AppConstants } = ChromeUtils.importESModule(
-    "resource://gre/modules/AppConstants.sys.mjs"
-  );
   const lazy = {};
   ChromeUtils.defineESModuleGetters(lazy, {
     assignAutoAccessKeys: "chrome://global/content/elements/auto-accesskey.mjs",
     checkAccessKeys: "chrome://global/content/elements/accesskey-check.mjs",
   });
 
-  // For the non-native context menu styling, we need to know if we need a
-  // gutter for checkboxes or icons. On linux any checkbox / radio / icon
-  // requires a gutter. On Windows, only checked items do. On macOS, we also
-  // need selected to deal with the menulists (like `<select>`).
-  const ITEM_NEEDS_GUTTER_SELECTOR = (() => {
-    if (AppConstants.platform == "macosx") {
-      return "[checked], [selected]";
-    }
-    if (AppConstants.platform == "win") {
-      return "[checked]";
-    }
-    return "[type=checkbox], [type=radio]";
-  })();
+  // Checkable menuitems reserve a gutter.
+  const ITEM_NEEDS_GUTTER_SELECTOR = "[type=checkbox], [type=radio]";
 
   const GUTTER_SELECTOR = `:scope > menuitem:not([hidden]):is(${ITEM_NEEDS_GUTTER_SELECTOR})`;
 

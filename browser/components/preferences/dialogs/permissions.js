@@ -2,10 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-var { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 var { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
 );
@@ -238,7 +234,6 @@ var gPermissionManager = {
             Ci.nsIHttpsOnlyModePermission.LOAD_INSECURE_ALLOW_SESSION
           );
           break;
-
       }
     });
   },
@@ -586,11 +581,7 @@ var gPermissionManager = {
       return;
     }
 
-    if (
-      event.keyCode == KeyEvent.DOM_VK_DELETE ||
-      (AppConstants.platform == "macosx" &&
-        event.keyCode == KeyEvent.DOM_VK_BACK_SPACE)
-    ) {
+    if (event.keyCode == KeyEvent.DOM_VK_DELETE) {
       this.onPermissionDelete();
       event.preventDefault();
     }

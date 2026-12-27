@@ -5,17 +5,12 @@
 
 /**
  * Check that if we close the 1 remaining window, we treat it as quitting on
- * non-mac.
+ * Linux.
  *
  * Sets the window type for the main browser test window to something else to
  * avoid having to actually close the main browser window.
  */
 add_task(async function closing_last_window_equals_quitting() {
-  if (navigator.platform.startsWith("Mac")) {
-    ok(true, "Not testing on mac");
-    return;
-  }
-
   BrowserTestUtils.concealWindow(window, { signal: testSignal });
 
   let observed = 0;
@@ -39,11 +34,6 @@ add_task(async function closing_last_window_equals_quitting() {
  * avoid having to actually close the main browser window.
  */
 add_task(async function closing_last_window_equals_quitting() {
-  if (navigator.platform.startsWith("Mac")) {
-    ok(true, "Not testing on mac");
-    return;
-  }
-
   BrowserTestUtils.concealWindow(window, { signal: testSignal });
   let observed = 0;
   function obs() {

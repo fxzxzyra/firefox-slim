@@ -5,9 +5,6 @@
 const { AddonManager } = ChromeUtils.importESModule(
   "resource://gre/modules/AddonManager.sys.mjs"
 );
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -360,22 +357,11 @@ function onFocus(e) {
 }
 
 function getShortcutForEvent(e) {
-  let modifierMap;
-
-  if (AppConstants.platform == "macosx") {
-    modifierMap = {
-      MacCtrl: e.ctrlKey,
-      Alt: e.altKey,
-      Command: e.metaKey,
-      Shift: e.shiftKey,
-    };
-  } else {
-    modifierMap = {
-      Ctrl: e.ctrlKey,
-      Alt: e.altKey,
-      Shift: e.shiftKey,
-    };
-  }
+  const modifierMap = {
+    Ctrl: e.ctrlKey,
+    Alt: e.altKey,
+    Shift: e.shiftKey,
+  };
 
   return Object.entries(modifierMap)
     .filter(([, isDown]) => isDown)
@@ -516,11 +502,7 @@ function onShortcutChange(e) {
       break;
     }
     case lazy.ShortcutUtils.MODIFIER_REQUIRED:
-      if (AppConstants.platform == "macosx") {
-        setError(input, "shortcuts-modifier-mac");
-      } else {
-        setError(input, "shortcuts-modifier-other");
-      }
+      setError(input, "shortcuts-modifier-other");
       break;
     case lazy.ShortcutUtils.INVALID_COMBINATION:
       setError(input, "shortcuts-invalid");

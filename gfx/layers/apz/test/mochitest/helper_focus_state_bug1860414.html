@@ -6,7 +6,6 @@
   <script src="apz_test_utils.js"></script>
   <script src="apz_test_native_event_utils.js"></script>
   <script src="/tests/SimpleTest/EventUtils.js"></script>
-  <script src="/tests/SimpleTest/NativeKeyCodes.js"></script>
   <script src="/tests/SimpleTest/paint_listener.js"></script>
   <style>
 body {
@@ -34,52 +33,22 @@ body {
   </div>
 </body>
 <script>
-
-function nativeHomeKey() {
-  switch (getPlatform()) {
-    case "windows":
-      return WIN_VK_HOME;
-    case "mac":
-      return MAC_VK_Home;
-  }
-  throw new Error(
-    "Native key events not supported on platform " + getPlatform()
-  );
-}
-
-function nativeEndKey() {
-  switch (getPlatform()) {
-    case "windows":
-      return WIN_VK_END;
-    case "mac":
-      return MAC_VK_End;
-  }
-  throw new Error(
-    "Native key events not supported on platform " + getPlatform()
-  );
-}
-
-function nativeTabKey() {
-  switch (getPlatform()) {
-    case "windows":
-      return WIN_VK_TAB;
-    case "mac":
-      return MAC_VK_Tab;
-  }
-  throw new Error(
-    "Native key events not supported on platform " + getPlatform()
-  );
-}
-
 async function test() {
   let utils = SpecialPowers.DOMWindowUtils;
 
   if (!SpecialPowers.getBoolPref("apz.keyboard.focus-optimization")) {
-    ok(true, "Skip test if paints are not guaranteed on each focus changing event");
+    ok(
+      true,
+      "Skip test if paints are not guaranteed on each focus changing event"
+    );
     return;
   }
 
-  is(document.scrollingElement.scrollTop, 0, "No scroll should have occured yet");
+  is(
+    document.scrollingElement.scrollTop,
+    0,
+    "No scroll should have occured yet"
+  );
 
   utils.advanceTimeAndRefresh(50);
   utils.restoreNormalRefresh();
@@ -89,23 +58,22 @@ async function test() {
   let transformEndPromise = promiseTransformEnd();
 
   info("Synthesize a End key to trigger keyboard scroll to the bottom");
-  await new Promise(resolve => {
-    synthesizeNativeKey(KEYBOARD_LAYOUT_EN_US, nativeEndKey(), {},
-                        "", "", resolve);
-  });
+  synthesizeKey("KEY_End");
 
   await transformEndPromise;
   await promiseApzFlushedRepaints();
   await promiseFrame();
 
-  is(checkHasAsyncKeyScrolled(), false,
-     "We should have no async scrolls in the test setup");
+  is(
+    checkHasAsyncKeyScrolled(),
+    false,
+    "We should have no async scrolls in the test setup"
+  );
 
   info("Synthesize a TAB key to trigger a focus state change");
-  await new Promise(resolve => {
-    synthesizeNativeKey(KEYBOARD_LAYOUT_EN_US, nativeTabKey(), {},
-                        "", "", resolve);
-  });
+  const focused = promiseOneEvent(target, "focus");
+  synthesizeKey("KEY_Tab");
+  await focused;
   // Remove focus from the target to ensure that we can async scroll.
   target.blur();
 
@@ -115,17 +83,17 @@ async function test() {
 
   info("Synthesize a Home key to trigger keyboard scroll to the top");
   transformEndPromise = promiseTransformEnd();
-  await new Promise(resolve => {
-    synthesizeNativeKey(KEYBOARD_LAYOUT_EN_US, nativeHomeKey(), {},
-                        "", "", resolve);
-  });
+  synthesizeKey("KEY_Home");
 
   await transformEndPromise;
   await promiseApzFlushedRepaints();
   await promiseFrame();
 
-  is(checkHasAsyncKeyScrolled(), true,
-     "The focus change should not have invalidated our focus state");
+  is(
+    checkHasAsyncKeyScrolled(),
+    true,
+    "The focus change should not have invalidated our focus state"
+  );
 }
 
 function checkHasAsyncKeyScrolled() {
@@ -145,14 +113,10 @@ function isOnChaosMode() {
   return SpecialPowers.Services.env.get("MOZ_CHAOSMODE");
 }
 
-if ((getPlatform() == "mac" || getPlatform() == "windows") &&
-    !isOnChaosMode()) {
-  waitUntilApzStable()
-  .then(test)
-  .then(subtestDone, subtestFailed);
+if (!isOnChaosMode()) {
+  waitUntilApzStable().then(test).then(subtestDone, subtestFailed);
 } else {
-  ok(true, "Skipping test, native key events are not supported on " +
-     getPlatform());
+  ok(true, "Skipping keyboard scroll verification in chaos mode");
   subtestDone();
 }
 </script>

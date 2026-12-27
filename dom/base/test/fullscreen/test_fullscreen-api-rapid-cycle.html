@@ -48,9 +48,6 @@ add_setup(async () => {
       // Keep the test structure simple.
       ["full-screen-api.allow-trusted-requests-only", false],
 
-      // Make macOS fullscreen transitions asynchronous.
-      ["full-screen-api.macos-native-full-screen", true],
-
       // Clarify that even no-duration async transitions are vulnerable.
       ["full-screen-api.transition-duration.enter", "0 0"],
       ["full-screen-api.transition-duration.leave", "0 0"],

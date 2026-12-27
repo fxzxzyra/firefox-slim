@@ -193,7 +193,10 @@ add_task(async function onPermissionDelete() {
   );
 
   richlistbox.selectItem(richlistbox.getItemAtIndex(0));
-  doc.getElementById("removePermission").click();
+  richlistbox.focus();
+  EventUtils.synthesizeKey("VK_BACK_SPACE", {}, sitePermissionsDialog);
+  Assert.equal(richlistbox.itemCount, 1, "Backspace preserves the permission");
+  EventUtils.synthesizeKey("VK_DELETE", {}, sitePermissionsDialog);
 
   await TestUtils.waitForCondition(() => richlistbox.itemCount == 0);
 

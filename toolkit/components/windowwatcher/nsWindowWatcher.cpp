@@ -1480,16 +1480,12 @@ nsresult nsWindowWatcher::OpenWindowInternal(
       return NS_OK;
     }
 
-    bool isAppModal = false;
     nsCOMPtr<nsIBaseWindow> parentWindow(do_GetInterface(newTreeOwner));
     nsCOMPtr<nsIWidget> parentWidget;
     if (parentWindow) {
-      if ((parentWidget = parentWindow->GetMainWidget())) {
-        isAppModal = parentWidget->IsRunningAppModal();
-      }
+      parentWidget = parentWindow->GetMainWidget();
     }
-    if (parentWidget &&
-        ((!newWindowShouldBeModal && parentIsModal) || isAppModal)) {
+    if (parentWidget && !newWindowShouldBeModal && parentIsModal) {
       parentWidget->SetModal(true);
     } else {
       // Reset popup state while opening a modal dialog, and firing

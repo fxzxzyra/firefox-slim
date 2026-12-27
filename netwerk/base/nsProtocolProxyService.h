@@ -318,13 +318,9 @@ class nsProtocolProxyService final : public nsIProtocolProxyService2,
   nsresult ResetPACThread();
   nsresult ReloadNetworkPAC();
 
-  nsresult AsyncConfigureWPADOrFromPAC(bool aForceReload, bool aResetPACThread,
-                                       bool aSystemWPADAllowed);
-  nsresult OnAsyncGetPACURIOrSystemWPADSetting(bool aForceReload,
-                                               bool aResetPACThread,
-                                               nsresult aResult,
-                                               const nsACString& aUri,
-                                               bool aSystemWPADSetting);
+  nsresult AsyncConfigureFromSystemPAC(bool aForceReload, bool aResetPACThread);
+  nsresult OnAsyncGetSystemPACURI(bool aForceReload, bool aResetPACThread,
+                                  nsresult aResult, const nsACString& aUri);
 
   static void CallOnProxyAvailableCallback(nsProtocolProxyService* aService,
                                            nsIProtocolProxyCallback* aCallback,

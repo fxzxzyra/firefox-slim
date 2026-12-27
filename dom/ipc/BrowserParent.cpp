@@ -1844,23 +1844,6 @@ class SynthesizedEventCallback final : public nsISynthesizedEventCallback {
 
 NS_IMPL_ISUPPORTS(SynthesizedEventCallback, nsISynthesizedEventCallback)
 
-mozilla::ipc::IPCResult BrowserParent::RecvSynthesizeNativeKeyEvent(
-    const int32_t& aNativeKeyboardLayout, const int32_t& aNativeKeyCode,
-    const nsIWidget::NativeModifiers& aModifierFlags,
-    const nsString& aCharacters, const nsString& aUnmodifiedCharacters,
-    const Maybe<uint64_t>& aCallbackId) {
-  NS_ENSURE_TRUE(xpc::IsInAutomation(), IPC_FAIL(this, "Unexpected event"));
-
-  nsCOMPtr<nsISynthesizedEventCallback> callback =
-      SynthesizedEventCallback::MaybeCreate(this, aCallbackId);
-  if (nsCOMPtr<nsIWidget> widget = GetWidget()) {
-    widget->SynthesizeNativeKeyEvent(aNativeKeyboardLayout, aNativeKeyCode,
-                                     aModifierFlags, aCharacters,
-                                     aUnmodifiedCharacters, callback);
-  }
-  return IPC_OK();
-}
-
 mozilla::ipc::IPCResult BrowserParent::RecvSynthesizeNativeMouseEvent(
     const LayoutDeviceIntPoint& aPoint,
     const nsIWidget::NativeMouseMessage& aNativeMessage,
@@ -1891,18 +1874,16 @@ mozilla::ipc::IPCResult BrowserParent::RecvSynthesizeNativeMouseMove(
 }
 
 mozilla::ipc::IPCResult BrowserParent::RecvSynthesizeNativeMouseScrollEvent(
-    const LayoutDeviceIntPoint& aPoint, const uint32_t& aNativeMessage,
-    const double& aDeltaX, const double& aDeltaY, const double& aDeltaZ,
-    const nsIWidget::NativeModifiers& aModifierFlags,
-    const uint32_t& aAdditionalFlags, const Maybe<uint64_t>& aCallbackId) {
+    const LayoutDeviceIntPoint& aPoint, const double& aDeltaX,
+    const double& aDeltaY, const double& aDeltaZ,
+    const Maybe<uint64_t>& aCallbackId) {
   NS_ENSURE_TRUE(xpc::IsInAutomation(), IPC_FAIL(this, "Unexpected event"));
 
   nsCOMPtr<nsISynthesizedEventCallback> callback =
       SynthesizedEventCallback::MaybeCreate(this, aCallbackId);
   if (nsCOMPtr<nsIWidget> widget = GetWidget()) {
-    widget->SynthesizeNativeMouseScrollEvent(aPoint, aNativeMessage, aDeltaX,
-                                             aDeltaY, aDeltaZ, aModifierFlags,
-                                             aAdditionalFlags, callback);
+    widget->SynthesizeNativeMouseScrollEvent(aPoint, aDeltaX, aDeltaY, aDeltaZ,
+                                             callback);
   }
   return IPC_OK();
 }
@@ -1945,34 +1926,6 @@ mozilla::ipc::IPCResult BrowserParent::RecvSynthesizeNativeTouchTap(
       SynthesizedEventCallback::MaybeCreate(this, aCallbackId);
   if (nsCOMPtr<nsIWidget> widget = GetWidget()) {
     widget->SynthesizeNativeTouchTap(aPoint, aLongTap, callback);
-  }
-  return IPC_OK();
-}
-
-mozilla::ipc::IPCResult BrowserParent::RecvSynthesizeNativePenInput(
-    const uint32_t& aPointerId, const TouchPointerState& aPointerState,
-    const LayoutDeviceIntPoint& aPoint, const double& aPressure,
-    const uint32_t& aRotation, const int32_t& aTiltX, const int32_t& aTiltY,
-    const int32_t& aButton, const Maybe<uint64_t>& aCallbackId) {
-  NS_ENSURE_TRUE(xpc::IsInAutomation(), IPC_FAIL(this, "Unexpected event"));
-
-  nsCOMPtr<nsISynthesizedEventCallback> callback =
-      SynthesizedEventCallback::MaybeCreate(this, aCallbackId);
-  if (nsCOMPtr<nsIWidget> widget = GetWidget()) {
-    widget->SynthesizeNativePenInput(aPointerId, aPointerState, aPoint,
-                                     aPressure, aRotation, aTiltX, aTiltY,
-                                     aButton, callback);
-  }
-  return IPC_OK();
-}
-
-mozilla::ipc::IPCResult BrowserParent::RecvSynthesizeNativeTouchpadDoubleTap(
-    const LayoutDeviceIntPoint& aPoint, const uint32_t& aModifierFlags) {
-  NS_ENSURE_TRUE(xpc::IsInAutomation(), IPC_FAIL(this, "Unexpected event"));
-
-  nsCOMPtr<nsIWidget> widget = GetWidget();
-  if (widget) {
-    widget->SynthesizeNativeTouchpadDoubleTap(aPoint, aModifierFlags);
   }
   return IPC_OK();
 }
@@ -3207,7 +3160,6 @@ bool BrowserParent::SendSimpleContentCommandEvent(
   MOZ_ASSERT(aEvent.mMessage != eContentCommandInsertText);
   MOZ_ASSERT(aEvent.mMessage != eContentCommandReplaceText);
   MOZ_ASSERT(aEvent.mMessage != eContentCommandPasteTransferable);
-  MOZ_ASSERT(aEvent.mMessage != eContentCommandLookUpDictionary);
   MOZ_ASSERT(aEvent.mMessage != eContentCommandScroll);
 
   if (mIsDestroyed) {
@@ -4026,19 +3978,6 @@ void BrowserParent::StartPersistence(
     aRv.Throw(NS_ERROR_FAILURE);
   }
   // (The actor will be destroyed on constructor failure.)
-}
-
-mozilla::ipc::IPCResult BrowserParent::RecvLookUpDictionary(
-    const nsString& aText, nsTArray<FontRange>&& aFontRangeArray,
-    const bool& aIsVertical, const LayoutDeviceIntPoint& aPoint) {
-  nsCOMPtr<nsIWidget> widget = GetWidget();
-  if (!widget) {
-    return IPC_OK();
-  }
-
-  widget->LookUpDictionary(aText, aFontRangeArray, aIsVertical,
-                           TransformChildToParent(aPoint));
-  return IPC_OK();
 }
 
 mozilla::ipc::IPCResult BrowserParent::RecvShowCanvasPermissionPrompt(

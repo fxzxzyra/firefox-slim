@@ -84,10 +84,6 @@ class nsIWidgetListener {
   /** Called when the software keyboard appears/disappears. */
   virtual void KeyboardHeightChanged(mozilla::ScreenIntCoord aHeight) {}
 
-  /** Called when the macOS titlebar is shown while in fullscreen. */
-  virtual void MacFullscreenMenubarOverlapChanged(
-      mozilla::DesktopCoord aOverlapAmount) {}
-
   /**
    * Called when the occlusion state is changed.
    */

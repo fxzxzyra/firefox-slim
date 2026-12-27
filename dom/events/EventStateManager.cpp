@@ -1465,7 +1465,6 @@ nsresult EventStateManager::PreHandleEvent(nsPresContext* aPresContext,
     case eContentCommandUndo:
     case eContentCommandRedo:
     case eContentCommandPasteTransferable:
-    case eContentCommandLookUpDictionary:
       DoContentCommandEvent(aEvent->AsContentCommandEvent());
       break;
     case eContentCommandInsertText:
@@ -7218,9 +7217,6 @@ nsresult EventStateManager::DoContentCommandEvent(
     case eContentCommandPasteTransferable:
       cmd = "cmd_pasteTransferable";
       break;
-    case eContentCommandLookUpDictionary:
-      cmd = "cmd_lookUpDictionary";
-      break;
     default:
       return NS_ERROR_NOT_IMPLEMENTED;
   }
@@ -7276,28 +7272,6 @@ nsresult EventStateManager::DoContentCommandEvent(
             }
             rv = commandController->DoCommandWithParams(cmd, params);
           }
-          break;
-        }
-
-        case eContentCommandLookUpDictionary: {
-          nsCOMPtr<nsICommandController> commandController =
-              do_QueryInterface(controller);
-          if (NS_WARN_IF(!commandController)) {
-            return NS_ERROR_FAILURE;
-          }
-
-          RefPtr<nsCommandParams> params = new nsCommandParams();
-          rv = params->SetInt("x", aEvent->mRefPoint.x);
-          if (NS_WARN_IF(NS_FAILED(rv))) {
-            return rv;
-          }
-
-          rv = params->SetInt("y", aEvent->mRefPoint.y);
-          if (NS_WARN_IF(NS_FAILED(rv))) {
-            return rv;
-          }
-
-          rv = commandController->DoCommandWithParams(cmd, params);
           break;
         }
 

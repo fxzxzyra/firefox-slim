@@ -719,8 +719,7 @@ var BookmarksEventHandler = {
     if (target.tagName != "menuitem") {
       return;
     }
-    let modifKey =
-      AppConstants.platform === "macosx" ? aEvent.metaKey : aEvent.ctrlKey;
+    let modifKey = aEvent.ctrlKey;
     if (modifKey || aEvent.button == 1) {
       target.setAttribute("closemenu", "none");
       var menupopup = target.parentNode;
@@ -740,12 +739,7 @@ var BookmarksEventHandler = {
 
   onClick: function BEH_onClick(aEvent, aView) {
     // Only handle middle-click or left-click with modifiers.
-    let modifKey;
-    if (AppConstants.platform == "macosx") {
-      modifKey = aEvent.metaKey || aEvent.shiftKey;
-    } else {
-      modifKey = aEvent.ctrlKey || aEvent.shiftKey;
-    }
+    let modifKey = aEvent.ctrlKey || aEvent.shiftKey;
 
     if (aEvent.button == 2 || (aEvent.button == 0 && !modifKey)) {
       return;
@@ -1900,30 +1894,20 @@ var BookmarkingUI = {
 
     // Localize the context menu item element.
     let contextItem = document.getElementById("context-bookmarkpage");
-    // On macOS regular menuitems are used and the shortcut isn't added
     if (contextItem) {
-      if (AppConstants.platform == "macosx") {
+      let shortcutElem = document.getElementById(this.BOOKMARK_BUTTON_SHORTCUT);
+      if (shortcutElem) {
+        let shortcut = ShortcutUtils.prettifyShortcut(shortcutElem);
         let contextItemL10nId = isStarred
-          ? "main-context-menu-edit-bookmark-mac"
-          : "main-context-menu-bookmark-page-mac";
-        document.l10n.setAttributes(contextItem, contextItemL10nId);
+          ? "main-context-menu-edit-bookmark-with-shortcut-2"
+          : "main-context-menu-bookmark-page-with-shortcut-2";
+        let l10nArgs = { shortcut };
+        document.l10n.setAttributes(contextItem, contextItemL10nId, l10nArgs);
       } else {
-        let shortcutElem = document.getElementById(
-          this.BOOKMARK_BUTTON_SHORTCUT
-        );
-        if (shortcutElem) {
-          let shortcut = ShortcutUtils.prettifyShortcut(shortcutElem);
-          let contextItemL10nId = isStarred
-            ? "main-context-menu-edit-bookmark-with-shortcut-2"
-            : "main-context-menu-bookmark-page-with-shortcut-2";
-          let l10nArgs = { shortcut };
-          document.l10n.setAttributes(contextItem, contextItemL10nId, l10nArgs);
-        } else {
-          let contextItemL10nId = isStarred
-            ? "main-context-menu-edit-bookmark-2"
-            : "main-context-menu-bookmark-page-2";
-          document.l10n.setAttributes(contextItem, contextItemL10nId);
-        }
+        let contextItemL10nId = isStarred
+          ? "main-context-menu-edit-bookmark-2"
+          : "main-context-menu-bookmark-page-2";
+        document.l10n.setAttributes(contextItem, contextItemL10nId);
       }
     }
 

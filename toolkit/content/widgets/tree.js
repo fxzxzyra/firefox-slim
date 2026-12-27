@@ -9,10 +9,6 @@
 // This is loaded into all XUL windows. Wrap in a block to prevent
 // leaking to window scope.
 {
-  const { AppConstants } = ChromeUtils.importESModule(
-    "resource://gre/modules/AppConstants.sys.mjs"
-  );
-
   class MozTreeChildren extends MozElements.BaseControl {
     constructor() {
       super();
@@ -372,12 +368,6 @@
           return;
         }
 
-        // On Windows multiple clicking on tree columns only cycles one time
-        // every 2 clicks.
-        if (AppConstants.platform == "win" && event.detail % 2 == 0) {
-          return;
-        }
-
         var tree = this._tree;
         if (tree.columns) {
           tree.view.cycleHeader(tree.columns.getColumnFor(this));
@@ -683,7 +673,7 @@
 
       this.initializeAttributeInheritance();
 
-      this.pageUpOrDownMovesSelection = AppConstants.platform != "macosx";
+      this.pageUpOrDownMovesSelection = true;
 
       this._inputField = null;
 

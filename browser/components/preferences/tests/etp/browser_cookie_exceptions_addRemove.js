@@ -73,7 +73,7 @@ async function addData(websites, dialog) {
   }
 }
 
-async function deletePermission(permission, dialog) {
+async function deletePermission(permission, dialog, useKeyboard = false) {
   let permissionsBox = dialog.document.getElementById("permissionsBox");
   let elements = permissionsBox.getElementsByAttribute("origin", permission);
   is(elements.length, 1, "It should find only one entry");
@@ -86,7 +86,18 @@ async function deletePermission(permission, dialog) {
     false,
     "The button should be clickable to remove selected item"
   );
-  removePermissionButton.click();
+  if (useKeyboard) {
+    permissionsBox.focus();
+    EventUtils.synthesizeKey("VK_BACK_SPACE", {}, dialog);
+    is(
+      permissionsBox.getElementsByAttribute("origin", permission).length,
+      1,
+      "Backspace preserves the permission"
+    );
+    EventUtils.synthesizeKey("VK_DELETE", {}, dialog);
+  } else {
+    removePermissionButton.click();
+  }
 }
 
 function save(dialog) {
@@ -135,7 +146,7 @@ async function runTest(test, websites, doc) {
         await addNewPermission(test.newData, dialog);
         break;
       case "deletePermission":
-        await deletePermission(test.newData, dialog);
+        await deletePermission(test.newData, dialog, test.useKeyboard);
         break;
       case "deleteAllPermission":
         await cleanList(dialog);
@@ -201,6 +212,7 @@ add_task(async function checkPermissions() {
         "deletePermission",
         "save",
       ],
+      useKeyboard: true,
       expected: [],
     },
     {
@@ -213,6 +225,7 @@ add_task(async function checkPermissions() {
         "deletePermission",
         "cancel",
       ],
+      useKeyboard: true,
       expected: ["https://mytest.com"],
     },
     {

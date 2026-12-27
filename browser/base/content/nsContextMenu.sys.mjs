@@ -29,7 +29,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
 ChromeUtils.defineLazyGetter(lazy, "ReferrerInfo", () =>
   Components.Constructor(
@@ -234,7 +233,6 @@ export class nsContextMenu {
 
     this.inSyntheticDoc = context.inSyntheticDoc;
     this.inAboutDevtoolsToolbox = context.inAboutDevtoolsToolbox;
-
 
     // Everything after this isn't sent directly from ContextMenu
     if (this.target) {
@@ -495,19 +493,7 @@ export class nsContextMenu {
         this.onTextInput ||
         this.window.browsingContext.isDocumentPiP
       ) && this.inTabBrowser;
-    if (AppConstants.platform == "macosx") {
-      for (let id of [
-        "context-back",
-        "context-forward",
-        "context-reload",
-        "context-stop",
-        "context-sep-navigation",
-      ]) {
-        this.showItem(id, shouldShow);
-      }
-    } else {
-      this.showItem("context-navigation", shouldShow);
-    }
+    this.showItem("context-navigation", shouldShow);
 
     let stopped =
       this.window.XULBrowserWindow.stopCommand.getAttribute("disabled") ==
@@ -523,11 +509,6 @@ export class nsContextMenu {
 
     let { document } = this;
     let initBackForwardMenuItemTooltip = (menuItemId, l10nId, shortcutId) => {
-      // On macOS regular menuitems are used and the shortcut isn't added
-      if (AppConstants.platform == "macosx") {
-        return;
-      }
-
       let shortcut = document.getElementById(shortcutId);
       if (shortcut) {
         shortcut = lazy.ShortcutUtils.prettifyShortcut(shortcut);

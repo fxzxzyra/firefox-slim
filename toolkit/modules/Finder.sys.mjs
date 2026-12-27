@@ -6,8 +6,6 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 import { Rect } from "resource://gre/modules/Geometry.sys.mjs";
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 import { playSound } from "resource://gre/modules/FinderSound.sys.mjs";
 
 const lazy = {};
@@ -325,22 +323,6 @@ Finder.prototype = {
     return new Promise(resolve => resolve(results));
   },
 
-  /**
-   * Forcibly set the search string of the find clipboard to the currently
-   * selected text in the window, on supported platforms (i.e. OSX).
-   */
-  setSearchStringToSelection() {
-    let searchInfo = this.getActiveSelectionText();
-
-    // If an empty string is returned or a subframe is focused, don't
-    // assign the search string.
-    if (searchInfo.selectedText) {
-      this.clipboardSearchString = searchInfo.selectedText;
-    }
-
-    return searchInfo;
-  },
-
   async highlight(aHighlight, aWord, aLinksOnly, aUseSubFrames = true) {
     let result = await this.highlighter.highlight(
       aHighlight,
@@ -539,8 +521,7 @@ Finder.prototype = {
 
   keyPress(aEvent) {
     let controller = this._getSelectionController(this._getWindow());
-    let accelKeyPressed =
-      AppConstants.platform == "macosx" ? aEvent.metaKey : aEvent.ctrlKey;
+    let accelKeyPressed = aEvent.ctrlKey;
 
     switch (aEvent.keyCode) {
       case aEvent.DOM_VK_RETURN:

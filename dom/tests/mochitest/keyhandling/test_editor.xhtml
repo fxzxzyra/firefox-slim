@@ -6,69 +6,18 @@
 
   <script src="chrome://mochikit/content/tests/SimpleTest/SimpleTest.js"/>
   <script src="chrome://mochikit/content/tests/SimpleTest/EventUtils.js"/>
-  <script src="chrome://mochikit/content/tests/SimpleTest/NativeKeyCodes.js"/>
 
   <script type="application/javascript">
   <![CDATA[
     SimpleTest.waitForExplicitFinish();
 
-    const IS_MAC = navigator.platform.indexOf("Mac") === 0;
-    const VK = {};
-    const CHARS = {};
-
-    // Copied values from NativeKeyCodes.js and EventUtils.js
-    if (IS_MAC) {
-      VK.LEFT = MAC_VK_LeftArrow;
-      CHARS.LEFT = "\uF702";
-      VK.RIGHT = MAC_VK_RightArrow;
-      CHARS.RIGHT = "\uF703";
-      VK.UP = MAC_VK_UpArrow;
-      CHARS.UP = "\uF700";
-      VK.DOWN = MAC_VK_DownArrow;
-      CHARS.DOWN = "\uF701";
-      VK.SPACE = MAC_VK_Space;
-      VK.X = MAC_VK_ANSI_X;
-      VK.V = MAC_VK_ANSI_V;
-      VK.A = MAC_VK_ANSI_A;
-      VK.Z = MAC_VK_ANSI_Z;
-      VK.F = MAC_VK_ANSI_F;
-      VK.O = MAC_VK_ANSI_O;
-      VK.BACKSPACE = MAC_VK_PC_Backspace;
-      CHARS.BACKSPACE = "\u007F";
-    } else {
-      VK.LEFT = WIN_VK_LEFT;
-      CHARS.LEFT = "";
-      VK.RIGHT = WIN_VK_RIGHT;
-      CHARS.RIGHT = "";
-      VK.HOME = WIN_VK_HOME;
-      CHARS.HOME = "";
-      VK.END = WIN_VK_END;
-      CHARS.END = "";
-      VK.SPACE = WIN_VK_SPACE;
-      VK.X = WIN_VK_X;
-      VK.V = WIN_VK_V;
-      VK.A = WIN_VK_A;
-      VK.Z = WIN_VK_Z;
-      VK.Y = WIN_VK_Y;
-      VK.F = WIN_VK_F;
-      VK.O = WIN_VK_O;
-      VK.BACKSPACE = WIN_VK_BACK;
-      CHARS.BACKSPACE = "";
-    }
-
-    function waitForEvent(target, event) {
-      info(`Waiting for ${event} event.`);
-      return new Promise(resolve => {
-        browser.addEventListener(event, resolve, { once: true });
+    async function sendKey(key, modifiers = {}, event = "keyup") {
+      const targetWindow = document.getElementById("editor").contentWindow;
+      const handled = new Promise(resolve => {
+        targetWindow.addEventListener(event, resolve, { once: true });
       });
-    }
-
-    function synthesizeKey(keyCode, modifiers, chars) {
-      return new Promise((resolve, reject) => {
-        if (!synthesizeNativeKey(KEYBOARD_LAYOUT_EN_US, keyCode, modifiers, chars, chars, resolve)) {
-          reject();
-        }
-      });
+      synthesizeKey(key, modifiers, targetWindow);
+      await handled;
     }
 
     function* nodes(element) {
@@ -84,7 +33,12 @@
       }
     }
 
-    async function checkElement(element, start, selectedText, content = "Test text") {
+    async function checkElement(
+      element,
+      start,
+      selectedText,
+      content = "Test text"
+    ) {
       selectionPosition = (element, range) => {
         let pos = 0;
         for (let node of nodes(element)) {
@@ -104,7 +58,7 @@
         }
 
         throw new Error("startContainer of range never found.");
-      }
+      };
 
       isReady = () => {
         let selection = element.contentWindow.getSelection();
@@ -131,127 +85,124 @@
         SimpleTest.requestFlakyTimeout("Polling for changes to apply");
         await new Promise(resolve => setTimeout(resolve, 50));
       }
-      ok(false, `Timed out waiting for state ${start} "${selectedText}" "${content}"`);
+      ok(
+        false,
+        `Timed out waiting for state ${start} "${selectedText}" "${content}"`
+      );
       let selection = element.contentWindow.getSelection();
       let range = selection.getRangeAt(0);
-      info(`${selectionPosition(element.contentDocument.documentElement, range)} "${selection.toString()}" "${element.contentDocument.documentElement.textContent}"`);
+      info(
+        `${selectionPosition(element.contentDocument.documentElement, range)} "${selection.toString()}" "${element.contentDocument.documentElement.textContent}"`
+      );
     }
 
     async function test() {
       let editor = document.getElementById("editor");
       editor.contentDocument.designMode = "on";
-      editor.contentWindow.focus();
+      await SimpleTest.promiseFocus(editor.contentWindow);
       let edit = editor.getEditor(editor.contentWindow);
       edit.beginningOfDocument();
 
       await checkElement(editor, 0, "");
 
       info("right");
-      await synthesizeKey(VK.RIGHT, {}, CHARS.RIGHT);
+      await sendKey("KEY_ArrowRight", {});
       await checkElement(editor, 1, "");
 
       info("shift+right");
-      await synthesizeKey(VK.RIGHT, { shiftKey: true }, CHARS.RIGHT);
+      await sendKey("KEY_ArrowRight", { shiftKey: true });
       await checkElement(editor, 1, "e");
 
       info("shift+right");
-      await synthesizeKey(VK.RIGHT, { shiftKey: true }, CHARS.RIGHT);
+      await sendKey("KEY_ArrowRight", { shiftKey: true });
       await checkElement(editor, 1, "es");
 
       info("shift+left");
-      await synthesizeKey(VK.LEFT, { shiftKey: true }, CHARS.LEFT);
+      await sendKey("KEY_ArrowLeft", { shiftKey: true });
       await checkElement(editor, 1, "e");
 
       info("shift+left");
-      await synthesizeKey(VK.LEFT, { shiftKey: true }, CHARS.LEFT);
+      await sendKey("KEY_ArrowLeft", { shiftKey: true });
       await checkElement(editor, 1, "");
 
       info("shift+left");
-      await synthesizeKey(VK.LEFT, { shiftKey: true }, CHARS.LEFT);
+      await sendKey("KEY_ArrowLeft", { shiftKey: true });
       await checkElement(editor, 0, "T");
 
       info("shift+right");
-      await synthesizeKey(VK.RIGHT, { shiftKey: true }, CHARS.RIGHT);
+      await sendKey("KEY_ArrowRight", { shiftKey: true });
       await checkElement(editor, 1, "");
 
       info("left");
-      await synthesizeKey(VK.LEFT, {}, CHARS.LEFT);
+      await sendKey("KEY_ArrowLeft", {});
       await checkElement(editor, 0, "");
 
-      if (IS_MAC) {
-        info("down");
-        await synthesizeKey(VK.DOWN, { shiftKey: true }, CHARS.DOWN);
-      } else {
-        info("end");
-        await synthesizeKey(VK.END, { shiftKey: true }, CHARS.END);
-      }
+      info("end");
+      await sendKey("KEY_End", { shiftKey: true });
+
       await checkElement(editor, 0, "Test text");
 
       info("cut");
-      await synthesizeKey(VK.X, { accelKey: true }, "x");
+      let cut;
+      await SimpleTest.promiseClipboardChange("Test text", () => {
+        cut = sendKey("x", { accelKey: true });
+      });
+      await cut;
       await checkElement(editor, 0, "", "");
       let text = SpecialPowers.getClipboardData("text/plain");
       is(text, "Test text", "Should have cut to the clipboard");
-      SpecialPowers.clipboardCopyString("New text");
+      await SimpleTest.promiseClipboardChange("New text", () => {
+        SpecialPowers.clipboardCopyString("New text");
+      });
 
       info("paste");
-      await synthesizeKey(VK.V, { accelKey: true }, "v");
+      await sendKey("v", { accelKey: true });
       await checkElement(editor, 8, "", "New text");
 
-      if (IS_MAC) {
-        info("up");
-        await synthesizeKey(VK.UP, {}, CHARS.UP);
-      } else {
-        info("home");
-        await synthesizeKey(VK.HOME, {}, CHARS.HOME);
-      }
+      info("home");
+      await sendKey("KEY_Home", {});
+
       await checkElement(editor, 0, "", "New text");
 
       info("select all");
-      await synthesizeKey(VK.A, { accelKey: true}, "a", "select");
+      await sendKey("a", { accelKey: true });
       await checkElement(editor, 0, "New text", "New text");
 
       info("right");
-      await synthesizeKey(VK.RIGHT, {}, CHARS.RIGHT);
+      await sendKey("KEY_ArrowRight", {});
       await checkElement(editor, 8, "", "New text");
 
       info("word left");
-      if (IS_MAC) {
-        await synthesizeKey(VK.LEFT, { altKey: true }, CHARS.LEFT);
-      } else {
-        await synthesizeKey(VK.LEFT, { ctrlKey: true }, CHARS.LEFT);
-      }
+
+      await sendKey("KEY_ArrowLeft", { ctrlKey: true });
+
       await checkElement(editor, 4, "", "New text");
 
       info("delete word left");
-      if (IS_MAC) {
-        await synthesizeKey(VK.BACKSPACE, { altKey: true }, CHARS.BACKSPACE);
-      } else {
-        await synthesizeKey(VK.BACKSPACE, { ctrlKey: true }, CHARS.BACKSPACE);
-      }
+
+      await sendKey("KEY_Backspace", { ctrlKey: true });
+
       await checkElement(editor, 0, "", "text");
 
       info("undo");
-      await synthesizeKey(VK.Z, { accelKey: true }, "z");
+      await sendKey("z", { accelKey: true });
       await checkElement(editor, 4, "", "New text");
 
       info("redo");
-      if (IS_MAC) {
-        await synthesizeKey(VK.Z, { accelKey: true, shiftKey: true }, "z");
-      } else {
-        await synthesizeKey(VK.Y, { accelKey: true }, "y");
-      }
+
+      await sendKey("z", { accelKey: true, shiftKey: true });
+
       await checkElement(editor, 0, "", "text");
 
       info("typing");
-      await synthesizeKey(VK.RIGHT, {}, CHARS.RIGHT);
-      await synthesizeKey(VK.RIGHT, {}, CHARS.RIGHT);
-      await synthesizeKey(VK.RIGHT, {}, CHARS.RIGHT);
-      await synthesizeKey(VK.RIGHT, {}, CHARS.RIGHT);
-      await synthesizeKey(VK.SPACE, {}, " ");
-      await synthesizeKey(VK.F, {}, "f");
-      await synthesizeKey(VK.O, {}, "o");
-      await synthesizeKey(VK.O, {}, "o");
+      await sendKey("KEY_ArrowRight", {});
+      await sendKey("KEY_ArrowRight", {});
+      await sendKey("KEY_ArrowRight", {});
+      await sendKey("KEY_ArrowRight", {});
+      await sendKey(" ", {});
+      await sendKey("f", {});
+      await sendKey("o", {});
+      await sendKey("o", {});
       await checkElement(editor, 8, "", "text foo");
 
       SimpleTest.finish();

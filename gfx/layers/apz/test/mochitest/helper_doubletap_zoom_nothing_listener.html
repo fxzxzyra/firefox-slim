@@ -15,7 +15,7 @@ function aListener() {
 }
 
 async function test() {
-  let useTouchpad = (location.search == "?touchpad");
+
 
   let resolution = await getResolution();
   ok(resolution > 0,
@@ -26,7 +26,7 @@ async function test() {
 
   // Check that double-tapping does not zoom in
   info("sending first double tap");
-  await doubleTapOn(document.getElementById("thebody"), 20, 20, useTouchpad);
+  await doubleTapOn(document.getElementById("thebody"), 20, 20);
   let prev_resolution = resolution;
   resolution = await getResolution();
   ok(resolution == prev_resolution, "The first double-tap did not change the resolution: " + resolution);

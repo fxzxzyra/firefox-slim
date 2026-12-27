@@ -10,7 +10,7 @@
   <script>
 
 async function test() {
-  let useTouchpad = (location.search == "?touchpad");
+
 
   let resolution = await getResolution();
   ok(resolution > 0,
@@ -18,21 +18,21 @@ async function test() {
 
   // Check that double-tapping does not zoom in
   info("sending first double tap");
-  await doubleTapOn(document.getElementById("target1"), 10, 10, useTouchpad);
+  await doubleTapOn(document.getElementById("target1"), 10, 10);
   let prev_resolution = resolution;
   resolution = await getResolution();
   ok(resolution == prev_resolution, "The first double-tap did not change the resolution: " + resolution);
 
   // Check that double-tapping does not zoom in
   info("sending second double tap");
-  await doubleTapOn(document.getElementById("target2"), 10, 10, useTouchpad);
+  await doubleTapOn(document.getElementById("target2"), 10, 10);
   prev_resolution = resolution;
   resolution = await getResolution();
   ok(resolution == prev_resolution, "The second double-tap did not change the resolution: " + resolution);
 
   // Check that double-tapping does zoom in
   info("sending third double tap");
-  await doubleTapOn(document.getElementById("target3"), 10, 10, useTouchpad);
+  await doubleTapOn(document.getElementById("target3"), 10, 10);
   prev_resolution = resolution;
   resolution = await getResolution();
   ok(resolution > prev_resolution, "The third double-tap has increased the resolution to " + resolution);

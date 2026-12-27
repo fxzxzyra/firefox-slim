@@ -56,19 +56,10 @@ skip-if = [
 ["test_group_displayport.html"]
 
 ["test_group_double_tap_zoom-2.html"]
-run-if = [
-  "os == 'android'", # FIXME: enable on more desktop platforms (see bug 1608506 comment 4)
-  "os == 'mac'",
-]
-skip-if = [
-  "macos_vm", # Bug 2037084: APZ touch-zoom needs a real display
-]
+prefs = ["dom.meta-viewport.enabled=true"]
 
 ["test_group_double_tap_zoom.html"]
-run-if = [
-  "os == 'android'", # FIXME: enable on more desktop platforms (see bug 1608506 comment 4)
-  "os == 'mac'",
-]
+prefs = ["dom.meta-viewport.enabled=true"]
 
 ["test_group_fission.html"]
 
@@ -143,7 +134,7 @@ run-if = [
 
 ["test_group_overscroll_behavior.html"]
 skip-if = [
-  "os == 'android'", # getPanHandler() doesn't support Android
+  "os == 'android'", # Native pan events are unavailable on Android
   "os == 'linux'", # SpecialPowers.isHeadless is broken on Linux (bug 1889039)
 ]
 

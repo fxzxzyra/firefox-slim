@@ -136,7 +136,6 @@ SimpleTest.waitForExplicitFinish();
 // inputs since this test is specifically testing things related to wheel
 // transactions.
 pushPrefs([["general.smoothScroll", false],
-           ["apz.test.mac.synth_wheel_input", true],
            ["mousewheel.transaction.timeout", 1500]])
 .then(waitUntilApzStable)
 .then(test)

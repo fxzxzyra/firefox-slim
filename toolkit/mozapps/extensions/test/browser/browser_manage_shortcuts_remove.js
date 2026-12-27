@@ -89,11 +89,7 @@ add_task(async function test_remove_shortcut() {
   let errorId = doc.l10n.getAttributes(
     errorElem.querySelector(".error-message-label")
   ).id;
-  if (AppConstants.platform == "macosx") {
-    is(errorId, "shortcuts-modifier-mac", "Shift-Del is not a valid shortcut");
-  } else {
-    is(errorId, "shortcuts-modifier-other", "Shift-Del isn't a valid shortcut");
-  }
+  is(errorId, "shortcuts-modifier-other", "Shift-Del isn't a valid shortcut");
   checkHasRemoveButton(input, true);
 
   // Now, verify that the original shortcut still works.

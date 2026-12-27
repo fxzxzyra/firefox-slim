@@ -104,12 +104,6 @@ const LATE_TASKS_IDLE_TIME_SEC = 20;
 // Time after we stop tracking startup crashes.
 const STARTUP_CRASHES_END_DELAY_MS = 30 * 1000;
 
-/*
- * OS X has the concept of zero-window sessions and therefore ignores the
- * browser-lastwindow-close-* topics.
- */
-const OBSERVE_LASTWINDOW_CLOSE_TOPICS = AppConstants.platform != "macosx";
-
 export let BrowserInitState = {};
 BrowserInitState.startupIdleTaskPromise = new Promise(resolve => {
   BrowserInitState._resolveStartupIdleTask = resolve;
@@ -145,9 +139,7 @@ BrowserGlue.prototype = {
       );
     }
 
-    // This method can be called via [NSApplication terminate:] on Mac, which
-    // ends up causing prefs not to be flushed to disk, so we need to do that
-    // explicitly here. See bug 497652.
+    // Flush the session recovery preference before shutdown.
     Services.prefs.savePrefFile(null);
   },
 
@@ -182,16 +174,12 @@ BrowserGlue.prototype = {
         this._onQuitApplicationGranted();
         break;
       case "browser-lastwindow-close-requested":
-        if (OBSERVE_LASTWINDOW_CLOSE_TOPICS) {
-          // The application is not actually quitting, but the last full browser
-          // window is about to be closed.
-          this._onQuitRequest(subject, "lastwindow");
-        }
+        // The application is not actually quitting, but the last full browser
+        // window is about to be closed.
+        this._onQuitRequest(subject, "lastwindow");
         break;
       case "browser-lastwindow-close-granted":
-        if (OBSERVE_LASTWINDOW_CLOSE_TOPICS) {
-          this._setPrefToSaveSession();
-        }
+        this._setPrefToSaveSession();
         break;
       case "session-save":
         this._setPrefToSaveSession(true);
@@ -306,10 +294,8 @@ BrowserGlue.prototype = {
       "xpi-signature-changed",
       "handlersvc-store-initialized",
     ].forEach(topic => os.addObserver(this, topic, true));
-    if (OBSERVE_LASTWINDOW_CLOSE_TOPICS) {
-      os.addObserver(this, "browser-lastwindow-close-requested", true);
-      os.addObserver(this, "browser-lastwindow-close-granted", true);
-    }
+    os.addObserver(this, "browser-lastwindow-close-requested", true);
+    os.addObserver(this, "browser-lastwindow-close-granted", true);
 
     lazy.DesktopActorRegistry.init();
   },
@@ -444,7 +430,6 @@ BrowserGlue.prototype = {
       }
 
       if (
-        AppConstants.platform == "macosx" ||
         Services.startup.wasSilentlyStarted ||
         !Services.prefs.getBoolPref("browser.startup.blankWindow", false)
       ) {
@@ -917,15 +902,6 @@ BrowserGlue.prototype = {
       },
 
       {
-        name: "Init hasSSD for SystemInfo",
-        condition: AppConstants.platform == "win",
-        // Initializes diskInfo to be able to get hasSSD which is part
-        // of the PageLoad event. Only runs on windows, since diskInfo
-        // is a no-op on other platforms
-        task: () => Services.sysinfo.diskInfo,
-      },
-
-      {
         name: "browser-startup-idle-tasks-finished",
         task: () => {
           // Use idleDispatch a second time to run this after the per-window
@@ -1200,7 +1176,7 @@ BrowserGlue.prototype = {
   },
 
   /**
-   * Open preferences even if there are no open windows.
+   * Open preferences in the topmost browser window.
    */
   _openPreferences(...args) {
     let chromeWindow = lazy.BrowserWindowTracker.getTopWindow({
@@ -1208,11 +1184,6 @@ BrowserGlue.prototype = {
     });
     if (chromeWindow) {
       chromeWindow.openPreferences(...args);
-      return;
-    }
-
-    if (AppConstants.platform == "macosx") {
-      Services.appShell.hiddenDOMWindow.openPreferences(...args);
     }
   },
 

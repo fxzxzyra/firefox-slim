@@ -11,7 +11,7 @@
   <script>
 
 async function test() {
-  let useTouchpad = (location.search == "?touchpad");
+
 
   let resolution = await getResolution();
   ok(resolution > 0,
@@ -23,7 +23,7 @@ async function test() {
   });
 
   // A double tap inside the OOP iframe.
-  await synthesizeDoubleTap(document.getElementById("target"), 20, 20, useTouchpad);
+  await synthesizeDoubleTap(document.getElementById("target"), 20, 20);
 
   for (let i = 0; i < 10; i++) {
     await promiseFrame();

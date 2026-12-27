@@ -310,21 +310,6 @@ nsIWidget::ContentAndAPZEventStatus PuppetWidget::DispatchInputEvent(
   return status;
 }
 
-nsresult PuppetWidget::SynthesizeNativeKeyEvent(
-    int32_t aNativeKeyboardLayout, int32_t aNativeKeyCode,
-    nsIWidget::NativeModifiers aModifierFlags, const nsAString& aCharacters,
-    const nsAString& aUnmodifiedCharacters,
-    nsISynthesizedEventCallback* aCallback) {
-  AutoSynthesizedEventCallbackNotifier notifier(aCallback);
-  if (!mBrowserChild) {
-    return NS_ERROR_FAILURE;
-  }
-  mBrowserChild->SendSynthesizeNativeKeyEvent(
-      aNativeKeyboardLayout, aNativeKeyCode, aModifierFlags, aCharacters,
-      aUnmodifiedCharacters, notifier.SaveCallback());
-  return NS_OK;
-}
-
 nsresult PuppetWidget::SynthesizeNativeMouseEvent(
     mozilla::LayoutDeviceIntPoint aPoint, NativeMouseMessage aNativeMessage,
     MouseButton aButton, nsIWidget::NativeModifiers aModifierFlags,
@@ -350,17 +335,14 @@ nsresult PuppetWidget::SynthesizeNativeMouseMove(
 }
 
 nsresult PuppetWidget::SynthesizeNativeMouseScrollEvent(
-    mozilla::LayoutDeviceIntPoint aPoint, uint32_t aNativeMessage,
-    double aDeltaX, double aDeltaY, double aDeltaZ,
-    nsIWidget::NativeModifiers aModifierFlags, uint32_t aAdditionalFlags,
-    nsISynthesizedEventCallback* aCallback) {
+    mozilla::LayoutDeviceIntPoint aPoint, double aDeltaX, double aDeltaY,
+    double aDeltaZ, nsISynthesizedEventCallback* aCallback) {
   AutoSynthesizedEventCallbackNotifier notifier(aCallback);
   if (!mBrowserChild) {
     return NS_ERROR_FAILURE;
   }
   mBrowserChild->SendSynthesizeNativeMouseScrollEvent(
-      aPoint, aNativeMessage, aDeltaX, aDeltaY, aDeltaZ, aModifierFlags,
-      aAdditionalFlags, notifier.SaveCallback());
+      aPoint, aDeltaX, aDeltaY, aDeltaZ, notifier.SaveCallback());
   return NS_OK;
 }
 
@@ -398,30 +380,6 @@ nsresult PuppetWidget::SynthesizeNativeTouchTap(
   }
   mBrowserChild->SendSynthesizeNativeTouchTap(aPoint, aLongTap,
                                               notifier.SaveCallback());
-  return NS_OK;
-}
-
-nsresult PuppetWidget::SynthesizeNativePenInput(
-    uint32_t aPointerId, TouchPointerState aPointerState,
-    LayoutDeviceIntPoint aPoint, double aPressure, uint32_t aRotation,
-    int32_t aTiltX, int32_t aTiltY, int32_t aButton,
-    nsISynthesizedEventCallback* aCallback) {
-  AutoSynthesizedEventCallbackNotifier notifier(aCallback);
-  if (!mBrowserChild) {
-    return NS_ERROR_FAILURE;
-  }
-  mBrowserChild->SendSynthesizeNativePenInput(
-      aPointerId, aPointerState, aPoint, aPressure, aRotation, aTiltX, aTiltY,
-      aButton, notifier.SaveCallback());
-  return NS_OK;
-}
-
-nsresult PuppetWidget::SynthesizeNativeTouchpadDoubleTap(
-    LayoutDeviceIntPoint aPoint, uint32_t aModifierFlags) {
-  if (!mBrowserChild) {
-    return NS_ERROR_FAILURE;
-  }
-  mBrowserChild->SendSynthesizeNativeTouchpadDoubleTap(aPoint, aModifierFlags);
   return NS_OK;
 }
 
@@ -971,17 +929,6 @@ void PuppetWidget::ZoomToRect(const uint32_t& aPresShellId,
   }
 
   mBrowserChild->ZoomToRect(aPresShellId, aViewId, aRect, aFlags);
-}
-
-void PuppetWidget::LookUpDictionary(
-    const nsAString& aText, const nsTArray<mozilla::FontRange>& aFontRangeArray,
-    const bool aIsVertical, const LayoutDeviceIntPoint& aPoint) {
-  if (!mBrowserChild) {
-    return;
-  }
-
-  mBrowserChild->SendLookUpDictionary(aText, aFontRangeArray, aIsVertical,
-                                      aPoint);
 }
 
 bool PuppetWidget::HasPendingInputEvent() {

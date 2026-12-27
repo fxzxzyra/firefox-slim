@@ -8,7 +8,7 @@
 :root[fullscreenNavToolboxHidden] #sidebar-launcher-splitter,
 :root[inDOMFullscreen] #sidebar-box,
 :root[inDOMFullscreen] #sidebar-splitter,
-:root[inFullscreen]:not([macOSNativeFullscreen]) toolbar:not([fullscreentoolbar="true"]) {
+:root[inFullscreen] toolbar:not([fullscreentoolbar="true"]) {
   visibility: collapse;
 }
 
@@ -71,10 +71,6 @@
   &[ontop] {
     /* Use -10px to hide the border and border-radius on the top */
     translate: 0 -10px;
-  }
-
-  :root[macOSNativeFullscreen] &[ontop] {
-    translate: 0 80px;
   }
 
   &:is([data-identity="verifiedDomain"], [data-identity="unknownIdentity"])::before {

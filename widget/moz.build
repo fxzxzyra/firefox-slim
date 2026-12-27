@@ -32,9 +32,6 @@ with Files("*ContentData*"):
 with Files("*Events.h"):
     BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
 
-with Files("*FontRange*"):
-    BUG_COMPONENT = ("Core", "Widget: Cocoa")
-
 with Files("*Gfx*"):
     BUG_COMPONENT = ("Core", "Graphics")
 
@@ -136,7 +133,6 @@ EXPORTS.mozilla += [
     "EventClassList.inc",
     "EventForwards.h",
     "EventMessageList.inc",
-    "FontRange.h",
     "LookAndFeel.h",
     "MiscEvents.h",
     "MouseEvents.h",

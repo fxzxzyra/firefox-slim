@@ -15,7 +15,7 @@
 // picked a rect to zoom to).
 
 async function test() {
-  let useTouchpad = (location.search == "?touchpad");
+
 
   let resolution = await getResolution();
   ok(resolution > 0,
@@ -46,7 +46,7 @@ async function test() {
 
   // Check that second double tap does not scroll up
   info("sending second double tap");
-  await doubleTapOn(target, x, y, useTouchpad);
+  await doubleTapOn(target, x, y);
   prev_resolution = resolution;
   resolution = await getResolution();
   ok(resolution == prev_resolution, "After double-tap the resolution is the same: " + resolution);

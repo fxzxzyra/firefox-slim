@@ -7,9 +7,6 @@
 // This is loaded into all XUL windows. Wrap in a block to prevent
 // leaking to window scope.
 {
-  const { AppConstants } = ChromeUtils.importESModule(
-    "resource://gre/modules/AppConstants.sys.mjs"
-  );
   const MozXULMenuElement = MozElements.MozElementMixin(XULMenuElement);
   const MenuBaseControl = MozElements.BaseControlMixin(MozXULMenuElement);
 
@@ -47,17 +44,6 @@
             event.ctrlKey ||
             event.metaKey
           ) {
-            return;
-          }
-
-          if (
-            AppConstants.platform === "macosx" &&
-            !this.open &&
-            (event.keyCode == KeyEvent.DOM_VK_UP ||
-              event.keyCode == KeyEvent.DOM_VK_DOWN)
-          ) {
-            // This should open the menulist on macOS, see
-            // XULButtonElement::PostHandleEvent.
             return;
           }
 

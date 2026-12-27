@@ -10,7 +10,7 @@
   <script type="application/javascript">
 
 async function test() {
-  let useTouchpad = (location.search == "?touchpad");
+
 
   let resolution = await getResolution();
   let initial_resolution = resolution;
@@ -23,14 +23,14 @@ async function test() {
 
   // Check that first double tap zooms in
   info("sending first double tap");
-  await doubleTapOn(target, 10, 10, useTouchpad);
+  await doubleTapOn(target, 10, 10);
   let prev_resolution = resolution;
   resolution = await getResolution();
   ok(resolution > prev_resolution, "After double-tap the resolution has increased to " + resolution);
 
   // Check that second double tap zooms out
   info("sending second double tap");
-  await doubleTapOn(target, 10, 10, useTouchpad);
+  await doubleTapOn(target, 10, 10);
   prev_resolution = resolution;
   resolution = await getResolution();
   ok(resolution < prev_resolution, "After double-tap the resolution has decreased to " + resolution);
@@ -40,7 +40,7 @@ async function test() {
 
   // Check that third double tap zooms in
   info("sending third double tap");
-  await doubleTapOn(document.getElementById("placeholder"), 10, 10, useTouchpad);
+  await doubleTapOn(document.getElementById("placeholder"), 10, 10);
   prev_resolution = resolution;
   resolution = await getResolution();
   ok(resolution > prev_resolution, "After double-tap the resolution has increased to " + resolution);
@@ -49,7 +49,7 @@ async function test() {
 
   // Check that fourth double tap zooms out
   info("sending forth double tap");
-  await doubleTapOn(document.getElementById("placeholder"), 10, 10, useTouchpad);
+  await doubleTapOn(document.getElementById("placeholder"), 10, 10);
   prev_resolution = resolution;
   resolution = await getResolution();
   ok(resolution < prev_resolution, "After double-tap the resolution has decreased to " + resolution);

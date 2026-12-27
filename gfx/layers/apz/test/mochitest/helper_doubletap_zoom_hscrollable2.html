@@ -10,7 +10,7 @@
   <script type="application/javascript">
 
 async function test() {
-  let useTouchpad = (location.search == "?touchpad");
+
 
   let resolution = await getResolution();
   ok(resolution > 0,
@@ -39,7 +39,7 @@ async function test() {
 
   // Check that first double tap does not scroll up
   info("sending first double tap");
-  await doubleTapOn(target, 15, 15, useTouchpad);
+  await doubleTapOn(target, 15, 15);
   let prev_resolution = resolution;
   resolution = await getResolution();
   ok(resolution > prev_resolution, "After double-tap the resolution increased to " + resolution);
@@ -59,7 +59,7 @@ async function test() {
   // Intentionally miss the target and hit the large spacer div, which
   // should cause us to zoom out, but not scroll up (too much).
   info("sending second double tap");
-  await doubleTapOn(target, -10, 15, useTouchpad);
+  await doubleTapOn(target, -10, 15);
   prev_resolution = resolution;
   resolution = await getResolution();
   ok(resolution < prev_resolution, "After double-tap the resolution decreased to " + resolution);

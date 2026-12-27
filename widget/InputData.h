@@ -266,10 +266,6 @@ class MultiTouchInput : public InputData {
   // swipe. This is false after the caller accepts or rejects the swipe, or
   // when the caller does not consider it at all on MULTITOUCH_START.
   bool mMayTriggerSwipe = false;
-  // These button fields match to the corresponding fields in
-  // WidgetMouseEventBase, except mButton defaults to -1 to follow PointerEvent.
-  int16_t mButton = eNotPressed;
-  int16_t mButtons = 0;
   uint16_t mInputSource = /* MouseEvent_Binding::MOZ_SOURCE_TOUCH = */ 5;
 };
 

@@ -12,11 +12,6 @@ tags = "os_integration"
 
 ["browser_connection_bug1505330.js"]
 
-["browser_connection_system_wpad.js"]
-run-if = [
-  "os == 'win'",
-]
-
 ["browser_connection_telemetry.js"]
 
 ["browser_connection_valid_hostname.js"]

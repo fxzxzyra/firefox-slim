@@ -421,9 +421,7 @@ var CustomizableUIInternal = {
       CustomizableUI.AREA_BOOKMARKS,
       CustomizableUI.AREA_TABSTRIP,
     ]);
-    if (AppConstants.platform != "macosx") {
-      toolbars.add(CustomizableUI.AREA_MENUBAR);
-    }
+    toolbars.add(CustomizableUI.AREA_MENUBAR);
     return toolbars;
   },
 

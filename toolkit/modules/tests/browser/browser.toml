@@ -49,9 +49,6 @@ skip-if = [
 ["browser_InlineSpellChecker.js"]
 
 ["browser_ShortcutUtils_modifierOrder.js"]
-run-if = [
-  "os == 'mac'",
-]
 
 ["browser_Troubleshoot.js"]
 

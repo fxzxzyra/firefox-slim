@@ -60,7 +60,6 @@ FINAL_TARGET_FILES.content.tests.SimpleTest += [
     "tests/SimpleTest/MemoryStats.js",
     "tests/SimpleTest/MockObjects.js",
     "tests/SimpleTest/MozillaLogger.js",
-    "tests/SimpleTest/NativeKeyCodes.js",
     "tests/SimpleTest/paint_listener.js",
     "tests/SimpleTest/setup.js",
     "tests/SimpleTest/SimpleTest.js",

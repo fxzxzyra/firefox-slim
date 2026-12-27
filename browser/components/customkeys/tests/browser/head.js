@@ -3,40 +3,34 @@
 
 "use strict";
 
-const isMac = AppConstants.platform == "macosx";
-const isLinux = AppConstants.platform == "linux";
-
 const consts = {
   // The following constants specify the default key combinations for various
   // commands. They must be updated if these change in future.
   // key_gotoHistory
-  historyDisplay: isMac ? "⇧⌘H" : "Ctrl+H",
-  historyModifiers: isMac ? "accel,shift" : "accel",
-  historyOptions: { accelKey: true, shiftKey: isMac },
+  historyDisplay: "Ctrl+H",
+  historyModifiers: "accel",
+  historyOptions: { accelKey: true, shiftKey: false },
   // key_openDownloads
-  downloadsDisplay: (isMac && "⌘J") || (isLinux && "Ctrl+Shift+Y") || "Ctrl+J",
+  downloadsDisplay: "Ctrl+Shift+Y",
   // key_newNavigator
-  newWindowDisplay: isMac ? "⌘N" : "Ctrl+N",
+  newWindowDisplay: "Ctrl+N",
   // goBackKb
-  backDisplay: isMac ? "⌘←" : "Alt+Left Arrow",
-  backArgs: ["KEY_ArrowLeft", { accelKey: isMac, altKey: !isMac }],
+  backDisplay: "Alt+Left Arrow",
+  backArgs: ["KEY_ArrowLeft", { accelKey: false, altKey: true }],
   // key_paste
-  pasteDisplay: isMac ? "⌘V" : "Ctrl+V",
+  pasteDisplay: "Ctrl+V",
 
   // The following unused* constants specify a key combination which is unused by
   // default. This will need to be updated if this key combination is assigned to
   // something by default in future.
   unusedModifiers: "accel,shift",
   unusedOptions: { accelKey: true, shiftKey: true },
-  unusedKey: isLinux ? "Q" : "Y",
-  unusedModifiersDisplay: isMac ? "⇧⌘" : "Ctrl+Shift+",
+  unusedKey: "Q",
+  unusedModifiersDisplay: "Ctrl+Shift+",
   unusedModifiersArgs: ["KEY_Shift", { accelKey: true }],
 
-  // A key which Option (Alt and AltGraph together) remaps to a different
-  // character, so that event.key is not the character on the key that was
-  // pressed. Option+M types "µ" (U+00B5) on macOS, and upper casing that gives
-  // "Μ" (U+039C), a character which is neither on the key nor produced by it,
-  // so a shortcut assigned to it can never match.
+  // AltGr can produce a character different from the key's label. Upper
+  // casing "µ" (U+00B5) gives "Μ" (U+039C), so the key code must be used.
   remappedArgs: [
     "µ",
     {
@@ -47,13 +41,10 @@ const consts = {
       keyCode: KeyEvent.DOM_VK_M,
     },
   ],
-  remappedDisplay: isMac ? "⌥⇧⌘M" : "Ctrl+Shift+Alt+M",
+  remappedDisplay: "Ctrl+Shift+Alt+M",
 
-  // A digit key which Option and Shift together remap to a different
-  // character. Option+Shift+2 types "€" on macOS. Only the shifted character
-  // on the key can match a shortcut, and on a digit key that is punctuation
-  // rather than the digit, so the character which was produced is the one to
-  // record.
+  // With Shift held, a digit key produces punctuation rather than the digit,
+  // so record the character produced with AltGr instead of the key code.
   remappedDigitArgs: [
     "€",
     {
@@ -64,11 +55,11 @@ const consts = {
       keyCode: KeyEvent.DOM_VK_2,
     },
   ],
-  remappedDigitDisplay: isMac ? "⌥⇧⌘€" : "Ctrl+Shift+Alt+€",
+  remappedDigitDisplay: "Ctrl+Shift+Alt+€",
 
   // A key whose character takes two UTF-16 code units but is one character
   // as the user sees it: the Hebrew letter shin with a dagesh, U+05E9 U+05BC.
   twoCodeUnitArgs: ["\u05E9\u05BC", { accelKey: true, shiftKey: true }],
-  twoCodeUnitDisplay: isMac ? "⇧⌘\u05E9\u05BC" : "Ctrl+Shift+\u05E9\u05BC",
+  twoCodeUnitDisplay: "Ctrl+Shift+\u05E9\u05BC",
 };
 consts.unusedDisplay = `${consts.unusedModifiersDisplay}${consts.unusedKey}`;

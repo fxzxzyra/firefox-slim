@@ -10,14 +10,14 @@
   <script>
 
 async function test() {
-  let useTouchpad = (location.search == "?touchpad");
+
 
   var resolution = await getResolution();
   ok(resolution > 0,
      "The initial_resolution is " + resolution + ", which is some sane value");
 
   // A double tap on the touch-action: manipulation element.
-  await synthesizeDoubleTap(document.getElementById("target"), 20, 20, useTouchpad);
+  await synthesizeDoubleTap(document.getElementById("target"), 20, 20);
 
   for (let i = 0; i < 10; i++) {
     await promiseFrame();
@@ -28,11 +28,7 @@ async function test() {
 
   var prev_resolution = resolution;
   resolution = await getResolution();
-  if (!useTouchpad) {
-    is(resolution, prev_resolution, "No zoom should happen on touchscreen");
-  } else {
-    isnot(resolution, prev_resolution, "Zoom should happen on touchpad");
-  }
+  is(resolution, prev_resolution, "No zoom should happen on touchscreen");
 
   // Send another tap event outside of the area where
   // `touch-action: manipulation` is specified so that it will create a new

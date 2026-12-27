@@ -265,7 +265,7 @@ function testtag_tree_columns(tree, expectedColumns, testid) {
       key = column;
     }
 
-    // XXXndeakin on Windows and Linux, some columns are one pixel to the
+    // XXXndeakin on Linux, some columns are one pixel to the
     // left of where they should be. Could just be a rounding issue.
     var adj = 1;
     is(
@@ -1182,18 +1182,6 @@ function testtag_tree_TreeSelection_UI(tree, testid, multiple) {
   tree.scrollToRow(0);
   selection.select(2);
   selection.currentIndex = 2;
-  if (0) {
-    // XXXndeakin disable these tests for now
-    mouseOnCell(tree, 1, tree.columns[1], "mouse on row");
-    testtag_tree_TreeSelection_State(
-      tree,
-      testid + "mouse on row",
-      1,
-      [1],
-      0,
-      null
-    );
-  }
 
   // restore the scroll position to the start of the page
   sendKey("HOME");
@@ -1503,16 +1491,6 @@ function testtag_tree_TreeView_rows_sort(tree) {
 
   // Now simulate a double click.
   mouseClickOnColumnHeader(columns, columnIndex, 0, 2);
-  if (navigator.platform.indexOf("Win") == 0) {
-    // Windows cycles only once on double click.
-    is(
-      columnElement.getAttribute("sortDirection"),
-      "descending",
-      "double click cycleHeader column sortDirection descending"
-    );
-    // 1 single clicks should restore natural sorting.
-    mouseClickOnColumnHeader(columns, columnIndex, 0, 1);
-  }
 
   // Check we have gone back to natural sorting.
   is(
@@ -1994,15 +1972,10 @@ async function nativeScroll(component, offsetX, offsetY, scrollDelta) {
     utils.sendNativeMouseScrollEvent(
       x * window.devicePixelRatio,
       y * window.devicePixelRatio,
-      // nativeVerticalWheelEventMsg is defined in apz_test_native_event_utils.js
-      // eslint-disable-next-line no-undef
-      nativeVerticalWheelEventMsg(),
       0,
       // nativeScrollUnits is defined in apz_test_native_event_utils.js
       // eslint-disable-next-line no-undef
       -nativeScrollUnits(component, scrollDelta),
-      0,
-      0,
       0,
       component
     );

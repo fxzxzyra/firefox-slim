@@ -2699,12 +2699,7 @@ var gUnifiedExtensions = {
     if (!CustomizationHandler.isCustomizing()) {
       if (aEvent) {
         if (
-          // On MacOS, ctrl-click will send a context menu event from the
-          // widget, so we don't want to bring up the panel when ctrl key is
-          // pressed.
-          (aEvent.type == "mousedown" &&
-            (aEvent.button !== 0 ||
-              (AppConstants.platform === "macosx" && aEvent.ctrlKey))) ||
+          (aEvent.type == "mousedown" && aEvent.button !== 0) ||
           (aEvent.type === "keypress" &&
             aEvent.charCode !== KeyEvent.DOM_VK_SPACE &&
             aEvent.keyCode !== KeyEvent.DOM_VK_RETURN)
@@ -3232,8 +3227,6 @@ var gUnifiedExtensions = {
 
     return emptyStateBox;
   },
-
-
 
   _shouldShowQuarantinedNotification() {
     const { currentURI, selectedTab } = window.gBrowser;

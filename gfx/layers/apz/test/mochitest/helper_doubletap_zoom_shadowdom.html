@@ -19,7 +19,7 @@ async function attach() {
 }
 
 async function test() {
-  let useTouchpad = (location.search == "?touchpad");
+
 
   await attach();
 
@@ -33,14 +33,14 @@ async function test() {
   // the shadow tree we won't get an element and fail to zoom. If we succeed
   // we'll hit the div with id target and zoom.
   info("sending first double tap");
-  await doubleTapOn(document.getElementById("target"), 10, 10, useTouchpad);
+  await doubleTapOn(document.getElementById("target"), 10, 10);
   var prev_resolution = resolution;
   resolution = await getResolution();
   ok(resolution > prev_resolution, "The first double-tap has increased the resolution to " + resolution);
 
   // Check that double-tapping again on the same spot zooms out
   info("sending second double tap");
-  await doubleTapOn(document.getElementById("target"), 10, 10, useTouchpad);
+  await doubleTapOn(document.getElementById("target"), 10, 10);
   prev_resolution = resolution;
   resolution = await getResolution();
   ok(resolution < prev_resolution, "The second double-tap has decreased the resolution to " + resolution);

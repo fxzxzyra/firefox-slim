@@ -40,7 +40,7 @@ add_task(async function test_tall_popup_stays_in_window() {
       });
 
       for (let shift of [40, 0]) {
-        win.FullScreen.shiftMacToolbarDown(shift);
+        win.gNavToolbox.style.translate = shift ? `0 ${shift}px` : "";
         await win.promiseDocumentFlushed(() => {});
 
         let panel = win.gURLBar.panel;
@@ -62,7 +62,7 @@ add_task(async function test_tall_popup_stays_in_window() {
     }
   } finally {
     manager.unregisterProvider(provider);
-    win.FullScreen.shiftMacToolbarDown(0);
+    win.gNavToolbox.style.translate = "";
     await BrowserTestUtils.closeWindow(win);
   }
 });
@@ -90,7 +90,7 @@ add_task(async function test_popup_follows_toolbar() {
       let popupTop = win.gURLBar.panel.getBoundingClientRect().top;
 
       for (let shift of [16, 40, 0]) {
-        win.FullScreen.shiftMacToolbarDown(shift);
+        win.gNavToolbox.style.translate = shift ? `0 ${shift}px` : "";
         await win.promiseDocumentFlushed(() => {});
 
         let inputRect = input.getBoundingClientRect();
@@ -111,7 +111,7 @@ add_task(async function test_popup_follows_toolbar() {
       await SpecialPowers.popPrefEnv();
     }
   } finally {
-    win.FullScreen.shiftMacToolbarDown(0);
+    win.gNavToolbox.style.translate = "";
     await BrowserTestUtils.closeWindow(win);
   }
 });

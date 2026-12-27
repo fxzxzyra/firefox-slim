@@ -44,7 +44,7 @@ add_task(async function () {
     },
 
     background: function () {
-      browser.test.onMessage.addListener((message, additionalScope) => {
+      browser.test.onMessage.addListener(() => {
         browser.commands.getAll(commands => {
           let errorMessage = "getAll should return an array of commands";
           browser.test.assertEq(commands.length, 6, errorMessage);
@@ -73,17 +73,9 @@ add_task(async function () {
             "The shortcut should match the default shortcut provided in the manifest";
           browser.test.assertEq("Ctrl+Shift+D", command.shortcut, errorMessage);
 
-          let platformKeys = {
-            macosx: "M",
-            linux: "L",
-            win: "W",
-            android: "A",
-          };
-
           command = commands.find(c => c.name == "with-platform-info");
-          let platformKey = platformKeys[additionalScope.platform];
-          let shortcut = `Ctrl+Shift+${platformKey}`;
-          errorMessage = `The shortcut should match the one provided in the manifest for OS='${additionalScope.platform}'`;
+          let shortcut = "Ctrl+Shift+L";
+          errorMessage = "The shortcut should use the Linux manifest entry";
           browser.test.assertEq(shortcut, command.shortcut, errorMessage);
 
           command = commands.find(c => c.name == "with-translation");
@@ -132,9 +124,7 @@ add_task(async function () {
 
   await extension.startup();
   await extension.awaitMessage("ready");
-  extension.sendMessage("additional-scope", {
-    platform: AppConstants.platform,
-  });
+  extension.sendMessage("get-commands");
   await extension.awaitFinish("commands");
   await extension.unload();
 });

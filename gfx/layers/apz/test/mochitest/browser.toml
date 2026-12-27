@@ -131,9 +131,6 @@ skip-if = [
 support-files = [
   "helper_test_tab_drag_event_counts.html"
 ]
-run-if = [
-  "os != 'linux'", # No native key event support on Linux at this time (bug 1770143)
-]
 
 ["browser_test_tab_drag_zoom.js"]
 run-if = [

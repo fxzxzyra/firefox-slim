@@ -30,65 +30,6 @@ function getPlatform() {
   return "unknown";
 }
 
-function nativeVerticalWheelEventMsg() {
-  switch (getPlatform()) {
-    case "windows":
-      return 0x020a; // WM_MOUSEWHEEL
-    case "mac":
-      var useWheelCodepath = SpecialPowers.getBoolPref(
-        "apz.test.mac.synth_wheel_input",
-        false
-      );
-      // Default to 1 (kCGScrollPhaseBegan) to trigger PanGestureInput events
-      // from widget code. Allow setting a pref to override this behaviour and
-      // trigger ScrollWheelInput events instead.
-      return useWheelCodepath ? 0 : 1;
-    case "linux":
-      return 4; // value is unused, pass GDK_SCROLL_SMOOTH anyway
-  }
-  throw new Error(
-    "Native wheel events not supported on platform " + getPlatform()
-  );
-}
-
-function nativeHorizontalWheelEventMsg() {
-  switch (getPlatform()) {
-    case "windows":
-      return 0x020e; // WM_MOUSEHWHEEL
-    case "mac":
-      return 0; // value is unused, can be anything
-    case "linux":
-      return 4; // value is unused, pass GDK_SCROLL_SMOOTH anyway
-  }
-  throw new Error(
-    "Native wheel events not supported on platform " + getPlatform()
-  );
-}
-
-function nativeArrowDownKey() {
-  switch (getPlatform()) {
-    case "windows":
-      return WIN_VK_DOWN;
-    case "mac":
-      return MAC_VK_DownArrow;
-  }
-  throw new Error(
-    "Native key events not supported on platform " + getPlatform()
-  );
-}
-
-function nativeArrowUpKey() {
-  switch (getPlatform()) {
-    case "windows":
-      return WIN_VK_UP;
-    case "mac":
-      return MAC_VK_UpArrow;
-  }
-  throw new Error(
-    "Native key events not supported on platform " + getPlatform()
-  );
-}
-
 function targetIsWindow(aTarget) {
   return aTarget.Window && aTarget instanceof aTarget.Window;
 }
@@ -123,17 +64,11 @@ function utilsForTarget(aTarget) {
 
 // Given a pixel scrolling delta, converts it to the platform's native units.
 function nativeScrollUnits(aTarget, aDimen) {
-  switch (getPlatform()) {
-    case "linux": {
-      // GTK deltas are treated as line height divided by 3 by gecko.
-      var targetWindow = windowForTarget(aTarget);
-      var targetElement = elementForTarget(aTarget);
-      var lineHeight =
-        targetWindow.getComputedStyle(targetElement)["font-size"];
-      return aDimen / (parseInt(lineHeight) * 3);
-    }
-  }
-  return aDimen;
+  // GTK deltas are treated as line height divided by 3 by gecko.
+  var targetWindow = windowForTarget(aTarget);
+  var targetElement = elementForTarget(aTarget);
+  var lineHeight = targetWindow.getComputedStyle(targetElement)["font-size"];
+  return aDimen / (parseInt(lineHeight) * 3);
 }
 
 function parseNativeModifiers(aModifiers, aWindow = window) {
@@ -426,84 +361,23 @@ async function synthesizeNativeWheel(
   }
   aDeltaX = nativeScrollUnits(aTarget, aDeltaX);
   aDeltaY = nativeScrollUnits(aTarget, aDeltaY);
-  var msg = aDeltaX
-    ? nativeHorizontalWheelEventMsg()
-    : nativeVerticalWheelEventMsg();
+
   var utils = utilsForTarget(aTarget);
   var element = elementForTarget(aTarget);
   utils.sendNativeMouseScrollEvent(
     pt.x,
     pt.y,
-    msg,
     aDeltaX,
     aDeltaY,
     0,
-    0,
-    // Specify MOUSESCROLL_SCROLL_LINES if the test wants to run through wheel
-    // input code path on Mac since it's normal mouse wheel inputs.
-    SpecialPowers.getBoolPref("apz.test.mac.synth_wheel_input", false)
-      ? SpecialPowers.DOMWindowUtils.MOUSESCROLL_SCROLL_LINES
-      : 0,
     element,
     aObserver
   );
-  return true;
-}
-
-// Synthesizes a native pan gesture event and returns immediately.
-// NOTE: This works only on Mac.
-// You can specify kCGScrollPhaseBegan = 1, kCGScrollPhaseChanged = 2 and
-// kCGScrollPhaseEnded = 4 for |aPhase|.
-async function synthesizeNativePanGestureEvent(
-  aTarget,
-  aX,
-  aY,
-  aDeltaX,
-  aDeltaY,
-  aPhase,
-  aObserver
-) {
-  if (getPlatform() != "mac") {
-    throw new Error(
-      `synthesizeNativePanGestureEvent doesn't work on ${getPlatform()}`
-    );
-  }
-
-  var pt = await coordinatesRelativeToScreen({
-    offsetX: aX,
-    offsetY: aY,
-    target: aTarget,
-  });
-  if (aDeltaX && aDeltaY) {
-    throw new Error(
-      "Simultaneous panning of horizontal and vertical is not supported."
-    );
-  }
-
-  aDeltaX = nativeScrollUnits(aTarget, aDeltaX);
-  aDeltaY = nativeScrollUnits(aTarget, aDeltaY);
-
-  var element = elementForTarget(aTarget);
-  var utils = utilsForTarget(aTarget);
-  utils.sendNativeMouseScrollEvent(
-    pt.x,
-    pt.y,
-    aPhase,
-    aDeltaX,
-    aDeltaY,
-    0 /* deltaZ */,
-    0 /* modifiers */,
-    0 /* scroll event unit pixel */,
-    element,
-    aObserver
-  );
-
   return true;
 }
 
 // Sends a native touchpad pan event and resolve the returned promise once the
 // request has been successfully made to the OS.
-// NOTE: This works only on Windows and Linux.
 // You can specify nsIDOMWindowUtils.PHASE_BEGIN, PHASE_UPDATE and PHASE_END
 // for |aPhase|.
 async function promiseNativeTouchpadPanEventAndWaitForObserver(
@@ -514,12 +388,6 @@ async function promiseNativeTouchpadPanEventAndWaitForObserver(
   aDeltaY,
   aPhase
 ) {
-  if (getPlatform() != "windows" && getPlatform() != "linux") {
-    throw new Error(
-      `promiseNativeTouchpadPanEventAndWaitForObserver doesn't work on ${getPlatform()}`
-    );
-  }
-
   let pt = await coordinatesRelativeToScreen({
     offsetX: aX,
     offsetY: aY,
@@ -567,29 +435,6 @@ async function synthesizeSimpleGestureEvent(
     aModifiers,
     aClickCount
   );
-}
-
-// Synthesizes a native pan gesture event and resolve the returned promise once the
-// request has been successfully made to the OS.
-function promiseNativePanGestureEventAndWaitForObserver(
-  aElement,
-  aX,
-  aY,
-  aDeltaX,
-  aDeltaY,
-  aPhase
-) {
-  return new Promise(resolve => {
-    synthesizeNativePanGestureEvent(
-      aElement,
-      aX,
-      aY,
-      aDeltaX,
-      aDeltaY,
-      aPhase,
-      resolve
-    );
-  });
 }
 
 // Synthesizes a native mousewheel event and resolve the returned promise once the
@@ -805,90 +650,16 @@ async function synthesizeNativeTouch(
   return true;
 }
 
-function sendBasicNativePointerInput(
-  utils,
-  aId,
-  aPointerType,
-  aState,
-  aX,
-  aY,
-  aObserver,
-  aElement,
-  { pressure = 1, twist = 0, tiltX = 0, tiltY = 0, button = 0 } = {}
-) {
-  switch (aPointerType) {
-    case "touch":
-      utils.sendNativeTouchPoint(
-        aId,
-        aState,
-        aX,
-        aY,
-        pressure,
-        90,
-        aObserver,
-        aElement
-      );
-      break;
-    case "pen":
-      utils.sendNativePenInput(
-        aId,
-        aState,
-        aX,
-        aY,
-        pressure,
-        twist,
-        tiltX,
-        tiltY,
-        button,
-        aObserver,
-        aElement
-      );
-      break;
-    default:
-      throw new Error(`Not supported: ${aPointerType}`);
-  }
-}
-
-async function promiseNativePointerInput(
-  aTarget,
-  aPointerType,
-  aState,
-  aX,
-  aY,
-  options
-) {
-  const pt = await coordinatesRelativeToScreen({
-    offsetX: aX,
-    offsetY: aY,
-    target: aTarget,
-  });
-  const utils = utilsForTarget(aTarget);
-  return new Promise(resolve => {
-    sendBasicNativePointerInput(
-      utils,
-      options?.pointerId ?? 0,
-      aPointerType,
-      aState,
-      pt.x,
-      pt.y,
-      resolve,
-      aTarget instanceof Element ? aTarget : null,
-      options
-    );
-  });
-}
-
 /**
- * Function to generate native pointer events as a sequence.
+ * Function to generate native touch events as a sequence.
  *
  * @param aTarget is the element or window whose bounding rect the coordinates are
  *   relative to.
- * @param aPointerType "touch" or "pen".
  * @param aPositions is a 2D array of position data. It is indexed as [row][column],
  *   where advancing the row counter moves forward in time, and each column
- *   represents a single pointer. Each row must have exactly
+ *   represents a single touch. Each row must have exactly
  *   the same number of columns, and the number of columns must match the length
- *   of the aPointerIds parameter.
+ *   of the aTouchIds parameter.
  *   For each row, each entry is either an object with x and y fields,
  *   or a null. A null value indicates that the pointer should be "lifted"
  *   (i.e. send a touchend for that touch input). A non-null value therefore
@@ -897,15 +668,13 @@ async function promiseNativePointerInput(
  *   pointerup/pointerdown inputs as necessary as the pointers go up and down.
  * @param aObserver is the observer that will get registered on the very last
  *   native pointer synthesis call this function makes.
- * @param aPointerIds is an array holding the pointer ID values.
+ * @param aTouchIds is an array holding the pointer ID values.
  */
-async function synthesizeNativePointerSequences(
+async function synthesizeNativeTouchSequences(
   aTarget,
-  aPointerType,
   aPositions,
   aObserver = null,
-  aPointerIds = [0],
-  options
+  aTouchIds = [0]
 ) {
   // We use lastNonNullValue to figure out which synthesizeNativeTouch call
   // will be the last one we make, so that we can register aObserver on it.
@@ -914,15 +683,15 @@ async function synthesizeNativePointerSequences(
     if (aPositions[i] == null) {
       throw new Error(`aPositions[${i}] was unexpectedly null`);
     }
-    if (aPositions[i].length != aPointerIds.length) {
+    if (aPositions[i].length != aTouchIds.length) {
       throw new Error(
         `aPositions[${i}] did not have the expected number of positions; ` +
-          `expected ${aPointerIds.length} pointers but found ${aPositions[i].length}`
+          `expected ${aTouchIds.length} pointers but found ${aPositions[i].length}`
       );
     }
-    for (let j = 0; j < aPointerIds.length; j++) {
+    for (let j = 0; j < aTouchIds.length; j++) {
       if (aPositions[i][j] != null) {
-        lastNonNullValue = i * aPointerIds.length + j;
+        lastNonNullValue = i * aTouchIds.length + j;
         // Do the conversion to screen space before actually synthesizing
         // the events, otherwise the screen space may change as a result of
         // the touch inputs and the conversion may not work as intended.
@@ -941,22 +710,22 @@ async function synthesizeNativePointerSequences(
   // Insert a row of nulls at the end of aPositions, to ensure that all
   // touches get removed. If the touches have already been removed this will
   // just add an extra no-op iteration in the aPositions loop below.
-  var allNullRow = new Array(aPointerIds.length);
+  var allNullRow = new Array(aTouchIds.length);
   allNullRow.fill(null);
   aPositions.push(allNullRow);
 
   // The last sendNativeTouchPoint call will be the TOUCH_REMOVE which happens
   // one iteration of aPosition after the last non-null value.
-  var lastSynthesizeCall = lastNonNullValue + aPointerIds.length;
+  var lastSynthesizeCall = lastNonNullValue + aTouchIds.length;
 
   // track which touches are down and which are up. start with all up
-  var currentPositions = new Array(aPointerIds.length);
+  var currentPositions = new Array(aTouchIds.length);
   currentPositions.fill(null);
 
   var utils = utilsForTarget(aTarget);
   // Iterate over the position data now, and generate the touches requested
   for (let i = 0; i < aPositions.length; i++) {
-    for (let j = 0; j < aPointerIds.length; j++) {
+    for (let j = 0; j < aTouchIds.length; j++) {
       if (aPositions[i][j] == null) {
         // null means lift the finger
         if (currentPositions[j] == null) {
@@ -964,83 +733,35 @@ async function synthesizeNativePointerSequences(
         } else {
           // synthesize the touch-up. If this is the last call we're going to
           // make, pass the observer as well
-          var thisIndex = i * aPointerIds.length + j;
+          var thisIndex = i * aTouchIds.length + j;
           var observer = lastSynthesizeCall == thisIndex ? aObserver : null;
-          sendBasicNativePointerInput(
-            utils,
-            aPointerIds[j],
-            aPointerType,
+          utils.sendNativeTouchPoint(
+            aTouchIds[j],
             SpecialPowers.DOMWindowUtils.TOUCH_REMOVE,
             currentPositions[j].x,
             currentPositions[j].y,
+            1,
+            90,
             observer,
-            aTarget instanceof Element ? aTarget : null,
-            options
+            aTarget instanceof Element ? aTarget : null
           );
           currentPositions[j] = null;
         }
       } else {
-        sendBasicNativePointerInput(
-          utils,
-          aPointerIds[j],
-          aPointerType,
+        utils.sendNativeTouchPoint(
+          aTouchIds[j],
           SpecialPowers.DOMWindowUtils.TOUCH_CONTACT,
           aPositions[i][j].x,
           aPositions[i][j].y,
+          1,
+          90,
           null,
-          aTarget instanceof Element ? aTarget : null,
-          options
+          aTarget instanceof Element ? aTarget : null
         );
         currentPositions[j] = aPositions[i][j];
       }
     }
   }
-  return true;
-}
-
-async function synthesizeNativeTouchSequences(
-  aTarget,
-  aPositions,
-  aObserver = null,
-  aTouchIds = [0]
-) {
-  await synthesizeNativePointerSequences(
-    aTarget,
-    "touch",
-    aPositions,
-    aObserver,
-    aTouchIds
-  );
-}
-
-async function synthesizeNativePointerDrag(
-  aTarget,
-  aPointerType,
-  aX,
-  aY,
-  aDeltaX,
-  aDeltaY,
-  aObserver = null,
-  aPointerId = 0,
-  options
-) {
-  var steps = Math.max(Math.abs(aDeltaX), Math.abs(aDeltaY));
-  var positions = [[{ x: aX, y: aY }]];
-  for (var i = 1; i < steps; i++) {
-    var dx = i * (aDeltaX / steps);
-    var dy = i * (aDeltaY / steps);
-    var pos = { x: aX + dx, y: aY + dy };
-    positions.push([pos]);
-  }
-  positions.push([{ x: aX + aDeltaX, y: aY + aDeltaY }]);
-  return synthesizeNativePointerSequences(
-    aTarget,
-    aPointerType,
-    positions,
-    aObserver,
-    [aPointerId],
-    options
-  );
 }
 
 // Note that when calling this function you'll want to make sure that the pref
@@ -1055,41 +776,19 @@ async function synthesizeNativeTouchDrag(
   aObserver = null,
   aTouchId = 0
 ) {
-  return synthesizeNativePointerDrag(
-    aTarget,
-    "touch",
-    aX,
-    aY,
-    aDeltaX,
-    aDeltaY,
-    aObserver,
-    aTouchId
-  );
-}
-
-function promiseNativePointerDrag(
-  aTarget,
-  aPointerType,
-  aX,
-  aY,
-  aDeltaX,
-  aDeltaY,
-  aPointerId = 0,
-  options
-) {
-  return new Promise(resolve => {
-    synthesizeNativePointerDrag(
-      aTarget,
-      aPointerType,
-      aX,
-      aY,
-      aDeltaX,
-      aDeltaY,
-      resolve,
-      aPointerId,
-      options
-    );
-  });
+  var steps = Math.max(Math.abs(aDeltaX), Math.abs(aDeltaY));
+  var positions = [[{ x: aX, y: aY }]];
+  for (var i = 1; i < steps; i++) {
+    var dx = i * (aDeltaX / steps);
+    var dy = i * (aDeltaY / steps);
+    var pos = { x: aX + dx, y: aY + dy };
+    positions.push([pos]);
+  }
+  positions.push([{ x: aX + aDeltaX, y: aY + aDeltaY }]);
+  await synthesizeNativeTouchSequences(aTarget, positions, aObserver, [
+    aTouchId,
+  ]);
+  return true;
 }
 
 // Promise-returning variant of synthesizeNativeTouchDrag
@@ -1115,18 +814,6 @@ function promiseNativeTouchDrag(
 }
 
 // Tapping is essentially a dragging with no move
-function promiseNativePointerTap(aTarget, aPointerType, aX, aY, options) {
-  return promiseNativePointerDrag(
-    aTarget,
-    aPointerType,
-    aX,
-    aY,
-    0,
-    0,
-    options?.pointerId ?? 0,
-    options
-  );
-}
 
 async function synthesizeNativeTap(aTarget, aX, aY, aObserver = null) {
   var pt = await coordinatesRelativeToScreen({
@@ -1136,23 +823,6 @@ async function synthesizeNativeTap(aTarget, aX, aY, aObserver = null) {
   });
   let utils = utilsForTarget(aTarget);
   utils.sendNativeTouchTap(pt.x, pt.y, false, aObserver);
-  return true;
-}
-
-// only currently implemented on macOS
-async function synthesizeNativeTouchpadDoubleTap(aTarget, aX, aY) {
-  ok(
-    getPlatform() == "mac",
-    "only implemented on mac. implement sendNativeTouchpadDoubleTap for this platform," +
-      " see bug 1696802 for how it was done on macOS"
-  );
-  let pt = await coordinatesRelativeToScreen({
-    offsetX: aX,
-    offsetY: aY,
-    target: aTarget,
-  });
-  let utils = utilsForTarget(aTarget);
-  utils.sendNativeTouchpadDoubleTap(pt.x, pt.y, 0);
   return true;
 }
 
@@ -1742,20 +1412,15 @@ async function pinchZoomOutWithTouchAtCenter() {
   await synthesizeNativeTouchAndWaitForTransformEnd(zoom_out, touchIds);
 }
 
-// useTouchpad is only currently implemented on macOS
-async function synthesizeDoubleTap(element, x, y, useTouchpad) {
-  if (useTouchpad) {
-    await synthesizeNativeTouchpadDoubleTap(element, x, y);
-  } else {
-    await synthesizeNativeTap(element, x, y);
-    await synthesizeNativeTap(element, x, y);
-  }
+async function synthesizeDoubleTap(element, x, y) {
+  await synthesizeNativeTap(element, x, y);
+  await synthesizeNativeTap(element, x, y);
 }
-// useTouchpad is only currently implemented on macOS
-async function doubleTapOn(element, x, y, useTouchpad) {
+
+async function doubleTapOn(element, x, y) {
   let transformEndPromise = promiseTransformEnd();
 
-  await synthesizeDoubleTap(element, x, y, useTouchpad);
+  await synthesizeDoubleTap(element, x, y);
 
   // Wait for the APZ:TransformEnd to fire
   await transformEndPromise;
@@ -1772,23 +1437,6 @@ const NativePanHandlerForLinux = {
   delta: -50,
 };
 
-const NativePanHandlerForWindows = {
-  beginPhase: SpecialPowers.DOMWindowUtils.PHASE_BEGIN,
-  updatePhase: SpecialPowers.DOMWindowUtils.PHASE_UPDATE,
-  endPhase: SpecialPowers.DOMWindowUtils.PHASE_END,
-  promiseNativePanEvent: promiseNativeTouchpadPanEventAndWaitForObserver,
-  delta: 50,
-};
-
-const NativePanHandlerForMac = {
-  // From https://developer.apple.com/documentation/coregraphics/cgscrollphase/kcgscrollphasebegan?language=occ , etc.
-  beginPhase: 1, // kCGScrollPhaseBegan
-  updatePhase: 2, // kCGScrollPhaseChanged
-  endPhase: 4, // kCGScrollPhaseEnded
-  promiseNativePanEvent: promiseNativePanGestureEventAndWaitForObserver,
-  delta: -50,
-};
-
 const NativePanHandlerForHeadless = {
   beginPhase: SpecialPowers.DOMWindowUtils.PHASE_BEGIN,
   updatePhase: SpecialPowers.DOMWindowUtils.PHASE_UPDATE,
@@ -1797,32 +1445,14 @@ const NativePanHandlerForHeadless = {
   delta: 50,
 };
 
-function getPanHandler() {
-  if (SpecialPowers.isHeadless) {
-    return NativePanHandlerForHeadless;
-  }
-
-  switch (getPlatform()) {
-    case "linux":
-      return NativePanHandlerForLinux;
-    case "windows":
-      return NativePanHandlerForWindows;
-    case "mac":
-      return NativePanHandlerForMac;
-    default:
-      throw new Error(
-        "There's no native pan handler on platform " + getPlatform()
-      );
-  }
-}
-
-// Lazily get `NativePanHandler` to avoid an exception where we don't support
-// native pan events (e.g. Android). Define it on `this`, not `window`, so that
-// browser-chrome tests get a getter bound to their own test-scope.
+// Define the headless selection on `this`, not `window`, so browser-chrome
+// tests get a getter bound to their own test-scope.
 if (!this.hasOwnProperty("NativePanHandler")) {
   Object.defineProperty(this, "NativePanHandler", {
     get() {
-      return getPanHandler();
+      return SpecialPowers.isHeadless
+        ? NativePanHandlerForHeadless
+        : NativePanHandlerForLinux;
     },
   });
 }
@@ -1958,11 +1588,8 @@ function getSmoothScrollPrefs(aInputType, aMsdPhysics) {
       "general.smoothScroll.msdPhysics.enabled"
     );
   }
-  if (aInputType == "wheel") {
-    // We want to test real wheel events rather than pan events.
-    result.push(["apz.test.mac.synth_wheel_input", true]);
-  } /* keyboard input */ else {
-    // The default verticalScrollDistance (which is 3) is too small for native
+  if (aInputType != "wheel") {
+    // The default verticalScrollDistance (which is 3) is too small for
     // keyboard scrolling, it sometimes produces same scroll offsets in the early
     // stages of the smooth animation.
     result.push(["toolkit.scrollbox.verticalScrollDistance", 5]);
@@ -2002,11 +1629,14 @@ function getSmoothScrollPrefs(aInputType, aMsdPhysics) {
 
 function buildRelativeScrollSmoothnessVariants(aInputType, aScrollMethods) {
   let subtests = [];
+  const inputPrefs =
+    aInputType === "apz-key" ? [["test.events.async.enabled", true]] : [];
   for (let scrollMethod of aScrollMethods) {
     subtests.push({
       file: `helper_relative_scroll_smoothness.html?input-type=${aInputType}&scroll-method=${scrollMethod}&strict=true`,
       prefs: [
         ["apz.test.logging_enabled", true],
+        ...inputPrefs,
         ...getSmoothScrollPrefs(aInputType, /* Bezier physics */ false),
       ],
     });
@@ -2018,6 +1648,7 @@ function buildRelativeScrollSmoothnessVariants(aInputType, aScrollMethods) {
       file: `helper_relative_scroll_smoothness.html?input-type=${aInputType}&scroll-method=${scrollMethod}&strict=false`,
       prefs: [
         ["apz.test.logging_enabled", true],
+        ...inputPrefs,
         ...getSmoothScrollPrefs(aInputType, /* MSD physics */ true),
       ],
     });

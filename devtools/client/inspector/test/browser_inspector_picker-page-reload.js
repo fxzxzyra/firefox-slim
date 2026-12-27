@@ -81,7 +81,7 @@ add_task(async () => {
   // as the broken, not correctly unregistered/disabled node-picker was keeping
   // its suppressedEventListener active and possibly disable all further key presses.
   // But there is no way to reproduce the exact same keypress event.
-  // BrowserTestUtils.synthesizeKey/EventUtils.synthesizeNativeKey both seem to send the event only to the content.
+  // BrowserTestUtils.synthesizeKey seems to send the event only to the content.
   // And EventUtils.synthesizeKey doesn't, but avoids reproducing the regression.
   const onToolboxDestroyed = toolbox.once("destroyed");
   info("Try to close the toolbox via a key shortcut");

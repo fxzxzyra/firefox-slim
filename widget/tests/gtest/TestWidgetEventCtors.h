@@ -131,8 +131,6 @@ inline void CompletelyCopy(const WidgetTouchEvent& aSource,
   aDest.mTouches.Clear();
   aDest.mTouches.AppendElements(aSource.mTouches);
   aDest.mInputSource = aSource.mInputSource;
-  aDest.mButton = aSource.mButton;
-  aDest.mButtons = aSource.mButtons;
   aDest.mCallbackId = aSource.mCallbackId;
 }
 

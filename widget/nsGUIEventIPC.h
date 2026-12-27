@@ -412,8 +412,6 @@ struct ParamTraits<mozilla::WidgetTouchEvent> {
     MOZ_DIAGNOSTIC_ASSERT(aParam.mClass == mozilla::eTouchEventClass);
     baseParamTraits::WriteForDerivedClass(aWriter, aParam);
     WriteParam(aWriter, aParam.mInputSource);
-    WriteParam(aWriter, aParam.mButton);
-    WriteParam(aWriter, aParam.mButtons);
     WriteParam(aWriter, aParam.mCallbackId);
     // Mark the event as stopped to notify callback.
     const_cast<mozilla::WidgetTouchEvent&>(aParam).mCallbackId.reset();
@@ -439,8 +437,6 @@ struct ParamTraits<mozilla::WidgetTouchEvent> {
     if (!baseParamTraits::ReadForDerivedClass(
             aReader, mozilla::eTouchEventClass, aResult) ||
         !ReadParam(aReader, &aResult->mInputSource) ||
-        !ReadParam(aReader, &aResult->mButton) ||
-        !ReadParam(aReader, &aResult->mButtons) ||
         !ReadParam(aReader, &aResult->mCallbackId) ||
         !ReadParam(aReader, &numTouches)) {
       return false;
@@ -643,9 +639,6 @@ struct ParamTraits<mozilla::WidgetCompositionEvent> {
     return true;
   }
 };
-
-DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::FontRange, mStartOffset, mFontName,
-                                  mFontSize);
 
 template <>
 struct ParamTraits<mozilla::RangeDirection>
@@ -930,8 +923,6 @@ struct ParamTraits<mozilla::MultiTouchInput> {
     WriteParam(aWriter, aParam.mHandledByAPZ);
     WriteParam(aWriter, aParam.mMayTriggerSwipe);
     WriteParam(aWriter, aParam.mScreenOffset);
-    WriteParam(aWriter, aParam.mButton);
-    WriteParam(aWriter, aParam.mButtons);
     WriteParam(aWriter, aParam.mInputSource);
   }
 
@@ -943,8 +934,6 @@ struct ParamTraits<mozilla::MultiTouchInput> {
            ReadParam(aReader, &aResult->mHandledByAPZ) &&
            ReadParam(aReader, &aResult->mMayTriggerSwipe) &&
            ReadParam(aReader, &aResult->mScreenOffset) &&
-           ReadParam(aReader, &aResult->mButton) &&
-           ReadParam(aReader, &aResult->mButtons) &&
            ReadParam(aReader, &aResult->mInputSource);
   }
 };

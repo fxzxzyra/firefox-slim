@@ -4,10 +4,6 @@
 
 "use strict";
 
-var { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 ChromeUtils.defineESModuleGetters(this, {
   DownloadUtils: "resource://gre/modules/DownloadUtils.sys.mjs",
   SiteDataManager: "resource:///modules/SiteDataManager.sys.mjs",
@@ -311,11 +307,7 @@ let gSiteDataSettings = {
   },
 
   onKeyPress(e) {
-    if (
-      e.keyCode == KeyEvent.DOM_VK_DELETE ||
-      (AppConstants.platform == "macosx" &&
-        e.keyCode == KeyEvent.DOM_VK_BACK_SPACE)
-    ) {
+    if (e.keyCode == KeyEvent.DOM_VK_DELETE) {
       if (!e.target.closest("#sitesList")) {
         // The user is typing or has not selected an item from the list to remove
         return;

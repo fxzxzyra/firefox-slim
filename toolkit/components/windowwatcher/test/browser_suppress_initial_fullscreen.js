@@ -42,13 +42,6 @@ add_setup(async function () {
 
 add_task(async function withoutTheFlag_restoresFullscreen() {
   // This is the control: with no flag the window is expected to go fullscreen.
-  // On macOS, use emulated fullscreen instead of the native one, because the
-  // native transition often never finishes in automation and the test would
-  // hang waiting for it. Either kind of fullscreen sets sizemode, which is all
-  // this case checks.
-  await SpecialPowers.pushPrefEnv({
-    set: [["full-screen-api.macos-native-full-screen", false]],
-  });
   let win = await openWindow(BASE_FEATURES);
   try {
     // Going fullscreen is a request to the window manager, which answers when

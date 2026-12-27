@@ -7,10 +7,6 @@
 // This is loaded into chrome windows with the subscript loader. Wrap in
 // a block to prevent accidentally leaking globals onto `window`.
 {
-  const { AppConstants } = ChromeUtils.importESModule(
-    "resource://gre/modules/AppConstants.sys.mjs"
-  );
-
   let imports = {};
   ChromeUtils.defineESModuleGetters(imports, {
     DeferredTask: "resource://gre/modules/DeferredTask.sys.mjs",
@@ -25,7 +21,6 @@
   class MozTabbox extends MozXULElement {
     constructor() {
       super();
-      this._handleMetaAltArrows = AppConstants.platform == "macosx";
       this.disconnectedCallback = this.disconnectedCallback.bind(this);
     }
 
@@ -661,8 +656,6 @@
 
       this.addEventListener("mousedown", this);
       this.addEventListener("keydown", this);
-
-      this.arrowKeysShouldWrap = AppConstants.platform == "macosx";
     }
 
     static get inheritedAttributes() {
@@ -747,7 +740,7 @@
             this.#getDirection() == "ltr"
               ? DIRECTION_BACKWARD
               : DIRECTION_FORWARD,
-            this.arrowKeysShouldWrap
+            false
           );
           event.preventDefault();
           break;
@@ -758,25 +751,19 @@
             this.#getDirection() == "ltr"
               ? DIRECTION_FORWARD
               : DIRECTION_BACKWARD,
-            this.arrowKeysShouldWrap
+            false
           );
           event.preventDefault();
           break;
         }
 
         case KeyEvent.DOM_VK_UP:
-          this.container.advanceSelectedItem(
-            DIRECTION_BACKWARD,
-            this.arrowKeysShouldWrap
-          );
+          this.container.advanceSelectedItem(DIRECTION_BACKWARD, false);
           event.preventDefault();
           break;
 
         case KeyEvent.DOM_VK_DOWN:
-          this.container.advanceSelectedItem(
-            DIRECTION_FORWARD,
-            this.arrowKeysShouldWrap
-          );
+          this.container.advanceSelectedItem(DIRECTION_FORWARD, false);
           event.preventDefault();
           break;
 

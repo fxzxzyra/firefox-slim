@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { CustomKeys } from "moz-src:///browser/components/customkeys/CustomKeys.sys.mjs";
 import { ShortcutUtils } from "resource://gre/modules/ShortcutUtils.sys.mjs";
 
@@ -103,9 +102,7 @@ export class CustomKeysParent extends JSWindowActorParent {
         // tab/window they will reopen. We handle those specially later.
         continue;
       }
-      // Items which aren't inside a menu (like the ones used to build the
-      // macOS application menu) are listed under the "tools" category for now,
-      // to match their location in other platforms.
+      // Items outside a menu are listed under the "tools" category.
       const category = menu ? menu.label : toolsCat;
       if (!keys[category]) {
         keys[category] = {};
@@ -118,14 +115,11 @@ export class CustomKeysParent extends JSWindowActorParent {
     let cat = keys[fileCat];
     add(cat, "key_duplicateTab", "customkeys-file-duplicate-tab");
     add(cat, "key_copyTabURL", "customkeys-file-copy-tab-url");
-    const isMac = AppConstants.platform === "macosx";
-    if (!isMac) {
-      add(
-        cat,
-        "focusURLBar2",
-        topWin.document.getElementById("menu_openLocation").label
-      );
-    }
+    add(
+      cat,
+      "focusURLBar2",
+      topWin.document.getElementById("menu_openLocation").label
+    );
     add(cat, "key_search", "customkeys-file-focus-search");
     add(cat, "key_search2", "customkeys-file-focus-search");
     const historyCat = topWin.document.getElementById("history-menu").label;
@@ -197,13 +191,8 @@ export class CustomKeysParent extends JSWindowActorParent {
     add(cat, "key_reload_skip_cache", "customkeys-nav-reload-skip-cache");
     add(cat, "key_reload_skip_cache2", "customkeys-nav-reload-skip-cache");
     add(cat, "key_stop", "customkeys-nav-stop");
-    if (AppConstants.platform !== "win") {
-      add(cat, "goBackKb2", "customkeys-nav-back");
-      add(cat, "goForwardKb2", "customkeys-nav-forward");
-    }
-    if (isMac) {
-      add(cat, "key_stop_mac", "customkeys-nav-stop");
-    }
+    add(cat, "goBackKb2", "customkeys-nav-back");
+    add(cat, "goForwardKb2", "customkeys-nav-forward");
     for (let i = 1; i <= 8; i++) {
       add(cat, `key_selectTab${i}`, `customkeys-nav-select-tab-${i}`);
     }
@@ -304,20 +293,14 @@ export class CustomKeysParent extends JSWindowActorParent {
       event.stopPropagation();
       const data = {};
       let modifiers = [];
-      const isMac = AppConstants.platform === "macosx";
       if (event.altKey) {
         modifiers.push("alt");
       }
       if (event.ctrlKey) {
-        modifiers.push(isMac ? "control" : "accel");
+        modifiers.push("accel");
       }
-      // We can't support the Windows key (metaKey) on Windows because
-      // GlobalKeyListener ignores the Windows key state if no shortcut keys
-      // match the event. See bug 1100862. Unfortunately, there are multiple
-      // keysets and the absence of a match in one keyset doesn't mean there
-      // won't be a match in another.
-      if (event.metaKey && AppConstants.platform !== "win") {
-        modifiers.push(isMac ? "accel" : "meta");
+      if (event.metaKey) {
+        modifiers.push("meta");
       }
       if (event.shiftKey) {
         modifiers.push("shift");
@@ -337,16 +320,10 @@ export class CustomKeysParent extends JSWindowActorParent {
       data.isValid = true;
       // data.key must be a character that GlobalKeyListener looks for when the
       // shortcut is pressed later. Those characters come from the keyboard
-      // layout with AltGraph excluded. AltGraph is the Option key on macOS and
-      // AltGr elsewhere. With it held, event.key is the character it produced
-      // instead, so the letter or digit from event.keyCode is used. Otherwise
-      // event.key is the character on the key, and a key which produces no
-      // character is stored as a keycode.
-      //
-      // On Windows, AltGraph is only set on a keyboard layout that has an
-      // AltGr key, and it replaces Control and Alt, since pressing those two
-      // together is how AltGr is emulated. So on Windows and Linux this path
-      // records a key only when another modifier is held along with AltGraph.
+      // layout with AltGraph excluded. With AltGr held, event.key is the
+      // character it produced instead, so the letter or digit from event.keyCode
+      // is used. Otherwise event.key is the character on the key, and a key
+      // which produces no character is stored as a keycode.
       // AltGraph alone leaves modifiers empty and the check below rejects it.
       const alphanumericKey = event.getModifierState("AltGraph")
         ? getAlphanumericKey(event.keyCode, event.shiftKey)
@@ -364,8 +341,7 @@ export class CustomKeysParent extends JSWindowActorParent {
           ShortcutUtils.getKeycodeAttribute(event.key);
         if (
           event.key == "Backspace" ||
-          (!isMac &&
-            event.key == "F10" &&
+          (event.key == "F10" &&
             (!modifiers.length || (modifiers.length == 1 && event.ctrlKey))) ||
           (event.key == "Enter" && !modifiers.length)
         ) {

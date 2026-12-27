@@ -40,13 +40,13 @@
       let scrollEventPromise = waitForScrollEvent(scroller);
 
       // Start a pan gesture downward.
-      await promiseNativePanGestureEventAndWaitForObserver(
+      await NativePanHandler.promiseNativePanEvent(
         scroller,
         100,
         100,
         0,
-        -10,
-        1 /* kCGScrollPhaseBegan */);
+        NativePanHandler.delta / 5,
+        NativePanHandler.beginPhase);
 
       await scrollEventPromise;
 
@@ -60,13 +60,13 @@
 
       scrollEventPromise = waitForScrollEvent(scroller);
       // Finish the pan gesture now.
-      await promiseNativePanGestureEventAndWaitForObserver(
+      await NativePanHandler.promiseNativePanEvent(
         scroller,
         100,
         100,
         0,
         0 /* 0 velocity to avoid further scrolling by this event */,
-        4 /* kCGScrollPhaseEnd */);
+        NativePanHandler.endPhase);
 
       await scrollEventPromise;
 
@@ -80,14 +80,9 @@
          "The pan-end should trigger snapping toward 0px");
     }
 
-    if (getPlatform() == "mac") {
-      waitUntilApzStable()
+    waitUntilApzStable()
       .then(test)
       .then(subtestDone, subtestFailed);
-    } else {
-      ok(true, "Skipping test because this test works only on mac");
-      subtestDone();
-    }
   </script>
 </body>
 </html>

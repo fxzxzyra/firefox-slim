@@ -22,7 +22,6 @@ var prefs = [
 
 var wheel_transaction_prefs = [
   ["mousewheel.transaction.timeout", 10000],
-  ["apz.test.mac.synth_wheel_input", true],
   ...getSmoothScrollPrefs("wheel"),
 ];
 
@@ -56,8 +55,7 @@ var subtests = [
   {"file": "helper_scroll_over_scrollbar.html", "prefs": scrollbar_prefs},
   {"file": "helper_scroll_tables_perspective.html", "prefs": prefs},
   {"file": "helper_transform_end_on_wheel_scroll.html",
-    prefs: [["general.smoothScroll", false],
-             ["apz.test.mac.synth_wheel_input", true]]},
+    prefs: [["general.smoothScroll", false]]},
   {"file": "helper_scroll_anchoring_on_wheel.html", prefs: smoothness_prefs},
   {"file": "helper_scroll_over_subframe.html?scroll=wheel", prefs: wheel_transaction_prefs},
   {"file": "helper_scroll_over_subframe.html?oop=true&scroll=wheel", prefs: wheel_transaction_prefs},

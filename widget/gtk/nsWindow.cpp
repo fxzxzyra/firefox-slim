@@ -7014,10 +7014,8 @@ void nsWindow::CreateAndPutGdkScrollEvent(mozilla::LayoutDeviceIntPoint aPoint,
 }
 
 nsresult nsWindow::SynthesizeNativeMouseScrollEvent(
-    mozilla::LayoutDeviceIntPoint aPoint, uint32_t aNativeMessage,
-    double aDeltaX, double aDeltaY, double aDeltaZ,
-    nsIWidget::NativeModifiers aModifierFlags, uint32_t aAdditionalFlags,
-    nsISynthesizedEventCallback* aCallback) {
+    mozilla::LayoutDeviceIntPoint aPoint, double aDeltaX, double aDeltaY,
+    double aDeltaZ, nsISynthesizedEventCallback* aCallback) {
   AutoSynthesizedEventCallbackNotifier notifier(aCallback);
 
   if (!mGdkWindow) {

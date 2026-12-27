@@ -11,10 +11,8 @@ add_task(async function test_shortcut_key_label_in_fullscreen_menu_item() {
     ],
   });
 
-  const isMac = AppConstants.platform == "macosx";
-  const shortCutKeyLabel = isMac ? "\u2303\u2318F" : "F11";
-  const enterMenuItemId = isMac ? "enterFullScreenItem" : "fullScreenItem";
-  const exitMenuItemId = isMac ? "exitFullScreenItem" : "fullScreenItem";
+  const shortCutKeyLabel = "F11";
+  const menuItemId = "fullScreenItem";
   const accelKeyLabelSelector = ".menu-accel";
 
   const tab = await BrowserTestUtils.openNewForegroundTab(
@@ -24,10 +22,10 @@ add_task(async function test_shortcut_key_label_in_fullscreen_menu_item() {
 
   await SimpleTest.promiseFocus(tab.linkedBrowser);
 
-  document.getElementById(enterMenuItemId).render();
+  document.getElementById(menuItemId).render();
   Assert.equal(
     document
-      .getElementById(enterMenuItemId)
+      .getElementById(menuItemId)
       .querySelector(accelKeyLabelSelector)
       ?.getAttribute("value"),
     shortCutKeyLabel,
@@ -41,10 +39,10 @@ add_task(async function test_shortcut_key_label_in_fullscreen_menu_item() {
   info(`Waiting for entering the fullscreen mode...`);
   await fullScreenEntered;
 
-  document.getElementById(exitMenuItemId).render();
+  document.getElementById(menuItemId).render();
   Assert.equal(
     document
-      .getElementById(exitMenuItemId)
+      .getElementById(menuItemId)
       .querySelector(accelKeyLabelSelector)
       ?.getAttribute("value"),
     shortCutKeyLabel,
@@ -58,10 +56,10 @@ add_task(async function test_shortcut_key_label_in_fullscreen_menu_item() {
   info(`Waiting for exiting from the fullscreen mode...`);
   await fullScreenExited;
 
-  document.getElementById(enterMenuItemId).render();
+  document.getElementById(menuItemId).render();
   Assert.equal(
     document
-      .getElementById(enterMenuItemId)
+      .getElementById(menuItemId)
       .querySelector(accelKeyLabelSelector)
       ?.getAttribute("value"),
     shortCutKeyLabel,

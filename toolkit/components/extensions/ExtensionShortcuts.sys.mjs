@@ -72,52 +72,18 @@ export class ExtensionShortcutKeyMap extends DefaultMap {
   }
 
   has(shortcutString) {
-    const platformShortcut = this.getPlatformShortcutString(shortcutString);
-    return super.has(platformShortcut) && super.get(platformShortcut).size > 0;
+    return super.has(shortcutString) && super.get(shortcutString).size > 0;
   }
 
   // Class internals.
 
   constructor() {
     super(() => new Set());
-
-    // Overridden in some unit test to make it easier to cover some
-    // platform specific behaviors (in particular the platform specific.
-    // normalization of the shortcuts using the Ctrl modifier on macOS).
-    this._os = lazy.ExtensionParent.PlatformInfo.os;
-  }
-
-  getPlatformShortcutString(shortcutString) {
-    if (this._os == "mac") {
-      // when running on macos, make sure to also track in the shortcutKeyMap
-      // (which is used to check for duplicated shortcuts) a shortcut string
-      // that replace the `Ctrl` modifiers with the `Command` modified:
-      // they are going to be the same accel in the key element generated,
-      // by tracking both of them shortcut string value would confuse the about:addons "Manager Shortcuts"
-      // view and make it unable to correctly catch conflicts on mac
-      // (See bug 1565854).
-      shortcutString = shortcutString
-        .split("+")
-        .map(p => (p === "Ctrl" ? "Command" : p))
-        .join("+");
-    }
-
-    return shortcutString;
-  }
-
-  get(shortcutString) {
-    const platformShortcut = this.getPlatformShortcutString(shortcutString);
-    return super.get(platformShortcut);
   }
 
   add(shortcutString, addonCommandValue) {
     const setValue = this.get(shortcutString);
     setValue.add(addonCommandValue);
-  }
-
-  delete(shortcutString) {
-    const platformShortcut = this.getPlatformShortcutString(shortcutString);
-    return super.delete(platformShortcut);
   }
 }
 
@@ -351,14 +317,10 @@ export class ExtensionShortcuts {
    */
   loadCommandsFromManifest(manifest) {
     let commands = new Map();
-    // For Windows, chrome.runtime expects 'win' while chrome.commands
-    // expects 'windows'.  We can special case this for now.
-    let { PlatformInfo } = lazy.ExtensionParent;
-    let os = PlatformInfo.os == "win" ? "windows" : PlatformInfo.os;
     for (let [name, command] of Object.entries(manifest.commands)) {
       let suggested_key = command.suggested_key || {};
       let shortcut = normalizeShortcut(
-        suggested_key[os] || suggested_key.default
+        suggested_key.linux || suggested_key.default
       );
       commands.set(name, {
         description: command.description,

@@ -14,7 +14,7 @@ function within(a, b, tolerance) {
 }
 
 async function test() {
-  let useTouchpad = (location.search == "?touchpad");
+
 
   let resolution = await getResolution();
   let initial_resolution = resolution;
@@ -25,7 +25,7 @@ async function test() {
   info("window.scrollY " + window.scrollY);
 
   // Check that double-tapping once zooms in
-  await doubleTapOn(document.getElementById("target"), 10, 10, useTouchpad);
+  await doubleTapOn(document.getElementById("target"), 10, 10);
   let prev_resolution = resolution;
   resolution = await getResolution();
   ok(resolution > prev_resolution, "The first double-tap has increased the resolution to " + resolution);
@@ -35,7 +35,7 @@ async function test() {
   let x = document.getElementById("target").getBoundingClientRect().width/2;
   let y = window.visualViewport.height - 20;
   // Check that near the bottom doesn't scroll but zooms out
-  await doubleTapOn(document.getElementById("target"), x, y, useTouchpad);
+  await doubleTapOn(document.getElementById("target"), x, y);
   prev_resolution = resolution;
   resolution = await getResolution();
   ok(resolution < prev_resolution, "The second double-tap has decreased the resolution to " + resolution);

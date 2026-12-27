@@ -9320,11 +9320,7 @@ export class Tabbrowser {
       return;
     }
 
-    switch (
-      lazy.ShortcutUtils.getSystemActionForEvent(aEvent, {
-        rtl: this.documentGlobal.RTL_UI,
-      })
-    ) {
+    switch (lazy.ShortcutUtils.getSystemActionForEvent(aEvent)) {
       case lazy.ShortcutUtils.TOGGLE_CARET_BROWSING:
         if (
           aEvent.defaultPrevented ||
@@ -9333,23 +9329,6 @@ export class Tabbrowser {
           break;
         }
         this.#toggleCaretBrowsing();
-        break;
-
-      case lazy.ShortcutUtils.NEXT_TAB:
-        if (AppConstants.platform == "macosx") {
-          this.tabContainer.advanceSelectedTab(DIRECTION_FORWARD, true, aEvent);
-          aEvent.preventDefault();
-        }
-        break;
-      case lazy.ShortcutUtils.PREVIOUS_TAB:
-        if (AppConstants.platform == "macosx") {
-          this.tabContainer.advanceSelectedTab(
-            DIRECTION_BACKWARD,
-            true,
-            aEvent
-          );
-          aEvent.preventDefault();
-        }
         break;
     }
   }

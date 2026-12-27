@@ -32,12 +32,6 @@ export class FinderChild extends JSWindowActorChild {
         this.finder.entireWord = data.entireWord;
         break;
 
-      case "Finder:SetSearchStringToSelection": {
-        return new Promise(resolve => {
-          resolve(this.finder.setSearchStringToSelection());
-        });
-      }
-
       case "Finder:GetInitialSelection": {
         return new Promise(resolve => {
           resolve(this.finder.getActiveSelectionText());

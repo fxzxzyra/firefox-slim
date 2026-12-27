@@ -3,7 +3,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="/tests/SimpleTest/EventUtils.js"></script>
-<script src="/tests/SimpleTest/NativeKeyCodes.js"></script>
 <script src="/tests/SimpleTest/paint_listener.js"></script>
 <script src="apz_test_utils.js"></script>
 <script src="apz_test_native_event_utils.js"></script>
@@ -33,7 +32,7 @@ body {
 async function setup() {
   // Setup a scroll container having 50 child elements, and scroll to
   // the bottom.
-  for (let i = 0 ; i < 50; i++) {
+  for (let i = 0; i < 50; i++) {
     const el = document.createElement("div");
     el.style.height = "20px";
 
@@ -61,12 +60,14 @@ async function test() {
   // Collect sampled offsets on the compositor.
   const records = collectSampledScrollOffsets(stream);
 
-  ok(records.some(record => SpecialPowers.wrap(record).scrollOffsetY == expectedScrollOffset),
-    `There should be ${expectedScrollOffset} in [${records.map(record => SpecialPowers.wrap(record).scrollOffsetY)}]`);
+  ok(
+    records.some(
+      record => SpecialPowers.wrap(record).scrollOffsetY == expectedScrollOffset
+    ),
+    `There should be ${expectedScrollOffset} in [${records.map(record => SpecialPowers.wrap(record).scrollOffsetY)}]`
+  );
 }
 
-waitUntilApzStable()
-.then(test)
-.then(subtestDone, subtestFailed);
+waitUntilApzStable().then(test).then(subtestDone, subtestFailed);
 </script>
 </html>

@@ -14,7 +14,6 @@ ChromeUtils.defineLazyGetter(lazy, "screenshotsLocalization", () => {
 });
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   ScreenshotsUtils:
     "moz-src:///browser/components/screenshots/ScreenshotsUtils.sys.mjs",
   ShortcutUtils: "resource://gre/modules/ShortcutUtils.sys.mjs",
@@ -111,14 +110,14 @@ class ScreenshotsPreview extends MozLitElement {
   handleKeydown(event) {
     switch (event.key) {
       case this.copyKey.toLowerCase():
-        if (this.getAccelKey(event)) {
+        if (event.ctrlKey) {
           event.preventDefault();
           event.stopPropagation();
           this.saveToClipboard();
         }
         break;
       case this.downloadKey.toLowerCase():
-        if (this.getAccelKey(event)) {
+        if (event.ctrlKey) {
           event.preventDefault();
           event.stopPropagation();
           this.saveToFile();
@@ -146,13 +145,6 @@ class ScreenshotsPreview extends MozLitElement {
       }
       this.previewImg.addEventListener("load", onImageLoaded, { once: true });
     });
-  }
-
-  getAccelKey(event) {
-    if (lazy.AppConstants.platform === "macosx") {
-      return event.metaKey;
-    }
-    return event.ctrlKey;
   }
 
   /**

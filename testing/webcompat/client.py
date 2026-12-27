@@ -218,25 +218,11 @@ class Client:
                 const resolution = windowUtils.getResolution();
                 const toScreenCoords = x => x * devicePixelRatio * resolution;
 
-                // based on nativeVerticalWheelEventMsg()
-                let msg = 4; // linux default
-                switch (Services.appinfo.OS) {
-                  case "WINNT":
-                    msg = 0x0115; // WM_VSCROLL
-                    break;
-                  case "Darwin":
-                    msg = 1; // use a gesture; don't synthesize a wheel scroll
-                    break;
-                }
-
                 windowUtils.sendNativeMouseScrollEvent(
                     toScreenCoords(coords[0]),
                     toScreenCoords(coords[1]),
-                    msg,
                     0,
                     units,
-                    0,
-                    0,
                     0,
                     document.documentElement,
                     () => { done(); },

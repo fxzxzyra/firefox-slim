@@ -11,7 +11,6 @@
 #include "mozilla/BasicEvents.h"
 #include "mozilla/CheckedInt.h"
 #include "mozilla/EventForwards.h"  // for KeyNameIndex, temporarily
-#include "mozilla/FontRange.h"
 #include "mozilla/Maybe.h"
 #include "mozilla/NativeKeyBindingsType.h"
 #include "mozilla/OwningNonNull.h"
@@ -1039,8 +1038,7 @@ class WidgetQueryContentEvent final : public WidgetGUIEvent {
   friend class dom::PBrowserChild;
   ALLOW_DEPRECATED_READPARAM
 
-  WidgetQueryContentEvent()
-      : mWithFontRanges(false), mNeedsToFlushLayout(true) {
+  WidgetQueryContentEvent() : mNeedsToFlushLayout(true) {
     MOZ_CRASH("WidgetQueryContentEvent is created without proper arguments");
   }
 
@@ -1133,11 +1131,6 @@ class WidgetQueryContentEvent final : public WidgetGUIEvent {
     Init(aOptions);
   }
 
-  void RequestFontRanges() {
-    MOZ_ASSERT(mMessage == eQueryTextContent);
-    mWithFontRanges = true;
-  }
-
   bool Succeeded() const {
     if (mReply.isNothing()) {
       return false;
@@ -1184,7 +1177,6 @@ class WidgetQueryContentEvent final : public WidgetGUIEvent {
     return Failed() || mReply->mTentativeCaretOffset.isNothing();
   }
 
-  bool mWithFontRanges = false;
   bool mNeedsToFlushLayout = true;
 
   struct Input final {
@@ -1260,8 +1252,6 @@ class WidgetQueryContentEvent final : public WidgetGUIEvent {
     mozilla::WritingMode mWritingMode;
     // Used by eQuerySelectionAsTransferable
     nsCOMPtr<nsITransferable> mTransferable;
-    // Used by eQueryTextContent with font ranges requested
-    CopyableAutoTArray<mozilla::FontRange, 1> mFontRanges;
     // Used by eQueryTextRectArray
     CopyableTArray<mozilla::LayoutDeviceIntRect> mRectArray;
     // true if selection is reversed (end < start)
@@ -1381,12 +1371,9 @@ class WidgetQueryContentEvent final : public WidgetGUIEvent {
               << ", mIsEditableContent="
               << (aReply.mIsEditableContent ? "true" : "false")
               << ", mFocusedWidget=0x" << aReply.mFocusedWidget;
-      if (aReply.mEventMessage == eQueryTextContent) {
-        aStream << ", mFontRanges={ Length()=" << aReply.mFontRanges.Length()
-                << " }";
-      } else if (aReply.mEventMessage == eQueryTextRect ||
-                 aReply.mEventMessage == eQueryCaretRect ||
-                 aReply.mEventMessage == eQueryCharacterAtPoint) {
+      if (aReply.mEventMessage == eQueryTextRect ||
+          aReply.mEventMessage == eQueryCaretRect ||
+          aReply.mEventMessage == eQueryCharacterAtPoint) {
         aStream << ", mRect=" << ToString(aReply.mRect).c_str();
       } else if (aReply.mEventMessage == eQueryTextRectArray) {
         aStream << ", mRectArray={ Length()=" << aReply.mRectArray.Length()

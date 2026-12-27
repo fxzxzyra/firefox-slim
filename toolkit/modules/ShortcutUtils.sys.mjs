@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 const lazy = {};
 
 ChromeUtils.defineLazyGetter(lazy, "PlatformKeys", function () {
@@ -44,13 +42,9 @@ export var ShortcutUtils = {
    *   A prettified and properly separated modifier keys string. If the data
    *   on `aElemKey` is missing or incomplete, the return value is `""`.
    * @example
-   *   // example1 (macOS): <key modifiers="ctrl" key="T"/>
-   *   prettifyShortcut(example1) => "⌃T"
-   *   // example1 (other): <key modifiers="ctrl" key="T"/>
+   *   // example1: <key modifiers="ctrl" key="T"/>
    *   prettifyShortcut(example1) => "Ctrl+T"
-   *   // example2 (macOS): <key modifiers="ctrl,shift" key="i"/>
-   *   prettifyShortcut(example2) => "⌃⇧I"
-   *   // example2 (other): <key modifiers="ctrl,shift" key="i"/>
+   *   // example2: <key modifiers="ctrl,shift" key="i"/>
    *   prettifyShortcut(example2) => "Shift+Ctrl+I"
    *   // example3: <key/>
    *   prettifyShortcut(example3) => ""
@@ -72,10 +66,6 @@ export var ShortcutUtils = {
     return elemString + key;
   },
 
-  metaKeyIsCommandKey() {
-    return AppConstants.platform == "macosx";
-  },
-
   /**
    * @param {string|null} elemMod
    *   Value of the `"modifiers"` attribute for a XUL <key> element.
@@ -83,8 +73,8 @@ export var ShortcutUtils = {
    * @returns {string}
    *   Pretty string representation of the set of modifiers that must be used
    *   with another key in order to invoke a keyboard shortcut.
-   * @example getModifierString("shift,meta") => "⇧⌘"
-   * @example getModifierString("ctrl,alt") => "⌃⌥" (macOS)
+   * @example getModifierString("shift,meta") => "Win+Shift+"
+   * @example getModifierString("ctrl,alt") => "Alt+Ctrl+"
    * @see KeyEventHandler
    */
   getModifierString(elemMod) {
@@ -93,28 +83,17 @@ export var ShortcutUtils = {
     }
 
     let elemString = "";
-    let haveCloverLeaf = false;
     if (elemMod.match("accel")) {
-      if (Services.appinfo.OS == "Darwin") {
-        haveCloverLeaf = true;
-      } else {
-        elemString +=
-          lazy.PlatformKeys.GetStringFromName("VK_CONTROL") +
-          lazy.PlatformKeys.GetStringFromName("MODIFIER_SEPARATOR");
-      }
+      elemString +=
+        lazy.PlatformKeys.GetStringFromName("VK_CONTROL") +
+        lazy.PlatformKeys.GetStringFromName("MODIFIER_SEPARATOR");
     }
     if (elemMod.match("access")) {
-      if (Services.appinfo.OS == "Darwin") {
-        elemString +=
-          lazy.PlatformKeys.GetStringFromName("VK_CONTROL") +
-          lazy.PlatformKeys.GetStringFromName("MODIFIER_SEPARATOR");
-      } else {
-        elemString +=
-          lazy.PlatformKeys.GetStringFromName("VK_ALT") +
-          lazy.PlatformKeys.GetStringFromName("MODIFIER_SEPARATOR");
-      }
+      elemString +=
+        lazy.PlatformKeys.GetStringFromName("VK_ALT") +
+        lazy.PlatformKeys.GetStringFromName("MODIFIER_SEPARATOR");
     }
-    if (elemMod.match("meta") && !this.metaKeyIsCommandKey()) {
+    if (elemMod.match("meta")) {
       elemString +=
         lazy.PlatformKeys.GetStringFromName("VK_COMMAND_OR_WIN") +
         lazy.PlatformKeys.GetStringFromName("MODIFIER_SEPARATOR");
@@ -138,23 +117,7 @@ export var ShortcutUtils = {
           lazy.PlatformKeys.GetStringFromName("MODIFIER_SEPARATOR")
       );
     }
-    // macOS menus list modifiers as Control, Option, Shift, Command.
-    if (Services.appinfo.OS == "Darwin") {
-      modifierStrings.reverse();
-    }
     elemString += modifierStrings.join("");
-    if (elemMod.match("meta") && this.metaKeyIsCommandKey()) {
-      elemString +=
-        lazy.PlatformKeys.GetStringFromName("VK_COMMAND_OR_WIN") +
-        lazy.PlatformKeys.GetStringFromName("MODIFIER_SEPARATOR");
-    }
-
-    if (haveCloverLeaf) {
-      elemString +=
-        lazy.PlatformKeys.GetStringFromName("VK_COMMAND_OR_WIN") +
-        lazy.PlatformKeys.GetStringFromName("MODIFIER_SEPARATOR");
-    }
-
     return elemString;
   },
 
@@ -172,15 +135,6 @@ export var ShortcutUtils = {
     let key = "";
     if (keyCode) {
       keyCode = keyCode.toUpperCase();
-      if (AppConstants.platform == "macosx") {
-        // Return fancy Unicode symbols for some keys.
-        switch (keyCode) {
-          case "VK_LEFT":
-            return "\u2190"; // U+2190 LEFTWARDS ARROW
-          case "VK_RIGHT":
-            return "\u2192"; // U+2192 RIGHTWARDS ARROW
-        }
-      }
       try {
         let bundle = keyCode == "VK_RETURN" ? lazy.PlatformKeys : lazy.Keys;
         // Some keys might not exist in the locale file, which will throw.
@@ -377,26 +331,15 @@ export var ShortcutUtils = {
    * @param {KeyboardEvent} event The event to check for a related system action.
    * @returns {string} A string identifying the action, or null if no action is found.
    */
-  getSystemActionForEvent(event, { rtl } = {}) {
-    // On Windows, Win key state is not strictly checked so that we can ignore
-    // Win key state to check the other modifier state.
-    const meaningfulMetaKey = event.metaKey && AppConstants.platform != "win";
+  getSystemActionForEvent(event) {
     const ctrlOnly =
-      event.ctrlKey && !event.shiftKey && !event.altKey && !meaningfulMetaKey;
+      event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey;
     const ctrlShift =
-      event.ctrlKey && event.shiftKey && !event.altKey && !meaningfulMetaKey;
-
-    // If Meta is accel on this platform, allow meta+alt combination:
-    const metaAltAccel =
-      event.metaKey &&
-      this.metaKeyIsCommandKey() &&
-      event.altKey &&
-      !event.shiftKey &&
-      !event.ctrlKey;
+      event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey;
 
     switch (event.keyCode) {
       case event.DOM_VK_TAB:
-        if (event.ctrlKey && !event.altKey && !meaningfulMetaKey) {
+        if (event.ctrlKey && !event.altKey && !event.metaKey) {
           return ShortcutUtils.CYCLE_TABS;
         }
         break;
@@ -422,41 +365,10 @@ export var ShortcutUtils = {
           return ShortcutUtils.MOVE_TAB_FORWARD;
         }
         break;
-      case event.DOM_VK_UP: // fall through
-      case event.DOM_VK_LEFT:
-        if (metaAltAccel) {
-          return ShortcutUtils.PREVIOUS_TAB;
-        }
-        break;
-      case event.DOM_VK_DOWN: // fall through
-      case event.DOM_VK_RIGHT:
-        if (metaAltAccel) {
-          return ShortcutUtils.NEXT_TAB;
-        }
-        break;
     }
 
-    if (AppConstants.platform == "macosx") {
-      if (!event.altKey && event.metaKey) {
-        switch (event.charCode) {
-          case "}".charCodeAt(0):
-            if (rtl) {
-              return ShortcutUtils.PREVIOUS_TAB;
-            }
-            return ShortcutUtils.NEXT_TAB;
-          case "{".charCodeAt(0):
-            if (rtl) {
-              return ShortcutUtils.NEXT_TAB;
-            }
-            return ShortcutUtils.PREVIOUS_TAB;
-        }
-      }
-    }
-    // Not on Mac from now on.
-    if (AppConstants.platform != "macosx") {
-      if (ctrlOnly && event.keyCode == KeyEvent.DOM_VK_F4) {
-        return ShortcutUtils.CLOSE_TAB;
-      }
+    if (ctrlOnly && event.keyCode == KeyEvent.DOM_VK_F4) {
+      return ShortcutUtils.CLOSE_TAB;
     }
 
     return null;

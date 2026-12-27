@@ -42,7 +42,7 @@ async function targetElementPosition() {
   });
 }
 
-const useTouchpad = (location.search == "?touchpad");
+
 
 async function test(aTestFile) {
   let iframeURL = SimpleTest.getTestFileURL(aTestFile);
@@ -58,7 +58,7 @@ async function test(aTestFile) {
 
   let pos = await targetElementPosition();
   const iframe = document.querySelector("iframe");
-  await doubleTapOn(iframe, pos.x + 10, pos.y + 10, useTouchpad);
+  await doubleTapOn(iframe, pos.x + 10, pos.y + 10);
 
   let prev_resolution = resolution;
   resolution = await getResolution();
@@ -66,7 +66,7 @@ async function test(aTestFile) {
 
   let zoomedInState = cloneVisualViewport();
 
-  await doubleTapOn(iframe, pos.x + 10, pos.y + 10, useTouchpad);
+  await doubleTapOn(iframe, pos.x + 10, pos.y + 10);
   prev_resolution = resolution;
   resolution = await getResolution();
   ok(resolution < prev_resolution, "The second double-tap has decreased the resolution to " + resolution);
@@ -85,7 +85,7 @@ async function test(aTestFile) {
   await setupIframe(iframeURL);
 
   pos = await targetElementPosition();
-  await doubleTapOn(iframe, pos.x + 10, pos.y + 10, useTouchpad);
+  await doubleTapOn(iframe, pos.x + 10, pos.y + 10);
 
   prev_resolution = resolution;
   resolution = await getResolution();
@@ -93,7 +93,7 @@ async function test(aTestFile) {
 
   compareVisualViewport(zoomedInState, cloneVisualViewport(), "zoomed-in state");
 
-  await doubleTapOn(iframe, pos.x + 10, pos.y + 10, useTouchpad);
+  await doubleTapOn(iframe, pos.x + 10, pos.y + 10);
   compareVisualViewport(zoomedOutState, cloneVisualViewport(), "zoomed-out state");
 }
 

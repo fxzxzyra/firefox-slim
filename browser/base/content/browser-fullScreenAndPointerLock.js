@@ -130,21 +130,12 @@ var PointerlockFsWarning = {
 
     let buttonElement = this._element.querySelector("#fullscreen-exit-button");
     if (buttonElement) {
-      if (AppConstants.platform == "macosx") {
-        document.l10n.setAttributes(
-          buttonElement,
-          keyboardLockEnabled
-            ? "fullscreen-keyboardlock-exit-mac-button"
-            : "fullscreen-exit-mac-button"
-        );
-      } else {
-        document.l10n.setAttributes(
-          buttonElement,
-          keyboardLockEnabled
-            ? "fullscreen-keyboardlock-exit-button"
-            : "fullscreen-exit-button"
-        );
-      }
+      document.l10n.setAttributes(
+        buttonElement,
+        keyboardLockEnabled
+          ? "fullscreen-keyboardlock-exit-button"
+          : "fullscreen-exit-button"
+      );
     }
 
     this._element.dataset.identity =
@@ -389,7 +380,6 @@ var FullScreen = {
     // the content.
     addEventListener("willenterfullscreen", this, true);
     addEventListener("willexitfullscreen", this, true);
-    addEventListener("MacFullscreenMenubarRevealUpdate", this, true);
 
     if (window.fullScreen) {
       this.toggle();
@@ -422,13 +412,6 @@ var FullScreen = {
     let fullscreenCommand = document.getElementById("View:FullScreen");
     fullscreenCommand.toggleAttribute("checked", enterFS);
 
-    if (AppConstants.platform == "macosx") {
-      // Make sure the menu items are adjusted.
-      document.getElementById("enterFullScreenItem").hidden = enterFS;
-      document.getElementById("exitFullScreenItem").hidden = !enterFS;
-      this.shiftMacToolbarDown(0);
-    }
-
     let fstoggler = this.fullScreenToggler;
     fstoggler.addEventListener("mouseover", this._expandCallback);
     fstoggler.addEventListener("dragenter", this._expandCallback);
@@ -437,15 +420,6 @@ var FullScreen = {
     });
 
     document.documentElement.toggleAttribute("inFullscreen", enterFS);
-    document.documentElement.toggleAttribute(
-      "macOSNativeFullscreen",
-      enterFS &&
-        AppConstants.platform == "macosx" &&
-        (Services.prefs.getBoolPref(
-          "full-screen-api.macos-native-full-screen"
-        ) ||
-          !document.fullscreenElement)
-    );
 
     if (!document.fullscreenElement) {
       ToolbarIconColor.inferFromText("fullscreen", enterFS);
@@ -479,63 +453,6 @@ var FullScreen = {
     }
   },
 
-  _currentToolbarShift: 0,
-  _menubarShift: 0,
-
-  /**
-   * Shifts the browser toolbar down when it is moused over on macOS in
-   * fullscreen.
-   *
-   * @param {number} shiftSize
-   *   A distance, in pixels, by which to shift the browser toolbar down.
-   */
-  shiftMacToolbarDown(shiftSize) {
-    if (typeof shiftSize !== "number") {
-      console.error("Tried to shift the toolbar by a non-numeric distance.");
-      return;
-    }
-
-    let wasRevealed = this._menubarShift > 0;
-    this._menubarShift = shiftSize;
-
-    // Only the frame that starts the slide reveals the toolbox, in case the
-    // mouse tracking missed the fullScreenToggler: taking every frame as a
-    // reveal would pull it back right after the pointer returning to the
-    // content sent it away, which reads as the content jumping (bug 2064638).
-    if (shiftSize > 0 && !wasRevealed && !this.fullScreenToggler.hidden) {
-      this.showNavToolbox();
-    }
-
-    this.updateMacToolbarShift();
-  },
-
-  /**
-   * Apply the menubar's shift, unless the toolbar is collapsed: it is parked
-   * offscreen by exactly its own height, so shifting it down would leave that
-   * much of it hanging over the content. Collapsing and revealing both come
-   * through here, since either can happen with the menubar already down.
-   */
-  updateMacToolbarShift() {
-    let shiftSize = this._isChromeCollapsed ? 0 : this._menubarShift;
-    // _menubarShift originates from Cocoa widget code as a very precise
-    // double. We don't need that kind of precision in our CSS.
-    shiftSize = shiftSize.toFixed(2);
-    let translate = shiftSize > 0 ? `0 ${shiftSize}px` : "";
-    gNavToolbox.classList.toggle("fullscreen-floating-toolbox", shiftSize > 0);
-    gNavToolbox.style.setProperty(
-      "--fullscreen-menubar-shift",
-      shiftSize > 0 ? `${shiftSize}px` : ""
-    );
-    let elementsToTranslate = [
-      gNavToolbox,
-      document.getElementById("vertical-tabs"),
-    ];
-    for (let element of elementsToTranslate) {
-      element.style.translate = translate;
-    }
-    this._currentToolbarShift = shiftSize;
-  },
-
   handleEvent(event) {
     switch (event.type) {
       case "willenterfullscreen":
@@ -546,9 +463,6 @@ var FullScreen = {
         break;
       case "fullscreen":
         this.toggle();
-        break;
-      case "MacFullscreenMenubarRevealUpdate":
-        this.shiftMacToolbarDown(event.detail);
         break;
       case "mouseout":
         this._onWindowMouseOut(event);
@@ -985,10 +899,9 @@ var FullScreen = {
   },
 
   // The pointer can leave the window from the toolbox without crossing the
-  // content area, e.g. onto a monitor above it. On macOS that is also how it
-  // reaches the revealed menubar, which should keep the toolbox up.
+  // content area, e.g. onto a monitor above it.
   _onWindowMouseOut(aEvent) {
-    if (!aEvent.relatedTarget && !this._menubarShift) {
+    if (!aEvent.relatedTarget) {
       this.hideNavToolbox(true);
     }
   },
@@ -1139,9 +1052,6 @@ var FullScreen = {
     }
 
     this._isChromeCollapsed = false;
-    if (this._menubarShift) {
-      this.updateMacToolbarShift();
-    }
     document.documentElement.removeAttribute("fullscreenNavToolboxHidden");
     Services.obs.notifyObservers(
       gNavToolbox,
@@ -1221,9 +1131,6 @@ var FullScreen = {
       window.windowUtils.getBoundsWithoutFlushing(gNavToolbox).height
     );
     this._isChromeCollapsed = true;
-    if (this._menubarShift) {
-      this.updateMacToolbarShift();
-    }
     document.documentElement.toggleAttribute(
       "fullscreenNavToolboxHidden",
       true

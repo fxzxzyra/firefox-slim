@@ -77,7 +77,6 @@ enum class SwipeInputSource : uint8_t;
 enum class ColorScheme : uint8_t;
 enum class NativeKeyBindingsType : uint8_t;
 enum class WindowButtonType : uint8_t;
-struct FontRange;
 struct SwipeEventQueue;
 
 enum class HapticFeedbackType : uint8_t {
@@ -290,12 +289,6 @@ enum nsCursor {  ///(normal cursor,       usually rendered as an arrow)
  * notified.
  */
 #define NS_WIDGET_RESUME_PROCESS_OBSERVER_TOPIC "resume_process_notification"
-
-/**
- * When an app(-shell) is activated by the OS, this topic is notified.
- * Currently, this only happens on Mac OSX.
- */
-#define NS_WIDGET_MAC_APP_ACTIVATE_OBSERVER_TOPIC "mac_app_activate"
 
 namespace mozilla::widget {
 
@@ -690,11 +683,6 @@ class nsIWidget : public nsSupportsWeakReference {
   virtual void SetModal(bool aModal) {}
 
   /**
-   * Are we app modal. Currently only implemented on Cocoa.
-   */
-  virtual bool IsRunningAppModal() { return false; }
-
-  /**
    * The maximum number of simultaneous touch contacts supported by the device.
    * In the case of devices with multiple digitizers (e.g. multiple touch
    * screens), the value will be the maximum of the set of maximum supported
@@ -821,9 +809,6 @@ class nsIWidget : public nsSupportsWeakReference {
    * Suppress animations that are applied to a window by OS.
    */
   virtual void SuppressAnimation(bool aSuppress) {}
-
-  /** Sets windows-specific mica backdrop on this widget. */
-  virtual void SetMicaBackdrop(bool) {}
 
   /**
    * Return size mode (minimized, maximized, normalized).
@@ -1080,37 +1065,6 @@ class nsIWidget : public nsSupportsWeakReference {
     mozilla::LayoutDeviceIntCoord mMargin = 0;
   };
   virtual void SetInputRegion(const InputRegion&) {}
-
-  /*
-   * On macOS, this method determines whether we tell cocoa that the window
-   * supports native full screen. If we do so, and another window is in
-   * native full screen, this window will also appear in native full screen.
-   *
-   * We generally only want to do this for primary application windows.
-   *
-   * Ignored on child widgets and on non-Mac platforms.
-   */
-  virtual void SetSupportsNativeFullscreen(bool aSupportsNativeFullscreen) {}
-
-  enum WindowAnimationType {
-    eGenericWindowAnimation,
-    eDocumentWindowAnimation
-  };
-
-  /**
-   * Sets the kind of top-level window animation this widget should have. On
-   * macOS, this causes a particular kind of animation to be shown when the
-   * window is first made visible.
-   *
-   * Ignored on child widgets and on non-Mac platforms.
-   */
-  virtual void SetWindowAnimationType(WindowAnimationType aType) {}
-
-  /**
-   * Specifies whether the titlebar separator should be hidden.
-   * Only implemented on macOS.
-   */
-  virtual void SetHideTitlebarSeparator(bool) {}
 
   // Returns whether the macOS titlebar direction is RTL instead of LTR.
   // TODO(emilio): Maybe generalize to other OSes?
@@ -1601,40 +1555,6 @@ class nsIWidget : public nsSupportsWeakReference {
   };
 
   /**
-   * Utility method intended for testing. Dispatches native key events
-   * to this widget to simulate the press and release of a key.
-   * @param aNativeKeyboardLayout a *platform-specific* constant.
-   * On Mac, this is the resource ID for a 'uchr' or 'kchr' resource.
-   * On Windows, it is converted to a hex string and passed to
-   * LoadKeyboardLayout, see
-   * http://msdn.microsoft.com/en-us/library/ms646305(VS.85).aspx
-   * @param aNativeKeyCode a *platform-specific* keycode.
-   * On Windows, this is the virtual key code.
-   * @param aModifiers some combination of the above 'NativeModifiers' flags;
-   * not all flags will apply to all platforms. Mac ignores the _R
-   * modifiers. Windows ignores COMMAND, NUMERIC_KEY_PAD, HELP and
-   * FUNCTION.
-   * @param aCharacters characters that the OS would decide to generate
-   * from the event. On Windows, this is the charCode passed by
-   * WM_CHAR.
-   * @param aUnmodifiedCharacters characters that the OS would decide
-   * to generate from the event if modifier keys (other than shift)
-   * were assumed inactive. Needed on Mac, ignored on Windows.
-   * @param aCallback the callback that will get notified once the events
-   * have been dispatched.
-   * @return NS_ERROR_NOT_AVAILABLE to indicate that the keyboard
-   * layout is not supported and the event was not fired
-   */
-  virtual nsresult SynthesizeNativeKeyEvent(
-      int32_t aNativeKeyboardLayout, int32_t aNativeKeyCode,
-      nsIWidget::NativeModifiers aModifierFlags, const nsAString& aCharacters,
-      const nsAString& aUnmodifiedCharacters,
-      nsISynthesizedEventCallback* aCallback) {
-    mozilla::widget::AutoSynthesizedEventCallbackNotifier notifier(aCallback);
-    return NS_ERROR_UNEXPECTED;
-  }
-
-  /**
    * Utility method intended for testing. Dispatches native mouse events
    * may even move the mouse cursor. On Mac the events are guaranteed to
    * be sent to the window containing this widget, but on Windows they'll go
@@ -1686,26 +1606,15 @@ class nsIWidget : public nsSupportsWeakReference {
    * @param aPoint            Mouse cursor position in screen coordinates.
    *                          In device pixels, the origin at the top left of
    *                          the primary display.
-   * @param aNativeMessage    Platform native message.
-   * @param aDeltaX           The delta value for X direction.  If the native
-   *                          message doesn't indicate X direction scrolling,
-   *                          this may be ignored.
-   * @param aDeltaY           The delta value for Y direction.  If the native
-   *                          message doesn't indicate Y direction scrolling,
-   *                          this may be ignored.
-   * @param aDeltaZ           The delta value for Z direction.  If the native
-   *                          message doesn't indicate Z direction scrolling,
-   *                          this may be ignored.
-   * @param aModifierFlags    Must be values of NativeModifiers, or zero.
-   * @param aAdditionalFlags  See nsIDOMWidnowUtils' consts and their
-   *                          document.
+   * @param aDeltaX           The delta value for X direction.
+   * @param aDeltaY           The delta value for Y direction.
+   * @param aDeltaZ           The delta value for Z direction.
    * @param aCallback         The callback that will get notified once the
    *                          events have been dispatched.
    */
   virtual nsresult SynthesizeNativeMouseScrollEvent(
-      LayoutDeviceIntPoint aPoint, uint32_t aNativeMessage, double aDeltaX,
-      double aDeltaY, double aDeltaZ, nsIWidget::NativeModifiers aModifierFlags,
-      uint32_t aAdditionalFlags, nsISynthesizedEventCallback* aCallback) {
+      LayoutDeviceIntPoint aPoint, double aDeltaX, double aDeltaY,
+      double aDeltaZ, nsISynthesizedEventCallback* aCallback) {
     mozilla::widget::AutoSynthesizedEventCallbackNotifier notifier(aCallback);
     return NS_ERROR_UNEXPECTED;
   }
@@ -1762,26 +1671,6 @@ class nsIWidget : public nsSupportsWeakReference {
   virtual nsresult SynthesizeNativeTouchTap(
       LayoutDeviceIntPoint aPoint, bool aLongTap,
       nsISynthesizedEventCallback* aCallback);
-
-  virtual nsresult SynthesizeNativePenInput(
-      uint32_t aPointerId, TouchPointerState aPointerState,
-      LayoutDeviceIntPoint aPoint, double aPressure, uint32_t aRotation,
-      int32_t aTiltX, int32_t aTiltY, int32_t aButton,
-      nsISynthesizedEventCallback* aCallback) {
-    MOZ_CRASH("SynthesizeNativePenInput not implemented on this platform");
-    return NS_ERROR_UNEXPECTED;
-  }
-
-  /*
-   * Send a native event as if the user double tapped the touchpad with two
-   * fingers.
-   */
-  virtual nsresult SynthesizeNativeTouchpadDoubleTap(
-      LayoutDeviceIntPoint aPoint, uint32_t aModifierFlags) {
-    MOZ_CRASH(
-        "SynthesizeNativeTouchpadDoubleTap not implemented on this platform");
-    return NS_ERROR_UNEXPECTED;
-  }
 
   /*
    * See nsIDOMWindowUtils.sendNativeTouchpadPan().
@@ -2205,19 +2094,6 @@ class nsIWidget : public nsSupportsWeakReference {
   virtual void ZoomToRect(const uint32_t& aPresShellId,
                           const ScrollableLayerGuid::ViewID& aViewId,
                           const CSSRect& aRect, const uint32_t& aFlags);
-
-  /**
-   * LookUpDictionary shows the dictionary for the word around current point.
-   *
-   * @param aText            the word to look up dictiorary.
-   * @param aFontRangeArray  text decoration of aText
-   * @param aIsVertical      true if the word is vertical layout
-   * @param aPoint           top-left point of aText
-   */
-  virtual void LookUpDictionary(
-      const nsAString& aText,
-      const nsTArray<mozilla::FontRange>& aFontRangeArray,
-      const bool aIsVertical, const LayoutDeviceIntPoint& aPoint) {}
 
   void EnsureLocalesChangedObserver();
   virtual void LocalesChanged() {}

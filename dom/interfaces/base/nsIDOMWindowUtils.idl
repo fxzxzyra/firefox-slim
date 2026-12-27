@@ -384,7 +384,7 @@ interface nsIDOMWindowUtils : nsISupports {
                       [optional] in nsISynthesizedEventCallback aCallback);
 
   /**
-   * Native modifiers for sendNativeKeyEvent and sendNativeMouseEvent.
+   * Native modifiers for sendNativeMouseEvent.
    * TODO: The other sendNative*Event should take these values instead.
    */
   const unsigned long NATIVE_MODIFIER_CAPS_LOCK       = 0x00000001;
@@ -399,31 +399,13 @@ interface nsIDOMWindowUtils : nsISupports {
   const unsigned long NATIVE_MODIFIER_COMMAND_RIGHT   = 0x00008000;
   const unsigned long NATIVE_MODIFIER_HELP            = 0x00010000;
   // On Windows, AltGraph key emulates the AltRight key on specific keyboard
-  // layouts.  Therefore, this shouldn't be used without `synthesizeNativeKey`.
+  // layouts.
   const unsigned long NATIVE_MODIFIER_ALT_GRAPH       = 0x00020000;
   // Available only on macOS.
   const unsigned long NATIVE_MODIFIER_FUNCTION        = 0x00100000;
   // Available only on macOS.  When pressing a key in numeric key pad, this
   // must be included.
   const unsigned long NATIVE_MODIFIER_NUMERIC_KEY_PAD = 0x01000000;
-
-  /**
-   * See nsIWidget::SynthesizeNativeKeyEvent
-   *
-   * Cannot be accessed from unprivileged context (not content-accessible)
-   * Will throw a DOM security error if called without chrome privileges.
-   *
-   * When you use this for tests, use the constants defined in NativeKeyCodes.js
-   *
-   * NOTE: The synthesized native event will be fired asynchronously, and upon
-   * completion the callback, if provided, will be notified.
-   */
-  void sendNativeKeyEvent(in long aNativeKeyboardLayout,
-                          in long aNativeKeyCode,
-                          in unsigned long aModifierFlags,
-                          in AString aCharacters,
-                          in AString aUnmodifiedCharacters,
-                          [optional] in nsISynthesizedEventCallback aCallback);
 
   /**
    * See nsIWidget::SynthesizeNativeMouseEvent
@@ -462,33 +444,6 @@ interface nsIDOMWindowUtils : nsISupports {
   void suppressAnimation(in boolean aSuppress);
 
   /**
-   * The values for sendNativeMouseScrollEvent's aAdditionalFlags.
-   */
-
-  /**
-   * If MOUSESCROLL_PREFER_WIDGET_AT_POINT is set, widget will dispatch
-   * the event to a widget which is under the cursor.  Otherwise, dispatch to
-   * a default target on the platform.  E.g., on Windows, it's focused window.
-   */
-  const unsigned long MOUSESCROLL_PREFER_WIDGET_AT_POINT = 0x00000001;
-
-  /**
-   * Interpret the scroll delta values as lines rather than pixels.
-   */
-  const unsigned long MOUSESCROLL_SCROLL_LINES = 0x00000002;
-
-  /**
-   * The platform specific values of aAdditionalFlags.  Must be over 0x00010000.
-   */
-
-  /**
-   * If MOUSESCROLL_WIN_SCROLL_LPARAM_NOT_NULL is set and aNativeMessage is
-   * WM_VSCROLL or WM_HSCROLL, widget will set the window handle to the lParam
-   * instead of NULL.
-   */
-  const unsigned long MOUSESCROLL_WIN_SCROLL_LPARAM_NOT_NULL = 0x00010000;
-
-  /**
    * See nsIWidget::SynthesizeNativeMouseScrollEvent
    *
    * Will be called on the widget that contains aElement.
@@ -498,18 +453,12 @@ interface nsIDOMWindowUtils : nsISupports {
    * NOTE: The synthesized native event will be fired asynchronously, and upon
    * completion the callback, if provided, will be notified.
    *
-   * @param aNativeMessage
-   *   On Windows:  WM_MOUSEWHEEL (0x020A), WM_MOUSEHWHEEL(0x020E),
-   *                WM_VSCROLL (0x0115) or WM_HSCROLL (0x114).
    */
   void sendNativeMouseScrollEvent(in long aScreenX,
                                   in long aScreenY,
-                                  in unsigned long aNativeMessage,
                                   in double aDeltaX,
                                   in double aDeltaY,
                                   in double aDeltaZ,
-                                  in unsigned long aModifierFlags,
-                                  in unsigned long aAdditionalFlags,
                                   in Element aElement,
                                   [optional] in nsISynthesizedEventCallback aCallback);
 
@@ -613,58 +562,13 @@ interface nsIDOMWindowUtils : nsISupports {
                           [optional] in nsISynthesizedEventCallback aCallback);
 
   /**
-   * Create a new or update an existing pen input on the digitizer.
-   *
-   * Widget support: Windows 10 1809+. Other widgets will throw.
-   *
-   * NOTE: The synthesized native event will be fired asynchronously, and upon
-   * completion the callback, if provided, will be notified.
-   *
-   * @param aPointerId The touch point id to create or update.
-   * @param aPointerState one or more of the TOUCH_* listed above
-   * @param aScreenX x screen coord of this event
-   * @param aScreenY y screen coord of this event
-   * @param aPressure 0.0 -> 1.0 float val indicating pressure
-   * @param aRotation 0 -> 359 degree value indicating the rotation of the
-   * pointer. Use 0 for normal taps.
-   * @param aTiltX -90 -> 90 degree value indicating the tilt along the x-axis
-   * of the pointer. Use 0 for normal taps.
-   * @param aTiltY -90 -> 90 degree value indicating the tilt along the y-axis
-   * of the pointer. Use 0 for normal taps.
-   * @param aButton Same as MouseEvent::button.
-   */
-  void sendNativePenInput(in unsigned long aPointerId,
-                          in unsigned long aPointerState,
-                          in long aScreenX,
-                          in long aScreenY,
-                          in double aPressure,
-                          in unsigned long aRotation,
-                          in long aTiltX,
-                          in long aTiltY,
-                          in long aButton,
-                          [optional] in nsISynthesizedEventCallback aCallback,
-                          [optional] in Element aElement);
-
-  /**
-   * Send a native event as if the user double tapped the touchpad with two
-   * fingers.
-   *
-   * Widget support: macOS.
-   * @param aScreenX, aScreenY screen coords of the focus point of this event.
-   * @param aModifierFlags is expected to contain native modifier values.
-   */
-  void sendNativeTouchpadDoubleTap(in long aScreenX,
-                                   in long aScreenY,
-                                   in long aModifierFlags);
-
-  /**
    * Send a native event as if the user panned on the touchpad with two
    * fingers.
    *
    * NOTE: The synthesized native event will be fired asynchronously, and upon
    * completion the callback, if provided, will be notified.
    *
-   * Widget support: Windows.
+   * Widget support: Linux and headless.
    * @param aScreenX, aScreenY screen coords of the focus point of this event.
    * @param aDeltaX, aDeltaY the amount of delta in the pan.
    * @param aModifierFlags is expected to contain native modifier values.
@@ -933,16 +837,6 @@ interface nsIDOMWindowUtils : nsISupports {
    */
   DOMRect toTopLevelWidgetRect(in float aX, in float aY,
                           in float aWidth, in float aHeight);
-
-  /**
-   * Transform a rectangle given in coordinates relative to the top level
-   * parent process widget to the local widget. This window should be in a
-   * child process.
-   */
-  DOMRect convertFromParentProcessWidgetToLocal(in float aX,
-                                                in float aY,
-                                                in float aWidth,
-                                                in float aHeight);
 
   /**
    * Sets the maximum height of the dynamic toolbar in Screen pixel units.

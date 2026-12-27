@@ -388,9 +388,6 @@ add_task(async function test_notificationDuringFullScreenTransition() {
         // user activation in the popup that requests full screen.
         // This isn't reliable in automation.
         ["full-screen-api.allow-trusted-requests-only", false],
-        // macOS native full screen is not affected by the full screen
-        // transition overlap. Test with the old full screen implementation.
-        ["full-screen-api.macos-native-full-screen", false],
       ],
     });
 

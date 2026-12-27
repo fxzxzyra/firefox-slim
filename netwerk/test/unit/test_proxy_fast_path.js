@@ -120,12 +120,14 @@ add_task(async function test_direct_filter_can_override() {
 
 // Registers a mock nsISystemProxySettings, sets PROXYCONFIG_SYSTEM, and runs
 // the callback. Cleans up on completion.
-async function withMockSystemProxy({ systemProxyDirect, proxyResult }, fn) {
+async function withMockSystemProxy(
+  { systemProxyDirect, proxyResult, pacURI = "" },
+  fn
+) {
   const mockSettings = {
     QueryInterface: ChromeUtils.generateQI(["nsISystemProxySettings"]),
     mainThreadOnly: true,
-    PACURI: null,
-    systemWPADSetting: false,
+    PACURI: pacURI,
     systemProxyDirect,
     getProxyForURI() {
       return proxyResult;
@@ -143,7 +145,7 @@ async function withMockSystemProxy({ systemProxyDirect, proxyResult }, fn) {
   pps.notifyProxyConfigChangedInternal();
 
   try {
-    await fn();
+    await fn(mockSettings);
   } finally {
     MockRegistrar.unregister(cid);
     prefs.setIntPref("network.proxy.type", savedProxyType);
@@ -180,6 +182,33 @@ add_task(async function test_system_proxy_not_direct() {
       );
       Assert.equal(pi.host, "proxy.example.com");
       Assert.equal(pi.port, 8080);
+    }
+  );
+});
+
+add_task(async function test_system_proxy_pac_and_reload() {
+  const pacURI = host =>
+    `data:application/x-ns-proxy-autoconfig,${encodeURIComponent(
+      `function FindProxyForURL() { return "PROXY ${host}:8080"; }`
+    )}`;
+  await withMockSystemProxy(
+    {
+      systemProxyDirect: false,
+      proxyResult: "DIRECT",
+      pacURI: pacURI("first.proxy.example.com"),
+    },
+    async settings => {
+      let proxy = await resolveProxy();
+      Assert.ok(proxy, "The system PAC file supplies a proxy");
+      Assert.equal(proxy.host, "first.proxy.example.com");
+      Assert.equal(proxy.port, 8080);
+
+      settings.PACURI = pacURI("second.proxy.example.com");
+      pps.QueryInterface(Ci.nsIProtocolProxyService2).reloadPAC();
+      proxy = await resolveProxy();
+      Assert.ok(proxy, "Reloading uses the updated system PAC file");
+      Assert.equal(proxy.host, "second.proxy.example.com");
+      Assert.equal(proxy.port, 8080);
     }
   );
 });

@@ -19,7 +19,7 @@
   <script>
 
 async function test() {
-  let useTouchpad = (location.search == "?touchpad");
+
   let iframeURL =
     SimpleTest.getTestFileURL("helper_doubletap_zoom_touch_action_manipulation_subframe.html")
     .replace(window.location.origin, "https://example.com/");
@@ -46,9 +46,9 @@ async function test() {
     await content.wrappedJSObject.promiseApzFlushedRepaints();
   });
 
-  await SpecialPowers.spawn(iframe, [useTouchpad], async (aUseTouchpad) => {
+  await SpecialPowers.spawn(iframe, [], async () => {
     await content.wrappedJSObject.synthesizeDoubleTap(
-      content.document.querySelector("div"), 20, 20, aUseTouchpad);
+      content.document.querySelector("div"), 20, 20);
   });
 
   for (let i = 0; i < 10; i++) {
@@ -60,11 +60,7 @@ async function test() {
 
   var prev_resolution = resolution;
   resolution = await getResolution();
-  if (!useTouchpad) {
-    is(resolution, prev_resolution, "No zoom should happen on touchscreen");
-  } else {
-    isnot(resolution, prev_resolution, "Zoom should happen on touchpad");
-  }
+  is(resolution, prev_resolution, "No zoom should happen on touchscreen");
 
   // Send another tap event outside of the area where
   // `touch-action: manipulation` is specified so that it will create a new

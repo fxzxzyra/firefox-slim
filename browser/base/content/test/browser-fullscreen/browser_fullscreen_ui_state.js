@@ -26,38 +26,15 @@ async function click_hamburger_fs_toggle() {
 
 async function check_states(fullscreen) {
   // These are the menu items in the View menu
-  const fsEnableMac = document.getElementById("enterFullScreenItem");
-  const fsDisableMac = document.getElementById("exitFullScreenItem");
   const fullScreenItem = document.getElementById("fullScreenItem");
 
   const toolbarButton = document.getElementById("fullscreen-button");
 
-  if (AppConstants.platform == "macosx") {
-    ok(
-      !fsEnableMac.hasAttribute("checked"),
-      "On MacOS, the Enter Full Screen menu item should never get a checkmark"
-    );
-    ok(
-      !fsDisableMac.hasAttribute("checked"),
-      "On MacOS, the Exit Full Screen menu item should never get a checkmark"
-    );
-    is(
-      fsEnableMac.hasAttribute("hidden"),
-      fullscreen,
-      "Enter Full Screen should be visible iff not in full screen mode"
-    );
-    is(
-      fsDisableMac.hasAttribute("hidden"),
-      !fullscreen,
-      "Exit Full Screen should be visible iff in full screen mode"
-    );
-  } else {
-    is(
-      fullScreenItem.hasAttribute("checked"),
-      fullscreen,
-      "On non-mac platforms, the menu item should be checked iff in full screen mode"
-    );
-  }
+  is(
+    fullScreenItem.hasAttribute("checked"),
+    fullscreen,
+    "The menu item should be checked iff in full screen mode"
+  );
   is(
     toolbarButton.hasAttribute("checked"),
     fullscreen,
@@ -123,44 +100,17 @@ add_task(async function test_f11_fullscreen() {
   ok(!window.fullScreen, "Full screen should be OFF");
 });
 
-add_task(async function test_mac_fullscreen_shortcut() {
-  if (AppConstants.platform !== "macosx") {
-    info("Skipping test for MacOS shortcut on non-Mac");
-    return;
-  }
-
-  const fullScreenEntered = BrowserTestUtils.waitForEvent(window, "fullscreen");
-  info("Pressing Ctrl+Cmd+F to enter fullscreen");
-  EventUtils.synthesizeKey("f", { ctrlKey: true, metaKey: true }, window);
-  await fullScreenEntered;
-  ok(window.fullScreen, "Full screen should be ON");
-
-  const fullScreenExited = BrowserTestUtils.waitForEvent(window, "fullscreen");
-  info("Pressing Ctrl+Cmd+F to enter fullscreen");
-  EventUtils.synthesizeKey("f", { ctrlKey: true, metaKey: true }, window);
-  await fullScreenExited;
-  ok(!window.fullScreen, "Full screen should be OFF");
-});
-
 add_task(async function test_menubar_click() {
-  let fsEnable;
-  let fsDisable;
-  if (AppConstants.platform === "macosx") {
-    fsEnable = document.getElementById("enterFullScreenItem");
-    fsDisable = document.getElementById("exitFullScreenItem");
-  } else {
-    fsEnable = document.getElementById("fullScreenItem");
-    fsDisable = fsEnable;
-  }
+  const fullscreenMenuItem = document.getElementById("fullScreenItem");
 
   const fullScreenEntered = BrowserTestUtils.waitForEvent(window, "fullscreen");
   info("Pressing Enter Full Screen");
-  fsEnable.click();
+  fullscreenMenuItem.click();
   await fullScreenEntered;
   ok(window.fullScreen, "Full screen should be ON");
 
   const fullScreenExited = BrowserTestUtils.waitForEvent(window, "fullscreen");
-  fsDisable.click();
+  fullscreenMenuItem.click();
   await fullScreenExited;
   ok(!window.fullScreen, "Full screen should be OFF");
 });

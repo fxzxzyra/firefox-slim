@@ -5,8 +5,6 @@
 // hidden when the nav toolbox is autohidden in F11 fullscreen mode, and
 // restored when exiting fullscreen, while sidebar panels (bookmarks, history,
 // etc.) stay visible and toggleable like they do with horizontal tabs.
-// macOS leaves browser.fullscreen.autohide off by default, so this only runs
-// there because the setup below turns it on.
 
 "use strict";
 
@@ -206,68 +204,6 @@ add_task(async function test_launcher_edge_reveals_sidebar() {
   Assert.greater(watchedEdge(), 0, "Watched edge follows the launcher");
   await SpecialPowers.popPrefEnv();
 
-  await exitFullscreen();
-});
-
-// Regression test for Bug 2064638: the macOS menubar sliding down reveals the
-// chrome with the pointer already in the content, and sends an update for every
-// frame of the slide. Moving in the content still has to put the chrome away,
-// later frames must not pull it back, and while the shift holds the toolbox
-// over the launcher the tabs have to make room.
-add_task(async function test_menubar_reveal_with_pointer_in_content() {
-  await SidebarTestUtils.ensureLauncherVisible(window);
-  await enterFullscreenAndWaitForHiddenToolbox();
-
-  const moveTo = (x, y) =>
-    EventUtils.synthesizeMouse(
-      document.documentElement,
-      x,
-      y,
-      { type: "mousemove" },
-      window
-    );
-  const contentX = Math.round(window.innerWidth / 2);
-  const contentY = Math.round(window.innerHeight / 2);
-  moveTo(contentX, contentY);
-
-  const onShown = TestUtils.topicObserved(
-    "fullscreen-nav-toolbox",
-    (subject, data) => data == "shown"
-  );
-  FullScreen.shiftMacToolbarDown(10);
-  await onShown;
-  Assert.equal(
-    getComputedStyle(document.getElementById("vertical-tabs")).translate,
-    "0px 10px",
-    "Vertical tabs make room for the shifted toolbar"
-  );
-
-  const onHidden = TestUtils.topicObserved(
-    "fullscreen-nav-toolbox",
-    (subject, data) => data == "hidden"
-  );
-  moveTo(contentX + 5, contentY + 5);
-  await onHidden;
-  Assert.equal(
-    gNavToolbox.style.translate,
-    "",
-    "Collapsed toolbar drops the menubar's shift"
-  );
-
-  const { width } = gBrowser.tabpanels.getBoundingClientRect();
-  FullScreen.shiftMacToolbarDown(20);
-  await new Promise(resolve => requestAnimationFrame(resolve));
-  ok(
-    FullScreen.navToolboxHidden,
-    "A later frame of the same reveal leaves the chrome alone"
-  );
-  Assert.equal(
-    gBrowser.tabpanels.getBoundingClientRect().width,
-    width,
-    "Content does not move"
-  );
-
-  FullScreen.shiftMacToolbarDown(0);
   await exitFullscreen();
 });
 

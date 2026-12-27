@@ -29,20 +29,15 @@ var gGfxUtils = {
     let keyset = document.createXULElement("keyset");
     keyset.id = "gfxDebugKeyset";
 
-    for (let [command, macKey, key] of [
-      ["wrCaptureCmd", "3", "#"],
-      ["wrToggleCaptureSequenceCmd", "6", "^"],
+    for (let [command, key] of [
+      ["wrCaptureCmd", "#"],
+      ["wrToggleCaptureSequenceCmd", "^"],
     ]) {
       let keyElement = document.createXULElement("key");
       keyElement.id = `key_${command}`;
       keyElement.setAttribute("command", command);
-      if (AppConstants.platform == "macosx") {
-        keyElement.setAttribute("key", macKey);
-        keyElement.setAttribute("modifiers", "control,shift");
-      } else {
-        keyElement.setAttribute("key", key);
-        keyElement.setAttribute("modifiers", "control");
-      }
+      keyElement.setAttribute("key", key);
+      keyElement.setAttribute("modifiers", "control");
       keyset.appendChild(keyElement);
     }
 

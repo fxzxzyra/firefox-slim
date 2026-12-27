@@ -41,9 +41,7 @@ var CustomizationHandler = {
 
   _afterCustomization() {
     // Update global UI elements that may have been added or removed
-    if (AppConstants.platform != "macosx") {
-      updateEditUIVisibility();
-    }
+    updateEditUIVisibility();
 
     PlacesToolbarHelper.customizeDone();
 

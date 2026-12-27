@@ -650,29 +650,26 @@ nsAsyncResolveRequest::AsyncApplyFilters::Cancel(nsresult reason) {
   return NS_OK;
 }
 
-// Bug 1366133: make GetPACURI and GetSystemWPADSetting off-main-thread since it
-// may hang on Windows platform
-class AsyncGetPACURIRequestOrSystemWPADSetting final : public nsIRunnable {
+class AsyncGetPACURIRequest final : public nsIRunnable {
  public:
   NS_DECL_THREADSAFE_ISUPPORTS
 
   using CallbackFunc = nsresult (nsProtocolProxyService::*)(bool, bool,
                                                             nsresult,
-                                                            const nsACString&,
-                                                            bool);
+                                                            const nsACString&);
 
-  AsyncGetPACURIRequestOrSystemWPADSetting(
-      nsProtocolProxyService* aService, CallbackFunc aCallback,
-      nsISystemProxySettings* aSystemProxySettings, bool aMainThreadOnly,
-      bool aForceReload, bool aResetPACThread, bool aSystemWPADAllowed)
+  AsyncGetPACURIRequest(nsProtocolProxyService* aService,
+                        CallbackFunc aCallback,
+                        nsISystemProxySettings* aSystemProxySettings,
+                        bool aMainThreadOnly, bool aForceReload,
+                        bool aResetPACThread)
       : mIsMainThreadOnly(aMainThreadOnly),
         mService(aService),
         mServiceHolder(do_QueryObject(aService)),
         mCallback(aCallback),
         mSystemProxySettings(aSystemProxySettings),
         mForceReload(aForceReload),
-        mResetPACThread(aResetPACThread),
-        mSystemWPADAllowed(aSystemWPADAllowed) {
+        mResetPACThread(aResetPACThread) {
     MOZ_ASSERT(NS_IsMainThread());
     (void)mIsMainThreadOnly;
   }
@@ -680,30 +677,21 @@ class AsyncGetPACURIRequestOrSystemWPADSetting final : public nsIRunnable {
   NS_IMETHOD Run() override {
     MOZ_ASSERT(NS_IsMainThread() == mIsMainThreadOnly);
 
-    nsresult rv;
     nsCString pacUri;
-    bool systemWPADSetting = false;
-    if (mSystemWPADAllowed) {
-      mSystemProxySettings->GetSystemWPADSetting(&systemWPADSetting);
-    }
-
-    rv = mSystemProxySettings->GetPACURI(pacUri);
+    nsresult rv = mSystemProxySettings->GetPACURI(pacUri);
 
     nsCOMPtr<nsIRunnable> event =
-        NewNonOwningCancelableRunnableMethod<bool, bool, nsresult, nsCString,
-                                             bool>(
-            "AsyncGetPACURIRequestOrSystemWPADSettingCallback", mService,
-            mCallback, mForceReload, mResetPACThread, rv, pacUri,
-            systemWPADSetting);
+        NewNonOwningCancelableRunnableMethod<bool, bool, nsresult, nsCString>(
+            "AsyncGetPACURIRequestCallback", mService, mCallback, mForceReload,
+            mResetPACThread, rv, pacUri);
 
     return NS_DispatchToMainThread(event);
   }
 
  private:
-  ~AsyncGetPACURIRequestOrSystemWPADSetting() {
-    NS_ReleaseOnMainThread(
-        "AsyncGetPACURIRequestOrSystemWPADSetting::mServiceHolder",
-        mServiceHolder.forget());
+  ~AsyncGetPACURIRequest() {
+    NS_ReleaseOnMainThread("AsyncGetPACURIRequest::mServiceHolder",
+                           mServiceHolder.forget());
   }
 
   bool mIsMainThreadOnly;
@@ -715,10 +703,9 @@ class AsyncGetPACURIRequestOrSystemWPADSetting final : public nsIRunnable {
 
   bool mForceReload;
   bool mResetPACThread;
-  bool mSystemWPADAllowed;
 };
 
-NS_IMPL_ISUPPORTS(AsyncGetPACURIRequestOrSystemWPADSetting, nsIRunnable)
+NS_IMPL_ISUPPORTS(AsyncGetPACURIRequest, nsIRunnable)
 
 //----------------------------------------------------------------------------
 
@@ -888,9 +875,9 @@ nsresult nsProtocolProxyService::ReloadNetworkPAC() {
   return NS_OK;
 }
 
-nsresult nsProtocolProxyService::AsyncConfigureWPADOrFromPAC(
-    bool aForceReload, bool aResetPACThread, bool aSystemWPADAllowed) {
-  LOG(("nsProtocolProxyService::AsyncConfigureWPADOrFromPAC"));
+nsresult nsProtocolProxyService::AsyncConfigureFromSystemPAC(
+    bool aForceReload, bool aResetPACThread) {
+  LOG(("nsProtocolProxyService::AsyncConfigureFromSystemPAC"));
   MOZ_ASSERT(NS_IsMainThread());
 
   bool mainThreadOnly;
@@ -899,10 +886,9 @@ nsresult nsProtocolProxyService::AsyncConfigureWPADOrFromPAC(
     return rv;
   }
 
-  nsCOMPtr<nsIRunnable> req = new AsyncGetPACURIRequestOrSystemWPADSetting(
-      this, &nsProtocolProxyService::OnAsyncGetPACURIOrSystemWPADSetting,
-      mSystemProxySettings, mainThreadOnly, aForceReload, aResetPACThread,
-      aSystemWPADAllowed);
+  nsCOMPtr<nsIRunnable> req = new AsyncGetPACURIRequest(
+      this, &nsProtocolProxyService::OnAsyncGetSystemPACURI,
+      mSystemProxySettings, mainThreadOnly, aForceReload, aResetPACThread);
 
   if (mainThreadOnly) {
     return req->Run();
@@ -912,25 +898,17 @@ nsresult nsProtocolProxyService::AsyncConfigureWPADOrFromPAC(
                                    nsIEventTarget::DISPATCH_NORMAL);
 }
 
-nsresult nsProtocolProxyService::OnAsyncGetPACURIOrSystemWPADSetting(
+nsresult nsProtocolProxyService::OnAsyncGetSystemPACURI(
     bool aForceReload, bool aResetPACThread, nsresult aResult,
-    const nsACString& aUri, bool aSystemWPADSetting) {
-  LOG(("nsProtocolProxyService::OnAsyncGetPACURIOrSystemWPADSetting"));
+    const nsACString& aUri) {
+  LOG(("nsProtocolProxyService::OnAsyncGetSystemPACURI"));
   MOZ_ASSERT(NS_IsMainThread());
 
   if (aResetPACThread) {
     ResetPACThread();
   }
 
-  if (aSystemWPADSetting) {
-    if (mSystemProxySettings || !mPACMan) {
-      mSystemProxySettings = nullptr;
-      ResetPACThread();
-    }
-
-    nsAutoCString tempString;
-    ConfigureFromPAC(EmptyCString(), false);
-  } else if (NS_SUCCEEDED(aResult) && !aUri.IsEmpty()) {
+  if (NS_SUCCEEDED(aResult) && !aUri.IsEmpty()) {
     ConfigureFromPAC(PromiseFlatCString(aUri), aForceReload);
   }
 
@@ -1011,8 +989,7 @@ void nsProtocolProxyService::PrefsChanged(nsIPrefBranch* prefBranch,
   auto invokeCallback =
       MakeScopeExit([&] { NotifyProxyConfigChangedInternal(); });
 
-  if (!pref || !strcmp(pref, PROXY_PREF("type")) ||
-      !strcmp(pref, PROXY_PREF("system_wpad"))) {
+  if (!pref || !strcmp(pref, PROXY_PREF("type"))) {
     int32_t type = -1;
     rv = prefBranch->GetIntPref(PROXY_PREF("type"), &type);
     if (NS_SUCCEEDED(rv)) {
@@ -1133,12 +1110,9 @@ void nsProtocolProxyService::PrefsChanged(nsIPrefBranch* prefBranch,
     } else if (mProxyConfig == PROXYCONFIG_WPAD) {
       LOG(("Auto-detecting proxy - Reset Pac Thread"));
       ResetPACThread();
-    } else if (mSystemProxySettings && mProxyConfig == PROXYCONFIG_SYSTEM &&
-               StaticPrefs::network_proxy_system_wpad()) {
-      AsyncConfigureWPADOrFromPAC(false, false, true);
     } else if (mSystemProxySettings) {
       // Get System Proxy settings if available
-      AsyncConfigureWPADOrFromPAC(false, false, false);
+      AsyncConfigureFromSystemPAC(false, false);
     }
     if (!tempString.IsEmpty() || mProxyConfig == PROXYCONFIG_WPAD) {
       ConfigureFromPAC(tempString, false);
@@ -1542,8 +1516,7 @@ nsProtocolProxyService::ReloadPAC() {
     prefs->GetCharPref(PROXY_PREF("autoconfig_url"), pacSpec);
   } else if (type == PROXYCONFIG_SYSTEM) {
     if (mSystemProxySettings) {
-      AsyncConfigureWPADOrFromPAC(true, true,
-                                  StaticPrefs::network_proxy_system_wpad());
+      AsyncConfigureFromSystemPAC(true, true);
     } else {
       ResetPACThread();
     }
@@ -1579,8 +1552,7 @@ nsresult nsProtocolProxyService::AsyncResolveInternal(
   bool usePACThread;
 
   // adapt to realtime changes in the system proxy service
-  if (mProxyConfig == PROXYCONFIG_SYSTEM &&
-      !StaticPrefs::network_proxy_system_wpad()) {
+  if (mProxyConfig == PROXYCONFIG_SYSTEM) {
     nsCOMPtr<nsISystemProxySettings> sp2 =
         do_GetService(NS_SYSTEMPROXYSETTINGS_CONTRACTID);
     if (sp2 != mSystemProxySettings) {
@@ -2182,12 +2154,7 @@ nsresult nsProtocolProxyService::Resolve_Internal(nsIChannel* channel,
       }
     }
 
-    // If the system proxy setting implementation is not threadsafe (e.g
-    // linux gconf), we'll do it inline here. Such implementations promise
-    // not to block
-    // bug 1366133: this block uses GetPACURI & GetProxyForURI, which may
-    // hang on Windows platform. Fortunately, current implementation on
-    // Windows is not main thread only, so we are safe here.
+    // Main-thread-only system proxy backends promise not to block.
 
     nsAutoCString PACURI;
     nsAutoCString pacString;
@@ -2262,8 +2229,7 @@ nsresult nsProtocolProxyService::Resolve_Internal(nsIChannel* channel,
   }
 
   // Proxy auto config magic...
-  if (mProxyConfig == PROXYCONFIG_PAC || mProxyConfig == PROXYCONFIG_WPAD ||
-      StaticPrefs::network_proxy_system_wpad()) {
+  if (mProxyConfig == PROXYCONFIG_PAC || mProxyConfig == PROXYCONFIG_WPAD) {
     // Do not query PAC now.
     *usePACThread = true;
     return NS_OK;

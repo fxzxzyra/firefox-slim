@@ -8,32 +8,51 @@
   <script type="application/javascript" src="apz_test_native_event_utils.js"></script>
   <link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css"/>
   <script type="application/javascript">
-
 var subtests = [
-  {"file": "helper_key_scroll.html", prefs: [["apz.test.logging_enabled", true],
-                                             ["test.events.async.enabled", true]]},
-  {"file": "helper_bug1674935.html", prefs: []},
-  {"file": "helper_bug1719330.html", prefs: [["general.smoothScroll", false]]},
-  {"file": "helper_bug1695598.html"},
-  {"file": "helper_scroll_snap_on_page_down_scroll.html"},
-  {"file": "helper_scroll_snap_on_page_down_scroll.html",
-    prefs: [["test.events.async.enabled", true]]},
-  {"file": "helper_transform_end_on_keyboard_scroll.html",
-    prefs: [["general.smoothScroll", false]] },
+  {
+    file: "helper_key_scroll.html",
+    prefs: [
+      ["apz.test.logging_enabled", true],
+      ["test.events.async.enabled", true],
+    ],
+  },
+  { file: "helper_bug1674935.html", prefs: [] },
+  { file: "helper_bug1719330.html", prefs: [["general.smoothScroll", false]] },
+  { file: "helper_bug1695598.html" },
+  { file: "helper_scroll_snap_on_page_down_scroll.html" },
+  {
+    file: "helper_scroll_snap_on_page_down_scroll.html",
+    prefs: [["test.events.async.enabled", true]],
+  },
+  {
+    file: "helper_transform_end_on_keyboard_scroll.html",
+    prefs: [
+      ["general.smoothScroll", false],
+      ["test.events.async.enabled", true],
+    ],
+  },
 ];
 subtests.push(...buildRelativeScrollSmoothnessVariants("key", ["scrollBy"]));
-subtests.push(...buildRelativeScrollSmoothnessVariants("native-key", ["scrollBy", "scrollTo", "scrollTop"]));
+subtests.push(
+  ...buildRelativeScrollSmoothnessVariants("apz-key", [
+    "scrollBy",
+    "scrollTo",
+    "scrollTop",
+  ])
+);
 
 if (isKeyApzEnabled()) {
   SimpleTest.waitForExplicitFinish();
-  window.onload = function() {
-    runSubtestsSeriallyInFreshWindows(subtests)
-    .then(SimpleTest.finish, SimpleTest.finishWithFailure);
+  window.onload = function () {
+    runSubtestsSeriallyInFreshWindows(subtests).then(
+      SimpleTest.finish,
+      SimpleTest.finishWithFailure
+    );
   };
 } else {
   SimpleTest.ok(true, "Keyboard APZ is disabled");
 }
-  </script>
+</script>
 </head>
 <body>
   <a target="_blank" href="https://bugzilla.mozilla.org/show_bug.cgi?id=1383365">Async key scrolling test</a>

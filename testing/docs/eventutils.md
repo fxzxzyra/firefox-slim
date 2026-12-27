@@ -66,10 +66,6 @@ functions.
 ```
 
 ```{eval-rst}
-.. js:autofunction:: EventUtils.synthesizeNativeKey
-```
-
-```{eval-rst}
 .. js:autofunction:: EventUtils.synthesizeKeyExpectEvent
 ```
 

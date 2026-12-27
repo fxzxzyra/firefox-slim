@@ -56,15 +56,6 @@ nsIWidget* ChromeObserver::GetWindowWidget() {
   return nullptr;
 }
 
-void ChromeObserver::SetHideTitlebarSeparator(bool aState) {
-  nsIWidget* mainWidget = GetWindowWidget();
-  if (mainWidget) {
-    // We can do this synchronously because SetHideTitlebarSeparator doesn't
-    // have any synchronous effects apart from a harmless invalidation.
-    mainWidget->SetHideTitlebarSeparator(aState);
-  }
-}
-
 void ChromeObserver::AttributeChanged(dom::Element* aElement,
                                       int32_t aNamespaceID, nsAtom* aName,
                                       AttrModType aModType,
@@ -80,10 +71,6 @@ void ChromeObserver::AttributeChanged(dom::Element* aElement,
       HideWindowChrome(added);
     } else if (aName == nsGkAtoms::customtitlebar) {
       SetCustomTitlebar(added);
-    } else if (aName == nsGkAtoms::hidetitlebarseparator) {
-      SetHideTitlebarSeparator(added);
-    } else if (aName == nsGkAtoms::windowsmica) {
-      SetMica(added);
     }
   }
   if (aName == nsGkAtoms::localedir) {
@@ -98,12 +85,6 @@ void ChromeObserver::AttributeChanged(dom::Element* aElement,
 
 void ChromeObserver::NodeWillBeDestroyed(nsINode* aNode) {
   mDocument = nullptr;
-}
-
-void ChromeObserver::SetMica(bool aEnable) {
-  if (nsIWidget* mainWidget = GetWindowWidget()) {
-    mainWidget->SetMicaBackdrop(aEnable);
-  }
 }
 
 void ChromeObserver::SetCustomTitlebar(bool aCustomTitlebar) {

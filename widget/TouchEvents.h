@@ -172,8 +172,6 @@ class WidgetTouchEvent final : public WidgetInputEvent {
       mTouches.AppendElements(aOther.mTouches);
     }
     mInputSource = aOther.mInputSource;
-    mButton = aOther.mButton;
-    mButtons = aOther.mButtons;
     mFlags.mCancelable = mMessage != eTouchCancel;
     mFlags.mHandledByAPZ = aOther.mFlags.mHandledByAPZ;
   }
@@ -185,8 +183,6 @@ class WidgetTouchEvent final : public WidgetInputEvent {
     mTimeStamp = aOther.mTimeStamp;
     mTouches = std::move(aOther.mTouches);
     mInputSource = aOther.mInputSource;
-    mButton = aOther.mButton;
-    mButtons = aOther.mButtons;
     mFlags = aOther.mFlags;
   }
 
@@ -220,8 +216,6 @@ class WidgetTouchEvent final : public WidgetInputEvent {
 
   TouchArray mTouches;
   uint16_t mInputSource = 5;  // MouseEvent_Binding::MOZ_SOURCE_TOUCH
-  int16_t mButton = eNotPressed;
-  int16_t mButtons = 0;
 
   /**
    * An optional identifier for the callback associated with this touch event.

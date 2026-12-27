@@ -2,22 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
 const { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
 );
 
 const lazy = {};
-// Windows has a total path length of 259 characters so we have to calculate
-// the max filename length by
-// MAX_PATH_LENGTH_WINDOWS - downloadDir length - null terminator character
-// in the function getMaxFilenameLength below.
-export const MAX_PATH_LENGTH_WINDOWS = 259;
-// Windows allows 255 character filenames in the filepicker
-// macOS has a max filename length of 255 characters
-// Linux has a max filename length of 255 bytes
+// Linux limits filenames to 255 bytes.
 export const MAX_FILENAME_LENGTH = 255;
 
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -37,39 +27,6 @@ XPCOMUtils.defineLazyPreferenceGetter(
 );
 
 /**
- * macOS and Linux have a max filename of 255.
- * Windows allows 259 as the total path length so we have to calculate the max
- * filename length if the download directory exists. Otherwise, Windows allows
- * 255 character filenames in the filepicker.
- *
- * @param {string} downloadDir The current download directory or null
- * @returns {number} The max filename length
- */
-export function getMaxFilenameLength(downloadDir = null) {
-  if (!downloadDir || AppConstants.platform !== "win") {
-    return MAX_FILENAME_LENGTH;
-  }
-
-  return MAX_PATH_LENGTH_WINDOWS - downloadDir.length - 1;
-}
-
-/**
- * Linux has a max length of bytes while macOS and Windows has a max length of
- * characters so we have to check them differently.
- *
- * @param {string} filename The current clipped filename
- * @param {string} maxFilenameLength The max length of the filename
- * @returns {boolean} True if the filename is too long, otherwise false
- */
-function checkFilenameLength(filename, maxFilenameLength) {
-  if (AppConstants.platform === "linux") {
-    return new Blob([filename]).size > maxFilenameLength;
-  }
-
-  return filename.length > maxFilenameLength;
-}
-
-/**
  * Gets the filename automatically or by a file picker depending on "browser.download.useDownloadDir"
  *
  * @param filenameTitle The title of the current page
@@ -84,9 +41,6 @@ export async function getFilename(filenameTitle, browser) {
   }
   const date = new Date();
   const knownDownloadsDir = await getDownloadDirectory();
-  // if we know the download directory, we can subtract that plus the separator from MAX_PATHNAME to get a length limit
-  // otherwise we just use a conservative length
-  const maxFilenameLength = getMaxFilenameLength(knownDownloadsDir);
   /* eslint-disable no-control-regex */
   filenameTitle = filenameTitle
     .replace(/[\\/]/g, "_")
@@ -106,18 +60,18 @@ export async function getFilename(filenameTitle, browser) {
   }
 
   // allow space for a potential ellipsis and the extension
-  let maxNameStemLength = maxFilenameLength - "[...].png".length;
+  let maxNameStemLength = MAX_FILENAME_LENGTH - "[...].png".length;
 
   // Crop the filename size so as to leave
   // room for the extension and an ellipsis [...]. Note that JS
   // strings are UTF16 but the filename will be converted to UTF8
   // when saving which could take up more space, and we want a
-  // maximum of maxFilenameLength bytes (not characters). Here, we iterate
+  // maximum of MAX_FILENAME_LENGTH bytes (not characters). Here, we iterate
   // and crop at shorter and shorter points until we fit into
   // our max number of bytes.
   let suffix = "";
   for (let cropSize = maxNameStemLength; cropSize >= 0; cropSize -= 1) {
-    if (checkFilenameLength(clipFilename, maxNameStemLength)) {
+    if (new Blob([clipFilename]).size > maxNameStemLength) {
       clipFilename = clipFilename.substring(0, cropSize);
       suffix = "[...]";
     } else {
@@ -216,32 +170,12 @@ function getMIMEInfoForType(aMIMEType, aExtension) {
 
 // This is only used after the user has entered a filename.
 function validateFileName(aFileName) {
-  let processed =
+  return (
     lazy.DownloadPaths.sanitize(aFileName, {
       compressWhitespaces: false,
       allowInvalidFilenames: true,
-    }) || "_";
-  if (AppConstants.platform == "android") {
-    // If a large part of the filename has been sanitized, then we
-    // will use a default filename instead
-    if (processed.replace(/_/g, "").length <= processed.length / 2) {
-      // We purposefully do not use a localized default filename,
-      // which we could have done using
-      // ContentAreaUtils.stringBundle.GetStringFromName("UntitledSaveFileName")
-      // since it may contain invalid characters.
-      let original = processed;
-      processed = "download";
-
-      // Preserve a suffix, if there is one
-      if (original.includes(".")) {
-        let suffix = original.split(".").pop();
-        if (suffix && !suffix.includes("_")) {
-          processed += "." + suffix;
-        }
-      }
-    }
-  }
-  return processed;
+    }) || "_"
+  );
 }
 
 function appendFiltersForContentType(

@@ -18,9 +18,6 @@ support-files = ["mixed_active.html"]
 
 ["browser_inputmode.js"]
 
-["browser_macFullscreen.js"]
-skip-if = ["os != 'mac'"]
-
 ["browser_overflow.js"]
 
 ["browser_overflow_resize.js"]
@@ -99,3 +96,5 @@ support-files = [
 ]
 
 ["browser_untrimOnUserInteraction.js"]
+
+["browser_toolbarTransform.js"]

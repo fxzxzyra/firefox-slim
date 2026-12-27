@@ -904,29 +904,6 @@ static nsIWidget::NativeModifiers GetWidgetModifiers(
 }
 
 NS_IMETHODIMP
-nsDOMWindowUtils::SendNativeKeyEvent(int32_t aNativeKeyboardLayout,
-                                     int32_t aNativeKeyCode,
-                                     uint32_t aModifiers,
-                                     const nsAString& aCharacters,
-                                     const nsAString& aUnmodifiedCharacters,
-                                     nsISynthesizedEventCallback* aCallback) {
-  // get the widget to send the event to
-  nsCOMPtr<nsIWidget> widget = GetWidget();
-  if (!widget) {
-    return NS_ERROR_FAILURE;
-  }
-
-  NS_DispatchToMainThread(NativeInputRunnable::Create(
-      NewRunnableMethod<int32_t, int32_t, nsIWidget::NativeModifiers, nsString,
-                        nsString, nsISynthesizedEventCallback*>(
-          "nsIWidget::SynthesizeNativeKeyEvent", widget,
-          &nsIWidget::SynthesizeNativeKeyEvent, aNativeKeyboardLayout,
-          aNativeKeyCode, GetWidgetModifiers(aModifiers), aCharacters,
-          aUnmodifiedCharacters, aCallback)));
-  return NS_OK;
-}
-
-NS_IMETHODIMP
 nsDOMWindowUtils::SendNativeMouseEvent(int32_t aScreenX, int32_t aScreenY,
                                        uint32_t aNativeMessage, int16_t aButton,
                                        uint32_t aModifierFlags,
@@ -973,10 +950,8 @@ nsDOMWindowUtils::SendNativeMouseEvent(int32_t aScreenX, int32_t aScreenY,
 
 NS_IMETHODIMP
 nsDOMWindowUtils::SendNativeMouseScrollEvent(
-    int32_t aScreenX, int32_t aScreenY, uint32_t aNativeMessage, double aDeltaX,
-    double aDeltaY, double aDeltaZ, uint32_t aModifierFlags,
-    uint32_t aAdditionalFlags, Element* aElement,
-    nsISynthesizedEventCallback* aCallback) {
+    int32_t aScreenX, int32_t aScreenY, double aDeltaX, double aDeltaY,
+    double aDeltaZ, Element* aElement, nsISynthesizedEventCallback* aCallback) {
   // get the widget to send the event to
   nsCOMPtr<nsIWidget> widget = GetWidgetForElement(aElement);
   if (!widget) {
@@ -984,14 +959,12 @@ nsDOMWindowUtils::SendNativeMouseScrollEvent(
   }
 
   NS_DispatchToMainThread(NativeInputRunnable::Create(
-      NewRunnableMethod<mozilla::LayoutDeviceIntPoint, uint32_t, double, double,
-                        double, nsIWidget::NativeModifiers, uint32_t,
+      NewRunnableMethod<mozilla::LayoutDeviceIntPoint, double, double, double,
                         nsISynthesizedEventCallback*>(
           "nsIWidget::SynthesizeNativeMouseScrollEvent", widget,
           &nsIWidget::SynthesizeNativeMouseScrollEvent,
-          LayoutDeviceIntPoint(aScreenX, aScreenY), aNativeMessage, aDeltaX,
-          aDeltaY, aDeltaZ, GetWidgetModifiers(aModifierFlags),
-          aAdditionalFlags, aCallback)));
+          LayoutDeviceIntPoint(aScreenX, aScreenY), aDeltaX, aDeltaY, aDeltaZ,
+          aCallback)));
   return NS_OK;
 }
 
@@ -1060,54 +1033,6 @@ nsDOMWindowUtils::SendNativeTouchTap(int32_t aScreenX, int32_t aScreenY,
           "nsIWidget::SynthesizeNativeTouchTap", widget,
           &nsIWidget::SynthesizeNativeTouchTap,
           LayoutDeviceIntPoint(aScreenX, aScreenY), aLongTap, aCallback)));
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsDOMWindowUtils::SendNativePenInput(uint32_t aPointerId,
-                                     uint32_t aPointerState, int32_t aScreenX,
-                                     int32_t aScreenY, double aPressure,
-                                     uint32_t aRotation, int32_t aTiltX,
-                                     int32_t aTiltY, int32_t aButton,
-                                     nsISynthesizedEventCallback* aCallback,
-                                     Element* aElement) {
-  nsCOMPtr<nsIWidget> widget = GetWidgetForElement(aElement);
-  if (!widget) {
-    return NS_ERROR_FAILURE;
-  }
-
-  if (aPressure < 0 || aPressure > 1 || aRotation > 359 || aTiltX < -90 ||
-      aTiltX > 90 || aTiltY < -90 || aTiltY > 90) {
-    return NS_ERROR_INVALID_ARG;
-  }
-
-  NS_DispatchToMainThread(NativeInputRunnable::Create(
-      NewRunnableMethod<uint32_t, nsIWidget::TouchPointerState,
-                        LayoutDeviceIntPoint, double, uint32_t, int32_t,
-                        int32_t, int32_t, nsISynthesizedEventCallback*>(
-          "nsIWidget::SynthesizeNativePenInput", widget,
-          &nsIWidget::SynthesizeNativePenInput, aPointerId,
-          (nsIWidget::TouchPointerState)aPointerState,
-          LayoutDeviceIntPoint(aScreenX, aScreenY), aPressure, aRotation,
-          aTiltX, aTiltY, aButton, aCallback)));
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsDOMWindowUtils::SendNativeTouchpadDoubleTap(int32_t aScreenX,
-                                              int32_t aScreenY,
-                                              int32_t aModifierFlags) {
-  nsCOMPtr<nsIWidget> widget = GetWidget();
-  if (!widget) {
-    return NS_ERROR_FAILURE;
-  }
-
-  MOZ_ASSERT(aModifierFlags >= 0);
-  NS_DispatchToMainThread(NativeInputRunnable::Create(
-      NewRunnableMethod<LayoutDeviceIntPoint, uint32_t>(
-          "nsIWidget::SynthesizeNativeTouchpadDoubleTap", widget,
-          &nsIWidget::SynthesizeNativeTouchpadDoubleTap,
-          LayoutDeviceIntPoint(aScreenX, aScreenY), aModifierFlags)));
   return NS_OK;
 }
 
@@ -1781,46 +1706,6 @@ nsDOMWindowUtils::ToTopLevelWidgetRect(float aX, float aY, float aWidth,
   outRect->SetRect(rect.x, rect.y, rect.width, rect.height);
   outRect.forget(aResult);
   return NS_OK;
-}
-
-NS_IMETHODIMP
-nsDOMWindowUtils::ConvertFromParentProcessWidgetToLocal(float aX, float aY,
-                                                        float aWidth,
-                                                        float aHeight,
-                                                        DOMRect** aResult) {
-  if (!XRE_IsContentProcess()) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-
-  nsCOMPtr<nsPIDOMWindowOuter> window = do_QueryReferent(mWindow);
-  if (!window) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-
-  nsCOMPtr<nsIWidget> widget = GetWidget();
-  if (!widget) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-
-  LayoutDeviceRect devPixelsRect = LayoutDeviceRect(aX, aY, aWidth, aHeight);
-
-  Maybe<LayoutDeviceToLayoutDeviceMatrix4x4> inverse =
-      widget->WidgetToTopLevelWidgetTransform().MaybeInverse();
-  if (inverse) {
-    Maybe<LayoutDeviceRect> rect =
-        UntransformBy(*inverse, devPixelsRect, LayoutDeviceRect::MaxIntRect());
-    if (rect) {
-      RefPtr<DOMRect> outRect = new DOMRect(mWindow);
-      outRect->SetRect(rect->x, rect->y, rect->width, rect->height);
-      outRect.forget(aResult);
-      return NS_OK;
-    }
-  }
-
-  RefPtr<DOMRect> outRect = new DOMRect(mWindow);
-  outRect->SetRect(0, 0, 0, 0);
-  outRect.forget(aResult);
-  return NS_ERROR_NOT_AVAILABLE;
 }
 
 NS_IMETHODIMP

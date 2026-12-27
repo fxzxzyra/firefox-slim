@@ -522,8 +522,6 @@ class TextRangeArray;
 
 typedef nsTArray<OwningNonNull<dom::StaticRange>> OwningNonNullStaticRangeArray;
 
-// FontRange.h
-struct FontRange;
 
 enum MouseButton : int16_t {
   eNotPressed = -1,

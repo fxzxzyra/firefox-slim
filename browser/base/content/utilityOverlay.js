@@ -361,8 +361,7 @@ function eventMatchesKey(aEvent, aKey) {
     // Capitalize first letter of aKey's modifers to compare to aEvent's modifier
     keyModifiers.forEach(function (modifier, index) {
       if (modifier == "accel") {
-        keyModifiers[index] =
-          AppConstants.platform == "macosx" ? "Meta" : "Control";
+        keyModifiers[index] = "Control";
       } else {
         keyModifiers[index] = modifier[0].toUpperCase() + modifier.slice(1);
       }
@@ -415,14 +414,7 @@ function openAboutDialog() {
     return;
   }
 
-  var features = "chrome,";
-  if (AppConstants.platform == "win") {
-    features += "centerscreen,dependent";
-  } else if (AppConstants.platform == "macosx") {
-    features += "centerscreen,resizable=no,minimizable=no";
-  } else {
-    features += "centerscreen,dependent,dialog=no";
-  }
+  var features = "chrome,centerscreen,dependent,dialog=no";
 
   var win = BrowserWindowTracker.getTopWindow() || window;
   win.openDialog("chrome://browser/content/aboutDialog.xhtml", "", features);

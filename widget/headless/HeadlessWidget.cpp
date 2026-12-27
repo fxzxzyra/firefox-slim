@@ -398,10 +398,8 @@ nsresult HeadlessWidget::SynthesizeNativeMouseEvent(
 }
 
 nsresult HeadlessWidget::SynthesizeNativeMouseScrollEvent(
-    mozilla::LayoutDeviceIntPoint aPoint, uint32_t aNativeMessage,
-    double aDeltaX, double aDeltaY, double aDeltaZ,
-    nsIWidget::NativeModifiers aModifierFlags, uint32_t aAdditionalFlags,
-    nsISynthesizedEventCallback* aCallback) {
+    mozilla::LayoutDeviceIntPoint aPoint, double aDeltaX, double aDeltaY,
+    double aDeltaZ, nsISynthesizedEventCallback* aCallback) {
   AutoSynthesizedEventCallbackNotifier notifier(aCallback);
   // The various platforms seem to handle scrolling deltas differently,
   // but the following seems to emulate it well enough.

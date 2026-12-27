@@ -380,10 +380,6 @@ class BrowserParent final : public PBrowserParent,
 
   mozilla::ipc::IPCResult RecvWheelZoomChange(bool aIncrease);
 
-  mozilla::ipc::IPCResult RecvLookUpDictionary(
-      const nsString& aText, nsTArray<mozilla::FontRange>&& aFontRangeArray,
-      const bool& aIsVertical, const LayoutDeviceIntPoint& aPoint);
-
   mozilla::ipc::IPCResult RecvEnableDisableCommands(
       const MaybeDiscarded<BrowsingContext>& aContext, const nsString& aAction,
       nsTArray<nsCString>&& aEnabledCommands,
@@ -487,12 +483,6 @@ class BrowserParent final : public PBrowserParent,
 
   LayoutDeviceToCSSScale GetLayoutDeviceToCSSScale();
 
-  mozilla::ipc::IPCResult RecvSynthesizeNativeKeyEvent(
-      const int32_t& aNativeKeyboardLayout, const int32_t& aNativeKeyCode,
-      const nsIWidget::NativeModifiers& aModifierFlags,
-      const nsString& aCharacters, const nsString& aUnmodifiedCharacters,
-      const Maybe<uint64_t>& aCallbackId);
-
   mozilla::ipc::IPCResult RecvSynthesizeNativeMouseEvent(
       const LayoutDeviceIntPoint& aPoint,
       const nsIWidget::NativeMouseMessage& aNativeMessage,
@@ -504,10 +494,9 @@ class BrowserParent final : public PBrowserParent,
       const LayoutDeviceIntPoint& aPoint, const Maybe<uint64_t>& aCallbackId);
 
   mozilla::ipc::IPCResult RecvSynthesizeNativeMouseScrollEvent(
-      const LayoutDeviceIntPoint& aPoint, const uint32_t& aNativeMessage,
-      const double& aDeltaX, const double& aDeltaY, const double& aDeltaZ,
-      const nsIWidget::NativeModifiers& aModifierFlags,
-      const uint32_t& aAdditionalFlags, const Maybe<uint64_t>& aCallbackId);
+      const LayoutDeviceIntPoint& aPoint, const double& aDeltaX,
+      const double& aDeltaY, const double& aDeltaZ,
+      const Maybe<uint64_t>& aCallbackId);
 
   mozilla::ipc::IPCResult RecvSynthesizeNativeTouchPoint(
       const uint32_t& aPointerId, const TouchPointerState& aPointerState,
@@ -522,14 +511,6 @@ class BrowserParent final : public PBrowserParent,
       const LayoutDeviceIntPoint& aPoint, const bool& aLongTap,
       const Maybe<uint64_t>& aCallbackId);
 
-  mozilla::ipc::IPCResult RecvSynthesizeNativePenInput(
-      const uint32_t& aPointerId, const TouchPointerState& aPointerState,
-      const LayoutDeviceIntPoint& aPoint, const double& aPressure,
-      const uint32_t& aRotation, const int32_t& aTiltX, const int32_t& aTiltY,
-      const int32_t& aButton, const Maybe<uint64_t>& aCallbackId);
-
-  mozilla::ipc::IPCResult RecvSynthesizeNativeTouchpadDoubleTap(
-      const LayoutDeviceIntPoint& aPoint, const uint32_t& aModifierFlags);
 
   mozilla::ipc::IPCResult RecvSynthesizeNativeTouchpadPan(
       const TouchpadGesturePhase& aEventPhase,

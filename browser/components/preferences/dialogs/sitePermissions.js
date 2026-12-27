@@ -4,9 +4,6 @@
 
 /* import-globals-from ../extensionControlled.js */
 
-var { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
 const { SitePermissions } = ChromeUtils.importESModule(
   "resource:///modules/SitePermissions.sys.mjs"
 );
@@ -564,11 +561,7 @@ var gSitePermissionsManager = {
       return;
     }
 
-    if (
-      event.keyCode == KeyEvent.DOM_VK_DELETE ||
-      (AppConstants.platform == "macosx" &&
-        event.keyCode == KeyEvent.DOM_VK_BACK_SPACE)
-    ) {
+    if (event.keyCode == KeyEvent.DOM_VK_DELETE) {
       this.onPermissionDelete();
       event.preventDefault();
     }

@@ -6,14 +6,10 @@ const EVENTUTILS_URL =
   "chrome://mochikit/content/tests/SimpleTest/EventUtils.js";
 var EventUtils = {};
 
-const NATIVEKEYCODES_URL =
-  "chrome://mochikit/content/tests/SimpleTest/NativeKeyCodes.js";
-
 const APZNATIVEEVENTUTILS_URL =
   "chrome://mochitests/content/browser/gfx/layers/apz/test/mochitest/apz_test_native_event_utils.js";
 
 Services.scriptloader.loadSubScript(EVENTUTILS_URL, EventUtils);
-Services.scriptloader.loadSubScript(NATIVEKEYCODES_URL, this);
 Services.scriptloader.loadSubScript(APZNATIVEEVENTUTILS_URL, this);
 
 add_task(async function test_dragging_tabs_event_counts() {
@@ -25,17 +21,17 @@ add_task(async function test_dragging_tabs_event_counts() {
     );
   }
 
-  async function sendKeyEvent(key) {
-    await new Promise(resolve => {
-      EventUtils.synthesizeNativeKey(
-        EventUtils.KEYBOARD_LAYOUT_EN_US,
-        key,
-        {},
-        "",
-        "",
-        resolve
-      );
-    });
+  await SpecialPowers.pushPrefEnv({
+    set: [["test.events.async.enabled", true]],
+  });
+
+  async function sendKeyEvent(key, win) {
+    const keyup = BrowserTestUtils.waitForContentEvent(
+      win.gBrowser.selectedBrowser,
+      "keyup"
+    );
+    EventUtils.synthesizeKey(key, {}, win);
+    await keyup;
   }
 
   const pageUrl = httpURL("helper_test_tab_drag_event_counts.html");
@@ -45,6 +41,13 @@ add_task(async function test_dragging_tabs_event_counts() {
   // window 2 with 2 tabs
   let win1 = await BrowserTestUtils.openNewBrowserWindow();
   let win2 = await BrowserTestUtils.openNewBrowserWindow();
+  registerCleanupFunction(async () => {
+    for (const win of [win1, win2]) {
+      if (!win.closed) {
+        await BrowserTestUtils.closeWindow(win);
+      }
+    }
+  });
 
   let tab1 = await BrowserTestUtils.openNewForegroundTab(
     win1.gBrowser,
@@ -69,10 +72,12 @@ add_task(async function test_dragging_tabs_event_counts() {
     await content.wrappedJSObject.waitUntilApzStable();
   });
 
+  await SimpleTest.promiseFocus(win2);
+
   // send numerous key events
   for (let i = 0; i < 100; i++) {
-    await sendKeyEvent(nativeArrowUpKey());
-    await sendKeyEvent(nativeArrowDownKey());
+    await sendKeyEvent("KEY_ArrowUp", win2);
+    await sendKeyEvent("KEY_ArrowDown", win2);
   }
 
   // drag and drop tab 3 from window 2 to window 1
@@ -96,7 +101,7 @@ add_task(async function test_dragging_tabs_event_counts() {
 
   // send another key event
   // when the bug occurs, an assertion is triggered when processing this event
-  await sendKeyEvent(nativeArrowUpKey());
+  await sendKeyEvent("KEY_ArrowUp", win1);
 
   await BrowserTestUtils.closeWindow(win1);
   await BrowserTestUtils.closeWindow(win2);

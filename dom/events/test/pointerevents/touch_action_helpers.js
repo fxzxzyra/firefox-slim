@@ -20,7 +20,7 @@ async function touchScrollRight(aSelector = "#target0", aX = 20, aY = 20) {
   const touchStartPromise = promiseTouchStart(document.body);
   const touchEndPromise = promiseTouchEnd(document.body);
   dump("Synthesizing horizontal drag\n");
-  await promiseNativePointerDrag(target, "touch", aX + 40, aY, -40, 0);
+  await promiseNativeTouchDrag(target, aX + 40, aY, -40, 0);
   await touchStartPromise;
   dump("Got touchstart from the horizontal drag\n");
   await touchEndPromise;
@@ -32,7 +32,7 @@ async function touchScrollDown(aSelector = "#target0", aX = 20, aY = 20) {
   const touchStartPromise = promiseTouchStart(document.body);
   const touchEndPromise = promiseTouchEnd(document.body);
   dump("Synthesizing vertical drag\n");
-  await promiseNativePointerDrag(target, "touch", aX, aY + 40, 0, -40);
+  await promiseNativeTouchDrag(target, aX, aY + 40, 0, -40);
   await touchStartPromise;
   dump("Got touchstart from the vertical drag\n");
   await touchEndPromise;

@@ -1056,19 +1056,6 @@ void PointerEventHandler::InitPointerEventFromMouse(
 void PointerEventHandler::InitPointerEventFromTouch(
     WidgetPointerEvent& aPointerEvent, const WidgetTouchEvent& aTouchEvent,
     const mozilla::dom::Touch& aTouch) {
-  // Use mButton/mButtons only when mButton got a value (from pen input)
-  int16_t button = aTouchEvent.mMessage == eTouchRawUpdate ||
-                           aTouchEvent.mMessage == eTouchMove
-                       ? MouseButton::eNotPressed
-                   : aTouchEvent.mButton != MouseButton::eNotPressed
-                       ? aTouchEvent.mButton
-                       : MouseButton::ePrimary;
-  int16_t buttons = aTouchEvent.mMessage == eTouchEnd
-                        ? MouseButtonsFlag::eNoButtons
-                    : aTouchEvent.mButton != MouseButton::eNotPressed
-                        ? aTouchEvent.mButtons
-                        : MouseButtonsFlag::ePrimaryFlag;
-
   // XXX: This doesn't support multi pen scenario (bug 1904865)
   if (aTouchEvent.mInputSource == MouseEvent_Binding::MOZ_SOURCE_TOUCH) {
     // Only the first touch would be the primary pointer.
@@ -1087,8 +1074,13 @@ void PointerEventHandler::InitPointerEventFromTouch(
   aPointerEvent.mAngle = aTouch.mAngle;
   aPointerEvent.mTimeStamp = aTouchEvent.mTimeStamp;
   aPointerEvent.mFlags = aTouchEvent.mFlags;
-  aPointerEvent.mButton = button;
-  aPointerEvent.mButtons = buttons;
+  aPointerEvent.mButton = aTouchEvent.mMessage == eTouchRawUpdate ||
+                                  aTouchEvent.mMessage == eTouchMove
+                              ? MouseButton::eNotPressed
+                              : MouseButton::ePrimary;
+  aPointerEvent.mButtons = aTouchEvent.mMessage == eTouchEnd
+                               ? MouseButtonsFlag::eNoButtons
+                               : MouseButtonsFlag::ePrimaryFlag;
   aPointerEvent.mInputSource = aTouchEvent.mInputSource;
   aPointerEvent.mFromTouchEvent = true;
   aPointerEvent.mPressure = aTouch.mForce;

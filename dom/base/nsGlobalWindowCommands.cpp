@@ -4,7 +4,6 @@
 
 #include "nsGlobalWindowCommands.h"
 
-#include "ContentEventHandler.h"
 #include "ErrorList.h"
 #include "mozilla/Attributes.h"
 #include "mozilla/BasicEvents.h"
@@ -19,10 +18,8 @@
 #include "mozilla/dom/EditContext.h"
 #include "mozilla/dom/Selection.h"
 #include "mozilla/dom/UserActivation.h"
-#include "mozilla/intl/WordBreaker.h"
 #include "mozilla/layers/KeyboardMap.h"
 #include "nsCRT.h"
-#include "nsCommandParams.h"
 #include "nsContentUtils.h"
 #include "nsControllerCommandTable.h"
 #include "nsCopySupport.h"
@@ -647,144 +644,6 @@ nsresult nsClipboardSelectAllNoneCommands::DoClipboardCommand(
   return aEdit->ClearSelection();
 }
 
-class nsLookUpDictionaryCommand final : public ControllerCommand {
- public:
-  DECL_CONTROLLER_COMMAND_NO_PARAMS
-};
-
-bool nsLookUpDictionaryCommand::IsCommandEnabled(const nsACString& aCommandName,
-                                                 nsISupports* aCommandContext) {
-  return true;
-}
-
-nsresult nsLookUpDictionaryCommand::DoCommand(const nsACString& aCommandName,
-                                              nsICommandParams* aParams,
-                                              nsISupports* aCommandContext) {
-  if (NS_WARN_IF(!nsContentUtils::IsSafeToRunScript())) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-  if (!aParams) {
-    return NS_ERROR_NOT_IMPLEMENTED;
-  }
-  nsCommandParams* params = aParams->AsCommandParams();
-
-  ErrorResult error;
-  int32_t x = params->GetInt("x", error);
-  if (NS_WARN_IF(error.Failed())) {
-    return error.StealNSResult();
-  }
-  int32_t y = params->GetInt("y", error);
-  if (NS_WARN_IF(error.Failed())) {
-    return error.StealNSResult();
-  }
-
-  LayoutDeviceIntPoint point(x, y);
-
-  nsCOMPtr<nsPIDOMWindowOuter> window = do_QueryInterface(aCommandContext);
-  if (NS_WARN_IF(!window)) {
-    return NS_ERROR_FAILURE;
-  }
-
-  nsIDocShell* docShell = window->GetDocShell();
-  if (NS_WARN_IF(!docShell)) {
-    return NS_ERROR_FAILURE;
-  }
-
-  PresShell* presShell = docShell->GetPresShell();
-  if (NS_WARN_IF(!presShell)) {
-    return NS_ERROR_FAILURE;
-  }
-
-  nsPresContext* presContext = presShell->GetPresContext();
-  if (NS_WARN_IF(!presContext)) {
-    return NS_ERROR_FAILURE;
-  }
-
-  nsCOMPtr<nsIWidget> widget = presContext->GetRootWidget();
-  if (NS_WARN_IF(!widget)) {
-    return NS_ERROR_FAILURE;
-  }
-
-  WidgetQueryContentEvent queryCharAtPointEvent(true, eQueryCharacterAtPoint,
-                                                widget);
-  queryCharAtPointEvent.mRefPoint.x = x;
-  queryCharAtPointEvent.mRefPoint.y = y;
-  ContentEventHandler handler(presContext);
-  handler.OnQueryCharacterAtPoint(&queryCharAtPointEvent);
-
-  if (NS_WARN_IF(queryCharAtPointEvent.Failed()) ||
-      queryCharAtPointEvent.DidNotFindChar()) {
-    return NS_ERROR_FAILURE;
-  }
-
-  WidgetQueryContentEvent querySelectedTextEvent(true, eQuerySelectedText,
-                                                 widget);
-  handler.OnQuerySelectedText(&querySelectedTextEvent);
-  if (NS_WARN_IF(querySelectedTextEvent.DidNotFindSelection())) {
-    return NS_ERROR_FAILURE;
-  }
-
-  uint32_t offset = queryCharAtPointEvent.mReply->StartOffset();
-  uint32_t begin, length;
-
-  // macOS prioritizes user selected text if the current point falls within the
-  // selection range. So we check the selection first.
-  if (querySelectedTextEvent.FoundSelection() &&
-      querySelectedTextEvent.mReply->IsOffsetInRange(offset)) {
-    begin = querySelectedTextEvent.mReply->StartOffset();
-    length = querySelectedTextEvent.mReply->DataLength();
-  } else {
-    WidgetQueryContentEvent queryTextContentEvent(true, eQueryTextContent,
-                                                  widget);
-    // OSX 10.7 queries 50 characters before/after current point.  So we fetch
-    // same length.
-    if (offset > 50) {
-      offset -= 50;
-    } else {
-      offset = 0;
-    }
-    queryTextContentEvent.InitForQueryTextContent(offset, 100);
-    handler.OnQueryTextContent(&queryTextContentEvent);
-    if (NS_WARN_IF(queryTextContentEvent.Failed()) ||
-        NS_WARN_IF(queryTextContentEvent.mReply->IsDataEmpty())) {
-      return NS_ERROR_FAILURE;
-    }
-
-    intl::WordRange range = intl::WordBreaker::FindWord(
-        queryTextContentEvent.mReply->DataRef(),
-        queryCharAtPointEvent.mReply->StartOffset() - offset);
-    if (range.mEnd == range.mBegin) {
-      return NS_ERROR_FAILURE;
-    }
-    begin = range.mBegin + offset;
-    length = range.mEnd - range.mBegin;
-  }
-
-  WidgetQueryContentEvent queryLookUpContentEvent(true, eQueryTextContent,
-                                                  widget);
-  queryLookUpContentEvent.InitForQueryTextContent(begin, length);
-  queryLookUpContentEvent.RequestFontRanges();
-  handler.OnQueryTextContent(&queryLookUpContentEvent);
-  if (NS_WARN_IF(queryLookUpContentEvent.Failed()) ||
-      NS_WARN_IF(queryLookUpContentEvent.mReply->IsDataEmpty())) {
-    return NS_ERROR_FAILURE;
-  }
-
-  WidgetQueryContentEvent queryTextRectEvent(true, eQueryTextRect, widget);
-  queryTextRectEvent.InitForQueryTextRect(begin, length);
-  handler.OnQueryTextRect(&queryTextRectEvent);
-  if (NS_WARN_IF(queryTextRectEvent.Failed())) {
-    return NS_ERROR_FAILURE;
-  }
-
-  widget->LookUpDictionary(queryLookUpContentEvent.mReply->DataRef(),
-                           queryLookUpContentEvent.mReply->mFontRanges,
-                           queryTextRectEvent.mReply->mWritingMode.IsVertical(),
-                           queryTextRectEvent.mReply->mRect.TopLeft());
-
-  return NS_OK;
-}
-
 /*---------------------------------------------------------------------------
 
   RegisterWindowCommands
@@ -850,8 +709,6 @@ void nsWindowCommandRegistration::RegisterWindowCommands(
     }
   }
 
-  aCommandTable->RegisterCommand("cmd_lookUpDictionary"_ns,
-                                 new nsLookUpDictionaryCommand());
 }
 
 /* static */

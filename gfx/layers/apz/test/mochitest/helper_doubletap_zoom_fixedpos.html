@@ -27,7 +27,7 @@ async function makeActive(x, y, targetId) {
 }
 
 async function test() {
-  let useTouchpad = (location.search == "?touchpad");
+
 
   let resolution = await getResolution();
   ok(resolution > 0,
@@ -38,13 +38,13 @@ async function test() {
   let target = document.getElementById("target");
 
   // Check that double-tapping once zooms in
-  await doubleTapOn(target, 100, 50, useTouchpad);
+  await doubleTapOn(target, 100, 50);
   let prev_resolution = resolution;
   resolution = await getResolution();
   ok(resolution > prev_resolution, "The first double-tap has increased the resolution to " + resolution);
 
   // Check that double-tapping again on the same spot zooms out
-  await doubleTapOn(target, 100, 50, useTouchpad);
+  await doubleTapOn(target, 100, 50);
   prev_resolution = resolution;
   resolution = await getResolution();
   ok(resolution < prev_resolution, "The second double-tap has decreased the resolution to " + resolution);

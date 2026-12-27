@@ -19,8 +19,7 @@ const prefs = [
 
 const subtests = [
   {"file": "helper_scroll_snap_no_valid_snap_position.html", "prefs": prefs},
-  {"file": "helper_bug1960053_scroll_snap_align_start.html",
-   "prefs": [["apz.test.mac.synth_wheel_input", true]]},
+  {"file": "helper_bug1960053_scroll_snap_align_start.html"},
   {"file": "helper_scroll_snap_resnap_after_async_scroll.html",
     // Specify a small `layout.css.scroll-snap.spring-constant` value to
     // keep the smooth scroll animation running long enough so that we can
@@ -30,11 +29,9 @@ const subtests = [
     //        layout.css.scroll-snap.* prefs have no impact on scroll
     //        animation speed.
    "prefs": [["layout.css.scroll-snap.spring-constant", 10],
-             ["layout.css.scroll-behavior.same-physics-as-user-input", false],
-             ["apz.test.mac.synth_wheel_input", true]]},
+             ["layout.css.scroll-behavior.same-physics-as-user-input", false]]},
   {"file": "helper_scroll_snap_resnap_after_async_scroll.html",
-    "prefs": [["general.smoothScroll", false],
-             ["apz.test.mac.synth_wheel_input", true]]},
+    "prefs": [["general.smoothScroll", false]]},
   {"file": "helper_scroll_snap_resnap_after_async_scrollBy.html",
     // Same as above helper_scroll_snap_resnap_after_async_scroll.html.
    "prefs": [["layout.css.scroll-snap.spring-constant", 10],
@@ -42,7 +39,12 @@ const subtests = [
   {"file": "helper_scroll_snap_not_resnap_during_panning.html",
     // Specify a strong spring constant to make scroll snap animation be
     // effective in a short span of time.
-   "prefs": [["layout.css.scroll-snap.spring-constant", 1000]]},
+   "prefs": [["layout.css.scroll-snap.spring-constant", 1000],
+             ["apz.fling_min_velocity_threshold", "10000"],
+             ["apz.test.headless.simulate_momentum", true],
+             ["apz.gtk.kinetic_scroll.enabled", true],
+             ["apz.gtk.pangesture.delta_mode", 2],
+             ["apz.gtk.pangesture.pixel_delta_mode_multiplier", 1]]},
   {"file": "helper_scroll_snap_not_resnap_during_scrollbar_dragging.html",
     // Same as above helper_scroll_snap_not_resnap_during_scrollbar_dragging.html.
    "prefs": [["layout.css.scroll-snap.spring-constant", 1000]]},
@@ -56,12 +58,10 @@ const subtests = [
              ["apz.test.headless.simulate_momentum", true],
              ["apz.gtk.kinetic_scroll.enabled", true],
              // Use the pixel mode to make the test predictable easily.
-             ["apz.gtk.kinetic_scroll.delta_mode", 2],
-             ["apz.gtk.kinetic_scroll.pixel_delta_mode_multiplier", 1]]},
-  {"file": "helper_bug1922904.html",
-   "prefs": [["apz.test.mac.synth_wheel_input", true]]},
-  {"file": "helper_bug1934118.html",
-   "prefs": [["apz.test.mac.synth_wheel_input", true]]},
+             ["apz.gtk.pangesture.delta_mode", 2],
+             ["apz.gtk.pangesture.pixel_delta_mode_multiplier", 1]]},
+  {"file": "helper_bug1922904.html"},
+  {"file": "helper_bug1934118.html"},
   {"file": "helper_mousewheel_scroll_proximity_snap_type.html"},
   {"file": "helper_scroll_snap_to_current_position.html",
    "prefs": [...getPrefs("TOUCH_EVENTS:PAN")]},

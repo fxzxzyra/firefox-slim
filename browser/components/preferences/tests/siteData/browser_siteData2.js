@@ -370,7 +370,7 @@ add_task(async function () {
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
 });
 
-// Tests clearing search box content via backspace does not delete site data
+// Test that Delete in the search field does not remove site data.
 add_task(async function () {
   let hosts = await addTestData([
     {
@@ -416,11 +416,7 @@ add_task(async function () {
 
   // Make sure the focus is on the search box
   searchBox.focus();
-  if (AppConstants.platform == "macosx") {
-    EventUtils.synthesizeKey("VK_BACK_SPACE", {}, win);
-  } else {
-    EventUtils.synthesizeKey("VK_DELETE", {}, win);
-  }
+  EventUtils.synthesizeKey("VK_DELETE", {}, win);
   assertSitesListed(
     doc,
     hosts.filter(host => host.includes("xyz"))
@@ -430,7 +426,7 @@ add_task(async function () {
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
 });
 
-// Tests remove site data via backspace
+// Test that Backspace preserves a selected site and Delete removes it.
 add_task(async function () {
   let hosts = await addTestData([
     {
@@ -466,16 +462,13 @@ add_task(async function () {
 
   let sitesList = frameDoc.getElementById("sitesList");
   let site = sitesList.querySelector(`richlistitem[host="xyz.com"]`);
-  if (site) {
-    // Move the focus from the search box to the list and select an item
-    sitesList.focus();
-    site.click();
-    if (AppConstants.platform == "macosx") {
-      EventUtils.synthesizeKey("VK_BACK_SPACE", {}, win);
-    } else {
-      EventUtils.synthesizeKey("VK_DELETE", {}, win);
-    }
-  }
+  ok(site, "The site to remove is listed");
+  // Move the focus from the search box to the list and select an item.
+  sitesList.focus();
+  site.click();
+  EventUtils.synthesizeKey("VK_BACK_SPACE", {}, win);
+  assertSitesListed(doc, hosts);
+  EventUtils.synthesizeKey("VK_DELETE", {}, win);
 
   assertSitesListed(
     doc,

@@ -25,10 +25,6 @@ document.addEventListener(
         case "repair-text-encoding":
           BrowserCommands.forceEncodingDetection();
           break;
-        case "enterFullScreenItem":
-        case "exitFullScreenItem":
-          BrowserCommands.fullScreen();
-          break;
         case "documentDirection-swap":
           gBrowser.selectedBrowser.sendMessageToActor(
             "SwitchDocumentDirection",
@@ -125,17 +121,13 @@ document.addEventListener(
     );
 
     mainMenuBar.addEventListener("popupshowing", event => {
-      // On macOS, we don't track whether activation of the native menubar happened
-      // with the keyboard.
-      if (AppConstants.platform != "macosx") {
-        // We only set the "openedwithkey" if a specific menu like "Edit" was opened
-        // instead of the general menu bar. (e.g. Alt+E instead of just Alt)
-        if (event.target.parentNode.parentNode == this) {
-          this.setAttribute(
-            "openedwithkey",
-            event.target.parentNode.openedWithKey
-          );
-        }
+      // We only set the "openedwithkey" if a specific menu like "Edit" was opened
+      // instead of the general menu bar. (e.g. Alt+E instead of just Alt)
+      if (event.target.parentNode.parentNode == this) {
+        this.setAttribute(
+          "openedwithkey",
+          event.target.parentNode.openedWithKey
+        );
       }
 
       switch (event.target.id) {

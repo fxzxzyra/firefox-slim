@@ -232,11 +232,6 @@ class PuppetWidget final : public nsIWidget,
   LayoutDeviceIntRect GetBounds() override;
   LayoutDeviceIntRect GetScreenBounds() override;
 
-  nsresult SynthesizeNativeKeyEvent(
-      int32_t aNativeKeyboardLayout, int32_t aNativeKeyCode,
-      nsIWidget::NativeModifiers aModifierFlags, const nsAString& aCharacters,
-      const nsAString& aUnmodifiedCharacters,
-      nsISynthesizedEventCallback* aCallback) override;
   nsresult SynthesizeNativeMouseEvent(
       LayoutDeviceIntPoint aPoint, NativeMouseMessage aNativeMessage,
       MouseButton aButton, nsIWidget::NativeModifiers aModifierFlags,
@@ -245,10 +240,8 @@ class PuppetWidget final : public nsIWidget,
       LayoutDeviceIntPoint aPoint,
       nsISynthesizedEventCallback* aCallback) override;
   nsresult SynthesizeNativeMouseScrollEvent(
-      LayoutDeviceIntPoint aPoint, uint32_t aNativeMessage, double aDeltaX,
-      double aDeltaY, double aDeltaZ, nsIWidget::NativeModifiers aModifierFlags,
-      uint32_t aAdditionalFlags,
-      nsISynthesizedEventCallback* aCallback) override;
+      LayoutDeviceIntPoint aPoint, double aDeltaX, double aDeltaY,
+      double aDeltaZ, nsISynthesizedEventCallback* aCallback) override;
   nsresult SynthesizeNativeTouchPoint(
       uint32_t aPointerId, TouchPointerState aPointerState,
       LayoutDeviceIntPoint aPoint, double aPointerPressure,
@@ -262,14 +255,6 @@ class PuppetWidget final : public nsIWidget,
       LayoutDeviceIntPoint aPoint, bool aLongTap,
       nsISynthesizedEventCallback* aCallback) override;
   uint32_t GetMaxTouchPoints() const override;
-  nsresult SynthesizeNativePenInput(
-      uint32_t aPointerId, TouchPointerState aPointerState,
-      LayoutDeviceIntPoint aPoint, double aPressure, uint32_t aRotation,
-      int32_t aTiltX, int32_t aTiltY, int32_t aButton,
-      nsISynthesizedEventCallback* aCallback) override;
-
-  nsresult SynthesizeNativeTouchpadDoubleTap(LayoutDeviceIntPoint aPoint,
-                                             uint32_t aModifierFlags) override;
 
   nsresult SynthesizeNativeTouchpadPan(
       TouchpadGesturePhase aEventPhase, LayoutDeviceIntPoint aPoint,
@@ -292,10 +277,6 @@ class PuppetWidget final : public nsIWidget,
 
   bool HasPendingInputEvent() override;
 
-  void LookUpDictionary(const nsAString& aText,
-                        const nsTArray<mozilla::FontRange>& aFontRangeArray,
-                        const bool aIsVertical,
-                        const LayoutDeviceIntPoint& aPoint) override;
 
   nsresult SetSystemFont(const nsCString& aFontName) override;
   nsresult GetSystemFont(nsCString& aFontName) override;

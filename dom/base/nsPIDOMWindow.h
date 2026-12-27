@@ -923,9 +923,6 @@ class nsPIDOMWindowOuter : public mozIDOMWindowProxy {
   MOZ_CAN_RUN_SCRIPT virtual void FinishFullscreenChange(
       bool aIsFullscreen) = 0;
 
-  virtual void MacFullscreenMenubarOverlapChanged(
-      mozilla::DesktopCoord aOverlapAmount) = 0;
-
   // XXX: These focus methods all forward to the inner, could we change
   // consumers to call these on the inner directly?
 

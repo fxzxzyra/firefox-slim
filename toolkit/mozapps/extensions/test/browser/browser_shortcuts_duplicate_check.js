@@ -156,15 +156,7 @@ add_task(async function testDuplicateShortcutsWarnings() {
   await extension2.unload();
 });
 
-add_task(async function testDuplicateShortcutOnMacOSCtrlKey() {
-  if (AppConstants.platform !== "macosx") {
-    ok(
-      true,
-      `Skipping macos specific test on platform ${AppConstants.platform}`
-    );
-    return;
-  }
-
+add_task(async function testDuplicateShortcutWithLinuxOverride() {
   const extension = ExtensionTestUtils.loadExtension({
     useAddonManager: "temporary",
     manifest: {
@@ -174,14 +166,12 @@ add_task(async function testDuplicateShortcutOnMacOSCtrlKey() {
       },
       commands: {
         commandOne: {
-          // Cover expected mac normalized shortcut on default shortcut.
           suggested_key: { default: "Ctrl+Shift+1" },
         },
         commandTwo: {
           suggested_key: {
             default: "Alt+Shift+2",
-            // Cover expected mac normalized shortcut on mac-specific shortcut.
-            mac: "Ctrl+Shift+2",
+            linux: "Ctrl+Shift+2",
           },
         },
       },
@@ -242,13 +232,13 @@ add_task(async function testDuplicateShortcutOnMacOSCtrlKey() {
 
   const anotherCommandInput = getShortcutInput("anotherCommand");
   anotherCommandInput.focus();
-  EventUtils.synthesizeKey("1", { metaKey: true, shiftKey: true });
+  EventUtils.synthesizeKey("1", { ctrlKey: true, shiftKey: true });
 
   await assertDuplicateShortcutWarning("shortcut conflict with commandOne");
   await clearWarning(anotherCommandInput);
 
   anotherCommandInput.focus();
-  EventUtils.synthesizeKey("2", { metaKey: true, shiftKey: true });
+  EventUtils.synthesizeKey("2", { ctrlKey: true, shiftKey: true });
 
   await assertDuplicateShortcutWarning("shortcut conflict with commandTwo");
   await clearWarning(anotherCommandInput);

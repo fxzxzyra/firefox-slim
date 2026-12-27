@@ -221,22 +221,18 @@ FinderParent.prototype = {
     });
   },
 
-  async setSearchStringToSelection() {
-    return this.setToSelection("Finder:SetSearchStringToSelection", false);
-  },
-
   async getInitialSelection() {
-    return this.setToSelection("Finder:GetInitialSelection", true);
-  },
-
-  async setToSelection(aMessage, aInitial) {
     let browsingContext = this.browsingContext;
 
     // Iterate over focused subframe descendants until one is found
     // that has the selection.
     let result;
     do {
-      result = await this.sendQueryToContext(aMessage, {}, browsingContext);
+      result = await this.sendQueryToContext(
+        "Finder:GetInitialSelection",
+        {},
+        browsingContext
+      );
       if (!result || !result.focusedChildBrowserContextId) {
         break;
       }
@@ -247,7 +243,7 @@ FinderParent.prototype = {
     } while (browsingContext);
 
     if (result) {
-      this.callListeners("onCurrentSelection", [result.selectedText, aInitial]);
+      this.callListeners("onCurrentSelection", [result.selectedText, true]);
     }
 
     return result;

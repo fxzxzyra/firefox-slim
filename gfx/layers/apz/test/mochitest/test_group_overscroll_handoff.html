@@ -12,10 +12,6 @@ var prefs = [
   // turn off smooth scrolling so that we don't have to wait for
   // APZ animations to finish before sampling the scroll offset
   ["general.smoothScroll", false],
-  ["apz.test.mac.synth_wheel_input", true],
-  // ensure that any mouse movement will trigger a new wheel transaction,
-  // because in this test we move the mouse a bunch and want to recalculate
-  // the target APZC after each such movement.
   ["mousewheel.transaction.ignoremovedelay", 0],
   ["mousewheel.transaction.timeout", 0],
 ];

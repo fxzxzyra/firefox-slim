@@ -166,8 +166,6 @@ TEST(WidgetTouchEventCtorTests, WidgetTouchEvent)
   // WidgetInputEvent
   origin.mModifiers = Modifier::MODIFIER_NUMLOCK;
   // WidgetTouchEvent
-  origin.mButton = MouseButton::eMiddle;
-  origin.mButtons = MouseButtonsFlag::eMiddleFlag;
   origin.mInputSource = dom::MouseEvent_Binding::MOZ_SOURCE_MOUSE;
   origin.mCallbackId = Some(256);
   auto touch = MakeRefPtr<dom::Touch>(3, LayoutDeviceIntPoint{0, 0},
@@ -189,8 +187,6 @@ TEST(WidgetTouchEventCtorTests, WidgetTouchEvent)
     EXPECT_EQ(copy.mTouches.Length(), origin.mTouches.Length())
         << "CopyCtor: mTouches.Length()";
     EXPECT_EQ(copy.mTouches.SafeElementAt(0), touch) << "CopyCtor: mTouches[0]";
-    EXPECT_EQ(copy.mButton, origin.mButton) << "CopyCtor: mButton";
-    EXPECT_EQ(copy.mButtons, origin.mButtons) << "CopyCtor: mButtons";
     EXPECT_EQ(copy.mInputSource, origin.mInputSource)
         << "CopyCtor: mInputSource";
     EXPECT_EQ(copy.mCallbackId, Nothing{}) << "CopyCtor: mCallbackId";
@@ -215,8 +211,6 @@ TEST(WidgetTouchEventCtorTests, WidgetTouchEvent)
     EXPECT_EQ(move.mTouches.Length(), origin.mTouches.Length())
         << "MoveCtor: mTouches.Length()";
     EXPECT_EQ(move.mTouches.SafeElementAt(0), touch) << "MoveCtor: mTouches[0]";
-    EXPECT_EQ(move.mButton, origin.mButton) << "MoveCtor: mButton";
-    EXPECT_EQ(move.mButtons, origin.mButtons) << "MoveCtor: mButtons";
     EXPECT_EQ(move.mInputSource, origin.mInputSource)
         << "MoveCtor: mInputSource";
     EXPECT_EQ(move.mCallbackId, Nothing{}) << "MoveCtor: mCallbackId";
@@ -243,9 +237,6 @@ TEST(WidgetTouchEventCtorTests, WidgetTouchEvent)
         << "Assignment(Move): mTouches.Length()";
     EXPECT_EQ(assigned.mTouches.SafeElementAt(0), touch)
         << "Assignment(Move): mTouches[0]";
-    EXPECT_EQ(assigned.mButton, origin.mButton) << "Assignment(Move): mButton";
-    EXPECT_EQ(assigned.mButtons, origin.mButtons)
-        << "Assignment(Move): mButtons";
     EXPECT_EQ(assigned.mInputSource, origin.mInputSource)
         << "Assignment(Move): mInputSource";
     EXPECT_EQ(assigned.mCallbackId, origin.mCallbackId)

@@ -96,7 +96,6 @@ using mozilla::EventMessage from "mozilla/EventForwards.h";
 using mozilla::PreventSetSelection from "mozilla/EventForwards.h";
 using nsEventStatus from "mozilla/EventForwards.h";
 using mozilla::Modifiers from "mozilla/EventForwards.h";
-using struct mozilla::FontRange from "ipc/nsGUIEventIPC.h";
 using mozilla::OriginAttributes from "mozilla/ipc/BackgroundUtils.h";
 using mozilla::dom::EffectsInfo from "mozilla/dom/EffectsInfo.h";
 using mozilla::dom::TabId from "mozilla/dom/ipc/IdType.h";
@@ -415,16 +414,6 @@ parent:
      */
     async RespondStartSwipeEvent(uint64_t aInputBlockId, bool aStartSwipe);
 
-    /**
-     * Look up dictionary by selected word for OSX
-     *
-     * @param aText       The word to look up
-     * @param aFontRange  Text decoration of aText
-     * @param aIsVertical true if vertical layout
-     */
-    async LookUpDictionary(nsString aText, FontRange[] aFontRangeArray,
-                           bool aIsVertical, LayoutDeviceIntPoint aPoint);
-
     async __delete__();
 
     /**
@@ -438,12 +427,6 @@ parent:
      */
     async ReplyKeyEvent(WidgetKeyboardEvent aEvent, nsID aUUID);
 
-    async SynthesizeNativeKeyEvent(int32_t aNativeKeyboardLayout,
-                                   int32_t aNativeKeyCode,
-                                   NativeModifiers aModifierFlags,
-                                   nsString aCharacters,
-                                   nsString aUnmodifiedCharacters,
-                                   uint64_t? aCallbackId);
     async SynthesizeNativeMouseEvent(LayoutDeviceIntPoint aPoint,
                                      NativeMouseMessage aNativeMessage,
                                      MouseButton aButton,
@@ -452,12 +435,9 @@ parent:
     async SynthesizeNativeMouseMove(LayoutDeviceIntPoint aPoint,
                                     uint64_t? aCallbackId);
     async SynthesizeNativeMouseScrollEvent(LayoutDeviceIntPoint aPoint,
-                                           uint32_t aNativeMessage,
                                            double aDeltaX,
                                            double aDeltaY,
                                            double aDeltaZ,
-                                           NativeModifiers aModifierFlags,
-                                           uint32_t aAdditionalFlags,
                                            uint64_t? aCallbackId);
     async SynthesizeNativeTouchPoint(uint32_t aPointerId,
                                      TouchPointerState aPointerState,
@@ -472,17 +452,6 @@ parent:
     async SynthesizeNativeTouchTap(LayoutDeviceIntPoint aPoint,
                                    bool aLongTap,
                                    uint64_t? aCallbackId);
-    async SynthesizeNativePenInput(uint32_t aPointerId,
-                                   TouchPointerState aPointerState,
-                                   LayoutDeviceIntPoint aPoint,
-                                   double aPressure,
-                                   uint32_t aRotation,
-                                   int32_t aTiltX,
-                                   int32_t aTiltY,
-                                   int32_t aButton,
-                                   uint64_t? aCallbackId);
-    async SynthesizeNativeTouchpadDoubleTap(LayoutDeviceIntPoint aPoint,
-                                            uint32_t aModifierFlags);
     async SynthesizeNativeTouchpadPan(TouchpadGesturePhase aEventPhase,
                                       LayoutDeviceIntPoint aPoint,
                                       double aDeltaX, double aDeltaY,

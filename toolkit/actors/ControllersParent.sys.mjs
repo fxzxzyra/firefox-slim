@@ -57,29 +57,8 @@ export class ControllersParent extends JSWindowActorParent {
     throw Components.Exception("Not implemented", Cr.NS_ERROR_NOT_IMPLEMENTED);
   }
 
-  doCommandWithParams(aCommand, aCommandParams) {
-    let cmd = {
-      cmd: aCommand,
-      params: null,
-    };
-    if (aCommand == "cmd_lookUpDictionary") {
-      cmd.params = {
-        x: {
-          type: "long",
-          value: aCommandParams.getLongValue("x"),
-        },
-        y: {
-          type: "long",
-          value: aCommandParams.getLongValue("y"),
-        },
-      };
-    } else {
-      throw Components.Exception(
-        "Not implemented",
-        Cr.NS_ERROR_NOT_IMPLEMENTED
-      );
-    }
-    this.sendAsyncMessage("ControllerCommands:DoWithParams", cmd);
+  doCommandWithParams() {
+    throw Components.Exception("Not implemented", Cr.NS_ERROR_NOT_IMPLEMENTED);
   }
 
   getSupportedCommands() {

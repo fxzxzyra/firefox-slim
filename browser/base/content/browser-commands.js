@@ -110,8 +110,7 @@ var BrowserCommands = {
 
   reloadOrDuplicate(aEvent) {
     aEvent = BrowserUtils.getRootEvent(aEvent);
-    const accelKeyPressed =
-      AppConstants.platform == "macosx" ? aEvent.metaKey : aEvent.ctrlKey;
+    const accelKeyPressed = aEvent.ctrlKey;
     const backgroundTabModifier = aEvent.button == 1 || accelKeyPressed;
 
     if (aEvent.shiftKey && !backgroundTabModifier) {

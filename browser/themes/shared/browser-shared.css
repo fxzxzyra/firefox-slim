@@ -99,7 +99,6 @@ body {
   --browser-area-z-index-sidebar-splitter: 3;
 
   /* on macOS the animation of the toolbox in fullscreen needs the toolbox to be higher */
-  --browser-area-z-index-toolbox-while-animating: 4;
 
   --lwt-additional-images: none;
   --lwt-background-tiling: no-repeat;
@@ -187,28 +186,6 @@ body {
     transition: 0.8s margin-top ease-out;
   }
 
-  /* While we are animating / have animated in the titlebar from macOS,
-   * the z-indices are subtly different to accommodate the sidebar better.
-   *
-   * We also give the toolbox a shadow and border in this case.
-   */
-  &.fullscreen-floating-toolbox {
-    /* We want to guarantee an opaque background here */
-    background-color: ActiveCaption;
-    background-image: var(--toolbox-background-image), image(var(--toolbox-background-color));
-    background-repeat: var(--toolbox-background-repeat), no-repeat;
-    background-position:
-      var(--toolbox-background-position),
-      top right;
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    background-size: var(--toolbox-background-size), auto;
-    z-index: var(--browser-area-z-index-toolbox-while-animating);
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    box-shadow: var(--content-area-shadow);
-    /* Variables defined in browser-colors.css will be updated to use design tokens, see bug 1952566. */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    border-bottom-color: var(--chrome-content-separator-color);
-  }
 
   /* Mini window: the toolbar is pinned to the top of the window and slides in/out
    * of it.

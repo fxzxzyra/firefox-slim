@@ -199,8 +199,7 @@ add_task(async function testUpdatingCommands() {
   // Try a shortcut with only shift for a modifier.
   input.focus();
   EventUtils.synthesizeKey("J", { shiftKey: true });
-  let possibleErrors = ["shortcuts-modifier-mac", "shortcuts-modifier-other"];
-  ok(possibleErrors.includes(label.dataset.l10nId), `The message is set`);
+  is(label.dataset.l10nId, "shortcuts-modifier-other", "The message is set");
   is(error.style.visibility, "visible", "The error is shown");
 
   // Escape should clear the focus and hide the error.

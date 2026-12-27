@@ -7,7 +7,6 @@
   <script src="apz_test_utils.js"></script>
   <script src="apz_test_native_event_utils.js"></script>
   <script src="/tests/SimpleTest/EventUtils.js"></script>
-  <script src="/tests/SimpleTest/NativeKeyCodes.js"></script>
   <script src="/tests/SimpleTest/paint_listener.js"></script>
   <style>
 <style type="text/css">
@@ -94,9 +93,9 @@ body{
 <button id="btn">Scroll down</button>
 </body>
 <script type="text/javascript">
-var list = document.getElementById('list');
-for(let i = 0; i < 100; i++){
-  var li = document.createElement('li');
+var list = document.getElementById("list");
+for (let i = 0; i < 100; i++) {
+  var li = document.createElement("li");
   li.innerHTML = `<input type="checkbox" id="d-${i}">
     <label for="d-${i}">
      ${i}
@@ -106,10 +105,10 @@ for(let i = 0; i < 100; i++){
 }
 list.scrollTop = 0;
 
-var btn = document.getElementById('btn');
+var btn = document.getElementById("btn");
 btn.onclick = () => {
   list.scrollTop += 500;
-}
+};
 
 async function test() {
   let wheelScrollTransformEndPromise = promiseTransformEnd();
@@ -148,8 +147,6 @@ async function test() {
   is(listTop, list.scrollTop, "list does not scroll when clicked");
 }
 
-waitUntilApzStable()
-  .then(test)
-  .then(subtestDone, subtestFailed);
+waitUntilApzStable().then(test).then(subtestDone, subtestFailed);
 </script>
 </html>

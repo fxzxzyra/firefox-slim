@@ -7,10 +7,6 @@
 // This is loaded into chrome windows with the subscript loader. Wrap in
 // a block to prevent accidentally leaking globals onto `window`.
 {
-  const { AppConstants } = ChromeUtils.importESModule(
-    "resource://gre/modules/AppConstants.sys.mjs"
-  );
-
   const PREFS_TO_OBSERVE_BOOL = new Map([
     ["findAsYouType", "accessibility.typeaheadfind"],
     ["manualFAYT", "accessibility.typeaheadfind.manual"],
@@ -27,7 +23,6 @@
     ...PREFS_TO_OBSERVE_BOOL,
     ...PREFS_TO_OBSERVE_INT,
   ]);
-  const TOPIC_MAC_APP_ACTIVATE = "mac_app_activate";
 
   class MozFindbar extends MozXULElement {
     static get markup() {
@@ -91,12 +86,6 @@
       this.setAttribute("noanim", "true");
       this.hidden = true;
       this.appendChild(this.constructor.fragment);
-      if (AppConstants.platform == "macosx") {
-        this.insertBefore(
-          this.getElement("find-closebutton"),
-          this.getElement("findbar-container")
-        );
-      }
 
       /**
        * Please keep in sync with toolkit/modules/FindBarContent.sys.mjs
@@ -148,7 +137,6 @@
         let prefGetter = PREFS_TO_OBSERVE_BOOL.has(propName) ? "Bool" : "Int";
         this["_" + propName] = prefsvc[`get${prefGetter}Pref`](prefName);
       }
-      Services.obs.addObserver(observe, TOPIC_MAC_APP_ACTIVATE);
 
       this._findResetTimeout = -1;
 
@@ -377,11 +365,6 @@
     }
 
     observe(subject, topic, prefName) {
-      if (topic == TOPIC_MAC_APP_ACTIVATE) {
-        this._onAppActivateMac();
-        return;
-      }
-
       if (topic != "nsPref:changed") {
         return;
       }
@@ -449,8 +432,6 @@
       for (let [, prefName] of PREFS_TO_OBSERVE_ALL) {
         prefsvc.removeObserver(prefName, observe);
       }
-
-      Services.obs.removeObserver(observe, TOPIC_MAC_APP_ACTIVATE);
 
       // Clear all timers that might still be running.
       this._cancelTimers();
@@ -1242,38 +1223,6 @@
     }
 
     /**
-     * Fetches the currently selected text and sets that as the text to search
-     * next. This is a MacOS specific feature.
-     */
-    onFindSelectionCommand() {
-      this.browser.finder.setSearchStringToSelection().then(searchInfo => {
-        if (searchInfo.selectedText) {
-          this._findField.value = searchInfo.selectedText;
-        }
-      });
-    }
-
-    _onAppActivateMac() {
-      const kPref = "accessibility.typeaheadfind.prefillwithselection";
-      if (this.prefillWithSelection && Services.prefs.getBoolPref(kPref)) {
-        return;
-      }
-
-      let clipboardSearchString = this._browser.finder.clipboardSearchString;
-      if (
-        clipboardSearchString &&
-        this._findField.value != clipboardSearchString &&
-        !this._findField._willfullyDeleted
-      ) {
-        this._findField.value = clipboardSearchString;
-        this._findField._hadValue = true;
-        // Changing the search string makes the previous status invalid, so
-        // we better clear it here.
-        this._updateStatusUI();
-      }
-    }
-
-    /**
      * This handles all the result changes for both type-ahead-find and
      * highlighting.
      *
@@ -1349,17 +1298,6 @@
       // it would have been overwritten anyway. See bug 1198465.
       if (isInitialSelection && !this._startFindDeferred) {
         return;
-      }
-
-      if (
-        AppConstants.platform == "macosx" &&
-        isInitialSelection &&
-        !selectionString
-      ) {
-        let clipboardSearchString = this.browser.finder.clipboardSearchString;
-        if (clipboardSearchString) {
-          selectionString = clipboardSearchString;
-        }
       }
 
       if (selectionString) {

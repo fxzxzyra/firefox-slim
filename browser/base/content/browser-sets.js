@@ -134,9 +134,6 @@ document.addEventListener(
           case "cmd_findPrevious":
             gLazyFindCommand("onFindAgainCommand", true);
             break;
-          case "cmd_findSelection":
-            gLazyFindCommand("onFindSelectionCommand");
-            break;
           case "Browser:AddBookmarkAs":
             PlacesCommandHook.bookmarkPage();
             break;

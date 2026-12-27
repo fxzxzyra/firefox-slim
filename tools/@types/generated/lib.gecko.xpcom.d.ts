@@ -4226,12 +4226,6 @@ interface nsIDOMWindowUtils extends nsISupports, Enums<typeof nsIDOMWindowUtils_
   readonly NATIVE_MOUSE_MESSAGE_ENTER_WINDOW?: 4;
   /** <!-- binding_to(idl, const, XPIDL_nsIDOMWindowUtils_NATIVE_MOUSE_MESSAGE_LEAVE_WINDOW) --> */
   readonly NATIVE_MOUSE_MESSAGE_LEAVE_WINDOW?: 5;
-  /** <!-- binding_to(idl, const, XPIDL_nsIDOMWindowUtils_MOUSESCROLL_PREFER_WIDGET_AT_POINT) --> */
-  readonly MOUSESCROLL_PREFER_WIDGET_AT_POINT?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsIDOMWindowUtils_MOUSESCROLL_SCROLL_LINES) --> */
-  readonly MOUSESCROLL_SCROLL_LINES?: 2;
-  /** <!-- binding_to(idl, const, XPIDL_nsIDOMWindowUtils_MOUSESCROLL_WIN_SCROLL_LPARAM_NOT_NULL) --> */
-  readonly MOUSESCROLL_WIN_SCROLL_LPARAM_NOT_NULL?: 65536;
   /** <!-- binding_to(idl, const, XPIDL_nsIDOMWindowUtils_TOUCH_HOVER) --> */
   readonly TOUCH_HOVER?: 1;
   /** <!-- binding_to(idl, const, XPIDL_nsIDOMWindowUtils_TOUCH_CONTACT) --> */
@@ -4419,24 +4413,18 @@ interface nsIDOMWindowUtils extends nsISupports, Enums<typeof nsIDOMWindowUtils_
   isCORSSafelistedRequestHeader(name: string, value: string): boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_sendWheelEvent) --> */
   sendWheelEvent(aX: float, aY: float, aDeltaX: double, aDeltaY: double, aDeltaZ: double, aDeltaMode: u32, aModifiers: i32, aLineOrPageDeltaX: i32, aLineOrPageDeltaY: i32, aOptions: u32, aCallback?: nsISynthesizedEventCallback): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_sendNativeKeyEvent) --> */
-  sendNativeKeyEvent(aNativeKeyboardLayout: i32, aNativeKeyCode: i32, aModifierFlags: u32, aCharacters: string, aUnmodifiedCharacters: string, aCallback?: nsISynthesizedEventCallback): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_sendNativeMouseEvent) --> */
   sendNativeMouseEvent(aScreenX: i32, aScreenY: i32, aNativeMessage: u32, aButton: i16, aModifierFlags: u32, aElementOnWidget: Element, aCallback?: nsISynthesizedEventCallback): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_suppressAnimation) --> */
   suppressAnimation(aSuppress: boolean): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_sendNativeMouseScrollEvent) --> */
-  sendNativeMouseScrollEvent(aScreenX: i32, aScreenY: i32, aNativeMessage: u32, aDeltaX: double, aDeltaY: double, aDeltaZ: double, aModifierFlags: u32, aAdditionalFlags: u32, aElement: Element, aCallback?: nsISynthesizedEventCallback): void;
+  sendNativeMouseScrollEvent(aScreenX: i32, aScreenY: i32, aDeltaX: double, aDeltaY: double, aDeltaZ: double, aElement: Element, aCallback?: nsISynthesizedEventCallback): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_sendNativeTouchPoint) --> */
   sendNativeTouchPoint(aPointerId: u32, aTouchState: u32, aScreenX: i32, aScreenY: i32, aPressure: double, aOrientation: u32, aCallback?: nsISynthesizedEventCallback, aElement?: Element): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_sendNativeTouchpadPinch) --> */
   sendNativeTouchpadPinch(aEventPhase: u32, aScale: float, aScreenX: i32, aScreenY: i32, aModifierFlags: i32): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_sendNativeTouchTap) --> */
   sendNativeTouchTap(aScreenX: i32, aScreenY: i32, aLongTap: boolean, aCallback?: nsISynthesizedEventCallback): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_sendNativePenInput) --> */
-  sendNativePenInput(aPointerId: u32, aPointerState: u32, aScreenX: i32, aScreenY: i32, aPressure: double, aRotation: u32, aTiltX: i32, aTiltY: i32, aButton: i32, aCallback?: nsISynthesizedEventCallback, aElement?: Element): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_sendNativeTouchpadDoubleTap) --> */
-  sendNativeTouchpadDoubleTap(aScreenX: i32, aScreenY: i32, aModifierFlags: i32): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_sendNativeTouchpadPan) --> */
   sendNativeTouchpadPan(aEventPhase: u32, aScreenX: i32, aScreenY: i32, aDeltaX: double, aDeltaY: double, aModifierFlags: i32, aCallback?: nsISynthesizedEventCallback): void;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIDOMWindowUtils_parsedStyleSheets) --> */
@@ -4495,8 +4483,6 @@ interface nsIDOMWindowUtils extends nsISupports, Enums<typeof nsIDOMWindowUtils_
   toScreenRect(aX: float, aY: float, aWidth: float, aHeight: float): DOMRect;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_toTopLevelWidgetRect) --> */
   toTopLevelWidgetRect(aX: float, aY: float, aWidth: float, aHeight: float): DOMRect;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_convertFromParentProcessWidgetToLocal) --> */
-  convertFromParentProcessWidgetToLocal(aX: float, aY: float, aWidth: float, aHeight: float): DOMRect;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_setDynamicToolbarMaxHeight) --> */
   setDynamicToolbarMaxHeight(aHeightInScreen: u32): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_needsFlush) --> */
@@ -12402,12 +12388,8 @@ interface nsISystemProxySettings extends nsISupports {
   readonly PACURI: string;
   /** <!-- binding_to(idl, method, XPIDL_nsISystemProxySettings_getProxyForURI) --> */
   getProxyForURI(testSpec: string, testScheme: string, testHost: string, testPort: i32): string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsISystemProxySettings_systemWPADSetting) --> */
-  readonly systemWPADSetting: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsISystemProxySettings_systemProxyDirect) --> */
   readonly systemProxyDirect: boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsISystemProxySettings_setSystemProxyInfo) --> */
-  setSystemProxyInfo(host: string, port: i32, pacFileUrl: string, exclusionList: string[]): void;
 }
 
 // https://searchfox.org/firefox-main/source/netwerk/base/nsITLSServerSocket.idl

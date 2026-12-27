@@ -85,58 +85,6 @@ add_task(async function test() {
     "Tab1 should be activated by pressing Ctrl+PageUp on Tab2"
   );
 
-  if (gBrowser.tabbox._handleMetaAltArrows) {
-    gBrowser.selectedTab = tab1;
-    browser1.focus();
-
-    let ltr = window.getComputedStyle(gBrowser.tabbox).direction == "ltr";
-    let advanceKey = ltr ? "VK_RIGHT" : "VK_LEFT";
-    let reverseKey = ltr ? "VK_LEFT" : "VK_RIGHT";
-
-    is(gBrowser.selectedTab, tab1, "Tab1 should be activated");
-    EventUtils.synthesizeKey(advanceKey, { altKey: true, metaKey: true });
-    is(
-      gBrowser.selectedTab,
-      tab2,
-      "Tab2 should be activated by pressing Ctrl+" + advanceKey + " on Tab1"
-    );
-
-    EventUtils.synthesizeKey(advanceKey, { altKey: true, metaKey: true });
-    is(
-      gBrowser.selectedTab,
-      tab3,
-      "Tab3 should be activated by pressing Ctrl+" + advanceKey + " on Tab2"
-    );
-
-    EventUtils.synthesizeKey(reverseKey, { altKey: true, metaKey: true });
-    is(
-      gBrowser.selectedTab,
-      tab2,
-      "Tab2 should be activated by pressing Ctrl+" + reverseKey + " on Tab3"
-    );
-
-    EventUtils.synthesizeKey(reverseKey, { altKey: true, metaKey: true });
-    is(
-      gBrowser.selectedTab,
-      tab1,
-      "Tab1 should be activated by pressing Ctrl+" + reverseKey + " on Tab2"
-    );
-
-    EventUtils.synthesizeKey("VK_DOWN", { altKey: true, metaKey: true });
-    is(
-      gBrowser.selectedTab,
-      tab2,
-      "Tab2 should be activated by pressing Ctrl+down on Tab1"
-    );
-
-    EventUtils.synthesizeKey("VK_UP", { altKey: true, metaKey: true });
-    is(
-      gBrowser.selectedTab,
-      tab1,
-      "Tab1 should be activated by pressing Ctrl+down on Tab2"
-    );
-  }
-
   gBrowser.selectedTab = tab2;
   is(gBrowser.selectedTab, tab2, "Tab2 should be activated");
   is(gBrowser.tabContainer.selectedIndex, 2, "Tab2 index should be 2");
@@ -165,70 +113,28 @@ add_task(async function test() {
     "Tab2 index should be 2 after Ctrl+Shift+PageUp"
   );
 
-  if (navigator.platform.indexOf("Mac") == 0) {
-    gBrowser.selectedTab = tab1;
-    browser1.focus();
+  gBrowser.selectedTab = tab2;
+  EventUtils.synthesizeKey("VK_F4", { type: "keydown", ctrlKey: true });
 
-    // XXX Currently, Command + "{" and "}" don't work if keydown event is
-    //     consumed because following keypress event isn't fired.
+  isnot(
+    gBrowser.selectedTab,
+    tab2,
+    "Tab2 should be closed by pressing Ctrl+F4 on Tab2"
+  );
+  is(
+    gBrowser.tabs.length,
+    3,
+    "The count of tabs should be 3 since tab2 should be closed"
+  );
 
-    let ltr = window.getComputedStyle(gBrowser.tabbox).direction == "ltr";
-    let advanceKey = ltr ? "}" : "{";
-    let reverseKey = ltr ? "{" : "}";
-
-    is(gBrowser.selectedTab, tab1, "Tab1 should be activated");
-
-    EventUtils.synthesizeKey(advanceKey, { metaKey: true });
-    is(
-      gBrowser.selectedTab,
-      tab2,
-      "Tab2 should be activated by pressing Ctrl+" + advanceKey + " on Tab1"
-    );
-
-    EventUtils.synthesizeKey(advanceKey, { metaKey: true });
-    is(
-      gBrowser.selectedTab,
-      tab3,
-      "Tab3 should be activated by pressing Ctrl+" + advanceKey + " on Tab2"
-    );
-
-    EventUtils.synthesizeKey(reverseKey, { metaKey: true });
-    is(
-      gBrowser.selectedTab,
-      tab2,
-      "Tab2 should be activated by pressing Ctrl+" + reverseKey + " on Tab3"
-    );
-
-    EventUtils.synthesizeKey(reverseKey, { metaKey: true });
-    is(
-      gBrowser.selectedTab,
-      tab1,
-      "Tab1 should be activated by pressing Ctrl+" + reverseKey + " on Tab2"
-    );
-  } else {
-    gBrowser.selectedTab = tab2;
-    EventUtils.synthesizeKey("VK_F4", { type: "keydown", ctrlKey: true });
-
-    isnot(
-      gBrowser.selectedTab,
-      tab2,
-      "Tab2 should be closed by pressing Ctrl+F4 on Tab2"
-    );
-    is(
-      gBrowser.tabs.length,
-      3,
-      "The count of tabs should be 3 since tab2 should be closed"
-    );
-
-    // NOTE: keypress event shouldn't be fired since the keydown event should
-    //       be consumed by tab2.
-    EventUtils.synthesizeKey("VK_F4", { type: "keyup", ctrlKey: true });
-    is(
-      gBrowser.tabs.length,
-      3,
-      "The count of tabs should be 3 since renaming key events shouldn't close other tabs"
-    );
-  }
+  // NOTE: keypress event shouldn't be fired since the keydown event should
+  //       be consumed by tab2.
+  EventUtils.synthesizeKey("VK_F4", { type: "keyup", ctrlKey: true });
+  is(
+    gBrowser.tabs.length,
+    3,
+    "The count of tabs should be 3 since renaming key events shouldn't close other tabs"
+  );
 
   gBrowser.selectedTab = tab3;
   while (gBrowser.tabs.length > 1) {
