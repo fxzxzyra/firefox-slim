@@ -1,6 +1,6 @@
 {
   "policies": {
-    "DisplayBookmarksToolbar": true,
+    "DisplayBookmarksToolbar": "always",
 
     "Bookmarks": [
       {

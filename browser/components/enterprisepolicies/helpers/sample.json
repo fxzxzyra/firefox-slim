@@ -1,13 +1,10 @@
 {
   "policies": {
     "BlockAboutProfiles": true,
-
     "InstallAddonsPermission": {
-      "Allow": ["https://www.example.com"],
-
-      "Block": ["https://www.example.org"]
-    },
-
-    "CreateMasterPassword": false
+      "Allow": [
+        "https://www.example.com"
+      ]
+    }
   }
 }

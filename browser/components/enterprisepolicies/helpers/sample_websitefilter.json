@@ -1,7 +1,7 @@
 {
   "policies": {
     "WebsiteFilter": {
-      "Block": ["*://*.mozilla.org/*", "invalid_pattern"],
+      "Block": ["*://*.mozilla.org/*"],
 
       "Exceptions": ["*://*.mozilla.org/*about*"]
     }

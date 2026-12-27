@@ -5,7 +5,7 @@
 Enterprise policies control Firefox behavior and let you centrally manage various aspects of Firefox across devices.
 Policies are loaded from `SysConfD/policies/policies.json`: normally `/etc/firefox/policies/policies.json`, or `/app/etc/firefox/policies/policies.json` inside Flatpak. Define the desired behavior in that JSON file.
 
-The reference documentation for each policy, including guides for applying and managing them, is in the [Firefox Admin Documentation](https://firefox-admin-docs.mozilla.org/).
+The supported policies are listed in `about:policies` and the shipped `policies-schema.json`. The [Firefox Admin Documentation](https://firefox-admin-docs.mozilla.org/) describes upstream policies; policies for features removed downstream are not available.
 For other resources for deploying Firefox in an organization, see the [Firefox Enterprise](https://www.firefox.com/en-US/browsers/enterprise/) page.
 
 ## Kiosk Mode
@@ -38,9 +38,16 @@ Kiosk Mode does three main things:
 Two policies that are important for for a kiosk are
 [UserMessaging](https://firefox-admin-docs.mozilla.org/reference/policies/usermessaging/) and
 [DisableFirefoxStudies](https://firefox-admin-docs.mozilla.org/reference/policies/disablefirefoxstudies/).
-Together they stop Firefox from interrupting the kiosk content with recommendations, onboarding, What's New, and studies.
+`UserMessaging` controls address-bar interventions and Firefox Labs access. `DisableFirefoxStudies` controls participation in studies.
 
-Kiosk mode also won't suppress updates, the notifications and restart prompts for them, block `about:` pages, developer tools, and other behavior, so you should use policies for controlling these, too.
+Kiosk mode does not block `about:` pages or developer tools. Use the corresponding policies when these restrictions are needed.
+
+## Configuration examples
+
+The `helpers/sample*.json` files demonstrate local policies for add-on installation,
+bookmarks, proxies and website filtering. They are configuration examples, not
+files loaded automatically at startup. `schemas/configuration.json` describes the
+complete configuration file and references the adjacent `policies-schema.json`.
 
 ## Policy schema and metadata
 

@@ -4,11 +4,11 @@
 
 /* This module validates enterprise policy parameters against the policy schema.
  *
- * Policy data arrives from several sources (policies.json, Windows GPO, macOS
- * config profiles) in shapes that differ from clean JSON. This module turns it
- * into validated, ready-to-use data in three stages:
+ * Policy data comes from local policies.json files and test callers. This module
+ * turns the accepted JSON value representations into validated, ready-to-use
+ * data in three stages:
  *
- *  1. NORMALIZE: transform source-specific quirks into standard JSON so the
+ *  1. NORMALIZE: transform accepted value representations into standard JSON so the
  *     value can be validated by an off-the-shelf validator. Booleans delivered
  *     as 0/1 integers or as "true"/"false" strings become real booleans; values
  *     delivered as a JSON string (fields marked "contentMediaType":
@@ -54,8 +54,7 @@ const JSON_MEDIA_TYPE = "application/json";
  * Validate (and coerce) a policy parameter value against a policy schema.
  *
  * @param {any} value
- *   The value to validate, as provided by a policy source (policies.json, GPO,
- *   or macOS config profile).
+ *   The value to validate, as provided by a local policy file or test caller.
  * @param {object} schema
  *   The schema for this policy, from policies-schema.json.
  * @param {object} [options]
