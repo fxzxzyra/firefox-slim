@@ -11,8 +11,6 @@
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 const lazy = XPCOMUtils.declareLazy({
   ExtensionContent: "resource://gre/modules/ExtensionContent.sys.mjs",
   ExtensionPageChild: "resource://gre/modules/ExtensionPageChild.sys.mjs",
@@ -238,7 +236,7 @@ export class MessageEvent extends SimpleEventAPI {
 }
 
 function holdMessage(name, anonymizedName, data, native = null) {
-  if (native && AppConstants.platform !== "android") {
+  if (native) {
     data = lazy.NativeApp.encodeMessage(native.context, data);
   }
   return new StructuredCloneHolder(name, anonymizedName, data);

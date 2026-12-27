@@ -22,9 +22,6 @@ import { gViewController } from "../view-controller.mjs";
 const { AddonManager } = ChromeUtils.importESModule(
   "resource://gre/modules/AddonManager.sys.mjs"
 );
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
 
 // NOTE: The titleL10nId is making sure the sidebar entries are labelled
 // when the sidebar is in collapsed mode and their slotted elements
@@ -341,12 +338,7 @@ class CategoriesBox extends MozLitElement {
     // from about:keyboard, and so in the long run it would be better to not be
     // hardcoding the keyboard shortcuts we are assuming the back/forward history
     // system actions are actually hooked to.
-    const hasExpectedModifier =
-      AppConstants.platform === "macosx" ? e.metaKey : e.altKey;
-    if (
-      hasExpectedModifier &&
-      [e.DOM_VK_LEFT, e.DOM_VK_RIGHT].includes(e.keyCode)
-    ) {
+    if (e.altKey && [e.DOM_VK_LEFT, e.DOM_VK_RIGHT].includes(e.keyCode)) {
       e.stopPropagation();
     }
   }

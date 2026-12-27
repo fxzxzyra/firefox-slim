@@ -1611,16 +1611,6 @@ class AddonInstall {
         ]);
       }
 
-      if (
-        AppConstants.platform == "android" &&
-        this.addon.type !== "extension"
-      ) {
-        return Promise.reject([
-          AddonManager.ERROR_UNSUPPORTED_ADDON_TYPE,
-          `Unsupported add-on type: ${this.addon.type}`,
-        ]);
-      }
-
       // Check various conditions related to upgrades.
       if (this.existingAddon) {
         if (this.addon.id != this.existingAddon.id) {

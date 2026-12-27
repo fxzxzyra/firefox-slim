@@ -558,11 +558,7 @@ class XPIState {
    */
   get relativePath() {
     if (this.location.dir && this.location.dir.contains(this.file)) {
-      let path = this.file.getRelativePath(this.location.dir);
-      if (AppConstants.platform == "win") {
-        path = path.replace(/\//g, "\\");
-      }
-      return path;
+      return this.file.getRelativePath(this.location.dir);
     }
     return this.path;
   }
@@ -2679,10 +2675,7 @@ export var XPIProvider = {
 
       const isInAutomationOrXPCShellTests =
         Cu.isInAutomation || Services.env.exists("XPCSHELL_TEST_PROFILE_DIR");
-      if (
-        AppConstants.platform != "android" &&
-        !(isInAutomationOrXPCShellTests && lazy.skipDefaultThemeInstall)
-      ) {
+      if (!(isInAutomationOrXPCShellTests && lazy.skipDefaultThemeInstall)) {
         // Keep version in sync with toolkit/mozapps/extensions/default-theme/manifest.json
         this.maybeInstallBuiltinAddon(
           "default-theme@mozilla.org",

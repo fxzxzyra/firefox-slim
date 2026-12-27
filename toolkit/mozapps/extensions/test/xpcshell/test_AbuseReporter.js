@@ -80,11 +80,7 @@ async function assertBaseReportData({ reportData, addon }) {
     await ClientID.getClientIdHash(),
     "Got the expected 'client_id'"
   );
-  equal(
-    reportData.app,
-    AppConstants.platform === "android" ? "android" : "firefox",
-    "Got expected 'app'"
-  );
+  equal(reportData.app, "firefox", "Got expected 'app'");
   equal(reportData.appversion, APPVERSION, "Got expected 'appversion'");
   equal(
     reportData.lang,
@@ -188,34 +184,29 @@ add_task(async function test_addon_report_data() {
   await extension3.unload();
 });
 
-add_task(
-  {
-    skip_if: () => AppConstants.platform === "android",
-  },
-  async function test_dictionary_report_data() {
-    info("Verify 'addon_signature' report property for a dictionary");
-    const dict = await promiseInstallWebExtension({
-      manifest: {
-        name: "Dictionary",
-        browser_specific_settings: { gecko: { id: "dictionary@mozilla.com" } },
-        dictionaries: {
-          und: "und.dic",
-        },
+add_task(async function test_dictionary_report_data() {
+  info("Verify 'addon_signature' report property for a dictionary");
+  const dict = await promiseInstallWebExtension({
+    manifest: {
+      name: "Dictionary",
+      browser_specific_settings: { gecko: { id: "dictionary@mozilla.com" } },
+      dictionaries: {
+        und: "und.dic",
       },
-      files: {
-        "und.dic": "",
-        "und.aff": "",
-      },
-    });
-    const dataDict = await AbuseReporter.getReportData(dict);
-    equal(
-      dataDict.addon_signature,
-      "signed",
-      "Got expected 'addon_signature' for dictionary"
-    );
-    await dict.uninstall();
-  }
-);
+    },
+    files: {
+      "und.dic": "",
+      "und.aff": "",
+    },
+  });
+  const dataDict = await AbuseReporter.getReportData(dict);
+  equal(
+    dataDict.addon_signature,
+    "signed",
+    "Got expected 'addon_signature' for dictionary"
+  );
+  await dict.uninstall();
+});
 
 // Regression test for bug 1905914.
 add_task(async function test_signed_state_not_required_report_data() {
