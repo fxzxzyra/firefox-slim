@@ -248,9 +248,8 @@ instead of leaving them all as one category.
 Split view dispatches `TabSplitViewActivate` and `TabSplitViewDeactivate` as its
 panels enter and leave the content area, alongside `SplitViewCreated` and
 `SplitViewRemoved`, which break the `Tab*` naming. These are not plumbing --
-session store persists split view state from `TabSplitViewActivate` and ASRouter
-triggers a message on it -- but split view is still changing shape, so this page
-names them and stops there.
+session store persists split view state from `TabSplitViewActivate`. The split-view
+events complement the tab activation events described above.
 
 ## Aggregating across windows
 

@@ -7,10 +7,7 @@ generally more complex invalidation / matching than regular selectors.
 
 ## Rule Scope
 
-The rule is enabled everywhere except for the about:welcome / about:newtab
-family of styles (`browser/components/aboutwelcome`,
-`browser/components/asrouter` and `browser/extensions/newtab`), which uses
-`:has()` extensively enough that it is turned off there for the time being.
+The shared Stylelint configuration enables this rule.
 
 Since a comment can't be a standalone node in the middle of a selector list,
 the rule reports at the start of the rule rather than at each `:has()`, so that

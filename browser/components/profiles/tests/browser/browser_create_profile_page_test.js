@@ -593,10 +593,8 @@ add_task(async function test_profile_age_redirect() {
   }
   await setup();
 
-  // We can't easily mock out the response from ProfileAge.sys.mjs because
-  // asrouter uses it early in startup, and the value from times.json is
-  // cached. Instead, in automation we don't automatically call the redirect
-  // function; we allow it to be called with a timestamp to verify the logic.
+  // Automation suppresses the initial redirect. Exercise the same helper
+  // with an explicit timestamp to verify the profile age boundary.
   await BrowserTestUtils.withNewTab(
     {
       gBrowser,
