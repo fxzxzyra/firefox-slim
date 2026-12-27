@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
@@ -201,7 +199,6 @@ const INVALID_SHAREABLE_SCHEMES = new Set([
 ChromeUtils.defineLazyGetter(lazy, "gLocalization", () => {
   return new Localization(["toolkit/global/browser-utils.ftl"], true);
 });
-
 
 /**
  * @class BrowserUtils
@@ -673,7 +670,7 @@ export var BrowserUtils = {
    *
    * The event may be a mouse event (click, double-click, middle-click) or keypress event (enter).
    *
-   * On Windows, the modifiers are:
+   * The modifiers are:
    * Ctrl        new tab, selected
    * Shift       new window
    * Ctrl+Shift  new tab, in background
@@ -706,7 +703,6 @@ export var BrowserUtils = {
 
     var shift = e.shiftKey;
     var ctrl = e.ctrlKey;
-    var meta = e.metaKey;
     var alt = e.altKey && !ignoreAlt;
 
     // ignoreButton allows "middle-click paste" to use function without always opening in a new window.
@@ -725,8 +721,7 @@ export var BrowserUtils = {
     // See also nsWindowWatcher::GetWindowOpenLocation in
     // toolkit/components/windowwatcher/nsWindowWatcher.cpp
 
-    var metaKey = AppConstants.platform == "macosx" ? meta : ctrl;
-    if (metaKey || (middle && middleUsesTabs)) {
+    if (ctrl || (middle && middleUsesTabs)) {
       return shift ? "tabshifted" : "tab";
     }
 

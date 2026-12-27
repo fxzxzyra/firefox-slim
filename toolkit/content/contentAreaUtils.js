@@ -2,9 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-var { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
 var { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
 );
@@ -12,7 +9,6 @@ var { XPCOMUtils } = ChromeUtils.importESModule(
 ChromeUtils.defineESModuleGetters(this, {
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   DownloadLastDir: "resource://gre/modules/DownloadLastDir.sys.mjs",
-  DownloadPaths: "resource://gre/modules/DownloadPaths.sys.mjs",
   Downloads: "resource://gre/modules/Downloads.sys.mjs",
   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
   NetUtil: "resource://gre/modules/NetUtil.sys.mjs",
@@ -832,9 +828,6 @@ function promiseTargetFile(
 
     aFpP.saveAsType = fp.filterIndex;
     aFpP.file = fp.file;
-    if (AppConstants.platform != "linux") {
-      aFpP.file.leafName = validateFileName(aFpP.file.leafName);
-    }
 
     return true;
   })();
@@ -1184,36 +1177,6 @@ function getDefaultFileName(
   }
 
   return "";
-}
-
-// This is only used after the user has entered a filename.
-function validateFileName(aFileName) {
-  let processed =
-    DownloadPaths.sanitize(aFileName, {
-      compressWhitespaces: false,
-      allowInvalidFilenames: true,
-    }) || "_";
-  if (AppConstants.platform == "android") {
-    // If a large part of the filename has been sanitized, then we
-    // will use a default filename instead
-    if (processed.replace(/_/g, "").length <= processed.length / 2) {
-      // We purposefully do not use a localized default filename,
-      // which we could have done using
-      // ContentAreaUtils.stringBundle.GetStringFromName("UntitledSaveFileName")
-      // since it may contain invalid characters.
-      var original = processed;
-      processed = "download";
-
-      // Preserve a suffix, if there is one
-      if (original.includes(".")) {
-        var suffix = original.split(".").slice(-1)[0];
-        if (suffix && !suffix.includes("_")) {
-          processed += "." + suffix;
-        }
-      }
-    }
-  }
-  return processed;
 }
 
 function GetSaveModeForContentType(aContentType, aDocument) {

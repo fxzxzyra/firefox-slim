@@ -5,15 +5,14 @@
 
 const NON_EMPTY_TAB = "example.com/non-empty";
 const EMPTY_TAB = "about:blank";
-const META_KEY = AppConstants.platform == "macosx" ? "metaKey" : "ctrlKey";
 const ENTER = new KeyboardEvent("keydown", {});
 const ALT_ENTER = new KeyboardEvent("keydown", { altKey: true });
 const ALTGR_ENTER = new KeyboardEvent("keydown", { modifierAltGraph: true });
 
 const CLICK = new PointerEvent("click", { button: 0 });
-const META_CLICK = new PointerEvent("click", {
+const CTRL_CLICK = new PointerEvent("click", {
   button: 0,
-  [META_KEY]: true,
+  ctrlKey: true,
 });
 const MIDDLE_CLICK = new PointerEvent("click", { button: 1 });
 
@@ -42,8 +41,8 @@ add_task(async function openInTab() {
     },
     {
       pref: false,
-      event: META_CLICK,
-      desc: "Meta+click, non-empty tab, default prefs",
+      event: CTRL_CLICK,
+      desc: "Ctrl+click, non-empty tab, default prefs",
     },
     {
       pref: false,
@@ -78,8 +77,8 @@ add_task(async function keepEmptyTab() {
   for (let test of [
     {
       pref: false,
-      event: META_CLICK,
-      desc: "Meta+click, empty tab, default prefs",
+      event: CTRL_CLICK,
+      desc: "Ctrl+click, empty tab, default prefs",
     },
     {
       pref: false,
@@ -170,8 +169,8 @@ add_task(async function openInCurrentTab() {
     {
       pref: true,
       url: NON_EMPTY_TAB,
-      event: META_CLICK,
-      desc: "Meta+click, non-empty tab, openInTab",
+      event: CTRL_CLICK,
+      desc: "Ctrl+click, non-empty tab, openInTab",
     },
     {
       pref: true,
