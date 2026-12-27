@@ -7,9 +7,40 @@ const { BookmarksTestUtils } = ChromeUtils.importESModule(
 );
 const BOOKMARKS_TEST_URL = "https://example.com/";
 
+const originalBookmarkViewState = new Map(
+  ["columns", "sort"].map(attribute => [
+    attribute,
+    Services.xulStore.getValue("about:firefoxview", "bookmarks", attribute),
+  ])
+);
+for (const attribute of originalBookmarkViewState.keys()) {
+  Services.xulStore.removeValue("about:firefoxview", "bookmarks", attribute);
+}
+
 registerCleanupFunction(() => {
   BookmarksTestUtils.close(window);
   Services.fog.testResetFOG();
+  for (const [attribute, value] of originalBookmarkViewState) {
+    if (value) {
+      Services.xulStore.setValue(
+        "about:firefoxview",
+        "bookmarks",
+        attribute,
+        value
+      );
+    } else {
+      Services.xulStore.removeValue(
+        "about:firefoxview",
+        "bookmarks",
+        attribute
+      );
+    }
+  }
+  Services.obs.notifyObservers(
+    null,
+    "firefoxview-management-columns-changed",
+    "bookmarks"
+  );
 });
 
 async function openAndWaitForContextMenu(popup, button, onShown) {
@@ -162,4 +193,28 @@ async function focusWithKeyboard(element, keyCode, contentWindow) {
   );
   EventUtils.synthesizeKey(keyCode, {}, contentWindow);
   await focused;
+}
+
+async function chooseBookmarkViewOrder(
+  component,
+  contentWindow,
+  field,
+  descending
+) {
+  const previous = component.bookmarks;
+  const id =
+    descending === undefined
+      ? "bookmarks-sort-key"
+      : "bookmarks-sort-direction";
+  const select = component.shadowRoot.getElementById(id);
+  let value = field;
+  if (descending !== undefined) {
+    value = descending ? "descending" : "ascending";
+  }
+  select.value = value;
+  select.dispatchEvent(new contentWindow.Event("change", { bubbles: true }));
+  await TestUtils.waitForCondition(
+    () => component.bookmarks !== previous && component.sortKey === field
+  );
+  await component.updateComplete;
 }

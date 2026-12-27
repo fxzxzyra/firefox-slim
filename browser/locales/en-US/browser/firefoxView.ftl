@@ -259,12 +259,34 @@ firefoxview-history-sort-name = Name
 firefoxview-history-sort-url = Address
 firefoxview-history-sort-last-visit = Last Visit
 firefoxview-history-sort-visit-count = Visit Count
-firefoxview-history-sort-direction = Order
-firefoxview-history-sort-ascending = Ascending
-firefoxview-history-sort-descending = Descending
+firefoxview-sort-direction = Order
+firefoxview-sort-ascending = Ascending
+firefoxview-sort-descending = Descending
 firefoxview-history-visit-count =
     { $count ->
         [one] One visit
        *[other] { $count } visits
     }
     .title = Visit count: { $count }
+
+firefoxview-bookmarks-sort-view = Sort view by
+firefoxview-bookmarks-sort-manual = Manual Order
+firefoxview-management-field-name = Name
+firefoxview-management-field-url = Address
+firefoxview-management-field-tags = Tags
+firefoxview-management-field-last-visit = Last Visit
+firefoxview-management-field-visit-count = Visit Count
+firefoxview-management-field-added = Added
+firefoxview-management-field-modified = Last Modified
+firefoxview-management-field-time = { DATETIME($time, dateStyle: "medium", timeStyle: "short") }
+firefoxview-management-field-empty = —
+firefoxview-bookmarks-details = Details
+firefoxview-bookmarks-details-select = Select one bookmark or folder to view its details.
+
+firefoxview-management-columns = Columns
+firefoxview-management-column-headings =
+    .aria-label = Sort by column
+firefoxview-management-column-show = Show column
+firefoxview-management-column-width = Width in pixels
+firefoxview-management-column-earlier = Move earlier
+firefoxview-management-column-later = Move later

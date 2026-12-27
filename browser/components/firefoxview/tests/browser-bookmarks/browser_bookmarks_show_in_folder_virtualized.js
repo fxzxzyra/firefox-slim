@@ -119,7 +119,7 @@ async function revealAndVerify(title, guid) {
   }
 
   const scroller = component.shadowRoot.querySelector(
-    ".sidebar-panel-scrollable-content"
+    ".bookmarks-scrollable-content"
   );
   const scrollerRect = scroller.getBoundingClientRect();
   const rowRect = revealedRow.getBoundingClientRect();

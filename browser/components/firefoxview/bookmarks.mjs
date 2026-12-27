@@ -10,6 +10,20 @@ class ViewBookmarks extends ViewPage {
     loaded: { type: Boolean },
   };
 
+  #updateHistoryVisibility = () => {
+    this.bookmarksWindow?.document
+      .querySelector("bookmarks-tree")
+      ?.setHistoryUpdatesPaused?.(this.paused);
+  };
+
+  viewVisibleCallback() {
+    this.#updateHistoryVisibility();
+  }
+
+  viewHiddenCallback() {
+    this.#updateHistoryVisibility();
+  }
+
   get bookmarksWindow() {
     return this.renderRoot.querySelector("iframe")?.contentWindow;
   }
@@ -49,6 +63,7 @@ class ViewBookmarks extends ViewPage {
       />
       <h1 data-l10n-id="firefoxview-bookmarks-nav"></h1>
       <iframe
+        @load=${this.#updateHistoryVisibility}
         src="chrome://browser/content/firefoxview/bookmarks-tree.html"
         data-l10n-id="firefoxview-bookmarks-frame"
       ></iframe>

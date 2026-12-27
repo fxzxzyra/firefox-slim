@@ -6,6 +6,7 @@ import {
   classMap,
   html,
   ifDefined,
+  styleMap,
   when,
 } from "chrome://global/content/vendor/lit.all.mjs";
 
@@ -13,6 +14,11 @@ import {
   FxviewTabListBase,
   FxviewTabRowBase,
 } from "chrome://browser/content/firefoxview/fxview-tab-list.mjs";
+
+import {
+  managementCellTemplate,
+  managementColumnWidths,
+} from "./management-columns.mjs";
 
 export class TreeList extends FxviewTabListBase {
   constructor() {
@@ -43,6 +49,7 @@ export class TreeList extends FxviewTabListBase {
       attribute: "inactive-window",
     },
     rowsDraggable: { type: Boolean },
+    managementColumns: { type: Array },
   };
 
   /**
@@ -154,10 +161,18 @@ export class TreeList extends FxviewTabListBase {
         .guid=${tabItem.guid}
         .hasPopup=${this.hasPopup}
         .indicators=${tabItem.indicators}
+        .managementColumns=${this.managementColumns}
+        .managementItem=${tabItem}
+        .managementLevel=${this.level}
         .mediumView=${this.mediumView}
         .showFullUrl=${this.showFullUrl}
         .inactiveWindow=${this.inactiveWindow}
         role=${this.inTree ? "treeitem" : "listitem"}
+        aria-label=${ifDefined(
+          this.managementColumns?.length
+            ? tabItem.title || tabItem.url
+            : undefined
+        )}
         aria-level=${ifDefined(this.inTree ? this.level : undefined)}
         aria-posinset=${ifDefined(this.inTree ? i + 1 : undefined)}
         aria-setsize=${ifDefined(
@@ -256,6 +271,9 @@ export class TreeRow extends FxviewTabRowBase {
     indicators: { type: Array },
     showFullUrl: { type: Boolean, reflect: true, attribute: "show-full-url" },
     visitCount: { type: Number },
+    managementColumns: { type: Array },
+    managementItem: { type: Object },
+    managementLevel: { type: Number },
     mediumView: { type: Boolean, reflect: true, attribute: "medium-view" },
     inactiveWindow: {
       type: Boolean,
@@ -398,6 +416,7 @@ export class TreeRow extends FxviewTabRowBase {
       <a
         class=${classMap({
           "fxview-tab-row-main": true,
+          "management-row": !!this.managementColumns?.length,
           "no-action-button-row": this.canClose === false,
           muted: this.indicators?.includes("muted"),
           attention: this.indicators?.includes("attention"),
@@ -406,6 +425,16 @@ export class TreeRow extends FxviewTabRowBase {
             "activemedia-blocked"
           ),
         })}
+        style=${styleMap(
+          this.managementColumns?.length
+            ? {
+                gridTemplateColumns: managementColumnWidths(
+                  this.managementColumns
+                ),
+                "--management-indent": `${Math.max(0, (this.managementLevel || 1) - 1) * 24}px`,
+              }
+            : {}
+        )}
         ?disabled=${this.closeRequested}
         href=${ifDefined(this.url)}
         id="fxview-tab-row-main"
@@ -415,28 +444,36 @@ export class TreeRow extends FxviewTabRowBase {
         @auxclick=${this.auxActionHandler}
         @keydown=${this.primaryActionHandler}
       >
-        ${this.faviconTemplate()} ${this.titleTemplate()}
-        ${when(
-          this.mediumView,
-          () =>
-            html`${this.#urlLabelTemplate()}
-            ${this.showFullUrl
-              ? html`<span class="view-tree-row-date-time"
-                  >${this.dateTemplate()} ${this.timeTemplate()}
-                  ${when(
-                    Number.isFinite(this.visitCount),
-                    () =>
-                      html`<span
-                        class="view-tree-row-visit-count"
-                        data-l10n-id="firefoxview-history-visit-count"
-                        data-l10n-args=${JSON.stringify({
-                          count: this.visitCount,
-                        })}
-                      ></span>`
-                  )}</span
-                >`
-              : this.timeTemplate()}`
-        )}
+        ${this.managementColumns?.length
+          ? this.managementColumns.map(column =>
+              managementCellTemplate(
+                column,
+                this.managementItem,
+                html`${this.faviconTemplate()} ${this.titleTemplate()}`
+              )
+            )
+          : html` ${this.faviconTemplate()} ${this.titleTemplate()}
+            ${when(
+              this.mediumView,
+              () =>
+                html`${this.#urlLabelTemplate()}
+                ${this.showFullUrl
+                  ? html`<span class="view-tree-row-date-time"
+                      >${this.dateTemplate()} ${this.timeTemplate()}
+                      ${when(
+                        Number.isFinite(this.visitCount),
+                        () =>
+                          html`<span
+                            class="view-tree-row-visit-count"
+                            data-l10n-id="firefoxview-history-visit-count"
+                            data-l10n-args=${JSON.stringify({
+                              count: this.visitCount,
+                            })}
+                          ></span>`
+                      )}</span
+                    >`
+                  : this.timeTemplate()}`
+            )}`}
       </a>
       ${this.#containerIndicatorTemplate()} ${this.secondaryButtonTemplate()}
     `;

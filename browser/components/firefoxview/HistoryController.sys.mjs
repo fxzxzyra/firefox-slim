@@ -40,6 +40,7 @@ export class HistoryController {
   sortOption;
   sortDescending;
   #profileAge = Infinity;
+  #cacheRevision = 0;
   #todaysDate;
   #yesterdaysDate;
 
@@ -50,7 +51,7 @@ export class HistoryController {
    *   The component that this controller is connected to.
    */
   constructor(host) {
-    this.placesQuery = new lazy.PlacesQuery();
+    this.placesQuery = new lazy.PlacesQuery({ includeTags: true });
     this.searchQuery = "";
     this.sortOption = "date";
     this.sortDescending = true;
@@ -88,6 +89,7 @@ export class HistoryController {
   }
 
   hostDisconnected() {
+    ++this.#cacheRevision;
     this.placesQuery.close();
   }
 
@@ -199,7 +201,9 @@ export class HistoryController {
 
   onChangeSortOption(e) {
     this.sortOption = e.target.value;
-    this.sortDescending = !["site", "title", "url"].includes(this.sortOption);
+    this.sortDescending = !["site", "title", "url", "tags"].includes(
+      this.sortOption
+    );
     this.updateCache();
   }
 
@@ -246,11 +250,13 @@ export class HistoryController {
    *   it from the db).
    */
   async updateCache(historyMap) {
+    const revision = ++this.#cacheRevision;
     const { searchQuery, sortOption, sortDescending } = this;
     const entries = searchQuery
       ? await this.#getVisitsForSearchQuery(searchQuery)
       : await this.#getVisitsForSortOption(sortOption, historyMap);
     if (
+      revision !== this.#cacheRevision ||
       this.searchQuery !== searchQuery ||
       this.sortOption !== sortOption ||
       this.sortDescending !== sortDescending ||
@@ -270,6 +276,9 @@ export class HistoryController {
           switch (sortOption) {
             case "title":
               result = collator.compare(a.title || a.url, b.title || b.url);
+              break;
+            case "tags":
+              result = collator.compare(a.tags || "", b.tags || "");
               break;
             case "site":
             case "url":
@@ -353,6 +362,7 @@ export class HistoryController {
         return this.#getVisitsForSite(historyMap);
       case "title":
       case "url":
+      case "tags":
       case "lastvisited":
       case "mostvisited":
         return historyMap.length ? [{ items: [...historyMap] }] : [];

@@ -882,3 +882,106 @@ add_task(async function test_folder_query_preserves_requested_sorting() {
     await PlacesUtils.bookmarks.remove([shortcut.guid, folder.guid]);
   }
 });
+
+add_task(async function test_sorted_query_metadata_and_live_membership() {
+  const folder = await addFolder("Query metadata fixture");
+  const urls = ["c", "a", "b"].map(
+    name => `https://example.com/query-metadata-fixture-${name}`
+  );
+  const bookmarks = [];
+  const queries = [];
+  const tag = "query-metadata-fixture";
+  const created = new Date(2024, 0, 1);
+  const modified = new Date(2024, 0, 10);
+  try {
+    for (const [index, title] of ["Cedar", "Aspen", "Birch"].entries()) {
+      const item = await addBookmark({
+        parentGuid: folder.guid,
+        title,
+        url: urls[index],
+      });
+      bookmarks.push(item);
+      PlacesUtils.tagging.tagURI(Services.io.newURI(urls[index]), [tag]);
+      await PlacesUtils.bookmarks.update({
+        guid: item.guid,
+        dateAdded: created,
+        lastModified: modified,
+      });
+      await PlacesUtils.history.insert({
+        url: urls[index],
+        visits: Array.from({ length: 3 - index }, (_, visit) => ({
+          date: new Date(2024, 0, 2 + visit, 12),
+        })),
+      });
+    }
+    for (const url of [
+      `place:parent=${folder.guid}&sort=${Ci.nsINavHistoryQueryOptions.SORT_BY_VISITCOUNT_DESCENDING}&maxResults=2`,
+      `place:parent=${folder.guid}`,
+    ]) {
+      queries.push(await addBookmark({ title: "Metadata query", url }));
+    }
+    const { component, contentWindow } = await showBookmarks(window);
+    await chooseBookmarkViewOrder(component, contentWindow, "title");
+    const children = query =>
+      component.bookmarks.children
+        .find(item => item.guid === PlacesUtils.bookmarks.toolbarGuid)
+        .children.find(item => item.guid === query.guid).children;
+    Assert.deepEqual(
+      Array.from(children(queries[0]), item => item.guid),
+      [bookmarks[1].guid, bookmarks[0].guid],
+      "View sorting retains the limited query's backend membership"
+    );
+    for (const query of queries) {
+      const item = children(query).find(
+        child => child.guid === bookmarks[0].guid
+      );
+      Assert.equal(item.visitCount, 3, "Both query paths expose visit counts");
+      Assert.equal(
+        item.lastVisitTime,
+        new Date(2024, 0, 4, 12).getTime() * 1000,
+        "Both query paths expose the latest visit"
+      );
+      Assert.equal(item.tags, tag, "Both query paths expose tags");
+      Assert.equal(
+        item.dateAdded,
+        created.getTime() * 1000,
+        "Both query paths preserve creation time"
+      );
+      Assert.equal(
+        item.lastModified,
+        modified.getTime() * 1000,
+        "Both query paths preserve modification time"
+      );
+    }
+    await PlacesUtils.history.insert({
+      url: urls[2],
+      visits: Array.from({ length: 4 }, (_, i) => ({
+        date: new Date(Date.now() - i),
+      })),
+    });
+    await TestUtils.waitForCondition(() =>
+      children(queries[0]).some(item => item.guid === bookmarks[2].guid)
+    );
+    Assert.deepEqual(
+      Array.from(children(queries[0]), item => item.guid),
+      [bookmarks[2].guid, bookmarks[0].guid],
+      "A visit outside the previous result set refreshes limited query membership"
+    );
+    const physical = await PlacesUtils.promiseBookmarksTree(folder.guid);
+    Assert.deepEqual(
+      Array.from(physical.children, item => item.guid),
+      bookmarks.map(item => item.guid),
+      "Query refresh and view sorting preserve stored bookmark positions"
+    );
+  } finally {
+    BookmarksTestUtils.close(window);
+    for (const query of queries) {
+      await PlacesUtils.bookmarks.remove(query.guid);
+    }
+    await PlacesUtils.bookmarks.remove(folder.guid);
+    for (const url of urls) {
+      PlacesUtils.tagging.untagURI(Services.io.newURI(url), [tag]);
+    }
+    await PlacesUtils.history.remove(urls);
+  }
+});

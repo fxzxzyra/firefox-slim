@@ -5,10 +5,12 @@
 import {
   html,
   ifDefined,
+  styleMap,
   when,
 } from "chrome://global/content/vendor/lit.all.mjs";
 import { escapeHtmlEntities, navigateToLink } from "./helpers.mjs";
 import { ViewPage } from "./viewpage.mjs";
+import { HISTORY_COLUMNS, ManagementColumns } from "./management-columns.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://browser/content/migration/migration-wizard.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
@@ -37,6 +39,25 @@ const NEVER_REMEMBER_HISTORY_PREF = "browser.privatebrowsing.autostart";
 class HistoryInView extends ViewPage {
   constructor() {
     super();
+    this.columns = new ManagementColumns(this, {
+      id: "history",
+      definitions: HISTORY_COLUMNS,
+      sortKeys: [
+        "date",
+        "site",
+        "title",
+        "url",
+        "tags",
+        "lastvisited",
+        "mostvisited",
+      ],
+      onSort: (key, descending, userInitiated) =>
+        this.#setSort(key, descending, userInitiated),
+    });
+    if (this.columns.sort) {
+      this.controller.sortOption = this.columns.sort.key;
+      this.controller.sortDescending = this.columns.sort.descending;
+    }
     this._started = false;
     // Setting maxTabsLength to -1 for no max
     this.maxTabsLength = -1;
@@ -409,6 +430,10 @@ class HistoryInView extends ViewPage {
     this.panelList?.hide(undefined, { force: true });
     this.treeView.resetSelection();
     this.controller.onChangeSortOption(e);
+    this.columns.saveSort(
+      this.controller.sortOption,
+      this.controller.sortDescending
+    );
     Glean.firefoxviewNext.sortHistoryTabs.record({
       sort_type: this.controller.sortOption,
       search_start: this.controller.searchQuery ? "true" : "false",
@@ -420,6 +445,28 @@ class HistoryInView extends ViewPage {
     this.panelList?.hide(undefined, { force: true });
     this.treeView.resetSelection();
     this.controller.onChangeSortDirection(e);
+    this.columns.saveSort(
+      this.controller.sortOption,
+      this.controller.sortDescending
+    );
+  }
+
+  #setSort(key, descending, userInitiated) {
+    key =
+      { lastVisitTime: "lastvisited", visitCount: "mostvisited" }[key] || key;
+    this.clearGroupContext();
+    this.panelList?.hide(undefined, { force: true });
+    this.treeView.resetSelection();
+    this.controller.sortOption = key;
+    this.controller.sortDescending = descending;
+    this.columns.saveSort(key, descending);
+    if (userInitiated) {
+      Glean.firefoxviewNext.sortHistoryTabs.record({
+        sort_type: key,
+        search_start: this.controller.searchQuery ? "true" : "false",
+      });
+    }
+    this.controller.updateCache();
   }
 
   onSearchQuery(e) {
@@ -605,22 +652,31 @@ class HistoryInView extends ViewPage {
     label = historyLocalization.formatValueSync("firefoxview-history-header"),
     dateTimeFormat = "dateTime"
   ) {
-    return html`<view-tree-list
-      slot="main"
-      inTree
-      mediumView
-      showFullUrl
-      .label=${label}
-      @contextmenu=${this.onContextMenu}
-      secondaryActionClass="options-button"
-      dateTimeFormat=${dateTimeFormat}
-      hasPopup="menu"
-      maxTabsLength=${this.maxTabsLength}
-      .searchQuery=${this.controller.searchQuery}
-      .tabItems=${items}
-      @fxview-tab-list-primary-action=${this.onPrimaryAction}
-      @fxview-tab-list-secondary-action=${this.onSecondaryAction}
-    ></view-tree-list>`;
+    const field =
+      { lastvisited: "lastVisitTime", mostvisited: "visitCount" }[
+        this.controller.sortOption
+      ] || this.controller.sortOption;
+    return html`<div slot="main" class="management-scroll">
+      ${this.columns.headerTemplate(field, this.controller.sortDescending)}
+      <view-tree-list
+        style=${styleMap({ minInlineSize: `${this.columns.inlineSize}px` })}
+        .managementColumns=${this.columns.visibleColumns}
+        slot="main"
+        inTree
+        mediumView
+        showFullUrl
+        .label=${label}
+        @contextmenu=${this.onContextMenu}
+        secondaryActionClass="options-button"
+        dateTimeFormat=${dateTimeFormat}
+        hasPopup="menu"
+        maxTabsLength=${this.maxTabsLength}
+        .searchQuery=${this.controller.searchQuery}
+        .tabItems=${items}
+        @fxview-tab-list-primary-action=${this.onPrimaryAction}
+        @fxview-tab-list-secondary-action=${this.onSecondaryAction}
+      ></view-tree-list>
+    </div>`;
   }
 
   #emptyMessageTemplate() {
@@ -732,6 +788,7 @@ class HistoryInView extends ViewPage {
               ["site", "firefoxview-sort-history-by-site-label"],
               ["title", "firefoxview-history-sort-name"],
               ["url", "firefoxview-history-sort-url"],
+              ["tags", "firefoxview-management-field-tags"],
               ["lastvisited", "firefoxview-history-sort-last-visit"],
               ["mostvisited", "firefoxview-history-sort-visit-count"],
             ].map(
@@ -759,7 +816,7 @@ class HistoryInView extends ViewPage {
           >
             <label
               for="history-sort-direction"
-              data-l10n-id="firefoxview-history-sort-direction"
+              data-l10n-id="firefoxview-sort-direction"
             ></label>
             <select
               id="history-sort-direction"
@@ -768,17 +825,18 @@ class HistoryInView extends ViewPage {
               <option
                 value="ascending"
                 ?selected=${!this.controller.sortDescending}
-                data-l10n-id="firefoxview-history-sort-ascending"
+                data-l10n-id="firefoxview-sort-ascending"
               ></option>
               <option
                 value="descending"
                 ?selected=${this.controller.sortDescending}
-                data-l10n-id="firefoxview-history-sort-descending"
+                data-l10n-id="firefoxview-sort-descending"
               ></option>
             </select>
           </div>
         </div>
       </div>
+      ${this.columns.optionsTemplate()}
       <div
         class="cards-container"
         @keydown=${this.onHistoryKeydown}

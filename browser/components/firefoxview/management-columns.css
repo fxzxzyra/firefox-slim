@@ -1,0 +1,80 @@
+/* This Source Code Form is subject to the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+.management-column-options {
+  max-block-size: calc(8 * var(--size-item-large));
+  overflow: auto;
+  flex: 0 1 auto;
+  margin-block: var(--space-small);
+
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-small);
+    margin-block: var(--space-small);
+    border: var(--border-width) solid var(--border-color);
+  }
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xsmall);
+  }
+
+  input[type="number"] {
+    inline-size: 6em;
+  }
+}
+
+.management-column-headings {
+  display: grid;
+  padding-inline-end: calc(2 * var(--space-large) + var(--space-small));
+  box-sizing: border-box;
+
+  button {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: start;
+  }
+}
+
+.management-scroll {
+  overflow-x: auto;
+  max-inline-size: 100%;
+}
+
+.management-cell {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding-inline: var(--space-small);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.management-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-small);
+  padding-inline-start: calc(var(--management-indent, 0px) + var(--space-small));
+}
+
+.management-field-label,
+.management-sort-direction {
+  position: absolute;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.management-name .fxview-tab-row-title {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

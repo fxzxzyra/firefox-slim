@@ -2,10 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+@import url("chrome://browser/content/firefoxview/management-columns.css");
+
 @import url("chrome://global/skin/design-system/text-and-typography.css");
 
 .fxview-tab-list {
-  /* The base fxview grid template assumes a multi-column tab list; the sidebar
+  /* The base fxview grid template assumes a multi-column tab list; the bookmark tree
      is a single shrink-to-fit column. Use minmax(0, 1fr) on both explicit and
      implicit tracks so rows can shrink below their min-content width and the
      row text actually truncates with text-overflow: ellipsis. */
@@ -179,7 +181,7 @@ details {
 
 bookmark-row {
   border-radius: var(--border-radius-circle);
-  height: var(--sidebar-panel-list-item-height, var(--size-item-large));
+  height: var(--fxview-row-height, var(--size-item-large));
   align-items: center;
 
   &:hover:not([selected]) {
@@ -204,4 +206,58 @@ bookmark-row {
 
 [cutting] {
   opacity: var(--opacity-deemphasized-strong);
+}
+
+:host([management-view]) {
+  details div#content {
+    margin-inline-start: 0;
+  }
+
+  details summary,
+  .bookmark-folder-label {
+    display: grid;
+    padding-inline: 0;
+    gap: 0;
+    background-image: none;
+
+    &::before {
+      display: none;
+    }
+  }
+
+  .management-name {
+    padding-inline-start: calc(var(--management-indent, 0px) + var(--space-small) + var(--space-medium) + var(--space-large));
+
+    &::before {
+      content: "";
+      inline-size: var(--size-item-small);
+      block-size: var(--size-item-small);
+      flex: none;
+      background: url("chrome://global/skin/icons/folder.svg") center / contain no-repeat;
+      -moz-context-properties: fill;
+      fill: currentColor;
+    }
+  }
+
+  details > summary .management-name {
+    background-image: url("chrome://global/skin/icons/arrow-right-12.svg");
+    background-position: left calc(var(--management-indent, 0px) + var(--space-small)) center;
+    background-repeat: no-repeat;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+
+  details > summary:dir(rtl) .management-name {
+    background-image: url("chrome://global/skin/icons/arrow-left-12.svg");
+    background-position: right calc(var(--management-indent, 0px) + var(--space-small)) center;
+  }
+
+  details[open] > summary .management-name {
+    background-image: url("chrome://global/skin/icons/arrow-down-12.svg");
+  }
+
+  [data-folder-kind="tag-container"] > summary .management-name::before,
+  .bookmark-folder-label[data-folder-kind="tag-container"] .management-name::before {
+    background-image: url("chrome://browser/skin/places/tag.svg");
+  }
 }

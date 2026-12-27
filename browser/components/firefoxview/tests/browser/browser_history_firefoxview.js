@@ -110,6 +110,43 @@ function createHistoryEntries() {
   return historyEntries;
 }
 
+async function withDefaultHistoryView(options, callback) {
+  const saved = new Map(
+    ["columns", "sort"].map(attribute => [
+      attribute,
+      Services.xulStore.getValue("about:firefoxview", "history", attribute),
+    ])
+  );
+  for (const attribute of saved.keys()) {
+    Services.xulStore.removeValue("about:firefoxview", "history", attribute);
+  }
+  try {
+    return await withFirefoxView(options, callback);
+  } finally {
+    for (const [attribute, value] of saved) {
+      if (value) {
+        Services.xulStore.setValue(
+          "about:firefoxview",
+          "history",
+          attribute,
+          value
+        );
+      } else {
+        Services.xulStore.removeValue(
+          "about:firefoxview",
+          "history",
+          attribute
+        );
+      }
+    }
+    Services.obs.notifyObservers(
+      null,
+      "firefoxview-management-columns-changed",
+      "history"
+    );
+  }
+}
+
 add_setup(async () => {
   registerCleanupFunction(async () => {
     await SpecialPowers.popPrefEnv();
@@ -121,7 +158,7 @@ add_task(async function test_list_ordering() {
   await PlacesUtils.history.clear();
   const historyEntries = createHistoryEntries();
   await PlacesUtils.history.insertMany(historyEntries);
-  await withFirefoxView({}, async browser => {
+  await withDefaultHistoryView({}, async browser => {
     const { document } = browser.contentWindow;
 
     await navigateToViewAndWait(document, "history");
@@ -220,7 +257,7 @@ add_task(async function test_list_ordering() {
 
 add_task(async function test_empty_states() {
   await PlacesUtils.history.clear();
-  await withFirefoxView({}, async browser => {
+  await withDefaultHistoryView({}, async browser => {
     const { document } = browser.contentWindow;
 
     await navigateToViewAndWait(document, "history");
@@ -329,7 +366,7 @@ add_task(async function test_observers_removed_when_view_is_hidden() {
     gBrowser,
     NEW_TAB_URL
   );
-  await withFirefoxView({}, async browser => {
+  await withDefaultHistoryView({}, async browser => {
     const { document } = browser.contentWindow;
     await navigateToViewAndWait(document, "history");
     const historyComponent = document.querySelector("view-history");
@@ -381,7 +418,7 @@ add_task(async function test_search_history() {
   await PlacesUtils.history.clear();
   const historyEntries = createHistoryEntries();
   await PlacesUtils.history.insertMany(historyEntries);
-  await withFirefoxView({}, async browser => {
+  await withDefaultHistoryView({}, async browser => {
     const { document } = browser.contentWindow;
     await navigateToViewAndWait(document, "history");
     const historyComponent = document.querySelector("view-history");
@@ -479,7 +516,7 @@ add_task(async function test_search_ignores_stale_queries() {
     .stub(PlacesUtils, "promiseLargeCacheDBConnection")
     .resolves(mockDatabase);
 
-  await withFirefoxView({}, async browser => {
+  await withDefaultHistoryView({}, async browser => {
     const { document } = browser.contentWindow;
     await navigateToViewAndWait(document, "history");
     const historyComponent = document.querySelector("view-history");
@@ -522,7 +559,7 @@ add_task(async function test_search_ignores_stale_queries() {
 add_task(async function test_persist_collapse_card_after_view_change() {
   await PlacesUtils.history.clear();
   await addHistoryItems(today);
-  await withFirefoxView({}, async browser => {
+  await withDefaultHistoryView({}, async browser => {
     const { document } = browser.contentWindow;
     await navigateToViewAndWait(document, "history");
     const historyComponent = document.querySelector("view-history");
@@ -568,7 +605,7 @@ add_task(async function test_forget_about_this_site_option() {
     title: "Example Domain",
     visits: [{ date: new Date() }],
   });
-  await withFirefoxView({}, async browser => {
+  await withDefaultHistoryView({}, async browser => {
     const { document } = browser.contentWindow;
     await navigateToViewAndWait(document, "history");
     const historyComponent = document.querySelector("view-history");
@@ -668,7 +705,7 @@ add_task(async function test_complete_history_collection() {
   await PlacesUtils.history.insertMany(entries);
 
   try {
-    await withFirefoxView({}, async browser => {
+    await withDefaultHistoryView({}, async browser => {
       const { document } = browser.contentWindow;
       await navigateToViewAndWait(document, "history");
       const history = document.querySelector("view-history");
@@ -762,7 +799,7 @@ async function withHistoryBulkFixture(callback) {
     }))
   );
   try {
-    await withFirefoxView({}, async browser => {
+    await withDefaultHistoryView({}, async browser => {
       const history =
         await browser.documentGlobal.FirefoxViewHandler.getView("history");
       history.controller.profileAge = 8;
@@ -1126,7 +1163,7 @@ async function withHistoryGroupFixture(entries, callback) {
   await PlacesUtils.history.clear();
   await PlacesUtils.history.insertMany(entries);
   try {
-    await withFirefoxView({}, async browser => {
+    await withDefaultHistoryView({}, async browser => {
       const history =
         await browser.documentGlobal.FirefoxViewHandler.getView("history");
       history.controller.profileAge = 8;
@@ -1421,6 +1458,8 @@ async function reverseHistoryOrder(history, browser) {
 
 add_task(async function test_history_ordering_and_visit_metadata() {
   await withHistoryOrderingFixture(async (history, browser) => {
+    history.columns.setVisible("visitCount", true);
+    await history.updateComplete;
     for (const [field, expected] of [
       ["title", [1, 0, 2]],
       ["url", [1, 2, 0]],
@@ -1469,11 +1508,11 @@ add_task(async function test_history_ordering_and_visit_metadata() {
           new Date(2024, 0, [3, 5, 4][index], 12).getTime(),
           "The date is the page's most recent visit"
         );
-        const count = row.shadowRoot.querySelector(
-          ".view-tree-row-visit-count"
-        );
+        const count = row.shadowRoot.querySelector('[data-field="visitCount"]');
         Assert.equal(
-          JSON.parse(count.dataset.l10nArgs).count,
+          Number(
+            count.querySelector(".management-cell-value").textContent.trim()
+          ),
           HISTORY_ORDER_COUNTS[index],
           "The visit count is available in the row metadata"
         );
@@ -1560,5 +1599,149 @@ add_task(async function test_history_ordering_live_changes_and_search() {
       HISTORY_ORDER_URLS[1],
       "The final sort owns the displayed results"
     );
+  });
+});
+
+add_task(async function test_history_columns_tags_and_persistent_order() {
+  const bookmarks = [];
+  const tags = ["column-tag-c", "column-tag-a", "column-tag-b"];
+  try {
+    for (const [index, url] of HISTORY_ORDER_URLS.entries()) {
+      bookmarks.push(
+        await PlacesUtils.bookmarks.insert({
+          parentGuid: PlacesUtils.bookmarks.unfiledGuid,
+          url,
+        })
+      );
+      PlacesUtils.tagging.tagURI(Services.io.newURI(url), [tags[index]]);
+    }
+    await withHistoryOrderingFixture(async (history, browser) => {
+      const settings = history.shadowRoot.querySelector(
+        ".management-column-options"
+      );
+      settings.open = true;
+      const checkbox = settings.querySelector(
+        '[data-column="visitCount"] input[type="checkbox"]'
+      );
+      checkbox.scrollIntoView({ block: "nearest" });
+      EventUtils.synthesizeMouseAtCenter(checkbox, {}, browser.contentWindow);
+      const width = settings.querySelector(
+        '[data-column="tags"] input[type="number"]'
+      );
+      width.value = "196";
+      width.dispatchEvent(
+        new browser.contentWindow.Event("change", { bubbles: true })
+      );
+      await chooseHistoryOrder(history, browser, "tags");
+      Assert.deepEqual(
+        Array.from(history.controller.historyVisits[0].items, item => item.url),
+        [HISTORY_ORDER_URLS[1], HISTORY_ORDER_URLS[2], HISTORY_ORDER_URLS[0]],
+        "Tags can order the complete history"
+      );
+      PlacesUtils.tagging.untagURI(Services.io.newURI(HISTORY_ORDER_URLS[1]), [
+        tags[1],
+      ]);
+      PlacesUtils.tagging.tagURI(Services.io.newURI(HISTORY_ORDER_URLS[1]), [
+        "column-tag-z",
+      ]);
+      await TestUtils.waitForCondition(
+        () =>
+          history.controller.historyVisits[0].items[2]?.tags === "column-tag-z"
+      );
+      await history.updateComplete;
+      await history.lists[0].updateComplete;
+      for (const row of history.lists[0].rowEls) {
+        await row.updateComplete;
+        Assert.equal(
+          row.shadowRoot
+            .querySelector('[data-field="tags"] .management-cell-value')
+            .textContent.trim(),
+          row.managementItem.tags,
+          "Every visible history row displays its current tags"
+        );
+      }
+      const loaded = BrowserTestUtils.browserLoaded(browser);
+      browser.reload();
+      await loaded;
+      const reopened =
+        await browser.documentGlobal.FirefoxViewHandler.getView("history");
+      await TestUtils.waitForCondition(
+        () => reopened.controller.historyCache.sortOption === "tags"
+      );
+      Assert.equal(
+        reopened.controller.sortDescending,
+        false,
+        "Reloading restores the chosen direction"
+      );
+      Assert.equal(
+        reopened.columns.columns.find(column => column.field === "tags").width,
+        196,
+        "History column widths survive reload"
+      );
+      Assert.ok(
+        reopened.columns.visibleColumns.some(
+          column => column.field === "visitCount"
+        ),
+        "History column visibility survives reload"
+      );
+      Assert.deepEqual(
+        Array.from(
+          reopened.controller.historyVisits[0].items,
+          item => item.url
+        ),
+        [HISTORY_ORDER_URLS[2], HISTORY_ORDER_URLS[0], HISTORY_ORDER_URLS[1]],
+        "Reloading preserves tag ordering with current data"
+      );
+      reopened.onSearchQuery({ detail: { query: "column-tag-z" } });
+      await TestUtils.waitForCondition(
+        () => reopened.controller.historyCache.searchQuery === "column-tag-z"
+      );
+      Assert.deepEqual(
+        Array.from(reopened.controller.searchResults, item => item.url),
+        [HISTORY_ORDER_URLS[1]],
+        "History search finds tag text that is absent from the URL and page title"
+      );
+    });
+  } finally {
+    for (const [index, bookmark] of bookmarks.entries()) {
+      PlacesUtils.tagging.untagURI(
+        Services.io.newURI(HISTORY_ORDER_URLS[index]),
+        [tags[index], "column-tag-z"]
+      );
+      await PlacesUtils.bookmarks.remove(bookmark.guid);
+    }
+  }
+});
+
+add_task(async function test_same_search_keeps_latest_metadata_refresh() {
+  await withHistoryOrderingFixture(async history => {
+    const pending = [];
+    const search = sinon
+      .stub(history.controller.placesQuery, "searchHistory")
+      .callsFake(() => new Promise(resolve => pending.push(resolve)));
+    try {
+      history.controller.searchQuery = "same-search";
+      const first = history.controller.updateCache();
+      const latest = history.controller.updateCache();
+      await TestUtils.waitForCondition(() => pending.length === 2);
+      const item = {
+        date: new Date(),
+        title: "Same search result",
+        url: HISTORY_ORDER_URLS[0],
+        guid: "refresh_____",
+        visitCount: 1,
+      };
+      pending[1]([{ ...item, tags: "newest-tags" }]);
+      await latest;
+      pending[0]([{ ...item, tags: "older-tags" }]);
+      await first;
+      Assert.equal(
+        history.controller.searchResults[0].tags,
+        "newest-tags",
+        "An older same-search snapshot cannot replace newer metadata"
+      );
+    } finally {
+      search.restore();
+    }
   });
 });

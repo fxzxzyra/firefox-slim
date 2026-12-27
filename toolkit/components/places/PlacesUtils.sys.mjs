@@ -1572,6 +1572,9 @@ export var PlacesUtils = {
    *   Opt-in to include the deprecated id property.
    *   Use it if you must. It'll be removed once the switch to GUIDs is complete.
    *
+   * @param {boolean} [aOptions.includeHistory]
+   *   Include visitCount and lastVisitTime (microseconds) for bookmark nodes.
+   *
    * @returns {Promise}
    *   Resolves to a JS object that represents either a single item or a
    *   bookmarks tree. Rejects if the query failed for any reason.
@@ -1648,6 +1651,9 @@ export var PlacesUtils = {
       item.typeCode = type;
       if (type == Ci.nsINavBookmarksService.TYPE_BOOKMARK) {
         copyProps("charset", "tags", "iconUri");
+        if (aOptions.includeHistory) {
+          copyProps("visitCount", "lastVisitTime");
+        }
       }
 
       switch (type) {
@@ -1721,7 +1727,9 @@ export var PlacesUtils = {
        )
        SELECT d.level, d.id, d.guid, d.parent, d.parentGuid, d.type,
               d.position AS [index], IFNULL(d.title, '') AS title, d.dateAdded,
-              d.lastModified, h.url, (SELECT icon_url FROM moz_icons i
+              d.lastModified, h.url,
+              ${aOptions.includeHistory ? "COALESCE(h.visit_count, 0) AS visitCount, COALESCE(h.last_visit_date, 0) AS lastVisitTime," : ""}
+              (SELECT icon_url FROM moz_icons i
                       JOIN moz_icons_to_pages ON icon_id = i.id
                       JOIN moz_pages_w_icons pi ON page_id = pi.id
                       WHERE pi.page_url_hash = hash(h.url) AND pi.page_url = h.url

@@ -653,3 +653,70 @@ add_task(async function test_history_query_close_during_fetch() {
     Assert.equal(reopened.length, 1, "A new owner can reopen the query");
   });
 });
+
+add_task(async function test_optional_history_tags_follow_bookmark_changes() {
+  await PlacesUtils.history.clear();
+  const url = "https://example.com/history-tag-query-fixture";
+  const bookmark = await PlacesUtils.bookmarks.insert({
+    parentGuid: PlacesUtils.bookmarks.unfiledGuid,
+    url,
+    title: "History tag query fixture",
+  });
+  const taggedQuery = new PlacesQuery({ includeTags: true });
+  const plainQuery = new PlacesQuery();
+  const tags = ["history-tag-one", "history-tag-two"];
+  try {
+    PlacesUtils.tagging.tagURI(Services.io.newURI(url), [tags[0]]);
+    await PlacesUtils.history.insert({ url, visits: [{ date: new Date() }] });
+    const options = { sortBy: "lastvisited", daysOld: Infinity };
+    const plain = await plainQuery.getHistory(options);
+    const tagged = await taggedQuery.getHistory(options);
+    Assert.ok(
+      !Object.hasOwn(plain[0], "tags"),
+      "Other query owners keep their existing shape"
+    );
+    Assert.equal(
+      tagged[0].tags,
+      tags[0],
+      "The history manager can request bookmark tags"
+    );
+    const nextTags = new Promise(resolve =>
+      taggedQuery.observeHistory(rows => {
+        if (rows[0]?.tags === tags.join(",")) {
+          resolve(rows);
+        }
+      })
+    );
+    PlacesUtils.tagging.tagURI(Services.io.newURI(url), [tags[1]]);
+    Assert.equal(
+      (await nextTags)[0].tags,
+      tags.join(","),
+      "Tag changes refresh the opted-in snapshot"
+    );
+    const nextVisit = new Promise(resolve =>
+      taggedQuery.observeHistory(rows => {
+        if (rows[0]?.visitCount === 2) {
+          resolve(rows);
+        }
+      })
+    );
+    await PlacesUtils.history.insert({ url, visits: [{ date: new Date() }] });
+    Assert.equal(
+      (await nextVisit)[0].tags,
+      tags.join(","),
+      "New visits retain the current tags"
+    );
+    const search = await taggedQuery.searchHistory(tags[1], -1);
+    Assert.equal(
+      search[0].tags,
+      tags.join(","),
+      "Tag text can find a history page through the opted-in query"
+    );
+  } finally {
+    taggedQuery.close();
+    plainQuery.close();
+    PlacesUtils.tagging.untagURI(Services.io.newURI(url), tags);
+    await PlacesUtils.bookmarks.remove(bookmark.guid);
+    await PlacesUtils.history.remove(url);
+  }
+});

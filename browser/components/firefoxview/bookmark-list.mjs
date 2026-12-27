@@ -2,12 +2,21 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { html, ifDefined } from "chrome://global/content/vendor/lit.all.mjs";
+import {
+  html,
+  ifDefined,
+  styleMap,
+} from "chrome://global/content/vendor/lit.all.mjs";
 
 import {
   TreeList,
   TreeRow,
 } from "chrome://browser/content/firefoxview/tree-list.mjs";
+
+import {
+  managementCellTemplate,
+  managementColumnWidths,
+} from "./management-columns.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -51,6 +60,8 @@ export class BookmarkList extends TreeList {
     ...TreeList.properties,
     expandedFolderGuids: { type: Object },
     readOnly: { type: Boolean },
+    viewSorted: { type: Boolean },
+    managementColumns: { type: Array, attribute: false },
     folderGuid: { type: String },
     tagName: { type: String },
     cutGuids: { type: Object },
@@ -163,6 +174,9 @@ export class BookmarkList extends TreeList {
 
   willUpdate(changes) {
     super.willUpdate(changes);
+    if (changes.has("managementColumns")) {
+      this.toggleAttribute("management-view", !!this.managementColumns?.length);
+    }
     if (changes.has("expandedFolderGuids")) {
       // Reassign to a new function reference so Lit detects the change and
       // propagates it to sublists, causing them to reset their cached heights.
@@ -172,6 +186,10 @@ export class BookmarkList extends TreeList {
 
   updated(changes) {
     super.updated(changes);
+    if (changes.has("viewSorted")) {
+      this.#cleanupIndicator();
+      this.#dropTarget = null;
+    }
     if (changes.has("cutGuids") && this.rootVirtualListEl) {
       this.requestVirtualListUpdate();
     }
@@ -240,6 +258,7 @@ export class BookmarkList extends TreeList {
       if (!tabItem.children.length) {
         return html`<div
           class="bookmark-folder-label"
+          style=${this.#folderStyle()}
           ?cutting=${this.cutGuids.has(tabItem.bookmarkGuid)}
           role="treeitem"
           aria-label=${title}
@@ -257,12 +276,7 @@ export class BookmarkList extends TreeList {
           @mouseenter=${e => this.#updateFolderTooltip(e, title)}
           .guid=${tabItem.guid}
         >
-          <span
-            class="bookmark-folder-title text-truncated-ellipsis"
-            dir="auto"
-          >
-            ${title}
-          </span>
+          ${this.#folderCellsTemplate(tabItem, title)}
         </div>`;
       }
       return html`
@@ -273,10 +287,12 @@ export class BookmarkList extends TreeList {
           .guid=${tabItem.guid}
         >
           <summary
+            style=${this.#folderStyle()}
             draggable="true"
             part="summary"
             ?cutting=${this.cutGuids.has(tabItem.bookmarkGuid)}
             role="treeitem"
+            aria-label=${title}
             aria-selected=${this.isTabItemSelected(tabItem)}
             aria-level=${this.level}
             aria-posinset=${i + 1}
@@ -288,12 +304,7 @@ export class BookmarkList extends TreeList {
             @auxclick=${e => this.#onFolderAuxClick(e, tabItem.guid)}
             @mouseenter=${e => this.#updateFolderTooltip(e, title)}
           >
-            <span
-              class="bookmark-folder-title text-truncated-ellipsis"
-              dir="auto"
-            >
-              ${title}
-            </span>
+            ${this.#folderCellsTemplate(tabItem, title)}
           </summary>
           <div id="content">
             <bookmark-list
@@ -306,6 +317,8 @@ export class BookmarkList extends TreeList {
               .folderGuid=${this.#getFolderGuid(tabItem)}
               .tagName=${tabItem.queryTag}
               .readOnly=${!this.#getFolderGuid(tabItem) && !tabItem.queryTag}
+              .managementColumns=${this.managementColumns}
+              .viewSorted=${this.viewSorted}
               @fxview-tab-list-primary-action=${this.onPrimaryAction}
               @fxview-tab-list-secondary-action=${this.onSecondaryAction}
             >
@@ -319,6 +332,9 @@ export class BookmarkList extends TreeList {
         ?active=${i == this.activeIndex}
         ?cutting=${this.cutGuids.has(tabItem.bookmarkGuid)}
         draggable="true"
+        .managementColumns=${this.managementColumns}
+        .managementItem=${tabItem}
+        .managementLevel=${this.level}
         .canClose=${ifDefined(tabItem.canClose)}
         .closedId=${ifDefined(tabItem.closedId)}
         compact
@@ -329,6 +345,7 @@ export class BookmarkList extends TreeList {
         .hasPopup=${this.hasPopup}
         .indicators=${tabItem.indicators}
         role="treeitem"
+        aria-label=${title}
         aria-level=${this.level}
         aria-posinset=${i + 1}
         aria-setsize=${this.tabItems.length}
@@ -351,6 +368,30 @@ export class BookmarkList extends TreeList {
       ></bookmark-row>
     `;
   };
+
+  #folderStyle() {
+    return styleMap(
+      this.managementColumns?.length
+        ? {
+            gridTemplateColumns: managementColumnWidths(this.managementColumns),
+            "--management-indent": `${Math.max(0, this.level - 1) * 24}px`,
+          }
+        : {}
+    );
+  }
+
+  #folderCellsTemplate(item, title) {
+    const titleContent = html`<span
+      class="bookmark-folder-title text-truncated-ellipsis"
+      dir="auto"
+      >${title}</span
+    >`;
+    return this.managementColumns?.length
+      ? this.managementColumns.map(column =>
+          managementCellTemplate(column, item, titleContent)
+        )
+      : titleContent;
+  }
 
   /**
    * Gets a display title for a bookmark item.
@@ -713,6 +754,9 @@ export class BookmarkList extends TreeList {
   }
 
   #canInsertAt(target) {
+    if (this.viewSorted && target.orientation !== DROP_ON) {
+      return false;
+    }
     return (
       !this.readOnly ||
       (target.orientation === DROP_ON &&

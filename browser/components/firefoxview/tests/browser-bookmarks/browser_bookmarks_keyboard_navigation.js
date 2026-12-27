@@ -185,10 +185,14 @@ add_task(async function test_arrow_down_from_last_row_to_next_folder() {
   );
 
   const folder1Details = [...nestedList.folderEls].find(
-    d => d.querySelector("summary")?.textContent.trim() === "Folder One"
+    d =>
+      d.querySelector("summary .bookmark-folder-title")?.textContent.trim() ===
+      "Folder One"
   );
   const folder2Details = [...nestedList.folderEls].find(
-    d => d.querySelector("summary")?.textContent.trim() === "Folder Two"
+    d =>
+      d.querySelector("summary .bookmark-folder-title")?.textContent.trim() ===
+      "Folder Two"
   );
 
   ok(folder1Details, "Folder One details element found.");
@@ -210,7 +214,10 @@ add_task(async function test_arrow_down_from_last_row_to_next_folder() {
     { childList: true, subtree: true },
     () => {
       const folderTwo = [...nestedList.folderEls].find(
-        d => d.querySelector("summary")?.textContent.trim() === "Folder Two"
+        d =>
+          d
+            .querySelector("summary .bookmark-folder-title")
+            ?.textContent.trim() === "Folder Two"
       );
       return folderTwo && isActiveElement(folderTwo.querySelector("summary"));
     }
@@ -219,7 +226,10 @@ add_task(async function test_arrow_down_from_last_row_to_next_folder() {
     isActiveElement(
       [...nestedList.folderEls]
         .find(
-          d => d.querySelector("summary")?.textContent.trim() === "Folder Two"
+          d =>
+            d
+              .querySelector("summary .bookmark-folder-title")
+              ?.textContent.trim() === "Folder Two"
         )
         ?.querySelector("summary")
     ),
@@ -416,10 +426,14 @@ add_task(async function test_arrow_up_enters_previous_expanded_folder() {
   );
 
   const folder1Details = [...nestedList.folderEls].find(
-    d => d.querySelector("summary")?.textContent.trim() === "First Folder"
+    d =>
+      d.querySelector("summary .bookmark-folder-title")?.textContent.trim() ===
+      "First Folder"
   );
   const folder2Details = [...nestedList.folderEls].find(
-    d => d.querySelector("summary")?.textContent.trim() === "Second Folder"
+    d =>
+      d.querySelector("summary .bookmark-folder-title")?.textContent.trim() ===
+      "Second Folder"
   );
 
   await openFolder(folder1Details);

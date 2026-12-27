@@ -879,3 +879,126 @@ add_task(async function test_drop_into_a_nested_folder_through_a_saved_query() {
     }
   }
 });
+
+add_task(
+  async function test_sorted_view_blocks_reorder_but_allows_folder_drop() {
+    const source = await addBookmark({
+      title: "Sorted Zulu",
+      url: "https://example.com/sorted-drop-source",
+    });
+    const target = await addBookmark({
+      title: "Sorted Alpha",
+      url: "https://example.com/sorted-drop-target",
+    });
+    const folder = await addFolder("Sorted destination");
+    await addBookmark({
+      parentGuid: folder.guid,
+      title: "Existing destination child",
+      url: "https://example.com/sorted-drop-existing",
+    });
+    const { component, contentWindow } = await showBookmarks(window);
+    try {
+      await chooseBookmarkViewOrder(component, contentWindow, "title");
+      let sourceRow = await getBookmarkRow(component.bookmarkList, source);
+      let targetRow = await getBookmarkRow(component.bookmarkList, target);
+      let rect = targetRow.getBoundingClientRect();
+      const result = EventUtils.synthesizeDrop(
+        sourceRow,
+        targetRow,
+        null,
+        "move",
+        contentWindow,
+        contentWindow,
+        {
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + rect.height * 0.25,
+          _domDispatchOnly: true,
+        }
+      );
+      Assert.equal(
+        result,
+        "none",
+        "A sorted view does not expose a manual insertion position"
+      );
+      Assert.equal(
+        (await PlacesUtils.bookmarks.fetch(source.guid)).index,
+        source.index,
+        "The source's stored position remains unchanged"
+      );
+      Assert.equal(
+        (await PlacesUtils.bookmarks.fetch(target.guid)).index,
+        target.index,
+        "The target's stored position remains unchanged"
+      );
+      sourceRow = await getBookmarkRow(component.bookmarkList, source);
+      const destination = (
+        await getBookmarkFolder(component.bookmarkList, folder)
+      ).querySelector("summary");
+      rect = destination.getBoundingClientRect();
+      const copied = PlacesTestUtils.waitForNotification(
+        "bookmark-added",
+        events => events.some(event => event.parentGuid === folder.guid)
+      );
+      EventUtils.synthesizeDrop(
+        sourceRow,
+        destination,
+        null,
+        "copy",
+        contentWindow,
+        contentWindow,
+        {
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + rect.height / 2,
+          _domDispatchOnly: true,
+        }
+      );
+      await copied;
+      const children = (await PlacesUtils.promiseBookmarksTree(folder.guid))
+        .children;
+      Assert.equal(
+        children.length,
+        2,
+        "Dropping into a real folder remains available while sorted"
+      );
+      Assert.equal(
+        children[1].uri,
+        source.url.href,
+        "The dropped bookmark is appended to that folder"
+      );
+      await chooseBookmarkViewOrder(component, contentWindow, "none");
+      sourceRow = await getBookmarkRow(component.bookmarkList, source);
+      targetRow = await getBookmarkRow(component.bookmarkList, target);
+      rect = targetRow.getBoundingClientRect();
+      const moved = PlacesTestUtils.waitForNotification(
+        "bookmark-moved",
+        events => events.some(event => event.guid === source.guid)
+      );
+      EventUtils.synthesizeDrop(
+        sourceRow,
+        targetRow,
+        null,
+        "move",
+        contentWindow,
+        contentWindow,
+        {
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + rect.height * 0.75,
+          _domDispatchOnly: true,
+        }
+      );
+      await moved;
+      Assert.greater(
+        (await PlacesUtils.bookmarks.fetch(source.guid)).index,
+        (await PlacesUtils.bookmarks.fetch(target.guid)).index,
+        "Returning to manual order restores relative-position dragging"
+      );
+    } finally {
+      BookmarksTestUtils.close(window);
+      await PlacesUtils.bookmarks.remove([
+        source.guid,
+        target.guid,
+        folder.guid,
+      ]);
+    }
+  }
+);

@@ -10,6 +10,9 @@ browser.jar:
     content/browser/firefoxview/bookmark-list.css
     content/browser/firefoxview/bookmark-list.mjs
     content/browser/firefoxview/bookmarks-tree.html
+    content/browser/firefoxview/management-columns.mjs (management-columns.mjs)
+    content/browser/firefoxview/management-columns.css (management-columns.css)
+    content/browser/firefoxview/bookmarks-tree.css
     content/browser/firefoxview/bookmarks-tree.mjs
     content/browser/firefoxview/bookmarks-file-menu.mjs
     content/browser/firefoxview/bookmarks.mjs

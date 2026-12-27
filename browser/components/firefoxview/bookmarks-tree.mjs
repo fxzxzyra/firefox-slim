@@ -4,7 +4,11 @@
 
 const lazy = {};
 
-import { html, when } from "chrome://global/content/vendor/lit.all.mjs";
+import {
+  html,
+  styleMap,
+  when,
+} from "chrome://global/content/vendor/lit.all.mjs";
 
 import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 import { escapeHtmlEntities } from "chrome://browser/content/firefoxview/helpers.mjs";
@@ -12,11 +16,15 @@ import { escapeHtmlEntities } from "chrome://browser/content/firefoxview/helpers
 import "chrome://browser/content/firefoxview/bookmark-list.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://browser/content/firefoxview/bookmarks-file-menu.mjs";
-
-let XPCOMUtils;
+import {
+  BOOKMARK_COLUMNS,
+  ManagementColumns,
+  managementValueTemplate,
+} from "./management-columns.mjs";
 
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
+  DeferredTask: "resource://gre/modules/DeferredTask.sys.mjs",
   OpenInTabsUtils:
     "moz-src:///browser/components/tabbrowser/OpenInTabsUtils.sys.mjs",
   PlacesTransactions: "resource://gre/modules/PlacesTransactions.sys.mjs",
@@ -37,14 +45,16 @@ const bookmarkFolderLocalization = new Localization(
   true
 );
 
-XPCOMUtils = ChromeUtils.importESModule(
-  "resource://gre/modules/XPCOMUtils.sys.mjs"
-).XPCOMUtils;
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "virtualListEnabledPref",
-  "browser.firefox-view.virtual-list.enabled"
-);
+const METADATA_FIELDS = [
+  ["title", "firefoxview-management-field-name"],
+  ["url", "firefoxview-management-field-url"],
+  ["tags", "firefoxview-management-field-tags"],
+  ["lastVisitTime", "firefoxview-management-field-last-visit"],
+  ["visitCount", "firefoxview-management-field-visit-count"],
+  ["dateAdded", "firefoxview-management-field-added"],
+  ["lastModified", "firefoxview-management-field-modified"],
+];
+const DATE_FIELDS = new Set(["lastVisitTime", "dateAdded", "lastModified"]);
 
 export class BookmarksTree extends MozLitElement {
   contextMenuId = "firefoxview-bookmarks-context-menu";
@@ -54,6 +64,8 @@ export class BookmarksTree extends MozLitElement {
     searchQuery: { type: String },
     searchResults: { type: Array },
     cutGuids: { type: Object },
+    sortKey: { type: String },
+    sortDescending: { type: Boolean },
   };
 
   static queries = {
@@ -68,7 +80,32 @@ export class BookmarksTree extends MozLitElement {
     "bookmark-title-changed",
     "bookmark-url-changed",
     "bookmark-tags-changed",
+    "bookmark-time-changed",
+    "purge-caches",
   ];
+
+  #metadataByGuid = new Map();
+  #historyURLs = new Set();
+  #hasPlaceQueries = false;
+  #historyRefreshTask = null;
+  #historyUpdatesPaused = false;
+  #historyDirty = false;
+  #historyEventTypes = ["page-visited", "page-removed", "history-cleared"];
+  #onHistoryEvents = events => {
+    if (
+      this.#hasPlaceQueries ||
+      !this.bookmarks.children ||
+      events.some(
+        event =>
+          event.type === "history-cleared" || this.#historyURLs.has(event.url)
+      )
+    ) {
+      this.#historyDirty = true;
+      if (!this.#historyUpdatesPaused) {
+        this.#historyRefreshTask?.arm();
+      }
+    }
+  };
 
   #clipboardOwner = null;
   #faviconRequests = new WeakMap();
@@ -83,6 +120,18 @@ export class BookmarksTree extends MozLitElement {
       return;
     }
     this.bookmarks = bookmarks;
+    this.#metadataByGuid.clear();
+    this.#historyURLs.clear();
+    this.#hasPlaceQueries = false;
+    const collect = node => {
+      this.#metadataByGuid.set(node.guid, node);
+      if (node.url) {
+        this.#historyURLs.add(node.url);
+      }
+      this.#hasPlaceQueries ||= !!node.isPlaceContainer;
+      node.children?.forEach(collect);
+    };
+    collect(bookmarks);
     await this.#refreshSearch();
   };
 
@@ -201,12 +250,27 @@ export class BookmarksTree extends MozLitElement {
     this.searchQuery = "";
     this.searchResults = [];
     this.cutGuids = new Set();
+    this.columns = new ManagementColumns(this, {
+      id: "bookmarks",
+      definitions: BOOKMARK_COLUMNS,
+      sortKeys: ["none", ...METADATA_FIELDS.map(([field]) => field)],
+      onSort: (key, descending) => this.#setSort(key, descending),
+    });
+    this.sortKey = this.columns.sort?.key ?? "none";
+    this.sortDescending = this.columns.sort?.descending ?? false;
     this.onSearchQuery = this.onSearchQuery.bind(this);
     this.treeView = new lazy.TreeView(this);
   }
 
   connectedCallback() {
     super.connectedCallback();
+    this.#historyRefreshTask = new lazy.DeferredTask(() => {
+      if (this.#historyUpdatesPaused) {
+        return undefined;
+      }
+      this.#historyDirty = false;
+      return this.#onPlacesEvents();
+    }, 200);
     this.ready = this.#onPlacesEvents();
     this.documentGlobal.addEventListener("beforeunload", this.clearDocument);
     this.documentGlobal.addEventListener("unload", this.clearDocument);
@@ -221,6 +285,10 @@ export class BookmarksTree extends MozLitElement {
       ["favicon-changed"],
       this.#onFaviconEvents
     );
+    lazy.PlacesUtils.observers.addListener(
+      this.#historyEventTypes,
+      this.#onHistoryEvents
+    );
     this.addContextMenuListeners();
   }
 
@@ -228,6 +296,15 @@ export class BookmarksTree extends MozLitElement {
     super.disconnectedCallback();
     ++this.#bookmarksRevision;
     ++this.#searchRevision;
+    this.#historyRefreshTask?.disarm();
+    this.#historyRefreshTask = null;
+    this.#historyDirty = false;
+    lazy.PlacesUtils.observers.removeListener(
+      this.#historyEventTypes,
+      this.#onHistoryEvents
+    );
+    this.#metadataByGuid.clear();
+    this.#historyURLs.clear();
     this.documentGlobal.removeEventListener("beforeunload", this.clearDocument);
     this.documentGlobal.removeEventListener("unload", this.clearDocument);
     lazy.PlacesUtils.observers.removeListener(
@@ -239,6 +316,16 @@ export class BookmarksTree extends MozLitElement {
       this.#onFaviconEvents
     );
     this.removeContextMenuListeners();
+  }
+
+  setHistoryUpdatesPaused(paused) {
+    this.#historyUpdatesPaused = paused;
+    if (paused) {
+      this.#historyRefreshTask?.disarm();
+    } else if (this.#historyDirty) {
+      this.#historyDirty = false;
+      this.ready = this.#onPlacesEvents();
+    }
   }
 
   get topWindow() {
@@ -351,7 +438,7 @@ export class BookmarksTree extends MozLitElement {
     return html`
       <link
         rel="stylesheet"
-        href="chrome://browser/content/sidebar/sidebar.css"
+        href="chrome://browser/content/firefoxview/bookmarks-tree.css"
       />
     `;
   }
@@ -1188,6 +1275,7 @@ export class BookmarksTree extends MozLitElement {
    * @returns {Promise<?{guid: string, getIndex: function(): number}>}
    */
   async #getInsertionPoint() {
+    const viewSorted = this.sortKey !== "none";
     const node = this.triggerNode;
     if (node.isFolder) {
       return {
@@ -1203,11 +1291,13 @@ export class BookmarksTree extends MozLitElement {
     }
     return {
       guid: fetchInfo.parentGuid,
-      getIndex: () => fetchInfo.index,
+      getIndex: () =>
+        viewSorted ? lazy.PlacesUtils.bookmarks.DEFAULT_INDEX : fetchInfo.index,
     };
   }
 
   async #addSeparator() {
+    const viewSorted = this.sortKey !== "none";
     const fetchInfo = await lazy.PlacesUtils.bookmarks.fetch({
       guid: this.triggerNode.guid,
     });
@@ -1216,7 +1306,9 @@ export class BookmarksTree extends MozLitElement {
     }
     await lazy.PlacesTransactions.NewSeparator({
       parentGuid: fetchInfo.parentGuid,
-      index: fetchInfo.index,
+      index: viewSorted
+        ? lazy.PlacesUtils.bookmarks.DEFAULT_INDEX
+        : fetchInfo.index,
     }).transact();
   }
 
@@ -1455,6 +1547,7 @@ export class BookmarksTree extends MozLitElement {
   }
 
   async #paste(target) {
+    const viewSorted = this.sortKey !== "none";
     const tagName = target.tagName || target.queryTag;
     const fetchInfo = target.bookmarkGuid
       ? await lazy.PlacesUtils.bookmarks.fetch({ guid: target.bookmarkGuid })
@@ -1468,7 +1561,7 @@ export class BookmarksTree extends MozLitElement {
     }
     const { validNodes, invalidNodes, isCut, snapshot } = clipboard;
     // When the target is a folder, paste inside it and append at the end.
-    // Otherwise, paste as a sibling right after the target bookmark.
+    // Manual order inserts after the target; sorted views append to its parent.
     let insertionPoint;
     if (tagName) {
       insertionPoint = { isTag: true, tagName };
@@ -1482,7 +1575,10 @@ export class BookmarksTree extends MozLitElement {
       insertionPoint = {
         guid: fetchInfo.parentGuid,
         isTag: false,
-        getIndex: async () => fetchInfo.index + 1,
+        getIndex: async () =>
+          viewSorted
+            ? lazy.PlacesUtils.bookmarks.DEFAULT_INDEX
+            : fetchInfo.index + 1,
       };
     }
     if (validNodes.length) {
@@ -1554,43 +1650,58 @@ export class BookmarksTree extends MozLitElement {
       }
     };
     collect(this.bookmarks);
-    this.searchResults = results;
+    this.searchResults = this.#sortItems(results);
   }
 
-  bookmarkItemTemplate = bookmark => {
-    if (bookmark.children) {
-      return html`
-        ${when(
-          lazy.virtualListEnabledPref,
-          () => html`
-            <details>
-              <summary part="summary">${bookmark.title}</summary>
-              <div id="content">
-                <virtual-list
-                  .activeIndex=${0}
-                  .items=${bookmark.children}
-                  .template=${this.bookmarkItemTemplate}
-                ></virtual-list>
-              </div>
-            </details>
-          `,
-          () =>
-            html`${this.getBookmarkList.map(bookmarkItem =>
-              this.bookmarkItemTemplate(bookmarkItem)
-            )}`
-        )}
-      `;
+  #sortItems(items) {
+    if (this.sortKey === "none") {
+      return items;
     }
+    const collator = new Intl.Collator(undefined, {
+      sensitivity: "base",
+      numeric: true,
+    });
+    return [...items].sort((a, b) => {
+      const key = this.sortKey;
+      let result;
+      if (key === "url") {
+        result =
+          ((a.url || a.uri || "") > (b.url || b.uri || "")) -
+          ((a.url || a.uri || "") < (b.url || b.uri || ""));
+      } else if (key === "title" || key === "tags") {
+        result = collator.compare(a[key] || "", b[key] || "");
+      } else {
+        result = (a[key] || 0) - (b[key] || 0);
+      }
+      result ||=
+        collator.compare(a.title || "", b.title || "") ||
+        (a.index || 0) - (b.index || 0) ||
+        a.guid.localeCompare(b.guid);
+      return this.sortDescending ? -result : result;
+    });
+  }
 
-    return html`
-      <div class="bookmark-item">
-        <span>${bookmark.title}</span>
-      </div>
-    `;
-  };
+  async #setSort(key, descending) {
+    this.sortKey = key;
+    this.sortDescending = descending;
+    this.columns.saveSort(key, descending);
+    this.treeView.resetSelection();
+    await this.#onPlacesEvents();
+  }
+
+  onChangeSortKey(event) {
+    const key = event.target.value;
+    return this.#setSort(key, DATE_FIELDS.has(key) || key === "visitCount");
+  }
+
+  onChangeSortDirection(event) {
+    return this.#setSort(this.sortKey, event.target.value === "descending");
+  }
 
   async getBookmarksList() {
-    const tree = await lazy.PlacesUtils.promiseBookmarksTree("root________");
+    const tree = await lazy.PlacesUtils.promiseBookmarksTree("root________", {
+      includeHistory: true,
+    });
     const { bookmarks } = lazy.PlacesUtils;
     const guidToL10nId = {
       [bookmarks.menuGuid]: "firefoxview-bookmarks-folder-menu",
@@ -1599,6 +1710,13 @@ export class BookmarksTree extends MozLitElement {
       [bookmarks.mobileGuid]: "firefoxview-bookmarks-folder-mobile",
     };
     await this.#normalizeBookmarkNode(tree, guidToL10nId);
+    const sortChildren = node => {
+      node.children?.forEach(sortChildren);
+      if (node.children && node.guid !== bookmarks.rootGuid) {
+        node.children = this.#sortItems(node.children);
+      }
+    };
+    sortChildren(tree);
     tree.children?.sort((a, b) => {
       if (a.guid === bookmarks.toolbarGuid) {
         return -1;
@@ -1644,6 +1762,16 @@ export class BookmarksTree extends MozLitElement {
         this.#normalizeBookmarkNode(child, guidToL10nId, childKeys)
       )
     );
+    if (node.children) {
+      node.visitCount = 0;
+      for (const child of node.children) {
+        node.visitCount += child.visitCount || 0;
+        node.lastVisitTime = Math.max(
+          node.lastVisitTime || 0,
+          child.lastVisitTime || 0
+        );
+      }
+    }
   }
 
   async #expandPlaceQuery(node, ancestorKeys = new Set()) {
@@ -1805,6 +1933,9 @@ export class BookmarksTree extends MozLitElement {
           title: child.title,
           dateAdded: child.dateAdded,
           lastModified: child.lastModified,
+          tags: child.tags || "",
+          visitCount: child.accessCount,
+          lastVisitTime: child.time,
           uri: isFolder ? null : child.uri,
           type,
           ...(isFolder ? { children: [] } : {}),
@@ -1858,10 +1989,18 @@ export class BookmarksTree extends MozLitElement {
     const title = row.getResultByIndex(2);
     const bookmarkGuid = row.getResultByIndex(18);
     const guid = bookmarkGuid || row.getResultByIndex(14);
+    const metadata = {
+      visitCount: Number(row.getResultByIndex(4) || 0),
+      lastVisitTime: Number(row.getResultByIndex(5) || 0),
+      dateAdded: Number(row.getResultByIndex(8) || 0),
+      lastModified: Number(row.getResultByIndex(9) || 0),
+      tags: row.getResultByIndex(11) || "",
+    };
 
     if (!url?.startsWith("place:")) {
       return {
         node: {
+          ...metadata,
           title,
           uri: url,
           guid,
@@ -1883,6 +2022,7 @@ export class BookmarksTree extends MozLitElement {
       // set) means normalizeBookmarkNode won't try to expand it again.
       return {
         node: {
+          ...metadata,
           title,
           uri: url,
           guid: guid || url,
@@ -1907,6 +2047,7 @@ export class BookmarksTree extends MozLitElement {
         queryRef.value.tags?.length === 1);
     const key = guid || url;
     const node = {
+      ...metadata,
       title,
       uri: url,
       guid: key,
@@ -1986,10 +2127,13 @@ export class BookmarksTree extends MozLitElement {
         data-l10n-args=${JSON.stringify({ count: this.searchResults.length })}
       ></span>
       <bookmark-list
+        style=${styleMap({ minInlineSize: `${this.columns.inlineSize}px` })}
         maxTabsLength="-1"
         secondaryActionClass="delete-button"
         .tabItems=${this.searchResults}
         .cutGuids=${this.cutGuids}
+        .managementColumns=${this.columns.visibleColumns}
+        .viewSorted=${this.sortKey !== "none"}
         @fxview-tab-list-primary-action=${this.onPrimaryAction}
         @fxview-tab-list-secondary-action=${this.onSecondaryAction}
         @fxview-tab-list-middleclick-action=${this.onPrimaryAction}
@@ -1997,28 +2141,95 @@ export class BookmarksTree extends MozLitElement {
     `;
   }
 
+  #detailsTemplate() {
+    const selected = this.treeView.getSelectedTabItems();
+    const item =
+      selected.length === 1 && this.#metadataByGuid.get(selected[0].guid);
+    return html`<details class="bookmarks-details">
+      <summary data-l10n-id="firefoxview-bookmarks-details"></summary>
+      ${item
+        ? html`<dl>
+            ${METADATA_FIELDS.map(
+              ([field, label]) =>
+                html`<dt data-l10n-id=${label}></dt>
+                  <dd data-field=${field}>
+                    ${managementValueTemplate(item, field)}
+                  </dd>`
+            )}
+          </dl>`
+        : html`<p data-l10n-id="firefoxview-bookmarks-details-select"></p>`}
+    </details>`;
+  }
+
   render() {
     return html`
       ${this.stylesheet()}
-      <div class="sidebar-panel">
-        <div class="options-container">
+      <div class="bookmarks-panel">
+        <div class="bookmarks-toolbar">
           <moz-input-search
             data-l10n-id="firefoxview-search-text-box-bookmarks"
             data-l10n-attrs="placeholder"
             @MozInputSearch:search=${this.onSearchQuery}
           ></moz-input-search>
+          <div class="bookmarks-sort-options">
+            <label
+              for="bookmarks-sort-key"
+              data-l10n-id="firefoxview-bookmarks-sort-view"
+            ></label>
+            <select id="bookmarks-sort-key" @change=${this.onChangeSortKey}>
+              <option
+                value="none"
+                ?selected=${this.sortKey === "none"}
+                data-l10n-id="firefoxview-bookmarks-sort-manual"
+              ></option>
+              ${METADATA_FIELDS.map(
+                ([value, label]) =>
+                  html`<option
+                    .value=${value}
+                    ?selected=${this.sortKey === value}
+                    data-l10n-id=${label}
+                  ></option>`
+              )}
+            </select>
+            <label
+              for="bookmarks-sort-direction"
+              data-l10n-id="firefoxview-sort-direction"
+              ?hidden=${this.sortKey === "none"}
+            ></label>
+            <select
+              id="bookmarks-sort-direction"
+              @change=${this.onChangeSortDirection}
+              ?hidden=${this.sortKey === "none"}
+            >
+              <option
+                value="ascending"
+                ?selected=${!this.sortDescending}
+                data-l10n-id="firefoxview-sort-ascending"
+              ></option>
+              <option
+                value="descending"
+                ?selected=${this.sortDescending}
+                data-l10n-id="firefoxview-sort-descending"
+              ></option>
+            </select>
+          </div>
           <bookmarks-file-menu></bookmarks-file-menu>
         </div>
+        ${this.columns.optionsTemplate()} ${this.#detailsTemplate()}
         <div
-          class="sidebar-panel-scrollable-content"
+          class="bookmarks-scrollable-content"
           tabindex="-1"
           @keydown=${this.#onEditKeydown}
         >
+          ${this.columns.headerTemplate(this.sortKey, this.sortDescending)}
           ${when(
             this.searchQuery,
             () => this.#searchResultsTemplate(),
             () =>
               html`<bookmark-list
+                style=${styleMap({
+                  minInlineSize: `${this.columns.inlineSize}px`,
+                })}
                 maxTabsLength="-1"
                 secondaryActionClass="delete-button"
                 .tabItems=${this.bookmarks.children?.filter(
@@ -2029,6 +2240,8 @@ export class BookmarksTree extends MozLitElement {
                 ) ?? []}
                 .expandedFolderGuids=${this.#expandedFolderGuids}
                 .cutGuids=${this.cutGuids}
+                .managementColumns=${this.columns.visibleColumns}
+                .viewSorted=${this.sortKey !== "none"}
                 @fxview-tab-list-primary-action=${this.onPrimaryAction}
                 @fxview-tab-list-secondary-action=${this.onSecondaryAction}
                 @fxview-tab-list-middleclick-action=${this.onPrimaryAction}

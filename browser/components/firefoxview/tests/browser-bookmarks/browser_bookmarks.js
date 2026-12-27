@@ -103,7 +103,7 @@ add_task(async function test_bookmarks_shows_toolbar_folder() {
   Assert.greater(folders.length, 0, "At least one folder is rendered.");
 
   const summaries = [...folders].map(d =>
-    d.querySelector("summary").textContent.trim()
+    d.querySelector("summary .bookmark-folder-title").textContent.trim()
   );
   ok(
     summaries.some(s => !!s.length),
@@ -273,7 +273,7 @@ add_task(async function test_bookmarks_folder_expand_collapse() {
 
   const summary = folderDetails.querySelector("summary");
   Assert.equal(
-    summary.textContent.trim(),
+    summary.querySelector(".bookmark-folder-title").textContent.trim(),
     "ExpandableFolder",
     "Folder label matches."
   );
@@ -933,7 +933,9 @@ add_task(async function test_bookmarks_empty_folder_shows_label() {
 
   ok(nestedList.folderLabelEl, "Empty folder renders as a label element.");
   Assert.equal(
-    nestedList.folderLabelEl.textContent.trim(),
+    nestedList.folderLabelEl
+      .querySelector(".bookmark-folder-title")
+      .textContent.trim(),
     "Empty Folder",
     "Empty folder label text matches."
   );
@@ -1005,3 +1007,382 @@ add_task(async function test_context_command_only_affects_owning_view() {
     }
   }
 });
+
+async function withBookmarkMetadataFixture(callback) {
+  const folder = await addFolder("Metadata fixture");
+  const urls = ["c", "a", "b"].map(
+    part => `https://example.com/bookmark-metadata-${part}`
+  );
+  const titles = ["Cedar", "Aspen", "Birch"];
+  const tags = ["metadata-c", "metadata-a", "metadata-b"];
+  const bookmarks = [];
+  try {
+    for (let index = 0; index < urls.length; index++) {
+      const item = await addBookmark({
+        url: urls[index],
+        title: titles[index],
+        parentGuid: folder.guid,
+      });
+      bookmarks.push(item);
+      PlacesUtils.tagging.tagURI(Services.io.newURI(item.url.href), [
+        tags[index],
+      ]);
+      await PlacesUtils.bookmarks.update({
+        guid: item.guid,
+        dateAdded: new Date(2024, 0, [3, 1, 2][index]),
+        lastModified: new Date(2024, 0, [10, 12, 11][index]),
+      });
+      await PlacesUtils.history.insert({
+        url: urls[index],
+        visits: Array.from({ length: [3, 1, 2][index] }, (_, visit) => ({
+          date: new Date(2024, 0, [1, 5, 3][index] + visit, 12),
+        })),
+      });
+    }
+    const { component, contentWindow } = await showBookmarks(window);
+    await callback({ component, contentWindow, folder, bookmarks, urls, tags });
+  } finally {
+    BookmarksTestUtils.close(window);
+    await PlacesUtils.bookmarks.remove(folder.guid);
+    for (let index = 0; index < bookmarks.length; index++) {
+      PlacesUtils.tagging.untagURI(Services.io.newURI(urls[index]), [
+        tags[index],
+        "metadata-z",
+      ]);
+    }
+    await PlacesUtils.history.remove(urls);
+  }
+}
+
+add_task(async function test_bookmark_view_order_preserves_manual_positions() {
+  await withBookmarkMetadataFixture(
+    async ({ component, contentWindow, folder, bookmarks }) => {
+      for (const [field, expected] of [
+        ["title", [1, 2, 0]],
+        ["url", [1, 2, 0]],
+        ["tags", [1, 2, 0]],
+        ["lastVisitTime", [1, 2, 0]],
+        ["visitCount", [0, 2, 1]],
+        ["dateAdded", [0, 2, 1]],
+        ["lastModified", [1, 2, 0]],
+      ]) {
+        await chooseBookmarkViewOrder(component, contentWindow, field);
+        let list = await getBookmarkList(component.bookmarkList, folder.guid);
+        Assert.deepEqual(
+          Array.from(list.tabItems, item => item.guid),
+          expected.map(index => bookmarks[index].guid),
+          `The view sorts by ${field}`
+        );
+        await chooseBookmarkViewOrder(
+          component,
+          contentWindow,
+          field,
+          !component.sortDescending
+        );
+        list = await getBookmarkList(component.bookmarkList, folder.guid);
+        Assert.deepEqual(
+          Array.from(list.tabItems, item => item.guid),
+          [...expected].reverse().map(index => bookmarks[index].guid),
+          "The reverse direction keeps every bookmark"
+        );
+        for (let index = 0; index < bookmarks.length; index++) {
+          Assert.equal(
+            (await PlacesUtils.bookmarks.fetch(bookmarks[index].guid)).index,
+            index,
+            "View ordering does not rewrite stored positions"
+          );
+        }
+      }
+      await chooseBookmarkViewOrder(component, contentWindow, "none");
+      const list = await getBookmarkList(component.bookmarkList, folder.guid);
+      Assert.deepEqual(
+        Array.from(list.tabItems, item => item.guid),
+        bookmarks.map(item => item.guid),
+        "Manual order is restored without a database migration"
+      );
+    }
+  );
+});
+
+add_task(async function test_bookmark_metadata_live_updates() {
+  await withBookmarkMetadataFixture(
+    async ({ component, contentWindow, folder, bookmarks, urls }) => {
+      await chooseBookmarkViewOrder(component, contentWindow, "visitCount");
+      await PlacesUtils.history.insert({
+        url: urls[1],
+        visits: Array.from({ length: 4 }, (_, i) => ({
+          date: new Date(Date.now() - i),
+        })),
+      });
+      const currentChildren = () =>
+        component.bookmarks.children
+          .find(item => item.guid === PlacesUtils.bookmarks.toolbarGuid)
+          .children.find(item => item.guid === folder.guid).children;
+      await TestUtils.waitForCondition(
+        () =>
+          currentChildren()[0].guid === bookmarks[1].guid &&
+          currentChildren()[0].visitCount === 5
+      );
+      const row = await getBookmarkRow(component.bookmarkList, bookmarks[1]);
+      EventUtils.synthesizeMouseAtCenter(
+        row.mainEl,
+        { ctrlKey: true },
+        contentWindow
+      );
+      await component.updateComplete;
+      const details = component.shadowRoot.querySelector(".bookmarks-details");
+      details.open = true;
+      Assert.equal(
+        details.querySelector('[data-field="url"]').textContent.trim(),
+        urls[1],
+        "Details expose the exact address"
+      );
+      Assert.equal(
+        details.querySelector('[data-field="tags"]').textContent.trim(),
+        "metadata-a",
+        "Details expose the tags"
+      );
+      Assert.equal(
+        details.querySelector('[data-field="visitCount"]').textContent.trim(),
+        "5",
+        "Details expose the updated visit count"
+      );
+      const created = details.querySelector('[data-field="dateAdded"] time');
+      Assert.equal(
+        JSON.parse(created.dataset.l10nArgs).time,
+        new Date(2024, 0, 1).getTime(),
+        "Details preserve bookmark creation time"
+      );
+      await chooseBookmarkViewOrder(component, contentWindow, "dateAdded");
+      await PlacesUtils.bookmarks.update({
+        guid: bookmarks[1].guid,
+        dateAdded: new Date(2024, 1, 1),
+        lastModified: new Date(2024, 1, 2),
+      });
+      await TestUtils.waitForCondition(
+        () => currentChildren()[0].guid === bookmarks[1].guid
+      );
+      await PlacesUtils.history.clear();
+      await TestUtils.waitForCondition(() =>
+        currentChildren().every(
+          item => item.visitCount === 0 && item.lastVisitTime === 0
+        )
+      );
+      Assert.deepEqual(
+        currentChildren()
+          .map(item => item.guid)
+          .sort(),
+        bookmarks.map(item => item.guid).sort(),
+        "Clearing history retains the bookmarks and their tags"
+      );
+    }
+  );
+});
+
+add_task(async function test_sorted_bookmark_paste_appends_to_parent() {
+  await withBookmarkMetadataFixture(
+    async ({ component, contentWindow, folder, bookmarks, urls }) => {
+      await chooseBookmarkViewOrder(component, contentWindow, "title");
+      let source = await getBookmarkRow(component.bookmarkList, bookmarks[0]);
+      EventUtils.synthesizeMouseAtCenter(
+        source.mainEl,
+        { ctrlKey: true },
+        contentWindow
+      );
+      await SimpleTest.promiseClipboardChange(urls[0], () =>
+        EventUtils.synthesizeKey("c", { accelKey: true }, contentWindow)
+      );
+      const target = await getBookmarkRow(component.bookmarkList, bookmarks[1]);
+      EventUtils.synthesizeMouseAtCenter(
+        target.mainEl,
+        { ctrlKey: true },
+        contentWindow
+      );
+      const pasted = PlacesTestUtils.waitForNotification(
+        "bookmark-added",
+        events => events.some(event => event.parentGuid === folder.guid)
+      );
+      EventUtils.synthesizeKey("v", { accelKey: true }, contentWindow);
+      await pasted;
+      const tree = await PlacesUtils.promiseBookmarksTree(folder.guid);
+      Assert.equal(tree.children.length, 4, "Pasting creates another bookmark");
+      Assert.equal(
+        tree.children[3].uri,
+        urls[0],
+        "Sorted-view paste appends rather than inserting at a displayed position"
+      );
+      for (let i = 0; i < bookmarks.length; i++) {
+        Assert.equal(
+          tree.children[i].guid,
+          bookmarks[i].guid,
+          "Existing stored positions are preserved"
+        );
+      }
+    }
+  );
+});
+
+add_task(async function test_bookmark_columns_and_order_survive_reopening() {
+  await withBookmarkMetadataFixture(
+    async ({ component, contentWindow, folder, bookmarks, urls }) => {
+      const settings = component.shadowRoot.querySelector(
+        ".management-column-options"
+      );
+      settings.open = true;
+      for (const field of [
+        "lastVisitTime",
+        "visitCount",
+        "dateAdded",
+        "lastModified",
+      ]) {
+        const checkbox = settings.querySelector(
+          `[data-column="${field}"] input[type="checkbox"]`
+        );
+        checkbox.scrollIntoView({ block: "nearest" });
+        EventUtils.synthesizeMouseAtCenter(checkbox, {}, contentWindow);
+        await component.updateComplete;
+      }
+      const titleWidth = settings.querySelector(
+        '[data-column="title"] input[type="number"]'
+      );
+      titleWidth.scrollIntoView({ block: "nearest" });
+      titleWidth.value = "392";
+      titleWidth.dispatchEvent(
+        new contentWindow.Event("change", { bubbles: true })
+      );
+      await component.updateComplete;
+      for (let step = 0; step < 2; step++) {
+        const earlier = settings.querySelector(
+          '[data-column="url"] button:first-of-type'
+        );
+        earlier.scrollIntoView({ block: "nearest" });
+        EventUtils.synthesizeMouseAtCenter(earlier, {}, contentWindow);
+        await component.updateComplete;
+      }
+      const fields = Array.from(
+        component.columns.visibleColumns,
+        column => column.field
+      );
+      Assert.equal(
+        fields[0],
+        "url",
+        "Column order can change without moving bookmarks"
+      );
+      let row = await getBookmarkRow(component.bookmarkList, bookmarks[0]);
+      await row.updateComplete;
+      Assert.deepEqual(
+        Array.from(
+          row.shadowRoot.querySelectorAll("[data-field]"),
+          cell => cell.dataset.field
+        ),
+        fields,
+        "Nested rows expose the same visible columns in the chosen order"
+      );
+      const value = field =>
+        row.shadowRoot
+          .querySelector(`[data-field="${field}"] .management-cell-value`)
+          .textContent.trim();
+      Assert.equal(value("url"), urls[0], "Addresses retain the full path");
+      Assert.equal(value("tags"), "metadata-c", "Tags are visible across rows");
+      Assert.equal(
+        value("visitCount"),
+        "3",
+        "Visit counts are visible across rows"
+      );
+      const date = row.shadowRoot.querySelector(
+        '[data-field="dateAdded"] time'
+      );
+      Assert.equal(
+        JSON.parse(date.dataset.l10nArgs).time,
+        new Date(2024, 0, 3).getTime(),
+        "Column dates retain the original timestamp"
+      );
+      const previous = component.bookmarks;
+      component.shadowRoot.querySelector('[data-sort-field="url"]').click();
+      await TestUtils.waitForCondition(
+        () => component.bookmarks !== previous && component.sortKey === "url"
+      );
+      await component.onChangeSortDirection({
+        target: { value: "descending" },
+      });
+      BookmarksTestUtils.close(window);
+      const reopened = (await showBookmarks(window)).component;
+      Assert.notEqual(
+        reopened,
+        component,
+        "Reopening constructs another management view"
+      );
+      Assert.equal(reopened.sortKey, "url", "The sort field is restored");
+      Assert.equal(reopened.sortDescending, true, "The direction is restored");
+      Assert.deepEqual(
+        Array.from(reopened.columns.visibleColumns, column => column.field),
+        fields,
+        "Column visibility and order are restored"
+      );
+      Assert.equal(
+        reopened.columns.columns.find(column => column.field === "title").width,
+        392,
+        "The configured column width is restored"
+      );
+      row = await getBookmarkRow(reopened.bookmarkList, bookmarks[0]);
+      await row.updateComplete;
+      Assert.equal(
+        row.managementItem.visitCount,
+        3,
+        "Reopening reloads the bookmark data"
+      );
+      const stored = await PlacesUtils.promiseBookmarksTree(folder.guid);
+      Assert.deepEqual(
+        stored.children.map(item => item.guid),
+        bookmarks.map(item => item.guid),
+        "Column changes and reopening preserve the stored positions"
+      );
+      const folderElement = await getBookmarkFolder(
+        reopened.bookmarkList,
+        folder
+      );
+      const count = folderElement.querySelector(
+        'summary [data-field="visitCount"] .management-cell-value'
+      );
+      Assert.equal(
+        count.textContent.trim(),
+        "6",
+        "Folder statistics sum the retained child visit counts"
+      );
+    }
+  );
+});
+
+add_task(
+  async function test_bookmark_metadata_refreshes_after_returning_to_view() {
+    await withBookmarkMetadataFixture(
+      async ({ component, bookmarks, urls }) => {
+        await window.FirefoxViewHandler.getView("history");
+        await PlacesUtils.history.insert({
+          url: urls[1],
+          visits: [{ date: new Date() }],
+        });
+        const view = await window.FirefoxViewHandler.getView("bookmarks");
+        const resumed = await view.getTree();
+        Assert.equal(
+          resumed,
+          component,
+          "Changing management pages retains the bookmark tree"
+        );
+        const updatedBookmark = () =>
+          resumed.bookmarks.children
+            .find(item => item.guid === PlacesUtils.bookmarks.toolbarGuid)
+            .children.flatMap(item => item.children || [])
+            .find(item => item.guid === bookmarks[1].guid);
+        await TestUtils.waitForCondition(
+          () => updatedBookmark()?.visitCount === 2
+        );
+        Assert.equal(
+          updatedBookmark().visitCount,
+          2,
+          "Returning loads visits recorded while the page was hidden"
+        );
+      }
+    );
+  }
+);

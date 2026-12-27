@@ -286,3 +286,77 @@ add_task(async function () {
   Assert.equal(guidsPassedToExcludeCallback.size, 5);
   Assert.equal(placesRootWithoutTheMenu.children.length, 3);
 });
+
+add_task(async function test_history_metadata_requires_opt_in() {
+  const folder = await PlacesUtils.bookmarks.insert({
+    parentGuid: PlacesUtils.bookmarks.unfiledGuid,
+    type: PlacesUtils.bookmarks.TYPE_FOLDER,
+    title: "History metadata opt-in",
+  });
+  const url = "https://example.com/bookmark-metadata-visited";
+  const latest = new Date(2024, 0, 2, 12);
+  try {
+    const visited = await PlacesUtils.bookmarks.insert({
+      parentGuid: folder.guid,
+      url,
+    });
+    const unvisited = await PlacesUtils.bookmarks.insert({
+      parentGuid: folder.guid,
+      url: "https://example.com/bookmark-metadata-unvisited",
+    });
+    await PlacesUtils.history.insert({
+      url,
+      visits: [{ date: new Date(2024, 0, 1, 12) }, { date: latest }],
+    });
+    const plain = await PlacesUtils.promiseBookmarksTree(folder.guid);
+    const withHistory = await PlacesUtils.promiseBookmarksTree(folder.guid, {
+      includeHistory: true,
+    });
+    const byGuid = new Map(withHistory.children.map(item => [item.guid, item]));
+    Assert.equal(
+      byGuid.get(visited.guid).visitCount,
+      2,
+      "The opt-in exposes all visits"
+    );
+    Assert.equal(
+      byGuid.get(visited.guid).lastVisitTime,
+      PlacesUtils.toPRTime(latest),
+      "The opt-in keeps the latest visit in microseconds"
+    );
+    Assert.equal(
+      byGuid.get(unvisited.guid).visitCount,
+      0,
+      "An unvisited bookmark has a zero count"
+    );
+    Assert.equal(
+      byGuid.get(unvisited.guid).lastVisitTime,
+      0,
+      "An unvisited bookmark has no visit time"
+    );
+    Assert.ok(
+      !Object.hasOwn(withHistory, "visitCount"),
+      "Folder nodes do not gain page history fields"
+    );
+    for (const item of plain.children) {
+      Assert.ok(
+        !Object.hasOwn(item, "visitCount"),
+        "Default snapshots do not export history counts"
+      );
+      Assert.ok(
+        !Object.hasOwn(item, "lastVisitTime"),
+        "Default snapshots do not export history timestamps"
+      );
+      const bookmarkOnly = { ...byGuid.get(item.guid) };
+      delete bookmarkOnly.visitCount;
+      delete bookmarkOnly.lastVisitTime;
+      Assert.deepEqual(
+        bookmarkOnly,
+        item,
+        "The opt-in preserves bookmark identity, order and existing data"
+      );
+    }
+  } finally {
+    await PlacesUtils.bookmarks.remove(folder.guid);
+    await PlacesUtils.history.remove(url);
+  }
+});

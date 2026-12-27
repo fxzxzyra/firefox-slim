@@ -29,6 +29,8 @@ const OBSERVER_DEBOUNCE_TIMEOUT_MS = 5000;
  *   The page's URL.
  * @property {number} visitCount
  *   The number of times the page has been visited.
+ * @property {string} [tags]
+ *   The page bookmarks' tags, included when requested by the query owner.
  * @property {string} guid
  *   The page's GUID.
  */
@@ -85,6 +87,38 @@ export class PlacesQuery {
 
   #searchInProgress = false;
   #historyFetch = null;
+
+  #includeTags;
+
+  constructor({ includeTags = false } = {}) {
+    this.#includeTags = includeTags;
+  }
+
+  get #taggedQuery() {
+    return this.#includeTags
+      ? `WITH tagged(place_id, tags) AS (
+      SELECT b.fk, group_concat(p.title ORDER BY p.title)
+      FROM moz_bookmarks b
+      JOIN moz_bookmarks p ON p.id = b.parent
+      JOIN moz_bookmarks g ON g.id = p.parent
+      WHERE g.guid = '${lazy.PlacesUtils.bookmarks.tagsGuid}'
+      GROUP BY b.fk
+    ) `
+      : "";
+  }
+
+  get #historyEvents() {
+    const events = [
+      "page-removed",
+      "page-visited",
+      "history-cleared",
+      "page-title-changed",
+    ];
+    if (this.#includeTags) {
+      events.push("bookmark-tags-changed");
+    }
+    return events;
+  }
 
   get cachedHistory() {
     return this.#cache?.data ?? null;
@@ -174,7 +208,8 @@ export class PlacesQuery {
       sortBy === SORT_BY.MOST_VISITED
         ? "visit_count DESC, visit_date DESC"
         : "visit_date DESC";
-    const sql = `SELECT MAX(visit_date) as visit_date, h.visit_count as visit_count, title, url, guid
+    const sql = `${this.#taggedQuery}SELECT MAX(visit_date) as visit_date, h.visit_count as visit_count, title, url, guid
+      ${this.#includeTags ? ", (SELECT tags FROM tagged WHERE place_id = h.id) AS tags" : ""}
       FROM moz_historyvisits v
       JOIN moz_places h
       ON v.place_id = h.id
@@ -227,11 +262,12 @@ export class PlacesQuery {
         orderBy = "visit_count DESC, visit_date DESC";
         break;
     }
-    const sql = `SELECT MAX(visit_date) as visit_date, h.visit_count as visit_count, title, url, guid
+    const sql = `${this.#taggedQuery}SELECT MAX(visit_date) as visit_date, h.visit_count as visit_count, title, url, guid
+      ${this.#includeTags ? ", (SELECT tags FROM tagged WHERE place_id = h.id) AS tags" : ""}
       FROM moz_historyvisits v
       JOIN moz_places h
       ON v.place_id = h.id
-      WHERE AUTOCOMPLETE_MATCH(:query, url, title, NULL, 1, 1, 1, 1, :matchBehavior, :searchBehavior, NULL)
+      WHERE AUTOCOMPLETE_MATCH(:query, url, title, ${this.#includeTags ? "(SELECT tags FROM tagged WHERE place_id = h.id)" : "NULL"}, 1, 1, 1, 1, :matchBehavior, :searchBehavior, NULL)
       AND hidden = 0
       GROUP BY url
       ORDER BY ${orderBy}
@@ -274,12 +310,7 @@ export class PlacesQuery {
     this.cachedHistoryOptions = null;
     if (this.#historyListener) {
       PlacesObservers.removeListener(
-        [
-          "page-removed",
-          "page-visited",
-          "history-cleared",
-          "page-title-changed",
-        ],
+        this.#historyEvents,
         this.#historyListener
       );
     }
@@ -310,6 +341,11 @@ export class PlacesQuery {
     );
     this.#historyListener = async events => {
       if (
+        (this.#includeTags &&
+          events.some(
+            ({ type }) =>
+              type === "page-visited" || type === "bookmark-tags-changed"
+          )) ||
         events.length >= BULK_PLACES_EVENTS_THRESHOLD ||
         events.some(({ type }) => type === "page-removed")
       ) {
@@ -336,10 +372,7 @@ export class PlacesQuery {
       }
       this.#historyObserverTask.arm();
     };
-    PlacesObservers.addListener(
-      ["page-removed", "page-visited", "history-cleared", "page-title-changed"],
-      this.#historyListener
-    );
+    PlacesObservers.addListener(this.#historyEvents, this.#historyListener);
   }
 
   /**
@@ -408,7 +441,8 @@ export class PlacesQuery {
    *   The resulting history visit.
    */
   formatRowAsVisit(row) {
-    return {
+    /** @type {HistoryVisit} */
+    const visit = {
       date: lazy.PlacesUtils.toDate(row.getResultByName("visit_date")),
       // @ts-expect-error - Bug 1966462
       title: row.getResultByName("title"),
@@ -418,6 +452,10 @@ export class PlacesQuery {
       // @ts-expect-error - Bug 1966462
       guid: row.getResultByName("guid"),
     };
+    if (this.#includeTags) {
+      visit.tags = /** @type {string} */ (row.getResultByName("tags")) || "";
+    }
+    return visit;
   }
 
   /**

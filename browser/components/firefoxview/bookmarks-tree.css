@@ -1,0 +1,97 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+@import url("chrome://browser/content/firefoxview/management-columns.css");
+
+@import url("chrome://global/skin/global.css");
+@import url("chrome://browser/skin/browser-colors.css");
+
+:root {
+  --fxview-row-height: var(--size-item-large);
+
+  color: var(--text-color);
+  background-color: transparent;
+  font: menu;
+  block-size: 100%;
+
+  &[uidensity="compact"] {
+    --fxview-row-height: 28px;
+  }
+}
+
+body {
+  margin: 0;
+  block-size: 100%;
+}
+
+:host,
+bookmarks-tree {
+  display: block;
+  block-size: 100%;
+}
+
+.bookmarks-panel {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: var(--space-large);
+}
+
+.bookmarks-toolbar,
+.bookmarks-sort-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-small);
+}
+
+.bookmarks-toolbar {
+  margin-block-end: var(--space-medium);
+
+  moz-input-search {
+    flex: 1;
+    min-inline-size: 12em;
+  }
+}
+
+.bookmarks-scrollable-content {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  padding: var(--space-xsmall);
+}
+
+.bookmarks-details {
+  flex: none;
+  max-block-size: 40%;
+  overflow: auto;
+  margin-block-end: var(--space-small);
+
+  summary {
+    cursor: pointer;
+    padding-block: var(--space-small);
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-small) var(--space-medium);
+  }
+
+  dt {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+}
+
+.bookmarks-panel .management-column-options {
+  max-block-size: 30%;
+}

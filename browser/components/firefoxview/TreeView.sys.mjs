@@ -626,6 +626,7 @@ export class TreeView {
   }
 
   reconcileSelection(list) {
+    this.#invalidateCachedTreeNodes();
     const existing = new Set(list.tabItems.map(item => item.guid));
     if (
       this.#activeNode?.list === list &&
