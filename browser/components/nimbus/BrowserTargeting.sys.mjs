@@ -754,15 +754,6 @@ const TargetingGetters = {
     return bs.restoreEnabledStatus.enabled;
   },
 
-  get isEncryptedBackup() {
-    const isEncryptedBackup =
-      Services.prefs.getStringPref(
-        "messaging-system-action.backupChooser",
-        null
-      ) === "full";
-    return isEncryptedBackup;
-  },
-
   get isPrivateWindow() {
     let win = lazy.BrowserWindowTracker.getTopWindow({
       allowFromInactiveWorkspace: true,
