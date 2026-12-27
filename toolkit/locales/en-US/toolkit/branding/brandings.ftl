@@ -21,7 +21,6 @@
 -thunderbird-brand-name = Mozilla Thunderbird
 -thunderbird-brand-short-name = Thunderbird
 -mdn-brand-name = MDN Web Docs
--yelp-brand-name = Yelp
 
 ##
 

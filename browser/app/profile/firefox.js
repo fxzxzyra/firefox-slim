@@ -328,7 +328,7 @@ pref("browser.urlbar.dnsResolveSingleWordsAfterSearch", 0);
 // for everyone.
 pref("browser.urlbar.keepPanelOpenDuringImeComposition", false);
 
-// Whether Firefox Suggest group labels are shown in the urlbar view.
+// Whether result group labels are shown in the urlbar view.
 pref("browser.urlbar.groupLabels.enabled", true);
 
 // OHTTP hpke for DAP

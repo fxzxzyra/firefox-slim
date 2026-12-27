@@ -126,7 +126,7 @@ flowchart TD
         visitType{Visit<br/>Type?}
         bookmark_typed[Bookmark/Typed]
         regular_click[Regular Link]
-        redirect_auto[Redirect/Sponsored]
+        redirect_auto[Redirect/Frame/Reload]
         bookmarkInteraction{Interesting<br/>interaction?}
         regularInteraction{Interesting<br/>interaction?}
         score1[Very High<br/>Bucket]

@@ -5,11 +5,8 @@
 This section describes existing telemetry probes measuring interaction with the
 address bar and the search bars.
 
-This document only covers Legacy telemetry, not Glean telemetry.
+The sections below describe legacy probes and related telemetry.
 Glean metrics are self-documenting and can be looked up in the Glean dictionary.
-
-For telemetry specific to Firefox Suggest, see the
-{doc}`firefox-suggest-telemetry` document.
 
     :depth: 2
 
@@ -372,10 +369,9 @@ Changelog
 
 NOTE: This telemetry is no longer collected. See changelog below.
 
-This is a set of keyed scalars whose values are uints incremented each
-time a result is picked from the Urlbar. The suffix on the scalar name
-is the result type. The keys for the scalars above are the 0-based index of
-the result in the urlbar panel when it was picked.
+This historical set of keyed scalars counted picks from the Urlbar. The suffix
+on each scalar name identified the result type, and its keys were the 0-based
+indices of picked results in the urlbar panel.
 
 :::{note}
 Available from Firefox 84 on. Use the *FX_URLBAR_SELECTED\_\** histograms in
@@ -389,7 +385,7 @@ Firefox 102 deprecated `autofill` and added `autofill_about`,
 `autofill_preloaded` was removed.
 :::
 
-Valid result types are:
+The historical result types were:
 
 - `autofill`
   This scalar was deprecated in Firefox 102 and replaced with
@@ -687,36 +683,16 @@ Changelog
 
   : The "impression" engagement event has been removed. \[Bug [1878983](https://bugzilla.mozilla.org/show_bug.cgi?id=1878983)\]
 
-## Custom pings for Contextual Services
-
-Contextual Services currently has two features involving the address bar, top
-sites and Firefox Suggest. Top sites telemetry is sent in the ["top-sites" ping](https://mozilla.github.io/glean/book/user/pings/custom.html),
-which is described in the linked Glean Dictionary page. For Firefox
-Suggest, see the {doc}`firefox-suggest-telemetry` document.
-
-Changelog
-: Firefox 122.0
-
-  : PingCentre-sent custom pings removed. \[Bug [1868580](https://bugzilla.mozilla.org/show_bug.cgi?id=1868580)\]
-
-  Firefox 116.0
-
-  : The "top-sites" ping is implemented. \[Bug [1836283](https://bugzilla.mozilla.org/show_bug.cgi?id=1836283)\]
-
 ## Other telemetry relevant to the Address Bar
 
 ### Search Telemetry
 
 Some of {doc}`the search telemetry </browser/search/telemetry>` is also relevant to the address bar.
 
-### contextual.services.topsites.\*
+### Top Sites
 
-These keyed scalars instrument the impressions and clicks for sponsored top
-sites in the urlbar.
-The key is a combination of the source and the placement of the top sites link
-(1-based) such as 'urlbar_1'. For each key, it records the counter of the
-impression or click.
-Note that these scalars are shared with the top sites on the newtab page.
+Local Top Sites results use the ordinary address-bar engagement and abandonment
+metrics defined in {searchfox}`metrics.yaml <browser/components/urlbar/metrics.yaml>`.
 
 ### Telemetry Environment
 
@@ -731,9 +707,4 @@ The following preferences relevant to the address bar are recorded in
 > - `browser.urlbar.autoFill.adaptiveHistory.enabled`: True if adaptive
 >   history autofill in the urlbar is enabled.
 > - `browser.urlbar.suggest.searches`: True if search suggestions are
->   enabled in the urlbar. Defaults to false.
-
-### Firefox Suggest
-
-Telemetry specific to Firefox Suggest is described in the
-{doc}`firefox-suggest-telemetry` document.
+>   enabled in the urlbar. Defaults to true.
