@@ -364,12 +364,6 @@ export var Policies = {
 
   Certificates: {
     onBeforeAddons(manager, param) {
-      if ("ImportEnterpriseRoots" in param) {
-        lazy.PoliciesUtils.setAndLockPref(
-          "security.enterprise_roots.enabled",
-          param.ImportEnterpriseRoots
-        );
-      }
       if ("Install" in param) {
         (async () => {
           const dirs = [

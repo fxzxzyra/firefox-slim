@@ -6,7 +6,6 @@
 #ifndef _nsNSSComponent_h_
 #define _nsNSSComponent_h_
 
-#include "EnterpriseRoots.h"
 #include "ScopedNSSTypes.h"
 #include "SharedCertVerifier.h"
 #include "mozilla/Monitor.h"
@@ -80,9 +79,6 @@ class nsNSSComponent final : public nsINSSComponent, public nsIObserver {
   // LoadLoadableCertsTask updates mLoadableCertsLoaded and
   // mLoadableCertsLoadedResult and then signals mLoadableCertsLoadedMonitor.
   friend class LoadLoadableCertsTask;
-  // BackgroundImportEnterpriseCertsTask calls ImportEnterpriseRoots and
-  // UpdateCertVerifierWithEnterpriseRoots.
-  friend class BackgroundImportEnterpriseCertsTask;
 
   nsNSSComponent();
 
@@ -114,14 +110,7 @@ class nsNSSComponent final : public nsINSSComponent, public nsIObserver {
       /*out*/ uint32_t* certShortLifetimeInDays,
       /*out*/ TimeDuration& softTimeout,
       /*out*/ TimeDuration& hardTimeout);
-  void UpdateCertVerifierWithEnterpriseRoots();
   nsresult RegisterObservers();
-
-  void MaybeImportEnterpriseRoots();
-  void ImportEnterpriseRoots();
-  void UnloadEnterpriseRoots();
-  nsresult CommonGetEnterpriseCerts(
-      nsTArray<nsTArray<uint8_t>>& enterpriseCerts, bool getRoots);
 
   // mLoadableCertsLoadedMonitor protects mLoadableCertsLoaded.
   mozilla::Monitor mLoadableCertsLoadedMonitor;
@@ -141,7 +130,6 @@ class nsNSSComponent final : public nsINSSComponent, public nsIObserver {
       MOZ_GUARDED_BY(mMutex);
   nsString mMitmCanaryIssuer MOZ_GUARDED_BY(mMutex);
   bool mMitmDetecionEnabled MOZ_GUARDED_BY(mMutex);
-  nsTArray<EnterpriseCert> mEnterpriseCerts MOZ_GUARDED_BY(mMutex);
 
   // The following members are accessed only on the main thread:
   static int mInstanceCount;

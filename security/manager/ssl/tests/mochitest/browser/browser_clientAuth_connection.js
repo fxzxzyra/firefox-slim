@@ -338,40 +338,30 @@ add_task(async function testClearPrivateBrowsingState() {
   cars.clearRememberedDecisions();
 });
 
-// Test that 3rd party certificates are taken into account when filtering client
-// certificates based on the acceptible CA list sent by the server.
+// Test that NSS intermediates are used to filter client certificates against
+// the acceptable CA list sent by the server.
 add_task(async function testCertFilteringWithIntermediate() {
-  let intermediateBytes = await IOUtils.readUTF8(
-    getTestFilePath("intermediate.pem")
-  ).then(
-    pem => {
-      let base64 = pemToBase64(pem);
-      let bin = atob(base64);
-      let bytes = [];
-      for (let i = 0; i < bin.length; i++) {
-        bytes.push(bin.charCodeAt(i));
-      }
-      return bytes;
-    },
-    error => {
-      throw error;
+  const certDB = Cc["@mozilla.org/security/x509certdb;1"].getService(
+    Ci.nsIX509CertDB
+  );
+  const pem = await IOUtils.readUTF8(getTestFilePath("intermediate.pem"));
+  const intermediate = certDB.addCertFromBase64(pemToBase64(pem), ",,");
+  try {
+    gExpectedClientCertificateChoices = 4;
+    gClientAuthDialogService.state = DialogState.RETURN_CERT_SELECTED;
+    await testHelper(
+      "Ask Every Time",
+      "https://requireclientcert.example.com/",
+      "https://requireclientcert.example.com/",
+      true
+    );
+  } finally {
+    try {
+      certDB.deleteCertificate(intermediate);
+    } finally {
+      cars.clearRememberedDecisions();
     }
-  );
-  let nssComponent = Cc["@mozilla.org/psm;1"].getService(Ci.nsINSSComponent);
-  nssComponent.addEnterpriseIntermediate(intermediateBytes);
-  gExpectedClientCertificateChoices = 4;
-  gClientAuthDialogService.state = DialogState.RETURN_CERT_SELECTED;
-  await testHelper(
-    "Ask Every Time",
-    "https://requireclientcert.example.com/",
-    "https://requireclientcert.example.com/",
-    true
-  );
-  cars.clearRememberedDecisions();
-  // This will reset the added intermediate.
-  await SpecialPowers.pushPrefEnv({
-    set: [["security.enterprise_roots.enabled", true]],
-  });
+  }
 });
 
 // Test that if the server certificate does not validate successfully,

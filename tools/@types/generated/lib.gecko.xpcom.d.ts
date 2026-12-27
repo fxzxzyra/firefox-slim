@@ -15453,16 +15453,6 @@ interface nsIFIPSUtils extends nsISupports {
 interface nsINSSComponent extends nsISupports {
   /** <!-- binding_to(idl, method, XPIDL_nsINSSComponent_clearTLSCacheAndCancelAllConnections) --> */
   clearTLSCacheAndCancelAllConnections(): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsINSSComponent_getEnterpriseRoots) --> */
-  getEnterpriseRoots(): u8[][];
-  /** <!-- binding_to(idl, method, XPIDL_nsINSSComponent_getEnterpriseRootsPEM) --> */
-  getEnterpriseRootsPEM(): string;
-  /** <!-- binding_to(idl, method, XPIDL_nsINSSComponent_getEnterpriseIntermediates) --> */
-  getEnterpriseIntermediates(): u8[][];
-  /** <!-- binding_to(idl, method, XPIDL_nsINSSComponent_getEnterpriseIntermediatesPEM) --> */
-  getEnterpriseIntermediatesPEM(): string;
-  /** <!-- binding_to(idl, method, XPIDL_nsINSSComponent_addEnterpriseIntermediate) --> */
-  addEnterpriseIntermediate(intermediateBytes: u8[]): void;
   /** <!-- binding_to(idl, attribute, XPIDL_nsINSSComponent_nssTaskQueue) --> */
   readonly nssTaskQueue: nsISerialEventTarget;
 }

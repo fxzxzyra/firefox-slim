@@ -13,7 +13,6 @@ const PREF_SSL_IMPACT_ROOTS = [
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   HomePage: "resource:///modules/HomePage.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   SearchUIUtils: "moz-src:///browser/components/search/SearchUIUtils.sys.mjs",
@@ -184,39 +183,8 @@ export class NetErrorParent extends EscapablePageParent {
           secInfo.serverCert.issuerName
         );
 
-        // MitM issues are sometimes caused by software not registering their root certs in the
-        // Firefox root store. We might opt for using third party roots from the system root store.
-        if (
-          Services.prefs.getBoolPref(
-            "security.certerrors.mitm.auto_enable_enterprise_roots"
-          )
-        ) {
-          if (
-            !Services.prefs.getBoolPref("security.enterprise_roots.enabled")
-          ) {
-            // Loading enterprise roots happens on a background thread, so wait for import to finish.
-            lazy.BrowserUtils.promiseObserved(
-              "psm:enterprise-certs-imported"
-            ).then(() => {
-              if (browser.documentURI.spec.startsWith("about:certerror")) {
-                browser.reload();
-              }
-            });
-
-            Services.prefs.setBoolPref(
-              "security.enterprise_roots.enabled",
-              true
-            );
-            // Record that this pref was automatically set.
-            Services.prefs.setBoolPref(
-              "security.enterprise_roots.auto-enabled",
-              true
-            );
-          }
-        } else {
-          // Need to reload the page to make sure network code picks up the canary issuer pref.
-          browser.reload();
-        }
+        // Reload so network code picks up the canary issuer pref.
+        browser.reload();
       }
     });
 
@@ -602,10 +570,6 @@ export class NetErrorParent extends EscapablePageParent {
         break;
       case "Browser:PrimeMitm":
         this.primeMitm(this.browser);
-        break;
-      case "Browser:ResetEnterpriseRootsPref":
-        Services.prefs.clearUserPref("security.enterprise_roots.enabled");
-        Services.prefs.clearUserPref("security.enterprise_roots.auto-enabled");
         break;
       case "Browser:ResetSSLPreferences": {
         let prefSSLImpact = PREF_SSL_IMPACT_ROOTS.reduce((prefs, root) => {

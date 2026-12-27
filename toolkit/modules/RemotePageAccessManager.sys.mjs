@@ -36,7 +36,6 @@ export let RemotePageAccessManager = {
         "Browser:OpenCaptivePortalPage",
         "Browser:SSLErrorGoBack",
         "Browser:PrimeMitm",
-        "Browser:ResetEnterpriseRootsPref",
         "DisplayOfflineSupportPage",
       ],
       RPMRecordGleanEvent: ["*"],
@@ -46,7 +45,6 @@ export let RemotePageAccessManager = {
       RPMGetBoolPref: [
         "security.certerrors.mitm.priming.enabled",
         "security.certerrors.permanentOverride",
-        "security.enterprise_roots.auto-enabled",
         "security.certerror.hideAddException",
         "security.certerrors.felt-privacy-v1",
         "network.sslkeylog_warning",
@@ -101,7 +99,6 @@ export let RemotePageAccessManager = {
         "Browser:OpenCaptivePortalPage",
         "Browser:SSLErrorGoBack",
         "Browser:PrimeMitm",
-        "Browser:ResetEnterpriseRootsPref",
         "DisplayOfflineSupportPage",
         "SearchCTA:Search",
         "SearchCTA:SearchAborted",
@@ -118,7 +115,6 @@ export let RemotePageAccessManager = {
       RPMGetBoolPref: [
         "security.certerrors.mitm.priming.enabled",
         "security.certerrors.permanentOverride",
-        "security.enterprise_roots.auto-enabled",
         "security.certerror.hideAddException",
         "security.certerrors.felt-privacy-v1",
         "network.sslkeylog_warning",

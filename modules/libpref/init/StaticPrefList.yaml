@@ -16568,12 +16568,6 @@
   value: 500
   mirror: always
 
-# Whether or not to import and trust third party root certificates from the OS.
-- name: security.enterprise_roots.enabled
-  type: RelaxedAtomicBool
-  value: true
-  mirror: always
-
 
 # If true, load PKCS#11 third-party modules in a dedicated utility process
 # rather than the main process.

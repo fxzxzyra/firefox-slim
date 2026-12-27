@@ -66,8 +66,6 @@ NSSCertDBTrustDomain::NSSCertDBTrustDomain(
     TimeDuration ocspTimeoutSoft, TimeDuration ocspTimeoutHard,
     uint32_t certShortLifetimeInDays, unsigned int minRSABits,
     CRLiteMode crliteMode, const OriginAttributes& originAttributes,
-    const nsTArray<Input>& thirdPartyRootInputs,
-    const nsTArray<Input>& thirdPartyIntermediateInputs,
     const Maybe<nsTArray<nsTArray<uint8_t>>>& extraCertificates,
     const mozilla::pkix::Input& encodedSCTsFromTLS,
     const UniquePtr<mozilla::ct::MultiLogCTVerifier>& ctVerifier,
@@ -86,8 +84,6 @@ NSSCertDBTrustDomain::NSSCertDBTrustDomain(
       mMinRSABits(minRSABits),
       mCRLiteMode(crliteMode),
       mOriginAttributes(originAttributes),
-      mThirdPartyRootInputs(thirdPartyRootInputs),
-      mThirdPartyIntermediateInputs(thirdPartyIntermediateInputs),
       mExtraCertificates(extraCertificates),
       mEncodedSCTsFromTLS(encodedSCTsFromTLS),
       mCTVerifier(ctVerifier),
@@ -257,40 +253,6 @@ Result NSSCertDBTrustDomain::FindIssuer(Input encodedIssuerName,
       geckoIntermediateCandidates.AppendElement(
           IssuerCandidateWithSource{certInput, IssuerSource::TLSHandshake});
     }
-  }
-
-  for (const auto& thirdPartyRootInput : mThirdPartyRootInputs) {
-    BackCert root(thirdPartyRootInput, EndEntityOrCA::MustBeCA, nullptr);
-    Result rv = root.Init();
-    if (rv != Success) {
-      continue;
-    }
-    // Filter out 3rd party roots that can't be issuers we're looking for
-    // because the subject distinguished name doesn't match. This prevents
-    // mozilla::pkix from accumulating spurious errors during path building.
-    if (!InputsAreEqual(encodedIssuerName, root.GetSubject())) {
-      continue;
-    }
-    geckoRootCandidates.AppendElement(IssuerCandidateWithSource{
-        thirdPartyRootInput, IssuerSource::ThirdPartyCertificates});
-  }
-
-  for (const auto& thirdPartyIntermediateInput :
-       mThirdPartyIntermediateInputs) {
-    BackCert intermediate(thirdPartyIntermediateInput, EndEntityOrCA::MustBeCA,
-                          nullptr);
-    Result rv = intermediate.Init();
-    if (rv != Success) {
-      continue;
-    }
-    // Filter out 3rd party intermediates that can't be issuers we're looking
-    // for because the subject distinguished name doesn't match. This prevents
-    // mozilla::pkix from accumulating spurious errors during path building.
-    if (!InputsAreEqual(encodedIssuerName, intermediate.GetSubject())) {
-      continue;
-    }
-    geckoIntermediateCandidates.AppendElement(IssuerCandidateWithSource{
-        thirdPartyIntermediateInput, IssuerSource::ThirdPartyCertificates});
   }
 
   if (!mCertStorage) {
@@ -512,23 +474,6 @@ Result NSSCertDBTrustDomain::GetCertTrust(EndEntityOrCA endEntityOrCA,
       mozilla::glean::cert_verifier::cert_revocation_mechanisms.Get("OneCRL"_ns)
           .Add(1);
       return Result::ERROR_REVOKED_CERTIFICATE;
-    }
-  }
-
-  // This may be a third-party root.
-  for (const auto& thirdPartyRootInput : mThirdPartyRootInputs) {
-    if (InputsAreEqual(candidateCertDER, thirdPartyRootInput)) {
-      trustLevel = TrustLevel::TrustAnchor;
-      return Success;
-    }
-  }
-
-  // This may be a third-party intermediate.
-  for (const auto& thirdPartyIntermediateInput :
-       mThirdPartyIntermediateInputs) {
-    if (InputsAreEqual(candidateCertDER, thirdPartyIntermediateInput)) {
-      trustLevel = TrustLevel::InheritsTrust;
-      return Success;
     }
   }
 
@@ -1351,23 +1296,10 @@ Result NSSCertDBTrustDomain::IsChainValid(const DERArray& reversedDERArray,
       return Result::FATAL_ERROR_LIBRARY_FAILURE;
     }
     if (isDistrusted) {
-      // Check if this root is also a third-party root. If so, distrust after
-      // doesn't apply to it.
-      bool isThirdPartyRoot = false;
-      for (const auto& thirdPartyRoot : mThirdPartyRootInputs) {
-        if (InputsAreEqual(rootInput, thirdPartyRoot)) {
-          isThirdPartyRoot = true;
-          break;
-        }
-      }
-      if (!isThirdPartyRoot) {
-        MOZ_LOG(
-            gCertVerifierLog, LogLevel::Debug,
-            ("certificate has notBefore after distrust after value for root"));
-        return Result::ERROR_ISSUER_NO_LONGER_TRUSTED;
-      }
-      MOZ_LOG(gCertVerifierLog, LogLevel::Debug,
-              ("ignoring built-in distrust after for third-party root"));
+      MOZ_LOG(
+          gCertVerifierLog, LogLevel::Debug,
+          ("certificate has notBefore after distrust after value for root"));
+      return Result::ERROR_ISSUER_NO_LONGER_TRUSTED;
     }
   }
 

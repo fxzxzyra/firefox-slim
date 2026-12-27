@@ -1265,10 +1265,6 @@ certs-devices2 =
     .label = Manage security devices
     .accesskey = D
 
-certs-thirdparty-toggle =
-    .label = Allow { -brand-short-name } to automatically trust third-party root certificates you install
-    .accesskey = t
-
 certs-devices-enable-fips = Enable FIPS
 
 space-alert-over-5gb-settings-button =

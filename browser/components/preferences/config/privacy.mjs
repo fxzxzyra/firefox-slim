@@ -17,7 +17,6 @@ const PrivateBrowsingUtils = ChromeUtils.importESModule(
 
 const lazy = XPCOMUtils.declareLazy({
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
-  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
 
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
 
@@ -328,8 +327,6 @@ Preferences.addAll([
 
   { id: "security.disable_button.openDeviceManager", type: "bool" },
 
-  { id: "security.enterprise_roots.enabled", type: "bool" },
-
   // Add-ons, malware, phishing
   { id: "browser.safebrowsing.malware.enabled", type: "bool" },
   { id: "browser.safebrowsing.phishing.enabled", type: "bool" },
@@ -487,11 +484,6 @@ SettingGroupManager.registerGroups({
     supportPage: "secure-website-certificate",
     headingLevel: 2,
     items: [
-      {
-        id: "certEnableThirdPartyToggle",
-        l10nId: "certs-thirdparty-toggle",
-        supportPage: "automatically-trust-third-party-certificates",
-      },
       {
         id: "certificateButtonGroup",
         control: "moz-box-group",
@@ -2323,22 +2315,6 @@ Preferences.addSetting({
     PrivacySettingHelpers.showSecurityDevices();
   },
 });
-Preferences.addSetting({
-  id: "certEnableThirdPartyToggle",
-  pref: "security.enterprise_roots.enabled",
-  visible: () => {
-    // Third-party certificate import is only implemented for Windows and Mac,
-    // and we should not expose this as a user-configurable setting if there's
-    // an enterprise policy controlling it (either to enable _or_ disable it).
-    return (
-      (lazy.AppConstants.platform == "win" ||
-        lazy.AppConstants.platform == "macosx") &&
-      typeof Services.policies.getActivePolicies()?.Certificates
-        ?.ImportEnterpriseRoots == "undefined"
-    );
-  },
-});
-
 Preferences.addSetting({
   id: "connectionLinkButton",
   onUserClick(e) {

@@ -364,17 +364,10 @@
       "description": "Install and manage certificates.",
       "examples": [
         {
-          "ImportEnterpriseRoots": true,
           "Install": ["cert1.der", "/home/username/cert2.pem"]
         }
       ],
       "properties": {
-        "ImportEnterpriseRoots": {
-          "type": "boolean",
-          "x-compatibility": {
-            "notes": "macOS support was added in Firefox 63 / Firefox ESR 68."
-          }
-        },
         "Install": {
           "type": "array",
           "x-compatibility": {

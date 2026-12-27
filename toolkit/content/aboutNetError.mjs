@@ -739,14 +739,6 @@ function setCertErrorDetails() {
       break;
 
     case "MOZILLA_PKIX_ERROR_MITM_DETECTED": {
-      const autoEnabledEnterpriseRoots = RPMGetBoolPref(
-        "security.enterprise_roots.auto-enabled",
-        false
-      );
-      if (mitmPrimingEnabled && autoEnabledEnterpriseRoots) {
-        RPMSendAsyncMessage("Browser:ResetEnterpriseRootsPref");
-      }
-
       learnMoreLink.href = baseURL + "security-error";
 
       document.l10n.setAttributes(bodyTitle, "certerror-mitm-title");

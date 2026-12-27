@@ -6,7 +6,6 @@
 #define SharedCertVerifier_h
 
 #include "CertVerifier.h"
-#include "EnterpriseRoots.h"
 #include "mozilla/TimeStamp.h"
 
 namespace mozilla {
@@ -24,11 +23,10 @@ class SharedCertVerifier : public mozilla::psm::CertVerifier {
                      mozilla::TimeDuration ocspHardTimeout,
                      uint32_t certShortLifetimeInDays,
                      CertificateTransparencyConfig&& ctConfig,
-                     CRLiteMode crliteMode,
-                     const nsTArray<EnterpriseCert>& thirdPartyCerts)
+                     CRLiteMode crliteMode)
       : mozilla::psm::CertVerifier(odc, osc, ocspSoftTimeout, ocspHardTimeout,
                                    certShortLifetimeInDays, std::move(ctConfig),
-                                   crliteMode, thirdPartyCerts) {}
+                                   crliteMode) {}
 };
 
 }  // namespace psm

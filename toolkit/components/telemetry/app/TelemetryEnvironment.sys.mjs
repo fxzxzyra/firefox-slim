@@ -294,8 +294,6 @@ const DEFAULT_ENVIRONMENT_PREFS = new Map([
   ["privacy.trackingprotection.enabled", { what: RECORD_PREF_VALUE }],
   ["privacy.donottrackheader.enabled", { what: RECORD_PREF_VALUE }],
   ["screenshots.browser.component.enabled", { what: RECORD_PREF_VALUE }],
-  ["security.enterprise_roots.auto-enabled", { what: RECORD_PREF_VALUE }],
-  ["security.enterprise_roots.enabled", { what: RECORD_PREF_VALUE }],
   ["security.pki.mitm_detected", { what: RECORD_PREF_VALUE }],
   ["security.mixed_content.block_active_content", { what: RECORD_PREF_VALUE }],
   ["security.mixed_content.block_display_content", { what: RECORD_PREF_VALUE }],

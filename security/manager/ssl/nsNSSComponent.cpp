@@ -6,8 +6,6 @@
 #include "nsNSSComponent.h"
 
 #include "BinaryPath.h"
-#include "CryptoTask.h"
-#include "EnterpriseRoots.h"
 #include "ExtendedValidation.h"
 #include "NSSCertDBTrustDomain.h"
 #include "PKCS11ModuleDB.h"
@@ -260,175 +258,11 @@ nsNSSComponent::~nsNSSComponent() {
   MOZ_LOG(gPIPNSSLog, LogLevel::Debug, ("nsNSSComponent::dtor finished\n"));
 }
 
-void nsNSSComponent::UnloadEnterpriseRoots() {
-  MOZ_ASSERT(NS_IsMainThread());
-  if (!NS_IsMainThread()) {
-    return;
-  }
-  MOZ_LOG(gPIPNSSLog, LogLevel::Debug, ("UnloadEnterpriseRoots"));
-  MutexAutoLock lock(mMutex);
-  mEnterpriseCerts.Clear();
-  setValidationOptions(lock);
-  mozilla::net::SSLTokensCache::ClearSessionCacheAndTokens();
-}
-
-class BackgroundImportEnterpriseCertsTask final : public CryptoTask {
- public:
-  explicit BackgroundImportEnterpriseCertsTask(nsNSSComponent* nssComponent)
-      : mNSSComponent(nssComponent) {}
-
- private:
-  virtual nsresult CalculateResult() override {
-    mNSSComponent->ImportEnterpriseRoots();
-    mNSSComponent->UpdateCertVerifierWithEnterpriseRoots();
-    return NS_OK;
-  }
-
-  virtual void CallCallback(nsresult rv) override {
-    nsCOMPtr<nsIObserverService> observerService =
-        mozilla::services::GetObserverService();
-    if (observerService) {
-      observerService->NotifyObservers(nullptr, "psm:enterprise-certs-imported",
-                                       nullptr);
-    }
-  }
-
-  RefPtr<nsNSSComponent> mNSSComponent;
-};
-
-void nsNSSComponent::MaybeImportEnterpriseRoots() {
-  MOZ_ASSERT(NS_IsMainThread());
-  if (!NS_IsMainThread()) {
-    return;
-  }
-  bool importEnterpriseRoots = StaticPrefs::security_enterprise_roots_enabled();
-  if (importEnterpriseRoots) {
-    RefPtr task = MakeRefPtr<BackgroundImportEnterpriseCertsTask>(this);
-    (void)task->Dispatch();
-  }
-}
-
-void nsNSSComponent::ImportEnterpriseRoots() {
-  MOZ_ASSERT(!NS_IsMainThread());
-  if (NS_IsMainThread()) {
-    return;
-  }
-
-  nsTArray<EnterpriseCert> enterpriseCerts;
-  nsresult rv = GatherEnterpriseCerts(enterpriseCerts);
-  if (NS_SUCCEEDED(rv)) {
-    MutexAutoLock lock(mMutex);
-    mEnterpriseCerts = std::move(enterpriseCerts);
-  } else {
-    MOZ_LOG(gPIPNSSLog, LogLevel::Debug, ("failed gathering enterprise roots"));
-  }
-}
-
-nsresult nsNSSComponent::CommonGetEnterpriseCerts(
-    nsTArray<nsTArray<uint8_t>>& enterpriseCerts, bool getRoots) {
-  nsresult rv = BlockUntilLoadableCertsLoaded();
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-
-  enterpriseCerts.Clear();
-  MutexAutoLock nsNSSComponentLock(mMutex);
-  for (const auto& cert : mEnterpriseCerts) {
-    nsTArray<uint8_t> certCopy;
-    // mEnterpriseCerts includes both roots and intermediates.
-    if (cert.GetIsRoot() == getRoots) {
-      cert.CopyBytes(certCopy);
-      enterpriseCerts.AppendElement(std::move(certCopy));
-    }
-  }
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsNSSComponent::GetEnterpriseRoots(
-    nsTArray<nsTArray<uint8_t>>& enterpriseRoots) {
-  return CommonGetEnterpriseCerts(enterpriseRoots, true);
-}
-
-nsresult BytesArrayToPEM(const nsTArray<nsTArray<uint8_t>>& bytesArray,
-                         nsACString& pemArray) {
-  for (const auto& bytes : bytesArray) {
-    nsAutoCString base64;
-    nsresult rv = Base64Encode(reinterpret_cast<const char*>(bytes.Elements()),
-                               bytes.Length(), base64);
-    if (NS_FAILED(rv)) {
-      return rv;
-    }
-    if (!pemArray.IsEmpty()) {
-      pemArray.AppendLiteral("\n");
-    }
-    pemArray.AppendLiteral("-----BEGIN CERTIFICATE-----\n");
-    for (size_t i = 0; i < base64.Length() / 64; i++) {
-      pemArray.Append(Substring(base64, i * 64, 64));
-      pemArray.AppendLiteral("\n");
-    }
-    if (base64.Length() % 64 != 0) {
-      size_t chunks = base64.Length() / 64;
-      pemArray.Append(Substring(base64, chunks * 64));
-      pemArray.AppendLiteral("\n");
-    }
-    pemArray.AppendLiteral("-----END CERTIFICATE-----");
-  }
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsNSSComponent::GetEnterpriseRootsPEM(nsACString& enterpriseRootsPEM) {
-  nsTArray<nsTArray<uint8_t>> enterpriseRoots;
-  nsresult rv = GetEnterpriseRoots(enterpriseRoots);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-  return BytesArrayToPEM(enterpriseRoots, enterpriseRootsPEM);
-}
-
-NS_IMETHODIMP
-nsNSSComponent::GetEnterpriseIntermediates(
-    nsTArray<nsTArray<uint8_t>>& enterpriseIntermediates) {
-  return CommonGetEnterpriseCerts(enterpriseIntermediates, false);
-}
-
-NS_IMETHODIMP
-nsNSSComponent::GetEnterpriseIntermediatesPEM(
-    nsACString& enterpriseIntermediatesPEM) {
-  nsTArray<nsTArray<uint8_t>> enterpriseIntermediates;
-  nsresult rv = GetEnterpriseIntermediates(enterpriseIntermediates);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-  return BytesArrayToPEM(enterpriseIntermediates, enterpriseIntermediatesPEM);
-}
-
-NS_IMETHODIMP
-nsNSSComponent::AddEnterpriseIntermediate(
-    const nsTArray<uint8_t>& intermediateBytes) {
-  nsresult rv = BlockUntilLoadableCertsLoaded();
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-  EnterpriseCert intermediate(intermediateBytes.Elements(),
-                              intermediateBytes.Length(), false);
-  {
-    MutexAutoLock nsNSSComponentLock(mMutex);
-    mEnterpriseCerts.AppendElement(std::move(intermediate));
-  }
-
-  UpdateCertVerifierWithEnterpriseRoots();
-  return NS_OK;
-}
-
 class LoadLoadableCertsTask final : public Runnable {
  public:
-  LoadLoadableCertsTask(nsNSSComponent* nssComponent,
-                        bool importEnterpriseRoots, nsAutoCString&& greBinDir)
+  LoadLoadableCertsTask(nsNSSComponent* nssComponent, nsAutoCString&& greBinDir)
       : Runnable("LoadLoadableCertsTask"),
         mNSSComponent(nssComponent),
-        mImportEnterpriseRoots(importEnterpriseRoots),
         mGreBinDir(std::move(greBinDir)) {
     MOZ_ASSERT(nssComponent);
   }
@@ -439,7 +273,6 @@ class LoadLoadableCertsTask final : public Runnable {
   NS_IMETHOD Run() override;
   nsresult LoadLoadableRoots();
   RefPtr<nsNSSComponent> mNSSComponent;
-  bool mImportEnterpriseRoots;
   nsAutoCString mGreBinDir;
 };
 
@@ -464,11 +297,6 @@ LoadLoadableCertsTask::Run() {
       // roots module is.
       MOZ_LOG(gPIPNSSLog, LogLevel::Error, ("failed to load EV info"));
     }
-  }
-
-  if (mImportEnterpriseRoots) {
-    mNSSComponent->ImportEnterpriseRoots();
-    mNSSComponent->UpdateCertVerifierWithEnterpriseRoots();
   }
 
 #if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
@@ -1061,27 +889,7 @@ void nsNSSComponent::setValidationOptions(
 
   mDefaultCertVerifier = new SharedCertVerifier(
       odc, osc, softTimeout, hardTimeout, certShortLifetimeInDays,
-      std::move(ctConfig), crliteMode, mEnterpriseCerts);
-}
-
-void nsNSSComponent::UpdateCertVerifierWithEnterpriseRoots() {
-  MutexAutoLock lock(mMutex);
-  if (!mDefaultCertVerifier) {
-    return;
-  }
-
-  RefPtr<SharedCertVerifier> oldCertVerifier = mDefaultCertVerifier;
-  nsCString skipCTForHosts(oldCertVerifier->mCTConfig.mSkipForHosts);
-  CertVerifier::CertificateTransparencyConfig ctConfig(
-      oldCertVerifier->mCTConfig.mMode, std::move(skipCTForHosts),
-      oldCertVerifier->mCTConfig.mSkipForSPKIHashes.Clone());
-  mDefaultCertVerifier = new SharedCertVerifier(
-      oldCertVerifier->mOCSPDownloadConfig,
-      oldCertVerifier->mOCSPStrict ? CertVerifier::ocspStrict
-                                   : CertVerifier::ocspRelaxed,
-      oldCertVerifier->mOCSPTimeoutSoft, oldCertVerifier->mOCSPTimeoutHard,
-      oldCertVerifier->mCertShortLifetimeInDays, std::move(ctConfig),
-      oldCertVerifier->mCRLiteMode, mEnterpriseCerts);
+      std::move(ctConfig), crliteMode);
 }
 
 // Enable the TLS versions given in the prefs, defaulting to TLS 1.0 (min) and
@@ -1549,9 +1357,6 @@ nsresult nsNSSComponent::InitializeNSS() {
     // Set dynamic options from prefs.
     setValidationOptions(lock);
 
-    bool importEnterpriseRoots =
-        StaticPrefs::security_enterprise_roots_enabled();
-
     nsAutoCString greBinDir;
     rv = GetDirectoryPath(NS_GRE_BIN_DIR, greBinDir);
     if (NS_FAILED(rv)) {
@@ -1559,8 +1364,7 @@ nsresult nsNSSComponent::InitializeNSS() {
     }
 
     RefPtr<LoadLoadableCertsTask> loadLoadableCertsTask(
-        new LoadLoadableCertsTask(this, importEnterpriseRoots,
-                                  std::move(greBinDir)));
+        new LoadLoadableCertsTask(this, std::move(greBinDir)));
     rv = mNSSTaskQueue->Dispatch(loadLoadableCertsTask.forget());
     MOZ_DIAGNOSTIC_ASSERT(NS_SUCCEEDED(rv));
     if (NS_FAILED(rv)) {
@@ -1669,9 +1473,6 @@ nsNSSComponent::Observe(nsISupports* aSubject, const char* aTopic,
       Preferences::GetCString("security.test.built_in_root_hash",
                               mTestBuiltInRootHash);
 #endif  // DEBUG
-    } else if (prefName.Equals("security.enterprise_roots.enabled")) {
-      UnloadEnterpriseRoots();
-      MaybeImportEnterpriseRoots();
     } else if (prefName.EqualsLiteral("security.pki.mitm_canary_issuer")) {
       MutexAutoLock lock(mMutex);
       mMitmCanaryIssuer.Truncate();

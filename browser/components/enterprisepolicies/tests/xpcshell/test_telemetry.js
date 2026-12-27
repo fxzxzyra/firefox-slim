@@ -24,13 +24,11 @@ add_task(async function test_telemetry_basic() {
   equal(Services.policies.isEnterprise, true);
 });
 
-add_task(async function test_telemetry_roots_plus_policy() {
+add_task(async function test_telemetry_multiple_policies() {
   await setupPolicyEngineWithJson({
     policies: {
       BlockAboutSupport: true,
-      Certificates: {
-        ImportEnterpriseRoots: true,
-      },
+      NetworkPrediction: false,
     },
   });
 

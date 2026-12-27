@@ -18,21 +18,19 @@ add_task(async function test_no_policies() {
   checkUnlockedPref(PREF, true);
 });
 
-add_task(async function test_import_enterprise_roots_only() {
+add_task(async function test_unrelated_policy_disables_serial() {
   await setupPolicyEngineWithJson({
     policies: {
-      Certificates: {
-        ImportEnterpriseRoots: true,
-      },
+      NetworkPrediction: false,
     },
   });
 
   equal(
     Services.policies.status,
-    Ci.nsIEnterprisePolicies.INACTIVE,
-    "Engine is not active for ImportEnterpriseRoots-only"
+    Ci.nsIEnterprisePolicies.ACTIVE,
+    "Engine is active for an unrelated policy"
   );
-  checkUnlockedPref(PREF, true);
+  checkUnlockedPref(PREF, false);
 });
 
 add_task(async function test_serial_guard_allow_alone() {

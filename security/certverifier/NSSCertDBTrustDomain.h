@@ -118,8 +118,6 @@ class NSSCertDBTrustDomain : public mozilla::pkix::TrustDomain {
       mozilla::TimeDuration ocspTimeoutHard, uint32_t certShortLifetimeInDays,
       unsigned int minRSABits, CRLiteMode crliteMode,
       const OriginAttributes& originAttributes,
-      const nsTArray<mozilla::pkix::Input>& thirdPartyRootInputs,
-      const nsTArray<mozilla::pkix::Input>& thirdPartyIntermediateInputs,
       const Maybe<nsTArray<nsTArray<uint8_t>>>& extraCertificates,
       const mozilla::pkix::Input& encodedSCTsFromTLS,
       const UniquePtr<mozilla::ct::MultiLogCTVerifier>& ctVerifier,
@@ -272,9 +270,6 @@ class NSSCertDBTrustDomain : public mozilla::pkix::TrustDomain {
   const unsigned int mMinRSABits;
   CRLiteMode mCRLiteMode;
   const OriginAttributes& mOriginAttributes;
-  const nsTArray<mozilla::pkix::Input>& mThirdPartyRootInputs;  // non-owning
-  const nsTArray<mozilla::pkix::Input>&
-      mThirdPartyIntermediateInputs;                              // non-owning
   const Maybe<nsTArray<nsTArray<uint8_t>>>& mExtraCertificates;   // non-owning
   const mozilla::pkix::Input& mEncodedSCTsFromTLS;                // non-owning
   const UniquePtr<mozilla::ct::MultiLogCTVerifier>& mCTVerifier;  // non-owning

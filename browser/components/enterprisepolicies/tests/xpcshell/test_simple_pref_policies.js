@@ -169,18 +169,6 @@ const POLICIES_TESTS = [
     },
   },
 
-  // POLICY: Certificates (false)
-  {
-    policies: {
-      Certificates: {
-        ImportEnterpriseRoots: false,
-      },
-    },
-    lockedPrefs: {
-      "security.enterprise_roots.enabled": false,
-    },
-  },
-
   // POLICY: InstallAddons.Default (block addon installs)
   {
     policies: {
@@ -534,7 +522,6 @@ const POLICIES_TESTS = [
       "extensions.update.enabled": false,
     },
   },
-
 
   // POLICY: SearchSuggestEnabled
   {

@@ -58,8 +58,7 @@ CertVerifier::CertVerifier(OcspDownloadConfig odc, OcspStrictConfig osc,
                            mozilla::TimeDuration ocspTimeoutHard,
                            uint32_t certShortLifetimeInDays,
                            CertificateTransparencyConfig&& ctConfig,
-                           CRLiteMode crliteMode,
-                           const nsTArray<EnterpriseCert>& thirdPartyCerts)
+                           CRLiteMode crliteMode)
     : mOCSPDownloadConfig(odc),
       mOCSPStrict(osc == ocspStrict),
       mOCSPTimeoutSoft(ocspTimeoutSoft),
@@ -75,18 +74,6 @@ CertVerifier::CertVerifier(OcspDownloadConfig odc, OcspStrictConfig osc,
           trust_cache_new(StaticPrefs::security_pki_cert_trust_cache_size()),
           trust_cache_free) {
   LoadKnownCTLogs();
-  mThirdPartyCerts = thirdPartyCerts.Clone();
-  for (const auto& root : mThirdPartyCerts) {
-    Input input;
-    if (root.GetInput(input) == Success) {
-      // mThirdPartyCerts consists of roots and intermediates.
-      if (root.GetIsRoot()) {
-        mThirdPartyRootInputs.AppendElement(input);
-      } else {
-        mThirdPartyIntermediateInputs.AppendElement(input);
-      }
-    }
-  }
 }
 
 CertVerifier::~CertVerifier() = default;
@@ -343,11 +330,10 @@ Result CertVerifier::VerifyCertificateTransparencyPolicyInner(
     // Issuer certificate is required for SCT verification.
     // If we've arrived here, we probably have a "trust chain" with only one
     // certificate (i.e. a self-signed end-entity that has been set as a trust
-    // anchor either by a third party modifying our trust DB or via the
-    // enterprise roots feature). If this is the case, certificate transparency
-    // information will probably not be present, and it certainly won't verify
-    // correctly. To simplify things, we return an empty CTVerifyResult and a
-    // "not enough SCTs" CTPolicyCompliance result.
+    // anchor by modifying our trust DB). If this is the case, certificate
+    // transparency information will probably not be present, and it certainly
+    // won't verify correctly. To simplify things, we return an empty
+    // CTVerifyResult and a "not enough SCTs" CTPolicyCompliance result.
     if (ctInfo) {
       CTVerifyResult emptyResult;
       ctInfo->verifyResult = std::move(emptyResult);
@@ -578,9 +564,8 @@ Result CertVerifier::VerifyCert(
           trustEmail, defaultRevCheckMode, mOCSPCache, mSignatureCache.get(),
           mTrustCache.get(), pinArg, mOCSPTimeoutSoft, mOCSPTimeoutHard,
           mCertShortLifetimeInDays, MIN_RSA_BITS_WEAK, mCRLiteMode,
-          originAttributes, mThirdPartyRootInputs,
-          mThirdPartyIntermediateInputs, extraCertificates, sctsFromTLSInput,
-          mCTVerifier, builtChain, nullptr, nullptr);
+          originAttributes, extraCertificates, sctsFromTLSInput, mCTVerifier,
+          builtChain, nullptr, nullptr);
       rv = BuildCertChain(
           trustDomain, certDER, time, EndEntityOrCA::MustBeEndEntity,
           KeyUsage::digitalSignature, KeyPurposeId::id_kp_clientAuth,
@@ -612,9 +597,8 @@ Result CertVerifier::VerifyCert(
             trustSSL, evRevCheckMode, mOCSPCache, mSignatureCache.get(),
             mTrustCache.get(), pinArg, mOCSPTimeoutSoft, mOCSPTimeoutHard,
             mCertShortLifetimeInDays, MIN_RSA_BITS, mCRLiteMode,
-            originAttributes, mThirdPartyRootInputs,
-            mThirdPartyIntermediateInputs, extraCertificates, sctsFromTLSInput,
-            mCTVerifier, builtChain, pinningTelemetryInfo, hostname);
+            originAttributes, extraCertificates, sctsFromTLSInput, mCTVerifier,
+            builtChain, pinningTelemetryInfo, hostname);
         rv = BuildCertChainForOneKeyUsage(
             trustDomain, certDER, time,
             KeyUsage::digitalSignature,  // (EC)DHE
@@ -674,9 +658,8 @@ Result CertVerifier::VerifyCert(
             trustSSL, defaultRevCheckMode, mOCSPCache, mSignatureCache.get(),
             mTrustCache.get(), pinArg, mOCSPTimeoutSoft, mOCSPTimeoutHard,
             mCertShortLifetimeInDays, keySizeOptions[i], mCRLiteMode,
-            originAttributes, mThirdPartyRootInputs,
-            mThirdPartyIntermediateInputs, extraCertificates, sctsFromTLSInput,
-            mCTVerifier, builtChain, pinningTelemetryInfo, hostname);
+            originAttributes, extraCertificates, sctsFromTLSInput, mCTVerifier,
+            builtChain, pinningTelemetryInfo, hostname);
         rv = BuildCertChainForOneKeyUsage(
             trustDomain, certDER, time,
             KeyUsage::digitalSignature,  //(EC)DHE
@@ -742,9 +725,8 @@ Result CertVerifier::VerifyCert(
           trustType, defaultRevCheckMode, mOCSPCache, mSignatureCache.get(),
           mTrustCache.get(), pinArg, mOCSPTimeoutSoft, mOCSPTimeoutHard,
           mCertShortLifetimeInDays, MIN_RSA_BITS_WEAK, mCRLiteMode,
-          originAttributes, mThirdPartyRootInputs,
-          mThirdPartyIntermediateInputs, extraCertificates, sctsFromTLSInput,
-          mCTVerifier, builtChain, nullptr, nullptr);
+          originAttributes, extraCertificates, sctsFromTLSInput, mCTVerifier,
+          builtChain, nullptr, nullptr);
       rv = BuildCertChain(trustDomain, certDER, time, EndEntityOrCA::MustBeCA,
                           KeyUsage::keyCertSign, purpose,
                           CertPolicyId::anyPolicy, stapledOCSPResponse);
@@ -760,9 +742,8 @@ Result CertVerifier::VerifyCert(
           trustEmail, defaultRevCheckMode, mOCSPCache, mSignatureCache.get(),
           mTrustCache.get(), pinArg, mOCSPTimeoutSoft, mOCSPTimeoutHard,
           mCertShortLifetimeInDays, MIN_RSA_BITS_WEAK, mCRLiteMode,
-          originAttributes, mThirdPartyRootInputs,
-          mThirdPartyIntermediateInputs, extraCertificates, sctsFromTLSInput,
-          mCTVerifier, builtChain, nullptr, nullptr);
+          originAttributes, extraCertificates, sctsFromTLSInput, mCTVerifier,
+          builtChain, nullptr, nullptr);
       rv = BuildCertChain(
           trustDomain, certDER, time, EndEntityOrCA::MustBeEndEntity,
           KeyUsage::digitalSignature, KeyPurposeId::id_kp_emailProtection,
@@ -788,9 +769,8 @@ Result CertVerifier::VerifyCert(
           trustEmail, defaultRevCheckMode, mOCSPCache, mSignatureCache.get(),
           mTrustCache.get(), pinArg, mOCSPTimeoutSoft, mOCSPTimeoutHard,
           mCertShortLifetimeInDays, MIN_RSA_BITS_WEAK, mCRLiteMode,
-          originAttributes, mThirdPartyRootInputs,
-          mThirdPartyIntermediateInputs, extraCertificates, sctsFromTLSInput,
-          mCTVerifier, builtChain, nullptr, nullptr);
+          originAttributes, extraCertificates, sctsFromTLSInput, mCTVerifier,
+          builtChain, nullptr, nullptr);
       rv = BuildCertChain(trustDomain, certDER, time,
                           EndEntityOrCA::MustBeEndEntity,
                           KeyUsage::keyEncipherment,  // RSA

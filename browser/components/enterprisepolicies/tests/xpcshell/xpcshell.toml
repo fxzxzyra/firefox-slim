@@ -46,8 +46,6 @@ support-files = ["../../../../../security/manager/ssl/tests/unit/test_cert_trust
 
 ["test_extensionsettings_update_url.js"]
 
-["test_import_enterprise_roots.js"]
-
 ["test_local_network_access.js"]
 
 ["test_permissions.js"]

@@ -7,7 +7,6 @@
 
 #include "CTPolicyEnforcer.h"
 #include "CTVerifyResult.h"
-#include "EnterpriseRoots.h"
 #include "OCSPCache.h"
 #include "RootCertificateTelemetryUtils.h"
 #include "ScopedNSSTypes.h"
@@ -18,6 +17,7 @@
 #include "mozpkix/pkixder.h"
 #include "mozpkix/pkixtypes.h"
 #include "nsString.h"
+#include "nsTArray.h"
 #include "signature_cache_ffi.h"
 #include "sslt.h"
 
@@ -258,8 +258,7 @@ class CertVerifier {
                mozilla::TimeDuration ocspTimeoutSoft,
                mozilla::TimeDuration ocspTimeoutHard,
                uint32_t certShortLifetimeInDays,
-               CertificateTransparencyConfig&& ctConfig, CRLiteMode crliteMode,
-               const nsTArray<EnterpriseCert>& thirdPartyCerts);
+               CertificateTransparencyConfig&& ctConfig, CRLiteMode crliteMode);
   ~CertVerifier();
 
   void ClearOCSPCache() { mOCSPCache.Clear(); }
@@ -276,14 +275,6 @@ class CertVerifier {
 
  private:
   OCSPCache mOCSPCache;
-  // We keep a copy of the bytes of each third party root to own.
-  nsTArray<EnterpriseCert> mThirdPartyCerts;
-  // This is a reusable, precomputed list of Inputs corresponding to each root
-  // in mThirdPartyCerts that wasn't too long to make an Input out of.
-  nsTArray<mozilla::pkix::Input> mThirdPartyRootInputs;
-  // Similarly, but with intermediates.
-  nsTArray<mozilla::pkix::Input> mThirdPartyIntermediateInputs;
-
   // We only have a forward declarations of these classes (see above)
   // so we must allocate dynamically.
   UniquePtr<mozilla::ct::MultiLogCTVerifier> mCTVerifier;

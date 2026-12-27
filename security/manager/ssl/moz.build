@@ -55,7 +55,6 @@ MOZ_SRC_FILES += [
 EXPORTS += [
     "CommonSocketControl.h",
     "CryptoTask.h",
-    "EnterpriseRoots.h",
     "nsClientAuthRemember.h",
     "nsNSSCallbacks.h",
     "nsNSSCertificate.h",
@@ -92,7 +91,6 @@ UNIFIED_SOURCES += [
     "ContentSignatureVerifier.cpp",
     "CryptoTask.cpp",
     "DataStorageManager.cpp",
-    "EnterpriseRoots.cpp",
     "FIPSUtils.cpp",
     "md4.c",
     "nsCertOverrideService.cpp",
