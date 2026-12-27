@@ -17,35 +17,8 @@ add_setup(() => {
   // FOG needs a profile directory to put its data in.
   do_get_profile();
   // FOG needs to be initialized in order for data to flow
-  // NOTE: in mobile builds the test will pass without this call,
-  // but in Desktop build the xpcshell test would get stuck on
-  // the call to testGetValue.
   Services.fog.initializeFOG();
   Services.fog.testResetFOG();
-
-  Assert.equal(
-    ExtensionProcessCrashObserver.appInForeground,
-    AppConstants.platform !== "android",
-    "Expect appInForeground to be initially true on desktop and false on android builds"
-  );
-
-  // For Android build we mock the app moving in the foreground for the first time
-  // (which, in a real Fenix instance, happens when the application receives the first
-  // call to the onPause lifecycle callback and the geckoview-initial-foreground
-  // topic is being notified to Gecko as a side-effect of that).
-  //
-  // We have to mock the app moving in the foreground before any of the test extension
-  // startup, so that both Desktop and Mobile builds are in the same initial foreground
-  // state for the rest of the test file.
-  if (AppConstants.platform === "android") {
-    info("Mock geckoview-initial-foreground observer service topic");
-    ExtensionProcessCrashObserver.observe(null, "geckoview-initial-foreground");
-    Assert.equal(
-      ExtensionProcessCrashObserver.appInForeground,
-      true,
-      "Expect appInForeground to be true after geckoview-initial-foreground topic"
-    );
-  }
 });
 
 add_task(async function test_process_crash_telemetry() {
@@ -78,24 +51,9 @@ add_task(async function test_process_crash_telemetry() {
   );
 
   Assert.greater(
-    Glean.extensions.processEvent.created_fg.testGetValue(),
+    Glean.extensions.processEvent.created.testGetValue(),
     0,
-    "Expect glean processEvent.created_fg to be set."
-  );
-  Assert.equal(
-    undefined,
-    Glean.extensions.processEvent.created_bg.testGetValue(),
-    "Expect glean processEvent.created_bg to be not set."
-  );
-
-  info("Mock application-background observer service topic");
-  ExtensionProcessCrashObserver.observe(null, "application-background");
-
-  Assert.equal(
-    ExtensionProcessCrashObserver.appInForeground,
-    // Only in desktop builds we expect the flag to be always true
-    !ExtensionProcessCrashObserver._isAndroid,
-    "Got expected value set on ExtensionProcessCrashObserver.appInForeground"
+    "Expect glean processEvent.created to be set."
   );
 
   info("Mock a process crash being notified");
@@ -109,19 +67,11 @@ add_task(async function test_process_crash_telemetry() {
     currentProcessChildID
   );
 
-  if (ExtensionProcessCrashObserver._isAndroid) {
-    Assert.greater(
-      Glean.extensions.processEvent.crashed_bg.testGetValue(),
-      0,
-      "Expect glean processEvent.crashed_bg to be set on Android builds."
-    );
-  } else {
-    Assert.greater(
-      Glean.extensions.processEvent.crashed_fg.testGetValue(),
-      0,
-      "Expect glean processEvent.crashed_fg to be set on desktop."
-    );
-  }
+  Assert.greater(
+    Glean.extensions.processEvent.crashed.testGetValue(),
+    0,
+    "Expect glean processEvent.crashed to be set."
+  );
 
   await extension.unload();
 });

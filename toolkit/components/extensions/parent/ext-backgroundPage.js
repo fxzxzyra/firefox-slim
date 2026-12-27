@@ -405,7 +405,6 @@ class BackgroundContextOwner {
     this.backgroundBuilder = backgroundBuilder;
     this.extension = extension;
     this.onExtensionProcessCrashed = this.onExtensionProcessCrashed.bind(this);
-    this.onApplicationInForeground = this.onApplicationInForeground.bind(this);
     this.onExtensionEnableProcessSpawning =
       this.onExtensionEnableProcessSpawning.bind(this);
 
@@ -416,11 +415,6 @@ class BackgroundContextOwner {
       "extension-enable-process-spawning",
       this.onExtensionEnableProcessSpawning
     );
-    // We only defer handling extension process crashes for persistent
-    // background context.
-    if (extension.persistentBackground) {
-      extensions.on("application-foreground", this.onApplicationInForeground);
-    }
   }
 
   /**
@@ -604,18 +598,6 @@ class BackgroundContextOwner {
     }
   }
 
-  onApplicationInForeground(eventName, data) {
-    if (
-      this.#hasEnteredShutdown ||
-      // Past the silent crash handling threashold.
-      data.processSpawningDisabled
-    ) {
-      return;
-    }
-
-    this.restartPersistentBackgroundAfterCrash();
-  }
-
   onExtensionProcessCrashed(eventName, data) {
     if (this.#hasEnteredShutdown) {
       return;
@@ -634,8 +616,8 @@ class BackgroundContextOwner {
     }
 
     if (this.extension.persistentBackground) {
-      // Defer to when back in foreground and/or process spawning is explicitly re-enabled.
-      if (!data.appInForeground || data.processSpawningDisabled) {
+      // Defer until process spawning is explicitly re-enabled.
+      if (data.processSpawningDisabled) {
         return;
       }
 
@@ -656,7 +638,6 @@ class BackgroundContextOwner {
       "extension-enable-process-spawning",
       this.onExtensionEnableProcessSpawning
     );
-    extensions.off("application-foreground", this.onApplicationInForeground);
   }
 }
 

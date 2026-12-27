@@ -186,18 +186,6 @@ const PRIVILEGED_PERMS = new Set([
   "telemetry",
 ]);
 
-const PRIVILEGED_PERMS_ANDROID_ONLY = new Set([
-  "geckoViewAddons",
-  "nativeMessagingFromContent",
-  "nativeMessaging",
-]);
-
-if (AppConstants.platform == "android") {
-  for (const perm of PRIVILEGED_PERMS_ANDROID_ONLY) {
-    PRIVILEGED_PERMS.add(perm);
-  }
-}
-
 // Permissions that are not available in manifest version 2.
 const PERMS_NOT_IN_MV2 = new Set([
   // MV2 had a userScripts API, tied to "user_scripts" manifest key. In MV3 the
@@ -674,15 +662,6 @@ ExtensionAddonObserver.init();
 export var ExtensionProcessCrashObserver = {
   initialized: false,
 
-  // For Android apps we initially consider the app as always starting
-  // in the background, then we expect to be setting it to foreground
-  // when GeckoView LifecycleListener onResume method is called on the
-  // Android app first startup. After the application has got on the
-  // foreground for the first time then onPause/onResumed LifecycleListener
-  // are called, the application-foreground/-background topics will be
-  // notified to Gecko and this flag will be updated accordingly.
-  _appInForeground: AppConstants.platform !== "android",
-  _isAndroid: AppConstants.platform === "android",
   _processSpawningDisabled: false,
 
   // Technically there is at most one child extension process,
@@ -703,11 +682,6 @@ export var ExtensionProcessCrashObserver = {
       Services.obs.addObserver(this, "ipc:content-created");
       Services.obs.addObserver(this, "process-type-set");
       Services.obs.addObserver(this, "ipc:content-shutdown");
-      if (this._isAndroid) {
-        Services.obs.addObserver(this, "geckoview-initial-foreground");
-        Services.obs.addObserver(this, "application-foreground");
-        Services.obs.addObserver(this, "application-background");
-      }
       this.initialized = true;
     }
   },
@@ -718,11 +692,6 @@ export var ExtensionProcessCrashObserver = {
         Services.obs.removeObserver(this, "ipc:content-created");
         Services.obs.removeObserver(this, "process-type-set");
         Services.obs.removeObserver(this, "ipc:content-shutdown");
-        if (this._isAndroid) {
-          Services.obs.removeObserver(this, "geckoview-initial-foreground");
-          Services.obs.removeObserver(this, "application-foreground");
-          Services.obs.removeObserver(this, "application-background");
-        }
       } catch (err) {
         // Removing the observer may fail if they are not registered anymore,
         // this shouldn't happen in practice, but let's still log the error
@@ -736,38 +705,13 @@ export var ExtensionProcessCrashObserver = {
   observe(subject, topic, data) {
     let childID = parseInt(data, 10);
     switch (topic) {
-      case "geckoview-initial-foreground":
-        this._appInForeground = true;
-        this.logger.debug(
-          `Detected Android application moved in the foreground (geckoview-initial-foreground)`
-        );
-        break;
-      case "application-foreground":
-      // Intentional fall-through
-      case "application-background":
-        this._appInForeground = topic === "application-foreground";
-        this.logger.debug(
-          `Detected Android application moved in the ${
-            this._appInForeground ? "foreground" : "background"
-          }`
-        );
-        if (this._appInForeground) {
-          Management.emit("application-foreground", {
-            appInForeground: this._appInForeground,
-            childID: this.currentProcessChildID,
-            processSpawningDisabled: this.processSpawningDisabled,
-          });
-        }
-        break;
       case "process-type-set":
       // Intentional fall-through
       case "ipc:content-created": {
         let pp = subject.QueryInterface(Ci.nsIDOMProcessParent);
         if (pp.remoteType === "extension") {
           this.currentProcessChildID = childID;
-          Glean.extensions.processEvent[
-            this.appInForeground ? "created_fg" : "created_bg"
-          ].add(1);
+          Glean.extensions.processEvent.created.add(1);
         }
         break;
       }
@@ -812,26 +756,17 @@ export var ExtensionProcessCrashObserver = {
           `Extension process crashed ${this.lastCrashTimestamps.length} times over the last ${lazy.processCrashTimeframe}ms`
         );
 
-        const { appInForeground } = this;
-
         if (this.processSpawningDisabled) {
-          if (appInForeground) {
-            Glean.extensions.processEvent.crashed_over_threshold_fg.add(1);
-          } else {
-            Glean.extensions.processEvent.crashed_over_threshold_bg.add(1);
-          }
+          Glean.extensions.processEvent.crashed_over_threshold.add(1);
           this.logger.warn(
             `Extension process respawning disabled because it crashed too often in the last ${lazy.processCrashTimeframe}ms (${this.lastCrashTimestamps.length} > ${lazy.processCrashThreshold}).`
           );
         }
 
-        Glean.extensions.processEvent[
-          appInForeground ? "crashed_fg" : "crashed_bg"
-        ].add(1);
+        Glean.extensions.processEvent.crashed.add(1);
         Management.emit("extension-process-crash", {
           childID,
           processSpawningDisabled: this.processSpawningDisabled,
-          appInForeground,
         });
         break;
       }
@@ -844,12 +779,6 @@ export var ExtensionProcessCrashObserver = {
     this.logger.debug(`reset crash counter (was ${crashCounter})`);
     this._processSpawningDisabled = false;
     Management.emit("extension-enable-process-spawning");
-  },
-
-  get appInForeground() {
-    // Only account for application in the background for
-    // android builds.
-    return this._isAndroid ? this._appInForeground : true;
   },
 
   get processSpawningDisabled() {
@@ -1851,37 +1780,6 @@ export class ExtensionData {
       manifest.applications = manifest.browser_specific_settings;
     }
 
-    // On Android, override the browser specific settings with those found in
-    // `bss.gecko_android`, if any.
-    //
-    // It is also worth noting that the `gecko_android` key in `applications`
-    // is marked as "unsupported" in the JSON schema.
-    if (
-      AppConstants.platform == "android" &&
-      manifest.browser_specific_settings?.gecko_android
-    ) {
-      const { strict_min_version, strict_max_version } =
-        manifest.browser_specific_settings.gecko_android;
-
-      // When the manifest doesn't define `browser_specific_settings.gecko`, it
-      // is still possible to reach this block but `manifest.applications`
-      // won't be defined yet.
-      if (!manifest?.applications) {
-        manifest.applications = {
-          // All properties should be optional in `gecko` so we omit them here.
-          gecko: {},
-        };
-      }
-
-      if (strict_min_version?.length) {
-        manifest.applications.gecko.strict_min_version = strict_min_version;
-      }
-
-      if (strict_max_version?.length) {
-        manifest.applications.gecko.strict_max_version = strict_max_version;
-      }
-    }
-
     if (manifest.name.length > ExtensionData.EXT_NAME_MAX_LEN) {
       // Truncate and warn - see comment in EXT_NAME_MAX_LEN.
       manifest.name = manifest.name.slice(0, ExtensionData.EXT_NAME_MAX_LEN);
@@ -2802,8 +2700,6 @@ export class ExtensionData {
     // they need to be stored as attributes of the same Fluent message.
     // This unpacks them into the shape expected of them in `result`.
     function setAcceptCancel(acceptId, cancelId) {
-      const haveAccessKeys = AppConstants.platform !== "android";
-
       const [accept, cancel] = l10n.formatMessagesSync([
         { id: acceptId },
         { id: cancelId },
@@ -2812,7 +2708,7 @@ export class ExtensionData {
       for (let { name, value } of accept.attributes) {
         if (name === "label") {
           result.acceptText = value;
-        } else if (name === "accesskey" && haveAccessKeys) {
+        } else if (name === "accesskey") {
           result.acceptKey = value;
         }
       }
@@ -2820,7 +2716,7 @@ export class ExtensionData {
       for (let { name, value } of cancel.attributes) {
         if (name === "label") {
           result.cancelText = value;
-        } else if (name === "accesskey" && haveAccessKeys) {
+        } else if (name === "accesskey") {
           result.cancelKey = value;
         }
       }

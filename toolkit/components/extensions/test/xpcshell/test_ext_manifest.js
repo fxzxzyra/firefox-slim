@@ -287,13 +287,12 @@ add_task(async function test_applications_key_mv3() {
   );
 });
 
-add_task(async function test_bss_gecko_android() {
+add_task(async function test_bss_gecko_android_ignored() {
   const addonId = "some@id";
-  const isAndroid = AppConstants.platform == "android";
 
   const TEST_CASES = [
     {
-      title: "gecko_android overrides gecko",
+      title: "gecko_android does not override gecko",
       browser_specific_settings: {
         gecko: {
           id: addonId,
@@ -305,13 +304,11 @@ add_task(async function test_bss_gecko_android() {
           strict_max_version: "1",
         },
       },
-      expectedError: isAndroid
-        ? `Add-on ${addonId} is not compatible with application version. add-on minVersion: 1. add-on maxVersion: 1.`
-        : `Add-on ${addonId} is not compatible with application version. add-on minVersion: 2. add-on maxVersion: 2.`,
+      expectedError: `Add-on ${addonId} is not compatible with application version. add-on minVersion: 2. add-on maxVersion: 2.`,
     },
     {
       title:
-        "strict_min_version in gecko_android overrides gecko.strict_min_version",
+        "strict_min_version in gecko_android does not override gecko.strict_min_version",
       browser_specific_settings: {
         gecko: {
           id: addonId,
@@ -322,13 +319,11 @@ add_task(async function test_bss_gecko_android() {
           strict_min_version: "3",
         },
       },
-      expectedError: isAndroid
-        ? `Add-on ${addonId} is not compatible with application version. add-on minVersion: 3. add-on maxVersion: 3.`
-        : `Add-on ${addonId} is not compatible with application version. add-on minVersion: 2. add-on maxVersion: 3.`,
+      expectedError: `Add-on ${addonId} is not compatible with application version. add-on minVersion: 2. add-on maxVersion: 3.`,
     },
     {
       title:
-        "strict_max_version in gecko_android overrides gecko.strict_max_version",
+        "strict_max_version in gecko_android does not override gecko.strict_max_version",
       browser_specific_settings: {
         gecko: {
           id: addonId,
@@ -339,9 +334,7 @@ add_task(async function test_bss_gecko_android() {
           strict_max_version: "3",
         },
       },
-      expectedError: isAndroid
-        ? `Add-on ${addonId} is not compatible with application version. add-on minVersion: 2. add-on maxVersion: 3.`
-        : `Add-on ${addonId} is not compatible with application version. add-on minVersion: 2. add-on maxVersion: 2.`,
+      expectedError: `Add-on ${addonId} is not compatible with application version. add-on minVersion: 2. add-on maxVersion: 2.`,
     },
     {
       title: "no gecko_android",
@@ -392,9 +385,7 @@ add_task(async function test_bss_gecko_android() {
           strict_max_version: "4",
         },
       },
-      expectedError: isAndroid
-        ? `Add-on ${addonId} is not compatible with application version. add-on minVersion: 3. add-on maxVersion: 4.`
-        : null,
+      expectedError: null,
     },
     {
       title: "only strict_min_version in gecko_android",
@@ -407,9 +398,7 @@ add_task(async function test_bss_gecko_android() {
           strict_min_version: "100",
         },
       },
-      expectedError: isAndroid
-        ? `Add-on ${addonId} is not compatible with application version. add-on minVersion: 100.`
-        : null,
+      expectedError: null,
     },
   ];
 
@@ -419,19 +408,6 @@ add_task(async function test_bss_gecko_android() {
     expectedError,
   } of TEST_CASES) {
     info(`verifying: ${title}`);
-
-    // This task is mainly about verifying `bss.gecko_android` and some test
-    // cases require a "valid" compatibility range by default, which would
-    // break the assumption below (that the install is going to fail). This is
-    // why we skip null errors, but only on non-Android builds.
-    if (expectedError === null) {
-      notEqual(
-        AppConstants.platform,
-        "android",
-        `${title} - expected no error on a non-Android build`
-      );
-      continue;
-    }
 
     const manifest = {
       manifest_version: 2,
@@ -444,44 +420,51 @@ add_task(async function test_bss_gecko_android() {
       useAddonManager: "temporary",
     });
 
-    await Assert.rejects(
-      extension.startup(),
-      new RegExp(expectedError),
-      `${title} - expected error: ${expectedError}`
-    );
-
-    const addon = await AddonManager.getAddonByID(addonId);
-    equal(addon, null, "add-on is not installed");
+    if (expectedError) {
+      await Assert.rejects(
+        extension.startup(),
+        new RegExp(expectedError),
+        `${title} - expected error: ${expectedError}`
+      );
+      const addon = await AddonManager.getAddonByID(addonId);
+      equal(addon, null, "add-on is not installed");
+    } else {
+      await extension.startup();
+      const addon = await AddonManager.getAddonByID(addonId);
+      notEqual(
+        addon,
+        null,
+        "Android version limits do not prevent installation"
+      );
+      await extension.unload();
+    }
   }
 });
 
-add_task(
-  { skip_if: AppConstants.platform !== "android" },
-  async function test_bss_gecko_android_only() {
-    const extension = ExtensionTestUtils.loadExtension({
-      manifest: {
-        manifest_version: 2,
-        version: "1.0",
-        browser_specific_settings: {
-          gecko_android: {
-            strict_min_version: "0",
-          },
+add_task(async function test_bss_gecko_android_only() {
+  const extension = ExtensionTestUtils.loadExtension({
+    manifest: {
+      manifest_version: 2,
+      version: "1.0",
+      browser_specific_settings: {
+        gecko_android: {
+          strict_min_version: "0",
         },
       },
-    });
+    },
+  });
 
-    await extension.startup();
+  await extension.startup();
 
-    const { manifest } = extension.extension;
-    equal(
-      manifest.browser_specific_settings.gecko_android.strict_min_version,
-      "0",
-      "expected strict min version"
-    );
+  const { manifest } = extension.extension;
+  equal(
+    manifest.browser_specific_settings.gecko_android.strict_min_version,
+    "0",
+    "expected strict min version"
+  );
 
-    await extension.unload();
-  }
-);
+  await extension.unload();
+});
 
 // Regression test for https://bugzilla.mozilla.org/show_bug.cgi?id=1542351
 // Test that presence of 'edge' property in 'browser_specific_settings' doesn't

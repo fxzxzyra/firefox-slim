@@ -5233,7 +5233,7 @@ interface GleanImpl {
   extensions: {
     allowExecuteScriptInMozExtension: GleanBoolean;
     matchMozExtensionDocument: GleanEventWithExtras<{ addon_id?: string, is_top_level_frame?: string|boolean, restricted?: string|boolean }>;
-    processEvent: Record<"crashed_bg"|"crashed_fg"|"crashed_over_threshold_bg"|"crashed_over_threshold_fg"|"created_bg"|"created_fg", GleanCounter>;
+    processEvent: Record<"crashed"|"crashed_over_threshold"|"created", GleanCounter>;
     startupCacheLoadTime: GleanTimespan;
     startupCacheReadErrors: Record<string, GleanCounter>;
     startupCacheWriteBytelength: GleanQuantity;

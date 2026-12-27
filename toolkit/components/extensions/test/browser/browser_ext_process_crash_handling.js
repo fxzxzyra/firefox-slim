@@ -105,14 +105,9 @@ add_task(async function test_ExtensionProcessCrashObserver() {
   const bgPageBrowser = await promiseBackgroundBrowser;
 
   Assert.greater(
-    Glean.extensions.processEvent.created_fg.testGetValue(),
+    Glean.extensions.processEvent.created.testGetValue(),
     0,
-    "Expect glean processEvent.created_fg to be set."
-  );
-  Assert.equal(
-    undefined,
-    Glean.extensions.processEvent.created_bg.testGetValue(),
-    "Creating in the background is not expected on desktop."
+    "Expect glean processEvent.created to be set."
   );
 
   info("Force extension process crash");
@@ -154,21 +149,14 @@ add_task(async function test_ExtensionProcessCrashObserver() {
     {
       childID: currentProcessChildID,
       processSpawningDisabled: false,
-      // This boolean flag is expected to be always true on Desktop builds.
-      appInForeground: true,
     },
     "Got the expected childID notified as part of the extension-process-crash Management event"
   );
 
   Assert.greater(
-    Glean.extensions.processEvent.crashed_fg.testGetValue(),
+    Glean.extensions.processEvent.crashed.testGetValue(),
     0,
-    "Expect glean processEvent.crashed_fg to be set"
-  );
-  Assert.equal(
-    undefined,
-    Glean.extensions.processEvent.crashed_bg.testGetValue(),
-    "Crashing in the background is not expected on desktop."
+    "Expect glean processEvent.crashed to be set"
   );
 
   info("Wait for mv3 extension shutdown");

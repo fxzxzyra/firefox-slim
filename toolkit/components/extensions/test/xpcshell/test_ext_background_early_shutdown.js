@@ -62,30 +62,6 @@ add_setup(function () {
   // Need a profile to init Glean.
   do_get_profile();
   Services.fog.initializeFOG();
-
-  Assert.equal(
-    ExtensionProcessCrashObserver.appInForeground,
-    AppConstants.platform !== "android",
-    "Expect appInForeground to be initially true on desktop and false on android builds"
-  );
-
-  // For Android build we mock the app moving in the foreground for the first time
-  // (which, in a real Fenix instance, happens when the application receives the first
-  // call to the onPause lifecycle callback and the geckoview-initial-foreground
-  // topic is being notified to Gecko as a side-effect of that).
-  //
-  // We have to mock the app moving in the foreground before any of the test extension
-  // startup, so that both Desktop and Mobile builds are in the same initial foreground
-  // state for the rest of the test file.
-  if (AppConstants.platform === "android") {
-    info("Mock geckoview-initial-foreground observer service topic");
-    ExtensionProcessCrashObserver.observe(null, "geckoview-initial-foreground");
-    Assert.equal(
-      ExtensionProcessCrashObserver.appInForeground,
-      true,
-      "Expect appInForeground to be true after geckoview-initial-foreground topic"
-    );
-  }
 });
 
 add_setup(
@@ -533,31 +509,19 @@ add_task(
     Services.fog.testResetFOG();
 
     function assertCrashThresholdTelemetry({ expectToBeSet }) {
-      // Desktop builds are only expected to record crashed_over_threshold_fg,
-      // on Android builds xpcshell tests are detected as being in foreground
-      // unless we explicitly mock the app being moved in the background as
-      // the test tasks test_background_restarted_after_crash already does
-      // (and crashed_over_threshold_bg is covered in that test task).
-
-      equal(
-        undefined,
-        Glean.extensions.processEvent.crashed_over_threshold_bg.testGetValue(),
-        `Initial value of crashed_over_threshold_bg.`
-      );
-
       if (expectToBeSet) {
         Assert.greater(
-          Glean.extensions.processEvent.crashed_over_threshold_fg.testGetValue(),
+          Glean.extensions.processEvent.crashed_over_threshold.testGetValue(),
           0,
-          "Expect crashed_over_threshold_fg count to be set."
+          "Expect crashed_over_threshold count to be set."
         );
         return;
       }
 
       equal(
         undefined,
-        Glean.extensions.processEvent.crashed_over_threshold_fg.testGetValue(),
-        `Initial value of crashed_over_threshold_fg.`
+        Glean.extensions.processEvent.crashed_over_threshold.testGetValue(),
+        `Initial value of crashed_over_threshold.`
       );
     }
 
@@ -706,32 +670,17 @@ add_task(
       "Expect process spawning to be enabled"
     );
 
-    function assertCrashThresholdTelemetry({ fg, bg }) {
-      if (fg) {
+    function assertCrashThresholdTelemetry({ expectToBeSet }) {
+      const count =
+        Glean.extensions.processEvent.crashed_over_threshold.testGetValue();
+      if (expectToBeSet) {
         Assert.greater(
-          Glean.extensions.processEvent.crashed_over_threshold_fg.testGetValue(),
+          count,
           0,
-          "Expect crashed_over_threshold_fg count to be set."
+          "Expect crashes over the threshold to be counted."
         );
       } else {
-        equal(
-          undefined,
-          Glean.extensions.processEvent.crashed_over_threshold_fg.testGetValue(),
-          `Initial value of crashed_over_threshold_fg.`
-        );
-      }
-      if (bg) {
-        Assert.greater(
-          Glean.extensions.processEvent.crashed_over_threshold_bg.testGetValue(),
-          0,
-          "Expect crashed_over_threshold_bg count to be set."
-        );
-      } else {
-        equal(
-          undefined,
-          Glean.extensions.processEvent.crashed_over_threshold_bg.testGetValue(),
-          `Initial value of crashed_over_threshold_bg.`
-        );
+        equal(count, undefined, "No crash has exceeded the threshold.");
       }
     }
 
@@ -770,33 +719,6 @@ add_task(
       assertBackgroundState("stopped", "Background should still be stopped");
     }
 
-    async function mockCrashOnAndroidAppInBackground() {
-      info("Mock application-background observer service topic");
-      ExtensionProcessCrashObserver.observe(null, "application-background");
-
-      Assert.equal(
-        ExtensionProcessCrashObserver.appInForeground,
-        false,
-        "Got expected value set on ExtensionProcessCrashObserver.appInForeground"
-      );
-      await crashExtensionBackground(extension);
-      assertBackgroundState(
-        "stopped",
-        "Persistent Background state after crash while in the background"
-      );
-
-      await assertStillStoppedAfterTimeout();
-
-      info("Mock application-foreground observer service topic");
-      ExtensionProcessCrashObserver.observe(null, "application-foreground");
-
-      Assert.equal(
-        ExtensionProcessCrashObserver.appInForeground,
-        true,
-        "Ensure the application is detected as being in foreground"
-      );
-    }
-
     assertBackgroundState("running", "Background after extension.startup()");
 
     // Restart a few times to verify that the behavior is consistent over time.
@@ -804,24 +726,12 @@ add_task(
       "Testing that a crashed persistent background is restarted after a crash"
     );
 
-    Assert.equal(
-      ExtensionProcessCrashObserver.appInForeground,
-      true,
-      "Ensure the application is detected as being in foreground"
-    );
     await crashExtensionBackground(extension);
 
     await extension.awaitMessage("persistentbg_started");
     assertBackgroundState("running", "Persistent Background state after crash");
 
-    // Mock application moved into the background and background page
-    // auto-restart to be deferred to the application being moved
-    // back in the foreground.
-    if (ExtensionProcessCrashObserver._isAndroid) {
-      await mockCrashOnAndroidAppInBackground();
-    } else {
-      await crashExtensionBackground(extension);
-    }
+    await crashExtensionBackground(extension);
 
     info("Wait for the persistent background context to be started");
     await extension.awaitMessage("persistentbg_started");
@@ -829,18 +739,10 @@ add_task(
 
     info("Mock another crash to be exceeding enforced crash threshold");
 
-    assertCrashThresholdTelemetry({ fg: false, bg: false });
+    assertCrashThresholdTelemetry({ expectToBeSet: false });
 
-    // Mock application moved into the background and background page
-    // auto-restart to be deferred to the application being moved
-    // back in the foreground.
-    if (ExtensionProcessCrashObserver._isAndroid) {
-      await mockCrashOnAndroidAppInBackground();
-      assertCrashThresholdTelemetry({ fg: false, bg: true });
-    } else {
-      await crashExtensionBackground(extension);
-      assertCrashThresholdTelemetry({ fg: true, bg: false });
-    }
+    await crashExtensionBackground(extension);
+    assertCrashThresholdTelemetry({ expectToBeSet: true });
 
     Assert.ok(
       ExtensionProcessCrashObserver.processSpawningDisabled,
@@ -871,33 +773,6 @@ add_task(
     info("Wait for Persistent Background Context to be started");
     await extension.awaitMessage("persistentbg_started");
     assertBackgroundState("running", "Persistent Background to be running");
-
-    // Crash again to cover explicitly exceeding the crash threshold
-    // while the application is in foreground.
-    if (ExtensionProcessCrashObserver._isAndroid) {
-      Assert.equal(
-        ExtensionProcessCrashObserver.appInForeground,
-        true,
-        "Ensure the application is detected as being in foreground"
-      );
-
-      await crashExtensionBackground(extension);
-
-      info("Wait for Persistent Background Context to be started");
-      await extension.awaitMessage("persistentbg_started");
-      assertBackgroundState("running", "Persistent Background to be running");
-
-      // Crash one more time to exceed the threshold.
-      await crashExtensionBackground(extension);
-
-      assertCrashThresholdTelemetry({ fg: true, bg: true });
-
-      Assert.ok(
-        ExtensionProcessCrashObserver.processSpawningDisabled,
-        "Expect process spawning to be disabled"
-      );
-      await assertStillStoppedAfterTimeout();
-    }
 
     await extension.unload();
   }
