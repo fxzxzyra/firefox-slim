@@ -102,7 +102,6 @@ export default [
       "browser/base/content/browser-siteIdentity.js",
       "browser/base/content/browser-sitePermissionPanel.js",
       "browser/base/content/browser-siteProtections.js",
-      "browser/base/content/browser-thumbnails.js",
       "browser/base/content/browser-toolbarKeyNav.js",
       "browser/base/content/browser-trustPanel.js",
       "browser/base/content/browser-unified-extensions.js",

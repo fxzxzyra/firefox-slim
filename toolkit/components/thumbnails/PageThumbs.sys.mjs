@@ -5,11 +5,6 @@
 const EXPIRATION_MIN_CHUNK_SIZE = 50;
 const EXPIRATION_INTERVAL_SECS = 3600;
 
-// If a request for a thumbnail comes in and we find one that is "stale"
-// (or don't find one at all) we automatically queue a request to generate a
-// new one.
-const MAX_THUMBNAIL_AGE_SECS = 172800; // 2 days == 60*60*24*2 == 172800 secs.
-
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 import { BasePromiseWorker } from "resource://gre/modules/PromiseWorker.sys.mjs";
@@ -36,44 +31,11 @@ XPCOMUtils.defineLazyServiceGetter(
 );
 
 /**
- * Utilities for dealing with promises.
- */
-const TaskUtils = {
-  /**
-   * Read the bytes from a blob, asynchronously.
-   *
-   * @return {Promise<ArrayBuffer>}
-   *   Resolves to the bytes contained in the blob.
-   * @rejects {DOMException}
-   *   In case of error, the underlying DOMException.
-   */
-  readBlob: function readBlob(blob) {
-    return new Promise((resolve, reject) => {
-      let reader = new FileReader();
-      reader.onloadend = function onloadend() {
-        if (reader.readyState != FileReader.DONE) {
-          reject(reader.error);
-        } else {
-          resolve(reader.result);
-        }
-      };
-      reader.readAsArrayBuffer(blob);
-    });
-  },
-};
-
-/**
  * Singleton providing functionality for capturing web page thumbnails and for
  * accessing them if already cached.
  */
 export var PageThumbs = {
   _initialized: false,
-
-  /**
-   * The calculated width and height of the thumbnails.
-   */
-  _thumbnailWidth: 0,
-  _thumbnailHeight: 0,
 
   /**
    * The scheme to use for thumbnail urls.
@@ -378,44 +340,11 @@ export var PageThumbs = {
 
     try {
       let blob = await this.captureToBlob(aBrowser);
-      let buffer = await TaskUtils.readBlob(blob);
+      let buffer = await blob.arrayBuffer();
       await this._store(originalURL, url, buffer, channelError);
     } catch (ex) {
       console.error("Exception thrown during thumbnail capture:", ex);
     }
-  },
-
-  /**
-   * Checks if an existing thumbnail for the specified URL is either missing
-   * or stale, and if so, captures and stores it.  Once the thumbnail is stored,
-   * an observer service notification will be sent, so consumers should observe
-   * such notifications if they want to be notified of an updated thumbnail.
-   *
-   * @param aBrowser The content window of this browser will be captured.
-   */
-  captureAndStoreIfStale: async function PageThumbs_captureAndStoreIfStale(
-    aBrowser
-  ) {
-    if (!aBrowser.currentURI) {
-      return false;
-    }
-    let url = aBrowser.currentURI.spec;
-    let recent;
-    try {
-      recent = await PageThumbsStorage.isFileRecentForURL(url);
-    } catch {
-      return false;
-    }
-    if (
-      !recent &&
-      // Careful, the call to PageThumbsStorage is async, so the browser may
-      // have navigated away from the URL or even closed.
-      aBrowser.currentURI &&
-      aBrowser.currentURI.spec == url
-    ) {
-      await this.captureAndStore(aBrowser);
-    }
-    return true;
   },
 
   /**
@@ -502,8 +431,6 @@ export var PageThumbs = {
   /**
    * Stores data to disk for the given URLs.
    *
-   * NB: The background thumbnail service calls this, too.
-   *
    * @param aOriginalURL The URL with which the capture was initiated.
    * @param aFinalURL The URL to which aOriginalURL ultimately resolved.
    * @param aData An ArrayBuffer containing the image data.
@@ -523,17 +450,6 @@ export var PageThumbs = {
     );
 
     Services.obs.notifyObservers(null, "page-thumbnail:create", aFinalURL);
-    // We've been redirected. Create a copy of the current thumbnail for
-    // the redirect source. We need to do this because:
-    //
-    // 1) Users can drag any kind of links onto the newtab page. If those
-    //    links redirect to a different URL then we want to be able to
-    //    provide thumbnails for both of them.
-    //
-    // 2) The newtab page should actually display redirect targets, only.
-    //    Because of bug 559175 this information can get lost when using
-    //    Sync and therefore also redirect sources appear on the newtab
-    //    page. We also want thumbnails for those.
     if (aFinalURL != aOriginalURL) {
       await PageThumbsStorage.copy(aFinalURL, aOriginalURL, aNoOverwrite);
       Services.obs.notifyObservers(null, "page-thumbnail:create", aOriginalURL);
@@ -623,8 +539,7 @@ export var PageThumbsStorage = {
   // Therefore _revisionRange must be large enough to prevent this, e.g.
   // in the pathological case image.cache.size (20MB by default) could fill
   // with (abnormally small) 10KB thumbnail images if the browser session
-  // runs long enough (though this is unlikely as thumbnails are usually
-  // only updated every MAX_THUMBNAIL_AGE_SECS).
+  // runs long enough.
   _revisionRange: 8192,
 
   /**
@@ -762,13 +677,6 @@ export var PageThumbsStorage = {
   fileExistsForURL: function Storage_fileExistsForURL(aURL) {
     return PageThumbsWorker.post("exists", [
       lazy.PageThumbsStorageService.getFilePathForURL(aURL),
-    ]);
-  },
-
-  isFileRecentForURL: function Storage_isFileRecentForURL(aURL) {
-    return PageThumbsWorker.post("isFileRecent", [
-      lazy.PageThumbsStorageService.getFilePathForURL(aURL),
-      MAX_THUMBNAIL_AGE_SECS,
     ]);
   },
 

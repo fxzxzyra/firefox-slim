@@ -356,11 +356,7 @@ add_task(async function getTopFrecentSites() {
 
 add_task(
   {
-    skip_if: () =>
-      AppConstants.MOZ_APP_NAME == "thunderbird" ||
-      Services.prefs.getBoolPref(
-        "browser.topsites.useRemoteSetting"
-      ) /* see bug 1664502 */,
+    skip_if: () => AppConstants.MOZ_APP_NAME == "thunderbird",
   },
   async function getTopFrecentSites_improveSearch() {
     await setUpPlacesTest();

@@ -5,10 +5,7 @@
 // main things it must do is prevent responses from being reused from the HTTP
 // cache between captures.
 
-// If the querystring is "simple", then all it does it return some content -
-// it doesn't really matter what that content is.
-
-// Otherwise, its main role is that it must return different *content* for the
+// Its main role is that it must return different *content* for the
 // second request than it did for the first.
 // Also, it should be able to return an error response when requested for the
 // second response.
@@ -22,16 +19,8 @@ function handleRequest(aRequest, aResponse) {
   // Each load must exercise the server's state.
   aResponse.setHeader("Cache-Control", "no-store");
 
-  // for the simple test - just return some content.
-  if (aRequest.queryString == "simple") {
-    aResponse.write("<html><body></body></html>");
-    aResponse.setStatusLine(aRequest.httpVersion, 200, "Its simply OK");
-    return;
-  }
-
-  // it's one of the more complex tests where the first request for the given
-  // URL must return different content than the second, and possibly an error
-  // response for the second
+  // The first request must return different content than the second, and
+  // possibly an error response for the second.
   let doneError = getState(aRequest.queryString);
   if (!doneError) {
     // first request - return a response with a green body and 200 response.

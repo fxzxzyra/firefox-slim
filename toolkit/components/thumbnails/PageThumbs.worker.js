@@ -30,23 +30,6 @@ self.addEventListener("unhandledrejection", function (error) {
 });
 
 var Agent = {
-  // Checks if the specified file exists and has an age less than as
-  // specifed (in seconds).
-  async isFileRecent(path, maxAge) {
-    try {
-      let stat = await IOUtils.stat(path);
-      let maxDate = new Date();
-      maxDate.setSeconds(maxDate.getSeconds() - maxAge);
-      return stat.lastModified > maxDate;
-    } catch (ex) {
-      if (!(ex instanceof DOMException)) {
-        throw ex;
-      }
-      // file doesn't exist (or can't be stat'd) - must be stale.
-      return false;
-    }
-  },
-
   async remove(path) {
     try {
       await IOUtils.remove(path);

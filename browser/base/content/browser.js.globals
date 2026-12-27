@@ -163,7 +163,6 @@
   "gGestureSupport",
   "gHistorySwipeAnimation",
   "gSafeBrowsing",
-  "gBrowserThumbnails",
   "nsContextMenu",
   "DownloadsPanel",
   "DownloadsOverlayLoader",

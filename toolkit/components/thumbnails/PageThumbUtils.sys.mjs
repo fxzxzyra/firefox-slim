@@ -39,9 +39,7 @@ export var PageThumbUtils = {
   },
 
   /**
-   * Calculates a preferred initial thumbnail size based based on newtab.css
-   * sizes or a preference for other applications. The sizes should be the same
-   * as set for the tile sizes in newtab.
+   * Calculates the thumbnail size from the screen size and configured minimum.
    *
    * @param aWindow (optional) aWindow that is used to calculate the scaling size.
    * @return The calculated thumbnail size or a default if unable to calculate.
@@ -71,11 +69,6 @@ export var PageThumbUtils = {
       let windowScale = aWindow ? aWindow.devicePixelRatio : primaryScale;
       let scale = Math.max(primaryScale, windowScale);
 
-      /**
-       * THESE VALUES ARE DEFINED IN newtab.css and hard coded.
-       * If you change these values from the prefs,
-       * ALSO CHANGE THEM IN newtab.css
-       */
       let prefWidth = Services.prefs.getIntPref("toolkit.pageThumbs.minWidth");
       let prefHeight = Services.prefs.getIntPref(
         "toolkit.pageThumbs.minHeight"
@@ -113,7 +106,7 @@ export var PageThumbUtils = {
       utils.getScrollbarSize(false, sbWidth, sbHeight);
     } catch (e) {
       // This might fail if the window does not have a presShell.
-      console.error("Unable to get scrollbar size in determineCropSize.");
+      console.error("Unable to get scrollbar size in getContentSize.");
       sbWidth.value = sbHeight.value = 0;
     }
 
@@ -236,51 +229,6 @@ export var PageThumbUtils = {
     finalCtx.restore();
 
     return finalCanvas;
-  },
-
-  /**
-   * Determine a good thumbnail crop size and scale for a given content
-   * window.
-   *
-   * @param aWindow The content window.
-   * @param aCanvas The target canvas.
-   * @return An array containing width, height and scale.
-   */
-  determineCropSize(aWindow, aCanvas) {
-    let utils = aWindow.windowUtils;
-    let sbWidth = {};
-    let sbHeight = {};
-
-    try {
-      utils.getScrollbarSize(false, sbWidth, sbHeight);
-    } catch (e) {
-      // This might fail if the window does not have a presShell.
-      console.error("Unable to get scrollbar size in determineCropSize.");
-      sbWidth.value = sbHeight.value = 0;
-    }
-
-    // Even in RTL mode, scrollbars are always on the right.
-    // So there's no need to determine a left offset.
-    let width = aWindow.innerWidth - sbWidth.value;
-    let height = aWindow.innerHeight - sbHeight.value;
-
-    let { width: thumbnailWidth, height: thumbnailHeight } = aCanvas;
-    let scale = Math.min(
-      Math.max(thumbnailWidth / width, thumbnailHeight / height),
-      1
-    );
-    let scaledWidth = width * scale;
-    let scaledHeight = height * scale;
-
-    if (scaledHeight > thumbnailHeight) {
-      height -= Math.floor(Math.abs(scaledHeight - thumbnailHeight) * scale);
-    }
-
-    if (scaledWidth > thumbnailWidth) {
-      width -= Math.floor(Math.abs(scaledWidth - thumbnailWidth) * scale);
-    }
-
-    return [width, height, scale];
   },
 
   shouldStoreContentThumbnail(aDocument, aDocShell) {
