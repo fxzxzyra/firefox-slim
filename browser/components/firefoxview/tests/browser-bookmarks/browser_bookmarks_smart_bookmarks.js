@@ -572,6 +572,22 @@ add_task(async function test_bookmarks_smart_bookmark_context_menu() {
   );
   await hideMenu();
 
+  tagContainer.querySelector("summary").focus();
+  window.goDoCommand("cmd_delete");
+  await TestUtils.waitForCondition(
+    () =>
+      !PlacesUtils.tagging.getTagsForURI(Services.io.newURI(url)).includes(tag),
+    "Deleting a virtual tag removes its membership"
+  );
+  Assert.ok(
+    await PlacesUtils.bookmarks.fetch(smartBookmarks.recentBookmark.guid),
+    "Removing a tag preserves the underlying bookmark"
+  );
+  Assert.ok(
+    await PlacesUtils.bookmarks.fetch(tagsSmart.guid),
+    "Removing a virtual tag preserves the saved tags query"
+  );
+
   await removeSmartBookmarks(smartBookmarks, url, tag);
   BookmarksTestUtils.close(window);
 });

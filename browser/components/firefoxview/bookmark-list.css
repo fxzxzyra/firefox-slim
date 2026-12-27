@@ -65,6 +65,15 @@ virtual-list {
     border-top: 1px solid var(--border-color);
   }
 
+  &[aria-selected="true"] {
+    background-color: var(--button-background-color-primary);
+    color: var(--button-text-color-primary);
+
+    &::before {
+      border-color: currentColor;
+    }
+  }
+
   &:focus-visible {
     outline: var(--focus-outline);
     outline-offset: var(--focus-outline-inset);

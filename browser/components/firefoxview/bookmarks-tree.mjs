@@ -55,6 +55,15 @@ const METADATA_FIELDS = [
   ["lastModified", "firefoxview-management-field-modified"],
 ];
 const DATE_FIELDS = new Set(["lastVisitTime", "dateAdded", "lastModified"]);
+const EDIT_COMMANDS = new Set([
+  "cmd_undo",
+  "cmd_redo",
+  "cmd_cut",
+  "cmd_copy",
+  "cmd_paste",
+  "cmd_delete",
+  "cmd_selectAll",
+]);
 
 export class BookmarksTree extends MozLitElement {
   contextMenuId = "firefoxview-bookmarks-context-menu";
@@ -107,26 +116,12 @@ export class BookmarksTree extends MozLitElement {
     }
   };
 
-  #undoController = {
+  #editController = {
     supportsCommand: command =>
-      (command === "cmd_undo" || command === "cmd_redo") &&
-      this.isConnected &&
-      !!this.bookmarkList &&
-      this.getNodesInOrder().some(node =>
-        node.domNode?.matches(":focus-within")
-      ),
+      EDIT_COMMANDS.has(command) && !!this.#getEditContext(),
     isCommandEnabled: command =>
-      this.#undoController.supportsCommand(command) &&
-      (command === "cmd_undo"
-        ? lazy.PlacesTransactions.topUndoEntry
-        : lazy.PlacesTransactions.topRedoEntry) != null,
-    doCommand: command => {
-      if (this.#undoController.isCommandEnabled(command)) {
-        lazy.PlacesTransactions[
-          command === "cmd_undo" ? "undo" : "redo"
-        ]().catch(console.error);
-      }
-    },
+      this.#isEditCommandEnabled(command, this.#getEditContext()),
+    doCommand: command => this.#doEditCommand(command).catch(console.error),
     onEvent() {},
   };
 
@@ -313,7 +308,7 @@ export class BookmarksTree extends MozLitElement {
       this.#onHistoryEvents
     );
     this.addContextMenuListeners();
-    this.documentGlobal.controllers.insertControllerAt(0, this.#undoController);
+    this.documentGlobal.controllers.insertControllerAt(0, this.#editController);
   }
 
   disconnectedCallback() {
@@ -340,7 +335,7 @@ export class BookmarksTree extends MozLitElement {
       this.#onFaviconEvents
     );
     this.removeContextMenuListeners();
-    this.documentGlobal.controllers.removeController(this.#undoController);
+    this.documentGlobal.controllers.removeController(this.#editController);
   }
 
   setHistoryUpdatesPaused(paused) {
@@ -375,64 +370,110 @@ export class BookmarksTree extends MozLitElement {
     if (!command) {
       return;
     }
-    const path = event.composedPath();
-    const focused = this.getNodesInOrder().find(node =>
-      path.includes(node.domNode)
-    );
-    if (!focused) {
-      return;
-    }
-    if (command === "undo" || command === "redo") {
-      event.preventDefault();
-      event.stopPropagation();
-      this.#undoController.doCommand(`cmd_${command}`);
-      return;
-    }
-    const asBookmark = item => ({
-      ...item,
-      isFolder: Array.isArray(item.children),
-      isSeparator: item.type === lazy.PlacesUtils.TYPE_X_MOZ_PLACE_SEPARATOR,
-      isRootFolder: lazy.PlacesUtils.isRootItem(item.guid),
-    });
-    const target = asBookmark(focused.item);
-    const selected = this.treeView.getSelectedTabItems();
-    const bookmarks = (
-      selected.some(item => item.guid === target.guid) ? selected : [target]
-    ).map(asBookmark);
+    command = `cmd_${command}`;
+    const context = this.#getEditContext();
     if (
-      command !== "copy" &&
-      (command === "paste" ? [target] : bookmarks).some(
-        item =>
-          (!item.bookmarkGuid &&
-            !(
-              (command === "paste" || command === "delete") &&
-              item.queryTag
-            )) ||
-          (command === "paste"
-            ? (item.isPlaceContainer || item.isTagContainer) &&
-              !item.targetFolderGuid &&
-              !item.queryTag
-            : item.isRootFolder || (command === "cut" && item.tagName))
-      )
+      !context ||
+      !event.composedPath().includes(context.focused.domNode) ||
+      !this.#isEditCommandEnabled(command, context)
     ) {
       return;
     }
     event.preventDefault();
     event.stopPropagation();
+    this.#editController.doCommand(command);
+  }
+
+  #getEditContext() {
+    if (!this.isConnected || !this.bookmarkList) {
+      return null;
+    }
+    const focused = this.getNodesInOrder().find(node =>
+      node.domNode?.matches(":focus-within")
+    );
+    if (!focused) {
+      return null;
+    }
+    const asBookmark = item => ({
+      ...item,
+      isFolder: Array.isArray(item.children),
+      isSeparator: item.type === lazy.PlacesUtils.TYPE_X_MOZ_PLACE_SEPARATOR,
+      isRootFolder: lazy.PlacesUtils.isRootItem(item.bookmarkGuid),
+    });
+    const target = asBookmark(focused.item);
+    const bookmarks = (
+      this.treeView.isSelected(focused.list, target.guid)
+        ? this.treeView.getSelectedTabItems()
+        : [target]
+    ).map(asBookmark);
+    return { focused, target, bookmarks };
+  }
+
+  #isEditCommandEnabled(command, context) {
+    if (!context) {
+      return false;
+    }
+    const { focused, target, bookmarks } = context;
     switch (command) {
-      case "copy":
-        this.#copyBookmarks(bookmarks);
+      case "cmd_undo":
+        return lazy.PlacesTransactions.topUndoEntry != null;
+      case "cmd_redo":
+        return lazy.PlacesTransactions.topRedoEntry != null;
+      case "cmd_copy":
+        return !!bookmarks.length;
+      case "cmd_cut":
+        return (
+          !!bookmarks.length &&
+          bookmarks.every(
+            item => item.bookmarkGuid && !item.isRootFolder && !item.tagName
+          )
+        );
+      case "cmd_delete":
+        return (
+          !!bookmarks.length &&
+          bookmarks.every(
+            item => (item.bookmarkGuid || item.queryTag) && !item.isRootFolder
+          )
+        );
+      case "cmd_paste":
+        return (
+          !this.searchQuery &&
+          this.#canPasteAt(target) &&
+          this.#hasClipboardData()
+        );
+      case "cmd_selectAll":
+        return !!focused.list.tabItems.length;
+      default:
+        return false;
+    }
+  }
+
+  async #doEditCommand(command) {
+    const context = this.#getEditContext();
+    if (!this.#isEditCommandEnabled(command, context)) {
+      return;
+    }
+    switch (command) {
+      case "cmd_undo":
+        await lazy.PlacesTransactions.undo();
         break;
-      case "cut":
-        this.#cutBookmarks(bookmarks);
+      case "cmd_redo":
+        await lazy.PlacesTransactions.redo();
         break;
-      case "paste":
-        if (!this.searchQuery && this.#hasClipboardData()) {
-          this.#paste(target);
-        }
+      case "cmd_copy":
+        this.#copyBookmarks(context.bookmarks);
         break;
-      case "delete":
-        this.#removeItems(bookmarks);
+      case "cmd_cut":
+        this.#cutBookmarks(context.bookmarks);
+        break;
+      case "cmd_paste":
+        await this.#paste(context.target);
+        break;
+      case "cmd_delete":
+        await this.#removeItems(context.bookmarks);
+        break;
+      case "cmd_selectAll":
+        this.treeView.selectAllInList(context.focused.list);
         break;
     }
   }
@@ -651,10 +692,12 @@ export class BookmarksTree extends MozLitElement {
 
   handleContextMenuEvent(e) {
     const row = this.findTriggerNode(e, "bookmark-row");
+    let triggerList = row?.getRootNode().host;
     this.triggerNode = row ? this.#bookmarkFromRow(row) : null;
     if (!this.triggerNode) {
       const separatorEl = this.#findSeparatorElement(e);
       if (separatorEl) {
+        triggerList = separatorEl.getRootNode().host;
         this.triggerNode = {
           guid: separatorEl.guid,
           bookmarkGuid: separatorEl.guid,
@@ -663,6 +706,7 @@ export class BookmarksTree extends MozLitElement {
       } else {
         const folderEl = this.#findFolderElement(e);
         if (folderEl) {
+          triggerList = folderEl.getRootNode().host;
           const isEmpty = folderEl.classList.contains("bookmark-folder-label");
           const title =
             folderEl
@@ -707,7 +751,7 @@ export class BookmarksTree extends MozLitElement {
     const selectedItems = this.treeView.getSelectedTabItems();
     const isMultiSelect =
       selectedItems.length > 1 &&
-      selectedItems.some(item => item.guid === this.triggerNode.guid);
+      this.treeView.isSelected(triggerList, this.triggerNode.guid);
     this.selectedItems = isMultiSelect ? selectedItems : null;
 
     if (isMultiSelect) {
@@ -765,7 +809,8 @@ export class BookmarksTree extends MozLitElement {
     openInPrivateWindow.hidden =
       !isBookmark || !lazy.PrivateBrowsingUtils.enabled;
     editBookmark.hidden = isSeparator;
-    paste.hidden = isVirtual || !this.#hasClipboardData();
+    paste.hidden =
+      !this.#canPasteAt(this.triggerNode) || !this.#hasClipboardData();
 
     this.#contextMenuItems.cut.disabled ||= !!this.triggerNode.tagName;
 
@@ -780,7 +825,7 @@ export class BookmarksTree extends MozLitElement {
       addFolder.hidden = true;
       addSeparator.hidden = true;
     } else {
-      const cannotInsert = isVirtual || !!this.triggerNode.tagName;
+      const cannotInsert = !this.#canCreateAt(this.triggerNode);
       sepAdd.hidden = cannotInsert;
       addBookmark.hidden = cannotInsert;
       addFolder.hidden = cannotInsert;
@@ -882,16 +927,16 @@ export class BookmarksTree extends MozLitElement {
     cut.hidden = !node.bookmarkGuid;
     cut.disabled = !node.bookmarkGuid;
     copy.hidden = false;
-    paste.hidden =
-      !(node.targetFolderGuid || node.queryTag) || !this.#hasClipboardData();
+    paste.hidden = !this.#canPasteAt(node) || !this.#hasClipboardData();
 
     sepEditCopy.hidden = true;
     copyLink.hidden = true;
 
-    sepAdd.hidden = true;
-    addBookmark.hidden = true;
-    addFolder.hidden = true;
-    addSeparator.hidden = true;
+    const canCreate = this.#canCreateAt(node);
+    sepAdd.hidden = !canCreate;
+    addBookmark.hidden = !canCreate;
+    addFolder.hidden = !canCreate;
+    addSeparator.hidden = !canCreate;
   }
 
   #configureMultiSelectContextMenu(selectedItems) {
@@ -961,12 +1006,14 @@ export class BookmarksTree extends MozLitElement {
         lazy.PlacesUtils.isRootItem(item.bookmarkGuid)
     );
     copy.hidden = false;
-    paste.hidden = !this.triggerNode.bookmarkGuid || !this.#hasClipboardData();
+    paste.hidden =
+      !this.#canPasteAt(this.triggerNode) || !this.#hasClipboardData();
 
     sepEditCopy.hidden = true;
     copyLink.hidden = true;
+    const canCreate = this.#canCreateAt(this.triggerNode);
     for (const item of ["sepAdd", "addBookmark", "addFolder", "addSeparator"]) {
-      this.#contextMenuItems[item].hidden = true;
+      this.#contextMenuItems[item].hidden = !canCreate;
     }
   }
 
@@ -1320,13 +1367,24 @@ export class BookmarksTree extends MozLitElement {
     const viewSorted = this.sortKey !== "none";
     const node = this.triggerNode;
     if (node.isFolder) {
+      const guid = node.targetFolderGuid || node.bookmarkGuid;
+      if (!guid || (node.isPlaceContainer && !node.targetFolderGuid)) {
+        return undefined;
+      }
+      const folder = await lazy.PlacesUtils.bookmarks.fetch({ guid });
+      if (folder?.type !== lazy.PlacesUtils.bookmarks.TYPE_FOLDER) {
+        return undefined;
+      }
       return {
-        guid: node.guid,
+        guid,
         getIndex: () => lazy.PlacesUtils.bookmarks.DEFAULT_INDEX,
       };
     }
+    if (!node.bookmarkGuid) {
+      return undefined;
+    }
     const fetchInfo = await lazy.PlacesUtils.bookmarks.fetch({
-      guid: node.guid,
+      guid: node.bookmarkGuid,
     });
     if (!fetchInfo) {
       return undefined;
@@ -1339,18 +1397,13 @@ export class BookmarksTree extends MozLitElement {
   }
 
   async #addSeparator() {
-    const viewSorted = this.sortKey !== "none";
-    const fetchInfo = await lazy.PlacesUtils.bookmarks.fetch({
-      guid: this.triggerNode.guid,
-    });
-    if (!fetchInfo) {
+    const insertionPoint = await this.#getInsertionPoint();
+    if (!insertionPoint) {
       return;
     }
     await lazy.PlacesTransactions.NewSeparator({
-      parentGuid: fetchInfo.parentGuid,
-      index: viewSorted
-        ? lazy.PlacesUtils.bookmarks.DEFAULT_INDEX
-        : fetchInfo.index,
+      parentGuid: insertionPoint.guid,
+      index: await insertionPoint.getIndex(),
     }).transact();
   }
 
@@ -1588,13 +1641,44 @@ export class BookmarksTree extends MozLitElement {
     );
   }
 
+  #canCreateAt(node) {
+    return (
+      !this.searchQuery &&
+      !!(
+        node.targetFolderGuid ||
+        (node.bookmarkGuid &&
+          !node.isPlaceContainer &&
+          !node.isTagContainer &&
+          !node.tagName)
+      )
+    );
+  }
+
+  #canPasteAt(node) {
+    return !!(
+      node.queryTag ||
+      node.tagName ||
+      node.targetFolderGuid ||
+      (node.bookmarkGuid && !node.isPlaceContainer && !node.isTagContainer)
+    );
+  }
+
   async #paste(target) {
+    if (!this.#canPasteAt(target)) {
+      return;
+    }
     const viewSorted = this.sortKey !== "none";
     const tagName = target.tagName || target.queryTag;
-    const fetchInfo = target.bookmarkGuid
-      ? await lazy.PlacesUtils.bookmarks.fetch({ guid: target.bookmarkGuid })
+    const guid = target.targetFolderGuid || target.bookmarkGuid;
+    const fetchInfo = guid
+      ? await lazy.PlacesUtils.bookmarks.fetch({ guid })
       : null;
-    if (!fetchInfo && !tagName) {
+    if (
+      !tagName &&
+      (!fetchInfo ||
+        (target.isFolder &&
+          fetchInfo.type !== lazy.PlacesUtils.bookmarks.TYPE_FOLDER))
+    ) {
       return;
     }
     const clipboard = lazy.PlacesUIUtils.readBookmarkClipboard();
@@ -1609,7 +1693,7 @@ export class BookmarksTree extends MozLitElement {
       insertionPoint = { isTag: true, tagName };
     } else if (target.isFolder) {
       insertionPoint = {
-        guid: target.targetFolderGuid || target.bookmarkGuid,
+        guid: fetchInfo.guid,
         isTag: false,
         getIndex: async () => lazy.PlacesUtils.bookmarks.DEFAULT_INDEX,
       };

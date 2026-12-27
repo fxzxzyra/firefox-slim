@@ -290,3 +290,6 @@ firefoxview-management-column-show = Show column
 firefoxview-management-column-width = Width in pixels
 firefoxview-management-column-earlier = Move earlier
 firefoxview-management-column-later = Move later
+
+firefoxview-bookmarks-separator =
+    .aria-label = Separator

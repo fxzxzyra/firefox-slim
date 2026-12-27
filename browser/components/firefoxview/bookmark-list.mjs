@@ -237,7 +237,12 @@ export class BookmarkList extends TreeList {
         class="bookmark-separator"
         ?cutting=${this.cutGuids.has(tabItem.bookmarkGuid)}
         draggable="true"
-        role="separator"
+        role="treeitem"
+        data-l10n-id="firefoxview-bookmarks-separator"
+        aria-selected=${this.isTabItemSelected(tabItem)}
+        aria-level=${this.level}
+        aria-posinset=${i + 1}
+        aria-setsize=${this.tabItems.length}
         tabindex=${tabIndex}
         data-guid=${tabItem.guid}
         .guid=${tabItem.guid}
@@ -457,14 +462,35 @@ export class BookmarkList extends TreeList {
   }
 
   #onItemSelect(event, guid) {
-    if (
-      event.getModifierState("Accel") &&
-      (event.type === "click" || event.code === "Space")
-    ) {
+    if (event.type !== "click" && event.code !== "Space") {
+      return;
+    }
+    if (event.shiftKey) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.dispatchEvent(
+        new CustomEvent("shift-select", {
+          bubbles: true,
+          composed: true,
+          detail: { row: { guid } },
+        })
+      );
+      return;
+    }
+    if (event.getModifierState("Accel")) {
       event.preventDefault();
       event.stopPropagation();
       this.treeView.toggleSelection(this, guid);
+    } else {
+      this.treeView.resetSelection();
     }
+    this.dispatchEvent(
+      new CustomEvent("set-anchor", {
+        bubbles: true,
+        composed: true,
+        detail: { guid },
+      })
+    );
   }
 
   #onFolderAuxClick(e, guid) {

@@ -481,11 +481,11 @@ export class TreeView {
       return;
     }
 
-    const rows = this.treeNodes.filter(({ type }) => type === "row");
-    const anchorIndex = rows.findIndex(
+    const nodes = this.treeNodes.filter(({ type }) => type !== "card-summary");
+    const anchorIndex = nodes.findIndex(
       row => row.list === anchorList && row.item.guid === anchorGuid
     );
-    const targetIndex = rows.findIndex(
+    const targetIndex = nodes.findIndex(
       row => row.list === targetList && row.item.guid === targetGuid
     );
 
@@ -506,7 +506,7 @@ export class TreeView {
     const start = Math.min(anchorIndex, targetIndex);
     const end = Math.max(anchorIndex, targetIndex);
     for (let i = start; i <= end; i++) {
-      const { list, item } = rows[i];
+      const { list, item } = nodes[i];
       this.#getSelectedGuids(list).add(item.guid);
       listsToUpdate.add(list);
     }
@@ -572,17 +572,17 @@ export class TreeView {
       return;
     }
 
-    const newSelectionIsRow = newSelection.type === "row";
+    const newSelectionIsItem = newSelection.type !== "card-summary";
     if (shift) {
-      const boundary = newSelectionIsRow ? newSelection : prevSelection;
-      if (boundary.type === "row") {
+      const boundary = newSelectionIsItem ? newSelection : prevSelection;
+      if (boundary.type !== "card-summary") {
         this.#extendSelection(boundary.list, boundary.item.guid);
       }
       return;
     }
 
     this.#clearSelection();
-    if (newSelectionIsRow) {
+    if (newSelectionIsItem) {
       this.#setAnchor(newSelection.list, newSelection.item.guid);
     }
   }
@@ -614,15 +614,12 @@ export class TreeView {
    * @returns {object[]}
    */
   getSelectedTabItems() {
-    const items = [];
-    for (const [list, guids] of this.selectedRows) {
-      for (const item of list.tabItems) {
-        if (guids.has(item.guid)) {
-          items.push(item);
-        }
-      }
+    if (!this.selectedRows.size) {
+      return [];
     }
-    return items;
+    return this.treeNodes
+      .filter(node => node.item && this.isSelected(node.list, node.item.guid))
+      .map(node => node.item);
   }
 
   reconcileSelection(list) {

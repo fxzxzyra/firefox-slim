@@ -1606,3 +1606,452 @@ add_task(async function test_protected_roots_reject_editing_commands() {
     await PlacesUtils.bookmarks.remove(bookmark.guid);
   }
 });
+
+add_task(async function test_folder_and_shortcut_insertion_targets() {
+  const folder = await addFolder("Insertion target");
+  await addBookmark({ parentGuid: folder.guid });
+  const shortcut = await addBookmark({
+    title: "Insertion shortcut",
+    url: `place:parent=${folder.guid}`,
+  });
+  const source = await addBookmark({
+    title: "Paste source",
+    url: "https://example.com/folder-insertion-source",
+  });
+  const rootCreated = [];
+  try {
+    const { component } = await showBookmarks(window);
+    const sourceRow = await getBookmarkRow(component.bookmarkList, source);
+    await activateContextMenuItem(
+      sourceRow.mainEl,
+      "firefoxview-bookmarks-context-copy"
+    );
+    const toolbar = await PlacesUtils.bookmarks.fetch(
+      PlacesUtils.bookmarks.toolbarGuid
+    );
+    for (const target of [folder, shortcut, toolbar]) {
+      const parentGuid =
+        target.guid === shortcut.guid ? folder.guid : target.guid;
+      let element = await getBookmarkFolder(component.bookmarkList, target);
+      let trigger = element.querySelector("summary") || element;
+      const addedSeparator = PlacesTestUtils.waitForNotification(
+        "bookmark-added",
+        events =>
+          events.some(
+            event =>
+              event.parentGuid === parentGuid &&
+              event.itemType === PlacesUtils.bookmarks.TYPE_SEPARATOR
+          )
+      );
+      await activateContextMenuItem(
+        trigger,
+        "firefoxview-bookmarks-context-add-separator"
+      );
+      const separator = (await addedSeparator).find(
+        event =>
+          event.parentGuid === parentGuid &&
+          event.itemType === PlacesUtils.bookmarks.TYPE_SEPARATOR
+      );
+      if (parentGuid === toolbar.guid) {
+        rootCreated.push({ guid: separator.guid });
+      }
+      Assert.equal(
+        (await PlacesUtils.bookmarks.fetch(separator.guid)).parentGuid,
+        parentGuid,
+        "A separator is inserted inside the selected folder or shortcut target"
+      );
+      element = await getBookmarkFolder(component.bookmarkList, target);
+      trigger = element.querySelector("summary") || element;
+      const pasted = PlacesTestUtils.waitForNotification(
+        "bookmark-added",
+        events =>
+          events.some(
+            event =>
+              event.parentGuid === parentGuid && event.url === source.url.href
+          )
+      );
+      await activateContextMenuItem(
+        trigger,
+        "firefoxview-bookmarks-context-paste"
+      );
+      const copy = (await pasted).find(
+        event =>
+          event.parentGuid === parentGuid && event.url === source.url.href
+      );
+      if (parentGuid === toolbar.guid) {
+        rootCreated.push({ guid: copy.guid });
+      }
+      Assert.notEqual(
+        copy.guid,
+        source.guid,
+        "Paste creates a distinct bookmark"
+      );
+      Assert.equal(
+        (await PlacesUtils.bookmarks.fetch(copy.guid)).parentGuid,
+        parentGuid,
+        "Paste uses the same concrete folder destination"
+      );
+      Assert.equal(
+        (await PlacesUtils.bookmarks.fetch(shortcut.guid)).url.href,
+        shortcut.url.href,
+        "Insertion preserves the saved query bookmark"
+      );
+    }
+  } finally {
+    BookmarksTestUtils.close(window);
+    Services.clipboard.emptyClipboard(Ci.nsIClipboard.kGlobalClipboard);
+    await PlacesUtils.bookmarks.remove([
+      { guid: shortcut.guid },
+      { guid: source.guid },
+      { guid: folder.guid },
+      ...rootCreated,
+    ]);
+  }
+});
+
+add_task(async function test_range_selection_and_selected_folder_descendants() {
+  const parent = await addFolder("Mixed selection");
+  const first = await addBookmark({
+    parentGuid: parent.guid,
+    title: "Range start",
+  });
+  const empty = await addFolder("Empty range folder", parent.guid);
+  const separator = await PlacesUtils.bookmarks.insert({
+    parentGuid: parent.guid,
+    type: PlacesUtils.bookmarks.TYPE_SEPARATOR,
+  });
+  const folder = await addFolder("Range folder", parent.guid);
+  const child = await addBookmark({
+    parentGuid: folder.guid,
+    title: "Selected child",
+  });
+  const last = await addBookmark({
+    parentGuid: parent.guid,
+    title: "Range end",
+  });
+  try {
+    const { component, contentWindow } = await showBookmarks(window);
+    await chooseBookmarkViewOrder(component, contentWindow, "none");
+    const list = await getBookmarkList(component.bookmarkList, parent.guid);
+    const firstRow = await getBookmarkRow(component.bookmarkList, first);
+    const lastRow = await getBookmarkRow(component.bookmarkList, last);
+    const selectedGuids = () =>
+      component.treeView.getSelectedTabItems().map(item => item.guid);
+    const waitForSelection = async expected => {
+      await TestUtils.waitForCondition(
+        () => JSON.stringify(selectedGuids()) === JSON.stringify(expected),
+        "Selection follows the complete visible item range"
+      );
+      await list.requestVirtualListUpdate();
+    };
+    EventUtils.synthesizeMouseAtCenter(
+      firstRow.mainEl,
+      { accelKey: true },
+      contentWindow
+    );
+    EventUtils.synthesizeMouseAtCenter(
+      lastRow.mainEl,
+      { shiftKey: true },
+      contentWindow
+    );
+    await waitForSelection([
+      first.guid,
+      empty.guid,
+      separator.guid,
+      folder.guid,
+      last.guid,
+    ]);
+    const separatorElement = list.shadowRoot.querySelector(
+      `[data-guid="${separator.guid}"]`
+    );
+    Assert.equal(
+      separatorElement.getAttribute("role"),
+      "treeitem",
+      "Separators participate in tree selection"
+    );
+    Assert.equal(
+      separatorElement.getAttribute("aria-selected"),
+      "true",
+      "Separator selection is exposed to accessibility APIs"
+    );
+    await separatorElement.ownerDocument.l10n.translateFragment(
+      separatorElement
+    );
+    Assert.ok(
+      separatorElement.getAttribute("aria-label"),
+      "The separator has an accessible name"
+    );
+    const folderElement = await getBookmarkFolder(
+      component.bookmarkList,
+      folder
+    );
+    const summary = folderElement.querySelector("summary");
+    Assert.ok(!folderElement.open, "Range selection leaves folders collapsed");
+    component.treeView.resetSelection();
+    EventUtils.synthesizeMouseAtCenter(
+      firstRow.mainEl,
+      { accelKey: true },
+      contentWindow
+    );
+    EventUtils.synthesizeMouseAtCenter(
+      summary,
+      { shiftKey: true },
+      contentWindow
+    );
+    await waitForSelection([
+      first.guid,
+      empty.guid,
+      separator.guid,
+      folder.guid,
+    ]);
+    Assert.ok(
+      !folderElement.open,
+      "Shift-click selects a folder without expanding it"
+    );
+    component.treeView.resetSelection();
+    summary.focus();
+    EventUtils.synthesizeKey(" ", { accelKey: true }, contentWindow);
+    EventUtils.synthesizeKey(
+      "KEY_ArrowDown",
+      { shiftKey: true },
+      contentWindow
+    );
+    await waitForSelection([folder.guid, last.guid]);
+    EventUtils.synthesizeKey("KEY_ArrowUp", { shiftKey: true }, contentWindow);
+    await waitForSelection([folder.guid]);
+    EventUtils.synthesizeKey("KEY_ArrowUp", { shiftKey: true }, contentWindow);
+    await waitForSelection([separator.guid, folder.guid]);
+    Assert.ok(
+      !folderElement.open,
+      "Keyboard range selection also leaves expansion unchanged"
+    );
+
+    component.treeView.resetSelection();
+    const childRow = await getBookmarkRow(component.bookmarkList, child);
+    await TestUtils.waitForCondition(() =>
+      component.getNodesInOrder().some(node => node.item?.guid === child.guid)
+    );
+    EventUtils.synthesizeMouseAtCenter(
+      firstRow.mainEl,
+      { accelKey: true },
+      contentWindow
+    );
+    EventUtils.synthesizeMouseAtCenter(
+      lastRow.mainEl,
+      { shiftKey: true },
+      contentWindow
+    );
+    await waitForSelection([
+      first.guid,
+      empty.guid,
+      separator.guid,
+      folder.guid,
+      child.guid,
+      last.guid,
+    ]);
+    component.treeView.resetSelection();
+    EventUtils.synthesizeMouseAtCenter(
+      summary,
+      { accelKey: true },
+      contentWindow
+    );
+    EventUtils.synthesizeMouseAtCenter(
+      childRow.mainEl,
+      { accelKey: true },
+      contentWindow
+    );
+    await TestUtils.waitForCondition(() => selectedGuids().length === 2);
+    Assert.deepEqual(
+      component
+        .getTransferItems(component.treeView.getSelectedTabItems())
+        .map(item => item.bookmarkGuid),
+      [folder.guid],
+      "Selecting a folder and its descendant transfers only the owning folder"
+    );
+    await activateContextMenuItem(
+      summary,
+      "firefoxview-bookmarks-context-copy"
+    );
+    const clipboard = PlacesUIUtils.readBookmarkClipboard();
+    Assert.equal(
+      clipboard.validNodes.length,
+      1,
+      "Clipboard contains one folder payload"
+    );
+    Assert.equal(
+      clipboard.validNodes[0].itemGuid,
+      folder.guid,
+      "Clipboard preserves the selected folder identity"
+    );
+    const removed = PlacesTestUtils.waitForNotification(
+      "bookmark-removed",
+      events => events.some(event => event.guid === folder.guid)
+    );
+    await activateContextMenuItem(
+      summary,
+      "firefoxview-bookmarks-context-delete-bookmark"
+    );
+    await removed;
+    Assert.equal(
+      await PlacesUtils.bookmarks.fetch(folder.guid),
+      null,
+      "The selected folder is deleted"
+    );
+    Assert.equal(
+      await PlacesUtils.bookmarks.fetch(child.guid),
+      null,
+      "Its selected descendant is removed once with its parent"
+    );
+    Assert.ok(
+      await PlacesUtils.bookmarks.fetch(empty.guid),
+      "Unselected neighboring folders are preserved"
+    );
+  } finally {
+    BookmarksTestUtils.close(window);
+    Services.clipboard.emptyClipboard(Ci.nsIClipboard.kGlobalClipboard);
+    await PlacesUtils.bookmarks.remove(parent.guid);
+  }
+});
+
+add_task(async function test_standard_edit_commands_use_the_focused_list() {
+  const parent = await addFolder("Edit command source");
+  const destination = await addFolder("Edit command destination");
+  const first = await addBookmark({
+    parentGuid: parent.guid,
+    title: "First command item",
+  });
+  const second = await addBookmark({
+    parentGuid: parent.guid,
+    title: "Second command item",
+  });
+  const alias = await addBookmark({
+    title: "Command folder shortcut",
+    url: `place:parent=${parent.guid}`,
+  });
+  try {
+    const { component, contentWindow } = await showBookmarks(window);
+    await chooseBookmarkViewOrder(component, contentWindow, "none");
+    const aliasElement = await getBookmarkFolder(component.bookmarkList, alias);
+    await BookmarksTestUtils.openFolder(aliasElement);
+    const aliasList = aliasElement.querySelector("bookmark-list");
+    const aliasRow = await BookmarksTestUtils.findBookmarkItemByGuid(
+      aliasList,
+      "rowEls",
+      first.guid
+    );
+    const firstRow = await getBookmarkRow(component.bookmarkList, first);
+    firstRow.mainEl.focus();
+    const controller =
+      document.commandDispatcher.getControllerForCommand("cmd_copy");
+    Assert.ok(
+      controller?.isCommandEnabled("cmd_copy"),
+      "The standard Copy command belongs to the focused tree"
+    );
+    window.goDoCommand("cmd_selectAll");
+    await TestUtils.waitForCondition(
+      () => component.treeView.getSelectedTabItems().length === 2
+    );
+    Assert.deepEqual(
+      component.treeView.getSelectedTabItems().map(item => item.guid),
+      [first.guid, second.guid],
+      "Select All stays within the focused folder list"
+    );
+    aliasRow.mainEl.focus();
+    window.goDoCommand("cmd_copy");
+    let clipboard = PlacesUIUtils.readBookmarkClipboard();
+    Assert.deepEqual(
+      clipboard.validNodes.map(item => item.itemGuid),
+      [first.guid],
+      "Copy ignores another list's selection even when it includes the same bookmark GUID"
+    );
+    await activateContextMenuItem(
+      aliasRow.mainEl,
+      "firefoxview-bookmarks-context-copy"
+    );
+    clipboard = PlacesUIUtils.readBookmarkClipboard();
+    Assert.deepEqual(
+      clipboard.validNodes.map(item => item.itemGuid),
+      [first.guid],
+      "The context menu applies the same list ownership boundary"
+    );
+    firstRow.mainEl.focus();
+    window.goDoCommand("cmd_cut");
+    Assert.equal(
+      component.cutGuids.size,
+      2,
+      "Cut uses the focused list's selection"
+    );
+    Assert.ok(
+      PlacesUIUtils.readBookmarkClipboard().isCut,
+      "Cut retains the native clipboard action identity"
+    );
+    const toolbarList = await getBookmarkList(
+      component.bookmarkList,
+      destination.parentGuid
+    );
+    await toolbarList.renderItemForGuid(destination.guid);
+    const target = await TestUtils.waitForCondition(() =>
+      toolbarList.shadowRoot.querySelector(`[data-guid="${destination.guid}"]`)
+    );
+    target.focus();
+    Assert.ok(
+      controller.isCommandEnabled("cmd_paste"),
+      "An empty real folder accepts standard Paste"
+    );
+    window.goDoCommand("cmd_paste");
+    await TestUtils.waitForCondition(
+      async () =>
+        (await PlacesUtils.bookmarks.fetch(first.guid)).parentGuid ===
+          destination.guid &&
+        (await PlacesUtils.bookmarks.fetch(second.guid)).parentGuid ===
+          destination.guid
+    );
+    await TestUtils.waitForCondition(() => !component.cutGuids.size);
+    const moved = await PlacesUtils.bookmarks.fetch(first.guid);
+    const movedRow = await getBookmarkRow(component.bookmarkList, moved);
+    movedRow.mainEl.focus();
+    const removed = PlacesTestUtils.waitForNotification(
+      "bookmark-removed",
+      events => events.some(event => event.guid === first.guid)
+    );
+    window.goDoCommand("cmd_delete");
+    await removed;
+    Assert.equal(
+      await PlacesUtils.bookmarks.fetch(first.guid),
+      null,
+      "The standard Delete command removes its current target"
+    );
+    Assert.ok(
+      await PlacesUtils.bookmarks.fetch(second.guid),
+      "Delete preserves the unselected neighbor"
+    );
+    component.searchInput.focus();
+    for (const command of [
+      "cmd_cut",
+      "cmd_copy",
+      "cmd_paste",
+      "cmd_delete",
+      "cmd_selectAll",
+    ]) {
+      Assert.ok(
+        !controller.supportsCommand(command),
+        "Search text keeps ownership of its editing commands"
+      );
+    }
+    const frame = contentWindow;
+    component.remove();
+    Assert.notEqual(
+      frame.controllers.getControllerForCommand("cmd_copy"),
+      controller,
+      "Disconnect removes the standard edit command controller"
+    );
+  } finally {
+    BookmarksTestUtils.close(window);
+    Services.clipboard.emptyClipboard(Ci.nsIClipboard.kGlobalClipboard);
+    await PlacesUtils.bookmarks.remove([
+      { guid: alias.guid },
+      { guid: parent.guid },
+      { guid: destination.guid },
+    ]);
+  }
+});

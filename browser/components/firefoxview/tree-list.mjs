@@ -70,15 +70,17 @@ export class TreeList extends FxviewTabListBase {
   }
 
   #dispatchFocusRowEvent = event => {
-    const [row] = event.composedPath();
-    if (row.localName !== "view-tree-row") {
+    const item = event
+      .composedPath()
+      .find(node => node.guid || node.dataset?.guid);
+    if (!item || item.getRootNode().host !== this) {
       return;
     }
     this.dispatchEvent(
       new CustomEvent("focus-row", {
         bubbles: true,
         composed: true,
-        detail: { guid: row.guid },
+        detail: { guid: item.guid || item.dataset.guid },
       })
     );
   };
