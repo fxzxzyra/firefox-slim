@@ -3,6 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 EXPORTS.nestegg += [
-    'nestegg/nestegg.h',
+    '/third_party/nestegg/include/nestegg/nestegg.h',
 ]
 

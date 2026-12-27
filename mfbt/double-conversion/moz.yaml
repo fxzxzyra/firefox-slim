@@ -20,6 +20,7 @@ vendoring:
   url: https://github.com/google/double-conversion
   source-hosting: github
   tracking: commit
+  vendor-directory: third_party/double-conversion
 
   exclude:
     - "*"

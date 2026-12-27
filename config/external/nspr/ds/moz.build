@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 SharedLibrary("plds4")
-SOURCES += ["/nsprpub/lib/ds/plvrsion.c"]
+SOURCES += ["/third_party/nspr/lib/ds/plvrsion.c"]
 USE_LIBS += ["nspr4"]
 
 # We allow warnings for third-party code that can be updated from upstream.
@@ -14,16 +14,16 @@ DEFINES["_NSPR_BUILD_"] = True
 
 LOCAL_INCLUDES += [
     "/config/external/nspr",
-    "/nsprpub/pr/include",
+    "/third_party/nspr/pr/include",
 ]
 
 EXPORTS.nspr += [
-    "/nsprpub/lib/ds/plarena.h",
-    "/nsprpub/lib/ds/plarenas.h",
-    "/nsprpub/lib/ds/plhash.h",
+    "/third_party/nspr/lib/ds/plarena.h",
+    "/third_party/nspr/lib/ds/plarenas.h",
+    "/third_party/nspr/lib/ds/plhash.h",
 ]
 
 SOURCES += [
-    "/nsprpub/lib/ds/plarena.c",
-    "/nsprpub/lib/ds/plhash.c",
+    "/third_party/nspr/lib/ds/plarena.c",
+    "/third_party/nspr/lib/ds/plhash.c",
 ]

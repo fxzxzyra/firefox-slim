@@ -3,14 +3,14 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 SOURCES += [
-    'sharpyuv.c',
-    'sharpyuv_csp.c',
-    'sharpyuv_dsp.c',
-    'sharpyuv_gamma.c',
+    '/third_party/libwebp/sharpyuv/sharpyuv.c',
+    '/third_party/libwebp/sharpyuv/sharpyuv_csp.c',
+    '/third_party/libwebp/sharpyuv/sharpyuv_dsp.c',
+    '/third_party/libwebp/sharpyuv/sharpyuv_gamma.c',
 ]
 
 LOCAL_INCLUDES += [
-    '/media/libwebp',
+    '/third_party/libwebp',
 ]
 
 include('/media/libwebp/libwebp-config.mozbuild')
@@ -21,7 +21,7 @@ include('/media/libwebp/libwebp-config.mozbuild')
 
 if CONFIG['TARGET_CPU'] == 'arm' and CONFIG['BUILD_ARM_NEON']:
     SOURCES += [
-        'sharpyuv_neon.c',
+        '/third_party/libwebp/sharpyuv/sharpyuv_neon.c',
     ]
     DEFINES['WEBP_HAVE_NEON'] = 1;
     for f in SOURCES:
@@ -29,12 +29,12 @@ if CONFIG['TARGET_CPU'] == 'arm' and CONFIG['BUILD_ARM_NEON']:
         SOURCES[f].flags += CONFIG['NEON_FLAGS']
 elif CONFIG['TARGET_CPU'] == 'aarch64':
     SOURCES += [
-        'sharpyuv_neon.c',
+        '/third_party/libwebp/sharpyuv/sharpyuv_neon.c',
     ]
     DEFINES['WEBP_HAVE_NEON'] = 1;
 elif CONFIG['INTEL_ARCHITECTURE']:
     SOURCES += [
-        'sharpyuv_sse2.c',
+        '/third_party/libwebp/sharpyuv/sharpyuv_sse2.c',
     ]
     DEFINES['WEBP_HAVE_SSE2'] = 1;
     for f in SOURCES:
@@ -53,9 +53,9 @@ FINAL_LIBRARY = 'xul'
 AllowCompilerWarnings()
 
 SOURCE_HEADERS += [
-	"sharpyuv.h",
-	"sharpyuv_cpu.h",
-	"sharpyuv_csp.h",
-	"sharpyuv_dsp.h",
-	"sharpyuv_gamma.h",
+	"/third_party/libwebp/sharpyuv/sharpyuv.h",
+	"/third_party/libwebp/sharpyuv/sharpyuv_cpu.h",
+	"/third_party/libwebp/sharpyuv/sharpyuv_csp.h",
+	"/third_party/libwebp/sharpyuv/sharpyuv_dsp.h",
+	"/third_party/libwebp/sharpyuv/sharpyuv_gamma.h",
 ]

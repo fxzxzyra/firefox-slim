@@ -2,13 +2,14 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-DIRS += ['cairo/src']
+DIRS += ['src']
 
 
 LICENSES += ["cairo"]
 LICENSES["cairo"].title = "Cairo Component Licenses"
 LICENSES["cairo"].text = "LICENSE-NOTICE.txt"
 LICENSES["cairo"].spdx = "HPND-sell-variant"
+LICENSES["cairo"].subcomponent = True
 LICENSES["cairo"].notice = """
 <p>This license, with different copyright holders, applies to certain files of cairo.
             The copyright holders and the applicable ranges of dates are as follows:</p>
@@ -26,23 +27,23 @@ LICENSES["cairo"].notice = """
 
 LICENSED_UNDER += ["cairo"]
 LICENSED_UNDER["cairo"].paths = [
-    "cairo/src/cairo-freelist-private.h",
-    "cairo/src/cairo-freelist-type-private.h",
-    "cairo/src/cairo-freelist.c",
-    "cairo/src/cairo-pattern.c",
-    "cairo/src/cairo-time-private.h",
-    "cairo/src/cairo-time.c",
-    "cairo/src/cairo-xcb-resources.c",
-    "cairo/src/cairo-xlib-screen.c",
-    "cairo/src/cairo-xlib-xrender-private.h",
+    "../../third_party/cairo/src/cairo-freelist-private.h",
+    "../../third_party/cairo/src/cairo-freelist-type-private.h",
+    "../../third_party/cairo/src/cairo-freelist.c",
+    "../../third_party/cairo/src/cairo-pattern.c",
+    "../../third_party/cairo/src/cairo-time-private.h",
+    "../../third_party/cairo/src/cairo-time.c",
+    "../../third_party/cairo/src/cairo-xcb-resources.c",
+    "../../third_party/cairo/src/cairo-xlib-screen.c",
+    "../../third_party/cairo/src/cairo-xlib-xrender-private.h",
 ]
 
 LICENSED_UNDER += ["mit"]
 LICENSED_UNDER["mit"].paths = [
-    "cairo/src/cairo-clip-tor-scan-converter.c",
-    "cairo/src/cairo-mono-scan-converter.c",
-    "cairo/src/cairo-spans-private.h",
-    "cairo/src/cairo-spans.c",
-    "cairo/src/cairo-tor-scan-converter.c",
-    "cairo/src/cairo-tor22-scan-converter.c",
+    "../../third_party/cairo/src/cairo-clip-tor-scan-converter.c",
+    "../../third_party/cairo/src/cairo-mono-scan-converter.c",
+    "../../third_party/cairo/src/cairo-spans-private.h",
+    "../../third_party/cairo/src/cairo-spans.c",
+    "../../third_party/cairo/src/cairo-tor-scan-converter.c",
+    "../../third_party/cairo/src/cairo-tor22-scan-converter.c",
 ]

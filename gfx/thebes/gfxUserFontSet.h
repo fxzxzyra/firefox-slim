@@ -724,7 +724,7 @@ class gfxUserFontEntry : public gfxFontEntry {
  protected:
   struct OTSMessage {
     nsCString mMessage;
-    int mLevel;  // see OTSContext in gfx/ots/include/opentype-sanitizer.h
+    int mLevel;  // See ots::OTSContext::Message.
   };
 
   const uint8_t* SanitizeOpenTypeData(const uint8_t* aData, uint32_t aLength,

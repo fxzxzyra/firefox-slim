@@ -119,7 +119,7 @@ def nss_uplift(command_context, tag):
     )
 
     if tag.startswith("NSS_"):
-        with open("security/nss/TAG-INFO", "w") as f:
+        with open("third_party/nss/TAG-INFO", "w") as f:
             f.write(tag)
 
     result = subprocess.run(

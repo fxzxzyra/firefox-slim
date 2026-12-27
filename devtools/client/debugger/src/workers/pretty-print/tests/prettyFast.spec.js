@@ -8,7 +8,7 @@
  * http://opensource.org/licenses/BSD-2-Clause
  */
 import { prettyFast } from "../pretty-fast";
-import { SourceMapConsumer } from "devtools/client/shared/vendor/source-map/source-map";
+import { SourceMapConsumer } from "devtools/client/shared/source-map/source-map";
 
 const cases = [
   {

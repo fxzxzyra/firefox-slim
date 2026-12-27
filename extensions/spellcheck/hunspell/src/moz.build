@@ -12,6 +12,7 @@ FINAL_LIBRARY = 'xul'
 
 LOCAL_INCLUDES += [
     '../glue',
+    '/third_party/hunspell/src',
 ]
 
 # We allow warnings for third-party code that can be updated from upstream.
@@ -28,7 +29,7 @@ if CONFIG['CC_TYPE'] in ('clang', 'clang-cl'):
     ]
 
 SOURCE_HEADERS += [
-	"hunspell.h",
-	"hunversion.h",
-	"hunvisapi.h",
+	"/third_party/hunspell/src/hunspell.h",
+	"/third_party/hunspell/src/hunversion.h",
+	"/third_party/hunspell/src/hunvisapi.h",
 ]

@@ -22,7 +22,7 @@ if CONFIG["OS_TARGET"] in ("Android", "Linux") and CONFIG["TARGET_CPU"] in (
 LOCAL_INCLUDES += [
     "/netwerk/base",
     "/netwerk/protocol/http",
-    "/toolkit/components/jsoncpp/include",
+    "/third_party/jsoncpp/include",
     "/tools/profiler/core",
     "/tools/profiler/gecko",
     "/tools/profiler/lul",

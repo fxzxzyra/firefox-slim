@@ -6,20 +6,17 @@ with Files("**"):
     BUG_COMPONENT = ("Core", "Audio/Video: Recording")
 
 EXPORTS.libmkv += [
-    'EbmlBufferWriter.h',
-    'EbmlIDs.h',
-    'EbmlWriter.h',
-    'WebMElement.h',
-]
-
-UNIFIED_SOURCES += [
+    '/third_party/libmkv/EbmlBufferWriter.h',
+    '/third_party/libmkv/EbmlIDs.h',
+    '/third_party/libmkv/EbmlWriter.h',
+    '/third_party/libmkv/WebMElement.h',
 ]
 
 # These files can't be unified because of function redefinitions.
 SOURCES += [
-    'EbmlBufferWriter.c',
-    'EbmlWriter.c',
-    'WebMElement.c',
+    '/third_party/libmkv/EbmlBufferWriter.c',
+    '/third_party/libmkv/EbmlWriter.c',
+    '/third_party/libmkv/WebMElement.c',
 ]
 
 FINAL_LIBRARY = 'xul'
@@ -29,3 +26,10 @@ AllowCompilerWarnings()
 
 # Add libFuzzer configuration directives
 include('/tools/fuzzing/libfuzzer-config.mozbuild')
+
+LICENSES += ["libmkv"]
+LICENSES["libmkv"].title = "libmkv License"
+LICENSES["libmkv"].text = "../../third_party/libmkv/LICENSE"
+
+LICENSED_UNDER += ["libmkv"]
+LICENSED_UNDER["libmkv"].paths = ["../../third_party/libmkv"]

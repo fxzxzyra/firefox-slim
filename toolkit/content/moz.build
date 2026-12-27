@@ -271,3 +271,12 @@ with Files("preferencesBindings.js"):
 
 with Files("preferences/*"):
     BUG_COMPONENT = ("Toolkit", "Preferences")
+
+LICENSES += ["lit"]
+LICENSES["lit"].title = "Lit License"
+LICENSES["lit"].text = "/third_party/lit/LICENSE"
+LICENSES["lit"].spdx = "BSD-3-Clause"
+LICENSES["lit"].notice = """
+<p>This license applies to files in <code>third_party/lit</code> and the type adapter <code>toolkit/content/lit/lit.all.d.ts</code>.</p>
+"""
+LICENSES["lit"].paths = ["third_party/lit", "toolkit/content/lit/lit.all.d.ts"]

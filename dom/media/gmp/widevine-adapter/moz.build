@@ -9,9 +9,9 @@ SOURCES += [
 ]
 
 EXPORTS += [
-    "content_decryption_module.h",
-    "content_decryption_module_export.h",
-    "content_decryption_module_ext.h",
+    "/third_party/chromium-cdm/content_decryption_module.h",
+    "/third_party/chromium-cdm/content_decryption_module_export.h",
+    "/third_party/chromium-cdm/content_decryption_module_ext.h",
     "WidevineFileIO.h",
     "WidevineUtils.h",
     "WidevineVideoFrame.h",
@@ -24,3 +24,8 @@ LOCAL_INCLUDES += [
 ]
 
 include("/ipc/chromium/chromium-config.mozbuild")
+
+LICENSED_UNDER += ["chromium"]
+LICENSED_UNDER["chromium"].paths = [
+    "../../../../third_party/chromium-cdm",
+]

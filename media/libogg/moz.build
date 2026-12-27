@@ -8,10 +8,10 @@ with Files('*'):
     BUG_COMPONENT = ('Core', 'Audio/Video')
 
 EXPORTS.ogg += [
+    '/third_party/ogg/include/ogg/config_types.h',
+    '/third_party/ogg/include/ogg/ogg.h',
+    '/third_party/ogg/include/ogg/os_types.h',
     'geckoextra/include/OggStructsForRLBox.h',
-    'include/ogg/config_types.h',
-    'include/ogg/ogg.h',
-    'include/ogg/os_types.h',
 ]
 
 if not CONFIG["MOZ_SYSTEM_OGG"]:
@@ -31,3 +31,4 @@ LICENSES += ["libogg"]
 LICENSES["libogg"].title = "libogg License"
 
 LICENSED_UNDER += ["libogg"]
+LICENSED_UNDER["libogg"].paths = ["../../third_party/ogg"]

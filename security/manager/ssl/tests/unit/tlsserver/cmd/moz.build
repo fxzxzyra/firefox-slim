@@ -27,8 +27,11 @@ if not CONFIG["MOZ_SYSTEM_NSS"]:
     DEFINES["NSS_USE_STATIC_LIBS"] = True
 
     LOCAL_INCLUDES += [
-        "../../../../../../nss/lib/ssl",
-        "../lib",
+        "/third_party/nss/lib/ssl"
+    ]
+
+    LOCAL_INCLUDES += [
+        "../lib"
     ]
     USE_LIBS += [
         "tlsserver",

@@ -44,7 +44,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "ice_ctx.h"
 #include "ice_peer_ctx.h"
 #include "mtransport_test_utils.h"
-#include "nICEr/src/net/transport_addr.h"
+#include "transport_addr.h"
 #include "nricectx.h"
 #include "nricemediastream.h"
 #include "runnable_utils.h"

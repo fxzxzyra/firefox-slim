@@ -7,7 +7,7 @@
 // Readerable.sys.mjs.
 
 /* exported Readerable */
-/* import-globals-from readability/Readability-readerable.js */
+/* import-globals-from /third_party/readability/Readability-readerable.js */
 
 const { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"

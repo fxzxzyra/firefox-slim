@@ -174,28 +174,32 @@ TEST_HARNESS_FILES.testing.mochitest.embed += [
     "embed/Xm5i5kbIXzc^headers^",
 ]
 
+TEST_HARNESS_FILES.testing.mochitest.pywebsocket3 += [
+    "/third_party/pywebsocket3/LICENSE",
+]
+
 TEST_HARNESS_FILES.testing.mochitest.pywebsocket3.mod_pywebsocket += [
-    "pywebsocket3/mod_pywebsocket/__init__.py",
-    "pywebsocket3/mod_pywebsocket/_stream_exceptions.py",
-    "pywebsocket3/mod_pywebsocket/common.py",
-    "pywebsocket3/mod_pywebsocket/dispatch.py",
-    "pywebsocket3/mod_pywebsocket/extensions.py",
-    "pywebsocket3/mod_pywebsocket/fast_masking.i",
-    "pywebsocket3/mod_pywebsocket/http_header_util.py",
-    "pywebsocket3/mod_pywebsocket/memorizingfile.py",
-    "pywebsocket3/mod_pywebsocket/msgutil.py",
-    "pywebsocket3/mod_pywebsocket/request_handler.py",
-    "pywebsocket3/mod_pywebsocket/server_util.py",
-    "pywebsocket3/mod_pywebsocket/standalone.py",
-    "pywebsocket3/mod_pywebsocket/stream.py",
-    "pywebsocket3/mod_pywebsocket/util.py",
-    "pywebsocket3/mod_pywebsocket/websocket_server.py",
+    "/third_party/pywebsocket3/mod_pywebsocket/__init__.py",
+    "/third_party/pywebsocket3/mod_pywebsocket/_stream_exceptions.py",
+    "/third_party/pywebsocket3/mod_pywebsocket/common.py",
+    "/third_party/pywebsocket3/mod_pywebsocket/dispatch.py",
+    "/third_party/pywebsocket3/mod_pywebsocket/extensions.py",
+    "/third_party/pywebsocket3/mod_pywebsocket/fast_masking.i",
+    "/third_party/pywebsocket3/mod_pywebsocket/http_header_util.py",
+    "/third_party/pywebsocket3/mod_pywebsocket/memorizingfile.py",
+    "/third_party/pywebsocket3/mod_pywebsocket/msgutil.py",
+    "/third_party/pywebsocket3/mod_pywebsocket/request_handler.py",
+    "/third_party/pywebsocket3/mod_pywebsocket/server_util.py",
+    "/third_party/pywebsocket3/mod_pywebsocket/standalone.py",
+    "/third_party/pywebsocket3/mod_pywebsocket/stream.py",
+    "/third_party/pywebsocket3/mod_pywebsocket/util.py",
+    "/third_party/pywebsocket3/mod_pywebsocket/websocket_server.py",
 ]
 
 TEST_HARNESS_FILES.testing.mochitest.pywebsocket3.mod_pywebsocket.handshake += [
-    "pywebsocket3/mod_pywebsocket/handshake/__init__.py",
-    "pywebsocket3/mod_pywebsocket/handshake/base.py",
-    "pywebsocket3/mod_pywebsocket/handshake/hybi.py",
+    "/third_party/pywebsocket3/mod_pywebsocket/handshake/__init__.py",
+    "/third_party/pywebsocket3/mod_pywebsocket/handshake/base.py",
+    "/third_party/pywebsocket3/mod_pywebsocket/handshake/hybi.py",
 ]
 
 TEST_HARNESS_FILES.testing.mochitest.dynamic += [

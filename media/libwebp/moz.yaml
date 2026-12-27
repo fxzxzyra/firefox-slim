@@ -35,6 +35,7 @@ vendoring:
   url: https://github.com/webmproject/libwebp
   source-hosting: github
   tracking: tag
+  vendor-directory: third_party/libwebp
 
   exclude:
     - "**"
@@ -57,11 +58,6 @@ vendoring:
     - src/enc/*.c
     - src/utils/*.h
     - src/utils/*.c
-
-  keep:
-    - libwebp-config.mozbuild
-    - MOZCHANGES
-    - src/moz
 
   update-actions:
     - action: delete-path

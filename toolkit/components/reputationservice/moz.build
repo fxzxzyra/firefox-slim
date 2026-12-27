@@ -24,9 +24,12 @@ UNIFIED_SOURCES += [
 FINAL_LIBRARY = "xul"
 
 LOCAL_INCLUDES += [
-    "../protobuf",
+    "/third_party/protobuf/src"
+]
+
+LOCAL_INCLUDES += [
     "/ipc/chromium/src",
-    "chromium",
+    "chromium"
 ]
 
 DEFINES["GOOGLE_PROTOBUF_NO_RTTI"] = True

@@ -186,7 +186,8 @@ CXXFLAGS += CONFIG["CAIRO_FT_CFLAGS"]
 
 LOCAL_INCLUDES += CONFIG["SKIA_INCLUDES"]
 LOCAL_INCLUDES += [
-    "/gfx/cairo/cairo/src",
+    "/gfx/cairo/src",
+    "/third_party/cairo/src",
     "/third_party/xsimd/include",
 ]
 

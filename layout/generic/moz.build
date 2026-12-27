@@ -278,7 +278,8 @@ LOCAL_INCLUDES += [
     "/dom/base",
     "/dom/html",
     "/dom/xul",
-    "/gfx/cairo/cairo/src",
+    "/gfx/cairo/src",
+    "/third_party/cairo/src",
 ]
 
 JAR_MANIFESTS += ["jar.mn"]

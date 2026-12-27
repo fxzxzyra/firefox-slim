@@ -12,6 +12,11 @@ system level and libc-like functions. The API is used in the Mozilla
 clients, many of Red Hat's and Oracle's server applications, and other
 software offerings.
 
+In this Firefox tree, the supplied NSPR sources are in `third_party/nspr`,
+and build/import integration is in `config/external/nspr`. Older standalone
+NSPR documentation below uses the historical `mozilla/nsprpub` layout; those
+paths are relative to the standalone checkout.
+
 ## Documentation
 
 {doc}`about_nspr`

@@ -73,7 +73,7 @@ exports.fixed = {
   ],
   // Map types from node_modules into lit.all.mjs
   "chrome://global/content/vendor/lit.all.mjs": [
-    "toolkit/content/widgets/vendor/lit.all.d.ts",
+    "toolkit/content/lit/lit.all.d.ts",
   ],
   "@lit/reactive-element": [
     "node_modules/@lit/reactive-element/reactive-element",

@@ -4,8 +4,9 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import re
+import sys
 
-with open("sandbox/linux/services/namespace_sandbox.cc") as fd:
+with open(sys.argv[1]) as fd:
     content = fd.read()
 
 match = re.search(

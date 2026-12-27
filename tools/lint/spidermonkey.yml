@@ -11,11 +11,9 @@ spidermonkey-style:
         - mfbt
         - mozglue
     exclude:
-        - js/src/ctypes/libffi
         - js/src/editline
         - js/src/vtune
         - js/src/xsum
-        - js/src/zydis
     extensions:
         - c
         - cpp

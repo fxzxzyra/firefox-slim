@@ -20,13 +20,10 @@ vendoring:
   url: https://gitlab.xiph.org/xiph/ogg/
   source-hosting: gitlab
   tracking: tag
+  vendor-directory: third_party/ogg
 
   exclude:
     - "**"
-
-  keep:
-    - geckoextra
-    - sources.mozbuild
 
   include:
     - "include/ogg/config_types.h.in"

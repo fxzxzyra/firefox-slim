@@ -75,7 +75,7 @@ gyp_vars["ssl_enable_zlib"] = 0
 gyp_vars["use_system_sqlite"] = 1
 gyp_vars["sqlite_libs"] = "sqlite"
 gyp_vars["enable_draft_hpke"] = 1
-# This makes a block in security/nss/coreconf/config.gypi happy, but it
+# This makes a block in third_party/nss/coreconf/config.gypi happy, but it
 # doesn't actually matter because it's for xcode settings, which the
 # build system ignores.
 gyp_vars["iphone_deployment_target"] = "doesntmatter"
@@ -118,7 +118,7 @@ if CONFIG["GCC_USE_GNU_LD"]:
     gyp_vars["cc_use_gnu_ld"] = 1
 
 GYP_DIRS += ["nss"]
-GYP_DIRS["nss"].input = "nss/nss.gyp"
+GYP_DIRS["nss"].input = "../third_party/nss/nss.gyp"
 GYP_DIRS["nss"].variables = gyp_vars
 GYP_DIRS["nss"].install_static_libs = ["mozpkix"]
 
@@ -151,25 +151,22 @@ GYP_DIRS["nss"].action_overrides = {
 if CONFIG["NSS_EXTRA_SYMBOLS_FILE"]:
     DEFINES["NSS_EXTRA_SYMBOLS_FILE"] = CONFIG["NSS_EXTRA_SYMBOLS_FILE"]
 
-SPHINX_TREES["nss"] = "nss/doc/src"
-
-with Files("nss/doc/src/**"):
-    SCHEDULES.exclusive = ["nss"]
+SPHINX_TREES["nss"] = "../third_party/nss/doc/src"
 
 LICENSED_UNDER += ["cryptogams"]
 LICENSED_UNDER["cryptogams"].paths = [
-    "nss/lib/freebl/scripts",
-    "nss/lib/freebl/sha512-p8.s",
+    "../third_party/nss/lib/freebl/scripts",
+    "../third_party/nss/lib/freebl/sha512-p8.s",
 ]
 
 LICENSED_UNDER += ["mit"]
 LICENSED_UNDER["mit"].paths = [
-    "nss/lib/freebl/ecl/curve25519_32.c",
-    "nss/lib/freebl/ecl/ecp_secp384r1.c",
-    "nss/lib/freebl/ecl/ecp_secp521r1.c",
+    "../third_party/nss/lib/freebl/ecl/curve25519_32.c",
+    "../third_party/nss/lib/freebl/ecl/ecp_secp384r1.c",
+    "../third_party/nss/lib/freebl/ecl/ecp_secp521r1.c",
 ]
 
 LICENSED_UNDER += ["ucal"]
 LICENSED_UNDER["ucal"].paths = [
-    "nss/lib/dbm",
+    "../third_party/nss/lib/dbm",
 ]

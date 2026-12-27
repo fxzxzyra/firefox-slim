@@ -1,0 +1,30 @@
+schema: 1
+
+bugzilla:
+  product: Core
+  component: IPC
+
+origin:
+  name: libevent
+  description: Event notification library
+  url: https://libevent.org/
+  release: release-2.1.13-stable (2026-07-01T04:30:17-07:00).
+  revision: release-2.1.13-stable
+  license: BSD-3-Clause
+  license-file: LICENSE
+
+vendoring:
+  url: https://github.com/libevent/libevent
+  source-hosting: github
+  tracking: tag
+  vendor-directory: third_party/libevent
+
+  exclude:
+    - .clang-format
+    - .github/
+    - .gitignore
+    - .mailmap
+    - .uncrustify
+
+  patches:
+    - patches/prevent-use-of-evsig.patch

@@ -6,7 +6,7 @@
   ### This moz.build was AUTOMATICALLY GENERATED from a GN config,  ###
   ### DO NOT edit it by hand.                                       ###
 if not CONFIG["MOZ_SYSTEM_LIBVPX"]:
-    LOCAL_INCLUDES += [ "/media/libvpx/libvpx/" ]
+    LOCAL_INCLUDES += [ "/third_party/libvpx/" ]
     CXXFLAGS += CONFIG["MOZ_LIBVPX_CFLAGS"]
 
 COMPILE_FLAGS["OS_INCLUDES"] = []

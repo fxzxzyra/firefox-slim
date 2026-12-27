@@ -6,7 +6,10 @@ if CONFIG["COMPILE_ENVIRONMENT"]:
     # This tells mach to run cbindgen and that this header-file should be created
     CbindgenHeader(
         "rust_minidump_writer_linux_ffi_generated.h",
-        inputs=["/toolkit/crashreporter/rust_minidump_writer_linux"],
+        inputs=[
+            "/toolkit/crashreporter/rust_minidump_writer_linux",
+            "/toolkit/crashreporter/crash_helper_common",
+        ],
     )
 
     # This tells mach to copy that generated file to obj/dist/includes/mozilla/toolkit/crashreporter/

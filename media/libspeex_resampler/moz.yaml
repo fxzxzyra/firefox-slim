@@ -20,13 +20,10 @@ vendoring:
   url: https://gitlab.xiph.org/xiph/speexdsp
   source-hosting: gitlab
   tracking: commit
+  vendor-directory: third_party/speexdsp
 
   exclude:
     - "**"
-
-  keep:
-    - src/simd_detect.h
-    - src/simd_detect.cpp
 
   include:
     - libspeexdsp/resample.c
@@ -39,21 +36,15 @@ vendoring:
     - COPYING
 
   update-actions:
+    - action: move-dir
+      from: '{vendor_dir}/libspeexdsp'
+      to: '{vendor_dir}/src'
     - action: move-file
-      from: '{vendor_dir}/libspeexdsp/resample.c'
-      to: '{vendor_dir}/src/resample.c'
-    - action: move-file
-      from: '{vendor_dir}/libspeexdsp/resample_sse.h'
+      from: '{vendor_dir}/src/resample_sse.h'
       to: '{vendor_dir}/src/resample_sse.c'
     - action: move-file
-      from: '{vendor_dir}/libspeexdsp/resample_neon.h'
+      from: '{vendor_dir}/src/resample_neon.h'
       to: '{vendor_dir}/src/resample_neon.c'
-    - action: move-file
-      from: '{vendor_dir}/libspeexdsp/arch.h'
-      to: '{vendor_dir}/src/arch.h'
-    - action: move-file
-      from: '{vendor_dir}/libspeexdsp/fixed_generic.h'
-      to: '{vendor_dir}/src/fixed_generic.h'
     - action: move-file
       from: '{vendor_dir}/include/speex/speex_resampler.h'
       to: '{vendor_dir}/src/speex_resampler.h'

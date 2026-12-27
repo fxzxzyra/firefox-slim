@@ -325,8 +325,8 @@ macro_rules! emit_build_error {
 fn main() -> std::io::Result<()> {
     let testlib_certdata =
         TOPSRCDIR.join("security/manager/ssl/tests/unit/test_trust_anchors/certdata.txt");
-    let mozilla_certdata = TOPSRCDIR.join("security/nss/lib/ckfw/builtins/certdata.txt");
-    let nssckbi_header = TOPSRCDIR.join("security/nss/lib/ckfw/builtins/nssckbi.h");
+    let mozilla_certdata = TOPSRCDIR.join("third_party/nss/lib/ckfw/builtins/certdata.txt");
+    let nssckbi_header = TOPSRCDIR.join("third_party/nss/lib/ckfw/builtins/nssckbi.h");
     let bundled_intermediates =
         TOPSRCDIR.join("security/manager/ssl/trust_anchors/bundled_intermediates.txt");
     println!("cargo:rerun-if-changed={}", testlib_certdata.display());

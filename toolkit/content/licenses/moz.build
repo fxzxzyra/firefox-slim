@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 # Licenses whose text is shared across the tree, or whose code lives in a
-# directory the build system does not traverse (third_party/, nsprpub/).
+# directory the build system does not traverse (third_party/).
 # Prefer declaring a license in the directory that owns the code.
 
 LICENSES += ["mpl"]
@@ -171,8 +171,8 @@ LICENSES["cryptogams"].title = "CRYPTOGAMS License"
 LICENSES["cryptogams"].text = "cryptogams.txt"
 LICENSES["cryptogams"].spdx = "BSD-3-Clause"
 LICENSES["cryptogams"].notice = """
-<p>This license applies all files in <code>security/nss/lib/freebl/scripts/</code>
-            and to the file <code>security/nss/lib/freebl/sha512-p8.s</code>.</p>
+<p>This license applies all files in <code>third_party/nss/lib/freebl/scripts/</code>
+            and to the file <code>third_party/nss/lib/freebl/sha512-p8.s</code>.</p>
 """
 
 LICENSES += ["cubic-bezier"]
@@ -229,10 +229,10 @@ LICENSES += ["dtoa"]
 LICENSES["dtoa"].title = "dtoa License"
 LICENSES["dtoa"].text = "dtoa.txt"
 LICENSES["dtoa"].notice = """
-<p>This license applies to the file <code>nsprpub/pr/src/misc/dtoa.c</code>.</p>
+<p>This license applies to the file <code>third_party/nspr/pr/src/misc/dtoa.c</code>.</p>
 """
 LICENSES["dtoa"].paths = [
-    "nsprpub/pr/src/misc/dtoa.c",
+    "third_party/nspr/pr/src/misc/dtoa.c",
 ]
 
 LICENSES += ["hunspell-nl"]
@@ -313,7 +313,7 @@ LICENSES["k_exp"].title = "k_exp License"
 LICENSES["k_exp"].text = "k_exp.txt"
 LICENSES["k_exp"].spdx = "BSD-2-Clause"
 LICENSES["k_exp"].notice = """
-<p>This license applies to the file <code>modules/fdlibm/src/k_exp.cpp</code>.</p>
+<p>This license applies to the file <code>third_party/fdlibm/k_exp.cpp</code>.</p>
 """
 
 if CONFIG["MOZ_USE_LIBCXX"]:
@@ -325,20 +325,12 @@ if CONFIG["MOZ_USE_LIBCXX"]:
     <p class="correctme">This license applies to the copy of libc++ obtained from the Android NDK.</p>
     """
 
-LICENSES += ["libevent"]
-LICENSES["libevent"].title = "libevent License"
-LICENSES["libevent"].text = "libevent.txt"
-LICENSES["libevent"].spdx = "BSD-2-Clause"
-LICENSES["libevent"].notice = """
-<p>This license applies to files in the directory <code>ipc/chromium/src/third_party/libevent/</code>.</p>
-"""
-
 LICENSES += ["libffi"]
 LICENSES["libffi"].title = "libffi License"
 LICENSES["libffi"].text = "libffi.txt"
 LICENSES["libffi"].spdx = "MIT"
 LICENSES["libffi"].notice = """
-<p>This license applies to files in the directory <code>js/src/ctypes/libffi/</code>.</p>
+<p>This license applies to files in the directory <code>third_party/libffi/</code>.</p>
 """
 
 LICENSES += ["libjingle"]
@@ -399,10 +391,10 @@ if CONFIG["MOZ_JXL"]:
 
 LICENSES += ["nicer"]
 LICENSES["nicer"].title = "nICEr License"
-LICENSES["nicer"].text = "nicer.txt"
+LICENSES["nicer"].text = "/third_party/nICEr/COPYRIGHT"
 LICENSES["nicer"].spdx = "BSD-3-Clause"
 LICENSES["nicer"].notice = """
-<p>This license applies to certain files in the directory <code>dom/media/webrtc/transport/third_party/nICEr</code>.</p>
+<p>This license applies to certain files in the directory <code>third_party/nICEr</code>.</p>
 """
 
 LICENSES += ["nom"]
@@ -421,7 +413,7 @@ LICENSES["nrappkit"].title = "nrappkit License"
 LICENSES["nrappkit"].text = "nrappkit.txt"
 LICENSES["nrappkit"].spdx = "BSD-3-Clause"
 LICENSES["nrappkit"].notice = """
-<p>This license applies to certain files in the directory <code>dom/media/webrtc/transport/third_party/nrappkit</code>.</p>
+<p>This license applies to certain files in the directory <code>third_party/nrappkit</code>.</p>
 """
 
 LICENSES += ["nrappkit-cont-1"]
@@ -429,7 +421,7 @@ LICENSES["nrappkit-cont-1"].title = "nrappkit License (cont.)"
 LICENSES["nrappkit-cont-1"].text = "nrappkit-cont-1.html"
 LICENSES["nrappkit-cont-1"].spdx = "BSD-3-Clause"
 LICENSES["nrappkit-cont-1"].notice = """
-<p>This license applies to certain files in the directory <code>dom/media/webrtc/transport/third_party/nrappkit</code>.</p>
+<p>This license applies to certain files in the directory <code>third_party/nrappkit</code>.</p>
 """
 
 LICENSES += ["nrappkit-cont-2"]
@@ -437,7 +429,7 @@ LICENSES["nrappkit-cont-2"].title = "nrappkit License (cont.)"
 LICENSES["nrappkit-cont-2"].text = "nrappkit-cont-2.txt"
 LICENSES["nrappkit-cont-2"].spdx = "BSD-3-Clause"
 LICENSES["nrappkit-cont-2"].notice = """
-<p>This license applies to the file <code>dom/media/webrtc/transport/third_party/nrappkit/src/port/generic/include/sys/queue.h</code>.</p>
+<p>This license applies to the file <code>third_party/nrappkit/src/port/generic/include/sys/queue.h</code>.</p>
 """
 
 LICENSES += ["nrappkit-cont-3"]
@@ -445,7 +437,7 @@ LICENSES["nrappkit-cont-3"].title = "nrappkit License (cont.)"
 LICENSES["nrappkit-cont-3"].text = "nrappkit-cont-3.txt"
 LICENSES["nrappkit-cont-3"].spdx = "BSD-2-Clause"
 LICENSES["nrappkit-cont-3"].notice = """
-<p>This license applies to the file: <code>dom/media/webrtc/transport/third_party/nrappkit/src/util/util.cpp</code>.</p>
+<p>This license applies to the file: <code>third_party/nrappkit/src/util/util.cpp</code>.</p>
 """
 
 LICENSES += ["openvision"]
@@ -460,21 +452,21 @@ LICENSES["praton"].title = "praton License"
 LICENSES["praton"].text = "praton.txt"
 LICENSES["praton"].spdx = "BSD-3-Clause"
 LICENSES["praton"].notice = """
-<p>This license applies to the file <code>nsprpub/pr/src/misc/praton.c</code>.</p>
+<p>This license applies to the file <code>third_party/nspr/pr/src/misc/praton.c</code>.</p>
 """
 LICENSES["praton"].paths = [
-    "nsprpub/pr/src/misc/praton.c",
+    "third_party/nspr/pr/src/misc/praton.c",
 ]
 
 LICENSES += ["praton1"]
 LICENSES["praton1"].title = "praton and inet_ntop License"
 LICENSES["praton1"].text = "praton1.txt"
 LICENSES["praton1"].notice = """
-<p>This license applies to the files <code>nsprpub/pr/src/misc/praton.c</code> and
-            <code>dom/media/webrtc/transport/third_party/nrappkit/src/util/util.cpp</code>.</p>
+<p>This license applies to the files <code>third_party/nspr/pr/src/misc/praton.c</code> and
+            <code>third_party/nrappkit/src/util/util.cpp</code>.</p>
 """
 LICENSES["praton1"].paths = [
-    "nsprpub/pr/src/misc/praton.c",
+    "third_party/nspr/pr/src/misc/praton.c",
 ]
 
 LICENSES += ["qrcode-generator"]
@@ -548,7 +540,7 @@ LICENSES["superfasthash"].title = "SuperFastHash License"
 LICENSES["superfasthash"].text = "superfasthash.txt"
 LICENSES["superfasthash"].spdx = "BSD-2-Clause"
 LICENSES["superfasthash"].notice = """
-<p>This license applies to files in the directory <code>security/sandbox/chromium/base/third_party/superfasthash/</code>.</p>
+<p>This license applies to files in the directory <code>third_party/chromium-sandbox/base/third_party/superfasthash/</code>.</p>
 """
 
 LICENSES += ["twemoji"]
@@ -619,7 +611,7 @@ LICENSES["ucal"].notice = """
 <p>This license applies to the following files or, in the case of directories, certain files in those directories:</p>
 """
 LICENSES["ucal"].paths = [
-    "nsprpub/pr/src/misc/praton.c",
+    "third_party/nspr/pr/src/misc/praton.c",
 ]
 
 LICENSES += ["v8"]

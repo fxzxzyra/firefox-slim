@@ -6,8 +6,8 @@ with Files("**"):
     BUG_COMPONENT = ("Core", "Graphics: ImageLib")
 
 EXPORTS += [
-    'png.h',
-    'pngconf.h',
+    '/third_party/libpng/png.h',
+    '/third_party/libpng/pngconf.h',
     'pnglibconf.h'
 ]
 
@@ -16,77 +16,77 @@ EXPORTS += [
 # that also errors out when using unified sources so we have to disable it
 # here. Similarly for all of the arch-specific sources below.
 SOURCES += [
-    'png.c',
-    'pngerror.c',
-    'pngget.c',
-    'pngmem.c',
-    'pngread.c',
-    'pngrio.c',
-    'pngrtran.c',
-    'pngset.c',
-    'pngtrans.c',
-    'pngwio.c',
-    'pngwrite.c',
-    'pngwtran.c',
+    '/third_party/libpng/png.c',
+    '/third_party/libpng/pngerror.c',
+    '/third_party/libpng/pngget.c',
+    '/third_party/libpng/pngmem.c',
+    '/third_party/libpng/pngread.c',
+    '/third_party/libpng/pngrio.c',
+    '/third_party/libpng/pngrtran.c',
+    '/third_party/libpng/pngset.c',
+    '/third_party/libpng/pngtrans.c',
+    '/third_party/libpng/pngwio.c',
+    '/third_party/libpng/pngwrite.c',
+    '/third_party/libpng/pngwtran.c',
 ]
 
 # These source files all define duplicate interlacing symbols (starting at
 # png_pass_start) so they can't be compiled together. When the libpng is
 # refactored to avoid this we can merge these back into UNIFIED_SOURCES.
 SOURCES += [
-    'pngpread.c',
-    'pngrutil.c',
-    'pngwutil.c'
+    '/third_party/libpng/pngpread.c',
+    '/third_party/libpng/pngrutil.c',
+    '/third_party/libpng/pngwutil.c'
 ]
 
 if CONFIG['TARGET_CPU'] == 'arm' or CONFIG['TARGET_CPU'] == 'aarch64':
     DEFINES['MOZ_PNG_USE_ARM_NEON'] = True
     SOURCES += [
-        'arm/arm_init.c',
-        'arm/filter_neon_intrinsics.c',
-        'arm/palette_neon_intrinsics.c'
+        '/third_party/libpng/arm/arm_init.c',
+        '/third_party/libpng/arm/filter_neon_intrinsics.c',
+        '/third_party/libpng/arm/palette_neon_intrinsics.c'
     ]
 
     if CONFIG['TARGET_CPU'] == 'arm':
         SOURCES += [
-            'arm/filter_neon.S'
+            '/third_party/libpng/arm/filter_neon.S'
         ]
 
 if CONFIG['INTEL_ARCHITECTURE']:
     DEFINES['MOZ_PNG_USE_INTEL_SSE'] = True
     SOURCES += [
-        'intel/filter_sse2_intrinsics.c',
-        'intel/intel_init.c'
+        '/third_party/libpng/intel/filter_sse2_intrinsics.c',
+        '/third_party/libpng/intel/intel_init.c'
     ]
 
 if CONFIG['TARGET_CPU'] in ('mips32', 'mips64'):
     DEFINES['MOZ_PNG_USE_MIPS_MSA'] = True
     SOURCES += [
-        'mips/filter_mmi_inline_assembly.c',
-        'mips/filter_msa_intrinsics.c',
-        'mips/mips_init.c'
+        '/third_party/libpng/mips/filter_mmi_inline_assembly.c',
+        '/third_party/libpng/mips/filter_msa_intrinsics.c',
+        '/third_party/libpng/mips/mips_init.c'
     ]
 
 if CONFIG['HAVE_ALTIVEC']:
     DEFINES['MOZ_PNG_USE_POWERPC'] = True
     SOURCES += [
-        'powerpc/filter_vsx_intrinsics.c',
-        'powerpc/powerpc_init.c'
+        '/third_party/libpng/powerpc/filter_vsx_intrinsics.c',
+        '/third_party/libpng/powerpc/powerpc_init.c'
     ]
 
 if CONFIG['TARGET_CPU'] == 'loongarch64':
     DEFINES['MOZ_PNG_USE_LOONGARCH_LSX'] = True
     CFLAGS += CONFIG['LSX_FLAGS']
     SOURCES += [
-        'loongarch/filter_lsx_intrinsics.c',
-        'loongarch/loongarch_lsx_init.c',
+        '/third_party/libpng/loongarch/filter_lsx_intrinsics.c',
+        '/third_party/libpng/loongarch/loongarch_lsx_init.c',
     ]
 
 if CONFIG['TARGET_CPU'] == 'riscv64':
     DEFINES['MOZ_PNG_USE_RISCV_RVV'] = True
     SOURCES += [
-        'riscv/filter_rvv_intrinsics.c',
-        'riscv/riscv_init.c',
+        '/third_party/libpng/riscv/filter_rvv_intrinsics.c',
+        '/third_party/libpng/riscv/riscv_init.c',
     ]
 
 Library('mozpng')
@@ -100,9 +100,9 @@ if CONFIG['CC_TYPE'] in ('clang', 'gcc'):
     CFLAGS += ['-std=gnu89']
 
 SOURCE_HEADERS += [
-	"pngdebug.h",
-	"pnginfo.h",
-	"pngstruct.h",
+	"/third_party/libpng/pngdebug.h",
+	"/third_party/libpng/pnginfo.h",
+	"/third_party/libpng/pngstruct.h",
 ]
 
 # The libpng license appreciates but does not require an acknowledgment in
@@ -115,3 +115,4 @@ LICENSES['libpng'].acknowledgement = (
 )
 
 LICENSED_UNDER += ['libpng']
+LICENSED_UNDER['libpng'].paths = ['../../third_party/libpng']

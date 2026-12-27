@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 UNIFIED_SOURCES += [
-    'nestegg.c',
+    '/third_party/nestegg/src/nestegg.c',
 ]
 
 FINAL_LIBRARY = 'xul'

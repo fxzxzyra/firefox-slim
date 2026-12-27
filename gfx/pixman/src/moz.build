@@ -1,0 +1,138 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+EXPORTS += [
+    '/third_party/pixman/pixman/pixman-version.h',
+    '/third_party/pixman/pixman/pixman.h',
+]
+
+SOURCES += [
+    '/third_party/pixman/pixman/pixman-access-accessors.c',
+    '/third_party/pixman/pixman/pixman-access.c',
+    '/third_party/pixman/pixman/pixman-arm.c',
+    '/third_party/pixman/pixman/pixman-bits-image.c',
+    '/third_party/pixman/pixman/pixman-combine-float.c',
+    '/third_party/pixman/pixman/pixman-combine32.c',
+    '/third_party/pixman/pixman/pixman-conical-gradient.c',
+    '/third_party/pixman/pixman/pixman-edge-accessors.c',
+    '/third_party/pixman/pixman/pixman-edge.c',
+    '/third_party/pixman/pixman/pixman-fast-path.c',
+    '/third_party/pixman/pixman/pixman-filter.c',
+    '/third_party/pixman/pixman/pixman-general.c',
+    '/third_party/pixman/pixman/pixman-glyph.c',
+    '/third_party/pixman/pixman/pixman-gradient-walker.c',
+    '/third_party/pixman/pixman/pixman-image.c',
+    '/third_party/pixman/pixman/pixman-implementation.c',
+    '/third_party/pixman/pixman/pixman-linear-gradient.c',
+    '/third_party/pixman/pixman/pixman-matrix.c',
+    '/third_party/pixman/pixman/pixman-mips.c',
+    '/third_party/pixman/pixman/pixman-noop.c',
+    '/third_party/pixman/pixman/pixman-ppc.c',
+    '/third_party/pixman/pixman/pixman-radial-gradient.c',
+    '/third_party/pixman/pixman/pixman-region16.c',
+    '/third_party/pixman/pixman/pixman-region32.c',
+    '/third_party/pixman/pixman/pixman-region64f.c',
+    '/third_party/pixman/pixman/pixman-riscv.c',
+    '/third_party/pixman/pixman/pixman-solid-fill.c',
+    '/third_party/pixman/pixman/pixman-trap.c',
+    '/third_party/pixman/pixman/pixman-utils.c',
+    '/third_party/pixman/pixman/pixman-x86.c',
+    '/third_party/pixman/pixman/pixman.c',
+]
+
+# We allow warnings for third-party code that can be updated from upstream.
+AllowCompilerWarnings()
+
+FINAL_LIBRARY = 'xul'
+LOCAL_INCLUDES += [
+    '/gfx/cairo/src',
+    '/third_party/pixman/pixman',
+]
+
+if CONFIG['MOZ_USE_PTHREADS']:
+    DEFINES['HAVE_PTHREADS'] = True
+
+DEFINES['PACKAGE'] = 'mozpixman'
+
+if CONFIG['INTEL_ARCHITECTURE']:
+    DEFINES['USE_X86_MMX'] = True
+    DEFINES['USE_SSE2'] = True
+    DEFINES['USE_SSSE3'] = True
+    SOURCES += [
+        '/third_party/pixman/pixman/pixman-mmx.c',
+        '/third_party/pixman/pixman/pixman-sse2.c',
+        '/third_party/pixman/pixman/pixman-ssse3.c',
+    ]
+    SOURCES['/third_party/pixman/pixman/pixman-mmx.c'].flags += CONFIG['MMX_FLAGS']
+    SOURCES['/third_party/pixman/pixman/pixman-sse2.c'].flags += (
+        CONFIG['SSE_FLAGS'] + CONFIG['SSE2_FLAGS']
+    )
+    SOURCES['/third_party/pixman/pixman/pixman-ssse3.c'].flags += CONFIG['SSSE3_FLAGS']
+# AArch64 NEON optimizations don't build on Windows and Mac out of the box.
+elif CONFIG['TARGET_CPU'] == 'aarch64' and CONFIG['OS_TARGET'] in ('Android', 'Linux', 'Darwin'):
+    DEFINES['USE_ARM_A64_NEON'] = True
+    SOURCES += [
+        '/third_party/pixman/pixman/pixman-arm-neon.c',
+        '/third_party/pixman/pixman/pixman-arma64-neon-asm-bilinear.S',
+        '/third_party/pixman/pixman/pixman-arma64-neon-asm.S',
+    ]
+    SOURCES['/third_party/pixman/pixman/pixman-arm-neon.c'].flags += ['-march=armv8-a']
+elif CONFIG['TARGET_CPU'] == 'arm':
+    if CONFIG['HAVE_ARM_NEON']:
+        DEFINES['USE_ARM_NEON'] = True
+        SOURCES += [
+            '/third_party/pixman/pixman/pixman-arm-neon-asm-bilinear.S',
+            '/third_party/pixman/pixman/pixman-arm-neon-asm.S',
+            '/third_party/pixman/pixman/pixman-arm-neon.c',
+        ]
+        SOURCES['/third_party/pixman/pixman/pixman-arm-neon.c'].flags += CONFIG['NEON_FLAGS']
+    if CONFIG['HAVE_ARM_SIMD']:
+        DEFINES['USE_ARM_SIMD'] = True
+        SOURCES += [
+            '/third_party/pixman/pixman/pixman-arm-simd-asm-scaled.S',
+            '/third_party/pixman/pixman/pixman-arm-simd-asm.S',
+            '/third_party/pixman/pixman/pixman-arm-simd.c',
+        ]
+    if CONFIG['HAVE_ARM_NEON'] or CONFIG['HAVE_ARM_SIMD']:
+        DEFINES['ASM_HAVE_SYNTAX_UNIFIED'] = True
+elif CONFIG['TARGET_CPU'] in ('ppc', 'ppc64'):
+    if CONFIG['CC_TYPE'] in ('clang', 'gcc'):
+        DEFINES['USE_VMX'] = True
+        SOURCES += ['/third_party/pixman/pixman/pixman-vmx.c']
+        SOURCES['/third_party/pixman/pixman/pixman-vmx.c'].flags += ['-maltivec']
+
+# Suppress warnings in third-party code.
+CFLAGS += [
+    '-Wno-address',
+    '-Wno-braced-scalar-init',
+    '-Wno-missing-field-initializers',
+    '-Wno-sign-compare',
+    '-Wno-incompatible-pointer-types',
+    '-Wno-unused',                      # too many unused warnings; ignore
+]
+if CONFIG['CC_TYPE'] in ('clang', 'clang-cl'):
+    CFLAGS += [
+        '-Wno-incompatible-pointer-types',
+        '-Wno-tautological-compare',
+        '-Wno-tautological-constant-out-of-range-compare',
+    ]
+if CONFIG['CC_TYPE'] == 'clang-cl':
+    CFLAGS += [
+        '-Wno-unused-variable',
+    ]
+
+# See bug 386897.
+
+SOURCE_HEADERS += [
+    "/third_party/pixman/pixman/loongson-mmintrin.h",
+	"/third_party/pixman/pixman/pixman-accessor.h",
+	"/third_party/pixman/pixman/pixman-arm-common.h",
+	"/third_party/pixman/pixman/pixman-combine-float.h",
+	"/third_party/pixman/pixman/pixman-combine32.h",
+	"/third_party/pixman/pixman/pixman-compiler.h",
+	"/third_party/pixman/pixman/pixman-edge-imp.h",
+	"/third_party/pixman/pixman/pixman-inlines.h",
+	"/third_party/pixman/pixman/pixman-mips-dspr2.h",
+	"/third_party/pixman/pixman/pixman-private.h",
+]

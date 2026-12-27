@@ -1,0 +1,54 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+include('libeventcommon.mozbuild')
+
+if CONFIG['MOZ_SYSTEM_LIBEVENT']:
+    error('should not reach here if we are using a native libevent')
+
+# for gethostbyname_r
+OS_LIBS += CONFIG["C_R_LIBS"]
+
+# for socket
+OS_LIBS += CONFIG["SOCKET_LIBS"]
+
+# Only libevent's core event loop is used; the evbuffer, bufferevent, evdns,
+# evhttp and evtag/evrpc modules are deliberately not built.
+UNIFIED_SOURCES += [
+    '/third_party/libevent/event.c',
+    '/third_party/libevent/evmap.c',
+    '/third_party/libevent/evthread.c',
+    '/third_party/libevent/evutil.c',
+    '/third_party/libevent/evutil_rand.c',
+    '/third_party/libevent/evutil_time.c',
+    '/third_party/libevent/log.c',
+    '/third_party/libevent/poll.c',
+    '/third_party/libevent/select.c',
+    '/third_party/libevent/signal.c',
+    '/third_party/libevent/strlcpy.c',
+]
+
+UNIFIED_SOURCES += [
+    '/third_party/libevent/epoll.c',
+    '/third_party/libevent/epoll_sub.c',
+]
+
+# We allow warnings for third-party code that can be updated from upstream.
+AllowCompilerWarnings()
+
+Library('libevent')
+
+FINAL_LIBRARY = 'xul'
+
+LICENSES += ["libevent"]
+LICENSES["libevent"].title = "libevent License"
+LICENSES["libevent"].notice = """
+<p>This license applies to files in <code>ipc/libevent</code> and <code>third_party/libevent</code>.</p>
+"""
+
+LICENSED_UNDER += ["libevent"]
+LICENSED_UNDER["libevent"].paths = [
+    ".",
+    "../../third_party/libevent",
+]

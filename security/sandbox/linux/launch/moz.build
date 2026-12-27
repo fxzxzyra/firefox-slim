@@ -14,15 +14,15 @@ UNIFIED_SOURCES += [
 SOURCES += [
     "../../chromium-shim/base/debug/dump_without_crashing.cpp",
     "../../chromium-shim/base/logging.cpp",
-    "../../chromium/base/check.cc",
-    "../../chromium/base/check_op.cc",
-    "../../chromium/base/debug/alias.cc",
-    "../../chromium/base/debug/crash_logging.cc",
-    "../../chromium/base/location.cc",
-    "../../chromium/base/strings/string_number_conversions.cc",
-    "../../chromium/base/strings/string_util_constants.cc",
-    "../../chromium/base/strings/stringprintf.cc",
-    "../../chromium/sandbox/linux/services/syscall_wrappers.cc",
+    "/third_party/chromium-sandbox/base/check.cc",
+    "/third_party/chromium-sandbox/base/check_op.cc",
+    "/third_party/chromium-sandbox/base/debug/alias.cc",
+    "/third_party/chromium-sandbox/base/debug/crash_logging.cc",
+    "/third_party/chromium-sandbox/base/location.cc",
+    "/third_party/chromium-sandbox/base/strings/string_number_conversions.cc",
+    "/third_party/chromium-sandbox/base/strings/string_util_constants.cc",
+    "/third_party/chromium-sandbox/base/strings/stringprintf.cc",
+    "/third_party/chromium-sandbox/sandbox/linux/services/syscall_wrappers.cc",
 ]
 
 SOURCE_HEADERS += [
@@ -30,7 +30,9 @@ SOURCE_HEADERS += [
 ]
 
 if CONFIG["CC_TYPE"] in ("clang", "gcc"):
-    SOURCES["../../chromium/sandbox/linux/services/syscall_wrappers.cc"].flags += [
+    SOURCES[
+        "/third_party/chromium-sandbox/sandbox/linux/services/syscall_wrappers.cc"
+    ].flags += [
         "-Wno-empty-body",
     ]
 
@@ -40,10 +42,16 @@ if CONFIG["CC_TYPE"] in ("clang", "gcc"):
 LOCAL_INCLUDES += [
     # Need this for safe_sprintf.h used by SandboxLogging.h,
     # but it has to be after ipc/chromium/src.
-    "/security/sandbox/chromium",
+    "/third_party/chromium-sandbox",
+]
+
+LOCAL_INCLUDES += [
     "/security/sandbox/chromium-shim",
     "/security/sandbox/chromium-shim/base/allocator/partition_allocator/src",
-    "/security/sandbox/chromium/base/allocator/partition_allocator/src",
+    "/third_party/chromium-sandbox/base/allocator/partition_allocator/src",
+]
+
+LOCAL_INCLUDES += [
     "/security/sandbox/linux",
     "/third_party/abseil-cpp",
     "/tools/profiler",

@@ -22,7 +22,7 @@ trojan-source:
         - third_party/rust/objc2-metal/src/generated/MTLCaptureManager.rs
         - third_party/rust/unicode-width/src/lib.rs
         - third_party/rust/unicode-width/tests/tests.rs
-        - security/nss/gtests/mozpkix_gtest/pkixnames_tests.cpp
+        - third_party/nss/gtests/mozpkix_gtest/pkixnames_tests.cpp
         - testing/web-platform/tests/webdriver/tests/bidi/input/perform_actions/key_tentative.py
         - testing/web-platform/tests/webdriver/tests/classic/perform_actions/key_tentative.py
     include_third_party: true

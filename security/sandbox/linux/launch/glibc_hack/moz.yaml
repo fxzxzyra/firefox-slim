@@ -14,11 +14,13 @@ origin:
   revision: a07ca9487c0ec9515f88a780f1073873fb191212
 
   license: BSD-3-Clause
+  license-file: LICENSE
 
 vendoring:
   url: https://chromium.googlesource.com/chromium/src/
   source-hosting: googlesource
   tracking: commit
+  vendor-directory: third_party/chromium-sandbox-glibc
 
   exclude:
     - "*"
@@ -28,10 +30,10 @@ vendoring:
     - sandbox/linux/services/namespace_sandbox.cc
 
   keep:
-    - extract-sandbox.py
     - LICENSE
 
   update-actions:
     - action: run-script
       script: '{yaml_dir}/extract-sandbox.py'
+      args: ['{vendor_dir}/sandbox/linux/services/namespace_sandbox.cc']
       cwd: '{yaml_dir}'

@@ -43,7 +43,7 @@ src:*bits/basic_string.h
 src:*/CheckedInt.h
 
 # Exclude bignum
-src:*/mfbt/double-conversion/source/bignum.cc
+src:*/third_party/double-conversion/double-conversion/bignum.cc
 
 # Exclude anything within gtests
 src:*/gtest/*
@@ -64,8 +64,8 @@ src:*/mfbt/Atomics.h
 
 # No reason to instrument certain parts of NSS that explicitely deal with
 # arithmetics and crypto.
-src:*/security/nss/lib/freebl/mpi/*
-src:*/security/nss/lib/freebl/ecl/*
+src:*/third_party/nss/lib/freebl/mpi/*
+src:*/third_party/nss/lib/freebl/ecl/*
 
 # nsTArray_base<Alloc, Copy>::ShiftData performs overflows
 fun:*nsTArray_base*ShiftData*
@@ -114,12 +114,12 @@ fun:*CodedInputStream*ReadTagWithCutoff*
 src:*/third_party/sqlite3/src/sqlite3.c
 
 # zlib has some overflows, we can't deal with them right now
-src:*/modules/zlib/src/*
+src:*/third_party/zlib/src/*
 
 # Our LZ4 implementation uses overflows. By listing it here we might
 # miss some unintended overflows in that implementation, but we can't
 # check for it right now.
-src:*/mozglue/static/lz4/*
+src:*/third_party/lz4/*
 
 # Apparently this overflows a lot, because it contains some allocators
 # that keep overflowing, not sure why. Disabling by function didn't seem
@@ -148,7 +148,7 @@ fun:*hb_in_range*
 fun:*OT*collect_glyphs*
 
 # These look like harmless layouting-related overflows
-src:*/gfx/cairo/libpixman/src/pixman-region.c
+src:*/third_party/pixman/pixman/pixman-region.c
 
 # Code in ipc/chromium/src/base/file_path.cc where a function returns -1
 # being cast to unsigned and then overflowed.
@@ -171,7 +171,7 @@ fun:*nsDocument*BlockOnload*
 # Code in layout/base/nsCSSFrameConstructor.cpp
 fun:*nsCSSFrameConstructor*FrameConstructionItemList*AdjustCountsForItem*
 
-# Code in nsprpub/lib/ds/plarena.c doing ptrdiffs
+# Code in third_party/nspr/lib/ds/plarena.c doing ptrdiffs
 fun:*PL_ArenaRelease*
 
 # This file contains a bunch of arithmetic operations on timestamps that
@@ -223,16 +223,16 @@ src:*/dom/canvas/MurmurHash3.cpp
 src:*/gfx/skia/skia/include/private/SkChecksum.h
 src:*/intl/icu/source/common/unifiedcache.h
 src:*/mfbt/SHA1.cpp
-src:*/modules/zlib/src/adler32.c
+src:*/third_party/zlib/src/adler32.c
 src:*/netwerk/cache2/CacheHashUtils.cpp
 src:*/netwerk/sctp/src/netinet/sctp_sha1.c
 src:*/netwerk/srtp/src/crypto/hash/sha1.c
 src:*/netwerk/sctp/src/netinet/sctp_sha1.c
-src:*/nsprpub/lib/ds/plhash.c
+src:*/third_party/nspr/lib/ds/plhash.c
 src:*/security/manager/ssl/md4.c
-src:*/security/nss/lib/dbm/src/h_func.c
-src:*/security/nss/lib/freebl/sha512.c
-src:*/security/nss/lib/freebl/md5.c
+src:*/third_party/nss/lib/dbm/src/h_func.c
+src:*/third_party/nss/lib/freebl/sha512.c
+src:*/third_party/nss/lib/freebl/md5.c
 src:*/xpcom/ds/PLDHashTable.cpp
 
 # Hash/Cache function in Skia
@@ -258,3 +258,4 @@ fun:*gfxFontStyle*Hash*
 # a high amount of overflows. We should try finding a better
 # way to disable this rather than blacklisting the whole thing.
 src:*/parser/expat/*
+src:*/third_party/expat/*

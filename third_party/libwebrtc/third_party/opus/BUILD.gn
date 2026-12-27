@@ -5,6 +5,6 @@ source_set("opus") {
 }
 
 config("opus_config") {
-  include_dirs = [ "/media/libopus/include" ]
+  include_dirs = [ "/third_party/opus/include" ]
 }
 

@@ -196,15 +196,16 @@ LOCAL_INCLUDES += [
     "/dom/svg",
     "/dom/workers",
     "/dom/xul",
-    "/gfx/cairo/cairo/src",
+    "/gfx/cairo/src",
     "/gfx/gl",
     "/image",
     "/js/xpconnect/src",
     "/layout/generic",
     "/layout/style",
     "/layout/xul",
-    "/media/libyuv/libyuv/include",
     "/third_party/angle/include",
+    "/third_party/cairo/src",
+    "/third_party/libyuv/include",
 ]
 
 CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]

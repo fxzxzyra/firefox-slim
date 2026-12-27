@@ -15,7 +15,7 @@
 
 export LC_ALL=C
 BASE_DIR=$(pwd)
-LIBVPX_SRC_DIR="libvpx"
+LIBVPX_SRC_DIR="../../third_party/libvpx"
 LIBVPX_CONFIG_DIR="config"
 DISABLE_AVX="--disable-avx512"
 
@@ -61,7 +61,11 @@ function write_sources {
   echo "  '$2': [" >> "$3"
   for f in $file_list
   do
-    echo "    'libvpx/$f'," >> "$3"
+    if [[ "$f" == ../config/* ]]; then
+      echo "    '/media/libvpx/${f#../}'," >> "$3"
+    else
+      echo "    '/third_party/libvpx/$f'," >> "$3"
+    fi
   done
   echo "]," >> "$3"
 }
@@ -79,7 +83,7 @@ function convert_srcs_to_project_files {
 
   # Adjust the path for vpx_config.c while maintaining list order:
   # Since the config file resides in $BASE_DIR/$LIBVPX_CONFIG_DIR, while the
-  # files in $source_list are placed under $BASE_DIR/libvpx (see write_sources),
+  # files in $source_list are placed under $LIBVPX_SRC_DIR (see write_sources),
   # the config file path requires adjustment. To ensure the list remains sorted,
   # we must first remove it and then insert it at the beginning of the list.
 
@@ -205,7 +209,7 @@ function gen_config_files {
 find_duplicates
 
 echo "Create temporary directory."
-TEMP_DIR="$LIBVPX_SRC_DIR.temp"
+TEMP_DIR="libvpx.temp"
 rm -rf $TEMP_DIR
 cp -R $LIBVPX_SRC_DIR $TEMP_DIR
 cd $TEMP_DIR
@@ -240,7 +244,7 @@ cd $BASE_DIR
 rm -rf $TEMP_DIR
 
 echo "Create temporary directory."
-TEMP_DIR="$LIBVPX_SRC_DIR.temp"
+TEMP_DIR="libvpx.temp"
 rm -rf $TEMP_DIR
 cp -R $LIBVPX_SRC_DIR $TEMP_DIR
 cd $TEMP_DIR

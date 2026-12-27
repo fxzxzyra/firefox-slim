@@ -29,43 +29,49 @@ UNIFIED_SOURCES += [
     "../chromium-shim/base/debug/stack_trace.cpp",
     "../chromium-shim/base/logging.cpp",
     "../chromium-shim/base/threading/platform_thread_linux.cpp",
-    "../chromium/base/at_exit.cc",
-    "../chromium/base/check.cc",
-    "../chromium/base/check_op.cc",
-    "../chromium/base/debug/alias.cc",
-    "../chromium/base/debug/crash_logging.cc",
-    "../chromium/base/functional/callback_internal.cc",
-    "../chromium/base/lazy_instance_helpers.cc",
-    "../chromium/base/location.cc",
-    "../chromium/base/memory/ref_counted.cc",
-    "../chromium/base/posix/safe_strerror.cc",
-    "../chromium/base/strings/string_number_conversions.cc",
-    "../chromium/base/strings/string_util.cc",
-    "../chromium/base/strings/string_util_constants.cc",
-    "../chromium/base/strings/stringprintf.cc",
-    "../chromium/base/strings/utf_ostream_operators.cc",
-    "../chromium/base/strings/utf_string_conversion_utils.cc",
-    "../chromium/base/strings/utf_string_conversions.cc",
-    "../chromium/base/synchronization/lock.cc",
-    "../chromium/base/synchronization/lock_impl_posix.cc",
-    "../chromium/base/threading/platform_thread.cc",
-    "../chromium/base/threading/platform_thread_posix.cc",
-    "../chromium/base/threading/platform_thread_ref.cc",
-    "../chromium/base/threading/thread_collision_warner.cc",
-    "../chromium/base/threading/thread_id_name_manager.cc",
-    "../chromium/base/threading/thread_local_storage.cc",
-    "../chromium/base/threading/thread_local_storage_posix.cc",
-    "../chromium/base/threading/thread_restrictions.cc",
-    "../chromium/base/time/time.cc",
-    "../chromium/base/time/time_now_posix.cc",
-    "../chromium/sandbox/linux/bpf_dsl/bpf_dsl.cc",
-    "../chromium/sandbox/linux/bpf_dsl/codegen.cc",
-    "../chromium/sandbox/linux/bpf_dsl/dump_bpf.cc",
-    "../chromium/sandbox/linux/bpf_dsl/policy.cc",
-    "../chromium/sandbox/linux/bpf_dsl/policy_compiler.cc",
-    "../chromium/sandbox/linux/bpf_dsl/syscall_set.cc",
-    "../chromium/sandbox/linux/seccomp-bpf/die.cc",
-    "../chromium/sandbox/linux/seccomp-bpf/syscall.cc",
+]
+
+UNIFIED_SOURCES += [
+    "/third_party/chromium-sandbox/base/at_exit.cc",
+    "/third_party/chromium-sandbox/base/check.cc",
+    "/third_party/chromium-sandbox/base/check_op.cc",
+    "/third_party/chromium-sandbox/base/debug/alias.cc",
+    "/third_party/chromium-sandbox/base/debug/crash_logging.cc",
+    "/third_party/chromium-sandbox/base/functional/callback_internal.cc",
+    "/third_party/chromium-sandbox/base/lazy_instance_helpers.cc",
+    "/third_party/chromium-sandbox/base/location.cc",
+    "/third_party/chromium-sandbox/base/memory/ref_counted.cc",
+    "/third_party/chromium-sandbox/base/posix/safe_strerror.cc",
+    "/third_party/chromium-sandbox/base/strings/string_number_conversions.cc",
+    "/third_party/chromium-sandbox/base/strings/string_util.cc",
+    "/third_party/chromium-sandbox/base/strings/string_util_constants.cc",
+    "/third_party/chromium-sandbox/base/strings/stringprintf.cc",
+    "/third_party/chromium-sandbox/base/strings/utf_ostream_operators.cc",
+    "/third_party/chromium-sandbox/base/strings/utf_string_conversion_utils.cc",
+    "/third_party/chromium-sandbox/base/strings/utf_string_conversions.cc",
+    "/third_party/chromium-sandbox/base/synchronization/lock.cc",
+    "/third_party/chromium-sandbox/base/synchronization/lock_impl_posix.cc",
+    "/third_party/chromium-sandbox/base/threading/platform_thread.cc",
+    "/third_party/chromium-sandbox/base/threading/platform_thread_posix.cc",
+    "/third_party/chromium-sandbox/base/threading/platform_thread_ref.cc",
+    "/third_party/chromium-sandbox/base/threading/thread_collision_warner.cc",
+    "/third_party/chromium-sandbox/base/threading/thread_id_name_manager.cc",
+    "/third_party/chromium-sandbox/base/threading/thread_local_storage.cc",
+    "/third_party/chromium-sandbox/base/threading/thread_local_storage_posix.cc",
+    "/third_party/chromium-sandbox/base/threading/thread_restrictions.cc",
+    "/third_party/chromium-sandbox/base/time/time.cc",
+    "/third_party/chromium-sandbox/base/time/time_now_posix.cc",
+    "/third_party/chromium-sandbox/sandbox/linux/bpf_dsl/bpf_dsl.cc",
+    "/third_party/chromium-sandbox/sandbox/linux/bpf_dsl/codegen.cc",
+    "/third_party/chromium-sandbox/sandbox/linux/bpf_dsl/dump_bpf.cc",
+    "/third_party/chromium-sandbox/sandbox/linux/bpf_dsl/policy.cc",
+    "/third_party/chromium-sandbox/sandbox/linux/bpf_dsl/policy_compiler.cc",
+    "/third_party/chromium-sandbox/sandbox/linux/bpf_dsl/syscall_set.cc",
+    "/third_party/chromium-sandbox/sandbox/linux/seccomp-bpf/die.cc",
+    "/third_party/chromium-sandbox/sandbox/linux/seccomp-bpf/syscall.cc",
+]
+
+UNIFIED_SOURCES += [
     "/ipc/glue/UtilityProcessSandboxing.cpp",
     "broker/SandboxBrokerCommon.cpp",
     "Sandbox.cpp",
@@ -81,9 +87,9 @@ UNIFIED_SOURCES += [
 ]
 
 SOURCES += [
-    "../chromium/base/strings/safe_sprintf.cc",
-    "../chromium/sandbox/linux/seccomp-bpf/trap.cc",
-    "../chromium/sandbox/linux/services/syscall_wrappers.cc",
+    "/third_party/chromium-sandbox/base/strings/safe_sprintf.cc",
+    "/third_party/chromium-sandbox/sandbox/linux/seccomp-bpf/trap.cc",
+    "/third_party/chromium-sandbox/sandbox/linux/services/syscall_wrappers.cc",
 ]
 
 SOURCES += [
@@ -129,16 +135,22 @@ if CONFIG["CC_TYPE"] in ("clang", "gcc"):
 # This copy of SafeSPrintf doesn't need to avoid the Chromium logging
 # dependency like the one in libxul does, but this way the behavior is
 # consistent.  See also the comment in SandboxLogging.h.
-SOURCES["../chromium/base/strings/safe_sprintf.cc"].flags += ["-DNDEBUG"]
+SOURCES[
+    "/third_party/chromium-sandbox/base/strings/safe_sprintf.cc"
+].flags += ["-DNDEBUG"]
 
 if CONFIG["CC_TYPE"] in ("clang", "gcc"):
-    SOURCES["../chromium/sandbox/linux/seccomp-bpf/trap.cc"].flags += [
+    SOURCES[
+        "/third_party/chromium-sandbox/sandbox/linux/seccomp-bpf/trap.cc"
+    ].flags += [
         "-Wno-unreachable-code-return"
     ]
 
 if CONFIG["CC_TYPE"] in ("clang", "gcc"):
     CXXFLAGS += ["-Wno-error=stack-protector"]
-    SOURCES["../chromium/sandbox/linux/services/syscall_wrappers.cc"].flags += [
+    SOURCES[
+        "/third_party/chromium-sandbox/sandbox/linux/services/syscall_wrappers.cc"
+    ].flags += [
         "-Wno-empty-body",
     ]
 
@@ -154,13 +166,15 @@ DisableStlWrapping()
 
 LOCAL_INCLUDES += ["/security/sandbox/linux"]
 LOCAL_INCLUDES += ["/security/sandbox/chromium-shim"]
-LOCAL_INCLUDES += ["/security/sandbox/chromium"]
+LOCAL_INCLUDES += ["/third_party/chromium-sandbox"]
 LOCAL_INCLUDES += [
     "/security/sandbox/chromium-shim/base/allocator/partition_allocator/src"
 ]
-LOCAL_INCLUDES += ["/security/sandbox/chromium/base/allocator/partition_allocator/src"]
+LOCAL_INCLUDES += [
+    "/third_party/chromium-sandbox/base/allocator/partition_allocator/src"
+]
 LOCAL_INCLUDES += ["/third_party/abseil-cpp"]
-LOCAL_INCLUDES += ["/nsprpub"]
+LOCAL_INCLUDES += ["/third_party/nspr"]
 LOCAL_INCLUDES += ["/mozglue/baseprofiler/core/"]
 LOCAL_INCLUDES += ["/tools/profiler"]
 

@@ -14,12 +14,14 @@ origin:
   revision: cad4c9e3b3c9e80bb189059373db528272bca96f
 
   license: BSD-3-Clause
+  license-file: LICENSE
 
 vendoring:
   url: https://chromium.googlesource.com/chromium/src/
   source-hosting: googlesource
   flavor: individual-files
   tracking: commit
+  vendor-directory: third_party/decimal
 
   skip-vendoring-steps:
     - update-moz-build

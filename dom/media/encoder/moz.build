@@ -28,7 +28,7 @@ FINAL_LIBRARY = "xul"
 LOCAL_INCLUDES += [
     "/dom/media",
     "/ipc/chromium/src",
-    "/media/libyuv/libyuv/include",
+    "/third_party/libyuv/include",
 ]
 
 include("/ipc/chromium/chromium-config.mozbuild")

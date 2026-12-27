@@ -3,8 +3,7 @@ import("../../webrtc.gni")
 
 config("libyuv_include_config") {
   include_dirs = [
-    "/media/libyuv",
-    "/media/libyuv/libyuv/include",
+    "/third_party/libyuv/include",
   ]
 }
 

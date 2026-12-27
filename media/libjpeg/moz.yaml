@@ -29,6 +29,7 @@ vendoring:
   url: https://github.com/libjpeg-turbo/libjpeg-turbo
   source-hosting: github
   tracking: tag
+  vendor-directory: third_party/libjpeg-turbo
 
   exclude:
     # Build system support files
@@ -103,16 +104,6 @@ vendoring:
     - src/wrapper/wrppm-8.c
     - src/wrapper/wrppm-12.c
     - src/wrapper/wrppm-16.c
-
-  keep:
-    - jconfig.h
-    - jconfigint.h
-    - jversion.h
-    - libjpeg-config.mozbuild
-    - simd/arm/neon-compat.h
-    - MOZCHANGES
-    - update.py
-    - src/wrapper/moz.build
 
   patches:
     - mozilla.diff

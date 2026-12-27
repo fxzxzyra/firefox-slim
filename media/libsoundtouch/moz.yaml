@@ -26,6 +26,7 @@ vendoring:
   url: https://codeberg.org/soundtouch/soundtouch
   source-hosting: codeberg
   tracking: commit
+  vendor-directory: third_party/soundtouch
 
   exclude:
     - "**"
@@ -59,11 +60,6 @@ vendoring:
 
   keep:
     - AUTHORS
-    - clear-lf.sh
-    - src/RLBoxSoundTouch*
-    - src/SoundTouchFactory.*
-    - src/soundtouch_config.h
-    - src/soundtouch_perms.h
 
   patches:
     - moz-libsoundtouch.patch
@@ -81,4 +77,5 @@ vendoring:
       to: '{vendor_dir}/src'
     - action: run-script
       script: '{yaml_dir}/clear-lf.sh'
+      args: ['{vendor_dir}']
       cwd: '{yaml_dir}'

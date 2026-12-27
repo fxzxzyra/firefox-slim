@@ -136,7 +136,7 @@ def manifest_to_record(rel_path, manifest):
         # usually OR). Record the ambiguity rather than inventing a legal fact.
         properties["moz:license.conjunction"] = "unspecified"
 
-    return {
+    record = {
         "bom_ref": manifest_dir,
         "name": name,
         "version": version,
@@ -151,6 +151,10 @@ def manifest_to_record(rel_path, manifest):
         ),
         "properties": properties,
     }
+    source_dir = mozpath.normpath(vendoring.get("vendor-directory") or manifest_dir)
+    if source_dir != manifest_dir:
+        record["occurrences"] = [source_dir]
+    return record
 
 
 # Test fixtures, deliberately incomplete, so a manifest written to exercise a
@@ -224,9 +228,10 @@ def _covers(notice_path, component_dir):
 
 
 def _locations(record):
-    """Where a record's code lives: its directory, or where an npm package was
-    installed, whose bom_ref is not a path."""
-    return [record["bom_ref"], *(record.get("occurrences") or ())]
+    """Source directories and package occurrences, separate from manifest identity."""
+    vendor_dir = record.get("properties", {}).get("moz:vendoring.vendor-directory")
+    source_dir = mozpath.normpath(vendor_dir) if vendor_dir else record["bom_ref"]
+    return [source_dir, *(record.get("occurrences") or ())]
 
 
 def merge_license_notices(records, notices):
@@ -262,8 +267,8 @@ def merge_license_notices(records, notices):
             sorted({notice["id"] for _, notice in covering})
         )
         # A notice naming files inside the component says more than the
-        # component directory does -- nsprpub/pr/src/misc/dtoa.c rather than
-        # nsprpub -- and the notice ids alone do not carry it. Record those
+        # component directory does -- third_party/nspr/pr/src/misc/dtoa.c rather than
+        # third_party/nspr -- and the notice ids alone do not carry it. Record those
         # paths as evidence occurrences, the field meant for "this was found
         # here". A path that merely contains the component adds nothing it
         # does not already know.
@@ -317,12 +322,11 @@ def components_for_unmatched(records, notices, is_file=None):
     def covered(path):
         """Is `path` already described by a component, exactly or within one?
 
-        A component the path merely contains does not count. `ipc/chromium` is
-        attributed to the Chromium license and the only component under it is
-        ipc/chromium/src/third_party/libevent, which describes one vendored
-        library rather than the directory; treating the ancestor as covered
-        drops the broader path, and where it is a notice's only path -- the
-        node-md5 notice on devtools/client/shared/vendor -- drops the notice.
+        A component the path merely contains does not count. A record for
+        product/vendor/library describes one library, not the entire product.
+        Treating the ancestor as covered drops the broader path, and where it
+        is a notice's only path -- the node-md5 notice on
+        devtools/client/shared/vendor -- drops the notice.
         """
         return any(path == ref or path.startswith(ref + "/") for ref in known)
 

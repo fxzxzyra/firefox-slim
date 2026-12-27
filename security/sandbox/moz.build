@@ -21,18 +21,17 @@ DIRS += ["common"]
 DIRS += ["linux"]
 
 LICENSED_UNDER += ["chromium"]
-# The Chromium-licensed copies outside chromium/: the rest of
+# The Chromium-licensed copies outside the vendored sandbox: the rest of
 # chromium-shim/ is Mozilla-written stubs for files Chromium generates, and in
-# glibc_hack/ only the vendored namespace_sandbox.cc and the excerpt
-# extract-sandbox.py cuts out of it -- the copy SandboxLaunch.cpp compiles --
-# are Chromium's; the script itself is ours.
+# glibc_hack/ only the excerpt extract-sandbox.py cuts from the vendored source
+# and SandboxLaunch.cpp compiles is Chromium's; the script itself is ours.
 LICENSED_UNDER["chromium"].paths = [
-    "chromium",
+    "../../third_party/chromium-sandbox-glibc",
+    "../../third_party/chromium-sandbox",
     "chromium-shim/base/check_version_internal.h",
     "chromium-shim/base/debug/stack_trace.cpp",
     "chromium-shim/sandbox/win/src/registry_*",
     "linux/launch/glibc_hack/namespace_sandbox.inc",
-    "linux/launch/glibc_hack/sandbox/linux/services/namespace_sandbox.cc",
 ]
 
 LICENSES += ["cityhash"]
@@ -43,15 +42,15 @@ LICENSES["cityhash"].subcomponent = True
 
 LICENSED_UNDER += ["cityhash"]
 LICENSED_UNDER["cityhash"].paths = [
-    "chromium/base/third_party/cityhash",
+    "../../third_party/chromium-sandbox/base/third_party/cityhash",
 ]
 
 LICENSED_UNDER += ["superfasthash"]
 LICENSED_UNDER["superfasthash"].paths = [
-    "chromium/base/third_party/superfasthash",
+    "../../third_party/chromium-sandbox/base/third_party/superfasthash",
 ]
 
 LICENSED_UNDER += ["unicode"]
 LICENSED_UNDER["unicode"].paths = [
-    "chromium/base/third_party/icu",
+    "../../third_party/chromium-sandbox/base/third_party/icu",
 ]

@@ -54,16 +54,18 @@ elif CONFIG['TARGET_CPU'] == 'arm':
     arm_asm_files = files['LINUX_ARM_SOURCES']
 
     if CONFIG['GNU_AS']:
+        arm_sources = []
         for f in arm_asm_files:
-            if not f.endswith('.asm'):
-                continue
-            GeneratedFile(f + ".S",
-                          script="ads2gas.py",
-                          entry_point="generate",
-                          inputs=["libvpx/build/make/ads2gas.pl", f])
-        SOURCES += sorted([
-            "!%s.S" % f if f.endswith('.asm') else f for f in arm_asm_files
-        ])
+            if f.endswith('.asm'):
+                output = "libvpx/" + f[len('/third_party/libvpx/'):] + ".S"
+                GeneratedFile(output,
+                              script="ads2gas.py",
+                              entry_point="generate",
+                              inputs=["/third_party/libvpx/build/make/ads2gas.pl", f])
+                arm_sources.append("!" + output)
+            else:
+                arm_sources.append(f)
+        SOURCES += sorted(arm_sources)
         SOURCES['!libvpx/vpx_dsp/arm/idct4x4_add_neon.asm.S'].object_deps += [
             '!libvpx/vpx_dsp/arm/idct_neon.asm.S',
         ]
@@ -151,12 +153,12 @@ if CONFIG['CC_TYPE'] in ('clang', 'clang-cl'):
 ASFLAGS += CONFIG['VPX_ASFLAGS']
 ASFLAGS += [
     '-I./',
-    '-I%s/media/libvpx/libvpx/' % TOPSRCDIR,
+    '-I%s/third_party/libvpx/' % TOPSRCDIR,
 ]
 
 LOCAL_INCLUDES += [
     '/media/libvpx/config', # vpx_version.h
-    '/media/libvpx/libvpx',
+    '/third_party/libvpx',
 ]
 
 
@@ -164,12 +166,14 @@ LICENSES += ["vp8"]
 LICENSES["vp8"].title = "Google VP8 License"
 # Unlike the other vendored libraries, this cannot point at the library's own
 # LICENSE: the notice is that file plus the VP8 patent grant, which upstream
-# ships separately in libvpx/PATENTS.
+# ships separately in third_party/libvpx/PATENTS.
 LICENSES["vp8"].text = "LICENSE-NOTICE.txt"
 LICENSES["vp8"].notice = """
-<p>This license applies to certain files in the directory <code>media/libvpx</code>.</p>
+<p>This license applies to certain files in the directory <code>third_party/libvpx</code>.</p>
 """
 
 LICENSED_UNDER += [
     "vp8",
 ]
+
+LICENSED_UNDER["vp8"].paths = ["../../third_party/libvpx"]

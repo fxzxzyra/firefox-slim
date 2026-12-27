@@ -3,22 +3,22 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 SOURCES += [
-    'alpha_processing.c',
-    'cost.c',
-    'dec.c',
-    'dec_clip_tables.c',
-    'enc.c',
-    'filters.c',
-    'lossless.c',
-    'lossless_enc.c',
-    'rescaler.c',
-    'ssim.c',
-    'upsampling.c',
-    'yuv.c',
+    '/third_party/libwebp/src/dsp/alpha_processing.c',
+    '/third_party/libwebp/src/dsp/cost.c',
+    '/third_party/libwebp/src/dsp/dec.c',
+    '/third_party/libwebp/src/dsp/dec_clip_tables.c',
+    '/third_party/libwebp/src/dsp/enc.c',
+    '/third_party/libwebp/src/dsp/filters.c',
+    '/third_party/libwebp/src/dsp/lossless.c',
+    '/third_party/libwebp/src/dsp/lossless_enc.c',
+    '/third_party/libwebp/src/dsp/rescaler.c',
+    '/third_party/libwebp/src/dsp/ssim.c',
+    '/third_party/libwebp/src/dsp/upsampling.c',
+    '/third_party/libwebp/src/dsp/yuv.c',
 ]
 
 LOCAL_INCLUDES += [
-    '/media/libwebp',
+    '/third_party/libwebp',
 ]
 
 include('/media/libwebp/libwebp-config.mozbuild')
@@ -29,16 +29,16 @@ include('/media/libwebp/libwebp-config.mozbuild')
 
 if CONFIG['TARGET_CPU'] == 'arm' and CONFIG['BUILD_ARM_NEON']:
     SOURCES += [
-        'alpha_processing_neon.c',
-        'cost_neon.c',
-        'dec_neon.c',
-        'enc_neon.c',
-        'filters_neon.c',
-        'lossless_enc_neon.c',
-        'lossless_neon.c',
-        'rescaler_neon.c',
-        'upsampling_neon.c',
-        'yuv_neon.c',
+        '/third_party/libwebp/src/dsp/alpha_processing_neon.c',
+        '/third_party/libwebp/src/dsp/cost_neon.c',
+        '/third_party/libwebp/src/dsp/dec_neon.c',
+        '/third_party/libwebp/src/dsp/enc_neon.c',
+        '/third_party/libwebp/src/dsp/filters_neon.c',
+        '/third_party/libwebp/src/dsp/lossless_enc_neon.c',
+        '/third_party/libwebp/src/dsp/lossless_neon.c',
+        '/third_party/libwebp/src/dsp/rescaler_neon.c',
+        '/third_party/libwebp/src/dsp/upsampling_neon.c',
+        '/third_party/libwebp/src/dsp/yuv_neon.c',
     ]
     DEFINES['WEBP_HAVE_NEON'] = 1;
     for f in SOURCES:
@@ -46,38 +46,38 @@ if CONFIG['TARGET_CPU'] == 'arm' and CONFIG['BUILD_ARM_NEON']:
         SOURCES[f].flags += CONFIG['NEON_FLAGS']
 elif CONFIG['TARGET_CPU'] == 'aarch64':
     SOURCES += [
-        'alpha_processing_neon.c',
-        'cost_neon.c',
-        'dec_neon.c',
-        'enc_neon.c',
-        'filters_neon.c',
-        'lossless_enc_neon.c',
-        'lossless_neon.c',
-        'rescaler_neon.c',
-        'upsampling_neon.c',
-        'yuv_neon.c',
+        '/third_party/libwebp/src/dsp/alpha_processing_neon.c',
+        '/third_party/libwebp/src/dsp/cost_neon.c',
+        '/third_party/libwebp/src/dsp/dec_neon.c',
+        '/third_party/libwebp/src/dsp/enc_neon.c',
+        '/third_party/libwebp/src/dsp/filters_neon.c',
+        '/third_party/libwebp/src/dsp/lossless_enc_neon.c',
+        '/third_party/libwebp/src/dsp/lossless_neon.c',
+        '/third_party/libwebp/src/dsp/rescaler_neon.c',
+        '/third_party/libwebp/src/dsp/upsampling_neon.c',
+        '/third_party/libwebp/src/dsp/yuv_neon.c',
     ]
     DEFINES['WEBP_HAVE_NEON'] = 1;
 elif CONFIG['INTEL_ARCHITECTURE']:
     SOURCES += [
-        'alpha_processing_sse2.c',
-        'alpha_processing_sse41.c',
-        'cost_sse2.c',
-        'dec_sse2.c',
-        'dec_sse41.c',
-        'enc_sse2.c',
-        'enc_sse41.c',
-        'filters_sse2.c',
-        'lossless_enc_sse2.c',
-        'lossless_enc_sse41.c',
-        'lossless_sse2.c',
-        'lossless_sse41.c',
-        'rescaler_sse2.c',
-        'ssim_sse2.c',
-        'upsampling_sse2.c',
-        'upsampling_sse41.c',
-        'yuv_sse2.c',
-        'yuv_sse41.c',
+        '/third_party/libwebp/src/dsp/alpha_processing_sse2.c',
+        '/third_party/libwebp/src/dsp/alpha_processing_sse41.c',
+        '/third_party/libwebp/src/dsp/cost_sse2.c',
+        '/third_party/libwebp/src/dsp/dec_sse2.c',
+        '/third_party/libwebp/src/dsp/dec_sse41.c',
+        '/third_party/libwebp/src/dsp/enc_sse2.c',
+        '/third_party/libwebp/src/dsp/enc_sse41.c',
+        '/third_party/libwebp/src/dsp/filters_sse2.c',
+        '/third_party/libwebp/src/dsp/lossless_enc_sse2.c',
+        '/third_party/libwebp/src/dsp/lossless_enc_sse41.c',
+        '/third_party/libwebp/src/dsp/lossless_sse2.c',
+        '/third_party/libwebp/src/dsp/lossless_sse41.c',
+        '/third_party/libwebp/src/dsp/rescaler_sse2.c',
+        '/third_party/libwebp/src/dsp/ssim_sse2.c',
+        '/third_party/libwebp/src/dsp/upsampling_sse2.c',
+        '/third_party/libwebp/src/dsp/upsampling_sse41.c',
+        '/third_party/libwebp/src/dsp/yuv_sse2.c',
+        '/third_party/libwebp/src/dsp/yuv_sse41.c',
     ]
     DEFINES['WEBP_HAVE_SSE2'] = 1;
     DEFINES['WEBP_HAVE_SSE41'] = 1;
@@ -85,8 +85,8 @@ elif CONFIG['INTEL_ARCHITECTURE']:
     if CONFIG["CC_TYPE"] != "gcc" or int(CONFIG["CC_VERSION"].split(".")[0]) >= 11:
       DEFINES['WEBP_HAVE_AVX2'] = 1;
       SOURCES += [
-        'lossless_avx2.c',
-        'lossless_enc_avx2.c',
+        '/third_party/libwebp/src/dsp/lossless_avx2.c',
+        '/third_party/libwebp/src/dsp/lossless_enc_avx2.c',
       ]
     for f in SOURCES:
       if f.endswith('sse2.c'):
@@ -97,25 +97,25 @@ elif CONFIG['INTEL_ARCHITECTURE']:
         SOURCES[f].flags += ['-mavx2']
 elif CONFIG['TARGET_CPU'].startswith('mips'):
     SOURCES += [
-        'alpha_processing_mips_dsp_r2.c',
-        'cost_mips32.c',
-        'cost_mips_dsp_r2.c',
-        'dec_mips32.c',
-        'dec_mips_dsp_r2.c',
-        'enc_mips32.c',
-        'enc_mips_dsp_r2.c',
-        'filters_mips_dsp_r2.c',
-        'lossless_enc_mips32.c',
-        'lossless_enc_mips_dsp_r2.c',
-        'lossless_mips_dsp_r2.c',
-        'lossless_msa.c',
-        'rescaler_mips32.c',
-        'rescaler_mips_dsp_r2.c',
-        'rescaler_msa.c',
-        'upsampling_mips_dsp_r2.c',
-        'upsampling_msa.c',
-        'yuv_mips32.c',
-        'yuv_mips_dsp_r2.c',
+        '/third_party/libwebp/src/dsp/alpha_processing_mips_dsp_r2.c',
+        '/third_party/libwebp/src/dsp/cost_mips32.c',
+        '/third_party/libwebp/src/dsp/cost_mips_dsp_r2.c',
+        '/third_party/libwebp/src/dsp/dec_mips32.c',
+        '/third_party/libwebp/src/dsp/dec_mips_dsp_r2.c',
+        '/third_party/libwebp/src/dsp/enc_mips32.c',
+        '/third_party/libwebp/src/dsp/enc_mips_dsp_r2.c',
+        '/third_party/libwebp/src/dsp/filters_mips_dsp_r2.c',
+        '/third_party/libwebp/src/dsp/lossless_enc_mips32.c',
+        '/third_party/libwebp/src/dsp/lossless_enc_mips_dsp_r2.c',
+        '/third_party/libwebp/src/dsp/lossless_mips_dsp_r2.c',
+        '/third_party/libwebp/src/dsp/lossless_msa.c',
+        '/third_party/libwebp/src/dsp/rescaler_mips32.c',
+        '/third_party/libwebp/src/dsp/rescaler_mips_dsp_r2.c',
+        '/third_party/libwebp/src/dsp/rescaler_msa.c',
+        '/third_party/libwebp/src/dsp/upsampling_mips_dsp_r2.c',
+        '/third_party/libwebp/src/dsp/upsampling_msa.c',
+        '/third_party/libwebp/src/dsp/yuv_mips32.c',
+        '/third_party/libwebp/src/dsp/yuv_mips_dsp_r2.c',
     ]
 
 if CONFIG['CC_TYPE'] in ('clang', 'clang-cl'):
@@ -130,14 +130,14 @@ FINAL_LIBRARY = 'xul'
 AllowCompilerWarnings()
 
 SOURCE_HEADERS += [
-	"common_sse2.h",
-	"common_sse41.h",
-	"dsp.h",
-	"lossless.h",
-	"lossless_common.h",
-	"mips_macro.h",
-	"msa_macro.h",
-	"neon.h",
-	"quant.h",
-	"yuv.h",
+	"/third_party/libwebp/src/dsp/common_sse2.h",
+	"/third_party/libwebp/src/dsp/common_sse41.h",
+	"/third_party/libwebp/src/dsp/dsp.h",
+	"/third_party/libwebp/src/dsp/lossless.h",
+	"/third_party/libwebp/src/dsp/lossless_common.h",
+	"/third_party/libwebp/src/dsp/mips_macro.h",
+	"/third_party/libwebp/src/dsp/msa_macro.h",
+	"/third_party/libwebp/src/dsp/neon.h",
+	"/third_party/libwebp/src/dsp/quant.h",
+	"/third_party/libwebp/src/dsp/yuv.h",
 ]

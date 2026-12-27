@@ -92,7 +92,8 @@ if CONFIG["MOZ_WAYLAND"]:
 
 LOCAL_INCLUDES += CONFIG["SKIA_INCLUDES"]
 LOCAL_INCLUDES += [
-    "/gfx/cairo/cairo/src",
+    "/gfx/cairo/src",
+    "/third_party/cairo/src",
 ]
 
 SOURCE_HEADERS += [

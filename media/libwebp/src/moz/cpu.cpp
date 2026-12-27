@@ -6,7 +6,7 @@
  * src/dsp/cpu.c, due to missing dependencies for Andriod builds. It
  * controls if NEON/SSE/etc is used. */
 
-#include "../dsp/dsp.h"
+#include "src/dsp/dsp.h"
 #include "mozilla/arm.h"
 #include "mozilla/SSE.h"
 

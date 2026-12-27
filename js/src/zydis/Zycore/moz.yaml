@@ -14,11 +14,13 @@ origin:
   revision: 74620eefd233bec20daeb66e78e744ff06e273b7
 
   license: MIT
+  license-file: LICENSE
 
 vendoring:
   url: https://github.com/zyantific/zycore-c
   source-hosting: github
   tracking: commit
+  vendor-directory: third_party/zydis/Zycore
 
   exclude:
     - "*"
@@ -48,5 +50,5 @@ vendoring:
       from: '{vendor_dir}/String.c'
       to: '{vendor_dir}/ZycoreString.c'
     - action: run-script
-      script: "{vendor_dir}/../patch-include-headers.sh"
+      script: "{yaml_dir}/../patch-include-headers.sh"
       cwd: "{vendor_dir}"

@@ -82,6 +82,8 @@ if CONFIG["COMPILE_ENVIRONMENT"]:
             "/gfx/webrender_bindings",
             "/gfx/wr/webrender",
             "/gfx/wr/webrender_api",
+            "/third_party/rust/euclid",
+            "/third_party/rust/log",
         ],
     )
 
@@ -91,7 +93,8 @@ include("/ipc/chromium/chromium-config.mozbuild")
 FINAL_LIBRARY = "xul"
 
 LOCAL_INCLUDES += [
-    "/gfx/cairo/cairo/src",
+    "/gfx/cairo/src",
+    "/third_party/cairo/src",
 ]
 CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
 

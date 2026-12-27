@@ -8,7 +8,6 @@ with Files("**"):
 include("/ipc/chromium/chromium-config.mozbuild")
 
 DIRS += [
-    "/dom/media/webrtc/transport/third_party",
     "/dom/media/webrtc/transport/build",
     "/dom/media/webrtc/transport/ipc",
     "/dom/media/webrtc/transport/srtp",
@@ -27,37 +26,37 @@ LICENSED_UNDER["libjingle"].paths = [
 
 LICENSED_UNDER += ["nicer"]
 LICENSED_UNDER["nicer"].paths = [
-    "third_party/nICEr",
+    "../../../../third_party/nICEr",
 ]
 
 LICENSED_UNDER += ["nrappkit"]
 LICENSED_UNDER["nrappkit"].paths = [
-    "third_party/nrappkit",
+    "../../../../third_party/nrappkit",
 ]
 
 LICENSED_UNDER += ["nrappkit-cont-1"]
 LICENSED_UNDER["nrappkit-cont-1"].paths = [
-    "third_party/nrappkit",
+    "../../../../third_party/nrappkit",
 ]
 
 LICENSED_UNDER += ["nrappkit-cont-2"]
 LICENSED_UNDER["nrappkit-cont-2"].paths = [
-    "third_party/nrappkit/src/port/generic/include/sys/queue.h",
+    "../../../../third_party/nrappkit/src/port/generic/include/sys/queue.h",
 ]
 
 LICENSED_UNDER += ["nrappkit-cont-3"]
 LICENSED_UNDER["nrappkit-cont-3"].paths = [
-    "third_party/nrappkit/src/util/util.cpp",
+    "../../../../third_party/nrappkit/src/util/util.cpp",
 ]
 
 LICENSED_UNDER += ["praton1"]
 LICENSED_UNDER["praton1"].paths = [
-    "third_party/nrappkit/src/util/util.cpp",
+    "../../../../third_party/nrappkit/src/util/util.cpp",
 ]
 
 LICENSED_UNDER += ["ucal"]
 LICENSED_UNDER["ucal"].paths = [
-    "third_party/nICEr/src/stun/addrs.cpp",
+    "../../../../third_party/nICEr/src/stun/addrs.cpp",
 ]
 
 SOURCE_HEADERS += [

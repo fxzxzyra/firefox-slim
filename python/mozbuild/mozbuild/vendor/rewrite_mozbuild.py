@@ -760,6 +760,24 @@ def edit_moz_build_file_to_add_file(
                 if not did_replace and find_str in line:
                     did_replace = True
 
+                    commented_source = re.fullmatch(
+                        r"([ \t]*)(['\"])"
+                        + re.escape(find_str)
+                        + r"\2,?([ \t]*#.*)\n?",
+                        line,
+                    )
+                    if commented_source:
+                        indent, quote, comment = commented_source.groups()
+                        new_source = (
+                            f"{indent}{quote}{unnormalized_filename_to_add}{quote},"
+                        )
+                        if replace_before:
+                            line = f"{indent}{quote}{find_str}{quote},{comment}\n{new_source}"
+                        else:
+                            line = f"{new_source}\n{line.rstrip()}"
+                        output.write((line.rstrip() + "\n").encode("utf-8"))
+                        continue
+
                     # Okay, we found the line we need to edit, now we need to be ugly about it
                     # Grab the type of quote used in this moz.build file: single or double
                     quote_type = line[line.index(find_str) - 1]
@@ -813,7 +831,7 @@ def edit_moz_build_file_to_remove_file(
     """
 
     simple_file_line = re.compile(
-        "^\\s*['\"]" + unnormalized_filename_to_remove + "['\"],*$"
+        r"^\s*(['\"])" + re.escape(unnormalized_filename_to_remove) + r"\1,*\s*(?:#.*)?$"
     )
     did_replace = False
 

@@ -34,6 +34,7 @@ updatebot:
 vendoring:
   url: https://github.com/google/brotli
   source-hosting: github
+  vendor-directory: third_party/brotli
   tracking: commit
 
   exclude:

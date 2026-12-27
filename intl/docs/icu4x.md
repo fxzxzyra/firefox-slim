@@ -1,44 +1,46 @@
 # ICU4X
 
-This file documents the procedures for building with [ICU4X](https://github.com/unicode-org/icu4x).
+This file documents the integration and update procedure for [ICU4X](https://github.com/unicode-org/icu4x).
 
-## Enabling ICU4X
+## Building with ICU4X
 
-1. Add the `ac_add_options --enable-icu4x` mozconfig. (This is the default)
-2. Do a full build.
+ICU4X is enabled by default with `--enable-icu4x`. Its Rust features are selected in
+`js/src/rust/shared/Cargo.toml`. The root `Cargo.toml` redirects `icu_capi` to the
+Firefox-patched source in `third_party/icu_capi`.
 
-## Updating the bundled ICU4X data
+## Source and data ownership
 
-ICU4X data is bundled directly as a rust crate with `compiled_data` feature.
+`third_party/icu_capi` contains the imported crate, its bindings, license and
+source metadata. Firefox's import script and patches remain in `intl`.
 
-But each `icu_*_data` crate has all locale data, so it might include unnecessary data. `icu_segmenter` uses custom crates in Gecko since it includes unnecessary data such as the word dictionaries for East Asian.
-
-The script `intl/update-icu4x.sh` can generate and update this binary data. If you want to add the new data type, you modify this script and then, run it.
-
-When using ICU4X 1.4.0 data with the latest data that is hard-coded, you have to run the following. The baked data of `icu_segmenter` is generated into `intl/icu_segmenter_data/data`.
-
-```bash
-cd $(TOPSRCDIR)/intl
-./update-icu4x.sh https://github.com/unicode-org/icu4x.git icu@1.4.0 44.0.0 release-74-1 1.4.0
-```
+ICU4X uses the `compiled_data` feature. Gecko generates custom segmenter data in
+`intl/icu_segmenter_data/data` to omit dictionaries it does not use, and search
+collation data in `third_party/rust/icu_collator_data/data`.
 
 ## Updating ICU4X
 
-If you update ICU4X crate into Gecko, you have to check `Cargo.toml` in Gecko's root directory. We might have some hacks to replace crate.io version with a custom version.
+Run `intl/update-icu4x.sh` with an ICU4X repository URL and revision. Optional
+arguments select the CLDR version, ICU export release, `icu_capi` crate version
+and ICU export archive filename. The script's usage message lists the current
+defaults and an example.
+
+The script imports the crate into `third_party/icu_capi`, records its version,
+source revision and license in `moz.yaml`, applies `intl/icu4x-patches`, and
+regenerates the custom data. Review the root Cargo overrides and update the root
+`Cargo.lock` when updating the dependency versions.
 
 ## C/C++ FFI
 
-ICU4X provides `icu_capi` crate for C/C++ FFI. `mozilla::intl::GetDataProvider` returns `capi::ICU4XDataProvider` of `icu_capi`. It can return valid data until shutting down.
+C++ consumers in the internationalization components, line breaking and
+SpiderMonkey use the headers in `third_party/icu_capi/bindings/cpp`. The Rust
+`compiled_data` features provide the embedded data used by these interfaces.
 
-## Accessing the data provider from Rust
+## Adding ICU4X features
 
-Use `compiled_data` feature. You don't consider data provider.
-
-## Adding new ICU4X features to Gecko
-
-To reduce build time and binary size, embedded ICU4X in Gecko is minimal configuration. If you have to add new features, you have to update some files.
-
-1. Adding the feature to `icu_capi` entry in `js/src/rust/shared/Cargo.toml`.
-2. Modify `[features]` section in `intl/icu_capi/Cargo.toml` to enable `compiled_data` feature of added crate.
-3. Modify the patch file for `intl/icu_capi/Cargo.toml` into `intl/icu4x-patches`.
-4. (Optional) Modify `intl/update-icu4x.sh` to add generated ICU4X data if you want to modify ICU4X baked data.
+1. Add the required feature to `icu_capi` in `js/src/rust/shared/Cargo.toml`.
+2. Review whether the Firefox patch to `third_party/icu_capi/Cargo.toml` needs to
+   enable the new crate's `compiled_data` feature.
+3. Make any required source changes in a Git worktree and export the resulting
+   patch with Git into `intl/icu4x-patches`. Keep paths relative to the repository
+   root for the import script's `-p1` application.
+4. Update `intl/update-icu4x.sh` if the feature needs custom generated data.

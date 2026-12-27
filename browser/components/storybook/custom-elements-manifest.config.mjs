@@ -35,7 +35,6 @@ const config = {
   globs: ["../../../toolkit/content/widgets/**/*.mjs"],
   exclude: [
     "../../../toolkit/content/widgets/**/*.stories.mjs",
-    "../../../toolkit/content/widgets/vendor/**",
     "../../../toolkit/content/widgets/lit-utils.mjs",
   ],
   outdir: ".",

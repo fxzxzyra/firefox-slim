@@ -9,7 +9,7 @@ DEFINES["U_I18N_IMPLEMENTATION"] = True
 DEFINES["_LIBCPP_DISABLE_DEPRECATION_WARNINGS"] = True
 
 LOCAL_INCLUDES += ["/intl/icu/source/common"]
-LOCAL_INCLUDES += ["/mfbt/double-conversion"]
+LOCAL_INCLUDES += ["/third_party/double-conversion"]
 
 include("../defs.mozbuild")
 include("sources.mozbuild")

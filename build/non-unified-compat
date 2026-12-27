@@ -122,4 +122,5 @@ image/
 ipc/glue/
 mozglue/baseprofiler
 netwerk/cache2/
+third_party/ots/
 tools/profiler

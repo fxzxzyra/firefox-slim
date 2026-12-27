@@ -1,4 +1,6 @@
 The Expat parser is vendored from https://github.com/libexpat/libexpat.
+Library sources are in third_party/expat; Mozilla configuration and wrappers
+are in this directory.
 See moz.yaml for the current in-tree version.
 
 To update run

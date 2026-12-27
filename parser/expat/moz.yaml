@@ -22,6 +22,7 @@ vendoring:
   url: https://github.com/libexpat/libexpat
   source-hosting: github
   tracking: tag
+  vendor-directory: third_party/expat
 
   exclude:
     - "**"
@@ -38,18 +39,6 @@ vendoring:
     - expat/Changes
     - expat/README.md
     - expat/lib/*
-
-  keep:
-    - expat_config.h
-    - expat_config_moz.h
-    - expat_config_rlbox.h
-    - README_MOZILLA
-    - rlbox_expat.h
-    - rlbox_expat_types.h
-    - sources.mozbuild
-    - expat/lib/moz_expat.h
-    - expat/lib/moz_xmlparse.c
-    - expat/lib/moz_xmltok.c
 
   patches:
     - 00_xmlchar.patch

@@ -22,7 +22,8 @@
 // Just a stub header for the Zydis disassembler so that SpiderMonkey does not
 // need to know about any Zydis internals.
 
-#include "zydis/Zydis/Zydis.h"
+#include <stddef.h>
+#include <stdint.h>
 
 void zydisDisassemble(const uint8_t* code, size_t codeLen,
                       void (*println)(const char*));

@@ -382,10 +382,11 @@ include("/ipc/chromium/chromium-config.mozbuild")
 LOCAL_INCLUDES += [
     "/docshell/base",  # for nsDocShell.h
     "/dom/canvas",  # for intertwined WebGL headers
-    "/gfx/cairo/cairo/src",
+    "/gfx/cairo/src",
     "/layout/base",  # for TouchManager.h
     "/layout/generic",  # for nsTextFrame.h
-    "/media/libyuv/libyuv/include",  # for libyuv.h
+    "/third_party/cairo/src",
+    "/third_party/libyuv/include",  # for libyuv.h
 ]
 
 FINAL_LIBRARY = "xul"

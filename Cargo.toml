@@ -42,10 +42,8 @@ exclude = [
   # Excluded because they are used only as dependencies, not top-level targets,
   # so we don't need to vendor their dev-dependencies.
   "gfx/webrender_bindings",
-  "media/mp4parse-rust/mp4parse",
-  "media/mp4parse-rust/mp4parse_capi",
   "xpcom/rust/gkrust_utils",
-  "toolkit/components/protobuf/scripts",
+  "modules/protobuf/scripts",
   "toolkit/crashreporter/minidump-analyzer",
   "tools/lint/test/files/clippy",
   "tools/fuzzing/rust",
@@ -276,7 +274,7 @@ unicode-bidi = { git = "https://github.com/servo/unicode-bidi", rev = "ca612daf1
 any_all_workaround = { git = "https://github.com/hsivonen/any_all_workaround", rev = "7fb1b7034c9f172aade21ee1c8554e8d8a48af80" }
 cose = { git = "https://github.com/franziskuskiefer/cose-rust", rev = "43c22248d136c8b38fe42ea709d08da6355cf04b" }
 firefox-on-glean = { path = "toolkit/components/glean/api" }
-icu_capi = { path = "intl/icu_capi" }
+icu_capi = { path = "third_party/icu_capi" }
 icu_segmenter_data = { path = "intl/icu_segmenter_data" }
 libudev-sys = { path = "dom/webauthn/libudev-sys" }
 midir = { git = "https://github.com/mozilla/midir.git", rev = "54759f681f3b523e120d047adec2bb1a97152017" }

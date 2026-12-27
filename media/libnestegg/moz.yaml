@@ -16,7 +16,7 @@ origin:
 vendoring:
   url: https://github.com/mozilla/nestegg
   source-hosting: github
-  vendor-directory: media/libnestegg
+  vendor-directory: third_party/nestegg
   skip-vendoring-steps:
     - update-moz-build
   exclude:
@@ -29,9 +29,6 @@ vendoring:
     - nestegg-uninstalled.pc.in
     - test
     - TODO
-  keep:
-    - include/moz.build
-    - src/moz.build
 
 updatebot:
   maintainer-phab: kinetik

@@ -94,7 +94,7 @@ const lazy = createLazyLoaders({
   SourceMapResolver: () =>
     require("resource://devtools/client/shared/source-map-loader/utils/fetchSourceMap.js"),
   SourceMapUtil: () =>
-    require("resource://devtools/client/shared/vendor/source-map/lib/util.js"),
+    require("resource://devtools/client/shared/source-map/lib/util.js"),
 });
 
 /** @type {{[key:string]: number} | null} */

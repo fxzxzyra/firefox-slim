@@ -8,12 +8,12 @@ EXPORTS += [
 ]
 
 EXPORTS.soundtouch += [
-    'FIFOSamplePipe.h',
+    '/third_party/soundtouch/src/FIFOSamplePipe.h',
+    '/third_party/soundtouch/src/SoundTouch.h',
+    '/third_party/soundtouch/src/STTypes.h',
     'RLBoxSoundTouchFactory.h',
-    'SoundTouch.h',
     'soundtouch_config.h',
     'SoundTouchFactory.h',
-    'STTypes.h',
 ]
 
 LOCAL_INCLUDES += ["!/security/rlbox"]
@@ -21,6 +21,7 @@ LOCAL_INCLUDES += ["!/security/rlbox"]
 LOCAL_INCLUDES += [
     "/config/external/rlbox_wasm2c_sandbox/",
     "/third_party/simde/",
+    "/third_party/soundtouch/src/",
     "/third_party/wasm2c/wasm2c/",
 ]
 
@@ -59,7 +60,7 @@ if CONFIG["MOZ_WASM_SANDBOXING_SOUNDTOUCH"]:
         # WASMSIMD intrinsics, so we disable SoundTouch WASMSIMD.
         # See Bug 1851301
         if int(CONFIG["WASM_CC_VERSION"].split(".")[0]) > 13:
-            WASM_SOURCES += ['sse_optimized.cpp']
+            WASM_SOURCES += ['/third_party/soundtouch/src/sse_optimized.cpp']
 
             WASM_DEFINES["SOUNDTOUCH_ALLOW_SSE"] = 1
             WASM_DEFINES["SOUNDTOUCH_WASM_SIMD"] = 1
@@ -72,11 +73,15 @@ else:
     SOURCES += ["/config/external/rlbox/rlbox_thread_locals.cpp"]
     if CONFIG['INTEL_ARCHITECTURE']:
         if CONFIG['MOZ_SAMPLE_TYPE_FLOAT32']:
-            SOURCES += ['sse_optimized.cpp']
-            SOURCES['sse_optimized.cpp'].flags += CONFIG['SSE2_FLAGS']
+            SOURCES += ['/third_party/soundtouch/src/sse_optimized.cpp']
+            SOURCES[
+                '/third_party/soundtouch/src/sse_optimized.cpp'
+            ].flags += CONFIG['SSE2_FLAGS']
         else:
-            SOURCES += ['mmx_optimized.cpp']
-            SOURCES['mmx_optimized.cpp'].flags += CONFIG['MMX_FLAGS']
+            SOURCES += ['/third_party/soundtouch/src/mmx_optimized.cpp']
+            SOURCES[
+                '/third_party/soundtouch/src/mmx_optimized.cpp'
+            ].flags += CONFIG['MMX_FLAGS']
 
     if CONFIG['OS_ARCH'] != 'WINNT':
         # GCC/Clang require permissions to be explicitly set for the soundtouch
@@ -90,18 +95,18 @@ else:
     soundtouch_defines = DEFINES
 
 soundtouch_sources += [
-    'AAFilter.cpp',
-    'cpu_detect_x86.cpp',
-    'FIFOSampleBuffer.cpp',
-    'FIRFilter.cpp',
-    'InterpolateCubic.cpp',
-    'InterpolateLinear.cpp',
-    'InterpolateShannon.cpp',
-    'RateTransposer.cpp',
+    '/third_party/soundtouch/src/AAFilter.cpp',
+    '/third_party/soundtouch/src/cpu_detect_x86.cpp',
+    '/third_party/soundtouch/src/FIFOSampleBuffer.cpp',
+    '/third_party/soundtouch/src/FIRFilter.cpp',
+    '/third_party/soundtouch/src/InterpolateCubic.cpp',
+    '/third_party/soundtouch/src/InterpolateLinear.cpp',
+    '/third_party/soundtouch/src/InterpolateShannon.cpp',
+    '/third_party/soundtouch/src/RateTransposer.cpp',
+    '/third_party/soundtouch/src/SoundTouch.cpp',
+    '/third_party/soundtouch/src/TDStretch.cpp',
     'RLBoxSoundTouchFactory.cpp',
-    'SoundTouch.cpp',
     'SoundTouchFactory.cpp',
-    'TDStretch.cpp',
 ]
 
 for k, v in (
@@ -121,22 +126,23 @@ LICENSES += ["libsoundtouch"]
 LICENSES["libsoundtouch"].title = "libsoundtouch License"
 LICENSES["libsoundtouch"].text = "LICENSE-NOTICE.txt"
 LICENSES["libsoundtouch"].notice = """
-<p>This license applies to certain files in the directory <code>media/libsoundtouch/src/</code>.
+<p>This license applies to certain files in the directory <code>third_party/soundtouch/src/</code>.
             </p>
 """
 
 LICENSED_UNDER += [
     "libsoundtouch",
 ]
+LICENSED_UNDER["libsoundtouch"].paths = [".", "../../../third_party/soundtouch"]
 
 SOURCE_HEADERS += [
-	"AAFilter.h",
-	"cpu_detect.h",
-	"FIFOSampleBuffer.h",
-	"FIRFilter.h",
-	"InterpolateCubic.h",
-	"InterpolateLinear.h",
-	"InterpolateShannon.h",
-	"RateTransposer.h",
-	"TDStretch.h",
+    "/third_party/soundtouch/src/AAFilter.h",
+    "/third_party/soundtouch/src/cpu_detect.h",
+    "/third_party/soundtouch/src/FIFOSampleBuffer.h",
+    "/third_party/soundtouch/src/FIRFilter.h",
+    "/third_party/soundtouch/src/InterpolateCubic.h",
+    "/third_party/soundtouch/src/InterpolateLinear.h",
+    "/third_party/soundtouch/src/InterpolateShannon.h",
+    "/third_party/soundtouch/src/RateTransposer.h",
+    "/third_party/soundtouch/src/TDStretch.h",
 ]

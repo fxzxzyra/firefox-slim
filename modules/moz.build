@@ -4,3 +4,6 @@
 
 with Files("**"):
     BUG_COMPONENT = ("Core", "General")
+
+with Files('snappy/**'):
+    BUG_COMPONENT = ('Core', 'XPCOM')

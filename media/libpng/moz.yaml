@@ -28,6 +28,7 @@ vendoring:
   url: https://github.com/pnggroup/libpng
   source-hosting: github
   tracking: tag
+  vendor-directory: third_party/libpng
 
   exclude:
     - "**"
@@ -69,11 +70,6 @@ vendoring:
     - pngwrite.c
     - pngwtran.c
     - pngwutil.c
-
-  keep:
-    - MOZCHANGES
-    - crashtests
-    - pnglibconf.h
 
   update-actions:
     - action: copy-file

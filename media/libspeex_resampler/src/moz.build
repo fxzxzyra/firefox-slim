@@ -4,12 +4,14 @@
 
 Library('speex')
 
+LOCAL_INCLUDES += ['/third_party/speexdsp/src']
+
 EXPORTS.speex += [
-    'speex_resampler.h',
+    '/third_party/speexdsp/src/speex_resampler.h',
 ]
 
 SOURCES += [
-    'resample.c',
+    '/third_party/speexdsp/src/resample.c',
     'simd_detect.cpp',
 ]
 
@@ -29,23 +31,27 @@ if CONFIG['INTEL_ARCHITECTURE']:
     DEFINES['USE_SSE'] = True
     DEFINES['USE_SSE2'] = True
     SOURCES += [
-        'resample_sse.c'
+        '/third_party/speexdsp/src/resample_sse.c'
     ]
-    SOURCES['resample_sse.c'].flags += CONFIG['SSE2_FLAGS']
+    SOURCES[
+        '/third_party/speexdsp/src/resample_sse.c'
+    ].flags += CONFIG['SSE2_FLAGS']
 
 if CONFIG['TARGET_CPU'] == 'arm' and CONFIG['BUILD_ARM_NEON']:
     DEFINES['USE_NEON'] = True
     SOURCES += [
-        'resample_neon.c'
+        '/third_party/speexdsp/src/resample_neon.c'
     ]
-    SOURCES['resample_neon.c'].flags += CONFIG['NEON_FLAGS']
+    SOURCES[
+        '/third_party/speexdsp/src/resample_neon.c'
+    ].flags += CONFIG['NEON_FLAGS']
 
 # Suppress warnings in third-party code.
 if CONFIG['CC_TYPE'] in ('clang', 'gcc'):
     CFLAGS += ['-Wno-sign-compare']
 
 SOURCE_HEADERS += [
-	"arch.h",
-	"fixed_generic.h",
-	"simd_detect.h",
+    "/third_party/speexdsp/src/arch.h",
+    "/third_party/speexdsp/src/fixed_generic.h",
+    "simd_detect.h",
 ]

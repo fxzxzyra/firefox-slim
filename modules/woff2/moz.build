@@ -4,13 +4,15 @@
 
 include("sources.mozbuild")
 
+LOCAL_INCLUDES += ["/modules/woff2/src"]
+
 with Files('**'):
     BUG_COMPONENT = ('Core', 'Graphics: Text')
 
 EXPORTS.woff2 += [
-    'include/woff2/decode.h',
-    'include/woff2/encode.h',
-    'include/woff2/output.h',
+    '/third_party/woff2/include/woff2/decode.h',
+    '/third_party/woff2/include/woff2/encode.h',
+    '/third_party/woff2/include/woff2/output.h',
     'RLBoxWOFF2Sandbox.h',
 
 ]
@@ -26,3 +28,4 @@ if not CONFIG["MOZ_WASM_SANDBOXING_WOFF2"]:
 LICENSED_UNDER += [
     "mit",
 ]
+LICENSED_UNDER["mit"].paths = ["../../third_party/woff2"]

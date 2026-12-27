@@ -382,7 +382,7 @@ nsJPEGEncoder::CloseWithStatus(nsresult /*aStatus*/) { return Close(); }
 //    Our colors are stored with premultiplied alphas, but we need
 //    an output with no alpha in machine-independent byte order.
 //
-//    See gfx/cairo/cairo/src/cairo-png.c
+//    See third_party/cairo/src/cairo-png.c
 void nsJPEGEncoder::ConvertHostARGBRow(const uint8_t* aSrc, uint8_t* aDest,
                                        uint32_t aPixelWidth) {
   for (uint32_t x = 0; x < aPixelWidth; x++) {

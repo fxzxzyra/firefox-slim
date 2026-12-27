@@ -81,7 +81,8 @@ XPCOM_MANIFESTS += [
 include("/ipc/chromium/chromium-config.mozbuild")
 
 LOCAL_INCLUDES += [
-    "/gfx/cairo/cairo/src",
+    "/gfx/cairo/src",
+    "/third_party/cairo/src",
 ]
 
 FINAL_LIBRARY = "xul"

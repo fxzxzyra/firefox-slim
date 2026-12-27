@@ -44,6 +44,11 @@ tasks:
             files-changed:
                 - js/public/**
                 - js/src/**
+                - config/external/ffi/fficonfig.h.in
+                - config/external/ffi/moz.yaml
+                - third_party/irregexp/**
+                - third_party/libffi/**
+                - third_party/zydis/**
         fetches:
             toolchain:
                 - linux64-clang

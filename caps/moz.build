@@ -64,7 +64,7 @@ LOCAL_INCLUDES += [
     "/js/xpconnect/src",
     "/netwerk/base",
     "/netwerk/cookie",
-    "/toolkit/components/jsoncpp/include",
+    "/third_party/jsoncpp/include",
 ]
 
 TEST_DIRS += ["tests/gtest"]

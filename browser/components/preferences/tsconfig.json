@@ -6,7 +6,7 @@
     "../../../toolkit/content/preferencesBindings.js",
     "../../../toolkit/content/widgets/**/*.mjs"
   ],
-  "exclude": ["tests", "../../../toolkit/content/widgets/vendor"],
+  "exclude": ["tests"],
   "compilerOptions": {
     "noImplicitAny": true,
     "checkJs": true,

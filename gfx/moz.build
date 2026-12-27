@@ -55,14 +55,9 @@ SPHINX_TREES["/gfx"] = "docs"
 with Files("docs/**"):
     SCHEDULES.exclusive = ["docs"]
 
-LICENSED_UNDER += ["chromium"]
-LICENSED_UNDER["chromium"].paths = [
-    "ots",
-]
-
 LICENSED_UNDER += ["lgpl"]
 LICENSED_UNDER["lgpl"].paths = [
-    "graphite2",
+    "../third_party/graphite2",
 ]
 
 LICENSED_UNDER += ["unicode-v3"]

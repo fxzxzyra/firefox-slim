@@ -14,11 +14,13 @@ origin:
   revision: 569320ad3c4856da13b9dbf1f0d9e20bda63870e
 
   license: MIT
+  license-file: LICENSE
 
 vendoring:
   url: https://github.com/zyantific/zydis
   source-hosting: github
   tracking: commit
+  vendor-directory: third_party/zydis/Zydis
 
   exclude:
     - "*"
@@ -46,5 +48,5 @@ vendoring:
       from: '{vendor_dir}/String.c'
       to: '{vendor_dir}/ZydisString.c'
     - action: run-script
-      script: "{vendor_dir}/../patch-include-headers.sh"
+      script: "{yaml_dir}/../patch-include-headers.sh"
       cwd: "{vendor_dir}"

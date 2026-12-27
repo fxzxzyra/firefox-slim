@@ -10,7 +10,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-VENDOR_DIR = Path(__file__).parent.resolve()
+MOZ_DIR = Path(__file__).parent.resolve()
+VENDOR_DIR = MOZ_DIR.parent.parent / "third_party" / "libjpeg-turbo"
 
 # Arithmetic codec files present in upstream JPEG_SOURCES when built with
 # arithmetic support, but disabled in Firefox via jconfig.h.
@@ -102,6 +103,12 @@ def _iter_sources_items(text, list_vars):
             yield from list_vars.get(m.group(2), [])
 
 
+def moz_build_source_path(item, moz_build_dir):
+    if item.startswith("/"):
+        return MOZ_DIR.parent.parent / item.lstrip("/")
+    return Path(os.path.normpath(moz_build_dir / item))
+
+
 def parse_moz_build_sources(path, exclude_prefix=None):
     """Return the set of bare filenames from SOURCES blocks in a moz.build.
 
@@ -113,9 +120,10 @@ def parse_moz_build_sources(path, exclude_prefix=None):
     list_vars = _collect_list_vars(text)
     sources = set()
     for item in _iter_sources_items(text, list_vars):
-        if exclude_prefix and item.startswith(exclude_prefix):
+        source = moz_build_source_path(item, path.parent).relative_to(VENDOR_DIR)
+        if exclude_prefix and source.as_posix().startswith(exclude_prefix):
             continue
-        sources.add(Path(item).name)
+        sources.add(source.name)
     return sources
 
 
@@ -128,12 +136,12 @@ def collect_all_moz_build_sources():
     parent files via '../') are normalized to be relative to VENDOR_DIR.
     """
     sources = set()
-    for mb_path in VENDOR_DIR.rglob("moz.build"):
+    for mb_path in MOZ_DIR.rglob("moz.build"):
         mb_dir = mb_path.parent
         text = mb_path.read_text()
         list_vars = _collect_list_vars(text)
         for item in _iter_sources_items(text, list_vars):
-            abs_path = Path(os.path.normpath(mb_dir / item))
+            abs_path = moz_build_source_path(item, mb_dir)
             try:
                 sources.add(abs_path.relative_to(VENDOR_DIR).as_posix())
             except ValueError:
@@ -167,8 +175,8 @@ def check_source_lists():
         else:
             cmake_direct.add(name)
 
-    moz_main = parse_moz_build_sources(VENDOR_DIR / "moz.build", exclude_prefix="simd/")
-    moz_wrapper = parse_moz_build_sources(VENDOR_DIR / "src" / "wrapper" / "moz.build")
+    moz_main = parse_moz_build_sources(MOZ_DIR / "moz.build", exclude_prefix="simd/")
+    moz_wrapper = parse_moz_build_sources(MOZ_DIR / "src" / "wrapper" / "moz.build")
 
     ok = True
     for cmake_set, moz_set, label in [
@@ -276,7 +284,7 @@ def update_version_strings():
     ok = True
 
     # Prepare jconfig.h substitutions
-    jconfig_path = VENDOR_DIR / "jconfig.h"
+    jconfig_path = MOZ_DIR / "jconfig.h"
     if not jconfig_path.exists():
         print("ERROR: jconfig.h not found.")
         return False
@@ -299,7 +307,7 @@ def update_version_strings():
         ok = False
 
     # Prepare jconfigint.h substitutions
-    jconfigint_path = VENDOR_DIR / "jconfigint.h"
+    jconfigint_path = MOZ_DIR / "jconfigint.h"
     if not jconfigint_path.exists():
         print("ERROR: jconfigint.h not found.")
         return False
@@ -322,7 +330,7 @@ def update_version_strings():
         ok = False
 
     # Sync moz.yaml revision to the current version if mach vendor left it stale.
-    moz_yaml_path = VENDOR_DIR / "moz.yaml"
+    moz_yaml_path = MOZ_DIR / "moz.yaml"
     if not moz_yaml_path.exists():
         print("ERROR: moz.yaml not found.")
         return False

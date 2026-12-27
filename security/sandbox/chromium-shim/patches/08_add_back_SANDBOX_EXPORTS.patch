@@ -1,18 +1,8 @@
-# HG changeset patch
-# User Bob Owen <bobowencode@gmail.com>
-# Date 1730277955 0
-#      Wed Oct 30 08:45:55 2024 +0000
-Add back SANDBOX_EXPORTS because we still currently need this for plugin-container.exe
-
-diff --git a/sandbox/win/src/interception.cc b/sandbox/win/src/interception.cc
---- a/sandbox/win/src/interception.cc
-+++ b/sandbox/win/src/interception.cc
-@@ -351,16 +351,26 @@ bool InterceptionManager::IsInterception
- }
- 
- ResultCode InterceptionManager::PatchNtdll(bool hot_patch_needed) {
-   // Maybe there is nothing to do
-   if (!hot_patch_needed && interceptions_.empty())
+diff --git b/sandbox/win/src/interception.cc a/sandbox/win/src/interception.cc
+index 8289366..3598953 100644
+--- b/sandbox/win/src/interception.cc
++++ a/sandbox/win/src/interception.cc
+@@ -356,6 +356,16 @@ ResultCode InterceptionManager::PatchNtdll(bool hot_patch_needed) {
      return SBOX_ALL_OK;
  
    if (hot_patch_needed) {
@@ -29,17 +19,7 @@ diff --git a/sandbox/win/src/interception.cc b/sandbox/win/src/interception.cc
      ADD_NT_INTERCEPTION(NtMapViewOfSection, MAP_VIEW_OF_SECTION_ID, 44);
      ADD_NT_INTERCEPTION(NtUnmapViewOfSection, UNMAP_VIEW_OF_SECTION_ID, 12);
    }
- 
-   // Reserve a full 64k memory range in the child process.
-   HANDLE child = child_->Process();
-   BYTE* thunk_base = reinterpret_cast<BYTE*>(::VirtualAllocEx(
-       child, nullptr, kAllocGranularity, MEM_RESERVE, PAGE_NOACCESS));
-@@ -430,29 +440,54 @@ ResultCode InterceptionManager::PatchCli
-   if (!ntdll_base)
-     return base::unexpected(SBOX_ERROR_NO_HANDLE);
- 
-   PatchClientResultData patch;
-   patch.dll_data.data_bytes = thunk_bytes;
+@@ -425,10 +435,17 @@ InterceptionManager::PatchClientFunctions(DllInterceptionData* thunks,
    patch.dll_data.num_thunks = 0;
    patch.dll_data.used_bytes = offsetof(DllInterceptionData, thunks);
  
@@ -58,7 +38,7 @@ diff --git a/sandbox/win/src/interception.cc b/sandbox/win/src/interception.cc
      if (interception.dll != kNtdllName) {
        return base::unexpected(SBOX_ERROR_BAD_PARAMS);
      }
- 
+@@ -436,8 +453,26 @@ InterceptionManager::PatchClientFunctions(DllInterceptionData* thunks,
      if (INTERCEPTION_SERVICE_CALL != interception.type)
        return base::unexpected(SBOX_ERROR_BAD_PARAMS);
  
@@ -86,20 +66,11 @@ diff --git a/sandbox/win/src/interception.cc b/sandbox/win/src/interception.cc
          interception.interceptor.c_str(), interception.interceptor_address,
          &UNSAFE_TODO(thunks->thunks[patch.dll_data.num_thunks]),
          thunk_bytes - patch.dll_data.used_bytes, nullptr);
-     if (!NT_SUCCESS(ret)) {
-       ::SetLastError(GetLastErrorFromNtStatus(ret));
-       return base::unexpected(SBOX_ERROR_CANNOT_SETUP_INTERCEPTION_THUNK);
-     }
- 
-diff --git a/sandbox/win/src/interception.h b/sandbox/win/src/interception.h
---- a/sandbox/win/src/interception.h
-+++ b/sandbox/win/src/interception.h
-@@ -218,16 +218,42 @@ class InterceptionManager {
- };
- 
- // This macro simply calls interception_manager.AddToPatchedFunctions with
- // the given service to intercept (INTERCEPTION_SERVICE_CALL), and assumes that
- // the interceptor is called "TargetXXX", where XXX is the name of the service.
+diff --git b/sandbox/win/src/interception.h a/sandbox/win/src/interception.h
+index dc9c4cb..2a214c0 100644
+--- b/sandbox/win/src/interception.h
++++ a/sandbox/win/src/interception.h
+@@ -220,6 +220,32 @@ class InterceptionManager {
  // Note that num_params is the number of bytes to pop out of the stack for
  // the exported interceptor, following the calling convention of a service call
  // (WINAPI = with the "C" underscore).
@@ -132,17 +103,7 @@ diff --git a/sandbox/win/src/interception.h b/sandbox/win/src/interception.h
  #if defined(_WIN64)
  #define MAKE_SERVICE_NAME(service) &Target##service##64
  #else
- #define MAKE_SERVICE_NAME(service) &Target##service
- #endif
- 
- #define ADD_NT_INTERCEPTION(service, id, num_params)            \
-   AddToPatchedFunctions(                                        \
-@@ -240,12 +266,13 @@ class InterceptionManager {
- // When intercepting the EAT it is important that the patched version of the
- // function not call any functions imported from system libraries unless
- // |TargetServices::InitCalled()| returns true, because it is only then that
- // we are guaranteed that our IAT has been initialized.
- #define INTERCEPT_EAT(manager, dll, function, id, num_params) \
+@@ -242,6 +268,7 @@ class InterceptionManager {
    manager->AddToPatchedFunctions(                             \
        dll, #function, sandbox::INTERCEPTION_EAT,              \
        reinterpret_cast<void*>(MAKE_SERVICE_NAME(function)), id)
@@ -150,16 +111,11 @@ diff --git a/sandbox/win/src/interception.h b/sandbox/win/src/interception.h
  
  }  // namespace sandbox
  
- #endif  // SANDBOX_WIN_SRC_INTERCEPTION_H_
-diff --git a/sandbox/win/src/sandbox_types.h b/sandbox/win/src/sandbox_types.h
---- a/sandbox/win/src/sandbox_types.h
-+++ b/sandbox/win/src/sandbox_types.h
-@@ -197,17 +197,21 @@ class BrokerServices;
- class TargetServices;
- 
- // Contains the pointer to a target or broker service.
- struct SandboxInterfaceInfo {
-   raw_ptr<BrokerServices> broker_services;
+diff --git b/sandbox/win/src/sandbox_types.h a/sandbox/win/src/sandbox_types.h
+index acf7500..7345f4a 100644
+--- b/sandbox/win/src/sandbox_types.h
++++ a/sandbox/win/src/sandbox_types.h
+@@ -207,7 +207,11 @@ struct SandboxInterfaceInfo {
    raw_ptr<TargetServices> target_services;
  };
  
@@ -171,20 +127,11 @@ diff --git a/sandbox/win/src/sandbox_types.h b/sandbox/win/src/sandbox_types.h
  
  enum InterceptionType {
    INTERCEPTION_INVALID = 0,
-   INTERCEPTION_SERVICE_CALL,  // Trampoline of an NT native call
-   INTERCEPTION_EAT,
-   INTERCEPTION_UNLOAD_MODULE,  // Unload the module (don't patch)
-   INTERCEPTION_LAST            // Placeholder for last item in the enumeration
- };
-diff --git a/sandbox/win/src/target_process.cc b/sandbox/win/src/target_process.cc
---- a/sandbox/win/src/target_process.cc
-+++ b/sandbox/win/src/target_process.cc
-@@ -241,35 +241,61 @@ ResultCode TargetProcess::Create(
-   base_address_ = GetProcessBaseAddress(process_info.process_handle());
-   DCHECK(base_address_);
-   if (!base_address_) {
-     *win_error = ::GetLastError();
-     ::TerminateProcess(process_info.process_handle(), 0);
+diff --git b/sandbox/win/src/target_process.cc a/sandbox/win/src/target_process.cc
+index c4836ca..7d95b75 100644
+--- b/sandbox/win/src/target_process.cc
++++ a/sandbox/win/src/target_process.cc
+@@ -233,15 +233,36 @@ ResultCode TargetProcess::Create(
      return SBOX_ERROR_CANNOT_FIND_BASE_ADDRESS;
    }
  
@@ -221,7 +168,7 @@ diff --git a/sandbox/win/src/target_process.cc b/sandbox/win/src/target_process.
  ResultCode TargetProcess::TransferVariable(const char* name,
                                             const void* local_address,
                                             void* target_address,
-                                            size_t size) {
+@@ -249,9 +270,14 @@ ResultCode TargetProcess::TransferVariable(const char* name,
    if (!sandbox_process_info_.IsValid())
      return SBOX_ERROR_UNEXPECTED_CALL;
  
@@ -238,17 +185,7 @@ diff --git a/sandbox/win/src/target_process.cc b/sandbox/win/src/target_process.
      return SBOX_ERROR_CANNOT_WRITE_VARIABLE_VALUE;
    }
    if (written != size)
-     return SBOX_ERROR_INVALID_WRITE_VARIABLE_SIZE;
- 
-   return SBOX_ALL_OK;
- }
- 
-@@ -379,29 +404,30 @@ void TargetProcess::Terminate() {
-   ::TerminateProcess(sandbox_process_info_.process_handle(), 0);
- }
- 
- ResultCode TargetProcess::VerifySentinels() {
-   if (!sandbox_process_info_.IsValid())
+@@ -398,19 +424,20 @@ ResultCode TargetProcess::VerifySentinels() {
      return SBOX_ERROR_UNEXPECTED_CALL;
    DWORD value = 0;
    SIZE_T read;
@@ -275,20 +212,11 @@ diff --git a/sandbox/win/src/target_process.cc b/sandbox/win/src/target_process.
      return SBOX_ERROR_CANNOT_READ_SENTINEL_VALUE;
    }
    if (read != sizeof(DWORD))
-     return SBOX_ERROR_INVALID_READ_SENTINEL_SIZE;
-   if (value != g_sentinel_value_end)
-     return SBOX_ERROR_MISMATCH_SENTINEL_VALUE;
- 
-   return SBOX_ALL_OK;
-diff --git a/sandbox/win/src/target_process.h b/sandbox/win/src/target_process.h
---- a/sandbox/win/src/target_process.h
-+++ b/sandbox/win/src/target_process.h
-@@ -88,16 +88,20 @@ class TargetProcess {
- 
-   // Creates a mock TargetProcess used for testing interceptions.
-   static std::unique_ptr<TargetProcess> MakeTargetProcessForTesting(
-       HANDLE process,
-       HMODULE base_address);
+diff --git b/sandbox/win/src/target_process.h a/sandbox/win/src/target_process.h
+index e9172af..1e3f228 100644
+--- b/sandbox/win/src/target_process.h
++++ a/sandbox/win/src/target_process.h
+@@ -95,6 +95,10 @@ class TargetProcess {
  
   private:
    FRIEND_TEST_ALL_PREFIXES(TargetProcessTest, FilterEnvironment);
@@ -299,8 +227,3 @@ diff --git a/sandbox/win/src/target_process.h b/sandbox/win/src/target_process.h
    // Verify the target process looks the same as the broker process.
    ResultCode VerifySentinels();
  
-   // Filters an environment to only include those that have an entry in
-   // `to_keep`.
-   static std::wstring FilterEnvironment(
-       const wchar_t* env,
-       const base::span<const base::WStringPiece> to_keep);

@@ -3,20 +3,20 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 SOURCES += [
-    'alpha_dec.c',
-    'buffer_dec.c',
-    'frame_dec.c',
-    'idec_dec.c',
-    'io_dec.c',
-    'quant_dec.c',
-    'tree_dec.c',
-    'vp8_dec.c',
-    'vp8l_dec.c',
-    'webp_dec.c',
+    '/third_party/libwebp/src/dec/alpha_dec.c',
+    '/third_party/libwebp/src/dec/buffer_dec.c',
+    '/third_party/libwebp/src/dec/frame_dec.c',
+    '/third_party/libwebp/src/dec/idec_dec.c',
+    '/third_party/libwebp/src/dec/io_dec.c',
+    '/third_party/libwebp/src/dec/quant_dec.c',
+    '/third_party/libwebp/src/dec/tree_dec.c',
+    '/third_party/libwebp/src/dec/vp8_dec.c',
+    '/third_party/libwebp/src/dec/vp8l_dec.c',
+    '/third_party/libwebp/src/dec/webp_dec.c',
 ]
 
 LOCAL_INCLUDES += [
-    '/media/libwebp',
+    '/third_party/libwebp',
 ]
 
 include('/media/libwebp/libwebp-config.mozbuild')
@@ -30,10 +30,10 @@ FINAL_LIBRARY = 'xul'
 AllowCompilerWarnings()
 
 SOURCE_HEADERS += [
-	"alphai_dec.h",
-	"common_dec.h",
-	"vp8_dec.h",
-	"vp8i_dec.h",
-	"vp8li_dec.h",
-	"webpi_dec.h",
+	"/third_party/libwebp/src/dec/alphai_dec.h",
+	"/third_party/libwebp/src/dec/common_dec.h",
+	"/third_party/libwebp/src/dec/vp8_dec.h",
+	"/third_party/libwebp/src/dec/vp8i_dec.h",
+	"/third_party/libwebp/src/dec/vp8li_dec.h",
+	"/third_party/libwebp/src/dec/webpi_dec.h",
 ]

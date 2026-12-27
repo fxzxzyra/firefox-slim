@@ -361,7 +361,7 @@ def write_root_hashes(path, certdata, known_root_hashes):
 if __name__ == "__main__":
     # Read and parse the certdata.txt file that will be used to build
     # the builtin roots module.
-    certdata_path = Path("security/nss/lib/ckfw/builtins/certdata.txt")
+    certdata_path = Path("third_party/nss/lib/ckfw/builtins/certdata.txt")
     if not certdata_path.exists():
         print("Could not find certdata.txt.")
         sys.exit(1)

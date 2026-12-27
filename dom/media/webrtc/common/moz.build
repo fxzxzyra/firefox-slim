@@ -9,9 +9,9 @@ EXPORTS.mozilla += ["IceServerParser.h"]
 
 LOCAL_INCLUDES += [
     "!/dist/include/libwebrtc_overrides",
-    "/dom/media/webrtc/transport/third_party/nrappkit/src/util/libekr",
     "/third_party/abseil-cpp",
     "/third_party/libwebrtc",
+    "/third_party/nrappkit/src/util/libekr",
 ]
 
 UNIFIED_SOURCES += [

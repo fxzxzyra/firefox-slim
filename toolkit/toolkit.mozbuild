@@ -126,7 +126,8 @@ DIRS += [
     "/toolkit/library",
     "/services",
     "/startupcache",
-    "/other-licenses/snappy",
+    "/modules/protobuf",
+    "/modules/snappy",
 ]
 
 DIRS += [

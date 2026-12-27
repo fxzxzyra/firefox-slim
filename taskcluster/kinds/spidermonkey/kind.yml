@@ -43,12 +43,21 @@ task-defaults:
             - memory/**
             - mfbt/**
             - modules/fdlibm/**
-            - modules/zlib/src/**
+            - modules/zlib/**
             - mozglue/**
             - moz.build
             - moz.configure
-            - nsprpub/**
             - python/**
+            - third_party/decimal/**
+            - third_party/double-conversion/**
+            - third_party/fdlibm/**
+            - third_party/irregexp/**
+            - third_party/libffi/**
+            - third_party/lz4/**
+            - third_party/nspr/**
+            - third_party/xxhash/**
+            - third_party/zlib/**
+            - third_party/zydis/**
             - taskcluster/moz.build
             - taskcluster/kinds/spidermonkey/kind.yml
             - testing/mozbase/**

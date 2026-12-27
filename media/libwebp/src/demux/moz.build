@@ -3,11 +3,11 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 SOURCES += [
-    'demux.c',
+    '/third_party/libwebp/src/demux/demux.c',
 ]
 
 LOCAL_INCLUDES += [
-    '/media/libwebp',
+    '/third_party/libwebp',
 ]
 
 include('/media/libwebp/libwebp-config.mozbuild')

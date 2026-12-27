@@ -37,48 +37,25 @@ transport_cppsrcs = [
 
 LOCAL_INCLUDES += [
     "/dom/media/webrtc/transport/",
-    "/dom/media/webrtc/transport/third_party/",
-    "/dom/media/webrtc/transport/third_party/nICEr/src/crypto",
-    "/dom/media/webrtc/transport/third_party/nICEr/src/ice",
-    "/dom/media/webrtc/transport/third_party/nICEr/src/net",
-    "/dom/media/webrtc/transport/third_party/nICEr/src/stun",
-    "/dom/media/webrtc/transport/third_party/nICEr/src/util",
-    "/dom/media/webrtc/transport/third_party/nrappkit/src/event",
-    "/dom/media/webrtc/transport/third_party/nrappkit/src/log",
-    "/dom/media/webrtc/transport/third_party/nrappkit/src/port/generic/include",
-    "/dom/media/webrtc/transport/third_party/nrappkit/src/registry",
-    "/dom/media/webrtc/transport/third_party/nrappkit/src/share",
-    "/dom/media/webrtc/transport/third_party/nrappkit/src/util/libekr",
     "/third_party/libsrtp/src/crypto/include",
     "/third_party/libsrtp/src/include",
+    "/third_party/nICEr/src/crypto",
+    "/third_party/nICEr/src/ice",
+    "/third_party/nICEr/src/net",
+    "/third_party/nICEr/src/stun",
+    "/third_party/nICEr/src/util",
+    "/third_party/nrappkit/src/event",
+    "/third_party/nrappkit/src/log",
+    "/third_party/nrappkit/src/port/generic/include",
+    "/third_party/nrappkit/src/registry",
+    "/third_party/nrappkit/src/share",
+    "/third_party/nrappkit/src/util/libekr",
 ]
 
-if CONFIG["OS_TARGET"] in ["Darwin", "DragonFly", "FreeBSD", "NetBSD", "OpenBSD"]:
-    if CONFIG["OS_TARGET"] == "Darwin":
-        DEFINES["DARWIN"] = True
-    else:
-        DEFINES["BSD"] = True
-    LOCAL_INCLUDES += [
-        "/dom/media/webrtc/transport/third_party/nrappkit/src/port/darwin/include",
-    ]
-elif CONFIG["OS_TARGET"] == "Linux":
-    DEFINES["LINUX"] = True
-    LOCAL_INCLUDES += [
-        "/dom/media/webrtc/transport/third_party/nrappkit/src/port/linux/include",
-    ]
-elif CONFIG["OS_TARGET"] == "Android":
-    DEFINES["LINUX"] = True
-    DEFINES["ANDROID"] = True
-    LOCAL_INCLUDES += [
-        "/dom/media/webrtc/transport/third_party/nrappkit/src/port/android/include",
-    ]
-elif CONFIG["OS_TARGET"] == "WINNT":
-    DEFINES["WIN"] = True
-    # for stun.h
-    DEFINES["WIN32"] = True
-    LOCAL_INCLUDES += [
-        "/dom/media/webrtc/transport/third_party/nrappkit/src/port/win32/include",
-    ]
+DEFINES["LINUX"] = True
+LOCAL_INCLUDES += [
+    "/third_party/nrappkit/src/port/linux/include",
+]
 
 for var in ("HAVE_STRDUP", "NR_SOCKET_IS_VOID_PTR"):
     DEFINES[var] = True

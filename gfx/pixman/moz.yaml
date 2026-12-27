@@ -21,7 +21,7 @@ vendoring:
   url: https://gitlab.freedesktop.org/pixman/pixman
   source-hosting: gitlab
   tracking: tag
-  vendor-directory: gfx/pixman/pixman
+  vendor-directory: third_party/pixman
 
   exclude:
     - .clang-format

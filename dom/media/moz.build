@@ -377,8 +377,8 @@ LOCAL_INCLUDES += [
     "/dom/media/webrtc",
     "/layout/generic",
     "/layout/xul",
-    "/media/libyuv/libyuv/include",
     "/netwerk/base",
+    "/third_party/libyuv/include",
     "/toolkit/content/tests/browser/",
 ]
 
@@ -401,12 +401,18 @@ if CONFIG["COMPILE_ENVIRONMENT"]:
 
     CbindgenHeader(
         "audioipc2_client_ffi_generated.h",
-        inputs=["/third_party/rust/audioipc2-client"],
+        inputs=[
+            "/third_party/rust/audioipc2-client",
+            "/third_party/rust/audioipc2",
+        ],
     )
 
     CbindgenHeader(
         "audioipc2_server_ffi_generated.h",
-        inputs=["/third_party/rust/audioipc2-server"],
+        inputs=[
+            "/third_party/rust/audioipc2-server",
+            "/third_party/rust/audioipc2",
+        ],
     )
 
 TEST_DIRS += [

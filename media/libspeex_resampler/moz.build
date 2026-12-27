@@ -13,3 +13,4 @@ LICENSES += ["speex-resampler"]
 LICENSES["speex-resampler"].title = "Speex Resampler License"
 
 LICENSED_UNDER += ["speex-resampler"]
+LICENSED_UNDER["speex-resampler"].paths = ["../../third_party/speexdsp"]

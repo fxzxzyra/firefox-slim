@@ -22,137 +22,137 @@ DEFINES["LINUX"] = True
 DEFINES["HAVE_FCNTL_FILE_LOCKING"] = True
 DEFINES["HAVE_POINTER_LOCALTIME_R"] = True
 DEFINES["_GNU_SOURCE"] = True
-SOURCES += ["/nsprpub/pr/src/md/unix/linux.c"]
+SOURCES += ["/third_party/nspr/pr/src/md/unix/linux.c"]
 if CONFIG["TARGET_CPU"] == "x86_64":
-    SOURCES += ["/nsprpub/pr/src/md/unix/os_Linux_x86_64.s"]
+    SOURCES += ["/third_party/nspr/pr/src/md/unix/os_Linux_x86_64.s"]
 elif CONFIG["TARGET_CPU"] == "x86":
     DEFINES["i386"] = True
-    SOURCES += ["/nsprpub/pr/src/md/unix/os_Linux_x86.s"]
+    SOURCES += ["/third_party/nspr/pr/src/md/unix/os_Linux_x86.s"]
 elif CONFIG["TARGET_CPU"] == "ppc":
-    SOURCES += ["/nsprpub/pr/src/md/unix/os_Linux_ppc.s"]
+    SOURCES += ["/third_party/nspr/pr/src/md/unix/os_Linux_ppc.s"]
 
 
 LOCAL_INCLUDES += [
     "/config/external/nspr",
-    "/nsprpub/pr/include",
-    "/nsprpub/pr/include/private",
+    "/third_party/nspr/pr/include",
+    "/third_party/nspr/pr/include/private",
 ]
 
 SOURCES += [
-    "/nsprpub/pr/src/misc/praton.c",  # duplicate definition of index_hex
+    "/third_party/nspr/pr/src/misc/praton.c",  # duplicate definition of index_hex
 ]
 
 UNIFIED_SOURCES += [
-    "/nsprpub/pr/src/io/prfdcach.c",
-    "/nsprpub/pr/src/io/priometh.c",
-    "/nsprpub/pr/src/io/pripv6.c",
-    "/nsprpub/pr/src/io/prlayer.c",
-    "/nsprpub/pr/src/io/prlog.c",
-    "/nsprpub/pr/src/io/prmapopt.c",
-    "/nsprpub/pr/src/io/prmmap.c",
-    "/nsprpub/pr/src/io/prmwait.c",
-    "/nsprpub/pr/src/io/prprf.c",
-    "/nsprpub/pr/src/io/prscanf.c",
-    "/nsprpub/pr/src/io/prstdio.c",
-    "/nsprpub/pr/src/linking/prlink.c",
-    "/nsprpub/pr/src/malloc/prmalloc.c",
-    "/nsprpub/pr/src/malloc/prmem.c",
-    "/nsprpub/pr/src/md/prosdep.c",
-    "/nsprpub/pr/src/memory/prseg.c",
-    "/nsprpub/pr/src/memory/prshma.c",
-    "/nsprpub/pr/src/misc/pratom.c",
-    "/nsprpub/pr/src/misc/prdtoa.c",
-    "/nsprpub/pr/src/misc/prenv.c",
-    "/nsprpub/pr/src/misc/prerr.c",
-    "/nsprpub/pr/src/misc/prerror.c",
-    "/nsprpub/pr/src/misc/prerrortable.c",
-    "/nsprpub/pr/src/misc/prinit.c",
-    "/nsprpub/pr/src/misc/prinrval.c",
-    "/nsprpub/pr/src/misc/pripc.c",
-    "/nsprpub/pr/src/misc/prlog2.c",
-    "/nsprpub/pr/src/misc/prnetdb.c",
-    "/nsprpub/pr/src/misc/prrng.c",
-    "/nsprpub/pr/src/misc/prsystem.c",
-    "/nsprpub/pr/src/misc/prtime.c",
-    "/nsprpub/pr/src/threads/prcmon.c",
-    "/nsprpub/pr/src/threads/prrwlock.c",
-    "/nsprpub/pr/src/threads/prtpd.c",
+    "/third_party/nspr/pr/src/io/prfdcach.c",
+    "/third_party/nspr/pr/src/io/priometh.c",
+    "/third_party/nspr/pr/src/io/pripv6.c",
+    "/third_party/nspr/pr/src/io/prlayer.c",
+    "/third_party/nspr/pr/src/io/prlog.c",
+    "/third_party/nspr/pr/src/io/prmapopt.c",
+    "/third_party/nspr/pr/src/io/prmmap.c",
+    "/third_party/nspr/pr/src/io/prmwait.c",
+    "/third_party/nspr/pr/src/io/prprf.c",
+    "/third_party/nspr/pr/src/io/prscanf.c",
+    "/third_party/nspr/pr/src/io/prstdio.c",
+    "/third_party/nspr/pr/src/linking/prlink.c",
+    "/third_party/nspr/pr/src/malloc/prmalloc.c",
+    "/third_party/nspr/pr/src/malloc/prmem.c",
+    "/third_party/nspr/pr/src/md/prosdep.c",
+    "/third_party/nspr/pr/src/memory/prseg.c",
+    "/third_party/nspr/pr/src/memory/prshma.c",
+    "/third_party/nspr/pr/src/misc/pratom.c",
+    "/third_party/nspr/pr/src/misc/prdtoa.c",
+    "/third_party/nspr/pr/src/misc/prenv.c",
+    "/third_party/nspr/pr/src/misc/prerr.c",
+    "/third_party/nspr/pr/src/misc/prerror.c",
+    "/third_party/nspr/pr/src/misc/prerrortable.c",
+    "/third_party/nspr/pr/src/misc/prinit.c",
+    "/third_party/nspr/pr/src/misc/prinrval.c",
+    "/third_party/nspr/pr/src/misc/pripc.c",
+    "/third_party/nspr/pr/src/misc/prlog2.c",
+    "/third_party/nspr/pr/src/misc/prnetdb.c",
+    "/third_party/nspr/pr/src/misc/prrng.c",
+    "/third_party/nspr/pr/src/misc/prsystem.c",
+    "/third_party/nspr/pr/src/misc/prtime.c",
+    "/third_party/nspr/pr/src/threads/prcmon.c",
+    "/third_party/nspr/pr/src/threads/prrwlock.c",
+    "/third_party/nspr/pr/src/threads/prtpd.c",
 ]
 
 # Unused in Firefox and NSS, but system libraries we load may resolve these
 # symbols against libnspr4.so.
 SOURCES += [
-    "/nsprpub/pr/src/io/prpolevt.c",  # conflicting definition of PRFilePrivate
+    "/third_party/nspr/pr/src/io/prpolevt.c",  # conflicting definition of PRFilePrivate
 ]
 UNIFIED_SOURCES += [
-    "/nsprpub/pr/src/misc/prtpool.c",
+    "/third_party/nspr/pr/src/misc/prtpool.c",
 ]
 
 DEFINES["_PR_PTHREADS"] = True
 UNIFIED_SOURCES += [
-    "/nsprpub/pr/src/md/unix/unix.c",
-    "/nsprpub/pr/src/md/unix/unix_errors.c",
-    "/nsprpub/pr/src/md/unix/uxproces.c",
-    "/nsprpub/pr/src/md/unix/uxrng.c",
-    "/nsprpub/pr/src/md/unix/uxshm.c",
-    "/nsprpub/pr/src/pthreads/ptio.c",
-    "/nsprpub/pr/src/pthreads/ptmisc.c",
-    "/nsprpub/pr/src/pthreads/ptsynch.c",
-    "/nsprpub/pr/src/pthreads/ptthread.c",
+    "/third_party/nspr/pr/src/md/unix/unix.c",
+    "/third_party/nspr/pr/src/md/unix/unix_errors.c",
+    "/third_party/nspr/pr/src/md/unix/uxproces.c",
+    "/third_party/nspr/pr/src/md/unix/uxrng.c",
+    "/third_party/nspr/pr/src/md/unix/uxshm.c",
+    "/third_party/nspr/pr/src/pthreads/ptio.c",
+    "/third_party/nspr/pr/src/pthreads/ptmisc.c",
+    "/third_party/nspr/pr/src/pthreads/ptsynch.c",
+    "/third_party/nspr/pr/src/pthreads/ptthread.c",
 ]
 
 EXPORTS.nspr += [
-    "/nsprpub/pr/include/nspr.h",
-    "/nsprpub/pr/include/pratom.h",
-    "/nsprpub/pr/include/prbit.h",
-    "/nsprpub/pr/include/prclist.h",
-    "/nsprpub/pr/include/prcmon.h",
-    "/nsprpub/pr/include/prcvar.h",
-    "/nsprpub/pr/include/prdtoa.h",
-    "/nsprpub/pr/include/prenv.h",
-    "/nsprpub/pr/include/prerr.h",
-    "/nsprpub/pr/include/prerror.h",
-    "/nsprpub/pr/include/prinet.h",
-    "/nsprpub/pr/include/prinit.h",
-    "/nsprpub/pr/include/prinrval.h",
-    "/nsprpub/pr/include/prio.h",
-    "/nsprpub/pr/include/pripcsem.h",
-    "/nsprpub/pr/include/prlink.h",
-    "/nsprpub/pr/include/prlock.h",
-    "/nsprpub/pr/include/prlog.h",
-    "/nsprpub/pr/include/prlong.h",
-    "/nsprpub/pr/include/prmem.h",
-    "/nsprpub/pr/include/prmon.h",
-    "/nsprpub/pr/include/prmwait.h",
-    "/nsprpub/pr/include/prnetdb.h",
-    "/nsprpub/pr/include/prpdce.h",
-    "/nsprpub/pr/include/prprf.h",
-    "/nsprpub/pr/include/prproces.h",
-    "/nsprpub/pr/include/prrng.h",
-    "/nsprpub/pr/include/prrwlock.h",
-    "/nsprpub/pr/include/prshm.h",
-    "/nsprpub/pr/include/prshma.h",
-    "/nsprpub/pr/include/prsystem.h",
-    "/nsprpub/pr/include/prthread.h",
-    "/nsprpub/pr/include/prtime.h",
-    "/nsprpub/pr/include/prtpool.h",
-    "/nsprpub/pr/include/prtrace.h",
-    "/nsprpub/pr/include/prtypes.h",
-    "/nsprpub/pr/include/prvrsion.h",
+    "/third_party/nspr/pr/include/nspr.h",
+    "/third_party/nspr/pr/include/pratom.h",
+    "/third_party/nspr/pr/include/prbit.h",
+    "/third_party/nspr/pr/include/prclist.h",
+    "/third_party/nspr/pr/include/prcmon.h",
+    "/third_party/nspr/pr/include/prcvar.h",
+    "/third_party/nspr/pr/include/prdtoa.h",
+    "/third_party/nspr/pr/include/prenv.h",
+    "/third_party/nspr/pr/include/prerr.h",
+    "/third_party/nspr/pr/include/prerror.h",
+    "/third_party/nspr/pr/include/prinet.h",
+    "/third_party/nspr/pr/include/prinit.h",
+    "/third_party/nspr/pr/include/prinrval.h",
+    "/third_party/nspr/pr/include/prio.h",
+    "/third_party/nspr/pr/include/pripcsem.h",
+    "/third_party/nspr/pr/include/prlink.h",
+    "/third_party/nspr/pr/include/prlock.h",
+    "/third_party/nspr/pr/include/prlog.h",
+    "/third_party/nspr/pr/include/prlong.h",
+    "/third_party/nspr/pr/include/prmem.h",
+    "/third_party/nspr/pr/include/prmon.h",
+    "/third_party/nspr/pr/include/prmwait.h",
+    "/third_party/nspr/pr/include/prnetdb.h",
+    "/third_party/nspr/pr/include/prpdce.h",
+    "/third_party/nspr/pr/include/prprf.h",
+    "/third_party/nspr/pr/include/prproces.h",
+    "/third_party/nspr/pr/include/prrng.h",
+    "/third_party/nspr/pr/include/prrwlock.h",
+    "/third_party/nspr/pr/include/prshm.h",
+    "/third_party/nspr/pr/include/prshma.h",
+    "/third_party/nspr/pr/include/prsystem.h",
+    "/third_party/nspr/pr/include/prthread.h",
+    "/third_party/nspr/pr/include/prtime.h",
+    "/third_party/nspr/pr/include/prtpool.h",
+    "/third_party/nspr/pr/include/prtrace.h",
+    "/third_party/nspr/pr/include/prtypes.h",
+    "/third_party/nspr/pr/include/prvrsion.h",
 ]
 
 EXPORTS.nspr.md += [
-    "/nsprpub/pr/include/md/_darwin.cfg",
-    "/nsprpub/pr/include/md/_freebsd.cfg",
-    "/nsprpub/pr/include/md/_linux.cfg",
-    "/nsprpub/pr/include/md/_netbsd.cfg",
-    "/nsprpub/pr/include/md/_openbsd.cfg",
-    "/nsprpub/pr/include/md/_solaris.cfg",
-    "/nsprpub/pr/include/md/_win95.cfg",
+    "/third_party/nspr/pr/include/md/_darwin.cfg",
+    "/third_party/nspr/pr/include/md/_freebsd.cfg",
+    "/third_party/nspr/pr/include/md/_linux.cfg",
+    "/third_party/nspr/pr/include/md/_netbsd.cfg",
+    "/third_party/nspr/pr/include/md/_openbsd.cfg",
+    "/third_party/nspr/pr/include/md/_solaris.cfg",
+    "/third_party/nspr/pr/include/md/_win95.cfg",
 ]
 
 EXPORTS.nspr.private += [
-    "/nsprpub/pr/include/private/pprio.h",
-    "/nsprpub/pr/include/private/pprthred.h",
-    "/nsprpub/pr/include/private/prpriv.h",
+    "/third_party/nspr/pr/include/private/pprio.h",
+    "/third_party/nspr/pr/include/private/pprthred.h",
+    "/third_party/nspr/pr/include/private/prpriv.h",
 ]

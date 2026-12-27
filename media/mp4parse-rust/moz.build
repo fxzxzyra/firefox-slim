@@ -7,8 +7,13 @@ EXPORTS += [
 ]
 
 if CONFIG['COMPILE_ENVIRONMENT']:
-    CbindgenHeader('mp4parse_ffi_generated.h',
-                   inputs=['/third_party/rust/mp4parse_capi'])
+    CbindgenHeader(
+        "mp4parse_ffi_generated.h",
+        inputs=[
+            "/third_party/rust/mp4parse_capi",
+            "/third_party/rust/mp4parse",
+        ],
+    )
 
     EXPORTS += [ # Should this be namespaced? EXPORTS.mozilla.media
         '!mp4parse_ffi_generated.h',

@@ -9,7 +9,7 @@
 // Tests that when there are multiple views to a unique mapping, committing
 // memory pages for one of the views actually commits them for all views. We
 // rely on this behavior in `mozglue/interceptor/MMPolicies.h` and in
-// `security/sandbox/chromium/sandbox/win/src/interception.cc`.
+// `third_party/chromium-sandbox/sandbox/win/src/interception.cc`.
 bool TestSharedMappingCommit() {
   constexpr size_t kMappingSize = 64 * 1024;
   constexpr size_t kCommitOffset = 32 * 1024;

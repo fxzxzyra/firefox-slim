@@ -45,26 +45,16 @@ updatebot:
 vendoring:
   url: https://gitlab.xiph.org/xiph/opus
   source-hosting: gitlab
-  vendor-directory: media/libopus
+  vendor-directory: third_party/opus
   skip-vendoring-steps: ['move-contents', 'update-moz-build']
-
-  keep:
-    - "*.patch"
-    - arm2gnu.py
-    - COPYING
-    - gen-sources.py
-    - Makefile.in
-    - README_MOZILLA
-    - sources.mozbuild
-    - update.sh
 
   update-actions:
     - action: run-script
-      script: 'update.sh'
+      script: '{yaml_dir}/update.sh'
       cwd: '{yaml_dir}'
       args: ['{tmpextractdir}']
     - action: replace-in-file-regex
-      file: moz.build
+      file: '{yaml_dir}/moz.build'
       pattern: 'DEFINES\["OPUS_VERSION"\] = "(.+)"'
       with: 'DEFINES["OPUS_VERSION"] = "{revision}"'
 

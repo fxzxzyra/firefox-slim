@@ -84,7 +84,7 @@ For prevention, in order of preference: plumb callbacks through per-object
 library state rather than a global setter, which removes the problem instead of
 managing it. Failing that, if the noop configuration does not need the callback
 at all, skip registration under `#ifdef MOZ_IN_WASM_SANDBOX` and call the host
-function directly -- this is what `modules/woff2/RLBoxWOFF2Sandbox.cpp` does,
+function directly -- this is what `modules/woff2/src/RLBoxWOFF2Sandbox.cpp` does,
 and its comment is a good model to copy. If the noop build genuinely needs the
 callback, as hunspell does because those callbacks are the only way sandboxed
 hunspell can read dictionary files, then registration cannot be elided:

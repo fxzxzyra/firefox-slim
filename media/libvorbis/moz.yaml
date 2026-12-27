@@ -28,6 +28,7 @@ updatebot:
 vendoring:
   url: https://gitlab.xiph.org/xiph/vorbis
   source-hosting: gitlab
+  vendor-directory: third_party/vorbis
 
   exclude:
     - "**"

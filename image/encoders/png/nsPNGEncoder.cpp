@@ -89,7 +89,7 @@ nsPNGEncoder::~nsPNGEncoder() {
 //    One output option is supported: "transparency=none" means that the
 //    output PNG will not have an alpha channel, even if the input does.
 //
-//    Based partially on gfx/cairo/cairo/src/cairo-png.c
+//    Based partially on third_party/cairo/src/cairo-png.c
 //    See also media/libpng/libpng-manual.txt
 
 NS_IMETHODIMP
@@ -923,7 +923,7 @@ nsPNGEncoder::CloseWithStatus(nsresult aStatus) { return Close(); }
 //    Our colors are stored with premultiplied alphas, but PNGs use
 //    post-multiplied alpha. This swaps to PNG-style alpha.
 //
-//    Copied from gfx/cairo/cairo/src/cairo-png.c
+//    Copied from third_party/cairo/src/cairo-png.c
 
 void nsPNGEncoder::ConvertHostARGBRow(const uint8_t* aSrc, uint8_t* aDest,
                                       uint32_t aPixelWidth,

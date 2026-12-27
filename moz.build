@@ -137,7 +137,19 @@ with Files("CLAUDE.md"):
 with Files("review-context.toml"):
     BUG_COMPONENT = ("Developer Infrastructure", "AI for Development")
 
-with Files("nsprpub/**"):
+with Files("third_party/chromium-sandbox/**"):
+    BUG_COMPONENT = ("Core", "Security: Process Sandboxing")
+
+with Files("third_party/icu_capi/**"):
+    BUG_COMPONENT = ("Core", "Internationalization")
+
+with Files("third_party/nss/**"):
+    BUG_COMPONENT = ("NSS", "Libraries")
+
+with Files("third_party/nss/doc/src/**"):
+    SCHEDULES.exclusive = ["nss"]
+
+with Files("third_party/nspr/**"):
     BUG_COMPONENT = ("NSPR", "NSPR")
 
 with Files(".cron.yml"):

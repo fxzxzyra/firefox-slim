@@ -893,7 +893,7 @@ def write_mozbuild(topsrcdir, write_mozbuild_variables, relsrcdir, configs):
         try:
             if relsrcdir in write_mozbuild_variables["INCLUDE_SYSTEM_LIBVPX_HANDLING"]:
                 mb.write('if not CONFIG["MOZ_SYSTEM_LIBVPX"]:\n')
-                mb.write('    LOCAL_INCLUDES += [ "/media/libvpx/libvpx/" ]\n')
+                mb.write('    LOCAL_INCLUDES += [ "/third_party/libvpx/" ]\n')
                 mb.write('    CXXFLAGS += CONFIG["MOZ_LIBVPX_CFLAGS"]\n')
         except KeyError:
             pass

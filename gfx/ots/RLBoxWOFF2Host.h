@@ -25,7 +25,7 @@
 #include "mozilla/rlbox/rlbox.hpp"
 
 #include "woff2/RLBoxWOFF2Sandbox.h"
-#include "./src/ots.h"
+#include "ots.h"
 
 class RLBoxWOFF2SandboxData : public mozilla::RLBoxSandboxDataBase {
   friend class RLBoxWOFF2SandboxPool;

@@ -4,9 +4,11 @@
 
 FINAL_LIBRARY = "mozglue"
 
+LOCAL_INCLUDES += ["/mozglue/misc/decimal"]
+
 EXPORTS.mozilla += [
+    "/third_party/decimal/Decimal.h",
     "AwakeTimeStamp.h",
-    "decimal/Decimal.h",
     "decimal/DoubleConversion.h",
     "Futex.h",
     "IntegerPrintfMacros.h",
@@ -80,14 +82,20 @@ SOURCES += [
 
 
 SOURCES += [
-    "decimal/Decimal.cpp",
+    "/third_party/decimal/Decimal.cpp",
 ]
 
 if CONFIG["CC_TYPE"] in ("clang", "clang-cl"):
     # Suppress warnings from third-party V8 Decimal code.
-    SOURCES["decimal/Decimal.cpp"].flags += ["-Wno-implicit-fallthrough"]
+    SOURCES["/third_party/decimal/Decimal.cpp"].flags += ["-Wno-implicit-fallthrough"]
 
 for var in ("MOZ_APP_BASENAME", "MOZ_APP_VENDOR"):
     DEFINES[var] = '"%s"' % CONFIG[var]
 
 include("/mozglue/misc/timestamp.mozbuild")
+
+LICENSES += ["decimal"]
+LICENSES["decimal"].title = "Decimal License"
+LICENSES["decimal"].text = "/third_party/decimal/LICENSE"
+LICENSES["decimal"].spdx = "BSD-3-Clause"
+LICENSES["decimal"].paths = ["third_party/decimal"]

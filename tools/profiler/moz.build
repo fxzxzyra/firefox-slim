@@ -131,7 +131,7 @@ LOCAL_INCLUDES += [
     "/mozglue/linker",
     "/netwerk/base",
     "/netwerk/protocol/http",
-    "/toolkit/components/jsoncpp/include",
+    "/third_party/jsoncpp/include",
     "/toolkit/crashreporter/google-breakpad/src",
     "/tools/profiler/core/",
     "/tools/profiler/gecko/",

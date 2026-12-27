@@ -4,8 +4,11 @@
 
 EXPORTS += [
     'mozzconf.h',
-    'zconf.h',
-    'zlib.h',
+]
+
+EXPORTS += [
+    '/third_party/zlib/src/zconf.h',
+    '/third_party/zlib/src/zlib.h',
 ]
 
 # The final library is in config/external/zlib
@@ -13,21 +16,21 @@ FINAL_LIBRARY = 'zlib'
 
 # These files can't be unified because zlib's headers don't use include guards.
 SOURCES += [
-    'adler32.c',
-    'compress.c',
-    'crc32.c',
-    'deflate.c',
-    'gzclose.c',
-    'gzlib.c',
-    'gzread.c',
-    'gzwrite.c',
-    'infback.c',
-    'inffast.c',
-    'inflate.c',
-    'inftrees.c',
-    'trees.c',
-    'uncompr.c',
-    'zutil.c',
+    '/third_party/zlib/src/adler32.c',
+    '/third_party/zlib/src/compress.c',
+    '/third_party/zlib/src/crc32.c',
+    '/third_party/zlib/src/deflate.c',
+    '/third_party/zlib/src/gzclose.c',
+    '/third_party/zlib/src/gzlib.c',
+    '/third_party/zlib/src/gzread.c',
+    '/third_party/zlib/src/gzwrite.c',
+    '/third_party/zlib/src/infback.c',
+    '/third_party/zlib/src/inffast.c',
+    '/third_party/zlib/src/inflate.c',
+    '/third_party/zlib/src/inftrees.c',
+    '/third_party/zlib/src/trees.c',
+    '/third_party/zlib/src/uncompr.c',
+    '/third_party/zlib/src/zutil.c',
 ]
 
 # We allow warnings for third-party code that can be updated from upstream.
@@ -38,13 +41,13 @@ if CONFIG['CC_TYPE'] in ('clang', 'clang-cl'):
     CFLAGS += ["-Wno-deprecated-non-prototype"]
 
 SOURCE_HEADERS += [
-	"crc32.h",
-	"deflate.h",
-	"gzguts.h",
-	"inffast.h",
-	"inffixed.h",
-	"inflate.h",
-	"inftrees.h",
-	"trees.h",
-	"zutil.h",
+	"/third_party/zlib/src/crc32.h",
+	"/third_party/zlib/src/deflate.h",
+	"/third_party/zlib/src/gzguts.h",
+	"/third_party/zlib/src/inffast.h",
+	"/third_party/zlib/src/inffixed.h",
+	"/third_party/zlib/src/inflate.h",
+	"/third_party/zlib/src/inftrees.h",
+	"/third_party/zlib/src/trees.h",
+	"/third_party/zlib/src/zutil.h",
 ]

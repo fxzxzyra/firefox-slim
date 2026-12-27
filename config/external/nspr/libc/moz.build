@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 SharedLibrary("plc4")
-SOURCES += ["/nsprpub/lib/libc/src/plvrsion.c"]
+SOURCES += ["/third_party/nspr/lib/libc/src/plvrsion.c"]
 USE_LIBS += ["nspr4"]
 
 # We allow warnings for third-party code that can be updated from upstream.
@@ -17,24 +17,24 @@ LOCAL_INCLUDES += [
 ]
 
 EXPORTS.nspr += [
-    "/nsprpub/lib/libc/include/plbase64.h",
-    "/nsprpub/lib/libc/include/plerror.h",
-    "/nsprpub/lib/libc/include/plgetopt.h",
-    "/nsprpub/lib/libc/include/plstr.h",
+    "/third_party/nspr/lib/libc/include/plbase64.h",
+    "/third_party/nspr/lib/libc/include/plerror.h",
+    "/third_party/nspr/lib/libc/include/plgetopt.h",
+    "/third_party/nspr/lib/libc/include/plstr.h",
 ]
 
 SOURCES += [
-    "/nsprpub/lib/libc/src/base64.c",
-    "/nsprpub/lib/libc/src/plerror.c",
-    "/nsprpub/lib/libc/src/plgetopt.c",
-    "/nsprpub/lib/libc/src/strcase.c",
-    "/nsprpub/lib/libc/src/strcat.c",
-    "/nsprpub/lib/libc/src/strchr.c",
-    "/nsprpub/lib/libc/src/strcmp.c",
-    "/nsprpub/lib/libc/src/strcpy.c",
-    "/nsprpub/lib/libc/src/strdup.c",
-    "/nsprpub/lib/libc/src/strlen.c",
-    "/nsprpub/lib/libc/src/strpbrk.c",
-    "/nsprpub/lib/libc/src/strstr.c",
-    "/nsprpub/lib/libc/src/strtok.c",
+    "/third_party/nspr/lib/libc/src/base64.c",
+    "/third_party/nspr/lib/libc/src/plerror.c",
+    "/third_party/nspr/lib/libc/src/plgetopt.c",
+    "/third_party/nspr/lib/libc/src/strcase.c",
+    "/third_party/nspr/lib/libc/src/strcat.c",
+    "/third_party/nspr/lib/libc/src/strchr.c",
+    "/third_party/nspr/lib/libc/src/strcmp.c",
+    "/third_party/nspr/lib/libc/src/strcpy.c",
+    "/third_party/nspr/lib/libc/src/strdup.c",
+    "/third_party/nspr/lib/libc/src/strlen.c",
+    "/third_party/nspr/lib/libc/src/strpbrk.c",
+    "/third_party/nspr/lib/libc/src/strstr.c",
+    "/third_party/nspr/lib/libc/src/strtok.c",
 ]

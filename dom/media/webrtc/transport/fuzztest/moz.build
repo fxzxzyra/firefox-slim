@@ -7,14 +7,14 @@ Library("FuzzingStun")
 DEFINES["HAVE_STRDUP"] = True
 
 LOCAL_INCLUDES += [
-    "/dom/media/webrtc/transport/third_party/nICEr/src/net",
-    "/dom/media/webrtc/transport/third_party/nICEr/src/stun",
-    "/dom/media/webrtc/transport/third_party/nrappkit/src/event",
-    "/dom/media/webrtc/transport/third_party/nrappkit/src/log",
-    "/dom/media/webrtc/transport/third_party/nrappkit/src/port/darwin/include",
-    "/dom/media/webrtc/transport/third_party/nrappkit/src/share",
-    "/dom/media/webrtc/transport/third_party/nrappkit/src/util/libekr",
     "/ipc/chromium/src",
+    "/third_party/nICEr/src/net",
+    "/third_party/nICEr/src/stun",
+    "/third_party/nrappkit/src/event",
+    "/third_party/nrappkit/src/log",
+    "/third_party/nrappkit/src/port/linux/include",
+    "/third_party/nrappkit/src/share",
+    "/third_party/nrappkit/src/util/libekr",
 ]
 
 # Add libFuzzer configuration directives

@@ -19,7 +19,7 @@ else:
     DEFINES['LINUX32'] = True
 
 LOCAL_INCLUDES += [
-    '/toolkit/components/jsoncpp/include',
+    '/third_party/jsoncpp/include',
 ]
 
 USE_LIBS += [
@@ -27,18 +27,18 @@ USE_LIBS += [
 ]
 
 EXPORTS += [
-    'headers/openvr.h',
+    '/third_party/openvr/headers/openvr.h',
 ]
 
 SOURCES += [
-    'src/dirtools_public.cpp',
-    'src/envvartools_public.cpp',
-    'src/hmderrors_public.cpp',
-    'src/openvr_api_public.cpp',
-    'src/pathtools_public.cpp',
-    'src/sharedlibtools_public.cpp',
-    'src/strtools_public.cpp',
-    'src/vrpathregistry_public.cpp',
+    '/third_party/openvr/src/dirtools_public.cpp',
+    '/third_party/openvr/src/envvartools_public.cpp',
+    '/third_party/openvr/src/hmderrors_public.cpp',
+    '/third_party/openvr/src/openvr_api_public.cpp',
+    '/third_party/openvr/src/pathtools_public.cpp',
+    '/third_party/openvr/src/sharedlibtools_public.cpp',
+    '/third_party/openvr/src/strtools_public.cpp',
+    '/third_party/openvr/src/vrpathregistry_public.cpp',
 ]
 
 if CONFIG['CC_TYPE'] in ('clang', 'gcc'):
@@ -51,9 +51,13 @@ if CONFIG['CC_TYPE'] in ('clang', 'gcc'):
 LICENSES += ["openvr"]
 LICENSES["openvr"].title = "OpenVR License"
 LICENSES["openvr"].notice = """
-<p>This license applies to certain files in the directory <code>gfx/vr/service/openvr</code>.</p>
+<p>This license applies to certain files in the directory <code>third_party/openvr</code>.</p>
 """
 
 LICENSED_UNDER += [
     "openvr",
+]
+
+LICENSED_UNDER["openvr"].paths = [
+    "../../../../third_party/openvr",
 ]

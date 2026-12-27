@@ -47,6 +47,7 @@ VALID_LICENSES = [
     "MPL-1.1",
     "MPL-2.0",
     "Public Domain",
+    "Unicode-3.0",
     "Unlicense",
     "WTFPL",
     "Zlib",

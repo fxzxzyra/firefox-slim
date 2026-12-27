@@ -45,7 +45,7 @@ updatebot:
 vendoring:
   url: https://chromium.googlesource.com/webm/libvpx
   source-hosting: googlesource
-  vendor-directory: media/libvpx/libvpx/
+  vendor-directory: third_party/libvpx/
   skip-vendoring-steps: ['update-moz-build']
 
   exclude:
@@ -67,11 +67,11 @@ vendoring:
       to: '{vendor_dir}/vpx_dsp/loongarch/quantize_intrin_lsx.c'
     - action: run-command
       command: patch
-      args: ['-p1', '-i', '{yaml_dir}/rename_duplicate_files.patch', '-d', '{yaml_dir}/libvpx']
+      args: ['-p1', '-i', '{yaml_dir}/rename_duplicate_files.patch', '-d', '{vendor_dir}']
       cwd: '{yaml_dir}'
     - action: run-command
       command: patch
-      args: ['-p1', '-i', '{yaml_dir}/win64_build_fix.patch', '-d', '{yaml_dir}/libvpx']
+      args: ['-p1', '-i', '{yaml_dir}/win64_build_fix.patch', '-d', '{vendor_dir}']
       cwd: '{yaml_dir}'
     - action: run-script
       script: '{yaml_dir}/generate_sources_mozbuild.sh'

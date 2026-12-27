@@ -1,0 +1,190 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Only source files required for the lite runtime are listed here; files
+# that are part of the full protobuf runtime but unused in our builds are
+# omitted entirely.
+
+Library("protobuf")
+
+with Files("**"):
+    BUG_COMPONENT = ("Core", "General")
+
+EXPORTS.google.protobuf += [
+    "/third_party/protobuf/src/google/protobuf/any.h",
+    "/third_party/protobuf/src/google/protobuf/arena.h",
+    "/third_party/protobuf/src/google/protobuf/arena_align.h",
+    "/third_party/protobuf/src/google/protobuf/arena_allocation_policy.h",
+    "/third_party/protobuf/src/google/protobuf/arena_cleanup.h",
+    "/third_party/protobuf/src/google/protobuf/arenastring.h",
+    "/third_party/protobuf/src/google/protobuf/arenaz_sampler.h",
+    "/third_party/protobuf/src/google/protobuf/class_data.h",
+    "/third_party/protobuf/src/google/protobuf/endian.h",
+    "/third_party/protobuf/src/google/protobuf/explicitly_constructed.h",
+    "/third_party/protobuf/src/google/protobuf/extension_set.h",
+    "/third_party/protobuf/src/google/protobuf/extension_set_inl.h",
+    "/third_party/protobuf/src/google/protobuf/field_with_arena.h",
+    "/third_party/protobuf/src/google/protobuf/generated_enum_util.h",
+    "/third_party/protobuf/src/google/protobuf/generated_message_tctable_decl.h",
+    "/third_party/protobuf/src/google/protobuf/generated_message_tctable_impl.h",
+    "/third_party/protobuf/src/google/protobuf/generated_message_util.h",
+    "/third_party/protobuf/src/google/protobuf/has_bits.h",
+    "/third_party/protobuf/src/google/protobuf/implicit_weak_message.h",
+    "/third_party/protobuf/src/google/protobuf/inlined_string_field.h",
+    "/third_party/protobuf/src/google/protobuf/internal_metadata_locator.h",
+    "/third_party/protobuf/src/google/protobuf/internal_visibility.h",
+    "/third_party/protobuf/src/google/protobuf/map.h",
+    "/third_party/protobuf/src/google/protobuf/message_lite.h",
+    "/third_party/protobuf/src/google/protobuf/message_traits.h",
+    "/third_party/protobuf/src/google/protobuf/metadata_lite.h",
+    "/third_party/protobuf/src/google/protobuf/micro_string.h",
+    "/third_party/protobuf/src/google/protobuf/os_macros_restore.inc",
+    "/third_party/protobuf/src/google/protobuf/os_macros_undef.inc",
+    "/third_party/protobuf/src/google/protobuf/parse_context.h",
+    "/third_party/protobuf/src/google/protobuf/port.h",
+    "/third_party/protobuf/src/google/protobuf/port_def.inc",
+    "/third_party/protobuf/src/google/protobuf/port_undef.inc",
+    "/third_party/protobuf/src/google/protobuf/raw_ptr.h",
+    "/third_party/protobuf/src/google/protobuf/reflection_mode.h",
+    "/third_party/protobuf/src/google/protobuf/repeated_field.h",
+    "/third_party/protobuf/src/google/protobuf/repeated_ptr_field.h",
+    "/third_party/protobuf/src/google/protobuf/runtime_version.h",
+    "/third_party/protobuf/src/google/protobuf/serial_arena.h",
+    "/third_party/protobuf/src/google/protobuf/string_block.h",
+    "/third_party/protobuf/src/google/protobuf/thread_safe_arena.h",
+    "/third_party/protobuf/src/google/protobuf/type_id.h",
+    "/third_party/protobuf/src/google/protobuf/unknown_field_set.h",
+    "/third_party/protobuf/src/google/protobuf/varint_shuffle.h",
+    "/third_party/protobuf/src/google/protobuf/wire_format_lite.h",
+    # utf8_range headers land in google/protobuf/ so that the bare
+    # #include "utf8_validity.h" in parse_context.h resolves for external
+    # consumers that include any generated .pb.h.
+    "/third_party/protobuf/third_party/utf8_range/utf8_range.h",
+    "/third_party/protobuf/third_party/utf8_range/utf8_validity.h",
+]
+
+EXPORTS.google.protobuf.io += [
+    "/third_party/protobuf/src/google/protobuf/io/coded_stream.h",
+    "/third_party/protobuf/src/google/protobuf/io/gzip_stream.h",
+    "/third_party/protobuf/src/google/protobuf/io/io_win32.h",
+    "/third_party/protobuf/src/google/protobuf/io/zero_copy_stream.h",
+    "/third_party/protobuf/src/google/protobuf/io/zero_copy_stream_impl.h",
+    "/third_party/protobuf/src/google/protobuf/io/zero_copy_stream_impl_lite.h",
+]
+
+EXPORTS.google.protobuf.stubs += [
+    "/third_party/protobuf/src/google/protobuf/stubs/callback.h",
+    "/third_party/protobuf/src/google/protobuf/stubs/common.h",
+    "/third_party/protobuf/src/google/protobuf/stubs/platform_macros.h",
+    "/third_party/protobuf/src/google/protobuf/stubs/port.h",
+]
+
+SOURCES += [
+    "/third_party/protobuf/src/google/protobuf/arena.cc",
+    "/third_party/protobuf/src/google/protobuf/arena_align.cc",
+    "/third_party/protobuf/src/google/protobuf/arenastring.cc",
+    "/third_party/protobuf/src/google/protobuf/arenaz_sampler.cc",
+    "/third_party/protobuf/src/google/protobuf/extension_set.cc",  # port_def conflicts
+    "/third_party/protobuf/src/google/protobuf/generated_enum_util.cc",  # port_def conflicts
+    "/third_party/protobuf/src/google/protobuf/generated_message_tctable_lite.cc",
+    "/third_party/protobuf/src/google/protobuf/generated_message_util.cc",  # port_def conflicts
+    "/third_party/protobuf/src/google/protobuf/implicit_weak_message.cc",  # port_def conflicts
+    "/third_party/protobuf/src/google/protobuf/inlined_string_field.cc",  # port_def conflicts
+    "/third_party/protobuf/src/google/protobuf/io/coded_stream.cc",  # port_def conflicts
+    # Not in libprotobuf_lite_srcs, but devtools/shared/heapsnapshot/HeapSnapshot.cpp uses it.
+    "/third_party/protobuf/src/google/protobuf/io/gzip_stream.cc",
+    "/third_party/protobuf/src/google/protobuf/io/io_win32.cc",  # port_def conflicts
+    "/third_party/protobuf/src/google/protobuf/io/zero_copy_stream.cc",
+    "/third_party/protobuf/src/google/protobuf/io/zero_copy_stream_impl.cc",  # port_def conflicts
+    "/third_party/protobuf/src/google/protobuf/io/zero_copy_stream_impl_lite.cc",  # port_def conflicts
+    "/third_party/protobuf/src/google/protobuf/map.cc",  # port_def conflicts
+    "/third_party/protobuf/src/google/protobuf/message_lite.cc",  # port_def conflicts
+    "/third_party/protobuf/src/google/protobuf/micro_string.cc",
+    "/third_party/protobuf/src/google/protobuf/parse_context.cc",  # port_def conflicts
+    "/third_party/protobuf/src/google/protobuf/port.cc",
+    "/third_party/protobuf/src/google/protobuf/raw_ptr.cc",
+    "/third_party/protobuf/src/google/protobuf/reflection_mode.cc",
+    "/third_party/protobuf/src/google/protobuf/repeated_field.cc",  # port_def conflicts
+    "/third_party/protobuf/src/google/protobuf/repeated_ptr_field.cc",  # port_def conflicts
+    "/third_party/protobuf/src/google/protobuf/stubs/common.cc",  # port_def conflicts
+    "/third_party/protobuf/src/google/protobuf/type_id.cc",
+    "/third_party/protobuf/src/google/protobuf/unknown_field_set_lite.cc",
+    "/third_party/protobuf/src/google/protobuf/wire_format_lite.cc",  # port_def conflicts
+    "/third_party/protobuf/third_party/utf8_range/utf8_range.c",
+]
+
+# We allow warnings for third-party code that can be updated from upstream.
+AllowCompilerWarnings()
+
+FINAL_LIBRARY = "xul"
+
+USE_LIBS += [
+    "abseil",
+]
+
+LOCAL_INCLUDES += [
+    "/third_party/abseil-cpp",
+    "/third_party/protobuf/src",
+    "/third_party/protobuf/third_party/utf8_range",
+]
+
+DEFINES["GOOGLE_PROTOBUF_NO_RTTI"] = True
+DEFINES["GOOGLE_PROTOBUF_NO_STATIC_INITIALIZER"] = True
+
+# Suppress warnings in third-party code.
+if CONFIG["CC_TYPE"] in ("clang", "gcc"):
+    CXXFLAGS += [
+        "-Wno-ignored-qualifiers",
+        "-Wno-maybe-uninitialized",
+        "-Wno-return-type",
+        "-Wno-sign-compare",
+        "-Wno-subobject-linkage",
+        "-Wno-unused-function",
+    ]
+    if CONFIG["CC_TYPE"] == "clang":
+        CXXFLAGS += [
+            "-Wno-comma",
+            "-Wno-null-conversion",
+            "-Wno-unused-local-typedef",
+        ]
+elif CONFIG["CC_TYPE"] == "clang-cl":
+    CXXFLAGS += [
+        "-Wno-macro-redefined",  # 'WIN32_LEAN_AND_MEAN' : macro redefinition
+        "-Wno-sign-compare",
+    ]
+
+
+if CONFIG["MOZ_USE_PTHREADS"]:
+    DEFINES["HAVE_PTHREAD"] = True
+
+# Needed for the gzip streams.
+DEFINES["HAVE_ZLIB"] = True
+
+CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
+
+# Work around bug 1841201.
+if CONFIG["TARGET_CPU"] in ("mips32", "mips64"):
+    DEFINES["musttail"] = "nomusttail"
+
+LICENSES += ["protobuf"]
+LICENSES["protobuf"].title = "Protocol Buffers License"
+LICENSES["protobuf"].notice = """
+<p>This license applies to files in <code>third_party/protobuf/src</code>.</p>
+"""
+
+LICENSES += ["protobuf-utf8-range"]
+LICENSES["protobuf-utf8-range"].title = "utf8_range License"
+LICENSES["protobuf-utf8-range"].text = "../../third_party/protobuf/third_party/utf8_range/LICENSE"
+LICENSES["protobuf-utf8-range"].spdx = "MIT"
+LICENSES["protobuf-utf8-range"].subcomponent = True
+LICENSES["protobuf-utf8-range"].notice = """
+<p>This license applies to files in <code>third_party/protobuf/third_party/utf8_range</code>.</p>
+"""
+
+LICENSED_UNDER += [
+    "protobuf",
+    "protobuf-utf8-range",
+]
+LICENSED_UNDER["protobuf"].paths = ["../../third_party/protobuf/src"]
+LICENSED_UNDER["protobuf-utf8-range"].paths = ["../../third_party/protobuf/third_party/utf8_range"]

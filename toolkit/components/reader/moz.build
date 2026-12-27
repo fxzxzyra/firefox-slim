@@ -6,11 +6,14 @@ JAR_MANIFESTS += ["jar.mn"]
 
 MOZ_SRC_FILES += [
     "AboutReader.sys.mjs",
-    "readability/JSDOMParser.js",
-    "readability/Readability.js",
     "Reader.worker.js",
     "ReaderMode.sys.mjs",
     "ReaderWorker.sys.mjs",
+]
+
+FINAL_TARGET_FILES["moz-src"]["third_party"]["readability"] += [
+    "/third_party/readability/JSDOMParser.js",
+    "/third_party/readability/Readability.js",
 ]
 
 EXTRA_PP_JS_MODULES += [
@@ -23,3 +26,12 @@ MOCHITEST_CHROME_MANIFESTS += ["tests/chrome/chrome.toml"]
 
 with Files("**"):
     BUG_COMPONENT = ("Toolkit", "Reader Mode")
+
+LICENSES += ["readability"]
+LICENSES["readability"].title = "Readability License"
+LICENSES["readability"].text = "/third_party/readability/LICENSE.md"
+LICENSES["readability"].notice = """
+<p>This license applies to files in <code>third_party/readability</code>.</p>
+"""
+LICENSED_UNDER += ["readability"]
+LICENSED_UNDER["readability"].paths = ["../../../third_party/readability"]

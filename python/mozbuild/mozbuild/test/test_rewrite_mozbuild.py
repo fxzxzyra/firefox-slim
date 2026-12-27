@@ -229,6 +229,28 @@ class TestUtils(unittest.TestCase):
                 "third-party/jpeg-xl/",
                 '    "/third_party/jpeg-xl/lib/jxl/header1.hpp",\n',
             ),
+            (
+                "media/dav1d/moz.build",
+                SAMPLE_DAV1D_MOZBUILD.replace(
+                    "'../../third_party/dav1d/src/cdf.c',",
+                    "'../../third_party/dav1d/src/cdf.c',  # separate compilation",
+                ),
+                "third_party/dav1d/src/cdf.c",
+                "media/dav1d/",
+                "third-party/dav1d/",
+                "    '../../third_party/dav1d/src/cdf.c',  # separate compilation\n",
+            ),
+            (
+                "media/jxl/moz.build",
+                SAMPLE_JPEGXL_MOZBUILD.replace(
+                    '"/third_party/jpeg-xl/lib/jxl/alpha.cc",',
+                    '"/third_party/jpeg-xl/lib/jxl/alpha.cc",  # separate compilation',
+                ),
+                "third_party/jpeg-xl/lib/jxl/alpha.cc",
+                "media/jxl/",
+                "third-party/jpeg-xl/",
+                '    "/third_party/jpeg-xl/lib/jxl/alpha.cc",  # separate compilation\n',
+            ),
         ]
 
         for vector in test_vectors:
@@ -309,6 +331,30 @@ class TestUtils(unittest.TestCase):
                 "third-party/jpeg-xl/",
                 'header2.h",\n',
                 'header2.h",\n    "/third_party/jpeg-xl/lib/jxl/header3.hpp",\n',
+            ),
+            (
+                "media/dav1d/moz.build",
+                SAMPLE_DAV1D_MOZBUILD.replace(
+                    "'../../third_party/dav1d/src/cdf.c',",
+                    "'../../third_party/dav1d/src/cdf.c',  # separate compilation",
+                ),
+                "third_party/dav1d/src/cdf2.c",
+                "media/dav1d/",
+                "third-party/dav1d/",
+                "cdf.c',  # separate compilation\n",
+                "cdf.c',  # separate compilation\n    '../../third_party/dav1d/src/cdf2.c',\n",
+            ),
+            (
+                "media/dav1d/moz.build",
+                SAMPLE_DAV1D_MOZBUILD.replace(
+                    "'../../third_party/dav1d/src/cdf.c',",
+                    "'../../third_party/dav1d/src/cdf.c',  # separate compilation",
+                ),
+                "third_party/dav1d/src/cca.c",
+                "media/dav1d/",
+                "third-party/dav1d/",
+                "    '../../third_party/dav1d/src/cdf.c',  # separate compilation\n",
+                "    '../../third_party/dav1d/src/cca.c',\n    '../../third_party/dav1d/src/cdf.c',  # separate compilation\n",
             ),
         ]
 

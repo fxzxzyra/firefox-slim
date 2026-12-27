@@ -31,7 +31,7 @@ UNIFIED_SOURCES += [
 LOCAL_INCLUDES += [
     "../base",
     "../events",
-    "/toolkit/components/jsoncpp/include",
+    "/third_party/jsoncpp/include",
 ]
 
 IPDL_SOURCES += [

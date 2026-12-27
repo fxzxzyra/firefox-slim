@@ -11,32 +11,30 @@ UNIFIED_SOURCES += [
 if CONFIG["MOZ_SYSTEM_LZ4"]:
     CXXFLAGS += CONFIG["MOZ_LZ4_CFLAGS"]
     OS_LIBS += CONFIG["MOZ_LZ4_LIBS"]
-    DEFINES["MOZ_SYSTEM_LZ4"] = True
 else:
     SOURCES += [
-        "lz4/lz4.c",
-        "lz4/lz4file.c",
-        "lz4/lz4frame.c",
-        "lz4/lz4hc.c",
-        "xxhash/xxhash.c",
+        "/third_party/lz4/lz4.c",
+        "/third_party/lz4/lz4file.c",
+        "/third_party/lz4/lz4frame.c",
+        "/third_party/lz4/lz4hc.c",
+        "/third_party/xxhash/xxhash.c",
     ]
 
-    SOURCES["xxhash/xxhash.c"].flags += ["-Wno-unused-function"]
+    SOURCES["/third_party/xxhash/xxhash.c"].flags += ["-Wno-unused-function"]
 
-    LOCAL_INCLUDES += ["xxhash"]
+    LOCAL_INCLUDES += ["/third_party/lz4", "/third_party/xxhash"]
 
     DEFINES["LZ4LIB_VISIBILITY"] = ""
     DEFINES["LZ4FLIB_VISIBILITY"] = ""
 
 LICENSES += ["lz4", "xxhash"]
 LICENSES["lz4"].title = "LZ4 License"
-LICENSES["lz4"].text = "lz4/LICENSE"
+LICENSES["lz4"].text = "/third_party/lz4/LICENSE"
+LICENSES["lz4"].paths = ["third_party/lz4"]
 LICENSES["xxhash"].title = "xxHash License"
-LICENSES["xxhash"].text = "xxhash/LICENSE"
+LICENSES["xxhash"].text = "/third_party/xxhash/LICENSE"
+LICENSES["xxhash"].paths = ["third_party/xxhash"]
 
-LICENSED_UNDER += ["lz4", "xxhash"]
-LICENSED_UNDER["lz4"].paths = ["lz4"]
-LICENSED_UNDER["xxhash"].paths = ["xxhash"]
 
 # By putting it in js, it ends up in libxul too.
 FINAL_LIBRARY = "js"

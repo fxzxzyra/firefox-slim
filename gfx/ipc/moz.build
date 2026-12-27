@@ -76,8 +76,9 @@ PREPROCESSED_IPDL_SOURCES += [
 
 LOCAL_INCLUDES += [
     "/dom/ipc",
-    "/gfx/cairo/cairo/src",
+    "/gfx/cairo/src",
     "/ipc/glue",
+    "/third_party/cairo/src",
     "/toolkit/crashreporter",
     "/xpcom/threads",
 ]

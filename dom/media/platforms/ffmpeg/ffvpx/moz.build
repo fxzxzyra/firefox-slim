@@ -63,7 +63,7 @@ if (
 include("/ipc/chromium/chromium-config.mozbuild")
 
 LOCAL_INCLUDES += [
-    "/media/libyuv/libyuv/include",
+    "/third_party/libyuv/include",
 ]
 
 FINAL_LIBRARY = "xul"

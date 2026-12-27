@@ -1969,6 +1969,14 @@ modules:
     description: Mozilla graphics API
     includes:
       - gfx/**/*
+      - third_party/cairo/**/*
+      - third_party/graphite2/**/*
+      - third_party/harfbuzz/**/*
+      - third_party/libyuv/**/*
+      - third_party/ots/**/*
+      - third_party/pixman/**/*
+      - modules/woff2/**/*
+      - third_party/woff2/**/*
       - dom/canvas/**/*
     excludes:
       - gfx/wgpu_bindings/**/*
@@ -2051,6 +2059,7 @@ modules:
     description: ''
     includes:
       - intl/**/*
+      - third_party/icu_capi/**/*
     meta:
       owners_emeritus:
         - Jungshik Shin
@@ -2073,9 +2082,14 @@ modules:
     description: ''
     includes:
       - media/libjpeg/**/*
+      - third_party/libjpeg-turbo/**/*
       - media/libpng/**/*
+      - media/libwebp/**/*
+      - third_party/libwebp/**/*
+      - third_party/libpng/**/*
       - image/**/*
       - modules/zlib/**/*
+      - third_party/zlib/**/*
     meta:
       peers_emeritus:
         - Seth Fowler
@@ -2122,6 +2136,8 @@ modules:
       - ipc/glue/**/*
       - ipc/ipdl/**/*
       - ipc/chromium/**/*
+      - ipc/libevent/**/*
+      - third_party/libevent/**/*
     meta:
       owners_emeritus:
         - Chris Jones
@@ -2151,6 +2167,8 @@ modules:
     description: JavaScript engine (SpiderMonkey)
     includes:
       - js/**/*
+      - modules/fdlibm/**/*
+      - third_party/fdlibm/**/*
     excludes:
       - js/xpconnect/**/*
     meta:
@@ -2351,11 +2369,21 @@ modules:
       - dom/media/**/*
       - media/gmp-clearkey/**/*
       - media/libcubeb/**/*
+      - third_party/cubeb/**/*
+      - media/libsoundtouch/**/*
+      - third_party/soundtouch/**/*
+      - media/libmkv/**/*
+      - third_party/libmkv/**/*
       - media/libnestegg/**/*
+      - third_party/nestegg/**/*
       - media/libogg/**/*
+      - third_party/ogg/**/*
       - media/libopus/**/*
+      - third_party/opus/**/*
       - media/libvorbis/**/*
+      - third_party/vorbis/**/*
       - media/libvpx/**/*
+      - third_party/libvpx/**/*
       - dom/media/platforms/omx/**/*
       - dom/media/gmp/rlz/**/*
     meta:
@@ -2418,6 +2446,7 @@ modules:
       (including SpiderMonkey and Gecko more broadly).
     includes:
       - mfbt/**/*
+      - third_party/double-conversion/**/*
     meta:
       group: dev-platform
       components:
@@ -2459,6 +2488,9 @@ modules:
       a dynamic linker for Android, a DLL block list for Windows, etc.
     includes:
       - mozglue/**/*
+      - third_party/decimal/**/*
+      - third_party/xxhash/**/*
+      - third_party/lz4/**/*
     meta:
       group: dev-platform
       components:
@@ -2578,7 +2610,9 @@ modules:
   - name: 'Core: NSPR'
     description: Netscape Portable Runtime
     includes:
-      - nsprpub/**/*
+      - config/external/nspr/moz.yaml
+      - config/external/nspr/prdepend.py
+      - third_party/nspr/**/*
     meta:
       owners_emeritus:
         - Wan-Teh Chang
@@ -2754,7 +2788,8 @@ modules:
     description: Crypto/PKI code, including NSS (Network Security Services) and JSS
       (NSS for Java)
     includes:
-      - security/nss/**/*
+      - security/nss/moz.yaml
+      - third_party/nss/**/*
     meta:
       owners_emeritus:
         - Wan-Teh Chang
@@ -2999,6 +3034,8 @@ modules:
     description: Support for the W3C Web Audio API specification.
     includes:
       - dom/media/webaudio/**/*
+      - media/libspeex_resampler/**/*
+      - third_party/speexdsp/**/*
     meta:
       owners_emeritus:
         - Ehsan Akhgari
@@ -3253,6 +3290,7 @@ modules:
     includes:
       - dom/xml/**/*
       - parser/expat/**/*
+      - third_party/expat/**/*
     meta:
       owners_emeritus:
         - Peter Van der Beken
@@ -4421,6 +4459,7 @@ modules:
     description: Language identification for extensions and Reader Mode.
     includes:
       - toolkit/components/languagedetector/**/*
+      - third_party/cld2/**/*
     excludes: []
     owners:
       - *nordzilla

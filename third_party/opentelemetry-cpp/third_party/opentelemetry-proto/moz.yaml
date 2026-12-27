@@ -51,7 +51,7 @@ vendoring:
 
   post-patch-actions:
     - action: run-script
-      script: "{topsrcdir}/toolkit/components/protobuf/scripts/protoc_wrapper.py"
+      script: "{topsrcdir}/modules/protobuf/scripts/protoc_wrapper.py"
       cwd: "{topsrcdir}"
       args:
         - opentelemetry/proto/collector/trace/v1/trace_service.proto
@@ -64,7 +64,7 @@ vendoring:
         - "{yaml_dir}"
 
     - action: run-script
-      script: "{topsrcdir}/toolkit/components/protobuf/scripts/protoc_wrapper.py"
+      script: "{topsrcdir}/modules/protobuf/scripts/protoc_wrapper.py"
       cwd: "{topsrcdir}"
       args:
         - opentelemetry/proto/collector/trace/v1/trace_service.proto

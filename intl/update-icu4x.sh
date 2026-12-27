@@ -5,14 +5,6 @@
 
 set -e
 
-# Update the icu4x binary data for a given release:
-#   Usage: update-icu4x.sh <URL of ICU GIT> <release tag name> <CLDR version> <ICU release tag name> <ICU4X version of icu_capi>
-#   update-icu4x.sh https://github.com/unicode-org/icu4x.git icu@1.5.0 45.0.0 release-75-1 1.5.0
-#
-# Update to the main branch:
-#   Usage: update-icu4x.sh <URL of ICU GIT> <branch> <CLDR version> <ICU release tag name> <ICU4X version of icu_capi>
-#   update-icu4x.sh https://github.com/unicode-org/icu4x.git main 45.0.0 release-75-1 1.5.0
-
 # default
 cldr=${3:-48.0.0}
 icuexport=${4:-release-78.1}
@@ -42,6 +34,7 @@ export LC_ALL=en_US.UTF-8
 # Define all of the paths.
 original_pwd=$(pwd)
 top_src_dir=$(cd -- "$(dirname "$0")/.." >/dev/null 2>&1 ; pwd -P)
+icu_capi_dir=${top_src_dir}/third_party/icu_capi
 segmenter_data_dir=${top_src_dir}/intl/icu_segmenter_data/data
 collator_data_dir=${top_src_dir}/third_party/rust/icu_collator_data/data
 git_info_file=${segmenter_data_dir}/ICU4X-GIT-INFO
@@ -83,11 +76,29 @@ log ${tmpclonedir}/icu4x
 cd ${tmpclonedir}/icu4x
 
 log "Copy icu_capi crate to local since we need a patched version"
-rm -rf ${top_src_dir}/intl/icu_capi
+rm -rf "${icu_capi_dir}"
 wget -O icu_capi.tar.gz https://crates.io/api/v1/crates/icu_capi/${icu4x_version}/download
-tar xf icu_capi.tar.gz -C ${top_src_dir}/intl
-mv ${top_src_dir}/intl/icu_capi-${icu4x_version} ${top_src_dir}/intl/icu_capi
-rm -rf icu_capi_tar.gz
+tar xf icu_capi.tar.gz -C "${top_src_dir}/third_party"
+mv "${top_src_dir}/third_party/icu_capi-${icu4x_version}" "${icu_capi_dir}"
+rm -f icu_capi.tar.gz
+
+icu_capi_revision=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["git"]["sha1"])' "${icu_capi_dir}/.cargo_vcs_info.json")
+cat > "${icu_capi_dir}/moz.yaml" <<EOF
+schema: 1
+
+bugzilla:
+  product: Core
+  component: Internationalization
+
+origin:
+  name: icu_capi
+  description: C interface to ICU4X
+  url: https://github.com/unicode-org/icu4x
+  release: "${icu4x_version}"
+  revision: ${icu_capi_revision}
+  license: Unicode-3.0
+  license-file: LICENSE
+EOF
 
 log "Patching icu_capi"
 for patch in \

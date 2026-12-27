@@ -3,11 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 EXPORTS.cubeb += [
-    'cubeb/cubeb.h',
+    '/third_party/cubeb/include/cubeb/cubeb.h',
     'cubeb_export.h'
-]
-
-
-SOURCE_HEADERS += [
-	"cubeb-stdint.h",
 ]

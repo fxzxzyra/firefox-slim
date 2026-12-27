@@ -3,7 +3,7 @@
 Scoped guidance for `dom/media/`. The global `../AGENTS.md` still applies.
 These rules do not apply to vendored code, for example
 `platforms/ffmpeg/ffmpeg*/`, `platforms/ffmpeg/libav*/` and
-`webrtc/transport/third_party/`.
+`/third_party/nICEr/` and `/third_party/nrappkit/`.
 
 ## Read first
 

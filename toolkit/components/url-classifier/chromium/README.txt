@@ -38,17 +38,16 @@ The safebrowsing_v5.patch captures all changes to the safebrowsing_v5.proto.
 
 # Update
 
-If you want to update to the latest upstream version,
+1. Update the upstream protocol files from [2] and [5], preserving the local
+   changes described above and captured in safebrowsing_v5.patch.
+2. From the top source directory, regenerate the C++ files with the protoc
+   version selected by modules/protobuf/moz.yaml:
 
-1. Checkout the latest proto files[2][4].
-2. Use protoc to generate safebrowsing.pb.h and safebrowsing.pb.cc. For example,
+$ ./mach python modules/protobuf/scripts/generate_files.py
 
-$ protoc -I=. --cpp_out="../protobuf/" safebrowsing.proto
-
-(Note that we should regenerate the header and source files when Gecko's protobuf upgrades, it's currently handled by the regeneration script[4].)
+The same script runs when protobuf is vendored. It updates both protocol
+versions in this directory along with the other retained protobuf consumers.
 
 [1] https://chromium.googlesource.com/chromium/src.git/+/9c4485f1ce7cac7ae82f7a4ae36ccc663afe806c/components/safe_browsing_db/safebrowsing.proto
 [2] https://chromium.googlesource.com/chromium/src.git/+/master/components/safe_browsing_db/safebrowsing.proto
-[3] https://github.com/google/protobuf/releases/tag/v2.6.1
-[4] https://searchfox.org/firefox-main/source/toolkit/components/protobuf/regenerate_cpp_files.sh
 [5] https://github.com/googleapis/googleapis/blob/master/google/security/safebrowsing/v5/safebrowsing.proto

@@ -42,7 +42,7 @@ gyp_vars.update({
     "build_json": 0,
     "build_icu": 0,
     "build_opus": 0,
-    "libyuv_dir": "/media/libyuv/libyuv",
+    "libyuv_dir": "/third_party/libyuv",
     # don't use openssl
     "use_openssl": 0,
     # Must match build/gyp.mozbuild WEBRTC_BUILD_LIBEVENT
@@ -80,7 +80,7 @@ if CONFIG["ARM_ARCH"]:
     gyp_vars["arm_version"] = int(CONFIG["ARM_ARCH"])
 
 if not CONFIG["MOZ_SYSTEM_LIBVPX"]:
-    gyp_vars["libvpx_dir"] = "/media/libvpx/libvpx"
+    gyp_vars["libvpx_dir"] = "/third_party/libvpx"
 
 if not CONFIG["MOZ_SYSTEM_LIBEVENT"]:
-    gyp_vars["libevent_dir"] = "/ipc/chromium/src/third_party/libevent"
+    gyp_vars["libevent_dir"] = "/third_party/libevent"

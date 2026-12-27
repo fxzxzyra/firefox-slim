@@ -127,13 +127,14 @@ LOCAL_INCLUDES += [
     "/dom/base",
     "/dom/svg",
     # Because imgFrame.cpp includes "cairo.h"
-    "/gfx/cairo/cairo/src",
+    "/gfx/cairo/src",
     # We need to instantiate the decoders
     "/image/decoders",
     # For URI-related functionality
     "/netwerk/base",
     # For nsHttpChannel.h
     "/netwerk/protocol/http",
+    "/third_party/cairo/src",
     # DecodePool uses thread-related facilities.
     "/xpcom/threads",
 ]

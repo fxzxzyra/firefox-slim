@@ -20,6 +20,7 @@ vendoring:
   url: https://github.com/khaledhosny/ots
   source-hosting: github
   tracking: commit
+  vendor-directory: third_party/ots
 
   exclude:
     - ".*"
@@ -32,8 +33,6 @@ vendoring:
 
   keep:
     - LICENSE
-    - RLBoxWOFF2Host.*
-    - RLBoxWOFF2Types.*
 
   patches:
     - ots-lz4.patch

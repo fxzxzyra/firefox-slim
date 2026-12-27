@@ -95,12 +95,13 @@ if CONFIG['CC_TYPE'] in ('clang', 'clang-cl'):
     ]
 
 LOCAL_INCLUDES += [
-    "/gfx/harfbuzz/src",
+    "/third_party/harfbuzz/src",
 ]
 
 if CONFIG['MOZ_WIDGET_TOOLKIT'] in ('gtk', 'android'):
     LOCAL_INCLUDES += [
-        "/gfx/cairo/cairo/src",
+        "/gfx/cairo/src",
+        "/third_party/cairo/src",
     ]
     CXXFLAGS += CONFIG['CAIRO_FT_CFLAGS']
 

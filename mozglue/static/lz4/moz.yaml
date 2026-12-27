@@ -19,6 +19,7 @@ origin:
 vendoring:
   url: https://github.com/lz4/lz4
   source-hosting: github
+  vendor-directory: third_party/lz4
   tracking: tag
 
   exclude:

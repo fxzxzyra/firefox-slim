@@ -2508,7 +2508,6 @@ dependencies = [
  "dom_speculationrules",
  "encoding_glue",
  "etagere",
- "etp_engine",
  "fluent",
  "fluent-fallback",
  "fluent-ffi",

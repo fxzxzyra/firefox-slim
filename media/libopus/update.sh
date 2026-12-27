@@ -7,9 +7,9 @@
 # Usage: ./update.sh <opus_src_directory>
 #
 # Copies the needed files from a directory containing the original
-# libopus source, and applies any local patches we're carrying.
+# libopus source, and generates the Mozilla source lists.
 
-TARGET='.'
+TARGET='../../third_party/opus'
 
 STATIC_FILES="COPYING celt/arm/arm2gnu.pl"
 MK_FILES="opus_sources.mk celt_sources.mk silk_sources.mk \
@@ -55,14 +55,4 @@ sed \
  -e s/@OPUS_ARM_MAY_HAVE_NEON@/1/g \
  $1/celt/arm/armopts.s.in > ${TARGET}/celt/arm/armopts.s
 
-# query git for the revision we're copying from
-if test -d $1/.git; then
-  version=$(cd $1 && git describe --tags --match 'v*' --dirty)
-else
-  version="UNKNOWN"
-fi
-
 python3 gen-sources.py $1
-
-# apply outstanding local patches
-patch -p3 --no-backup-if-mismatch < nonunified.patch

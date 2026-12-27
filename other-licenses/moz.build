@@ -10,6 +10,3 @@ with Files('atk-1.0/**'):
 
 with Files('ply/**'):
     BUG_COMPONENT = ('Core', 'JavaScript Engine')
-
-with Files('snappy/**'):
-    BUG_COMPONENT = ('Core', 'XPCOM')

@@ -3375,7 +3375,7 @@ def libfuzzer_flags(value, tsan, enable_js_fuzzilli):
         # This code can be removed once libFuzzer has been made compatible with TSan.
         #
         # Also, this code needs to be kept in sync with certain gyp files, currently:
-        #   - dom/media/webrtc/transport/third_party/nICEr/nicer.gyp
+        #   - dom/media/webrtc/transport/nicer/nicer.gyp
         return namespace(no_link_flag_supported=False, use_flags=[])
 
     if enable_js_fuzzilli:

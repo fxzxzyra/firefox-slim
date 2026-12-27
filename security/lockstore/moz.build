@@ -33,7 +33,11 @@ FINAL_LIBRARY = "xul"
 
 if CONFIG["COMPILE_ENVIRONMENT"]:
     CbindgenHeader(
-        "lockstore_ffi_generated.h", inputs=["/security/lockstore/lockstore_ffi"]
+        "lockstore_ffi_generated.h",
+        inputs=[
+            "/security/lockstore/lockstore_ffi",
+            "/security/lockstore/lockstore_rs",
+        ],
     )
 
     EXPORTS.mozilla.security.lockstore += [

@@ -14,11 +14,13 @@ origin:
   revision: 4721483ad780ee2b63cb787bfee4aa64b61a0446
 
   license: MIT
+  license-file: LICENSE
 
 vendoring:
   url: https://github.com/google/woff2
   source-hosting: github
   tracking: commit
+  vendor-directory: third_party/woff2
 
   exclude:
     - ".*"
@@ -32,10 +34,6 @@ vendoring:
   include:
     - include/
     - src/
-
-  keep:
-    - "RLBoxWOFF2Sandbox.*"
-    - sources.mozbuild
 
   patches:
     - woff2-rlbox.patch

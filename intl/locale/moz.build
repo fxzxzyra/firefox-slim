@@ -68,13 +68,25 @@ if CONFIG["COMPILE_ENVIRONMENT"]:
     )
     CbindgenHeader(
         "locale_service_glue_generated.h",
-        inputs=["/intl/locale/rust/locale_service_glue"],
+        inputs=[
+            "/intl/locale/rust/locale_service_glue",
+            "/third_party/rust/icu_locale",
+        ],
     )
     CbindgenHeader(
-        "oxilangtag_ffi_generated.h", inputs=["/intl/locale/rust/oxilangtag-ffi"]
+        "oxilangtag_ffi_generated.h",
+        inputs=[
+            "/intl/locale/rust/oxilangtag-ffi",
+            "/third_party/rust/oxilangtag",
+        ],
     )
     CbindgenHeader(
-        "unic_langid_ffi_generated.h", inputs=["/intl/locale/rust/unic-langid-ffi"]
+        "unic_langid_ffi_generated.h",
+        inputs=[
+            "/intl/locale/rust/unic-langid-ffi",
+            "/third_party/rust/unic-langid",
+            "/third_party/rust/unic-langid-impl",
+        ],
     )
 
     EXPORTS.mozilla.intl += [

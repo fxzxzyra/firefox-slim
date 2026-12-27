@@ -63,6 +63,6 @@ LICENSED_UNDER["unicode"].paths = [
 
 LICENSED_UNDER += ["unicode-v3"]
 LICENSED_UNDER["unicode-v3"].paths = [
-    "icu_capi",
+    "../third_party/icu_capi",
     "icu_segmenter_data",
 ]

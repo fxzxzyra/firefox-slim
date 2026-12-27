@@ -1,16 +1,16 @@
-diff --git a/js/src/irregexp/imported/regexp-parser.cc b/js/src/irregexp/imported/regexp-parser.cc
-index f5378218b962..47d11672f177 100644
+diff --git a/imported/regexp-parser.cc b/imported/regexp-parser.cc
+index 6c82a16..2fff432 100644
 --- a/imported/regexp-parser.cc
 +++ b/imported/regexp-parser.cc
-@@ -10,6 +10,7 @@
- #include "irregexp/imported/regexp.h"
-
+@@ -11,6 +11,7 @@
+ #include "irregexp/imported/special-case.h"
+ 
  #ifdef V8_INTL_SUPPORT
 +#include "js/properties_glue.h"
  #include "unicode/uniset.h"
  #include "unicode/unistr.h"
  #include "unicode/usetiter.h"
-@@ -2369,7 +2370,12 @@ bool LookupSpecialPropertyValueName(const char* name,
+@@ -2297,7 +2298,12 @@ bool LookupSpecialPropertyValueName(const char* name,
                                           !negate, result, nullptr, flags, zone)
          .success;
    } else {

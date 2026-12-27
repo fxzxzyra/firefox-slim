@@ -38,6 +38,19 @@ EXPORTS.libwebrtc_overrides.rtc_base += [
     "rtc_base/logging.h",
     "rtc_base/trace_event.h",
 ]
+EXPORTS.libwebrtc_overrides.third_party.libyuv.include += [
+    "third_party/libyuv/include/libyuv.h",
+]
+EXPORTS.libwebrtc_overrides.third_party.libyuv.include.libyuv += [
+    "third_party/libyuv/include/libyuv/compare.h",
+    "third_party/libyuv/include/libyuv/convert.h",
+    "third_party/libyuv/include/libyuv/convert_from.h",
+    "third_party/libyuv/include/libyuv/planar_functions.h",
+    "third_party/libyuv/include/libyuv/rotate.h",
+    "third_party/libyuv/include/libyuv/rotate_argb.h",
+    "third_party/libyuv/include/libyuv/scale.h",
+    "third_party/libyuv/include/libyuv/video_common.h",
+]
 EXPORTS.libwebrtc_overrides.X11.extensions += [
     "X11/extensions/Xrandr.h",
 ]
@@ -63,3 +76,8 @@ if (
     ]
 
 FINAL_LIBRARY = "xul"
+
+LICENSED_UNDER += ["apache"]
+LICENSED_UNDER["apache"].paths = [
+    "third_party/libyuv",
+]

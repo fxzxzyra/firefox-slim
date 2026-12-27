@@ -107,16 +107,16 @@ lint.exclude = [
   "ipc/chromium/src/third_party/**",
   "js/*.configure",
   "gfx/angle/vendor_from_git.py",
-  "gfx/harfbuzz/**",
   "gfx/skia/**",
   "memory/moz.configure",
   "mobile/android/*.configure",
   "python/mozbuild/mozbuild/test/configure/data/**",
-  "security/nss/**",
+  "third_party/nss/**",
   "testing/marionette/harness/marionette_harness/runner/mixins/**",
   "testing/marionette/harness/marionette_harness/tests/**",
-  "testing/mochitest/pywebsocket3/**",
   "testing/mozharness/configs/test/test_malformed.py",
+  "third_party/harfbuzz/**",
+  "third_party/pywebsocket3/**",
   # Vendored verbatim from bugbug; style is owned upstream.
   "tools/lint/python/review_context_schema.py",
   "tools/crashreporter/*.configure",
@@ -172,7 +172,7 @@ docstring-code-format = true
 # during directory traversal, so a directory MUST be written as `some/dir/**`;
 # `some/dir` silently matches nothing.
 exclude = [
-  "gfx/harfbuzz/src/meson.build",
+  "third_party/harfbuzz/src/meson.build",
   "python/mozbuild/mozbuild/test/frontend/data/reader-error-syntax/moz.build",
   "testing/mozharness/configs/test/test_malformed.py",
   "tools/lint/python/review_context_schema.py",

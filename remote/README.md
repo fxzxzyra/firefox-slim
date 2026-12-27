@@ -54,15 +54,11 @@ if a test is unstable, it can be disabled:
 For intermittents it's generally preferable to give the test multiple
 expectations rather than disable it.
 
-### Autogenerating Expectation Data
+### Reviewing Expectation Data
 
-After changing some code it may be necessary to update the expectation
-data for the relevant tests. This can of course be done manually, but
-`mach` is able to automate the process:
-
-    mach puppeteer-test --write-results
-
-By default it writes the output to `test/puppeteer/test/TestExpectations.json`.
+Run `mach puppeteer-test` and review unexpected results in the test log.
+Update `test/puppeteer/test/TestExpectations.json` when an expectation change is
+justified by the test's behavior.
 
 Given that the unit tests run in Firefox CI only for Linux it is advised to
 download the expectation data (available as artifact) from the TaskCluster job.

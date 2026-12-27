@@ -8,23 +8,24 @@ with Files('**'):
     BUG_COMPONENT = ('Core', 'XML')
 
 EXPORTS += [
-    'expat/lib/expat.h',
-    'expat/lib/expat_external.h',
-    'expat/lib/moz_expat.h',
+    '/third_party/expat/expat/lib/expat.h',
+    '/third_party/expat/expat/lib/expat_external.h',
     'expat_config.h',
     'expat_config_moz.h',
     'expat_config_rlbox.h',
+    'moz_expat.h',
     'rlbox_expat.h',
     'rlbox_expat_types.h',
 ]
 
 if CONFIG["MOZ_WASM_SANDBOXING_EXPAT"]:
-    SOURCES += ['expat/lib/moz_xmltok.c']
+    SOURCES += ['moz_xmltok.c']
 else:
     SOURCES += expat_sources
 
 LOCAL_INCLUDES += [
     '!/security/rlbox',
+    '/third_party/expat/expat/lib',
 ]
 
 FINAL_LIBRARY = 'xul'
@@ -40,9 +41,10 @@ for k, v in expat_defines:
 LICENSES += ["expat"]
 LICENSES["expat"].title = "Expat License"
 LICENSES["expat"].notice = """
-<p>This license applies to certain files in the directory <code>parser/expat/</code>.</p>
+<p>This license applies to certain files in the directory <code>third_party/expat/</code>.</p>
 """
 
 LICENSED_UNDER += [
     "expat",
 ]
+LICENSED_UNDER["expat"].paths = ["../../third_party/expat"]

@@ -191,6 +191,8 @@ class TestManifestToRecord(unittest.TestCase):
             record["properties"]["moz:vendoring.vendor-directory"],
             "third_party/zstd/lib",
         )
+        self.assertEqual(record["bom_ref"], "third_party/zstd")
+        self.assertEqual(record["occurrences"], ["third_party/zstd/lib"])
         # The upstream tag is often more useful than the revision SHA, so the
         # verbatim release string is preserved.
         self.assertEqual(
@@ -217,6 +219,26 @@ class TestMergeLicenseNotices(unittest.TestCase):
             records, [self.notice("harfbuzz", ["gfx/harfbuzz/"], "MIT")]
         )
         self.assertEqual(records[0]["properties"]["moz:license.notice-ids"], "harfbuzz")
+
+    def test_separate_vendor_directory_owns_licenses_and_occurrences(self):
+        record = manifest_to_record(
+            "gfx/harfbuzz/moz.yaml",
+            manifest(vendoring={"vendor-directory": "third_party/harfbuzz/"}),
+        )
+        notices = [
+            self.notice("harfbuzz", ["third_party/harfbuzz"], "MIT"),
+            self.notice("integration", ["gfx/harfbuzz"], "MPL-2.0"),
+        ]
+        for notice in notices:
+            notice["url"] = None
+        merge_license_notices([record], notices)
+        self.assertEqual(record["properties"]["moz:license.notice-ids"], "harfbuzz")
+        self.assertEqual(record["occurrences"], ["third_party/harfbuzz"])
+        extra = components_for_unmatched([record], notices)
+        self.assertEqual(
+            [component["bom_ref"] for component in extra], ["license:integration"]
+        )
+        self.assertEqual(extra[0]["occurrences"], ["gfx/harfbuzz"])
 
     def test_glob_match(self):
         records = [self.record("js/src/jit/mips64")]

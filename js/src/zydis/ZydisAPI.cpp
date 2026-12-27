@@ -32,6 +32,8 @@
 
 #include "zydis/ZydisAPI.h"
 
+#include "zydis/Zydis/Zydis.h"
+
 void zydisDisassemble(const uint8_t* code, size_t codeLen,
                       void(*println)(const char*)) {
   ZydisDecoder decoder;

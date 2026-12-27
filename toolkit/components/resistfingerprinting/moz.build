@@ -75,6 +75,6 @@ GeneratedFile(
 
 LICENSED_UNDER += ["mit"]
 LICENSED_UNDER["mit"].paths = [
-    "content/gl-matrix.js",
-    "content/ssdeep.js",
+    "../../../third_party/gl-matrix",
+    "../../../third_party/ssdeep",
 ]

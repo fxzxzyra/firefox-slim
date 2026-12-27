@@ -6,10 +6,10 @@ with Files("*"):
     BUG_COMPONENT = ("Core", "Audio/Video")
 
 EXPORTS.opus += [
-    "include/opus.h",
-    "include/opus_defines.h",
-    "include/opus_multistream.h",
-    "include/opus_types.h",
+    "/third_party/opus/include/opus.h",
+    "/third_party/opus/include/opus_defines.h",
+    "/third_party/opus/include/opus_multistream.h",
+    "/third_party/opus/include/opus_types.h",
 ]
 
 if not CONFIG["MOZ_SYSTEM_OPUS"]:
@@ -63,12 +63,12 @@ if not CONFIG["MOZ_SYSTEM_OPUS"]:
         ]
 
     LOCAL_INCLUDES += [
-        "celt",
-        "include",
-        "silk",
-        "silk/fixed",
-        "silk/float",
-        "src",
+        "/third_party/opus/celt",
+        "/third_party/opus/include",
+        "/third_party/opus/silk",
+        "/third_party/opus/silk/fixed",
+        "/third_party/opus/silk/float",
+        "/third_party/opus/src",
     ]
 
     # sources.mozbuild is generated from gen-sources.py when a new libopus is
@@ -116,14 +116,14 @@ if not CONFIG["MOZ_SYSTEM_OPUS"]:
                 "celt_pitch_xcorr_arm-gnu.s",
                 script="arm2gnu.py",
                 entry_point="generate",
-                inputs=["celt/arm/arm2gnu.pl", "celt/arm/celt_pitch_xcorr_arm.s"],
+                inputs=["/third_party/opus/celt/arm/arm2gnu.pl", "/third_party/opus/celt/arm/celt_pitch_xcorr_arm.s"],
                 )
         GeneratedFile(
                 "celt/arm/armopts-gnu.S",
                 script="arm2gnu.py",
                 entry_point="generate",
-                inputs=["celt/arm/arm2gnu.pl",
-                        "celt/arm/armopts.s"],
+                inputs=["/third_party/opus/celt/arm/arm2gnu.pl",
+                        "/third_party/opus/celt/arm/armopts.s"],
                 )
 
         SOURCES += celt_sources_arm_rtcd

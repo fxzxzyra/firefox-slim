@@ -20,6 +20,7 @@ vendoring:
   url: https://github.com/silnrsi/graphite
   source-hosting: github
   tracking: tag
+  vendor-directory: third_party/graphite2
 
   exclude:
     - "**"
@@ -31,11 +32,6 @@ vendoring:
     - include
     - README.md
     - src
-
-  keep:
-    - geckoextra
-    - src/MozGrMalloc.h
-    - src/sources.mozbuild
 
   patches:
     - geckoextra/patches/0001-slotmap-end-sentinel.patch

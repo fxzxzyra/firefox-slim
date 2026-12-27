@@ -23,13 +23,13 @@ DEFINES["IMPL_MFBT"] = True
 OS_LIBS += CONFIG["LIBATOMIC_LIBS"]
 
 UNIFIED_SOURCES += [
-    "/mfbt/double-conversion/double-conversion/bignum-dtoa.cc",
-    "/mfbt/double-conversion/double-conversion/bignum.cc",
-    "/mfbt/double-conversion/double-conversion/cached-powers.cc",
-    "/mfbt/double-conversion/double-conversion/double-to-string.cc",
-    "/mfbt/double-conversion/double-conversion/fast-dtoa.cc",
-    "/mfbt/double-conversion/double-conversion/fixed-dtoa.cc",
     "/mozglue/misc/Printf.cpp",
+    "/third_party/double-conversion/double-conversion/bignum-dtoa.cc",
+    "/third_party/double-conversion/double-conversion/bignum.cc",
+    "/third_party/double-conversion/double-conversion/cached-powers.cc",
+    "/third_party/double-conversion/double-conversion/double-to-string.cc",
+    "/third_party/double-conversion/double-conversion/fast-dtoa.cc",
+    "/third_party/double-conversion/double-conversion/fixed-dtoa.cc",
 ]
 
 DisableStlWrapping()

@@ -4,7 +4,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this file,
 # You can obtain one at http://mozilla.org/MPL/2.0/.
 
-# This script regenerates imported/special-case.cc.
+# This script regenerates third_party/irregexp/imported/special-case.cc.
 #
 # In V8, special-case.cc is generated at build time by
 # gen-regexp-special-case.cc. Its contents only change when the
@@ -118,8 +118,9 @@ def main():
         sys.exit(f"Could not find ICU objects in {icu_objdir}. Build it first.")
 
     icu_src = topsrcdir / "intl" / "icu" / "source"
-    generator = irregexp_dir / "imported" / "gen-regexp-special-case.cc"
-    output = irregexp_dir / "imported" / "special-case.cc"
+    vendor_dir = topsrcdir / "third_party" / "irregexp"
+    generator = vendor_dir / "imported" / "gen-regexp-special-case.cc"
+    output = vendor_dir / "imported" / "special-case.cc"
 
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp = Path(tmpdir)

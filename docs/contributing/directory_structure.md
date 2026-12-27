@@ -282,8 +282,8 @@ Library for reading and writing preferences.
 
 ## modules/zlib
 
-Source code of zlib, used at least in the networking library for
-compressed transfers.
+Mozilla build integration and symbol-prefix configuration for zlib. The
+unchanged library source is in `third_party/zlib`.
 
 ## mozglue
 
@@ -300,15 +300,6 @@ for URI handling and related stuff.
 
 Permissions backend for cookies, images, etc., as well as the user
 interface to these permissions and other cookie features.
-
-## nsprpub
-
-Netscape Portable Runtime. Used as an abstraction layer to things like
-threads, file I/O, and socket I/O. See {doc}`/nspr/index`.
-
-## nsprpub/lib
-
-Mostly unused; might be used on Mac?
 
 ## other-licenses
 
@@ -348,11 +339,10 @@ The code for the {doc}`/mach/index` building tool.
 
 ## security
 
-Contains NSS and PSM, to support cryptographic functions in mozilla
-(like S/MIME, SSL, etc). See {doc}`/security/nss/index`
-and
+Contains Firefox security integration, including
 [Personal Security Manager
-(PSM)](https://www.mozilla.org/projects/security/pki/psm/).
+(PSM)](https://www.mozilla.org/projects/security/pki/psm/) and the NSS build
+and import configuration. NSS library sources are in `third_party/nss`.
 
 ## services
 
@@ -387,7 +377,14 @@ and other fun stuff.
 
 ## third_party
 
-Vendored dependencies maintained outside of Mozilla.
+Vendored dependencies maintained as independent projects. NSPR sources are in
+`third_party/nspr`, with Firefox integration in `config/external/nspr`. It
+provides abstractions for threads, file I/O and socket I/O, plus arena/hash and
+libc-style support libraries. See {doc}`/nspr/index`.
+
+NSS sources are in `third_party/nss`, with Firefox integration in `security`.
+NSS provides cryptographic and PKI functions, including TLS and S/MIME.
+See {doc}`/security/nss/index`.
 
 ## toolkit
 

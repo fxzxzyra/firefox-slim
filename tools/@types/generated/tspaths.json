@@ -3760,11 +3760,11 @@
       "resource://devtools/client/shared/vendor/reselect.js": [
         "../../../devtools/client/shared/vendor/reselect.js"
       ],
-      "resource://devtools/client/shared/vendor/source-map/lib/util.js": [
-        "../../../devtools/client/shared/vendor/source-map/lib/util.js"
+      "resource://devtools/client/shared/source-map/lib/util.js": [
+        "../../../third_party/source-map/lib/util.js"
       ],
-      "resource://devtools/client/shared/vendor/source-map/source-map.js": [
-        "../../../devtools/client/shared/vendor/source-map/source-map.js"
+      "resource://devtools/client/shared/source-map/source-map.js": [
+        "../../../third_party/source-map/source-map.js"
       ],
       "resource://devtools/client/shared/widgets/Chart.js": [
         "../../../devtools/client/shared/widgets/Chart.js"
@@ -6224,7 +6224,7 @@
         "../../../dom/quota/test/modules/system/Utils.sys.mjs"
       ],
       "chrome://global/content/vendor/lit.all.mjs": [
-        "../../../toolkit/content/widgets/vendor/lit.all.d.ts"
+        "../../../toolkit/content/lit/lit.all.d.ts"
       ],
       "@lit/reactive-element": [
         "../../../node_modules/@lit/reactive-element/reactive-element"

@@ -21,7 +21,7 @@
 #include "pk11pub.h"
 #include "secerr.h"
 
-// Template taken from security/nss/lib/util/templates.c
+// Template taken from third_party/nss/lib/util/templates.c
 // This (or SGN_EncodeDigestInfo) would ideally be exported
 // by NSS and until that happens we have to keep our own copy.
 MOZ_GLOBINIT const SEC_ASN1Template SGN_DigestInfoTemplate[] = {

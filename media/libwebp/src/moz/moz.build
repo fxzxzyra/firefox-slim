@@ -7,7 +7,7 @@ SOURCES += [
 ]
 
 LOCAL_INCLUDES += [
-    '/media/libwebp',
+    '/third_party/libwebp',
 ]
 
 include('/media/libwebp/libwebp-config.mozbuild')

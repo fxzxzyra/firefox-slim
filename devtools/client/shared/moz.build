@@ -14,6 +14,7 @@ DIRS += [
     "inplace-editor-utils",
     "redux",
     "remote-debugging",
+    "source-map",
     "source-map-loader",
     "sourceeditor",
     "vendor",

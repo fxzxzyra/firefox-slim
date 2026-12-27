@@ -4,24 +4,26 @@
 
 include("sources.mozbuild")
 
+LOCAL_INCLUDES += ["/third_party/graphite2/src"]
+
 # This should contain all of the _PUBLIC_HEADERS from files.mk
 EXPORTS.graphite2 += [
     '../geckoextra/include/GraphiteExtra.h',
     '../geckoextra/include/GraphiteStructsForRLBox.h',
-    '../include/graphite2/Font.h',
-    '../include/graphite2/Log.h',
-    '../include/graphite2/Segment.h',
-    '../include/graphite2/Types.h',
+    '/third_party/graphite2/include/graphite2/Font.h',
+    '/third_party/graphite2/include/graphite2/Log.h',
+    '/third_party/graphite2/include/graphite2/Segment.h',
+    '/third_party/graphite2/include/graphite2/Types.h',
 ]
 
 if not CONFIG['MOZ_WASM_SANDBOXING_GRAPHITE']:
     if CONFIG['CC_TYPE'] in ('clang', 'gcc'):
         UNIFIED_SOURCES += [
-            'direct_machine.cpp'
+            '/third_party/graphite2/src/direct_machine.cpp'
         ]
     else:
         UNIFIED_SOURCES += [
-            'call_machine.cpp'
+            '/third_party/graphite2/src/call_machine.cpp'
         ]
     UNIFIED_SOURCES += graphite_sources
 

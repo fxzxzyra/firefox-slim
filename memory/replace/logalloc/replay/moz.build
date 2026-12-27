@@ -22,15 +22,15 @@ if CONFIG["MOZ_BUILD_APP"] == "memory":
 
 if CONFIG["MOZ_BUILD_APP"] == "memory" or CONFIG["MOZ_REPLACE_MALLOC_STATIC"]:
     UNIFIED_SOURCES += [
-        "/mfbt/double-conversion/double-conversion/bignum-dtoa.cc",
-        "/mfbt/double-conversion/double-conversion/bignum.cc",
-        "/mfbt/double-conversion/double-conversion/cached-powers.cc",
-        "/mfbt/double-conversion/double-conversion/double-to-string.cc",
-        "/mfbt/double-conversion/double-conversion/fast-dtoa.cc",
-        "/mfbt/double-conversion/double-conversion/fixed-dtoa.cc",
-        "/mfbt/double-conversion/double-conversion/string-to-double.cc",
-        "/mfbt/double-conversion/double-conversion/strtod.cc",
         "/mozglue/misc/Printf.cpp",
+        "/third_party/double-conversion/double-conversion/bignum-dtoa.cc",
+        "/third_party/double-conversion/double-conversion/bignum.cc",
+        "/third_party/double-conversion/double-conversion/cached-powers.cc",
+        "/third_party/double-conversion/double-conversion/double-to-string.cc",
+        "/third_party/double-conversion/double-conversion/fast-dtoa.cc",
+        "/third_party/double-conversion/double-conversion/fixed-dtoa.cc",
+        "/third_party/double-conversion/double-conversion/string-to-double.cc",
+        "/third_party/double-conversion/double-conversion/strtod.cc",
     ]
 
 LOCAL_INCLUDES += [

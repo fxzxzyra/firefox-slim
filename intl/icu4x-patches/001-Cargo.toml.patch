@@ -1,13 +1,8 @@
-diff --git a/intl/icu_capi/Cargo.toml b/intl/icu_capi/Cargo.toml
-index 590cc3a60644..e86fbb1be6c5 100644
---- a/intl/icu_capi/Cargo.toml
-+++ b/intl/icu_capi/Cargo.toml
-@@ -74,28 +74,19 @@ calendar = [
-     "dep:icu_calendar",
-     "dep:icu_time",
-     "dep:tinystr",
- ]
- casemap = ["dep:icu_casemap"]
+diff --git a/third_party/icu_capi/Cargo.toml b/third_party/icu_capi/Cargo.toml
+index 71aeefa..13cf810 100644
+--- a/third_party/icu_capi/Cargo.toml
++++ b/third_party/icu_capi/Cargo.toml
+@@ -79,18 +79,9 @@ casemap = ["dep:icu_casemap"]
  collator = ["dep:icu_collator"]
  compiled_data = [
      "icu_calendar?/compiled_data",
@@ -26,8 +21,3 @@ index 590cc3a60644..e86fbb1be6c5 100644
  ]
  datetime = [
      "calendar",
-     "dep:icu_datetime",
-     "icu_datetime/experimental",
- ]
- decimal = [
-     "dep:icu_decimal",

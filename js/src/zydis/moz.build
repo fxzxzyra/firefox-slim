@@ -3,7 +3,8 @@ FINAL_LIBRARY = 'js'
 # Includes should be relative to parent path
 LOCAL_INCLUDES += [
     '!..',
-    '..'
+    '..',
+    '/third_party',
 ]
 
 include("../js-compileflags.mozbuild")
@@ -12,41 +13,41 @@ include('../js-cxxflags.mozbuild')
 
 if CONFIG['JS_CODEGEN_X64'] or CONFIG['JS_CODEGEN_X86']:
     SOURCES += [
-        'Zycore/Allocator.c',
-        'Zycore/API/Memory.c',
-        'Zycore/API/Process.c',
-        'Zycore/ArgParse.c',
-        'Zycore/Bitset.c',
-        'Zycore/Format.c',
-        'Zycore/List.c',
-        'Zycore/Vector.c',
-        'Zycore/Zycore.c',
-        'Zycore/ZycoreString.c',
-        'Zydis/Decoder.c',
-        'Zydis/DecoderData.c',
-        'Zydis/Disassembler.c',
-        'Zydis/Encoder.c',
-        'Zydis/EncoderData.c',
-        'Zydis/Formatter.c',
-        'Zydis/FormatterATT.c',
-        'Zydis/FormatterBase.c',
-        'Zydis/FormatterBuffer.c',
-        'Zydis/FormatterIntel.c',
-        'Zydis/MetaInfo.c',
-        'Zydis/Mnemonic.c',
-        'Zydis/Register.c',
-        'Zydis/Segment.c',
-        'Zydis/SharedData.c',
-        'Zydis/Utils.c',
-        'Zydis/Zydis.c',
-        'Zydis/ZydisString.c',
+        '/third_party/zydis/Zycore/Allocator.c',
+        '/third_party/zydis/Zycore/API/Memory.c',
+        '/third_party/zydis/Zycore/API/Process.c',
+        '/third_party/zydis/Zycore/ArgParse.c',
+        '/third_party/zydis/Zycore/Bitset.c',
+        '/third_party/zydis/Zycore/Format.c',
+        '/third_party/zydis/Zycore/List.c',
+        '/third_party/zydis/Zycore/Vector.c',
+        '/third_party/zydis/Zycore/Zycore.c',
+        '/third_party/zydis/Zycore/ZycoreString.c',
+        '/third_party/zydis/Zydis/Decoder.c',
+        '/third_party/zydis/Zydis/DecoderData.c',
+        '/third_party/zydis/Zydis/Disassembler.c',
+        '/third_party/zydis/Zydis/Encoder.c',
+        '/third_party/zydis/Zydis/EncoderData.c',
+        '/third_party/zydis/Zydis/Formatter.c',
+        '/third_party/zydis/Zydis/FormatterATT.c',
+        '/third_party/zydis/Zydis/FormatterBase.c',
+        '/third_party/zydis/Zydis/FormatterBuffer.c',
+        '/third_party/zydis/Zydis/FormatterIntel.c',
+        '/third_party/zydis/Zydis/MetaInfo.c',
+        '/third_party/zydis/Zydis/Mnemonic.c',
+        '/third_party/zydis/Zydis/Register.c',
+        '/third_party/zydis/Zydis/Segment.c',
+        '/third_party/zydis/Zydis/SharedData.c',
+        '/third_party/zydis/Zydis/Utils.c',
+        '/third_party/zydis/Zydis/Zydis.c',
+        '/third_party/zydis/Zydis/ZydisString.c',
         'ZydisAPI.cpp',
     ]
 
     # Suppress warnings in third-party code.
-    SOURCES['Zydis/Decoder.c'].flags += ['-Wno-unused-local-typedefs']
-    SOURCES['Zydis/Register.c'].flags += ['-Wno-sign-compare']
-    SOURCES['Zydis/SharedData.c'].flags += ['-Wno-sign-compare']
+    SOURCES['/third_party/zydis/Zydis/Decoder.c'].flags += ['-Wno-unused-local-typedefs']
+    SOURCES['/third_party/zydis/Zydis/Register.c'].flags += ['-Wno-sign-compare']
+    SOURCES['/third_party/zydis/Zydis/SharedData.c'].flags += ['-Wno-sign-compare']
 
     # clang -Wtautological-constant-in-range-compare implicitly enables
     # -Wtautological-value-range-compare, but we need to disable it for Zydis.
@@ -61,4 +62,24 @@ SOURCE_HEADERS += [
 	"ZycoreExportConfig.h",
 	"ZydisAPI.h",
 	"ZydisExportConfig.h",
+]
+
+LICENSES += ["zydis"]
+LICENSES["zydis"].title = "Zydis License"
+LICENSES["zydis"].text = "/third_party/zydis/Zydis/LICENSE"
+LICENSES["zydis"].spdx = "MIT"
+
+LICENSED_UNDER += ["zydis"]
+LICENSED_UNDER["zydis"].paths = [
+    "../../../third_party/zydis/Zydis",
+]
+
+LICENSES += ["zycore"]
+LICENSES["zycore"].title = "Zycore License"
+LICENSES["zycore"].text = "/third_party/zydis/Zycore/LICENSE"
+LICENSES["zycore"].spdx = "MIT"
+
+LICENSED_UNDER += ["zycore"]
+LICENSED_UNDER["zycore"].paths = [
+    "../../../third_party/zydis/Zycore",
 ]

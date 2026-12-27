@@ -185,12 +185,11 @@ if CONFIG["MOZ_WIDGET_TOOLKIT"] == "android":
     ]
 
 LOCAL_INCLUDES += [
-    '/media/libopus/include',
-    '/media/libvorbis',
+    '/third_party/opus/include',
 ]
 
 if not CONFIG["MOZ_SYSTEM_LIBVPX"]:
-  LOCAL_INCLUDES += ['/media/libvpx']
+  LOCAL_INCLUDES += ['/third_party/libvpx']
 else:
   CXXFLAGS += CONFIG["MOZ_LIBVPX_CFLAGS"]
   OS_LIBS += CONFIG["MOZ_LIBVPX_LIBS"]

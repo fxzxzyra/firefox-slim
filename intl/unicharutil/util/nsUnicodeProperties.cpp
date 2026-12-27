@@ -41,7 +41,7 @@ const nsUGenCategory sDetailedToGeneralCategory[] = {
     // clang-format off
   /*
    * The order here corresponds to the HB_UNICODE_GENERAL_CATEGORY_* constants
-   * of the hb_unicode_general_category_t enum in gfx/harfbuzz/src/hb-unicode.h.
+   * of the hb_unicode_general_category_t enum in third_party/harfbuzz/src/hb-unicode.h.
    */
   /* CONTROL */             nsUGenCategory::kOther,
   /* FORMAT */              nsUGenCategory::kOther,

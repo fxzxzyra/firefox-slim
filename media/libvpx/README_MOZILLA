@@ -1,7 +1,6 @@
-The source from this directory was copied from the libvpx
-git repository. The only changes made are those in the
-included patch files and the addition of moz.build and
-Makefile.in build files for the Mozilla build system.
+The library source in third_party/libvpx was copied from the libvpx
+git repository with the included patches applied. Mozilla build configuration,
+generated source lists and update tools are maintained in this directory.
 
 The libvpx git repository is:
 

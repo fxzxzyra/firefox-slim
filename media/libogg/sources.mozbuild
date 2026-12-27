@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 ogg_sources = [
-    'src/ogg_alloc.c',
-    'src/ogg_bitwise.c',
-    'src/ogg_framing.c',
+    '/third_party/ogg/src/ogg_alloc.c',
+    '/third_party/ogg/src/ogg_bitwise.c',
+    '/third_party/ogg/src/ogg_framing.c',
 ]

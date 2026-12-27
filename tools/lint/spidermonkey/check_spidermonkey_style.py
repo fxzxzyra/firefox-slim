@@ -43,18 +43,27 @@ import sys
 # imported code that doesn't follow our coding style.
 ignored_js_src_dirs = [
     "js/src/config/",  # auxiliary stuff
-    "js/src/ctypes/libffi/",  # imported code
     "js/src/devtools/",  # auxiliary stuff
     "js/src/editline/",  # imported code
     "js/src/gdb/",  # auxiliary stuff
     "js/src/vtune/",  # imported code
-    "js/src/zydis/",  # imported code
     "js/src/xsum/",  # imported code
 ]
 
 # We ignore #includes of these files, because they don't follow the usual rules.
 included_inclnames_to_ignore = set([
-    "ffi.h",  # generated in ctypes/libffi/
+    "ffi.h",  # generated in config/external/ffi/include/
+    "irregexp/imported/regexp-ast.h",
+    "irregexp/imported/regexp-bytecode-generator.h",
+    "irregexp/imported/regexp-compiler.h",
+    "irregexp/imported/regexp-interpreter.h",
+    "irregexp/imported/regexp-macro-assembler-arch.h",
+    "irregexp/imported/regexp-macro-assembler-tracer.h",
+    "irregexp/imported/regexp-macro-assembler.h",
+    "irregexp/imported/regexp-parser.h",
+    "irregexp/imported/regexp-printer.h",
+    "irregexp/imported/regexp-stack.h",
+    "irregexp/imported/regexp.h",
     "builtin/intl/glue/Locale.h",  # generated
     "devtools/Instruments.h",  # we ignore devtools/ in general
     "double-conversion/double-conversion.h",  # strange MFBT case
@@ -110,7 +119,7 @@ included_inclnames_to_ignore = set([
     "unicode/utypes.h",  # ICU
     "vtune/VTuneWrapper.h",  # VTune
     "wasm/WasmBuiltinModuleGenerated.h",  # generated in $OBJDIR"
-    "zydis/ZydisAPI.h",  # Zydis
+    "zydis/Zydis/Zydis.h",  # Zydis
     "xsum/xsum.h",  # xsum
     "fmt/format.h",  # {fmt} main header
 ])

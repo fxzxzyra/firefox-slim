@@ -31,16 +31,13 @@ vendoring:
   url: https://github.com/hunspell/hunspell
   source-hosting: github
   tracking: tag
+  vendor-directory: third_party/hunspell
 
   exclude:
     - "**"
 
   keep:
-    - glue
-    - tests
     - COPYING.MPL
-    - src/moz.build
-    - src/sources.mozbuild
     - src/license.hunspell
     - src/license.myspell
     - src/README.md
@@ -54,14 +51,6 @@ vendoring:
       to: '{vendor_dir}/src'
     - action: delete-path
       path: "src/Makefile.am"
-    - action: delete-path
-      path: "tests/unit/data/Makefile.am"
-    - action: delete-path
-      path: "tests/unit/data/Makefile.in"
-    - action: delete-path
-      path: "tests/unit/data/suggestiontest/Makefile.am"
-    - action: delete-path
-      path: "tests/unit/data/suggestiontest/Makefile.in"
     - action: delete-path
       path: "src/filemgr.cxx"
     - action: delete-path

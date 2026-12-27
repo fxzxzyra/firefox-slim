@@ -32,7 +32,7 @@ FileMgr::~FileMgr() { moz_glue_hunspell_destruct_filemgr(mFd); }
 // When the sandbox is disabled (replaced with the noop sandbox), all live
 // RLBoxHunspell instances -- there is one per loaded dictionary -- share a
 // single copy of these statics. Unlike woff2 (see
-// modules/woff2/RLBoxWOFF2Sandbox.cpp) we cannot skip registration in that
+// modules/woff2/src/RLBoxWOFF2Sandbox.cpp) we cannot skip registration in that
 // case, because these callbacks are the only way sandboxed hunspell can read
 // dictionary files. Sharing them is nonetheless safe, for two reasons that are
 // easy to break:

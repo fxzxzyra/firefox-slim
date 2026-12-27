@@ -18,6 +18,7 @@ origin:
 vendoring:
   url: https://github.com/madler/zlib
   source-hosting: github
+  vendor-directory: third_party/zlib
   tracking: tag
 
   exclude:
@@ -61,8 +62,6 @@ vendoring:
 
   keep:
     - LICENSE
-    - src/mozzconf.h
-    - src/moz.build
 
   patches:
     - mozzconf.patch

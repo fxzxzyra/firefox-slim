@@ -53,6 +53,9 @@ repository as well as a commit:
 % ./mach remote vendor-puppeteer --commitish puppeteer-%version% [--repository %path%]
 ```
 
+The existing `moz.yaml` project provenance is retained when cloning from a
+local checkout or another remote; the command updates the imported release.
+
 By default, this command also installs the newly-pulled Puppeteer package in
 order to generate a new `package-lock.json` file for the purpose of pinning
 Puppeteer dependencies for our CI. There is a `--no-install` option if you want
@@ -61,7 +64,7 @@ a later point.
 
 Validate that newly created files and folders are required to be tracked by
 version control. If that is not the case then update the top-level
-`remote/.gitignore` file for those paths.
+`.gitignore` file for those paths.
 
 ### Apply recurring patches
 

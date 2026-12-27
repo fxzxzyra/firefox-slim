@@ -3,14 +3,14 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 hunspell_sources = [
-    '../glue/mozHunspellRLBoxSandbox.cpp',
-    'affentry.cxx',
-    'affixmgr.cxx',
-    'csutil.cxx',
-    'hashmgr.cxx',
-    'hunspell.cxx',
-    'hunspelltrace.cxx',
-    'phonet.cxx',
-    'replist.cxx',
-    'suggestmgr.cxx',
+    '/extensions/spellcheck/hunspell/glue/mozHunspellRLBoxSandbox.cpp',
+    '/third_party/hunspell/src/affentry.cxx',
+    '/third_party/hunspell/src/affixmgr.cxx',
+    '/third_party/hunspell/src/csutil.cxx',
+    '/third_party/hunspell/src/hashmgr.cxx',
+    '/third_party/hunspell/src/hunspell.cxx',
+    '/third_party/hunspell/src/hunspelltrace.cxx',
+    '/third_party/hunspell/src/phonet.cxx',
+    '/third_party/hunspell/src/replist.cxx',
+    '/third_party/hunspell/src/suggestmgr.cxx',
 ]

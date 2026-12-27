@@ -8,7 +8,7 @@ EXPORTS.mozilla.net += [
 
 LOCAL_INCLUDES += [
     "/security/manager/ssl",
-    "/security/nss/lib/ssl",
+    "/third_party/nss/lib/ssl",
 ]
 
 FINAL_LIBRARY = "xul"

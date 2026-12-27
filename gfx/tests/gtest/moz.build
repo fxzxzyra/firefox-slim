@@ -57,7 +57,7 @@ UNIFIED_SOURCES += [
 ]
 
 UNIFIED_SOURCES += [
-    "/gfx/ots/tests/cff_charstring_test.cc",
+    "/third_party/ots/tests/cff_charstring_test.cc",
 ]
 
 # ICC profiles used for verifying QCMS transformations. The copyright
@@ -74,13 +74,14 @@ include("/ipc/chromium/chromium-config.mozbuild")
 LOCAL_INCLUDES += [
     "/gfx/2d",
     "/gfx/2d/unittest",
-    "/gfx/cairo/cairo/src",
+    "/gfx/cairo/src",
     "/gfx/config",
     "/gfx/layers",
-    "/gfx/ots/src",
     "/gfx/qcms",
     "/gfx/thebes",
     "/layout/base",
+    "/third_party/cairo/src",
+    "/third_party/ots/src",
     "/third_party/xsimd/include",
 ]
 

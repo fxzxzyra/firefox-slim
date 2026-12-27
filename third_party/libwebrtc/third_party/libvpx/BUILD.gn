@@ -1,7 +1,7 @@
 import("../../webrtc.gni")
 
 config("libvpx_include_config") {
-  include_dirs = [ "/media/libvpx/libvpx" ]
+  include_dirs = [ "/third_party/libvpx" ]
 }
 
 rtc_library("libvpx") {

@@ -1,0 +1,31 @@
+schema: 1
+
+bugzilla:
+  product: Core
+  component: "WebRTC: Networking"
+
+origin:
+  name: nICEr
+  description: ICE, STUN and TURN implementation used by WebRTC
+
+  url: https://github.com/resiprocate/nICEr/
+
+  release: b14598f34d12373069693a1f0535fe354a3f1fd5
+  revision: b14598f34d12373069693a1f0535fe354a3f1fd5
+
+  license: BSD-3-Clause
+  license-file: COPYRIGHT
+
+  notes: >
+    Gecko maintains a C++ adaptation of this imported library. The revision
+    records the upstream baseline, not an automatically replaceable checkout.
+    See README_MOZILLA for the source integration procedure.
+
+vendoring:
+  url: https://github.com/resiprocate/nICEr/
+  source-hosting: github
+  tracking: commit
+  vendor-directory: third_party/nICEr
+  skip-vendoring-steps:
+    - fetch
+    - update-moz-yaml

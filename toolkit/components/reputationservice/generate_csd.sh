@@ -1,36 +1,19 @@
 #!/usr/bin/env bash
 
-# A script to generate
-# chromium/chrome/common/safe_browsing/csd.pb.{cc,h} for use in
-# nsIApplicationReputationQuery. This script assumes you have
-# downloaded and installed the protocol buffer compiler.
+# Update the Chromium application-reputation protocol and regenerate its C++
+# bindings with the protoc version selected by modules/protobuf/moz.yaml.
 
-set -e
+set -euo pipefail
 
-if [ "${PROTOC_PATH:+set}" != "set" ]; then
-  PROTOC_PATH=/usr/local/bin/protoc
-fi
-
-echo "Using $PROTOC_PATH as protocol compiler"
-
-if [ ! -e $PROTOC_PATH ]; then
-  echo "You must install the protocol compiler from " \
-       "https://github.com/google/protobuf/releases"
-  exit 1
-fi
-
-if [ ! -f nsIApplicationReputation.idl ]; then
-    echo "You must run this script in the toolkit/components/reputationservice" >&2
-    echo "directory of the source tree." >&2
-    exit 1
-fi
-
-# Get the protocol buffer and compile it
+task_top_src_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 CSD_PROTO_URL="https://chromium.googlesource.com/chromium/src/+/main/components/safe_browsing/core/common/proto/csd.proto?format=TEXT"
-CSD_PATH="chromium/chrome/common/safe_browsing"
+CSD_PATH="$task_top_src_dir/toolkit/components/reputationservice/chromium/chrome/common/safe_browsing"
 
-# Switch to directory with csd.proto before compiling it
-pushd "$CSD_PATH" >/dev/null
-curl "$CSD_PROTO_URL" | base64 --decode > csd.proto
-"$PROTOC_PATH" csd.proto --cpp_out=.
-popd >/dev/null
+task_proto_file=$(mktemp)
+trap 'rm -f "$task_proto_file"' EXIT
+curl --fail --location --silent --show-error "$CSD_PROTO_URL" | base64 --decode > "$task_proto_file"
+mv "$task_proto_file" "$CSD_PATH/csd.proto"
+
+"$task_top_src_dir/mach" python \
+  "$task_top_src_dir/modules/protobuf/scripts/protoc_wrapper.py" \
+  -I "$CSD_PATH" --cpp_out "$CSD_PATH" "$CSD_PATH/csd.proto"

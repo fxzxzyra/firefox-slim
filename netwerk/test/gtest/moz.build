@@ -80,7 +80,7 @@ LOCAL_INCLUDES += [
     "/netwerk/cookie",
     "/netwerk/dns",
     "/netwerk/protocol/http",
-    "/toolkit/components/jsoncpp/include",
+    "/third_party/jsoncpp/include",
     "/xpcom/tests/gtest",
 ]
 

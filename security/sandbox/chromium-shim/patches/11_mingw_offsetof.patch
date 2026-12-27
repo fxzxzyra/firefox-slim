@@ -1,22 +1,8 @@
-# HG changeset patch
-# User Tom Ritter <tom@mozilla.com>
-# Date 1528394907 18000
-#      Thu Jun 07 13:08:27 2018 -0500
-# Node ID ffb6c5c06905538fb887464e9553e7b47cdf7575
-# Parent  1987e062f1e5bf2998bb8e9d96353c5ccb0cc281
-Bug 1461421 Use OffsetOf to calculate the location of parameters_ rather than making assumptions about the parent class r?bobowen
-
-MozReview-Commit-ID: D7REZiAIMpN
-
-diff --git a/sandbox/win/src/crosscall_params.h b/sandbox/win/src/crosscall_params.h
---- a/sandbox/win/src/crosscall_params.h
-+++ b/sandbox/win/src/crosscall_params.h
-@@ -78,16 +78,17 @@ union MultiType {
-   ULONG_PTR ulong_ptr;
- };
- 
- // Maximum number of IPC parameters currently supported.
- // To increase this value, we have to:
+diff --git b/sandbox/win/src/crosscall_params.h a/sandbox/win/src/crosscall_params.h
+index 2daeaeb..8ad44c3 100644
+--- b/sandbox/win/src/crosscall_params.h
++++ a/sandbox/win/src/crosscall_params.h
+@@ -78,6 +78,7 @@ union MultiType {
  //  - Add another Callback typedef to Dispatcher.
  //  - Add another case to the switch on SharedMemIPCServer::InvokeCallback.
  //  - Add another case to the switch in GetActualAndMaxBufferSize
@@ -24,17 +10,7 @@ diff --git a/sandbox/win/src/crosscall_params.h b/sandbox/win/src/crosscall_para
  const int kMaxIpcParams = 9;
  
  // Contains the information about a parameter in the ipc buffer.
- struct ParamInfo {
-   ArgType type_;
-   uint32_t offset_;
-   uint32_t size_;
- };
-@@ -287,16 +288,18 @@ class ActualCallParams : public CrossCal
- 
-  protected:
-   ActualCallParams() : CrossCallParams(IpcTag::UNUSED, NUMBER_PARAMS) {}
- 
-  private:
+@@ -294,6 +295,8 @@ class ActualCallParams : public CrossCallParams {
    ParamInfo param_info_[NUMBER_PARAMS + 1];
    char parameters_[BLOCK_SIZE - sizeof(CrossCallParams) -
                     sizeof(ParamInfo) * (NUMBER_PARAMS + 1)];
@@ -43,20 +19,11 @@ diff --git a/sandbox/win/src/crosscall_params.h b/sandbox/win/src/crosscall_para
  };
  
  static_assert(sizeof(ActualCallParams<1, 1024>) == 1024, "bad size buffer");
- static_assert(sizeof(ActualCallParams<2, 1024>) == 1024, "bad size buffer");
- static_assert(sizeof(ActualCallParams<3, 1024>) == 1024, "bad size buffer");
- 
- }  // namespace sandbox
- 
-diff --git a/sandbox/win/src/crosscall_server.cc b/sandbox/win/src/crosscall_server.cc
---- a/sandbox/win/src/crosscall_server.cc
-+++ b/sandbox/win/src/crosscall_server.cc
-@@ -28,30 +28,31 @@ namespace {
- 
- // The buffer for a message must match the max channel size.
- const size_t kMaxBufferSize = sandbox::kIPCChannelSize;
- 
- }  // namespace
+diff --git b/sandbox/win/src/crosscall_server.cc a/sandbox/win/src/crosscall_server.cc
+index 12d07c3..de61277 100644
+--- b/sandbox/win/src/crosscall_server.cc
++++ a/sandbox/win/src/crosscall_server.cc
+@@ -34,20 +34,21 @@ const size_t kMaxBufferSize = sandbox::kIPCChannelSize;
  
  namespace sandbox {
  
@@ -89,17 +56,7 @@ diff --git a/sandbox/win/src/crosscall_server.cc b/sandbox/win/src/crosscall_ser
    // Retrieve the actual size and the maximum size of the params buffer.
    switch (param_count) {
      case 0:
-       return 0;
-     case 1:
-       return reinterpret_cast<ActualCP1*>(buffer_base)->GetSize();
-     case 2:
-       return reinterpret_cast<ActualCP2*>(buffer_base)->GetSize();
-@@ -69,16 +70,45 @@ uint32_t GetActualBufferSize(uint32_t pa
-       return reinterpret_cast<ActualCP8*>(buffer_base)->GetSize();
-     case 9:
-       return reinterpret_cast<ActualCP9*>(buffer_base)->GetSize();
-     default:
-       return 0;
+@@ -75,6 +76,35 @@ uint32_t GetActualBufferSize(uint32_t param_count, void* buffer_base) {
    }
  }
  
@@ -135,17 +92,7 @@ diff --git a/sandbox/win/src/crosscall_server.cc b/sandbox/win/src/crosscall_ser
  // Verifies that the declared sizes of an IPC buffer are within range.
  bool IsSizeWithinRange(uint32_t buffer_size,
                         uint32_t min_declared_size,
-                        uint32_t declared_size) {
-   if ((buffer_size < min_declared_size) ||
-       (sizeof(CrossCallParamsEx) > min_declared_size)) {
-     // Minimal computed size bigger than existing buffer or param_count
-     // integer overflow.
-@@ -133,18 +163,17 @@ CrossCallParamsEx* CrossCallParamsEx::Cr
-   // will catch memory access violations so we don't crash.
-   __try {
-     CrossCallParams* call_params =
-         reinterpret_cast<CrossCallParams*>(buffer_base);
- 
+@@ -139,8 +169,7 @@ CrossCallParamsEx* CrossCallParamsEx::CreateFromBuffer(void* buffer_base,
      // Check against the minimum size given the number of stated params
      // if too small we bail out.
      param_count = call_params->GetParamsCount();
@@ -155,17 +102,7 @@ diff --git a/sandbox/win/src/crosscall_server.cc b/sandbox/win/src/crosscall_ser
  
      // Initial check for the buffer being big enough to determine the actual
      // buffer size.
-     if (buffer_size < min_declared_size)
-       return nullptr;
- 
-     // Retrieve the declared size which if it fails returns 0.
-     declared_size = GetActualBufferSize(param_count, buffer_base);
-@@ -158,18 +187,17 @@ CrossCallParamsEx* CrossCallParamsEx::Cr
-     copied_params = reinterpret_cast<CrossCallParamsEx*>(backing_mem);
-     memcpy(backing_mem, call_params, declared_size);
- 
-     // Avoid compiler optimizations across this point. Any value stored in
-     // memory should be stored for real, and values previously read from memory
+@@ -164,8 +193,7 @@ CrossCallParamsEx* CrossCallParamsEx::CreateFromBuffer(void* buffer_base,
      // should be actually read.
      std::atomic_thread_fence(std::memory_order_seq_cst);
  
@@ -175,8 +112,3 @@ diff --git a/sandbox/win/src/crosscall_server.cc b/sandbox/win/src/crosscall_ser
  
      // Check that the copied buffer is still valid.
      if (copied_params->GetParamsCount() != param_count ||
-         GetActualBufferSize(param_count, backing_mem) != declared_size ||
-         !IsSizeWithinRange(buffer_size, min_declared_size, declared_size)) {
-       delete[] backing_mem;
-       return nullptr;
-     }

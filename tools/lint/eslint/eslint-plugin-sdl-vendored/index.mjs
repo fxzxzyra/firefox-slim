@@ -9,6 +9,8 @@
 export default {
   meta: { name: "sdl", version: "1.0" },
   rules: {
-    "no-insecure-url": (await import("./vendor/no-insecure-url.js")).default,
+    "no-insecure-url": (
+      await import("../../../../third_party/eslint-plugin-sdl/no-insecure-url.js")
+    ).default,
   },
 };

@@ -6,12 +6,12 @@ with Files('**'):
     BUG_COMPONENT = ('Core', 'Graphics: ImageLib')
 
 EXPORTS.webp += [
-    'src/webp/decode.h',
-    'src/webp/demux.h',
-    'src/webp/encode.h',
-    'src/webp/format_constants.h',
-    'src/webp/mux_types.h',
-    'src/webp/types.h',
+    '/third_party/libwebp/src/webp/decode.h',
+    '/third_party/libwebp/src/webp/demux.h',
+    '/third_party/libwebp/src/webp/encode.h',
+    '/third_party/libwebp/src/webp/format_constants.h',
+    '/third_party/libwebp/src/webp/mux_types.h',
+    '/third_party/libwebp/src/webp/types.h',
 ]
 
 include('/media/libwebp/libwebp-config.mozbuild')
@@ -30,3 +30,9 @@ FINAL_LIBRARY = 'xul'
 
 # We allow warnings for third-party code that can be updated from upstream.
 AllowCompilerWarnings()
+
+LICENSES += ["libwebp"]
+LICENSES["libwebp"].title = "libwebp License"
+
+LICENSED_UNDER += ["libwebp"]
+LICENSED_UNDER["libwebp"].paths = ["../../third_party/libwebp"]

@@ -121,7 +121,6 @@ rsync_filter_list = """
 # Additional libraries (optionally) used by SpiderMonkey
 
 + /mfbt/**
-+ /nsprpub/**
 
 + /intl/bidi/**
 
@@ -130,7 +129,6 @@ rsync_filter_list = """
 - /intl/icu/source/tools
 + /intl/icu/**
 
-+ /intl/icu_capi/**
 + /intl/icu_segmenter_data/**
 
 - /intl/components/gtest
@@ -170,6 +168,18 @@ rsync_filter_list = """
 
 + /third_party/fmt/**
 + /third_party/function2/**
++ /third_party/decimal/**
++ /third_party/double-conversion/**
++ /third_party/fdlibm/**
++ /third_party/icu_capi/**
++ /third_party/irregexp/**
++ /third_party/libffi/**
++ /third_party/libfuzzer/**
++ /third_party/lz4/**
++ /third_party/nspr/**
++ /third_party/xxhash/**
++ /third_party/zlib/**
++ /third_party/zydis/**
 - /third_party/python/gyp
 + /third_party/python/**
 + /third_party/rust/**

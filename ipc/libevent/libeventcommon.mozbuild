@@ -1,0 +1,15 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+if not CONFIG['MOZ_SYSTEM_LIBEVENT']:
+    DEFINES['HAVE_CONFIG_H'] = True
+    LOCAL_INCLUDES += [
+        '/ipc/libevent',
+        '/ipc/libevent/linux',
+        '/third_party/libevent',
+        '/third_party/libevent/compat',
+        '/third_party/libevent/include',
+    ]
+else:
+    CXXFLAGS += CONFIG['MOZ_LIBEVENT_CFLAGS']

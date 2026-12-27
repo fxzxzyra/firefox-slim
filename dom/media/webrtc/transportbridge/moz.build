@@ -9,12 +9,12 @@ LOCAL_INCLUDES += [
     "/dom/media",
     "/dom/media/webrtc",
     "/ipc/chromium/src",
-    "/media/libyuv/libyuv/include",
     "/media/webrtc",
     "/third_party/abseil-cpp",
     "/third_party/libsrtp/src/crypto/include",
     "/third_party/libsrtp/src/include",
     "/third_party/libwebrtc",
+    "/third_party/libyuv/include",
 ]
 
 UNIFIED_SOURCES += [

@@ -133,10 +133,10 @@ EXPORTS.mozilla = [
 ]
 
 EXPORTS["double-conversion"] = [
-    "double-conversion/double-conversion/double-conversion.h",
-    "double-conversion/double-conversion/double-to-string.h",
-    "double-conversion/double-conversion/string-to-double.h",
-    "double-conversion/double-conversion/utils.h",
+    "/third_party/double-conversion/double-conversion/double-conversion.h",
+    "/third_party/double-conversion/double-conversion/double-to-string.h",
+    "/third_party/double-conversion/double-conversion/string-to-double.h",
+    "/third_party/double-conversion/double-conversion/utils.h",
 ]
 
 EXPORTS.function2 += [
@@ -144,7 +144,7 @@ EXPORTS.function2 += [
 ]
 
 LOCAL_INCLUDES += [
-    "/mfbt/double-conversion",
+    "/third_party/double-conversion",
 ]
 
 if CONFIG["OS_ARCH"] == "WINNT":
@@ -158,16 +158,16 @@ if CONFIG["OS_ARCH"] == "WASI":
     ]
 
 UNIFIED_SOURCES += [
+    "/third_party/double-conversion/double-conversion/bignum-dtoa.cc",
+    "/third_party/double-conversion/double-conversion/bignum.cc",
+    "/third_party/double-conversion/double-conversion/cached-powers.cc",
+    "/third_party/double-conversion/double-conversion/double-to-string.cc",
+    "/third_party/double-conversion/double-conversion/fast-dtoa.cc",
+    "/third_party/double-conversion/double-conversion/fixed-dtoa.cc",
+    "/third_party/double-conversion/double-conversion/string-to-double.cc",
+    "/third_party/double-conversion/double-conversion/strtod.cc",
     "Assertions.cpp",
     "ChaosMode.cpp",
-    "double-conversion/double-conversion/bignum-dtoa.cc",
-    "double-conversion/double-conversion/bignum.cc",
-    "double-conversion/double-conversion/cached-powers.cc",
-    "double-conversion/double-conversion/double-to-string.cc",
-    "double-conversion/double-conversion/fast-dtoa.cc",
-    "double-conversion/double-conversion/fixed-dtoa.cc",
-    "double-conversion/double-conversion/string-to-double.cc",
-    "double-conversion/double-conversion/strtod.cc",
     "FloatingPoint.cpp",
     "Poison.cpp",
     "RandomNum.cpp",

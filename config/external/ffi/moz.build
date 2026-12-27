@@ -11,13 +11,13 @@ else:
     NoVisibilityFlags()
 
     CONFIGURE_DEFINE_FILES += [
-        "/js/src/ctypes/libffi/fficonfig.h",
+        "/config/external/ffi/fficonfig.h",
     ]
     LOCAL_INCLUDES += [
-        "!/js/src/ctypes/libffi",
-        "!/js/src/ctypes/libffi/include",
-        "/js/src/ctypes/libffi/include",
-        "/js/src/ctypes/libffi/src/%s" % CONFIG["FFI_TARGET_DIR"],
+        "!/config/external/ffi",
+        "!/config/external/ffi/include",
+        "/third_party/libffi/include",
+        "/third_party/libffi/src/%s" % CONFIG["FFI_TARGET_DIR"],
     ]
 
     DEFINES["TARGET"] = CONFIG["FFI_TARGET"]
@@ -28,7 +28,7 @@ else:
     if CONFIG["MOZ_DEBUG"]:
         DEFINES["FFI_DEBUG"] = True
         SOURCES += [
-            "/js/src/ctypes/libffi/src/debug.c",
+            "/third_party/libffi/src/debug.c",
         ]
 
     DEFINES["HAVE_HIDDEN_VISIBILITY_ATTRIBUTE"] = True
@@ -45,10 +45,10 @@ else:
 
     # Common source files.
     SOURCES += [
-        "/js/src/ctypes/libffi/src/closures.c",
-        "/js/src/ctypes/libffi/src/prep_cif.c",
-        "/js/src/ctypes/libffi/src/tramp.c",
-        "/js/src/ctypes/libffi/src/types.c",
+        "/third_party/libffi/src/closures.c",
+        "/third_party/libffi/src/prep_cif.c",
+        "/third_party/libffi/src/tramp.c",
+        "/third_party/libffi/src/types.c",
     ]
 
     # Per-platform sources and flags.
@@ -61,9 +61,9 @@ else:
             GeneratedFile(
                 "win64_intel.asm",
                 inputs=[
-                    "/js/src/ctypes/libffi/src/x86/win64_intel.S",
-                    "!/js/src/ctypes/libffi/fficonfig.h",
-                    "!/js/src/ctypes/libffi/include/ffi.h",
+                    "/third_party/libffi/src/x86/win64_intel.S",
+                    "!/config/external/ffi/fficonfig.h",
+                    "!/config/external/ffi/include/ffi.h",
                 ],
                 script="preprocess_libffi_asm.py",
                 flags=["$(DEFINES)", "$(LOCAL_INCLUDES)"],
@@ -82,9 +82,9 @@ else:
         GeneratedFile(
             "sysv_intel.asm",
             inputs=[
-                "/js/src/ctypes/libffi/src/x86/sysv_intel.S",
-                "!/js/src/ctypes/libffi/fficonfig.h",
-                "!/js/src/ctypes/libffi/include/ffi.h",
+                "/third_party/libffi/src/x86/sysv_intel.S",
+                "!/config/external/ffi/fficonfig.h",
+                "!/config/external/ffi/include/ffi.h",
             ],
             script="preprocess_libffi_asm.py",
             flags=["$(DEFINES)", "$(LOCAL_INCLUDES)"],
@@ -99,9 +99,9 @@ else:
         GeneratedFile(
             "win64_armasm.asm",
             inputs=[
-                "/js/src/ctypes/libffi/src/aarch64/win64_armasm.S",
-                "!/js/src/ctypes/libffi/fficonfig.h",
-                "!/js/src/ctypes/libffi/include/ffi.h",
+                "/third_party/libffi/src/aarch64/win64_armasm.S",
+                "!/config/external/ffi/fficonfig.h",
+                "!/config/external/ffi/include/ffi.h",
             ],
             script="preprocess_libffi_asm.py",
             flags=["$(DEFINES)", "$(LOCAL_INCLUDES)"],
@@ -113,13 +113,18 @@ else:
 
 
     SOURCES += [
-        "/js/src/ctypes/libffi/src/%s/%s" % (CONFIG["FFI_TARGET_DIR"], s)
+        "/third_party/libffi/src/%s/%s" % (CONFIG["FFI_TARGET_DIR"], s)
         for s in sorted(ffi_srcs)
     ]
 
     GeneratedFile(
-        "/js/src/ctypes/libffi/include/ffi.h",
+        "/config/external/ffi/include/ffi.h",
         script="subst_header.py",
-        inputs=["/js/src/ctypes/libffi/include/ffi.h.in"],
+        inputs=["/third_party/libffi/include/ffi.h.in"],
         flags=ffi_h_defines,
     )
+
+LICENSED_UNDER += ["libffi"]
+LICENSED_UNDER["libffi"].paths = [
+    "../../../third_party/libffi",
+]

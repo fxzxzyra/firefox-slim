@@ -72,7 +72,12 @@ def remote(command_context):
     help="Do not install the just-pulled Puppeteer package,",
 )
 def vendor_puppeteer(command_context, repository, commitish, install):
+    import yaml
+
     puppeteer_dir = os.path.join(remotedir(command_context), "test", "puppeteer")
+    with open(os.path.join(puppeteer_dir, "moz.yaml")) as fh:
+        annotation = yaml.safe_load(fh)
+    annotation["origin"]["release"] = commitish
 
     # Preserve our custom mocha reporter
     shutil.move(
@@ -115,22 +120,6 @@ def vendor_puppeteer(command_context, repository, commitish, install):
         puppeteer_dir,
     )
 
-    import yaml
-
-    annotation = {
-        "schema": 1,
-        "bugzilla": {
-            "product": "Remote Protocol",
-            "component": "Agent",
-        },
-        "origin": {
-            "name": "puppeteer",
-            "description": "Headless Chrome Node API",
-            "url": repository,
-            "license": "Apache-2.0",
-            "release": commitish,
-        },
-    }
     with open(os.path.join(puppeteer_dir, "moz.yaml"), "w") as fh:
         yaml.safe_dump(
             annotation,

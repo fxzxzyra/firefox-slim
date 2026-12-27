@@ -1,0 +1,369 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+LOCAL_INCLUDES += ["/third_party/cairo/src"]
+
+EXPORTS.cairo += [
+    '/third_party/cairo/src/cairo-deprecated.h',
+    '/third_party/cairo/src/cairo-tee.h',
+    '/third_party/cairo/src/cairo-version.h',
+    '/third_party/cairo/src/cairo.h',
+    'cairo-features.h',
+    'cairo-platform.h',
+    'cairo-rename.h',
+    'pixman-rename.h',
+]
+
+EXPORTS.cairo += [
+    '/third_party/cairo/src/cairo-pdf.h',
+]
+SOURCES += [
+    '/third_party/cairo/src/cairo-base85-stream.c',
+    '/third_party/cairo/src/cairo-cff-subset.c',
+    '/third_party/cairo/src/cairo-deflate-stream.c',
+    '/third_party/cairo/src/cairo-pdf-interchange.c',
+    '/third_party/cairo/src/cairo-pdf-operators.c',
+    '/third_party/cairo/src/cairo-pdf-shading.c',
+    '/third_party/cairo/src/cairo-pdf-surface.c',
+    '/third_party/cairo/src/cairo-truetype-subset.c',
+    '/third_party/cairo/src/cairo-type1-fallback.c',
+    '/third_party/cairo/src/cairo-type1-glyph-names.c',
+    '/third_party/cairo/src/cairo-type1-subset.c',
+    '/third_party/cairo/src/cairo-type3-glyph-surface.c',
+]
+
+if CONFIG['MOZ_WIDGET_TOOLKIT'] in {'cocoa', 'uikit'}:
+    EXPORTS.cairo += [
+        '/third_party/cairo/src/cairo-quartz-image.h',
+        '/third_party/cairo/src/cairo-quartz.h',
+    ]
+    SOURCES += [
+        '/third_party/cairo/src/cairo-quartz-font.c',
+        '/third_party/cairo/src/cairo-quartz-image-surface.c',
+        '/third_party/cairo/src/cairo-quartz-surface.c',
+    ]
+
+if CONFIG['MOZ_X11']:
+    EXPORTS.cairo += [
+        '/third_party/cairo/src/cairo-xlib-xrender.h',
+        '/third_party/cairo/src/cairo-xlib.h',
+    ]
+    SOURCES += [
+        '/third_party/cairo/src/cairo-xlib-core-compositor.c',
+        '/third_party/cairo/src/cairo-xlib-display.c',
+        '/third_party/cairo/src/cairo-xlib-fallback-compositor.c',
+        '/third_party/cairo/src/cairo-xlib-render-compositor.c',
+        '/third_party/cairo/src/cairo-xlib-screen.c',
+        '/third_party/cairo/src/cairo-xlib-source.c',
+        '/third_party/cairo/src/cairo-xlib-surface-shm.c',
+        '/third_party/cairo/src/cairo-xlib-surface.c',
+        '/third_party/cairo/src/cairo-xlib-visual.c',
+        '/third_party/cairo/src/cairo-xlib-xcb-surface.c',
+    ]
+
+if CONFIG['MOZ_ENABLE_CAIRO_FT']:
+    EXPORTS.cairo += [
+        '/third_party/cairo/src/cairo-ft.h',
+    ]
+    SOURCES += [
+        '/third_party/cairo/src/cairo-ft-font.c',
+    ]
+    # Dates back to at least FreeType 2.1, and used without guards elsewhere
+    # in thebes/moz2d code anyhow.
+    DEFINES['HAVE_FT_LOAD_SFNT_TABLE'] = True
+
+SOURCES += [
+    '/third_party/cairo/src/cairo-bentley-ottmann-rectangular.c', # redefinition of '_cairo_bo_trap'
+    '/third_party/cairo/src/cairo-bentley-ottmann-rectilinear.c', # redefinition of '_cairo_bo_trap'
+    '/third_party/cairo/src/cairo-bentley-ottmann.c', # redefinition of '_cairo_bo_trap'
+    '/third_party/cairo/src/cairo-boxes-intersect.c', # a bunch of redefinitions
+    '/third_party/cairo/src/cairo-clip-surface.c', #  redefinition of '_cairo_path_fixed_add_box'
+    '/third_party/cairo/src/cairo-image-source.c', #  redefinition of 'fill'
+    '/third_party/cairo/src/cairo-mask-compositor.c', #  redefinition of 'fill'
+    '/third_party/cairo/src/cairo-path-stroke-traps.c', #  redefinition of 'stroker'
+    '/third_party/cairo/src/cairo-path-stroke-tristrip.c', #  redefinition of 'stroker'
+    '/third_party/cairo/src/cairo-polygon-intersect.c',  #  redefinition of 'edge_compare_for_y_against_x'
+    '/third_party/cairo/src/cairo-polygon-reduce.c',  #  redefinition of 'edge_compare_for_y_against_x'
+    '/third_party/cairo/src/cairo-rectangular-scan-converter.c', #  redefinition of '_pqueue'
+    '/third_party/cairo/src/cairo-surface-wrapper.c', #  redefinition of '_copy_transformed_pattern'
+    '/third_party/cairo/src/cairo-tor-scan-converter.c', #  redefinition of 'struct cell'
+    '/third_party/cairo/src/cairo-traps-compositor.c', #  redefinition of 'is_recording_pattern'
+]
+
+UNIFIED_SOURCES += [
+    '/third_party/cairo/src/cairo-analysis-surface.c',
+    '/third_party/cairo/src/cairo-arc.c',
+    '/third_party/cairo/src/cairo-array.c',
+    '/third_party/cairo/src/cairo-atomic.c',
+    '/third_party/cairo/src/cairo-base64-stream.c',
+    '/third_party/cairo/src/cairo-botor-scan-converter.c',
+    '/third_party/cairo/src/cairo-boxes.c',
+    '/third_party/cairo/src/cairo-cache.c',
+    '/third_party/cairo/src/cairo-clip-boxes.c',
+    '/third_party/cairo/src/cairo-clip-polygon.c',
+    '/third_party/cairo/src/cairo-clip-region.c',
+    '/third_party/cairo/src/cairo-clip.c',
+    '/third_party/cairo/src/cairo-color.c',
+    '/third_party/cairo/src/cairo-composite-rectangles.c',
+    '/third_party/cairo/src/cairo-compositor.c',
+    '/third_party/cairo/src/cairo-contour.c',
+    '/third_party/cairo/src/cairo-damage.c',
+    '/third_party/cairo/src/cairo-debug.c',
+    '/third_party/cairo/src/cairo-default-context.c',
+    '/third_party/cairo/src/cairo-device.c',
+    '/third_party/cairo/src/cairo-error.c',
+    '/third_party/cairo/src/cairo-fallback-compositor.c',
+    '/third_party/cairo/src/cairo-fixed.c',
+    '/third_party/cairo/src/cairo-font-face-twin-data.c',
+    '/third_party/cairo/src/cairo-font-face-twin.c',
+    '/third_party/cairo/src/cairo-font-face.c',
+    '/third_party/cairo/src/cairo-font-options.c',
+    '/third_party/cairo/src/cairo-freed-pool.c',
+    '/third_party/cairo/src/cairo-freelist.c',
+    '/third_party/cairo/src/cairo-gstate.c',
+    '/third_party/cairo/src/cairo-hash.c',
+    '/third_party/cairo/src/cairo-hull.c',
+    '/third_party/cairo/src/cairo-image-compositor.c',
+    '/third_party/cairo/src/cairo-image-info.c',
+    '/third_party/cairo/src/cairo-image-surface.c',
+    '/third_party/cairo/src/cairo-line.c',
+    '/third_party/cairo/src/cairo-lzw.c',
+    '/third_party/cairo/src/cairo-matrix.c',
+    '/third_party/cairo/src/cairo-mesh-pattern-rasterizer.c',
+    '/third_party/cairo/src/cairo-misc.c',
+    '/third_party/cairo/src/cairo-mono-scan-converter.c',
+    '/third_party/cairo/src/cairo-mutex.c',
+    '/third_party/cairo/src/cairo-no-compositor.c',
+    '/third_party/cairo/src/cairo-observer.c',
+    '/third_party/cairo/src/cairo-output-stream.c',
+    '/third_party/cairo/src/cairo-paginated-surface.c',
+    '/third_party/cairo/src/cairo-path-bounds.c',
+    '/third_party/cairo/src/cairo-path-fill.c',
+    '/third_party/cairo/src/cairo-path-fixed.c',
+    '/third_party/cairo/src/cairo-path-in-fill.c',
+    '/third_party/cairo/src/cairo-path-stroke-boxes.c',
+    '/third_party/cairo/src/cairo-path-stroke-polygon.c',
+    '/third_party/cairo/src/cairo-path-stroke.c',
+    '/third_party/cairo/src/cairo-path.c',
+    '/third_party/cairo/src/cairo-pattern.c',
+    '/third_party/cairo/src/cairo-pen.c',
+    '/third_party/cairo/src/cairo-polygon.c',
+    '/third_party/cairo/src/cairo-raster-source-pattern.c',
+    '/third_party/cairo/src/cairo-recording-surface.c',
+    '/third_party/cairo/src/cairo-rectangle.c',
+    '/third_party/cairo/src/cairo-region.c',
+    '/third_party/cairo/src/cairo-scaled-font-subsets.c',
+    '/third_party/cairo/src/cairo-scaled-font.c',
+    '/third_party/cairo/src/cairo-shape-mask-compositor.c',
+    '/third_party/cairo/src/cairo-slope.c',
+    '/third_party/cairo/src/cairo-spans-compositor.c',
+    '/third_party/cairo/src/cairo-spans.c',
+    '/third_party/cairo/src/cairo-spline.c',
+    '/third_party/cairo/src/cairo-stroke-dash.c',
+    '/third_party/cairo/src/cairo-stroke-style.c',
+    '/third_party/cairo/src/cairo-surface-clipper.c',
+    '/third_party/cairo/src/cairo-surface-fallback.c',
+    '/third_party/cairo/src/cairo-surface-offset.c',
+    '/third_party/cairo/src/cairo-surface-snapshot.c',
+    '/third_party/cairo/src/cairo-surface-subsurface.c',
+    '/third_party/cairo/src/cairo-surface.c',
+    '/third_party/cairo/src/cairo-tag-attributes.c',
+    '/third_party/cairo/src/cairo-tag-stack.c',
+    '/third_party/cairo/src/cairo-tee-surface.c',
+    '/third_party/cairo/src/cairo-tor22-scan-converter.c',
+    '/third_party/cairo/src/cairo-toy-font-face.c',
+    '/third_party/cairo/src/cairo-traps.c',
+    '/third_party/cairo/src/cairo-tristrip.c',
+    '/third_party/cairo/src/cairo-unicode.c',
+    '/third_party/cairo/src/cairo-user-font.c',
+    '/third_party/cairo/src/cairo-version.c',
+    '/third_party/cairo/src/cairo-wideint.c',
+    '/third_party/cairo/src/cairo.c',
+]
+
+# We allow warnings for third-party code that can be updated from upstream.
+AllowCompilerWarnings()
+
+FINAL_LIBRARY = 'xul'
+
+DEFINES['PACKAGE_VERSION'] = '"moz"'
+DEFINES['PACKAGE_BUGREPORT'] = '"http://bugzilla.mozilla.org/"'
+
+for var in ('CAIRO_HAS_PTHREAD', '_GNU_SOURCE'):
+    DEFINES[var] = True
+
+if CONFIG['MOZ_TREE_PIXMAN']:
+    DEFINES['MOZ_TREE_PIXMAN'] = True
+
+if CONFIG['CC_TYPE'] in ('clang', 'gcc'):
+    # We would normally use autoconf to set these up, using AC_CHECK_SIZEOF.
+    # But AC_CHECK_SIZEOF requires running programs to determine the sizes,
+    # and that doesn't work so well with cross-compiling.  So instead we
+    # use these magic macros, available since at least GCC 4.3, to define
+    # the preprocessor macros cairo wanted from autoconf.
+    DEFINES['SIZEOF_VOID_P'] = '__SIZEOF_POINTER__'
+    DEFINES['SIZEOF_INT'] = '__SIZEOF_INT__'
+    DEFINES['SIZEOF_LONG'] = '__SIZEOF_LONG__'
+    DEFINES['SIZEOF_LONG_LONG'] = '__SIZEOF_LONG_LONG__'
+
+# Normally determined by cairo's configure script.
+DEFINES['HAVE_UINT64_T'] = True
+DEFINES['HAVE_CXX11_ATOMIC_PRIMITIVES'] = True
+
+# Suppress warnings in third-party code.
+CFLAGS += [
+    '-Wno-enum-compare',
+    '-Wno-int-to-pointer-cast',
+    '-Wno-int-conversion',
+    '-Wno-incompatible-pointer-types',
+    '-Wno-sign-compare',
+    '-Wno-type-limits',
+    '-Wno-missing-field-initializers',
+    '-Wno-conversion',
+    '-Wno-narrowing',
+    '-Wno-switch',
+    '-Wno-unused',
+    '-Wno-unused-variable',
+    '-Wno-error=uninitialized',
+]
+if CONFIG['CC_TYPE'] in ('clang', 'clang-cl'):
+    CFLAGS += [
+        '-Wno-absolute-value',
+        '-Wno-deprecated-register',
+        '-Wno-incompatible-pointer-types',
+        '-Wno-macro-redefined',
+        '-Wno-shift-negative-value',
+        '-Wno-tautological-compare',
+        '-Wno-tautological-constant-out-of-range-compare',
+        '-Wno-unreachable-code',
+    ]
+else:
+    CFLAGS += ['-Wno-unused-but-set-variable']
+
+# See bug 386897.
+
+if CONFIG['MOZ_X11']:
+    CFLAGS += CONFIG['MOZ_X11_CFLAGS']
+
+if CONFIG['MOZ_ENABLE_CAIRO_FT']:
+    CFLAGS += CONFIG['CAIRO_FT_CFLAGS']
+    CXXFLAGS += CONFIG['CAIRO_FT_CFLAGS']
+
+# A lot of security-sensitive invariants are checked using debug
+# assertions.
+CFLAGS += ['-UNDEBUG']
+
+SOURCE_HEADERS += [
+	"/third_party/cairo/src/cairo-analysis-surface-private.h",
+	"/third_party/cairo/src/cairo-arc-private.h",
+	"/third_party/cairo/src/cairo-array-private.h",
+	"/third_party/cairo/src/cairo-atomic-private.h",
+	"/third_party/cairo/src/cairo-backend-private.h",
+	"/third_party/cairo/src/cairo-box-inline.h",
+	"/third_party/cairo/src/cairo-boxes-private.h",
+	"/third_party/cairo/src/cairo-cache-private.h",
+	"/third_party/cairo/src/cairo-clip-inline.h",
+	"/third_party/cairo/src/cairo-clip-private.h",
+	"/third_party/cairo/src/cairo-combsort-inline.h",
+	"/third_party/cairo/src/cairo-compiler-private.h",
+	"/third_party/cairo/src/cairo-composite-rectangles-private.h",
+	"/third_party/cairo/src/cairo-compositor-private.h",
+	"/third_party/cairo/src/cairo-contour-inline.h",
+	"/third_party/cairo/src/cairo-contour-private.h",
+	"/third_party/cairo/src/cairo-ctype-inline.h",
+	"/third_party/cairo/src/cairo-damage-private.h",
+	"/third_party/cairo/src/cairo-default-context-private.h",
+	"/third_party/cairo/src/cairo-device-private.h",
+	"/third_party/cairo/src/cairo-dwrite.h",
+	"/third_party/cairo/src/cairo-error-inline.h",
+	"/third_party/cairo/src/cairo-error-private.h",
+	"/third_party/cairo/src/cairo-fixed-private.h",
+	"/third_party/cairo/src/cairo-fixed-type-private.h",
+	"/third_party/cairo/src/cairo-fontconfig-private.h",
+	"/third_party/cairo/src/cairo-freed-pool-private.h",
+	"/third_party/cairo/src/cairo-freelist-private.h",
+	"/third_party/cairo/src/cairo-freelist-type-private.h",
+	"/third_party/cairo/src/cairo-ft-private.h",
+	"/third_party/cairo/src/cairo-gstate-private.h",
+	"/third_party/cairo/src/cairo-hash-private.h",
+	"/third_party/cairo/src/cairo-image-info-private.h",
+	"/third_party/cairo/src/cairo-image-surface-inline.h",
+	"/third_party/cairo/src/cairo-image-surface-private.h",
+	"/third_party/cairo/src/cairo-line-inline.h",
+	"/third_party/cairo/src/cairo-line-private.h",
+	"/third_party/cairo/src/cairo-list-inline.h",
+	"/third_party/cairo/src/cairo-list-private.h",
+	"/third_party/cairo/src/cairo-malloc-private.h",
+	"/third_party/cairo/src/cairo-mempool-private.h",
+	"/third_party/cairo/src/cairo-mutex-impl-private.h",
+	"/third_party/cairo/src/cairo-mutex-list-private.h",
+	"/third_party/cairo/src/cairo-mutex-private.h",
+	"/third_party/cairo/src/cairo-mutex-type-private.h",
+	"/third_party/cairo/src/cairo-output-stream-private.h",
+	"/third_party/cairo/src/cairo-paginated-private.h",
+	"/third_party/cairo/src/cairo-paginated-surface-private.h",
+	"/third_party/cairo/src/cairo-path-fixed-private.h",
+	"/third_party/cairo/src/cairo-path-private.h",
+	"/third_party/cairo/src/cairo-pattern-inline.h",
+	"/third_party/cairo/src/cairo-pattern-private.h",
+	"/third_party/cairo/src/cairo-pdf-operators-private.h",
+	"/third_party/cairo/src/cairo-pdf-shading-private.h",
+	"/third_party/cairo/src/cairo-pdf-surface-private.h",
+	"/third_party/cairo/src/cairo-pixman-private.h",
+	"/third_party/cairo/src/cairo-private.h",
+	"/third_party/cairo/src/cairo-ps-surface-private.h",
+	"/third_party/cairo/src/cairo-ps.h",
+	"/third_party/cairo/src/cairo-quartz-private.h",
+	"/third_party/cairo/src/cairo-recording-surface-inline.h",
+	"/third_party/cairo/src/cairo-recording-surface-private.h",
+	"/third_party/cairo/src/cairo-reference-count-private.h",
+	"/third_party/cairo/src/cairo-region-private.h",
+	"/third_party/cairo/src/cairo-rtree-private.h",
+	"/third_party/cairo/src/cairo-scaled-font-private.h",
+	"/third_party/cairo/src/cairo-scaled-font-subsets-private.h",
+	"/third_party/cairo/src/cairo-script-private.h",
+	"/third_party/cairo/src/cairo-script.h",
+	"/third_party/cairo/src/cairo-slope-private.h",
+	"/third_party/cairo/src/cairo-spans-compositor-private.h",
+	"/third_party/cairo/src/cairo-spans-private.h",
+	"/third_party/cairo/src/cairo-stroke-dash-private.h",
+	"/third_party/cairo/src/cairo-surface-backend-private.h",
+	"/third_party/cairo/src/cairo-surface-clipper-private.h",
+	"/third_party/cairo/src/cairo-surface-fallback-private.h",
+	"/third_party/cairo/src/cairo-surface-inline.h",
+	"/third_party/cairo/src/cairo-surface-observer-inline.h",
+	"/third_party/cairo/src/cairo-surface-observer-private.h",
+	"/third_party/cairo/src/cairo-surface-offset-private.h",
+	"/third_party/cairo/src/cairo-surface-private.h",
+	"/third_party/cairo/src/cairo-surface-snapshot-inline.h",
+	"/third_party/cairo/src/cairo-surface-snapshot-private.h",
+	"/third_party/cairo/src/cairo-surface-subsurface-inline.h",
+	"/third_party/cairo/src/cairo-surface-subsurface-private.h",
+	"/third_party/cairo/src/cairo-surface-wrapper-private.h",
+	"/third_party/cairo/src/cairo-svg-surface-private.h",
+	"/third_party/cairo/src/cairo-svg.h",
+	"/third_party/cairo/src/cairo-tag-attributes-private.h",
+	"/third_party/cairo/src/cairo-tag-stack-private.h",
+	"/third_party/cairo/src/cairo-time-private.h",
+	"/third_party/cairo/src/cairo-traps-private.h",
+	"/third_party/cairo/src/cairo-tristrip-private.h",
+	"/third_party/cairo/src/cairo-truetype-subset-private.h",
+	"/third_party/cairo/src/cairo-type1-private.h",
+	"/third_party/cairo/src/cairo-type3-glyph-surface-private.h",
+	"/third_party/cairo/src/cairo-types-private.h",
+	"/third_party/cairo/src/cairo-user-font-private.h",
+	"/third_party/cairo/src/cairo-wideint-private.h",
+	"/third_party/cairo/src/cairo-wideint-type-private.h",
+	"/third_party/cairo/src/cairo-xcb-private.h",
+	"/third_party/cairo/src/cairo-xcb.h",
+	"/third_party/cairo/src/cairo-xlib-private.h",
+	"/third_party/cairo/src/cairo-xlib-surface-private.h",
+	"/third_party/cairo/src/cairo-xlib-xrender-private.h",
+	"/third_party/cairo/src/cairoint.h",
+	"/third_party/cairo/src/test-compositor-surface-private.h",
+	"/third_party/cairo/src/test-compositor-surface.h",
+	"/third_party/cairo/src/test-null-compositor-surface.h",
+	"/third_party/cairo/src/test-paginated-surface.h",
+	"config.h",
+]

@@ -20,21 +20,21 @@ elif CONFIG['MOZ_TSAN']:
     gyp_vars_copy.update(build_for_tool="tsan")
 
 libyuv_non_unified_sources = [
-    'libyuv/source/convert.cc',
-    'libyuv/source/convert_from.cc',
-    'libyuv/source/convert_from_argb.cc',  
-    'libyuv/source/mjpeg_decoder.cc',
-    'libyuv/source/rotate_argb.cc',
-    'libyuv/source/row_common.cc',
-    'libyuv/source/row_lasx.cc',  # duplicate definitions with row_lsx.cc
-    'libyuv/source/row_lsx.cc',
-    'libyuv/source/scale.cc',
-    'libyuv/source/scale_common.cc',
-    'libyuv/source/scale_uv.cc',
+    '/third_party/libyuv/source/convert.cc',
+    '/third_party/libyuv/source/convert_from.cc',
+    '/third_party/libyuv/source/convert_from_argb.cc',
+    '/third_party/libyuv/source/mjpeg_decoder.cc',
+    '/third_party/libyuv/source/rotate_argb.cc',
+    '/third_party/libyuv/source/row_common.cc',
+    '/third_party/libyuv/source/row_lasx.cc',  # duplicate definitions with row_lsx.cc
+    '/third_party/libyuv/source/row_lsx.cc',
+    '/third_party/libyuv/source/scale.cc',
+    '/third_party/libyuv/source/scale_common.cc',
+    '/third_party/libyuv/source/scale_uv.cc',
 ]
 
 GYP_DIRS += ['libyuv']
-GYP_DIRS['libyuv'].input = 'libyuv/libyuv.gyp'
+GYP_DIRS['libyuv'].input = TOPSRCDIR + '/third_party/libyuv/libyuv.gyp'
 GYP_DIRS['libyuv'].variables = gyp_vars_copy
 GYP_DIRS['libyuv'].sandbox_vars['FINAL_LIBRARY'] = 'xul'
 GYP_DIRS['libyuv'].non_unified_sources += libyuv_non_unified_sources
@@ -45,9 +45,13 @@ GYP_DIRS['libyuv'].sandbox_vars['COMPILE_FLAGS'] = {'WARNINGS_AS_ERRORS': []}
 LICENSES += ["libyuv"]
 LICENSES["libyuv"].title = "libyuv License"
 LICENSES["libyuv"].notice = """
-<p>This license applies to files in the directory <code>media/libyuv</code>.</p>
+<p>This license applies to files in the directory <code>third_party/libyuv</code>.</p>
 """
 
 LICENSED_UNDER += [
     "libyuv",
+]
+
+LICENSED_UNDER["libyuv"].paths = [
+    "../../third_party/libyuv",
 ]

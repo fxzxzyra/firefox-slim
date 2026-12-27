@@ -28,13 +28,13 @@ if CONFIG["MOZ_WIDGET_TOOLKIT"] != "uikit" and not (
         "/dom/media/webrtc/libwebrtcglue",
         "/dom/media/webrtc/transport",
         "/dom/media/webrtc/transport/test",
-        "/dom/media/webrtc/transport/third_party/nrappkit/src/registry",
         "/dom/media/webrtc/transportbridge",
         "/ipc/chromium/src",
         "/media/webrtc/",
         "/third_party/abseil-cpp",
         "/third_party/libsrtp/src/include",
         "/third_party/libwebrtc",
+        "/third_party/nrappkit/src/registry",
         "/third_party/sipcc",
     ]
 

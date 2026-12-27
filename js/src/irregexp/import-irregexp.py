@@ -7,13 +7,13 @@
 # This script handles all the mechanical steps of importing irregexp from v8:
 #
 # 1. Acquire the source: either from github, or optionally from a local copy of v8.
-# 2. Copy the contents of v8/src/regexp into js/src/irregexp/imported
+# 2. Copy the contents of v8/src/regexp into third_party/irregexp/imported
 #    - Exclude files that we have chosen not to import.
 # 3. While doing so, update #includes:
 #    - Change "src/regexp/*" to "irregexp/imported/*".
 #    - Remove other v8-specific headers completely.
 # 4. Add '#include "irregexp/RegExpShim.h" in the necessary places.
-# 5. Update the IRREGEXP_VERSION file to include the correct git hash.
+# 5. Let mach vendor record the revision in moz.yaml.
 #
 # Usage:
 #  cd path/to/js/src/irregexp
@@ -177,4 +177,4 @@ if __name__ == "__main__":
         if response.lower() != "y":
             sys.exit(1)
 
-    import_from(src_path, current_path)
+    import_from(src_path, current_path.parents[2] / "third_party" / "irregexp")

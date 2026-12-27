@@ -55,12 +55,13 @@ LOCAL_INCLUDES += [
     "/docshell/base",
     "/dom/base",
     "/gfx/2d",
-    "/gfx/cairo/cairo/src",
+    "/gfx/cairo/src",
     "/layout/base",
     "/layout/generic",
     "/layout/style",
     "/layout/tables",
     "/layout/xul",
+    "/third_party/cairo/src",
 ]
 
 LOCAL_INCLUDES += CONFIG["SKIA_INCLUDES"]

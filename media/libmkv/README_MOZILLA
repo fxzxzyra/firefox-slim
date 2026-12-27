@@ -1,0 +1,5 @@
+libmkv sources and source provenance are in third_party/libmkv. This directory
+holds Firefox build integration and the historical Mozilla patches.
+
+The original patch order and strip levels are recorded in the source moz.yaml;
+the patch files themselves are in this maintenance directory.

@@ -92,7 +92,7 @@ module.exports = {
       third_party: `${projectRoot}/third_party`,
       toolkit: `${projectRoot}/toolkit`,
       "toolkit-widgets": `${projectRoot}/toolkit/content/widgets/`,
-      "lit.all.mjs": `${projectRoot}/toolkit/content/widgets/vendor/lit.all.mjs`,
+      "lit.all.mjs": `${projectRoot}/third_party/lit/lit.all.mjs`,
       react: "browser/components/storybook/node_modules/react",
       "react/jsx-runtime":
         "browser/components/storybook/node_modules/react/jsx-runtime",

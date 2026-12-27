@@ -1,0 +1,23 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+FINAL_TARGET_FILES.chrome.devtools.modules.devtools.client.shared["source-map"] += [
+    "/third_party/source-map/source-map.js",
+]
+
+FINAL_TARGET_FILES.chrome.devtools.modules.devtools.client.shared[
+    "source-map"
+].lib += [
+    "/third_party/source-map/lib/*.js",
+    "/third_party/source-map/lib/*.wasm",
+]
+
+LICENSES += ["source-map"]
+LICENSES["source-map"].title = "Source Map License"
+LICENSES["source-map"].text = "/third_party/source-map/LICENSE"
+LICENSES["source-map"].notice = """
+<p>This license applies to files in <code>third_party/source-map</code>.</p>
+"""
+LICENSED_UNDER += ["source-map"]
+LICENSED_UNDER["source-map"].paths = ["../../../../third_party/source-map"]

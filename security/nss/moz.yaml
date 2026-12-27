@@ -18,7 +18,7 @@ origin:
 vendoring:
   url: https://github.com/mozilla/nss
   source-hosting: github
-  vendor-directory: security/nss/
+  vendor-directory: third_party/nss
   skip-vendoring-steps:
     - update-moz-build
   exclude:

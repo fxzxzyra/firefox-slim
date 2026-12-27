@@ -221,7 +221,7 @@ one they expected.
     warns anyway. Use ``{js:meth}`BrowserTestUtils.withNewTab` ``.
 
 Pages converted from the MDN wiki (`docs/nspr/`, `devtools/docs/user/`,
-`security/nss/`) carry link shapes MyST cannot resolve: bare wiki page names,
+`third_party/nss/doc/src/`) carry link shapes MyST cannot resolve: bare wiki page names,
 `/en-US/docs/` prefixes, percent-escaped names (`I%2FO_Types`), wiki anchors
 (`#Directory_I.2FO_Functions`). Each maps to an in-tree `.md` plus a heading
 slug, so match them in bulk by lowercasing both sides and dropping every

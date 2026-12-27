@@ -18,8 +18,8 @@ SOURCES += [
 
 if not CONFIG["MOZ_SYSTEM_FFI"]:
     LOCAL_INCLUDES += [
-        "!libffi/include",
-        "libffi/src/%s" % CONFIG["FFI_TARGET_DIR"],
+        "!/config/external/ffi/include",
+        "/third_party/libffi/src/%s" % CONFIG["FFI_TARGET_DIR"],
     ]
     DEFINES["FFI_STATIC_BUILD"] = True
 
@@ -28,11 +28,6 @@ if CONFIG["MOZ_SYSTEM_FFI"]:
 
 if CONFIG["FUZZING_JS_FUZZILLI"]:
     include("/tools/fuzzing/libfuzzer-config.mozbuild")
-
-LICENSED_UNDER += ["libffi"]
-LICENSED_UNDER["libffi"].paths = [
-    "libffi",
-]
 
 SOURCE_HEADERS += [
     "CTypes.h",

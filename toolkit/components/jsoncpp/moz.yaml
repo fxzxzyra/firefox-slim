@@ -18,7 +18,7 @@ origin:
 vendoring:
   url: https://github.com/open-source-parsers/jsoncpp
   source-hosting: github
-  vendor-directory: toolkit/components/jsoncpp
+  vendor-directory: third_party/jsoncpp
   tracking: tag
 
   exclude:
@@ -68,6 +68,3 @@ vendoring:
     - src/lib_json/json_value.cpp
     - src/lib_json/json_valueiterator.inl
     - src/lib_json/json_writer.cpp
-
-  keep:
-    - src/lib_json/moz.build

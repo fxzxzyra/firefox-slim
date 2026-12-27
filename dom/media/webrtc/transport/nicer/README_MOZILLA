@@ -1,0 +1,24 @@
+nICEr in Gecko
+==============
+
+The origin revision in moz.yaml records the imported upstream baseline. Gecko
+maintains the supplied C++ sources in third_party/nICEr/src/, including the socket, resolver and
+crypto callback interfaces used by the WebRTC transport adapters.
+
+The library is not refreshed by ./mach vendor. Its manifest skips fetching
+source and updating the recorded revision. Replacing the upstream C sources
+would lose the C++ adaptation and the changes already integrated into it.
+
+Updating the source
+-------------------
+
+Review upstream commits from the recorded baseline to the proposed revision in
+a separate upstream Git checkout. Port the relevant changes into the existing
+C++ files, preserving the WebRTC adapters' interfaces and lifecycle. Raw upstream
+C patches cannot be applied as a complete update to this directory.
+
+Review the source and header lists in nicer.gyp together with the changes. Use
+the existing ICE, STUN, multi-TCP and TURN tests under the transport test
+directory, plus the affected WebRTC browser tests, to validate the integration.
+Update the origin release and revision only after integrating that new upstream
+baseline; copying a README or copyright file does not update the engine.

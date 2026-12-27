@@ -1,14 +1,8 @@
-commit e0a00891b67ec162a17aa241a83b171b313de9fe
-Author: Jed Davis <jld@mozilla.com>
-Date:   Mon Apr 18 18:00:10 2022 -0600
-
-    Make the sandbox fix up non-extended 32-bit types.
-
-diff --git a/sandbox/linux/bpf_dsl/policy_compiler.cc b/sandbox/linux/bpf_dsl/policy_compiler.cc
-index 347304889eae4..b909fc37f6174 100644
---- a/sandbox/linux/bpf_dsl/policy_compiler.cc
-+++ b/sandbox/linux/bpf_dsl/policy_compiler.cc
-@@ -19,6 +19,7 @@
+diff --git b/sandbox/linux/bpf_dsl/policy_compiler.cc a/sandbox/linux/bpf_dsl/policy_compiler.cc
+index d31f8c2..1f73a36 100644
+--- b/sandbox/linux/bpf_dsl/policy_compiler.cc
++++ a/sandbox/linux/bpf_dsl/policy_compiler.cc
+@@ -21,6 +21,7 @@
  #include "sandbox/linux/bpf_dsl/policy.h"
  #include "sandbox/linux/bpf_dsl/seccomp_macros.h"
  #include "sandbox/linux/bpf_dsl/syscall_set.h"
@@ -16,7 +10,7 @@ index 347304889eae4..b909fc37f6174 100644
  #include "sandbox/linux/system_headers/linux_filter.h"
  #include "sandbox/linux/system_headers/linux_seccomp.h"
  #include "sandbox/linux/system_headers/linux_syscalls.h"
-@@ -318,8 +319,7 @@ CodeGen::Node PolicyCompiler::MaskedEqualHalf(int argno,
+@@ -315,8 +316,7 @@ CodeGen::Node PolicyCompiler::MaskedEqualHalf(int argno,
      // Special logic for sanity checking the upper 32-bits of 32-bit system
      // call arguments.
  
@@ -26,7 +20,7 @@ index 347304889eae4..b909fc37f6174 100644
  
      const uint32_t upper = SECCOMP_ARG_MSB_IDX(argno);
      const uint32_t lower = SECCOMP_ARG_LSB_IDX(argno);
-@@ -335,8 +335,13 @@ CodeGen::Node PolicyCompiler::MaskedEqualHalf(int argno,
+@@ -332,8 +332,13 @@ CodeGen::Node PolicyCompiler::MaskedEqualHalf(int argno,
                BPF_JMP + BPF_JEQ + BPF_K, 0, passed, invalid_64bit));
      }
  
@@ -42,7 +36,7 @@ index 347304889eae4..b909fc37f6174 100644
      //   LDW  [upper]
      //   JEQ  0, passed, (next)
      //   JEQ  ~0, (next), invalid
-@@ -424,8 +429,18 @@ CodeGen::Node PolicyCompiler::MaskedEqualHalf(int argno,
+@@ -421,8 +426,18 @@ CodeGen::Node PolicyCompiler::MaskedEqualHalf(int argno,
                BPF_JMP + BPF_JEQ + BPF_K, value, passed, failed)));
  }
  
@@ -63,11 +57,11 @@ index 347304889eae4..b909fc37f6174 100644
  }
  
  CodeGen::Node PolicyCompiler::Return(uint32_t ret) {
-diff --git a/sandbox/linux/bpf_dsl/policy_compiler.h b/sandbox/linux/bpf_dsl/policy_compiler.h
-index 48b1d780d956f..2acf878474a7d 100644
---- a/sandbox/linux/bpf_dsl/policy_compiler.h
-+++ b/sandbox/linux/bpf_dsl/policy_compiler.h
-@@ -132,9 +132,11 @@ class SANDBOX_EXPORT PolicyCompiler {
+diff --git b/sandbox/linux/bpf_dsl/policy_compiler.h a/sandbox/linux/bpf_dsl/policy_compiler.h
+index d35862a..6416649 100644
+--- b/sandbox/linux/bpf_dsl/policy_compiler.h
++++ a/sandbox/linux/bpf_dsl/policy_compiler.h
+@@ -136,9 +136,11 @@ class SANDBOX_EXPORT PolicyCompiler {
                                  CodeGen::Node passed,
                                  CodeGen::Node failed);
  
@@ -80,5 +74,5 @@ index 48b1d780d956f..2acf878474a7d 100644
 +  // zero-extended or sign-extended 32-bit value.
 +  CodeGen::Node Unexpected64bitArgument(int argno);
  
-   const Policy* policy_;
-   TrapRegistry* registry_;
+   raw_ptr<const Policy> policy_;
+   raw_ptr<TrapRegistry> registry_;

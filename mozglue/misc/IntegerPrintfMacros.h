@@ -10,7 +10,7 @@
 /*
  * These macros should not be used with the NSPR printf-like functions or their
  * users.  If you need to use NSPR's facilities, see the comment on
- * supported formats at the top of nsprpub/pr/include/prprf.h.
+ * supported formats at the top of third_party/nspr/pr/include/prprf.h.
  */
 
 /*

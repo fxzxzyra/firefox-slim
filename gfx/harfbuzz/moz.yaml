@@ -41,6 +41,7 @@ vendoring:
   url: https://github.com/harfbuzz/harfbuzz
   source-hosting: github
   tracking: tag
+  vendor-directory: third_party/harfbuzz
 
   include:
     - AUTHORS

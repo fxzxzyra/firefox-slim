@@ -20,6 +20,7 @@ vendoring:
   url: https://github.com/ValveSoftware/openvr
   source-hosting: github
   tracking: tag
+  vendor-directory: third_party/openvr
 
   exclude:
     - "**"

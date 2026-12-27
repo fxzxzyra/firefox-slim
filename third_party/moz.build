@@ -13,6 +13,9 @@ with Files('cairo/**'):
 with Files('cityhash/**'):
     BUG_COMPONENT = ('Toolkit', 'Startup and Profile System')
 
+with Files('cld2/**'):
+    BUG_COMPONENT = ('Firefox', 'Translations')
+
 with Files('aom/**'):
     BUG_COMPONENT = ('Core', 'Audio/Video: Playback')
 
@@ -120,3 +123,120 @@ with Files("fmt"):
 
 with Files('skv/**'):
     BUG_COMPONENT = ("Core", "SQLite and Embedded Database Bindings")
+
+with Files('jsoncpp/**'):
+    BUG_COMPONENT = ('Core', 'General')
+
+with Files('xxhash/**'):
+    BUG_COMPONENT = ('Core', 'mozglue')
+
+with Files('brotli/**'):
+    BUG_COMPONENT = ('Core', 'General')
+
+with Files('lz4/**'):
+    BUG_COMPONENT = ('Core', 'mozglue')
+
+with Files('zlib/**'):
+    BUG_COMPONENT = ('Core', 'General')
+
+with Files('double-conversion/**'):
+    BUG_COMPONENT = ('Core', 'MFBT')
+
+with Files('fdlibm/**'):
+    BUG_COMPONENT = ('Core', 'JavaScript Engine')
+
+with Files('ogg/**'):
+    BUG_COMPONENT = ('Core', 'Audio/Video')
+
+with Files('vorbis/**'):
+    BUG_COMPONENT = ('Core', 'Audio/Video')
+
+with Files('decimal/**'):
+    BUG_COMPONENT = ('Core', 'mozglue')
+
+with Files('ots/**'):
+    BUG_COMPONENT = ('Core', 'Graphics: Text')
+
+with Files('woff2/**'):
+    BUG_COMPONENT = ('Core', 'Graphics: Text')
+
+with Files('opus/**'):
+    BUG_COMPONENT = ('Core', 'Audio/Video')
+
+with Files('nestegg/**'):
+    BUG_COMPONENT = ('Core', 'Audio/Video: Playback')
+
+with Files('libmkv/**'):
+    BUG_COMPONENT = ('Core', 'Audio/Video: Recording')
+
+with Files('soundtouch/**'):
+    BUG_COMPONENT = ('Core', 'Audio/Video: Playback')
+
+with Files('speexdsp/**'):
+    BUG_COMPONENT = ('Core', 'Web Audio')
+
+with Files('libpng/**'):
+    BUG_COMPONENT = ('Core', 'Graphics: ImageLib')
+
+with Files('libwebp/**'):
+    BUG_COMPONENT = ('Core', 'Graphics: ImageLib')
+
+with Files('libjpeg-turbo/**'):
+    BUG_COMPONENT = ('Core', 'Graphics: ImageLib')
+
+with Files('expat/**'):
+    BUG_COMPONENT = ('Core', 'XML')
+
+with Files('graphite2/**'):
+    BUG_COMPONENT = ('Core', 'Graphics: Text')
+
+with Files('hunspell/**'):
+    BUG_COMPONENT = ('Core', 'Spelling checker')
+
+with Files('harfbuzz/**'):
+    BUG_COMPONENT = ('Core', 'Graphics: Text')
+
+with Files('cairo/**'):
+    BUG_COMPONENT = ('Core', 'Graphics: Cairo')
+
+with Files('pixman/**'):
+    BUG_COMPONENT = ('Core', 'Graphics')
+
+with Files('libyuv/**'):
+    BUG_COMPONENT = ('Core', 'Graphics')
+
+with Files('libvpx/**'):
+    BUG_COMPONENT = ('Core', 'Audio/Video')
+
+with Files('snappy/**'):
+    BUG_COMPONENT = ('Core', 'Storage: IndexedDB')
+
+with Files('libevent/**'):
+    BUG_COMPONENT = ('Core', 'IPC')
+
+with Files('protobuf/**'):
+    BUG_COMPONENT = ('Core', 'General')
+
+with Files('cubeb/**'):
+    BUG_COMPONENT = ('Core', 'Audio/Video: cubeb')
+
+with Files('readability/**'):
+    BUG_COMPONENT = ('Toolkit', 'Reader Mode')
+
+with Files('gl-matrix/**'):
+    BUG_COMPONENT = ('Core', 'Privacy: Anti-Tracking')
+
+with Files('ssdeep/**'):
+    BUG_COMPONENT = ('Core', 'Privacy: Anti-Tracking')
+
+with Files('lit/**'):
+    BUG_COMPONENT = ('Toolkit', 'UI Widgets')
+
+with Files('source-map/**'):
+    BUG_COMPONENT = ('DevTools', 'General')
+
+with Files('nICEr/**'):
+    BUG_COMPONENT = ('Core', 'WebRTC: Networking')
+
+with Files('nrappkit/**'):
+    BUG_COMPONENT = ('Core', 'WebRTC: Networking')

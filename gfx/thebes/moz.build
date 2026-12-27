@@ -162,8 +162,9 @@ LOCAL_INCLUDES += [
     "!/security/rlbox",
     "/dom/base",
     "/dom/xml",
-    "/gfx/cairo/cairo/src",
+    "/gfx/cairo/src",
     "/image/encoders/jpeg",
+    "/third_party/cairo/src",
     "/widget/gtk",
 ]
 

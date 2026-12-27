@@ -990,7 +990,7 @@ def config_status_deps(build_env, build_project):
             os.path.join(topsrcdir, "CLOBBER"),
             os.path.join(topsrcdir, "configure"),
             os.path.join(topsrcdir, "js", "src", "configure"),
-            os.path.join(topsrcdir, "nsprpub", "configure"),
+            os.path.join(topsrcdir, "third_party", "nspr", "configure"),
             os.path.join(topsrcdir, "config", "milestone.txt"),
             os.path.join(topsrcdir, "browser", "config", "version.txt"),
             os.path.join(topsrcdir, "browser", "config", "version_display.txt"),

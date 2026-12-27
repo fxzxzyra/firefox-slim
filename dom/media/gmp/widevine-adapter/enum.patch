@@ -1,16 +1,17 @@
 diff --git a/content_decryption_module.h b/content_decryption_module.h
+index 86b3a85..4fa6f8f 100644
 --- a/content_decryption_module.h
 +++ b/content_decryption_module.h
-@@ -18,6 +18,8 @@ typedef __int64 int64_t;
- #include <stdint.h>
- #endif
+@@ -10,6 +10,8 @@
+ 
+ #include "content_decryption_module_export.h"
  
 +#include "mozilla/DefineEnum.h"
 +
  // The version number must be rolled when the exported functions are updated!
  // If the CDM and the adapter use different versions of these functions, the
  // adapter will fail to load or crash!
-@@ -75,15 +77,15 @@ CDM_API const char* GetCdmVersion();
+@@ -67,15 +69,15 @@ CDM_API const char* GetCdmVersion();
  
  namespace cdm {
  

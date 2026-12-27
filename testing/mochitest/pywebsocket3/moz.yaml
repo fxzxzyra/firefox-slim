@@ -20,6 +20,7 @@ vendoring:
   url: https://github.com/GoogleChromeLabs/pywebsocket3
   source-hosting: github
   tracking: commit
+  vendor-directory: third_party/pywebsocket3
 
   exclude:
     - "**"

@@ -10,7 +10,7 @@ const {
 
 const {
   SourceMapConsumer,
-} = require("resource://devtools/client/shared/vendor/source-map/source-map.js");
+} = require("resource://devtools/client/shared/source-map/source-map.js");
 const {
   getSourceMap,
   setSourceMap,

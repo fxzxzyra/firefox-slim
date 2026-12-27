@@ -36,8 +36,8 @@ ASFLAGS += CONFIG['LIBJPEG_TURBO_SIMD_FLAGS']
 
 # Make sure the x86 & x86-64 ASM files can see the necessary includes.
 if CONFIG['TARGET_CPU'] == 'x86':
-    ASFLAGS += ['-I%s/media/libjpeg/simd/nasm/' % TOPSRCDIR]
-    ASFLAGS += ['-I%s/media/libjpeg/simd/i386/' % TOPSRCDIR]
+    ASFLAGS += ['-I%s/third_party/libjpeg-turbo/simd/nasm/' % TOPSRCDIR]
+    ASFLAGS += ['-I%s/third_party/libjpeg-turbo/simd/i386/' % TOPSRCDIR]
 if CONFIG['TARGET_CPU'] == 'x86_64':
-    ASFLAGS += ['-I%s/media/libjpeg/simd/nasm/' % TOPSRCDIR]
-    ASFLAGS += ['-I%s/media/libjpeg/simd/x86_64/' % TOPSRCDIR]
+    ASFLAGS += ['-I%s/third_party/libjpeg-turbo/simd/nasm/' % TOPSRCDIR]
+    ASFLAGS += ['-I%s/third_party/libjpeg-turbo/simd/x86_64/' % TOPSRCDIR]

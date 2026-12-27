@@ -113,7 +113,7 @@ static bool Woff2SizeValidator(size_t aLength, size_t aSize, size_t aLimit) {
   return true;
 }
 
-// Code replicated from modules/woff2/src/woff2_dec.cc
+// Code replicated from third_party/woff2/src/woff2_dec.cc
 // This is used both to compute the expected size of the Woff2 RLBox sandbox
 // as well as internally by WOFF2 as a performance hint
 static uint32_t ComputeWOFF2FinalSize(const uint8_t* aData, size_t aLength,

@@ -339,7 +339,7 @@ class CppEclipseBackend(CommonBackend):
             for d in args["defines"]:
                 assert d[:2] in {"-D", "-U"}
                 if d[:2] == "-U":
-                    # gfx/harfbuzz/src uses -UDEBUG, at least on Mac
+                    # third_party/harfbuzz/src uses -UDEBUG, at least on Mac
                     # netwerk/sctp/src uses -U__APPLE__ on Mac
                     # XXX We should make this code smart enough to remove existing defines.
                     continue
@@ -536,7 +536,7 @@ CPROJECT_TEMPLATE_FILEINFO = """                                        <fileInf
 """
 CPROJECT_TEMPLATE_FOOTER = """
                     <sourceEntries>
-                        <entry excluding="**/lib*|**/third_party/|tree/*.xcodeproj/|tree/.cargo/|tree/.vscode/|tree/build/|tree/extensions/|tree/gfx/angle/|tree/gfx/cairo/|tree/gfx/skia/skia/|tree/intl/icu/|tree/js/|tree/media/|tree/modules/pdfium/|tree/netwerk/|tree/netwerk/sctp|tree/netwerk/srtp|tree/nsprpub/lib|tree/nsprpub/pr/src|tree/other-licenses/|tree/parser/|tree/python/|tree/security/nss/|tree/tools/" flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name=""/>
+                        <entry excluding="**/lib*|**/third_party/|tree/*.xcodeproj/|tree/.cargo/|tree/.vscode/|tree/build/|tree/extensions/|tree/gfx/angle/|tree/gfx/cairo/|tree/gfx/skia/skia/|tree/intl/icu/|tree/js/|tree/media/|tree/modules/pdfium/|tree/netwerk/|tree/netwerk/sctp|tree/netwerk/srtp|tree/other-licenses/|tree/parser/|tree/python/|tree/tools/" flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name=""/>
                     </sourceEntries>
                                 </configuration>
                         </storageModule>

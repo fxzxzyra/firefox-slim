@@ -10,7 +10,7 @@ origin:
 
   url: "https://chromium.googlesource.com/chromium/cdm"
   license: BSD-3-Clause
-  license-file: OWNERS
+  license-file: LICENSE
 
   release: d6c4e1ea4c8fc3dcd98ac3ab5a981f63067223a4 (Tue Jul 07 05:14:24 2026).
 
@@ -27,19 +27,13 @@ vendoring:
   url: https://chromium.googlesource.com/chromium/cdm
   source-hosting: googlesource
   tracking: commit
+  vendor-directory: third_party/chromium-cdm
 
   exclude:
     - "**"
 
   keep:
-    - moz.build
-    - moz.yaml
-    - WidevineFileIO.cpp
-    - WidevineFileIO.h
-    - WidevineUtils.cpp
-    - WidevineUtils.h
-    - WidevineVideoFrame.cpp
-    - WidevineVideoFrame.h
+    - LICENSE
 
   include:
     - content_decryption_module_export.h

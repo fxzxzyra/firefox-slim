@@ -19,7 +19,7 @@ UNIFIED_SOURCES += [
 ]
 
 LOCAL_INCLUDES += [
-    "/intl/icu_capi/bindings/cpp",
+    "/third_party/icu_capi/bindings/cpp",
 ]
 
 FINAL_LIBRARY = "xul"

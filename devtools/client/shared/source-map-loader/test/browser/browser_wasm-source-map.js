@@ -11,11 +11,11 @@ const {
 } = require("resource://devtools/client/shared/source-map-loader/utils/wasmRemap.js");
 const {
   SourceMapConsumer,
-} = require("resource://devtools/client/shared/vendor/source-map/source-map.js");
+} = require("resource://devtools/client/shared/source-map/source-map.js");
 
 SourceMapConsumer.initialize({
   "lib/mappings.wasm":
-    "resource://devtools/client/shared/vendor/source-map/lib/mappings.wasm",
+    "resource://devtools/client/shared/source-map/lib/mappings.wasm",
 });
 
 add_setup(function () {

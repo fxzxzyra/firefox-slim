@@ -3,9 +3,9 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 expat_sources = [
-    'expat/lib/moz_xmlparse.c',
-    'expat/lib/moz_xmltok.c',
-    'expat/lib/xmlrole.c',
+    '/parser/expat/moz_xmlparse.c',
+    '/parser/expat/moz_xmltok.c',
+    '/third_party/expat/expat/lib/xmlrole.c',
 ]
 
 expat_defines = [

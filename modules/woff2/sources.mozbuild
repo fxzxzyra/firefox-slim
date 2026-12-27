@@ -3,10 +3,10 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 woff2_sources = [
-    'RLBoxWOFF2Sandbox.cpp',
-    'src/table_tags.cc',
-    'src/variable_length.cc',
-    'src/woff2_common.cc',
-    'src/woff2_dec.cc',
-    'src/woff2_out.cc',
+    '/modules/woff2/src/RLBoxWOFF2Sandbox.cpp',
+    '/third_party/woff2/src/table_tags.cc',
+    '/third_party/woff2/src/variable_length.cc',
+    '/third_party/woff2/src/woff2_common.cc',
+    '/third_party/woff2/src/woff2_dec.cc',
+    '/third_party/woff2/src/woff2_out.cc',
 ]

@@ -40,6 +40,7 @@ module.exports = {
     "^devtools/client/shared/components/tree/TreeView.mjs": `${fixturesDir}/empty-module`,
     "^resource://devtools/shared/loader/Loader.sys.mjs": `${fixturesDir}/loader`,
     "/target-command.js": `${fixturesDir}/target-command`,
+    "^(?:resource://)?devtools/client/shared/source-map/(.*)$": `${__dirname}/../../../../third_party/source-map/$1`,
     // Map all require("devtools/...") to the real devtools root.
     "^devtools/(.*)": `${__dirname}/../../../$1`,
     "^resource://devtools/(.*)": `${__dirname}/../../../$1`,

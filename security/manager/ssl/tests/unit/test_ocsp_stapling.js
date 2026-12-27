@@ -143,7 +143,7 @@ async function run_ocsp_tests() {
   );
 
   // Now test OCSP stapling
-  // The following error codes are defined in security/nss/lib/util/SECerrs.h
+  // The following error codes are defined in third_party/nss/lib/util/SECerrs.h
 
   await run_ocsp_test(
     "ocsp-stapling-good.example.com",

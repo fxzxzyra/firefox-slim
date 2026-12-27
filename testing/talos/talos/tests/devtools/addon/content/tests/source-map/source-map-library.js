@@ -6,14 +6,14 @@
 
 const { testSetup, testTeardown, runTest } = require("damp-test/tests/head");
 
-const sourceMap = require("devtools/client/shared/vendor/source-map/source-map");
+const sourceMap = require("devtools/client/shared/source-map/source-map");
 
 module.exports = async function () {
   await testSetup("data:text/html,source-map");
 
   sourceMap.SourceMapConsumer.initialize({
     "lib/mappings.wasm":
-      "resource://devtools/client/shared/vendor/source-map/lib/mappings.wasm",
+      "resource://devtools/client/shared/source-map/lib/mappings.wasm",
   });
 
   // source-map library only accepts the sourcemap JSON object

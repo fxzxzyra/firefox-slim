@@ -26,7 +26,7 @@ vendoring:
   url: https://github.com/freebsd/freebsd/
   flavor: individual-files
   source-hosting: github
-  vendor-directory: modules/fdlibm/src
+  vendor-directory: third_party/fdlibm
 
   individual-files-default-upstream: 'lib/msun/src/'
   individual-files-default-destination: '{vendor_dir}/'

@@ -31,14 +31,33 @@ include("/ipc/chromium/chromium-config.mozbuild")
 USE_LIBS += ["intlcomponents"]
 
 if CONFIG["COMPILE_ENVIRONMENT"]:
-    CbindgenHeader("fluent_ffi_generated.h", inputs=["/intl/l10n/rust/fluent-ffi"])
-
     CbindgenHeader(
-        "l10nregistry_ffi_generated.h", inputs=["/intl/l10n/rust/l10nregistry-ffi"]
+        "fluent_ffi_generated.h",
+        inputs=[
+            "/intl/l10n/rust/fluent-ffi",
+            "/third_party/rust/fluent",
+            "/third_party/rust/fluent-bundle",
+            "/third_party/rust/intl-memoizer",
+        ],
     )
 
     CbindgenHeader(
-        "localization_ffi_generated.h", inputs=["/intl/l10n/rust/localization-ffi"]
+        "l10nregistry_ffi_generated.h",
+        inputs=[
+            "/intl/l10n/rust/l10nregistry-ffi",
+            "/intl/l10n/rust/l10nregistry-rs",
+            "/third_party/rust/fluent-bundle",
+            "/third_party/rust/fluent-fallback",
+        ],
+    )
+
+    CbindgenHeader(
+        "localization_ffi_generated.h",
+        inputs=[
+            "/intl/l10n/rust/localization-ffi",
+            "/intl/l10n/rust/l10nregistry-ffi",
+            "/third_party/rust/fluent-fallback",
+        ],
     )
 
     EXPORTS.mozilla.intl += [

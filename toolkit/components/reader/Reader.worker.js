@@ -10,11 +10,11 @@
 
 /* import-globals-from /toolkit/components/workerloader/require.js */
 /* global JSDOMParser */
-/* import-globals-from /toolkit/components/reader/readability/Readability.js */
+/* import-globals-from /third_party/readability/Readability.js */
 importScripts(
   "resource://gre/modules/workers/require.js",
-  "moz-src:///toolkit/components/reader/readability/JSDOMParser.js",
-  "moz-src:///toolkit/components/reader/readability/Readability.js"
+  "moz-src:///third_party/readability/JSDOMParser.js",
+  "moz-src:///third_party/readability/Readability.js"
 );
 
 var PromiseWorker = require("resource://gre/modules/workers/PromiseWorker.js");

@@ -13,12 +13,14 @@ SOURCES += [
 ]
 
 SOURCES += [
-    "../../chromium/base/strings/safe_sprintf.cc",
+    "/third_party/chromium-sandbox/base/strings/safe_sprintf.cc",
 ]
 
 # Avoid Chromium logging dependency, because this is going into
 # libxul.  See also the comment in SandboxLogging.h.
-SOURCES["../../chromium/base/strings/safe_sprintf.cc"].flags += ["-DNDEBUG"]
+SOURCES[
+    "/third_party/chromium-sandbox/base/strings/safe_sprintf.cc"
+].flags += ["-DNDEBUG"]
 
 # Need this for mozilla::ipc::FileDescriptor etc.
 include("/ipc/chromium/chromium-config.mozbuild")
@@ -26,10 +28,16 @@ include("/ipc/chromium/chromium-config.mozbuild")
 LOCAL_INCLUDES += [
     # Need this for safe_sprintf.h used by SandboxLogging.h,
     # but it has to be after ipc/chromium/src.
-    "/security/sandbox/chromium",
+    "/third_party/chromium-sandbox",
+]
+
+LOCAL_INCLUDES += [
     "/security/sandbox/chromium-shim",
     "/security/sandbox/chromium-shim/base/allocator/partition_allocator/src",
-    "/security/sandbox/chromium/base/allocator/partition_allocator/src",
+    "/third_party/chromium-sandbox/base/allocator/partition_allocator/src",
+]
+
+LOCAL_INCLUDES += [
     "/security/sandbox/linux",
     "/tools/profiler",
 ]

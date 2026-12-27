@@ -13,7 +13,13 @@ UNIFIED_SOURCES += [
 FINAL_LIBRARY = "xul"
 
 if CONFIG["COMPILE_ENVIRONMENT"]:
-    CbindgenHeader("urlpattern_glue.h", inputs=["/netwerk/base/urlpattern_glue"])
+    CbindgenHeader(
+        "urlpattern_glue.h",
+        inputs=[
+            "/netwerk/base/urlpattern_glue",
+            "/third_party/rust/urlpattern",
+        ],
+    )
 
     EXPORTS.mozilla.net += [
         "!urlpattern_glue.h",

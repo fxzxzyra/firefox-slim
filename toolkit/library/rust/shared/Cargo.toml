@@ -120,7 +120,6 @@ urlpattern = "0.6.0"
 urlpattern_glue = { path = "../../../../netwerk/base/urlpattern_glue" }
 uritemplate_glue = { path = "../../../../netwerk/base/uritemplate_glue" }
 
-etp_engine = { path = "../../../components/content-classifier/etp_engine", features = ["full-regex-handling", "single-thread"], default-features = false }
 content_classifier_engine = { path = "../../../components/content-classifier/content_classifier_engine" }
 
 libz-rs-sys = { version = "0.6", features = ["custom-prefix"], optional = true }

@@ -15,8 +15,8 @@ FINAL_LIBRARY = "xul"
 
 LOCAL_INCLUDES += [
     "!/security/rlbox",
-    "../src",
     "/extensions/spellcheck/src",
+    "/third_party/hunspell/src",
 ]
 
 include("/ipc/chromium/chromium-config.mozbuild")

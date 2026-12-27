@@ -21,7 +21,7 @@ vendoring:
   url: https://gitlab.freedesktop.org/cairo/cairo
   source-hosting: gitlab
   tracking: tag
-  vendor-directory: gfx/cairo/cairo
+  vendor-directory: third_party/cairo
 
   # Upstream's history contains a malformed commit object
   # (e5b831b107ad18e78ec9ea5e6da68eb30bf71126) that predates git's fsck
@@ -30,16 +30,6 @@ vendoring:
   # it's just unreachable history that a clone would otherwise refuse
   # to transfer.
   tolerate-git-fsck-errors: true
-
-  # Our own versions of files that upstream's Meson build generates or that
-  # upstream no longer ships. We build cairo with moz.build files instead of
-  # Meson, so we need them in the tree.
-  keep:
-    - src/cairo-features.h
-    - src/cairo-platform.h
-    - src/cairo-rename.h
-    - src/config.h
-    - src/pixman-rename.h
 
   exclude:
     - boilerplate

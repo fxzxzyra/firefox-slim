@@ -12,12 +12,12 @@
 
 const {
   SourceMapConsumer,
-} = require("resource://devtools/client/shared/vendor/source-map/source-map.js");
+} = require("resource://devtools/client/shared/source-map/source-map.js");
 
 // Initialize the source-map library right away so that all other code can use it.
 SourceMapConsumer.initialize({
   "lib/mappings.wasm":
-    "resource://devtools/client/shared/vendor/source-map/lib/mappings.wasm",
+    "resource://devtools/client/shared/source-map/lib/mappings.wasm",
 });
 
 const {

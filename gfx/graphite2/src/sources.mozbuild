@@ -4,36 +4,36 @@
 
 # This should contain all of the _SOURCES from files.mk, except *_machine.cpp
 graphite_sources = [
-    '../geckoextra/src/GraphiteExtra.cpp',
-    'CmapCache.cpp',
-    'Code.cpp',
-    'Collider.cpp',
-    'Decompressor.cpp',
-    'Face.cpp',
-    'FeatureMap.cpp',
-    # 'FileFace.cpp', # Unused file.
-    'Font.cpp',
-    'GlyphCache.cpp',
-    'GlyphFace.cpp',
-    'gr_char_info.cpp',
-    'gr_face.cpp',
-    'gr_features.cpp',
-    'gr_font.cpp',
-    # 'gr_logging.cpp', # Unused file.
-    'gr_segment.cpp',
-    'gr_slot.cpp',
-    'Intervals.cpp',
-    # 'json.cpp', # Unused file.
-    'Justifier.cpp',
-    'NameTable.cpp',
-    'Pass.cpp',
-    'Position.cpp',
-    'Segment.cpp',
-    'Silf.cpp',
-    'Slot.cpp',
-    'Sparse.cpp',
-    'TtfUtil.cpp',
-    'UtfCodec.cpp',
+    '/gfx/graphite2/geckoextra/src/GraphiteExtra.cpp',
+    '/third_party/graphite2/src/CmapCache.cpp',
+    '/third_party/graphite2/src/Code.cpp',
+    '/third_party/graphite2/src/Collider.cpp',
+    '/third_party/graphite2/src/Decompressor.cpp',
+    '/third_party/graphite2/src/Face.cpp',
+    '/third_party/graphite2/src/FeatureMap.cpp',
+    # '/third_party/graphite2/src/FileFace.cpp', # Unused file.
+    '/third_party/graphite2/src/Font.cpp',
+    '/third_party/graphite2/src/GlyphCache.cpp',
+    '/third_party/graphite2/src/GlyphFace.cpp',
+    '/third_party/graphite2/src/gr_char_info.cpp',
+    '/third_party/graphite2/src/gr_face.cpp',
+    '/third_party/graphite2/src/gr_features.cpp',
+    '/third_party/graphite2/src/gr_font.cpp',
+    # '/third_party/graphite2/src/gr_logging.cpp', # Unused file.
+    '/third_party/graphite2/src/gr_segment.cpp',
+    '/third_party/graphite2/src/gr_slot.cpp',
+    '/third_party/graphite2/src/Intervals.cpp',
+    # '/third_party/graphite2/src/json.cpp', # Unused file.
+    '/third_party/graphite2/src/Justifier.cpp',
+    '/third_party/graphite2/src/NameTable.cpp',
+    '/third_party/graphite2/src/Pass.cpp',
+    '/third_party/graphite2/src/Position.cpp',
+    '/third_party/graphite2/src/Segment.cpp',
+    '/third_party/graphite2/src/Silf.cpp',
+    '/third_party/graphite2/src/Slot.cpp',
+    '/third_party/graphite2/src/Sparse.cpp',
+    '/third_party/graphite2/src/TtfUtil.cpp',
+    '/third_party/graphite2/src/UtfCodec.cpp',
 ]
 
 graphite_defines = [

@@ -22,7 +22,7 @@ vendoring:
   url: https://github.com/microsoft/eslint-plugin-sdl
   source-hosting: github
   tracking: commit
-  vendor-directory: tools/lint/eslint/eslint-plugin-sdl-vendored/vendor
+  vendor-directory: third_party/eslint-plugin-sdl
   flavor: "individual-files"
   individual-files:
     - upstream: lib/rules/no-insecure-url.js

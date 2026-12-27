@@ -22,6 +22,7 @@ origin:
 vendoring:
   url: https://github.com/llvm/llvm-project
   source-hosting: github
+  vendor-directory: third_party/libfuzzer
 
   keep:
     - LICENSE.TXT
@@ -44,12 +45,8 @@ vendoring:
 
   update-actions:
     - action: move-dir
-      from: '{yaml_dir}/compiler-rt/lib/fuzzer'
-      to: '{yaml_dir}'
+      from: '{vendor_dir}/compiler-rt/lib/fuzzer'
+      to: '{vendor_dir}'
     - action: move-dir
-      from: '{yaml_dir}/compiler-rt/include/fuzzer'
-      to: '{yaml_dir}'
-    - action: delete-path
-      path: '{yaml_dir}/FuzzerMain*'
-    - action: delete-path
-      path: '{yaml_dir}/FuzzerInterceptors*'
+      from: '{vendor_dir}/compiler-rt/include/fuzzer'
+      to: '{vendor_dir}'
