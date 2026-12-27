@@ -11,7 +11,7 @@ Usage: $(basename "$0")
            # Use mozilla-central builds to check HSTS & HPKP
            [--use-mozilla-central]
            # One (or more) of the following actions must be specified.
-           --hsts | --hpkp | --remote-settings | --suffix-list | --mobile-experiments | --mobile-merino-manifest | --ct-logs
+           --hsts | --hpkp | --remote-settings | --suffix-list | --ct-logs
            -b branch
            # The top source directory of the checkout to update.
            -t topsrcdir
@@ -34,8 +34,6 @@ DO_HSTS=false
 DO_HPKP=false
 DO_REMOTE_SETTINGS=false
 DO_SUFFIX_LIST=false
-DO_MOBILE_EXPERIMENTS=false
-DO_MOBILE_MERINO_MANIFEST=false
 DO_CT_LOGS=false
 
 USE_MC=false
@@ -55,8 +53,6 @@ while [ $# -gt 0 ]; do
     --hpkp) DO_HPKP=true ;;
     --remote-settings) DO_REMOTE_SETTINGS=true ;;
     --suffix-list) DO_SUFFIX_LIST=true ;;
-    --mobile-experiments) DO_MOBILE_EXPERIMENTS=true ;;
-    --mobile-merino-manifest) DO_MOBILE_MERINO_MANIFEST=true ;;
     --ct-logs) DO_CT_LOGS=true ;;
     --skip-push) SKIP_PUSH=true ;;
     -t) TOPSRCDIR="$2"; shift ;;
@@ -83,9 +79,9 @@ fi
 TOPSRCDIR="$(realpath "${TOPSRCDIR}")"
 
 # Must choose at least one update action.
-if [ "$DO_HSTS" == "false" ] && [ "$DO_HPKP" == "false" ] && [ "$DO_REMOTE_SETTINGS" == "false" ] && [ "$DO_SUFFIX_LIST" == "false" ] && [ "$DO_MOBILE_EXPERIMENTS" == false ] && [ "$DO_MOBILE_MERINO_MANIFEST" == false ] && [ "$DO_CT_LOGS" == false ]
+if [ "$DO_HSTS" == "false" ] && [ "$DO_HPKP" == "false" ] && [ "$DO_REMOTE_SETTINGS" == "false" ] && [ "$DO_SUFFIX_LIST" == "false" ] && [ "$DO_CT_LOGS" == false ]
 then
-  echo "Error: you must specify at least one action from: --hsts, --hpkp, --remote-settings, --suffix-list, --mobile-experiments, --mobile-merino-manifest, or --ct-logs" >&2
+  echo "Error: you must specify at least one action from: --hsts, --hpkp, --remote-settings, --suffix-list, or --ct-logs" >&2
   usage
   exit 13
 fi
@@ -144,14 +140,6 @@ SUFFIX_PATH="/netwerk/dns/${SUFFIX_LOCAL}"
 PUBLIC_SUFFIX_END_MARKER="// ===END PRIVATE DOMAINS==="
 SUFFIX_LIST_UPDATED=false
 
-EXPERIMENTER_URL="https://experimenter.services.mozilla.com/api/v6/experiments-first-run/"
-FENIX_INITIAL_EXPERIMENTS="mobile/android/fenix/app/src/main/res/raw/initial_experiments.json"
-FOCUS_INITIAL_EXPERIMENTS="mobile/android/focus-android/app/src/main/res/raw/initial_experiments.json"
-MOBILE_EXPERIMENTS_UPDATED=false
-
-MOBILE_MERINO_MANIFEST_UPDATE_SCRIPT="${SCRIPTDIR}/update_mobile_merino_manifest.py"
-MOBILE_MERINO_MANIFEST_UPDATED=false
-
 CT_LOG_UPDATE_SCRIPT="${SCRIPTDIR}/getCTKnownLogs.py"
 
 ARTIFACTS_DIR="${ARTIFACTS_DIR:-.}"
@@ -161,7 +149,6 @@ HSTS_RESULTS_ARTIFACT="${ARTIFACTS_DIR}/${HSTS_RESULTS}"
 HPKP_DIFF_ARTIFACT="${ARTIFACTS_DIR}/${HPKP_DIFF_ARTIFACT:-"StaticHPKPins.h.diff"}"
 REMOTE_SETTINGS_DIFF_ARTIFACT="${ARTIFACTS_DIR}/${REMOTE_SETTINGS_DIFF_ARTIFACT:-"remote-settings.diff"}"
 SUFFIX_LIST_DIFF_ARTIFACT="${ARTIFACTS_DIR}/${SUFFIX_LIST_DIFF_ARTIFACT:-"effective_tld_names.diff"}"
-EXPERIMENTER_DIFF_ARTIFACT="${ARTIFACTS_DIR}/initial_experiments.diff"
 
 # duplicate the functionality of taskcluster-lib-urls, but in bash..
 queue_base="$TASKCLUSTER_ROOT_URL/api/queue/v1"
@@ -511,36 +498,6 @@ function update_remote_settings_attachment() {
   mv "${new_meta_file}" "${meta_file}"
 }
 
-function compare_mobile_experiments() {
-  download_json experiments.json "${EXPERIMENTER_URL}"
-  cp "${TOPSRCDIR}/${FENIX_INITIAL_EXPERIMENTS}" fenix-experiments-old.json || exit 84
-  cp "${TOPSRCDIR}/${FOCUS_INITIAL_EXPERIMENTS}" focus-experiments-old.json || exit 84
-
-  # shellcheck disable=SC2016
-  ${JQ} --arg APP_NAME fenix '{"data":map(select(.appName == $APP_NAME))}' < experiments.json > fenix-experiments-new.json
-  # shellcheck disable=SC2016
-  ${JQ} --arg APP_NAME focus_android '{"data":map(select(.appName == $APP_NAME))}' < experiments.json > focus-experiments-new.json
-
-  ( ${DIFF} fenix-experiments-old.json fenix-experiments-new.json; ${DIFF} focus-experiments-old.json focus-experiments-new.json ) > "${EXPERIMENTER_DIFF_ARTIFACT}"
-  if [ -s "${EXPERIMENTER_DIFF_ARTIFACT}" ]; then
-    return 0
-  else
-    # no change
-    return 1
-  fi
-}
-
-function update_mobile_merino_manifest() {
-  echo "INFO: Updating mobile merino manifest..."
-  "${TOPSRCDIR}"/mach python "${MOBILE_MERINO_MANIFEST_UPDATE_SCRIPT}"
-  status=$?
-
-  if [ $status -gt 1 ]; then
-    exit 70
-  fi
-  return $status
-}
-
 function update_ct_logs() {
   echo "INFO: Updating CT logs..."
   "${TOPSRCDIR}"/mach python "${CT_LOG_UPDATE_SCRIPT}"
@@ -560,13 +517,6 @@ function stage_hpkp_files {
 function stage_tld_suffix_files {
   cd "${BASEDIR}"
   cp -a "${PUBLIC_SUFFIX_LOCAL}" "${TOPSRCDIR}/${SUFFIX_PATH}"
-}
-
-function stage_mobile_experiments_files {
-  cd "${BASEDIR}"
-
-  cp fenix-experiments-new.json "${TOPSRCDIR}/${FENIX_INITIAL_EXPERIMENTS}"
-  cp focus-experiments-new.json "${TOPSRCDIR}/${FOCUS_INITIAL_EXPERIMENTS}"
 }
 
 # Push all pending commits to Phabricator
@@ -648,24 +598,12 @@ if [ "${DO_SUFFIX_LIST}" == "true" ]; then
     SUFFIX_LIST_UPDATED=true
   fi
 fi
-if [ "${DO_MOBILE_EXPERIMENTS}" == "true" ]; then
-  if compare_mobile_experiments
-  then
-    MOBILE_EXPERIMENTS_UPDATED=true
-  fi
-fi
-if [ "${DO_MOBILE_MERINO_MANIFEST}" == "true" ]; then
-  if update_mobile_merino_manifest
-  then
-    MOBILE_MERINO_MANIFEST_UPDATED=true
-  fi
-fi
 if [ "${DO_CT_LOGS}" == "true" ]; then
   update_ct_logs
 fi
 
 
-if [ "${HSTS_UPDATED}" == "false" ] && [ "${HPKP_UPDATED}" == "false" ] && [ "${REMOTE_SETTINGS_UPDATED}" == "false" ] && [ "${SUFFIX_LIST_UPDATED}" == "false" ] && [ "${MOBILE_EXPERIMENTS_UPDATED}" == "false" ] && [ "${MOBILE_MERINO_MANIFEST_UPDATED}" == "false" ] && [ "${DO_CT_LOGS}" == "false" ]; then
+if [ "${HSTS_UPDATED}" == "false" ] && [ "${HPKP_UPDATED}" == "false" ] && [ "${REMOTE_SETTINGS_UPDATED}" == "false" ] && [ "${SUFFIX_LIST_UPDATED}" == "false" ] && [ "${DO_CT_LOGS}" == "false" ]; then
   echo "INFO: no updates required. Exiting."
   exit 0
 else
@@ -697,19 +635,6 @@ if [ "${SUFFIX_LIST_UPDATED}" == "true" ]
 then
   stage_tld_suffix_files
   COMMIT_MESSAGE="${COMMIT_MESSAGE} tld-suffixes"
-fi
-
-if [ "${MOBILE_EXPERIMENTS_UPDATED}" == "true" ]
-then
-  stage_mobile_experiments_files
-  COMMIT_MESSAGE="${COMMIT_MESSAGE} mobile-experiments"
-fi
-
-if [ "${MOBILE_MERINO_MANIFEST_UPDATED}" == "true" ]
-then
-  # Merino manifest file is already updated in-place in the tree,
-  # so there's no need to stage them.
-  COMMIT_MESSAGE="${COMMIT_MESSAGE} mobile-merino-manifest"
 fi
 
 if [ "${DO_CT_LOGS}" == "true" ]

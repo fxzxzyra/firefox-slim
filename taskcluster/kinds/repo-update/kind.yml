@@ -76,8 +76,8 @@ tasks:
     periodic-file-update:
         description:
             by-project:
-                mozilla-esr.*: Remote settings, suffix list, mobile experiments, mobile merino manifest, CT log, HSTS and HPKP pinning update
-                default: Remote settings, suffix list, mobile experiments, mobile merino manifest, and CT log update
+                mozilla-esr.*: Remote settings, suffix list, CT log, HSTS and HPKP pinning update
+                default: Remote settings, suffix list, and CT log update
         worker-type:
             by-project:
                 mozilla-esr.*: b-linux
@@ -92,8 +92,6 @@ tasks:
                 - worker.env.DO_HPKP
                 - worker.env.DO_REMOTE_SETTINGS
                 - worker.env.DO_SUFFIX_LIST
-                - worker.env.DO_MOBILE_EXPERIMENTS
-                - worker.env.DO_MOBILE_MERINO_MANIFEST
                 - worker.env.DO_CT_LOGS
         treeherder:
             symbol: pfu
@@ -123,14 +121,6 @@ tasks:
                     by-project:
                         mozilla-(central|beta|esr.*): "1"
                         default: ""
-                DO_MOBILE_EXPERIMENTS:
-                    by-project:
-                        mozilla-(central|beta|release): "1"
-                        default: ""
-                DO_MOBILE_MERINO_MANIFEST:
-                    by-project:
-                        mozilla-(central|beta|release): "1"
-                        default: ""
                 DO_CT_LOGS:
                     by-project:
                         mozilla-(central|beta|esr.*): "1"
@@ -141,10 +131,4 @@ tasks:
                   type: file
                 - name: 'public/build/effective_tld_names.diff'
                   path: '/home/worker/artifacts/effective_tld_names.diff'
-                  type: file
-                - name: 'public/build/initial_experiments.diff'
-                  path: '/home/worker/artifacts/initial_experiments.diff'
-                  type: file
-                - name: 'public/build/merino_manifest.diff'
-                  path: '/home/worker/artifacts/merino_manifest.diff'
                   type: file

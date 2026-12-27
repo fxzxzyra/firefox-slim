@@ -64,9 +64,6 @@ tasks:
                                   - filename: "browser/config/version_display.txt"
                                     version-bump: "major"
                                     new-suffix: 'a1'
-                                  - filename: "mobile/android/version.txt"
-                                    version-bump: "major"
-                                    new-suffix: 'a1'
                               replacements:
                                   - - "services/sync/modules/constants.sys.mjs"
                                     - 'WEAVE_VERSION = "1.{current_weave_version}.0"'
@@ -75,12 +72,6 @@ tasks:
                                   - - "browser/extensions/webcompat/manifest.json"
                                     - '"version": "[0-9]+.[0-9]+.0"'
                                     - '"version": "{next_major_version}.0.0"'
-                                  # Start the next Fenix nightly development cycle: open a new
-                                  # changelog section for the upcoming version and demote the
-                                  # current "In Development" heading to a released section.
-                                  - - "mobile/android/android-components/docs/changelog.md"
-                                    - '# {current_major_version}\.0 \(In Development\)'
-                                    - '# {next_major_version}.0 (In Development)\n\n# {current_major_version}.0'
                               end-tag: 'FIREFOX_NIGHTLY_{major_version}_END'
                               to-branch: 'main'
                     bump-esr153:
@@ -104,8 +95,6 @@ tasks:
                                   - filename: "browser/config/version.txt"
                                     new-suffix: ''
                                   - filename: "browser/config/version_display.txt"
-                                    new-suffix: 'b1'
-                                  - filename: "mobile/android/version.txt"
                                     new-suffix: 'b1'
                               replacements:
                                   - - browser/config/mozconfigs/linux64/l10n-mozconfig
@@ -155,28 +144,11 @@ tasks:
                                         ],
                                         "path": "browser/locales/shipped-locales",
                                     }]
-                                  - name: mobile l10n changesets
-                                    path: mobile/locales/l10n-changesets.json
-                                    l10n-repo-url: https://github.com/mozilla-l10n/firefox-l10n
-                                    l10n-repo-target-branch: main
-                                    platform-configs: [
-                                        {
-                                            "platforms":
-                                                [
-                                                    "android",
-                                                    "android-arm",
-                                                    "android-multilocale",
-                                                ],
-                                            "path": "mobile/android/locales/all-locales",
-                                        },
-                                    ]
                     beta-to-release:
                         - uplift:
                               fetch-version-from: "browser/config/version.txt"
                               version-files:
                                   - filename: "browser/config/version_display.txt"
-                                    new-suffix: ''
-                                  - filename: "mobile/android/version.txt"
                                     new-suffix: ''
                               replacements:
                                   - - .arcconfig
