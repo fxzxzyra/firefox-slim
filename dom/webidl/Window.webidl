@@ -767,13 +767,6 @@ partial interface Window {
   [Func="nsGlobalWindowInner::IsPrivilegedChromeWindow"]
   undefined                 moveToWorkspace(DOMString workspaceID);
 
-  /**
-   * Notify a default button is loaded on a dialog or a wizard.
-   * defaultButton is the default button.
-   */
-  [Throws, Func="nsGlobalWindowInner::IsPrivilegedChromeWindow"]
-  undefined notifyDefaultButtonLoaded(Element defaultButton);
-
   [Func="nsGlobalWindowInner::IsPrivilegedChromeWindow"]
   readonly attribute ChromeMessageBroadcaster messageManager;
 

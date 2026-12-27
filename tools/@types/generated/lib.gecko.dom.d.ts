@@ -40574,8 +40574,6 @@ interface Window extends EventTarget, AnimationFrameProvider, GlobalCrypto, Glob
     moveToWorkspace(workspaceID: string): void;
     /** <!-- binding_to(idl, method, WEBIDL_Window_mozScrollSnap) --> */
     mozScrollSnap(): void;
-    /** <!-- binding_to(idl, method, WEBIDL_Window_notifyDefaultButtonLoaded) --> */
-    notifyDefaultButtonLoaded(defaultButton: Element): void;
     /** <!-- binding_to(idl, method, WEBIDL_Window_open) --> */
     open(url?: string | URL, target?: string, features?: string): WindowProxy | null;
     /** <!-- binding_to(idl, method, WEBIDL_Window_openDialog) --> */
@@ -43670,8 +43668,6 @@ declare function moveTo(x: number, y: number): void;
 declare function moveToWorkspace(workspaceID: string): void;
 /** <!-- binding_to(idl, method, WEBIDL_Window_mozScrollSnap) --> */
 declare function mozScrollSnap(): void;
-/** <!-- binding_to(idl, method, WEBIDL_Window_notifyDefaultButtonLoaded) --> */
-declare function notifyDefaultButtonLoaded(defaultButton: Element): void;
 /** <!-- binding_to(idl, method, WEBIDL_Window_open) --> */
 declare function open(url?: string | URL, target?: string, features?: string): WindowProxy | null;
 /** <!-- binding_to(idl, method, WEBIDL_Window_openDialog) --> */

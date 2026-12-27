@@ -5,10 +5,6 @@
 const C = Cc;
 const I = Ci;
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 const ToolkitProfileService = "@mozilla.org/toolkit/profile-service;1";
 
 var gProfileService;
@@ -174,14 +170,8 @@ function checkCurrentInput(currentInput) {
 
   if (!errorMessage) {
     finishText.className = "";
-    if (AppConstants.platform == "macosx") {
-      finishText.firstChild.data = gProfileManagerBundle.getString(
-        "profileFinishTextMac"
-      );
-    } else {
-      finishText.firstChild.data =
-        gProfileManagerBundle.getString("profileFinishText");
-    }
+    finishText.firstChild.data =
+      gProfileManagerBundle.getString("profileFinishText");
     canAdvance = true;
   } else {
     finishText.className = "error";

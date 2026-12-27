@@ -1906,15 +1906,6 @@ class nsIWidget : public nsSupportsWeakReference {
   virtual bool WidgetTypeSupportsAcceleration() { return true; }
   virtual bool WidgetTypeSupportsNativeCompositing() { return true; }
 
-  /*
-   * Call this method when a dialog is opened which has a default button.
-   * The button's rectangle should be supplied in aButtonRect.
-   */
-  [[nodiscard]] virtual nsresult OnDefaultButtonLoaded(
-      const LayoutDeviceIntRect& aButtonRect) {
-    return NS_ERROR_NOT_IMPLEMENTED;
-  }
-
   /**
    * Return true if this process shouldn't use platform widgets, and
    * so should use PuppetWidgets instead.  If this returns true, the

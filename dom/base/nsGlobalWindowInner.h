@@ -935,8 +935,6 @@ class nsGlobalWindowInner final : public mozilla::dom::EventTarget,
   void GetWorkspaceID(nsAString& workspaceID);
   void MoveToWorkspace(const nsAString& workspaceID);
   bool IsCloaked() const;
-  void NotifyDefaultButtonLoaded(mozilla::dom::Element& aDefaultButton,
-                                 mozilla::ErrorResult& aError);
   mozilla::dom::ChromeMessageBroadcaster* MessageManager();
   mozilla::dom::ChromeMessageBroadcaster* GetGroupMessageManager(
       const nsAString& aGroup);

@@ -241,7 +241,6 @@
 #include "nsICookieService.h"
 #include "nsID.h"
 #include "nsIDOMStorageManager.h"
-#include "nsIDOMXULControlElement.h"
 #include "nsIDeviceSensors.h"
 #include "nsIDocShell.h"
 #include "nsIDocShellTreeItem.h"
@@ -7456,46 +7455,6 @@ void nsGlobalWindowInner::SetBrowserDOMWindow(
     nsIBrowserDOMWindow* aBrowserWindow, ErrorResult& aError) {
   FORWARD_TO_OUTER_OR_THROW(SetBrowserDOMWindowOuter, (aBrowserWindow),
                             aError, );
-}
-
-void nsGlobalWindowInner::NotifyDefaultButtonLoaded(Element& aDefaultButton,
-                                                    ErrorResult& aError) {
-  // Don't snap to a disabled button.
-  nsCOMPtr<nsIDOMXULControlElement> xulControl = aDefaultButton.AsXULControl();
-  if (!xulControl) {
-    aError.Throw(NS_ERROR_FAILURE);
-    return;
-  }
-  bool disabled;
-  aError = xulControl->GetDisabled(&disabled);
-  if (aError.Failed() || disabled) {
-    return;
-  }
-
-  // Get the button rect in screen coordinates.
-  nsIFrame* frame = aDefaultButton.GetPrimaryFrame();
-  if (!frame) {
-    aError.Throw(NS_ERROR_FAILURE);
-    return;
-  }
-  LayoutDeviceIntRect buttonRect = LayoutDeviceIntRect::FromAppUnitsToNearest(
-      frame->GetScreenRectInAppUnits(),
-      frame->PresContext()->AppUnitsPerDevPixel());
-
-  // Get the widget rect in screen coordinates.
-  nsIWidget* widget = GetNearestWidget();
-  if (!widget) {
-    aError.Throw(NS_ERROR_FAILURE);
-    return;
-  }
-  LayoutDeviceIntRect widgetRect = widget->GetScreenBounds();
-
-  // Convert the buttonRect coordinates from screen to the widget.
-  buttonRect -= widgetRect.TopLeft();
-  nsresult rv = widget->OnDefaultButtonLoaded(buttonRect);
-  if (NS_FAILED(rv) && rv != NS_ERROR_NOT_IMPLEMENTED) {
-    aError.Throw(rv);
-  }
 }
 
 ChromeMessageBroadcaster* nsGlobalWindowInner::MessageManager() {

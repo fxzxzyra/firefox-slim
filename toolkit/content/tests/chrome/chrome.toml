@@ -137,14 +137,6 @@ skip-if = [
 
 ["test_contextmenu_rtl.xhtml"]
 
-["test_cursorsnap.xhtml"]
-disabled = true
-#skip-if = os != 'win'
-support-files = [
-  "window_cursorsnap_dialog.xhtml",
-  "window_cursorsnap_wizard.xhtml",
-]
-
 ["test_custom_element_base.xhtml"]
 
 ["test_custom_element_delay_connection.xhtml"]

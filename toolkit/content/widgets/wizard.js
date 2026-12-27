@@ -7,10 +7,6 @@
 // This is loaded into chrome windows with the subscript loader. Wrap in
 // a block to prevent accidentally leaking globals onto `window`.
 {
-  const { AppConstants } = ChromeUtils.importESModule(
-    "resource://gre/modules/AppConstants.sys.mjs"
-  );
-
   const XUL_NS =
     "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
 
@@ -78,19 +74,7 @@
       this._wizardHeader = this.shadowRoot.querySelector(".wizard-header");
       this._wizardHeader.appendChild(
         MozXULElement.parseXULToFragment(
-          AppConstants.platform == "macosx"
-            ? `<stack class="wizard-header-stack" flex="1">
-           <vbox class="wizard-header-box-1">
-             <vbox class="wizard-header-box-text">
-               <label id="wizard-header-label" class="wizard-header-label"/>
-             </vbox>
-           </vbox>
-           <hbox class="wizard-header-box-icon">
-             <spacer flex="1"/>
-             <image class="wizard-header-icon"/>
-           </hbox>
-         </stack>`
-            : `<hbox class="wizard-header-box-1" flex="1">
+          `<hbox class="wizard-header-box-1" flex="1">
            <vbox class="wizard-header-box-text" flex="1">
              <label id="wizard-header-label" class="wizard-header-label"/>
              <label class="wizard-header-description"/>
@@ -129,12 +113,6 @@
           if (!document.commandDispatcher.focusedElement) {
             document.commandDispatcher.advanceFocusIntoSubtree(this);
           }
-          try {
-            let button = this._wizardButtons.defaultButton;
-            if (button) {
-              window.notifyDefaultButtonLoaded(button);
-            }
-          } catch (e) {}
         }, 0)
       );
     }
@@ -332,9 +310,7 @@
     _initCurrentPage() {
       this.canRewind = !this.onFirstPage;
       this.setAttribute("firstpage", String(this.onFirstPage));
-      if (AppConstants.platform == "linux") {
-        this.getButton("back").hidden = this.onFirstPage;
-      }
+      this.getButton("back").hidden = this.onFirstPage;
 
       if (this.onLastPage) {
         this.canAdvance = true;
@@ -414,21 +390,13 @@
         // And use the label attribute or the default:
         var label = this.currentPage.getAttribute("label") || "";
         if (!label && this.onFirstPage && this._bundle) {
-          if (AppConstants.platform == "macosx") {
-            label = this._bundle.GetStringFromName("default-first-title-mac");
-          } else {
-            label = this._bundle.formatStringFromName("default-first-title", [
-              this.title,
-            ]);
-          }
+          label = this._bundle.formatStringFromName("default-first-title", [
+            this.title,
+          ]);
         } else if (!label && this.onLastPage && this._bundle) {
-          if (AppConstants.platform == "macosx") {
-            label = this._bundle.GetStringFromName("default-last-title-mac");
-          } else {
-            label = this._bundle.formatStringFromName("default-last-title", [
-              this.title,
-            ]);
-          }
+          label = this._bundle.formatStringFromName("default-last-title", [
+            this.title,
+          ]);
         }
         labelElement.textContent = label;
       }
@@ -513,36 +481,8 @@
       this._wizard._onWizardButtonsReady();
     }
 
-    static get inheritedAttributes() {
-      return AppConstants.platform == "macosx"
-        ? {
-            "[dlgtype='next']": "hidden=lastpage",
-          }
-        : null;
-    }
-
     static get markup() {
-      if (AppConstants.platform == "macosx") {
-        return `
-        <vbox flex="1">
-          <hbox class="wizard-buttons-btm">
-            <button data-l10n-id="wizard-macos-button-cancel"
-                    class="wizard-button" dlgtype="cancel"/>
-            <spacer flex="1"/>
-            <button data-l10n-id="wizard-macos-button-back"
-                    class="wizard-button wizard-nav-button" dlgtype="back"/>
-            <button data-l10n-id="wizard-macos-button-next"
-                    class="wizard-button wizard-nav-button" dlgtype="next"
-                    default="true" />
-            <button data-l10n-id="wizard-macos-button-finish" class="wizard-button"
-                    dlgtype="finish" default="true" />
-          </hbox>
-        </vbox>`;
-      }
-
-      let buttons =
-        AppConstants.platform == "linux"
-          ? `
+      let buttons = `
       <button data-l10n-id="wizard-linux-button-cancel"
               class="wizard-button"
               dlgtype="cancel"/>
@@ -555,21 +495,7 @@
         <button data-l10n-id="wizard-linux-button-next"
                 class="wizard-button" dlgtype="next"
                 default="true" />
-      </deck>`
-          : `
-      <button data-l10n-id="wizard-win-button-back"
-              class="wizard-button" dlgtype="back"/>
-      <deck class="wizard-next-deck">
-        <button data-l10n-id="wizard-win-button-finish"
-                class="wizard-button"
-                dlgtype="finish" default="true" />
-        <button data-l10n-id="wizard-win-button-next"
-                class="wizard-button" dlgtype="next"
-                default="true" />
-      </deck>
-      <button data-l10n-id="wizard-win-button-cancel"
-              class="wizard-button"
-              dlgtype="cancel"/>`;
+      </deck>`;
 
       return `
       <vbox class="wizard-buttons-box-1" flex="1">
@@ -582,9 +508,7 @@
     }
 
     onPageChange() {
-      if (AppConstants.platform == "macosx") {
-        this.getButton("finish").hidden = !this.hasAttribute("lastpage");
-      } else if (this.hasAttribute("lastpage")) {
+      if (this.hasAttribute("lastpage")) {
         this._wizardButtonDeck.selectedIndex = 0;
       } else {
         this._wizardButtonDeck.selectedIndex = 1;
@@ -593,19 +517,6 @@
 
     getButton(type) {
       return this.querySelector(`[dlgtype="${type}"]`);
-    }
-
-    get defaultButton() {
-      let button = this._wizardButtonDeck?.selectedPanel;
-      if (
-        button &&
-        button.getAttribute("default") == "true" &&
-        !button.hidden &&
-        !button.disabled
-      ) {
-        return button;
-      }
-      return null;
     }
   }
 

@@ -7,10 +7,6 @@
 // This is loaded into all XUL windows. Wrap in a block to prevent
 // leaking to window scope.
 {
-  const { AppConstants } = ChromeUtils.importESModule(
-    "resource://gre/modules/AppConstants.sys.mjs"
-  );
-
   class MozDialog extends MozXULElement {
     #subDialogObserver = null;
 
@@ -36,8 +32,7 @@
     }
 
     attributeChangedCallback(name, oldValue, newValue) {
-      // Only move the button on UNIX, since it's already in the correct spot on Windows
-      if (name === "extra1-is-secondary" && AppConstants.XP_UNIX) {
+      if (name === "extra1-is-secondary") {
         this.getButton("cancel").after(this.getButton("extra1"));
       }
       super.attributeChangedCallback(name, oldValue, newValue);
@@ -58,8 +53,7 @@
     }
 
     get _markup() {
-      let buttons = AppConstants.XP_UNIX
-        ? `
+      let buttons = `
       <hbox class="dialog-button-box">
         <button part="dialog-button" dlgtype="disclosure" hidden="true"/>
         <button part="dialog-button" dlgtype="extra2" hidden="true"/>
@@ -67,15 +61,6 @@
         <spacer part="button-spacer" class="button-spacer" flex="1"/>
         <button part="dialog-button" dlgtype="cancel"/>
         <button part="dialog-button" dlgtype="accept"/>
-      </hbox>`
-        : `
-      <hbox class="dialog-button-box" pack="end">
-        <button part="dialog-button" dlgtype="extra2" hidden="true"/>
-        <spacer part="button-spacer" class="button-spacer" flex="1" hidden="true"/>
-        <button part="dialog-button" dlgtype="accept"/>
-        <button part="dialog-button" dlgtype="extra1" hidden="true"/>
-        <button part="dialog-button" dlgtype="cancel"/>
-        <button part="dialog-button" dlgtype="disclosure" hidden="true"/>
       </hbox>`;
 
       return `
@@ -143,20 +128,8 @@
         { mozSystemGroup: true }
       );
 
-      if (AppConstants.platform == "macosx") {
-        document.addEventListener(
-          "keypress",
-          event => {
-            if (event.key == "." && event.metaKey) {
-              this.cancelDialog();
-            }
-          },
-          true
-        );
-      } else {
-        this.addEventListener("focus", this, true);
-        this.shadowRoot.addEventListener("focus", this, true);
-      }
+      this.addEventListener("focus", this, true);
+      this.shadowRoot.addEventListener("focus", this, true);
 
       // listen for when window is closed via native close buttons
       window.addEventListener("close", event => {
@@ -334,7 +307,6 @@
           firstFocusedElt.focus();
         }
       } else if (
-        AppConstants.platform != "macosx" &&
         focusedElt.hasAttribute("dlgtype") &&
         defaultButton &&
         focusedElt != defaultButton
@@ -352,43 +324,11 @@
       }
     }
 
-    async _postLoadInit() {
+    _postLoadInit() {
       this._setInitialFocusIfNeeded();
-      let finalStep = () => {
+      Services.tm.dispatchDirectTaskToCurrentThread(() => {
         this._sizeToPreferredSize();
-        this._snapCursorToDefaultButtonIfNeeded();
-      };
-      // As a hack to ensure Windows sizes the window correctly,
-      // _sizeToPreferredSize() needs to happen after
-      // AppWindow::OnChromeLoaded. That one is called right after the load
-      // event dispatch but within the same task. Using direct dispatch let's
-      // all this code run before the next task (which might be a task to
-      // paint the window).
-      // But, MacOS doesn't like resizing after window/dialog becoming visible.
-      // Linux seems to be able to handle both cases.
-      if (Services.appinfo.OS == "Darwin") {
-        finalStep();
-      } else {
-        Services.tm.dispatchDirectTaskToCurrentThread(finalStep);
-      }
-    }
-
-    // This snaps the cursor to the default button rect on windows, when
-    // SPI_GETSNAPTODEFBUTTON is set.
-    async _snapCursorToDefaultButtonIfNeeded() {
-      const defaultButton = this.getButton(this.defaultButton);
-      if (!defaultButton) {
-        return;
-      }
-      try {
-        // FIXME(emilio, bug 1797624): This setTimeout() ensures enough time
-        // has passed so that the dialog vertical margin has been set by the
-        // front-end. For subdialogs, cursor positioning should probably be
-        // done by the opener instead, once the dialog is positioned.
-        await new Promise(r => setTimeout(r, 0));
-        await window.promiseDocumentFlushed(() => {});
-        window.notifyDefaultButtonLoaded(defaultButton);
-      } catch (e) {}
+      });
     }
 
     _configureButtons(aButtons) {
@@ -476,13 +416,6 @@
         // hide/show the buttons we want
         for (dlgtype in buttons) {
           buttons[dlgtype].hidden = !shown[dlgtype];
-        }
-
-        // show the spacer on Windows only when the extra2 button is present
-        if (AppConstants.platform == "win") {
-          let spacer = this.shadowRoot.querySelector(".button-spacer");
-          spacer.removeAttribute("hidden");
-          spacer.setAttribute("flex", shown.extra2 ? "1" : "0");
         }
       }
     }

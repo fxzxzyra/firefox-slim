@@ -3,34 +3,25 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 function closeWindow(aClose, aPromptFunction, aSource) {
-  let { AppConstants } = ChromeUtils.importESModule(
-    "resource://gre/modules/AppConstants.sys.mjs"
-  );
+  var windowCount = 0;
+  for (let w of Services.wm.getEnumerator(null)) {
+    if (w.closed) {
+      continue;
+    }
+    if (++windowCount == 2) {
+      break;
+    }
+  }
 
-  // Closing the last window doesn't quit the application on OS X.
-  if (AppConstants.platform != "macosx") {
-    var windowCount = 0;
-    for (let w of Services.wm.getEnumerator(null)) {
-      if (w.closed) {
-        continue;
-      }
-      if (++windowCount == 2) {
-        break;
-      }
-    }
-
-    // If we're down to the last window and someone tries to shut down, check to make sure we can!
-    if (windowCount == 1 && !canQuitApplication("lastwindow", aSource)) {
-      return false;
-    }
-    if (
-      windowCount != 1 &&
-      typeof aPromptFunction == "function" &&
-      !aPromptFunction()
-    ) {
-      return false;
-    }
-  } else if (typeof aPromptFunction == "function" && !aPromptFunction()) {
+  // If we're down to the last window and someone tries to shut down, check to make sure we can!
+  if (windowCount == 1 && !canQuitApplication("lastwindow", aSource)) {
+    return false;
+  }
+  if (
+    windowCount != 1 &&
+    typeof aPromptFunction == "function" &&
+    !aPromptFunction()
+  ) {
     return false;
   }
 
@@ -69,13 +60,9 @@ function canQuitApplication(aData, aSource) {
 function goQuitApplication(event) {
   // We can't know for sure if the user used a shortcut to trigger quit.
   // Proxy by means of checking for the shortcut modifier.
-  let isMac = navigator.platform.startsWith("Mac");
-  let key = isMac ? "metaKey" : "ctrlKey";
   let source = "OS";
-  if (event[key]) {
+  if (event.ctrlKey) {
     source = "shortcut";
-    // Note that macOS likes pretending something came from this menu even if
-    // activated by keyboard shortcut, hence checking that first.
   } else if (event.sourceEvent?.target?.id?.startsWith("menu_")) {
     source = "menuitem";
   } else if (event.sourceEvent?.target?.id?.startsWith("appMenu")) {

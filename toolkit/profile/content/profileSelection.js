@@ -3,9 +3,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
 const { canDeleteProfile, deleteSharedProfilesStore } =
   ChromeUtils.importESModule(
     "moz-src:///toolkit/profile/ProfilesDatastoreService.sys.mjs"
@@ -231,11 +228,6 @@ function updateStartupPrefs() {
 // handle key event on listboxes
 function onProfilesKey(aEvent) {
   switch (aEvent.keyCode) {
-    case KeyEvent.DOM_VK_BACK_SPACE:
-      if (AppConstants.platform != "macosx") {
-        break;
-      }
-    // fall through
     case KeyEvent.DOM_VK_DELETE:
       ConfirmDelete();
       break;
