@@ -12,7 +12,6 @@ const kPrivilegedAboutPrefs = new Set([
   "testing.allowed-prefs.some-char-pref",
   "testing.allowed-prefs.some-int-pref",
 
-  "browser.aboutpdf.promo.dismissed",
   "browser.privatebrowsing.introAnimationShown",
 ]);
 
