@@ -34,13 +34,7 @@ PRODUCTS = {
 
 def get_os() -> str:
     """Value of the "os" query parameter expected by download.mozilla.org."""
-    if mozinfo.isMac:
-        return "osx"
-    if mozinfo.isWin:
-        return "win64-aarch64" if mozinfo.processor == "aarch64" else "win64"
-    if mozinfo.isLinux:
-        return "linux64-aarch64" if mozinfo.processor == "aarch64" else "linux64"
-    raise ValueError(f"Unsupported platform: {mozinfo.os}")
+    return "linux64-aarch64" if mozinfo.processor == "aarch64" else "linux64"
 
 
 def resolve_archive_url(channel: str) -> str:
@@ -84,8 +78,7 @@ def download(url: str, download_path: pathlib.Path) -> None:
 def install(archive_path: pathlib.Path, install_path: pathlib.Path) -> str:
     """Unpack an archive into install_path.
 
-    :returns: path of the application directory, which is a subdirectory of
-        install_path whose name depends on the platform.
+    :returns: path of the application directory, which is a subdirectory of install_path.
     """
     log(f"Unpacking {archive_path}")
     # mozinstall expects the destination not to exist, so clear out anything an

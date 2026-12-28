@@ -2,20 +2,11 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this file,
 # You can obtain one at http://mozilla.org/MPL/2.0/.
 
-import os
-
 from setuptools import setup
-
-try:
-    here = os.path.dirname(os.path.abspath(__file__))
-    description = open(os.path.join(here, "README.md")).read()
-except OSError:
-    description = None
 
 PACKAGE_VERSION = "2.1.0"
 
 deps = [
-    "mozinfo >= 0.7",
     "mozfile >= 1.0",
     "requests",
 ]
@@ -31,7 +22,7 @@ setup(
         "Intended Audience :: Developers",
         "License :: OSI Approved :: Mozilla Public License 2.0 (MPL 2.0)",
         "Natural Language :: English",
-        "Operating System :: OS Independent",
+        "Operating System :: POSIX :: Linux",
         "Topic :: Software Development :: Libraries :: Python Modules",
         "Programming Language :: Python",
         "Programming Language :: Python :: 3 :: Only",
@@ -51,15 +42,11 @@ setup(
     include_package_data=True,
     zip_safe=False,
     install_requires=deps,
-    # we have to generate two more executables for those systems that cannot run as Administrator
-    # and the filename containing "install" triggers the UAC
     entry_points="""
       # -*- Entry points: -*-
       [console_scripts]
       mozinstall = mozinstall:install_cli
       mozuninstall = mozinstall:uninstall_cli
-      moz_add_to_system = mozinstall:install_cli
-      moz_remove_from_system = mozinstall:uninstall_cli
       """,
     python_requires=">=3.8",
 )

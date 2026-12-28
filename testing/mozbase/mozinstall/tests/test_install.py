@@ -1,135 +1,46 @@
-import subprocess
-from unittest import mock
+from pathlib import Path
+from unittest.mock import patch
 
-import mozinfo
 import mozinstall
 import mozunit
 import pytest
 
 
-@pytest.mark.skipif(
-    mozinfo.isWin,
-    reason="Bug 1157352 - New firefox.exe needed for mozinstall 1.12 and higher.",
-)
-def test_is_installer(request, get_installer):
-    """Test that we can identify a correct installer."""
-    assert mozinstall.is_installer(get_installer("tar.xz"))
-    assert mozinstall.is_installer(get_installer("zip"))
-
-    if mozinfo.isWin:
-        # test exe installer
-        assert mozinstall.is_installer(get_installer("exe"))
-
-        try:
-            # test stub browser file
-            # without pefile on the system this test will fail
-            import pefile  # noqa
-
-            stub_exe = (
-                request.node.fspath.dirpath("build_stub").join("firefox.exe").strpath
-            )
-            assert not mozinstall.is_installer(stub_exe)
-        except ImportError:
-            pass
-
-    if mozinfo.isMac or mozinfo.isLinux:
-        assert mozinstall.is_installer(get_installer("dmg"))
+def test_install(tmp_path, installer):
+    dest = tmp_path / "install"
+    folder = mozinstall.install(installer, dest)
+    assert Path(folder) == dest / "firefox"
+    assert (dest / "firefox" / "firefox").is_file()
 
 
-def test_invalid_source_error(get_installer):
-    """Test that InvalidSource error is raised with an incorrect installer."""
-    if mozinfo.isWin:
+def test_install_url(tmp_path, installer):
+    with patch("requests.get") as get:
+        response = get.return_value.__enter__.return_value
+        response.iter_content.return_value = [Path(installer).read_bytes()]
+        folder = mozinstall.install("https://example.org/firefox", tmp_path)
+    assert Path(folder) == tmp_path / "firefox"
+    assert (Path(folder) / "firefox").is_file()
+
+
+def test_invalid_source_error(tmp_path):
+    for src in [tmp_path / "missing", "file://foo.bar"]:
         with pytest.raises(mozinstall.InvalidSource):
-            mozinstall.install(get_installer("dmg"), "firefox")
-
-    elif mozinfo.isLinux:
-        with pytest.raises(mozinstall.InvalidSource):
-            mozinstall.install(get_installer("exe"), "firefox")
-
-    elif mozinfo.isMac:
-        with pytest.raises(mozinstall.InvalidSource):
-            mozinstall.install(get_installer("exe"), "firefox")
-
-    # Test an invalid url handler
-    with pytest.raises(mozinstall.InvalidSource):
-        mozinstall.install("file://foo.bar", "firefox")
+            mozinstall.install(src, tmp_path)
 
 
-@pytest.mark.skipif(
-    mozinfo.isWin,
-    reason="Bug 1157352 - New firefox.exe needed for mozinstall 1.12 and higher.",
-)
-def test_install(tmpdir, get_installer):
-    """Test to install an installer."""
-    installdir_zip = mozinstall.install(
-        get_installer("zip"), tmpdir.join("zip").strpath
-    )
-    assert installdir_zip == tmpdir.join("zip", "firefox").strpath
-
-    if mozinfo.isLinux:
-        installdir = mozinstall.install(get_installer("tar.xz"), tmpdir.strpath)
-        assert installdir == tmpdir.join("firefox").strpath
-
-    elif mozinfo.isWin:
-        installdir_exe = mozinstall.install(
-            get_installer("exe"), tmpdir.join("exe").strpath
-        )
-        assert installdir_exe == tmpdir.join("exe", "firefox").strpath
-
-    elif mozinfo.isMac:
-        installdir = mozinstall.install(get_installer("dmg"), tmpdir.strpath)
-        assert installdir == tmpdir.realpath().join("Firefox Stub.app").strpath
-
-        mounted_images = subprocess.check_output(["hdiutil", "info"]).decode("utf-8")
-        assert get_installer("dmg") not in mounted_images
-
-
-def test_install_existing_target_folder(tmpdir, get_installer):
-    """Test that InstallError is raised when target folder already exists."""
-    if mozinfo.isMac:
-        installdir = mozinstall.install(get_installer("dmg"), tmpdir.strpath)
-        assert installdir == tmpdir.realpath().join("Firefox Stub.app").strpath
-
-        with pytest.raises(mozinstall.InstallError, match="App bundle already exists"):
-            mozinstall.install(get_installer("dmg"), tmpdir.strpath)
-
-
-@pytest.mark.skipif(not mozinfo.isMac, reason="DMG installer only on macOS")
-def test_install_dmg_detach_retry(tmpdir, get_installer, monkeypatch):
-    """Test that DMG detach retries on EBUSY errors."""
-    for var in ("DMG_TOOL", "HFS_TOOL", "MOZ_FETCHES_DIR"):
-        monkeypatch.delenv(var, raising=False)
-    original_check_call = subprocess.check_call
-    detach_call_count = 0
-
-    def mock_check_call(cmd, shell=False, **kwargs):
-        nonlocal detach_call_count
-
-        if shell and "hdiutil detach" in cmd:
-            detach_call_count += 1
-            if detach_call_count <= 2:
-                raise subprocess.CalledProcessError(16, cmd)
-
-        return original_check_call(cmd, shell=shell, **kwargs)
-
-    with mock.patch("subprocess.check_call", side_effect=mock_check_call):
-        installdir = mozinstall.install(get_installer("dmg"), tmpdir.strpath)
-        assert installdir == tmpdir.realpath().join("Firefox Stub.app").strpath
-
-        assert detach_call_count == 3
-
-
-@pytest.mark.skipif(
-    not all(mozinstall.mozinstall._find_dmg_tools()),
-    reason="Needs the libdmg-hfsplus dmg and hfsplus tools",
-)
-def test_install_dmg_extract(tmpdir, get_installer):
-    """Test that a DMG can be installed by extracting it without mounting it."""
-    dest = tmpdir.join("dest")
-    dest.mkdir()
-    installdir = mozinstall.install(get_installer("dmg"), dest.strpath)
-    assert installdir == dest.realpath().join("Firefox Stub.app").strpath
-    assert dest.listdir() == [dest.join("Firefox Stub.app")]
+@pytest.mark.parametrize("existing", [True, False])
+def test_failed_install(tmp_path, installer, existing):
+    dest = tmp_path / "install"
+    if existing:
+        dest.mkdir()
+        (dest / "keep").touch()
+    with patch("mozfile.extract", side_effect=OSError("extraction failed")):
+        with pytest.raises(mozinstall.InstallError, match="extraction failed"):
+            mozinstall.install(installer, dest)
+    if existing:
+        assert (dest / "keep").exists()
+    else:
+        assert not dest.exists()
 
 
 if __name__ == "__main__":

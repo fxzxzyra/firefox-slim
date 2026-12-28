@@ -3,23 +3,13 @@ import shutil
 import pytest
 
 
-@pytest.fixture
-def get_installer(request, tmpdir):
-    def _get_installer(extension):
-        """Get path to the installer for the specified extension.
-
-        We had to remove firefox.exe since it is not valid for mozinstall 1.12 and higher
-        Bug 1157352 - We should grab a firefox.exe from the build process or download it
-        """
-        stub_dir = request.node.fspath.dirpath("installer_stubs")
-        installer_path = stub_dir.join(f"firefox.{extension}").strpath
-
-        # For DMG files, create a unique copy to avoid contention between tests
-        if extension == "dmg":
-            dmg_path = tmpdir.join(f"firefox.{extension}").strpath
-            shutil.copy(installer_path, dmg_path)
-            return dmg_path
-
-        return installer_path
-
-    return _get_installer
+@pytest.fixture(params=["xztar", "zip"])
+def installer(tmp_path, request):
+    folder = tmp_path / "source" / "firefox"
+    folder.mkdir(parents=True)
+    binary = folder / "firefox"
+    binary.write_text("#!/bin/sh\n")
+    binary.chmod(0o755)
+    return shutil.make_archive(
+        str(tmp_path / "installer"), request.param, folder.parent, folder.name
+    )

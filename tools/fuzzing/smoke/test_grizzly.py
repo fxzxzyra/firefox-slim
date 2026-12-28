@@ -3,7 +3,6 @@ import sys
 from pathlib import Path
 from subprocess import check_call
 
-import mozinstall
 import mozunit
 import pytest
 from moztest.selftest import fixtures
@@ -25,12 +24,6 @@ def test_grizzly_smoke(relaunch):
         path = os.getenv("PATH", "").split(os.pathsep)
         path.append(str(mdsw_path))
         os.environ["PATH"] = os.pathsep.join(path)
-
-    if "Contents/MacOS/firefox" in ffbin and MOZ_AUTOMATION:
-        mozinstall.install(
-            str(Path(MOZ_FETCHES_DIR) / "target.dmg"),
-            MOZ_FETCHES_DIR,
-        )
 
     if MOZ_AUTOMATION:
         assert Path(ffbin).exists(), (
