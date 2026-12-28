@@ -607,7 +607,6 @@ float Gecko_MediaFeatures_GetResolution(const mozilla::dom::Document*);
 bool Gecko_MediaFeatures_PrefersReducedMotion(const mozilla::dom::Document*);
 bool Gecko_MediaFeatures_PrefersReducedTransparency(
     const mozilla::dom::Document*);
-bool Gecko_MediaFeatures_MacRTL(const mozilla::dom::Document*);
 mozilla::StylePrefersContrast Gecko_MediaFeatures_PrefersContrast(
     const mozilla::dom::Document*);
 mozilla::StylePrefersColorScheme Gecko_MediaFeatures_PrefersColorScheme(
@@ -627,10 +626,7 @@ mozilla::PointerCapabilities Gecko_MediaFeatures_PrimaryPointerCapabilities(
 mozilla::PointerCapabilities Gecko_MediaFeatures_AllPointerCapabilities(
     const mozilla::dom::Document*);
 
-float Gecko_MediaFeatures_GetDevicePixelRatio(const mozilla::dom::Document*);
-
 bool Gecko_MediaFeatures_IsResourceDocument(const mozilla::dom::Document*);
-bool Gecko_MediaFeatures_MatchesPlatform(mozilla::StylePlatform);
 mozilla::StyleGtkThemeFamily Gecko_MediaFeatures_GtkThemeFamily();
 
 void Gecko_GetSafeAreaInsets(const nsPresContext*, float*, float*, float*,

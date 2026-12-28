@@ -15,6 +15,7 @@
 #include "mozilla/dom/FontFaceImpl.h"
 #include "mozilla/dom/FontFaceSet.h"
 #include "nsContentPolicyUtils.h"
+#include "nsContentUtils.h"
 #include "nsDOMNavigationTiming.h"
 #include "nsFontFaceLoader.h"
 #include "nsIDocShell.h"

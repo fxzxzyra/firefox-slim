@@ -20,6 +20,7 @@
 #include "mozilla/dom/Promise.h"
 #include "mozilla/dom/TypedArray.h"
 #include "mozilla/dom/UnionTypes.h"
+#include "nsContentUtils.h"
 #include "nsStyleUtil.h"
 
 namespace mozilla::dom {

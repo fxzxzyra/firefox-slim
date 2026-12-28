@@ -35,6 +35,7 @@
 #include "nsCSSProps.h"
 #include "nsChangeHint.h"
 #include "nsContainerFrame.h"
+#include "nsContentUtils.h"
 #include "nsDeviceContext.h"
 #include "nsIURI.h"
 #include "nsIURIMutator.h"

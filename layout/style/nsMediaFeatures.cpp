@@ -19,7 +19,6 @@
 #include "mozilla/gfx/gfxVars.h"
 #include "nsCSSProps.h"
 #include "nsCSSValue.h"
-#include "nsContentUtils.h"
 #include "nsDeviceContext.h"
 #include "nsGlobalWindowOuter.h"
 #include "nsIBaseWindow.h"
@@ -244,15 +243,6 @@ StyleDisplayMode Gecko_MediaFeatures_GetDisplayMode(const Document* aDocument) {
   return static_cast<StyleDisplayMode>(browsingContext->DisplayMode());
 }
 
-bool Gecko_MediaFeatures_MatchesPlatform(StylePlatform aPlatform) {
-  switch (aPlatform) {
-    case StylePlatform::Linux:
-      return true;
-    default:
-      return false;
-  }
-}
-
 bool Gecko_MediaFeatures_PrefersReducedMotion(const Document* aDocument) {
   if (aDocument->ShouldResistFingerprinting(
           RFPTarget::CSSPrefersReducedMotion)) {
@@ -292,14 +282,7 @@ StylePrefersColorScheme Gecko_MediaFeatures_PrefersColorScheme(
                                      : StylePrefersColorScheme::Light;
 }
 
-bool Gecko_MediaFeatures_MacRTL(const Document* aDocument) {
-  auto* widget = nsContentUtils::WidgetForDocument(aDocument);
-  return widget && widget->IsMacTitlebarDirectionRTL();
-}
-
-// Neither Linux, Windows, nor Mac have a way to indicate that low contrast is
-// preferred so we use the presence of an accessibility theme or forced colors
-// as a signal.
+// Use the accessibility theme or forced colors as contrast signals on Linux.
 StylePrefersContrast Gecko_MediaFeatures_PrefersContrast(
     const Document* aDocument) {
   if (aDocument->ShouldResistFingerprinting(RFPTarget::CSSPrefersContrast)) {

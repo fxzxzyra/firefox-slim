@@ -536,32 +536,19 @@ fn eval_moz_is_resource_document(context: &Context) -> bool {
     unsafe { bindings::Gecko_MediaFeatures_IsResourceDocument(context.device().document()) }
 }
 
-/// Allows front-end CSS to discern platform via media queries.
+/// Keep all platform keywords parseable so negated queries work in shared sheets.
 #[derive(Clone, Copy, Debug, FromPrimitive, Parse, ToCss)]
 #[repr(u8)]
-pub enum Platform {
-    /// Matches any Android version.
+enum Platform {
     Android,
-    /// For our purposes here, "linux" is just "gtk" (so unix-but-not-mac).
-    /// There's no need for our front-end code to differentiate between those
-    /// platforms and they already use the "linux" string elsewhere (e.g.,
-    /// toolkit/themes/linux).
     Linux,
-    /// Matches any iOS version.
     Ios,
-    /// Matches any macOS version.
     Macos,
-    /// Matches any Windows version.
     Windows,
 }
 
 fn eval_moz_platform(_: &Context, query_value: Option<Platform>) -> bool {
-    let query_value = match query_value {
-        Some(v) => v,
-        None => return false,
-    };
-
-    unsafe { bindings::Gecko_MediaFeatures_MatchesPlatform(query_value) }
+    matches!(query_value, Some(Platform::Linux))
 }
 
 /// Allows front-end CSS to discern gtk theme via media queries.
@@ -615,10 +602,6 @@ fn eval_moz_overlay_scrollbars(context: &Context) -> bool {
     unsafe { bindings::Gecko_MediaFeatures_UseOverlayScrollbars(context.device().document()) }
 }
 
-fn eval_moz_mac_rtl(context: &Context) -> bool {
-    unsafe { bindings::Gecko_MediaFeatures_MacRTL(context.device().document()) }
-}
-
 fn eval_moz_native_theme(context: &Context) -> bool {
     if context.device().document().mForceNonNativeTheme() {
         return false;
@@ -655,7 +638,7 @@ macro_rules! lnf_int_feature {
 /// to support new types in these entries and (2) ensuring that either
 /// nsPresContext::MediaFeatureValuesChanged is called when the value that
 /// would be returned by the evaluator function could change.
-pub static MEDIA_FEATURES: [QueryFeatureDescription; 59] = [
+pub static MEDIA_FEATURES: [QueryFeatureDescription; 53] = [
     feature!(
         atom!("width"),
         AllowsRanges::Yes,
@@ -921,26 +904,12 @@ pub static MEDIA_FEATURES: [QueryFeatureDescription; 59] = [
         FeatureFlags::CHROME_AND_UA_ONLY,
     ),
     lnf_int_feature!(atom!("-moz-menubar-drag"), MenuBarDrag),
-    lnf_int_feature!(atom!("-moz-mac-big-sur-theme"), MacBigSurTheme),
-    lnf_int_feature!(atom!("-moz-mac-tahoe-theme"), MacTahoeTheme),
-    feature!(
-        atom!("-moz-mac-rtl"),
-        AllowsRanges::No,
-        Evaluator::BoolInteger(eval_moz_mac_rtl),
-        FeatureFlags::CHROME_AND_UA_ONLY,
-    ),
     feature!(
         atom!("-moz-native-theme"),
         AllowsRanges::No,
         Evaluator::BoolInteger(eval_moz_native_theme),
         FeatureFlags::CHROME_AND_UA_ONLY,
     ),
-    lnf_int_feature!(
-        atom!("-moz-windows-accent-color-in-titlebar"),
-        WindowsAccentColorInTitlebar
-    ),
-    lnf_int_feature!(atom!("-moz-windows-mica"), WindowsMica),
-    lnf_int_feature!(atom!("-moz-windows-mica-popups"), WindowsMicaPopups),
     lnf_int_feature!(atom!("-moz-swipe-animation-enabled"), SwipeAnimationEnabled),
     lnf_int_feature!(atom!("-moz-gtk-csd-available"), GTKCSDAvailable),
     lnf_int_feature!(

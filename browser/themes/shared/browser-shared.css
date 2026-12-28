@@ -161,12 +161,6 @@ body {
     color: var(--lwt-text-color);
   }
   --window-border-radius: env(-moz-gtk-csd-titlebar-radius);
-  @media (-moz-windows-mica) {
-    --window-border-radius: 8px;
-  }
-  @media (-moz-mac-tahoe-theme) {
-    --window-border-radius: 16px;
-  }
 }
 
 body {

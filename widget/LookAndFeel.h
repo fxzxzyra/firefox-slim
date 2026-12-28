@@ -96,33 +96,6 @@ class LookAndFeel {
     ChosenMenuItemsShouldBlink,
 
     /*
-     * A Boolean value to determine whether the Windows accent color
-     * should be applied to the title bar.
-     *
-     * The value of this metric is not used on other platforms. These platforms
-     * should return NS_ERROR_NOT_IMPLEMENTED when queried for this metric.
-     */
-    WindowsAccentColorInTitlebar,
-
-    /* Whether Windows mica effect is enabled and available */
-    WindowsMica,
-
-    /* Whether Windows mica effect is enabled and available on popups */
-    WindowsMicaPopups,
-
-    /*
-     * A Boolean value to determine whether the macOS Big Sur-specific
-     * theming should be used.
-     */
-    MacBigSurTheme,
-
-    /*
-     * A Boolean value to determine whether the macOS Tahoe-specific
-     * theming should be used.
-     */
-    MacTahoeTheme,
-
-    /*
      * AlertNotificationOrigin indicates from which corner of the
      * screen alerts slide in, and from which direction (horizontal/vertical).
      * 0, the default, represents bottom right, sliding vertically.

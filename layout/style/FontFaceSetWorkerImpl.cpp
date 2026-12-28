@@ -11,6 +11,7 @@
 #include "mozilla/dom/WorkerRunnable.h"
 #include "mozilla/dom/WorkerScope.h"
 #include "nsContentPolicyUtils.h"
+#include "nsContentUtils.h"
 #include "nsFontFaceLoader.h"
 #include "nsIWebNavigation.h"
 

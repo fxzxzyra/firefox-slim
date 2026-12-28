@@ -28,6 +28,7 @@
 #include "mozilla/dom/ReferrerInfo.h"
 #include "mozilla/dom/ShadowRoot.h"
 #include "mozilla/dom/ShadowRootBinding.h"
+#include "nsContentUtils.h"
 
 namespace mozilla {
 

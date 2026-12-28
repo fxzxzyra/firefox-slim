@@ -12,6 +12,7 @@
 #include "mozilla/dom/TimelineName.h"
 #include "mozilla/dom/ViewTimeline.h"
 #include "nsAnimationManager.h"
+#include "nsContentUtils.h"
 #include "nsPresContext.h"
 
 namespace mozilla {

@@ -1066,10 +1066,6 @@ class nsIWidget : public nsSupportsWeakReference {
   };
   virtual void SetInputRegion(const InputRegion&) {}
 
-  // Returns whether the macOS titlebar direction is RTL instead of LTR.
-  // TODO(emilio): Maybe generalize to other OSes?
-  virtual bool IsMacTitlebarDirectionRTL() { return false; }
-
   /**
    * Hide window chrome (borders, buttons) for this widget.
    */
