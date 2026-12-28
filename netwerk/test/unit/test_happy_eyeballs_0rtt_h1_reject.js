@@ -122,8 +122,7 @@ function fetchResult(url) {
 
 add_task(
   {
-    skip_if: () =>
-      AppConstants.MOZ_SYSTEM_NSS || !gServerStarted || mozinfo.os == "android",
+    skip_if: () => AppConstants.MOZ_SYSTEM_NSS || !gServerStarted,
   },
   async function test_he_h1_0rtt_early_data_rejected_reuses_connection() {
     const url = `https://${kHost}:${kPort}/`;

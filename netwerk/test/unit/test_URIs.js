@@ -1035,7 +1035,7 @@ add_task(async function test_bug1875119() {
 });
 
 add_task(async function test_bug1843717() {
-  // Make sure file path normalization on windows
+  // Make sure file path normalization
   // doesn't affect the hash of the URL.
   let base = Services.io.newURI("file:///abc\\def/");
   let uri = Services.io.newURI("foo\\bar#x\\y", null, base);

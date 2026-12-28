@@ -51,7 +51,6 @@ support-files = [
   "!/netwerk/test/unit/data/test_readline6.txt",
   "!/netwerk/test/unit/data/test_readline7.txt",
   "!/netwerk/test/unit/data/test_readline8.txt",
-  "!/netwerk/test/unit/data/signed_win.exe",
   "!/netwerk/test/unit/test_alt-data_simple.js",
   "!/netwerk/test/unit/test_alt-data_stream.js",
   "!/netwerk/test/unit/test_alt-data_closeWithStatus.js",
@@ -163,9 +162,6 @@ prefs = ["network.allow_raw_sockets_in_content_processes=true"]
 prefs = ["network.allow_raw_sockets_in_content_processes=true"]
 
 ["test_http3_prio_disabled_wrap.js"]
-skip-if = [
-  "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1982955
-]
 
 ["test_http3_prio_enabled_wrap.js"]
 run-sequentially = ["true"] # http3server

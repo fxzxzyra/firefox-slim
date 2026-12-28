@@ -45,14 +45,9 @@ async function create_masque_proxy_server() {
 async function http3_setup_tests(http3version, reload) {
   do_get_profile();
 
-  let h3Port;
-  let isAndroid = mozinfo.os == "android";
-  // On Android, we don't have a way to start the server on the host on demand.
-  if (reload && !isAndroid) {
-    h3Port = await create_h3_server();
-  } else {
-    h3Port = Services.env.get("MOZHTTP3_PORT");
-  }
+  const h3Port = reload
+    ? await create_h3_server()
+    : Services.env.get("MOZHTTP3_PORT");
 
   Assert.notEqual(h3Port, null);
   Assert.notEqual(h3Port, "");
@@ -60,16 +55,7 @@ async function http3_setup_tests(http3version, reload) {
   let h3Route = "foo.example.com:" + h3Port;
 
   Services.prefs.setBoolPref("network.http.http3.enable", true);
-  if (isAndroid) {
-    const overrideService = Cc[
-      "@mozilla.org/network/native-dns-override;1"
-    ].getService(Ci.nsINativeDNSResolverOverride);
-    // To connect to the http3Server running on the host, we need to set this
-    // special IP address.
-    overrideService.addIPOverride("foo.example.com", "10.0.2.2");
-  } else {
-    Services.prefs.setCharPref("network.dns.localDomains", "foo.example.com");
-  }
+  Services.prefs.setCharPref("network.dns.localDomains", "foo.example.com");
   Services.prefs.setBoolPref("network.dns.disableIPv6", true);
   Services.prefs.setCharPref(
     "network.http.http3.alt-svc-mapping-for-testing",

@@ -10,10 +10,6 @@ const certOverrideService = Cc[
   "@mozilla.org/security/certoverride;1"
 ].getService(Ci.nsICertOverrideService);
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 const { NodeHTTPServer, NodeHTTPSServer } = ChromeUtils.importESModule(
   "resource://testing-common/NodeServer.sys.mjs"
 );
@@ -197,9 +193,7 @@ add_task(async function test_lna_http() {
   await do_test("100.64.0.1", { PublicToPrivateHttp: 1 });
   await do_test("127.0.0.1", { PublicToLocalHttp: 1 });
   await do_test("127.0.0.1", { PrivateToLocalHttp: 1 });
-  if (AppConstants.platform != "android") {
-    await do_test("::1", { PrivateToLocalHttp: 1 });
-  }
+  await do_test("::1", { PrivateToLocalHttp: 1 });
 });
 
 add_task(async function test_lna_https() {
@@ -249,7 +243,5 @@ add_task(async function test_lna_https() {
     443,
     httpsServer.port()
   );
-  if (AppConstants.platform != "android") {
-    await do_test("::1", { PrivateToLocalHttps: 1 }, 443, httpsServer.port());
-  }
+  await do_test("::1", { PrivateToLocalHttps: 1 }, 443, httpsServer.port());
 });

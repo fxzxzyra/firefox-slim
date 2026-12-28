@@ -190,13 +190,6 @@ function makeHandler(headerIdx, bodyIdx) {
 
 var httpserv;
 function run_test() {
-  // disable on Windows for now, because it seems to leak sockets and die.
-  // Silly operating system!
-  // This is a really nasty way to detect Windows.  I wish we could do better.
-  if (mozinfo.os == "win") {
-    //failing eslint no-empty test
-  }
-
   httpserv = new HttpServer();
 
   for (i = 0; i < contentTypeHeaderList.length; ++i) {

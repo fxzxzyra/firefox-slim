@@ -34,20 +34,6 @@ add_setup(async function () {
   // following pref:
   prefs.setBoolPref("network.proxy.allow_hijacking_localhost", true);
 
-  if (mozinfo.os == "android") {
-    // Set necessary prefs to make Firefox connect to the http3Server on the
-    // host machine.
-    prefs.setCharPref("network.dns.localDomains", "");
-    const overrideService = Cc[
-      "@mozilla.org/network/native-dns-override;1"
-    ].getService(Ci.nsINativeDNSResolverOverride);
-    overrideService.addIPOverride(h3ServerDomain, "10.0.2.2");
-    prefs.setCharPref(
-      "network.http.http3.alt-svc-mapping-for-testing",
-      `${h3ServerDomain};h3=:${h3Port}`
-    );
-  }
-
   // The certificate for the http3server server is for foo.example.com and
   // is signed by http2-ca.pem so add that cert to the trust list as a
   // signing cert.

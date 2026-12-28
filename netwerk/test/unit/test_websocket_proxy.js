@@ -13,10 +13,6 @@ const {
   NodeHTTPSProxyServer,
 } = ChromeUtils.importESModule("resource://testing-common/NodeServer.sys.mjs");
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 add_setup(async function setup() {
   do_get_profile();
 });
@@ -104,17 +100,8 @@ add_task(async function test_http2_proxy() {
   await proxy.stop();
 });
 
-// Skipped on Android due to H3 proxy server not working - Bug 1982955
-add_task(
-  {
-    skip_if: () =>
-      AppConstants.platform == "android" ||
-      (AppConstants.platform === "win" &&
-        Services.sysinfo.getProperty("hasWinPackageId")),
-  },
-  async function test_masque_proxy() {
-    await setup_http3_proxy();
+add_task(async function test_masque_proxy() {
+  await setup_http3_proxy();
 
-    await do_ws_requests("masque");
-  }
-);
+  await do_ws_requests("masque");
+});

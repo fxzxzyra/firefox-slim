@@ -4,10 +4,6 @@
 
 "use strict";
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 var { setTimeout } = ChromeUtils.importESModule(
   "resource://gre/modules/Timer.sys.mjs"
 );
@@ -162,35 +158,6 @@ add_task(async function test_first_attempt_fails_with_speculative() {
   await do_test_first_attempt_fails("alt1.example.com");
 });
 
-async function do_test_first_attempt_slow(host) {
-  await resetConnections();
-
-  let server = new NodeHTTPSServer();
-  await server.start();
-  await server.registerPathHandler("/test", (_req, resp) => {
-    resp.writeHead(200, { "Content-Type": "text/plain" });
-    resp.end("ok");
-  });
-
-  let port = server.port();
-
-  // Set up DNS to return both IPv6 and IPv4.
-  override.addIPOverride(host, "::1");
-  override.addIPOverride(host, "127.0.0.1");
-
-  // Pause TCP connect on the IPv6 address so it hangs indefinitely.
-  let pausedAddr = mockController.createScriptableNetAddr("::1", port);
-  mockController.pauseTCPConnect(pausedAddr);
-
-  let { addr, status, buffer } = await openChan(`https://${host}:${port}/test`);
-
-  Assert.equal(status, 200, "Request should succeed");
-  Assert.equal(buffer, "ok", "Response body should match");
-  Assert.equal(addr, "127.0.0.1", "Should fall back to IPv4 after IPv6 hangs");
-
-  await server.stop();
-}
-
 async function do_test_all_attempts_fail(host) {
   await resetConnections();
 
@@ -299,22 +266,3 @@ add_task(async function test_cancel_during_connection_with_speculative() {
   Services.prefs.setIntPref("network.http.speculative-parallel-limit", 6);
   await do_test_cancel_during_connection("alt2.example.com");
 });
-
-// Test fallback when first attempt hangs, speculative disabled.
-// pauseTCPConnect does not work on Linux, so skip these tests there.
-add_task(
-  { skip_if: () => AppConstants.platform == "linux" },
-  async function test_first_attempt_slow_no_speculative() {
-    Services.prefs.setIntPref("network.http.speculative-parallel-limit", 0);
-    await do_test_first_attempt_slow("alt2.example.com");
-  }
-);
-
-// Test fallback when first attempt hangs, speculative enabled.
-add_task(
-  { skip_if: () => AppConstants.platform == "linux" },
-  async function test_first_attempt_slow_with_speculative() {
-    Services.prefs.setIntPref("network.http.speculative-parallel-limit", 6);
-    await do_test_first_attempt_slow("alt2.example.com");
-  }
-);

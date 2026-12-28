@@ -747,7 +747,6 @@ add_task(async function test_signature() {
 });
 
 add_task(async function test_signature_not_enabled() {
-  // Check that we get a signature if the saver is finished on Windows.
   let destFile = getTempFile(TEST_FILE_NAME_1);
 
   let saver = new BackgroundFileSaverOutputStream();

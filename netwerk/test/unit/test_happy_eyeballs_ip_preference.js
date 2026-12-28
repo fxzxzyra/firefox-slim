@@ -8,10 +8,6 @@ const { NodeHTTP2Server } = ChromeUtils.importESModule(
   "resource://testing-common/NodeServer.sys.mjs"
 );
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 const override = Cc["@mozilla.org/network/native-dns-override;1"].getService(
   Ci.nsINativeDNSResolverOverride
 );
@@ -63,64 +59,58 @@ async function openChan(uri) {
 }
 
 // Happy Eyeballs should prefer IPv6 over IPv4 when both are available.
-add_task(
-  { skip_if: () => AppConstants.platform == "android" },
-  async function test_ipv6_preferred() {
-    override.clearOverrides();
-    Services.dns.clearCache();
+add_task(async function test_ipv6_preferred() {
+  override.clearOverrides();
+  Services.dns.clearCache();
 
-    let server = await makeServer();
+  let server = await makeServer();
 
-    override.addIPOverride("foo.example.com", "::1");
-    override.addIPOverride("foo.example.com", "127.0.0.1");
+  override.addIPOverride("foo.example.com", "::1");
+  override.addIPOverride("foo.example.com", "127.0.0.1");
 
-    let { addr } = await openChan(`https://foo.example.com:${server.port()}/`);
-    Assert.equal(addr, "::1", "Should prefer IPv6 by default");
+  let { addr } = await openChan(`https://foo.example.com:${server.port()}/`);
+  Assert.equal(addr, "::1", "Should prefer IPv6 by default");
 
-    await server.stop();
-  }
-);
+  await server.stop();
+});
 
 // After a successful IPv4 connection, the IP family preference should be
 // recorded in the connection entry. A new connection to the same host should
 // prefer IPv4 even when IPv6 is also available.
-add_task(
-  { skip_if: () => AppConstants.platform == "android" },
-  async function test_ipv4_family_preference_learned() {
-    override.clearOverrides();
-    Services.dns.clearCache();
+add_task(async function test_ipv4_family_preference_learned() {
+  override.clearOverrides();
+  Services.dns.clearCache();
 
-    let server = await makeServer();
-    const port = server.port();
+  let server = await makeServer();
+  const port = server.port();
 
-    // First connection: only IPv4 available -> records IPv4 preference.
-    override.addIPOverride("foo.example.com", "127.0.0.1");
-    let { addr: addr1 } = await openChan(`https://foo.example.com:${port}/`);
-    Assert.equal(addr1, "127.0.0.1");
-    await server.stop();
+  // First connection: only IPv4 available -> records IPv4 preference.
+  override.addIPOverride("foo.example.com", "127.0.0.1");
+  let { addr: addr1 } = await openChan(`https://foo.example.com:${port}/`);
+  Assert.equal(addr1, "127.0.0.1");
+  await server.stop();
 
-    // Restart on the same port so the ConnectionEntry (keyed by host+port) is
-    // reused, carrying the learned IPv4 preference.
-    let server2 = new NodeHTTP2Server();
-    await server2.start(port);
-    await server2.registerPathHandler("/", (req, resp) => {
-      resp.writeHead(200, { "Content-Type": "text/plain" });
-      resp.end("ok");
-    });
+  // Restart on the same port so the ConnectionEntry (keyed by host+port) is
+  // reused, carrying the learned IPv4 preference.
+  let server2 = new NodeHTTP2Server();
+  await server2.start(port);
+  await server2.registerPathHandler("/", (req, resp) => {
+    resp.writeHead(200, { "Content-Type": "text/plain" });
+    resp.end("ok");
+  });
 
-    // Both addresses are now offered — IPv4 should still win.
-    override.clearOverrides();
-    Services.dns.clearCache();
-    override.addIPOverride("foo.example.com", "::1");
-    override.addIPOverride("foo.example.com", "127.0.0.1");
+  // Both addresses are now offered — IPv4 should still win.
+  override.clearOverrides();
+  Services.dns.clearCache();
+  override.addIPOverride("foo.example.com", "::1");
+  override.addIPOverride("foo.example.com", "127.0.0.1");
 
-    let { addr: addr2 } = await openChan(`https://foo.example.com:${port}/`);
-    Assert.equal(
-      addr2,
-      "127.0.0.1",
-      "Should prefer IPv4 due to learned preference"
-    );
+  let { addr: addr2 } = await openChan(`https://foo.example.com:${port}/`);
+  Assert.equal(
+    addr2,
+    "127.0.0.1",
+    "Should prefer IPv4 due to learned preference"
+  );
 
-    await server2.stop();
-  }
-);
+  await server2.stop();
+});

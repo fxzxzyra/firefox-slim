@@ -17,10 +17,6 @@ const { NodeHTTPSServer } = ChromeUtils.importESModule(
   "resource://testing-common/NodeServer.sys.mjs"
 );
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 ChromeUtils.defineLazyGetter(this, "URL", function () {
   return "http://localhost:" + httpServer.identity.primaryPort + "/content";
 });
@@ -91,7 +87,10 @@ add_task(async function check_zstd() {
   });
   server.start(-1);
   Services.prefs.setBoolPref("network.http.encoding.zstd", true);
-  Services.prefs.setBoolPref("network.http.encoding.trustworthy_is_https", true);
+  Services.prefs.setBoolPref(
+    "network.http.encoding.trustworthy_is_https",
+    true
+  );
   try {
     const channel = NetUtil.newChannel({
       uri: `http://localhost:${server.identity.primaryPort}/zstd`,
@@ -99,7 +98,11 @@ add_task(async function check_zstd() {
     });
     const decoded = await new Promise(resolve => {
       channel.asyncOpen(
-        new ChannelListener((request, data) => resolve(data), null, CL_IGNORE_CL)
+        new ChannelListener(
+          (request, data) => resolve(data),
+          null,
+          CL_IGNORE_CL
+        )
       );
     });
     equal(decoded, "expected output", "Zstd HTTP content is decompressed");
@@ -111,46 +114,42 @@ add_task(async function check_zstd() {
 });
 
 // Make sure we still decode brotli on HTTPS
-// Node server doesn't work on Android yet.
-add_task(
-  { skip_if: () => AppConstants.platform == "android" },
-  async function check_https() {
-    Services.prefs.setBoolPref(
-      "network.http.encoding.trustworthy_is_https",
-      true
-    );
+add_task(async function check_https() {
+  Services.prefs.setBoolPref(
+    "network.http.encoding.trustworthy_is_https",
+    true
+  );
 
-    let server = new NodeHTTPSServer();
-    await server.start();
-    registerCleanupFunction(async () => {
-      await server.stop();
+  let server = new NodeHTTPSServer();
+  await server.start();
+  registerCleanupFunction(async () => {
+    await server.stop();
+  });
+  await server.registerPathHandler("/brotli", (req, resp) => {
+    resp.setHeader("Content-Type", "text/plain");
+    resp.setHeader("Content-Encoding", "br");
+    let output = "\x0b\x02\x80hello\x03";
+    resp.writeHead(200);
+    resp.end(output, "binary");
+  });
+  equal(
+    Services.prefs.getCharPref("network.http.accept-encoding.secure"),
+    "gzip, deflate, br, zstd"
+  );
+  let { req, buff } = await new Promise(resolve => {
+    let chan = NetUtil.newChannel({
+      uri: `${server.origin()}/brotli`,
+      loadUsingSystemPrincipal: true,
     });
-    await server.registerPathHandler("/brotli", (req, resp) => {
-      resp.setHeader("Content-Type", "text/plain");
-      resp.setHeader("Content-Encoding", "br");
-      let output = "\x0b\x02\x80hello\x03";
-      resp.writeHead(200);
-      resp.end(output, "binary");
-    });
-    equal(
-      Services.prefs.getCharPref("network.http.accept-encoding.secure"),
-      "gzip, deflate, br, zstd"
+    chan.asyncOpen(
+      new ChannelListener(
+        (req1, buff1) => resolve({ req: req1, buff: buff1 }),
+        null,
+        CL_ALLOW_UNKNOWN_CL
+      )
     );
-    let { req, buff } = await new Promise(resolve => {
-      let chan = NetUtil.newChannel({
-        uri: `${server.origin()}/brotli`,
-        loadUsingSystemPrincipal: true,
-      });
-      chan.asyncOpen(
-        new ChannelListener(
-          (req1, buff1) => resolve({ req: req1, buff: buff1 }),
-          null,
-          CL_ALLOW_UNKNOWN_CL
-        )
-      );
-    });
-    equal(req.status, Cr.NS_OK);
-    equal(req.QueryInterface(Ci.nsIHttpChannel).responseStatus, 200);
-    equal(buff, "hello");
-  }
-);
+  });
+  equal(req.status, Cr.NS_OK);
+  equal(req.QueryInterface(Ci.nsIHttpChannel).responseStatus, 200);
+  equal(buff, "hello");
+});

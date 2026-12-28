@@ -334,7 +334,6 @@ async function setupHttp3Server() {
 add_task(
   {
     skip_if: () =>
-      mozinfo.os == "android" ||
       !Services.env.get("MOZ_HTTP3_SERVER_PATH") ||
       !Services.env.get("MOZ_HTTP3_CERT_DB_PATH"),
   },

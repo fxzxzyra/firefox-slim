@@ -96,8 +96,6 @@ add_task(async () => {
   Services.cookies.setCookieStringFromHttp(uri2, "oh=hai; max-age=1000", chan2);
   Assert.equal(await getCookieStringFromPrivateDocument(uri2.spec), "oh=hai");
 
-  // on android fission the privateBrowsingHolder prevents
-  // the cookies on the content process from being updated
   // Let's release the last PB window.
   await privateBrowsingHolder.close();
 

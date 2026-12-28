@@ -8,10 +8,6 @@ const { NodeHTTP2Server } = ChromeUtils.importESModule(
   "resource://testing-common/NodeServer.sys.mjs"
 );
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 const override = Cc["@mozilla.org/network/native-dns-override;1"].getService(
   Ci.nsINativeDNSResolverOverride
 );
@@ -42,7 +38,7 @@ async function createServer() {
 }
 
 let IP1 = "127.0.0.1";
-let IP2 = AppConstants.platform == "android" ? "10.0.2.2" : "::1";
+const IP2 = "::1";
 
 async function openChan(uri) {
   let chan = NetUtil.newChannel({
@@ -149,10 +145,6 @@ add_task(
   }
 );
 
-// On android because of the way networking is set up the
-// localAddress is always ::ffff:127.0.0.1 so it can't be
-// used to make a decision.
-//
 // Like test_doCoalesceAggresive, this case relies on legacy multi-address
 // coalescing keys (a connection registered under an IP it didn't connect to),
 // so that alt1 aggressively coalesces onto foo's connection on a different IP
@@ -163,7 +155,6 @@ add_task(
 add_task(
   {
     skip_if: () =>
-      AppConstants.platform == "android" ||
       Services.prefs.getBoolPref("network.http.happy_eyeballs_enabled", false),
   },
   async function test_doCoalesceAggresive421() {

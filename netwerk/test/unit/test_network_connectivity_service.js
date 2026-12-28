@@ -57,10 +57,7 @@ function contentHandler(metadata, response) {
   response.bodyOutputStream.write(responseBody, responseBody.length);
 }
 
-const kDNSv6Domain =
-  mozinfo.os == "linux" || mozinfo.os == "android"
-    ? "ip6-localhost"
-    : "localhost";
+const kDNSv6Domain = "ip6-localhost";
 
 add_task(async function testDNS() {
   let ncs = Cc[

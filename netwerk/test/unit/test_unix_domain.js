@@ -45,49 +45,18 @@ function socketDir() {
 }
 
 function run_test() {
-  // If we're on Windows, simply check for graceful failure.
-  if (mozinfo.os == "win") {
-    test_not_supported();
-    return;
-  }
-
-  // The xpcshell temp directory on Android doesn't seem to let us create
-  // Unix domain sockets. (Perhaps it's a FAT filesystem?)
-  if (mozinfo.os != "android") {
-    add_test(test_echo);
-    add_test(test_name_too_long);
-    add_test(test_no_directory);
-    add_test(test_no_such_socket);
-    add_test(test_address_in_use);
-    add_test(test_file_in_way);
-    add_test(test_create_permission);
-    add_test(test_connect_permission);
-    add_test(test_long_socket_name);
-    add_test(test_keep_when_offline);
-  }
-
-  if (mozinfo.os == "android" || mozinfo.os == "linux") {
-    add_test(test_abstract_address_socket);
-  }
-
+  add_test(test_echo);
+  add_test(test_name_too_long);
+  add_test(test_no_directory);
+  add_test(test_no_such_socket);
+  add_test(test_address_in_use);
+  add_test(test_file_in_way);
+  add_test(test_create_permission);
+  add_test(test_connect_permission);
+  add_test(test_long_socket_name);
+  add_test(test_keep_when_offline);
+  add_test(test_abstract_address_socket);
   run_next_test();
-}
-
-// Check that creating a Unix domain socket fails gracefully on Windows.
-function test_not_supported() {
-  let socketName = do_get_tempdir();
-  socketName.append("socket");
-  info("creating socket: " + socketName.path);
-
-  do_check_throws_nsIException(
-    () => new UnixServerSocket(socketName, allPermissions, -1),
-    "NS_ERROR_SOCKET_ADDRESS_NOT_SUPPORTED"
-  );
-
-  do_check_throws_nsIException(
-    () => socketTransportService.createUnixDomainTransport(socketName),
-    "NS_ERROR_SOCKET_ADDRESS_NOT_SUPPORTED"
-  );
 }
 
 // Actually exchange data with Unix domain sockets.

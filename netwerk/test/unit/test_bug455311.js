@@ -1,16 +1,5 @@
 "use strict";
 
-function getUrlLinkFile() {
-  if (mozinfo.os == "win") {
-    return do_get_file("test_link.url");
-  }
-  if (mozinfo.os == "linux") {
-    return do_get_file("test_link.desktop");
-  }
-  do_throw("Unexpected platform");
-  return null;
-}
-
 const ios = Services.io;
 
 function NotificationCallbacks(origURI, newURI) {
@@ -99,11 +88,7 @@ function test_channel(linkURI, newURI) {
 }
 
 function run_test() {
-  if (mozinfo.os != "win" && mozinfo.os != "linux") {
-    return;
-  }
-
-  let link = getUrlLinkFile();
+  const link = do_get_file("test_link.desktop");
   let linkURI;
   if (link.isSymlink()) {
     let file = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
@@ -115,14 +100,4 @@ function run_test() {
 
   do_test_pending();
   test_channel(linkURI, ios.newURI("http://www.mozilla.org/"));
-
-  if (mozinfo.os != "win") {
-    return;
-  }
-
-  link = do_get_file("test_link.lnk");
-  test_channel(
-    ios.newFileURI(link),
-    ios.newURI("file:///Z:/moz-nonexistent/index.html")
-  );
 }

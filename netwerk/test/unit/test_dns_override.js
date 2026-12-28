@@ -184,14 +184,6 @@ add_task(async function test_clearHostOverride() {
   );
   Assert.equal(await listener.firstAddress(), "2.2.2.2");
 
-  // Note: this test will use the actual system resolver. On windows we do a
-  // second async call to the system libraries to get the TTL values, which
-  // keeps the record alive after the onLookupComplete()
-  // We need to wait for a bit, until the second call is finished before we
-  // can clear the cache to make sure we evict everything.
-  // If the next task ever starts failing, with an IP that is not in this
-  // file, then likely the timeout is too small.
-  await new Promise(resolve => do_timeout(1000, resolve));
   Services.dns.clearCache();
   override.clearOverrides();
 });
@@ -335,367 +327,347 @@ add_task(async function test_nxdomain() {
   equal(inStatus, Cr.NS_ERROR_UNKNOWN_HOST);
 });
 
-add_task(
-  {
-    skip_if: () => mozinfo.os == "win" || mozinfo.os == "android",
-  },
-  async function test_https_record_override() {
-    await nativeDNS.addHTTPSRecords("service.com", [
-      {
-        name: "service.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 1,
-          name: ".",
-          values: [
-            { key: "alpn", value: ["h2", "h3"] },
-            { key: "no-default-alpn" },
-            { key: "port", value: 8888 },
-            { key: "ipv4hint", value: "1.2.3.4" },
-            { key: "echconfig", value: "123..." },
-            { key: "ipv6hint", value: "::1" },
-          ],
-        },
+add_task(async function test_https_record_override() {
+  await nativeDNS.addHTTPSRecords("service.com", [
+    {
+      name: "service.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
+        name: ".",
+        values: [
+          { key: "alpn", value: ["h2", "h3"] },
+          { key: "no-default-alpn" },
+          { key: "port", value: 8888 },
+          { key: "ipv4hint", value: "1.2.3.4" },
+          { key: "echconfig", value: "123..." },
+          { key: "ipv6hint", value: "::1" },
+        ],
       },
-      {
-        name: "service.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 2,
-          name: "test.com",
-          values: [
-            { key: "alpn", value: "h2" },
-            { key: "ipv4hint", value: ["1.2.3.4", "5.6.7.8"] },
-            { key: "echconfig", value: "abc..." },
-            { key: "ipv6hint", value: ["::1", "2001:db8::1"] },
-          ],
-        },
+    },
+    {
+      name: "service.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 2,
+        name: "test.com",
+        values: [
+          { key: "alpn", value: "h2" },
+          { key: "ipv4hint", value: ["1.2.3.4", "5.6.7.8"] },
+          { key: "echconfig", value: "abc..." },
+          { key: "ipv6hint", value: ["::1", "2001:db8::1"] },
+        ],
       },
-    ]);
+    },
+  ]);
 
-    let listener = new Listener();
-    Services.dns.asyncResolve(
-      "service.com",
-      Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
-      0,
-      -1,
-      listener,
-      mainThread,
-      defaultOriginAttributes
-    );
+  let listener = new Listener();
+  Services.dns.asyncResolve(
+    "service.com",
+    Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
+    0,
+    -1,
+    listener,
+    mainThread,
+    defaultOriginAttributes
+  );
 
-    let [, inRecord, inStatus] = await listener;
-    equal(inStatus, Cr.NS_OK);
-    let answer = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
-    equal(answer[0].priority, 1);
-    equal(answer[0].name, "service.com");
-    Assert.deepEqual(
-      answer[0].values[0].QueryInterface(Ci.nsISVCParamAlpn).alpn,
-      ["h2", "h3"],
-      "got correct answer"
-    );
-    Assert.ok(
-      answer[0].values[1].QueryInterface(Ci.nsISVCParamNoDefaultAlpn),
-      "got correct answer"
-    );
-    Assert.equal(
-      answer[0].values[2].QueryInterface(Ci.nsISVCParamPort).port,
-      8888,
-      "got correct answer"
-    );
-    Assert.equal(
-      answer[0].values[3].QueryInterface(Ci.nsISVCParamIPv4Hint).ipv4Hint[0]
-        .address,
-      "1.2.3.4",
-      "got correct answer"
-    );
-    Assert.equal(
-      answer[0].values[4].QueryInterface(Ci.nsISVCParamEchConfig).echconfig,
-      "123...",
-      "got correct answer"
-    );
-    Assert.equal(
-      answer[0].values[5].QueryInterface(Ci.nsISVCParamIPv6Hint).ipv6Hint[0]
-        .address,
-      "::1",
-      "got correct answer"
-    );
+  let [, inRecord, inStatus] = await listener;
+  equal(inStatus, Cr.NS_OK);
+  let answer = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
+  equal(answer[0].priority, 1);
+  equal(answer[0].name, "service.com");
+  Assert.deepEqual(
+    answer[0].values[0].QueryInterface(Ci.nsISVCParamAlpn).alpn,
+    ["h2", "h3"],
+    "got correct answer"
+  );
+  Assert.ok(
+    answer[0].values[1].QueryInterface(Ci.nsISVCParamNoDefaultAlpn),
+    "got correct answer"
+  );
+  Assert.equal(
+    answer[0].values[2].QueryInterface(Ci.nsISVCParamPort).port,
+    8888,
+    "got correct answer"
+  );
+  Assert.equal(
+    answer[0].values[3].QueryInterface(Ci.nsISVCParamIPv4Hint).ipv4Hint[0]
+      .address,
+    "1.2.3.4",
+    "got correct answer"
+  );
+  Assert.equal(
+    answer[0].values[4].QueryInterface(Ci.nsISVCParamEchConfig).echconfig,
+    "123...",
+    "got correct answer"
+  );
+  Assert.equal(
+    answer[0].values[5].QueryInterface(Ci.nsISVCParamIPv6Hint).ipv6Hint[0]
+      .address,
+    "::1",
+    "got correct answer"
+  );
 
-    Assert.equal(answer[1].priority, 2);
-    Assert.equal(answer[1].name, "test.com");
-    Assert.equal(answer[1].values.length, 4);
-    Assert.deepEqual(
-      answer[1].values[0].QueryInterface(Ci.nsISVCParamAlpn).alpn,
-      ["h2"],
-      "got correct answer"
-    );
-    Assert.equal(
-      answer[1].values[1].QueryInterface(Ci.nsISVCParamIPv4Hint).ipv4Hint[0]
-        .address,
-      "1.2.3.4",
-      "got correct answer"
-    );
-    Assert.equal(
-      answer[1].values[1].QueryInterface(Ci.nsISVCParamIPv4Hint).ipv4Hint[1]
-        .address,
-      "5.6.7.8",
-      "got correct answer"
-    );
-    Assert.equal(
-      answer[1].values[2].QueryInterface(Ci.nsISVCParamEchConfig).echconfig,
-      "abc...",
-      "got correct answer"
-    );
-    Assert.equal(
-      answer[1].values[3].QueryInterface(Ci.nsISVCParamIPv6Hint).ipv6Hint[0]
-        .address,
-      "::1",
-      "got correct answer"
-    );
-    Assert.equal(
-      answer[1].values[3].QueryInterface(Ci.nsISVCParamIPv6Hint).ipv6Hint[1]
-        .address,
-      "2001:db8::1",
-      "got correct answer"
-    );
+  Assert.equal(answer[1].priority, 2);
+  Assert.equal(answer[1].name, "test.com");
+  Assert.equal(answer[1].values.length, 4);
+  Assert.deepEqual(
+    answer[1].values[0].QueryInterface(Ci.nsISVCParamAlpn).alpn,
+    ["h2"],
+    "got correct answer"
+  );
+  Assert.equal(
+    answer[1].values[1].QueryInterface(Ci.nsISVCParamIPv4Hint).ipv4Hint[0]
+      .address,
+    "1.2.3.4",
+    "got correct answer"
+  );
+  Assert.equal(
+    answer[1].values[1].QueryInterface(Ci.nsISVCParamIPv4Hint).ipv4Hint[1]
+      .address,
+    "5.6.7.8",
+    "got correct answer"
+  );
+  Assert.equal(
+    answer[1].values[2].QueryInterface(Ci.nsISVCParamEchConfig).echconfig,
+    "abc...",
+    "got correct answer"
+  );
+  Assert.equal(
+    answer[1].values[3].QueryInterface(Ci.nsISVCParamIPv6Hint).ipv6Hint[0]
+      .address,
+    "::1",
+    "got correct answer"
+  );
+  Assert.equal(
+    answer[1].values[3].QueryInterface(Ci.nsISVCParamIPv6Hint).ipv6Hint[1]
+      .address,
+    "2001:db8::1",
+    "got correct answer"
+  );
 
-    await nativeDNS.addHTTPSRecords("service.com", [
-      {
-        name: "service.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 1,
-          name: ".",
-          values: [{ key: "port", value: 9999 }],
-        },
+  await nativeDNS.addHTTPSRecords("service.com", [
+    {
+      name: "service.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
+        name: ".",
+        values: [{ key: "port", value: 9999 }],
       },
-    ]);
+    },
+  ]);
 
-    Services.obs.notifyObservers(null, "network:link-status-changed", "changed");
+  Services.obs.notifyObservers(null, "network:link-status-changed", "changed");
 
-    listener = new Listener();
-    Services.dns.asyncResolve(
-      "service.com",
-      Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
-      0,
-      -1,
-      listener,
-      mainThread,
-      defaultOriginAttributes
-    );
-    [, inRecord, inStatus] = await listener;
-    Assert.equal(inStatus, Cr.NS_OK);
-    answer = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
-    Assert.equal(
-      answer[0].values[0].QueryInterface(Ci.nsISVCParamPort).port,
-      9999,
-      "Network changes must refresh cached native HTTPS records"
-    );
+  listener = new Listener();
+  Services.dns.asyncResolve(
+    "service.com",
+    Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
+    0,
+    -1,
+    listener,
+    mainThread,
+    defaultOriginAttributes
+  );
+  [, inRecord, inStatus] = await listener;
+  Assert.equal(inStatus, Cr.NS_OK);
+  answer = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
+  Assert.equal(
+    answer[0].values[0].QueryInterface(Ci.nsISVCParamPort).port,
+    9999,
+    "Network changes must refresh cached native HTTPS records"
+  );
 
-    const { MockRegistrar } = ChromeUtils.importESModule(
-      "resource://testing-common/MockRegistrar.sys.mjs"
-    );
-    const cid = MockRegistrar.register(
-      "@mozilla.org/network/network-link-service;1",
-      {
-        QueryInterface: ChromeUtils.generateQI(["nsINetworkLinkService"]),
-        dnsSuffixList: ["service.com"],
-      }
-    );
-    try {
-      Services.obs.notifyObservers(null, "network:dns-suffix-list-updated");
-      Assert.throws(
-        () =>
-          Services.dns.asyncResolve(
-            "service.com",
-            Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
-            0,
-            -1,
-            new Listener(),
-            mainThread,
-            defaultOriginAttributes
-          ),
-        /NS_ERROR_UNKNOWN_HOST/,
-        "A local DNS suffix must not reuse the cached HTTPS record"
-      );
-    } finally {
-      MockRegistrar.unregister(cid);
-      Services.obs.notifyObservers(null, "network:dns-suffix-list-updated");
+  const { MockRegistrar } = ChromeUtils.importESModule(
+    "resource://testing-common/MockRegistrar.sys.mjs"
+  );
+  const cid = MockRegistrar.register(
+    "@mozilla.org/network/network-link-service;1",
+    {
+      QueryInterface: ChromeUtils.generateQI(["nsINetworkLinkService"]),
+      dnsSuffixList: ["service.com"],
     }
+  );
+  try {
+    Services.obs.notifyObservers(null, "network:dns-suffix-list-updated");
+    Assert.throws(
+      () =>
+        Services.dns.asyncResolve(
+          "service.com",
+          Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
+          0,
+          -1,
+          new Listener(),
+          mainThread,
+          defaultOriginAttributes
+        ),
+      /NS_ERROR_UNKNOWN_HOST/,
+      "A local DNS suffix must not reuse the cached HTTPS record"
+    );
+  } finally {
+    MockRegistrar.unregister(cid);
+    Services.obs.notifyObservers(null, "network:dns-suffix-list-updated");
   }
-);
+});
 
 // Native resolution must follow an HTTPS AliasMode (priority 0) record to the
 // TargetName, which is resolved as a separate lookup. Regression test for
 // bug 1869075.
-add_task(
-  {
-    skip_if: () => mozinfo.os == "win" || mozinfo.os == "android",
-  },
-  async function test_https_record_alias_follow() {
-    // The origin is an HTTPS AliasMode record pointing at a target.
-    await nativeDNS.addHTTPSRecords("alias-native.com", [
-      {
-        name: "alias-native.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: { priority: 0, name: "target-native.com", values: [] },
+add_task(async function test_https_record_alias_follow() {
+  // The origin is an HTTPS AliasMode record pointing at a target.
+  await nativeDNS.addHTTPSRecords("alias-native.com", [
+    {
+      name: "alias-native.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: { priority: 0, name: "target-native.com", values: [] },
+    },
+  ]);
+  // The target exposes a ServiceMode record.
+  await nativeDNS.addHTTPSRecords("target-native.com", [
+    {
+      name: "target-native.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
+        name: "h3pool",
+        values: [{ key: "alpn", value: ["h2", "h3"] }],
       },
-    ]);
-    // The target exposes a ServiceMode record.
-    await nativeDNS.addHTTPSRecords("target-native.com", [
-      {
-        name: "target-native.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 1,
-          name: "h3pool",
-          values: [{ key: "alpn", value: ["h2", "h3"] }],
-        },
-      },
-    ]);
+    },
+  ]);
 
-    let listener = new Listener();
-    Services.dns.asyncResolve(
-      "alias-native.com",
-      Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
-      0,
-      -1,
-      listener,
-      mainThread,
-      defaultOriginAttributes
-    );
+  let listener = new Listener();
+  Services.dns.asyncResolve(
+    "alias-native.com",
+    Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
+    0,
+    -1,
+    listener,
+    mainThread,
+    defaultOriginAttributes
+  );
 
-    let [, inRecord, inStatus] = await listener;
-    equal(inStatus, Cr.NS_OK, "native lookup should follow the HTTPS alias");
-    let answer = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
-    equal(answer[0].priority, 1);
-    equal(answer[0].name, "h3pool");
-  }
-);
+  let [, inRecord, inStatus] = await listener;
+  equal(inStatus, Cr.NS_OK, "native lookup should follow the HTTPS alias");
+  let answer = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
+  equal(answer[0].priority, 1);
+  equal(answer[0].name, "h3pool");
+});
 
 // An HTTPS AliasMode chain that never resolves to a ServiceMode record must
 // terminate once the alias-following limit is reached, rather than looping
 // forever. Regression test for bug 1869075.
-add_task(
-  {
-    skip_if: () => mozinfo.os == "win" || mozinfo.os == "android",
-  },
-  async function test_https_record_alias_chain_limit() {
-    // Two AliasMode records pointing at each other, so following never reaches
-    // a ServiceMode record.
-    await nativeDNS.addHTTPSRecords("cycle-a.com", [
-      {
-        name: "cycle-a.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: { priority: 0, name: "cycle-b.com", values: [] },
-      },
-    ]);
-    await nativeDNS.addHTTPSRecords("cycle-b.com", [
-      {
-        name: "cycle-b.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: { priority: 0, name: "cycle-a.com", values: [] },
-      },
-    ]);
+add_task(async function test_https_record_alias_chain_limit() {
+  // Two AliasMode records pointing at each other, so following never reaches
+  // a ServiceMode record.
+  await nativeDNS.addHTTPSRecords("cycle-a.com", [
+    {
+      name: "cycle-a.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: { priority: 0, name: "cycle-b.com", values: [] },
+    },
+  ]);
+  await nativeDNS.addHTTPSRecords("cycle-b.com", [
+    {
+      name: "cycle-b.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: { priority: 0, name: "cycle-a.com", values: [] },
+    },
+  ]);
 
-    let listener = new Listener();
-    Services.dns.asyncResolve(
-      "cycle-a.com",
-      Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
-      0,
-      -1,
-      listener,
-      mainThread,
-      defaultOriginAttributes
-    );
+  let listener = new Listener();
+  Services.dns.asyncResolve(
+    "cycle-a.com",
+    Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
+    0,
+    -1,
+    listener,
+    mainThread,
+    defaultOriginAttributes
+  );
 
-    let [, , inStatus] = await listener;
-    equal(
-      inStatus,
-      Cr.NS_ERROR_UNKNOWN_HOST,
-      "alias chain that never resolves should fail at the follow limit"
-    );
-  }
-);
+  let [, , inStatus] = await listener;
+  equal(
+    inStatus,
+    Cr.NS_ERROR_UNKNOWN_HOST,
+    "alias chain that never resolves should fail at the follow limit"
+  );
+});
 
 // Native resolution must follow a chain that mixes HTTPS AliasMode records and
 // CNAMEs to the final TargetName. Regression test for bug 1869075.
-add_task(
-  {
-    skip_if: () => mozinfo.os == "win" || mozinfo.os == "android",
-  },
-  async function test_https_record_alias_cname_chain() {
-    // chain-origin.com (AliasMode) -> chain-mid.com (CNAME) -> chain-end.com
-    // (ServiceMode).
-    await nativeDNS.addHTTPSRecords("chain-origin.com", [
-      {
-        name: "chain-origin.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: { priority: 0, name: "chain-mid.com", values: [] },
+add_task(async function test_https_record_alias_cname_chain() {
+  // chain-origin.com (AliasMode) -> chain-mid.com (CNAME) -> chain-end.com
+  // (ServiceMode).
+  await nativeDNS.addHTTPSRecords("chain-origin.com", [
+    {
+      name: "chain-origin.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: { priority: 0, name: "chain-mid.com", values: [] },
+    },
+  ]);
+  await nativeDNS.addHTTPSRecords("chain-mid.com", [
+    {
+      name: "chain-mid.com",
+      type: "CNAME",
+      ttl: 55,
+      class: "IN",
+      flush: false,
+      data: "chain-end.com",
+    },
+  ]);
+  await nativeDNS.addHTTPSRecords("chain-end.com", [
+    {
+      name: "chain-end.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
+        name: "h3pool",
+        values: [{ key: "alpn", value: ["h2", "h3"] }],
       },
-    ]);
-    await nativeDNS.addHTTPSRecords("chain-mid.com", [
-      {
-        name: "chain-mid.com",
-        type: "CNAME",
-        ttl: 55,
-        class: "IN",
-        flush: false,
-        data: "chain-end.com",
-      },
-    ]);
-    await nativeDNS.addHTTPSRecords("chain-end.com", [
-      {
-        name: "chain-end.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 1,
-          name: "h3pool",
-          values: [{ key: "alpn", value: ["h2", "h3"] }],
-        },
-      },
-    ]);
+    },
+  ]);
 
-    let listener = new Listener();
-    Services.dns.asyncResolve(
-      "chain-origin.com",
-      Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
-      0,
-      -1,
-      listener,
-      mainThread,
-      defaultOriginAttributes
-    );
+  let listener = new Listener();
+  Services.dns.asyncResolve(
+    "chain-origin.com",
+    Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
+    0,
+    -1,
+    listener,
+    mainThread,
+    defaultOriginAttributes
+  );
 
-    let [, inRecord, inStatus] = await listener;
-    equal(
-      inStatus,
-      Cr.NS_OK,
-      "native lookup should follow the alias/CNAME chain"
-    );
-    let answer = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
-    equal(answer[0].priority, 1);
-    equal(answer[0].name, "h3pool");
-  }
-);
+  let [, inRecord, inStatus] = await listener;
+  equal(
+    inStatus,
+    Cr.NS_OK,
+    "native lookup should follow the alias/CNAME chain"
+  );
+  let answer = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
+  equal(answer[0].priority, 1);
+  equal(answer[0].name, "h3pool");
+});
 
 function encodeDnsName(name) {
   let bytes = [];
@@ -764,59 +736,54 @@ function buildAliasThenMalformedTargetPacket(origin, target) {
 // When following an HTTPS AliasMode target, a hard decode error on the target
 // record must be surfaced, not masked by re-querying a separately-cached copy
 // of the target. Regression test for bug 1869075.
-add_task(
-  {
-    skip_if: () => mozinfo.os == "win" || mozinfo.os == "android",
-  },
-  async function test_https_record_alias_decode_error_not_masked() {
-    // A valid ServiceMode record cached under the alias target. If the decode
-    // error in the origin response were ignored, following the alias would pick
-    // this record up and hide the failure.
-    await nativeDNS.addHTTPSRecords("mask-target.com", [
-      {
-        name: "mask-target.com",
-        ttl: 55,
-        type: "HTTPS",
-        flush: false,
-        data: {
-          priority: 1,
-          name: "h3pool",
-          values: [{ key: "alpn", value: ["h2", "h3"] }],
-        },
+add_task(async function test_https_record_alias_decode_error_not_masked() {
+  // A valid ServiceMode record cached under the alias target. If the decode
+  // error in the origin response were ignored, following the alias would pick
+  // this record up and hide the failure.
+  await nativeDNS.addHTTPSRecords("mask-target.com", [
+    {
+      name: "mask-target.com",
+      ttl: 55,
+      type: "HTTPS",
+      flush: false,
+      data: {
+        priority: 1,
+        name: "h3pool",
+        values: [{ key: "alpn", value: ["h2", "h3"] }],
       },
-    ]);
+    },
+  ]);
 
-    // The origin response aliases to mask-target.com but includes a malformed
-    // record for it in the same response, so decoding the target fails.
-    let originRaw = buildAliasThenMalformedTargetPacket(
-      "mask-origin.com",
-      "mask-target.com"
-    );
-    override.addHTTPSRecordOverride(
-      "mask-origin.com",
-      originRaw,
-      originRaw.length
-    );
+  // The origin response aliases to mask-target.com but includes a malformed
+  // record for it in the same response, so decoding the target fails.
+  let originRaw = buildAliasThenMalformedTargetPacket(
+    "mask-origin.com",
+    "mask-target.com"
+  );
+  override.addHTTPSRecordOverride(
+    "mask-origin.com",
+    originRaw,
+    originRaw.length
+  );
 
-    let listener = new Listener();
-    Services.dns.asyncResolve(
-      "mask-origin.com",
-      Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
-      0,
-      -1,
-      listener,
-      mainThread,
-      defaultOriginAttributes
-    );
+  let listener = new Listener();
+  Services.dns.asyncResolve(
+    "mask-origin.com",
+    Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
+    0,
+    -1,
+    listener,
+    mainThread,
+    defaultOriginAttributes
+  );
 
-    let [, , inStatus] = await listener;
-    equal(
-      inStatus,
-      Cr.NS_ERROR_UNKNOWN_HOST,
-      "a malformed alias-target record must fail rather than be masked by the cached target"
-    );
-  }
-);
+  let [, , inStatus] = await listener;
+  equal(
+    inStatus,
+    Cr.NS_ERROR_UNKNOWN_HOST,
+    "a malformed alias-target record must fail rather than be masked by the cached target"
+  );
+});
 
 // Build a single HTTPS response for |host| that contains a valid ServiceMode
 // record followed by a malformed one (SvcParamKeys out of order). Decoding
@@ -865,37 +832,32 @@ function buildValidThenMalformedPacket(host) {
 // A response that parses one valid record before hitting a hard decode error
 // must not be reported as a successful resolution with the partial data.
 // Regression test for bug 1869075.
-add_task(
-  {
-    skip_if: () => mozinfo.os == "win" || mozinfo.os == "android",
-  },
-  async function test_https_record_partial_result_not_returned() {
-    let partialRaw = buildValidThenMalformedPacket("partial-native.com");
-    override.addHTTPSRecordOverride(
-      "partial-native.com",
-      partialRaw,
-      partialRaw.length
-    );
+add_task(async function test_https_record_partial_result_not_returned() {
+  let partialRaw = buildValidThenMalformedPacket("partial-native.com");
+  override.addHTTPSRecordOverride(
+    "partial-native.com",
+    partialRaw,
+    partialRaw.length
+  );
 
-    let listener = new Listener();
-    Services.dns.asyncResolve(
-      "partial-native.com",
-      Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
-      0,
-      -1,
-      listener,
-      mainThread,
-      defaultOriginAttributes
-    );
+  let listener = new Listener();
+  Services.dns.asyncResolve(
+    "partial-native.com",
+    Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
+    0,
+    -1,
+    listener,
+    mainThread,
+    defaultOriginAttributes
+  );
 
-    let [, , inStatus] = await listener;
-    equal(
-      inStatus,
-      Cr.NS_ERROR_UNKNOWN_HOST,
-      "a decode error must not surface partially-parsed records as success"
-    );
-  }
-);
+  let [, , inStatus] = await listener;
+  equal(
+    inStatus,
+    Cr.NS_ERROR_UNKNOWN_HOST,
+    "a decode error must not surface partially-parsed records as success"
+  );
+});
 
 // A single HTTPS AliasMode answer for |origin| pointing at |target|, with no
 // record for |target| in the same response.
@@ -946,60 +908,51 @@ function buildNoAnswerPacket(host) {
 // When an HTTPS AliasMode target has no HTTPS record of its own, resolution
 // must still succeed and return the AliasMode record carrying the target name,
 // so the connection is routed to the target (bug 2056195).
-add_task(
-  {
-    skip_if: () => mozinfo.os == "win" || mozinfo.os == "android",
-  },
-  async function test_https_record_alias_target_without_record() {
-    let originRaw = buildAliasOnlyPacket("alias-noh.com", "target-noh.com");
-    override.addHTTPSRecordOverride(
-      "alias-noh.com",
-      originRaw,
-      originRaw.length
-    );
-    let targetRaw = buildNoAnswerPacket("target-noh.com");
-    override.addHTTPSRecordOverride(
-      "target-noh.com",
-      targetRaw,
-      targetRaw.length
-    );
+add_task(async function test_https_record_alias_target_without_record() {
+  let originRaw = buildAliasOnlyPacket("alias-noh.com", "target-noh.com");
+  override.addHTTPSRecordOverride("alias-noh.com", originRaw, originRaw.length);
+  let targetRaw = buildNoAnswerPacket("target-noh.com");
+  override.addHTTPSRecordOverride(
+    "target-noh.com",
+    targetRaw,
+    targetRaw.length
+  );
 
-    let listener = new Listener();
-    Services.dns.asyncResolve(
-      "alias-noh.com",
-      Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
-      0,
-      -1,
-      listener,
-      mainThread,
-      defaultOriginAttributes
-    );
+  let listener = new Listener();
+  Services.dns.asyncResolve(
+    "alias-noh.com",
+    Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
+    0,
+    -1,
+    listener,
+    mainThread,
+    defaultOriginAttributes
+  );
 
-    let [, inRecord, inStatus] = await listener;
-    equal(
-      inStatus,
-      Cr.NS_OK,
-      "resolving an alias whose target lacks an HTTPS record should succeed"
-    );
-    let httpsRecord = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord);
-    let answer = httpsRecord.records;
-    equal(answer.length, 1, "should return a single AliasMode record");
-    equal(answer[0].priority, 0, "record should be AliasMode (priority 0)");
-    equal(
-      answer[0].name,
-      "target-noh.com",
-      "AliasMode record should carry the target name"
-    );
+  let [, inRecord, inStatus] = await listener;
+  equal(
+    inStatus,
+    Cr.NS_OK,
+    "resolving an alias whose target lacks an HTTPS record should succeed"
+  );
+  let httpsRecord = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord);
+  let answer = httpsRecord.records;
+  equal(answer.length, 1, "should return a single AliasMode record");
+  equal(answer[0].priority, 0, "record should be AliasMode (priority 0)");
+  equal(
+    answer[0].name,
+    "target-noh.com",
+    "AliasMode record should carry the target name"
+  );
 
-    // The AliasMode record is not a ServiceMode record; the connection layer
-    // (HTTPSRecordResolver) handles routing to the target separately.
-    Assert.throws(
-      () => httpsRecord.GetServiceModeRecord(false, false),
-      /NS_ERROR_NOT_AVAILABLE/,
-      "an AliasMode record must not be exposed as a ServiceMode record"
-    );
-  }
-);
+  // The AliasMode record is not a ServiceMode record; the connection layer
+  // (HTTPSRecordResolver) handles routing to the target separately.
+  Assert.throws(
+    () => httpsRecord.GetServiceModeRecord(false, false),
+    /NS_ERROR_NOT_AVAILABLE/,
+    "an AliasMode record must not be exposed as a ServiceMode record"
+  );
+});
 
 // Resolves an HTTPS record through the given chain of registered answers (each
 // {name, type, data}) and returns the resolved nsIDNSHTTPSSVCRecord records.
@@ -1043,7 +996,11 @@ add_task(async function test_https_record_port_cache() {
     ],
   }));
   await resolveHTTPSChain(entries, host);
-  for (const [port, expected] of [[-1, 1111], [8443, 2222], [-1, 1111]]) {
+  for (const [port, expected] of [
+    [-1, 1111],
+    [8443, 2222],
+    [-1, 1111],
+  ]) {
     const listener = new Listener();
     Services.dns.asyncResolve(
       host,
@@ -1086,97 +1043,82 @@ function cnameAnswer(name, target) {
 // A chain of two HTTPS AliasMode records ending at a target with no HTTPS
 // record must resolve to the last TargetName as an AliasMode record so the
 // connection is routed there (bug 2056195).
-add_task(
-  {
-    skip_if: () => mozinfo.os == "win" || mozinfo.os == "android",
-  },
-  async function test_https_record_alias_alias_chain_no_record() {
-    let listener = await resolveHTTPSChain(
-      [
-        {
-          name: "a1-origin.com",
-          answers: aliasAnswer("a1-origin.com", "a1-mid.com"),
-        },
-        {
-          name: "a1-mid.com",
-          answers: aliasAnswer("a1-mid.com", "a1-end.com"),
-        },
-        // a1-end.com resolves but has no HTTPS record (NODATA).
-        { name: "a1-end.com", answers: [] },
-      ],
-      "a1-origin.com"
-    );
+add_task(async function test_https_record_alias_alias_chain_no_record() {
+  let listener = await resolveHTTPSChain(
+    [
+      {
+        name: "a1-origin.com",
+        answers: aliasAnswer("a1-origin.com", "a1-mid.com"),
+      },
+      {
+        name: "a1-mid.com",
+        answers: aliasAnswer("a1-mid.com", "a1-end.com"),
+      },
+      // a1-end.com resolves but has no HTTPS record (NODATA).
+      { name: "a1-end.com", answers: [] },
+    ],
+    "a1-origin.com"
+  );
 
-    let [, inRecord, inStatus] = await listener;
-    equal(inStatus, Cr.NS_OK, "alias->alias->no-record should succeed");
-    let answer = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
-    equal(answer.length, 1, "should return a single AliasMode record");
-    equal(answer[0].priority, 0, "record should be AliasMode (priority 0)");
-    equal(answer[0].name, "a1-end.com", "record carries the final target name");
-  }
-);
+  let [, inRecord, inStatus] = await listener;
+  equal(inStatus, Cr.NS_OK, "alias->alias->no-record should succeed");
+  let answer = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
+  equal(answer.length, 1, "should return a single AliasMode record");
+  equal(answer[0].priority, 0, "record should be AliasMode (priority 0)");
+  equal(answer[0].name, "a1-end.com", "record carries the final target name");
+});
 
 // A chain mixing an HTTPS AliasMode record and a CNAME ending at a target with
 // no HTTPS record must resolve to the final TargetName as an AliasMode record
 // (bug 2056195).
-add_task(
-  {
-    skip_if: () => mozinfo.os == "win" || mozinfo.os == "android",
-  },
-  async function test_https_record_alias_cname_chain_no_record() {
-    let listener = await resolveHTTPSChain(
-      [
-        {
-          name: "c1-origin.com",
-          answers: aliasAnswer("c1-origin.com", "c1-mid.com"),
-        },
-        {
-          name: "c1-mid.com",
-          answers: cnameAnswer("c1-mid.com", "c1-end.com"),
-        },
-        // c1-end.com resolves but has no HTTPS record (NODATA).
-        { name: "c1-end.com", answers: [] },
-      ],
-      "c1-origin.com"
-    );
+add_task(async function test_https_record_alias_cname_chain_no_record() {
+  let listener = await resolveHTTPSChain(
+    [
+      {
+        name: "c1-origin.com",
+        answers: aliasAnswer("c1-origin.com", "c1-mid.com"),
+      },
+      {
+        name: "c1-mid.com",
+        answers: cnameAnswer("c1-mid.com", "c1-end.com"),
+      },
+      // c1-end.com resolves but has no HTTPS record (NODATA).
+      { name: "c1-end.com", answers: [] },
+    ],
+    "c1-origin.com"
+  );
 
-    let [, inRecord, inStatus] = await listener;
-    equal(inStatus, Cr.NS_OK, "alias->cname->no-record should succeed");
-    let answer = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
-    equal(answer.length, 1, "should return a single AliasMode record");
-    equal(answer[0].priority, 0, "record should be AliasMode (priority 0)");
-    equal(answer[0].name, "c1-end.com", "record carries the final target name");
-  }
-);
+  let [, inRecord, inStatus] = await listener;
+  equal(inStatus, Cr.NS_OK, "alias->cname->no-record should succeed");
+  let answer = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
+  equal(answer.length, 1, "should return a single AliasMode record");
+  equal(answer[0].priority, 0, "record should be AliasMode (priority 0)");
+  equal(answer[0].name, "c1-end.com", "record carries the final target name");
+});
 
 // A plain CNAME chain is not an HTTPS AliasMode chain: when the CNAME target
 // has no HTTPS record, resolution must fail instead of synthesizing an
 // AliasMode record (bug 2066852).
-add_task(
-  {
-    skip_if: () => mozinfo.os == "win" || mozinfo.os == "android",
-  },
-  async function test_https_record_plain_cname_chain_no_record() {
-    let listener = await resolveHTTPSChain(
-      [
-        {
-          name: "p1-origin.com",
-          answers: cnameAnswer("p1-origin.com", "p1-end.com"),
-        },
-        // p1-end.com resolves but has no HTTPS record (NODATA).
-        { name: "p1-end.com", answers: [] },
-      ],
-      "p1-origin.com"
-    );
+add_task(async function test_https_record_plain_cname_chain_no_record() {
+  let listener = await resolveHTTPSChain(
+    [
+      {
+        name: "p1-origin.com",
+        answers: cnameAnswer("p1-origin.com", "p1-end.com"),
+      },
+      // p1-end.com resolves but has no HTTPS record (NODATA).
+      { name: "p1-end.com", answers: [] },
+    ],
+    "p1-origin.com"
+  );
 
-    let [, , inStatus] = await listener;
-    equal(
-      inStatus,
-      Cr.NS_ERROR_UNKNOWN_HOST,
-      "cname->no-record must not synthesize an AliasMode record"
-    );
-  }
-);
+  let [, , inStatus] = await listener;
+  equal(
+    inStatus,
+    Cr.NS_ERROR_UNKNOWN_HOST,
+    "cname->no-record must not synthesize an AliasMode record"
+  );
+});
 
 add_task(async function test_https_record_cname_in_response() {
   await nativeDNS.addHTTPSRecords("first.bar", [

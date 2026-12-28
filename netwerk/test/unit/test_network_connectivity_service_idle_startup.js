@@ -41,9 +41,7 @@ registerCleanupFunction(async () => {
   await new Promise(resolve => httpserverv6.stop(resolve));
 });
 
-// GeckoView notifies browser-idle-startup-tasks-finished once per window, which
-// on Android happens for every applink. The connectivity checks should only run
-// for the first notification. See bug 2064222.
+// Only the first idle startup notification should trigger checks (bug 2064222).
 add_task(async function test_idle_startup_only_checks_once() {
   Services.prefs.setBoolPref(
     "network.connectivity-service.wait_for_idle_startup",
