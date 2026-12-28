@@ -36,18 +36,15 @@
 #  include "mozilla/StaticPrefs_fuzzing.h"
 #endif
 #include "BatteryManager.h"
-#include "mozilla/ClearOnShutdown.h"
-#include "mozilla/Hal.h"
 #include "mozilla/StaticPrefs_media.h"
 #include "mozilla/StaticPrefs_network.h"
 #include "mozilla/StaticPrefs_privacy.h"
-#include "mozilla/StaticPtr.h"
 #include "mozilla/StorageAccess.h"
 #include "mozilla/dom/AudioSession.h"
 #include "mozilla/dom/Clipboard.h"
 #include "mozilla/dom/ContentChild.h"
 #include "mozilla/dom/CredentialsContainer.h"
-#include "mozilla/dom/Event.h"  // for Event
+#include "mozilla/dom/Document.h"
 #include "mozilla/dom/GamepadServiceTest.h"
 #include "mozilla/dom/LockManager.h"
 #include "mozilla/dom/MIDIAccessManager.h"
@@ -113,8 +110,6 @@
 #include "mozilla/webgpu/Instance.h"
 
 namespace mozilla::dom {
-
-static const nsLiteralCString kVibrationPermissionType = "vibration"_ns;
 
 Navigator::Navigator(nsPIDOMWindowInner* aWindow) : mWindow(aWindow) {}
 
@@ -692,135 +687,13 @@ uint64_t Navigator::HardwareConcurrency() {
           RFPTarget::NavigatorHWConcurrencyTiered));
 }
 
-namespace {
+bool Navigator::Vibrate(uint32_t) { return CanVibrate(); }
 
-class VibrateWindowListener : public nsIDOMEventListener {
- public:
-  VibrateWindowListener(nsPIDOMWindowInner* aWindow, Document* aDocument)
-      : mWindow(do_GetWeakReference(aWindow)), mDocument(aDocument) {
-    constexpr auto visibilitychange = u"visibilitychange"_ns;
-    aDocument->AddSystemEventListener(visibilitychange, this, /* listener */
-                                      true,                   /* use capture */
-                                      false /* wants untrusted */);
-  }
+bool Navigator::Vibrate(const nsTArray<uint32_t>&) { return CanVibrate(); }
 
-  void RemoveListener();
-
-  NS_DECL_ISUPPORTS
-  NS_DECL_NSIDOMEVENTLISTENER
-
- private:
-  virtual ~VibrateWindowListener() = default;
-
-  nsWeakPtr mWindow;
-  WeakPtr<Document> mDocument;
-};
-
-NS_IMPL_ISUPPORTS(VibrateWindowListener, nsIDOMEventListener)
-
-StaticRefPtr<VibrateWindowListener> gVibrateWindowListener;
-
-static bool MayVibrate(Document* doc) {
-  // Hidden documents cannot start or stop a vibration.
-  return (doc && !doc->Hidden());
-}
-
-NS_IMETHODIMP
-VibrateWindowListener::HandleEvent(Event* aEvent) {
-  nsCOMPtr<Document> doc = do_QueryInterface(aEvent->GetTarget());
-
-  if (!MayVibrate(doc)) {
-    // It's important that we call CancelVibrate(), not Vibrate() with an
-    // empty list, because Vibrate() will fail if we're no longer focused, but
-    // CancelVibrate() will succeed, so long as nobody else has started a new
-    // vibration pattern.
-    nsCOMPtr<nsPIDOMWindowInner> window = do_QueryReferent(mWindow);
-    hal::CancelVibrate(window);
-    RemoveListener();
-    gVibrateWindowListener = nullptr;
-    // Careful: The line above might have deleted |this|!
-  }
-
-  return NS_OK;
-}
-
-void VibrateWindowListener::RemoveListener() {
-  nsCOMPtr<Document> target(mDocument);
-  if (!target) {
-    return;
-  }
-  constexpr auto visibilitychange = u"visibilitychange"_ns;
-  target->RemoveSystemEventListener(visibilitychange, this,
-                                    true /* use capture */);
-}
-
-}  // namespace
-
-void Navigator::SetVibrationPermission(bool aPermitted, bool aPersistent) {
-  MOZ_ASSERT(NS_IsMainThread());
-
-  nsTArray<uint32_t> pattern = std::move(mRequestedVibrationPattern);
-
-  if (!mWindow) {
-    return;
-  }
-
-  nsCOMPtr<Document> doc = mWindow->GetExtantDoc();
-
-  if (!MayVibrate(doc)) {
-    return;
-  }
-
-  if (aPermitted) {
-    // Add a listener to cancel the vibration if the document becomes hidden,
-    // and remove the old visibility listener, if there was one.
-    if (!gVibrateWindowListener) {
-      // If gVibrateWindowListener is null, this is the first time we've
-      // vibrated, and we need to register a listener to clear
-      // gVibrateWindowListener on shutdown.
-      ClearOnShutdown(&gVibrateWindowListener);
-    } else {
-      gVibrateWindowListener->RemoveListener();
-    }
-    gVibrateWindowListener = new VibrateWindowListener(mWindow, doc);
-    hal::Vibrate(pattern, mWindow);
-  }
-
-  if (aPersistent) {
-    nsCOMPtr<nsIPermissionManager> permMgr =
-        components::PermissionManager::Service();
-    if (!permMgr) {
-      return;
-    }
-    permMgr->AddFromPrincipal(doc->NodePrincipal(), kVibrationPermissionType,
-                              aPermitted ? nsIPermissionManager::ALLOW_ACTION
-                                         : nsIPermissionManager::DENY_ACTION,
-                              nsIPermissionManager::EXPIRE_SESSION, 0);
-  }
-}
-
-bool Navigator::Vibrate(uint32_t aDuration) {
-  AutoTArray<uint32_t, 1> pattern;
-  pattern.AppendElement(aDuration);
-  return Vibrate(pattern);
-}
-
-nsTArray<uint32_t> SanitizeVibratePattern(const nsTArray<uint32_t>& aPattern) {
-  nsTArray<uint32_t> pattern(aPattern.Clone());
-
-  if (pattern.Length() > StaticPrefs::dom_vibrator_max_vibrate_list_len()) {
-    pattern.SetLength(StaticPrefs::dom_vibrator_max_vibrate_list_len());
-  }
-
-  for (size_t i = 0; i < pattern.Length(); ++i) {
-    pattern[i] =
-        std::min(StaticPrefs::dom_vibrator_max_vibrate_ms(), pattern[i]);
-  }
-
-  return pattern;
-}
-
-bool Navigator::Vibrate(const nsTArray<uint32_t>& aPattern) {
+// Desktop Linux has no vibration backend. The API still reports whether
+// the document is allowed to vibrate.
+bool Navigator::CanVibrate() const {
   MOZ_ASSERT(NS_IsMainThread());
 
   if (!mWindow) {
@@ -829,13 +702,9 @@ bool Navigator::Vibrate(const nsTArray<uint32_t>& aPattern) {
 
   nsCOMPtr<Document> doc = mWindow->GetExtantDoc();
 
-  if (!MayVibrate(doc)) {
+  if (!doc || doc->Hidden()) {
     return false;
   }
-
-  nsTArray<uint32_t> pattern = SanitizeVibratePattern(aPattern);
-
-  mRequestedVibrationPattern = std::move(pattern);
 
   PermissionDelegateHandler* permissionHandler =
       doc->GetPermissionDelegateHandler();
@@ -845,33 +714,8 @@ bool Navigator::Vibrate(const nsTArray<uint32_t>& aPattern) {
 
   uint32_t permission = nsIPermissionManager::UNKNOWN_ACTION;
 
-  permissionHandler->GetPermission(kVibrationPermissionType, &permission,
-                                   false);
-
-  if (permission == nsIPermissionManager::DENY_ACTION) {
-    // Abort without observer service or on denied session permission.
-    SetVibrationPermission(false /* permitted */, false /* persistent */);
-    return false;
-  }
-
-  if (permission == nsIPermissionManager::ALLOW_ACTION ||
-      mRequestedVibrationPattern.IsEmpty() ||
-      (mRequestedVibrationPattern.Length() == 1 &&
-       mRequestedVibrationPattern[0] == 0)) {
-    // Always allow cancelling vibration and respect session permissions.
-    SetVibrationPermission(true /* permitted */, false /* persistent */);
-    return true;
-  }
-
-  // Request user permission.
-  nsCOMPtr<nsIObserverService> obs = services::GetObserverService();
-  if (!obs) {
-    return true;
-  }
-
-  obs->NotifyObservers(ToSupports(this), "Vibration:Request", nullptr);
-
-  return true;
+  permissionHandler->GetPermission("vibration"_ns, &permission, false);
+  return permission != nsIPermissionManager::DENY_ACTION;
 }
 
 //*****************************************************************************

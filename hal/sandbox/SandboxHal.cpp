@@ -3,16 +3,12 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include "Hal.h"
-#include "HalLog.h"
 #include "mozilla/dom/ContentChild.h"
 #include "mozilla/dom/ContentParent.h"
 #include "mozilla/hal_sandbox/PHalChild.h"
 #include "mozilla/hal_sandbox/PHalParent.h"
-#include "mozilla/dom/BrowserParent.h"
-#include "mozilla/dom/BrowserChild.h"
 #include "mozilla/HalWakeLock.h"
 #include "mozilla/Observer.h"
-#include "WindowIdentifier.h"
 
 using namespace mozilla;
 using namespace mozilla::dom;
@@ -31,30 +27,6 @@ static PHalChild* GetHal() {
     sHalChildDestroyed = !sHal;
   }
   return sHal;
-}
-
-void Vibrate(const nsTArray<uint32_t>& pattern, WindowIdentifier&& id) {
-  HAL_LOG("Vibrate: Sending to parent process.");
-
-  WindowIdentifier newID(std::move(id));
-  newID.AppendProcessID();
-  if (BrowserChild* bc = BrowserChild::GetFrom(newID.GetWindow())) {
-    if (PHalChild* hal = GetHal()) {
-      hal->SendVibrate(pattern, newID.AsArray(), WrapNotNull(bc));
-    }
-  }
-}
-
-void CancelVibrate(WindowIdentifier&& id) {
-  HAL_LOG("CancelVibrate: Sending to parent process.");
-
-  WindowIdentifier newID(std::move(id));
-  newID.AppendProcessID();
-  if (BrowserChild* bc = BrowserChild::GetFrom(newID.GetWindow())) {
-    if (PHalChild* hal = GetHal()) {
-      hal->SendCancelVibrate(newID.AsArray(), WrapNotNull(bc));
-    }
-  }
 }
 
 void EnableBatteryNotifications() {
@@ -114,31 +86,6 @@ class HalParent : public PHalParent,
     // if it *may* be registered below.
     hal::UnregisterBatteryObserver(this);
     hal::UnregisterWakeLockObserver(this);
-  }
-
-  virtual mozilla::ipc::IPCResult RecvVibrate(
-      nsTArray<unsigned int>&& pattern, nsTArray<uint64_t>&& id,
-      NotNull<PBrowserParent*> browserParent) override {
-    // We give all content vibration permission.
-    //    BrowserParent *browserParent = BrowserParent::GetFrom(browserParent);
-    /* xxxkhuey wtf
-    nsCOMPtr<nsIDOMWindow> window =
-      do_QueryInterface(browserParent->GetBrowserDOMWindow());
-    */
-    hal::Vibrate(pattern, WindowIdentifier(std::move(id), nullptr));
-    return IPC_OK();
-  }
-
-  virtual mozilla::ipc::IPCResult RecvCancelVibrate(
-      nsTArray<uint64_t>&& id,
-      NotNull<PBrowserParent*> browserParent) override {
-    // BrowserParent *browserParent = BrowserParent::GetFrom(browserParent);
-    /* XXXkhuey wtf
-    nsCOMPtr<nsIDOMWindow> window =
-      browserParent->GetBrowserDOMWindow();
-    */
-    hal::CancelVibrate(WindowIdentifier(std::move(id), nullptr));
-    return IPC_OK();
   }
 
   virtual mozilla::ipc::IPCResult RecvEnableBatteryNotifications() override {

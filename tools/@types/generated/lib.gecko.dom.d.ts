@@ -25788,8 +25788,6 @@ interface Navigator extends GlobalPrivacyControl, NavigatorAutomationInformation
     requestVRServiceTest(): VRServiceTest;
     /** <!-- binding_to(idl, method, WEBIDL_Navigator_sendBeacon) --> */
     sendBeacon(url: string, data?: BodyInit | null): boolean;
-    /** <!-- binding_to(idl, method, WEBIDL_Navigator_setVibrationPermission) --> */
-    setVibrationPermission(permitted: boolean, persistent?: boolean): void;
     /**
      * <!-- binding_to(idl, method, WEBIDL_Navigator_share) -->
      * Available only in secure contexts.

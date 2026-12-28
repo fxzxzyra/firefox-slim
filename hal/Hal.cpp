@@ -8,16 +8,10 @@
 #include "HalLog.h"
 #include "HalSandbox.h"
 #include "HalWakeLockInternal.h"
-#include "mozilla/dom/Document.h"
-#include "nsXULAppAPI.h"
-#include "nsPIDOMWindow.h"
 #include "mozilla/Observer.h"
-#include "mozilla/dom/ContentChild.h"
-#include "WindowIdentifier.h"
-
-
-using namespace mozilla::services;
-using namespace mozilla::dom;
+#include "mozilla/StaticPtr.h"
+#include "nsThreadUtils.h"
+#include "nsXULAppAPI.h"
 
 #define PROXY_IF_SANDBOXED(_call)              \
   do {                                         \
@@ -45,86 +39,7 @@ void AssertMainThread() { MOZ_ASSERT(NS_IsMainThread()); }
 
 bool InSandbox() { return GeckoProcessType_Content == XRE_GetProcessType(); }
 
-bool WindowIsActive(nsPIDOMWindowInner* aWindow) {
-  NS_ENSURE_TRUE(aWindow, false);
-  dom::Document* document = aWindow->GetDoc();
-  NS_ENSURE_TRUE(document, false);
-  return !document->Hidden();
-}
-
-StaticAutoPtr<WindowIdentifier::IDArrayType> gLastIDToVibrate;
-
-static void RecordLastIDToVibrate(const WindowIdentifier& aId) {
-  if (!InSandbox()) {
-    *gLastIDToVibrate = aId.AsArray().Clone();
-  }
-}
-
-static bool MayCancelVibration(const WindowIdentifier& aId) {
-  // Although only active windows may start vibrations, a window may
-  // cancel its own vibration even if it's no longer active.
-  //
-  // After a window is marked as inactive, it sends a CancelVibrate
-  // request.  We want this request to cancel a playing vibration
-  // started by that window, so we certainly don't want to reject the
-  // cancellation request because the window is now inactive.
-  //
-  // But it could be the case that, after this window became inactive,
-  // some other window came along and started a vibration.  We don't
-  // want this window's cancellation request to cancel that window's
-  // actively-playing vibration!
-  //
-  // To solve this problem, we keep track of the id of the last window
-  // to start a vibration, and only accepts cancellation requests from
-  // the same window.  All other cancellation requests are ignored.
-
-  return InSandbox() || (*gLastIDToVibrate == aId.AsArray());
-}
-
 }  // namespace
-
-void Vibrate(const nsTArray<uint32_t>& pattern, nsPIDOMWindowInner* window) {
-  Vibrate(pattern, WindowIdentifier(window));
-}
-
-void Vibrate(const nsTArray<uint32_t>& pattern, WindowIdentifier&& id) {
-  AssertMainThread();
-
-  // Only active windows may start vibrations.  If |id| hasn't gone
-  // through the IPC layer -- that is, if our caller is the outside
-  // world, not hal_proxy -- check whether the window is active.  If
-  // |id| has gone through IPC, don't check the window's visibility;
-  // only the window corresponding to the bottommost process has its
-  // visibility state set correctly.
-  if (!id.HasTraveledThroughIPC() && !WindowIsActive(id.GetWindow())) {
-    HAL_LOG("Vibrate: Window is inactive, dropping vibrate.");
-    return;
-  }
-
-  RecordLastIDToVibrate(id);
-
-  // Don't forward our ID if we are not in the sandbox, because hal_impl
-  // doesn't need it, and we don't want it to be tempted to read it.  The
-  // empty identifier will assert if it's used.
-  PROXY_IF_SANDBOXED(
-      Vibrate(pattern, InSandbox() ? std::move(id) : WindowIdentifier()));
-}
-
-void CancelVibrate(nsPIDOMWindowInner* window) {
-  CancelVibrate(WindowIdentifier(window));
-}
-
-void CancelVibrate(WindowIdentifier&& id) {
-  AssertMainThread();
-
-  if (MayCancelVibration(id)) {
-    // Don't forward our ID if we are not in the sandbox, because hal_impl
-    // doesn't need it, and we don't want it to be tempted to read it.  The
-    // empty identifier will assert if it's used.
-    PROXY_IF_SANDBOXED(
-        CancelVibrate(InSandbox() ? std::move(id) : WindowIdentifier()));
-  }
-}
 
 template <class InfoType>
 class ObserversManager {
@@ -311,10 +226,6 @@ const char* ProcessPriorityToString(ProcessPriority aPriority) {
 void Init() {
   MOZ_ASSERT(!sInitialized);
 
-  if (!InSandbox()) {
-    gLastIDToVibrate = new WindowIdentifier::IDArrayType();
-  }
-
   WakeLockInit();
 
   sInitialized = true;
@@ -322,8 +233,6 @@ void Init() {
 
 void Shutdown() {
   MOZ_ASSERT(sInitialized);
-
-  gLastIDToVibrate = nullptr;
 
   sBatteryObservers = nullptr;
   sWakeLockObservers = nullptr;

@@ -75,8 +75,6 @@ class NavigatorUserMediaErrorCallback;
 
 struct MIDIOptions;
 
-nsTArray<uint32_t> SanitizeVibratePattern(const nsTArray<uint32_t>& aPattern);
-
 namespace network {
 class Connection;
 }  // namespace network
@@ -164,8 +162,8 @@ class Navigator final : public nsISupports, public nsWrapperCache {
   void ClearUserAgentCache();
 
   bool Vibrate(uint32_t aDuration);
-  bool Vibrate(const nsTArray<uint32_t>& aDuration);
-  void SetVibrationPermission(bool aPermitted, bool aPersistent);
+  bool Vibrate(const nsTArray<uint32_t>& aPattern);
+
   uint32_t MaxTouchPoints(CallerType aCallerType);
   void GetAppCodeName(nsAString& aAppCodeName, ErrorResult& aRv);
   void GetOscpu(nsAString& aOscpu, CallerType aCallerType,
@@ -284,6 +282,8 @@ class Navigator final : public nsISupports, public nsWrapperCache {
  private:
   ~Navigator();
 
+  bool CanVibrate() const;
+
   // This enum helps SendBeaconInternal to apply different behaviors to body
   // types.
   enum BeaconType { eBeaconTypeBlob, eBeaconTypeArrayBuffer, eBeaconTypeOther };
@@ -311,7 +311,6 @@ class Navigator final : public nsISupports, public nsWrapperCache {
   nsTArray<RefPtr<Promise>> mVRGetDisplaysPromises;
   RefPtr<VRServiceTest> mVRServiceTest;
   RefPtr<XRSystem> mXRSystem;
-  nsTArray<uint32_t> mRequestedVibrationPattern;
   RefPtr<StorageManager> mStorageManager;
   RefPtr<dom::MediaCapabilities> mMediaCapabilities;
   RefPtr<dom::MediaSession> mMediaSession;

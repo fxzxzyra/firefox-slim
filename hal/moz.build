@@ -24,7 +24,6 @@ EXPORTS.mozilla += [
 UNIFIED_SOURCES += [
     "HalWakeLock.cpp",
     "sandbox/SandboxHal.cpp",
-    "WindowIdentifier.cpp",
 ]
 
 # Hal.cpp cannot be built in unified mode because it relies on HalImpl.h.
@@ -33,7 +32,6 @@ SOURCES += [
 ]
 
 UNIFIED_SOURCES += [
-    "fallback/FallbackVibration.cpp",
     "linux/LinuxProcessPriority.cpp",
 ]
 if CONFIG["MOZ_ENABLE_DBUS"]:
@@ -61,7 +59,6 @@ SOURCE_HEADERS += [
     "HalInternal.h",
     "HalLog.h",
     "HalWakeLockInternal.h",
-    "WindowIdentifier.h",
 ]
 
 CFLAGS += CONFIG["GLIB_CFLAGS"]

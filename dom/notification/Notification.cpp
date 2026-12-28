@@ -4,9 +4,9 @@
 
 #include "mozilla/dom/Notification.h"
 
+#include <algorithm>
 #include <utility>
 
-#include "Navigator.h"
 #include "NotificationUtils.h"
 #include "mozilla/HoldDropJSObjects.h"
 #include "mozilla/OwningNonNull.h"
@@ -407,12 +407,19 @@ already_AddRefed<Notification> Notification::ValidateAndCreate(
     // set notification’s vibration pattern to the return value.
     const OwningUnsignedLongOrUnsignedLongSequence& value =
         aOptions.mVibrate.Value();
+    const auto maxLength = StaticPrefs::dom_vibrator_max_vibrate_list_len();
+    const auto maxDuration = StaticPrefs::dom_vibrator_max_vibrate_ms();
     if (value.IsUnsignedLong()) {
-      AutoTArray<uint32_t, 1> array;
-      array.AppendElement(value.GetAsUnsignedLong());
-      vibrate = SanitizeVibratePattern(array);
+      if (maxLength) {
+        vibrate.AppendElement(std::min(value.GetAsUnsignedLong(), maxDuration));
+      }
     } else {
-      vibrate = SanitizeVibratePattern(value.GetAsUnsignedLongSequence());
+      for (uint32_t duration : value.GetAsUnsignedLongSequence()) {
+        if (vibrate.Length() == maxLength) {
+          break;
+        }
+        vibrate.AppendElement(std::min(duration, maxDuration));
+      }
     }
   }
 

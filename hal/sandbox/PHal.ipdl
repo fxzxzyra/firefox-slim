@@ -3,7 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 include protocol PContent;
-include protocol PBrowser;
 
 include "mozilla/dom/ReferrerInfoUtils.h";
 include "mozilla/GfxMessageUtils.h";
@@ -41,9 +40,6 @@ child:
     async NotifyWakeLockChange(WakeLockInformation aWakeLockInfo);
 
 parent:
-    async Vibrate(uint32_t[] pattern, uint64_t[] id, PBrowser browser);
-    async CancelVibrate(uint64_t[] id, PBrowser browser);
-
     async EnableBatteryNotifications();
     async DisableBatteryNotifications();
     sync GetCurrentBatteryInformation()
