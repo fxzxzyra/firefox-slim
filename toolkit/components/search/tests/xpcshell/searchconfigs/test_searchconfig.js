@@ -181,48 +181,18 @@ async function populateWikipediaConfig() {
   }
 }
 
-function v3GoogleCodesPerPlatform() {
-  switch (AppConstants.platform) {
-    case "win":
-      return {
-        telemetryId: "google-win-main",
-        searchUrlCode: new Map([
-          ["default", "client=windows-firefox-o-re"],
-          ["context", "client=windows-firefox-cm-re"],
-          ["newtab", "client=windows-firefox-ntp-re"],
-          ["newtab_search_widget", "client=firefox-b-exp1"],
-          // TODO: Bug 2082144 - Add check for error page.
-        ]),
-        partnerCode: "windows-firefox-o-re",
-      };
-    case "macosx":
-      return {
-        telemetryId: "google-macosx-main",
-        searchUrlCode: new Map([
-          ["default", "client=macos-firefox-o-re"],
-          ["context", "client=macos-firefox-cm-re"],
-          ["newtab", "client=macos-firefox-ntp-re"],
-          ["newtab_search_widget", "client=firefox-b-exp1"],
-          // TODO: Bug 2082144 - Add check for error page.
-        ]),
-        partnerCode: "macos-firefox-o-re",
-      };
-
-    case "linux":
-      return {
-        telemetryId: "google-linux-main",
-        searchUrlCode: new Map([
-          ["default", "client=linux-firefox-o-re"],
-          ["context", "client=linux-firefox-cm-re"],
-          ["newtab", "client=linux-firefox-ntp-re"],
-          ["newtab_search_widget", "client=firefox-b-exp1"],
-          // TODO: Bug 2082144 - Add check for error page.
-        ]),
-        partnerCode: "linux-firefox-o-re",
-      };
-    default:
-      throw new Error("unexpected platform");
-  }
+function v3GoogleCodes() {
+  return {
+    telemetryId: "google-linux-main",
+    searchUrlCode: new Map([
+      ["default", "client=linux-firefox-o-re"],
+      ["context", "client=linux-firefox-cm-re"],
+      ["newtab", "client=linux-firefox-ntp-re"],
+      ["newtab_search_widget", "client=firefox-b-exp1"],
+      // TODO: Bug 2082144 - Add check for error page.
+    ]),
+    partnerCode: "linux-firefox-o-re",
+  };
 }
 
 const test = new SearchConfigTest([
@@ -650,7 +620,7 @@ const test = new SearchConfigTest([
                   : "firefox-b-1-d",
             };
           }
-          return v3GoogleCodesPerPlatform();
+          return v3GoogleCodes();
         })(),
       },
       {
@@ -674,7 +644,7 @@ const test = new SearchConfigTest([
                   : "firefox-b-d",
             };
           }
-          return v3GoogleCodesPerPlatform();
+          return v3GoogleCodes();
         })(),
       },
       {

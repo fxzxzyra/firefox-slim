@@ -46,12 +46,6 @@ const enginesSettings = {
 };
 
 add_setup(async function () {
-  // Allow telemetry probes which may otherwise be disabled for some applications (e.g. Thunderbird)
-  Services.prefs.setBoolPref(
-    "toolkit.telemetry.testing.overrideProductsCheck",
-    true
-  );
-
   SearchTestUtils.setRemoteSettingsConfig([
     { identifier: "appDefault" },
     { identifier: "other" },

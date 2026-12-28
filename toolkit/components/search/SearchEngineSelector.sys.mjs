@@ -11,12 +11,13 @@
  * } from "../uniffi-bindgen-gecko-js/components/generated/RustSearch.sys.mjs";
  */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
   RemoteSettings: "resource://services-settings/remote-settings.sys.mjs",
   SearchDeviceType:
+    "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustSearch.sys.mjs",
+  SearchDeviceTypeV3:
     "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustSearch.sys.mjs",
   SearchEngineSelector:
     "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustSearch.sys.mjs",
@@ -29,6 +30,8 @@ const lazy = XPCOMUtils.declareLazy({
   SearchApplicationNameV3:
     "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustSearch.sys.mjs",
   SearchUpdateChannel:
+    "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustSearch.sys.mjs",
+  SearchUpdateChannelV3:
     "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustSearch.sys.mjs",
   SearchUtils: "moz-src:///toolkit/components/search/SearchUtils.sys.mjs",
   logConsole: () =>
@@ -59,14 +62,8 @@ export class SearchEngineSelector {
    * Resets the remote settings listeners, intended for test use only.
    */
   reset() {
-    /**
-     * Records whether the listeners have been added or not.
-     */
     if (this.#listenerAdded) {
       this.#remoteConfig.off("sync", this.#boundOnConfigurationUpdated);
-      /**
-       * Records whether the listeners have been added or not.
-       */
       this.#listenerAdded = false;
     }
   }
@@ -102,14 +99,8 @@ export class SearchEngineSelector {
       throw new Error("Failed to get engine data from Remote Settings");
     }
 
-    /**
-     * Records whether the listeners have been added or not.
-     */
     if (!this.#listenerAdded) {
       this.#remoteConfig.on("sync", this.#boundOnConfigurationUpdated);
-      /**
-       * Records whether the listeners have been added or not.
-       */
       this.#listenerAdded = true;
     }
 
@@ -193,10 +184,6 @@ export class SearchEngineSelector {
    *   The distribution ID of the application.
    * @param {string} [options.experiment]
    *   Any associated experiment id.
-   * @param {string} [options.platform]
-   *   The platform the application is running on.
-   * @param {string} [options.appName]
-   *   The name of the application.
    * @param {string} [options.version]
    *   The version of the application.
    * @returns {Promise<RefinedSearchConfig|RefinedSearchConfigV3>}
@@ -209,8 +196,6 @@ export class SearchEngineSelector {
     channel = "default",
     distroID,
     experiment,
-    platform = AppConstants.platform,
-    appName = Services.appinfo.name ?? "",
     version = Services.appinfo.version ?? "",
   }) {
     if (!this.#configuration) {
@@ -218,44 +203,40 @@ export class SearchEngineSelector {
     }
 
     lazy.logConsole.debug(
-      `fetchEngineConfiguration ${locale}:${region}:${channel}:${distroID}:${experiment}:${platform}:${appName}:${version}`
+      `fetchEngineConfiguration ${locale}:${region}:${channel}:${distroID}:${experiment}:${version}`
     );
 
-    /** @type {RefinedSearchConfig|RefinedSearchConfigV3} */
-    let refinedSearchConfig;
-    if (lazy.SearchUtils.configV3FeatureGate) {
-      refinedSearchConfig = this.#selector.filterEngineConfigurationV3(
-        new lazy.SearchUserEnvironmentV3({
-          locale,
-          region,
-          updateChannel: this.#convertUpdateChannel(channel),
-          distributionId: distroID ?? "",
-          experiment: experiment ?? "",
-          appName: this.#convertApplicationName(appName, platform),
-          version,
-          deviceType: lazy.SearchDeviceType.NONE,
-        })
-      );
-      refinedSearchConfig.engines = refinedSearchConfig.engines.filter(
-        e => !e.optional
-      );
-    } else {
-      refinedSearchConfig = this.#selector.filterEngineConfiguration(
-        new lazy.SearchUserEnvironment({
-          locale,
-          region,
-          updateChannel: this.#convertUpdateChannel(channel),
-          distributionId: distroID ?? "",
-          experiment: experiment ?? "",
-          appName: this.#convertApplicationName(appName, platform),
-          version,
-          deviceType: lazy.SearchDeviceType.NONE,
-        })
-      );
-      refinedSearchConfig.engines = refinedSearchConfig.engines.filter(
-        e => !e.optional
-      );
-    }
+    const useV3 = lazy.SearchUtils.configV3FeatureGate;
+    const channels = useV3
+      ? lazy.SearchUpdateChannelV3
+      : lazy.SearchUpdateChannel;
+    const environment = {
+      locale,
+      region,
+      updateChannel: channels[channel.toUpperCase()] ?? channels.DEFAULT,
+      distributionId: distroID ?? "",
+      experiment: experiment ?? "",
+      version,
+      deviceType: useV3
+        ? lazy.SearchDeviceTypeV3.NONE
+        : lazy.SearchDeviceType.NONE,
+    };
+    const refinedSearchConfig = useV3
+      ? this.#selector.filterEngineConfigurationV3(
+          new lazy.SearchUserEnvironmentV3({
+            ...environment,
+            appName: lazy.SearchApplicationNameV3.FIREFOX_LINUX,
+          })
+        )
+      : this.#selector.filterEngineConfiguration(
+          new lazy.SearchUserEnvironment({
+            ...environment,
+            appName: lazy.SearchApplicationName.FIREFOX,
+          })
+        );
+    refinedSearchConfig.engines = refinedSearchConfig.engines.filter(
+      engine => !engine.optional
+    );
 
     if (
       !refinedSearchConfig.appDefaultEngineId ||
@@ -429,51 +410,5 @@ export class SearchEngineSelector {
       this.#cachedSelector = lazy.SearchEngineSelector.init();
     }
     return this.#cachedSelector;
-  }
-
-  /**
-   * Converts the update channel from a string into a type the search engine
-   * selector can understand.
-   *
-   * @param {string} channel
-   *   The channel name to convert.
-   * @returns {Values<typeof lazy.SearchUpdateChannel>}
-   */
-  #convertUpdateChannel(channel) {
-    let uppercaseChannel = channel.toUpperCase();
-
-    if (uppercaseChannel in lazy.SearchUpdateChannel) {
-      return lazy.SearchUpdateChannel[uppercaseChannel];
-    }
-
-    return lazy.SearchUpdateChannel.DEFAULT;
-  }
-
-  /**
-   * Converts the application name from a string into a type the search engine
-   * selector can understand.
-   *
-   * @param {string} appName
-   *   The application name to convert.
-   * @param {string} platform
-   *   The name of the platform to use.
-   * @returns {Values<typeof lazy.SearchApplicationName>}
-   */
-  #convertApplicationName(appName, platform) {
-    let uppercaseAppName = appName.toUpperCase().replace("-", "_");
-
-    if (!lazy.SearchUtils.configV3FeatureGate) {
-      if (uppercaseAppName in lazy.SearchApplicationName) {
-        return lazy.SearchApplicationName[uppercaseAppName];
-      }
-      return lazy.SearchApplicationName.FIREFOX;
-    }
-
-    let fullAppName =
-      uppercaseAppName + "_" + platform.toUpperCase().replace("-", "_");
-    if (fullAppName in lazy.SearchApplicationNameV3) {
-      return lazy.SearchApplicationNameV3[fullAppName];
-    }
-    return lazy.SearchApplicationNameV3.FIREFOX_WIN;
   }
 }

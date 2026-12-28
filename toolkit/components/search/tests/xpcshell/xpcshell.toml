@@ -3,9 +3,6 @@ dupe-manifest = ""
 firefox-appdir = "browser"
 head = "head_search.js"
 prefs = ["browser.search.removeEngineInfobar.enabled=true"]
-run-if = [
-  "os != 'android'", # these tests cover desktop search, not Android
-]
 support-files = [
   "icons/bigIcon.ico",
   "icons/multipleSizes.ico",

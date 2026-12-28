@@ -220,64 +220,6 @@ const CONFIG_DISTRIBUTION = [
   },
 ];
 
-const CONFIG_CHANNEL_APPLICATION = [
-  {
-    recordType: "engine",
-    identifier: "engine-channel",
-    base: {},
-    variants: [
-      {
-        environment: {
-          allRegionsAndLocales: true,
-          channels: ["esr"],
-        },
-      },
-    ],
-  },
-  {
-    recordType: "engine",
-    identifier: "engine-application",
-    base: {},
-    variants: [
-      {
-        environment: {
-          allRegionsAndLocales: true,
-          applications: ["firefox"],
-        },
-      },
-    ],
-  },
-];
-
-const CONFIG_CHANNEL_APPLICATION_V3 = [
-  {
-    recordType: "engine",
-    identifier: "engine-channel",
-    base: {},
-    variants: [
-      {
-        environment: {
-          allRegionsAndLocales: true,
-          channels: ["esr"],
-        },
-      },
-    ],
-  },
-  {
-    recordType: "engine",
-    identifier: "engine-application",
-    base: {},
-    variants: [
-      {
-        environment: {
-          allRegionsAndLocales: true,
-          applications: ["firefox-win"],
-        },
-      },
-    ],
-  },
-];
-
 const CONFIG_OPTIONAL = [
   {
     recordType: "engine",
@@ -709,41 +651,37 @@ add_task(async function test_selector_match_distribution() {
 });
 
 add_task(async function test_engine_selector_match_applications() {
-  let testConfig = SearchUtils.configV3FeatureGate
-    ? CONFIG_CHANNEL_APPLICATION_V3
-    : CONFIG_CHANNEL_APPLICATION;
+  const application = SearchUtils.configV3FeatureGate
+    ? "firefox-linux"
+    : "firefox";
+  // The shared collection can contain records for other applications.
+  const config = [application, "firefox-android"].map(app => ({
+    recordType: "engine",
+    identifier: `engine-${app}`,
+    base: {},
+    variants: [
+      {
+        environment: {
+          allRegionsAndLocales: true,
+          applications: [app],
+          channels: ["esr"],
+        },
+      },
+    ],
+  }));
 
   await assertActualEnginesEqualsExpected(
-    testConfig,
-    SearchUtils.configV3FeatureGate
-      ? {
-          locale: "en-CA",
-          region: "CA",
-          channel: "esr",
-          appName: "firefox",
-          platform: "android",
-        }
-      : {
-          locale: "en-CA",
-          region: "CA",
-          channel: "esr",
-          appName: "firefox-android",
-          platform: "android",
-        },
-    ["engine-channel"],
-    "Should match engine for esr channel."
+    config,
+    { locale: "en-CA", region: "CA", channel: "esr" },
+    [`engine-${application}`],
+    "Firefox on Linux should match the ESR configuration."
   );
 
   await assertActualEnginesEqualsExpected(
-    testConfig,
-    {
-      locale: "en-CA",
-      region: "CA",
-      appName: "firefox",
-      platform: "win",
-    },
-    ["engine-application"],
-    "Should match engine for application."
+    config,
+    { locale: "en-CA", region: "CA", channel: "release" },
+    [],
+    "A matching application should not override a channel restriction."
   );
 });
 

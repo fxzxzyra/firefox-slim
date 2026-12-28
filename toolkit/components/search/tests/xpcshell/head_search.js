@@ -51,7 +51,7 @@ const SETTINGS_FILENAME = "search.json.mozlz4";
 Services.prefs.setBoolPref("browser.search.log", true);
 Services.prefs.setBoolPref("browser.region.log", true);
 
-// Allow telemetry probes which may otherwise be disabled for some applications (e.g. Thunderbird)
+// Enable the search telemetry probes for the test application.
 Services.prefs.setBoolPref(
   "toolkit.telemetry.testing.overrideProductsCheck",
   true
