@@ -537,22 +537,15 @@ if CONFIG["MOZ_PLACES"]:
         "PlacesWeakCallbackWrapper.cpp",
     ]
 
-# these files couldn't be in UNIFIED_SOURCES for now for reasons given below:
 SOURCES += [
     # Several conflicts with other bindings.
     "DOMIntersectionObserver.cpp",
-    # Because of OS X headers.
     "nsContentUtils.cpp",
-    # this file doesn't like windows.h
     "nsDOMWindowUtils.cpp",
-    # Conflicts with windows.h's definition of SendMessage.
     "nsFrameMessageManager.cpp",
-    # These files have a #error "Never include unwrapped windows.h in this file!"
     "nsGlobalWindowInner.cpp",
     "nsGlobalWindowOuter.cpp",
-    # Conflicts with windows.h's definition of LoadImage.
     "nsImageLoadingContent.cpp",
-    # Because of OS X headers.
     "nsObjectLoadingContent.cpp",
     # nsPluginArray.cpp includes npapi.h indirectly, and that includes a lot of system headers
     "nsPluginArray.cpp",

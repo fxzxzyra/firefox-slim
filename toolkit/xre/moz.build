@@ -76,8 +76,6 @@ UNIFIED_SOURCES += [
     "nsXREDirProvider.cpp",
 ]
 
-# nsAppRunner.cpp and ProfileReset.cpp cannot be built in unified mode because
-# they pull in OS X system headers.
 # nsEmbedFunctions.cpp cannot be built in unified mode because it pulls in X11 headers.
 SOURCES += [
     "../../third_party/cityhash/city.cpp",

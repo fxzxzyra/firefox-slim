@@ -14,8 +14,6 @@ UNIFIED_SOURCES += [
     "URLPreloader.cpp",
 ]
 
-# mozJSModuleLoader.cpp cannot be built in unified mode because it uses
-# windows.h
 SOURCES += [
     "mozJSModuleLoader.cpp",
 ]

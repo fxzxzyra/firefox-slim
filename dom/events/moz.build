@@ -165,7 +165,6 @@ UNIFIED_SOURCES += [
     "XULCommandEvent.cpp",
 ]
 
-# nsEventStateManager.cpp should be built separately because of Mac OS X headers.
 SOURCES += [
     "EventStateManager.cpp",
 ]

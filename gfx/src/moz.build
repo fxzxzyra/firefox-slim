@@ -69,7 +69,6 @@ UNIFIED_SOURCES += [
     "nsTransform2D.cpp",
 ]
 
-# nsDeviceContext.cpp cannot be built in unified mode because it pulls in OS X system headers.
 SOURCES += [
     "nsDeviceContext.cpp",
 ]

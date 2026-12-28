@@ -345,8 +345,6 @@ if CONFIG["ENABLE_TESTS"] or CONFIG["FUZZING"]:
         "MockCubeb.h",
     ]
 
-# ImagePixelFormat.cpp, MediaData.cpp : ambiguous compilation error caused by
-# Mac OS X headers.
 SOURCES += [
     "ImagePixelFormat.cpp",
     "MediaData.cpp",

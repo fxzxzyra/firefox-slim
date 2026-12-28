@@ -169,9 +169,6 @@ UNIFIED_SOURCES += [
     "ZeroRttHandle.cpp",
 ]
 
-
-
-# These files cannot be built in unified mode because of OS X headers.
 SOURCES += [
     "nsHttpHandler.cpp",
 ]
