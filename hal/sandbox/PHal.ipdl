@@ -4,12 +4,7 @@
 
 include protocol PContent;
 
-include "mozilla/dom/ReferrerInfoUtils.h";
-include "mozilla/GfxMessageUtils.h";
-
 using mozilla::hal::WakeLockControl from "mozilla/HalTypes.h";
-using mozilla::hal::ProcessPriority from "mozilla/HalTypes.h";
-using nsIntRect from "nsRect.h";
 
 namespace mozilla {
 
@@ -56,5 +51,5 @@ parent:
     async __delete__();
 };
 
-} // namespace hal
+} // namespace hal_sandbox
 } // namespace mozilla

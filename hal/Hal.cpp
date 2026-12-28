@@ -4,50 +4,28 @@
 
 #include "Hal.h"
 
-#include "HalImpl.h"
-#include "HalLog.h"
-#include "HalSandbox.h"
-#include "HalWakeLockInternal.h"
+#include "HalInternal.h"
+#include "mozilla/dom/battery/Constants.h"
+#include "mozilla/hal_sandbox/PHalChild.h"
 #include "mozilla/Observer.h"
 #include "mozilla/StaticPtr.h"
 #include "nsThreadUtils.h"
 #include "nsXULAppAPI.h"
-
-#define PROXY_IF_SANDBOXED(_call)              \
-  do {                                         \
-    if (InSandbox()) {                         \
-      if (!hal_sandbox::HalChildDestroyed()) { \
-        hal_sandbox::_call;                    \
-      }                                        \
-    } else {                                   \
-      hal_impl::_call;                         \
-    }                                          \
-  } while (0)
+#include "sandbox/SandboxHal.h"
 
 namespace mozilla::hal {
 
 [[maybe_unused]] static bool sInitialized = false;
 
-mozilla::LogModule* GetHalLog() {
-  static mozilla::LazyLogModule sHalLog("hal");
-  return sHalLog;
-}
-
 namespace {
-
-void AssertMainThread() { MOZ_ASSERT(NS_IsMainThread()); }
-
-bool InSandbox() { return GeckoProcessType_Content == XRE_GetProcessType(); }
-
-}  // namespace
 
 template <class InfoType>
 class ObserversManager {
  public:
   void AddObserver(Observer<InfoType>* aObserver) {
+    const bool wasEmpty = !mObservers.Length();
     mObservers.AddObserver(aObserver);
-
-    if (mObservers.Length() == 1) {
+    if (wasEmpty) {
       EnableNotifications();
     }
   }
@@ -60,7 +38,6 @@ class ObserversManager {
 
     if (mObservers.Length() == 0) {
       DisableNotifications();
-      OnNotificationsDisabled();
     }
   }
 
@@ -69,59 +46,62 @@ class ObserversManager {
   }
 
  protected:
+  bool HasObservers() { return mObservers.Length() != 0; }
+
   ~ObserversManager() { MOZ_ASSERT(mObservers.Length() == 0); }
 
   virtual void EnableNotifications() = 0;
   virtual void DisableNotifications() = 0;
-  virtual void OnNotificationsDisabled() {}
 
  private:
   mozilla::ObserverList<InfoType> mObservers;
 };
 
-template <class InfoType>
-class CachingObserversManager : public ObserversManager<InfoType> {
+class BatteryObserversManager final
+    : public ObserversManager<BatteryInformation> {
  public:
-  InfoType GetCurrentInformation() {
-    if (mHasValidCache) {
-      return mInfo;
+  BatteryInformation GetCurrentInformation() {
+    if (XRE_IsContentProcess() && !mHasValidCache) {
+      if (auto* child = hal_sandbox::GetHalChild()) {
+        mHasValidCache =
+            child->SendGetCurrentBatteryInformation(&mInfo) && HasObservers();
+      }
     }
-
-    GetCurrentInformationInternal(&mInfo);
-    mHasValidCache = true;
     return mInfo;
   }
 
-  void CacheInformation(const InfoType& aInfo) {
-    mHasValidCache = true;
+  void Notify(const BatteryInformation& aInfo) {
+    if (mHasValidCache && mInfo.level() == aInfo.level() &&
+        mInfo.charging() == aInfo.charging() &&
+        mInfo.remainingTime() == aInfo.remainingTime()) {
+      return;
+    }
     mInfo = aInfo;
+    mHasValidCache = !XRE_IsContentProcess() || HasObservers();
+    BroadcastInformation(mInfo);
   }
 
-  void BroadcastCachedInformation() { this->BroadcastInformation(mInfo); }
-
- protected:
-  virtual void GetCurrentInformationInternal(InfoType*) = 0;
-
-  void OnNotificationsDisabled() override { mHasValidCache = false; }
-
  private:
-  InfoType mInfo;
+  BatteryInformation mInfo{dom::battery::kDefaultLevel,
+                           dom::battery::kDefaultCharging,
+                           dom::battery::kDefaultRemainingTime};
   bool mHasValidCache = false;
-};
 
-class BatteryObserversManager final
-    : public CachingObserversManager<BatteryInformation> {
- protected:
   void EnableNotifications() override {
-    PROXY_IF_SANDBOXED(EnableBatteryNotifications());
+    if (XRE_IsContentProcess()) {
+      if (auto* child = hal_sandbox::GetHalChild()) {
+        child->SendEnableBatteryNotifications();
+      }
+    }
   }
 
   void DisableNotifications() override {
-    PROXY_IF_SANDBOXED(DisableBatteryNotifications());
-  }
-
-  void GetCurrentInformationInternal(BatteryInformation* aInfo) override {
-    PROXY_IF_SANDBOXED(GetCurrentBatteryInformation(aInfo));
+    if (XRE_IsContentProcess()) {
+      if (auto* child = hal_sandbox::GetHalChild()) {
+        child->SendDisableBatteryNotifications();
+      }
+      mHasValidCache = false;
+    }
   }
 };
 
@@ -129,73 +109,84 @@ class WakeLockObserversManager final
     : public ObserversManager<WakeLockInformation> {
  protected:
   void EnableNotifications() override {
-    PROXY_IF_SANDBOXED(EnableWakeLockNotifications());
+    if (!XRE_IsContentProcess()) {
+      hal_impl::EnableWakeLockNotifications();
+    } else if (auto* child = hal_sandbox::GetHalChild()) {
+      child->SendEnableWakeLockNotifications();
+    }
   }
 
   void DisableNotifications() override {
-    PROXY_IF_SANDBOXED(DisableWakeLockNotifications());
+    if (!XRE_IsContentProcess()) {
+      hal_impl::DisableWakeLockNotifications();
+    } else if (auto* child = hal_sandbox::GetHalChild()) {
+      child->SendDisableWakeLockNotifications();
+    }
   }
 };
 
-#define MOZ_IMPL_HAL_OBSERVER(name_)                             \
-  StaticAutoPtr<name_##ObserversManager> s##name_##Observers;    \
-                                                                 \
-  static name_##ObserversManager* name_##Observers() {           \
-    AssertMainThread();                                          \
-                                                                 \
-    if (!s##name_##Observers) {                                  \
-      MOZ_ASSERT(sInitialized);                                  \
-      s##name_##Observers = new name_##ObserversManager();       \
-    }                                                            \
-                                                                 \
-    return s##name_##Observers;                                  \
-  }                                                              \
-                                                                 \
-  void Register##name_##Observer(name_##Observer* aObserver) {   \
-    AssertMainThread();                                          \
-    name_##Observers()->AddObserver(aObserver);                  \
-  }                                                              \
-                                                                 \
-  void Unregister##name_##Observer(name_##Observer* aObserver) { \
-    AssertMainThread();                                          \
-    name_##Observers()->RemoveObserver(aObserver);               \
-  }
+StaticAutoPtr<BatteryObserversManager> sBatteryObservers;
+StaticAutoPtr<WakeLockObserversManager> sWakeLockObservers;
 
-MOZ_IMPL_HAL_OBSERVER(Battery)
+template <typename Manager>
+Manager& GetObservers(StaticAutoPtr<Manager>& aObservers) {
+  MOZ_ASSERT(NS_IsMainThread());
+  if (!aObservers) {
+    MOZ_ASSERT(sInitialized);
+    aObservers = new Manager();
+  }
+  return *aObservers;
+}
+
+}  // namespace
+
+void RegisterBatteryObserver(BatteryObserver* aObserver) {
+  GetObservers(sBatteryObservers).AddObserver(aObserver);
+}
+
+void UnregisterBatteryObserver(BatteryObserver* aObserver) {
+  GetObservers(sBatteryObservers).RemoveObserver(aObserver);
+}
 
 void GetCurrentBatteryInformation(BatteryInformation* aInfo) {
-  *aInfo = BatteryObservers()->GetCurrentInformation();
+  *aInfo = GetObservers(sBatteryObservers).GetCurrentInformation();
 }
 
 void NotifyBatteryChange(const BatteryInformation& aInfo) {
-  BatteryObservers()->CacheInformation(aInfo);
-  BatteryObservers()->BroadcastCachedInformation();
+  GetObservers(sBatteryObservers).Notify(aInfo);
 }
 
-MOZ_IMPL_HAL_OBSERVER(WakeLock)
+void RegisterWakeLockObserver(WakeLockObserver* aObserver) {
+  GetObservers(sWakeLockObservers).AddObserver(aObserver);
+}
+
+void UnregisterWakeLockObserver(WakeLockObserver* aObserver) {
+  GetObservers(sWakeLockObservers).RemoveObserver(aObserver);
+}
 
 void ModifyWakeLock(const nsAString& aTopic, WakeLockControl aLockAdjust,
                     WakeLockControl aHiddenAdjust) {
-  AssertMainThread();
-
-  PROXY_IF_SANDBOXED(ModifyWakeLock(aTopic, aLockAdjust, aHiddenAdjust));
+  MOZ_ASSERT(NS_IsMainThread());
+  if (!XRE_IsContentProcess()) {
+    hal_impl::ModifyWakeLockWithChildID(aTopic, aLockAdjust, aHiddenAdjust,
+                                        CONTENT_PROCESS_ID_MAIN);
+  } else if (auto* child = hal_sandbox::GetHalChild()) {
+    child->SendModifyWakeLock(aTopic, aLockAdjust, aHiddenAdjust);
+  }
 }
 
 void GetWakeLockInfo(const nsAString& aTopic,
                      WakeLockInformation* aWakeLockInfo) {
-  AssertMainThread();
-  PROXY_IF_SANDBOXED(GetWakeLockInfo(aTopic, aWakeLockInfo));
+  MOZ_ASSERT(NS_IsMainThread());
+  if (!XRE_IsContentProcess()) {
+    hal_impl::GetWakeLockInfo(aTopic, aWakeLockInfo);
+  } else if (auto* child = hal_sandbox::GetHalChild()) {
+    child->SendGetWakeLockInfo(aTopic, aWakeLockInfo);
+  }
 }
 
 void NotifyWakeLockChange(const WakeLockInformation& aInfo) {
-  AssertMainThread();
-  WakeLockObservers()->BroadcastInformation(aInfo);
-}
-
-void SetProcessPriority(int aPid, ProcessPriority aPriority) {
-  // n.b. The sandboxed implementation crashes; SetProcessPriority works only
-  // from the main process.
-  PROXY_IF_SANDBOXED(SetProcessPriority(aPid, aPriority));
+  GetObservers(sWakeLockObservers).BroadcastInformation(aInfo);
 }
 
 // From HalTypes.h.
@@ -209,8 +200,6 @@ const char* ProcessPriorityToString(ProcessPriority aPriority) {
       return "FOREGROUND_HIGH";
     case PROCESS_PRIORITY_FOREGROUND:
       return "FOREGROUND";
-    case PROCESS_PRIORITY_FOREGROUND_KEYBOARD:
-      return "FOREGROUND_KEYBOARD";
     case PROCESS_PRIORITY_BACKGROUND_PERCEIVABLE:
       return "BACKGROUND_PERCEIVABLE";
     case PROCESS_PRIORITY_BACKGROUND:
@@ -229,11 +218,23 @@ void Init() {
   WakeLockInit();
 
   sInitialized = true;
+#ifdef MOZ_ENABLE_DBUS
+  // Some parent callers only read a snapshot. Keep it current independently
+  // of content subscriptions and the lifetime of the GPU process.
+  if (XRE_IsParentProcess()) {
+    hal_impl::StartBatteryMonitoring();
+  }
+#endif
 }
 
 void Shutdown() {
   MOZ_ASSERT(sInitialized);
 
+#ifdef MOZ_ENABLE_DBUS
+  if (XRE_IsParentProcess()) {
+    hal_impl::StopBatteryMonitoring();
+  }
+#endif
   sBatteryObservers = nullptr;
   sWakeLockObservers = nullptr;
 

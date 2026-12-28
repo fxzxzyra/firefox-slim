@@ -7,7 +7,7 @@
 #include "Units.h"
 #include "base/basictypes.h"
 #include "base/process.h"
-#include "mozilla/Hal.h"
+#include "mozilla/Maybe.h"
 #include "mozilla/dom/ipc/IdType.h"
 #include "mozilla/gfx/GPUProcessHost.h"
 #include "mozilla/gfx/PGPUChild.h"
@@ -194,10 +194,6 @@ class GPUProcessManager final : public GPUProcessHost::Listener {
   // process or any of its features.
   void KillProcessForTesting();
 
-  // Invoked when we know we will shutdown (but before shutdown begins), to
-  // avoid races with other shutdown observers.
-  void StopBatteryObserving();
-
   // Causes the GPU process to crash. Used for tests and diagnostics
   void CrashProcess();
 
@@ -326,7 +322,6 @@ class GPUProcessManager final : public GPUProcessHost::Listener {
   DISALLOW_COPY_AND_ASSIGN(GPUProcessManager);
 
   void NotifyObserve(const char* aTopic, const char16_t* aData);
-  void NotifyBatteryInfo(const hal::BatteryInformation& aBatteryInfo);
 
   class Observer final : public nsIObserver {
    public:
@@ -341,23 +336,10 @@ class GPUProcessManager final : public GPUProcessHost::Listener {
   };
   friend class Observer;
 
-  class BatteryObserver final : public hal::BatteryObserver {
-   public:
-    NS_INLINE_DECL_REFCOUNTING(BatteryObserver)
-
-    BatteryObserver();
-    void Notify(const hal::BatteryInformation& aBatteryInfo) override;
-    void Shutdown();
-
-   protected:
-    ~BatteryObserver() override = default;
-  };
-
  private:
   bool mDecodeVideoOnGpuProcess = true;
 
   RefPtr<Observer> mObserver;
-  RefPtr<BatteryObserver> mBatteryObserver;
   mozilla::ipc::TaskFactory<GPUProcessManager> mTaskFactory;
   RefPtr<VsyncIOThreadHolder> mVsyncIOThread;
   uint32_t mNextNamespace;

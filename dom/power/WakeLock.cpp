@@ -5,15 +5,12 @@
 #include "WakeLock.h"
 
 #include "mozilla/Hal.h"
-#include "mozilla/HalWakeLock.h"
 #include "mozilla/dom/ContentParent.h"
 #include "mozilla/dom/Document.h"
 #include "mozilla/dom/Event.h"  // for Event
 #include "nsError.h"
 #include "nsIPropertyBag2.h"
 #include "nsPIDOMWindow.h"
-
-using namespace mozilla::hal;
 
 namespace mozilla::dom {
 

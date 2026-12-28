@@ -11,6 +11,8 @@ namespace hal_sandbox {
 class PHalChild;
 class PHalParent;
 
+// Returns null after actor destruction or a failed constructor.
+PHalChild* GetHalChild();
 PHalChild* CreateHalChild();
 
 PHalParent* CreateHalParent();

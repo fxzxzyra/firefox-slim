@@ -5,39 +5,31 @@
 #ifndef mozilla_HalInternal_h
 #define mozilla_HalInternal_h
 
-/*
- * This file is included by HalImpl.h and HalSandbox.h with a mechanism similar
- * to Hal.h. That means those headers set MOZ_HAL_NAMESPACE to specify in which
- * namespace the internal functions should appear.
- *
- * The difference between Hal.h and HalInternal.h is that methods declared in
- * HalInternal.h don't appear in the hal namespace. That also means this file
- * should not be included except by HalImpl.h and HalSandbox.h.
- */
+#include "Hal.h"
 
-#ifndef MOZ_HAL_NAMESPACE
-#  error "You shouldn't directly include HalInternal.h!"
+namespace mozilla::hal {
+
+void WakeLockInit();
+void NotifyBatteryChange(const BatteryInformation& aInfo);
+void NotifyWakeLockChange(const WakeLockInformation& aInfo);
+
+}  // namespace mozilla::hal
+
+namespace mozilla::hal_impl {
+
+#ifdef MOZ_ENABLE_DBUS
+void StartBatteryMonitoring();
+void StopBatteryMonitoring();
 #endif
 
-namespace mozilla {
-namespace MOZ_HAL_NAMESPACE {
+void EnableWakeLockNotifications();
+void DisableWakeLockNotifications();
+void ModifyWakeLockWithChildID(const nsAString& aTopic,
+                               hal::WakeLockControl aLockAdjust,
+                               hal::WakeLockControl aHiddenAdjust,
+                               uint64_t aChildID);
+void GetWakeLockInfo(const nsAString& aTopic, hal::WakeLockInformation* aInfo);
 
-/**
- * Enables battery notifications from the backend.
- */
-void EnableBatteryNotifications();
-
-/**
- * Disables battery notifications from the backend.
- */
-void DisableBatteryNotifications();
-
-/**
- * Has the child-side HAL IPC object been destroyed, or could it not be created?
- * If so, you shouldn't send messages to hal_sandbox.
- */
-bool HalChildDestroyed();
-}  // namespace MOZ_HAL_NAMESPACE
-}  // namespace mozilla
+}  // namespace mozilla::hal_impl
 
 #endif  // mozilla_HalInternal_h

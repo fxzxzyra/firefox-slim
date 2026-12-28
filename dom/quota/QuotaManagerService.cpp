@@ -33,7 +33,6 @@
 #include "mozilla/dom/quota/QuotaUsageRequestChild.h"
 #include "mozilla/dom/quota/ResultExtensions.h"
 #include "mozilla/fallible.h"
-#include "mozilla/hal_sandbox/PHal.h"
 #include "mozilla/ipc/BackgroundChild.h"
 #include "mozilla/ipc/BackgroundUtils.h"
 #include "mozilla/ipc/Endpoint.h"
@@ -441,38 +440,23 @@ nsresult QuotaManagerService::InitiateRequest(PendingRequestInfo& aInfo) {
 }
 
 void QuotaManagerService::PerformIdleMaintenance() {
-  using namespace mozilla::hal;
-
   MOZ_ASSERT(XRE_IsParentProcess());
   MOZ_ASSERT(NS_IsMainThread());
 
-  // If we're running on battery power then skip all idle maintenance since we
-  // would otherwise be doing lots of disk I/O.
-  BatteryInformation batteryInfo;
-
-  {
-    // In order to give the correct battery level, hal must have registered
-    // battery observers.
-    RegisterBatteryObserver(this);
-    GetCurrentBatteryInformation(&batteryInfo);
-    UnregisterBatteryObserver(this);
-  }
-
-  // If we're running XPCShell because we always want to be able to test this
-  // code so pretend that we're always charging.
   if (QuotaManager::IsRunningXPCShellTests()) {
-    batteryInfo.level() = 100;
-    batteryInfo.charging() = true;
-  }
-
-  if (NS_WARN_IF(!batteryInfo.charging())) {
+    // Ignore battery state and user activity during tests.
+    (void)Observe(nullptr, OBSERVER_TOPIC_IDLE, nullptr);
     return;
   }
 
-  if (QuotaManager::IsRunningXPCShellTests()) {
-    // We don't want user activity to impact this code if we're running tests.
-    (void)Observe(nullptr, OBSERVER_TOPIC_IDLE, nullptr);
-  } else if (!mIdleObserverRegistered) {
+  // Avoid disk-intensive maintenance on battery power.
+  hal::BatteryInformation batteryInfo;
+  hal::GetCurrentBatteryInformation(&batteryInfo);
+  if (!batteryInfo.charging()) {
+    return;
+  }
+
+  if (!mIdleObserverRegistered) {
     nsCOMPtr<nsIUserIdleService> idleService =
         do_GetService(kIdleServiceContractId);
     MOZ_ASSERT(idleService);
@@ -1688,11 +1672,6 @@ QuotaManagerService::Observe(nsISupports* aSubject, const char* aTopic,
 
   MOZ_ASSERT_UNREACHABLE("Should never get here!");
   return NS_OK;
-}
-
-void QuotaManagerService::Notify(const hal::BatteryInformation& aBatteryInfo) {
-  // This notification is received when battery data changes. We don't need to
-  // deal with this notification.
 }
 
 nsresult QuotaManagerService::RequestInfo::InitiateRequest(QuotaChild* aActor) {

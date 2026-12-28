@@ -9,12 +9,14 @@
 #include "gfxConfig.h"
 #include "gfxPlatform.h"
 #include "mozilla/AppShutdown.h"
+#include "mozilla/Hal.h"
 #include "mozilla/MemoryReportingProcess.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/RDDChild.h"
 #include "mozilla/RDDProcessManager.h"
 #include "mozilla/RemoteMediaManagerChild.h"
 #include "mozilla/RemoteMediaManagerParent.h"
+#include "mozilla/Services.h"
 #include "mozilla/Sprintf.h"
 #include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/StaticPrefs_layers.h"
@@ -56,6 +58,7 @@
 #include "VsyncSource.h"
 #include "nsContentUtils.h"
 #include "nsExceptionHandler.h"
+#include "nsIObserverService.h"
 #include "nsIWidget.h"
 #include "nsPrintfCString.h"
 
@@ -109,7 +112,6 @@ GPUProcessManager::~GPUProcessManager() {
 
   // We should have already removed observers.
   MOZ_DIAGNOSTIC_ASSERT(!mObserver);
-  MOZ_DIAGNOSTIC_ASSERT(!mBatteryObserver);
 }
 
 NS_IMPL_ISUPPORTS(GPUProcessManager::Observer, nsIObserver);
@@ -117,17 +119,11 @@ NS_IMPL_ISUPPORTS(GPUProcessManager::Observer, nsIObserver);
 GPUProcessManager::Observer::Observer() {
   nsContentUtils::RegisterShutdownObserver(this);
   Preferences::AddStrongObserver(this, "");
-  if (nsCOMPtr<nsIObserverService> obsServ = services::GetObserverService()) {
-    obsServ->AddObserver(this, "xpcom-will-shutdown", false);
-  }
 }
 
 void GPUProcessManager::Observer::Shutdown() {
   nsContentUtils::UnregisterShutdownObserver(this);
   Preferences::RemoveObserver(this, "");
-  if (nsCOMPtr<nsIObserverService> obsServ = services::GetObserverService()) {
-    obsServ->RemoveObserver(this, "xpcom-will-shutdown");
-  }
 }
 
 NS_IMETHODIMP
@@ -141,28 +137,11 @@ GPUProcessManager::Observer::Observe(nsISupports* aSubject, const char* aTopic,
 
 void GPUProcessManager::NotifyObserve(const char* aTopic,
                                       const char16_t* aData) {
-  if (!strcmp(aTopic, NS_XPCOM_WILL_SHUTDOWN_OBSERVER_ID)) {
-    StopBatteryObserving();
-  } else if (!strcmp(aTopic, NS_XPCOM_SHUTDOWN_OBSERVER_ID)) {
+  if (!strcmp(aTopic, NS_XPCOM_SHUTDOWN_OBSERVER_ID)) {
     ShutdownInternal();
   } else if (!strcmp(aTopic, "nsPref:changed")) {
     OnPreferenceChange(aData);
   }
-}
-
-GPUProcessManager::BatteryObserver::BatteryObserver() {
-  hal::RegisterBatteryObserver(this);
-}
-
-void GPUProcessManager::BatteryObserver::Notify(
-    const hal::BatteryInformation& aBatteryInfo) {
-  if (auto* gpm = GPUProcessManager::Get()) {
-    gpm->NotifyBatteryInfo(aBatteryInfo);
-  }
-}
-
-void GPUProcessManager::BatteryObserver::Shutdown() {
-  hal::UnregisterBatteryObserver(this);
 }
 
 void GPUProcessManager::OnPreferenceChange(const char16_t* aData) {
@@ -183,13 +162,6 @@ void GPUProcessManager::OnPreferenceChange(const char16_t* aData) {
     mGPUChild->SendPreferenceUpdate(pref);
   } else {
     mQueuedPrefs.AppendElement(pref);
-  }
-}
-
-void GPUProcessManager::NotifyBatteryInfo(
-    const hal::BatteryInformation& aBatteryInfo) {
-  if (mGPUChild) {
-    mGPUChild->SendNotifyBatteryInfo(aBatteryInfo);
   }
 }
 
@@ -553,11 +525,6 @@ void GPUProcessManager::OnProcessLaunchComplete(GPUProcessHost* aHost) {
   mVsyncBridge = VsyncBridgeChild::Create(mVsyncIOThread, mProcessToken,
                                           std::move(vsyncChild));
   mGPUChild->SendInitVsyncBridge(std::move(vsyncParent));
-
-  MOZ_DIAGNOSTIC_ASSERT(!mBatteryObserver);
-  if (!AppShutdown::IsInOrBeyond(ShutdownPhase::XPCOMWillShutdown)) {
-    mBatteryObserver = new BatteryObserver();
-  }
 
   // Flush any pref updates that happened during launch and weren't
   // included in the blobs set up in LaunchGPUProcess.
@@ -1134,17 +1101,9 @@ void GPUProcessManager::DestroyProcess(bool aUnexpectedShutdown) {
     mVsyncBridge->Close();
     mVsyncBridge = nullptr;
   }
-  StopBatteryObserving();
 
   CrashReporter::RecordAnnotationCString(
       CrashReporter::Annotation::GPUProcessStatus, "Destroyed");
-}
-
-void GPUProcessManager::StopBatteryObserving() {
-  if (mBatteryObserver) {
-    mBatteryObserver->Shutdown();
-    mBatteryObserver = nullptr;
-  }
 }
 
 already_AddRefed<CompositorSession> GPUProcessManager::CreateTopLevelCompositor(

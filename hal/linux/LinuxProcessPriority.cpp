@@ -3,16 +3,16 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include "Hal.h"
-#include "HalLog.h"
 
+#include "mozilla/Logging.h"
 #include "mozilla/Sprintf.h"
+#include "nsXULAppAPI.h"
 
 #include <fcntl.h>
+#include <string.h>
 #include <unistd.h>
 
-using namespace mozilla::hal;
-
-namespace mozilla::hal_impl {
+namespace mozilla::hal {
 
 /* The Linux OOM score is a value computed by the kernel ranging between 0 and
  * 1000 and indicating how likely is a process to be killed when memory is
@@ -58,8 +58,10 @@ static uint32_t OomScoreAdjForPriority(ProcessPriority aPriority) {
 }
 
 void SetProcessPriority(int aPid, ProcessPriority aPriority) {
-  HAL_LOG("LinuxProcessPriority - SetProcessPriority(%d, %s)\n", aPid,
-          ProcessPriorityToString(aPriority));
+  MOZ_RELEASE_ASSERT(!XRE_IsContentProcess());
+  static LazyLogModule sHalLog("hal");
+  MOZ_LOG(sHalLog, LogLevel::Debug,
+          ("SetProcessPriority(%d, %s)", aPid, ProcessPriorityToString(aPriority)));
 
   uint32_t oomScoreAdj = OomScoreAdjForPriority(aPriority);
 
@@ -67,7 +69,7 @@ void SetProcessPriority(int aPid, ProcessPriority aPriority) {
   SprintfLiteral(path, "/proc/%d/oom_score_adj", aPid);
 
   char oomScoreAdjStr[11] = {};
-  SprintfLiteral(oomScoreAdjStr, "%d", oomScoreAdj);
+  SprintfLiteral(oomScoreAdjStr, "%u", oomScoreAdj);
 
   int fd = open(path, O_WRONLY);
   if (fd < 0) {
@@ -78,4 +80,4 @@ void SetProcessPriority(int aPid, ProcessPriority aPriority) {
   (void)close(fd);
 }
 
-}  // namespace mozilla::hal_impl
+}  // namespace mozilla::hal

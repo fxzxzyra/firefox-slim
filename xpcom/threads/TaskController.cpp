@@ -11,7 +11,6 @@
 #include "mozilla/BackgroundHangMonitor.h"
 #include "mozilla/EventQueue.h"
 #include "mozilla/FlowMarkers.h"
-#include "mozilla/Hal.h"
 #include "mozilla/IOInterposer.h"
 #include "mozilla/InputTaskManager.h"
 #include "mozilla/SchedulerGroup.h"

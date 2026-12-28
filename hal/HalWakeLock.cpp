@@ -2,8 +2,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#include "Hal.h"
-#include "base/process_util.h"
+#include "HalInternal.h"
+
+#include <memory>
+#include <string.h>
+
 #include "mozilla/FOGIPC.h"
 #include "mozilla/HalWakeLock.h"
 #include "mozilla/Services.h"
@@ -14,6 +17,7 @@
 #include "nsIPropertyBag2.h"
 #include "nsIObserver.h"
 #include "nsIObserverService.h"
+#include "nsThreadUtils.h"
 
 using namespace mozilla;
 using namespace mozilla::hal;
@@ -233,12 +237,6 @@ void ModifyWakeLockWithChildID(const nsAString& aTopic,
     hal::GetWakeLockInfo(aTopic, &info);
     NotifyWakeLockChange(info);
   }
-}
-
-void ModifyWakeLock(const nsAString& aTopic, hal::WakeLockControl aLockAdjust,
-                    hal::WakeLockControl aHiddenAdjust) {
-  ModifyWakeLockWithChildID(aTopic, aLockAdjust, aHiddenAdjust,
-                            CONTENT_PROCESS_ID_MAIN);
 }
 
 void GetWakeLockInfo(const nsAString& aTopic,

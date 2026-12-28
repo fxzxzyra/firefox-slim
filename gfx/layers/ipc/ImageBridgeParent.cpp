@@ -10,8 +10,6 @@
 #include "base/process.h"      // for ProcessId
 #include "base/task.h"         // for CancelableTask, DeleteTask, etc
 #include "mozilla/ClearOnShutdown.h"
-#include "mozilla/Hal.h"       // for hal::SetCurrentThreadPriority()
-#include "mozilla/HalTypes.h"  // for hal::THREAD_PRIORITY_COMPOSITOR
 #include "mozilla/Monitor.h"
 #include "mozilla/ProfilerLabels.h"
 #include "mozilla/ProfilerMarkers.h"

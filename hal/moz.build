@@ -8,39 +8,24 @@ with Files("**"):
 EXPORTS.mozilla += [
     "Hal.h",
     "HalBatteryInformation.h",
-    "HalImpl.h",
     "HalIPCUtils.h",
-    "HalSandbox.h",
     "HalScreenConfiguration.h",
     "HalTypes.h",
     "HalWakeLock.h",
     "HalWakeLockInformation.h",
-]
-
-EXPORTS.mozilla += [
     "linux/UdevLib.h",
 ]
 
 UNIFIED_SOURCES += [
+    "Hal.cpp",
     "HalWakeLock.cpp",
+    "linux/LinuxProcessPriority.cpp",
     "sandbox/SandboxHal.cpp",
 ]
 
-# Hal.cpp cannot be built in unified mode because it relies on HalImpl.h.
-SOURCES += [
-    "Hal.cpp",
-]
-
-UNIFIED_SOURCES += [
-    "linux/LinuxProcessPriority.cpp",
-]
 if CONFIG["MOZ_ENABLE_DBUS"]:
     UNIFIED_SOURCES += [
         "linux/UPowerClient.cpp",
-    ]
-else:
-    UNIFIED_SOURCES += [
-        "fallback/FallbackBattery.cpp",
     ]
 
 IPDL_SOURCES = [
@@ -51,18 +36,11 @@ include("/ipc/chromium/chromium-config.mozbuild")
 
 FINAL_LIBRARY = "xul"
 
-LOCAL_INCLUDES += [
-    "/dom/base",
-]
-
 SOURCE_HEADERS += [
     "HalInternal.h",
-    "HalLog.h",
-    "HalWakeLockInternal.h",
+    "sandbox/SandboxHal.h",
 ]
 
-CFLAGS += CONFIG["GLIB_CFLAGS"]
-CFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
 CXXFLAGS += CONFIG["GLIB_CFLAGS"]
 CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
 

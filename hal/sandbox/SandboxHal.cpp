@@ -2,12 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#include "Hal.h"
+#include "SandboxHal.h"
+
+#include "HalInternal.h"
 #include "mozilla/dom/ContentChild.h"
 #include "mozilla/dom/ContentParent.h"
 #include "mozilla/hal_sandbox/PHalChild.h"
 #include "mozilla/hal_sandbox/PHalParent.h"
-#include "mozilla/HalWakeLock.h"
 #include "mozilla/Observer.h"
 
 using namespace mozilla;
@@ -18,63 +19,14 @@ namespace mozilla::hal_sandbox {
 
 static bool sHalChildDestroyed = false;
 
-bool HalChildDestroyed() { return sHalChildDestroyed; }
-
 static PHalChild* sHal;
-static PHalChild* GetHal() {
+
+PHalChild* GetHalChild() {
   if (!sHal && !sHalChildDestroyed) {
     sHal = ContentChild::GetSingleton()->SendPHalConstructor();
     sHalChildDestroyed = !sHal;
   }
   return sHal;
-}
-
-void EnableBatteryNotifications() {
-  if (PHalChild* hal = GetHal()) {
-    hal->SendEnableBatteryNotifications();
-  }
-}
-
-void DisableBatteryNotifications() {
-  if (PHalChild* hal = GetHal()) {
-    hal->SendDisableBatteryNotifications();
-  }
-}
-
-void GetCurrentBatteryInformation(BatteryInformation* aBatteryInfo) {
-  if (PHalChild* hal = GetHal()) {
-    hal->SendGetCurrentBatteryInformation(aBatteryInfo);
-  }
-}
-
-void EnableWakeLockNotifications() {
-  if (PHalChild* hal = GetHal()) {
-    hal->SendEnableWakeLockNotifications();
-  }
-}
-
-void DisableWakeLockNotifications() {
-  if (PHalChild* hal = GetHal()) {
-    hal->SendDisableWakeLockNotifications();
-  }
-}
-
-void ModifyWakeLock(const nsAString& aTopic, WakeLockControl aLockAdjust,
-                    WakeLockControl aHiddenAdjust) {
-  if (PHalChild* hal = GetHal()) {
-    hal->SendModifyWakeLock(aTopic, aLockAdjust, aHiddenAdjust);
-  }
-}
-
-void GetWakeLockInfo(const nsAString& aTopic,
-                     WakeLockInformation* aWakeLockInfo) {
-  if (PHalChild* hal = GetHal()) {
-    hal->SendGetWakeLockInfo(aTopic, aWakeLockInfo);
-  }
-}
-
-void SetProcessPriority(int aPid, ProcessPriority aPriority) {
-  MOZ_CRASH("Only the main process may set processes' priorities.");
 }
 
 class HalParent : public PHalParent,

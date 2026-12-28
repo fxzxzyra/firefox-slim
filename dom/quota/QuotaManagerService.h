@@ -7,7 +7,6 @@
 
 #include "ErrorList.h"
 #include "mozilla/AlreadyAddRefed.h"
-#include "mozilla/HalBatteryInformation.h"
 #include "mozilla/dom/ipc/IdType.h"
 #include "nsIObserver.h"
 #include "nsIQuotaManagerService.h"
@@ -28,18 +27,13 @@ class PBackgroundChild;
 
 }  // namespace ipc
 
-namespace hal {
-class BatteryInformation;
-}
-
 namespace dom::quota {
 
 class QuotaChild;
 class QuotaManager;
 
 class QuotaManagerService final : public nsIQuotaManagerService,
-                                  public nsIObserver,
-                                  public hal::BatteryObserver {
+                                  public nsIObserver {
   using PBackgroundChild = mozilla::ipc::PBackgroundChild;
 
   class BackgroundCreateCallback;
@@ -88,9 +82,6 @@ class QuotaManagerService final : public nsIQuotaManagerService,
   NS_DECL_ISUPPORTS
   NS_DECL_NSIQUOTAMANAGERSERVICE
   NS_DECL_NSIOBSERVER
-
-  // BatteryObserver override
-  void Notify(const hal::BatteryInformation& aBatteryInfo) override;
 };
 
 }  // namespace dom::quota

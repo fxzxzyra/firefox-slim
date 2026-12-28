@@ -261,10 +261,6 @@
 #  include "jsapi/WebrtcGlobalParent.h"
 #endif
 
-#  include "nsSystemInfo.h"
-
-#  include "mozilla/Hal.h"
-
 #include "mozilla/PermissionManager.h"
 
 #  include <gdk/gdk.h>

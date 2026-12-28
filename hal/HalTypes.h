@@ -15,7 +15,7 @@ namespace hal {
 /**
  * These constants specify special values for content process IDs.  You can get
  * a content process ID by calling ContentChild::GetID() or
- * ContentParent::GetChildID().
+ * ContentParent::ChildID().
  */
 const uint64_t CONTENT_PROCESS_ID_UNKNOWN = uint64_t(-1);
 const uint64_t CONTENT_PROCESS_ID_MAIN = 0;
@@ -26,7 +26,6 @@ enum ProcessPriority {
   PROCESS_PRIORITY_UNKNOWN = -1,
   PROCESS_PRIORITY_BACKGROUND,
   PROCESS_PRIORITY_BACKGROUND_PERCEIVABLE,
-  PROCESS_PRIORITY_FOREGROUND_KEYBOARD,
   // The special class for the preallocated process, high memory priority but
   // low CPU priority.
   PROCESS_PRIORITY_PREALLOC,

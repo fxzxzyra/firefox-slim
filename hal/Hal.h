@@ -10,26 +10,7 @@
 #include "mozilla/HalWakeLockInformation.h"
 #include "mozilla/HalTypes.h"
 
-#include <cstdint>
-
-/*
- * Hal.h contains the public Hal API.
- *
- * By default, this file defines its functions in the hal namespace, but if
- * MOZ_HAL_NAMESPACE is defined, we'll define our functions in that namespace.
- *
- * This is used by HalImpl.h and HalSandbox.h, which define copies of all the
- * functions here in the hal_impl and hal_sandbox namespaces.
- */
-
-#ifndef MOZ_HAL_NAMESPACE
-#  define MOZ_HAL_NAMESPACE hal
-#  define MOZ_DEFINED_HAL_NAMESPACE 1
-#endif
-
-namespace mozilla {
-
-namespace MOZ_HAL_NAMESPACE {
+namespace mozilla::hal {
 
 /**
  * Initializes the HAL. This must be called before any other HAL function.
@@ -42,46 +23,16 @@ void Init();
  */
 void Shutdown();
 
-#define MOZ_DEFINE_HAL_OBSERVER(name_)                             \
-  /**                                                              \
-   * Inform the backend there is a new |name_| observer.           \
-   * @param aObserver The observer that should be added.           \
-   */                                                              \
-  void Register##name_##Observer(hal::name_##Observer* aObserver); \
-  /**                                                              \
-   * Inform the backend a |name_| observer unregistered.           \
-   * @param aObserver The observer that should be removed.         \
-   */                                                              \
-  void Unregister##name_##Observer(hal::name_##Observer* aObserver);
-
-MOZ_DEFINE_HAL_OBSERVER(Battery);
+void RegisterBatteryObserver(BatteryObserver* aObserver);
+void UnregisterBatteryObserver(BatteryObserver* aObserver);
 
 /**
  * Returns the current battery information.
  */
-void GetCurrentBatteryInformation(hal::BatteryInformation* aBatteryInfo);
+void GetCurrentBatteryInformation(BatteryInformation* aBatteryInfo);
 
-/**
- * Notify of a change in the battery state.
- * @param aBatteryInfo The new battery information.
- */
-void NotifyBatteryChange(const hal::BatteryInformation& aBatteryInfo);
-
-/**
- * Enable wake lock notifications from the backend.
- *
- * This method is only used by WakeLockObserversManager.
- */
-void EnableWakeLockNotifications();
-
-/**
- * Disable wake lock notifications from the backend.
- *
- * This method is only used by WakeLockObserversManager.
- */
-void DisableWakeLockNotifications();
-
-MOZ_DEFINE_HAL_OBSERVER(WakeLock);
+void RegisterWakeLockObserver(WakeLockObserver* aObserver);
+void UnregisterWakeLockObserver(WakeLockObserver* aObserver);
 
 /**
  * Adjust a wake lock's counts for the current process.
@@ -90,8 +41,8 @@ MOZ_DEFINE_HAL_OBSERVER(WakeLock);
  * @param aLockAdjust   to increase or decrease active locks
  * @param aHiddenAdjust to increase or decrease hidden locks
  */
-void ModifyWakeLock(const nsAString& aTopic, hal::WakeLockControl aLockAdjust,
-                    hal::WakeLockControl aHiddenAdjust);
+void ModifyWakeLock(const nsAString& aTopic, WakeLockControl aLockAdjust,
+                    WakeLockControl aHiddenAdjust);
 
 /**
  * Query the wake lock numbers of aTopic.
@@ -99,29 +50,11 @@ void ModifyWakeLock(const nsAString& aTopic, hal::WakeLockControl aLockAdjust,
  * @param aWakeLockInfo wake lock numbers
  */
 void GetWakeLockInfo(const nsAString& aTopic,
-                     hal::WakeLockInformation* aWakeLockInfo);
+                     WakeLockInformation* aWakeLockInfo);
 
-/**
- * Notify of a change in the wake lock state.
- * @param aWakeLockInfo The new wake lock information.
- */
-void NotifyWakeLockChange(const hal::WakeLockInformation& aWakeLockInfo);
+// Adjust the Linux OOM score for a process. Called by the parent process.
+void SetProcessPriority(int aPid, ProcessPriority aPriority);
 
-/**
- * Set the priority of the given process.
- *
- * Exactly what this does will vary between platforms.  On *nix we might give
- * background processes higher nice values.  On other platforms, we might
- * ignore this call entirely.
- */
-void SetProcessPriority(int aPid, hal::ProcessPriority aPriority);
-
-}  // namespace MOZ_HAL_NAMESPACE
-}  // namespace mozilla
-
-#ifdef MOZ_DEFINED_HAL_NAMESPACE
-#  undef MOZ_DEFINED_HAL_NAMESPACE
-#  undef MOZ_HAL_NAMESPACE
-#endif
+}  // namespace mozilla::hal
 
 #endif  // mozilla_Hal_h

@@ -5,13 +5,7 @@
 #ifndef HAL_WAKELOCK_H_
 #define HAL_WAKELOCK_H_
 
-#include "mozilla/HalTypes.h"
-#include "nsAString.h"
-
-#include <cstdint>
-
-namespace mozilla {
-namespace hal {
+namespace mozilla::hal {
 
 enum WakeLockState {
   WAKE_LOCK_STATE_UNLOCKED,
@@ -24,15 +18,6 @@ enum WakeLockState {
  */
 WakeLockState ComputeWakeLockState(int aNumLocks, int aNumHidden);
 
-}  // namespace hal
-
-namespace hal_impl {
-void ModifyWakeLockWithChildID(const nsAString& aTopic,
-                               hal::WakeLockControl aLockAdjust,
-                               hal::WakeLockControl aHiddenAdjust,
-                               uint64_t aChildID);
-}  // namespace hal_impl
-
-}  // namespace mozilla
+}  // namespace mozilla::hal
 
 #endif /* HAL_WAKELOCK_H_ */
