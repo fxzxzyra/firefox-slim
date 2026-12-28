@@ -25,13 +25,7 @@ task-defaults:
             default: null
     attributes:
         retrigger: true
-    use-python:
-        by-test-platform:
-            # Fetched CI python is x86_64; under Rosetta it forces the universal
-            # mac Firefox onto its x86_64 slice and hits a Rosetta hang.  Keep mac
-            # on the native system python until there's an arm64 fetched python.
-            macosx.*: system
-            default: default
+    use-python: default
     use-uv: true
     require-signed-extensions:
         by-release-type:
@@ -49,32 +43,21 @@ task-defaults:
             - linux64-fix-stacks
     suite:
         category: reftest
-    target:
-        null
+    target: null
     tier: default
     mozharness:
         requires-signed-builds: false
         script:
             desktop_unittest.py
         config:
-            by-test-platform:
-                linux.*:
-                    - unittests/linux_unittest.py
-                    - remove_executables.py
-                macosx.*:
-                    - unittests/mac_unittest.py
-                windows.*:
-                    - unittests/win_unittest.py
+            - unittests/linux_unittest.py
+            - remove_executables.py
 
 tasks:
     crashtest:
         description: "Crashtest run"
         schedules-component: crashtest
         treeherder-symbol: R(C)
-        worker-type:
-            by-test-platform:
-                .*windows.*: win11-64-25h2
-                default: default
         chunks:
             by-test-platform:
                 linux.*64-tsan(-qr)?/opt: dynamic
@@ -98,12 +81,9 @@ tasks:
                         default: []
                 webrender-sw:
                     by-test-platform:
-                        macosx.*64(-qr)?/debug: built-projects
                         linux.*64(-qr)?/debug: built-projects
                         linux.*64-tsan(-qr)?/opt: built-projects
                         linux.*64-asan(-qr)?/opt: built-projects
-                        windows.*-asan.*/opt: built-projects
-                        windows1.*64.*/debug: built-projects
                         default: []
                 no-fission:
                     by-test-platform:
@@ -125,24 +105,13 @@ tasks:
                     default: []
         tier:
             by-variant:
-                no-fission:
-                    by-test-platform:
-                        linux.*: 2
-                        default: default
-                webrender-sw+no-fission:
-                    by-test-platform:
-                        linux.*: 2
-                        default: default
-                default:
-                    default
+                no-fission: 2
+                webrender-sw+no-fission: 2
+                default: default
     crashtest-qr:
         description: "Crashtest Webrender run"
         schedules-component: crashtest
         treeherder-symbol: R(C)
-        worker-type:
-            by-test-platform:
-                .*windows.*: win11-64-25h2
-                default: default
         test-manifest-loader: null  # don't load tests in the taskgraph
         chunks: 1
         variants:
@@ -153,32 +122,19 @@ tasks:
                 default: []
         max-run-time: 1200
         tier: 2
-        virtualization: virtual
 
     jsreftest:
         description: "JS Reftest run"
         schedules-component: jsreftest
         treeherder-symbol: R(J)
-        worker-type:
-            by-test-platform:
-                .*windows.*: win11-64-25h2
-                default: default
-        instance-size:
-            by-test-platform:
-                windows.*-asan.*: large
-                default: default
+        instance-size: default
         test-manifest-loader: null  # don't load tests in the taskgraph
         chunks:
             by-test-platform:
-                windows.*-asan.*/opt: 6
-                windows.*-ccov.*/opt: 5
-                windows.*/debug: 4
-                windows.*/opt: 2
                 linux.*64-ccov.*/.*: 5
                 linux2404-64/opt: 4
                 linux.*/debug: 5
                 .*-tsan(-qr)?/opt: 8
-                macosx.*-64(-shippable)?/opt: 2
                 default: 3
         max-run-time:
             by-test-platform:
@@ -195,45 +151,21 @@ tasks:
                         linux2404-64-shippable/opt: ['mozilla-central']
                         linux2404-64-asan/opt: ['mozilla-central']
                         default: []
-                default:
-                    by-test-platform:
-                        # Compositor shutdown crash in DisconnectApzcTreeManager
-                        # on headless macOS aarch64 VM workers (Bug 2038639 family).
-                        # opt builds finish before the crash window; debug consistently
-                        # hits it after every test in the chunk has passed.
-                        macosx1500-aarch64-vms/debug: []
-                        default: built-projects
-        virtualization: virtual
+                default: built-projects
         tier:
             by-variant:
-                no-fission:
-                    by-test-platform:
-                        linux.*: 2
-                        default: default
+                no-fission: 2
                 default: default
 
     reftest:
         description: "Reftest run"
         treeherder-symbol: R(R)
-        virtualization: virtual-with-gpu
-        worker-type:
-            by-test-platform:
-                .*windows.*: win11-64-25h2-gpu
-                default: default
         chunks: dynamic
         default-chunks:
             by-test-platform:
                 linux2404-64(-shippable)?/opt: 5
                 linux2404-64-devedition/opt: 5
                 linux.*64-tsan(-qr)?/opt: 16
-                macosx.*-64-shippable/opt: 3
-                macosx.*-64/debug: 6
-                windows.*64.*/debug: 4
-                windows.*32.*/debug: 6
-                windows.*-ccov.*/opt: 9
-                windows10.*/opt: 2
-                windows11.*asan/opt: 4
-                windows11.*/opt: 3
                 default: 8
         variants:
             - draw-snapshot
@@ -258,8 +190,6 @@ tasks:
                         linux2404-64/.*: built-projects
                         linux2404-64-asan/opt: built-projects
                         linux2404-64-tsan/opt: built-projects
-                        macosx.*64(-qr)?/debug: built-projects
-                        windows.*-asan.*/opt: built-projects
                         default: []
                 no-fission:
                     by-test-platform:
@@ -271,46 +201,26 @@ tasks:
                     by-test-platform:
                         .*-wayland.*: []
                         linux.*-asan.*/opt: []
-                        windows.*: []
                         default: built-projects
                 default:
                     by-test-platform:
                         .*-wayland.*: []
                         linux.*-asan.*/opt: []
                         default: built-projects
-        max-run-time:
-            by-test-platform:
-                windows.*-32-mingwclang.*/debug: 5400
-                windows.*-ccov.*/.*: 5400
-                windows.*-asan.*/opt: 5400
-                default: 3600
+        max-run-time: 3600
         mozharness:
-            chunked:
-                by-test-platform:
-                    macosx.*64/opt: false
-                    windows.*/opt: false
-                    default: true
+            chunked: true
             extra-options:
                 - --setpref=layers.acceleration.force-enabled=true
         tier:
             by-variant:
-                no-fission:
-                    by-test-platform:
-                        linux.*: 2
-                        default: default
-                webrender-sw+no-fission:
-                    by-test-platform:
-                        linux.*: 2
-                        default: default
+                no-fission: 2
+                webrender-sw+no-fission: 2
                 default: default
 
     reftest-qr:
         description: "Reftest webrender run"
         treeherder-symbol: R(R)
-        worker-type:
-            by-test-platform:
-                .*windows.*: win11-64-25h2
-                default: default
         chunks: 2
         test-manifest-loader: null  # don't load tests in the taskgraph
         variants:
@@ -325,4 +235,3 @@ tasks:
         mozharness:
             chunked: true
         tier: 2
-        virtualization: virtual

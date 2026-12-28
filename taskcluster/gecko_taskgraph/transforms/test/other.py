@@ -150,29 +150,8 @@ def handle_artifact_prefix(config, tasks):
 @transforms.add
 def set_treeherder_machine_platform(config, tasks):
     """Set the appropriate task.extra.treeherder.machine.platform"""
-    translation = {
-        # Linux64 build platform for asan is specified differently to
-        # treeherder.
-        "macosx1400-64/opt": "osx-1300/opt",
-        "macosx1400-64-shippable/opt": "osx-1400-shippable/opt",
-        "macosx1500-64/opt": "osx-1500/opt",
-        "macosx1500-64-shippable/opt": "osx-1500-shippable/opt",
-        "win64-asan/opt": "windows11-64-25h2/asan",
-    }
     for task in tasks:
-        # For most desktop platforms, the above table is not used for "regular"
-        # builds, so we'll always pick the test platform here.
-        # On macOS though, the regular builds are in the table.  This causes a
-        # conflict in `verify_task_graph_symbol` once you add a new test
-        # platform based on regular macOS builds, such as for QR.
-        # Since it's unclear if the regular macOS builds can be removed from
-        # the table, workaround the issue for QR.
-        if "-qr" in task["test-platform"]:
-            task["treeherder-machine-platform"] = task["test-platform"]
-        else:
-            task["treeherder-machine-platform"] = translation.get(
-                task["build-platform"], task["test-platform"]
-            )
+        task["treeherder-machine-platform"] = task["test-platform"]
         yield task
 
 
@@ -203,11 +182,8 @@ def handle_keyed_by(config, tasks):
         "default-chunks",
         "suite",
         "run-on-projects",
-        "os-groups",
-        "run-as-administrator",
         "workdir",
         "worker-type",
-        "virtualization",
         "fetches.fetch",
         "fetches.toolchain",
         "fetches.openh264-plugin",
@@ -249,17 +225,7 @@ def setup_raptor_external_browser_platforms(config, tasks):
 @transforms.add
 def set_target(config, tasks):
     for task in tasks:
-        build_platform = task["build-platform"]
-        target = None
-        if "target" in task:
-            target = task["target"]
-        if not target:
-            if build_platform.startswith("macosx"):
-                target = "target.dmg"
-            elif build_platform.startswith("win"):
-                target = "target.zip"
-            else:
-                target = "target.tar.xz"
+        target = task.get("target") or "target.tar.xz"
 
         if isinstance(target, dict):
             if "index" in target:
@@ -361,10 +327,6 @@ def enable_code_coverage(config, tasks):
             if "jittest" in task["test-name"]:
                 task["instance-size"] = "xlarge"
 
-            # Temporarily disable Mac tests on mozilla-central
-            if "mac" in task["build-platform"]:
-                task["run-on-projects"] = []
-
             # Ensure we always run on the projects defined by the build, unless the test
             # is try only or shouldn't run at all.
             if task["run-on-projects"] not in [[]]:
@@ -376,21 +338,10 @@ def enable_code_coverage(config, tasks):
             task.pop("when", None)
             task["optimization"] = None
 
-            # Add a toolchain and a fetch task for the grcov binary.
-            if any(p in task["build-platform"] for p in ("linux", "osx", "win")):
-                task.setdefault("fetches", {})
-                task["fetches"].setdefault("fetch", [])
-                task["fetches"].setdefault("toolchain", [])
-                task["fetches"].setdefault("build", [])
-
-            if "linux" in task["build-platform"]:
-                task["fetches"]["toolchain"].append("linux64-grcov")
-            elif "osx" in task["build-platform"]:
-                task["fetches"]["toolchain"].append("macosx64-grcov")
-            elif "win" in task["build-platform"]:
-                task["fetches"]["toolchain"].append("win64-grcov")
-
-            task["fetches"]["build"].append({"artifact": "target.mozinfo.json"})
+            fetches = task.setdefault("fetches", {})
+            fetches.setdefault("fetch", [])
+            fetches.setdefault("toolchain", []).append("linux64-grcov")
+            fetches.setdefault("build", []).append({"artifact": "target.mozinfo.json"})
 
         yield task
 
@@ -455,34 +406,6 @@ def handle_tier(config, tasks):
                 "linux2404-64-devedition/opt",
                 "linux2404-64-asan/opt",
                 "linux2404-64-tsan/opt",
-                "windows11-32-25h2/debug",
-                "windows11-32-25h2/opt",
-                "windows11-32-25h2-shippable/opt",
-                "windows11-64-24h2-hw-ref/opt",
-                "windows11-64-24h2-hw-ref-shippable/opt",
-                "windows11-64-24h2/opt",
-                "windows11-64-24h2-shippable/opt",
-                "windows11-64-25h2/opt",
-                "windows11-64-25h2/debug",
-                "windows11-64-25h2-shippable/opt",
-                "windows11-64-25h2-devedition/opt",
-                "windows11-64-25h2-asan/opt",
-                "macosx1015-64/opt",
-                "macosx1015-64/debug",
-                "macosx1015-64-shippable/opt",
-                "macosx1015-64-devedition/opt",
-                "macosx1015-64-devedition-qr/opt",
-                "macosx1015-64-qr/opt",
-                "macosx1015-64-shippable-qr/opt",
-                "macosx1015-64-qr/debug",
-                "macosx1470-64/opt",
-                "macosx1470-64/debug",
-                "macosx1470-64-shippable/opt",
-                "macosx1470-64-devedition/opt",
-                "macosx1500-aarch64/opt",
-                "macosx1500-aarch64/debug",
-                "macosx1500-aarch64-shippable/opt",
-                "macosx1500-aarch64-devedition/opt",
             ]:
                 task["tier"] = 1
             else:
@@ -493,13 +416,10 @@ def handle_tier(config, tasks):
 
 @transforms.add
 def apply_artifact_build_settings(config, tasks):
-    """Artifact build tests are tier 2. On Linux and Windows they run on
-    all mozilla-central pushes; on other platforms they are try-only."""
+    """Artifact build tests are tier 2."""
     for task in tasks:
         if "-artifact/" in task["test-platform"]:
             task["tier"] = 2
-            if not task["test-platform"].startswith(("linux", "windows")):
-                task["run-on-projects"] = []
         yield task
 
 
@@ -524,49 +444,11 @@ def apply_raptor_tier_optimization(config, tasks):
         yield task
 
 
-@transforms.add
-def apply_bug2043540_optimization(config, tasks):
-    """Bug 2043540 - reduce mochitest-browser-chrome cadence on macosx1015-64
-    (Catalina) to relieve the backed-up 10.15 ESR pool.
-
-    Applied as a transform (rather than YAML `optimization:`) because the test
-    schema declares `optimization` and `schedules-component` as mutually
-    exclusive; mochitest-browser-chrome has schedules-component set. The
-    transform runs after schema validation, so setting task["optimization"]
-    here is safe.
-
-    skip-unless-backstop preserves coverage on m-c, beta, release, and ESR
-    branches (params["backstop"] is True for non-integration projects) and
-    only skips on regular autoland pushes (~95% of Catalina mbc cycles).
-    Applied to both opt and debug builds; the standalone debug variants
-    already carry skip-unless-backstop, so re-applying it is idempotent.
-    """
-    for task in tasks:
-        test_platform = task.get("test-platform", "")
-        if (
-            task.get("test-name") == "mochitest-browser-chrome"
-            and "macosx1015-64" in test_platform
-        ):
-            task["optimization"] = {"test-backstop": None}
-        yield task
-
-
-@transforms.add
-def disable_try_only_platforms(config, tasks):
-    """Turns off platforms that should only run on try."""
-    try_only_platforms = ()
-    for task in tasks:
-        if any(re.match(k + "$", task["test-platform"]) for k in try_only_platforms):
-            task["run-on-projects"] = []
-        yield task
-
-
 class PlatformOSSchema(Schema, kw_only=True):
     """Platform OS configuration schema."""
 
-    name: Literal["linux", "macosx", "windows"]
+    name: Literal["linux"]
     version: str
-    build: Optional[str] = None
 
 
 class PlatformSchema(Schema, kw_only=True):
@@ -575,7 +457,6 @@ class PlatformSchema(Schema, kw_only=True):
     arch: Literal["32", "64", "aarch64", "x86", "x86_64"]
     os: PlatformOSSchema
     display: Optional[Literal["wayland"]] = None
-    machine: Optional[Literal["hw-ref"]] = None
 
 
 class BuildSchema(Schema, kw_only=True, forbid_unknown_fields=False):
@@ -640,14 +521,6 @@ def set_test_setting(config, tasks):
     This information could be derived from the label, but consuming this
     object is less brittle.
     """
-    # Some attributes have a dash in them which complicates parsing. Ensure we
-    # don't split them up.
-    # TODO Rename these so they don't have a dash.
-    dash_attrs = [
-        "clang-trunk",
-        "hw-ref",
-    ]
-    dash_token = "%D%"
     platform_re = re.compile(r"(\D+)(\d*)")
 
     for task in tasks:
@@ -662,30 +535,15 @@ def set_test_setting(config, tasks):
         # parse platform and build information out of 'test-platform'
         platform, build_type = task["test-platform"].split("/", 1)
 
-        # ensure dashed attributes don't get split up
-        for attr in dash_attrs:
-            if attr in platform:
-                platform = platform.replace(attr, attr.replace("-", dash_token))
-
-        parts = platform.split("-")
-
-        # restore dashes now that split is finished
-        for i, part in enumerate(parts):
-            if dash_token in part:
-                parts[i] = part.replace(dash_token, "-")
+        # Keep clang-trunk together as a single build attribute.
+        parts = re.split(r"-(?!trunk(?:-|$))", platform)
 
         match = platform_re.match(parts.pop(0))
         assert match
         os_name, os_version = match.groups()
 
-        machine = os_build = display = None
         arch = parts.pop(0)
-        if parts and (parts[0].isdigit() or parts[0] in ["24h2", "25h2"]):
-            os_build = parts.pop(0)
-
-        if parts and parts[0] == "hw-ref":
-            machine = parts.pop(0)
-
+        display = None
         if parts and parts[0] == "wayland":
             display = parts.pop(0)
 
@@ -699,12 +557,6 @@ def set_test_setting(config, tasks):
             "name": os_name,
             "version": os_version,
         }
-
-        if os_build:
-            setting["platform"]["os"]["build"] = os_build
-
-        if machine:
-            setting["platform"]["machine"] = machine
 
         if display:
             setting["platform"]["display"] = display
@@ -777,17 +629,7 @@ def set_profile(config, tasks):
             for setting in settings:
                 value = ttconfig.get(setting)
                 if value is not None:
-                    # These values can contain spaces (eg the "DOM Worker"
-                    # thread) and the command is constructed in different,
-                    # incompatible ways on different platforms.
-
-                    if task["test-platform"].startswith("win"):
-                        # Double quotes for Windows (single won't work).
-                        extras.append("--" + setting + '="' + str(value) + '"')
-                    else:
-                        # Other platforms keep things as separate values,
-                        # rather than joining with spaces.
-                        extras.append("--" + setting + "=" + str(value))
+                    extras.append(f"--{setting}={value}")
 
         yield task
 
@@ -821,34 +663,14 @@ def add_gecko_profile_symbolication_deps(config, tasks):
                 if not any(f.get("artifact") == symbols_zip for f in fetch_builds):
                     fetch_builds.append({"artifact": symbols_zip, "extract": False})
 
-            test_platform = task["test-platform"]
-
-            if "macosx" in test_platform and "aarch64" in test_platform:
-                samply_toolchain = "macosx64-aarch64-samply"
-            elif "macosx" in test_platform:
-                samply_toolchain = "macosx64-samply"
-            elif "win" in test_platform:
-                samply_toolchain = "win64-samply"
-            else:
-                samply_toolchain = "linux64-samply"
-
-            if samply_toolchain not in fetch_toolchains:
-                fetch_toolchains.append(samply_toolchain)
+            if "linux64-samply" not in fetch_toolchains:
+                fetch_toolchains.append("linux64-samply")
 
             # Add node as a dependency for talos and mochitest tasks if needed.
             # node is used to run profiler-edit, our profile symbolication tool
             if task["suite"] == "talos" or "mochitest" in task["suite"]:
-                if "macosx" in test_platform and "aarch64" in test_platform:
-                    node_toolchain = "macosx64-aarch64-node"
-                elif "macosx" in test_platform:
-                    node_toolchain = "macosx64-node"
-                elif "win" in test_platform:
-                    node_toolchain = "win64-node"
-                else:
-                    node_toolchain = "linux64-node"
-
-                if node_toolchain not in fetch_toolchains:
-                    fetch_toolchains.append(node_toolchain)
+                if "linux64-node" not in fetch_toolchains:
+                    fetch_toolchains.append("linux64-node")
 
         yield task
 
@@ -936,59 +758,6 @@ def add_symbols_to_xpcshell_mochitest(config, tests):
                     "artifact": "target.crashreporter-symbols.zip",
                     "extract": False,
                 })
-        yield test
-
-
-SYMBOLS_ARTIFACTS = (
-    "target.crashreporter-symbols.zip",
-    "target.crashreporter-symbols-gtest.zip",
-)
-
-
-def get_single_arch_build_label(config, task):
-    """Return the label of the build for the test platform's architecture, if
-    the task's build is a macOS universal build that unifies two single-arch
-    builds. Return None otherwise."""
-    build_label = task.get("dependencies", {}).get("build", task["build-label"])
-    build_task = config.kind_dependencies_tasks.get(build_label)
-    if not build_task:
-        return None
-    builds_by_arch = {}
-    for dep_label in build_task.dependencies.values():
-        dep = config.kind_dependencies_tasks.get(dep_label)
-        if not dep or dep.kind != "build":
-            continue
-        build_platform = dep.attributes.get("build_platform", "")
-        if "aarch64" in build_platform:
-            builds_by_arch["aarch64"] = dep_label
-        elif "-x64-" in build_platform:
-            builds_by_arch["x86_64"] = dep_label
-    if len(builds_by_arch) != 2:
-        return None
-    arch = "aarch64" if "aarch64" in task["test-platform"] else "x86_64"
-    return builds_by_arch[arch]
-
-
-@transforms.add
-def fetch_single_arch_symbols(config, tests):
-    """The symbols of a macOS universal build contain the symbols for both
-    architectures. A test only runs one of them, so fetch the symbols of the
-    matching single-arch build instead, which are half the size."""
-    for test in tests:
-        build_fetches = test.get("fetches", {}).get("build", [])
-        symbols_fetches = [
-            f for f in build_fetches if f.get("artifact") in SYMBOLS_ARTIFACTS
-        ]
-        if symbols_fetches and "macosx" in test["test-platform"]:
-            label = get_single_arch_build_label(config, test)
-            if label:
-                build_fetches = [f for f in build_fetches if f not in symbols_fetches]
-                if build_fetches:
-                    test["fetches"]["build"] = build_fetches
-                else:
-                    del test["fetches"]["build"]
-                test["fetches"]["build-symbols"] = symbols_fetches
-                test.setdefault("dependencies", {})["build-symbols"] = label
         yield test
 
 

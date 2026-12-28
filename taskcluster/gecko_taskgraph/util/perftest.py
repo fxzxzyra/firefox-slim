@@ -4,4 +4,4 @@
 
 
 def is_external_browser(label):
-    return any(name in label for name in ("safari", "chrome", "custom-car"))
+    return any(name in label for name in ("chrome", "custom-car"))

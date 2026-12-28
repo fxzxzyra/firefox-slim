@@ -191,8 +191,6 @@ no-gpu-process:
     mozinfo: "nogpu"
     when:
         $eval: '"linux" in task["test-platform"]'
-    replace:
-        virtualization: virtual
 
     merge:
         mozharness:
@@ -254,8 +252,6 @@ draw-snapshot:
                     || "web-platform-tests-reftest" == task["try-name"]
                 )
                 '
-    replace:
-        virtualization: virtual
     merge:
         mozharness:
             extra-options:

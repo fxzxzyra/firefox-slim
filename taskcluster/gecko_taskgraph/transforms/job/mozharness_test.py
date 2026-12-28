@@ -17,7 +17,7 @@ from gecko_taskgraph.transforms.job.common import (
     generic_worker_add_artifacts,
     support_vcs_checkout,
 )
-from gecko_taskgraph.transforms.test import TestDescriptionSchema, normpath
+from gecko_taskgraph.transforms.test import TestDescriptionSchema
 from gecko_taskgraph.util.attributes import get_expiration
 from gecko_taskgraph.util.chunking import get_test_tags
 
@@ -230,9 +230,7 @@ def mozharness_test_on_generic_worker(config, job, taskdesc):
     mozharness = test["mozharness"]
     worker = taskdesc["worker"] = job["worker"]
 
-    is_macosx = worker["os"] == "macosx"
-    is_windows = worker["os"] == "windows"
-    assert is_macosx or is_windows or worker["os"] == "linux"
+    assert worker["os"] == "linux"
 
     artifacts = [
         {
@@ -256,24 +254,6 @@ def mozharness_test_on_generic_worker(config, job, taskdesc):
 
     installer = installer_url(taskdesc)
 
-    worker["os-groups"] = test["os-groups"]
-
-    # run-as-administrator is a feature for workers with UAC enabled and as such should not be
-    # included in tasks on workers that have UAC disabled. Currently UAC is only enabled on
-    # gecko Windows 10 workers, however this may be subject to change. Worker type
-    # environment definitions can be found in https://github.com/mozilla-releng/OpenCloudConfig
-    # See https://docs.microsoft.com/en-us/windows/desktop/secauthz/user-account-control
-    # for more information about UAC.
-    if test.get("run-as-administrator", False):
-        if job["worker-type"].startswith("win10-64") or job["worker-type"].startswith(
-            "win11-64"
-        ):
-            worker["run-as-administrator"] = True
-        else:
-            raise Exception(
-                "run-as-administrator not supported on {}".format(job["worker-type"])
-            )
-
     if test["reboot"]:
         raise Exception(
             "reboot: {} not supported on generic-worker".format(test["reboot"])
@@ -287,16 +267,6 @@ def mozharness_test_on_generic_worker(config, job, taskdesc):
     env = worker.setdefault("env", {})
     env["GECKO_HEAD_REPOSITORY"] = config.params["head_repository"]
     env["GECKO_HEAD_REV"] = config.params["head_rev"]
-
-    # this list will get cleaned up / reduced / removed in bug 1354088
-    if is_macosx:
-        env.update({
-            "LC_ALL": "en_US.UTF-8",
-            "LANG": "en_US.UTF-8",
-            "MOZ_NODE_PATH": "/usr/local/bin/node",
-            "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
-            "SHELL": "/bin/bash",
-        })
 
     extra_config = {
         "installer_url": installer,
@@ -315,54 +285,15 @@ def mozharness_test_on_generic_worker(config, job, taskdesc):
             "artifact-reference": "<decision/public/tests-by-manifest.json.gz>"
         }
 
-    if is_windows:
-        script = "mozharness\\scripts\\" + normpath(mozharness["script"])
-        if job.get("use-python", "system") == "system":
-            py_binary = "c:\\mozilla-build\\python3\\python3.exe"
-            mh_command = [py_binary, "-u", script]
-        else:
-            # A bare `python3` is resolved by CreateProcess against the calling
-            # executable's directory (mozilla-build) before PATH, so it would
-            # ignore the fetched CI Python that run-task puts first on PATH.
-            # `env` resolves python3 through PATH itself and execs it by full
-            # path, so the fetched Python is used -- matching the other
-            # platforms and the (uv-created) venv.
-            py_binary = "python3"
-            mh_command = ["env", "python3", "-u", script]
-    elif is_macosx:
-        if job.get("use-python", "system") == "system":
-            py_binary = "/usr/local/bin/{}".format("python3")
-        else:
-            # run-task prepends $MOZ_PYTHON_HOME/bin to PATH, so resolving
-            # python3 via PATH picks the fetched CI Python rather than the
-            # absolute system framework Python. This keeps mozharness on the
-            # same interpreter as the (uv-created) venv; otherwise spawned
-            # subprocesses mix the two stdlibs and fail on macOS.
-            py_binary = "python3"
-        mh_command = [
-            py_binary,
-            "-u",
-            "mozharness/scripts/" + mozharness["script"],
-        ]
-    else:
-        if job.get("use-python", "system") == "system":
-            py_binary = "/usr/bin/python3"
-        else:
-            # run-task prepends $MOZ_PYTHON_HOME/bin to PATH, so a bare python3
-            # resolves to the fetched CI Python.
-            py_binary = "python3"
-        mh_command = [
-            py_binary,
-            "-u",
-            "mozharness/scripts/" + mozharness["script"],
-        ]
-
+    # run-task puts the fetched Python on PATH when requested.
+    py_binary = (
+        "/usr/bin/python3" if job.get("use-python", "system") == "system" else "python3"
+    )
+    mh_command = [py_binary, "-u", "mozharness/scripts/" + mozharness["script"]]
     env["PYTHON"] = py_binary
 
     for mh_config in mozharness["config"]:
         cfg_path = "mozharness/configs/" + mh_config
-        if is_windows:
-            cfg_path = normpath(cfg_path)
         mh_command.extend(["--cfg", cfg_path])
     mh_command.extend(mozharness.get("extra-options", []))
     if mozharness.get("download-symbols"):

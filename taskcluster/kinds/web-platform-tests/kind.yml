@@ -26,13 +26,7 @@ task-defaults:
             default: null
     attributes:
         retrigger: true
-    use-python:
-        by-test-platform:
-            # Fetched CI python is x86_64; under Rosetta it forces the universal
-            # mac Firefox onto its x86_64 slice and hits a Rosetta hang.  Keep mac
-            # on the native system python until there's an arm64 fetched python.
-            macosx.*: system
-            default: default
+    use-python: default
     use-uv: true
     require-signed-extensions:
         by-release-type:
@@ -51,38 +45,24 @@ task-defaults:
     suite:
         category: web-platform-tests
     instance-size: xlarge-noscratch
-    max-run-time:
-        5400
+    max-run-time: 5400
     mozharness:
         requires-signed-builds: false
         script: web_platform_tests.py
         config:
             by-test-platform:
-                windows.*:
-                    - web_platform_tests/prod_config_windows_taskcluster.py
-                macosx.*:
-                    - web_platform_tests/prod_config_mac.py
-                default:
+                linux.*:
                     - web_platform_tests/prod_config.py
                     - remove_executables.py
-    target:
-        null
+    target: null
 tasks:
     web-platform-tests:
         description: "Web platform test run"
         suite: web-platform-tests
         treeherder-symbol: W(wpt)
-        virtualization: virtual
-        worker-type:
-            by-test-platform:
-                .*windows.*: win11-64-25h2
-                default: default
         tier:
             by-variant:
-                no-fission:
-                    by-test-platform:
-                        linux.*: 2
-                        default: default
+                no-fission: 2
                 default: default
         chunks: dynamic
         default-chunks:
@@ -91,10 +71,6 @@ tasks:
                 linux.*64-asan(-qr)?/opt: 22
                 linux.*64-ccov.*/opt: 20
                 linux.*/debug: 16
-                macosx.*/debug: 18
-                windows.*32.*/opt: 12
-                windows.*/debug: 16
-                windows.*-ccov.*/opt: 14
                 default: 10
         max-run-time:
             by-test-platform:
@@ -102,7 +78,6 @@ tasks:
                 linux.*64-tsan(-qr)?/opt: 14400
                 linux.*64-asan(-qr)?/opt: 14400
                 linux.*64(-qr)?/debug: 10800
-                macosx.*/debug: 10800
                 default: 7200
         variants:
             - no-fission
@@ -153,20 +128,13 @@ tasks:
     web-platform-tests-backlog:
         description: "Web platform test (backlog) run"
         treeherder-symbol: W-b(wpt)
-        worker-type:
-            by-test-platform:
-                .*windows.*: win11-64-25h2
-                default: default
         variants:
             - no-fission
-        chunks:
-            2
-        max-run-time:
-            3600
+        chunks: 2
+        max-run-time: 3600
         run-on-projects:
             by-variant:
-                no-fission:
-                    []
+                no-fission: []
                 default:
                     by-test-platform:
                         linux2404-64/.*: built-projects
@@ -191,11 +159,6 @@ tasks:
         description: "Web platform webcodecs test run"
         suite: web-platform-tests
         treeherder-symbol: W(codecs)
-        virtualization: virtual
-        worker-type:
-            by-test-platform:
-                .*windows.*: win11-64-25h2
-                default: default
         tier: default
         chunks: dynamic
         default-chunks: 1
@@ -231,16 +194,6 @@ tasks:
         fetches:
             fetch:
                 by-test-platform:
-                    macosx.*-aarch64.*:
-                        - widevine-mac-arm64
-                    macosx.*-64.*:
-                        - widevine-mac
-                    windows.*-aarch64.*:
-                        - widevine-win-arm64
-                    windows.*-64.*:
-                        - widevine-win64
-                    windows.*-32.*:
-                        - widevine-win32
                     linux.*-aarch64.*:
                         - widevine-linux-arm64
                     linux.*-64.*:
@@ -249,7 +202,6 @@ tasks:
         run-on-projects:
             by-test-platform:
                 .*-wayland.*: []
-                windows1.*: []
                 default: built-projects
         mozharness:
             requires-signed-builds: false
@@ -295,14 +247,6 @@ tasks:
         description: "Web platform reftest run"
         schedules-component: web-platform-tests-reftest
         treeherder-symbol: W(Wr)
-        virtualization:
-            by-test-platform:
-                windows.*64.*/.*: virtual-with-gpu
-                default: virtual
-        worker-type:
-            by-test-platform:
-                .*windows.*: win11-64-25h2-gpu
-                default: default
         chunks: dynamic
         default-chunks:
             by-test-platform:
@@ -310,10 +254,6 @@ tasks:
                 linux.*64-tsan(-qr)?/opt: 16
                 linux2404-64/.*: 6
                 linux2404-64-asan/.*: 6
-                macosx.*-64/debug: 6
-                macosx.*-64/opt: 3
-                windows.*-32.*/debug: 5
-                windows.*-64.*/debug: 5
                 default: 4
         variants:
             - no-fission
@@ -326,7 +266,6 @@ tasks:
                     by-test-platform:
                         .*-32.*: []
                         linux.*64(-qr)?/debug: built-projects
-                        windows.*/debug: built-projects
                         default: []
                 webrender-sw+no-fission:
                     by-test-platform:
@@ -350,12 +289,8 @@ tasks:
                         default: built-projects
         tier:
             by-variant:
-                webrender-sw+no-fission:
-                    default
-                no-fission:
-                    by-test-platform:
-                        linux.*: 2
-                        default: default
+                webrender-sw+no-fission: default
+                no-fission: 2
                 draw-snapshot: 2
                 default: default
         mozharness:
@@ -374,31 +309,18 @@ tasks:
         description: "Web platform WebGPU test run"
         suite: web-platform-tests
         treeherder-symbol: W(webgpu)
-        virtualization: virtual-with-gpu
         tier:
             by-test-platform:
-                macosx.*: default
                 linux2204.*-64.*: 2  # https://bugzilla.mozilla.org/show_bug.cgi?id=1849912
-                windows.*-64.*: default
                 default: 2
-        # Choice of `chunks`:
-        # Time-to-TEST-START on Windows is ~7m (~9m for debug).
-        # (though we're working on reducing this!)
-        # Devs would love ~10-15m runs, but we don't want to be more than
-        # 50% overhead, so let's aim for 15m (20m debug)
         chunks:
             by-test-platform:
                 linux2204.*/debug.*: 25
                 linux2204.*: 20
-                macosx.*-64.*/debug.*: 15
-                windows.*-64.*/opt.*: 14
                 default: 14
         max-run-time: 2700  # 45m
         variants: []  # We don't need sw or nofis testing.
-        run-on-projects:
-            by-test-platform:
-                windows.*-64.*: built-projects
-                default: ['trunk']
+        run-on-projects: ['trunk']
         mozharness:
             chunked: true
             extra-options:
@@ -413,16 +335,11 @@ tasks:
                 - --exclude-tag=webrtc
                 - --timeout-multiplier=5.0
                 - --skip-upstream-tests-extraction
-        worker-type:
-            by-test-platform:
-                .*windows.*: win11-64-25h2-webgpu
-                default: default
 
     web-platform-tests-webgpu-long:
         description: "Web platform WebGPU test run (long tests)"
         suite: web-platform-tests
         treeherder-symbol: W(webgpu-long)
-        virtualization: virtual-with-gpu
         tier: 2
         chunks: 2
         max-run-time: 5400  # 90m
@@ -439,28 +356,15 @@ tasks:
                 - --skip-implementation-status=not-implementing
                 - --timeout-multiplier=5.0
                 - --skip-upstream-tests-extraction
-        worker-type:
-            by-test-platform:
-                .*windows.*: win11-64-25h2-webgpu
-                default: default
 
     web-platform-tests-webgpu-backlog:
         description: "Web platform WebGPU test run (backlog)"
         suite: web-platform-tests
         treeherder-symbol: W(webgpu-backlog)
-        virtualization: virtual-with-gpu
         tier: 3
-        # Choice of `chunks`:
-        # Time-to-TEST-START on Windows is ~7m (~9m for debug).
-        # (though we're working on reducing this!)
-        # Devs would love ~10-15m runs, but we don't want to be more than
-        # 50% overhead, so let's aim for 15m (20m debug)
         chunks:
             by-test-platform:
                 linux2204.*-64.*: 20
-                macosx.*: 25
-                windows.*-64.*/opt.*: 17
-                windows.*-64.*/debug.*: 22
                 default: 10
         max-run-time:
             by-test-platform:
@@ -483,22 +387,13 @@ tasks:
                 - --backlog
                 - --timeout-multiplier=5.0
                 - --skip-upstream-tests-extraction
-        worker-type:
-            by-test-platform:
-                .*windows.*: win11-64-25h2-webgpu
-                default: default
 
     web-platform-tests-webgpu-backlog-long:
         description: "Web platform WebGPU test run (backlog, long tests)"
         suite: web-platform-tests
         treeherder-symbol: W(webgpu-backlog-long)
-        virtualization: virtual-with-gpu
         tier: 3
-        chunks:
-            by-test-platform:
-                macosx.*: 5
-                windows.*-64.*: 6
-                default: 4
+        chunks: 4
         max-run-time: 5400  # 90m
         variants: []  # We don't need sw or nofis testing.
         run-on-projects: []  # Only run this manually, i.e., `mach try --preset webgpu`.
@@ -513,31 +408,18 @@ tasks:
                 - --backlog
                 - --timeout-multiplier=5.0
                 - --skip-upstream-tests-extraction
-        worker-type:
-            by-test-platform:
-                .*windows.*: win11-64-25h2-webgpu
-                default: default
 
     web-platform-tests-canvas:
         description: "Web platform Canvas test run"
         suite: web-platform-tests
         treeherder-symbol: W(canvas)
-        virtualization: virtual-with-gpu
-        worker-type:
-            by-test-platform:
-                .*windows.*: win11-64-25h2-gpu
-                default: default
         tier:
             by-variant:
-                no-fission:
-                    by-test-platform:
-                        linux.*: 2
-                        default: default
+                no-fission: 2
                 default: default
         chunks: dynamic
         default-chunks:
             by-test-platform:
-                windows.*: 2
                 .*-tsan.*: 3
                 linux.*/debug: 2
                 linux.*-asan.*: 3
@@ -584,18 +466,12 @@ tasks:
         description: "Web platform reftest (backlog) run"
         schedules-component: web-platform-tests-reftest
         treeherder-symbol: W-b(Wr)
-        virtualization: virtual
-        worker-type:
-            by-test-platform:
-                .*windows.*: win11-64-25h2
-                default: default
         chunks: 1
         variants:
             - no-fission
         run-on-projects:
             by-variant:
-                no-fission:
-                    []
+                no-fission: []
                 default:
                     by-test-platform:
                         .*-wayland.*: []
@@ -618,10 +494,6 @@ tasks:
         description: "Web platform webdriver-spec run"
         schedules-component: web-platform-tests-wdspec
         treeherder-symbol: W(Wd)
-        worker-type:
-            by-test-platform:
-                .*windows.*: win11-64-25h2
-                default: default
         chunks: dynamic
         default-chunks:
             by-test-platform:
@@ -653,10 +525,7 @@ tasks:
                 default: built-projects
         tier:
             by-variant:
-                no-fission:
-                    by-test-platform:
-                        linux.*: 2
-                        default: default
+                no-fission: 2
                 default: default
         fetches:
             toolchain:
@@ -674,10 +543,6 @@ tasks:
         description: "Web platform aamtests run"
         schedules-component: web-platform-tests-aam
         treeherder-symbol: W(aam)
-        worker-type:
-            by-test-platform:
-                .*windows.*: win11-64-25h2
-                default: default
         chunks: 1
         mozharness:
             extra-options:
@@ -701,16 +566,10 @@ tasks:
                     by-test-platform:
                         .*/opt: []  # try only for now
                         default: []
-                default:
-                    by-test-platform:
-                        linux.*: built-projects  # only on Linux for now
-                        default: []
+                default: built-projects
         tier:
             by-variant:
-                no-fission:
-                    by-test-platform:
-                        linux.*: 2
-                        default: default
+                no-fission: 2
                 default: default
         fetches:
             toolchain:
@@ -722,10 +581,6 @@ tasks:
         description: "Web platform crashtests run"
         schedules-component: web-platform-tests-crashtest
         treeherder-symbol: W(Wc)
-        worker-type:
-            by-test-platform:
-                .*windows.*: win11-64-25h2
-                default: default
         chunks: dynamic
         default-chunks:
             by-test-platform:
@@ -749,9 +604,6 @@ tasks:
                     by-test-platform:
                         .*-32.*: []
                         linux.*64(-qr)?/debug: built-projects
-                        macosx1015.*-64(-qr)?/debug: built-projects
-                        macosx1470.*-64/debug: built-projects
-                        windows.*/debug: built-projects
                         default: []
                 webrender-sw+no-fission:
                     by-test-platform:
@@ -769,36 +621,20 @@ tasks:
 
         tier:
             by-variant:
-                no-fission:
-                    by-test-platform:
-                        linux.*: 2
-                        default: default
-                webrender-sw+no-fission:
-                    by-test-platform:
-                        linux.*: 2
-                        default: default
+                no-fission: 2
+                webrender-sw+no-fission: 2
                 default: default
 
     web-platform-tests-print-reftest:
         description: "Web platform print-reftest run"
         schedules-component: web-platform-tests-print-reftest
         treeherder-symbol: W(Wp)
-        worker-type:
-            by-test-platform:
-                .*windows.*: win11-64-25h2
-                default: default
         chunks: 1
         test-manifest-loader: null  # don't load tests in the taskgraph
         tier:
             by-variant:
-                no-fission:
-                    by-test-platform:
-                        linux.*: 2
-                        default: default
-                webrender-sw+no-fission:
-                    by-test-platform:
-                        linux.*: 2
-                        default: default
+                no-fission: 2
+                webrender-sw+no-fission: 2
                 default: default
         variants:
             - no-fission
@@ -810,7 +646,6 @@ tasks:
                     by-test-platform:
                         .*-32.*: []
                         linux.*64(-qr)?/debug: built-projects
-                        windows.*/debug: built-projects
                         default: []
                 webrender-sw+no-fission:
                     by-test-platform:
@@ -839,10 +674,6 @@ tasks:
             category: test-verify
             name: test-verify-wpt
         treeherder-symbol: TVw
-        worker-type:
-            by-test-platform:
-                .*windows.*: win11-64-25h2
-                default: default
         max-run-time: 10800
         run-on-projects:
             by-test-platform:
@@ -880,20 +711,14 @@ tasks:
             name: test-coverage-wpt
         schedules-component: test-coverage-wpt
         treeherder-symbol: TCw
-        worker-type:
-            by-test-platform:
-                .*windows.*: win11-64-25h2
-                default: default
         max-run-time: 10800
         variants:
             - no-fission
             - webrender-sw+no-fission
         run-on-projects:
             by-variant:
-                webrender-sw+no-fission:
-                    []
-                no-fission:
-                    []
+                webrender-sw+no-fission: []
+                no-fission: []
                 default:
                     by-test-platform:
                         .*-ccov.*: built-projects

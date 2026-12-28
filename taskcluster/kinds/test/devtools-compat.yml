@@ -14,17 +14,14 @@ task-defaults:
     tier: 2
     max-run-time: 1800
     instance-size: default
-    virtualization: virtual
     # Required by --use-test-media-devices, in the shared mochitest options.
     loopback-video: true
     run-on-projects: []
     mozharness:
         script: devtools_compat.py
         config:
-            by-test-platform:
-                linux.*:
-                    - unittests/linux_unittest.py
-                    - remove_executables.py
+            - unittests/linux_unittest.py
+            - remove_executables.py
         extra-options:
             # Not added by handle_suite_category, which only knows desktop_unittest.py.
             - --mochitest-suite=mochitest-devtools-compat

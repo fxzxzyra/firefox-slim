@@ -27,10 +27,7 @@ task-defaults:
         retrigger: true
     use-python: system
     use-uv: true
-    use-caches:
-        by-test-platform:
-            windows.*: [checkout, pip]
-            default: [checkout, pip, uv]
+    use-caches: [checkout, pip, uv]
     require-signed-extensions:
         by-release-type:
             release|esr.*: true

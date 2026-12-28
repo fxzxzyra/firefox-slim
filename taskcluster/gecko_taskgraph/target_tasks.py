@@ -281,21 +281,11 @@ def standard_filter(task, parameters):
 
 def accept_raptor_desktop_build(platform):
     """Helper function for selecting correct desktop raptor builds."""
-    if "android" in platform:
-        return False
-    # ignore all windows 7 perf jobs scheduled automatically
-    if "windows7" in platform or "windows10-32" in platform:
-        return False
-    # Completely ignore all non-shippable platforms
-    if "shippable" in platform:
-        return True
-    return False
+    return platform.startswith("linux") and "shippable" in platform
 
 
 def accept_awsy_task(try_name, platform):
     if accept_raptor_desktop_build(platform):
-        if "windows" in platform and "windows11-64" not in platform:
-            return False
         if "dmd" in try_name:
             return False
         if "awsy-base" in try_name:
@@ -908,17 +898,6 @@ def target_tasks_general_perf_testing(full_task_graph, parameters, graph_config)
                 # Disabled chrome responsiveness tests temporarily in bug 1898351
                 # due to frequent failures
                 return False
-            # Bug 1961141 - Disable unity webgl for chrome windows
-            if "chrome-unity-webgl" in try_name and "windows11" in platform:
-                return False
-            # Bug 1961145 - Disable bing-search for test-windows11-64-24h2-shippable
-            if "windows11" in platform and "bing-search" in try_name:
-                return False
-            # Bug 2074111 - Already running on macosx1500
-            if "macosx1470" in platform and (
-                "jetstream3" in try_name or "speedometer3" in try_name
-            ):
-                return False
             if "browsertime" in try_name:
                 if "chrome" in try_name:
                     # Bug 2049065: linux2404 chrome-unity-webgl is still broken
@@ -934,15 +913,7 @@ def target_tasks_general_perf_testing(full_task_graph, parameters, graph_config)
                     return True
                 if "-fis" in try_name:
                     return False
-                if "linux" in platform:
-                    if "speedometer3" in try_name:
-                        return True
-                # Labels for this suite carry no "benchmark" token, so the
-                # check below cannot match them.
-                if "safari" in try_name and "video-playback-latency" in try_name:
-                    return True
-                if "safari" and "benchmark" in try_name:
-                    return True
+                return "speedometer3" in try_name or "benchmark" in try_name
         return False
 
     return [l for l, t in full_task_graph.tasks.items() if filter(t)]

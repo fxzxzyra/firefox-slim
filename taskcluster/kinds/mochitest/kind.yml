@@ -28,12 +28,6 @@ task-defaults:
         retrigger: true
     use-python: default
     use-uv: true
-    worker-type:
-        by-test-platform:
-            windows11.*-asan/.*: win11-64-25h2-large
-            windows11.*aarch64.*/.*: win11-a64-25h2
-            windows11.*/.*: win11-64-25h2
-            default: default
     require-signed-extensions:
         by-release-type:
             release|esr.*: true
@@ -54,8 +48,7 @@ task-defaults:
             - profiler-node-tools
     suite:
         category: mochitest
-    target:
-        null
+    target: null
     tier:
         by-variant:
             xorigin:
@@ -68,14 +61,8 @@ task-defaults:
         script:
             desktop_unittest.py
         config:
-            by-test-platform:
-                linux.*:
-                    - unittests/linux_unittest.py
-                    - remove_executables.py
-                macosx.*:
-                    - unittests/mac_unittest.py
-                windows.*:
-                    - unittests/win_unittest.py
+            - unittests/linux_unittest.py
+            - remove_executables.py
 
 tasks:
     mochitest-plain:
@@ -83,7 +70,6 @@ tasks:
         treeherder-symbol: M()
         schedules-component: mochitest-plain
         loopback-video: true
-        virtualization: virtual
         variants:
             - conditioned_profile
             - xorigin
@@ -101,17 +87,12 @@ tasks:
                         .*-asan.*: []
                         .*-wayland.*: []
                         linux2404-64(-shippable)?/opt: ['trunk']
-                        windows11-64.*(-shippable)?(-qr)?/opt: []
                         default: []
                 xorigin:
                     by-test-platform:
                         .*-asan.*: []
                         .*-wayland.*: []
-                        windows.*-ccov.*: []
                         linux.*64(-shippable)?/.*: ['trunk']
-                        macosx.*64-aarch64(-shippable)?(-qr)?/.*: ['trunk']
-                        macosx.*64(-shippable)?(-qr)?/.*: ['trunk']
-                        windows11-64-24h2(-shippable)?(-qr)?/.*: ['trunk']
                         linux.*64-ccov/opt: ['mozilla-central']
                         default: []
                 standalone:
@@ -119,9 +100,6 @@ tasks:
                         linux.*-64-shippable/opt: ['mozilla-central']
                         linux.*-64/debug: ['autoland', 'mozilla-central']
                         linux.*-64/opt: ['autoland']
-                        windows.*-64-[^-/]+-shippable/opt: ['mozilla-central']
-                        windows.*-64-[^-/]+/debug: ['autoland', 'mozilla-central']
-                        windows.*-64-[^-/]+/opt: ['autoland']
                         default: []
                 headless:
                     by-test-platform:
@@ -143,20 +121,12 @@ tasks:
                         linux2404-64/debug: built-projects
                         default: []
                 inc-origin-init: []
-                default:
-                    by-test-platform:
-                        # Compositor shutdown assertion in DisconnectApzcTreeManager
-                        # on headless macOS aarch64 VM workers (Bug 2039987 family);
-                        # same pattern excludes jsreftest, marionette, mochitest-remote,
-                        # and crashtest debug on this platform.
-                        macosx1500-aarch64-vms/debug: []
-                        default: built-projects
+                default: built-projects
         chunks: dynamic
         default-chunks:
             by-variant:
                 standalone:
                     by-test-platform:
-                        windows.*/debug: 30
                         linux.*/debug: 25
                         default: 20
                 default:
@@ -166,7 +136,6 @@ tasks:
                         .*-ccov.*: 10
                         .*-asan.*: 10
                         linux.*/opt: 8
-                        windows.*/debug: 8
                         default: 5
         tier:
             by-variant:
@@ -187,19 +156,8 @@ tasks:
         allow-software-gl-layers: false
         mozharness:
             mochitest-flavor: plain
-            extra-options:
-                []
-            chunked:
-                true
-        fetches:
-            toolchain:
-                by-test-platform:
-                    linux.*:
-                        - linux64-node
-                        - linux64-minidump-stackwalk
-                        - linux64-fix-stacks
-                        - linux64-samply
-                        - profiler-node-tools
+            extra-options: []
+            chunked: true
     mochitest-a11y:
         description: "Mochitest a11y run"
         treeherder-symbol: M(a11y)
@@ -254,9 +212,6 @@ tasks:
                         linux.*-64-shippable/opt: ['mozilla-central']
                         linux.*-64/debug: ['autoland', 'mozilla-central']
                         linux.*-64/opt: ['autoland']
-                        windows.*-64-[^-/]+-shippable/opt: ['mozilla-central']
-                        windows.*-64-[^-/]+/debug: ['autoland', 'mozilla-central']
-                        windows.*-64-[^-/]+/opt: ['autoland']
                         default: []
                 vertical-tabs:
                     by-test-platform:
@@ -264,16 +219,9 @@ tasks:
                         .*-asan.*: []
                         .*-ccov.*: []
                         linux.*64(-shippable)?/.*: ['autoland', 'mozilla-central']
-                        macosx.*64(-shippable)?(-qr)?/.*: ['autoland', 'mozilla-central']
-                        windows1.*-64.*(-shippable)?/.*: ['autoland', 'mozilla-central']
                         default: []
                 inc-origin-init: []
-                default:
-                    by-test-platform:
-                        linux.*: []  # linux runs M-swr(bc), not M(bc)
-                        # Compositor shutdown assertion on macOS VM debug (Bug 2039987 family).
-                        macosx1500-aarch64-vms/debug: []
-                        default: built-projects
+                default: []  # linux runs M-swr(bc), not M(bc)
         tier:
             by-variant:
                 webrender-sw:
@@ -285,19 +233,12 @@ tasks:
         chunks: dynamic
         default-chunks:
             by-variant:
-                standalone:
-                    by-test-platform:
-                        windows.*/debug: 60
-                        default: 40
+                standalone: 40
                 default:
                     by-test-platform:
                         linux.*/debug: 16
                         linux.*64-asan/opt: 20
                         linux.*64-tsan/opt: 32
-                        windows.*-asan.*/opt: 20
-                        windows.*-ccov.*/.*: 14
-                        macosx.*64.*/opt: 10
-                        windows11.*/opt: 10
                         .*/debug: 12
                         default: 8
         max-run-time:
@@ -308,9 +249,6 @@ tasks:
                         linux.*64-ccov/opt: 9000
                         linux.*64-tsan/opt: 10800
                         linux.*/opt: 5400
-                        windows.*-ccov.*/.*: 10800
-                        windows.*-asan.*/opt: 5400
-                        macosx1500-aarch64-vms.*/opt: 5400
                         .*/debug: 5400
                         default: 3600
         mozharness:
@@ -374,9 +312,6 @@ tasks:
             by-test-platform:
                 .*-tsan.*: 2700
                 linux.*/debug: 2700
-                windows.*-ccov.*: 2700
-                windows.*-asan.*: 2700
-                windows.*/debug: 2700
                 default: 1800
         mozharness:
             mochitest-flavor: browser
@@ -392,7 +327,6 @@ tasks:
                 default: 1
         instance-size: default
         allow-software-gl-layers: false
-        virtualization: virtual
 
     mochitest-browser-media:
         description: "Mochitest browser media"
@@ -411,7 +345,6 @@ tasks:
             mochitest-flavor: browser
         instance-size: default
         allow-software-gl-layers: false
-        virtualization: virtual
 
     mochitest-browser-screenshots:
         description: "Browser Screenshots"
@@ -425,8 +358,6 @@ tasks:
         run-on-projects:
             by-test-platform:
                 linux2404-64.*/opt: ['trunk']
-                windows11-64-25h2.*/opt: ['trunk']
-                macosx1500-aarch64/opt: ['trunk']
                 default: []
         max-run-time: 3600
         mozharness:
@@ -455,19 +386,12 @@ tasks:
                 1proc:
                     by-test-platform:
                         .*-wayland.*: []
-                        # Compositor shutdown assertion in DisconnectApzcTreeManager
-                        # on headless macOS aarch64 VM workers (Bug 2039987 family);
-                        # same pattern excludes the other suites' debug on this platform.
-                        macosx1500-aarch64-vms/debug: []
                         default: built-projects
                 standalone:
                     by-test-platform:
                         linux.*-64-shippable/opt: ['mozilla-central']
                         linux.*-64/debug: ['autoland', 'mozilla-central']
                         linux.*-64/opt: ['autoland']
-                        windows.*-64-[^-/]+-shippable/opt: ['mozilla-central']
-                        windows.*-64-[^-/]+/debug: ['autoland', 'mozilla-central']
-                        windows.*-64-[^-/]+/opt: ['autoland']
                         default: []
                 inc-origin-init: []
         chunks: dynamic
@@ -512,9 +436,6 @@ tasks:
                         linux.*-64-shippable/opt: ['mozilla-central']
                         linux.*-64/debug: ['autoland', 'mozilla-central']
                         linux.*-64/opt: ['autoland']
-                        windows.*-64-[^-/]+-shippable/opt: ['mozilla-central']
-                        windows.*-64-[^-/]+/debug: ['autoland', 'mozilla-central']
-                        windows.*-64-[^-/]+/opt: ['autoland']
                         default: []
                 http3:
                     by-test-platform:
@@ -528,7 +449,6 @@ tasks:
         tier: default
         max-run-time:
             by-test-platform:
-                windows.*-ccov.*/.*: 10800
                 linux.*64-ccov.*/.*: 7200
                 linux.*64-tsan/opt: 7200
                 default: 5400
@@ -537,7 +457,6 @@ tasks:
             by-variant:
                 standalone:
                     by-test-platform:
-                        windows.*/debug: 32
                         linux.*/debug: 20
                         default: 16
                 default:
@@ -545,8 +464,6 @@ tasks:
                         .*-ccov.*: 12
                         linux.*-wayland.*/debug: 14
                         linux.*64/debug: 14
-                        macosx.*64(-qr)?/debug: 8
-                        win.*/debug: 8
                         .*-asan/opt: 8
                         .*-tsan/opt: 16
                         default: 5
@@ -560,15 +477,6 @@ tasks:
                 default: default
         # Bug 1296086: high number of intermittents observed with software GL and large instances
         allow-software-gl-layers: false
-        fetches:
-            toolchain:
-                by-test-platform:
-                    linux.*:
-                        - linux64-node
-                        - linux64-minidump-stackwalk
-                        - linux64-fix-stacks
-                        - linux64-samply
-                        - profiler-node-tools
     mochitest-devtools-chrome-failures:
         description: "Mochitest devtools-chrome run"
         suite:
@@ -608,10 +516,6 @@ tasks:
         treeherder-symbol: M(gpu)
         schedules-component: mochitest-plain
         loopback-video: true
-        worker-type:
-            by-test-platform:
-                windows11.*/.*: win11-64-25h2-gpu
-                default: default
         variants:
             - no-fission
             - webrender-sw+no-fission
@@ -636,7 +540,6 @@ tasks:
                         linux.*: ['mozilla-central']  # linux opt/debug/asan
                         default: []
                 default: built-projects
-        virtualization: virtual-with-gpu
         tier:
             by-variant:
                 no-fission:
@@ -659,11 +562,6 @@ tasks:
             name: mochitest-chrome-gpu
         treeherder-symbol: M(gpu-c)
         loopback-video: true
-        virtualization: virtual-with-gpu
-        worker-type:
-            by-test-platform:
-                windows11.*/.*: win11-64-25h2-gpu
-                default: default
         run-without-variant: false
         variants:
             - 1proc
@@ -692,7 +590,6 @@ tasks:
         schedules-component: mochitest-plain
         max-run-time:
             by-test-platform:
-                windows.*-ccov.*: 7200
                 linux.*64-tsan/opt: 7200
                 default: 5400
         variants:
@@ -727,30 +624,20 @@ tasks:
                         linux.*-asan/opt: []
                         linux.*-ccov/opt: []
                         .*-32.*: built-projects
-                        windows11.*: built-projects
                         linux.*wayland.*: []
-                        macosx1470.*: []
                         (?!.*-qr).*: []
                         default: built-projects
         loopback-video: true
         chunks: dynamic
         default-chunks:
             by-test-platform:
-                macosx.*/opt: 1
-                windows11-64-24h2-asan/opt: 2
-                windows11-.*/opt: 1
                 linux.*/debug: 3
                 linux.*64-tsan/opt: 5
                 default: 2
         mozharness:
             mochitest-flavor: plain
-            chunked:
-                by-test-platform:
-                    macosx.*64.*: false
-                    windows1.*: false
-                    default: true
-            extra-options:
-                []
+            chunked: true
+            extra-options: []
         tier:
             by-variant:
                 no-fission:
@@ -765,12 +652,6 @@ tasks:
                     by-test-platform:
                         .*-ccov.*: 2
                         default: default
-        worker-type:
-            by-test-platform:
-                windows11.*-asan/.*: win11-64-25h2-large
-                windows11.*aarch64.*/.*: win11-a64-25h2
-                windows11.*/.*: win11-64-25h2
-                default: default
 
     mochitest-valgrind:
         description: "Mochitest plain Valgrind run"
@@ -794,11 +675,6 @@ tasks:
         description: "Mochitest webgl1-core run"
         treeherder-symbol: M(gl1c)
         schedules-component: mochitest-plain
-        virtualization: virtual-with-gpu
-        worker-type:
-            by-test-platform:
-                windows11.*/.*: win11-64-25h2-gpu
-                default: default
         chunks: dynamic
         default-chunks: 1
 
@@ -838,11 +714,6 @@ tasks:
         description: "Mochitest webgl1-ext run"
         treeherder-symbol: M(gl1e)
         schedules-component: mochitest-plain
-        virtualization: virtual-with-gpu
-        worker-type:
-            by-test-platform:
-                windows11.*/.*: win11-64-25h2-gpu
-                default: default
         chunks: dynamic
         default-chunks: 1
 
@@ -882,14 +753,8 @@ tasks:
         description: "Mochitest webgl2-core run"
         treeherder-symbol: M(gl2c)
         schedules-component: mochitest-plain
-        virtualization: virtual-with-gpu
-        worker-type:
-            by-test-platform:
-                windows11.*/.*: win11-64-25h2-gpu
-                default: default
         chunks: dynamic
-        default-chunks:
-            1
+        default-chunks: 1
         loopback-video: true
         max-run-time: 1800
         variants:
@@ -927,11 +792,6 @@ tasks:
         description: "Mochitest webgl2-ext run"
         treeherder-symbol: M(gl2e)
         schedules-component: mochitest-plain
-        virtualization: virtual-with-gpu
-        worker-type:
-            by-test-platform:
-                windows11.*/.*: win11-64-25h2-gpu
-                default: default
         variants:
             - no-fission
             - webrender-sw+no-fission
@@ -970,11 +830,6 @@ tasks:
         description: "Mochitest webgl2-deqp run"
         treeherder-symbol: M(gl2d)
         schedules-component: mochitest-plain
-        virtualization: virtual-with-gpu
-        worker-type:
-            by-test-platform:
-                windows11.*/.*: win11-64-25h2-gpu
-                default: default
         variants:
             - webrender-sw
         run-on-projects: []  # Don't run this for now.
@@ -992,19 +847,13 @@ tasks:
         description: "Mochitest webgpu run"
         treeherder-symbol: M(webgpu)
         schedules-component: mochitest-plain
-        virtualization: virtual-with-gpu
-        worker-type:
-            by-test-platform:
-                windows11.*/.*: win11-64-25h2-gpu
-                default: default
         loopback-video: true
         variants:
             - no-fission
             - webrender-sw+no-fission
         run-on-projects:
             by-variant:
-                webrender-sw+no-fission:
-                    []
+                webrender-sw+no-fission: []
                 no-fission:
                     by-test-platform:
                         linux2204-64/.*: ['trunk']
@@ -1032,20 +881,13 @@ tasks:
                         linux2404-64-shippable/opt: ['trunk']
                         linux2404-64-asan/opt: ['trunk']
                         default: []
-                default:
-                    by-test-platform:
-                        # GPU process leak-detection failure on headless macOS
-                        # aarch64 VM workers (Bug 2039987 family); opt is green,
-                        # debug consistently misses the "total leaks" output line.
-                        macosx1500-aarch64-vms/debug: []
-                        default: built-projects
+                default: built-projects
         tier: default
         max-run-time: 5400
         mozharness:
             mochitest-flavor: browser
             extra-options:
                 - --setpref=remote.log.level=Trace
-        virtualization: virtual
         instance-size:
             by-test-platform:
                 linux.*64-asan/opt: xlarge-noscratch  # runs out of memory otherwise using 8GB

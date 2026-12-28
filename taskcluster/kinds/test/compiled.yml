@@ -8,33 +8,19 @@ task-defaults:
     variants:
         - 1proc
         - inc-origin-init
-    virtualization: virtual
-    worker-type:
-        by-test-platform:
-            windows11-64-24h2-asan/.*: win11-64-25h2-large
-            windows11-(32|64)-24h2(-ccov|-devedition|-mingwclang|-shippable)?/.*: win11-64-25h2
-            windows11-aarch64-24h2(-devedition|-shippable)?/.*: win11-a64-25h2
-            default: default
     mozharness:
         script:
             desktop_unittest.py
         config:
-            by-test-platform:
-                linux.*:
-                    - unittests/linux_unittest.py
-                    - remove_executables.py
-                macosx.*:
-                    - unittests/mac_unittest.py
-                windows.*:
-                    - unittests/win_unittest.py
+            - unittests/linux_unittest.py
+            - remove_executables.py
     supports-artifact-builds: false
 
 cppunittest:
     description: "CPP Unit Tests"
     suite: cppunittest
     treeherder-symbol: cppunit
-    target:
-        null
+    target: null
     tier: default
     run-on-projects:
         by-variant:
@@ -45,22 +31,8 @@ gtest:
     description: "GTests run"
     suite: gtest
     treeherder-symbol: GTest
-    use-python:
-        by-test-platform:
-            # DesktopLauncherDownloaderTest spins up `python -m http.server
-            # --protocol`, which requires Python >= 3.11; the default fetched
-            # CI Python is 3.10. Only the Windows gtest runs that test.
-            win.*: "3.11"
-            # Fetched CI python is x86_64; under Rosetta it forces the universal
-            # mac Firefox onto its x86_64 slice and hits a Rosetta hang.  Keep mac
-            # on the native system python until there's an arm64 fetched python.
-            macosx.*: system
-            default: default
-    instance-size:
-        by-test-platform:
-            linux.*: large-noscratch
-            windows.*-asan.*: large
-            default: default
+    use-python: default
+    instance-size: large-noscratch
     run-on-projects:
         by-variant:
             1proc:
@@ -86,8 +58,7 @@ gtest:
                     - --enable-inc-origin-init
                     - --filter-set=dom-storage
                 default: []
-    target:
-        null
+    target: null
     tier: default
 
 jittest:
@@ -99,26 +70,9 @@ jittest:
             1proc:
                 built-projects
             default: []
-    chunks:
-        by-test-platform:
-            windows.*-ccov.*/opt: 6
-            windows.*: 1
-            macosx.*/opt: 1
-            macosx.*/debug: 3
-            default: 6
-    max-run-time:
-        by-test-platform:
-            windows.*-ccov.*/.*: 1800
-            default: 3600
+    chunks: 6
+    max-run-time: 3600
     mozharness:
-        chunked:
-            by-test-platform:
-                windows.*: false
-                macosx.*: false
-                default: true
-    target:
-        null
-    tier:
-        by-test-platform:
-            macosx1500-aarch64-vms.*: 1
-            default: default
+        chunked: true
+    target: null
+    tier: default

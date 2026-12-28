@@ -222,25 +222,23 @@ def test_split_variants(monkeypatch, run_full_config_transform, make_test_task):
         pytest.param(
             {
                 "attributes": {},
-                "test-platform": "windows11-64-2009-hw-ref-ccov/debug",
+                "test-platform": "linux2404-64-ccov/opt",
             },
             {
                 "platform": {
                     "arch": "64",
-                    "machine": "hw-ref",
                     "os": {
-                        "build": "2009",
-                        "name": "windows",
-                        "version": "11",
+                        "name": "linux",
+                        "version": "2404",
                     },
                 },
                 "build": {
-                    "type": "debug",
+                    "type": "opt",
                     "ccov": True,
                 },
                 "runtime": {},
             },
-            id="windows",
+            id="linux coverage",
         ),
     ),
 )

@@ -17,9 +17,7 @@ transforms = TransformSequence()
 task_transforms = TransformSequence()
 
 SP3_CRITICAL_TESTS = [
-    "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3",
     "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-speedometer3",
-    "test-macosx1500-aarch64-shippable/opt-browsertime-benchmark-firefox-speedometer3",
 ]
 
 # Tests that run on the Speedometer 3 harness, and therefore share its native
@@ -120,8 +118,6 @@ def set_defaults(config, tests):
 def split_apps(config, tests):
     app_symbols = {
         "chrome": "ChR",
-        "safari": "Saf",
-        "safari-tp": "STP",
         "custom-car": "CaR",
     }
 
@@ -178,11 +174,7 @@ def split_raptor_subtests(config, tests):
         # test job for every subtest (i.e. split out each page-load URL into its own job)
         subtests = test["raptor"].pop("subtests", None)
         if not subtests:
-            if all(
-                p not in test["test-platform"]
-                for p in ("macosx1400", "macosx1500", "macosx2700")
-            ):
-                yield test
+            yield test
             continue
 
         for chunk_number, subtest in enumerate(subtests):
@@ -402,18 +394,10 @@ def add_extra_options(config, tests):
 @transforms.add
 def modify_mozharness_configs(config, tests):
     for test in tests:
-        if not is_external_browser(test["app"]):
-            yield test
-            continue
-
-        test_platform = test["test-platform"]
-        mozharness = test.setdefault("mozharness", {})
-        if "mac" in test_platform:
-            mozharness["config"] = ["raptor/mac_external_browser_config.py"]
-        elif "windows" in test_platform:
-            mozharness["config"] = ["raptor/windows_config.py"]
-        elif "linux" in test_platform:
-            mozharness["config"] = ["raptor/linux_external_browser_config.py"]
+        if is_external_browser(test["app"]):
+            test.setdefault("mozharness", {})["config"] = [
+                "raptor/linux_external_browser_config.py"
+            ]
 
         yield test
 

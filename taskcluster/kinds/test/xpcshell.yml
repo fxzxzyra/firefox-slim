@@ -3,38 +3,18 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 ---
 task-defaults:
-    worker-type:
-        by-test-platform:
-            windows11.*-(32|64).*-asan/.*: win11-64-25h2-large
-            windows11.*aarch64.*/.*: win11-a64-25h2
-            windows11.*/.*: win11-64-25h2
-            default: default
     suite:
         category: xpcshell
         name: xpcshell
-    target:
-        null
+    target: null
     mozharness:
         script:
             desktop_unittest.py
         config:
-            by-test-platform:
-                linux.*:
-                    - unittests/linux_unittest.py
-                    - unittests/linux_dbus-python.py
-                    - remove_executables.py
-                macosx.*:
-                    - unittests/mac_unittest.py
-                windows.*:
-                    - unittests/win_unittest.py
-        requires-signed-builds:
-            by-test-platform:
-                macosx.*-artifact/.*: false
-                macosx1500.*: true
-                windows.*-asan/opt: false    # No XPCShell on ASAN yet
-                windows.*-mingwclang/.*: false
-                windows.*: true
-                default: false
+            - unittests/linux_unittest.py
+            - unittests/linux_dbus-python.py
+            - remove_executables.py
+        requires-signed-builds: false
 
 xpcshell:
     description: "xpcshell test run"
@@ -46,10 +26,7 @@ xpcshell:
         - privatebrowsing
     instance-size:
         by-variant:
-            conditioned_profile:
-                by-test-platform:
-                    linux.*: large-legacy
-                    default: large
+            conditioned_profile: large-legacy
             default: highcpu
     run-on-projects:
         by-variant:
@@ -59,7 +36,6 @@ xpcshell:
                     .*-asan.*: []
                     .*-ccov.*: []
                     linux2404-64.*/opt: ['trunk']
-                    windows11-64.*/opt: ['trunk']
                     default: []
             no-fission:
                 by-test-platform:
@@ -70,7 +46,6 @@ xpcshell:
             default:
                 by-test-platform:
                     .*-wayland.*: []
-                    windows.*-asan/opt: []  # No XPCShell on ASAN yet
                     default: built-projects
     chunks: dynamic
     default-chunks:
@@ -78,7 +53,6 @@ xpcshell:
             .*-asan.*/opt: 4
             .*-ccov.*: 8
             .*-tsan(-qr)?/opt: 10
-            macosx.*: 2
             linux2404-64.*/opt: 2
             default: 4
     timeoutfactor:
@@ -88,12 +62,6 @@ xpcshell:
             linux2404-64-tsan/opt: 3
             linux2404-64/debug: 2
             linux2204-64-wayland/debug: 2
-            macosx1015-64.*: 6
-            macosx1470-64/debug: 6
-            macosx1470-64.*/opt: 4
-            windows.*/debug: 2
-            windows11-64-(24h2|25h2)-asan/opt: 2
-            windows11-64-(24h2|25h2)-ccov/opt: 3
             default: 1
     max-run-time:
         by-variant:
@@ -106,14 +74,8 @@ xpcshell:
     allow-software-gl-layers: false
     tier:
         by-variant:
-            no-fission:
-                by-test-platform:
-                    linux.*: 2
-                    default: default
-            default:
-                by-test-platform:
-                    windows.*-asan.*: 3
-                    default: default
+            no-fission: 2
+            default: default
     mozharness:
         extra-options: []
     fetches:
@@ -127,31 +89,3 @@ xpcshell:
                     - linux64-python3.10-dbus-python
                     - linux64-samply
                     - profiler-node-tools
-xpcshell-failures:
-    description: "xpcshell specific failures test run"
-    treeherder-symbol: X-f(X)
-    run-on-projects: ["mozilla-central"]
-    chunks: 2
-    max-run-time: 2700
-    allow-software-gl-layers: false
-    tier: 3
-    mozharness:
-        script:
-            by-test-platform:
-                macosx.*: mac_unittest.py
-                windows1.*: desktop_unittest.py
-        config:
-            by-test-platform:
-                macosx.*:
-                    - unittests/mac_unittest.py
-                windows1.*:
-                    - unittests/win_unittest.py
-        extra-options:
-            by-test-platform:
-                macosx1500.*:
-                    - --run-failures=apple_silicon
-                    - --timeout-as-pass
-                    - --crash-as-pass
-    fetches:
-        toolchain:
-            by-test-platform:

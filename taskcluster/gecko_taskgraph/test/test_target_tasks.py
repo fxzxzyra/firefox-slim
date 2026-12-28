@@ -623,9 +623,6 @@ def test_os_integration_selects_linux_browser_checks():
     assert selected == {"linux-debug", "linux-no-fission"}
 
 
-_MACOS = "macosx1470-64-shippable/opt"
-
-
 def _raptor_label(try_name, platform):
     return f"test-{platform}-{try_name}"
 
@@ -650,12 +647,14 @@ def _general_perf_selection(*tasks):
     return set(get_method("general_perf_testing")(graph, {}, {}))
 
 
-def test_general_perf_testing_selects_safari_video_playback_latency():
-    """The perf cron must select Safari for the video playback latency suite."""
-    vpl_safari = "browsertime-video-playback-latency-safari-vpl-h264"
-    selected = _general_perf_selection(_raptor_task(vpl_safari, _MACOS))
-
-    assert _raptor_label(vpl_safari, _MACOS) in selected
+def test_general_perf_testing_selects_linux_benchmarks():
+    platform = "linux2404-64-shippable/opt"
+    benchmark = "browsertime-benchmark-firefox-stylebench"
+    selected = _general_perf_selection(
+        _raptor_task(benchmark, platform),
+        _raptor_task("browsertime-benchmark-custom-car-stylebench", platform),
+    )
+    assert selected == {_raptor_label(benchmark, platform)}
 
 
 def _autoland_task(label, kind="test", shippable=True, optimization=None):

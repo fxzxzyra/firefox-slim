@@ -763,14 +763,9 @@ class GenericWorkerSchema(Schema, forbid_unknown_fields=False, kw_only=True):
     env: dict[str, taskref_or_string_msgspec]
     # the maximum time to run, in seconds
     max_run_time: int
-    # os user groups for test task workers
-    os_groups: Optional[list[str]] = None
-    # feature for test task to run as administrator
-    run_as_administrator: Optional[bool] = None
     # optional features
     chain_of_trust: bool
     taskcluster_proxy: Optional[bool] = None
-    hide_cmd_window: Optional[bool] = None
     # the exit status code(s) that indicates the task should be retried
     retry_exit_status: Optional[list[int]] = None
     # Whether any artifacts are assigned to this worker
@@ -869,27 +864,11 @@ def build_generic_worker_payload(config, task, task_def):
     if mounts:
         task_def["payload"]["mounts"] = mounts
 
-    if worker.get("os-groups"):
-        task_def["payload"]["osGroups"] = worker["os-groups"]
-        task_def["scopes"].extend([
-            "generic-worker:os-group:{}/{}".format(task["worker-type"], group)
-            for group in worker["os-groups"]
-        ])
-
     if worker.get("chain-of-trust"):
         features["chainOfTrust"] = True
 
     if worker.get("taskcluster-proxy"):
         features["taskclusterProxy"] = True
-
-    if worker.get("run-as-administrator", False):
-        features["runAsAdministrator"] = True
-        task_def["scopes"].append(
-            "generic-worker:run-as-administrator:{}".format(task["worker-type"]),
-        )
-
-    if worker.get("hide-cmd-window"):
-        features["hideCmdWindow"] = True
 
     if features:
         task_def["payload"]["features"] = features
@@ -1540,15 +1519,6 @@ def set_defaults(config, tasks):
                     c.setdefault("skip-untrusted", False)
         elif worker["implementation"] == "generic-worker":
             worker.setdefault("env", {})
-            worker.setdefault("os-groups", [])
-            if worker["os-groups"] and worker["os"] not in (
-                "windows",
-                "linux",
-            ):
-                raise Exception(
-                    "os-groups feature of generic-worker is only supported on "
-                    "Windows and Linux, not on {}".format(worker["os"])
-                )
             worker.setdefault("chain-of-trust", False)
         elif worker["implementation"] in ("iscript",):
             worker.setdefault("max-run-time", 600)

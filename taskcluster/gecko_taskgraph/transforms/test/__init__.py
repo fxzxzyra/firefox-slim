@@ -77,7 +77,7 @@ class MozharnessSchema(Schema, kw_only=True):
     build_artifact_name: TOptional[str] = None
     installer_url: TOptional[str] = None
     # If not false, tooltool downloads will be enabled via relengAPIProxy
-    # for either just public files, or all files.  Not supported on Windows
+    # for either just public files, or all files.
     tooltool_downloads: Union[bool, Literal["public", "internal"]] = False
     # Add --blob-upload-branch=<project> mozharness parameter
     include_blob_upload_branch: TOptional[bool] = None
@@ -255,12 +255,6 @@ class TestDescriptionSchema(Schema, kw_only=True):
         ],
         use_msgspec=True,
     )
-    # type of virtualization or hardware required by test.
-    virtualization: optionally_keyed_by(  # type: ignore
-        "test-platform",
-        Literal["virtual", "virtual-with-gpu", "hardware"],
-        use_msgspec=True,
-    )
     # Whether the task requires loopback audio or video (whatever that may mean
     # on the platform)
     loopback_audio: bool
@@ -300,21 +294,12 @@ class TestDescriptionSchema(Schema, kw_only=True):
     confirm_failure: TOptional[bool] = None
     # The current chunk (if chunking is enabled).
     this_chunk: TOptional[int] = None
-    # os user groups for test task workers; required scopes, will be
-    # added automatically
-    os_groups: TOptional[  # type: ignore
-        optionally_keyed_by("test-platform", list[str], use_msgspec=True)
-    ] = None
-    run_as_administrator: TOptional[  # type: ignore
-        optionally_keyed_by("test-platform", bool, use_msgspec=True)
-    ] = None
     # -- values supplied by the task-generation infrastructure
     # the platform of the build this task is testing
     build_platform: str
     # the label of the build task generating the materials to test
     build_label: str
     # the label of the signing task generating the materials to test.
-    # Signed builds are used in xpcshell tests on Windows, for instance.
     build_signing_label: TOptional[  # type: ignore
         optionally_keyed_by("variant", str, use_msgspec=True)
     ] = None
@@ -352,8 +337,7 @@ class TestDescriptionSchema(Schema, kw_only=True):
         optionally_keyed_by("release-type", "test-platform", bool, use_msgspec=True)
     ] = None
     # The target name, specifying the build artifact to be tested.
-    # If None or not specified, a transform sets the target based on OS:
-    # target.dmg (Mac), target.tar.xz (Linux), or target.zip (Windows).
+    # Defaults to target.tar.xz.
     target: TOptional[  # type: ignore
         optionally_keyed_by(
             "app",
@@ -448,8 +432,6 @@ def set_defaults(config, tasks):
             task["allow-software-gl-layers"] = False
 
         task.setdefault("try-name", task["test-name"])
-        task.setdefault("os-groups", [])
-        task.setdefault("run-as-administrator", False)
         task.setdefault("chunks", 1)
         task.setdefault("run-on-projects", "built-projects")
         task.setdefault("run-on-repo-type", ["git", "hg"])
@@ -457,7 +439,6 @@ def set_defaults(config, tasks):
         task.setdefault("instance-size", "default")
         task.setdefault("max-run-time", 3600)
         task.setdefault("reboot", False)
-        task.setdefault("virtualization", "virtual")
         task.setdefault("loopback-audio", False)
         task.setdefault("loopback-video", False)
         task.setdefault("limit-platforms", [])
@@ -723,10 +704,6 @@ def make_job_description(config, tasks):
         jobdesc["use-uv"] = task.pop("use-uv")
 
         yield jobdesc
-
-
-def normpath(path):
-    return path.replace("/", "\\")
 
 
 def get_firefox_version():
