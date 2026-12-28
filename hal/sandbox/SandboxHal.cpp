@@ -10,7 +10,6 @@
 #include "mozilla/hal_sandbox/PHalParent.h"
 #include "mozilla/dom/BrowserParent.h"
 #include "mozilla/dom/BrowserChild.h"
-#include "mozilla/EnumeratedRange.h"
 #include "mozilla/HalWakeLock.h"
 #include "mozilla/Observer.h"
 #include "WindowIdentifier.h"
@@ -124,18 +123,6 @@ void UnlockScreenOrientation() {
   }
 }
 
-void EnableSensorNotifications(SensorType aSensor) {
-  if (PHalChild* hal = GetHal()) {
-    hal->SendEnableSensorNotifications(aSensor);
-  }
-}
-
-void DisableSensorNotifications(SensorType aSensor) {
-  if (PHalChild* hal = GetHal()) {
-    hal->SendDisableSensorNotifications(aSensor);
-  }
-}
-
 void EnableWakeLockNotifications() {
   if (PHalChild* hal = GetHal()) {
     hal->SendEnableWakeLockNotifications();
@@ -169,7 +156,6 @@ void SetProcessPriority(int aPid, ProcessPriority aPriority) {
 class HalParent : public PHalParent,
                   public BatteryObserver,
                   public NetworkObserver,
-                  public ISensorObserver,
                   public WakeLockObserver {
  public:
   virtual void ActorDestroy(ActorDestroyReason aWhy) override {
@@ -177,9 +163,6 @@ class HalParent : public PHalParent,
     // if it *may* be registered below.
     hal::UnregisterBatteryObserver(this);
     hal::UnregisterNetworkObserver(this);
-    for (auto sensor : MakeEnumeratedRange(NUM_SENSOR_TYPE)) {
-      hal::UnregisterSensorObserver(sensor, this);
-    }
     hal::UnregisterWakeLockObserver(this);
   }
 
@@ -279,24 +262,6 @@ class HalParent : public PHalParent,
     return IPC_OK();
   }
 
-  virtual mozilla::ipc::IPCResult RecvEnableSensorNotifications(
-      const SensorType& aSensor) override {
-    // We currently allow any content to register device-sensor
-    // listeners.
-    hal::RegisterSensorObserver(aSensor, this);
-    return IPC_OK();
-  }
-
-  virtual mozilla::ipc::IPCResult RecvDisableSensorNotifications(
-      const SensorType& aSensor) override {
-    hal::UnregisterSensorObserver(aSensor, this);
-    return IPC_OK();
-  }
-
-  void Notify(const SensorData& aSensorData) override {
-    (void)SendNotifySensorChange(aSensorData);
-  }
-
   virtual mozilla::ipc::IPCResult RecvModifyWakeLock(
       const nsAString& aTopic, const WakeLockControl& aLockAdjust,
       const WakeLockControl& aHiddenAdjust) override {
@@ -341,9 +306,6 @@ class HalChild : public PHalChild {
     return IPC_OK();
   }
 
-  virtual mozilla::ipc::IPCResult RecvNotifySensorChange(
-      const hal::SensorData& aSensorData) override;
-
   virtual mozilla::ipc::IPCResult RecvNotifyNetworkChange(
       const NetworkInformation& aNetworkInfo) override {
     hal::NotifyNetworkChange(aNetworkInfo);
@@ -356,13 +318,6 @@ class HalChild : public PHalChild {
     return IPC_OK();
   }
 };
-
-mozilla::ipc::IPCResult HalChild::RecvNotifySensorChange(
-    const hal::SensorData& aSensorData) {
-  hal::NotifySensorChange(aSensorData);
-
-  return IPC_OK();
-}
 
 PHalChild* CreateHalChild() { return new HalChild(); }
 

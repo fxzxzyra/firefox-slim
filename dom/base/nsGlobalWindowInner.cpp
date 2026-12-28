@@ -5749,8 +5749,9 @@ void nsGlobalWindowInner::Suspend(bool aIncludeSubWindows) {
 
   nsCOMPtr<nsIDeviceSensors> ac = do_GetService(NS_DEVICE_SENSORS_CONTRACTID);
   if (ac) {
-    for (uint32_t i = 0; i < mEnabledSensors.Length(); i++)
-      ac->RemoveWindowListener(mEnabledSensors[i], this);
+    for (uint32_t type : mEnabledSensors) {
+      ac->RemoveWindowListener(type, this);
+    }
   }
   DisableGamepadUpdates();
   DisableVRUpdates();
@@ -5809,8 +5810,9 @@ void nsGlobalWindowInner::Resume(bool aIncludeSubWindows) {
 
   nsCOMPtr<nsIDeviceSensors> ac = do_GetService(NS_DEVICE_SENSORS_CONTRACTID);
   if (ac) {
-    for (uint32_t i = 0; i < mEnabledSensors.Length(); i++)
-      ac->AddWindowListener(mEnabledSensors[i], this);
+    for (uint32_t type : mEnabledSensors) {
+      ac->AddWindowListener(type, this);
+    }
   }
   EnableGamepadUpdates();
   EnableVRUpdates();
@@ -6613,14 +6615,8 @@ void nsGlobalWindowInner::FlushPendingNotifications(FlushType aType) {
 }
 
 void nsGlobalWindowInner::EnableDeviceSensor(uint32_t aType) {
-  bool alreadyEnabled = false;
-  for (uint32_t i = 0; i < mEnabledSensors.Length(); i++) {
-    if (mEnabledSensors[i] == aType) {
-      alreadyEnabled = true;
-      break;
-    }
-  }
-
+  // Each listener contributes one entry, even when event types share a sensor.
+  const bool alreadyEnabled = mEnabledSensors.Contains(aType);
   mEnabledSensors.AppendElement(aType);
 
   if (alreadyEnabled) {
@@ -6634,22 +6630,13 @@ void nsGlobalWindowInner::EnableDeviceSensor(uint32_t aType) {
 }
 
 void nsGlobalWindowInner::DisableDeviceSensor(uint32_t aType) {
-  int32_t doomedElement = -1;
-  int32_t listenerCount = 0;
-  for (uint32_t i = 0; i < mEnabledSensors.Length(); i++) {
-    if (mEnabledSensors[i] == aType) {
-      doomedElement = i;
-      listenerCount++;
-    }
-  }
-
-  if (doomedElement == -1) {
+  const auto index = mEnabledSensors.LastIndexOf(aType);
+  if (index == mEnabledSensors.NoIndex) {
     return;
   }
 
-  mEnabledSensors.RemoveElementAt(doomedElement);
-
-  if (listenerCount > 1) {
+  mEnabledSensors.RemoveElementAt(index);
+  if (mEnabledSensors.Contains(aType)) {
     return;
   }
 

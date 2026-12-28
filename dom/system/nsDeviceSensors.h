@@ -5,14 +5,14 @@
 #ifndef nsDeviceSensors_h
 #define nsDeviceSensors_h
 
-#include "mozilla/HalSensor.h"
+#include <array>
+
+#include "mozilla/Maybe.h"
 #include "mozilla/TimeStamp.h"
 #include "mozilla/dom/DeviceMotionEvent.h"
-#include "mozilla/dom/DeviceOrientationEventBinding.h"
-#include "nsCOMArray.h"
-#include "nsCOMPtr.h"
 #include "nsIDeviceSensors.h"
 #include "nsTArray.h"
+#include "prtime.h"
 
 class nsIDOMWindow;
 
@@ -21,25 +21,24 @@ class Document;
 class EventTarget;
 }  // namespace mozilla::dom
 
-class nsDeviceSensors : public nsIDeviceSensors,
-                        public mozilla::hal::ISensorObserver {
+class nsDeviceSensors final : public nsIDeviceSensors {
   using DeviceAccelerationInit = mozilla::dom::DeviceAccelerationInit;
   using DeviceRotationRateInit = mozilla::dom::DeviceRotationRateInit;
-  using DeviceOrientationEventInit = mozilla::dom::DeviceOrientationEventInit;
+  struct Orientation {
+    double mAlpha;
+    double mBeta;
+    double mGamma;
+  };
 
  public:
   NS_DECL_ISUPPORTS
   NS_DECL_NSIDEVICESENSORS
 
-  nsDeviceSensors();
-
-  void Notify(const mozilla::hal::SensorData& aSensorData) override;
-
  private:
-  virtual ~nsDeviceSensors();
+  ~nsDeviceSensors() = default;
 
-  // sensor -> window listener
-  nsTArray<nsTArray<nsIDOMWindow*>*> mWindowListeners;
+  // Windows unregister before destruction.
+  std::array<nsTArray<nsIDOMWindow*>, TYPE_LIGHT + 1> mWindowListeners;
 
   void FireDOMLightEvent(mozilla::dom::EventTarget* aTarget, double value);
 
@@ -49,30 +48,21 @@ class nsDeviceSensors : public nsIDeviceSensors,
   void FireDOMUserProximityEvent(mozilla::dom::EventTarget* aTarget,
                                  bool aNear);
 
-  void MaybeFireDOMOrientationEvent(mozilla::dom::EventTarget* target,
-                                    double aAlpha, double aBeta, double aGamma,
-                                    bool aIsAbsolute);
+  void MaybeFireDOMOrientationEvent(mozilla::dom::EventTarget* aTarget,
+                                    double aAlpha, double aBeta, double aGamma);
 
   void FireDOMMotionEvent(mozilla::dom::Document* domDoc,
                           mozilla::dom::EventTarget* target, uint32_t type,
                           PRTime timestamp, double x, double y, double z);
 
-  inline bool IsSensorEnabled(uint32_t aType) {
-    return mWindowListeners[aType]->Length() > 0;
-  }
-
   bool IsSensorAllowedByPref(uint32_t aType, nsIDOMWindow* aWindow);
 
-  bool CanFireDOMOrientationEvent(double aAlpha, double aBeta, double aGamma,
-                                  bool aIsAbsolute);
-
-  mozilla::TimeStamp mLastDOMMotionEventTime;
-  bool mIsUserProximityNear;
+  mozilla::TimeStamp mLastDOMMotionEventTime = mozilla::TimeStamp::Now();
+  bool mIsUserProximityNear = false;
   mozilla::Maybe<DeviceAccelerationInit> mLastAcceleration;
   mozilla::Maybe<DeviceAccelerationInit> mLastAccelerationIncludingGravity;
   mozilla::Maybe<DeviceRotationRateInit> mLastRotationRate;
-  mozilla::Maybe<DeviceOrientationEventInit> mLastOrientation;
-  mozilla::Maybe<DeviceOrientationEventInit> mLastOrientationAbsolute;
+  mozilla::Maybe<Orientation> mLastOrientation;
 };
 
 #endif

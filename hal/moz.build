@@ -13,7 +13,6 @@ EXPORTS.mozilla += [
     "HalNetworkInformation.h",
     "HalSandbox.h",
     "HalScreenConfiguration.h",
-    "HalSensor.h",
     "HalTypes.h",
     "HalWakeLock.h",
     "HalWakeLockInformation.h",
@@ -37,7 +36,6 @@ SOURCES += [
 UNIFIED_SOURCES += [
     "fallback/FallbackHeterogeneousCpuInfo.cpp",
     "fallback/FallbackScreenConfiguration.cpp",
-    "fallback/FallbackSensor.cpp",
     "fallback/FallbackVibration.cpp",
     "linux/LinuxProcessPriority.cpp",
 ]

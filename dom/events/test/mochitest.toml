@@ -443,8 +443,7 @@ tags = "os_integration"
 
 ["test_deviceorientation_threshold.html"]
 skip-if = [
-  "os == 'android'", # Android fires deviceorientation from the device sensors.
-  "xorigin", # nsIDeviceSensor doesn't dispatch sensor event to another process.
+  "xorigin", # nsIDeviceSensors doesn't dispatch sensor event to another process.
 ]
 
 ["test_disabled_events.html"]

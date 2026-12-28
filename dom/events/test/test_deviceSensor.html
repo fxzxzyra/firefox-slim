@@ -20,29 +20,26 @@ let Ci = SpecialPowers.Ci;
 let dss = Cc["@mozilla.org/devicesensors;1"].getService(Ci.nsIDeviceSensors);
 
 function hasLightListeners() {
-  return dss.hasWindowListener(Ci.nsIDeviceSensorData.TYPE_LIGHT, window);
+  return dss.hasWindowListener(Ci.nsIDeviceSensors.TYPE_LIGHT, window);
 }
 
 function hasOrientationListeners() {
-  return dss.hasWindowListener(Ci.nsIDeviceSensorData.TYPE_ORIENTATION, window) ||
-         dss.hasWindowListener(Ci.nsIDeviceSensorData.TYPE_ROTATION_VECTOR, window) ||
-         dss.hasWindowListener(Ci.nsIDeviceSensorData.TYPE_GAME_ROTATION_VECTOR, window);
+  return dss.hasWindowListener(Ci.nsIDeviceSensors.TYPE_ORIENTATION, window);
 }
 
 function hasProximityListeners() {
-  return dss.hasWindowListener(Ci.nsIDeviceSensorData.TYPE_PROXIMITY, window);
+  return dss.hasWindowListener(Ci.nsIDeviceSensors.TYPE_PROXIMITY, window);
 }
 
 function hasMotionListeners() {
-  return dss.hasWindowListener(Ci.nsIDeviceSensorData.TYPE_ACCELERATION, window) ||
-         dss.hasWindowListener(Ci.nsIDeviceSensorData.TYPE_LINEAR_ACCELERATION, window) ||
-         dss.hasWindowListener(Ci.nsIDeviceSensorData.TYPE_GYROSCOPE, window);
+  return dss.hasWindowListener(Ci.nsIDeviceSensors.TYPE_ACCELERATION, window) ||
+         dss.hasWindowListener(Ci.nsIDeviceSensors.TYPE_LINEAR_ACCELERATION, window) ||
+         dss.hasWindowListener(Ci.nsIDeviceSensors.TYPE_GYROSCOPE, window);
 }
 
 async function test_event_presence(prefName, eventCheck, eventName) {
   function dumbListener(event) {}
   function dumbListener2(event) {}
-  function dumbListener3(event) {}
 
   await SpecialPowers.pushPrefEnv({"set": [
     [prefName, true]
@@ -82,7 +79,6 @@ async function start() {
 
   function dumbListener(event) {}
   function dumbListener2(event) {}
-  function dumbListener3(event) {}
 
   window.addEventListener("deviceorientation", dumbListener);
   window.addEventListener("random_event_name", function() {});
@@ -115,6 +111,13 @@ async function start() {
       }, 0);
     }, 0);
   });
+
+  window.addEventListener("deviceorientation", dumbListener);
+  window.addEventListener("deviceorientationabsolute", dumbListener);
+  window.removeEventListener("deviceorientation", dumbListener);
+  ok(hasOrientationListeners(), "The absolute listener still needs the shared sensor");
+  window.removeEventListener("deviceorientationabsolute", dumbListener);
+  ok(!hasOrientationListeners(), "Removing the last listener releases the shared sensor");
 
   await test_event_presence("device.sensors.ambientLight.enabled", hasLightListeners, "devicelight");
   await test_event_presence("device.sensors.proximity.enabled", hasProximityListeners, "userproximity");

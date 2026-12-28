@@ -250,20 +250,6 @@ class WakeLockObserversManager final
   }
 };
 
-typedef mozilla::ObserverList<SensorData> SensorObserverList;
-StaticAutoPtr<SensorObserverList> sSensorObservers[NUM_SENSOR_TYPE];
-
-static SensorObserverList* GetSensorObservers(SensorType sensor_type) {
-  AssertMainThread();
-  MOZ_ASSERT(sensor_type < NUM_SENSOR_TYPE);
-
-  if (!sSensorObservers[sensor_type]) {
-    sSensorObservers[sensor_type] = new SensorObserverList();
-  }
-
-  return sSensorObservers[sensor_type];
-}
-
 #define MOZ_IMPL_HAL_OBSERVER(name_)                             \
   StaticAutoPtr<name_##ObserversManager> s##name_##Observers;    \
                                                                  \
@@ -297,39 +283,6 @@ void GetCurrentBatteryInformation(BatteryInformation* aInfo) {
 void NotifyBatteryChange(const BatteryInformation& aInfo) {
   BatteryObservers()->CacheInformation(aInfo);
   BatteryObservers()->BroadcastCachedInformation();
-}
-
-void EnableSensorNotifications(SensorType aSensor) {
-  AssertMainThread();
-  PROXY_IF_SANDBOXED(EnableSensorNotifications(aSensor));
-}
-
-void DisableSensorNotifications(SensorType aSensor) {
-  AssertMainThread();
-  PROXY_IF_SANDBOXED(DisableSensorNotifications(aSensor));
-}
-
-void RegisterSensorObserver(SensorType aSensor, ISensorObserver* aObserver) {
-  SensorObserverList* observers = GetSensorObservers(aSensor);
-
-  observers->AddObserver(aObserver);
-  if (observers->Length() == 1) {
-    EnableSensorNotifications(aSensor);
-  }
-}
-
-void UnregisterSensorObserver(SensorType aSensor, ISensorObserver* aObserver) {
-  SensorObserverList* observers = GetSensorObservers(aSensor);
-  if (!observers->RemoveObserver(aObserver) || observers->Length() > 0) {
-    return;
-  }
-  DisableSensorNotifications(aSensor);
-}
-
-void NotifySensorChange(const SensorData& aSensorData) {
-  SensorObserverList* observers = GetSensorObservers(aSensorData.sensor());
-
-  observers->Broadcast(aSensorData);
 }
 
 MOZ_IMPL_HAL_OBSERVER(Network)
@@ -429,10 +382,6 @@ void Shutdown() {
   sBatteryObservers = nullptr;
   sNetworkObservers = nullptr;
   sWakeLockObservers = nullptr;
-
-  for (auto& sensorObserver : sSensorObservers) {
-    sensorObserver = nullptr;
-  }
 
   sInitialized = false;
 }

@@ -18,7 +18,6 @@
 #include "mozilla/CycleCollectedJSRuntime.h"
 #include "mozilla/DOMEventTargetHelper.h"
 #include "mozilla/EventDispatcher.h"
-#include "mozilla/HalSensor.h"
 #include "mozilla/JSEventHandler.h"
 #include "mozilla/Maybe.h"
 #include "mozilla/MemoryReporting.h"
@@ -57,6 +56,7 @@
 #include "nsGkAtoms.h"
 #include "nsIContent.h"
 #include "nsIContentSecurityPolicy.h"
+#include "nsIDeviceSensors.h"
 #include "nsIFrame.h"
 #include "nsIScriptGlobalObject.h"
 #include "nsISupports.h"
@@ -73,7 +73,6 @@
 namespace mozilla {
 
 using namespace dom;
-using namespace hal;
 
 class ListenerMapEntryComparator {
  public:
@@ -688,8 +687,8 @@ bool EventListenerManager::IsDeviceType(nsAtom* aTypeAtom) {
   return aTypeAtom == nsGkAtoms::ondeviceorientation ||
          aTypeAtom == nsGkAtoms::ondeviceorientationabsolute ||
          aTypeAtom == nsGkAtoms::ondevicemotion ||
-         aTypeAtom == nsGkAtoms::ondevicelight
-         || aTypeAtom == nsGkAtoms::onuserproximity;
+         aTypeAtom == nsGkAtoms::ondevicelight ||
+         aTypeAtom == nsGkAtoms::onuserproximity;
 }
 
 void EventListenerManager::EnableDevice(nsAtom* aTypeAtom) {
@@ -698,33 +697,28 @@ void EventListenerManager::EnableDevice(nsAtom* aTypeAtom) {
     return;
   }
 
-  if (aTypeAtom == nsGkAtoms::ondeviceorientation) {
-    window->EnableDeviceSensor(SENSOR_ORIENTATION);
-    return;
-  }
-
-  if (aTypeAtom == nsGkAtoms::ondeviceorientationabsolute) {
-    window->EnableDeviceSensor(SENSOR_ORIENTATION);
+  if (aTypeAtom == nsGkAtoms::ondeviceorientation ||
+      aTypeAtom == nsGkAtoms::ondeviceorientationabsolute) {
+    window->EnableDeviceSensor(nsIDeviceSensors::TYPE_ORIENTATION);
     return;
   }
 
   if (aTypeAtom == nsGkAtoms::onuserproximity) {
-    window->EnableDeviceSensor(SENSOR_PROXIMITY);
+    window->EnableDeviceSensor(nsIDeviceSensors::TYPE_PROXIMITY);
     return;
   }
 
   if (aTypeAtom == nsGkAtoms::ondevicelight) {
-    window->EnableDeviceSensor(SENSOR_LIGHT);
+    window->EnableDeviceSensor(nsIDeviceSensors::TYPE_LIGHT);
     return;
   }
 
   if (aTypeAtom == nsGkAtoms::ondevicemotion) {
-    window->EnableDeviceSensor(SENSOR_ACCELERATION);
-    window->EnableDeviceSensor(SENSOR_LINEAR_ACCELERATION);
-    window->EnableDeviceSensor(SENSOR_GYROSCOPE);
+    window->EnableDeviceSensor(nsIDeviceSensors::TYPE_ACCELERATION);
+    window->EnableDeviceSensor(nsIDeviceSensors::TYPE_LINEAR_ACCELERATION);
+    window->EnableDeviceSensor(nsIDeviceSensors::TYPE_GYROSCOPE);
     return;
   }
-
 
   NS_WARNING("Enabling an unknown device sensor.");
 }
@@ -735,33 +729,28 @@ void EventListenerManager::DisableDevice(nsAtom* aTypeAtom) {
     return;
   }
 
-  if (aTypeAtom == nsGkAtoms::ondeviceorientation) {
-    window->DisableDeviceSensor(SENSOR_ORIENTATION);
-    return;
-  }
-
-  if (aTypeAtom == nsGkAtoms::ondeviceorientationabsolute) {
-    window->DisableDeviceSensor(SENSOR_ORIENTATION);
+  if (aTypeAtom == nsGkAtoms::ondeviceorientation ||
+      aTypeAtom == nsGkAtoms::ondeviceorientationabsolute) {
+    window->DisableDeviceSensor(nsIDeviceSensors::TYPE_ORIENTATION);
     return;
   }
 
   if (aTypeAtom == nsGkAtoms::ondevicemotion) {
-    window->DisableDeviceSensor(SENSOR_ACCELERATION);
-    window->DisableDeviceSensor(SENSOR_LINEAR_ACCELERATION);
-    window->DisableDeviceSensor(SENSOR_GYROSCOPE);
+    window->DisableDeviceSensor(nsIDeviceSensors::TYPE_ACCELERATION);
+    window->DisableDeviceSensor(nsIDeviceSensors::TYPE_LINEAR_ACCELERATION);
+    window->DisableDeviceSensor(nsIDeviceSensors::TYPE_GYROSCOPE);
     return;
   }
 
   if (aTypeAtom == nsGkAtoms::onuserproximity) {
-    window->DisableDeviceSensor(SENSOR_PROXIMITY);
+    window->DisableDeviceSensor(nsIDeviceSensors::TYPE_PROXIMITY);
     return;
   }
 
   if (aTypeAtom == nsGkAtoms::ondevicelight) {
-    window->DisableDeviceSensor(SENSOR_LIGHT);
+    window->DisableDeviceSensor(nsIDeviceSensors::TYPE_LIGHT);
     return;
   }
-
 
   NS_WARNING("Disabling an unknown device sensor.");
 }

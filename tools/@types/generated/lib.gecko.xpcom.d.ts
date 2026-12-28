@@ -23357,41 +23357,25 @@ interface nsICrashReporter extends nsISupports {
 
 // https://searchfox.org/firefox-main/source/xpcom/system/nsIDeviceSensors.idl
 
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIDeviceSensorData) --> */
-interface nsIDeviceSensorData extends nsISupports {
-  /** <!-- binding_to(idl, const, XPIDL_nsIDeviceSensorData_TYPE_ORIENTATION) --> */
-  readonly TYPE_ORIENTATION?: 0;
-  /** <!-- binding_to(idl, const, XPIDL_nsIDeviceSensorData_TYPE_ACCELERATION) --> */
-  readonly TYPE_ACCELERATION?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsIDeviceSensorData_TYPE_PROXIMITY) --> */
-  readonly TYPE_PROXIMITY?: 2;
-  /** <!-- binding_to(idl, const, XPIDL_nsIDeviceSensorData_TYPE_LINEAR_ACCELERATION) --> */
-  readonly TYPE_LINEAR_ACCELERATION?: 3;
-  /** <!-- binding_to(idl, const, XPIDL_nsIDeviceSensorData_TYPE_GYROSCOPE) --> */
-  readonly TYPE_GYROSCOPE?: 4;
-  /** <!-- binding_to(idl, const, XPIDL_nsIDeviceSensorData_TYPE_LIGHT) --> */
-  readonly TYPE_LIGHT?: 5;
-  /** <!-- binding_to(idl, const, XPIDL_nsIDeviceSensorData_TYPE_ROTATION_VECTOR) --> */
-  readonly TYPE_ROTATION_VECTOR?: 6;
-  /** <!-- binding_to(idl, const, XPIDL_nsIDeviceSensorData_TYPE_GAME_ROTATION_VECTOR) --> */
-  readonly TYPE_GAME_ROTATION_VECTOR?: 7;
-
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDeviceSensorData_type) --> */
-  readonly type: u32;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDeviceSensorData_x) --> */
-  readonly x: double;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDeviceSensorData_y) --> */
-  readonly y: double;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDeviceSensorData_z) --> */
-  readonly z: double;
-}
-
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIDeviceSensors) --> */
 interface nsIDeviceSensors extends nsISupports {
+  /** <!-- binding_to(idl, const, XPIDL_nsIDeviceSensors_TYPE_ORIENTATION) --> */
+  readonly TYPE_ORIENTATION?: 0;
+  /** <!-- binding_to(idl, const, XPIDL_nsIDeviceSensors_TYPE_ACCELERATION) --> */
+  readonly TYPE_ACCELERATION?: 1;
+  /** <!-- binding_to(idl, const, XPIDL_nsIDeviceSensors_TYPE_PROXIMITY) --> */
+  readonly TYPE_PROXIMITY?: 2;
+  /** <!-- binding_to(idl, const, XPIDL_nsIDeviceSensors_TYPE_LINEAR_ACCELERATION) --> */
+  readonly TYPE_LINEAR_ACCELERATION?: 3;
+  /** <!-- binding_to(idl, const, XPIDL_nsIDeviceSensors_TYPE_GYROSCOPE) --> */
+  readonly TYPE_GYROSCOPE?: 4;
+  /** <!-- binding_to(idl, const, XPIDL_nsIDeviceSensors_TYPE_LIGHT) --> */
+  readonly TYPE_LIGHT?: 5;
+
   /** <!-- binding_to(idl, method, XPIDL_nsIDeviceSensors_hasWindowListener) --> */
   hasWindowListener(aType: u32, aWindow: nsIDOMWindow): boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIDeviceSensors_notifySensorEvent) --> */
-  notifySensorEvent(aType: u32, aX: float, aY: float, aZ: float, aW: float): void;
+  notifySensorEvent(aType: u32, aX: float, aY: float, aZ: float): void;
 }
 
 // https://searchfox.org/firefox-main/source/xpcom/system/nsIGIOService.idl
@@ -25585,7 +25569,6 @@ interface nsIXPCComponents_Interfaces {
   nsIUnicharOutputStream: nsJSIID<nsIUnicharOutputStream>;
   nsIBlocklistService: nsJSIID<nsIBlocklistService>;
   nsICrashReporter: nsJSIID<nsICrashReporter>;
-  nsIDeviceSensorData: nsJSIID<nsIDeviceSensorData>;
   nsIDeviceSensors: nsJSIID<nsIDeviceSensors>;
   nsIGIOHandlerApp: nsJSIID<nsIGIOHandlerApp>;
   nsIGIOMimeApp: nsJSIID<nsIGIOMimeApp>;
