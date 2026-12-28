@@ -32,6 +32,34 @@ const POPUP_FEATURE_FLAG_PREF = "devtools.performance.popup.feature-flag";
 /* This will be used to observe all profiler-related prefs. */
 const PREF_PREFIX = "devtools.performance.recording.";
 
+function networkingSettings() {
+  return {
+    entries: 128 * 1024 * 1024,
+    interval: 1,
+    features: [
+      "screenshots",
+      "js",
+      "stackwalk",
+      "java",
+      "processcpu",
+      "bandwidth",
+      "memory",
+    ],
+    threads: [
+      "Cache2 I/O",
+      "Compositor",
+      "DNS Resolver",
+      "DOM Worker",
+      "GeckoMain",
+      "Renderer",
+      "Socket Thread",
+      "StreamTrans",
+      "SwComposite",
+    ],
+    duration: 0,
+  };
+}
+
 // The presets that we find in all interfaces are defined here.
 
 // The property l10nIds contain all FTL l10n IDs for these cases:
@@ -179,29 +207,7 @@ export const presets = {
     },
   },
   networking: {
-    entries: 128 * 1024 * 1024,
-    interval: 1,
-    features: [
-      "screenshots",
-      "js",
-      "stackwalk",
-      "java",
-      "processcpu",
-      "bandwidth",
-      "memory",
-    ],
-    threads: [
-      "Cache2 I/O",
-      "Compositor",
-      "DNS Resolver",
-      "DOM Worker",
-      "GeckoMain",
-      "Renderer",
-      "Socket Thread",
-      "StreamTrans",
-      "SwComposite",
-    ],
-    duration: 0,
+    ...networkingSettings(),
     l10nIds: {
       popup: {
         label: "profiler-popup-presets-networking-label",
@@ -214,35 +220,12 @@ export const presets = {
     },
   },
   "networking-with-logs": {
-    entries: 128 * 1024 * 1024,
-    interval: 1,
-    features: [
-      "screenshots",
-      "js",
-      "stackwalk",
-      "cpu",
-      "java",
-      "processcpu",
-      "bandwidth",
-      "memory",
-    ],
-    threads: [
-      "Cache2 I/O",
-      "Compositor",
-      "DNS Resolver",
-      "DOM Worker",
-      "GeckoMain",
-      "Renderer",
-      "Socket Thread",
-      "StreamTrans",
-      "SwComposite",
-    ],
+    ...networkingSettings(),
     // Keep these MOZ_LOG modules in sync with the "networking" logging preset
     // in toolkit/content/aboutLogging/aboutLogging.mjs (the profiler does not
     // need the "timestamp" and "sync" modules used there).
     mozLogs:
       "nsHttp:5,cache2:5,nsSocketTransport:5,nsHostResolver:5,EarlyHint:5",
-    duration: 0,
     l10nIds: {
       popup: {
         label: "profiler-popup-presets-networking-with-logs-label",
