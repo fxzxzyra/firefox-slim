@@ -12,7 +12,7 @@ from mozilla_taskgraph.util.attributes import copy_attributes_from_dependent_job
 from taskgraph.transforms.base import TransformSequence
 from taskgraph.util import json
 from taskgraph.util.copy import deepcopy
-from taskgraph.util.dependencies import get_dependencies, get_primary_dependency
+from taskgraph.util.dependencies import get_primary_dependency
 from taskgraph.util.schema import (
     Schema,
     optionally_keyed_by,
@@ -101,8 +101,7 @@ class L10nDescriptionSchema(Schema, kw_only=True):
     locales_file: _by_platform_or_project(str)  # type: ignore  # noqa: F821
     # Tooltool visibility required for task.
     tooltool: _by_platform(Literal["internal", "public"])  # type: ignore  # noqa: F821
-    # Docker image required for task.  We accept only in-tree images
-    # -- generally desktop-build or android-build -- for now.
+    # Optional in-tree Docker image for the task.
     docker_image: Optional[_by_platform(InTreeDockerImageSchema)] = None  # type: ignore
     fetches: Optional[dict[str, object]] = None
     # The set of secret names to which the task has access
@@ -369,11 +368,6 @@ def make_job_description(config, jobs):
             "max-run-time": job["run-time"],
             "chain-of-trust": True,
         }
-        if job["worker-type"] in ["b-win2012", "b-win2022"]:
-            job_description["worker"]["os"] = "windows"
-            job_description["run"]["use-simple-package"] = False
-            job_description["run"]["use-magic-mh-args"] = False
-
         if job.get("docker-image"):
             job_description["worker"]["docker-image"] = job["docker-image"]
 
@@ -404,25 +398,3 @@ def make_job_description(config, jobs):
             job_description["shipping-product"] = job["shipping-product"]
 
         yield job_description
-
-
-@transforms.add
-def add_macos_signing_artifacts(config, jobs):
-    for job in jobs:
-        if "macosx" not in job["name"]:
-            yield job
-            continue
-        build_dep = None
-        for dep_job in get_dependencies(config, job):
-            if dep_job.kind == "build":
-                build_dep = dep_job
-                break
-        assert build_dep, f"l10n job {job['name']} has no build dependency"
-        for path, artifact in build_dep.task["payload"]["artifacts"].items():
-            if path.startswith("public/build/security/"):
-                job["worker"].setdefault("artifacts", []).append({
-                    "name": path,
-                    "path": artifact["path"],
-                    "type": "file",
-                })
-        yield job

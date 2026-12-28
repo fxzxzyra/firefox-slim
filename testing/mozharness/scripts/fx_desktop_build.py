@@ -14,7 +14,6 @@ import sys
 # load modules from parent dir
 sys.path.insert(1, os.path.dirname(sys.path[0]))
 
-from mozharness.base import script
 from mozharness.mozilla.building.buildbase import (
     BUILD_BASE_CONFIG_OPTIONS,
     BuildingConfig,
@@ -30,9 +29,9 @@ class FxDesktopBuild(BuildScript):
                 "get-secrets",
                 "build",
                 "valgrind-test",
-                "multi-l10n",
                 "package-source",
             ],
+            "ConfigClass": BuildingConfig,
             "require_config_file": True,
             # Default configuration
             "config": {
@@ -53,7 +52,6 @@ class FxDesktopBuild(BuildScript):
                 ],
                 "virtualenv_path": "venv",
             },
-            "ConfigClass": BuildingConfig,
         }
         super().__init__(**buildscript_kwargs)
 
@@ -76,16 +74,6 @@ class FxDesktopBuild(BuildScript):
         abs_dirs.update(dirs)
         self.abs_dirs = abs_dirs
         return self.abs_dirs
-
-        # Actions {{{2
-
-    @script.PreScriptRun
-    def suppress_windows_modal_dialogs(self, *args, **kwargs):
-        if self._is_windows():
-            # Suppress Windows modal dialogs to avoid hangs
-            import ctypes
-
-            ctypes.windll.kernel32.SetErrorMode(0x8001)
 
 
 if __name__ == "__main__":

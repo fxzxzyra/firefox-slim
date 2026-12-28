@@ -102,247 +102,63 @@ def get_mozconfig_path(script, config, dirs):
     return abs_mozconfig_path
 
 
+BUILD_VARIANTS = {
+    "add-on-devel": "add-on-devel",
+    "asan-tc": "asan_tc",
+    "asan-tc-and-debug": "asan_tc_and_debug",
+    "code-coverage-debug": "code_coverage_debug",
+    "code-coverage-opt": "code_coverage_opt",
+    "debug": "debug",
+    "fuzzing-asan-tc": "fuzzing_asan_tc",
+    "fuzzing-debug": "fuzzing_debug",
+    "fuzzing-tsan-tc": "fuzzing_tsan_tc",
+    "noopt-debug": "noopt_debug",
+    "rusttests": "rusttests",
+    "rusttests-debug": "rusttests_debug",
+    "source": "source",
+    "tsan-tc": "tsan_tc",
+    "valgrind": "valgrind",
+}
+
+
+def set_build_variant(option, opt, value, parser):
+    """Append a Linux variant or an explicit config file to the base configs."""
+    options = parser.values
+    path = value
+    if value in BUILD_VARIANTS:
+        bits = options.bits
+        if not bits:
+            for config in options.config_files:
+                name = os.path.basename(config)
+                if "32" in name or "64" in name:
+                    bits = "32" if "32" in name else "64"
+                    break
+            else:
+                parser.error(f"Pass --bits or a 32/64-bit config before {opt}")
+        path = f"builds/releng_sub_linux_configs/{bits}_{BUILD_VARIANTS[value]}.py"
+
+    for root in ["", *(options.config_paths or []), DEFAULT_CONFIG_PATH]:
+        candidate = os.path.join(root, path)
+        if os.path.isfile(candidate):
+            options.config_files.append(candidate)
+            setattr(options, option.dest, value)
+            return
+    parser.error(f"Unknown build variant or missing configuration file: {path}")
+
+
 class BuildingConfig(BaseConfig):
-    # TODO add nosetests for this class
     def get_cfgs_from_files(self, all_config_files, options):
-        """
-        Determine the configuration from the normal options and from
-        `--custom-build-variant-cfg`.  If the
-        files for any of the latter options are also given with `--config-file`
-        or `--opt-config-file`, they are only parsed once.
+        """An explicitly supplied local variant overrides even the environment."""
+        variant = options.build_variant
+        if variant not in all_config_files:
+            return super().get_cfgs_from_files(all_config_files, options)
 
-        The build variant has highest precedence, followed any normally-specified configuration files.
-        """
-        # override from BaseConfig
-
-        # this is what we will return. It will represent each config
-        # file name and its associated dict
-        # eg ('builds/branch_specifics.py', {'foo': 'bar'})
-        all_config_dicts = []
-        # important config files
-        variant_cfg_file = ""
-
-        # ### The order from highest precedence to lowest is:
-        # # There can only be one of these...
-        # 1) build_variant: these could be known like asan and debug
-        #                   or a custom config
-        #
-        # # There can be many of these
-        # 2) all other configs: these are any configs that are passed with
-        #                       --cfg and --opt-cfg. There order is kept in
-        #                       which they were passed on the cmd line. This
-        #                       behaviour maintains what happens by default
-        #                       in mozharness
-
-        # so, let's first assign the config that holds a known position of
-        # importance
-        for i, cf in enumerate(all_config_files):
-            if cf == options.build_variant:
-                variant_cfg_file = cf
-
-        # now remove it from the list
-        if variant_cfg_file:
-            all_config_files.remove(variant_cfg_file)
-
-        # now let's update config with the remaining config files.
-        # this functionality is the same as the base class
-        all_config_dicts.extend(super().get_cfgs_from_files(all_config_files, options))
-
-        # stack variant cfg file on top of that, if it is present
-        if variant_cfg_file:
-            # take the whole config
-            all_config_dicts.append((
-                variant_cfg_file,
-                parse_config_file(variant_cfg_file),
-            ))
-        return all_config_dicts
+        files = [path for path in all_config_files if path != variant]
+        configs = super().get_cfgs_from_files(files, options)
+        configs.append((variant, parse_config_file(variant)))
+        return configs
 
 
-# noinspection PyUnusedLocal
-class BuildOptionParser:
-    # TODO add nosetests for this class
-    platform = None
-    bits = None
-
-    # add to this list and you can automagically do things like
-    # --custom-build-variant-cfg asan
-    # and the script will pull up the appropriate path for the config
-    # against the current platform and bits.
-    # *It will warn and fail if there is not a config for the current
-    # platform/bits
-    path_base = "builds/releng_sub_%s_configs/"
-    build_variants = {
-        "add-on-devel": path_base + "%s_add-on-devel.py",
-        "asan-tc": path_base + "%s_asan_tc.py",
-        "fuzzing-asan-tc": path_base + "%s_fuzzing_asan_tc.py",
-        "tsan-tc": path_base + "%s_tsan_tc.py",
-        "fuzzing-tsan-tc": path_base + "%s_fuzzing_tsan_tc.py",
-        "cross-debug": path_base + "%s_cross_debug.py",
-        "cross-debug-searchfox": path_base + "%s_cross_debug_searchfox.py",
-        "cross-opt-searchfox": path_base + "%s_cross_opt_searchfox.py",
-        "cross-noopt-debug": path_base + "%s_cross_noopt_debug.py",
-        "cross-fuzzing-asan": path_base + "%s_cross_fuzzing_asan.py",
-        "cross-fuzzing-debug": path_base + "%s_cross_fuzzing_debug.py",
-        "debug": path_base + "%s_debug.py",
-        "fuzzing-debug": path_base + "%s_fuzzing_debug.py",
-        "asan-tc-and-debug": path_base + "%s_asan_tc_and_debug.py",
-        "code-coverage-debug": path_base + "%s_code_coverage_debug.py",
-        "code-coverage-opt": path_base + "%s_code_coverage_opt.py",
-        "source": path_base + "%s_source.py",
-        "noopt-debug": path_base + "%s_noopt_debug.py",
-        "arm": path_base + "%s_arm.py",
-        "arm-lite": path_base + "%s_arm_lite.py",
-        "arm-debug": path_base + "%s_arm_debug.py",
-        "arm-profile-generate": path_base + "%s_arm_profile_generate.py",
-        "rusttests": path_base + "%s_rusttests.py",
-        "rusttests-debug": path_base + "%s_rusttests_debug.py",
-        "x86": path_base + "%s_x86.py",
-        "x86-lite": path_base + "%s_x86_lite.py",
-        "x86-profile-generate": path_base + "%s_x86_profile_generate.py",
-        "x86_64": path_base + "%s_x86_64.py",
-        "x86_64-ccov": path_base + "%s_x86_64_ccov.py",
-        "x86_64-lite": path_base + "%s_x86_64_lite.py",
-        "x86_64-debug": path_base + "%s_x86_64_debug.py",
-        "x86_64-profile-generate": path_base + "%s_x86_64_profile_generate.py",
-        "aarch64": path_base + "%s_aarch64.py",
-        "aarch64-lite": path_base + "%s_aarch64_lite.py",
-        "aarch64-debug": path_base + "%s_aarch64_debug.py",
-        "aarch64-debug-searchfox": path_base + "%s_aarch64_debug_searchfox.py",
-        "aarch64-profile-generate": path_base + "%s_aarch64_profile_generate.py",
-        "android-geckoview-docs": path_base + "%s_geckoview_docs.py",
-        "valgrind": path_base + "%s_valgrind.py",
-    }
-
-    @classmethod
-    def _query_pltfrm_and_bits(cls, target_option, options):
-        """determine platform and bits
-
-        This can be from either from a supplied --platform and --bits
-        or parsed from given config file names.
-        """
-        error_msg = (
-            "Whoops!\nYou are trying to pass a shortname for "
-            "%s. \nHowever, I need to know the %s to find the appropriate "
-            'filename. You can tell me by passing:\n\t"%s" or a config '
-            'filename via "--config" with %s in it. \nIn either case, these '
-            "option arguments must come before --custom-build-variant."
-        )
-        current_config_files = options.config_files or []
-        if not cls.bits:
-            # --bits has not been supplied
-            # lets parse given config file names for 32 or 64
-            for cfg_file_name in current_config_files:
-                if "32" in cfg_file_name:
-                    cls.bits = "32"
-                    break
-                if "64" in cfg_file_name:
-                    cls.bits = "64"
-                    break
-            else:
-                sys.exit(error_msg % (target_option, "bits", "--bits", '"32" or "64"'))
-
-        if not cls.platform:
-            # --platform has not been supplied
-            # lets parse given config file names for platform
-            for cfg_file_name in current_config_files:
-                if "windows" in cfg_file_name:
-                    cls.platform = "windows"
-                    break
-                if "mac" in cfg_file_name:
-                    cls.platform = "mac"
-                    break
-                if "linux" in cfg_file_name:
-                    cls.platform = "linux"
-                    break
-                if "android" in cfg_file_name:
-                    cls.platform = "android"
-                    break
-            else:
-                sys.exit(
-                    error_msg
-                    % (
-                        target_option,
-                        "platform",
-                        "--platform",
-                        '"linux", "windows", "mac", or "android"',
-                    )
-                )
-        return cls.bits, cls.platform
-
-    @classmethod
-    def find_variant_cfg_path(cls, opt, value, parser):
-        valid_variant_cfg_path = None
-        # first let's see if we were given a valid short-name
-        if cls.build_variants.get(value):
-            bits, pltfrm = cls._query_pltfrm_and_bits(opt, parser.values)
-            prospective_cfg_path = cls.build_variants[value] % (pltfrm, bits)
-        else:
-            # this is either an incomplete path or an invalid key in
-            # build_variants
-            prospective_cfg_path = value
-
-        if os.path.exists(prospective_cfg_path):
-            # now let's see if we were given a valid pathname
-            valid_variant_cfg_path = value
-        else:
-            # FIXME: We should actually wait until we have parsed all arguments
-            # before looking at this, otherwise the behavior will depend on the
-            # order of arguments. But that isn't a problem as long as --extra-config-path
-            # is always passed first.
-            extra_config_paths = parser.values.config_paths or []
-            config_paths = extra_config_paths + [DEFAULT_CONFIG_PATH]
-            # let's take our prospective_cfg_path and see if we can
-            # determine an existing file
-            for path in config_paths:
-                if os.path.exists(os.path.join(path, prospective_cfg_path)):
-                    # success! we found a config file
-                    valid_variant_cfg_path = os.path.join(path, prospective_cfg_path)
-                    break
-        return valid_variant_cfg_path, prospective_cfg_path
-
-    @classmethod
-    def set_build_variant(cls, option, opt, value, parser):
-        """sets an extra config file.
-
-        This is done by either taking an existing filepath or by taking a valid
-        shortname coupled with known platform/bits.
-        """
-        valid_variant_cfg_path, prospective_cfg_path = cls.find_variant_cfg_path(
-            "--custom-build-variant-cfg", value, parser
-        )
-
-        if not valid_variant_cfg_path:
-            # either the value was an indeterminable path or an invalid short
-            # name
-            sys.exit(
-                "Whoops!\n'--custom-build-variant' was passed but an "
-                "appropriate config file could not be determined. Tried "
-                "using: '%s' but it was not:"
-                "\n\t-- a valid shortname: %s "
-                "\n\t-- a valid variant for the given platform and bits."
-                % (prospective_cfg_path, str(list(cls.build_variants.keys())))
-            )
-        parser.values.config_files.append(valid_variant_cfg_path)
-        setattr(parser.values, option.dest, value)  # the variant
-
-    @classmethod
-    def set_build_branch(cls, option, opt, value, parser):
-        # Store the branch name we are using
-        setattr(parser.values, option.dest, value)  # the branch name
-
-    @classmethod
-    def set_platform(cls, option, opt, value, parser):
-        cls.platform = value
-        setattr(parser.values, option.dest, value)
-
-    @classmethod
-    def set_bits(cls, option, opt, value, parser):
-        cls.bits = value
-        setattr(parser.values, option.dest, value)
-
-
-# this global depends on BuildOptionParser and therefore can not go at the
-# top of the file
 BUILD_BASE_CONFIG_OPTIONS = [
     [
         ["--developer-run"],
@@ -356,45 +172,29 @@ BUILD_BASE_CONFIG_OPTIONS = [
         },
     ],
     [
-        ["--platform"],
-        {
-            "action": "callback",
-            "callback": BuildOptionParser.set_platform,
-            "type": "string",
-            "dest": "platform",
-            "help": "Sets the platform we are running this against"
-            " valid values: 'windows', 'mac', 'linux'",
-        },
-    ],
-    [
         ["--bits"],
         {
-            "action": "callback",
-            "callback": BuildOptionParser.set_bits,
-            "type": "string",
-            "dest": "bits",
-            "help": "Sets which bits we are building this against"
-            " valid values: '32', '64'",
+            "type": "choice",
+            "choices": ("32", "64"),
+            "help": "Target bit width for Linux build variants (32 or 64).",
         },
     ],
     [
         ["--custom-build-variant-cfg"],
         {
             "action": "callback",
-            "callback": BuildOptionParser.set_build_variant,
+            "callback": set_build_variant,
             "type": "string",
             "dest": "build_variant",
             "help": "Sets the build type and will determine appropriate"
             " additional config to use. Either pass a config path"
             " or use a valid shortname from: "
-            "%s" % (list(BuildOptionParser.build_variants.keys()),),
+            "%s" % (list(BUILD_VARIANTS),),
         },
     ],
     [
         ["--branch"],
         {
-            "action": "callback",
-            "callback": BuildOptionParser.set_build_branch,
             "type": "string",
             "dest": "branch",
             "help": "This sets the branch we will be building this for.",
@@ -456,30 +256,6 @@ class BuildScript(
         self.create_virtualenv()
 
     def _pre_config_lock(self, rw_config):
-        c = self.config
-        cfg_files_and_dicts = rw_config.all_cfg_files_and_dicts
-        build_variant = c.get("build_variant", "")
-        variant_cfg = ""
-        if build_variant:
-            variant_cfg = BuildOptionParser.build_variants[build_variant] % (
-                BuildOptionParser.platform,
-                BuildOptionParser.bits,
-            )
-
-        cfg_match_msg = "Script was run with '%(option)s %(type)s' and \
-'%(type)s' matches a key in '%(type_config_file)s'. Updating self.config with \
-items from that key's value."
-
-        for i, (target_file, target_dict) in enumerate(cfg_files_and_dicts):
-            if variant_cfg and variant_cfg in target_file:
-                self.info(
-                    cfg_match_msg
-                    % {
-                        "option": "--custom-build-variant-cfg",
-                        "type": build_variant,
-                        "type_config_file": variant_cfg,
-                    }
-                )
         self.info(
             "To generate a config file based upon options passed and "
             "config files used, run script as before but extend options "
@@ -523,21 +299,8 @@ items from that key's value."
 
         return env
 
-    def query_mach_build_env(self, multiLocale=None):
-        c = self.config
-        if multiLocale is None and self.query_is_nightly():
-            multiLocale = c.get("multi_locale", False)
-        mach_env = {}
-        if c.get("upload_env"):
-            mach_env.update(c["upload_env"])
-
-        # this prevents taskcluster from overwriting the target files with
-        # the multilocale files. Put everything from the en-US build in a
-        # separate folder.
-        if multiLocale and self.config.get("taskcluster_nightly"):
-            if "UPLOAD_PATH" in mach_env:
-                mach_env["UPLOAD_PATH"] = os.path.join(mach_env["UPLOAD_PATH"], "en-US")
-        return mach_env
+    def query_mach_build_env(self):
+        return dict(self.config.get("upload_env") or {})
 
     def _get_mozconfig(self):
         """assign mozconfig."""
@@ -645,59 +408,6 @@ items from that key's value."
                 "log for errors." % " ".join(args)
             )
 
-    def multi_l10n(self):
-        if not self.query_is_nightly():
-            self.info("Not a nightly build, skipping multi l10n.")
-            return
-
-        dirs = self.query_abs_dirs()
-        base_work_dir = dirs["base_work_dir"]
-        work_dir = dirs["abs_work_dir"]
-        branch = self.branch
-
-        # Building a nightly with the try repository fails because a
-        # config-file does not exist for try. Default to mozilla-central
-        # settings (arbitrarily).
-        if branch == "try":
-            branch = "mozilla-central"
-
-        multil10n_path = os.path.join(
-            dirs["abs_src_dir"],
-            "testing/mozharness/scripts/multil10n.py",
-        )
-
-        cmd = [
-            sys.executable,
-            multil10n_path,
-            "--work-dir",
-            work_dir,
-            "--config-file",
-            "multi_locale/android-mozharness-build.json",
-            "--config-file",
-            "multi_locale/tc_common.py",
-            "--pull-locale-source",
-            "--package-multi",
-            "--summary",
-        ]
-
-        self.run_command(
-            cmd, env=self.query_build_env(), cwd=base_work_dir, halt_on_failure=True
-        )
-
-        upload_cmd = self._query_mach() + [
-            "--log-no-times",
-            "package-multi-locale",
-            "upload",
-        ]
-        env = self.query_build_env()
-        env.update(self.query_mach_build_env(multiLocale=False))
-        self.run_command(
-            upload_cmd,
-            env=env,
-            cwd=dirs["abs_src_dir"],
-            halt_on_failure=True,
-        )
-
     def postflight_build(self):
         """grabs properties from post build and calls ccache -s"""
         # A list of argument lists.  Better names gratefully accepted!
@@ -751,31 +461,8 @@ items from that key's value."
         )
 
     def _is_configuration_shipped(self):
-        """Determine if the current build configuration is shipped to users.
-
-        This is used to drive alerting so we don't see alerts for build
-        configurations we care less about.
-        """
-        # Ideally this would be driven by a config option. However, our
-        # current inheritance mechanism of using a base config and then
-        # one-off configs for variants isn't conducive to this since derived
-        # configs we need to be reset and we don't like requiring boilerplate
-        # in derived configs.
-
-        # Debug builds are never shipped.
-        if self.config.get("debug_build"):
-            return False
-
-        # shippable builds set nightly_build
-        if self.query_is_nightly():
-            return True
-
-        # Android opt builds without a variant are shipped.
-        if self.config.get("platform") == "android":
-            if not self.config.get("build_variant"):
-                return True
-
-        return False
+        """Enable size alerts for non-debug nightly builds."""
+        return not self.config.get("debug_build") and self.query_is_nightly()
 
     def _load_build_resources(self):
         p = self.config.get("profile_build_resources_path") % self.query_abs_dirs()
@@ -924,7 +611,7 @@ items from that key's value."
         dirs = self.query_abs_dirs()
 
         dist_dir = os.path.join(dirs["abs_obj_dir"], "dist")
-        for ext in ["apk", "dmg", "tar.bz2", "zip", "tar.xz"]:
+        for ext in ("tar.xz", "tar.bz2", "tar.gz", "tar", "zip"):
             name = "target." + ext
             if os.path.exists(os.path.join(dist_dir, name)):
                 packageName = name
@@ -932,7 +619,7 @@ items from that key's value."
         else:
             self.fatal("could not determine packageName")
 
-        interests = ["libxul.so", "classes.dex", "omni.ja", "xul.dll"]
+        interests = {"libxul.so", "omni.ja"}
         installer = os.path.join(dist_dir, packageName)
         installer_size = 0
         size_measurements = []
@@ -977,31 +664,16 @@ items from that key's value."
         if not installer_size and not size_measurements:
             return
 
-        # We want to always collect metrics. But alerts for installer size are
-        # only use for builds with ship. So nix the alerts for builds we don't
-        # ship.
-        def filter_alert(alert):
-            if not self._is_configuration_shipped():
-                alert["shouldAlert"] = False
-
-            return alert
-
-        if installer.endswith(".apk"):  # Android
-            yield filter_alert({
-                "name": "installer size",
-                "value": installer_size,
-                "alertChangeType": "absolute",
-                "alertThreshold": (200 * 1024),
-                "subtests": size_measurements,
-            })
-        else:
-            yield filter_alert({
-                "name": "installer size",
-                "value": installer_size,
-                "alertChangeType": "absolute",
-                "alertThreshold": (100 * 1024),
-                "subtests": size_measurements,
-            })
+        metric = {
+            "name": "installer size",
+            "value": installer_size,
+            "alertChangeType": "absolute",
+            "alertThreshold": 100 * 1024,
+            "subtests": size_measurements,
+        }
+        if not self._is_configuration_shipped():
+            metric["shouldAlert"] = False
+        yield metric
 
     def _get_sections(self, file, filter=None):
         """
@@ -1046,67 +718,28 @@ items from that key's value."
         return sections
 
     def _get_binary_metrics(self):
-        """
-        Provides metrics on interesting compenents of the built binaries.
-        Currently just the sizes of interesting sections.
-        """
-        lib_interests = {
-            "XUL": ("libxul.so", "xul.dll", "XUL"),
-            "NSS": ("libnss3.so", "nss3.dll", "libnss3.dylib"),
-            "NSPR": ("libnspr4.so", "nspr4.dll", "libnspr4.dylib"),
-            "avcodec": ("libmozavcodec.so", "mozavcodec.dll", "libmozavcodec.dylib"),
-            "avutil": ("libmozavutil.so", "mozavutil.dll", "libmozavutil.dylib"),
+        """Report section sizes for shared libraries shipped in the package."""
+        libraries = {
+            "XUL": "libxul.so",
+            "NSS": "libnss3.so",
+            "NSPR": "libnspr4.so",
+            "avcodec": "libmozavcodec.so",
+            "avutil": "libmozavutil.so",
         }
-        section_interests = (
-            ".text",
-            ".data",
-            ".rodata",
-            ".rdata",
-            ".cstring",
-            ".data.rel.ro",
-            ".bss",
-        )
-        lib_details = []
-
-        dirs = self.query_abs_dirs()
-        dist_dir = os.path.join(dirs["abs_obj_dir"], "dist")
-        bin_dir = os.path.join(dist_dir, "bin")
-
-        for lib_type, lib_names in list(lib_interests.items()):
-            for lib_name in lib_names:
-                lib = os.path.join(bin_dir, lib_name)
-                if os.path.exists(lib):
-                    lib_size = 0
-                    section_details = self._get_sections(lib, section_interests)
-                    section_measurements = []
-                    # Build up the subtests
-
-                    # Lump rodata sections together
-                    # - Mach-O separates out read-only string data as .cstring
-                    # - PE really uses .rdata, but XUL at least has a .rodata as well
-                    for ro_alias in (".cstring", ".rdata"):
-                        if ro_alias in section_details:
-                            if ".rodata" in section_details:
-                                section_details[".rodata"] += section_details[ro_alias]
-                            else:
-                                section_details[".rodata"] = section_details[ro_alias]
-                            del section_details[ro_alias]
-
-                    for k, v in list(section_details.items()):
-                        section_measurements.append({"name": k, "value": v})
-                        lib_size += v
-                    lib_details.append({
-                        "name": lib_type,
-                        "size": lib_size,
-                        "sections": section_measurements,
-                    })
-
-        for lib_detail in lib_details:
+        sections = (".text", ".data", ".rodata", ".data.rel.ro", ".bss")
+        bin_dir = os.path.join(self.query_abs_dirs()["abs_obj_dir"], "dist", "bin")
+        for name, filename in libraries.items():
+            path = os.path.join(bin_dir, filename)
+            if not os.path.isfile(path):
+                continue
+            sizes = self._get_sections(path, sections)
             yield {
-                "name": "%s section sizes" % lib_detail["name"],
-                "value": lib_detail["size"],
+                "name": f"{name} section sizes",
+                "value": sum(sizes.values()),
                 "shouldAlert": False,
-                "subtests": lib_detail["sections"],
+                "subtests": [
+                    {"name": section, "value": size} for section, size in sizes.items()
+                ],
             }
 
     def _generate_build_stats(self):
@@ -1249,8 +882,6 @@ items from that key's value."
         grcov_path = os.path.join(os.environ["MOZ_FETCHES_DIR"], "grcov", "grcov")
         if not os.path.isabs(grcov_path):
             grcov_path = os.path.join(base_work_dir, grcov_path)
-        if self._is_windows():
-            grcov_path += ".exe"
         env["GRCOV_PATH"] = grcov_path
 
         cmd = self._query_mach() + [
@@ -1269,10 +900,7 @@ items from that key's value."
         topsrcdir = dirs["abs_src_dir"]
         base_work_dir = dirs["base_work_dir"]
 
-        build_platform = os.environ.get("MOZ_ARTIFACT_PLATFORM")
-        if build_platform is not None:
-            build_platform = build_platform.lower()
-        else:
+        if not os.environ.get("MOZ_ARTIFACT_PLATFORM", "").lower().startswith("linux"):
             return
         try:
             upload_dir = os.environ["UPLOAD_DIR"]
@@ -1285,28 +913,9 @@ items from that key's value."
 
         upload_short_dir = os.path.join(base_work_dir, "cidata")
 
-        # Choose artifacts based on build platform
-        if build_platform.startswith("win"):
-            main_platform = "win"
-        elif build_platform.startswith("linux"):
-            main_platform = "linux"
-        elif build_platform.startswith("mac"):
-            main_platform = "macos"
-        elif build_platform.startswith("android"):
-            if build_platform == "android-geckoview-docs":
-                return
-            main_platform = "android"
-        elif build_platform.startswith("ios"):
-            return
-        else:
-            err = f"Build platform {build_platform} didn't start with 'mac', 'linux', 'win', 'android' or 'ios'"
-            self.fatal(err)
         try:
             with open(artifact_yml_path) as artfile:
-                arts = []
-                platforms = yaml.safe_load(artfile.read())
-                for artifact in platforms[main_platform]:
-                    arts.append(artifact)
+                arts = yaml.safe_load(artfile)
         except FileNotFoundError:
             self.fatal("Could not read artifacts.yml; file not found. Exiting.")
         except PermissionError:

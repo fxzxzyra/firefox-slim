@@ -124,7 +124,6 @@ class IndexSchema(Schema, kw_only=True):
         "l10n",
         "shippable",
         "shippable-l10n",
-        "shippable-with-multi-l10n",
     ] = "generic"
     # The rank that the task will receive in the TaskCluster
     # index.  A newly completed task supercedes the currently
@@ -1735,15 +1734,8 @@ def add_shippable_index_routes(config, task):
     return task
 
 
-@index_builder("shippable-with-multi-l10n")
-def add_shippable_multi_index_routes(config, task):
-    task = add_shippable_index_routes(config, task)
-    task = add_l10n_index_routes(config, task, force_locale="multi")
-    return task
-
-
 @index_builder("l10n")
-def add_l10n_index_routes(config, task, force_locale=None):
+def add_l10n_index_routes(config, task):
     index = task.get("index")
     routes = task.setdefault("routes", [])
 
@@ -1766,10 +1758,6 @@ def add_l10n_index_routes(config, task, force_locale=None):
     # Some tasks has only one locale set
     if task["attributes"].get("locale"):
         locales = [task["attributes"]["locale"]]
-
-    if force_locale:
-        # Used for en-US and multi-locale
-        locales = [force_locale]
 
     if not locales:
         raise Exception("Error: Unable to use l10n index for tasks without locales")
@@ -1812,7 +1800,7 @@ def add_shippable_l10n_index_routes(config, task, force_locale=None):
         locales = [task["attributes"]["locale"]]
 
     if force_locale:
-        # Used for en-US and multi-locale
+        # The base shippable build also publishes en-US routes.
         locales = [force_locale]
 
     if not locales:

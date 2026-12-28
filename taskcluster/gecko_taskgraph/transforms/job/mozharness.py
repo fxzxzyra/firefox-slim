@@ -9,7 +9,6 @@ way, and certainly anything using mozharness should use this approach.
 """
 
 import re
-from textwrap import dedent
 from typing import Literal, Optional, Union
 
 from mozpack import path as mozpath
@@ -19,7 +18,6 @@ from taskgraph.util.schema import Schema
 from gecko_taskgraph.transforms.job import configure_taskdesc_for_run, run_job_using
 from gecko_taskgraph.transforms.job.common import (
     docker_worker_add_artifacts,
-    generic_worker_add_artifacts,
     setup_secrets,
 )
 from gecko_taskgraph.util.attributes import get_expiration
@@ -28,14 +26,14 @@ from gecko_taskgraph.util.attributes import get_expiration
 class MozharnessRunSchema(Schema, kw_only=True):
     using: Literal["mozharness"]
     # the mozharness script used to run this task, relative to the testing/
-    # directory and using forward slashes even on Windows
+    # directory.
     script: str
     # Additional paths to look for mozharness configs in. These should be
     # relative to the base of the source checkout
     config_paths: Optional[list[str]] = None
     # the config files required for the task, relative to
     # testing/mozharness/configs or one of the paths specified in
-    # `config-paths` and using forward slashes even on Windows
+    # `config-paths`.
     config: list[str]
     # any additional actions to pass to the mozharness command
     actions: Optional[list[str]] = None
@@ -46,19 +44,17 @@ class MozharnessRunSchema(Schema, kw_only=True):
     # Extra configuration options to pass to mozharness.
     extra_config: Optional[dict] = None
     # If not false, tooltool downloads will be enabled via relengAPIProxy
-    # for either just public files, or all files.  Not supported on Windows
+    # for either just public files, or all files.
     tooltool_downloads: Union[bool, Literal["public", "internal"]]
     # The set of secret names to which the task has access; these are prefixed
     # with `project/releng/gecko/{treeherder.kind}/level-{level}/`.  Setting
     # this will enable any worker features required and set the task's scopes
-    # appropriately.  `true` here means ['*'], all secrets.  Not supported on
-    # Windows
+    # appropriately.  `true` here means ['*'], all secrets.
     secrets: Union[bool, list[str]]
     # If true, taskcluster proxy will be enabled; note that it may also be enabled
-    # automatically e.g., for secrets support.  Not supported on Windows.
+    # automatically e.g., for secrets support.
     taskcluster_proxy: bool
-    # If false, indicate that builds should skip producing artifacts.  Not
-    # supported on Windows.
+    # If false, indicate that builds should skip producing artifacts.
     keep_artifacts: bool
     # If specified, use the in-tree job script specified.
     job_script: Optional[str] = None
@@ -69,12 +65,6 @@ class MozharnessRunSchema(Schema, kw_only=True):
     # (default: "git")
     clone_with: Optional[Literal["hg", "git"]] = "git"
     sparse_profile: Optional[str] = None
-    # If false, don't set MOZ_SIMPLE_PACKAGE_NAME
-    # Only disableable on windows
-    use_simple_package: bool
-    # If false don't pass --branch mozharness script
-    # Only disableable on windows
-    use_magic_mh_args: bool
     # if true, perform a checkout of a comm-central based branch inside the
     # gecko checkout
     comm_checkout: bool
@@ -108,8 +98,6 @@ mozharness_defaults = {
     "taskcluster-proxy": False,
     "keep-artifacts": True,
     "requires-signed-builds": False,
-    "use-simple-package": True,
-    "use-magic-mh-args": True,
     "comm-checkout": False,
     "run-as-root": False,
 }
@@ -126,20 +114,6 @@ def mozharness_on_docker_worker_setup(config, job, taskdesc):
 
     worker = taskdesc["worker"] = job["worker"]
 
-    if not run.pop("use-simple-package", None):
-        raise NotImplementedError(
-            "Simple packaging cannot be disabled via"
-            "'use-simple-package' on docker-workers"
-        )
-    if not run.pop("use-magic-mh-args", None):
-        raise NotImplementedError(
-            "Cannot disabled mh magic arg passing via"
-            "'use-magic-mh-args' on docker-workers"
-        )
-
-    # Running via mozharness assumes an image that contains build.sh:
-    # by default, debian13-amd64-build, but it could be another image (like
-    # android-build).
     worker.setdefault("docker-image", {"in-tree": "debian13-amd64-build"})
 
     worker.setdefault("artifacts", []).append({
@@ -203,142 +177,3 @@ def mozharness_on_docker_worker_setup(config, job, taskdesc):
     run.pop("requires-signed-builds")
 
     configure_taskdesc_for_run(config, job, taskdesc, worker["implementation"])
-
-
-@run_job_using(
-    "generic-worker",
-    "mozharness",
-    schema=MozharnessRunSchema,
-    defaults=mozharness_defaults,
-)
-def mozharness_on_generic_worker(config, job, taskdesc):
-    assert job["worker"]["os"] in (
-        "windows",
-        "macosx",
-    ), "only supports windows and macOS right now: {}".format(job["label"])
-
-    run = job["run"]
-
-    # fail if invalid run options are included
-    invalid = []
-    if not run.pop("keep-artifacts", True):
-        invalid.append("keep-artifacts")
-    if invalid:
-        raise Exception(
-            "Jobs run using mozharness on Windows do not support properties "
-            + ", ".join(invalid)
-        )
-
-    worker = taskdesc["worker"] = job["worker"]
-
-    worker["taskcluster-proxy"] = run.pop("taskcluster-proxy", None)
-
-    setup_secrets(config, job, taskdesc)
-
-    taskdesc["worker"].setdefault("artifacts", []).append({
-        "name": "public/logs",
-        "path": "logs",
-        "type": "directory",
-        "expires-after": get_expiration(config, "medium"),
-    })
-
-    if not worker.get("skip-artifacts", False):
-        generic_worker_add_artifacts(config, job, taskdesc)
-
-    env = worker.setdefault("env", {})
-    env.update({
-        "MH_BRANCH": config.params["project"],
-    })
-    if run.pop("use-simple-package"):
-        env.update({"MOZ_SIMPLE_PACKAGE_NAME": "target"})
-
-    extra_config = run.pop("extra-config", {})
-    extra_config["objdir"] = "obj-build"
-    env["EXTRA_MOZHARNESS_CONFIG"] = json.dumps(extra_config, sort_keys=True)
-
-    if not job["attributes"]["build_platform"].startswith(("win", "macosx")):
-        raise Exception(
-            "Task generation for mozharness build jobs currently only supported on "
-            "Windows and macOS"
-        )
-
-    mh_command = []
-    if job["worker"]["os"] == "windows":
-        system_python_dir = "c:/mozilla-build/python3/"
-        gecko_path = "%GECKO_PATH%"
-    else:
-        system_python_dir = ""
-        gecko_path = "$GECKO_PATH"
-
-    if job.get("use-python", "system") == "system":
-        python_bindir = system_python_dir
-    else:
-        # $MOZ_PYTHON_HOME is going to be substituted in run-task, when we
-        # know the actual MOZ_PYTHON_HOME value.
-        is_windows = job["worker"]["os"] == "windows"
-        if is_windows:
-            python_bindir = "%MOZ_PYTHON_HOME%/"
-        else:
-            python_bindir = "${MOZ_PYTHON_HOME}/bin/"
-
-    mh_command = [f"{python_bindir}python3"]
-
-    mh_command += [
-        f"{gecko_path}/mach",
-        "python",
-        "{}/testing/{}".format(gecko_path, run.pop("script")),
-    ]
-
-    for path in run.pop("config-paths", []):
-        mh_command.append(f"--extra-config-path {gecko_path}/{path}")
-
-    for cfg in run.pop("config"):
-        mh_command.extend(("--config", cfg))
-    if run.pop("use-magic-mh-args"):
-        mh_command.extend(("--branch", config.params["project"]))
-    if job["worker"]["os"] == "windows":
-        mh_command.extend(("--work-dir", r"%cd:Z:=z:%\workspace"))
-    for action in run.pop("actions", []):
-        mh_command.append("--" + action)
-
-    for option in run.pop("options", []):
-        mh_command.append("--" + option)
-    if run.get("custom-build-variant-cfg"):
-        mh_command.append("--custom-build-variant")
-        mh_command.append(run.pop("custom-build-variant-cfg"))
-
-    if job["worker"]["os"] == "macosx":
-        # Ideally, we'd use mozshellutil.quote, but that would single-quote
-        # $GECKO_PATH, which would defeat having the variable in the command
-        # in the first place, as it wouldn't be expanded.
-        # In practice, arguments are expected not to contain characters that
-        # would require quoting.
-        mh_command = " ".join(mh_command)
-
-    run["using"] = "run-task"
-    run["command"] = mh_command
-    run.pop("secrets")
-    run.pop("requires-signed-builds")
-    run.pop("job-script", None)
-    configure_taskdesc_for_run(config, job, taskdesc, worker["implementation"])
-
-    # Everything past this point is Windows-specific.
-    if job["worker"]["os"] == "macosx":
-        return
-
-    if taskdesc.get("use-sccache"):
-        worker["command"] = [
-            # Make the comment part of the first command, as it will help users to
-            # understand what is going on, and why these steps are implemented.
-            dedent(
-                """\
-            :: sccache currently uses the full compiler commandline as input to the
-            :: cache hash key, so create a symlink to the task dir and build from
-            :: the symlink dir to get consistent paths.
-            if exist z:\\build rmdir z:\\build"""
-            ),
-            r"mklink /d z:\build %cd%",
-            # Grant delete permission on the link to everyone.
-            r"icacls z:\build /grant *S-1-1-0:D /L",
-            r"cd /d z:\build",
-        ] + worker["command"]

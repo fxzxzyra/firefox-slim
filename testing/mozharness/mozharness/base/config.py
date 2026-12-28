@@ -519,10 +519,6 @@ class BaseConfig:
         This function is also responsible for downloading any configuration
         files specified by URL.  It uses ``parse_config_file`` in this module
         to parse individual files.
-
-        This method can be overridden in a subclass to add extra logic to the
-        way that self.config is made up.  See
-        `mozharness.mozilla.building.buildbase.BuildingConfig` for an example.
         """
         config_paths = options.config_paths or ["."]
         all_cfg_files_and_dicts = []
