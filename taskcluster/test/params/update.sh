@@ -21,7 +21,6 @@ for f in $files; do
     base=$(basename "$f" .yml)
     prefix=${base%%-*}
     action=${base#*-}
-    trust_domain=gecko
     # remove people's email addresses
     filter='.owner="user@example.com" | del(.release_history)'
 
@@ -46,10 +45,6 @@ for f in $files; do
         autoland)
             path=autoland
             ;;
-        em)
-            trust_domain=enterprise
-            path=enterprise-firefox.branch.enterprise-main
-            ;;
         github)
             continue
             ;;
@@ -64,7 +59,7 @@ for f in $files; do
 
     case $action in
         onpush)
-            task=${trust_domain}.v2.${path}.latest.taskgraph.decision
+            task=gecko.v2.${path}.latest.taskgraph.decision
             service=index
             # find a non-DONTBUILD push
             while :; do
@@ -74,32 +69,24 @@ for f in $files; do
                 if [ "$method" != nothing ] || [ "$pushlog_id" -eq 0 ]; then
                     break
                 fi
-                task=${trust_domain}.v2.${path}.pushlog-id.$((pushlog_id - 1)).decision
+                task=gecko.v2.${path}.pushlog-id.$((pushlog_id - 1)).decision
             done
             ;;
-        onpush-geckoview)
-            # this one is weird, ignore it
-            continue
-            ;;
         onpush-backstop)
-            task=${trust_domain}.v2.${path}.latest.taskgraph.backstop
+            task=gecko.v2.${path}.latest.taskgraph.backstop
             service=index
             ;;
         cron-*)
             task=${action#cron-}
-            task=${trust_domain}.v2.${path}.latest.taskgraph.decision-${task}
+            task=gecko.v2.${path}.latest.taskgraph.decision-${task}
             service=index
             ;;
         nightly-all)
-            task=${trust_domain}.v2.${path}.latest.taskgraph.decision-nightly-all
-            service=index
-            ;;
-        android-nightly)
-            task=${trust_domain}.v2.${path}.latest.taskgraph.decision-nightly-android
+            task=gecko.v2.${path}.latest.taskgraph.decision-nightly-all
             service=index
             ;;
         desktop-nightly)
-            task=${trust_domain}.v2.${path}.latest.taskgraph.decision-nightly-desktop
+            task=gecko.v2.${path}.latest.taskgraph.decision-nightly-desktop
             service=index
             ;;
         push*|promote*|ship*)
@@ -108,7 +95,6 @@ for f in $files; do
                     action=${action%-partials}
                     ;;
             esac
-            suffix=
             case $action in
                 *-firefox-rc)
                     product=firefox
@@ -124,11 +110,6 @@ for f in $files; do
                     product=devedition
                     action=${action%-$product}
                     phase=${action}_${product}
-                    ;;
-                *-android)
-                    product=firefox-android
-                    action=${action%-android}
-                    phase=${action}_android
                     ;;
                 *)
                     echo unknown action $action >&2

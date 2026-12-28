@@ -61,15 +61,6 @@ class PartnerUrlsConfig(Schema, kw_only=True):
         Optional[str],
         use_msgspec=True,
     )
-    enterprise_repack: Optional[
-        optionally_keyed_by(
-            "release-product",
-            "release-level",
-            "release-type",
-            Optional[str],
-            use_msgspec=True,
-        )
-    ] = None
 
 
 class WorkerAlias(Schema, kw_only=True):
