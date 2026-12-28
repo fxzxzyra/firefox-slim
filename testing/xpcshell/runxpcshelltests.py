@@ -1931,10 +1931,7 @@ class XPCShellTests:
                     status = "ERROR"
                 finally:
                     this.log.test_end(test_name, status, expected="PASS", group=group)
-                    return {
-                        "result": result,
-                        "name": test_name,
-                    }
+                return {"result": result, "name": test_name}
 
             success = True
 
@@ -2368,74 +2365,52 @@ class XPCShellTests:
             # in hopes of finding intermittent failures.
             #
 
-            def step1():
-                # Run tests sequentially. Parallel mode would also work, except that
-                # the logging system gets confused when 2 or more tests with the same
-                # name run at the same time.
-                sequential_tests = []
-                for i in range(VERIFY_REPEAT):
-                    self.testCount += 1
-                    test = testClass(
-                        test_object, retry=False, **kwargs
-                    )
-                    sequential_tests.append(test)
-                status = self.runTestList(
-                    tests_queue, sequential_tests, testClass, **kwargs
-                )
-                return status
-
-            def step2():
-                # Run tests sequentially, with MOZ_CHAOSMODE enabled.
-                sequential_tests = []
-                self.env["MOZ_CHAOSMODE"] = "0xfb"
-
-                # chaosmode runs really slow, allow tests extra time to pass
-                kwargs["harness_timeout"] = self.harness_timeout * 2
-                for i in range(VERIFY_REPEAT):
-                    self.testCount += 1
-                    test = testClass(
-                        test_object, retry=False, **kwargs
-                    )
-                    sequential_tests.append(test)
-                status = self.runTestList(
-                    tests_queue, sequential_tests, testClass, **kwargs
-                )
-                kwargs["harness_timeout"] = self.harness_timeout
-                return status
-
+            # Keep chaos mode and its longer timeout local to the second step.
+            chaos_kwargs = {
+                **kwargs,
+                "env": {**self.env, "MOZ_CHAOSMODE": "0xfb"},
+                "harness_timeout": self.harness_timeout * 2,
+            }
             steps = [
-                ("1. Run each test %d times, sequentially." % VERIFY_REPEAT, step1),
+                ("1. Run each test %d times, sequentially." % VERIFY_REPEAT, kwargs),
                 (
                     "2. Run each test %d times, sequentially, in chaos mode."
                     % VERIFY_REPEAT,
-                    step2,
+                    chaos_kwargs,
                 ),
             ]
             startTime = datetime.now()
             maxTime = timedelta(seconds=options["verifyMaxTime"])
             for test_object in self.alltests:
                 stepResults = {}
-                for descr, step in steps:
+                for descr, _ in steps:
                     stepResults[descr] = "not run / incomplete"
                 finalResult = "PASSED"
-                for descr, step in steps:
+                for descr, step_kwargs in steps:
                     if (datetime.now() - startTime) > maxTime:
                         self.log.info(
                             "::: Test verification is taking too long: Giving up!"
                         )
-                        self.log.info(
-                            "::: So far, all checks passed, but not "
-                            "all checks were run."
-                        )
+                        finalResult = "INCOMPLETE"
                         break
                     self.log.info(":::")
                     self.log.info('::: Running test verification step "%s"...' % descr)
                     self.log.info(":::")
-                    status = step()
-                    if status is not True:
+                    sequential_tests = [
+                        testClass(test_object, retry=False, **step_kwargs)
+                        for _ in range(VERIFY_REPEAT)
+                    ]
+                    self.testCount += len(sequential_tests)
+                    step_status = self.runTestList(
+                        tests_queue, sequential_tests, testClass, **step_kwargs
+                    )
+                    if step_status is not True:
+                        status = TBPL_RETRY if step_status == TBPL_RETRY else False
                         stepResults[descr] = "FAIL"
                         finalResult = "FAILED!"
                         break
+                    if status is None:
+                        status = True
                     stepResults[descr] = "Pass"
                 self.log.info(":::")
                 self.log.info(
@@ -2447,6 +2422,8 @@ class XPCShellTests:
                 self.log.info(":::")
                 self.log.info("::: Test verification %s" % finalResult)
                 self.log.info(":::")
+                if status == TBPL_RETRY:
+                    break
 
         self.shutdownNode()
         self.shutdownHttp3Server()
@@ -2659,6 +2636,13 @@ class XPCShellTests:
         return self.runFailures or self.failCount == 0
 
 
+def exit_code(result):
+    """Translate the harness result without treating a retry as success."""
+    if result == TBPL_RETRY:
+        return TBPL_RETRY
+    return int(not result)
+
+
 def main():
     parser = parser_desktop()
     options = parser.parse_args()
@@ -2671,15 +2655,9 @@ def main():
         )
         sys.exit(1)
 
-    if options.xpcshell is not None and options.app_binary is not None:
-        log.error(
-            "Cannot provide --xpcshell and --app-binary - they are mutually exclusive options. Choose one."
-        )
-        sys.exit(1)
-
     xpcsh = XPCShellTests(log)
 
-    if options.interactive and not options.testPath:
+    if options.interactive and not options.testPaths:
         log.error("Error: You must specify a test filename in interactive mode!")
         sys.exit(1)
 
@@ -2688,12 +2666,8 @@ def main():
     if "MOZ_AUTOMATION" in os.environ:
         symbolicate_profiles(symbol_dir=options.symbolsPath)
 
-    if result == TBPL_RETRY:
-        sys.exit(4)
-
-    if not result:
-        sys.exit(1)
+    return exit_code(result)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

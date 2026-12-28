@@ -5,7 +5,6 @@
 import os
 import sys
 from argparse import Namespace
-from functools import partial
 
 import mozlog
 from mach.decorators import Command
@@ -20,10 +19,10 @@ def run_xpcshell(context, **kwargs):
         )
         args.appPath = args.appPath or application.resources
         args.xrePath = args.xrePath or application.runtime
-    args.utility_path = context.bin_dir
-    args.testingModulesDir = context.module_dir
+    args.utility_path = args.utility_path or context.bin_dir
+    args.testingModulesDir = args.testingModulesDir or context.module_dir
 
-    if not args.xpcshell:
+    if not args.xpcshell and not args.app_binary:
         args.xpcshell = os.path.join(context.bin_dir, "xpcshell")
 
     log = mozlog.commandline.setup_logging(
@@ -32,14 +31,14 @@ def run_xpcshell(context, **kwargs):
 
     if args.testPaths:
         test_root = os.path.join(context.package_root, "xpcshell", "tests")
-        normalize = partial(context.normalize_test_path, test_root)
-        # pylint --py3k: W1636
-        args.testPaths = list(map(normalize, args.testPaths))
+        args.testPaths = [
+            context.normalize_test_path(test_root, path) for path in args.testPaths
+        ]
 
     import runxpcshelltests
 
     xpcshell = runxpcshelltests.XPCShellTests(log=log)
-    return xpcshell.runTests(vars(args))
+    return runxpcshelltests.exit_code(xpcshell.runTests(args))
 
 
 @Command(

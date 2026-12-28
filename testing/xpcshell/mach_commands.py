@@ -66,7 +66,7 @@ class XPCShellRunner(MozbuildObject):
         if single_test:
             kwargs["verbose"] = True
 
-        if kwargs["xpcshell"] is None:
+        if not kwargs["xpcshell"] and not kwargs.get("app_binary"):
             try:
                 kwargs["xpcshell"] = self.get_binary_path("xpcshell")
             except BinaryNotFoundException as e:
@@ -120,7 +120,7 @@ class XPCShellRunner(MozbuildObject):
                 "Tests were run in parallel. Try running with --sequential "
                 "to make sure the failures were not caused by this."
             )
-        return int(not result)
+        return runxpcshelltests.exit_code(result)
 
 
 def get_parser():

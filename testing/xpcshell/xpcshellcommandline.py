@@ -8,13 +8,9 @@ from mozlog import commandline
 
 
 def add_common_arguments(parser):
-    parser.add_argument(
-        "--app-binary",
-        type=str,
-        dest="app_binary",
-        default=None,
-        help="path to application binary (eg: c:\\program files\\mozilla firefox\\firefox.exe)",
-    )
+    binary = parser.add_mutually_exclusive_group()
+    binary.add_argument("--app-binary", help="Path to the Firefox binary")
+    binary.add_argument("--xpcshell", help="Path to the xpcshell binary")
     parser.add_argument(
         "--app-path",
         type=str,
@@ -195,13 +191,6 @@ def add_common_arguments(parser):
         default=None,
         help="Path to a directory containing utility programs, such "
         "as stack fixer scripts.",
-    )
-    parser.add_argument(
-        "--xpcshell",
-        action="store",
-        dest="xpcshell",
-        default=None,
-        help="Path to xpcshell binary",
     )
     parser.add_argument(
         "--http3server",
