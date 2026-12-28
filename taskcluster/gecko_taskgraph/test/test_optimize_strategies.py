@@ -672,14 +672,12 @@ def test_perf_cadence_aliases(params):
     scheduler (or later, production) overrides them."""
     task = perf_batch_tasks[0]
     pairs = [
-        ("perf-cadence-android", "skip-unless-android-perftest-backstop"),
         ("perf-cadence-backstop", "skip-unless-backstop"),
         ("perf-cadence-expanded", "skip-unless-expanded"),
     ]
     for backstop in (True, False):
         for pushlog_id in (10, 11, 20):
             params["backstop"] = backstop
-            params["android_perftest_backstop"] = backstop
             params["pushlog_id"] = pushlog_id
             for alias, original in pairs:
                 assert bool(

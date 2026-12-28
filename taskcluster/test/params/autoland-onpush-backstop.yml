@@ -1,4 +1,3 @@
-android_perftest_backstop: false
 app_version: 155.0a1
 backstop: true
 base_ref: ''

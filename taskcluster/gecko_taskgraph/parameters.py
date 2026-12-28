@@ -61,7 +61,6 @@ class TryTaskConfig(Schema, kw_only=True):
 
 
 class GeckoParametersSchema(Schema, kw_only=True, rename=None):
-    android_perftest_backstop: bool
     app_version: str
     backstop: bool
     dontbuild: bool
@@ -108,7 +107,6 @@ def get_app_version(product_dir="browser"):
 
 def get_defaults(repo_root=None):
     return {
-        "android_perftest_backstop": False,
         "app_version": get_app_version(),
         "backstop": False,
         "dontbuild": False,

@@ -34,7 +34,7 @@ from . import GECKO
 from .actions import render_actions_json
 from .files_changed import get_changed_files
 from .parameters import get_app_version, get_version
-from .util.backstop import ANDROID_PERFTEST_BACKSTOP_INDEX, BACKSTOP_INDEX, is_backstop
+from .util.backstop import BACKSTOP_INDEX, is_backstop
 from .util.bugbug import push_schedules, start_push_schedules
 from .util.hg import get_hg_revision_metadata
 from .util.taskcluster import insert_index
@@ -487,14 +487,6 @@ def get_decision_parameters(graph_config, options):
     # Determine if this should be a backstop push.
     parameters["backstop"] = is_backstop(parameters)
 
-    # For the android perf tasks, run them 50% less often
-    parameters["android_perftest_backstop"] = is_backstop(
-        parameters,
-        push_interval=30,
-        time_interval=60 * 6,
-        backstop_strategy="android_perftest_backstop",
-    )
-
     if "decision-parameters" in graph_config["taskgraph"]:
         find_object(graph_config["taskgraph"]["decision-parameters"])(
             graph_config, parameters
@@ -603,8 +595,6 @@ def set_try_config(parameters, task_config_file):
 
 def set_decision_indexes(decision_task_id, params, graph_config):
     index_paths = []
-    if params["android_perftest_backstop"]:
-        index_paths.insert(0, ANDROID_PERFTEST_BACKSTOP_INDEX)
     if params["backstop"]:
         # When two Decision tasks run at nearly the same time, it's possible
         # they both end up being backstops if the second checks the backstop

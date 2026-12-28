@@ -24,10 +24,9 @@ logger = logging.getLogger(__name__)
 
 # The optimization aliases through which performance tasks are optimized:
 # raptor uses `perf-cadence-expanded` or `perf-cadence-backstop` depending on
-# tier, mobile browsertime uses `perf-cadence-android`, mozperftest uses
-# `perf-cadence-backstop` and talos/awsy use `perf-cadence-default`.
+# tier, mozperftest uses `perf-cadence-backstop` and talos/awsy use
+# `perf-cadence-default`.
 PERF_CADENCE_STRATEGIES = (
-    "perf-cadence-android",
     "perf-cadence-backstop",
     "perf-cadence-default",
     "perf-cadence-expanded",

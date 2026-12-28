@@ -66,9 +66,6 @@ register_strategy(
 # their cadence can be overridden (e.g. by the perf batching shadow
 # schedulers) without affecting the builds and unit tests that share the
 # underlying strategies.
-register_strategy(
-    "perf-cadence-android", args=("skip-unless-android-perftest-backstop",)
-)(Alias)
 register_strategy("perf-cadence-backstop", args=("skip-unless-backstop",))(Alias)
 register_strategy("perf-cadence-default", args=("test",))(Alias)
 register_strategy("perf-cadence-expanded", args=("skip-unless-expanded",))(Alias)

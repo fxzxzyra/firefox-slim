@@ -31,9 +31,7 @@ default_optimizations = (
     # skip the task except for every Nth push
     {"skip-unless-expanded": None},
     {"skip-unless-backstop": None},
-    {"skip-unless-android-perftest-backstop": None},
     # aliases through which performance tasks are optimized
-    {"perf-cadence-android": None},
     {"perf-cadence-backstop": None},
     {"perf-cadence-default": list(schedules.ALL_COMPONENTS)},
     {"perf-cadence-expanded": None},
@@ -75,9 +73,7 @@ class OptimizationSchema(Schema, forbid_unknown_fields=False, kw_only=True):
     # skip the task except for every Nth push
     skip_unless_expanded: Optional[None] = None
     skip_unless_backstop: Optional[None] = None
-    skip_unless_android_perftest_backstop: Optional[None] = None
     # aliases through which performance tasks are optimized
-    perf_cadence_android: Optional[None] = None
     perf_cadence_backstop: Optional[None] = None
     perf_cadence_default: Optional[list[str]] = None
     perf_cadence_expanded: Optional[None] = None
