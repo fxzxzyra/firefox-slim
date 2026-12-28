@@ -287,12 +287,6 @@ SOURCES += [
     "jsglean.cpp",
 ]
 
-if CONFIG["MOZ_INSTRUMENTS"]:
-    OS_LIBS += ["-framework CoreFoundation"]
-    SOURCES += [
-        "devtools/Instruments.cpp",
-    ]
-
 DIRS += [
     "build",
     "builtin",

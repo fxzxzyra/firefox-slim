@@ -333,26 +333,6 @@ set_define("JS_HW_SHADOW_STACK", js_hw_shstk)
 
 # Profiling
 # =======================================================
-option(
-    "--enable-instruments",
-    env="MOZ_INSTRUMENTS",
-    help="Enable instruments remote profiling",
-)
-
-
-@depends("--enable-instruments", target)
-def instruments(value, target):
-    if value and target.os != "OSX":
-        die("--enable-instruments cannot be used when targeting %s", target.os)
-    if value:
-        return True
-
-
-set_config("MOZ_INSTRUMENTS", instruments)
-set_define("MOZ_INSTRUMENTS", instruments)
-
-imply_option("--enable-profiling", instruments, reason="--enable-instruments")
-
 option("--enable-callgrind", env="MOZ_CALLGRIND", help="Enable callgrind profiling")
 
 
@@ -1399,15 +1379,13 @@ def js_library_name(symbolversion, js_standalone):
 set_config("JS_LIBRARY_NAME", js_library_name)
 
 
-@depends(nspr_config.libs, nspr_pkg.libs, instruments)
-def js_config_libs(nspr_libs, nspr_pkg_libs, instruments):
+@depends(nspr_config.libs, nspr_pkg.libs)
+def js_config_libs(nspr_libs, nspr_pkg_libs):
     libs = []
     if nspr_libs:
         libs += nspr_libs
     if nspr_pkg_libs:
         libs += nspr_pkg_libs
-    if instruments:
-        libs += ["-framework", "CoreFoundation"]
     return libs
 
 

@@ -10,11 +10,7 @@
 
 #include "jstypes.h"
 
-#ifdef _MSC_VER
-typedef int pid_t;
-#else
-#  include <unistd.h>
-#endif
+#include <sys/types.h>
 
 /**
  * Start any profilers that are available and have been configured on for this

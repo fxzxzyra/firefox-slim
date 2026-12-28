@@ -65,7 +65,6 @@ included_inclnames_to_ignore = set([
     "irregexp/imported/regexp-stack.h",
     "irregexp/imported/regexp.h",
     "builtin/intl/glue/Locale.h",  # generated
-    "devtools/Instruments.h",  # we ignore devtools/ in general
     "double-conversion/double-conversion.h",  # strange MFBT case
     "frontend/ReservedWordsGenerated.h",  # generated in $OBJDIR
     "gc/StatsPhasesGenerated.h",  # generated in $OBJDIR

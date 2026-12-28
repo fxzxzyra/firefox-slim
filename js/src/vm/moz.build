@@ -76,7 +76,6 @@ UNIFIED_SOURCES += [
     "PlainObject.cpp",
     "Prefs.cpp",
     "Printer.cpp",
-    "Probes.cpp",
     "PropertyAndElement.cpp",
     "PropertyDescriptor.cpp",
     "PropMap.cpp",

@@ -10,17 +10,10 @@
 #include "mozilla/Sprintf.h"
 
 #include <stdarg.h>
-
-#include "util/GetPidProvider.h"  // getpid()
+#include <unistd.h>
 
 #ifdef MOZ_CALLGRIND
 #  include <valgrind/callgrind.h>
-#endif
-
-#ifdef __APPLE__
-#  ifdef MOZ_INSTRUMENTS
-#    include "devtools/Instruments.h"
-#  endif
 #endif
 
 #include "js/CharacterEncoding.h"
@@ -28,7 +21,6 @@
 #include "js/PropertySpec.h"
 #include "js/Utility.h"
 #include "util/Text.h"
-#include "vm/Probes.h"
 
 #include "vm/JSContext-inl.h"
 
@@ -38,7 +30,7 @@ using namespace js;
 
 static char gLastError[2000];
 
-#if defined(__APPLE__) || defined(__linux__) || defined(MOZ_CALLGRIND)
+#if defined(__linux__) || defined(MOZ_CALLGRIND)
 static void MOZ_FORMAT_PRINTF(1, 2) UnsafeError(const char* format, ...) {
   va_list args;
   va_start(args, format);
@@ -51,97 +43,35 @@ JS_PUBLIC_API const char* JS_UnsafeGetLastProfilingError() {
   return gLastError;
 }
 
-#ifdef __APPLE__
-static bool StartOSXProfiling(const char* profileName, pid_t pid) {
-  bool ok = true;
-  const char* profiler = nullptr;
-#  ifdef MOZ_INSTRUMENTS
-  ok = Instruments::Start(pid);
-  profiler = "Instruments";
-#  endif
-  if (!ok) {
-    if (profileName) {
-      UnsafeError("Failed to start %s for %s", profiler, profileName);
-    } else {
-      UnsafeError("Failed to start %s", profiler);
-    }
-    return false;
-  }
-  return true;
-}
-#endif
-
 JS_PUBLIC_API bool JS_StartProfiling(const char* profileName, pid_t pid) {
-  bool ok = true;
-#ifdef __APPLE__
-  ok = StartOSXProfiling(profileName, pid);
-#endif
 #ifdef __linux__
-  if (!js_StartPerf(profileName)) {
-    ok = false;
-  }
+  return js_StartPerf(profileName);
+#else
+  return true;
 #endif
-  return ok;
 }
 
 JS_PUBLIC_API bool JS_StopProfiling(const char* profileName) {
-  bool ok = true;
-#ifdef __APPLE__
-#  ifdef MOZ_INSTRUMENTS
-  Instruments::Stop(profileName);
-#  endif
-#endif
 #ifdef __linux__
-  if (!js_StopPerf()) {
-    ok = false;
-  }
+  return js_StopPerf();
+#else
+  return true;
 #endif
-  return ok;
 }
 
-/*
- * Start or stop whatever platform- and configuration-specific profiling
- * backends are available.
- */
-static bool ControlProfilers(bool toState) {
-  bool ok = true;
-
-  if (!probes::ProfilingActive && toState) {
-#ifdef __APPLE__
-#  if defined(MOZ_INSTRUMENTS)
-    const char* profiler;
-#    ifdef MOZ_INSTRUMENTS
-    ok = Instruments::Resume();
-    profiler = "Instruments";
-#    endif
+static bool ControlProfilers(bool active) {
+#ifdef MOZ_CALLGRIND
+  static bool profilingActive = true;
+  if (profilingActive != active) {
+    bool ok = active ? js_StartCallgrind() : js_StopCallgrind();
     if (!ok) {
-      UnsafeError("Failed to start %s", profiler);
+      UnsafeError("Failed to %s Callgrind", active ? "start" : "stop");
+      return false;
     }
-#  endif
-#endif
-#ifdef MOZ_CALLGRIND
-    if (!js_StartCallgrind()) {
-      UnsafeError("Failed to start Callgrind");
-      ok = false;
-    }
-#endif
-  } else if (probes::ProfilingActive && !toState) {
-#ifdef __APPLE__
-#  ifdef MOZ_INSTRUMENTS
-    Instruments::Pause();
-#  endif
-#endif
-#ifdef MOZ_CALLGRIND
-    if (!js_StopCallgrind()) {
-      UnsafeError("failed to stop Callgrind");
-      ok = false;
-    }
-#endif
+    profilingActive = active;
   }
-
-  probes::ProfilingActive = toState;
-
-  return ok;
+#endif
+  return true;
 }
 
 /*
@@ -300,16 +230,6 @@ static bool ClearMaxGCPauseAccumulator(JSContext* cx, unsigned argc,
   return true;
 }
 
-#  if defined(MOZ_INSTRUMENTS)
-
-static bool IgnoreAndReturnTrue(JSContext* cx, unsigned argc, Value* vp) {
-  CallArgs args = CallArgsFromVp(argc, vp);
-  args.rval().setBoolean(true);
-  return true;
-}
-
-#  endif
-
 #  ifdef MOZ_CALLGRIND
 static bool StartCallgrind(JSContext* cx, unsigned argc, Value* vp) {
   CallArgs args = CallArgsFromVp(argc, vp);
@@ -348,13 +268,6 @@ static const JSFunctionSpec profiling_functions[] = {
     JS_FN("dumpProfile", DumpProfile, 2, 0),
     JS_FN("getMaxGCPauseSinceClear", GetMaxGCPauseSinceClear, 0, 0),
     JS_FN("clearMaxGCPauseAccumulator", ClearMaxGCPauseAccumulator, 0, 0),
-#  if defined(MOZ_INSTRUMENTS)
-    /* Keep users of the old shark API happy. */
-    JS_FN("connectShark", IgnoreAndReturnTrue, 0, 0),
-    JS_FN("disconnectShark", IgnoreAndReturnTrue, 0, 0),
-    JS_FN("startShark", StartProfiling, 0, 0),
-    JS_FN("stopShark", StopProfiling, 0, 0),
-#  endif
 #  ifdef MOZ_CALLGRIND
     JS_FN("startCallgrind", StartCallgrind, 0, 0),
     JS_FN("stopCallgrind", StopCallgrind, 0, 0),
@@ -453,7 +366,6 @@ JS_PUBLIC_API bool js_DumpCallgrind(const char* outfile) {
 
 #  include <signal.h>
 #  include <sys/wait.h>
-#  include <unistd.h>
 
 static bool perfInitialized = false;
 static pid_t perfPid = 0;

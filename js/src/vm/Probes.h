@@ -39,12 +39,6 @@ namespace probes {
  * Not all backends handle all of the probes listed here.
  */
 
-/*
- * Internal use only: remember whether "profiling", whatever that means, is
- * currently active. Used for state management.
- */
-extern bool ProfilingActive;
-
 /* Entering a JS function */
 bool EnterScript(JSContext*, JSScript*, JSFunction*, InterpreterFrame*);
 
