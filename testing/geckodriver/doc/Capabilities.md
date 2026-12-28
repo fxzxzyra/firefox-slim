@@ -24,7 +24,7 @@ The browser version metadata:
 {
     "Browser": "Firefox/84.0a1",
     "Protocol-Version": "1.0",
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:84.0) Gecko/20100101 Firefox/84.0",
+    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:84.0) Gecko/20100101 Firefox/84.0",
     "V8-Version": "1.0",
     "WebKit-Version": "1.0",
     "webSocketDebuggerUrl": "ws://localhost:9222/devtools/browser/fe507083-2960-a442-bbd7-7dfe1f111c05"

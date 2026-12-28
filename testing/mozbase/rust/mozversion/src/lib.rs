@@ -7,7 +7,6 @@ extern crate ini;
 extern crate regex;
 extern crate semver;
 
-use crate::platform::ini_path;
 use ini::Ini;
 use regex::Regex;
 use std::default::Default;
@@ -197,39 +196,26 @@ impl Display for Version {
 /// and platform.ini files to extract information about the version of Firefox
 /// at that path.
 pub fn firefox_version(binary: &Path) -> VersionResult<AppVersion> {
+    let binary = binary
+        .canonicalize()
+        .map_err(|_| Error::MetadataError("Invalid binary path".into()))?;
+    let dir = binary
+        .parent()
+        .ok_or_else(|| Error::MetadataError("Invalid binary path".into()))?;
+    let application = Ini::load_from_file(dir.join("application.ini")).ok();
+    let platform = Ini::load_from_file(dir.join("platform.ini")).ok();
+    if application.is_none() && platform.is_none() {
+        return Err(Error::MetadataError(
+            "Neither platform.ini nor application.ini found".into(),
+        ));
+    }
+
     let mut version = AppVersion::new();
-    let mut updated = false;
-
-    if let Some(dir) = ini_path(binary) {
-        let mut application_ini = dir.clone();
-        application_ini.push("application.ini");
-
-        if Path::exists(&application_ini) {
-            let ini_file = Ini::load_from_file(application_ini).ok();
-            if let Some(ini) = ini_file {
-                updated = true;
-                version.update_from_application_ini(&ini);
-            }
-        }
-
-        let mut platform_ini = dir;
-        platform_ini.push("platform.ini");
-
-        if Path::exists(&platform_ini) {
-            let ini_file = Ini::load_from_file(platform_ini).ok();
-            if let Some(ini) = ini_file {
-                updated = true;
-                version.update_from_platform_ini(&ini);
-            }
-        }
-
-        if !updated {
-            return Err(Error::MetadataError(
-                "Neither platform.ini nor application.ini found".into(),
-            ));
-        }
-    } else {
-        return Err(Error::MetadataError("Invalid binary path".into()));
+    if let Some(ini) = application {
+        version.update_from_application_ini(&ini);
+    }
+    if let Some(ini) = platform {
+        version.update_from_platform_ini(&ini);
     }
     Ok(version)
 }
@@ -287,35 +273,6 @@ impl From<semver::Error> for Error {
 }
 
 pub type VersionResult<T> = Result<T, Error>;
-
-#[cfg(target_os = "macos")]
-mod platform {
-    use std::path::{Path, PathBuf};
-
-    pub fn ini_path(binary: &Path) -> Option<PathBuf> {
-        binary
-            .canonicalize()
-            .ok()
-            .as_ref()
-            .and_then(|dir| dir.parent())
-            .and_then(|dir| dir.parent())
-            .map(|dir| dir.join("Resources"))
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
-mod platform {
-    use std::path::{Path, PathBuf};
-
-    pub fn ini_path(binary: &Path) -> Option<PathBuf> {
-        binary
-            .canonicalize()
-            .ok()
-            .as_ref()
-            .and_then(|dir| dir.parent())
-            .map(|dir| dir.to_path_buf())
-    }
-}
 
 #[cfg(test)]
 mod test {

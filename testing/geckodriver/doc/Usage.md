@@ -78,16 +78,6 @@ location by exporting or setting the `PATH` variable:
 geckodriver: /home/user/bin/geckodriver
 ```
 
-On Window systems you can change the system path by right-clicking **My
-Computer** and choosing **Properties**.  In the dialogue that appears,
-navigate **Advanced** → **Environmental Variables** → **Path**.
-
-Or in the Windows console window:
-
-```shell
-% set PATH=%PATH%;C:\bin\geckodriver
-```
-
 ## Standalone
 
 Since geckodriver is a separate HTTP server that is a complete remote end

@@ -60,8 +60,7 @@ lazy_static! {
         // background
         ("focusmanager.testmode", Pref::new(true)),
 
-        // Always use network provider for geolocation tests so we bypass
-        // the macOS dialog raised by the corelocation provider
+        // Report changes to high-accuracy mode to geolocation tests.
         ("geo.provider.testing", Pref::new(true)),
 
         // Do not scan wi-fi

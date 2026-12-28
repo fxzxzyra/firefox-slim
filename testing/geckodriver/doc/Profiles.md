@@ -42,21 +42,8 @@ command-line argument geckodriver generates a temporary, throwaway
 profile.  This is written to the default system temporary folder
 and subsequently removed when the WebDriver session expires.
 
-The default location for temporary profiles depends on the system.
-On Unix systems it uses /tmp, and on Windows it uses the Windows
-directory.
-
-The default location can be overridden.  On Unix you set the `TMPDIR`
-environment variable.  On Windows, the following environment variables
-are respected, in order:
-
-  1. `TMP`
-  2. `TEMP`
-  3. `USERPROFILE`
-
-It is not necessary to change the temporary directory system-wide.
-All you have to do is make sure it gets set for the environment of
-the geckodriver process:
+Temporary profiles use `/tmp` by default. Set `TMPDIR` for the
+geckodriver process to use a different location.
 
     TMPDIR=/some/location ./geckodriver
 

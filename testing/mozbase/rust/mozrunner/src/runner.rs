@@ -160,11 +160,7 @@ pub struct FirefoxRunner {
 }
 
 impl FirefoxRunner {
-    /// Initialize Firefox process runner.
-    ///
-    /// On macOS, `path` can optionally point to an application bundle,
-    /// i.e. _/Applications/Firefox.app_, as well as to an executable program
-    /// such as _/Applications/Firefox.app/Content/MacOS/firefox_.
+    /// Start configuration with the path to the Firefox executable.
     pub fn new(path: &Path, profile: Option<Profile>) -> FirefoxRunner {
         FirefoxRunner {
             path: path.to_path_buf(),

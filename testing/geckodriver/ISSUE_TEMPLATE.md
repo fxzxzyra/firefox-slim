@@ -1,7 +1,7 @@
 ## System
 
 * Version: <!-- geckodriver version -->
-* Platform: <!-- e.g. Linux/macOS/Windows + version -->
+* Platform: <!-- e.g. Linux distribution and version -->
 * Firefox: <!-- from the about dialogue -->
 * Selenium: <!-- client + version -->
 

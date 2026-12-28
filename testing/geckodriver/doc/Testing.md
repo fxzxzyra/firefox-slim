@@ -39,12 +39,9 @@ are running them by using Firefox’ [headless mode]:
 % ./mach wpt --headless testing/web-platform/tests/webdriver
 ```
 
-The `--headless` flag is equivalent to setting the `MOZ_HEADLESS`
-output variable.  In addition to `MOZ_HEADLESS` there is also
-`MOZ_HEADLESS_WIDTH` and `MOZ_HEADLESS_HEIGHT` for controlling the
-dimensions of the no-op virtual display.  This is similar to using
-Xvfb(1) which you may know from the X windowing system, but has
-the additional benefit of also working on macOS and Windows.
+The `--headless` flag sets the `MOZ_HEADLESS` environment variable.
+Use `MOZ_HEADLESS_WIDTH` and `MOZ_HEADLESS_HEIGHT` to set the dimensions
+of the virtual display.
 
 As you get in to development of geckodriver and Marionette you will
 increasingly grow to understand our love for [trace-level logs].
