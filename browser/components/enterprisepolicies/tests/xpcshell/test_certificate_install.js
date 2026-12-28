@@ -19,17 +19,21 @@ add_task(async function test_certificate_install_configuration_roots() {
   const fixture = do_get_file(
     "../../../../../security/manager/ssl/tests/unit/test_cert_trust/ca.pem"
   );
-  const certificate = certDB.constructX509FromBase64(
+  const { dbKey } = certDB.constructX509FromBase64(
     pemToBase64(await IOUtils.readUTF8(fixture.path))
   );
-  Assert.ok(
-    !certDB.isCertTrusted(
-      certificate,
-      Ci.nsIX509Cert.CA_CERT,
-      Ci.nsIX509CertDB.TRUSTED_SSL
-    ),
-    "The fixture CA is not trusted before the policy is applied"
-  );
+  function isTrusted() {
+    const cert = certDB.findCertByDBKey(dbKey);
+    return (
+      cert &&
+      certDB.isCertTrusted(
+        cert,
+        Ci.nsIX509Cert.CA_CERT,
+        Ci.nsIX509CertDB.TRUSTED_SSL
+      )
+    );
+  }
+  Assert.ok(!isTrusted(), "The fixture CA starts untrusted");
   const roots = new Map();
   const originalRoots = new Map();
   const keys = ["XREAppDist", "UAppCfg", "SysConfD"];
@@ -70,15 +74,12 @@ add_task(async function test_certificate_install_configuration_roots() {
         policies: { Certificates: { Install: [name] } },
       });
       await TestUtils.waitForCondition(
-        () =>
-          certDB.isCertTrusted(
-            certificate,
-            Ci.nsIX509Cert.CA_CERT,
-            Ci.nsIX509CertDB.TRUSTED_SSL
-          ),
+        isTrusted,
         `Certificate imported from ${label}`
       );
-      certDB.deleteCertificate(certificate);
+      // Reset trust between imports without deleting and reusing an NSS handle.
+      certDB.setCertTrustFromString(certDB.findCertByDBKey(dbKey), ",,");
+      Assert.ok(!isTrusted(), `Trust reset after ${label}`);
     }
 
     await setupPolicyEngineWithJson({
@@ -89,17 +90,14 @@ add_task(async function test_certificate_install_configuration_roots() {
       },
     });
     await TestUtils.waitForCondition(
-      () =>
-        certDB.isCertTrusted(
-          certificate,
-          Ci.nsIX509Cert.CA_CERT,
-          Ci.nsIX509CertDB.TRUSTED_SSL
-        ),
+      isTrusted,
       "A missing file does not prevent a later valid certificate from importing"
     );
   } finally {
     try {
-      certDB.deleteCertificate(certificate);
+      if (isTrusted()) {
+        certDB.deleteCertificate(certDB.findCertByDBKey(dbKey));
+      }
     } finally {
       for (const [key, root] of originalRoots) {
         Services.dirsvc.undefine(key);

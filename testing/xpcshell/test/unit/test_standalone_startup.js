@@ -36,6 +36,7 @@ add_task(async function test_standalone_xpcshell_paths() {
   );
   if (resourceEntries.length) {
     const link = await Subprocess.call({
+      stderr: "pipe",
       command: await Subprocess.pathSearch("ln"),
       arguments: ["-s", "--", ...resourceEntries, developerResources],
     });
@@ -133,6 +134,7 @@ add_task(async function test_standalone_xpcshell_paths() {
       ? developerResources
       : resources;
     const child = await Subprocess.call({
+      stderr: "pipe",
       command,
       arguments: [...args, "-e", script],
       workdir: do_get_tempdir().path,

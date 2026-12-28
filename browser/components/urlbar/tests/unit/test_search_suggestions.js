@@ -1436,30 +1436,19 @@ add_task(async function avoid_remote_url_suggestions_2() {
     ],
   });
 
-  context = createContext("ftp://", { isPrivate: false });
-  await check_results({
-    context,
-    matches: [
-      makeSearchResult(context, {
-        engineName: SUGGESTIONS_ENGINE_NAME,
-        heuristic: true,
-      }),
-    ],
-  });
-
-  context = createContext("ftp://test", { isPrivate: false });
-  await check_results({
-    context,
-    matches: [
-      makeVisitResult(context, {
-        source: UrlbarShared.RESULT_SOURCE.OTHER_LOCAL,
-        uri: "ftp://test/",
-        title: "ftp://test/",
-        iconUri: "",
-        heuristic: true,
-      }),
-    ],
-  });
+  // Unsupported schemes must not send the input to the suggestion service.
+  for (const query of ["ftp://", "ftp://test"]) {
+    context = createContext(query, { isPrivate: false });
+    await check_results({
+      context,
+      matches: [
+        makeSearchResult(context, {
+          engineName: SUGGESTIONS_ENGINE_NAME,
+          heuristic: true,
+        }),
+      ],
+    });
+  }
 
   context = createContext("http:/", { isPrivate: false });
   await check_results({

@@ -26,6 +26,24 @@ ChromeUtils.defineESModuleGetters(this, {
   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
 });
 
+const kLauncherId = "org.mozilla.DownloadTest.desktop";
+
+add_setup(async function setupLauncher() {
+  // The harness gives each test its own XDG data directory.
+  const apps = PathUtils.join(
+    Services.env.get("XDG_DATA_HOME"),
+    "applications"
+  );
+  await IOUtils.makeDirectory(apps);
+  const entry = PathUtils.join(apps, kLauncherId);
+  await IOUtils.writeUTF8(
+    entry,
+    "[Desktop Entry]\nType=Application\nName=Download Test\nExec=/bin/true %f\n",
+    { mode: "create" }
+  );
+  registerCleanupFunction(() => IOUtils.remove(entry));
+});
+
 /**
  * Creates and starts a new download, using either DownloadCopySaver or
  * DownloadLegacySaver based on the current test run.
@@ -2288,10 +2306,8 @@ add_task(
     skip_if: () => mozinfo.os != "linux", // This test is relevant only for Linux.
   },
   async function test_launch_id() {
-    let customLauncherId = "org.gnome.gedit.desktop";
-
     // Test both with and without setting a custom application.
-    for (let launcherId of [null, customLauncherId]) {
+    for (let launcherId of [null, kLauncherId]) {
       let download;
       if (!gUseLegacySaver) {
         // When testing DownloadCopySaver, we have control over the download, thus
@@ -2496,10 +2512,8 @@ add_task(
     skip_if: () => mozinfo.os != "linux", // This test is relevant only for Linux.
   },
   async function test_launchWhenSucceeded() {
-    let customLauncherId = "org.gnome.gedit.desktop";
-
     // Test both with and without setting a custom application.
-    for (let launcherId of [null, customLauncherId]) {
+    for (let launcherId of [null, kLauncherId]) {
       let promiseFileLaunched = waitForFileLaunched();
 
       if (!gUseLegacySaver) {
@@ -2817,7 +2831,6 @@ add_task(async function test_launchWhenSucceeded_deleteTempFileOnExit() {
  */
 add_task(
   async function test_launchWhenSucceeded_deleteTempFileOnExit_with_launcherId() {
-    let customLauncherId = "org.gnome.gedit.desktop";
     let autoDeleteTargetPathOne = getTempFile(TEST_TARGET_FILE_NAME).path;
     let autoDeleteTargetPathTwo = getTempFile(TEST_TARGET_FILE_NAME).path;
     let noAutoDeleteTargetPath = getTempFile(TEST_TARGET_FILE_NAME).path;
@@ -2828,7 +2841,7 @@ add_task(
       source: { url: httpUrl("source.txt"), isPrivate: true },
       target: autoDeleteTargetPathOne,
       launchWhenSucceeded: true,
-      launcherId: customLauncherId,
+      launcherId: kLauncherId,
     });
     await autoDeleteDownloadOne.start();
 
@@ -2837,7 +2850,7 @@ add_task(
       source: httpUrl("source.txt"),
       target: autoDeleteTargetPathTwo,
       launchWhenSucceeded: true,
-      launcherId: customLauncherId,
+      launcherId: kLauncherId,
     });
     await autoDeleteDownloadTwo.start();
 
@@ -2846,7 +2859,7 @@ add_task(
       source: httpUrl("source.txt"),
       target: noAutoDeleteTargetPath,
       launchWhenSucceeded: true,
-      launcherId: customLauncherId,
+      launcherId: kLauncherId,
     });
     await noAutoDeleteDownload.start();
 

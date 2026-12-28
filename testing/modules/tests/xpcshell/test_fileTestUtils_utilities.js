@@ -15,12 +15,24 @@ add_task(function test_utility_directory() {
   try {
     Services.env.set("MOZ_TEST_UTILS_DIR", directory.path);
     Assert.equal(FileTestUtils.getTestUtilityFile("helper").path, utility.path);
-    Assert.throws(() => FileTestUtils.getTestUtilityFile("missing"), Error);
-    Assert.throws(() => FileTestUtils.getTestUtilityFile("."), Error);
+    Assert.throws(
+      () => FileTestUtils.getTestUtilityFile("missing"),
+      /Test utility does not exist/
+    );
+    Assert.throws(
+      () => FileTestUtils.getTestUtilityFile("."),
+      /Test utility does not exist/
+    );
     Services.env.set("MOZ_TEST_UTILS_DIR", "relative-directory");
-    Assert.throws(() => FileTestUtils.getTestUtilityFile("helper"), Error);
+    Assert.throws(
+      () => FileTestUtils.getTestUtilityFile("helper"),
+      /absolute utility directory/
+    );
     Services.env.set("MOZ_TEST_UTILS_DIR", "");
-    Assert.throws(() => FileTestUtils.getTestUtilityFile("helper"), Error);
+    Assert.throws(
+      () => FileTestUtils.getTestUtilityFile("helper"),
+      /absolute utility directory/
+    );
   } finally {
     Services.env.set("MOZ_TEST_UTILS_DIR", original);
     directory.remove(true);
