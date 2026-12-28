@@ -8,16 +8,12 @@ pub use unic_langid::{subtags, CharacterDirection, LanguageIdentifier, LanguageI
 pub fn new_langid_for_mozilla(
     name: &nsACString,
 ) -> Result<LanguageIdentifier, LanguageIdentifierError> {
-    if name.eq_ignore_ascii_case(b"ja-jp-mac") {
-        "ja-JP-macos".parse()
-    } else {
-        // Cut out any `.FOO` like `en-US.POSIX`.
-        let mut name: &[u8] = name.as_ref();
-        if let Some(ptr) = name.iter().position(|b| b == &b'.') {
-            name = &name[..ptr];
-        }
-        LanguageIdentifier::from_bytes(name)
+    // Cut out any `.FOO` like `en-US.POSIX`.
+    let mut name: &[u8] = name.as_ref();
+    if let Some(ptr) = name.iter().position(|b| b == &b'.') {
+        name = &name[..ptr];
     }
+    LanguageIdentifier::from_bytes(name)
 }
 
 #[no_mangle]

@@ -28,11 +28,11 @@ add_test(function test_lastFallbackLocale() {
   run_next_test();
 });
 
-add_test(function test_appLocalesAsLangTags() {
-  const appLocale = localeService.appLocaleAsLangTag;
+add_test(function test_appLocalesAsBCP47() {
+  const appLocale = localeService.appLocaleAsBCP47;
   Assert.notEqual(appLocale, "", "appLocale is non-empty");
 
-  const appLocales = localeService.appLocalesAsLangTags;
+  const appLocales = localeService.appLocalesAsBCP47;
   Assert.ok(Array.isArray(appLocales), "appLocales returns an array");
 
   Assert.equal(
@@ -217,35 +217,8 @@ add_test(function test_requestedLocales_sanitize() {
   run_next_test();
 });
 
-add_test(function test_handle_ja_JP_mac() {
-  const bkpAvLocales = localeService.availableLocales;
-
-  localeService.availableLocales = ["ja-JP-mac", "en-US"];
-
-  localeService.requestedLocales = ["ja-JP-mac"];
-
-  let reqLocales = localeService.requestedLocales;
-  Assert.equal(reqLocales[0], "ja-JP-macos");
-
-  let avLocales = localeService.availableLocales;
-  Assert.equal(avLocales[0], "ja-JP-macos");
-
-  let appLocales = localeService.appLocalesAsBCP47;
-  Assert.equal(appLocales[0], "ja-JP-macos");
-
-  let appLocalesAsLT = localeService.appLocalesAsLangTags;
-  Assert.equal(appLocalesAsLT[0], "ja-JP-mac");
-
-  Assert.equal(localeService.appLocaleAsLangTag, "ja-JP-mac");
-
-  localeService.availableLocales = bkpAvLocales;
-
-  run_next_test();
-});
-
 add_test(function test_locale_service_glue() {
-  // On Android, intl.accept_languages is set with a user pref value,
-  // so we clear that in order to test the default value handling.
+  // Test the locale defaults without a user override.
   let origAcceptLanguages = null;
   if (Services.prefs.prefHasUserValue("intl.accept_languages")) {
     origAcceptLanguages = Services.prefs.getCharPref("intl.accept_languages");
@@ -268,8 +241,8 @@ add_test(function test_locale_service_glue() {
   localeService.requestedLocales = ["hi-IN"];
   Assert.equal(localeService.acceptLanguages, "hi-IN, hi, en-US, en");
 
-  localeService.availableLocales = ["ja-JP-mac", "en-US"];
-  localeService.requestedLocales = ["ja-JP-mac"];
+  localeService.availableLocales = ["ja", "en-US"];
+  localeService.requestedLocales = ["ja"];
   Assert.equal(localeService.acceptLanguages, "ja, en-US, en");
   Assert.equal(localeService.ellipsis, "...");
   Assert.equal(localeService.alwaysAppendAccesskeys, true);
@@ -292,7 +265,7 @@ add_test(function test_locale_service_glue() {
   Assert.equal(localeService.alwaysAppendAccesskeys, true);
   Assert.equal(localeService.insertSeparatorBeforeAccesskeys, true);
 
-  if (origAcceptLanguages) {
+  if (origAcceptLanguages !== null) {
     Services.prefs.setCharPref("intl.accept_languages", origAcceptLanguages);
   }
   localeService.availableLocales = origAvLocales;

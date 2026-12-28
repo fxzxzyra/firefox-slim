@@ -624,7 +624,6 @@ EN_ACCESSKEY_LOCALES = {
     "gu-IN",
     "hi-IN",
     "ja",
-    "ja-JP-mac",
     "km",
     "kn",
     "ko",

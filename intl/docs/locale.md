@@ -137,9 +137,9 @@ The exact algorithm is custom, and consists of a 6 level strategy:
               |-- ICU likelySubtags expands it to 'en-Latn-US'
 
 4) Attempt to look for a different variant of the same locale.
-   Example: ['ja-JP-win'] * ['ja-JP-mac'] = ['ja-JP-mac']
-              ^^^^^^^^^
-              |----------- replace variant with range: 'ja-JP-*'
+   Example: ['ca-ES-valencia'] * ['ca-ES'] = ['ca-ES']
+              ^^^^^^^^^^^^^^
+              |---------------- replace variant with range: 'ca-ES-*'
 
 5) Attempt to look for a maximized version of the requested locale,
    stripped of the region code.
@@ -329,8 +329,7 @@ codes, but it can also have two special meanings:
 > - If the pref is not set at all, Gecko will use the default locale as the requested one.
 > - If the pref is set to an empty string, Gecko will look into OS app locales as the requested.
 
-The former is the current default setting for Firefox Desktop, and the latter is the
-default setting for Firefox for Android.
+Firefox leaves this preference unset by default.
 
 If the developer wants to programmatically request the app to follow OS locales,
 they can assign {js}`null` to {js}`requestedLocales`.
@@ -399,10 +398,7 @@ Mozilla may switch to *"en-GB"* in the future.
 
 ## Packaged Locales
 
-When the Gecko application is being packaged it bundles a selection of locale resources
-to be available within it. At the moment, for example, most Firefox for Android
-builds come with almost 100 locales packaged into it, while Desktop Firefox comes
-with usually just one packaged locale.
+Firefox typically ships with one packaged locale.
 
 There is currently work being done on enabling more flexibility in how
 the locales are packaged to allow for bundling applications with different
@@ -424,9 +420,7 @@ Locale management can operate in a client/server model. This allows a Gecko proc
 to manage locales (server mode) or just receive the locale selection from a parent
 process (client mode).
 
-The client mode is currently used by all child processes of Desktop Firefox, and
-may be used by, for example, GeckoView to follow locale selection from a parent
-process.
+Firefox child processes use client mode.
 
 To check the mode the process is operating in, the {js}`LocaleService::IsServer` method is available.
 
@@ -435,18 +429,6 @@ Note that {js}`L10nRegistry.registerSources`, {js}`L10nRegistry.updateSources`, 
 process and any extant content processes, which is expensive. If you need to change the
 registration of multiple sources, the best way to do so is to coalesce multiple requests
 into a single array and then call the method once.
-
-## Mozilla Exceptions
-
-There's currently only a single exception of the BCP47 used, and that's
-a legacy "ja-JP-mac" locale. The "mac" is a variant and BCP47 requires all variants
-to be 5-8 character long.
-
-Gecko supports the limitation by accepting the 3-letter variants in our APIs and also
-provides a special {js}`appLocalesAsLangTags` method which returns this locale in that form.
-({js}`appLocalesAsBCP47` will canonicalize it and turn into `"ja-JP-macos"`).
-
-Usage of language negotiation etc. shouldn't rely on this behavior.
 
 ## Events
 

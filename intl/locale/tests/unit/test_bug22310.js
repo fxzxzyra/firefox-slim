@@ -34,16 +34,8 @@ const tests = [
     "month before day in en-US",
   ],
   [dt("ja-JP").has("\u5E746\u670830\u65E5"), "year month and day in ja-JP"],
-  // The Firefox locale code ja-JP-mac will be resolved to a BCP47-compliant
-  // tag ja-JP-x-lvariant-mac by uloc_toLanguageTag
-  [
-    dt("ja-JP") == dt("ja-JP-x-lvariant-mac"),
-    "ja-JP-x-lvariant-mac same as ja-JP",
-  ],
   [dt("nn-NO").has("juni"), "month name in nn-NO"],
   [dt("nb-NO").has("juni"), "month name in nb-NO"],
-  // Bug 1261775 - failures on win10
-  //[dt("no-NO").has("30. juni"), "month name in no-NO"],
   [dt("sv-SE").has("30 jun"), "month name in sv-SE"],
   [dt("kok").has("\u091C\u0942\u0928"), "month name in kok"],
   [dt("ta-IN").has("\u0B9C\u0BC2\u0BA9\u0BCD"), "month name in ta-IN"],

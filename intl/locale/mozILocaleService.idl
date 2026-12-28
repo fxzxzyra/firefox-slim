@@ -58,21 +58,9 @@ interface mozILocaleService : nsISupports
   readonly attribute ACString lastFallbackLocale;
 
   /**
-   * Returns a list of locales that the application should be localized to.
-   *
-   * The result is a ordered list of valid locale IDs and it should be
-   * used for all APIs that accept list of locales, like ECMA402 and L10n APIs.
-   *
-   * This API always returns at least one locale.
-   *
-   * When retrieving the locales for language negotiation and matching
-   * to language resources, use the language tag form.
-   * When retrieving the locales for Intl API or ICU locale settings,
-   * use the BCP47 form.
-   *
-   * Example: ["en-US", "de", "pl", "sr-Cyrl", "zh-Hans-HK"]
+   * Returns the nonempty list of BCP 47 application locales in preference
+   * order, including the fallback locale. Use this list for language negotiation.
    */
-  readonly attribute Array<ACString> appLocalesAsLangTags;
   readonly attribute Array<ACString> appLocalesAsBCP47;
 
   /**
@@ -116,24 +104,9 @@ interface mozILocaleService : nsISupports
                                      [optional] in long langNegStrategy);
 
   /**
-   * Returns the best locale that the application should be localized to.
-   *
-   * The result is a valid locale ID and it should be
-   * used for all APIs that do not handle language negotiation.
-   *
-   * When retrieving the locales for language negotiation and matching
-   * to language resources, use the language tag form.
-   * When retrieving the locales for Intl API or ICU locale settings,
-   * use the BCP47 form.
-   *
-   * Where possible, appLocales* should be preferred over this API and
-   * all callsites should handle some form of "best effort" language
-   * negotiation to respect user preferences in case the use case does
-   * not have data for the first locale in the list.
-   *
-   * Example: "zh-Hans-HK"
+   * Returns the first entry in appLocalesAsBCP47 for APIs that accept
+   * only one locale.
    */
-  readonly attribute ACString appLocaleAsLangTag;
   readonly attribute ACString appLocaleAsBCP47;
 
   /**

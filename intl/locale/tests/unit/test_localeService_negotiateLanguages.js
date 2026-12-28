@@ -114,11 +114,11 @@ const data = {
         [["fr-FR"], ["fr_FR"], ["fr_FR"]],
         [["fr_Cyrl_FR_macos"], ["fr_Cyrl_fr-macos"], ["fr_Cyrl_fr-macos"]],
       ],
-    "should handle mozilla specific 3-letter variants": [
+    "should match a language variant": [
       [
-        ["ja-JP-mac", "de-DE"],
-        ["ja-JP-mac", "de-DE"],
-        ["ja-JP-mac", "de-DE"],
+        ["ca-valencia", "de-DE"],
+        ["ca-valencia", "de-DE"],
+        ["ca-valencia", "de-DE"],
       ],
     ],
     "should not crash on invalid input": [

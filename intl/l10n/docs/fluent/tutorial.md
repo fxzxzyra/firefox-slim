@@ -582,15 +582,6 @@ However, if you really need to use this, you can:
    to your language and nightly version (note that, especially around merge days,
    multiple versions may be present).
 
-   :::{note}
-   This is a Linux listing because that's the platform on which we run the
-   l10n jobs, but the XPIs should work on macOS and Windows as well.
-   The only exception is the "special" Japanese-for-mac locale,
-   which is in the `mac/xpi` subdirectory under
-   `latest-mozilla-central-l10n` instead. (`ja-JP-mac` and `ja` will
-   both "work" cross-platform, but use different terminology in some places.)
-   :::
-
 3. Click through the prompts to install the language pack.
 
 4. Open the Firefox Settings UI.

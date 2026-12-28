@@ -4,25 +4,20 @@
 
 "use strict";
 
-/**
- * This unit test makes sure the plural form for Japanese works.
- * Japanese uses a legacy locale on gecko ja-JP-mac, which is not a valid locale
- * for Intl.Locale, so make sure PluralForm doesn't throw for this locale.
- * See Bug 1997708.
- */
-
 const { PluralForm } = require("resource://devtools/shared/plural-form.js");
 
 function run_test() {
   const origAvLocales = Services.locale.availableLocales;
+  const origRequestedLocales = Services.locale.requestedLocales;
   registerCleanupFunction(() => {
     Services.locale.availableLocales = origAvLocales;
+    Services.locale.requestedLocales = origRequestedLocales;
   });
 
-  Services.locale.availableLocales = ["ja-JP-mac", "en-US"];
-  Services.locale.requestedLocales = ["ja-JP-mac"];
+  Services.locale.availableLocales = ["ja", "en-US"];
+  Services.locale.requestedLocales = ["ja"];
   PluralForm.init();
 
-  // Japanese has 1 plural form
-  Assert.equal(1, PluralForm.numForms());
+  Assert.equal(PluralForm.numForms(), 1);
+  Assert.equal(PluralForm.get(2, "件;other"), "件");
 }

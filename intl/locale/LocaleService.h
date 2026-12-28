@@ -92,7 +92,7 @@ class LocaleService final : public mozILocaleService,
    * Use this accessor in C++ code that just wants to call a method on the
    * instance, but does not need to hold a reference, as in
    *    nsAutoCString str;
-   *    LocaleService::GetInstance()->GetAppLocaleAsLangTag(str);
+   *    LocaleService::GetInstance()->GetAppLocaleAsBCP47(str);
    */
   static LocaleService* GetInstance();
 
@@ -112,7 +112,6 @@ class LocaleService final : public mozILocaleService,
    *   * Switching `_` to `-` (`en_US` -> `en-US`)
    *   * Rejecting invalid identifiers (`e21-X` sets aLocale to `und` and
    * returns false)
-   *   * Normalizing Mozilla's `ja-JP-mac` to `ja-JP-macos`
    *   * Cutting off POSIX dot postfix (`en-US.utf8` -> `en-US`)
    *
    * This operation should be used on any external input before

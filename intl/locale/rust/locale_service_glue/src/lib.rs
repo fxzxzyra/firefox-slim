@@ -3,23 +3,18 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 use icu_locale::{
-    langid,
     subtags::{region, variant, Script},
     LanguageIdentifier, LocaleExpander, ParseError,
 };
 use nsstring::{nsACString, nsAString};
 
 pub fn langid_for_mozilla(name: &nsACString) -> Result<LanguageIdentifier, ParseError> {
-    if name.eq_ignore_ascii_case(b"ja-jp-mac") {
-        Ok(langid!("ja-JP-macos"))
-    } else {
-        // Cut out any `.FOO` like `en-US.POSIX`.
-        let mut name: &[u8] = name.as_ref();
-        if let Some(ptr) = name.iter().position(|b| b == &b'.') {
-            name = &name[..ptr];
-        }
-        LanguageIdentifier::try_from_utf8(name)
+    // Cut out any `.FOO` like `en-US.POSIX`.
+    let mut name: &[u8] = name.as_ref();
+    if let Some(ptr) = name.iter().position(|b| b == &b'.') {
+        name = &name[..ptr];
     }
+    LanguageIdentifier::try_from_utf8(name)
 }
 
 /// The unicode ellipsis char "…", or "...", depending on the locale.
@@ -140,7 +135,7 @@ pub extern "C" fn locale_service_default_accept_languages(name: &nsACString, out
                 "ilo" => "ilo-PH, ilo",
                 "it" => "it-IT, it",
                 "ixl" => "ixl, es-MX, es",
-                "ja" => "ja", // Also catches ja-JP-mac
+                "ja" => "ja",
                 "ka" => "ka-GE, ka",
                 "kab" => "kab-DZ, kab, fr-FR, fr",
                 "kk" => "kk, ru, ru-RU",
