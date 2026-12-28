@@ -59,19 +59,10 @@ from gecko_taskgraph.util.taskgraph import (
                     "type": "string",
                 },
             },
-            "limit_product": {
-                "type": "string",
-                "description": "Limit the products being built",
-                "enum": ["desktop", "android", ""],
-                "default": "",
-            },
             "limit_platform": {
-                # ideally we'd take an array of strings. in practice this is
-                # difficult because we can only set one target tasks method,
-                # and none exist that support limiting by arbitrary platforms
                 "type": "string",
-                "description": "Limit the platforms being built",
-                "enum": ["linux", "macosx", "win32", "win64", "win64_aarch64", ""],
+                "description": "Exclude platform-independent release tasks when set to Linux",
+                "enum": ["linux", ""],
                 "default": "",
             },
         },
@@ -129,18 +120,9 @@ def run_nightly_builds_action(
     # previous graphs.
     parameters["optimize_target_tasks"] = True
 
-    limit_product = input.get("limit_product")
-    # choose the right target tasks method
-    if limit_product:
-        if limit_product == "desktop":
-            if limit_platform := input.get("limit_platform"):
-                parameters["target_tasks_method"] = f"nightly_{limit_platform}"
-            else:
-                parameters["target_tasks_method"] = "nightly_desktop"
-        elif limit_product == "android":
-            parameters["target_tasks_method"] = "nightly-android"
-    else:
-        parameters["target_tasks_method"] = "nightly_all"
+    parameters["target_tasks_method"] = (
+        "nightly_linux" if input.get("limit_platform") else "nightly_all"
+    )
 
     parameters["dontbuild"] = False
     # make parameters read-only

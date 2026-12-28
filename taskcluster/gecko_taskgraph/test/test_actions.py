@@ -634,7 +634,7 @@ def test_add_all_browsertime(mocker, run_action, get_artifact):
             kind="test",
             attributes={
                 "raptor_try_name": "browsertime-firefox",
-                "test_platform": "linux64-shippable-qr/opt",
+                "test_platform": "linux2404-64-shippable/opt",
                 "run_on_projects": ["mozilla-central"],
             },
             task_def={"name": "raptor-browsertime", "extra": {"suite": "raptor"}},
@@ -653,33 +653,11 @@ def test_add_all_browsertime(mocker, run_action, get_artifact):
 
 
 @pytest.mark.parametrize(
-    "test_platform,node_toolchain,has_node",
+    "node_toolchain,has_node",
     (
-        pytest.param(
-            "linux2404-64-shippable/opt", "linux64-node-24", False, id="linux"
-        ),
-        pytest.param(
-            "macosx1500-aarch64-shippable/opt",
-            "macosx64-aarch64-node-24",
-            False,
-            id="macosx-aarch64",
-        ),
-        pytest.param(
-            "macosx1470-64-shippable/opt", "macosx64-node-22", False, id="macosx"
-        ),
-        pytest.param(
-            "windows11-64-24h2-shippable/opt",
-            "win64-node-24",
-            True,
-            id="windows-existing-node",
-        ),
-        # Backfilled pushes may predate the current node version.
-        pytest.param(
-            "linux2404-64-shippable/opt",
-            "linux64-node-22",
-            False,
-            id="linux-older-graph",
-        ),
+        pytest.param("linux64-node-24", False, id="linux"),
+        pytest.param("linux64-node-24", True, id="linux-existing-node"),
+        pytest.param("linux64-node-22", False, id="linux-older-graph"),
     ),
 )
 def test_gecko_profile(
@@ -687,7 +665,6 @@ def test_gecko_profile(
     responses,
     run_action,
     get_artifact,
-    test_platform,
     node_toolchain,
     has_node,
 ):
@@ -710,13 +687,15 @@ def test_gecko_profile(
             "treeherder": {"symbol": "R", "groupName": "Raptor"},
         },
     }
-    toolchain_platform = node_toolchain.rsplit("-node-", 1)[0]
-    toolchain_labels = ["profiler-node-tools", f"{toolchain_platform}-samply"]
+    toolchain_labels = ["profiler-node-tools", "linux64-samply"]
     tasks = [
         make_task(
             label="test-raptor",
             kind="test",
-            attributes={"unittest_suite": "raptor", "test_platform": test_platform},
+            attributes={
+                "unittest_suite": "raptor",
+                "test_platform": "linux2404-64-shippable/opt",
+            },
             task_def={
                 "name": "test-raptor",
                 "deadline": "",
@@ -744,7 +723,7 @@ def test_gecko_profile(
         make_task(
             label=node_label,
             kind="toolchain",
-            attributes={"toolchain-alias": [f"{toolchain_platform}-node"]},
+            attributes={"toolchain-alias": ["linux64-node"]},
             task_def={"name": node_label},
         )
     )
@@ -792,6 +771,7 @@ def test_gecko_profile(
     result_graph = get_artifact("task-graph-100.json")
     labels = {task_id: task["label"] for task_id, task in result_graph.items()}
     result = next(t for t in result_graph.values() if t["label"] == "test-raptor")
+    assert result["task"]["payload"]["command"] == [["run-tests", "--gecko-profile"]]
     node_fetches = [
         labels[f["task"]]
         for f in json.loads(result["task"]["payload"]["env"]["MOZ_FETCHES"])
@@ -857,7 +837,7 @@ PARTNER_DECISION_PARAMETERS = DECISION_PARAMETERS | {"release_type": "release"}
 # en-US is the one locale it always appends.
 PARTNER_CONFIG = {
     "release-partner-repack": {
-        "acme": {"acme-001": {"locales": ["en-US"], "platforms": ["win64-shippable"]}}
+        "acme": {"acme-001": {"locales": ["en-US"], "platforms": ["linux64-shippable"]}}
     }
 }
 

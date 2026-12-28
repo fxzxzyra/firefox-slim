@@ -33,7 +33,6 @@ from gecko_taskgraph.util.attributes import (
 )
 from gecko_taskgraph.util.constants import TEST_KINDS
 from gecko_taskgraph.util.hg import find_hg_revision_push_info, get_hg_commit_message
-from gecko_taskgraph.util.platforms import platform_family
 from gecko_taskgraph.util.taskcluster import find_task, insert_index
 
 logger = logging.getLogger(__name__)
@@ -182,14 +181,7 @@ def filter_by_regex(task_label, regexes, mode="include"):
 
 def filter_release_tasks(task, parameters):
     platform = task.attributes.get("build_platform")
-    if platform in (
-        "linux64",
-        "linux64-aarch64",
-        "macosx64",
-        "win32",
-        "win64",
-        "win64-aarch64",
-    ):
+    if platform in ("linux64", "linux64-aarch64"):
         if task.attributes["kind"] == "l10n":
             # This is on-change l10n
             return True
@@ -203,42 +195,23 @@ def filter_release_tasks(task, parameters):
     if task.attributes.get("shipping_phase") not in (None, "build"):
         return False
 
-    """ No debug on release, keep on ESR with 4 week cycles, release
-    will not be too different from central, but ESR will live for a long time.
-
-    From June 2019 -> June 2020, we found 1 unique regression on ESR debug
-    and 5 unique regressions on beta/release.  Keeping spidermonkey and linux
-    debug finds all but 1 unique regressions (windows found on try) for beta/release.
-
-    ...but debug-only failures started showing up on ESR (esr-91, esr-102) so
-    desktop debug tests were added back for beta.
-    """
-    build_type = task.attributes.get("build_type", "")
-    build_platform = task.attributes.get("build_platform", "")
-    test_platform = task.attributes.get("test_platform", "")
-
-    if parameters["release_type"].startswith("esr") or (
-        parameters["release_type"] == "beta" and "android" not in build_platform
-    ):
+    # Keep debug coverage on beta and ESR, where debug-only failures have occurred.
+    release_type = parameters["release_type"]
+    if release_type == "beta" or release_type.startswith("esr"):
         return True
 
-    # code below here is intended to reduce release debug tasks
+    build_platform = platform or ""
     if task.kind == "hazard" or "toolchain" in build_platform:
-        # keep hazard and toolchain builds around
         return True
 
-    if build_type == "debug":
-        if "linux" not in build_platform:
-            # filter out windows/mac/android
+    if task.attributes.get("build_type") == "debug":
+        if "linux" not in build_platform or "64" not in build_platform:
             return False
-        if task.kind not in ["spidermonkey"] and "-qr" in test_platform:
-            # filter out linux-qr tests, leave spidermonkey
-            return False
-        if "64" not in build_platform:
-            # filter out linux32 builds
+        test_platform = task.attributes.get("test_platform", "")
+        if task.kind != "spidermonkey" and "-qr" in test_platform:
             return False
 
-    # webrender-android-*-debug doesn't have attributes to find 'debug', using task.label.
+    # WebRender debug tasks identify the build mode in the label.
     if task.kind == "webrender" and "debug" in task.label:
         return False
     return True
@@ -430,6 +403,7 @@ def target_tasks_try(full_task_graph, parameters, graph_config):
     return []
 
 
+@register_target_task("cypress_tasks")
 @register_target_task("default")
 def target_tasks_default(full_task_graph, parameters, graph_config):
     """Target the tasks which have indicated they should be run on this project
@@ -499,6 +473,16 @@ def target_tasks_autoland_perf_shadow_scheduler(
     ]
 
 
+def _is_regular_opt(task):
+    # Variant platforms such as linux64-asan and linux64-shippable have a suffix.
+    platform = task.attributes.get("build_platform")
+    return (
+        bool(platform)
+        and "-" not in platform
+        and task.attributes.get("build_type") == "opt"
+    )
+
+
 @register_target_task("mozilla_central_tasks")
 def target_tasks_mozilla_central(full_task_graph, parameters, graph_config):
     """In addition to doing the filtering by project that the 'default'
@@ -508,42 +492,12 @@ def target_tasks_mozilla_central(full_task_graph, parameters, graph_config):
         full_task_graph, parameters, graph_config
     )
 
-    def filter(task):
-        if task.kind not in TEST_KINDS:
-            return True
-
-        build_platform = task.attributes.get("build_platform")
-        build_type = task.attributes.get("build_type")
-        shippable = task.attributes.get("shippable", False)
-        ccov = task.attributes.get("ccov", False)
-
-        if not build_platform or not build_type:
-            return True
-
-        family = platform_family(build_platform)
-        # We need to know whether this test is against a "regular" opt build
-        # (which is to say, not shippable, asan, tsan, or any other opt build
-        # with other properties). There's no positive test for this, so we have to
-        # do it somewhat hackily. Android doesn't have variants other than shippable
-        # and ccov so it is pretty straightforward to check for. Other platforms
-        # have many variants, but none of the regular opt builds we're looking for
-        # have a "-" in their platform name, so this works (for now). The
-        # Android nightly-as-release build is an opt build and is not
-        # shippable. But it is not a regular opt build. Thus exclude it
-        # by name.
-        is_regular_opt = (
-            family == "android"
-            and not shippable
-            and not ccov
-            and "nightlyasrelease" not in build_platform
-        ) or "-" not in build_platform
-
-        if build_type != "opt" or not is_regular_opt:
-            return True
-
-        return False
-
-    return [l for l in filtered_for_project if filter(full_task_graph[l])]
+    return [
+        label
+        for label in filtered_for_project
+        if full_task_graph[label].kind not in TEST_KINDS
+        or not _is_regular_opt(full_task_graph[label])
+    ]
 
 
 @register_target_task("enterprise_firefox_tasks")
@@ -579,18 +533,9 @@ def target_tasks_enterprise_firefox_with_tests(
     )
 
     def filter(task):
-        test_platform = task.attributes.get("test_platform")
-        # Windows ARM tests require special hardware and credentials.
-        if (
-            "test" in task.kind
-            and test_platform
-            and "windows11-aarch64" in test_platform
-        ):
-            return False
-
-        # Only keep builds that have been explicitely flagged
-        if task.kind == "build" and not "enterprise-firefox" in task.attributes.get(
-            "run_on_projects"
+        # Only keep builds explicitly enabled for this project.
+        if task.kind == "build" and "enterprise-firefox" not in task.attributes.get(
+            "run_on_projects", []
         ):
             return False
 
@@ -622,22 +567,7 @@ def target_tasks_enterprise_firefox_with_tests(
         if shippable and "enterprise" not in build_platform:
             return False
 
-        family = platform_family(build_platform)
-        # We need to know whether this test is against a "regular" opt build
-        # (which is to say, not shippable, asan, tsan, or any other opt build
-        # with other properties). There's no positive test for this, so we have to
-        # do it somewhat hackily. Android doesn't have variants other than shippable
-        # so it is pretty straightforward to check for. Other platforms have many
-        # variants, but none of the regular opt builds we're looking for have a "-"
-        # in their platform name, so this works (for now).
-        is_regular_opt = (
-            family == "android" and not shippable
-        ) or "-" not in build_platform
-
-        if build_type != "opt" or not is_regular_opt:
-            return True
-
-        return False
+        return not _is_regular_opt(task)
 
     return [l for l in filtered_for_project if filter(full_task_graph[l])]
 
@@ -660,13 +590,12 @@ def target_tasks_graphics(full_task_graph, parameters, graph_config):
     return [l for l in filtered_for_project if filter(full_task_graph[l])]
 
 
+@register_target_task("mozilla_esr153_tasks")
+@register_target_task("mozilla_esr140_tasks")
 @register_target_task("mozilla_beta_tasks")
 @register_target_task("mozilla_release_tasks")
 def target_tasks_mozilla_release(full_task_graph, parameters, graph_config):
-    """Select the set of tasks required for a promotable beta or release build
-    of desktop, plus android CI. The candidates build process involves a pipeline
-    of builds and signing, but does not include beetmover or balrog jobs."""
-
+    """Select candidate builds and signing tasks before promotion."""
     return [
         l
         for l, t in full_task_graph.tasks.items()
@@ -674,36 +603,9 @@ def target_tasks_mozilla_release(full_task_graph, parameters, graph_config):
     ]
 
 
-@register_target_task("mozilla_esr153_tasks")
-@register_target_task("mozilla_esr140_tasks")
-def target_tasks_mozilla_esr(full_task_graph, parameters, graph_config):
-    """Select the set of tasks required for a promotable beta or release build
-    of desktop, without android CI. The candidates build process involves a pipeline
-    of builds and signing, but does not include beetmover or balrog jobs."""
-
-    def filter(task):
-        if not filter_release_tasks(task, parameters):
-            return False
-
-        if not standard_filter(task, parameters):
-            return False
-
-        platform = task.attributes.get("build_platform")
-
-        # Android is not built on esr.
-        if platform and "android" in platform:
-            return False
-
-        return True
-
-    return [l for l, t in full_task_graph.tasks.items() if filter(t)]
-
-
 @register_target_task("promote_desktop")
 def target_tasks_promote_desktop(full_task_graph, parameters, graph_config):
-    """Select the superset of tasks required to promote a beta or release build
-    of a desktop product. This should include all non-android
-    mozilla_{beta,release} tasks, plus l10n, beetmover, balrog, etc."""
+    """Select release tasks plus promotion jobs such as l10n and Beetmover."""
 
     def filter(task):
         if task.attributes.get("shipping_product") != parameters["release_product"]:
@@ -763,21 +665,6 @@ def target_tasks_ship_desktop(full_task_graph, parameters, graph_config):
     return [l for l, t in full_task_graph.tasks.items() if filter(t)]
 
 
-@register_target_task("cypress_tasks")
-def target_tasks_cypress(full_task_graph, parameters, graph_config):
-    filtered_for_project = target_tasks_default(
-        full_task_graph, parameters, graph_config
-    )
-
-    def filter(task):
-        # bug 1899403: no need for android tasks
-        if "android" in task.attributes.get("build_platform", ""):
-            return False
-        return True
-
-    return [l for l in filtered_for_project if filter(full_task_graph[l])]
-
-
 @register_target_task("pine_tasks")
 def target_tasks_pine(full_task_graph, parameters, graph_config):
     """Bug 1879960 - no reftests or wpt needed"""
@@ -786,8 +673,6 @@ def target_tasks_pine(full_task_graph, parameters, graph_config):
     )
 
     def filter(task):
-        if "android" in task.attributes.get("build_platform", ""):
-            return False
         suite = task.attributes.get("unittest_suite", "")
         if "reftest" in suite or "web-platform" in suite:
             return False
@@ -804,11 +689,7 @@ def target_tasks_larch(full_task_graph, parameters, graph_config):
     )
 
     def filter(task):
-        # no localized builds, no android
-        if (
-            "l10n" in task.kind
-            or "android" in task.attributes.get("build_platform", "")
-        ):
+        if "l10n" in task.kind:
             return False
         # otherwise reduce tests only
         if task.kind not in TEST_KINDS:
@@ -970,71 +851,37 @@ def target_tasks_speedometer_tests(full_task_graph, parameters, graph_config):
     return [l for l, t in full_task_graph.tasks.items() if filter(t)]
 
 
+def _nightly_tasks(full_task_graph, parameters, graph_config, *, linux_only):
+    for name in ("nightly-all", "nightly-desktop"):
+        if cron_index_exists(graph_config, parameters, name):
+            return []
+
+    platforms = {"linux64-shippable", "linux64-aarch64-shippable"}
+    if cron_index_exists(graph_config, parameters, "nightly-desktop-linux"):
+        if linux_only:
+            return []
+        platforms.clear()
+    if not linux_only:
+        # Include platform-independent release tasks even if Linux already ran.
+        platforms.add(None)
+
+    matches = make_desktop_nightly_filter(platforms, graph_config)
+    return [
+        label
+        for label, task in full_task_graph.tasks.items()
+        if matches(task, parameters)
+    ]
+
+
 @register_target_task("nightly_linux")
 def target_tasks_nightly_linux(full_task_graph, parameters, graph_config):
-    """Select the set of tasks required for a nightly build of linux. The
-    nightly build process involves a pipeline of builds, signing,
-    and, eventually, uploading the tasks to balrog."""
-    for platform in ("all", "desktop", "desktop-linux"):
-        if cron_index_exists(graph_config, parameters, f"nightly-{platform}"):
-            return []
-
-    filter = make_desktop_nightly_filter(
-        {
-            "linux64-shippable",
-            "linux64-aarch64-shippable",
-        },
-        graph_config,
-    )
-    return [l for l, t in full_task_graph.tasks.items() if filter(t, parameters)]
+    return _nightly_tasks(full_task_graph, parameters, graph_config, linux_only=True)
 
 
-@register_target_task("nightly_macosx")
-def target_tasks_nightly_macosx(full_task_graph, parameters, graph_config):
-    """Select the set of tasks required for a nightly build of macosx. The
-    nightly build process involves a pipeline of builds, signing,
-    and, eventually, uploading the tasks to balrog."""
-    for platform in ("all", "desktop", "desktop-osx"):
-        if cron_index_exists(graph_config, parameters, f"nightly-{platform}"):
-            return []
-    filter = make_desktop_nightly_filter({"macosx64-shippable"}, graph_config)
-    return [l for l, t in full_task_graph.tasks.items() if filter(t, parameters)]
-
-
-@register_target_task("nightly_win32")
-def target_tasks_nightly_win32(full_task_graph, parameters, graph_config):
-    """Select the set of tasks required for a nightly build of win32 and win64.
-    The nightly build process involves a pipeline of builds, signing,
-    and, eventually, uploading the tasks to balrog."""
-    for platform in ("all", "desktop", "desktop-win32"):
-        if cron_index_exists(graph_config, parameters, f"nightly-{platform}"):
-            return []
-    filter = make_desktop_nightly_filter({"win32-shippable"}, graph_config)
-    return [l for l, t in full_task_graph.tasks.items() if filter(t, parameters)]
-
-
-@register_target_task("nightly_win64")
-def target_tasks_nightly_win64(full_task_graph, parameters, graph_config):
-    """Select the set of tasks required for a nightly build of win32 and win64.
-    The nightly build process involves a pipeline of builds, signing,
-    and, eventually, uploading the tasks to balrog."""
-    for platform in ("all", "desktop", "desktop-win64"):
-        if cron_index_exists(graph_config, parameters, f"nightly-{platform}"):
-            return []
-    filter = make_desktop_nightly_filter({"win64-shippable"}, graph_config)
-    return [l for l, t in full_task_graph.tasks.items() if filter(t, parameters)]
-
-
-@register_target_task("nightly_win64_aarch64")
-def target_tasks_nightly_win64_aarch64(full_task_graph, parameters, graph_config):
-    """Select the set of tasks required for a nightly build of win32 and win64.
-    The nightly build process involves a pipeline of builds, signing,
-    and, eventually, uploading the tasks to balrog."""
-    for platform in ("all", "desktop", "desktop-win64-aarch64"):
-        if cron_index_exists(graph_config, parameters, f"nightly-{platform}"):
-            return []
-    filter = make_desktop_nightly_filter({"win64-aarch64-shippable"}, graph_config)
-    return [l for l, t in full_task_graph.tasks.items() if filter(t, parameters)]
+@register_target_task("nightly_all")
+@register_target_task("nightly_desktop")
+def target_tasks_nightly_desktop(full_task_graph, parameters, graph_config):
+    return _nightly_tasks(full_task_graph, parameters, graph_config, linux_only=False)
 
 
 @register_target_task("daily_releases")
@@ -1047,35 +894,6 @@ def target_tasks_daily_releases(full_task_graph, parameters, graph_config):
         return task.kind in ["maybe-release"]
 
     return [l for l, t in full_task_graph.tasks.items() if filter(t)]
-
-
-@register_target_task("nightly_all")
-@register_target_task("nightly_desktop")
-def target_tasks_nightly_desktop(full_task_graph, parameters, graph_config):
-    """Select the set of tasks required for a nightly build of linux, mac,
-    windows."""
-    for platform in ("desktop", "all"):
-        if cron_index_exists(graph_config, parameters, f"nightly-{platform}"):
-            return []
-
-    # Tasks that aren't platform specific
-    release_filter = make_desktop_nightly_filter({None}, graph_config)
-    release_tasks = [
-        l for l, t in full_task_graph.tasks.items() if release_filter(t, parameters)
-    ]
-    # Avoid duplicate tasks.
-    return list(
-        set(target_tasks_nightly_win32(full_task_graph, parameters, graph_config))
-        | set(target_tasks_nightly_win64(full_task_graph, parameters, graph_config))
-        | set(
-            target_tasks_nightly_win64_aarch64(
-                full_task_graph, parameters, graph_config
-            )
-        )
-        | set(target_tasks_nightly_macosx(full_task_graph, parameters, graph_config))
-        | set(target_tasks_nightly_linux(full_task_graph, parameters, graph_config))
-        | set(release_tasks)
-    )
 
 
 # Run Searchfox analysis once daily.
@@ -1256,12 +1074,6 @@ def _filter_by_release_project(parameters, graph_config):
     return lambda task: filter_for_project(task, params)
 
 
-def filter_out_android_on_esr(parameters, task):
-    return not parameters["release_type"].startswith(
-        "esr"
-    ) or "android" not in task.attributes.get("build_platform", "")
-
-
 @register_target_task("staging_release_builds")
 def target_tasks_staging_release(full_task_graph, parameters, graph_config):
     """
@@ -1273,7 +1085,6 @@ def target_tasks_staging_release(full_task_graph, parameters, graph_config):
         l
         for l, t in full_task_graph.tasks.items()
         if t.attributes.get("shipping_product")
-        and filter_out_android_on_esr(parameters, t)
         and filter_for_target_project(t)
         and t.attributes.get("shipping_phase") == "build"
     ]
@@ -1292,7 +1103,6 @@ def target_tasks_release_simulation(full_task_graph, parameters, graph_config):
         if filter_release_tasks(t, parameters)
         and filter_out_cron(t, parameters)
         and filter_for_target_project(t)
-        and filter_out_android_on_esr(parameters, t)
     ]
 
 

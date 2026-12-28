@@ -462,43 +462,12 @@ def relativize_datestamps(task_def):
     return recurse(task_def)
 
 
-def add_args_to_command(cmd_parts, extra_args=[]):
-    """
-    Add custom command line args to a given command.
-    args:
-      cmd_parts: the raw command as seen by taskcluster
-      extra_args: array of args we want to add
-    """
-    # Prevent modification of the caller's copy of cmd_parts
+def add_args_to_command(cmd_parts, extra_args=()):
+    """Append arguments to the test command without changing the source task."""
     cmd_parts = copy.deepcopy(cmd_parts)
-    cmd_type = "default"
-    if len(cmd_parts) == 1 and isinstance(cmd_parts[0], dict):
-        # windows has single cmd part as dict: 'task-reference', with long string
-        cmd_parts = cmd_parts[0]["task-reference"].split(" ")
-        cmd_type = "dict"
-    elif len(cmd_parts) == 1 and isinstance(cmd_parts[0], str):
-        # windows has single cmd part as a long string
-        cmd_parts = cmd_parts[0].split(" ")
-        cmd_type = "unicode"
-    elif len(cmd_parts) == 1 and isinstance(cmd_parts[0], list):
-        # osx has an single value array with an array inside
-        cmd_parts = cmd_parts[0]
-        cmd_type = "subarray"
-    elif len(cmd_parts) == 2 and isinstance(cmd_parts[1], list):
-        # osx has an double value array with an array inside each element.
-        # The first element is a pre-requisite command while the second
-        # is the actual test command.
-        cmd_type = "subarray2"
-
-    if cmd_type == "subarray2":
-        cmd_parts[1].extend(extra_args)
-    else:
-        cmd_parts.extend(extra_args)
-
-    if cmd_type == "dict":
-        cmd_parts = [{"task-reference": " ".join(cmd_parts)}]
-    elif cmd_type == "unicode":
-        cmd_parts = [" ".join(cmd_parts)]
-    elif cmd_type == "subarray":
-        cmd_parts = [cmd_parts]
+    # Generic workers run a list of commands. Docker workers use a flat argv.
+    command = (
+        cmd_parts[-1] if cmd_parts and isinstance(cmd_parts[-1], list) else cmd_parts
+    )
+    command.extend(extra_args)
     return cmd_parts

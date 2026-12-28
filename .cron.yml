@@ -80,46 +80,6 @@ jobs:
           - mozilla-central
       when: []  # never (hook only)
 
-    - name: nightly-desktop-osx
-      job:
-          type: decision-task
-          treeherder-symbol: Nd-OSX
-          target-tasks-method: nightly_macosx
-          include-push-tasks: true
-      run-on-projects:
-          - mozilla-central
-      when: []  # never (hook only)
-
-    - name: nightly-desktop-win32
-      job:
-          type: decision-task
-          treeherder-symbol: Nd-win32
-          target-tasks-method: nightly_win32
-          include-push-tasks: true
-      run-on-projects:
-          - mozilla-central
-      when: []  # never (hook only)
-
-    - name: nightly-desktop-win64
-      job:
-          type: decision-task
-          treeherder-symbol: Nd-win64
-          target-tasks-method: nightly_win64
-          include-push-tasks: true
-      run-on-projects:
-          - mozilla-central
-      when: []  # never (hook only)
-
-    - name: nightly-desktop-win64-aarch64
-      job:
-          type: decision-task
-          treeherder-symbol: Nd-win64-aarch64
-          target-tasks-method: nightly_win64_aarch64
-          include-push-tasks: true
-      run-on-projects:
-          - mozilla-central
-      when: []  # never (hook only)
-
     - name: general-perf-testing
       job:
           type: decision-task

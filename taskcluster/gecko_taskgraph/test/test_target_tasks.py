@@ -79,41 +79,18 @@ class TestTargetTasks(unittest.TestCase):
         self.assertFalse(self.default_matches_project([], "baobab"))
 
     def test_default_hg_branch(self):
-        self.assertTrue(self.default_matches_hg_branch(None, "default"))
-        self.assertTrue(self.default_matches_hg_branch(None, "GECKOVIEW_62_RELBRANCH"))
-
-        self.assertFalse(self.default_matches_hg_branch([], "default"))
-        self.assertFalse(self.default_matches_hg_branch([], "GECKOVIEW_62_RELBRANCH"))
-
-        self.assertTrue(self.default_matches_hg_branch(["all"], "default"))
-        self.assertTrue(
-            self.default_matches_hg_branch(["all"], "GECKOVIEW_62_RELBRANCH")
-        )
+        branch = "FIREFOX_140_RELBRANCH"
+        pattern = r"FIREFOX_\d+_RELBRANCH"
+        for name in ("default", branch):
+            self.assertTrue(self.default_matches_hg_branch(None, name))
+            self.assertFalse(self.default_matches_hg_branch([], name))
+            self.assertTrue(self.default_matches_hg_branch(["all"], name))
 
         self.assertTrue(self.default_matches_hg_branch(["default"], "default"))
-        self.assertTrue(self.default_matches_hg_branch([r"default"], "default"))
-        self.assertFalse(
-            self.default_matches_hg_branch([r"default"], "GECKOVIEW_62_RELBRANCH")
-        )
-
-        self.assertTrue(
-            self.default_matches_hg_branch(
-                ["GECKOVIEW_62_RELBRANCH"], "GECKOVIEW_62_RELBRANCH"
-            )
-        )
-        self.assertTrue(
-            self.default_matches_hg_branch(
-                [r"GECKOVIEW_\d+_RELBRANCH"], "GECKOVIEW_62_RELBRANCH"
-            )
-        )
-        self.assertTrue(
-            self.default_matches_hg_branch(
-                [r"GECKOVIEW_\d+_RELBRANCH"], "GECKOVIEW_62_RELBRANCH"
-            )
-        )
-        self.assertFalse(
-            self.default_matches_hg_branch([r"GECKOVIEW_\d+_RELBRANCH"], "default")
-        )
+        self.assertFalse(self.default_matches_hg_branch(["default"], branch))
+        self.assertTrue(self.default_matches_hg_branch([branch], branch))
+        self.assertTrue(self.default_matches_hg_branch([pattern], branch))
+        self.assertFalse(self.default_matches_hg_branch([pattern], "default"))
 
     def make_task_graph(self):
         tasks = {
@@ -779,9 +756,7 @@ def test_desktop_nightly_filter_on_project_branches(
     assert nightly_filter(task, params) == expected
 
 
-@pytest.mark.parametrize(
-    "platform", ["linux64", "macosx64", "win32", "win64", "linux64-aarch64"]
-)
+@pytest.mark.parametrize("platform", ["linux64", "linux64-aarch64"])
 def test_try_auto_excludes_beetmover_integration(platform):
     build_label = f"build-{platform}/opt"
     beetmover_label = f"beetmover-integration-{platform}/opt"

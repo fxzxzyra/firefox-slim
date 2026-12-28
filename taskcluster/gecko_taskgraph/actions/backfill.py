@@ -30,14 +30,6 @@ MIN_SLICE_GAP = 7
 _PRIORITIES = ["lowest", "very-low", "low", "medium", "high", "very-high", "highest"]
 _PERF_SUITES = ("raptor", "talos")
 
-# Allowed browser applications for performance test backfills
-# Only Firefox and Geckoview should be backfilled for regression detection
-ALLOWED_PERFTEST_BACKFILL_APPS = (
-    "firefox",
-    "geckoview",
-    "fenix",
-)
-
 
 def _is_perf_task(task):
     return (
@@ -162,13 +154,8 @@ def backfill_action(parameters, graph_config, input, task_group_id, task_id):
     """
     task = get_task_definition(task_id)
 
-    # Only backfill allowed browser applications for performance tests
     task_label = task.get("metadata", {}).get("name", "")
-    is_browsertime = "browsertime" in task_label
-
-    if is_browsertime and not any(
-        app in task_label for app in ALLOWED_PERFTEST_BACKFILL_APPS
-    ):
+    if "browsertime" in task_label and "firefox" not in task_label:
         logger.warning(
             f"Skipping backfill for non-allowed raptor-browsertime task: {task_label}"
         )
@@ -393,7 +380,7 @@ def add_task_with_original_manifests(
     https://taskcluster-taskgraph.readthedocs.io/en/latest/howto/create-actions.html#testing-actions
     """
     # This step takes a lot of time when executed locally
-    logger.info("Retreving the full task graph and labels.")
+    logger.info("Retrieving the full task graph and labels.")
     decision_task_id, full_task_graph, label_to_taskid, _ = fetch_graph_and_labels(
         parameters, graph_config
     )
@@ -496,32 +483,18 @@ def filter_raptor_jobs(full_task_graph, label_to_taskid, project):
             {"project": project}, entry.attributes.get("run_on_projects", [])
         ):
             continue
-        if "macosx1500" in entry.attributes.get("test_platform", ""):
+        platform = entry.attributes.get("test_platform", "")
+        if not platform.startswith("linux") or not platform.endswith(
+            ("64-shippable/opt", "64-shippable-qr/opt")
+        ):
             continue
-        if "browsertime" not in entry.attributes.get("raptor_try_name", ""):
+        name = entry.attributes.get("raptor_try_name", "")
+        if "browsertime" not in name or "firefox" not in name:
             continue
-        if "shippable" not in entry.attributes.get("test_platform", ""):
+        if any(tag in name for tag in ("live", "profiling", "youtube-playback")):
             continue
-        if "android" in entry.attributes.get("test_platform", ""):
-            # Bug 1786254 - The backfill bot is scheduling too many tests atm
-            continue
-        exceptions = ("live", "profiling", "youtube-playback")
-        if any(e in entry.attributes.get("raptor_try_name", "") for e in exceptions):
-            continue
-        # Only run on allowed browser applications.
-        raptor_try_name = entry.attributes.get("raptor_try_name", "")
-        if not any(app in raptor_try_name for app in ALLOWED_PERFTEST_BACKFILL_APPS):
-            continue
-        if "firefox" in raptor_try_name and entry.attributes.get(
-            "test_platform", ""
-        ).endswith("64-shippable-qr/opt"):
-            # add the browsertime test
-            if label not in label_to_taskid:
-                to_run.append(label)
-        if "geckoview" in raptor_try_name:
-            # add the pageload test
-            if label not in label_to_taskid:
-                to_run.append(label)
+        if label not in label_to_taskid:
+            to_run.append(label)
     return to_run
 
 
@@ -531,7 +504,7 @@ def filter_raptor_jobs(full_task_graph, label_to_taskid, project):
     permission="backfill",
     symbol="aaB",
     description="This action is normally scheduled by the backfill-all-browsertime action. "
-    "The intent is to schedule all browsertime tests on a specific pushe.",
+    "The intent is to schedule eligible Firefox Browsertime tests on a specific push.",
     order=900,
     context=[],
 )
@@ -545,7 +518,7 @@ def add_all_browsertime(parameters, graph_config, input, task_group_id, task_id)
     To execute this action locally follow the documentation here:
     https://taskcluster-taskgraph.readthedocs.io/en/latest/howto/create-actions.html#testing-actions
     """
-    logger.info("Retreving the full task graph and labels.")
+    logger.info("Retrieving the full task graph and labels.")
     decision_task_id, full_task_graph, label_to_taskid, _ = fetch_graph_and_labels(
         parameters, graph_config
     )
