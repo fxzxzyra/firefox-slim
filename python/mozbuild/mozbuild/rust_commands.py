@@ -105,7 +105,6 @@ CARGO_CONFIG_KEYS = {
     "MOZ_RUSTC_WRAPPER": _as_str,
     "MOZ_RUSTFLAGS_AFTER_EXTRA": _as_list,
     "MOZ_RUSTFLAGS_CODEGEN": _as_list,
-    "MOZ_RUSTFLAGS_DEFAULT_LINKER_LIBRARIES": _as_list,
     "MOZ_RUSTFLAGS_TARGET_COMMON": _as_list,
     "MOZ_RUSTFLAGS_TARGET_LTOABLE": _as_list,
     "MOZ_RUST_DEFAULT_FLAGS": _as_list,
@@ -354,9 +353,6 @@ def _rustflags(cmd, substs, invocation, ltoable):
             flags += substs.get("MOZ_RUSTFLAGS_TARGET_LTOABLE")
 
     flags += substs.get("MOZ_RUSTFLAGS_CODEGEN")
-
-    if not _is_host(cmd):
-        flags += substs.get("MOZ_RUSTFLAGS_DEFAULT_LINKER_LIBRARIES")
 
     flags += cmd.rustflags
     return flags

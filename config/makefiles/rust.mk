@@ -2,14 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this file,
 # You can obtain one at http://mozilla.org/MPL/2.0/.
 
-ifeq (WINNT,$(HOST_OS_ARCH))
-# //?/ is the long path prefix which seems to confuse make, so we remove it
-# (things should work without it).
-normalize_sep = $(patsubst //?/%,%,$(subst \,/,$(1)))
-else
-normalize_sep = $(1)
-endif
-
 # The + prefix preserves jobserver file descriptors. Omit it for `make -n`.
 # Pass --single-job when Make is limited to one job.
 define RUN_CARGO_ACTION
@@ -49,7 +41,7 @@ escape_spaces = $(subst \ ,$(escape_sequence),$(1))
 unescape_spaces = $(subst $(escape_sequence),\ ,$(1))
 
 define make_cargo_rule
-$(notdir $(1))_deps := $$(call unescape_spaces,$$(call normalize_sep,$$(wordlist 2, 10000000, $$(call escape_spaces,$$(if $$(wildcard $(basename $(1)).d),$$(shell cat $(basename $(1)).d))))))
+$(notdir $(1))_deps := $$(call unescape_spaces,$$(wordlist 2, 10000000, $$(call escape_spaces,$$(if $$(wildcard $(basename $(1)).d),$$(shell cat $(basename $(1)).d)))))
 $(1): $(CARGO_FILE) $(3) $(topsrcdir)/Cargo.lock $$(if $$($(notdir $(1))_deps),$$($(notdir $(1))_deps),$(2))
 	$$(REPORT_BUILD)
 	$$(if $$($(notdir $(1))_deps),+$(MAKE) $(2),:)

@@ -262,12 +262,12 @@ class TestComposeArgv(unittest.TestCase):
     def test_host_library_targets_host_and_has_no_rustc_tail(self):
         substs = {
             "CARGO": "cargo",
-            "MOZ_CARGO_TARGET_ARGS": ["--target=aarch64-linux-android"],
-            "MOZ_CARGO_HOST_TARGET_ARGS": ["--target=x86_64-pc-windows-msvc"],
+            "MOZ_CARGO_TARGET_ARGS": ["--target=aarch64-unknown-linux-gnu"],
+            "MOZ_CARGO_HOST_TARGET_ARGS": ["--target=x86_64-unknown-linux-gnu"],
         }
         argv = _argv(_cmd(kind="host-library"), substs)
-        self.assertIn("--target=x86_64-pc-windows-msvc", argv)
-        self.assertNotIn("--target=aarch64-linux-android", argv)
+        self.assertIn("--target=x86_64-unknown-linux-gnu", argv)
+        self.assertNotIn("--target=aarch64-unknown-linux-gnu", argv)
         self.assertNotIn("--", argv)
 
     def test_test_subcommand_has_no_rustc_tail(self):
@@ -582,21 +582,6 @@ class TestComposeRustflags(unittest.TestCase):
         out = _rustflags(_cmd(), {"RUSTFLAGS": ["-Cfoo -Zsanitizer=address"]}).split()
         self.assertEqual(out, ["-Cfoo", "-Zsanitizer=address"])
 
-    def test_default_linker_libraries_apply_to_target_edges_only(self):
-        substs = {
-            "MOZ_RUSTFLAGS_DEFAULT_LINKER_LIBRARIES": [
-                "-C",
-                "default-linker-libraries=yes",
-            ]
-        }
-        self.assertEqual(
-            _rustflags(_cmd(kind="program", names=("x",)), substs),
-            "-C default-linker-libraries=yes",
-        )
-        self.assertEqual(
-            _rustflags(_cmd(kind="host-program", names=("x",)), substs), ""
-        )
-
     def test_edge_rustflags_come_last(self):
         cmd = _cmd(kind="test", rustflags=("-C", "link-arg=-Wl,-rpath,/obj/dist/bin"))
         out = _rustflags(cmd, FRAGMENTS)
@@ -639,7 +624,7 @@ class TestComposeEnv(unittest.TestCase):
 
     def test_cross_build_keeps_host_and_target_toolchains_distinct(self):
         substs = {
-            "MOZ_CARGO_CC_ENV_SUFFIX": "aarch64_linux_android",
+            "MOZ_CARGO_CC_ENV_SUFFIX": "aarch64_unknown_linux_gnu",
             "MOZ_CARGO_HOST_CC_ENV_SUFFIX": "x86_64_unknown_linux_gnu",
             "MOZ_CARGO_CC": ["target-clang"],
             "AR": "target-ar",
@@ -651,9 +636,9 @@ class TestComposeEnv(unittest.TestCase):
         self.assertEqual(
             env["CC_x86_64_unknown_linux_gnu"], "/usr/bin/sccache host-clang"
         )
-        self.assertEqual(env["CC_aarch64_linux_android"], "target-clang")
+        self.assertEqual(env["CC_aarch64_unknown_linux_gnu"], "target-clang")
         self.assertEqual(env["AR_x86_64_unknown_linux_gnu"], "host-ar")
-        self.assertEqual(env["AR_aarch64_linux_android"], "target-ar")
+        self.assertEqual(env["AR_aarch64_unknown_linux_gnu"], "target-ar")
 
     def test_target_values_win_when_host_and_target_match(self):
         substs = {
@@ -675,10 +660,10 @@ class TestComposeEnv(unittest.TestCase):
 
     def test_bindgen_extra_clang_args_come_from_configure(self):
         env = _env(
-            _cmd(), {"BINDGEN_EXTRA_CLANG_ARGS": ["--target=aarch64-linux-android26"]}
+            _cmd(), {"BINDGEN_EXTRA_CLANG_ARGS": ["--target=aarch64-unknown-linux-gnu"]}
         )
         self.assertEqual(
-            env["BINDGEN_EXTRA_CLANG_ARGS"], "--target=aarch64-linux-android26"
+            env["BINDGEN_EXTRA_CLANG_ARGS"], "--target=aarch64-unknown-linux-gnu"
         )
         self.assertEqual(_env(_cmd(), {})["BINDGEN_EXTRA_CLANG_ARGS"], "")
 
@@ -737,7 +722,7 @@ class TestComposeEnv(unittest.TestCase):
         self.assertEqual(env["MOZ_CARGO_WRAP_LDFLAGS"], "-flto -Wl,-z,relro -Cpgo-ld")
 
     def test_wrap_ldflags_quotes_link_flags(self):
-        lib = r"C:\clang\lib\windows\clang_rt.profile-x86_64.lib"
+        lib = "/opt/clang runtimes/libclang_rt.profile-x86_64.a"
         env = _env(_cmd(link_flags=(lib, "-Wl,-z,relro")), {})
         self.assertEqual(
             shell_split(env["MOZ_CARGO_WRAP_LDFLAGS"]), [lib, "-Wl,-z,relro"]

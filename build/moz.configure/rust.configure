@@ -1014,34 +1014,8 @@ def rust_sanitizers(rustflags, target_common):
     ]
 
 
-# Rustc passes -nodefaultlibs to the linker (clang) on mac, which prevents
-# clang from adding the necessary sanitizer runtimes when building with
-# C/C++ sanitizer but without rust sanitizer.
-@depends("LDFLAGS", linker_flags, rust_sanitizers)
-@imports(_from="mozshellutil", _import="split")
-def rustflags_default_linker_libraries(env_ldflags, linker_flags, sanitizers):
-    if sanitizers:
-        return []
-    ldflags = list(linker_flags.ldflags)
-    if env_ldflags:
-        ldflags += split(env_ldflags[0])
-    if any(flag.startswith("-fsanitize=") for flag in ldflags):
-        return ["-C", "default-linker-libraries=yes"]
-    return []
-
-
-set_config(
-    "MOZ_RUSTFLAGS_DEFAULT_LINKER_LIBRARIES",
-    rustflags_default_linker_libraries,
-    when=target_is_darwin,
-)
-
-
-# Cargo needs the same linker flags as the C/C++ compiler,
-# but not the final libraries. Filter those out because they
-# cause problems on macOS 10.7; see bug 1365993 for details.
-# Also, we don't want to pass PGO flags until cargo supports them.
-# Finally, we also remove the -Wl,--build-id=uuid flag when it's in
+# Filter out PGO flags until cargo supports them.
+# Also remove the -Wl,--build-id=uuid flag when it's in
 # the LDFLAGS. The flag was chosen over the default (build-id=sha1)
 # in developer builds, because for libxul, it's faster. But it's also
 # non-deterministic. So when the rust compiler produces procedural
@@ -1062,11 +1036,6 @@ set_config(
 def cargo_ldflags_filter_out(sanitizers):
     target = [
         "-fsanitize=cfi%",
-        "-framework",
-        "Cocoa",
-        "-lobjc",
-        "AudioToolbox",
-        "ExceptionHandling",
         "-fprofile-%",
         "-Wl,--build-id=uuid",
     ]
