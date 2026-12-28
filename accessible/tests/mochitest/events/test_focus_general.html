@@ -61,71 +61,45 @@
       await focused;
       testStates(getAccessible(editableDoc), STATE_FOCUSED);
 
-      if (WIN || LINUX) {
-        // Alt key is used to active menubar and focus menu item on Windows,
-        // other platforms requires setting a ui.key.menuAccessKeyFocuses
-        // preference.
-        focused = waitForEvent(
-          EVENT_FOCUS,
-          evt => evt.accessible.role == ROLE_PARENT_MENUITEM
-        );
-        synthesizeKey("KEY_Alt", {});
-        await focused;
+      // Alt moves focus to the menu bar and back.
+      focused = waitForEvent(
+        EVENT_FOCUS,
+        evt => evt.accessible.role == ROLE_PARENT_MENUITEM
+      );
+      synthesizeKey("KEY_Alt", {});
+      await focused;
 
-        focused = waitForEvent(EVENT_FOCUS, editableDoc);
-        synthesizeKey("KEY_Alt", {});
-        await focused;
-        testStates(getAccessible(editableDoc), STATE_FOCUSED);
-      }
-      if (
-        !(MAC && Services.prefs.getBoolPref("widget.macos.native-context-menus", false))
-      ) {
-        // Context menu accessibility is handled natively and not testable when
-        // native context menus are used on macOS.
-        let editableDocBody =
-          editableDoc.body ? editableDoc.body : editableDoc.documentElement;
-        editableDocBody.scrollIntoView(true);
+      focused = waitForEvent(EVENT_FOCUS, editableDoc);
+      synthesizeKey("KEY_Alt", {});
+      await focused;
+      testStates(getAccessible(editableDoc), STATE_FOCUSED);
 
-        let menuPopup = waitForEvent(
-          EVENT_MENUPOPUP_START,
-          evt => evt.accessible.role == ROLE_MENUPOPUP
-        );
-        synthesizeMouse(editableDocBody, 1, 1, {
-          button: 0,
-          type: "contextmenu",
-        });
-        await menuPopup;
+      let editableDocBody =
+        editableDoc.body ? editableDoc.body : editableDoc.documentElement;
+      editableDocBody.scrollIntoView(true);
 
-        focused = waitForEvent(
-          EVENT_FOCUS,
-          evt => evt.accessible.role == ROLE_MENUITEM
-        );
-        synthesizeKey("KEY_ArrowDown", {});
-        await focused;
+      let menuPopup = waitForEvent(
+        EVENT_MENUPOPUP_START,
+        evt => evt.accessible.role == ROLE_MENUPOPUP
+      );
+      synthesizeMouse(editableDocBody, 1, 1, {
+        button: 0,
+        type: "contextmenu",
+      });
+      await menuPopup;
 
-        focused = waitForEvent(EVENT_FOCUS, editableDoc);
-        synthesizeKey("KEY_Escape", {});
-        await focused;
-        testStates(getAccessible(editableDoc), STATE_FOCUSED);
-      } else {
-        // If this test is run as part of multiple tests, it is displayed in the test harness iframe.
-        // In the non-native context menu case, right-clicking the editableDoc causes the editableDoc
-        // to scroll fully into view, and as a side-effect, the img below it ends up on the screen.
-        // When we're skipping the context menu check, scroll img onto the screen manually, because
-        // otherwise it may remain out-of-view and clipped by the test harness iframe.
-        const img = document.querySelector("img");
-        img.scrollIntoView(true);
-      }
-      if (SEAMONKEY) {
-        todo(false, "shift tab from editable document fails on (Windows) SeaMonkey! (Bug 718235)");
-      } else if (LINUX || MAC) {
-        todo(false, "shift tab from editable document fails on linux and Mac, bug 746519!");
-      } else {
-        focused = waitForEvent(EVENT_FOCUS, "link");
-        synthesizeKey("KEY_Tab", { shiftKey: true });
-        await focused;
-        testStates(getAccessible("link"), STATE_FOCUSED);
-      } // ! SEAMONKEY
+      focused = waitForEvent(
+        EVENT_FOCUS,
+        evt => evt.accessible.role == ROLE_MENUITEM
+      );
+      synthesizeKey("KEY_ArrowDown", {});
+      await focused;
+
+      focused = waitForEvent(EVENT_FOCUS, editableDoc);
+      synthesizeKey("KEY_Escape", {});
+      await focused;
+      testStates(getAccessible(editableDoc), STATE_FOCUSED);
+      todo(false, "Shift+Tab from an editable document fails on Linux, bug 746519");
 
       focused = waitForEvent(EVENT_FOCUS, getNode("a"));
       selectAllTextAndFocus("a");

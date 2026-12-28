@@ -204,35 +204,19 @@ async function testSubmenu(toolbox) {
   const closed = once(menu, "close");
 
   // The following section tests keyboard navigation of the context menus.
-  // This doesn't work on macOS when native context menus are enabled.
-  if (Services.prefs.getBoolPref("widget.macos.native-context-menus", false)) {
-    info("Using openMenu semantics because of macOS native context menus.");
-    let shown = once(menus[0], "popupshown");
-    menus[0].openMenu(true);
-    await shown;
+  info("Using keyboard navigation to open, close, and reopen the submenu");
+  let shown = once(menus[0], "popupshown");
+  EventUtils.synthesizeKey("KEY_ArrowDown");
+  EventUtils.synthesizeKey("KEY_ArrowRight");
+  await shown;
 
-    const hidden = once(menus[0], "popuphidden");
-    menus[0].openMenu(false);
-    await hidden;
+  const hidden = once(menus[0], "popuphidden");
+  EventUtils.synthesizeKey("KEY_ArrowLeft");
+  await hidden;
 
-    shown = once(menus[0], "popupshown");
-    menus[0].openMenu(true);
-    await shown;
-  } else {
-    info("Using keyboard navigation to open, close, and reopen the submenu");
-    let shown = once(menus[0], "popupshown");
-    EventUtils.synthesizeKey("KEY_ArrowDown");
-    EventUtils.synthesizeKey("KEY_ArrowRight");
-    await shown;
-
-    const hidden = once(menus[0], "popuphidden");
-    EventUtils.synthesizeKey("KEY_ArrowLeft");
-    await hidden;
-
-    shown = once(menus[0], "popupshown");
-    EventUtils.synthesizeKey("KEY_ArrowRight");
-    await shown;
-  }
+  shown = once(menus[0], "popupshown");
+  EventUtils.synthesizeKey("KEY_ArrowRight");
+  await shown;
 
   info("Clicking the submenu item");
   const subMenu = subMenuItems[0].closest("menupopup");

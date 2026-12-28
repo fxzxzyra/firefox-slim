@@ -159,20 +159,6 @@ async function runTests() {
   event = await focused;
   testStates(event.accessible, STATE_FOCUSED);
 
-  if (AppConstants.platform == "macosx") {
-    info("Ensuring focus of another autocomplete item on ctrl-n");
-    focused = waitForEvent(EVENT_FOCUS, isEventForAutocompleteItem);
-    EventUtils.synthesizeKey("n", { ctrlKey: true });
-    event = await focused;
-    testStates(event.accessible, STATE_FOCUSED);
-
-    info("Ensuring focus of another autocomplete item on ctrl-p");
-    focused = waitForEvent(EVENT_FOCUS, isEventForAutocompleteItem);
-    EventUtils.synthesizeKey("p", { ctrlKey: true });
-    event = await focused;
-    testStates(event.accessible, STATE_FOCUSED);
-  }
-
   info("Ensuring focus of another autocomplete item on up arrow");
   focused = waitForEvent(EVENT_FOCUS, isEventForAutocompleteItem);
   EventUtils.synthesizeKey("KEY_ArrowUp");
@@ -186,7 +172,6 @@ async function runTests() {
   testStates(textBox, STATE_FOCUSED);
 
   gURLBar.view.close();
-  // On Mac, down arrow when not at the end of the field moves to the end.
   // Move back to the end so the next press of down arrow opens the popup.
   EventUtils.synthesizeKey("KEY_ArrowRight");
 
@@ -235,72 +220,34 @@ async function runTests() {
   await focused;
   testStates(textBox, STATE_FOCUSED);
 
-  if (AppConstants.platform == "macosx") {
-    // On Mac, ctrl-n after arrow left/right does not re-open the popup.
-    // Type some text so the next press of ctrl-n opens the popup.
-    EventUtils.sendString("ple");
+  info(
+    "Ensuring context menu gets menu event on launch, and item focus on down"
+  );
+  let menuEvent = waitForEvent(
+    nsIAccessibleEvent.EVENT_MENUPOPUP_START,
+    isEventForMenuPopup
+  );
+  EventUtils.synthesizeMouseAtCenter(
+    gURLBar.querySelector(".urlbar-input-box"),
+    {
+      type: "contextmenu",
+    }
+  );
+  await menuEvent;
 
-    info("Ensuring autocomplete focus on ctrl-n");
-    focused = waitForEvent(EVENT_FOCUS, isEventForAutocompleteItem);
-    EventUtils.synthesizeKey("n", { ctrlKey: true });
-    event = await focused;
-    testStates(event.accessible, STATE_FOCUSED);
-  }
+  focused = waitForEvent(EVENT_FOCUS, isEventForMenuItem);
+  EventUtils.synthesizeKey("KEY_ArrowDown");
+  event = await focused;
+  testStates(event.accessible, STATE_FOCUSED);
 
-  if (
-    AppConstants.platform == "macosx" &&
-    Services.prefs.getBoolPref("widget.macos.native-context-menus", false)
-  ) {
-    // With native context menus, we do not observe accessibility events and we
-    // cannot send synthetic key events to the menu.
-    info("Opening and closing context native context menu");
-    let contextMenu = window.EditContextMenu.popup;
-    let popupshown = BrowserTestUtils.waitForEvent(contextMenu, "popupshown");
-    // ... we should, however, see a focus event on the input after the
-    // native menu is closed. We await this below to ensure the popup is fully
-    // hidden (to a11y) before moving on.
-    focused = waitForEvent(EVENT_FOCUS, textBox);
-    EventUtils.synthesizeMouseAtCenter(
-      gURLBar.querySelector(".urlbar-input-box"),
-      {
-        type: "contextmenu",
-      }
-    );
-    await popupshown;
-    let popuphidden = BrowserTestUtils.waitForEvent(contextMenu, "popuphidden");
-    contextMenu.hidePopup();
-    await popuphidden;
-    await focused;
-  } else {
-    info(
-      "Ensuring context menu gets menu event on launch, and item focus on down"
-    );
-    let menuEvent = waitForEvent(
-      nsIAccessibleEvent.EVENT_MENUPOPUP_START,
-      isEventForMenuPopup
-    );
-    EventUtils.synthesizeMouseAtCenter(
-      gURLBar.querySelector(".urlbar-input-box"),
-      {
-        type: "contextmenu",
-      }
-    );
-    await menuEvent;
-
-    focused = waitForEvent(EVENT_FOCUS, isEventForMenuItem);
-    EventUtils.synthesizeKey("KEY_ArrowDown");
-    event = await focused;
-    testStates(event.accessible, STATE_FOCUSED);
-
-    focused = waitForEvent(EVENT_FOCUS, textBox);
-    let closed = waitForEvent(
-      nsIAccessibleEvent.EVENT_MENUPOPUP_END,
-      isEventForMenuPopup
-    );
-    EventUtils.synthesizeKey("KEY_Escape");
-    await closed;
-    await focused;
-  }
+  focused = waitForEvent(EVENT_FOCUS, textBox);
+  let closed = waitForEvent(
+    nsIAccessibleEvent.EVENT_MENUPOPUP_END,
+    isEventForMenuPopup
+  );
+  EventUtils.synthesizeKey("KEY_Escape");
+  await closed;
+  await focused;
   info("Ensuring address bar is focused after context menu is dismissed.");
   testStates(textBox, STATE_FOCUSED);
 }

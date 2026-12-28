@@ -37,8 +37,8 @@ const ENABLED =
  * can't show an accesskey or be reached by its first letter, so it may lack an
  * accesskey; one it has is still compared with the others.
  *
- * A menu that macOS shows natively ignores accesskeys, so it is skipped along
- * with its submenus.
+ * Native menus handle access keys outside XUL, so skip them and their
+ * submenus.
  *
  * While the document has translations pending, the check waits for them, so
  * that it compares the labels and accesskeys the user will see.
@@ -148,7 +148,7 @@ export async function checkAccessKeys(popup) {
 }
 
 /**
- * Whether macOS shows a menupopup natively. Only the outermost menupopup of a
+ * Whether a menupopup is shown natively. Only the outermost menupopup of a
  * native menu reports isNativeMenu; its submenus don't.
  *
  * @param {Element} menupopup

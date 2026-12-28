@@ -88,40 +88,17 @@ async function runPopupPositionTest(parentDocumentFileName, oop) {
     "select popup position x should be scaled by the desktop zoom"
   );
 
-  // On platforms other than MaxOSX the popup menu is positioned below the
-  // option element.
-  if (!navigator.platform.includes("Mac")) {
-    isfuzzy(
-      popupRect.top - popupMarginTop,
-      browserRect.top + (selectRect.y + selectRect.height) * 2.0,
-      1,
-      "select popup position y should be scaled by the desktop zoom"
-    );
-  } else {
-    // On mac it's aligned to the selected menulist option.
-    const offsetToSelectedItem =
-      selectPopup.querySelector("menuitem[selected]").getBoundingClientRect()
-        .top - popupRect.top;
-    isfuzzy(
-      popupRect.top - popupMarginTop + offsetToSelectedItem,
-      browserRect.top + selectRect.y * 2.0,
-      1,
-      "select popup position y should be scaled by the desktop zoom"
-    );
-  }
+  isfuzzy(
+    popupRect.top - popupMarginTop,
+    browserRect.top + (selectRect.y + selectRect.height) * 2.0,
+    1,
+    "select popup position y should be scaled by the desktop zoom"
+  );
 
   await hideSelectPopup();
 
   BrowserTestUtils.removeTab(tab);
 }
-
-add_setup(async () => {
-  if (AppConstants.platform == "macosx") {
-    await SpecialPowers.pushPrefEnv({
-      set: [["widget.macos.allow-native-select", false]],
-    });
-  }
-});
 
 add_task(async function test_popup_transformed_in_parent_same_origin() {
   await runPopupPositionTest(

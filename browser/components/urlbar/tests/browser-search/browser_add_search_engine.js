@@ -261,15 +261,7 @@ add_task(async function context_many() {
       for (let i = 0; i < 4; ++i) {
         let elt = popup.querySelector(`[anonid="add-engine-${i}"]`);
         Assert.equal(elt.parentNode, menu.menupopup);
-        if (
-          AppConstants.platform != "macosx" ||
-          !Services.prefs.getBoolPref(
-            "widget.macos.native-context-menus",
-            false
-          )
-        ) {
-          Assert.ok(BrowserTestUtils.isVisible(elt));
-        }
+        Assert.ok(BrowserTestUtils.isVisible(elt));
       }
     });
   });

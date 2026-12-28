@@ -12,9 +12,6 @@
 <![CDATA[
 
 add_task(async function() {
-  // This test checks behavior of non-native menus,
-  // so disable native context menus for this test.
-  await SpecialPowers.pushPrefEnv({ set: [["widget.macos.native-context-menus", false]] });
   const menu = document.getElementById("context-menu");
   const shown = new Promise(resolve => menu.addEventListener("popupshown", resolve, { once: true }));
   const point = {

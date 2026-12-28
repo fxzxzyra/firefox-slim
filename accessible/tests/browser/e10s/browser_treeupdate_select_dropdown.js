@@ -25,12 +25,6 @@ const snippet = `
 addAccessibleTask(
   snippet,
   async function (browser) {
-    if (AppConstants.platform == "macosx") {
-      // Accessible content is available for non-native menus only
-      await SpecialPowers.pushPrefEnv({
-        set: [["widget.macos.allow-native-select", false]],
-      });
-    }
     await invokeFocus(browser, "select");
     // Expand the select. A dropdown item should get focus.
     // Note that the dropdown is rendered in the parent process.
@@ -50,14 +44,9 @@ addAccessibleTask(
     let event = await focused;
     let dropdown = event.accessible.parent;
 
-    let selectedOptionChildren = [];
-    if (MAC) {
-      // Checkmark is part of the Mac menu styling.
-      selectedOptionChildren = [{ STATICTEXT: [] }];
-    }
     let tree = {
       COMBOBOX_LIST: [
-        { COMBOBOX_OPTION: selectedOptionChildren },
+        { COMBOBOX_OPTION: [] },
         { GROUPING: [{ COMBOBOX_OPTION: [] }, { COMBOBOX_OPTION: [] }] },
         { GROUPING: [{ COMBOBOX_OPTION: [] }, { COMBOBOX_OPTION: [] }] },
         { COMBOBOX_OPTION: [] },

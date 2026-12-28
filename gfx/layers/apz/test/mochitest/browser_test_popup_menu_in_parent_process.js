@@ -40,7 +40,6 @@ add_setup(async () => {
     set: [
       ["apz.popups.enabled", true],
       ["apz.popups_without_remote.enabled", true],
-      ["widget.macos.allow-native-select", false],
     ],
   });
 });

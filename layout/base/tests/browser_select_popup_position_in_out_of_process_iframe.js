@@ -27,14 +27,6 @@ function openSelectPopup(x, y, win) {
   return popupShownPromise;
 }
 
-add_setup(async () => {
-  if (AppConstants.platform == "macosx") {
-    await SpecialPowers.pushPrefEnv({
-      set: [["widget.macos.allow-native-select", false]],
-    });
-  }
-});
-
 add_task(async function () {
   const pageUrl = "data:text/html," + escape(PAGECONTENT_TRANSLATED);
 
@@ -101,24 +93,13 @@ add_task(async function () {
     "x position of the popup"
   );
 
-  let expectedYPosition =
+  const expectedYPosition =
     iframeY +
     selectRect.y +
+    selectRect.height +
     iframeBorderTop -
     newWin.mozInnerScreenY +
     parseFloat(getComputedStyle(selectPopup).marginTop);
-
-  // On platforms other than macOS the popup menu is positioned below the
-  // option element. On macOS the top is aligned to the selected item (so the
-  // first label).
-  if (navigator.platform.includes("Mac")) {
-    const offsetToSelectedItem =
-      selectPopup.querySelector("menuitem[selected]").getBoundingClientRect()
-        .top - popupRect.top;
-    expectedYPosition -= offsetToSelectedItem;
-  } else {
-    expectedYPosition += selectRect.height;
-  }
 
   isfuzzy(
     popupRect.y,

@@ -18,10 +18,6 @@
 
   <script type="application/javascript">
   <![CDATA[
-    const {AppConstants} = ChromeUtils.importESModule(
-      "resource://gre/modules/AppConstants.sys.mjs"
-    );
-
     async function doTest() {
       // openMenu("button1")
       let button1Acc = getAccessible("button1");
@@ -60,25 +56,18 @@
       const columnPickerBtn =
         getAccessible("tree").firstChild.lastChild.previousSibling;
 
-      if (!(
-        AppConstants.platform == "macosx" &&
-        Services.prefs.getBoolPref("widget.macos.native-anchored-menus", false))
-      ) {
-        // The column picker is always native, and menus are intentionally
-        // hidden from accessibility events
-        let menupopupCP = columnPickerBtn.nextSibling;
+      let menupopupCP = columnPickerBtn.nextSibling;
 
-        testAccessibleTree(columnPickerBtn, { PUSHBUTTON: [] });
-        reordered = waitForEvent(EVENT_REORDER, menupopupCP);
-        synthesizeMouse(getNode(columnPickerBtn), 1, 1, {});
-        await reordered;
-        testAccessibleTree(columnPickerBtn, { PUSHBUTTON: [] });
-        testAccessibleTree(menupopupCP, { MENUPOPUP: [
-          { role: ROLE_CHECK_MENU_ITEM, children: [] },
-          { role: ROLE_CHECK_MENU_ITEM, children: [] }
-        ] });
-        synthesizeKey("KEY_Escape");
-      }
+      testAccessibleTree(columnPickerBtn, { PUSHBUTTON: [] });
+      reordered = waitForEvent(EVENT_REORDER, menupopupCP);
+      synthesizeMouse(getNode(columnPickerBtn), 1, 1, {});
+      await reordered;
+      testAccessibleTree(columnPickerBtn, { PUSHBUTTON: [] });
+      testAccessibleTree(menupopupCP, { MENUPOPUP: [
+        { role: ROLE_CHECK_MENU_ITEM, children: [] },
+        { role: ROLE_CHECK_MENU_ITEM, children: [] }
+      ] });
+      synthesizeKey("KEY_Escape");
 
       SimpleTest.finish();
     }

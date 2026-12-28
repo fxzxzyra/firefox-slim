@@ -56,8 +56,6 @@ async function activateItem(item) {
 }
 
 add_task(async function() {
-  // Disable macOS native context menus, since we can't control activation of those here.
-  await SpecialPowers.pushPrefEnv({ set: [["widget.macos.native-context-menus", false]] });
   info(`Opening context-menu`);
   await openContextMenu();
   is(menu.state, "open", "Menu should be open");

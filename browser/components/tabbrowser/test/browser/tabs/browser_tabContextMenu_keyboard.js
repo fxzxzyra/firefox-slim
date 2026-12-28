@@ -20,13 +20,6 @@ async function closeContextMenu() {
 }
 
 add_task(async function test() {
-  if (Services.prefs.getBoolPref("widget.macos.native-context-menus", false)) {
-    ok(
-      true,
-      "This bug is not possible when native context menus are enabled on macOS."
-    );
-    return;
-  }
   // Ensure tabs are focusable.
   await SpecialPowers.pushPrefEnv({ set: [["accessibility.tabfocus", 7]] });
 
@@ -44,11 +37,6 @@ add_task(async function test() {
   EventUtils.synthesizeKey("KEY_ArrowDown");
   await closeContextMenu();
   is(gBrowser.selectedTab, tab1, "tab1 should still be active");
-  if (AppConstants.platform == "macosx") {
-    // On Mac, focus doesn't return to the tab after dismissing the context menu.
-    // Since we're not testing that here, work around it by just focusing again.
-    tab1.focus();
-  }
   is(document.activeElement, tab1, "tab1 should be focused");
 
   // Switch to tab2 by pressing DownArrow.

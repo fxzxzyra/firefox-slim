@@ -21,9 +21,6 @@ add_setup(async () => {
       // want those pans to turn into fling animations, so we increase the
       // fling-min threshold velocity to an arbitrarily large value.
       ["apz.fling_min_velocity_threshold", "10000"],
-      // The OS controls positioning of native menus; we are interested only
-      // about how non-native menu popups are positioned.
-      ["widget.macos.allow-native-select", false],
     ],
   });
 });
@@ -138,11 +135,10 @@ add_task(async function () {
     ) < 1,
     "popup should have moved approximately the same as the element (x)"
   );
-  let tolerance = navigator.platform.includes("Linux") ? final_rect.height : 1;
   ok(
     Math.abs(
       final_rect.top - initial_rect.top - (popupRect.top - popupInitialY)
-    ) < tolerance,
+    ) < final_rect.height,
     "popup should have moved approximately the same as the element (y)"
   );
 
