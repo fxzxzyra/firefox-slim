@@ -22,33 +22,15 @@ struct udev_monitor;
 
 class udev_lib {
  public:
-  udev_lib() : lib(nullptr), udev(nullptr) {
-    // Be careful about ABI compat! 0 -> 1 didn't change any
-    // symbols this code relies on, per:
-    // https://lists.fedoraproject.org/pipermail/devel/2012-June/168227.html
-    const char* lib_names[] = {"libudev.so.0", "libudev.so.1"};
-    // Check whether a library is already loaded so we don't load two
-    // conflicting libs.
-    for (const char* lib_name : lib_names) {
-      lib = dlopen(lib_name, RTLD_NOLOAD | RTLD_LAZY | RTLD_GLOBAL);
-      if (lib) {
-        break;
-      }
-    }
-    // If nothing loads the first time through, it means no version of libudev
-    // was already loaded.
-    if (!lib) {
-      for (const char* lib_name : lib_names) {
-        lib = dlopen(lib_name, RTLD_LAZY | RTLD_GLOBAL);
-        if (lib) {
-          break;
-        }
-      }
-    }
+  udev_lib()
+      : lib(dlopen("libudev.so.1", RTLD_LAZY | RTLD_LOCAL)), udev(nullptr) {
     if (lib && LoadSymbols()) {
       udev = udev_new();
     }
   }
+
+  udev_lib(const udev_lib&) = delete;
+  udev_lib& operator=(const udev_lib&) = delete;
 
   ~udev_lib() {
     if (udev) {
@@ -60,7 +42,7 @@ class udev_lib {
     }
   }
 
-  explicit operator bool() { return udev; }
+  explicit operator bool() const { return udev; }
 
  private:
 #define DLSYM(s)                       \
@@ -77,10 +59,8 @@ class udev_lib {
     DLSYM(udev_device_get_devnode);
     DLSYM(udev_device_get_driver);
     DLSYM(udev_device_get_parent);
-    DLSYM(udev_device_get_parent_with_subsystem_devtype);
     DLSYM(udev_device_get_property_value);
     DLSYM(udev_device_get_action);
-    DLSYM(udev_device_get_sysattr_value);
     DLSYM(udev_enumerate_new);
     DLSYM(udev_enumerate_unref);
     DLSYM(udev_enumerate_add_match_subsystem);
@@ -107,24 +87,20 @@ class udev_lib {
 
   // Function pointers returned from dlsym.
   struct udev* (*udev_new)(void);
-  void (*udev_unref)(struct udev*);
+  struct udev* (*udev_unref)(struct udev*);
 
-  void (*udev_device_unref)(struct udev_device*);
+  struct udev_device* (*udev_device_unref)(struct udev_device*);
   struct udev_device* (*udev_device_new_from_syspath)(struct udev*,
                                                       const char*);
   const char* (*udev_device_get_devnode)(struct udev_device*);
   const char* (*udev_device_get_driver)(struct udev_device*);
   struct udev_device* (*udev_device_get_parent)(struct udev_device*);
-  struct udev_device* (*udev_device_get_parent_with_subsystem_devtype)(
-      struct udev_device*, const char*, const char*);
   const char* (*udev_device_get_property_value)(struct udev_device*,
                                                 const char*);
   const char* (*udev_device_get_action)(struct udev_device*);
-  const char* (*udev_device_get_sysattr_value)(struct udev_device*,
-                                               const char*);
 
   struct udev_enumerate* (*udev_enumerate_new)(struct udev*);
-  void (*udev_enumerate_unref)(struct udev_enumerate*);
+  struct udev_enumerate* (*udev_enumerate_unref)(struct udev_enumerate*);
   int (*udev_enumerate_add_match_subsystem)(struct udev_enumerate*,
                                             const char*);
   int (*udev_enumerate_scan_devices)(struct udev_enumerate*);
@@ -142,7 +118,7 @@ class udev_lib {
   int (*udev_monitor_enable_receiving)(struct udev_monitor*);
   int (*udev_monitor_get_fd)(struct udev_monitor*);
   struct udev_device* (*udev_monitor_receive_device)(struct udev_monitor*);
-  void (*udev_monitor_unref)(struct udev_monitor*);
+  struct udev_monitor* (*udev_monitor_unref)(struct udev_monitor*);
 };
 
 }  // namespace mozilla
