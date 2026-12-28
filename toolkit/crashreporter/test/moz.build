@@ -47,15 +47,9 @@ else:
     ]
 
 
-if CONFIG["CC_TYPE"] == "clang-cl":
-    SOURCES["ExceptionThrower.cpp"].flags += [
-        "-Xclang",
-        "-fcxx-exceptions",
-    ]
-else:
-    SOURCES["ExceptionThrower.cpp"].flags += [
-        "-fexceptions",
-    ]
+SOURCES["ExceptionThrower.cpp"].flags += [
+    "-fexceptions",
+]
 
 if CONFIG["MOZ_PHC"]:
     DEFINES["MOZ_PHC"] = True

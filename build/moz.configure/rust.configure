@@ -626,23 +626,6 @@ def rust_tests(enable_rust_tests, rustdoc):
 set_config("MOZ_RUST_TESTS", rust_tests)
 
 
-@depends(target, c_compiler, rustc)
-@imports("os")
-def rustc_natvis_ldflags(target, compiler_info, rustc):
-    if target.kernel == "WINNT" and compiler_info.type == "clang-cl":
-        sysroot = check_cmd_output(rustc, "--print", "sysroot").strip()
-        etc = os.path.join(sysroot, "lib/rustlib/etc")
-        ldflags = []
-        if os.path.isdir(etc):
-            for f in os.listdir(etc):
-                if f.endswith(".natvis"):
-                    ldflags.append("-NATVIS:" + normsep(os.path.join(etc, f)))
-        return ldflags
-
-
-set_config("RUSTC_NATVIS_LDFLAGS", rustc_natvis_ldflags)
-
-
 option(
     "--enable-rust-debug",
     default=depends(when="--enable-debug")(lambda: True),
@@ -1246,50 +1229,26 @@ def cargo_compiler(compiler):
     return depends_if(compiler)(lambda c: list(c.wrapper) + [c.compiler])
 
 
-# Replace "clang-cl.exe" by "clang.exe --driver-mode=cl" to avoid loading the
-# module clang.exe again when loading the plugin dll, which links to the import
-# library of clang.exe.
-@template
-def cargo_target_compiler(compiler):
-    @depends(cargo_compiler(compiler), target, "--enable-clang-plugin")
-    @imports("re")
-    def cargo_target_compiler(command, target, clang_plugin):
-        if not command or not clang_plugin or target.kernel != "WINNT":
-            return command
-        result = []
-        for arg in command:
-            arg = re.sub(r"\.EXE$", ".exe", arg)
-            if arg.endswith("clang-cl.exe"):
-                result += [arg.replace("clang-cl.exe", "clang.exe"), "--driver-mode=cl"]
-            else:
-                result.append(arg)
-        return result
-
-    return cargo_target_compiler
-
-
-set_config("MOZ_CARGO_CC", cargo_target_compiler(c_compiler))
-set_config("MOZ_CARGO_CXX", cargo_target_compiler(cxx_compiler))
+set_config("MOZ_CARGO_CC", cargo_compiler(c_compiler))
+set_config("MOZ_CARGO_CXX", cargo_compiler(cxx_compiler))
 set_config("MOZ_CARGO_HOST_CC", cargo_compiler(host_c_compiler))
 set_config("MOZ_CARGO_HOST_CXX", cargo_compiler(host_cxx_compiler))
 
 
 @template
-def cargo_base_flags(compiler, host_or_target):
-    @depends_if(compiler, host_or_target)
-    def cargo_base_flags(compiler, host_or_target):
+def cargo_base_flags(compiler):
+    @depends_if(compiler)
+    def cargo_base_flags(compiler):
         flags = list(compiler.flags)
-        if host_or_target.kernel == "WINNT":
-            return flags + ["-DUNICODE"]
         return flags
 
     return cargo_base_flags
 
 
-set_config("MOZ_CARGO_CFLAGS_BASE", cargo_base_flags(c_compiler, target))
-set_config("MOZ_CARGO_CXXFLAGS_BASE", cargo_base_flags(cxx_compiler, target))
-set_config("MOZ_CARGO_HOST_CFLAGS_BASE", cargo_base_flags(host_c_compiler, host))
-set_config("MOZ_CARGO_HOST_CXXFLAGS_BASE", cargo_base_flags(host_cxx_compiler, host))
+set_config("MOZ_CARGO_CFLAGS_BASE", cargo_base_flags(c_compiler))
+set_config("MOZ_CARGO_CXXFLAGS_BASE", cargo_base_flags(cxx_compiler))
+set_config("MOZ_CARGO_HOST_CFLAGS_BASE", cargo_base_flags(host_c_compiler))
+set_config("MOZ_CARGO_HOST_CXXFLAGS_BASE", cargo_base_flags(host_cxx_compiler))
 
 
 # The cc crate will fill in for those flags anyways, but we do need the PGO and

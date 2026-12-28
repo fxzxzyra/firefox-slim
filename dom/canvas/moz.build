@@ -212,7 +212,7 @@ CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
 
 LOCAL_INCLUDES += CONFIG["SKIA_INCLUDES"]
 
-if CONFIG["CC_TYPE"] in ("clang", "clang-cl"):
+if CONFIG["CC_TYPE"] == "clang":
     COMPILE_FLAGS["WARNINGS_CXXFLAGS"] += [
         "-Werror=implicit-int-conversion",
         "-Werror=switch",

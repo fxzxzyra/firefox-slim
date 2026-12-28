@@ -36,8 +36,6 @@ else:
     if CONFIG["INTEL_ARCHITECTURE"]:
         DEFINES["HAVE_AS_X86_PCREL"] = True
 
-    # Don't bother setting EH_FRAME_FLAGS on Windows.
-    # Quoted defines confuse msvcc.sh, and the value isn't used there.
     if CONFIG["FFI_TARGET"] == "ARM":
         DEFINES["EH_FRAME_FLAGS"] = '"aw"'
     else:
@@ -53,60 +51,9 @@ else:
 
     # Per-platform sources and flags.
     ffi_srcs = ()
-    ffi_h_defines = []
-    if CONFIG["FFI_TARGET"] == "X86_WIN64":
-        if CONFIG["CC_TYPE"] == "clang-cl":
-            ffi_srcs = ("ffiw64.c",)
-            # libffi asm needs to be preprocessed for MSVC's assembler
-            GeneratedFile(
-                "win64_intel.asm",
-                inputs=[
-                    "/third_party/libffi/src/x86/win64_intel.S",
-                    "!/config/external/ffi/fficonfig.h",
-                    "!/config/external/ffi/include/ffi.h",
-                ],
-                script="preprocess_libffi_asm.py",
-                flags=["$(DEFINES)", "$(LOCAL_INCLUDES)"],
-            )
-            SOURCES += ["!win64_intel.asm"]
-        else:
-            ffi_srcs = ("ffiw64.c", "win64.S")
-
-    elif CONFIG["FFI_TARGET"] == "X86_64":
+    if CONFIG["FFI_TARGET"] == "X86_64":
         DEFINES["HAVE_AS_X86_64_UNWIND_SECTION_TYPE"] = True
         ffi_srcs = ("ffi64.c", "unix64.S", "ffiw64.c", "win64.S")
-
-    elif CONFIG["FFI_TARGET"] == "X86_WIN32" and CONFIG["CC_TYPE"] == "clang-cl":
-        ffi_srcs = ("ffi.c",)
-        # libffi asm needs to be preprocessed for MSVC's assembler
-        GeneratedFile(
-            "sysv_intel.asm",
-            inputs=[
-                "/third_party/libffi/src/x86/sysv_intel.S",
-                "!/config/external/ffi/fficonfig.h",
-                "!/config/external/ffi/include/ffi.h",
-            ],
-            script="preprocess_libffi_asm.py",
-            flags=["$(DEFINES)", "$(LOCAL_INCLUDES)"],
-        )
-        SOURCES += ["!sysv_intel.asm"]
-        ASFLAGS += ["-safeseh"]
-
-    elif CONFIG["FFI_TARGET"] == "ARM_WIN64":
-        ffi_srcs = ("ffi.c",)
-
-        # libffi asm needs to be preprocessed for MSVC's assembler
-        GeneratedFile(
-            "win64_armasm.asm",
-            inputs=[
-                "/third_party/libffi/src/aarch64/win64_armasm.S",
-                "!/config/external/ffi/fficonfig.h",
-                "!/config/external/ffi/include/ffi.h",
-            ],
-            script="preprocess_libffi_asm.py",
-            flags=["$(DEFINES)", "$(LOCAL_INCLUDES)"],
-        )
-        SOURCES += ["!win64_armasm.asm"]
 
     else:
         ffi_srcs = ("ffi.c", "sysv.S")
@@ -121,7 +68,6 @@ else:
         "/config/external/ffi/include/ffi.h",
         script="subst_header.py",
         inputs=["/third_party/libffi/include/ffi.h.in"],
-        flags=ffi_h_defines,
     )
 
 LICENSED_UNDER += ["libffi"]

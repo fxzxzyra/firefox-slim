@@ -20,12 +20,7 @@ class RaiseErrorOnUse(str):
 
 
 class CompilerType(EnumString):
-    POSSIBLE_VALUES = (
-        "clang",
-        "clang-cl",
-        "gcc",
-        "msvc",
-    )
+    POSSIBLE_VALUES = ("clang", "gcc")
 
 
 class OS(EnumString):

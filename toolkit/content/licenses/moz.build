@@ -67,7 +67,7 @@ if CONFIG["MOZ_FONTATIONS"]:
         "third_party/rust/skrifa/",
     ]
 
-if CONFIG["MOZ_CLANG_RT_ASAN_LIB_PATH"]:
+if CONFIG["LLVM_SYMBOLIZER"]:
     LICENSES += ["apache-llvm"]
     LICENSES["apache-llvm"].title = "Apache License 2.0 with LLVM exception"
     LICENSES["apache-llvm"].text = "apache-llvm.txt"

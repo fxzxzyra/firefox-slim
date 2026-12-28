@@ -37,18 +37,13 @@ CFLAGS += [
     # XXX This does not seem to have any effect on some versions of GCC.
     '-Wno-deprecated-declarations',
 ]
-if CONFIG['CC_TYPE'] in ('clang', 'clang-cl'):
+if CONFIG['CC_TYPE'] == 'clang':
     CFLAGS += [
         '-Wno-absolute-value',
         '-Wno-incompatible-pointer-types',
         '-Wno-string-conversion',
         '-Wno-visibility',
     ]
-    if CONFIG['CC_TYPE'] == 'clang-cl':
-        CFLAGS += [
-            '-Wno-inconsistent-dllimport',
-            '-Wno-macro-redefined', # 'WIN32_LEAN_AND_MEAN' macro redefined
-        ]
 else:
     CFLAGS += [
         '-Wno-discarded-qualifiers',
@@ -57,8 +52,6 @@ else:
 if CONFIG['CC_TYPE'] in ('clang', 'gcc'):
     # Force visibility of cpu and av_log symbols.
     CFLAGS += ['-include', 'libavutil_visibility.h']
-if CONFIG['CC_TYPE'] == 'clang-cl':
-    LOCAL_INCLUDES += ['/media/ffvpx/compat/atomics/win32']
 DEFINES['HAVE_AV_CONFIG_H'] = True
 
 if CONFIG['CC_TYPE'] == 'clang':

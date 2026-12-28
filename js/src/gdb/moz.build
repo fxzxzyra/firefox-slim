@@ -32,13 +32,11 @@ UNIFIED_SOURCES += [
 
 SOURCES += ["tests/test-prettyprinters.cpp"]
 
-if CONFIG["CC_TYPE"] != "clang-cl":
-    # Test expects to see pre-typedef names of base classes, but the compiler will
-    # normally omit those from the debuginfo. The current clang-cl does not support
-    # this option.
-    SOURCES["tests/test-prettyprinters.cpp"].flags += [
-        "-fno-eliminate-unused-debug-types",
-    ]
+# Test expects to see pre-typedef names of base classes, but the compiler will
+# normally omit those from the debuginfo.
+SOURCES["tests/test-prettyprinters.cpp"].flags += [
+    "-fno-eliminate-unused-debug-types",
+]
 
 if CONFIG["CC_TYPE"] == "clang":
     # Clang may complain that -fno-eliminate-unused-debug-types is unused when used

@@ -22,7 +22,7 @@ if CONFIG["CC_TYPE"] == "gcc":
         "-Wno-error=unused-but-set-variable",
         "-Wno-address",
     ]
-if CONFIG["CC_TYPE"] in ("clang", "clang-cl"):
+if CONFIG["CC_TYPE"] == "clang":
     CXXFLAGS += ["-Wno-c++11-narrowing"]
 
 

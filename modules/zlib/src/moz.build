@@ -37,7 +37,7 @@ SOURCES += [
 AllowCompilerWarnings()
 
 # ... most warnings, anyway. https://github.com/madler/zlib/issues/633
-if CONFIG['CC_TYPE'] in ('clang', 'clang-cl'):
+if CONFIG['CC_TYPE'] == 'clang':
     CFLAGS += ["-Wno-deprecated-non-prototype"]
 
 SOURCE_HEADERS += [

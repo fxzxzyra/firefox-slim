@@ -204,16 +204,14 @@ class TestCargoSpec(unittest.TestCase):
     def test_values_are_converted_once(self):
         config = CargoConfig({
             "CARGO": "cargo",
-            "MOZ_CARGO_CC": "clang --driver-mode=cl",
+            "MOZ_CARGO_CC": "clang --target=x86_64-linux-gnu",
             "CARGOFLAGS": "--color 'always'",
             "RUST_LTO_ELIGIBLE": "1",
-            "MOZ_LTO_OBJECT_PATH": "0",
         })
         self.assertEqual(config.get("CARGO"), "cargo")
-        self.assertEqual(config.get("MOZ_CARGO_CC"), ["clang", "--driver-mode=cl"])
+        self.assertEqual(config.get("MOZ_CARGO_CC"), ["clang", "--target=x86_64-linux-gnu"])
         self.assertEqual(config.get("CARGOFLAGS"), ["--color", "always"])
         self.assertIs(config.get("RUST_LTO_ELIGIBLE"), True)
-        self.assertIs(config.get("MOZ_LTO_OBJECT_PATH"), False)
 
     def test_absent_key_reads_as_its_empty_value(self):
         config = CargoConfig({"CARGO": "cargo"})
@@ -284,13 +282,13 @@ class TestComposeArgv(unittest.TestCase):
         cmd = _cmd(
             kind="program",
             names=("nmhproxy",),
-            rustc_flags=("-C", "link-arg=/obj/browser/app/nmhproxy/module.res"),
+            rustc_flags=("-C", "link-arg=-Wl,--build-id"),
         )
         argv = _argv(cmd, _substs())
         self.assertEqual(argv[argv.index("--bin") + 1], "nmhproxy")
         self.assertEqual(
             argv[argv.index("--") + 1 :],
-            ["-C", "link-arg=/obj/browser/app/nmhproxy/module.res"],
+            ["-C", "link-arg=-Wl,--build-id"],
         )
 
     def test_library_flags_do_not_reach_programs(self):
@@ -784,18 +782,6 @@ class TestComposeEnv(unittest.TestCase):
             _env(cmd, substs)["MOZ_CARGO_WRAP_LDFLAGS"], "-Wl,-z,now -lfoobar"
         )
 
-    def test_lto_object_path_stages_objects_per_edge(self):
-        substs = {"MOZ_LTO_OBJECT_PATH": "1"}
-        cmd = _cmd(kind="program", names=("geckodriver",))
-        env = _env(cmd, substs)
-        self.assertIn(
-            "-Wl,-object_path_lto,geckodriver.lto.o/", env["MOZ_CARGO_WRAP_LDFLAGS"]
-        )
-        self.assertIn(
-            "-Wl,-object_path_lto,tests.lto.o/",
-            _env(_cmd(kind="test"), substs)["MOZ_CARGO_WRAP_LDFLAGS"],
-        )
-        self.assertNotIn("object_path_lto", _env(cmd, {})["MOZ_CARGO_WRAP_LDFLAGS"])
 
     def test_host_edges_use_the_host_linker_values(self):
         substs = {

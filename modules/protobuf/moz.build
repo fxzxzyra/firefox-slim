@@ -150,11 +150,6 @@ if CONFIG["CC_TYPE"] in ("clang", "gcc"):
             "-Wno-null-conversion",
             "-Wno-unused-local-typedef",
         ]
-elif CONFIG["CC_TYPE"] == "clang-cl":
-    CXXFLAGS += [
-        "-Wno-macro-redefined",  # 'WIN32_LEAN_AND_MEAN' : macro redefinition
-        "-Wno-sign-compare",
-    ]
 
 
 if CONFIG["MOZ_USE_PTHREADS"]:

@@ -24,9 +24,7 @@ header = """
 skia_opt_flags = []
 
 if CONFIG['MOZ_OPTIMIZE']:
-    if CONFIG['CC_TYPE'] == 'clang-cl':
-        skia_opt_flags += ['-O2']
-    elif CONFIG['CC_TYPE'] in ('clang', 'gcc'):
+    if CONFIG['CC_TYPE'] in ('clang', 'gcc'):
         skia_opt_flags += ['-O3']
 
 """
@@ -86,7 +84,7 @@ if CONFIG['CC_TYPE'] == 'gcc':
         '-Wno-logical-op',
         '-Wno-maybe-uninitialized',
     ]
-if CONFIG['CC_TYPE'] in ('clang', 'clang-cl'):
+if CONFIG['CC_TYPE'] == 'clang':
     CXXFLAGS += [
         '-Wno-implicit-fallthrough',
         '-Wno-inconsistent-missing-override',

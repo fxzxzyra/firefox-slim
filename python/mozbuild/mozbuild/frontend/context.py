@@ -660,12 +660,7 @@ class CompileFlags(TargetCompileFlags):
             (
                 # Disable floating-point contraction by default.
                 "FP_CONTRACT",
-                (
-                    ["-Xclang"]
-                    if context.config.substs.get("CC_TYPE") == "clang-cl"
-                    else []
-                )
-                + ["-ffp-contract=off"],
+                ["-ffp-contract=off"],
                 ("CXXFLAGS", "CFLAGS"),
             ),
         )

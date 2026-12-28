@@ -91,12 +91,11 @@ option(
 enable_icf = depends("--enable-icf")(lambda v: bool(v))
 
 
-with only_when(building_with_gnu_compatible_cc):
-    with only_when(~developer_options | enable_icf):
-        add_flag("-ffunction-sections")
-        add_flag("-fdata-sections")
-    add_flag("-fno-math-errno")
-    add_flag("-fno-exceptions", compiler=cxx_compiler)
+with only_when(~developer_options | enable_icf):
+    add_flag("-ffunction-sections")
+    add_flag("-fdata-sections")
+add_flag("-fno-math-errno")
+add_flag("-fno-exceptions", compiler=cxx_compiler)
 
 # Use absolute paths for diagnostics if supported.
 check_and_add_flag("-fdiagnostics-absolute-paths")
@@ -106,7 +105,7 @@ check_and_add_flag("-fdiagnostics-absolute-paths")
     c_compiler,
     linker_ldflags,
     llvm_objdump,
-    when=building_with_gnu_compatible_cc & gcc_use_gnu_ld & enable_icf,
+    when=gcc_use_gnu_ld & enable_icf,
 )
 @checking("whether the linker supports Identical Code Folding")
 @imports("os")
@@ -273,37 +272,26 @@ def file_prefix_map_flags(path_remapping, path_remappings, compiler):
 set_config("MOZ_FILE_PREFIX_MAP_FLAGS", file_prefix_map_flags)
 
 
-@depends(developer_options, when=building_with_gnu_compatible_cc)
-def check_build_id_uuid(developer_options):
-    return developer_options
-
-
-@depends(developer_options, when=building_with_gnu_compatible_cc)
-def check_build_id_sha1(developer_options):
-    return not developer_options
-
-
 check_and_add_flag("-pipe", when=building_with_gcc)
 
-check_and_add_linker_flag("-Wl,--build-id=uuid", when=check_build_id_uuid)
-check_and_add_linker_flag("-Wl,--build-id=sha1", when=check_build_id_sha1)
+check_and_add_linker_flag("-Wl,--build-id=uuid", when=developer_options)
+check_and_add_linker_flag("-Wl,--build-id=sha1", when=~developer_options)
 
-check_and_add_asm_flag("-Wa,--noexecstack", when=building_with_gnu_compatible_cc)
-check_and_add_linker_flag("-Wl,-z,noexecstack", when=building_with_gnu_compatible_cc)
-check_and_add_linker_flag("-Wl,-z,text", when=building_with_gnu_compatible_cc)
-check_and_add_linker_flag("-Wl,-z,relro", when=building_with_gnu_compatible_cc)
-check_and_add_linker_flag("-Wl,-z,now", when=building_with_gnu_compatible_cc)
-check_and_add_linker_flag("-Wl,-z,nocopyreloc", when=building_with_gnu_compatible_cc)
+check_and_add_asm_flag("-Wa,--noexecstack")
+check_and_add_linker_flag("-Wl,-z,noexecstack")
+check_and_add_linker_flag("-Wl,-z,text")
+check_and_add_linker_flag("-Wl,-z,relro")
+check_and_add_linker_flag("-Wl,-z,now")
+check_and_add_linker_flag("-Wl,-z,nocopyreloc")
 
-check_and_add_asm_flag("-fPIC", when=building_with_gnu_compatible_cc)
-check_and_add_flag("-fPIC", when=building_with_gnu_compatible_cc)
+check_and_add_asm_flag("-fPIC")
+check_and_add_flag("-fPIC")
 
 # DSO flags manipulations
 @depends(
     dso_flags,
     gcc_use_gnu_ld,
     asan | msan | any_ubsan | tsan | enable_fuzzing_interfaces,
-    when=building_with_gnu_compatible_cc,
 )
 def add_gnu_specific_dso_flags(dso_flags, use_gnu_ld, use_sanitizer_runtime):
     ldopts = ["-shared"]
@@ -323,18 +311,13 @@ def moz_fix_link_paths(target, build_env):
 set_config("MOZ_FIX_LINK_PATHS", moz_fix_link_paths)
 
 
-@depends("--enable-address-sanitizer", building_with_gnu_compatible_cc)
-def check_Bsymbolic(enable_asan, building_with_gnu_compatible_cc):
-    return enable_asan and building_with_gnu_compatible_cc
-
-
 # ASan assumes no symbols are being interposed, and when that happens,
 # it's not happy with it. Inconveniently, since Firefox is exporting
 # libffi symbols and Gtk+3 pulls system libffi via libwayland-client,
 # system libffi interposes libffi symbols that ASan assumes are in
 # libxul, so it barfs about buffer overflows.
 # Using -Wl,-Bsymbolic ensures no exported symbol can be interposed.
-check_and_add_linker_flag("-Wl,-Bsymbolic", when=check_Bsymbolic)
+check_and_add_linker_flag("-Wl,-Bsymbolic", when=asan)
 
 
 # Check what kind of list files are supported by the linker
@@ -387,9 +370,9 @@ set_config("EXPAND_LIBS_LIST_STYLE", expand_libs_list_style)
 
 # MOZ_PROGRAM_LDFLAGS
 # ---------------------------------
-@depends(building_with_gnu_compatible_cc, target)
-def moz_program_ldflags(building_with_gnu_compatible_cc, target):
-    if building_with_gnu_compatible_cc and target.kernel != "WASI":
+@depends(target)
+def moz_program_ldflags(target):
+    if target.kernel != "WASI":
         return ["-pie"]
 
 

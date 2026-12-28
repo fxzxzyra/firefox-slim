@@ -262,14 +262,6 @@ class CommonBackend(BuildBackend):
         """Build one Cargo command for all Rust programs of one kind in a directory."""
         first = programs[0]
         objdir = mozpath.normsep(first.objdir)
-        rustc_flags = ()
-        # Windows programs link a version resource generated in the object
-        # directory.
-        if (
-            kind == "program"
-            and self.environment.substs.get("MOZ_WIDGET_TOOLKIT") == "windows"
-        ):
-            rustc_flags = ("-C", f"link-arg={objdir}/module.res")
         return CargoCommand(
             kind=kind,
             manifest_path=mozpath.normsep(first.cargo_file),
@@ -278,25 +270,13 @@ class CommonBackend(BuildBackend):
             features=first.features or (),
             cargo_profile_suffix=profile_suffix,
             working_directory=objdir,
-            rustc_flags=rustc_flags,
             **self._rust_computed_flags(first.relobjdir),
         )
 
     def _rust_tests_command(self, tests, profile_suffix=""):
         """Build a Cargo test command using the directory's Cargo profile."""
-        rustflags = ()
-        substs = self.environment.substs
-        # Test executables load shared libraries from dist/bin. Other platforms
-        # use an rpath, while Windows stages the libraries next to the test
-        # binaries.
-        if substs.get("OS_TARGET") != "WINNT":
-            dist_bin = mozpath.join(self.environment.topobjdir, "dist", "bin")
-            rustflags = ("-C", f"link-arg=-Wl,-rpath,{dist_bin}")
-        # Some crates reference Gecko or breakpad functions that their tests
-        # never call. `-FORCE:UNRESOLVED` lets every clang-cl test binary link
-        # with unresolved symbols, and a test that calls one crashes.
-        elif substs.get("CC_TYPE") == "clang-cl":
-            rustflags = ("-C", "link-arg=-FORCE:UNRESOLVED")
+        dist_bin = mozpath.join(self.environment.topobjdir, "dist", "bin")
+        rustflags = ("-C", f"link-arg=-Wl,-rpath,{dist_bin}")
         return CargoCommand(
             kind="test",
             manifest_path=mozpath.normsep(mozpath.join(tests.srcdir, "Cargo.toml")),

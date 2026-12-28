@@ -353,7 +353,7 @@ def build(
                 return status
 
             pgo_env = os.environ.copy()
-            if instr.config_environment.substs.get("CC_TYPE") in ("clang", "clang-cl"):
+            if instr.config_environment.substs.get("CC_TYPE") == "clang":
                 pgo_env["LLVM_PROFDATA"] = instr.config_environment.substs.get(
                     "LLVM_PROFDATA"
                 )

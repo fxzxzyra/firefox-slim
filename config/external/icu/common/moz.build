@@ -25,7 +25,7 @@ if CONFIG["TARGET_ENDIANNESS"] == "big":
 # in clang 17.
 # https://unicode-org.atlassian.net/browse/ICU-22113
 if (
-    CONFIG["CC_TYPE"] in ("clang", "clang-cl")
+    CONFIG["CC_TYPE"] == "clang"
     and int(CONFIG["CC_VERSION"].split(".")[0]) == 16
 ):
     SOURCES["/intl/icu/source/common/ubidi.cpp"].flags += [

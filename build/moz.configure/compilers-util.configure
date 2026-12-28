@@ -28,13 +28,8 @@ def compiler_class(compiler):
 
             else:
 
-                @depends(compiler, dependable(ldflags), dependable(flags), when=when)
-                def flags(compiler, ldflags, flags):
-                    if compiler.type == "clang-cl":
-                        configure_error(
-                            "checking linker flags for clang-cl is not supported yet"
-                        )
-
+                @depends(dependable(ldflags), dependable(flags), when=when)
+                def flags(ldflags, flags):
                     flags = list(flags or [])
                     flags.extend(ldflags)
                     return flags

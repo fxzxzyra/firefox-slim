@@ -138,18 +138,6 @@ def check_headers(*headers, **kwargs):
     return checks
 
 
-@depends(linker_ldflags, target.kernel)
-def check_symbol_flags(linker_ldflags, kernel):
-    if kernel == "WINNT":
-        # The build doesn't use the compiler to link things as of writing,
-        # but some compilation checks do. When using clang-cl, the only
-        # linker we really support is lld.link, but clang-cl defaults to
-        # link.exe (even when cross-compiling). So we force the use of
-        # lld.link for the linkage checks.
-        return ["-fuse-ld=lld"]
-    return linker_ldflags
-
-
 # Checks for the presence of the given symbol on the target system by compiling
 # a test program. The return value of the template is a check function
 # returning True if the symbol can be found, and None if it is not.
@@ -175,7 +163,7 @@ def check_symbol(
 
     if flags:
 
-        @depends(check_symbol_flags, dependable(flags))
+        @depends(linker_ldflags, dependable(flags))
         def flags(base_flags, extra_flags):
             if base_flags and extra_flags:
                 return base_flags + list(extra_flags)
@@ -184,7 +172,7 @@ def check_symbol(
             return base_flags
 
     else:
-        flags = check_symbol_flags
+        flags = linker_ldflags
 
     return compiler.try_run(
         header=comment + ["%schar %s();" % (extern_c, symbol)],
@@ -321,7 +309,7 @@ def check_and_add_flags(
             @depends(c, dependable(flags))
             def flags(c, flags):
                 # Don't error out just because clang complains about other things.
-                if c.type in ("clang", "clang-cl"):
+                if c.type == "clang":
                     flags += ["-Wno-error=unused-command-line-argument"]
 
                 return flags
@@ -401,7 +389,7 @@ clang_latest_release = dependable("23.1.0")
 @depends(c_compiler, clang_latest_release, when=moz_automation)
 def check_latest_release_version(compiler, clang_latest_release):
     if (
-        compiler.type in ("clang", "clang-cl")
+        compiler.type == "clang"
         and compiler.version > clang_latest_release
         # Don't error out on automation when using clang trunk (18.x is the first
         # version where trunk is always y.0, and release y.1.*)
@@ -447,11 +435,10 @@ def check_and_add_warning(
     )
     is_compatible_clang = depends(c_compiler, max_clang_version)(
         lambda c, max_clang_version: (
-            c.type in ("clang", "clang-cl")
+            c.type == "clang"
             and min_clang_version <= c.version <= max_clang_version
         )
     )
-    is_clang = depends(c_compiler.type)(lambda t: t in ("clang", "clang-cl"))
     res_clang = check_and_add_warning_impl(
         warning, compiler, when & is_compatible_clang, check=False
     )

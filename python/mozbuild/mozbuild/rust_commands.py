@@ -99,7 +99,6 @@ CARGO_CONFIG_KEYS = {
     "MOZ_CLANG_PATH": _as_str,
     "MOZ_LIBCLANG_PATH": _as_str,
     "MOZ_LTO_LDFLAGS": _as_list,
-    "MOZ_LTO_OBJECT_PATH": _bool,
     "MOZ_LTO_RUST_CROSS": _bool,
     "MOZ_PROFILE_GENERATE": _bool,
     "MOZ_RUSTC_BOOTSTRAP_DEFAULT": _as_str,
@@ -319,14 +318,6 @@ def _is_host(cmd):
     return cmd.kind.startswith("host-")
 
 
-def _lto_object_stem(cmd):
-    if _is_host(cmd):
-        return ""
-    if cmd.kind == "test":
-        return "tests"
-    return cmd.names[0] if cmd.names else ""
-
-
 def _subcommand_args(cmd):
     """The Cargo arguments selecting which artifacts the edge builds."""
     args = []
@@ -458,11 +449,6 @@ def _assembled_target_ldflags(cmd, substs):
         + list(cmd.link_flags)
         + substs.get("RUST_PGO_LDFLAGS")
     )
-    # Keep macOS LTO objects in a separate directory for each edge so dsymutil
-    # can read them without collisions.
-    stem = _lto_object_stem(cmd)
-    if stem and substs.get("MOZ_LTO_OBJECT_PATH"):
-        ldflags.append(f"-Wl,-object_path_lto,{stem}.lto.o/")
     return ldflags
 
 

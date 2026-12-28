@@ -23,7 +23,7 @@ include('../glue/common.mozbuild')
 
 HunspellIncludes()
 
-if CONFIG['CC_TYPE'] in ('clang', 'clang-cl'):
+if CONFIG['CC_TYPE'] == 'clang':
     CXXFLAGS += [
         '-Wno-implicit-fallthrough',
     ]

@@ -83,29 +83,6 @@ open as soon as it starts, starting the Profile Manager, or selecting a
 profile. You can also redirect the console output to a file (by adding
 "`> filename.txt`" for example, without the quotes).
 
-## Customizing the debugger's variable value view
-
-You can customize how Visual Studio displays classes in the variable view.
-By default VS displays "{...}" and you need to click the small + icon
-to expand the members. You can change this behaviour, and make Visual
-Studio display whatever data member you want in whatever order, formatted
-however you like instead of just "{...}".
-
-You need to locate a file called "gecko.natvis" under toolkit/library.
-The file contains a list of types and how they should be displayed in
-the debugger. It is XML and after a little practice you should be well
-on your way.
-
-To understand the file in detail refer to [Create custom views of C++
-objects in the debugger using the Natvis framework](https://docs.microsoft.com/en-us/visualstudio/debugger/create-custom-views-of-native-objects)
-
-The file already comes with a number of entries that will make your life
-easier, like support for several string types. If you need to add a custom
-type, or want to change an existing entry for debugging purposes, you can
-easily edit the file. For your convenience it is included in all generated
-Visual Studio projects, and if you edit and save it within Visual Studio, it
-will pick up the changes immediately.
-
 ## Handling multiple processes in Visual Studio
 
 Turn off "Break all processes when one process breaks" to single step a single

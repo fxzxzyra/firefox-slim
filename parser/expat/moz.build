@@ -32,7 +32,7 @@ FINAL_LIBRARY = 'xul'
 
 # Expat 2.8.2 added fallthrough annotations unreachable in our instantiation
 # (upstream PR 1224), tripping clang's -Wunreachable-code-fallthrough.
-if CONFIG['CC_TYPE'] in ('clang', 'clang-cl'):
+if CONFIG['CC_TYPE'] == 'clang':
     CFLAGS += ['-Wno-unreachable-code-fallthrough']
 
 for k, v in expat_defines:

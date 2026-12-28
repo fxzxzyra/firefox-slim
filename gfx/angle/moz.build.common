@@ -1,6 +1,6 @@
 AllowCompilerWarnings()
 
-if CONFIG['CC_TYPE'] in ('clang', 'clang-cl'):
+if CONFIG['CC_TYPE'] == 'clang':
     CXXFLAGS += [
         '-Wno-final-dtor-non-final-class',
         '-Wno-implicit-const-int-float-conversion',

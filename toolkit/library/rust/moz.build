@@ -35,11 +35,6 @@ RUST_TESTS = [
     "gkrust",
 ]
 
-# clang-cl test binaries link with `-FORCE:UNRESOLVED`, which
-# `_rust_tests_command` in `python/mozbuild/mozbuild/backend/common.py` adds.
-# Keep both checks in sync. On Windows, the `links_unused_ffi` exclusions below
-# only apply to mingw.
-links_unused_ffi = CONFIG["OS_TARGET"] != "WINNT" or CONFIG["CC_TYPE"] == "clang-cl"
 RUST_TESTS += ["crash_helper_server"]
 
 
@@ -54,13 +49,9 @@ RUST_TEST_FEATURES.append("firefox-on-glean/gecko_tests")
 # altogether.
 if not CONFIG["MOZ_CODE_COVERAGE"]:
     RUST_TESTS += ["stylo_tests"]
-    # Same happens for the style tests, except the windows linker is not great
-    # at eliminating dead code, so without `-FORCE:UNRESOLVED` we end up with
-    # some missing symbols too.
+    # The style tests also retain unused Gecko bindings under code coverage.
     RUST_TESTS += ["style"]
     # dom_fragmentdirectives depends on nsstring which has Gecko FFI symbols.
-    # The tests don't use these symbols, but without `-FORCE:UNRESOLVED` the
-    # Windows linker pulls them in anyway.
     RUST_TESTS += ["dom_fragmentdirectives"]
     # Likewise for dom_speculationrules.
     RUST_TESTS += ["dom_speculationrules"]
@@ -77,10 +68,9 @@ if CONFIG["TARGET_CPU"] != "x86":
     RUST_TESTS += ["malloc_size_of_derive"]
 
 
-# Rust tests can't reference `libxul`, but code coverage builds and Windows
-# linkers without `-FORCE:UNRESOLVED` don't eliminate the dead references to
-# `libxul` from `kvstore` in `lockstore` tests.
-if not CONFIG["MOZ_CODE_COVERAGE"] and links_unused_ffi:
+# Code coverage builds don't eliminate the dead references to `libxul` from
+# `kvstore` in `lockstore` tests.
+if not CONFIG["MOZ_CODE_COVERAGE"]:
     RUST_TESTS += ["lockstore_rs"]
 
 # The `lockstore` tests link NSS and the Glean tests link SQLite, and the

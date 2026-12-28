@@ -205,7 +205,7 @@ LOCAL_INCLUDES += [
 
 FINAL_LIBRARY = "xul-gtest"
 
-if CONFIG["CC_TYPE"] in ("clang", "clang-cl"):
+if CONFIG["CC_TYPE"] == "clang":
     CXXFLAGS += [
         "-Wno-inconsistent-missing-override",
     ]

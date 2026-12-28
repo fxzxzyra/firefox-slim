@@ -111,15 +111,11 @@ CFLAGS += [
     '-Wno-incompatible-pointer-types',
     '-Wno-unused',                      # too many unused warnings; ignore
 ]
-if CONFIG['CC_TYPE'] in ('clang', 'clang-cl'):
+if CONFIG['CC_TYPE'] == 'clang':
     CFLAGS += [
         '-Wno-incompatible-pointer-types',
         '-Wno-tautological-compare',
         '-Wno-tautological-constant-out-of-range-compare',
-    ]
-if CONFIG['CC_TYPE'] == 'clang-cl':
-    CFLAGS += [
-        '-Wno-unused-variable',
     ]
 
 # See bug 386897.

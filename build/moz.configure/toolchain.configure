@@ -218,26 +218,16 @@ def get_compiler_info(configure_cache, compiler, language, wrapper=[]):
     form of a list or tuple), in the given `language`.
 
     The returned information includes:
-    - the compiler type (clang-cl, clang or gcc)
+    - the compiler type (clang or gcc)
     - the compiler version
     - the compiler supported language
     - the compiler supported language version
     """
-    # Xcode clang versions are different from the underlying llvm version (they
-    # instead are aligned with the Xcode version). Fortunately, we can tell
-    # apart plain clang from Xcode clang, and convert the Xcode clang version
-    # into the more or less corresponding plain clang version.
     check = dedent(
         """\
-        #if defined(_MSC_VER) && defined(__clang__) && defined(_MT)
-        %COMPILER "clang-cl"
-        %VERSION __clang_major__.__clang_minor__.__clang_patchlevel__
-        #elif defined(__clang__)
+        #if defined(__clang__) && !defined(_MSC_VER)
         %COMPILER "clang"
         %VERSION __clang_major__.__clang_minor__.__clang_patchlevel__
-        #  ifdef __apple_build_version__
-        %XCODE 1
-        #  endif
         #elif defined(__GNUC__) && !defined(__MINGW32__)
         %COMPILER "gcc"
         %VERSION __GNUC__.__GNUC_MINOR__.__GNUC_PATCHLEVEL__
@@ -313,42 +303,6 @@ def get_compiler_info(configure_cache, compiler, language, wrapper=[]):
     version = data.get("VERSION")
     if version:
         version = Version(version)
-        if data.get("XCODE"):
-            # Derived from https://en.wikipedia.org/wiki/Xcode#Toolchain_versions
-            # with enough granularity for major.minor version checks further
-            # down the line. `version` is compared against the version in the
-            # "clang version string" column, and the resolved version is the
-            # value from the "LLVM version" column.
-            if version < "9.1":
-                version = Version("4.0.0.or.less")
-            elif version < "10.0":
-                version = Version("5.0.2")
-            elif version < "10.0.1":
-                version = Version("6.0.1")
-            elif version < "11.0":
-                version = Version("7.0.0")
-            elif version < "11.0.3":
-                version = Version("8.0.0")
-            elif version < "12.0":
-                version = Version("9.0.0")
-            elif version < "12.0.5":
-                version = Version("10.0.0")
-            elif version < "13.0":
-                version = Version("11.1.0")
-            elif version < "13.0.1":
-                version = Version("12.0.0")
-            elif version < "14.0":
-                version = Version("13.0.0")
-            elif version < "14.3":
-                version = Version("14.0.0")
-            elif version < "15.0":
-                version = Version("15.0.0")
-            elif version < "16.0":
-                version = Version("16.0.0")
-            elif version < "17.0":
-                version = Version("17.0.6")
-            else:
-                version = Version("19.1.4.or.more")
 
     return namespace(
         type=type,
@@ -359,7 +313,6 @@ def get_compiler_info(configure_cache, compiler, language, wrapper=[]):
         os=data.get("OS"),
         language="C++" if cplusplus else "C",
         language_version=cplusplus if cplusplus else stdc_version,
-        xcode=bool(data.get("XCODE")),
     )
 
 
@@ -390,16 +343,11 @@ def check_compiler(configure_cache, compiler, language, target, wrapper=[]):
     # C17 compiles as C23.
     c17_version = 201710
     if info.language == "C" and info.language_version != c17_version:
-        if info.type == "clang-cl":
-            flags.append("-Xclang")
         flags.append("-std=gnu17")
 
     cxx20_version = 202002
     if info.language == "C++" and info.language_version != cxx20_version:
-        if info.type == "clang-cl":
-            flags.append("-std:c++20")
-        else:
-            flags.append("-std=gnu++20")
+        flags.append("-std=gnu++20")
 
     # Check compiler target
     # --------------------------------------------------------------------
@@ -415,17 +363,7 @@ def check_compiler(configure_cache, compiler, language, target, wrapper=[]):
         toolchain = target.toolchain
 
     if info.type == "clang":
-        # Add the target explicitly when the target is aarch64 macosx, because
-        # the Xcode clang target is named differently, and we need to work around
-        # https://github.com/rust-lang/rust-bindgen/issues/1871 and
-        # https://github.com/alexcrichton/cc-rs/issues/542 so we always want
-        # the target on the command line, even if the compiler would default to
-        # that.
-        if info.xcode and target.os == "OSX" and target.cpu == "aarch64":
-            if "--target=arm64-apple-darwin" not in compiler:
-                flags.append("--target=arm64-apple-darwin")
-            has_target = True
-        elif (
+        if (
             not info.kernel
             or info.kernel != target.kernel
             or not info.endianness
@@ -449,7 +387,7 @@ def check_compiler(configure_cache, compiler, language, target, wrapper=[]):
             flags.append("-m32")
         elif (info.cpu, target.cpu) in same_arch:
             flags.append("-m64")
-        elif info.type in ("clang", "clang-cl"):
+        elif info.type == "clang":
             flags.append("--target=%s" % toolchain)
 
     return namespace(
@@ -491,25 +429,16 @@ def rust_search_path(rust_path, original_path):
     return result
 
 
-# Prepend the mozilla-build msys2 path, since otherwise we can get mismatched
-# cygwin dll errors during configure if we get called from another msys2
-# environment, see bug 1801826.
 @depends(
     build_environment,
-    mozillabuild_bin_paths,
-    clang_search_path,
     rust_search_path,
-    target,
     original_path,
 )
 @imports("os")
 @imports(_from="mach.util", _import="get_virtualenv_base_dir")
 def altered_path(
     build_env,
-    mozillabuild_bin_paths,
-    clang_search_path,
     rust_search_path,
-    target,
     original_path,
 ):
     # Trim trailing empty entries so a stray `;;` in the input doesn't
@@ -520,13 +449,7 @@ def altered_path(
             path.pop()
         return path
 
-    if target.kernel == "Darwin":
-        # The rust compiler wants to execute dsymutil, but it does so in a
-        # non-configurable way (https://github.com/rust-lang/rust/issues/52728)
-        # so we add the clang path.
-        path = strip_trailing_empty_entries(clang_search_path)
-    else:
-        path = strip_trailing_empty_entries(original_path)
+    path = strip_trailing_empty_entries(original_path)
     # cargo needs the rust search path to find cargo-$subcommand.
     path.extend(strip_trailing_empty_entries(rust_search_path))
     # Bug 2040992: Strip mach virtualenv entries so any prepended venvs
@@ -539,7 +462,7 @@ def altered_path(
 
     seen = set()
     altered_path = []
-    for p in mozillabuild_bin_paths + path:
+    for p in path:
         normalized = normalize_path_list_entry(p)
         if normalized in seen:
             continue
@@ -755,34 +678,12 @@ def default_c_compilers(host_or_target, other_c_compiler=None):
     def default_c_compilers(
         host_or_target, target, toolchain_prefix, *other_c_compiler
     ):
-        if host_or_target.kernel == "WINNT":
-            if host_or_target.abi:
-                if host_or_target.abi == "msvc":
-                    supported = types = ("clang-cl",)
-                elif host_or_target.abi == "mingw":
-                    supported = types = ("clang",)
-            else:
-                supported = types = ("clang-cl", "clang")
-        elif host_or_target.kernel == "Darwin":
-            types = ("clang",)
-            supported = ("clang", "gcc")
-        elif host_or_target.kernel == "WASI":
+        if host_or_target.kernel == "WASI":
             supported = types = ("clang",)
         else:
             supported = types = ("clang", "gcc")
 
         info = other_c_compiler[0] if other_c_compiler else None
-
-        if (
-            info
-            and info.type == "clang-cl"
-            and "clang-cl" not in supported
-            and "clang" in supported
-        ):
-            dir_path = os.path.dirname(info.compiler)
-            basename = os.path.basename(info.compiler)
-            clang_name = basename.replace("clang-cl", "clang")
-            info = namespace(compiler=os.path.join(dir_path, clang_name), type="clang")
 
         if info and info.type in supported:
             # When getting default C compilers for the host, we prioritize the
@@ -799,12 +700,7 @@ def default_c_compilers(host_or_target, other_c_compiler=None):
                     # -m32/-m64 for the host, it's probably toolchain-prefixed,
                     # so we prioritize a raw 'gcc' instead.
                     prioritized = info.type
-            if target.os != "WINNT" and host_or_target.os == "WINNT":
-                # When cross-compiling on Windows, don't prioritize. We'll fallback
-                # to checking for clang-cl first.
-                pass
-            else:
-                types = [prioritized] + [t for t in types if t != info.type]
+            types = [prioritized] + [t for t in types if t != info.type]
 
         gcc = ("gcc",)
         if toolchain_prefix and host_or_target is target:
@@ -1258,11 +1154,6 @@ def compiler(
         # that the `checking` message doesn't pretend the compiler can be used
         # to then bail out one line later.
         if info.type == "gcc":
-            if host_or_target.os == "Android":
-                raise FatalCheckError(
-                    "GCC is not supported on Android.\n"
-                    "Please use clang from the Android NDK instead."
-                )
             gcc_version = minimum_gcc_version()
             if info.version < gcc_version:
                 raise FatalCheckError(
@@ -1283,31 +1174,18 @@ def compiler(
                 ):
                     flags.extend(("-isystem", os.path.join(sysroot.path, path)))
 
-        if (info.type, host_or_target.abi) in (
-            ("clang", "msvc"),
-            ("clang-cl", "mingw"),
-        ):
-            raise FatalCheckError("Unknown compiler or compiler not supported.")
-
-        # If you want to bump the version check here ensure the version
-        # is known for Xcode in get_compiler_info.
         # This version can be no higher than the version used in
         # src/bootstrap/src/core/build_steps/llvm.rs's check_llvm_version in the source
         # code of the minimum supported Rust version.
-        if info.type in ("clang", "clang-cl") and info.version < "19.0":
+        if info.type == "clang" and info.version < "19.0":
             raise FatalCheckError(
-                "Only %s 19.0 or newer is supported (found version %s)."
-                % (("clang/llvm" if info.type == "clang" else "clang-cl"), info.version)
+                "Only clang/llvm 19.0 or newer is supported (found version %s)."
+                % info.version
             )
 
         if host_or_target.kernel == "WASI" and info.type != "clang":
             raise FatalCheckError(
                 "Only clang is supported for %s" % host_or_target.alias
-            )
-
-        if host_or_target.os == "WINNT" and info.type == "gcc":
-            raise FatalCheckError(
-                "Firefox cannot be built with mingw-gcc and requires a mingw-clang toolchain to work."
             )
 
         if info.flags:
@@ -1433,9 +1311,6 @@ host_cxx_compiler = compiler(
 
 # Generic compiler-based conditions.
 building_with_gcc = depends(c_compiler)(lambda info: info.type == "gcc")
-building_with_gnu_compatible_cc = depends(c_compiler)(
-    lambda info: info.type != "clang-cl"
-)
 
 
 # Libstdc++ compatibility hacks
@@ -1466,31 +1341,12 @@ set_config("MOZ_STDCXX_COMPAT", True, when=stdcxx_compat)
 # Linker detection
 # ==============================================================
 # The policy is as follows:
-# For macOS:
-# - the linker is lld if the clang used is >= 15 (per LLVM version, not Xcode version).
-# - the linker is also lld on local developer builds if the clang used is >= 13 (per LLVM
-#   version, not Xcode version)
-# - otherwise the linker is ld64, either from XCode on macOS, or from cctools-ports when
-#   cross-compiling.
-# For other OSes:
+# For Linux:
 # - on local developer builds: lld if present and the compiler is clang. Otherwise gold
 #   is used if present otherwise, whatever the compiler uses by default.
 # - on release/official builds: whatever the compiler uses by default, except when the
 #   compiler is clang, in which case lld is preferred when it's new enough.
-@template
-def is_not_winnt_or_sunos(host_or_target):
-    @depends(host_or_target)
-    def is_not_winnt_or_sunos(host_or_target):
-        if host_or_target.kernel not in ("WINNT", "SunOS"):
-            return True
-
-    return is_not_winnt_or_sunos
-
-
-is_linker_option_enabled = is_not_winnt_or_sunos(target)
-
-
-@deprecated_option("--enable-gold", env="MOZ_FORCE_GOLD", when=is_linker_option_enabled)
+@deprecated_option("--enable-gold", env="MOZ_FORCE_GOLD")
 def enable_gold(value):
     if value:
         die("--enable-gold is deprecated, use --enable-linker=gold instead")
@@ -1501,8 +1357,7 @@ def enable_gold(value):
 option(
     "--enable-linker",
     nargs=1,
-    help="Select the linker {bfd, gold, ld64, lld, lld-*, mold}",
-    when=is_linker_option_enabled,
+    help="Select the linker {bfd, gold, lld, lld-*, mold}",
 )
 
 
@@ -1513,9 +1368,7 @@ def select_linker_tmpl(host_or_target):
             "--enable-linker",
             c_compiler,
             developer_options,
-            target,
             stdcxx_compat,
-            when=is_linker_option_enabled,
         )
         host_or_target_str = "target"
     else:
@@ -1523,9 +1376,7 @@ def select_linker_tmpl(host_or_target):
             dependable(None),
             host_c_compiler,
             developer_options,
-            host,
             stdcxx_compat,
-            when=is_not_winnt_or_sunos(host_or_target),
         )
         host_or_target_str = "host"
 
@@ -1533,19 +1384,14 @@ def select_linker_tmpl(host_or_target):
     @checking(f"for {host_or_target_str} linker", lambda x: x.KIND)
     @imports("os")
     @imports("shutil")
-    def select_linker(
-        linker, c_compiler, developer_options, target, stdcxx_compat
-    ):
+    def select_linker(linker, c_compiler, developer_options, stdcxx_compat):
         if linker:
             linker = linker[0]
         else:
             linker = None
 
         def is_valid_linker(linker):
-            if target.kernel == "Darwin":
-                valid_linkers = ("ld64", "lld")
-            else:
-                valid_linkers = ("bfd", "gold", "lld", "mold")
+            valid_linkers = ("bfd", "gold", "lld", "mold")
             if linker in valid_linkers:
                 return True
             if "lld" in valid_linkers and linker.startswith("lld-"):
@@ -1562,30 +1408,18 @@ def select_linker_tmpl(host_or_target):
 
         def try_linker(linker):
             # Generate the compiler flag
-            if linker == "ld64":
-                linker_flag = ["-fuse-ld=ld"]
-            elif linker:
+            if linker:
                 linker_flag = ["-fuse-ld=" + linker]
             else:
                 linker_flag = []
             cmd = cmd_base + linker_flag + version_check
 
-            # ld64 doesn't have anything to print out a version. It does print out
-            # "ld64: For information on command line options please use 'man ld'."
-            # but that would require doing two attempts, one with --version, that
-            # would fail, and another with --help.
-            # Instead, abuse its LD_PRINT_OPTIONS feature to detect a message
-            # specific to it on stderr when it fails to process --version.
             env = dict(os.environ)
-            env["LD_PRINT_OPTIONS"] = "1"
             # Some locales might not print out the strings we are looking for, so
             # ensure consistent output.
             env["LC_ALL"] = "C"
             retcode, stdout, stderr = get_cmd_output(*cmd, env=env)
-            if retcode == 1 and "Logging ld64 options" in stderr:
-                kind = "ld64"
-
-            elif retcode != 0:
+            if retcode != 0:
                 return None
 
             elif "mold" in stdout:
@@ -1619,19 +1453,7 @@ def select_linker_tmpl(host_or_target):
         if (
             result is None
             and c_compiler.type == "clang"
-            and (
-                (
-                    target.kernel != "Darwin"
-                    and (developer_options or c_compiler.version >= "15.0")
-                )
-                or (
-                    target.kernel == "Darwin"
-                    and (
-                        (developer_options and c_compiler.version >= "13.0")
-                        or c_compiler.version >= "15.0"
-                    )
-                )
-            )
+            and (developer_options or c_compiler.version >= "15.0")
         ):
             result = try_linker("lld")
 
@@ -1716,7 +1538,6 @@ def linker_ldflags_tmpl(host_or_target):
             developer_options
             and linker
             and linker.KIND == "lld"
-            and target.kernel != "WINNT"
         ):
             flags.append("-Wl,-O0")
         return flags
@@ -1728,14 +1549,10 @@ linker_ldflags = linker_ldflags_tmpl(target)
 host_linker_ldflags = linker_ldflags_tmpl(host)
 
 
-# There's a wrinkle with MinGW: linker configuration is not enabled, so
-# `select_linker` is never invoked.  Hard-code around it.
-@depends(select_linker, target, c_compiler)
-def gcc_use_gnu_ld(select_linker, target, c_compiler):
-    if select_linker is not None and target.kernel != "Darwin":
+@depends(select_linker)
+def gcc_use_gnu_ld(select_linker):
+    if select_linker is not None:
         return select_linker.KIND in ("bfd", "gold", "lld", "mold")
-    if target.kernel == "WINNT" and c_compiler.type == "clang":
-        return True
     return None
 
 
@@ -1864,11 +1681,8 @@ def debug_flags(env_debug_flags, enable_debug_flags, default_debug_flags):
 set_config("MOZ_DEBUG_FLAGS", debug_flags)
 
 
-@depends(c_compiler, host)
-@imports(
-    _from="mach.logging", _import="enable_blessed", _as="_enable_ansi_escape_codes"
-)
-def color_cflags(info, host):
+@depends(c_compiler)
+def color_cflags(info):
     # We could test compiling with flags. By why incur the overhead when
     # color support should always be present in a specific toolchain
     # version?
@@ -1881,79 +1695,13 @@ def color_cflags(info, host):
     # before adding flags to return values.
     if info.type == "gcc":
         return "-fdiagnostics-color"
-    elif info.type in ["clang", "clang-cl"]:
-        if host.os == "WINNT" and _enable_ansi_escape_codes():
-            return "-fcolor-diagnostics -fansi-escape-codes"
-        else:
-            return "-fcolor-diagnostics"
+    elif info.type == "clang":
+        return "-fcolor-diagnostics"
     else:
         return ""
 
 
 set_config("COLOR_CFLAGS", color_cflags)
-
-# Some standard library headers (notably bionic on Android) declare standard
-# functions (e.g. getchar()) and also #define macros for those standard
-# functions.  libc++ deals with this by doing something like the following
-# (explanatory comments added):
-#
-#   #ifdef FUNC
-#   // Capture the definition of FUNC.
-#   inline _LIBCPP_INLINE_VISIBILITY int __libcpp_FUNC(...) { return FUNC(...); }
-#   #undef FUNC
-#   // Use a real inline definition.
-#   inline _LIBCPP_INLINE_VISIBILITY int FUNC(...) { return _libcpp_FUNC(...); }
-#   #endif
-#
-# _LIBCPP_INLINE_VISIBILITY is typically defined as:
-#
-#   __attribute__((__visibility__("hidden"), __always_inline__))
-#
-# Unfortunately, this interacts badly with our system header wrappers, as the:
-#
-#   #pragma GCC visibility push(default)
-#
-# that they do prior to including the actual system header is treated by the
-# compiler as an explicit declaration of visibility on every function declared
-# in the header.  Therefore, when the libc++ code above is encountered, it is
-# as though the compiler has effectively seen:
-#
-#   int FUNC(...) __attribute__((__visibility__("default")));
-#   int FUNC(...) __attribute__((__visibility__("hidden")));
-#
-# and the compiler complains about the mismatched visibility declarations.
-#
-# However, libc++ will only define _LIBCPP_INLINE_VISIBILITY if there is no
-# existing definition.  We can therefore define it to the empty string (since
-# we are properly managing visibility ourselves) and avoid this whole mess.
-# Note that we don't need to do this with gcc, as libc++ detects gcc and
-# effectively does the same thing we are doing here.
-#
-# _LIBCPP_ALWAYS_INLINE needs a similar workarounds, since it too declares
-# hidden visibility.
-#
-# _LIBCPP_HIDE_FROM_ABI is a macro in libc++ versions in NDKs >=r19.  It too
-# declares hidden visibility, but it also declares functions as excluded from
-# explicit instantiation (roughly: the function can be unused in the current
-# compilation, but does not then trigger an actual definition of the function;
-# it is assumed the real definition comes from elsewhere).  We need to replicate
-# this setup.
-
-
-@depends(c_compiler, target)
-def libcxx_override_visibility(c_compiler, target):
-    if c_compiler.type == "clang" and target.os == "Android":
-        return namespace(
-            empty="",
-            hide_from_abi="__attribute__((__exclude_from_explicit_instantiation__))",
-        )
-
-
-set_define("_LIBCPP_INLINE_VISIBILITY", libcxx_override_visibility.empty)
-set_define("_LIBCPP_ALWAYS_INLINE", libcxx_override_visibility.empty)
-
-set_define("_LIBCPP_HIDE_FROM_ABI", libcxx_override_visibility.hide_from_abi)
-
 
 # _LIBCPP_EXPORTED_FROM_ABI has no #ifndef guard in __config, so disable the
 # annotations rather than override it. wasi only: elsewhere libc++ uses them for
@@ -1973,22 +1721,13 @@ set_define(
 set_define("_LIBCPP_REMOVE_TRANSITIVE_INCLUDES", True, when=using_libcxx)
 
 
-@depends(target, build_environment)
-def visibility_flags(target, env):
-    if target.os != "WINNT":
-        if target.kernel in ("Darwin", "FreeBSD", "OpenBSD"):
-            return ("-fvisibility=hidden", "-fvisibility-inlines-hidden")
-        return (
-            "-I%s/system_wrappers" % os.path.join(env.dist),
-            "-include",
-            "%s/config/gcc_hidden.h" % env.topsrcdir,
-        )
-
-
-@depends(target, visibility_flags)
-def wrap_system_includes(target, visibility_flags):
-    if visibility_flags and target.kernel != "Darwin":
-        return True
+@depends(build_environment)
+def visibility_flags(env):
+    return (
+        "-I%s/system_wrappers" % os.path.join(env.dist),
+        "-include",
+        "%s/config/gcc_hidden.h" % env.topsrcdir,
+    )
 
 
 set_define(
@@ -1998,26 +1737,17 @@ set_define(
 set_define(
     "HAVE_VISIBILITY_ATTRIBUTE", depends(visibility_flags)(lambda v: bool(v) or None)
 )
-set_config("WRAP_SYSTEM_INCLUDES", wrap_system_includes)
+set_config("WRAP_SYSTEM_INCLUDES", True)
 set_config("VISIBILITY_FLAGS", visibility_flags)
 
 
-# try harder, when checking for __thread support, see bug 521750 comment #33 and below
-# We pass linker_optimize_flags to the linker because if dead_strip is
-# enabled, the linker in xcode 4.1 will crash. Without this it would crash when
-# linking XUL.
-
-
-@depends(target, c_compiler)
-def check_thread(target, c_compiler):
+@depends(target)
+def check_thread(target):
     if target.cpu in ("mips32", "mips64"):
         # mips builds fail with TLS variables because of a binutils bug.
         # See bug 528687
         return False
-    if target.os == "Android":
-        # The custom dynamic linker doesn't support TLS variables
-        return False
-    return c_compiler.type != "clang-cl"
+    return True
 
 
 set_define(
@@ -2031,48 +1761,9 @@ set_define(
 )
 
 
-@template
-def depend_cflags(host_or_target_c_compiler):
-    @depends(host_or_target_c_compiler)
-    def depend_cflags(host_or_target_c_compiler):
-        if host_or_target_c_compiler.type != "clang-cl":
-            return ["-MD", "-MP", "-MF $(MDDEPDIR)/$(@F).pp"]
-        else:
-            # clang-cl doesn't accept the normal -MD -MP -MF options that clang
-            # does, but the underlying cc1 binary understands how to generate
-            # dependency files.  These options are based on analyzing what the
-            # normal clang driver sends to cc1 when given the "correct"
-            # dependency options.
-            return [
-                "-Xclang",
-                "-MP",
-                "-Xclang",
-                "-dependency-file",
-                "-Xclang",
-                "$(MDDEPDIR)/$(@F).pp",
-                "-Xclang",
-                "-MT",
-                "-Xclang",
-                "$@",
-            ]
-
-    return depend_cflags
-
-
-set_config("_DEPEND_CFLAGS", depend_cflags(c_compiler))
-set_config("_HOST_DEPEND_CFLAGS", depend_cflags(host_c_compiler))
-
-
-@depends(c_compiler)
-def preprocess_option(compiler):
-    # The uses of PREPROCESS_OPTION depend on the spacing for -o/-Fi.
-    if compiler.type in ("gcc", "clang"):
-        return "-E -o "
-    else:
-        return "-P -Fi"
-
-
-set_config("PREPROCESS_OPTION", preprocess_option)
+set_config("_DEPEND_CFLAGS", ["-MD", "-MP", "-MF $(MDDEPDIR)/$(@F).pp"])
+set_config("_HOST_DEPEND_CFLAGS", ["-MD", "-MP", "-MF $(MDDEPDIR)/$(@F).pp"])
+set_config("PREPROCESS_OPTION", "-E -o ")
 
 
 # On Power ISA, determine compiler flags for VMX, VSX and VSX-3.
@@ -2094,16 +1785,13 @@ is_arm_eabi = c_compiler.try_compile(
         #error Not ARM EABI.
         #endif""",
     check_msg="for ARM EABI",
-    when=building_with_gnu_compatible_cc
-    & depends(target.cpu)(lambda cpu: cpu == "arm"),
+    when=depends(target.cpu)(lambda cpu: cpu == "arm"),
 )
 
 
-@depends(target, is_arm_eabi, c_compiler)
-def target_xpcom_abi(target, is_arm_eabi, compiler):
-    if compiler.type == "clang-cl":
-        return f"{target.cpu}-msvc"
-    elif target.cpu == "arm":
+@depends(target, is_arm_eabi)
+def target_xpcom_abi(target, is_arm_eabi):
+    if target.cpu == "arm":
         target_compiler_abi = "eabi" if is_arm_eabi else "oabi"
         return f"{target.cpu}-{target_compiler_abi}-gcc3"
     else:
@@ -2124,88 +1812,13 @@ def asan():
     return True
 
 
-with only_when(asan):
-    option(
-        env="MOZ_CLANG_RT_ASAN_LIB_PATH",
-        nargs=1,
-        help="Path to clang runtime asan library",
-    )
-
-    @depends(
-        c_compiler,
-        target,
-        "MOZ_CLANG_RT_ASAN_LIB_PATH",
-    )
-    @imports("os")
-    @imports("glob")
-    def clang_rt_asan_lib_path(c_compiler, target, clang_rt_asan_lib):
-        if clang_rt_asan_lib:
-            if os.path.exists(clang_rt_asan_lib[0]):
-                return clang_rt_asan_lib[0]
-            else:
-                die(
-                    f"Specified MOZ_CLANG_RT_ASAN_LIB_PATH value '{clang_rt_asan_lib}' doesn't exist. "
-                )
-
-        # Look for the ASan runtime binary
-        if c_compiler.type == "clang-cl":
-            cpu = {"x86": "i386"}.get(target.cpu, target.cpu)
-            clang_rt_asan_lib = f"clang_rt.asan_dynamic-{cpu}.dll"
-            subdir = "windows"
-        elif target.os == "Android":
-            cpu = {"x86": "i686"}.get(target.cpu, target.cpu)
-            clang_rt_asan_lib = f"libclang_rt.asan-{cpu}-android.so"
-            subdir = "linux"
-        else:
-            return
-
-        search_path = os.path.join(
-            os.path.dirname(c_compiler.compiler),
-            "..",
-            "lib",
-            "clang",
-            "*",
-            "lib",
-            subdir,
-            clang_rt_asan_lib,
-        )
-        if candidates := glob.glob(search_path):
-            return candidates[0]
-
-        die(
-            f"Couldn't find {clang_rt_asan_lib}. "
-            f"It should be available in the same location as {c_compiler.type}."
-        )
-
-    set_config("MOZ_CLANG_RT_ASAN_LIB_PATH", clang_rt_asan_lib_path)
-
-
-@depends(
-    c_compiler,
-    target,
-    compilation_flags,
-    linker_flags,
-    build_environment,
-    when=asan,
-)
-def asan_flags(c_compiler, target, compilation_flags, linker_flags, build_env):
-    if c_compiler.type == "clang-cl":
-        # Suppressing errors in recompiled code.
-        if target.os == "WINNT":
-            flag = f"-fsanitize-blacklist={build_env.topsrcdir}/build/sanitizers/asan_blacklist_win.txt"
-            compilation_flags.cflags.append(flag)
-            compilation_flags.cxxflags.append(flag)
-        # Disable MSVC STL <optional> ASan annotations that produce
-        # false-positive use-after-poison reports at -O2.
-        # https://github.com/llvm/llvm-project/issues/204041
-        compilation_flags.cxxflags.append("-D_DISABLE_OPTIONAL_ANNOTATION")
-
+@depends(compilation_flags, linker_flags, when=asan)
+def asan_flags(compilation_flags, linker_flags):
     asan_flag = "-fsanitize=address"
     compilation_flags.cflags.append(asan_flag)
     compilation_flags.cxxflags.append(asan_flag)
 
-    if c_compiler.type != "clang-cl":
-        linker_flags.ldflags.extend([asan_flag, "-rdynamic"])
+    linker_flags.ldflags.extend([asan_flag, "-rdynamic"])
 
 
 set_define("MOZ_ASAN", True, when=asan)
@@ -2222,13 +1835,12 @@ def msan():
     return True
 
 
-@depends(c_compiler, compilation_flags, linker_flags, when=msan)
-def msan_flags(c_compiler, compilation_flags, linker_flags):
+@depends(compilation_flags, linker_flags, when=msan)
+def msan_flags(compilation_flags, linker_flags):
     flags = ["-fsanitize=memory", "-fsanitize-memory-track-origins"]
     compilation_flags.cflags.extend(flags)
     compilation_flags.cxxflags.extend(flags)
-    if c_compiler.type != "clang-cl":
-        linker_flags.ldflags.extend(flags + ["-rdynamic"])
+    linker_flags.ldflags.extend(flags + ["-rdynamic"])
 
 
 set_define("MOZ_MSAN", True, when=msan)
@@ -2244,13 +1856,12 @@ def tsan():
     return True
 
 
-@depends(c_compiler, compilation_flags, linker_flags, when=tsan)
-def tsan_flags(c_compiler, compilation_flags, linker_flags):
+@depends(compilation_flags, linker_flags, when=tsan)
+def tsan_flags(compilation_flags, linker_flags):
     flag = "-fsanitize=thread"
     compilation_flags.cflags.append(flag)
     compilation_flags.cxxflags.append(flag)
-    if c_compiler.type != "clang-cl":
-        linker_flags.ldflags.extend(["-fsanitize=thread", "-rdynamic"])
+    linker_flags.ldflags.extend(["-fsanitize=thread", "-rdynamic"])
 
 
 set_define("MOZ_TSAN", True, when=tsan)
@@ -2290,12 +1901,12 @@ def ubsan(options, optimize):
 
 
 @depends(
-    ubsan, c_compiler, compilation_flags, linker_flags, build_environment, when=ubsan
+    ubsan, compilation_flags, linker_flags, build_environment, when=ubsan
 )
 @imports(_from="__builtin__", _import="open")
 @imports(_from="glob", _import="glob")
 @imports("shutil")
-def ubsan_flags(ubsan_checks, c_compiler, compilation_flags, linker_flags, build_env):
+def ubsan_flags(ubsan_checks, compilation_flags, linker_flags, build_env):
     ubsan_txt = os.path.join(build_env.topobjdir, "ubsan_blacklist.txt")
     with open(ubsan_txt, "w") as out_fd:
         for blacklist in sorted(
@@ -2317,8 +1928,7 @@ def ubsan_flags(ubsan_checks, c_compiler, compilation_flags, linker_flags, build
     ]
     compilation_flags.cflags.extend(flags)
     compilation_flags.cxxflags.extend(flags)
-    if c_compiler.type != "clang-cl":
-        linker_flags.ldflags.extend(["-fsanitize=undefined", "-rdynamic"])
+    linker_flags.ldflags.extend(["-fsanitize=undefined", "-rdynamic"])
 
 
 option(
@@ -2333,15 +1943,12 @@ def ub_signed_overflow_san():
 
 
 @depends(
-    c_compiler,
     compilation_flags,
     linker_flags,
     build_environment,
     when=ub_signed_overflow_san,
 )
-def ub_signed_overflow_san_flags(
-    c_compiler, compilation_flags, linker_flags, build_env
-):
+def ub_signed_overflow_san_flags(compilation_flags, linker_flags, build_env):
     sanitizer_blacklist = os.path.join(
         build_env.topsrcdir,
         "build",
@@ -2354,8 +1961,7 @@ def ub_signed_overflow_san_flags(
     ]
     compilation_flags.cflags.extend(flags)
     compilation_flags.cxxflags.extend(flags)
-    if c_compiler.type != "clang-cl":
-        linker_flags.ldflags.extend(["-fsanitize=signed-integer-overflow", "-rdynamic"])
+    linker_flags.ldflags.extend(["-fsanitize=signed-integer-overflow", "-rdynamic"])
 
 
 option(
@@ -2370,15 +1976,12 @@ def ub_unsigned_overflow_san():
 
 
 @depends(
-    c_compiler,
     compilation_flags,
     linker_flags,
     build_environment,
     when=ub_unsigned_overflow_san,
 )
-def ub_unsigned_overflow_san_flags(
-    c_compiler, compilation_flags, linker_flags, build_env
-):
+def ub_unsigned_overflow_san_flags(compilation_flags, linker_flags, build_env):
     sanitizer_blacklist = os.path.join(
         build_env.topsrcdir,
         "build",
@@ -2391,11 +1994,9 @@ def ub_unsigned_overflow_san_flags(
     ]
     compilation_flags.cflags.extend(flags)
     compilation_flags.cxxflags.extend(flags)
-    if c_compiler.type != "clang-cl":
-        linker_flags.ldflags.extend([
-            "-fsanitize=unsigned-integer-overflow",
-            "-rdynamic",
-        ])
+    linker_flags.ldflags.extend(
+        ["-fsanitize=unsigned-integer-overflow", "-rdynamic"]
+    )
 
 
 #
@@ -2464,7 +2065,6 @@ def security_hardening_cflags(
 
             if (
                 c_compiler.type == "clang"
-                and target.os not in ("WINNT", "OSX", "OpenBSD")
                 and (
                     (
                         c_compiler.version >= "11.0.1"
@@ -2483,12 +2083,10 @@ def security_hardening_cflags(
         # Linux32 fails some xpcshell tests with -ftrivial-auto-var-init
         linux32 = target.kernel == "Linux" and target.cpu == "x86"
         if (
-            (c_compiler.type == "clang" or c_compiler.type == "clang-cl")
+            c_compiler.type == "clang"
             and c_compiler.version >= "8"
             and not linux32
         ):
-            if c_compiler.type == "clang-cl":
-                trivial_auto_var_init.append("-Xclang")
             trivial_auto_var_init.append("-ftrivial-auto-var-init=pattern")
             # Always enable on debug builds.
             if debug:
@@ -2501,21 +2099,6 @@ def security_hardening_cflags(
             # Cannot use level 2 because sqlite3 and icu use the [1] GNU syntax.
             flags.append("-fstrict-flex-arrays=1")
 
-        # Control Flow Guard (CFG) ----------------------------
-        if (
-            c_compiler.type == "clang-cl"
-            and c_compiler.version >= "8"
-            and (target.cpu != "aarch64" or c_compiler.version >= "8.0.1")
-        ):
-            if target.cpu == "aarch64" and c_compiler.version >= "10.0.0":
-                # The added checks in clang 10 make arm64 builds crash. (Bug 1639318)
-                flags.append("-guard:cf,nochecks")
-            else:
-                flags.append("-guard:cf")
-            # nolongjmp is needed because clang doesn't emit the CFG tables of
-            # setjmp return addresses https://bugs.llvm.org/show_bug.cgi?id=40057
-            ldflags.append("-guard:cf,nolongjmp")
-
     # ----------------------------------------------------------
     # If ASAN _is_ on, disable FORTIFY_SOURCE just to be safe
     if asan:
@@ -2524,9 +2107,6 @@ def security_hardening_cflags(
     # fno-common -----------------------------------------
     # Do not merge variables for ASAN; can detect some subtle bugs
     if asan:
-        # clang-cl does not recognize the flag, it must be passed down to clang
-        if c_compiler.type == "clang-cl":
-            flags.append("-Xclang")
         flags.append("-fno-common")
 
     return namespace(
@@ -2667,7 +2247,7 @@ def coverage_cflags(target, c_compiler, build_env, moz_automation):
     cflags = ["--coverage"]
 
     # clang 11 no longer accepts this flag (its behavior became the default)
-    if c_compiler.type in ("clang", "clang-cl") and c_compiler.version < "11.0.0":
+    if c_compiler.type == "clang" and c_compiler.version < "11.0.0":
         cflags += [
             "-Xclang",
             "-coverage-no-function-names-in-data",
@@ -2675,22 +2255,14 @@ def coverage_cflags(target, c_compiler, build_env, moz_automation):
 
     # In automation we have patch adding -fprofile-abs-path starting with Clang 22
     # This patch was accepted upstream in Clang 24
-    if c_compiler.type in ("clang", "clang-cl") and (
+    if c_compiler.type == "clang" and (
         c_compiler.version >= "24.0.0"
         or (c_compiler.version >= "22.0.0" and moz_automation)
     ):
         cflags += ["-fprofile-abs-path"]
 
     exclude = []
-    if target.os == "WINNT" and c_compiler.type == "clang-cl":
-        # VS files
-        exclude.append("^.*[vV][sS]20[0-9]{2}.*$")
-        # Files in fetches directory.
-        exclude.append("^.*[\\\\/]fetches[\\\\/].*$")
-    elif target.os == "OSX":
-        # Files in fetches directory.
-        exclude.append("^.*/fetches/.*$")
-    elif target.os == "GNU":
+    if target.os == "GNU":
         # Files in fetches directory.
         exclude.append("^.*/fetches/.*$")
         # Files in /usr/
@@ -2711,7 +2283,7 @@ def coverage_cflags(target, c_compiler, build_env, moz_automation):
 
 
 set_config("COVERAGE_CFLAGS", coverage_cflags)
-add_linker_flag("--coverage", when=code_coverage & building_with_gnu_compatible_cc)
+add_linker_flag("--coverage", when=code_coverage)
 
 # Assembler detection
 # ==============================================================
@@ -2793,9 +2365,6 @@ def llvm_config(host_c_compiler, c_compiler):
         if compiler and compiler.type == "clang":
             clang = compiler.compiler
             break
-        elif compiler and compiler.type == "clang-cl":
-            clang = os.path.join(os.path.dirname(compiler.compiler), "clang")
-            break
 
     if not clang:
         die("Cannot --enable-clang-plugin when not building with clang")
@@ -2824,9 +2393,6 @@ def llvm_tool(name):
             if compiler and compiler.type == "clang":
                 clang = compiler.compiler
                 break
-            elif compiler and compiler.type == "clang-cl":
-                clang = os.path.join(os.path.dirname(compiler.compiler), "clang")
-                break
 
         if not clang and bindgen_config_paths:
             clang = bindgen_config_paths.clang_path
@@ -2851,10 +2417,6 @@ llvm_objdump = check_prog(
 )
 
 
-# Force clang-cl compiler to treat input as C++
-# ==============================================================
-add_flag("-TP", cxx_compiler, when=target_is_windows & ~building_with_gnu_compatible_cc)
-
 # Use the old libstdc++ ABI
 # ==============================================================
 add_flag(
@@ -2871,19 +2433,14 @@ add_flag(
 
 # Always included configuration file
 # ==============================================================
-@depends(c_compiler, build_environment, build_project)
-def defines_cpp_flags(c_compiler, build_environment, build_project):
+@depends(build_environment, build_project)
+def defines_cpp_flags(build_environment, build_project):
     if build_project == "js":
         config_h = "js/src/js-confdefs.h"
     else:
         config_h = "mozilla-config.h"
 
-    if c_compiler.type == "clang-cl":
-        flag = "-FI"
-    else:
-        flag = "-include"
-
-    return ["-DMOZILLA_CLIENT", flag, f"{build_environment.topobjdir}/{config_h}"]
+    return ["-DMOZILLA_CLIENT", "-include", f"{build_environment.topobjdir}/{config_h}"]
 
 
 set_config("OS_COMPILE_CFLAGS", defines_cpp_flags)
@@ -3083,12 +2640,6 @@ def ar_config(c_compiler, toolchain_prefix=None):
     @imports(_from="mozshellutil", _import="split")
     def ar_config(toolchain_prefix, c_compiler, env_flags):
         extra_ar_flags = tuple(split(env_flags[0]))
-        if c_compiler.type == "clang-cl":
-            return namespace(
-                names=("llvm-lib",),
-                flags=("-llvmlibthin", "-out:$@") + extra_ar_flags,
-            )
-
         names = tuple("%s%s" % (p, "ar") for p in (toolchain_prefix or ()) + ("",))
         if c_compiler.type == "clang":
             # Get the llvm-ar path as per the output from clang --print-prog-name=llvm-ar
@@ -3189,14 +2740,11 @@ check_prog("NM", nm_names, paths=clang_search_path, when=target_has_linux_kernel
 option("--enable-cpp-rtti", help="Enable C++ RTTI")
 
 
-@depends(compilation_flags, c_compiler, "--enable-cpp-rtti")
-def enable_cpp_rtti(compilation_flags, c_compiler, enable_rtti):
+@depends(compilation_flags, "--enable-cpp-rtti")
+def enable_cpp_rtti(compilation_flags, enable_rtti):
     if enable_rtti:
         return
-    if c_compiler.type == "clang-cl":
-        compilation_flags.cxxflags.append("-GR-")
-    else:
-        compilation_flags.cxxflags.append("-fno-rtti")
+    compilation_flags.cxxflags.append("-fno-rtti")
 
 
 option(
@@ -3385,7 +2933,7 @@ def htmlaccel_config(target, c_compiler):
     # loongarch64 needs -mlsx to explicitly enable LSX on ABI 1.0
     # toolchains.
     #
-    # clang-cl doesn't tolerate -flax-vector-conversions but GCC requires it.
+    # GCC requires -flax-vector-conversions.
     #
     # -mavx2 doesn't change codegen vs. -mavx. AVX2 and BMI always co-occur
     # in Intel CPUs, but there are AMD CPUs that have AVX and BMI without
@@ -3400,50 +2948,3 @@ def htmlaccel_config(target, c_compiler):
 
 
 set_config("HTML_ACCEL_FLAGS", htmlaccel_config)
-
-
-@depends(c_compiler, compilation_flags, coverage_cflags, linker_flags)
-@imports(_from="mozshellutil", _import="split", _as="shellsplit")
-def extra_linker_flags(compiler, compilation_flags, coverage_cflags, linker_flags):
-    if compiler.type != "clang-cl":
-        return
-    with create_temporary_file(suffix=".c") as path:
-        # On clang-cl builds only, we run the linker via separate commands rather
-        # than invoking it through the compiler. We want to figure out what flags
-        # the compiler would add to the linker command line based on the extra
-        # compiler flags we use (notably, for sanitizer)
-        # The -### argument to clang/clang-cl tells us what commands it would run
-        # internally, and the last of them is going to be the linker.
-        # What we want to do is compare the linker commands the compiler would
-        # invoke with a limited set of flags vs. all of them.
-        # Typically, that will give us some extra flags, including extra libs for
-        # the clang runtime.
-
-        path_stem = os.path.basename(path)[: -len(".c")]
-
-        def is_in_out_arg(arg):
-            return arg.startswith("-out:") or os.path.basename(arg).startswith(
-                path_stem
-            )
-
-        cmd = [
-            compiler.compiler,
-            path,
-            "-fuse-ld=lld",
-            "-MD",
-            "-###",
-        ] + compiler.flags
-        retcode, stdout, stderr = get_cmd_output(*cmd)
-        if retcode != 0:
-            die("Error while running %s:\n%s" % (" ".join(cmd), stderr))
-        linker_command = shellsplit(stderr.splitlines()[-1])
-        linker_args = set(arg for arg in linker_command if not is_in_out_arg(arg))
-        cmd += compilation_flags.cflags + (coverage_cflags or [])
-        retcode, stdout, stderr = get_cmd_output(*cmd)
-    if retcode != 0:
-        die("Error while running %s:\n%s" % (" ".join(cmd), stderr))
-    linker_flags.ldflags.extend(
-        arg
-        for arg in shellsplit(stderr.splitlines()[-1])
-        if not is_in_out_arg(arg) and arg not in linker_args
-    )

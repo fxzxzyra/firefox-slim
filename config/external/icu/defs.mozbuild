@@ -45,7 +45,7 @@ AllowCompilerWarnings()
 
 # We allow compiler warnings, but we can at least cut down on spammy
 # warnings that get triggered for every file.
-if CONFIG["CC_TYPE"] in ("clang", "clang-cl"):
+if CONFIG["CC_TYPE"] == "clang":
     CFLAGS += [
         "-Wno-comma",
         "-Wno-implicit-const-int-float-conversion",

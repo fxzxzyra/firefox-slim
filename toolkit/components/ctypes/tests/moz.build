@@ -31,7 +31,7 @@ if CONFIG["COMPILE_ENVIRONMENT"]:
         shared_library
     ]
 
-if CONFIG["CC_TYPE"] in ("clang", "clang-cl"):
+if CONFIG["CC_TYPE"] == "clang":
     CXXFLAGS += ["-Wno-varargs"]
 
 SOURCE_HEADERS += [

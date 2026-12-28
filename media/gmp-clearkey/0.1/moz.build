@@ -69,8 +69,3 @@ if CONFIG["CC_TYPE"] in ("clang", "gcc"):
         "-include",
         "unistd.h",  # for getpid() prototype
     ]
-elif CONFIG["CC_TYPE"] == "clang-cl":
-    CFLAGS += [
-        "-FI",
-        "stdio.h",  # for sprintf() prototype
-    ]

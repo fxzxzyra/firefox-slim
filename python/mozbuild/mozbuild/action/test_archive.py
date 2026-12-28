@@ -660,19 +660,6 @@ if buildconfig.substs.get("MOZ_CODE_COVERAGE"):
     })
 
 
-if (
-    buildconfig.substs.get("MOZ_ASAN")
-    and buildconfig.substs.get("CC_TYPE") == "clang-cl"
-):
-    asan_dll = {
-        "source": buildconfig.topobjdir,
-        "base": "dist/bin",
-        "pattern": os.path.basename(buildconfig.substs["MOZ_CLANG_RT_ASAN_LIB_PATH"]),
-        "dest": "bin",
-    }
-    ARCHIVE_FILES["common"].append(asan_dll)
-
-
 if buildconfig.substs.get("commtopsrcdir"):
     commtopsrcdir = buildconfig.substs.get("commtopsrcdir")
     mozharness_comm = {

@@ -125,7 +125,6 @@ UNIFIED_SOURCES += [
 
 if (
     CONFIG["WRAP_STL_INCLUDES"]
-    and CONFIG["CC_TYPE"] != "clang-cl"
     and CONFIG["OS_TARGET"] != "Android"
 ):
     UNIFIED_SOURCES += [

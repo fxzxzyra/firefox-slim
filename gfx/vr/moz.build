@@ -62,7 +62,7 @@ IPDL_SOURCES = [
 CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
 CFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
 
-if CONFIG["CC_TYPE"] in ("clang", "clang-cl"):
+if CONFIG["CC_TYPE"] == "clang":
     COMPILE_FLAGS["WARNINGS_CXXFLAGS"] += ["-Werror=switch"]
 
 include("/ipc/chromium/chromium-config.mozbuild")

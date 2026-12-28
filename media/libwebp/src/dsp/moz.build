@@ -118,7 +118,7 @@ elif CONFIG['TARGET_CPU'].startswith('mips'):
         '/third_party/libwebp/src/dsp/yuv_mips_dsp_r2.c',
     ]
 
-if CONFIG['CC_TYPE'] in ('clang', 'clang-cl'):
+if CONFIG['CC_TYPE'] == 'clang':
     CFLAGS += ['-Wno-unreachable-code']
 
 # Add libFuzzer configuration directives

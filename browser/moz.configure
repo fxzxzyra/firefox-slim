@@ -34,7 +34,6 @@ include("../toolkit/moz.configure")
     artifact_builds,
     moz_child_process_name,
     llvm_symbolizer,
-    clang_rt_asan_lib_path,
     moz_pkg_binpath,
     moz_pkg_respath,
 )
@@ -43,7 +42,7 @@ include("../toolkit/moz.configure")
 def package_manifest_defines(
     app_name, app_displayname, debug, layout_debugger, system_nspr, system_nss,
     artifact_builds, child_process_name, llvm_symbolizer,
-    clang_rt_asan_lib_path, binpath, respath,
+    binpath, respath,
 ):
     defines = [
         f"-DMOZ_APP_NAME={app_name}",
@@ -67,8 +66,6 @@ def package_manifest_defines(
         defines.append("-DMOZ_ARTIFACT_BUILDS=1")
     if llvm_symbolizer:
         defines.append(f"-DLLVM_SYMBOLIZER={basename(llvm_symbolizer)}")
-    if clang_rt_asan_lib_path:
-        defines.append(f"-DMOZ_CLANG_RT_ASAN_LIB={basename(clang_rt_asan_lib_path)}")
     return quote_defines(defines)
 
 

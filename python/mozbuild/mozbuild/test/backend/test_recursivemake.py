@@ -1327,7 +1327,8 @@ class TestRecursiveMakeBackend(BackendTester):
         self.assertEqual(edge["kind"], "test")
         self.assertEqual(edge["cargo_profile_suffix"], "megazord")
         self.assertEqual(edge["cargo_crate_type"], "")
-        self.assertEqual(edge["rustflags"], [])
+        dist_bin = mozpath.join(env.topobjdir, "dist", "bin")
+        self.assertEqual(edge["rustflags"], ["-C", f"link-arg=-Wl,-rpath,{dist_bin}"])
 
     def test_rust_tests_command_spec(self):
         """An ordinary test edge carries its package names and no Cargo profile."""
@@ -1339,22 +1340,6 @@ class TestRecursiveMakeBackend(BackendTester):
         self.assertEqual(edge["cargo_profile_suffix"], "")
         dist_bin = mozpath.join(env.topobjdir, "dist", "bin")
         self.assertEqual(edge["rustflags"], ["-C", f"link-arg=-Wl,-rpath,{dist_bin}"])
-
-    def test_rust_tests_command_spec_clang_cl(self):
-        env = self._get_environment(
-            "rust-library-flags", substs={"OS_TARGET": "WINNT", "CC_TYPE": "clang-cl"}
-        )
-        env = self._consume("rust-library-flags", RecursiveMakeBackend, env=env)
-        edge = self._cargo_spec(env, ".cargo-tests-spec.json")["edge"]
-        self.assertEqual(edge["rustflags"], ["-C", "link-arg=-FORCE:UNRESOLVED"])
-
-    def test_rust_tests_command_spec_mingw(self):
-        env = self._get_environment(
-            "rust-library-flags", substs={"OS_TARGET": "WINNT", "CC_TYPE": "clang"}
-        )
-        env = self._consume("rust-library-flags", RecursiveMakeBackend, env=env)
-        edge = self._cargo_spec(env, ".cargo-tests-spec.json")["edge"]
-        self.assertEqual(edge["rustflags"], [])
 
     def test_rust_tests_index(self):
         env = self._consume("rust-library-flags", RecursiveMakeBackend)
@@ -1458,7 +1443,7 @@ class TestRecursiveMakeBackend(BackendTester):
         expected = [
             f"CARGO_FILE := {env.topsrcdir}/Cargo.toml",
             f"CARGO_TARGET_DIR := {env.topobjdir}",
-            "RUST_PROGRAMS += $(DEPTH)/i686-pc-windows-msvc/release/test-program-features.exe",
+            "RUST_PROGRAMS += $(DEPTH)/i686-unknown-linux-gnu/release/test-program-features",
             "RUST_CARGO_PROGRAMS += test-program-features",
         ]
 
@@ -1479,7 +1464,7 @@ class TestRecursiveMakeBackend(BackendTester):
         expected = [
             f"CARGO_FILE := {env.topsrcdir}/Cargo.toml",
             f"CARGO_TARGET_DIR := {env.topobjdir}",
-            "HOST_RUST_PROGRAMS += $(DEPTH)/i686-pc-windows-msvc/release/test-host-program-features.exe",
+            "HOST_RUST_PROGRAMS += $(DEPTH)/i686-unknown-linux-gnu/release/test-host-program-features",
             "HOST_RUST_CARGO_PROGRAMS += test-host-program-features",
         ]
 
@@ -1500,9 +1485,9 @@ class TestRecursiveMakeBackend(BackendTester):
         expected = [
             "CARGO_FILE := %s/code/Cargo.toml" % env.topsrcdir,
             "CARGO_TARGET_DIR := %s" % env.topobjdir,
-            "RUST_PROGRAMS += $(DEPTH)/i686-pc-windows-msvc/release/target.exe",
+            "RUST_PROGRAMS += $(DEPTH)/i686-unknown-linux-gnu/release/target",
             "RUST_CARGO_PROGRAMS += target",
-            "HOST_RUST_PROGRAMS += $(DEPTH)/i686-pc-windows-msvc/release/host.exe",
+            "HOST_RUST_PROGRAMS += $(DEPTH)/i686-unknown-linux-gnu/release/host",
             "HOST_RUST_CARGO_PROGRAMS += host",
         ]
 
@@ -1530,14 +1515,13 @@ class TestRecursiveMakeBackend(BackendTester):
         target = self._cargo_spec(env, "code/.cargo-program-spec.json")["edge"]
         self.assertEqual(target["kind"], "program")
         self.assertEqual(target["names"], ["target"])
-        self.assertEqual(target["outputs"], ["i686-pc-windows-msvc/release/target.exe"])
-        code = mozpath.normsep(mozpath.join(env.topobjdir, "code"))
-        self.assertEqual(target["rustc_flags"], ["-C", f"link-arg={code}/module.res"])
+        self.assertEqual(target["outputs"], ["i686-unknown-linux-gnu/release/target"])
+        self.assertEqual(target["rustc_flags"], [])
 
         host = self._cargo_spec(env, "code/.cargo-host-program-spec.json")["edge"]
         self.assertEqual(host["kind"], "host-program")
         self.assertEqual(host["names"], ["host"])
-        self.assertEqual(host["outputs"], ["i686-pc-windows-msvc/release/host.exe"])
+        self.assertEqual(host["outputs"], ["i686-unknown-linux-gnu/release/host"])
         self.assertEqual(host["rustc_flags"], [])
 
     def test_host_rust_program_output_category(self):
@@ -1554,10 +1538,10 @@ class TestRecursiveMakeBackend(BackendTester):
         expected = [
             f"CARGO_FILE := {env.topsrcdir}/Cargo.toml",
             f"CARGO_TARGET_DIR := {env.topobjdir}",
-            "HOST_RUST_PROGRAMS += $(DEPTH)/i686-pc-windows-msvc/release/test-host-program-output-category.exe",
+            "HOST_RUST_PROGRAMS += $(DEPTH)/i686-unknown-linux-gnu/release/test-host-program-output-category",
             "HOST_RUST_CARGO_PROGRAMS += test-host-program-output-category",
-            "test-category:: $(DEPTH)/i686-pc-windows-msvc/release/test-host-program-output-category.exe",
-            "MOZBUILD_NON_DEFAULT_TARGETS += $(DEPTH)/i686-pc-windows-msvc/release/test-host-program-output-category.exe",
+            "test-category:: $(DEPTH)/i686-unknown-linux-gnu/release/test-host-program-output-category",
+            "MOZBUILD_NON_DEFAULT_TARGETS += $(DEPTH)/i686-unknown-linux-gnu/release/test-host-program-output-category",
             "HOST_RUST_PROGRAM_OUTPUT_CATEGORY := test-category",
         ]
 
@@ -1583,7 +1567,7 @@ class TestRecursiveMakeBackend(BackendTester):
         backend_path = mozpath.join(env.topobjdir, "mixed/backend.mk")
         with open(backend_path) as fh:
             lines = [l.strip() for l in fh.readlines()]
-        rust_program = "$(DEPTH)/i686-pc-windows-msvc/release/mixed-rust.exe"
+        rust_program = "$(DEPTH)/i686-unknown-linux-gnu/release/mixed-rust"
         self.assertIn(f"RUST_PROGRAMS += {rust_program}", lines)
         self.assertIn(f"MOZBUILD_NON_DEFAULT_TARGETS += {rust_program}", lines)
 

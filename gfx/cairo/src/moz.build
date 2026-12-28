@@ -227,7 +227,7 @@ CFLAGS += [
     '-Wno-unused-variable',
     '-Wno-error=uninitialized',
 ]
-if CONFIG['CC_TYPE'] in ('clang', 'clang-cl'):
+if CONFIG['CC_TYPE'] == 'clang':
     CFLAGS += [
         '-Wno-absolute-value',
         '-Wno-deprecated-register',

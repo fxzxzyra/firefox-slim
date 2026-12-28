@@ -719,9 +719,9 @@ option(
 # This should be handled as a `when` once bug 1617793 is fixed.
 
 
-@depends("--enable-strip", c_compiler, when=compile_environment)
-def enable_strip(strip, c_compiler):
-    if strip and c_compiler.type != "clang-cl":
+@depends("--enable-strip", when=compile_environment)
+def enable_strip(strip):
+    if strip:
         return True
 
 
@@ -736,9 +736,9 @@ option(
 # This should be handled as a `when` once bug 1617793 is fixed.
 
 
-@depends("--enable-install-strip", c_compiler, when=compile_environment)
-def enable_install_strip(strip, c_compiler):
-    if strip and c_compiler.type != "clang-cl":
+@depends("--enable-install-strip", when=compile_environment)
+def enable_install_strip(strip):
+    if strip:
         return True
 
 

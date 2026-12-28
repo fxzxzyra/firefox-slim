@@ -8,11 +8,7 @@ LOCAL_INCLUDES += [
 ]
 
 # Suppress warnings in third-party code.
-if CONFIG["CC_TYPE"] == "clang-cl":
-    CXXFLAGS += [
-        "-Wno-macro-redefined",
-    ]
-elif CONFIG["CC_TYPE"] in ("clang", "gcc"):
+if CONFIG["CC_TYPE"] in ("clang", "gcc"):
     CXXFLAGS += [
         "-Wno-unused-local-typedefs",
         "-Wno-deprecated-declarations",
@@ -20,7 +16,7 @@ elif CONFIG["CC_TYPE"] in ("clang", "gcc"):
         "-Wno-unused-but-set-variable",
     ]
 
-if CONFIG["CC_TYPE"] in ("clang", "clang-cl"):
+if CONFIG["CC_TYPE"] == "clang":
     CXXFLAGS += [
         "-Wno-c++11-narrowing",
     ]
