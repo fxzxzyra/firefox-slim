@@ -21,7 +21,7 @@
 
 /**
  * @typedef {object} ThunkDispatchProps
- * @property {typeof actions.updateSettingsFromPreferences} updateSettingsFromPreferences
+ * @property {typeof actions.updateRecordingSettings} updateRecordingSettings
  */
 
 /**
@@ -73,14 +73,14 @@ class ProfilerPreferenceObserver extends PureComponent {
   }
 
   _updateSettingsFromPreferences = () => {
-    const { updateSettingsFromPreferences, pageContext, supportedFeatures } =
+    const { updateRecordingSettings, pageContext, supportedFeatures } =
       this.props;
 
     const recordingSettingsFromPrefs = getRecordingSettings(
       pageContext,
       supportedFeatures
     );
-    updateSettingsFromPreferences(recordingSettingsFromPrefs);
+    updateRecordingSettings(recordingSettingsFromPrefs);
   };
 
   render() {
@@ -101,7 +101,7 @@ function mapStateToProps(state) {
 }
 
 const mapDispatchToProps = {
-  updateSettingsFromPreferences: actions.updateSettingsFromPreferences,
+  updateRecordingSettings: actions.updateRecordingSettings,
 };
 
 module.exports = connect(

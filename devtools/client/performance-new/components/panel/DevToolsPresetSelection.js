@@ -14,7 +14,6 @@
  * @property {number} interval
  * @property {string[]} threads
  * @property {string[]} features
- * @property {import("../../@types/perf").Presets} presets
  */
 
 /**
@@ -53,6 +52,9 @@ const {
   connect,
 } = require("resource://devtools/client/shared/vendor/react-redux.js");
 const actions = require("resource://devtools/client/performance-new/store/actions.js");
+const { presets } = ChromeUtils.importESModule(
+  "resource://devtools/shared/performance-new/prefs-presets.sys.mjs"
+);
 const selectors = require("resource://devtools/client/performance-new/store/selectors.js");
 const {
   featureDescriptions,
@@ -91,12 +93,11 @@ class DevToolsPresetSelection extends PureComponent {
    * @param {React.ChangeEvent<HTMLSelectElement>} event
    */
   onPresetChange = event => {
-    const { presets } = this.props;
-    this.props.changePreset(presets, event.target.value);
+    this.props.changePreset(event.target.value);
   };
 
   render() {
-    const { presetName, presets, onEditSettingsLinkClicked } = this.props;
+    const { presetName, onEditSettingsLinkClicked } = this.props;
 
     let presetDescription;
     const currentPreset = presets[presetName];
@@ -201,7 +202,6 @@ class DevToolsPresetSelection extends PureComponent {
 function mapStateToProps(state) {
   return {
     presetName: selectors.getPresetName(state),
-    presets: selectors.getPresets(state),
     interval: selectors.getInterval(state),
     threads: selectors.getThreads(state),
     features: selectors.getFeatures(state),

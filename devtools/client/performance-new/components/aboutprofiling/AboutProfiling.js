@@ -220,7 +220,6 @@ const MoreActionsButton = connect(mapStateToButtonProps)(MoreActionsButtonImpl);
  * @typedef {object} StateProps
  * @property {boolean?} isSupportedPlatform
  * @property {PageContext} pageContext
- * @property {string | null} promptEnvRestart
  * @property {(() => void) | undefined} openRemoteDevTools
  *
  * @typedef {StateProps} Props
@@ -234,12 +233,7 @@ const MoreActionsButton = connect(mapStateToButtonProps)(MoreActionsButtonImpl);
  */
 class AboutProfiling extends PureComponent {
   render() {
-    const {
-      isSupportedPlatform,
-      pageContext,
-      promptEnvRestart,
-      openRemoteDevTools,
-    } = this.props;
+    const { isSupportedPlatform, pageContext, openRemoteDevTools } = this.props;
 
     if (isSupportedPlatform === null) {
       // We don't know yet if this is a supported platform, wait for a response.
@@ -248,32 +242,6 @@ class AboutProfiling extends PureComponent {
 
     return div(
       { className: `perf perf-${pageContext}` },
-      promptEnvRestart
-        ? div(
-            { className: "perf-env-restart" },
-            div(
-              {
-                className:
-                  "perf-photon-message-bar perf-photon-message-bar-warning perf-env-restart-fixed",
-              },
-              div({ className: "perf-photon-message-bar-warning-icon" }),
-              Localized({ id: "perftools-status-restart-required" }),
-              button(
-                {
-                  className: "perf-photon-button perf-photon-button-micro",
-                  type: "button",
-                  onClick: () => {
-                    restartBrowserWithEnvironmentVariable({
-                      [promptEnvRestart]: "1",
-                    });
-                  },
-                },
-                Localized({ id: "perftools-button-restart" })
-              )
-            )
-          )
-        : null,
-
       openRemoteDevTools
         ? div(
             { className: "perf-back" },
@@ -321,7 +289,6 @@ function mapStateToProps(state) {
   return {
     isSupportedPlatform: selectors.getIsSupportedPlatform(state),
     pageContext: selectors.getPageContext(state),
-    promptEnvRestart: selectors.getPromptEnvRestart(state),
     openRemoteDevTools: selectors.getOpenRemoteDevTools(state),
   };
 }

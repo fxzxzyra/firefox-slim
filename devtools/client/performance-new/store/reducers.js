@@ -187,8 +187,14 @@ function areSettingsEquals(a, b) {
   /* Simple properties */
   /* These types look redundant, but they actually help TypeScript assess that
    * the following code is correct, as well as prevent typos. */
-  /** @type {Array<"presetName" | "interval" | "entries" | "duration">} */
-  const simpleProperties = ["presetName", "interval", "entries", "duration"];
+  /** @type {Array<"presetName" | "interval" | "entries" | "duration" | "mozLogs">} */
+  const simpleProperties = [
+    "presetName",
+    "interval",
+    "entries",
+    "duration",
+    "mozLogs",
+  ];
 
   /* arrays */
   /** @type {Array<"features" | "threads" | "objdirs">} */
@@ -235,6 +241,7 @@ function recordingSettings(state = DEFAULT_RECORDING_SETTINGS, action) {
 
     return {
       ...state,
+      mozLogs: undefined,
       [settingName]: settingValue,
       presetName: "custom",
     };
@@ -251,27 +258,8 @@ function recordingSettings(state = DEFAULT_RECORDING_SETTINGS, action) {
       return changeOneSetting("threads", action.threads);
     case "CHANGE_OBJDIRS":
       return changeOneSetting("objdirs", action.objdirs);
-    case "CHANGE_PRESET":
-      return action.preset
-        ? {
-            ...state,
-            presetName: action.presetName,
-            interval: action.preset.interval,
-            entries: action.preset.entries,
-            features: action.preset.features,
-            threads: action.preset.threads,
-            // The client doesn't implement durations yet. See Bug 1587165.
-            duration: action.preset.duration,
-          }
-        : {
-            ...state,
-            presetName: action.presetName, // it's probably "custom".
-          };
-    case "UPDATE_SETTINGS_FROM_PREFERENCES":
-      if (areSettingsEquals(state, action.recordingSettingsFromPreferences)) {
-        return state;
-      }
-      return { ...action.recordingSettingsFromPreferences };
+    case "UPDATE_RECORDING_SETTINGS":
+      return areSettingsEquals(state, action.settings) ? state : action.settings;
     default:
       return state;
   }
@@ -287,26 +275,10 @@ function initializedValues(state = null, action) {
   switch (action.type) {
     case "INITIALIZE_STORE":
       return {
-        presets: action.presets,
         pageContext: action.pageContext,
         supportedFeatures: action.supportedFeatures,
         openRemoteDevTools: action.openRemoteDevTools,
       };
-    default:
-      return state;
-  }
-}
-
-/**
- * Some features may need a browser restart with an environment flag. Request
- * one here.
- *
- * @type {Reducer<string | null>}
- */
-function promptEnvRestart(state = null, action) {
-  switch (action.type) {
-    case "CHANGE_FEATURES":
-      return action.promptEnvRestart;
     default:
       return state;
   }
@@ -334,6 +306,5 @@ module.exports = (state = undefined, action) => {
     ),
     recordingSettings: recordingSettings(state?.recordingSettings, action),
     initializedValues: initializedValues(state?.initializedValues, action),
-    promptEnvRestart: promptEnvRestart(state?.promptEnvRestart, action),
   };
 };

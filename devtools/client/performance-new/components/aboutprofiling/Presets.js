@@ -20,6 +20,9 @@ const {
   label,
   input,
 } = require("resource://devtools/client/shared/vendor/react-dom-factories.js");
+const { presets } = ChromeUtils.importESModule(
+  "resource://devtools/shared/performance-new/prefs-presets.sys.mjs"
+);
 const selectors = require("resource://devtools/client/performance-new/store/selectors.js");
 const actions = require("resource://devtools/client/performance-new/store/actions.js");
 const {
@@ -92,7 +95,6 @@ class Preset extends PureComponent {
 /**
  * @typedef {object} StateProps
  * @property {string} selectedPresetName
- * @property {import("../../@types/perf").Presets} presets
  */
 
 /**
@@ -113,18 +115,8 @@ class Preset extends PureComponent {
  * @augments {React.PureComponent<Props>}
  */
 class Presets extends PureComponent {
-  /**
-   * Handle the checkbox change.
-   *
-   * @param {string} presetName
-   */
-  onChange = presetName => {
-    const { presets } = this.props;
-    this.props.changePreset(presets, presetName);
-  };
-
   render() {
-    const { presets, selectedPresetName } = this.props;
+    const { changePreset, selectedPresetName } = this.props;
 
     return div(
       { className: "perf-presets" },
@@ -134,7 +126,7 @@ class Presets extends PureComponent {
           presetName,
           preset,
           selected: presetName === selectedPresetName,
-          onChange: this.onChange,
+          onChange: changePreset,
         })
       ),
       createElement(Preset, {
@@ -142,7 +134,7 @@ class Presets extends PureComponent {
         presetName: "custom",
         selected: selectedPresetName == "custom",
         preset: null,
-        onChange: this.onChange,
+        onChange: changePreset,
       })
     );
   }
@@ -155,7 +147,6 @@ class Presets extends PureComponent {
 function mapStateToProps(state) {
   return {
     selectedPresetName: selectors.getPresetName(state),
-    presets: selectors.getPresets(state),
   };
 }
 

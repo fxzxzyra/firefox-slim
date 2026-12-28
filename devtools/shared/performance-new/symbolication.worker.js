@@ -14,8 +14,9 @@ importScripts(
 );
 
 /**
- * @typedef {import("../@types/perf").SymbolicationWorkerInitialMessage} SymbolicationWorkerInitialMessage
- * @typedef {import("../@types/perf").FileHandle} FileHandle
+ * @typedef {import("perf").SymbolicationWorkerInitialMessage} SymbolicationWorkerInitialMessage
+ * @typedef {import("perf").FileHandle} FileHandle
+ * @typedef {Pick<import("perf").Library, "debugName" | "breakpadId">} LibraryInfo
  */
 
 // This worker uses the wasm module that was generated from https://github.com/mstange/profiler-get-symbols.
@@ -37,167 +38,50 @@ function createPlainErrorObject(e) {
   return { name, message, fileName, lineNumber };
 }
 
-/**
- * A FileAndPathHelper object is passed to getCompactSymbolTable, which calls
- * the methods `getCandidatePathsForBinaryOrPdb` and `readFile` on it.
- */
+// The WASM bindings use these callbacks to find and read trusted library files.
 class FileAndPathHelper {
   constructor(libInfoMap, objdirs) {
     this._libInfoMap = libInfoMap;
     this._objdirs = objdirs;
   }
 
-  /**
-   * Enumerate all paths at which we could find files with symbol information.
-   * This method is called by wasm code (via the bindings).
-   *
-   * @param {LibraryInfo} libraryInfo
-   * @returns {Array<string>}
-   */
-  getCandidatePathsForDebugFile(libraryInfo) {
-    const { debugName, breakpadId } = libraryInfo;
-    const key = `${debugName}:${breakpadId}`;
-    const lib = this._libInfoMap.get(key);
+  /** @param {LibraryInfo} libraryInfo */
+  _getLibrary({ debugName, breakpadId }) {
+    const lib = this._libInfoMap.get(`${debugName}:${breakpadId}`);
     if (!lib) {
       throw new Error(
         `Could not find the library for "${debugName}", "${breakpadId}".`
       );
     }
-
-    // eslint-disable-next-line no-shadow
-    const { name, path, debugPath, arch } = lib;
-    const candidatePaths = [];
-
-    // First, try to find a binary with a matching file name and breakpadId
-    // in one of the manually specified objdirs.
-    // This is needed if the debuggee is a build running on a remote machine that
-    // was compiled by the developer on *this* machine (the "host machine"). In
-    // that case, the objdir will contain the compiled binary with full symbol and
-    // debug information, whereas the binary on the device may not exist in
-    // uncompressed form or may have been stripped of debug information and some
-    // symbol information.
-    // An objdir, or "object directory", is a directory on the host machine that's
-    // used to store build artifacts ("object files") from the compilation process.
-    // This only works if the binary is one of the Gecko binaries and not
-    // a system library.
-    for (const objdirPath of this._objdirs) {
-      try {
-        // Binaries are usually expected to exist at objdir/dist/bin/filename.
-        candidatePaths.push(PathUtils.join(objdirPath, "dist", "bin", name));
-
-        // Also search in the "objdir" directory itself (not just in dist/bin).
-        // If, for some unforeseen reason, the relevant binary is not inside the
-        // objdirs dist/bin/ directory, this provides a way out because it lets the
-        // user specify the actual location.
-        candidatePaths.push(PathUtils.join(objdirPath, name));
-      } catch (e) {
-        // PathUtils.join throws if objdirPath is not an absolute path.
-        // Ignore those invalid objdir paths.
-      }
-    }
-
-    // Check the absolute paths of the library last.
-    // We do this after the objdir search because the library's path may point
-    // to a stripped binary, which will have fewer symbols than the original
-    // binaries in the objdir.
-    if (debugPath !== path) {
-      // We're on Windows, and debugPath points to a PDB file.
-      // On non-Windows, path and debugPath are always the same.
-
-      // Check the PDB file before the binary because the PDB has the symbol
-      // information. The binary is only used as a last-ditch fallback
-      // for things like Windows system libraries (e.g. graphics drivers).
-      candidatePaths.push(debugPath);
-    }
-
-    // The location of the binary. If the profile was obtained on this machine
-    // (and not, for example, on an Android device), this file should always
-    // exist.
-    candidatePaths.push(path);
-
-    // On macOS, for system libraries, add a final fallback for the dyld shared
-    // cache. Starting with macOS 11, most system libraries are located in this
-    // system-wide cache file and not present as individual files.
-    if (arch && (path.startsWith("/usr/") || path.startsWith("/System/"))) {
-      // Use the special syntax `dyldcache:<dyldcachepath>:<librarypath>`.
-
-      // Dyld cache location used on macOS 13+:
-      candidatePaths.push(
-        `dyldcache:/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_${arch}:${path}`
-      );
-      // Dyld cache location used on macOS 11 and 12:
-      candidatePaths.push(
-        `dyldcache:/System/Library/dyld/dyld_shared_cache_${arch}:${path}`
-      );
-    }
-
-    return candidatePaths;
+    return lib;
   }
 
-  /**
-   * Enumerate all paths at which we could find the binary which matches the
-   * given libraryInfo, in order to disassemble machine code.
-   * This method is called by wasm code (via the bindings).
-   *
-   * @param {LibraryInfo} libraryInfo
-   * @returns {Array<string>}
-   */
-  getCandidatePathsForBinary(libraryInfo) {
-    const { debugName, breakpadId } = libraryInfo;
-    const key = `${debugName}:${breakpadId}`;
-    const lib = this._libInfoMap.get(key);
-    if (!lib) {
-      throw new Error(
-        `Could not find the library for "${debugName}", "${breakpadId}".`
-      );
-    }
-
-    // eslint-disable-next-line no-shadow
-    const { name, path, arch } = lib;
-    const candidatePaths = [];
-
-    // The location of the binary. If the profile was obtained on this machine
-    // (and not, for example, on an Android device), this file should always
-    // exist.
-    candidatePaths.push(path);
-
-    // Fall back to searching in the manually specified objdirs.
-    // This is needed if the debuggee is a build running on a remote machine that
-    // was compiled by the developer on *this* machine (the "host machine"). In
-    // that case, the objdir will contain the compiled binary.
-    for (const objdirPath of this._objdirs) {
+  /** @param {string} filename */
+  _getObjdirPaths(filename) {
+    const paths = [];
+    for (const objdir of this._objdirs) {
       try {
-        // Binaries are usually expected to exist at objdir/dist/bin/filename.
-        candidatePaths.push(PathUtils.join(objdirPath, "dist", "bin", name));
-
-        // Also search in the "objdir" directory itself (not just in dist/bin).
-        // If, for some unforeseen reason, the relevant binary is not inside the
-        // objdirs dist/bin/ directory, this provides a way out because it lets the
-        // user specify the actual location.
-        candidatePaths.push(PathUtils.join(objdirPath, name));
-      } catch (e) {
-        // PathUtils.join throws if objdirPath is not an absolute path.
-        // Ignore those invalid objdir paths.
+        paths.push(PathUtils.join(objdir, "dist", "bin", filename));
+        paths.push(PathUtils.join(objdir, filename));
+      } catch {
+        // Ignore invalid object directories from preferences.
       }
     }
+    return paths;
+  }
 
-    // On macOS, for system libraries, add a final fallback for the dyld shared
-    // cache. Starting with macOS 11, most system libraries are located in this
-    // system-wide cache file and not present as individual files.
-    if (arch && (path.startsWith("/usr/") || path.startsWith("/System/"))) {
-      // Use the special syntax `dyldcache:<dyldcachepath>:<librarypath>`.
+  /** @param {LibraryInfo} libraryInfo */
+  getCandidatePathsForDebugFile(libraryInfo) {
+    const lib = this._getLibrary(libraryInfo);
+    // Prefer local build artifacts, as the installed binary may be stripped.
+    return [...this._getObjdirPaths(lib.name), lib.path];
+  }
 
-      // Dyld cache location used on macOS 13+:
-      candidatePaths.push(
-        `dyldcache:/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_${arch}:${path}`
-      );
-      // Dyld cache location used on macOS 11 and 12:
-      candidatePaths.push(
-        `dyldcache:/System/Library/dyld/dyld_shared_cache_${arch}:${path}`
-      );
-    }
-
-    return candidatePaths;
+  /** @param {LibraryInfo} libraryInfo */
+  getCandidatePathsForBinary(libraryInfo) {
+    const lib = this._getLibrary(libraryInfo);
+    // For disassembly, prefer the actual binary used during profiling.
+    return [lib.path, ...this._getObjdirPaths(lib.name)];
   }
 
   /**
@@ -205,7 +89,7 @@ class FileAndPathHelper {
    * This method is called by wasm code (via the bindings).
    *
    * @param {string} path
-   * @returns {FileHandle}
+   * @returns {Promise<FileHandle>}
    */
   async readFile(path) {
     const info = await IOUtils.stat(path);

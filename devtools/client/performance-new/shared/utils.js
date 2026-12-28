@@ -21,10 +21,6 @@ const UNIT_L10N_IDS = [
   "perftools-memory-unit-yib",
 ];
 
-const AppConstants = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-).AppConstants;
-
 /**
  * Linearly interpolate between values.
  * https://en.wikipedia.org/wiki/Linear_interpolation
@@ -259,7 +255,6 @@ function calculateOverhead(interval, bufferSize, features) {
     features.includes("stackwalk") && periodicSampling ? 0.05 : 0;
   const overheadFromJavaScript =
     features.includes("js") && periodicSampling ? 0.05 : 0;
-  const overheadFromJSTracer = features.includes("jstracer") ? 0.05 : 0;
   const overheadFromJSAllocations = features.includes("jsallocations")
     ? 0.05
     : 0;
@@ -272,7 +267,6 @@ function calculateOverhead(interval, bufferSize, features) {
       overheadFromBuffersize +
       overheadFromStackwalk +
       overheadFromJavaScript +
-      overheadFromJSTracer +
       overheadFromJSAllocations +
       overheadFromNativeAllocations,
     0,
@@ -286,7 +280,7 @@ function calculateOverhead(interval, bufferSize, features) {
  * share a common ancestor directory, cut off the path to that ancestor
  * directory and only leave the path components that differ.
  * This makes some lists look a little nicer. For example, this turns the list
- * ["/Users/foo/code/obj-m-android-opt", "/Users/foo/code/obj-m-android-debug"]
+ * ["/home/foo/code/obj-m-android-opt", "/home/foo/code/obj-m-android-debug"]
  * into the list ["obj-m-android-opt", "obj-m-android-debug"].
  *
  * @param {string[]} pathArray The array of absolute paths.
@@ -297,24 +291,11 @@ function withCommonPathPrefixRemoved(pathArray) {
     return [];
   }
 
-  const firstPath = pathArray[0];
-  const isWin = /^[A-Za-z]:/.test(firstPath);
-  const firstWinDrive = getWinDrive(firstPath);
-  for (const path of pathArray) {
-    const winDrive = getWinDrive(path);
-
-    if (!PathUtils.isAbsolute(path) || winDrive !== firstWinDrive) {
-      // We expect all paths to be absolute and on Windows we expect all
-      // paths to be on the same disk. If this is not the case return the
-      // original array.
-      return pathArray;
-    }
+  if (pathArray.some(path => !PathUtils.isAbsolute(path))) {
+    return pathArray;
   }
 
-  // At this point we're either not on Windows or all paths are on the same
-  // Windows disk and all paths are absolute.
-  // Find the common prefix. Start by assuming the entire path except for the
-  // last folder is shared.
+  // Keep at least the last component of each path.
   const splitPaths = pathArray.map(path => PathUtils.split(path));
   const [firstSplitPath, ...otherSplitPaths] = splitPaths;
   const prefix = firstSplitPath.slice(0, -1);
@@ -327,61 +308,11 @@ function withCommonPathPrefixRemoved(pathArray) {
       }
     }
   }
-  if (
-    prefix.length === 0 ||
-    (prefix.length === 1 && (prefix[0] === firstWinDrive || prefix[0] === "/"))
-  ) {
-    // There is no shared prefix.
-    // We treat a prefix of ["/"] as "no prefix", too: Absolute paths on
-    // non-Windows start with a slash, so PathUtils.split(path) always returns
-    // an array whose first element is "/" on those platforms.
-    // Stripping off a prefix of ["/"] from the split paths would simply remove
-    // the leading slash from the un-split paths, which is not useful.
+  // Keep the leading slash when only the root directory is shared.
+  if (prefix.length <= 1) {
     return pathArray;
   }
-
-  // Strip the common prefix from all paths.
-  return splitPaths.map(sp => {
-    return sp.slice(prefix.length).join(isWin ? "\\" : "/");
-  });
-}
-
-/**
- * This method has been copied as part of the migration from `OS.Path` to
- * `PathUtils`.
- *
- * Return the windows drive name of a path, or |null| if the path does
- * not contain a drive name.
- *
- * Drive name appear either as "DriveName:..." (the return drive
- * name includes the ":") or "\\\\DriveName..." (the returned drive name
- * includes "\\\\").
- *
- * @param {string} path The path from which we are to return the Windows drive name.
- * @returns {?string} Windows drive name e.g. "C:" or null if path is not a Windows path.
- */
-function getWinDrive(path) {
-  if (path == null) {
-    throw new TypeError("path is invalid");
-  }
-
-  if (path.startsWith("\\\\")) {
-    // UNC path
-    if (path.length == 2) {
-      return null;
-    }
-    const index = path.indexOf("\\", 2);
-    if (index == -1) {
-      return path;
-    }
-    return path.slice(0, index);
-  }
-  // Non-UNC path
-  const index = path.indexOf(":");
-  if (index <= 0) {
-    return null;
-  }
-  return path.slice(0, index + 1);
+  return splitPaths.map(parts => parts.slice(prefix.length).join("/"));
 }
 
 /**
@@ -520,24 +451,7 @@ const featureDescriptions = [
   {
     name: "Power Use",
     value: "power",
-    title: (() => {
-      switch (AppConstants.platform) {
-        case "win":
-          return (
-            "Record the value of every energy meter available on the system with " +
-            "each sample. Only available on Windows 11 with Intel CPUs."
-          );
-        case "linux":
-          return (
-            "Record the power used by the entire system with each sample. " +
-            "Only available with Intel CPUs and requires setting the sysctl kernel.perf_event_paranoid to 0."
-          );
-        case "macosx":
-          return "Record the power used by the entire system (Intel) or each process (Apple Silicon) with each sample.";
-        default:
-          return "Not supported on this platform.";
-      }
-    })(),
+    title: "Record power use from the energy counters available on the target system.",
     experimental: true,
   },
   {
@@ -546,8 +460,7 @@ const featureDescriptions = [
     title:
       "Record the clock frequency of every CPU core for every profiler sample.",
     experimental: true,
-    disabledReason:
-      "This feature is only available on Windows, Linux and Android.",
+    disabledReason: "The target does not support CPU frequency sampling.",
   },
   {
     name: "Network Bandwidth",

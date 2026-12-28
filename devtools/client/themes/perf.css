@@ -111,24 +111,6 @@
   margin: 10px;
 }
 
-.perf-photon-button-ghost {
-  width: 32px;
-  height: 32px;
-  background-color: transparent;
-}
-
-.perf-photon-button-ghost:hover:enabled {
-  background-color: var(--theme-toolbarbutton-hover-background);
-}
-
-.perf-photon-button-ghost:hover:active:enabled {
-  background-color: var(--theme-toolbarbutton-active-background);
-}
-
-.perf-photon-button-micro {
-  height: 24px;
-}
-
 .perf-presets-hr {
   width: 100%;
   border: 1px solid var(--theme-splitter-color);

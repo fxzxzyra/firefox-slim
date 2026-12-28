@@ -96,3 +96,29 @@ add_task(function test() {
     "The js preference is still flipped from the default."
   );
 });
+
+add_task(function testPresetUsesTargetFeatures() {
+  const { require } = ChromeUtils.importESModule(
+    "resource://devtools/shared/loader/Loader.sys.mjs"
+  );
+  const actions = require("resource://devtools/client/performance-new/store/actions.js");
+  const reducer = require("resource://devtools/client/performance-new/store/reducers.js");
+  const createStore = require("resource://devtools/client/shared/redux/create-store.js");
+  const store = createStore(reducer);
+  store.dispatch(
+    actions.initializeStore({
+      isSupportedPlatform: true,
+      pageContext: "aboutprofiling",
+      supportedFeatures: ["js"],
+    })
+  );
+
+  store.dispatch(actions.changeObjdirs(["/obj"]));
+  store.dispatch(actions.changePreset("graphics"));
+  Assert.deepEqual(store.getState().recordingSettings.features, ["js"]);
+  Assert.deepEqual(store.getState().recordingSettings.objdirs, ["/obj"]);
+
+  store.dispatch(actions.changePreset("custom"));
+  Assert.equal(store.getState().recordingSettings.presetName, "custom");
+  Assert.deepEqual(store.getState().recordingSettings.features, ["js"]);
+});

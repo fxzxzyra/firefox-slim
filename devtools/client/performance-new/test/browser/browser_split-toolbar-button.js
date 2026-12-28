@@ -168,13 +168,6 @@ add_task(async function enter_key() {
   ok(!isActive(), "should start with the profiler inactive");
   forceFocus(button);
 
-  const isMacOS = Services.appinfo.OS === "Darwin";
-  if (isMacOS) {
-    // On macOS, pressing Enter on a focused toolbarbutton does not fire a
-    // command event, so we do not expect Enter to start the profiler.
-    return;
-  }
-
   info("Pressing Enter should start the profiler.");
   EventUtils.synthesizeKey("KEY_Enter");
   ok(isActive(), "should have started the profiler");

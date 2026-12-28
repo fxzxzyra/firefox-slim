@@ -4,6 +4,9 @@
 // @ts-check
 "use strict";
 
+const { getRecordingSettingsFromPreset } = ChromeUtils.importESModule(
+  "resource://devtools/shared/performance-new/prefs-presets.sys.mjs"
+);
 const selectors = require("resource://devtools/client/performance-new/store/selectors.js");
 
 /**
@@ -14,7 +17,6 @@ const selectors = require("resource://devtools/client/performance-new/store/sele
  * @typedef {import("../@types/perf").RecordingState} RecordingState
  * @typedef {import("../@types/perf").InitializeStoreValues} InitializeStoreValues
  * @typedef {import("../@types/perf").RecordingSettings} RecordingSettings
- * @typedef {import("../@types/perf").Presets} Presets
  * @typedef {import("../@types/perf").PanelWindow} PanelWindow
  */
 
@@ -78,30 +80,12 @@ exports.changeEntries = entries => ({
  * Updates the recording settings for the features.
  *
  * @param {string[]} features
- * @return {ThunkAction<void>}
+ * @return {Action}
  */
-exports.changeFeatures = features => {
-  return ({ dispatch, getState }) => {
-    let promptEnvRestart = null;
-    if (selectors.getPageContext(getState()) === "aboutprofiling") {
-      // TODO Bug 1615431 - The old popup supported restarting the browser, but
-      // this hasn't been updated yet for the about:profiling workflow, because
-      // jstracer is disabled for now.
-      if (
-        !Services.env.get("JS_TRACE_LOGGING") &&
-        features.includes("jstracer")
-      ) {
-        promptEnvRestart = "JS_TRACE_LOGGING";
-      }
-    }
-
-    dispatch({
-      type: "CHANGE_FEATURES",
-      features,
-      promptEnvRestart,
-    });
-  };
-};
+exports.changeFeatures = features => ({
+  type: "CHANGE_FEATURES",
+  features,
+});
 
 /**
  * Updates the recording settings for the threads.
@@ -117,17 +101,25 @@ exports.changeThreads = threads => ({
 /**
  * Change the preset.
  *
- * @param {Presets} presets
  * @param {string} presetName
- * @return {Action}
+ * @return {ThunkAction<void>}
  */
-exports.changePreset = (presets, presetName) => ({
-  type: "CHANGE_PRESET",
-  presetName,
-  // Also dispatch the preset so that the reducers can pre-fill the values
-  // from a preset.
-  preset: presets[presetName],
-});
+exports.changePreset = presetName => {
+  return ({ dispatch, getState }) => {
+    const state = getState();
+    const current = selectors.getRecordingSettings(state);
+    const settings = getRecordingSettingsFromPreset(
+      presetName,
+      selectors.getSupportedFeatures(state),
+      current.objdirs
+    );
+    dispatch(
+      exports.updateRecordingSettings(
+        settings ?? { ...current, presetName: "custom", mozLogs: undefined }
+      )
+    );
+  };
+};
 
 /**
  * Updates the recording settings for the objdirs.
@@ -155,18 +147,13 @@ exports.initializeStore = values => {
 };
 
 /**
- * Whenever the preferences are updated, this action is dispatched to update the
- * redux store.
- *
- * @param {RecordingSettings} recordingSettingsFromPreferences
+ * @param {RecordingSettings} settings
  * @return {Action}
  */
-exports.updateSettingsFromPreferences = recordingSettingsFromPreferences => {
-  return {
-    type: "UPDATE_SETTINGS_FROM_PREFERENCES",
-    recordingSettingsFromPreferences,
-  };
-};
+exports.updateRecordingSettings = settings => ({
+  type: "UPDATE_RECORDING_SETTINGS",
+  settings,
+});
 
 /**
  * Start a new recording with the perfFront and update the internal recording state.

@@ -73,10 +73,9 @@ const { createLocalSymbolicationService } = ChromeUtils.importESModule(
 const { registerProfileCaptureForBrowser } = ChromeUtils.importESModule(
   "resource://devtools/client/performance-new/shared/background.sys.mjs"
 );
-const { presets, getProfilerViewModeForCurrentPreset } =
-  ChromeUtils.importESModule(
-    "resource://devtools/shared/performance-new/prefs-presets.sys.mjs"
-  );
+const { getProfilerViewModeForCurrentPreset } = ChromeUtils.importESModule(
+  "resource://devtools/shared/performance-new/prefs-presets.sys.mjs"
+);
 
 /**
  * This file initializes the DevTools Panel UI. It is in charge of initializing
@@ -121,7 +120,6 @@ async function gInit(perfFront, traits, pageContext, openAboutProfiling) {
   store.dispatch(
     actions.initializeStore({
       isSupportedPlatform,
-      presets,
       supportedFeatures,
       pageContext,
     })

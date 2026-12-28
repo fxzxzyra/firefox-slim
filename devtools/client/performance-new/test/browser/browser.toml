@@ -19,8 +19,6 @@ skip-if = [
 
 ["browser_aboutprofiling-entries.js"]
 
-["browser_aboutprofiling-env-restart-button.js"]
-
 ["browser_aboutprofiling-features-disabled.js"]
 
 ["browser_aboutprofiling-features.js"]

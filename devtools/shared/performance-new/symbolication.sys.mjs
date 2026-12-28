@@ -37,16 +37,15 @@ const global = globalThis;
 // code size. The contents of the WASM module are expected to be static, they
 // are checked against the hash specified below.
 // The WASM code is run on a ChromeWorker thread. It takes the raw byte
-// contents of the to-be-dumped binary (and of an additional optional pdb file
-// on Windows) as its input, and returns a set of typed arrays which make up
-// the symbol table.
+// contents of the binary and returns a set of typed arrays representing its
+// symbol table.
 
 // Don't let the strange looking URLs and strings below scare you.
 // The hash check ensures that the contents of the wasm module are what we
 // expect them to be.
 // The source code is at https://github.com/mstange/profiler-get-symbols/ .
 // Documentation is at https://docs.rs/samply-api/ .
-// The sha384 sum can be computed with the following command (tested on macOS):
+// The sha384 sum can be computed with the following command:
 // shasum -b -a 384 profiler_get_symbols_wasm_bg.wasm | awk '{ print $1 }' | xxd -r -p | base64
 
 // Generated from https://github.com/mstange/profiler-get-symbols/commit/390b8c4be82c720dd3977ff205fb34bd7d0e00ba
@@ -195,7 +194,7 @@ class LocalSymbolicationService {
   /**
    * @param {Library[]} sharedLibraries - Information about the shared libraries.
    *   This allows mapping (debugName, breakpadId) pairs to the absolute path of
-   *   the binary and/or PDB file, and it ensures that these absolute paths come
+   *   the binary, and it ensures that these absolute paths come
    *   from a trusted source and not from the profiler UI.
    * @param {string[]} objdirs - An array of objdir paths
    *   on the host machine that should be searched for relevant build artifacts.
@@ -205,7 +204,7 @@ class LocalSymbolicationService {
       sharedLibraries.map(lib => {
         const { debugName, breakpadId } = lib;
         const key = `${debugName}:${breakpadId}`;
-        return [key, lib];
+        return [key, { name: lib.name, path: lib.path }];
       })
     );
     this._objdirs = objdirs;
@@ -298,9 +297,6 @@ class LocalSymbolicationServiceWithRemoteSymbolTableFallback {
       //    machine, for example because the user didn't point us at the
       //    corresponding objdir, or if the build was compiled somewhere
       //    else, or if the build on the device is outdated.
-      // For now, the "debuggee" is never a Windows machine, which is why we don't
-      // need to pass the library's debugPath. (path and debugPath are always the
-      // same on non-Windows.)
       const lib = this._libs.find(
         l => l.debugName === debugName && l.breakpadId === breakpadId
       );

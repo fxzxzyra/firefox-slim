@@ -36,16 +36,6 @@
   scope.loader = browserLoader.loader;
 }
 
-/**
- * The background.sys.mjs manages the profiler state, and can be loaded multiple time
- * for various components. This page needs a copy, and it is also used by the
- * profiler shortcuts. In order to do this, the background code needs to live in a
- * JSM module, that can be shared with the DevTools keyboard shortcut manager.
- */
-const { presets } = ChromeUtils.importESModule(
-  "resource://devtools/shared/performance-new/prefs-presets.sys.mjs"
-);
-
 const ReactDOM = require("resource://devtools/client/shared/vendor/react-dom.mjs");
 const React = require("resource://devtools/client/shared/vendor/react.mjs");
 const FluentReact = require("resource://devtools/client/shared/vendor/fluent-react.js");
@@ -103,7 +93,6 @@ async function gInit(
     actions.initializeStore({
       isSupportedPlatform,
       supportedFeatures,
-      presets,
       pageContext,
       openRemoteDevTools,
     })

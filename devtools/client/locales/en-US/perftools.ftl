@@ -74,7 +74,6 @@ perftools-devtools-settings-label = Settings
 ## Various statuses that affect the current state of profiling, not typically displayed.
 
 perftools-status-recording-stopped-by-another-tool = The recording was stopped by another tool.
-perftools-status-restart-required = The browser must be restarted to enable this feature.
 
 ## These are shown briefly when the user is waiting for the profiler to respond.
 
@@ -87,7 +86,6 @@ perftools-button-start-recording = Start recording
 perftools-button-capture-recording = Capture recording
 perftools-button-cancel-recording = Cancel recording
 perftools-button-save-settings = Save settings and go back
-perftools-button-restart = Restart
 perftools-button-add-directory = Add a directory
 perftools-button-remove-directory = Remove selected
 perftools-button-edit-settings = Edit Settings…

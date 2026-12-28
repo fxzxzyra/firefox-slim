@@ -10,7 +10,6 @@
  * @typedef {import("../@types/perf").InitializedValues} InitializedValues
  * @typedef {import("../@types/perf").PerfFront} PerfFront
  * @typedef {import("../@types/perf").PageContext} PageContext
- * @typedef {import("../@types/perf").Presets} Presets
  */
 /**
  * @template S
@@ -48,9 +47,6 @@ const getThreadsString = state => getThreads(state).join(",");
 /** @type {Selector<string[]>} */
 const getObjdirs = state => getRecordingSettings(state).objdirs;
 
-/** @type {Selector<Presets>} */
-const getPresets = state => getInitializedValues(state).presets;
-
 /** @type {Selector<string>} */
 const getPresetName = state => state.recordingSettings.presetName;
 
@@ -78,9 +74,6 @@ const getPageContext = state => getInitializedValues(state).pageContext;
 const getSupportedFeatures = state =>
   getInitializedValues(state).supportedFeatures;
 
-/** @type {Selector<string | null>} */
-const getPromptEnvRestart = state => state.promptEnvRestart;
-
 module.exports = {
   getRecordingState,
   getRecordingUnexpectedlyStopped,
@@ -91,12 +84,10 @@ module.exports = {
   getThreads,
   getThreadsString,
   getObjdirs,
-  getPresets,
   getPresetName,
   getOpenRemoteDevTools,
   getRecordingSettings,
   getInitializedValues,
   getPageContext,
-  getPromptEnvRestart,
   getSupportedFeatures,
 };

@@ -128,7 +128,6 @@ export interface State {
   isSupportedPlatform: boolean | null;
   recordingSettings: RecordingSettings;
   initializedValues: InitializedValues | null;
-  promptEnvRestart: null | string;
 }
 
 export type Selector<T> = (state: State) => T;
@@ -212,8 +211,6 @@ export interface RecordingSettings {
 export type Reducer<S> = (state: S | undefined, action: Action) => S;
 
 export interface InitializedValues {
-  // The current list of presets, loaded in from a JSM.
-  presets: Presets;
   // Determine the current page context.
   pageContext: PageContext;
   // The list of profiler features that the current target supports.
@@ -262,7 +259,6 @@ export type Action =
   | {
       type: "CHANGE_FEATURES";
       features: string[];
-      promptEnvRestart: string | null;
     }
   | {
       type: "CHANGE_THREADS";
@@ -272,30 +268,14 @@ export type Action =
       type: "CHANGE_OBJDIRS";
       objdirs: string[];
     }
+  | ({ type: "INITIALIZE_STORE" } & InitializeStoreValues)
   | {
-      type: "INITIALIZE_STORE";
-      isSupportedPlatform: boolean;
-      presets: Presets;
-      pageContext: PageContext;
-      openRemoteDevTools?: () => void;
-      supportedFeatures: string[];
-    }
-  | {
-      type: "CHANGE_PRESET";
-      presetName: string;
-      preset: PresetDefinition | undefined;
-    }
-  | {
-      type: "UPDATE_SETTINGS_FROM_PREFERENCES";
-      recordingSettingsFromPreferences: RecordingSettings;
+      type: "UPDATE_RECORDING_SETTINGS";
+      settings: RecordingSettings;
     };
 
-export interface InitializeStoreValues {
+export interface InitializeStoreValues extends InitializedValues {
   isSupportedPlatform: boolean;
-  presets: Presets;
-  pageContext: PageContext;
-  supportedFeatures: string[];
-  openRemoteDevTools?: () => void;
 }
 
 export type PopupBackgroundFeatures = { [feature: string]: boolean };
@@ -682,15 +662,7 @@ export interface FeatureDescription {
 // The key has the shape `${debugName}:${breakpadId}`.
 export type LibInfoMapKey = string;
 
-// This is a subset of the full Library struct.
-export type LibInfoMapValue = {
-  name: string;
-  path: string;
-  debugName: string;
-  debugPath: string;
-  breakpadId: string;
-  arch: string;
-};
+export type LibInfoMapValue = Pick<Library, "name" | "path">;
 
 export type SymbolicationWorkerInitialMessage = {
   request: SymbolicationWorkerRequest;
