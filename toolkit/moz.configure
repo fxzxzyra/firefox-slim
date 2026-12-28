@@ -197,7 +197,6 @@ def check_moz_app_vendor(moz_app_vendor, build_project):
 @dependable
 @imports(_from="mozshellutil", _import="quote")
 @imports(_from="mozbuild.util", _import="ensure_unicode")
-@imports(_from="mozbuild.util", _import="system_encoding")
 @imports("__sandbox__")
 def all_configure_options():
     result = []
@@ -220,9 +219,7 @@ def all_configure_options():
             and value.origin not in ("default", "implied", "confvars")
             and value != option.default
         ):
-            result.append(
-                ensure_unicode(__sandbox__._raw_options[option], system_encoding)
-            )
+            result.append(ensure_unicode(__sandbox__._raw_options[option]))
         # We however always include options that are sent to old configure
         # because we don't know their actual defaults. (Keep the conditions
         # separate for ease of understanding and ease of removal)
@@ -230,9 +227,7 @@ def all_configure_options():
             option.help == "Help missing for old configure options"
             and option in __sandbox__._raw_options
         ):
-            result.append(
-                ensure_unicode(__sandbox__._raw_options[option], system_encoding)
-            )
+            result.append(ensure_unicode(__sandbox__._raw_options[option]))
 
     # We shouldn't need this, but currently, quote will return a byte string
     # if result is empty, and that's not wanted here.

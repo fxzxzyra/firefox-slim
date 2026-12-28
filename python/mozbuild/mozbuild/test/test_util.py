@@ -10,6 +10,7 @@ import re
 import string
 import tempfile
 import unittest
+from pathlib import Path
 
 import pytest
 from mozunit import main
@@ -77,13 +78,16 @@ class TestResolveTargetToMake(unittest.TestCase):
         self.topobjdir = data_path
 
     def assertResolve(self, path, expected):
-        # Handle Windows path separators.
-        (reldir, target) = resolve_target_to_make(self.topobjdir, path)
-        if reldir is not None:
-            reldir = reldir.replace(os.sep, "/")
-        if target is not None:
-            target = target.replace(os.sep, "/")
-        self.assertEqual((reldir, target), expected)
+        self.assertEqual(resolve_target_to_make(self.topobjdir, path), expected)
+
+    def test_missing_makefile(self):
+        with tempfile.TemporaryDirectory() as parent:
+            Path(parent, "Makefile").touch()
+            self.topobjdir = os.path.join(parent, "obj")
+            os.makedirs(os.path.join(self.topobjdir, "subdir"))
+            for target in ("subdir", "subdir/file", "subdir/Makefile", "../file"):
+                with self.subTest(target=target):
+                    self.assertResolve(target, (None, None))
 
     def test_root_path(self):
         self.assertResolve("/test-dir", ("test-dir", None))

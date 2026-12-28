@@ -13,11 +13,7 @@ from types import ModuleType
 import mozpack.path as mozpath
 from mozshellutil import quote as shell_quote
 
-from mozbuild.util import (
-    FileAvoidWrite,
-    ReadOnlyDict,
-    system_encoding,
-)
+from mozbuild.util import FileAvoidWrite, ReadOnlyDict
 
 
 class ConfigStatusFailure(Exception):
@@ -210,8 +206,7 @@ class PartialConfigDict:
     def _write_file(self, key, value):
         filename = mozpath.join(self._datadir, key)
         with FileAvoidWrite(filename) as fh:
-            to_write = json.dumps(value, indent=4)
-            fh.write(to_write.encode(system_encoding))
+            fh.write(json.dumps(value, indent=4))
         return filename
 
     def _fill_group(self, values):

@@ -16,7 +16,6 @@ import logging
 import os
 import re
 import subprocess
-import sys
 import time
 from io import BytesIO, StringIO
 from pathlib import Path
@@ -37,11 +36,6 @@ except Exception:
 MOZBUILD_METRICS_PATH = os.path.abspath(
     os.path.join(__file__, "..", "..", "metrics.yaml")
 )
-
-if sys.platform == "win32":
-    system_encoding = "mbcs"
-else:
-    system_encoding = "utf-8"
 
 
 def sanitize_shell_env(env):
@@ -401,45 +395,33 @@ def resolve_target_to_make(topobjdir, target):
     A Makefile resolves to the nearest parent strictly above the
     Makefile containing a different Makefile, and an appropriate
     target.
+
+    Return (None, None) if no Makefile can be found in the object tree.
     """
 
-    target = target.replace(os.sep, "/").lstrip("/")
-    abs_target = os.path.join(topobjdir, target)
+    target = os.path.normpath(target.lstrip("/"))
+    if target == ".." or target.startswith("../"):
+        return None, None
 
-    # For directories, run |make -C dir|. If the directory does not
-    # contain a Makefile, check parents until we find one. At worst,
-    # this will terminate at the root.
-    if os.path.isdir(abs_target):
-        current = abs_target
+    if os.path.isdir(os.path.join(topobjdir, target)):
+        reldir = "" if target == "." else target
+        target = None
+    elif "/" not in target:
+        return None, target
+    else:
+        reldir, target = os.path.split(target)
 
-        while True:
-            make_path = os.path.join(current, "Makefile")
-            if os.path.exists(make_path):
-                return (current[len(topobjdir) + 1 :], None)
-
-            current = os.path.dirname(current)
-
-    # If it's not in a directory, this is probably a top-level make
-    # target. Treat it as such.
-    if "/" not in target:
-        return (None, target)
-
-    # We have a relative path within the tree. We look for a Makefile
-    # as far into the path as possible. Then, we compute the make
-    # target as relative to that directory.
-    reldir = os.path.dirname(target)
-    target = os.path.basename(target)
-
+    # A Makefile is built by its parent, never by itself.
     while True:
-        make_path = os.path.join(topobjdir, reldir, "Makefile")
-
-        # We append to target every iteration, so the check below
-        # happens exactly once.
-        if target != "Makefile" and os.path.exists(make_path):
-            return (reldir, target)
-
-        target = os.path.join(os.path.basename(reldir), target)
-        reldir = os.path.dirname(reldir)
+        if target != "Makefile" and os.path.isfile(
+            os.path.join(topobjdir, reldir, "Makefile")
+        ):
+            return reldir, target
+        if not reldir:
+            return None, None
+        reldir, name = os.path.split(reldir)
+        if target is not None:
+            target = os.path.join(name, target)
 
 
 class List(list):
