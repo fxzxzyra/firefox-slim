@@ -238,9 +238,6 @@ static const char sColorPrefs[][41] = {
     "ui.-moz-headerbartext",
     "ui.-moz-headerbarinactive",
     "ui.-moz-headerbarinactivetext",
-    "ui.-moz-mac-defaultbuttontext",
-    "ui.-moz-mac-focusring",
-    "ui.-moz_mac_disabledtoolbartext",
     "ui.-moz-sidebar",
     "ui.-moz-sidebartext",
     "ui.-moz-sidebarborder",
@@ -697,8 +694,6 @@ nscolor nsXPLookAndFeel::GetStandinForNativeColor(ColorID aID,
       COLOR(MozMenubarhovertext, 0x00, 0x00, 0x00)
       COLOR(MozMenuhoverdisabled, 0xF0, 0xF0, 0xF0)
       COLOR(MozOddtreerow, 0xFF, 0xFF, 0xFF)
-      COLOR(MozMacFocusring, 0x60, 0x9D, 0xD7)
-      COLOR(MozMacDisabledtoolbartext, 0x3F, 0x3F, 0x3F)
       COLOR(Linktext, 0x00, 0x00, 0xee)
       COLOR(Activetext, 0xee, 0x00, 0x00)
       COLOR(Visitedtext, 0x55, 0x1A, 0x8B)

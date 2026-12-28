@@ -408,7 +408,7 @@ class LookAndFeel {
   // color id.
   //
   // NOTE:
-  //   ColorID::TextSelectForeground might return NS_SAME_AS_FOREGROUND_COLOR.
+  //   ColorID::Highlighttext might return NS_SAME_AS_FOREGROUND_COLOR.
   //   ColorID::IME* might return NS_TRANSPARENT, NS_SAME_AS_FOREGROUND_COLOR or
   //   NS_40PERCENT_FOREGROUND_COLOR.
   //   These values have particular meaning.  Then, they are not an actual

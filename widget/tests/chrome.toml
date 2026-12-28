@@ -150,11 +150,6 @@ run-if = [
 
 ["test_panel_mouse_coords.xhtml"]
 
-["test_platform_colors.xhtml"]
-skip-if = [
-  "true", # Bug 1207190
-]
-
 ["test_position_on_resize.xhtml"]
 skip-if = [
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11'", # Bug 1616760

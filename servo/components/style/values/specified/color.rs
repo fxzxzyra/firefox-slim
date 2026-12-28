@@ -333,15 +333,6 @@ pub enum SystemColor {
     #[parse(condition = "ParserContext::chrome_rules_enabled")]
     MozHeaderbarinactivetext,
 
-    /// Foreground color of default buttons.
-    #[parse(condition = "ParserContext::chrome_rules_enabled")]
-    MozMacDefaultbuttontext,
-    /// Ring color around text fields and lists.
-    #[parse(condition = "ParserContext::chrome_rules_enabled")]
-    MozMacFocusring,
-    /// Text color of disabled text on toolbars.
-    #[parse(condition = "ParserContext::chrome_rules_enabled")]
-    MozMacDisabledtoolbartext,
     /// The background of a sidebar.
     #[parse(condition = "ParserContext::chrome_rules_enabled")]
     MozSidebar,

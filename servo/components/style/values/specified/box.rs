@@ -1936,17 +1936,7 @@ pub enum Appearance {
     #[parse(condition = "ParserContext::chrome_rules_enabled")]
     MozSidebar,
 
-    /// Mac help button.
-    #[parse(condition = "ParserContext::chrome_rules_enabled")]
-    MozMacHelpButton,
-
-    /// An appearance value for the root, so that we can get tinting and unified toolbar looks
-    /// (which require a transparent gecko background) without really using the whole transparency
-    /// set-up which otherwise loses window borders, see bug 1870481.
-    #[parse(condition = "ParserContext::chrome_rules_enabled")]
-    MozMacWindow,
-
-    /// Windows themed window frame elements.
+    /// Window controls and client-side decorations.
     #[parse(condition = "ParserContext::chrome_rules_enabled")]
     MozWindowButtonBox,
     #[parse(condition = "ParserContext::chrome_rules_enabled")]
@@ -1963,11 +1953,6 @@ pub enum Appearance {
     MozWindowTitlebarMaximized,
     #[parse(condition = "ParserContext::chrome_rules_enabled")]
     MozWindowDecorations,
-
-    #[parse(condition = "ParserContext::chrome_rules_enabled")]
-    MozMacDisclosureButtonClosed,
-    #[parse(condition = "ParserContext::chrome_rules_enabled")]
-    MozMacDisclosureButtonOpen,
 
     /// A themed focus outline (for outline:auto).
     ///
