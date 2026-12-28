@@ -106,8 +106,6 @@ existing_tasks:
   build-signing-win64/debug: Ad0Qd0rJRAK_d1JheafPwA
   build-win32-fuzzing/debug: C2gA6nUDQnGA4Vlp8f1HNQ
   build-win32-fuzzing/debug-upload-symbols: OtIoCFc-SmKVVMt6azbDnQ
-  build-win32-mingwclang/debug: f1wPe409RledrYMtPus10Q
-  build-win32-mingwclang/opt: N9Nkfp-FRS2z4vVkaK44Vw
   build-win32-noopt/debug: VGhNVOq1QUyE6FedHDOzGg
   build-win32-shippable/opt: d8Bf_SZ5QuefC12Ve50VTw
   build-win32-shippable/opt-upload-symbols: VR8KcKbhST6-OTxl9dQUdA
@@ -125,8 +123,6 @@ existing_tasks:
   build-win64-fuzzing-ccov/opt: FQ5HTEqVQBSjUTZDLxDE3Q
   build-win64-fuzzing/debug: X_1GxipDQseImiNY--WK7Q
   build-win64-fuzzing/debug-upload-symbols: c2rD0bzlSoigbvCZfG_VsQ
-  build-win64-mingwclang/debug: f8Aq_ycTRHa8tvgmEY3dKA
-  build-win64-mingwclang/opt: Uue5T-sUS3a_lBI7_KeacQ
   build-win64-nightlyasrelease/opt: XNCKAN4PQMSYxYOGcIkWAw
   build-win64-nightlyasrelease/opt-upload-symbols: Cl9hjRzoS_e2UMv4OJRD3g
   build-win64-noopt/debug: HKNuFL-OQXSQMzXDEVvBcw
@@ -2744,22 +2740,6 @@ existing_tasks:
   test-windows10-64-2009-shippable-qr/opt-xpcshell-2: To8vzehiS72v9wjC_H_GgQ
   test-windows10-64-2009-shippable-qr/opt-xpcshell-3: PbYpU8ZxS_2-_2X3D8ZogQ
   test-windows10-64-2009-shippable-qr/opt-xpcshell-4: T1ANlrl3SPyZjYCvK2IOvQ
-  test-windows11-32-24h2-mingwclang/debug-cppunittest-1proc: It0MacBzSwiLZ8XQy1NW9A
-  test-windows11-32-24h2-mingwclang/debug-firefox-ui-functional: B1_T73N5TPaqDDB9E0yvQQ
-  test-windows11-32-24h2-mingwclang/debug-mochitest-a11y-1proc: J5T1vDLiTjyYPkWi0TKNSg
-  test-windows11-32-24h2-mingwclang/debug-mochitest-chrome-gpu-1proc: JAom6g77SWu8cZ-XhBbO1g
-  test-windows11-32-24h2-mingwclang/debug-mochitest-plain-gpu: Sp2C3-ACR6OyV3XzWZsLGw
-  test-windows11-32-24h2-mingwclang/debug-mochitest-webgl1-core: X9yX6V_BSSGJlDp-WYNK4Q
-  test-windows11-32-24h2-mingwclang/debug-mochitest-webgl1-ext: GFTlKSeeTneGiemXjdsfhg
-  test-windows11-32-24h2-mingwclang/debug-mochitest-webgl2-core: B0qy7-bXSdSRLUP5_Yb3Fg
-  test-windows11-32-24h2-mingwclang/debug-mochitest-webgl2-ext-1: edbOyqoTTRSnWyDSElDpRg
-  test-windows11-32-24h2-mingwclang/debug-mochitest-webgl2-ext-2: RJh9pSm2SZOJSe7M5h01Nw
-  test-windows11-32-24h2-mingwclang/debug-mochitest-webgl2-ext-3: BBuYLVKzTbGl5ZKUKaoP2w
-  test-windows11-32-24h2-mingwclang/debug-mochitest-webgl2-ext-4: JiwvxJv5ThijkUg_j9UvxA
-  test-windows11-32-24h2-mingwclang/debug-telemetry-tests-client: KqYQeP_RRgyxskwyIb45wA
-  test-windows11-32-24h2-mingwclang/opt-cppunittest-1proc: SxJwmQatQDeiKNmwi78Q6w
-  test-windows11-32-24h2-mingwclang/opt-mochitest-chrome-gpu-1proc: EIUaW_jBQdOTs0K8ydDIMg
-  test-windows11-32-24h2-mingwclang/opt-mochitest-plain-gpu: PdLZnjvYTiWMBYJIQsQR1Q
   test-windows11-32-24h2-shippable/opt-cppunittest-1proc: OqvV_M62RKG7T623VivE6g
   test-windows11-32-24h2-shippable/opt-crashtest: eTtirrfpT9ydBuflRO7OIg
   test-windows11-32-24h2-shippable/opt-firefox-ui-functional: GUzb0rpKTVObpQ9CIbHXDg
@@ -3174,42 +3154,6 @@ existing_tasks:
   test-windows11-64-24h2-hw-ref-shippable/opt-browsertime-benchmark-custom-car-speedometer3: RFJpGZ7aQem_gKynqizOrg
   test-windows11-64-24h2-hw-ref-shippable/opt-browsertime-benchmark-firefox-speedometer3: O5zGYbBjRFyxKxKVdbEzxw
   test-windows11-64-24h2-hw-ref-shippable/opt-mochitest-media-mda-gpu: dz6Csw6QRdGru-UcmYD4aw
-  test-windows11-64-24h2-mingwclang/debug-cppunittest-1proc: dWmYaAOyTa-80m4EY3Z7Ow
-  test-windows11-64-24h2-mingwclang/debug-firefox-ui-functional: WtinJqzwTVKzWW22L_YM0Q
-  test-windows11-64-24h2-mingwclang/debug-mochitest-a11y-1proc: OmD_-yOESSOajBTi3ASg2Q
-  test-windows11-64-24h2-mingwclang/debug-mochitest-chrome-gpu-1proc: Yvmm2G9lSXyiWQpAWH-p-A
-  test-windows11-64-24h2-mingwclang/debug-mochitest-plain-gpu: CwOkK2cvTGyV0w40aqA_kw
-  test-windows11-64-24h2-mingwclang/debug-mochitest-webgl1-core: dTlDaHRORaqMVZNCHqCKiw
-  test-windows11-64-24h2-mingwclang/debug-mochitest-webgl1-ext: cPcPqgr6RxqEMMilTY1uEw
-  test-windows11-64-24h2-mingwclang/debug-mochitest-webgl2-core: YbyoO_8MSNaTHgGDhnd_tA
-  test-windows11-64-24h2-mingwclang/debug-mochitest-webgl2-ext-1: TVnFTHfRSs2mXaYJWRMxIw
-  test-windows11-64-24h2-mingwclang/debug-mochitest-webgl2-ext-2: e1HaXD33SQGpR0rdrQWtIQ
-  test-windows11-64-24h2-mingwclang/debug-mochitest-webgl2-ext-3: ZL7eM2fLTK2pGqyX59my_w
-  test-windows11-64-24h2-mingwclang/debug-mochitest-webgl2-ext-4: S4rZpl-pQOOxiT_lGBRz3Q
-  test-windows11-64-24h2-mingwclang/debug-reftest-1: b4y5LY7xR1GWf40EudEZ1A
-  test-windows11-64-24h2-mingwclang/debug-reftest-2: IIl08HcFQQmIqpWovr9OXQ
-  test-windows11-64-24h2-mingwclang/debug-reftest-3: MChnpjixQByEiXMS1JjVmg
-  test-windows11-64-24h2-mingwclang/debug-reftest-4: C3RATjc0RxuyYS32WQH7TA
-  test-windows11-64-24h2-mingwclang/debug-reftest-wr-dc0-1: MezgWYR0R1iFmfYr_us74g
-  test-windows11-64-24h2-mingwclang/debug-reftest-wr-dc0-2: XeZxTSxqStG5ZGZDLjPgrA
-  test-windows11-64-24h2-mingwclang/debug-reftest-wr-dc0-3: SRKvhmjpTGG2e-r4-nipcQ
-  test-windows11-64-24h2-mingwclang/debug-reftest-wr-dc0-4: AFBFYibORqWMdakFmraPRQ
-  test-windows11-64-24h2-mingwclang/debug-reftest-wr-dc1-p-1: RuQz-D5TSFaK6gNIuXu_pQ
-  test-windows11-64-24h2-mingwclang/debug-reftest-wr-dc1-p-2: RI_MPl1uTcSXkKYOoSbwPg
-  test-windows11-64-24h2-mingwclang/debug-reftest-wr-dc1-p-3: Mz1E3mNDT4O7OQ_ICOvZDA
-  test-windows11-64-24h2-mingwclang/debug-reftest-wr-dc1-p-4: Mh79vYTrSmuFdZu2fcjlJA
-  test-windows11-64-24h2-mingwclang/debug-reftest-wr-dc2-o-1: GZa1hKAiTCm-j5GdRBsmpw
-  test-windows11-64-24h2-mingwclang/debug-reftest-wr-dc2-o-2: V0wEsR0yQ36ShG0oEdmYGg
-  test-windows11-64-24h2-mingwclang/debug-reftest-wr-dc2-o-3: Se3-Zhq_R4GP1zcO5he3Kg
-  test-windows11-64-24h2-mingwclang/debug-reftest-wr-dc2-o-4: SVNnU0fVShKXFGbOKaXwOg
-  test-windows11-64-24h2-mingwclang/debug-reftest-wr-dc3-c-1: M6pJeonBRX2scA8Q36OLcA
-  test-windows11-64-24h2-mingwclang/debug-reftest-wr-dc3-c-2: Nyu0A6V7Sfqr0PMIAdZ7kA
-  test-windows11-64-24h2-mingwclang/debug-reftest-wr-dc3-c-3: dMCBkl3wToyMdToSgzS07A
-  test-windows11-64-24h2-mingwclang/debug-reftest-wr-dc3-c-4: ci6FV2qLQdSOI5JcPn63_w
-  test-windows11-64-24h2-mingwclang/debug-telemetry-tests-client: ORdiCVWHRTGXOgDp5n08dw
-  test-windows11-64-24h2-mingwclang/opt-cppunittest-1proc: FcpiP_k8TJ6VVM_AO6cbAQ
-  test-windows11-64-24h2-mingwclang/opt-mochitest-chrome-gpu-1proc: IEFJ0VU6R3SWV2sGzfKddA
-  test-windows11-64-24h2-mingwclang/opt-mochitest-plain-gpu: cTJ5oJIKQ4Cw4NFvPiToeg
   test-windows11-64-24h2-nightlyasrelease/opt-browsertime-benchmark-firefox-speedometer3: Jue-pqDtS7qg8FN1IHyMwA
   test-windows11-64-24h2-nightlyasrelease/opt-browsertime-webcodecs-firefox-ve-av1-q: Wy61sNqBQVKv7-SwoUk6sQ
   test-windows11-64-24h2-nightlyasrelease/opt-browsertime-webcodecs-firefox-ve-av1-rt: HCVw-eUER42f7m0Ns4F0KA
@@ -3431,8 +3375,6 @@ existing_tasks:
   test-windows11-64-24h2-shippable/opt-talos-tp5o-swr: T2SZy6hpSsO5teD4tETUPQ
   test-windows11-64-24h2-shippable/opt-talos-webgl: bwYmhL2xQ_WPI828fz89Kw
   test-windows11-64-24h2-shippable/opt-talos-webgl-swr: YEZ0IiRAQni_XBmpsyodTQ
-  test-windows11-64-24h2-shippable/opt-talos-xperf: CR1iLsLwSVunpqe8ZNhTew
-  test-windows11-64-24h2-shippable/opt-talos-xperf-swr: Vknh5q9iTJKdnXmIRoYtbQ
   test-windows11-64-24h2-shippable/opt-telemetry-tests-client: eMMUfuuHT6WG_g6aMO3p6g
   test-windows11-64-24h2-shippable/opt-web-platform-tests-1: c1P5fJfNS9-0cK9l10Crgw
   test-windows11-64-24h2-shippable/opt-web-platform-tests-10: fEGN41JPQPeaYm5_gvul6g

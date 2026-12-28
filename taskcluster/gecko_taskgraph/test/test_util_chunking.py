@@ -52,10 +52,10 @@ def mock_manifest_runtimes_file():
             "test-linux2404-64-shippable/opt-reftest",
             "test-linux2404-64-shippable/opt-xpcshell",
             "test-linux2404-64-shippable/opt-web-platform-tests",
-            "test-windows11-64-25h2-shippable/opt-crashtest",
-            "test-windows11-64-25h2-shippable/opt-reftest",
-            "test-windows11-64-25h2-shippable/opt-xpcshell",
-            "test-windows11-64-25h2-shippable/opt-web-platform-tests",
+            "test-linux2404-64/debug-crashtest",
+            "test-linux2404-64/debug-reftest",
+            "test-linux2404-64/debug-xpcshell",
+            "test-linux2404-64/debug-web-platform-tests",
             "test-linux2204-64-wayland-shippable/opt-crashtest-1",
             "test-linux2204-64-wayland-shippable/opt-reftest-1",
             "test-linux2204-64-wayland-shippable/opt-xpcshell-1",
@@ -81,12 +81,16 @@ def mock_manifest_runtimes_file():
         },
     }
 
-    with patch.object(chunking, "_load_manifest_runtimes_data", return_value=mock_data):
+    def clear_caches():
+        chunking._stripped_job_name_map.cache_clear()
+        chunking._manifest_runtimes_by_job_name.cache_clear()
         chunking.get_runtimes.cache_clear()
         chunking._included_runtimes.cache_clear()
+
+    clear_caches()
+    with patch.object(chunking, "_load_manifest_runtimes_data", return_value=mock_data):
         yield
-    chunking.get_runtimes.cache_clear()
-    chunking._included_runtimes.cache_clear()
+    clear_caches()
 
 
 @pytest.fixture(scope="module")
@@ -127,7 +131,7 @@ def mock_task_definition():
     Args:
         os_name (str): represents the os.
         os_version (str): represents the os version
-        bits (int): software bits.
+        bits (int or str): word size or architecture name.
         build_type (str): opt or debug.
         build_attrs (list, optional): specify build attribute(s)
         variants (list, optional): specify runtime variant(s)
@@ -168,84 +172,29 @@ def mock_task_definition():
     return inner
 
 
-@pytest.fixture(scope="module")
-def mock_mozinfo():
-    """Returns a mocked mozinfo object, similar to guess_mozinfo_from_task().
+@pytest.fixture
+def suite_mozinfo(mock_task_definition):
+    def for_suite(suite, arch="x86_64"):
+        task = mock_task_definition("linux", "2404", arch, "opt")
+        task["test-name"] = suite
+        return chunking.guess_mozinfo_from_task(task)
 
-    Args:
-        os (str): typically one of 'win, linux, mac'.
-        processor (str): processor architecture.
-        asan (bool, optional): addressanitizer build.
-        bits (int, optional): defaults to 64.
-        ccov (bool, optional): code coverage build.
-        debug (bool, optional): debug type build.
-        fission (bool, optional): process fission.
-        headless (bool, optional): headless browser testing without displays.
-        tsan (bool, optional): threadsanitizer build.
-
-    Returns:
-        dict: Dictionary mimickign the results from guess_mozinfo_from_task.
-    """
-
-    def inner(
-        os,
-        processor,
-        asan=False,
-        bits=64,
-        ccov=False,
-        debug=False,
-        fission=False,
-        headless=False,
-        tsan=False,
-        tag="[]",
-        mingwclang=False,
-        nightly_build=False,
-        repo="try",
-        crashreporter=False,
-    ):
-        return {
-            "os": os,
-            "processor": processor,
-            "toolkit": "",
-            "asan": asan,
-            "bits": bits,
-            "ccov": ccov,
-            "debug": debug,
-            "e10s": True,
-            "fission": fission,
-            "headless": headless,
-            "tsan": tsan,
-            "appname": "firefox",
-            "condprof": False,
-            "canvas": False,
-            "webgpu": False,
-            "webcodecs": False,
-            "eme": False,
-            "webrtc": False,
-            "privatebrowsing": False,
-            "tag": tag,
-        }
-
-    return inner
+    return for_suite
 
 
 @pytest.mark.parametrize(
     "params,exception",
     [
-        [("win", "7", 32, "opt"), None],
-        [("win", "10", 64, "opt"), None],
-        [("linux", "1804", 64, "debug"), None],
-        [("macosx", "1015", 64, "debug"), None],
-        [("macosx", "1100", 64, "opt"), None],
+        [("linux", "2404", 64, "debug"), None],
         [("linux", "2404", 64, "opt"), None],
         [("and", "", 64, "debug"), ValueError],
         [("", "", 64, "opt"), ValueError],
-        [("linux", "1804", 64, "opt", ["ccov"]), None],
-        [("linux", "1804", 64, "opt", ["asan"]), None],
-        [("win", "10", 64, "opt", ["tsan"]), None],
-        [("mac", "1100", 64, "opt", ["ccov"]), None],
+        [("linux", "2404", 64, "opt", ["ccov"]), None],
+        [("linux", "2404", 64, "opt", ["asan"]), None],
+        [("linux", "2404", 64, "opt", ["tsan"]), None],
+        [("linux", "2404", "aarch64", "opt"), None],
+        [("linux", "2404", 32, "opt"), None],
         [("linux", "2404", 64, "opt", None, ["fission"]), None],
-        [("win", "10", "aarch64", "opt"), None],
     ],
 )
 def test_guess_mozinfo_from_task(params, exception, mock_task_definition):
@@ -257,18 +206,13 @@ def test_guess_mozinfo_from_task(params, exception, mock_task_definition):
         with pytest.raises(exception):
             result = chunking.guess_mozinfo_from_task(task)
     else:
-        expected_toolkits = {
-            "linux": "gtk",
-            "mac": "cocoa",
-            "win": "windows",
-        }
         result = chunking.guess_mozinfo_from_task(task)
         setting = task["test-setting"]
 
         assert str(result["bits"]) in setting["platform"]["arch"]
-        assert result["os"] in ("linux", "mac", "win")
-        assert result["os"] in setting["platform"]["os"]["name"]
-        assert result["toolkit"] == expected_toolkits[result["os"]]
+        assert result["os"] == "linux"
+        assert result["toolkit"] == "gtk"
+        assert result["display"] == "x11"
 
         # Ensure the outcome of special build variants being present match what
         # guess_mozinfo_from_task method returns for these attributes.
@@ -281,33 +225,29 @@ def test_guess_mozinfo_from_task(params, exception, mock_task_definition):
         assert ("1proc" in setting["runtime"]) != result["e10s"]
 
 
+def test_wayland_display(mock_task_definition):
+    task = mock_task_definition("linux", "2204", 64, "opt")
+    task["test-setting"]["platform"]["display"] = "wayland"
+    assert chunking.guess_mozinfo_from_task(task)["display"] == "wayland"
+
+
 @pytest.mark.parametrize(
-    "platform,suite",
+    "platform,expected",
     [
-        ("linux2404-64-shippable/opt", "crashtest"),
-        ("linux2404-64-shippable/opt", "reftest"),
-        ("linux2404-64-shippable/opt", "web-platform-tests"),
-        ("linux2404-64-shippable/opt", "xpcshell"),
-        ("windows11-64-25h2-shippable/opt", "crashtest"),
-        ("windows11-64-25h2-shippable/opt", "reftest"),
-        ("windows11-64-25h2-shippable/opt", "web-platform-tests"),
-        ("windows11-64-25h2-shippable/opt", "xpcshell"),
-        ("linux2204-64-wayland-shippable/opt", "crashtest"),
-        ("linux2204-64-wayland-shippable/opt", "reftest"),
-        ("linux2204-64-wayland-shippable/opt", "web-platform-tests"),
-        ("linux2204-64-wayland-shippable/opt", "xpcshell"),
+        ("linux2404-64-shippable/opt", [1.05, 2, 3.1, 4]),
+        ("linux2404-64/opt", [1.05, 2, 3.1, 4]),
+        ("linux2404-64/debug", [1.2, 2.15, 3.3, 4.1]),
+        ("linux2204-64-wayland-shippable/opt", [1.4, 2.3, 3.4, 4.25]),
+        ("linux2204-64-wayland/opt", [1.4, 2.3, 3.4, 4.25]),
     ],
 )
-def test_get_runtimes(platform, suite, mock_manifest_runtimes_file):
-    """Tests that runtime information is returned for known good configurations."""
-    # Clear get_runtimes cache so each parametrized test gets fresh results
-    chunking.get_runtimes.cache_clear()
-    chunking._included_runtimes.cache_clear()
-
-    result = chunking.get_runtimes(platform, suite)
-    assert isinstance(result, dict)
-    # With our mock data, we should get some results for all platforms
-    assert len(result) > 0
+def test_get_runtimes(platform, expected, mock_manifest_runtimes_file):
+    """Check exact and fallback job selection, including numbered chunks."""
+    suites = ["crashtest", "reftest", "xpcshell", "web-platform-tests"]
+    for index, suite in enumerate(suites, 1):
+        assert chunking.get_runtimes(platform, suite) == {
+            f"test/manifest{index}.toml": expected[index - 1]
+        }
 
 
 @pytest.mark.parametrize(
@@ -410,20 +350,10 @@ def test_mock_chunk_manifests(
         "mochitest-chrome",
     ],
 )
-@pytest.mark.parametrize(
-    "platform",
-    [
-        ("mac", "x86_64"),
-        ("win", "x86_64"),
-        ("win", "x86"),
-        ("win", "aarch64"),
-        ("linux", "x86_64"),
-        ("linux", "x86"),
-    ],
-)
-def test_get_manifests(suite, platform, mock_mozinfo):
+@pytest.mark.parametrize("processor", ["x86_64", "x86", "aarch64"])
+def test_get_manifests(suite, processor, suite_mozinfo):
     """Tests the DefaultLoader class' ability to load manifests."""
-    mozinfo = mock_mozinfo(*platform)
+    mozinfo = suite_mozinfo(suite, processor)
 
     loader = chunking.DefaultLoader([])
     manifests = loader.get_manifests(suite, frozenset(mozinfo.items()))
@@ -461,24 +391,16 @@ def test_get_manifests(suite, platform, mock_mozinfo):
         "xpcshell",
     ],
 )
-@pytest.mark.parametrize(
-    "platform",
-    [
-        ("mac", "x86_64"),
-        ("win", "x86_64"),
-        ("linux", "x86_64"),
-    ],
-)
 @pytest.mark.parametrize("chunks", [1, 3, 6, 20])
-def test_chunk_manifests(suite, platform, chunks, mock_mozinfo):
+def test_chunk_manifests(suite, chunks, suite_mozinfo):
     """Tests chunking with real manifests."""
-    mozinfo = mock_mozinfo(*platform)
+    mozinfo = suite_mozinfo(suite)
 
     loader = chunking.DefaultLoader([])
     manifests = loader.get_manifests(suite, frozenset(mozinfo.items()))
 
     chunked_manifests = chunking.chunk_manifests(
-        suite, platform, chunks, manifests["active"]
+        suite, "linux2404-64/opt", chunks, manifests["active"]
     )
 
     # Assertions and end test.
@@ -488,17 +410,9 @@ def test_chunk_manifests(suite, platform, chunks, mock_mozinfo):
 
 
 @pytest.mark.parametrize("subsuite", sorted(chunking.WPT_SUBSUITES))
-@pytest.mark.parametrize(
-    "platform",
-    [
-        ("mac", "x86_64"),
-        ("win", "x86_64"),
-        ("linux", "x86_64"),
-    ],
-)
-def test_get_manifests_wpt_subsuite(platform, subsuite, mock_mozinfo):
+def test_get_manifests_wpt_subsuite(subsuite, suite_mozinfo):
     """A subsuite run only loads manifests under that subsuite's path prefixes."""
-    mozinfo = mock_mozinfo(*platform)
+    mozinfo = suite_mozinfo("web-platform-tests")
     # Mark this as the given subsuite's run.
     mozinfo[subsuite] = True
 
@@ -516,18 +430,10 @@ def test_get_manifests_wpt_subsuite(platform, subsuite, mock_mozinfo):
     ), f"Every manifest should be under one of the {subsuite} subsuite's path prefixes"
 
 
-@pytest.mark.parametrize(
-    "platform",
-    [
-        ("mac", "x86_64"),
-        ("win", "x86_64"),
-        ("linux", "x86_64"),
-    ],
-)
-def test_get_manifests_wpt_general_excludes_subsuites(platform, mock_mozinfo):
+def test_get_manifests_wpt_general_excludes_subsuites(suite_mozinfo):
     """A non-subsuite run excludes every subsuite's manifests."""
-    mozinfo = mock_mozinfo(*platform)
 
+    mozinfo = suite_mozinfo("web-platform-tests")
     loader = chunking.DefaultLoader([])
     manifests = loader.get_manifests("web-platform-tests", frozenset(mozinfo.items()))
 
@@ -544,20 +450,12 @@ def test_get_manifests_wpt_general_excludes_subsuites(platform, mock_mozinfo):
         )
 
 
-@pytest.mark.parametrize(
-    "platform",
-    [
-        ("mac", "x86_64"),
-        ("win", "x86_64"),
-        ("linux", "x86_64"),
-    ],
-)
-def test_get_manifests_non_testharness_keeps_subsuites(platform, mock_mozinfo):
+def test_get_manifests_non_testharness_keeps_subsuites(suite_mozinfo):
     """A non-testharness wpt suite is not subsuite-partitioned, so it keeps
     subsuite manifests such as canvas reftests (which regressed when they were
     carved out of the reftest job)."""
-    mozinfo = mock_mozinfo(*platform)
 
+    mozinfo = suite_mozinfo("web-platform-tests-reftest")
     loader = chunking.DefaultLoader([])
     manifests = loader.get_manifests(
         "web-platform-tests-reftest", frozenset(mozinfo.items())

@@ -27,21 +27,21 @@
       }
     }
   },
-  "test-platform-android/opt-browsertime-speedometer2-mobile-fenix": {
+  "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-speedometer2": {
     "task": {
       "payload": {
         "command": [["options", "--test=speedometer2"]]
       }
     }
   },
-  "test-platform-android/opt-talos-test-xperf": {
+  "test-linux2404-64-shippable/opt-talos-webgl": {
     "task": {
       "payload": {
-        "command": [["options", "--suite=xperf"]]
+        "command": [["options", "--suite=webgl"]]
       }
     }
   },
-  "test-platform-android/opt-awsy": {
+  "test-linux2404-64-shippable/opt-awsy": {
     "task": {
       "payload": {
         "command": [[]]

@@ -607,7 +607,7 @@ class ClassificationProvider:
             },
             "Resource Usage": {
                 "query": {
-                    Suites.TALOS.value: ["'talos 'xperf | 'tp5"],
+                    Suites.TALOS.value: ["'talos 'tp5"],
                     Suites.RAPTOR.value: ["'power 'osx"],
                     Suites.AWSY.value: ["'awsy"],
                 },

@@ -93,14 +93,13 @@ def guess_mozinfo_from_task(task, repo="", app_version="", test_tags=[]):
         "asan": setting["build"].get("asan", False),
         "tsan": setting["build"].get("tsan", False),
         "ccov": setting["build"].get("ccov", False),
-        "mingwclang": setting["build"].get("mingwclang", False),
         "nightly_build": "a1"
         in app_version,  # https://searchfox.org/firefox-main/source/build/moz.configure/init.configure#1101
         "release_or_beta": "a" not in app_version,
         "repo": repo,
     }
     # the following are used to evaluate reftest skip-if
-    info["webrtc"] = not info["mingwclang"]
+    info["webrtc"] = True
     info["opt"] = (
         not info["debug"] and not info["asan"] and not info["tsan"] and not info["ccov"]
     )
@@ -118,15 +117,8 @@ def guess_mozinfo_from_task(task, repo="", app_version="", test_tags=[]):
     # TODO processor being deprecated by arch, remove once finished.
     info["processor"] = info["arch"] = platform_info.arch
 
-    # guess toolkit
-    if info["os"] == "win":
-        info["toolkit"] = "windows"
-    elif info["os"] == "mac":
-        info["toolkit"] = "cocoa"
-    else:
-        info["toolkit"] = "gtk"
-        info["display"] = platform_info.display or "x11"
-
+    info["toolkit"] = "gtk"
+    info["display"] = platform_info.display or "x11"
     info["os_version"] = platform_info.os_version
 
     for variant in TEST_VARIANTS:
@@ -203,7 +195,7 @@ def get_runtimes(platform, suite_name):
         if "/opt" not in platform_str or "-shippable" in platform_str:
             return None
 
-        parts = platform_str.rsplit("/", 1)  # ["windows10-64-2009-qr", "opt"]
+        parts = platform_str.rsplit("/", 1)
         platform_part = parts[0]
 
         # Move suffixes after -shippable

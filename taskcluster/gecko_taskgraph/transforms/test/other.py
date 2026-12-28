@@ -468,7 +468,6 @@ class BuildSchema(Schema, kw_only=True, forbid_unknown_fields=False):
     clang_trunk: Optional[bool] = None
     devedition: Optional[bool] = None
     lite: Optional[bool] = None
-    mingwclang: Optional[bool] = None
     nightlyasrelease: Optional[bool] = None
     shippable: Optional[bool] = None
     tsan: Optional[bool] = None

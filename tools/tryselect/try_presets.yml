@@ -14,7 +14,7 @@ builds:
     description: >-
         Run builds without any of the extras.
     query:
-        - "^build- !fuzzing !notarization !reproduced !rusttests !signing !upload-symbols !components !apk !bundle"
+        - "^build- !fuzzing !reproduced !rusttests !signing !upload-symbols !components !bundle"
 
 builds-debug:
     selector: fuzzy
@@ -22,7 +22,7 @@ builds-debug:
         Run the bare minimum of debug build jobs to ensure builds work on
         all tier-1 platforms.
     query:
-        - "^build- 'debug !fuzzing !rusttests !signing !plain !asan !tsan !noopt !toolchain !upload-symbols !apk !bundle"
+        - "^build- 'debug !fuzzing !rusttests !signing !plain !asan !tsan !noopt !toolchain !upload-symbols !bundle"
 
 builds-debugopt:
     selector: fuzzy
@@ -30,29 +30,25 @@ builds-debugopt:
         Run the bare minimum of debug and opt build jobs to ensure builds work on
         all tier-1 platforms.
     query:
-        - "^build- !fuzzing !rusttests !signing !plain !asan !tsan !noopt !toolchain !upload-symbols !components !apk !bundle"
+        - "^build- !fuzzing !rusttests !signing !plain !asan !tsan !noopt !toolchain !upload-symbols !components !bundle"
 
 claudometer:
     selector: fuzzy
     description: >-
-        Run the full Linux test suite (linux2204-wayland, linux2404) plus cross-platform
-        wdspec-headless tests and SpiderMonkey/hazard jobs for comprehensive coverage.
+        Run the Linux test suite, SpiderMonkey tests and hazard analysis.
     query:
         - "^build-linux64/"
         - "^test-linux2204-64-wayland/"
         - "^test-linux2204-64-wayland-shippable"
         - "^test-linux2404-64/"
         - "^test-linux2404-64-shippable 'headless"
-        - "^test-macosx1470-64-shippable 'wdspec-headless"
-        - "^test-macosx1500-aarch64-shippable 'wdspec-headless"
-        - "^test-windows11-64-25h2-shippable 'wdspec-headless"
-        - "^spidermonkey-sm- !win"
+        - "^spidermonkey-sm-"
         - "^hazard-linux64-shell-haz"
 
 desktop-frontend:
     description: >-
         Run mochitest-browser, xpcshell, mochitest-chrome, mochitest-a11y,
-        marionette, firefox-ui-functional on all desktop platforms.
+        marionette, firefox-ui-functional on Linux.
         Excludes non-shipped/duplicate configurations like asan/tsan
         to reduce the runtime of the push as well as infra load.
         Use with --artifact to speed up your trypush.
@@ -70,7 +66,7 @@ desktop-frontend:
         # trade-off for query complexity + runtime on infrastructure.
         - "'browser-chrome     !standalone !spi !asan !tsan !a11y !swr | 'linux"
         - "'mochitest-chrome   !standalone !spi !asan !tsan             !swr !gpu"
-        - "'xpcshell                       !spi !asan !tsan !nofis !condprof !android"
+        - "'xpcshell                       !spi !asan !tsan !nofis !condprof"
         - "'browser-a11y | 'mochitest-a11y !spi !asan !tsan !no-cache   !swr"
         - "'marionette                          !asan       !source !headless !swr"
         - "'firefox-ui-functional               !asan !tsan"
@@ -84,23 +80,7 @@ devtools:
     query:
         - "'node-debugger | 'node-devtools"
         - "'mozlint-eslint"
-        # Windows: skip jobs on win10, asan and 32 bits platforms
-        - "'mochitest-devtools-chrome | 'mochitest-chrome-1proc 'windows !windows10 !asan !-32"
-        # macos: no extra platform to filter out
-        - "'mochitest-devtools-chrome | 'mochitest-chrome-1proc 'macosx"
         # Linux: skip asan and tsan
-        - "'mochitest-devtools-chrome | 'mochitest-chrome-1proc 'linux !spi !asan !tsan"
-        - "'xpcshell 'linux !nofis !asan !tsan !condprof !ioi"
-
-devtools-linux:
-    selector: fuzzy
-    description: >-
-        Runs the tests relevant to the Firefox Devtools, on Linux only.
-    env:
-        - MOZ_DEVTOOLS_TEST_SCOPES=1
-    query:
-        - "'node-debugger | 'node-devtools"
-        - "'mozlint-eslint"
         - "'mochitest-devtools-chrome | 'mochitest-chrome-1proc 'linux !spi !asan !tsan"
         - "'xpcshell 'linux !nofis !asan !tsan !condprof !ioi"
 
@@ -110,19 +90,6 @@ fpush-linux:
     query:
         - "'test-linux2404 'debug- !-shippable !-asan"
         - "^build-linux !-shippable !-signing !-asan !-fuzzing !-rusttests !-base-toolchain"
-
-freetype:
-    selector: fuzzy
-    description: >-
-        Android builds and the font-rendering tests (reftest, crashtest, WPT
-        reftest/crashtest, including on-device) used to validate FreeType
-        updates.
-    full: true
-    no_artifact: true
-    query:
-        - "'build-android !sym !docs !appservices !fenix"
-        - "'geckoview-reftest | 'geckoview-crashtest !swr !lite !shippable !ccov !ioi"
-        - "'geckoview-web-platform-tests-reftest-nofis | 'geckoview-web-platform-tests-crashtest-nofis !swr !lite !shippable !ccov !-cf"
 
 geckodriver:
     selector: fuzzy
@@ -136,84 +103,44 @@ geckodriver:
         - "'platform 'wdspec 'debug 'nofis"
         - "'browsertime 'amazon 'shippable 'firefox 'nofis"
 
-layout-all-platforms:
+layout-linux:
     selector: fuzzy
-    description: >-
-        Runs the tests most relevant to layout, in all platforms.
-        Consider using layout-linux, layout-linux-debug, or layout-linux-opt
-        for faster results and less resource consumption.
-        This preset can be filtered down further to limit it to
-        other platforms or build configurations. For example:
-        |mach try --preset layout-all-platforms -xq "windows 'opt"|
-    query: &layout-all-platforms-query
+    description: Run layout tests on Linux.
+    query: &layout-linux-query
         # Most mochitest + reftest + crashtest + wpt
         - "!asan !tsan !jsreftest !shippable !webgl !condprof !media !standalone !webgpu !a11y-checks 'mochitest | 'web-platform | 'crashtest | 'reftest"
         # Style system unit tests
         - "'rusttests"
 
-layout-linux:
-    selector: fuzzy
-    description: >-
-        Like the layout-all-platforms preset, but runs only linux tests.
-    query: *layout-all-platforms-query
-    intersect_query: ["linux64"]
-
 layout-linux-debug:
     selector: fuzzy
-    description: Like layout-all-platforms, but runs only linux debug tests.
-    query: *layout-all-platforms-query
-    intersect_query: ["linux64 'debug"]
+    description: Like layout-linux, but runs only Linux debug tests.
+    query: *layout-linux-query
+    intersect_query: ["'linux 'debug"]
 
 layout-linux-opt:
     selector: fuzzy
-    description: Like layout-all-platforms, but runs only linux opt tests.
-    query: *layout-all-platforms-query
-    intersect_query: ["linux64 'opt"]
-
-wpt-all-platforms:
-    selector: fuzzy
-    description: >-
-        Runs web platform tests in all platforms.
-        Consider using wpt-linux, wpt-linux-debug, or wpt-linux-opt
-        for faster results and less resource consumption.
-        This preset can be filtered down further to limit it to
-        other platforms or build configurations. For example:
-        |mach try --preset wpt-all-platforms -xq "windows 'opt"|
-    query: &wpt-all-platforms-query
-        - "'web-platform !asan !tsan"
+    description: Like layout-linux, but runs only Linux opt tests.
+    query: *layout-linux-query
+    intersect_query: ["'linux 'opt"]
 
 wpt-linux:
     selector: fuzzy
-    description: Like wpt-all-platforms, but runs only linux tests.
-    query: *wpt-all-platforms-query
-    intersect_query: ["linux64"]
+    description: Run web platform tests on Linux.
+    query: &wpt-linux-query
+        - "'web-platform !asan !tsan"
 
 wpt-linux-debug:
     selector: fuzzy
-    description: Like wpt-all-platforms, but runs only linux debug tests.
-    query: *wpt-all-platforms-query
-    intersect_query: ["linux64 'debug"]
+    description: Like wpt-linux, but runs only Linux debug tests.
+    query: *wpt-linux-query
+    intersect_query: ["'linux 'debug"]
 
 wpt-linux-opt:
     selector: fuzzy
-    description: Like wpt-all-platforms, but runs only linux opt tests.
-    query: *wpt-all-platforms-query
-    intersect_query: ["linux64 'opt"]
-
-media-emesigned-artifact:
-    selector: fuzzy
-    description: >-
-        Run the EME WPT jobs which require VMP signed builds on Windows and
-        macOS. Try builds are only dep signed, so the latest signed builds
-        from mozilla-central are reused, while the test packages come from
-        artifact builds of the try push.
-    query:
-        - "'emesigned !-cf"
-    full: true
-    artifact: true
-    use_indexed_tasks:
-        - "build-signing-win64-shippable/opt=gecko.v2.mozilla-central.signed.shippable.latest.firefox.win64-opt"
-        - "repackage-macosx64-shippable/opt=gecko.v2.mozilla-central.shippable.latest.firefox.macosx64-shippable-repackage"
+    description: Like wpt-linux, but runs only Linux opt tests.
+    query: *wpt-linux-query
+    intersect_query: ["'linux 'opt"]
 
 media-full:
     selector: fuzzy
@@ -231,14 +158,10 @@ media-full:
         (or via autoland) when validating timing-sensitive changes.
     query:
         - "mochitest-media !dfpi !nofis"
-        - "mochitest-media android !spi !swr !lite"
         - "mochitest-browser-media"
         - "web-platform-tests !dfpi !nofis !wdspec"
-        - "web-platform-tests android !wdspec !spi !swr !lite"
         - "crashtest !wdspec !nofis"
-        - "crashtest android !wdspec !spi !swr !lite"
         - "reftest !nofis"
-        - "reftest android !spi !swr !lite"
         - "'gtest"
     intersect_query:
         - "'debug | '-asan | '-tsan"
@@ -265,13 +188,9 @@ os-integration:
 perf:
     selector: fuzzy
     description: >-
-        Runs all performance (raptor and talos) tasks across all platforms.
-        This preset can be filtered down further (e.g to limit it to a specific
-        platform) via |mach try --preset perf -xq "'windows"|.
-
-        Android hardware platforms are excluded due to resource limitations.
+        Run the Raptor and Talos performance tests.
     query:
-        - "^test- !android-hw 'raptor | 'talos"
+        - "^test- 'raptor | 'talos"
     rebuild: 5
 
 perf-chrome:
@@ -300,12 +219,12 @@ remote-protocol:
         - "'marionette !swr | harness"
         - "'mochitest-browser !spi !swr !nofis '-1$"
         - "'mochitest-remote !spi !swr"
-        - "'platform 'reftest !swr !nofis | 'android !-lite -1$"
+        - "'platform 'reftest !swr !nofis -1$"
         - "'platform 'wdspec !swr"
-        - "'platform !reftest !wdspec !swr !nofis | 'android !-lite -1$"
+        - "'platform !reftest !wdspec !swr !nofis -1$"
         - "'puppeteer"
-        - "'reftest !platform !gpu !swr !no-accel !nofis | 'android !-lite -1$"
-        - "'xpcshell !spi !tsan !-lite"
+        - "'reftest !platform !gpu !swr !no-accel !nofis -1$"
+        - "'xpcshell !spi !tsan"
 
 sample-suites:
     selector: fuzzy
@@ -316,39 +235,39 @@ sample-suites:
     show_chunk_numbers: true
     query:
         - ^test- -1$ !browsertime !raptor !talos
-        - ^test- !1$ !2$ !3$ !4$ !5$ !6$ !7$ !8$ !9$ !0$ !raptor !talos !components !apk !browsertime
+        - ^test- !1$ !2$ !3$ !4$ !5$ !6$ !7$ !8$ !9$ !0$ !raptor !talos !components !browsertime
         # Only run a single talos / raptor / browsertime suite per platform
         - ^test- speedometer3$ | talos-g1$ | browsertime-tp6-firefox-imgur$
 
 sm-shell-all:
     selector: fuzzy
-    description: <-
+    description: >-
         Runs a set of tests aimed to give a reasonable level of confidence for
-        basic SpiderMonkey changes (shell only), all platforms
+        basic SpiderMonkey changes (shell only), including JIT tests
     query:
         - "'spidermonkey | 'shell-haz"
-        - "!shippable !android 'jittest"  # macosx64 jittests
+        - "!shippable 'jittest"
 
 sm-shell:
     selector: fuzzy
-    description: <-
+    description: >-
         Runs a set of tests aimed to give a reasonable level of confidence for
         basic SpiderMonkey changes (shell only) (linux only)
     query:
-        - "!win !osx 'spidermonkey | 'shell-haz"
+        - "'spidermonkey | 'shell-haz"
 
 
 sm-all:
     selector: fuzzy
-    description: <-
+    description: >-
         Runs a set of tests aimed to give a reasonable level of confidence for
         basic SpiderMonkey changes, including those that would require a
         browser build.
     query:
         - "'spidermonkey | 'hazard"
-        - "!android !asan !shippable 'xpcshell"
-        - "!android !asan !shippable 'jsreftest"
-        - "!shippable !android 'jittest"  # macosx64 jittests
+        - "!asan !shippable 'xpcshell"
+        - "!asan !shippable 'jsreftest"
+        - "!shippable 'jittest"
 
 sm-perf:
     selector: fuzzy
@@ -356,29 +275,25 @@ sm-perf:
         Runs Speedometer 3, Speedometer experimental, and JetStream 3 on the
         desktop platforms.
     query:
-        - "^test- '-shippable/ !android 'browsertime-benchmark-firefox- jetstream3$ | speedometer3$ | speedometer-experimental$"
+        - "^test- '-shippable/ 'browsertime-benchmark-firefox- jetstream3$ | speedometer3$ | speedometer-experimental$"
     rebuild: 10
 
 webextensions:
     selector: fuzzy
-    description: <-
-        Runs most of the unit tests of WebExtension code across all desktop
-        platforms and Android, including mochitests, xpcshell and test-verify.
-        GeckoView JUnit tests are NOT run.
+    description: >-
+        Runs most of the unit tests of WebExtension code, including mochitests, xpcshell and test-verify.
     paths:  # must be duplicate of test_paths, see bug 1556445
         - browser/components/extensions/test/
         - browser/base/content/test/browser-webextensions/
-        - mobile/shared/components/extensions/test/
         - toolkit/components/extensions/test/
         - toolkit/mozapps/extensions/test/
     test_paths:  # must be duplicate of paths, see bug 1556445
         - browser/components/extensions/test/
         - browser/base/content/test/browser-webextensions/
-        - mobile/shared/components/extensions/test/
         - toolkit/components/extensions/test/
         - toolkit/mozapps/extensions/test/
     query:
-        - "'android | '64/ | 'windows11-64- !wpt !gpu !-lite !-asan"
+        - "'64/ !wpt !gpu !-asan"
 
 webgl:
     selector: fuzzy
@@ -393,9 +308,7 @@ dom-workers-storage:
     selector: fuzzy
     description: >-
         Runs most of the tests of Quota Manager, IndexedDB, Cache API,
-        Web Storage and Bucket File System code across all desktop platforms
-        and Android, including mochitests, xpcshell and test-verify.
-        GeckoView JUnit tests are NOT run.
+        Web Storage and Bucket File System code, including mochitests, xpcshell and test-verify.
     paths: &dom-workers-storage-paths  # must be duplicate of test_paths, see bug 1556445
         - dom/cache/test/
         - dom/fs/test/
@@ -427,8 +340,7 @@ dom-storage:
     description: >-
         Like dom-workers-storage but without Workers and Service Workers.
         Covers Quota Manager, IndexedDB, Cache API, Web Storage and
-        Bucket File System across all desktop platforms and Android.
-        GeckoView JUnit tests are NOT run.
+        Bucket File System.
     paths: &dom-storage-paths  # must be duplicate of test_paths, see bug 1556445
         - dom/cache/test/
         - dom/fs/test/
@@ -453,9 +365,7 @@ dom-storage:
 quota-manager:
     selector: fuzzy
     description: >-
-        Runs most of the tests of Quota Manager code across all desktop platforms
-        and Android, including mochitests, xpcshell and test-verify.
-        GeckoView JUnit tests are NOT run.
+        Runs most of the tests of Quota Manager code, including mochitests, xpcshell and test-verify.
     paths: &quota-manager-paths  # must be duplicate of test_paths, see bug 1556445
         - dom/quota/test/
         - testing/web-platform/mozilla/tests/dom/quota/
@@ -466,9 +376,7 @@ quota-manager:
 indexedDB:
     selector: fuzzy
     description: >-
-        Runs most of the tests of IndexedDB code across all desktop platforms
-        and Android, including mochitests, xpcshell and test-verify.
-        GeckoView JUnit tests are NOT run.
+        Runs most of the tests of IndexedDB code, including mochitests, xpcshell and test-verify.
     paths: &indexedDB-paths  # must be duplicate of test_paths, see bug 1556445
         - dom/indexedDB/test/
         - testing/web-platform/mozilla/tests/dom/indexedDB/
@@ -479,9 +387,7 @@ indexedDB:
 cache-api:
     selector: fuzzy
     description: >-
-        Runs most of the tests of Cache API code across all desktop platforms
-        and Android, including mochitests, xpcshell and test-verify.
-        GeckoView JUnit tests are NOT run.
+        Runs most of the tests of Cache API code, including mochitests, xpcshell and test-verify.
     paths: &cache-api-paths  # must be duplicate of test_paths, see bug 1556445
         - dom/cache/test/
         - testing/web-platform/tests/service-workers/cache-storage/
@@ -492,9 +398,8 @@ web-storage:
     selector: fuzzy
     description: >-
         Runs most of the tests of Web Storage (localStorage & sessionStorage)
-        code across all desktop platforms and Android, including mochitests,
+        code, including mochitests,
         xpcshell and test-verify.
-        GeckoView JUnit tests are NOT run.
     paths: &web-storage-paths  # must be duplicate of test_paths, see bug 1556445
         - dom/localstorage/test/
         - dom/tests/browser/
@@ -508,9 +413,7 @@ web-storage:
 bucket-file-system:
     selector: fuzzy
     description: >-
-        Runs most of the tests of Bucket File System code across all desktop platforms
-        and Android, including mochitests, xpcshell and test-verify.
-        GeckoView JUnit tests are NOT run.
+        Runs most of the tests of Bucket File System code, including mochitests, xpcshell and test-verify.
     paths: &bucket-file-system-paths  # must be duplicate of test_paths, see bug 1556445
         - dom/fs/test/
         - testing/web-platform/mozilla/tests/dom/fs/
@@ -535,9 +438,8 @@ webrender:
         Runs the conformance tests relevant to WebRender.
     disable_target_task_filter: true
     query:
-        - "!talos !raptor !shippable !asan !tsan !nofis !python-reftest !ccov !mingwclang !android-hw !backlog '-reftest"
-        - "!talos !raptor !shippable !asan !tsan !nofis !python-reftest !ccov !mingwclang !android-hw !backlog 'webrender-"
-        - "'webrender-android-hw-p6-opt"
+        - "!talos !raptor !shippable !asan !tsan !nofis !python-reftest !ccov !backlog '-reftest"
+        - "!talos !raptor !shippable !asan !tsan !nofis !python-reftest !ccov !backlog 'webrender-"
 
 webrender-linux:
     selector: fuzzy
@@ -562,12 +464,7 @@ webrender-perf:
 webrender-wrench:
     selector: fuzzy
     description: >-
-        Runs WebRender wrench tests on Linux, macOS, Windows, Android emulator
-        and Pixel 6.
+        Run WebRender wrench tests on Linux.
     disable_target_task_filter: true
     query:
         - "'webrender-linux64-debug"
-        - "'webrender-macos-release"
-        - "'webrender-windows"
-        - "'webrender-android-emulator-release"
-        - "'webrender-android-hw-p6-opt"

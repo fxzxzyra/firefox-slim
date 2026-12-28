@@ -15,7 +15,7 @@ The type checking is also included in the DevTools node tests, which can be run 
 ./mach devtools-node-test --suite=performance
 ```
 
-More importantly the DevTools node tests run on Continuous Integration. They are included in the DevTools presets `devtools` and `devtools-linux`. They can also be found via `mach try fuzzy`, under the name "source-test-node-devtools-tests". To recap, the following try pushes will run the DevTools node tests:
+More importantly the DevTools node tests run on Continuous Integration. They are included in the `devtools` preset. They can also be found via `mach try fuzzy`, under the name "source-test-node-devtools-tests". To recap, the following try pushes will run the DevTools node tests:
 
 DevTools node tests are also automatically run for any Phabricator diff which impacts DevTools. If the job fails, a bot will add a comment on the corresponding Phabricator diff.
 

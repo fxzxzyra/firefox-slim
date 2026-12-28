@@ -334,7 +334,7 @@ TEST_CATEGORIES = {
     },
     "Resource Usage": {
         "query": {
-            Suites.TALOS.value: ["'talos 'xperf | 'tp5"],
+            Suites.TALOS.value: ["'talos 'tp5"],
             Suites.RAPTOR.value: ["'power 'osx"],
             Suites.AWSY.value: ["'awsy"],
         },
@@ -454,7 +454,7 @@ def setup_perfparser():
                         "!safari-tp",
                     ],
                     "talos": [
-                        "'talos 'xperf | 'tp5",
+                        "'talos 'tp5",
                         "!android 'shippable !-32 !clang !1470",
                         "!profil",
                         "!swr",
@@ -1909,11 +1909,11 @@ def test_preview_description(options, call_count):
         (["amazon"], 2, 1),
         (["speedometer2"], 1, 1),
         (["webaudio", "speedometer2"], 3, 2),
-        (["webaudio", "tp5n"], 3, 2),
-        (["xperf"], 1, 1),
+        (["webaudio", "glterrain"], 3, 2),
+        (["webgl"], 1, 1),
         (["awsy"], 1, 1),
-        (["awsy", "tp5n", "amazon"], 4, 3),
-        (["awsy", "tp5n", "xperf"], 2, 3),
+        (["awsy", "glterrain", "amazon"], 4, 3),
+        (["awsy", "glterrain", "webgl"], 2, 3),
         (["non-existent"], 0, 0),
     ],
 )
@@ -1929,8 +1929,8 @@ def test_test_selection(tests, tasks_found, categories_produced):
         def mocked_json_load(*args, **kwargs):
             return {
                 "suites": {
-                    "xperf": {
-                        "tests": ["tp5n"],
+                    "webgl": {
+                        "tests": ["glterrain"],
                     }
                 }
             }

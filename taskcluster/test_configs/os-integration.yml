@@ -75,7 +75,6 @@
   test_platform: *perf-platforms
   unittest_suite: talos
   talos_try_name:
-      - xperf
       - other
       - webgl
 

@@ -4,14 +4,12 @@
 
 import datetime
 import json
-import os
 from unittest.mock import MagicMock
 
 import mozunit
 import pytest
 
 
-@pytest.mark.skipif(os.name == "nt", reason="fzf not installed on host")
 @pytest.mark.parametrize("show_chunk_numbers", [True, False])
 def test_query_paths(run_mach, capfd, show_chunk_numbers):
     cmd = [
@@ -42,7 +40,6 @@ def test_query_paths(run_mach, capfd, show_chunk_numbers):
     assert tasks == [f"test-linux2404-64/debug-mochitest-chrome-1proc-{chunk}"]
 
 
-@pytest.mark.skipif(os.name == "nt", reason="fzf not installed on host")
 @pytest.mark.parametrize("show_chunk_numbers", [True, False])
 def test_query_paths_no_chunks(run_mach, capfd, show_chunk_numbers):
     cmd = [
@@ -70,7 +67,6 @@ def test_query_paths_no_chunks(run_mach, capfd, show_chunk_numbers):
     assert tasks == ["test-linux2404-64/debug-cppunittest-1proc"]
 
 
-@pytest.mark.skipif(os.name == "nt", reason="fzf not installed on host")
 @pytest.mark.parametrize("variant", [""])
 def test_query_paths_variants(monkeypatch, run_mach, capfd, variant):
     # Freeze time to avoid test failures due to an expired variant
@@ -113,7 +109,6 @@ def test_query_paths_variants(monkeypatch, run_mach, capfd, variant):
         assert all("debug-mochitest-browser-chrome-" in t for t in tasks)
 
 
-@pytest.mark.skipif(os.name == "nt", reason="fzf not installed on host")
 @pytest.mark.parametrize("full", [True, False])
 def test_query(run_mach, capfd, full):
     cmd = ["try", "fuzzy", "--no-push", "-q", "'source-test-python-taskgraph-tests"]
@@ -133,7 +128,6 @@ def test_query(run_mach, capfd, full):
     assert tasks == ["source-test-python-taskgraph-tests"]
 
 
-@pytest.mark.skipif(os.name == "nt", reason="fzf not installed on host")
 @pytest.mark.parametrize("tag", ["webextensions", "not_a_valid_tag"])
 def test_query_tags(run_mach, capfd, tag):
     cmd = [
@@ -164,7 +158,6 @@ def test_query_tags(run_mach, capfd, tag):
             assert not any("devtools-chrome" in t for t in tasks)
 
 
-@pytest.mark.skipif(os.name == "nt", reason="fzf not installed on host")
 @pytest.mark.parametrize(
     "tag",
     [
@@ -194,7 +187,6 @@ def test_query_multiple_tags(run_mach, capfd, tag):
     print(output)
 
 
-@pytest.mark.skipif(os.name == "nt", reason="fzf not installed on host")
 def test_target_tasks_method_pre_filter(run_mach, capfd):
     cmd = [
         "try",
@@ -220,7 +212,7 @@ def test_target_tasks_method_pre_filter(run_mach, capfd):
     # os-integration pre-filtering worked. Talos was chosen because the tasks
     # we add to os-integration are unlikely to change much, but another type
     # of task could be used instead if needed.
-    expected_talos_tests = {"other", "xperf", "webgl"}
+    expected_talos_tests = {"other", "webgl"}
     for label in tasks:
         assert any(e in label for e in expected_talos_tests)
 

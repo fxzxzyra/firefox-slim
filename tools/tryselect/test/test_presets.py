@@ -11,18 +11,18 @@ import yaml
 TASKS = [
     {
         "kind": "build",
-        "label": "build-windows",
+        "label": "build-linux64/opt",
         "attributes": {
-            "build_platform": "windows",
+            "build_platform": "linux64",
         },
     },
     {
         "kind": "test",
-        "label": "test-windows-mochitest-e10s",
+        "label": "test-linux2404-64/opt-mochitest-browser-chrome",
         "attributes": {
             "unittest_suite": "mochitest",
             "unittest_flavor": "browser-chrome",
-            "mochitest_try_name": "mochitest",
+            "mochitest_try_name": "mochitest-browser-chrome",
         },
     },
 ]
@@ -48,13 +48,18 @@ def test_shared_presets(run_mach, shared_name, shared_preset):
     assert "description" in shared_preset
     assert "selector" in shared_preset
 
+    args = ["try", "--no-push", "--preset", shared_name]
     selector = shared_preset["selector"]
     if selector == "fuzzy":
-        assert "query" in shared_preset
-        assert isinstance(shared_preset["query"], list)
+        if "query" in shared_preset:
+            assert isinstance(shared_preset["query"], list)
+        else:
+            # A target task method can preselect candidates for interactive use.
+            assert shared_preset["try_config_params"]["target_tasks_method"]
+            args.extend(["-q", "^test-linux"])
 
     # Run the preset and assert there were no exceptions.
-    assert run_mach(["try", "--no-push", "--preset", shared_name]) == 0
+    assert run_mach(args) == 0
 
 
 @pytest.fixture

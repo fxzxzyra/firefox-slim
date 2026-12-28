@@ -149,7 +149,7 @@ class PlatformInfo:
                 build_type = filtered_types[0]
 
         # TODO: this is a hack, but these don't apply:
-        if build_type in ["devedition", "mingwclang"]:  # only on beta, no mozinfo
+        if build_type == "devedition":  # only on beta, no mozinfo
             build_type = "opt"
         if self.os == "mac" and build_type == "ccov":  # not scheduled
             build_type = "opt"

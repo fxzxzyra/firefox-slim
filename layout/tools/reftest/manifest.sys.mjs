@@ -729,7 +729,6 @@ function BuildConditionSandbox(aURL) {
   // Some reftests need extra fuzz on the Android 13 Pixel 5 devices.
   sandbox.Android13 = sandbox.AndroidVersion == "33";
 
-  // always true except for windows mingwclang builds
   sandbox.webrtc = AppConstants.MOZ_WEBRTC;
 
   sandbox.prefs = Cu.cloneInto(

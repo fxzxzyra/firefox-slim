@@ -178,18 +178,13 @@ def test_build_type():
     assert platform_info.build_type == "asan"
     assert platform_info.opt
 
-    # ignore shippable, devedition and mingwclang
+    # ignore shippable and devedition
     test_settings["build"] = {"type": "opt", "shippable": True}
     platform_info = PlatformInfo(test_settings)
     assert platform_info.build_type == "opt"
     assert platform_info.opt
 
     test_settings["build"] = {"type": "opt", "devedition": True}
-    platform_info = PlatformInfo(test_settings)
-    assert platform_info.build_type == "opt"
-    assert platform_info.opt
-
-    test_settings["build"] = {"type": "opt", "mingwclang": True}
     platform_info = PlatformInfo(test_settings)
     assert platform_info.build_type == "opt"
     assert platform_info.opt

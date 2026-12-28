@@ -45,11 +45,7 @@ logger = logging.getLogger(__name__)
 UNCOMMON_TRY_TASK_LABELS = [
     # Platforms and/or Build types
     r"build-.*-gcp",  # Bug 1631990
-    r"mingwclang",  # Bug 1631990
     r"valgrind",  # Bug 1631990
-    # Windows tasks
-    r"windows11-64-24h2-hw-ref",
-    r"windows10-aarch64-qr",
     # Test tasks
     r"web-platform-tests.*backlog",  # hide wpt jobs that are not implemented yet - bug 1572820
     r"-artifact[/-]",  # Artifact build test jobs - Bug 1945658
@@ -1373,12 +1369,6 @@ def target_tasks_daily_beta_perf(full_task_graph, parameters, graph_config):
         # Select beta tasks for talos
         if "talos" == unittest_suite:
             if accept_raptor_desktop_build(platform):
-                if "windows11-64" in platform:
-                    if "xperf" in try_name:
-                        return True
-                    return False
-                if ("mac" in platform or "windows" in platform) and "g3" in try_name:
-                    return False
                 if "-swr" in try_name:
                     if "dromaeo" in try_name:
                         return False
@@ -1617,15 +1607,6 @@ def target_tasks_os_integration(full_task_graph, parameters, graph_config):
             continue
 
         if parameters["try_mode"] is not None:
-            # Only run hardware tasks if scheduled from try. We do this because
-            # the `cron` task is designed to provide a base for testing worker
-            # images, which isn't something that impacts our hardware pools.
-            if task.attributes.get("build_platform") == "macosx64":
-                continue
-
-            # Perform additional filtering for non-try repos. We don't want to
-            # limit what can be scheduled on try as os-integration tests are still
-            # useful for manual verification of things.
             if not (
                 filter_for_project(task, parameters)
                 and filter_for_hg_branch(task, parameters)

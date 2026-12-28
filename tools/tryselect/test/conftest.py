@@ -117,10 +117,4 @@ def pytest_generate_tests(metafunc):
 
         ids = [p[0] for p in presets]
 
-        # Mark fuzzy presets on Windows xfail due to fzf not being installed.
-        if os.name == "nt":
-            for i, preset in enumerate(presets):
-                if preset[1]["selector"] == "fuzzy":
-                    presets[i] = pytest.param(*preset, marks=pytest.mark.xfail)
-
         metafunc.parametrize("shared_name,shared_preset", presets, ids=ids)
