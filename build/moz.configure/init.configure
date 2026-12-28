@@ -111,32 +111,13 @@ def mozconfig(mozconfig, build_env, help):
 set_config("MOZCONFIG", depends(mozconfig)(lambda m: m["path"]))
 
 
-# Mozilla-Build
-# ==============================================================
-option(env="MOZILLABUILD", nargs=1, help="Path to Mozilla Build (Windows-only)")
-
 option(env="CONFIG_SHELL", nargs=1, help="Path to a POSIX shell")
 
-# It feels dirty replicating this from python/mozbuild/mozbuild/mozconfig.py,
-# but the end goal being that the configure script would go away...
 
-
-@depends("CONFIG_SHELL", "MOZILLABUILD")
+@depends("CONFIG_SHELL")
 @checking("for a shell")
-@imports("sys")
-@imports(_from="pathlib", _import="Path")
-def shell(value, mozillabuild):
-    if value:
-        return find_program(value[0])
-    shell = "sh"
-    if mozillabuild:
-        if (Path(mozillabuild[0]) / "msys2").exists():
-            shell = mozillabuild[0] + "/msys2/usr/bin/sh"
-        else:
-            shell = mozillabuild[0] + "/msys/bin/sh"
-    if sys.platform == "win32":
-        shell = shell + ".exe"
-    return find_program(shell)
+def shell(value):
+    return find_program(value[0] if value else "sh")
 
 
 # This defines a reasonable shell for when running with --help.
@@ -264,15 +245,9 @@ def vcs_checkout_type(build_env, automation, js_package, help):
 
 
 # Resolve VCS binary for detected repository type.
-
-
-# TODO remove hg.exe once bug 1382940 addresses ambiguous executables case.
 hg = check_prog(
     "HG",
-    (
-        "hg.exe",
-        "hg",
-    ),
+    ("hg",),
     allow_missing=True,
     when=depends(vcs_checkout_type)(lambda x: x == "hg"),
 )
@@ -759,12 +734,6 @@ def target_is_windows(target):
         return True
 
 
-@depends(host)
-def host_is_windows(host):
-    if host.kernel == "WINNT":
-        return True
-
-
 set_define("_WINDOWS", target_is_windows)
 set_define("WIN32", target_is_windows)
 set_define("XP_WIN", target_is_windows)
@@ -1161,34 +1130,6 @@ set_config(
     moz_app_basename,
     when=depends(build_project)(lambda p: p != "js"),
 )
-
-
-@depends("MOZILLABUILD", when=host_is_windows)
-@checking("for MozillaBuild directory")
-@imports("os")
-def mozillabuild_dir(mozillabuild):
-    if mozillabuild and os.path.exists(mozillabuild[0]):
-        return mozillabuild[0]
-
-
-@depends_if(mozillabuild_dir)
-@checking("for MozillaBuild version")
-@imports(_from="__builtin__", _import="Exception")
-@imports(_from="__builtin__", _import="open")
-def mozillabuild_version(mozillabuild_dir):
-    try:
-        with open(os.path.join(mozillabuild_dir, "VERSION"), "r") as fh:
-            return Version(fh.readline().strip())
-    except Exception as e:
-        die(e)
-
-
-@depends_if(mozillabuild_version)
-def valid_mozillabuild_version(mozillabuild_version):
-    if mozillabuild_version < Version("4.0"):
-        die(
-            f"Please upgrade MozillaBuild. You can find a recent version at: https://wiki.mozilla.org/MozillaBuild"
-        )
 
 
 # old-school options for controlling install step

@@ -3,7 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import os
-import sys
 import textwrap
 import unittest
 from io import StringIO
@@ -13,7 +12,7 @@ from mozpack import path as mozpath
 from mozshellutil import quote as shell_quote
 from mozunit import MockedOpen, main
 
-from common import ConfigureTestSandbox, ensure_exe_extension, fake_short_path
+from common import ConfigureTestSandbox
 from mozbuild.configure import ConfigureError, ConfigureSandbox
 
 
@@ -88,10 +87,10 @@ class TestChecksConfigure(unittest.TestCase):
         data = ["foo", "bar"]
         test(data, "checking for a thing... foo bar\n")
 
-    KNOWN_A = ensure_exe_extension(mozpath.abspath("/usr/bin/known-a"))
-    KNOWN_B = ensure_exe_extension(mozpath.abspath("/usr/local/bin/known-b"))
-    KNOWN_C = ensure_exe_extension(mozpath.abspath("/home/user/bin/known c"))
-    OTHER_A = ensure_exe_extension(mozpath.abspath("/lib/other/known-a"))
+    KNOWN_A = mozpath.abspath("/usr/bin/known-a")
+    KNOWN_B = mozpath.abspath("/usr/local/bin/known-b")
+    KNOWN_C = mozpath.abspath("/home/user/bin/known c")
+    OTHER_A = mozpath.abspath("/lib/other/known-a")
 
     def get_result(
         self,
@@ -142,10 +141,8 @@ class TestChecksConfigure(unittest.TestCase):
             'check_prog("FOO", ("unknown", "unknown-2", "known c"))'
         )
         self.assertEqual(status, 0)
-        self.assertEqual(config, {"FOO": fake_short_path(self.KNOWN_C)})
-        self.assertEqual(
-            out, "checking for foo... %s\n" % shell_quote(fake_short_path(self.KNOWN_C))
-        )
+        self.assertEqual(config, {"FOO": self.KNOWN_C})
+        self.assertEqual(out, "checking for foo... %s\n" % shell_quote(self.KNOWN_C))
 
         config, out, status = self.get_result('check_prog("FOO", ("unknown",))')
         self.assertEqual(status, 1)
@@ -187,23 +184,6 @@ class TestChecksConfigure(unittest.TestCase):
         self.assertEqual(config, {})
         self.assertEqual(out, "checking for foo... not found\n")
 
-    @unittest.skipIf(not sys.platform.startswith("win"), "Windows-only test")
-    def test_check_prog_exe(self):
-        config, out, status = self.get_result(
-            'check_prog("FOO", ("unknown", "known-b", "known c"))', ["FOO=known-a.exe"]
-        )
-        self.assertEqual(status, 0)
-        self.assertEqual(config, {"FOO": self.KNOWN_A})
-        self.assertEqual(out, "checking for foo... %s\n" % self.KNOWN_A)
-
-        config, out, status = self.get_result(
-            'check_prog("FOO", ("unknown", "known-b", "known c"))',
-            ["FOO=%s" % os.path.splitext(self.KNOWN_A)[0]],
-        )
-        self.assertEqual(status, 0)
-        self.assertEqual(config, {"FOO": self.KNOWN_A})
-        self.assertEqual(out, "checking for foo... %s\n" % self.KNOWN_A)
-
     def test_check_prog_with_args(self):
         config, out, status = self.get_result(
             'check_prog("FOO", ("unknown", "known-b", "known c"))', ["FOO=known-a"]
@@ -242,10 +222,8 @@ class TestChecksConfigure(unittest.TestCase):
             'check_prog("FOO", ("unknown",))', ["FOO=known c"]
         )
         self.assertEqual(status, 0)
-        self.assertEqual(config, {"FOO": fake_short_path(self.KNOWN_C)})
-        self.assertEqual(
-            out, "checking for foo... %s\n" % shell_quote(fake_short_path(self.KNOWN_C))
-        )
+        self.assertEqual(config, {"FOO": self.KNOWN_C})
+        self.assertEqual(out, "checking for foo... %s\n" % shell_quote(self.KNOWN_C))
 
         config, out, status = self.get_result(
             'check_prog("FOO", ("unknown", "unknown-2", "unknown 3"), '

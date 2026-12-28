@@ -6,7 +6,6 @@ import copy
 import errno
 import os
 import subprocess
-import sys
 import tempfile
 import unittest
 from functools import cached_property
@@ -18,20 +17,6 @@ from mozpack import path as mozpath
 
 from mozbuild.configure import ConfigureSandbox
 from mozbuild.util import ReadOnlyNamespace
-
-
-def fake_short_path(path):
-    if sys.platform.startswith("win"):
-        return "/".join(
-            p.split(" ", 1)[0] + "~1" if " " in p else p for p in mozpath.split(path)
-        )
-    return path
-
-
-def ensure_exe_extension(path):
-    if sys.platform.startswith("win"):
-        return path + ".exe"
-    return path
 
 
 class ConfigureTestVFS:
@@ -142,52 +127,14 @@ class ConfigureTestSandbox(ConfigureSandbox):
             Popen=self.Popen,
         )
 
-    @cached_property
-    def _wrapped_ctypes(self):
-        class CTypesFunc:
-            def __init__(self, func):
-                self._func = func
-
-            def __call__(self, *args, **kwargs):
-                return self._func(*args, **kwargs)
-
-        return ReadOnlyNamespace(
-            create_unicode_buffer=self.create_unicode_buffer,
-            windll=ReadOnlyNamespace(
-                kernel32=ReadOnlyNamespace(
-                    GetShortPathNameW=CTypesFunc(self.GetShortPathNameW)
-                )
-            ),
-            wintypes=ReadOnlyNamespace(LPCWSTR=0, LPWSTR=1, DWORD=2),
-        )
-
-    @cached_property
-    def _wrapped__winreg(self):
-        def OpenKey(*args, **kwargs):
-            raise OSError()
-
-        return ReadOnlyNamespace(HKEY_LOCAL_MACHINE=0, OpenKey=OpenKey)
-
-    def create_unicode_buffer(self, *args, **kwargs):
-        class Buffer:
-            def __init__(self):
-                self.value = ""
-
-        return Buffer()
-
-    def GetShortPathNameW(self, path_in, path_out, length):
-        path_out.value = fake_short_path(path_in)
-        return length
-
     def which(self, command, mode=None, path=None, exts=None):
         if isinstance(path, str):
             path = path.split(os.pathsep)
 
         for parent in path or self._search_path:
-            c = mozpath.abspath(mozpath.join(parent, command))
-            for candidate in (c, ensure_exe_extension(c)):
-                if self.imported_os.path.exists(candidate):
-                    return candidate
+            candidate = mozpath.abspath(mozpath.join(parent, command))
+            if self.imported_os.path.exists(candidate):
+                return candidate
         return None
 
     def Popen(self, args, stdin=None, stdout=None, stderr=None, **kargs):
