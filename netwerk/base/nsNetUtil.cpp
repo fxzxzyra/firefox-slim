@@ -2008,13 +2008,6 @@ nsresult NS_NewURI(nsIURI** aURI, const nsACString& aSpec,
         .Finalize(aURI);
   }
 
-  if (scheme.EqualsLiteral("android")) {
-    return NS_MutateURI(NS_STANDARDURLMUTATOR_CONTRACTID)
-        .Apply(&nsIStandardURLMutator::Init, nsIStandardURL::URLTYPE_STANDARD,
-               -1, aSpec, aCharset, aBaseURI, nullptr)
-        .Finalize(aURI);
-  }
-
   // web-extensions can add custom protocol implementations with standard URLs
   // that have notion of hostname, authority and relative URLs. Below we
   // manually check agains set of known protocols schemes until more general

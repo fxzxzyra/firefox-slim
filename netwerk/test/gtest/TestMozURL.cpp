@@ -148,6 +148,14 @@ TEST(TestMozURL, HostPort)
   ASSERT_EQ(MozURL::Init(getter_AddRefs(url), href), NS_OK);
   ASSERT_TRUE(url->HostPort().EqualsLiteral("example.net"));
   ASSERT_EQ(url->Port(), -1);
+  ASSERT_EQ(url->RealPort(), 443);
+
+  ASSERT_EQ(MozURL::Init(getter_AddRefs(url), "android://example.net/"_ns),
+            NS_OK);
+  ASSERT_EQ(url->RealPort(), -1);
+  ASSERT_EQ(url->Mutate().SetPort(443).Finalize(getter_AddRefs(url2)), NS_OK);
+  ASSERT_EQ(url2->Port(), 443);
+  ASSERT_TRUE(url2->HostPort().EqualsLiteral("example.net:443"));
 }
 
 TEST(TestMozURL, Origin)

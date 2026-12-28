@@ -52,7 +52,7 @@ fn default_port(scheme: &str) -> Option<u16> {
         "ftp" => Some(21),
         "gopher" => Some(70),
         "http" | "ws" => Some(80),
-        "https" | "wss" | "rtsp" | "android" => Some(443),
+        "https" | "wss" | "rtsp" => Some(443),
         _ => None,
     }
 }
