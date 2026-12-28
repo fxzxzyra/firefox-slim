@@ -9389,12 +9389,6 @@
   value: 0
   mirror: always
 
-# Optionally provide haptic feedback on long-press selection events.
-- name: layout.accessiblecaret.hapticfeedback
-  type: bool
-  value: false
-  mirror: always
-
 # Smart phone-number selection on long-press is not enabled by default.
 - name: layout.accessiblecaret.extend_selection_for_phone_number
   type: bool
@@ -18415,12 +18409,6 @@
 - name: widget.swipe.touchscreen.enabled
   type: bool
   value: @IS_NIGHTLY_BUILD@
-  mirror: always
-
-# Whether to provide haptic feedback when crossing the swipe navigation threshold.
-- name: widget.swipe.haptic-feedback.enabled
-  type: bool
-  value: false
   mirror: always
 
 # Various metrics to control SwipeTracker.

@@ -190,10 +190,6 @@ class AccessibleCaretManager {
   // A helper function to update mShouldDisableApz.
   void UpdateShouldDisableApz();
 
-  // Provide haptic / touch feedback, primarily for selection on longpress and
-  // caret dragging.
-  void ProvideHapticFeedback(mozilla::HapticFeedbackType aType);
-
   // Get the nearest enclosing focusable frame of aFrame.
   // @return focusable frame if there is any; nullptr otherwise.
   nsIFrame* GetFocusableFrame(nsIFrame* aFrame) const;

@@ -840,9 +840,6 @@ class BrowserParent final : public PBrowserParent,
   // way that potentially invalidates FocusSlot().
   static void UpdateFocusFromBrowsingContext();
 
-  mozilla::ipc::IPCResult RecvPerformHapticFeedback(
-      mozilla::HapticFeedbackType aType);
-
  private:
   TabId mTabId;
   uint64_t mRootOuterWindowId;

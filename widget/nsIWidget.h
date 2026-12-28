@@ -71,15 +71,6 @@ enum class SwipeInputSource : uint8_t;
 enum class NativeKeyBindingsType : uint8_t;
 struct SwipeEventQueue;
 
-enum class HapticFeedbackType : uint8_t {
-  ShortPress = 0,
-  LongPress = 1,
-  TextHandleMove = 2,
-  ThresholdCrossing = 3,
-
-  End,  // Not a feedback type, only to mark the upper boundary
-};
-
 namespace dom {
 class BrowserChild;
 enum class CallerType : uint32_t;
@@ -1998,11 +1989,6 @@ class nsIWidget : public nsSupportsWeakReference {
   bool IsPuppetWidget() const { return mWidgetType == WidgetType::Puppet; }
   bool IsHeadlessWidget() const { return mWidgetType == WidgetType::Headless; }
   bool IsNativeWidget() const { return mWidgetType == WidgetType::Native; }
-
-  /**
-   * Provide haptic feedback for this widget.
-   */
-  virtual void PerformHapticFeedback(mozilla::HapticFeedbackType aType) {}
 
 #ifdef DEBUG
   virtual nsresult SetHiDPIMode(bool aHiDPI) {

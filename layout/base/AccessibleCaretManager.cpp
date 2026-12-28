@@ -318,11 +318,6 @@ void AccessibleCaretManager::UpdateCaretsForCursorMode(
 
   mIsCaretPositionChanged = (result == PositionChangedResult::Position);
 
-  // Perform haptic feedback when the user drags the caret
-  if (mIsCaretPositionChanged && mActiveCaret) {
-    ProvideHapticFeedback(mozilla::HapticFeedbackType::TextHandleMove);
-  }
-
   if (!aHints.contains(UpdateCaretsHint::DispatchNoEvent) && !mActiveCaret) {
     DispatchCaretStateChangedEvent(CaretChangedReason::Updateposition);
   }
@@ -415,11 +410,6 @@ void AccessibleCaretManager::UpdateCaretsForSelectionMode(
       secondCaretResult == PositionChangedResult::Position;
 
   if (mIsCaretPositionChanged) {
-    // Perform haptic feedback when the user drags the caret
-    if (mActiveCaret) {
-      ProvideHapticFeedback(mozilla::HapticFeedbackType::TextHandleMove);
-    }
-
     // Flush layout to make the carets intersection correct.
     if (MaybeFlushLayout() == Terminated::Yes) {
       return;
@@ -542,15 +532,6 @@ void AccessibleCaretManager::UpdateCaretsForAlwaysTilt(
   }
 }
 
-void AccessibleCaretManager::ProvideHapticFeedback(
-    mozilla::HapticFeedbackType aType) {
-  if (StaticPrefs::layout_accessiblecaret_hapticfeedback()) {
-    if (nsIWidget* widget = mPresShell->GetRootWidget()) {
-      widget->PerformHapticFeedback(aType);
-    }
-  }
-}
-
 nsresult AccessibleCaretManager::PressCaret(const nsPoint& aPoint,
                                             EventClassID aEventClass) {
   nsresult rv = NS_ERROR_FAILURE;
@@ -636,7 +617,6 @@ nsresult AccessibleCaretManager::SelectWordOrShortcut(const nsPoint& aPoint) {
       GetSelection()->ContainsPoint(aPoint)) {
     AC_LOG("%s: UpdateCarets() for current selection", __FUNCTION__);
     UpdateCarets();
-    ProvideHapticFeedback(mozilla::HapticFeedbackType::LongPress);
     return NS_OK;
   }
 
@@ -687,7 +667,6 @@ nsresult AccessibleCaretManager::SelectWordOrShortcut(const nsPoint& aPoint) {
     // We need to update carets to get correct information before dispatching
     // CaretStateChangedEvent.
     UpdateCarets();
-    ProvideHapticFeedback(mozilla::HapticFeedbackType::LongPress);
     DispatchCaretStateChangedEvent(CaretChangedReason::Longpressonemptycontent);
     return NS_OK;
   }
@@ -750,7 +729,6 @@ nsresult AccessibleCaretManager::SelectWordOrShortcut(const nsPoint& aPoint) {
         }
 
         UpdateCarets();
-        ProvideHapticFeedback(mozilla::HapticFeedbackType::LongPress);
         DispatchCaretStateChangedEvent(
             CaretChangedReason::Longpressonemptycontent);
 
@@ -762,7 +740,6 @@ nsresult AccessibleCaretManager::SelectWordOrShortcut(const nsPoint& aPoint) {
   // Then try select a word under point.
   nsresult rv = SelectWord(ptFrame, ptInFrame);
   UpdateCarets();
-  ProvideHapticFeedback(mozilla::HapticFeedbackType::LongPress);
 
   return rv;
 }
