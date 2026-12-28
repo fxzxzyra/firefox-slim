@@ -9,7 +9,7 @@
 
 class BaseProfilerCount;
 
-#if defined(MOZ_MEMORY) && defined(MOZ_PROFILER_MEMORY)
+#if defined(MOZ_MEMORY)
 
 namespace mozilla {
 namespace profiler {

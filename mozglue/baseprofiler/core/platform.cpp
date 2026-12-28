@@ -2027,11 +2027,6 @@ void profiler_ensure_started(PowerOfTwo32 aCapacity, double aInterval,
   // At the very start, clear RacyFeatures.
   RacyFeatures::SetInactive();
 
-  // TODO: Uninstall memory counter if it is possible from mozglue.
-  // #if defined(MOZ_REPLACE_MALLOC) && defined(MOZ_PROFILER_MEMORY)
-  //   mozilla::profiler::install_memory_counter(false);
-  // #endif
-
   // Stop sampling live threads.
   const Vector<LiveProfiledThreadData>& liveProfiledThreads =
       ActivePS::LiveProfiledThreads(aLock);

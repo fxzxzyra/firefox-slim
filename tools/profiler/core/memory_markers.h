@@ -5,7 +5,7 @@
 #ifndef memory_markers_h
 #define memory_markers_h
 
-#if defined(MOZ_PROFILER_MEMORY) && defined(MOZJEMALLOC_PROFILING_CALLBACKS)
+#if defined(MOZJEMALLOC_PROFILING_CALLBACKS)
 namespace mozilla {
 
 void register_profiler_memory_callbacks();

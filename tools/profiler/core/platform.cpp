@@ -258,7 +258,7 @@ static uint32_t AvailableFeatures() {
 #if !defined(HAVE_NATIVE_UNWIND)
   ProfilerFeature::ClearStackWalk(features);
 #endif
-#if defined(MOZ_REPLACE_MALLOC) && defined(MOZ_PROFILER_MEMORY)
+#if defined(MOZ_REPLACE_MALLOC)
   if (getenv("XPCOM_MEM_BLOAT_LOG")) {
     DEBUG_LOG("XPCOM_MEM_BLOAT_LOG is set, disabling native allocations.");
     // The memory hooks are available, but the bloat log is enabled, which is
@@ -271,7 +271,7 @@ static uint32_t AvailableFeatures() {
   // The memory hooks are not available.
   ProfilerFeature::ClearNativeAllocations(features);
 #endif
-#if !defined(MOZ_MEMORY) or !defined(MOZ_PROFILER_MEMORY)
+#if !defined(MOZ_MEMORY)
   ProfilerFeature::ClearMemory(features);
 #endif
 
@@ -1106,7 +1106,7 @@ class ActivePS {
         !mMaybePowerCounters,
         "mMaybePowerCounters should have been deleted before ~ActivePS()");
 #endif
-#if defined(MOZ_MEMORY) && defined(MOZ_PROFILER_MEMORY)
+#if defined(MOZ_MEMORY)
     MOZ_ASSERT(!mMemoryCounter,
                "mMemoryCounter should have been deleted before ~ActivePS()");
 #endif
@@ -1133,7 +1133,7 @@ class ActivePS {
     }
 #endif
 
-#if defined(MOZ_PROFILER_MEMORY) && defined(MOZJEMALLOC_PROFILING_CALLBACKS)
+#if defined(MOZJEMALLOC_PROFILING_CALLBACKS)
     unregister_profiler_memory_callbacks();
 #endif
 
@@ -1205,7 +1205,7 @@ class ActivePS {
     }
 #endif
 
-#if defined(MOZ_MEMORY) && defined(MOZ_PROFILER_MEMORY)
+#if defined(MOZ_MEMORY)
     if (sInstance->mMemoryCounter) {
       locked_profiler_remove_sampled_counter(aLock,
                                              sInstance->mMemoryCounter.get());
@@ -1717,7 +1717,7 @@ class ActivePS {
     return profiles;
   }
 
-#if defined(MOZ_MEMORY) && defined(MOZ_PROFILER_MEMORY)
+#if defined(MOZ_MEMORY)
   static void SetMemoryCounter(UniquePtr<BaseProfilerCount> aMemoryCounter,
                                [[maybe_unused]] PSLockRef aLock) {
     MOZ_ASSERT(sInstance);
@@ -1837,7 +1837,7 @@ class ActivePS {
   };
   Vector<ExitProfile> mExitProfiles;
 
-#if defined(MOZ_MEMORY) && defined(MOZ_PROFILER_MEMORY)
+#if defined(MOZ_MEMORY)
   UniquePtr<BaseProfilerCount> mMemoryCounter;
 #endif
 
@@ -4053,7 +4053,7 @@ void SamplerThread::Run() {
             buffer.AddEntry(ProfileBufferEntry::CounterId(counter));
             buffer.AddEntry(
                 ProfileBufferEntry::Time(counterSampleStartDeltaMs));
-#if defined(MOZ_MEMORY) && defined(MOZ_PROFILER_MEMORY)
+#if defined(MOZ_MEMORY)
             if (ActivePS::IsMemoryCounter(counter, lock)) {
               // For the memory counter, substract the size of our buffer to
               // avoid giving the misleading impression that the memory use
@@ -5261,7 +5261,7 @@ void profiler_init(void* aStackTop) {
 #ifdef MOZ_VTUNE
   __itt_thread_set_name(VTuneMainThreadName());
 #endif
-#if defined(MOZ_REPLACE_MALLOC) && defined(MOZ_PROFILER_MEMORY)
+#if defined(MOZ_REPLACE_MALLOC)
   mozilla::profiler::memory_hooks_tls_init();
 #endif
 
@@ -6052,7 +6052,7 @@ static void locked_profiler_start(PSLockRef aLock, PowerOfTwo32 aCapacity,
   MOZ_ASSERT(ActivePS::Exists(aLock));
 
   // Set up profiling for each registered thread, if appropriate.
-#if defined(MOZ_REPLACE_MALLOC) && defined(MOZ_PROFILER_MEMORY)
+#if defined(MOZ_REPLACE_MALLOC)
   bool isMainThreadBeingProfiled = false;
 #endif
   ThreadRegistry::LockedRegistry lockedRegistry;
@@ -6079,7 +6079,7 @@ static void locked_profiler_start(PSLockRef aLock, PowerOfTwo32 aCapacity,
           TriggerPollJSSamplingOnMainThread();
         }
       }
-#if defined(MOZ_REPLACE_MALLOC) && defined(MOZ_PROFILER_MEMORY)
+#if defined(MOZ_REPLACE_MALLOC)
       if (info.IsMainThread()) {
         isMainThreadBeingProfiled = true;
       }
@@ -6104,7 +6104,7 @@ static void locked_profiler_start(PSLockRef aLock, PowerOfTwo32 aCapacity,
     locked_profiler_add_sampled_counter(aLock, CorePS::GetBandwidthCounter());
   }
 
-#if defined(MOZ_MEMORY) && defined(MOZ_PROFILER_MEMORY)
+#if defined(MOZ_MEMORY)
   if (ActivePS::FeatureMemory(aLock)) {
     auto counter = mozilla::profiler::create_memory_counter();
     locked_profiler_add_sampled_counter(aLock, counter.get());
@@ -6115,7 +6115,7 @@ static void locked_profiler_start(PSLockRef aLock, PowerOfTwo32 aCapacity,
   }
 #endif
 
-#if defined(MOZ_REPLACE_MALLOC) && defined(MOZ_PROFILER_MEMORY)
+#if defined(MOZ_REPLACE_MALLOC)
   if (ActivePS::FeatureNativeAllocations(aLock)) {
     if (isMainThreadBeingProfiled) {
       mozilla::profiler::enable_native_allocations();
@@ -6294,7 +6294,7 @@ void profiler_ensure_started(PowerOfTwo32 aCapacity, double aInterval,
     }
   }
 
-#if defined(MOZ_REPLACE_MALLOC) && defined(MOZ_PROFILER_MEMORY)
+#if defined(MOZ_REPLACE_MALLOC)
   if (ActivePS::FeatureNativeAllocations(aLock)) {
     mozilla::profiler::disable_native_allocations();
   }
@@ -6330,7 +6330,7 @@ RefPtr<GenericPromise> profiler_stop() {
 
   ProfilerParent::ProfilerWillStopIfStarted();
 
-#if defined(MOZ_REPLACE_MALLOC) && defined(MOZ_PROFILER_MEMORY)
+#if defined(MOZ_REPLACE_MALLOC)
   // Remove the hooks early, as native allocations (if they are on) can be
   // quite expensive.
   mozilla::profiler::remove_memory_hooks();

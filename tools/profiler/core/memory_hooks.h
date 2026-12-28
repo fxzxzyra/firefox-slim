@@ -5,7 +5,7 @@
 #ifndef memory_hooks_h
 #define memory_hooks_h
 
-#if defined(MOZ_REPLACE_MALLOC) && defined(MOZ_PROFILER_MEMORY)
+#if defined(MOZ_REPLACE_MALLOC)
 
 namespace mozilla {
 namespace profiler {

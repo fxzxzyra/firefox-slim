@@ -253,12 +253,6 @@ set_config("MOZ_FOLD_LIBS", False)
 # Some of the options here imply an option from js/moz.configure,
 # so, need to be declared before the include.
 
-# enable this by default if the profiler is enabled
-# Note: also requires jemalloc
-set_config("MOZ_PROFILER_MEMORY", True)
-set_define("MOZ_PROFILER_MEMORY", True)
-
-
 @depends(
     "--enable-debug",
     milestone,
