@@ -25,9 +25,9 @@
 
 #include "mozilla/GeckoArgs.h"
 
-#if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
+#if defined(NIGHTLY_BUILD)
 #  include "mozilla/psm/PPKCS11ModuleChild.h"
-#endif  // NIGHTLY_BUILD && !MOZ_NO_SMART_CARDS
+#endif  // NIGHTLY_BUILD
 
 namespace mozilla::ipc {
 
@@ -568,7 +568,7 @@ UtilityProcessManager::StartJSOracle(dom::JSOracleParent* aParent) {
           });
 }
 
-#if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
+#if defined(NIGHTLY_BUILD)
 RefPtr<UtilityProcessManager::PKCS11ModulePromise>
 UtilityProcessManager::StartPKCS11Module() {
   using RetPromise = PKCS11ModulePromise;
@@ -591,7 +591,7 @@ UtilityProcessManager::StartPKCS11Module() {
         return RetPromise::CreateAndReject(std::move(aError), __func__);
       });
 }
-#endif  // NIGHTLY_BUILD && !MOZ_NO_SMART_CARDS
+#endif  // NIGHTLY_BUILD
 
 void UtilityProcessManager::OnProcessUnexpectedShutdown(
     UtilityProcessHost* aHost) {

@@ -16,9 +16,9 @@ enum SandboxingKind : uint64_t {
 
   GENERIC_UTILITY,
 
-#if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
+#if defined(NIGHTLY_BUILD)
   PKCS11_MODULE,
-#endif  // NIGHTLY_BUILD && !MOZ_NO_SMART_CARDS
+#endif  // NIGHTLY_BUILD
 
   // Add new kinds directly above this one: the gtests, and the
   // MOZ_DISABLE_CONTENT_SANDBOX "utility:N" syntax, refer to the pre-existing

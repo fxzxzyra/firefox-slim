@@ -8,9 +8,9 @@
 #include "mozilla/ipc/UtilityMediaServiceParent.h"
 #include "ChildProfilerController.h"
 
-#if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
+#if defined(NIGHTLY_BUILD)
 #  include "mozilla/psm/PKCS11ModuleChild.h"
-#endif  // NIGHTLY_BUILD && !MOZ_NO_SMART_CARDS
+#endif  // NIGHTLY_BUILD
 
 #if defined(MOZ_SANDBOX) && defined(MOZ_DEBUG) && defined(ENABLE_TESTS)
 #  include "mozilla/PSandboxTestingChild.h"
@@ -75,10 +75,10 @@ class UtilityProcessChild final : public PUtilityProcessChild {
 
   AsyncBlockers& AsyncShutdownService() { return mShutdownBlockers; }
 
-#if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
+#if defined(NIGHTLY_BUILD)
   IPCResult RecvStartPKCS11ModuleService(
       Endpoint<PPKCS11ModuleChild>&& aEndpoint, nsCString&& aProfilePath);
-#endif  // NIGHTLY_BUILD && !MOZ_NO_SMART_CARDS
+#endif  // NIGHTLY_BUILD
 
 
   void ActorDestroy(ActorDestroyReason aWhy) override;
@@ -102,9 +102,9 @@ class UtilityProcessChild final : public PUtilityProcessChild {
   RefPtr<ChildProfilerController> mProfilerController;
   RefPtr<UtilityMediaServiceParent> mUtilityMediaServiceInstance{};
   RefPtr<dom::JSOracleChild> mJSOracleInstance{};
-#if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
+#if defined(NIGHTLY_BUILD)
   RefPtr<psm::PKCS11ModuleChild> mPKCS11ModuleInstance;
-#endif  // NIGHTLY_BUILD && !MOZ_NO_SMART_CARDS
+#endif  // NIGHTLY_BUILD
 
   AsyncBlockers mShutdownBlockers;
 };

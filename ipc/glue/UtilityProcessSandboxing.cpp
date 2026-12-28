@@ -26,14 +26,14 @@ std::vector<std::string> split(const std::string& str, char s) {
 
 bool IsUtilitySandboxEnabled(const char* envVar, SandboxingKind aKind) {
 
-#if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
+#if defined(NIGHTLY_BUILD)
   // For now, don't enable sandboxing for the pkcs11 module loader process.
   // pkcs11 modules have historically been loaded in the parent process and may
   // have sandboxing-compatibility problems.
   if (aKind == SandboxingKind::PKCS11_MODULE) {
     return false;
   }
-#endif  // NIGHTLY_BUILD && !MOZ_NO_SMART_CARDS
+#endif  // NIGHTLY_BUILD
 
   if (envVar == nullptr) {
     return true;

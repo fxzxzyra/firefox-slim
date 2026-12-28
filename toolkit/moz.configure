@@ -3270,17 +3270,6 @@ def moz_langpack_eid_host(dev_edition):
 set_config("MOZ_LANGPACK_EID_HOST", moz_langpack_eid_host)
 
 
-# Smart card support
-# ==============================================================
-@depends(target)
-def disable_smart_cards(target):
-    return target.os == "Android"
-
-
-set_config("MOZ_NO_SMART_CARDS", True, when=disable_smart_cards)
-set_define("MOZ_NO_SMART_CARDS", True, when=disable_smart_cards)
-
-
 # Test package archives
 # ==============================================================
 

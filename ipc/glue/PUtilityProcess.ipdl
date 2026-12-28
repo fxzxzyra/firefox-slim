@@ -12,9 +12,9 @@ include protocol PJSOracle;
 
 
 
-#if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
+#if defined(NIGHTLY_BUILD)
 include protocol PPKCS11Module;
-#endif  // NIGHTLY_BUILD && !MOZ_NO_SMART_CARDS
+#endif  // NIGHTLY_BUILD
 
 #if defined(MOZ_SANDBOX) && defined(MOZ_DEBUG) && defined(ENABLE_TESTS)
 include protocol PSandboxTesting;
@@ -110,9 +110,9 @@ child:
 
   async StartJSOracleService(Endpoint<PJSOracleChild> aEndpoint);
 
-#if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
+#if defined(NIGHTLY_BUILD)
   async StartPKCS11ModuleService(Endpoint<PPKCS11ModuleChild> aEndpoint, nsCString aProfilePath);
-#endif  // NIGHTLY_BUILD && !MOZ_NO_SMART_CARDS
+#endif  // NIGHTLY_BUILD
 
 
 

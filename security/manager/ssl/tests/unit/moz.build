@@ -4,5 +4,4 @@
 
 DIRS += ["tlsserver", "test_trust_anchors", "test_signed_apps"]
 
-if not CONFIG["MOZ_NO_SMART_CARDS"]:
-    DIRS += ["pkcs11testmodule"]
+DIRS += ["pkcs11testmodule"]

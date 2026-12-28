@@ -15,9 +15,9 @@
 
 #include "mozilla/PRemoteMediaManagerChild.h"
 
-#if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
+#if defined(NIGHTLY_BUILD)
 #  include "mozilla/psm/PKCS11ModuleParent.h"
-#endif  // NIGHTLY_BUILD && !MOZ_NO_SMART_CARDS
+#endif  // NIGHTLY_BUILD
 
 namespace mozilla {
 
@@ -55,9 +55,9 @@ class UtilityProcessManager final : public UtilityProcessHost::Listener {
   using JSOraclePromise = GenericNonExclusivePromise;
 
 
-#if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
+#if defined(NIGHTLY_BUILD)
   using PKCS11ModulePromise = LaunchPromise<RefPtr<psm::PKCS11ModuleParent>>;
-#endif  // NIGHTLY_BUILD && !MOZ_NO_SMART_CARDS
+#endif  // NIGHTLY_BUILD
 
   static RefPtr<UtilityProcessManager> GetSingleton();
 
@@ -84,9 +84,9 @@ class UtilityProcessManager final : public UtilityProcessHost::Listener {
   RefPtr<JSOraclePromise> StartJSOracle(mozilla::dom::JSOracleParent* aParent);
 
 
-#if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
+#if defined(NIGHTLY_BUILD)
   RefPtr<PKCS11ModulePromise> StartPKCS11Module();
-#endif  // NIGHTLY_BUILD && !MOZ_NO_SMART_CARDS
+#endif  // NIGHTLY_BUILD
 
 
   void OnProcessUnexpectedShutdown(UtilityProcessHost* aHost);

@@ -5,9 +5,9 @@
 #ifndef mozilla_psm_PKCS11ModuleChild_h
 #define mozilla_psm_PKCS11ModuleChild_h
 
-#if !defined(NIGHTLY_BUILD) || defined(MOZ_NO_SMART_CARDS)
-#  error This file should only be used under NIGHTLY_BUILD and when MOZ_NO_SMART_CARDS is not defined.
-#endif  // !NIGHTLY_BUILD || MOZ_NO_SMART_CARDS
+#if !defined(NIGHTLY_BUILD)
+#  error This file should only be used under NIGHTLY_BUILD.
+#endif  // !NIGHTLY_BUILD
 
 #include "mozilla/psm/PPKCS11ModuleChild.h"
 #include "nsIObserver.h"

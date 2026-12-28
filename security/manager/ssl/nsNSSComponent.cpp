@@ -299,14 +299,14 @@ LoadLoadableCertsTask::Run() {
     }
   }
 
-#if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
+#if defined(NIGHTLY_BUILD)
   if (PKCS11ModuleDB::UtilityProcessEnabled() && !GetInSafeMode()) {
     bool success = LoadRemoteCertsModule();
     MOZ_LOG(
         gPIPNSSLog, LogLevel::Debug,
         ("loading remote certs module %s", success ? "succeeded" : "failed"));
   }
-#endif  // NIGHTLY_BUILD && !MOZ_NO_SMART_CARDS
+#endif  // NIGHTLY_BUILD
 
   {
     MonitorAutoLock rootsLoadedLock(mNSSComponent->mLoadableCertsLoadedMonitor);
@@ -332,21 +332,17 @@ nsresult nsNSSComponent::BlockUntilLoadableCertsLoaded() {
   return mLoadableCertsLoadedResult;
 }
 
-#ifndef MOZ_NO_SMART_CARDS
 static StaticMutex sCheckForSmartCardChangesMutex MOZ_UNANNOTATED;
 MOZ_RUNINIT static TimeStamp sLastCheckedForSmartCardChanges = TimeStamp::Now();
-#endif
 
 nsresult CheckForSmartCardChanges() {
-#ifndef MOZ_NO_SMART_CARDS
-
-#  ifdef NIGHTLY_BUILD
+#ifdef NIGHTLY_BUILD
   // If this is the parent process and PKCS#11 modules are loaded in the
   // utility process, this is a no-op.
   if (XRE_IsParentProcess() && PKCS11ModuleDB::UtilityProcessEnabled()) {
     return NS_OK;
   }
-#  endif
+#endif
 
   {
     StaticMutexAutoLock lock(sCheckForSmartCardChangesMutex);
@@ -385,7 +381,6 @@ nsresult CheckForSmartCardChanges() {
       (void)PK11_IsPresent(module->slots[i]);
     }
   }
-#endif
 
   return NS_OK;
 }
@@ -1697,9 +1692,9 @@ AutoSearchingForCertificates::AutoSearchingForCertificates() {
   // main thread).
   // Also, doing this work first ensures that the results are already there
   // when a call to IsGeckoSearchingForCertificates eventually returns true.
-#if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
+#if defined(NIGHTLY_BUILD)
   CacheRemoteCryptokiObjects(SearchingFor::CACertificates);
-#endif  // NIGHTLY_BUILD && !MOZ_NO_SMART_CARDS
+#endif  // NIGHTLY_BUILD
 
   auto certificateSearchState = sCertificateSearchState.Lock();
   // If some other thread is already searching, there's no point in updating
@@ -1722,9 +1717,9 @@ AutoSearchingForClientAuthCertificates::
     AutoSearchingForClientAuthCertificates() {
   // See the comment for the corresponding CacheRemoteCryptokiObjects call in
   // AutoSearchingForCertificates::AutoSearchingForCertificates().
-#if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
+#if defined(NIGHTLY_BUILD)
   CacheRemoteCryptokiObjects(SearchingFor::ClientCertificates);
-#endif  // NIGHTLY_BUILD && !MOZ_NO_SMART_CARDS
+#endif  // NIGHTLY_BUILD
   auto clientCertificateSearchState = sClientCertificateSearchState.Lock();
   // If some other thread is already searching, there's no point in updating
   // any state here.

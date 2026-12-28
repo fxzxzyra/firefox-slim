@@ -10,9 +10,9 @@
 #include "nsISupports.h"
 #include "nsString.h"
 
-#if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
+#if defined(NIGHTLY_BUILD)
 #  include "mozilla/psm/PPKCS11Module.h"
-#endif  // NIGHTLY_BUILD && !MOZ_NO_SMART_CARDS
+#endif  // NIGHTLY_BUILD
 
 class PKCS11Module : public nsIPKCS11Module {
  public:
@@ -21,9 +21,9 @@ class PKCS11Module : public nsIPKCS11Module {
 
   explicit PKCS11Module(SECMODModule* module);
 
-#if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
+#if defined(NIGHTLY_BUILD)
   nsresult GetModuleInfo(mozilla::psm::ModuleInfo& moduleInfo);
-#endif  // NIGHTLY_BUILD && !MOZ_NO_SMART_CARDS
+#endif  // NIGHTLY_BUILD
 
  protected:
   virtual ~PKCS11Module() = default;
@@ -32,7 +32,7 @@ class PKCS11Module : public nsIPKCS11Module {
   mozilla::UniqueSECMODModule mModule;
 };
 
-#if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
+#if defined(NIGHTLY_BUILD)
 class RemotePKCS11Module : public nsIPKCS11Module {
  public:
   NS_DECL_ISUPPORTS
@@ -46,6 +46,6 @@ class RemotePKCS11Module : public nsIPKCS11Module {
  private:
   mozilla::psm::ModuleInfo mModuleInfo;
 };
-#endif  // NIGHTLY_BUILD && !MOZ_NO_SMART_CARDS
+#endif  // NIGHTLY_BUILD
 
 #endif  // PKCS11Module_h

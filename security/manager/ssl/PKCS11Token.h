@@ -13,9 +13,9 @@
 #include "nsString.h"
 #include "pk11func.h"
 
-#if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
+#if defined(NIGHTLY_BUILD)
 #  include "mozilla/psm/PPKCS11Module.h"
-#endif  // NIGHTLY_BUILD && !MOZ_NO_SMART_CARDS
+#endif  // NIGHTLY_BUILD
 
 // Helper function to change the password on a PK11SlotInfo.
 // If no password was already set, `oldPassword` should be empty.
@@ -33,9 +33,9 @@ class PKCS11Token : public nsIPKCS11Token {
   PKCS11Token() = default;
   nsresult Init();
 
-#if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
+#if defined(NIGHTLY_BUILD)
   nsresult GetTokenInfo(mozilla::psm::TokenInfo& tokenInfo);
-#endif  // NIGHTLY_BUILD && !MOZ_NO_SMART_CARDS
+#endif  // NIGHTLY_BUILD
 
  protected:
   virtual ~PKCS11Token() = default;
@@ -58,7 +58,7 @@ class PKCS11Token : public nsIPKCS11Token {
                               /*out*/ nsACString& xpcomOutParam);
 };
 
-#if defined(NIGHTLY_BUILD) && !defined(MOZ_NO_SMART_CARDS)
+#if defined(NIGHTLY_BUILD)
 class RemotePKCS11Token : public nsIPKCS11Token {
  public:
   NS_DECL_ISUPPORTS
@@ -73,6 +73,6 @@ class RemotePKCS11Token : public nsIPKCS11Token {
  private:
   mozilla::psm::TokenInfo mTokenInfo;
 };
-#endif  // NIGHTLY_BUILD && !MOZ_NO_SMART_CARDS
+#endif  // NIGHTLY_BUILD
 
 #endif  // PKCS11Token_h
