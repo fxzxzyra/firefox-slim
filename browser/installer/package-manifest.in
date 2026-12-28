@@ -92,12 +92,6 @@
 @RESPATH@/browser/actors/*
 @RESPATH@/actors/*
 
-; ANGLE GLES rendering libraries
-#ifdef MOZ_ANGLE_RENDERER
-@BINPATH@/libEGL@DLL_SUFFIX@
-@BINPATH@/libGLESv2@DLL_SUFFIX@
-#endif # MOZ_ANGLE_RENDERER
-
 ; [Browser Chrome Files]
 @RESPATH@/browser/chrome.manifest
 @RESPATH@/browser/chrome/browser@JAREXT@

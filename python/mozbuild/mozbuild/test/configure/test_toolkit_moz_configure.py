@@ -232,21 +232,27 @@ class TestToolkitMozConfigure(BaseConfigureTest):
 
     def test_linux_package_paths_and_compression(self):
         for profile_use in (False, True):
-            for package_format in ("TAR", "TGZ", "XZ", "BZ2", "ZIP"):
+            for package_format in (None, "TAR", "TGZ", "XZ", "BZ2", "ZIP"):
                 with self.subTest(profile_use=profile_use, format=package_format):
                     args = [
                         "--enable-application=browser",
-                        f"MOZ_PKG_FORMAT={package_format}",
                     ]
+                    if package_format:
+                        args.append(f"MOZ_PKG_FORMAT={package_format}")
                     if profile_use:
                         args.append("--enable-profile-use")
                     sandbox = self.get_sandbox({}, {}, args)
                     self.assertEqual(sandbox.get_config("MOZ_PKG_BINPATH"), "bin")
                     self.assertEqual(sandbox.get_config("MOZ_PKG_RESPATH"), "bin")
+                    self.assertEqual(sandbox.get_config("OMNIJAR_NAME"), "omni.ja")
+                    self.assertEqual(sandbox.get_config("JAR_COMPRESSION"), "none")
+                    self.assertEqual(sandbox.get_config("MOZ_PKG_DIR_DEFAULT"), "firefox")
+                    selected_format = package_format or "XZ"
+                    self.assertEqual(sandbox.get_config("MOZ_PKG_FORMAT"), selected_format)
                     self.assertEqual(
                         sandbox.get_config("MOZ_PACKAGE_EXTRA_ARGS"),
                         "--strong-compression"
-                        if package_format == "XZ" and profile_use
+                        if selected_format == "XZ" and profile_use
                         else "",
                     )
 

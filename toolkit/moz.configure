@@ -926,16 +926,7 @@ set_config("MOZ_PACKAGER_MINIFY", True, when=enable_minify.properties)
 set_config("MOZ_PACKAGER_MINIFY_JS", True, when=enable_minify.js)
 
 
-@depends(toolkit)
-def omnijar_name(toolkit):
-    # Fennec's static resources live in the assets/ folder of the
-    # APK.  Adding a path to the name here works because we only
-    # have one omnijar file in the final package (which is not the
-    # case on desktop).
-    return "assets/omni.ja" if toolkit == "android" else "omni.ja"
-
-
-set_config("OMNIJAR_NAME", omnijar_name)
+set_config("OMNIJAR_NAME", "omni.ja")
 
 project_flag("MOZ_PLACES", help="Build Places if required", set_as_define=True)
 
@@ -3141,25 +3132,12 @@ set_config("MOZ_PKG_SPECIAL", depends_if("MOZ_PKG_SPECIAL")(lambda x: x[0]))
 option(env="MOZ_PKG_PLATFORM", nargs=1, help="Override the package platform name")
 
 
-@depends(target, build_project, "MOZ_PKG_PLATFORM", "MOZ_PKG_SPECIAL")
-def moz_pkg_platform(target, build_project, override, special):
+@depends(target, "MOZ_PKG_PLATFORM", "MOZ_PKG_SPECIAL")
+def moz_pkg_platform(target, override, special):
     if override:
         platform = override[0]
     else:
-        # target.raw_os and target.raw_cpu can be unintuitive; hardcode
-        # the well-known platforms.
         platform = f"{target.raw_os}-{target.raw_cpu}"
-        if build_project == "mobile/android":
-            platform = f"android-{target.raw_cpu}"
-        if target.kernel == "WINNT":
-            if target.cpu == "x86":
-                platform = "win32"
-            elif target.cpu == "aarch64":
-                platform = "win64-aarch64"
-            else:
-                platform = "win64"
-        if target.kernel == "Darwin":
-            platform = "mac"
         if target.raw_os == "linux-gnu":
             platform = f"linux-{target.raw_cpu}"
     if special:
@@ -3217,28 +3195,13 @@ set_config("MOZ_PKG_VERSION", moz_pkg_version)
 option(
     env="MOZ_PKG_FORMAT",
     nargs=1,
-    help="Override the package container format (TAR, TGZ, XZ, BZ2, ZIP, DMG, APK)",
+    help="Override the package container format (TAR, TGZ, XZ, BZ2, ZIP)",
 )
 
 
-@depends("MOZ_PKG_FORMAT", target, toolkit, moz_automation, developer_options)
-def moz_pkg_format(override, target, toolkit, automation, developer_options):
-    if override:
-        return override[0]
-    if toolkit == "cocoa":
-        # On macOS DMG packaging is slow to work with.
-        if developer_options and not automation:
-            return "TAR"
-        return "DMG"
-    if target.kernel == "WINNT":
-        return "ZIP"
-    if target.kernel == "SunOS":
-        return "XZ"
-    if toolkit == "gtk":
-        return "XZ"
-    if toolkit == "android":
-        return "APK"
-    return "TGZ"
+@depends("MOZ_PKG_FORMAT")
+def moz_pkg_format(override):
+    return override[0] if override else "XZ"
 
 
 set_config("MOZ_PKG_FORMAT", moz_pkg_format)
@@ -3253,14 +3216,7 @@ def pkg_suffix(pkg_format):
 set_config("PKG_SUFFIX", pkg_suffix)
 
 
-@depends(build_project, moz_app_name)
-def moz_pkg_dir_default(build_project, moz_app_name):
-    if build_project == "mobile/android":
-        return "geckoview"
-    return moz_app_name
-
-
-set_config("MOZ_PKG_DIR_DEFAULT", moz_pkg_dir_default)
+set_config("MOZ_PKG_DIR_DEFAULT", moz_app_name)
 
 
 @depends(moz_pkg_platform, "MOZ_SIMPLE_PACKAGE_NAME")
@@ -3287,28 +3243,21 @@ set_config("NO_PKG_FILES", no_pkg_files)
 @depends(
     library_name_info.dll.prefix,
     library_name_info.dll.suffix,
-    toolkit,
 )
 @imports(_from="mozbuild.packaging", _import="quote_defines")
-def package_toolkit_defines(dll_prefix, dll_suffix, toolkit):
-    defines = [
-        f"-DDLL_PREFIX={dll_prefix}",
-        f"-DDLL_SUFFIX={dll_suffix}",
-        "-DBIN_SUFFIX=",
-    ]
-    if toolkit == "cocoa":
-        defines += [
-            "-DDIR_MACOS=Contents/MacOS/",
-            "-DDIR_RESOURCES=Contents/Resources/",
+def package_toolkit_defines(dll_prefix, dll_suffix):
+    return quote_defines(
+        [
+            f"-DDLL_PREFIX={dll_prefix}",
+            f"-DDLL_SUFFIX={dll_suffix}",
+            "-DBIN_SUFFIX=",
         ]
-    else:
-        defines += ["-DDIR_MACOS=", "-DDIR_RESOURCES="]
-    return quote_defines(defines)
+    )
 
 
 set_config("PACKAGE_TOOLKIT_DEFINES", package_toolkit_defines)
 
-set_config("JAR_COMPRESSION", "none", when=depends(toolkit)(lambda t: t != "android"))
+set_config("JAR_COMPRESSION", "none")
 
 
 @depends("MOZ_DEV_EDITION")
@@ -3356,14 +3305,12 @@ option(
     "MOZ_TEST_PACKAGE_ARCHIVES_SKIP",
     compile_environment,
     gtest_in_build,
-    build_project,
 )
 def test_package_configuration(
     available_archives,
     skipped_archives,
     compile_environment,
     gtest_in_build,
-    build_project,
 ):
     archives = set(available_archives) - set(skipped_archives)
 
@@ -3385,9 +3332,6 @@ def test_package_configuration(
     if gtest_in_build:
         archives.add("gtest")
         stage_targets.append("stage-gtest")
-
-    if build_project == "mobile/android":
-        stage_targets.append("stage-android")
 
     stage_targets.append("test-packages-manifest")
 
