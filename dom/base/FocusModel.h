@@ -5,7 +5,8 @@
 #ifndef mozilla_FocusModel_h
 #define mozilla_FocusModel_h
 
-#include "mozilla/LookAndFeel.h"
+#include <cstdint>
+
 #include "mozilla/StaticPrefs_accessibility.h"
 #include "mozilla/TypedEnumBits.h"
 
@@ -34,13 +35,7 @@ class FocusModel final {
   }
 
   static bool IsTabFocusable(TabFocusableType aType) {
-    if (StaticPrefs::accessibility_tabfocus() & int32_t(aType)) {
-      return true;
-    }
-    if (LookAndFeel::GetInt(LookAndFeel::IntID::FullKeyboardAccess)) {
-      return true;
-    }
-    return false;
+    return (StaticPrefs::accessibility_tabfocus() & int32_t(aType)) != 0;
   }
 };
 

@@ -269,9 +269,8 @@ class nsIContent : public nsINode {
    * all of the visible, non-disabled radio buttons in the group are
    * in the tab order. On the other hand, all of the visible, non-disabled
    * radio buttons are always focusable via clicking or script.
-   * Also, depending on either the accessibility.tabfocus pref or
-   * a system setting (nowadays: Full keyboard access, mac only)
-   * some widgets may be focusable but removed from the tab order.
+   * The accessibility.tabfocus preference can exclude focusable widgets
+   * from the tab order.
    * @return whether the content is focusable via mouse, kbd or script.
    */
   virtual Focusable IsFocusableWithoutStyle(

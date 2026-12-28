@@ -150,7 +150,6 @@ static const char sIntPrefs[][45] = {
     "ui.panelAnimations",
     "ui.hideCursorWhileTyping",
     "ui.gtkThemeFamily",
-    "ui.fullKeyboardAccess",
     "ui.pointingDeviceKinds",
     "ui.nativeMenubar",
     "ui.hourCycle",

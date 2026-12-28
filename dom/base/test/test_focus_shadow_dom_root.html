@@ -16,7 +16,6 @@
 
   SimpleTest.waitForExplicitFinish();
   SimpleTest.waitForFocus(async function() {
-    // Enable Full Keyboard Access emulation on Mac.
     if (navigator.platform.indexOf("Mac") === 0) {
       await SpecialPowers.pushPrefEnv({"set": [["accessibility.tabfocus", 7]]});
     }

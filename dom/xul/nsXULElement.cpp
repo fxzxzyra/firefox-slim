@@ -356,9 +356,8 @@ nsXULElement::XULFocusability nsXULElement::GetXULFocusability(
   if (xulControl && FocusModel::AppliesToXUL() &&
       !FocusModel::IsTabFocusable(TabFocusableType::FormElements) &&
       IsNonList(mNodeInfo)) {
-    // By default, the tab focus model doesn't apply to xul element on any
-    // system but OS X. For compatibility, we only do this for controls,
-    // otherwise elements like <browser> cannot take this focus.
+    // Apply the preference only to controls so elements like <browser>
+    // can still receive focus.
     result.mForcedTabIndexIfFocusable = Some(-1);
   }
   return result;

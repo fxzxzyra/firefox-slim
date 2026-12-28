@@ -243,9 +243,6 @@ skip-if = [
 
 ["test_panel_anchoradjust.xhtml"]
 
-# test_panel_focus.xhtml won't work if the Full Keyboard Access preference is set to
-# textboxes and lists only, so skip this test on Mac
-
 ["test_panel_focus.xhtml"]
 support-files = "window_panel_focus.xhtml"
 

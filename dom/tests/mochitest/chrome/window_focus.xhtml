@@ -380,9 +380,7 @@ function startTest()
   is(fm.activeWindow, window, "activeWindow");
   is(gChildWindow.document.hasFocus(), false, " child document hasFocus");
 
-  // test to see if the Mac Full Keyboard Access setting is set. If t3 is
-  // focused after tab is pressed, then it is set to inputs and lists only.
-  // Otherwise, all elements are in the tab order.
+  // With partial tabbing the first Tab goes to t3 instead of t1.
   pressTab();
 
   if (fm.focusedElement.id == "t3")

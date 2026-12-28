@@ -327,7 +327,6 @@
     // Now make sure that the custom element handles focus/tabIndex as needed by shitfing
     // focus around and enabling/disabling the simple elements.
 
-    // Enable Full Keyboard Access emulation on Mac
     await SpecialPowers.pushPrefEnv({"set": [["accessibility.tabfocus", 7]]});
 
     ok(!twoElement.disabled, "two is enabled");

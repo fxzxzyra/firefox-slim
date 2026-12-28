@@ -292,9 +292,6 @@ class LookAndFeel {
     /* The StyleGtkThemeFamily of the current GTK theme. */
     GTKThemeFamily,
 
-    /* Whether macOS' full keyboard access is enabled */
-    FullKeyboardAccess,
-
     // TODO(krosylight): This should ultimately be able to replace
     // IntID::AllPointerCapabilities. (Bug 1918207)
     //

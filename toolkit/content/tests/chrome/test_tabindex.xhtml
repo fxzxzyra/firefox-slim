@@ -94,8 +94,7 @@ function runTests()
   var t;
   function onFocus(event) {
     if (t == 1 && event.target.id == "t2") {
-      // looks to be using the MacOSX Full Keyboard Access set to Textboxes
-      // and lists only so use the idmod attribute instead
+      // The current tab order skips controls other than textboxes and lists.
       gAdjustedTabFocusModel = true;
       gTestCount = 9;
     }

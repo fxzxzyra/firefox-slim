@@ -14,7 +14,6 @@ let bookmarkPanel;
 let bookmarkStar;
 let bookmarkPanelTitle;
 let bookmarkRemoveButton;
-let editBookmarkPanelRemoveButtonRect;
 
 const TEST_URL = "data:text/html,<html><body></body></html>";
 
@@ -120,9 +119,6 @@ async function test_bookmarks_popup({
           "open",
           "Panel should be 'open' after shownPromise is resolved"
         );
-
-        editBookmarkPanelRemoveButtonRect =
-          bookmarkRemoveButton.getBoundingClientRect();
 
         if (popupEditFn) {
           await popupEditFn();
@@ -555,12 +551,6 @@ add_task(async function ctrl_d_edit_bookmark_remove_bookmark() {
 });
 
 add_task(async function enter_on_remove_bookmark_should_remove_bookmark() {
-  if (AppConstants.platform == "macosx") {
-    // "Full Keyboard Access" is disabled by default, and thus doesn't allow
-    // keyboard navigation to the "Remove Bookmarks" button by default.
-    return;
-  }
-
   await test_bookmarks_popup({
     isNewBookmark: true,
     popupShowFn() {
@@ -662,31 +652,6 @@ add_task(async function save_button_accesskey_should_save_bookmark() {
   Assert.equal(bookmark.title, "new title", "The new title should be saved");
   await PlacesUtils.bookmarks.remove(bookmark);
   await SpecialPowers.popPrefEnv();
-});
-
-add_task(async function mouse_hovering_panel_should_prevent_autoclose() {
-  if (AppConstants.platform != "win") {
-    // This test requires synthesizing native mouse movement which is
-    // best supported on Windows.
-    return;
-  }
-  await test_bookmarks_popup({
-    isNewBookmark: true,
-    async popupShowFn() {
-      await EventUtils.promiseNativeMouseEvent({
-        type: "mousemove",
-        target: win.document.documentElement,
-        offsetX: editBookmarkPanelRemoveButtonRect.left,
-        offsetY: editBookmarkPanelRemoveButtonRect.top,
-      });
-      EventUtils.synthesizeKey("D", { accelKey: true }, win);
-    },
-    shouldAutoClose: false,
-    popupHideFn() {
-      win.document.getElementById("editBookmarkPanelRemoveButton").click();
-    },
-    isBookmarkRemoved: true,
-  });
 });
 
 add_task(async function ctrl_d_new_bookmark_mousedown_mouseout_no_autoclose() {

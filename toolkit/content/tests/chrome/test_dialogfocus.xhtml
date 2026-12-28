@@ -8,7 +8,7 @@
 <script src="chrome://mochikit/content/tests/SimpleTest/SimpleTest.js"/>
 <script src="chrome://mochikit/content/tests/SimpleTest/EventUtils.js"/>
 
-<button id="test" label="Test"/>
+<button id="testButton" label="Test"/>
 
 <body xmlns="http://www.w3.org/1999/xhtml">
 <p id="display"></p>
@@ -26,20 +26,13 @@ SimpleTest.requestCompleteLog();
 
 var expected = [ "one", "_accept", "tab", "one", "tabbutton2", "tabbutton", "two", "textbox-yes", "one", "root" ];
 
-let extraDialog = "data:application/xhtml+xml,<window id='root'><dialog " +
-                  "buttons='none' " +
-                  "xmlns='http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul'>" +
-                  "<button id='nonbutton' noinitialfocus='true'/></dialog></window>";
-
 var step = 0;
-var fullKeyboardAccess = false;
 
-function startTest()
+async function startTest()
 {
-  var testButton = document.getElementById("test");
+  await SpecialPowers.pushPrefEnv({ set: [["accessibility.tabfocus", 7]] });
   synthesizeKey("KEY_Tab");
-  fullKeyboardAccess = (document.activeElement == testButton);
-  info("We " + (fullKeyboardAccess ? "have" : "don't have") + " full keyboard access");
+  is(document.activeElement, document.getElementById("testButton"), "Tab focuses the button");
   runTest();
 }
 
@@ -47,7 +40,7 @@ function runTest()
 {
   step++;
   info("runTest(), step = " + step + ", expected = " + expected[step - 1]);
-  if (step > expected.length || (!fullKeyboardAccess && step == 2)) {
+  if (step > expected.length) {
     info("finishing");
     SimpleTest.finish();
     return;
@@ -59,36 +52,24 @@ function runTest()
 
   function checkDialogFocus(event)
   {
-    info(`checkDialogFocus()`);
-    let match = false;
+    if (!Element.isInstance(event.target)) {
+      return;
+    }
     let activeElement = win.document.activeElement;
     let dialog = win.document.getElementById("dialog-focus");
 
+    if (!activeElement || !dialog) {
+      return;
+    }
     if (activeElement == dialog) {
-      let shadowActiveElement =
-        dialog.shadowRoot.activeElement;
-      if (shadowActiveElement) {
-        activeElement = shadowActiveElement;
-      }
+      activeElement = dialog.shadowRoot.activeElement ?? dialog;
     }
-    // if full keyboard access is not on, just skip the tests
-    if (fullKeyboardAccess) {
-      if (!(Element.isInstance(event.target))) {
-        info("target not an Element");
-        return;
-      }
 
-      if (expectedFocus[0] == "_")
-        match = (activeElement.getAttribute("dlgtype") == expectedFocus.substring(1));
-      else
-        match = (activeElement.id == expectedFocus);
-      info("match = " + match);
-      if (!match)
-        return;
-    }
-    else {
-      match = (activeElement == win.document.documentElement);
-      info("match = " + match);
+    const match = expectedFocus.startsWith("_")
+      ? activeElement.getAttribute("dlgtype") == expectedFocus.substring(1)
+      : activeElement.id == expectedFocus;
+    if (!match) {
+      return;
     }
 
     win.removeEventListener("focus", checkDialogFocusEvent, true);
