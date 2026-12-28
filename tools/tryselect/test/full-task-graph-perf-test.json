@@ -48,22 +48,11 @@
       }
     }
   },
-  "perftest-linux-ml-multi-perf": {
+  "perftest-perftest-accessibility-linux2404-64-shippable": {
     "task": {
       "payload": {
         "command": [
-          ["perftest/test/finder/path/perftest_finder_ml_engine_perf.js"]
-        ]
-      }
-    }
-  },
-  "perftest-linux-background-resource-firefox": {
-    "task": {
-      "payload": {
-        "command": [
-          [
-            "mozperftest/runner.py python/mozperftest/mozperftest/tests/data/samples/perftest_custom.sh --app firefox"
-          ]
+          "mozperftest/runner.py accessible/tests/browser/performance/browser_addManyIds.js --app firefox"
         ]
       }
     }

@@ -46,37 +46,20 @@ perf arguments:
                         Show all available tasks. Alternatively, --full may be used.
   --chrome              Show tests available for Chrome-based browsers (disabled by default).
   --custom-car          Show tests available for Custom Chromium-as-Release (disabled by default)
-  --safari              Show tests available for Safari (disabled by default).
-  --safari-tp           Show tests available for Safari Technology Preview(disabled by default).
   --live-sites          Run tasks with live sites (if possible). You can also use the `live-sites` variant.
   --profile             Run tasks with profiling (if possible). You can also use the `profiling` variant.
   --single-run          Run tasks without a comparison
   -q QUERY, --query QUERY
                         Query to run in either the perf-category selector, or the fuzzy selector if --show-all/--full is
                         provided.
-  --browsertime-upload-apk BROWSERTIME_UPLOAD_APK
-                        Path to an APK to upload. Note that this will replace the APK installed in all Android Performance
-                        tests. If the Activity, Binary Path, or Intents required change at all relative to the existing
-                        GeckoView, and Fenix tasks, then you will need to make fixes in the associated taskcluster files
-                        (e.g. taskcluster/kinds/browsertime/mobile.yml). Alternatively, set MOZ_FIREFOX_ANDROID_APK_OUTPUT
-                        to a path to an APK, and then run the command with --browsertime-upload-apk firefox-android. This
-                        option will only copy the APK for browsertime, see --mozperftest-upload-apk to upload APKs for
-                        startup tests.
-  --mozperftest-upload-apk MOZPERFTEST_UPLOAD_APK
-                        See --browsertime-upload-apk. This option does the same thing except it's for MozPerftest tests
-                        such as the startup ones. Note that those tests only exist through --show-all/--full as they aren't
-                        contained in any existing categories.
   --detect-changes      Adds a task that detects performance changes using MWU.
   --comparator COMPARATOR
                         Either a path to a file to setup a custom comparison, or a builtin name. See the Firefox source
                         docs for mach try perf for examples of how to build your own, along with the interface.
   --comparator-args [ARG=VALUE ...]
                         Arguments provided to the base, and new revision setup stages of the comparator.
-  --variants [ ...]     Select variants to display in the selector from: bytecode-cached, live-sites, profiling, swr
-  --platforms [ ...]    Select specific platforms to target. Available platforms: android-a55, android, windows, linux,
-                        macosx, desktop
-  --apps [ ...]         Select specific applications to target from: firefox, chrome, geckoview, fenix, chrome-m, safari,
-                        safari-tp, custom-car, cstm-car-m
+  --variants [ ...]     Select variants to display in the selector from: bytecode-cached, live-sites, profiling, swr, nova
+  --apps [ ...]         Select specific applications to target from firefox, chrome, custom-car
   --clear-cache         Deletes the try_perf_revision_cache file
   --alert ALERT         Run all tests that produced this alert summary ID based on the alert summary table in either the
                         alerts view or the regression bug. The comparison that is produced will be based on the base
@@ -248,7 +231,7 @@ To run all the tests that triggered a given alert, use `./mach try perf --alert 
 
 Using the `--tests` option, you can run all tasks that run a specific test. This is based on the test name that is used in the command that runs in the task. For Raptor, this is the test specified by `--test`. For Talos, it can either be a specific test in a suite like `glterrain` from `webgl`, or the suite `webgl` can be specified. For AWSY though, there are no specific tests that can be selected so the only option to select AWSY tests is to specify `AWSY` as the test.
 
-If it's used with `--alert <NUM>`, only the tasks that run the specific test will be run on try. If it's used with `--show-all` or `--full`, you will only see the tasks that run the specific test in the fuzzy interface. Finally, if it's used without either of those, then categories of the tests that were specified will be displayed in the fuzzy interface. For example, if `--tests amazon` is used, then categories like `amazon linux firefox` or `amazon desktop` will be displayed.
+If it's used with `--alert <NUM>`, only the tasks that run the specific test will be run on try. If it's used with `--show-all` or `--full`, you will only see the tasks that run the specific test in the fuzzy interface. Finally, if it's used without either of those, then categories of the tests that were specified will be displayed in the fuzzy interface. For example, if `--tests amazon` is used, then categories like `amazon linux firefox` or `amazon linux` will be displayed.
 
 ## Presets
 
@@ -256,13 +239,7 @@ If it's used with `--alert <NUM>`, only the tasks that run the specific test wil
 
 ## Chrome
 
-Chrome tests are disabled by default as they are often unneeded and waste our limited resources. If you need chrome tests you can add `--chrome` to the command like so `./mach try perf --chrome`:
-
-```{image} ./android-chrome-try-perf.png
-:align: center
-:alt: Mach try perf with android, and chrome options
-:scale: 75%
-```
+Use `./mach try perf --chrome` to include Chrome tests, or `--custom-car` for Custom Chromium-as-Release.
 
 ## Variants
 
@@ -276,91 +253,12 @@ If you are looking for any variants (e.g. bytecode-cached, live-sites), use the 
 
 Note that it is expected that the offered categories have extra variants (such as bytecode-cached) as we are showing all possible combinations that can include live-sites.
 
-## Platforms
-
-To target a particular platform you can use `--platforms` to only show categories with the given platforms.
-
 ## Categories
 
-In the future, this section will be populated dynamically. If you are wondering what the categories you selected will run, you can use `--no-push` to print out a list of tasks that will run like so:
+Preview the tasks selected by a category before pushing. For example, to list Firefox benchmarks on Linux, run
 
-```
-$ ./mach try perf --no-push
-
-Artifact builds enabled, pass --no-artifact to disable
-Gathering tasks for Benchmarks desktop category
-Executing queries: 'browsertime 'benchmark, !android 'shippable !-32 !clang, !live, !profil, !chrom
-estimates: Runs 66 tasks (54 selected, 12 dependencies)
-estimates: Total task duration 8:45:58
-estimates: In the shortest 38% of durations (thanks!)
-estimates: Should take about 1:04:58 (Finished around 2022-11-22 15:08)
-Commit message:
-Perf selections=Benchmarks desktop (queries='browsertime 'benchmark&!android 'shippable !-32 !clang&!live&!profil&!chrom)
-Pushed via `mach try perf`
-Calculated try_task_config.json:
-{
-    "env": {
-        "TRY_SELECTOR": "fuzzy"
-    },
-    "tasks": [
-        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-ares6",
-        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-assorted-dom",
-        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-jetstream2",
-        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-matrix-react-bench",
-        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-motionmark-animometer",
-        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-motionmark-htmlsuite",
-        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-speedometer",
-        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-stylebench",
-        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-sunspider",
-        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-twitch-animation",
-        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-unity-webgl",
-        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-firefox-webaudio",
-        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-godot",
-        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-godot-baseline",
-        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-godot-optimizing",
-        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-misc",
-        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-misc-baseline",
-        "test-linux1804-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-misc-optimizing",
-        "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-ares6",
-        "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-assorted-dom",
-        "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-jetstream2",
-        "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-matrix-react-bench",
-        "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-motionmark-animometer",
-        "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-motionmark-htmlsuite",
-        "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-speedometer",
-        "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-stylebench",
-        "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-sunspider",
-        "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-twitch-animation",
-        "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-unity-webgl",
-        "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-firefox-webaudio",
-        "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-godot",
-        "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-godot-baseline",
-        "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-godot-optimizing",
-        "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-misc",
-        "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-misc-baseline",
-        "test-macosx1015-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-misc-optimizing",
-        "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-ares6",
-        "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-assorted-dom",
-        "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-jetstream2",
-        "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-matrix-react-bench",
-        "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-motionmark-animometer",
-        "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-motionmark-htmlsuite",
-        "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-speedometer",
-        "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-stylebench",
-        "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-sunspider",
-        "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-twitch-animation",
-        "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-unity-webgl",
-        "test-windows10-64-shippable-qr/opt-browsertime-benchmark-firefox-webaudio",
-        "test-windows10-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-godot",
-        "test-windows10-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-godot-baseline",
-        "test-windows10-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-godot-optimizing",
-        "test-windows10-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-misc",
-        "test-windows10-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-misc-baseline",
-        "test-windows10-64-shippable-qr/opt-browsertime-benchmark-wasm-firefox-wasm-misc-optimizing"
-    ],
-    "use-artifact-builds": true,
-    "version": 1
-}
+```sh
+./mach try perf --no-push -q "'Benchmarks 'linux 'firefox"
 ```
 
 ## Adding a New Category
@@ -370,33 +268,16 @@ It's very easy to add a new category if needed, and you can do so by modifying t
 ```
 "Resource Usage": {
     "query": {
-        "talos": ["'talos 'webgl | 'tp5"],
-        "raptor": ["'power 'osx"],
+        "talos": ["'talos 'tp5"],
         "awsy": ["'awsy"],
     },
-    "suites": ["talos", "raptor", "awsy"],
-    "platform-restrictions": ["desktop"],
-    "variant-restrictions": {
-        "raptor": [],
-        "talos": [],
-    },
-    "app-restrictions": {
-        "raptor": ["firefox"],
-        "talos": ["firefox"],
-    },
+    "variant-restrictions": {"talos": []},
     "tasks": [],
+    "description": "Monitor resource usage with Talos and AWSY.",
 },
 ```
 
-The following fields are available:
-: - **query**: Set the queries to use for each suite you need.
-  - **suites**: The suites that are needed for this category.
-  - **tasks**: A hard-coded list of tasks to select.
-  - **platform-restrictions**: The platforms that it can run on.
-  - **app-restrictions**: A list of apps that the category can run.
-  - **variant-restrictions**: A list of variants available for each suite.
-
-Note that setting the App/Variant-Restriction fields should be used to restrict the available apps and variants, not expand them as the suites, apps, and platforms combined already provide the largest coverage. The restrictions should be used when you know certain things definitely won't work, or will never be implemented for this category of tests. For instance, our `Resource Usage` tests only work on Firefox even though they may exist in Raptor which can run tests with Chrome.
+Each category needs a description, a list of explicit tasks (which can be empty), and a query for each suite it uses. The optional `app-restrictions` and `variant-restrictions` mappings narrow the browsers and variants available for each suite. An empty variant list selects only the base configuration.
 
 ## Comparators
 
@@ -458,9 +339,9 @@ If you have any questions which aren't already answered below please reach out t
 >
 >   At the moment, you need to run your command with an additional option to see what will be run: `./mach try perf --no-push`. See the [Categories] section for more information about this. In the future, we plan on having an dynamically updated list for the tasks in the [Categories] section of this document.
 >
-> - **What's the difference between \`\`Pageload desktop\`\`, and \`\`Pageload desktop firefox\`\`?**
+> - **What's the difference between \`\`Pageload linux\`\`, and \`\`Pageload linux firefox\`\`?**
 >
->   If you simply ran `./mach try perf` with no additional options, then there is no difference. If you start adding additional browsers to the try run with commands like `./mach try perf --chrome`, then `Pageload desktop` will select all tests available for ALL browsers available, and `Pageload desktop firefox` will only select Firefox tests. When `--chrome` is provided, you'll also see a `Pageload desktop chrome` option.
+>   If you simply ran `./mach try perf` with no additional options, then there is no difference. If you start adding additional browsers to the try run with commands like `./mach try perf --chrome`, then `Pageload linux` will select all tests available for ALL browsers available, and `Pageload linux firefox` will only select Firefox tests. When `--chrome` is provided, you'll also see a `Pageload linux chrome` option.
 >
 > - **Help! I can't find a test in any of the categories. What should I do?**
 >

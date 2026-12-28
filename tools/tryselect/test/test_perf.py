@@ -5,13 +5,10 @@
 import contextlib
 import os
 import pathlib
-import shutil
-import tempfile
 from unittest import mock
 
 import mozunit
 import pytest
-from tryselect.selectors import perf as perf_selector
 from tryselect.selectors.perf import (
     MAX_PERF_TASKS,
     InvalidCategoryException,
@@ -20,19 +17,6 @@ from tryselect.selectors.perf import (
     run,
 )
 from tryselect.selectors.perf_preview import plain_display
-from tryselect.selectors.perfselector.classification import (
-    ClassificationEnum,
-    awsy_test_finder,
-    check_for_chrome,
-    check_for_custom_car,
-    check_for_live_sites,
-    check_for_profile,
-    check_for_safari,
-    check_for_safari_tp,
-    perftest_test_finder,
-    raptor_test_finder,
-    talos_test_finder,
-)
 from tryselect.selectors.perfselector.perfpushinfo import PerfPushInfo
 
 here = os.path.abspath(os.path.dirname(__file__))
@@ -61,331 +45,6 @@ TASKS = [
 ]
 
 
-# Create mock copies of the classification enums so that production changes
-# don't need test changes. The PerfParser changes for more static categories
-# follow these below.
-class Platforms(ClassificationEnum):
-    ANDROID_A55 = {"value": "android-a55", "index": 0}
-    ANDROID = {"value": "android", "index": 1}
-    WINDOWS = {"value": "windows", "index": 2}
-    LINUX = {"value": "linux", "index": 3}
-    MACOSX = {"value": "macosx", "index": 4}
-    DESKTOP = {"value": "desktop", "index": 5}
-
-
-class Apps(ClassificationEnum):
-    FIREFOX = {"value": "firefox", "index": 0}
-    CHROME = {"value": "chrome", "index": 1}
-    GECKOVIEW = {"value": "geckoview", "index": 2}
-    FENIX = {"value": "fenix", "index": 3}
-    CHROME_M = {"value": "chrome-m", "index": 4}
-    SAFARI = {"value": "safari", "index": 5}
-    CHROMIUM_RELEASE = {"value": "custom-car", "index": 6}
-    CHROMIUM_RELEASE_M = {"value": "cstm-car-m", "index": 7}
-    SAFARI_TP = {"value": "safari-tp", "index": 8}
-
-
-class Suites(ClassificationEnum):
-    RAPTOR = {"value": "raptor", "index": 0}
-    TALOS = {"value": "talos", "index": 1}
-    AWSY = {"value": "awsy", "index": 2}
-    PERFTEST = {"value": "perftest", "index": 3}
-
-
-class Variants(ClassificationEnum):
-    BYTECODE_CACHED = {"value": "bytecode-cached", "index": 0}
-    LIVE_SITES = {"value": "live-sites", "index": 1}
-    PROFILING = {"value": "profiling", "index": 2}
-    SWR = {"value": "swr", "index": 3}
-
-
-# Patch at a global level since we shouldn't need any other settings
-perf_selector.Platforms = Platforms
-perf_selector.Apps = Apps
-perf_selector.Suites = Suites
-perf_selector.Variants = Variants
-
-TEST_PLATFORMS = {
-    Platforms.ANDROID_A55.value: {
-        "query": {
-            Suites.PERFTEST.value: "'android 'a55",
-            "default": "'android 'a55 'shippable 'aarch64",
-        },
-        "platform": Platforms.ANDROID.value,
-    },
-    Platforms.ANDROID.value: {
-        # The android, and android-a55 queries are expected to be the same,
-        # we don't want to run the tests on other mobile platforms.
-        "query": {
-            Suites.PERFTEST.value: "'android",
-            "default": "'android 'a55 'shippable 'aarch64",
-        },
-        "platform": Platforms.ANDROID.value,
-    },
-    Platforms.WINDOWS.value: {
-        "query": {
-            Suites.PERFTEST.value: "'windows",
-            "default": "!-32 !10-64 'windows 'shippable",
-        },
-        "platform": Platforms.DESKTOP.value,
-    },
-    Platforms.LINUX.value: {
-        "query": {
-            Suites.PERFTEST.value: "'linux",
-            "default": "!clang 'linux 'shippable",
-        },
-        "platform": Platforms.DESKTOP.value,
-    },
-    Platforms.MACOSX.value: {
-        "query": {
-            Suites.PERFTEST.value: "'macosx",
-            "default": "!1470 'osx 'shippable",
-        },
-        "platform": Platforms.DESKTOP.value,
-    },
-    Platforms.DESKTOP.value: {
-        "query": {
-            Suites.PERFTEST.value: "!android",
-            "default": "!android 'shippable !-32 !clang !1470",
-        },
-        "platform": Platforms.DESKTOP.value,
-    },
-}
-
-TEST_APPS = {
-    Apps.FIREFOX.value: {
-        "query": "!chrom !geckoview !fenix !safari !m-car !safari-tp",
-        "platforms": [Platforms.DESKTOP.value],
-    },
-    Apps.CHROME.value: {
-        "query": "'chrome",
-        "negation": "!chrom",
-        "restriction": check_for_chrome,
-        "platforms": [Platforms.DESKTOP.value],
-    },
-    Apps.GECKOVIEW.value: {
-        "query": "'geckoview",
-        "negation": "!geckoview",
-        "platforms": [Platforms.ANDROID.value],
-    },
-    Apps.FENIX.value: {
-        "query": "'fenix",
-        "negation": "!fenix",
-        "platforms": [Platforms.ANDROID.value],
-    },
-    Apps.CHROME_M.value: {
-        "query": "'chrome-m",
-        "negation": "!chrom",
-        "restriction": check_for_chrome,
-        "platforms": [Platforms.ANDROID.value],
-    },
-    Apps.SAFARI.value: {
-        "query": "'safari",
-        "negation": "!safari",
-        "restriction": check_for_safari,
-        "platforms": [Platforms.MACOSX.value],
-    },
-    Apps.SAFARI_TP.value: {
-        "query": "'safari-tp",
-        "negation": "!safari-tp",
-        "restriction": check_for_safari_tp,
-        "platforms": [Platforms.MACOSX.value],
-    },
-    Apps.CHROMIUM_RELEASE.value: {
-        "query": "'m-car",
-        "negation": "!m-car",
-        "restriction": check_for_custom_car,
-        "platforms": [
-            Platforms.LINUX.value,
-            Platforms.WINDOWS.value,
-            Platforms.MACOSX.value,
-        ],
-    },
-    Apps.CHROMIUM_RELEASE_M.value: {
-        "query": "'m-car",
-        "negation": "!m-car",
-        "restriction": check_for_custom_car,
-        "platforms": [Platforms.ANDROID.value],
-    },
-}
-
-TEST_SUITES = {
-    Suites.RAPTOR.value: {
-        "apps": list(TEST_APPS.keys()),
-        "platforms": list(TEST_PLATFORMS.keys()),
-        "variants": [
-            Variants.LIVE_SITES.value,
-            Variants.PROFILING.value,
-            Variants.BYTECODE_CACHED.value,
-        ],
-        "task-specifier": "browsertime",
-        "task-test-finder": raptor_test_finder,
-        "framework": 13,
-    },
-    Suites.TALOS.value: {
-        "apps": [Apps.FIREFOX.value],
-        "platforms": [Platforms.DESKTOP.value],
-        "variants": [
-            Variants.PROFILING.value,
-            Variants.SWR.value,
-        ],
-        "task-specifier": "talos",
-        "task-test-finder": talos_test_finder,
-        "framework": 1,
-    },
-    Suites.AWSY.value: {
-        "apps": [Apps.FIREFOX.value],
-        "platforms": [Platforms.DESKTOP.value],
-        "variants": [],
-        "task-specifier": "awsy",
-        "task-test-finder": awsy_test_finder,
-        "framework": 4,
-    },
-    Suites.PERFTEST.value: {
-        "apps": list(TEST_APPS.keys()),
-        "platforms": list(TEST_PLATFORMS.keys()),
-        "variants": [],
-        "task-specifier": "perftest",
-        "task-test-finder": perftest_test_finder,
-        "framework": 15,
-    },
-}
-
-TEST_VARIANTS = {
-    Variants.BYTECODE_CACHED.value: {
-        "query": "'bytecode",
-        "negation": "!bytecode",
-        "platforms": [Platforms.DESKTOP.value],
-        "apps": [Apps.FIREFOX.value],
-    },
-    Variants.LIVE_SITES.value: {
-        "query": "'live",
-        "negation": "!live",
-        "restriction": check_for_live_sites,
-        "platforms": [Platforms.DESKTOP.value, Platforms.ANDROID.value],
-        "apps": list(PerfParser.apps.keys()),
-    },
-    Variants.PROFILING.value: {
-        "query": "'profil",
-        "negation": "!profil",
-        "restriction": check_for_profile,
-        "platforms": [Platforms.DESKTOP.value, Platforms.ANDROID.value],
-        "apps": [Apps.FIREFOX.value, Apps.GECKOVIEW.value, Apps.FENIX.value],
-    },
-    Variants.SWR.value: {
-        "query": "'swr",
-        "negation": "!swr",
-        "platforms": [Platforms.DESKTOP.value],
-        "apps": [Apps.FIREFOX.value],
-    },
-}
-
-TEST_CATEGORIES = {
-    "Pageload": {
-        "query": {
-            Suites.RAPTOR.value: ["'browsertime 'tp6"],
-        },
-        "suites": [Suites.RAPTOR.value],
-        "tasks": [],
-        "description": "",
-    },
-    "Pageload (essential)": {
-        "query": {
-            Suites.RAPTOR.value: ["'browsertime 'tp6 'essential"],
-        },
-        "variant-restrictions": {Suites.RAPTOR.value: []},
-        "suites": [Suites.RAPTOR.value],
-        "tasks": [],
-        "description": "",
-    },
-    "Responsiveness": {
-        "query": {
-            Suites.RAPTOR.value: ["'browsertime 'responsive"],
-        },
-        "suites": [Suites.RAPTOR.value],
-        "variant-restrictions": {Suites.RAPTOR.value: []},
-        "tasks": [],
-        "description": "",
-    },
-    "Benchmarks": {
-        "query": {
-            Suites.RAPTOR.value: ["'browsertime 'benchmark"],
-        },
-        "suites": [Suites.RAPTOR.value],
-        "variant-restrictions": {Suites.RAPTOR.value: []},
-        "tasks": [],
-        "description": "",
-    },
-    "DAMP (Devtools)": {
-        "query": {
-            Suites.TALOS.value: ["'talos 'damp"],
-        },
-        "suites": [Suites.TALOS.value],
-        "tasks": [],
-        "description": "",
-    },
-    "Talos PerfTests": {
-        "query": {
-            Suites.TALOS.value: ["'talos"],
-        },
-        "suites": [Suites.TALOS.value],
-        "tasks": [],
-        "description": "",
-    },
-    "Resource Usage": {
-        "query": {
-            Suites.TALOS.value: ["'talos 'tp5"],
-            Suites.RAPTOR.value: ["'power 'osx"],
-            Suites.AWSY.value: ["'awsy"],
-        },
-        "suites": [Suites.TALOS.value, Suites.RAPTOR.value, Suites.AWSY.value],
-        "platform-restrictions": [Platforms.DESKTOP.value],
-        "variant-restrictions": {
-            Suites.RAPTOR.value: [],
-            Suites.TALOS.value: [],
-        },
-        "app-restrictions": {
-            Suites.RAPTOR.value: [Apps.FIREFOX.value],
-            Suites.TALOS.value: [Apps.FIREFOX.value],
-        },
-        "tasks": [],
-        "description": "",
-    },
-    "Graphics, & Media Playback": {
-        "query": {
-            # XXX This might not be an exhaustive list for talos atm
-            Suites.TALOS.value: ["'talos 'svgr | 'bcv | 'webgl"],
-            Suites.RAPTOR.value: ["'browsertime 'youtube-playback"],
-        },
-        "suites": [Suites.TALOS.value, Suites.RAPTOR.value],
-        "variant-restrictions": {Suites.RAPTOR.value: []},
-        "tasks": [],
-        "description": "",
-    },
-    "Machine Learning": {
-        "query": {
-            Suites.PERFTEST.value: ["'perftest '-ml-"],
-        },
-        "suites": [Suites.PERFTEST.value],
-        "platform-restrictions": [
-            Platforms.DESKTOP.value,
-            Platforms.LINUX.value,
-            Platforms.MACOSX.value,
-            Platforms.WINDOWS.value,
-        ],
-        "app-restrictions": {
-            Suites.PERFTEST.value: [
-                Apps.FIREFOX.value,
-            ],
-        },
-        "tasks": [],
-        "description": (
-            "A set of tests used to test machine learning performance in Firefox."
-        ),
-    },
-}
-
-
 @contextlib.contextmanager
 def category_reset():
     try:
@@ -395,603 +54,83 @@ def category_reset():
         PerfParser.categories = original_categories
 
 
-def setup_perfparser():
-    PerfParser.categories = TEST_CATEGORIES
-    PerfParser.variants = TEST_VARIANTS
-    PerfParser.suites = TEST_SUITES
-    PerfParser.platforms = TEST_PLATFORMS
-    PerfParser.apps = TEST_APPS
-    PerfParser.push_info = PerfPushInfo()
+@pytest.fixture(autouse=True)
+def reset_push_info(monkeypatch):
+    monkeypatch.setattr(PerfParser, "push_info", PerfPushInfo())
+
+
+def test_default_categories():
+    categories = PerfParser.get_categories()
+    assert categories["Benchmarks linux"]["queries"] == {
+        "raptor": [
+            "'browsertime 'benchmark !tp6-bench",
+            "!clang 'linux 'shippable",
+            "!bytecode",
+            "!live",
+            "!profil",
+            "!-nv",
+            "!chrom",
+            "!m-car",
+        ]
+    }
+    assert set(categories["Resource Usage linux"]["queries"]) == {"awsy", "talos"}
+    assert "Pageload linux chrome" not in categories
+    assert "Pageload linux custom-car" not in categories
+    assert "Pageload linux firefox live-sites" not in categories
 
 
 @pytest.mark.parametrize(
-    "category_options, expected_counts, unique_categories, missing",
-    [
-        # Default should show the premade live category, but no chrome or android
-        # The benchmark desktop category should be visible in all configurations
-        # except for when there are requested apps/variants/platforms
-        (
-            {},
-            96,
-            {
-                "Benchmarks desktop": {
-                    "raptor": [
-                        "'browsertime 'benchmark",
-                        "!android 'shippable !-32 !clang !1470",
-                        "!bytecode",
-                        "!live",
-                        "!profil",
-                        "!chrom",
-                        "!safari",
-                        "!m-car",
-                        "!safari-tp",
-                    ]
-                },
-                "Pageload macosx": {
-                    "raptor": [
-                        "'browsertime 'tp6",
-                        "!1470 'osx 'shippable",
-                        "!bytecode",
-                        "!live",
-                        "!profil",
-                        "!chrom",
-                        "!safari",
-                        "!m-car",
-                        "!safari-tp",
-                    ]
-                },
-                "Resource Usage desktop": {
-                    "awsy": ["'awsy", "!android 'shippable !-32 !clang !1470"],
-                    "raptor": [
-                        "'power 'osx",
-                        "!android 'shippable !-32 !clang !1470",
-                        "!bytecode",
-                        "!live",
-                        "!profil",
-                        "!chrom",
-                        "!safari",
-                        "!m-car",
-                        "!safari-tp",
-                    ],
-                    "talos": [
-                        "'talos 'tp5",
-                        "!android 'shippable !-32 !clang !1470",
-                        "!profil",
-                        "!swr",
-                    ],
-                },
-                "Machine Learning desktop firefox": {
-                    "perftest": [
-                        "'perftest '-ml-",
-                        "!android",
-                        "!chrom !geckoview !fenix !safari !m-car !safari-tp",
-                    ],
-                },
-            },
-            [
-                "Responsiveness android-p2 geckoview",
-            ],
-        ),  # Default settings
-        (
-            {"live_sites": True},
-            110,
-            {
-                "Benchmarks desktop": {
-                    "raptor": [
-                        "'browsertime 'benchmark",
-                        "!android 'shippable !-32 !clang !1470",
-                        "!bytecode",
-                        "!profil",
-                        "!chrom",
-                        "!safari",
-                        "!m-car",
-                        "!safari-tp",
-                    ]
-                },
-                "Pageload macosx": {
-                    "raptor": [
-                        "'browsertime 'tp6",
-                        "!1470 'osx 'shippable",
-                        "!bytecode",
-                        "!profil",
-                        "!chrom",
-                        "!safari",
-                        "!m-car",
-                        "!safari-tp",
-                    ]
-                },
-                "Pageload macosx live-sites": {
-                    "raptor": [
-                        "'browsertime 'tp6",
-                        "!1470 'osx 'shippable",
-                        "'live",
-                        "!bytecode",
-                        "!profil",
-                        "!chrom",
-                        "!safari",
-                        "!m-car",
-                        "!safari-tp",
-                    ],
-                },
-            },
-            [
-                "Responsiveness android-p2 geckoview",
-                "Benchmarks desktop firefox profiling",
-                "Talos desktop live-sites",
-                "Talos desktop profiling+swr",
-                "Benchmarks desktop firefox live-sites+profiling"
-                "Benchmarks desktop firefox live-sites",
-            ],
-        ),
-        (
-            {"live_sites": True, "safari": True},
-            116,
-            {
-                "Benchmarks desktop": {
-                    "raptor": [
-                        "'browsertime 'benchmark",
-                        "!android 'shippable !-32 !clang !1470",
-                        "!bytecode",
-                        "!profil",
-                        "!chrom",
-                        "!m-car",
-                        "!safari-tp",
-                    ]
-                },
-                "Pageload macosx safari": {
-                    "raptor": [
-                        "'browsertime 'tp6",
-                        "!1470 'osx 'shippable",
-                        "'safari",
-                        "!bytecode",
-                        "!profil",
-                    ]
-                },
-                "Pageload macosx safari live-sites": {
-                    "raptor": [
-                        "'browsertime 'tp6",
-                        "!1470 'osx 'shippable",
-                        "'safari",
-                        "'live",
-                        "!bytecode",
-                        "!profil",
-                    ],
-                },
-            },
-            [
-                "Pageload linux safari",
-                "Pageload desktop safari",
-            ],
-        ),
-        (
-            {"safari-tp": True},
-            96,
-            {
-                "Benchmarks desktop": {
-                    "raptor": [
-                        "'browsertime 'benchmark",
-                        "!android 'shippable !-32 !clang !1470",
-                        "!bytecode",
-                        "!live",
-                        "!profil",
-                        "!chrom",
-                        "!safari",
-                        "!m-car",
-                        "!safari-tp",
-                    ]
-                },
-                "Pageload macosx": {
-                    "raptor": [
-                        "'browsertime 'tp6",
-                        "!1470 'osx 'shippable",
-                        "!bytecode",
-                        "!live",
-                        "!profil",
-                        "!chrom",
-                        "!safari",
-                        "!m-car",
-                        "!safari-tp",
-                    ]
-                },
-            },
-            [
-                "Pageload linux safari-tp",
-                "Pageload windows safari-tp",
-                "Pageload desktop safari-tp",
-            ],
-        ),
-        (
-            {"live_sites": True, "chrome": True},
-            146,
-            {
-                "Benchmarks desktop": {
-                    "raptor": [
-                        "'browsertime 'benchmark",
-                        "!android 'shippable !-32 !clang !1470",
-                        "!bytecode",
-                        "!profil",
-                        "!safari",
-                        "!m-car",
-                        "!safari-tp",
-                    ]
-                },
-                "Pageload macosx live-sites": {
-                    "raptor": [
-                        "'browsertime 'tp6",
-                        "!1470 'osx 'shippable",
-                        "'live",
-                        "!bytecode",
-                        "!profil",
-                        "!safari",
-                        "!m-car",
-                        "!safari-tp",
-                    ],
-                },
-            },
-            [
-                "Responsiveness android-p2 geckoview",
-                "Firefox Pageload linux chrome",
-                "Talos PerfTests desktop swr",
-            ],
-        ),
-        (
-            {"android": True},
-            96,
-            {
-                "Benchmarks desktop": {
-                    "raptor": [
-                        "'browsertime 'benchmark",
-                        "!android 'shippable !-32 !clang !1470",
-                        "!bytecode",
-                        "!live",
-                        "!profil",
-                        "!chrom",
-                        "!safari",
-                        "!m-car",
-                        "!safari-tp",
-                    ],
-                },
-                "Responsiveness android-a55 geckoview": {
-                    "raptor": [
-                        "'browsertime 'responsive",
-                        "'android 'a55 'shippable 'aarch64",
-                        "'geckoview",
-                        "!live",
-                        "!profil",
-                    ],
-                },
-            },
-            [
-                "Responsiveness android-a55 chrome-m",
-                "Firefox Pageload android",
-            ],
-        ),
-        (
-            {"android": True, "chrome": True},
-            126,
-            {
-                "Benchmarks desktop": {
-                    "raptor": [
-                        "'browsertime 'benchmark",
-                        "!android 'shippable !-32 !clang !1470",
-                        "!bytecode",
-                        "!live",
-                        "!profil",
-                        "!safari",
-                        "!m-car",
-                        "!safari-tp",
-                    ],
-                },
-                "Responsiveness android-a55 chrome-m": {
-                    "raptor": [
-                        "'browsertime 'responsive",
-                        "'android 'a55 'shippable 'aarch64",
-                        "'chrome-m",
-                        "!live",
-                        "!profil",
-                    ],
-                },
-            },
-            ["Responsiveness android-p2 chrome-m", "Resource Usage android"],
-        ),
-        (
-            {"android": True, "chrome": True, "profile": True},
-            164,
-            {
-                "Benchmarks desktop": {
-                    "raptor": [
-                        "'browsertime 'benchmark",
-                        "!android 'shippable !-32 !clang !1470",
-                        "!bytecode",
-                        "!live",
-                        "!safari",
-                        "!m-car",
-                        "!safari-tp",
-                    ]
-                },
-                "Talos PerfTests desktop profiling": {
-                    "talos": [
-                        "'talos",
-                        "!android 'shippable !-32 !clang !1470",
-                        "'profil",
-                        "!swr",
-                    ]
-                },
-            },
-            [
-                "Resource Usage desktop profiling",
-                "DAMP (Devtools) desktop chrome",
-                "Resource Usage android",
-            ],
-        ),
-        (
-            {"android": True, "fenix": True},
-            96,
-            {
-                "Pageload android-a55": {
-                    "raptor": [
-                        "'browsertime 'tp6",
-                        "'android 'a55 'shippable 'aarch64",
-                        "!live",
-                        "!profil",
-                        "!chrom",
-                        "!safari",
-                        "!m-car",
-                        "!safari-tp",
-                    ]
-                },
-                "Pageload android-a55 fenix": {
-                    "raptor": [
-                        "'browsertime 'tp6",
-                        "'android 'a55 'shippable 'aarch64",
-                        "'fenix",
-                        "!live",
-                        "!profil",
-                    ]
-                },
-            },
-            [
-                "Resource Usage desktop profiling",
-                "DAMP (Devtools) desktop chrome",
-                "Resource Usage android",
-            ],
-        ),
-        # Show all available windows tests, no other platform should exist
-        # including the desktop catgeory
-        (
-            {"requested_platforms": ["windows"]},
-            16,
-            {
-                "Benchmarks windows firefox": {
-                    "raptor": [
-                        "'browsertime 'benchmark",
-                        "!-32 !10-64 'windows 'shippable",
-                        "!chrom !geckoview !fenix !safari !m-car !safari-tp",
-                        "!bytecode",
-                        "!live",
-                        "!profil",
-                    ]
-                },
-            },
-            [
-                "Resource Usage desktop",
-                "Benchmarks desktop",
-                "Benchmarks linux firefox bytecode-cached+profiling",
-            ],
-        ),
-        # Can't have fenix on the windows platform
-        (
-            {"requested_platforms": ["windows"], "requested_apps": ["fenix"]},
-            0,
-            {},
-            ["Benchmarks desktop"],
-        ),
-        # There should be no global categories available, only fenix
-        (
-            {
-                "requested_platforms": ["android"],
-                "requested_apps": ["fenix"],
-                "android": True,
-            },
-            10,
-            {
-                "Pageload android fenix": {
-                    "raptor": [
-                        "'browsertime 'tp6",
-                        "'android 'a55 'shippable 'aarch64",
-                        "'fenix",
-                        "!live",
-                        "!profil",
-                    ],
-                }
-            },
-            ["Benchmarks desktop", "Pageload (live) android"],
-        ),
-        # Test with multiple apps
-        (
-            {
-                "requested_platforms": ["android"],
-                "requested_apps": ["fenix", "geckoview"],
-                "android": True,
-            },
-            15,
-            {
-                "Benchmarks android geckoview": {
-                    "raptor": [
-                        "'browsertime 'benchmark",
-                        "'android 'a55 'shippable 'aarch64",
-                        "'geckoview",
-                        "!live",
-                        "!profil",
-                    ],
-                },
-                "Pageload android fenix": {
-                    "raptor": [
-                        "'browsertime 'tp6",
-                        "'android 'a55 'shippable 'aarch64",
-                        "'fenix",
-                        "!live",
-                        "!profil",
-                    ],
-                },
-            },
-            [
-                "Benchmarks desktop",
-                "Pageload android fenix live-sites",
-            ],
-        ),
-        # Variants are inclusive, so we'll see the variant alongside the
-        # base here for fenix
-        (
-            {
-                "requested_variants": ["live-sites"],
-                "requested_apps": ["fenix"],
-                "android": True,
-            },
-            24,
-            {
-                "Pageload android-a55 fenix": {
-                    "raptor": [
-                        "'browsertime 'tp6",
-                        "'android 'a55 'shippable 'aarch64",
-                        "'fenix",
-                        "!profil",
-                    ],
-                },
-                "Pageload android-a55 fenix live-sites": {
-                    "raptor": [
-                        "'browsertime 'tp6",
-                        "'android 'a55 'shippable 'aarch64",
-                        "'fenix",
-                        "'live",
-                        "!profil",
-                    ],
-                },
-            },
-            [
-                "Benchmarks desktop",
-                "Pageload (live) android",
-                "Pageload android-p2 fenix live-sites",
-            ],
-        ),
-        # We should only see the base and the live-site variants here for windows
-        (
-            {
-                "requested_variants": ["live-sites"],
-                "requested_platforms": ["windows"],
-                "android": True,
-            },
-            18,
-            {
-                "Responsiveness windows firefox": {
-                    "raptor": [
-                        "'browsertime 'responsive",
-                        "!-32 !10-64 'windows 'shippable",
-                        "!chrom !geckoview !fenix !safari !m-car !safari-tp",
-                        "!bytecode",
-                        "!profil",
-                    ],
-                },
-                "Pageload windows live-sites": {
-                    "raptor": [
-                        "'browsertime 'tp6",
-                        "!-32 !10-64 'windows 'shippable",
-                        "'live",
-                        "!bytecode",
-                        "!profil",
-                        "!chrom",
-                        "!safari",
-                        "!m-car",
-                        "!safari-tp",
-                    ],
-                },
-                "Graphics, & Media Playback windows": {
-                    "raptor": [
-                        "'browsertime 'youtube-playback",
-                        "!-32 !10-64 'windows 'shippable",
-                        "!bytecode",
-                        "!profil",
-                        "!chrom",
-                        "!safari",
-                        "!m-car",
-                        "!safari-tp",
-                    ],
-                    "talos": [
-                        "'talos 'svgr | 'bcv | 'webgl",
-                        "!-32 !10-64 'windows 'shippable",
-                        "!profil",
-                        "!swr",
-                    ],
-                },
-                "Machine Learning windows": {
-                    "perftest": [
-                        "'perftest '-ml-",
-                        "'windows",
-                        "!chrom",
-                        "!safari",
-                        "!m-car",
-                        "!safari-tp",
-                    ],
-                },
-            },
-            [
-                "Benchmarks desktop",
-                "Pageload (live) android",
-                "Talos desktop live-sites",
-                "Talos android",
-                "Graphics, & Media Playback windows live-sites",
-            ],
-        ),
-    ],
+    "app, flag, query",
+    [("chrome", "chrome", "'chrome"), ("custom-car", "custom_car", "'m-car")],
 )
-def test_category_expansion(
-    category_options, expected_counts, unique_categories, missing
-):
-    # Set the categories, and variants to expand
-    setup_perfparser()
-
-    # Expand the categories, then either check if the unique_categories,
-    # exist or are missing from the categories
-    expanded_cats = PerfParser.get_categories(**category_options)
-
-    assert len(expanded_cats) == expected_counts
-    assert not any([expanded_cats.get(ucat, None) is not None for ucat in missing])
-    assert all([
-        expanded_cats.get(ucat, None) is not None for ucat in unique_categories.keys()
-    ])
-
-    # Ensure that the queries are as expected
-    for cat_name, cat_query in unique_categories.items():
-        # Don't use get here because these fields should always exist
-        assert cat_query == expanded_cats[cat_name]["queries"]
+def test_requested_browser(app, flag, query):
+    categories = PerfParser.get_categories(requested_apps=[app], **{flag: True})
+    assert "Talos PerfTests linux" not in categories
+    assert "Pageload linux firefox" not in categories
+    for label in ["Pageload linux", f"Pageload linux {app}"]:
+        assert query in categories[label]["queries"]["raptor"]
 
 
-@pytest.mark.parametrize(
-    "category_options, call_counts",
-    [
-        (
-            {},
-            0,
-        ),
-        (
-            {"non_pgo": True},
-            88,
-        ),
-    ],
-)
-def test_category_expansion_with_non_pgo_flag(category_options, call_counts):
-    PerfParser.categories = TEST_CATEGORIES
-    PerfParser.variants = TEST_VARIANTS
+def test_mixed_suite_browser_restrictions():
+    categories = PerfParser.get_categories(chrome=True)
+    name = "Graphics, & Media Playback linux"
+    assert set(categories[name]["queries"]) == {"talos", "raptor"}
+    assert set(categories[f"{name} chrome"]["queries"]) == {"raptor"}
 
-    expanded_cats = PerfParser.get_categories(**category_options)
 
-    non_shippable_count = 0
-    for cat_name in expanded_cats:
-        queries = str(expanded_cats[cat_name].get("queries", None))
-        if "!shippable !nightlyasrelease" in queries and "'shippable" not in queries:
-            non_shippable_count += 1
+def test_variant_combinations():
+    categories = PerfParser.get_categories(live_sites=True, profile=True, chrome=True)
+    assert "Pageload linux chrome live-sites" in categories
+    assert "Pageload linux chrome profiling" not in categories
+    assert "Benchmarks linux profiling" not in categories
+    assert "!profil" in categories["Benchmarks linux"]["queries"]["raptor"]
+    assert "Talos PerfTests linux live-sites" not in categories
+    base = categories["Pageload linux"]["queries"]["raptor"]
+    assert "!profil" not in base and "!live" not in base
+    combined = categories["Pageload linux firefox live-sites+profiling"]
+    assert "'live" in combined["queries"]["raptor"]
+    assert "'profil" in combined["queries"]["raptor"]
 
-    assert non_shippable_count == call_counts
+
+def test_variant_selection():
+    requested = ["bytecode-cached"]
+    categories = PerfParser.get_categories(requested_variants=requested, profile=True)
+    assert requested == ["bytecode-cached"]
+    assert "Pageload linux firefox bytecode-cached+profiling" in categories
+    assert "Pageload linux firefox live-sites" not in categories
+    assert "DAMP (Devtools) linux firefox profiling" in categories
+    assert "DAMP (Devtools) linux firefox bytecode-cached" not in categories
+
+
+@pytest.mark.parametrize("non_pgo", [True, False])
+def test_category_expansion_with_non_pgo_flag(non_pgo):
+    categories = PerfParser.get_categories(non_pgo=non_pgo)
+    for category in categories.values():
+        for suite, queries in category["queries"].items():
+            assert "'linux" in queries[1]
+            if suite != "perftest":
+                assert ("!shippable !nightlyasrelease" in queries[1]) == non_pgo
+                assert ("'shippable" in queries[1]) != non_pgo
 
 
 @pytest.mark.parametrize(
@@ -999,7 +138,7 @@ def test_category_expansion_with_non_pgo_flag(category_options, call_counts):
     [
         (
             {},
-            [10, 2, 2, 10, 2, 1],
+            [9, 2, 2, 10, 2, 1],
             2,
             (
                 "\n!!!NOTE!!!\n You'll be able to find a performance comparison "
@@ -1011,7 +150,7 @@ def test_category_expansion_with_non_pgo_flag(category_options, call_counts):
         ),
         (
             {"query": "'Pageload 'linux 'firefox"},
-            [10, 2, 2, 10, 2, 1],
+            [9, 2, 2, 10, 2, 1],
             2,
             (
                 "\n!!!NOTE!!!\n You'll be able to find a performance comparison "
@@ -1023,7 +162,7 @@ def test_category_expansion_with_non_pgo_flag(category_options, call_counts):
         ),
         (
             {"cached_revision": "cached_base_revision"},
-            [10, 1, 1, 10, 2, 0],
+            [9, 1, 1, 10, 2, 0],
             2,
             (
                 "\n!!!NOTE!!!\n You'll be able to find a performance comparison "
@@ -1036,7 +175,7 @@ def test_category_expansion_with_non_pgo_flag(category_options, call_counts):
         ),
         (
             {"dry_run": True},
-            [10, 1, 1, 4, 2, 0],
+            [9, 1, 1, 4, 2, 0],
             2,
             (
                 "If you need any help, you can find us in the #perf-help Matrix channel:\n"
@@ -1069,7 +208,7 @@ def test_category_expansion_with_non_pgo_flag(category_options, call_counts):
         ),
         (
             {"single_run": True},
-            [10, 1, 1, 4, 2, 0],
+            [9, 1, 1, 4, 2, 0],
             2,
             (
                 "If you need any help, you can find us in the #perf-help Matrix channel:\n"
@@ -1078,7 +217,7 @@ def test_category_expansion_with_non_pgo_flag(category_options, call_counts):
         ),
         (
             {"detect_changes": True},
-            [11, 2, 2, 10, 2, 1],
+            [10, 2, 2, 10, 2, 1],
             2,
             (
                 "\n!!!NOTE!!!\n You'll be able to find a performance comparison "
@@ -1090,7 +229,7 @@ def test_category_expansion_with_non_pgo_flag(category_options, call_counts):
         ),
         (
             {"tests": ["amazon"]},
-            [7, 2, 2, 10, 2, 1],
+            [8, 2, 2, 10, 2, 1],
             2,
             (
                 "\n!!!NOTE!!!\n You'll be able to find a performance comparison "
@@ -1126,7 +265,6 @@ def test_category_expansion_with_non_pgo_flag(category_options, call_counts):
         ),
     ],
 )
-@pytest.mark.skipif(os.name == "nt", reason="fzf not installed on host")
 def test_full_run(options, call_counts, log_ind, expected_log_message):
     with mock.patch("tryselect.selectors.perf.push_to_try") as ptt, mock.patch(
         "tryselect.selectors.perf.run_fzf"
@@ -1151,25 +289,22 @@ def test_full_run(options, call_counts, log_ind, expected_log_message):
             PerfParser.categories = {
                 "test 1": {
                     "query": {"raptor": ["test 1"]},
-                    "suites": ["raptor"],
                     "tasks": [],
                     "description": "",
                 },
                 "test 2": {
                     "query": {"raptor": ["test 2"]},
-                    "suites": ["raptor"],
                     "tasks": [],
                     "description": "",
                 },
                 "amazon": {
                     "query": {"raptor": ["amazon"]},
-                    "suites": ["raptor"],
                     "tasks": [],
                     "description": "",
                 },
             }
             fzf.side_effect = [
-                ["", ["test 1 windows firefox"]],
+                ["", ["test 1 linux firefox"]],
                 ["", TASKS],
                 ["", TASKS],
                 ["", TASKS],
@@ -1193,7 +328,6 @@ def test_full_run(options, call_counts, log_ind, expected_log_message):
 
         fzf_side_effects = [
             ["", ["Benchmarks linux"]],
-            ["", TASKS],
             ["", TASKS],
             ["", TASKS],
             ["", TASKS],
@@ -1242,7 +376,6 @@ def test_full_run(options, call_counts, log_ind, expected_log_message):
         ),
     ],
 )
-@pytest.mark.skipif(os.name == "nt", reason="fzf not installed on host")
 def test_full_run_lando(
     mock_push_to_lando_try, options, call_counts, log_ind, expected_log_message
 ):
@@ -1269,26 +402,23 @@ def test_full_run_lando(
             PerfParser.categories = {
                 "test 1": {
                     "query": {"raptor": ["test 1"]},
-                    "suites": ["raptor"],
                     "tasks": [],
                     "description": "",
                 },
                 "test 2": {
                     "query": {"raptor": ["test 2"]},
-                    "suites": ["raptor"],
                     "tasks": [],
                     "description": "",
                 },
                 "amazon": {
                     "query": {"raptor": ["amazon"]},
-                    "suites": ["raptor"],
                     "tasks": [],
                     "description": "",
                 },
             }
 
             fzf.side_effect = [
-                ["", ["test 1 windows firefox"]],
+                ["", ["test 1 linux firefox"]],
                 ["", TASKS],
                 ["", TASKS],
                 ["", TASKS],
@@ -1327,7 +457,6 @@ def test_full_run_lando(
             ["", TASKS],
             ["", TASKS],
             ["", TASKS],
-            ["", TASKS],
             ["", ["Perftest Change Detector"]],
         ]
         # Number of side effects for fzf should always be greater than
@@ -1355,17 +484,16 @@ def test_full_run_lando(
     [
         (
             {"detect_changes": True},
-            [11, 0, 0, 2, 1],
+            [10, 0, 0, 2, 1],
             1,
             (
-                "Executing raptor queries: 'browsertime 'benchmark, !clang 'linux "
-                "'shippable, !bytecode, !live, !profil, !chrom, !safari, !m-car, !safari-tp"
+                "Executing raptor queries: 'browsertime 'benchmark !tp6-bench, !clang 'linux "
+                "'shippable, !bytecode, !live, !profil, !-nv, !chrom, !m-car"
             ),
             InvalidRegressionDetectorQuery,
         ),
     ],
 )
-@pytest.mark.skipif(os.name == "nt", reason="fzf not installed on host")
 def test_change_detection_task_injection_failure(
     options,
     call_counts,
@@ -1373,7 +501,6 @@ def test_change_detection_task_injection_failure(
     expected_log_message,
     expected_failure,
 ):
-    setup_perfparser()
 
     with mock.patch("tryselect.selectors.perf.push_to_try") as ptt, mock.patch(
         "tryselect.selectors.perf.run_fzf"
@@ -1443,54 +570,13 @@ def test_change_detection_task_injection_failure(
     ],
 )
 def test_category_rules(query, should_fail):
-    # Set the categories, and variants to expand
-    PerfParser.categories = {"test-live": query}
-    PerfParser.variants = TEST_VARIANTS
-
-    if should_fail:
-        with pytest.raises(InvalidCategoryException):
-            PerfParser.run_category_checks()
-    else:
-        assert PerfParser.run_category_checks()
-
-    # Reset the categories, and variants to expand
-    PerfParser.categories = TEST_CATEGORIES
-    PerfParser.variants = TEST_VARIANTS
-
-
-@pytest.mark.parametrize(
-    "apk_name, apk_content, should_fail, failure_message",
-    [
-        (
-            "real-file",
-            "file-content",
-            False,
-            None,
-        ),
-        ("bad-file", None, True, "Path does not exist:"),
-    ],
-)
-def test_apk_upload(apk_name, apk_content, should_fail, failure_message):
-    with mock.patch("tryselect.selectors.perf.subprocess") as _, mock.patch(
-        "tryselect.selectors.perf.shutil"
-    ) as _:
-        temp_dir = None
-        try:
-            temp_dir = tempfile.mkdtemp()
-            sample_apk = pathlib.Path(temp_dir, apk_name)
-            if apk_content is not None:
-                with sample_apk.open("w") as f:
-                    f.write(apk_content)
-
-            if should_fail:
-                with pytest.raises(Exception) as exc_info:
-                    PerfParser.setup_apk_upload("browsertime", str(sample_apk))
-                assert failure_message in str(exc_info)
-            else:
-                PerfParser.setup_apk_upload("browsertime", str(sample_apk))
-        finally:
-            if temp_dir is not None:
-                shutil.rmtree(temp_dir)
+    with category_reset():
+        PerfParser.categories = {"test-live": query}
+        if should_fail:
+            with pytest.raises(InvalidCategoryException):
+                PerfParser.run_category_checks()
+        else:
+            assert PerfParser.run_category_checks()
 
 
 @pytest.mark.parametrize(
@@ -1724,7 +810,6 @@ def test_max_perf_tasks(
     expected_log_message,
     expected_failure,
 ):
-    setup_perfparser()
 
     with mock.patch("tryselect.selectors.perf.push_to_try") as ptt, mock.patch(
         "tryselect.selectors.perf.print",
@@ -1782,9 +867,7 @@ def test_get_tasks_unions_multiple_queries():
         assert queries == ["query-a", "query-b"]
 
 
-@pytest.mark.skipif(os.name == "nt", reason="fzf not installed on host")
 def test_show_all_unions_multiple_queries():
-    setup_perfparser()
 
     with mock.patch("tryselect.selectors.perf.push_to_try"), mock.patch(
         "tryselect.selectors.perf.print"
@@ -1811,38 +894,6 @@ def test_show_all_unions_multiple_queries():
 
         assert run_fzf_mock.call_count == 2
         assert perf_push_to_try_mock.call_args.args[0] == {"task-a", "task-b"}
-
-
-@pytest.mark.parametrize(
-    "try_config, selected_tasks, expected_try_config",
-    [
-        (
-            {"use-artifact-builds": True, "disable-pgo": True},
-            ["some-android-task"],
-            {"use-artifact-builds": False},
-        ),
-        (
-            {"use-artifact-builds": True},
-            ["some-desktop-task"],
-            {"use-artifact-builds": True},
-        ),
-        (
-            {"use-artifact-builds": False},
-            ["some-android-task"],
-            {"use-artifact-builds": False},
-        ),
-        (
-            {"use-artifact-builds": True, "disable-pgo": True},
-            ["some-desktop-task", "some-android-task"],
-            {"use-artifact-builds": False},
-        ),
-    ],
-)
-def test_artifact_mode_autodisable(try_config, selected_tasks, expected_try_config):
-    PerfParser.setup_try_config({"try_task_config": try_config}, [], selected_tasks)
-    assert (
-        try_config["use-artifact-builds"] == expected_try_config["use-artifact-builds"]
-    )
 
 
 def test_build_category_description():
@@ -1947,10 +998,10 @@ def test_test_selection(tests, tasks_found, categories_produced):
 @pytest.mark.parametrize(
     "tests, tasks_found, categories_produced",
     [
-        (["perftest_finder_ml_engine_perf.js"], 1, 1),
-        (["perftest/test/finder/path"], 1, 1),
-        (["perftest/test/finder/path/perftest_finder_ml_engine_perf.js"], 1, 1),
-        (["background-resource"], 1, 1),
+        (["browser_addManyIds.js"], 1, 1),
+        (["accessible/tests/browser/performance"], 1, 1),
+        (["accessible/tests/browser/performance/browser_addManyIds.js"], 1, 1),
+        (["accessibility"], 1, 1),
     ],
 )
 def test_perftest_test_selection(tests, tasks_found, categories_produced):
@@ -1960,14 +1011,14 @@ def test_perftest_test_selection(tests, tasks_found, categories_produced):
         "mozperftest.argparser.PerftestArgumentParser.parse_known_args"
     ) as mock_parse_args:
         mock_si_instance = mock_script_info.return_value
-        mock_si_instance.get.return_value = "background-resource"
+        mock_si_instance.get.return_value = "accessibility"
         mock_si_instance.script = pathlib.Path(
-            "perftest/test/finder/path/perftest_finder_ml_engine_perf.js"
+            "accessible/tests/browser/performance/browser_addManyIds.js"
         )
 
         class DummyArgs:
             tests = [
-                "python/mozperftest/mozperftest/tests/data/samples/perftest_custom.sh",
+                "accessible/tests/browser/performance/browser_addManyIds.js",
             ]
 
         mock_parse_args.return_value = (DummyArgs(), [])
@@ -1980,16 +1031,15 @@ def test_perftest_test_selection(tests, tasks_found, categories_produced):
 
 
 def test_unknown_framework():
-    setup_perfparser()
     PerfParser.get_majority_framework(["unknown"])
     assert PerfParser.push_info.framework == 1
 
 
 EXPANDED_CATEGORIES = {
-    "Critical Desktop Performance desktop firefox": {
+    "Critical Desktop Performance linux firefox": {
         "try-config-defaults": {"per-task-rebuild": {"speedometer3": 20}},
     },
-    "Benchmarks desktop firefox": {
+    "Benchmarks linux firefox": {
         "try-config-defaults": {},
     },
 }
@@ -2002,21 +1052,21 @@ SP3_TASK = "browsertime-benchmark-firefox-speedometer3"
     "selected_categories, tasks, try_config_params, expected_rebuild",
     [
         (
-            ["Critical Desktop Performance desktop firefox"],
+            ["Critical Desktop Performance linux firefox"],
             [SP3_TASK],
             {},
             {SP3_TASK: 20},
         ),
         (
-            ["Critical Desktop Performance desktop firefox"],
+            ["Critical Desktop Performance linux firefox"],
             [SP3_TASK],
             {"try_task_config": {"rebuild": 5}},
             5,
         ),
         (
             [
-                "Critical Desktop Performance desktop firefox",
-                "Benchmarks desktop firefox",
+                "Critical Desktop Performance linux firefox",
+                "Benchmarks linux firefox",
             ],
             [SP3_TASK, "browsertime-benchmark-firefox-motionmark"],
             {},

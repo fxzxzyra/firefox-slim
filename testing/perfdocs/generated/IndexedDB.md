@@ -2,13 +2,7 @@
 
 ## How to run tests on CI:
 
-- Windows: `mach try perf --full -q "test-windows10-64-shippable-qr/opt-browsertime-indexeddb"`
-
-- Linux: `mach try perf --full -q "test-linux1804-64-shippable-qr/opt-browsertime-indexeddb"`
-
-- Mac: `mach try perf --full -q "test-macosx1015-64-shippable-qr/opt-browsertime-indexeddb"`
-
-- All but 32-bit jobs: `mach try perf --chrome --safari --full -q 'shippable-browsertime-indexeddb !32'`
+- Linux: `mach try perf --full -q "'linux 'browsertime-indexeddb"`
 
 - In general:
 

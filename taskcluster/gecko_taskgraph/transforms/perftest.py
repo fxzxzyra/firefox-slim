@@ -360,20 +360,3 @@ def set_perftest_attributes(config, jobs):
         attributes = job.setdefault("attributes", {})
         attributes["perftest_name"] = job["name"]
         yield job
-
-
-@transforms.add
-def setup_autoland_retriggers(config, jobs):
-
-    def _allow_task_duplicates(label):
-        if "hw-a55-aarch64-shippable-startup-fenix" in label:
-            return True
-        return False
-
-    for job in jobs:
-        attrs = job.setdefault("attributes", {})
-        if config.params["project"] == "autoland" and _allow_task_duplicates(
-            job["name"]
-        ):
-            attrs["task_duplicates"] = 4
-        yield job

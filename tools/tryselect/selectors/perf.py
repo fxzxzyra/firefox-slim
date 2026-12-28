@@ -7,8 +7,6 @@ import itertools
 import json
 import os
 import pathlib
-import shutil
-import subprocess
 from contextlib import redirect_stdout
 from datetime import datetime, timedelta
 
@@ -27,13 +25,7 @@ from ..util.fzf import (
     setup_tasks_for_fzf,
 )
 from .compare import CompareParser
-from .perfselector.classification import (
-    Apps,
-    ClassificationProvider,
-    Platforms,
-    Suites,
-    Variants,
-)
+from .perfselector.classification import ClassificationProvider
 from .perfselector.perfcomparators import get_comparator
 from .perfselector.perfpushinfo import PerfPushInfo
 from .perfselector.utils import LogProcessor
@@ -70,25 +62,12 @@ MAX_PERF_TASKS = 600
 # Name of the base category with no variants applied to it
 BASE_CATEGORY_NAME = "base"
 
-# Add environment variable for firefox-android integration.
-# This will let us find the APK to upload automatically. However,
-# the following option will need to be supplied:
-#       --browsertime-upload-apk firefox-android
-# OR    --mozperftest-upload-apk firefox-android
-MOZ_FIREFOX_ANDROID_APK_OUTPUT = os.getenv("MOZ_FIREFOX_ANDROID_APK_OUTPUT", None)
-
 
 class InvalidCategoryException(Exception):
     """Thrown when a category is found to be invalid.
 
     See the `PerfParser.run_category_checks()` method for more info.
     """
-
-    pass
-
-
-class APKNotFound(Exception):
-    """Raised when a user-supplied path to an APK is invalid."""
 
     pass
 
@@ -116,7 +95,6 @@ class PerfParser(CompareParser):
     ]
 
     provider = ClassificationProvider()
-    platforms = provider.platforms
     apps = provider.apps
     variants = provider.variants
     suites = provider.suites
@@ -148,22 +126,6 @@ class PerfParser(CompareParser):
                 "action": "store_true",
                 "default": False,
                 "help": "Show tests available for Custom Chromium-as-Release (disabled by default)",
-            },
-        ],
-        [
-            ["--safari"],
-            {
-                "action": "store_true",
-                "default": False,
-                "help": "Show tests available for Safari (disabled by default).",
-            },
-        ],
-        [
-            ["--safari-tp"],
-            {
-                "action": "store_true",
-                "default": False,
-                "help": "Show tests available for Safari Technology Preview(disabled by default).",
             },
         ],
         [
@@ -200,36 +162,6 @@ class PerfParser(CompareParser):
                 "help": "Query to run in either the perf-category selector, "
                 "or the fuzzy selector if --show-all/--full is provided. "
                 "Specifying multiple times schedules the union of computed tasks.",
-            },
-        ],
-        [
-            # Bug 1866047 - Remove once monorepo changes are complete
-            ["--browsertime-upload-apk"],
-            {
-                "type": str,
-                "default": None,
-                "help": "Path to an APK to upload. Note that this "
-                "will replace the APK installed in all Android Performance "
-                "tests. If the Activity, Binary Path, or Intents required "
-                "change at all relative to the existing GeckoView, and Fenix "
-                "tasks, then you will need to make fixes in the associated "
-                "taskcluster files (e.g. taskcluster/kinds/browsertime/mobile.yml). "
-                "Alternatively, set MOZ_FIREFOX_ANDROID_APK_OUTPUT to a path to "
-                "an APK, and then run the command with --browsertime-upload-apk "
-                "firefox-android. This option will only copy the APK for browsertime, see "
-                "--mozperftest-upload-apk to upload APKs for startup tests.",
-            },
-        ],
-        [
-            # Bug 1866047 - Remove once monorepo changes are complete
-            ["--mozperftest-upload-apk"],
-            {
-                "type": str,
-                "default": None,
-                "help": "See --browsertime-upload-apk. This option does the same "
-                "thing except it's for mozperftest tests such as the startup ones. "
-                "Note that those tests only exist through --show-all/--full as they "
-                "aren't contained in any existing categories.",
             },
         ],
         [
@@ -272,19 +204,6 @@ class PerfParser(CompareParser):
                 "choices": list(variants.keys()),
                 "help": "Select variants to display in the selector from: "
                 + ", ".join(list(variants.keys())),
-                "metavar": "",
-            },
-        ],
-        [
-            ["--platforms"],
-            {
-                "nargs": "*",
-                "type": str,
-                "default": [],
-                "dest": "requested_platforms",
-                "choices": list(platforms.keys()),
-                "help": "Select specific platforms to target. Available platforms: "
-                + ", ".join(list(platforms.keys())),
                 "metavar": "",
             },
         ],
@@ -431,556 +350,104 @@ class PerfParser(CompareParser):
 
         return selected_tasks, selected_categories, queries
 
-    def _check_app(app, target):
-        """Checks if the app exists in the target."""
-        if app.value in target:
-            return True
-        return False
+    def _suite_queries(category, suite, variants, apps, requested, non_pgo):
+        info = PerfParser.suites[suite]
+        allowed = category.get("variant-restrictions", {}).get(suite, info["variants"])
+        if any(v not in info["variants"] or v not in allowed for v in variants):
+            return {}
 
-    def _check_platform(platform, target):
-        """Checks if the platform, or it's type exists in the target."""
-        if (
-            platform.value in target
-            or PerfParser.platforms[platform.value]["platform"] in target
-        ):
-            return True
-        return False
+        available = set(info["apps"]).intersection(apps)
+        available.intersection_update(
+            category.get("app-restrictions", {}).get(suite, info["apps"])
+        )
+        for variant in variants:
+            available.intersection_update(PerfParser.variants[variant]["apps"])
+        if not available:
+            return {}
 
-    def _build_initial_decision_matrix():
-        # Build first stage of matrix APPS X PLATFORMS
-        initial_decision_matrix = []
-        for platform in Platforms:
-            platform_row = []
-            for app in Apps:
-                if PerfParser._check_platform(
-                    platform, PerfParser.apps[app.value]["platforms"]
-                ):
-                    # This app can run on this platform
-                    platform_row.append(True)
-                else:
-                    platform_row.append(False)
-            initial_decision_matrix.append(platform_row)
-        return initial_decision_matrix
-
-    def _build_intermediate_decision_matrix():
-        # Second stage of matrix building applies the 2D matrix found above
-        # to each suite
-        initial_decision_matrix = PerfParser._build_initial_decision_matrix()
-
-        intermediate_decision_matrix = []
-        for suite in Suites:
-            suite_matrix = copy.deepcopy(initial_decision_matrix)
-            suite_info = PerfParser.suites[suite.value]
-
-            # Restric the platforms for this suite now
-            for platform in Platforms:
-                for app in Apps:
-                    runnable = False
-                    if PerfParser._check_app(
-                        app, suite_info["apps"]
-                    ) and PerfParser._check_platform(platform, suite_info["platforms"]):
-                        runnable = True
-                    suite_matrix[platform][app] = (
-                        runnable and suite_matrix[platform][app]
-                    )
-
-            intermediate_decision_matrix.append(suite_matrix)
-        return intermediate_decision_matrix
-
-    def _build_variants_matrix():
-        # Third stage is expanding the intermediate matrix
-        # across all the variants (non-expanded). Start with the
-        # intermediate matrix in the list since it provides our
-        # base case with no variants
-        intermediate_decision_matrix = PerfParser._build_intermediate_decision_matrix()
-
-        variants_matrix = []
-        for variant in Variants:
-            variant_matrix = copy.deepcopy(intermediate_decision_matrix)
-
-            for suite in Suites:
-                if variant.value in PerfParser.suites[suite.value]["variants"]:
-                    # Allow the variant through and set it's platforms and apps
-                    # based on how it sets it -> only restrict, don't make allowances
-                    # here
-                    for platform in Platforms:
-                        for app in Apps:
-                            if not (
-                                PerfParser._check_platform(
-                                    platform,
-                                    PerfParser.variants[variant.value]["platforms"],
-                                )
-                                and PerfParser._check_app(
-                                    app, PerfParser.variants[variant.value]["apps"]
-                                )
-                            ):
-                                variant_matrix[suite][platform][app] = False
-                else:
-                    # This variant matrix needs to be completely False
-                    variant_matrix[suite] = [
-                        [False] * len(platform_row)
-                        for platform_row in variant_matrix[suite]
-                    ]
-
-            variants_matrix.append(variant_matrix)
-
-        return variants_matrix, intermediate_decision_matrix
-
-    def _build_decision_matrix():
-        """Build the decision matrix.
-
-        This method builds the decision matrix that is used
-        to determine what categories will be shown to the user.
-        This matrix has the following form (as lists):
-            - Variants
-                - Suites
-                    - Platforms
-                        - Apps
-
-        Each element in the 4D Matrix is either True or False and tells us
-        whether the particular combination is "runnable" according to
-        the given specifications. This does not mean that the combination
-        exists, just that it's fully configured in this selector.
-
-        The ("base",) variant combination found in the matrix has
-        no variants applied to it. At this stage, it's a catch-all for those
-        categories. The query it uses is reduced further in later stages.
-        """
-        # Get the variants matrix (see methods above) and the intermediate decision
-        # matrix to act as the base category
-        (
-            variants_matrix,
-            intermediate_decision_matrix,
-        ) = PerfParser._build_variants_matrix()
-
-        # Get all possible combinations of the variants
-        expanded_variants = [
-            variant_combination
-            for set_size in range(len(Variants) + 1)
-            for variant_combination in itertools.combinations(list(Variants), set_size)
+        queries = [
+            *category["query"][suite],
+            info.get("query", "!clang 'linux 'shippable"),
         ]
+        if non_pgo:
+            queries = [
+                q.replace("'shippable", "!shippable !nightlyasrelease") for q in queries
+            ]
+        filters = [PerfParser.variants[v]["query"] for v in variants]
+        filters.extend(
+            spec["negation"]
+            for name, spec in PerfParser.variants.items()
+            if name in info["variants"]
+            and name not in variants
+            and (variants or name not in requested or name not in allowed)
+        )
 
-        # Final stage combines the intermediate matrix with the
-        # expanded variants and leaves a "base" category which
-        # doesn't have any variant specifications (it catches them all)
-        decision_matrix = {(BASE_CATEGORY_NAME,): intermediate_decision_matrix}
-        for variant_combination in expanded_variants:
-            expanded_variant_matrix = []
+        result = {}
+        for app, spec in PerfParser.apps.items():
+            if app in available:
+                result[app] = [*queries, spec["query"], *filters]
 
-            # Perform an AND operation on the combination of variants
-            # to determine where this particular combination can run
-            for suite in Suites:
-                suite_matrix = []
-                suite_variants = PerfParser.suites[suite.value]["variants"]
-
-                # Disable the variant combination if none of them
-                # are found in the suite
-                disable_variant = not any([
-                    variant.value in suite_variants for variant in variant_combination
-                ])
-
-                for platform in Platforms:
-                    if disable_variant:
-                        platform_row = [False for _ in Apps]
-                    else:
-                        platform_row = [
-                            all(
-                                variants_matrix[variant][suite][platform][app]
-                                for variant in variant_combination
-                                if variant.value in suite_variants
-                            )
-                            for app in Apps
-                        ]
-                    suite_matrix.append(platform_row)
-
-                expanded_variant_matrix.append(suite_matrix)
-            decision_matrix[variant_combination] = expanded_variant_matrix
-
-        return decision_matrix
-
-    def _skip_with_restrictions(value, restrictions, requested=[]):
-        """Determines if we should skip an app, platform, or variant.
-
-        We add base here since it's the base category variant that
-        would always be displayed and it won't affect the app, or
-        platform selections.
-        """
-        if restrictions is not None and value not in restrictions + [
-            BASE_CATEGORY_NAME
-        ]:
-            return True
-        if requested and value not in requested + [BASE_CATEGORY_NAME]:
-            return True
-        return False
-
-    def build_category_matrix(**kwargs):
-        """Build a decision matrix for all the categories.
-
-        It will have the form:
-            - Category
-                - Variants
-                    - ...
-        """
-        requested_variants = kwargs.get("requested_variants", [BASE_CATEGORY_NAME])
-        requested_platforms = kwargs.get("requested_platforms", [])
-        requested_apps = kwargs.get("requested_apps", [])
-
-        # Build the base decision matrix
-        decision_matrix = PerfParser._build_decision_matrix()
-
-        # Here, the variants are further restricted by the category settings
-        # using the `_skip_with_restrictions` method. This part also handles
-        # explicitly requested platforms, apps, and variants.
-        category_decision_matrix = {}
-        for category, category_info in PerfParser.categories.items():
-            category_matrix = copy.deepcopy(decision_matrix)
-
-            for variant_combination, variant_matrix in decision_matrix.items():
-                variant_runnable = True
-                if BASE_CATEGORY_NAME not in variant_combination:
-                    # Make sure that all portions of the variant combination
-                    # target at least one of the suites in the category
-                    tmp_variant_combination = set([
-                        v.value for v in variant_combination
-                    ])
-                    for suite in Suites:
-                        if suite.value not in category_info["suites"]:
-                            continue
-                        tmp_variant_combination = tmp_variant_combination - set([
-                            variant.value
-                            for variant in variant_combination
-                            if variant.value
-                            in PerfParser.suites[suite.value]["variants"]
-                        ])
-                    if tmp_variant_combination:
-                        # If it's not empty, then some variants
-                        # are non-existent
-                        variant_runnable = False
-
-                for suite, platform, app in itertools.product(Suites, Platforms, Apps):
-                    runnable = variant_runnable
-
-                    # Disable this combination if there are any variant
-                    # restrictions for this suite, or if the user didn't request it
-                    # (and did request some variants). The same is done below with
-                    # the apps, and platforms.
-                    if any(
-                        PerfParser._skip_with_restrictions(
-                            variant.value if not isinstance(variant, str) else variant,
-                            category_info.get("variant-restrictions", {}).get(
-                                suite.value, None
-                            ),
-                            requested_variants,
-                        )
-                        for variant in variant_combination
-                    ):
-                        runnable = False
-
-                    if PerfParser._skip_with_restrictions(
-                        platform.value,
-                        category_info.get("platform-restrictions", None),
-                        requested_platforms,
-                    ):
-                        runnable = False
-
-                    # If the platform is restricted, check if the appropriate
-                    # flags were provided (or appropriate conditions hit). We do
-                    # the same thing for apps below.
-                    if (
-                        PerfParser.platforms[platform.value].get("restriction", None)
-                        is not None
-                    ):
-                        runnable = runnable and PerfParser.platforms[platform.value][
-                            "restriction"
-                        ](**kwargs)
-
-                    if PerfParser._skip_with_restrictions(
-                        app.value,
-                        category_info.get("app-restrictions", {}).get(
-                            suite.value, None
-                        ),
-                        requested_apps,
-                    ):
-                        runnable = False
-                    if PerfParser.apps[app.value].get("restriction", None) is not None:
-                        runnable = runnable and PerfParser.apps[app.value][
-                            "restriction"
-                        ](**kwargs)
-
-                    category_matrix[variant_combination][suite][platform][app] = (
-                        runnable and variant_matrix[suite][platform][app]
-                    )
-
-            category_decision_matrix[category] = category_matrix
-
-        return category_decision_matrix
-
-    def _enable_restriction(restriction, **kwargs):
-        """Used to simplify checking a restriction."""
-        return restriction is not None and restriction(**kwargs)
-
-    def _category_suites(category_info):
-        """Returns all the suite enum entries in this category."""
-        return [suite for suite in Suites if suite.value in category_info["suites"]]
-
-    def _add_variant_queries(
-        category_info, variant_matrix, variant_combination, platform, queries, app=None
-    ):
-        """Used to add the variant queries to various categories."""
-        for variant in variant_combination:
-            for suite in PerfParser._category_suites(category_info):
-                if (app is not None and variant_matrix[suite][platform][app]) or (
-                    app is None and any(variant_matrix[suite][platform])
-                ):
-                    queries[suite.value].append(
-                        PerfParser.variants[variant.value]["query"]
-                    )
-
-    def _build_categories(category, category_info, category_matrix, **kwargs):
-        """Builds the categories to display."""
-        categories = {}
-
-        for variant_combination, variant_matrix in category_matrix.items():
-            base_category = BASE_CATEGORY_NAME in variant_combination
-
-            for platform in Platforms:
-                if not any(
-                    any(variant_matrix[suite][platform])
-                    for suite in PerfParser._category_suites(category_info)
-                ):
-                    # There are no apps available on this platform in either
-                    # of the requested suites
-                    continue
-
-                # This code has the effect of restricting all suites to
-                # a platform. This means categories with mixed suites will
-                # be available even if some suites will no longer run
-                # given this platform constraint. The reasoning for this is that
-                # it's unexpected to receive desktop tests when you explicitly
-                # request android.
-                platform_queries = {
-                    suite: (
-                        category_info["query"][suite]
-                        + [
-                            PerfParser.platforms[platform.value]["query"].get(
-                                suite,
-                                PerfParser.platforms[platform.value]["query"][
-                                    "default"
-                                ],
-                            )
-                        ]
-                    )
-                    for suite in category_info["suites"]
-                }
-
-                if kwargs.get("non_pgo"):
-                    for key, query_list in platform_queries.items():
-                        updated_query_list = []
-                        for query in query_list:
-                            updated_query = query.replace(
-                                "'shippable", "!shippable !nightlyasrelease"
-                            )
-                            updated_query_list.append(updated_query)
-                        platform_queries[key] = updated_query_list
-
-                platform_category_name = f"{category} {platform.value}"
-                platform_category_info = {
-                    "queries": platform_queries,
-                    "tasks": category_info["tasks"],
-                    "platform": platform,
-                    "app": None,
-                    "suites": category_info["suites"],
-                    "base-category": base_category,
-                    "base-category-name": category,
-                    "try-config-defaults": category_info.get("try-config-defaults", {}),
-                    "description": category_info["description"],
-                }
-                for app in Apps:
-                    if not any(
-                        variant_matrix[suite][platform][app]
-                        for suite in PerfParser._category_suites(category_info)
-                    ):
-                        # This app is not available on the given platform
-                        # for any of the suites
-                        continue
-
-                    # Add the queries for the app for any suites that need it and
-                    # the variant queries if needed
-                    app_queries = copy.deepcopy(platform_queries)
-                    for suite in Suites:
-                        if suite.value not in app_queries:
-                            continue
-                        app_queries[suite.value].append(
-                            PerfParser.apps[app.value]["query"]
-                        )
-                    if not base_category:
-                        PerfParser._add_variant_queries(
-                            category_info,
-                            variant_matrix,
-                            variant_combination,
-                            platform,
-                            app_queries,
-                            app=app,
-                        )
-
-                    app_category_name = f"{platform_category_name} {app.value}"
-                    if not base_category:
-                        app_category_name = (
-                            f"{app_category_name} "
-                            f"{'+'.join([v.value for v in variant_combination])}"
-                        )
-                    categories[app_category_name] = {
-                        "queries": app_queries,
-                        "tasks": category_info["tasks"],
-                        "platform": platform,
-                        "app": app,
-                        "suites": category_info["suites"],
-                        "base-category": base_category,
-                        "try-config-defaults": category_info.get(
-                            "try-config-defaults", {}
-                        ),
-                        "description": category_info["description"],
-                    }
-
-                if not base_category:
-                    platform_category_name = (
-                        f"{platform_category_name} "
-                        f"{'+'.join([v.value for v in variant_combination])}"
-                    )
-                    PerfParser._add_variant_queries(
-                        category_info,
-                        variant_matrix,
-                        variant_combination,
-                        platform,
-                        platform_queries,
-                    )
-                categories[platform_category_name] = platform_category_info
-
-        return categories
-
-    def _handle_variant_negations(category, category_info, **kwargs):
-        """Handle variant negations.
-
-        The reason why we're negating variants here instead of where we add
-        them to the queries is because we need to iterate over all of the variants
-        but when we add them, we only look at the variants in the combination. It's
-        possible to combine these, but that increases the complexity of the code
-        by quite a bit so it's best to do it separately.
-        """
-        for variant in Variants:
-            if category_info["base-category"] and variant.value in kwargs.get(
-                "requested_variants", [BASE_CATEGORY_NAME]
-            ):
-                # When some particular variant(s) are requested, and we are at a
-                # base category, don't negate it. Otherwise, if the variant
-                # wasn't requested negate it
-                continue
-            if variant.value in category:
-                # If this variant is in the category name, skip negations
-                continue
-            if not PerfParser._check_platform(
-                category_info["platform"],
-                PerfParser.variants[variant.value]["platforms"],
-            ):
-                # Make sure the variant applies to the platform
-                continue
-
-            for suite in category_info["suites"]:
-                if variant.value not in PerfParser.suites[suite]["variants"]:
-                    continue
-                category_info["queries"][suite].append(
-                    PerfParser.variants[variant.value]["negation"]
-                )
-
-    def _handle_app_negations(category, category_info, **kwargs):
-        """Handle app negations.
-
-        This is where the global chrome/safari negations get added. We use kwargs
-        along with the app restriction method to make this decision.
-        """
-        for app in Apps:
-            if PerfParser.apps[app.value].get("negation", None) is None:
-                continue
-            elif any(
-                PerfParser.apps[app.value]["negation"]
-                in category_info["queries"][suite]
-                for suite in category_info["suites"]
-            ):
-                # Already added the negations
-                continue
-            if category_info.get("app", None) is not None:
-                # We only need to handle this for categories that
-                # don't specify an app
-                continue
-
-            if PerfParser.apps[app.value].get("restriction", None) is None:
-                # If this app has no restriction flag, it means we should select it
-                # as much as possible and not negate it. However, if specific apps were requested,
-                # we should allow the negation to proceed since a `negation` field
-                # was provided (checked above), assuming this app was requested.
-                requested_apps = kwargs.get("requested_apps", [])
-                if requested_apps and app.value in requested_apps:
-                    # Apps were requested, and this was is included
-                    continue
-                elif not requested_apps:
-                    # Apps were not requested, so we should keep this one
-                    continue
-
-            if PerfParser._enable_restriction(
-                PerfParser.apps[app.value].get("restriction", None), **kwargs
-            ):
-                continue
-
-            for suite in category_info["suites"]:
-                if app.value not in PerfParser.suites[suite]["apps"]:
-                    continue
-                category_info["queries"][suite].append(
-                    PerfParser.apps[app.value]["negation"]
-                )
-
-    def _handle_negations(category, category_info, **kwargs):
-        """This method handles negations.
-
-        This method should only include things that should be globally applied
-        to all the queries. The apps are included as chrome is negated if
-        --chrome isn't provided, and the variants are negated here too.
-        """
-        PerfParser._handle_variant_negations(category, category_info, **kwargs)
-        PerfParser._handle_app_negations(category, category_info, **kwargs)
+        # The combined category must respect the same browser restrictions.
+        combined = [*queries, *filters]
+        if "firefox" in available:
+            combined.extend(
+                spec["negation"]
+                for app, spec in PerfParser.apps.items()
+                if app in info["apps"] and app not in available
+            )
+        else:
+            combined.append(" | ".join(PerfParser.apps[app]["query"] for app in result))
+        result[None] = combined
+        return result
 
     def get_categories(**kwargs):
-        """Get the categories to be displayed.
+        """Expand Linux categories for supported apps and variant combinations."""
+        requested = set(kwargs.get("requested_variants", [BASE_CATEGORY_NAME]))
+        for name, spec in PerfParser.variants.items():
+            if spec.get("restriction") and spec["restriction"](**kwargs):
+                requested.add(name)
+        variants = [
+            name for name in PerfParser.variants if not requested or name in requested
+        ]
+        requested_apps = kwargs.get("requested_apps")
+        apps = [
+            app
+            for app, spec in PerfParser.apps.items()
+            if (not requested_apps or app in requested_apps)
+            and (not spec.get("restriction") or spec["restriction"](**kwargs))
+        ]
 
-        The categories are built using the decision matrices from `build_category_matrix`.
-        The methods above provide more detail on how this is done. Here, we use
-        this matrix to determine if we should show a category to a user.
-
-        We also apply the negations for restricted apps/platforms and variants
-        at the end before displaying the categories.
-        """
+        combinations = [
+            combo
+            for size in range(len(variants) + 1)
+            for combo in itertools.combinations(variants, size)
+        ]
         categories = {}
-
-        # Setup the restrictions, and ease-of-use variants requested (if any)
-        for variant in Variants:
-            if PerfParser._enable_restriction(
-                PerfParser.variants[variant.value].get("restriction", None), **kwargs
-            ):
-                kwargs.setdefault("requested_variants", []).append(variant.value)
-
-        category_decision_matrix = PerfParser.build_category_matrix(**kwargs)
-
-        # Now produce the categories by finding all the entries that are True
-        for category, category_matrix in category_decision_matrix.items():
-            categories.update(
-                PerfParser._build_categories(
-                    category, PerfParser.categories[category], category_matrix, **kwargs
-                )
-            )
-
-        # Handle the restricted app queries, and variant negations
-        for category, category_info in categories.items():
-            PerfParser._handle_negations(category, category_info, **kwargs)
-
+        for name, category in PerfParser.categories.items():
+            for combination in combinations:
+                queries = {}
+                for suite in category["query"]:
+                    for app, filters in PerfParser._suite_queries(
+                        category,
+                        suite,
+                        combination,
+                        apps,
+                        requested,
+                        kwargs.get("non_pgo", False),
+                    ).items():
+                        queries.setdefault(app, {})[suite] = filters
+                for app, suites in queries.items():
+                    label = f"{name} linux"
+                    if app:
+                        label += f" {app}"
+                    if combination:
+                        label += " " + "+".join(combination)
+                    categories[label] = {
+                        "queries": suites,
+                        "tasks": category["tasks"],
+                        "try-config-defaults": category.get("try-config-defaults", {}),
+                        "description": category["description"],
+                    }
         return categories
 
     def _get_common_test_task_substring(tasks):
@@ -1030,7 +497,6 @@ class PerfParser(CompareParser):
             query = PerfParser._get_common_test_task_substring(tasks)
             categories[test] = {
                 "query": {found_suite: [query]},
-                "suites": [found_suite],
                 "variant-restrictions": {},
                 "app-restrictions": {},
                 "tasks": [],
@@ -1163,24 +629,12 @@ class PerfParser(CompareParser):
         with cache_file.open(mode="w") as f:
             json.dump(cache_data, f, indent=4)
 
-    def found_android_tasks(selected_tasks):
-        """
-        Check if any of the selected tasks are android.
-
-        :param selected_tasks list: List of tasks selected.
-        :return bool: True if android tasks were found, False otherwise.
-        """
-        return any("android" in task for task in selected_tasks)
-
-    def setup_try_config(try_config_params, extra_args, selected_tasks):
+    def setup_try_config(try_config_params, extra_args):
         """
         Setup the try config for a push.
 
         :param try_config_params dict: The current try config to be modified.
         :param extra_args list: A list of extra options to add to the tasks being run.
-        :param selected_tasks list: List of tasks selected. Used for determining if android
-            tasks are selected to disable artifact mode.
-        :param base_revision_treeherder str: The base revision of treeherder to save
         :return: None
         """
         if try_config_params is None:
@@ -1203,18 +657,6 @@ class PerfParser(CompareParser):
                 PerfParser.push_info.base_lando_commit_id
                 or PerfParser.push_info.base_revision
             )
-        if PerfParser.found_android_tasks(selected_tasks) and try_config.get(
-            "use-artifact-builds", False
-        ):
-            # XXX: Fix artifact mode on android (no bug)
-            try_config["use-artifact-builds"] = False
-            print("Disabling artifact mode due to android task selection")
-
-            if try_config.get("disable-pgo", False):
-                print(
-                    "WARNING: PGO builds are disabled as artifact mode is "
-                    "enabled by default from your mozconfig."
-                )
 
     def get_majority_framework(selected_tasks):
         suite_counts = {suite: 0 for suite in PerfParser.suites.keys()}
@@ -1315,7 +757,7 @@ class PerfParser(CompareParser):
                 base_try_config_params = copy.deepcopy(try_config_params)
                 comparator_obj.setup_base_revision(base_extra_args)
                 PerfParser.setup_try_config(
-                    base_try_config_params, base_extra_args, selected_tasks
+                    base_try_config_params, base_extra_args
                 )
 
                 # When pushing to lando, capturing the log can trigger failures
@@ -1377,11 +819,7 @@ class PerfParser(CompareParser):
 
             new_extra_args = list(extra_args)
             comparator_obj.setup_new_revision(new_extra_args)
-            PerfParser.setup_try_config(
-                try_config_params,
-                new_extra_args,
-                selected_tasks,
-            )
+            PerfParser.setup_try_config(try_config_params, new_extra_args)
 
             if not push_to_vcs:
                 push_data = push_to_try(
@@ -1647,73 +1085,6 @@ class PerfParser(CompareParser):
 
         return True
 
-    def setup_apk_upload(framework, apk_upload_path):
-        """Setup the APK for uploading to test on try.
-
-        There are two ways of performing the upload:
-            (1) Passing a path to an APK with:
-                --browsertime-upload-apk <PATH/FILE.APK>
-                --mozperftest-upload-apk <PATH/FILE.APK>
-            (2) Setting MOZ_FIREFOX_ANDROID_APK_OUTPUT to a path that will
-                always point to an APK (<PATH/FILE.APK>) that we can upload.
-
-        The file is always copied to testing/raptor/raptor/user_upload.apk to
-        integrate with minimal changes for simpler cases when using raptor-browsertime.
-
-        For mozperftest, the APK is always uploaded here for the same reasons:
-        python/mozperftest/mozperftest/user_upload.apk
-        """
-        frameworks_to_locations = {
-            "browsertime": pathlib.Path(
-                build.topsrcdir, "testing", "raptor", "raptor", "user_upload.apk"
-            ),
-            "mozperftest": pathlib.Path(
-                build.topsrcdir,
-                "python",
-                "mozperftest",
-                "mozperftest",
-                "user_upload.apk",
-            ),
-        }
-
-        print("Setting up custom APK upload")
-        if apk_upload_path in ("firefox-android"):
-            apk_upload_path = MOZ_FIREFOX_ANDROID_APK_OUTPUT
-            if apk_upload_path is None:
-                raise APKNotFound(
-                    "MOZ_FIREFOX_ANDROID_APK_OUTPUT is not defined. It should "
-                    "point to an APK to upload."
-                )
-            apk_upload_path = pathlib.Path(apk_upload_path)
-            if not apk_upload_path.exists() or apk_upload_path.is_dir():
-                raise APKNotFound(
-                    "MOZ_FIREFOX_ANDROID_APK_OUTPUT needs to point to an APK."
-                )
-        else:
-            apk_upload_path = pathlib.Path(apk_upload_path)
-            if not apk_upload_path.exists():
-                raise APKNotFound(f"Path does not exist: {str(apk_upload_path)}")
-
-        print("\nCopying file in-tree for upload...")
-        shutil.copyfile(
-            str(apk_upload_path),
-            frameworks_to_locations[framework],
-        )
-
-        hg_cmd = ["hg", "add", str(frameworks_to_locations[framework])]
-        print(
-            f"\nRunning the following hg command (RAM warnings are expected):\n"
-            f" {hg_cmd}"
-        )
-        subprocess.check_output(hg_cmd)
-        print(
-            "\nAPK is setup for uploading. Please commit the changes, "
-            "and re-run this command. \nEnsure you "
-            "select the correct tasks (fenix, geckoview) or use "
-            "--show-all/--full for mozperftest task selection. \nFor Fenix, ensure "
-            "you also provide the --fenix flag."
-        )
-
     def build_category_description(base_cmd, categories):
         descriptions = {}
 
@@ -1738,19 +1109,6 @@ class PerfParser(CompareParser):
 
 
 def run(**kwargs):
-    if (
-        kwargs.get("browsertime_upload_apk") is not None
-        or kwargs.get("mozperftest_upload_apk") is not None
-    ):
-        framework = "browsertime"
-        upload_apk = kwargs.get("browsertime_upload_apk")
-        if upload_apk is None:
-            framework = "mozperftest"
-            upload_apk = kwargs.get("mozperftest_upload_apk")
-
-        PerfParser.setup_apk_upload(framework, upload_apk)
-        return
-
     # Make sure the categories are following
     # the rules we've setup
     PerfParser.run_category_checks()

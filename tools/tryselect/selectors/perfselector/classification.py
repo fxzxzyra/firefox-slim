@@ -19,64 +19,25 @@ RAPTOR_TEST_MATCHER = re.compile("-(t|test)=([\\S]*)")
 TALOS_TEST_MATCHER = re.compile("--suite=([\\S]*)")
 
 
-class ClassificationEnum(enum.Enum):
-    """This class provides the ability to use Enums as array indices."""
-
-    @property
-    def value(self):
-        return self._value_["value"]
-
-    def __index__(self):
-        return self._value_["index"]
-
-    def __int__(self):
-        return self._value_["index"]
+class Apps(enum.Enum):
+    FIREFOX = "firefox"
+    CHROME = "chrome"
+    CHROMIUM_RELEASE = "custom-car"
 
 
-class Platforms(ClassificationEnum):
-    ANDROID_A55 = {"value": "android-a55", "index": 0}
-    ANDROID = {"value": "android", "index": 1}
-    WINDOWS = {"value": "windows", "index": 2}
-    LINUX = {"value": "linux", "index": 3}
-    MACOSX = {"value": "macosx", "index": 4}
-    DESKTOP = {"value": "desktop", "index": 5}
+class Suites(enum.Enum):
+    RAPTOR = "raptor"
+    TALOS = "talos"
+    AWSY = "awsy"
+    PERFTEST = "perftest"
 
 
-class Apps(ClassificationEnum):
-    FIREFOX = {"value": "firefox", "index": 0}
-    CHROME = {"value": "chrome", "index": 1}
-    GECKOVIEW = {"value": "geckoview", "index": 2}
-    FENIX = {"value": "fenix", "index": 3}
-    CHROME_M = {"value": "chrome-m", "index": 4}
-    SAFARI = {"value": "safari", "index": 5}
-    CHROMIUM_RELEASE = {"value": "custom-car", "index": 6}
-    CHROMIUM_RELEASE_M = {"value": "cstm-car-m", "index": 7}
-    SAFARI_TP = {"value": "safari-tp", "index": 8}
-
-
-class Suites(ClassificationEnum):
-    RAPTOR = {"value": "raptor", "index": 0}
-    TALOS = {"value": "talos", "index": 1}
-    AWSY = {"value": "awsy", "index": 2}
-    PERFTEST = {"value": "perftest", "index": 3}
-
-
-class Variants(ClassificationEnum):
-    BYTECODE_CACHED = {"value": "bytecode-cached", "index": 0}
-    LIVE_SITES = {"value": "live-sites", "index": 1}
-    PROFILING = {"value": "profiling", "index": 2}
-    SWR = {"value": "swr", "index": 3}
-    NOVA = {"value": "nova", "index": 4}
-
-
-"""
-The following methods and constants are used for restricting
-certain platforms and applications such as chrome and safari
-"""
-
-
-def check_for_android(android=False, **kwargs):
-    return android
+class Variants(enum.Enum):
+    BYTECODE_CACHED = "bytecode-cached"
+    LIVE_SITES = "live-sites"
+    PROFILING = "profiling"
+    SWR = "swr"
+    NOVA = "nova"
 
 
 def check_for_chrome(chrome=False, **kwargs):
@@ -85,14 +46,6 @@ def check_for_chrome(chrome=False, **kwargs):
 
 def check_for_custom_car(custom_car=False, **kwargs):
     return custom_car
-
-
-def check_for_safari(safari=False, **kwargs):
-    return safari
-
-
-def check_for_safari_tp(safari_tp=False, **kwargs):
-    return safari_tp
 
 
 def check_for_live_sites(live_sites=False, **kwargs):
@@ -122,7 +75,6 @@ def raptor_test_finder(task_cmd, task_label, test):
     modified_task_label = None
 
     for cmd in task_cmd:
-        # On windows, the cmd is a string instead of a list
         cmd_list = cmd
         if isinstance(cmd_list, str):
             cmd_list = [cmd_list]
@@ -139,11 +91,6 @@ def raptor_test_finder(task_cmd, task_label, test):
             for app in Apps:
                 task_without_app = task_label.split(app.value)
                 if len(task_without_app) > 1:
-                    if "android" in task_label:
-                        # Some tasks don't follow the proper ordering where a test
-                        # name is specified after the app name
-                        if not task_without_app[-1]:
-                            task_without_app = task_without_app[0].split("browsertime")
                     modified_task_label = task_without_app[-1]
                     break
             break
@@ -208,7 +155,7 @@ def perftest_test_finder(task_cmd, task_label, test):
 
     runner_calls = []
     for part in task_cmd:
-        for cmd in part:
+        for cmd in ([part] if isinstance(part, str) else part):
             if isinstance(cmd, str) and "runner.py" in cmd:
                 runner_segments = cmd.split("&&")
                 for seg in runner_segments:
@@ -248,110 +195,20 @@ def awsy_test_finder(task_cmd, task_label, test):
 
 class ClassificationProvider:
     @property
-    def platforms(self):
-        return {
-            Platforms.ANDROID_A55.value: {
-                "query": {
-                    Suites.PERFTEST.value: "'android 'a55",
-                    "default": "'android 'a55 'shippable 'aarch64",
-                },
-                "platform": Platforms.ANDROID.value,
-            },
-            Platforms.ANDROID.value: {
-                # The android, and android-a55 queries are expected to be the same,
-                # we don't want to run the tests on other mobile platforms.
-                "query": {
-                    Suites.PERFTEST.value: "'android",
-                    "default": "'android 'a55 'shippable 'aarch64",
-                },
-                "platform": Platforms.ANDROID.value,
-            },
-            Platforms.WINDOWS.value: {
-                "query": {
-                    Suites.PERFTEST.value: "'windows",
-                    "default": "!-32 !10-64 'windows 'shippable",
-                },
-                "platform": Platforms.DESKTOP.value,
-            },
-            Platforms.LINUX.value: {
-                "query": {
-                    Suites.PERFTEST.value: "'linux",
-                    "default": "!clang 'linux 'shippable",
-                },
-                "platform": Platforms.DESKTOP.value,
-            },
-            Platforms.MACOSX.value: {
-                "query": {
-                    Suites.PERFTEST.value: "'macosx",
-                    "default": "!1470 'osx 'shippable",
-                },
-                "platform": Platforms.DESKTOP.value,
-            },
-            Platforms.DESKTOP.value: {
-                "query": {
-                    Suites.PERFTEST.value: "!android",
-                    "default": "!android 'shippable !-32 !clang !1470",
-                },
-                "platform": Platforms.DESKTOP.value,
-            },
-        }
-
-    @property
     def apps(self):
         return {
             Apps.FIREFOX.value: {
-                "query": "!chrom !geckoview !fenix !safari !m-car !safari-tp",
-                "platforms": [Platforms.DESKTOP.value],
+                "query": "!chrom !m-car",
             },
             Apps.CHROME.value: {
                 "query": "'chrome",
                 "negation": "!chrom",
                 "restriction": check_for_chrome,
-                "platforms": [Platforms.DESKTOP.value],
-            },
-            Apps.GECKOVIEW.value: {
-                "query": "'geckoview",
-                "negation": "!geckoview",
-                "platforms": [Platforms.ANDROID.value],
-            },
-            Apps.FENIX.value: {
-                "query": "'fenix",
-                "negation": "!fenix",
-                "platforms": [Platforms.ANDROID.value],
-            },
-            Apps.CHROME_M.value: {
-                "query": "'chrome-m",
-                "negation": "!chrom",
-                "restriction": check_for_chrome,
-                "platforms": [Platforms.ANDROID.value],
-            },
-            Apps.SAFARI.value: {
-                "query": "'safari",
-                "negation": "!safari",
-                "restriction": check_for_safari,
-                "platforms": [Platforms.MACOSX.value],
-            },
-            Apps.SAFARI_TP.value: {
-                "query": "'safari-tp",
-                "negation": "!safari-tp",
-                "restriction": check_for_safari_tp,
-                "platforms": [Platforms.MACOSX.value],
             },
             Apps.CHROMIUM_RELEASE.value: {
                 "query": "'m-car",
                 "negation": "!m-car",
                 "restriction": check_for_custom_car,
-                "platforms": [
-                    Platforms.LINUX.value,
-                    Platforms.WINDOWS.value,
-                    Platforms.MACOSX.value,
-                ],
-            },
-            Apps.CHROMIUM_RELEASE_M.value: {
-                "query": "'m-car",
-                "negation": "!m-car",
-                "restriction": check_for_custom_car,
-                "platforms": [Platforms.ANDROID.value],
             },
         }
 
@@ -361,39 +218,31 @@ class ClassificationProvider:
             Variants.BYTECODE_CACHED.value: {
                 "query": "'bytecode",
                 "negation": "!bytecode",
-                "platforms": [Platforms.DESKTOP.value],
                 "apps": [Apps.FIREFOX.value],
             },
             Variants.LIVE_SITES.value: {
                 "query": "'live",
                 "negation": "!live",
                 "restriction": check_for_live_sites,
-                "platforms": [Platforms.DESKTOP.value, Platforms.ANDROID.value],
                 "apps": [  # XXX No live CaR tests
                     Apps.FIREFOX.value,
                     Apps.CHROME.value,
-                    Apps.FENIX.value,
-                    Apps.GECKOVIEW.value,
-                    Apps.SAFARI.value,
                 ],
             },
             Variants.PROFILING.value: {
                 "query": "'profil",
                 "negation": "!profil",
                 "restriction": check_for_profile,
-                "platforms": [Platforms.DESKTOP.value, Platforms.ANDROID.value],
-                "apps": [Apps.FIREFOX.value, Apps.GECKOVIEW.value, Apps.FENIX.value],
+                "apps": [Apps.FIREFOX.value],
             },
             Variants.SWR.value: {
                 "query": "'swr",
                 "negation": "!swr",
-                "platforms": [Platforms.DESKTOP.value],
                 "apps": [Apps.FIREFOX.value],
             },
             Variants.NOVA.value: {
                 "query": "'-nv",
                 "negation": "!-nv",
-                "platforms": [Platforms.DESKTOP.value],
                 "apps": [Apps.FIREFOX.value],
             },
         }
@@ -403,7 +252,6 @@ class ClassificationProvider:
         return {
             Suites.RAPTOR.value: {
                 "apps": list(self.apps.keys()),
-                "platforms": list(self.platforms.keys()),
                 "variants": [
                     Variants.LIVE_SITES.value,
                     Variants.PROFILING.value,
@@ -416,7 +264,6 @@ class ClassificationProvider:
             },
             Suites.TALOS.value: {
                 "apps": [Apps.FIREFOX.value],
-                "platforms": [Platforms.DESKTOP.value],
                 "variants": [
                     Variants.PROFILING.value,
                     Variants.SWR.value,
@@ -428,7 +275,6 @@ class ClassificationProvider:
             },
             Suites.AWSY.value: {
                 "apps": [Apps.FIREFOX.value],
-                "platforms": [Platforms.DESKTOP.value],
                 "variants": [],
                 "task-specifier": "awsy",
                 "task-test-finder": awsy_test_finder,
@@ -436,9 +282,9 @@ class ClassificationProvider:
             },
             Suites.PERFTEST.value: {
                 "apps": list(self.apps.keys()),
-                "platforms": list(self.platforms.keys()),
                 "variants": [],
                 "task-specifier": "perftest",
+                "query": "'linux",
                 "task-test-finder": perftest_test_finder,
                 "framework": 15,
             },
@@ -448,9 +294,7 @@ class ClassificationProvider:
     Here you can find the base categories that are defined for the perf
     selector. The following fields are available:
         * query: Set the queries to use for each suite you need.
-        * suites: The suites that are needed for this category.
         * tasks: A hard-coded list of tasks to select.
-        * platforms: The platforms that it can run on.
         * app-restrictions: A list of apps that the category can run.
         * variant-restrictions: A list of variants available for each suite.
 
@@ -472,58 +316,34 @@ class ClassificationProvider:
                         Variants.PROFILING.value,
                     ]
                 },
-                "suites": [Suites.RAPTOR.value],
-                "app-restrictions": {
-                    Suites.RAPTOR.value: [
-                        Apps.FIREFOX.value,
-                        Apps.CHROME.value,
-                        Apps.FENIX.value,
-                        Apps.GECKOVIEW.value,
-                        Apps.SAFARI.value,
-                        Apps.CHROMIUM_RELEASE.value,
-                        Apps.CHROMIUM_RELEASE_M.value,
-                        Apps.CHROME_M.value,
-                    ],
-                },
                 "tasks": [],
-                "description": "A group of tests that measures various important pageload metrics. More information "
-                "can about what is exactly measured can found here:"
-                " https://firefox-source-docs.mozilla.org/testing/perfdocs/raptor.html#desktop",
+                "description": "Measure page load performance with Raptor.",
             },
             "Speedometer 3": {
                 "query": {
                     Suites.RAPTOR.value: ["'browsertime 'speedometer3"],
                 },
                 "variant-restrictions": {Suites.RAPTOR.value: [Variants.NOVA.value]},
-                "suites": [Suites.RAPTOR.value],
-                "app-restrictions": {},
                 "tasks": [],
-                "description": "A group of Speedometer3 tests on various platforms and architectures, speedometer3 is "
-                "currently the best benchmark we have for a baseline on real-world web performance",
+                "description": "Measure web application responsiveness with Speedometer 3.",
             },
             "JetStream 3": {
                 "query": {
                     Suites.RAPTOR.value: ["'browsertime 'jetstream3"],
                 },
                 "variant-restrictions": {Suites.RAPTOR.value: []},
-                "suites": [Suites.RAPTOR.value],
-                "app-restrictions": {},
                 "tasks": [],
-                "description": "JetStream3 tests on various platforms and architectures, "
-                "JetStream3 is our best JavaScript and WebAssembly-focused benchmark",
+                "description": "Measure JavaScript and WebAssembly performance with JetStream 3.",
             },
             "Responsiveness": {
                 "query": {
                     Suites.RAPTOR.value: ["'browsertime 'responsive"],
                 },
-                "suites": [Suites.RAPTOR.value],
                 "variant-restrictions": {Suites.RAPTOR.value: []},
                 "app-restrictions": {
                     Suites.RAPTOR.value: [
                         Apps.FIREFOX.value,
                         Apps.CHROME.value,
-                        Apps.FENIX.value,
-                        Apps.GECKOVIEW.value,
                     ],
                 },
                 "tasks": [],
@@ -534,13 +354,6 @@ class ClassificationProvider:
                 "query": {
                     Suites.PERFTEST.value: ["'perftest 'accessibility"],
                 },
-                "suites": [Suites.PERFTEST.value],
-                "platform-restrictions": [
-                    Platforms.DESKTOP.value,
-                    Platforms.LINUX.value,
-                    Platforms.MACOSX.value,
-                    Platforms.WINDOWS.value,
-                ],
                 "variant-restrictions": {Suites.PERFTEST.value: []},
                 "app-restrictions": {
                     Suites.PERFTEST.value: [
@@ -556,20 +369,7 @@ class ClassificationProvider:
                 "query": {
                     Suites.RAPTOR.value: ["'browsertime 'benchmark !tp6-bench"],
                 },
-                "suites": [Suites.RAPTOR.value],
                 "variant-restrictions": {Suites.RAPTOR.value: []},
-                "app-restrictions": {
-                    Suites.RAPTOR.value: [
-                        Apps.FIREFOX.value,
-                        Apps.CHROME.value,
-                        Apps.FENIX.value,
-                        Apps.GECKOVIEW.value,
-                        Apps.SAFARI.value,
-                        Apps.CHROMIUM_RELEASE.value,
-                        Apps.CHROMIUM_RELEASE_M.value,
-                        Apps.CHROME_M.value,
-                    ],
-                },
                 "tasks": [],
                 "description": "A group of tests that benchmark how the browser performs in various categories. "
                 "More information about what exact benchmarks we run can be found here: "
@@ -579,7 +379,6 @@ class ClassificationProvider:
                 "query": {
                     Suites.TALOS.value: ["'talos 'damp"],
                 },
-                "suites": [Suites.TALOS.value],
                 "variant-restrictions": {
                     Suites.TALOS.value: [Variants.SWR.value, Variants.PROFILING.value]
                 },
@@ -593,7 +392,6 @@ class ClassificationProvider:
                 "query": {
                     Suites.TALOS.value: ["'talos"],
                 },
-                "suites": [Suites.TALOS.value],
                 "variant-restrictions": {
                     Suites.TALOS.value: [
                         Variants.SWR.value,
@@ -608,23 +406,11 @@ class ClassificationProvider:
             "Resource Usage": {
                 "query": {
                     Suites.TALOS.value: ["'talos 'tp5"],
-                    Suites.RAPTOR.value: ["'power 'osx"],
                     Suites.AWSY.value: ["'awsy"],
                 },
-                "suites": [Suites.TALOS.value, Suites.RAPTOR.value, Suites.AWSY.value],
-                "platform-restrictions": [Platforms.DESKTOP.value],
-                "variant-restrictions": {
-                    Suites.RAPTOR.value: [],
-                    Suites.TALOS.value: [],
-                    Suites.AWSY.value: [],
-                },
-                "app-restrictions": {
-                    Suites.RAPTOR.value: [Apps.FIREFOX.value],
-                    Suites.TALOS.value: [Apps.FIREFOX.value],
-                },
+                "variant-restrictions": {Suites.TALOS.value: []},
                 "tasks": [],
-                "description": "A group of tests that monitor resource usage of various metrics like power, CPU, and "
-                "memory",
+                "description": "Monitor resource usage with Talos and AWSY.",
             },
             "Graphics, & Media Playback": {
                 "query": {
@@ -632,7 +418,6 @@ class ClassificationProvider:
                     Suites.TALOS.value: ["'talos 'svgr | 'bcv | 'webgl"],
                     Suites.RAPTOR.value: ["'browsertime 'youtube-playback"],
                 },
-                "suites": [Suites.TALOS.value, Suites.RAPTOR.value],
                 "variant-restrictions": {
                     Suites.RAPTOR.value: [],
                     Suites.TALOS.value: [],
@@ -641,8 +426,6 @@ class ClassificationProvider:
                     Suites.RAPTOR.value: [
                         Apps.FIREFOX.value,
                         Apps.CHROME.value,
-                        Apps.FENIX.value,
-                        Apps.GECKOVIEW.value,
                     ],
                 },
                 "tasks": [],
@@ -652,13 +435,6 @@ class ClassificationProvider:
                 "query": {
                     Suites.RAPTOR.value: ["'browsertime 'tp6-bench"],
                 },
-                "suites": [Suites.RAPTOR.value],
-                "platform-restrictions": [
-                    Platforms.DESKTOP.value,
-                    Platforms.LINUX.value,
-                    Platforms.MACOSX.value,
-                    Platforms.WINDOWS.value,
-                ],
                 "variant-restrictions": {Suites.RAPTOR.value: []},
                 "app-restrictions": {
                     Suites.RAPTOR.value: [Apps.FIREFOX.value],
@@ -670,133 +446,15 @@ class ClassificationProvider:
                 ),
             },
             "Startup": {
-                "query": {
-                    Suites.PERFTEST.value: ["'startup !-test- !profiling"],
-                    Suites.TALOS.value: ["'sessionrestore | 'other !damp"],
-                },
-                "suites": [Suites.PERFTEST.value, Suites.TALOS.value],
-                "platform-restrictions": [
-                    Platforms.ANDROID.value,
-                    Platforms.LINUX.value,
-                    Platforms.MACOSX.value,
-                    Platforms.WINDOWS.value,
-                ],
-                "app-restrictions": {
-                    Suites.PERFTEST.value: [
-                        Apps.FENIX.value,
-                        Apps.GECKOVIEW.value,
-                        Apps.CHROME_M.value,
-                        Apps.FIREFOX.value,
-                    ],
-                },
+                "query": {Suites.TALOS.value: ["'sessionrestore | 'other !damp"]},
                 "tasks": [],
-                "description": (
-                    "A group of tests that monitor startup performance of our "
-                    "android and desktop browsers"
-                ),
-            },
-            "Machine Learning": {
-                "query": {
-                    Suites.PERFTEST.value: ["'perftest '-ml-"],
-                },
-                "suites": [Suites.PERFTEST.value],
-                "platform-restrictions": [
-                    Platforms.DESKTOP.value,
-                    Platforms.LINUX.value,
-                    Platforms.MACOSX.value,
-                    Platforms.WINDOWS.value,
-                ],
-                "variant-restrictions": {Suites.PERFTEST.value: []},
-                "app-restrictions": {
-                    Suites.PERFTEST.value: [
-                        Apps.FIREFOX.value,
-                    ],
-                },
-                "tasks": [],
-                "description": (
-                    "A set of tests used to test machine learning performance in Firefox."
-                ),
-            },
-            "Mobile Resource Usage": {
-                "query": {
-                    Suites.PERFTEST.value: ["'perftest 'resource"],
-                },
-                "suites": [Suites.PERFTEST.value],
-                "platform-restrictions": [
-                    Platforms.ANDROID.value,
-                ],
-                "variant-restrictions": {Suites.PERFTEST.value: []},
-                "app-restrictions": {
-                    Suites.PERFTEST.value: [
-                        Apps.FENIX.value,
-                        Apps.CHROME_M.value,
-                    ],
-                },
-                "tasks": [],
-                "description": ("A set of tests for testing resource usage on mobile."),
-            },
-            "Translations": {
-                "query": {
-                    Suites.PERFTEST.value: ["'perftest 'tr8ns"],
-                },
-                "suites": [Suites.PERFTEST.value],
-                "variant-restrictions": {Suites.PERFTEST.value: []},
-                "platform-restrictions": [
-                    Platforms.DESKTOP.value,
-                    Platforms.LINUX.value,
-                    Platforms.MACOSX.value,
-                    Platforms.WINDOWS.value,
-                ],
-                "app-restrictions": {
-                    Suites.PERFTEST.value: [
-                        Apps.FIREFOX.value,
-                    ],
-                },
-                "tasks": [],
-                "description": (
-                    "A set of tests used to test Translations performance in Firefox."
-                ),
-            },
-            "Critical Android Performance": {
-                "query": {
-                    Suites.RAPTOR.value: ["'speedometer3 | 'jetstream"],
-                    Suites.PERFTEST.value: ["'applink-startup"],
-                },
-                "suites": [Suites.RAPTOR.value, Suites.PERFTEST.value],
-                "variant-restrictions": {
-                    Suites.PERFTEST.value: [],
-                    Suites.RAPTOR.value: [],
-                },
-                "platform-restrictions": [
-                    Platforms.ANDROID_A55.value,
-                ],
-                "app-restrictions": {
-                    Suites.PERFTEST.value: [
-                        Apps.FENIX.value,
-                    ],
-                    Suites.RAPTOR.value: [
-                        Apps.FENIX.value,
-                    ],
-                },
-                "tasks": [],
-                "try-config-defaults": {"per-task-rebuild": {"speedometer3": 10}},
-                "description": (
-                    "Our most important set of tests for android performance."
-                ),
+                "description": "Measure Firefox startup and session restore.",
             },
             "Critical Desktop Performance": {
                 "query": {
                     Suites.RAPTOR.value: ["'browsertime 'speedometer3"],
                 },
                 "variant-restrictions": {Suites.RAPTOR.value: [Variants.NOVA.value]},
-                "suites": [Suites.RAPTOR.value],
-                "platform-restrictions": [
-                    Platforms.DESKTOP.value,
-                    Platforms.LINUX.value,
-                    Platforms.MACOSX.value,
-                    Platforms.WINDOWS.value,
-                ],
-                "app-restrictions": {},
                 "tasks": [],
                 "try-config-defaults": {"per-task-rebuild": {"speedometer3": 20}},
                 "description": (

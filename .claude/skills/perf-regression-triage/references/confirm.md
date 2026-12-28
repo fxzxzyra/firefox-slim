@@ -100,7 +100,7 @@ you want to know the true blast radius, and a fix that helps one test can hurt a
 Narrow only if the user is explicitly trading coverage for turnaround:
 
 ```
-./mach try perf --alert <ALERT_ID> --tests speedometer3 --platforms linux --rebuild 10 \
+./mach try perf --alert <ALERT_ID> --tests speedometer3 --rebuild 10 \
   --no-artifact
 ```
 
