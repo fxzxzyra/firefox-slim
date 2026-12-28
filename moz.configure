@@ -274,31 +274,16 @@ set_define("MOZ_VALGRIND", check_valgrind)
 set_config("MOZ_VALGRIND", check_valgrind)
 
 
-@depends(when=True)
-def library_name_info():
-    return namespace(
-        dll=namespace(prefix="lib", suffix=".so"),
-        lib=namespace(prefix="lib", suffix="a"),
-        obj=namespace(prefix="", suffix="o"),
-    )
-
-
-host_library_name_info = library_name_info
-
-set_config("DLL_PREFIX", library_name_info.dll.prefix)
-set_config("DLL_SUFFIX", library_name_info.dll.suffix)
-set_config("HOST_DLL_PREFIX", host_library_name_info.dll.prefix)
-set_config("HOST_DLL_SUFFIX", host_library_name_info.dll.suffix)
-set_config("LIB_PREFIX", library_name_info.lib.prefix)
-set_config("LIB_SUFFIX", library_name_info.lib.suffix)
-set_config("OBJ_SUFFIX", library_name_info.obj.suffix)
-set_define(
-    "MOZ_DLL_PREFIX", depends(library_name_info.dll.prefix)(lambda s: '"%s"' % s)
-)
-set_define(
-    "MOZ_DLL_SUFFIX", depends(library_name_info.dll.suffix)(lambda s: '"%s"' % s)
-)
-set_config("HOST_LIB_PREFIX", host_library_name_info.lib.prefix)
+set_config("DLL_PREFIX", "lib")
+set_config("DLL_SUFFIX", ".so")
+set_config("HOST_DLL_PREFIX", "lib")
+set_config("HOST_DLL_SUFFIX", ".so")
+set_config("LIB_PREFIX", "lib")
+set_config("LIB_SUFFIX", "a")
+set_config("OBJ_SUFFIX", "o")
+set_define("MOZ_DLL_PREFIX", '"lib"')
+set_define("MOZ_DLL_SUFFIX", '".so"')
+set_config("HOST_LIB_PREFIX", "lib")
 set_config("WASM_OBJ_SUFFIX", "wasm")
 
 

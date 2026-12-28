@@ -153,13 +153,13 @@ def bindgen_clang_compiler(
     )
 
 
-@depends("--with-libclang-path", bindgen_clang_compiler, host_library_name_info, host)
+@depends("--with-libclang-path", bindgen_clang_compiler)
 @checking("for libclang for bindgen", lambda x: x if x else "not found")
 @imports("glob")
 @imports(_from="os", _import="pathsep")
 @imports(_from="os.path", _import="split", _as="pathsplit")
 @imports("re")
-def bindgen_libclang_path(libclang_path, clang, library_name_info, host):
+def bindgen_libclang_path(libclang_path, clang):
     if not clang:
         if libclang_path:
             die(
@@ -170,17 +170,7 @@ def bindgen_libclang_path(libclang_path, clang, library_name_info, host):
     # Try to ensure that the clang shared library that bindgen is going
     # to look for is actually present.  The files that we search for
     # mirror the logic in clang-sys/build.rs.
-    libclang_choices = []
-    if host.os == "WINNT":
-        libclang_choices.append("libclang.dll")
-    libclang_choices.append(
-        "%sclang%s" % (library_name_info.dll.prefix, library_name_info.dll.suffix)
-    )
-    if host.kernel == "Linux":
-        libclang_choices.append("libclang.so.*")
-
-    if host.os == "OpenBSD":
-        libclang_choices.append("libclang.so.*.*")
+    libclang_choices = ["libclang.so", "libclang.so.*"]
 
     candidates = []
     if not libclang_path:
@@ -188,25 +178,8 @@ def bindgen_libclang_path(libclang_path, clang, library_name_info, host):
         clang_search_dirs = check_cmd_output(clang.path, "-print-search-dirs")
         for line in clang_search_dirs.splitlines():
             name, _, value = line.partition(": =")
-            if host.os == "WINNT" and name == "programs":
-                # On Windows, libclang.dll is in bin/ rather than lib/,
-                # so scan the programs search dirs.
-                # To make matters complicated, clang before version 9 uses `:`
-                # separate between paths (and `;` in newer versions)
-                if pathsep in value:
-                    candidates.extend(value.split(pathsep))
-                else:
-                    for part in value.split(":"):
-                        # Assume that if previous "candidate" was of length 1,
-                        # it's a drive letter and the current part is the rest of
-                        # the corresponding full path.
-                        if candidates and len(candidates[-1]) == 1:
-                            candidates[-1] += ":" + part
-                        else:
-                            candidates.append(part)
-            elif host.os != "WINNT" and name == "libraries":
-                # On other platforms, use the directories from the libraries
-                # search dirs that looks like $something/clang/$version.
+            if name == "libraries":
+                # Use directories that look like $something/clang/$version.
                 for dir in value.split(pathsep):
                     dir, version = pathsplit(dir)
                     if re.match(r"[0-9.]+", version):
@@ -231,7 +204,7 @@ def bindgen_config_paths(clang, libclang, build_project):
     # Actually, we don't want to force an error if we're not building the
     # browser generally.  We therefore whitelist the projects that require
     # bindgen facilities at this point and leave it at that.
-    if build_project in ("browser", "mobile/android"):
+    if build_project == "browser":
         if not clang:
             die(
                 "Could not find clang to generate run bindings for C/C++. "

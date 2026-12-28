@@ -3,8 +3,8 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 
-@depends(host_library_name_info, build_environment, when="--enable-clang-plugin")
-def clang_plugin_path(library_name_info, build_env):
+@depends(build_environment, when="--enable-clang-plugin")
+def clang_plugin_path(build_env):
     topobjdir = build_env.topobjdir
     if topobjdir.endswith("/js/src"):
         topobjdir = topobjdir[:-7]
@@ -13,8 +13,7 @@ def clang_plugin_path(library_name_info, build_env):
             topobjdir,
             "build",
             "clang-plugin",
-            "%sclang-plugin%s"
-            % (library_name_info.dll.prefix, library_name_info.dll.suffix),
+            "libclang-plugin.so",
         )
     )
 
@@ -46,7 +45,6 @@ set_config("ENABLE_MOZSEARCH_PLUGIN", True, when="--enable-mozsearch-plugin")
 
 @depends(
     clang_plugin_path,
-    host,
     llvm_config,
     "--enable-mozsearch-plugin",
     build_environment,
@@ -54,18 +52,12 @@ set_config("ENABLE_MOZSEARCH_PLUGIN", True, when="--enable-mozsearch-plugin")
 )
 def clang_plugin_flags(
     clang_plugin,
-    host,
     llvm_config,
     enable_mozsearch_plugin,
     build_environment,
 ):
     llvm_cxxflags = check_cmd_output(llvm_config, "--cxxflags").split()
     llvm_ldflags = check_cmd_output(llvm_config, "--ldflags").replace("\n", " ").split()
-
-    if host.kernel == "WINNT":
-        # Replace any backslashes from paths with forward slash.
-        llvm_cxxflags = [arg.replace("\\", "/") for arg in llvm_cxxflags]
-        llvm_ldflags = [arg.replace("\\", "/") for arg in llvm_ldflags]
 
     clang_plugin_flags = [
         "-Xclang",

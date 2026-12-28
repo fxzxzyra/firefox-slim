@@ -3076,16 +3076,13 @@ def no_pkg_files():
 set_config("NO_PKG_FILES", no_pkg_files)
 
 
-@depends(
-    library_name_info.dll.prefix,
-    library_name_info.dll.suffix,
-)
+@depends(when=True)
 @imports(_from="mozbuild.packaging", _import="quote_defines")
-def package_toolkit_defines(dll_prefix, dll_suffix):
+def package_toolkit_defines():
     return quote_defines(
         [
-            f"-DDLL_PREFIX={dll_prefix}",
-            f"-DDLL_SUFFIX={dll_suffix}",
+            "-DDLL_PREFIX=lib",
+            "-DDLL_SUFFIX=.so",
             "-DBIN_SUFFIX=",
         ]
     )
