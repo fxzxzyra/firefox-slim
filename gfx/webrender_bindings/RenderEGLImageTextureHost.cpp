@@ -37,7 +37,6 @@ wr::WrExternalImage RenderEGLImageTextureHost::Lock(uint8_t aChannelIndex,
 
   if (mGL.get() != aGL) {
     if (mGL) {
-      // This should not happen. On android, SingletonGL is used.
       MOZ_ASSERT_UNREACHABLE("Unexpected GL context");
       return InvalidToWrExternalImage();
     }
@@ -64,7 +63,6 @@ RefPtr<layers::TextureSource> RenderEGLImageTextureHost::CreateTextureSource(
   gl::GLContext* gl = aProvider->GetGLContext();
   if (mGL.get() != gl) {
     if (mGL) {
-      // This should not happen. On android, SingletonGL is used.
       MOZ_ASSERT_UNREACHABLE("Unexpected GL context");
       return nullptr;
     }

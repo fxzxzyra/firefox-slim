@@ -1906,7 +1906,6 @@ interface nsIDOMWindowUtils : nsISupports {
    *
    * a new directory with name "wr-capture" is created to hold the captures.
    * it is relative to:
-   * - the |PUBLIC_STORAGE| environment variable, if set, else
    * - the |MOZ_UPLOAD_DIR| environment variable, if set, else
    * - the user's home directory, if known, else
    * the current directory.

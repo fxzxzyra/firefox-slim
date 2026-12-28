@@ -1738,10 +1738,6 @@ void Gecko_GetSafeAreaInsets(const nsPresContext* aPresContext, float* aTop,
   *aLeft = insets.left;
 }
 
-void Gecko_PrintfStderr(const nsCString* aStr) {
-  printf_stderr("%s", aStr->get());
-}
-
 nsAtom* Gecko_Element_ImportedPart(const nsAttrValue* aValue,
                                    nsAtom* aPartName) {
   if (aValue->Type() != nsAttrValue::eShadowParts) {

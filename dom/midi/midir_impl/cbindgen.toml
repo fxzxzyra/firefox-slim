@@ -11,8 +11,5 @@ language = "C++"
 include_guard = "midir_impl_ffi_generated_h"
 includes = ["nsStringFwd.h", "nsTArrayForwardDeclare.h"]
 
-[defines]
-"target_os = windows" = "XP_WIN"
-
 [export.rename]
 "ThinVec" = "nsTArray"

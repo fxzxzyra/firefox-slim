@@ -2647,23 +2647,11 @@ fn generate_capture_path(moz_revision: *const c_char) -> Option<PathBuf> {
     use std::fs::{create_dir_all, File};
     use std::io::Write;
 
-    let local_dir = PathBuf::from("wr-capture");
-
-    // On Android we need to write into a particular folder on external
-    // storage so that (a) it can be written without requiring permissions
-    // and (b) it can be pulled off via `adb pull`. This env var is set
-    // in GeckoLoader.java.
-    // When running in Firefox CI, the MOZ_UPLOAD_DIR variable is set to a path
-    // that taskcluster will export artifacts from, so let's put it there.
-    let mut path = if let Ok(storage_path) = env::var("PUBLIC_STORAGE") {
-        PathBuf::from(storage_path).join(local_dir)
-    } else if let Ok(storage_path) = env::var("MOZ_UPLOAD_DIR") {
-        PathBuf::from(storage_path).join(local_dir)
-    } else if let Some(storage_path) = dirs::home_dir() {
-        storage_path.join(local_dir)
-    } else {
-        local_dir
-    };
+    let mut path = env::var_os("MOZ_UPLOAD_DIR")
+        .map(PathBuf::from)
+        .or_else(dirs::home_dir)
+        .unwrap_or_default()
+        .join("wr-capture");
 
     // Increment the extension until we find a fresh path
     while path.is_dir() {
@@ -2675,7 +2663,6 @@ fn generate_capture_path(moz_revision: *const c_char) -> Option<PathBuf> {
         path.set_extension((count + 1).to_string());
     }
 
-    // Use warn! so that it gets emitted to logcat on android as well
     let border = "--------------------------\n";
     warn!("{} Capturing WR state to: {:?}\n{}", &border, &path, &border);
 

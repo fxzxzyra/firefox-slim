@@ -632,8 +632,6 @@ mozilla::StyleGtkThemeFamily Gecko_MediaFeatures_GtkThemeFamily();
 void Gecko_GetSafeAreaInsets(const nsPresContext*, float*, float*, float*,
                              float*);
 
-void Gecko_PrintfStderr(const nsCString*);
-
 bool Gecko_GetAnchorPosOffset(
     const AnchorPosOffsetResolutionParams* aParams, const nsAtom* aAnchorName,
     const mozilla::StyleCascadeLevel* aTreeScope,

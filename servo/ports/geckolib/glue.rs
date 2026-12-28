@@ -22,6 +22,8 @@ use servo_arc::{Arc, ArcBorrow};
 use smallvec::SmallVec;
 use std::collections::{BTreeSet, HashSet};
 use std::fmt::Write;
+#[cfg(feature = "gecko_debug")]
+use std::io::Write as _;
 use std::iter;
 use std::os::raw::c_void;
 use std::ptr;
@@ -4926,41 +4928,32 @@ pub extern "C" fn Servo_ComputedValues_GetMatchingDeclarations(
     }
 }
 
-/// println_stderr!() calls Gecko's printf_stderr(), which, unlike eprintln!(),
-/// will funnel output to Android logcat.
-#[cfg(feature = "gecko_debug")]
-macro_rules! println_stderr {
-    ($($e:expr),+) => {
-        {
-            let mut s = nsCString::new();
-            write!(s, $($e),+).unwrap();
-            s.write_char('\n').unwrap();
-            unsafe { bindings::Gecko_PrintfStderr(&s); }
-        }
-    }
-}
-
 #[cfg(feature = "gecko_debug")]
 fn dump_properties_and_rules(cv: &ComputedValues, properties: &LonghandIdSet) {
-    println_stderr!("  Properties:");
+    let _ = writeln!(std::io::stderr(), "  Properties:");
     for p in properties.iter() {
         let mut v = nsCString::new();
         cv.computed_or_resolved_value(p, None, &mut v).unwrap();
-        println_stderr!("    {:?}: {}", p, v);
+        let _ = writeln!(std::io::stderr(), "    {:?}: {}", p, v);
     }
     dump_rules(cv);
 }
 
 #[cfg(feature = "gecko_debug")]
 fn dump_rules(cv: &ComputedValues) {
-    println_stderr!("  Rules({:?}):", cv.pseudo());
+    let _ = writeln!(std::io::stderr(), "  Rules({:?}):", cv.pseudo());
     let Some(ref rules) = cv.rules else { return };
     for rn in rules.self_and_ancestors() {
         if rn.importance().important() {
             continue;
         }
         if let Some(d) = rn.style_source() {
-            println_stderr!("    {:?} - {:?}", d.get(), rn.cascade_priority());
+            let _ = writeln!(
+                std::io::stderr(),
+                "    {:?} - {:?}",
+                d.get(),
+                rn.cascade_priority()
+            );
         }
     }
 }
@@ -4999,9 +4992,9 @@ pub extern "C" fn Servo_ComputedValues_EqualForCachedAnonymousContentStyle(
     differing_properties.remove_all(&LonghandIdSet::has_no_effect_on_gecko_scrollbars());
 
     if !differing_properties.is_empty() {
-        println_stderr!("Actual style:");
+        let _ = writeln!(std::io::stderr(), "Actual style:");
         dump_properties_and_rules(a, &differing_properties);
-        println_stderr!("Expected style:");
+        let _ = writeln!(std::io::stderr(), "Expected style:");
         dump_properties_and_rules(b, &differing_properties);
     }
 

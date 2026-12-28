@@ -12,9 +12,6 @@ header = """/* This Source Code Form is subject to the terms of the Mozilla Publ
 #define mozilla_ServoStyleConsts_h
 """
 trailer = """
-#pragma pop_macro("STRICT")
-#pragma pop_macro("TRANSPARENT")
-
 #endif // mozilla_ServoStyleConsts_h
 
 #pragma GCC diagnostic pop
@@ -31,13 +28,6 @@ tab_width = 2
 language = "C++"
 namespaces = ["mozilla"]
 includes = ["mozilla/ServoStyleConstsForwards.h"]
-after_includes = """
-// Work-around silly windows.h define.
-#pragma push_macro("STRICT")
-#undef STRICT
-#pragma push_macro("TRANSPARENT")
-#undef TRANSPARENT
-"""
 usize_is_size_t = true
 
 [parse]
