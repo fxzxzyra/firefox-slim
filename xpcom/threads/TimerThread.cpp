@@ -318,8 +318,6 @@ void TimerEventAllocator::Free(void* aPtr) {
 
 struct TimerMarker : public BaseMarkerType<TimerMarker> {
   static constexpr const char* Name = "Timer";
-  // Call sites pass the timer's own name, so ETW must keep that name.
-  static constexpr bool ETWStoreName = true;
   using MS = MarkerSchema;
   static constexpr MS::PayloadField PayloadFields[] = {
       {"delay", MS::InputType::TimeDuration, "Delay", MS::Format::Milliseconds},
@@ -380,23 +378,10 @@ struct TimerMarker : public BaseMarkerType<TimerMarker> {
           "threadId", static_cast<int64_t>(aThreadId.ThreadId().ToNumber()));
     }
   }
-  static void TranslateMarkerInputToSchema(void* aContext, TimeDuration aDelay,
-                                           uint8_t aType,
-                                           MarkerThreadId aThreadId,
-                                           bool aCanceled) {
-    ETW::OutputMarkerSchema(
-        aContext, TimerMarker{}, aDelay,
-        mozilla::ProfilerString8View::WrapNullTerminatedString(
-            TimerTypeString(aType)),
-        aCanceled, static_cast<int64_t>(aThreadId.ThreadId().ToNumber()));
-  }
 };
 
 struct AddRemoveTimerMarker : public BaseMarkerType<AddRemoveTimerMarker> {
   static constexpr const char* Name = "AddRemoveTimer";
-  // Call sites pass "PostTimerEvent", "AddTimer" or "RemoveTimer", so ETW must
-  // keep that name.
-  static constexpr bool ETWStoreName = true;
   using MS = MarkerSchema;
   static constexpr MS::PayloadField PayloadFields[] = {
       {"name", MS::InputType::CString, "Name", MS::Format::String},
@@ -411,13 +396,6 @@ struct AddRemoveTimerMarker : public BaseMarkerType<AddRemoveTimerMarker> {
   static constexpr const char* TableLabel =
       "{marker.data.name} - {marker.data.delay}";
 
-  static void TranslateMarkerInputToSchema(
-      void* aContext, const ProfilerString8View& aTimerName,
-      TimeDuration aDelay, MarkerThreadId aThreadId) {
-    ETW::OutputMarkerSchema(
-        aContext, AddRemoveTimerMarker{}, aTimerName, aDelay,
-        static_cast<int64_t>(aThreadId.ThreadId().ToNumber()));
-  }
   static void StreamJSONMarkerData(baseprofiler::SpliceableJSONWriter& aWriter,
                                    const ProfilerString8View& aTimerName,
                                    TimeDuration aDelay,

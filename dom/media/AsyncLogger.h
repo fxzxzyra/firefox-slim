@@ -226,7 +226,6 @@ class AsyncLogger {
     static constexpr const char* ChartLabel = "{marker.data.name}";
     static constexpr const char* TableLabel = "{marker.data.name}";
     // Each marker carries the name of the traced section.
-    static constexpr bool ETWStoreName = true;
   };
 
   struct TracingMarker : public BaseMarkerType<TracingMarker> {
@@ -237,7 +236,6 @@ class AsyncLogger {
         MS::Location::MarkerTable,
     };
     // Each marker carries the name of the traced section.
-    static constexpr bool ETWStoreName = true;
   };
 
   bool BeginLogging() {

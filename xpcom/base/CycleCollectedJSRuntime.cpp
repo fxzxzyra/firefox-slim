@@ -1210,7 +1210,6 @@ struct GCMajorMarker : public BaseMarkerType<GCMajorMarker> {
   static constexpr MS::Location Locations[] = {MS::Location::MarkerChart,
                                                MS::Location::MarkerTable,
                                                MS::Location::TimelineMemory};
-  static constexpr MS::ETWMarkerGroup Group = MS::ETWMarkerGroup::Memory;
 
   static void StreamJSONMarkerData(
       mozilla::baseprofiler::SpliceableJSONWriter& aWriter,
@@ -1240,7 +1239,6 @@ struct GCSliceMarker : public BaseMarkerType<GCSliceMarker> {
   static constexpr const char* Description =
       "One slice of an incremental garbage collection (GC). The main "
       "thread is blocked during this time.";
-  static constexpr MS::ETWMarkerGroup Group = MS::ETWMarkerGroup::Memory;
 
   static void StreamJSONMarkerData(
       mozilla::baseprofiler::SpliceableJSONWriter& aWriter,
@@ -1312,8 +1310,6 @@ struct GCMinorMarker : public BaseMarkerType<GCMinorMarker> {
       "A minor GC (aka nursery collection) to clear out the buffer used "
       "for recent allocations and move surviving data to the tenured "
       "(long-lived) heap.";
-
-  static constexpr MS::ETWMarkerGroup Group = MS::ETWMarkerGroup::Memory;
 
   static void StreamJSONMarkerData(
       mozilla::baseprofiler::SpliceableJSONWriter& aWriter,

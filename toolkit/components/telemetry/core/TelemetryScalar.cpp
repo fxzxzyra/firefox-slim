@@ -4,10 +4,10 @@
 
 #include "TelemetryScalar.h"
 
-#include "ETWTools.h"
 #include "ipc/TelemetryIPCAccumulator.h"
 #include "js/Array.h"               // JS::GetArrayLength, JS::IsArrayObject
 #include "js/PropertyAndElement.h"  // JS_DefineProperty, JS_DefineUCProperty, JS_Enumerate, JS_GetElement, JS_GetProperty, JS_GetPropertyById, JS_HasProperty
+#include "mozilla/ProfilerMarkers.h"
 #include "mozilla/dom/ContentParent.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/StaticMutex.h"
@@ -62,7 +62,6 @@ struct ScalarMarker : public mozilla::BaseMarkerType<ScalarMarker> {
   static constexpr const char* Name = "Scalar";
   // Only the name tells "Scalar::Set" from "Scalar::Add", and either of them
   // from their "ChildScalar::" counterparts.
-  static constexpr bool ETWStoreName = true;
   using MS = mozilla::MarkerSchema;
   static constexpr MS::Location Locations[] = {
       MS::Location::MarkerChart,
@@ -72,10 +71,6 @@ struct ScalarMarker : public mozilla::BaseMarkerType<ScalarMarker> {
       {"id", MS::InputType::CString, "Scalar Name", MS::Format::UniqueString},
       {"key", MS::InputType::CString, "Key", MS::Format::String},
       {"scalarType", MS::InputType::CString, "Type", MS::Format::UniqueString},
-      // "val" is a uint, a string or a bool depending on the scalar's type, so
-      // this InputType should be CString for ETW to carry all of them. That
-      // isn't possible yet, see bug 2072225; in the meantime use Uint64, which
-      // is only meaningful for uint and bool scalars.
       {"val", MS::InputType::Uint64, "Value", MS::Format::String},
   };
   static constexpr const char* TooltipLabel =
@@ -103,15 +98,6 @@ struct ScalarMarker : public mozilla::BaseMarkerType<ScalarMarker> {
     }
   }
 
-  static void TranslateMarkerInputToSchema(
-      void* aContext, const mozilla::ProfilerString8View& aName,
-      const uint32_t& aKind, const nsCString& aKey,
-      const ScalarVariant& aValue) {
-    ETW::OutputMarkerSchema(
-        aContext, ScalarMarker{}, aName, mozilla::ProfilerString8View(aKey),
-        ScalarTypeToString(aKind), ScalarValueToUint64(aKind, aValue));
-  }
-
  private:
   static mozilla::ProfilerString8View ScalarTypeToString(uint32_t aKind) {
     if (aKind == nsITelemetry::SCALAR_TYPE_COUNT) {
@@ -123,16 +109,6 @@ struct ScalarMarker : public mozilla::BaseMarkerType<ScalarMarker> {
     return "bool";
   }
 
-  static uint64_t ScalarValueToUint64(uint32_t aKind,
-                                      const ScalarVariant& aValue) {
-    if (aKind == nsITelemetry::SCALAR_TYPE_COUNT) {
-      return aValue.as<uint32_t>();
-    }
-    if (aKind == nsITelemetry::SCALAR_TYPE_STRING) {
-      return 0;
-    }
-    return aValue.as<bool>() ? 1 : 0;
-  }
 };
 
 }  // namespace geckoprofiler::markers

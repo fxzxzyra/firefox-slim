@@ -43,12 +43,12 @@
 #include "ProfilerStackWalk.h"
 #include "ProfilerRustBindings.h"
 #include "mozilla/Assertions.h"
+#include "mozilla/Flow.h"
 #include "mozilla/HelperMacros.h"
 #include "mozilla/PodOperations.h"
 #include "mozilla/Likely.h"
 #include "mozilla/Maybe.h"
 #include "mozilla/MozPromise.h"
-#include "mozilla/Perfetto.h"
 #include "nsID.h"
 #include "nsIDUtils.h"
 #include "nsString.h"
@@ -58,7 +58,6 @@
 #include "nsISupports.h"
 #include "nsXPCOM.h"
 #include "VTuneProfiler.h"
-#include "ETWTools.h"
 
 #include "js/ProfilingFrameIterator.h"
 #include "memory_counter.h"
@@ -657,20 +656,6 @@ static void* AsyncSignalControlThreadEntry(void* aArg) {
 // - mProcessStartTime, because it's immutable;
 class CorePS {
  private:
-#ifdef MOZ_PERFETTO
-  class PerfettoObserver : public perfetto::TrackEventSessionObserver {
-   public:
-    PerfettoObserver() { perfetto::TrackEvent::AddSessionObserver(this); }
-    ~PerfettoObserver() { perfetto::TrackEvent::RemoveSessionObserver(this); }
-
-    void OnStart(const perfetto::DataSourceBase::StartArgs&) override {
-      mozilla::profiler::detail::RacyFeatures::SetPerfettoTracingActive();
-    }
-    void OnStop(const perfetto::DataSourceBase::StopArgs&) override {
-      mozilla::profiler::detail::RacyFeatures::SetPerfettoTracingInactive();
-    }
-  } perfettoObserver;
-#endif
 
   CorePS()
       : mProcessStartTime(TimeStamp::ProcessCreation()),
@@ -4878,13 +4863,6 @@ struct UnregisteredThreadLifetimeMarker
     }
   }
 
-  static void TranslateMarkerInputToSchema(
-      void* aContext, base::ProcessId aThreadId,
-      const ProfilerString8View& aName, const ProfilerString8View& aEndEvent) {
-    ETW::OutputMarkerSchema(aContext, UnregisteredThreadLifetimeMarker{},
-                            static_cast<int64_t>(aThreadId), ThreadName(aName),
-                            aEndEvent);
-  }
 };
 
 struct UnregisteredThreadCPUMarker
@@ -4918,15 +4896,6 @@ struct UnregisteredThreadCPUMarker
                              CPUUtilization(aCPUDiffNs, aStart, aEnd));
   }
 
-  static void TranslateMarkerInputToSchema(void* aContext,
-                                           base::ProcessId aThreadId,
-                                           int64_t aCPUDiffNs,
-                                           const TimeStamp& aStart,
-                                           const TimeStamp& aEnd) {
-    ETW::OutputMarkerSchema(aContext, UnregisteredThreadCPUMarker{},
-                            static_cast<int64_t>(aThreadId), aCPUDiffNs,
-                            CPUUtilization(aCPUDiffNs, aStart, aEnd));
-  }
 };
 
 }  // namespace geckoprofiler::markers
@@ -5578,8 +5547,6 @@ void profiler_init(void* aStackTop) {
   profiler_init_main_thread_id();
 
   VTUNE_INIT();
-  ETW::Init();
-  InitPerfetto();
 #if defined(MOZ_REPLACE_MALLOC) && defined(MOZ_PROFILER_MEMORY)
   mozilla::profiler::memory_hooks_tls_init();
 #endif
@@ -5820,7 +5787,6 @@ void profiler_shutdown(IsFastShutdown aIsFastShutdown) {
   LOG("profiler_shutdown");
 
   VTUNE_SHUTDOWN();
-  ETW::Shutdown();
 
   MOZ_RELEASE_ASSERT(NS_IsMainThread());
   MOZ_RELEASE_ASSERT(CorePS::Exists());
@@ -7166,20 +7132,6 @@ struct CPUAwakeMarker : public BaseMarkerType<CPUAwakeMarker> {
 #endif
   }
 
-  static void TranslateMarkerInputToSchema(void* aContext, int64_t aCPUTimeNs
-#if !defined(GP_PLAT_unknown)
-                                           ,
-                                           int64_t aCPUId
-#endif
-  ) {
-    ETW::OutputMarkerSchema(aContext, CPUAwakeMarker{},
-                            ToMilliseconds(aCPUTimeNs)
-#if !defined(GP_PLAT_unknown)
-                                ,
-                            aCPUId
-#endif
-    );
-  }
 };
 
 }  // namespace geckoprofiler::markers

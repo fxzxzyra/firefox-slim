@@ -12,7 +12,6 @@
 #include <mozilla/EnumSet.h>
 #include "mozilla/ProfilerPlatformMacros.h"
 #include "mozilla/ProfilerUtils.h"
-#include "mozilla/Perfetto.h"
 
 #include <functional>
 
@@ -238,22 +237,6 @@ class RacyFeatures {
     sActiveAndFeatures = Active | aFeatures;
   }
 
-  static void SetETWCollectionActive() {
-    sActiveAndFeatures |= ETWCollectionEnabled;
-  }
-
-  static void SetETWCollectionInactive() {
-    sActiveAndFeatures &= ~ETWCollectionEnabled;
-  }
-
-  static void SetPerfettoTracingActive() {
-    sActiveAndFeatures |= PerfettoTracingEnabled;
-  }
-
-  static void SetPerfettoTracingInactive() {
-    sActiveAndFeatures &= ~PerfettoTracingEnabled;
-  }
-
   static void SetInactive() { sActiveAndFeatures = 0; }
 
   static void SetPaused() { sActiveAndFeatures |= Paused; }
@@ -313,32 +296,11 @@ class RacyFeatures {
     return (af & Active) && !(af & (Paused | SamplingPaused));
   }
 
-  [[nodiscard]] static bool IsCollectingMarkers() {
-    uint32_t af = sActiveAndFeatures;  // copy it first
-    return ((af & Active) && !(af & Paused)) || (af & ETWCollectionEnabled) ||
-           (af & PerfettoTracingEnabled);
-  }
-
-  // This implementation must be kept in sync with
-  // `gecko_profiler::is_etw_collecting_markers` in the Profiler Rust API.
-  [[nodiscard]] static bool IsETWCollecting() {
-    uint32_t af = sActiveAndFeatures;  // copy it first
-    return (af & ETWCollectionEnabled);
-  }
-
-  // This implementation must be kept in sync with
-  // `gecko_profiler::is_perfetto_tracing` in the Profiler Rust API.
-  [[nodiscard]] static bool IsPerfettoTracing() {
-    uint32_t af = sActiveAndFeatures;  // copy it first
-    return (af & PerfettoTracingEnabled);
-  }
 
  private:
   static constexpr uint32_t Active = 1u << 31;
   static constexpr uint32_t Paused = 1u << 30;
   static constexpr uint32_t SamplingPaused = 1u << 29;
-  static constexpr uint32_t ETWCollectionEnabled = 1u << 28;
-  static constexpr uint32_t PerfettoTracingEnabled = 1u << 27;
 
 // Ensure Active/Paused don't overlap with any of the feature bits.
 #define NO_OVERLAP(n_, str_, Name_, desc_)                \
@@ -386,19 +348,9 @@ class RacyFeatures {
   return mozilla::profiler::detail::RacyFeatures::IsActiveAndUnpaused();
 }
 
-// Same as profiler_is_active_and_unpaused(), but also checks if the  ETW is
-// collecting markers.
+// Reports whether the profiler is collecting markers.
 [[nodiscard]] inline bool profiler_is_collecting_markers() {
-  return mozilla::profiler::detail::RacyFeatures::IsCollectingMarkers();
-}
-
-// Reports if our ETW tracelogger is running.
-[[nodiscard]] inline bool profiler_is_etw_collecting_markers() {
-  return mozilla::profiler::detail::RacyFeatures::IsETWCollecting();
-}
-
-[[nodiscard]] inline bool profiler_is_perfetto_tracing() {
-  return mozilla::profiler::detail::RacyFeatures::IsPerfettoTracing();
+  return mozilla::profiler::detail::RacyFeatures::IsActiveAndUnpaused();
 }
 
 // Is the profiler active and paused? Returns false if the profiler is inactive.

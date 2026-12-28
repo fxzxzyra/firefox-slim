@@ -9,7 +9,6 @@
 #  include <fcntl.h>
 #  include <sys/mman.h>
 
-#include "ETWTools.h"
 #include "GeckoProfiler.h"
 #include "PerformanceEntry.h"
 #include "PerformanceMainThread.h"
@@ -22,7 +21,6 @@
 #include "mozilla/BasePrincipal.h"
 #include "mozilla/ErrorResult.h"
 #include "mozilla/IntegerPrintfMacros.h"
-#include "mozilla/Perfetto.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/TimeStamp.h"
 #include "mozilla/dom/MessagePortBinding.h"
@@ -320,8 +318,6 @@ struct UserTimingMarker : public BaseMarkerType<UserTimingMarker> {
   static constexpr MS::Location Locations[] = {MS::Location::MarkerChart,
                                                MS::Location::MarkerTable};
   static constexpr const char* AllLabels = "{marker.data.name}";
-
-  static constexpr MS::ETWMarkerGroup Group = MS::ETWMarkerGroup::UserMarkers;
 
   static void StreamJSONMarkerData(
       baseprofiler::SpliceableJSONWriter& aWriter,
@@ -818,24 +814,6 @@ already_AddRefed<PerformanceMeasure> Performance::Measure(
     detail.setNull();
   }
 
-#ifdef MOZ_PERFETTO
-  // Perfetto requires that events are properly nested within each category.
-  // Since this is not a guarantee here, we need to define a dynamic category
-  // for each measurement so it's not prematurely ended by another measurement
-  // that overlaps.  We also use the usertiming category to guard these markers
-  // so it's easy to toggle.
-  if (TRACE_EVENT_CATEGORY_ENABLED("usertiming")) {
-    NS_ConvertUTF16toUTF8 str(aName);
-    perfetto::DynamicCategory category{str.get()};
-    TimeStamp startTimeStamp =
-        CreationTimeStamp() + TimeDuration::FromMilliseconds(startTime);
-    TimeStamp endTimeStamp =
-        CreationTimeStamp() + TimeDuration::FromMilliseconds(endTime);
-    PERFETTO_TRACE_EVENT_BEGIN(category, perfetto::DynamicString{str.get()},
-                               startTimeStamp);
-    PERFETTO_TRACE_EVENT_END(category, endTimeStamp);
-  }
-#endif
 
   RefPtr<PerformanceMeasure> performanceMeasure = new PerformanceMeasure(
       GetParentObject(), aName, startTime, endTime, detail);

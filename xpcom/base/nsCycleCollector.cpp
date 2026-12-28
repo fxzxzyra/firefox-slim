@@ -1347,7 +1347,7 @@ mozilla::CycleCollectorStats* CycleCollectorStats::Get() {
 }
 
 ////////////////////////////////////////////////////////////////////////
-// Profiler & ETW markers
+// Profiler markers
 ////////////////////////////////////////////////////////////////////////
 
 namespace geckoprofiler::markers {
@@ -1396,31 +1396,6 @@ struct CCIntervalMarker : public mozilla::BaseMarkerType<CCIntervalMarker> {
   static constexpr MS::Location Locations[] = {MS::Location::MarkerChart,
                                                MS::Location::MarkerTable,
                                                MS::Location::TimelineMemory};
-  static constexpr MS::ETWMarkerGroup Group = MS::ETWMarkerGroup::Memory;
-
-  static void TranslateMarkerInputToSchema(
-      void* aContext, bool aIsStart,
-      const mozilla::ProfilerString8View& aReason,
-      uint32_t aForgetSkippableBeforeCC, uint32_t aSuspectedAtCCStart,
-      uint32_t aRemovedPurples, bool aForcedGC, bool aMergedZones,
-      bool aAnyManual, uint32_t aVisitedRefCounted, uint32_t aVisitedGCed,
-      uint32_t aFreedRefCounted, uint32_t aFreedGCed, uint32_t aFreedJSZones,
-      uint32_t aNumSlices, const mozilla::TimeDuration& aMaxSliceTime) {
-    uint32_t none = 0;
-    if (aIsStart) {
-      ETW::OutputMarkerSchema(aContext, CCIntervalMarker{}, aReason,
-                              mozilla::TimeDuration{}, aSuspectedAtCCStart,
-                              none, false, false, false,
-                              aForgetSkippableBeforeCC, none, none, none, none,
-                              none, aRemovedPurples);
-    } else {
-      ETW::OutputMarkerSchema(
-          aContext, CCIntervalMarker{}, mozilla::ProfilerStringView(""),
-          aMaxSliceTime, none, aNumSlices, aAnyManual, aForcedGC, aMergedZones,
-          none, aVisitedRefCounted, aVisitedGCed, aFreedRefCounted, aFreedGCed,
-          aFreedJSZones, none);
-    }
-  }
 
   static void StreamJSONMarkerData(
       mozilla::baseprofiler::SpliceableJSONWriter& aWriter, bool aIsStart,

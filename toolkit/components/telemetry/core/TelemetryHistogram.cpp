@@ -6,7 +6,6 @@
 
 #include <limits>
 #include "base/histogram.h"
-#include "ETWTools.h"
 #include "ipc/TelemetryIPCAccumulator.h"
 #include "jsapi.h"
 #include "jsfriendapi.h"
@@ -14,6 +13,7 @@
 #include "js/GCAPI.h"
 #include "js/Object.h"  // JS::GetClass, JS::GetMaybePtrFromReservedSlot, JS::SetReservedSlot
 #include "js/PropertyAndElement.h"  // JS_DefineElement, JS_DefineFunction, JS_DefineProperty, JS_DefineUCProperty, JS_Enumerate, JS_GetElement, JS_GetProperty, JS_GetPropertyById
+#include "mozilla/ProfilerMarkers.h"
 #include "mozilla/dom/ToJSValue.h"
 #include "mozilla/gfx/GPUProcessManager.h"
 #include "mozilla/StartupTimeline.h"
@@ -1500,7 +1500,6 @@ namespace geckoprofiler::markers {
 struct HistogramMarker : public mozilla::BaseMarkerType<HistogramMarker> {
   static constexpr const char* Name = "Hist";
   // "Histogram::Add" and "ChildHistogram::Add" only differ by their name.
-  static constexpr bool ETWStoreName = true;
   using MS = mozilla::MarkerSchema;
   static constexpr MS::Location Locations[] = {
       MS::Location::MarkerChart,
@@ -1529,16 +1528,6 @@ struct HistogramMarker : public mozilla::BaseMarkerType<HistogramMarker> {
     aWriter.IntProperty("val", aSample);
   }
 
-  static void TranslateMarkerInputToSchema(void* aContext,
-                                           mozilla::Telemetry::HistogramID aId,
-                                           const nsCString& aKey,
-                                           uint32_t aSample) {
-    ETW::OutputMarkerSchema(
-        aContext, HistogramMarker{},
-        mozilla::ProfilerString8View::WrapNullTerminatedString(
-            GetHistogramName(aId)),
-        mozilla::ProfilerString8View(aKey), aSample);
-  }
 };
 
 }  // namespace geckoprofiler::markers

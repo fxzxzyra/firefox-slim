@@ -61,7 +61,7 @@ declared far from the code it covers:
 
 ```python
 # in toolkit/content/licenses/moz.build
-LICENSES["apache"].paths = ["third_party/perfetto"]
+LICENSES["apache"].paths = ["third_party/opentelemetry-cpp"]
 ```
 
 The two contribute to the same list, so a notice's heading in `about:license`

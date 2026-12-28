@@ -2439,13 +2439,6 @@ struct GtestMarker : public mozilla::BaseMarkerType<GtestMarker> {
     aWriter.TimeProperty("time", aTime);
     aWriter.StringProperty("color", "green");
   }
-  // The fake schema cannot be filled from the arguments, so nothing is output
-  // to ETW.
-  static void TranslateMarkerInputToSchema(
-      void* aContext, int aInt, double aDouble,
-      const mozilla::ProfilerString8View& aText,
-      const mozilla::ProfilerString8View& aUniqueText,
-      const mozilla::TimeStamp& aTime) {}
 };
 
 // User-defined marker type with no data, special frontend schema.

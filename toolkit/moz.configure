@@ -253,12 +253,6 @@ set_config("MOZ_FOLD_LIBS", False)
 # Some of the options here imply an option from js/moz.configure,
 # so, need to be declared before the include.
 
-# Enable perfetto on Android if gecko profiling is enabled and only for
-# nightly builds. Linux support requires at least linux-headers-3.18 for <linux/vm_sockets.h>
-set_config("MOZ_PERFETTO", True, when=target_is_android & milestone.is_nightly)
-set_define("MOZ_PERFETTO", True, when=target_is_android & milestone.is_nightly)
-
-
 # Whether code to parse ELF binaries should be compiled for the Gecko profiler
 # (for symbol table dumping).
 @depends(target)

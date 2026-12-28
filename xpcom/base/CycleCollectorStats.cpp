@@ -74,7 +74,6 @@ class CCSliceMarker : public BaseMarkerType<CCSliceMarker> {
   static constexpr const char* AllLabels =
       "{marker.name} (idle={marker.data.idle})";
 
-  static constexpr MS::ETWMarkerGroup Group = MS::ETWMarkerGroup::Memory;
 };
 }  // namespace geckoprofiler::markers
 

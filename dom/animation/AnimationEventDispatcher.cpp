@@ -40,7 +40,6 @@ struct CSSAnimationMarker : public BaseMarkerType<CSSAnimationMarker> {
   static constexpr const char* TableLabel =
       "{marker.data.Name}: {marker.data.properties}";
   // The name tells an animation apart from one of its iterations.
-  static constexpr bool ETWStoreName = true;
 };
 
 struct CSSTransitionMarker : public BaseMarkerType<CSSTransitionMarker> {

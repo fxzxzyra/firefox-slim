@@ -54,13 +54,6 @@ struct FileIOMarker : public BaseMarkerType<FileIOMarker> {
     }
   }
 
-  static void TranslateMarkerInputToSchema(
-      void* aContext, const ProfilerString8View& aOperation,
-      const ProfilerString8View& aSource, const ProfilerString8View& aFilename,
-      MarkerThreadId aOperationThreadId) {
-    ETW::OutputMarkerSchema(aContext, FileIOMarker{}, aOperation, aSource,
-                            aFilename, ThreadId(aOperationThreadId));
-  }
 };
 }  // namespace geckoprofiler::markers
 

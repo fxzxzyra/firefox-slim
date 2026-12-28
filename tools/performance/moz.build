@@ -6,15 +6,10 @@ UNIFIED_SOURCES += ["PageloadEvent.cpp", "PerfStats.cpp"]
 
 EXPORTS.mozilla += [
     "PageloadEvent.h",
-    "Perfetto.h",
 ]
 
 DEFINES["MOZ_APP_VERSION_DISPLAY"] = CONFIG["MOZ_APP_VERSION_DISPLAY"]
 
 include("/ipc/chromium/chromium-config.mozbuild")
-
-if CONFIG["MOZ_PERFETTO"]:
-    UNIFIED_SOURCES += ["Perfetto.cpp"]
-    DIRS += ["/third_party/perfetto/"]
 
 FINAL_LIBRARY = "xul"

@@ -47,13 +47,6 @@ struct ThreadCpuUseMarker : public BaseMarkerType<ThreadCpuUseMarker> {
                              aCpuTimeMs, aWakeUps, aThreadName);
   }
 
-  static void TranslateMarkerInputToSchema(
-      void* aContext, ProfilerThreadId aThreadId, int64_t aCpuTimeMs,
-      int64_t aWakeUps, const ProfilerString8View& aThreadName) {
-    ETW::OutputMarkerSchema(aContext, ThreadCpuUseMarker{},
-                            static_cast<int64_t>(aThreadId.ToNumber()),
-                            aCpuTimeMs, aWakeUps, aThreadName);
-  }
 };
 
 }  // namespace geckoprofiler::markers

@@ -289,16 +289,6 @@ struct DebugBreakMarker : public BaseMarkerType<DebugBreakMarker> {
     }
   }
 
-  static void TranslateMarkerInputToSchema(void* aContext, uint32_t aSeverity,
-                                           const ProfilerString8View& aMsg,
-                                           const ProfilerString8View& aExpr,
-                                           const ProfilerString8View& aFile,
-                                           int32_t aLine) {
-    ETW::OutputMarkerSchema(aContext, DebugBreakMarker{},
-                            SeverityString(aSeverity), aMsg, aExpr, aFile,
-                            aLine);
-  }
-
   static void StreamJSONMarkerData(baseprofiler::SpliceableJSONWriter& aWriter,
                                    uint32_t aSeverity,
                                    const ProfilerString8View& aMsg,

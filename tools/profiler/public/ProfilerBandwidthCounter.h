@@ -62,11 +62,6 @@ struct NetworkIOMarker : public BaseMarkerType<NetworkIOMarker> {
     }
   }
 
-  // Removable once bug 2071910 converts payload arguments.
-  static void TranslateMarkerInputToSchema(void* aContext, int64_t aRead,
-                                           int64_t aWritten) {
-    ETW::OutputMarkerSchema(aContext, NetworkIOMarker{}, aRead, aWritten);
-  }
 };
 
 }  // namespace geckoprofiler::markers

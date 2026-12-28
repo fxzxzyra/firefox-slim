@@ -156,7 +156,6 @@ misc:
         - third_party/function2/moz.yaml
         - third_party/opentelemetry-cpp/moz.yaml
         - third_party/opentelemetry-cpp/third_party/opentelemetry-proto/moz.yaml
-        - third_party/perfetto/moz.yaml
         - third_party/python/vsdownload/moz.yaml
         - toolkit/components/content-classifier/etp_engine/moz.yaml
         - toolkit/components/nimbus/schemas/moz.yaml

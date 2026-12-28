@@ -94,17 +94,6 @@ struct ExampleBooleanMarker : public BaseMarkerType<ExampleBooleanMarker> {
       aWriter.StringProperty("boolean", "false");
     }
   }
-
-  // The translation to the schema must also be defined in a translator function.
-  // The argument list should match that to PROFILER_MARKER/profiler_add_marker.
-  static void TranslateMarkerInputToSchema(void* aContext, bool aBoolean) {
-    // This should call ETW::OutputMarkerSchema with an argument list matching the schema.
-    if (aIsStart) {
-      ETW::OutputMarkerSchema(aContext, ExampleBooleanMarker{}, ProfilerStringView("true"));
-    } else {
-      ETW::OutputMarkerSchema(aContext, ExampleBooleanMarker{}, ProfilerStringView("false"));
-    }
-  }
 };
 ```
 
@@ -386,8 +375,7 @@ After the first three common arguments (like in `PROFILER_MARKER_UNTYPED`), ther
 4. The marker type, which is the name of the C++ `struct` that defines that type.
 5. A variadic list of type-specific argument. They must match the number of, and must
    be convertible to the types defined in the schema. If they are not, they must match
-   the number of and be convertible to the types in `StreamJSONMarkerData` and
-   `TranslateMarkerInputToSchema`.
+   the number of and be convertible to the types in `StreamJSONMarkerData`.
 
 ## Where to Define New Marker Types
 
@@ -438,20 +426,7 @@ In addition you must add a description of your marker in a special static data m
   static constexpr const char* Description = "This is my marker!";
 ```
 
-The name passed to an individual marker call is always recorded by the profiler
-itself, but it is only written to ETW if the marker type asks for it with
-`ETWStoreName`:
-
-```cpp
-// …
-  static constexpr bool ETWStoreName = true;
-```
-
-`ETWStoreName` is false by default, so opt out by leaving it unset when the name
-is always the same for every marker of the type, since the ETW event is already
-identified by the marker type's `Name`, or when the cost of storing the names, a
-copy of the string in every ETW event recorded for this marker type, would not
-bring more value to an ETW trace.
+The name passed to an individual marker call is always recorded by the profiler.
 
 ### Marker Type Data
 
@@ -572,22 +547,6 @@ Suppose our marker schema defines a string for a boolean, here is how that could
   }
 ```
 
-In addition, a `TranslateMarkerInputToSchema` function must be added to
-ensure correct output to ETW.
-
-```c++
-// The translation to the schema must also be defined in a translator function.
-// The argument list should match that to PROFILER_MARKER/profiler_add_marker.
-static void TranslateMarkerInputToSchema(void* aContext, bool aBoolean) {
-  // This should call ETW::OutputMarkerSchema with an argument list matching the schema.
-  if (aIsStart) {
-    ETW::OutputMarkerSchema(aContext, YourMarker{}, ProfilerStringView("true"));
-  } else {
-    ETW::OutputMarkerSchema(aContext, YourMarker{}, ProfilerStringView("false"));
-  }
-}
-```
-
 (marker-type-display-schema)=
 
 ### Marker Type Display Schema
@@ -680,7 +639,7 @@ Such a type must not set any of the display properties described above:
 `ColorField`, `IsStackBased`, `Description` and `GraphFields` are all ignored,
 since the front-end renders the marker with its own dedicated code. A static
 assertion enforces this. `PayloadFields` may still be declared, as it drives
-payload serialization and the ETW payload rather than the display; only the
+payload serialization rather than the display; only the
 key/format list it contributes to the schema is ignored.
 
 This is not something new marker types should need: it only works for the types

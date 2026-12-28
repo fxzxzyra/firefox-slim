@@ -41,7 +41,6 @@ struct JSActorMessageMarker : public BaseMarkerType<JSActorMessageMarker> {
   static constexpr const char* TableLabel =
       "[{marker.data.actor}] {marker.data.name}";
   // The name distinguishes the send/receive direction and the message kind.
-  static constexpr bool ETWStoreName = true;
 };
 
 NS_INTERFACE_MAP_BEGIN_CYCLE_COLLECTION(JSActor)

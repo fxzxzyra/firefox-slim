@@ -6,10 +6,10 @@
 #define FlowMarkers_h
 
 #include "mozilla/BaseProfilerMarkers.h"
+#include "mozilla/Flow.h"
 #include "mozilla/ProfilerLabels.h"
 #include "mozilla/ProfilerMarkers.h"
 #include "nsString.h"
-#include "ETWTools.h"
 
 namespace geckoprofiler::markers {
 // These are convenience marker types for ad-hoc instrumentation.
@@ -31,7 +31,6 @@ class FlowMarker : public mozilla::BaseMarkerType<FlowMarker> {
   static constexpr const char* AllLabels =
       "{marker.name} (flow={marker.data.flow})";
 
-  static constexpr MS::ETWMarkerGroup Group = MS::ETWMarkerGroup::Generic;
 };
 
 class TerminatingFlowMarker
@@ -52,7 +51,6 @@ class TerminatingFlowMarker
   static constexpr const char* AllLabels =
       "{marker.name} (terminatingFlow={marker.data.terminatingFlow})";
 
-  static constexpr MS::ETWMarkerGroup Group = MS::ETWMarkerGroup::Generic;
 };
 
 class TerminatingFlowTextMarker
@@ -84,7 +82,6 @@ class TerminatingFlowTextMarker
       "{marker.data.name}(terminatingFlow={marker.data.terminatingFlow})";
   static constexpr const char* ChartLabel = "{marker.name}";
 
-  static constexpr MS::ETWMarkerGroup Group = MS::ETWMarkerGroup::Generic;
 };
 
 }  // namespace geckoprofiler::markers
@@ -106,8 +103,6 @@ class FlowStackMarker : public BaseMarkerType<FlowStackMarker> {
   static constexpr const char* AllLabels =
       "{marker.name} (flow={marker.data.flow})";
 
-  static constexpr MS::ETWMarkerGroup Group = MS::ETWMarkerGroup::Generic;
-
   static constexpr bool IsStackBased = true;
 };
 
@@ -128,8 +123,6 @@ class TerminatingFlowStackMarker
                                                MS::Location::MarkerTable};
   static constexpr const char* AllLabels =
       "{marker.name} (flow={marker.data.flow})";
-
-  static constexpr MS::ETWMarkerGroup Group = MS::ETWMarkerGroup::Generic;
 
   static constexpr bool IsStackBased = true;
 };
@@ -159,7 +152,6 @@ class FlowTextMarker : public BaseMarkerType<FlowTextMarker> {
       "{marker.data.name}(flow={marker.data.flow})";
   static constexpr const char* ChartLabel = "{marker.name}";
 
-  static constexpr MS::ETWMarkerGroup Group = MS::ETWMarkerGroup::Generic;
 };
 
 class FlowStackTextMarker : public BaseMarkerType<FlowStackTextMarker> {
@@ -190,7 +182,6 @@ class FlowStackTextMarker : public BaseMarkerType<FlowStackTextMarker> {
 
   static constexpr bool IsStackBased = true;
 
-  static constexpr MS::ETWMarkerGroup Group = MS::ETWMarkerGroup::Generic;
 };
 
 class MOZ_RAII AutoProfilerFlowMarker {

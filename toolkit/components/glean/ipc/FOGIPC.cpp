@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <limits>
+#include "mozilla/ProfilerMarkers.h"
 #include "mozilla/glean/fog_ffi_generated.h"
 #include "mozilla/glean/ProcesstoolsMetrics.h"
 #include "mozilla/dom/BrowsingContextGroup.h"
@@ -33,7 +34,6 @@
 #include "mozilla/ipc/UtilityProcessParent.h"
 #include "mozilla/ipc/UtilityProcessSandboxing.h"
 #include "mozilla/StaticPrefs_telemetry.h"
-#include "ETWTools.h"
 #include "GMPPlatform.h"
 #include "GMPServiceParent.h"
 #include "nsIClassifiedChannel.h"
@@ -61,7 +61,6 @@ using namespace mozilla;
 struct ProcessingTimeMarker : public BaseMarkerType<ProcessingTimeMarker> {
   static constexpr const char* Name = "ProcessingTime";
   // "Process CPU Time" and "Process GPU Time" only differ by their name.
-  static constexpr bool ETWStoreName = true;
   using MS = MarkerSchema;
   static constexpr MS::Location Locations[] = {
       MS::Location::MarkerChart,
@@ -87,13 +86,6 @@ struct ProcessingTimeMarker : public BaseMarkerType<ProcessingTimeMarker> {
     }
   }
 
-  // TODO: Remove once bug 2071910 is fixed.
-  static void TranslateMarkerInputToSchema(
-      void* aContext, int64_t aDiffMs, const ProfilerString8View& aType,
-      const ProfilerString8View& aTrackerType) {
-    ETW::OutputMarkerSchema(aContext, ProcessingTimeMarker{}, aDiffMs, aType,
-                            aTrackerType);
-  }
 };
 
 #ifdef HAS_PROCESS_ENERGY

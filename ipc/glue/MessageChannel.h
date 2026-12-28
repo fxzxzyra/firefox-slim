@@ -5,7 +5,6 @@
 #ifndef ipc_glue_MessageChannel_h
 #define ipc_glue_MessageChannel_h
 
-#include "ETWTools.h"
 #include "ipc/EnumSerializer.h"
 #include "mozilla/BaseProfilerMarkers.h"
 #include "mozilla/LinkedList.h"
@@ -750,23 +749,6 @@ struct IPCMarker : public mozilla::BaseMarkerType<IPCMarker> {
       {"sync", MS::InputType::Boolean},
       {"threadId", MS::InputType::Int64, nullptr, MS::Format::Integer},
   };
-
-  static void TranslateMarkerInputToSchema(
-      void* aContext, mozilla::TimeStamp aStart, mozilla::TimeStamp aEnd,
-      int32_t aOtherPid, IPC::Message::seqno_t aMessageSeqno,
-      IPC::Message::msgid_t aMessageType, mozilla::ipc::Side aSide,
-      mozilla::ipc::MessageDirection aDirection,
-      mozilla::ipc::MessagePhase aPhase, bool aSync,
-      mozilla::MarkerThreadId aOriginThreadId) {
-    ETW::OutputMarkerSchema(
-        aContext, IPCMarker{}, aStart, aEnd, aOtherPid,
-        static_cast<int64_t>(aMessageSeqno),
-        mozilla::ProfilerString8View::WrapNullTerminatedString(
-            IPC::StringFromIPCMessageType(aMessageType)),
-        IPCSideToString(aSide), IPCDirectionToString(aDirection),
-        IPCPhaseToString(aPhase), aSync,
-        static_cast<int64_t>(aOriginThreadId.ThreadId().ToNumber()));
-  }
 
   static void StreamJSONMarkerData(
       mozilla::baseprofiler::SpliceableJSONWriter& aWriter,

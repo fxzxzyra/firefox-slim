@@ -360,9 +360,6 @@ class MarkerTiming {
   // Interval markers can either carry both timestamps on a single marker,
   // or they can be split into individual Start and End markers, which are
   // associated with each other via the marker name.
-  //
-  // The numeric representation of this enum value is also exposed in the
-  // ETW trace event's Phase field.
   enum class Phase : uint8_t {
     Instant = 0,
     Interval = 1,
@@ -874,19 +871,6 @@ class MarkerSchema {
     }
   }
 
-  // This represents groups of markers which MarkerTypes can expose to indicate
-  // what group they belong to (multiple groups are allowed combined in bitwise
-  // or). This is currently only used for ETW filtering. In the long run this
-  // should be generalized to gecko markers.
-  enum class ETWMarkerGroup : uint64_t {
-    Generic = 1,
-    UserMarkers = 1 << 1,
-    Memory = 1 << 2,
-    Scheduling = 1 << 3,
-    Text = 1 << 4,
-    Tracing = 1 << 5
-  };
-
   // Flags which describe additional information for a PayloadField.
   enum class PayloadFlags : uint32_t {
     None = 0,
@@ -1258,17 +1242,8 @@ template <typename T>
 struct MarkerHasLocations<T, std::void_t<decltype(T::Locations)>>
     : std::true_type {};
 
-// Check if T::TranslateMarkerInputToSchema exists
-template <typename T, typename = void>
-struct MarkerHasTranslator : std::false_type {};
-template <typename T>
-struct MarkerHasTranslator<
-    T, std::void_t<decltype(T::TranslateMarkerInputToSchema)>>
-    : std::true_type {};
-
 // This helper class is used by MarkerTypes that want to support the general
-// MarkerType object schema. When using this the markers will also transmit
-// their payload to the ETW tracer as well as requiring less inline code.
+// MarkerType object schema and automatic payload serialization.
 // This is a curiously recurring template, the template argument is the child
 // class itself.
 template <typename T>
@@ -1285,17 +1260,6 @@ struct BaseMarkerType {
   // properly.  i.e. it can't have a partially overlapping time range with any
   // other stack based markers on the same thread.
   static constexpr bool IsStackBased = false;
-
-  // Whether the name passed to each individual marker call is emitted as an
-  // extra `MarkerName` field on the ETW event; the profiler's own storage
-  // always records it. Only set this when callers pass a distinct name per
-  // marker and that distinction matters when analyzing ETW traces, as the
-  // string is then copied into every ETW event.
-  static constexpr bool ETWStoreName = false;
-
-  // Defines how ETW filters this marker at runtime.
-  static constexpr MarkerSchema::ETWMarkerGroup Group =
-      MarkerSchema::ETWMarkerGroup::Generic;
 
   static constexpr MarkerSchema::PayloadField PayloadFields[0] = {};
 
@@ -1324,7 +1288,7 @@ struct BaseMarkerType {
                     "both");
       // The frontend hardcodes how to display these markers, so no display
       // property belongs in the schema. PayloadFields is still allowed, as it
-      // also drives payload serialization and ETW.
+      // also drives payload serialization.
       static_assert(!T::AllLabels && !T::ChartLabel && !T::TableLabel &&
                         !T::TooltipLabel && !T::ColorField &&
                         !T::IsStackBased && !T::Description &&

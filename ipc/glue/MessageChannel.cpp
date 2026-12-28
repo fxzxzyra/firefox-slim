@@ -943,8 +943,6 @@ class IPCFlowMarker : public BaseMarkerType<IPCFlowMarker> {
       "{marker.data.name}(flow={marker.data.flow})";
   static constexpr const char* ChartLabel = "{marker.name}";
 
-  static constexpr MS::ETWMarkerGroup Group = MS::ETWMarkerGroup::Generic;
-
   static constexpr bool IsStackBased = true;
 
   static void StreamJSONMarkerData(

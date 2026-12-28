@@ -27,7 +27,6 @@ struct CompositorAnimationMarker
     : public BaseMarkerType<CompositorAnimationMarker> {
   static constexpr const char* Name = "CompositorAnimation";
   // ClearAnimation, SetAnimation and SampleAnimation all use this type.
-  static constexpr bool ETWStoreName = true;
   using MS = MarkerSchema;
   static constexpr MS::Location Locations[] = {
       MS::Location::MarkerChart,
@@ -39,12 +38,6 @@ struct CompositorAnimationMarker
       {"property", MS::InputType::CString, "Animated Property"},
   };
   static constexpr const char* TableLabel = "{marker.data.property}";
-  static void TranslateMarkerInputToSchema(void* aContext, uint64_t aId,
-                                           NonCustomCSSPropertyId aProperty) {
-    ETW::OutputMarkerSchema(aContext, CompositorAnimationMarker{},
-                            int64_t(aId >> 32), int64_t(aId & 0xffffffff),
-                            nsCSSProps::GetStringValue(aProperty));
-  }
   static void StreamJSONMarkerData(baseprofiler::SpliceableJSONWriter& aWriter,
                                    uint64_t aId,
                                    NonCustomCSSPropertyId aProperty) {

@@ -515,7 +515,6 @@ static float ParsePrefFloat(const nsCString& aString, nsresult* aError) {
 struct PreferenceMarker : public BaseMarkerType<PreferenceMarker> {
   static constexpr const char* Name = "Preference";
   // "Preference Read" and "Preference Write" both use this type.
-  static constexpr bool ETWStoreName = true;
   using MS = MarkerSchema;
   static constexpr MS::Location Locations[] = {
       MS::Location::MarkerChart,
@@ -538,15 +537,6 @@ struct PreferenceMarker : public BaseMarkerType<PreferenceMarker> {
     StreamJSONMarkerDataImpl(aWriter, aPrefName,
                              PrefValueKindToString(aPrefKind),
                              PrefTypeToString(aPrefType), aPrefValue);
-  }
-
-  static void TranslateMarkerInputToSchema(
-      void* aContext, const ProfilerString8View& aPrefName,
-      const Maybe<PrefValueKind>& aPrefKind, PrefType aPrefType,
-      const ProfilerString8View& aPrefValue) {
-    ETW::OutputMarkerSchema(aContext, PreferenceMarker{}, aPrefName,
-                            PrefValueKindToString(aPrefKind),
-                            PrefTypeToString(aPrefType), aPrefValue);
   }
 
  private:

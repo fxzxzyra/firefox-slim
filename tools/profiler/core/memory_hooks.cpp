@@ -64,14 +64,6 @@ struct NativeAllocationMarker
       {"threadId", MS::InputType::Int64, nullptr, MS::Format::Integer},
   };
 
-  static void TranslateMarkerInputToSchema(void* aContext, int64_t aSize,
-                                           uintptr_t aMemoryAddress,
-                                           ProfilerThreadId aThreadId) {
-    ETW::OutputMarkerSchema(aContext, NativeAllocationMarker{}, aSize,
-                            static_cast<int64_t>(aMemoryAddress),
-                            static_cast<int64_t>(aThreadId.ToNumber()));
-  }
-
   static void StreamJSONMarkerData(
       mozilla::baseprofiler::SpliceableJSONWriter& aWriter, int64_t aSize,
       uintptr_t aMemoryAddress, ProfilerThreadId aThreadId) {

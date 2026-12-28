@@ -132,8 +132,6 @@ struct TextMarker : public BaseMarkerType<TextMarker> {
   // type since it can be used by various different markers.
   static constexpr const char* Description = nullptr;
 
-  static constexpr bool ETWStoreName = true;
-
   using MS = MarkerSchema;
   static constexpr MS::PayloadField PayloadFields[] =
       // XXX - This is confusingly labeled 'name'. We probably want to fix that.
@@ -162,8 +160,6 @@ struct TextStackMarker : public BaseMarkerType<TextStackMarker> {
   // It's not possible to add a single meaningful description to this marker
   // type since it can be used by various different markers.
   static constexpr const char* Description = nullptr;
-
-  static constexpr bool ETWStoreName = true;
 
   using MS = MarkerSchema;
   static constexpr MS::PayloadField PayloadFields[] =
@@ -198,8 +194,6 @@ struct Tracing : public BaseMarkerType<Tracing> {
   // type since it can be used by various different markers.
   static constexpr const char* Description = nullptr;
 
-  static constexpr bool ETWStoreName = true;
-
   using MS = MarkerSchema;
   static constexpr MS::PayloadField PayloadFields[] = {{
       "category",
@@ -226,8 +220,6 @@ struct StackMarker : public BaseMarkerType<StackMarker> {
   // It's not possible to add a single meaningful description to this marker
   // type since it can be used by various different markers.
   static constexpr const char* Description = nullptr;
-
-  static constexpr bool ETWStoreName = true;
 
   using MS = MarkerSchema;
   static constexpr MS::PayloadField PayloadFields[0] = {};

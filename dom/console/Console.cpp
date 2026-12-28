@@ -1315,7 +1315,6 @@ struct ConsoleTimingMarker : public BaseMarkerType<ConsoleTimingMarker> {
                                                MS::Location::MarkerTable};
   static constexpr const char* AllLabels = "{marker.data.label}";
 
-  static constexpr MS::ETWMarkerGroup Group = MS::ETWMarkerGroup::UserMarkers;
 };
 
 void Console::MethodInternal(JSContext* aCx, MethodName aMethodName,

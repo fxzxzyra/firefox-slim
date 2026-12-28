@@ -6,7 +6,6 @@
 
 #include "HttpBaseChannel.h"
 #include "mozilla/ErrorNames.h"
-#include "mozilla/Perfetto.h"
 #include "nsHttpHandler.h"
 #include "nsIChannelEventSink.h"
 #include "nsIClassOfService.h"
@@ -15,7 +14,6 @@ namespace mozilla::net {
 struct NetworkMarker : public BaseMarkerType<NetworkMarker> {
   static constexpr const char* Name = "Network";
   static constexpr bool UseSpecialFrontendLocation = true;
-  static constexpr bool ETWStoreName = true;
 
   static void StreamJSONMarkerData(
       baseprofiler::SpliceableJSONWriter& aWriter, mozilla::TimeStamp aStart,
@@ -237,169 +235,6 @@ struct NetworkMarker : public BaseMarkerType<NetworkMarker> {
 };
 }  // namespace mozilla::net
 
-#ifdef MOZ_PERFETTO
-// Define a specialization for NetworkMarker since the payloads are
-// not trivial to translate directly.
-template <>
-void EmitPerfettoTrackEvent<mozilla::net::NetworkMarker, mozilla::TimeStamp,
-                            mozilla::TimeStamp, int64_t, nsAutoCStringN<2048>,
-                            nsACString, mozilla::net::NetworkLoadType, int32_t,
-                            int64_t, nsICacheInfoChannel::CacheDisposition,
-                            bool, mozilla::net::TimingStruct, nsAutoCString,
-                            mozilla::ProfilerString8View, uint32_t, uint64_t>(
-    const mozilla::ProfilerString8View& aName,
-    const mozilla::MarkerCategory& aCategory,
-    const mozilla::MarkerOptions& aOptions,
-    mozilla::net::NetworkMarker aMarkerType, const mozilla::TimeStamp& aStart,
-    const mozilla::TimeStamp& aEnd, const int64_t& aID,
-    const nsAutoCStringN<2048>& aURI, const nsACString& aRequestMethod,
-    const mozilla::net::NetworkLoadType& aType, const int32_t& aPri,
-    const int64_t& aCount,
-    const nsICacheInfoChannel::CacheDisposition& aCacheDisposition,
-    const bool& aIsPrivateBrowsing, const mozilla::net::TimingStruct& aTimings,
-    const nsAutoCString& aRedirectURI,
-    const mozilla::ProfilerString8View& aContentType,
-    const uint32_t& aRedirectFlags, const uint64_t& aRedirectChannelId) {
-  MOZ_ASSERT(!aOptions.IsTimingUnspecified(),
-             "Timing should be properly defined.");
-  auto nameSv = aName.StringView();
-  const char* nameStr = nameSv.data();
-  if (!nameStr) {
-    return;
-  }
-
-  mozilla::TimeStamp startTime, endTime;
-  startTime = aOptions.Timing().StartTime();
-  endTime = aOptions.Timing().EndTime();
-
-  perfetto::DynamicCategory category{"LOAD"};
-
-  MOZ_ASSERT(
-      aOptions.Timing().MarkerPhase() == mozilla::MarkerTiming::Phase::Interval,
-      "Expecting an interval phase only.");
-
-  // Create a unique id for each marker.
-  mozilla::HashNumber hash =
-      mozilla::HashString(nameStr, aName.StringView().length());
-  hash = mozilla::AddToHash(hash,
-                            startTime.RawClockMonotonicNanosecondsSinceBoot());
-  hash =
-      mozilla::AddToHash(hash, endTime.RawClockMonotonicNanosecondsSinceBoot());
-  perfetto::Track track(hash);
-
-  auto desc = track.Serialize();
-  desc.set_name(nameStr);
-  perfetto::TrackEvent::SetTrackDescriptor(track, desc);
-
-  PERFETTO_TRACE_EVENT_BEGIN(
-      category, (perfetto::DynamicString{nameStr, nameSv.length()}), track,
-      startTime);
-  PERFETTO_TRACE_EVENT_END(
-      category, track, endTime, [&](perfetto::EventContext ctx) {
-        auto* urlArg = ctx.event()->add_debug_annotations();
-        urlArg->set_name("url");
-        urlArg->set_string_value(aURI.get());
-
-        auto* reqMethodArg = ctx.event()->add_debug_annotations();
-        reqMethodArg->set_name("requestMethod");
-        reqMethodArg->set_string_value(nsAutoCString(aRequestMethod).get());
-
-        auto* statusArg = ctx.event()->add_debug_annotations();
-        statusArg->set_name("status");
-        statusArg->set_string_value(
-            mozilla::net::NetworkMarker::GetNetworkState(aType).data());
-
-        auto* cacheArg = ctx.event()->add_debug_annotations();
-        cacheArg->set_name("cache");
-        cacheArg->set_string_value(
-            mozilla::net::NetworkMarker::GetCacheState(aCacheDisposition)
-                .data());
-
-        if (aContentType.Length() != 0) {
-          auto* contentTypeArg = ctx.event()->add_debug_annotations();
-          contentTypeArg->set_name("contentType");
-          contentTypeArg->set_string_value(aContentType.StringView().data());
-        }
-
-        auto* priorityArg = ctx.event()->add_debug_annotations();
-        priorityArg->set_name("priority");
-        priorityArg->set_int_value(aPri);
-
-        if (aCount > 0) {
-          auto* countArg = ctx.event()->add_debug_annotations();
-          countArg->set_name("count");
-          countArg->set_int_value(aCount);
-        }
-
-        if (aRedirectURI.Length() != 0) {
-          auto* redirectURIArg = ctx.event()->add_debug_annotations();
-          redirectURIArg->set_name("RedirectURI");
-          redirectURIArg->set_string_value(aRedirectURI.get());
-
-          auto* redirectTypeArg = ctx.event()->add_debug_annotations();
-          redirectTypeArg->set_name("redirectType");
-          redirectTypeArg->set_string_value(
-              mozilla::net::NetworkMarker::getRedirectType(aRedirectFlags)
-                  .data());
-
-          auto* httpToHttpsArg = ctx.event()->add_debug_annotations();
-          httpToHttpsArg->set_name("isHttpToHttpsRedirect");
-          httpToHttpsArg->set_bool_value(
-              aRedirectFlags & nsIChannelEventSink::REDIRECT_STS_UPGRADE);
-
-          if (aRedirectChannelId != 0) {
-            auto* redirectIdArg = ctx.event()->add_debug_annotations();
-            redirectIdArg->set_name("redirectId");
-            redirectIdArg->set_int_value(aRedirectChannelId);
-          }
-        }
-
-        if (aIsPrivateBrowsing) {
-          auto* privateBrowsingArg = ctx.event()->add_debug_annotations();
-          privateBrowsingArg->set_name("isPrivateBrowsing");
-          privateBrowsingArg->set_bool_value(aIsPrivateBrowsing);
-        }
-
-        if (aType != mozilla::net::NetworkLoadType::LOAD_START) {
-          mozilla::TimeStamp startTime;
-          auto addNetworkTimingAnnotation =
-              [&startTime, &ctx, &aStart](const mozilla::TimeStamp& endTime,
-                                          const char* name) {
-                if (endTime) {
-                  // If startTime is not defined, redefine the name of this to
-                  // "Waiting for Socket Thread".
-                  if (!startTime) {
-                    name = "Waiting for Socket Thread (us)";
-                    startTime = aStart;
-                  }
-                  mozilla::TimeDuration duration = endTime - startTime;
-                  auto* arg = ctx.event()->add_debug_annotations();
-                  arg->set_name(name);
-                  arg->set_int_value(duration.ToMilliseconds());
-                  startTime = endTime;
-                }
-              };
-
-          addNetworkTimingAnnotation(aTimings.domainLookupStart,
-                                     "Waiting for Socket Thread");
-          addNetworkTimingAnnotation(aTimings.domainLookupEnd, "DNS Request");
-          addNetworkTimingAnnotation(aTimings.connectStart,
-                                     "After DNS Request");
-          addNetworkTimingAnnotation(aTimings.tcpConnectEnd, "TCP connection");
-          addNetworkTimingAnnotation(aTimings.secureConnectionStart,
-                                     "After TCP connection");
-          addNetworkTimingAnnotation(aTimings.connectEnd,
-                                     "Establishing TLS session");
-          addNetworkTimingAnnotation(aTimings.requestStart,
-                                     "Waiting for HTTP request");
-          addNetworkTimingAnnotation(aTimings.responseStart,
-                                     "HTTP request and waiting for response");
-          addNetworkTimingAnnotation(aTimings.responseEnd, "HTTP response");
-          addNetworkTimingAnnotation(aEnd, "Waiting to transmit the response");
-        }
-      });
-}
-#endif  // MOZ_PERFETTO
 
 namespace mozilla::net {
 static constexpr net::TimingStruct scEmptyNetTimingStruct;

@@ -56,7 +56,6 @@ using namespace mozilla::net;
 
 struct HostResolverMarker : public BaseMarkerType<HostResolverMarker> {
   static constexpr const char* Name = "HostResolver";
-  static constexpr bool ETWStoreName = true;
   using MS = MarkerSchema;
   static constexpr MS::Location Locations[] = {
       MS::Location::MarkerChart,
@@ -71,14 +70,6 @@ struct HostResolverMarker : public BaseMarkerType<HostResolverMarker> {
   };
   static constexpr const char* TableLabel = "{marker.data.host}";
 
-  // TODO: Remove once bug 2071910 is fixed.
-  static void TranslateMarkerInputToSchema(
-      void* aContext, const mozilla::ProfilerString8View& aHost,
-      const mozilla::ProfilerString8View& aOriginSuffix, uint32_t aType,
-      uint32_t aFlags) {
-    ETW::OutputMarkerSchema(aContext, HostResolverMarker{}, aHost,
-                            aOriginSuffix, aType, aFlags);
-  }
 };
 
 nsHostKey::nsHostKey(const nsACString& aHost, uint16_t aType,

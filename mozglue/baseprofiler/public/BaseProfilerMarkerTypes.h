@@ -27,8 +27,6 @@ namespace mozilla::baseprofiler::markers {
 
 struct MediaSampleMarker : public BaseMarkerType<MediaSampleMarker> {
   static constexpr const char* Name = "MediaSample";
-  // Callers pass a distinct name to each marker, keep it in ETW events.
-  static constexpr bool ETWStoreName = true;
   using MS = MarkerSchema;
   static constexpr MS::Location Locations[] = {
       MS::Location::MarkerChart,
@@ -71,8 +69,6 @@ struct ContentBuildMarker : public BaseMarkerType<ContentBuildMarker> {
 
 struct MediaEngineMarker : public BaseMarkerType<MediaEngineMarker> {
   static constexpr const char* Name = "MediaEngine";
-  // Callers pass a distinct name to each marker, keep it in ETW events.
-  static constexpr bool ETWStoreName = true;
   using MS = MarkerSchema;
   static constexpr MS::Location Locations[] = {
       MS::Location::MarkerChart,
@@ -85,8 +81,6 @@ struct MediaEngineMarker : public BaseMarkerType<MediaEngineMarker> {
 
 struct MediaEngineTextMarker : public BaseMarkerType<MediaEngineTextMarker> {
   static constexpr const char* Name = "MediaEngineText";
-  // Callers pass a distinct name to each marker, keep it in ETW events.
-  static constexpr bool ETWStoreName = true;
   using MS = MarkerSchema;
   static constexpr MS::Location Locations[] = {
       MS::Location::MarkerChart,

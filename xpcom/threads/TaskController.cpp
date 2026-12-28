@@ -14,7 +14,6 @@
 #include "mozilla/Hal.h"
 #include "mozilla/IOInterposer.h"
 #include "mozilla/InputTaskManager.h"
-#include "mozilla/Perfetto.h"
 #include "mozilla/SchedulerGroup.h"
 #include "mozilla/ScopeExit.h"
 #include "mozilla/StaticPrefs_memory.h"
@@ -108,15 +107,6 @@ struct TaskMarker : BaseMarkerType<TaskMarker> {
 
   static constexpr bool IsStackBased = true;
 
-  static constexpr MS::ETWMarkerGroup Group = MS::ETWMarkerGroup::Scheduling;
-
-  static void TranslateMarkerInputToSchema(void* aContext,
-                                           const nsCString& aName,
-                                           uint32_t aPriority, Flow aFlow) {
-    ETW::OutputMarkerSchema(aContext, TaskMarker{}, aName, aPriority, aFlow,
-                            ProfilerStringView(""));
-  }
-
   static void StreamJSONMarkerData(baseprofiler::SpliceableJSONWriter& aWriter,
                                    const nsCString& aName, uint32_t aPriority,
                                    Flow aFlow) {
@@ -171,15 +161,6 @@ struct IncompleteTaskMarker : BaseMarkerType<IncompleteTaskMarker> {
 
   static constexpr bool IsStackBased = true;
 
-  static constexpr MS::ETWMarkerGroup Group = MS::ETWMarkerGroup::Scheduling;
-
-  static void TranslateMarkerInputToSchema(void* aContext,
-                                           const nsCString& aName,
-                                           uint32_t aPriority, Flow aFlow) {
-    ETW::OutputMarkerSchema(aContext, IncompleteTaskMarker{}, aName, aPriority,
-                            aFlow, ProfilerStringView(""));
-  }
-
   static void StreamJSONMarkerData(baseprofiler::SpliceableJSONWriter& aWriter,
                                    const nsCString& aName, uint32_t aPriority,
                                    Flow aFlow) {
@@ -210,7 +191,6 @@ Task::TaskResult TaskController::RunTask(Task* aTask) {
   nsAutoCString name;
   aTask->GetName(name);
 
-  PERFETTO_TRACE_EVENT("task", perfetto::DynamicString{name.get()});
   AUTO_PROFILER_LABEL_DYNAMIC_NSCSTRING_NONSENSITIVE("Task", OTHER, name);
 
   auto result = aTask->Run();

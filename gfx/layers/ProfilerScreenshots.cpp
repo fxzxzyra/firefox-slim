@@ -19,7 +19,6 @@ struct ScreenshotMarker : public mozilla::BaseMarkerType<ScreenshotMarker> {
 
   // Both "CompositorScreenshot" and "CompositorScreenshotWindowDestroyed"
   // markers use this type, so keep the per-marker name to tell them apart.
-  static constexpr bool ETWStoreName = true;
 
   static void StreamJSONMarkerData(
       mozilla::baseprofiler::SpliceableJSONWriter& aWriter,

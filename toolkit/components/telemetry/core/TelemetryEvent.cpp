@@ -55,7 +55,6 @@ namespace geckoprofiler::markers {
 struct EventMarker : public mozilla::BaseMarkerType<EventMarker> {
   static constexpr const char* Name = "TEvent";
   // "Event" and "ChildEvent" only differ by their name.
-  static constexpr bool ETWStoreName = true;
   using MS = mozilla::MarkerSchema;
   static constexpr MS::Location Locations[] = {
       MS::Location::MarkerChart,

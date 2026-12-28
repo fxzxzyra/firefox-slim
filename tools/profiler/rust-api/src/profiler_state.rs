@@ -56,8 +56,6 @@ pub fn is_active_and_unpaused() -> bool {
 #[inline]
 pub fn current_thread_is_being_profiled_for_markers() -> bool {
     current_thread_is_being_profiled(ThreadProfilingFeatures::Markers)
-        || is_etw_collecting_markers()
-        || is_perfetto_tracing()
 }
 
 /// Returns the value of atomic `RacyFeatures::sActiveAndFeatures` from the C++ side.
@@ -77,26 +75,6 @@ fn get_active_and_features() -> u32 {
         &*ptr.cast()
     };
     active_and_features.load(Ordering::Relaxed)
-}
-
-/// This implementation must be kept in sync with
-/// `mozilla::profiler::detail::RacyFeatures::IsETWCollecting`.
-#[inline]
-fn is_etw_collecting_markers() -> bool {
-    use crate::gecko_bindings::structs::mozilla::profiler::detail;
-
-    let active_and_features = get_active_and_features();
-    (active_and_features & detail::RacyFeatures_ETWCollectionEnabled) != 0
-}
-
-/// This implementation must be kept in sync with
-/// `mozilla::profiler::detail::RacyFeatures::IsPerfettoTracing`.
-#[inline]
-fn is_perfetto_tracing() -> bool {
-    use crate::gecko_bindings::structs::mozilla::profiler::detail;
-
-    let active_and_features = get_active_and_features();
-    (active_and_features & detail::RacyFeatures_PerfettoTracingEnabled) != 0
 }
 
 /// This implementation must be kept in sync with

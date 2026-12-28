@@ -56,8 +56,6 @@ struct TraceMarker : public mozilla::BaseMarkerType<TraceMarker> {
                                  TraceOption, TraceOption, TraceOption>;
 
   static constexpr const char* Name = "TraceEvent";
-  // Call sites pass the trace event's own name, so ETW must keep that name.
-  static constexpr bool ETWStoreName = true;
 
   using MS = MarkerSchema;
   static constexpr MS::PayloadField PayloadFields[] = {
@@ -123,16 +121,6 @@ struct TraceMarker : public mozilla::BaseMarkerType<TraceMarker> {
     }
   }
 
-  static void TranslateMarkerInputToSchema(void* aContext,
-                                           const OptionsType& aArgs) {
-    // Bug 2072225. Cannot pass Stringify(arg.mValue()) <- Use after free
-    const ProfilerString8View empty;
-    ETW::OutputMarkerSchema(
-        aContext, TraceMarker{}, std::get<0>(aArgs).mName, empty,
-        std::get<1>(aArgs).mName, empty, std::get<2>(aArgs).mName, empty,
-        std::get<3>(aArgs).mName, empty, std::get<4>(aArgs).mName, empty,
-        std::get<5>(aArgs).mName, empty);
-  }
 };
 }  // namespace
 

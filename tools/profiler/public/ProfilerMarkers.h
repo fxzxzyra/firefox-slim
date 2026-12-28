@@ -38,7 +38,6 @@
 #include "nsJSUtils.h"  // for nsJSUtils::GetCurrentlyRunningCodeInnerWindowID
 #include "nsString.h"
 #include "nsFmtString.h"
-#include "ETWTools.h"
 
 class nsIDocShell;
 
@@ -117,29 +116,18 @@ inline mozilla::ProfileBufferBlockIndex AddMarkerToBuffer(
                            mozilla::baseprofiler::markers::NoPayload{});
 }
 
-// Internally we need to check specifically if gecko is collecting markers.
-[[nodiscard]] inline bool profiler_thread_is_being_gecko_profiled_for_markers(
-    const ProfilerThreadId& aThreadId) {
-  return profiler_thread_is_being_profiled(aThreadId,
-                                           ThreadProfilingFeatures::Markers);
-}
 
-// ETW collects on all threads. So when it is collecting these should always
-// return true.
 // This implementation must be kept in sync with
 // `gecko_profiler::current_thread_is_being_profiled_for_markers` in the
 // Profiler Rust API.
 [[nodiscard]] inline bool profiler_thread_is_being_profiled_for_markers() {
-  return profiler_thread_is_being_profiled(ThreadProfilingFeatures::Markers) ||
-         profiler_is_etw_collecting_markers() || profiler_is_perfetto_tracing();
-  ;
+  return profiler_thread_is_being_profiled(ThreadProfilingFeatures::Markers);
 }
 
 [[nodiscard]] inline bool profiler_thread_is_being_profiled_for_markers(
     const ProfilerThreadId& aThreadId) {
   return profiler_thread_is_being_profiled(aThreadId,
-                                           ThreadProfilingFeatures::Markers) ||
-         profiler_is_etw_collecting_markers() || profiler_is_perfetto_tracing();
+                                           ThreadProfilingFeatures::Markers);
 }
 
 // Add a marker to the Gecko Profiler buffer.
@@ -155,20 +143,7 @@ mozilla::ProfileBufferBlockIndex profiler_add_marker_impl(
     const mozilla::ProfilerString8View& aName,
     const mozilla::MarkerCategory& aCategory, mozilla::MarkerOptions&& aOptions,
     MarkerType aMarkerType, const PayloadArguments&... aPayloadArguments) {
-#ifndef RUST_BINDGEN
-  // Bindgen can't take Windows.h and as such can't parse this.
-  ETW::EmitETWMarker(aName, aCategory, aOptions, aMarkerType,
-                     aPayloadArguments...);
-#endif
-
-#ifdef MOZ_PERFETTO
-  if (profiler_is_perfetto_tracing()) {
-    EmitPerfettoTrackEvent(aName, aCategory, aOptions, aMarkerType,
-                           aPayloadArguments...);
-  }
-#endif
-
-  if (!profiler_thread_is_being_gecko_profiled_for_markers(
+  if (!profiler_thread_is_being_profiled_for_markers(
           aOptions.ThreadId().ThreadId())) {
     return {};
   }
@@ -196,8 +171,7 @@ inline mozilla::ProfileBufferBlockIndex profiler_add_marker_impl(
 // `profiler_thread_is_being_profiled_for_markers()`, but markers can be
 // targeted to different threads.
 // So we do a cheaper `profiler_is_collecting_markers()` check instead to
-// avoid any marker overhead when not profiling. This also allows us to do a
-// single check that also checks if ETW is enabled.
+// avoid any marker overhead when not profiling.
 #define profiler_add_marker(...)               \
   do {                                         \
     if (profiler_is_collecting_markers()) {    \

@@ -1963,7 +1963,7 @@ VARIABLES = {
            declared far from every directory they cover::
 
               # in toolkit/content/licenses/moz.build
-              LICENSES["apache"].paths = ["third_party/perfetto"]
+              LICENSES["apache"].paths = ["third_party/opentelemetry-cpp"]
 
            So prefer ``LICENSED_UNDER``, declared next to the code, and reach
            for this field only when the code has no built ``moz.build`` anywhere

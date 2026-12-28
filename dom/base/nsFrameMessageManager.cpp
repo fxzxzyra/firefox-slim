@@ -135,7 +135,6 @@ struct FrameMessageMarker : public BaseMarkerType<FrameMessageMarker> {
   static constexpr const char* TooltipLabel = "FrameMessage - {marker.name}";
   static constexpr const char* TableLabel = "{marker.data.name}";
   // The name distinguishes the send/receive direction and the message kind.
-  static constexpr bool ETWStoreName = true;
 };
 
 #define CACHE_PREFIX(type) "mm/" type

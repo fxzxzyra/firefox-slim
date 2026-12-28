@@ -15,7 +15,6 @@
 #include <utility>
 
 #include "ConnectionHandle.h"
-#include "ETWTools.h"
 #include "HttpConnectionUDP.h"
 #include "NullHttpTransaction.h"
 #include "SpeculativeTransaction.h"
@@ -59,7 +58,6 @@ struct UrlMarker : public BaseMarkerType<UrlMarker> {
   static constexpr const char* Name = "Url";
   // "SpeculativeConnect", "DispatchTransaction" and "ProcessNewTransaction"
   // only differ by their name.
-  static constexpr bool ETWStoreName = true;
   using MS = MarkerSchema;
   static constexpr MS::Location Locations[] = {
       MS::Location::MarkerChart,
@@ -86,12 +84,6 @@ struct UrlMarker : public BaseMarkerType<UrlMarker> {
     aWriter.IntProperty("channelId", static_cast<int64_t>(aChannelId));
   }
 
-  // TODO: Remove once bug 2071910 is fixed.
-  static void TranslateMarkerInputToSchema(
-      void* aContext, const mozilla::ProfilerString8View& aURL,
-      const TimeDuration& aDuration, uint64_t aChannelId) {
-    ETW::OutputMarkerSchema(aContext, UrlMarker{}, aURL, aDuration, aChannelId);
-  }
 };
 
 }  // namespace geckoprofiler::markers
