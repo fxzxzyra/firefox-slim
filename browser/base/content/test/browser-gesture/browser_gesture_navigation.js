@@ -42,44 +42,34 @@ function createSimpleGestureEvent(type, direction) {
   return event;
 }
 
-add_task(async () => {
+async function openWindowWithHistory(animate) {
   await SpecialPowers.pushPrefEnv({
-    set: [["ui.swipeAnimationEnabled", false]],
+    set: [["ui.swipeAnimationEnabled", animate ? 1 : 0]],
   });
-
-  // Open a new browser window and load two pages so that the browser can go
-  // back but can't go forward.
   const newWindow = await BrowserTestUtils.openNewBrowserWindow({});
+  const animation = newWindow.gHistorySwipeAnimation;
+  // init() sets this flag during the window's idle tasks, even when disabled.
+  await TestUtils.waitForCondition(
+    () => animation._isStoppingAnimation === false
+  );
+  is(
+    animation._isSupported(),
+    animate,
+    "The swipe media query follows the preference"
+  );
+  is(animation.active, animate, "Swipe animation initializes only when enabled");
 
-  // gHistroySwipeAnimation gets initialized in a requestIdleCallback so we need
-  // to wait for the initialization.
-  await TestUtils.waitForCondition(() => {
-    return (
-      // There's no explicit notification for the initialization, so we wait
-      // until `isLTR` matches the browser locale state.
-      newWindow.gHistorySwipeAnimation.isLTR != Services.locale.isAppLocaleRTL
-    );
-  });
+  for (const url of ["about:mozilla", "about:about"]) {
+    const browser = newWindow.gBrowser.selectedBrowser;
+    const loaded = BrowserTestUtils.browserLoaded(browser, false, url);
+    BrowserTestUtils.startLoadingURIString(browser, url);
+    await loaded;
+  }
+  return newWindow;
+}
 
-  BrowserTestUtils.startLoadingURIString(
-    newWindow.gBrowser.selectedBrowser,
-    "about:mozilla"
-  );
-  await BrowserTestUtils.browserLoaded(
-    newWindow.gBrowser.selectedBrowser,
-    false,
-    "about:mozilla"
-  );
-  BrowserTestUtils.startLoadingURIString(
-    newWindow.gBrowser.selectedBrowser,
-    "about:about"
-  );
-  await BrowserTestUtils.browserLoaded(
-    newWindow.gBrowser.selectedBrowser,
-    false,
-    "about:about"
-  );
-
+add_task(async function test_swipe_without_animation() {
+  const newWindow = await openWindowWithHistory(false);
   let event = createSimpleGestureEvent(
     "MozSwipeGestureMayStart",
     SimpleGestureEvent.DIRECTION_LEFT
@@ -107,19 +97,8 @@ add_task(async () => {
   await BrowserTestUtils.closeWindow(newWindow);
 });
 
-add_task(async () => {
-  await SpecialPowers.pushPrefEnv({
-    set: [["ui.swipeAnimationEnabled", true]],
-  });
-
-  // Open a new browser window and load two pages so that the browser can go
-  // back but can't go forward.
-  const newWindow = await BrowserTestUtils.openNewBrowserWindow({});
-
-  if (!newWindow.gHistorySwipeAnimation._isSupported()) {
-    await BrowserTestUtils.closeWindow(newWindow);
-    return;
-  }
+add_task(async function test_swipe_with_animation() {
+  const newWindow = await openWindowWithHistory(true);
 
   function sendSwipeSequence(sendEnd) {
     let event = createSimpleGestureEvent(
@@ -158,35 +137,6 @@ add_task(async () => {
     newWindow.gGestureSupport.handleEvent(event);
   }
 
-  // gHistroySwipeAnimation gets initialized in a requestIdleCallback so we need
-  // to wait for the initialization.
-  await TestUtils.waitForCondition(() => {
-    return (
-      // There's no explicit notification for the initialization, so we wait
-      // until `isLTR` matches the browser locale state.
-      newWindow.gHistorySwipeAnimation.isLTR != Services.locale.isAppLocaleRTL
-    );
-  });
-
-  BrowserTestUtils.startLoadingURIString(
-    newWindow.gBrowser.selectedBrowser,
-    "about:mozilla"
-  );
-  await BrowserTestUtils.browserLoaded(
-    newWindow.gBrowser.selectedBrowser,
-    false,
-    "about:mozilla"
-  );
-  BrowserTestUtils.startLoadingURIString(
-    newWindow.gBrowser.selectedBrowser,
-    "about:about"
-  );
-  await BrowserTestUtils.browserLoaded(
-    newWindow.gBrowser.selectedBrowser,
-    false,
-    "about:about"
-  );
-
   // Start a swipe that's not enough to navigate
   sendSwipeSequence(/* sendEnd = */ true);
 
@@ -218,5 +168,10 @@ add_task(async () => {
 
   sendSwipeEnd();
 
+  const animation = newWindow.gHistorySwipeAnimation;
+  animation.uninit();
+  ok(!animation.active, "Swipe animation is inactive after uninit");
+  animation.init();
+  ok(animation.active, "Swipe animation can be initialized again");
   await BrowserTestUtils.closeWindow(newWindow);
 });

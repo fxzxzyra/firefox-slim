@@ -14,9 +14,6 @@ with Files("crashtests/*303901*"):
 with Files("crashtests/*380359*"):
     BUG_COMPONENT = ("Core", "Widget")
 
-with Files("reftests/**"):
-    BUG_COMPONENT = ("Core", "Widget: Cocoa")
-
 with Files("reftests/*fallback*"):
     BUG_COMPONENT = ("Core", "Layout: Form Controls")
 

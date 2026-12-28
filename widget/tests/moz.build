@@ -5,12 +5,6 @@
 with Files("**"):
     BUG_COMPONENT = ("Core", "Widget")
 
-with Files("*429954*"):
-    BUG_COMPONENT = ("Core", "Widget: Cocoa")
-
-with Files("*444800*"):
-    BUG_COMPONENT = ("Core", "Widget: Win32")
-
 with Files("*478536*"):
     BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
 
@@ -20,17 +14,8 @@ with Files("*485118*"):
 with Files("*517396*"):
     BUG_COMPONENT = ("Toolkit", "UI Widgets")
 
-with Files("*538242*"):
-    BUG_COMPONENT = ("Core", "Widget: Cocoa")
-
 with Files("*565392*"):
     BUG_COMPONENT = ("Core", "DOM: Serializers")
-
-with Files("*586713*"):
-    BUG_COMPONENT = ("Core", "Widget: Cocoa")
-
-with Files("*593307*"):
-    BUG_COMPONENT = ("Core", "Widget: Win32")
 
 with Files("*673301*"):
     BUG_COMPONENT = ("Firefox", "Bookmarks & History")
@@ -47,23 +32,14 @@ with Files("*composition_text_querycontent*"):
 with Files("*imestate*"):
     BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
 
-with Files("*native*"):
-    BUG_COMPONENT = ("Core", "Widget: Cocoa")
-
 with Files("*panel_mouse_coords*"):
     BUG_COMPONENT = ("Core", "Widget: Gtk")
-
-with Files("*picker_no_crash*"):
-    BUG_COMPONENT = ("Core", "Widget: Win32")
-
-with Files("*platform_colors*"):
-    BUG_COMPONENT = ("Core", "Widget: Cocoa")
 
 with Files("*position_on_resize*"):
     BUG_COMPONENT = ("Core", "Widget: Gtk")
 
-with Files("test_sizemode_events.xhtml"):
-    BUG_COMPONENT = ("Core", "Widget: Cocoa")
+with Files("test_rtl_native_key_bindings_gtk.html"):
+    BUG_COMPONENT = ("Core", "Widget: Gtk")
 
 with Files("*taskbar_progress*"):
     BUG_COMPONENT = ("Core", "Widget: Gtk")

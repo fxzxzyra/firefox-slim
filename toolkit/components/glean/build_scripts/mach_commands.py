@@ -17,13 +17,6 @@ GENERATED_HEADER = """
 ### DO NOT edit it by hand.
 """
 
-# A list of bug components only present in certain build configurations.
-# Include any valid BMO bug component that is missed when you run
-# `./mach update-glean-tags` on certain platforms.
-PLATFORM_SPECIFIC_COMPONENTS = [
-    "Toolkit :: Default Browser Agent",  # Windows-only
-]
-
 DEFAULT_TAG_CONTENT = {
     "description": "The Bugzilla component which applies to this object."
 }
@@ -94,9 +87,6 @@ def update_glean_tags(command_context):
         product = bug_component.product.strip()
         component = bug_component.component.strip()
         tags[f"{product} :: {component}"] = DEFAULT_TAG_CONTENT
-
-    for bug_component in PLATFORM_SPECIFIC_COMPONENTS:
-        tags[bug_component] = DEFAULT_TAG_CONTENT
 
     # pyyaml will anchor+alias DEFAULT_TAG_CONTENT which would normally be fine,
     # but I don't want the whole file to change all at once right now.

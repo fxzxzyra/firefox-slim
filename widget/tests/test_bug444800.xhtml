@@ -79,16 +79,9 @@ function initAndRunTests()
   var cbSvc = Cc["@mozilla.org/widget/clipboard;1"]
                 .getService(knsIClipboard);
 
-  // Work around a problem on Windows where clipboard is not ready after copy.
-  setTimeout(function() { runTests(cbSvc); }, 0);
-}
-
-function runTests(aCBSvc)
-{
-  runImageClipboardTests(aCBSvc, "image/png");
-  runImageClipboardTests(aCBSvc, "image/jpg");
-  runImageClipboardTests(aCBSvc, "image/jpeg");
-
+  for (const type of ["image/png", "image/jpg", "image/jpeg"]) {
+    runImageClipboardTests(cbSvc, type);
+  }
   SimpleTest.finish();
 }
 

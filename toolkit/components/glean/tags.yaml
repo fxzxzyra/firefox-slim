@@ -239,11 +239,7 @@ $schema: moz://mozilla.org/schemas/glean/tags/1-0-0
   description: The Bugzilla component which applies to this object.
 'Core :: Widget':
   description: The Bugzilla component which applies to this object.
-'Core :: Widget: Cocoa':
-  description: The Bugzilla component which applies to this object.
 'Core :: Widget: Gtk':
-  description: The Bugzilla component which applies to this object.
-'Core :: Widget: Win32':
   description: The Bugzilla component which applies to this object.
 'Core :: Window Management':
   description: The Bugzilla component which applies to this object.
@@ -486,8 +482,6 @@ $schema: moz://mozilla.org/schemas/glean/tags/1-0-0
 'Toolkit :: Crash Reporting':
   description: The Bugzilla component which applies to this object.
 'Toolkit :: Data Sanitization':
-  description: The Bugzilla component which applies to this object.
-'Toolkit :: Default Browser Agent':
   description: The Bugzilla component which applies to this object.
 'Toolkit :: Downloads API':
   description: The Bugzilla component which applies to this object.

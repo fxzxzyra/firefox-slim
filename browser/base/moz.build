@@ -33,7 +33,6 @@ BROWSER_CHROME_MANIFESTS += [
     "content/test/browser-fullscreen/browser.toml",
     "content/test/browser-general/browser.toml",
     "content/test/browser-gesture/browser.toml",
-    "content/test/browser-historySwipeAnimation/browser.toml",
     "content/test/browser-keyboard/browser.toml",
     "content/test/browser-linkHandling/browser.toml",
     "content/test/browser-mathml/browser.toml",

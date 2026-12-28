@@ -29,9 +29,6 @@ with Files("test/browser-contextMenu/**"):
 with Files("test/browser-forms/**"):
     BUG_COMPONENT = ("Core", "Layout: Form Controls")
 
-with Files("test/browser-historySwipeAnimation/**"):
-    BUG_COMPONENT = ("Core", "Widget: Cocoa")
-
 with Files("test/browser-keyboard/**"):
     BUG_COMPONENT = ("Firefox", "Keyboard Navigation")
 

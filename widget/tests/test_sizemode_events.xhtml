@@ -19,14 +19,7 @@
 <script class="testbody">
 <![CDATA[
 
-const XUL_NS = "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
-
 let gWindow = null;
-
-const kIsLinux = navigator.platform.includes("Lin");
-const kIsMacOS = navigator.platform.includes("Mac");
-// On Linux and macOS sizemode changes might be async.
-const kAsyncChanges = kIsLinux || kIsMacOS;
 
 let gSizeModeDidChange = false;
 let gSizeModeDidChangeTo = 0;
@@ -39,24 +32,16 @@ function sizemodeChanged() {
 async function expectSizeModeChange(newMode, duringActionCallback) {
   gSizeModeDidChange = false;
 
-  let promise = null;
-  if (kAsyncChanges) {
+  // GTK may deliver the size mode change asynchronously.
+  const promise = new Promise(resolve => {
     if (newMode) {
-      promise = new Promise(resolve => {
-        gWindow.addEventListener("sizemodechange", function() {
-          SimpleTest.executeSoon(resolve);
-        }, { once: true })
-      });
+      gWindow.addEventListener("sizemodechange", () => SimpleTest.executeSoon(resolve), { once: true });
     } else {
-      promise = new Promise(SimpleTest.executeSoon);
+      SimpleTest.executeSoon(resolve);
     }
-  }
-
+  });
   duringActionCallback();
-
-  if (promise) {
-    await promise;
-  }
+  await promise;
 
   if (newMode == 0) {
     // No change should have taken place, no event should have fired.
@@ -73,10 +58,6 @@ async function expectSizeModeChange(newMode, duringActionCallback) {
     }
     is(gWindow.document.hidden, expectedHidden, "Should be inactive if minimized or occluded.");
   }
-}
-
-function startTest() {
-  openWindow();
 }
 
 function openWindow() {
@@ -129,8 +110,6 @@ async function runTest() {
 
   info("Testing resizeTo() from maximized");
   await expectSizeModeChange(gWindow.STATE_NORMAL, function () {
-    // MacOS treats windows close to the available screen size as maximized.
-    // Shrinking the window by only 10px isn't enough to change the sizemode.
     gWindow.resizeTo(gWindow.outerWidth / 2, gWindow.outerHeight / 2);
   });
 
@@ -140,7 +119,7 @@ async function runTest() {
 }
 
 SimpleTest.waitForExplicitFinish();
-SimpleTest.waitForFocus(startTest);
+SimpleTest.waitForFocus(openWindow);
 
 ]]>
 </script>

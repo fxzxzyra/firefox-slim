@@ -32,9 +32,6 @@ prefs = ["widget.non-native-theme.scrollbar.style=1"]
 
 ["test_bug517396.xhtml"]
 
-["test_bug538242.xhtml"]
-support-files = ["window_bug538242.xhtml"]
-
 ["test_bug565392.html"]
 skip-if = [
   "headless", # HeadlessClipboard does not support file data
@@ -143,17 +140,14 @@ support-files = [
 ["test_input_events_on_deactive_window.xhtml"]
 support-files = ["file_input_events_on_deactive_window.html"]
 
-["test_rtl_native_key_bindings_gtk.html"]
-run-if = [
-  "os == 'linux'", # GTK widget test
-]
-
 ["test_panel_mouse_coords.xhtml"]
 
 ["test_position_on_resize.xhtml"]
 skip-if = [
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11'", # Bug 1616760
 ]
+
+["test_rtl_native_key_bindings_gtk.html"]
 
 ["test_sizemode_events.xhtml"]
 
