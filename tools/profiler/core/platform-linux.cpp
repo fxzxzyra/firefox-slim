@@ -27,6 +27,7 @@
 // SUCH DAMAGE.
 
 #include <errno.h>
+#include <math.h>
 #include <pthread.h>
 #include <semaphore.h>
 #include <signal.h>
