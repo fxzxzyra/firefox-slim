@@ -98,65 +98,6 @@ add_task(async function test_profile_js_sources() {
 });
 
 /**
- * Test that JS tracer frames include sourceIndexes when tracing is enabled.
- */
-add_task(async function test_profile_js_sources_with_tracing() {
-  await ProfilerTestUtils.assertProfilerInactive();
-
-  // sync about:blank (bug 543435) somehow causes a
-  // CycleCollectedJSContext::EndExecutionTracingAsync runnable to leak. See bug 2000283
-  await TestUtils.waitForTick();
-  await TestUtils.waitForTick();
-
-  const url = BASE_URL + "tracing.html";
-  await BrowserTestUtils.withNewTab("about:blank", async contentBrowser => {
-    // Start profiling with tracing to capture JS tracer frames
-    await ProfilerTestUtils.startProfiler({
-      features: ["tracing", "jssources"],
-    });
-
-    await BrowserTestUtils.startLoadingURIString(contentBrowser, url);
-    await BrowserTestUtils.browserLoaded(contentBrowser, false, url);
-    const contentPid = await SpecialPowers.spawn(
-      contentBrowser,
-      [],
-      () => Services.appinfo.processID
-    );
-
-    const { contentThread } = await stopProfilerNowAndGetThreads(contentPid);
-
-    // Check that tracer frames have sourceIndexes in location strings
-    const { frameTable } = contentThread;
-    const FRAME_LOCATION_SLOT = frameTable.schema.location;
-
-    // Look for our test functions from tracing.html with sourceIndexes
-    const tracingFramesWithSourceIndexes = [];
-    for (const frame of frameTable.data) {
-      const location = contentThread.stringTable[frame[FRAME_LOCATION_SLOT]];
-      if (
-        location &&
-        location.includes("tracing.html") &&
-        location.match(/\[\d+\]$/)
-      ) {
-        tracingFramesWithSourceIndexes.push({ frame, location });
-      }
-    }
-
-    dump(tracingFramesWithSourceIndexes.map(a => a.location));
-
-    Assert.greater(
-      tracingFramesWithSourceIndexes.length,
-      0,
-      "Found tracing frames with sourceIndexes"
-    );
-
-    info(
-      `Found ${tracingFramesWithSourceIndexes.length} tracing frames with sourceIndexes`
-    );
-  });
-});
-
-/**
  * Test that sourceIndexes work with eval.
  */
 add_task(async function test_profile_js_sources_location_format() {

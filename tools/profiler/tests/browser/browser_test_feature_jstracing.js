@@ -246,6 +246,45 @@ add_task(async function test_profile_feature_jstracing() {
   });
 });
 
+/**
+ * Test that JS tracer frames include sourceIndexes when tracing is enabled.
+ */
+add_task(async function test_profile_js_sources_with_tracing() {
+  await ProfilerTestUtils.assertProfilerInactive();
+
+  // sync about:blank (bug 543435) somehow causes a
+  // CycleCollectedJSContext::EndExecutionTracingAsync runnable to leak. See bug 2000283
+  await TestUtils.waitForTick();
+  await TestUtils.waitForTick();
+
+  const url = BASE_URL + "tracing.html";
+  await BrowserTestUtils.withNewTab("about:blank", async contentBrowser => {
+    // Start profiling with tracing to capture JS tracer frames
+    await ProfilerTestUtils.startProfiler({
+      features: ["tracing", "jssources"],
+    });
+
+    await BrowserTestUtils.startLoadingURIString(contentBrowser, url);
+    await BrowserTestUtils.browserLoaded(contentBrowser, false, url);
+    const contentPid = await SpecialPowers.spawn(
+      contentBrowser,
+      [],
+      () => Services.appinfo.processID
+    );
+
+    const { contentThread } = await stopProfilerNowAndGetThreads(contentPid);
+
+    const { frameTable, stringTable } = contentThread;
+    const { location } = frameTable.schema;
+    Assert.ok(
+      frameTable.data.some(frame =>
+        /tracing\.html.*\[\d+\]$/.test(stringTable[frame[location]])
+      ),
+      "Found tracing frames with sourceIndexes"
+    );
+  });
+});
+
 function getCallerNameFromStackIdx(thread, stackIdx) {
   const { stackTable, frameTable } = thread;
   const frameIdx = stackTable.data[stackIdx][stackTable.schema.frame];

@@ -106,6 +106,9 @@ if CONFIG["MOZ_VTUNE"]:
 XPCSHELL_TESTS_MANIFESTS += ["tests/xpcshell/xpcshell.toml"]
 MOCHITEST_CHROME_MANIFESTS += ["tests/chrome/chrome.toml"]
 BROWSER_CHROME_MANIFESTS += ["tests/browser/browser.toml"]
+if CONFIG["MOZ_EXECUTION_TRACING"]:
+    BROWSER_CHROME_MANIFESTS += ["tests/browser/browser-tracing.toml"]
+
 TESTING_JS_MODULES += ["tests/ProfilerTestUtils.sys.mjs"]
 
 UNIFIED_SOURCES += [

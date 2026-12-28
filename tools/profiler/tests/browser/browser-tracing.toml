@@ -1,0 +1,21 @@
+[DEFAULT]
+support-files = [
+  "../shared-head.js",
+  "head.js",
+]
+skip-if = [
+  "tsan", # Bug 1804081 - TSan times out on pretty much all of these tests
+]
+
+["browser_test_feature_jstracing.js"]
+support-files = ["tracing.html"]
+
+["browser_test_feature_jstracing_filter_values.js"]
+
+["browser_test_feature_jstracing_objtestutils.js"]
+support-files = [
+  "browser_test_feature_jstracing_objtestutils.snapshot.mjs",
+]
+
+["browser_test_feature_jstracing_values.js"]
+support-files = ["tracing_values.html"]

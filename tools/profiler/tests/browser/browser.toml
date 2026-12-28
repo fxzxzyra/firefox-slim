@@ -14,7 +14,7 @@ support-files = ["simple.html"]
 support-files = ["simple.html", "inline_script_test.html"]
 
 ["browser_test_feature_js_sourceindex.js"]
-support-files = ["simple.html", "tracing.html"]
+support-files = ["simple.html"]
 
 ["browser_test_feature_js_sources_deduplication.js"]
 support-files = ["simple.html", "test_dedup_script.js"]
@@ -33,31 +33,6 @@ support-files = ["simple.html"]
 
 ["browser_test_feature_jsallocations.js"]
 support-files = ["do_work_500ms.html"]
-
-["browser_test_feature_jstracing.js"]
-support-files = ["tracing.html"]
-skip-if = [
-  "!nightly_build", # This features is only enabled on nightly via MOZ_EXECUTION_TRACING build flag
-]
-
-["browser_test_feature_jstracing_filter_values.js"]
-skip-if = [
-  "!nightly_build", # This features is only enabled on nightly via MOZ_EXECUTION_TRACING build flag
-]
-
-["browser_test_feature_jstracing_objtestutils.js"]
-support-files = [
-  "browser_test_feature_jstracing_objtestutils.snapshot.mjs",
-]
-skip-if = [
-  "!nightly_build", # This features is only enabled on nightly via MOZ_EXECUTION_TRACING build flag
-]
-
-["browser_test_feature_jstracing_values.js"]
-support-files = ["tracing_values.html"]
-skip-if = [
-  "!nightly_build", # This features is only enabled on nightly via MOZ_EXECUTION_TRACING build flag
-]
 
 ["browser_test_feature_multiprocess_capture_with_signal.js"]
 support-files = ["do_work_500ms.html"]
