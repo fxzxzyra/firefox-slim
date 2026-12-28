@@ -187,12 +187,6 @@ class NeckoParent : public PNeckoParent {
       nsIURI* aURI, const LoadInfoArgs& aLoadInfoArgs,
       GetPageIconStreamResolver&& aResolve);
 
-#ifdef MOZ_THUNDERBIRD
-  mozilla::ipc::IPCResult RecvGetMailMessageStream(
-      nsIURI* aURI, const LoadInfoArgs& aLoadInfoArgs,
-      GetMailMessageStreamResolver&& aResolve);
-#endif
-
   mozilla::ipc::IPCResult RecvEnsureHSTSData(
       EnsureHSTSDataResolver&& aResolver);
 };

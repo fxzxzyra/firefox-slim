@@ -34,7 +34,6 @@
 #include "nsIOService.h"
 #include "nsIURIFixup.h"
 #include "nsIURIMutator.h"
-#include "nsIURIWithSpecialOrigin.h"
 #include "nsIURL.h"
 #include "nsMixedContentBlocker.h"
 #include "nsNetUtil.h"
@@ -1324,24 +1323,6 @@ already_AddRefed<BasePrincipal> BasePrincipal::CreateContentPrincipal(
   if (NS_FAILED(rv) || inheritsPrincipal) {
     return NullPrincipal::Create(aAttrs);
   }
-
-  // Check whether the URI knows what its principal is supposed to be.
-#if defined(MOZ_THUNDERBIRD) || defined(MOZ_SUITE)
-  nsCOMPtr<nsIURIWithSpecialOrigin> uriWithSpecialOrigin =
-      do_QueryInterface(aURI);
-  if (uriWithSpecialOrigin) {
-    nsCOMPtr<nsIURI> origin;
-    rv = uriWithSpecialOrigin->GetOrigin(getter_AddRefs(origin));
-    if (NS_WARN_IF(NS_FAILED(rv))) {
-      return nullptr;
-    }
-    MOZ_ASSERT(origin);
-    OriginAttributes attrs;
-    RefPtr<BasePrincipal> principal =
-        CreateContentPrincipal(origin, attrs, aInitialDomain);
-    return principal.forget();
-  }
-#endif
 
   // Mint a content principal.
   RefPtr<ContentPrincipal> principal =

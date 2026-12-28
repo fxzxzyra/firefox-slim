@@ -14,10 +14,6 @@
 /**
  * For example, "@mozilla.org/network/protocol;1?name=http"
  */
-
-#if defined(MOZ_THUNDERBIRD) || defined(MOZ_SUITE)
-#define IS_ORIGIN_IS_FULL_SPEC_DEFINED 1
-#endif
 %}
 
 interface nsIURI;
@@ -262,8 +258,7 @@ interface nsIProtocolHandler : nsISupports
      * If this flag is set, then the origin for this protocol is the full URI
      * spec, not just the scheme + host + port.
      *
-     * Note: this is not supported in Firefox.  It is currently only available
-     * in Thunderbird and SeaMonkey.
+     * Reserved. Firefox rejects handlers that set this flag.
      */
     const unsigned long ORIGIN_IS_FULL_SPEC = (1<<19);
 
@@ -279,8 +274,7 @@ interface nsIProtocolHandler : nsISupports
     const unsigned long URI_LOADABLE_BY_EXTENSIONS = (1<<21);
 
     /**
-     * This protocol handler forbids accessing cookies e.g. for mail related
-     * protocols. Only used in Mailnews (comm-central).
+     * This protocol handler forbids accessing cookies.
      */
     const unsigned long URI_FORBIDS_COOKIE_ACCESS = (1<<22);
 

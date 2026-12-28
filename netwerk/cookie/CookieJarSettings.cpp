@@ -18,9 +18,6 @@
 #include "mozilla/dom/BrowsingContext.h"
 #include "mozilla/net/NeckoChannelParams.h"
 #include "nsIPrincipal.h"
-#if defined(MOZ_THUNDERBIRD) || defined(MOZ_SUITE)
-#  include "nsIProtocolHandler.h"
-#endif
 #include "nsIChannel.h"
 #include "nsIClassInfoImpl.h"
 #include "nsICookieManager.h"
@@ -367,22 +364,8 @@ CookieJarSettings::CookiePermission(nsIPrincipal* aPrincipal,
     return NS_ERROR_FAILURE;
   }
 
-#if defined(MOZ_THUNDERBIRD) || defined(MOZ_SUITE)
-  // Check if this protocol doesn't allow cookies.
-  bool hasFlags;
-  nsCOMPtr<nsIURI> uri;
-  BasePrincipal::Cast(aPrincipal)->GetURI(getter_AddRefs(uri));
-
-  rv = NS_URIChainHasFlags(uri, nsIProtocolHandler::URI_FORBIDS_COOKIE_ACCESS,
-                           &hasFlags);
-  if (NS_FAILED(rv) || hasFlags) {
-    *aCookiePermission = PermissionManager::DENY_ACTION;
-    rv = NS_OK;  // Reset, so it's not caught as a bad status after the `else`.
-  } else         // Note the tricky `else` which controls the call below.
-#endif
-
-    rv = pm->TestPermissionFromPrincipal(aPrincipal, "cookie"_ns,
-                                         aCookiePermission);
+  rv = pm->TestPermissionFromPrincipal(aPrincipal, "cookie"_ns,
+                                       aCookiePermission);
   if (NS_WARN_IF(NS_FAILED(rv))) {
     return rv;
   }

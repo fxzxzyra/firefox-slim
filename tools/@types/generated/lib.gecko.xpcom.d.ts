@@ -12773,14 +12773,6 @@ interface nsIURIMutator extends nsIURISetters {
   finalize(): nsIURI;
 }
 
-// https://searchfox.org/firefox-main/source/netwerk/base/nsIURIWithSpecialOrigin.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIURIWithSpecialOrigin) --> */
-interface nsIURIWithSpecialOrigin extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIURIWithSpecialOrigin_origin) --> */
-  readonly origin: nsIURI;
-}
-
 // https://searchfox.org/firefox-main/source/netwerk/base/nsIURL.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIURL) --> */
@@ -25082,7 +25074,6 @@ interface nsIXPCComponents_Interfaces {
   nsIURISetSpec: nsJSIID<nsIURISetSpec>;
   nsIURISetters: nsJSIID<nsIURISetters>;
   nsIURIMutator: nsJSIID<nsIURIMutator>;
-  nsIURIWithSpecialOrigin: nsJSIID<nsIURIWithSpecialOrigin>;
   nsIURL: nsJSIID<nsIURL>;
   nsIURLMutator: nsJSIID<nsIURLMutator>;
   nsIURLParser: nsJSIID<nsIURLParser>;

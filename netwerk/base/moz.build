@@ -116,7 +116,6 @@ XPIDL_SOURCES += [
     "nsIUploadChannel2.idl",
     "nsIURI.idl",
     "nsIURIMutator.idl",
-    "nsIURIWithSpecialOrigin.idl",
     "nsIURL.idl",
     "nsIURLParser.idl",
     "nsPISocketTransportService.idl",

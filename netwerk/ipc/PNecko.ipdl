@@ -139,10 +139,6 @@ parent:
   async GetPageThumbStream(nullable nsIURI uri, LoadInfoArgs loadInfo) returns (RemoteStreamInfo? info);
   async GetPageIconStream(nullable nsIURI uri, LoadInfoArgs loadInfo) returns (RemoteStreamInfo? info);
 
-#ifdef MOZ_THUNDERBIRD
-  async GetMailMessageStream(nullable nsIURI uri, LoadInfoArgs loadInfo) returns (RemoteStreamInfo? info);
-#endif
-
 child:
   async SpeculativeConnectRequest();
 

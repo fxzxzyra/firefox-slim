@@ -359,9 +359,6 @@
 #include "nsIURI.h"
 #include "nsIURIMutator.h"
 #include "nsTHashMap.h"
-#if defined(MOZ_THUNDERBIRD) || defined(MOZ_SUITE)
-#  include "nsIURIWithSpecialOrigin.h"
-#endif
 #include "nsIUserIdleServiceInternal.h"
 #include "nsIWeakReferenceUtils.h"
 #include "nsIWebNavigation.h"
@@ -8352,23 +8349,9 @@ nsresult nsContentUtils::GetWebExposedOriginSerialization(
 nsresult nsContentUtils::GetWebExposedOriginSerialization(nsIURI* aURI,
                                                           nsAString& aOrigin) {
   MOZ_ASSERT(aURI, "missing uri");
-  nsresult rv;
-
-#if defined(MOZ_THUNDERBIRD) || defined(MOZ_SUITE)
-  // Check if either URI has a special origin.
-  nsCOMPtr<nsIURIWithSpecialOrigin> uriWithSpecialOrigin =
-      do_QueryInterface(aURI);
-  if (uriWithSpecialOrigin) {
-    nsCOMPtr<nsIURI> origin;
-    rv = uriWithSpecialOrigin->GetOrigin(getter_AddRefs(origin));
-    NS_ENSURE_SUCCESS(rv, rv);
-
-    return GetWebExposedOriginSerialization(origin, aOrigin);
-  }
-#endif
-
   nsAutoCString webExposedOriginSerialization;
-  rv = GetWebExposedOriginSerialization(aURI, webExposedOriginSerialization);
+  nsresult rv =
+      GetWebExposedOriginSerialization(aURI, webExposedOriginSerialization);
   NS_ENSURE_SUCCESS(rv, rv);
 
   CopyUTF8toUTF16(webExposedOriginSerialization, aOrigin);

@@ -84,7 +84,6 @@
 #include "nsIStandardURL.h"
 #include "nsIStreamLoader.h"
 #include "nsITextToSubURI.h"
-#include "nsIURIWithSpecialOrigin.h"
 #include "nsIViewSourceChannel.h"
 #include "nsInterfaceRequestorAgg.h"
 #include "nsJARURI.h"
@@ -118,10 +117,6 @@
 #include "nsParserConstants.h"
 #include "nsResProtocolHandler.h"
 #include "nsServiceManagerUtils.h"
-
-#if defined(MOZ_THUNDERBIRD) || defined(MOZ_SUITE)
-#  include "nsNewMailnewsURI.h"
-#endif
 
 using namespace mozilla;
 using namespace mozilla::net;
@@ -2036,13 +2031,6 @@ nsresult NS_NewURI(nsIURI** aURI, const nsACString& aSpec,
     }
   }
 
-#if defined(MOZ_THUNDERBIRD) || defined(MOZ_SUITE)
-  rv = NS_NewMailnewsURI(aURI, aSpec, aCharset, aBaseURI);
-  if (rv != NS_ERROR_UNKNOWN_PROTOCOL) {
-    return rv;
-  }
-#endif
-
   auto mustUseSimpleURI = [](const nsCString& scheme) -> bool {
     if (!StaticPrefs::network_url_simple_uri_unknown_schemes_enabled()) {
       return false;
@@ -2427,30 +2415,6 @@ bool NS_SecurityCompareURIs(nsIURI* aSourceURI, nsIURI* aTargetURI,
   nsCOMPtr<nsIURI> sourceBaseURI = NS_GetInnermostURI(aSourceURI);
   nsCOMPtr<nsIURI> targetBaseURI = NS_GetInnermostURI(aTargetURI);
 
-#if defined(MOZ_THUNDERBIRD) || defined(MOZ_SUITE)
-  // Check if either URI has a special origin.
-  nsCOMPtr<nsIURI> origin;
-  nsCOMPtr<nsIURIWithSpecialOrigin> uriWithSpecialOrigin =
-      do_QueryInterface(sourceBaseURI);
-  if (uriWithSpecialOrigin) {
-    rv = uriWithSpecialOrigin->GetOrigin(getter_AddRefs(origin));
-    if (NS_WARN_IF(NS_FAILED(rv))) {
-      return false;
-    }
-    MOZ_ASSERT(origin);
-    sourceBaseURI = origin;
-  }
-  uriWithSpecialOrigin = do_QueryInterface(targetBaseURI);
-  if (uriWithSpecialOrigin) {
-    rv = uriWithSpecialOrigin->GetOrigin(getter_AddRefs(origin));
-    if (NS_WARN_IF(NS_FAILED(rv))) {
-      return false;
-    }
-    MOZ_ASSERT(origin);
-    targetBaseURI = origin;
-  }
-#endif
-
   if (sourceBaseURI->SchemeIs(BLOBURI_SCHEME)) {
     // NOTE: OriginAttributes are discarded by GetURI, so can be default.
     nsCOMPtr<nsIPrincipal> sourceBlobPrincipal;
@@ -2507,21 +2471,6 @@ bool NS_SecurityCompareURIs(nsIURI* aSourceURI, nsIURI* aTargetURI,
     rv = sourceFile->Equals(targetFile, &filesAreEqual);
     return NS_SUCCEEDED(rv) && filesAreEqual;
   }
-
-#if IS_ORIGIN_IS_FULL_SPEC_DEFINED
-  bool hasFlag;
-  if (NS_FAILED(NS_URIChainHasFlags(
-          targetBaseURI, nsIProtocolHandler::ORIGIN_IS_FULL_SPEC, &hasFlag)) ||
-      hasFlag) {
-    // URIs with this flag have the whole spec as a distinct trust
-    // domain; use the whole spec for comparison
-    nsAutoCString targetSpec;
-    nsAutoCString sourceSpec;
-    return (NS_SUCCEEDED(targetBaseURI->GetSpec(targetSpec)) &&
-            NS_SUCCEEDED(sourceBaseURI->GetSpec(sourceSpec)) &&
-            targetSpec.Equals(sourceSpec));
-  }
-#endif
 
   // Compare hosts
   nsAutoCString targetHost;

@@ -26,7 +26,6 @@
 #include "nsIStandardURL.h"
 #include "nsIURI.h"
 #include "nsIURIMutator.h"
-#include "nsIURIWithSpecialOrigin.h"
 #include "nsIURL.h"
 #include "nsJSPrincipals.h"
 #include "nsNetCID.h"
@@ -107,16 +106,6 @@ nsresult ContentPrincipal::GenerateOriginNoSuffixFromURI(
   }
 
   nsresult rv;
-// NB: This is only compiled for Thunderbird/Suite.
-#if IS_ORIGIN_IS_FULL_SPEC_DEFINED
-  bool fullSpec = false;
-  rv = NS_URIChainHasFlags(origin, nsIProtocolHandler::ORIGIN_IS_FULL_SPEC,
-                           &fullSpec);
-  NS_ENSURE_SUCCESS(rv, rv);
-  if (fullSpec) {
-    return origin->GetAsciiSpec(aOriginNoSuffix);
-  }
-#endif
 
   // We want the invariant that prinA.origin == prinB.origin i.f.f.
   // prinA.equals(prinB). However, this requires that we impose certain
@@ -254,23 +243,6 @@ ContentPrincipal::GetURI(nsIURI** aURI) {
 
 bool ContentPrincipal::MayLoadInternal(nsIURI* aURI) {
   MOZ_ASSERT(aURI);
-
-#if defined(MOZ_THUNDERBIRD) || defined(MOZ_SUITE)
-  nsCOMPtr<nsIURIWithSpecialOrigin> uriWithSpecialOrigin =
-      do_QueryInterface(aURI);
-  if (uriWithSpecialOrigin) {
-    nsCOMPtr<nsIURI> origin;
-    nsresult rv = uriWithSpecialOrigin->GetOrigin(getter_AddRefs(origin));
-    if (NS_WARN_IF(NS_FAILED(rv))) {
-      return false;
-    }
-    MOZ_ASSERT(origin);
-    OriginAttributes attrs;
-    RefPtr<BasePrincipal> principal =
-        BasePrincipal::CreateContentPrincipal(origin, attrs);
-    return nsIPrincipal::Subsumes(principal);
-  }
-#endif
 
   nsCOMPtr<nsIPrincipal> blobPrincipal;
   if (dom::BlobURLProtocolHandler::GetBlobURLPrincipal(

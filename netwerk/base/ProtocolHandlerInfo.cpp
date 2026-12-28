@@ -17,10 +17,8 @@ uint32_t ProtocolHandlerInfo::StaticProtocolFlags() const {
       [&](const RuntimeProtocolHandler& handler) {
         return handler.mProtocolFlags;
       });
-#if !IS_ORIGIN_IS_FULL_SPEC_DEFINED
   MOZ_RELEASE_ASSERT(!(flags & nsIProtocolHandler::ORIGIN_IS_FULL_SPEC),
                      "ORIGIN_IS_FULL_SPEC is unsupported but used");
-#endif
   return flags;
 }
 
