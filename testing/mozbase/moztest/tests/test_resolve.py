@@ -687,7 +687,6 @@ def test_task_regexes():
         "test-linux64/opt-mochitest-browser-screenshots-1",
         "test-linux64/opt-mochitest-browser-screenshots-e10s-1",
         "test-linux64/opt-reftest",
-        "test-linux64/opt-geckoview-reftest",
         "test-linux64/debug-reftest-e10s-1",
         "test-linux64/debug-reftest-e10s-11",
         "test-linux64/opt-web-platform-tests-e10s-1",
@@ -729,7 +728,6 @@ def test_task_regexes():
         ],
         "reftest": [
             "test-linux64/opt-reftest",
-            "test-linux64/opt-geckoview-reftest",
             "test-linux64/debug-reftest-e10s-1",
         ],
         "web-platform-tests": [

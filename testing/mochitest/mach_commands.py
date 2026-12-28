@@ -17,20 +17,6 @@ from mozfile import load_source
 here = os.path.abspath(os.path.dirname(__file__))
 
 
-SUPPORTED_TESTS_NOT_FOUND = """
-The mochitest command could not find any supported tests to run! The
-following flavors and subsuites were found, but are either not supported on
-{} builds, or were excluded on the command line:
-
-{}
-
-Double check the command line you used, and make sure you are running in
-context of the proper build. To switch build contexts, either run |mach|
-from the appropriate objdir, or export the correct mozconfig:
-
-    $ export MOZCONFIG=path/to/mozconfig
-""".lstrip()
-
 TESTS_NOT_FOUND = """
 The mochitest command could not find any mochitests under the following
 test path(s):
@@ -169,26 +155,13 @@ def setup_argument_parser():
 def run_mochitest_general(
     command_context, flavor=None, test_objects=None, resolve_tests=True, **kwargs
 ):
-    from mochitest_options import ALL_FLAVORS
+    from mochitest_options import ALL_FLAVORS, FLAVOR_ALIASES
     from mozlog.commandline import setup_logging
     from mozlog.handlers import ResourceHandler, StreamHandler
+    from mozbuild.controller.building import BuildDriver
     from moztest.resolve import get_suite_definition
 
-    buildapp = "firefox"
-
-    flavors = []
-    if flavor:
-        for fname, fobj in ALL_FLAVORS.items():
-            if flavor in fobj["aliases"]:
-                if buildapp not in fobj["enabled_apps"]:
-                    continue
-                flavors = [fname]
-                break
-    else:
-        flavors = [f for f, v in ALL_FLAVORS.items() if buildapp in v["enabled_apps"]]
-
-    from mozbuild.controller.building import BuildDriver
-
+    flavors = [FLAVOR_ALIASES[flavor]] if flavor else ALL_FLAVORS
     command_context._ensure_state_subdir_exists(".")
 
     test_paths = kwargs["test_paths"]
@@ -301,20 +274,12 @@ def run_mochitest_general(
             )
             return 1
 
-        msg = []
-        for f, s in unsupported:
-            fobj = ALL_FLAVORS[f]
-            apps = fobj["enabled_apps"]
-            name = fobj["aliases"][0]
-            if s:
-                name = f"{name} --subsuite {s}"
-
-            if buildapp not in apps:
-                reason = "requires {}".format(" or ".join(apps))
-            else:
-                reason = "excluded by the command line"
-            msg.append(f"    mochitest -f {name} ({reason})")
-        print(SUPPORTED_TESTS_NOT_FOUND.format(buildapp, "\n".join(sorted(msg))))
+        print("The command line excluded the following mochitests:")
+        for name, subsuite in sorted(unsupported):
+            command = f"    mochitest -f {ALL_FLAVORS[name][0]}"
+            if subsuite:
+                command += f" --subsuite {subsuite}"
+            print(command)
         return 1
 
     overall = None

@@ -7,7 +7,6 @@ import os
 import sys
 import tempfile
 from argparse import SUPPRESS, ArgumentParser
-from itertools import chain
 from shutil import which
 from urllib.parse import urlparse
 
@@ -25,46 +24,21 @@ except ImportError:
     build_obj = None
 
 
-# Maps test flavors to data needed to run them
+# Manifest names map to command-line aliases, with the harness name first.
 ALL_FLAVORS = {
-    "mochitest": {
-        "suite": "plain",
-        "aliases": ("plain", "mochitest"),
-        "enabled_apps": ("firefox", "android"),
-        "extra_args": {
-            "flavor": "plain",
-        },
-        "install_subdir": "tests",
-    },
-    "chrome": {
-        "suite": "chrome",
-        "aliases": ("chrome", "mochitest-chrome"),
-        "enabled_apps": ("firefox",),
-        "extra_args": {
-            "flavor": "chrome",
-        },
-    },
-    "browser-chrome": {
-        "suite": "browser",
-        "aliases": ("browser", "browser-chrome", "mochitest-browser-chrome", "bc"),
-        "enabled_apps": ("firefox", "thunderbird"),
-        "extra_args": {
-            "flavor": "browser",
-        },
-    },
-    "a11y": {
-        "suite": "a11y",
-        "aliases": ("a11y", "mochitest-a11y", "accessibility"),
-        "enabled_apps": ("firefox",),
-        "extra_args": {
-            "flavor": "a11y",
-        },
-    },
+    "mochitest": ("plain", "mochitest"),
+    "chrome": ("chrome", "mochitest-chrome"),
+    "browser-chrome": ("browser", "browser-chrome", "mochitest-browser-chrome", "bc"),
+    "a11y": ("a11y", "mochitest-a11y", "accessibility"),
 }
-SUPPORTED_FLAVORS = list(
-    chain.from_iterable([f["aliases"] for f in ALL_FLAVORS.values()])
-)
-CANONICAL_FLAVORS = sorted([f["aliases"][0] for f in ALL_FLAVORS.values()])
+FLAVOR_ALIASES = {
+    alias: name for name, aliases in ALL_FLAVORS.items() for alias in aliases
+}
+CANONICAL_FLAVORS = sorted(aliases[0] for aliases in ALL_FLAVORS.values())
+
+
+def harness_flavor(alias):
+    return ALL_FLAVORS[FLAVOR_ALIASES[alias]][0]
 
 
 def strtobool(value: str):
@@ -104,16 +78,13 @@ def get_default_valgrind_suppression_files():
 
     supps_path = os.path.join(build_obj.topsrcdir, "build", "valgrind")
 
-    rv = []
-    if mozinfo.os == "linux":
-        if mozinfo.processor == "x86_64":
-            rv.append(os.path.join(supps_path, "x86_64-pc-linux-gnu.sup"))
-            rv.append(os.path.join(supps_path, "cross-architecture.sup"))
-        elif mozinfo.processor == "x86":
-            rv.append(os.path.join(supps_path, "i386-pc-linux-gnu.sup"))
-            rv.append(os.path.join(supps_path, "cross-architecture.sup"))
-
-    return rv
+    architecture = {"x86_64": "x86_64", "x86": "i386"}.get(mozinfo.processor)
+    if not architecture:
+        return []
+    return [
+        os.path.join(supps_path, f"{architecture}-pc-linux-gnu.sup"),
+        os.path.join(supps_path, "cross-architecture.sup"),
+    ]
 
 
 class MochitestArguments:
@@ -135,7 +106,7 @@ class MochitestArguments:
         [
             ["-f", "--flavor"],
             {
-                "choices": SUPPORTED_FLAVORS,
+                "choices": list(FLAVOR_ALIASES),
                 "metavar": "{{{}}}".format(", ".join(CANONICAL_FLAVORS)),
                 "default": None,
                 "help": "Only run tests of this flavor.",
@@ -958,13 +929,7 @@ class MochitestArguments:
                 "$objdir/_tests/testing/mochitest/runtests.py?"
             )
 
-        if options.flavor is None:
-            options.flavor = "plain"
-
-        for value in ALL_FLAVORS.values():
-            if options.flavor in value["aliases"]:
-                options.flavor = value["suite"]
-                break
+        options.flavor = harness_flavor(options.flavor or "plain")
 
         if options.gmp_path is None and options.app and build_obj:
             # Need to fix the location of gmp_fake which might not be shipped in the binary
@@ -1117,26 +1082,9 @@ class MochitestArguments:
                 )
 
         if options.useTestMediaDevices:
-            if not mozinfo.isLinux:
-                parser.error(
-                    "--use-test-media-devices is only supported on Linux currently"
-                )
-
-            gst01 = which("gst-launch-0.1")
-            gst010 = which("gst-launch-0.10")
-            gst10 = which("gst-launch-1.0")
-            pactl = which("pactl")
-
-            if not (gst01 or gst10 or gst010):
-                parser.error(
-                    "Missing gst-launch-{0.1,0.10,1.0}, required for "
-                    "--use-test-media-devices"
-                )
-
-            if not pactl:
-                parser.error(
-                    "Missing binary pactl required for --use-test-media-devices"
-                )
+            for binary in ("gst-launch-1.0", "pactl"):
+                if not which(binary):
+                    parser.error(f"Missing {binary}, required for --use-test-media-devices")
 
         # The a11y and chrome flavors can't run with e10s.
         if options.flavor in ("a11y", "chrome") and options.e10s:
@@ -1156,10 +1104,6 @@ class MochitestArguments:
             # GMP rarely gets a log, but when it does, it leaks a little.
             "gmplugin": 20000,
         }
-
-        # See the dependencies of bug 1401764.
-        if mozinfo.isWin:
-            options.leakThresholds["tab"] = 1000
 
         # XXX We can't normalize test_paths in the non build_obj case here,
         # because testRoot depends on the flavor, which is determined by the

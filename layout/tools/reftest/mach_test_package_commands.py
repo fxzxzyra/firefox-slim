@@ -5,12 +5,15 @@
 import os
 import sys
 from argparse import Namespace
-from functools import partial
 
 from mach.decorators import Command
 
 here = os.path.abspath(os.path.dirname(__file__))
-logger = None
+DEFAULT_MANIFESTS = {
+    "reftest": "layout/reftests/reftest.list",
+    "crashtest": "testing/crashtest/crashtests.list",
+    "jstestbrowser": "js/src/tests/jstests.list",
+}
 
 
 def run_reftest(context, **kwargs):
@@ -18,18 +21,27 @@ def run_reftest(context, **kwargs):
 
     if not kwargs.get("log"):
         kwargs["log"] = setup_logging("reftest", kwargs, {"mach": sys.stdout})
-    global logger
-    logger = kwargs["log"]
 
     args = Namespace(**kwargs)
     args.e10s = context.mozharness_config.get("e10s", args.e10s)
 
-    if not args.tests:
-        args.tests = [os.path.join("layout", "reftests", "reftest.list")]
+    if not args.suite:
+        suite = kwargs.get("reftest_suite") or kwargs.get("test_suite")
+        if suite == "jsreftest":
+            suite = "jstestbrowser"
+        args.suite = suite if suite in DEFAULT_MANIFESTS else "reftest"
 
-    test_root = os.path.join(context.package_root, "reftest", "tests")
-    normalize = partial(context.normalize_test_path, test_root)
-    args.tests = map(normalize, args.tests)
+    package = "jsreftest" if args.suite == "jstestbrowser" else "reftest"
+    test_root = os.path.join(context.package_root, package, "tests")
+    args.topsrcdir = args.topsrcdir or test_root
+    if not args.tests:
+        args.tests = [os.path.join(test_root, DEFAULT_MANIFESTS[args.suite])]
+    else:
+        args.tests = [context.normalize_test_path(test_root, path) for path in args.tests]
+    if args.suite == "jstestbrowser":
+        prefs = os.path.join(test_root, "js/src/tests/user.js")
+        if not any(os.path.abspath(path) == prefs for path in args.extraProfileFiles):
+            args.extraProfileFiles = [*args.extraProfileFiles, prefs]
 
     if kwargs.get("allow_software_gl_layers"):
         os.environ["MOZ_LAYERS_ALLOW_SOFTWARE_GL"] = "1"
@@ -39,12 +51,15 @@ def run_reftest(context, **kwargs):
     args.app = args.app or context.firefox_bin
     if args.app and args.xrePath is None:
         args.xrePath = context.application_directories(args.app).runtime
-    args.extraProfileFiles.append(os.path.join(context.bin_dir, "plugins"))
-    args.utilityPath = context.bin_dir
-    args.sandboxReadWhitelist.append(context.mozharness_workdir)
-    args.extraPrefs.append("layers.acceleration.force-enabled=true")
+    args.extraProfileFiles = [
+        *args.extraProfileFiles,
+        os.path.join(context.bin_dir, "plugins"),
+    ]
+    args.utilityPath = args.utilityPath or context.bin_dir
+    args.sandboxReadWhitelist = [*args.sandboxReadWhitelist, context.mozharness_workdir]
+    args.extraPrefs = [*args.extraPrefs, "layers.acceleration.force-enabled=true"]
 
-    logger.info("mach calling runreftest with args: " + str(args))
+    args.log.info("mach calling runreftest with args: " + str(args))
 
     return run_test_harness(parser, args)
 
@@ -76,5 +91,4 @@ def setup_argument_parser():
 )
 def reftest(command_context, **kwargs):
     command_context._mach_context.activate_mozharness_venv()
-    kwargs["suite"] = "reftest"
     return run_reftest(command_context._mach_context, **kwargs)

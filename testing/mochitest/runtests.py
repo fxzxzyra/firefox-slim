@@ -75,6 +75,7 @@ except ImportError as e:  # noqa
 import mozleak
 from leaks import LSANLeaks, ShutdownLeaks
 from mochitest_options import (
+    FLAVOR_ALIASES,
     MochitestArgumentParser,
     build_obj,
     get_default_valgrind_suppression_files,
@@ -859,17 +860,8 @@ def findTestMediaDevices(log):
         return None
 
     # Repeat a single frame for the duration of the tests.
-    gst01 = which("gst-launch-0.1")
-    gst010 = which("gst-launch-0.10")
-    gst10 = which("gst-launch-1.0")
-    if gst01:
-        gst = gst01
-    if gst010:
-        gst = gst010
-    else:
-        gst = gst10
     process = subprocess.Popen([
-        gst,
+        "gst-launch-1.0",
         "--no-fault",
         "videotestsrc",
         "pattern=green",
@@ -1122,19 +1114,6 @@ class MochitestDesktop:
             if options.comparePrefs:
                 self.urlOpts.append("comparePrefs=true")
             self.urlOpts.append("ignorePrefsFile=ignorePrefs.json")
-
-    def normflavor(self, flavor):
-        """
-        In some places the string 'browser-chrome' is expected instead of
-        'browser' and 'mochitest' instead of 'plain'. Normalize the flavor
-        strings for those instances.
-        """
-        # TODO Use consistent flavor strings everywhere and remove this
-        if flavor == "browser":
-            return "browser-chrome"
-        elif flavor == "plain":
-            return "mochitest"
-        return flavor
 
     # This check can be removed when bug 983867 is fixed.
     def isTest(self, options, filename):
@@ -1933,11 +1912,11 @@ toolbar#nav-bar {
             assert manifestFileAbs.startswith(SCRIPT_DIR)
             manifest = TestManifest([manifestFileAbs], strict=False)
         else:
-            masterName = self.normflavor(options.flavor) + ".toml"
+            masterName = FLAVOR_ALIASES[options.flavor] + ".toml"
             masterPath = os.path.join(SCRIPT_DIR, self.testRoot, masterName)
 
             if not os.path.exists(masterPath):
-                masterName = self.normflavor(options.flavor) + ".ini"
+                masterName = FLAVOR_ALIASES[options.flavor] + ".ini"
                 masterPath = os.path.join(SCRIPT_DIR, self.testRoot, masterName)
 
             if os.path.exists(masterPath):
@@ -3920,11 +3899,10 @@ toolbar#nav-bar {
             detectShutdownLeaks = (
                 mozinfo.info["debug"]
                 and options.flavor == "browser"
-                and options.subsuite != "thunderbird"
                 and not options.crashAsPass
             )
 
-            self.start_script_kwargs["flavor"] = self.normflavor(options.flavor)
+            self.start_script_kwargs["flavor"] = FLAVOR_ALIASES[options.flavor]
             marionette_args = {
                 "symbols_path": options.symbolsPath,
                 "socket_timeout": options.marionette_socket_timeout,

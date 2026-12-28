@@ -41,7 +41,6 @@ TEST_MANIFESTS = dict(
     BROWSER_CHROME=("browser-chrome", "testing/mochitest", "browser", True),
     ANDROID_INSTRUMENTATION=("instrumentation", "instrumentation", ".", False),
     FIREFOX_UI_FUNCTIONAL=("firefox-ui-functional", "firefox-ui", ".", False),
-    FIREFOX_UI_UPDATE=("firefox-ui-update", "firefox-ui", ".", False),
     PYTHON_UNITTEST=("python", "python", ".", False),
     TELEMETRY_TESTS_CLIENT=(
         "telemetry-tests-client",
