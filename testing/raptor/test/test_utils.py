@@ -13,62 +13,7 @@ here = os.path.abspath(os.path.dirname(__file__))
 raptor_dir = os.path.join(os.path.dirname(here), "raptor")
 sys.path.insert(0, raptor_dir)
 
-from utils import bool_from_str, flatten, transform_platform, write_yml_file
-
-
-@pytest.mark.parametrize("platform", ["win", "mac", "linux64"])
-def test_transform_platform(platform):
-    transformed = transform_platform("mitmproxy-rel-bin-{platform}.manifest", platform)
-    assert "{platform}" not in transformed
-    if platform == "mac":
-        assert "osx" in transformed
-    else:
-        assert platform in transformed
-
-
-def test_transform_platform_no_change():
-    starting_string = "nothing-in-here-to-transform"
-    assert transform_platform(starting_string, "mac") == starting_string
-
-
-@pytest.mark.parametrize("processor", ["x86_64", "other"])
-def test_transform_platform_processor(processor):
-    transformed = transform_platform(
-        "string-with-processor-{x64}.manifest", "win", processor
-    )
-    assert "{x64}" not in transformed
-    if processor == "x86_64":
-        assert "_x64" in transformed
-
-
-@pytest.mark.parametrize(
-    "platform, processor, version",
-    [
-        ("mac", None, None),
-        ("mac", "arm", None),
-        ("mac", "arm", "12.2.1"),
-        ("mac", None, "12.2.1"),
-        ("mac", None, "8.1.1"),
-    ],
-)
-def test_transform_platform_macos_arm(platform, processor, version):
-    # For this test assume platform is mac for all
-    transformed = transform_platform(
-        "mitmproxy-rel-bin-{platform}.manifest", platform, processor, version
-    )
-    assert "{platform}" not in transformed
-    if processor == "arm" and version != "12.2.1":
-        assert "osx-arm64" not in transformed
-    if processor == "arm" and version == "12.2.1":
-        assert "osx-arm64" in transformed
-    if not processor and not version:
-        # include check for .manifest extension so no ambiguity
-        assert "osx.manifest" in transformed
-    if not processor and version == "12.2.1":
-        # E.g. intel macs using latest mitmproxy
-        assert "osx.manifest" in transformed
-    if not processor and version != "12.2.1":
-        assert "osx.manifest" in transformed
+from utils import bool_from_str, flatten, write_yml_file
 
 
 @patch("logger.logger.RaptorLogger.info")

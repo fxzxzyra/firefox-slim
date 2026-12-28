@@ -23,7 +23,6 @@ from raptor_profiling import RaptorProfiling
 def toolchain_dir(tmp_path, monkeypatch):
     toolchain_dir = tmp_path / "toolchains"
     for tool in [
-        Path("node", "node.exe"),
         Path("node", "bin", "node"),
         Path("profiler-node-tools", "profiler-edit.js"),
     ]:

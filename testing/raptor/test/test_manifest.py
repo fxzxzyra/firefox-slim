@@ -3,7 +3,6 @@ import sys
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
-import mozinfo
 import mozunit
 import pytest
 
@@ -53,9 +52,9 @@ VALID_MANIFESTS = [
         "playback": None,
     },
     {
-        # page load test for geckoview
+        # page load test for Custom Chromium-as-Release
         "alert_threshold": 2.0,
-        "apps": "geckoview",
+        "apps": "custom-car",
         "browser_cycles": 10,
         "lower_is_better": False,
         "manifest": "valid_details_2",
@@ -123,7 +122,7 @@ INVALID_MANIFESTS = [
 
 @patch("logger.logger.RaptorLogger.info")
 @patch("logger.logger.RaptorLogger.critical")
-@pytest.mark.parametrize("app", ["firefox", "chrome", "geckoview", "refbrow", "fenix"])
+@pytest.mark.parametrize("app", ["firefox", "chrome", "custom-car"])
 def test_get_browser_test_list(mock_info, mock_critical, app):
     test_list = get_browser_test_list(app, run_local=True)
     assert len(test_list) > 0
@@ -146,7 +145,7 @@ def test_validate_test_toml_invalid(mock_info, mock_critical, mock_error, test_d
 def test_get_raptor_test_list_firefox(mock_info, create_args):
     args = create_args(browser_cycles=1)
 
-    test_list = get_raptor_test_list(args, mozinfo.os)
+    test_list = get_raptor_test_list(args)
     assert len(test_list) == 4
 
     subtests = ["test-page-1", "test-page-2", "test-page-3", "test-page-4"]
@@ -156,28 +155,20 @@ def test_get_raptor_test_list_firefox(mock_info, create_args):
 
 
 @patch("logger.logger.RaptorLogger.info")
-def test_get_raptor_test_list_chrome(mock_info, create_args):
-    args = create_args(app="chrome", test="speedometer2", browser_cycles=1)
+@pytest.mark.parametrize("app", ["chrome", "custom-car"])
+def test_get_raptor_test_list_chromium(mock_info, create_args, app):
+    args = create_args(app=app, test="speedometer2", browser_cycles=1)
 
-    test_list = get_raptor_test_list(args, mozinfo.os)
+    test_list = get_raptor_test_list(args)
     assert len(test_list) == 1
     assert test_list[0]["name"] == "speedometer2"
-
-
-@patch("logger.logger.RaptorLogger.info")
-def test_get_raptor_test_list_geckoview(mock_info, create_args):
-    args = create_args(app="geckoview", test="unity-webgl", browser_cycles=1)
-
-    test_list = get_raptor_test_list(args, mozinfo.os)
-    assert len(test_list) == 1
-    assert test_list[0]["name"] == "unity-webgl"
 
 
 @patch("logger.logger.RaptorLogger.info")
 def test_get_raptor_test_list_gecko_profiling_enabled(mock_info, create_args):
     args = create_args(test="amazon", gecko_profile=True, browser_cycles=1)
 
-    test_list = get_raptor_test_list(args, mozinfo.os)
+    test_list = get_raptor_test_list(args)
     assert len(test_list) == 1
     assert test_list[0]["name"] == "amazon"
     assert test_list[0]["gecko_profile"] is True
@@ -200,7 +191,7 @@ def test_get_raptor_test_list_gecko_profiling_enabled_args_override(
         browser_cycles=1,
     )
 
-    test_list = get_raptor_test_list(args, mozinfo.os)
+    test_list = get_raptor_test_list(args)
     assert len(test_list) == 1
     assert test_list[0]["name"] == "amazon"
     assert test_list[0]["gecko_profile"] is True
@@ -224,7 +215,7 @@ def test_get_raptor_test_list_gecko_profiling_enabled_extra_args_override(
         browser_cycles=1,
     )
 
-    test_list = get_raptor_test_list(args, mozinfo.os)
+    test_list = get_raptor_test_list(args)
     assert len(test_list) == 1
     assert test_list[0]["name"] == "amazon"
     assert test_list[0]["gecko_profile"] is True
@@ -245,7 +236,7 @@ def test_get_raptor_test_list_gecko_profiling_disabled(mock_info, create_args):
         browser_cycles=1,
     )
 
-    test_list = get_raptor_test_list(args, mozinfo.os)
+    test_list = get_raptor_test_list(args)
     assert len(test_list) == 1
     assert test_list[0]["name"] == "amazon"
     assert test_list[0].get("gecko_profile") is None
@@ -269,7 +260,7 @@ def test_get_raptor_test_list_gecko_profiling_disabled_args_override(
         browser_cycles=1,
     )
 
-    test_list = get_raptor_test_list(args, mozinfo.os)
+    test_list = get_raptor_test_list(args)
     assert len(test_list) == 1
     assert test_list[0]["name"] == "amazon"
     assert test_list[0].get("gecko_profile") is None
@@ -283,7 +274,7 @@ def test_get_raptor_test_list_gecko_profiling_disabled_args_override(
 def test_get_raptor_test_list_extra_profiler_run_enabled(mock_info, create_args):
     args = create_args(test="amazon", extra_profiler_run=True, browser_cycles=1)
 
-    test_list = get_raptor_test_list(args, mozinfo.os)
+    test_list = get_raptor_test_list(args)
     assert len(test_list) == 1
     assert test_list[0]["name"] == "amazon"
     assert test_list[0]["extra_profiler_run"] is True
@@ -293,7 +284,7 @@ def test_get_raptor_test_list_extra_profiler_run_enabled(mock_info, create_args)
 def test_get_raptor_test_list_extra_profiler_run_disabled(mock_info, create_args):
     args = create_args(test="amazon", browser_cycles=1)
 
-    test_list = get_raptor_test_list(args, mozinfo.os)
+    test_list = get_raptor_test_list(args)
     assert len(test_list) == 1
     assert test_list[0]["name"] == "amazon"
     assert test_list[0].get("extra_profiler_run") is None
@@ -305,7 +296,7 @@ def test_get_raptor_test_list_extra_profiler_run_enabled_chrome(mock_info, creat
         app="chrome", test="unity-webgl", extra_profiler_run=True, browser_cycles=1
     )
 
-    test_list = get_raptor_test_list(args, mozinfo.os)
+    test_list = get_raptor_test_list(args)
     assert len(test_list) == 1
     assert test_list[0]["name"] == "unity-webgl"
     assert test_list[0]["extra_profiler_run"] is True
@@ -317,7 +308,7 @@ def test_get_raptor_test_list_extra_profiler_run_disabled_chrome(
 ):
     args = create_args(app="chrome", test="unity-webgl", browser_cycles=1)
 
-    test_list = get_raptor_test_list(args, mozinfo.os)
+    test_list = get_raptor_test_list(args)
     assert len(test_list) == 1
     assert test_list[0]["name"] == "unity-webgl"
     assert test_list[0].get("extra_profiler_run") is None
@@ -327,7 +318,7 @@ def test_get_raptor_test_list_extra_profiler_run_disabled_chrome(
 def test_get_raptor_test_list_debug_mode(mock_info, create_args):
     args = create_args(test="amazon", debug_mode=True, browser_cycles=1)
 
-    test_list = get_raptor_test_list(args, mozinfo.os)
+    test_list = get_raptor_test_list(args)
     assert len(test_list) == 1
     assert test_list[0]["name"] == "amazon"
     assert test_list[0]["debug_mode"] is True
@@ -338,7 +329,7 @@ def test_get_raptor_test_list_debug_mode(mock_info, create_args):
 def test_get_raptor_test_list_using_live_sites(mock_info, create_args):
     args = create_args(test="amazon", live_sites=True, browser_cycles=1)
 
-    test_list = get_raptor_test_list(args, mozinfo.os)
+    test_list = get_raptor_test_list(args)
     assert len(test_list) == 1
     assert test_list[0]["name"] == "amazon"
     assert test_list[0]["use_live_sites"]
@@ -349,7 +340,7 @@ def test_get_raptor_test_list_using_live_sites(mock_info, create_args):
 def test_get_raptor_test_list_using_collect_perfstats(mock_info, create_args):
     args = create_args(test="amazon", collect_perfstats=True, browser_cycles=1)
 
-    test_list = get_raptor_test_list(args, mozinfo.os)
+    test_list = get_raptor_test_list(args)
     assert len(test_list) == 1
     assert test_list[0]["name"] == "amazon"
     assert test_list[0]["perfstats"] == "true"
@@ -359,7 +350,7 @@ def test_get_raptor_test_list_using_collect_perfstats(mock_info, create_args):
 def test_get_raptor_test_list_override_page_cycles(mock_info, create_args):
     args = create_args(test="amazon", page_cycles=99, browser_cycles=1)
 
-    test_list = get_raptor_test_list(args, mozinfo.os)
+    test_list = get_raptor_test_list(args)
     assert len(test_list) == 1
     assert test_list[0]["name"] == "amazon"
     assert test_list[0]["page_cycles"] == 99
@@ -369,7 +360,7 @@ def test_get_raptor_test_list_override_page_cycles(mock_info, create_args):
 def test_get_raptor_test_list_override_page_timeout(mock_info, create_args):
     args = create_args(test="amazon", page_timeout=9999, browser_cycles=1)
 
-    test_list = get_raptor_test_list(args, mozinfo.os)
+    test_list = get_raptor_test_list(args)
     assert len(test_list) == 1
     assert test_list[0]["name"] == "amazon"
     assert test_list[0]["page_timeout"] == 9999
@@ -379,29 +370,11 @@ def test_get_raptor_test_list_override_page_timeout(mock_info, create_args):
 def test_get_raptor_test_list_add_test_url_params(mock_info, create_args):
     args = create_args(test="amazon", test_url_params="c=4", browser_cycles=1)
 
-    test_list = get_raptor_test_list(args, mozinfo.os)
+    test_list = get_raptor_test_list(args)
     assert len(test_list) == 1
     assert test_list[0]["name"] == "amazon"
     query_params = parse_qs(urlsplit(test_list[0]["test_url"]).query)
     assert query_params.get("c") == ["4"]
-
-
-@patch("logger.logger.RaptorLogger.info")
-def test_get_raptor_test_list_refbrow(mock_info, create_args):
-    args = create_args(app="refbrow", test="speedometer2", browser_cycles=1)
-
-    test_list = get_raptor_test_list(args, mozinfo.os)
-    assert len(test_list) == 1
-    assert test_list[0]["name"] == "speedometer2"
-
-
-@patch("logger.logger.RaptorLogger.info")
-def test_get_raptor_test_list_fenix(mock_info, create_args):
-    args = create_args(app="fenix", test="speedometer2", browser_cycles=1)
-
-    test_list = get_raptor_test_list(args, mozinfo.os)
-    assert len(test_list) == 1
-    assert test_list[0]["name"] == "speedometer2"
 
 
 def test_add_test_url_params_with_single_extra_param():

@@ -41,7 +41,7 @@ def test_fetched_benchmark_is_used_when_present(benchmark, tmp_path):
 
     assert result is not None
     # the served folder is the parent, and the url points at the benchmark
-    assert (result / "JetStream").is_symlink() or (result / "JetStream").is_dir()
+    assert (result / "JetStream").resolve() == fetched.resolve()
     assert benchmark.test["test_url"] == "http://<host>:<port>/JetStream/"
 
 

@@ -6,11 +6,7 @@
 
 import argparse
 import copy
-import glob
-import multiprocessing
 import os
-import pathlib
-import plistlib
 import re
 import subprocess
 import sys
@@ -44,7 +40,6 @@ RaptorErrorList = (
     PythonErrorList
     + HarnessErrorList
     + [
-        {"regex": re.compile(r"""run-as: Package '.*' is unknown"""), "level": DEBUG},
         {"substr": r"""raptorDebug""", "level": DEBUG},
         {
             "regex": re.compile(r"""(?i)^raptor[a-z-]*( - )?( )?error(:)?"""),
@@ -67,14 +62,7 @@ RaptorErrorList = (
     ]
 )
 
-# When running raptor locally, we can attempt to make use of
-# the users locally cached ffmpeg binary from from when the user
-# ran `./mach browsertime --setup`
-FFMPEG_LOCAL_CACHE = {
-    "mac": "ffmpeg-7.1",
-    "linux": "ffmpeg-master-latest-linux64-gpl-shared",
-    "win": "ffmpeg-n7.1-latest-win64-gpl-shared-7.1",
-}
+FFMPEG_LOCAL_CACHE = "ffmpeg-master-latest-linux64-gpl-shared"
 
 
 class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin):
@@ -195,8 +183,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin):
                     "choices": [
                         "firefox",
                         "chrome",
-                        "safari",
-                        "safari-tp",
                         "custom-car",
                     ],
                     "dest": "app",
@@ -626,7 +612,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin):
                 "populate-webroot",
                 "create-virtualenv",
                 "install-chromium-distribution",
-                "install-safari-technology-preview",
                 "install",
                 "run-tests",
             ],
@@ -771,145 +756,24 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin):
         self.abs_dirs = abs_dirs
         return self.abs_dirs
 
-    def _log_safari_version(self):
-        app_name = {
-            "safari": "Safari",
-            "safari-tp": "Safari Technology Preview",
-        }[self.app]
-        plist_path = pathlib.Path(
-            "/Applications", app_name + ".app", "Contents", "version.plist"
-        )
-        try:
-            with plist_path.open("rb") as plist_file:
-                plist = plistlib.load(plist_file)
-            short_version = plist.get("CFBundleShortVersionString")
-            bundle_version = plist.get("CFBundleVersion")
-        except Exception as exc:
-            self.warning(f"Unable to read {app_name} version from {plist_path}: {exc}")
-            return
-
-        missing_keys = [
-            key
-            for key, value in (
-                ("CFBundleShortVersionString", short_version),
-                ("CFBundleVersion", bundle_version),
-            )
-            if not value
-        ]
-        if missing_keys:
-            self.warning(
-                f"Unable to read {app_name} version: missing {', '.join(missing_keys)}"
-            )
-            return
-
-        self.info(
-            f"{app_name} version: {short_version} (CFBundleShortVersionString), "
-            f"{bundle_version} (CFBundleVersion)"
-        )
-
-    def install_safari_technology_preview(self):
-        """Update Safari TP in CI, then log the Safari or Safari TP version"""
-
-        if self.app not in ("safari", "safari-tp") or self.run_local:
-            return
-
-        if self.app == "safari-tp":
-            import mozprocess
-
-            self.info("Checking for Safari Technology Preview updates...")
-            install_script = "/usr/local/bin/install_safari_softwareupdate_updates.py"
-            cmd = [sys.executable, install_script]
-            mozprocess.run_and_wait(cmd)
-
-        self._log_safari_version()
-
     def install_chromium_distribution(self):
-        """Install Google Chromium distribution in production"""
-        linux, mac, win = "linux", "mac", "win"
-        chrome, chromium_release = (
-            "chrome",
-            "custom-car",
-        )
-
-        available_chromium_dists = [
-            chrome,
-            chromium_release,
-        ]
-        binary_location = {
-            chromium_release: {
-                linux: ["chromium", "Default", "chrome"],
-                win: ["chromium", "Default", "chrome.exe"],
-                mac: ["chromium", "Chromium.app", "Contents", "MacOS", "chromium"],
-            },
-        }
-
-        if self.app not in available_chromium_dists:
-            self.info("Google Chrome or Chromium distributions are not required.")
+        """Locate the browser provided by the Linux worker or its fetches."""
+        if self.run_local or self.app == "firefox":
             return
-
         if self.app == "chrome":
-            self.info("Chrome should be preinstalled.")
-            if win in self.platform_name():
-                base_path = "C:\\%s\\Google\\Chrome\\Application\\chrome.exe"
-                self.chromium_dist_path = base_path % "Progra~1"
-                if not os.path.exists(self.chromium_dist_path):
-                    self.chromium_dist_path = base_path % "Progra~2"
-            elif linux in self.platform_name():
-                self.chromium_dist_path = "/usr/bin/google-chrome"
-            elif mac in self.platform_name():
-                self.chromium_dist_path = (
-                    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-                )
-            else:
-                self.error(
-                    f"Chrome is not installed on the platform {self.platform_name()} yet."
-                )
-
-            if os.path.exists(self.chromium_dist_path):
-                self.info(
-                    f"Google Chrome found in expected location {self.chromium_dist_path}"
-                )
-            else:
-                self.error(f"Cannot find Google Chrome at {self.chromium_dist_path}")
-
-            return
-
-        chromium_dist = self.app
-
-        if self.config.get("run_local"):
-            self.info(f"Expecting {chromium_dist} to be pre-installed locally")
-            return
-
-        self.info(f"Getting fetched {chromium_dist} build")
-        self.chromium_dist_dest = os.path.normpath(
-            os.path.abspath(os.environ["MOZ_FETCHES_DIR"])
-        )
-
-        if mac in self.platform_name():
+            self.chromium_dist_path = "/usr/bin/google-chrome"
+        elif self.app == "custom-car":
             self.chromium_dist_path = os.path.join(
-                self.chromium_dist_dest, *binary_location[chromium_dist][mac]
-            )
-
-        elif linux in self.platform_name():
-            self.chromium_dist_path = os.path.join(
-                self.chromium_dist_dest, *binary_location[chromium_dist][linux]
-            )
-
-        else:
-            self.chromium_dist_path = os.path.join(
-                self.chromium_dist_dest, *binary_location[chromium_dist][win]
-            )
-
-        self.info(f"{chromium_dist} dest is: {self.chromium_dist_dest}")
-        self.info(f"{chromium_dist} path is: {self.chromium_dist_path}")
-
-        # Now ensure Chromium binary exists
-        if os.path.exists(self.chromium_dist_path):
-            self.info(
-                f"Successfully installed {chromium_dist} to: {self.chromium_dist_path}"
+                os.path.abspath(os.environ["MOZ_FETCHES_DIR"]),
+                "chromium",
+                "Default",
+                "chrome",
             )
         else:
-            self.info(f"Abort: failed to install {chromium_dist}")
+            return
+
+        if not os.path.isfile(self.chromium_dist_path):
+            self.error(f"Cannot find {self.app} at {self.chromium_dist_path}")
 
     def raptor_options(self, args=None, **kw):
         """Return options to Raptor"""
@@ -924,13 +788,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin):
             if not binary_path:
                 self.fatal("Raptor requires a path to the binary.")
             kw_options["binary"] = binary_path
-        elif self.app == "safari" and not self.run_local:
-            binary_path = "/Applications/Safari.app/Contents/MacOS/Safari"
-            kw_options["binary"] = binary_path
-        elif self.app == "safari-tp" and not self.run_local:
-            binary_path = "/Applications/Safari Technology Preview.app/Contents/MacOS/Safari Technology Preview"
-            kw_options["binary"] = binary_path
-        # Running on Chromium
         elif not self.run_local:
             # When running locally we already set the Chromium binary above, in init.
             # In production, we already installed Chromium, so set the binary path
@@ -1059,8 +916,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin):
             self.raptor_path = os.path.join(self.repo_path, "testing", "raptor")
 
     def clobber(self):
-        # Recreate the upload directory for storing the logcat collected
-        # during APK installation.
         super().clobber()
         upload_dir = self.query_abs_dirs()["abs_blob_upload_dir"]
         if not os.path.isdir(upload_dir):
@@ -1098,10 +953,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin):
         if self.clean:
             rmtree(_virtualenv_path, ignore_errors=True)
 
-        _python_interp = self.query_exe("python")
-        if "win" in self.platform_name() and os.path.exists(_python_interp):
-            multiprocessing.set_executable(_python_interp)
-
         if self.run_local and os.path.exists(_virtualenv_path):
             self.info("Virtualenv already exists, skipping creation")
             # ffmpeg exists outside of this virtual environment so
@@ -1109,16 +960,12 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin):
             # local runs of browsertime visual metric tests
             self.setup_local_ffmpeg()
 
-            if "win" in self.platform_name():
-                _path = os.path.join(_virtualenv_path, "Lib", "site-packages")
-            else:
-                _path = os.path.join(
-                    _virtualenv_path,
-                    "lib",
-                    os.path.basename(_python_interp),
-                    "site-packages",
-                )
-
+            _path = os.path.join(
+                _virtualenv_path,
+                "lib",
+                "python{}.{}".format(*sys.version_info),
+                "site-packages",
+            )
             sys.path.append(_path)
             return
 
@@ -1167,24 +1014,9 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin):
         if "ffmpeg" in os.environ["PATH"]:
             return
 
-        platform = self.platform_name()
-        btime_cache = os.path.join(self.config["mozbuild_path"], "browsertime")
-        if "mac" in platform:
-            path_to_ffmpeg = os.path.join(
-                btime_cache,
-                FFMPEG_LOCAL_CACHE["mac"],
-            )
-        elif "linux" in platform:
-            path_to_ffmpeg = os.path.join(
-                btime_cache,
-                FFMPEG_LOCAL_CACHE["linux"],
-            )
-        elif "win" in platform:
-            path_to_ffmpeg = os.path.join(
-                btime_cache,
-                FFMPEG_LOCAL_CACHE["win"],
-                "bin",
-            )
+        path_to_ffmpeg = os.path.join(
+            self.config["mozbuild_path"], "browsertime", FFMPEG_LOCAL_CACHE
+        )
 
         if os.path.exists(path_to_ffmpeg):
             os.environ["PATH"] += os.pathsep + path_to_ffmpeg
@@ -1239,25 +1071,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin):
         env["SCRIPTSPATH"] = scripts_path
         env["EXTERNALTOOLSPATH"] = external_tools_path
         env["PERFHERDER_SCHEMA_PATH"] = perfherder_schema_path()
-
-        # xpcshell may come from local build, or fetched from build artifacts in
-        # the case of CI.
-        env["XPCSHELL_PATH"] = os.path.join(
-            self.query_abs_dirs()["abs_test_install_dir"], "bin", "xpcshell.exe"
-        )
-        if os.path.exists(env["XPCSHELL_PATH"]) and not self.run_local:
-            dest = os.path.join(
-                self.query_abs_dirs()["abs_work_dir"],
-                "application",
-                "firefox",
-                "xpcshell.exe",
-            )
-            copyfile(env["XPCSHELL_PATH"], dest)
-            env["XPCSHELL_PATH"] = dest
-        if self.run_local and self.obj_path:
-            env["XPCSHELL_PATH"] = os.path.join(
-                self.obj_path, "dist", "bin", "xpcshell.exe"
-            )
 
         if not self.run_local:
             env["MOZ_INTERNAL_UPLOAD_DIR"] = os.path.join(
@@ -1348,27 +1161,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin):
             dest = os.path.join(env["MOZ_UPLOAD_DIR"], "perfherder-data.json")
             self.info(str(dest))
             self._artifact_perf_data(src, dest)
-
-            # Make individual perfherder data JSON's for each supporting data type
-            for file in glob.glob(
-                os.path.join(self.query_abs_dirs()["abs_work_dir"], "*")
-            ):
-                path, filename = os.path.split(file)
-
-                if not filename.startswith("raptor-"):
-                    continue
-
-                # filename is expected to contain a unique data name
-                # i.e. raptor-os-baseline-power.json would result in
-                # the data name os-baseline-power
-                data_name = "-".join(filename.split("-")[1:])
-                data_name = ".".join(data_name.split(".")[:-1])
-
-                src = file
-                dest = os.path.join(
-                    env["MOZ_UPLOAD_DIR"], f"perfherder-data-{data_name}.json"
-                )
-                self._artifact_perf_data(src, dest)
 
             src = os.path.join(
                 self.query_abs_dirs()["abs_work_dir"], "screenshots.html"

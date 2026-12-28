@@ -13,16 +13,12 @@ from urllib.parse import (
     urlunsplit,
 )
 
-from cmdline import GECKO_PROFILER_APPS, TRACE_APPS
+from cmdline import CHROMIUM_DISTROS, GECKO_PROFILER_APPS, TRACE_APPS
 from constants.raptor_tests_constants import YOUTUBE_PLAYBACK_MEASURE
 from logger.logger import RaptorLogger
 from manifestparser import TestManifest
 from support_class_utils import import_support_class
-from utils import (
-    bool_from_str,
-    transform_platform,
-    transform_subtest,
-)
+from utils import bool_from_str, transform_subtest
 
 here = os.path.abspath(os.path.dirname(__file__))
 raptor_toml = os.path.join(here, "raptor.toml")
@@ -213,19 +209,14 @@ def add_test_url_params(url, extra_params):
     ))
 
 
-def write_test_settings_json(args, test_details, oskey):
+def write_test_settings_json(args, test_details):
     # write test settings json file with test details that the control
     # server will provide for the web ext
-    test_url = transform_platform(test_details["test_url"], oskey)
-    # this is needed for raptor browsertime to pick up the replaced
-    # {platform} argument for motionmark tests
-    test_details["test_url"] = test_url
-
     test_settings = {
         "raptor-options": {
             "type": test_details["type"],
             "cold": test_details["cold"],
-            "test_url": test_url,
+            "test_url": test_details["test_url"],
             "expected_browser_cycles": test_details["expected_browser_cycles"],
             "page_cycles": int(test_details["page_cycles"]),
             "host": args.host,
@@ -340,7 +331,7 @@ def write_test_settings_json(args, test_details, oskey):
         LOG.info("abort: exception writing test settings json!")
 
 
-def get_raptor_test_list(args, oskey):
+def get_raptor_test_list(args):
     """
     A test toml (i.e. raptor-firefox-tp6.toml) will have one or more subtests inside,
     each with it's own name ([the-toml-file-test-section]).
@@ -395,10 +386,7 @@ def get_raptor_test_list(args, oskey):
                 # subtest comes from matching test toml file name, so add it
                 tests_to_run.append(next_test)
 
-    if args.collect_perfstats and args.app.lower() not in (
-        "chrome",
-        "custom-car",
-    ):
+    if args.collect_perfstats and args.app.lower() not in CHROMIUM_DISTROS:
         for next_test in tests_to_run:
             next_test["perfstats"] = "true"
 
@@ -659,7 +647,7 @@ def get_raptor_test_list(args, oskey):
     if len(tests_to_run) != 0:
         for test in tests_to_run:
             if validate_test_toml(test):
-                write_test_settings_json(args, test, oskey)
+                write_test_settings_json(args, test)
             else:
                 # test doesn't have valid settings, remove it from available list
                 LOG.info(f"test {test['name']} is not valid due to missing settings")

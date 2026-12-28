@@ -1,6 +1,6 @@
 [DEFAULT]
 alert_threshold = 2.0
-apps = "firefox, chrome, safari, safari-tp, custom-car"
+apps = "firefox, chrome, custom-car"
 gather_cpuTime = true
 gecko_profile_interval = 1
 gecko_profile_features = "stackwalk,js,processcpu,nomarkerstacks"

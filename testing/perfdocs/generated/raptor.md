@@ -53,7 +53,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 **Owner**: :jandem and SpiderMonkey Team
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -82,7 +82,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 **Owner**: PerfTest Team
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -189,7 +189,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 **Owner**: :jandem and SpiderMonkey Team
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -222,7 +222,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 **Owner**: :jandem and spidermonkey team
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, safari-tp, custom-car
+* **apps**: firefox, chrome, custom-car
 * **expected**: pass
 * **expose browser profiler**: true
 * **expose chrome trace**: true
@@ -555,7 +555,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 **Owner**: Graphics Team
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **browser cycles**: 1
 * **cold**: true
 * **expected**: pass
@@ -676,7 +676,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 **Owner**: Graphics Team
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **browser cycles**: 1
 * **cold**: true
 * **expected**: pass
@@ -799,7 +799,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 **Description**: Runs the experimental Speedometer workloads from a branch of a Speedometer fork on selected desktop platforms.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, safari-tp, custom-car
+* **apps**: firefox, chrome, custom-car
 * **benchmark port**: 62764
 * **browser cycles**: 5
 * **cold**: true
@@ -941,7 +941,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 **Owner**: SpiderMonkey Team
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, safari-tp, custom-car
+* **apps**: firefox, chrome, custom-car
 * **expected**: pass
 * **expose browser profiler**: true
 * **gather cpuTime**: true
@@ -1053,7 +1053,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 **Owner**: Performance Team
 
 * **alert threshold**: 0.5
-* **apps**: firefox, chrome, safari, safari-tp, custom-car
+* **apps**: firefox, chrome, custom-car
 * **benchmark port**: 62763
 * **browser cycles**: 5
 * **cold**: true
@@ -1192,7 +1192,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 **Owner**: :emilio and Layout Team
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -1296,7 +1296,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 **Owner**: :jandem and SpiderMonkey Team
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -1535,7 +1535,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 **Owner**: :lth and SpiderMonkey Team
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -2146,7 +2146,7 @@ Standard benchmarks are third-party tests (i.e. Speedometer) that we have integr
 **Owner**: :padenot and Media Team
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -3657,7 +3657,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Use add API to send many small ArrayBuffers to IndexedDB in one transaction
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.iterations=16384 --browsertime.chunk_size=1024 --browsertime.buffer_type=ArrayBuffer --browsertime.atomic=1
 * **custom data**: true
@@ -3756,7 +3756,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Use add API to send many small ArrayBuffers to IndexedDB independently
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.iterations=16384 --browsertime.chunk_size=1024 --browsertime.buffer_type=ArrayBuffer --browsertime.atomic=0
 * **custom data**: true
@@ -3855,7 +3855,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Use add API to send many small Arrays to IndexedDB in one transaction
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.iterations=16384 --browsertime.chunk_size=1024 --browsertime.buffer_type=Array --browsertime.atomic=1
 * **custom data**: true
@@ -3954,7 +3954,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Use add API to send many small Arrays to IndexedDB independently
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.iterations=16384 --browsertime.chunk_size=1024 --browsertime.buffer_type=Array --browsertime.atomic=0
 * **custom data**: true
@@ -4053,7 +4053,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Use add API to send many small Blobs to IndexedDB in one transaction
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.iterations=16384 --browsertime.chunk_size=1024 --browsertime.buffer_type=Blob --browsertime.atomic=1
 * **custom data**: true
@@ -4152,7 +4152,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Use add API to send many small Blobs to IndexedDB independently
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.iterations=16384 --browsertime.chunk_size=1024 --browsertime.buffer_type=Blob --browsertime.atomic=0
 * **custom data**: true
@@ -4251,7 +4251,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Use add API to send a couple of large ArrayBuffers to IndexedDB in one transaction
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.iterations=128 --browsertime.chunk_size=1048576 --browsertime.buffer_type=ArrayBuffer --browsertime.atomic=1
 * **custom data**: true
@@ -4350,7 +4350,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Use add API to send a couple of large ArrayBuffers to IndexedDB independently
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.iterations=128 --browsertime.chunk_size=1048576 --browsertime.buffer_type=ArrayBuffer --browsertime.atomic=0
 * **custom data**: true
@@ -4449,7 +4449,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Use add API to send a couple of large JS Arrays to IndexedDB in one transaction
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.iterations=128 --browsertime.chunk_size=1048576 --browsertime.buffer_type=Array --browsertime.atomic=1
 * **custom data**: true
@@ -4548,7 +4548,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Use add API to send a couple of large JS Arrays to IndexedDB independently
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.iterations=128 --browsertime.chunk_size=1048576 --browsertime.buffer_type=Array --browsertime.atomic=0
 * **custom data**: true
@@ -4647,7 +4647,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Use add API to send a couple of large Blobs to IndexedDB in one transaction
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.iterations=128 --browsertime.chunk_size=1048576 --browsertime.buffer_type=Blob --browsertime.atomic=1
 * **custom data**: true
@@ -4746,7 +4746,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Use add API to send a couple of large Blobs to IndexedDB independently
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.iterations=128 --browsertime.chunk_size=1048576 --browsertime.buffer_type=Blob --browsertime.atomic=0
 * **custom data**: true
@@ -5024,7 +5024,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Generates a constant value that can be changed to induce a regression.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.constant_value=1500
 * **custom data**: true
@@ -5271,7 +5271,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures the speed of key-range based reads of IndexedDB
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **custom data**: true
 * **expected**: pass
@@ -6448,7 +6448,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures opening a few IndexedDB databases in parallel
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.iterations=1000 --browsertime.parallel=1
 * **custom data**: true
@@ -6547,7 +6547,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures opening a few IndexedDB databases in sequence
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.iterations=1000 --browsertime.parallel=0
 * **custom data**: true
@@ -6646,7 +6646,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures opening many IndexedDB databases in parallel
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.iterations=10000 --browsertime.parallel=1
 * **custom data**: true
@@ -6745,7 +6745,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures opening many IndexedDB databases in sequence
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.iterations=10000 --browsertime.parallel=0
 * **custom data**: true
@@ -6844,7 +6844,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures IDBIndex cursor iteration via continue() over many rows sharing an index value
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.iterations=50000 --browsertime.cursor_mode=continue
 * **custom data**: true
@@ -6943,7 +6943,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures IDBIndex cursor iteration via continuePrimaryKey() over many rows sharing an index value
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.iterations=50000 --browsertime.cursor_mode=continuePrimaryKey
 * **custom data**: true
@@ -7042,7 +7042,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures IDBIndex cursor iteration via continue() in the prev direction over many rows sharing an index value
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.iterations=50000 --browsertime.cursor_mode=continue --browsertime.direction=prev
 * **custom data**: true
@@ -7142,7 +7142,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 
 * **alert on**: [seekedColdLatency](raptor-metrics.md#seek-latency), [seekedWarmLatency](raptor-metrics.md#seek-latency)
 * **alert threshold**: 5.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.iterations=5
 * **custom data**: true
@@ -8915,7 +8915,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, chromium, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **cold**: true
 * **custom data**: true
@@ -9007,7 +9007,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures HTTP/2 file upload throughput with a remote server
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.test_type=h2_upload --browsertime.iterations=10 --browsertime.server_url=https://uploadtest-381620.uc.r.appspot.com --firefox.preference=network.http.http3.enable:false --chrome.args disable-quic
 * **custom data**: true
@@ -9102,7 +9102,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures HTTP/3 file upload throughput with a remote server
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 1
 * **browsertime args**: --browsertime.test_type=h3_upload --browsertime.iterations=10 --browsertime.server_url=https://uploadtest-381620.uc.r.appspot.com --firefox.preference=network.http.http3.enable:true
 * **custom data**: true
@@ -9197,7 +9197,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures AV1 encoding performance for 1080p video in quality mode.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -9294,7 +9294,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures AV1 encoding performance for 1080p camera input in quality mode.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **chrome args**: --use-fake-device-for-media-stream --use-fake-ui-for-media-stream
 * **expected**: pass
 * **expose browser profiler**: true
@@ -9393,7 +9393,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures AV1 encoding performance for 1080p I420 input in quality mode.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -9490,7 +9490,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures AV1 encoding performance for 1080p video in real-time mode.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -9587,7 +9587,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures AV1 encoding performance for 1080p camera input in real-time mode.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **chrome args**: --use-fake-device-for-media-stream --use-fake-ui-for-media-stream
 * **expected**: pass
 * **expose browser profiler**: true
@@ -9686,7 +9686,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures AV1 encoding performance for 1080p I420 input in real-time mode.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -9783,7 +9783,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures H264-baseline encoding performance for 1080p video in quality mode using AVC format.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -9817,7 +9817,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures H264-baseline encoding performance for 1080p camera input in quality mode using AVC format.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **chrome args**: --use-fake-device-for-media-stream --use-fake-ui-for-media-stream
 * **expected**: pass
 * **expose browser profiler**: true
@@ -9853,7 +9853,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures H264-baseline encoding performance for 1080p I420 input in quality mode using AVC format.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -9887,7 +9887,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures H264-baseline encoding performance for 480p video in quality mode using AVC format.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -9921,7 +9921,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures H264-baseline encoding performance for 480p camera input in quality mode using AVC format.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **chrome args**: --use-fake-device-for-media-stream --use-fake-ui-for-media-stream
 * **expected**: pass
 * **expose browser profiler**: true
@@ -9957,7 +9957,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures H264-baseline encoding performance for 1080p video in real-time mode using Annex B format.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -9991,7 +9991,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures H264-baseline encoding performance for 1080p camera input in real-time mode using Annex B format.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **chrome args**: --use-fake-device-for-media-stream --use-fake-ui-for-media-stream
 * **expected**: pass
 * **expose browser profiler**: true
@@ -10027,7 +10027,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures H264-baseline encoding performance for 1080p I420 input in real-time mode using Annex B format.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -10061,7 +10061,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures H264-baseline encoding performance for 480p video in real-time mode using Annex B format.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -10095,7 +10095,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures H264-baseline encoding performance for 480p camera input in real-time mode using Annex B format.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **chrome args**: --use-fake-device-for-media-stream --use-fake-ui-for-media-stream
 * **expected**: pass
 * **expose browser profiler**: true
@@ -10131,7 +10131,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures VP8 encoding performance for 1080p video in quality mode.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -10228,7 +10228,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures VP8 encoding performance for 1080p camera input in quality mode.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **chrome args**: --use-fake-device-for-media-stream --use-fake-ui-for-media-stream
 * **expected**: pass
 * **expose browser profiler**: true
@@ -10327,7 +10327,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures VP8 encoding performance for 1080p I420 input in quality mode.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -10424,7 +10424,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures VP8 encoding performance for 1080p video in real-time mode.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -10521,7 +10521,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures VP8 encoding performance for 1080p camera input in real-time mode.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **chrome args**: --use-fake-device-for-media-stream --use-fake-ui-for-media-stream
 * **expected**: pass
 * **expose browser profiler**: true
@@ -10620,7 +10620,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures VP8 encoding performance for 1080p I420 input in real-time mode.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -10717,7 +10717,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures VP9 encoding performance for 1080p video in quality mode.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -10814,7 +10814,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures VP9 encoding performance for 1080p camera input in quality mode.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **chrome args**: --use-fake-device-for-media-stream --use-fake-ui-for-media-stream
 * **expected**: pass
 * **expose browser profiler**: true
@@ -10913,7 +10913,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures VP9 encoding performance for 1080p I420 input in quality mode.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -11010,7 +11010,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures VP9 encoding performance for 1080p video in real-time mode.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -11107,7 +11107,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures VP9 encoding performance for 1080p camera input in real-time mode.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **chrome args**: --use-fake-device-for-media-stream --use-fake-ui-for-media-stream
 * **expected**: pass
 * **expose browser profiler**: true
@@ -11206,7 +11206,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 **Description**: Measures VP9 encoding performance for 1080p I420 input in real-time mode.
 
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari, custom-car
+* **apps**: firefox, chrome, custom-car
 * **expected**: pass
 * **expose browser profiler**: true
 * **gecko profile interval**: 1
@@ -11304,7 +11304,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 
 * **alert on**: [estimatedFirstFrameLatency](raptor-metrics.md#estimated-frame-latency-first), [estimatedAnyFrameLatency](raptor-metrics.md#estimated-frame-latency-any)
 * **alert threshold**: 2.0
-* **apps**: chrome, firefox, safari
+* **apps**: chrome, firefox
 * **benchmark webserver**: true
 * **browser cycles**: 20
 * **expected**: pass
@@ -11403,7 +11403,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 
 * **alert on**: [estimatedFirstFrameLatency](raptor-metrics.md#estimated-frame-latency-first), [estimatedAnyFrameLatency](raptor-metrics.md#estimated-frame-latency-any)
 * **alert threshold**: 2.0
-* **apps**: chrome, firefox, safari
+* **apps**: chrome, firefox
 * **benchmark webserver**: true
 * **browser cycles**: 20
 * **expected**: pass
@@ -11502,7 +11502,7 @@ Browsertime tests that use a custom pageload test script. These use the pageload
 
 * **alert on**: [estimatedFirstFrameLatency](raptor-metrics.md#estimated-frame-latency-first), [estimatedAnyFrameLatency](raptor-metrics.md#estimated-frame-latency-any)
 * **alert threshold**: 2.0
-* **apps**: chrome, firefox, safari
+* **apps**: chrome, firefox
 * **benchmark webserver**: true
 * **browser cycles**: 20
 * **expected**: pass
@@ -15926,7 +15926,7 @@ Browsertime tests that interact with the webpage. Includes responsiveness tests 
 * **accept zero vismet**: true
 * **alert on**: [fcp](raptor-metrics.md#first-paint), [loadtime](raptor-metrics.md#load-time), [ContentfulSpeedIndex](raptor-metrics.md#contentful-speed-index), [PerceptualSpeedIndex](raptor-metrics.md#perceptual-speed-index), [SpeedIndex](raptor-metrics.md#speed-index), [FirstVisualChange](raptor-metrics.md#first-visual-change), [LastVisualChange](raptor-metrics.md#last-visual-change)
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 10
 * **expected**: pass
 * **gecko profile interval**: 1
@@ -16039,7 +16039,7 @@ Browsertime tests that interact with the webpage. Includes responsiveness tests 
 * **accept zero vismet**: true
 * **alert on**: [fcp](raptor-metrics.md#first-paint), [loadtime](raptor-metrics.md#load-time), [ContentfulSpeedIndex](raptor-metrics.md#contentful-speed-index), [PerceptualSpeedIndex](raptor-metrics.md#perceptual-speed-index), [SpeedIndex](raptor-metrics.md#speed-index), [FirstVisualChange](raptor-metrics.md#first-visual-change), [LastVisualChange](raptor-metrics.md#last-visual-change)
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 10
 * **expected**: pass
 * **gecko profile interval**: 1
@@ -16152,7 +16152,7 @@ Browsertime tests that interact with the webpage. Includes responsiveness tests 
 * **accept zero vismet**: true
 * **alert on**: [fcp](raptor-metrics.md#first-paint), [loadtime](raptor-metrics.md#load-time), [ContentfulSpeedIndex](raptor-metrics.md#contentful-speed-index), [PerceptualSpeedIndex](raptor-metrics.md#perceptual-speed-index), [SpeedIndex](raptor-metrics.md#speed-index), [FirstVisualChange](raptor-metrics.md#first-visual-change), [LastVisualChange](raptor-metrics.md#last-visual-change)
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 10
 * **expected**: pass
 * **gecko profile interval**: 1
@@ -16265,7 +16265,7 @@ Browsertime tests that interact with the webpage. Includes responsiveness tests 
 * **accept zero vismet**: true
 * **alert on**: [fcp](raptor-metrics.md#first-paint), [loadtime](raptor-metrics.md#load-time), [ContentfulSpeedIndex](raptor-metrics.md#contentful-speed-index), [PerceptualSpeedIndex](raptor-metrics.md#perceptual-speed-index), [SpeedIndex](raptor-metrics.md#speed-index), [FirstVisualChange](raptor-metrics.md#first-visual-change), [LastVisualChange](raptor-metrics.md#last-visual-change)
 * **alert threshold**: 2.0
-* **apps**: firefox, chrome, safari
+* **apps**: firefox, chrome
 * **browser cycles**: 10
 * **expected**: pass
 * **gecko profile interval**: 1

@@ -1,6 +1,6 @@
 [DEFAULT]
 alert_threshold = 2.0
-apps = "firefox, chrome, safari, custom-car"
+apps = "firefox, chrome, custom-car"
 gecko_profile_interval = 1
 gecko_profile_features = "stackwalk,js,java,processcpu,memory"
 gecko_profile_threads = "GeckoMain,Compositor,Renderer,SwComposite,RenderBackend,SceneBuilder,WrWorker,TextureUpdate"

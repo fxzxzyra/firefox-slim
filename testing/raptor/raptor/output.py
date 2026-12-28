@@ -15,6 +15,7 @@ from abc import ABCMeta, abstractmethod
 from collections.abc import Iterable
 
 import filters
+from cmdline import CHROMIUM_DISTROS
 from logger.logger import RaptorLogger
 from utils import flatten
 
@@ -42,23 +43,19 @@ METRIC_BLOCKLIST = [
 class PerftestOutput(metaclass=ABCMeta):
     """Abstract base class to handle output of perftest results"""
 
-    def __init__(
-        self, results, supporting_data, subtest_alert_on, app, extra_summary_methods=[]
-    ):
+    def __init__(self, results, subtest_alert_on, app, extra_summary_methods=()):
         """
         - results : list of RaptorTestResult instances
         """
         self.app = app
         self.results = results
         self.summarized_results = {}
-        self.supporting_data = supporting_data
-        self.summarized_supporting_data = []
         self.summarized_screenshots = []
         self.subtest_alert_on = subtest_alert_on
         self.browser_name = None
         self.browser_version = None
         self.os_name = platform.system()
-        self.os_platform_version = None
+        self.os_platform_version = platform.release()
         self.extra_summary_methods = extra_summary_methods
 
     @abstractmethod
@@ -69,143 +66,6 @@ class PerftestOutput(metaclass=ABCMeta):
         # sets the browser metadata for the perfherder data
         self.browser_name = browser_name
         self.browser_version = browser_version
-
-    def _set_platform_version(self):
-        if self.os_name == "Windows":
-            self.os_platform_version = platform.uname().version
-        elif self.os_name == "Darwin":
-            self.os_platform_version = platform.mac_ver()[0]
-        else:  # Linux
-            self.os_platform_version = platform.release()
-
-    def summarize_supporting_data(self):
-        """
-        Supporting data was gathered outside of the main raptor test; it will be kept
-        separate from the main raptor test results. Summarize it appropriately.
-
-        supporting_data = {
-            'type': 'data-type',
-            'test': 'raptor-test-ran-when-data-was-gathered',
-            'unit': 'unit that the values are in',
-            'summarize-values': True/False,
-            'suite-suffix-type': True/False,
-            'values': {
-                'name': value_dict,
-                'nameN': value_dictN
-            }
-        }
-
-        More specifically, subtest supporting data will look like this:
-
-        supporting_data = {
-            'type': 'power',
-            'test': 'raptor-speedometer-geckoview',
-            'unit': 'mAh',
-            'values': {
-                'cpu': {
-                    'values': val,
-                    'lowerIsBetter': True/False,
-                    'alertThreshold': 2.0,
-                    'subtest-prefix-type': True/False,
-                    'unit': 'mWh'
-                },
-                'wifi': ...
-            }
-        }
-
-        We want to treat each value as a 'subtest'; and for the overall aggregated
-        test result the summary value is dependent on the unit. An exception is
-        raised in case we don't know about the specified unit.
-        """
-        if self.supporting_data is None:
-            return
-
-        self.summarized_supporting_data = []
-        support_data_by_type = {}
-
-        for data_set in self.supporting_data:
-            data_type = data_set["type"]
-            LOG.info(f"summarizing {data_type} data")
-
-            if data_type not in support_data_by_type:
-                support_data_by_type[data_type] = {
-                    "framework": {"name": "raptor"},
-                    "suites": [],
-                }
-
-            # suite name will be name of the actual raptor test that ran, plus the type of
-            # supporting data i.e. 'raptor-speedometer-geckoview-power'
-            vals = []
-            subtests = []
-
-            suite_name = data_set["test"]
-            if data_set.get("suite-suffix-type", True):
-                suite_name = f"{data_set['test']}-{data_set['type']}"
-
-            suite = {
-                "name": suite_name,
-                "type": data_set["type"],
-                "subtests": subtests,
-            }
-            if data_set.get("summarize-values", True):
-                suite.update({
-                    "lowerIsBetter": True,
-                    "unit": data_set["unit"],
-                    "alertThreshold": 2.0,
-                })
-
-            for result in self.results:
-                if result["name"] == data_set["test"]:
-                    suite["extraOptions"] = result["extra_options"]
-                    break
-
-            support_data_by_type[data_type]["suites"].append(suite)
-            for measurement_name, value_info in data_set["values"].items():
-                # Subtests are expected to be specified in a dictionary, this
-                # provides backwards compatibility with the old method
-                value = value_info
-                if not isinstance(value_info, dict):
-                    value = {"values": value_info}
-                new_subtest = {}
-                if value.get("subtest-prefix-type", True):
-                    new_subtest["name"] = data_type + "-" + measurement_name
-                else:
-                    new_subtest["name"] = measurement_name
-
-                new_subtest["value"] = value["values"]
-                new_subtest["lowerIsBetter"] = value.get("lowerIsBetter", True)
-                new_subtest["alertThreshold"] = value.get("alertThreshold", 2.0)
-                new_subtest["unit"] = value.get("unit", data_set["unit"])
-
-                if "shouldAlert" in value:
-                    new_subtest["shouldAlert"] = value.get("shouldAlert")
-
-                subtests.append(new_subtest)
-                vals.append([new_subtest["value"], new_subtest["name"]])
-
-            if len(subtests) >= 1 and data_set.get("summarize-values", True):
-                suite["value"] = self.construct_summary(
-                    vals, testname="supporting_data", unit=data_set["unit"]
-                )
-
-        # split the supporting data by type, there will be one
-        # perfherder output per type
-        for data_type in support_data_by_type:
-            data = support_data_by_type[data_type]
-            if self.browser_name:
-                data["application"] = {"name": self.browser_name}
-                if self.browser_version:
-                    data["application"]["version"] = self.browser_version
-
-            # Add os info only for desktop
-            if self.os_name:
-                data["os"] = {"name": self.os_name}
-                self._set_platform_version()
-                if self.os_platform_version:
-                    self.data["os"]["platform_version"] = self.os_platform_version
-            self.summarized_supporting_data.append(data)
-
-        return
 
     def output(self, test_names):
         """output to file and perfherder data json"""
@@ -275,15 +135,6 @@ class PerftestOutput(metaclass=ABCMeta):
         if self.summarized_results == {}:
             return success, 0
 
-        test_type = self.summarized_results["suites"][0].get("type", "")
-        output_perf_data = True
-        not_posting = "- not posting regular test results for perfherder"
-        if test_type == "scenario":
-            # if a resource-usage flag was supplied the perfherder data
-            # will still be output from output_supporting_data
-            LOG.info(f"scenario test type was run {not_posting}")
-            output_perf_data = False
-
         if self.browser_name:
             self.summarized_results["application"] = {"name": self.browser_name}
             if self.browser_version:
@@ -292,25 +143,15 @@ class PerftestOutput(metaclass=ABCMeta):
         # Add os info only for desktop
         if self.os_name:
             self.summarized_results["os"] = {"name": self.os_name}
-            self._set_platform_version()
             if self.os_platform_version:
                 self.summarized_results["os"]["platform_version"] = (
                     self.os_platform_version
                 )
 
         total_perfdata = 0
-        if output_perf_data:
-            # if we have supporting data i.e. power, we ONLY want those measurements
-            # dumped out. TODO: Bug 1515406 - Add option to output both supplementary
-            # data (i.e. power) and the regular Raptor test result
-            # Both are already available as separate PERFHERDER_DATA json blobs
-            if len(self.summarized_supporting_data) == 0:
-                LOG.info(f"PERFHERDER_DATA: {json.dumps(self.summarized_results)}")
-                total_perfdata = 1
-            else:
-                LOG.info(
-                    "supporting data measurements exist - only posting those to perfherder"
-                )
+        if self.summarized_results["suites"][0].get("type") != "scenario":
+            LOG.info(f"PERFHERDER_DATA: {json.dumps(self.summarized_results)}")
+            total_perfdata = 1
 
         json.dump(
             self.summarized_results, open(results_path, "w"), indent=2, sort_keys=True
@@ -319,50 +160,7 @@ class PerftestOutput(metaclass=ABCMeta):
 
         return success, total_perfdata
 
-    def output_supporting_data(self, test_names):
-        """
-        Supporting data was gathered outside of the main raptor test; it has already
-        been summarized, now output it appropriately.
-
-        We want to output supporting data in a completely separate perfherder json blob and
-        in a corresponding file artifact. This way, supporting data can be ingested as its own
-        test suite in perfherder and alerted upon if desired; kept outside of the test results
-        from the actual Raptor test which was run when the supporting data was gathered.
-        """
-        if len(self.summarized_supporting_data) == 0:
-            LOG.error(
-                f"no summarized supporting data found for {', '.join(test_names)}"
-            )
-            return False, 0
-
-        total_perfdata = 0
-        for next_data_set in self.summarized_supporting_data:
-            data_type = next_data_set["suites"][0]["type"]
-
-            if os.environ["MOZ_UPLOAD_DIR"]:
-                # i.e. testing/mozharness/build/raptor.json locally; in production it will
-                # be at /tasks/task_*/build/ (where it will be picked up by mozharness later
-                # and made into a tc artifact accessible in treeherder as perfherder-data.json)
-                results_path = os.path.join(
-                    os.path.dirname(os.environ["MOZ_UPLOAD_DIR"]),
-                    f"raptor-{data_type}.json",
-                )
-            else:
-                results_path = os.path.join(os.getcwd(), f"raptor-{data_type}.json")
-
-            # dump data to raptor-data.json artifact
-            json.dump(next_data_set, open(results_path, "w"), indent=2, sort_keys=True)
-
-            # the output that treeherder expects to find
-            LOG.info(f"PERFHERDER_DATA: {json.dumps(next_data_set)}")
-            LOG.info(
-                f"{data_type} results can also be found locally at: {results_path}"
-            )
-            total_perfdata += 1
-
-        return True, total_perfdata
-
-    def construct_summary(self, vals, testname, unit=None):
+    def construct_summary(self, vals, testname):
         def _filter(vals, value=None):
             if value is None:
                 return [i for i, j in vals]
@@ -499,32 +297,6 @@ class PerftestOutput(metaclass=ABCMeta):
 
         if "twitch-animation" in testname:
             return round(filters.geometric_mean(_filter(vals, "run")), 2)
-
-        if testname.startswith("supporting_data"):
-            if not unit:
-                return sum(_filter(vals))
-
-            if unit == "%":
-                return filters.mean(_filter(vals))
-
-            if unit in ("W", "MHz"):
-                # For power in Watts and clock frequencies,
-                # summarize with the sum of the averages
-                allavgs = []
-                for val, subtest in vals:
-                    if "avg" in subtest:
-                        allavgs.append(val)
-                if allavgs:
-                    return sum(allavgs)
-
-                raise Exception(
-                    "No average measurements found for supporting data with W, or MHz unit ."
-                )
-
-            if unit in ["KB", "mAh", "mWh"]:
-                return sum(_filter(vals))
-
-            raise NotImplementedError(f"Unit {unit} not suported")
 
         if len(vals) > 1:
             # pylint: disable=W1633
@@ -1760,9 +1532,7 @@ class BrowsertimeOutput(PerftestOutput):
 
         # converting suites and subtests into lists, and sorting them
         def _process(subtest, method="geomean"):
-            if test["type"] == "power":
-                subtest["value"] = filters.mean(subtest["replicates"])
-            elif method == "geomean":
+            if method == "geomean":
                 _process_geomean(subtest)
             else:
                 _process_alt_method(subtest, method)
@@ -1803,10 +1573,7 @@ class BrowsertimeOutput(PerftestOutput):
                 vals = [
                     [subtest["value"], subtest["name"]] for subtest in suite["subtests"]
                 ]
-                testname = suite["name"]
-                if suite["type"] == "power":
-                    testname = "supporting_data"
-                suite["value"] = self.construct_summary(vals, testname=testname)
+                suite["value"] = self.construct_summary(vals, testname=suite["name"])
             return suite
 
         LOG.info("preparing browsertime results for output")
@@ -1873,10 +1640,7 @@ class BrowsertimeOutput(PerftestOutput):
                     suite[schema_name] = int(test[alert_option])
 
             # Setting shouldAlert to False whenever self.app is any of the chrom* applications
-            if self.app in (
-                "chrome",
-                "custom-car",
-            ):
+            if self.app in CHROMIUM_DISTROS:
                 suite["shouldAlert"] = False
             # Check if the test has set optional properties
             if (
@@ -1914,10 +1678,7 @@ class BrowsertimeOutput(PerftestOutput):
                             f"{measurement_name}"
                         )
                         subtest["shouldAlert"] = True
-                        if self.app in (
-                            "chrome",
-                            "custom-car",
-                        ):
+                        if self.app in CHROMIUM_DISTROS:
                             subtest["shouldAlert"] = False
                     else:
                         # Explicitly set `shouldAlert` to False so that the measurement
@@ -1933,7 +1694,7 @@ class BrowsertimeOutput(PerftestOutput):
             if test.get("support_class"):
                 test.get("support_class").summarize_test(test, suite)
 
-            elif test["type"] in ["pageload", "scenario", "power"]:
+            elif test["type"] in ["pageload", "scenario"]:
                 LOG.warning(
                     "This test is using a soon-to-be deprecated method for summarizing "
                     "output. A subclass of browsertime_pageload.py should be built for "

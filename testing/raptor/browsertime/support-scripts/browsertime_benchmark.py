@@ -291,7 +291,7 @@ class BenchmarkSupport(PageloadSupport):
 
         return subtests, vals
 
-    def construct_summary(self, vals, testname, unit=None):
+    def construct_summary(self, vals, testname):
         def _filter(vals, value=None):
             if value is None:
                 return [i for i, j in vals]
@@ -447,32 +447,6 @@ class BenchmarkSupport(PageloadSupport):
                 return -1
 
             raise NotImplementedError(f"Summary for {testname} is not implemented")
-
-        if testname.startswith("supporting_data"):
-            if not unit:
-                return sum(_filter(vals))
-
-            if unit == "%":
-                return filters.mean(_filter(vals))
-
-            if unit in ("W", "MHz"):
-                # For power in Watts and clock frequencies,
-                # summarize with the sum of the averages
-                allavgs = []
-                for val, subtest in vals:
-                    if "avg" in subtest:
-                        allavgs.append(val)
-                if allavgs:
-                    return sum(allavgs)
-
-                raise Exception(
-                    "No average measurements found for supporting data with W, or MHz unit ."
-                )
-
-            if unit in ["KB", "mAh", "mWh"]:
-                return sum(_filter(vals))
-
-            raise NotImplementedError(f"Unit {unit} not suported")
 
         if len(vals) > 1:
             # pylint: disable=W1633

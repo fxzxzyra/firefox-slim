@@ -8,8 +8,6 @@ import os
 import sys
 import traceback
 
-import mozinfo
-
 # need this so raptor imports work both from /raptor and via mach
 here = os.path.abspath(os.path.dirname(__file__))
 
@@ -54,7 +52,7 @@ def main(args=sys.argv[1:]):
 
     # if a test name specified on command line, and it exists, just run that one
     # otherwise run all available raptor tests that are found for this browser
-    raptor_test_list = get_raptor_test_list(args, mozinfo.os)
+    raptor_test_list = get_raptor_test_list(args)
     raptor_test_names = [raptor_test["name"] for raptor_test in raptor_test_list]
 
     # ensure we have at least one valid test to run

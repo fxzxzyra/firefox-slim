@@ -6,6 +6,7 @@
 
 import sys
 
+from cmdline import CHROMIUM_DISTROS
 from logger.logger import RaptorLogger
 
 from .base import Browsertime
@@ -20,19 +21,13 @@ class BrowsertimeDesktop(Browsertime):
         LOG.info(f"binary_path: {binary_path}")
 
         args_list = ["--viewPort", "1280x1024"]
-        if self.config["app"] in (
-            "chrome",
-            "custom-car",
-        ):
+        if self.config["app"] in CHROMIUM_DISTROS:
             return args_list + [
                 "--browser",
                 "chrome",
                 "--chrome.binaryPath",
                 binary_path,
             ]
-
-        if self.config["app"] in ("safari-tp",):
-            return args_list + ["--browser", "safari", "--safari.useTechnologyPreview"]
 
         return args_list + [
             "--browser",

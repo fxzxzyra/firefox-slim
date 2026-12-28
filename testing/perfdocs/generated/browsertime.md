@@ -5,7 +5,7 @@
 :local: true
 ```
 
-Browsertime is a harness for running performance tests, similar to Mozilla's Raptor testing framework. Browsertime is written in Node.js and uses Selenium WebDriver to drive multiple browsers including Safari, Safari Technology Preview, Chrome, Chrome for Android, Firefox, and Firefox for Android and GeckoView-based browsers.
+Browsertime uses Node.js and Selenium WebDriver to run performance tests. Raptor supports Firefox, Chrome and Custom Chromium-as-Release on Linux.
 
 Source code:
 
@@ -91,26 +91,6 @@ Or for Raptor-Browsertime (use `chrome` for desktop, and `chrome-m` for mobile):
 ```
 
 On desktop, Raptor uses Chrome from its default install location.
-
-## Running on Safari Technology Preview
-
-Safari Technology Preview comes bundled with an appropriate `safaridriver` binary, and Browsertime (via selenium) automatically launches this.
-
-You will need to have installed the most up-to-date application version either by updating an existing installation on your MacOS or downloading it from <https://developer.apple.com/safari/resources/> and ensure you download the one appropriate to your MacOS version
-
-You can launch vanilla Browsertime with Safari Technology Preview as follows:
-
-```
-./mach browsertime https://www.sitespeed.io -b safari --safari.useTechnologyPreview
-```
-
-Or with Raptor-Browsertime
-
-```
-./mach raptor -t speedometer3 --app safari-tp
-```
-
-Raptor uses Safari Technology Preview from `/Applications`.
 
 ## Running Page-load tests with third party WebExtensions
 
@@ -240,19 +220,7 @@ Likewise, for chrome trace you will want to be aware of {searchfox}`these defaul
 
 ## Native profiling with Raptor-Browsertime
 
-Raptor can also support profiling Browsertime tests with the following native (OS-specific) profilers:
-
-- Xperf (Windows)
-- Samply (macOS)
-- perf (Linux)
-
-To use native profiling in CI, run `./mach try` with the `--full` flag and select any test with the `-native-profiling` suffix. Currently, the following tests support native profiling:
-
-| Test          | App                           | Profiler   | Platform |
-| ------------- | ----------------------------- | ---------- | -------- |
-| Speedometer 3 | Firefox, Chromium as Release  | Xperf      | Windows  |
-| Speedometer 3 | Firefox                       | Samply     | macOS    |
-| Speedometer 3 | Firefox                       | Perf       | Linux    |
+To profile Speedometer 3 on Firefox with Linux perf, run `./mach try perf --full` and select the task with the `-native-profiling` suffix.
 
 ## Upgrading Browsertime In-Tree
 

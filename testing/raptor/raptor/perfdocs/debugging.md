@@ -47,9 +47,7 @@ Now when you run Raptor again, the mitmproxy server will be able to start.
 
 ## Debugging local Python environment
 
-Sometimes your local system python will not behave as expected with some of the performance test suites (like Raptor) due to how the virtual environment gets set up. It is presently unclear what the underlying reason is for this, and this issue seems to pop up most frequently on macOS and sometimes Linux.
-
-To determine if this may be the issue, the failure log will likely have something like `'/usr/local/lib/Python3' (no such file), '/usr/lib/Python3' (no such file)` within it.
+If Raptor reports a missing Python executable, check which Python installation created the virtual environment.
 
 If clobbering your environment and/or removing your `obj-*` directory does not work, it is recommended that you consider trying an alternative method to managing your local python environment like e.g. [pyenv](https://github.com/pyenv/pyenv). There are some other alternatives [listed here](/build/buildsystem/python.md#installing-python-manually) as well.
 

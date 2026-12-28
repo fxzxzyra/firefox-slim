@@ -18,9 +18,10 @@ from copy import deepcopy
 import mozcrash
 import mozprocess
 from benchmark import Benchmark
+from cmdline import CHROMIUM_DISTROS, GECKO_PROFILER_APPS, TRACE_APPS
 from logger.logger import RaptorLogger
 from manifestparser.util import evaluate_list_from_string
-from perftest import GECKO_PROFILER_APPS, TRACE_APPS, Perftest
+from perftest import Perftest
 from results import BrowsertimeResultsHandler
 from utils import bool_from_str, view_gecko_profile_from_raptor
 
@@ -45,7 +46,6 @@ class Browsertime(Perftest, metaclass=ABCMeta):
     def __init__(self, app, binary, **kwargs):
         self.browsertime = True
         self.browsertime_failure = ""
-        self.browsertime_fatal_setup_error = ""
         self.browsertime_user_args = []
         self._crash_directory = None
 
@@ -174,10 +174,7 @@ class Browsertime(Perftest, metaclass=ABCMeta):
                 "--firefox.geckodriverPath",
                 self.browsertime_geckodriver,
             ])
-        if self.browsertime_chromedriver and self.config["app"] in (
-            "chrome",
-            "custom-car",
-        ):
+        if self.browsertime_chromedriver and self.config["app"] in CHROMIUM_DISTROS:
             if (
                 not self.config.get("run_local", None)
                 or "{}" in self.browsertime_chromedriver
@@ -461,10 +458,7 @@ class Browsertime(Perftest, metaclass=ABCMeta):
                     browsertime_options.extend(pairing)
 
         priority1_options = self.browsertime_args
-        if self.config["app"] in (
-            "chrome",
-            "custom-car",
-        ):
+        if self.config["app"] in CHROMIUM_DISTROS:
             priority1_options.extend(self.setup_chrome_args(test))
 
         if self.debug_mode:
@@ -519,9 +513,9 @@ class Browsertime(Perftest, metaclass=ABCMeta):
                 "true",
             ])
 
-            if self.browsertime_no_ffwindowrecorder or self.config["app"] in (
-                "chrome",
-                "custom-car",
+            if (
+                self.browsertime_no_ffwindowrecorder
+                or self.config["app"] in CHROMIUM_DISTROS
             ):
                 priority1_options.extend([
                     "--firefox.windowRecorder",
@@ -529,9 +523,7 @@ class Browsertime(Perftest, metaclass=ABCMeta):
                     "--xvfbParams.display",
                     "0",
                 ])
-                LOG.info(
-                    "Using adb screenrecord for mobile, or ffmpeg on desktop for videos"
-                )
+                LOG.info("Using ffmpeg for videos")
             else:
                 priority1_options.extend([
                     "--firefox.windowRecorder",
@@ -820,39 +812,14 @@ class Browsertime(Perftest, metaclass=ABCMeta):
 
         return True
 
-    def _fatal_setup_error(self, line):
-        """Return instructions for a browsertime error that retrying cannot
-        fix, or None."""
-        if (
-            self.config["app"] in ("safari", "safari-tp")
-            and "Allow remote automation" in line
-        ):
-            return (
-                "Safari does not allow remote automation, so it can't be controlled "
-                "via WebDriver. Enable it in one of two ways, then run the test "
-                "again:\n"
-                "  1. Run: sudo safaridriver --enable\n"
-                '  2. In Safari, open Settings > Advanced and check "Show features '
-                'for web developers", then open Settings > Developer and check '
-                '"Allow remote automation".'
-            )
-        return None
-
     def kill(self, proc):
-        if "win" in self.config["platform"]:
-            proc.send_signal(signal.CTRL_BREAK_EVENT)
-        else:
-            os.killpg(proc.pid, signal.SIGKILL)
+        os.killpg(proc.pid, signal.SIGKILL)
         proc.wait()
 
     def get_failure_screenshot(self):
         if not self.config.get("screenshot_on_failure"):
             return
 
-        # Bug 1884178
-        # Temporarily disable on Windows + Chrom* applications.
-        if self.config["app"] in TRACE_APPS and "win" in self.config["platform"]:
-            return
         from mozscreenshot import dump_screen
 
         obj_dir = os.environ.get("MOZ_DEVELOPER_OBJ_DIR", None)
@@ -1047,18 +1014,7 @@ class Browsertime(Perftest, metaclass=ABCMeta):
                         except Exception:
                             pass
 
-                    # NOTE: this hack is to workaround encoding issues on windows
-                    # a newer version of browsertime adds a `σ` character to output
-                    line = line.replace(b"\xcf\x83", b"")
-
                     line = line.decode("utf-8")
-                    fatal_setup_error = self._fatal_setup_error(line)
-                    if fatal_setup_error:
-                        LOG.info(line)
-                        if not self.browsertime_fatal_setup_error:
-                            self.browsertime_fatal_setup_error = fatal_setup_error
-                            proc.kill()
-                        return
                     match = line_matcher.match(line)
                     if not match:
                         LOG.info(line)
@@ -1148,9 +1104,6 @@ class Browsertime(Perftest, metaclass=ABCMeta):
 
                 if self.browsertime_failure:
                     self.get_failure_screenshot()
-
-                if self.browsertime_fatal_setup_error:
-                    raise Exception(self.browsertime_fatal_setup_error)
 
                 if browsertime_mozprocess.returncode != 0:
                     browsertime_process_attempt_count += 1

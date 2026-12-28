@@ -33,9 +33,10 @@ for path in paths:
 from addon_utils import is_local_path, is_url, resolve_amo_addon
 from chrome_trace import ChromeTrace
 from cmdline import (
+    CHROMIUM_DISTROS,
+    CHROMIUM_RELEASE,
     FIREFOX_APPS,
     GECKO_PROFILER_APPS,
-    SAFARI_APPS,
     TRACE_APPS,
 )
 from gecko_profile import GeckoProfile
@@ -155,11 +156,6 @@ class Perftest(metaclass=ABCMeta):
             "install_extensions": install_extensions or [],
         }
 
-        # We are deactivating the conditioned profiles for:
-        # - win10-aarch64 : no support for geckodriver see 1582757
-        if self.config["platform"] == "win" and self.config["processor"] == "aarch64":
-            self.config["conditioned_profile"] = None
-
         if self.config["conditioned_profile"]:
             LOG.info("Using a conditioned profile.")
         else:
@@ -168,10 +164,7 @@ class Perftest(metaclass=ABCMeta):
         # To differentiate between chrome/firefox failures, we
         # set an app variable in the logger which prefixes messages
         # with the app name
-        if self.config["app"] in (
-            "chrome",
-            "custom-car",
-        ):
+        if self.config["app"] in CHROMIUM_DISTROS:
             LOG.set_app(self.config["app"])
 
         self.browser_name = None
@@ -186,7 +179,7 @@ class Perftest(metaclass=ABCMeta):
         self.runtime_error = None
         self.profile_class = profile_class or app
         # Use the `chromium` profile class for custom-car
-        if app in ["custom-car"]:
+        if app == CHROMIUM_RELEASE:
             self.profile_class = "chromium"
         self.conditioned_profile_dir = None
         self.interrupt_handler = interrupt_handler
@@ -547,9 +540,7 @@ class Perftest(metaclass=ABCMeta):
     def get_browser_meta(self):
         """Returns the browser name and version in a tuple (name, version).
 
-        On desktop, we use mozversion but a fallback method also exists
-        for non-firefox browsers, where mozversion is known to fail. The
-        methods are OS-specific, with windows being the outlier.
+        Fall back to --version when mozversion cannot identify the browser.
         """
         browser_name = None
         browser_version = None
@@ -567,62 +558,17 @@ class Perftest(metaclass=ABCMeta):
 
             # Fall-back method to get browser version on desktop
             try:
-                if "mac" in self.config["platform"]:
-                    import plistlib
-
-                    for plist_file in ("version.plist", "Info.plist"):
-                        try:
-                            binary_path = pathlib.Path(self.config["binary"])
-                            plist_path = binary_path.parent.parent.joinpath(plist_file)
-                            with plist_path.open("rb") as plist_file_content:
-                                plist = plistlib.load(plist_file_content)
-                        except FileNotFoundError:
-                            pass
+                proc = subprocess.run(
+                    [self.config["binary"], "--version"],
+                    check=False,
+                    timeout=10,
+                    capture_output=True,
+                    text=True,
+                )
+                match = re.match(r"[A-Za-z\s]+\s+([\w.]+)", proc.stdout)
+                if match:
                     browser_name = self.config["app"]
-                    short_version = plist.get("CFBundleShortVersionString")
-                    if self.config["app"] in SAFARI_APPS:
-                        bundle_version = plist.get("CFBundleVersion")
-                        if short_version and bundle_version:
-                            browser_version = f"{short_version} ({bundle_version})"
-                        else:
-                            browser_version = short_version or bundle_version
-                    else:
-                        browser_version = short_version
-                elif "linux" in self.config["platform"]:
-                    command = [self.config["binary"], "--version"]
-                    proc = subprocess.run(
-                        command, check=False, timeout=10, capture_output=True, text=True
-                    )
-
-                    bmeta = proc.stdout.split("\n")
-                    meta_re = re.compile(r"([A-z\s]+)\s+([\w.]*)")
-                    if len(bmeta) != 0:
-                        match = meta_re.match(bmeta[0])
-                        if match:
-                            browser_name = self.config["app"]
-                            browser_version = match.group(2)
-                    else:
-                        LOG.info("Couldn't get browser version and name")
-                else:
-                    # Define the PowerShell command. We use this method on Windows since WMIC will
-                    # soon be deprecated.
-                    binary_path = self.config.get("binary")
-                    command = rf'(Get-ItemProperty -Path "{binary_path}").VersionInfo.FileVersion'
-                    LOG.info(
-                        "Attempting to get browser application version with powershell..."
-                    )
-                    bmeta = subprocess.check_output(
-                        ["powershell", "-Command", command],
-                        text=True,
-                    )
-                    if not bmeta:
-                        LOG.warning("Unable to acquire browser version")
-                    else:
-                        browser_version = bmeta.strip()
-                        browser_name = self.config["app"]
-                        LOG.info(
-                            f"Successfully acquired browser version: {browser_version}"
-                        )
+                    browser_version = match.group(1)
             except Exception as e:
                 LOG.warning(
                     "Failed to get browser meta data through fallback method: "

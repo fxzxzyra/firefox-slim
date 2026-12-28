@@ -14,6 +14,7 @@ from abc import ABCMeta, abstractmethod
 from collections.abc import Iterable
 from pathlib import Path
 
+from cmdline import CHROMIUM_DISTROS
 from logger.logger import RaptorLogger
 from output import BrowsertimeOutput, RaptorOutput
 from utils import flatten
@@ -29,7 +30,6 @@ KNOWN_TEST_MODIFIERS = [
     "bytecode-cached",
 ]
 NON_FIREFOX_OPTS = ("webrender", "bytecode-cached", "fission")
-NON_FIREFOX_BROWSERS = ("chrome", "custom-car", "safari", "safari-tp")
 
 
 class PerftestResultsHandler(metaclass=ABCMeta):
@@ -57,7 +57,6 @@ class PerftestResultsHandler(metaclass=ABCMeta):
         self.results = []
         self.page_timeout_list = []
         self.images = []
-        self.supporting_data = None
         self.fission_enabled = fission
         self.browser_version = None
         self.browser_name = None
@@ -120,7 +119,7 @@ class PerftestResultsHandler(metaclass=ABCMeta):
 
     def _clean_up_browser_options(self, extra_options):
         """Remove certain firefox specific options from different browsers"""
-        if self.app.lower() in NON_FIREFOX_BROWSERS:
+        if self.app.lower() in CHROMIUM_DISTROS:
             for opts in NON_FIREFOX_OPTS:
                 if opts in extra_options:
                     extra_options.remove(opts)
@@ -151,72 +150,19 @@ class PerftestResultsHandler(metaclass=ABCMeta):
 
         self.page_timeout_list.append(timeout_details)
 
-    def add_supporting_data(self, supporting_data):
-        """Supporting data is additional data gathered outside of the regular
-        Raptor test run (i.e. power data). Will arrive in a dict in the format of:
-
-        supporting_data = {'type': 'data-type',
-                           'test': 'raptor-test-ran-when-data-was-gathered',
-                           'unit': 'unit that the values are in',
-                           'values': {
-                               'name': value,
-                               'nameN': valueN}}
-
-        More specifically, power data will look like this:
-
-        supporting_data = {'type': 'power',
-                           'test': 'raptor-speedometer-geckoview',
-                           'unit': 'mAh',
-                           'values': {
-                               'cpu': cpu,
-                               'wifi': wifi,
-                               'screen': screen,
-                               'proportional': proportional}}
-        """
-        LOG.info(
-            "RaptorResultsHandler.add_supporting_data received "
-            f"{supporting_data['type']} data"
-        )
-        if self.supporting_data is None:
-            self.supporting_data = []
-        self.supporting_data.append(supporting_data)
-
     def use_existing_results(self, directory):
         self.existing_results = directory
-
-    def _get_expected_perfherder(self, output):
-        # if results exists, determine if any test is of type 'scenario'
-        is_scenario = False
-        if output.summarized_results or output.summarized_supporting_data:
-            data = output.summarized_supporting_data
-            if not data:
-                data = [output.summarized_results]
-            for next_data_set in data:
-                data_type = next_data_set["suites"][0]["type"]
-                if data_type == "scenario":
-                    is_scenario = True
-                    break
-        if is_scenario:
-            # skip perfherder check when a scenario test-type is run
-            return None
-        return 1
 
     def _validate_treeherder_data(self, output, output_perfdata):
         # late import is required, because install is done in create_virtualenv
         import jsonschema
 
-        expected_perfherder = self._get_expected_perfherder(output)
-        if expected_perfherder is None:
-            LOG.info(
-                "Skipping PERFHERDER_DATA check "
-                "because no perfherder data output is expected"
-            )
+        data = output.summarized_results
+        if data and data["suites"][0].get("type") == "scenario":
+            LOG.info("Skipping PERFHERDER_DATA check for a scenario test")
             return True
-        elif output_perfdata != expected_perfherder:
-            LOG.critical(
-                f"PERFHERDER_DATA was seen {output_perfdata} times, "
-                f"expected {expected_perfherder}."
-            )
+        if output_perfdata != 1:
+            LOG.critical(f"PERFHERDER_DATA was seen {output_perfdata} times, expected 1.")
             return False
 
         schema_path = os.environ["PERFHERDER_SCHEMA_PATH"]
@@ -224,10 +170,6 @@ class PerftestResultsHandler(metaclass=ABCMeta):
         try:
             with builtins.open(schema_path, encoding="utf-8") as f:
                 schema = json.load(f)
-            if output.summarized_results:
-                data = output.summarized_results
-            else:
-                data = output.summarized_supporting_data[0]
             jsonschema.validate(data, schema)
         except Exception as e:
             LOG.exception("Error while validating PERFHERDER_DATA")
@@ -264,7 +206,6 @@ class RaptorResultsHandler(PerftestResultsHandler):
         LOG.info("summarizing raptor test results")
         output = RaptorOutput(
             self.results,
-            self.supporting_data,
             test_config.get("subtest_alert_on", []),
             self.app,
         )
@@ -275,24 +216,13 @@ class RaptorResultsHandler(PerftestResultsHandler):
         output.combine_browser_cycles()
         output.summarize_screenshots(self.images)
 
-        # only dump out supporting data (i.e. power) if actual Raptor test completed
-        out_sup_perfdata = 0
-        sup_success = True
-        if self.supporting_data is not None and len(self.results) != 0:
-            output.summarize_supporting_data()
-            sup_success, out_sup_perfdata = output.output_supporting_data(test_names)
-
         success, out_perfdata = output.output(test_names)
 
         validate_success = True
         if not self.gecko_profile:
-            validate_success = self._validate_treeherder_data(
-                output, out_sup_perfdata + out_perfdata
-            )
+            validate_success = self._validate_treeherder_data(output, out_perfdata)
 
-        return (
-            sup_success and success and validate_success and not self.page_timeout_list
-        )
+        return success and validate_success and not self.page_timeout_list
 
 
 class BrowsertimeResultsHandler(PerftestResultsHandler):
@@ -743,7 +673,7 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
             def _extract_cpu_vals():
                 # Bug 1806402 - Handle chrome cpu data properly
                 cpu_vals = raw_result.get("cpu", None)
-                if cpu_vals and self.app not in NON_FIREFOX_BROWSERS:
+                if cpu_vals and self.app not in CHROMIUM_DISTROS:
                     bt_result["measurements"].setdefault("cpuTime", []).extend(cpu_vals)
 
             if support_class:
@@ -1069,17 +999,6 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
 
                     return new_result
 
-                def _new_powertest_result(new_result):
-                    new_result["type"] = "power"
-                    new_result["unit"] = "mAh"
-                    new_result["lower_is_better"] = True
-
-                    new_result = _new_standard_result(new_result, subtest_unit="mAh")
-                    new_result["extra_options"].append("power")
-
-                    LOG.info(f"parsed new power result: {new_result}")
-                    return new_result
-
                 def _new_custom_result(new_result):
                     new_result["type"] = "pageload"
                     new_result = _new_standard_result(
@@ -1106,28 +1025,16 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
                     LOG.info(f"parsed new benchmark result: {new_result}")
                     return new_result
 
-                def _is_supporting_data(res):
-                    if res.get("power_data", False):
-                        return True
-                    return False
-
-                if new_result.get("power_data", False):
-                    self.results.append(_new_powertest_result(new_result))
-                elif test["type"] == "pageload":
+                if test["type"] == "pageload":
                     if test.get("custom_data", False) == "true":
                         self.results.append(_new_custom_result(new_result))
                     else:
                         self.results.append(_new_pageload_result(new_result))
                 elif test["type"] == "benchmark":
-                    for i, item in enumerate(self.results):
-                        if item["name"] == test["name"] and not _is_supporting_data(
-                            item
-                        ):
-                            # add page cycle custom measurements to the existing results
-                            for measurement in new_result["measurements"].items():
-                                self.results[i]["measurements"][measurement[0]].extend(
-                                    measurement[1]
-                                )
+                    for item in self.results:
+                        if item["name"] == test["name"]:
+                            for name, values in new_result["measurements"].items():
+                                item["measurements"][name].extend(values)
                             break
                     else:
                         self.results.append(_new_benchmark_result(new_result))
@@ -1135,7 +1042,6 @@ class BrowsertimeResultsHandler(PerftestResultsHandler):
         # now have all results gathered from all browsertime test URLs; format them for output
         output = BrowsertimeOutput(
             self.results,
-            self.supporting_data,
             test_config.get("subtest_alert_on", []),
             self.app,
             self.extra_summary_methods,

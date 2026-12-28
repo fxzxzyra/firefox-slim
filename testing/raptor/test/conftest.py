@@ -60,11 +60,6 @@ def get_prefs():
             return json.load(fh)
 
 
-@pytest.fixture(scope="session")
-def filedir():
-    return os.path.join(here, "files")
-
-
 @pytest.fixture
 def get_binary():
     from moztest.selftest import fixtures

@@ -8,7 +8,6 @@ run talos tests in a virtualenv
 
 import copy
 import json
-import multiprocessing
 import os
 import pprint
 import re
@@ -20,7 +19,7 @@ from mozsystemmonitor.resourcemonitor import SystemResourceMonitor
 
 from mozharness.base.config import parse_config_file
 from mozharness.base.errors import PythonErrorList
-from mozharness.base.log import CRITICAL, DEBUG, ERROR, INFO, WARNING, OutputParser
+from mozharness.base.log import CRITICAL, ERROR, INFO, WARNING, OutputParser
 from mozharness.base.python import perfherder_schema_path
 from mozharness.base.vcs.vcsbase import MercurialScript
 from mozharness.mozilla.automation import (
@@ -39,7 +38,6 @@ from mozharness.mozilla.testing.testbase import TestingMixin, testing_config_opt
 from mozharness.mozilla.tooltool import TooltoolMixin
 
 TalosErrorList = PythonErrorList + [
-    {"regex": re.compile(r"""run-as: Package '.*' is unknown"""), "level": DEBUG},
     {"substr": r"""FAIL: Graph server unreachable""", "level": CRITICAL},
     {"substr": r"""FAIL: Busted:""", "level": CRITICAL},
     {"substr": r"""FAIL: failed to cleanup""", "level": ERROR},
@@ -524,9 +522,6 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
 
         # talos options
         options = []
-        # talos can't gather data if the process name ends with '.exe'
-        if binary_path.endswith(".exe"):
-            binary_path = binary_path[:-4]
         # options overwritten from **kw
         kw_options = {"executablePath": binary_path}
         if "suite" in self.config:
@@ -610,11 +605,7 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
 
         tooltool_artifacts = []
         src_talos_pageset_dest = os.path.join(self.talos_path, "talos", "tests")
-        # unfortunately this path has to be short and can't be descriptive, because
-        # on Windows we tend to already push the boundaries of the max path length
-        # constraint. This will contain the tp5 pageset, but adjusted to have
-        # absolute URLs on iframes for the purposes of better modeling things for
-        # fission.
+        # The multidomain tp5 pageset uses absolute iframe URLs.
         src_talos_pageset_multidomain_dest = os.path.join(
             self.talos_path, "talos", "fis"
         )
@@ -725,23 +716,15 @@ class Talos(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
         # in path so can import jsonschema later when validating output for perfherder
         _virtualenv_path = self.config.get("virtualenv_path")
 
-        _python_interp = self.query_exe("python")
-        if "win" in self.platform_name() and os.path.exists(_python_interp):
-            multiprocessing.set_executable(_python_interp)
-
         if self.run_local and os.path.exists(_virtualenv_path):
             self.info("Virtualenv already exists, skipping creation")
 
-            if "win" in self.platform_name():
-                _path = os.path.join(_virtualenv_path, "Lib", "site-packages")
-            else:
-                _path = os.path.join(
-                    _virtualenv_path,
-                    "lib",
-                    os.path.basename(_python_interp),
-                    "site-packages",
-                )
-
+            _path = os.path.join(
+                _virtualenv_path,
+                "lib",
+                "python{}.{}".format(*sys.version_info),
+                "site-packages",
+            )
             sys.path.append(_path)
             return
 

@@ -4,7 +4,6 @@
 
 import os
 import pathlib
-import shutil
 import socket
 import subprocess
 import tempfile
@@ -164,24 +163,18 @@ class Benchmark:
             cwd=dest,
         )
 
-    def _copy_or_link_files(
+    def _link_benchmark(
         self,
         benchmark_path,
         benchmark_dest,
-        skip_files_and_hidden=True,
         host_from_parent=True,
     ):
         if not benchmark_dest.exists():
             benchmark_dest.mkdir(parents=True, exist_ok=True)
 
         dest = pathlib.Path(benchmark_dest, benchmark_path.name)
-        if hasattr(os, "symlink") and os.name != "nt":
-            if not dest.exists():
-                os.symlink(benchmark_path, dest)
-        else:
-            # Clobber the benchmark in case a recent update removed any files.
-            mozfile.remove(str(dest.resolve()))
-            shutil.copytree(benchmark_path, dest)
+        if not dest.exists():
+            dest.symlink_to(benchmark_path)
 
         if host_from_parent and any(
             path.is_file() for path in benchmark_path.iterdir()
@@ -327,10 +320,9 @@ class Benchmark:
         benchmark_dest = pathlib.Path(
             self._get_benchmark_folder(benchmark_dest, run_local), self.test["name"]
         )
-        benchmark_dest = self._copy_or_link_files(
+        benchmark_dest = self._link_benchmark(
             pathlib.Path(external_repo_path, benchmark_repo_path),
             benchmark_dest,
-            skip_files_and_hidden=False,
             host_from_parent=self.test.get("host_from_parent", True),
         )
 
@@ -365,10 +357,9 @@ class Benchmark:
             self._get_benchmark_folder(benchmark_dest, run_local), self.test["name"]
         )
 
-        return self._copy_or_link_files(
+        return self._link_benchmark(
             benchmark_path,
             benchmark_dest,
-            skip_files_and_hidden=False,
             host_from_parent=self.test.get("host_from_parent", True),
         )
 
@@ -384,7 +375,7 @@ class Benchmark:
             # then we'll find them here and we don't need to do anything else
             return benchmark_dest
 
-        benchmark_dest = self._copy_or_link_files(
+        benchmark_dest = self._link_benchmark(
             pathlib.Path(topsrc_path, "third_party", "webkit", "PerformanceTests"),
             benchmark_dest,
         )

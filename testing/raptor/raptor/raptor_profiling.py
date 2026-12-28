@@ -9,7 +9,6 @@ Superclass to handle profiling in Raptor-Browsertime.
 import gzip
 import json
 import os
-import platform
 import subprocess
 import zipfile
 from pathlib import Path
@@ -247,10 +246,7 @@ class RaptorProfiling:
 
             profiler_edit = toolchain_dir / "profiler-node-tools" / "profiler-edit.js"
 
-            if platform.system() == "Windows":
-                node = toolchain_dir / "node" / "node.exe"
-            else:
-                node = toolchain_dir / "node" / "bin" / "node"
+            node = toolchain_dir / "node" / "bin" / "node"
 
             if not node.is_file():
                 raise FileNotFoundError(f"Node executable not found at {node}")

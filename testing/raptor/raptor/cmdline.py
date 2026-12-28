@@ -4,34 +4,27 @@
 import argparse
 import os
 import shutil
-import sys
 
 from mozlog.commandline import add_logging_group
 
-(FIREFOX, CHROME, SAFARI, SAFARI_TP, CHROMIUM_RELEASE) = DESKTOP_APPS = [
+(FIREFOX, CHROME, CHROMIUM_RELEASE) = [
     "firefox",
     "chrome",
-    "safari",
-    "safari-tp",
     "custom-car",
 ]
 
 FIREFOX_APPS = [FIREFOX]
 
-CHROMIUM_DISTROS = [CHROME, CHROMIUM_RELEASE]
-SAFARI_APPS = [SAFARI, SAFARI_TP]
+CHROMIUM_DISTROS = (CHROME, CHROMIUM_RELEASE)
 APPS = {
     FIREFOX: {"long_name": "Firefox Desktop"},
     CHROME: {"long_name": "Google Chrome Desktop"},
-    SAFARI: {"long_name": "Safari Desktop"},
-    SAFARI_TP: {"long_name": "Safari Technology Preview Desktop"},
     CHROMIUM_RELEASE: {"long_name": "Custom Chromium-as-Release desktop"},
 }
-INTEGRATED_APPS = list(APPS.keys())
 
 GECKO_PROFILER_APPS = (FIREFOX,)
 
-TRACE_APPS = (CHROME, CHROMIUM_RELEASE)
+TRACE_APPS = CHROMIUM_DISTROS
 
 
 PERF_PROFILE_APPS = (FIREFOX,)
@@ -40,33 +33,13 @@ PERF_PROFILE_APPS = (FIREFOX,)
 def default_desktop_binary(app):
     """Return the usual install location of a non-Firefox desktop browser on
     this platform, or None if it isn't installed there."""
-    candidates = []
-    if app == CHROME:
-        if sys.platform == "darwin":
-            candidates = [
-                "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-            ]
-        elif sys.platform == "win32":
-            candidates = [
-                os.path.join(
-                    os.environ[var], "Google", "Chrome", "Application", "chrome.exe"
-                )
-                for var in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA")
-                if os.environ.get(var)
-            ]
-        else:
-            candidates = [
-                shutil.which("google-chrome"),
-                shutil.which("google-chrome-stable"),
-                "/usr/bin/google-chrome",
-            ]
-    elif app == SAFARI and sys.platform == "darwin":
-        candidates = ["/Applications/Safari.app/Contents/MacOS/Safari"]
-    elif app == SAFARI_TP and sys.platform == "darwin":
-        candidates = [
-            "/Applications/Safari Technology Preview.app/Contents/MacOS/"
-            "Safari Technology Preview"
-        ]
+    if app != CHROME:
+        return None
+    candidates = [
+        shutil.which("google-chrome"),
+        shutil.which("google-chrome-stable"),
+        "/usr/bin/google-chrome",
+    ]
     for candidate in candidates:
         if candidate and os.path.isfile(candidate):
             return candidate
@@ -531,10 +504,8 @@ def verify_options(parser, args):
     elif args.test_bytecode_cache:
         parser.error("--test-bytecode-cache can only be used in --chimera mode")
 
-    # if running on a desktop browser make sure the binary exists
-    if args.app in DESKTOP_APPS:
-        if not os.path.isfile(args.binary):
-            parser.error("{binary} does not exist!".format(**ctx))
+    if not os.path.isfile(args.binary):
+        parser.error("{binary} does not exist!".format(**ctx))
 
     # if geckoProfile specified but running on Chrom[e|ium], not supported
     if args.gecko_profile and args.app in CHROMIUM_DISTROS:
@@ -585,7 +556,7 @@ class _StopAction(argparse.Action):
 
 
 class _PrintTests(_StopAction):
-    def __init__(self, integrated_apps=INTEGRATED_APPS, *args, **kwargs):
+    def __init__(self, integrated_apps=APPS, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.integrated_apps = integrated_apps
 

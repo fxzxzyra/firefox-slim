@@ -122,8 +122,6 @@ class RaptorRunner(MozbuildObject):
 
         sys.path.insert(0, os.path.join(self.topsrcdir, "tools", "browsertime"))
         try:
-            import platform
-
             import mach_commands as browsertime
 
             # We don't set `browsertime_{chromedriver,geckodriver} -- those will be found by
@@ -211,7 +209,6 @@ class RaptorRunner(MozbuildObject):
                         "--setup",
                         "--clobber",
                     ],
-                    shell="windows" in platform.system().lower(),
                 )
                 if _should_install():
                     raise Exception(
@@ -254,8 +251,6 @@ class RaptorRunner(MozbuildObject):
 
 def setup_node(command_context):
     """Fetch the pinned node toolchain and install it into the .mozbuild directory."""
-    import platform
-
     from mozbuild.artifact_commands import artifact_toolchain
     from mozbuild.nodeutil import find_node_executable
     from packaging.version import Version
@@ -263,19 +258,7 @@ def setup_node(command_context):
     # Pinned because node upgrades change browsertime performance numbers,
     # see bug 1942260.
     node_major = 24
-    plat = platform.system()
-    if plat == "Windows":
-        toolchain_platform = "win64"
-    elif plat == "Darwin":
-        if platform.processor() == "arm":
-            toolchain_platform = "macosx64-aarch64"
-        else:
-            toolchain_platform = "macosx64"
-            # Node 24 requires macOS 13.5, so there is no macosx64-node-24.
-            node_major = 22
-    else:
-        toolchain_platform = "linux64"
-    toolchain_job = f"{toolchain_platform}-node-{node_major}"
+    toolchain_job = f"linux64-node-{node_major}"
 
     print("Setting up node for browsertime...")
     state_dir = get_state_dir()
@@ -290,14 +273,7 @@ def setup_node(command_context):
             return None
 
         # Check the browsertime-specific node location next
-        node_name = "node"
-        if platform.system() == "Windows":
-            node_name = "node.exe"
-            node_exe_path = os.path.join(cache_path, "node")
-        else:
-            node_exe_path = os.path.join(cache_path, "node", "bin")
-
-        node_exe = os.path.join(node_exe_path, node_name)
+        node_exe = os.path.join(cache_path, "node", "bin", "node")
         if not os.path.exists(node_exe):
             return None
 

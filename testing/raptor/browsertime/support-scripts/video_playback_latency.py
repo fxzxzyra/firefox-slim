@@ -19,7 +19,7 @@ class VideoPlaybackLatency(BasePythonSupport):
     def modify_command(self, cmd, test):
         fraction = "0.7"
 
-        # Firefox/Safari configuration allows video playback but
+        # Firefox configuration allows video playback but
         # Chrome needs an explicit switch to enable it.
         if self._is_chrome:
             cmd += [

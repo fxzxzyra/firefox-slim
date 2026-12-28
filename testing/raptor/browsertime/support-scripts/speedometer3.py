@@ -7,9 +7,6 @@ from base_python_support import BasePythonSupport
 from cmdline import FIREFOX_APPS
 from utils import flatten
 
-CRITICAL_PLATFORMS = ("windows11-64-24h2-shippable",)
-
-
 class Speedometer3Support(BasePythonSupport):
     profiling = False
 
@@ -52,13 +49,6 @@ class Speedometer3Support(BasePythonSupport):
             for k, v in clean_flat_internal_metrics.items():
                 bt_result["measurements"].setdefault(k, []).extend(v)
 
-    def reports_critical_alerts(self):
-        """
-        Only Firefox on the platforms above does. Everything else stays
-        sub-critical, and non-Firefox browsers get no severity at all.
-        """
-        return self.app in FIREFOX_APPS and self.test_platform in CRITICAL_PLATFORMS
-
     def _build_subtest(self, measurement_name, replicates, test):
         unit = test.get("unit", "ms")
         if test.get("subtest_unit"):
@@ -86,9 +76,6 @@ class Speedometer3Support(BasePythonSupport):
             "shouldAlert": True,
             "value": round(filters.mean(replicates), 3),
         }
-
-        if measurement_name == "score" and self.reports_critical_alerts():
-            subtest["alertSeverity"] = "critical"
 
         if "score-internal" in measurement_name:
             subtest["shouldAlert"] = False
@@ -125,9 +112,7 @@ class Speedometer3Support(BasePythonSupport):
         suite["subtests"].sort(key=lambda subtest: subtest["name"])
 
         if self.app in FIREFOX_APPS:
-            suite["alertSeverity"] = (
-                "critical" if self.reports_critical_alerts() else "subcritical"
-            )
+            suite["alertSeverity"] = "subcritical"
             # Perfherder makes subtests with no severity inherit the suite's
             for subtest in suite["subtests"]:
                 subtest.setdefault("alertSeverity", "subcritical")

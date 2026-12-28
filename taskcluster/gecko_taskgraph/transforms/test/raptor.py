@@ -454,18 +454,6 @@ def setup_autoland_retriggers(config, tasks):
 
 
 @task_transforms.add
-def setup_task_env(config, tasks):
-    """Sets up the env for the tasks."""
-    for task in tasks:
-        env = task.setdefault("worker", {}).setdefault("env", {})
-
-        # Tell the harness which task it is running as for critical alerting
-        env["RAPTOR_TASK_LABEL"] = task["label"]
-
-        yield task
-
-
-@task_transforms.add
 def setup_internal_artifacts(config, tasks):
     for task in tasks:
         task["worker"].setdefault("artifacts", []).append({

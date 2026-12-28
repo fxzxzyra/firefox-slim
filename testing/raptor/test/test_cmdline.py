@@ -15,7 +15,7 @@ from argparse import ArgumentParser, Namespace
 from cmdline import create_parser, default_desktop_binary, verify_options
 
 
-def test_verify_options(filedir):
+def test_verify_options(tmp_path):
     args = Namespace(
         app="firefox",
         binary="invalid/path",
@@ -40,7 +40,9 @@ def test_verify_options(filedir):
     with pytest.raises(SystemExit):
         verify_options(parser, args)
 
-    args.binary = os.path.join(filedir, "fake_binary.exe")
+    binary = tmp_path / "firefox"
+    binary.touch()
+    args.binary = str(binary)
     verify_options(parser, args)  # assert no exception
 
 
@@ -191,93 +193,27 @@ def test_install_extra_extensions_flattens_csv(ConcretePerftest):
 
 
 @pytest.mark.parametrize(
-    "args, expected_failure",
+    "app,which,expected",
     [
-        # Test that post_startup_delay is 30s as expected
-        [
-            {
-                "app": "firefox",
-                "binary": "org.mozilla.reference.browser",
-                "activity": None,
-                "intent": "android.intent.action.MAIN",
-                "gecko_profile": "False",
-                "is_release_build": False,
-                "host": "sophie",
-                "chimera": False,
-                "browsertime_video": False,
-                "browsertime_visualmetrics": False,
-                "fission": True,
-                "test_bytecode_cache": False,
-                "webext": False,
-                "extra_prefs": [],
-                "benchmark_repository": None,
-                "benchmark_revision": None,
-                "benchmark_branch": None,
-                "post_startup_delay": None,
-            },
-            SystemExit,
-        ],
-    ],
-)
-def test_verify_options_failure(ConcretePerftest, args, expected_failure):
-    args = Namespace(**args)
-    parser = ArgumentParser()
-    with pytest.raises(expected_failure):
-        verify_options(parser, args)
-
-
-@pytest.mark.parametrize(
-    "app,platform,env,which,expected",
-    [
+        ("chrome", {"google-chrome": "/opt/bin/chrome"}, "/opt/bin/chrome"),
         (
             "chrome",
-            "darwin",
-            {},
-            {},
-            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-        ),
-        (
-            "chrome",
-            "win32",
-            {"PROGRAMFILES": "C:\\Program Files"},
-            {},
-            os.path.join(
-                "C:\\Program Files", "Google", "Chrome", "Application", "chrome.exe"
-            ),
-        ),
-        (
-            "chrome",
-            "linux",
-            {},
             {"google-chrome-stable": "/opt/bin/google-chrome-stable"},
             "/opt/bin/google-chrome-stable",
         ),
-        ("safari", "darwin", {}, {}, "/Applications/Safari.app/Contents/MacOS/Safari"),
-        ("safari", "linux", {}, {}, None),
-        (
-            "safari-tp",
-            "darwin",
-            {},
-            {},
-            "/Applications/Safari Technology Preview.app/Contents/MacOS/"
-            "Safari Technology Preview",
-        ),
-        ("safari-tp", "linux", {}, {}, None),
-        ("custom-car", "darwin", {}, {}, None),
+        ("chrome", {}, "/usr/bin/google-chrome"),
+        ("custom-car", {}, None),
     ],
 )
-def test_default_desktop_binary(app, platform, env, which, expected):
-    with mock.patch("cmdline.sys.platform", platform):
-        with mock.patch.dict(os.environ, env, clear=True):
-            with mock.patch("cmdline.shutil.which", side_effect=which.get):
-                with mock.patch("cmdline.os.path.isfile", return_value=True):
-                    assert default_desktop_binary(app) == expected
+def test_default_desktop_binary(app, which, expected):
+    with mock.patch("cmdline.shutil.which", side_effect=which.get):
+        with mock.patch("cmdline.os.path.isfile", return_value=True):
+            assert default_desktop_binary(app) == expected
 
 
 def test_default_desktop_binary_not_installed():
-    with mock.patch("cmdline.sys.platform", "darwin"):
-        with mock.patch("cmdline.os.path.isfile", return_value=False):
-            assert default_desktop_binary("chrome") is None
+    with mock.patch("cmdline.os.path.isfile", return_value=False):
+        assert default_desktop_binary("chrome") is None
 
 
 @pytest.mark.parametrize("flag", ["--perf-profile", "--gecko-profile"])

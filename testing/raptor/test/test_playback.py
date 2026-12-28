@@ -14,19 +14,14 @@ set_default_logger(StructuredLogger("test_playback"))
 from mozproxy import get_playback
 from mozproxy.backends.mitm.desktop import MitmproxyDesktop
 
-config = {}
-
 run_local = True
 if os.environ.get("TOOLTOOLCACHE") is None:
     run_local = False
 
 
 def test_get_playback(get_binary):
+    config = {}
     config["platform"] = mozinfo.os
-    if "win" in config["platform"]:
-        # this test is not yet supported on windows
-        assert True
-        return
     config["obj_path"] = os.path.dirname(get_binary("firefox"))
     config["playback_tool"] = "mitmproxy"
     config["playback_version"] = "8.1.1"
@@ -52,13 +47,12 @@ def test_get_playback(get_binary):
 
 
 def test_get_unsupported_playback():
-    config["playback_tool"] = "unsupported"
-    playback = get_playback(config)
+    playback = get_playback({"playback_tool": "unsupported"})
     assert playback is None
 
 
 def test_get_playback_missing_tool_name():
-    playback = get_playback(config)
+    playback = get_playback({})
     assert playback is None
 
 

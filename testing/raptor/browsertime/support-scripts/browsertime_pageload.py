@@ -5,12 +5,9 @@ import copy
 
 import filters
 from base_python_support import BasePythonSupport
+from cmdline import CHROMIUM_DISTROS
 from logger.logger import RaptorLogger
-from results import (
-    NON_FIREFOX_BROWSERS,
-    NON_FIREFOX_BROWSERS_MOBILE,
-    MissingResultsError,
-)
+from results import MissingResultsError
 
 LOG = RaptorLogger(component="perftest-support-class")
 
@@ -77,16 +74,11 @@ class PageloadSupport(BasePythonSupport):
         for bt, raptor in conversion:
             if self.measure is not None and bt not in self.measure:
                 continue
-            # chrome and safari we just measure fcp and loadtime; skip fnbpaint and dcf
+            # Chromium only reports FCP and load time.
             if (
                 self.app
-                and self.app.lower()
-                in NON_FIREFOX_BROWSERS + NON_FIREFOX_BROWSERS_MOBILE
-                and bt
-                in (
-                    "fnbpaint",
-                    "dcf",
-                )
+                and self.app.lower() in CHROMIUM_DISTROS
+                and bt in ("fnbpaint", "dcf")
             ):
                 continue
 
@@ -173,10 +165,7 @@ class PageloadSupport(BasePythonSupport):
                     f"{measurement_name}"
                 )
                 subtest["shouldAlert"] = True
-                if self.app in (
-                    "chrome",
-                    "custom-car",
-                ):
+                if self.app in CHROMIUM_DISTROS:
                     subtest["shouldAlert"] = False
             else:
                 # Explicitly set `shouldAlert` to False so that the measurement
