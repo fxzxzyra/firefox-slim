@@ -79,8 +79,6 @@ class nsHttpConnectionMgr final : public nsIObserver, nsINamed {
   // whose origin attributes match the CI. Also resets CI specific information
   // such as Happy Eyeballs history.
   nsresult DoShiftReloadConnectionCleanupWithConnInfo(nsHttpConnectionInfo*);
-  // Close all idle persistent connections and keep active ones.
-  nsresult CloseAllIdleConnections();
   // called to force the connection manager to prune its list of idle
   // connections.
   nsresult PruneDeadConnections();

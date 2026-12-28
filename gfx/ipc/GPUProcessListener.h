@@ -16,11 +16,7 @@ class GPUProcessListener {
   virtual ~GPUProcessListener() = default;
 
   // Called when the compositor has died and the rendering stack must be
-  // recreated. Before OnCompositorUnexpectedShutdown.
-  virtual void OnCompositorDestroyBackgrounded() {}
-
-  // Called when the compositor has died and the rendering stack must be
-  // recreated. After OnCompositorDestroyBackgrounded.
+  // recreated.
   virtual void OnCompositorUnexpectedShutdown() {}
 
   // Called when devices have been reset and tabs must throw away their

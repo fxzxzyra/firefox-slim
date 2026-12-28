@@ -458,7 +458,6 @@ nsresult nsHttpHandler::Init() {
     obsService->AddObserver(this, "last-pb-context-exited", true);
     obsService->AddObserver(this, "browser:purge-session-history", true);
     obsService->AddObserver(this, NS_NETWORK_LINK_TOPIC, true);
-    obsService->AddObserver(this, "application-background", true);
     obsService->AddObserver(this, "psm:user-certificate-added", true);
     obsService->AddObserver(this, "psm:user-certificate-deleted", true);
     obsService->AddObserver(this, "intl:app-locales-changed", true);
@@ -2111,18 +2110,6 @@ nsHttpHandler::Observe(nsISupports* subject, const char* topic,
       // another chance.
       MutexAutoLock lock(mHttpExclusionLock);
       mExcludedHttp3Origins.Clear();
-    }
-  } else if (!strcmp(topic, "application-background")) {
-    // going to the background on android means we should close
-    // down idle connections for power conservation
-    if (mConnMgr) {
-      rv = StaticPrefs::network_http_close_connections_on_background()
-               ? mConnMgr->DoShiftReloadConnectionCleanup()
-               : mConnMgr->CloseAllIdleConnections();
-      if (NS_FAILED(rv)) {
-        LOG(("    background connection cleanup failed (%08x)\n",
-             static_cast<uint32_t>(rv)));
-      }
     }
   } else if (!strcmp(topic, "net:current-browser-id")) {
     if (XRE_IsParentProcess()) {

@@ -2544,8 +2544,6 @@ MediaManager* MediaManager::Get() {
       obs->AddObserver(sSingleton, "getUserMedia:unmuteVideo", false);
       obs->AddObserver(sSingleton, "getUserMedia:muteAudio", false);
       obs->AddObserver(sSingleton, "getUserMedia:unmuteAudio", false);
-      obs->AddObserver(sSingleton, "application-background", false);
-      obs->AddObserver(sSingleton, "application-foreground", false);
     }
     // else MediaManager won't work properly and will leak (see bug 837874)
     nsCOMPtr<nsIPrefBranch> prefs = do_GetService(NS_PREFSERVICE_CONTRACTID);
@@ -3856,8 +3854,6 @@ void MediaManager::Shutdown() {
   obs->RemoveObserver(this, "getUserMedia:unmuteVideo");
   obs->RemoveObserver(this, "getUserMedia:muteAudio");
   obs->RemoveObserver(this, "getUserMedia:unmuteAudio");
-  obs->RemoveObserver(this, "application-background");
-  obs->RemoveObserver(this, "application-foreground");
 
   nsCOMPtr<nsIPrefBranch> prefs = do_GetService(NS_PREFSERVICE_CONTRACTID);
   if (prefs) {
@@ -4085,15 +4081,6 @@ nsresult MediaManager::Observe(nsISupports* aSubject, const char* aTopic,
              !strcmp(aTopic, "getUserMedia:unmuteAudio")) {
     OnMicrophoneMute(!strcmp(aTopic, "getUserMedia:muteAudio"));
     return NS_OK;
-  } else if ((!strcmp(aTopic, "application-background") ||
-              !strcmp(aTopic, "application-foreground")) &&
-             StaticPrefs::media_getusermedia_camera_background_mute_enabled()) {
-    // On mobile we turn off any cameras (but not mics) while in the background.
-    // Keeping things simple for now by duplicating test-covered code above.
-    //
-    // NOTE: If a mobile device ever wants to implement "getUserMedia:muteVideo"
-    // as well, it'd need to update this code to handle & test the combinations.
-    OnCameraMute(!strcmp(aTopic, "application-background"));
   }
 
   return NS_OK;

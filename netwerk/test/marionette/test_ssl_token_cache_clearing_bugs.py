@@ -103,23 +103,21 @@ class SSLTokenCacheClearingBugsTestCase(SSLTokensCacheMixin, MarionetteTestCase)
         self._fire_last_pb_context_exited()
         self.assertEqual(self._count(), 1)
 
-    def test_application_background_writes_token_file(self):
-        """application-background must write the token file to disk."""
-        # set_pref fires ReconcilePersistence(), registering the
-        # application-background observer.
+    def test_disabling_persistence_removes_flushed_token_file(self):
+        """Disabling persistence removes tokens written on idle-daily."""
         self.marionette.set_pref("network.ssl_tokens_cache_persistence", True)
         cache_file = Path(self.marionette.profile_path) / "ssl_tokens_cache.sqlite"
 
         self.assertEqual(self._put_token(), 1)
         self.marionette.execute_script(
-            "Services.obs.notifyObservers(null, 'application-background', null);"
+            "Services.obs.notifyObservers(null, 'idle-daily', null);"
         )
 
         self.assertGreaterEqual(
             self.wait_for_cache_rows(cache_file, 1),
             1,
             "token must be written to ssl_tokens_cache.sqlite after "
-            "application-background",
+            "idle-daily",
         )
 
         # Disabling persistence must delete the file immediately.

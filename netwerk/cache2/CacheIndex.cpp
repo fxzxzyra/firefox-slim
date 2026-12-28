@@ -377,42 +377,6 @@ void CacheIndex::PreShutdownInternal() {
 }
 
 // static
-void CacheIndex::WriteIndexToDiskNow() {
-  StaticMutexAutoLock lock(sLock);
-
-  RefPtr<CacheIndex> index = gInstance;
-  if (!index || index->mShuttingDown) {
-    return;
-  }
-
-  LOG(("CacheIndex::WriteIndexToDiskNow()"));
-
-  nsCOMPtr<nsIEventTarget> ioTarget = CacheFileIOManager::IOTarget();
-  if (!ioTarget) {
-    return;
-  }
-
-  nsCOMPtr<nsIRunnable> event =
-      NewRunnableMethod("net::CacheIndex::WriteIndexToDiskNowInternal", index,
-                        &CacheIndex::WriteIndexToDiskNowInternal);
-  (void)ioTarget->Dispatch(event, nsIEventTarget::DISPATCH_NORMAL);
-}
-
-void CacheIndex::WriteIndexToDiskNowInternal() {
-  StaticMutexAutoLock lock(sLock);
-
-  LOG(("CacheIndex::WriteIndexToDiskNowInternal() [state=%d, dirty=%u]", mState,
-       mIndexStats.Dirty()));
-
-  if (mState != READY || mShuttingDown || mRWPending ||
-      mIndexStats.Dirty() == 0) {
-    return;
-  }
-
-  WriteIndexToDisk(lock);
-}
-
-// static
 nsresult CacheIndex::Shutdown() {
   MOZ_ASSERT(NS_IsMainThread());
 

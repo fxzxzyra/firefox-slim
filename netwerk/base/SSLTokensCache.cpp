@@ -541,9 +541,8 @@ nsresult SSLTokensCache::Init() {
   }
 
   if (obs) {
-    obs->AddObserver(gInstance, "application-background", false);
     obs->AddObserver(gInstance, "idle-daily", false);
-    gInstance->mWriteObserversRegistered = true;
+    gInstance->mIdleObserverRegistered = true;
   }
 
   return NS_OK;
@@ -588,13 +587,12 @@ void SSLTokensCache::UnregisterFromServices(SSLTokensCache* aInstance) {
     return;
   }
 
-  bool hadWriteObservers;
+  bool hadIdleObserver;
   {
     StaticMutexAutoLock lock(sLock);
-    hadWriteObservers = aInstance->mWriteObserversRegistered;
+    hadIdleObserver = aInstance->mIdleObserverRegistered;
   }
-  if (hadWriteObservers) {
-    obs->RemoveObserver(aInstance, "application-background");
+  if (hadIdleObserver) {
     obs->RemoveObserver(aInstance, "idle-daily");
   }
   Preferences::UnregisterCallback(&SSLTokensCache::ReconcilePersistence,
@@ -1696,8 +1694,7 @@ void SSLTokensCache::ReconcilePersistence(const char*, void*) {
     storageServiceAvailable = storageService != nullptr;
   }
 
-  bool addObservers = false;
-  bool removeObservers = false;
+  bool updateIdleObserver;
   bool loadOnActivation = false;
   uint32_t loadGen = 0;
   RefPtr<SSLTokensCache> instance;
@@ -1708,10 +1705,8 @@ void SSLTokensCache::ReconcilePersistence(const char*, void*) {
     if (!instance) {
       return;
     }
-    bool wasRegistered = instance->mWriteObserversRegistered;
-    instance->mWriteObserversRegistered = wantPersistence;
-    addObservers = wantPersistence && !wasRegistered;
-    removeObservers = !wantPersistence && wasRegistered;
+    updateIdleObserver = instance->mIdleObserverRegistered != wantPersistence;
+    instance->mIdleObserverRegistered = wantPersistence;
     if (wantPersistence && !instance->mDBActive &&
         SetupPersistenceLocked(loadGen, storageServiceAvailable)) {
       // Only the startup activation loads from disk; a later re-enable
@@ -1740,12 +1735,12 @@ void SSLTokensCache::ReconcilePersistence(const char*, void*) {
                                  [dbFile]() { (void)RemoveDBFile(dbFile); }));
     }
   }
-  if (addObservers) {
-    obs->AddObserver(instance, "application-background", false);
-    obs->AddObserver(instance, "idle-daily", false);
-  } else if (removeObservers) {
-    obs->RemoveObserver(instance, "application-background");
-    obs->RemoveObserver(instance, "idle-daily");
+  if (updateIdleObserver) {
+    if (wantPersistence) {
+      obs->AddObserver(instance, "idle-daily", false);
+    } else {
+      obs->RemoveObserver(instance, "idle-daily");
+    }
   }
   if (wantPersistence) {
     if (loadOnActivation) {
@@ -1758,8 +1753,7 @@ void SSLTokensCache::ReconcilePersistence(const char*, void*) {
 NS_IMETHODIMP
 SSLTokensCache::Observe(nsISupports* aSubject, const char* aTopic,
                         const char16_t* aData) {
-  if (!strcmp(aTopic, "application-background") ||
-      !strcmp(aTopic, "idle-daily")) {
+  if (!strcmp(aTopic, "idle-daily")) {
     LOG(("SSLTokensCache::Observe [topic=%s]", aTopic));
     DoWrite(false);
   } else if (!strcmp(aTopic, "profile-after-change")) {

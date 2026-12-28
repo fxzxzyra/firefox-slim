@@ -4,8 +4,7 @@
 
 // Tests for Bug 2035453: SSLTokensCache persistence.
 //
-// Verifies ssl_tokens_cache.sqlite is written for each of the three write
-// triggers: "idle-daily", "application-background", and profile-before-change
+// Verifies ssl_tokens_cache.sqlite is written on idle-daily and profile-before-change
 // via AsyncShutdown.
 //
 // The DB file is created as soon as persistence activates, before any token is
@@ -134,24 +133,7 @@ add_task(
   }
 );
 
-// --- Test 2: application-background -------------------------------------
-
-add_task(
-  { skip_if: () => AppConstants.MOZ_SYSTEM_NSS },
-  async function test_ssl_token_cache_written_on_application_background() {
-    await makeConnection();
-
-    Services.obs.notifyObservers(null, "application-background");
-
-    Assert.greaterOrEqual(
-      await waitForCacheRows(1),
-      1,
-      "ssl_tokens_cache.sqlite has rows after application-background"
-    );
-  }
-);
-
-// --- Test 3: profile-before-change (on-quit) ----------------------------
+// --- Test 2: profile-before-change (on-quit) ----------------------------
 
 add_task(
   { skip_if: () => AppConstants.MOZ_SYSTEM_NSS },

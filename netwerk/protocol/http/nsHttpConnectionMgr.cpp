@@ -473,11 +473,6 @@ nsresult nsHttpConnectionMgr::DoShiftReloadConnectionCleanupWithConnInfo(
                    ci);
 }
 
-nsresult nsHttpConnectionMgr::CloseAllIdleConnections() {
-  return PostEvent(&nsHttpConnectionMgr::OnMsgDoShiftReloadConnectionCleanup, 1,
-                   nullptr);
-}
-
 nsresult nsHttpConnectionMgr::DoSingleConnectionCleanup(
     nsHttpConnectionInfo* aCI, uint32_t aPriority) {
   if (!aCI) {
@@ -2697,12 +2692,9 @@ void nsHttpConnectionMgr::OnMsgVerifyTraffic(int32_t, ARefBase*) {
   ActivateTimeoutTick();
 }
 
-void nsHttpConnectionMgr::OnMsgDoShiftReloadConnectionCleanup(int32_t aIdleOnly,
+void nsHttpConnectionMgr::OnMsgDoShiftReloadConnectionCleanup(int32_t,
                                                               ARefBase* param) {
-  LOG(
-      ("nsHttpConnectionMgr::OnMsgDoShiftReloadConnectionCleanup "
-       "[idleOnly=%d]\n",
-       aIdleOnly));
+  LOG(("nsHttpConnectionMgr::OnMsgDoShiftReloadConnectionCleanup\n"));
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
 
   nsHttpConnectionInfo* ci = static_cast<nsHttpConnectionInfo*>(param);
@@ -2718,7 +2710,7 @@ void nsHttpConnectionMgr::OnMsgDoShiftReloadConnectionCleanup(int32_t aIdleOnly,
         iter.Remove();
       }
     }
-  } else if (!aIdleOnly) {
+  } else {
     mCoalescingHash.Clear();
   }
 
@@ -2727,11 +2719,7 @@ void nsHttpConnectionMgr::OnMsgDoShiftReloadConnectionCleanup(int32_t aIdleOnly,
         entry->mConnInfo->GetOriginAttributes() != ci->GetOriginAttributes()) {
       continue;
     }
-    if (aIdleOnly) {
-      entry->CloseIdleConnections();
-    } else {
-      entry->ClosePersistentConnections();
-    }
+    entry->ClosePersistentConnections();
   }
 
   if (ci) ResetIPFamilyPreference(ci);

@@ -157,7 +157,7 @@ class SSLTokensCache : public nsIMemoryReporter,
 
   // Persistence state (parent process only)
   bool mPrefCallbackRegistered{false};  // main-thread-only
-  bool mWriteObserversRegistered MOZ_GUARDED_BY(sLock){false};
+  bool mIdleObserverRegistered MOZ_GUARDED_BY(sLock){false};
   // Created lazily and kept alive across a pref-disable, so every DB
   // operation serializes on the same target. Needs no explicit shutdown.
   nsCOMPtr<nsISerialEventTarget> mDBQueue MOZ_GUARDED_BY(sLock);

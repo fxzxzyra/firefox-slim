@@ -9246,14 +9246,6 @@
   value: false
   mirror: once
 
-# If true, when the process is in the background, we refuse to launch the GPU
-# process and instead fail with a temporary error that we can recover from when
-# we enter the foreground and the GPU process launches.
-- name: layers.gpu-process.launch-in-background
-  type: bool
-  value: true
-  mirror: always
-
 # On Mac, enables using the `<Brand> GPU Helper` executable as the
 # GPU child process instead of the plugin-container executable. This does
 # not control if a GPU process is used. It controls which executable the GPU
@@ -11953,13 +11945,6 @@
   mirror: always
 
 
-# Turn off any cameras (but not mics) while in the background. This is desirable
-# on mobile.
-- name: media.getusermedia.camera.background.mute.enabled
-  type: bool
-  value: false
-  mirror: always
-
 # Use the libwebrtc AVFoundation camera backend on Mac by default. When
 # disabled, an older forked capture module is used.
 - name: media.getusermedia.camera.macavf.enabled
@@ -14351,13 +14336,6 @@
 - name: network.http.move_to_pending_list_after_network_change
   type: RelaxedAtomicBool
   value: true
-  mirror: always
-
-# When false, application-background only closes idle HTTP/1.x connections.
-# When true, it also marks active connections DontReuse and clears coalescing.
-- name: network.http.close_connections_on_background
-  type: bool
-  value: false
   mirror: always
 
 # Enable HTTP/3

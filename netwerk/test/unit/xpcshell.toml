@@ -108,8 +108,6 @@ run-sequentially = ["true"] # node server exceptions dont replay well
 
 ["test_authpromptwrapper.js"]
 
-["test_background_connection_cleanup.js"]
-
 ["test_backgroundfilesaver.js"]
 requesttimeoutfactor = 2
 
@@ -450,8 +448,6 @@ prefs = ["browser.cache.disk.encryption.enabled=true"]
 ["test_cache2-35-racing-onCacheEntryCheck.js"]
 
 ["test_cache2-36-frecency-no-rewrite.js"]
-
-["test_cache2-37-index-background-flush.js"]
 
 ["test_cache2-38-index-max-dump-interval.js"]
 

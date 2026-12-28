@@ -1881,16 +1881,7 @@ WindowRenderer* nsIWidget::GetWindowRenderer() {
 }
 
 already_AddRefed<WindowRenderer> nsIWidget::CreateFallbackRenderer() {
-  // We don't provide a reference to ourself because we want to stay with the
-  // fallback renderer regardless of changes in compositing.
-  return MakeAndAddRef<DefaultFallbackRenderer>();
-}
-
-already_AddRefed<WindowRenderer>
-nsIWidget::CreateBackgroundedFallbackRenderer() {
-  // Provide a reference back to ourself so that when the GPU process and
-  // hardware compositing is once again available, we can return to it.
-  return MakeAndAddRef<BackgroundedFallbackRenderer>(this);
+  return MakeAndAddRef<FallbackRenderer>();
 }
 
 CompositorBridgeChild* nsIWidget::GetRemoteRenderer() {

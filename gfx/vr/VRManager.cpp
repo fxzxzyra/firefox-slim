@@ -15,13 +15,12 @@
 #include "ipc/VRLayerParent.h"
 #include "mozilla/ClearOnShutdown.h"
 #include "mozilla/Preferences.h"
-#include "mozilla/Services.h"
 #include "mozilla/StaticPrefs_dom.h"
 #include "mozilla/dom/GamepadEventTypes.h"
 #include "mozilla/dom/VRDisplay.h"
 #include "mozilla/layers/CompositorThread.h"
 #include "mozilla/layers/TextureHost.h"
-#include "nsIObserverService.h"
+#include "nsITimer.h"
 #include "VRServiceHost.h"
 
 using namespace mozilla;
@@ -118,7 +117,6 @@ VRManager::VRManager()
       mLastSubmittedFrameId(0),
       mLastStartedFrame(0),
       mRuntimeSupportFlags(VRDisplayCapabilityFlags::Cap_None),
-      mAppPaused(false),
       mShmem(nullptr),
       mHapticPulseRemaining{},
       mDisplayInfo{},
@@ -135,12 +133,6 @@ VRManager::VRManager()
   // on ShutdownPhase::XPCOMShutdownFinal, potentially before VRManager.
   // We hold a reference to VRServiceHost to ensure it stays
   // alive until we have shut down.
-
-  nsCOMPtr<nsIObserverService> service = services::GetObserverService();
-  if (service) {
-    service->AddObserver(this, "application-background", false);
-    service->AddObserver(this, "application-foreground", false);
-  }
 }
 
 void VRManager::OpenShmem() {
@@ -164,12 +156,6 @@ void VRManager::OpenShmem() {
 VRManager::~VRManager() {
   MOZ_RELEASE_ASSERT(NS_IsMainThread());
   MOZ_RELEASE_ASSERT(mState == VRManagerState::Disabled);
-
-  nsCOMPtr<nsIObserverService> service = services::GetObserverService();
-  if (service) {
-    service->RemoveObserver(this, "application-background");
-    service->RemoveObserver(this, "application-foreground");
-  }
 
   mServiceHost->Shutdown();
   mShmem = nullptr;
@@ -285,13 +271,6 @@ void VRManager::TaskTimerCallback(nsITimer* aTimer, void* aClosure) {
    */
   VRManager* self = static_cast<VRManager*>(aClosure);
   self->RunTasks();
-
-  if (self->mAppPaused) {
-    // When the apps goes the background (e.g. Android) we should stop the
-    // tasks.
-    self->StopTasks();
-    self->mState = VRManagerState::Idle;
-  }
 }
 
 void VRManager::RunTasks() {
@@ -1258,31 +1237,5 @@ void VRManager::CancelCurrentSubmitTask() {
     mCurrentSubmitTask = nullptr;
   }
 }
-
-//-----------------------------------------------------------------------------
-// VRManager::nsIObserver
-//-----------------------------------------------------------------------------
-
-NS_IMETHODIMP
-VRManager::Observe(nsISupports* subject, const char* topic,
-                   const char16_t* data) {
-  if (!StaticPrefs::dom_vr_enabled() && !StaticPrefs::dom_vr_webxr_enabled()) {
-    return NS_OK;
-  }
-
-  if (!strcmp(topic, "application-background")) {
-    // StopTasks() is called later in the timer thread based on this flag to
-    // avoid threading issues.
-    mAppPaused = true;
-  } else if (!strcmp(topic, "application-foreground") && mAppPaused) {
-    mAppPaused = false;
-    // When the apps goes the foreground (e.g. Android) we should restart the
-    // tasks.
-    StartTasks();
-  }
-  return NS_OK;
-}
-
-NS_IMPL_ISUPPORTS(VRManager, nsIObserver)
 
 }  // namespace mozilla::gfx

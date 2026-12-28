@@ -12,7 +12,7 @@
 #include "mozilla/UniquePtr.h"
 #include "mozilla/dom/GamepadHandle.h"
 #include "mozilla/layers/LayersSurfaces.h"  // for SurfaceDescriptor
-#include "nsIObserver.h"
+#include "nsISupportsImpl.h"
 #include "nsTArray.h"
 #include "nsTHashSet.h"
 #include "nsThreadUtils.h"
@@ -36,10 +36,9 @@ enum class VRManagerState : uint32_t {
   Stopping,          // Waiting for the VRService to stop
 };
 
-class VRManager : nsIObserver {
+class VRManager final {
  public:
-  NS_DECL_THREADSAFE_ISUPPORTS
-  NS_DECL_NSIOBSERVER
+  NS_INLINE_DECL_THREADSAFE_REFCOUNTING(VRManager)
 
   static void ManagerInit();
   static VRManager* Get();
@@ -79,7 +78,7 @@ class VRManager : nsIObserver {
 
  private:
   VRManager();
-  virtual ~VRManager();
+  ~VRManager();
   void Destroy();
   void StartTasks();
   void StopTasks();
@@ -156,7 +155,6 @@ class VRManager : nsIObserver {
   uint64_t mLastSubmittedFrameId;
   uint64_t mLastStartedFrame;
   VRDisplayCapabilityFlags mRuntimeSupportFlags;
-  bool mAppPaused;
 
   UniquePtr<VRShMem> mShmem;
 

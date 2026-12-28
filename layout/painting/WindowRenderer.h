@@ -8,10 +8,10 @@
 #include "gfxContext.h"
 #include "mozilla/ScrollPositionUpdate.h"  // for ScrollPositionUpdate
 #include "mozilla/dom/Animation.h"         // for Animation
-#include "mozilla/gfx/GPUProcessListener.h"
 #include "mozilla/layers/LayersTypes.h"
 #include "mozilla/layers/ScrollableLayerGuid.h"  // for ScrollableLayerGuid, ScrollableLayerGuid::ViewID
 #include "mozilla/webrender/webrender_ffi.h"
+#include "nsISupportsImpl.h"
 #include "nsRefPtrHashtable.h"  // for nsRefPtrHashtable
 
 namespace mozilla {
@@ -240,8 +240,12 @@ class WindowRenderer : public FrameRecorder {
  * EndTransaction if a composite is requested (no END_NO_COMPOSITE flag
  * provided)
  */
-class FallbackRenderer : public WindowRenderer {
+class FallbackRenderer final : public WindowRenderer {
+  NS_INLINE_DECL_REFCOUNTING(FallbackRenderer, final)
+
  public:
+  FallbackRenderer() = default;
+
   FallbackRenderer* AsFallback() final { return this; }
 
   void SetTarget(gfxContext* aContext);
@@ -267,44 +271,8 @@ class FallbackRenderer : public WindowRenderer {
 
   gfxContext* mTarget = nullptr;
 
- protected:
-  FallbackRenderer() = default;
-};
-
-/**
- * DefaultFallbackRenderer is intended to be used when the caller does not want
- * it to be destroyed/recreated based on the compositing state.
- */
-class DefaultFallbackRenderer final : public FallbackRenderer {
-  NS_INLINE_DECL_REFCOUNTING(DefaultFallbackRenderer, final)
-
- public:
-  DefaultFallbackRenderer() = default;
-
  private:
-  ~DefaultFallbackRenderer() final = default;
-};
-
-/**
- * BackgroundedFallbackRenderer is intended to be used as a placeholder while we
- * wait for compositing to be reinstantiated.
- */
-class BackgroundedFallbackRenderer final : public FallbackRenderer,
-                                           public gfx::GPUProcessListener {
-  NS_INLINE_DECL_REFCOUNTING(BackgroundedFallbackRenderer, final)
-
- public:
-  explicit BackgroundedFallbackRenderer(nsIWidget* aWidget);
-
-  void Destroy() final;
-
-  void OnCompositorDestroyBackgrounded() final;
-
- private:
-  ~BackgroundedFallbackRenderer() final;
-
-  // The widget to notify when compositing is reinstantiated.
-  nsIWidget* mWidget;
+  ~FallbackRenderer() final = default;
 };
 
 }  // namespace mozilla

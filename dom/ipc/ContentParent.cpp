@@ -514,8 +514,6 @@ static const char* sObserverTopics[] = {
     NS_IPC_IOSERVICE_SET_OFFLINE_TOPIC,
     NS_IPC_IOSERVICE_SET_CONNECTIVITY_TOPIC,
     NS_IPC_CAPTIVE_PORTAL_SET_STATE,
-    "application-background",
-    "application-foreground",
     "memory-pressure",
     "memory-pressure-stop",
     "child-gc-request",
@@ -2580,16 +2578,9 @@ bool ContentParent::InitInternal(ProcessPriority aInitialPriority) {
     (void)SendInitRendering(std::move(compositor), std::move(imageBridge),
                             std::move(vrBridge), std::move(videoManager),
                             namespaces);
-  } else {
-    // This can fail if we've already started shutting down the compositor
-    // thread. See Bug 1562763 comment 8. On Android this can fail we are are
-    // put in the background, making it unlikely the content process will remain
-    // alive for much longer, but if it does, we will do the necessary
-    // operations for InitRendering in ReinitRendering when the GPU process is
-    // available.
-    if (gpuReadyRv == NS_ERROR_ILLEGAL_DURING_SHUTDOWN) {
-      return false;
-    }
+  } else if (gpuReadyRv == NS_ERROR_ILLEGAL_DURING_SHUTDOWN) {
+    // The compositor thread is already shutting down. See bug 1562763.
+    return false;
   }
 
   gpm->AddListener(this);
@@ -3486,10 +3477,6 @@ ContentParent::Observe(nsISupports* aSubject, const char* aTopic,
     (void)SendMemoryPressure(nsDependentString(aData));
   } else if (!strcmp(aTopic, "memory-pressure-stop")) {
     (void)SendMemoryPressureStop();
-  } else if (!strcmp(aTopic, "application-background")) {
-    (void)SendApplicationBackground();
-  } else if (!strcmp(aTopic, "application-foreground")) {
-    (void)SendApplicationForeground();
   } else if (!strcmp(aTopic, NS_IPC_IOSERVICE_SET_OFFLINE_TOPIC)) {
     NS_ConvertUTF16toUTF8 dataStr(aData);
     const char* offline = dataStr.get();

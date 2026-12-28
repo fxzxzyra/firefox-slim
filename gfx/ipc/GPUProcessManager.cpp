@@ -89,7 +89,6 @@ GPUProcessManager::GPUProcessManager()
       mUnstableProcessAttempts(0),
       mTotalProcessAttempts(0),
       mDeviceResetCount(0),
-      mAppInForeground(true),
       mProcessToken(0),
       mGPUChild(nullptr) {
   MOZ_COUNT_CTOR(GPUProcessManager);
@@ -119,8 +118,6 @@ GPUProcessManager::Observer::Observer() {
   nsContentUtils::RegisterShutdownObserver(this);
   Preferences::AddStrongObserver(this, "");
   if (nsCOMPtr<nsIObserverService> obsServ = services::GetObserverService()) {
-    obsServ->AddObserver(this, "application-foreground", false);
-    obsServ->AddObserver(this, "application-background", false);
     obsServ->AddObserver(this, "xpcom-will-shutdown", false);
   }
 }
@@ -129,8 +126,6 @@ void GPUProcessManager::Observer::Shutdown() {
   nsContentUtils::UnregisterShutdownObserver(this);
   Preferences::RemoveObserver(this, "");
   if (nsCOMPtr<nsIObserverService> obsServ = services::GetObserverService()) {
-    obsServ->RemoveObserver(this, "application-foreground");
-    obsServ->RemoveObserver(this, "application-background");
     obsServ->RemoveObserver(this, "xpcom-will-shutdown");
   }
 }
@@ -152,10 +147,6 @@ void GPUProcessManager::NotifyObserve(const char* aTopic,
     ShutdownInternal();
   } else if (!strcmp(aTopic, "nsPref:changed")) {
     OnPreferenceChange(aData);
-  } else if (!strcmp(aTopic, "application-foreground")) {
-    SetAppInForeground(true);
-  } else if (!strcmp(aTopic, "application-background")) {
-    SetAppInForeground(false);
   }
 }
 
@@ -399,23 +390,6 @@ nsresult GPUProcessManager::EnsureGPUReady() {
   }
 
   while (true) {
-    // We allow the GPU process to launch if we are:
-    // 1) in the foreground, as the application is being actively used.
-    // 2) if we have no launch failures, because even if we are backgrounded, we
-    //    can try once to secure it. This is useful for geckoview-junit tests.
-    // 3) if our pref is set to allow background launches; this is false by
-    //    default on Android due to its issues with keeping the GPU process
-    //    alive in the background, and true on all other platforms.
-    //
-    // If we are not in a position to try launching and/or waiting for the GPU
-    // process, then we should just abort for now. The higher levels will fail
-    // to create the content process, but all of this should get recreated when
-    // the app comes back into the foreground.
-    if (!mAppInForeground && mLaunchProcessAttempts > 0 &&
-        !StaticPrefs::layers_gpu_process_launch_in_background()) {
-      return NS_ERROR_ABORT;
-    }
-
     // Launch the GPU process if it is enabled but hasn't been (re-)launched
     // yet, and wait for it to complete the handshake. As part of WaitForLaunch,
     // we know that OnProcessLaunchComplete has been called. If it succeeds,
@@ -740,8 +714,7 @@ void GPUProcessManager::NotifyWebRenderError(wr::WebRenderError aError) {
   // If we have a stable GPU process, this may just be due to an OOM or bad
   // driver state. In that case, we should consider restarting the GPU process
   // to hopefully alleviate the situation.
-  if (mProcess && (IsProcessStable(TimeStamp::Now()) ||
-                   (kIsAndroid && !mAppInForeground))) {
+  if (mProcess && IsProcessStable(TimeStamp::Now())) {
     mProcess->KillProcess(/* aGenerateMinidump */ false);
     mLastError = Some(aError);
     mLastErrorMsg = Some(""_ns);
@@ -854,8 +827,7 @@ void GPUProcessManager::OnRemoteProcessDeviceReset(
     // If we have a stable GPU process, this may just be due to an OOM or bad
     // driver state. In that case, we should consider restarting the GPU process
     // to hopefully alleviate the situation.
-    if (mProcess && (IsProcessStable(TimeStamp::Now()) ||
-                     (kIsAndroid && !mAppInForeground))) {
+    if (mProcess && IsProcessStable(TimeStamp::Now())) {
       GPUPROCESS_LOG("Too many device resets, restarting GPU process");
       mProcess->KillProcess(/* aGenerateMinidump */ false);
       mLastError = Some(wr::WebRenderError::EXCESSIVE_RESETS);
@@ -906,13 +878,6 @@ void GPUProcessManager::OnProcessUnexpectedShutdown(GPUProcessHost* aHost) {
   if (IsProcessStable(TimeStamp::Now())) {
     mProcessStableOnce = true;
     mUnstableProcessAttempts = 0;
-  } else if (kIsAndroid && !mAppInForeground) {
-    // On Android if the process is lost whilst in the background it was
-    // probably killed by the OS, and it may never have had a chance to have
-    // been declared stable prior to being killed. We don't want this happening
-    // repeatedly to result in the GPU process being disabled, so treat any
-    // process lost whilst in the background as stable.
-    mUnstableProcessAttempts = 0;
   } else {
     mUnstableProcessAttempts++;
     mozilla::glean::gpu_process::unstable_launch_attempts.Set(
@@ -933,9 +898,6 @@ void GPUProcessManager::OnProcessUnexpectedShutdown(GPUProcessHost* aHost) {
       MOZ_DIAGNOSTIC_ASSERT(!gfxConfig::IsEnabled(Feature::GPU_PROCESS));
     }
   } else if (
-      // On Android, we only stop decoding in the GPU process if it is disabled,
-      // since we only fallback to platform decoding in the RDD process then.
-      !kIsAndroid &&
       mUnstableProcessAttempts >
           uint32_t(
               StaticPrefs::layers_gpu_process_max_restarts_with_decoder()) &&
@@ -976,9 +938,7 @@ void GPUProcessManager::HandleProcessLost() {
   //
   //  (4) At this point, the UI process has a clean slate: no layers should
   //      exist for the old compositor. We may make a decision on whether or not
-  //      to re-launch the GPU process. Or, on Android if the app is in the
-  //      background we may decide to wait until it comes to the foreground
-  //      before re-launching.
+  //      to re-launch the GPU process.
   //
   //  (5) When we do decide to re-launch, or continue without a GPU process, we
   //      notify each ContentParent of the lost connection. It will request new
@@ -1019,25 +979,16 @@ void GPUProcessManager::HandleProcessLost() {
   //  (8) Last, if the window had no remote tabs, step (7) will not have
   //      applied, and the window will not have a new compositor just yet. The
   //      next refresh tick and paint will ensure that one exists, again via
-  //      nsIWidget::GetWindowRenderer. On Android, we called
-  //      nsIWidgetListener::RequestRepaint back in step (3) to ensure this
-  //      tick occurs, but on other platforms this is not necessary.
+  //      nsIWidget::GetWindowRenderer.
 
   DestroyRemoteCompositorSessions();
 
   GPUPROCESS_LOG(
-      "Handling GPU process loss, GPU process {}, app in "
-      "foreground {}",
-      gfxConfig::IsEnabled(Feature::GPU_PROCESS) ? "enabled" : "disabled",
-      mAppInForeground);
+      "Handling GPU process loss, GPU process {}",
+      gfxConfig::IsEnabled(Feature::GPU_PROCESS) ? "enabled" : "disabled");
 
-  // Re-launch the process if immediately if the GPU process is still enabled.
-  // Except on Android if the app is in the background, where we want to wait
-  // until the app is in the foreground again.
   if (gfxConfig::IsEnabled(Feature::GPU_PROCESS)) {
-    {
-      (void)LaunchGPUProcess();
-    }
+    (void)LaunchGPUProcess();
   } else {
     // If the GPU process is disabled we can reinitialize rendering immediately.
     // This will be handled in OnProcessLaunchComplete() if the GPU process is
@@ -1053,11 +1004,6 @@ void GPUProcessManager::ReinitializeRendering() {
   GPUPROCESS_LOG("Reinitializing rendering, GPU process {}", mProcessToken);
   nsTArray<RefPtr<GPUProcessListener>> listeners;
   listeners.AppendElements(mListeners);
-  // Make sure any fallback renderers get destroyed first.
-  for (const auto& listener : listeners) {
-    listener->OnCompositorDestroyBackgrounded();
-  }
-  // Then do the recreations.
   for (const auto& listener : listeners) {
     listener->OnCompositorUnexpectedShutdown();
   }
@@ -1749,21 +1695,6 @@ RefPtr<MemoryReportingProcess> GPUProcessManager::GetProcessMemoryReporter() {
     return nullptr;
   }
   return MakeRefPtr<GPUMemoryReporter>();
-}
-
-void GPUProcessManager::SetAppInForeground(bool aInForeground) {
-  if (mAppInForeground == aInForeground) {
-    return;
-  }
-
-  mAppInForeground = aInForeground;
-
-  // If we moved into the foreground, then we need to make sure the GPU process
-  // completes its launch. Otherwise listeners may be left dangling from
-  // previous calls that returned NS_ERROR_ABORT due to being in the background.
-  if (aInForeground && gfxConfig::IsEnabled(Feature::GPU_PROCESS)) {
-    (void)LaunchGPUProcess();
-  }
 }
 
 RefPtr<PGPUChild::TestTriggerMetricsPromise>

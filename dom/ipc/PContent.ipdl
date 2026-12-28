@@ -714,8 +714,6 @@ child:
     async MemoryPressure(nsString reason);
     async MemoryPressureStop();
 
-    async ApplicationBackground();
-    async ApplicationForeground();
     async GarbageCollect();
     async CycleCollect();
     async UnlinkGhosts();
