@@ -3,23 +3,38 @@
 add_task(async function test_case_insensitive_substitutions() {
   let resProto = Services.io
     .getProtocolHandler("resource")
-    .QueryInterface(Ci.nsISubstitutingProtocolHandler);
+    .QueryInterface(Ci.nsIResProtocolHandler);
 
   let uri = Services.io.newFileURI(do_get_file("data"));
 
   resProto.setSubstitution("FooBar", uri);
-  resProto.setSubstitutionWithFlags("BarBaz", uri, 0);
+  resProto.setSubstitutionWithFlags(
+    "BarBaz",
+    uri,
+    Ci.nsISubstitutingProtocolHandler.ALLOW_CONTENT_ACCESS
+  );
 
+  const privateURI = Services.io.newURI("resource://foobar/");
+  const publicURI = Services.io.newURI("resource://barbaz/");
   equal(
-    resProto.resolveURI(Services.io.newURI("resource://foobar/")),
+    resProto.resolveURI(privateURI),
     uri.spec,
     "Got correct resolved URI for setSubstitution"
   );
 
   equal(
-    resProto.resolveURI(Services.io.newURI("resource://foobar/")),
+    resProto.resolveURI(publicURI),
     uri.spec,
     "Got correct resolved URI for setSubstitutionWithFlags"
+  );
+
+  ok(
+    !resProto.allowContentToAccess(privateURI),
+    "Default access is restricted"
+  );
+  ok(
+    resProto.allowContentToAccess(publicURI),
+    "Explicit content access is honored"
   );
 
   ok(

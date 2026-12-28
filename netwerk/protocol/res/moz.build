@@ -14,7 +14,6 @@ EXPORTS.mozilla.net += [
     "MozSrcProtocolHandler.h",
     "PageThumbProtocolHandler.h",
     "RemoteStreamGetter.h",
-    "SubstitutingJARURI.h",
     "SubstitutingProtocolHandler.h",
     "SubstitutingURL.h",
 ]

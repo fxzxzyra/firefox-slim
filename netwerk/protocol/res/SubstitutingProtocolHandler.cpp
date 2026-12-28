@@ -4,7 +4,6 @@
 
 #include "SubstitutingProtocolHandler.h"
 
-#include "SubstitutingJARURI.h"
 #include "SubstitutingURL.h"
 #include "mozilla/ModuleUtils.h"
 #include "mozilla/chrome/RegistryMessageUtils.h"
@@ -15,8 +14,6 @@
 #include "nsIClassInfoImpl.h"
 #include "nsIFile.h"
 #include "nsIIOService.h"
-#include "nsIObjectInputStream.h"
-#include "nsIObjectOutputStream.h"
 #include "nsNetCID.h"
 #include "nsNetUtil.h"
 #include "nsReadableUtils.h"
@@ -30,9 +27,6 @@ namespace net {
 // Log module for Substituting Protocol logging. We keep the pre-existing module
 // name of "nsResProtocol" to avoid disruption.
 static LazyLogModule gResLog("nsResProtocol");
-
-static NS_DEFINE_CID(kSubstitutingJARURIImplCID,
-                     NS_SUBSTITUTINGJARURI_IMPL_CID);
 
 //---------------------------------------------------------------------------------
 // SubstitutingURL : overrides nsStandardURL::GetFile to provide nsIFile
@@ -100,247 +94,6 @@ void SubstitutingURL::Serialize(ipc::URIParams& aParams) {
   nsStandardURL::Serialize(aParams);
   aParams.get_StandardURLParams().isSubstituting() = true;
 }
-
-// SubstitutingJARURI
-
-SubstitutingJARURI::SubstitutingJARURI(nsIURL* source, nsIJARURI* resolved)
-    : mSource(source), mResolved(resolved) {}
-
-// SubstitutingJARURI::nsIURI
-
-NS_IMETHODIMP
-SubstitutingJARURI::Equals(nsIURI* aOther, bool* aResult) {
-  return EqualsInternal(aOther, eHonorRef, aResult);
-}
-
-NS_IMETHODIMP
-SubstitutingJARURI::EqualsExceptRef(nsIURI* aOther, bool* aResult) {
-  return EqualsInternal(aOther, eIgnoreRef, aResult);
-}
-
-nsresult SubstitutingJARURI::EqualsInternal(nsIURI* aOther,
-                                            RefHandlingEnum aRefHandlingMode,
-                                            bool* aResult) {
-  *aResult = false;
-  if (!aOther) {
-    return NS_OK;
-  }
-
-  nsresult rv;
-  RefPtr<SubstitutingJARURI> other;
-  rv =
-      aOther->QueryInterface(kSubstitutingJARURIImplCID, getter_AddRefs(other));
-  if (NS_FAILED(rv)) {
-    return NS_OK;
-  }
-
-  // We only need to check the source as the resolved URI is the same for a
-  // given source
-  return aRefHandlingMode == eHonorRef
-             ? mSource->Equals(other->mSource, aResult)
-             : mSource->EqualsExceptRef(other->mSource, aResult);
-}
-
-NS_IMETHODIMP
-SubstitutingJARURI::Mutate(nsIURIMutator** aMutator) {
-  RefPtr<SubstitutingJARURI::Mutator> mutator =
-      new SubstitutingJARURI::Mutator();
-  nsresult rv = mutator->InitFromURI(this);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-  mutator.forget(aMutator);
-  return NS_OK;
-}
-
-void SubstitutingJARURI::Serialize(mozilla::ipc::URIParams& aParams) {
-  using namespace mozilla::ipc;
-
-  SubstitutingJARURIParams params;
-  URIParams source;
-  URIParams resolved;
-
-  SerializeURI(mSource, source);
-  SerializeURI(mResolved, resolved);
-  params.source() = source;
-  params.resolved() = resolved;
-  aParams = params;
-}
-
-size_t SubstitutingJARURI::SizeOfIncludingThis(MallocSizeOf aMallocSizeOf) {
-  // We don't need to calcaulte this unless it shows up in DMD.
-  return 0;
-};
-
-/* static */
-nsresult SubstitutingJARURI::ResolveSource(nsIURI* aSource,
-                                           SubstitutingJARURI** aResult) {
-  if (!aSource) {
-    return NS_ERROR_INVALID_ARG;
-  }
-
-  nsAutoCString spec;
-  nsresult rv = aSource->GetSpec(spec);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  nsCOMPtr<nsIURI> resolved;
-  rv = NS_NewURI(getter_AddRefs(resolved), spec);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  // Only a substitution carrying the RESOLVE_JAR_URI flag resolves to a
-  // SubstitutingJARURI, and ResolveJARURI has checked that it maps to a local
-  // jar file.
-  RefPtr<SubstitutingJARURI> uri;
-  rv =
-      resolved->QueryInterface(kSubstitutingJARURIImplCID, getter_AddRefs(uri));
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  uri.forget(aResult);
-  return NS_OK;
-}
-
-// SubstitutingJARURI::nsISerializable
-
-NS_IMETHODIMP
-SubstitutingJARURI::Read(nsIObjectInputStream* aStream) {
-  MOZ_ASSERT(!mSource);
-  MOZ_ASSERT(!mResolved);
-  NS_ENSURE_ARG_POINTER(aStream);
-
-  nsresult rv;
-  nsCOMPtr<nsISupports> source;
-  rv = aStream->ReadObject(true, getter_AddRefs(source));
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  // Read the resolved URI too so the stream stays in sync, but don't use it.
-  nsCOMPtr<nsISupports> resolved;
-  rv = aStream->ReadObject(true, getter_AddRefs(resolved));
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  nsCOMPtr<nsIURI> sourceURI = do_QueryInterface(source, &rv);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  RefPtr<SubstitutingJARURI> uri;
-  rv = ResolveSource(sourceURI, getter_AddRefs(uri));
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  mSource = uri->mSource;
-  mResolved = uri->mResolved;
-
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-SubstitutingJARURI::Write(nsIObjectOutputStream* aStream) {
-  NS_ENSURE_ARG_POINTER(aStream);
-
-  nsresult rv;
-  rv = aStream->WriteCompoundObject(mSource, NS_GET_IID(nsISupports), true);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  rv = aStream->WriteCompoundObject(mResolved, NS_GET_IID(nsISupports), true);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  return NS_OK;
-}
-
-nsresult SubstitutingJARURI::Clone(nsIURI** aURI) {
-  RefPtr<SubstitutingJARURI> uri = new SubstitutingJARURI();
-  // SubstitutingJARURI's mSource/mResolved isn't mutable.
-  uri->mSource = mSource;
-  uri->mResolved = mResolved;
-  uri.forget(aURI);
-
-  return NS_OK;
-}
-
-nsresult SubstitutingJARURI::SetUserPass(const nsACString& aInput) {
-  // If setting same value in mSource, return NS_OK;
-  if (!mSource) {
-    return NS_ERROR_NULL_POINTER;
-  }
-
-  nsAutoCString sourceUserPass;
-  nsresult rv = mSource->GetUserPass(sourceUserPass);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-  if (aInput.Equals(sourceUserPass)) {
-    return NS_OK;
-  }
-  return NS_ERROR_FAILURE;
-}
-
-nsresult SubstitutingJARURI::SetPort(int32_t aPort) {
-  // If setting same value in mSource, return NS_OK;
-  if (!mSource) {
-    return NS_ERROR_NULL_POINTER;
-  }
-
-  int32_t sourcePort = -1;
-  nsresult rv = mSource->GetPort(&sourcePort);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-  if (aPort == sourcePort) {
-    return NS_OK;
-  }
-  return NS_ERROR_FAILURE;
-}
-
-bool SubstitutingJARURI::Deserialize(const mozilla::ipc::URIParams& aParams) {
-  using namespace mozilla::ipc;
-
-  if (aParams.type() != URIParams::TSubstitutingJARURIParams) {
-    NS_ERROR("Received unknown parameters from the other process!");
-    return false;
-  }
-
-  const SubstitutingJARURIParams& jarUriParams =
-      aParams.get_SubstitutingJARURIParams();
-
-  // The resolved URI in the params is deliberately ignored, see ResolveSource.
-  nsCOMPtr<nsIURI> source = DeserializeURI(jarUriParams.source());
-  RefPtr<SubstitutingJARURI> uri;
-  if (NS_FAILED(ResolveSource(source, getter_AddRefs(uri)))) {
-    return false;
-  }
-
-  mSource = uri->mSource;
-  mResolved = uri->mResolved;
-  return true;
-}
-
-nsresult SubstitutingJARURI::ReadPrivate(nsIObjectInputStream* aStream) {
-  return Read(aStream);
-}
-
-NS_IMPL_CLASSINFO(SubstitutingJARURI, nullptr, 0, NS_SUBSTITUTINGJARURI_CID)
-
-NS_IMPL_ADDREF(SubstitutingJARURI)
-NS_IMPL_RELEASE(SubstitutingJARURI)
-
-NS_INTERFACE_MAP_BEGIN(SubstitutingJARURI)
-  NS_INTERFACE_MAP_ENTRY_AMBIGUOUS(nsISupports, nsIURI)
-  NS_INTERFACE_MAP_ENTRY(nsIJARURI)
-  NS_INTERFACE_MAP_ENTRY(nsIURL)
-  NS_INTERFACE_MAP_ENTRY(nsIStandardURL)
-  NS_INTERFACE_MAP_ENTRY(nsISerializable)
-  NS_INTERFACE_MAP_ENTRY(nsIIPCSerializableURI)
-  NS_INTERFACE_MAP_ENTRY(nsIURIWithSizeOf)
-  if (aIID.Equals(kSubstitutingJARURIImplCID)) {
-    foundInterface = static_cast<nsIURI*>(this);
-  } else
-    NS_INTERFACE_MAP_ENTRY(nsIURI)
-  NS_IMPL_QUERY_CLASSINFO(SubstitutingJARURI)
-NS_INTERFACE_MAP_END
-
-NS_IMPL_CI_INTERFACE_GETTER(SubstitutingJARURI, nsIURI, nsIJARURI, nsIURL,
-                            nsIStandardURL, nsISerializable,
-                            nsIIPCSerializableURI, nsIURIWithSizeOf)
-
-NS_IMPL_NSIURIMUTATOR_ISUPPORTS(SubstitutingJARURI::Mutator, nsIURISetters,
-                                nsIURIMutator, nsISerializable)
 
 SubstitutingProtocolHandler::SubstitutingProtocolHandler(const char* aScheme,
                                                          bool aEnforceFileOrJar)
@@ -426,7 +179,6 @@ nsresult SubstitutingProtocolHandler::NewURI(const nsACString& aSpec,
   // unescape any %2f and %2e to make sure nsStandardURL coalesces them.
   // Later net_GetFileFromURLSpec() will do a full unescape and we want to
   // treat them the same way the file system will. (bugs 380994, 394075)
-  nsresult rv;
   nsAutoCString spec;
   const char* src = aSpec.BeginReading();
   const char* end = aSpec.EndReading();
@@ -460,59 +212,10 @@ nsresult SubstitutingProtocolHandler::NewURI(const nsACString& aSpec,
     spec.Append(last, end - last);
   }
 
-  nsCOMPtr<nsIURI> base(aBaseURI);
-  nsCOMPtr<nsIURL> uri;
-  rv =
-      NS_MutateURI(new SubstitutingURL::Mutator())
-          .Apply(&nsIStandardURLMutator::Init, nsIStandardURL::URLTYPE_STANDARD,
-                 -1, spec, aCharset, base, nullptr)
-          .Finalize(uri);
-  if (NS_FAILED(rv)) return rv;
-
-  nsAutoCString host;
-  rv = uri->GetHost(host);
-  if (NS_FAILED(rv)) return rv;
-
-  // "android" is the only root that would return the RESOLVE_JAR_URI flag
-  // see nsResProtocolHandler::GetSubstitutionInternal
-  if (GetJARFlags(host) & nsISubstitutingProtocolHandler::RESOLVE_JAR_URI) {
-    return ResolveJARURI(uri, aResult);
-  }
-
-  uri.forget(aResult);
-  return NS_OK;
-}
-
-nsresult SubstitutingProtocolHandler::ResolveJARURI(nsIURL* aURL,
-                                                    nsIURI** aResult) {
-  nsAutoCString spec;
-  nsresult rv = ResolveURI(aURL, spec);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  nsCOMPtr<nsIURI> resolvedURI;
-  rv = NS_NewURI(getter_AddRefs(resolvedURI), spec);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  nsCOMPtr<nsIURI> innermostURI = NS_GetInnermostURI(resolvedURI);
-  nsAutoCString scheme;
-  innermostURI->GetScheme(scheme);
-
-  // We only ever want to resolve to a local jar.
-  NS_ENSURE_TRUE(scheme.EqualsLiteral("file"), NS_ERROR_UNEXPECTED);
-
-  nsCOMPtr<nsIJARURI> jarURI(do_QueryInterface(resolvedURI));
-  if (!jarURI) {
-    // This substitution does not resolve to a jar: URL, so we just
-    // return the plain SubstitutionURL
-    nsCOMPtr<nsIURI> url = aURL;
-    url.forget(aResult);
-    return NS_OK;
-  }
-
-  nsCOMPtr<nsIJARURI> result = new SubstitutingJARURI(aURL, jarURI);
-  result.forget(aResult);
-
-  return rv;
+  return NS_MutateURI(new SubstitutingURL::Mutator())
+      .Apply(&nsIStandardURLMutator::Init, nsIStandardURL::URLTYPE_STANDARD, -1,
+             spec, aCharset, aBaseURI, nullptr)
+      .Finalize(aResult);
 }
 
 nsresult SubstitutingProtocolHandler::NewChannel(nsIURI* uri,
@@ -662,7 +365,6 @@ nsresult SubstitutingProtocolHandler::GetSubstitutionFlags(
   }
 
   nsCOMPtr<nsIURI> baseURI;
-  *flags = GetJARFlags(root);
   return GetSubstitutionInternal(root, getter_AddRefs(baseURI));
 }
 

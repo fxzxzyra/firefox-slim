@@ -8,7 +8,6 @@
 #include "mozilla/RWLock.h"
 #include "mozilla/chrome/RegistryMessageUtils.h"
 #include "nsISubstitutingProtocolHandler.h"
-#include "nsJARURI.h"
 #include "nsStandardURL.h"
 #include "nsTHashMap.h"
 
@@ -68,13 +67,6 @@ class SubstitutingProtocolHandler {
     return false;
   }
 
-  // This method should only return RESOLVE_JAR_URI when
-  // GetSubstitutionalInternal will return nsIJARURI instead of a nsIFileURL.
-  // Currently, this only happens on Android.
-  [[nodiscard]] virtual uint32_t GetJARFlags(const nsACString& aRoot) {
-    return 0;
-  }
-
   // Override this in the subclass to check for special case when opening
   // channels.
   [[nodiscard]] virtual nsresult SubstituteChannel(nsIURI* uri,
@@ -101,10 +93,6 @@ class SubstitutingProtocolHandler {
   nsTHashMap<nsCStringHashKey, SubstitutionEntry> mSubstitutions
       MOZ_GUARDED_BY(mSubstitutionsLock);
   nsCOMPtr<nsIIOService> mIOService;
-
-  // Returns a SubstitutingJARURI if |aUrl| maps to a |jar:| URI,
-  // otherwise will return |aURL|
-  nsresult ResolveJARURI(nsIURL* aURL, nsIURI** aResult);
 
   // In general, we expect the principal of a document loaded from a
   // substituting URI to be a content principal for that URI (rather than

@@ -14374,8 +14374,6 @@ interface nsIResProtocolHandler extends nsISubstitutingProtocolHandler {
 interface nsISubstitutingProtocolHandler extends nsIProtocolHandler {
   /** <!-- binding_to(idl, const, XPIDL_nsISubstitutingProtocolHandler_ALLOW_CONTENT_ACCESS) --> */
   readonly ALLOW_CONTENT_ACCESS?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsISubstitutingProtocolHandler_RESOLVE_JAR_URI) --> */
-  readonly RESOLVE_JAR_URI?: 2;
 
   /** <!-- binding_to(idl, method, XPIDL_nsISubstitutingProtocolHandler_setSubstitution) --> */
   setSubstitution(root: string, baseURI: nsIURI): void;

@@ -46,7 +46,6 @@ class nsResProtocolHandler final
   }
 
  protected:
-  [[nodiscard]] uint32_t GetJARFlags(const nsACString& aRoot) override;
   [[nodiscard]] nsresult GetSubstitutionInternal(const nsACString& aRoot,
                                                  nsIURI** aResult) override;
   virtual ~nsResProtocolHandler() = default;

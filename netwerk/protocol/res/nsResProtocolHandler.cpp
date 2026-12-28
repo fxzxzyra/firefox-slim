@@ -13,13 +13,11 @@
 #include "nsNetUtil.h"
 #include "nsURLHelper.h"
 
-
 using mozilla::LogLevel;
 using mozilla::dom::ContentParent;
 
 #define kAPP "app"
 #define kGRE "gre"
-#define kAndroid "android"
 
 mozilla::StaticRefPtr<nsResProtocolHandler> nsResProtocolHandler::sSingleton;
 
@@ -90,15 +88,6 @@ nsResProtocolHandler::AllowContentToAccess(nsIURI* aURI, bool* aResult) {
   return NS_OK;
 }
 
-uint32_t nsResProtocolHandler::GetJARFlags(const nsACString& aRoot) {
-  if (aRoot.Equals(kAndroid)) {
-    return nsISubstitutingProtocolHandler::RESOLVE_JAR_URI;
-  }
-
-  // 0 implies no content access.
-  return 0;
-}
-
 nsresult nsResProtocolHandler::GetSubstitutionInternal(const nsACString& aRoot,
                                                        nsIURI** aResult) {
   nsAutoCString uri;
@@ -130,7 +119,6 @@ nsresult nsResProtocolHandler::SetSubstitution(const nsACString& aRoot,
   MOZ_ASSERT(!aRoot.EqualsLiteral(""));
   MOZ_ASSERT(!aRoot.EqualsLiteral(kAPP));
   MOZ_ASSERT(!aRoot.EqualsLiteral(kGRE));
-  MOZ_ASSERT(!aRoot.EqualsLiteral(kAndroid));
   return SubstitutingProtocolHandler::SetSubstitution(aRoot, aBaseURI);
 }
 
@@ -140,7 +128,6 @@ nsresult nsResProtocolHandler::SetSubstitutionWithFlags(const nsACString& aRoot,
   MOZ_ASSERT(!aRoot.EqualsLiteral(""));
   MOZ_ASSERT(!aRoot.EqualsLiteral(kAPP));
   MOZ_ASSERT(!aRoot.EqualsLiteral(kGRE));
-  MOZ_ASSERT(!aRoot.EqualsLiteral(kAndroid));
   return SubstitutingProtocolHandler::SetSubstitutionWithFlags(aRoot, aBaseURI,
                                                                aFlags);
 }

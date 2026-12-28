@@ -513,13 +513,6 @@
 #define NS_SUBSTITUTINGURLMUTATOR_CID \
   {0xb3cfeb91, 0x332a, 0x46c9, {0xad, 0x97, 0x93, 0xff, 0x39, 0x84, 0x14, 0x94}}
 
-#define NS_SUBSTITUTINGJARURI_CID             \
-  {/* 50d50ddf-f16a-4652-8705-936b19c3763b */ \
-   0x50d50ddf,                                \
-   0xf16a,                                    \
-   0x4652,                                    \
-   {0x87, 0x05, 0x93, 0x6b, 0x19, 0xc3, 0x76, 0x3b}}
-
 /******************************************************************************
  * netwerk/protocol/file/ classes
  */
