@@ -35,7 +35,10 @@ add_task(async function test_certificate_install_configuration_roots() {
   const keys = ["XREAppDist", "UAppCfg", "SysConfD"];
 
   for (const key of keys) {
-    originalRoots.set(key, Services.dirsvc.get(key, Ci.nsIFile));
+    originalRoots.set(
+      key,
+      Services.dirsvc.has(key) ? Services.dirsvc.get(key, Ci.nsIFile) : null
+    );
     const root = FileTestUtils.getTempFile(`policy-certificates-${key}`);
     await IOUtils.makeDirectory(PathUtils.join(root.path, "certificates"), {
       createAncestors: true,
@@ -45,7 +48,9 @@ add_task(async function test_certificate_install_configuration_roots() {
 
   try {
     for (const [key, root] of roots) {
-      Services.dirsvc.undefine(key);
+      if (originalRoots.get(key)) {
+        Services.dirsvc.undefine(key);
+      }
       Services.dirsvc.set(key, root);
     }
 
@@ -98,7 +103,9 @@ add_task(async function test_certificate_install_configuration_roots() {
     } finally {
       for (const [key, root] of originalRoots) {
         Services.dirsvc.undefine(key);
-        Services.dirsvc.set(key, root);
+        if (root) {
+          Services.dirsvc.set(key, root);
+        }
       }
       await setupPolicyEngineWithJson({ policies: {} });
     }

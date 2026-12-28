@@ -274,13 +274,15 @@ set_define("MOZ_VALGRIND", check_valgrind)
 set_config("MOZ_VALGRIND", check_valgrind)
 
 
-library_name_info = dependable(
-    namespace(
+@depends(when=True)
+def library_name_info():
+    return namespace(
         dll=namespace(prefix="lib", suffix=".so"),
         lib=namespace(prefix="lib", suffix="a"),
         obj=namespace(prefix="", suffix="o"),
     )
-)
+
+
 host_library_name_info = library_name_info
 
 set_config("DLL_PREFIX", library_name_info.dll.prefix)

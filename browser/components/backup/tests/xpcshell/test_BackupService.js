@@ -604,14 +604,15 @@ async function checkBackupWithUnremovableItems(unremovableItemsLimit) {
     BackupService.SNAPSHOTS_FOLDER_NAME
   );
   let blockedPaths = new Set();
-  let remove = sandbox.stub(IOUtils, "remove");
+  const moduleIOUtils = Cu.getGlobalForObject(BackupService).IOUtils;
+  let remove = sandbox.stub(moduleIOUtils, "remove");
   remove.callsFake((path, options) => {
     if (blockedPaths.has(path)) {
       return Promise.reject(
         new DOMException("Cannot remove staging item", "NotAllowedError")
       );
     }
-    return remove.wrappedMethod.call(IOUtils, path, options);
+    return remove.wrappedMethod.call(moduleIOUtils, path, options);
   });
 
   try {

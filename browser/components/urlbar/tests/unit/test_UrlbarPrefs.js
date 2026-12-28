@@ -353,11 +353,8 @@ add_task(async function onNimbusChanged() {
 
 // Tests whether observer.onPrefChanged works.
 add_task(async function onPrefChanged() {
-  const doCleanup = await UrlbarTestUtils.initNimbusFeature({
-    resultExplanationsFeatureGate: false,
-  });
   Services.prefs.setBoolPref(
-    "browser.urlbar.resultExplanations.featureGate",
+    "browser.urlbar.clipboard.featureGate",
     false
   );
 
@@ -389,16 +386,16 @@ add_task(async function onPrefChanged() {
   UrlbarPrefs.addObserver(observer);
 
   Services.prefs.setBoolPref(
-    "browser.urlbar.resultExplanations.featureGate",
+    "browser.urlbar.clipboard.featureGate",
     true
   );
   await deferred.promise;
   Assert.equal(observer.prefChangedList.length, 1);
-  Assert.equal(observer.prefChangedList[0], "resultExplanations.featureGate");
+  Assert.equal(observer.prefChangedList[0], "clipboard.featureGate");
   Assert.equal(observer.nimbusChangedList.length, 0);
 
-  Services.prefs.clearUserPref("browser.urlbar.resultExplanations.featureGate");
-  await doCleanup();
+  Services.prefs.clearUserPref("browser.urlbar.clipboard.featureGate");
+  UrlbarPrefs.removeObserver(observer);
 });
 
 // Tests that the result groups put general results before search results and
