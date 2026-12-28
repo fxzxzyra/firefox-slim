@@ -11,12 +11,10 @@ module.exports = [
   "containerName",
   "containerQuery",
   "mozInputSource",
-  "mozOrientation",
   "mozPressure",
   "onmouseenter",
   "onmouseleave",
   "onmozfullscreenchange",
   "onmozfullscreenerror",
-  "onmozorientationchange",
   "onreadystatechange",
 ];

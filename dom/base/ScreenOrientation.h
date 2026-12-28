@@ -46,9 +46,9 @@ class ScreenOrientation final : public DOMEventTargetHelper {
 
   void Unlock(ErrorResult& aRv);
 
-  // DeviceType and DeviceAngle gets the current type and angle of the device.
-  OrientationType DeviceType(CallerType aCallerType) const;
-  uint16_t DeviceAngle(CallerType aCallerType) const;
+  // Physical orientation for internal use, before document overrides.
+  OrientationType DeviceType() const { return mType; }
+  uint16_t DeviceAngle() const { return mAngle; }
 
   // GetType and GetAngle gets the type and angle of the responsible document
   // (as defined in specification).

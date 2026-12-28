@@ -32,8 +32,6 @@ class nsScreen : public mozilla::DOMEventTargetHelper {
 
   nsIGlobalObject* GetParentObject() const { return GetRelevantGlobal(); }
 
-  nsPIDOMWindowOuter* GetOuter() const;
-
   int32_t Top() { return GetRect().y; }
   int32_t Left() { return GetRect().x; }
   int32_t Width() { return GetRect().Width(); }
@@ -65,19 +63,6 @@ class nsScreen : public mozilla::DOMEventTargetHelper {
   uint16_t GetOrientationAngle() const;
   mozilla::hal::ScreenOrientation GetOrientationType() const;
 
-  // Deprecated
-  void GetMozOrientation(nsString& aOrientation,
-                         mozilla::dom::CallerType aCallerType) const;
-
-  IMPL_EVENT_HANDLER(mozorientationchange)
-
-  // This function is deprecated, use ScreenOrientation API instead.
-  bool MozLockOrientation(const nsAString&) { return false; };
-  bool MozLockOrientation(const mozilla::dom::Sequence<nsString>&) {
-    return false;
-  }
-  void MozUnlockOrientation() {}
-
   virtual JSObject* WrapObject(JSContext* aCx,
                                JS::Handle<JSObject*> aGivenProto) override;
 
@@ -85,8 +70,6 @@ class nsScreen : public mozilla::DOMEventTargetHelper {
   mozilla::dom::ScreenOrientation* GetOrientationIfExists() const {
     return mScreenOrientation.get();
   }
-
-  bool IsScreen() const override { return true; }
 
  protected:
   nsDeviceContext* GetDeviceContext() const;
@@ -104,27 +87,5 @@ class nsScreen : public mozilla::DOMEventTargetHelper {
 
   RefPtr<mozilla::dom::ScreenOrientation> mScreenOrientation;
 };
-
-namespace mozilla::dom {
-
-inline nsScreen* EventTarget::GetAsScreen() {
-  return IsScreen() ? AsScreen() : nullptr;
-}
-
-inline const nsScreen* EventTarget::GetAsScreen() const {
-  return IsScreen() ? AsScreen() : nullptr;
-}
-
-inline nsScreen* EventTarget::AsScreen() {
-  MOZ_DIAGNOSTIC_ASSERT(IsScreen());
-  return static_cast<nsScreen*>(this);
-}
-
-inline const nsScreen* EventTarget::AsScreen() const {
-  MOZ_DIAGNOSTIC_ASSERT(IsScreen());
-  return static_cast<const nsScreen*>(this);
-}
-
-}  // namespace mozilla::dom
 
 #endif /* nsScreen_h_ */

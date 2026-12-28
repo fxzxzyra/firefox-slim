@@ -133,34 +133,6 @@ void ScreenOrientation::Unlock(ErrorResult& aRv) {
   }
 }
 
-OrientationType ScreenOrientation::DeviceType(CallerType aCallerType) const {
-  if (nsContentUtils::ShouldResistFingerprinting(
-          aCallerType, GetRelevantGlobal(), RFPTarget::ScreenOrientation)) {
-    Document* doc = GetResponsibleDocument();
-    BrowsingContext* bc = doc ? doc->GetBrowsingContext() : nullptr;
-    if (!bc) {
-      return nsRFPService::GetDefaultOrientationType();
-    }
-    CSSIntSize size = bc->TopInnerSizeSpoofedForRFP();
-    return nsRFPService::ViewportSizeToOrientationType(size.width, size.height);
-  }
-  return mType;
-}
-
-uint16_t ScreenOrientation::DeviceAngle(CallerType aCallerType) const {
-  if (nsContentUtils::ShouldResistFingerprinting(
-          aCallerType, GetRelevantGlobal(), RFPTarget::ScreenOrientation)) {
-    Document* doc = GetResponsibleDocument();
-    BrowsingContext* bc = doc ? doc->GetBrowsingContext() : nullptr;
-    if (!bc) {
-      return 0;
-    }
-    CSSIntSize size = bc->TopInnerSizeSpoofedForRFP();
-    return nsRFPService::ViewportSizeToAngle(size.width, size.height);
-  }
-  return mAngle;
-}
-
 OrientationType ScreenOrientation::GetType(CallerType aCallerType,
                                            ErrorResult& aRv) const {
   Document* doc = GetResponsibleDocument();
@@ -225,23 +197,10 @@ void ScreenOrientation::MaybeChanged() {
     return;
   }
 
-  OrientationType previousOrientation = mType;
   mAngle = mScreen->GetOrientationAngle();
   mType = InternalOrientationToType(orientation);
 
   DebugOnly<nsresult> rv;
-  if (mScreen && mType != previousOrientation) {
-    // Use of mozorientationchange is deprecated.
-    rv = mScreen->DispatchTrustedEvent(u"mozorientationchange"_ns);
-    NS_WARNING_ASSERTION(NS_SUCCEEDED(rv), "DispatchTrustedEvent failed");
-
-    doc = GetResponsibleDocument();
-    bc = doc ? doc->GetBrowsingContext() : nullptr;
-    if (!bc) {
-      return;
-    }
-  }
-
   if (doc->Hidden() && !mVisibleListener) {
     mVisibleListener = new VisibleEventListener();
     rv = doc->AddSystemEventListener(u"visibilitychange"_ns, mVisibleListener,
@@ -363,11 +322,9 @@ ScreenOrientation::VisibleEventListener::HandleEvent(Event* aEvent) {
   doc->RemoveSystemEventListener(u"visibilitychange"_ns, this, true);
 
   BrowsingContext* bc = doc->GetBrowsingContext();
-  if (bc && bc->GetCurrentOrientationType() !=
-                orientation->DeviceType(CallerType::System)) {
-    nsresult result =
-        bc->SetCurrentOrientation(orientation->DeviceType(CallerType::System),
-                                  orientation->DeviceAngle(CallerType::System));
+  if (bc && bc->GetCurrentOrientationType() != orientation->DeviceType()) {
+    nsresult result = bc->SetCurrentOrientation(orientation->DeviceType(),
+                                                orientation->DeviceAngle());
     NS_ENSURE_SUCCESS(result, result);
 
     nsCOMPtr<nsIRunnable> runnable =

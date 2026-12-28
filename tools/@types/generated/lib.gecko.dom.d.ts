@@ -32144,7 +32144,6 @@ declare var Scheduler: {
 
 interface ScreenEventMap {
     "change": Event;
-    "mozorientationchange": Event;
 }
 
 /** <!-- binding_to(idl, class, WEBIDL_Screen) --> */
@@ -32167,12 +32166,8 @@ interface Screen extends EventTarget {
     readonly left: number;
     /** <!-- binding_to(idl, attribute, WEBIDL_Screen_luminance) --> */
     readonly luminance: ScreenLuminance | null;
-    /** <!-- binding_to(idl, attribute, WEBIDL_Screen_mozOrientation) --> */
-    readonly mozOrientation: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_Screen_onchange) --> */
     onchange: ((this: Screen, ev: Event) => any) | null;
-    /** <!-- binding_to(idl, attribute, WEBIDL_Screen_onmozorientationchange) --> */
-    onmozorientationchange: ((this: Screen, ev: Event) => any) | null;
     /** <!-- binding_to(idl, attribute, WEBIDL_Screen_orientation) --> */
     readonly orientation: ScreenOrientation;
     /** <!-- binding_to(idl, attribute, WEBIDL_Screen_pixelDepth) --> */
@@ -32181,11 +32176,6 @@ interface Screen extends EventTarget {
     readonly top: number;
     /** <!-- binding_to(idl, attribute, WEBIDL_Screen_width) --> */
     readonly width: number;
-    /** <!-- binding_to(idl, method, WEBIDL_Screen_mozLockOrientation) --> */
-    mozLockOrientation(orientation: string): boolean;
-    mozLockOrientation(orientation: string[]): boolean;
-    /** <!-- binding_to(idl, method, WEBIDL_Screen_mozUnlockOrientation) --> */
-    mozUnlockOrientation(): void;
     addEventListener<K extends keyof ScreenEventMap>(type: K, listener: (this: Screen, ev: ScreenEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
     addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
     removeEventListener<K extends keyof ScreenEventMap>(type: K, listener: (this: Screen, ev: ScreenEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
@@ -45025,11 +45015,6 @@ interface SVGStringList {
 
 interface SVGTransformList {
     [Symbol.iterator](): IterableIterator<SVGTransform>;
-}
-
-interface Screen {
-    /** <!-- binding_to(idl, method, WEBIDL_Screen_mozLockOrientation) --> */
-    mozLockOrientation(orientation: Iterable<string>): boolean;
 }
 
 interface ServiceWorker {

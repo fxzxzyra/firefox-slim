@@ -3348,10 +3348,9 @@ void BrowsingContext::DidSet(FieldIndex<IDX_HasOrientationOverride>,
                 const RefPtr<ScreenOrientation> orientation =
                     nsGlobalWindowInner::Cast(window)->Screen()->Orientation();
 
-                float screenOrientationAngle =
-                    orientation->DeviceAngle(CallerType::System);
+                float screenOrientationAngle = orientation->DeviceAngle();
                 OrientationType screenOrientationType =
-                    orientation->DeviceType(CallerType::System);
+                    orientation->DeviceType();
 
                 bool overrideIsDifferentThanDevice =
                     screenOrientationType != type ||

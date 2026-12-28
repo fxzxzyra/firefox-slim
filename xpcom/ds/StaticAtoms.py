@@ -2000,7 +2000,6 @@ STATIC_ATOMS = [
     Atom("ondevicemotion", "ondevicemotion"),
     Atom("ondeviceorientation", "ondeviceorientation"),
     Atom("ondeviceorientationabsolute", "ondeviceorientationabsolute"),
-    Atom("onmozorientationchange", "onmozorientationchange"),
     Atom("onuserproximity", "onuserproximity"),
     # light sensor support
     Atom("ondevicelight", "ondevicelight"),

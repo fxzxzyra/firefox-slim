@@ -2810,10 +2810,6 @@ interface GleanImpl {
     mozRequestFullScreenDeprecatedPrefix: GleanCounter;
     mozfullscreenchangeDeprecatedPrefix: GleanCounter;
     mozfullscreenerrorDeprecatedPrefix: GleanCounter;
-    mozlockorientationDeprecated: GleanCounter;
-    mozorientationDeprecated: GleanCounter;
-    mozorientationchangeDeprecated: GleanCounter;
-    mozunlockorientationDeprecated: GleanCounter;
     navigatorGetUserMedia: GleanCounter;
     nodeIteratorDetach: GleanCounter;
     offscreenCanvasToBlob: GleanCounter;
@@ -2870,10 +2866,6 @@ interface GleanImpl {
     mozRequestFullScreenDeprecatedPrefix: GleanCounter;
     mozfullscreenchangeDeprecatedPrefix: GleanCounter;
     mozfullscreenerrorDeprecatedPrefix: GleanCounter;
-    mozlockorientationDeprecated: GleanCounter;
-    mozorientationDeprecated: GleanCounter;
-    mozorientationchangeDeprecated: GleanCounter;
-    mozunlockorientationDeprecated: GleanCounter;
     navigatorGetUserMedia: GleanCounter;
     nodeIteratorDetach: GleanCounter;
     offscreenCanvasToBlob: GleanCounter;

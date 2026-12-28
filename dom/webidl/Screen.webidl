@@ -17,34 +17,6 @@ interface Screen : EventTarget {
   readonly attribute long left;
   readonly attribute long availTop;
   readonly attribute long availLeft;
-
-  /**
-   * DEPRECATED, use ScreenOrientation API instead.
-   * Returns the current screen orientation.
-   * Can be: landscape-primary, landscape-secondary,
-   *         portrait-primary or portrait-secondary.
-   */
-  [NeedsCallerType, Deprecated="MozorientationDeprecated"]
-  readonly attribute DOMString mozOrientation;
-
-  [Deprecated="MozorientationchangeDeprecated"]
-  attribute EventHandler onmozorientationchange;
-
-  /**
-   * DEPRECATED, use ScreenOrientation API instead.
-   * Lock/unlock screen orientation to the specified type.
-   *
-   * FIXME(emilio): These do literally nothing, we should
-   * try to remove these.
-   */
-  [Deprecated="MozlockorientationDeprecated"]
-  boolean mozLockOrientation(DOMString orientation);
-
-  [Deprecated="MozlockorientationDeprecated"]
-  boolean mozLockOrientation(sequence<DOMString> orientation);
-
-  [Deprecated="MozunlockorientationDeprecated"]
-  undefined mozUnlockOrientation();
 };
 
 // https://w3c.github.io/screen-orientation

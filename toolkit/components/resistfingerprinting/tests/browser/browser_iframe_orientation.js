@@ -20,7 +20,6 @@ async function runTest(width, height, expectedOrientation) {
       const win = content.wrappedJSObject;
       const scr = win.screen;
       const reference = {
-        mozOrientation: scr.mozOrientation,
         "orientation.angle": scr.orientation.angle,
         "orientation.type": scr.orientation.type,
       };
@@ -28,7 +27,6 @@ async function runTest(width, height, expectedOrientation) {
       for (const target of win.document.getElementsByTagName("iframe")) {
         const targetScr = target.contentWindow.screen;
         iframes[target.id] = {
-          mozOrientation: targetScr.mozOrientation,
           "orientation.angle": targetScr.orientation.angle,
           "orientation.type": targetScr.orientation.type,
         };

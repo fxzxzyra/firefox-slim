@@ -56,15 +56,10 @@ int32_t nsScreen::PixelDepth() {
   return context->GetDepth();
 }
 
-nsPIDOMWindowOuter* nsScreen::GetOuter() const {
-  if (nsPIDOMWindowInner* inner = GetOwnerWindow()) {
-    return inner->GetOuterWindow();
-  }
-  return nullptr;
-}
-
 nsDeviceContext* nsScreen::GetDeviceContext() const {
-  return nsLayoutUtils::GetDeviceContextForScreenInfo(GetOuter());
+  nsPIDOMWindowInner* inner = GetOwnerWindow();
+  return nsLayoutUtils::GetDeviceContextForScreenInfo(
+      inner ? inner->GetOuterWindow() : nullptr);
 }
 
 CSSIntRect nsScreen::GetRect() {
@@ -184,26 +179,6 @@ hal::ScreenOrientation nsScreen::GetOrientationType() const {
 
 dom::ScreenOrientation* nsScreen::Orientation() const {
   return mScreenOrientation;
-}
-
-void nsScreen::GetMozOrientation(nsString& aOrientation,
-                                 CallerType aCallerType) const {
-  switch (mScreenOrientation->DeviceType(aCallerType)) {
-    case OrientationType::Portrait_primary:
-      aOrientation.AssignLiteral("portrait-primary");
-      break;
-    case OrientationType::Portrait_secondary:
-      aOrientation.AssignLiteral("portrait-secondary");
-      break;
-    case OrientationType::Landscape_primary:
-      aOrientation.AssignLiteral("landscape-primary");
-      break;
-    case OrientationType::Landscape_secondary:
-      aOrientation.AssignLiteral("landscape-secondary");
-      break;
-    default:
-      MOZ_CRASH("Unacceptable screen orientation type.");
-  }
 }
 
 /* virtual */

@@ -571,9 +571,6 @@ class nsRFPService final : public nsIObserver, public nsIRFPService {
   static dom::OrientationType ViewportSizeToOrientationType(int32_t aWidth,
                                                             int32_t aHeight);
 
-  // Returns the default orientation type for the given platform.
-  static dom::OrientationType GetDefaultOrientationType();
-
   // Returns the default pixel density for RFP.
   static float GetDefaultPixelDensity();
 
