@@ -7,12 +7,6 @@ include('libeventcommon.mozbuild')
 if CONFIG['MOZ_SYSTEM_LIBEVENT']:
     error('should not reach here if we are using a native libevent')
 
-# for gethostbyname_r
-OS_LIBS += CONFIG["C_R_LIBS"]
-
-# for socket
-OS_LIBS += CONFIG["SOCKET_LIBS"]
-
 # Only libevent's core event loop is used; the evbuffer, bufferevent, evdns,
 # evhttp and evtag/evrpc modules are deliberately not built.
 UNIFIED_SOURCES += [

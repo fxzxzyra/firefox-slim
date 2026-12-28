@@ -9,9 +9,6 @@ EXPORTS.mozilla.net += [
     'usrsctp.h',
 ]
 
-# for socket
-OS_LIBS += CONFIG["SOCKET_LIBS"]
-
 UNIFIED_SOURCES += [
     'netinet/sctp_auth.c',
     'netinet/sctp_callout.c',

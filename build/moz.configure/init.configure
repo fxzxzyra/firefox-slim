@@ -455,11 +455,6 @@ def split_triplet(triplet, allow_wasi=False):
     elif os.startswith("linux"):
         canonical_os = "GNU"
         canonical_kernel = "Linux"
-    elif os.startswith("kfreebsd") and os.endswith("-gnu"):
-        canonical_os = "GNU"
-        canonical_kernel = "kFreeBSD"
-    elif os.startswith("gnu"):
-        canonical_os = canonical_kernel = "GNU"
     elif os in ("windows-msvc", "windows-gnu"):
         canonical_os = canonical_kernel = "WINNT"
     elif os.startswith("darwin"):
@@ -468,16 +463,6 @@ def split_triplet(triplet, allow_wasi=False):
     elif os.startswith("ios"):
         canonical_kernel = "Darwin"
         canonical_os = "iOS"
-    elif os.startswith("dragonfly"):
-        canonical_os = canonical_kernel = "DragonFly"
-    elif os.startswith("freebsd"):
-        canonical_os = canonical_kernel = "FreeBSD"
-    elif os.startswith("netbsd"):
-        canonical_os = canonical_kernel = "NetBSD"
-    elif os.startswith("openbsd"):
-        canonical_os = canonical_kernel = "OpenBSD"
-    elif os.startswith("solaris"):
-        canonical_os = canonical_kernel = "SunOS"
     elif os.startswith("wasi") and allow_wasi:
         canonical_os = canonical_kernel = "WASI"
     else:
@@ -685,10 +670,7 @@ set_config("target", target.alias)
 # old-configure. Eventually, we'll want to canonicalize better.
 @depends(target)
 def target_variables(target):
-    if target.kernel == "kFreeBSD":
-        os_target = "GNU/kFreeBSD"
-        os_arch = "GNU_kFreeBSD"
-    elif target.kernel == "Darwin" or (target.kernel == "Linux" and target.os == "GNU"):
+    if target.kernel == "Darwin" or (target.kernel == "Linux" and target.os == "GNU"):
         os_target = target.kernel
         os_arch = target.kernel
     else:
@@ -712,19 +694,8 @@ set_config("TARGET_KERNEL", target.kernel)
 set_config("TARGET_ENDIANNESS", target.endianness)
 
 
-@depends(host)
-def host_variables(host):
-    if host.kernel == "kFreeBSD":
-        os_arch = "GNU_kFreeBSD"
-    else:
-        os_arch = host.kernel
-    return namespace(
-        HOST_OS_ARCH=os_arch,
-    )
-
-
 set_config("HOST_CPU_ARCH", host.cpu)
-set_config("HOST_OS_ARCH", host_variables.HOST_OS_ARCH)
+set_config("HOST_OS_ARCH", host.kernel)
 set_config("HOST_ALIAS", host.alias)
 
 
@@ -794,42 +765,6 @@ def target_is_android(target):
 
 
 set_define("ANDROID", target_is_android)
-
-
-@depends(target)
-def target_is_openbsd(target):
-    if target.kernel == "OpenBSD":
-        return True
-
-
-set_define("XP_OPENBSD", target_is_openbsd)
-
-
-@depends(target)
-def target_is_netbsd(target):
-    if target.kernel == "NetBSD":
-        return True
-
-
-set_define("XP_NETBSD", target_is_netbsd)
-
-
-@depends(target)
-def target_is_freebsd(target):
-    if target.kernel == "FreeBSD":
-        return True
-
-
-set_define("XP_FREEBSD", target_is_freebsd)
-
-
-@depends(target)
-def target_is_solaris(target):
-    if target.kernel == "SunOS":
-        return True
-
-
-set_define("XP_SOLARIS", target_is_solaris)
 
 
 @depends(target)

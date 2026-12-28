@@ -26,14 +26,9 @@ class CompilerType(EnumString):
 class OS(EnumString):
     POSSIBLE_VALUES = (
         "Android",
-        "DragonFly",
-        "FreeBSD",
         "GNU",
         "iOS",
-        "NetBSD",
-        "OpenBSD",
         "OSX",
-        "SunOS",
         "WINNT",
         "WASI",
     )
@@ -42,13 +37,7 @@ class OS(EnumString):
 class Kernel(EnumString):
     POSSIBLE_VALUES = (
         "Darwin",
-        "DragonFly",
-        "FreeBSD",
-        "kFreeBSD",
         "Linux",
-        "NetBSD",
-        "OpenBSD",
-        "SunOS",
         "WINNT",
         "WASI",
     )
@@ -117,13 +106,7 @@ assert sorted(CPU_preprocessor_checks.keys()) == sorted(CPU.POSSIBLE_VALUES)
 
 kernel_preprocessor_checks = {
     "Darwin": "__APPLE__",
-    "DragonFly": "__DragonFly__",
-    "FreeBSD": "__FreeBSD__",
-    "kFreeBSD": "__FreeBSD_kernel__",
     "Linux": "__linux__",
-    "NetBSD": "__NetBSD__",
-    "OpenBSD": "__OpenBSD__",
-    "SunOS": "__sun__",
     "WINNT": "_WIN32 || __CYGWIN__",
     "WASI": "__wasi__",
 }

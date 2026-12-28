@@ -104,10 +104,7 @@ if CONFIG["OS_ARCH"] == "Linux" and CONFIG["TARGET_CPU"] == "sparc":
 
 
 
-if (
-    CONFIG["OS_ARCH"] in ("OpenBSD", "FreeBSD", "Linux", "SunOS")
-    and CONFIG["TARGET_CPU"] == "sparc64"
-):
+if CONFIG["OS_ARCH"] == "Linux" and CONFIG["TARGET_CPU"] == "sparc64":
     SOURCES += [
         "xptcinvoke_asm_sparc64_openbsd.s",
         "xptcinvoke_sparc64_openbsd.cpp",
@@ -142,7 +139,7 @@ elif CONFIG["TARGET_CPU"] == "s390x":
             "-fno-integrated-as",
         ]
 
-if CONFIG["OS_ARCH"] in ("Linux", "OpenBSD") and CONFIG["TARGET_CPU"] == "riscv64":
+if CONFIG["OS_ARCH"] == "Linux" and CONFIG["TARGET_CPU"] == "riscv64":
     SOURCES += [
         "xptcinvoke_asm_riscv64.S",
         "xptcinvoke_riscv64.cpp",

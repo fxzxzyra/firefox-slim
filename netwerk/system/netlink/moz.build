@@ -13,7 +13,4 @@ SOURCE_HEADERS += [
     "NetlinkService.h",
 ]
 
-# for socket
-OS_LIBS += CONFIG["SOCKET_LIBS"]
-
 FINAL_LIBRARY = "xul"

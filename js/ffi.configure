@@ -47,8 +47,6 @@ def ffi_target(target):
         target_name = {
             "WINNT": "X86_WIN32",
             "Darwin": "X86_DARWIN",
-            "FreeBSD": "X86_FREEBSD",
-            "OpenBSD": "X86_FREEBSD",
         }.get(target.kernel, "X86")
 
     elif target.cpu == "aarch64":
