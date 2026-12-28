@@ -1418,8 +1418,6 @@ interface nsIAppWindow extends nsISupports {
   XULBrowserWindow: nsIXULBrowserWindow;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIAppWindow_initialOpenWindowInfo) --> */
   readonly initialOpenWindowInfo: nsIOpenWindowInfo;
-  /** <!-- binding_to(idl, method, XPIDL_nsIAppWindow_needFastSnaphot) --> */
-  needFastSnaphot(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIAppWindow_rollupAllPopups) --> */
   rollupAllPopups(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIAppWindow_showInitialViewer) --> */

@@ -258,8 +258,6 @@ void CompositorBridgeParent::Initialize() {
   CompositorAnimationStorage* animationStorage = GetAnimationStorage();
   mOMTASampler = new OMTASampler(animationStorage, mRootLayerTreeID);
 
-  mPaused = mOptions.InitiallyPaused();
-
   {  // scope lock
     StaticMonitorAutoLock lock(sIndirectLayerTreesLock);
     EnsureLayerTreeStateUnderLock(mRootLayerTreeID, lock).mParent = this;

@@ -649,8 +649,8 @@ struct ParamTraits<mozilla::layers::BrowserGestureResponse>
 
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::layers::CompositorOptions, mUseAPZ,
                                   mUseSoftwareWebRender,
-                                  mAllowSoftwareWebRenderOGL, mInitiallyPaused,
-                                  mNeedFastSnaphot, mAllowNativeCompositor);
+                                  mAllowSoftwareWebRenderOGL,
+                                  mAllowNativeCompositor);
 
 template <>
 struct ParamTraits<mozilla::layers::OverlaySupportType>

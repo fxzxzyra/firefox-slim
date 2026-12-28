@@ -35,22 +35,12 @@ class CompositorOptions {
   bool UseAPZ() const { return mUseAPZ; }
   bool UseSoftwareWebRender() const { return mUseSoftwareWebRender; }
   bool AllowSoftwareWebRenderOGL() const { return mAllowSoftwareWebRenderOGL; }
-  bool InitiallyPaused() const { return mInitiallyPaused; }
-  bool NeedFastSnaphot() const { return mNeedFastSnaphot; }
   bool AllowNativeCompositor() const { return mAllowNativeCompositor; }
 
   void SetUseAPZ(bool aUseAPZ) { mUseAPZ = aUseAPZ; }
 
   void SetAllowSoftwareWebRenderOGL(bool aAllowSoftwareWebRenderOGL) {
     mAllowSoftwareWebRenderOGL = aAllowSoftwareWebRenderOGL;
-  }
-
-  void SetInitiallyPaused(bool aPauseAtStartup) {
-    mInitiallyPaused = aPauseAtStartup;
-  }
-
-  void SetNeedFastSnaphot(bool aNeedFastSnaphot) {
-    mNeedFastSnaphot = aNeedFastSnaphot;
   }
 
   void SetAllowNativeCompositor(bool aAllowNativeCompositor) {
@@ -60,8 +50,6 @@ class CompositorOptions {
   bool EqualsIgnoringApzEnablement(const CompositorOptions& aOther) const {
     return mUseSoftwareWebRender == aOther.mUseSoftwareWebRender &&
            mAllowSoftwareWebRenderOGL == aOther.mAllowSoftwareWebRenderOGL &&
-           mInitiallyPaused == aOther.mInitiallyPaused &&
-           mNeedFastSnaphot == aOther.mNeedFastSnaphot &&
            mAllowNativeCompositor == aOther.mAllowNativeCompositor;
   }
 
@@ -75,8 +63,6 @@ class CompositorOptions {
   bool mUseAPZ = false;
   bool mUseSoftwareWebRender = false;
   bool mAllowSoftwareWebRenderOGL = false;
-  bool mInitiallyPaused = false;
-  bool mNeedFastSnaphot = false;
   bool mAllowNativeCompositor = true;
 
   // Make sure to add new fields to the ParamTraits implementation

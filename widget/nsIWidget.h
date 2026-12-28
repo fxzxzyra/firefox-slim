@@ -1220,7 +1220,6 @@ class nsIWidget : public nsSupportsWeakReference {
     return true;
   }
   virtual uint32_t GetGLFrameBufferFormat();
-  virtual bool CompositorInitiallyPaused() { return false; }
 
   void AddToChildList(nsIWidget* aChild);
   void RemoveFromChildList(nsIWidget* aChild);
@@ -1971,14 +1970,6 @@ class nsIWidget : public nsSupportsWeakReference {
    */
   virtual void ClearCachedWebrenderResources();
 
-  /**
-   * Request fast snapshot at RenderCompositor of WebRender.
-   * Since readback of Windows DirectComposition is very slow.
-   */
-  virtual bool SetNeedFastSnaphot();
-
-  /** Notify the widget that this window is being used with OMTC. */
-  virtual void WindowUsesOMTC() {}
   virtual void RegisterTouchWindow() {}
 
   /**
@@ -2232,7 +2223,6 @@ class nsIWidget : public nsSupportsWeakReference {
   bool mIMEHasQuit;
   // if the window is fully occluded (rendering may be paused in response)
   bool mIsFullyOccluded;
-  bool mNeedFastSnaphot;
 
   mozilla::widget::PiPType mPiPType;
 

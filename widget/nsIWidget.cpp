@@ -291,7 +291,6 @@ nsIWidget::nsIWidget(BorderStyle aBorderStyle)
       mIMEHasFocus(false),
       mIMEHasQuit(false),
       mIsFullyOccluded(false),
-      mNeedFastSnaphot(false),
       mPiPType(PiPType::NoPiP) {
 #ifdef NOISY_WIDGET_LEAKS
   gNumWidgets++;
@@ -539,10 +538,6 @@ already_AddRefed<nsIWidget> nsIWidget::CreateChild(
 
   if (!widget) {
     return nullptr;
-  }
-
-  if (mNeedFastSnaphot) {
-    widget->SetNeedFastSnaphot();
   }
 
   if (NS_FAILED(widget->Create(this, aRect, aInitData))) {
@@ -1729,8 +1724,6 @@ already_AddRefed<WebRenderLayerManager> nsIWidget::CreateCompositorSession(
     }
     options.SetAllowNativeCompositor(WidgetTypeSupportsNativeCompositing());
 
-    options.SetInitiallyPaused(CompositorInitiallyPaused());
-
     uint64_t innerWindowId = 0;
     if (Document* doc = GetDocument()) {
       innerWindowId = doc->InnerWindowID();
@@ -1826,15 +1819,10 @@ void nsIWidget::CreateCompositor() {
   ImageBridgeChild::IdentifyCompositorTextureHost(textureFactoryIdentifier);
   gfx::VRManagerChild::IdentifyTextureHost(textureFactoryIdentifier);
 
-  WindowUsesOMTC();
-
   mWindowRenderer = std::move(lm);
 
-  // Only track compositors for top-level windows, since other window types
-  // may use the basic compositor.  Except on the OS X - see bug 1306383
-  bool getCompositorFromThisWindow = mWindowType == WindowType::TopLevel;
-
-  if (getCompositorFromThisWindow) {
+  // Other window types may use the basic compositor.
+  if (mWindowType == WindowType::TopLevel) {
     gfxPlatform::GetPlatform()->NotifyCompositorCreated(
         mWindowRenderer->GetCompositorBackendType());
   }
@@ -1880,18 +1868,6 @@ void nsIWidget::ClearCachedWebrenderResources() {
     return;
   }
   mWindowRenderer->AsWebRender()->ClearCachedResources();
-}
-
-bool nsIWidget::SetNeedFastSnaphot() {
-  MOZ_ASSERT(XRE_IsParentProcess());
-  MOZ_ASSERT(!mCompositorSession);
-
-  if (!XRE_IsParentProcess() || mCompositorSession) {
-    return false;
-  }
-
-  mNeedFastSnaphot = true;
-  return true;
 }
 
 already_AddRefed<gfx::DrawTarget> nsIWidget::StartRemoteDrawing() {
