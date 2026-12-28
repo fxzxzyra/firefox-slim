@@ -28,8 +28,11 @@
 #include "gtest/MozGTestBench.h"
 #include "mozilla/gtest/MozAssertions.h"
 
+#include <chrono>
 #include <condition_variable>
 #include <functional>
+#include <future>
+#include <memory>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -4537,6 +4540,43 @@ TEST(GeckoProfiler, PostSamplingCallback)
   ASSERT_TRUE(!profiler_is_active());
   ASSERT_TRUE(!profiler_callback_after_sampling(
       [&](SamplingState) { ASSERT_TRUE(false); }));
+
+  struct CallbackThreads {
+    ProfilerThreadId first;
+    ProfilerThreadId second;
+  };
+  auto completion = std::make_shared<std::promise<CallbackThreads>>();
+  auto completed = completion->get_future();
+  const auto stopOnExit = MakeScopeExit([] {
+    if (profiler_is_active()) {
+      profiler_stop();
+    }
+  });
+
+  profiler_start(PROFILER_DEFAULT_ENTRIES, PROFILER_DEFAULT_INTERVAL,
+                 ProfilerFeature::NoStackSampling, filters, std::size(filters),
+                 0);
+  ASSERT_TRUE(profiler_callback_after_sampling([completion](SamplingState) {
+    const auto firstThread = profiler_current_thread_id();
+    const char* restartFilters[] = {"GeckoMain"};
+    profiler_start(PROFILER_DEFAULT_ENTRIES, PROFILER_DEFAULT_INTERVAL,
+                   ProfilerFeature::NoStackSampling, restartFilters,
+                   std::size(restartFilters), 0);
+    const bool registered = profiler_callback_after_sampling(
+        [completion, firstThread](SamplingState) {
+          const auto secondThread = profiler_current_thread_id();
+          profiler_stop();
+          completion->set_value(CallbackThreads{firstThread, secondThread});
+        });
+    if (!registered) {
+      completion->set_value(CallbackThreads{firstThread, firstThread});
+    }
+  }));
+  ASSERT_EQ(completed.wait_for(std::chrono::seconds(10)),
+            std::future_status::ready);
+  const auto callbackThreads = completed.get();
+  EXPECT_NE(callbackThreads.first, callbackThreads.second);
+  EXPECT_FALSE(profiler_is_active());
 }
 
 TEST(GeckoProfiler, ProfilingStateCallback)

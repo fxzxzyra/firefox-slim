@@ -64,3 +64,52 @@ function functionB() {
 async function functionC() {
   return ProfilerTestUtils.captureAtLeastOneJsSample();
 }
+
+add_task(async function test_allocation_recording_after_restart() {
+  const entries = 100000;
+  const interval = 1;
+  const threads = ["GeckoMain"];
+  const retained = [];
+
+  function allocateObjects() {
+    const objects = [];
+    for (let index = 0; index < 100000; index++) {
+      objects.push({ index });
+    }
+    retained.push(objects);
+  }
+
+  try {
+    await Services.profiler.StartProfiler(
+      entries,
+      interval,
+      ["js", "jsallocations"],
+      threads
+    );
+    allocateObjects();
+    const recordingProfile = Services.profiler.getProfileData();
+    Assert.greater(
+      ProfilerTestUtils.getPayloadsOfType(
+        recordingProfile.threads[0],
+        "JS allocation"
+      ).length,
+      0,
+      "Allocation recording is enabled before the restart"
+    );
+
+    await Services.profiler.StartProfiler(entries, interval, ["js"], threads);
+    allocateObjects();
+    const profile = await ProfilerTestUtils.stopNowAndGetProfile();
+    Assert.equal(
+      ProfilerTestUtils.getPayloadsOfType(profile.threads[0], "JS allocation")
+        .length,
+      0,
+      "Restarting without allocation recording removes the previous callback"
+    );
+    Assert.equal(retained[1][99999].index, 99999);
+  } finally {
+    if (Services.profiler.IsActive()) {
+      await Services.profiler.StopProfiler();
+    }
+  }
+});

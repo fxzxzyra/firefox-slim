@@ -526,6 +526,14 @@ SamplerThread::SamplerThread(PSLockRef aLock, uint32_t aActivityGeneration,
   pthread_attr_destroy(&attr);
 }
 
+void SamplerThread::Destroy() {
+  if (pthread_equal(mThread, pthread_self())) {
+    mDeleteOnExit = true;
+  } else {
+    delete this;
+  }
+}
+
 SamplerThread::~SamplerThread() {
   if (pthread_equal(mThread, pthread_self())) {
     pthread_detach(mThread);

@@ -317,6 +317,8 @@ ThreadRegistrationLockedRWOnThread::TakeJSSamplingChange() {
       // TODO - This probability should not be hardcoded. See Bug 1547284.
       JS::EnableRecordingAllocations(cx, profiler_add_js_allocation_marker,
                                      0.01);
+    } else {
+      JS::DisableRecordingAllocations(cx);
     }
     js::RegisterContextProfilerMarkers(
         cx, profiler_add_js_marker, profiler_add_js_interval,
@@ -325,9 +327,7 @@ ThreadRegistrationLockedRWOnThread::TakeJSSamplingChange() {
   } else if (aChange.mAction == JSSamplingChange::Action::Stop) {
     js::EnableContextProfilingStack(cx, false);
 
-    if (aChange.mAllocationsEnabled) {
-      JS::DisableRecordingAllocations(cx);
-    }
+    JS::DisableRecordingAllocations(cx);
   }
 }
 

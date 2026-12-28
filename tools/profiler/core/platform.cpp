@@ -85,6 +85,7 @@
 #include "mozilla/ProfilerBandwidthCounter.h"
 #include "mozilla/ProfilerDumpOrCrash.h"
 #include "mozilla/SchedulerGroup.h"
+#include "mozilla/ScopeExit.h"
 #include "mozilla/SharedLibraries.h"
 #include "mozilla/Services.h"
 #include "mozilla/StackWalk.h"
@@ -3956,6 +3957,8 @@ class SamplerThread {
   // This runs on the main thread.
   void Stop(PSLockRef aLock);
 
+  void Destroy();
+
   void AppendPostSamplingCallback(PSLockRef, PostSamplingCallback&& aCallback) {
     // We are under lock, so it's safe to just modify the list pointer.
     // Also this means the sampler has not started its run yet, so any callback
@@ -4026,6 +4029,9 @@ class SamplerThread {
 
   // The OS-specific handle for the sampler thread.
   pthread_t mThread;
+
+  // Only accessed on the sampler thread.
+  bool mDeleteOnExit = false;
 
   // Post-sampling callbacks are kept in a simple linked list, which will be
   // stolen by the sampler thread at the end of its next run.
@@ -4141,6 +4147,12 @@ static void ScheduledDumpProgressEmitterThread(void* aArg) {
 // This function is the sampler thread.  This implementation is used for all
 // targets.
 void SamplerThread::Run() {
+  const auto destroyOnExit = mozilla::MakeScopeExit([this] {
+    if (mDeleteOnExit) {
+      delete this;
+    }
+  });
+
   NS_SetCurrentThreadName("SamplerThread");
 
   // Features won't change during this SamplerThread's lifetime, so we can read
@@ -4202,30 +4214,7 @@ void SamplerThread::Run() {
   // Used to collect CPU core frequencies, if the cpufreq feature is on.
   Vector<uint32_t> CPUSpeeds;
 
-  if (XRE_IsParentProcess() && ProfilerFeature::HasCPUFrequency(features) &&
-      CPUSpeeds.resize(GetNumberOfProcessors())) {
-    {
-      PSAutoLock lock;
-      if (ProfilerCPUFreq* cpuFreq = ActivePS::MaybeCPUFreq(lock); cpuFreq) {
-        cpuFreq->Sample();
-        for (size_t i = 0; i < CPUSpeeds.length(); ++i) {
-          CPUSpeeds[i] = cpuFreq->GetCPUSpeedMHz(i);
-        }
-      }
-    }
-    TimeStamp now = TimeStamp::Now();
-    for (size_t i = 0; i < CPUSpeeds.length(); ++i) {
-      nsAutoCString name;
-      name.AssignLiteral("CPU ");
-      name.AppendInt(i);
-
-      PROFILER_MARKER(name, OTHER,
-                      MarkerOptions(MarkerThreadId::MainThread(),
-                                    MarkerTiming::IntervalStart(now)),
-                      CPUSpeedMarker,
-                      double(CPUSpeeds[i]) / 1000 /* MHz to GHz */);
-    }
-  }
+  bool cpuFrequencyInitialized = false;
 #endif
 
   while (true) {
@@ -4259,6 +4248,35 @@ void SamplerThread::Run() {
         // callbacks and returning.
         break;
       }
+
+#if defined(HAVE_CPU_FREQ_SUPPORT)
+      if (!cpuFrequencyInitialized) {
+        cpuFrequencyInitialized = true;
+        if (XRE_IsParentProcess() &&
+            ProfilerFeature::HasCPUFrequency(features) &&
+            CPUSpeeds.resize(GetNumberOfProcessors())) {
+          if (ProfilerCPUFreq* cpuFreq = ActivePS::MaybeCPUFreq(lock);
+              cpuFreq) {
+            cpuFreq->Sample();
+            for (size_t i = 0; i < CPUSpeeds.length(); ++i) {
+              CPUSpeeds[i] = cpuFreq->GetCPUSpeedMHz(i);
+            }
+          }
+          TimeStamp now = TimeStamp::Now();
+          for (size_t i = 0; i < CPUSpeeds.length(); ++i) {
+            nsAutoCString name;
+            name.AssignLiteral("CPU ");
+            name.AppendInt(i);
+
+            PROFILER_MARKER(name, OTHER,
+                            MarkerOptions(MarkerThreadId::MainThread(),
+                                          MarkerTiming::IntervalStart(now)),
+                            CPUSpeedMarker,
+                            double(CPUSpeeds[i]) / 1000 /* MHz to GHz */);
+          }
+        }
+      }
+#endif
 
       ActivePS::ClearExpiredExitProfiles(lock);
 
@@ -5854,7 +5872,7 @@ void profiler_shutdown(IsFastShutdown aIsFastShutdown) {
   if (samplerThread) {
     (void)ProfilerParent::ProfilerStopped();
     NotifyObservers("profiler-stopped");
-    delete samplerThread;
+    samplerThread->Destroy();
   }
 
   // Clear custom marker schemas to avoid StringBuffer leaks at shutdown.
@@ -6483,7 +6501,7 @@ RefPtr<GenericPromise> profiler_start(PowerOfTwo32 aCapacity, double aInterval,
   if (samplerThread) {
     (void)ProfilerParent::ProfilerStopped();
     NotifyObservers("profiler-stopped");
-    delete samplerThread;
+    samplerThread->Destroy();
   }
   return NotifyProfilerStarted(aCapacity, aDuration, aInterval, aFeatures,
                                aFilters, aFilterCount, aActiveTabID);
@@ -6536,7 +6554,7 @@ void profiler_ensure_started(PowerOfTwo32 aCapacity, double aInterval,
   if (samplerThread) {
     (void)ProfilerParent::ProfilerStopped();
     NotifyObservers("profiler-stopped");
-    delete samplerThread;
+    samplerThread->Destroy();
   }
 
   if (startedProfiler) {
@@ -6665,7 +6683,7 @@ RefPtr<GenericPromise> profiler_stop() {
   // iteration of Run()'s loop -- must be able detect deactivation and return
   // in a way that's safe with respect to other gPSMutex-locking operations
   // that may have occurred in the meantime.
-  delete samplerThread;
+  samplerThread->Destroy();
 
   return promise;
 }
@@ -7475,33 +7493,26 @@ void profiler_set_js_context(CycleCollectedJSContext* aCx) {
 void profiler_clear_js_context() {
   MOZ_RELEASE_ASSERT(CorePS::Exists());
 
+  ThreadRegistration::LockedRWOnThread::JSSamplingChange change;
   ThreadRegistration::WithOnThreadRef(
-      [](ThreadRegistration::OnThreadRef aOnThreadRef) {
+      [&change](ThreadRegistration::OnThreadRef aOnThreadRef) {
+        // The profiler mutex must be locked before the ThreadRegistration's.
+        PSAutoLock lock;
+        ThreadRegistration::OnThreadRef::RWOnThreadWithLock lockedThreadData =
+            aOnThreadRef.GetLockedRWOnThread();
         CycleCollectedJSContext* cccx =
-            aOnThreadRef.UnlockedReaderAndAtomicRWOnThreadCRef()
-                .GetCycleCollectedJSContext();
+            lockedThreadData->GetCycleCollectedJSContext();
         if (!cccx) {
           return;
         }
 
-        JSContext* cx = cccx->Context();
-
-        // The profiler mutex must be locked before the ThreadRegistration's.
-        {
-          PSAutoLock lock;
-          ThreadRegistration::OnThreadRef::RWOnThreadWithLock lockedThreadData =
-              aOnThreadRef.GetLockedRWOnThread();
-
-          ProfiledThreadData* profiledThreadData =
-              lockedThreadData->GetProfiledThreadData(lock);
-          if (!(profiledThreadData && ActivePS::Exists(lock) &&
-                ActivePS::FeatureJS(lock))) {
-            // This thread is not being profiled or JS profiling is off, we only
-            // need to clear the context pointer.
-            lockedThreadData->ClearCycleCollectedJSContext();
-            return;
-          }
-
+        ProfiledThreadData* profiledThreadData =
+            lockedThreadData->GetProfiledThreadData(lock);
+        const bool resumeSampling = profiledThreadData &&
+                                    ActivePS::Exists(lock) &&
+                                    ActivePS::FeatureJS(lock);
+        if (resumeSampling) {
+          JSContext* cx = cccx->Context();
           profiledThreadData->NotifyAboutToLoseJSContext(
               cx, CorePS::ProcessStartTime(), ActivePS::Buffer(lock));
 
@@ -7511,28 +7522,18 @@ void profiler_clear_js_context() {
           }
 #endif
 
-          // Notify the JS context that profiling for this context has
-          // stopped. Do this by calling StopJSSampling and PollJSSampling
-          // before nulling out the JSContext.
           lockedThreadData->StopJSSampling();
         }
 
-        // Drop profiler mutex for call into JS engine. This must happen before
-        // ClearCycleCollectedJSContext below.
-        PollJSSamplingForCurrentThread();
-
-        {
-          PSAutoLock lock;
-          ThreadRegistration::OnThreadRef::RWOnThreadWithLock lockedThreadData =
-              aOnThreadRef.GetLockedRWOnThread();
-
-          lockedThreadData->ClearCycleCollectedJSContext();
-
-          // Tell the thread that we'd like to have JS sampling on this
-          // thread again, once it gets a new JSContext (if ever).
+        // Detach the context and update requests atomically with session
+        // changes.
+        change = lockedThreadData->TakeJSSamplingChange();
+        lockedThreadData->ClearCycleCollectedJSContext();
+        if (resumeSampling) {
           lockedThreadData->StartJSSampling(ActivePS::JSFlags(lock));
         }
       });
+  ThreadRegistration::LockedRWOnThread::ApplyJSSamplingChange(change);
 }
 
 static void profiler_suspend_and_sample_thread(
