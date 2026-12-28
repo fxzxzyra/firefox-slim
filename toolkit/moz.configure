@@ -2898,12 +2898,7 @@ set_config("MOZ_APP_REMOTINGNAME", moz_app_remotingname)
 
 # Child Process Name for IPC
 # ==============================================================
-@depends(bin_suffix(target))
-def moz_child_process_name(bin_suffix):
-    return f"plugin-container{bin_suffix}"
-
-
-set_config("MOZ_CHILD_PROCESS_NAME", moz_child_process_name)
+set_config("MOZ_CHILD_PROCESS_NAME", "plugin-container")
 
 # Miscellaneous options
 # ==============================================================
@@ -3292,15 +3287,14 @@ set_config("NO_PKG_FILES", no_pkg_files)
 @depends(
     library_name_info.dll.prefix,
     library_name_info.dll.suffix,
-    bin_suffix(target),
     toolkit,
 )
 @imports(_from="mozbuild.packaging", _import="quote_defines")
-def package_toolkit_defines(dll_prefix, dll_suffix, bin_suffix, toolkit):
+def package_toolkit_defines(dll_prefix, dll_suffix, toolkit):
     defines = [
         f"-DDLL_PREFIX={dll_prefix}",
         f"-DDLL_SUFFIX={dll_suffix}",
-        f"-DBIN_SUFFIX={bin_suffix}",
+        "-DBIN_SUFFIX=",
     ]
     if toolkit == "cocoa":
         defines += [
