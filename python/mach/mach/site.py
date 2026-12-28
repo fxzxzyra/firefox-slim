@@ -224,7 +224,6 @@ class MozSiteMetadata:  # noqa PLW1641
             and self.hex_version == other.hex_version
             and self.site_name == other.site_name
             and self.mach_site_packages_source == other.mach_site_packages_source
-            # On Windows, execution environment can lead to different cases.  Normalize.
             and Path(self.original_python.python_path)
             == Path(other.original_python.python_path)
         )
@@ -1195,9 +1194,7 @@ class ExternalPythonSite:
         assert system.returncode == 0
         stdlib = ast.literal_eval(stdlib_out)
         system = ast.literal_eval(system_out)
-        # On Windows, some paths are both part of the default sys.path *and* are included
-        # in the "site packages" list. Keep the "stdlib" one, and remove the dupe from
-        # the "system packages" list.
+        # Keep shared paths in the standard library list only.
         system = [path for path in system if path not in stdlib]
         return stdlib, system
 
@@ -1416,41 +1413,18 @@ def _assert_pip_check(pthfile_lines, virtualenv_name, requirements):
 
 
 def _deprioritize_venv_packages(virtualenv, populate_virtualenv):
-    # Virtualenvs implicitly add some "site packages" to the sys.path upon being
-    # activated. However, Mach generally wants to prioritize the existing sys.path
-    # (such as vendored packages) over packages installed to virtualenvs.
-    # So, this function moves the virtualenv's site-packages to the bottom of the sys.path
-    # at activation-time.
-
-    return [
-        line
-        for site_packages_dir in virtualenv.site_packages_dirs()
-        # repr(...) is needed to ensure Windows path backslashes aren't mistaken for
-        # escape sequences.
-        # Additionally, when removing the existing "site-packages" folder's entry, we have
-        # to do it in a case-insensitive way because, on Windows:
-        # * Python adds it as <venv>/lib/site-packages
-        # * While sysconfig tells us it's <venv>/Lib/site-packages
-        # * (note: on-disk, it's capitalized, so sysconfig is slightly more accurate).
-        for line in filter(
-            None,
-            (
-                "import sys; sys.path = [p for p in sys.path if "
-                f"p.lower() != {repr(site_packages_dir)}.lower()]",
-                (
-                    f"import sys; sys.path.append({repr(site_packages_dir)})"
-                    if populate_virtualenv
-                    else None
-                ),
-            ),
-        )
-    ]
+    # Keep vendored packages ahead of the virtualenv on sys.path.
+    lines = []
+    for path in virtualenv.site_packages_dirs():
+        lines.append(f"import sys; sys.path = [p for p in sys.path if p != {path!r}]")
+        if populate_virtualenv:
+            lines.append(f"import sys; sys.path.append({path!r})")
+    return lines
 
 
 def _remove_virtualenv(virtualenv_root):
     if os.path.exists(virtualenv_root):
-        # Moving first keeps the venv intact on failure. On Windows, loaded DLLs
-        # block deleting the moved copy, but not moving it.
+        # Moving first keeps the venv intact if the rename fails.
         old_dir = tempfile.mkdtemp(
             prefix=f"{os.path.basename(virtualenv_root)}.old-",
             dir=os.path.dirname(virtualenv_root),

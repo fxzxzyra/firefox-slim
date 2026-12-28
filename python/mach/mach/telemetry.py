@@ -94,13 +94,6 @@ def is_telemetry_enabled(settings):
     return settings.mach_telemetry.is_enabled
 
 
-def arcrc_path():
-    if sys.platform.startswith("win32") or sys.platform.startswith("msys"):
-        return Path(os.environ.get("APPDATA", "")) / ".arcrc"
-    else:
-        return Path("~/.arcrc").expanduser()
-
-
 def resolve_setting_from_arcconfig(topsrcdir: Path, setting):
     import subprocess
 
@@ -143,7 +136,7 @@ def resolve_is_employee_by_credentials(topsrcdir: Path):
         if not phabricator_uri:
             return None
 
-        with arcrc_path().open() as arcrc_file:
+        with (Path.home() / ".arcrc").open() as arcrc_file:
             arcrc = json.load(arcrc_file)
 
         phabricator_token = (

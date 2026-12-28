@@ -3,7 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import argparse
-import sys
 from pathlib import Path
 
 from mach.decorators import Command, CommandArgument
@@ -17,13 +16,8 @@ def xpcshell(command_context, args):
     dist_bin = Path(command_context.topobjdir, "dist", "bin")
     browser_dir = dist_bin / "browser"
 
-    if sys.platform == "win32":
-        xpcshell = dist_bin / "xpcshell.exe"
-    else:
-        xpcshell = dist_bin / "xpcshell"
-
     command = [
-        str(xpcshell),
+        str(dist_bin / "xpcshell"),
         "-g",
         str(dist_bin),
         "-a",

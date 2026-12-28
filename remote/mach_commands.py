@@ -5,7 +5,6 @@
 import argparse
 import json
 import os
-import platform
 import re
 import shutil
 import signal
@@ -528,19 +527,13 @@ class PuppeteerRunner(MozbuildObject):
         else:
             expected_data = []
 
-        expected_platform = platform.uname().system.lower()
-        if expected_platform == "windows":
-            expected_platform = "win32"
-
         # Filter expectation data for the selected browser,
         # headless or headful mode, the operating system,
         # run in BiDi mode or not.
         expectations = [
             expectation
             for expectation in expected_data
-            if is_relevant_expectation(
-                expectation, product, env["HEADLESS"], expected_platform
-            )
+            if is_relevant_expectation(expectation, product, env["HEADLESS"])
         ]
 
         output_handler = MochaOutputHandler(logger, expectations)
@@ -632,9 +625,7 @@ def create_parser_puppeteer():
     return p
 
 
-def is_relevant_expectation(
-    expectation, expected_product, is_headless, expected_platform
-):
+def is_relevant_expectation(expectation, expected_product, is_headless):
     parameters = expectation["parameters"]
 
     if expected_product == "firefox":
@@ -652,13 +643,11 @@ def is_relevant_expectation(
     else:
         is_expected_mode = "headless" not in parameters
 
-    is_expected_platform = expected_platform in expectation["platforms"]
-
     return (
         is_expected_product
         and is_expected_connection
         and is_expected_mode
-        and is_expected_platform
+        and "linux" in expectation["platforms"]
         and is_expected_protocol
     )
 

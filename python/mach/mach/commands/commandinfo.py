@@ -230,11 +230,6 @@ def _zsh_describe(value, description=None):
     help="File path to save completion script.",
 )
 def completion_bash(command_context, outfile):
-    # Note: Make sure to generate a Bash 3-compatible script, because macOS
-    # ships with Bash 3 by default. One of the consequences is that Bash 4
-    # features such as associative arrays ("declare -A") cannot be used.
-    # For example, while completion_zsh uses the associative array syntax for
-    # commands_subcommands, here we use case/esac instead.
     case_commands_subcommands = []
     case_options = []
     case_subcommands = []

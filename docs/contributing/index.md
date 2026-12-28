@@ -48,20 +48,11 @@ debugging/index
 ```
 
 ```{toctree}
-:caption: Signing
-:glob: true
-:maxdepth: 1
-
-signing/*
-```
-
-```{toctree}
 :caption: Additional Information
 :maxdepth: 1
 
 directory_structure
 build/artifact_builds
-build/building_mobile_firefox
 build/working_with_esr_115
 engineering_show_and_tell
 filing-good-bugs

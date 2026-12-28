@@ -123,10 +123,6 @@ def _patch_absolute_paths(sentry_event, topsrcdir: Path):
     # we remove usernames from file names with a best-effort basis. The most likely
     # place for usernames to manifest in Sentry information is within absolute paths,
     # such as: "/home/mitch/dev/firefox/mach"
-    # We replace the state_dir, obj_dir, src_dir with "<...>" placeholders.
-    # Note that we also do a blanket find-and-replace of the user's name with "<user>",
-    # which may have ill effects if the user's name is, by happenstance, a substring
-    # of some other value within the Sentry event.
     def recursive_patch(value, needle, replacement):
         if isinstance(value, list):
             return [recursive_patch(v, needle, replacement) for v in value]
@@ -150,40 +146,14 @@ def _patch_absolute_paths(sentry_event, topsrcdir: Path):
         (str(topsrcdir), "<topsrcdir>"),
         (str(Path.home()), "~"),
     ):
-        # Sentry converts "vars" to their "representations". When paths are in local
-        # variables on Windows, "C:\Users\MozillaUser\Desktop" becomes
-        # "'C:\\Users\\MozillaUser\\Desktop'". To still catch this case, we "repr"
-        # the home directory and scrub the beginning and end quotes, then
-        # find-and-replace on that.
-        repr_path = repr(target_path)[1:-1]
-
-        for target in (target_path, repr_path):
-            # Paths in the Sentry event aren't consistent:
-            # * On *nix, they're mostly forward slashes.
-            # * On *nix, not all absolute paths start with a leading forward slash.
-            # * On Windows, they're mostly backslashes.
-            # * On Windows, `.extra."sys.argv"` uses forward slashes.
-            # * The Python variables in-scope captured by the Sentry report may be
-            #   inconsistent, even for a single path. For example, on
-            #   Windows, Mach calculates the state_dir as "C:\Users\<user>/.mozbuild".
-
-            # Handle the case where not all absolute paths start with a leading
-            # forward slash: make the initial slash optional in the search string.
+        # Sentry records local variables using repr(). Match both forms, even
+        # when a stack frame omits the leading slash.
+        for target in dict.fromkeys((target_path, repr(target_path)[1:-1])):
+            pattern = re.escape(target)
             if target.startswith("/"):
-                target = "/?" + target[1:]
-
-            # Handle all possible slash variants: our search string should match
-            # both forward slashes and backslashes. This is done by dynamically
-            # replacing each "/" and "\" with the regex "[\/\\]" (match both).
-            slash_regex = re.compile(r"[\/\\]")
-            # The regex module parses string backslash escapes before compiling the
-            # regex, so we need to add more backslashes:
-            # "[\\/\\\\]" => [\/\\] => match "/" and "\"
-            target = slash_regex.sub(r"[\\/\\\\]", target)
-
-            # Compile the regex and patch the event.
-            needle_regex = re.compile(target, re.IGNORECASE)
-            sentry_event = recursive_patch(sentry_event, needle_regex, replacement)
+                pattern = "/?" + pattern[1:]
+            needle = re.compile(pattern, re.IGNORECASE)
+            sentry_event = recursive_patch(sentry_event, needle, replacement)
     return sentry_event
 
 

@@ -47,7 +47,6 @@ def python(
     # Avoid logging the command
     command_context.log_manager.terminal_handler.setLevel(logging.CRITICAL)
 
-    # Note: subprocess requires native strings in os.environ on Windows.
     append_env = {"PYTHONDONTWRITEBYTECODE": "1"}
 
     if virtualenv:

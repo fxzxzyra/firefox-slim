@@ -337,22 +337,11 @@ def _check_sphinx_warnings(warnings, docs_config):
     known_errors = []
     for warning in warnings:
         stripped = warning.strip()
-        # Replace slashes so that we can do matching against the Windows paths
-        # whilst not having to change the regexps.
-        stripped_and_slashes_changed = stripped.replace("\\", "/")
-
-        if len(stripped) and any(
-            x in stripped for x in ["ERROR", "CRITICAL", "WARNING"]
-        ):
-            if not (
-                any(
-                    item.search(stripped_and_slashes_changed)
-                    for item in allowed_warnings_regex
-                )
-            ):
-                errors.append(stripped)
-            else:
+        if any(level in stripped for level in ("ERROR", "CRITICAL", "WARNING")):
+            if any(pattern.search(stripped) for pattern in allowed_warnings_regex):
                 known_errors.append(stripped)
+            else:
+                errors.append(stripped)
 
     return [errors, known_errors]
 

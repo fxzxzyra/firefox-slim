@@ -379,10 +379,6 @@ def _run_activation_script(
             "COMMAND_SITE_PTH_REQUIREMENTS": str(context.command_requirement_path),
             "MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE": source,
             "WORK_DIR": str(context.work_dir),
-            # These two variables are needed on Windows so that Python initializes
-            # properly and adds the "user site packages" to the sys.path like normal.
-            "SYSTEMROOT": os.environ.get("SYSTEMROOT", ""),
-            "APPDATA": os.environ.get("APPDATA", ""),
         },
         **kwargs,
     )
@@ -430,10 +426,7 @@ def _sys_path_of_virtualenv(virtualenv: PythonVirtualenv) -> list[Path]:
         [virtualenv.python_path, "-c", "import sys; print(sys.path)"],
         stdout=subprocess.PIPE,
         text=True,
-        env={
-            # Needed for python to initialize properly
-            "SYSTEMROOT": os.environ.get("SYSTEMROOT", ""),
-        },
+        env={},
         check=True,
     ).stdout
     return [Path(path) for path in _filter_pydev_from_paths(ast.literal_eval(output))]
