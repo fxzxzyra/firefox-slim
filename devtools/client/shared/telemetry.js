@@ -57,13 +57,7 @@ class Telemetry {
       return "Unknown OS";
     }
 
-    let osVersion = `${osInfo.name} ${osInfo.version}`;
-
-    if (osInfo.windowsBuildNumber) {
-      osVersion += `.${osInfo.windowsBuildNumber}`;
-    }
-
-    return osVersion;
+    return `${osInfo.name} ${osInfo.version}`;
   }
 
   /**

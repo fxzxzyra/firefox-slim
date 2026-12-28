@@ -6450,12 +6450,6 @@ interface GleanImpl {
     longtask: Record<string, GleanTimingDistribution>;
   }
 
-  hdd: {
-    binary: GleanObject;
-    profile: GleanObject;
-    system: GleanObject;
-  }
-
   memory: {
     collectionTime: GleanTimingDistribution;
     distributionAmongContent: Record<string, GleanCustomDistribution>;
@@ -6494,13 +6488,7 @@ interface GleanImpl {
   }
 
   system: {
-    appleModelId: GleanString;
-    hasWinPackageId: GleanBoolean;
-    isWow64: GleanBoolean;
-    isWowArm64: GleanBoolean;
     memory: GleanQuantity;
-    virtualMemory: GleanQuantity;
-    winPackageFamilyName: GleanString;
   }
 
   systemCpu: {
@@ -6524,8 +6512,6 @@ interface GleanImpl {
     locale: GleanString;
     name: GleanString;
     version: GleanString;
-    windowsBuildNumber: GleanQuantity;
-    windowsUbr: GleanQuantity;
   }
 
   timerThread: {

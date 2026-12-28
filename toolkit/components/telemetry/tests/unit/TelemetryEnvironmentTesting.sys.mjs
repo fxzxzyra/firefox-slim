@@ -65,14 +65,6 @@ var SysInfo = {
     return this._genuine.QueryInterface(Ci.nsIPropertyBag2).get(name);
   },
 
-  get diskInfo() {
-    return this._genuine.QueryInterface(Ci.nsISystemInfo).diskInfo;
-  },
-
-  get osInfo() {
-    return this._genuine.QueryInterface(Ci.nsISystemInfo).osInfo;
-  },
-
   get processInfo() {
     return this._genuine.QueryInterface(Ci.nsISystemInfo).processInfo;
   },
@@ -485,8 +477,6 @@ export var TelemetryEnvironmentTesting = {
     );
 
     this.checkGfx(data.system.gfx);
-
-    lazy.Assert.equal(null, Glean.system.appleModelId.testGetValue());
   },
 
   checkGfx(gfxData) {

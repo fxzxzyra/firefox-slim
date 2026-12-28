@@ -593,8 +593,7 @@ EnvironmentCache.prototype = {
    * This gets called when the delayed init completes.
    */
   async delayedInit() {
-    this._processData = await Services.sysinfo.processInfo;
-    let processData = await Services.sysinfo.processInfo;
+    const processData = (await Services.sysinfo.processInfo) ?? {};
     const allowed = [
       "count",
       "cores",
@@ -604,8 +603,8 @@ EnvironmentCache.prototype = {
       "stepping",
       "vendor",
     ];
-    processData = Object.fromEntries(
-      Object.entries(processData).filter(([k, _v]) => allowed.includes(k))
+    const cpuData = Object.fromEntries(
+      Object.entries(processData).filter(([key]) => allowed.includes(key))
     );
 
     let oldEnv = null;
@@ -613,11 +612,8 @@ EnvironmentCache.prototype = {
       oldEnv = this.currentEnvironment;
     }
 
-    this._cpuData = this._getCPUData();
-    // Augment the return value from the promises with cached values
-    this._cpuData = { ...processData, ...this._cpuData };
-
-    this._currentEnvironment.system.cpu = this._getCPUData();
+    this._cpuData = { ...cpuData, ...this._getCPUData() };
+    this._currentEnvironment.system.cpu = this._cpuData;
 
     if (!this._initTask) {
       this._onEnvironmentChange("system-info", oldEnv);
@@ -1277,7 +1273,6 @@ EnvironmentCache.prototype = {
       "hasARMv6",
       "hasARMv7",
       "hasNEON",
-      "hasUserCET",
     ];
 
     // Enumerate the available CPU extensions.
@@ -1291,19 +1286,6 @@ EnvironmentCache.prototype = {
     Glean.systemCpu.extensions.set(availableExts);
 
     return this._cpuData;
-  },
-
-  _processData: null,
-  /**
-   * Get the process information.
-   *
-   * @return Object containing the process information data.
-   */
-  _getProcessData() {
-    if (this._processData) {
-      return this._processData;
-    }
-    return {};
   },
 
   _osData: null,
@@ -1433,23 +1415,12 @@ EnvironmentCache.prototype = {
       Glean.system.memory.set(memoryMB);
     }
 
-    let virtualMB = getSysinfoProperty("virtualmemsize", null);
-    if (virtualMB) {
-      // Send the total virtual memory size in megabytes. Rounding because
-      // sysinfo doesn't always provide RAM in multiples of 1024.
-      virtualMB = Math.round(virtualMB / 1024 / 1024);
-      Glean.system.virtualMemory.set(virtualMB);
-    }
-
-    let data = {
+    return {
       memoryMB,
       cpu: this._getCPUData(),
       os: this._getOSData(),
       gfx: this._getGFXData(),
     };
-    Glean.system.appleModelId.set(getSysinfoProperty("appleModelId", null));
-
-    return data;
   },
 
   _onEnvironmentChange(what, oldEnvironment) {

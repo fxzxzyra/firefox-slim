@@ -8,28 +8,7 @@
 #include "mozilla/MozPromise.h"
 #include "nsHashPropertyBag.h"
 #include "nsISystemInfo.h"
-
-
-
-class nsISerialEventTarget;
-
-struct FolderDiskInfo {
-  nsCString model;
-  nsCString revision;
-  bool isSSD;
-};
-
-struct DiskInfo {
-  FolderDiskInfo binary;
-  FolderDiskInfo profile;
-  FolderDiskInfo system;
-};
-
-struct OSInfo {
-  uint32_t installYear;
-  bool hasSuperfetch;
-  bool hasPrefetch;
-};
+#include "nsString.h"
 
 struct ProcessInfo {
   int32_t cpuCount = 0;
@@ -43,15 +22,6 @@ struct ProcessInfo {
   int32_t l3cacheKB = 0;
   int32_t cpuSpeed = 0;
 };
-
-typedef mozilla::MozPromise<DiskInfo, nsresult, /* IsExclusive */ false>
-    DiskInfoPromise;
-
-typedef mozilla::MozPromise<nsAutoString, nsresult, /* IsExclusive */ false>
-    CountryCodePromise;
-
-typedef mozilla::MozPromise<OSInfo, nsresult, /* IsExclusive */ false>
-    OSInfoPromise;
 
 typedef mozilla::MozPromise<ProcessInfo, nsresult, /* IsExclusive */ false>
     ProcessInfoPromise;
@@ -74,21 +44,14 @@ class nsSystemInfo final : public nsISystemInfo, public nsHashPropertyBag {
   // See comments above the variable definition and in NS_InitXPCOM.
   static uint32_t gUserUmask;
 
+ private:
+  ~nsSystemInfo();
 
- protected:
   void SetInt32Property(const nsAString& aPropertyName, const int32_t aValue);
   void SetUint32Property(const nsAString& aPropertyName, const uint32_t aValue);
   void SetUint64Property(const nsAString& aPropertyName, const uint64_t aValue);
 
- private:
-  ~nsSystemInfo();
-
-  RefPtr<DiskInfoPromise> mDiskInfoPromise;
-  RefPtr<CountryCodePromise> mCountryCodePromise;
-  RefPtr<OSInfoPromise> mOSInfoPromise;
   RefPtr<ProcessInfoPromise> mProcessInfoPromise;
-  RefPtr<nsISerialEventTarget> mBackgroundET;
-  RefPtr<nsISerialEventTarget> GetBackgroundTarget();
 };
 
 #define NS_SYSTEMINFO_CONTRACTID "@mozilla.org/system-info;1"

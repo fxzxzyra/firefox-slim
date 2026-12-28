@@ -62,7 +62,6 @@ Structure:
   },
   system: {
     memoryMB: <number>,
-    isWow64: <bool>, // windows-only
     cpu: {
         count: <number>,  // desktop only, e.g. 8, or null on failure - logical cpus
         cores: <number>, // desktop only, e.g., 4, or null on failure - physical cores
@@ -70,13 +69,12 @@ Structure:
         name: <string>, // desktop only, e.g. "Intel(R) Core(TM) i9-8950HK CPU @ 2.90GHz",
                         // or null on failure
         family: <number>, // desktop only, null on failure
-        model: <number, // desktop only, null on failure
+        model: <number>, // desktop only, null on failure
         stepping: <number>, // desktop only, null on failure
     },
     os: {
-        name: <string>, // "Windows_NT" or null on failure
-        version: <string>, // e.g. "6.1", null on failure
-        windowsBuildNumber: <number>, // windows only or null on failure
+        name: <string>, // "Linux" or null on failure
+        version: <string>, // e.g. "6.12.0", null on failure
         distro: <string>, // linux only, or null on failure
         distroVersion: <string>, // linux only, or null on failure
     },
@@ -288,7 +286,6 @@ This object contains operating system information.
 
 - `name`: the name of the OS.
 - `version`: a string representing the OS version.
-- `windowsBuildNumber`: the Windows build number.
 
 ## experiments
 

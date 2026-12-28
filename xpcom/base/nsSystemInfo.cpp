@@ -4,41 +4,40 @@
 
 #include "nsSystemInfo.h"
 
-#include "js/PropertyAndElement.h"  // JS_SetProperty
+#include <dlfcn.h>
+#include <gtk/gtk.h>
+#include <link.h>
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+
+#include <fstream>
+#include <map>
+#include <string>
+#include <utility>
+
+#include "js/PropertyAndElement.h"
 #include "jsapi.h"
-#include "mozilla/LazyIdleThread.h"
 #include "mozilla/LookAndFeel.h"
 #include "mozilla/SSE.h"
-#include "mozilla/Sprintf.h"
+#include "mozilla/Tokenizer.h"
 #include "mozilla/Try.h"
 #include "mozilla/Vector.h"
+#include "mozilla/WidgetUtilsGtk.h"
 #include "mozilla/arm.h"
 #include "mozilla/dom/DOMMozPromiseRequestHolder.h"
 #include "mozilla/dom/Promise.h"
+#include "mozilla/dom/ScriptSettings.h"
 #include "mozilla/glean/XpcomMetrics.h"
-#include "nsAppRunner.h"
+#include "mozilla/widget/LSBUtils.h"
+#include "nsCharSeparatedTokenizer.h"
+#include "nsISerialEventTarget.h"
+#include "nsPrintfCString.h"
+#include "nsThreadUtils.h"
+#include "nsXULAppAPI.h"
 #include "prio.h"
 #include "prsystem.h"
-
-
-
-#  include <dlfcn.h>
-#  include <gtk/gtk.h>
-
-#  include "mozilla/WidgetUtilsGtk.h"
-
-#  include <unistd.h>
-
-#  include <fstream>
-#    include <link.h>
-#  include <map>
-#  include <string>
-
-#  include "mozilla/Tokenizer.h"
-#  include "mozilla/widget/LSBUtils.h"
-#  include "nsCharSeparatedTokenizer.h"
-
-
+#include "xpcpublic.h"
 
 #if defined(XP_LINUX) && defined(MOZ_SANDBOX)
 #  include "mozilla/SandboxInfo.h"
@@ -52,7 +51,6 @@
 uint32_t nsSystemInfo::gUserUmask = 0;
 
 using namespace mozilla::dom;
-
 
 static void SimpleParseKeyValuePairs(
     const std::string& aFilename,
@@ -78,34 +76,14 @@ static void SimpleParseKeyValuePairs(
   }
 }
 
-
-
-
-
-static nsresult GetLinuxProductName(nsAutoCString& aProductName) {
-  std::ifstream input("/sys/devices/virtual/dmi/id/product_name");
-  if (!input.is_open()) {
-    return NS_ERROR_FAILURE;
-  }
+static bool ReadDMI(const char* aPath, nsACString& aValue) {
+  std::ifstream input(aPath);
   std::string line;
   if (!std::getline(input, line)) {
-    return NS_ERROR_FAILURE;
+    return false;
   }
-  aProductName = line.c_str();
-  return NS_OK;
-}
-
-static nsresult GetLinuxProductSku(nsAutoCString& aProductSku) {
-  std::ifstream input("/sys/devices/virtual/dmi/id/product_sku");
-  if (!input.is_open()) {
-    return NS_ERROR_FAILURE;
-  }
-  std::string line;
-  if (!std::getline(input, line)) {
-    return NS_ERROR_FAILURE;
-  }
-  aProductSku = line.c_str();
-  return NS_OK;
+  aValue.Assign(line.c_str());
+  return true;
 }
 
 using namespace mozilla;
@@ -153,7 +131,7 @@ nsresult CollectProcessInfo(ProcessInfo& info) {
     std::map<nsCString, nsCString> keyValuePairs;
     SimpleParseKeyValuePairs("/proc/cpuinfo", keyValuePairs);
 
-#  if defined(__arm__) || defined(__aarch64__)
+#if defined(__arm__) || defined(__aarch64__)
     // The tables below were taken from
     // https://raw.githubusercontent.com/util-linux/util-linux/e3192bfd1dd129c70f5416e1464135d8cd22c956/sys-utils/lscpu-arm.c
 
@@ -493,7 +471,7 @@ nsresult CollectProcessInfo(ProcessInfo& info) {
 
     // cpuStepping from "stepping"
     (void)Tokenizer(keyValuePairs["stepping"_ns]).ReadInteger(&cpuStepping);
-#  endif
+#endif
   }
 
   {
@@ -816,9 +794,7 @@ nsresult nsSystemInfo::Init() {
     }
   }
 
-  SetPropertyAsBool(u"isPackagedApp"_ns, false);
-
-  // Additional informations not available through PR_GetSystemInfo.
+  // Additional information not available through PR_GetSystemInfo.
   SetInt32Property(u"pagesize"_ns, PR_GetPageSize());
   SetInt32Property(u"pageshift"_ns, PR_GetPageShift());
   SetInt32Property(u"memmapalign"_ns, PR_GetMemMapAlignment());
@@ -831,10 +807,6 @@ nsresult nsSystemInfo::Init() {
   SetUint32Property(u"archbits"_ns, 32);
 #endif
 
-  uint64_t virtualMem = 0;
-
-  if (virtualMem) SetUint64Property(u"virtualmemsize"_ns, virtualMem);
-
   for (auto cpuPropItem : cpuPropItems) {
     rv = SetPropertyAsBool(NS_ConvertASCIItoUTF16(cpuPropItem.name),
                            cpuPropItem.propfun());
@@ -843,20 +815,14 @@ nsresult nsSystemInfo::Init() {
     }
   }
 
-
-
-
-
   nsAutoCString productName;
-  if (NS_SUCCEEDED(GetLinuxProductName(productName))) {
-    rv = SetPropertyAsACString(u"linuxProductName"_ns, productName);
-    NS_ENSURE_SUCCESS(rv, rv);
+  if (ReadDMI("/sys/devices/virtual/dmi/id/product_name", productName)) {
+    MOZ_TRY(SetPropertyAsACString(u"linuxProductName"_ns, productName));
   }
 
   nsAutoCString productSku;
-  if (NS_SUCCEEDED(GetLinuxProductSku(productSku))) {
-    rv = SetPropertyAsACString(u"linuxProductSku"_ns, productSku);
-    NS_ENSURE_SUCCESS(rv, rv);
+  if (ReadDMI("/sys/devices/virtual/dmi/id/product_sku", productSku)) {
+    MOZ_TRY(SetPropertyAsACString(u"linuxProductSku"_ns, productSku));
   }
 
   {
@@ -865,23 +831,10 @@ nsresult nsSystemInfo::Init() {
     MOZ_TRY(SetPropertyAsACString(u"osThemeInfo"_ns, themeInfo));
   }
 
-  // This must be done here because NSPR can only separate OS's when compiled,
-  // not libraries. 64 bytes is going to be well enough for "GTK " followed by 3
-  // integers separated with dots.
-  char gtkver[64];
-  ssize_t gtkver_len = 0;
+  nsPrintfCString secondaryLibrary("GTK %u.%u.%u", gtk_major_version,
+                                   gtk_minor_version, gtk_micro_version);
 
-  if (gtkver_len <= 0) {
-    gtkver_len = SprintfLiteral(gtkver, "GTK %u.%u.%u", gtk_major_version,
-                                gtk_minor_version, gtk_micro_version);
-  }
-
-  nsAutoCString secondaryLibrary;
-  if (gtkver_len > 0 && gtkver_len < int(sizeof(gtkver))) {
-    secondaryLibrary.Append(nsDependentCSubstring(gtkver, gtkver_len));
-  }
-
-#  ifndef MOZ_TSAN
+#ifndef MOZ_TSAN
   // With TSan, avoid loading libpulse here because we cannot unload it
   // afterwards due to restrictions from TSan about unloading libraries
   // matched by the suppression list.
@@ -901,7 +854,7 @@ nsresult nsSystemInfo::Init() {
   if (libpulse) {
     dlclose(libpulse);
   }
-#  endif
+#endif
 
   rv = SetPropertyAsACString(u"secondaryLibrary"_ns, secondaryLibrary);
   if (NS_WARN_IF(NS_FAILED(rv))) {
@@ -913,7 +866,6 @@ nsresult nsSystemInfo::Init() {
   if (NS_WARN_IF(NS_FAILED(rv))) {
     return rv;
   }
-
 
   nsCString dist, desc, release, codename;
   if (widget::lsb::GetLSBRelease(dist, desc, release, codename)) {
@@ -953,7 +905,6 @@ nsresult nsSystemInfo::Init() {
   return NS_OK;
 }
 
-
 void nsSystemInfo::SetInt32Property(const nsAString& aPropertyName,
                                     const int32_t aValue) {
   NS_WARNING_ASSERTION(aValue > 0, "Unable to read system value");
@@ -989,8 +940,8 @@ void nsSystemInfo::SetUint64Property(const nsAString& aPropertyName,
   }
 }
 
-
-JSObject* GetJSObjForProcessInfo(JSContext* aCx, const ProcessInfo& info) {
+static JSObject* GetJSObjForProcessInfo(JSContext* aCx,
+                                         const ProcessInfo& info) {
   JS::Rooted<JSObject*> jsInfo(aCx, JS_NewPlainObject(aCx));
 
   JS::Rooted<JS::Value> valCountInfo(aCx, JS::Int32Value(info.cpuCount));
@@ -1031,46 +982,7 @@ JSObject* GetJSObjForProcessInfo(JSContext* aCx, const ProcessInfo& info) {
   return jsInfo;
 }
 
-RefPtr<nsISerialEventTarget> nsSystemInfo::GetBackgroundTarget() {
-  if (!mBackgroundET) {
-    MOZ_ALWAYS_SUCCEEDS(NS_CreateBackgroundTaskQueue(
-        "SystemInfoThread", getter_AddRefs(mBackgroundET)));
-  }
-  return mBackgroundET;
-}
-
-NS_IMETHODIMP
-nsSystemInfo::GetOsInfo(JSContext* aCx, Promise** aResult) {
-  NS_ENSURE_ARG_POINTER(aResult);
-  *aResult = nullptr;
-  if (!XRE_IsParentProcess()) {
-    return NS_ERROR_FAILURE;
-  }
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsSystemInfo::GetDiskInfo(JSContext* aCx, Promise** aResult) {
-  NS_ENSURE_ARG_POINTER(aResult);
-  *aResult = nullptr;
-  if (!XRE_IsParentProcess()) {
-    return NS_ERROR_FAILURE;
-  }
-  return NS_OK;
-}
-
 NS_IMPL_ISUPPORTS_INHERITED(nsSystemInfo, nsHashPropertyBag, nsISystemInfo)
-
-NS_IMETHODIMP
-nsSystemInfo::GetCountryCode(JSContext* aCx, Promise** aResult) {
-  NS_ENSURE_ARG_POINTER(aResult);
-  *aResult = nullptr;
-
-  if (!XRE_IsParentProcess()) {
-    return NS_ERROR_FAILURE;
-  }
-  return NS_OK;
-}
 
 NS_IMETHODIMP
 nsSystemInfo::GetProcessInfo(JSContext* aCx, Promise** aResult) {
@@ -1093,7 +1005,9 @@ nsSystemInfo::GetProcessInfo(JSContext* aCx, Promise** aResult) {
   }
 
   if (!mProcessInfoPromise) {
-    RefPtr<nsISerialEventTarget> backgroundET = GetBackgroundTarget();
+    nsCOMPtr<nsISerialEventTarget> backgroundET;
+    MOZ_TRY(NS_CreateBackgroundTaskQueue("SystemInfoThread",
+                                         getter_AddRefs(backgroundET)));
 
     mProcessInfoPromise = InvokeAsync(backgroundET, __func__, []() {
       ProcessInfo info;
@@ -1103,42 +1017,34 @@ nsSystemInfo::GetProcessInfo(JSContext* aCx, Promise** aResult) {
       }
       return ProcessInfoPromise::CreateAndReject(rv, __func__);
     });
-  };
+  }
 
   auto requestHolder =
       MakeRefPtr<dom::DOMMozPromiseRequestHolder<ProcessInfoPromise>>(global);
 
   // Chain the new promise to the extant mozpromise
-  RefPtr<Promise> capturedPromise = promise;
   mProcessInfoPromise
       ->Then(
           GetMainThreadSerialEventTarget(), __func__,
-          [requestHolder, capturedPromise](const ProcessInfo& info) {
+          [requestHolder, promise](const ProcessInfo& info) {
             requestHolder->Complete();
             AutoJSAPI jsapi;
-            if (NS_WARN_IF(!jsapi.Init(capturedPromise->GetGlobalObject()))) {
-              capturedPromise->MaybeReject(NS_ERROR_UNEXPECTED);
+            if (NS_WARN_IF(!jsapi.Init(promise->GetGlobalObject()))) {
+              promise->MaybeReject(NS_ERROR_UNEXPECTED);
               return;
             }
             JSContext* cx = jsapi.cx();
             JS::Rooted<JS::Value> val(
                 cx, JS::ObjectValue(*GetJSObjForProcessInfo(cx, info)));
-            capturedPromise->MaybeResolve(val);
+            promise->MaybeResolve(val);
           },
-          [requestHolder, capturedPromise](const nsresult rv) {
+          [requestHolder, promise](nsresult) {
             requestHolder->Complete();
-            // Resolve with null when installYear is not available from the
-            // system
-            capturedPromise->MaybeResolve(JS::NullHandleValue);
+            promise->MaybeResolve(JS::NullHandleValue);
           })
       ->Track(*requestHolder);
 
   promise.forget(aResult);
 
   return NS_OK;
-}
-
-NS_IMETHODIMP
-nsSystemInfo::IsWindows10BuildOrLater(uint32_t aBuildNumber, bool* aResult) {
-  return NS_ERROR_NOT_AVAILABLE;
 }

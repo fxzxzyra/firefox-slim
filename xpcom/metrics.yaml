@@ -1095,7 +1095,7 @@ system.cpu:
     type: quantity
     lifetime: application
     description: >
-      L2 cache size (only on Windows and Mac).
+      L2 cache size.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1128472
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1950406
@@ -1162,62 +1162,13 @@ system.cpu:
     send_in_pings:
       - metrics
 
-hdd:
-  profile: &hdd_object
-    type: object
-    lifetime: application
-    description: |
-      Information about the disk the profile is stored on.
-      Windows only.
-      * model - The disk's self-reported model string
-      * revision - The disk's self-reported revision string
-      * diskType - Either "HDD" or "SSD"
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950410
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950410
-    data_sensitivity:
-      - technical
-    structure:
-      type: object
-      properties:
-        model:
-          type: string
-        revision:
-          type: string
-        diskType:
-          type: string
-    notification_emails:
-      - gijs@mozilla.com
-    expires: never
-    send_in_pings:
-      - metrics
-
-  binary:
-    <<: *hdd_object
-    description: |
-      Information about the disk the application binary is stored on.
-      Windows only.
-      * model - The disk's self-reported model string
-      * revision - The disk's self-reported revision string
-      * diskType - Either "HDD" or "SSD"
-
-  system:
-    <<: *hdd_object
-    description: |
-      Information about the disk the system files are stored on.
-      Windows only.
-      * model - The disk's self-reported model string
-      * revision - The disk's self-reported revision string
-      * diskType - Either "HDD" or "SSD"
-
 system.os:
   name:
     type: string
     lifetime: application
     description: |
       The Operating System's name, according to sysinfo.
-      e.g. "Windows_NT"
+      e.g. "Linux"
       Expected in most cases to be identical to `client_info.os`.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1950409
@@ -1236,7 +1187,7 @@ system.os:
     lifetime: application
     description: |
       The Operating System's version, according to sysinfo.
-      e.g. "6.3"
+      e.g. "6.12.0"
       Expected in most cases to be identical to `client_info.os_version`.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1950409
@@ -1325,48 +1276,6 @@ system.os:
     send_in_pings:
       - metrics
 
-  windows_build_number:
-    type: quantity
-    unit: build number
-    lifetime: application
-    description: |
-      The Windows build number, according to 'CurrentBuild' in the Windows registry.
-      Windows only.
-      e.g. 26100
-      Expected in most cases to be identical to `client_info.windows_build_number`.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950409
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950409
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - gijs@mozilla.com
-    expires: never
-    send_in_pings:
-      - metrics
-
-  windows_ubr:
-    type: quantity
-    unit: build number
-    lifetime: application
-    description: |
-      The Windows update build revision number, according to
-      `SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion`.
-      Windows only.
-      e.g. 3775
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950409
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950409
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - gijs@mozilla.com
-    expires: never
-    send_in_pings:
-      - metrics
-
 system:
   memory:
     type: quantity
@@ -1386,116 +1295,3 @@ system:
     expires: never
     send_in_pings:
       - metrics
-
-  virtual_memory:
-    type: quantity
-    unit: MB
-    lifetime: application
-    description: |
-      The size of the user-mode portion of the virtual address space of the parent process.
-      Windows only.
-      e.g. 134217728
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950403
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950403
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - memshrink-telemetry-alerts@mozilla.com
-    expires: never
-    send_in_pings:
-      - metrics
-
-  is_wow_64:
-    type: boolean
-    lifetime: application
-    description: |
-      Whether we're in Windows32-on-Windows64 mode.
-      Windows only.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950403
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950403
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - gijs@mozilla.com
-    expires: never
-    send_in_pings:
-      - metrics
-
-  is_wow_arm_64:
-    type: boolean
-    lifetime: application
-    description: |
-      Whether we're in Windows32-on-WindowsForArm64 mode.
-      Windows only.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950403
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950403
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - gijs@mozilla.com
-    expires: never
-    send_in_pings:
-      - metrics
-
-  has_win_package_id:
-    type: boolean
-    lifetime: application
-    description: |
-      Whether the app has a package identity.
-      Windows only.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950403
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950403
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - gijs@ozilla.com
-    expires: never
-    send_in_pings:
-      - metrics
-
-  win_package_family_name:
-    type: string
-    lifetime: application
-    description: |
-      The full application package name without any of the components that might change
-      during the life cycle of the app (such as the version number or the architecture).
-      Uniquely identifies the application within one Windows installation.
-      Windows only.
-      Only included if it begins with "Mozilla." or "MozillaCorporation.".
-      e.g. "Mozilla.Firefox_n80bbvh6b1yt2"
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950403
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950403
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - gijs@mozilla.com
-    expires: never
-    send_in_pings:
-      - metrics
-
-  apple_model_id:
-    type: string
-    lifetime: application
-    description: |
-      The `hw.model` of the hardware running this software.
-      Mac only.
-      e.g. "MacBookPro14,1"
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950403
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950403
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - gijs@mozilla.com
-    expires: never

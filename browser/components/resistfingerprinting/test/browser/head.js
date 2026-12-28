@@ -13,6 +13,20 @@ const TEST_PATH =
   "http://example.net/browser/browser/" +
   "components/resistfingerprinting/test/browser/";
 
+// Linux exposes the same user agent with and without fingerprinting resistance.
+function getNavigatorExpectations(spoofed) {
+  const version = parseInt(Services.appinfo.version, 10);
+  return {
+    appVersion: "5.0 (X11)",
+    hardwareConcurrency: spoofed ? 4 : navigator.hardwareConcurrency,
+    mimeTypesLength: 0,
+    oscpu: "Linux x86_64",
+    platform: "Linux x86_64",
+    pluginsLength: 0,
+    userAgent: `Mozilla/5.0 (X11; Linux x86_64; rv:${version}.0) Gecko/20100101 Firefox/${version}.0`,
+  };
+}
+
 const PERFORMANCE_TIMINGS = [
   "navigationStart",
   "unloadEventStart",

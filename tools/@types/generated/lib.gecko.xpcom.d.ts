@@ -23473,16 +23473,8 @@ interface nsIPlatformInfo extends nsISupports {
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsISystemInfo) --> */
 interface nsISystemInfo extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsISystemInfo_diskInfo) --> */
-  readonly diskInfo: Promise<any>;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsISystemInfo_countryCode) --> */
-  readonly countryCode: Promise<any>;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsISystemInfo_osInfo) --> */
-  readonly osInfo: Promise<any>;
   /** <!-- binding_to(idl, attribute, XPIDL_nsISystemInfo_processInfo) --> */
   readonly processInfo: Promise<any>;
-  /** <!-- binding_to(idl, method, XPIDL_nsISystemInfo_isWindows10BuildOrLater) --> */
-  isWindows10BuildOrLater(aBuildNumber: u32): boolean;
 }
 
 // https://searchfox.org/firefox-main/source/xpcom/system/nsIXULAppInfo.idl

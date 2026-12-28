@@ -126,7 +126,6 @@
 #include "nsIStreamListenerTee.h"
 #include "nsIStreamTransportService.h"
 #include "nsIStringBundle.h"
-#include "nsISystemInfo.h"
 #include "nsITransportSecurityInfo.h"
 #include "nsIURIMutator.h"
 #include "nsIURLQueryStringStripper.h"

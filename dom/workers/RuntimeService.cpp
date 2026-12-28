@@ -2100,8 +2100,7 @@ uint32_t RuntimeService::ClampedHardwareConcurrency(bool aRFPHardcoded,
                                                     bool aRFPTiered) const {
   // The Firefox Hardware Report says 34% of Firefox users have exactly 4 cores.
   // When the resistFingerprinting pref is set, we want to blend into the crowd
-  // so spoof navigator.hardwareConcurrency = 4 to reduce user uniqueness. On
-  // OSX, the majority of Macs have 8 cores.
+  // so spoof navigator.hardwareConcurrency = 4 to reduce user uniqueness.
   if (MOZ_UNLIKELY(aRFPHardcoded)) {
     return 4;
   }
@@ -2113,10 +2112,7 @@ uint32_t RuntimeService::ClampedHardwareConcurrency(bool aRFPHardcoded,
   // No need to loop here: if compareExchange fails, that just means that some
   // other worker has initialized numberOfProcessors, so we're good to go.
   if (!unclampedHardwareConcurrency) {
-    int32_t numberOfProcessors = 0;
-    if (numberOfProcessors == 0) {
-      numberOfProcessors = PR_GetNumberOfProcessors();
-    }
+    int32_t numberOfProcessors = PR_GetNumberOfProcessors();
     if (numberOfProcessors <= 0) {
       numberOfProcessors = 1;  // Must be one there somewhere
     }

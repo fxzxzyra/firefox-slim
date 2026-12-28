@@ -5,89 +5,7 @@
 
 "use strict";
 
-const CC = Components.Constructor;
-
 let expectedResults;
-
-const osVersion = Services.sysinfo.get("version");
-
-// If this test fails in the future, know that in Bug 2043401 we began
-// intentionall stripping the minor version from the Android version
-
-const DEFAULT_APPVERSION = {
-  linux: "5.0 (X11)",
-  win: "5.0 (Windows)",
-  macosx: "5.0 (Macintosh)",
-  android: `5.0 (Android ${osVersion})`,
-  other: "5.0 (X11)",
-};
-
-const SPOOFED_APPVERSION = {
-  linux: "5.0 (X11)",
-  win: "5.0 (Windows)",
-  macosx: "5.0 (Macintosh)",
-  android: "5.0 (Android 10)",
-  other: "5.0 (X11)",
-};
-
-const DEFAULT_PLATFORM = {
-  linux: "Linux x86_64",
-  win: "Win32",
-  macosx: "MacIntel",
-  android: "Linux armv81",
-  other: "Linux x86_64",
-};
-
-// If comparison with the WindowsOscpu value fails in the future, it's time to
-// evaluate if exposing a new Windows version to the Web is appropriate. See
-// https://bugzilla.mozilla.org/show_bug.cgi?id=1693295
-const WindowsOscpuPromise = (async () => {
-  let WindowsOscpu = null;
-  if (AppConstants.platform == "win") {
-    let cpuArch = Services.sysinfo.get("arch");
-    let isWin11 = Services.sysinfo.isWindows10BuildOrLater(22000);
-    let isWow64 = (await Services.sysinfo.processInfo).isWow64;
-    WindowsOscpu =
-      cpuArch == "x86-64" || isWow64 || (cpuArch == "aarch64" && isWin11)
-        ? "Windows NT 10.0; Win64; x64"
-        : "Windows NT 10.0";
-  }
-  return WindowsOscpu;
-})();
-
-const DEFAULT_OSCPU = {
-  linux: "Linux x86_64",
-  // `win` will be set in add_setup() by WindowsOscpuPromise.
-  macosx: "Intel Mac OS X 10.15",
-  android: "Linux armv81",
-  other: "Linux x86_64",
-};
-
-const SPOOFED_OSCPU = {
-  linux: "Linux x86_64",
-  win: "Windows NT 10.0; Win64; x64",
-  macosx: "Intel Mac OS X 10.15",
-  android: "Linux armv81",
-  other: "Linux x86_64",
-};
-
-const DEFAULT_UA_OS = {
-  linux: "X11; Linux x86_64",
-  // `win` will be set in add_setup() by WindowsOscpuPromise.
-  macosx: "Macintosh; Intel Mac OS X 10.15",
-  android: `Android ${osVersion}; Mobile`,
-  other: "X11; Linux x86_64",
-};
-
-const SPOOFED_UA_OS = {
-  linux: "X11; Linux x86_64",
-  win: "Windows NT 10.0; Win64; x64",
-  macosx: "Macintosh; Intel Mac OS X 10.15",
-  android: "Android 10; Mobile",
-  other: "X11; Linux x86_64",
-};
-const SPOOFED_HW_CONCURRENCY =
-  SpecialPowers.Services.appinfo.OS == "Darwin" ? 8 : 4;
 
 const CONST_APPCODENAME = "Mozilla";
 const CONST_APPNAME = "Netscape";
@@ -96,40 +14,6 @@ const CONST_PRODUCTSUB = "20100101";
 const CONST_VENDOR = "";
 const CONST_VENDORSUB = "";
 const CONST_LEGACY_BUILD_ID = "20181001000000";
-
-const appVersion = parseInt(Services.appinfo.version);
-const spoofedVersion = AppConstants.platform == "android" ? "115" : appVersion;
-
-const LEGACY_UA_GECKO_TRAIL = "20100101";
-
-const DEFAULT_UA_GECKO_TRAIL = {
-  linux: LEGACY_UA_GECKO_TRAIL,
-  win: LEGACY_UA_GECKO_TRAIL,
-  macosx: LEGACY_UA_GECKO_TRAIL,
-  android: `${appVersion}.0`,
-  other: LEGACY_UA_GECKO_TRAIL,
-};
-
-const SPOOFED_UA_GECKO_TRAIL = {
-  linux: LEGACY_UA_GECKO_TRAIL,
-  win: LEGACY_UA_GECKO_TRAIL,
-  macosx: LEGACY_UA_GECKO_TRAIL,
-  android: `${spoofedVersion}.0`,
-  other: LEGACY_UA_GECKO_TRAIL,
-};
-
-const SPOOFED_MAX_TOUCH_POINTS = {
-  linux: 5,
-  win: 10,
-  macosx: 0,
-  android: 5,
-  other: 5,
-};
-
-add_setup(async () => {
-  DEFAULT_OSCPU.win = DEFAULT_UA_OS.win = await WindowsOscpuPromise;
-
-});
 
 async function testUserAgentHeader() {
   const TEST_TARGET_URL = `${TEST_PATH}file_navigator_header.sjs?`;
@@ -351,20 +235,9 @@ async function testWorkerNavigator() {
 }
 
 add_task(async function setupDefaultUserAgent() {
-  let defaultUserAgent = `Mozilla/5.0 (${
-    DEFAULT_UA_OS[AppConstants.platform]
-  }; rv:${appVersion}.0) Gecko/${
-    DEFAULT_UA_GECKO_TRAIL[AppConstants.platform]
-  } Firefox/${appVersion}.0`;
   expectedResults = {
+    ...getNavigatorExpectations(false),
     testDesc: "default",
-    appVersion: DEFAULT_APPVERSION[AppConstants.platform],
-    hardwareConcurrency: navigator.hardwareConcurrency,
-    mimeTypesLength: 0,
-    oscpu: DEFAULT_OSCPU[AppConstants.platform],
-    platform: DEFAULT_PLATFORM[AppConstants.platform],
-    pluginsLength: 0,
-    userAgent: defaultUserAgent,
   };
 
   await testNavigator();
@@ -382,21 +255,9 @@ add_task(async function setupRFPExemptions() {
     ],
   });
 
-  let defaultUserAgent = `Mozilla/5.0 (${
-    DEFAULT_UA_OS[AppConstants.platform]
-  }; rv:${appVersion}.0) Gecko/${
-    DEFAULT_UA_GECKO_TRAIL[AppConstants.platform]
-  } Firefox/${appVersion}.0`;
-
   expectedResults = {
+    ...getNavigatorExpectations(false),
     testDesc: "RFP Exempted Domain",
-    appVersion: DEFAULT_APPVERSION[AppConstants.platform],
-    hardwareConcurrency: navigator.hardwareConcurrency,
-    mimeTypesLength: 0,
-    oscpu: DEFAULT_OSCPU[AppConstants.platform],
-    platform: DEFAULT_PLATFORM[AppConstants.platform],
-    pluginsLength: 0,
-    userAgent: defaultUserAgent,
   };
 
   await testNavigator();
@@ -431,21 +292,9 @@ add_task(async function setupETPToggleExemptions() {
   await loaded;
   BrowserTestUtils.removeTab(tab);
 
-  let defaultUserAgent = `Mozilla/5.0 (${
-    DEFAULT_UA_OS[AppConstants.platform]
-  }; rv:${appVersion}.0) Gecko/${
-    DEFAULT_UA_GECKO_TRAIL[AppConstants.platform]
-  } Firefox/${appVersion}.0`;
-
   expectedResults = {
+    ...getNavigatorExpectations(false),
     testDesc: "ETP toggle Exempted Domain",
-    appVersion: DEFAULT_APPVERSION[AppConstants.platform],
-    hardwareConcurrency: navigator.hardwareConcurrency,
-    mimeTypesLength: 0,
-    oscpu: DEFAULT_OSCPU[AppConstants.platform],
-    platform: DEFAULT_PLATFORM[AppConstants.platform],
-    pluginsLength: 0,
-    userAgent: defaultUserAgent,
   };
 
   await testNavigator();
@@ -477,22 +326,10 @@ add_task(async function setupResistFingerprinting() {
     set: [["privacy.resistFingerprinting", true]],
   });
 
-  let spoofedGeckoTrail = SPOOFED_UA_GECKO_TRAIL[AppConstants.platform];
-
-  let spoofedUserAgent = `Mozilla/5.0 (${
-    SPOOFED_UA_OS[AppConstants.platform]
-  }; rv:${appVersion}.0) Gecko/${spoofedGeckoTrail} Firefox/${appVersion}.0`;
-
   expectedResults = {
+    ...getNavigatorExpectations(true),
     testDesc: "spoofed",
-    appVersion: SPOOFED_APPVERSION[AppConstants.platform],
-    hardwareConcurrency: SPOOFED_HW_CONCURRENCY,
-    mimeTypesLength: 0,
-    oscpu: SPOOFED_OSCPU[AppConstants.platform],
-    platform: DEFAULT_PLATFORM[AppConstants.platform],
-    pluginsLength: 0,
-    userAgent: spoofedUserAgent,
-    maxTouchPoints: SPOOFED_MAX_TOUCH_POINTS[AppConstants.platform],
+    maxTouchPoints: 5,
   };
 
   await testNavigator();
