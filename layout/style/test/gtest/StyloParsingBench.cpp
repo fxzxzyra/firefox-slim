@@ -9,6 +9,7 @@
 #include "gtest/gtest.h"
 #include "mozilla/Encoding.h"
 #include "mozilla/NullPrincipal.h"
+#include "mozilla/URLExtraData.h"
 #include "mozilla/Utf8.h"
 #include "nsCSSValue.h"
 #include "nsString.h"

@@ -53,6 +53,7 @@
 #include "mozilla/StaticPrefs_browser.h"
 #include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/TimeStamp.h"
+#include "mozilla/URLExtraData.h"
 #include "mozilla/UniquePtr.h"
 #include "mozilla/dom/CanvasGradient.h"
 #include "mozilla/dom/CanvasPath.h"

@@ -64,7 +64,6 @@ nsresult CSSMarginRuleDeclaration::SetCSSDeclaration(
   if (aDecl != mDecls) {
     // TODO alaskanemily: bug 1890418 for implementing this and margin-rule
     // style properties in general.
-    // Servo_MarginRule_SetStyle(rule->Raw(), decls->Raw());
     mDecls = aDecl;
   }
   return NS_OK;
