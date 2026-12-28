@@ -32,17 +32,8 @@ struct OSInfo {
 };
 
 struct ProcessInfo {
-  bool isWow64 = false;
-  bool isWowARM64 = false;
-  // Whether or not the system is Windows 10 or 11 in S Mode.
-  // S Mode existed prior to us being able to query it, so this
-  // is unreliable on Windows versions prior to 1810.
-  bool isWindowsSMode = false;
   int32_t cpuCount = 0;
   int32_t cpuCores = 0;
-  int32_t cpuPCount = 0;
-  int32_t cpuMCount = 0;
-  int32_t cpuECount = 0;
   nsCString cpuVendor;
   nsCString cpuName;
   int32_t cpuFamily = 0;

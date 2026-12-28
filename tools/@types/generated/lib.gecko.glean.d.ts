@@ -6504,14 +6504,11 @@ interface GleanImpl {
   }
 
   systemCpu: {
-    bigCores: GleanQuantity;
     extensions: GleanStringList;
     family: GleanQuantity;
     l2Cache: GleanQuantity;
     l3Cache: GleanQuantity;
-    littleCores: GleanQuantity;
     logicalCores: GleanQuantity;
-    mediumCores: GleanQuantity;
     model: GleanQuantity;
     name: GleanString;
     physicalCores: GleanQuantity;

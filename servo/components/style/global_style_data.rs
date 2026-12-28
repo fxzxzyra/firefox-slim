@@ -11,34 +11,7 @@ use crate::parallel::STYLE_THREAD_STACK_SIZE_KB;
 use crate::shared_lock::SharedRwLock;
 use crate::thread_state;
 use parking_lot::{Mutex, RwLock, RwLockReadGuard};
-#[cfg(all(unix, not(target_arch = "wasm32")))]
-use std::os::unix::thread::{JoinHandleExt, RawPthread};
-#[cfg(windows)]
-use std::os::windows::{io::AsRawHandle, prelude::RawHandle};
 use std::{io, sync::LazyLock, thread};
-use thin_vec::ThinVec;
-
-/// Platform-specific handle to a thread.
-#[cfg(all(unix, not(target_arch = "wasm32")))]
-pub type PlatformThreadHandle = RawPthread;
-/// Platform-specific handle to a thread.
-#[cfg(windows)]
-pub type PlatformThreadHandle = RawHandle;
-
-/// A noop thread join handle for wasm
-/// The usize field is a dummy field to make this type non-zero sized so as not to confuse FFI
-#[cfg(all(target_arch = "wasm32", not(feature = "gecko")))]
-pub struct DummyThreadHandle;
-#[cfg(all(target_arch = "wasm32", not(feature = "gecko")))]
-impl DummyThreadHandle {
-    /// A noop thread join method for wasm
-    pub fn join(&self) {
-        // Do nothing
-    }
-}
-#[cfg(all(target_arch = "wasm32", not(feature = "gecko")))]
-/// Platform-specific handle to a thread.
-pub type PlatformThreadHandle = DummyThreadHandle;
 
 /// Global style data
 pub struct GlobalStyleData {
@@ -131,27 +104,6 @@ impl StyleThreadPool {
     pub fn pool(&self) -> RwLockReadGuard<'_, Option<rayon::ThreadPool>> {
         self.style_thread_pool.read()
     }
-
-    /// Returns a list of the pool's platform-specific thread handles.
-    pub fn get_thread_handles(handles: &mut ThinVec<PlatformThreadHandle>) {
-        // Force the lazy initialization of STYLE_THREAD_POOL so that the threads get spawned and
-        // their join handles are added to STYLE_THREAD_JOIN_HANDLES.
-        LazyLock::force(&STYLE_THREAD_POOL);
-
-        for join_handle in STYLE_THREAD_JOIN_HANDLES.lock().iter() {
-            #[cfg(all(unix, not(target_arch = "wasm32")))]
-            let handle = join_handle.as_pthread_t();
-            #[cfg(windows)]
-            let handle = join_handle.as_raw_handle();
-            #[cfg(all(target_arch = "wasm32", not(feature = "gecko")))]
-            let handle = {
-                let _ = join_handle;
-                DummyThreadHandle
-            };
-
-            handles.push(handle);
-        }
-    }
 }
 
 #[cfg(feature = "servo")]
@@ -177,20 +129,8 @@ pub static STYLE_THREAD_POOL: LazyLock<StyleThreadPool> = LazyLock::new(|| {
     let num_threads = if threads_pref >= 0 {
         threads_pref as usize
     } else {
-        // Gecko may wish to override the default number of threads, for example on
-        // systems with heterogeneous CPUs.
-        #[cfg(feature = "gecko")]
-        let num_threads = unsafe { bindings::Gecko_GetNumStyleThreads() };
-        #[cfg(not(feature = "gecko"))]
-        let num_threads = -1;
-
-        if num_threads >= 0 {
-            num_threads as usize
-        } else {
-            // The default heuristic is num_virtual_cores * .75. This gives us three threads on a
-            // hyper-threaded dual core, and six threads on a hyper-threaded quad core.
-            cmp::max(num_cpus::get() * 3 / 4, 1)
-        }
+        // Use three quarters of the logical CPUs by default.
+        cmp::max(num_cpus::get() * 3 / 4, 1)
     };
 
     let num_threads = cmp::min(num_threads, STYLO_MAX_THREADS);

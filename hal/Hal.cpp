@@ -308,10 +308,6 @@ const char* ProcessPriorityToString(ProcessPriority aPriority) {
   }
 }
 
-const Maybe<hal::HeterogeneousCpuInfo>& GetHeterogeneousCpuInfo() {
-  return hal_impl::GetHeterogeneousCpuInfo();
-}
-
 void Init() {
   MOZ_ASSERT(!sInitialized);
 

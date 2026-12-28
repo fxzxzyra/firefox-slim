@@ -158,15 +158,6 @@ void NotifyWakeLockChange(const hal::WakeLockInformation& aWakeLockInfo);
  */
 void SetProcessPriority(int aPid, hal::ProcessPriority aPriority);
 
-/**
- * Returns information categorizing the CPUs on the system by performance class.
- *
- * Returns Nothing if we are unable to calculate the required information.
- *
- * See the definition of hal::HeterogeneousCpuInfo for more details.
- */
-const Maybe<hal::HeterogeneousCpuInfo>& GetHeterogeneousCpuInfo();
-
 }  // namespace MOZ_HAL_NAMESPACE
 }  // namespace mozilla
 

@@ -6,7 +6,6 @@
 
 #include "js/PropertyAndElement.h"  // JS_SetProperty
 #include "jsapi.h"
-#include "mozilla/Hal.h"
 #include "mozilla/LazyIdleThread.h"
 #include "mozilla/LookAndFeel.h"
 #include "mozilla/SSE.h"
@@ -145,8 +144,6 @@ nsresult CollectProcessInfo(ProcessInfo& info) {
   int cpuFamily = -1;
   int cpuModel = -1;
   int cpuStepping = -1;
-  int logicalCPUs = -1;
-  int physicalCPUs = -1;
   int cacheSizeL2 = -1;
   int cacheSizeL3 = -1;
 
@@ -579,7 +576,7 @@ nsresult CollectProcessInfo(ProcessInfo& info) {
   constexpr int mask_bits = sizeof(uint32_t) * 8;
 
   Vector<uint32_t> cpumasks;
-  physicalCPUs = [&] {
+  const int physicalCPUs = [&] {
     int cores = 0;
     if (!cpumasks.appendN(0, (max_cpu_bits + mask_bits - 1) / mask_bits)) {
       return -1;
@@ -632,25 +629,6 @@ nsresult CollectProcessInfo(ProcessInfo& info) {
     return cores;
   }();
 
-  if (const Maybe<hal::HeterogeneousCpuInfo>& hetCpuInfo =
-          hal::GetHeterogeneousCpuInfo()) {
-    info.cpuPCount = int32_t(hetCpuInfo->mBigCpus.Count());
-    info.cpuMCount = int32_t(hetCpuInfo->mMediumCpus.Count());
-    info.cpuECount = int32_t(hetCpuInfo->mLittleCpus.Count());
-    if (XRE_IsParentProcess()) {
-      glean::system_cpu::big_cores.Set(info.cpuPCount);
-      glean::system_cpu::medium_cores.Set(info.cpuMCount);
-      glean::system_cpu::little_cores.Set(info.cpuECount);
-    }
-  } else {
-    info.cpuPCount = physicalCPUs;
-    if (XRE_IsParentProcess()) {
-      glean::system_cpu::big_cores.Set(physicalCPUs);
-    }
-    info.cpuMCount = 0;
-    info.cpuECount = 0;
-  }
-
   if (cpuSpeed >= 0) {
     info.cpuSpeed = cpuSpeed;
     if (XRE_IsParentProcess()) {
@@ -690,12 +668,6 @@ nsresult CollectProcessInfo(ProcessInfo& info) {
     }
   }
 
-  if (logicalCPUs >= 0) {
-    info.cpuCount = logicalCPUs;
-    if (XRE_IsParentProcess()) {
-      glean::system_cpu::logical_cores.Set(logicalCPUs);
-    }
-  }
   if (physicalCPUs >= 0) {
     info.cpuCores = physicalCPUs;
     if (XRE_IsParentProcess()) {
@@ -718,13 +690,6 @@ nsresult CollectProcessInfo(ProcessInfo& info) {
 
   return NS_OK;
 }
-
-#if defined(__MINGW32__)
-WINBASEAPI
-BOOL WINAPI IsUserCetAvailableInEnvironment(_In_ DWORD UserCetEnvironment);
-
-#  define USER_CET_ENVIRONMENT_WIN32_PROCESS 0x00000000
-#endif
 
 static constexpr char kGlibcxxPrefix[] = "GLIBCXX_";
 static constexpr size_t kGlibcxxPrefixLen = sizeof(kGlibcxxPrefix) - 1;
@@ -1028,25 +993,12 @@ void nsSystemInfo::SetUint64Property(const nsAString& aPropertyName,
 JSObject* GetJSObjForProcessInfo(JSContext* aCx, const ProcessInfo& info) {
   JS::Rooted<JSObject*> jsInfo(aCx, JS_NewPlainObject(aCx));
 
-
   JS::Rooted<JS::Value> valCountInfo(aCx, JS::Int32Value(info.cpuCount));
   JS_SetProperty(aCx, jsInfo, "count", valCountInfo);
 
   JS::Rooted<JS::Value> valCoreInfo(
       aCx, info.cpuCores ? JS::Int32Value(info.cpuCores) : JS::NullValue());
   JS_SetProperty(aCx, jsInfo, "cores", valCoreInfo);
-
-  JS::Rooted<JS::Value> valPCountInfo(
-      aCx, info.cpuCores ? JS::Int32Value(info.cpuPCount) : JS::NullValue());
-  JS_SetProperty(aCx, jsInfo, "pcount", valPCountInfo);
-
-  JS::Rooted<JS::Value> valMCountInfo(
-      aCx, info.cpuCores ? JS::Int32Value(info.cpuMCount) : JS::NullValue());
-  JS_SetProperty(aCx, jsInfo, "mcount", valMCountInfo);
-
-  JS::Rooted<JS::Value> valECountInfo(
-      aCx, info.cpuCores ? JS::Int32Value(info.cpuECount) : JS::NullValue());
-  JS_SetProperty(aCx, jsInfo, "ecount", valECountInfo);
 
   JSString* strVendor =
       JS_NewStringCopyN(aCx, info.cpuVendor.get(), info.cpuVendor.Length());

@@ -5,9 +5,9 @@
 #ifndef mozilla_hal_Types_h
 #define mozilla_hal_Types_h
 
+#include <cstdint>
+
 #include "ipc/EnumSerializer.h"
-#include "mozilla/BitSet.h"
-#include "mozilla/Observer.h"
 
 namespace mozilla {
 namespace hal {
@@ -56,31 +56,6 @@ enum WakeLockControl {
   WAKE_LOCK_NO_CHANGE = 0,
   WAKE_LOCK_ADD_ONE = 1,
   NUM_WAKE_LOCK
-};
-
-/**
- * Categorizes the CPUs on the system in to big, medium, and little classes.
- *
- * A set bit in each bitset indicates that the CPU of that index belongs to that
- * class. If the CPUs are fully homogeneous they are all categorized as big. If
- * there are only 2 classes, they are categorized as either big or little.
- * Finally, if there are >= 3 classes, the remainder will be categorized as
- * medium.
- *
- * If there are more than MAX_CPUS present we are unable to represent this
- * information.
- */
-struct HeterogeneousCpuInfo {
-  // We use a max of 32 because this was initially implemented only for Android
-  // where we are unlikely to need more CPUs than that, and it simplifies
-  // dealing with cpu_set_t as CPU_SETSIZE is 32 on 32-bit Android.
-  // If there are more than 32 CPU cores, the implementation should try to fill
-  // first mBigCpus before adding anything to mMediumCpus or mLittleCpus.
-  static const size_t MAX_CPUS = 32;
-  size_t mTotalNumCpus;
-  mozilla::BitSet<MAX_CPUS> mLittleCpus;
-  mozilla::BitSet<MAX_CPUS> mMediumCpus;
-  mozilla::BitSet<MAX_CPUS> mBigCpus;
 };
 
 }  // namespace hal
