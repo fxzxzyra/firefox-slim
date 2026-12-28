@@ -148,18 +148,7 @@ bool ScrollbarDrawingWin::PaintScrollbarThumb(
 }
 
 void ScrollbarDrawingWin::RecomputeScrollbarParams() {
-  uint32_t defaultSize = kDefaultWinScrollbarSize;
-  uint32_t overrideSize =
-      StaticPrefs::widget_non_native_theme_scrollbar_size_override();
-  if (overrideSize > 0) {
-    defaultSize = overrideSize;
-  }
-  ConfigureScrollbarSize(defaultSize);
-
-  if (StaticPrefs::widget_non_native_theme_win_scrollbar_use_system_size()) {
-    ConfigureScrollbarSize(LookAndFeel::GetInt(
-        LookAndFeel::IntID::SystemScrollbarSize, defaultSize));
-  }
+  ConfigureScrollbarSize(kDefaultWinScrollbarSize);
 }
 
 }  // namespace mozilla::widget

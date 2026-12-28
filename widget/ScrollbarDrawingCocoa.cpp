@@ -460,7 +460,6 @@ bool ScrollbarDrawingCocoa::PaintScrollCorner(
 void ScrollbarDrawingCocoa::RecomputeScrollbarParams() {
   // FIXME(emilio): This doesn't respect the
   // StaticPrefs::widget_non_native_theme_scrollbar_size_override() pref;
-  ConfigureScrollbarSize(15);  // Just in case, for future-proofing
   ConfigureScrollbarSize(StyleScrollbarWidth::Auto, Overlay::No, 15);
   ConfigureScrollbarSize(StyleScrollbarWidth::Thin, Overlay::No, 11);
   ConfigureScrollbarSize(StyleScrollbarWidth::Auto, Overlay::Yes, 16);

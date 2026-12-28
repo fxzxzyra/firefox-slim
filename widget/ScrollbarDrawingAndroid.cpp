@@ -4,7 +4,6 @@
 
 #include "ScrollbarDrawingAndroid.h"
 
-#include "mozilla/StaticPrefs_widget.h"
 #include "nsIFrame.h"
 #include "nsNativeTheme.h"
 
@@ -69,15 +68,5 @@ bool ScrollbarDrawingAndroid::PaintScrollbarThumb(
 }
 
 void ScrollbarDrawingAndroid::RecomputeScrollbarParams() {
-  uint32_t defaultSize = 6;
-  uint32_t overrideSize =
-      StaticPrefs::widget_non_native_theme_scrollbar_size_override();
-  if (overrideSize > 0) {
-    defaultSize = overrideSize;
-  }
-  ConfigureScrollbarSize(defaultSize);
-  // We make thin scrollbars as wide as auto ones because auto scrollbars on
-  // android are already thin enough.
-  ConfigureScrollbarSize(StyleScrollbarWidth::Thin, Overlay::Yes, defaultSize);
-  ConfigureScrollbarSize(StyleScrollbarWidth::Thin, Overlay::No, defaultSize);
+  ConfigureScrollbarSize(6);
 }

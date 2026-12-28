@@ -142,7 +142,6 @@ static const char sIntPrefs[][45] = {
     "ui.invertedColors",
     "ui.primaryPointerCapabilities",
     "ui.allPointerCapabilities",
-    "ui.systemScrollbarSize",
     "ui.touchDeviceSupportPresent",
     "ui.titlebarRadius",
     "ui.tooltipRadius",

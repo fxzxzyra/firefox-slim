@@ -18012,13 +18012,6 @@
   value: true
   mirror: always
 
-# Whether we use the Windows CSS scrollbar sizes, or the scrollbar sizes
-# defined above.
-- name: widget.non-native-theme.win.scrollbar.use-system-size
-  type: bool
-  value: true
-  mirror: always
-
 # Whether Windows 11 scrollbars are always drawn with the thinner "overlay"
 # scrollbar style.
 - name: widget.non-native-theme.win11.scrollbar.force-overlay-style

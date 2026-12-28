@@ -83,11 +83,19 @@ void ScrollbarDrawing::ConfigureScrollbarSize(StyleScrollbarWidth aWidth,
                 [aOverlay == Overlay::Yes] = aSize;
 }
 
-void ScrollbarDrawing::ConfigureScrollbarSize(CSSIntCoord aSize) {
-  ConfigureScrollbarSize(StyleScrollbarWidth::Auto, Overlay::No, aSize);
-  ConfigureScrollbarSize(StyleScrollbarWidth::Auto, Overlay::Yes, aSize);
-  ConfigureScrollbarSize(StyleScrollbarWidth::Thin, Overlay::No, aSize / 2);
-  ConfigureScrollbarSize(StyleScrollbarWidth::Thin, Overlay::Yes, aSize / 2);
+void ScrollbarDrawing::ConfigureScrollbarSize(uint32_t aDefaultSize) {
+  const uint32_t overrideSize =
+      StaticPrefs::widget_non_native_theme_scrollbar_size_override();
+  const CSSIntCoord size = overrideSize ? overrideSize : aDefaultSize;
+  // Android scrollbars are already thin at their normal width.
+  CSSIntCoord thinSize = size;
+  if (mKind != Kind::Android) {
+    thinSize = size / 2;
+  }
+  ConfigureScrollbarSize(StyleScrollbarWidth::Auto, Overlay::No, size);
+  ConfigureScrollbarSize(StyleScrollbarWidth::Auto, Overlay::Yes, size);
+  ConfigureScrollbarSize(StyleScrollbarWidth::Thin, Overlay::No, thinSize);
+  ConfigureScrollbarSize(StyleScrollbarWidth::Thin, Overlay::Yes, thinSize);
 }
 
 LayoutDeviceIntCoord ScrollbarDrawing::GetScrollbarSize(

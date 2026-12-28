@@ -143,7 +143,6 @@ NS_IMPL_ISUPPORTS_INHERITED(Theme, nsNativeTheme, nsITheme)
 
 static constexpr nsLiteralCString kPrefs[] = {
     "widget.non-native-theme.use-theme-accent"_ns,
-    "widget.non-native-theme.win.scrollbar.use-system-size"_ns,
     "widget.non-native-theme.scrollbar.size.override"_ns,
     "widget.non-native-theme.scrollbar.style"_ns,
 };
@@ -1474,14 +1473,13 @@ UniquePtr<ScrollbarDrawing> Theme::ScrollbarStyle() {
   switch (StaticPrefs::widget_non_native_theme_scrollbar_style()) {
     case 1:
       return std::make_unique<ScrollbarDrawingCocoa>();
-    case 2:
-      return std::make_unique<ScrollbarDrawingGTK>();
     case 3:
       return std::make_unique<ScrollbarDrawingAndroid>();
     case 4:
       return std::make_unique<ScrollbarDrawingWin>();
     case 5:
       return std::make_unique<ScrollbarDrawingWin11>();
+    case 2:
     default:
       return std::make_unique<ScrollbarDrawingGTK>();
   }

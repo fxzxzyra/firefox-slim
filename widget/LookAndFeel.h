@@ -263,9 +263,6 @@ class LookAndFeel {
      */
     AllPointerCapabilities,
 
-    /** The scrollbar size, in CSS pixels. */
-    SystemScrollbarSize,
-
     /** A boolean value to determine whether a touch device is present */
     TouchDeviceSupportPresent,
 

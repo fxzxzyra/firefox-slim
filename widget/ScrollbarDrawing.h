@@ -129,8 +129,8 @@ class ScrollbarDrawing {
   virtual bool ShouldDrawScrollbarButtons() { return true; }
 
  private:
-  // The scrollbar sizes for all our scrollbars. Indices are overlay or not,
-  // then thin or not. Should be configured via ConfigureScrollbarSize.
+  // The scrollbar sizes for all our scrollbars. Indices are thin or not,
+  // then overlay or not. Should be configured via ConfigureScrollbarSize.
   CSSIntCoord mScrollbarSize[2][2]{};
 
  protected:
@@ -138,8 +138,8 @@ class ScrollbarDrawing {
   // store the kind here so we can branch on it if necessary.
   Kind mKind;
 
-  // Configures the scrollbar sizes based on a single size.
-  void ConfigureScrollbarSize(CSSIntCoord);
+  // Configures the scrollbar sizes using the preference or the style default.
+  void ConfigureScrollbarSize(uint32_t aDefaultSize);
 
   // Configures a particular scrollbar size.
   void ConfigureScrollbarSize(StyleScrollbarWidth, Overlay, CSSIntCoord);
