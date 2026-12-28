@@ -35,19 +35,6 @@ add_task(function test_session() {
   Assert.throws(() => assert.session({ id: null }, "custom"), /custom/);
 });
 
-add_task(function test_platforms() {
-  // at least one will fail
-  let raised;
-  for (let fn of [assert.desktop, assert.mobile]) {
-    try {
-      fn();
-    } catch (e) {
-      raised = e;
-    }
-  }
-  ok(raised instanceof error.UnsupportedOperationError);
-});
-
 add_task(function test_noUserPrompt() {
   assert.noUserPrompt(null);
   assert.noUserPrompt(undefined);

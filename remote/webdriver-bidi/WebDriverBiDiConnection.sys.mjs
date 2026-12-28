@@ -251,9 +251,7 @@ export class WebDriverBiDiConnection extends WebSocketConnection {
         // Register handler to run WebDriver BiDi specific shutdown code.
         Services.obs.addObserver(this, "quit-application-requested");
 
-        // TODO Bug 1836282. Add as the third argument "moz:windowless" capability
-        // from the session, when this capability is supported by Webdriver BiDi.
-        await lazy.quit(["eForceQuit"], false);
+        await lazy.quit(["eForceQuit"]);
 
         Services.obs.removeObserver(this, "quit-application-requested");
       }

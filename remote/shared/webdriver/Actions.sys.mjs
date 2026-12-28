@@ -11,7 +11,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 
   AnimationFramePromise: "chrome://remote/content/shared/Sync.sys.mjs",
-  AppInfo: "chrome://remote/content/shared/AppInfo.sys.mjs",
   assert: "chrome://remote/content/shared/webdriver/Assert.sys.mjs",
   AsyncQueue: "chrome://remote/content/shared/AsyncQueue.sys.mjs",
   dom: "chrome://remote/content/shared/DOM.sys.mjs",
@@ -2628,12 +2627,7 @@ class MousePointer extends Pointer {
     });
     mouseEvent.update(state, inputSource);
 
-    if (mouseEvent.ctrlKey && lazy.AppInfo.isMac) {
-      mouseEvent.button = 2;
-      state.clickTracker.reset();
-    } else {
-      mouseEvent.clickCount = state.clickTracker.count + 1;
-    }
+    mouseEvent.clickCount = state.clickTracker.count + 1;
 
     await dispatchEvent("synthesizeMouseAtPoint", context, {
       x: inputSource.x,
@@ -2641,10 +2635,7 @@ class MousePointer extends Pointer {
       eventData: mouseEvent,
     });
 
-    if (
-      lazy.event.MouseButton.isSecondary(mouseEvent.button) ||
-      (mouseEvent.ctrlKey && lazy.AppInfo.isMac)
-    ) {
+    if (lazy.event.MouseButton.isSecondary(mouseEvent.button)) {
       const contextMenuEvent = { ...mouseEvent, type: "contextmenu" };
 
       await dispatchEvent("synthesizeMouseAtPoint", context, {

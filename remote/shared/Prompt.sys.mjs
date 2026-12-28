@@ -5,7 +5,6 @@
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  AppInfo: "chrome://remote/content/shared/AppInfo.sys.mjs",
   Log: "chrome://remote/content/shared/Log.sys.mjs",
 });
 
@@ -46,21 +45,10 @@ modal.findPrompt = function (context) {
     }
   }
 
-  if (lazy.AppInfo.isAndroid) {
-    const geckoViewPrompts = context.window.prompts();
-    if (geckoViewPrompts.length) {
-      lazy.logger.trace("Found open GeckoView prompt");
-      const prompt = geckoViewPrompts[0];
-      return new modal.Dialog(prompt);
-    }
-  }
-
   const contentBrowser = context.contentBrowser;
 
   // If no modal dialog has been found yet, also check for tab and content modal
   // dialogs for the current tab.
-  //
-  // TODO: Find an adequate implementation for Firefox on Android (bug 1708105)
   if (contentBrowser?.tabDialogBox) {
     let dialogs = contentBrowser.tabDialogBox.getTabDialogManager().dialogs;
     if (dialogs.length) {
@@ -94,21 +82,11 @@ modal.Dialog = class {
   }
 
   get args() {
-    if (lazy.AppInfo.isAndroid) {
-      return this.window.args;
-    }
-    let tm = this.tabModal;
-    return tm ? tm.args : null;
+    return this.tabModal?.args ?? null;
   }
 
   get isOpen() {
-    if (lazy.AppInfo.isAndroid) {
-      return this.window !== null;
-    }
-    if (!this.ui) {
-      return false;
-    }
-    return true;
+    return Boolean(this.ui);
   }
 
   get isWindowModal() {
@@ -127,23 +105,12 @@ modal.Dialog = class {
   }
 
   get ui() {
-    let tm = this.tabModal;
-    return tm ? tm.ui : null;
+    return this.tabModal?.ui ?? null;
   }
 
-  /**
-   * For Android, this returns a GeckoViewPrompter, which can be used to control prompts.
-   * Otherwise, this returns the ChromeWindow associated with an open dialog window if
-   * it is currently attached to the DOM.
-   */
   get window() {
-    if (this.#win) {
-      let win = this.#win.get();
-      if (win && (lazy.AppInfo.isAndroid || win.parent)) {
-        return win;
-      }
-    }
-    return null;
+    const win = this.#win.get();
+    return win?.parent ? win : null;
   }
 
   /**
@@ -153,66 +120,29 @@ modal.Dialog = class {
    *     The text to set for the input field.
    */
   set text(inputText) {
-    if (lazy.AppInfo.isAndroid) {
-      this.window.setInputText(inputText);
-    } else {
-      // see toolkit/components/prompts/content/commonDialog.js
-      let { loginTextbox } = this.ui;
-      loginTextbox.value = inputText;
-    }
+    this.ui.loginTextbox.value = inputText;
   }
 
   /**
    * Accept the user prompt.
    */
   accept() {
-    if (lazy.AppInfo.isAndroid) {
-      // GeckoView does not have a UI, so the methods are called directly
-      this.window.acceptPrompt();
-    } else {
-      const { button0 } = this.ui;
-      button0.click();
-    }
+    this.ui.button0.click();
   }
 
   /**
    * Dismiss the user prompt.
    */
   dismiss() {
-    if (lazy.AppInfo.isAndroid) {
-      // GeckoView does not have a UI, so the methods are called directly
-      this.window.dismissPrompt();
-    } else {
-      const { button0, button1 } = this.ui;
-      (button1 ? button1 : button0).click();
-    }
+    const { button0, button1 } = this.ui;
+    (button1 || button0).click();
   }
 
-  /**
-   * Returns text of the prompt.
-   *
-   * @returns {Promise<string>}
-   *     Returns a Promise resolving to the prompt text.
-   */
-  getText() {
-    if (lazy.AppInfo.isAndroid) {
-      return this.window.getPromptText();
-    }
-
-    return Promise.resolve(this.ui.infoBody.textContent);
+  get message() {
+    return this.ui.infoBody.textContent;
   }
 
-  /**
-   * Returns text of the prompt input.
-   *
-   * @returns {Promise<string>}
-   *     Returns a Promise resolving to the input's text.
-   */
-  getInputText() {
-    if (lazy.AppInfo.isAndroid) {
-      return this.window.getInputText();
-    }
-
-    return Promise.resolve(this.ui.loginTextbox.value);
+  get inputText() {
+    return this.ui.loginTextbox.value;
   }
 };

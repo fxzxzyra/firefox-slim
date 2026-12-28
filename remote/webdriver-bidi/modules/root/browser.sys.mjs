@@ -525,9 +525,6 @@ class BrowserModule extends RootBiDiModule {
       );
     }
 
-    // Window position and size cannot be modified on mobile.
-    lazy.assert.desktop();
-
     await this.#setClientWindowState(window, state);
 
     if (state === lazy.WindowState.Normal) {

@@ -17,10 +17,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   print: "chrome://remote/content/shared/PDF.sys.mjs",
 });
 
-ChromeUtils.defineLazyGetter(lazy, "aboutBlankURI", () =>
-  Services.io.newURI("about:blank")
-);
-
 ChromeUtils.defineLazyGetter(lazy, "logger", () =>
   lazy.Log.get(lazy.Log.TYPES.MARIONETTE)
 );
@@ -155,24 +151,10 @@ reftest.Runner = class {
       lazy.logger.debug(`current: ${browserRect.width}x${browserRect.height}`);
     }
 
-    let reftestWin;
-    if (lazy.AppInfo.isAndroid) {
-      lazy.logger.debug("Using current window");
-      reftestWin = this.parentWindow;
-      await lazy.navigate.waitForNavigationCompleted(this.driver, () => {
-        // The reftest harness controls the window and the content it loads.
-        const browsingContext = this.driver.getBrowsingContext({
-          skipPrivilegeCheck: true,
-        });
-        lazy.navigate.navigateTo(browsingContext, lazy.aboutBlankURI);
-      });
-    } else {
-      lazy.logger.debug("Using separate window");
-      if (this.reftestWin && !this.reftestWin.closed) {
-        this.reftestWin.close();
-      }
-      reftestWin = await this.openWindow(width, height);
+    if (this.reftestWin && !this.reftestWin.closed) {
+      this.reftestWin.close();
     }
+    const reftestWin = await this.openWindow(width, height);
 
     this.setupWindow(reftestWin, width, height);
     this.windowUtils = reftestWin.windowUtils;
@@ -208,18 +190,12 @@ reftest.Runner = class {
   }
 
   setupWindow(reftestWin, width, height) {
-    let browser;
-    if (lazy.AppInfo.isAndroid) {
-      browser = reftestWin.document.getElementsByTagName("browser")[0];
-      browser.removeAttribute("remote");
-    } else {
-      browser = reftestWin.document.createElementNS(XUL_NS, "xul:browser");
-      browser.permanentKey = {};
-      browser.setAttribute("id", "browser");
-      browser.setAttribute("type", "content");
-      browser.setAttribute("primary", "true");
-      browser.toggleAttribute("remote", this.useRemoteTabs);
-    }
+    const browser = reftestWin.document.createElementNS(XUL_NS, "xul:browser");
+    browser.permanentKey = {};
+    browser.setAttribute("id", "browser");
+    browser.setAttribute("type", "content");
+    browser.setAttribute("primary", "true");
+    browser.toggleAttribute("remote", this.useRemoteTabs);
     // Make sure the browser element is exactly the right size, no matter
     // what size our window is
     browser.style.setProperty("padding", "0px");
@@ -234,16 +210,7 @@ reftest.Runner = class {
       "env(-moz-content-preferred-color-scheme)"
     );
 
-    if (!lazy.AppInfo.isAndroid) {
-      let doc = reftestWin.document.documentElement;
-      while (doc.firstChild) {
-        doc.firstChild.remove();
-      }
-      doc.appendChild(browser);
-    }
-    if (reftestWin.BrowserApp) {
-      reftestWin.BrowserApp = browser;
-    }
+    reftestWin.document.documentElement.replaceChildren(browser);
     reftestWin.gBrowser = browser;
     return reftestWin;
   }
@@ -638,10 +605,6 @@ reftest.Runner = class {
   }
 
   updateBrowserRemotenessByURL(browser, url) {
-    // We don't use remote tabs on Android.
-    if (lazy.AppInfo.isAndroid) {
-      return;
-    }
     let remoteType = ChromeUtils.predictRemoteTypeForURI(url, {
       window: browser.documentGlobal,
     });

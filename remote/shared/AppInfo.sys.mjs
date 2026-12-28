@@ -12,10 +12,6 @@ const ID_THUNDERBIRD = "{3550f703-e582-4d05-9a08-453d09bdfdc6}";
  * used by different protocols as handled by the Remote Agent.
  *
  * @typedef {object} AppInfo
- * @property {boolean} isAndroid - Whether the application runs on Android.
- * @property {boolean} isLinux - Whether the application runs on Linux.
- * @property {boolean} isMac - Whether the application runs on Mac OS.
- * @property {boolean} isWindows - Whether the application runs on Windows.
  * @property {boolean} isFirefox - Whether the application is Firefox.
  * @property {boolean} isThunderbird - Whether the application is Thunderbird.
  *
@@ -33,24 +29,6 @@ export const AppInfo = new Proxy(
     },
   }
 );
-
-// Platform support
-
-ChromeUtils.defineLazyGetter(AppInfo, "isAndroid", () => {
-  return Services.appinfo.OS === "Android";
-});
-
-ChromeUtils.defineLazyGetter(AppInfo, "isLinux", () => {
-  return Services.appinfo.OS === "Linux";
-});
-
-ChromeUtils.defineLazyGetter(AppInfo, "isMac", () => {
-  return Services.appinfo.OS === "Darwin";
-});
-
-ChromeUtils.defineLazyGetter(AppInfo, "isWindows", () => {
-  return Services.appinfo.OS === "WINNT";
-});
 
 // Display
 

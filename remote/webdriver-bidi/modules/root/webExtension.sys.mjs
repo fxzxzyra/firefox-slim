@@ -8,7 +8,6 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   Addon: "chrome://remote/content/shared/Addon.sys.mjs",
-  AppInfo: "chrome://remote/content/shared/AppInfo.sys.mjs",
   assert: "chrome://remote/content/shared/webdriver/Assert.sys.mjs",
   error: "chrome://remote/content/shared/webdriver/Errors.sys.mjs",
   pprint: "chrome://remote/content/shared/Format.sys.mjs",
@@ -169,14 +168,6 @@ class WebExtensionModule extends RootBiDiModule {
       permanent,
       lazy.pprint`Expected "moz:permanent" to be a boolean, got ${permanent}`
     );
-
-    if (lazy.AppInfo.isAndroid && allowPrivateBrowsing && !permanent) {
-      // Bug 2030934: Temporary WebExtension installation does not work
-      // for private browsing mode on Android.
-      throw new lazy.error.UnsupportedOperationError(
-        `On ${lazy.AppInfo.name}, "moz:allowPrivateBrowsing" requires "moz:permanent: true" to be set.`
-      );
-    }
 
     let extensionId;
 

@@ -16,11 +16,6 @@ const { AppInfo, getTimeoutMultiplier } = ChromeUtils.importESModule(
 
 add_task(function test_custom_properties() {
   const properties = [
-    // platforms
-    "isAndroid",
-    "isLinux",
-    "isMac",
-    "isWindows",
     // display
     "isHeadless",
     "isWayland",

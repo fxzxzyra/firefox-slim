@@ -1672,8 +1672,6 @@ class BrowsingContextModule extends RootBiDiModule {
    *
    * @throws {InvalidArgumentError}
    *     Raised if an argument is of an invalid type or value.
-   * @throws {UnsupportedOperationError}
-   *     Raised when the command is called on Android.
    */
   async setViewport(options = {}) {
     const {
@@ -2656,16 +2654,9 @@ class BrowsingContextModule extends RootBiDiModule {
       const { browsingContext, prompt, promptDetails } = data;
       const type = prompt.promptType;
 
-      prompt.getText().then(text => {
-        // We need the text to identify a user prompt when it gets
-        // randomly opened. Because on Android the text is asynchronously
-        // retrieved lets delay the logging without making the handler async.
-        lazy.logger.trace(
-          `[${browsingContext.id}] Prompt opened (type: "${
-            type
-          }", text: "${text}")`
-        );
-      });
+      lazy.logger.trace(
+        `[${browsingContext.id}] Prompt opened (type: "${type}", text: "${promptDetails.message}")`
+      );
 
       // Do not send opened event for unsupported prompt types.
       if (!(type in UserPromptType)) {

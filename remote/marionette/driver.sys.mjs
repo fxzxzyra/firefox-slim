@@ -705,13 +705,8 @@ export class GeckoDriver {
     );
     await this.#handleUserPrompts();
 
-    // If there is only one window left, do not close unless windowless mode is
-    // enabled. Instead return a faked empty array of window handles.
-    // This will instruct geckodriver to terminate the application.
-    if (
-      lazy.TabManager.getTabCount() === 1 &&
-      !this.currentSession.capabilities.get("moz:windowless")
-    ) {
+    // An empty handle list tells geckodriver to terminate the application.
+    if (lazy.TabManager.getTabCount() === 1) {
       return [];
     }
 
@@ -739,7 +734,6 @@ export class GeckoDriver {
    *     Not supported for browsing contexts in privileged scope.
    */
   async closeChromeWindow() {
-    lazy.assert.desktop();
     lazy.assert.open(
       this.getBrowsingContext({ context: lazy.Context.Chrome, top: true })
     );
@@ -751,10 +745,8 @@ export class GeckoDriver {
       nwins++;
     }
 
-    // If there is only one window left, do not close unless windowless mode is
-    // enabled. Instead return a faked empty array of window handles.
-    // This will instruct geckodriver to terminate the application.
-    if (nwins == 1 && !this.currentSession.capabilities.get("moz:windowless")) {
+    // An empty handle list tells geckodriver to terminate the application.
+    if (nwins === 1) {
       return [];
     }
 
@@ -1284,8 +1276,6 @@ export class GeckoDriver {
    *
    * @see https://w3c.github.io/webdriver/#fullscreen-window
    *
-   * Not supported on Android.
-   *
    * @returns {Promise<WindowRect>}
    *     A promise that resolves to the window rect when the window is fullscreen.
    *
@@ -1302,8 +1292,6 @@ export class GeckoDriver {
       this.getBrowsingContext({ skipPrivilegeCheck: true, top: true })
     );
     await this.#handleUserPrompts();
-
-    lazy.assert.desktop();
 
     return lazy.windowManager.fullscreenWindow(this.getCurrentWindow());
   }
@@ -1397,11 +1385,10 @@ export class GeckoDriver {
    * @throws {NoSuchWindowError}
    *     Top-level browsing context has been discarded.
    */
-  async getAlertText() {
+  getAlertText() {
     lazy.assert.open(this.getBrowsingContext({ top: true }));
     this.#checkIfAlertIsPresent();
-    const text = await this.#dialog.getText();
-    return text;
+    return this.#dialog.message;
   }
 
   /**
@@ -1914,26 +1901,10 @@ export class GeckoDriver {
     return this.#getActor().getPageSource();
   }
 
-  /**
-   * Get the current browser orientation.
-   *
-   * Will return one of the valid primary orientation values
-   * portrait-primary, landscape-primary, portrait-secondary, or
-   * landscape-secondary.
-   *
-   * @throws {NoSuchWindowError}
-   *     Top-level browsing context has been discarded.
-   */
-  getScreenOrientation() {
-    lazy.assert.mobile();
-    // Window manipulation doesn't interact with the page content.
-    lazy.assert.open(
-      this.getBrowsingContext({ skipPrivilegeCheck: true, top: true })
+  unsupportedScreenOrientation() {
+    throw new lazy.error.UnsupportedOperationError(
+      "Screen orientation commands are not supported"
     );
-
-    const win = this.getCurrentWindow();
-
-    return win.screen.orientation.type;
   }
 
   /**
@@ -2477,8 +2448,6 @@ export class GeckoDriver {
   /**
    * Maximizes the window as if the user pressed the maximize button.
    *
-   * Not supported on Android.
-   *
    * @see https://w3c.github.io/webdriver/#maximize-window
    *
    * @returns {Promise<WindowRect>}
@@ -2498,15 +2467,11 @@ export class GeckoDriver {
     );
     await this.#handleUserPrompts();
 
-    lazy.assert.desktop();
-
     return lazy.windowManager.maximizeWindow(this.getCurrentWindow());
   }
 
   /**
    * Minimizes the window as if the user pressed the minimize button.
-   *
-   * Not supported on Android.
    *
    * @see https://w3c.github.io/webdriver/#minimize-window
    *
@@ -2526,8 +2491,6 @@ export class GeckoDriver {
       this.getBrowsingContext({ skipPrivilegeCheck: true, top: true })
     );
     await this.#handleUserPrompts();
-
-    lazy.assert.desktop();
 
     return lazy.windowManager.minimizeWindow(this.getCurrentWindow());
   }
@@ -2683,69 +2646,66 @@ export class GeckoDriver {
         this.#currentSession.capabilities.delete("webSocketUrl");
       }
 
-      // Don't wait for the initial window when Marionette is in windowless mode
-      if (!this.currentSession.capabilities.get("moz:windowless")) {
-        // Creating a WebDriver session too early can cause issues with
-        // clients in not being able to find any available window handle.
-        // Also when closing the application while it's still starting up can
-        // cause shutdown hangs. As such Marionette will return a new session
-        // once the initial application window has finished initializing.
-        lazy.logger.debug(`Waiting for initial application window`);
-        await lazy.Marionette.browserStartupFinished;
+      // Creating a WebDriver session too early can cause issues with
+      // clients in not being able to find any available window handle.
+      // Also when closing the application while it's still starting up can
+      // cause shutdown hangs. As such Marionette will return a new session
+      // once the initial application window has finished initializing.
+      lazy.logger.debug(`Waiting for initial application window`);
+      await lazy.Marionette.browserStartupFinished;
 
-        // This call includes a fallback to "mail:3pane" as well.
-        const appWin = Services.wm.getMostRecentBrowserWindow();
-        await lazy.windowManager.waitForChromeWindowLoaded(appWin);
+      // This call includes a fallback to "mail:3pane" as well.
+      const appWin = Services.wm.getMostRecentBrowserWindow();
+      await lazy.windowManager.waitForChromeWindowLoaded(appWin);
 
-        if (lazy.MarionettePrefs.clickToStart) {
-          Services.prompt.alert(
-            appWin,
-            "",
-            "Click to start execution of marionette tests"
-          );
-        }
-
-        this.#addBrowser(appWin);
-        this.#mainFrame = appWin;
-
-        // Setup observer for modal dialogs
-        this.#promptListener = new lazy.PromptListener(() => this.#curBrowser);
-        this.#promptListener.on(
-          "closed",
-          this.#handleClosedModalDialog.bind(this)
+      if (lazy.MarionettePrefs.clickToStart) {
+        Services.prompt.alert(
+          appWin,
+          "",
+          "Click to start execution of marionette tests"
         );
-        this.#promptListener.on(
-          "opened",
-          this.#handleOpenModalDialog.bind(this)
-        );
-        this.#promptListener.startListening();
-
-        for (let win of lazy.windowManager.windows) {
-          this.#registerWindow(win, { registerBrowsers: true });
-        }
-
-        if (this.#mainFrame) {
-          this.currentSession.chromeBrowsingContext =
-            this.#mainFrame.browsingContext;
-          this.#mainFrame.focus();
-        }
-
-        if (this.#curBrowser.tab) {
-          const browsingContext =
-            this.#curBrowser.contentBrowser.browsingContext;
-          this.currentSession.contentBrowsingContext = browsingContext;
-
-          await lazy.waitForInitialNavigationCompleted(
-            browsingContext.webProgress,
-            { unloadTimeout: 5000 }
-          );
-
-          this.#curBrowser.contentBrowser.focus();
-        }
-
-        // Check if there is already an open dialog for the selected browser window.
-        this.#dialog = lazy.modal.findPrompt(this.#curBrowser);
       }
+
+      this.#addBrowser(appWin);
+      this.#mainFrame = appWin;
+
+      // Setup observer for modal dialogs
+      this.#promptListener = new lazy.PromptListener(() => this.#curBrowser);
+      this.#promptListener.on(
+        "closed",
+        this.#handleClosedModalDialog.bind(this)
+      );
+      this.#promptListener.on(
+        "opened",
+        this.#handleOpenModalDialog.bind(this)
+      );
+      this.#promptListener.startListening();
+
+      for (let win of lazy.windowManager.windows) {
+        this.#registerWindow(win, { registerBrowsers: true });
+      }
+
+      if (this.#mainFrame) {
+        this.currentSession.chromeBrowsingContext =
+          this.#mainFrame.browsingContext;
+        this.#mainFrame.focus();
+      }
+
+      if (this.#curBrowser.tab) {
+        const browsingContext =
+          this.#curBrowser.contentBrowser.browsingContext;
+        this.currentSession.contentBrowsingContext = browsingContext;
+
+        await lazy.waitForInitialNavigationCompleted(
+          browsingContext.webProgress,
+          { unloadTimeout: 5000 }
+        );
+
+        this.#curBrowser.contentBrowser.focus();
+      }
+
+      // Check if there is already an open dialog for the selected browser window.
+      this.#dialog = lazy.modal.findPrompt(this.#curBrowser);
 
       lazy.registerCommandsActor(this.currentSession);
       lazy.enableEventsActor();
@@ -3057,11 +3017,7 @@ export class GeckoDriver {
     let quitApplicationResponse;
     try {
       this.#isShuttingDown = true;
-      quitApplicationResponse = await lazy.quit(
-        flags,
-        safeMode,
-        this.currentSession.capabilities.get("moz:windowless")
-      );
+      quitApplicationResponse = await lazy.quit(flags, safeMode);
     } catch (e) {
       this.#isShuttingDown = false;
       if (e instanceof TypeError) {
@@ -3383,59 +3339,6 @@ export class GeckoDriver {
   }
 
   /**
-   * Set the current browser orientation.
-   *
-   * The supplied orientation should be given as one of the valid
-   * orientation values.  If the orientation is unknown, an error will
-   * be raised.
-   *
-   * Valid orientations are "portrait" and "landscape", which fall
-   * back to "portrait-primary" and "landscape-primary" respectively,
-   * and "portrait-secondary" as well as "landscape-secondary".
-   *
-   * @throws {NoSuchWindowError}
-   *     Top-level browsing context has been discarded.
-   */
-  async setScreenOrientation(cmd) {
-    lazy.assert.mobile();
-    // Window manipulation doesn't interact with the page content.
-    lazy.assert.open(
-      this.getBrowsingContext({ skipPrivilegeCheck: true, top: true })
-    );
-
-    const ors = [
-      "portrait",
-      "landscape",
-      "portrait-primary",
-      "landscape-primary",
-      "portrait-secondary",
-      "landscape-secondary",
-    ];
-
-    let or = String(cmd.parameters.orientation);
-    lazy.assert.string(
-      or,
-      lazy.pprint`Expected "or" to be a string, got ${or}`
-    );
-    let mozOr = or.toLowerCase();
-    if (!ors.includes(mozOr)) {
-      throw new lazy.error.InvalidArgumentError(
-        `Unknown screen orientation: ${or}`
-      );
-    }
-
-    const win = this.getCurrentWindow();
-
-    try {
-      await win.screen.orientation.lock(mozOr);
-    } catch (e) {
-      throw new lazy.error.WebDriverError(
-        `Unable to set screen orientation: ${or}`
-      );
-    }
-  }
-
-  /**
    * Set timeout for page loading, searching, and scripts.
    *
    * @see https://w3c.github.io/webdriver/#set-timeouts
@@ -3590,8 +3493,6 @@ export class GeckoDriver {
       this.getBrowsingContext({ skipPrivilegeCheck: true, top: true })
     );
     await this.#handleUserPrompts();
-
-    lazy.assert.desktop();
 
     const { x = null, y = null, width = null, height = null } = cmd.parameters;
     if (x !== null) {
@@ -4489,17 +4390,11 @@ export class GeckoDriver {
    * during the session's lifetime.
    */
   #handleOpenModalDialog(_eventName, data) {
-    const { contentBrowser, prompt } = data;
-
-    prompt.getText().then(text => {
-      // We need the text to identify a user prompt when it gets
-      // randomly opened. Because on Android the text is asynchronously
-      // retrieved lets delay the logging without making the handler async.
-      this.#trace(
-        `Prompt opened (type: "${prompt.promptType}", text: "${text}")`,
-        contentBrowser.browsingContext
-      );
-    });
+    const { contentBrowser, prompt, promptDetails } = data;
+    this.#trace(
+      `Prompt opened (type: "${prompt.promptType}", text: "${promptDetails.message}")`,
+      contentBrowser.browsingContext
+    );
 
     this.#dialog = prompt;
 
@@ -4528,7 +4423,7 @@ export class GeckoDriver {
     }
 
     const promptType = this.#dialog.promptType;
-    const textContent = await this.#dialog.getText();
+    const textContent = this.#dialog.message;
 
     if (promptType === "beforeunload" && !this.currentSession.bidi) {
       // In an HTTP-only session, this prompt will be automatically accepted.
@@ -4587,11 +4482,7 @@ export class GeckoDriver {
    * @param {XULBrowser} browserElement
    */
   #registerBrowser(browserElement) {
-    // We want to ignore frames that are XUL browsers that aren't in the "main"
-    // tabbrowser, but accept things on Fennec (which doesn't have a
-    // xul:tabbrowser), and accept HTML iframes (because tests depend on it),
-    // as well as XUL frames. Ideally this should be cleaned up and we should
-    // keep track of browsers a different way.
+    // In Firefox, ignore XUL browsers outside the main tabbrowser.
     if (
       !lazy.AppInfo.isFirefox ||
       browserElement.namespaceURI != XUL_NS ||
@@ -4662,14 +4553,14 @@ export class GeckoDriver {
       GeckoDriver.prototype.getAccessibilityPropertiesForElement,
     "Marionette:GetContext": GeckoDriver.prototype.getContext,
     "Marionette:GetScreenOrientation":
-      GeckoDriver.prototype.getScreenOrientation,
+      GeckoDriver.prototype.unsupportedScreenOrientation,
     "Marionette:GetWindowType": GeckoDriver.prototype.getWindowType,
     "Marionette:Quit": GeckoDriver.prototype.quit,
     "Marionette:RegisterChromeHandler":
       GeckoDriver.prototype.registerChromeHandler,
     "Marionette:SetContext": GeckoDriver.prototype.setContext,
     "Marionette:SetScreenOrientation":
-      GeckoDriver.prototype.setScreenOrientation,
+      GeckoDriver.prototype.unsupportedScreenOrientation,
     "Marionette:UnregisterChromeHandler":
       GeckoDriver.prototype.unregisterChromeHandler,
 

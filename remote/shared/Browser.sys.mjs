@@ -30,8 +30,6 @@ ChromeUtils.defineLazyGetter(lazy, "logger", () => lazy.Log.get());
  * @param {boolean=} safeMode
  *     Optional flag to indicate that the application has to
  *     be restarted in safe mode.
- * @param {boolean=} isWindowless
- *     Optional flag to indicate that the browser was started in windowless mode.
  *
  * @returns {Record<string, boolean>}
  *     Dictionary containing information that explains the shutdown reason.
@@ -40,16 +38,9 @@ ChromeUtils.defineLazyGetter(lazy, "logger", () => lazy.Log.get());
  *     shutdown of the application. "in_app" is always set to indicate that
  *     it is a shutdown triggered from within the application.
  */
-export async function quit(flags = [], safeMode = false, isWindowless = false) {
+export async function quit(flags = [], safeMode = false) {
   if (flags.includes("eSilently")) {
-    if (!isWindowless) {
-      throw new Error(
-        `Silent restarts only allowed with "moz:windowless" capability set`
-      );
-    }
-    if (!flags.includes("eRestart")) {
-      throw new TypeError(`"silently" only works with restart flag`);
-    }
+    throw new Error("Silent restarts are not supported");
   }
 
   const quits = ["eConsiderQuit", "eAttemptQuit", "eForceQuit"];

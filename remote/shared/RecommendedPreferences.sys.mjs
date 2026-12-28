@@ -61,7 +61,7 @@ if (Services.appinfo.processType != Ci.nsIXULRuntime.PROCESS_TYPE_DEFAULT) {
 // preferences from `RecommendedPreferences.sys.mjs` are not applied and have to
 // be added to the list of preferences in that Python file. Note that there are
 // several lists of preferences, either common or specific to a given application
-// (Firefox Desktop, Fennec, Thunderbird).
+// (Firefox Desktop or Thunderbird).
 //
 // Some test types may disable recommended preferences. Search for
 // `"remote.prefs.recommended", false` in `/testing/profiles` to find
@@ -202,9 +202,7 @@ const COMMON_PREFERENCES = new Map([
   // Disable the ProcessHangMonitor
   ["dom.ipc.reportProcessHangs", false],
 
-  // Disable the QoS manager on MacOS and the priority manager on all other
-  // platforms to not cause stalled processes in background tabs when the
-  // overall CPU load on the machine is high.
+  // Keep background tabs responsive under high CPU load.
   //
   // TODO: Should be considered to get removed once bug 1960741 is fixed.
   ["threads.lower_mainthread_priority_in_background.enabled", false],
@@ -273,8 +271,7 @@ const COMMON_PREFERENCES = new Map([
   // Disable geolocation ping(#2)
   ["geo.provider.network.url", ""],
 
-  // Always use network provider for geolocation tests so we bypass the
-  // macOS dialog raised by the corelocation provider
+  // Use the network provider for deterministic geolocation tests.
   ["geo.provider.testing", true],
 
   // Do not scan Wifi

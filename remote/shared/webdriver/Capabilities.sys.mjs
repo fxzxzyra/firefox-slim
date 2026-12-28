@@ -486,11 +486,11 @@ export class Capabilities extends Map {
     // Default values for capabilities supported by both WebDriver protocols
     const defaults = [
       ["acceptInsecureCerts", false],
-      ["browserName", getWebDriverBrowserName()],
+      ["browserName", lazy.AppInfo.name?.toLowerCase()],
       ["browserVersion", lazy.AppInfo.version],
-      ["platformName", getWebDriverPlatformName()],
+      ["platformName", Services.sysinfo.getProperty("name").toLowerCase()],
       ["proxy", new ProxyConfiguration()],
-      ["setWindowRect", !lazy.AppInfo.isAndroid],
+      ["setWindowRect", true],
       ["unhandledPromptBehavior", new lazy.UserPromptHandler()],
       ["userAgent", lazy.userAgent],
 
@@ -625,13 +625,9 @@ export class Capabilities extends Map {
             v,
             `Expected "${k}" to be a boolean, ` + lazy.pprint`got ${v}`
           );
-          if (!lazy.AppInfo.isAndroid && !v) {
+          if (!v) {
             throw new lazy.error.InvalidArgumentError(
               "setWindowRect cannot be disabled"
-            );
-          } else if (lazy.AppInfo.isAndroid && v) {
-            throw new lazy.error.InvalidArgumentError(
-              "setWindowRect is only supported on desktop"
             );
           }
           break;
@@ -714,17 +710,7 @@ export class Capabilities extends Map {
           break;
 
         case "moz:windowless":
-          lazy.assert.boolean(
-            v,
-            `Expected "${k}" to be a boolean, ` + lazy.pprint`got ${v}`
-          );
-
-          // Only supported on MacOS
-          if (v && !lazy.AppInfo.isMac) {
-            throw new lazy.error.InvalidArgumentError(
-              "moz:windowless only supported on MacOS"
-            );
-          }
+          validateWindowless(v);
           break;
 
         case "moz:userContext":
@@ -853,18 +839,7 @@ export class Capabilities extends Map {
         );
 
       case "moz:windowless":
-        lazy.assert.boolean(
-          value,
-          `Expected "${name}" to be a boolean, ` + lazy.pprint`got ${value}`
-        );
-
-        // Only supported on MacOS
-        if (value && !lazy.AppInfo.isMac) {
-          throw new lazy.error.InvalidArgumentError(
-            "moz:windowless only supported on MacOS"
-          );
-        }
-        return value;
+        return validateWindowless(value);
 
       case "moz:userContext":
         throw new lazy.error.InvalidArgumentError(
@@ -901,33 +876,11 @@ function getShutdownTimeout() {
   );
 }
 
-function getWebDriverBrowserName() {
-  // Similar to chromedriver which reports "chrome" as browser name for all
-  // WebView apps, we will report "firefox" for all GeckoView apps.
-  if (lazy.AppInfo.isAndroid) {
-    return "firefox";
+function validateWindowless(value) {
+  if (value !== false) {
+    throw new lazy.error.InvalidArgumentError("moz:windowless must be false");
   }
-
-  return lazy.AppInfo.name?.toLowerCase();
-}
-
-function getWebDriverPlatformName() {
-  let name = Services.sysinfo.getProperty("name");
-
-  if (lazy.AppInfo.isAndroid) {
-    return "android";
-  }
-
-  switch (name) {
-    case "Windows_NT":
-      return "windows";
-
-    case "Darwin":
-      return "mac";
-
-    default:
-      return name.toLowerCase();
-  }
+  return value;
 }
 
 // Specialisation of |JSON.stringify| that produces JSON-safe object

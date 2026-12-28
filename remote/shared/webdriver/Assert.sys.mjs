@@ -57,42 +57,6 @@ assert.firefox = function (msg = "") {
 };
 
 /**
- * Asserts that the current application is Firefox Desktop or Thunderbird.
- *
- * @param {string=} msg
- *     Custom error message.
- *
- * @throws {UnsupportedOperationError}
- *     If current application is not running on desktop.
- */
-assert.desktop = function (msg = "") {
-  msg = msg || "Only supported in desktop applications";
-  assert.that(
-    isDesktop => isDesktop,
-    msg,
-    lazy.error.UnsupportedOperationError
-  )(!lazy.AppInfo.isAndroid);
-};
-
-/**
- * Asserts that the current application runs on Android.
- *
- * @param {string=} msg
- *     Custom error message.
- *
- * @throws {UnsupportedOperationError}
- *     If current application is not running on Android.
- */
-assert.mobile = function (msg = "") {
-  msg = msg || "Only supported on Android";
-  assert.that(
-    isAndroid => isAndroid,
-    msg,
-    lazy.error.UnsupportedOperationError
-  )(lazy.AppInfo.isAndroid);
-};
-
-/**
  * Asserts that the current <var>context</var> is content.
  *
  * @param {string} context

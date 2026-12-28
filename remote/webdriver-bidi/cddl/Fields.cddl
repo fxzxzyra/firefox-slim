@@ -12,10 +12,6 @@ session.CapabilityRequestExtension = (
 )
 
 session.CapabilityRequestFirefoxOptions = {
-  ? "androidPackage": text,
-  ? "androidActivity": text,
-  ? "androidDeviceSerial": text,
-  ? "androidIntentArguments": [*text],
   ? "args": [*text],
   ? "binary": text,
   ? "env": {*text => text},

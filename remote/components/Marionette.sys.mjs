@@ -138,9 +138,7 @@ class MarionetteParentProcess {
     // `handle` is called too late in certain cases (eg safe mode, see comment
     // above "command-line-startup"). So the marionette command line argument
     // will always be processed in `observe`.
-    // However it still needs to be consumed by the command-line-handler API,
-    // to avoid issues on macos.
-    // TODO: remove after Bug 1724251 is fixed.
+    // Consume the flag here as well so it is not passed to later handlers.
     cmdLine.handleFlag("marionette", false);
   }
 

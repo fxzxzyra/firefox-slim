@@ -4,9 +4,6 @@
 
 "use strict";
 
-const { AppInfo } = ChromeUtils.importESModule(
-  "chrome://remote/content/shared/AppInfo.sys.mjs"
-);
 const {
   Capabilities,
   mergeCapabilities,
@@ -402,12 +399,12 @@ add_task(function test_Capabilities_ctor_http() {
   ok(caps.has("browserName"));
   ok(caps.has("browserVersion"));
   ok(caps.has("platformName"));
-  ok(["linux", "mac", "windows", "android"].includes(caps.get("platformName")));
+  equal(caps.get("platformName"), "linux");
   equal(PageLoadStrategy.Normal, caps.get("pageLoadStrategy"));
   equal(false, caps.get("acceptInsecureCerts"));
   ok(caps.get("timeouts") instanceof Timeouts);
   ok(caps.get("proxy") instanceof ProxyConfiguration);
-  equal(caps.get("setWindowRect"), !AppInfo.isAndroid);
+  equal(caps.get("setWindowRect"), true);
   equal(caps.get("strictFileInteractability"), false);
   equal(caps.get("webSocketUrl"), null);
 
@@ -425,7 +422,7 @@ add_task(function test_Capabilities_ctor_bidi() {
   ok(caps.has("browserName"));
   ok(caps.has("browserVersion"));
   ok(caps.has("platformName"));
-  ok(["linux", "mac", "windows", "android"].includes(caps.get("platformName")));
+  equal(caps.get("platformName"), "linux");
   equal(undefined, caps.get("pageLoadStrategy"));
   equal(false, caps.get("acceptInsecureCerts"));
   ok(!caps.has("timeouts"));
@@ -699,6 +696,8 @@ add_task(function test_validateCapabilities_invalid() {
     { "moz:accessibilityChecks": "foo" },
     { "moz:webdriverClick": "foo" },
     { "moz:webdriverClick": 1 },
+    { "moz:windowless": true },
+    { "moz:windowless": "false" },
     { "moz:someRandomString": {} },
   ];
   for (const capabilities of invalidCapabilities) {
@@ -733,6 +732,7 @@ add_task(function test_validateCapabilities_valid() {
     { "moz:firefoxOptions": {} },
     { "moz:accessibilityChecks": true },
     { "moz:webdriverClick": true },
+    { "moz:windowless": false },
     { "test:extension": "foo" },
   ];
   for (const validCapability of validCapabilities) {

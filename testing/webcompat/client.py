@@ -977,15 +977,14 @@ class Client:
 
                 const alerts = [];
                 const promptListener = new lazy.PromptListener();
-                promptListener.on("opened", async (eventName, data) => {
-                    const { contentBrowser, prompt } = data;
+                promptListener.on("opened", (eventName, data) => {
+                    const { contentBrowser, prompt, promptDetails } = data;
                     const type = prompt.promptType;
                     const context = lazy.NavigableManager.getIdForBrowser(contentBrowser);
-                    const message = await prompt.getText();
-                    alerts.push({type, context, message});
-                    tryClosePrompt(context);
+                    alerts.push({type, context, message: promptDetails.message});
                     Services.ppmm.sharedData.set("WebCompatTests:Prompts", alerts);
-                    console.error(`**** Closed ${type} in context ${context} with message: ${message}`);
+                    // Let other listeners capture the open dialog before dismissing it.
+                    contentBrowser.ownerGlobal.queueMicrotask(() => tryClosePrompt(context));
                 });
                 promptListener.startListening();
             """

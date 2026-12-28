@@ -590,9 +590,7 @@ class WindowManager {
     }
 
     // Only Firefox stores the delayed startup finished status, allowing
-    // it to be checked at any time. On Android, this is unnecessary
-    // because there is only a single window, and we already wait for
-    // that window during startup.
+    // it to be checked at any time.
     if (
       lazy.AppInfo.isFirefox &&
       window.document.documentURI === AppConstants.BROWSER_CHROME_URL &&

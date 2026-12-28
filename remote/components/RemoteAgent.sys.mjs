@@ -431,10 +431,7 @@ class RemoteAgentParentProcess {
   }
 
   handle(cmdLine) {
-    // All supported command line arguments have to be consumed in
-    // nsICommandLineHandler:handle to avoid issues on macos.
-    // See Marionette.sys.mjs::handle() for more details.
-    // TODO: remove after Bug 1724251 is fixed.
+    // Consume the flags here so they are not passed to later handlers.
     try {
       cmdLine.handleFlagWithParam("remote-debugging-port", false);
     } catch (e) {
