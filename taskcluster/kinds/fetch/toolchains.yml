@@ -148,17 +148,6 @@ nasm:
         sha256: 87336eba53b4acfe917424ab5d500d2b0054d9f5148d35c2273ccf2cfb712f0d
         size: 1531636
 
-upx:
-    description: upx 5.2.1 source
-    fetch:
-        type: static-url
-        url: https://github.com/upx/upx/releases/download/v5.2.1/upx-5.2.1-src.tar.xz
-        sha256: a7d457be4ef942e46844ee8f301206b111394cbcbde3599747a6904c54ff116b
-        size: 1778024
-        artifact-name: upx-src.tar.zst
-        strip-components: 1
-        add-prefix: upx/
-
 cbindgen-0.29.4:
     description: cbindgen 0.29.4 source code
     fetch:

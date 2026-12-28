@@ -62,6 +62,5 @@ tasks-from:
     - stmo-cli.yml
     - sysroot.yml
     - treeherder-cli.yml
-    - upx.yml
     - uv.yml
     - webspec-index.yml
