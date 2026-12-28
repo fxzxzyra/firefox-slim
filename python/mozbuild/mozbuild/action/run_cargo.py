@@ -6,7 +6,6 @@
 
 import argparse
 import os
-import shutil
 import subprocess
 import sys
 from dataclasses import replace
@@ -91,40 +90,21 @@ def narrow_test_edge(command, crates, packages):
 
 
 def check_networking(command, substs, topobjdir):
-    # When we are building in --enable-release mode; we add an additional check to confirm
-    # that we are not importing any networking-related functions in rust code. This reduces
-    # the chance of proxy bypasses originating from rust code.
-    # The check only works when rust code is built with -Clto but without MOZ_LTO_RUST_CROSS.
-    # Sanitizers and sancov also fail because compiler-rt hooks network functions.
+    # Check LTO libraries for network imports that could bypass the proxy.
+    # Cross-language LTO hides the symbols and sanitizer runtimes add their own.
     if (
-        substs.get("OS_ARCH") != "Linux"
+        not applies_library_lto(command.kind, command.lto, substs)
         or substs.get("MOZ_PROFILE_GENERATE")
         or substs.get("RUST_SANCOV_FLAGS")
         or substs.get("MOZ_ASAN")
         or substs.get("MOZ_TSAN")
         or substs.get("MOZ_UBSAN")
         or substs.get("MOZ_LTO_RUST_CROSS")
-        or not applies_library_lto(command.kind, command.lto, substs)
     ):
         return 0
     from mozbuild.action import check_binary
 
     return check_binary.main(["--networking", str(Path(topobjdir, command.outputs[0]))])
-
-
-def copy_program_pdbs(command, topobjdir):
-    for output in command.outputs:
-        program = Path(topobjdir, output)
-        crate_pdb = program.with_name(program.stem.replace("-", "_") + ".pdb")
-        program_pdb = program.with_suffix(".pdb")
-        if crate_pdb == program_pdb or not crate_pdb.exists():
-            continue
-        if (
-            program_pdb.exists()
-            and program_pdb.stat().st_mtime >= crate_pdb.stat().st_mtime
-        ):
-            continue
-        shutil.copyfile(crate_pdb, program_pdb)
 
 
 def main(argv):
@@ -183,10 +163,9 @@ def main(argv):
         close_fds=False,
         check=False,
     ).returncode
-    if returncode == 0:
-        copy_program_pdbs(command, topobjdir)
-        returncode = check_networking(command, substs, topobjdir)
-    return returncode
+    if returncode:
+        return returncode
+    return check_networking(command, substs, topobjdir)
 
 
 if __name__ == "__main__":

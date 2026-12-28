@@ -3,7 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import json
-import os
 import sys
 import unittest
 from pathlib import Path
@@ -148,75 +147,8 @@ class TestRunCargo(unittest.TestCase):
         rc, _, _ = self._run(["--spec", self._spec()], returncode=17)
         self.assertEqual(rc, 17)
 
-    def _program_spec(self, names, **overrides):
-        outputs = [f"x86_64-pc-windows-msvc/release/{name}.exe" for name in names]
-        spec = {
-            "config": {},
-            "edge": {
-                "kind": "program",
-                "manifest_path": "/src/Cargo.toml",
-                "working_directory": str(self.tmpdir),
-                "names": names,
-                "outputs": outputs,
-                **overrides,
-            },
-            "topobjdir": str(self.tmpdir),
-            "topsrcdir": "/src",
-        }
-        path = self.tmpdir / "spec.json"
-        path.write_text(json.dumps(spec), encoding="utf-8")
-        target_dir = self.tmpdir / "x86_64-pc-windows-msvc" / "release"
-        target_dir.mkdir(parents=True)
-        return str(path), target_dir
-
-    def test_program_pdb_gets_the_program_name(self):
-        spec, target_dir = self._program_spec(["notification-helper"])
-        (target_dir / "notification_helper.pdb").write_bytes(b"pdb")
-        rc, _, _ = self._run(["--spec", spec])
-        self.assertEqual(rc, 0)
-        self.assertEqual((target_dir / "notification-helper.pdb").read_bytes(), b"pdb")
-
-    def test_program_pdb_up_to_date(self):
-        spec, target_dir = self._program_spec(["notification-helper"])
-        crate_pdb = target_dir / "notification_helper.pdb"
-        crate_pdb.write_bytes(b"pdb")
-        os.utime(crate_pdb, (0, 0))
-        (target_dir / "notification-helper.pdb").write_bytes(b"copied")
-        self._run(["--spec", spec])
-        self.assertEqual(
-            (target_dir / "notification-helper.pdb").read_bytes(), b"copied"
-        )
-
-    def test_program_pdb_out_of_date(self):
-        spec, target_dir = self._program_spec(["notification-helper"])
-        (target_dir / "notification_helper.pdb").write_bytes(b"pdb")
-        program_pdb = target_dir / "notification-helper.pdb"
-        program_pdb.write_bytes(b"copied")
-        os.utime(program_pdb, (0, 0))
-        self._run(["--spec", spec])
-        self.assertEqual(program_pdb.read_bytes(), b"pdb")
-
-    def test_program_without_a_pdb_is_left_alone(self):
-        spec, target_dir = self._program_spec(["notification-helper"])
-        self._run(["--spec", spec])
-        self.assertEqual(sorted(target_dir.iterdir()), [])
-
-    def test_program_named_like_its_crate_needs_no_copy(self):
-        spec, target_dir = self._program_spec(["geckodriver"])
-        (target_dir / "geckodriver.pdb").write_bytes(b"pdb")
-        self._run(["--spec", spec])
-        self.assertEqual([p.name for p in target_dir.iterdir()], ["geckodriver.pdb"])
-
-    def test_failed_cargo_run_copies_nothing(self):
-        spec, target_dir = self._program_spec(["notification-helper"])
-        (target_dir / "notification_helper.pdb").write_bytes(b"pdb")
-        rc, _, _ = self._run(["--spec", spec], returncode=1)
-        self.assertEqual(rc, 1)
-        self.assertFalse((target_dir / "notification-helper.pdb").exists())
-
-    def _test_spec(self, os_arch="Linux", **overrides):
+    def _test_spec(self, **overrides):
         config = {
-            "OS_ARCH": os_arch,
             "RUST_TARGET": "x86_64-unknown-linux-gnu",
             "MOZ_CARGO_DEFAULT_PROFILE_DIR": "release",
             "MOZ_CARGO_PROFILE_PREFIX": "release",
@@ -322,12 +254,8 @@ class TestRunCargo(unittest.TestCase):
         self.assertFalse(workspace_hack)
 
     def _networking(self, config=None, returncode=0, **overrides):
-        base = {
-            "OS_ARCH": "Linux",
-            "RUST_LTO_ELIGIBLE": "1",
-        }
         spec = self._spec(
-            config={**base, **(config or {})},
+            config={"RUST_LTO_ELIGIBLE": "1", **(config or {})},
             outputs=["x86_64-unknown-linux-gnu/release/libgkrust.a"],
             **overrides,
         )
@@ -352,10 +280,11 @@ class TestRunCargo(unittest.TestCase):
 
     def test_networking_check_skipped(self):
         for config, overrides in (
-            ({"OS_ARCH": "Darwin"}, {}),
             ({"RUST_LTO_ELIGIBLE": ""}, {}),
             ({}, {"lto": False}),
             ({}, {"kind": "host-library"}),
+            ({}, {"kind": "program"}),
+            ({}, {"kind": "test"}),
             ({"MOZ_PROFILE_GENERATE": "1"}, {}),
             ({"RUST_SANCOV_FLAGS": "-Cpasses=sancov-module"}, {}),
             ({"MOZ_ASAN": "1"}, {}),
