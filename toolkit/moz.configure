@@ -257,16 +257,13 @@ set_config("MOZ_FOLD_LIBS", False)
 # (for symbol table dumping).
 @depends(target)
 def gecko_profiler_parse_elf(target):
-    # Currently we only want to build this code on Linux (including Android) and BSD.
-    # For Android, this is in order to dump symbols from Android system, where
-    # on other platforms there exist alternatives that don't require bloating
-    # up our binary size. For Linux more generally, we use this in profile
+    # On Linux, we use this in profile
     # pre-symbolication support, since MozDescribeCodeAddress doesn't do
     # anything useful on that platform. (Ideally, we would update
     # MozDescribeCodeAddress to call into some Rust crates that parse ELF and
     # DWARF data, but build system issues currently prevent Rust from being
     # used in mozglue.)
-    if target.kernel == "Linux" or target.kernel == "FreeBSD":
+    if target.kernel == "Linux":
         return True
 
 
@@ -316,14 +313,12 @@ imply_option("--enable-replace-malloc", dmd, when=compile_environment)
 # ==============================================================
 @depends(target)
 def midir_linux_support(target):
-    return (
-        target.kernel == "Linux" and target.os != "Android" and target.cpu != "riscv64"
-    )
+    return target.kernel == "Linux" and target.cpu != "riscv64"
 
 
-@depends(target, midir_linux_support)
-def midir_support(target, midir_linux_support):
-    if target.os in ("WINNT", "OSX") or midir_linux_support:
+@depends(midir_linux_support)
+def midir_support(midir_linux_support):
+    if midir_linux_support:
         return True
 
 
@@ -531,8 +526,7 @@ set_config("MOZ_WIDGET_TOOLKIT", toolkit)
 
 @depends(toolkit)
 def toolkit_define(toolkit):
-    if toolkit != "windows":
-        return "MOZ_WIDGET_%s" % toolkit.upper()
+    return "MOZ_WIDGET_%s" % toolkit.upper()
 
 
 set_define(toolkit_define, True)
@@ -685,7 +679,7 @@ set_config("MOZ_GL_PROVIDER", gl_provider)
 # ==============================================================
 @depends(toolkit)
 def pdf_printing(toolkit):
-    if toolkit in ("windows", "gtk", "android"):
+    if toolkit == "gtk":
         return True
 
 
@@ -745,13 +739,10 @@ set_define("MOZ_HAVE_FREETYPE2", depends_if(freetype2_info)(lambda _: True))
 
 # FFmpeg H264/AAC Decoding Support
 # ==============================================================
-@depends(target)
-def ffmpeg(target):
-    return target.os not in ("Android", "WINNT")
 
 
-set_config("MOZ_FFMPEG", True, when=ffmpeg)
-set_define("MOZ_FFMPEG", True, when=ffmpeg)
+set_config("MOZ_FFMPEG", True)
+set_define("MOZ_FFMPEG", True)
 
 # AV1 Video Codec Support
 # ==============================================================
@@ -884,17 +875,6 @@ set_config("MOZ_PACKAGER_FORMAT", packager_format)
 # The packager minifies two different types of files: non-JS (mostly property
 # files for l10n), and JS.  Setting MOZ_PACKAGER_MINIFY only minifies the
 # former.  Firefox doesn't yet minify JS, due to concerns about debuggability.
-#
-# Also, the JS minification setup really only works correctly on Android:
-# we need extra setup to use the newly-built shell for Linux and Windows,
-# and cross-compilation for macOS requires some extra care.
-
-
-@depends(target_is_android, "--enable-debug", milestone.is_nightly)
-def enable_minify_default(is_android, debug, is_nightly):
-    if is_android and not debug and not is_nightly:
-        return ("properties",)
-    return ("properties",)
 
 
 option(
@@ -902,7 +882,7 @@ option(
     help="Select types of files to minify during packaging",
     nargs="*",
     choices=("properties", "js"),
-    default=enable_minify_default,
+    default=("properties",),
 )
 
 
@@ -1256,15 +1236,9 @@ set_define("ENABLE_WEBDRIVER", webdriver)
 # Disable building in CI
 
 
-@depends(
-    "--enable-tests", target, cross_compiling, hazard_analysis, asan, moz_automation
-)
-def geckodriver_default(enable_tests, target, cross_compile, hazard, asan, automation):
-    if not enable_tests:
-        return False
-    if hazard or target.os == "Android" or (asan and cross_compile):
-        return False
-    if automation:
+@depends("--enable-tests", cross_compiling, hazard_analysis, asan, moz_automation)
+def geckodriver_default(enable_tests, cross_compile, hazard, asan, automation):
+    if not enable_tests or hazard or (asan and cross_compile) or automation:
         return False
     return True
 
@@ -1292,18 +1266,7 @@ set_config("MOZ_GECKODRIVER", geckodriver)
 def webrtc_default(target):
     # Turn off webrtc for OS's we don't handle yet, but allow
     # --enable-webrtc to override.
-    os_match = target.kernel in (
-        "Linux",
-        "WINNT",
-        "DragonFly",
-        "FreeBSD",
-        "kFreeBSD",
-        "NetBSD",
-        "OpenBSD",
-    )
-
-    if not os_match:
-        os_match = target.os in ("OSX",)
+    os_match = target.kernel == "Linux"
 
     cpu_match = target.cpu in (
         "x86_64",
@@ -1349,10 +1312,8 @@ set_define("MOZ_WEBRTC_ASSERT_ALWAYS", webrtc)
 # ==============================================================
 
 
-@depends(target, webrtc)
-def raw_media_default(target, webrtc):
-    if target.os == "Android":
-        return True
+@depends(webrtc)
+def raw_media_default(webrtc):
     if webrtc:
         return True
 
@@ -1396,21 +1357,13 @@ x11 = pkg_check_modules(
     x11_libs,
     allow_missing=toolkit_gtk_x11_optional,
     when=toolkit_gtk_x11,
-    config=False,  # set after the OpenBSD hook below
+    config=False,
 )
 
 
-@depends(x11, target_is_openbsd)
-def moz_x11_libs(x11, target_is_openbsd):
-    if not x11:
-        return []
-    if target_is_openbsd:
-        rpath = tuple(
-            f"-Wl,-rpath-link,{flag[2:]}" for flag in x11.libs if flag.startswith("-L")
-        )
-    else:
-        rpath = ()
-    return x11.libs + rpath
+@depends(x11)
+def moz_x11_libs(x11):
+    return x11.libs if x11 else []
 
 
 set_config("MOZ_X11_CFLAGS", x11.cflags)
@@ -1446,7 +1399,7 @@ set_define("MOZ_ASAN_REPORTER", enable_asan_reporter)
 
 # Checks for library functions
 # ==============================================================
-with only_when(compile_environment & depends(target.os)(lambda os: os != "WINNT")):
+with only_when(compile_environment):
     set_define("HAVE_STAT64", check_symbol("stat64"))
     set_define("HAVE_LSTAT64", check_symbol("lstat64"))
     set_define("HAVE_TRUNCATE64", check_symbol("truncate64"))
@@ -1466,7 +1419,7 @@ with only_when(compile_environment & depends(target.os)(lambda os: os != "WINNT"
 
 # Checks for headers
 # ==============================================================
-with only_when(compile_environment & depends(target.os)(lambda os: os != "WINNT")):
+with only_when(compile_environment):
     set_define("HAVE_SYSIOCCOM_H", check_header("sys/ioccom.h"))
 
     set_config("HAVE_EXECINFO", check_header("execinfo.h"))
@@ -1857,7 +1810,7 @@ set_config("MOZ_WEBEXT_WEBIDL_ENABLED", extensions_webidl_enabled)
 
 @depends(target)
 def bundled_fonts_default(target):
-    return target.os == "WINNT" or target.kernel == "Linux"
+    return target.kernel == "Linux"
 
 
 @depends(build_project)
@@ -1967,9 +1920,6 @@ with only_when(compile_environment):
     @depends(target, when=in_tree_vpx)
     def vpx_nasm(target):
         if target.cpu in ("x86", "x86_64"):
-            if target.kernel == "WINNT":
-                # Version 2.03 is needed for automatic safeseh support.
-                return namespace(version="2.03", what="VPX")
             return namespace(what="VPX")
 
     @depends(in_tree_vpx, vpx_nasm, target, neon_flags)
@@ -1978,7 +1928,7 @@ with only_when(compile_environment):
             # These flags are a lie; they're just used to enable the requisite
             # opcodes; actual arch detection is done at runtime.
             return neon_flags
-        elif vpx and vpx_nasm and target.os != "WINNT" and target.cpu != "x86_64":
+        elif vpx and vpx_nasm and target.cpu != "x86_64":
             return ("-DPIC",)
 
     set_config("VPX_USE_NASM", True, when=vpx_nasm)
@@ -2117,16 +2067,6 @@ with only_when(compile_environment):
 
         if target.cpu in ("arm", "aarch64"):
             return in_tree_jpeg_arm
-        elif target.kernel == "Darwin":
-            if target.cpu == "x86":
-                return ("-DPIC", "-DMACHO")
-            elif target.cpu == "x86_64":
-                return ("-D__x86_64__", "-DPIC", "-DMACHO")
-        elif target.kernel == "WINNT":
-            if target.cpu == "x86":
-                return ("-DPIC", "-DWIN32")
-            elif target.cpu == "x86_64":
-                return ("-D__x86_64__", "-DPIC", "-DWIN64", "-DMSVC")
         elif target.cpu == "mips32":
             return ("-mdspr2",)
         elif target.cpu == "mips64" and jpeg_mips64_mmi:
@@ -2254,65 +2194,15 @@ def ffvpx(target, enabled):
     if not enabled:
         return namespace(use_nasm=False, audio_only=False, flags=[])
 
-    use_nasm = True
-    audio_only = False
-    flags = []
-
-    # This enables audio and video codecs paths on Windows (x86, x86_64,
-    # aarch64), macOS (all arch), Android (x86_64, aarch64, arm), and Linux
-    # x86_64 and aarch64. On other arch / OS combinations, only audio codecs
-    # are enabled.
-    if target.kernel == "WINNT":
-        if target.cpu == "x86":
-            # 32-bit windows need to prefix symbols with an underscore.
-            flags = ["-DPIC", "-DWIN32", "-DPREFIX", "-Pconfig_win32.asm"]
-        elif target.cpu == "x86_64":
-            flags = [
-                "-D__x86_64__",
-                "-DPIC",
-                "-DWIN64",
-                "-DMSVC",
-                "-Pconfig_win64.asm",
-            ]
-        elif target.cpu == "aarch64":
-            flags = ["-DPIC", "-DWIN64"]
-            use_nasm = False
-    elif target.kernel == "Darwin":
-        # 32/64-bit macosx assemblers need to prefix symbols with an
-        # underscore.
-        flags = ["-DPIC", "-DMACHO", "-DPREFIX"]
-        if target.cpu == "x86_64":
-            flags += [
-                "-D__x86_64__",
-                "-Pconfig_darwin64.asm",
-            ]
-        elif target.cpu == "aarch64":
-            use_nasm = False
-    elif target.os == "Android":
-        if target.cpu == "x86_64":
-            flags = ["-D__x86_64__", "-DPIC", "-DELF", "-Pconfig_android_x86_64.asm"]
-        elif target.cpu == "x86":
-            audio_only = True
-        elif target.cpu == "aarch64" or target.cpu == "arm":
-            flags = ["-DPIC", "-DELF"]
-            use_nasm = False
-    elif target.cpu == "x86_64":
-        flags = ["-D__x86_64__", "-DPIC", "-DELF", "-Pconfig_unix64.asm"]
-    elif target.cpu == "aarch64":
-        # Linux/BSD aarch64: match Android aarch64 (NEON asm, no nasm).
-        flags = ["-DPIC", "-DELF"]
-        use_nasm = False
-    else:
-        audio_only = True
-
-    if audio_only:
-        use_nasm = False
-
-    return namespace(
-        use_nasm=use_nasm,
-        audio_only=audio_only,
-        flags=flags,
-    )
+    if target.cpu == "x86_64":
+        return namespace(
+            use_nasm=True,
+            audio_only=False,
+            flags=["-D__x86_64__", "-DPIC", "-DELF", "-Pconfig_unix64.asm"],
+        )
+    if target.cpu == "aarch64":
+        return namespace(use_nasm=False, audio_only=False, flags=["-DPIC", "-DELF"])
+    return namespace(use_nasm=False, audio_only=True, flags=[])
 
 
 @depends(when=ffvpx.use_nasm)
@@ -2393,20 +2283,10 @@ def check_nasm_version(nasm_version, versioned):
 
 @depends(target, when=check_nasm_version)
 def nasm_asflags(target):
-    asflags = {
-        ("Darwin", "x86"): ["-f", "macho32"],
-        ("Darwin", "x86_64"): ["-f", "macho64"],
-        ("WINNT", "x86"): ["-f", "win32"],
-        ("WINNT", "x86_64"): ["-f", "win64"],
-    }.get((target.kernel, target.cpu), None)
-    if asflags is None:
-        # We're assuming every x86 platform we support that's
-        # not Windows or Mac is ELF.
-        if target.cpu == "x86":
-            asflags = ["-f", "elf32"]
-        elif target.cpu == "x86_64":
-            asflags = ["-f", "elf64"]
-    return asflags
+    if target.cpu == "x86":
+        return ["-f", "elf32"]
+    if target.cpu == "x86_64":
+        return ["-f", "elf64"]
 
 
 set_config("NASM_ASFLAGS", nasm_asflags)
@@ -2418,7 +2298,7 @@ set_config("NASM_ASFLAGS", nasm_asflags)
 
 @depends(toolkit)
 def has_remote(toolkit):
-    if toolkit in ("gtk", "windows", "cocoa"):
+    if toolkit == "gtk":
         return True
 
 
@@ -2675,10 +2555,8 @@ check_prog(
 # Fork server
 @depends(target, build_project)
 def forkserver_default(target, build_project):
-    return build_project == "browser" and (
-        (target.os == "GNU" and target.kernel == "Linux")
-        or target.os == "FreeBSD"
-        or target.os == "OpenBSD"
+    return (
+        build_project == "browser" and target.os == "GNU" and target.kernel == "Linux"
     )
 
 
@@ -2692,14 +2570,8 @@ option(
 
 @depends("--enable-forkserver", target)
 def forkserver_flag(value, target):
-    if (
-        target.os == "Android"
-        or (target.os == "GNU" and target.kernel == "Linux")
-        or target.os == "FreeBSD"
-        or target.os == "OpenBSD"
-    ):
+    if target.os == "GNU" and target.kernel == "Linux":
         return bool(value)
-    pass
 
 
 set_config("MOZ_ENABLE_FORKSERVER", forkserver_flag)
@@ -2846,18 +2718,6 @@ def moz_app_displayname(value):
 set_define("MOZ_APP_UA_VERSION", depends(milestone.app_version)(lambda v: f'"{v}"'))
 
 set_config("MOZ_APP_DISPLAYNAME", moz_app_displayname)
-
-
-# WinRT activatable class that Windows activates when a registered background
-# task trigger fires.
-@depends(when=target_is_windows)
-def moz_backgroundtask_activatable_class_id():
-    return "Mozilla.MsixComServer.BackgroundTaskHost"
-
-
-set_config(
-    "MOZ_BACKGROUNDTASK_ACTIVATABLE_CLASS_ID", moz_backgroundtask_activatable_class_id
-)
 
 
 option(
@@ -3022,9 +2882,7 @@ with only_when(toolkit_gtk):
 # ==============================================================
 @depends(target)
 def necko_wifi_when(target):
-    return target.os in ("WINNT", "OSX", "DragonFly", "FreeBSD") or (
-        target.kernel == "Linux" and target.os == "GNU"
-    )
+    return target.kernel == "Linux" and target.os == "GNU"
 
 
 option("--disable-necko-wifi", help="Disable necko wifi scanner", when=necko_wifi_when)
@@ -3368,7 +3226,6 @@ set_config("MOZ_PACKAGE_JSSHELL", depends_if("MOZ_PACKAGE_JSSHELL")(lambda x: bo
 # ==============================================================
 @depends(target, tsan, asan)
 def sandbox_default(target, tsan, asan):
-    # Only enable the sandbox by default on Linux, OpenBSD, macOS, and Windows
     if target.kernel == "Linux" and target.os == "GNU":
         # Bug 1182565: TSan conflicts with sandboxing on Linux.
         # Bug 1287971: LSan also conflicts with sandboxing on Linux.
@@ -3376,7 +3233,7 @@ def sandbox_default(target, tsan, asan):
             return False
         # Linux sandbox is only available on x86{,_64} and arm{,64}.
         return target.cpu in ("x86", "x86_64", "arm", "aarch64")
-    return target.kernel in ("WINNT", "Darwin", "OpenBSD")
+    return False
 
 
 option(
@@ -3446,19 +3303,10 @@ with only_when(compile_environment):
 # Location of the mozilla user directory
 # ==============================================================
 with only_when(compile_environment):
-
-    @depends(target)
-    def default_user_appdir(target):
-        if target.kernel in ("WINNT", "Darwin"):
-            return "Mozilla"
-        elif target.os == "Android":
-            return ".mozilla"
-        return "mozilla"
-
     option(
         "--with-user-appdir",
         nargs=1,
-        default=default_user_appdir,
+        default="mozilla",
         help="Set user-specific appdir",
     )
 
