@@ -4226,8 +4226,6 @@ interface nsIDOMWindowUtils extends nsISupports, Enums<typeof nsIDOMWindowUtils_
   readonly NATIVE_MOUSE_MESSAGE_ENTER_WINDOW?: 4;
   /** <!-- binding_to(idl, const, XPIDL_nsIDOMWindowUtils_NATIVE_MOUSE_MESSAGE_LEAVE_WINDOW) --> */
   readonly NATIVE_MOUSE_MESSAGE_LEAVE_WINDOW?: 5;
-  /** <!-- binding_to(idl, const, XPIDL_nsIDOMWindowUtils_TOUCH_HOVER) --> */
-  readonly TOUCH_HOVER?: 1;
   /** <!-- binding_to(idl, const, XPIDL_nsIDOMWindowUtils_TOUCH_CONTACT) --> */
   readonly TOUCH_CONTACT?: 2;
   /** <!-- binding_to(idl, const, XPIDL_nsIDOMWindowUtils_TOUCH_REMOVE) --> */

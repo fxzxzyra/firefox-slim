@@ -45,11 +45,6 @@
 #include "nsWeakReference.h"
 #include "nsXULAppAPI.h"
 
-// Windows specific constant indicating the maximum number of touch points the
-// inject api will allow. This also sets the maximum numerical value for touch
-// ids we can use when injecting touch points on Windows.
-#define TOUCH_INJECT_MAX_POINTS 256
-
 // forward declarations
 class nsIBidiKeyboard;
 class nsIRollupListener;
@@ -171,20 +166,18 @@ typedef void* nsNativeWidget;
  * touch states in nsIDOMWindowUtils.idl.
  */
 enum TouchPointerState : uint8_t {
-  // The pointer is in a hover state above the digitizer
-  TOUCH_HOVER = (1 << 0),
   // The pointer is in contact with the digitizer
   TOUCH_CONTACT = (1 << 1),
   // The pointer has been removed from the digitizer detection area
   TOUCH_REMOVE = (1 << 2),
-  // The pointer has been canceled. Will cancel any pending os level
-  // gestures that would triggered as a result of completion of the
-  // input sequence. This may not cancel moz platform related events
-  // that might get tirggered by input already delivered.
   TOUCH_CANCEL = (1 << 3),
+};
 
-  // ALL_BITS used for validity checking during IPC serialization
-  ALL_BITS = (1 << 4) - 1
+struct TouchPointerStateValidator {
+  static constexpr bool IsLegalValue(uint32_t aState) {
+    return aState == TOUCH_CONTACT || aState == TOUCH_REMOVE ||
+           aState == TOUCH_CANCEL;
+  }
 };
 
 /**
@@ -1596,7 +1589,7 @@ class nsIWidget : public nsSupportsWeakReference {
    * sent as individual messages.
    *
    * @param aPointerId The touch point id to create or update.
-   * @param aPointerState one or more of the touch states listed above
+   * @param aPointerState The touch state for this event.
    * @param aPoint coords of this event
    * @param aPressure 0.0 -> 1.0 float val indicating pressure
    * @param aOrientation 0 -> 359 degree value indicating the
@@ -1624,8 +1617,7 @@ class nsIWidget : public nsSupportsWeakReference {
   /*
    * Helper for simulating a simple tap event with one touch point. When
    * aLongTap is true, simulates a native long tap with a duration equal to
-   * ui.click_hold_context_menus.delay. This pref is compatible with the
-   * apzc long tap duration. Defaults to 1.5 seconds.
+   * ui.click_hold_context_menus.delay, the same delay used by APZ.
    * @param aCallback The callback that will get notified once the events
    * have been dispatched.
    */
@@ -1770,22 +1762,15 @@ class nsIWidget : public nsSupportsWeakReference {
   }
 
  private:
-  class LongTapInfo {
-   public:
-    LongTapInfo(int32_t aPointerId, LayoutDeviceIntPoint& aPoint,
-                mozilla::TimeDuration aDuration,
+  struct LongTapInfo {
+    LongTapInfo(uint32_t aPointerId, LayoutDeviceIntPoint aPoint,
                 nsISynthesizedEventCallback* aCallback)
-        : mPointerId(aPointerId),
-          mPosition(aPoint),
-          mDuration(aDuration),
-          mCallback(aCallback),
-          mStamp(mozilla::TimeStamp::Now()) {}
+        : mPointerId(aPointerId), mPosition(aPoint), mCallback(aCallback) {}
 
-    int32_t mPointerId;
+    uint32_t mPointerId;
     LayoutDeviceIntPoint mPosition;
-    mozilla::TimeDuration mDuration;
     nsCOMPtr<nsISynthesizedEventCallback> mCallback;
-    mozilla::TimeStamp mStamp;
+    nsCOMPtr<nsITimer> mTimer;
   };
 
   static void OnLongTapTimerCallback(nsITimer* aTimer, void* aClosure);
@@ -1794,8 +1779,6 @@ class nsIWidget : public nsSupportsWeakReference {
   static already_AddRefed<nsIBidiKeyboard> CreateBidiKeyboardInner();
 
   mozilla::UniquePtr<LongTapInfo> mLongTapTouchPoint;
-  nsCOMPtr<nsITimer> mLongTapTimer;
-  static int32_t sPointerIdCounter;
 
  public:
   /**

@@ -984,7 +984,8 @@ nsDOMWindowUtils::SendNativeTouchPoint(uint32_t aPointerId,
     return NS_ERROR_FAILURE;
   }
 
-  if (aPressure < 0 || aPressure > 1 || aOrientation > 359) {
+  if (!TouchPointerStateValidator::IsLegalValue(aTouchState) || aPressure < 0 ||
+      aPressure > 1 || aOrientation > 359) {
     return NS_ERROR_INVALID_ARG;
   }
 
@@ -994,7 +995,7 @@ nsDOMWindowUtils::SendNativeTouchPoint(uint32_t aPointerId,
                         nsISynthesizedEventCallback*>(
           "nsIWidget::SynthesizeNativeTouchPoint", widget,
           &nsIWidget::SynthesizeNativeTouchPoint, aPointerId,
-          (nsIWidget::TouchPointerState)aTouchState,
+          static_cast<nsIWidget::TouchPointerState>(aTouchState),
           LayoutDeviceIntPoint(aScreenX, aScreenY), aPressure, aOrientation,
           aCallback)));
   return NS_OK;

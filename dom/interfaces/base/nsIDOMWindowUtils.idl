@@ -467,16 +467,11 @@ interface nsIDOMWindowUtils : nsISupports {
    * nsIWidget's TouchPointerState.
    */
 
-  // The pointer is in a hover state above the digitizer
-  const long TOUCH_HOVER   = 0x01;
   // The pointer is in contact with the digitizer
   const long TOUCH_CONTACT = 0x02;
   // The pointer has been removed from the digitizer detection area
   const long TOUCH_REMOVE  = 0x04;
-  // The pointer has been canceled. Will cancel any pending os level
-  // gestures that would be triggered as a result of completion of the
-  // input sequence. This may not cancel moz platform related events
-  // that might get tirggered by input already delivered.
+  // Cancel the current touch sequence.
   const long TOUCH_CANCEL  = 0x08;
 
   /**
@@ -487,18 +482,11 @@ interface nsIDOMWindowUtils : nsISupports {
   const long PHASE_END  = 2;
 
   /**
-   * Create a new or update an existing touch point on the digitizer.
-   * To trigger os level gestures, individual touch points should
-   * transition through a complete set of touch states which should be
-   * sent as individual calls. For example:
-   * tap - msg1:TOUCH_CONTACT, msg2:TOUCH_REMOVE
-   * drag - msg1-n:TOUCH_CONTACT (moving), msgn+1:TOUCH_REMOVE
-   * hover drag - msg1-n:TOUCH_HOVER (moving), msgn+1:TOUCH_REMOVE
-   *
-   * Widget support: Windows 8.0+, Winrt/Win32. Other widgets will throw.
+   * Synthesize a touch point in the target widget. Send TOUCH_CONTACT to
+   * begin or move a touch, then TOUCH_REMOVE or TOUCH_CANCEL to end it.
    *
    * @param aPointerId The touch point id to create or update.
-   * @param aTouchState one or more of the touch states listed above
+   * @param aTouchState One of the touch states listed above.
    * @param aScreenX, aScreenY screen coords of this event
    * @param aPressure 0.0 -> 1.0 float val indicating pressure
    * @param aOrientation 0 -> 359 degree value indicating the
@@ -535,22 +523,9 @@ interface nsIDOMWindowUtils : nsISupports {
                                in long aModifierFlags);
 
   /**
-   * Simulates native touch based taps on the input digitizer. Events
-   * triggered by this call are injected at the os level. Events do not
-   * bypass widget level input processing and as such can be used to
-   * test widget event logic and async pan-zoom controller functionality.
-   * Cannot be accessed from an unprivileged context.
-   *
-   * Long taps (based on the aLongTap parameter) will be completed
-   * asynchrnously after the call returns. Long tap delay is based on
-   * the ui.click_hold_context_menus.delay pref or 1500 msec if pref
-   * is not set.
-   *
-   * Widget support: Windows 8.0+, Winrt/Win32. Other widgets will
-   * throw.
-   *
-   * NOTE: The synthesized native event will be fired asynchronously, and upon
-   * completion the callback, if provided, will be notified.
+   * Simulate a tap through the widget input path. Long taps complete
+   * asynchronously after ui.click_hold_context_menus.delay milliseconds.
+   * The optional callback runs after the final touch event is dispatched.
    *
    * @param aScreenX, aScreenY screen coords of this event
    * @param aLongTap true if the tap should be long, false for a short

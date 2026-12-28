@@ -422,9 +422,7 @@ nsresult HeadlessWidget::SynthesizeNativeTouchPoint(
   AutoSynthesizedEventCallbackNotifier notifier(aCallback);
 
   MOZ_ASSERT(NS_IsMainThread());
-  if (aPointerState == TOUCH_HOVER) {
-    return NS_ERROR_UNEXPECTED;
-  }
+  MOZ_ASSERT(TouchPointerStateValidator::IsLegalValue(aPointerState));
 
   if (!mSynthesizedTouchInput) {
     mSynthesizedTouchInput = std::make_unique<MultiTouchInput>();

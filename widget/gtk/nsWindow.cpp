@@ -7076,7 +7076,6 @@ nsresult nsWindow::SynthesizeNativeTouchPoint(
       event.touch.sequence = result->second;
       sKnownPointers.erase(result);
       break;
-    case TOUCH_HOVER:
     default:
       return NS_ERROR_NOT_IMPLEMENTED;
   }

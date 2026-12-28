@@ -4,6 +4,8 @@
 
 #include "nsIWidget.h"
 
+#include <algorithm>
+#include <memory>
 #include <utility>
 
 #include "GLConsts.h"
@@ -27,6 +29,7 @@
 #include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/StaticPrefs_layers.h"
 #include "mozilla/StaticPrefs_layout.h"
+#include "mozilla/StaticPrefs_ui.h"
 #include "mozilla/StaticPrefs_widget.h"
 #include "mozilla/TextEventDispatcher.h"
 #include "mozilla/TextEventDispatcherListener.h"
@@ -153,12 +156,7 @@ void WidgetShutdownObserver::Register() {
     mRegistered = true;
     nsContentUtils::RegisterShutdownObserver(this);
 
-    // The primary purpose of observing quit-application is
-    // to avoid leaking a widget on Windows when nothing else
-    // breaks the circular reference between the widget and
-    // TSFTextStore. However, our Android IME code crashes if
-    // doing this on Android, so let's not do this on Android.
-    // Doing this on Gtk and Mac just in case.
+    // Blur the focused IME while its native widget is still available.
     nsCOMPtr<nsIObserverService> observerService =
         mozilla::services::GetObserverService();
     if (observerService) {
@@ -257,11 +255,6 @@ void LocalesChangedObserver::Unregister() {
 }
 
 }  // namespace mozilla::widget
-
-// Async pump timer during injected long touch taps
-#define TOUCH_INJECT_PUMP_TIMER_MSEC 50
-#define TOUCH_INJECT_LONG_TAP_DEFAULT_MSEC 1500
-int32_t nsIWidget::sPointerIdCounter = 0;
 
 // Some statics from nsIWidget.h
 /*static*/
@@ -2324,11 +2317,9 @@ nsresult nsIWidget::SynthesizeNativeTouchTap(
     LayoutDeviceIntPoint aPoint, bool aLongTap,
     nsISynthesizedEventCallback* aCallback) {
   AutoSynthesizedEventCallbackNotifier notifier(aCallback);
-  if (sPointerIdCounter > TOUCH_INJECT_MAX_POINTS) {
-    sPointerIdCounter = 0;
-  }
-  int pointerId = sPointerIdCounter;
-  sPointerIdCounter++;
+  MOZ_ASSERT(NS_IsMainThread());
+  static uint32_t sNextPointerId = 0;
+  const uint32_t pointerId = sNextPointerId++;
   nsresult rv = SynthesizeNativeTouchPoint(pointerId, TOUCH_CONTACT, aPoint,
                                            1.0, 90, nullptr);
   if (NS_FAILED(rv)) {
@@ -2340,59 +2331,34 @@ nsresult nsIWidget::SynthesizeNativeTouchTap(
                                       nullptr);
   }
 
-  // initiate a long tap
-  int elapse = Preferences::GetInt("ui.click_hold_context_menus.delay",
-                                   TOUCH_INJECT_LONG_TAP_DEFAULT_MSEC);
-  if (!mLongTapTimer) {
-    mLongTapTimer = NS_NewTimer();
-    if (!mLongTapTimer) {
-      SynthesizeNativeTouchPoint(pointerId, TOUCH_CANCEL, aPoint, 0, 0,
-                                 nullptr);
-      return NS_ERROR_UNEXPECTED;
-    }
-    // Windows requires recuring events, so we set this to a smaller window
-    // than the pref value.
-    int timeout = elapse;
-    if (timeout > TOUCH_INJECT_PUMP_TIMER_MSEC) {
-      timeout = TOUCH_INJECT_PUMP_TIMER_MSEC;
-    }
-    mLongTapTimer->InitWithNamedFuncCallback(
-        OnLongTapTimerCallback, this, timeout, nsITimer::TYPE_REPEATING_SLACK,
-        "nsIWidget::SynthesizeNativeTouchTap"_ns);
+  auto tap = std::make_unique<LongTapInfo>(pointerId, aPoint, aCallback);
+  const uint32_t delay =
+      std::max<int32_t>(0, StaticPrefs::ui_click_hold_context_menus_delay());
+  rv = NS_NewTimerWithFuncCallback(
+      getter_AddRefs(tap->mTimer), OnLongTapTimerCallback, this, delay,
+      nsITimer::TYPE_ONE_SHOT, "nsIWidget::SynthesizeNativeTouchTap"_ns);
+  if (NS_FAILED(rv)) {
+    SynthesizeNativeTouchPoint(pointerId, TOUCH_CANCEL, aPoint, 0, 0, nullptr);
+    return rv;
   }
 
-  // If we already have a long tap pending, cancel it. We only allow one long
-  // tap to be active at a time.
-  if (mLongTapTouchPoint) {
-    SynthesizeNativeTouchPoint(mLongTapTouchPoint->mPointerId, TOUCH_CANCEL,
-                               mLongTapTouchPoint->mPosition, 0, 0, nullptr);
+  // Install the new tap before dispatching cancellation, which can run script.
+  notifier.SkipNotification();
+  if (auto previous = std::exchange(mLongTapTouchPoint, std::move(tap))) {
+    previous->mTimer->Cancel();
+    SynthesizeNativeTouchPoint(previous->mPointerId, TOUCH_CANCEL,
+                               previous->mPosition, 0, 0, previous->mCallback);
   }
-
-  mLongTapTouchPoint = std::make_unique<LongTapInfo>(
-      pointerId, aPoint, TimeDuration::FromMilliseconds(elapse), aCallback);
-  notifier.SkipNotification();  // we'll do it in the long-tap callback
   return NS_OK;
 }
 
 // static
 void nsIWidget::OnLongTapTimerCallback(nsITimer* aTimer, void* aClosure) {
-  auto* self = static_cast<nsIWidget*>(aClosure);
-
-  if ((self->mLongTapTouchPoint->mStamp + self->mLongTapTouchPoint->mDuration) >
-      TimeStamp::Now()) {
-    return;
-  }
-
-  AutoSynthesizedEventCallbackNotifier notifier(
-      self->mLongTapTouchPoint->mCallback);
-
-  // finished, remove the touch point
-  self->mLongTapTimer->Cancel();
-  self->mLongTapTimer = nullptr;
-  self->SynthesizeNativeTouchPoint(
-      self->mLongTapTouchPoint->mPointerId, TOUCH_REMOVE,
-      self->mLongTapTouchPoint->mPosition, 0, 0, nullptr);
-  self->mLongTapTouchPoint = nullptr;
+  RefPtr<nsIWidget> self = static_cast<nsIWidget*>(aClosure);
+  auto tap = std::move(self->mLongTapTouchPoint);
+  MOZ_ASSERT(tap && tap->mTimer == aTimer);
+  self->SynthesizeNativeTouchPoint(tap->mPointerId, TOUCH_REMOVE,
+                                  tap->mPosition, 0, 0, tap->mCallback);
 }
 
 float nsIWidget::GetFallbackDPI() {

@@ -105,8 +105,7 @@ struct MOZ_ENUM_SERIALIZER_ALLOW_SENTINEL_UPPER_BOUND
 
 template <>
 struct ParamTraits<TouchPointerState>
-    : public BitFlagsEnumSerializer<TouchPointerState,
-                                    TouchPointerState::ALL_BITS> {};
+    : EnumSerializer<TouchPointerState, TouchPointerStateValidator> {};
 
 template <>
 struct ParamTraits<mozilla::DimensionKind>
