@@ -6,13 +6,9 @@
 #include "mozilla/ScopeExit.h"
 
 #include <bit>
+#include <unistd.h>
 
 #include "gc/BufferAllocator-inl.h"
-
-#ifdef XP_DARWIN
-#  include <mach/mach_init.h>
-#  include <mach/vm_map.h>
-#endif
 
 #include "gc/BufferAllocatorInternals.h"
 #include "gc/GCInternals.h"
@@ -750,20 +746,6 @@ inline Zone* LargeBuffer::zoneFromAnyThread() {
   return BufferChunk::from(this)->zone;
 }
 
-#ifdef XP_DARWIN
-static inline void VirtualCopyPages(void* dst, const void* src, size_t bytes) {
-  MOZ_ASSERT((uintptr_t(dst) & PageMask) == 0);
-  MOZ_ASSERT((uintptr_t(src) & PageMask) == 0);
-  MOZ_ASSERT(bytes >= ChunkSize);
-
-  kern_return_t r = vm_copy(mach_task_self(), vm_address_t(src),
-                            vm_size_t(bytes), vm_address_t(dst));
-  if (r != KERN_SUCCESS) {
-    MOZ_CRASH("vm_copy() failed");
-  }
-}
-#endif
-
 void* BufferAllocator::realloc(void* alloc, size_t bytes, bool nurseryOwned) {
   // Reallocate a buffer. This has the same semantics as standard libarary
   // realloc: if |ptr| is null it creates a new allocation, and if it fails it
@@ -827,15 +809,6 @@ void* BufferAllocator::realloc(void* alloc, size_t bytes, bool nurseryOwned) {
   auto freeGuard = mozilla::MakeScopeExit([&]() { free(alloc); });
 
   size_t bytesToCopy = std::min(bytes, currentBytes);
-
-#ifdef XP_DARWIN
-  if (bytesToCopy >= ChunkSize) {
-    MOZ_ASSERT(IsLargeAlloc(alloc));
-    MOZ_ASSERT(IsLargeAlloc(newAlloc));
-    VirtualCopyPages(newAlloc, alloc, bytesToCopy);
-    return newAlloc;
-  }
-#endif
 
   memcpy(newAlloc, alloc, bytesToCopy);
   return newAlloc;
@@ -3684,14 +3657,6 @@ void BufferAllocator::freeLarge(void* alloc) {
 
 bool BufferAllocator::shrinkLarge(LargeBuffer* buffer, size_t newBytes) {
   MOZ_ASSERT(IsLargeAllocSize(newBytes));
-#ifdef XP_WIN
-  // Can't unmap part of a region mapped with VirtualAlloc on Windows.
-  //
-  // It is possible to decommit the physical pages so we could do that and
-  // track virtual size as well as committed size. This would also allow us to
-  // grow the allocation again if necessary.
-  return false;
-#else
   MOZ_ASSERT(buffer->zone() == zone);
 
   // Don't free data that may be accessed by concurrent marking.
@@ -3719,7 +3684,6 @@ bool BufferAllocator::shrinkLarge(LargeBuffer* buffer, size_t newBytes) {
   UnmapPages(endPtr, shrinkBytes);
 
   return true;
-#endif
 }
 
 void BufferAllocator::unmapLarge(LargeBuffer* buffer, bool isSweeping,
@@ -3750,7 +3714,6 @@ void BufferAllocator::unregisterLarge(LargeBuffer* buffer, bool isSweeping,
 }
 
 #include "js/Printer.h"
-#include "util/GetPidProvider.h"
 
 static const char* const BufferAllocatorStatsPrefix = "BufAllc:";
 

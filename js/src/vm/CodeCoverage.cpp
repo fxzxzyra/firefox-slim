@@ -8,11 +8,11 @@
 #include "mozilla/IntegerPrintfMacros.h"
 
 #include <stdio.h>
+#include <unistd.h>
 #include <utility>
 
 #include "frontend/SourceNotes.h"  // SrcNote, SrcNoteType, SrcNoteIterator
 #include "gc/Zone.h"
-#include "util/GetPidProvider.h"  // getpid()
 #include "util/Text.h"
 #include "vm/BytecodeUtil.h"
 #include "vm/JSScript.h"

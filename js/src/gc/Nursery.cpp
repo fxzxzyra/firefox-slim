@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <unistd.h>
 #include <utility>
 
 #include "builtin/MapObject.h"
@@ -26,7 +27,6 @@
 #include "jit/JitZone.h"
 #include "js/Printer.h"
 #include "util/DifferentialTesting.h"
-#include "util/GetPidProvider.h"  // getpid()
 #include "util/Poison.h"
 #include "vm/JSONPrinter.h"
 #include "vm/Logging.h"

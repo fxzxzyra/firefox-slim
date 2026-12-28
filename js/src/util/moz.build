@@ -54,7 +54,6 @@ SOURCE_HEADERS += [
     "DifferentialTesting.h",
     "DoubleToString.h",
     "EnumFlags.h",
-    "GetPidProvider.h",
     "Identifier.h",
     "LanguageId.h",
     "Memory.h",

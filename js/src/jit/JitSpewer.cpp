@@ -11,22 +11,17 @@
 #  include "mozilla/ThreadLocal.h"
 #  include "mozilla/Vector.h"
 
+#  include <unistd.h>
+
 #  include "jit/MIR.h"
 #  include "jit/MIRGenerator.h"
 #  include "jit/MIRGraph.h"
 #  include "threading/LockGuard.h"
-#  include "util/GetPidProvider.h"  // getpid()
 #  include "vm/Logging.h"
 #  include "vm/MutexIDs.h"
 
 #  ifndef JIT_SPEW_DIR
-#    if defined(_WIN32)
-#      define JIT_SPEW_DIR "."
-#    elif defined(__ANDROID__)
-#      define JIT_SPEW_DIR "/data/local/tmp"
-#    else
-#      define JIT_SPEW_DIR "/tmp"
-#    endif
+#    define JIT_SPEW_DIR "/tmp"
 #  endif
 
 using namespace js;

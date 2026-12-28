@@ -8,7 +8,8 @@
 
 #  include "mozilla/Sprintf.h"
 
-#  include "util/GetPidProvider.h"  // getpid()
+#  include <unistd.h>
+
 #  include "util/Text.h"
 #  include "vm/JSContext.h"
 #  include "vm/JSScript.h"
@@ -23,16 +24,8 @@ const StructuredSpewer::NameArray StructuredSpewer::names_ = {
 
 // Choose a sensible default spew directory.
 //
-// The preference here is to use the current working directory,
-// except on Android.
 #  ifndef DEFAULT_SPEW_DIRECTORY
-#    if defined(_WIN32)
-#      define DEFAULT_SPEW_DIRECTORY "."
-#    elif defined(__ANDROID__)
-#      define DEFAULT_SPEW_DIRECTORY "/data/local/tmp"
-#    else
-#      define DEFAULT_SPEW_DIRECTORY "."
-#    endif
+#    define DEFAULT_SPEW_DIRECTORY "."
 #  endif
 
 bool StructuredSpewer::ensureInitializationAttempted() {

@@ -13,12 +13,12 @@
 #include <cmath>
 #include <stdio.h>
 #include <type_traits>
+#include <unistd.h>
 
 #include "gc/GC.h"
 #include "gc/GCInternals.h"
 #include "gc/Memory.h"
 #include "js/Printer.h"
-#include "util/GetPidProvider.h"
 #include "util/Text.h"
 #include "vm/JSONPrinter.h"
 #include "vm/Runtime.h"
@@ -188,14 +188,7 @@ JS_PUBLIC_API const char* JS::GetGCPhaseName(uint32_t val) {
 static double t(TimeDuration duration) { return duration.ToMilliseconds(); }
 
 static TimeDuration TimeBetween(TimeStamp start, TimeStamp end) {
-#ifndef XP_WIN
   MOZ_ASSERT(end >= start);
-#else
-  // Sadly this happens sometimes.
-  if (end < start) {
-    return TimeDuration::Zero();
-  }
-#endif
   return end - start;
 }
 
@@ -938,12 +931,8 @@ static PhaseKind LongestPhaseSelfTimeInMajorGC(
     if (parent != Phase::NONE) {
       bool ok = CheckSelfTime(parent, i, times, selfTimes, times[i]);
 
-      // This happens very occasionally in release builds and frequently
-      // in Windows debug builds. Skip collecting longest phase telemetry
-      // if it does.
-#ifndef XP_WIN
+      // Skip longest phase telemetry when timings are inconsistent.
       MOZ_ASSERT(ok, "Inconsistent time data; see bug 1400153");
-#endif
       if (!ok) {
         return PhaseKind::NONE;
       }

@@ -6,13 +6,14 @@
 
 #include "mozilla/Sprintf.h"
 
+#include <unistd.h>
+
 #include "jsapi.h"
 
 #include "builtin/Math.h"
 #include "js/ColumnNumber.h"  // JS::LimitedColumnNumberOneOrigin
 #include "js/Printer.h"       // js::GenericPrinter
 #include "js/ScalarType.h"    // js::Scalar::Type
-#include "util/GetPidProvider.h"
 #include "util/Text.h"
 #include "vm/JSFunction.h"
 #include "vm/JSObject.h"
@@ -328,13 +329,7 @@ CacheIRSpewer::~CacheIRSpewer() {
 }
 
 #  ifndef JIT_SPEW_DIR
-#    if defined(_WIN32)
-#      define JIT_SPEW_DIR "."
-#    elif defined(__ANDROID__)
-#      define JIT_SPEW_DIR "/data/local/tmp"
-#    else
-#      define JIT_SPEW_DIR "/tmp"
-#    endif
+#    define JIT_SPEW_DIR "/tmp"
 #  endif
 
 bool CacheIRSpewer::init(const char* filename) {
