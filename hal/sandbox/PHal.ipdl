@@ -22,12 +22,6 @@ struct BatteryInformation {
   double remainingTime;
 };
 
-struct NetworkInformation {
-  uint32_t type;
-  bool   isWifi;
-  uint32_t dhcpGateway;
-};
-
 struct WakeLockInformation {
   nsString topic;
   uint32_t numLocks;
@@ -45,7 +39,6 @@ sync protocol PHal {
 
 child:
     async NotifyBatteryChange(BatteryInformation aBatteryInfo);
-    async NotifyNetworkChange(NetworkInformation aNetworkInfo);
     async NotifyWakeLockChange(WakeLockInformation aWakeLockInfo);
 
 parent:
@@ -56,11 +49,6 @@ parent:
     async DisableBatteryNotifications();
     sync GetCurrentBatteryInformation()
       returns (BatteryInformation aBatteryInfo);
-
-    async EnableNetworkNotifications();
-    async DisableNetworkNotifications();
-    sync GetCurrentNetworkInformation()
-      returns (NetworkInformation aNetworkInfo);
 
     async ModifyWakeLock(nsString aTopic,
                          WakeLockControl aLockAdjust,

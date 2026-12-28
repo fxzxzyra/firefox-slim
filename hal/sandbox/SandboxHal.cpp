@@ -75,24 +75,6 @@ void GetCurrentBatteryInformation(BatteryInformation* aBatteryInfo) {
   }
 }
 
-void EnableNetworkNotifications() {
-  if (PHalChild* hal = GetHal()) {
-    hal->SendEnableNetworkNotifications();
-  }
-}
-
-void DisableNetworkNotifications() {
-  if (PHalChild* hal = GetHal()) {
-    hal->SendDisableNetworkNotifications();
-  }
-}
-
-void GetCurrentNetworkInformation(NetworkInformation* aNetworkInfo) {
-  if (PHalChild* hal = GetHal()) {
-    hal->SendGetCurrentNetworkInformation(aNetworkInfo);
-  }
-}
-
 RefPtr<GenericNonExclusivePromise> LockScreenOrientation(
     const hal::ScreenOrientation& aOrientation) {
   PHalChild* hal = GetHal();
@@ -155,14 +137,12 @@ void SetProcessPriority(int aPid, ProcessPriority aPriority) {
 
 class HalParent : public PHalParent,
                   public BatteryObserver,
-                  public NetworkObserver,
                   public WakeLockObserver {
  public:
   virtual void ActorDestroy(ActorDestroyReason aWhy) override {
     // NB: you *must* unconditionally unregister your observer here,
     // if it *may* be registered below.
     hal::UnregisterBatteryObserver(this);
-    hal::UnregisterNetworkObserver(this);
     hal::UnregisterWakeLockObserver(this);
   }
 
@@ -211,27 +191,6 @@ class HalParent : public PHalParent,
 
   void Notify(const BatteryInformation& aBatteryInfo) override {
     (void)SendNotifyBatteryChange(aBatteryInfo);
-  }
-
-  virtual mozilla::ipc::IPCResult RecvEnableNetworkNotifications() override {
-    // We give all content access to this network-status information.
-    hal::RegisterNetworkObserver(this);
-    return IPC_OK();
-  }
-
-  virtual mozilla::ipc::IPCResult RecvDisableNetworkNotifications() override {
-    hal::UnregisterNetworkObserver(this);
-    return IPC_OK();
-  }
-
-  virtual mozilla::ipc::IPCResult RecvGetCurrentNetworkInformation(
-      NetworkInformation* aNetworkInfo) override {
-    hal::GetCurrentNetworkInformation(aNetworkInfo);
-    return IPC_OK();
-  }
-
-  void Notify(const NetworkInformation& aNetworkInfo) override {
-    (void)SendNotifyNetworkChange(aNetworkInfo);
   }
 
   virtual mozilla::ipc::IPCResult RecvLockScreenOrientation(
@@ -303,12 +262,6 @@ class HalChild : public PHalChild {
   virtual mozilla::ipc::IPCResult RecvNotifyBatteryChange(
       const BatteryInformation& aBatteryInfo) override {
     hal::NotifyBatteryChange(aBatteryInfo);
-    return IPC_OK();
-  }
-
-  virtual mozilla::ipc::IPCResult RecvNotifyNetworkChange(
-      const NetworkInformation& aNetworkInfo) override {
-    hal::NotifyNetworkChange(aNetworkInfo);
     return IPC_OK();
   }
 

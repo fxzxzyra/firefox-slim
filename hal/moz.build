@@ -10,7 +10,6 @@ EXPORTS.mozilla += [
     "HalBatteryInformation.h",
     "HalImpl.h",
     "HalIPCUtils.h",
-    "HalNetworkInformation.h",
     "HalSandbox.h",
     "HalScreenConfiguration.h",
     "HalTypes.h",
@@ -48,12 +47,6 @@ else:
         "fallback/FallbackBattery.cpp",
     ]
 
-# Fallback for network notifications implemented on Android only.
-UNIFIED_SOURCES += [
-    "fallback/FallbackNetwork.cpp",
-]
-
-
 IPDL_SOURCES = [
     "sandbox/PHal.ipdl",
 ]
@@ -80,12 +73,3 @@ CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
 
 with Files("linux/**"):
     SCHEDULES.exclusive = ["linux"]
-
-with Files("windows/**"):
-    SCHEDULES.exclusive = ["windows"]
-
-with Files("cocoa/**"):
-    SCHEDULES.exclusive = ["macosx"]
-
-with Files("android/**"):
-    SCHEDULES.exclusive = ["android"]

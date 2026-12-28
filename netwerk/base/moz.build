@@ -251,7 +251,6 @@ UNIFIED_SOURCES += [
     "SSLTokensCache.cpp",
     "SuspendableChannelWrapper.cpp",
     "ThrottleQueue.cpp",
-    "Tickler.cpp",
     "TLSServerSocket.cpp",
 ]
 
@@ -371,6 +370,5 @@ SOURCE_HEADERS += [
     "ProxyConfig.h",
     "SimpleBuffer.h",
     "SuspendableChannelWrapper.h",
-    "Tickler.h",
     "TLSServerSocket.h",
 ]

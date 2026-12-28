@@ -111,7 +111,7 @@ class WorkerNavigator final : public nsWrapperCache {
 
   StorageManager* Storage();
 
-  network::Connection* GetConnection(ErrorResult& aRv);
+  network::Connection* Connection();
 
   dom::MediaCapabilities* MediaCapabilities();
 

@@ -17,7 +17,7 @@ WorkerNavigator includes GlobalPrivacyControl;
 // http://wicg.github.io/netinfo/#extensions-to-the-navigator-interface
 [Exposed=Worker]
 partial interface WorkerNavigator {
-    [Pref="dom.netinfo.enabled", Throws]
+    [Pref="dom.netinfo.enabled"]
     readonly attribute NetworkInformation connection;
 };
 

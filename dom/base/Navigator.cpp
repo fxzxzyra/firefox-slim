@@ -17,6 +17,7 @@
 #include "mozilla/dom/FetchBinding.h"
 #include "mozilla/dom/File.h"
 #include "mozilla/dom/Serial.h"
+#include "mozilla/dom/network/Connection.h"
 #include "mozilla/glean/DomMediaMetrics.h"
 #include "mozilla/glean/DomMetrics.h"
 #include "nsCharSeparatedTokenizer.h"
@@ -35,7 +36,6 @@
 #  include "mozilla/StaticPrefs_fuzzing.h"
 #endif
 #include "BatteryManager.h"
-#include "Connection.h"
 #include "mozilla/ClearOnShutdown.h"
 #include "mozilla/Hal.h"
 #include "mozilla/StaticPrefs_media.h"
@@ -201,10 +201,7 @@ void Navigator::Invalidate() {
 
   mBatteryPromise = nullptr;
 
-  if (mConnection) {
-    mConnection->Shutdown();
-    mConnection = nullptr;
-  }
+  mConnection = nullptr;
 
   mMediaDevices = nullptr;
 
@@ -1939,7 +1936,7 @@ network::Connection* Navigator::GetConnection(ErrorResult& aRv) {
       aRv.Throw(NS_ERROR_UNEXPECTED);
       return nullptr;
     }
-    mConnection = network::Connection::CreateForWindow(
+    mConnection = MakeRefPtr<network::Connection>(
         mWindow, nsGlobalWindowInner::Cast(mWindow)->ShouldResistFingerprinting(
                      RFPTarget::NetworkConnection));
   }

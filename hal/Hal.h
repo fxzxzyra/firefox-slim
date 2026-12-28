@@ -9,7 +9,6 @@
 #include "mozilla/hal_sandbox/PHal.h"
 #include "mozilla/HalScreenConfiguration.h"
 #include "mozilla/HalBatteryInformation.h"
-#include "mozilla/HalNetworkInformation.h"
 #include "mozilla/HalWakeLockInformation.h"
 #include "mozilla/HalTypes.h"
 #include "mozilla/MozPromise.h"
@@ -111,19 +110,6 @@ void GetCurrentBatteryInformation(hal::BatteryInformation* aBatteryInfo);
  * @param aBatteryInfo The new battery information.
  */
 void NotifyBatteryChange(const hal::BatteryInformation& aBatteryInfo);
-
-MOZ_DEFINE_HAL_OBSERVER(Network);
-
-/**
- * Returns the current network information.
- */
-void GetCurrentNetworkInformation(hal::NetworkInformation* aNetworkInfo);
-
-/**
- * Notify of a change in the network state.
- * @param aNetworkInfo The new network information.
- */
-void NotifyNetworkChange(const hal::NetworkInformation& aNetworkInfo);
 
 /**
  * Enable wake lock notifications from the backend.

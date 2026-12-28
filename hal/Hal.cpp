@@ -222,22 +222,6 @@ class BatteryObserversManager final
   }
 };
 
-class NetworkObserversManager final
-    : public CachingObserversManager<NetworkInformation> {
- protected:
-  void EnableNotifications() override {
-    PROXY_IF_SANDBOXED(EnableNetworkNotifications());
-  }
-
-  void DisableNotifications() override {
-    PROXY_IF_SANDBOXED(DisableNetworkNotifications());
-  }
-
-  void GetCurrentInformationInternal(NetworkInformation* aInfo) override {
-    PROXY_IF_SANDBOXED(GetCurrentNetworkInformation(aInfo));
-  }
-};
-
 class WakeLockObserversManager final
     : public ObserversManager<WakeLockInformation> {
  protected:
@@ -283,17 +267,6 @@ void GetCurrentBatteryInformation(BatteryInformation* aInfo) {
 void NotifyBatteryChange(const BatteryInformation& aInfo) {
   BatteryObservers()->CacheInformation(aInfo);
   BatteryObservers()->BroadcastCachedInformation();
-}
-
-MOZ_IMPL_HAL_OBSERVER(Network)
-
-void GetCurrentNetworkInformation(NetworkInformation* aInfo) {
-  *aInfo = NetworkObservers()->GetCurrentInformation();
-}
-
-void NotifyNetworkChange(const NetworkInformation& aInfo) {
-  NetworkObservers()->CacheInformation(aInfo);
-  NetworkObservers()->BroadcastCachedInformation();
 }
 
 MOZ_IMPL_HAL_OBSERVER(WakeLock)
@@ -380,7 +353,6 @@ void Shutdown() {
   gLastIDToVibrate = nullptr;
 
   sBatteryObservers = nullptr;
-  sNetworkObservers = nullptr;
   sWakeLockObservers = nullptr;
 
   sInitialized = false;

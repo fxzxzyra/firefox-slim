@@ -583,7 +583,6 @@ LOCAL_INCLUDES += [
     "../battery",
     "../events",
     "../media",
-    "../network",
     "/caps",
     "/docshell/base",
     "/dom/base",

@@ -55,7 +55,6 @@ namespace mozilla::net {
 class ATokenBucketEvent;
 class ClassOfService;
 class EventTokenBucket;
-class Tickler;
 class nsHttpConnection;
 class nsHttpConnectionMgr;
 class nsHttpConnectionInfo;
@@ -756,10 +755,6 @@ class nsHttpHandler final : public nsIHttpProtocolHandler,
       mRequestTokenBucket = nullptr;
     }
   }
-
- private:
-  RefPtr<Tickler> mWifiTickler;
-  void TickleWifi(nsIInterfaceRequestor* cb);
 
  private:
   [[nodiscard]] nsresult SpeculativeConnectInternal(

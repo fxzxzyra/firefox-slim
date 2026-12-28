@@ -19,7 +19,6 @@ EXPORTS.mozilla.dom += [
 
 EXPORTS.mozilla.dom.network += [
     "Connection.h",
-    "Constants.h",
     "TCPServerSocketChild.h",
     "TCPServerSocketParent.h",
     "TCPSocketChild.h",
@@ -30,8 +29,6 @@ EXPORTS.mozilla.dom.network += [
 
 UNIFIED_SOURCES += [
     "Connection.cpp",
-    "ConnectionMainThread.cpp",
-    "ConnectionWorker.cpp",
     "TCPServerSocket.cpp",
     "TCPServerSocketChild.cpp",
     "TCPServerSocketParent.cpp",
@@ -52,8 +49,3 @@ IPDL_SOURCES += [
 include("/ipc/chromium/chromium-config.mozbuild")
 
 FINAL_LIBRARY = "xul"
-
-SOURCE_HEADERS += [
-    "ConnectionMainThread.h",
-    "ConnectionWorker.h",
-]

@@ -33,16 +33,6 @@ void EnableBatteryNotifications();
 void DisableBatteryNotifications();
 
 /**
- * Enables network notifications from the backend.
- */
-void EnableNetworkNotifications();
-
-/**
- * Disables network notifications from the backend.
- */
-void DisableNetworkNotifications();
-
-/**
  * Enables screen orientation notifications from the backend.
  */
 void EnableScreenConfigurationNotifications();

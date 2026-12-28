@@ -18,6 +18,7 @@
 #include "mozilla/dom/StorageManager.h"
 #include "mozilla/dom/WorkerCommon.h"
 #include "mozilla/dom/WorkerNavigatorBinding.h"
+#include "mozilla/dom/WorkerPrivate.h"
 #include "mozilla/dom/WorkerStatus.h"
 #include "mozilla/dom/network/Connection.h"
 #include "mozilla/webgpu/Instance.h"
@@ -253,12 +254,14 @@ StorageManager* WorkerNavigator::Storage() {
   return mStorageManager;
 }
 
-network::Connection* WorkerNavigator::GetConnection(ErrorResult& aRv) {
+network::Connection* WorkerNavigator::Connection() {
   if (!mConnection) {
     WorkerPrivate* workerPrivate = GetCurrentThreadWorkerPrivate();
     MOZ_ASSERT(workerPrivate);
 
-    mConnection = network::Connection::CreateForWorker(workerPrivate, aRv);
+    mConnection = MakeRefPtr<network::Connection>(
+        nullptr, workerPrivate->ShouldResistFingerprinting(
+                     RFPTarget::NetworkConnection));
   }
 
   return mConnection;

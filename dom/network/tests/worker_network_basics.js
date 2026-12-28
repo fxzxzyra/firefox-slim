@@ -20,6 +20,7 @@ ok(
 );
 
 ok("type" in navigator.connection, "type should be a Connection attribute");
+is(navigator.connection, navigator.connection, "The connection object is cached");
 is(
   navigator.connection.type,
   "none",

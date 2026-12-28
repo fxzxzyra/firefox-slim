@@ -9,89 +9,26 @@
 #include "mozilla/dom/NetworkInformationBinding.h"
 #include "nsCycleCollectionParticipant.h"
 
-namespace mozilla {
+namespace mozilla::dom::network {
 
-namespace hal {
-class NetworkInformation;
-}  // namespace hal
-
-namespace dom {
-
-class WorkerPrivate;
-
-namespace network {
-
-class Connection : public DOMEventTargetHelper {
+class Connection final : public DOMEventTargetHelper {
  public:
   NS_DECL_ISUPPORTS_INHERITED
 
-  static already_AddRefed<Connection> CreateForWindow(
-      nsPIDOMWindowInner* aWindow, bool aShouldResistFingerprinting);
+  Connection(nsPIDOMWindowInner* aWindow, bool aShouldResistFingerprinting);
 
-  static already_AddRefed<Connection> CreateForWorker(
-      WorkerPrivate* aWorkerPrivate, ErrorResult& aRv);
+  JSObject* WrapObject(JSContext* aCx,
+                       JS::Handle<JSObject*> aGivenProto) override;
 
-  void Shutdown();
-
-  // WebIDL
-
-  virtual JSObject* WrapObject(JSContext* aCx,
-                               JS::Handle<JSObject*> aGivenProto) override;
-
-  ConnectionType Type() const {
-    return mShouldResistFingerprinting
-               ? static_cast<ConnectionType>(ConnectionType::Unknown)
-               : mType;
-  }
-
-  bool GetIsWifi() const {
-    NS_ASSERT_OWNINGTHREAD(Connection);
-
-    return mIsWifi;
-  }
-  uint32_t GetDhcpGateway() const {
-    NS_ASSERT_OWNINGTHREAD(Connection);
-
-    return mDHCPGateway;
-  }
-
+  ConnectionType Type() const { return mType; }
   IMPL_EVENT_HANDLER(typechange)
 
- protected:
-  Connection(nsPIDOMWindowInner* aWindow, bool aShouldResistFingerprinting);
-  virtual ~Connection();
-
-  void Update(ConnectionType aType, bool aIsWifi, uint32_t aDHCPGateway,
-              bool aNotify);
-
-  virtual void ShutdownInternal() = 0;
-
  private:
-  /**
-   * If ResistFingerprinting is enabled or disabled.
-   */
-  bool mShouldResistFingerprinting;
+  ~Connection() override = default;
 
-  /**
-   * The type of current connection.
-   */
-  ConnectionType mType;
-
-  /**
-   * If the connection is WIFI
-   */
-  bool mIsWifi;
-
-  /**
-   * DHCP Gateway information for IPV4, in network byte order. 0 if unassigned.
-   */
-  uint32_t mDHCPGateway;
-
-  bool mBeenShutDown;
+  const ConnectionType mType;
 };
 
-}  // namespace network
-}  // namespace dom
-}  // namespace mozilla
+}  // namespace mozilla::dom::network
 
 #endif  // mozilla_dom_network_Connection_h
