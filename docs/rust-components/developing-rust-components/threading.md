@@ -4,8 +4,6 @@ Many Rust components are implemented with a blocking API - eg, they'll block on 
 We can't naively block the JS main thread calling the component, since that could freeze the entire Firefox UI.
 We therefore allow every sync callable to configure how it is presented to JS, with an appropriate background thread async mechanism used as necessary.
 
-This is more of an issue for Desktop than Android/iOS because Kotlin/Swift can create worker queues and use those to schedule Rust calls.
-JavaScript doesn't have an equivalent -- especially since Web Workers are not currently used in Desktop chrome code.
 Functions that block must either be `async` in Rust or configured to be `wrapped-async` on Desktop.
 
 ## Sync calls
@@ -19,8 +17,7 @@ Here are some examples:
 * **Builder object methods**
   These are non-blocking and it's usually more ergonomic to keep these non-async.
 * **Non-blocking components**
-  Some components, like the context ID component don't perform any network requests, IO, etc. inside the Rust code.
-  These components can present a fully sync API.
+  For example, `FilterAdultComponent.contains` checks a base domain in memory.
 
 ## Wrapped-async calls
 

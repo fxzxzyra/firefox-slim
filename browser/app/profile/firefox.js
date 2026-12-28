@@ -2078,14 +2078,9 @@ pref("browser.profiles.profile-name.updated", false);
 // Pref to enable aboug:glean redesign.
 pref("about.glean.redesign.enabled", false);
 
-// Forward Rust component logs to the JS console (comma separate list of crate names)
-// The empty string defaults to forwarding error-level messages.
-// If your crate needs to log more by default, for example persistent logging to a file like Sync,
-// contact the application-services developers and we can work with you to implement this.
+// Comma-separated log levels and crate filters (e.g. "warn,search:debug").
+// An empty value forwards only errors to the browser console.
 pref("toolkit.rust-components.logging.crates", "");
-
-// Log level for the internal logs in `AppServicesTracing.sys.mjs`
-pref("toolkit.rust-components.logging.internal-level", "Warn");
 
 // Gates the in-progress Notifications sub-page and its entry card in
 // Permissions and data.

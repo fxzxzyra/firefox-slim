@@ -8,7 +8,7 @@ If they are garbage collected at shutdown with the database still open, then SQL
 
 The typical way to avoid this is to have a `shutdown` method, which closes all resources.
 The JS code then adds a `profile-before-change` shutdown blocker, which calls `shutdown()`.
-See the `ContentRelevancyManager.sys.mjs` for an example.
+For an example of releasing a callback, see how `toolkit/modules/AppServicesTracing.sys.mjs` unregisters its event sink.
 
 ## 64-bit integers
 
