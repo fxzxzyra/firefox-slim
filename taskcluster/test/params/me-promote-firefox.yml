@@ -39,18 +39,12 @@ existing_tasks:
   build-mac-signing-macosx64/debug: KywrC8zeRDKOXYV8i5hTmw
   build-macosx64-aarch64-asan-fuzzing/opt: RADhQxM5TRa6RfsJlIyzeA
   build-macosx64-aarch64-fuzzing/debug: RKfg16AhT3KqZ4cgPG-xdw
-  build-macosx64-aarch64-fuzzing/debug-upload-symbols: CHqJ2YQpSTieppLg0XHN_g
   build-macosx64-aarch64-shippable/opt: RGJrZB2XQbq5F9uPcMAqMg
-  build-macosx64-aarch64-shippable/opt-upload-symbols: LeQzl-CnS4mRx6M6DVdAWw
   build-macosx64-aarch64/debug: DgZWeBm8RRiIeqcqWFcCGw
-  build-macosx64-aarch64/debug-upload-symbols: c7ONnVS2T-uDmO077J2eTw
   build-macosx64-asan-fuzzing/opt: T72IoWzMQyy-LVxwI_vrrQ
   build-macosx64-fuzzing/debug: CIvue8hiRuGB4Hf_Yn3KHA
-  build-macosx64-fuzzing/debug-upload-symbols: CpEkJuD1T8aCAqrnUXF8_w
   build-macosx64-x64-shippable/opt: Vjgv5C0zQYmflfjMDt0ffQ
-  build-macosx64-x64-shippable/opt-upload-symbols: bNXUFoLDQei4184RgJvfCQ
   build-macosx64/debug: X8P30FDtRVq8DTfXcvU18w
-  build-macosx64/debug-upload-symbols: BxETq0pmQtWbEmhSfxSbYg
   build-signing-linux-shippable/opt: TC37gWzuRxKCvQq3pbpJLA
   build-signing-linux64-aarch64-shippable/opt: W_OXyurGQG-WPJtiAeFR1g
   build-signing-linux64-shippable/opt: XHW7b8K-RguY1H4l1NabxA
@@ -60,20 +54,14 @@ existing_tasks:
   build-signing-win64-shippable/opt: FsAlvflSSF6ILWncOyYO2g
   build-signing-win64/debug: CV3QyF2aTuu69PffA6xsZQ
   build-win32-shippable/opt: G3KbnDJdQcOKMmJ_RaoucA
-  build-win32-shippable/opt-upload-symbols: DtgWuSR7S7OotVXuu1TuPQ
   build-win32/debug: C4rNgNw6S4yEsmkJ3OAP5g
-  build-win32/debug-upload-symbols: BX0VKInrRtuO7IfHkSlGIA
   build-win64-aarch64-shippable/opt: XTlh0Wd5Tk-TghRmTT4C5A
-  build-win64-aarch64-shippable/opt-upload-symbols: B_iQPEf5T1O2Q5z8Y2Vz_A
   build-win64-aarch64/debug: f3xXCiAnQ_6v93ESfwCBMQ
-  build-win64-aarch64/debug-upload-symbols: THG8KSnDTQGDuy72NGk1dA
   build-win64-asan-fuzzing/opt: BJIrukeFTTGzEWMD7Mm0jw
   build-win64-asan/debug: GTV0DEprSE6M5m1HAmvbJQ
   build-win64-asan/opt: ONwHBe3YQQq443iVLd0xIg
   build-win64-shippable/opt: WS0D3GL-SZCM_s8DOwCNNA
-  build-win64-shippable/opt-upload-symbols: BxXBHe7wS4Or0Bs-a19qPA
   build-win64/debug: JwSWSKIjQxmWUXIqffrJOA
-  build-win64/debug-upload-symbols: USf8JCHkSOKhPBdPVVaSkQ
   docker-image-condprof: GWKRllcfQHKWL3aMbYiHbQ
   docker-image-custom-car-linux: LGU3MnWgTcq5Gk-DZURjbg
   docker-image-custom-v8: VHKrlHKDQY2PIwLpLLmmXw
@@ -2158,16 +2146,9 @@ existing_tasks:
   toolchain-win64-winchecksec: Y6McZQ1rTcCFIWC9SUEQRQ
   toolchain-windows-rs: bRZjQc7NTlSADcVCI6IcXA
   toolchain-wrench-deps: RRASlFmsT5GHWVhMukNv-w
-  upload-generated-sources-dummy-firefox-macosx64-shippable: VL1ldsUFQ_eRAkearwLHcQ
   upload-generated-sources-linux-shippable/opt: EfQtG489TUGzX0HBrnoJ1g
   upload-generated-sources-linux64-aarch64-shippable/opt: N3TO8pgdTrCh887WdBuxXw
   upload-generated-sources-linux64-shippable/opt: NE83OfqBSLSx5hgoRIMPcw
-  upload-generated-sources-macosx64-aarch64-shippable/opt: HzNVxAZeQmCUiqf9sSR9dA
-  upload-generated-sources-macosx64-x64-shippable/opt: HathAZqnTEqjgh4I9En2mw
-  upload-generated-sources-win32-shippable/opt: MaHgPnHrSYiz0JUbHD6giA
-  upload-generated-sources-win64-aarch64-shippable/opt: YAvLOEYRQ6SVfnh-0NYmjA
-  upload-generated-sources-win64-shippable/opt: WZj7IiGiSK6ZLT6OjIxgIA
-  upload-symbols-dummy-firefox-macosx64-shippable: NRXoXt0kQxuz9P0kDWttww
   valgrind-linux64-valgrind-qr/opt-swr: O-BK7XDQRq-_fpjh8iSoFA
 files_changed:
   - layout/generic/nsIFrame.cpp

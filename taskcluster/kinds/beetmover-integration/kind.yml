@@ -16,9 +16,6 @@ kind-dependencies:
 
 only-for-build-platforms:
     - linux64/opt
-    - macosx64/opt
-    - win32/opt
-    - win64/opt
 
 task-defaults:
     description: Beetmover integration submission - {build_platform}/{build_type}
@@ -46,8 +43,5 @@ tasks:
             with-attributes:
                 build_platform:
                     - linux64
-                    - macosx64
-                    - win32
-                    - win64
         attributes:
             artifact_map: taskcluster/gecko_taskgraph/manifests/firefox_integration.yml

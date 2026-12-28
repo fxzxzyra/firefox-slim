@@ -46,15 +46,6 @@ platform_names:
         by-platform:
             linux64: 'linux64'
             linux64-aarch64-shippable: 'linux-aarch64'
-            macosx64: 'mac'
-            macosx64-shippable: 'mac-shippable'
-            macosx64-aarch64-shippable: 'mac-aarch64'
-            win32: 'win32'
-            win32-shippable: 'win32-shippable'
-            win64: 'win64'
-            win64-shippable: 'win64-shippable'
-            win64-aarch64: 'win64-aarch64'
-            win64-aarch64-shippable: 'win64-aarch64'
 
 default: &default
     from:
@@ -105,15 +96,3 @@ mapping:
             - linux64-aarch64-shippable
         pretty_name: firefox-${version}.${locale}.${filename_platform}.tar.xz
         checksums_path: firefox-${version}.${locale}.${filename_platform}.tar.xz
-    target.zip:
-        <<: *default
-        description: "Main package installer for Windows platforms"
-        only_for_platforms:
-            - win32
-            - win32-shippable
-            - win64
-            - win64-shippable
-            - win64-aarch64
-            - win64-aarch64-shippable
-        pretty_name: firefox-${version}.${locale}.${filename_platform}.zip
-        checksums_path: firefox-${version}.${locale}.${filename_platform}.zip

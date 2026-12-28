@@ -122,10 +122,7 @@ def craft_release_properties(config, job):
     if build_platform.endswith("-source"):
         build_platform = build_platform.replace("-source", "-release")
 
-    # XXX This should be explicitly set via build attributes or something
-    if "android" in job["label"] or "fennec" in job["label"]:
-        app_name = "Fennec"
-    elif config.graph_config["trust-domain"] == "comm":
+    if config.graph_config["trust-domain"] == "comm":
         app_name = "Thunderbird"
     else:
         # XXX Even DevEdition is called Firefox

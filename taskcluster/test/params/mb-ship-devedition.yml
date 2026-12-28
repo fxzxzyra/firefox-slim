@@ -9,14 +9,7 @@ do_not_optimize: []
 enable_always_target:
   - docker-image
 existing_tasks:
-  build-android-aarch64-shippable-lite/opt-upload-symbols: V97XaqDJQcWvG2lEpWpVKw
-  build-android-aarch64-shippable/opt-upload-symbols: X6BjAZ84SD2PYz5uJvl75A
-  build-android-arm-shippable-lite/opt-upload-symbols: f-vezWAdSVemiWOvnUUCnw
-  build-android-arm-shippable/opt-upload-symbols: GQctUuRpQuSfl343V6Ar2Q
-  build-android-x86_64-shippable-lite/opt-upload-symbols: DxECmd4QQSq1JO8q16ysmw
-  build-android-x86_64-shippable/opt-upload-symbols: Nzw__RftS6icBWxhOGVN2g
   build-android-x86_64/debug-isolated-process: b8yB3hmtQKu9J3o9VELAkQ
-  build-android-x86_64/debug-isolated-process-upload-symbols: FeL9acNeRUiS8-nanEbrlg
   build-linux64-aarch64-devedition/opt: QpBjDxcdSMyqhK7CYi22cg
   build-linux64-aarch64-devedition/opt-upload-symbols: J5cYiLzvRoOvPBg3qc8snQ
   build-linux64-aarch64-shippable/opt: EuV1Ubh2RnGUtrzLE_6ACw
@@ -50,23 +43,15 @@ existing_tasks:
   build-macosx64-aarch64-add-on-devel/opt: Xqwk1HRjShasOW-axgvzMg
   build-macosx64-aarch64-asan-fuzzing/opt: RYvkAhUrSlyTnggWsQAntw
   build-macosx64-aarch64-devedition/opt: X3xrIAVzQI-gsrBxf72YHQ
-  build-macosx64-aarch64-devedition/opt-upload-symbols: frekmPtaSUCTACvqbiyMlg
   build-macosx64-aarch64-fuzzing/debug: cD08ZDvKSGuIUsfaurQnxA
-  build-macosx64-aarch64-fuzzing/debug-upload-symbols: djo1x0OSQ_uXpSTv-FrmDQ
   build-macosx64-aarch64-shippable/opt: Q2D4Zh0JS3aTby_xDYC3-w
-  build-macosx64-aarch64-shippable/opt-upload-symbols: X5qHRpHOQf2FB0SkAyIcPg
   build-macosx64-aarch64/debug: Nthhy5gFTSmM3Jg5BI54LQ
-  build-macosx64-aarch64/debug-upload-symbols: FILWjqMzQ5Gp5UGafXMc-w
   build-macosx64-asan-fuzzing/opt: ZoalCWjyR2Sb4sxVPFw7Yg
   build-macosx64-fuzzing/debug: MvyQwuUNQL2CL4JtUdz_Pw
-  build-macosx64-fuzzing/debug-upload-symbols: bpKb3YlATvedUTSwDRpAQA
   build-macosx64-x64-add-on-devel/opt: KoiD6WpnR9-4ScEB6bs3zA
   build-macosx64-x64-devedition/opt: UPpljTjHQYeViVY05oAlHg
-  build-macosx64-x64-devedition/opt-upload-symbols: OoPw7eEUS0OsACOn8Z2POA
   build-macosx64-x64-shippable/opt: Z6VIfwiMSQyIuJisBbFhJQ
-  build-macosx64-x64-shippable/opt-upload-symbols: foZzx-hkRX2K4Qq8XKieDw
   build-macosx64/debug: Q3LOIklZQi6oRE4YJQIbRQ
-  build-macosx64/debug-upload-symbols: KTQtIdi_SBa6AZkE9bjfkw
   build-signing-android-aarch64-shippable-lite/opt: GGc8kvS0ROKSMwFa2O_oTA
   build-signing-android-aarch64-shippable/opt: fiLcL9TUQKW9pPxKuuZk0g
   build-signing-android-arm-shippable-lite/opt: aNiqW_DkRrm64vHksP1-zA
@@ -89,27 +74,18 @@ existing_tasks:
   build-signing-win64/debug: TI8dJEZbQIaYz5TwSACaqQ
   build-win32-add-on-devel/opt: YC4wqgaESgSITpgu_Pat_w
   build-win32-devedition/opt: IDkfze4PS7elPNKNEkGpng
-  build-win32-devedition/opt-upload-symbols: RVz8t1eKRoOV4rUe5dN_2w
   build-win32-shippable/opt: H26V7sBJQuiYQN8DJt7w3g
-  build-win32-shippable/opt-upload-symbols: WznMzYccQqSoWIGnxAsMNA
   build-win32/debug: dBaf5Z6BRsOpblQzTsee3A
-  build-win32/debug-upload-symbols: Dr8mMylASxSKDakez8ziAA
   build-win64-aarch64-devedition/opt: RvuWjf8kTQCgqHXIDlCVsw
-  build-win64-aarch64-devedition/opt-upload-symbols: CBZ_UX_8R36aw2ElelXXHA
   build-win64-aarch64-shippable/opt: Y8rZbrcLTimqQDIo5k96mQ
-  build-win64-aarch64-shippable/opt-upload-symbols: eKBnFCXpS7qQqUdOAEDvjA
   build-win64-aarch64/debug: Mm2L49jzTD6XKpXCbF018A
-  build-win64-aarch64/debug-upload-symbols: KToD6LrDSZqSh7Ybf-CVFQ
   build-win64-add-on-devel/opt: UR_6av50TcOdZzZxqxXSIg
   build-win64-asan-fuzzing/opt: Y4iHQ2PYQb2KTJiToyYOOw
   build-win64-asan/debug: UkRNZ4ZoRSmEIR6HN-tZBA
   build-win64-asan/opt: H5sz5q91T8aRQX5Fpptp2w
   build-win64-devedition/opt: Z_mXMBp-TjCGZiqKJn7tgA
-  build-win64-devedition/opt-upload-symbols: YtIhv1BiQIWDW_z6_vGJgg
   build-win64-shippable/opt: MYdsMtCrT7i4FA-q5UuJNQ
-  build-win64-shippable/opt-upload-symbols: fmbfwVXzRX6C1CP5Bi7XWA
   build-win64/debug: P5QXCQSIQieG5hRzGyZbQg
-  build-win64/debug-upload-symbols: d0nnHkhiQ7-uyaQHu4QY-w
   docker-image-custom-car-linux: YEjCc5-_StCaQNSP3XAVIQ
   docker-image-custom-v8: VuWLn5kCRryqzeJjTm2COw
   docker-image-deb12-toolchain-build: DZhQNbV8TreZmuSOWBWpVA
@@ -2001,7 +1977,6 @@ existing_tasks:
   toolchain-win64-aarch64-compiler-rt-20: BpN8jQtsQZGqLUuV5aBErw
   toolchain-win64-aarch64-compiler-rt-21: YiU5XTaLSxmlEsbxPb_BYg
   toolchain-win64-aarch64-dxc: cRIH1fOIR-6K7e-478JkLg
-  toolchain-win64-aarch64-dxc-upload-symbols: e9DSdZ0dR0-RDJ2ywfpF5w
   toolchain-win64-aarch64-embedded-uniffi-bindgen: DFphwwb_TVG9vT6yL6F5IQ
   toolchain-win64-aarch64-jj: BRrA6iH-TgeMJVLZWq8jcA
   toolchain-win64-aarch64-libxml2: fELjsIMwTw-zZQAAVzzN-A
@@ -2025,7 +2000,6 @@ existing_tasks:
   toolchain-win64-compiler-rt-21: PNtrgc1JRtiwJyKVnJwAfg
   toolchain-win64-dump_syms: KVU45NBpRsudK4IutnPBmA
   toolchain-win64-dxc: TIvMyipxQ9K7-0wT5KcAeg
-  toolchain-win64-dxc-upload-symbols: C7WFRMwFRpSNALwgMsQiOw
   toolchain-win64-embedded-uniffi-bindgen: P6DLKraESRSSBtTyovOTQQ
   toolchain-win64-fix-stacks: H0mnoR1nTEGmeE2KJaz5fQ
   toolchain-win64-geckodriver: JC9rkIViT3G9B-7eoSHnFw
@@ -2052,30 +2026,10 @@ existing_tasks:
   toolchain-win64-vs2026: V12zWRLbRoiVmE2g79-iWw
   toolchain-win64-winchecksec: CjJlh84CSwy44Wjt2xFuYg
   toolchain-wrench-deps: efWhlIBMS1uUnigsFYoqhg
-  upload-generated-sources-android-aarch64-shippable-lite/opt: QXDPw_7ZQO2Aty8z--4iZQ
-  upload-generated-sources-android-aarch64-shippable/opt: RzK8hSAYQjunms7DYnCm4Q
-  upload-generated-sources-android-arm-shippable-lite/opt: R6LZQibeRGSY7H6Z4udnvg
-  upload-generated-sources-android-arm-shippable/opt: Q3fbhSAqR7iAJVOa32EEAQ
-  upload-generated-sources-android-x86_64-shippable-lite/opt: H6I7hPsyRpOgum5p7iyufw
-  upload-generated-sources-android-x86_64-shippable/opt: K5L1Zx1rTWa1eafCTBo5IA
-  upload-generated-sources-dummy-devedition-macosx64-devedition: F6CRYWG_Qj26HhPPXwnOvw
-  upload-generated-sources-dummy-firefox-macosx64-shippable: U8keuI-tRCqzJV9Gp4ZsEw
   upload-generated-sources-linux64-aarch64-devedition/opt: dicaTI_aQgWVhLu5-F__HA
   upload-generated-sources-linux64-aarch64-shippable/opt: aO-tE0S5S0O9i9gFUfmwXg
   upload-generated-sources-linux64-devedition/opt: GmeNGsXGQ76R-3WvacqXLQ
   upload-generated-sources-linux64-shippable/opt: YJixrVqySVKheX5JOf7CYA
-  upload-generated-sources-macosx64-aarch64-devedition/opt: AcfLSPHARHeKh2sid0ycEw
-  upload-generated-sources-macosx64-aarch64-shippable/opt: Qmf9O_ARR4GfidF8mnA5lw
-  upload-generated-sources-macosx64-x64-devedition/opt: BkZAPSt5R9yY2t652Cx7Vw
-  upload-generated-sources-macosx64-x64-shippable/opt: AXAop7kHRKesf_CFiZMqxg
-  upload-generated-sources-win32-devedition/opt: a5evbPe_RcCAAgzYl7qupA
-  upload-generated-sources-win32-shippable/opt: aiKvKIacR0qQmfMmnUX2xQ
-  upload-generated-sources-win64-aarch64-devedition/opt: DfXLTzCGTuiKgstxu5PoGA
-  upload-generated-sources-win64-aarch64-shippable/opt: GF5tLoojTsGVncoPJS57Hw
-  upload-generated-sources-win64-devedition/opt: Rj_lINIOR1uqI3USf7jrmg
-  upload-generated-sources-win64-shippable/opt: Mrqld7UCSMG2THi9pqEfZQ
-  upload-symbols-dummy-devedition-macosx64-devedition: OlwvceFqQuGPNc44ZcJRBg
-  upload-symbols-dummy-firefox-macosx64-shippable: J6GsJxqEQWqjR4GfyLnZEw
   valgrind-linux64-valgrind-qr/opt-swr: UKx73roJSqWMODjzbr-bFQ
 files_changed:
   - browser/locales/l10n-changesets.json

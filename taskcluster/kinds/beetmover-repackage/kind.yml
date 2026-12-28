@@ -17,7 +17,6 @@ kind-dependencies:
     - build
     - shippable-l10n
     - upload-symbols
-    - upload-symbols-dummy
 
 only-for-build-platforms:
     - linux64-shippable/opt

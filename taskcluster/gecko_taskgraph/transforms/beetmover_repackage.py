@@ -96,19 +96,15 @@ transforms.add_validate(BeetmoverDescriptionSchema)
 
 @transforms.add
 def make_task_description(config, jobs):
-    optional_kinds = {
-        "upload-symbols",
-        "upload-symbols-dummy",
-    }
-    optional_inputs = {}
+    symbols = {}
     for dep in config.kind_dependencies_tasks.values():
-        if dep.kind not in optional_kinds or skip_only_or_not(config.config, dep):
+        if dep.kind != "upload-symbols" or skip_only_or_not(config.config, dep):
             continue
         for locale in _task_locales(dep):
-            key = (dep.kind, _package_identity(dep), locale)
-            if key in optional_inputs:
-                raise ValueError(f"Multiple package inputs for {key}")
-            optional_inputs[key] = dep
+            key = (_package_identity(dep), locale)
+            if key in symbols:
+                raise ValueError(f"Multiple symbol uploads for {key}")
+            symbols[key] = dep
 
     for job in jobs:
         signed = get_primary_dependency(config, job)
@@ -129,10 +125,9 @@ def make_task_description(config, jobs):
         symbol = source.task["extra"]["treeherder"]["symbol"]
         treeherder.setdefault("symbol", replace_group(symbol, "BMR"))
         dependencies = {"build": source, "signing": signed}
-        for kind in ("upload-symbols", "upload-symbols-dummy"):
-            dep = optional_inputs.get((kind, _package_identity(signed), locale))
-            if dep:
-                dependencies[kind] = dep
+        upload = symbols.get((_package_identity(signed), locale))
+        if upload:
+            dependencies["upload-symbols"] = upload
 
         attributes = copy_attributes_from_dependent_job(signed)
         attributes.update(job.get("attributes", {}))
@@ -184,57 +179,6 @@ def make_task_worker(config, jobs):
         if locale:
             worker["locale"] = locale
         job["worker"] = worker
-
-        yield job
-
-
-@transforms.add
-def strip_unwanted_langpacks_from_worker(config, jobs):
-    """Strips out langpacks where we didn't sign them.
-
-    This explicitly deletes langpacks from upstream artifacts and from artifact-maps.
-    Due to limitations in declarative artifacts, doing this was our easiest way right now.
-    """
-    ALWAYS_OK_PLATFORMS = {"linux64-shippable", "linux64-devedition"}
-    OSX_OK_PLATFORMS = {"macosx64-shippable", "macosx64-devedition"}
-    for job in jobs:
-        platform = job["attributes"].get("build_platform")
-        if platform in ALWAYS_OK_PLATFORMS:
-            # No need to strip anything
-            yield job
-            continue
-
-        for map in job["worker"].get("artifact-map", [])[:]:
-            if not any([path.endswith("target.langpack.xpi") for path in map["paths"]]):
-                continue
-            if map["locale"] == "ja-JP-mac":
-                # This locale should only exist on mac
-                assert platform in OSX_OK_PLATFORMS
-                continue
-            # map[paths] is being modified while iterating, so we need to resolve the
-            # ".keys()" iterator up front by throwing it into a list.
-            for path in list(map["paths"].keys()):
-                if path.endswith("target.langpack.xpi"):
-                    del map["paths"][path]
-            if map["paths"] == {}:
-                job["worker"]["artifact-map"].remove(map)
-
-        for artifact in job["worker"].get("upstream-artifacts", []):
-            if not any([
-                path.endswith("target.langpack.xpi") for path in artifact["paths"]
-            ]):
-                continue
-            if artifact["locale"] == "ja-JP-mac":
-                # This locale should only exist on mac
-                assert platform in OSX_OK_PLATFORMS
-                continue
-            artifact["paths"] = [
-                path
-                for path in artifact["paths"]
-                if not path.endswith("target.langpack.xpi")
-            ]
-            if artifact["paths"] == []:
-                job["worker"]["upstream-artifacts"].remove(artifact)
 
         yield job
 

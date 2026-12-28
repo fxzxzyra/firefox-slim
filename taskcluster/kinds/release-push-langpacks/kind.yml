@@ -25,8 +25,6 @@ task-defaults:
 only-for-build-platforms:
     - linux64-shippable/opt  # addons.mozilla.org only support 1 platform per locale. That's why we use linux64
     - linux64-devedition/opt
-    - macosx64-shippable/opt  # Although, we need the special locale "ja-JP-Mac" from this platform
-    - macosx64-devedition/opt
 
 tasks:
     release-push-langpacks:
@@ -37,16 +35,9 @@ tasks:
         worker:
             channel:
                 by-project:
-                    mozilla-release:
-                        by-platform:
-                            # ja-JP-mac is only langpack on mac, and is unlisted always
-                            macosx64.*: unlisted
-                            default: listed
+                    mozilla-release: listed
                     mozilla-beta:
                         by-platform:
-                            # ja-JP-mac is only langpack on mac, and is unlisted always
-                            macosx64-shippable.*: unlisted
-                            macosx64-devedition.*: unlisted
                             linux.*-devedition.*: unlisted
                             default: listed
                     default: unlisted

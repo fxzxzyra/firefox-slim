@@ -18,10 +18,6 @@ only-for-attributes:
     - shippable
     - upload-generated-sources
 
-not-for-build-platforms:
-    - macosx64-shippable/opt
-    - macosx64-devedition/opt
-
 tasks:
     upload-generated-sources:
         description: Upload generated source files from build

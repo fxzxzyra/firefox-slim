@@ -53,42 +53,18 @@ platform_names:
             linux64-devedition: 'linux-x86_64'
             linux64-aarch64-shippable: 'linux-aarch64'
             linux64-aarch64-devedition: 'linux-aarch64'
-            macosx64-shippable: 'mac'
-            macosx64-devedition: 'mac'
-            win32-shippable: 'win32'
-            win32-devedition: 'win32'
-            win64-shippable: 'win64'
-            win64-devedition: 'win64'
-            win64-aarch64-shippable: 'win64-aarch64'
-            win64-aarch64-devedition: 'win64-aarch64'
     tools_platform:
         by-platform:
             linux64-shippable: 'linux64'
             linux64-devedition: 'linux64-devedition'
             linux64-aarch64-shippable: 'linux64-aarch64'
             linux64-aarch64-devedition: 'linux64-aarch64-devedition'
-            macosx64-shippable: 'macosx64'
-            macosx64-devedition: 'macosx64-devedition'
-            win32-shippable: 'win32'
-            win32-devedition: 'win32-devedition'
-            win64-shippable: 'win64'
-            win64-devedition: 'win64-devedition'
-            win64-aarch64-shippable: 'win64-aarch64'
-            win64-aarch64-devedition: 'win64-aarch64-devedition'
     filename_platform:
         by-platform:
             linux64-shippable: 'linux64'
             linux64-devedition: 'linux64'
             linux64-aarch64-shippable: 'linux64-aarch64'
             linux64-aarch64-devedition: 'linux64-aarch64'
-            macosx64-shippable: 'macosx64'
-            macosx64-devedition: 'macosx64'
-            win32-shippable: 'win32'
-            win32-devedition: 'win32'
-            win64-shippable: 'win64'
-            win64-devedition: 'win64'
-            win64-aarch64-shippable: 'win64_aarch64'
-            win64-aarch64-devedition: 'win64_aarch64'
 
 default: &default
     from:
@@ -131,56 +107,14 @@ mapping:
     sbom.json:
         <<: *default
         description: "CycloneDX software bill of materials describing the build"
-        not_for_platforms:
-            - macosx64-shippable
-            - macosx64-devedition
         pretty_name: firefox-${version}.sbom.json
         checksums_path: ${path_platform}/${locale}/firefox-${version}.sbom.json
-        expiry: "1 year"
-    sbom-x86_64.json:
-        <<: *default
-        description: "CycloneDX software bill of materials describing the x86_64 half of the universal build"
-        only_for_platforms:
-            - macosx64-shippable
-            - macosx64-devedition
-        pretty_name: firefox-${version}.sbom-x86_64.json
-        checksums_path: ${path_platform}/${locale}/firefox-${version}.sbom-x86_64.json
-        expiry: "1 year"
-    sbom-aarch64.json:
-        <<: *default
-        description: "CycloneDX software bill of materials describing the aarch64 half of the universal build"
-        only_for_platforms:
-            - macosx64-shippable
-            - macosx64-devedition
-        pretty_name: firefox-${version}.sbom-aarch64.json
-        checksums_path: ${path_platform}/${locale}/firefox-${version}.sbom-aarch64.json
         expiry: "1 year"
     sbom-build-tooling.json:
         <<: *default
         description: "CycloneDX software bill of materials describing the tooling used to build and test"
-        not_for_platforms:
-            - macosx64-shippable
-            - macosx64-devedition
         pretty_name: firefox-${version}.sbom-build-tooling.json
         checksums_path: ${path_platform}/${locale}/firefox-${version}.sbom-build-tooling.json
-        expiry: "1 year"
-    sbom-build-tooling-x86_64.json:
-        <<: *default
-        description: "CycloneDX software bill of materials describing the tooling used to build and test the x86_64 half of the universal build"
-        only_for_platforms:
-            - macosx64-shippable
-            - macosx64-devedition
-        pretty_name: firefox-${version}.sbom-build-tooling-x86_64.json
-        checksums_path: ${path_platform}/${locale}/firefox-${version}.sbom-build-tooling-x86_64.json
-        expiry: "1 year"
-    sbom-build-tooling-aarch64.json:
-        <<: *default
-        description: "CycloneDX software bill of materials describing the tooling used to build and test the aarch64 half of the universal build"
-        only_for_platforms:
-            - macosx64-shippable
-            - macosx64-devedition
-        pretty_name: firefox-${version}.sbom-build-tooling-aarch64.json
-        checksums_path: ${path_platform}/${locale}/firefox-${version}.sbom-build-tooling-aarch64.json
         expiry: "1 year"
     target_info.txt:
         <<: *default
@@ -211,16 +145,14 @@ mapping:
         description: "Localized repack that grabs a packaged en-US Firefox and repackages it as locale-specific Firefox"
         locale_prefix: ''
         from:
-            - langpack-copy
-            - signing
+            by-platform:
+                linux64-aarch64.*: [langpack-copy]
+                default: [signing]
         only_for_platforms:
             - linux64-shippable
             - linux64-aarch64-shippable
             - linux64-devedition
             - linux64-aarch64-devedition
-            - macosx64-shippable
-            - win32-shippable
-            - win64-shippable
         pretty_name: ${locale}.xpi
         checksums_path: ${path_platform}/xpi/${locale}.xpi
         destinations:
@@ -253,20 +185,4 @@ mapping:
             - linux64-aarch64-devedition
         pretty_name: firefox-${version}.tar.xz.asc
         checksums_path: ${path_platform}/${locale}/firefox-${version}.tar.xz.asc
-        expiry: "1 year"
-    target.zip:
-        <<: *default
-        description: "Main package installer for Windows platforms"
-        all_locales: true
-        from:
-            - signing
-        only_for_platforms:
-            - win64-shippable
-            - win32-shippable
-            - win64-aarch64-shippable
-            - win64-devedition
-            - win32-devedition
-            - win64-aarch64-devedition
-        pretty_name: firefox-${version}.zip
-        checksums_path: ${path_platform}/${locale}/firefox-${version}.zip
         expiry: "1 year"

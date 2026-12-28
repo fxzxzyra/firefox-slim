@@ -94,30 +94,6 @@ def copy_attributes(config, jobs):
 
 
 @transforms.add
-def filter_out_macos_jobs_but_mac_only_locales(config, jobs):
-    for job in jobs:
-        dep_job = get_primary_dependency(config, job)
-        assert dep_job
-
-        build_platform = dep_job.attributes.get("build_platform")
-
-        if build_platform in ("linux64-devedition", "linux64-shippable"):
-            yield job
-        elif (
-            build_platform in ("macosx64-devedition", "macosx64-shippable")
-            and "ja-JP-mac" in job["attributes"]["chunk_locales"]
-        ):
-            # Other locales of the same job shouldn't be processed
-            job["attributes"]["chunk_locales"] = ["ja-JP-mac"]
-            job["label"] = job["label"].replace(
-                # Guard against a chunk 10 or chunk 1 (latter on try) weird munging
-                "-{}/".format(job["attributes"]["l10n_chunk"]),
-                "-ja-JP-mac/",
-            )
-            yield job
-
-
-@transforms.add
 def make_task_description(config, jobs):
     for job in jobs:
         dep_job = get_primary_dependency(config, job)
