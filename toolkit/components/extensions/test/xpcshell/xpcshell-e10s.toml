@@ -1,10 +1,6 @@
 [DEFAULT]
 head = "head.js head_telemetry.js"
 firefox-appdir = "browser"
-skip-if = [
-  "appname == 'thunderbird'",
-  "os == 'android'",
-]
 dupe-manifest = ""
 support-files = [
   "data/**",

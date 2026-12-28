@@ -11,7 +11,7 @@
 ["test_ext_webRequest_redirect_StreamFilter.js"]
 
 ["test_ext_webRequest_responseBody.js"]
-requesttimeoutfactor = 2  # Slow on Linux and Android debug
+requesttimeoutfactor = 2  # Slow on Linux debug
 
 ["test_ext_webRequest_startup_StreamFilter.js"]
 

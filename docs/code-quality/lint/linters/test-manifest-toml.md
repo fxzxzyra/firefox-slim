@@ -76,7 +76,6 @@ Expression ranks:
    - early_beta_or_earlier
    - false (*deprecated*)
    - gecko_profiler
-   - isolated_process
    - is_emulator
    - is_ubuntu (*deprecated*)
    - nightly_build

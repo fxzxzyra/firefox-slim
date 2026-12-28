@@ -3572,7 +3572,6 @@ toolbar#nav-bar {
             "condprof": options.conditionedProfile,
             "coverage": mozinfo.info.get("coverage", False),
             "nogpu": mozinfo.info.get("nogpu", False),
-            "isolated_process": options.isolated_process,
         })
 
         if not self.mozinfo_variables_shown:

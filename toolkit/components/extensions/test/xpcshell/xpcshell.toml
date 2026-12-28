@@ -2,12 +2,7 @@
 head = "head.js head_telemetry.js head_sync.js head_storage.js"
 firefox-appdir = "browser"
 dupe-manifest = ""
-support-files = [
-  "data/**",
-  "head_dnr.js",
-  "head_dnr_static_rules.js",
-  "xpcshell-content.toml",
-]
+support-files = ["data/**"]
 tags = "webextensions in-process-webextensions"
 
 # Make sure that loading the default settings for url-classifier-skip-urls
@@ -24,26 +19,16 @@ prefs = ["services.settings.server='data:,#remote-settings-dummy/v1'"]
 # go in one of:
 #
 #  - xpcshell-common.toml
-#    For tests which should run in all configurations.
+#    For tests which run with remote extensions.
 #  - xpcshell-common-e10s.toml
 #    For tests which should run in all configurations where e10s is enabled.
 #  - xpcshell-remote.toml
 #    For tests which should only run with both remote extensions and remote content.
 #  - xpcshell-content.toml
-#    For tests which rely on content pages, and should run in all configurations.
+#    For tests which rely on content pages in both e10s configurations.
 #  - xpcshell-e10s.toml
 #    For tests which rely on content pages, and should only run with remote content
 #    but in-process extensions.
-
-["include:xpcshell-common.toml"]
-run-if = [
-  "os == 'android'", # Android has no remote extensions, Bug 1535365
-]
-
-["include:xpcshell-content.toml"]
-run-if = [
-  "os == 'android'", # Android has no remote extensions, Bug 1535365
-]
 
 ["test_ExtensionShortcutKeyMap.js"]
 
@@ -52,9 +37,6 @@ run-if = [
 ["test_OriginControls.js"]
 
 ["test_StorageSyncService.js"]
-skip-if = [
-  "os == 'android' && arch == 'x86_64'",
-]
 
 ["test_WebExtensionPolicy.js"]
 
@@ -75,9 +57,6 @@ prefs = [
 ["test_ext_experiments_glean.js"]
 
 ["test_ext_geckoProfiler_schema.js"]
-run-if = [
-  "os != 'android'", # Not shipped on Android
-]
 
 ["test_ext_indexedDB_principal.js"]
 

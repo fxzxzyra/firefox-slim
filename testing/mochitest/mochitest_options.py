@@ -894,13 +894,6 @@ class MochitestArguments:
         "sslPort": DEFAULT_PORTS["https"],
         "webSocketPort": DEFAULT_PORTS["ws"],
         "webSocketSSLPort": DEFAULT_PORTS["wss"],
-        # The default websocket port is incorrect in mozprofile; it is
-        # set to the SSL proxy setting. See:
-        # see https://bugzilla.mozilla.org/show_bug.cgi?id=916517
-        # args.webSocketPort = DEFAULT_PORTS['ws']
-        #
-        # isolated_process is used in manifest but this is Android only
-        "isolated_process": False,
     }
 
     def validate(self, parser, options):

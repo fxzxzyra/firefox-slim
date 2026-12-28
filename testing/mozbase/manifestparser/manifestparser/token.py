@@ -234,9 +234,6 @@ class ManifestTokens:
         _gecko_profiler: Token = self.add(
             Token(t_type=t_other_flags, value="gecko_profiler")
         )
-        _isolated_process: Token = self.add(
-            Token(t_type=t_other_flags, value="isolated_process")
-        )
         _is_emulator: Token = self.add(Token(t_type=t_other_flags, value="is_emulator"))
         _is_ubuntu: Token = self.add(
             Token(t_type=t_other_flags, value="is_ubuntu")

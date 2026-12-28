@@ -1693,7 +1693,7 @@ def test_find_known_intermittent():
     sf.suggestions[job_id] = suggestions  # pre-cache suggestions
     manifest = "dom/midi/tests/mochitest.toml"
     filename = "test_midi_device_sysex.html"
-    skip_if = "os == 'android' && os_version == '14' && arch == 'x86_64' && isolated_process && xorigin"
+    skip_if = "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && xorigin"
 
     (bugid, comment, line_number) = sf.find_known_intermittent(
         repo, revision, task_id, manifest, filename, skip_if
@@ -1701,7 +1701,7 @@ def test_find_known_intermittent():
     assert bugid == 1814775
     assert (
         comment
-        == "Intermittent failure in manifest: \"dom/midi/tests/mochitest.toml\"\n  in test: \"[test_midi_device_sysex.html]\"\n     added skip-if: \"os == 'android' && os_version == '14' && arch == 'x86_64' && isolated_process && xorigin\"\nError log line 2546: https://treeherder.mozilla.org/logviewer?repo=try&job_id=530457469&lineNumber=2546"
+        == "Intermittent failure in manifest: \"dom/midi/tests/mochitest.toml\"\n  in test: \"[test_midi_device_sysex.html]\"\n     added skip-if: \"os == 'linux' && os_version == '24.04' && arch == 'x86_64' && xorigin\"\nError log line 2546: https://treeherder.mozilla.org/logviewer?repo=try&job_id=530457469&lineNumber=2546"
     )
     assert line_number == 2546
 

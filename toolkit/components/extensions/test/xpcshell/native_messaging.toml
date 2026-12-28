@@ -1,9 +1,6 @@
 [DEFAULT]
 head = "head.js head_native_messaging.js head_telemetry.js"
 firefox-appdir = "browser"
-run-if = [
-  "appname != 'thunderbird'",
-]
 subprocess = true
 support-files = ["data/**"]
 tags = "webextensions"

@@ -2,10 +2,6 @@
 head = "head.js head_remote.js head_legacy_ep.js"
 tail = ""
 firefox-appdir = "browser"
-skip-if = [
-  "appname == 'thunderbird'",
-  "os == 'android'",
-]
 dupe-manifest = ""
 
 # Make sure that loading the default settings for url-classifier-skip-urls

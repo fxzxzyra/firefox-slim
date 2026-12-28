@@ -33,20 +33,9 @@ prefs = ["services.settings.server='data:,#remote-settings-dummy/v1'"]
 ["test_ext_contentscript_xorigin_frame.js"]
 
 ["test_ext_ipcBlob.js"]
-skip-if = [
-  "os == 'android' && arch == 'x86_64'",
-]
 
 ["test_ext_proxy_http3.js"]
 support-files = ["!/netwerk/test/unit/proxy-ca.pem", "!/netwerk/test/unit/http2-ca.pem"]
-skip-if = [
-  "os == 'android'", # bug 1992996
-  "os == 'mac' && os_version == '10.15' && arch == 'x86_64'",
-  # Setting dontfragment socket option on MacOS 10.15 fails with -5987. Without
-  # dontfragment, PMTUD needs to be disabled. Without PMTUD, the HTTP/3 proxy
-  # outer connection can not carry the UDP datagrams of the HTTP/3 proxied inner
-  # connection. Disable test on MacOS 10.15.
-]
 
 ["test_extension_process_alive.js"]
 
