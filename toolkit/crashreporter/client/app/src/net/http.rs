@@ -110,22 +110,7 @@ impl<'a> RequestBuilder<'a> {
             return r;
         }
 
-        self.send_with_curl(url)
-    }
-
-    /// Send the request with the curl backend.
-    pub fn send_with_curl(&self, url: &str) -> std::io::Result<Request> {
-        // Windows 10+ and macOS 10.15+ contain `curl` 7.64.1+ as a system-provided executable, so
-        // `send_with_curl_executable` should not fail.
-        //
-        // Linux distros generally do not contain `curl`, but `libcurl` is very likely to be
-        // incidentally installed (if not outright part of the distro base packages). Based on a
-        // cursory look at the debian repositories as an exemplar, the curl executable (rather than
-        // library) is much less likely to be incidentally installed.
-        //
-        // For uniformity, we always will try the curl executable first, then try libcurl if that
-        // fails.
-
+        // Fall back to libcurl if the curl executable cannot be started.
         let curl_err = match self.send_with_curl_executable(url) {
             Ok(r) => return Ok(r),
             Err(e) => e,

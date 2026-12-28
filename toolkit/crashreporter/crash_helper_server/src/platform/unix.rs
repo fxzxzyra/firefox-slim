@@ -8,13 +8,8 @@ use nix::{
 };
 use std::{io::stdout, os::fd::AsFd};
 
-// Daemonize the current process by forking it and then immediately returning
-// in the parent. This should have been done via a double fork() in the
-// crash_helper_client crate, however the first fork() call causes issues to
-// Thunderbird on macOS 10.15 (see bug 1977514). This is a known problem with
-// macOS 10.15 implemenetation, not a flaw in our logic, and the only way to
-// work around it is to use posix_spawn() instead, which forces use to move
-// the step to reparent the crash helper to PID 1 here.
+// The client waits for the spawned process to exit and reads the helper's
+// PID from the pipe. Fork here so the helper can outlive Firefox.
 //
 // Note that if this fails for some reason, the crash helper will still launch,
 // but not as a daemon. Not ideal but still better to have a fallback.

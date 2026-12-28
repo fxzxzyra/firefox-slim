@@ -243,22 +243,10 @@ pub struct AssertFiles {
     files: HashMap<PathBuf, MockFileContent>,
 }
 
-// On windows we ignore drive prefixes. This is only relevant for real paths, which are only
-// present for edge case situations in tests (where AssertFiles is used).
-fn remove_prefix(p: &Path) -> &Path {
-    let mut iter = p.components();
-    if let Some(std::path::Component::Prefix(_)) = iter.next() {
-        iter.next(); // Prefix is followed by RootDir
-        iter.as_path()
-    } else {
-        p
-    }
-}
-
 impl AssertFiles {
     /// Assert that the given path contains the given content (as a utf8 string).
     pub fn check<P: AsRef<Path>, S: AsRef<str>>(&mut self, path: P, content: S) -> &mut Self {
-        let p = remove_prefix(path.as_ref());
+        let p = path.as_ref();
         let Some(mfc) = self.files.remove(p) else {
             panic!("missing file: {}", p.display());
         };
@@ -278,7 +266,7 @@ impl AssertFiles {
         path: P,
         content: B,
     ) -> &mut Self {
-        let p = remove_prefix(path.as_ref());
+        let p = path.as_ref();
         let Some(mfc) = self.files.remove(p) else {
             panic!("missing file: {}", p.display());
         };
@@ -294,13 +282,13 @@ impl AssertFiles {
 
     /// Ignore the given file (whether it exists or not).
     pub fn ignore<P: AsRef<Path>>(&mut self, path: P) -> &mut Self {
-        self.files.remove(remove_prefix(path.as_ref()));
+        self.files.remove(path.as_ref());
         self
     }
 
     /// Assert that the given path exists without checking its content.
     pub fn check_exists<P: AsRef<Path>>(&mut self, path: P) -> &mut Self {
-        let p = remove_prefix(path.as_ref());
+        let p = path.as_ref();
         if self.files.remove(p).is_none() {
             panic!("missing file: {}", p.display());
         }
