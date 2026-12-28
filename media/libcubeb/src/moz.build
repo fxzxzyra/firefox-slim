@@ -20,42 +20,13 @@ if CONFIG['MOZ_ALSA']:
     ]
     DEFINES['USE_ALSA'] = True
 
-if CONFIG["MOZ_PULSEAUDIO"] or CONFIG["MOZ_JACK"]:
-    SOURCES += [
-        '/third_party/cubeb/src/cubeb_resampler.cpp',
-    ]
-
 if CONFIG['MOZ_PULSEAUDIO']:
     DEFINES['USE_PULSE_RUST'] = True
-
-if CONFIG['MOZ_JACK']:
-    SOURCES += [
-        '/third_party/cubeb/src/cubeb_jack.cpp',
-    ]
-    USE_LIBS += [
-        'speex',
-    ]
-    DEFINES['USE_JACK'] = True
-
-if CONFIG['MOZ_OSS']:
-    SOURCES += [
-        '/third_party/cubeb/src/cubeb_oss.c',
-    ]
-    DEFINES['USE_OSS'] = True
-
-if CONFIG['MOZ_SNDIO']:
-    SOURCES += [
-        '/third_party/cubeb/src/cubeb_sndio.c',
-    ]
-    DEFINES['USE_SNDIO'] = True
 
 FINAL_LIBRARY = 'xul'
 
 if CONFIG['MOZ_ALSA']:
     CFLAGS += CONFIG['MOZ_ALSA_CFLAGS']
-
-CFLAGS += CONFIG['MOZ_JACK_CFLAGS']
-CFLAGS += CONFIG['MOZ_PULSEAUDIO_CFLAGS']
 
 LOCAL_INCLUDES += [
     '/media/libcubeb/include',
@@ -68,14 +39,11 @@ AllowCompilerWarnings()
 
 SOURCE_HEADERS += [
     "/third_party/cubeb/src/cubeb-internal.h",
-    "/third_party/cubeb/src/cubeb-jni.h",
     "/third_party/cubeb/src/cubeb-speex-resampler.h",
-    "/third_party/cubeb/src/cubeb_android.h",
     "/third_party/cubeb/src/cubeb_array_queue.h",
     "/third_party/cubeb/src/cubeb_audio_dump.h",
     "/third_party/cubeb/src/cubeb_log.h",
     "/third_party/cubeb/src/cubeb_mixer.h",
-    "/third_party/cubeb/src/cubeb_osx_run_loop.h",
     "/third_party/cubeb/src/cubeb_resampler.h",
     "/third_party/cubeb/src/cubeb_resampler_internal.h",
     "/third_party/cubeb/src/cubeb_ring_array.h",
@@ -84,7 +52,6 @@ SOURCE_HEADERS += [
     "/third_party/cubeb/src/cubeb_triple_buffer.h",
     "/third_party/cubeb/src/cubeb_utils.h",
     "/third_party/cubeb/src/cubeb_utils_unix.h",
-    "/third_party/cubeb/src/cubeb_utils_win.h",
     "cubeb_assert.h",
     "cubeb_tracing.h",
 ]

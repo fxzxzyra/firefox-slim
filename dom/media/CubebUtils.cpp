@@ -24,6 +24,7 @@
 #include <stdint.h>
 
 #include <algorithm>
+#include <string_view>
 
 #include "nsAppRunner.h"
 #include "nsContentUtils.h"
@@ -65,8 +66,6 @@
 #define PREF_AUDIOIPC_STACK_SIZE "media.audioipc.stack_size"
 #define PREF_AUDIOIPC_SHM_AREA_SIZE "media.audioipc.shm_area_size"
 
-#  define MOZ_CUBEB_REMOTING
-
 namespace mozilla {
 
 namespace {
@@ -105,33 +104,14 @@ bool sCubebMTGLatencyPrefSet = false;
 bool sAudioStreamInitEverSucceeded = false;
 bool sCubebForceNullContext = false;
 bool sRouteOutputAsVoice = false;
-#ifdef MOZ_CUBEB_REMOTING
 bool sCubebSandbox = false;
 size_t sAudioIPCStackSize;
 size_t sAudioIPCShmAreaSize;
-#endif
 StaticAutoPtr<char> sBrandName;
 StaticAutoPtr<char> sCubebBackendName;
 StaticAutoPtr<char> sCubebOutputDeviceName;
 
 const char kBrandBundleURL[] = "chrome://branding/locale/brand.properties";
-
-MOZ_RUNINIT std::unordered_map<std::string, BackendLabel>
-    kTelemetryBackendLabel = {
-        {"audiounit", BackendLabel::eAudiounit},
-        {"audiounit-rust", BackendLabel::eAudiounitRust},
-        {"aaudio", BackendLabel::eAaudio},
-        {"opensl", BackendLabel::eOpensl},
-        {"wasapi", BackendLabel::eWasapi},
-        {"winmm", BackendLabel::eWinmm},
-        {"alsa", BackendLabel::eAlsa},
-        {"jack", BackendLabel::eJack},
-        {"oss", BackendLabel::eOss},
-        {"pulse", BackendLabel::ePulse},
-        {"pulse-rust", BackendLabel::ePulseRust},
-        {"sndio", BackendLabel::eSndio},
-        {"sun", BackendLabel::eSunaudio},
-};
 
 // Prefered samplerate, in Hz (characteristic of the hardware, mixer, platform,
 // and API used).
@@ -145,7 +125,6 @@ MOZ_RUNINIT std::unordered_map<std::string, BackendLabel>
 // visible on the querying thread/CPU.
 static Atomic<uint32_t> sPreferredSampleRate{0};
 
-#ifdef MOZ_CUBEB_REMOTING
 // AudioIPC server handle
 void* sServerHandle = nullptr;
 
@@ -174,7 +153,6 @@ static void ShutdownAudioIPCServer() {
   audioipc2::audioipc2_server_stop(sServerHandle);
   sServerHandle = nullptr;
 }
-#endif  // MOZ_CUBEB_REMOTING
 }  // namespace
 
 static const uint32_t CUBEB_NORMAL_LATENCY_MS = 100;
@@ -359,20 +337,19 @@ void PrefChanged(const char* aPref, void* aClosure) {
     }
   }
 #endif
-#ifdef MOZ_CUBEB_REMOTING
   else if (strcmp(aPref, PREF_CUBEB_SANDBOX) == 0) {
     StaticMutexAutoLock lock(sMutex);
     sCubebSandbox = Preferences::GetBool(aPref);
     MOZ_LOG_FMT(gCubebLog, LogLevel::Verbose, "{}: {}", PREF_CUBEB_SANDBOX,
                 sCubebSandbox ? "true" : "false");
-#  if defined(MOZ_SANDBOX)
+#if defined(MOZ_SANDBOX)
     if (!sCubebSandbox && IsContentSandboxEnabled()) {
       sCubebSandbox = true;
       MOZ_LOG_FMT(gCubebLog, LogLevel::Error,
                   "{}: false, but content sandbox enabled - forcing true",
                   PREF_CUBEB_SANDBOX);
     }
-#  endif
+#endif
   } else if (strcmp(aPref, PREF_AUDIOIPC_STACK_SIZE) == 0) {
     StaticMutexAutoLock lock(sMutex);
     sAudioIPCStackSize = Preferences::GetUint(PREF_AUDIOIPC_STACK_SIZE,
@@ -380,9 +357,7 @@ void PrefChanged(const char* aPref, void* aClosure) {
   } else if (strcmp(aPref, PREF_AUDIOIPC_SHM_AREA_SIZE) == 0) {
     StaticMutexAutoLock lock(sMutex);
     sAudioIPCShmAreaSize = Preferences::GetUint(PREF_AUDIOIPC_SHM_AREA_SIZE);
-  }
-#endif
-  else if (strcmp(aPref, PREF_CUBEB_OUTPUT_VOICE_ROUTING) == 0) {
+  } else if (strcmp(aPref, PREF_CUBEB_OUTPUT_VOICE_ROUTING) == 0) {
     StaticMutexAutoLock lock(sMutex);
     sRouteOutputAsVoice = Preferences::GetBool(aPref);
     MOZ_LOG_FMT(gCubebLog, LogLevel::Verbose, "{}: {}",
@@ -529,7 +504,6 @@ void InitBrandName() {
   sBrandName[ascii.Length()] = 0;
 }
 
-#ifdef MOZ_CUBEB_REMOTING
 void InitAudioIPCConnection() {
   MOZ_ASSERT(NS_IsMainThread());
   auto contentChild = dom::ContentChild::GetSingleton();
@@ -551,9 +525,7 @@ void InitAudioIPCConnection() {
                     "SendCreateAudioIPCConnection rejected: {}", int(aReason));
       });
 }
-#endif
 
-#ifdef MOZ_CUBEB_REMOTING
 ipc::FileDescriptor CreateAudioIPCConnectionUnlocked(uint32_t aRemotePid) {
   MOZ_ASSERT(sCubebSandbox && XRE_IsParentProcess());
   if (!sServerHandle) {
@@ -576,19 +548,13 @@ ipc::FileDescriptor CreateAudioIPCConnectionUnlocked(uint32_t aRemotePid) {
     return ipc::FileDescriptor();
   }
   // Close rawFD since FileDescriptor's ctor cloned it.
-  // TODO: Find cleaner cross-platform way to close rawFD.
   close(rawFD);
   return fd;
 }
-#endif
 
 ipc::FileDescriptor CreateAudioIPCConnection(uint32_t aRemotePid) {
-#ifdef MOZ_CUBEB_REMOTING
   StaticMutexAutoLock lock(sMutex);
   return CreateAudioIPCConnectionUnlocked(aRemotePid);
-#else
-  return ipc::FileDescriptor();
-#endif
 }
 
 RefPtr<CubebHandle> GetCubebUnlocked() {
@@ -607,7 +573,6 @@ RefPtr<CubebHandle> GetCubebUnlocked() {
   }
 
   int rv = CUBEB_ERROR;
-#ifdef MOZ_CUBEB_REMOTING
   MOZ_LOG_FMT(gCubebLog, LogLevel::Info, "{}: {}", PREF_CUBEB_SANDBOX,
               sCubebSandbox ? "true" : "false");
 
@@ -646,7 +611,6 @@ RefPtr<CubebHandle> GetCubebUnlocked() {
       sCubebHandle = new CubebHandle(temp);
     }
   } else {
-#endif  // MOZ_CUBEB_REMOTING
     // When not using the audio IPC sandbox, cubeb_init below consumes
     // sBrandName directly. InitLibrary dispatches InitBrandName
     // asynchronously, so initialize it here if we are on the main thread and
@@ -654,20 +618,28 @@ RefPtr<CubebHandle> GetCubebUnlocked() {
     if (!sBrandName && NS_IsMainThread()) {
       InitBrandName();
     }
-      cubeb* temp = nullptr;
-      rv = cubeb_init(&temp, sBrandName, sCubebBackendName);
-      if (temp) {
-        sCubebHandle = new CubebHandle(temp);
-      }
-#ifdef MOZ_CUBEB_REMOTING
+    cubeb* temp = nullptr;
+    rv = cubeb_init(&temp, sBrandName, sCubebBackendName);
+    if (temp) {
+      sCubebHandle = new CubebHandle(temp);
+    }
   }
   sIPCConnection = nullptr;
-#endif  // MOZ_CUBEB_REMOTING
   NS_WARNING_ASSERTION(rv == CUBEB_OK, "Could not get a cubeb context.");
   sCubebState =
       (rv == CUBEB_OK) ? CubebState::Initialized : CubebState::Uninitialized;
 
   return sCubebHandle;
+}
+
+static BackendLabel BackendToLabel(std::string_view aBackend) {
+  if (aBackend == "alsa") {
+    return BackendLabel::eAlsa;
+  }
+  if (aBackend == "pulse-rust") {
+    return BackendLabel::ePulseRust;
+  }
+  return BackendLabel::eUnknown;
 }
 
 void ReportCubebBackendUsed() {
@@ -680,13 +652,8 @@ void ReportCubebBackendUsed() {
 
   MOZ_RELEASE_ASSERT(handle.get());
 
-  BackendLabel label = BackendLabel::eUnknown;
-  auto backend =
-      kTelemetryBackendLabel.find(cubeb_get_backend_id(handle->Context()));
-  if (backend != kTelemetryBackendLabel.end()) {
-    label = backend->second;
-  }
-
+  const char* backend = cubeb_get_backend_id(handle->Context());
+  const auto label = BackendToLabel(backend ? backend : "");
   mozilla::glean::media_audio::backend.EnumGet(label).Add();
 }
 
@@ -780,15 +747,10 @@ void InitLibrary() {
     cubeb_set_log_callback(CUBEB_LOG_NORMAL, CubebLogCallback);
   }
 
-  if (XRE_IsParentProcess()
-#  ifdef MOZ_CUBEB_REMOTING
-      || !sCubebSandbox
-#  endif
-  ) {
+  if (XRE_IsParentProcess() || !sCubebSandbox) {
     NS_DispatchToMainThread(
         NS_NewRunnableFunction("CubebUtils::InitLibrary", &InitBrandName));
   }
-#ifdef MOZ_CUBEB_REMOTING
   if (sCubebSandbox && XRE_IsContentProcess()) {
     if (atp_set_real_time_limit(0, 48000)) {
       MOZ_LOG_FMT(gCubebLog, LogLevel::Warning,
@@ -797,7 +759,6 @@ void InitLibrary() {
     InstallSoftRealTimeLimitHandler();
     InitAudioIPCConnection();
   }
-#endif
 
   // Ensure the CallbackThreadRegistry is not created in an audio callback by
   // creating it now.
@@ -825,19 +786,13 @@ void ShutdownLibrary() {
                        "to the cubeb ctx!");
   }
 
-#ifdef MOZ_CUBEB_REMOTING
   sIPCConnection = nullptr;
   ShutdownAudioIPCServer();
-#endif
 }
 
 bool SandboxEnabled() {
-#ifdef MOZ_CUBEB_REMOTING
   StaticMutexAutoLock lock(sMutex);
-  return !!sCubebSandbox;
-#else
-  return false;
-#endif
+  return sCubebSandbox;
 }
 
 already_AddRefed<SharedThreadPool> GetCubebOperationThread() {
@@ -876,11 +831,6 @@ char* GetForcedOutputDevice() {
   return sCubebOutputDeviceName;
 }
 
-cubeb_stream_prefs GetDefaultStreamPrefs(cubeb_device_type aType) {
-  cubeb_stream_prefs prefs = CUBEB_STREAM_PREF_NONE;
-  return prefs;
-}
-
 bool RouteOutputAsVoice() { return sRouteOutputAsVoice; }
 
 long datacb(cubeb_stream*, void*, const void*, void* out_buffer, long nframes) {
@@ -917,7 +867,7 @@ bool EstimatedLatencyDefaultDevices(double* aMean, double* aStdDev,
   output_params.rate = rate;
   output_params.channels = 2;
   output_params.layout = CUBEB_LAYOUT_UNDEFINED;
-  output_params.prefs = GetDefaultStreamPrefs(CUBEB_DEVICE_TYPE_OUTPUT);
+  output_params.prefs = CUBEB_STREAM_PREF_NONE;
   output_params.input_params = CUBEB_INPUT_PROCESSING_PARAM_NONE;
 
   latencyFrames = GetCubebMTGLatencyInFrames(&output_params);
@@ -927,7 +877,7 @@ bool EstimatedLatencyDefaultDevices(double* aMean, double* aStdDev,
   input_params.rate = rate;
   input_params.channels = 1;
   input_params.layout = CUBEB_LAYOUT_UNDEFINED;
-  input_params.prefs = GetDefaultStreamPrefs(CUBEB_DEVICE_TYPE_INPUT);
+  input_params.prefs = CUBEB_STREAM_PREF_NONE;
   input_params.input_params = CUBEB_INPUT_PROCESSING_PARAM_NONE;
 
   cubeb_stream* stm;

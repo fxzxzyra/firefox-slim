@@ -4073,7 +4073,7 @@ interface GleanImpl {
   }
 
   mediaAudio: {
-    backend: Record<"aaudio"|"alsa"|"audiounit"|"audiounit-rust"|"jack"|"opensl"|"oss"|"pulse"|"pulse-rust"|"sndio"|"sunaudio"|"unknown"|"wasapi"|"winmm", GleanCounter>;
+    backend: Record<"alsa"|"pulse-rust"|"unknown", GleanCounter>;
     initFailure: Record<"first"|"other", GleanCounter>;
   }
 

@@ -100,7 +100,6 @@ uint32_t GetCubebPlaybackLatencyInMilliseconds();
 uint32_t GetCubebMTGLatencyInFrames(cubeb_stream_params* params);
 bool CubebLatencyPrefSet();
 void GetCurrentBackend(nsAString& aBackend);
-cubeb_stream_prefs GetDefaultStreamPrefs(cubeb_device_type aType);
 char* GetForcedOutputDevice();
 // Returns true if the output streams should be routed like a stream containing
 // voice data, and not generic audio. This can influence audio processing and

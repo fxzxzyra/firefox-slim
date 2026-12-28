@@ -95,7 +95,7 @@ class TestToolkitMozConfigure(BaseConfigureTest):
                 )
 
     def test_linux_audio_backends(self):
-        backends = ("alsa", "jack", "oss", "pulseaudio", "sndio")
+        backends = ("alsa", "pulseaudio")
         selections = [[], *[[backend] for backend in backends], list(backends)]
         for selected in selections:
             with self.subTest(backends=selected):
@@ -116,7 +116,16 @@ class TestToolkitMozConfigure(BaseConfigureTest):
         self.assertTrue(sandbox._value_for(sandbox["imply_pulseaudio"]))
         self.assertIsNone(sandbox._value_for(sandbox["imply_alsa"]))
 
-        for backend in ("aaudio", "opensl", "audiounit", "sunaudio", "wasapi"):
+        for backend in (
+            "aaudio",
+            "audiounit",
+            "jack",
+            "opensl",
+            "oss",
+            "sndio",
+            "sunaudio",
+            "wasapi",
+        ):
             with self.subTest(unsupported=backend):
                 with self.assertRaises(InvalidOptionError):
                     sandbox = self.get_sandbox(

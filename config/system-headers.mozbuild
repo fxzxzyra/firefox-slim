@@ -1090,17 +1090,6 @@ if CONFIG["MOZ_SYSTEM_PIPEWIRE"]:
         "pipewire/pipewire.h",
     ]
 
-if CONFIG["MOZ_JACK"]:
-    system_headers += [
-        "jack/jack.h",
-        "jack/statistics.h",
-    ]
-
-if CONFIG["MOZ_SNDIO"]:
-    system_headers += [
-        "sndio.h",
-    ]
-
 if CONFIG["MOZ_SYSTEM_JPEG"]:
     system_headers += [
         "jpeglib.h",

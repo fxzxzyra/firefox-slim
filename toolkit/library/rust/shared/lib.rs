@@ -6,9 +6,7 @@ extern crate geckoservo;
 
 extern crate abridged_certs;
 extern crate app_collator_glue;
-#[cfg(feature = "cubeb-remoting")]
 extern crate audioipc2_client;
-#[cfg(feature = "cubeb-remoting")]
 extern crate audioipc2_server;
 extern crate authrs_bridge;
 extern crate buildid_reader_ffi;

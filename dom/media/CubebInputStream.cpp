@@ -49,7 +49,7 @@ static cubeb_stream_params CreateStreamInitParams(uint32_t aChannels,
   params.rate = aRate;
   params.channels = aChannels;
   params.layout = CUBEB_LAYOUT_UNDEFINED;
-  params.prefs = CubebUtils::GetDefaultStreamPrefs(CUBEB_DEVICE_TYPE_INPUT);
+  params.prefs = CUBEB_STREAM_PREF_NONE;
   params.input_params = CUBEB_INPUT_PROCESSING_PARAM_NONE;
 
   if (aIsVoice) {

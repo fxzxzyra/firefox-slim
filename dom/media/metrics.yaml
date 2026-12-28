@@ -62,19 +62,8 @@ media.audio:
     type: labeled_counter
     labels:
       - unknown
-      - audiounit
-      - audiounit-rust
-      - aaudio
-      - opensl
-      - wasapi
-      - winmm
       - alsa
-      - jack
-      - oss
-      - pulse
       - pulse-rust
-      - sndio
-      - sunaudio
     description: >
       The operating system audio backend
       (Migrated from the geckoview metric of the same name).

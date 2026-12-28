@@ -308,7 +308,7 @@ set_config("MOZ_WEBMIDI_MIDIR_IMPL", midir_support)
 option(
     "--enable-audio-backends",
     nargs="+",
-    choices=("alsa", "jack", "oss", "pulseaudio", "sndio"),
+    choices=("alsa", "pulseaudio"),
     default=("pulseaudio",),
     help="{Enable|Disable} various cubeb backends",
 )
@@ -320,23 +320,8 @@ def imply_alsa(values):
 
 
 @depends("--enable-audio-backends")
-def imply_jack(values):
-    return "jack" in values or None
-
-
-@depends("--enable-audio-backends")
-def imply_oss(values):
-    return "oss" in values or None
-
-
-@depends("--enable-audio-backends")
 def imply_pulseaudio(values):
     return "pulseaudio" in values or None
-
-
-@depends("--enable-audio-backends")
-def imply_sndio(values):
-    return "sndio" in values or None
 
 
 imply_option(
@@ -344,20 +329,10 @@ imply_option(
 )
 
 imply_option(
-    "--enable-jack", imply_jack, reason="--enable-audio-backends", when=use_pkg_config
-)
-
-set_config("MOZ_OSS", imply_oss, when="--enable-audio-backends")
-
-imply_option(
     "--enable-pulseaudio",
     imply_pulseaudio,
     reason="--enable-audio-backends",
     when=use_pkg_config,
-)
-
-imply_option(
-    "--enable-sndio", imply_sndio, reason="--enable-audio-backends", when=use_pkg_config
 )
 
 # ALSA cubeb backend
@@ -385,19 +360,6 @@ pkg_check_modules("MOZ_ALSA", "alsa", when=enable_alsa_or_midir_linux_support)
 set_config("MOZ_ALSA", True, when="--enable-alsa")
 set_define("MOZ_ALSA", True, when="--enable-alsa")
 
-# JACK cubeb backend
-# ==============================================================
-system_lib_option(
-    "--enable-jack",
-    env="MOZ_JACK",
-    help="Enable JACK audio backend",
-    when=use_pkg_config,
-)
-
-jack = pkg_check_modules("MOZ_JACK", "jack", when="--enable-jack")
-
-set_config("MOZ_JACK", depends_if(jack)(lambda _: True))
-
 # PulseAudio cubeb backend
 # ==============================================================
 option(
@@ -411,19 +373,6 @@ pulseaudio = pkg_check_modules("MOZ_PULSEAUDIO", "libpulse", when="--enable-puls
 
 set_config("MOZ_PULSEAUDIO", depends_if(pulseaudio)(lambda _: True))
 set_define("MOZ_PULSEAUDIO", depends_if(pulseaudio)(lambda _: True))
-
-# sndio cubeb backend
-# ==============================================================
-system_lib_option(
-    "--enable-sndio",
-    env="MOZ_SNDIO",
-    help="Enable sndio audio backend",
-    when=use_pkg_config,
-)
-
-sndio = pkg_check_modules("MOZ_SNDIO", "sndio", when="--enable-sndio")
-
-set_config("MOZ_SNDIO", depends_if(sndio)(lambda _: True))
 
 # Javascript engine
 # ==============================================================

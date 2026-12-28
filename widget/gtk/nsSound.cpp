@@ -28,7 +28,7 @@ typedef void (*ca_finish_callback_t)(ca_context* c, uint32_t id, int error_code,
 
 typedef int (*ca_context_create_fn)(ca_context**);
 typedef int (*ca_context_destroy_fn)(ca_context*);
-#if !defined(XP_OPENBSD) && ((defined MOZ_ALSA) || (defined MOZ_SNDIO))
+#ifdef MOZ_ALSA
 typedef int (*ca_context_set_driver_fn)(ca_context*, const char*);
 #endif
 typedef int (*ca_context_play_fn)(ca_context* c, uint32_t id, ...);
@@ -36,7 +36,7 @@ typedef int (*ca_context_change_props_fn)(ca_context* c, ...);
 
 static ca_context_create_fn ca_context_create;
 static ca_context_destroy_fn ca_context_destroy;
-#if !defined(XP_OPENBSD) && ((defined MOZ_ALSA) || (defined MOZ_SNDIO))
+#ifdef MOZ_ALSA
 static ca_context_set_driver_fn ca_context_set_driver;
 #endif
 static ca_context_play_fn ca_context_play;
@@ -59,31 +59,14 @@ static ca_context* ca_context_get_default() {
     return nullptr;
   }
 
-#if !defined(XP_OPENBSD) && ((defined MOZ_ALSA) || (defined MOZ_SNDIO))
-  {
-    // On most platforms, libcanberra is configured to prefer pulse.
-    // If the pulse daemon is not running then every time a sound is played
-    // libcanberra will dlopen libpulse.so and try to create a new context,
-    // which will fail.
-    // We don't really want this to happen every time a sound is played (this
-    // will stall the main thread, for instance, when opening a context menu),
-    // so try to use ALSA or sndio if cubeb is already using that.
-    // There is no point in doing this on OpenBSD, as system libcanberra
-    // already prefers sndio there, which should always work.
+#ifdef MOZ_ALSA
+  // Avoid retrying PulseAudio on the main thread when cubeb uses ALSA.
+  if (ca_context_set_driver) {
     nsAutoString backend;
     mozilla::CubebUtils::GetCurrentBackend(backend);
-
-    // Only check for each backend if we have support compiled in.
-#  ifdef MOZ_ALSA
     if (backend == u"alsa"_ns) {
       ca_context_set_driver(ctx, "alsa");
     }
-#  endif
-#  ifdef MOZ_SNDIO
-    if (backend == u"sndio"_ns) {
-      ca_context_set_driver(ctx, "sndio");
-    }
-#  endif
   }
 #endif
   g_private_set(&ctx_private, ctx);
@@ -155,7 +138,7 @@ nsSound::Init() {
         // at this point we know we have a good libcanberra library
         ca_context_destroy = (ca_context_destroy_fn)PR_FindFunctionSymbol(
             libcanberra, "ca_context_destroy");
-#if !defined(XP_OPENBSD) && ((defined MOZ_ALSA) || (defined MOZ_SNDIO))
+#ifdef MOZ_ALSA
         ca_context_set_driver = (ca_context_set_driver_fn)PR_FindFunctionSymbol(
             libcanberra, "ca_context_set_driver");
 #endif

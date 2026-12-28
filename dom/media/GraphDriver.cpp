@@ -550,7 +550,7 @@ void AudioCallbackDriver::Init(const nsCString& aStreamName) {
       AudioConfig::ChannelLayout(mOutputChannelCount).Map();
 
   output.layout = static_cast<uint32_t>(channelMap);
-  output.prefs = CubebUtils::GetDefaultStreamPrefs(CUBEB_DEVICE_TYPE_OUTPUT);
+  output.prefs = CUBEB_STREAM_PREF_NONE;
   if (mInputDevicePreference == CUBEB_DEVICE_PREF_VOICE &&
       CubebUtils::RouteOutputAsVoice()) {
     output.prefs |= static_cast<cubeb_stream_prefs>(CUBEB_STREAM_PREF_VOICE);
@@ -587,7 +587,7 @@ void AudioCallbackDriver::Init(const nsCString& aStreamName) {
   input = output;
   input.channels = mInputChannelCount;
   input.layout = CUBEB_LAYOUT_UNDEFINED;
-  input.prefs = CubebUtils::GetDefaultStreamPrefs(CUBEB_DEVICE_TYPE_INPUT);
+  input.prefs = CUBEB_STREAM_PREF_NONE;
   if (mInputDevicePreference == CUBEB_DEVICE_PREF_VOICE) {
     input.prefs |= static_cast<cubeb_stream_prefs>(CUBEB_STREAM_PREF_VOICE);
   }
@@ -1046,12 +1046,7 @@ void AudioCallbackDriver::StateCallback(cubeb_state aState) {
                         StateToString(aState)));
 
   if (aState == CUBEB_STATE_STARTED || aState == CUBEB_STATE_STOPPED) {
-    // Nothing to do for STARTED.
-    //
-    // For STOPPED, don't reset mAudioStreamState until after
-    // cubeb_stream_stop() returns, as wasapi_stream_stop() dispatches
-    // CUBEB_STATE_STOPPED before ensuring that data callbacks have finished.
-    // https://searchfox.org/mozilla-central/rev/f9beb753a84aa297713d1565dcd0c5e3c66e4174/media/libcubeb/src/cubeb_wasapi.cpp#3009,3012
+    // Leave mAudioStreamState unchanged until cubeb_stream_stop() returns.
     return;
   }
 
