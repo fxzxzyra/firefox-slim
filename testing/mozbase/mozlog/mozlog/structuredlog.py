@@ -419,7 +419,6 @@ class StructuredLogger:
         Unicode("name", default=None, optional=True),
         Dict(Any, "run_info", default=None, optional=True),
         Dict(Any, "version_info", default=None, optional=True),
-        Dict(Any, "device_info", default=None, optional=True),
         Dict(Any, "extra", default=None, optional=True),
     )
     def suite_start(self, data):
@@ -430,7 +429,6 @@ class StructuredLogger:
         :param dict run_info: Optional information typically provided by mozinfo.
         :param dict version_info: Optional target application version information provided
           by mozversion.
-        :param dict device_info: Optional target device information provided by mozdevice.
         """
         if not self._ensure_suite_state("suite_start", data):
             return

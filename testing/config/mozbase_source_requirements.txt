@@ -4,7 +4,6 @@
 --editable ../mozbase/manifestparser
 --editable ../mozbase/mozcrash
 --editable ../mozbase/mozdebug
---editable ../mozbase/mozdevice
 --editable ../mozbase/mozfile
 --editable ../mozbase/mozgeckoprofiler
 --editable ../mozbase/mozhttpd
@@ -13,7 +12,6 @@
 --editable ../mozbase/mozleak
 --editable ../mozbase/mozlog
 --editable ../mozbase/moznetwork
---editable ../mozbase/mozpower
 --editable ../mozbase/mozprocess
 --editable ../mozbase/mozprofile
 --editable ../mozbase/mozproxy

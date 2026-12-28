@@ -48,33 +48,8 @@ class HTMLFormatter(base.BaseFormatter):
                 html.style(raw(f.read())),
             )
 
-        date_format = "%d %b %Y %H:%M:%S"
         version_info = data.get("version_info")
         if version_info:
-            self.env["Device identifier"] = version_info.get("device_id")
-            self.env["Device firmware (base)"] = version_info.get(
-                "device_firmware_version_base"
-            )
-            self.env["Device firmware (date)"] = (
-                datetime.utcfromtimestamp(
-                    int(version_info.get("device_firmware_date"))
-                ).strftime(date_format)
-                if "device_firmware_date" in version_info
-                else None
-            )
-            self.env["Device firmware (incremental)"] = version_info.get(
-                "device_firmware_version_incremental"
-            )
-            self.env["Device firmware (release)"] = version_info.get(
-                "device_firmware_version_release"
-            )
-            self.env["Gaia date"] = (
-                datetime.utcfromtimestamp(int(version_info.get("gaia_date"))).strftime(
-                    date_format
-                )
-                if "gaia_date" in version_info
-                else None
-            )
             self.env["Gecko version"] = version_info.get("application_version")
             self.env["Gecko build"] = version_info.get("application_buildid")
 
@@ -89,20 +64,6 @@ class HTMLFormatter(base.BaseFormatter):
                         ]),
                         target="_blank",
                     )
-
-            if version_info.get("gaia_changeset"):
-                self.env["Gaia revision"] = html.a(
-                    version_info.get("gaia_changeset")[:12],
-                    href="https://github.com/mozilla-b2g/gaia/commit/%s"
-                    % version_info.get("gaia_changeset"),
-                    target="_blank",
-                )
-
-        device_info = data.get("device_info")
-        if device_info:
-            self.env["Device uptime"] = device_info.get("uptime")
-            self.env["Device memory"] = device_info.get("memtotal")
-            self.env["Device serial"] = device_info.get("id")
 
     def suite_end(self, data):
         self.suite_times["end"] = data["time"]

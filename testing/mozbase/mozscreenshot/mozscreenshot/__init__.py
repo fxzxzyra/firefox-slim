@@ -5,9 +5,7 @@
 import os
 import subprocess
 import tempfile
-import time
 
-import mozinfo
 from mozlog.formatters.process import strstatus
 
 
@@ -32,16 +30,8 @@ def dump_screen(utilityPath, log, prefix="mozilla-test-fail-screenshot_"):
 
     is_structured_log = hasattr(log, "process_exit")
 
-    # Need to figure out which OS-dependent tool to use
-    if mozinfo.isLinux:
-        utility = [os.path.join(utilityPath, "screentopng")]
-        utilityname = "screentopng"
-    elif mozinfo.isMac:
-        utility = ["/usr/sbin/screencapture", "-C", "-x", "-t", "png"]
-        utilityname = "screencapture"
-    elif mozinfo.isWin:
-        utility = [os.path.join(utilityPath, "screenshot.exe")]
-        utilityname = "screenshot"
+    utilityname = "screentopng"
+    utility = os.path.join(utilityPath, utilityname)
 
     # Get dir where to write the screenshot file
     parent_dir = os.environ.get("MOZ_UPLOAD_DIR", None)
@@ -56,87 +46,12 @@ def dump_screen(utilityPath, log, prefix="mozilla-test-fail-screenshot_"):
         )
         os.close(tmpfd)
 
-        if mozinfo.isMac and mozinfo.processor == "aarch64":
-            # On Apple Silicon, screencapture must run in the GUI login
-            # session to capture window contents. A LaunchAgent
-            # (com.mozilla.screencapture) polls for a trigger file and
-            # performs the capture in the correct context.
-            trigger_file = os.path.expanduser("~/.trigger_screenshot")
-            with open(trigger_file, "w") as f:
-                f.write(imgfilename)
-
-            if is_structured_log:
-                log.process_start(utilityname)
-
-            # Wait up to 5 seconds for the screenshot to appear
-            captured = False
-            for _ in range(10):
-                time.sleep(0.5)
-                try:
-                    if os.path.getsize(imgfilename) > 0:
-                        captured = True
-                        break
-                except OSError:
-                    pass
-
-            if is_structured_log:
-                log.process_exit(utilityname, 0 if captured else 1)
-            else:
-                printstatus(utilityname, 0 if captured else 1)
-
-            if not captured:
-                log.info("Timed out waiting for screenshot from LaunchAgent")
-        else:
-            if is_structured_log:
-                log.process_start(utilityname)
-            returncode = subprocess.call(utility + [imgfilename])
-            if is_structured_log:
-                log.process_exit(utilityname, returncode)
-            else:
-                printstatus(utilityname, returncode)
-    except OSError as err:
-        log.info(f"Failed to start {utility[0]} for screenshot: {err.strerror}")
-
-
-def dump_device_screen(device, log, prefix="mozilla-test-fail-screenshot_"):
-    """dumps a screenshot of a real device's entire screen to a directory
-    specified by the MOZ_UPLOAD_DIR environment variable. Cloned from
-    mozscreenshot.dump_screen.
-
-    :param device: Reference to an ADBDevice object which provides the
-        interface to interact with Android devices.
-    :param log: Reference to logger.
-    """
-    utilityname = "screencap"
-    is_structured_log = hasattr(log, "process_exit")
-
-    # Get dir where to write the screenshot file
-    parent_dir = os.environ.get("MOZ_UPLOAD_DIR", None)
-    if not parent_dir:
-        log.info("Failed to retrieve MOZ_UPLOAD_DIR env var")
-        return
-
-    # Run the capture
-    try:
-        # Android 6.0 and later support mktemp.  See
-        # https://android.googlesource.com/platform/system/core/
-        # +/master/shell_and_utilities/README.md#android-6_0-marshmallow
-        # We can use mktemp on real devices since we do not test on
-        # real devices older than Android 6.0. Note we must create the
-        # file without an extension due to limitations in mktemp.
-        filename = device.shell_output(
-            "mktemp -p %s %sXXXXXX" % (device.test_root, prefix)
-        )
-        pngfilename = filename + ".png"
-        device.mv(filename, pngfilename)
         if is_structured_log:
             log.process_start(utilityname)
-        device.shell_output("%s -p %s" % (utilityname, pngfilename))
+        returncode = subprocess.call([utility, imgfilename])
         if is_structured_log:
-            log.process_exit(utilityname, 0)
+            log.process_exit(utilityname, returncode)
         else:
-            printstatus(utilityname, 0)
-        device.pull(pngfilename, parent_dir)
-        device.rm(pngfilename)
-    except Exception as err:
-        log.info("Failed to start %s for screenshot: %s" % (utilityname, str(err)))
+            printstatus(utilityname, returncode)
+    except OSError as err:
+        log.info(f"Failed to start {utility} for screenshot: {err.strerror}")

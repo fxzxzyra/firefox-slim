@@ -32,7 +32,6 @@ gettinginfo
 setuprunning
 servingcontent
 loggingreporting
-devicemanagement
 ```
 
 [mochitest]: https://developer.mozilla.org/en-US/docs/Mochitest

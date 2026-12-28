@@ -93,9 +93,7 @@ TinderBoxPrintRe = {
             r"(?:TEST-UNEXPECTED-FAIL|PROCESS-CRASH) \| .* \|[^\|]* (application crashed|missing output line for total leaks!|negative leaks caught!|\d+ bytes leaked)"  # NOQA: E501
         ),
         "minimum_regex": re.compile(r"""(TEST-UNEXPECTED|PROCESS-CRASH)"""),
-        "retry_regex": re.compile(
-            r"""(No space left on device|ADBError|ADBProcessError|ADBTimeoutError|INFRA-ERROR)"""
-        ),
+        "retry_regex": re.compile(r"No space left on device|INFRA-ERROR"),
     },
 }
 

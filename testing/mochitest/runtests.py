@@ -3591,8 +3591,6 @@ toolbar#nav-bar {
             ),
             "xorigin": options.xOriginTests,
             "condprof": options.conditionedProfile,
-            "android": mozinfo.info.get("android", False),
-            "is_emulator": mozinfo.info.get("is_emulator", False),
             "coverage": mozinfo.info.get("coverage", False),
             "nogpu": mozinfo.info.get("nogpu", False),
             "isolated_process": options.isolated_process,
@@ -4007,14 +4005,11 @@ toolbar#nav-bar {
         except KeyboardInterrupt:
             self.log.info("runtests.py | Received keyboard interrupt.\n")
             status = -1
-        except Exception as e:
+        except Exception:
             traceback.print_exc()
             self.log.error(
                 "Automation Error: Received unexpected exception while running application\n"
             )
-            if "ADBTimeoutError" in repr(e):
-                self.log.info("runtests.py | Device disconnected. Aborting test.\n")
-                raise
             status = 1
         finally:
             self.stopServers()

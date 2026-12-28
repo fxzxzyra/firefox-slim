@@ -7,7 +7,6 @@
 #   https://developer.android.com/tools/releases/platforms
 #   https://apilevels.com/
 #   https://en.wikipedia.org/wiki/Android_version_history
-#   testing/mozbase/mozdevice/mozdevice/version_codes.py
 # MUST be a 1-1 map. Order is preserved and matters: the "Unknown Android
 # API version" error message lists APIs in this order.
 android_os_to_api_map:

@@ -4,7 +4,6 @@
 ../mozbase/manifestparser
 ../mozbase/mozcrash
 ../mozbase/mozdebug
-../mozbase/mozdevice
 ../mozbase/mozfile
 ../mozbase/mozgeckoprofiler
 ../mozbase/mozhttpd
@@ -13,7 +12,6 @@
 ../mozbase/mozleak
 ../mozbase/mozlog
 ../mozbase/moznetwork
-../mozbase/mozpower
 ../mozbase/mozprocess
 ../mozbase/mozprofile
 ../mozbase/mozproxy

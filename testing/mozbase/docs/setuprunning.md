@@ -11,7 +11,6 @@ correctly handling the case where the system crashes.
 mozfile
 mozgeckoprofiler
 mozinstall
-mozpower
 mozprofile
 mozprocess
 mozrunner

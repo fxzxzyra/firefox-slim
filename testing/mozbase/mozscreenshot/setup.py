@@ -31,6 +31,6 @@ setup(
     license="MPL",
     packages=["mozscreenshot"],
     zip_safe=False,
-    install_requires=["mozlog", "mozinfo"],
+    install_requires=["mozlog"],
     python_requires=">=3.8",
 )

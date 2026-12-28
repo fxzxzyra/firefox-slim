@@ -550,9 +550,7 @@ def test_testsummary_emits_test_start_and_end_separately():
 
 def test_testsummary_keeps_a_harness_abort_as_log_and_test_end():
     """
-    A harness abort reaches the summary as an ERROR log line, but only the
-    test_end RemoteProcessMonitor emits alongside it carries a status and the
-    test it is attributed to.
+    Only the test_end event identifies the timed out test and its status.
     """
     fmt = TestSummaryFormatter()
     message = "application timed out after 370 seconds with no output"
@@ -575,7 +573,7 @@ def test_testsummary_keeps_a_harness_abort_as_log_and_test_end():
             "status": "TIMEOUT",
             "expected": "PASS",
             "message": message,
-            "source": "mozdevice",
+            "source": "mochitest",
         })
     )
     assert result["status"] == "TIMEOUT"

@@ -339,20 +339,6 @@ class SingleTestMixin:
 
         dirs = self.query_abs_dirs()
         mozinfo.find_and_update_from_json(dirs["abs_test_install_dir"])
-        if mozinfo.info["buildapp"] == "mobile/android":
-            # extra android mozinfo normally comes from device queries, but this
-            # code may run before the device is ready, so rely on configuration
-            from mozinfo.platforminfo import android_api_to_os_version
-
-            mozinfo.update({
-                "android_version": str(self.config.get("android_version", 34))
-            })
-            mozinfo.update({
-                "os_version": android_api_to_os_version(
-                    self.config.get("android_version", 34)
-                )
-            })
-            mozinfo.update({"is_emulator": self.config.get("is_emulator", True)})
 
         # variants
         mozinfo.update({"e10s": self.config.get("e10s", True)})

@@ -25,7 +25,6 @@ pth:testing/marionette/harness
 pth:testing/mozbase/manifestparser
 pth:testing/mozbase/mozcrash
 pth:testing/mozbase/mozdebug
-pth:testing/mozbase/mozdevice
 pth:testing/mozbase/mozfile
 pth:testing/mozbase/mozgeckoprofiler
 pth:testing/mozbase/mozhttpd
@@ -34,7 +33,6 @@ pth:testing/mozbase/mozinstall
 pth:testing/mozbase/mozleak
 pth:testing/mozbase/mozlog
 pth:testing/mozbase/moznetwork
-pth:testing/mozbase/mozpower
 pth:testing/mozbase/mozprocess
 pth:testing/mozbase/mozprofile
 pth:testing/mozbase/mozproxy
