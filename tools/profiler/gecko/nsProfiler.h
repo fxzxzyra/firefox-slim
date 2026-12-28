@@ -101,14 +101,14 @@ class nsProfiler final : public nsIProfiler {
 
   // These fields are all related to profile gathering.
   mozilla::Vector<ExitProfile> mExitProfiles;
-  mozilla::Maybe<mozilla::MozPromiseHolder<GatheringPromise>> mPromiseHolder;
+  // Identifies the active capture, or null when no capture is in progress.
+  RefPtr<GatheringPromise::Private> mGatheringPromise;
   nsCOMPtr<nsIThread> mSymbolTableThread;
   mozilla::Maybe<mozilla::FailureLatchSource> mFailureLatchSource;
   mozilla::Maybe<SpliceableChunkedJSONWriter> mWriter;
   mozilla::Maybe<mozilla::ProfileGenerationAdditionalInformation>
       mProfileGenerationAdditionalInformation;
   mozilla::Vector<PendingProfile> mPendingProfiles;
-  bool mGathering;
   nsCOMPtr<nsITimer> mGatheringTimer;
   // Supplemental log to the profiler's "profilingLog" (which has already been
   // completed in JSON profiles that are gathered).

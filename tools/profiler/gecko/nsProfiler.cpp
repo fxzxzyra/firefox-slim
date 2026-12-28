@@ -56,7 +56,7 @@ static constexpr size_t scLengthAccumulationThreshold = scLengthMax - 16 * 1024;
 
 NS_IMPL_ISUPPORTS(nsProfiler, nsIProfiler)
 
-nsProfiler::nsProfiler() : mGathering(false) {}
+nsProfiler::nsProfiler() = default;
 
 nsProfiler::~nsProfiler() {
   if (mSymbolTableThread) {
@@ -873,11 +873,12 @@ bool nsProfiler::SendProgressRequest(PendingProfile& aPendingProfile) {
     aEvent.append(Json::Value::UInt64(aPendingProfile.childPid));
   });
   aPendingProfile.lastProgressRequest = TimeStamp::Now();
+  RefPtr<GatheringPromise> promise = mGatheringPromise;
   progressPromise->Then(
       GetMainThreadSerialEventTarget(), __func__,
-      [self = RefPtr<nsProfiler>(this),
-       childPid = aPendingProfile.childPid](GatherProfileProgress&& aResult) {
-        if (!self->mGathering) {
+      [self = RefPtr<nsProfiler>(this), childPid = aPendingProfile.childPid,
+       promise](GatherProfileProgress&& aResult) {
+        if (self->mGatheringPromise != promise) {
           return;
         }
         PendingProfile* pendingProfile = self->GetPendingProfile(childPid);
@@ -918,9 +919,9 @@ bool nsProfiler::SendProgressRequest(PendingProfile& aPendingProfile) {
           }
         }
       },
-      [self = RefPtr<nsProfiler>(this), childPid = aPendingProfile.childPid](
-          ipc::ResponseRejectReason&& aReason) {
-        if (!self->mGathering) {
+      [self = RefPtr<nsProfiler>(this), childPid = aPendingProfile.childPid,
+       promise](ipc::ResponseRejectReason&& aReason) {
+        if (self->mGatheringPromise != promise) {
           return;
         }
         PendingProfile* pendingProfile = self->GetPendingProfile(childPid);
@@ -1045,7 +1046,7 @@ bool nsProfiler::SendProgressRequest(PendingProfile& aPendingProfile) {
 
   DEBUG_LOG("GatheringTimerCallback() - Timeout!");
   self->mGatheringTimer = nullptr;
-  if (!profiler_is_active() || !self->mGathering) {
+  if (!profiler_is_active() || !self->mGatheringPromise) {
     // Not gathering anymore.
     return;
   }
@@ -1098,7 +1099,7 @@ void nsProfiler::GatheredOOPProfile(
     return;
   }
 
-  if (!mGathering) {
+  if (!mGatheringPromise) {
     // If we're not actively gathering, then we don't actually care that we
     // gathered a profile here. This can happen for processes that exit while
     // profiling.
@@ -1106,7 +1107,7 @@ void nsProfiler::GatheredOOPProfile(
   }
 
   MOZ_RELEASE_ASSERT(mWriter.isSome(),
-                     "Should always have a writer if mGathering is true");
+                     "Should always have a writer if gathering is active");
 
   // Combine all the additional information into a single struct.
   if (aAdditionalInformation.isSome()) {
@@ -1174,13 +1175,14 @@ RefPtr<nsProfiler::GatheringPromise> nsProfiler::StartGathering(
     double aSinceTime) {
   MOZ_RELEASE_ASSERT(NS_IsMainThread());
 
-  if (mGathering) {
+  if (mGatheringPromise) {
     // If we're already gathering, return a rejected promise - this isn't
     // going to end well.
     return GatheringPromise::CreateAndReject(NS_ERROR_NOT_AVAILABLE, __func__);
   }
 
-  mGathering = true;
+  mGatheringPromise = new GatheringPromise::Private(__func__);
+  RefPtr<GatheringPromise> promise = mGatheringPromise;
   mGatheringLog = std::make_unique<Json::Value>(Json::objectValue);
   (*mGatheringLog)[Json::StaticString{
       "profileGatheringLogBegin" TIMESTAMP_JSON_SUFFIX}] =
@@ -1206,7 +1208,7 @@ RefPtr<nsProfiler::GatheringPromise> nsProfiler::StartGathering(
   MOZ_ASSERT(mPendingProfiles.empty());
   if (!mPendingProfiles.reserve(profiles.Length())) {
     ResetGathering(NS_ERROR_OUT_OF_MEMORY);
-    return GatheringPromise::CreateAndReject(NS_ERROR_OUT_OF_MEMORY, __func__);
+    return promise;
   }
 
   mFailureLatchSource.emplace();
@@ -1226,7 +1228,7 @@ RefPtr<nsProfiler::GatheringPromise> nsProfiler::StartGathering(
     // stopped on a different thread since that call. Either way, we need to
     // reject the promise and stop gathering.
     ResetGathering(NS_ERROR_NOT_AVAILABLE);
-    return GatheringPromise::CreateAndReject(NS_ERROR_NOT_AVAILABLE, __func__);
+    return promise;
   }
 
   mProfileGenerationAdditionalInformation->Append(rv.unwrap());
@@ -1284,9 +1286,6 @@ RefPtr<nsProfiler::GatheringPromise> nsProfiler::StartGathering(
     LogEventLiteralString("No exit profiles.");
   }
 
-  mPromiseHolder.emplace();
-  RefPtr<GatheringPromise> promise = mPromiseHolder->Ensure(__func__);
-
   // Keep the array property "processes" and the root object in mWriter open
   // until FinishGathering() is called. As profiles from the other processes
   // come in, they will be inserted and end up in the right spot.
@@ -1322,8 +1321,11 @@ RefPtr<nsProfiler::GatheringPromise> nsProfiler::StartGathering(
       });
       profile.profilePromise->Then(
           GetMainThreadSerialEventTarget(), __func__,
-          [self = RefPtr<nsProfiler>(this), childPid = profile.childPid](
+          [self = RefPtr<nsProfiler>(this), childPid = profile.childPid, promise](
               IPCProfileAndAdditionalInformation&& aResult) {
+            if (self->mGatheringPromise != promise) {
+              return;
+            }
             PendingProfile* pendingProfile = self->GetPendingProfile(childPid);
             mozilla::ipc::Shmem profileShmem = aResult.profileShmem();
             LOG("GatherProfile(%u) response: %u bytes (%u were pending, %s %u)",
@@ -1366,8 +1368,11 @@ RefPtr<nsProfiler::GatheringPromise> nsProfiler::StartGathering(
               self->GatheredOOPProfile(childPid, ""_ns, Nothing());
             }
           },
-          [self = RefPtr<nsProfiler>(this),
-           childPid = profile.childPid](ipc::ResponseRejectReason&& aReason) {
+          [self = RefPtr<nsProfiler>(this), childPid = profile.childPid,
+           promise](ipc::ResponseRejectReason&& aReason) {
+            if (self->mGatheringPromise != promise) {
+              return;
+            }
             PendingProfile* pendingProfile = self->GetPendingProfile(childPid);
             LOG("GatherProfile(%u) rejection: %d (%u were pending, %s %u)",
                 unsigned(childPid), (int)aReason,
@@ -1434,7 +1439,7 @@ RefPtr<nsProfiler::SymbolTablePromise> nsProfiler::GetSymbolTableMozPromise(
 void nsProfiler::FinishGathering() {
   MOZ_RELEASE_ASSERT(NS_IsMainThread());
   MOZ_RELEASE_ASSERT(mWriter.isSome());
-  MOZ_RELEASE_ASSERT(mPromiseHolder.isSome());
+  MOZ_RELEASE_ASSERT(mGatheringPromise);
   MOZ_RELEASE_ASSERT(mProfileGenerationAdditionalInformation.isSome());
 
   // Close the "processes" array property.
@@ -1514,7 +1519,7 @@ void nsProfiler::FinishGathering() {
              "We still expected a null at the end of the string buffer");
 
   mProfileGenerationAdditionalInformation->FinishGathering();
-  mPromiseHolder->Resolve(
+  std::exchange(mGatheringPromise, nullptr)->Resolve(
       ProfileAndAdditionalInformation{
           std::move(result),
           std::move(*mProfileGenerationAdditionalInformation)},
@@ -1525,13 +1530,12 @@ void nsProfiler::FinishGathering() {
 
 void nsProfiler::ResetGathering(nsresult aPromiseRejectionIfPending) {
   // If we have an unfulfilled Promise in flight, we should reject it before
-  // destroying the promise holder.
-  if (mPromiseHolder.isSome()) {
-    mPromiseHolder->RejectIfExists(aPromiseRejectionIfPending, __func__);
-    mPromiseHolder.reset();
+  // releasing the promise.
+  if (mGatheringPromise) {
+    std::exchange(mGatheringPromise, nullptr)
+        ->Reject(aPromiseRejectionIfPending, __func__);
   }
   mPendingProfiles.clearAndFree();
-  mGathering = false;
   mGatheringLog = nullptr;
   if (mGatheringTimer) {
     mGatheringTimer->Cancel();
