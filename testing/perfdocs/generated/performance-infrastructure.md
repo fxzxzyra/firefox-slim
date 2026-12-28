@@ -4,7 +4,7 @@
 :depth: 3
 ```
 
-Performance tests run on bare metal, or real hardware devices instead of virtual machines (the memory tests and Talos xperf are the only exceptions). This gives us more realistic performance metrics, and helps with decreasing the variability of our data. See below for information on what hardware is used for each of the platforms we test on, try run wait times as well as guidelines for requesting new devices.
+Performance tests run on bare metal, or real hardware devices instead of virtual machines (the memory tests are the only exceptions). This gives us more realistic performance metrics, and helps with decreasing the variability of our data. See below for information on what hardware is used for each of the platforms we test on, try run wait times as well as guidelines for requesting new devices.
 
 ## Platforms and Hardware Used
 
@@ -235,11 +235,10 @@ Image: ubuntu-2404-headless
 
 #### Azure Standard_F8alds_v7
 
-Azure virtual machines. As with the Linux virtual machines above, they are only used by the tests that do not need bare metal: the memory tests and the Talos xperf test, which needs the privileged pool to record ETW traces.
+Azure virtual machines. As with the Linux virtual machines above, they are only used by the tests that do not need bare metal: the memory tests.
 
 * **Worker pools, and their platforms**:
   * `gecko-t/win11-64-25h2`
-  * `gecko-t/win11-64-25h2-privileged`
 
 ```text
 Instance Type: Standard_F8alds_v7

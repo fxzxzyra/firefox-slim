@@ -15,7 +15,7 @@ from talos.config import (
     get_configs,
     get_test,
 )
-from talos.test import PageloaderTest, Test, tp5n
+from talos.test import PageloaderTest, Test, tp5o
 
 ORIGINAL_DEFAULTS = copy.deepcopy(DEFAULTS)
 
@@ -34,30 +34,21 @@ class mock_test(PageloaderTest):
         "userready",
         "testeventmap",
         "base_vs_ref",
-        "mainthread",
         "resolution",
         "cycles",
         "gecko_profile",
         "gecko_profile_interval",
         "gecko_profile_entries",
         "tptimeout",
-        "win_counters",
-        "linux_counters",
-        "mac_counters",
+        "counters",
         "tpscrolltest",
-        "xperf_counters",
         "timeout",
         "shutdown",
         "profile_path",
-        "xperf_providers",
-        "xperf_user_providers",
-        "xperf_stackwalk",
         "format_pagename",
         "filters",
         "preferences",
         "extensions",
-        "setup",
-        "cleanup",
         "lower_is_better",
         "alert_threshold",
         "unit",
@@ -97,7 +88,7 @@ class Test_get_test:
 
     def test_doesnt_override_specific_keys_unless_they_are_null(self):
         test_instance = mock_test()
-        test_dict = get_test({}, self.global_overrides, [], test_instance)
+        test_dict = get_test({}, self.global_overrides, test_instance)
 
         assert test_dict["tpmozafterpaint"] == "value"
         assert test_dict["firstpaint"] == "value"
@@ -108,7 +99,7 @@ class Test_get_test:
         test_instance = mock_test(
             tpmozafterpaint=None, firstpaint=None, userready=None, fnbpaint=None
         )
-        test_dict = get_test({}, self.global_overrides, [], test_instance)
+        test_dict = get_test({}, self.global_overrides, test_instance)
 
         assert test_dict["tpmozafterpaint"] == "overriden"
         assert test_dict["firstpaint"] == "overriden"
@@ -123,7 +114,7 @@ class Test_get_test:
             url="${talos}/test_page.html", tpmanifest="${talos}/file.manifest"
         )
 
-        test_dict = get_test(self.config, self.global_overrides, [], test_instance)
+        test_dict = get_test(self.config, self.global_overrides, test_instance)
         assert test_dict["url"].startswith("http://test_webserver/")
         assert "${talos}" not in test_dict["url"]
         assert "${talos}" not in test_dict["tpmanifest"]
@@ -132,26 +123,8 @@ class Test_get_test:
         manifest_file = tmpdir.join("file.manifest").ensure(file=True)
         test_instance = mock_test(url="test_page.html", tpmanifest=str(manifest_file))
 
-        test_dict = get_test(self.config, self.global_overrides, [], test_instance)
+        test_dict = get_test(self.config, self.global_overrides, test_instance)
         assert test_dict["tpmanifest"].endswith(".develop")
-
-    def test_add_counters(self):
-        test_instance = mock_test(
-            linux_counters=None,
-            mac_counters=[],
-            win_counters=["counter_a"],
-            xperf_counters=["counter_a", "counter_extra"],
-        )
-
-        counters = ["counter_a", "counter_b", "counter_c"]
-        test_dict = get_test(
-            self.config, self.global_overrides, counters, test_instance
-        )
-
-        assert test_dict["linux_counters"] == counters
-        assert test_dict["mac_counters"] == counters
-        assert test_dict["win_counters"] == counters
-        assert set(test_dict["xperf_counters"]) == set(counters + ["counter_extra"])
 
 
 class Test_get_browser_config:
@@ -166,21 +139,16 @@ class Test_get_browser_config:
         "webserver",
     )
     optional = [
-        "bcontroller_config",
-        "child_process",
         "debug",
         "debugger",
         "debugger_args",
         "develop",
         "e10s",
-        "process",
         "framework",
         "repository",
         "sourcestamp",
         "symbols_path",
         "test_timeout",
-        "xperf_path",
-        "error_filename",
         "no_upload_results",
         "subtests",
         "preferences",
@@ -220,7 +188,7 @@ class Test_get_browser_config:
 class Test_get_config:
     @classmethod
     def setup_class(cls):
-        cls.argv = "--suite other --mainthread -e /some/random/path".split()
+        cls.argv = "--suite other -e /some/random/path".split()
         cls.argv_unprovided_tests = "-e /some/random/path".split()
         cls.argv_unknown_suite = (
             "--suite random-unknown-suite -e /some/random/path".split()
@@ -232,7 +200,6 @@ class Test_get_config:
         --gecko-profile
         --gecko-profile-interval 1000
         --gecko-profile-entries 1000
-        --mainthread
         --tpcycles 20
         --mozAfterPaint
         --firstPaint
@@ -280,7 +247,6 @@ class Test_get_config:
         cls.argv_offscreencanvas_webcodecs_worker_2d_h264 = "--activeTests offscreencanvas_webcodecs_worker_2d_h264 -e /some/random/path".split()
         cls.argv_offscreencanvas_webcodecs_worker_2d_vp9 = "--activeTests offscreencanvas_webcodecs_worker_2d_vp9 -e /some/random/path".split()
         cls.argv_offscreencanvas_webcodecs_worker_2d_av1 = "--activeTests offscreencanvas_webcodecs_worker_2d_av1 -e /some/random/path".split()
-        cls.argv_tp5n = "--activeTests tp5n -e /some/random/path".split()
         cls.argv_tp5o = "--activeTests tp5o -e /some/random/path".split()
         cls.argv_tp5o_webext = "--activeTests tp5o_webext -e /some/random/path".split()
         cls.argv_tp5o_scroll = "--activeTests tp5o_scroll -e /some/random/path".split()
@@ -327,7 +293,6 @@ class Test_get_config:
         # expected keys are there
         assert config["browser_path"] == "/some/random/path"
         assert config["suite"] == "other"
-        assert config["mainthread"] is True
 
         # default values overriden
         config = get_config(self.argv_overrides_defaults)
@@ -350,11 +315,11 @@ class Test_get_config:
     @pytest.mark.parametrize("timeout", [None, 2500, 15000])
     @mock.patch("talos.config.build_manifest", conftest.patched_build_manifest)
     def test_pageloader_timeout_default_and_cli_override(self, timeout):
-        args = self.argv_tp5n[:]
+        args = self.argv_tp5o[:]
         if timeout is not None:
             args += ["--tptimeout", str(timeout)]
         config = get_config(args)
-        expected = tp5n.tptimeout if timeout is None else timeout
+        expected = tp5o.tptimeout if timeout is None else timeout
         assert config["tests"][0]["tptimeout"] == expected
 
     def test_config_has_tests(self):
@@ -383,12 +348,9 @@ class Test_get_config:
         assert (
             test_config["url"] != "startup_test/tspaint_test.html"
         )  # interpolation was done
-        assert test_config["xperf_counters"] == []
         # TODO: these don't work; is this a bug?
-        # assert test_config['win7_counters'] == []
         assert test_config["filters"] is not None
         assert test_config["tpmozafterpaint"] is True
-        # assert test_config['mainthread'] is False
         # assert test_config['unit'] == 'ms'
 
     def test_ts_paint_webext_has_expected_attributes(self):
@@ -402,12 +364,9 @@ class Test_get_config:
         assert (
             test_config["url"] != "startup_test/tspaint_test.html"
         )  # interpolation was done
-        assert test_config["xperf_counters"] == []
         # TODO: these don't work; is this a bug?
-        # assert test_config['win7_counters'] == []
         assert test_config["filters"] is not None
         assert test_config["tpmozafterpaint"] is True
-        # assert test_config['mainthread'] is False
         # assert test_config['unit'] == 'ms'
         # TODO: this isn't overriden
         # assert test_config['webextensions'] != '${talos}/webextensions/dummy/dummy-signed.xpi'
@@ -424,12 +383,9 @@ class Test_get_config:
         assert (
             test_config["url"] != "startup_test/tspaint_test.html"
         )  # interpolation was done
-        assert test_config["xperf_counters"] == []
         # TODO: this doesn't work; is this a bug?
-        # assert test_config['win7_counters'] == []
         assert test_config["filters"] is not None
         assert test_config["tpmozafterpaint"] is True
-        # assert test_config['mainthread'] is False
         # assert test_config['unit'] == 'ms'
         assert test_config["profile"] == "simple"
 
@@ -561,9 +517,7 @@ class Test_get_config:
         assert test_config["tploadnocache"] is True
         assert test_config["tpmozafterpaint"] is False
         assert test_config["gecko_profile_interval"] == 10
-        assert "win_counters" not in test_config
-        assert "linux_counters" not in test_config
-        assert "mac_counters" not in test_config
+        assert "counters" not in test_config
         assert test_config["preferences"].items() >= {
             "layout.frame_rate": 0,
             "docshell.event_starvation_delay_hint": 1,
@@ -584,9 +538,7 @@ class Test_get_config:
         assert test_config["tploadnocache"] is True
         assert test_config["tpmozafterpaint"] is False
         assert test_config["gecko_profile_interval"] == 10
-        assert "win_counters" not in test_config
-        assert "linux_counters" not in test_config
-        assert "mac_counters" not in test_config
+        assert "counters" not in test_config
         assert test_config["filters"] is not None
         assert test_config["preferences"].items() >= {"devtools.memory.enabled": True}.items()
         assert test_config["unit"] == "ms"
@@ -603,9 +555,7 @@ class Test_get_config:
         assert test_config["tpmozafterpaint"] is False
         assert test_config["tpchrome"] is False
         assert test_config["gecko_profile_interval"] == 10
-        assert "win_counters" not in test_config
-        assert "linux_counters" not in test_config
-        assert "mac_counters" not in test_config
+        assert "counters" not in test_config
         assert test_config["preferences"].items() >= {
             "layout.frame_rate": 0,
             "docshell.event_starvation_delay_hint": 1,
@@ -626,9 +576,7 @@ class Test_get_config:
         assert test_config["tpmozafterpaint"] is False
         assert test_config["tpchrome"] is False
         assert test_config["gecko_profile_interval"] == 2
-        assert "win_counters" not in test_config
-        assert "linux_counters" not in test_config
-        assert "mac_counters" not in test_config
+        assert "counters" not in test_config
         assert test_config["filters"] is not None
         assert test_config["unit"] == "ms"
 
@@ -647,9 +595,7 @@ class Test_get_config:
         assert test_config["tpmozafterpaint"] is False
         assert test_config["tpchrome"] is False
         assert test_config["gecko_profile_interval"] == 2
-        assert "win_counters" not in test_config
-        assert "linux_counters" not in test_config
-        assert "mac_counters" not in test_config
+        assert "counters" not in test_config
         assert test_config["filters"] is not None
         assert test_config["unit"] == "ms"
 
@@ -668,9 +614,7 @@ class Test_get_config:
         assert test_config["tpmozafterpaint"] is False
         assert test_config["tpchrome"] is False
         assert test_config["gecko_profile_interval"] == 2
-        assert "win_counters" not in test_config
-        assert "linux_counters" not in test_config
-        assert "mac_counters" not in test_config
+        assert "counters" not in test_config
         assert test_config["filters"] is not None
         assert test_config["unit"] == "ms"
 
@@ -689,9 +633,7 @@ class Test_get_config:
         assert test_config["tpmozafterpaint"] is False
         assert test_config["tpchrome"] is False
         assert test_config["gecko_profile_interval"] == 2
-        assert "win_counters" not in test_config
-        assert "linux_counters" not in test_config
-        assert "mac_counters" not in test_config
+        assert "counters" not in test_config
         assert test_config["filters"] is not None
         assert test_config["unit"] == "ms"
 
@@ -710,9 +652,7 @@ class Test_get_config:
         assert test_config["tpmozafterpaint"] is False
         assert test_config["tpchrome"] is False
         assert test_config["gecko_profile_interval"] == 2
-        assert "win_counters" not in test_config
-        assert "linux_counters" not in test_config
-        assert "mac_counters" not in test_config
+        assert "counters" not in test_config
         assert test_config["filters"] is not None
         assert test_config["unit"] == "ms"
 
@@ -731,9 +671,7 @@ class Test_get_config:
         assert test_config["tpmozafterpaint"] is False
         assert test_config["tpchrome"] is False
         assert test_config["gecko_profile_interval"] == 2
-        assert "win_counters" not in test_config
-        assert "linux_counters" not in test_config
-        assert "mac_counters" not in test_config
+        assert "counters" not in test_config
         assert test_config["filters"] is not None
         assert test_config["unit"] == "ms"
 
@@ -752,9 +690,7 @@ class Test_get_config:
         assert test_config["tpmozafterpaint"] is False
         assert test_config["tpchrome"] is False
         assert test_config["gecko_profile_interval"] == 2
-        assert "win_counters" not in test_config
-        assert "linux_counters" not in test_config
-        assert "mac_counters" not in test_config
+        assert "counters" not in test_config
         assert test_config["filters"] is not None
         assert test_config["unit"] == "ms"
 
@@ -773,9 +709,7 @@ class Test_get_config:
         assert test_config["tpmozafterpaint"] is False
         assert test_config["tpchrome"] is False
         assert test_config["gecko_profile_interval"] == 2
-        assert "win_counters" not in test_config
-        assert "linux_counters" not in test_config
-        assert "mac_counters" not in test_config
+        assert "counters" not in test_config
         assert test_config["filters"] is not None
         assert test_config["unit"] == "ms"
 
@@ -794,9 +728,7 @@ class Test_get_config:
         assert test_config["tpmozafterpaint"] is False
         assert test_config["tpchrome"] is False
         assert test_config["gecko_profile_interval"] == 2
-        assert "win_counters" not in test_config
-        assert "linux_counters" not in test_config
-        assert "mac_counters" not in test_config
+        assert "counters" not in test_config
         assert test_config["filters"] is not None
         assert test_config["unit"] == "ms"
 
@@ -815,9 +747,7 @@ class Test_get_config:
         assert test_config["tpmozafterpaint"] is False
         assert test_config["tpchrome"] is False
         assert test_config["gecko_profile_interval"] == 2
-        assert "win_counters" not in test_config
-        assert "linux_counters" not in test_config
-        assert "mac_counters" not in test_config
+        assert "counters" not in test_config
         assert test_config["filters"] is not None
         assert test_config["unit"] == "ms"
 
@@ -836,9 +766,7 @@ class Test_get_config:
         assert test_config["tpmozafterpaint"] is False
         assert test_config["tpchrome"] is False
         assert test_config["gecko_profile_interval"] == 2
-        assert "win_counters" not in test_config
-        assert "linux_counters" not in test_config
-        assert "mac_counters" not in test_config
+        assert "counters" not in test_config
         assert test_config["filters"] is not None
         assert test_config["unit"] == "ms"
 
@@ -857,9 +785,7 @@ class Test_get_config:
         assert test_config["tpmozafterpaint"] is False
         assert test_config["tpchrome"] is False
         assert test_config["gecko_profile_interval"] == 2
-        assert "win_counters" not in test_config
-        assert "linux_counters" not in test_config
-        assert "mac_counters" not in test_config
+        assert "counters" not in test_config
         assert test_config["filters"] is not None
         assert test_config["unit"] == "ms"
 
@@ -878,9 +804,7 @@ class Test_get_config:
         assert test_config["tpmozafterpaint"] is False
         assert test_config["tpchrome"] is False
         assert test_config["gecko_profile_interval"] == 2
-        assert "win_counters" not in test_config
-        assert "linux_counters" not in test_config
-        assert "mac_counters" not in test_config
+        assert "counters" not in test_config
         assert test_config["filters"] is not None
         assert test_config["unit"] == "ms"
 
@@ -899,53 +823,8 @@ class Test_get_config:
         assert test_config["tpmozafterpaint"] is False
         assert test_config["tpchrome"] is False
         assert test_config["gecko_profile_interval"] == 2
-        assert "win_counters" not in test_config
-        assert "linux_counters" not in test_config
-        assert "mac_counters" not in test_config
+        assert "counters" not in test_config
         assert test_config["filters"] is not None
-        assert test_config["unit"] == "ms"
-
-    @mock.patch("talos.config.build_manifest", conftest.patched_build_manifest)
-    def test_tp5n_has_expected_attributes(self):
-        config = get_config(self.argv_tp5n)
-        test_config = config["tests"][0]
-
-        assert test_config["name"] == "tp5n"
-        assert test_config["resolution"] == 20
-        assert test_config["tpmanifest"] != "${talos}/tests/tp5n/tp5n.manifest"
-        assert test_config["tpcycles"] == 1
-        assert test_config["tppagecycles"] == 1
-        assert test_config["tpmozafterpaint"] is True
-        assert test_config["mainthread"] is True
-        assert test_config["win_counters"] == []
-        assert test_config["linux_counters"] == []
-        assert test_config["mac_counters"] == []
-        assert test_config["xperf_counters"] == tp5n.xperf_counters
-        assert test_config["xperf_providers"] == [
-            "PROC_THREAD",
-            "LOADER",
-            "HARD_FAULTS",
-            "FILENAME",
-            "FILE_IO",
-            "FILE_IO_INIT",
-        ]
-        assert test_config["xperf_user_providers"] == [
-            "Mozilla Generic Provider",
-            "Microsoft-Windows-TCPIP",
-        ]
-        assert test_config["xperf_stackwalk"] == [
-            "FileCreate",
-            "FileRead",
-            "FileWrite",
-            "FileFlush",
-            "FileClose",
-        ]
-        assert test_config["filters"] is not None
-        assert test_config["timeout"] == 1800
-        assert test_config["preferences"].items() >= {
-            "extensions.enabledScopes": 5,
-            "talos.logfile": "browser_output.txt",
-        }.items()
         assert test_config["unit"] == "ms"
 
     @mock.patch("talos.config.build_manifest", conftest.patched_build_manifest)
@@ -959,11 +838,8 @@ class Test_get_config:
         assert test_config["cycles"] == 1
         assert test_config["tpmozafterpaint"] is True
         assert test_config["tptimeout"] == 5000
-        assert test_config["mainthread"] is False
         assert test_config["tpmanifest"] != "${talos}/tests/tp5n/tp5o.manifest"
-        assert test_config["win_counters"] == ["% Processor Time"]
-        assert test_config["linux_counters"] == ["XRes"]
-        assert test_config["mac_counters"] == []
+        assert test_config["counters"] == ["XRes"]
         assert test_config["gecko_profile_interval"] == 2
         assert test_config["filters"] is not None
         assert test_config["timeout"] == 1800
@@ -980,11 +856,8 @@ class Test_get_config:
         assert test_config["cycles"] == 1
         assert test_config["tpmozafterpaint"] is True
         assert test_config["tptimeout"] == 5000
-        assert test_config["mainthread"] is False
         assert test_config["tpmanifest"] != "${talos}/tests/tp5n/tp5o.manifest"
-        assert test_config["win_counters"] == ["% Processor Time"]
-        assert test_config["linux_counters"] == ["XRes"]
-        assert test_config["mac_counters"] == []
+        assert test_config["counters"] == ["XRes"]
         assert test_config["gecko_profile_interval"] == 2
         assert test_config["filters"] is not None
         assert test_config["timeout"] == 1800

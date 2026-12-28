@@ -9,8 +9,7 @@
 #
 # The mapping is keyed on the `<provisioner>/<worker type>` pool rather than
 # on the platform label because a platform label does not determine the
-# machine on its own: `windows11-64-25h2/opt` runs Talos xperf on Azure
-# virtual machines and browsertime on the Windows 11 hardware, and
+# machine on its own. For example,
 # `linux2404-64/opt` runs the memory tests in a container and Talos on the
 # Moonshots. The platform labels of each pool are gathered from the task
 # graph, so they don't need to be listed here.
@@ -215,12 +214,9 @@ hardware:
     group: Virtual machines
     description: >-
       Azure virtual machines. As with the Linux virtual machines above, they
-      are only used by the tests that do not need bare metal: the memory tests
-      and the Talos xperf test, which needs the privileged pool to record ETW
-      traces.
+      are only used by the tests that do not need bare metal: the memory tests.
     worker-pools:
       - gecko-t/win11-64-25h2
-      - gecko-t/win11-64-25h2-privileged
     specifications:
       Instance Type: Standard_F8alds_v7
       Processor Name: AMD EPYC

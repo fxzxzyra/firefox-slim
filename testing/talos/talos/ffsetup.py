@@ -54,14 +54,7 @@ class FFSetup:
         self.browser_config, self.test_config = browser_config, test_config
         self.env = None
 
-        if "MOZ_AUTOMATION" in os.environ:
-            # Bug 1893092 - Windows is deleting temporary dirs during the test runs in CI
-            self._tmp_dir = os.path.join(os.environ["TASK_WORKDIR"], "temp")
-        else:
-            self._tmp_dir = tempfile.mkdtemp()
-
-        # The profile dir must be named 'profile' because of xperf analysis
-        # (in etlparser.py). TODO fix that ?
+        self._tmp_dir = tempfile.mkdtemp()
         self.profile_dir = os.path.join(self._tmp_dir, "profile")
         self.gecko_profile = None
         self.debug_mode = run_in_debug_mode(browser_config)

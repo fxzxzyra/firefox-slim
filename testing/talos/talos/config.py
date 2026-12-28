@@ -31,7 +31,6 @@ DEFAULTS = dict(
         gecko_profile_interval=1,
         gecko_profile_entries=100000,
         resolution=1,
-        mainthread=False,
         shutdown=False,
         timeout=3600,
         tpchrome=True,
@@ -47,12 +46,7 @@ DEFAULTS = dict(
         tppagecycles=1,
         tploadnocache=False,
         tpscrolltest=False,
-        win_counters=[],
-        linux_counters=[],
-        mac_counters=[],
-        xperf_counters=[],
-        setup=None,
-        cleanup=None,
+        counters=[],
         preferences={},
         pine=True,
     ),
@@ -107,20 +101,6 @@ def convert_url(config, url):
         url = "http://%s/%s" % (webserver, url)
 
     return url
-
-
-@validator
-def fix_xperf(config):
-    # BBB: remove doubly-quoted xperf values from command line
-    # (needed for buildbot)
-    # https://bugzilla.mozilla.org/show_bug.cgi?id=704654#c43
-    if config["xperf_path"]:
-        xperf_path = config["xperf_path"]
-        quotes = ('"', "'")
-        for quote in quotes:
-            if xperf_path.startswith(quote) and xperf_path.endswith(quote):
-                config["xperf_path"] = xperf_path[1:-1]
-                break
 
 
 @validator
@@ -220,7 +200,7 @@ def build_manifest(config, is_multidomain, manifestName):
     return newManifestName
 
 
-def get_test(config, global_overrides, counters, test_instance):
+def get_test(config, global_overrides, test_instance):
     mozAfterPaint = getattr(test_instance, "tpmozafterpaint", None)
     hero = getattr(test_instance, "tphero", None)
     firstPaint = getattr(test_instance, "firstpaint", None)
@@ -256,31 +236,11 @@ def get_test(config, global_overrides, counters, test_instance):
             config, is_multidomain, utils.interpolate(tpmanifest)
         )
 
-    # add any counters
-    if counters:
-        keys = (
-            "linux_counters",
-            "mac_counters",
-            "win_counters",
-            "xperf_counters",
-        )
-        for key in keys:
-            if key not in test_instance.keys:
-                # only populate attributes that will be output
-                continue
-            if not isinstance(getattr(test_instance, key, None), list):
-                setattr(test_instance, key, [])
-            _counters = getattr(test_instance, key)
-            _counters.extend([
-                counter for counter in counters if counter not in _counters
-            ])
-
     return dict(test_instance.items())
 
 
 @validator
 def tests(config):
-    counters = set()
     global_overrides = get_global_overrides(config)
     activeTests = get_active_tests(config)
     test_dict = test.test_dict()
@@ -288,7 +248,7 @@ def tests(config):
     tests = []
     for test_name in activeTests:
         test_class = test_dict[test_name]
-        tests.append(get_test(config, global_overrides, counters, test_class()))
+        tests.append(get_test(config, global_overrides, test_class()))
     config["tests"] = tests
 
 
@@ -304,21 +264,16 @@ def get_browser_config(config):
         "webserver",
     )
     optional = {
-        "bcontroller_config": "${talos}/bcontroller.json",
-        "child_process": "plugin-container",
         "debug": False,
         "debugger": None,
         "debugger_args": None,
         "develop": False,
         "fission": True,
-        "process": "",
         "framework": "talos",
         "repository": None,
         "sourcestamp": None,
         "symbols_path": None,
         "test_timeout": 1200,
-        "xperf_path": None,
-        "error_filename": None,
         "no_upload_results": False,
         "subtests": None,
         "preferences": {},

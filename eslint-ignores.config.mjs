@@ -228,9 +228,6 @@ export default [
   "testing/mozharness/configs/test/test_malformed.json",
   "testing/talos/talos/startup_test/sessionrestore/profile/sessionstore.js",
   "testing/talos/talos/startup_test/sessionrestore/profile-manywindows/sessionstore.js",
-  // Python json.
-  "testing/talos/talos/unittests/test_talosconfig_browser_config.json",
-  "testing/talos/talos/unittests/test_talosconfig_test_config.json",
   // Runing Talos may extract data here, see bug 1435677.
   "testing/talos/talos/tests/tp5n/",
   "testing/talos/talos/fis/tp5n/",

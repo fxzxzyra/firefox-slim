@@ -246,7 +246,7 @@ To run all the tests that triggered a given alert, use `./mach try perf --alert 
 
 ## Running Tasks of a Specific Test
 
-Using the `--tests` option, you can run all tasks that run a specific test. This is based on the test name that is used in the command that runs in the task. For Raptor, this is the test specified by `--test`. For Talos, it can either be a specific test in a suite like `tp5n` from `xperf`, or the suite `xperf` can be specified. For AWSY though, there are no specific tests that can be selected so the only option to select AWSY tests is to specify `AWSY` as the test.
+Using the `--tests` option, you can run all tasks that run a specific test. This is based on the test name that is used in the command that runs in the task. For Raptor, this is the test specified by `--test`. For Talos, it can either be a specific test in a suite like `glterrain` from `webgl`, or the suite `webgl` can be specified. For AWSY though, there are no specific tests that can be selected so the only option to select AWSY tests is to specify `AWSY` as the test.
 
 If it's used with `--alert <NUM>`, only the tasks that run the specific test will be run on try. If it's used with `--show-all` or `--full`, you will only see the tasks that run the specific test in the fuzzy interface. Finally, if it's used without either of those, then categories of the tests that were specified will be displayed in the fuzzy interface. For example, if `--tests amazon` is used, then categories like `amazon linux firefox` or `amazon desktop` will be displayed.
 
@@ -370,7 +370,7 @@ It's very easy to add a new category if needed, and you can do so by modifying t
 ```
 "Resource Usage": {
     "query": {
-        "talos": ["'talos 'xperf | 'tp5"],
+        "talos": ["'talos 'webgl | 'tp5"],
         "raptor": ["'power 'osx"],
         "awsy": ["'awsy"],
     },

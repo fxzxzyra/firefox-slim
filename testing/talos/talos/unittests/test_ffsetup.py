@@ -30,7 +30,6 @@ def setup_logger(monkeypatch):
     ],
 )
 def test_profile_extensions(tmp_path, monkeypatch, webextension, installed):
-    monkeypatch.delenv("MOZ_AUTOMATION", raising=False)
     monkeypatch.setenv("MOZ_DEVELOPER_REPO_DIR", str(tmp_path))
     profile_data = tmp_path / "testing/profiles"
     profile_data.mkdir(parents=True)
@@ -95,7 +94,6 @@ def test_profile_extensions(tmp_path, monkeypatch, webextension, installed):
     ],
 )
 def test_runtime_environment(tmp_path, monkeypatch, inherited, overrides, expected):
-    monkeypatch.delenv("MOZ_AUTOMATION", raising=False)
     monkeypatch.setenv("MOZ_DEVELOPER_OBJ_DIR", str(tmp_path))
     if inherited is None:
         monkeypatch.delenv("LD_LIBRARY_PATH", raising=False)

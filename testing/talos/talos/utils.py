@@ -5,7 +5,6 @@
 """Utility functions for Talos"""
 
 import os
-import platform
 import re
 import string
 import time
@@ -38,12 +37,6 @@ class Timer:
 
 class TalosError(Exception):
     "Errors found while running the talos harness."
-
-
-class TalosRegression(Exception):
-    """When a regression is detected at runtime, report it properly
-    Currently this is a simple definition so we can detect the class type
-    """
 
 
 class TalosCrash(Exception):
@@ -136,11 +129,7 @@ def parse_pref(value):
 def GenerateBrowserCommandLine(
     browser_path, extra_args, profile_dir, url, profiling_info=None
 ):
-    # TODO: allow for spaces in file names on Windows
     command_args = [browser_path.strip()]
-
-    if platform.system() == "Darwin":
-        command_args.extend(["-foreground"])
 
     if isinstance(extra_args, list):
         command_args.extend(extra_args)

@@ -792,8 +792,6 @@ For the sample commands found below, note that the capitalization used is import
         the first found. Lower results are better.
 * gecko_profile_extra_threads: CanvasRenderer,MediaSupervisor
 * gecko_profile_interval: 2
-* linux_counters: None
-* mac_counters: None
 * timeout: 600
 * tpchrome: False
 * tpcycles: 1
@@ -802,7 +800,6 @@ For the sample commands found below, note that the capitalization used is import
 * tpmozafterpaint: False
 * tppagecycles: 5
 * unit: ms
-* win_counters: None
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
@@ -1094,8 +1091,6 @@ For the sample commands found below, note that the capitalization used is import
 * extensions: ['${talos}/pageloader', '${talos}/tests/devtools/addon']
 * gecko_profile_extra_threads: DOM Worker
 * gecko_profile_interval: 10
-* linux_counters: None
-* mac_counters: None
 * perfherder_framework: devtools
 * preferences: {'devtools.memory.enabled': True}
 * subtest_alerts: True
@@ -1105,7 +1100,6 @@ For the sample commands found below, note that the capitalization used is import
 * tpmozafterpaint: False
 * tppagecycles: 5
 * unit: ms
-* win_counters: None
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
@@ -1191,8 +1185,6 @@ For the sample commands found below, note that the capitalization used is import
         framerate, and the result is how quickly the test was able to mutate and
         re-paint 600 items, one during each frame.
 * gecko_profile_interval: 2
-* linux_counters: None
-* mac_counters: None
 * preferences: {'layout.frame_rate': 0, 'docshell.event_starvation_delay_hint': 1, 'dom.send_after_paint_to_content': False}
 * timeout: 600
 * tpchrome: False
@@ -1202,7 +1194,6 @@ For the sample commands found below, note that the capitalization used is import
 * tpmozafterpaint: False
 * tppagecycles: 5
 * unit: ms
-* win_counters: None
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
@@ -1503,8 +1494,6 @@ For the sample commands found below, note that the capitalization used is import
   ```
 
 * gecko_profile_interval: 10
-* linux_counters: None
-* mac_counters: None
 * preferences: {'layout.frame_rate': 0, 'docshell.event_starvation_delay_hint': 1, 'dom.send_after_paint_to_content': False}
 * timeout: 600
 * tpchrome: False
@@ -1514,7 +1503,6 @@ For the sample commands found below, note that the capitalization used is import
 * tpmozafterpaint: False
 * tppagecycles: 25
 * unit: frame interval
-* win_counters: None
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
@@ -1602,8 +1590,6 @@ For the sample commands found below, note that the capitalization used is import
         the first found. Lower results are better.
 * gecko_profile_extra_threads: CanvasRenderer,MediaSupervisor
 * gecko_profile_interval: 2
-* linux_counters: None
-* mac_counters: None
 * timeout: 600
 * tpchrome: False
 * tpcycles: 1
@@ -1612,7 +1598,6 @@ For the sample commands found below, note that the capitalization used is import
 * tpmozafterpaint: False
 * tppagecycles: 5
 * unit: ms
-* win_counters: None
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
@@ -1947,8 +1932,6 @@ For the sample commands found below, note that the capitalization used is import
         results are better.
 * gecko_profile_extra_threads: CanvasRenderer,MediaSupervisor
 * gecko_profile_interval: 2
-* linux_counters: None
-* mac_counters: None
 * timeout: 600
 * tpchrome: False
 * tpcycles: 1
@@ -1957,7 +1940,6 @@ For the sample commands found below, note that the capitalization used is import
 * tpmozafterpaint: False
 * tppagecycles: 5
 * unit: ms
-* win_counters: None
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
@@ -2045,8 +2027,6 @@ For the sample commands found below, note that the capitalization used is import
         results are better.
 * gecko_profile_extra_threads: CanvasRenderer,MediaSupervisor
 * gecko_profile_interval: 2
-* linux_counters: None
-* mac_counters: None
 * timeout: 600
 * tpchrome: False
 * tpcycles: 1
@@ -2055,7 +2035,6 @@ For the sample commands found below, note that the capitalization used is import
 * tpmozafterpaint: False
 * tppagecycles: 5
 * unit: ms
-* win_counters: None
 ::::
 
 (offscreencanvas_webcodecs_main_2d_vp9)=
@@ -2092,8 +2071,6 @@ For the sample commands found below, note that the capitalization used is import
         results are better.
 * gecko_profile_extra_threads: CanvasRenderer,MediaSupervisor
 * gecko_profile_interval: 2
-* linux_counters: None
-* mac_counters: None
 * timeout: 600
 * tpchrome: False
 * tpcycles: 1
@@ -2102,7 +2079,6 @@ For the sample commands found below, note that the capitalization used is import
 * tpmozafterpaint: False
 * tppagecycles: 5
 * unit: ms
-* win_counters: None
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
@@ -2190,8 +2166,6 @@ For the sample commands found below, note that the capitalization used is import
         results are better.
 * gecko_profile_extra_threads: CanvasRenderer,MediaSupervisor
 * gecko_profile_interval: 2
-* linux_counters: None
-* mac_counters: None
 * timeout: 600
 * tpchrome: False
 * tpcycles: 1
@@ -2200,7 +2174,6 @@ For the sample commands found below, note that the capitalization used is import
 * tpmozafterpaint: False
 * tppagecycles: 5
 * unit: ms
-* win_counters: None
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
@@ -2288,8 +2261,6 @@ For the sample commands found below, note that the capitalization used is import
         results are better.
 * gecko_profile_extra_threads: CanvasRenderer,MediaSupervisor
 * gecko_profile_interval: 2
-* linux_counters: None
-* mac_counters: None
 * timeout: 600
 * tpchrome: False
 * tpcycles: 1
@@ -2298,7 +2269,6 @@ For the sample commands found below, note that the capitalization used is import
 * tpmozafterpaint: False
 * tppagecycles: 5
 * unit: ms
-* win_counters: None
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
@@ -2386,8 +2356,6 @@ For the sample commands found below, note that the capitalization used is import
         results are better.
 * gecko_profile_extra_threads: CanvasRenderer,MediaSupervisor
 * gecko_profile_interval: 2
-* linux_counters: None
-* mac_counters: None
 * timeout: 600
 * tpchrome: False
 * tpcycles: 1
@@ -2396,7 +2364,6 @@ For the sample commands found below, note that the capitalization used is import
 * tpmozafterpaint: False
 * tppagecycles: 5
 * unit: ms
-* win_counters: None
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
@@ -2484,8 +2451,6 @@ For the sample commands found below, note that the capitalization used is import
         results are better.
 * gecko_profile_extra_threads: DOM Worker,CanvasRenderer,MediaSupervisor
 * gecko_profile_interval: 2
-* linux_counters: None
-* mac_counters: None
 * timeout: 600
 * tpchrome: False
 * tpcycles: 1
@@ -2494,7 +2459,6 @@ For the sample commands found below, note that the capitalization used is import
 * tpmozafterpaint: False
 * tppagecycles: 5
 * unit: ms
-* win_counters: None
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
@@ -2582,8 +2546,6 @@ For the sample commands found below, note that the capitalization used is import
         results are better.
 * gecko_profile_extra_threads: DOM Worker,CanvasRenderer,MediaSupervisor
 * gecko_profile_interval: 2
-* linux_counters: None
-* mac_counters: None
 * timeout: 600
 * tpchrome: False
 * tpcycles: 1
@@ -2592,7 +2554,6 @@ For the sample commands found below, note that the capitalization used is import
 * tpmozafterpaint: False
 * tppagecycles: 5
 * unit: ms
-* win_counters: None
 ::::
 
 (offscreencanvas_webcodecs_worker_2d_vp9)=
@@ -2629,8 +2590,6 @@ For the sample commands found below, note that the capitalization used is import
         results are better.
 * gecko_profile_extra_threads: DOM Worker,CanvasRenderer,MediaSupervisor
 * gecko_profile_interval: 2
-* linux_counters: None
-* mac_counters: None
 * timeout: 600
 * tpchrome: False
 * tpcycles: 1
@@ -2639,7 +2598,6 @@ For the sample commands found below, note that the capitalization used is import
 * tpmozafterpaint: False
 * tppagecycles: 5
 * unit: ms
-* win_counters: None
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
@@ -2727,8 +2685,6 @@ For the sample commands found below, note that the capitalization used is import
         results are better.
 * gecko_profile_extra_threads: DOM Worker,CanvasRenderer,MediaSupervisor
 * gecko_profile_interval: 2
-* linux_counters: None
-* mac_counters: None
 * timeout: 600
 * tpchrome: False
 * tpcycles: 1
@@ -2737,7 +2693,6 @@ For the sample commands found below, note that the capitalization used is import
 * tpmozafterpaint: False
 * tppagecycles: 5
 * unit: ms
-* win_counters: None
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
@@ -2825,8 +2780,6 @@ For the sample commands found below, note that the capitalization used is import
         results are better.
 * gecko_profile_extra_threads: DOM Worker,CanvasRenderer,MediaSupervisor
 * gecko_profile_interval: 2
-* linux_counters: None
-* mac_counters: None
 * timeout: 600
 * tpchrome: False
 * tpcycles: 1
@@ -2835,7 +2788,6 @@ For the sample commands found below, note that the capitalization used is import
 * tpmozafterpaint: False
 * tppagecycles: 5
 * unit: ms
-* win_counters: None
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
@@ -2923,8 +2875,6 @@ For the sample commands found below, note that the capitalization used is import
         results are better.
 * gecko_profile_extra_threads: DOM Worker,CanvasRenderer,MediaSupervisor
 * gecko_profile_interval: 2
-* linux_counters: None
-* mac_counters: None
 * timeout: 600
 * tpchrome: False
 * tpcycles: 1
@@ -2933,7 +2883,6 @@ For the sample commands found below, note that the capitalization used is import
 * tpmozafterpaint: False
 * tppagecycles: 5
 * unit: ms
-* win_counters: None
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
@@ -3233,9 +3182,7 @@ For the sample commands found below, note that the capitalization used is import
       (or regressions) to general painting performance or gradient rendering
       will affect this benchmark.
 * gecko_profile_interval: 2
-* linux_counters: None
 * lower_is_better: False
-* mac_counters: None
 * preferences: {'layout.frame_rate': 0, 'docshell.event_starvation_delay_hint': 1, 'dom.send_after_paint_to_content': False}
 * timeout: 600
 * tpchrome: False
@@ -3245,7 +3192,6 @@ For the sample commands found below, note that the capitalization used is import
 * tpmozafterpaint: False
 * tppagecycles: 10
 * unit: score
-* win_counters: None
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
@@ -3330,8 +3276,6 @@ For the sample commands found below, note that the capitalization used is import
       Improvements (or regressions) to general painting performance or SVG are
       likely to affect this benchmark.
 * gecko_profile_interval: 2
-* linux_counters: None
-* mac_counters: None
 * preferences: {'layout.frame_rate': 0, 'docshell.event_starvation_delay_hint': 1, 'dom.send_after_paint_to_content': False}
 * timeout: 600
 * tpchrome: False
@@ -3341,7 +3285,6 @@ For the sample commands found below, note that the capitalization used is import
 * tpmozafterpaint: False
 * tppagecycles: 10
 * unit: ms
-* win_counters: None
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
@@ -3959,8 +3902,6 @@ For the sample commands found below, note that the capitalization used is import
 
 * extensions: ['${talos}/pageloader', '${talos}/tests/tart/addon']
 * gecko_profile_interval: 10
-* linux_counters: None
-* mac_counters: None
 * pine: False
 * preferences: {'layout.frame_rate': 0, 'docshell.event_starvation_delay_hint': 1, 'dom.send_after_paint_to_content': False}
 * tpcycles: 1
@@ -3969,7 +3910,6 @@ For the sample commands found below, note that the capitalization used is import
 * tpmozafterpaint: False
 * tppagecycles: 25
 * unit: ms
-* win_counters: None
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
@@ -4039,43 +3979,6 @@ For the sample commands found below, note that the capitalization used is import
         tests still make use of this pageset. Here, we provide an overview of
         the tp5 pageset and some information about how data using the tp5
         pageset might be used in various suites.
-::::
-
-(tp5n)=
-
-::::{dropdown} tp5n
-:class-container: anchor-id-tp5n
-
-* **Command to Run Locally**
-
-  ```
-  ./mach talos-test -a tp5n
-  ```
-
-* contact: perftest team
-* description:
-      | The tp5 is an updated web page test set to 100 pages from April 8th, 2011. Effort was made for the pages to no longer be splash screens/login pages/home pages but to be pages that better reflect the actual content of the site in question.
-* cleanup: ${talos}/xtalos/parse_xperf.py -c ${talos}/bcontroller.json
-* cycles: 1
-* linux_counters: []
-* mac_counters: []
-* mainthread: True
-* multidomain: True
-* preferences: {'extensions.enabledScopes': 5, 'talos.logfile': 'browser_output.txt'}
-* resolution: 20
-* setup: ${talos}/xtalos/start_xperf.py -c ${talos}/bcontroller.json
-* timeout: 1800
-* tpcycles: 1
-* tpmanifest: ${talos}/fis/tp5n/tp5n.manifest
-* tpmozafterpaint: True
-* tppagecycles: 1
-* tptimeout: 10000
-* unit: ms
-* win_counters: []
-* xperf_counters: ['main_startup_fileio', 'main_startup_netio', 'main_normal_fileio', 'main_normal_netio', 'nonmain_startup_fileio', 'nonmain_normal_fileio', 'nonmain_normal_netio', 'mainthread_readcount', 'mainthread_readbytes', 'mainthread_writecount', 'mainthread_writebytes', 'time_to_session_store_window_restored_ms']
-* xperf_providers: ['PROC_THREAD', 'LOADER', 'HARD_FAULTS', 'FILENAME', 'FILE_IO', 'FILE_IO_INIT']
-* xperf_stackwalk: ['FileCreate', 'FileRead', 'FileWrite', 'FileFlush', 'FileClose']
-* xperf_user_providers: ['Mozilla Generic Provider', 'Microsoft-Windows-TCPIP']
 ::::
 
 (tp5o)=
@@ -4178,11 +4081,9 @@ For the sample commands found below, note that the capitalization used is import
   50;youtube.com/www.youtube.com/music.html;443;338;253;289;238;296;254;290;242;302;237;290;253;305;253;293;251;311;244;293;255;291;246;316;249
   ```
 
+* counters: ['XRes']
 * cycles: 1
 * gecko_profile_interval: 2
-* linux_counters: ['XRes']
-* mac_counters: []
-* mainthread: False
 * multidomain: True
 * timeout: 1800
 * tpcycles: 1
@@ -4191,7 +4092,6 @@ For the sample commands found below, note that the capitalization used is import
 * tppagecycles: 25
 * tptimeout: 5000
 * unit: ms
-* win_counters: ['% Processor Time']
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
@@ -4605,13 +4505,10 @@ For the sample commands found below, note that the capitalization used is import
         this by ensuring it's display:none by default.
 * cycles: 20
 * gecko_profile_startup: True
-* mainthread: False
 * timeout: 150
 * tpmozafterpaint: True
 * unit: ms
 * url: startup_test/tspaint_test.html
-* win7_counters: []
-* xperf_counters: []
 * **Test Task**:
 
 :::{list-table} **{ref}`test-linux2404-64-shippable/opt <hardware-hpe-moonshot>`**
@@ -5443,86 +5340,6 @@ create and display a window in the running instance of the browser.
 - None listed yet. If you fix a regression for this test and have some
   tips to share, this is a good place for them.
 
-### xperf
-
-- contact: perftest team
-- source: [xperf
-  instrumentation](https://dxr.mozilla.org/mozilla-central/source/testing/talos/talos/xtalos)
-- type: [Page load] (tp5n) / [Startup]
-- measuring: IO counters from windows (currently, only startup IO is in
-  scope)
-- reporting: Summary of read/write counters for disk, network (lower is
-  better)
-
-These tests only run on windows builds. See [this active-data
-query](https://activedata.allizom.org/tools/query.html#query_id=zqlX+2Jn)
-for an updated set of platforms that xperf can be found on. If the query
-is not found, use the following on the query page:
-
-```javascript
-{
-    "from":"task",
-    "groupby":["run.name","build.platform"],
-    "limit":2000,
-    "where":{"regex":{"run.name":".*xperf.*"}}
-}
-```
-
-Talos will turn orange for 'x' jobs on windows 7 if your changeset
-accesses files which are not predefined in the
-[allowlist](https://dxr.mozilla.org/mozilla-central/source/testing/talos/talos/xtalos/xperf_allowlist.json)
-during startup; specifically, before the
-"[sessionstore-windows-restored](https://hg.mozilla.org/mozilla-central/file/0eebc33d8593/toolkit/components/startup/nsAppStartup.cpp#l631)"
-Firefox event. If your job turns orange, you will see a list of files in
-Treeherder (or in the log file) which have been accessed unexpectedly
-(similar to this):
-
-```none
-TEST-UNEXPECTED-FAIL : xperf: File '{profile}\secmod.db' was accessed and we were not expecting it. DiskReadCount: 6, DiskWriteCount: 0, DiskReadBytes: 16904, DiskWriteBytes: 0
-TEST-UNEXPECTED-FAIL : xperf: File '{profile}\cert8.db' was accessed and we were not expecting it. DiskReadCount: 4, DiskWriteCount: 0, DiskReadBytes: 33288, DiskWriteBytes: 0
-TEST-UNEXPECTED-FAIL : xperf: File 'c:\$logfile' was accessed and we were not expecting it. DiskReadCount: 0, DiskWriteCount: 2, DiskReadBytes: 0, DiskWriteBytes: 32768
-TEST-UNEXPECTED-FAIL : xperf: File '{profile}\secmod.db' was accessed and we were not expecting it. DiskReadCount: 6, DiskWriteCount: 0, DiskReadBytes: 16904, DiskWriteBytes: 0
-TEST-UNEXPECTED-FAIL : xperf: File '{profile}\cert8.db' was accessed and we were not expecting it. DiskReadCount: 4, DiskWriteCount: 0, DiskReadBytes: 33288, DiskWriteBytes: 0
-TEST-UNEXPECTED-FAIL : xperf: File 'c:\$logfile' was accessed and we were not expecting it. DiskReadCount: 0, DiskWriteCount: 2, DiskReadBytes: 0, DiskWriteBytes: 32768
-```
-
-In the case that these files are expected to be accessed during startup
-by your changeset, then we can add them to the
-[allowlist](https://bugzilla.mozilla.org/enter_bug.cgi?product=Testing&component=Talos).
-
-Xperf runs tp5 while collecting xperf metrics for disk IO and network
-IO. The providers we listen for are:
-
-- ['PROC_THREAD', 'LOADER', 'HARD_FAULTS', 'FILENAME', 'FILE_IO',
-  'FILE_IO_INIT'](https://dxr.mozilla.org/mozilla-central/source/testing/talos/talos/xperf.config#l10)
-
-The values we collect during stackwalk are:
-
-- ['FileRead', 'FileWrite',
-  'FileFlush'](https://dxr.mozilla.org/mozilla-central/source/testing/talos/talos/xperf.config#l11)
-
-Notes:
-
-- Currently some runs may [return all-zeros and skew the
-  results](https://bugzilla.mozilla.org/show_bug.cgi?id=1614805)
-- Additionally, these runs don't have dedicated hardware and have a
-  large variability. At least 30 runs are likely to be needed to get
-  stable statistics (xref [bug
-  1616236](https://bugzilla.mozilla.org/show_bug.cgi?id=1616236))
-
-#### Possible regression causes
-
-- **nonmain_startup_fileio opt (with or without e10s) windows7-32** –
-  [bug
-  1274018](https://bugzilla.mozilla.org/show_bug.cgi?id=1274018)
-  This test seems to consistently report a higher result for
-  mozilla-central compared to Try even for an identical revision due to
-  extension signing checks. In other words, if you are comparing Try
-  and Mozilla-Central you may see a false-positive regression on
-  perfherder. Graphs:
-  [non-e10s](https://treeherder.mozilla.org/perf.html#/graphs?timerange=604800&series=%5Bmozilla-central,e5f5eaa174ef22fdd6b6e150e8c450aa827c2ff6,1,1%5D&series=%5Btry,e5f5eaa174ef22fdd6b6e150e8c450aa827c2ff6,1,1%5D)
-  [e10s](https://treeherder.mozilla.org/perf.html#/graphs?series=%5B%22mozilla-central%22,%222f3af3833d55ff371ecf01c41aeee1939ef3a782%22,1,1%5D&series=%5B%22try%22,%222f3af3833d55ff371ecf01c41aeee1939ef3a782%22,1,1%5D&timerange=604800)
-
 ## Build metrics
 
 These are not part of the Talos code, but like Talos they are benchmarks
@@ -5674,7 +5491,7 @@ Updated web page test set to 100 pages from April 8th, 2011. Effort was
 made for the pages to no longer be splash screens/login pages/home pages
 but to be pages that better reflect the actual content of the site in
 question. There are two test page data sets for tp5 which are used in
-multiple tests (i.e. awsy, xperf, etc.): (i) an optimized data set
+multiple tests: (i) an optimized data set
 called tp5o, and (ii) the standard data set called tp5n.
 
 ### tp6

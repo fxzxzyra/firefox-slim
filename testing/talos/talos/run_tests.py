@@ -11,7 +11,6 @@ import time
 import traceback
 import urllib.parse
 
-import mozinfo
 import mozversion
 from mozgeckoprofiler import view_gecko_profile
 from mozlog import get_proxy_logger
@@ -21,7 +20,7 @@ from talos import utils
 from talos.config import ConfigurationError, get_configs
 from talos.results import TalosResults
 from talos.ttest import TTest
-from talos.utils import TalosError, TalosRegression
+from talos.utils import TalosError
 
 # directory of this file
 here = os.path.dirname(os.path.realpath(__file__))
@@ -112,7 +111,7 @@ def run_tests(config, browser_config):
     # get the test data
     tests = config["tests"]
     tests = useBaseTestDefaults(config.get("basetest", {}), tests)
-    paths = ["profile_path", "tpmanifest", "extensions", "setup", "cleanup"]
+    paths = ["profile_path", "tpmanifest", "extensions"]
 
     for test_index, test in enumerate(tests):
         if config.get("suite", False):
@@ -142,9 +141,6 @@ def run_tests(config, browser_config):
             test["preferences"]["dom.performance.time_to_non_blank_paint.enabled"] = (
                 True
             )
-
-        test["setup"] = utils.interpolate(test["setup"])
-        test["cleanup"] = utils.interpolate(test["cleanup"])
 
         if not test.get("profile", False):
             test["profile"] = config.get("profile")
@@ -183,19 +179,12 @@ function FindProxyForURL(url, host) {
     # set defaults
     testdate = config.get("testdate", "")
 
-    # get the process name from the path to the browser
-    if not browser_config["process"]:
-        browser_config["process"] = os.path.basename(browser_config["browser_path"])
-
     # fix paths to substitute
     # `os.path.dirname(os.path.abspath(__file__))` for ${talos}
     # https://bugzilla.mozilla.org/show_bug.cgi?id=705809
     browser_config["extensions"] = [
         utils.interpolate(i) for i in browser_config["extensions"]
     ]
-    browser_config["bcontroller_config"] = utils.interpolate(
-        browser_config["bcontroller_config"]
-    )
 
     # normalize browser path to work across platforms
     browser_config["browser_path"] = os.path.normpath(browser_config["browser_path"])
@@ -341,14 +330,6 @@ function FindProxyForURL(url, host) {
                 )
             LOG.test_end(testname, status="OK")
 
-    except TalosRegression as exc:
-        LOG.error("Detected a regression for %s" % testname)
-        # by returning 1, we report an orange to buildbot
-        # http://docs.buildbot.net/latest/developer/results.html
-        LOG.test_end(
-            testname, status="FAIL", message=str(exc), stack=traceback.format_exc()
-        )
-        return 1
     except Exception as exc:
         # NOTE: if we get into this condition, talos has an internal
         # problem and cannot continue

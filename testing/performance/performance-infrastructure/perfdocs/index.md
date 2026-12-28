@@ -4,7 +4,7 @@
 :depth: 3
 ```
 
-Performance tests run on bare metal, or real hardware devices instead of virtual machines (the memory tests and Talos xperf are the only exceptions). This gives us more realistic performance metrics, and helps with decreasing the variability of our data. See below for information on what hardware is used for each of the platforms we test on, try run wait times as well as guidelines for requesting new devices.
+Performance tests run on bare metal, or real hardware devices instead of virtual machines (the memory tests are the only exceptions). This gives us more realistic performance metrics, and helps with decreasing the variability of our data. See below for information on what hardware is used for each of the platforms we test on, try run wait times as well as guidelines for requesting new devices.
 
 ## Platforms and Hardware Used
 

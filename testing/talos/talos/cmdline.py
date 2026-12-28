@@ -2,7 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this file,
 # You can obtain one at http://mozilla.org/MPL/2.0/.
 import argparse
-import os
 
 from mozlog.commandline import add_logging_group
 
@@ -84,12 +83,6 @@ def create_parser(mach_interface=False):
     )
     add_arg("--suite", help="Suite to use (instead of --activeTests)")
     add_arg("--subtests", help="Name of the subtest(s) to run (works only on DAMP)")
-    add_arg(
-        "--mainthread",
-        action="store_true",
-        help="Collect mainthread IO data from the browser by setting"
-        " an environment variable",
-    )
     add_arg(
         "--mozAfterPaint",
         action="store_true",
@@ -189,19 +182,11 @@ def create_parser(mach_interface=False):
         dest="symbols_path",
         help="Path to the symbols for the build we are testing",
     )
-    add_arg("--xperf_path", help="Path to windows performance tool xperf.exe")
     add_arg(
         "--test_timeout",
         type=int,
         default=1200,
         help="Time to wait for the browser to output to the log file",
-    )
-    add_arg(
-        "--errorFile",
-        dest="error_filename",
-        default=os.path.abspath("browser_failures.txt"),
-        help="Filename to store the errors found during the test."
-        " Currently used for xperf only.",
     )
     add_arg(
         "--setpref",

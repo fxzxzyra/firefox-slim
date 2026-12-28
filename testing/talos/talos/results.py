@@ -9,7 +9,6 @@ objects and methods for parsing and serializing Talos results
 see https://wiki.mozilla.org/Buildbot/Talos/DataFormat
 """
 
-import csv
 import json
 import os
 import re
@@ -61,20 +60,15 @@ class TalosResults:
 class TestResults:
     """container object for all test results across cycles"""
 
-    def __init__(self, test_config, global_counters=None, framework=None):
+    def __init__(self, test_config, framework=None):
         self.results = []
         self.test_config = test_config
         self.format = None
-        self.global_counters = global_counters or {}
         self.all_counter_results = []
         self.framework = framework
-        self.using_xperf = False
 
     def name(self):
         return self.test_config["name"]
-
-    def mainthread(self):
-        return self.test_config["mainthread"]
 
     def add(self, results, counter_results=None):
         """
@@ -84,19 +78,11 @@ class TestResults:
         """
 
         # convert to a results class via parsing the browser log
-        format_pagename = True
-        if not self.test_config["format_pagename"]:
-            format_pagename = False
-
         browserLog = BrowserLogResults(
-            results,
-            format_pagename=format_pagename,
-            counter_results=counter_results,
-            global_counters=self.global_counters,
+            results, format_pagename=self.test_config["format_pagename"]
         )
         results = browserLog.results()
 
-        self.using_xperf = browserLog.using_xperf
         # ensure the results format matches previous results
         if self.results:
             if not results.format == self.results[0].format:
@@ -168,9 +154,7 @@ class TsResults(Results):
 
     format = "tsformat"
 
-    def __init__(self, string, counter_results=None, format_pagename=True):
-        self.counter_results = counter_results
-
+    def __init__(self, string, format_pagename=True):
         string = string.strip()
         lines = string.splitlines()
 
@@ -221,13 +205,10 @@ class PageloaderResults(Results):
 
     format = "tpformat"
 
-    def __init__(self, string, counter_results=None, format_pagename=True):
+    def __init__(self, string, format_pagename=True):
         """
         - string : string of relevent part of browser dump
-        - counter_results : counter results dictionary
         """
-
-        self.counter_results = counter_results
 
         string = string.strip()
         lines = string.splitlines()
@@ -311,23 +292,7 @@ class BrowserLogResults:
     # classes for results types
     classes = {"tsformat": TsResults, "tpformat": PageloaderResults}
 
-    # If we are using xperf, we do not upload the regular results, only
-    # xperf counters
-    using_xperf = False
-
-    def __init__(
-        self,
-        results_raw,
-        format_pagename=True,
-        counter_results=None,
-        global_counters=None,
-    ):
-        """
-        - shutdown : whether to record shutdown results or not
-        """
-
-        self.counter_results = counter_results
-        self.global_counters = global_counters
+    def __init__(self, results_raw, format_pagename=True):
         self.format_pagename = format_pagename
         self.results_raw = results_raw
 
@@ -343,9 +308,6 @@ class BrowserLogResults:
             # TODO: consider investigating this further or adding additional
             # information
             raise  # reraise failing exception
-
-        # accumulate counter results
-        self.counters(self.counter_results, self.global_counters)
 
     def error(self, message):
         """raise a TalosError for bad parsing of the browser log"""
@@ -417,127 +379,3 @@ class BrowserLogResults:
         return self.classes[self.format](
             self.browser_results, format_pagename=self.format_pagename
         )
-
-    # methods for counters
-
-    def counters(self, counter_results=None, global_counters=None):
-        """accumulate all counters"""
-
-        if global_counters is not None:
-            self.xperf(global_counters)
-
-    def xperf(self, counter_results):
-        """record xperf counters in counter_results dictionary"""
-
-        session_store_counter = "time_to_session_store_window_restored_ms"
-
-        counters = [
-            "main_startup_fileio",
-            "main_startup_netio",
-            "main_normal_fileio",
-            "main_normal_netio",
-            "nonmain_startup_fileio",
-            "nonmain_normal_fileio",
-            "nonmain_normal_netio",
-            session_store_counter,
-        ]
-
-        mainthread_counter_keys = ["readcount", "readbytes", "writecount", "writebytes"]
-        mainthread_counters = [
-            "_".join(["mainthread", counter_key])
-            for counter_key in mainthread_counter_keys
-        ]
-
-        self.mainthread_io(counter_results)
-
-        if (
-            not set(counters)
-            .union(set(mainthread_counters))
-            .intersection(counter_results.keys())
-        ):
-            # no xperf counters to accumulate
-            return
-
-        filename = "etl_output_thread_stats.csv"
-        if not os.path.exists(filename):
-            raise utils.TalosError(
-                "Error: we are looking for xperf results file %s,"
-                " and didn't find it" % filename
-            )
-
-        contents = open(filename).read()
-        lines = contents.splitlines()
-        reader = csv.reader(lines)
-        header = None
-        for row in reader:
-            # Read CSV
-            row = [i.strip() for i in row]
-            if not header:
-                # We are assuming the first row is the header and all other
-                # data is counters
-                header = row
-                continue
-            values = dict(zip(header, row))
-
-            # Format for talos
-            thread = values["thread"]
-            counter = values["counter"].rsplit("_io_bytes", 1)[0]
-            counter_name = "%s_%s_%sio" % (thread, values["stage"], counter)
-            value = float(values["value"])
-
-            # Accrue counter
-            if counter_name in counter_results:
-                counter_results.setdefault(counter_name, []).append(value)
-                self.using_xperf = True
-
-        if set(mainthread_counters).intersection(counter_results.keys()):
-            filename = "etl_output.csv"
-            if not os.path.exists(filename):
-                raise utils.TalosError(
-                    "Error: we are looking for xperf results file"
-                    " %s, and didn't find it" % filename
-                )
-
-            contents = open(filename).read()
-            lines = contents.splitlines()
-            reader = csv.reader(lines)
-            header = None
-            for row in reader:
-                row = [i.strip() for i in row]
-                if not header:
-                    # We are assuming the first row is the header and all
-                    # other data is counters
-                    header = row
-                    continue
-                values = dict(zip(header, row))
-                for i, mainthread_counter in enumerate(mainthread_counters):
-                    if int(values[mainthread_counter_keys[i]]) > 0:
-                        counter_results.setdefault(mainthread_counter, []).append([
-                            int(values[mainthread_counter_keys[i]]),
-                            values["filename"],
-                        ])
-
-        if session_store_counter in counter_results.keys():
-            filename = "etl_output_session_restore_stats.csv"
-            # This file is a csv but it only contains one field, so we'll just
-            # obtain the value by converting the second line in the file.
-            with open(filename) as contents:
-                lines = contents.read().splitlines()
-                if len(lines) > 1:
-                    value = float(lines[1].strip())
-                    counter_results.setdefault(session_store_counter, []).append(value)
-
-    def mainthread_io(self, counter_results):
-        """record mainthread IO counters in counter_results dictionary"""
-
-        # we want to measure mtio on xperf runs.
-        # this will be shoved into the xperf results as we ignore those
-        SCRIPT_DIR = os.path.abspath(os.path.realpath(os.path.dirname(__file__)))
-        filename = os.path.join(SCRIPT_DIR, "mainthread_io.json")
-        try:
-            contents = open(filename).read()
-            counter_results.setdefault("mainthreadio", []).append(contents)
-            self.using_xperf = True
-        except Exception:
-            # silent failure is fine here as we will only see this on tp5n runs
-            pass

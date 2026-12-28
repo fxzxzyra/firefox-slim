@@ -725,7 +725,6 @@ Here are some platforms/tests which are exceptions about what we run:
 
 - Linux 64bit - the only platform which we run dromaeo_dom
 - Linux 32/64bit - the only platform in which no [platform_microbench](https://wiki.mozilla.org/TestEngineering/Performance/Sheriffing/Alerts#platform_microbench) test runs, due to high noise levels
-- Windows 7 - the only platform that supports xperf (toolchain is only installed there)
 - Windows 7/10 - heavy profiles don't run here, because they take too long while cloning the big profiles; these are tp6 tests that use heavy user profiles
 
 Lastly, we should prioritize alerts on the Mozilla-Beta branch since those are affecting more people.

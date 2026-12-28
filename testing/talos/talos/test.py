@@ -115,10 +115,6 @@ class TsBase(Test):
         "gecko_profile_extra_threads",
         "gecko_profile_startup",
         "preferences",
-        "xperf_counters",
-        "xperf_providers",
-        "xperf_user_providers",
-        "xperf_stackwalk",
         "tpmozafterpaint",
         "fnbpaint",
         "tphero",
@@ -130,8 +126,6 @@ class TsBase(Test):
         "base_vs_ref",
         "extensions",
         "filters",
-        "setup",
-        "cleanup",
         "pine",
         "skip_reason",
         "webextensions",
@@ -171,11 +165,8 @@ class ts_paint(TsBase):
     timeout = 150
     gecko_profile_startup = True
     url = "startup_test/tspaint_test.html"
-    xperf_counters = []
-    win7_counters = []
     filters = filter.ignore_first.prepare(1) + filter.median.prepare()
     tpmozafterpaint = True
-    mainthread = False
     unit = "ms"
 
 
@@ -280,7 +271,6 @@ class PageloaderTest(Test):
         "userready",
         "testeventmap",
         "base_vs_ref",
-        "mainthread",
         "resolution",
         "cycles",
         "gecko_profile",
@@ -290,22 +280,14 @@ class PageloaderTest(Test):
         "gecko_profile_threads",
         "gecko_profile_extra_threads",
         "tptimeout",
-        "win_counters",
-        "linux_counters",
-        "mac_counters",
+        "counters",
         "tpscrolltest",
-        "xperf_counters",
         "timeout",
         "profile_path",
-        "xperf_providers",
-        "xperf_user_providers",
-        "xperf_stackwalk",
         "format_pagename",
         "filters",
         "preferences",
         "extensions",
-        "setup",
-        "cleanup",
         "pine",
         "skip_reason",
         "lower_is_better",
@@ -469,7 +451,6 @@ class tart(PageloaderTest):
     tploadnocache = True
     tpmozafterpaint = False
     gecko_profile_interval = 10
-    win_counters = linux_counters = mac_counters = None
     preferences = {
         "layout.frame_rate": 0,
         "docshell.event_starvation_delay_hint": 1,
@@ -497,7 +478,6 @@ class damp(PageloaderTest):
     tpmozafterpaint = False
     gecko_profile_interval = 10
     gecko_profile_extra_threads = "DOM Worker"
-    win_counters = linux_counters = mac_counters = None
     filters = filter.ignore_first.prepare(1) + filter.median.prepare()
     preferences = {"devtools.memory.enabled": True}
     unit = "ms"
@@ -524,7 +504,6 @@ class glterrain(PageloaderTest):
     tpchrome = False
     timeout = 600
     gecko_profile_interval = 10
-    win_counters = linux_counters = mac_counters = None
     """ ASAP mode """
     preferences = {
         "layout.frame_rate": 0,
@@ -552,7 +531,6 @@ class glvideo(PageloaderTest):
     timeout = 600
     gecko_profile_interval = 2
     gecko_profile_extra_threads = "CanvasRenderer,MediaSupervisor"
-    win_counters = linux_counters = mac_counters = None
     filters = filter.ignore_first.prepare(1) + filter.median.prepare()
     unit = "ms"
 
@@ -574,7 +552,6 @@ class canvas2dvideo(PageloaderTest):
     timeout = 600
     gecko_profile_interval = 2
     gecko_profile_extra_threads = "CanvasRenderer,MediaSupervisor"
-    win_counters = linux_counters = mac_counters = None
     filters = filter.ignore_first.prepare(1) + filter.median.prepare()
     unit = "ms"
 
@@ -596,7 +573,6 @@ class offscreencanvas_webcodecs_main_webgl_h264(PageloaderTest):
     timeout = 600
     gecko_profile_interval = 2
     gecko_profile_extra_threads = "CanvasRenderer,MediaSupervisor"
-    win_counters = linux_counters = mac_counters = None
     filters = filter.ignore_first.prepare(1) + filter.median.prepare()
     unit = "ms"
 
@@ -618,7 +594,6 @@ class offscreencanvas_webcodecs_main_webgl_vp9(PageloaderTest):
     timeout = 600
     gecko_profile_interval = 2
     gecko_profile_extra_threads = "CanvasRenderer,MediaSupervisor"
-    win_counters = linux_counters = mac_counters = None
     filters = filter.ignore_first.prepare(1) + filter.median.prepare()
     unit = "ms"
 
@@ -640,7 +615,6 @@ class offscreencanvas_webcodecs_main_webgl_av1(PageloaderTest):
     timeout = 600
     gecko_profile_interval = 2
     gecko_profile_extra_threads = "CanvasRenderer,MediaSupervisor"
-    win_counters = linux_counters = mac_counters = None
     filters = filter.ignore_first.prepare(1) + filter.median.prepare()
     unit = "ms"
 
@@ -662,7 +636,6 @@ class offscreencanvas_webcodecs_worker_webgl_h264(PageloaderTest):
     timeout = 600
     gecko_profile_interval = 2
     gecko_profile_extra_threads = "DOM Worker,CanvasRenderer,MediaSupervisor"
-    win_counters = linux_counters = mac_counters = None
     filters = filter.ignore_first.prepare(1) + filter.median.prepare()
     unit = "ms"
 
@@ -684,7 +657,6 @@ class offscreencanvas_webcodecs_worker_webgl_vp9(PageloaderTest):
     timeout = 600
     gecko_profile_interval = 2
     gecko_profile_extra_threads = "DOM Worker,CanvasRenderer,MediaSupervisor"
-    win_counters = linux_counters = mac_counters = None
     filters = filter.ignore_first.prepare(1) + filter.median.prepare()
     unit = "ms"
 
@@ -706,7 +678,6 @@ class offscreencanvas_webcodecs_worker_webgl_av1(PageloaderTest):
     timeout = 600
     gecko_profile_interval = 2
     gecko_profile_extra_threads = "DOM Worker,CanvasRenderer,MediaSupervisor"
-    win_counters = linux_counters = mac_counters = None
     filters = filter.ignore_first.prepare(1) + filter.median.prepare()
     unit = "ms"
 
@@ -730,7 +701,6 @@ class offscreencanvas_webcodecs_main_2d_h264(PageloaderTest):
     timeout = 600
     gecko_profile_interval = 2
     gecko_profile_extra_threads = "CanvasRenderer,MediaSupervisor"
-    win_counters = linux_counters = mac_counters = None
     filters = filter.ignore_first.prepare(1) + filter.median.prepare()
     unit = "ms"
 
@@ -754,7 +724,6 @@ class offscreencanvas_webcodecs_main_2d_vp9(PageloaderTest):
     timeout = 600
     gecko_profile_interval = 2
     gecko_profile_extra_threads = "CanvasRenderer,MediaSupervisor"
-    win_counters = linux_counters = mac_counters = None
     filters = filter.ignore_first.prepare(1) + filter.median.prepare()
     unit = "ms"
 
@@ -778,7 +747,6 @@ class offscreencanvas_webcodecs_main_2d_av1(PageloaderTest):
     timeout = 600
     gecko_profile_interval = 2
     gecko_profile_extra_threads = "CanvasRenderer,MediaSupervisor"
-    win_counters = linux_counters = mac_counters = None
     filters = filter.ignore_first.prepare(1) + filter.median.prepare()
     unit = "ms"
 
@@ -800,7 +768,6 @@ class offscreencanvas_webcodecs_worker_2d_h264(PageloaderTest):
     timeout = 600
     gecko_profile_interval = 2
     gecko_profile_extra_threads = "DOM Worker,CanvasRenderer,MediaSupervisor"
-    win_counters = linux_counters = mac_counters = None
     filters = filter.ignore_first.prepare(1) + filter.median.prepare()
     unit = "ms"
 
@@ -822,7 +789,6 @@ class offscreencanvas_webcodecs_worker_2d_vp9(PageloaderTest):
     timeout = 600
     gecko_profile_interval = 2
     gecko_profile_extra_threads = "DOM Worker,CanvasRenderer,MediaSupervisor"
-    win_counters = linux_counters = mac_counters = None
     filters = filter.ignore_first.prepare(1) + filter.median.prepare()
     unit = "ms"
 
@@ -844,66 +810,7 @@ class offscreencanvas_webcodecs_worker_2d_av1(PageloaderTest):
     timeout = 600
     gecko_profile_interval = 2
     gecko_profile_extra_threads = "DOM Worker,CanvasRenderer,MediaSupervisor"
-    win_counters = linux_counters = mac_counters = None
     filters = filter.ignore_first.prepare(1) + filter.median.prepare()
-    unit = "ms"
-
-
-@register_test()
-class tp5n(PageloaderTest):
-    """
-    Tests the time it takes Firefox to load the tp5 web page test set.
-
-    The tp5 is an updated web page test set to 100 pages from April 8th, 2011.
-    Effort was made for the pages to no longer be splash screens/login
-    pages/home pages but to be pages that better reflect the actual content
-    of the site in question.
-    """
-
-    resolution = 20
-    multidomain = True
-    tpmanifest = "${talos}/fis/tp5n/tp5n.manifest"
-    tpcycles = 1
-    tppagecycles = 1
-    cycles = 1
-    tpmozafterpaint = True
-    tptimeout = 10000
-    mainthread = True
-    win_counters = []
-    linux_counters = []
-    mac_counters = []
-    xperf_counters = [
-        "main_startup_fileio",
-        "main_startup_netio",
-        "main_normal_fileio",
-        "main_normal_netio",
-        "nonmain_startup_fileio",
-        "nonmain_normal_fileio",
-        "nonmain_normal_netio",
-        "mainthread_readcount",
-        "mainthread_readbytes",
-        "mainthread_writecount",
-        "mainthread_writebytes",
-        "time_to_session_store_window_restored_ms",
-    ]
-    xperf_providers = [
-        "PROC_THREAD",
-        "LOADER",
-        "HARD_FAULTS",
-        "FILENAME",
-        "FILE_IO",
-        "FILE_IO_INIT",
-    ]
-    xperf_user_providers = ["Mozilla Generic Provider", "Microsoft-Windows-TCPIP"]
-    xperf_stackwalk = ["FileCreate", "FileRead", "FileWrite", "FileFlush", "FileClose"]
-    filters = filter.ignore_first.prepare(1) + filter.median.prepare()
-    timeout = 1800
-    setup = "${talos}/xtalos/start_xperf.py -c ${talos}/bcontroller.json"
-    cleanup = "${talos}/xtalos/parse_xperf.py -c ${talos}/bcontroller.json"
-    preferences = {
-        "extensions.enabledScopes": 5,
-        "talos.logfile": "browser_output.txt",
-    }
     unit = "ms"
 
 
@@ -918,12 +825,9 @@ class tp5o(PageloaderTest):
     cycles = 1
     tpmozafterpaint = True
     tptimeout = 5000
-    mainthread = False
     multidomain = True
     tpmanifest = "${talos}/fis/tp5n/tp5o.manifest"
-    win_counters = ["% Processor Time"]
-    linux_counters = ["XRes"]
-    mac_counters = []
+    counters = ["XRes"]
     gecko_profile_interval = 2
     filters = filter.ignore_first.prepare(5) + filter.median.prepare()
     timeout = 1800
@@ -1355,7 +1259,6 @@ class displaylist_mutate(PageloaderTest):
     tpchrome = False
     timeout = 600
     gecko_profile_interval = 2
-    win_counters = linux_counters = mac_counters = None
     filters = filter.ignore_first.prepare(1) + filter.median.prepare()
     """ASAP mode"""
     preferences = {
@@ -1381,7 +1284,6 @@ class rasterflood_svg(PageloaderTest):
     tpchrome = False
     timeout = 600
     gecko_profile_interval = 2
-    win_counters = linux_counters = mac_counters = None
     filters = filter.ignore_first.prepare(1) + filter.median.prepare()
     """ASAP mode"""
     preferences = {
@@ -1406,7 +1308,6 @@ class rasterflood_gradient(PageloaderTest):
     tpchrome = False
     timeout = 600
     gecko_profile_interval = 2
-    win_counters = linux_counters = mac_counters = None
     filters = filter.ignore_first.prepare(1) + filter.median.prepare()
     """ASAP mode"""
     preferences = {
