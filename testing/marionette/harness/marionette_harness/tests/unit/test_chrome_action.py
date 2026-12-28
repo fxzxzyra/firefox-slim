@@ -6,7 +6,6 @@ import os
 import sys
 
 from marionette_driver import By
-from marionette_driver.keys import Keys
 
 from marionette_harness import MarionetteTestCase, WindowManagerMixin
 
@@ -24,11 +23,6 @@ class TestPointerActions(ChromeHandlerMixin, WindowManagerMixin, MarionetteTestC
             "pointer", "pointer_id", {"pointerType": "mouse"}
         )
         self.key_chain = self.marionette.actions.sequence("key", "keyboard_id")
-
-        if self.marionette.session_capabilities["platformName"] == "mac":
-            self.mod_key = Keys.META
-        else:
-            self.mod_key = Keys.CONTROL
 
         self.marionette.set_context("chrome")
 

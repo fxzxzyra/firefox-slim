@@ -5,7 +5,7 @@
 The most common way to debug Marionette, as well as chrome code in
 general, is to use `dump()` to print a string to stdout.  In Firefox,
 this log output normally ends up in the gecko.log file in your current
-working directory.  With Fennec it can be inspected using `adb logcat`.
+working directory.
 
 `mach marionette-test` takes a `--gecko-log` option which lets
 you redirect this output stream.  This is convenient if you want to

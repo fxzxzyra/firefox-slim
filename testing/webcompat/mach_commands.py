@@ -3,19 +3,15 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import argparse
-import glob
 import io
-import json
 import os
 import platform
 import sys
 
 from mach.decorators import Command
-from mozbuild.base import BuildEnvironmentNotFoundException, MozbuildObject
+from mozbuild.base import MozbuildObject
 
 here = os.path.abspath(os.path.dirname(__file__))
-
-GVE = "org.mozilla.geckoview_example"
 
 
 def get(url):
@@ -94,12 +90,6 @@ def create_parser_interventions():
         help="Enable SmartBlock shims",
     )
     parser.add_argument(
-        "--platform",
-        action="store",
-        choices=["android", "desktop"],
-        help="Platform to target",
-    )
-    parser.add_argument(
         "--failure-screenshots-dir",
         action="store",
         type=writable_dir,
@@ -120,46 +110,15 @@ def create_parser_interventions():
         help="Override key navigator properties to match the given platform and/or use responsive design mode to mimic the given platform",
     )
 
-    desktop_group = parser.add_argument_group("Desktop-specific arguments")
-    desktop_group.add_argument("--binary", help="Path to browser binary")
-
-    android_group = parser.add_argument_group("Android-specific arguments")
-    android_group.add_argument(
-        "--device-serial",
-        action="store",
-        help="Running Android instances to connect to, if not emulator-5554",
-    )
-    android_group.add_argument(
-        "--package-name",
-        action="store",
-        default=GVE,
-        help="Android package name to use",
-    )
+    parser.add_argument("--binary", help="Path to browser binary")
 
     commandline.add_logging_group(parser)
     return parser
 
 
 class InterventionTest(MozbuildObject):
-    def set_default_kwargs(self, logger, command_context, kwargs):
-        platform = kwargs["platform"]
-        binary = kwargs["binary"]
-        device_serial = kwargs["device_serial"]
-        try:
-            is_gve_build = command_context.substs.get("MOZ_APP_NAME") == "fennec"
-        except BuildEnvironmentNotFoundException:
-            # If we don't have a build, just use the logic below to choose between
-            # desktop and Android
-            is_gve_build = False
-
-        if platform == "android" or (
-            platform is None and binary is None and (device_serial or is_gve_build)
-        ):
-            kwargs["platform"] = "android"
-        else:
-            kwargs["platform"] = "desktop"
-
-        if kwargs["platform"] == "desktop" and kwargs["binary"] is None:
+    def set_default_kwargs(self, logger, kwargs):
+        if kwargs["binary"] is None:
             kwargs["binary"] = self.get_binary_path()
 
         if kwargs["webdriver_binary"] is None:
@@ -210,37 +169,7 @@ class InterventionTest(MozbuildObject):
 
         return path
 
-    def setup_device(self, command_context, kwargs):
-        if kwargs["platform"] != "android":
-            return
-
-        app = kwargs["package_name"]
-        device_serial = kwargs["device_serial"]
-
-        if not device_serial:
-            from mozrunner.devices.android_device import (
-                InstallIntent,
-                verify_android_device,
-            )
-
-            # verify_android_device sets up device/emulator and records selected
-            # one to DEVICE_SERIAL environment.
-            verify_android_device(
-                command_context, app=app, network=True, install=InstallIntent.YES
-            )
-            kwargs["device_serial"] = os.environ.get("DEVICE_SERIAL")
-
-        # GVE does not have the webcompat addon by default. Add it.
-        if app == GVE:
-            kwargs["addon"] = "/data/local/tmp/webcompat.xpi"
-            push_to_device(
-                command_context.substs["ADB"],
-                device_serial,
-                webcompat_addon(command_context),
-                kwargs["addon"],
-            )
-
-    def run(self, command_context, **kwargs):
+    def run(self, **kwargs):
         import mozlog
         import runner
 
@@ -271,31 +200,27 @@ class InterventionTest(MozbuildObject):
         status_handler = mozlog.handlers.StatusHandler()
         logger.add_handler(status_handler)
 
-        self.set_default_kwargs(logger, command_context, kwargs)
+        self.set_default_kwargs(logger, kwargs)
 
-        self.setup_device(command_context, kwargs)
-
-        if kwargs["interventions"] != "none":
-            interventions = (
-                ["enabled", "disabled"]
-                if kwargs["interventions"] == "both"
-                else [kwargs["interventions"]]
-            )
-
-            for interventions_setting in interventions:
-                runner.run(
+        results = []
+        for suite in ("interventions", "shims"):
+            mode = kwargs[suite]
+            if mode == "none":
+                continue
+            settings = ("enabled", "disabled") if mode == "both" else (mode,)
+            for setting in settings:
+                passed = runner.run(
                     logger,
-                    os.path.join(here, "interventions"),
+                    os.path.join(here, suite),
                     kwargs["webdriver_binary"],
                     kwargs["webdriver_port"],
                     kwargs["webdriver_ws_port"],
-                    browser_binary=kwargs.get("binary"),
-                    device_serial=kwargs.get("device_serial"),
-                    package_name=kwargs.get("package_name"),
+                    suite=suite,
+                    setting=setting,
+                    browser_binary=kwargs["binary"],
                     addon=kwargs.get("addon"),
                     bugs=kwargs["bugs"],
                     debug=kwargs["debug"],
-                    interventions=interventions_setting,
                     config=kwargs["config"],
                     headless=kwargs["headless"],
                     do2fa=kwargs["do2fa"],
@@ -305,96 +230,15 @@ class InterventionTest(MozbuildObject):
                     platform_override=kwargs.get("platform_override"),
                 )
 
-        if kwargs["shims"] != "none":
-            shims = (
-                ["enabled", "disabled"]
-                if kwargs["shims"] == "both"
-                else [kwargs["shims"]]
-            )
-
-            for shims_setting in shims:
-                runner.run(
-                    logger,
-                    os.path.join(here, "shims"),
-                    kwargs["webdriver_binary"],
-                    kwargs["webdriver_port"],
-                    kwargs["webdriver_ws_port"],
-                    browser_binary=kwargs.get("binary"),
-                    device_serial=kwargs.get("device_serial"),
-                    package_name=kwargs.get("package_name"),
-                    addon=kwargs.get("addon"),
-                    bugs=kwargs["bugs"],
-                    debug=kwargs["debug"],
-                    shims=shims_setting,
-                    config=kwargs["config"],
-                    headless=kwargs["headless"],
-                    do2fa=kwargs["do2fa"],
-                    failure_screenshots_dir=kwargs.get("failure_screenshots_dir"),
-                    no_failure_screenshots=kwargs.get("no_failure_screenshots"),
-                    platform_override=kwargs.get("platform_override"),
-                )
+                results.append(passed)
 
         summary = status_handler.summarize()
-        passed = (
-            summary.unexpected_statuses == 0
+        return (
+            all(results)
+            and not summary.unexpected_statuses
             and summary.log_level_counts.get("ERROR", 0) == 0
             and summary.log_level_counts.get("CRITICAL", 0) == 0
         )
-        return passed
-
-
-def webcompat_addon(command_context):
-    import shutil
-    import tempfile
-
-    src = os.path.join(command_context.topsrcdir, "browser", "extensions", "webcompat")
-
-    # We use #include directives in the system addon's moz.build (to inject our JSON config
-    # into interventions.js), so we must do that here to make a working XPI.
-    tmpdir_kwargs = {}
-    if sys.version_info >= (3, 10):
-        tmpdir_kwargs["ignore_cleanup_errors"] = True
-    with tempfile.TemporaryDirectory(**tmpdir_kwargs) as src_copy:
-
-        def process_includes(path):
-            fullpath = os.path.join(src_copy, path)
-            in_lines = None
-            with open(fullpath) as f:
-                in_lines = f.readlines()
-            with open(fullpath, "w") as f:
-                addonpath = os.path.dirname(fullpath)
-                for line in in_lines:
-                    if not line.startswith("const AVAILABLE_INTERVENTIONS = {}"):
-                        f.write(line)
-                        continue
-                    jsons = f"{addonpath}/data/interventions/*.json"
-                    interventions = {}
-                    for ipath in glob.glob(jsons):
-                        bug_number = os.path.splitext(os.path.basename(ipath))[0].split(
-                            "-"
-                        )[0]
-                        with open(ipath) as fd:
-                            interventions[bug_number] = json.load(fd)
-                    str = json.dumps(dict(sorted(interventions.items())), indent=2)
-                    f.write(f"const AVAILABLE_INTERVENTIONS = {str};\n")
-
-        shutil.copytree(src, src_copy, dirs_exist_ok=True)
-        process_includes("run.js")
-
-        dst = os.path.join(
-            command_context.virtualenv_manager.virtualenv_root, "webcompat.xpi"
-        )
-        shutil.make_archive(dst, "zip", src_copy)
-        shutil.move(f"{dst}.zip", dst)
-        return dst
-
-
-def push_to_device(adb_path, device_serial, local_path, remote_path):
-    from mozdevice import ADBDeviceFactory
-
-    device = ADBDeviceFactory(adb=adb_path, device=device_serial)
-    device.push(local_path, remote_path)
-    device.chmod(remote_path)
 
 
 @Command(
@@ -413,4 +257,4 @@ def test_interventions(command_context, **params):
     )
 
     intervention_test = command_context._spawn(InterventionTest)
-    return 0 if intervention_test.run(command_context, **params) else 1
+    return 0 if intervention_test.run(**params) else 1

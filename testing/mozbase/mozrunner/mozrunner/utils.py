@@ -119,6 +119,7 @@ def test_environment(
 
     # crashreporter
     env["GNOME_DISABLE_CRASH_DIALOG"] = "1"
+    # Linux debug builds also use this to suppress signal handlers.
     env["XRE_NO_WINDOWS_CRASH_DIALOG"] = "1"
 
     if crashreporter and not debugger:

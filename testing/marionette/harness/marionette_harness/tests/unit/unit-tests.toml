@@ -99,9 +99,6 @@ skip-if = ["asan", "!manage_instance"]
 expected = "fail"
 
 ["test_file_upload.py"]
-skip-if = [
-  "os == 'win'", # http://bugs.python.org/issue14574
-]
 
 ["test_findelement.py"]
 
@@ -154,9 +151,6 @@ skip-if = [
 ]
 
 ["test_reftest.py"]
-skip-if = [
-  "os == 'mac'", # bug 1674411
-]
 
 ["test_rendered_element.py"]
 
@@ -206,8 +200,3 @@ skip-if = [
 ]
 
 ["test_window_status.py"]
-
-["test_windowless.py"]
-run-if = [
-  "os == 'mac'", # only supported on MacOS
-]

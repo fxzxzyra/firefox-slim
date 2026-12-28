@@ -182,9 +182,7 @@ class ClickBaseTestCase(WindowManagerMixin, MarionetteTestCase):
         # first element of the paint tree is _equal_ to <select>.
         select.click()
 
-        # Bug 1413821 - Click does not select an option on Android
-        if self.marionette.session_capabilities["browserName"] != "fennec":
-            self.assertNotEqual(select.get_property("selectedIndex"), -1)
+        self.assertNotEqual(select.get_property("selectedIndex"), -1)
 
     def test_container_is_select(self):
         self.marionette.navigate(

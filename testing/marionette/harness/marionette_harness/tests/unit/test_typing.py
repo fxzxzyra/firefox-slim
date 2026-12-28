@@ -15,17 +15,7 @@ def inline(doc):
     return "data:text/html;charset=utf-8,{}".format(quote(doc))
 
 
-class TypingTestCase(MarionetteTestCase):
-    def setUp(self):
-        super(TypingTestCase, self).setUp()
-
-        if self.marionette.session_capabilities["platformName"] == "mac":
-            self.mod_key = Keys.META
-        else:
-            self.mod_key = Keys.CONTROL
-
-
-class TestTypingChrome(TypingTestCase):
+class TestTypingChrome(MarionetteTestCase):
     def setUp(self):
         super(TestTypingChrome, self).setUp()
         self.marionette.set_context("chrome")
@@ -41,22 +31,22 @@ class TestTypingChrome(TypingTestCase):
             self.assertEqual("zyxwvutsr", key_reporter.get_property("value"))
 
             # select all and cut
-            key_reporter.send_keys(self.mod_key, "a")
-            key_reporter.send_keys(self.mod_key, "x")
+            key_reporter.send_keys(Keys.CONTROL, "a")
+            key_reporter.send_keys(Keys.CONTROL, "x")
             self.assertEqual("", key_reporter.get_property("value"))
 
         url_bar = self.marionette.execute_script("return gURLBar.inputField")
 
         # Clear contents first
-        url_bar.send_keys(self.mod_key, "a")
+        url_bar.send_keys(Keys.CONTROL, "a")
         url_bar.send_keys(Keys.BACK_SPACE)
         self.assertEqual("", url_bar.get_property("value"))
 
-        url_bar.send_keys(self.mod_key, "v")
+        url_bar.send_keys(Keys.CONTROL, "v")
         self.assertEqual("zyxwvutsr", url_bar.get_property("value"))
 
 
-class TestTypingContent(TypingTestCase):
+class TestTypingContent(MarionetteTestCase):
     def test_should_fire_key_press_events(self):
         test_html = self.marionette.absolute_url("keyboard.html")
         self.marionette.navigate(test_html)
@@ -108,11 +98,11 @@ class TestTypingContent(TypingTestCase):
         self.assertEqual("zyxwvutsr", key_reporter.get_property("value"))
 
         # select all and cut
-        key_reporter.send_keys(self.mod_key, "a")
-        key_reporter.send_keys(self.mod_key, "x")
+        key_reporter.send_keys(Keys.CONTROL, "a")
+        key_reporter.send_keys(Keys.CONTROL, "x")
         self.assertEqual("", key_reporter.get_property("value"))
 
-        key_reporter.send_keys(self.mod_key, "v")
+        key_reporter.send_keys(Keys.CONTROL, "v")
         self.assertEqual("zyxwvutsr", key_reporter.get_property("value"))
 
     def test_should_type_a_quote_characters(self):

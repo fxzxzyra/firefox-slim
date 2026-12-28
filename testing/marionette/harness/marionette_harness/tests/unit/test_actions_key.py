@@ -18,11 +18,6 @@ class TestKeyActions(WindowManagerMixin, MarionetteTestCase):
         super(TestKeyActions, self).setUp()
         self.key_chain = self.marionette.actions.sequence("key", "keyboard_id")
 
-        if self.marionette.session_capabilities["platformName"] == "mac":
-            self.mod_key = Keys.META
-        else:
-            self.mod_key = Keys.CONTROL
-
         test_html = self.marionette.absolute_url("keyboard.html")
         self.marionette.navigate(test_html)
         self.reporter_element = self.marionette.find_element(By.ID, "keyReporter")
@@ -51,8 +46,8 @@ class TestKeyActions(WindowManagerMixin, MarionetteTestCase):
         self.key_chain.key_down("a").key_down("b").key_down("c").perform()
         self.assertEqual(self.key_reporter_value, "abc")
 
-        self.key_chain.key_down(self.mod_key).key_down("a").key_up(
-            self.mod_key
+        self.key_chain.key_down(Keys.CONTROL).key_down("a").key_up(
+            Keys.CONTROL
         ).key_down("x").perform()
         self.assertEqual(self.key_reporter_value, "x")
 
@@ -60,12 +55,12 @@ class TestKeyActions(WindowManagerMixin, MarionetteTestCase):
         self.key_chain.key_down("a").key_down("b").key_down("c").perform()
         self.assertEqual(self.key_reporter_value, "abc")
 
-        self.key_chain.key_down(self.mod_key).key_down("a").key_down("x").perform()
+        self.key_chain.key_down(Keys.CONTROL).key_down("a").key_down("x").perform()
         self.assertEqual(self.key_reporter_value, "")
 
     def test_input_with_wait(self):
         self.key_chain.key_down("a").key_down("b").key_down("c").perform()
-        self.key_chain.key_down(self.mod_key).key_down("a").pause(250).key_down(
+        self.key_chain.key_down(Keys.CONTROL).key_down("a").pause(250).key_down(
             "x"
         ).perform()
         self.assertEqual(self.key_reporter_value, "")

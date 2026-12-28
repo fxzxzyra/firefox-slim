@@ -17,7 +17,6 @@ from copy import deepcopy
 
 import mozdebug
 import mozinfo
-import moznetwork
 import mozprofile
 import mozversion
 from manifestparser import TestManifest
@@ -296,15 +295,6 @@ class BaseMarionetteArguments(ArgumentParser):
             "--address", help="host:port of running Gecko instance to connect to"
         )
         self.add_argument(
-            "--emulator",
-            action="store_true",
-            help="If no --address is given, then the harness will launch an "
-            "emulator. (See Remote options group.) "
-            "If --address is given, then the harness assumes you are "
-            "running an emulator already, and will launch gecko app "
-            "on that emulator.",
-        )
-        self.add_argument(
             "--app", help="application to use. see marionette_driver.geckoinstance"
         )
         self.add_argument(
@@ -473,7 +463,6 @@ class BaseMarionetteArguments(ArgumentParser):
             help="Increase verbosity to include debug messages with -v, "
             "and trace messages with -vv.",
         )
-        self.register_argument_container(RemoteMarionetteArguments())
 
     def register_argument_container(self, container):
         group = self.add_argument_group(container.name)
@@ -532,8 +521,8 @@ class BaseMarionetteArguments(ArgumentParser):
                 "Test file(s) not found: " + " ".join([path for path in missing_tests])
             )
 
-        if not args.address and not args.binary and not args.emulator:
-            self.error("You must specify --binary, or --address, or --emulator")
+        if not args.address and not args.binary:
+            self.error("You must specify --binary or --address")
 
         if args.repeat is not None and args.repeat < 0:
             self.error("The value of --repeat has to be equal or greater than 0.")
@@ -570,57 +559,6 @@ class BaseMarionetteArguments(ArgumentParser):
                 container.verify_usage_handler(args)
 
         return args
-
-
-class RemoteMarionetteArguments:
-    name = "Remote (Emulator/Device)"
-    args = [
-        [
-            ["--emulator-binary"],
-            {
-                "help": "Path to emulator binary. By default mozrunner uses `which emulator`",
-                "dest": "emulator_bin",
-            },
-        ],
-        [
-            ["--adb"],
-            {
-                "help": "Path to the adb. By default mozrunner uses `which adb`",
-                "dest": "adb_path",
-            },
-        ],
-        [
-            ["--avd"],
-            {
-                "help": (
-                    "Name of an AVD available in your environment."
-                    "See mozrunner.FennecEmulatorRunner"
-                ),
-            },
-        ],
-        [
-            ["--avd-home"],
-            {
-                "help": "Path to avd parent directory",
-            },
-        ],
-        [
-            ["--device"],
-            {
-                "help": (
-                    "Serial ID to connect to as seen in `adb devices`,e.g emulator-5444"
-                ),
-                "dest": "device_serial",
-            },
-        ],
-        [
-            ["--package"],
-            {
-                "help": "Name of Android package, e.g. org.mozilla.fennec",
-                "dest": "package_name",
-            },
-        ],
-    ]
 
 
 class Fixtures:
@@ -661,7 +599,6 @@ class BaseMarionetteTestRunner:
         addons=None,
         workspace=None,
         verbose=0,
-        emulator=False,
         headless=False,
         disable_fission=False,
         env=None,
@@ -675,7 +612,6 @@ class BaseMarionetteTestRunner:
 
         self.fixture_servers = {}
         self.fixtures = Fixtures()
-        self.extra_kwargs = kwargs
         self.test_kwargs = deepcopy(kwargs)
         self.address = address
         self.app = app
@@ -683,7 +619,6 @@ class BaseMarionetteTestRunner:
         self.debugger = debugger
         self.debugger_args = debugger_args
         self.bin = binary
-        self.emulator = emulator
         self.profile = profile
         self.addons = addons
         self.logger = logger
@@ -840,7 +775,6 @@ class BaseMarionetteTestRunner:
     def version_info(self):
         if not self._version_info:
             try:
-                # TODO: Get version_info in Fennec case
                 self._version_info = mozversion.get_version(binary=self.bin)
             except Exception:
                 self.logger.warning(
@@ -868,7 +802,7 @@ class BaseMarionetteTestRunner:
             "verbose": self.verbose,
             "symbols_path": self.symbols_path,
         }
-        if self.bin or self.emulator:
+        if self.bin:
             debugger_info = None
             if self.debugger:
                 debugger_info = mozdebug.get_debugger_info(
@@ -883,22 +817,7 @@ class BaseMarionetteTestRunner:
                 "profile": self.profile,
                 "addons": self.addons,
                 "gecko_log": self.gecko_log,
-                # ensure Marionette class takes care of starting gecko instance
-                "bin": True,
-            })
-
-        if self.bin:
-            kwargs.update({
                 "bin": self.bin,
-            })
-
-        if self.emulator:
-            kwargs.update({
-                "avd_home": self.extra_kwargs.get("avd_home"),
-                "adb_path": self.extra_kwargs.get("adb_path"),
-                "emulator_binary": self.extra_kwargs.get("emulator_bin"),
-                "avd": self.extra_kwargs.get("avd"),
-                "package_name": self.extra_kwargs.get("package_name"),
             })
 
         if self.address:
@@ -907,11 +826,7 @@ class BaseMarionetteTestRunner:
                 "host": host,
                 "port": int(port),
             })
-            if self.emulator:
-                kwargs.update({
-                    "connect_to_running_emulator": True,
-                })
-            if not self.bin and not self.emulator:
+            if not self.bin:
                 try:
                     # Establish a socket connection so we can vertify the data come back
                     connection = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -1012,13 +927,6 @@ class BaseMarionetteTestRunner:
 
         self._add_tests(tests)
 
-        device_info = None
-        if self.marionette.instance and self.emulator:
-            try:
-                device_info = self.marionette.instance.runner.device.device.get_info()
-            except Exception:
-                self.logger.warning("Could not get device info", exc_info=True)
-
         tests_by_group = defaultdict(list)
         for test in self.tests:
             group = self._fix_test_path(test["group"])
@@ -1029,7 +937,6 @@ class BaseMarionetteTestRunner:
             tests_by_group,
             name="marionette-test",
             version_info=self.version_info,
-            device_info=device_info,
         )
 
         if self.shuffle:
@@ -1101,10 +1008,7 @@ class BaseMarionetteTestRunner:
 
     def start_fixture_servers(self):
         root = self.server_root or os.path.join(os.path.dirname(here), "www")
-        if self.appName == "fennec":
-            return serve.start(root, host=moznetwork.get_ip())
-        else:
-            return serve.start(root)
+        return serve.start(root)
 
     def add_test(self, test, expected="pass", group="default"):
         filepath = os.path.abspath(test)

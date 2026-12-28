@@ -10,7 +10,3 @@ class RunnerException(Exception):
 
 class RunnerNotStartedError(RunnerException):
     """Exception handler in case the runner hasn't been started"""
-
-
-class TimeoutException(RunnerException):
-    """Raised on timeout waiting for targets to start."""

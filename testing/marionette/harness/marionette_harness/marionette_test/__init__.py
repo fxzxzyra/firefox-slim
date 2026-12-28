@@ -10,8 +10,6 @@ from .decorators import (
     parameterized,
     run_if_manage_instance,
     skip_if_chrome,
-    skip_if_desktop,
-    skip_if_macos_vm,
     skip_unless_browser_pref,
     skip_unless_protocol,
     with_parameters,

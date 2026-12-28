@@ -12,7 +12,7 @@ import warnings
 import weakref
 from unittest.case import SkipTest
 
-from marionette_driver.errors import TimeoutException, UnresponsiveInstanceException
+from marionette_driver.errors import TimeoutException
 from mozfile import load_source
 from mozlog import get_default_logger
 
@@ -173,7 +173,7 @@ class CommonTestCase(unittest.TestCase, metaclass=MetaParameterized):
                     self.setUp()
             except SkipTest as e:
                 self._addSkip(result, str(e))
-            except (KeyboardInterrupt, UnresponsiveInstanceException):
+            except KeyboardInterrupt:
                 raise
             except expectedFailure as e:
                 expected_failure(result, e.exc_info)
@@ -193,7 +193,7 @@ class CommonTestCase(unittest.TestCase, metaclass=MetaParameterized):
                 except self.failureException:
                     self._enter_pm()
                     result.addFailure(self, sys.exc_info())
-                except (KeyboardInterrupt, UnresponsiveInstanceException):
+                except KeyboardInterrupt:
                     raise
                 except expectedFailure as e:
                     expected_failure(result, e.exc_info)
@@ -223,7 +223,7 @@ class CommonTestCase(unittest.TestCase, metaclass=MetaParameterized):
                             raise expectedFailure(sys.exc_info())
                     else:
                         self.tearDown()
-                except (KeyboardInterrupt, UnresponsiveInstanceException):
+                except KeyboardInterrupt:
                     raise
                 except expectedFailure as e:
                     expected_failure(result, e.exc_info)

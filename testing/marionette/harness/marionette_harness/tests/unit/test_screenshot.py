@@ -5,7 +5,6 @@
 import base64
 import hashlib
 import struct
-import sys
 import tempfile
 import unittest
 
@@ -260,14 +259,12 @@ class TestScreenCaptureContent(WindowManagerMixin, ScreenCaptureTestCase):
         self.assertAlmostEqual(width, expected_width, delta=2)
         self.assertAlmostEqual(height, expected_height, delta=2)
 
-    @unittest.skipIf(sys.platform.startswith("darwin"), "Not supported on MacOS")
     def test_readback_viewport(self):
         self.marionette.navigate(short)
         with self.marionette.using_prefs({"remote.screenshot.use_readback": True}):
             screenshot = self.marionette.screenshot(full=False)
         self.assert_readback_viewport(screenshot)
 
-    @unittest.skipIf(sys.platform.startswith("darwin"), "Not supported on MacOS")
     def test_readback_full_page_degrades_to_viewport(self):
         # Readback can only return composited pixels, so a full-document
         # capture degrades to the viewport instead of the scroll dimensions.
@@ -276,7 +273,6 @@ class TestScreenCaptureContent(WindowManagerMixin, ScreenCaptureTestCase):
             screenshot = self.marionette.screenshot()
         self.assert_readback_viewport(screenshot)
 
-    @unittest.skipIf(sys.platform.startswith("darwin"), "Not supported on MacOS")
     def test_readback_element_degrades_to_viewport(self):
         self.marionette.navigate(box)
         el = self.marionette.find_element(By.TAG_NAME, "div")

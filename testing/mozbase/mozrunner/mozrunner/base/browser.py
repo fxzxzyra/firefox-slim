@@ -6,8 +6,6 @@ import copy
 import os
 import tempfile
 
-import mozinfo
-
 from .runner import BaseRunner
 from ..utils import create_user_data_environment
 
@@ -31,26 +29,12 @@ class GeckoRuntimeRunner(BaseRunner):
 
         # Disable crash reporting dialogs that interfere with debugging
         self.env["GNOME_DISABLE_CRASH_DIALOG"] = "1"
+        # Linux debug builds also use this to suppress signal handlers.
         self.env["XRE_NO_WINDOWS_CRASH_DIALOG"] = "1"
 
     @property
     def command(self):
-        command = [self.binary, "-profile", self.profile.profile]
-
-        _cmdargs = [i for i in self.cmdargs if i != "-foreground"]
-        if len(_cmdargs) != len(self.cmdargs):
-            # foreground should be last; see
-            # https://bugzilla.mozilla.org/show_bug.cgi?id=625614
-            self.cmdargs = _cmdargs
-            self.cmdargs.append("-foreground")
-        if mozinfo.isMac and "-foreground" not in self.cmdargs:
-            # runner should specify '-foreground' on Mac; see
-            # https://bugzilla.mozilla.org/show_bug.cgi?id=916512
-            self.cmdargs.append("-foreground")
-
-        # Bug 775416 - Ensure that binary options are passed in first
-        command[1:1] = self.cmdargs
-        return command
+        return [self.binary, *self.cmdargs, "-profile", self.profile.profile]
 
     def start(self, *args, **kwargs):
         # ensure the profile exists

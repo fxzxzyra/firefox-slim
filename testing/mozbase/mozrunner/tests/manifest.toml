@@ -1,8 +1,5 @@
 [DEFAULT]
 subsuite = "mozbase"
-# We skip these tests in automated Windows builds because they trigger crashes
-# in sh.exe; see bug 1489277.
-skip-if = ["automation && os == 'win'"]
 
 ["test_crash.py"]
 

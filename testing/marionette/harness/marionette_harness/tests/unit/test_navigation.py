@@ -46,11 +46,6 @@ class BaseNavigationTestCase(WindowManagerMixin, MarionetteTestCase):
         )
         self.test_page_remote = self.marionette.absolute_url("test.html")
 
-        if self.marionette.session_capabilities["platformName"] == "mac":
-            self.mod_key = Keys.META
-        else:
-            self.mod_key = Keys.CONTROL
-
         # Always use a blank new tab for an empty history
         self.new_tab = self.open_tab()
         self.marionette.switch_to_window(self.new_tab)
@@ -76,36 +71,11 @@ class BaseNavigationTestCase(WindowManagerMixin, MarionetteTestCase):
             # TODO: DO NOT USE MOST RECENT WINDOW BUT CURRENT ONE
             return self.marionette.execute_script(
                 """
-              const { AppConstants } = ChromeUtils.importESModule(
-                "resource://gre/modules/AppConstants.sys.mjs"
+              const { BrowserWindowTracker } = ChromeUtils.importESModule(
+                "resource:///modules/BrowserWindowTracker.sys.mjs"
               );
-
-              let win = null;
-
-              if (AppConstants.MOZ_APP_NAME == "fennec") {
-                win = Services.wm.getMostRecentWindow("navigator:browser");
-              } else {
-                const { BrowserWindowTracker } = ChromeUtils.importESModule(
-                  "resource:///modules/BrowserWindowTracker.sys.mjs"
-                );
-                win = BrowserWindowTracker.getTopWindow();
-              }
-
-              let tabBrowser = null;
-
-              // Fennec
-              if (win.BrowserApp) {
-                tabBrowser = win.BrowserApp.selectedBrowser;
-
-              // Firefox
-              } else if (win.gBrowser) {
-                tabBrowser = win.gBrowser.selectedBrowser;
-
-              } else {
-                return null;
-              }
-
-              return tabBrowser.isRemoteBrowser;
+              const tabBrowser = BrowserWindowTracker.getTopWindow()?.gBrowser;
+              return tabBrowser?.selectedBrowser.isRemoteBrowser ?? null;
             """
             )
 
@@ -345,8 +315,8 @@ class TestNavigate(BaseNavigationTestCase):
 
         with self.marionette.using_context("chrome"):
             urlbar = self.marionette.execute_script("return gURLBar.inputField")
-            urlbar.send_keys(self.mod_key + "a")
-            urlbar.send_keys(self.mod_key + "x")
+            urlbar.send_keys(Keys.CONTROL + "a")
+            urlbar.send_keys(Keys.CONTROL + "x")
             urlbar.send_keys("about:support" + Keys.ENTER)
 
         Wait(self.marionette, timeout=self.marionette.timeout.page_load).until(
@@ -360,8 +330,8 @@ class TestNavigate(BaseNavigationTestCase):
 
         with self.marionette.using_context("chrome"):
             urlbar = self.marionette.execute_script("return gURLBar.inputField")
-            urlbar.send_keys(self.mod_key + "a")
-            urlbar.send_keys(self.mod_key + "x")
+            urlbar.send_keys(Keys.CONTROL + "a")
+            urlbar.send_keys(Keys.CONTROL + "x")
             urlbar.send_keys(self.test_page_remote + Keys.ENTER)
 
         Wait(self.marionette, timeout=self.marionette.timeout.page_load).until(

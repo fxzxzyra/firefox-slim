@@ -44,18 +44,13 @@ def pytest_generate_tests(metafunc):
                 otherargs["skip_channels"] = mark.args
 
     if "need_visible_scrollbars" in marks:
-        for mark in metafunc.function.pytestmark:
-            if mark.name == "need_visible_scrollbars":
-                otherargs["need_visible_scrollbars"] = mark.args
+        otherargs["need_visible_scrollbars"] = True
 
     if "actual_platform_required" in marks:
         otherargs["actual_platform_required"] = True
 
     if "use_big_minimum_font_size" in marks:
         otherargs["use_big_minimum_font_size"] = True
-
-    if "no_overlay_scrollbars" in marks:
-        otherargs["no_overlay_scrollbars"] = True
 
     if "enable_moztransform" in marks:
         otherargs["enable_moztransform"] = True
@@ -130,7 +125,6 @@ async def test_config(request, driver):
             "disable_webkit_fill_available", False
         ),
         "need_visible_scrollbars": params.get("need_visible_scrollbars", False),
-        "no_overlay_scrollbars": params.get("no_overlay_scrollbars", False),
         "use_big_minimum_font_size": params.get("use_big_minimum_font_size", False),
         "use_interventions": use_interventions,
         "use_pbm": params.get("with_private_browsing", False),

@@ -23,7 +23,7 @@ from ..errors import RunnerNotStartedError
 
 class BaseRunner(metaclass=ABCMeta):
     """
-    The base runner class for all mozrunner objects, both local and remote.
+    Base class for desktop application runners.
     """
 
     last_test = "mozrunner-startup"
@@ -184,10 +184,8 @@ class BaseRunner(metaclass=ABCMeta):
         """
         Kill the process.
 
-        :param sig: Signal used to kill the process, defaults to SIGKILL
-                    (has no effect on Windows).
-        :param timeout: Maximum time to wait for the processs to exit
-                    (has no effect on Windows).
+        :param sig: Signal used to kill the process, defaults to SIGKILL.
+        :param timeout: Maximum time to wait for the process to exit.
         :returns: the process return code if process was already stopped,
                   -<signal> if process was killed (Unix only)
         :raises: RunnerNotStartedError

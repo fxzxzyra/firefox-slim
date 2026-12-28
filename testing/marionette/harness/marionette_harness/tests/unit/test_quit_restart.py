@@ -2,8 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-import sys
-import unittest
 from urllib.parse import quote
 
 import mozinfo
@@ -77,11 +75,6 @@ class TestServerQuitApplication(MarionetteTestCase):
     def test_safe_mode_requires_restart(self):
         with self.assertRaises(errors.InvalidArgumentException):
             self.quit(("eAttemptQuit",), True)
-
-    @unittest.skipUnless(sys.platform.startswith("darwin"), "Only supported on MacOS")
-    def test_silent_quit_missing_windowless_capability(self):
-        with self.assertRaises(errors.UnsupportedOperationException):
-            self.quit(("eSilently",))
 
 
 class TestQuitRestart(MarionetteTestCase):
@@ -272,7 +265,6 @@ class TestQuitRestart(MarionetteTestCase):
         self.assertEqual(self.marionette.instance.runner.returncode, None)
         self.assertEqual(self.marionette.is_shutting_down, False)
 
-    @unittest.skipIf(sys.platform.startswith("win"), "Bug 1493796")
     def test_in_app_restart_with_callback_but_process_quits_instead(self):
         try:
             timeout_shutdown = self.marionette.shutdown_timeout
@@ -288,7 +280,6 @@ class TestQuitRestart(MarionetteTestCase):
             self.marionette.shutdown_timeout = timeout_shutdown
             self.marionette.startup_timeout = timeout_startup
 
-    @unittest.skipIf(sys.platform.startswith("win"), "Bug 1493796")
     def test_in_app_restart_with_callback_missing_shutdown(self):
         try:
             timeout_shutdown = self.marionette.shutdown_timeout
@@ -312,41 +303,7 @@ class TestQuitRestart(MarionetteTestCase):
         self.assertTrue(details["in_app"], "Expected in_app restart")
         self.assertEqual(self.marionette.session.get("test:fooBar"), True)
 
-    @unittest.skipUnless(sys.platform.startswith("darwin"), "Only supported on MacOS")
-    def test_in_app_silent_restart_fails_without_windowless_flag_on_mac_os(self):
-        self.marionette.delete_session()
-        self.marionette.start_session()
-
-        with self.assertRaises(errors.UnsupportedOperationException):
-            self.marionette.restart(silent=True)
-
-    @unittest.skipUnless(sys.platform.startswith("darwin"), "Only supported on MacOS")
-    def test_in_app_silent_restart_windowless_flag_on_mac_os(self):
-        self.marionette.delete_session()
-        self.marionette.start_session(capabilities={"moz:windowless": True})
-
-        self.marionette.restart(silent=True)
-        self.assertTrue(self.marionette.session_capabilities["moz:windowless"])
-
-        self.marionette.restart()
-        self.assertTrue(self.marionette.session_capabilities["moz:windowless"])
-
-        self.marionette.delete_session()
-
-    @unittest.skipUnless(sys.platform.startswith("darwin"), "Only supported on MacOS")
-    def test_in_app_silent_restart_requires_in_app(self):
-        self.marionette.delete_session()
-        self.marionette.start_session(capabilities={"moz:windowless": True})
-
-        with self.assertRaisesRegex(ValueError, "in_app restart is required"):
-            self.marionette.restart(in_app=False, silent=True)
-
-        self.marionette.delete_session()
-
-    @unittest.skipIf(
-        sys.platform.startswith("darwin"), "Not supported on other platforms than MacOS"
-    )
-    def test_in_app_silent_restart_windowless_flag_unsupported_platforms(self):
+    def test_windowless_session_is_unsupported(self):
         self.marionette.delete_session()
 
         with self.assertRaises(errors.SessionNotCreatedException):

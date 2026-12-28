@@ -37,8 +37,6 @@ PLATFORM_OVERRIDE_PREF = "extensions.webcompat.platform_override"
 class WebDriver:
     def __init__(self, config):
         self.browser_binary = config.getoption("browser_binary")
-        self.device_serial = config.getoption("device_serial")
-        self.package_name = config.getoption("package_name")
         self.addon = config.getoption("addon")
         self.webdriver_binary = config.getoption("webdriver_binary")
         self.port = config.getoption("webdriver_port")
@@ -104,7 +102,7 @@ class FirefoxWebDriver(WebDriver):
             prefs["font.size.variable.x-western"] = 14
             prefs["font.minimum-size.x-western"] = 20
 
-        if test_config.get("no_overlay_scrollbars"):
+        if test_config.get("need_visible_scrollbars"):
             prefs["widget.gtk.overlay-scrollbars.enabled"] = False
 
         if test_config.get("enable_speechrecognition"):
@@ -159,10 +157,6 @@ class FirefoxWebDriver(WebDriver):
                 fx_options.setdefault("args", [])
                 fx_options["args"].append("--headless")
 
-        if self.device_serial:
-            fx_options["androidDeviceSerial"] = self.device_serial
-            fx_options["androidPackage"] = self.package_name
-
         if self.addon:
             prefs["xpinstall.signatures.required"] = False
             prefs["extensions.experiments.enabled"] = True
@@ -193,10 +187,8 @@ def bug_number(request):
 
 
 @pytest.fixture
-def in_headless_mode(request, session):
-    # Android cannot be headless even if we request it on the commandline.
-    if session.capabilities["platformName"] == "android":
-        return False
+def in_headless_mode(session):
+    return session.capabilities["moz:headless"]
 
 
 @pytest.fixture
@@ -414,31 +406,6 @@ def channel(session):
 
 
 @pytest.fixture(autouse=True)
-def check_visible_scrollbars(session):
-    plat = session.capabilities["platformName"]
-    if plat == "android":
-        return "Android does not have visible scrollbars"
-    elif plat == "mac":
-        cmd = ["defaults", "read", "-g", "AppleShowScrollBars"]
-        p = subprocess.Popen(cmd, stdout=subprocess.PIPE)
-        p.wait()
-        if "Always" in str(p.stdout.readline()):
-            return None
-        return "scrollbars are not set to always be visible in MacOS system preferences"
-    return None
-
-
-@pytest.fixture(autouse=True)
-def need_visible_scrollbars(bug_number, check_visible_scrollbars, request, session):
-    if request.node.get_closest_marker("need_visible_scrollbars"):
-        if (
-            request.node.get_closest_marker("need_visible_scrollbars")
-            and check_visible_scrollbars
-        ):
-            pytest.skip(f"Bug #{bug_number} skipped: {check_visible_scrollbars}")
-
-
-@pytest.fixture(autouse=True)
 def only_firefox_versions(bug_number, firefox_version, request):
     if request.node.get_closest_marker("only_firefox_versions"):
         kwargs = request.node.get_closest_marker("only_firefox_versions").kwargs
@@ -467,10 +434,6 @@ def only_firefox_versions(bug_number, firefox_version, request):
 
 @pytest.fixture(autouse=True)
 def only_platforms(bug_number, platform, request, session):
-    is_fenix = "org.mozilla.fenix" in session.capabilities.get("moz:profile", "")
-    is_gve = "org.mozilla.geckoview_example" in session.capabilities.get(
-        "moz:profile", ""
-    )
     actualPlatform = session.capabilities["platformName"]
     actualPlatformRequired = request.node.get_closest_marker("actual_platform_required")
     if actualPlatformRequired and request.config.getoption("platform_override"):
@@ -481,13 +444,7 @@ def only_platforms(bug_number, platform, request, session):
     if request.node.get_closest_marker("only_platforms"):
         plats = request.node.get_closest_marker("only_platforms").args
         for only in plats:
-            if (
-                only == platform
-                or (only == "android" and not is_desktop)
-                or (only == "desktop" and is_desktop)
-                or (only == "fenix" and is_fenix)
-                or (only == "gve" and is_gve)
-            ):
+            if only == platform or (only == "desktop" and is_desktop):
                 if actualPlatform == platform or not actualPlatformRequired:
                     return
         pytest.skip(
@@ -496,22 +453,12 @@ def only_platforms(bug_number, platform, request, session):
 
 
 @pytest.fixture(autouse=True)
-def skip_platforms(bug_number, platform, request, session):
-    is_fenix = "org.mozilla.fenix" in session.capabilities.get("moz:profile", "")
-    is_gve = "org.mozilla.geckoview_example" in session.capabilities.get(
-        "moz:profile", ""
-    )
+def skip_platforms(bug_number, platform, request):
     is_desktop = platform in ["linux", "mac", "windows"]
     if request.node.get_closest_marker("skip_platforms"):
         plats = request.node.get_closest_marker("skip_platforms").args
         for skipped in plats:
-            if (
-                skipped == platform
-                or (skipped == "android" and not is_desktop)
-                or (skipped == "desktop" and is_desktop)
-                or (skipped == "fenix" and is_fenix)
-                or (skipped == "gve" and is_gve)
-            ):
+            if skipped == platform or (skipped == "desktop" and is_desktop):
                 pytest.skip(
                     f"Bug #{bug_number} skipped on platform ({platform}, test skipped for {' and '.join(plats)})"
                 )

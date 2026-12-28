@@ -180,10 +180,6 @@ class UnsupportedOperationException(MarionetteException):
     status = "unsupported operation"
 
 
-class UnresponsiveInstanceException(Exception):
-    pass
-
-
 es_ = [
     e
     for e in locals().values()

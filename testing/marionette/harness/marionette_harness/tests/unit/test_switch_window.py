@@ -5,7 +5,6 @@
 from urllib.parse import quote
 
 from marionette_driver import By, Wait
-from marionette_driver.keys import Keys
 
 from marionette_harness import (
     MarionetteTestCase,
@@ -21,11 +20,6 @@ class TestSwitchToWindowContent(WindowManagerMixin, MarionetteTestCase):
     def setUp(self):
         super(TestSwitchToWindowContent, self).setUp()
 
-        if self.marionette.session_capabilities["platformName"] == "mac":
-            self.mod_key = Keys.META
-        else:
-            self.mod_key = Keys.CONTROL
-
         self.selected_tab_index = self.get_selected_tab_index()
 
     def tearDown(self):
@@ -37,32 +31,11 @@ class TestSwitchToWindowContent(WindowManagerMixin, MarionetteTestCase):
         with self.marionette.using_context("chrome"):
             return self.marionette.execute_script(
                 """
-                const { AppConstants } = ChromeUtils.importESModule(
-                  "resource://gre/modules/AppConstants.sys.mjs"
+                const { BrowserWindowTracker } = ChromeUtils.importESModule(
+                  "resource:///modules/BrowserWindowTracker.sys.mjs"
                 );
-
-                let win = null;
-
-                if (AppConstants.MOZ_APP_NAME == "fennec") {
-                  win = Services.wm.getMostRecentWindow("navigator:browser");
-                } else {
-                  const { BrowserWindowTracker } = ChromeUtils.importESModule(
-                    "resource:///modules/BrowserWindowTracker.sys.mjs"
-                  );
-                  win = BrowserWindowTracker.getTopWindow();
-                }
-
-                let tabBrowser = null;
-
-                // Fennec
-                if (win.BrowserApp) {
-                  tabBrowser = win.BrowserApp;
-
-                // Firefox
-                } else if (win.gBrowser) {
-                  tabBrowser = win.gBrowser;
-
-                } else {
+                const tabBrowser = BrowserWindowTracker.getTopWindow()?.gBrowser;
+                if (!tabBrowser) {
                   return null;
                 }
 
@@ -215,16 +188,9 @@ class TestSwitchToWindowContent(WindowManagerMixin, MarionetteTestCase):
             with self.marionette.using_context("content"):
                 self.marionette.find_element(By.ID, "startPrivateBrowsing").click()
 
-        def open_private_browsing_tab_fennec():
-            with self.marionette.using_context("content"):
-                self.marionette.find_element(By.ID, "newPrivateTabLink").click()
-
         with self.marionette.using_context("content"):
             self.marionette.navigate("about:privatebrowsing")
-            if self.marionette.session_capabilities["browserName"] == "fennec":
-                new_pb_tab = self.open_tab(open_private_browsing_tab_fennec)
-            else:
-                new_pb_tab = self.open_tab(open_private_browsing_window_firefox)
+            new_pb_tab = self.open_tab(open_private_browsing_window_firefox)
 
         self.marionette.switch_to_window(new_pb_tab)
         self.assertEqual(self.marionette.current_window_handle, new_pb_tab)

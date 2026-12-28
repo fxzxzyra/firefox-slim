@@ -5,7 +5,6 @@
 from urllib.parse import quote
 
 from marionette_driver import By, errors, Wait
-from marionette_driver.keys import Keys
 
 from marionette_harness import MarionetteTestCase
 
@@ -20,11 +19,6 @@ class BaseMouseAction(MarionetteTestCase):
         self.mouse_chain = self.marionette.actions.sequence(
             "pointer", "pointer_id", {"pointerType": "mouse"}
         )
-
-        if self.marionette.session_capabilities["platformName"] == "mac":
-            self.mod_key = Keys.META
-        else:
-            self.mod_key = Keys.CONTROL
 
     def tearDown(self):
         self.marionette.actions.release()

@@ -10,8 +10,6 @@ PACKAGE_VERSION = "8.5.0"
 desc = """Reliable start/stop/configuration of Mozilla Applications (Firefox, Thunderbird, etc.)"""
 
 deps = [
-    "mozdevice>=4.2.0,<5",
-    "mozfile>=1.2",
     "mozinfo>=0.7,<2",
     "mozlog>=6.0",
     "mozprocess>=1.3.0,<2",
@@ -30,7 +28,7 @@ setup(
         "Intended Audience :: Developers",
         "License :: OSI Approved :: Mozilla Public License 2.0 (MPL 2.0)",
         "Natural Language :: English",
-        "Operating System :: OS Independent",
+        "Operating System :: POSIX :: Linux",
         "Programming Language :: Python",
         "Programming Language :: Python :: 3 :: Only",
         "Programming Language :: Python :: 3.8",

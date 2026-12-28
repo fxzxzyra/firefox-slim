@@ -56,9 +56,9 @@ def build_kwargs_using(mach_parsed_kwargs):
 @pytest.fixture
 def expected_driver_args(runner):
     """Helper fixture for tests of _build_kwargs
-    with binary/emulator.
+    with binary.
     Provides a dictionary of certain arguments
-    related to binary/emulator settings
+    related to binary settings
     which we expect to be passed to the
     driverclass constructor. Expected values can
     be updated in tests as needed.
@@ -166,9 +166,8 @@ def test_build_kwargs_with_workspace(build_kwargs_using, workspace):
 @pytest.mark.parametrize("address", ["host:123", None])
 def test_build_kwargs_with_address(build_kwargs_using, address):
     built_kwargs, socket = build_kwargs_using(
-        {"address": address, "binary": None, "emulator": None}, return_socket=True
+        {"address": address, "binary": None}, return_socket=True
     )
-    assert "connect_to_running_emulator" not in built_kwargs
     if address is not None:
         host, port = address.split(":")
         assert built_kwargs["host"] == host and built_kwargs["port"] == int(port)
@@ -186,7 +185,6 @@ def test_build_kwargs_with_binary_or_address(
     built_kwargs = build_kwargs_using({
         "binary": binary,
         "address": address,
-        "emulator": None,
     })
     if binary:
         expected_driver_args["bin"] = binary
@@ -197,36 +195,6 @@ def test_build_kwargs_with_binary_or_address(
             expected_driver_args.update({"host": "127.0.0.1", "port": 2828})
         expected_driver_args.assert_matches(built_kwargs)
     elif address is None:
-        expected_driver_args.assert_keys_not_in(built_kwargs)
-
-
-@pytest.mark.parametrize("address", ["host:123", None])
-@pytest.mark.parametrize("emulator", [True, False, None])
-def test_build_kwargs_with_emulator_or_address(
-    expected_driver_args, build_kwargs_using, emulator, address
-):
-    emulator_props = [
-        (a, getattr(sentinel, a)) for a in ["avd_home", "adb_path", "emulator_bin"]
-    ]
-    built_kwargs = build_kwargs_using(
-        [("emulator", emulator), ("address", address), ("binary", None)]
-        + emulator_props
-    )
-    if emulator:
-        expected_driver_args.update(emulator_props)
-        expected_driver_args["emulator_binary"] = expected_driver_args.pop(
-            "emulator_bin"
-        )
-        expected_driver_args["bin"] = True
-        if address:
-            expected_driver_args["connect_to_running_emulator"] = True
-            host, port = address.split(":")
-            expected_driver_args.update({"host": host, "port": int(port)})
-        else:
-            expected_driver_args.update({"host": "127.0.0.1", "port": 2828})
-            assert "connect_to_running_emulator" not in built_kwargs
-        expected_driver_args.assert_matches(built_kwargs)
-    elif not address:
         expected_driver_args.assert_keys_not_in(built_kwargs)
 
 

@@ -682,12 +682,8 @@ class Marionette:
                 pass
 
         if self.instance:
-            # stop application and, if applicable, stop emulator
+            # Stop the application.
             self.instance.close(clean=True)
-            if self.instance.unresponsive_count >= 3:
-                raise errors.UnresponsiveInstanceException(
-                    "Application clean-up has failed >2 consecutive times."
-                )
 
         self.cleanup_ran = True
 
@@ -701,15 +697,10 @@ class Marionette:
 
         Raise socket.error if port is not available.
         """
-        port = int(port)
-        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        try:
-            s.bind((host, port))
-            port = s.getsockname()[1]
-        finally:
-            s.close()
-            return port
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            sock.bind((host, int(port)))
+            return sock.getsockname()[1]
 
     def raise_for_port(self, timeout=None, check_process_status=True):
         """Raise socket.timeout if no connection can be established.
@@ -1188,9 +1179,7 @@ class Marionette:
         return quit_details
 
     @do_process_check
-    def restart(
-        self, callback=None, clean=False, in_app=True, safe_mode=False, silent=False
-    ):
+    def restart(self, callback=None, clean=False, in_app=True, safe_mode=False):
         """
         By default this method will restart the currently running instance by using the same
         profile. But it can also be forced to terminate the currently running instance, and
@@ -1210,10 +1199,6 @@ class Marionette:
         :param safe_mode: Optional flag to indicate that the application has to
             be restarted in safe mode.
 
-        :param silent: Optional flag to indicate that the application should
-            not open any window after a restart. Note that this flag is only
-            supported on MacOS and requires "in_app" to be True.
-
         :returns: A dictionary containing details of the application restart.
                   The `cause` property reflects the reason, and `forced` indicates
                   that something prevented the shutdown and the application had
@@ -1227,9 +1212,8 @@ class Marionette:
         context = self._send_message("Marionette:GetContext", key="value")
         restart_details = {"cause": "restart", "forced": False}
 
-        # Safe mode and the silent flag require an in_app restart.
-        if (safe_mode or silent) and not in_app:
-            raise ValueError("An in_app restart is required for safe or silent mode")
+        if safe_mode and not in_app:
+            raise ValueError("An in_app restart is required for safe mode")
 
         if in_app:
             if clean:
@@ -1249,13 +1233,9 @@ class Marionette:
                     callback()
                     restart_details["in_app"] = True
                 else:
-                    flags = ["eRestart"]
-                    if silent:
-                        flags.append("eSilently")
-
                     try:
                         restart_details = self._request_in_app_shutdown(
-                            flags=flags, safe_mode=safe_mode
+                            flags=["eRestart"], safe_mode=safe_mode
                         )
                     except Exception as e:
                         self._send_message(
@@ -1390,7 +1370,7 @@ class Marionette:
 
         self.process_id = self.session.get("moz:processID")
         if process_forked:
-            self.instance.update_process(self.process_id, self.shutdown_timeout)
+            self.instance.update_process(self.process_id)
 
         self.profile = self.session.get("moz:profile")
 
@@ -1891,9 +1871,7 @@ class Marionette:
             args = self._to_json(script_args)
             stack = traceback.extract_stack()
             frame = stack[-2:-1][0]  # grab the second-to-last frame
-            filename = (
-                frame[0] if sys.platform == "win32" else os.path.relpath(frame[0])
-            )
+            filename = os.path.relpath(frame[0])
             body = {
                 "script": script.strip(),
                 "args": args,
@@ -1960,9 +1938,7 @@ class Marionette:
             args = self._to_json(script_args)
             stack = traceback.extract_stack()
             frame = stack[-2:-1][0]  # grab the second-to-last frame
-            filename = (
-                frame[0] if sys.platform == "win32" else os.path.relpath(frame[0])
-            )
+            filename = os.path.relpath(frame[0])
             body = {
                 "script": script.strip(),
                 "args": args,
@@ -2219,8 +2195,7 @@ class Marionette:
         The action should be equivalent to the user pressing the minimize
         button in the OS window.
 
-        Note that this command is not available on Fennec.  It may also
-        not be available in certain window managers.
+        Some window managers do not support this command.
 
         :returns Window rect.
         """
@@ -2231,9 +2206,7 @@ class Marionette:
         The action should be equivalent to the user pressing the maximize
         button in the OS window.
 
-
-        Note that this command is not available on Fennec.  It may also
-        not be available in certain window managers.
+        Some window managers do not support this command.
 
         :returns: Window rect.
         """

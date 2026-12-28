@@ -43,8 +43,6 @@ def runner(request, get_binary):
     if app in ["chrome", "chromium"]:
         # prevents headless chromium from exiting after loading the page
         cmdargs.append("--remote-debugging-port=9222")
-        # only needed on Windows, but no harm in specifying it everywhere
-        cmdargs.append("--disable-gpu")
     runner = mozrunner.runners[app](binary, cmdargs=cmdargs)
     runner.app = app
     yield runner

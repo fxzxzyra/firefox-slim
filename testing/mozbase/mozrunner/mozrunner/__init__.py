@@ -4,7 +4,6 @@
 # You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import mozrunner.base
-import mozrunner.devices
 import mozrunner.utils
 
 from .cli import *

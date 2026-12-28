@@ -20,31 +20,21 @@ import shutil
 import sys
 import tempfile
 import time
-import traceback
 from copy import deepcopy
 
 import mozversion
 from mozprofile import Profile
-from mozrunner import FennecEmulatorRunner, Runner
+from mozrunner import Runner
 
 from . import errors
-
-if sys.platform.startswith("darwin"):
-    # Marionette's own processhandler is only used on MacOS for now
-    from .processhandler import UNKNOWN_RETURNCODE, ProcessHandler
-
 
 class GeckoInstance:
     required_prefs = {
         # Disable scroll axis lock, WebDriver should be able to scroll arbitrary
         # directions.
         "apz.axis_lock.mode": 0,
-        # Increase the APZ content response timeout in tests to 1 minute.
-        # This is to accommodate the fact that test environments tends to be slower
-        # than production environments (with the b2g emulator being the slowest of them
-        # all), resulting in the production timeout value sometimes being exceeded
-        # and causing false-positive test failures. See bug 1176798, bug 1177018,
-        # bug 1210465.
+        # Allow one minute for slower test environments (bugs 1176798,
+        # 1177018 and 1210465).
         "apz.content_response_timeout": 60000,
         # Use zero movement tolerance before a touch is treated as a pan, so that in
         # automation touch events scroll from exactly the position they are dispatched
@@ -211,9 +201,6 @@ class GeckoInstance:
         self._gecko_log = None
         self.verbose = verbose
         self.headless = headless
-
-        # keep track of errors to decide whether instance is unresponsive
-        self.unresponsive_count = 0
 
         # Alternative to default temporary directory
         self.workspace = workspace
@@ -424,7 +411,7 @@ class GeckoInstance:
         if env.get("MOZ_REMOTE_ALLOW_SYSTEM_ACCESS") is None:
             env.update({"MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1"})
 
-        args = {
+        return {
             "binary": self.binary,
             "user_data_dir": directory,
             "profile": self.profile,
@@ -434,19 +421,9 @@ class GeckoInstance:
             "process_args": process_args,
         }
 
-        if sys.platform.startswith("darwin"):
-            # Bug 1887666: The custom process handler class for Marionette is
-            # only supported on MacOS at the moment.
-            args["process_class"] = ProcessHandler
-
-        return args
-
     def close(self, clean=False):
         """
         Close the managed Gecko process.
-
-        Depending on self.runner_class, setting `clean` to True may also kill
-        the emulator process in which this instance is running.
 
         :param clean: If True, also perform runner cleanup.
         """
@@ -475,138 +452,9 @@ class GeckoInstance:
         self.close(clean=clean)
         self.start()
 
-    def update_process(self, pid, timeout=None):
+    def update_process(self, pid):
         """Update the process to track when the application re-launched itself"""
-        if sys.platform.startswith("darwin"):
-            # The new process handler is only supported on MacOS yet
-            returncode = self.runner.process_handler.update_process(pid, timeout)
-            if returncode not in [0, UNKNOWN_RETURNCODE]:
-                raise OSError(
-                    f"Old process inappropriately quit with exit code: {returncode}"
-                )
-
-        else:
-            returncode = self.runner.process_handler.check_for_detached(pid)
-
-
-class FennecInstance(GeckoInstance):
-    fennec_prefs = {
-        # Enable output for dump() and chrome console API
-        "browser.dom.window.dump.enabled": True,
-        "devtools.console.stdout.chrome": True,
-        # Disable safe browsing / tracking protection updates
-        "browser.safebrowsing.update.enabled": False,
-        # Do not restore the last open set of tabs if the browser has crashed
-        "browser.sessionstore.resume_from_crash": False,
-    }
-
-    def __init__(
-        self,
-        emulator_binary=None,
-        avd_home=None,
-        avd=None,
-        adb_path=None,
-        serial=None,
-        connect_to_running_emulator=False,
-        package_name=None,
-        env=None,
-        *args,
-        **kwargs,
-    ):
-        required_prefs = deepcopy(FennecInstance.fennec_prefs)
-        required_prefs.update(kwargs.get("prefs", {}))
-
-        super().__init__(*args, **kwargs)
-        self.required_prefs.update(required_prefs)
-
-        self.runner_class = FennecEmulatorRunner
-        # runner args
-        self._package_name = package_name
-        self.emulator_binary = emulator_binary
-        self.avd_home = avd_home
-        self.adb_path = adb_path
-        self.avd = avd
-        self.env = env
-        self.serial = serial
-        self.connect_to_running_emulator = connect_to_running_emulator
-
-    @property
-    def package_name(self):
-        """
-        Name of app to run on emulator.
-
-        Note that FennecInstance does not use self.binary
-        """
-        if self._package_name is None:
-            self._package_name = "org.mozilla.fennec"
-            user = os.getenv("USER")
-            if user:
-                self._package_name += "_" + user
-        return self._package_name
-
-    def start(self):
-        self._update_profile(self.profile)
-        self.runner = self.runner_class(**self._get_runner_args())
-        try:
-            if self.connect_to_running_emulator:
-                self.runner.device.connect()
-            self.runner.start()
-        except Exception:
-            exc_cls, exc, tb = sys.exc_info()
-            raise exc_cls(
-                f"Error possibly due to runner or device args: {exc}"
-            ).with_traceback(tb)
-
-        # forward marionette port
-        self.runner.device.device.forward(
-            local=f"tcp:{self.marionette_port}",
-            remote=f"tcp:{self.marionette_port}",
-        )
-
-    def _get_runner_args(self):
-        process_args = {
-            "processOutputLine": [NullOutput()],
-            "storeOutput": False,
-            "universal_newlines": True,
-        }
-
-        env = {} if self.env is None else self.env.copy()
-
-        runner_args = {
-            "app": self.package_name,
-            "avd_home": self.avd_home,
-            "adb_path": self.adb_path,
-            "binary": self.emulator_binary,
-            "env": env,
-            "profile": self.profile,
-            "cmdargs": ["-marionette"] + self.app_args,
-            "symbols_path": self.symbols_path,
-            "process_args": process_args,
-            "logdir": self.workspace or os.getcwd(),
-            "serial": self.serial,
-        }
-        if self.avd:
-            runner_args["avd"] = self.avd
-
-        return runner_args
-
-    def close(self, clean=False):
-        """
-        Close the managed Gecko process.
-
-        If `clean` is True and the Fennec instance is running in an
-        emulator managed by mozrunner, this will stop the emulator.
-
-        :param clean: If True, also perform runner cleanup.
-        """
-        super().close(clean)
-        if clean and self.runner and self.runner.device.connected:
-            try:
-                self.runner.device.device.remove_forwards(f"tcp:{self.marionette_port}")
-                self.unresponsive_count = 0
-            except Exception:
-                self.unresponsive_count += 1
-                traceback.print_exception(*sys.exc_info())
+        self.runner.process_handler.check_for_detached(pid)
 
 
 class DesktopInstance(GeckoInstance):
@@ -656,10 +504,7 @@ class DesktopInstance(GeckoInstance):
         "browser.urlbar.suggest.searches": False,
         # Don't warn when exiting the browser
         "browser.warnOnQuit": False,
-        # Disable the QoS manager on MacOS and the priority manager on all other
-        # platforms to not cause stalled processes in background tabs when the
-        # overall CPU load on the machine is high.
-        #
+        # Keep background tabs responsive under high CPU load.
         # TODO: Should be considered to get removed once bug 1960741 is fixed.
         "threads.lower_mainthread_priority_in_background.enabled": False,
         "dom.ipc.processPriorityManager.enabled": False,
@@ -701,13 +546,11 @@ class NullOutput:
 
 
 apps = {
-    "fennec": FennecInstance,
     "fxdesktop": DesktopInstance,
     "thunderbird": ThunderbirdInstance,
 }
 
 app_ids = {
-    "{aa3c5121-dab2-40e2-81ca-7ea25febc110}": "fennec",
     "{ec8030f7-c20a-464f-9b0e-13a3a9e97384}": "fxdesktop",
     "{3550f703-e582-4d05-9a08-453d09bdfdc6}": "thunderbird",
 }

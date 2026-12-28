@@ -5,8 +5,7 @@
 # Marionette Python Client
 
 The Marionette Python client library allows you to remotely control a
-Gecko-based browser or device which is running a [Marionette]
-server. This includes Firefox Desktop and Firefox for Android.
+Gecko-based desktop browser running a [Marionette] server.
 
 The Marionette server is built directly into Gecko and can be started by
 passing in a command line option to Gecko, or by using a Marionette-enabled
@@ -51,8 +50,7 @@ client.start_session()
 ```
 
 This returns a session id and an object listing the capabilities of the
-Marionette server. For example, a server running on Firefox Desktop will
-have some features which a server running from Firefox Android won't.
+Marionette server.
 It's also possible to access the capabilities using the
 {attr}`~Marionette.session_capabilities` attribute. After finishing with a
 session, you can delete it with {func}`~Marionette.delete_session()`. Note that

@@ -28,19 +28,13 @@ def mach_parsed_kwargs(logger):
     call to mach marionette-test
     """
     return {
-        "adb_path": None,
         "addons": None,
         "address": None,
         "app": None,
         "app_args": [],
-        "avd": None,
-        "avd_home": None,
         "binary": "/path/to/firefox",
         "browsermob_port": None,
         "browsermob_script": None,
-        "device_serial": None,
-        "emulator": False,
-        "emulator_bin": None,
         "gecko_log": None,
         "jsdebugger": False,
         "log_errorsummary": None,

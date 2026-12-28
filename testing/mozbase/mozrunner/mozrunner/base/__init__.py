@@ -4,5 +4,4 @@
 
 # flake8: noqa
 from .browser import BlinkRuntimeRunner, GeckoRuntimeRunner
-from .device import DeviceRunner, FennecRunner
 from .runner import BaseRunner

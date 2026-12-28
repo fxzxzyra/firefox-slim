@@ -2,8 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-import os
-
 from . import errors
 
 __all__ = ["Addons", "AddonInstallException"]
@@ -51,9 +49,6 @@ class Addons:
 
         body = {"temporary": temp}
         if path:
-            # On windows we can end up with a path with mixed \ and /
-            # which Firefox doesn't like
-            path = path.replace("/", os.path.sep)
             body.update({"path": path})
 
         if data:

@@ -3,8 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import os
-import sys
-import unittest
 
 import marionette_driver.errors as errors
 from marionette_harness import MarionetteTestCase
@@ -43,15 +41,7 @@ class TestCapabilities(MarionetteTestCase):
             )
             self.os_name = self.marionette.execute_script(
                 """
-                let name = Services.sysinfo.getProperty("name");
-                switch (name) {
-                  case "Windows_NT":
-                    return "windows";
-                  case "Darwin":
-                    return "mac";
-                  default:
-                    return name.toLowerCase();
-                }
+                return Services.sysinfo.getProperty("name").toLowerCase();
                 """
             )
             self.os_version = self.marionette.execute_script(
@@ -90,12 +80,7 @@ class TestCapabilities(MarionetteTestCase):
 
         self.assertIn("moz:profile", self.caps)
         if self.marionette.instance is not None:
-            if self.caps["browserName"] == "fennec":
-                current_profile = (
-                    self.marionette.instance.runner.device.app_ctx.remote_profile
-                )
-            else:
-                current_profile = self.marionette.profile_path
+            current_profile = self.marionette.profile_path
             # Bug 1438461 - mozprofile uses lower-case letters even on case-sensitive filesystems
             # Bug 1533221 - paths may differ due to file system links or aliases
             self.assertEqual(
@@ -138,13 +123,6 @@ class TestCapabilities(MarionetteTestCase):
         self.marionette.start_session({"moz:windowless": False})
         caps = self.marionette.session_capabilities
         self.assertFalse(caps["moz:windowless"])
-
-    @unittest.skipUnless(sys.platform.startswith("darwin"), "Only supported on MacOS")
-    def test_windowless_true(self):
-        self.marionette.delete_session()
-        self.marionette.start_session({"moz:windowless": True})
-        caps = self.marionette.session_capabilities
-        self.assertTrue(caps["moz:windowless"])
 
 
 class TestCapabilityMatching(MarionetteTestCase):

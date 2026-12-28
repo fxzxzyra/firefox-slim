@@ -4,8 +4,8 @@ Marionette is a remote [protocol] that lets out-of-process programs
 communicate with, instrument, and control Gecko-based browsers.
 
 It provides interfaces for interacting with both the internal JavaScript
-runtime and UI elements of Gecko-based browsers, such as Firefox
-and Fennec. It can control both the chrome- and content documents,
+runtime and UI elements of Gecko-based browsers, such as Firefox.
+It can control both chrome and content documents,
 giving a high level of control and ability to emulate user interaction.
 
 Within the central tree, Marionette is used in most TaskCluster
@@ -18,8 +18,7 @@ write different kinds of functional tests:
 Outside the tree, Marionette is used by [geckodriver] to implement
 [WebDriver].
 
-Marionette supports to various degrees all the Gecko based applications,
-including Firefox, Thunderbird, Fennec, and Fenix.
+Marionette supports Firefox and Thunderbird.
 
 Some further documentation can be found here:
 
