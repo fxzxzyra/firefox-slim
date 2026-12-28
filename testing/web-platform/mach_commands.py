@@ -167,36 +167,15 @@ class WebPlatformTestsRunnerSetup(MozbuildObject):
                 os.makedirs(meta_dir)
         return kwargs
 
-    def setup_fonts_firefox(self):
-        # Ensure the Ahem font is available
-        if not sys.platform.startswith("darwin"):
-            font_path = os.path.join(os.path.dirname(self.get_binary_path()), "fonts")
-        else:
-            font_path = os.path.join(
-                os.path.dirname(self.get_binary_path()),
-                os.pardir,
-                "Resources",
-                "res",
-                "fonts",
-            )
-        ahem_src = os.path.join(
-            self.topsrcdir, "testing", "web-platform", "tests", "fonts", "Ahem.ttf"
-        )
-        ahem_dest = os.path.join(font_path, "Ahem.ttf")
-        if not os.path.exists(ahem_dest) and os.path.exists(ahem_src):
-            with open(ahem_src, "rb") as src, open(ahem_dest, "wb") as dest:
-                dest.write(src.read())
-
     def find_webdriver_binary(self):
-        ext = ".exe" if sys.platform in ["win32", "msys", "cygwin"] else ""
         try_paths = [
             self.get_binary_path("geckodriver", validate_exists=False),
-            os.path.join(self.topobjdir, "dist", "host", "bin", f"geckodriver{ext}"),
+            os.path.join(self.topobjdir, "dist", "host", "bin", "geckodriver"),
         ]
 
         for build_type in ["release", "debug"]:
             try_paths.append(
-                os.path.join(self.topsrcdir, "target", build_type, f"geckodriver{ext}")
+                os.path.join(self.topsrcdir, "target", build_type, "geckodriver")
             )
         found_paths = []
         for path in try_paths:

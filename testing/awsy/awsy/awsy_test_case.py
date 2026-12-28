@@ -138,12 +138,8 @@ class AwsyTestCase(MarionetteTestCase):
         tmp_files = os.listdir(tmpdir)
         for f in fnmatch.filter(tmp_files, "dmd-*.json.gz"):
             f = os.path.join(tmpdir, f)
-            # We don't fix stacks on Windows, even though we could, due to the
-            # tale of woe in bug 1626272.
-            if not sys.platform.startswith("win"):
-                self.logger.info(f"Fixing stacks for {f}, this may take a while")
-                isZipped = True
-                fixStackTraces(f, isZipped, gzip.open)
+            self.logger.info(f"Fixing stacks for {f}, this may take a while")
+            fixStackTraces(f, True, gzip.open)
             shutil.move(f, self._resultsDir)
 
         # Also attempt to cleanup the unified memory reports.
@@ -180,30 +176,25 @@ class AwsyTestCase(MarionetteTestCase):
 
         checkpoint_file = f"memory-report-{checkpointName}-{iteration}.json.gz"
         checkpoint_path = os.path.join(self._resultsDir, checkpoint_file)
-        # On Windows, replace / with the Windows directory
-        # separator \ and escape it to prevent it from being
-        # interpreted as an escape character.
-        if sys.platform.startswith("win"):
-            checkpoint_path = checkpoint_path.replace("\\", "\\\\").replace("/", "\\\\")
-
-        minimize_str = "true" if minimize else "false"
-        checkpoint_script = rf"""
-            let [resolve] = arguments;
+        checkpoint_script = """
+            let [path, minimize, resolve] = arguments;
             let dumper =
             Cc["@mozilla.org/memory-info-dumper;1"].getService(
             Ci.nsIMemoryInfoDumper);
             dumper.dumpMemoryReportsToNamedFile(
-                "{checkpoint_path}",
+                path,
                 () => resolve("memory report done!"),
                 null,
                 /* anonymize */ false,
-                /* minimize memory usage */ {minimize_str});
+                /* minimize memory usage */ minimize);
             """
 
         checkpoint = None
         try:
             finished = self.marionette.execute_async_script(
-                checkpoint_script, script_timeout=60000
+                checkpoint_script,
+                script_args=(checkpoint_path, minimize),
+                script_timeout=60000,
             )
             if finished:
                 checkpoint = checkpoint_path
@@ -245,12 +236,12 @@ class AwsyTestCase(MarionetteTestCase):
         #
         # and for the memory report:
         #   unified-memory-report-<checkpoint>-<iteration>.json.gz
-        dmd_script = rf"""
+        dmd_script = """
             let dumper =
             Cc["@mozilla.org/memory-info-dumper;1"].getService(
             Ci.nsIMemoryInfoDumper);
             dumper.dumpMemoryInfoToTempDir(
-                "{ident}",
+                arguments[0],
                 /* anonymize = */ false,
                 /* minimize = */ false);
             """
@@ -258,7 +249,9 @@ class AwsyTestCase(MarionetteTestCase):
         try:
             # This is async and there's no callback so we use the existence
             # of an incomplete memory report to check if it hasn't finished yet.
-            self.marionette.execute_script(dmd_script, script_timeout=60000)
+            self.marionette.execute_script(
+                dmd_script, script_args=(ident,), script_timeout=60000
+            )
             tmpdir = tempfile.gettempdir()
             prefix = f"incomplete-unified-memory-report-{checkpointName}-{iteration}-*"
             max_wait = 240

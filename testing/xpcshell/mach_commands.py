@@ -102,10 +102,7 @@ class XPCShellRunner(MozbuildObject):
                 self.statedir, "xpcshell.failures.toml"
             )
 
-        # Use the object directory for the temp directory to minimize the chance
-        # of file scanning. The overhead from e.g. search indexers and anti-virus
-        # scanners like Windows Defender can add tons of overhead to test execution.
-        # We encourage people to disable these things in the object directory.
+        # Keep temporary files under the object directory to avoid file indexing.
         temp_dir = os.path.join(self.topobjdir, "temp")
         try:
             os.mkdir(temp_dir)

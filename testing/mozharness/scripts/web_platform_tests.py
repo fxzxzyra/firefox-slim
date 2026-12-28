@@ -286,18 +286,6 @@ class WebPlatformTest(TestingMixin, MercurialScript, CodeCoverageMixin):
         self.installer_path = c.get("installer_path")
         self.binary_path = c.get("binary_path")
         self.repeat = c.get("repeat")
-        self.abs_app_dir = None
-
-    def query_abs_app_dir(self):
-        """We can't set this in advance, because OSX install directories
-        change depending on branding and opt/debug.
-        """
-        if self.abs_app_dir:
-            return self.abs_app_dir
-        if not self.binary_path:
-            self.fatal("Can't determine abs_app_dir (binary_path not set!)")
-        self.abs_app_dir = os.path.dirname(self.binary_path)
-        return self.abs_app_dir
 
     def query_abs_dirs(self):
         if self.abs_dirs:
@@ -363,12 +351,11 @@ class WebPlatformTest(TestingMixin, MercurialScript, CodeCoverageMixin):
         run_file_name = "runtests.py"
 
         dirs = self.query_abs_dirs()
-        abs_app_dir = self.query_abs_app_dir()
         str_format_values = {
             "binary_path": self.binary_path,
             "test_path": dirs["abs_wpttest_dir"],
             "test_install_path": dirs["abs_test_install_dir"],
-            "abs_app_dir": abs_app_dir,
+            "abs_app_dir": os.path.dirname(self.binary_path),
             "abs_work_dir": dirs["abs_work_dir"],
         }
 
@@ -405,40 +392,8 @@ class WebPlatformTest(TestingMixin, MercurialScript, CodeCoverageMixin):
             # repeat should repeat the original test, so +1 for first run
             cmd.append("--repeat=%s" % (self.repeat + 1))
 
-        # Only the default testharness jobs: the tag-scoped ones run a
-        # different test selection that hasn't been measured, and the VM pools
-        # have much less memory per guest. The exception is the WebGPU CTS jobs
-        # on the Intel workers, which run one test at a time and leave them
-        # mostly idle.
-        is_parallel_capable_mac = (
-            sys.platform.startswith("darwin")
-            and list(test_types) == ["testharness"]
-            and (
-                (
-                    mozinfo.info.get("arch") == "aarch64"
-                    and not mozinfo.info.get("macos_vm")
-                    and not c["tag"]
-                )
-                or (
-                    mozinfo.info.get("arch") == "x86_64"
-                    and any(tag in ("webgpu", "webgpu-long") for tag in c["tag"])
-                    and not c["backlog"]
-                )
-            )
-        )
-        if (
-            mozinfo.info["tsan"]
-            or "wdspec" in test_types
-            or (not c["disable_fission"] and not is_parallel_capable_mac)
-            # reftest on osx needs to be 1 process
-            or ("reftest" in test_types and sys.platform.startswith("darwin"))
-        ):
+        if mozinfo.info["tsan"] or "wdspec" in test_types or not c["disable_fission"]:
             processes = 1
-        elif is_parallel_capable_mac:
-            # Verified by experiment on the 10-core/16GB Apple M4 workers
-            # (Mac16,10) in 2026-09 (bug 2050488) and for WebGPU on the macOS
-            # 14.70 Intel workers in 2026-10 (bug 2078310).
-            processes = 3
         else:
             processes = 2
         cmd.append("--processes=%s" % processes)
@@ -552,16 +507,7 @@ class WebPlatformTest(TestingMixin, MercurialScript, CodeCoverageMixin):
         for tag in c["exclude_tag"]:
             cmd.append(f"--exclude-tag={tag}")
 
-        if mozinfo.info["os"] == "win":
-            # Because of a limit on the length of CLI command line string length in Windows, we
-            # should prefer to pass paths by a file instead.
-            import tempfile
-
-            with tempfile.NamedTemporaryFile(delete=False) as tmp:
-                tmp.write("\n".join(test_paths).encode())
-                cmd.append(f"--include-file={tmp.name}")
-        else:
-            cmd.extend(test_paths)
+        cmd.extend(test_paths)
 
         return cmd
 
@@ -640,27 +586,6 @@ class WebPlatformTest(TestingMixin, MercurialScript, CodeCoverageMixin):
         outfile = os.path.join(dirs["abs_fetches_dir"], "wpt_tests_by_group.json")
         with open(outfile, "w+") as f:
             json.dump(test_groups, f, indent=2, sort_keys=True)
-
-    def _install_fonts(self):
-        # Ensure the Ahem font is available
-        dirs = self.query_abs_dirs()
-
-        if not sys.platform.startswith("darwin"):
-            font_path = os.path.join(os.path.dirname(self.binary_path), "fonts")
-        else:
-            font_path = os.path.join(
-                os.path.dirname(self.binary_path),
-                os.pardir,
-                "Resources",
-                "res",
-                "fonts",
-            )
-        if not os.path.exists(font_path):
-            os.makedirs(font_path)
-        ahem_src = os.path.join(dirs["abs_wpttest_dir"], "tests", "fonts", "Ahem.ttf")
-        ahem_dest = os.path.join(font_path, "Ahem.ttf")
-        with open(ahem_src, "rb") as src, open(ahem_dest, "wb") as dest:
-            dest.write(src.read())
 
     def query_gmp_path(self, plugin):
         """Locate a GMP plugin unpacked into the fetches directory.

@@ -71,17 +71,12 @@ class RaptorRunner(MozbuildObject):
         else:
             self.binary_path = kwargs.get("binary") or self.get_binary_path()
 
-        self.python = sys.executable
-
         self.raptor_dir = os.path.join(self.topsrcdir, "testing", "raptor")
         self.mozharness_dir = os.path.join(self.topsrcdir, "testing", "mozharness")
         self.config_file_path = os.path.join(
             self._topobjdir, "testing", "raptor-in_tree_conf.json"
         )
 
-        self.virtualenv_script = os.path.join(
-            self.topsrcdir, "third_party", "python", "virtualenv", "virtualenv.py"
-        )
         self.virtualenv_path = os.path.join(self._topobjdir, "testing", "raptor-venv")
 
     def make_config(self):
@@ -99,12 +94,8 @@ class RaptorRunner(MozbuildObject):
             "obj_path": self.topobjdir,
             "log_name": "raptor",
             "virtualenv_path": self.virtualenv_path,
-            "pypi_url": "http://pypi.org/simple",
             "base_work_dir": self.mozharness_dir,
-            "exes": {
-                "python": self.python,
-                "virtualenv": [self.python, self.virtualenv_script],
-            },
+            "exes": {"python": sys.executable},
             "title": socket.gethostname(),
             "default_actions": default_actions,
             "raptor_cmd_line_args": self.raptor_args,

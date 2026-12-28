@@ -1,8 +1,3 @@
-[DEFAULT]
-run-if = [
-  "os != 'android'",
-]
-
 ["test_callback_interfaces.js"]
 
 ["test_complex_fns.js"]

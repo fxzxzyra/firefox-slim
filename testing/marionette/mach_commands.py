@@ -3,7 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import argparse
-import functools
 import logging
 import os
 import sys
@@ -13,8 +12,6 @@ from mozbuild.base import (
     MachCommandConditions as conditions,
     BinaryNotFoundException,
 )
-
-SUPPORTED_APPS = ["firefox", "android", "thunderbird"]
 
 
 def create_parser_tests():
@@ -66,7 +63,7 @@ def run_marionette(
     "marionette-test",
     category="testing",
     description="Remote control protocol to Gecko, used for browser automation.",
-    conditions=[functools.partial(conditions.is_buildapp_in, apps=SUPPORTED_APPS)],
+    conditions=[conditions.is_firefox_or_thunderbird],
     parser=create_parser_tests,
 )
 @CommandArgument(
@@ -99,10 +96,7 @@ def marionette_test(command_context, tests, allow_nonlocal_connections=False, **
                 )
             ]
 
-    if not kwargs.get("binary") and (
-        conditions.is_firefox(command_context)
-        or conditions.is_thunderbird(command_context)
-    ):
+    if not kwargs.get("binary"):
         try:
             kwargs["binary"] = command_context.get_binary_path("app")
         except BinaryNotFoundException as e:

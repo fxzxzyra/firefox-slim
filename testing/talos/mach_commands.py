@@ -59,19 +59,10 @@ class TalosRunner(MozbuildObject):
             self._topobjdir, "testing", "talos-in_tree_conf.json"
         )
         self.binary_path = self.get_binary_path()
-        self.virtualenv_script = os.path.join(
-            self.topsrcdir, "third_party", "python", "virtualenv", "virtualenv.py"
-        )
         self.virtualenv_path = os.path.join(self._topobjdir, "testing", "talos-venv")
-        self.python_interp = sys.executable
         self.talos_args = talos_args
 
     def make_config(self):
-        default_actions = ["populate-webroot"]
-        default_actions.extend([
-            "create-virtualenv",
-            "run-tests",
-        ])
         self.config = {
             "run_local": True,
             "talos_json": self.talos_json,
@@ -80,19 +71,11 @@ class TalosRunner(MozbuildObject):
             "obj_path": self.topobjdir,
             "log_name": "talos",
             "virtualenv_path": self.virtualenv_path,
-            "pypi_url": "http://pypi.python.org/simple",
             "base_work_dir": self.mozharness_dir,
-            "exes": {
-                "python": self.python_interp,
-                "virtualenv": [self.python_interp, self.virtualenv_script],
-            },
+            "exes": {"python": sys.executable},
             "title": socket.gethostname(),
-            "default_actions": default_actions,
+            "default_actions": ["populate-webroot", "create-virtualenv", "run-tests"],
             "talos_extra_options": ["--develop"] + self.talos_args,
-            "python3_manifest": {
-                "win32": "python3.manifest",
-                "win64": "python3_x64.manifest",
-            },
             "mozbuild_path": get_state_dir(),
         }
 

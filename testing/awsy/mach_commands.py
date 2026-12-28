@@ -7,7 +7,6 @@ import logging
 import os
 import sys
 
-import mozinfo
 from mach.decorators import Command, CommandArgument, CommandArgumentGroup
 from mozbuild.base import BinaryNotFoundException
 from mozbuild.base import MachCommandConditions as conditions
@@ -102,27 +101,9 @@ def run_awsy(command_context, tests, binary=None, **kwargs):
 
     # Setup DMD env vars if necessary.
     if kwargs["dmd"]:
-        bin_dir = os.path.dirname(binary)
-
-        if "DMD" not in os.environ:
-            os.environ["DMD"] = "1"
-
-        # Work around a startup crash with DMD on windows
-        if mozinfo.os == "win":
-            kwargs["pref"] = "security.sandbox.content.level:0"
-            command_context.log(
-                logging.WARNING,
-                "awsy",
-                {},
-                "Forcing 'security.sandbox.content.level' = 0 because DMD is enabled.",
-            )
-        elif mozinfo.os == "mac":
-            # On mac binary is in MacOS and dmd.py is in Resources, ie:
-            #   Name.app/Contents/MacOS/libdmd.dylib
-            #   Name.app/Contents/Resources/dmd.py
-            bin_dir = os.path.join(bin_dir, "../Resources/")
-
-        # Also add the bin dir to the python path so we can use dmd.py
+        os.environ.setdefault("DMD", "1")
+        # dmd.py and fix_stacks.py are staged with the build's test tools.
+        bin_dir = os.path.join(command_context.topobjdir, "dist", "bin")
         if bin_dir not in sys.path:
             sys.path.append(bin_dir)
 
@@ -257,16 +238,6 @@ def run_awsy_test(command_context, tests, **kwargs):
 
     The results of the test will be placed in the results
     directory specified by the --results argument.
-
-    On Windows, you may experience problems due to path length
-    errors when attempting to write checkpoints to the results
-    directory. In that case, you should specify both the
-    --web-root and --results arguments pointing to a location
-    with a short path. For example:
-
-    --web-root=c:\\\\tmp\\\\html --results=c:\\\\tmp\\\\results
-
-    Note that the double backslashes are required.
     """
     kwargs["logger_name"] = "Awsy Tests"
     if "test_objects" in kwargs:

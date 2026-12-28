@@ -16,7 +16,6 @@ import sys
 sys.path.insert(1, os.path.dirname(sys.path[0]))
 
 import mozharness
-import mozinfo
 from mozharness.base.log import ERROR, INFO
 from mozharness.base.script import PreScriptAction
 from mozharness.base.vcs.vcsbase import MercurialScript
@@ -162,31 +161,12 @@ class AWSY(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
         }
 
         # Check if this is a DMD build and if so enable it.
-        dmd_enabled = False
-        dmd_py_lib_dir = os.path.dirname(self.binary_path)
-        if mozinfo.os == "mac":
-            # On mac binary is in MacOS and dmd.py is in Resources, ie:
-            #   Name.app/Contents/MacOS/libdmd.dylib
-            #   Name.app/Contents/Resources/dmd.py
-            dmd_py_lib_dir = os.path.join(dmd_py_lib_dir, "../Resources/")
-
-        dmd_path = os.path.join(dmd_py_lib_dir, "dmd.py")
-        if self.config["dmd"] and os.path.isfile(dmd_path):
-            dmd_enabled = True
+        tools_dir = os.path.join(self.testdir, "bin")
+        dmd_enabled = self.config["dmd"] and os.path.isfile(
+            os.path.join(tools_dir, "dmd.py")
+        )
+        if dmd_enabled:
             runtime_testvars["dmd"] = True
-
-            # Allow the child process to import dmd.py
-            python_path = os.environ.get("PYTHONPATH")
-
-            if python_path:
-                os.environ["PYTHONPATH"] = "%s%s%s" % (
-                    python_path,
-                    os.pathsep,
-                    dmd_py_lib_dir,
-                )
-            else:
-                os.environ["PYTHONPATH"] = dmd_py_lib_dir
-
             env["DMD"] = "--mode=dark-matter --stacks=full"
 
         # mitmproxy needs path to mozharness when installing the cert, and tooltool
@@ -248,6 +228,10 @@ class AWSY(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
         env["MINIDUMP_SAVE_PATH"] = dirs["abs_blob_upload_dir"]
         env["RUST_BACKTRACE"] = "1"
         env = self.query_env(partial_env=env)
+        if dmd_enabled:
+            env["PYTHONPATH"] = os.pathsep.join(
+                filter(None, [tools_dir, env.get("PYTHONPATH")])
+            )
         parser = StructuredOutputParser(
             config=self.config,
             log_obj=self.log_obj,

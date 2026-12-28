@@ -2,7 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import os
-from functools import partial
 
 from mach.decorators import Command, CommandArgument, SubCommand
 from mozbuild.base import MachCommandConditions as conditions
@@ -39,7 +38,7 @@ def get_parser():
 @Command(
     "perftest",
     category="testing",
-    conditions=[partial(conditions.is_buildapp_in, apps=["firefox"])],
+    conditions=[conditions.is_firefox],
     description="Run any flavor of perftest",
     parser=get_perftest_parser,
 )

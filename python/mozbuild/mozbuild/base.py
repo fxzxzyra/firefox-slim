@@ -1063,51 +1063,9 @@ class MachCommandConditions:
         ) or MachCommandConditions.is_thunderbird(build_obj)
 
     @staticmethod
-    def is_android(build_obj):
-        """Must have an Android build."""
-        if hasattr(build_obj, "substs"):
-            return build_obj.substs.get("MOZ_WIDGET_TOOLKIT") == "android"
-        return False
-
-    @staticmethod
-    def is_not_android(build_obj):
-        """Must not have an Android build."""
-        if hasattr(build_obj, "substs"):
-            return build_obj.substs.get("MOZ_WIDGET_TOOLKIT") != "android"
-        return False
-
-    @staticmethod
-    def is_ios_simulator(build_obj):
-        """Must have an iOS simulator build."""
-        if hasattr(build_obj, "substs"):
-            return build_obj.substs.get("IPHONEOS_IS_SIMULATOR", False)
-        return False
-
-    @staticmethod
-    def is_android_cpu(build_obj):
-        """Targeting Android CPU."""
-        if hasattr(build_obj, "substs"):
-            return "ANDROID_CPU_ARCH" in build_obj.substs
-        return False
-
-    @staticmethod
-    def is_firefox_or_android(build_obj):
-        """Must have a Firefox or Android build."""
-        return MachCommandConditions.is_firefox(
-            build_obj
-        ) or MachCommandConditions.is_android(build_obj)
-
-    @staticmethod
-    def has_build(build_obj):
-        """Must have a build."""
-        return MachCommandConditions.is_firefox_or_android(
-            build_obj
-        ) or MachCommandConditions.is_thunderbird(build_obj)
-
-    @staticmethod
     def has_build_or_shell(build_obj):
         """Must have a build or a shell build."""
-        return MachCommandConditions.has_build(
+        return MachCommandConditions.is_firefox_or_thunderbird(
             build_obj
         ) or MachCommandConditions.is_jsshell(build_obj)
 
@@ -1147,15 +1105,6 @@ class MachCommandConditions:
         """Must not be an artifact build."""
         if hasattr(build_obj, "substs"):
             return not MachCommandConditions.is_artifact_build(build_obj)
-        return False
-
-    @staticmethod
-    def is_buildapp_in(build_obj, apps):
-        """Must have a build for one of the given app"""
-        for app in apps:
-            attr = getattr(MachCommandConditions, f"is_{app}", None)
-            if attr and attr(build_obj):
-                return True
         return False
 
 
