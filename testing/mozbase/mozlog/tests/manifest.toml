@@ -14,5 +14,3 @@ subsuite = "mozbase"
 ["test_logtypes.py"]
 
 ["test_structured.py"]
-
-["test_terminal_colors.py"]

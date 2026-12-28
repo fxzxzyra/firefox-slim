@@ -9,10 +9,11 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 import mozcrash
 from mozbuild.base import BinaryNotFoundException, MozbuildObject
-from mozfile import TemporaryDirectory, json
+from mozfile import json
 from mozhttpd import MozHttpd
 from mozprofile import FirefoxProfile, Preferences
 from mozprofile.permissions import ServerLocations
@@ -217,7 +218,7 @@ if __name__ == "__main__":
     for f in old_profraw_files:
         os.remove(f)
 
-    with TemporaryDirectory() as profilePath:
+    with tempfile.TemporaryDirectory() as profilePath:
         # TODO: refactor this into mozprofile
         profile_data_dir = os.path.join(build.topsrcdir, "testing", "profiles")
         with open(os.path.join(profile_data_dir, "profiles.json")) as fh:

@@ -20,11 +20,11 @@ import os
 import shutil
 import subprocess
 import sys
+from tempfile import NamedTemporaryFile
 
 import mozinfo
 import pycert
 import pykey
-from mozfile import NamedTemporaryFile
 
 
 class Error(Exception):

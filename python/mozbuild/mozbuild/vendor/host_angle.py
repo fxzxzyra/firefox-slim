@@ -8,11 +8,10 @@ import ast
 import os
 import re
 import tarfile
+import tempfile
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
-
-import mozfile
 
 from mozbuild.vendor.host_googlesource import GoogleSourceHost
 from mozbuild.vendor.vendor_manifest import safe_extract_tar
@@ -140,7 +139,7 @@ class AngleHost(GoogleSourceHost):
 
     def upstream_snapshot(self, revision):
         def download_and_extract(url: str, target: Path):
-            with mozfile.NamedTemporaryFile() as tmpfile:
+            with tempfile.NamedTemporaryFile() as tmpfile:
                 req = self.session.get(url, stream=True)
                 req.raise_for_status()
                 for data in req.iter_content(4096):
@@ -149,7 +148,7 @@ class AngleHost(GoogleSourceHost):
                 with tarfile.open(tmpfile.name) as tar:
                     safe_extract_tar(tar, target)
 
-        with mozfile.TemporaryDirectory() as workdir:
+        with tempfile.TemporaryDirectory() as workdir:
             workdir_path = Path(workdir)
 
             download_and_extract(super().upstream_snapshot(revision), workdir_path)
@@ -166,7 +165,7 @@ class AngleHost(GoogleSourceHost):
                 dep_dir.mkdir(parents=True, exist_ok=True)
                 download_and_extract(host.upstream_snapshot(revision), dep_dir)
 
-            self._archive = mozfile.NamedTemporaryFile(suffix=".tar.gz")
+            self._archive = tempfile.NamedTemporaryFile(suffix=".tar.gz")
             with tarfile.open(self._archive.name, "w:gz") as tar:
                 for root, dirs, files in os.walk(workdir_path):
                     dirs.sort()

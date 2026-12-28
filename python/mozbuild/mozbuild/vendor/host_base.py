@@ -8,7 +8,6 @@ import subprocess
 import tempfile
 import urllib
 
-import mozfile
 import requests
 import urllib3
 
@@ -127,7 +126,7 @@ class BaseHost:
 
         if response.status_code != 200:
             raise HttpError(response.status_code, url)
-        with mozfile.NamedTemporaryFile() as tmpfile:
+        with tempfile.NamedTemporaryFile() as tmpfile:
             for data in response.iter_content(4096):
                 tmpfile.write(data)
 

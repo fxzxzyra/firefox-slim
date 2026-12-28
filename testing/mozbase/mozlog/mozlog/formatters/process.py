@@ -2,7 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-import os
 import signal
 
 # a dict cache of signal number -> signal name
@@ -44,13 +43,6 @@ def strstatus(status):
     Returns a human readable string of a process exit code, as returned
     by the subprocess module.
     """
-    # 'status' is the exit status
-    if os.name != "posix":
-        # Windows error codes are easier to look up if printed in hexadecimal
-        if status < 0:
-            status += 2**32
-        return "exit %x" % status
-    elif status >= 0:
-        return "exit %d" % status
-    else:
-        return "killed by %s" % strsig(-status)
+    if status >= 0:
+        return f"exit {status}"
+    return f"killed by {strsig(-status)}"

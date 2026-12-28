@@ -14,7 +14,6 @@ from unittest import mock
 import mozpack.path as mozpath
 from buildconfig import topobjdir, topsrcdir
 from mach.logging import LoggingManager
-from mozfile.mozfile import NamedTemporaryFile
 
 from mozbuild.backend.configenvironment import ConfigEnvironment
 from mozbuild.base import (
@@ -50,7 +49,7 @@ class TestMozbuildObject(unittest.TestCase):
     def test_objdir_config_guess(self):
         base = self.get_base()
 
-        with NamedTemporaryFile(mode="wt") as mozconfig:
+        with tempfile.NamedTemporaryFile(mode="wt") as mozconfig:
             os.environ["MOZCONFIG"] = mozconfig.name
 
             self.assertIsNotNone(base.topobjdir)
@@ -64,7 +63,7 @@ class TestMozbuildObject(unittest.TestCase):
         """Trailing slashes in topobjdir should be removed."""
         base = self.get_base()
 
-        with NamedTemporaryFile(mode="wt") as mozconfig:
+        with tempfile.NamedTemporaryFile(mode="wt") as mozconfig:
             mozconfig.write("mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/foo/")
             mozconfig.flush()
             os.environ["MOZCONFIG"] = mozconfig.name
@@ -256,7 +255,7 @@ class TestMozbuildObject(unittest.TestCase):
             self.assertTrue(os.path.exists(obj.logfile))
 
         finally:
-            # StreamHandler.close() leaves the stream open; Windows won't rmtree it.
+            # StreamHandler.close() leaves the stream open.
             for log_handler in log_manager.file_handlers:
                 log_handler.stream.close()
             os.chdir(self._old_cwd)

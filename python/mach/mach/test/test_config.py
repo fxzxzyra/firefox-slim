@@ -1,13 +1,13 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this file,
 # You can obtain one at http://mozilla.org/MPL/2.0/.
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
 
-from mozfile.mozfile import NamedTemporaryFile
 from mozunit import main
 
 from mach.config import (
@@ -279,7 +279,7 @@ class TestConfigSettings(unittest.TestCase):
         self.assertEqual(foo.bar, "value2")
 
     def test_file_reading_single(self):
-        temp = NamedTemporaryFile(mode="wt")
+        temp = tempfile.NamedTemporaryFile(mode="wt")
         temp.write(CONFIG1)
         temp.flush()
 
@@ -292,11 +292,11 @@ class TestConfigSettings(unittest.TestCase):
 
     def test_file_reading_multiple(self):
         """Loading multiple files has proper overwrite behavior."""
-        temp1 = NamedTemporaryFile(mode="wt")
+        temp1 = tempfile.NamedTemporaryFile(mode="wt")
         temp1.write(CONFIG1)
         temp1.flush()
 
-        temp2 = NamedTemporaryFile(mode="wt")
+        temp2 = tempfile.NamedTemporaryFile(mode="wt")
         temp2.write(CONFIG2)
         temp2.flush()
 
@@ -321,7 +321,7 @@ class TestConfigSettings(unittest.TestCase):
         s.a.string = "foo"
         s.a.boolean = False
 
-        temp = NamedTemporaryFile("wt")
+        temp = tempfile.NamedTemporaryFile("wt")
         s.write(temp)
         temp.flush()
 

@@ -1,8 +1,8 @@
+import tempfile
 import unittest
 from io import StringIO
 
 import mozunit
-from mozfile import NamedTemporaryFile
 
 from mozbuild.preprocessor import Preprocessor
 
@@ -15,7 +15,7 @@ class TestLineEndings(unittest.TestCase):
     def setUp(self):
         self.pp = Preprocessor()
         self.pp.out = StringIO()
-        self.f = NamedTemporaryFile(mode="wb")
+        self.f = tempfile.NamedTemporaryFile(mode="wb")
 
     def tearDown(self):
         self.f.close()

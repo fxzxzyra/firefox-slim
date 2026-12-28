@@ -2,7 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-import os
 import signal
 import unittest
 import xml.etree.ElementTree as ET
@@ -539,7 +538,6 @@ class TestTBPLFormatter(FormatterTest):
         self.logger.process_exit(1234, 0)
         self.assertIn("TEST-INFO | 1234: exit 0", self.loglines)
 
-    @unittest.skipUnless(os.name == "posix", "posix only")
     def test_process_exit_with_sig(self):
         # subprocess return code is negative when process
         # has been killed by signal on posix.
@@ -658,7 +656,6 @@ Unexpected results: 3
         self.logger.process_exit(1234, 0)
         self.assertIn("1234: exit 0", self.loglines[0])
 
-    @unittest.skipUnless(os.name == "posix", "posix only")
     def test_process_exit_with_sig(self):
         # subprocess return code is negative when process
         # has been killed by signal on posix.

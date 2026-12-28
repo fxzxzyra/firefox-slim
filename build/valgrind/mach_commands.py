@@ -5,6 +5,7 @@
 import logging
 import os
 import pathlib
+import tempfile
 import time
 
 import mozinfo
@@ -40,7 +41,6 @@ def valgrind_test(command_context, suppressions):
     Run Valgrind tests.
     """
 
-    from mozfile import TemporaryDirectory
     from mozhttpd import MozHttpd
     from mozprofile import FirefoxProfile, Preferences
     from mozprofile.permissions import ServerLocations
@@ -55,7 +55,7 @@ def valgrind_test(command_context, suppressions):
     httpd = MozHttpd(docroot=os.path.join(build_dir, "pgo"))
     httpd.start(block=False)
 
-    with TemporaryDirectory() as profilePath:
+    with tempfile.TemporaryDirectory() as profilePath:
         # TODO: refactor this into mozprofile
         profile_data_dir = os.path.join(
             command_context.topsrcdir, "testing", "profiles"

@@ -9,7 +9,6 @@ PACKAGE_VERSION = "9.0.0"
 DEPS = [
     "blessed>=1.19.1",
     "mozterm",
-    "mozfile",
     "mozsystemmonitor",
 ]
 
@@ -26,7 +25,6 @@ setup(
     packages=find_packages(),
     zip_safe=False,
     install_requires=DEPS,
-    tests_require=["mozfile"],
     platforms=["Any"],
     classifiers=[
         "Development Status :: 4 - Beta",

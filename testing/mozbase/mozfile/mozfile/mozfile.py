@@ -9,7 +9,7 @@ import re
 import shutil
 import stat
 import sys
-from contextlib import contextmanager, suppress
+from contextlib import suppress
 from textwrap import dedent
 from urllib.parse import urlparse
 from urllib.request import urlopen
@@ -26,8 +26,6 @@ __all__ = [
     "remove",
     "tree",
     "which",
-    "NamedTemporaryFile",
-    "TemporaryDirectory",
 ]
 
 # utilities for extracting archives
@@ -305,85 +303,6 @@ def which(cmd, mode=os.F_OK | os.X_OK, path=None, *, extra_search_dirs=()):
         path = os.pathsep.join([path] + list(extra_search_dirs))
 
     return shutil_which(cmd, mode=mode, path=path)
-
-
-# utilities for temporary resources
-
-
-class NamedTemporaryFile:
-    """
-    Like tempfile.NamedTemporaryFile except it works on Windows
-    in the case where you open the created file a second time.
-
-    This behaves very similarly to tempfile.NamedTemporaryFile but may
-    not behave exactly the same. For example, this function does not
-    prevent fd inheritance by children.
-
-    Example usage:
-
-    with NamedTemporaryFile() as fh:
-        fh.write(b'foobar')
-
-        print('Filename: %s' % fh.name)
-
-    see https://bugzilla.mozilla.org/show_bug.cgi?id=821362
-    """
-
-    def __init__(
-        self, mode="w+b", bufsize=-1, suffix="", prefix="tmp", dir=None, delete=True
-    ):
-        import tempfile
-
-        fd, path = tempfile.mkstemp(suffix, prefix, dir, "t" in mode)
-        os.close(fd)
-
-        self.file = open(path, mode)
-        self._path = path
-        self._delete = delete
-        self._unlinked = False
-
-    def __getattr__(self, k):
-        return getattr(self.__dict__["file"], k)
-
-    def __iter__(self):
-        return self.__dict__["file"]
-
-    def __enter__(self):
-        self.file.__enter__()
-        return self
-
-    def __exit__(self, exc, value, tb):
-        self.file.__exit__(exc, value, tb)
-        if self.__dict__["_delete"]:
-            os.unlink(self.__dict__["_path"])
-            self._unlinked = True
-
-    def __del__(self):
-        if self.__dict__["_unlinked"]:
-            return
-        self.file.__exit__(None, None, None)
-        if self.__dict__["_delete"]:
-            os.unlink(self.__dict__["_path"])
-
-
-@contextmanager
-def TemporaryDirectory():
-    """
-    create a temporary directory using tempfile.mkdtemp, and then clean it up.
-
-    Example usage:
-    with TemporaryDirectory() as tmp:
-       open(os.path.join(tmp, "a_temp_file"), "w").write("data")
-
-    """
-
-    import tempfile
-
-    tempdir = tempfile.mkdtemp()
-    try:
-        yield tempdir
-    finally:
-        shutil.rmtree(tempdir)
 
 
 # utilities dealing with URLs

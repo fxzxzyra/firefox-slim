@@ -23,6 +23,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import gn_processor
@@ -65,7 +66,7 @@ def apply_patches(angle_src_dir: Path, patch_dir: Path) -> None:
 
     for patch in patches:
         print(f"Applying {patch}")
-        with mozfile.NamedTemporaryFile(suffix=".rej") as reject_file:
+        with tempfile.NamedTemporaryFile(suffix=".rej") as reject_file:
             reject_path = Path(reject_file.name)
             command = [
                 "patch",

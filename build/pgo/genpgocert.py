@@ -13,10 +13,10 @@ import re
 import shutil
 import subprocess
 import sys
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 import mozinfo
 from mozbuild.base import BinaryNotFoundException, MozbuildObject
-from mozfile import NamedTemporaryFile, TemporaryDirectory
 from mozprofile.permissions import ServerLocations
 
 dbFiles = [

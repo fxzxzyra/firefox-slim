@@ -3,9 +3,9 @@
 # You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import os
+import tempfile
 import unittest
 
-from mozfile.mozfile import NamedTemporaryFile
 from mozunit import main
 
 from mozbuild.compilation.warnings import (
@@ -165,7 +165,7 @@ class TestWarningsDatabase(unittest.TestCase):
         """Ensure that hashing files on insert works."""
         db = WarningsDatabase()
 
-        temp = NamedTemporaryFile(mode="wt")
+        temp = tempfile.NamedTemporaryFile(mode="wt")
         temp.write("x" * 100)
         temp.flush()
 
@@ -189,7 +189,7 @@ class TestWarningsDatabase(unittest.TestCase):
 
         source_files = []
         for i in range(1, 21):
-            temp = NamedTemporaryFile(mode="wt")
+            temp = tempfile.NamedTemporaryFile(mode="wt")
             temp.write("x" * (100 * i))
             temp.flush()
 

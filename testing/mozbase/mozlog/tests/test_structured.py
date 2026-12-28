@@ -3,10 +3,10 @@ import json
 import optparse
 import os
 import sys
+import tempfile
 import unittest
 from io import StringIO
 
-import mozfile
 from mozlog import commandline, formatters, handlers, reader, stdadapter, structuredlog
 
 
@@ -815,17 +815,18 @@ class TestTypeConversions(BaseStructuredTest):
         self.logger.suite_end()
 
     def test_utf8str_write(self):
-        with mozfile.NamedTemporaryFile() as logfile:
-            _fmt = formatters.TbplFormatter()
-            _handler = handlers.StreamHandler(logfile, _fmt)
-            self.logger.add_handler(_handler)
-            self.logger.suite_start([])
-            self.logger.info("☺")
-            logfile.seek(0)
-            data = logfile.readlines()[-1].strip()
-            self.assertEqual(data.decode(), "☺")
-            self.logger.suite_end()
-            self.logger.remove_handler(_handler)
+        for mode, expected in (("w+b", "☺".encode()), ("w+", "☺")):
+            with self.subTest(mode=mode), tempfile.NamedTemporaryFile(mode) as logfile:
+                handler = handlers.StreamHandler(logfile, formatters.TbplFormatter())
+                self.logger.add_handler(handler)
+                try:
+                    self.logger.suite_start([])
+                    self.logger.info("☺")
+                    logfile.seek(0)
+                    self.assertEqual(logfile.readlines()[-1].strip(), expected)
+                    self.logger.suite_end()
+                finally:
+                    self.logger.remove_handler(handler)
 
     def test_arguments(self):
         self.logger.info(message="test")
@@ -1007,7 +1008,7 @@ class TestCommandline(unittest.TestCase):
         parser = argparse.ArgumentParser()
         commandline.add_logging_group(parser)
 
-        with mozfile.NamedTemporaryFile() as log_file:
+        with tempfile.NamedTemporaryFile() as log_file:
             args = parser.parse_args(["--log-tbpl=%s" % log_file.name])
             logger = commandline.setup_logging("test_fmtopts", args, {})
             logger.info("INFO message")
@@ -1022,7 +1023,7 @@ class TestCommandline(unittest.TestCase):
     def test_logging_errorlevel(self):
         parser = argparse.ArgumentParser()
         commandline.add_logging_group(parser)
-        with mozfile.NamedTemporaryFile() as log_file:
+        with tempfile.NamedTemporaryFile() as log_file:
             args = parser.parse_args([
                 "--log-tbpl=%s" % log_file.name,
                 "--log-tbpl-level=error",
@@ -1039,7 +1040,7 @@ class TestCommandline(unittest.TestCase):
     def test_logging_debuglevel(self):
         parser = argparse.ArgumentParser()
         commandline.add_logging_group(parser)
-        with mozfile.NamedTemporaryFile() as log_file:
+        with tempfile.NamedTemporaryFile() as log_file:
             args = parser.parse_args([
                 "--log-tbpl=%s" % log_file.name,
                 "--log-tbpl-level=debug",

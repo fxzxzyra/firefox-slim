@@ -318,7 +318,7 @@ def test_json(compare_generated):
     json = '{"browser.startup.homepage": "http://planet.mozilla.org/"}'
 
     # just repr it...could use the json module but we don't need it here
-    with mozfile.NamedTemporaryFile(suffix=".json") as f:
+    with tempfile.NamedTemporaryFile(suffix=".json") as f:
         f.write(json.encode())
         f.flush()
 
@@ -330,12 +330,12 @@ def test_json_datatypes():
     # minPercent is at 30.1 to test if non-integer data raises an exception
     json = """{"zoom.minPercent": 30.1, "zoom.maxPercent": 300}"""
 
-    with mozfile.NamedTemporaryFile(suffix=".json") as f:
+    with tempfile.NamedTemporaryFile(suffix=".json") as f:
         f.write(json.encode())
         f.flush()
 
         with pytest.raises(PreferencesReadError):
-            Preferences.read_json(f._path)
+            Preferences.read_json(f.name)
 
 
 def test_prefs_write():
@@ -354,7 +354,7 @@ def test_prefs_write():
     path = None
     read_prefs = None
     try:
-        with mozfile.NamedTemporaryFile(suffix=".js", delete=False, mode="w+t") as f:
+        with tempfile.NamedTemporaryFile(suffix=".js", delete=False, mode="w+t") as f:
             path = f.name
             preferences.write(f, _prefs)
 

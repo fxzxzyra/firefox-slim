@@ -3,11 +3,9 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import os
+import tempfile
 import unittest
 from shutil import rmtree
-from tempfile import mkdtemp
-
-from mozfile.mozfile import NamedTemporaryFile
 
 from mozbuild.mozconfig import MozconfigLoader, MozconfigLoadException
 
@@ -30,14 +28,14 @@ class TestMozconfigLoader(unittest.TestCase):
         return MozconfigLoader(self.get_temp_dir())
 
     def get_temp_dir(self):
-        d = mkdtemp()
+        d = tempfile.mkdtemp()
         self._temp_dirs.add(d)
 
         return d
 
     def test_read_ignores_mozillabuild_shell(self):
         os.environ["MOZILLABUILD"] = os.path.join(self.get_temp_dir(), "missing")
-        with NamedTemporaryFile(mode="w") as mozconfig:
+        with tempfile.NamedTemporaryFile(mode="w") as mozconfig:
             mozconfig.write("ac_add_options --enable-linux-shell-test\n")
             mozconfig.flush()
             result = self.get_loader().read_mozconfig(mozconfig.name)
@@ -61,7 +59,7 @@ class TestMozconfigLoader(unittest.TestCase):
         )
 
     def test_read_empty_mozconfig(self):
-        with NamedTemporaryFile(mode="w") as mozconfig:
+        with tempfile.NamedTemporaryFile(mode="w") as mozconfig:
             result = self.get_loader().read_mozconfig(mozconfig.name)
 
             self.assertEqual(result["path"], mozconfig.name)
@@ -83,14 +81,14 @@ class TestMozconfigLoader(unittest.TestCase):
             "LDFLAGS": "-Wl,--as-needed",
         }
         os.environ.update(flags)
-        with NamedTemporaryFile(mode="w") as mozconfig:
+        with tempfile.NamedTemporaryFile(mode="w") as mozconfig:
             result = self.get_loader().read_mozconfig(mozconfig.name)
         self.assertEqual(result["env"]["unmodified"], flags)
         self.assertEqual(result["env"]["modified"], {})
 
     def test_read_capture_ac_options(self):
         """Ensures ac_add_options calls are captured."""
-        with NamedTemporaryFile(mode="w") as mozconfig:
+        with tempfile.NamedTemporaryFile(mode="w") as mozconfig:
             mozconfig.write("ac_add_options --enable-debug\n")
             mozconfig.write("ac_add_options --disable-tests --enable-foo\n")
             mozconfig.write('ac_add_options --foo="bar baz"\n')
@@ -104,7 +102,7 @@ class TestMozconfigLoader(unittest.TestCase):
 
     def test_read_ac_options_substitution(self):
         """Ensure ac_add_options values are substituted."""
-        with NamedTemporaryFile(mode="w") as mozconfig:
+        with tempfile.NamedTemporaryFile(mode="w") as mozconfig:
             mozconfig.write("ac_add_options --foo=@TOPSRCDIR@\n")
             mozconfig.flush()
 
@@ -114,7 +112,7 @@ class TestMozconfigLoader(unittest.TestCase):
 
     def test_read_capture_mk_options(self):
         """Ensures mk_add_options calls are captured."""
-        with NamedTemporaryFile(mode="w") as mozconfig:
+        with tempfile.NamedTemporaryFile(mode="w") as mozconfig:
             mozconfig.write("mk_add_options MOZ_OBJDIR=/foo/bar\n")
             mozconfig.write('mk_add_options MOZ_MAKE_FLAGS="-j8 -s"\n')
             mozconfig.write('mk_add_options FOO="BAR BAZ"\n')
@@ -133,14 +131,14 @@ class TestMozconfigLoader(unittest.TestCase):
 
     def test_read_empty_mozconfig_objdir_environ(self):
         os.environ["MOZ_OBJDIR"] = "obj-firefox"
-        with NamedTemporaryFile(mode="w") as mozconfig:
+        with tempfile.NamedTemporaryFile(mode="w") as mozconfig:
             result = self.get_loader().read_mozconfig(mozconfig.name)
             self.assertEqual(result["topobjdir"], "obj-firefox")
 
     def test_read_capture_mk_options_objdir_environ(self):
         """Ensures mk_add_options calls are captured and override the environ."""
         os.environ["MOZ_OBJDIR"] = "obj-firefox"
-        with NamedTemporaryFile(mode="w") as mozconfig:
+        with tempfile.NamedTemporaryFile(mode="w") as mozconfig:
             mozconfig.write("mk_add_options MOZ_OBJDIR=/foo/bar\n")
             mozconfig.flush()
 
@@ -149,7 +147,7 @@ class TestMozconfigLoader(unittest.TestCase):
 
     def test_read_moz_objdir_substitution(self):
         """Ensure @TOPSRCDIR@ substitution is recognized in MOZ_OBJDIR."""
-        with NamedTemporaryFile(mode="w") as mozconfig:
+        with tempfile.NamedTemporaryFile(mode="w") as mozconfig:
             mozconfig.write("mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/some-objdir")
             mozconfig.flush()
 
@@ -160,7 +158,7 @@ class TestMozconfigLoader(unittest.TestCase):
 
     def test_read_new_variables(self):
         """New variables declared in mozconfig file are detected."""
-        with NamedTemporaryFile(mode="w") as mozconfig:
+        with tempfile.NamedTemporaryFile(mode="w") as mozconfig:
             mozconfig.write("CC=/usr/local/bin/clang\n")
             mozconfig.write("CXX=/usr/local/bin/clang++\n")
             mozconfig.flush()
@@ -175,7 +173,7 @@ class TestMozconfigLoader(unittest.TestCase):
 
     def test_read_exported_variables(self):
         """Exported variables are caught as new variables."""
-        with NamedTemporaryFile(mode="w") as mozconfig:
+        with tempfile.NamedTemporaryFile(mode="w") as mozconfig:
             mozconfig.write("export MY_EXPORTED=woot\n")
             mozconfig.flush()
 
@@ -190,7 +188,7 @@ class TestMozconfigLoader(unittest.TestCase):
         new_path = os.path.realpath("/usr/local/bin/clang")
         os.environ["CC"] = old_path
 
-        with NamedTemporaryFile(mode="w") as mozconfig:
+        with tempfile.NamedTemporaryFile(mode="w") as mozconfig:
             mozconfig.write('CC="%s"\n' % new_path)
             mozconfig.flush()
 
@@ -204,7 +202,7 @@ class TestMozconfigLoader(unittest.TestCase):
         cc_path = os.path.realpath("/usr/bin/gcc")
         os.environ["CC"] = cc_path
 
-        with NamedTemporaryFile(mode="w") as mozconfig:
+        with tempfile.NamedTemporaryFile(mode="w") as mozconfig:
             mozconfig.flush()
 
             result = self.get_loader().read_mozconfig(mozconfig.name)
@@ -217,7 +215,7 @@ class TestMozconfigLoader(unittest.TestCase):
         cc_path = os.path.realpath("/usr/bin/clang")
         os.environ["CC"] = cc_path
 
-        with NamedTemporaryFile(mode="w") as mozconfig:
+        with tempfile.NamedTemporaryFile(mode="w") as mozconfig:
             mozconfig.write("unset CC\n")
             mozconfig.flush()
 
@@ -228,7 +226,7 @@ class TestMozconfigLoader(unittest.TestCase):
 
     def test_read_multiline_variables(self):
         """Ensure multi-line variables are captured properly."""
-        with NamedTemporaryFile(mode="w") as mozconfig:
+        with tempfile.NamedTemporaryFile(mode="w") as mozconfig:
             mozconfig.write('multi="foo\nbar"\n')
             mozconfig.write("single=1\n")
             mozconfig.flush()
@@ -242,7 +240,7 @@ class TestMozconfigLoader(unittest.TestCase):
 
     def test_read_topsrcdir_defined(self):
         """Ensure $topsrcdir references work as expected."""
-        with NamedTemporaryFile(mode="w") as mozconfig:
+        with tempfile.NamedTemporaryFile(mode="w") as mozconfig:
             mozconfig.write("TEST=$topsrcdir")
             mozconfig.flush()
 
@@ -256,7 +254,7 @@ class TestMozconfigLoader(unittest.TestCase):
 
     def test_read_empty_variable_value(self):
         """Ensure empty variable values are parsed properly."""
-        with NamedTemporaryFile(mode="w") as mozconfig:
+        with tempfile.NamedTemporaryFile(mode="w") as mozconfig:
             mozconfig.write("EMPTY=\n")
             mozconfig.write("export EXPORT_EMPTY=\n")
             mozconfig.flush()
@@ -273,7 +271,7 @@ class TestMozconfigLoader(unittest.TestCase):
 
     def test_read_load_exception(self):
         """Ensure non-0 exit codes in mozconfigs are handled properly."""
-        with NamedTemporaryFile(mode="w") as mozconfig:
+        with tempfile.NamedTemporaryFile(mode="w") as mozconfig:
             mozconfig.write('echo "hello world"\n')
             mozconfig.write("exit 1\n")
             mozconfig.flush()

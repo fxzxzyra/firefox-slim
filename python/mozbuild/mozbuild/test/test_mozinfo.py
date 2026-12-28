@@ -9,8 +9,6 @@ import tempfile
 import unittest
 from io import StringIO
 
-from mozfile.mozfile import NamedTemporaryFile
-
 from mozbuild.backend.configenvironment import ConfigEnvironment
 from mozbuild.mozinfo import build_dict, write_mozinfo
 
@@ -296,7 +294,7 @@ class TestWriteMozinfo(unittest.TestCase, Base):
         )
         tempdir = tempfile.gettempdir()
         c.topsrcdir = tempdir
-        with NamedTemporaryFile(
+        with tempfile.NamedTemporaryFile(
             dir=os.path.normpath(c.topsrcdir), mode="wt"
         ) as mozconfig:
             mozconfig.write("unused contents")

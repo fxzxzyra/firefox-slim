@@ -6,12 +6,12 @@
 
 import os
 import sys
+import tempfile
 from optparse import OptionParser
 from os import environ as env
 
 import manifestparser
 import mozcrash
-import mozfile
 import mozinfo
 import mozlog
 import mozprocess
@@ -77,7 +77,7 @@ class CPPUnitTests:
 
         basename = os.path.basename(prog)
         self.log.test_start(basename)
-        with mozfile.TemporaryDirectory() as tempdir:
+        with tempfile.TemporaryDirectory() as tempdir:
             test_timeout = CPPUnitTests.TEST_PROC_TIMEOUT * timeout_factor
             proc = mozprocess.run_and_wait(
                 [prog],

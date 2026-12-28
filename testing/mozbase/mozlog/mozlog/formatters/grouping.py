@@ -3,8 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import collections
 import os
-import platform
-import subprocess
 import sys
 
 from mozlog.formatters import base
@@ -39,17 +37,9 @@ class GroupingFormatter(base.BaseFormatter):
             },
         )
 
-        # TODO(mrobinson, 8313): We need to add support for Windows terminals here.
         if self.interactive:
             self.move_up, self.clear_eol = self.get_move_up_and_clear_eol_codes()
-            if platform.system() != "Windows":
-                self.line_width = int(
-                    subprocess.check_output(["stty", "size"]).split()[1]
-                )
-            else:
-                # Until we figure out proper Windows support,
-                # this makes things work well enough to run.
-                self.line_width = 80
+            self.line_width = os.get_terminal_size(sys.stdout.fileno()).columns
 
         self.expected = {
             "OK": 0,

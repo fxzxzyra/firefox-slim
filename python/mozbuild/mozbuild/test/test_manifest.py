@@ -2,9 +2,9 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import tempfile
 import unittest
 
-import mozfile
 from mozunit import main
 
 from mozbuild.vendor.moz_yaml import MozYamlVerifyError, load_moz_yaml
@@ -16,7 +16,7 @@ class TestManifest(unittest.TestCase):
         for vector in test_vectors:
             print("Testing index", index)
             expected, yaml = vector
-            with mozfile.NamedTemporaryFile() as tf:
+            with tempfile.NamedTemporaryFile() as tf:
                 tf.write(yaml)
                 tf.flush()
                 if expected == "exception":
@@ -2082,21 +2082,21 @@ updatebot:
 
     # ===========================================================================================
     def test_malformed(self):
-        with mozfile.NamedTemporaryFile() as tf:
+        with tempfile.NamedTemporaryFile() as tf:
             tf.write(b"blah")
             tf.flush()
             with self.assertRaises(MozYamlVerifyError):
                 load_moz_yaml(tf.name, require_license_file=False)
 
     def test_schema(self):
-        with mozfile.NamedTemporaryFile() as tf:
+        with tempfile.NamedTemporaryFile() as tf:
             tf.write(b"schema: 99")
             tf.flush()
             with self.assertRaises(MozYamlVerifyError):
                 load_moz_yaml(tf.name, require_license_file=False)
 
     def test_json(self):
-        with mozfile.NamedTemporaryFile() as tf:
+        with tempfile.NamedTemporaryFile() as tf:
             tf.write(
                 b'{"origin": {"release": "version 1.6.4", "url": "https://w'
                 b'ww.cairographics.org/", "description": "2D Graphics Libra'

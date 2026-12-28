@@ -8,10 +8,10 @@ import itertools
 import os
 import re
 import string
+import tempfile
 import unittest
 
 import pytest
-from mozfile.mozfile import NamedTemporaryFile
 from mozunit import main
 
 from mozbuild.util import (
@@ -47,7 +47,7 @@ class TestHashing(unittest.TestCase):
         data = b"The quick brown fox jumps over the lazy cog"
         expected = "de9f2c7fd25e1b3afad3e85a0bd17d9b100db4b3"
 
-        temp = NamedTemporaryFile()
+        temp = tempfile.NamedTemporaryFile()
         temp.write(data)
         temp.flush()
 
@@ -63,7 +63,7 @@ class TestHashing(unittest.TestCase):
         hasher.update(data)
         expected = hasher.hexdigest()
 
-        temp = NamedTemporaryFile()
+        temp = tempfile.NamedTemporaryFile()
         temp.write(data)
         temp.flush()
 

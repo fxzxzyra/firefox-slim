@@ -7,11 +7,11 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import mozfile
 import toml
-from mozfile import TemporaryDirectory
 from mozpack.files import FileFinder
 
 from mozbuild.base import MozbuildObject
@@ -146,7 +146,7 @@ class VendorPython(MozbuildObject):
         # packages/package versions).
         remove_environment_markers_from_requirements_txt(requirements_path)
 
-        with TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp:
             # use requirements.txt to download archived source distributions of all
             # packages
             subprocess.check_call([

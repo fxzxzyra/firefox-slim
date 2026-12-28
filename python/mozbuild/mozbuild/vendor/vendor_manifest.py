@@ -487,7 +487,7 @@ class VendorManifest(MozbuildObject):
 
         self.logInfo({"url": url}, "Fetching code archive from {url}")
 
-        with mozfile.NamedTemporaryFile() as tmptarfile:
+        with tempfile.NamedTemporaryFile() as tmptarfile:
             tmpextractdir = tempfile.TemporaryDirectory()
             try:
                 if url.startswith("file://"):

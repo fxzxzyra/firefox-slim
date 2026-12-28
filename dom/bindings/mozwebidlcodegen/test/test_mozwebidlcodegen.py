@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 import mozpack.path as mozpath
-from mozfile import NamedTemporaryFile, json, load_source
+from mozfile import json, load_source
 from mozunit import MockedOpen, main
 from mozwebidlcodegen import WebIDLCodegenManager, WebIDLCodegenManagerState
 
@@ -241,7 +241,7 @@ class TestWebIDLCodegenManager(unittest.TestCase):
         # the first iteration we read from a temp file. The second iteration
         # doesn't need to import, so we are fine with a mocked file.
         fake_path = mozpath.join(OUR_DIR, "fakemodule.py")
-        with NamedTemporaryFile("wt") as fh:
+        with tempfile.NamedTemporaryFile("wt") as fh:
             fh.write("# Original content")
             fh.flush()
             mod = load_source("mozwebidlcodegen.fakemodule", fh.name)
