@@ -455,14 +455,6 @@ class UrlFinder:
         self._url_prefixes = url_prefixes
         self._url_overrides = overrides
 
-        self._respath = None
-
-        mac_bundle_name = buildconfig["MOZ_MACBUNDLE_NAME"]
-        if mac_bundle_name:
-            self._respath = mozpath.join(
-                "dist", mac_bundle_name, "Contents", "Resources"
-            )
-
         if not extra_chrome_manifests:
             extra_path = os.path.join(self.topobjdir, "_tests", "extra.manifest")
             if os.path.isfile(extra_path):
@@ -513,17 +505,7 @@ class UrlFinder:
 
     def _abs_objdir_install_info(self, term):
         obj_relpath = term[len(self.topobjdir) + 1 :]
-        res = self._install_info(obj_relpath)
-
-        # Some urls on osx will refer to paths in the mac bundle, so we
-        # re-interpret them as being their original location in dist/bin.
-        if not res and self._respath and obj_relpath.startswith(self._respath):
-            obj_relpath = obj_relpath.replace(self._respath, "dist/bin")
-            res = self._install_info(obj_relpath)
-
-        if not res:
-            raise UrlFinderError("Couldn't find entry in manifest for %s" % obj_relpath)
-        return res
+        return self._install_info(obj_relpath)
 
     def find_files(self, url):
         # Returns a tuple of (source file, pp_info)
@@ -533,8 +515,7 @@ class UrlFinder:
             term = self._url_overrides[term]
 
         if os.path.isabs(term) and term.startswith(self.topobjdir):
-            source_path, pp_info = self._abs_objdir_install_info(term)
-            return source_path, pp_info
+            return self._abs_objdir_install_info(term)
 
         for prefix, dests in self._url_prefixes.items():
             if term.startswith(prefix):

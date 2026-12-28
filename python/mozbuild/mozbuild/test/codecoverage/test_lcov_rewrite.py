@@ -20,7 +20,6 @@ BUILDCONFIG = {
     "topobjdir": buildconfig.topobjdir,
     "MOZ_APP_NAME": buildconfig.substs.get("MOZ_APP_NAME", "nightly"),
     "OMNIJAR_NAME": buildconfig.substs.get("OMNIJAR_NAME", "omni.ja"),
-    "MOZ_MACBUNDLE_NAME": buildconfig.substs.get("MOZ_MACBUNDLE_NAME", "Nightly.app"),
 }
 
 basic_file = """TN:Compartment_5f7f5c30251800

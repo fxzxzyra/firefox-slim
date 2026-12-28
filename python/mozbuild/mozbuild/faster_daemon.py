@@ -139,27 +139,6 @@ class Daemon:
         return files
 
     def incremental_copy(self, copier, force=False, verbose=True):
-        # Just like the 'repackage' target in browser/app/Makefile.in.
-        if "cocoa" == self.config_environment.substs["MOZ_WIDGET_TOOLKIT"]:
-            bundledir = mozpath.join(
-                self.config_environment.topobjdir,
-                "dist",
-                self.config_environment.substs["MOZ_MACBUNDLE_NAME"],
-                "Contents",
-                "Resources",
-            )
-            start = time.monotonic()
-            result = copier.copy(
-                bundledir,
-                skip_if_older=not force,
-                remove_unaccounted=False,
-                remove_all_directory_symlinks=False,
-                remove_empty_directories=False,
-            )
-            print_copy_result(
-                time.monotonic() - start, bundledir, result, verbose=verbose
-            )
-
         destdir = mozpath.join(self.config_environment.topobjdir, "dist", "bin")
         start = time.monotonic()
         result = copier.copy(

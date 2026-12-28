@@ -13,7 +13,6 @@ import json
 import os
 import pprint
 import re
-import sys
 import tempfile
 import unittest
 from types import SimpleNamespace
@@ -487,7 +486,6 @@ class XPCShellTestsTests(unittest.TestCase):
 
     def __init__(self, name):
         super().__init__(name)
-        from buildconfig import substs
         from mozbuild.base import MozbuildObject
 
         os.environ.pop("MOZ_OBJDIR", None)
@@ -496,21 +494,8 @@ class XPCShellTestsTests(unittest.TestCase):
         objdir = self.build_obj.topobjdir
         self.testing_modules = os.path.join(objdir, "_tests", "modules")
 
-        if mozinfo.isMac:
-            self.xpcshellBin = os.path.join(
-                objdir,
-                "dist",
-                substs["MOZ_MACBUNDLE_NAME"],
-                "Contents",
-                "MacOS",
-                "xpcshell",
-            )
-        else:
-            self.xpcshellBin = os.path.join(objdir, "dist", "bin", "xpcshell")
-
-        if sys.platform == "win32":
-            self.xpcshellBin += ".exe"
-        self.utility_path = os.path.join(objdir, "dist", "bin")
+        self.utility_path = os.path.join(self.build_obj.distdir, "bin")
+        self.xpcshellBin = os.path.join(self.utility_path, "xpcshell")
         self.symbols_path = None
         candidate_path = os.path.join(self.build_obj.distdir, "crashreporter-symbols")
         if os.path.isdir(candidate_path):
@@ -866,10 +851,7 @@ prefs = [
         self.assertNotInLog("Per-test extra prefs will be set:")
         self.assertNotInLog("fake.pref.to.test=true")
 
-    @unittest.skipIf(
-        mozinfo.isWin or not mozinfo.info.get("debug"),
-        "We don't have a stack fixer on hand for windows.",
-    )
+    @unittest.skipUnless(mozinfo.info.get("debug"), "Requires debug assertions")
     def testAssertStack(self):
         """
         When an assertion is hit, we should produce a useful stack.
@@ -902,10 +884,7 @@ prefs = [
             f"No line resembling a stack frame was found in\n{pprint.pformat(log_lines)}",
         )
 
-    @unittest.skipIf(
-        mozinfo.isWin or not mozinfo.info.get("debug"),
-        "We don't have a stack fixer on hand for windows.",
-    )
+    @unittest.skipUnless(mozinfo.info.get("debug"), "Requires debug assertions")
     def testAssertionFailureAction(self):
         """
         An assertion and the stack printed after it are reported as a single

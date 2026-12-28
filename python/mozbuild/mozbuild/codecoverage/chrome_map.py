@@ -164,9 +164,6 @@ class ChromeMapBackend(CommonBackend):
                         "topobjdir": mozpath.normpath(self.environment.topobjdir),
                         "MOZ_APP_NAME": self.environment.substs.get("MOZ_APP_NAME"),
                         "OMNIJAR_NAME": self.environment.substs.get("OMNIJAR_NAME"),
-                        "MOZ_MACBUNDLE_NAME": self.environment.substs.get(
-                            "MOZ_MACBUNDLE_NAME"
-                        ),
                     },
                 ],
                 fh,
