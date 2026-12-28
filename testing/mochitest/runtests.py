@@ -13,10 +13,10 @@ SCRIPT_DIR = os.path.abspath(os.path.realpath(os.path.dirname(__file__)))
 sys.path.insert(0, SCRIPT_DIR)
 
 import ctypes
+import errno
 import glob
 import json
 import numbers
-import platform
 import re
 import shlex
 import shutil
@@ -425,21 +425,6 @@ def _port_in_use(port):
             return True
 
 
-def _port_diagnostic_hint(port):
-    if sys.platform == "win32":
-        return f"netstat -ano | findstr :{port}"
-    return f"lsof -i :{port}"
-
-
-def _wait_for_port_available(port, timeout=30, interval=0.5):
-    deadline = time.monotonic() + timeout
-    while _port_in_use(port):
-        if time.monotonic() >= deadline:
-            return False
-        time.sleep(interval)
-    return True
-
-
 ####################
 # PROCESS HANDLING #
 ####################
@@ -488,61 +473,23 @@ def killPid(pid, log):
             log.info(f"Failed to kill process {pid}: {str(e)}")
 
 
-if mozinfo.isWin:
-    import ctypes.wintypes
+def isPidAlive(pid):
+    try:
+        # kill(pid, 0) checks for a valid PID without actually sending a signal
+        # The method throws OSError if the PID is invalid, which we catch
+        # below.
+        os.kill(pid, 0)
 
-    def isPidAlive(pid):
-        STILL_ACTIVE = 259
-        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
-        pHandle = ctypes.windll.kernel32.OpenProcess(
-            PROCESS_QUERY_LIMITED_INFORMATION, 0, pid
-        )
-        if not pHandle:
+        # Wait on it to see if it's a zombie. This can throw OSError.ECHILD if
+        # the process terminates before we get to this point.
+        wpid, _ = os.waitpid(pid, os.WNOHANG)
+        return wpid == 0
+    except OSError as err:
+        # Catch the errors we might expect from os.kill/os.waitpid,
+        # and re-raise any others
+        if err.errno in (errno.ESRCH, errno.ECHILD, errno.EPERM):
             return False
-
-        try:
-            pExitCode = ctypes.wintypes.DWORD()
-            ctypes.windll.kernel32.GetExitCodeProcess(pHandle, ctypes.byref(pExitCode))
-
-            if pExitCode.value != STILL_ACTIVE:
-                return False
-
-            # We have a live process handle.  But Windows aggressively
-            # re-uses pids, so let's attempt to verify that this is
-            # actually Firefox.
-            namesize = 1024
-            pName = ctypes.create_string_buffer(namesize)
-            namelen = ctypes.windll.psapi.GetProcessImageFileNameA(
-                pHandle, pName, namesize
-            )
-            if namelen == 0:
-                # Still an active process, so conservatively assume it's Firefox.
-                return True
-
-            return pName.value.endswith((b"firefox.exe", b"plugin-container.exe"))
-        finally:
-            ctypes.windll.kernel32.CloseHandle(pHandle)
-
-else:
-    import errno
-
-    def isPidAlive(pid):
-        try:
-            # kill(pid, 0) checks for a valid PID without actually sending a signal
-            # The method throws OSError if the PID is invalid, which we catch
-            # below.
-            os.kill(pid, 0)
-
-            # Wait on it to see if it's a zombie. This can throw OSError.ECHILD if
-            # the process terminates before we get to this point.
-            wpid, wstatus = os.waitpid(pid, os.WNOHANG)
-            return wpid == 0
-        except OSError as err:
-            # Catch the errors we might expect from os.kill/os.waitpid,
-            # and re-raise any others
-            if err.errno in (errno.ESRCH, errno.ECHILD, errno.EPERM):
-                return False
-            raise
+        raise
 
 
 # TODO: ^ upstream isPidAlive to mozprocess
@@ -567,14 +514,8 @@ class MochitestServer:
         self._profileDir = options["profilePath"]
         self.webServer = options["webServer"]
         self.httpPort = options["httpPort"]
-        if options.get("remoteWebServer") == "10.0.2.2":
-            # probably running an Android emulator and 10.0.2.2 will
-            # not be visible from host
-            shutdownServer = "127.0.0.1"
-        else:
-            shutdownServer = self.webServer
-        self.shutdownURL = f"http://{shutdownServer}:{self.httpPort}/server/shutdown"
-        self.debugURL = f"http://{shutdownServer}:{self.httpPort}/server/debug?2"
+        self.shutdownURL = f"http://{self.webServer}:{self.httpPort}/server/shutdown"
+        self.debugURL = f"http://{self.webServer}:{self.httpPort}/server/debug?2"
         self.testPrefix = "undefined"
 
         if options.get("httpdPath"):
@@ -607,9 +548,6 @@ class MochitestServer:
         # care about races in xpcshell. So disable TSan for the server.
         env["TSAN_OPTIONS"] = "report_bugs=0"
 
-        if mozinfo.isWin:
-            env["PATH"] = env["PATH"] + ";" + str(self._xrePath)
-
         profilePath = self._profileDir.replace("\\", "\\\\")
         httpdPath = self._httpdPath.replace("\\", "\\\\")
         args = [
@@ -626,9 +564,7 @@ class MochitestServer:
             os.path.join(SCRIPT_DIR, "server.js"),
         ]
 
-        xpcshell = os.path.join(
-            self._utilityPath, "xpcshell" + mozinfo.info["bin_suffix"]
-        )
+        xpcshell = os.path.join(self._utilityPath, "xpcshell")
         command = [xpcshell] + args
         if MOCHITEST_SERVER_LOGGING and "MOZ_UPLOAD_DIR" in os.environ:
             server_logfile_path = os.path.join(
@@ -694,8 +630,6 @@ class MochitestServer:
             if self.server_logfile is not None:
                 self.server_logfile.close()
             if self._process is not None:
-                # Kill the server immediately to avoid logging intermittent
-                # shutdown crashes, sometimes observed on Windows 10.
                 self._process.kill()
                 self._log.info("Web server killed.")
 
@@ -724,8 +658,6 @@ class WebSocketServer:
         cmd = [sys.executable, script]
         if self.debuggerInfo and self.debuggerInfo.interactive:
             cmd += ["--interactive"]
-        # We need to use 0.0.0.0 to listen on all interfaces because
-        # Android tests connect from a different hosts
         cmd += [
             "-H",
             "0.0.0.0",
@@ -811,20 +743,8 @@ class SSLTunnel:
             config.write(f"certdbdir:{self.certPath}\n")
             config.write(f"forward:127.0.0.1:{self.httpPort}\n")
 
-            wsserver = self.webServer
-            if self.webServer == "10.0.2.2":
-                wsserver = "127.0.0.1"
-
-            config.write(f"websocketserver:{wsserver}:{self.webSocketPort}\n")
-            # Use "*" to tell ssltunnel to listen on the public ip
-            # address instead of the loopback address 127.0.0.1. This
-            # may have the side-effect of causing firewall warnings on
-            # macOS and Windows. Use "127.0.0.1" to listen on the
-            # loopback address.  Remote tests using physical or
-            # emulated Android devices must use the public ip address
-            # in order for the sslproxy to work but Desktop tests
-            # which run on the same host as ssltunnel may use the
-            # loopback address.
+            config.write(f"websocketserver:{self.webServer}:{self.webSocketPort}\n")
+            # Remote clients require a public listener. Local tests use loopback.
             listen_address = "*" if public else "127.0.0.1"
             config.write(f"listen:{listen_address}:{self.sslPort}:pgoserver\n")
 
@@ -837,8 +757,6 @@ class SSLTunnel:
 
         # start ssltunnel to provide https:// URLs capability
         ssltunnel = os.path.join(self.utilityPath, "ssltunnel")
-        if os.name == "nt":
-            ssltunnel += ".exe"
         if not os.path.exists(ssltunnel):
             self.log.error(
                 f"INFO | runtests.py | expected to find ssltunnel at {ssltunnel}"
@@ -865,9 +783,6 @@ def checkAndConfigureV4l2loopback(device):
 
     Returns (status, device name) where status is a boolean.
     """
-    if not mozinfo.isLinux:
-        return False, ""
-
     libc = ctypes.cdll.LoadLibrary(find_library("c"))
     O_RDWR = 2
     # These are from linux/videodev2.h
@@ -928,9 +843,6 @@ def findTestMediaDevices(log):
 
     This method is only currently implemented for Linux.
     """
-    if not mozinfo.isLinux:
-        return None
-
     info = {}
     # Look for a v4l2loopback device.
     name = None
@@ -1011,7 +923,6 @@ class MochitestDesktop:
     TEST_PATH = "tests"
     CHROME_PATH = "redirect.html"
 
-    certdbNew = False
     sslTunnel = None
     DEFAULT_TIMEOUT = 60.0
     mediaDevices = None
@@ -1076,11 +987,7 @@ class MochitestDesktop:
         # (particularly after a build) takes forever.
         self.SERVER_STARTUP_TIMEOUT = 180 if mozinfo.info.get("debug") else 90
 
-        # metro browser sub process id
-        self.browserProcessId = None
-
         self.haveDumpedScreen = False
-        self.appPid = None
         # Create variables to count the number of passes, fails, todos.
         self.countpass = 0
         self.countfail = 0
@@ -1433,14 +1340,11 @@ class MochitestDesktop:
         """
         Start a Http3 test server.
         """
-        http3ServerPath = os.path.join(
-            options.utilityPath, "http3server" + mozinfo.info["bin_suffix"]
-        )
+        http3ServerPath = os.path.join(options.utilityPath, "http3server")
         serverOptions = {}
         serverOptions["http3ServerPath"] = http3ServerPath
         serverOptions["profilePath"] = options.profilePath
         serverOptions["isMochitest"] = True
-        serverOptions["isWin"] = mozinfo.isWin
         serverOptions["proxyPort"] = options.http3ServerPort
         env = test_environment(xrePath=options.xrePath, log=self.log)
         serverEnv = env.copy()
@@ -1477,7 +1381,6 @@ class MochitestDesktop:
             SCRIPT_DIR, "Http2Server", "http2_server.js"
         )
         serverOptions["nodeBin"] = self.findNodeBin()
-        serverOptions["isWin"] = mozinfo.isWin
         serverOptions["port"] = options.http2ServerPort
         env = test_environment(xrePath=options.xrePath, log=self.log)
         self.http2Server = Http2Server(serverOptions, env, self.log)
@@ -1510,7 +1413,6 @@ class MochitestDesktop:
         serverOptions = {}
         serverOptions["nodeBin"] = nodeBin
         serverOptions["serverPath"] = serverPath
-        serverOptions["isWin"] = mozinfo.isWin
 
         env = test_environment(xrePath=options.xrePath, log=self.log)
         self.mozHttp2Server = MozHttp2Server(serverOptions, env, self.log)
@@ -1679,17 +1581,11 @@ class MochitestDesktop:
             else:
                 self.log.warning(f"runtests.py | Failed to copy {abspath} to profile")
 
-    def getChromeTestDir(self, options):
-        dir = os.path.join(os.path.abspath("."), SCRIPT_DIR) + "/"
-        if mozinfo.isWin:
-            dir = "file:///" + dir.replace("\\", "/")
-        return dir
-
     def writeChromeManifest(self, options):
         manifest = os.path.join(options.profilePath, "tests.manifest")
         with open(manifest, "w") as manifestFile:
             # Register chrome directory.
-            chrometestDir = self.getChromeTestDir(options)
+            chrometestDir = SCRIPT_DIR + "/"
             manifestFile.write(
                 f"content mochitests {chrometestDir} contentaccessible=yes\n"
             )
@@ -2088,7 +1984,7 @@ toolbar#nav-bar {
 
     def buildBrowserEnv(self, options, debugger=False, env=None):
         """build the environment variables for the specific test and operating system"""
-        if mozinfo.info["asan"] and mozinfo.isLinux and mozinfo.bits == 64:
+        if mozinfo.info["asan"] and mozinfo.bits == 64:
             useLSan = True
         else:
             useLSan = False
@@ -2101,7 +1997,7 @@ toolbar#nav-bar {
             browserEnv["MOZ_TEST_UTILS_DIR"] = os.path.abspath(options.utilityPath)
             browserEnv["MOZ_HTTP3_SERVER_PATH"] = os.path.join(
                 browserEnv["MOZ_TEST_UTILS_DIR"],
-                "http3server" + mozinfo.info["bin_suffix"],
+                "http3server",
             )
         browserEnv["MOZ_HTTP3_CERT_DB_PATH"] = (
             os.path.join(build.topsrcdir, "netwerk", "test", "http3serverDB")
@@ -2157,17 +2053,15 @@ toolbar#nav-bar {
         # plus `ipcmessages` and `memory` so IPC and memory tracks show up.
         #
         # The profiler is left disabled under ThreadSanitizer, where it causes
-        # too many failures, and on Android, where profiles are not yet
-        # transferred from the device to the host.
-        if not mozinfo.info["tsan"] and mozinfo.info["os"] != "android":
+        # too many failures.
+        if not mozinfo.info["tsan"]:
             browserEnv.setdefault("MOZ_PROFILER_STARTUP", "1")
             browserEnv.setdefault(
                 "MOZ_PROFILER_STARTUP_FEATURES",
-                "java,js,screenshots,processcpu,ipcmessages,memory",
+                "js,screenshots,processcpu,ipcmessages,memory",
             )
 
-            # Set the sampling interval to 10ms to reduce the sampling overhead
-            # and avoid triggering the timer resolution change on Windows.
+            # Use a 10ms sampling interval to reduce overhead.
             browserEnv.setdefault("MOZ_PROFILER_STARTUP_INTERVAL", "10")
 
         if (
@@ -2322,9 +2216,8 @@ toolbar#nav-bar {
         # Pre-create the certification database for the profile
         env = self.environment(xrePath=options.xrePath)
         env["LD_LIBRARY_PATH"] = options.xrePath
-        bin_suffix = mozinfo.info.get("bin_suffix", "")
-        certutil = os.path.join(options.utilityPath, "certutil" + bin_suffix)
-        pk12util = os.path.join(options.utilityPath, "pk12util" + bin_suffix)
+        certutil = os.path.join(options.utilityPath, "certutil")
+        pk12util = os.path.join(options.utilityPath, "pk12util")
         if mozinfo.info["asan"]:
             # Disable leak checking when running these tools
             env["ASAN_OPTIONS"] = "detect_leaks=0"
@@ -2332,13 +2225,7 @@ toolbar#nav-bar {
             # Disable race checking when running these tools
             env["TSAN_OPTIONS"] = "report_bugs=0"
 
-        if self.certdbNew:
-            # android uses the new DB formats exclusively
-            certdbPath = "sql:" + options.profilePath
-        else:
-            # desktop seems to use the old
-            certdbPath = options.profilePath
-
+        certdbPath = options.profilePath
         status = call(
             [certutil, "-N", "-d", certdbPath, "-f", pwfilePath], env=env
         )
@@ -2527,14 +2414,8 @@ toolbar#nav-bar {
         # Whitelist the _tests directory (../..) so that TESTING_JS_MODULES work
         tests_dir = os.path.dirname(os.path.dirname(SCRIPT_DIR))
         sandbox_allowlist_paths = [tests_dir] + options.sandboxReadWhitelist
-        if platform.system() == "Linux" or platform.system() in (
-            "Windows",
-            "Microsoft",
-        ):
-            # Trailing slashes are needed to indicate directories on Linux and Windows
-            sandbox_allowlist_paths = [
-                os.path.join(p, "") for p in sandbox_allowlist_paths
-            ]
+        # Trailing slashes mark sandbox allowlist entries as directories.
+        sandbox_allowlist_paths = [os.path.join(p, "") for p in sandbox_allowlist_paths]
 
         if options.conditionedProfile:
             if options.profilePath and os.path.exists(options.profilePath):
@@ -2725,21 +2606,7 @@ toolbar#nav-bar {
             )
             return
         self.haveDumpedScreen = True
-        # The browser can quit before the macOS capture lands; keep it on screen.
-        pid = self.appPid if mozinfo.isMac else None
-        if pid:
-            try:
-                os.kill(pid, signal.SIGSTOP)
-            except OSError:
-                pid = None
-        try:
-            dump_screen(utilityPath, self.log)
-        finally:
-            if pid:
-                try:
-                    os.kill(pid, signal.SIGCONT)
-                except OSError:
-                    pass
+        dump_screen(utilityPath, self.log)
 
     def killAndGetStack(self, processPID, utilityPath, debuggerInfo, dump_screen=False):
         """
@@ -2954,12 +2821,12 @@ toolbar#nav-bar {
             else:
                 shutdownLeaks = None
 
-            if mozinfo.info["asan"] and mozinfo.isLinux and mozinfo.bits == 64:
+            if mozinfo.info["asan"] and mozinfo.bits == 64:
                 lsanLeaks = LSANLeaks(self.log)
             else:
                 lsanLeaks = None
 
-            if mozinfo.info["tsan"] and mozinfo.isLinux and mozinfo.bits == 64:
+            if mozinfo.info["tsan"] and mozinfo.bits == 64:
                 tsanErrors = TSANErrorParser(self.log)
             else:
                 tsanErrors = None
@@ -2984,15 +2851,8 @@ toolbar#nav-bar {
             )
 
             def timeoutHandler():
-                browserProcessId = outputHandler.browserProcessId
                 self.handleTimeout(
-                    timeout,
-                    proc,
-                    utilityPath,
-                    debuggerInfo,
-                    browserProcessId,
-                    processLog,
-                    symbolsPath,
+                    timeout, proc.pid, utilityPath, debuggerInfo, processLog
                 )
 
             kp_kwargs = {
@@ -3045,7 +2905,6 @@ toolbar#nav-bar {
                     outputTimeout=timeout,
                 )
                 proc = runner.process_handler
-                self.appPid = proc.pid
                 self.log.info(f"runtests.py | Application pid: {proc.pid}")
 
                 gecko_id = f"GECKO({proc.pid})"
@@ -3099,7 +2958,6 @@ toolbar#nav-bar {
             # see https://bugzilla.mozilla.org/show_bug.cgi?id=913970
             self.log.info("runtests.py | Waiting for browser...")
             status = proc.wait()
-            self.appPid = None
             if status is None:
                 self.log.warning(
                     "runtests.py | Failed to get app exit code - running/crashed?"
@@ -3273,9 +3131,6 @@ toolbar#nav-bar {
 
         This method is only currently implemented for Linux.
         """
-        if not mozinfo.isLinux:
-            return
-
         INPUT_DEVICES_COUNT = 4
         DEVICES_BASE_FREQUENCY = 110  # Hz
 
@@ -4171,12 +4026,6 @@ toolbar#nav-bar {
             ignoreMissingLeaks.append("tab")
             ignoreMissingLeaks.append("socket")
 
-        # Provide a floor for Windows chrome leak detection, because we know
-        # we have some Windows-specific shutdown hangs that we avoid by timing
-        # out and leaking memory.
-        if options.flavor == "chrome" and mozinfo.isWin:
-            leakThresholds["default"] += 1296
-
         utilityPath = options.utilityPath or options.xrePath
         if status == 0:
             # ignore leak checks for crashes
@@ -4195,14 +4044,7 @@ toolbar#nav-bar {
         return status
 
     def handleTimeout(
-        self,
-        timeout,
-        proc,
-        utilityPath,
-        debuggerInfo,
-        browser_pid,
-        processLog,
-        symbolsPath,
+        self, timeout, browser_pid, utilityPath, debuggerInfo, processLog
     ):
         """handle process output timeout"""
         # TODO: bug 913975 : _processOutput should call self.processOutputLine
@@ -4231,46 +4073,29 @@ toolbar#nav-bar {
         self.message_logger.buffering = False
         self.log.warning("Force-terminating active process(es).")
 
-        browser_pid = browser_pid or proc.pid
-
-        # Send a signal to start the profiler - if we're running on Linux or MacOS
         profiler_logger = get_proxy_logger("profiler")
-        if mozinfo.isLinux or mozinfo.isMac:
-            profiler_logger.warning(
-                "Attempting to start the profiler to help with diagnosing the hang."
-            )
-            profiler_logger.info(
-                f"Sending SIGUSR1 to pid {browser_pid} start the profiler."
-            )
-            os.kill(browser_pid, signal.SIGUSR1)
-            profiler_logger.info("Waiting 10s to capture a profile...")
-            time.sleep(10)
-            profiler_logger.info(
-                f"Sending SIGUSR2 to pid {browser_pid} stop the profiler."
-            )
-            os.kill(browser_pid, signal.SIGUSR2)
-            # We trigger `killPid` further down in this function, which will
-            # stop the profiler writing to disk. As we might still be writing a
-            # profile when we run `killPid`, we might end up with a truncated
-            # profile. Instead, we give the profiler ten seconds to write a
-            # profile (which should be plenty of time!) See Bug 1906151 for more
-            # details, and Bug 1905929 for an intermediate solution that would
-            # allow this test to watch for the profile file being completed.
-            profiler_logger.info("Wait 10s for Firefox to write the profile to disk.")
-            time.sleep(10)
-
-            # The profile file will be named something like:
-            #  `$MOZ_UPLOAD_DIR/profile_${tid}_${pid}.json
-            # where `tid` is /currently/ always 0 (we can only write our profile
-            # from the main thread). This may change if we end up writing from
-            # other threads in firefox. See `profiler_find_dump_path()` in
-            # `platform.cpp` for more details on how we name signal-generated
-            # profiles.
-            # Sanity check that we actually have a MOZ_UPLOAD_DIR
-        else:
-            profiler_logger.info(
-                "Not sending a signal to start the profiler - not on MacOS or Linux. See Bug 1823370."
-            )
+        profiler_logger.warning(
+            "Attempting to start the profiler to help with diagnosing the hang."
+        )
+        profiler_logger.info(
+            f"Sending SIGUSR1 to pid {browser_pid} start the profiler."
+        )
+        os.kill(browser_pid, signal.SIGUSR1)
+        profiler_logger.info("Waiting 10s to capture a profile...")
+        time.sleep(10)
+        profiler_logger.info(
+            f"Sending SIGUSR2 to pid {browser_pid} stop the profiler."
+        )
+        os.kill(browser_pid, signal.SIGUSR2)
+        # We trigger `killPid` further down in this function, which will
+        # stop the profiler writing to disk. As we might still be writing a
+        # profile when we run `killPid`, we might end up with a truncated
+        # profile. Instead, we give the profiler ten seconds to write a
+        # profile (which should be plenty of time!) See Bug 1906151 for more
+        # details, and Bug 1905929 for an intermediate solution that would
+        # allow this test to watch for the profile file being completed.
+        profiler_logger.info("Wait 10s for Firefox to write the profile to disk.")
+        time.sleep(10)
 
         child_pids = self.extract_child_pids(processLog, browser_pid)
         self.log.info(f"Found child pids: {child_pids}")
@@ -4368,7 +4193,6 @@ toolbar#nav-bar {
             self.ubsanErrors = ubsanErrors
             self.bisectChunk = bisectChunk
             self.restartAfterFailure = restartAfterFailure
-            self.browserProcessId = None
             self.stackFixerFunction = self.stackFixer()
             self.current_test = None
 

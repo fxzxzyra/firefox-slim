@@ -36,15 +36,6 @@ asan
 
   Always defined.
 
-bin_suffix
-
-: The file suffix for binaries produced with this build.
-
-  Values may be an empty string, as not all platforms have a binary
-  suffix.
-
-  Always defined.
-
 bits
 
 : The number of bits in the CPU this build targets.

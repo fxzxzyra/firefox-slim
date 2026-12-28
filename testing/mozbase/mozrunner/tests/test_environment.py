@@ -16,7 +16,6 @@ def build_info(monkeypatch, tmp_path):
     info = {
         "topsrcdir": str(tmp_path / "source"),
         "topobjdir": str(tmp_path / "obj"),
-        "bin_suffix": "",
     }
     monkeypatch.setattr(mozinfo, "info", info)
     return info
@@ -60,7 +59,7 @@ def test_explicit_developer_roots_are_preserved(
 
 
 def test_absent_build_roots_do_not_add_empty_values(monkeypatch, tmp_path):
-    monkeypatch.setattr(mozinfo, "info", {"bin_suffix": ""})
+    monkeypatch.setattr(mozinfo, "info", {})
     env = build_environment(str(tmp_path), env={})
 
     assert "MOZ_DEVELOPER_OBJ_DIR" not in env

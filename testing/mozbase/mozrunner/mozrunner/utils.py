@@ -8,6 +8,7 @@
 
 import os
 import sys
+from functools import partial
 from types import SimpleNamespace
 
 import mozinfo
@@ -16,14 +17,11 @@ __all__ = ["findInPath"]
 
 
 def findInPath(fileName, path=os.environ["PATH"]):
-    """python equivalent of which; should really be in the stdlib"""
-    dirs = path.split(os.pathsep)
-    for dir in dirs:
-        if os.path.isfile(os.path.join(dir, fileName)):
-            return os.path.join(dir, fileName)
-        if mozinfo.isWin:
-            if os.path.isfile(os.path.join(dir, fileName + ".exe")):
-                return os.path.join(dir, fileName + ".exe")
+    """Return the first matching file on the search path."""
+    for directory in path.split(os.pathsep):
+        candidate = os.path.join(directory, fileName)
+        if os.path.isfile(candidate):
+            return candidate
 
 
 if __name__ == "__main__":
@@ -150,9 +148,7 @@ def test_environment(
     if "ASAN_SYMBOLIZER_PATH" in env and os.path.isfile(env["ASAN_SYMBOLIZER_PATH"]):
         llvmsym = env["ASAN_SYMBOLIZER_PATH"]
     else:
-        llvmsym = os.path.join(
-            xrePath, "llvm-symbolizer" + mozinfo.info["bin_suffix"]
-        )
+        llvmsym = os.path.join(xrePath, "llvm-symbolizer")
     asan = bool(mozinfo.info.get("asan"))
     if asan:
         try:
@@ -245,37 +241,18 @@ def get_stack_fixer_function(utilityPath, symbolsPath, hideErrors=False):
         )
         return None
 
-    def import_stack_fixer_module(module_name):
-        sys.path.insert(0, utilityPath)
-        module = __import__(module_name, globals(), locals(), [])
+    sys.path.insert(0, utilityPath)
+    try:
+        import fix_stacks
+    finally:
         sys.path.pop(0)
-        return module
 
-    if symbolsPath and os.path.exists(symbolsPath):
-        # Run each line through fix_stacks.py, using breakpad symbol files.
-        # This method is preferred for automation, since native symbols may
-        # have been stripped.
-        stack_fixer_module = import_stack_fixer_module("fix_stacks")
-
-        def stack_fixer_function(line):
-            return stack_fixer_module.fixSymbols(
-                line,
-                slowWarning=True,
-                breakpadSymsDir=symbolsPath,
-                hide_errors=hideErrors,
-            )
-
-    elif mozinfo.isLinux or mozinfo.isMac or mozinfo.isWin:
-        # Run each line through fix_stacks.py. This method is preferred for
-        # developer machines, so we don't have to run "mach buildsymbols".
-        stack_fixer_module = import_stack_fixer_module("fix_stacks")
-
-        def stack_fixer_function(line):
-            return stack_fixer_module.fixSymbols(
-                line, slowWarning=True, hide_errors=hideErrors
-            )
-
-    else:
-        return None
-
-    return stack_fixer_function
+    # Automation may supply Breakpad symbols for stripped binaries.
+    if not symbolsPath or not os.path.exists(symbolsPath):
+        symbolsPath = None
+    return partial(
+        fix_stacks.fixSymbols,
+        slowWarning=True,
+        breakpadSymsDir=symbolsPath,
+        hide_errors=hideErrors,
+    )

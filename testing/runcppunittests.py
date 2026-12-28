@@ -148,9 +148,7 @@ class CPPUnitTests:
             if symbolizer_path in env and os.path.isfile(env[symbolizer_path]):
                 llvmsym = env[symbolizer_path]
             else:
-                llvmsym = os.path.join(
-                    self.xre_path, "llvm-symbolizer" + mozinfo.info["bin_suffix"]
-                )
+                llvmsym = os.path.join(self.xre_path, "llvm-symbolizer")
             if os.path.isfile(llvmsym):
                 env[symbolizer_path] = llvmsym
                 self.log.info(f"Using LLVM symbolizer at {llvmsym}")
@@ -270,23 +268,12 @@ def extract_unittests_from_args(args, environ, manifest_path):
             else:
                 tests.append((os.path.abspath(p), 1))
 
-    # We don't use the manifest parser's existence-check only because it will
-    # fail on Windows due to the `.exe` suffix.
-    active_tests = mp.active_tests(exists=False, disabled=False, **environ)
-    suffix = ".exe" if mozinfo.isWin else ""
-    if binary_path:
-        tests.extend([
-            (
-                os.path.join(binary_path, test["relpath"] + suffix),
-                int(test.get("requesttimeoutfactor", 1)),
-            )
-            for test in active_tests
-        ])
-    else:
-        tests.extend([
-            (test["path"] + suffix, int(test.get("requesttimeoutfactor", 1)))
-            for test in active_tests
-        ])
+    # A separate manifest can describe binaries installed in another directory.
+    for test in mp.active_tests(exists=False, disabled=False, **environ):
+        path = (
+            os.path.join(binary_path, test["relpath"]) if binary_path else test["path"]
+        )
+        tests.append((path, int(test.get("requesttimeoutfactor", 1))))
 
     # Manually confirm that all tests named in the manifest exist.
     errors = False

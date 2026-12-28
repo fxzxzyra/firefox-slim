@@ -754,8 +754,6 @@ class XPCShellTestThread(Thread):
         if not os.path.exists(directory):
             return
 
-        # up to TRY_LIMIT attempts (one every second), because
-        # the Windows filesystem is slow to react to the changes
         TRY_LIMIT = 25
         try_count = 0
         while try_count < TRY_LIMIT:
@@ -1577,11 +1575,10 @@ class XPCShellTests:
             self.env.setdefault("MOZ_PROFILER_STARTUP", "1")
             self.env.setdefault(
                 "MOZ_PROFILER_STARTUP_FEATURES",
-                "java,js,screenshots,processcpu,ipcmessages,memory",
+                "js,screenshots,processcpu,ipcmessages,memory",
             )
 
-            # Set the sampling interval to 10ms to reduce the sampling overhead
-            # and avoid triggering the timer resolution change on Windows.
+            # Use a 10ms sampling interval to reduce overhead.
             self.env.setdefault("MOZ_PROFILER_STARTUP_INTERVAL", "10")
 
     def buildEnvironment(self):
@@ -1609,9 +1606,7 @@ class XPCShellTests:
             ):
                 llvmsym = self.env["ASAN_SYMBOLIZER_PATH"]
             else:
-                llvmsym = os.path.join(
-                    self.xrePath, "llvm-symbolizer" + self.mozInfo["bin_suffix"]
-                )
+                llvmsym = os.path.join(self.xrePath, "llvm-symbolizer")
             if os.path.isfile(llvmsym):
                 if usingASan:
                     self.env["ASAN_SYMBOLIZER_PATH"] = llvmsym
@@ -1698,7 +1693,6 @@ class XPCShellTests:
         serverOptions = {}
         serverOptions["nodeBin"] = nodeBin
         serverOptions["serverPath"] = serverPath
-        serverOptions["isWin"] = sys.platform == "win32"
 
         self.mozHttp2Server = MozHttp2Server(serverOptions, node_env, self.log)
         self.mozHttp2Server.start()
@@ -1752,7 +1746,6 @@ class XPCShellTests:
         options["http3ServerPath"] = http3ServerPath
         options["profilePath"] = dbPath
         options["isMochitest"] = False
-        options["isWin"] = sys.platform == "win32"
         serverLog = self.env.get("MOZHTTP3_SERVER_LOG")
         if serverLog is not None:
             serverEnv["RUST_LOG"] = serverLog
@@ -1803,14 +1796,6 @@ class XPCShellTests:
         self.mozInfo["condprof"] = options.get("conditionedProfile", False)
 
         self.mozInfo["is_ubuntu"] = "Ubuntu" in platform.version()
-
-        # TODO: remove this when crashreporter is fixed on mac via bug 1910777
-        if self.mozInfo["os"] == "mac":
-            (release, versioninfo, machine) = platform.mac_ver()
-            versionNums = release.split(".")[:2]
-            os_version = "%s.%s" % (versionNums[0], versionNums[1].ljust(2, "0"))
-            if os_version.split(".", 1)[0] in ["14", "15"]:
-                self.mozInfo["crashreporter"] = False
 
         # we default to false for e10s on xpcshell
         self.mozInfo["e10s"] = self.mozInfo.get("e10s", False)
@@ -1953,13 +1938,7 @@ class XPCShellTests:
 
             success = True
 
-            # Limit parallel self-tests to 32 on macOS to avoid "too many open files" error.
-            max_workers = (
-                min(32, self.threadCount)
-                if sys.platform == "darwin"
-                else self.threadCount
-            )
-
+            max_workers = self.threadCount
             self.log.info(
                 f"Running {len(test_cases)} self-tests in parallel with up to {max_workers} workers..."
             )
@@ -2410,10 +2389,6 @@ class XPCShellTests:
                 sequential_tests = []
                 self.env["MOZ_CHAOSMODE"] = "0xfb"
 
-                # for android, adjust flags to avoid slow down
-                if self.env.get("MOZ_ANDROID_DATA_DIR", ""):
-                    self.env["MOZ_CHAOSMODE"] = "0x3b"
-
                 # chaosmode runs really slow, allow tests extra time to pass
                 kwargs["harness_timeout"] = self.harness_timeout * 2
                 for i in range(VERIFY_REPEAT):
@@ -2641,7 +2616,6 @@ class XPCShellTests:
             signal.signal(signal.SIGINT, signal.SIG_DFL)
 
         # Clean up any slacker directories that might be lying around
-        # Some might fail because of windows taking too long to unlock them.
         # We don't do anything if this fails because the test machines will have
         # their $TEMP dirs cleaned up on reboot anyway.
         for directory in self.cleanup_dir_list:

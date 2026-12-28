@@ -718,7 +718,7 @@ function _getBinaryUtil(binaryUtilName) {
   const { FileTestUtils } = ChromeUtils.importESModule(
     "resource://testing-common/FileTestUtils.sys.mjs"
   );
-  return FileTestUtils.getTestUtilityFile(binaryUtilName + mozinfo.bin_suffix);
+  return FileTestUtils.getTestUtilityFile(binaryUtilName);
 }
 
 // The test servers and GenerateOCSPResponse create an NSS database in the

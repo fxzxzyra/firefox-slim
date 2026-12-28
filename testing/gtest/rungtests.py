@@ -248,9 +248,7 @@ class GTests:
             if symbolizer_path in env and os.path.isfile(env[symbolizer_path]):
                 llvmsym = env[symbolizer_path]
             else:
-                llvmsym = os.path.join(
-                    self.xre_path, "llvm-symbolizer" + mozinfo.info["bin_suffix"]
-                )
+                llvmsym = os.path.join(self.xre_path, "llvm-symbolizer")
             if os.path.isfile(llvmsym):
                 env[symbolizer_path] = llvmsym
                 log.info("Using LLVM symbolizer at %s" % llvmsym)

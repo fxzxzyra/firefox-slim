@@ -3,7 +3,6 @@ let CC = Components.Constructor;
 function get_test_program(prog) {
   var progPath = do_get_cwd();
   progPath.append(prog);
-  progPath.leafName = progPath.leafName + mozinfo.bin_suffix;
   return progPath;
 }
 

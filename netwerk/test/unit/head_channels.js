@@ -437,7 +437,7 @@ function _getBinaryUtil(binaryUtilName) {
   const { FileTestUtils } = ChromeUtils.importESModule(
     "resource://testing-common/FileTestUtils.sys.mjs"
   );
-  return FileTestUtils.getTestUtilityFile(binaryUtilName + mozinfo.bin_suffix);
+  return FileTestUtils.getTestUtilityFile(binaryUtilName);
 }
 
 function promiseAsyncOpen(chan) {

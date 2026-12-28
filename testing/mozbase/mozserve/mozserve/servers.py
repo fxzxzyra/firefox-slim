@@ -6,7 +6,6 @@ import copy
 import os
 import re
 import signal
-import sys
 import time
 from argparse import Namespace
 from subprocess import PIPE, Popen
@@ -28,7 +27,6 @@ class Http3Server:
         self._echConfig = ""
         self._isMochitest = options["isMochitest"]
         self._http3ServerPath = options["http3ServerPath"]
-        self._isWin = options["isWin"]
         self._http3ServerProc = {}
         self._proxyPort = -1
         if options.get("proxyPort"):
@@ -151,7 +149,6 @@ class NodeHttp2Server:
         self._nodeBin = options["nodeBin"]
         self._serverPath = options["serverPath"]
         self._dstServerPort = options["dstServerPort"]
-        self._isWin = options["isWin"]
         self._nodeProc = None
         self._searchStr = options["searchStr"]
         self._alpn = options["alpn"]
@@ -264,7 +261,6 @@ class MozHttp2Server:
         self._nodeBin = options["nodeBin"]
         self._serverPath = options["serverPath"]
         self._env = copy.deepcopy(env)
-        self._isWin = options["isWin"]
         self._nodeProc = None
         self._ports = {}
 
@@ -339,13 +335,11 @@ class MozHttp2Server:
         if self._nodeProc is not None:
             if self._nodeProc.poll() is not None:
                 self._log.info(f"Node server already dead {self._nodeProc.poll()}")
-            elif sys.platform != "win32":
+            else:
                 try:
                     os.killpg(self._nodeProc.pid, signal.SIGTERM)
                 except ProcessLookupError:
                     pass
-            else:
-                self._nodeProc.terminate()
 
             def dumpOutput(fd, label):
                 firstTime = True

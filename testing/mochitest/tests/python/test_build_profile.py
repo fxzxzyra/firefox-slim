@@ -97,7 +97,7 @@ def test_http3_environment(
     harness = tmp_path / "tests" / "mochitest"
     utilities = tmp_path / "test utilities"
     utilities.mkdir()
-    binary = utilities / ("http3server" + runtests.mozinfo.info["bin_suffix"])
+    binary = utilities / "http3server"
     binary.touch()
     certs = (
         harness / "http3server" / "http3serverDB"
