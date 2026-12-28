@@ -3,19 +3,13 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import json
 import os
-import platform
+import resource
 import signal
 import socket
 import sys
 import time
 
-import mozinfo
 from mozprocess import ProcessHandler
-
-try:
-    import resource
-except ImportError:
-    resource = None
 
 from mozproxy.backends.base import Playback
 from mozproxy.recordings import RecordingFile
@@ -24,7 +18,6 @@ from mozproxy.utils import (
     download_file_from_url,
     get_available_port,
     tooltool_download,
-    transform_platform,
 )
 
 here = os.path.dirname(__file__)
@@ -34,9 +27,8 @@ mitm_folder = os.path.dirname(os.path.realpath(__file__))
 MITMDUMP_COMMAND_TIMEOUT = 30
 # Direct playback needs multiple --mode listen specs (mitmproxy >= 9).
 DIRECT_PLAYBACK_VERSIONS = ("11.0.0", "12.2.1")
-# Direct playback keeps one server-side socket per browser connection, and
-# the macOS default soft limit of 256 open files is exhausted by a single
-# page. mitmdump inherits the limit from us, so raise it before spawning.
+# Direct playback keeps a server-side socket per browser connection.
+# Raise the inherited file limit before spawning mitmdump.
 MITMPROXY_NOFILE_LIMIT = 10240
 
 # maximal wait for mitmproxy to write its CA certificate
@@ -170,8 +162,7 @@ class Mitmproxy(Playback):
         """
         signal.signal(signal.SIGINT, self._handle_signal)
         signal.signal(signal.SIGTERM, self._handle_signal)
-        if hasattr(signal, "SIGHUP"):
-            signal.signal(signal.SIGHUP, self._handle_signal)
+        signal.signal(signal.SIGHUP, self._handle_signal)
 
     def _handle_signal(self, sig, frame):
         """Called when one of the signals is received.
@@ -212,29 +203,13 @@ class Mitmproxy(Playback):
         return paths
 
     def generate_mitmdump_path(self):
-        mitmdump_path_tail = ["mitmdump"]
-        if (
-            self.config["playback_version"] in ("11.0.0", "12.2.1")
-            and sys.platform == "darwin"
-        ):
-            # For MacOS newer versions have a different folder structure.
-            # Prepend this new path
-            mitmdump_path_tail = [
-                "mitmproxy.app",
-                "Contents",
-                "MacOS",
-            ] + mitmdump_path_tail
-
-        # mitmproxy is unpacked here
         self.mitmdump_path_dir = os.path.normpath(
             os.path.join(
                 self.mozproxy_dir,
                 f"mitmdump-{self.config['playback_version']}",
             )
         )
-        self.mitmdump_path = os.path.normpath(
-            os.path.join(self.mitmdump_path_dir, *mitmdump_path_tail)
-        )
+        self.mitmdump_path = os.path.join(self.mitmdump_path_dir, "mitmdump")
 
     def download_mitm_bin(self):
         # Download and setup mitm binaries
@@ -242,16 +217,8 @@ class Mitmproxy(Playback):
         manifest = os.path.join(
             here,
             "manifests",
-            f"mitmproxy-rel-bin-{self.config['playback_version']}-{{platform}}.manifest",
+            f"mitmproxy-rel-bin-{self.config['playback_version']}-linux64.manifest",
         )
-        transformed_manifest = transform_platform(
-            manifest,
-            self.config["platform"],
-            platform.processor(),
-            self.config["playback_version"],
-        )
-
-        # generate the mitmdump_path
         self.generate_mitmdump_path()
 
         # Check if mitmproxy bin exists
@@ -265,9 +232,7 @@ class Mitmproxy(Playback):
                 os.makedirs(download_path)
 
             LOG.info("downloading mitmproxy binary")
-            tooltool_download(
-                transformed_manifest, self.config["run_local"], download_path
-            )
+            tooltool_download(manifest, self.config["run_local"], download_path)
 
     def download_manifest_file(self, manifest_path):
         # Manifest File
@@ -340,8 +305,6 @@ class Mitmproxy(Playback):
 
     def wait(self, timeout=1):
         """Wait until the mitmproxy process has terminated."""
-        # We wait using this method to allow Windows to respond to the Ctrl+Break
-        # signal so that we can exit cleanly from the command-line driver.
         while True:
             returncode = self.mitmproxy_proc.wait(timeout)
             if returncode is not None:
@@ -601,7 +564,7 @@ class Mitmproxy(Playback):
     def _raise_nofile_limit(self):
         """Raise the open file soft limit so that the spawned mitmdump inherits
         it. Returns the previous limits, or None if nothing changed."""
-        if resource is None or self.playback_mode != "direct":
+        if self.playback_mode != "direct":
             return None
         soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
         if soft >= MITMPROXY_NOFILE_LIMIT:
@@ -622,7 +585,7 @@ class Mitmproxy(Playback):
         return (soft, hard)
 
     def _restore_nofile_limit(self, previous_limit):
-        if previous_limit is None or resource is None:
+        if previous_limit is None:
             return
         try:
             resource.setrlimit(resource.RLIMIT_NOFILE, previous_limit)

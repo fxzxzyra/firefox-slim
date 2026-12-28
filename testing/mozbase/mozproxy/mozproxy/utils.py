@@ -59,43 +59,6 @@ if "MOZ_UPLOAD_DIR" in os.environ:
     )
 
 
-def transform_platform(
-    str_to_transform, config_platform, config_processor=None, mitmproxy_version=None
-):
-    """Transform platform name i.e. 'mitmproxy-rel-bin-{platform}.manifest'
-
-    transforms to 'mitmproxy-rel-bin-osx.manifest'.
-    Also transform '{x64}' if needed for 64 bit / win 10
-    """
-    if "{platform}" not in str_to_transform and "{x64}" not in str_to_transform:
-        return str_to_transform
-
-    if "win" in config_platform:
-        platform_id = "win"
-    elif config_platform == "mac":
-        # Bug 1920821
-        # If we are using mitmproxy 12 we need to ensure platform_id is configured
-        # correctly for the folder structure. Having this check also keeps the ability to
-        # playback on older versions which don't have ARM support
-        if config_processor == "arm" and mitmproxy_version == "12.2.1":
-            platform_id = "osx-arm64"
-        else:
-            platform_id = "osx"
-    else:
-        platform_id = "linux64"
-
-    if "{platform}" in str_to_transform:
-        str_to_transform = str_to_transform.replace("{platform}", platform_id)
-
-    if "{x64}" in str_to_transform and config_processor is not None:
-        if "x86_64" in config_processor:
-            str_to_transform = str_to_transform.replace("{x64}", "_x64")
-        else:
-            str_to_transform = str_to_transform.replace("{x64}", "")
-
-    return str_to_transform
-
-
 @retriable(sleeptime=2)
 def tooltool_download(manifest, run_local, raptor_dir):
     """Download a file from tooltool using the provided tooltool manifest"""

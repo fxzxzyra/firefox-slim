@@ -4,7 +4,6 @@ import os
 from contextlib import ExitStack
 from unittest import mock
 
-import mozinfo
 import mozunit
 import pytest
 import requests
@@ -76,7 +75,6 @@ def test_mitm_check_proxy(*args):
         "playback_tool": "mitmproxy",
         "playback_files": [os.path.join(here, "files", pageset_name)],
         "playback_version": "8.1.1",
-        "platform": mozinfo.os,
         "run_local": "MOZ_AUTOMATION" not in os.environ,
         "app": "firefox",
         "host": "127.0.0.1",
@@ -115,7 +113,6 @@ def test_mitm(*args):
         "playback_tool": "mitmproxy",
         "playback_files": [pageset_name],
         "playback_version": "8.1.1",
-        "platform": mozinfo.os,
         "run_local": True,
         "app": "firefox",
         "host": "example.com",
@@ -156,7 +153,6 @@ def test_playback_setup_failed(*args):
         "playback_tool": "mitmproxy",
         "playback_files": [pageset_name],
         "playback_version": "4.0.4",
-        "platform": mozinfo.os,
         "run_local": True,
         "binary": "firefox",
         "app": "firefox",
@@ -193,7 +189,6 @@ def test_mitm_with_retry(*args):
         "playback_tool": "mitmproxy",
         "playback_files": [pageset_name],
         "playback_version": "8.1.1",
-        "platform": mozinfo.os,
         "run_local": True,
         "app": "firefox",
         "host": "example.com",
@@ -216,7 +211,6 @@ def test_mitm_direct_mode():
         "playback_files": ["pageset.manifest"],
         "playback_mode": "direct",
         "playback_version": "12.2.1",
-        "platform": mozinfo.os,
         "run_local": True,
         "binary": "/tmp/chrome",
         "app": "chrome",
@@ -269,7 +263,6 @@ def test_mitm_direct_mode_rejects_unsupported_version():
         "playback_files": ["pageset.manifest"],
         "playback_mode": "direct",
         "playback_version": "6.0.2",
-        "platform": mozinfo.os,
         "run_local": True,
         "binary": "/tmp/chrome",
         "app": "chrome",
@@ -294,7 +287,6 @@ def test_mitm_direct_mode_firefox_policy():
         "playback_files": ["pageset.manifest"],
         "playback_mode": "direct",
         "playback_version": "12.2.1",
-        "platform": mozinfo.os,
         "run_local": True,
         "binary": "firefox",
         "app": "firefox",
@@ -326,7 +318,6 @@ def test_mitm_nofile_limit_for_mitmdump(playback_mode, expected_calls):
         "playback_files": ["pageset.manifest"],
         "playback_mode": playback_mode,
         "playback_version": "12.2.1",
-        "platform": mozinfo.os,
         "run_local": True,
         "binary": "/tmp/chrome",
         "app": "chrome",

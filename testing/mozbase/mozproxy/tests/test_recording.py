@@ -3,7 +3,6 @@ import datetime
 import os
 from builtins import Exception
 
-import mozinfo
 import mozunit
 import requests
 from mozproxy import get_playback
@@ -33,7 +32,6 @@ def test_record_and_replay(*args):
         "playback_tool": "mitmproxy",
         "recording_file": recording_file,
         "playback_version": "8.1.1",
-        "platform": mozinfo.os,
         "run_local": "MOZ_AUTOMATION" not in os.environ,
         "app": "firefox",
         "host": "127.0.0.1",

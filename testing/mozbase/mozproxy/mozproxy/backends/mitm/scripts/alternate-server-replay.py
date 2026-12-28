@@ -11,7 +11,6 @@
 import hashlib
 import json
 import os
-import signal
 import time
 import typing
 from collections import defaultdict
@@ -296,15 +295,5 @@ class AlternateServerPlayback:
 
 
 playback = AlternateServerPlayback()
-
-if hasattr(signal, "SIGBREAK"):
-    # allows the addon to dump the stats even if mitmproxy
-    # does not call done() like on windows termination
-    # for this, the parent process sends CTRL_BREAK_EVENT which
-    # is received as an SIGBREAK event
-    def _shutdown(sig, frame):
-        ctx.master.shutdown()
-
-    signal.signal(signal.SIGBREAK, _shutdown)
 
 addons = [playback]

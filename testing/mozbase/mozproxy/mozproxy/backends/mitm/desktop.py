@@ -6,8 +6,6 @@
 import os
 import sys
 
-import mozinfo
-
 from mozproxy.backends.mitm.mitm import Mitmproxy
 from mozproxy.utils import LOG
 
@@ -49,23 +47,7 @@ POLICIES_CONTENT_OFF = """{
   }
 }"""
 
-# path for mitmproxy certificate, generated auto after mitmdump is started
-# on local machine it is 'HOME', however it is different on production machines
-try:
-    DEFAULT_CERT_PATH = os.path.join(
-        os.getenv("HOME"), ".mitmproxy", "mitmproxy-ca-cert.cer"
-    )
-except Exception:
-    DEFAULT_CERT_PATH = os.path.join(
-        os.getenv("HOMEDRIVE"),
-        os.getenv("HOMEPATH"),
-        ".mitmproxy",
-        "mitmproxy-ca-cert.cer",
-    )
-
-# On Windows, deal with mozilla-build having forward slashes in $HOME:
-if os.name == "nt" and "/" in DEFAULT_CERT_PATH:
-    DEFAULT_CERT_PATH = DEFAULT_CERT_PATH.replace("/", "\\")
+DEFAULT_CERT_PATH = os.path.expanduser("~/.mitmproxy/mitmproxy-ca-cert.cer")
 
 
 class MitmproxyDesktop(Mitmproxy):
@@ -91,19 +73,8 @@ class MitmproxyDesktop(Mitmproxy):
         LOG.info("Installing mitmproxy CA certificate into Firefox")
         self.wait_for_ca_cert(DEFAULT_CERT_PATH)
 
-        # browser_path is the exe, we want the folder
-        self.policies_dir = os.path.dirname(browser_path)
-        # on macosx we need to remove the last folders 'MacOS'
-        # and the policies json needs to go in ../Content/Resources/
-        if "mac" in self.config["platform"]:
-            self.policies_dir = os.path.join(self.policies_dir[:-6], "Resources")
-        # for all platforms the policies json goes in a 'distribution' dir
-        self.policies_dir = os.path.join(self.policies_dir, "distribution")
-
+        self.policies_dir = os.path.join(os.path.dirname(browser_path), "distribution")
         self.cert_path = DEFAULT_CERT_PATH
-        # for windows only
-        if mozinfo.os == "win":
-            self.cert_path = self.cert_path.replace("\\", "\\\\")
 
         if not os.path.exists(self.policies_dir):
             LOG.info(f"creating folder: {self.policies_dir}")

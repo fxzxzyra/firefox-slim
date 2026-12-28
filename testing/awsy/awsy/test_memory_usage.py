@@ -5,7 +5,6 @@
 import os
 import sys
 
-import mozinfo
 import yaml
 from mozproxy import get_playback
 
@@ -70,7 +69,6 @@ class TestMemoryUsage(AwsyTestCase):
             "playback_tool": "mitmproxy",
             "playback_version": "5.1.1",
             "playback_files": [tp6_pageset_manifest],
-            "platform": mozinfo.os,
             "obj_path": self._webroot_dir,
             "binary": self._binary,
             "run_local": self._run_local,

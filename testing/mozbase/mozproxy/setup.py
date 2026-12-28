@@ -8,7 +8,7 @@ PACKAGE_NAME = "mozproxy"
 PACKAGE_VERSION = "1.0"
 
 # dependencies
-deps = ["redo", "mozinfo", "mozlog >= 6.0"]
+deps = ["redo", "mozlog >= 6.0"]
 
 setup(
     name=PACKAGE_NAME,

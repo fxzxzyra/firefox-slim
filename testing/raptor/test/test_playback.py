@@ -1,7 +1,6 @@
 import os
 import time
 
-import mozinfo
 import mozunit
 from mozlog.structuredlog import StructuredLogger, set_default_logger
 
@@ -21,7 +20,6 @@ if os.environ.get("TOOLTOOLCACHE") is None:
 
 def test_get_playback(get_binary):
     config = {}
-    config["platform"] = mozinfo.os
     config["obj_path"] = os.path.dirname(get_binary("firefox"))
     config["playback_tool"] = "mitmproxy"
     config["playback_version"] = "8.1.1"

@@ -1,16 +1,10 @@
 # {mod}`mozproxy` --- Provides an HTTP proxy
 
-Mozproxy let you launch an HTTP proxy when we need to run tests against
-third-part websites in a reliable and reproducible way.
+Mozproxy uses **mitmproxy** to replay recorded HTTP traffic on Linux.
+Raptor uses it to run repeatable performance tests without contacting the
+original website.
 
-Mozproxy provides an interface to a proxy software, and the currently
-supported backend is **mitmproxy** for Desktop and Android.
-
-Mozproxy is used by Raptor to run performance test without having to interact
-with the real web site.
-
-Mozproxy provide a function that returns a playback class. The usage pattern is
-
+Use `get_playback` to create a playback instance.
 
 ```python
 from mozproxy import get_playback
@@ -26,13 +20,12 @@ finally:
 
 **config** is a dict with the following options:
 
-- **playback_tool**: name of the backend. can be "mitmproxy", "mitmproxy-android"
+- **playback_tool**: `"mitmproxy"`
 - **playback_mode**: "proxy" (default) or "direct". See [Playback modes](#playback-modes)
 - **playback_version**: playback tool version
 - **playback_files**: playback recording path/manifest/URL
 - **binary**: path of the browser binary
 - **obj_path**: build dir
-- **platform**: platform name (provided by mozinfo.os)
 - **run_local**: if True, the test is running locally.
 - **app**: tested app. Can be "firefox", "geckoview", "refbrow", "fenix" or "firefox"
 - **host**: hostname for the policies.json file

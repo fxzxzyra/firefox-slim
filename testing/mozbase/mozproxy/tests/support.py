@@ -16,5 +16,5 @@ def tempdir():
 
 
 def firefox_binary(dest_dir):
-    """Firefox path whose policies directory lands inside dest_dir on every platform"""
-    return os.path.join(dest_dir, "MacOS", "firefox")
+    """Firefox path whose policies directory lands inside dest_dir"""
+    return os.path.join(dest_dir, "firefox")

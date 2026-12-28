@@ -3,10 +3,8 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 import argparse
 import os
-import signal
 import sys
 
-import mozinfo
 import mozlog.commandline
 
 from . import get_playback
@@ -96,16 +94,6 @@ def main():
         )
     )
 
-    if hasattr(signal, "SIGBREAK"):
-        # Terminating on windows is slightly different than other platforms.
-        # On POSIX, we just let Python's default SIGINT handler raise a
-        # KeyboardInterrupt. This doesn't work on Windows, so instead we wait
-        # for a Ctrl+Break event and raise our own KeyboardInterrupt.
-        def handle_sigbreak(sig, frame):
-            raise KeyboardInterrupt()
-
-        signal.signal(signal.SIGBREAK, handle_sigbreak)
-
     try:
         if args.mode == "playback":
             if len(args.file) == 0:
@@ -117,7 +105,6 @@ def main():
                 "host": args.host,
                 "binary": args.binary,
                 "obj_path": args.objdir,
-                "platform": mozinfo.os,
                 "playback_tool": args.tool,
                 "playback_version": args.tool_version,
                 "playback_files": args.file,
@@ -136,7 +123,6 @@ def main():
                 "host": args.host,
                 "binary": args.binary,
                 "obj_path": args.objdir,
-                "platform": mozinfo.os,
                 "playback_tool": args.tool,
                 "playback_version": args.tool_version,
                 "record": True,
