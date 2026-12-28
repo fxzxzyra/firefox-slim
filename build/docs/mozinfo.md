@@ -8,7 +8,7 @@ which is written to the {term}`object directory` during build
 configuration. The code for writing this file lives in
 {py:mod}`mozbuild.mozinfo`.
 
-`mozinfo.json` is an object/dictionary of simple string values.
+`mozinfo.json` is a JSON object.
 
 The attributes in `mozinfo.json` are used for many purposes. One use
 is to filter tests for applicability to the current build. For more on
@@ -51,8 +51,6 @@ bits
 
   Values are typically `32` or `64`.
 
-  Universal Mac builds do not have this key defined.
-
   Unknown processor architectures (see `processor` below) may not have
   this key defined.
 
@@ -62,8 +60,12 @@ buildapp
 
 : The path to the XUL application being built.
 
-  For desktop Firefox, this is `browser`. For Fenix, it's
-  `mobile/android`.
+  For Firefox, this is `browser`.
+
+buildtype
+
+: The build type, in order of precedence, is `asan`, `tsan`, `ccov`,
+  `debug`, `pgo`, or `opt`.
 
 crashreporter
 
@@ -121,10 +123,7 @@ nightly_build
 
 os
 
-: The operating system the build is produced for. Values for tier-1
-  supported platforms are `linux`, `win`, `mac`, and
-  `android`. For other platforms, the value is the lowercase version
-  of the `OS_TARGET` variable from `config.status`.
+: The lowercase value of `OS_TARGET` from `config.status`, typically `linux`.
 
   Always defined.
 
@@ -135,12 +134,9 @@ processor
   Values come from `TARGET_CPU`, however some massaging may be
   performed.
 
-  If the build is a universal build on Mac (it targets both 32-bit and
-  64-bit), the value is `universal-x86-x86_64`.
-
   If the value starts with `arm`, the value is `arm`.
 
-  If the value starts with a string of the form `i[3-9]86]`, the
+  If the value starts with a string of the form `i[3-9]86`, the
   value is `x86`.
 
   Always defined.
@@ -185,13 +181,5 @@ topsrcdir
 topobjdir
 
 : The path to the obj directory the build came from.
-
-  Always defined.
-
-webrender
-
-: Whether or not WebRender is enabled as the Gecko compositor.
-
-  Values are `true` and `false`.
 
   Always defined.

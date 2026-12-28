@@ -150,7 +150,7 @@ def config_status(
     )
 
     with FileAvoidWrite(os.path.join(topobjdir, "mozinfo.json")) as f:
-        write_mozinfo(f, env, os.environ)
+        write_mozinfo(f, env)
 
     cpu_start = process_time()
     time_start = time.monotonic()

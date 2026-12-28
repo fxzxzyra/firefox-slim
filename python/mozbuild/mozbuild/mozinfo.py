@@ -10,11 +10,8 @@ import os
 import re
 
 
-def build_dict(config, env=os.environ):
-    """
-    Build a dict containing data about the build configuration from
-    the environment.
-    """
+def build_dict(config):
+    """Collect build metadata for test harnesses."""
     substs = config.substs
 
     # Check that all required variables are present first.
@@ -32,14 +29,7 @@ def build_dict(config, env=os.environ):
     if config.mozconfig:
         d["mozconfig"] = config.mozconfig
 
-    # os
-    o = substs["OS_TARGET"]
-    known_os = {"Linux": "linux", "WINNT": "win", "Darwin": "mac", "Android": "android"}
-    if o in known_os:
-        d["os"] = known_os[o]
-    else:
-        # Allow unknown values, just lowercase them.
-        d["os"] = o.lower()
+    d["os"] = substs["OS_TARGET"].lower()
 
     # Widget toolkit, just pass the value directly through.
     d["toolkit"] = substs.get("MOZ_WIDGET_TOOLKIT")
@@ -77,7 +67,6 @@ def build_dict(config, env=os.environ):
         d["bits"] = 32
     # other CPUs will wind up with unknown bits
 
-    d["mingw"] = substs.get("CC_TYPE") == "clang" and d["os"] == "win"
     d["debug"] = substs.get("MOZ_DEBUG") == "1"
     d["nightly_build"] = substs.get("NIGHTLY_BUILD") == "1"
     d["early_beta_or_earlier"] = substs.get("EARLY_BETA_OR_EARLIER") == "1"
@@ -85,15 +74,8 @@ def build_dict(config, env=os.environ):
     d["devedition"] = substs.get("MOZ_DEV_EDITION") == "1"
     d["pgo"] = substs.get("MOZ_PGO") == "1"
     d["crashreporter"] = bool(substs.get("MOZ_CRASHREPORTER"))
-    d["normandy"] = False
-    d["firefox_relay"] = False
-    d["password_manager"] = False
-    d["more_from_mozilla"] = False
-    d["mozilla_accounts"] = False
-    d["password_rules"] = False
     d["datareporting"] = bool(substs.get("MOZ_DATA_REPORTING"))
     d["healthreport"] = substs.get("MOZ_SERVICES_HEALTHREPORT") == "1"
-    d["sync"] = False
     # FIXME(emilio): We need to update a lot of WPT expectations before removing this.
     d["stylo"] = True
     d["asan"] = substs.get("MOZ_ASAN") == "1"
@@ -114,28 +96,6 @@ def build_dict(config, env=os.environ):
 
     d["opt"] = not d["debug"] and not d["asan"] and not d["tsan"] and not d["ccov"]
 
-    def guess_platform():
-        if d["buildapp"] == "browser":
-            p = d["os"]
-            if p == "mac":
-                p = "macosx64"
-            elif d["bits"] == 64:
-                p = f"{p}64"
-            elif p in ("win",):
-                p = f"{p}32"
-
-            if d["asan"]:
-                p = f"{p}-asan"
-
-            return p
-
-        if d["buildapp"] == "mobile/android":
-            if d["processor"] == "x86_64":
-                return "android-x86_64"
-            if d["processor"] == "aarch64":
-                return "android-aarch64"
-            return "android-arm"
-
     def guess_buildtype():
         if d["asan"]:
             return "asan"
@@ -149,31 +109,15 @@ def build_dict(config, env=os.environ):
             return "pgo"
         return "opt"
 
-    # if buildapp or bits are unknown, we don't have a configuration similar to
-    # any in automation and the guesses are useless.
-    if "buildapp" in d and (d["os"] == "mac" or "bits" in d):
-        d["platform_guess"] = guess_platform()
-        d["buildtype_guess"] = guess_buildtype()
     d["buildtype"] = guess_buildtype()
-
-    if (
-        d.get("buildapp", "") == "mobile/android"
-        and "MOZ_ANDROID_MIN_SDK_VERSION" in substs
-    ):
-        d["android_min_sdk"] = substs["MOZ_ANDROID_MIN_SDK_VERSION"]
-
     return d
 
 
-def write_mozinfo(file, config, env=os.environ):
-    """Write JSON data about the configuration specified in config and an
-    environment variable dict to ``|file|``, which may be a filename or file-like
-    object.
-    See build_dict for information about what  environment variables are used,
-    and what keys are produced.
-    """
-    build_conf = build_dict(config, env)
-    if isinstance(file, str):
-        file = open(file, "w")
-
-    json.dump(build_conf, file, sort_keys=True, indent=4)
+def write_mozinfo(file, config):
+    """Write build metadata to a path or an open text stream."""
+    data = json.dumps(build_dict(config), sort_keys=True, indent=4)
+    if isinstance(file, (str, os.PathLike)):
+        with open(file, "w", encoding="utf-8") as stream:
+            stream.write(data)
+    else:
+        file.write(data)

@@ -54,21 +54,6 @@ class TestBuildDict(unittest.TestCase, Base):
         self.assertNotIn("app_datadir_from_libdir", info)
         self.assertNotIn("app_libexec_from_libdir", info)
 
-    def test_win(self):
-        d = build_dict(
-            self._config(
-                dict(
-                    OS_TARGET="WINNT",
-                    TARGET_CPU="i386",
-                    MOZ_WIDGET_TOOLKIT="windows",
-                )
-            )
-        )
-        self.assertEqual("win", d["os"])
-        self.assertEqual("x86", d["processor"])
-        self.assertEqual("windows", d["toolkit"])
-        self.assertEqual(32, d["bits"])
-
     def test_linux(self):
         d = build_dict(
             self._config(
@@ -98,50 +83,6 @@ class TestBuildDict(unittest.TestCase, Base):
         self.assertEqual("gtk", d["toolkit"])
         self.assertEqual(64, d["bits"])
 
-    def test_mac(self):
-        d = build_dict(
-            self._config(
-                dict(
-                    OS_TARGET="Darwin",
-                    TARGET_CPU="i386",
-                    MOZ_WIDGET_TOOLKIT="cocoa",
-                )
-            )
-        )
-        self.assertEqual("mac", d["os"])
-        self.assertEqual("x86", d["processor"])
-        self.assertEqual("cocoa", d["toolkit"])
-        self.assertEqual(32, d["bits"])
-
-        d = build_dict(
-            self._config(
-                dict(
-                    OS_TARGET="Darwin",
-                    TARGET_CPU="x86_64",
-                    MOZ_WIDGET_TOOLKIT="cocoa",
-                )
-            )
-        )
-        self.assertEqual("mac", d["os"])
-        self.assertEqual("x86_64", d["processor"])
-        self.assertEqual("cocoa", d["toolkit"])
-        self.assertEqual(64, d["bits"])
-
-    def test_android(self):
-        d = build_dict(
-            self._config(
-                dict(
-                    OS_TARGET="Android",
-                    TARGET_CPU="arm",
-                    MOZ_WIDGET_TOOLKIT="android",
-                )
-            )
-        )
-        self.assertEqual("android", d["os"])
-        self.assertEqual("arm", d["processor"])
-        self.assertEqual("android", d["toolkit"])
-        self.assertEqual(32, d["bits"])
-
     def test_x86(self):
         """
         Test that various i?86 values => x86.
@@ -149,9 +90,9 @@ class TestBuildDict(unittest.TestCase, Base):
         d = build_dict(
             self._config(
                 dict(
-                    OS_TARGET="WINNT",
+                    OS_TARGET="Linux",
                     TARGET_CPU="i486",
-                    MOZ_WIDGET_TOOLKIT="windows",
+                    MOZ_WIDGET_TOOLKIT="gtk",
                 )
             )
         )
@@ -160,9 +101,9 @@ class TestBuildDict(unittest.TestCase, Base):
         d = build_dict(
             self._config(
                 dict(
-                    OS_TARGET="WINNT",
+                    OS_TARGET="Linux",
                     TARGET_CPU="i686",
-                    MOZ_WIDGET_TOOLKIT="windows",
+                    MOZ_WIDGET_TOOLKIT="gtk",
                 )
             )
         )
@@ -212,6 +153,19 @@ class TestBuildDict(unittest.TestCase, Base):
         self.assertEqual("foobar", d["toolkit"])
         # unknown CPUs should not get a bits value
         self.assertFalse("bits" in d)
+
+    def test_buildtype(self):
+        substs = dict(OS_TARGET="Linux", TARGET_CPU="x86_64")
+        self.assertEqual(build_dict(self._config(substs))["buildtype"], "opt")
+        for flag, expected in (
+            ("MOZ_PGO", "pgo"),
+            ("MOZ_DEBUG", "debug"),
+            ("MOZ_CODE_COVERAGE", "ccov"),
+            ("MOZ_TSAN", "tsan"),
+            ("MOZ_ASAN", "asan"),
+        ):
+            substs[flag] = "1"
+            self.assertEqual(build_dict(self._config(substs))["buildtype"], expected)
 
     def test_debug(self):
         """
@@ -287,9 +241,9 @@ class TestWriteMozinfo(unittest.TestCase, Base):
         """
         c = self._config(
             dict(
-                OS_TARGET="WINNT",
+                OS_TARGET="Linux",
                 TARGET_CPU="i386",
-                MOZ_WIDGET_TOOLKIT="windows",
+                MOZ_WIDGET_TOOLKIT="gtk",
             )
         )
         tempdir = tempfile.gettempdir()
@@ -303,9 +257,9 @@ class TestWriteMozinfo(unittest.TestCase, Base):
             write_mozinfo(self.f, c)
             with open(self.f) as f:
                 d = json.load(f)
-                self.assertEqual("win", d["os"])
+                self.assertEqual("linux", d["os"])
                 self.assertEqual("x86", d["processor"])
-                self.assertEqual("windows", d["toolkit"])
+                self.assertEqual("gtk", d["toolkit"])
                 self.assertEqual(tempdir, d["topsrcdir"])
                 self.assertEqual(mozconfig.name, d["mozconfig"])
                 self.assertEqual(32, d["bits"])
@@ -317,16 +271,16 @@ class TestWriteMozinfo(unittest.TestCase, Base):
         s = StringIO()
         c = self._config(
             dict(
-                OS_TARGET="WINNT",
+                OS_TARGET="Linux",
                 TARGET_CPU="i386",
-                MOZ_WIDGET_TOOLKIT="windows",
+                MOZ_WIDGET_TOOLKIT="gtk",
             )
         )
         write_mozinfo(s, c)
         d = json.loads(s.getvalue())
-        self.assertEqual("win", d["os"])
+        self.assertEqual("linux", d["os"])
         self.assertEqual("x86", d["processor"])
-        self.assertEqual("windows", d["toolkit"])
+        self.assertEqual("gtk", d["toolkit"])
         self.assertEqual(32, d["bits"])
 
 

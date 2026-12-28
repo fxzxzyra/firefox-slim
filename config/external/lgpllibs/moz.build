@@ -10,5 +10,3 @@
 
 GeckoSharedLibrary("lgpllibs")
 SHARED_LIBRARY_NAME = "lgpllibs"
-
-# For some reason, mingw builds export way too many symbols.
