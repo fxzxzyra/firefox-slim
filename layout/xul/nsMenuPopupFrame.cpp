@@ -36,6 +36,7 @@
 #include "nsCSSFrameConstructor.h"
 #include "nsCSSRendering.h"
 #include "nsContentUtils.h"
+#include "nsDeviceContext.h"
 #include "nsDisplayList.h"
 #include "nsExpirationTracker.h"
 #include "nsFrameManager.h"

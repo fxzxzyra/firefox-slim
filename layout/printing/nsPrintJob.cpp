@@ -25,6 +25,7 @@
 #include "mozilla/dom/ShadowRoot.h"
 #include "mozilla/glean/PrintingMetrics.h"
 #include "nsDebug.h"
+#include "nsDeviceContext.h"
 #include "nsDocShell.h"
 #include "nsError.h"
 #include "nsIBrowserChild.h"

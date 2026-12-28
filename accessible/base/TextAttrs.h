@@ -13,7 +13,6 @@
 
 class nsIFrame;
 class nsIContent;
-class nsDeviceContext;
 
 namespace mozilla {
 namespace a11y {
@@ -233,9 +232,6 @@ class TextAttrsMgr {
     // TTextAttr
     virtual void ExposeValue(AccAttributes* aAttributes,
                              const nscoord& aValue) override;
-
-   private:
-    nsDeviceContext* mDC;
   };
 
   /**

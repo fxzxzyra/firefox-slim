@@ -2414,8 +2414,7 @@ void SizeComputationInput::InitOffsets(
   bool needPaddingProp;
   LayoutDeviceIntMargin widgetPadding;
   if (mIsThemed && presContext->Theme()->GetWidgetPadding(
-                       presContext->DeviceContext(), mFrame,
-                       disp->EffectiveAppearance(), &widgetPadding)) {
+                       mFrame, disp->EffectiveAppearance(), &widgetPadding)) {
     const nsMargin padding = LayoutDevicePixel::ToAppUnits(
         widgetPadding, presContext->AppUnitsPerDevPixel());
     SetComputedLogicalPadding(wm, LogicalMargin(wm, padding));
@@ -2470,7 +2469,7 @@ void SizeComputationInput::InitOffsets(
   if (mIsThemed) {
     const LayoutDeviceIntMargin widgetBorder =
         presContext->Theme()->GetWidgetBorder(
-            presContext->DeviceContext(), mFrame, disp->EffectiveAppearance());
+            mFrame, disp->EffectiveAppearance());
     border = LogicalMargin(
         wm, LayoutDevicePixel::ToAppUnits(widgetBorder,
                                           presContext->AppUnitsPerDevPixel()));

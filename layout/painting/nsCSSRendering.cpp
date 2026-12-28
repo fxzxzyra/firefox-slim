@@ -2455,8 +2455,7 @@ ImgDrawResult nsCSSRendering::PaintStyleImageLayerWithSC(
     if (theme->ThemeSupportsWidget(&aParams.presCtx, aParams.frame,
                                    appearance)) {
       nsRect drawing(aParams.borderArea);
-      theme->GetWidgetOverflow(aParams.presCtx.DeviceContext(), aParams.frame,
-                               appearance, &drawing);
+      theme->GetWidgetOverflow(aParams.frame, appearance, &drawing);
       drawing.IntersectRect(drawing, aParams.dirtyRect);
       theme->DrawWidgetBackground(&aRenderingCtx, aParams.frame, appearance,
                                   aParams.borderArea, drawing);

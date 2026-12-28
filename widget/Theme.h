@@ -65,12 +65,11 @@ class Theme : protected nsNativeTheme, public nsITheme {
   bool DoDrawWidgetBackground(PaintBackendData&, nsIFrame*, StyleAppearance,
                               const nsRect&, DrawOverflow);
 
-  [[nodiscard]] LayoutDeviceIntMargin GetWidgetBorder(nsDeviceContext* aContext,
-                                                      nsIFrame*,
+  [[nodiscard]] LayoutDeviceIntMargin GetWidgetBorder(nsIFrame*,
                                                       StyleAppearance) override;
-  bool GetWidgetPadding(nsDeviceContext* aContext, nsIFrame*, StyleAppearance,
+  bool GetWidgetPadding(nsIFrame*, StyleAppearance,
                         LayoutDeviceIntMargin* aResult) override;
-  bool GetWidgetOverflow(nsDeviceContext* aContext, nsIFrame*, StyleAppearance,
+  bool GetWidgetOverflow(nsIFrame*, StyleAppearance,
                          nsRect* aOverflowRect) override;
   LayoutDeviceIntSize GetMinimumWidgetSize(nsPresContext*, nsIFrame*,
                                            StyleAppearance) override;

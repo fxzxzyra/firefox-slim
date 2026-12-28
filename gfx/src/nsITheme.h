@@ -17,7 +17,6 @@ struct nsRect;
 class gfxContext;
 class nsAttrValue;
 class nsPresContext;
-class nsDeviceContext;
 class nsIFrame;
 class nsAtom;
 
@@ -112,8 +111,7 @@ class nsITheme : public nsISupports {
    * Return the border for the widget, in device pixels.
    */
   [[nodiscard]] virtual LayoutDeviceIntMargin GetWidgetBorder(
-      nsDeviceContext* aContext, nsIFrame* aFrame,
-      StyleAppearance aWidgetType) = 0;
+      nsIFrame* aFrame, StyleAppearance aWidgetType) = 0;
 
   /**
    * This method can return false to indicate that the CSS padding
@@ -124,7 +122,7 @@ class nsITheme : public nsISupports {
    * so that we don't let specified padding that has no effect change
    * the computed padding and potentially the size.
    */
-  virtual bool GetWidgetPadding(nsDeviceContext* aContext, nsIFrame* aFrame,
+  virtual bool GetWidgetPadding(nsIFrame* aFrame,
                                 StyleAppearance aWidgetType,
                                 LayoutDeviceIntMargin* aResult) = 0;
 
@@ -142,7 +140,7 @@ class nsITheme : public nsISupports {
    * words, in layout terms, it affects ink overflow but not
    * scrollable overflow.)
    */
-  virtual bool GetWidgetOverflow(nsDeviceContext* aContext, nsIFrame* aFrame,
+  virtual bool GetWidgetOverflow(nsIFrame* aFrame,
                                  StyleAppearance aWidgetType,
                                  /*INOUT*/ nsRect* aOverflowRect) {
     return false;

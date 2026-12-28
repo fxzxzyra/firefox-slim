@@ -288,8 +288,6 @@ bool TextAttrsMgr::FontFamilyTextAttr::GetFontFamily(nsIFrame* aFrame,
 TextAttrsMgr::FontSizeTextAttr::FontSizeTextAttr(nsIFrame* aRootFrame,
                                                  nsIFrame* aFrame)
     : TTextAttr<nscoord>(!aFrame) {
-  mDC = aRootFrame->PresContext()->DeviceContext();
-
   mRootNativeValue = aRootFrame->StyleFont()->mSize.ToAppUnits();
   mIsRootDefined = true;
 

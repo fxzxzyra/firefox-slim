@@ -153,6 +153,7 @@
 #include "nsClassHashtable.h"
 #include "nsContainerFrame.h"
 #include "nsDOMNavigationTiming.h"
+#include "nsDeviceContext.h"
 #include "nsDisplayList.h"
 #include "nsDocShell.h"  // for reflow observation
 #include "nsError.h"

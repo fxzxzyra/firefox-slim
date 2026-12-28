@@ -22,13 +22,12 @@ class nsNativeThemeGTK final : public mozilla::widget::Theme {
       mozilla::layers::RenderRootStateManager*, nsIFrame*, StyleAppearance,
       const nsRect&) override;
 
-  [[nodiscard]] LayoutDeviceIntMargin GetWidgetBorder(nsDeviceContext*,
-                                                      nsIFrame*,
+  [[nodiscard]] LayoutDeviceIntMargin GetWidgetBorder(nsIFrame*,
                                                       StyleAppearance) override;
 
-  bool GetWidgetPadding(nsDeviceContext*, nsIFrame*, StyleAppearance,
+  bool GetWidgetPadding(nsIFrame*, StyleAppearance,
                         LayoutDeviceIntMargin*) override;
-  bool GetWidgetOverflow(nsDeviceContext*, nsIFrame*, StyleAppearance,
+  bool GetWidgetOverflow(nsIFrame*, StyleAppearance,
                          nsRect*) override;
 
   // Whether we draw a non-native widget.

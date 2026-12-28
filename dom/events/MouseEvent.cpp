@@ -11,6 +11,7 @@
 #include "mozilla/StaticPrefs_dom.h"
 #include "mozilla/ViewportUtils.h"
 #include "nsContentUtils.h"
+#include "nsDeviceContext.h"
 #include "nsIFrame.h"
 #include "nsIScreenManager.h"
 #include "nsLayoutUtils.h"

@@ -1638,7 +1638,7 @@ nsMargin nsIFrame::GetUsedBorder() const {
     auto* mutable_this = const_cast<nsIFrame*>(this);
     nsPresContext* pc = PresContext();
     LayoutDeviceIntMargin widgetBorder = pc->Theme()->GetWidgetBorder(
-        pc->DeviceContext(), mutable_this, disp->EffectiveAppearance());
+        mutable_this, disp->EffectiveAppearance());
     return LayoutDevicePixel::ToAppUnits(widgetBorder,
                                          pc->AppUnitsPerDevPixel());
   }
@@ -1660,7 +1660,7 @@ nsMargin nsIFrame::GetUsedPadding() const {
     nsIFrame* mutable_this = const_cast<nsIFrame*>(this);
     nsPresContext* pc = PresContext();
     LayoutDeviceIntMargin widgetPadding;
-    if (pc->Theme()->GetWidgetPadding(pc->DeviceContext(), mutable_this,
+    if (pc->Theme()->GetWidgetPadding(mutable_this,
                                       disp->EffectiveAppearance(),
                                       &widgetPadding)) {
       return LayoutDevicePixel::ToAppUnits(widgetPadding,
@@ -6873,13 +6873,13 @@ static nsIFrame::IntrinsicSizeOffsetData IntrinsicSizeOffsets(
     nsPresContext* presContext = aFrame->PresContext();
 
     LayoutDeviceIntMargin border = presContext->Theme()->GetWidgetBorder(
-        presContext->DeviceContext(), aFrame, disp->EffectiveAppearance());
+        aFrame, disp->EffectiveAppearance());
     result.border = presContext->DevPixelsToAppUnits(
         verticalAxis ? border.TopBottom() : border.LeftRight());
 
     LayoutDeviceIntMargin padding;
     if (presContext->Theme()->GetWidgetPadding(
-            presContext->DeviceContext(), aFrame, disp->EffectiveAppearance(),
+            aFrame, disp->EffectiveAppearance(),
             &padding)) {
       result.padding = presContext->DevPixelsToAppUnits(
           verticalAxis ? padding.TopBottom() : padding.LeftRight());
@@ -11278,7 +11278,7 @@ static void ComputeAndIncludeOutlineArea(nsIFrame* aFrame,
   if (outline->mOutlineStyle.IsAuto()) {
     nsPresContext* pc = aFrame->PresContext();
 
-    pc->Theme()->GetWidgetOverflow(pc->DeviceContext(), aFrame,
+    pc->Theme()->GetWidgetOverflow(aFrame,
                                    StyleAppearance::FocusOutline, &outerRect);
   } else {
     outerRect.Inflate(outline->mOutlineWidth);

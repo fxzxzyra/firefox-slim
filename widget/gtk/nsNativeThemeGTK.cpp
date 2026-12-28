@@ -226,30 +226,27 @@ bool nsNativeThemeGTK::CreateWebRenderCommandsForWidget(
 }
 
 LayoutDeviceIntMargin nsNativeThemeGTK::GetWidgetBorder(
-    nsDeviceContext* aContext, nsIFrame* aFrame, StyleAppearance aAppearance) {
+    nsIFrame* aFrame, StyleAppearance aAppearance) {
   if (IsWidgetAlwaysNonNative(aFrame, aAppearance)) {
-    return Theme::GetWidgetBorder(aContext, aFrame, aAppearance);
+    return Theme::GetWidgetBorder(aFrame, aAppearance);
   }
   return {};
 }
 
-bool nsNativeThemeGTK::GetWidgetPadding(nsDeviceContext* aContext,
-                                        nsIFrame* aFrame,
+bool nsNativeThemeGTK::GetWidgetPadding(nsIFrame* aFrame,
                                         StyleAppearance aAppearance,
                                         LayoutDeviceIntMargin* aResult) {
   if (IsWidgetAlwaysNonNative(aFrame, aAppearance)) {
-    return Theme::GetWidgetPadding(aContext, aFrame, aAppearance, aResult);
+    return Theme::GetWidgetPadding(aFrame, aAppearance, aResult);
   }
   return false;
 }
 
-bool nsNativeThemeGTK::GetWidgetOverflow(nsDeviceContext* aContext,
-                                         nsIFrame* aFrame,
+bool nsNativeThemeGTK::GetWidgetOverflow(nsIFrame* aFrame,
                                          StyleAppearance aAppearance,
                                          nsRect* aOverflowRect) {
   if (IsWidgetNonNative(aFrame, aAppearance) != NonNative::No) {
-    return Theme::GetWidgetOverflow(aContext, aFrame, aAppearance,
-                                    aOverflowRect);
+    return Theme::GetWidgetOverflow(aFrame, aAppearance, aOverflowRect);
   }
   return false;
 }

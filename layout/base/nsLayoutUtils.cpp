@@ -8257,8 +8257,7 @@ nsRect nsLayoutUtils::GetBoxShadowRectForFrame(nsIFrame* aFrame,
     if (transparency != nsITheme::eOpaque) {
       nsPresContext* presContext = aFrame->PresContext();
       presContext->Theme()->GetWidgetOverflow(
-          presContext->DeviceContext(), aFrame,
-          styleDisplay->EffectiveAppearance(), &inputRect);
+          aFrame, styleDisplay->EffectiveAppearance(), &inputRect);
     }
   }
 

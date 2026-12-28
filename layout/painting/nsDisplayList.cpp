@@ -3944,11 +3944,9 @@ void nsDisplayThemedBackground::PaintInternal(nsDisplayListBuilder* aBuilder,
                                               const nsRect& aBounds,
                                               nsRect* aClipRect) {
   // XXXzw this ignores aClipRect.
-  nsPresContext* presContext = StyleFrame()->PresContext();
-  nsITheme* theme = presContext->Theme();
+  nsITheme* theme = StyleFrame()->PresContext()->Theme();
   nsRect drawing(mBackgroundRect);
-  theme->GetWidgetOverflow(presContext->DeviceContext(), StyleFrame(),
-                           mAppearance, &drawing);
+  theme->GetWidgetOverflow(StyleFrame(), mAppearance, &drawing);
   drawing.IntersectRect(drawing, aBounds);
   theme->DrawWidgetBackground(aCtx, StyleFrame(), mAppearance, mBackgroundRect,
                               drawing);
@@ -4008,8 +4006,7 @@ nsRect nsDisplayThemedBackground::GetBoundsInternal() {
 
   nsRect r = mBackgroundRect - ToReferenceFrame();
   presContext->Theme()->GetWidgetOverflow(
-      presContext->DeviceContext(), mFrame,
-      mFrame->StyleDisplay()->EffectiveAppearance(), &r);
+      mFrame, mFrame->StyleDisplay()->EffectiveAppearance(), &r);
   return r + ToReferenceFrame();
 }
 

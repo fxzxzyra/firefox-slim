@@ -28,9 +28,9 @@
 #include "nsCSSColorUtils.h"
 #include "nsCSSRendering.h"
 #include "nsComboboxControlFrame.h"
-#include "nsDeviceContext.h"
 #include "nsIScrollbarMediator.h"
 #include "nsLayoutUtils.h"
+#include "nsPresContext.h"
 #include "nsProgressFrame.h"
 #include "nsRangeFrame.h"
 #include "nsScrollbarFrame.h"
@@ -1377,8 +1377,7 @@ void Theme::PaintAutoStyleOutline(
   DrawRect(secondaryColor);
 }
 
-LayoutDeviceIntMargin Theme::GetWidgetBorder(nsDeviceContext* aContext,
-                                             nsIFrame* aFrame,
+LayoutDeviceIntMargin Theme::GetWidgetBorder(nsIFrame* aFrame,
                                              StyleAppearance aAppearance) {
   switch (aAppearance) {
     case StyleAppearance::Textfield:
@@ -1407,7 +1406,7 @@ LayoutDeviceIntMargin Theme::GetWidgetBorder(nsDeviceContext* aContext,
   }
 }
 
-bool Theme::GetWidgetPadding(nsDeviceContext* aContext, nsIFrame* aFrame,
+bool Theme::GetWidgetPadding(nsIFrame* aFrame,
                              StyleAppearance aAppearance,
                              LayoutDeviceIntMargin* aResult) {
   switch (aAppearance) {
@@ -1424,7 +1423,7 @@ bool Theme::GetWidgetPadding(nsDeviceContext* aContext, nsIFrame* aFrame,
   return false;
 }
 
-bool Theme::GetWidgetOverflow(nsDeviceContext* aContext, nsIFrame* aFrame,
+bool Theme::GetWidgetOverflow(nsIFrame* aFrame,
                               StyleAppearance aAppearance,
                               nsRect* aOverflowRect) {
   // NOTE: This should theoretically use SnapBorderWidth to account for DPI,
