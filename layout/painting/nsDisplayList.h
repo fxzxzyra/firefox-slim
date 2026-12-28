@@ -43,10 +43,10 @@
 #include "nsCOMPtr.h"
 #include "nsCSSRenderingBorders.h"
 #include "nsCaret.h"
-#include "nsClassHashtable.h"
 #include "nsContainerFrame.h"
 #include "nsDisplayItemTypes.h"
 #include "nsDisplayListInvalidation.h"
+#include "nsITheme.h"
 #include "nsPoint.h"
 #include "nsPresArena.h"
 #include "nsRect.h"
@@ -786,14 +786,6 @@ class nsDisplayListBuilder {
   void SetInActiveDocShell(bool aActive) { mIsInActiveDocShell = aActive; }
 
   /**
-   * Return true if we're currently building a display list for the presshell
-   * of a chrome document, or if we're building the display list for a popup.
-   */
-  bool IsInChromeDocumentOrPopup() const {
-    return mIsInChromePresContext || mIsBuildingForPopup;
-  }
-
-  /**
    * @return true if images have been set to decode synchronously.
    */
   bool ShouldSyncDecodeImages() const { return mSyncDecodeImages; }
@@ -875,51 +867,6 @@ class nsDisplayListBuilder {
     return aFrame->HasAnyStateBits(NS_FRAME_FORCE_DISPLAY_LIST_DESCEND_INTO) ||
            (aVisible && aFrame->ForceDescendIntoIfVisible()) ||
            GetIncludeAllOutOfFlows();
-  }
-
-  /**
-   * Returns the list of registered theme geometries.
-   */
-  nsTArray<nsIWidget::ThemeGeometry> GetThemeGeometries() const {
-    nsTArray<nsIWidget::ThemeGeometry> geometries;
-
-    for (const auto& data : mThemeGeometries.Values()) {
-      geometries.AppendElements(*data);
-    }
-
-    return geometries;
-  }
-
-  /**
-   * Notifies the builder that a particular themed widget exists
-   * at the given rectangle within the currently built display list.
-   * For certain appearance values (currently only
-   * StyleAppearance::MozWindowTitlebar) this gets called during every display
-   * list construction, for every themed widget of the right type within the
-   * display list, except for themed widgets which are transformed or have
-   * effects applied to them (e.g. CSS opacity or filters).
-   *
-   * @param aWidgetType the -moz-appearance value for the themed widget
-   * @param aItem the item associated with the theme geometry
-   * @param aRect the device-pixel rect relative to the widget's displayRoot
-   * for the themed widget
-   */
-  void RegisterThemeGeometry(uint8_t aWidgetType, nsDisplayItem* aItem,
-                             const LayoutDeviceIntRect& aRect) {
-    if (!mIsPaintingToWindow) {
-      return;
-    }
-
-    nsTArray<nsIWidget::ThemeGeometry>* geometries =
-        mThemeGeometries.GetOrInsertNew(aItem);
-    geometries->AppendElement(nsIWidget::ThemeGeometry(aWidgetType, aRect));
-  }
-
-  /**
-   * Removes theme geometries associated with the given display item |aItem|.
-   */
-  void UnregisterThemeGeometry(nsDisplayItem* aItem) {
-    mThemeGeometries.Remove(aItem);
   }
 
   /**
@@ -1844,9 +1791,6 @@ class nsDisplayListBuilder {
   LayoutDeviceIntRegion mWindowNoDraggingRegion;
   nsRegion mWindowOpaqueRegion;
 
-  nsClassHashtable<nsPtrHashKey<nsDisplayItem>,
-                   nsTArray<nsIWidget::ThemeGeometry>>
-      mThemeGeometries;
   DisplayListClipState mClipState;
   nsTHashSet<nsCString> mDestinations;  // Destination names emitted.
 
@@ -1922,7 +1866,6 @@ class nsDisplayListBuilder {
   bool mInLineClampAbsPosTraversal = false;
   bool mInFilter;
   bool mInViewTransitionCapture;
-  bool mIsInChromePresContext;
   bool mSyncDecodeImages;
   bool mIsPaintingToWindow;
   bool mAsyncPanZoomEnabled;
@@ -1934,7 +1877,6 @@ class nsDisplayListBuilder {
   // which WantsAsyncScroll().
   bool mHaveScrollableDisplayPort;
   bool mWindowDraggingAllowed;
-  bool mIsBuildingForPopup;
   bool mForceLayerForScrollParent;
   bool mContainsNonMinimalDisplayPort;
   bool mBuildingInvisibleItems;
@@ -4292,12 +4234,7 @@ class nsDisplayThemedBackground : public nsPaintedDisplayItem {
 
   NS_DISPLAY_DECL_NAME("ThemedBackground", TYPE_THEMED_BACKGROUND)
 
-  void Init(nsDisplayListBuilder* aBuilder);
-
-  void Destroy(nsDisplayListBuilder* aBuilder) override {
-    aBuilder->UnregisterThemeGeometry(this);
-    nsPaintedDisplayItem::Destroy(aBuilder);
-  }
+  void Init();
 
   void HitTest(nsDisplayListBuilder* aBuilder, const nsRect& aRect,
                HitTestState* aState, nsTArray<nsIFrame*>* aOutFrames) override;

@@ -3333,15 +3333,6 @@ void nsLayoutUtils::PaintFrame(gfxContext* aRenderingContext, nsIFrame* aFrame,
   uint32_t flags = nsDisplayList::PAINT_DEFAULT;
   if (aFlags & PaintFrameFlags::WidgetLayers) {
     flags |= nsDisplayList::PAINT_USE_WIDGET_LAYERS;
-    if (!(aFlags & PaintFrameFlags::DocumentRelative)) {
-      nsIWidget* widget = aFrame->GetNearestWidget();
-      if (widget) {
-        // If we're finished building display list items for painting of the
-        // outermost pres shell, notify the widget about any toolbars we've
-        // encountered.
-        widget->UpdateThemeGeometries(builder->GetThemeGeometries());
-      }
-    }
   }
   if (aFlags & PaintFrameFlags::ExistingTransaction) {
     flags |= nsDisplayList::PAINT_EXISTING_TRANSACTION;

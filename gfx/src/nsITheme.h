@@ -20,7 +20,6 @@ class nsPresContext;
 class nsDeviceContext;
 class nsIFrame;
 class nsAtom;
-class nsIWidget;
 
 namespace mozilla {
 class ComputedStyle;
@@ -191,32 +190,6 @@ class nsITheme : public nsISupports {
   virtual bool WidgetAppearanceDependsOnWindowFocus(
       StyleAppearance aWidgetType) {
     return false;
-  }
-
-  /**
-   * ThemeGeometryType values are used for describing themed nsIFrames in
-   * calls to nsIWidget::UpdateThemeGeometries. We don't simply pass the
-   * -moz-appearance value ("widget type") of the frame because the widget may
-   * want to treat different frames with the same -moz-appearance differently
-   * based on other properties of the frame. So we give the theme a first look
-   * at the frame in nsITheme::ThemeGeometryTypeForWidget and pass the
-   * returned ThemeGeometryType along to the widget.
-   * Each theme backend defines the ThemeGeometryType values it needs in its
-   * own nsITheme subclass. eThemeGeometryTypeUnknown is the only value that's
-   * shared between backends.
-   */
-  typedef uint8_t ThemeGeometryType;
-  enum { eThemeGeometryTypeUnknown = 0 };
-
-  /**
-   * Returns the theme geometry type that should be used in the ThemeGeometry
-   * array that's passed to the widget using nsIWidget::UpdateThemeGeometries.
-   * A return value of eThemeGeometryTypeUnknown means that this frame will
-   * not be included in the ThemeGeometry array.
-   */
-  virtual ThemeGeometryType ThemeGeometryTypeForWidget(
-      nsIFrame* aFrame, StyleAppearance aWidgetType) {
-    return eThemeGeometryTypeUnknown;
   }
 
   /**

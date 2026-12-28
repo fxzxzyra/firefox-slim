@@ -2404,11 +2404,6 @@ class nsDisplayTreeBody final : public nsPaintedDisplayItem {
     return new nsDisplayTreeBodyGeometry(this, aBuilder, IsWindowActive());
   }
 
-  void Destroy(nsDisplayListBuilder* aBuilder) override {
-    aBuilder->UnregisterThemeGeometry(this);
-    nsPaintedDisplayItem::Destroy(aBuilder);
-  }
-
   bool IsWindowActive() const {
     return !mFrame->PresContext()->Document()->IsTopLevelWindowInactive();
   }

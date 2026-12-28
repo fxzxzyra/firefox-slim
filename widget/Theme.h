@@ -78,10 +78,6 @@ class Theme : protected nsNativeTheme, public nsITheme {
   bool WidgetAttributeChangeRequiresRepaint(StyleAppearance,
                                             nsAtom* aAttribute) final;
   bool WidgetAppearanceDependsOnWindowFocus(StyleAppearance) override;
-  /*bool NeedToClearBackgroundBehindWidget(
-      nsIFrame*, StyleAppearance) override;*/
-  ThemeGeometryType ThemeGeometryTypeForWidget(nsIFrame*,
-                                               StyleAppearance) override;
   bool ThemeSupportsWidget(nsPresContext*, nsIFrame*, StyleAppearance) override;
   bool ThemeDrawsFocusForWidget(nsIFrame*, StyleAppearance) override;
   bool ThemeNeedsComboboxDropmarker() override;

@@ -1540,11 +1540,6 @@ bool Theme::WidgetAppearanceDependsOnWindowFocus(StyleAppearance aAppearance) {
   return IsWidgetScrollbarPart(aAppearance);
 }
 
-nsITheme::ThemeGeometryType Theme::ThemeGeometryTypeForWidget(
-    nsIFrame* aFrame, StyleAppearance aAppearance) {
-  return eThemeGeometryTypeUnknown;
-}
-
 bool Theme::ThemeSupportsWidget(nsPresContext* aPresContext, nsIFrame* aFrame,
                                 StyleAppearance aAppearance) {
   switch (aAppearance) {

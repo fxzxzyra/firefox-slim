@@ -35,7 +35,6 @@
 #include "nsID.h"
 #include "nsIDOMWindowUtils.h"
 #include "nsISupports.h"
-#include "nsITheme.h"
 #include "nsITimer.h"
 #include "nsIWidgetListener.h"
 #include "nsRect.h"
@@ -438,19 +437,6 @@ class nsIWidget : public nsSupportsWeakReference {
   using PopupLevel = mozilla::widget::PopupLevel;
   using BorderStyle = mozilla::widget::BorderStyle;
   using TransparencyMode = mozilla::widget::TransparencyMode;
-
-  // Used in UpdateThemeGeometries.
-  struct ThemeGeometry {
-    // The ThemeGeometryType value for the themed widget, see
-    // nsITheme::ThemeGeometryTypeForWidget.
-    nsITheme::ThemeGeometryType mType;
-    // The device-pixel rect within the window for the themed widget
-    LayoutDeviceIntRect mRect;
-
-    ThemeGeometry(nsITheme::ThemeGeometryType aType,
-                  const LayoutDeviceIntRect& aRect)
-        : mType(aType), mRect(aRect) {}
-  };
 
   NS_INLINE_DECL_STATIC_IID(NS_IWIDGET_IID)
 
@@ -1153,27 +1139,6 @@ class nsIWidget : public nsSupportsWeakReference {
    * Returns whether there's an existing window renderer.
    */
   bool HasWindowRenderer() const { return !!mWindowRenderer; }
-
-  /**
-   * Called before each layer manager transaction to allow any preparation
-   * for DrawWindowUnderlay/Overlay that needs to be on the main thread.
-   *
-   * Always called on the main thread.
-   */
-  virtual void PrepareWindowEffects() {}
-
-  /**
-   * Called when Gecko knows which themed widgets exist in this window.
-   * The passed array contains an entry for every themed widget of the right
-   * type (currently only StyleAppearance::Toolbar) within the window, except
-   * for themed widgets which are transformed or have effects applied to them
-   * (e.g. CSS opacity or filters).
-   * This could sometimes be called during display list construction
-   * outside of painting.
-   * If called during painting, it will be called before we actually
-   * paint anything.
-   */
-  virtual void UpdateThemeGeometries(const nsTArray<ThemeGeometry>&) {}
 
   /**
    * Informs the widget about the region of the window that is opaque.

@@ -907,7 +907,6 @@ nsDisplayListBuilder::nsDisplayListBuilder(nsIFrame* aReferenceFrame,
       mInEventsOnly(false),
       mInFilter(false),
       mInViewTransitionCapture(false),
-      mIsInChromePresContext(false),
       mSyncDecodeImages(false),
       mIsPaintingToWindow(false),
       mAsyncPanZoomEnabled(nsLayoutUtils::AsyncPanZoomEnabled(aReferenceFrame)),
@@ -916,7 +915,6 @@ nsDisplayListBuilder::nsDisplayListBuilder(nsIFrame* aReferenceFrame,
       mAncestorHasApzAwareEventHandler(false),
       mHaveScrollableDisplayPort(false),
       mWindowDraggingAllowed(false),
-      mIsBuildingForPopup(nsLayoutUtils::IsPopup(aReferenceFrame)),
       mForceLayerForScrollParent(false),
       mContainsNonMinimalDisplayPort(false),
       mBuildingInvisibleItems(false),
@@ -1298,7 +1296,6 @@ void nsDisplayListBuilder::EnterPresShell(const nsIFrame* aReferenceFrame,
           : nullptr;
 
   nsPresContext* pc = aReferenceFrame->PresContext();
-  mIsInChromePresContext = pc->IsChrome();
   nsIDocShell* docShell = pc->GetDocShell();
 
   if (docShell) {
@@ -1446,7 +1443,6 @@ void nsDisplayListBuilder::LeavePresShell(const nsIFrame* aReferenceFrame,
     if (docShell) {
       docShell->GetWindowDraggingAllowed(&mWindowDraggingAllowed);
     }
-    mIsInChromePresContext = pc->IsChrome();
   } else {
     for (uint32_t i = 0; i < mFramesMarkedForDisplayIfVisible.Length(); ++i) {
       UnmarkFrameForDisplayIfVisible(mFramesMarkedForDisplayIfVisible[i]);
@@ -2949,24 +2945,6 @@ WebRenderCommandsResult nsDisplaySolidColorRegion::CreateWebRenderCommands(
   return Ok();
 }
 
-static void RegisterThemeGeometry(nsDisplayListBuilder* aBuilder,
-                                  nsDisplayItem* aItem, nsIFrame* aFrame,
-                                  nsITheme::ThemeGeometryType aType) {
-  if (aBuilder->IsInChromeDocumentOrPopup()) {
-    nsIFrame* displayRoot = nsLayoutUtils::GetDisplayRootFrame(aFrame);
-    bool preservesAxisAlignedRectangles = false;
-    nsRect borderBox = nsLayoutUtils::TransformFrameRectToAncestor(
-        aFrame, aFrame->GetRectRelativeToSelf(), displayRoot,
-        &preservesAxisAlignedRectangles);
-    if (preservesAxisAlignedRectangles) {
-      aBuilder->RegisterThemeGeometry(
-          aType, aItem,
-          LayoutDeviceIntRect::FromUnknownRect(borderBox.ToNearestPixels(
-              aFrame->PresContext()->AppUnitsPerDevPixel())));
-    }
-  }
-}
-
 // Return the bounds of the viewport relative to |aFrame|'s reference frame.
 // Returns Nothing() if transforming into |aFrame|'s coordinate space fails.
 static Maybe<nsRect> GetViewportRectRelativeToReferenceFrame(
@@ -3340,7 +3318,7 @@ AppendedBackgroundType nsDisplayBackgroundImage::AppendBackgroundItemsToTop(
         aBuilder, aFrame, aSecondaryReferenceFrame, aBackgroundRect);
 
     if (bgItem) {
-      bgItem->Init(aBuilder);
+      bgItem->Init();
       bgItemList.AppendToTop(bgItem);
     }
 
@@ -3937,19 +3915,10 @@ nsDisplayThemedBackground::nsDisplayThemedBackground(
   MOZ_COUNT_CTOR(nsDisplayThemedBackground);
 }
 
-void nsDisplayThemedBackground::Init(nsDisplayListBuilder* aBuilder) {
+void nsDisplayThemedBackground::Init() {
   const nsStyleDisplay* disp = StyleFrame()->StyleDisplay();
   mAppearance = disp->EffectiveAppearance();
   StyleFrame()->IsThemed(disp, &mThemeTransparency);
-
-  // Perform necessary RegisterThemeGeometry
-  nsITheme* theme = StyleFrame()->PresContext()->Theme();
-  nsITheme::ThemeGeometryType type =
-      theme->ThemeGeometryTypeForWidget(StyleFrame(), mAppearance);
-  if (type != nsITheme::eThemeGeometryTypeUnknown) {
-    RegisterThemeGeometry(aBuilder, this, StyleFrame(), type);
-  }
-
   mBounds = GetBoundsInternal();
 }
 
