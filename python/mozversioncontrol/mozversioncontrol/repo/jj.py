@@ -218,8 +218,6 @@ class JujutsuRepository(Repository):
                     "config", "get", "git.fetch", return_codes=[0, 1]
                 )
                 if fetch_config:
-                    # Windows may add extra quotes around JSON values
-                    fetch_config = fetch_config.strip().strip('"')
                     remote = json.loads(fetch_config)[0]
 
             if not remote:

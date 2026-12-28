@@ -244,10 +244,7 @@ class HgRepository(Repository):
         self._run('forget', *paths)
 
     def get_tracked_files_finder(self, path=None):
-        # Can return backslashes on Windows. Normalize to forward slashes.
-        files = list(
-            p.replace("\\", "/") for p in self._run("files", "-0").split("\0") if p
-        )
+        files = [p for p in self._run("files", "-0").split("\0") if p]
         return FileListFinder(files)
 
     def _get_tracked_files(self, patterns):
@@ -256,15 +253,10 @@ class HgRepository(Repository):
         ]
         files = self._run("files", "-0", *includes, return_codes=[1]).split("\0")
         deleted = self._run("status", "-0", "-d", "-n", *includes).split("\0")
-        return sorted(p.replace("\\", "/") for p in set(files) - set(deleted) if p)
+        return sorted(p for p in set(files) - set(deleted) if p)
 
     def get_ignored_files_finder(self):
-        # Can return backslashes on Windows. Normalize to forward slashes.
-        files = list(
-            p.replace("\\", "/").split(" ")[-1]
-            for p in self._run("status", "-i").split("\n")
-            if p
-        )
+        files = [p for p in self._run("status", "-in0").split("\0") if p]
         return FileListFinder(files)
 
     def diff_stream(self, rev=None, extensions=(), exclude_file=None, context=8):

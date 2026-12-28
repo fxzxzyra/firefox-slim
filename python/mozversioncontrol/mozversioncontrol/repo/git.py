@@ -5,10 +5,8 @@
 from __future__ import annotations
 
 import os
-import platform
 import re
 import shutil
-import stat
 import subprocess
 import sys
 import uuid
@@ -18,10 +16,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable, Optional, Union
 
-from mach.util import (
-    to_optional_path,
-    win_to_msys_path,
-)
 from mozfile import which
 from mozpack.files import FileListFinder
 from packaging.version import Version
@@ -32,14 +26,12 @@ from mozversioncontrol.errors import (
 )
 from mozversioncontrol.repo.base import Repository
 
-# The built-in fsmonitor Windows/macOS for git 2.37+ is better than using the watchman hook.
-# Linux users will still need watchman and to enable the hook.
 MINIMUM_GIT_VERSION = Version("2.37")
 
 
 ADD_GIT_CINNABAR_PATH = """
 To add git-cinnabar to the PATH, edit your shell initialization script, which
-may be called {prefix}/.bash_profile or {prefix}/.profile, and add the following
+may be called ~/.bash_profile or ~/.profile, and add the following
 lines:
 
     export PATH="{cinnabar_dir}:$PATH"
@@ -544,8 +536,6 @@ class GitRepository(Repository):
             cmd,
             cwd=self.path,
             env=self._env,
-            # text=True changes line endings on Windows, and git fast-import
-            # doesn't like \r\n.
             input=fast_import.encode("utf-8"),
         )
 
@@ -637,8 +627,6 @@ class GitRepository(Repository):
                     if name:
                         self.set_config_key_value("user.name", name)
 
-            system = platform.system()
-
             # https://git-scm.com/docs/git-config#Documentation/git-config.txt-coreuntrackedCache
             self.set_config_key_value(key="core.untrackedCache", value="true")
             # https://git-scm.com/docs/git-config#Documentation/git-config.txt-checkoutworkers
@@ -646,18 +634,8 @@ class GitRepository(Repository):
                 self.set_config_key_value(key="checkout.workers", value="0")
 
             # https://git-scm.com/docs/git-config#Documentation/git-config.txt-corefsmonitor
-            if system == "Windows":
-                # On Windows we enable the built-in fsmonitor which is superior to Watchman.
-                self.set_config_key_value(key="core.fscache", value="true")
-                # https://github.com/git-for-windows/git/blob/eaeb5b51c389866f207c52f1546389a336914e07/Documentation/config/core.adoc?plain=1#L688-L692
-                # We can also enable fscache (only supported on git-for-windows).
-                self.set_config_key_value(key="core.fsmonitor", value="true")
-            elif system == "Darwin":
-                # On macOS (Darwin) we enable the built-in fsmonitor which is superior to Watchman.
-                self.set_config_key_value(key="core.fsmonitor", value="true")
-            elif system == "Linux" and not no_system_changes:
-                # On Linux the built-in fsmonitor isn’t available, so we unset it and attempt to set up
-                # Watchman to achieve similar fsmonitor-style speedups.
+            if not no_system_changes:
+                # Replace the built-in monitor with the Watchman hook.
                 subprocess.run(
                     [self._tool, "config", "--unset-all", "core.fsmonitor"],
                     cwd=str(self.path),
@@ -670,24 +648,8 @@ class GitRepository(Repository):
         # Only do cinnabar checks if we're a git cinnabar repo
         if self.is_cinnabar_repo():
             cinnabar_dir = str(self._update_git_cinnabar(state_dir))
-            cinnabar = to_optional_path(which("git-cinnabar"))
-            if not cinnabar:
-                if "MOZILLABUILD" in os.environ:
-                    # Slightly modify the path on Windows to be correct
-                    # for the copy/paste into the .bash_profile
-                    cinnabar_dir = win_to_msys_path(cinnabar_dir)
-
-                    print(
-                        ADD_GIT_CINNABAR_PATH.format(
-                            prefix="%USERPROFILE%", cinnabar_dir=cinnabar_dir
-                        )
-                    )
-                else:
-                    print(
-                        ADD_GIT_CINNABAR_PATH.format(
-                            prefix="~", cinnabar_dir=cinnabar_dir
-                        )
-                    )
+            if not which("git-cinnabar"):
+                print(ADD_GIT_CINNABAR_PATH.format(cinnabar_dir=cinnabar_dir))
 
     def _update_git_cinnabar(self, root_state_dir: Path):
         """Update git tools, hooks and extensions"""
@@ -695,14 +657,10 @@ class GitRepository(Repository):
         cinnabar_dir = root_state_dir / "git-cinnabar"
         cinnabar_exe = cinnabar_dir / "git-cinnabar"
 
-        if sys.platform.startswith(("win32", "msys")):
-            cinnabar_exe = cinnabar_exe.with_suffix(".exe")
-
         # Older versions of git-cinnabar can't do self-update. So if we start
         # from such a version, we remove it and start over.
         # The first version that supported self-update is also the first version
         # that wasn't a python script, so we can just look for a hash-bang.
-        # Or, on Windows, the .exe didn't exist.
         start_over = cinnabar_dir.exists() and not cinnabar_exe.exists()
         if cinnabar_exe.exists():
             try:
@@ -713,17 +671,7 @@ class GitRepository(Repository):
                 start_over = True
 
         if start_over:
-            # git sets pack files read-only, which causes problems removing
-            # them on Windows. To work around that, we use an error handler
-            # on rmtree that retries to remove the file after chmod'ing it.
-            def onerror(func, path, exc):
-                if func == os.unlink:
-                    os.chmod(path, stat.S_IRWXU)
-                    func(path)
-                else:
-                    raise exc
-
-            shutil.rmtree(str(cinnabar_dir), onerror=onerror)
+            shutil.rmtree(cinnabar_dir)
 
         # If we already have an executable, ask it to update itself.
         exists = cinnabar_exe.exists()

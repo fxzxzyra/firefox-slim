@@ -5,10 +5,8 @@
 from __future__ import annotations
 
 import os
-import platform
 import shutil
 import subprocess
-import tempfile
 from pathlib import Path
 
 import pytest
@@ -113,17 +111,13 @@ def shell(cmd, working_dir):
 
 
 @pytest.fixture(params=["git", "hg", "jj", "src"])
-def repo(request):
+def repo(request, tmp_path):
     if request.param == "jj":
         if os.getenv("MOZ_AUTOMATION") == "1":
             fetches_dir = os.environ.get("MOZ_FETCHES_DIR", "")
             jj_dir = Path(fetches_dir) / "jj"
             if jj_dir.is_dir():
                 os.environ["PATH"] = os.pathsep.join([str(jj_dir), os.environ["PATH"]])
-            if platform.system() == "Darwin":
-                pytest.skip(
-                    "jj tests disabled for MacOS CI due to incompatible git on workers"
-                )
         if os.getenv("MOZ_AVOID_JJ_VCS") not in (None, "0", ""):
             pytest.skip("jj support disabled")
         try:
@@ -146,9 +140,6 @@ def repo(request):
                 pytest.skip("hg unavailable")
 
     vcs = request.param
-    # Use tempfile since pytest's tempdir is too long for jj on Windows
-    td = tempfile.TemporaryDirectory(prefix=f"{vcs}-repo")
-    tmpdir = Path(td.name)
     steps = list(SETUP[vcs])  # Create a copy of the list
 
     if hasattr(request.module, "STEPS"):
@@ -159,21 +150,21 @@ def repo(request):
             pytest.skip("not applicable for src repo")
         steps.extend(request.module.STEPS[vcs])
 
-    repo_dir = (tmpdir / "repo").resolve()
-    (tmpdir / "repo").mkdir()
+    repo_dir = (tmp_path / "repo").resolve()
+    repo_dir.mkdir()
 
     repo_test_fixture = RepoTestFixture(repo_dir, vcs, steps)
 
     repo_test_fixture.execute_next_step()
 
-    shutil.copytree(str(repo_dir), str(tmpdir / "remoterepo"))
+    shutil.copytree(str(repo_dir), str(tmp_path / "remoterepo"))
 
     if vcs in ("git", "jj"):
         subprocess.check_call(
             ["git", "config", "receive.denyCurrentBranch", "updateInstead"],
-            cwd=str(tmpdir / "remoterepo"),
+            cwd=str(tmp_path / "remoterepo"),
         )
 
     repo_test_fixture.execute_next_step()
 
-    yield repo_test_fixture
+    return repo_test_fixture

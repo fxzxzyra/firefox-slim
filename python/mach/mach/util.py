@@ -9,7 +9,7 @@ import os
 import sys
 import time
 from contextlib import contextmanager
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import Optional, Union
 
 
@@ -49,15 +49,11 @@ def record_resource_marker(name, start, end, data):
 
 
 def setenv(key, value):
-    """Compatibility shim to ensure the proper string type is used with
-    os.environ for the version of Python being used.
-    """
-    encoding = "mbcs" if sys.platform == "win32" else "utf-8"
-
+    """Set an environment variable from strings or UTF-8 bytes."""
     if isinstance(key, bytes):
-        key = key.decode(encoding)
+        key = key.decode("utf-8")
     if isinstance(value, bytes):
-        value = value.decode(encoding)
+        value = value.decode("utf-8")
 
     os.environ[key] = value
 
@@ -168,17 +164,6 @@ def get_virtualenv_base_dir(topsrcdir):
         get_state_dir(specific_to_topsrcdir=True, topsrcdir=topsrcdir),
         "_virtualenvs",
     )
-
-
-def win_to_msys_path(path: Path):
-    """Convert a windows-style path to msys-style."""
-    drive, path = os.path.splitdrive(path)
-    path = "/".join(path.split("\\"))
-    if drive:
-        if path[0] == "/":
-            path = path[1:]
-        path = f"/{drive[:-1]}/{path}"
-    return PurePosixPath(path)
 
 
 def to_optional_path(path: Optional[Path]):
