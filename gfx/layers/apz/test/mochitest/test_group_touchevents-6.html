@@ -22,14 +22,12 @@ const hover_test_prefs = [
 var subtests = [
   {"file": "helper_event_during_fast_fling.html",
    "prefs": [["apz.touch_start_tolerance", "0.0"],
-             ["apz.android.chrome_fling_physics.friction", "0.0001"],
              ["apz.fling_friction", "0.0001"],
              ["apz.fling_stopped_threshold", "0"],
              ["apz.velocity_relevance_time_ms", "1000"],
              ["apz.fling_min_velocity_threshold", "0.0"]]},
   {"file": "helper_no_synth_mousemove_after_pan.html",
    "prefs": [["layout.reflow.synthMouseMove", true],
-             // Avoid to the pan gesture is treated as  on-touch-pinch-zoom gesture on Android.
              ["apz.max_tap_time", 0],
              ...getPrefs("TOUCH_EVENTS:PAN")]},
   {"file": "helper_hover_state.html", "prefs": hover_test_prefs},
@@ -65,11 +63,6 @@ var subtests = [
 
 if (isApzEnabled()) {
   ok(window.TouchEvent, "Check if TouchEvent is supported (it should be, the test harness forces it on everywhere)");
-  if (getPlatform() == "android") {
-    // This has a lot of subtests, and Android emulators are slow.
-    SimpleTest.requestLongerTimeout(2);
-  }
-
   SimpleTest.waitForExplicitFinish();
   window.onload = function() {
     runSubtestsSeriallyInFreshWindows(subtests)

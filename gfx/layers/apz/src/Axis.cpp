@@ -11,7 +11,6 @@
 #include "APZCTreeManager.h"                // for APZCTreeManager
 #include "AsyncPanZoomController.h"         // for AsyncPanZoomController
 #include "FrameMetrics.h"                   // for FrameMetrics
-#include "SimpleVelocityTracker.h"          // for FrameMetrics
 #include "mozilla/Preferences.h"            // for Preferences
 #include "mozilla/gfx/Rect.h"               // for RoundedIn
 #include "mozilla/layers/APZThreadUtils.h"  // for AssertOnControllerThread
@@ -45,8 +44,7 @@ Axis::Axis(AsyncPanZoomController* aAsyncPanZoomController)
       mOverscroll(0),
       mMSDModel(0.0, 0.0, 0.0, StaticPrefs::apz_overscroll_spring_stiffness(),
                 StaticPrefs::apz_overscroll_damping()),
-      mVelocityTracker(mAsyncPanZoomController->GetPlatformSpecificState()
-                           ->CreateVelocityTracker(this)) {}
+      mVelocityTracker(*this) {}
 
 float Axis::ToLocalVelocity(float aVelocityInchesPerMs) const {
   ScreenPoint velocity =
@@ -70,7 +68,7 @@ void Axis::UpdateWithTouchAtDevicePoint(ParentLayerCoord aPos,
   AXIS_LOG("%p|%s got position %f\n", mAsyncPanZoomController, Name(),
            mPos.value);
   if (Maybe<float> newVelocity =
-          mVelocityTracker->AddPosition(aPos, aTimestamp)) {
+          mVelocityTracker.AddPosition(aPos, aTimestamp)) {
     bool axisLocked = IsAxisLocked();
     DoSetVelocity(axisLocked ? 0 : *newVelocity);
     AXIS_LOG("%p|%s velocity from tracker is %f%s\n", mAsyncPanZoomController,
@@ -82,7 +80,7 @@ void Axis::UpdateWithTouchAtDevicePoint(ParentLayerCoord aPos,
 void Axis::StartTouch(ParentLayerCoord aPos, TimeStamp aTimestamp) {
   mStartPos = aPos;
   mPos = aPos;
-  mVelocityTracker->StartTracking(aPos, aTimestamp);
+  mVelocityTracker.StartTracking(aPos, aTimestamp);
   SetAxisLocked(false);
 }
 
@@ -311,7 +309,7 @@ void Axis::EndTouch(TimeStamp aTimestamp, ClearAxisLock aClearAxisLock) {
   if (axisLocked.ref()) {
     DoSetVelocity(0);
   } else if (Maybe<float> velocity =
-                 mVelocityTracker->ComputeVelocity(aTimestamp)) {
+                 mVelocityTracker.ComputeVelocity(aTimestamp)) {
     DoSetVelocity(*velocity);
   } else {
     DoSetVelocity(0);
@@ -330,7 +328,7 @@ void Axis::CancelGesture() {
   AXIS_LOG("%p|%s cancelling touch, clearing velocity queue\n",
            mAsyncPanZoomController, Name());
   DoSetVelocity(0.0f);
-  mVelocityTracker->Clear();
+  mVelocityTracker.Clear();
   SetAxisLocked(false);
 }
 

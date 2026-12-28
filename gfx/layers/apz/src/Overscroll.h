@@ -13,7 +13,6 @@
 namespace mozilla {
 namespace layers {
 
-// Animation used by GenericOverscrollEffect.
 class OverscrollAnimation : public AsyncPanZoomAnimation {
  public:
   OverscrollAnimation(AsyncPanZoomController& aApzc,
@@ -129,127 +128,6 @@ class OverscrollAnimation : public AsyncPanZoomAnimation {
  private:
   AsyncPanZoomController& mApzc;
   SideBits mOverscrollSideBits;
-};
-
-// Base class for different overscroll effects;
-class OverscrollEffectBase {
- public:
-  virtual ~OverscrollEffectBase() = default;
-
-  // Try to increase the amount of overscroll by |aOverscroll|. Limited to
-  // directions contained in |aOverscrollableDirections|. Components of
-  // |aOverscroll| in directions that are successfully consumed are dropped.
-  virtual void ConsumeOverscroll(
-      ParentLayerPoint& aOverscroll,
-      ScrollDirections aOverscrollableDirections) = 0;
-
-  // Relieve overscroll. Depending on the implementation, the relief may
-  // be immediate, or gradual (e.g. after an animation) but this starts
-  // the process. |aVelocity| is the current velocity of the APZC, and
-  // |aOverscrollSideBits| contains the side(s) at which the APZC is
-  // overscrolled.
-  virtual void RelieveOverscroll(const ParentLayerPoint& aVelocity,
-                                 SideBits aOverscrollSideBits) = 0;
-
-  virtual bool IsOverscrolled() const = 0;
-
-  // Similarly to RelieveOverscroll(), but has immediate effect
-  // (no animation).
-  virtual void ClearOverscroll() = 0;
-};
-
-// A generic overscroll effect, implemented by AsyncPanZoomController itself.
-class GenericOverscrollEffect : public OverscrollEffectBase {
- public:
-  explicit GenericOverscrollEffect(AsyncPanZoomController& aApzc)
-      : mApzc(aApzc) {}
-
-  void ConsumeOverscroll(ParentLayerPoint& aOverscroll,
-                         ScrollDirections aOverscrollableDirections) override {
-    if (aOverscrollableDirections.contains(ScrollDirection::eHorizontal)) {
-      mApzc.mX.OverscrollBy(aOverscroll.x);
-      aOverscroll.x = 0;
-    }
-
-    if (aOverscrollableDirections.contains(ScrollDirection::eVertical)) {
-      mApzc.mY.OverscrollBy(aOverscroll.y);
-      aOverscroll.y = 0;
-    }
-
-    if (!aOverscrollableDirections.isEmpty()) {
-      mApzc.ScheduleComposite();
-    }
-  }
-
-  void RelieveOverscroll(const ParentLayerPoint& aVelocity,
-                         SideBits aOverscrollSideBits) override {
-    mApzc.StartOverscrollAnimation(aVelocity, aOverscrollSideBits);
-  }
-
-  bool IsOverscrolled() const override {
-    return mApzc.IsPhysicallyOverscrolled();
-  }
-
-  void ClearOverscroll() override { mApzc.ClearPhysicalOverscroll(); }
-
- private:
-  AsyncPanZoomController& mApzc;
-};
-
-// A widget-specific overscroll effect, implemented by the widget via
-// GeckoContentController.
-class WidgetOverscrollEffect : public OverscrollEffectBase {
- public:
-  explicit WidgetOverscrollEffect(AsyncPanZoomController& aApzc)
-      : mApzc(aApzc), mIsOverscrolled(false) {}
-
-  void ConsumeOverscroll(ParentLayerPoint& aOverscroll,
-                         ScrollDirections aOverscrollableDirections) override {
-    RefPtr<GeckoContentController> controller =
-        mApzc.GetGeckoContentController();
-    if (!aOverscrollableDirections.contains(ScrollDirection::eHorizontal)) {
-      aOverscroll.x = 0;
-    }
-
-    if (!aOverscrollableDirections.contains(ScrollDirection::eVertical)) {
-      aOverscroll.y = 0;
-    }
-
-    if (controller && !aOverscrollableDirections.isEmpty()) {
-      mIsOverscrolled = true;
-      controller->UpdateOverscrollOffset(mApzc.GetGuid(), aOverscroll.x,
-                                         aOverscroll.y, mApzc.IsRootContent());
-      aOverscroll = ParentLayerPoint();
-    }
-  }
-
-  void RelieveOverscroll(const ParentLayerPoint& aVelocity,
-                         SideBits aOverscrollSideBits) override {
-    if (!mIsOverscrolled) {
-      return;
-    }
-    RefPtr<GeckoContentController> controller =
-        mApzc.GetGeckoContentController();
-    // From APZC's point of view, consider it to no longer be overscrolled
-    // as soon as RelieveOverscroll() is called. The widget may use a
-    // delay or animation until the relieving of the overscroll is complete,
-    // but we don't have any insight into that.
-    mIsOverscrolled = false;
-    if (controller) {
-      controller->UpdateOverscrollVelocity(mApzc.GetGuid(), aVelocity.x,
-                                           aVelocity.y, mApzc.IsRootContent());
-    }
-  }
-
-  bool IsOverscrolled() const override { return mIsOverscrolled; }
-
-  void ClearOverscroll() override {
-    RelieveOverscroll(ParentLayerPoint(), SideBits() /* ignored */);
-  }
-
- private:
-  AsyncPanZoomController& mApzc;
-  bool mIsOverscrolled;
 };
 
 }  // namespace layers

@@ -315,8 +315,7 @@ TEST_F(APZCTreeManagerTester, Bug1805601) {
 TEST_F(APZCTreeManagerTester,
        InstantKeyScrollBetweenTwoSamplingsWithSameTimeStamp) {
   if (!StaticPrefs::apz_keyboard_enabled_AtStartup()) {
-    // On Android apz.keyboard.enabled is false by default and it's can't be
-    // changed here since it's `mirror: once`, so we just skip this test.
+    // Keyboard scrolling can only be enabled at startup.
     return;
   }
 

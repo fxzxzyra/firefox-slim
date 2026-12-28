@@ -47,8 +47,6 @@ class APZScrollbarDraggingTester : public APZCTreeManagerTester {
 // Test that the scrollable rect shrinking during dragging does not result
 // in scrolling out of bounds.
 TEST_F(APZScrollbarDraggingTester, ScrollableRectShrinksDuringDragging) {
-  // Explicitly enable scrollbar dragging. This allows the test to run on
-  // Android as well.
   SCOPED_GFX_PREF_BOOL("apz.drag.enabled", true);
 
   CreateLayerTreeWithVerticalScrollbar();

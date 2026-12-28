@@ -8,10 +8,12 @@
 #include "APZUtils.h"
 #include "AsyncPanZoomAnimation.h"
 #include "AsyncPanZoomController.h"
+#include "DesktopFlingPhysics.h"
 #include "FrameMetrics.h"
 #include "OverscrollHandoffState.h"
 #include "Units.h"
 #include "mozilla/Assertions.h"
+#include "mozilla/Logging.h"
 #include "mozilla/Monitor.h"
 #include "mozilla/RefPtr.h"
 #include "mozilla/StaticPrefs_apz.h"
@@ -25,35 +27,10 @@ static mozilla::LazyLogModule sApzFlgLog("apz.fling");
 namespace mozilla {
 namespace layers {
 
-/**
- * The FlingPhysics template parameter determines the physics model
- * that the fling animation follows. It must have the following methods:
- *
- *   - Default constructor.
- *
- *   - Init(const ParentLayerPoint& aStartingVelocity, float aPLPPI).
- *     Called at the beginning of the fling, with the fling's starting velocity,
- *     and the number of ParentLayer pixels per (Screen) inch at the point of
- *     the fling's start in the fling's direction.
- *
- *   - Sample(const TimeDuration& aDelta,
- *            ParentLayerPoint* aOutVelocity,
- *            ParentLayerPoint* aOutOffset);
- *     Called on each sample of the fling.
- *     |aDelta| is the time elapsed since the last sample.
- *     |aOutVelocity| should be the desired velocity after the current sample,
- *                    in ParentLayer pixels per millisecond.
- *     |aOutOffset| should be the desired _delta_ to the scroll offset after
- *     the current sample. |aOutOffset| should _not_ be clamped to the APZC's
- *     scrollable bounds; the caller will do the clamping, and it needs to
- *     know the unclamped value to handle handoff/overscroll correctly.
- */
-template <typename FlingPhysics>
-class GenericFlingAnimation : public AsyncPanZoomAnimation,
-                              public FlingPhysics {
+class GenericFlingAnimation final : public AsyncPanZoomAnimation {
  public:
   GenericFlingAnimation(AsyncPanZoomController& aApzc,
-                        const FlingHandoffState& aHandoffState, float aPLPPI)
+                        const FlingHandoffState& aHandoffState)
       : mApzc(aApzc),
         mOverscrollHandoffChain(aHandoffState.mChain),
         mScrolledApzc(aHandoffState.mScrolledApzc) {
@@ -86,7 +63,7 @@ class GenericFlingAnimation : public AsyncPanZoomAnimation,
 
     mApzc.SetVelocityVector(velocity);
 
-    FlingPhysics::Init(mApzc.GetVelocityVector(), aPLPPI);
+    mPhysics.Init(mApzc.GetVelocityVector());
   }
 
   /**
@@ -95,8 +72,8 @@ class GenericFlingAnimation : public AsyncPanZoomAnimation,
    * frame. Returns true if the fling animation should be advanced by one frame,
    * or false if there is no fling or the fling has ended.
    */
-  virtual bool DoSample(FrameMetrics& aFrameMetrics,
-                        const TimeDuration& aDelta) override {
+  bool DoSample(FrameMetrics& aFrameMetrics,
+                const TimeDuration& aDelta) override {
     CSSToParentLayerScale zoom(aFrameMetrics.GetZoom());
     if (zoom == CSSToParentLayerScale(0)) {
       return false;
@@ -104,7 +81,7 @@ class GenericFlingAnimation : public AsyncPanZoomAnimation,
 
     ParentLayerPoint velocity;
     ParentLayerPoint offset;
-    FlingPhysics::Sample(aDelta, &velocity, &offset);
+    mPhysics.Sample(aDelta, &velocity, &offset);
 
     mApzc.SetVelocityVector(velocity);
 
@@ -188,12 +165,13 @@ class GenericFlingAnimation : public AsyncPanZoomAnimation,
     mApzc.mFlingAccelerator.ObserveFlingCanceled(mApzc.GetVelocityVector());
   }
 
-  virtual bool HandleScrollOffsetUpdate(
+  bool HandleScrollOffsetUpdate(
       const Maybe<CSSPoint>& aRelativeDelta) override {
     return true;
   }
 
  private:
+  DesktopFlingPhysics mPhysics;
   AsyncPanZoomController& mApzc;
   RefPtr<const OverscrollHandoffChain> mOverscrollHandoffChain;
   RefPtr<const AsyncPanZoomController> mScrolledApzc;

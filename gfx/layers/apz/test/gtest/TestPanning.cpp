@@ -261,7 +261,6 @@ TEST_F(APZCPanningTester, DuplicatePanEndEvents_Bug1833950) {
              /*aSimulateMomentum=*/true);
 }
 
-#ifndef MOZ_WIDGET_ANDROID  // Only applies to GenericOverscrollEffect
 // When content preventDefaults a pan gesture block, the block is marked
 // interrupted and the pan-end that follows can no longer be added to it. If the
 // gesture had already scrolled the APZC into overscroll, that pan-end is the
@@ -336,7 +335,6 @@ TEST_F(APZCPanningTester, StrayPanEndSnapsBackOverscroll_Bug1931090) {
   apzc->AdvanceAnimationsUntilEnd();
   EXPECT_FALSE(apzc->IsOverscrolled());
 }
-#endif
 
 // A zero-delta pan-end that arrives without an active pan gesture block is
 // turned into a synthesized block by InputQueue::ReceivePanGestureInput. Such a

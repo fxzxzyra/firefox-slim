@@ -87,14 +87,7 @@ enum class UpOrDown : uint8_t { Up, Down };
 // We check the velocity at the end to detect whether the fling was accelerated
 // or not. As an additional safety precaution, we also check the velocities for
 // the first fling, so that changes in behavior are easier to analyze.
-// One added challenge of this test is the fact that it has to work with on
-// multiple platforms, and we use different velocity estimation strategies and
-// different fling physics depending on the platform.
-// The upper and lower bounds for the velocities were chosen in such a way that
-// the test passes on all platforms. At the time of writing, we usually end up
-// with higher velocities on Android than on Desktop, so the observed velocities
-// on Android became the upper bounds and the observed velocities on Desktop
-// becaume the lower bounds, each rounded out to a multiple of 0.1.
+// Velocity bounds are rounded out to multiples of 0.1.
 
 TEST_F(APZCFlingAccelerationTester, TwoNormalFlingsShouldAccelerate) {
   ExecutePanGesture100Hz(ScreenIntPoint{665, 1244},
@@ -200,9 +193,7 @@ TEST_F(APZCFlingAccelerationTester,
 
 TEST_F(APZCFlingAccelerationTester,
        ShouldAccelerateAfterLongWaitIfVelocityStillHigh) {
-  // Reduce friction with the "Desktop" fling physics a little, so that it
-  // behaves more similarly to the Android fling physics, and has enough
-  // velocity after the wait time to allow for acceleration.
+  // Keep enough velocity after the wait to allow acceleration.
   SCOPED_GFX_PREF_FLOAT("apz.fling_friction", 0.0012);
 
   ExecutePanGesture100Hz(ScreenIntPoint{739, 1424},

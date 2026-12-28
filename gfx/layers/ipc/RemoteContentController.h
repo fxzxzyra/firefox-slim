@@ -60,14 +60,6 @@ class RemoteContentController final : public GeckoContentController,
                             APZStateChange aChange, int aArg,
                             Maybe<uint64_t> aInputBlockId) override;
 
-  void UpdateOverscrollVelocity(const ScrollableLayerGuid& aGuid, float aX,
-                                float aY, bool aIsRootContent) override;
-
-  void UpdateOverscrollOffset(const ScrollableLayerGuid& aGuid, float aX,
-                              float aY, bool aIsRootContent) override;
-
-  void HideDynamicToolbar(const ScrollableLayerGuid& aGuid) override;
-
   void NotifyMozMouseScrollEvent(const ScrollableLayerGuid::ViewID& aScrollId,
                                  const nsString& aEvent) override;
 
@@ -101,10 +93,6 @@ class RemoteContentController final : public GeckoContentController,
   nsCOMPtr<nsISerialEventTarget> mCompositorThread;
   bool mCanSend;
 
-  MOZ_CAN_RUN_SCRIPT void HandleTapOnParentProcessMainThread(
-      TapType aTapType, LayoutDevicePoint aPoint, Modifiers aModifiers,
-      ScrollableLayerGuid aGuid, uint64_t aInputBlockId,
-      const Maybe<DoubleTapToZoomMetrics>& aDoubleTapToZoomMetrics);
   void HandleTapOnGPUProcessMainThread(
       TapType aTapType, LayoutDevicePoint aPoint, Modifiers aModifiers,
       ScrollableLayerGuid aGuid, uint64_t aInputBlockId,

@@ -2,35 +2,34 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#ifndef mozilla_layers_VelocityTracker_h
-#define mozilla_layers_VelocityTracker_h
+#ifndef mozilla_layers_SimpleVelocityTracker_h
+#define mozilla_layers_SimpleVelocityTracker_h
 
 #include <utility>
 
-#include "Axis.h"
-#include "mozilla/Attributes.h"
+#include "Units.h"
+#include "mozilla/Maybe.h"
+#include "mozilla/TimeStamp.h"
 #include "nsTArray.h"
 
 namespace mozilla {
 namespace layers {
 
-class SimpleVelocityTracker : public VelocityTracker {
+class Axis;
+
+class SimpleVelocityTracker final {
  public:
-  explicit SimpleVelocityTracker(Axis* aAxis);
-  void StartTracking(ParentLayerCoord aPos, TimeStamp aTimestamp) override;
-  Maybe<float> AddPosition(ParentLayerCoord aPos,
-                           TimeStamp aTimestamp) override;
-  Maybe<float> ComputeVelocity(TimeStamp aTimestamp) override;
-  void Clear() override;
+  explicit SimpleVelocityTracker(Axis& aAxis);
+  void StartTracking(ParentLayerCoord aPos, TimeStamp aTimestamp);
+  Maybe<float> AddPosition(ParentLayerCoord aPos, TimeStamp aTimestamp);
+  Maybe<float> ComputeVelocity(TimeStamp aTimestamp);
+  void Clear();
 
  private:
   void AddVelocityToQueue(TimeStamp aTimestamp, float aVelocity);
   float ApplyFlingCurveToVelocity(float aVelocity) const;
 
-  // The Axis that uses this velocity tracker.
-  // This is a raw pointer because the Axis owns the velocity tracker
-  // by UniquePtr, so the velocity tracker cannot outlive the Axis.
-  Axis* MOZ_NON_OWNING_REF mAxis;
+  Axis& mAxis;
 
   // A queue of (timestamp, velocity) pairs; these are the historical
   // velocities at the given timestamps. Velocities are in screen pixels per ms.

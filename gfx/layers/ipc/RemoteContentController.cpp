@@ -61,24 +61,6 @@ void RemoteContentController::RequestContentRepaint(
   }
 }
 
-void RemoteContentController::HandleTapOnParentProcessMainThread(
-    TapType aTapType, LayoutDevicePoint aPoint, Modifiers aModifiers,
-    ScrollableLayerGuid aGuid, uint64_t aInputBlockId,
-    const Maybe<DoubleTapToZoomMetrics>& aDoubleTapToZoomMetrics) {
-  MOZ_LOG(sApzRemoteLog, LogLevel::Debug,
-          ("HandleTapOnMainThread(%d)", (int)aTapType));
-  MOZ_RELEASE_ASSERT(NS_IsMainThread());
-
-  // Hold strong reference to BrowserParent because SendHandleTap
-  // can run script via SetFocus.
-  RefPtr<dom::BrowserParent> tab =
-      dom::BrowserParent::GetBrowserParentFromLayersId(aGuid.mLayersId);
-  if (tab) {
-    tab->SendHandleTap(aTapType, aPoint, aModifiers, aGuid, aInputBlockId,
-                       aDoubleTapToZoomMetrics);
-  }
-}
-
 void RemoteContentController::HandleTapOnGPUProcessMainThread(
     TapType aTapType, LayoutDevicePoint aPoint, Modifiers aModifiers,
     ScrollableLayerGuid aGuid, uint64_t aInputBlockId,
@@ -120,13 +102,14 @@ void RemoteContentController::HandleTap(
   }
 
   MOZ_RELEASE_ASSERT(XRE_IsParentProcess());
+  MOZ_RELEASE_ASSERT(NS_IsMainThread());
 
-  if (NS_IsMainThread()) {
-    HandleTapOnParentProcessMainThread(aTapType, aPoint, aModifiers, aGuid,
-                                       aInputBlockId, aDoubleTapToZoomMetrics);
-  } else {
-    // We must be on Android, running on the Java UI thread
-    MOZ_RELEASE_ASSERT(false);
+  // SendHandleTap can run script via SetFocus.
+  RefPtr<dom::BrowserParent> tab =
+      dom::BrowserParent::GetBrowserParentFromLayersId(aGuid.mLayersId);
+  if (tab) {
+    tab->SendHandleTap(aTapType, aPoint, aModifiers, aGuid, aInputBlockId,
+                       aDoubleTapToZoomMetrics);
   }
 }
 
@@ -215,95 +198,6 @@ void RemoteContentController::NotifyAPZStateChange(
 
   if (mCanSend) {
     (void)SendNotifyAPZStateChange(aGuid, aChange, aArg, aInputBlockId);
-  }
-}
-
-void RemoteContentController::UpdateOverscrollVelocity(
-    const ScrollableLayerGuid& aGuid, float aX, float aY, bool aIsRootContent) {
-  if (XRE_IsParentProcess()) {
-    MOZ_RELEASE_ASSERT(NS_IsMainThread());
-    RefPtr<GeckoContentController> rootController =
-        CompositorBridgeParent::GetGeckoContentControllerForRoot(
-            aGuid.mLayersId);
-    if (rootController) {
-      rootController->UpdateOverscrollVelocity(aGuid, aX, aY, aIsRootContent);
-    }
-  } else if (XRE_IsGPUProcess()) {
-    // Note APZBridgeParent is bound to the main thread (See
-    // PAPZBridge.ipdl).
-    if (!NS_IsMainThread()) {
-      NS_DispatchToMainThread(
-          NewRunnableMethod<ScrollableLayerGuid, float, float, bool>(
-              "layers::RemoteContentController::UpdateOverscrollVelocity", this,
-              &RemoteContentController::UpdateOverscrollVelocity, aGuid, aX, aY,
-              aIsRootContent));
-      return;
-    }
-
-    auto apzib =
-        CompositorBridgeParent::GetApzBridgeParentForRoot(aGuid.mLayersId);
-    if (apzib) {
-      (void)apzib->SendUpdateOverscrollVelocity(aGuid, aX, aY, aIsRootContent);
-    }
-  }
-}
-
-void RemoteContentController::UpdateOverscrollOffset(
-    const ScrollableLayerGuid& aGuid, float aX, float aY, bool aIsRootContent) {
-  if (XRE_IsParentProcess()) {
-    MOZ_RELEASE_ASSERT(NS_IsMainThread());
-    RefPtr<GeckoContentController> rootController =
-        CompositorBridgeParent::GetGeckoContentControllerForRoot(
-            aGuid.mLayersId);
-    if (rootController) {
-      rootController->UpdateOverscrollOffset(aGuid, aX, aY, aIsRootContent);
-    }
-  } else if (XRE_IsGPUProcess()) {
-    // Note APZBridgeParent is bound to the main thread (See
-    // PAPZBridge.ipdl).
-    if (!NS_IsMainThread()) {
-      NS_DispatchToMainThread(
-          NewRunnableMethod<ScrollableLayerGuid, float, float, bool>(
-              "layers::RemoteContentController::UpdateOverscrollOffset", this,
-              &RemoteContentController::UpdateOverscrollOffset, aGuid, aX, aY,
-              aIsRootContent));
-      return;
-    }
-
-    auto apzib =
-        CompositorBridgeParent::GetApzBridgeParentForRoot(aGuid.mLayersId);
-    if (apzib) {
-      (void)apzib->SendUpdateOverscrollOffset(aGuid, aX, aY, aIsRootContent);
-    }
-  }
-}
-
-void RemoteContentController::HideDynamicToolbar(
-    const ScrollableLayerGuid& aGuid) {
-  // We always want these to go to the parent process
-  if (XRE_IsParentProcess()) {
-    MOZ_RELEASE_ASSERT(NS_IsMainThread());
-    RefPtr<GeckoContentController> rootController =
-        CompositorBridgeParent::GetGeckoContentControllerForRoot(
-            aGuid.mLayersId);
-    if (rootController) {
-      rootController->HideDynamicToolbar(aGuid);
-    }
-  } else if (XRE_IsGPUProcess()) {
-    // Note APZBridgeParent is bound to the main thread (See
-    // PAPZBridge.ipdl).
-    if (!NS_IsMainThread()) {
-      NS_DispatchToMainThread(NewRunnableMethod<ScrollableLayerGuid>(
-          "layers::RemoteContentController::HideDynamicToolbar", this,
-          &RemoteContentController::HideDynamicToolbar, aGuid));
-      return;
-    }
-
-    auto apzib =
-        CompositorBridgeParent::GetApzBridgeParentForRoot(aGuid.mLayersId);
-    if (apzib) {
-      (void)apzib->SendHideDynamicToolbar();
-    }
   }
 }
 

@@ -9,11 +9,11 @@
 
 #include "APZUtils.h"
 #include "AxisPhysicsMSDModel.h"
+#include "SimpleVelocityTracker.h"
 #include "Units.h"
 #include "mozilla/DataMutex.h"  // for DataMutex
 #include "mozilla/TimeStamp.h"  // for TimeDuration
 #include "mozilla/gfx/Types.h"  // for Side
-#include "nsTArray.h"           // for nsTArray
 
 namespace mozilla {
 namespace layers {
@@ -34,40 +34,6 @@ bool FuzzyEqualsPoint(const CSSPoint& aValue1, const CSSPoint& aValue2);
 
 struct FrameMetrics;
 class AsyncPanZoomController;
-
-/**
- * Interface for computing velocities along the axis based on
- * position samples.
- */
-class VelocityTracker {
- public:
-  virtual ~VelocityTracker() = default;
-
-  /**
-   * Start tracking velocity along this axis, starting with the given
-   * initial position and corresponding timestamp.
-   */
-  virtual void StartTracking(ParentLayerCoord aPos, TimeStamp aTimestamp) = 0;
-  /**
-   * Record a new position along this axis, at the given timestamp.
-   * Returns the average velocity between the last sample and this one, or
-   * or Nothing() if a reasonable average cannot be computed.
-   */
-  virtual Maybe<float> AddPosition(ParentLayerCoord aPos,
-                                   TimeStamp aTimestamp) = 0;
-  /**
-   * Compute an estimate of the axis's current velocity, based on recent
-   * position samples. It's up to implementation how many samples to consider
-   * and how to perform the computation.
-   * If the tracker doesn't have enough samples to compute a result, it
-   * may return Nothing{}.
-   */
-  virtual Maybe<float> ComputeVelocity(TimeStamp aTimestamp) = 0;
-  /**
-   * Clear all state in the velocity tracker.
-   */
-  virtual void Clear() = 0;
-};
 
 /**
  * Helper class to maintain each axis of movement (X,Y) for panning and zooming.
@@ -375,7 +341,7 @@ class Axis {
   // Used to track velocity over a series of input events and compute
   // a resulting velocity to use for e.g. starting a fling animation.
   // This member can only be accessed on the controller/UI thread.
-  UniquePtr<VelocityTracker> mVelocityTracker;
+  SimpleVelocityTracker mVelocityTracker;
 
   float DoGetVelocity() const;
   void DoSetVelocity(float aVelocity);

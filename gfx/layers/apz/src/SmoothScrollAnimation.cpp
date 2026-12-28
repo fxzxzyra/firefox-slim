@@ -245,7 +245,7 @@ bool SmoothScrollAnimation::DoSample(FrameMetrics& aFrameMetrics,
     // For example, we don't need to handle mDirectionForcedToOverscroll in this
     // case.
     MOZ_ASSERT(mDirectionForcedToOverscroll.isNothing());
-    MOZ_ASSERT(!mApzc.IsPhysicallyOverscrolled());
+    MOZ_ASSERT(!mApzc.IsOverscrolled());
     CSSPoint offsetBefore = GetViewportOffset(aFrameMetrics);
     mApzc.ScrollByAndClamp(mViewportToScroll, cssDisplacement);
     CSSPoint offsetAfter = GetViewportOffset(aFrameMetrics);

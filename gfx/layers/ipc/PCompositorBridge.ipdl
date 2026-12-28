@@ -178,8 +178,7 @@ parent:
   // Make sure any pending composites have been received.
   sync WaitOnTransactionProcessed();
 
-  // Force an additional frame presentation to be executed. This is used to
-  // work around a windows presentation bug (See Bug 1232042)
+  // Present a fresh frame when X11 resumes compositing for a mapped window.
   async ForcePresent(RenderReasons aReasons);
 
   sync StartFrameTimeRecording(uint32_t bufferSize)

@@ -59,10 +59,7 @@ class CompositorController;
 class GestureEventListener;
 struct AsyncTransform;
 class AsyncPanZoomAnimation;
-class StackScrollerFlingAnimation;
-template <typename FlingPhysics>
 class GenericFlingAnimation;
-class DesktopFlingPhysics;
 class InputBlockState;
 struct FlingHandoffState;
 class TouchBlockState;
@@ -71,26 +68,12 @@ class OverscrollHandoffChain;
 struct OverscrollHandoffState;
 class StateChangeNotificationBlocker;
 class CheckerboardEvent;
-class OverscrollEffectBase;
-class WidgetOverscrollEffect;
-class GenericOverscrollEffect;
 struct KeyboardScrollAction;
 struct ZoomTarget;
 
 namespace apz {
 struct AsyncScrollThumbTransformer;
 }
-
-// Base class for grouping platform-specific APZC state variables.
-class PlatformSpecificStateBase {
- public:
-  virtual ~PlatformSpecificStateBase() = default;
-  // PLPPI = "ParentLayer pixels per (Screen) inch"
-  virtual AsyncPanZoomAnimation* CreateFlingAnimation(
-      AsyncPanZoomController& aApzc, const FlingHandoffState& aHandoffState,
-      float aPLPPI);
-  virtual UniquePtr<VelocityTracker> CreateVelocityTracker(Axis* aAxis);
-};
 
 /*
  * Represents a transform from the ParentLayer coordinate space of an APZC
@@ -456,7 +439,6 @@ class AsyncPanZoomController {
    * Clear any overscroll on this APZC.
    */
   void ClearOverscroll();
-  void ClearPhysicalOverscroll();
 
   /**
    * Returns whether this APZC has scroll snap points.
@@ -1053,8 +1035,6 @@ class AsyncPanZoomController {
   already_AddRefed<GeckoContentController> GetGeckoContentController() const;
   already_AddRefed<GestureEventListener> GetGestureEventListener() const;
 
-  PlatformSpecificStateBase* GetPlatformSpecificState();
-
   /**
    * Convenience functions to get the corresponding fields of mZoomContraints
    * while holding mRecursiveMutex.
@@ -1115,10 +1095,6 @@ class AsyncPanZoomController {
   // the "front".
   std::deque<SampledAPZCState> mSampledState;
 
-  // Groups state variables that are specific to a platform.
-  // Initialized on first use.
-  UniquePtr<PlatformSpecificStateBase> mPlatformSpecificState;
-
   // This flag is set to true when we are in a axis-locked pan as a result of
   // the touch-action CSS property.
   bool mPanDirRestricted;
@@ -1172,8 +1148,6 @@ class AsyncPanZoomController {
 
   // Accessing mAnimation needs to be protected by mRecursiveMutex
   RefPtr<AsyncPanZoomAnimation> mAnimation;
-
-  UniquePtr<OverscrollEffectBase> mOverscrollEffect;
 
   // Zoom animation id, used for zooming. This should only be set on the APZC
   // instance for the root content document (i.e. the one we support zooming
@@ -1420,7 +1394,6 @@ class AsyncPanZoomController {
 
  private:
   friend class AutoApplyAsyncTestAttributes;
-  friend class AutoDynamicToolbarHider;
 
   bool SuppressAsyncScrollOffset() const;
 
@@ -1601,8 +1574,7 @@ class AsyncPanZoomController {
    * event can lead to a panning/zooming behavior.
    * This is used for logic related to the pointer events spec (figuring out
    * when to dispatch the pointercancel event), as well as an input to the
-   * computation of the APZHandledResult for the event (used on Android to
-   * govern dynamic toolbar and pull-to-refresh behaviour).
+   * computation of the APZHandledResult for the event.
    */
   PointerEventsConsumableFlags ArePointerEventsConsumable(
       const TouchBlockState* aBlock, const MultiTouchInput& aInput) const;
@@ -1656,18 +1628,13 @@ class AsyncPanZoomController {
       ParentLayerPoint& aHandoffVelocity) const;
 
  private:
-  friend class StackScrollerFlingAnimation;
   friend class AutoscrollAnimation;
-  template <typename FlingPhysics>
   friend class GenericFlingAnimation;
-  friend class DesktopFlingPhysics;
   friend class OverscrollAnimation;
   friend class GenericScrollAnimation;
   friend class SmoothScrollAnimation;
   friend class ZoomAnimation;
 
-  friend class GenericOverscrollEffect;
-  friend class WidgetOverscrollEffect;
   friend struct apz::AsyncScrollThumbTransformer;
 
   FlingAccelerator mFlingAccelerator;
@@ -1716,11 +1683,6 @@ class AsyncPanZoomController {
   // fired once when a momentum pan or scroll snap is triggered as a
   // result of the pan gesture.
   void DoDelayedTransformEndNotification(PanZoomState aOldState);
-
-  // Compute the number of ParentLayer pixels per (Screen) inch at the given
-  // point and in the given direction.
-  float ComputePLPPI(ParentLayerPoint aPoint,
-                     ParentLayerPoint aDirection) const;
 
   Maybe<CSSPoint> GetCurrentAnimationDestination(
       const RecursiveMutexAutoLock& aProofOfLock) const;
@@ -1906,9 +1868,6 @@ class AsyncPanZoomController {
     return !!mAnimation;
   }
 
-  // IsPhysicallyOverscrolled() checks whether the APZC is overscrolled
-  // by an overscroll effect which applies a transform to the APZC's contents.
-  bool IsPhysicallyOverscrolled() const;
 
  private:
   bool IsInInvalidOverscroll() const;

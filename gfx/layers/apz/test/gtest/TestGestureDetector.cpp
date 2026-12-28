@@ -32,7 +32,6 @@ class APZCGestureDetectorTester : public APZCBasicTester {
   }
 };
 
-#ifndef MOZ_WIDGET_ANDROID  // Currently fails on Android
 TEST_F(APZCGestureDetectorTester, Pan_After_Pinch) {
   SCOPED_GFX_PREF_INT("apz.axis_lock.mode", 2);
   SCOPED_GFX_PREF_FLOAT("apz.axis_lock.lock_angle", M_PI / 6.0f);
@@ -133,7 +132,6 @@ TEST_F(APZCGestureDetectorTester, Pan_After_Pinch) {
   while (mcc->RunThroughDelayedTasks());
   apzc->AssertStateIsReset();
 }
-#endif
 
 TEST_F(APZCGestureDetectorTester, Pan_With_Tap) {
   SCOPED_GFX_PREF_FLOAT("apz.touch_start_tolerance", 0.1);
@@ -544,8 +542,7 @@ class APZCLongPressTester : public APZCGestureDetectorTester {
     // so don't let the harness report allowed touch behaviors for them.
     apzc->DisableDefaultTouchBehaviors();
 
-    // Set apz.content_response_timeout > ui.click_hold_context_menus.delay and
-    // apz.touch_start_tolerance explicitly to match Android preferences.
+    // Trigger the long press before the content response timeout.
     SCOPED_GFX_PREF_INT("apz.content_response_timeout", 60);
     SCOPED_GFX_PREF_INT("ui.click_hold_context_menus.delay", 30);
     SCOPED_GFX_PREF_FLOAT("apz.touch_start_tolerance", 0.06);

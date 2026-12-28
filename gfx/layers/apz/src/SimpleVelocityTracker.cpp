@@ -4,6 +4,11 @@
 
 #include "SimpleVelocityTracker.h"
 
+#include <algorithm>
+
+#include "Axis.h"
+#include "mozilla/Attributes.h"
+#include "mozilla/Logging.h"
 #include "mozilla/ServoStyleConsts.h"  // for StyleComputedTimingFunction
 #include "mozilla/StaticPrefs_apz.h"
 #include "mozilla/StaticPtr.h"  // for StaticAutoPtr
@@ -24,7 +29,7 @@ MOZ_RUNINIT const TimeDuration MIN_VELOCITY_SAMPLE_TIME =
 
 extern StaticAutoPtr<StyleComputedTimingFunction> gVelocityCurveFunction;
 
-SimpleVelocityTracker::SimpleVelocityTracker(Axis* aAxis)
+SimpleVelocityTracker::SimpleVelocityTracker(Axis& aAxis)
     : mAxis(aAxis), mVelocitySamplePos(0) {}
 
 void SimpleVelocityTracker::StartTracking(ParentLayerCoord aPos,
@@ -42,7 +47,7 @@ Maybe<float> SimpleVelocityTracker::AddPosition(ParentLayerCoord aPos,
     // eventually when we do get an event with the required time delta we use
     // the corresponding distance delta as well.
     SVT_LOG("%p|%s skipping velocity computation for small time delta %f ms\n",
-            mAxis->OpaqueApzcPointer(), mAxis->Name(),
+            mAxis.OpaqueApzcPointer(), mAxis.Name(),
             (aTimestamp - mVelocitySampleTime).ToMilliseconds());
     return Nothing();
   }
@@ -54,7 +59,7 @@ Maybe<float> SimpleVelocityTracker::AddPosition(ParentLayerCoord aPos,
   newVelocity = ApplyFlingCurveToVelocity(newVelocity);
 
   SVT_LOG("%p|%s updating velocity to %f with touch\n",
-          mAxis->OpaqueApzcPointer(), mAxis->Name(), newVelocity);
+          mAxis.OpaqueApzcPointer(), mAxis.Name(), newVelocity);
   mVelocitySampleTime = aTimestamp;
   mVelocitySamplePos = aPos;
 
@@ -99,13 +104,13 @@ float SimpleVelocityTracker::ApplyFlingCurveToVelocity(float aVelocity) const {
     newVelocity = fabs(newVelocity);
 
     float maxVelocity =
-        mAxis->ToLocalVelocity(StaticPrefs::apz_max_velocity_inches_per_ms());
+        mAxis.ToLocalVelocity(StaticPrefs::apz_max_velocity_inches_per_ms());
     newVelocity = std::min(newVelocity, maxVelocity);
 
     if (StaticPrefs::apz_fling_curve_threshold_inches_per_ms() > 0.0f &&
         StaticPrefs::apz_fling_curve_threshold_inches_per_ms() <
             StaticPrefs::apz_max_velocity_inches_per_ms()) {
-      float curveThreshold = mAxis->ToLocalVelocity(
+      float curveThreshold = mAxis.ToLocalVelocity(
           StaticPrefs::apz_fling_curve_threshold_inches_per_ms());
       if (newVelocity > curveThreshold) {
         // here, 0 < curveThreshold < newVelocity <= maxVelocity, so we apply
@@ -116,7 +121,7 @@ float SimpleVelocityTracker::ApplyFlingCurveToVelocity(float aVelocity) const {
             gVelocityCurveFunction->At(funcInput, /* aBeforeFlag = */ false);
         float curvedVelocity = (funcOutput * scale) + curveThreshold;
         SVT_LOG("%p|%s curving up velocity from %f to %f\n",
-                mAxis->OpaqueApzcPointer(), mAxis->Name(), newVelocity,
+                mAxis.OpaqueApzcPointer(), mAxis.Name(), newVelocity,
                 curvedVelocity);
         newVelocity = curvedVelocity;
       }

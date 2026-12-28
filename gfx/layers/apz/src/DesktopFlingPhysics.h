@@ -5,17 +5,18 @@
 #ifndef mozilla_layers_DesktopFlingPhysics_h_
 #define mozilla_layers_DesktopFlingPhysics_h_
 
-#include "AsyncPanZoomController.h"
+#include <math.h>
+
 #include "Units.h"
 #include "mozilla/StaticPrefs_apz.h"
+#include "mozilla/TimeStamp.h"
 
 namespace mozilla {
 namespace layers {
 
 class DesktopFlingPhysics {
  public:
-  void Init(const ParentLayerPoint& aStartingVelocity,
-            float aPLPPI /* unused */) {
+  void Init(const ParentLayerPoint& aStartingVelocity) {
     mVelocity = aStartingVelocity;
   }
   void Sample(const TimeDuration& aDelta, ParentLayerPoint* aOutVelocity,

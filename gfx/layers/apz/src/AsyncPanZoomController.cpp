@@ -18,7 +18,6 @@
 #include "Axis.h"                       // for AxisX, AxisY, Axis, etc
 #include "CheckerboardEvent.h"          // for CheckerboardEvent
 #include "Compositor.h"                 // for Compositor
-#include "DesktopFlingPhysics.h"        // for DesktopFlingPhysics
 #include "FrameMetrics.h"               // for FrameMetrics, etc
 #include "GenericFlingAnimation.h"      // for GenericFlingAnimation
 #include "GestureEventListener.h"       // for GestureEventListener
@@ -28,7 +27,6 @@
 #include "InputQueue.h"                 // for InputQueue
 #include "Overscroll.h"                 // for OverscrollAnimation
 #include "OverscrollHandoffState.h"     // for OverscrollHandoffState
-#include "SimpleVelocityTracker.h"      // for SimpleVelocityTracker
 #include "UnitTransforms.h"             // for TransformTo
 #include "Units.h"                      // for CSSRect, CSSPoint, etc
 #include "base/message_loop.h"          // for MessageLoop
@@ -123,11 +121,6 @@ typedef GeckoContentController::TapType TapType;
 typedef mozilla::gfx::Point Point;
 typedef mozilla::gfx::Matrix4x4 Matrix4x4;
 
-// Choose between platform-specific implementations.
-typedef GenericOverscrollEffect OverscrollEffect;
-typedef PlatformSpecificStateBase
-    PlatformSpecificState;  // no extra state, just use the base class
-
 /**
  * \page APZCPrefs APZ preferences
  *
@@ -145,21 +138,6 @@ typedef PlatformSpecificStateBase
  * \li\b apz.allow_zooming_out
  * If set to true, APZ will allow zooming out past the initial scale on
  * desktop. This is false by default to match Chrome's behaviour.
- *
- * \li\b apz.android.chrome_fling_physics.friction
- * A tunable parameter for Chrome fling physics on Android that governs
- * how quickly a fling animation slows down due to friction (and therefore
- * also how far it reaches). Should be in the range [0-1].
- *
- * \li\b apz.android.chrome_fling_physics.inflexion
- * A tunable parameter for Chrome fling physics on Android that governs
- * the shape of the fling curve. Should be in the range [0-1].
- *
- * \li\b apz.android.chrome_fling_physics.stop_threshold
- * A tunable parameter for Chrome fling physics on Android that governs
- * how close the fling animation has to get to its target destination
- * before it stops.
- * Units: ParentLayer pixels
  *
  * \li\b apz.autoscroll.enabled
  * If set to true, autoscrolling is driven by APZ rather than the content
@@ -293,7 +271,6 @@ typedef PlatformSpecificStateBase
  * for a new sample, v(t0) is the velocity at the previous sample, f is the
  * value of this pref, and (t1 - t0) is the amount of time, in milliseconds,
  * that has elapsed between the two samples.\n
- * NOTE: Not currently used in Android fling calculations.
  *
  * \li\b apz.fling_min_velocity_threshold
  * Minimum velocity for a fling to actually kick off. If the user pans and lifts
@@ -314,8 +291,6 @@ typedef PlatformSpecificStateBase
  * animation completely. This is to prevent asymptotically approaching 0
  * velocity and rerendering unnecessarily.\n
  * Units: screen pixels per millisecond.\n
- * NOTE: Should not be set to anything
- * other than 0.0 for Android except for tests to disable flings.
  *
  * \li\b apz.keyboard.enabled
  * Determines whether scrolling with the keyboard will be allowed to be handled
@@ -519,42 +494,6 @@ static const double kDefaultEstimatedPaintDurationMs = 50;
  */
 static bool gIsHighMemSystem = false;
 static bool IsHighMemSystem() { return gIsHighMemSystem; }
-
-// An RAII class to hide the dynamic toolbar on Android.
-class MOZ_RAII AutoDynamicToolbarHider final {
- public:
-  explicit AutoDynamicToolbarHider(AsyncPanZoomController* aApzc)
-      : mApzc(aApzc) {
-    MOZ_ASSERT(mApzc);
-  }
-  ~AutoDynamicToolbarHider() {
-    if (mHideDynamicToolbar) {
-      RefPtr<GeckoContentController> controller =
-          mApzc->GetGeckoContentController();
-      controller->HideDynamicToolbar(mApzc->GetGuid());
-    }
-  }
-
-  void Hide() { mHideDynamicToolbar = true; }
-
-  friend class AsyncPanZoomController;
-
- private:
-  AsyncPanZoomController* mApzc;
-  bool mHideDynamicToolbar = false;
-};
-
-AsyncPanZoomAnimation* PlatformSpecificStateBase::CreateFlingAnimation(
-    AsyncPanZoomController& aApzc, const FlingHandoffState& aHandoffState,
-    float aPLPPI) {
-  return new GenericFlingAnimation<DesktopFlingPhysics>(aApzc, aHandoffState,
-                                                        aPLPPI);
-}
-
-UniquePtr<VelocityTracker> PlatformSpecificStateBase::CreateVelocityTracker(
-    Axis* aAxis) {
-  return std::make_unique<SimpleVelocityTracker>(aAxis);
-}
 
 SampleTime AsyncPanZoomController::GetFrameTime() const {
   APZCTreeManager* treeManagerLocal = GetApzcTreeManager();
@@ -820,7 +759,6 @@ AsyncPanZoomController::AsyncPanZoomController(
                            ViewportMaxScale() / ParentLayerToScreenScale(1)),
       mLastSampleTime(GetFrameTime()),
       mLastCheckerboardReport(GetFrameTime()),
-      mOverscrollEffect(std::make_unique<OverscrollEffect>(*this)),
       mState(NOTHING),
       mX(this),
       mY(this),
@@ -840,13 +778,6 @@ AsyncPanZoomController::AsyncPanZoomController(
 }
 
 AsyncPanZoomController::~AsyncPanZoomController() { MOZ_ASSERT(IsDestroyed()); }
-
-PlatformSpecificStateBase* AsyncPanZoomController::GetPlatformSpecificState() {
-  if (!mPlatformSpecificState) {
-    mPlatformSpecificState = std::make_unique<PlatformSpecificState>();
-  }
-  return mPlatformSpecificState.get();
-}
 
 already_AddRefed<GeckoContentController>
 AsyncPanZoomController::GetGeckoContentController() const {
@@ -3479,7 +3410,7 @@ bool AsyncPanZoomController::Contains(const ScreenIntPoint& aPoint) const {
 
 bool AsyncPanZoomController::IsInOverscrollGutter(
     const ScreenPoint& aHitTestPoint) const {
-  if (!IsPhysicallyOverscrolled()) {
+  if (!IsOverscrolled()) {
     return false;
   }
 
@@ -3514,10 +3445,6 @@ bool AsyncPanZoomController::IsInOverscrollGutter(
 }
 
 bool AsyncPanZoomController::IsOverscrolled() const {
-  return mOverscrollEffect->IsOverscrolled();
-}
-
-bool AsyncPanZoomController::IsPhysicallyOverscrolled() const {
   // As an optimization, avoid calling Apply/UnapplyAsyncTestAttributes
   // unless we're in a test environment where we need it.
   if (StaticPrefs::apz_overscroll_test_async_scroll_offset_enabled()) {
@@ -3799,10 +3726,7 @@ nsEventStatus AsyncPanZoomController::StartPanning(
 void AsyncPanZoomController::UpdateWithTouchAtDevicePoint(
     const MultiTouchInput& aEvent) {
   const SingleTouchData& touchData = aEvent.mTouches[0];
-  // Take historical touch data into account in order to improve the accuracy
-  // of the velocity estimate. On many Android devices, the touch screen samples
-  // at a higher rate than vsync (e.g. 100Hz vs 60Hz), and the historical data
-  // lets us take advantage of those high-rate samples.
+  // Include touch samples collected between frames in the velocity estimate.
   for (const auto& historicalData : touchData.mHistoricalData) {
     ParentLayerPoint historicalPoint = historicalData.mLocalScreenPoint;
     mX.UpdateWithTouchAtDevicePoint(historicalPoint.x,
@@ -4021,7 +3945,17 @@ void AsyncPanZoomController::OverscrollBy(ParentLayerPoint& aOverscroll) {
     overscrollableDirections -= ScrollDirection::eVertical;
   }
 
-  mOverscrollEffect->ConsumeOverscroll(aOverscroll, overscrollableDirections);
+  if (overscrollableDirections.contains(ScrollDirection::eHorizontal)) {
+    mX.OverscrollBy(aOverscroll.x);
+    aOverscroll.x = 0;
+  }
+  if (overscrollableDirections.contains(ScrollDirection::eVertical)) {
+    mY.OverscrollBy(aOverscroll.y);
+    aOverscroll.y = 0;
+  }
+  if (!overscrollableDirections.isEmpty()) {
+    ScheduleComposite();
+  }
 }
 
 RefPtr<const OverscrollHandoffChain>
@@ -4039,11 +3973,7 @@ AsyncPanZoomController::BuildOverscrollHandoffChain() {
 
 ParentLayerPoint AsyncPanZoomController::AttemptFling(
     const FlingHandoffState& aHandoffState) {
-  // The PLPPI computation acquires the tree lock, so it needs to be performed
-  // on the controller thread, and before the APZC lock is acquired.
   APZThreadUtils::AssertOnControllerThread();
-  float PLPPI = ComputePLPPI(PanStart(), aHandoffState.mVelocity);
-
   RecursiveMutexAutoLock lock(mRecursiveMutex);
 
   if (!IsPannable()) {
@@ -4088,32 +4018,10 @@ ParentLayerPoint AsyncPanZoomController::AttemptFling(
   ScrollSnapToDestination();
   if (!InScrollAnimation(ScrollAnimationKind::SmoothMsd)) {
     SetState(FLING);
-    RefPtr<AsyncPanZoomAnimation> fling =
-        GetPlatformSpecificState()->CreateFlingAnimation(*this, aHandoffState,
-                                                         PLPPI);
-    StartAnimation(fling.forget());
+    StartAnimation(do_AddRef(new GenericFlingAnimation(*this, aHandoffState)));
   }
 
   return residualVelocity;
-}
-
-float AsyncPanZoomController::ComputePLPPI(ParentLayerPoint aPoint,
-                                           ParentLayerPoint aDirection) const {
-  // Avoid division-by-zero.
-  if (aDirection == ParentLayerPoint()) {
-    return GetDPI();
-  }
-
-  // Convert |aDirection| into a unit vector.
-  aDirection = aDirection / aDirection.Length();
-
-  // Place the vector at |aPoint| and convert to screen coordinates.
-  // The length of the resulting vector is the number of Screen coordinates
-  // that equal 1 ParentLayer coordinate in the given direction.
-  float screenPerParent = ToScreenCoordinates(aDirection, aPoint).Length();
-
-  // Finally, factor in the DPI scale.
-  return GetDPI() / screenPerParent;
 }
 
 Maybe<CSSPoint> AsyncPanZoomController::GetCurrentAnimationDestination(
@@ -4188,8 +4096,7 @@ void AsyncPanZoomController::HandleFlingOverscroll(
         if (mState == OVERSCROLL_ANIMATION) {
           CancelAnimation(ExcludeOverscroll);
         }
-        mOverscrollEffect->RelieveOverscroll(residualVelocity,
-                                             aOverscrollSideBits);
+        StartOverscrollAnimation(residualVelocity, aOverscrollSideBits);
       }
 
       // Additionally snap back any other APZC in the handoff chain
@@ -4464,10 +4371,6 @@ void AsyncPanZoomController::CancelAnimation(CancelAnimationFlags aFlags) {
 }
 
 void AsyncPanZoomController::ClearOverscroll() {
-  mOverscrollEffect->ClearOverscroll();
-}
-
-void AsyncPanZoomController::ClearPhysicalOverscroll() {
   RecursiveMutexAutoLock lock(mRecursiveMutex);
   mX.ClearOverscroll();
   mY.ClearOverscroll();
@@ -4758,7 +4661,7 @@ bool AsyncPanZoomController::SnapBackIfOverscrolledForMomentum(
   // animation - if so, don't start a new one.
   if (IsOverscrolled() && mState != OVERSCROLL_ANIMATION) {
     APZC_LOG("%p is overscrolled, starting snap-back\n", this);
-    mOverscrollEffect->RelieveOverscroll(aVelocity, GetOverscrollSideBits());
+    StartOverscrollAnimation(aVelocity, GetOverscrollSideBits());
     return true;
   }
   return false;
@@ -5011,7 +4914,7 @@ AsyncTransformComponentMatrix AsyncPanZoomController::GetOverscrollTransform(
     return AsyncTransformComponentMatrix();
   }
 
-  if (!IsPhysicallyOverscrolled()) {
+  if (!IsOverscrolled()) {
     return AsyncTransformComponentMatrix();
   }
 
@@ -6296,50 +6199,8 @@ void AsyncPanZoomController::ZoomToRect(const ZoomTarget& aZoomTarget,
     return;
   }
 
-  AutoDynamicToolbarHider dynamicToolbarHider(this);
-
   {
     RecursiveMutexAutoLock lock(mRecursiveMutex);
-
-    // Long and short viewport heights, corresponding to CSS length values of
-    // 100lvh and 100svh.
-    const CSSCoord lvh = ToCSSPixels(Metrics().GetCompositionBounds().height);
-    const CSSCoord svh =
-        ToCSSPixels(Metrics().GetCompositionSizeWithoutDynamicToolbar().height);
-
-    // If we are zooming to focus an input element near the bottom of the
-    // scrollable rect, it may be covered up by the dynamic toolbar and we may
-    // not have room to scroll it into view. In such cases, trigger hiding of
-    // the dynamic toolbar to ensure the input element is visible.
-    if (aFlags & ZOOM_TO_FOCUSED_INPUT) {
-      const CSSCoord scrollableRectHeight =
-          Metrics().GetScrollableRect().height;
-
-      auto mightNeedToHideToolbar = [&]() -> bool {
-        // While the software keyboard is visible on resizes-visual mode,
-        // if the target rect is underneath of the toolbar, we will have to
-        // hide the toolbar.
-        if (aFlags & ZOOM_TO_FOCUSED_INPUT_ON_RESIZES_VISUAL) {
-          return true;
-        }
-        // FIXME: This condition is too strict even in resizes-content mode,
-        // it's possible for the toolbar to cover up an element at the bottom
-        // of the scrollable rect even if `scrollableRectHeight > lvh`.
-        // We need to either relax the condition, or find a different solution
-        // such as bug 1920019 comment 8.
-        return scrollableRectHeight > svh && scrollableRectHeight < lvh;
-      };
-
-      if (mightNeedToHideToolbar()) {
-        const CSSCoord targetDistanceFromBottom =
-            (Metrics().GetScrollableRect().YMost() -
-             aZoomTarget.targetRect.YMost());
-        const CSSCoord dynamicToolbarHeight = (lvh - svh);
-        if (targetDistanceFromBottom < dynamicToolbarHeight) {
-          dynamicToolbarHider.Hide();
-        }
-      }
-    }
 
     MOZ_ASSERT(Metrics().IsRootContent());
 
@@ -6360,6 +6221,7 @@ void AsyncPanZoomController::ZoomToRect(const ZoomTarget& aZoomTarget,
     // composited area with this frame.
     // A page shorter than 100lvh only needs to fill the composition bounds
     // without the dynamic toolbar.
+    const CSSCoord lvh = ToCSSPixels(compositionBounds.Height());
     const ParentLayerCoord heightToFill =
         cssPageRect.Height() < lvh
             ? ParentLayerCoord(

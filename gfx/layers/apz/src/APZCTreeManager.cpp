@@ -2621,14 +2621,7 @@ void APZCTreeManager::ZoomToRect(const ScrollableLayerGuid& aGuid,
 
       apzc = FindZoomableApzc(apzc);
       if (apzc) {
-        uint32_t flags = aFlags;
-        MutexAutoLock lock(mMapLock);
-        if (IsSoftwareKeyboardVisible(lock) &&
-            InteractiveWidgetMode(lock) ==
-                dom::InteractiveWidget::ResizesVisual) {
-          flags |= ZOOM_TO_FOCUSED_INPUT_ON_RESIZES_VISUAL;
-        }
-        apzc->ZoomToRect(zoomTarget, flags);
+        apzc->ZoomToRect(zoomTarget, aFlags);
       }
     }
     return;
