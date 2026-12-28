@@ -30,45 +30,20 @@ DEFINES['DAV1D_API'] = ''
 if CONFIG['MOZ_DAV1D_ASM']:
     DIRS += ['asm']
 
-    # Store the stack alignment that will be used.
-    stack_alignment = 0
-
-    # Default stack alignment can be 4 bytes on x86.
+    DEFINES['STACK_ALIGNMENT'] = 4 if CONFIG['TARGET_CPU'] == 'arm' else 16
     if CONFIG['TARGET_CPU'] == 'x86':
-        if CONFIG['OS_TARGET'] == 'WINNT':
-            # Allow the default to avoid crashes
-            stack_alignment = 4
-        else:
-            # Update stack alignment to 16 bytes.
-            stack_alignment = 16
-            if CONFIG['CC_TYPE'] == 'clang':
-                CFLAGS += ['-mstack-alignment=16']
-                for ep in entrypoint_source_files:
-                    SOURCES[ep].flags += ['-mstackrealign']
-            elif CONFIG['CC_TYPE'] == 'gcc':
-                CFLAGS += ['-mpreferred-stack-boundary=4']
-                for ep in entrypoint_source_files:
-                    SOURCES[ep].flags += ['-mincoming-stack-boundary=2']
-    elif CONFIG['TARGET_CPU'] == 'arm':
-        stack_alignment = 4
-    elif CONFIG['TARGET_CPU'] in ('x86_64', 'aarch64'):
-        # The default stack alignment is 16 bytes.
-        stack_alignment = 16
-    else:
-        error('Cpu arch %s is not expected' % CONFIG['TARGET_CPU'])
+        if CONFIG['CC_TYPE'] == 'clang':
+            CFLAGS += ['-mstack-alignment=16']
+            for ep in entrypoint_source_files:
+                SOURCES[ep].flags += ['-mstackrealign']
+        elif CONFIG['CC_TYPE'] == 'gcc':
+            CFLAGS += ['-mpreferred-stack-boundary=4']
+            for ep in entrypoint_source_files:
+                SOURCES[ep].flags += ['-mincoming-stack-boundary=2']
 
-    # Set the macro here instead of config.h
-    if stack_alignment == 0:
-        error('Stack alignment cannot be zero.')
-    DEFINES['STACK_ALIGNMENT'] = stack_alignment
-
-if CONFIG['OS_TARGET'] == 'Linux':
-    # For fuzzing, We only support building on Linux currently.
-    include('/tools/fuzzing/libfuzzer-config.mozbuild')
-    if CONFIG['FUZZING_INTERFACES']:
-        TEST_DIRS += [
-            'test/fuzztest'
-        ]
+include('/tools/fuzzing/libfuzzer-config.mozbuild')
+if CONFIG['FUZZING_INTERFACES']:
+    TEST_DIRS += ['test/fuzztest']
 
 # common sources
 SOURCES += [
@@ -201,11 +176,6 @@ EXPORTS.dav1d += [
    '../../third_party/dav1d/include/dav1d/headers.h',
    '../../third_party/dav1d/include/dav1d/picture.h',
 ]
-
-if CONFIG['OS_TARGET'] == 'WINNT':
-    SOURCES += [
-        '../../third_party/dav1d/src/win32/thread.c'
-    ]
 
 if CONFIG['CC_TYPE'] == 'gcc':
     LOCAL_INCLUDES += ['../../third_party/dav1d/include/compat/gcc/']

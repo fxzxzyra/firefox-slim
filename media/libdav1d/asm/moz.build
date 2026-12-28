@@ -24,47 +24,19 @@ CFLAGS += [
     '-I%s/dist/include/dav1d/' % TOPOBJDIR,
 ]
 
-# Store the stack alignment that will be used.
-stack_alignment = 0
-
-# Attaching config.asm file
+DEFINES['STACK_ALIGNMENT'] = 4 if CONFIG['TARGET_CPU'] == 'arm' else 16
 if CONFIG['TARGET_CPU'] == 'x86':
-    # Default stack alignment can be 4 bytes.
-    if CONFIG['OS_TARGET'] == 'WINNT':
-        stack_alignment = 4
-        ASFLAGS += ['-I%s/media/libdav1d/asm/x86_32/win/' % TOPSRCDIR]
-    else:
-        ASFLAGS += ['-I%s/media/libdav1d/asm/x86_32/' % TOPSRCDIR]
-        stack_alignment = 16
-        # Change stack alignment to 16 bytes.
-        if CONFIG['CC_TYPE'] == 'clang':
-            CFLAGS += ['-mstack-alignment=16']
-        elif CONFIG['CC_TYPE'] == 'gcc':
-            CFLAGS += ['-mpreferred-stack-boundary=4']
+    ASFLAGS += ['-I%s/media/libdav1d/asm/x86_32/' % TOPSRCDIR]
+    if CONFIG['CC_TYPE'] == 'clang':
+        CFLAGS += ['-mstack-alignment=16']
+    elif CONFIG['CC_TYPE'] == 'gcc':
+        CFLAGS += ['-mpreferred-stack-boundary=4']
 elif CONFIG['TARGET_CPU'] == 'x86_64':
-    # Default stack aligment is 16 bytes.
-    stack_alignment = 16
-    if CONFIG['OS_TARGET'] == 'Darwin':
-        ASFLAGS += ['-I%s/media/libdav1d/asm/x86_64/osx/' % TOPSRCDIR]
-    elif CONFIG['OS_TARGET'] == 'WINNT':
-        ASFLAGS += ['-I%s/media/libdav1d/asm/x86_64/win/' % TOPSRCDIR]
-    else:
-        # The rest of the platforms are all Linux-like: plain Linux
-        # Android, OpenBSD, NetBSD, FreeBSD, DragonFly, SunOS
-        ASFLAGS += ['-I%s/media/libdav1d/asm/x86_64/linux/' % TOPSRCDIR]
-elif CONFIG['TARGET_CPU'] == 'arm':
-    stack_alignment = 4
-    ASFLAGS += ['-I%s/dist/include/dav1d/' % TOPOBJDIR]
-elif CONFIG['TARGET_CPU'] == 'aarch64':
-    stack_alignment = 16
+    ASFLAGS += ['-I%s/media/libdav1d/asm/x86_64/linux/' % TOPSRCDIR]
+elif CONFIG['TARGET_CPU'] in ('arm', 'aarch64'):
     ASFLAGS += ['-I%s/dist/include/dav1d/' % TOPOBJDIR]
 else:
     error('Cpu arch %s is not expected' % CONFIG['TARGET_CPU'])
-
-# Set the macro here instead of config.h
-if stack_alignment == 0:
-    error('Stack alignment cannot be zero.')
-DEFINES['STACK_ALIGNMENT'] = stack_alignment
 
 if CONFIG['TARGET_CPU'] in ('x86', 'x86_64'):
     ASFLAGS += ['-Dprivate_prefix=dav1d']
@@ -138,29 +110,7 @@ if CONFIG['TARGET_CPU'] in ('x86', 'x86_64'):
         '../../../third_party/dav1d/src/x86/refmvs.asm',
     ]
 
-    # BITDEPTH
-    # All the files here should be *_tmpl.c, and the should not appear in SOURCES,
-    # since they require BITDEPTH to be defined
-    relative_path = '../../../third_party/dav1d/src/x86/'
-    bitdepth_basenames = [
-    ]
-
-
-    for f in bitdepth_basenames:
-        SOURCES += [
-            '!16bd_%s' % f
-        ]
-        GeneratedFile('16bd_%s' % f, script='../generate_source.py',
-                      entry_point='add_define', inputs=[relative_path + f],
-                      flags=['BITDEPTH', '16'])
-        SOURCES += [
-            '!8bd_%s' % f
-        ]
-        GeneratedFile('8bd_%s' % f, script='../generate_source.py',
-                      entry_point='add_define', inputs=[relative_path + f],
-                      flags=['BITDEPTH', '8'])
-
-elif CONFIG['TARGET_CPU'] == 'arm' or CONFIG['TARGET_CPU'] == 'aarch64':
+else:
     SOURCES += [
         '../../../third_party/dav1d/src/arm/cpu.c',
     ]
@@ -169,27 +119,6 @@ elif CONFIG['TARGET_CPU'] == 'arm' or CONFIG['TARGET_CPU'] == 'aarch64':
         '../../../third_party/dav1d/src/arm/cpu.h',
         '../../../third_party/dav1d/src/arm/msac.h',
     ]
-
-    # BITDEPTH c file
-    # All the files here should be *_tmpl.c, and the should not appear in SOURCES,
-    # since they require BITDEPTH to be defined
-    relative_path = '../../../third_party/dav1d/src/arm/'
-    bitdepth_basenames = [
-    ]
-
-    for f in bitdepth_basenames:
-        SOURCES += [
-            '!16bd_%s' % f
-        ]
-        GeneratedFile('16bd_%s' % f, script='../generate_source.py',
-                      entry_point='add_define', inputs=[relative_path + f],
-                      flags=['BITDEPTH', '16'])
-        SOURCES += [
-            '!8bd_%s' % f
-        ]
-        GeneratedFile('8bd_%s' % f, script='../generate_source.py',
-                      entry_point='add_define', inputs=[relative_path + f],
-                      flags=['BITDEPTH', '8'])
 
     # BITDEPTH .S files
     if CONFIG['TARGET_CPU'] == 'aarch64':

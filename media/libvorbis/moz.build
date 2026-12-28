@@ -41,13 +41,7 @@ if not CONFIG["MOZ_SYSTEM_VORBIS"]:
 
     LOCAL_INCLUDES += ['/third_party/vorbis/lib']
 
-    if CONFIG['OS_ARCH'] == 'SunOS':
-        DEFINES['HAVE_ALLOCA_H'] = True
-
-    if CONFIG["OS_ARCH"] == "Linux":
-        OS_LIBS += [
-            "m",
-        ]
+    OS_LIBS += ["m"]
 
     # We allow warnings for third-party code that can be updated from upstream.
     AllowCompilerWarnings()
