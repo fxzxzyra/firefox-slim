@@ -5,19 +5,20 @@
 #include "ScreenOrientation.h"
 
 #include "mozilla/DOMEventTargetHelper.h"
-#include "mozilla/Hal.h"
+#include "mozilla/HalScreenConfiguration.h"
 #include "mozilla/Preferences.h"
-#include "mozilla/StaticPrefs_browser.h"
-#include "mozilla/dom/ContentChild.h"
+#include "mozilla/dom/BrowsingContext.h"
 #include "mozilla/dom/Document.h"
 #include "mozilla/dom/Event.h"
 #include "mozilla/dom/Promise.h"
 #include "nsContentUtils.h"
 #include "nsGlobalWindowInner.h"
-#include "nsIDocShell.h"
+#include "nsIDOMEventListener.h"
 #include "nsPIDOMWindowInlines.h"
+#include "nsRFPService.h"
 #include "nsSandboxFlags.h"
 #include "nsScreen.h"
+#include "nsThreadUtils.h"
 
 using namespace mozilla;
 using namespace mozilla::dom;
@@ -42,22 +43,6 @@ static OrientationType InternalOrientationToType(
       return OrientationType::Landscape_primary;
     case hal::ScreenOrientation::LandscapeSecondary:
       return OrientationType::Landscape_secondary;
-    default:
-      MOZ_CRASH("Bad aOrientation value");
-  }
-}
-
-static hal::ScreenOrientation OrientationTypeToInternal(
-    OrientationType aOrientation) {
-  switch (aOrientation) {
-    case OrientationType::Portrait_primary:
-      return hal::ScreenOrientation::PortraitPrimary;
-    case OrientationType::Portrait_secondary:
-      return hal::ScreenOrientation::PortraitSecondary;
-    case OrientationType::Landscape_primary:
-      return hal::ScreenOrientation::LandscapePrimary;
-    case OrientationType::Landscape_secondary:
-      return hal::ScreenOrientation::LandscapeSecondary;
     default:
       MOZ_CRASH("Bad aOrientation value");
   }
@@ -96,22 +81,6 @@ ScreenOrientation::ScreenOrientation(nsPIDOMWindowInner* aWindow,
   return screenOrientation.forget();
 }
 
-ScreenOrientation::~ScreenOrientation() {
-  ReleaseOwnLock();
-  MOZ_ASSERT(!mFullscreenListener);
-}
-
-class ScreenOrientation::FullscreenEventListener final
-    : public nsIDOMEventListener {
-  ~FullscreenEventListener() = default;
-
- public:
-  FullscreenEventListener() = default;
-
-  NS_DECL_ISUPPORTS
-  NS_DECL_NSIDOMEVENTLISTENER
-};
-
 class ScreenOrientation::VisibleEventListener final
     : public nsIDOMEventListener {
   ~VisibleEventListener() = default;
@@ -123,526 +92,44 @@ class ScreenOrientation::VisibleEventListener final
   NS_DECL_NSIDOMEVENTLISTENER
 };
 
-class ScreenOrientation::LockOrientationTask final : public nsIRunnable {
-  ~LockOrientationTask();
+ScreenOrientation::~ScreenOrientation() = default;
 
- public:
-  NS_DECL_ISUPPORTS
-  NS_DECL_NSIRUNNABLE
-
-  LockOrientationTask(ScreenOrientation* aScreenOrientation, Promise* aPromise,
-                      hal::ScreenOrientation aOrientationLock,
-                      Document* aDocument, bool aIsFullscreen);
-
- protected:
-  bool OrientationLockContains(OrientationType aOrientationType);
-
-  RefPtr<ScreenOrientation> mScreenOrientation;
-  RefPtr<Promise> mPromise;
-  hal::ScreenOrientation mOrientationLock;
-  WeakPtr<Document> mDocument;
-  bool mIsFullscreen;
-};
-
-NS_IMPL_ISUPPORTS(ScreenOrientation::LockOrientationTask, nsIRunnable)
-
-ScreenOrientation::LockOrientationTask::LockOrientationTask(
-    ScreenOrientation* aScreenOrientation, Promise* aPromise,
-    hal::ScreenOrientation aOrientationLock, Document* aDocument,
-    bool aIsFullscreen)
-    : mScreenOrientation(aScreenOrientation),
-      mPromise(aPromise),
-      mOrientationLock(aOrientationLock),
-      mDocument(aDocument),
-      mIsFullscreen(aIsFullscreen) {
-  MOZ_ASSERT(aScreenOrientation);
-  MOZ_ASSERT(aPromise);
-  MOZ_ASSERT(aDocument);
-}
-
-ScreenOrientation::LockOrientationTask::~LockOrientationTask() = default;
-
-bool ScreenOrientation::LockOrientationTask::OrientationLockContains(
-    OrientationType aOrientationType) {
-  return bool(mOrientationLock & OrientationTypeToInternal(aOrientationType));
-}
-
-NS_IMETHODIMP
-ScreenOrientation::LockOrientationTask::Run() {
-  if (!mPromise) {
+nsresult ScreenOrientation::CheckLockRequest(bool aLock) const {
+  nsPIDOMWindowInner* owner = GetOwnerWindow();
+  Document* doc = owner ? owner->GetDoc() : nullptr;
+  if (!doc || !owner->GetDocShell()) {
+    return NS_ERROR_DOM_INVALID_STATE_ERR;
+  }
+  if (owner->GetBrowsingContext()->IsChrome()) {
     return NS_OK;
   }
-
-  if (!mDocument) {
-    mPromise->MaybeReject(NS_ERROR_DOM_ABORT_ERR);
-    return NS_OK;
+  if (!owner->IsFullyActive()) {
+    return NS_ERROR_DOM_INVALID_STATE_ERR;
   }
-
-  nsCOMPtr<nsPIDOMWindowInner> owner = mScreenOrientation->GetOwnerWindow();
-  if (!owner || !owner->IsFullyActive()) {
-    mPromise->MaybeRejectWithAbortError("The document is not fully active.");
-    return NS_OK;
+  if ((doc->GetSandboxFlags() & SANDBOXED_ORIENTATION_LOCK) || doc->Hidden()) {
+    return NS_ERROR_DOM_SECURITY_ERR;
   }
-
-  // Step to lock the orientation as defined in the spec.
-  if (mDocument->GetOrientationPendingPromise() != mPromise) {
-    // The document's pending promise is not associated with this task
-    // to lock orientation. There has since been another request to
-    // lock orientation, thus we don't need to do anything. Old promise
-    // should be been rejected.
-    return NS_OK;
+  if (aLock && !doc->Fullscreen() && !doc->HasPendingFullscreenRequests() &&
+      !Preferences::GetBool(
+          "dom.screenorientation.testing.non_fullscreen_lock_allow", false)) {
+    return NS_ERROR_DOM_SECURITY_ERR;
   }
-
-  if (mDocument->Hidden()) {
-    // Active orientation lock is not the document's orientation lock.
-    mPromise->MaybeResolveWithUndefined();
-    mDocument->ClearOrientationPendingPromise();
-    return NS_OK;
-  }
-
-  if (mOrientationLock == hal::ScreenOrientation::None) {
-    mScreenOrientation->UnlockDeviceOrientation();
-    mPromise->MaybeResolveWithUndefined();
-    mDocument->ClearOrientationPendingPromise();
-    return NS_OK;
-  }
-
-  BrowsingContext* bc = mDocument->GetBrowsingContext();
-  if (!bc) {
-    mPromise->MaybeResolveWithUndefined();
-    mDocument->ClearOrientationPendingPromise();
-    return NS_OK;
-  }
-
-  OrientationType previousOrientationType = bc->GetCurrentOrientationType();
-  mScreenOrientation->LockDeviceOrientation(mOrientationLock, mIsFullscreen)
-      ->Then(
-          GetCurrentSerialEventTarget(), __func__,
-          [self = RefPtr{this}, previousOrientationType](
-              const GenericNonExclusivePromise::ResolveOrRejectValue& aValue) {
-            if (self->mPromise->State() != Promise::PromiseState::Pending) {
-              // mPromise is already resolved or rejected by
-              // DispatchChangeEventAndResolvePromise() or
-              // AbortInProcessOrientationPromises().
-              return;
-            }
-
-            if (aValue.IsReject()) {
-              // Since current device doesn't support lock orientation or
-              // causes something device error, we should throw it, instead of
-              // abort.
-              self->mPromise->MaybeReject(aValue.RejectValue());
-              self->mDocument->ClearOrientationPendingPromise();
-              return;
-            }
-
-            if (!self->mDocument || !self->mDocument->IsFullyActive()) {
-              // Pending promise in document will be clear during destroying
-              // document.
-              self->mPromise->MaybeReject(NS_ERROR_DOM_ABORT_ERR);
-              // Since orientation.lock is failed, but system side might be
-              // successful, reset orientation lock.
-              if (self->mDocument) {
-                BrowsingContext* bc = self->mDocument->GetBrowsingContext();
-                bc = bc ? bc->Top() : nullptr;
-                if (bc) {
-                  bc->SetOrientationLock(hal::ScreenOrientation::None,
-                                         IgnoreErrors());
-                  self->mScreenOrientation->UnlockDeviceOrientation();
-                }
-              }
-
-              return;
-            }
-
-            if (self->mDocument->GetOrientationPendingPromise() !=
-                self->mPromise) {
-              // mPromise is old promise now and document has new promise by
-              // later `orientation.lock` call. Old promise is already rejected
-              // by AbortInProcessOrientationPromises()
-              return;
-            }
-
-            // LockDeviceOrientation won't change orientation, so change
-            // event isn't fired.
-            if (BrowsingContext* bc = self->mDocument->GetBrowsingContext()) {
-              OrientationType currentOrientationType =
-                  bc->GetCurrentOrientationType();
-              if ((previousOrientationType == currentOrientationType &&
-                   self->OrientationLockContains(currentOrientationType)) ||
-                  (self->mOrientationLock == hal::ScreenOrientation::Default &&
-                   bc->GetCurrentOrientationAngle() == 0)) {
-                // Orientation lock will not cause an orientation change, so
-                // we need to manually resolve the promise here.
-                self->mPromise->MaybeResolveWithUndefined();
-                self->mDocument->ClearOrientationPendingPromise();
-              }
-            }
-          });
-
   return NS_OK;
 }
 
-already_AddRefed<Promise> ScreenOrientation::Lock(
-    OrientationLockType aOrientation, ErrorResult& aRv) {
-  hal::ScreenOrientation orientation = hal::ScreenOrientation::None;
-
-  switch (aOrientation) {
-    case OrientationLockType::Any:
-      orientation = hal::ScreenOrientation::PortraitPrimary |
-                    hal::ScreenOrientation::PortraitSecondary |
-                    hal::ScreenOrientation::LandscapePrimary |
-                    hal::ScreenOrientation::LandscapeSecondary;
-      break;
-    case OrientationLockType::Natural:
-      orientation |= hal::ScreenOrientation::Default;
-      break;
-    case OrientationLockType::Landscape:
-      orientation = hal::ScreenOrientation::LandscapePrimary |
-                    hal::ScreenOrientation::LandscapeSecondary;
-      break;
-    case OrientationLockType::Portrait:
-      orientation = hal::ScreenOrientation::PortraitPrimary |
-                    hal::ScreenOrientation::PortraitSecondary;
-      break;
-    case OrientationLockType::Portrait_primary:
-      orientation = hal::ScreenOrientation::PortraitPrimary;
-      break;
-    case OrientationLockType::Portrait_secondary:
-      orientation = hal::ScreenOrientation::PortraitSecondary;
-      break;
-    case OrientationLockType::Landscape_primary:
-      orientation = hal::ScreenOrientation::LandscapePrimary;
-      break;
-    case OrientationLockType::Landscape_secondary:
-      orientation = hal::ScreenOrientation::LandscapeSecondary;
-      break;
-    default:
-      NS_WARNING("Unexpected orientation type");
-      aRv.Throw(NS_ERROR_UNEXPECTED);
-      return nullptr;
-  }
-
-  return LockInternal(orientation, aRv);
-}
-
-// Wait for document entered fullscreen.
-class FullscreenWaitListener final : public nsIDOMEventListener {
- private:
-  ~FullscreenWaitListener() = default;
-
- public:
-  FullscreenWaitListener() = default;
-
-  NS_DECL_ISUPPORTS
-
-  // When we have pending fullscreen request, we will wait for the completion or
-  // cancel of it.
-  RefPtr<GenericPromise> Promise(Document* aDocument) {
-    if (aDocument->Fullscreen()) {
-      return GenericPromise::CreateAndResolve(true, __func__);
-    }
-
-    if (NS_FAILED(InstallEventListener(aDocument))) {
-      return GenericPromise::CreateAndReject(NS_ERROR_FAILURE, __func__);
-    }
-
-    MOZ_ASSERT(aDocument->HasPendingFullscreenRequests());
-    return mHolder.Ensure(__func__);
-  }
-
-  NS_IMETHODIMP HandleEvent(Event* aEvent) override {
-    nsAutoString eventType;
-    aEvent->GetType(eventType);
-
-    if (eventType.EqualsLiteral("pagehide")) {
-      mHolder.Reject(NS_ERROR_FAILURE, __func__);
-      CleanupEventListener();
-      return NS_OK;
-    }
-
-    MOZ_ASSERT(eventType.EqualsLiteral("fullscreenchange") ||
-               eventType.EqualsLiteral("fullscreenerror") ||
-               eventType.EqualsLiteral("pagehide"));
-    if (mDocument->Fullscreen()) {
-      mHolder.Resolve(true, __func__);
-    } else {
-      mHolder.Reject(NS_ERROR_FAILURE, __func__);
-    }
-    CleanupEventListener();
-    return NS_OK;
-  }
-
- private:
-  nsresult InstallEventListener(Document* aDoc) {
-    if (mDocument) {
-      return NS_OK;
-    }
-
-    mDocument = aDoc;
-    nsresult rv = aDoc->AddSystemEventListener(u"fullscreenchange"_ns, this,
-                                               /* aUseCapture = */ true);
-    if (NS_FAILED(rv)) {
-      CleanupEventListener();
-      return rv;
-    }
-
-    rv = aDoc->AddSystemEventListener(u"fullscreenerror"_ns, this,
-                                      /* aUseCapture = */ true);
-    if (NS_FAILED(rv)) {
-      CleanupEventListener();
-      return rv;
-    }
-
-    nsPIDOMWindowOuter* window = aDoc->GetWindow();
-    nsCOMPtr<EventTarget> target = do_QueryInterface(window);
-    if (!target) {
-      CleanupEventListener();
-      return NS_ERROR_FAILURE;
-    }
-    rv = target->AddSystemEventListener(u"pagehide"_ns, this,
-                                        /* aUseCapture = */ true,
-                                        /* aWantsUntrusted = */ false);
-    if (NS_FAILED(rv)) {
-      CleanupEventListener();
-      return rv;
-    }
-
-    return NS_OK;
-  }
-
-  void CleanupEventListener() {
-    if (!mDocument) {
-      return;
-    }
-    RefPtr<FullscreenWaitListener> kungFuDeathGrip(this);
-    mDocument->RemoveSystemEventListener(u"fullscreenchange"_ns, this, true);
-    mDocument->RemoveSystemEventListener(u"fullscreenerror"_ns, this, true);
-    nsPIDOMWindowOuter* window = mDocument->GetWindow();
-    nsCOMPtr<EventTarget> target = do_QueryInterface(window);
-    if (target) {
-      target->RemoveSystemEventListener(u"pagehide"_ns, this, true);
-    }
-    mDocument = nullptr;
-  }
-
-  MozPromiseHolder<GenericPromise> mHolder;
-  RefPtr<Document> mDocument;
-};
-
-NS_IMPL_ISUPPORTS(FullscreenWaitListener, nsIDOMEventListener)
-
-void ScreenOrientation::AbortInProcessOrientationPromises(
-    BrowsingContext* aBrowsingContext) {
-  MOZ_ASSERT(aBrowsingContext);
-
-  aBrowsingContext = aBrowsingContext->Top();
-  aBrowsingContext->PreOrderWalk([](BrowsingContext* aContext) {
-    nsIDocShell* docShell = aContext->GetDocShell();
-    if (docShell) {
-      Document* doc = docShell->GetDocument();
-      if (doc) {
-        Promise* promise = doc->GetOrientationPendingPromise();
-        if (promise) {
-          promise->MaybeReject(NS_ERROR_DOM_ABORT_ERR);
-          doc->ClearOrientationPendingPromise();
-        }
-      }
-    }
-  });
-}
-
-// https://w3c.github.io/screen-orientation/#dfn-common-safety-checks.
-
-// static
-bool ScreenOrientation::CommonSafetyChecks(nsPIDOMWindowInner* aOwner,
-                                           Document* aDocument,
-                                           ErrorResult& aRv) {
-  MOZ_ASSERT(aOwner);
-  MOZ_ASSERT(aDocument);
-
-  // Chrome can always lock the screen orientation.
-  if (aOwner->GetBrowsingContext()->IsChrome()) {
-    return true;
-  }
-
-  // 5.4.1.
-  // If document is not fully active, throw an "InvalidStateError" DOMException.
-  if (!aOwner->IsFullyActive()) {
-    aRv.Throw(NS_ERROR_DOM_INVALID_STATE_ERR);
-    return false;
-  }
-
-  // 5.4.2.
-  // If document has the sandboxed orientation lock browsing context flag set,
-  // throw "SecurityError" DOMException.
-  if (aDocument->GetSandboxFlags() & SANDBOXED_ORIENTATION_LOCK) {
-    aRv.Throw(NS_ERROR_DOM_SECURITY_ERR);
-    return false;
-  }
-
-  // 5.4.3.
-  // If document's visibility state is "hidden", throw "SecurityError"
-  // DOMException.
-  if (aDocument->Hidden()) {
-    aRv.Throw(NS_ERROR_DOM_SECURITY_ERR);
-    return false;
-  }
-
-  return true;
-}
-
-already_AddRefed<Promise> ScreenOrientation::LockInternal(
-    hal::ScreenOrientation aOrientation, ErrorResult& aRv) {
-  // Steps to apply an orientation lock as defined in spec.
-
-  // Step 1.
-  // Let document be this's relevant global object's associated Document.
-
-  Document* doc = GetResponsibleDocument();
-  if (NS_WARN_IF(!doc)) {
-    aRv.Throw(NS_ERROR_DOM_INVALID_STATE_ERR);
-    return nullptr;
-  }
-
-  nsCOMPtr<nsPIDOMWindowInner> owner = GetOwnerWindow();
-  if (NS_WARN_IF(!owner)) {
-    aRv.Throw(NS_ERROR_DOM_INVALID_STATE_ERR);
-    return nullptr;
-  }
-
-  nsCOMPtr<nsIDocShell> docShell = owner->GetDocShell();
-  if (NS_WARN_IF(!docShell)) {
-    aRv.Throw(NS_ERROR_DOM_INVALID_STATE_ERR);
-    return nullptr;
-  }
-
-  nsCOMPtr<nsIGlobalObject> go = do_QueryInterface(owner);
-  MOZ_ASSERT(go);
-  RefPtr<Promise> p = Promise::Create(go, aRv);
-  if (NS_WARN_IF(aRv.Failed())) {
-    return nullptr;
-  }
-
-  if (!CommonSafetyChecks(owner, doc, aRv)) {
-    if (aOrientation == hal::ScreenOrientation::None) {
-      // When unlock, throws a DOM exception.
-      return nullptr;
-    }
-    p->MaybeReject(aRv.StealNSResult());
-    return p.forget();
-  }
-
-  // If document doesn't meet the pre-lock conditions, or locking would be a
-  // security risk, return a promise rejected with a "SecurityError"
-  // DOMException and abort these steps.
-
-  LockPermission perm = GetLockOrientationPermission(owner, doc);
-  if (perm == LOCK_DENIED) {
-    p->MaybeReject(NS_ERROR_DOM_SECURITY_ERR);
-    return p.forget();
-  }
-
-  // Step 4.
-  // If the user agent does not support locking the screen orientation to
-  // orientation, return a promise rejected with a "NotSupportedError"
-  // DOMException and abort these steps.
-
-  // User agent does not support locking the screen orientation.
-  p->MaybeReject(NS_ERROR_DOM_NOT_SUPPORTED_ERR);
-  return p.forget();
-}
-
-RefPtr<GenericNonExclusivePromise> ScreenOrientation::LockDeviceOrientation(
-    hal::ScreenOrientation aOrientation, bool aIsFullscreen) {
-  if (!GetOwnerWindow()) {
-    return GenericNonExclusivePromise::CreateAndReject(NS_ERROR_DOM_ABORT_ERR,
-                                                       __func__);
-  }
-
-  nsCOMPtr<EventTarget> target = GetOwnerWindow()->GetDoc();
-  // We need to register a listener so we learn when we leave fullscreen
-  // and when we will have to unlock the screen.
-  // This needs to be done before LockScreenOrientation call to make sure
-  // the locking can be unlocked.
-  if (aIsFullscreen && !target) {
-    return GenericNonExclusivePromise::CreateAndReject(NS_ERROR_DOM_ABORT_ERR,
-                                                       __func__);
-  }
-
-  // We are fullscreen and lock has been accepted.
-  if (aIsFullscreen) {
-    if (!mFullscreenListener) {
-      mFullscreenListener = new FullscreenEventListener();
-    }
-
-    nsresult rv = target->AddSystemEventListener(u"fullscreenchange"_ns,
-                                                 mFullscreenListener,
-                                                 /* aUseCapture = */ true);
-    if (NS_WARN_IF(NS_FAILED(rv))) {
-      return GenericNonExclusivePromise::CreateAndReject(NS_ERROR_DOM_ABORT_ERR,
-                                                         __func__);
-    }
-  }
-
-  mLocked = true;
-  return hal::LockScreenOrientation(aOrientation);
+already_AddRefed<Promise> ScreenOrientation::Lock(OrientationLockType,
+                                                 ErrorResult& aRv) {
+  // Linux does not support locking. Document and permission errors take
+  // precedence over NotSupportedError.
+  nsresult rv = CheckLockRequest(true);
+  aRv.Throw(NS_FAILED(rv) ? rv : NS_ERROR_DOM_NOT_SUPPORTED_ERR);
+  return nullptr;
 }
 
 void ScreenOrientation::Unlock(ErrorResult& aRv) {
-  if (RefPtr<Promise> p = LockInternal(hal::ScreenOrientation::None, aRv)) {
-    // Don't end up reporting unhandled promise rejection since
-    // screen.orientation.unlock doesn't return promise.
-    MOZ_ALWAYS_TRUE(p->SetAnyPromiseIsHandled());
-  }
-}
-
-void ScreenOrientation::UnlockDeviceOrientation() {
-  hal::UnlockScreenOrientation();
-  mLocked = false;
-  CleanupFullscreenListener();
-}
-
-void ScreenOrientation::CleanupFullscreenListener() {
-  if (!mFullscreenListener || !GetOwnerWindow()) {
-    mFullscreenListener = nullptr;
-    return;
-  }
-
-  // Remove event listener in case of fullscreen lock.
-  if (nsCOMPtr<EventTarget> target = GetOwnerWindow()->GetDoc()) {
-    target->RemoveSystemEventListener(u"fullscreenchange"_ns,
-                                      mFullscreenListener,
-                                      /* useCapture */ true);
-  }
-
-  mFullscreenListener = nullptr;
-}
-
-// static
-void ScreenOrientation::ReleaseLock(Document* aDocument) {
-  if (auto* win = nsGlobalWindowInner::Cast(aDocument->GetInnerWindow());
-      win && win->HasScreen()) {
-    win->Screen()->Orientation()->ReleaseOwnLock();
-  }
-}
-
-void ScreenOrientation::ReleaseOwnLock() {
-  CleanupFullscreenListener();
-  if (!mLocked) {
-    return;
-  }
-  mLocked = false;
-
-  Document* doc = GetResponsibleDocument();
-  BrowsingContext* bc = doc ? doc->GetBrowsingContext() : nullptr;
-  bc = bc ? bc->Top() : nullptr;
-  if (!bc || bc->GetOrientationLock() == hal::ScreenOrientation::None) {
-    return;
-  }
-  bc->SetOrientationLock(hal::ScreenOrientation::None, IgnoreErrors());
-  if (bc->IsActive()) {
-    hal::UnlockScreenOrientation();
+  nsresult rv = CheckLockRequest(false);
+  if (NS_FAILED(rv)) {
+    aRv.Throw(rv);
   }
 }
 
@@ -654,11 +141,8 @@ OrientationType ScreenOrientation::DeviceType(CallerType aCallerType) const {
     if (!bc) {
       return nsRFPService::GetDefaultOrientationType();
     }
-    if (bc->GetOrientationLock() == hal::ScreenOrientation::None) {
-      CSSIntSize size = bc->TopInnerSizeSpoofedForRFP();
-      return nsRFPService::ViewportSizeToOrientationType(size.width,
-                                                         size.height);
-    }
+    CSSIntSize size = bc->TopInnerSizeSpoofedForRFP();
+    return nsRFPService::ViewportSizeToOrientationType(size.width, size.height);
   }
   return mType;
 }
@@ -671,10 +155,8 @@ uint16_t ScreenOrientation::DeviceAngle(CallerType aCallerType) const {
     if (!bc) {
       return 0;
     }
-    if (bc->GetOrientationLock() == hal::ScreenOrientation::None) {
-      CSSIntSize size = bc->TopInnerSizeSpoofedForRFP();
-      return nsRFPService::ViewportSizeToAngle(size.width, size.height);
-    }
+    CSSIntSize size = bc->TopInnerSizeSpoofedForRFP();
+    return nsRFPService::ViewportSizeToAngle(size.width, size.height);
   }
   return mAngle;
 }
@@ -690,8 +172,7 @@ OrientationType ScreenOrientation::GetType(CallerType aCallerType,
 
   OrientationType orientation = bc->GetCurrentOrientationType();
   if (nsContentUtils::ShouldResistFingerprinting(
-          aCallerType, GetRelevantGlobal(), RFPTarget::ScreenOrientation) &&
-      bc->GetOrientationLock() == hal::ScreenOrientation::None) {
+          aCallerType, GetRelevantGlobal(), RFPTarget::ScreenOrientation)) {
     CSSIntSize size = bc->TopInnerSizeSpoofedForRFP();
     return nsRFPService::ViewportSizeToOrientationType(size.width, size.height);
   }
@@ -709,35 +190,11 @@ uint16_t ScreenOrientation::GetAngle(CallerType aCallerType,
 
   uint16_t angle = static_cast<uint16_t>(bc->GetCurrentOrientationAngle());
   if (nsContentUtils::ShouldResistFingerprinting(
-          aCallerType, GetRelevantGlobal(), RFPTarget::ScreenOrientation) &&
-      bc->GetOrientationLock() == hal::ScreenOrientation::None) {
+          aCallerType, GetRelevantGlobal(), RFPTarget::ScreenOrientation)) {
     CSSIntSize size = bc->TopInnerSizeSpoofedForRFP();
     return nsRFPService::ViewportSizeToAngle(size.width, size.height);
   }
   return angle;
-}
-
-// static
-ScreenOrientation::LockPermission
-ScreenOrientation::GetLockOrientationPermission(nsPIDOMWindowInner* aOwner,
-                                                Document* aDocument) {
-  MOZ_ASSERT(aOwner);
-  MOZ_ASSERT(aDocument);
-
-  // Chrome can always lock the screen orientation.
-  if (aOwner->GetBrowsingContext()->IsChrome()) {
-    return LOCK_ALLOWED;
-  }
-
-  if (Preferences::GetBool(
-          "dom.screenorientation.testing.non_fullscreen_lock_allow", false)) {
-    return LOCK_ALLOWED;
-  }
-
-  // Other content must be fullscreen in order to lock orientation.
-  return aDocument->Fullscreen() || aDocument->HasPendingFullscreenRequests()
-             ? FULLSCREEN_LOCK_ALLOWED
-             : LOCK_DENIED;
 }
 
 Document* ScreenOrientation::GetResponsibleDocument() const {
@@ -765,10 +222,6 @@ void ScreenOrientation::MaybeChanged() {
       orientation != hal::ScreenOrientation::PortraitSecondary &&
       orientation != hal::ScreenOrientation::LandscapePrimary &&
       orientation != hal::ScreenOrientation::LandscapeSecondary) {
-    // The platform may notify of some other values from
-    // an orientation lock, but we only care about real
-    // changes to screen orientation which result in one of
-    // the values we care about.
     return;
   }
 
@@ -850,22 +303,6 @@ void ScreenOrientation::MaybeDispatchEventsForOverride(
   }
 }
 
-void ScreenOrientation::UpdateActiveOrientationLock(
-    hal::ScreenOrientation aOrientation) {
-  if (aOrientation == hal::ScreenOrientation::None) {
-    hal::UnlockScreenOrientation();
-  } else {
-    hal::LockScreenOrientation(aOrientation)
-        ->Then(
-            GetMainThreadSerialEventTarget(), __func__,
-            [](const GenericNonExclusivePromise::ResolveOrRejectValue& aValue) {
-              NS_WARNING_ASSERTION(aValue.IsResolve(),
-                                   "hal::LockScreenOrientation failed");
-            });
-  }
-}
-
-// static
 void ScreenOrientation::DispatchChangeEventToChildren(
     BrowsingContext* aBrowsingContext) {
   // XXX(m_kato):
@@ -877,7 +314,7 @@ void ScreenOrientation::DispatchChangeEventToChildren(
         if (win->HasScreen()) {
           ScreenOrientation* orientation = win->Screen()->Orientation();
           nsCOMPtr<nsIRunnable> runnable =
-              orientation->DispatchChangeEventAndResolvePromise();
+              orientation->CreateChangeEventTask();
           DebugOnly<nsresult> rv = NS_DispatchToMainThread(runnable);
           NS_WARNING_ASSERTION(NS_SUCCEEDED(rv),
                                "NS_DispatchToMainThread failed");
@@ -887,24 +324,11 @@ void ScreenOrientation::DispatchChangeEventToChildren(
   });
 }
 
-nsCOMPtr<nsIRunnable>
-ScreenOrientation::DispatchChangeEventAndResolvePromise() {
-  RefPtr<Document> doc = GetResponsibleDocument();
-  RefPtr<ScreenOrientation> self = this;
+nsCOMPtr<nsIRunnable> ScreenOrientation::CreateChangeEventTask() {
   return NS_NewRunnableFunction(
-      "dom::ScreenOrientation::DispatchChangeEvent", [self, doc]() {
-        RefPtr<Promise> pendingPromise;
-        if (doc) {
-          pendingPromise = doc->GetOrientationPendingPromise();
-          if (pendingPromise) {
-            doc->ClearOrientationPendingPromise();
-          }
-        }
+      "dom::ScreenOrientation::DispatchChangeEvent", [self = RefPtr{this}] {
         DebugOnly<nsresult> rv = self->DispatchTrustedEvent(u"change"_ns);
         NS_WARNING_ASSERTION(NS_SUCCEEDED(rv), "DispatchTrustedEvent failed");
-        if (pendingPromise) {
-          pendingPromise->MaybeResolveWithUndefined();
-        }
       });
 }
 
@@ -947,37 +371,8 @@ ScreenOrientation::VisibleEventListener::HandleEvent(Event* aEvent) {
     NS_ENSURE_SUCCESS(result, result);
 
     nsCOMPtr<nsIRunnable> runnable =
-        orientation->DispatchChangeEventAndResolvePromise();
+        orientation->CreateChangeEventTask();
     MOZ_TRY(NS_DispatchToMainThread(runnable));
   }
-  return NS_OK;
-}
-
-NS_IMPL_ISUPPORTS(ScreenOrientation::FullscreenEventListener,
-                  nsIDOMEventListener)
-
-NS_IMETHODIMP
-ScreenOrientation::FullscreenEventListener::HandleEvent(Event* aEvent) {
-#ifdef DEBUG
-  nsAutoString eventType;
-  aEvent->GetType(eventType);
-
-  MOZ_ASSERT(eventType.EqualsLiteral("fullscreenchange"));
-#endif
-
-  EventTarget* target = aEvent->GetCurrentTarget();
-  MOZ_ASSERT(target);
-  MOZ_ASSERT(target->IsNode());
-  RefPtr<Document> doc = nsINode::FromEventTarget(target)->AsDocument();
-  MOZ_ASSERT(doc);
-
-  // We have to make sure that the event we got is the event sent when
-  // fullscreen is disabled because we could get one when fullscreen
-  // got enabled if the lock call is done at the same moment.
-  if (doc->Fullscreen()) {
-    return NS_OK;
-  }
-
-  ScreenOrientation::ReleaseLock(doc);
   return NS_OK;
 }

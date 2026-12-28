@@ -4,7 +4,6 @@
 
 #include "Screen.h"
 
-#include "mozilla/Hal.h"
 #include "mozilla/LookAndFeel.h"
 #include "mozilla/StaticPrefs_layout.h"
 #include "mozilla/dom/DOMTypes.h"
@@ -181,20 +180,6 @@ NS_IMETHODIMP
 Screen::GetIsPseudoDisplay(bool* aIsPseudoDisplay) {
   *aIsPseudoDisplay = mIsPseudoDisplay;
   return NS_OK;
-}
-
-hal::ScreenOrientation Screen::GetDefaultOrientationType() const {
-  if (mRect.Width() >= mRect.Height()) {
-    if (mOrientationAngle == 0 || mOrientationAngle == 180) {
-      return hal::ScreenOrientation::LandscapePrimary;
-    }
-    return hal::ScreenOrientation::PortraitPrimary;
-  }
-
-  if (mOrientationAngle == 0 || mOrientationAngle == 180) {
-    return hal::ScreenOrientation::PortraitPrimary;
-  }
-  return hal::ScreenOrientation::LandscapePrimary;
 }
 
 }  // namespace mozilla::widget

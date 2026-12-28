@@ -274,7 +274,6 @@ struct NetErrorInfo;
 class NodeFilter;
 class NodeInfo;
 class NodeIterator;
-enum class OrientationType : uint8_t;
 enum class PopoverAttributeState : uint8_t;
 enum class SkipTransitionReason : uint8_t;
 enum class PrefersColorSchemeOverride : uint8_t;
@@ -2291,14 +2290,6 @@ class Document : public nsINode,
   void SetFullscreenKeyboardLockStatus(FullscreenKeyboardLock aStatus);
   FullscreenKeyboardLock GetFullscreenKeyboardLockStatus() const;
   bool HasFullscreenKeyboardLockEnabled();
-
-  // ScreenOrientation related APIs
-
-  void ClearOrientationPendingPromise();
-  bool SetOrientationPendingPromise(Promise* aPromise);
-  Promise* GetOrientationPendingPromise() const {
-    return mOrientationPendingPromise;
-  }
 
   //----------------------------------------------------------------------
 
@@ -5956,10 +5947,6 @@ class Document : public nsINode,
   RefPtr<Document> mTemplateContentsOwner;
 
   dom::ExternalResourceMap mExternalResourceMap;
-
-  // ScreenOrientation "pending promise" as described by
-  // http://www.w3.org/TR/screen-orientation/
-  RefPtr<Promise> mOrientationPendingPromise;
 
   nsTArray<RefPtr<nsFrameLoader>> mInitializableFrameLoaders;
   nsTArray<nsCOMPtr<nsIRunnable>> mFrameLoaderFinalizers;

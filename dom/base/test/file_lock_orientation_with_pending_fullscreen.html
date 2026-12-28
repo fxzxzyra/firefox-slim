@@ -7,14 +7,13 @@
 const ok = window.parent.ok;
 const SpecialPowers = window.parent.SpecialPowers;
 
-async function runTest() {
-  SpecialPowers.wrap(document.documentElement).requestFullscreen();
-  const currentType = window.screen.orientation.type;
-  const lockPromise = window.screen.orientation.lock(currentType.startsWith("landscape") ? "portrait" : "landscape");
-  ok(true, "lock orientation doesn't throw error at this time");
-  // This document will be detached by "pending" message.
+function runTest() {
+  SpecialPowers.wrap(document.documentElement).requestFullscreen().catch(() => {});
+  screen.orientation.lock("landscape").then(
+    () => ok(false, "Screen orientation locking is unsupported"),
+    error => window.parent.is(error.name, "NotSupportedError", "The lock was rejected")
+  );
   parent.postMessage("pending", "*");
-  await lockPromise;
 }
 </script>
 <body onload="runTest()">

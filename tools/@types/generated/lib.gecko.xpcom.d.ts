@@ -4747,8 +4747,6 @@ interface nsIDOMWindowUtils extends nsISupports, Enums<typeof nsIDOMWindowUtils_
   readonly suspendedByBrowsingContextGroup: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIDOMWindowUtils_hasScrollLinkedEffect) --> */
   readonly hasScrollLinkedEffect: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDOMWindowUtils_orientationLock) --> */
-  readonly orientationLock: u32;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_getWheelScrollTarget) --> */
   getWheelScrollTarget(): Element;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIDOMWindowUtils_dragSession) --> */

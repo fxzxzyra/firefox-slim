@@ -34,7 +34,6 @@ SOURCES += [
 
 UNIFIED_SOURCES += [
     "fallback/FallbackHeterogeneousCpuInfo.cpp",
-    "fallback/FallbackScreenConfiguration.cpp",
     "fallback/FallbackVibration.cpp",
     "linux/LinuxProcessPriority.cpp",
 ]

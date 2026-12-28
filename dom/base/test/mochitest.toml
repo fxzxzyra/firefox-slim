@@ -530,17 +530,11 @@ skip-if = [
 ["test_location_href_unknown_protocol.html"]
 support-files = ["file_location_href_unknown_protocol.html"]
 
-["test_lock_orientation_after_fullscreen.html"]
-run-if = [
-  "os == 'android'", # Only run on Android.
-]
-
 ["test_lock_orientation_with_pending_fullscreen.html"]
 skip-if = [
   "headless",
   "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'",
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11'",
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # Bug 2019401
 ]
 
 ["test_meta_refresh_referrer.html"]

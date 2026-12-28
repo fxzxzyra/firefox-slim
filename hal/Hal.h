@@ -7,11 +7,9 @@
 
 #include "nsTArray.h"
 #include "mozilla/hal_sandbox/PHal.h"
-#include "mozilla/HalScreenConfiguration.h"
 #include "mozilla/HalBatteryInformation.h"
 #include "mozilla/HalWakeLockInformation.h"
 #include "mozilla/HalTypes.h"
-#include "mozilla/MozPromise.h"
 
 #include <cstdint>
 
@@ -150,18 +148,6 @@ void GetWakeLockInfo(const nsAString& aTopic,
  * @param aWakeLockInfo The new wake lock information.
  */
 void NotifyWakeLockChange(const hal::WakeLockInformation& aWakeLockInfo);
-
-/**
- * Lock the screen orientation to the specific orientation.
- * @return A promise indicating that the screen orientation has been locked.
- */
-[[nodiscard]] RefPtr<GenericNonExclusivePromise> LockScreenOrientation(
-    const hal::ScreenOrientation& aOrientation);
-
-/**
- * Unlock the screen orientation.
- */
-void UnlockScreenOrientation();
 
 /**
  * Set the priority of the given process.

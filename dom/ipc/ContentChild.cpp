@@ -76,7 +76,6 @@
 #include "mozilla/dom/PushNotifier.h"
 #include "mozilla/dom/RemoteWorkerDebuggerManagerChild.h"
 #include "mozilla/dom/RemoteWorkerService.h"
-#include "mozilla/dom/ScreenOrientation.h"
 #include "mozilla/dom/ServiceWorkerManager.h"
 #include "mozilla/dom/SessionStorageManager.h"
 #include "mozilla/dom/SharedScriptCache.h"
@@ -3807,18 +3806,6 @@ mozilla::ipc::IPCResult ContentChild::RecvSetActiveBrowsingContext(
   if (fm) {
     fm->SetActiveBrowsingContextFromOtherProcess(aContext.get(), aActionId);
   }
-  return IPC_OK();
-}
-
-mozilla::ipc::IPCResult ContentChild::RecvAbortOrientationPendingPromises(
-    const MaybeDiscarded<BrowsingContext>& aContext) {
-  if (aContext.IsNullOrDiscarded()) {
-    MOZ_LOG(BrowsingContext::GetLog(), LogLevel::Debug,
-            ("ChildIPC: Trying to send a message to dead or detached context"));
-    return IPC_OK();
-  }
-
-  dom::ScreenOrientation::AbortInProcessOrientationPromises(aContext.get());
   return IPC_OK();
 }
 

@@ -1010,12 +1010,6 @@ child:
                                     BlockingDecision aReason,
                                     uint32_t aRejectedReason);
 
-    /**
-     * Abort orientationPendingPromises for documents in the child which
-     * are part of a BrowsingContextGroup.
-     */
-    async AbortOrientationPendingPromises(MaybeDiscardedBrowsingContext aContext);
-
     async HistoryCommitIndexAndLength(MaybeDiscardedBrowsingContext aContext,
                                       uint32_t aIndex, uint32_t aLength,
                                       nsID aChangeID,
@@ -1689,12 +1683,6 @@ parent:
      */
     async ReportServiceWorkerShutdownProgress(uint32_t aShutdownStateId,
                                               Progress aProgress);
-
-    /**
-     * Whenever a document is updating the OrientationLock, we need to
-     * reject the orientationPendingPromises in other processes.
-     */
-    async AbortOtherOrientationPendingPromises(MaybeDiscardedBrowsingContext aContext);
 
     async HistoryReload(MaybeDiscardedBrowsingContext aContext, uint32_t aReloadFlags);
 

@@ -1255,9 +1255,6 @@ class ContentParent final : public PContentParent,
                                          JSIPCValue&& aData,
                                          StructuredCloneData* aStack);
 
-  mozilla::ipc::IPCResult RecvAbortOtherOrientationPendingPromises(
-      const MaybeDiscarded<BrowsingContext>& aContext);
-
   mozilla::ipc::IPCResult RecvNotifyOnHistoryReload(
       const MaybeDiscarded<BrowsingContext>& aContext,
       const uint32_t& aReloadFlags, NotifyOnHistoryReloadResolver&& aResolver);

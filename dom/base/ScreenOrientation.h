@@ -6,21 +6,19 @@
 #define mozilla_dom_ScreenOrientation_h
 
 #include "mozilla/DOMEventTargetHelper.h"
-#include "mozilla/HalScreenConfiguration.h"
-#include "mozilla/MozPromise.h"
 #include "mozilla/dom/BindingDeclarations.h"
 #include "mozilla/dom/ScreenOrientationBinding.h"
 
+class nsIRunnable;
 class nsScreen;
 
 namespace mozilla::dom {
 
+class BrowsingContext;
+class Document;
 class Promise;
 
 class ScreenOrientation final : public DOMEventTargetHelper {
-  // nsScreen has deprecated API that shares implementation.
-  friend class ::nsScreen;
-
  public:
   NS_DECL_ISUPPORTS_INHERITED
   NS_DECL_CYCLE_COLLECTION_CLASS_INHERITED(ScreenOrientation,
@@ -40,10 +38,6 @@ class ScreenOrientation final : public DOMEventTargetHelper {
       BrowsingContext* aBrowsingContext, bool aOldHasOrientationOverride,
       bool aOverrideIsDifferentThanDevice);
 
- private:
-  ScreenOrientation(nsPIDOMWindowInner* aWindow, nsScreen* aScreen);
-
- public:
   static already_AddRefed<ScreenOrientation> Create(nsPIDOMWindowInner* aWindow,
                                                     nsScreen* aScreen);
 
@@ -64,72 +58,25 @@ class ScreenOrientation final : public DOMEventTargetHelper {
   JSObject* WrapObject(JSContext* aCx,
                        JS::Handle<JSObject*> aGivenProto) override;
 
-  // Releases the lock aDocument's ScreenOrientation holds, once the document is
-  // hidden or, for a lock taken while fullscreen, leaves fullscreen.
-  static void ReleaseLock(Document* aDocument);
-
-  static void UpdateActiveOrientationLock(hal::ScreenOrientation aOrientation);
-  static void AbortInProcessOrientationPromises(
-      BrowsingContext* aBrowsingContext);
-
-  // Dispatch change event then resolve the promise.
-  // aBrowsingContext must be top level in process.
-  static void DispatchChangeEventToChildren(BrowsingContext* aBrowsingContext);
-
  private:
-  virtual ~ScreenOrientation();
+  ScreenOrientation(nsPIDOMWindowInner* aWindow, nsScreen* aScreen);
+  ~ScreenOrientation() override;
 
-  // Listener to unlock orientation if we leave fullscreen.
-  class FullscreenEventListener;
-
-  // Listener to update document's orienation lock when document becomes
-  // visible.
   class VisibleEventListener;
 
-  // Task to run step to lock orientation as defined in specification.
-  class LockOrientationTask;
+  nsresult CheckLockRequest(bool aLock) const;
+  nsCOMPtr<nsIRunnable> CreateChangeEventTask();
 
-  enum LockPermission { LOCK_DENIED, FULLSCREEN_LOCK_ALLOWED, LOCK_ALLOWED };
-
-  // This method calls into the HAL to lock the device and sets
-  // up listeners for full screen change.
-  RefPtr<GenericNonExclusivePromise> LockDeviceOrientation(
-      hal::ScreenOrientation aOrientation, bool aIsFullscreen);
-
-  // This method calls in to the HAL to unlock the device and removes
-  // full screen change listener.
-  void UnlockDeviceOrientation();
-  void CleanupFullscreenListener();
-  void ReleaseOwnLock();
-
-  // This method performs the same function as |Lock| except it takes
-  // a hal::ScreenOrientation argument instead of an OrientationType.
-  // This method exists in order to share implementation with nsScreen that
-  // uses ScreenOrientation.
-  already_AddRefed<Promise> LockInternal(hal::ScreenOrientation aOrientation,
-                                         ErrorResult& aRv);
-
-  nsCOMPtr<nsIRunnable> DispatchChangeEventAndResolvePromise();
-
-  // The common safety checks
-  static bool CommonSafetyChecks(nsPIDOMWindowInner* aOwner,
-                                 Document* aDocument, ErrorResult& aRv);
-
-  static LockPermission GetLockOrientationPermission(nsPIDOMWindowInner* aOwner,
-                                                     Document* aDocument);
+  // aBrowsingContext must be top level in process.
+  static void DispatchChangeEventToChildren(BrowsingContext* aBrowsingContext);
 
   // Gets the responsible document as defined in the spec.
   Document* GetResponsibleDocument() const;
 
   RefPtr<nsScreen> mScreen;
-  RefPtr<FullscreenEventListener> mFullscreenListener;
   RefPtr<VisibleEventListener> mVisibleListener;
   OrientationType mType{};
   uint16_t mAngle{};
-  // Whether this object asked hal for a lock it has not released yet. It stays
-  // set if hal rejects the request, because the top browsing context still
-  // records the lock and ReleaseOwnLock has to clear it.
-  bool mLocked = false;
 };
 
 }  // namespace mozilla::dom

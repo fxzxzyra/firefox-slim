@@ -33,16 +33,6 @@ void EnableBatteryNotifications();
 void DisableBatteryNotifications();
 
 /**
- * Enables screen orientation notifications from the backend.
- */
-void EnableScreenConfigurationNotifications();
-
-/**
- * Disables screen orientation notifications from the backend.
- */
-void DisableScreenConfigurationNotifications();
-
-/**
  * Has the child-side HAL IPC object been destroyed, or could it not be created?
  * If so, you shouldn't send messages to hal_sandbox.
  */

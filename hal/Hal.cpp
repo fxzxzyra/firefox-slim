@@ -30,18 +30,6 @@ using namespace mozilla::dom;
     }                                          \
   } while (0)
 
-#define RETURN_PROXY_IF_SANDBOXED(_call, defValue) \
-  do {                                             \
-    if (InSandbox()) {                             \
-      if (hal_sandbox::HalChildDestroyed()) {      \
-        return defValue;                           \
-      }                                            \
-      return hal_sandbox::_call;                   \
-    } else {                                       \
-      return hal_impl::_call;                      \
-    }                                              \
-  } while (0)
-
 namespace mozilla::hal {
 
 [[maybe_unused]] static bool sInitialized = false;
@@ -287,17 +275,6 @@ void GetWakeLockInfo(const nsAString& aTopic,
 void NotifyWakeLockChange(const WakeLockInformation& aInfo) {
   AssertMainThread();
   WakeLockObservers()->BroadcastInformation(aInfo);
-}
-
-RefPtr<GenericNonExclusivePromise> LockScreenOrientation(
-    const ScreenOrientation& aOrientation) {
-  AssertMainThread();
-  RETURN_PROXY_IF_SANDBOXED(LockScreenOrientation(aOrientation), nullptr);
-}
-
-void UnlockScreenOrientation() {
-  AssertMainThread();
-  PROXY_IF_SANDBOXED(UnlockScreenOrientation());
 }
 
 void SetProcessPriority(int aPid, ProcessPriority aPriority) {

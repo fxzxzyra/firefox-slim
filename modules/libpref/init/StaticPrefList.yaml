@@ -4189,12 +4189,6 @@
   value: 100
   mirror: always
 
-# Enable Screen Orientation lock
-- name: dom.screenorientation.allow-lock
-  type: bool
-  value: true
-  mirror: always
-
 # Enable Screen Wake Lock API
 - name: dom.screenwakelock.enabled
   type: bool

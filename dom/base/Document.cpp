@@ -246,7 +246,6 @@
 #include "mozilla/dom/SVGSVGElement.h"
 #include "mozilla/dom/SVGUseElement.h"
 #include "mozilla/dom/Sanitizer.h"
-#include "mozilla/dom/ScreenOrientation.h"
 #include "mozilla/dom/ScriptLoader.h"
 #include "mozilla/dom/ScriptSettings.h"
 #include "mozilla/dom/Selection.h"
@@ -2776,7 +2775,6 @@ NS_IMPL_CYCLE_COLLECTION_TRAVERSE_BEGIN_INTERNAL(Document)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mActiveEditContext)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mDOMImplementation)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mImageMaps)
-  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mOrientationPendingPromise)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mOriginalDocument)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mCachedEncoder)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mDocumentTimeline)
@@ -2914,7 +2912,6 @@ NS_IMPL_CYCLE_COLLECTION_UNLINK_BEGIN(Document)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mOnloadBlocker)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mDOMImplementation)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mImageMaps)
-  NS_IMPL_CYCLE_COLLECTION_UNLINK(mOrientationPendingPromise)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mOriginalDocument)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mCachedEncoder)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mDocumentTimeline)
@@ -12711,7 +12708,6 @@ void Document::Destroy() {
 
   // Manually break cycles via promise's global object pointer.
   mReadyForIdle = nullptr;
-  mOrientationPendingPromise = nullptr;
 
   // To break cycles.
   mPreloadService.ClearAllPreloads();
@@ -13130,8 +13126,6 @@ void Document::OnPageHide(bool aPersisted, EventTarget* aDispatchStartTarget,
                                    return CallState::Continue;
                                  });
   NotifyActivityChanged();
-
-  ScreenOrientation::ReleaseLock(this);
 
   ClearPendingFullscreenRequests(this);
   if (Fullscreen()) {
@@ -17670,19 +17664,6 @@ bool Document::ApplyFullscreen(UniquePtr<FullscreenRequest> aRequest) {
     DispatchFullscreenChange(*d, d->GetUnretargetedFullscreenElement());
   }
   aRequest->MayResolvePromise();
-  return true;
-}
-
-void Document::ClearOrientationPendingPromise() {
-  mOrientationPendingPromise = nullptr;
-}
-
-bool Document::SetOrientationPendingPromise(Promise* aPromise) {
-  if (mIsGoingAway) {
-    return false;
-  }
-
-  mOrientationPendingPromise = aPromise;
   return true;
 }
 

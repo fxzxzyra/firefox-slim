@@ -19,7 +19,7 @@ add_setup(async function () {
   );
 });
 
-async function enterFullscreenAndLock(browser) {
+async function enterFullscreenAndTryLock(browser) {
   let innerFrame = browser.browsingContext.children[0].children[0];
   let promiseFsState = waitRemoteFullscreenEnterEvents([
     [innerFrame, "innerFrame"],
@@ -32,8 +32,13 @@ async function enterFullscreenAndLock(browser) {
   await promiseFsState;
 
   await SpecialPowers.spawn(innerFrame, [], async function () {
-    content.screen.orientation.lock("landscape").catch(() => {});
-    await new Promise(resolve => content.setTimeout(resolve, 0));
+    const orientation = content.screen.orientation;
+    const initialType = orientation.type;
+    await orientation.lock("landscape").then(
+      () => ok(false, "Screen orientation locking is unsupported"),
+      error => is(error.name, "NotSupportedError", "Fullscreen permits the request")
+    );
+    is(orientation.type, initialType, "The rejected lock leaves orientation unchanged");
   });
   return innerFrame;
 }
@@ -46,59 +51,38 @@ function checkNotFullscreen() {
   );
 }
 
-function getOrientationLock(browser) {
-  return SpecialPowers.spawn(
-    browser,
-    [],
-    () => SpecialPowers.getDOMWindowUtils(content).orientationLock
-  );
-}
-
-async function checkLockedFrameGone(url, goAway) {
+async function checkFullscreenFrameGone(url, goAway) {
   info(`url: ${url}`);
   await BrowserTestUtils.withNewTab({ gBrowser, url }, async browser => {
-    let innerFrame = await enterFullscreenAndLock(browser);
-    // Linux and macOS reject lock() before the top browsing context records it.
-    if (AppConstants.platform == "win") {
-      isnot(
-        await getOrientationLock(browser),
-        0,
-        "lock() should set the top browsing context's lock"
-      );
-    }
+    let innerFrame = await enterFullscreenAndTryLock(browser);
     let promiseFsExit = waitForFullscreenExit(document);
     await goAway(browser, innerFrame);
     await promiseFsExit;
     checkNotFullscreen();
-    is(
-      await getOrientationLock(browser),
-      0,
-      "The lock should be released when the locked frame goes away"
-    );
   });
 }
 
 TEST_URLS.forEach(url => {
-  add_task(async function removeLockedFrame() {
-    await checkLockedFrameGone(url, browser =>
+  add_task(async function removeFullscreenFrame() {
+    await checkFullscreenFrameGone(url, browser =>
       SpecialPowers.spawn(browser, [], () => {
         content.document.querySelector("iframe").remove();
       })
     );
   });
 
-  add_task(async function navigateLockedFrame() {
-    await checkLockedFrameGone(url, (browser, innerFrame) =>
+  add_task(async function navigateFullscreenFrame() {
+    await checkFullscreenFrameGone(url, (browser, innerFrame) =>
       SpecialPowers.spawn(innerFrame, [], () => {
         content.location.href = "about:blank";
       })
     );
   });
 
-  add_task(async function closeTabWithLockedFrame() {
+  add_task(async function closeTabWithFullscreenFrame() {
     info(`url: ${url}`);
     let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, url);
-    await enterFullscreenAndLock(tab.linkedBrowser);
+    await enterFullscreenAndTryLock(tab.linkedBrowser);
     let promiseFsExit = waitForFullscreenExit(document);
     BrowserTestUtils.removeTab(tab);
     await promiseFsExit;

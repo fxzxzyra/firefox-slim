@@ -106,7 +106,6 @@ user_pref("dom.file.createInChild", true);
 user_pref("dom.ipc.processPriorityManager.enabled", false);
 user_pref("dom.navigation.navigationRateLimit.count", 0);
 user_pref("dom.permissions.testing.enabled", true);
-user_pref("dom.screenorientation.allow-lock", true);
 user_pref("dom.successive_dialog_time_limit", 0);
 user_pref("mousewheel.allow_scrolling_more_than_one_page", true);
 user_pref("network.http.prompt-temp-redirect", false);

@@ -8,7 +8,6 @@
 #include <tuple>
 #include "Units.h"
 #include "mozilla/ErrorResult.h"
-#include "mozilla/HalScreenConfiguration.h"
 #include "mozilla/LinkedList.h"
 #include "mozilla/Maybe.h"
 #include "mozilla/RefPtr.h"
@@ -217,10 +216,6 @@ struct EmbedderColorSchemes {
   FIELD(CurrentOrientationAngle, float, {.mCanSet = CanSet::Unrestricted})     \
   FIELD(CurrentOrientationType, mozilla::dom::OrientationType,                 \
         {.mCanSet = CanSet::Unrestricted})                                     \
-  FIELD(OrientationLock, mozilla::hal::ScreenOrientation,                      \
-        {.mTopOnly = true, .mCanSet = CanSet::Unrestricted, .mDefault = [] {   \
-           return mozilla::hal::ScreenOrientation::None;                       \
-         }})                                                                   \
   FIELD(HasOrientationOverride, bool, {.mCanSet = CanSet::Unrestricted})       \
   FIELD(UserAgentOverride, nsCString,                                          \
         {.mTopOnly = true, .mCanSet = CanSet::Custom})                         \

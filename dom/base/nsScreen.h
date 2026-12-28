@@ -6,6 +6,7 @@
 
 #include "Units.h"
 #include "mozilla/DOMEventTargetHelper.h"
+#include "mozilla/HalScreenConfiguration.h"
 #include "mozilla/StaticPrefs_media.h"
 #include "mozilla/dom/ScreenBinding.h"
 #include "mozilla/dom/ScreenLuminance.h"
