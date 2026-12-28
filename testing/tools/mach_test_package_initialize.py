@@ -204,7 +204,7 @@ def initialize(test_package_root, args=()):
             return None
         return getattr(package, key)
 
-    mach = mach.main.Mach(os.getcwd())
+    mach = mach.main.Mach(os.getcwd(), is_test_package=True)
     mach.populate_context_handler = populate_context
 
     for category, meta in CATEGORIES.items():

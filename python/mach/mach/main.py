@@ -198,10 +198,12 @@ To see more help for a specific command, run:
   %(prog)s help <command>
 """
 
-    def __init__(self, cwd: str):
+    def __init__(self, cwd: str, *, is_test_package=False):
         assert Path(cwd).is_dir()
 
         self.cwd = cwd
+        self.is_test_package = is_test_package
+        self._workspace_errors = ()
         self.log_manager = LoggingManager()
         self.logger = logging.getLogger(__name__)
         self.settings = ConfigSettings()
@@ -235,7 +237,10 @@ To see more help for a specific command, run:
         Returns the integer exit code that should be used. 0 means success. All
         other values indicate failure.
         """
-        from mozversioncontrol import StaleWorkspaceError
+        if not self.is_test_package:
+            from mozversioncontrol import StaleWorkspaceError
+
+            self._workspace_errors = (StaleWorkspaceError,)
 
         sentry = NoopErrorReporter()
 
@@ -272,7 +277,7 @@ To see more help for a specific command, run:
             print("mach interrupted by signal or user action. Stopping.")
             return 1
 
-        except StaleWorkspaceError as e:
+        except self._workspace_errors as e:
             print(str(e), file=stderr)
             print(
                 "\nmach cannot proceed until the jj workspace is updated.",
@@ -308,9 +313,7 @@ To see more help for a specific command, run:
             sys.stderr = orig_stderr
 
     def _run(self, argv):
-        from mozversioncontrol import StaleWorkspaceError
-
-        if self.populate_context_handler:
+        if self.populate_context_handler and not self.is_test_package:
             topsrcdir = Path(self.populate_context_handler("topdir"))
             from .sentry import register_sentry
 
@@ -323,6 +326,7 @@ To see more help for a specific command, run:
             settings=self.settings,
             log_manager=self.log_manager,
             commands=Registrar,
+            is_test_package=self.is_test_package,
         )
 
         if self.populate_context_handler:
@@ -440,7 +444,7 @@ To see more help for a specific command, run:
                 profile_command=args.profile_command,
                 **vars(args.command_args),
             )
-        except (KeyboardInterrupt, StaleWorkspaceError):
+        except (KeyboardInterrupt, *self._workspace_errors):
             raise
         except FailedCommandError as e:
             print(e)

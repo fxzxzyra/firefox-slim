@@ -11,6 +11,11 @@ from .base import MachError
 from .registrar import Registrar
 
 
+class _TestPackageCommand:
+    def __init__(self, context):
+        self._mach_context = context
+
+
 class _MachCommand:
     """Container for mach command metadata."""
 
@@ -85,6 +90,10 @@ class _MachCommand:
         self.no_auto_log = no_auto_log
 
     def create_instance(self, context, virtualenv_name):
+        # Packaged test commands only need the runtime context, not a build tree.
+        if getattr(context, "is_test_package", False) is True:
+            return _TestPackageCommand(context)
+
         from mozbuild.base import MachCommandBase
 
         # This ensures the resulting class is defined inside `mach` so that logging
