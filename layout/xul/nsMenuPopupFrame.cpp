@@ -258,7 +258,7 @@ void nsMenuPopupFrame::PrepareWidget(bool aForceRecreate) {
   if (!mWidget) {
     CreateWidget();
   } else {
-    PropagateStyleToWidget();
+    UpdateWidgetInputRegion();
   }
 }
 
@@ -320,7 +320,7 @@ void nsMenuPopupFrame::CreateWidget() {
   // TODO(emilio): Make all widgets look at widgetData.mTransparencyMode
   // (maybe in BaseCreate?) then remove this call.
   mWidget->SetTransparencyMode(mode);
-  PropagateStyleToWidget();
+  UpdateWidgetInputRegion();
 }
 
 TransparencyMode nsMenuPopupFrame::WidgetTransparencyMode() const {
@@ -368,52 +368,26 @@ void nsMenuPopupFrame::DestroyWidget() {
       NewRunnableMethod("DestroyWidget", widget, &nsIWidget::Destroy));
 }
 
-void nsMenuPopupFrame::PropagateStyleToWidget(WidgetStyleFlags aFlags) const {
-  if (aFlags.isEmpty()) {
+void nsMenuPopupFrame::UpdateWidgetInputRegion(
+    const ComputedStyle* aOldStyle) const {
+  if (!mWidget) {
     return;
   }
 
-  nsIWidget* widget = GetWidget();
-  if (!widget) {
-    return;
+  const auto& pc = *PresContext();
+  const auto region = ComputeInputRegion(*Style(), pc);
+  if (aOldStyle) {
+    const auto oldRegion = ComputeInputRegion(*aOldStyle, pc);
+    if (oldRegion.mFullyTransparent == region.mFullyTransparent &&
+        oldRegion.mMargin == region.mMargin) {
+      return;
+    }
   }
-
-  if (aFlags.contains(WidgetStyle::ColorScheme)) {
-    widget->SetColorScheme(Some(LookAndFeel::ColorSchemeForFrame(this)));
-  }
-  if (aFlags.contains(WidgetStyle::InputRegion)) {
-    widget->SetInputRegion(ComputeInputRegion(*Style(), *PresContext()));
-  }
-  if (aFlags.contains(WidgetStyle::Opacity)) {
-    widget->SetWindowOpacity(StyleUIReset()->mWindowOpacity);
-  }
-  if (aFlags.contains(WidgetStyle::Shadow)) {
-    widget->SetWindowShadowStyle(GetShadowStyle());
-  }
-  if (aFlags.contains(WidgetStyle::Transform)) {
-    widget->SetWindowTransform(ComputeWidgetTransform());
-  }
+  mWidget->SetInputRegion(region);
 }
 
 bool nsMenuPopupFrame::IsMouseTransparent() const {
   return ::IsMouseTransparent(*Style());
-}
-
-WindowShadow nsMenuPopupFrame::GetShadowStyle() const {
-  StyleWindowShadow shadow = StyleUIReset()->mWindowShadow;
-  if (shadow != StyleWindowShadow::Auto) {
-    MOZ_ASSERT(shadow == StyleWindowShadow::None);
-    return WindowShadow::None;
-  }
-
-  switch (StyleDisplay()->EffectiveAppearance()) {
-    case StyleAppearance::Tooltip:
-      return WindowShadow::Tooltip;
-    case StyleAppearance::Menupopup:
-      return WindowShadow::Menu;
-    default:
-      return WindowShadow::Panel;
-  }
 }
 
 void nsMenuPopupFrame::SetPopupState(nsPopupState aState) {
@@ -421,9 +395,7 @@ void nsMenuPopupFrame::SetPopupState(nsPopupState aState) {
 
   // Work around https://gitlab.gnome.org/GNOME/gtk/-/issues/4166
   if (aState == ePopupShown && IS_WAYLAND_DISPLAY()) {
-    if (nsIWidget* widget = GetWidget()) {
-      widget->SetInputRegion(ComputeInputRegion(*Style(), *PresContext()));
-    }
+    UpdateWidgetInputRegion();
   }
 }
 
@@ -478,40 +450,9 @@ NS_IMPL_ISUPPORTS_INHERITED(nsXULPopupShownEvent, Runnable,
 
 void nsMenuPopupFrame::DidSetComputedStyle(ComputedStyle* aOldStyle) {
   nsBlockFrame::DidSetComputedStyle(aOldStyle);
-
-  if (!aOldStyle) {
-    return;
+  if (aOldStyle) {
+    UpdateWidgetInputRegion(aOldStyle);
   }
-
-  WidgetStyleFlags flags;
-
-  if (aOldStyle->StyleUI()->mColorScheme != StyleUI()->mColorScheme) {
-    flags += WidgetStyle::ColorScheme;
-  }
-
-  auto& newUI = *StyleUIReset();
-  auto& oldUI = *aOldStyle->StyleUIReset();
-  if (newUI.mWindowOpacity != oldUI.mWindowOpacity) {
-    flags += WidgetStyle::Opacity;
-  }
-
-  if (newUI.mMozWindowTransform != oldUI.mMozWindowTransform) {
-    flags += WidgetStyle::Transform;
-  }
-
-  if (newUI.mWindowShadow != oldUI.mWindowShadow) {
-    flags += WidgetStyle::Shadow;
-  }
-
-  const auto& pc = *PresContext();
-  auto oldRegion = ComputeInputRegion(*aOldStyle, pc);
-  auto newRegion = ComputeInputRegion(*Style(), pc);
-  if (oldRegion.mFullyTransparent != newRegion.mFullyTransparent ||
-      oldRegion.mMargin != newRegion.mMargin) {
-    flags += WidgetStyle::InputRegion;
-  }
-
-  PropagateStyleToWidget(flags);
 }
 
 nscoord nsMenuPopupFrame::IntrinsicISize(const IntrinsicSizeInput& aInput,

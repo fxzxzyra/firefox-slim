@@ -3171,31 +3171,6 @@ static nsDisplayBackgroundColor* CreateBackgroundColor(
                                                    aBgSC, aColor);
 }
 
-static void DealWithWindowsAppearanceHacks(nsIFrame* aFrame,
-                                           nsDisplayListBuilder* aBuilder) {
-  if (!XRE_IsParentProcess()) {
-    return;
-  }
-
-  const auto& disp = *aFrame->StyleDisplay();
-
-  // We use default appearance rather than effective appearance because we want
-  // to handle when titlebar buttons that have appearance: none.
-  const auto defaultAppearance = disp.mDefaultAppearance;
-  if (MOZ_LIKELY(defaultAppearance == StyleAppearance::None)) {
-    return;
-  }
-
-  if (auto type = disp.GetWindowButtonType()) {
-    if (auto* widget = aFrame->GetNearestWidget()) {
-      auto rect = LayoutDevicePixel::FromAppUnitsToNearest(
-          nsRect(aBuilder->ToReferenceFrame(aFrame), aFrame->GetSize()),
-          aFrame->PresContext()->AppUnitsPerDevPixel());
-      widget->SetWindowButtonRect(*type, rect);
-    }
-  }
-}
-
 /*static*/
 AppendedBackgroundType nsDisplayBackgroundImage::AppendBackgroundItemsToTop(
     nsDisplayListBuilder* aBuilder, nsIFrame* aFrame,
@@ -3214,8 +3189,6 @@ AppendedBackgroundType nsDisplayBackgroundImage::AppendBackgroundItemsToTop(
         "Should only suppress backgrounds, never propagate to another frame");
   }
 #endif
-
-  DealWithWindowsAppearanceHacks(aFrame, aBuilder);
 
   const bool isThemed = aFrame->IsThemed();
 

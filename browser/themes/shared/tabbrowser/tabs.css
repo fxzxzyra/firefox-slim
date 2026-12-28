@@ -3195,7 +3195,6 @@ tab-group {
 .dragfeedback-tab {
   appearance: none;
   opacity: 0.65;
-  -moz-window-shadow: none;
 }
 
 /* Firefox View button and menu item */

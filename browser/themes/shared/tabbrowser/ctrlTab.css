@@ -10,7 +10,6 @@
   --panel-text-color: white;
   --panel-border-color: transparent;
   --panel-padding: 20px 10px 10px;
-  -moz-window-shadow: none;
   background-color: transparent;
   font-weight: var(--font-weight-bold);
 }

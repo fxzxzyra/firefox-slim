@@ -22,7 +22,6 @@
 #include "mozilla/Likely.h"
 #include "mozilla/Maybe.h"
 #include "mozilla/StaticPrefs_layout.h"
-#include "mozilla/WindowButtonType.h"
 #include "nsChangeHint.h"
 #include "nsColor.h"
 #include "nsCoord.h"
@@ -1729,23 +1728,6 @@ struct MOZ_NEEDS_MEMMOVABLE_MEMBERS nsStyleDisplay {
   // may identify anchor positioning anchor elements.
   mozilla::StyleScopedName mAnchorScope;
 
-  mozilla::Maybe<mozilla::WindowButtonType> GetWindowButtonType() const {
-    if (MOZ_LIKELY(mDefaultAppearance == mozilla::StyleAppearance::None)) {
-      return mozilla::Nothing();
-    }
-    switch (mDefaultAppearance) {
-      case mozilla::StyleAppearance::MozWindowButtonMaximize:
-      case mozilla::StyleAppearance::MozWindowButtonRestore:
-        return Some(mozilla::WindowButtonType::Maximize);
-      case mozilla::StyleAppearance::MozWindowButtonMinimize:
-        return Some(mozilla::WindowButtonType::Minimize);
-      case mozilla::StyleAppearance::MozWindowButtonClose:
-        return Some(mozilla::WindowButtonType::Close);
-      default:
-        return mozilla::Nothing();
-    }
-  }
-
   bool HasNativeAppearance() const {
     auto appearance = EffectiveAppearance();
     return appearance != mozilla::StyleAppearance::None &&
@@ -2169,7 +2151,6 @@ struct MOZ_NEEDS_MEMMOVABLE_MEMBERS nsStyleUIReset {
   mozilla::StyleBoolInteger mMozSubtreeHiddenOnlyVisually;
   mozilla::StyleImeMode mIMEMode;
   mozilla::StyleWindowDragging mWindowDragging;
-  mozilla::StyleWindowShadow mWindowShadow;
   mozilla::StyleFieldSizing mFieldSizing;
 
   // How far one line scrolls this scroll container, when it doesn't want the
@@ -2178,7 +2159,6 @@ struct MOZ_NEEDS_MEMMOVABLE_MEMBERS nsStyleUIReset {
 
   // The margin of the window region that should be transparent to events.
   mozilla::StyleLength mMozWindowInputRegionMargin;
-  mozilla::StyleTransform mMozWindowTransform;
 
   nsStyleAutoArray<mozilla::StyleTransition> mTransitions;
   // The number of elements in mTransitions that are not from repeating
@@ -2188,7 +2168,6 @@ struct MOZ_NEEDS_MEMMOVABLE_MEMBERS nsStyleUIReset {
   uint32_t mTransitionDelayCount;
   uint32_t mTransitionPropertyCount;
   uint32_t mTransitionBehaviorCount;
-  float mWindowOpacity;
   nsStyleAutoArray<mozilla::StyleAnimation> mAnimations;
   // The number of elements in mAnimations that are not from repeating
   // a list due to another property being longer.

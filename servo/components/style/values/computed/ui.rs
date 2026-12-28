@@ -11,7 +11,7 @@ use crate::values::generics::ui as generics;
 
 pub use crate::values::specified::ui::{
     BoolInteger, CursorKind, FieldSizing, ImeMode, Inert, MozTheme, PointerEvents, ScrollbarWidth,
-    UserFocus, UserSelect, WindowDragging, WindowShadow,
+    UserFocus, UserSelect, WindowDragging,
 };
 
 /// A computed value for the `cursor` property.

@@ -14,7 +14,7 @@
       .getService(Ci.nsIStyleSheetService);
     const utils = window.windowUtils;
 
-    const userUrl = encodeURI("data:text/css,body { color: seagreen; -moz-window-transform: none }");
+    const userUrl = encodeURI("data:text/css,body { color: seagreen; -moz-window-dragging: drag }");
     utils.loadSheetUsingURIString(userUrl, sss.USER_SHEET);
 
     const agentUrl = encodeURI("data:text/css,body { color: tomato; }");

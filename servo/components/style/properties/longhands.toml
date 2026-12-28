@@ -2243,25 +2243,6 @@ spec = "None (Nonstandard internal property)"
 enabled_in = "chrome"
 affects = ""
 
-[-moz-window-opacity]
-type = "Opacity"
-initial = "1.0"
-struct = "ui"
-engine = "gecko"
-gecko_ffi_name = "mWindowOpacity"
-spec = "None (Nonstandard internal property)"
-enabled_in = "chrome"
-affects = "paint"
-
-[-moz-window-transform]
-type = "Transform"
-initial = "generics::transform::Transform::none()"
-struct = "ui"
-engine = "gecko"
-spec = "None (Nonstandard internal property)"
-enabled_in = "chrome"
-affects = "overflow"
-
 [animation-composition]
 type = "AnimationComposition"
 initial = "computed::AnimationComposition::Replace"
@@ -4239,17 +4220,6 @@ affects = "paint"
 gecko_ffi_name = "mWindowDragging"
 type = "WindowDragging"
 initial = "computed::WindowDragging::Default"
-
-[-moz-window-shadow]
-struct = "ui"
-engine = "gecko"
-spec = "None (Nonstandard internal property)"
-animation_type = "discrete"
-enabled_in = "chrome"
-affects = "overflow"
-gecko_ffi_name = "mWindowShadow"
-type = "WindowShadow"
-initial = "computed::WindowShadow::Auto"
 
 [field-sizing]
 struct = "ui"

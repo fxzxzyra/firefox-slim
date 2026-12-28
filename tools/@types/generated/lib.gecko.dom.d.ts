@@ -10551,12 +10551,6 @@ interface CSSStyleProperties extends CSSStyleDeclaration {
     MozWindowDragging: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_CSSStyleProperties_MozWindowInputRegionMargin) --> */
     MozWindowInputRegionMargin: string;
-    /** <!-- binding_to(idl, attribute, WEBIDL_CSSStyleProperties_MozWindowOpacity) --> */
-    MozWindowOpacity: string;
-    /** <!-- binding_to(idl, attribute, WEBIDL_CSSStyleProperties_MozWindowShadow) --> */
-    MozWindowShadow: string;
-    /** <!-- binding_to(idl, attribute, WEBIDL_CSSStyleProperties_MozWindowTransform) --> */
-    MozWindowTransform: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_CSSStyleProperties_accentColor) --> */
     accentColor: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_CSSStyleProperties_alignContent) --> */

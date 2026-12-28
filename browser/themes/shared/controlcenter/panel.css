@@ -49,13 +49,6 @@
   --controlcenter-popup-content-width: 27.12em;
 }
 
-/* This is used by screenshots tests to hide intermittently different
- * identity popup shadows (see bug 1425253). */
-#identity-popup.no-shadow,
-#permission-popup.no-shadow {
-  -moz-window-shadow: none;
-}
-
 /* Show the right elements for the right connection states. */
 .site-information-popup[customroot] [when-customroot],
 .site-information-popup[tlskeylogging] [when-tlskeylogging],

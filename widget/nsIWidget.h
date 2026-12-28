@@ -68,9 +68,7 @@ class WidgetInputEvent;
 class WidgetKeyboardEvent;
 enum ScreenRotation : uint8_t;
 enum class SwipeInputSource : uint8_t;
-enum class ColorScheme : uint8_t;
 enum class NativeKeyBindingsType : uint8_t;
-enum class WindowButtonType : uint8_t;
 struct SwipeEventQueue;
 
 enum class HapticFeedbackType : uint8_t {
@@ -80,13 +78,6 @@ enum class HapticFeedbackType : uint8_t {
   ThresholdCrossing = 3,
 
   End,  // Not a feedback type, only to mark the upper boundary
-};
-
-enum class WindowShadow : uint8_t {
-  None,
-  Menu,
-  Panel,
-  Tooltip,
 };
 
 namespace dom {
@@ -1003,42 +994,7 @@ class nsIWidget : public nsSupportsWeakReference {
                                      RoundsWidgetCoordinatesTo());
   }
 
-  /**
-   * Set the shadow style of the window.
-   *
-   * Ignored on child widgets and on non-Mac platforms.
-   */
-  virtual void SetWindowShadowStyle(mozilla::WindowShadow aStyle) {}
-
-  /**
-   * Set the opacity of the window.
-   * Values need to be between 0.0f (invisible) and 1.0f (fully opaque).
-   *
-   * Ignored on child widgets and on non-Mac platforms.
-   */
-  virtual void SetWindowOpacity(float aOpacity) {}
-
-  /**
-   * Set the transform of the window. Values are in device pixels,
-   * the origin is the top left corner of the window.
-   *
-   * Ignored on child widgets and on non-Mac platforms.
-   */
-  virtual void SetWindowTransform(const mozilla::gfx::Matrix& aTransform) {}
-
-  /**
-   * Set the preferred color-scheme for the widget. Nothing() means system
-   * default. Implemented on Windows and macOS.
-   */
-  virtual void SetColorScheme(const mozilla::Maybe<mozilla::ColorScheme>&) {}
-
-  /**
-   * Set whether the window should ignore mouse events or not, and if it should
-   * not, what input margin should it use.
-   *
-   * This is only used on popup windows. The margin is only implemented on
-   * Linux.
-   */
+  // Popup windows can ignore all mouse events or exclude a margin.
   struct InputRegion {
     bool mFullyTransparent = false;
     mozilla::LayoutDeviceIntCoord mMargin = 0;
@@ -2042,17 +1998,6 @@ class nsIWidget : public nsSupportsWeakReference {
   bool IsPuppetWidget() const { return mWidgetType == WidgetType::Puppet; }
   bool IsHeadlessWidget() const { return mWidgetType == WidgetType::Headless; }
   bool IsNativeWidget() const { return mWidgetType == WidgetType::Native; }
-
-  using WindowButtonType = mozilla::WindowButtonType;
-
-  /**
-   * Layout uses this to alert the widget to the client rect representing
-   * the window maximize button.  An empty rect indicates there is no
-   * maximize button (for example, in fullscreen).  This is only implemented
-   * on Windows.
-   */
-  virtual void SetWindowButtonRect(WindowButtonType aButtonType,
-                                   const LayoutDeviceIntRect& aClientRect) {}
 
   /**
    * Provide haptic feedback for this widget.

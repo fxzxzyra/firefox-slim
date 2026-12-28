@@ -3162,7 +3162,6 @@ class PresShell final : public nsStubDocumentObserver,
   };
 
   bool IsTransparentContainerElement() const;
-  ColorScheme DefaultBackgroundColorScheme() const;
   nscolor GetDefaultBackgroundColorToDraw() const;
 
   //////////////////////////////////////////////////////////////////////////////

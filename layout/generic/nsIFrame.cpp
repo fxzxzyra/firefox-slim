@@ -12389,37 +12389,6 @@ bool nsIFrame::IsScrolledOutOfView() const {
   return IsFrameRectScrolledOutOfView(this, rect, this);
 }
 
-gfx::Matrix nsIFrame::ComputeWidgetTransform() const {
-  const nsStyleUIReset* uiReset = StyleUIReset();
-  if (uiReset->mMozWindowTransform.IsNone()) {
-    return gfx::Matrix();
-  }
-
-  TransformReferenceBox refBox(this);
-
-  int32_t appUnitsPerDevPixel = PresContext()->AppUnitsPerDevPixel();
-  gfx::Matrix4x4 matrix = nsStyleTransformMatrix::ReadTransforms(
-      uiReset->mMozWindowTransform, refBox, float(appUnitsPerDevPixel),
-      nsStyleTransformMatrix::Zoomed::Yes);
-
-  // Apply the transform-origin translation to the matrix.
-  const StyleTransformOrigin& origin = StyleDisplay()->mTransformOrigin;
-  Point transformOrigin = nsStyleTransformMatrix::Convert2DPosition(
-      origin.horizontal, origin.vertical, refBox, appUnitsPerDevPixel);
-  matrix.ChangeBasis(Point3D(transformOrigin.x, transformOrigin.y, 0));
-
-  gfx::Matrix result2d;
-  if (!matrix.CanDraw2D(&result2d)) {
-    // FIXME: It would be preferable to reject non-2D transforms at parse time.
-    NS_WARNING(
-        "-moz-window-transform does not describe a 2D transform, "
-        "but only 2d transforms are supported");
-    return gfx::Matrix();
-  }
-
-  return result2d;
-}
-
 void nsIFrame::DoUpdateStyleOfOwnedAnonBoxes(ServoRestyleState& aRestyleState) {
   // As a special case, we check for {ib}-split block frames here, rather
   // than have an nsInlineFrame::AppendDirectlyOwnedAnonBoxes implementation

@@ -1671,9 +1671,6 @@ interface GleanImpl {
     cssMozUserSelect: GleanCounter;
     cssMozWindowDragging: GleanCounter;
     cssMozWindowInputRegionMargin: GleanCounter;
-    cssMozWindowOpacity: GleanCounter;
-    cssMozWindowShadow: GleanCounter;
-    cssMozWindowTransform: GleanCounter;
     cssObjectFit: GleanCounter;
     cssObjectPosition: GleanCounter;
     cssOffset: GleanCounter;
@@ -2412,9 +2409,6 @@ interface GleanImpl {
     cssMozUserSelect: GleanCounter;
     cssMozWindowDragging: GleanCounter;
     cssMozWindowInputRegionMargin: GleanCounter;
-    cssMozWindowOpacity: GleanCounter;
-    cssMozWindowShadow: GleanCounter;
-    cssMozWindowTransform: GleanCounter;
     cssObjectFit: GleanCounter;
     cssObjectPosition: GleanCounter;
     cssOffset: GleanCounter;

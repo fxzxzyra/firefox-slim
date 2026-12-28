@@ -142,7 +142,6 @@ EXPORTS.mozilla += [
     "TouchEvents.h",
     "VsyncDispatcher.h",
     "WidgetUtils.h",
-    "WindowButtonType.h",
 ]
 
 EXPORTS.mozilla.widget += [

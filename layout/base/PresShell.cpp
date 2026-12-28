@@ -32,6 +32,7 @@
 #include "mozilla/Assertions.h"
 #include "mozilla/Attributes.h"
 #include "mozilla/CaretAssociationHint.h"
+#include "mozilla/ColorScheme.h"
 #include "mozilla/ConnectedAncestorTracker.h"
 #include "mozilla/ContentIterator.h"
 #include "mozilla/DisplayPortUtils.h"
@@ -48,7 +49,6 @@
 #include "mozilla/IntegerRange.h"
 #include "mozilla/Likely.h"
 #include "mozilla/Logging.h"
-#include "mozilla/LookAndFeel.h"
 #include "mozilla/MemoryReporting.h"
 #include "mozilla/MouseEvents.h"
 #include "mozilla/PerfStats.h"
@@ -12724,10 +12724,6 @@ void PresShell::SyncWindowPropertiesIfNeeded() {
   if (!rootFrame) {
     return;
   }
-
-  // Apply color scheme to the top level window widget.
-  windowWidget->SetColorScheme(
-      Some(LookAndFeel::ColorSchemeForFrame(rootFrame)));
 
   AutoWeakFrame weak(rootFrame);
   auto* canvas = GetCanvasFrame();

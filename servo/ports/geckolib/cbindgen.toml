@@ -388,7 +388,6 @@ include = [
   "ImeMode",
   "ScrollbarWidth",
   "WindowDragging",
-  "WindowShadow",
   "FieldSizing",
   "BoxAlign",
   "BoxDirection",

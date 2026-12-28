@@ -572,7 +572,6 @@ class Longhand(Property):
                 "BoxDirection",
                 "BoxAlign",
                 "FieldSizing",
-                "WindowShadow",
                 "WindowDragging",
                 "ScrollbarWidth",
                 "ImeMode",

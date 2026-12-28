@@ -5039,13 +5039,6 @@ class nsIFrame : public nsQueryFrame {
   bool IsScrolledOutOfView() const;
 
   /**
-   * Computes a 2D matrix from the -moz-window-transform property on aFrame.
-   * Values that don't result in a 2D matrix will be ignored and an identity
-   * matrix will be returned instead.
-   */
-  Matrix ComputeWidgetTransform() const;
-
-  /**
    * @return true iff this frame has one or more associated image requests.
    * @see mozilla::css::ImageLoader.
    */

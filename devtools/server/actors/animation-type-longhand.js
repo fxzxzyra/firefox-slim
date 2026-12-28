@@ -283,7 +283,6 @@ exports.ANIMATION_TYPE_FOR_LONGHANDS = [
       "view-timeline-axis",
       "view-timeline-inset",
       "view-timeline-name",
-      "-moz-window-shadow",
     ]),
   ],
   [
@@ -361,7 +360,6 @@ exports.ANIMATION_TYPE_FOR_LONGHANDS = [
       "transform",
       "transform-origin",
       "translate",
-      "-moz-window-transform",
       "line-clamp",
     ]),
   ],
@@ -454,7 +452,6 @@ exports.ANIMATION_TYPE_FOR_LONGHANDS = [
       "stroke-opacity",
       "text-autospace-size",
       "zoom",
-      "-moz-window-opacity",
     ]),
   ],
   ["shadow", new Set(["box-shadow", "text-shadow"])],

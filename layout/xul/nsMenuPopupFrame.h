@@ -26,7 +26,6 @@ class nsIWidget;
 
 namespace mozilla {
 class PresShell;
-enum class WindowShadow : uint8_t;
 namespace dom {
 class KeyboardEvent;
 class XULButtonElement;
@@ -174,20 +173,6 @@ class nsMenuPopupFrame final : public nsBlockFrame, public nsIWidgetListener {
   nsIWidget* GetWidget() const;
   already_AddRefed<nsIWidget> ComputeParentWidget() const;
 
-  enum class WidgetStyle : uint8_t {
-    ColorScheme,
-    InputRegion,
-    Opacity,
-    Shadow,
-    Transform,
-  };
-  using WidgetStyleFlags = mozilla::EnumSet<WidgetStyle>;
-  static constexpr WidgetStyleFlags AllWidgetStyleFlags() {
-    return {WidgetStyle::ColorScheme, WidgetStyle::InputRegion,
-            WidgetStyle::Opacity, WidgetStyle::Shadow, WidgetStyle::Transform};
-  }
-  void PropagateStyleToWidget(WidgetStyleFlags = AllWidgetStyleFlags()) const;
-
   // Overridden methods
   void Init(nsIContent* aContent, nsContainerFrame* aParent,
             nsIFrame* aPrevInFlow) override;
@@ -243,7 +228,7 @@ class nsMenuPopupFrame final : public nsBlockFrame, public nsIWidgetListener {
 
   void CreateWidget();
   void DestroyWidget();
-  mozilla::WindowShadow GetShadowStyle() const;
+  void UpdateWidgetInputRegion(const ComputedStyle* aOldStyle = nullptr) const;
 
   void DidSetComputedStyle(ComputedStyle* aOldStyle) override;
 
