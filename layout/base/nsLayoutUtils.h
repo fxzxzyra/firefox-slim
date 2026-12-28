@@ -42,6 +42,7 @@ class gfxContext;
 class gfxFontEntry;
 class imgIContainer;
 class nsFrameList;
+class nsDeviceContext;
 class nsPresContext;
 class nsIContent;
 class nsIPrincipal;
