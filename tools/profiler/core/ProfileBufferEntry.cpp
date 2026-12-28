@@ -399,7 +399,7 @@ UniqueStacks::LookupFramesForJITAddressFromBufferPos(void* aJITAddress,
   JITFrameInfoForBufferRange* rangeIter =
       std::lower_bound(mJITInfoRanges.begin(), mJITInfoRanges.end(), aBufferPos,
                        [](const JITFrameInfoForBufferRange& aRange,
-                          uint64_t aPos) { return aRange.mRangeEnd < aPos; });
+                          uint64_t aPos) { return aRange.mRangeEnd <= aPos; });
   MOZ_RELEASE_ASSERT(
       rangeIter != mJITInfoRanges.end() &&
           rangeIter->mRangeStart <= aBufferPos &&

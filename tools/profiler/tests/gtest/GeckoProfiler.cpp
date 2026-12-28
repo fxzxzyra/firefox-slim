@@ -7,6 +7,7 @@
 // happens when calling these functions. They don't do much inspection of
 // profiler internals.
 
+#include "mozilla/FailureLatch.h"
 #include "mozilla/ProfileChunkedBuffer.h"
 #include "mozilla/ProfilerPlatformMacros.h"
 #include "mozilla/ProfilerThreadCpuClock.h"
@@ -43,6 +44,7 @@
 #include "NetworkMarker.h"
 #include "platform.h"
 #include "ProfileBuffer.h"
+#include "ProfileBufferEntry.h"
 #include "ProfiledThreadData.h"
 #include "ProfilerControl.h"
 
@@ -5994,6 +5996,27 @@ DEFINE_HISTO_TESTS(GeckoProfilerMarkerBenchRecycle, "Recycle")
 
 #undef DEFINE_HISTO_TESTS
 
+TEST(GeckoProfiler, JITInfoRanges)
+{
+  FailureLatchSource failureLatch;
+  JITFrameInfo info;
+  const auto noAddresses = [](const auto&) {};
+  info.AddInfoForRange(100, 200, nullptr, noAddresses);
+  info.AddInfoForRange(200, 300, nullptr, noAddresses);
+  info.AddInfoForRange(400, 500, nullptr, noAddresses);
+  ASSERT_FALSE(info.LocalFailureLatchSource().Failed());
+
+  UniqueStacks stacks(failureLatch, std::move(info));
+  ASSERT_FALSE(failureLatch.Failed());
+  for (uint64_t position : {100, 199, 200, 299, 400, 499}) {
+    EXPECT_TRUE(
+        stacks
+            .LookupFramesForJITAddressFromBufferPos(nullptr, position, position)
+            .isNothing());
+  }
+  EXPECT_FALSE(failureLatch.Failed());
+}
+
 // Verifies that when an OS thread id is recycled across several streaming
 // contexts, ProcessStreamingContext::SelectStreamingContextIndex routes a
 // sample to the context whose lifetime window covers its buffer position,
@@ -6023,16 +6046,16 @@ TEST(GeckoProfiler, SelectStreamingContextIndex)
   };
 
   // Two dead threads recycling tidA, with an unrelated thread interleaved.
-  add(tidA, Some(uint64_t(3658413)));   // 0: worker A, window [.., 3658413]
+  add(tidA, Some(uint64_t(3658413)));   // 0: worker A, window [.., 3658413)
   add(tidOther, Some(uint64_t(5000)));  // 1: unrelated thread id
-  add(tidA, Some(uint64_t(19904658)));  // 2: worker B, window [.., 19904658]
+  add(tidA, Some(uint64_t(19904658)));  // 2: worker B, window [.., 19904658)
 
   // A sample inside worker A's window resolves to A.
   EXPECT_EQ(selected(tidA, 1000000u), 0);
   // A sample inside worker B's window resolves to B, not the first match (A).
   EXPECT_EQ(selected(tidA, 19845062u), 2);
-  // Boundary: exactly at A's unregistration position still belongs to A.
-  EXPECT_EQ(selected(tidA, 3658413u), 0);
+  // The first position after A was unregistered belongs to B.
+  EXPECT_EQ(selected(tidA, 3658413u), 2);
   // Just past A's window belongs to B.
   EXPECT_EQ(selected(tidA, 3658414u), 2);
   // The unrelated thread id resolves to its own context.
@@ -6040,15 +6063,17 @@ TEST(GeckoProfiler, SelectStreamingContextIndex)
   // A thread id with no context yields no match.
   EXPECT_EQ(selected(tidUnknown, 1u), -1);
   // A position past every window for tidA (no live thread) yields no match.
+  EXPECT_EQ(selected(tidA, 19904658u), -1);
   EXPECT_EQ(selected(tidA, 20000000u), -1);
 
   // A still-registered thread (Nothing() end) owns the latest window, but a
   // dead thread still owns samples within its own earlier window.
   const ProfilerThreadId tidLive = ProfilerThreadId::FromNumber(77);
-  add(tidLive, Some(uint64_t(100)));  // 3: dead, window [.., 100]
+  add(tidLive, Some(uint64_t(100)));  // 3: dead, window [.., 100)
   add(tidLive, Nothing());            // 4: still registered
   EXPECT_EQ(selected(tidLive, 50u), 3);
-  EXPECT_EQ(selected(tidLive, 100u), 3);
+  EXPECT_EQ(selected(tidLive, 99u), 3);
+  EXPECT_EQ(selected(tidLive, 100u), 4);
   EXPECT_EQ(selected(tidLive, 101u), 4);
   EXPECT_EQ(selected(tidLive, 20000000u), 4);
 }

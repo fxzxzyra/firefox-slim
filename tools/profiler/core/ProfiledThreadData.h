@@ -217,18 +217,11 @@ class ProcessStreamingContext final : public mozilla::FailureLatch {
     return index ? &mThreadStreamingContextList[*index] : nullptr;
   }
 
-  // Choose, among the contexts sharing `aThreadId`, the one whose lifetime
-  // window covers the sample at `aEntryPosition`, and return its index into
-  // `aThreadIds` (Nothing() if none).
-  //
-  // OS thread ids are reused across short-lived threads (e.g. web workers), so
-  // several contexts can share a thread id. Because a thread id is unique among
-  // live threads, those contexts have disjoint, buffer-position-ordered
-  // lifetime windows, and a real sample never falls in the gap between two
-  // windows. So the sample belongs to the context with the smallest
-  // unregistration position that is still >= aEntryPosition, or to the still-
-  // registered context (no unregistration position, i.e. the latest window) if
-  // no unregistered one qualifies. Exposed static for unit testing.
+  // OS thread ids can be reused. Select the matching context with the first
+  // unregistration position after this entry, or the still-registered context
+  // if none qualifies. Unregistration records BufferRangeEnd(), the first
+  // invalid position, so an entry at that boundary belongs to a later context.
+  // Real samples fall within one of these disjoint lifetime windows.
   static mozilla::Maybe<size_t> SelectStreamingContextIndex(
       const mozilla::Vector<ThreadStreamingId>& aThreadIds,
       const ProfilerThreadId& aThreadId, uint64_t aEntryPosition) {
@@ -238,8 +231,8 @@ class ProcessStreamingContext final : public mozilla::FailureLatch {
         continue;
       }
       const mozilla::Maybe<uint64_t>& end = aThreadIds[i].mUnregisteredPosition;
-      if (end && *end < aEntryPosition) {
-        // This thread was unregistered before the sample; it can't own it.
+      if (end && *end <= aEntryPosition) {
+        // This entry was written after the thread was unregistered.
         continue;
       }
       if (!best) {
