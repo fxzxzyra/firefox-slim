@@ -339,13 +339,13 @@ class TestTargetTasks(unittest.TestCase):
         chunked = [
             f"{platform}-{suite}-{chunk}"
             for platform in (
-                "test-android-em-14-x86_64-lite/opt",
-                "test-android-em-14-x86_64/opt",
+                "test-linux2404-64/opt",
+                "test-linux2204-64-wayland/opt",
             )
             for suite in (
-                "geckoview-mochitest-media",
-                "geckoview-mochitest-media-nofis",
-                "geckoview-mochitest-media-nogpu",
+                "mochitest-media",
+                "mochitest-media-nofis",
+                "mochitest-media-nogpu",
             )
             for chunk in (1, 2)
         ]
@@ -781,7 +781,7 @@ def test_desktop_nightly_filter_on_project_branches(
 
 
 @pytest.mark.parametrize(
-    "platform", ["linux64", "macosx64", "win32", "win64", "android-aarch64"]
+    "platform", ["linux64", "macosx64", "win32", "win64", "linux64-aarch64"]
 )
 def test_try_auto_excludes_beetmover_integration(platform):
     build_label = f"build-{platform}/opt"

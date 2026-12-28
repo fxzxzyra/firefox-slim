@@ -236,8 +236,6 @@ def generic_worker_run_task(config, job, taskdesc):
     worker = taskdesc["worker"] = job["worker"]
     is_win = worker["os"] == "windows"
     is_mac = worker["os"] == "macosx"
-    is_bitbar = worker["os"] == "linux-bitbar"
-    is_lambda = worker["os"] == "linux-lambda"
 
     if run["tooltool-downloads"]:
         internal = run["tooltool-downloads"] == "internal"
@@ -344,12 +342,6 @@ def generic_worker_run_task(config, job, taskdesc):
     if run["run-as-root"]:
         command.extend(("--user", "root", "--group", "root"))
     command.append("--")
-    if is_bitbar:
-        # Use the bitbar wrapper script which sets up the device and adb
-        # environment variables
-        command.append("/builds/taskcluster/script.py")
-    elif is_lambda:
-        command.append("/home/ltuser/taskcluster/script.py")
     command.extend(run_command)
 
     if is_win:

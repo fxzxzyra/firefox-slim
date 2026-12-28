@@ -499,7 +499,6 @@ class DockerWorkerSchema(Schema, forbid_unknown_fields=False, kw_only=True):
     loopback_audio: bool
     docker_in_docker: bool  # (aka 'dind')
     privileged: bool
-    kvm: Optional[bool] = None
     # Paths to Docker volumes.
     volumes: Optional[list[str]] = None
     # Paths that are required to be volumes for performance reasons.
@@ -604,11 +603,6 @@ def build_docker_worker_payload(config, task, task_def):
             devices = capabilities.setdefault("devices", {})
             devices[capitalized] = True
             task_def["scopes"].append("docker-worker:capability:device:" + capitalized)
-
-    if worker.get("kvm"):
-        devices = capabilities.setdefault("devices", {})
-        devices["kvm"] = True
-        task_def["scopes"].append("docker-worker:capability:device:kvm")
 
     if worker.get("privileged"):
         capabilities["privileged"] = True
@@ -757,7 +751,7 @@ class GenericMountSchema(Schema, forbid_unknown_fields=False, kw_only=True):
 
 
 class GenericWorkerSchema(Schema, forbid_unknown_fields=False, kw_only=True):
-    os: Literal["windows", "macosx", "linux", "linux-bitbar", "linux-lambda"]
+    os: Literal["windows", "macosx", "linux"]
     # command is a list of commands to run, sequentially
     # on Windows, each command is a string, on OS X and Linux, each command is a string array
     command: list[Union[taskref_or_string_msgspec, list[taskref_or_string_msgspec]]]
@@ -806,11 +800,6 @@ def build_generic_worker_payload(config, task, task_def):
         task_def["payload"].setdefault("onExitStatus", {}).setdefault(
             "retry", []
         ).extend(worker["retry-exit-status"])
-    if worker["os"] in ["linux-bitbar", "linux-lambda"]:
-        task_def["payload"].setdefault("onExitStatus", {}).setdefault("retry", [])
-        # exit code 4 is used to indicate an intermittent android device error
-        if 4 not in task_def["payload"]["onExitStatus"]["retry"]:
-            task_def["payload"]["onExitStatus"]["retry"].extend([4])
 
     env = worker.get("env", {})
 

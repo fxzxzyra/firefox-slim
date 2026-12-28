@@ -222,28 +222,6 @@ def test_split_variants(monkeypatch, run_full_config_transform, make_test_task):
         pytest.param(
             {
                 "attributes": {},
-                "test-platform": "android-hw-a51-11-0-arm7-shippable-qr/opt",
-            },
-            {
-                "platform": {
-                    "arch": "arm7",
-                    "device": "a51",
-                    "os": {
-                        "name": "android",
-                        "version": "11.0",
-                    },
-                },
-                "build": {
-                    "type": "opt",
-                    "shippable": True,
-                },
-                "runtime": {},
-            },
-            id="android",
-        ),
-        pytest.param(
-            {
-                "attributes": {},
                 "test-platform": "windows11-64-2009-hw-ref-ccov/debug",
             },
             {
@@ -836,37 +814,23 @@ def test_perfherder_extra_options(run_transform, make_test_task):
 
 @pytest.mark.parametrize("platform", ["linux64/opt", "linux64-aarch64/opt"])
 @pytest.mark.parametrize(
-    "app,drivers,driver_path,no_install",
+    "app,drivers,driver_path",
     [
-        ("firefox", [], "{}cft-chromedriver-linux/chromedriver", False),
+        ("firefox", [], "{}cft-chromedriver-linux/chromedriver"),
         (
             "chrome",
             ["linux64-cft-cd-backup", "linux64-cft-cd-stable", "linux64-cft-cd-beta"],
             "{}cft-chromedriver-linux/chromedriver",
-            False,
-        ),
-        (
-            "chrome-m",
-            ["linux64-cft-cd-backup", "linux64-cft-cd-stable", "linux64-cft-cd-beta"],
-            "{}cft-chromedriver-linux/chromedriver",
-            True,
         ),
         (
             "custom-car",
             ["linux64-cft-cd-canary"],
             "cft-chromedriver-linux/chromedriver",
-            False,
-        ),
-        (
-            "cstm-car-m",
-            ["linux64-cft-cd-canary"],
-            "cft-chromedriver-linux/chromedriver",
-            True,
         ),
     ],
 )
 def test_browsertime_linux_dependencies(
-    run_transform, platform, app, drivers, driver_path, no_install
+    run_transform, platform, app, drivers, driver_path
 ):
     task = {
         "suite": "raptor",
@@ -888,7 +852,7 @@ def test_browsertime_linux_dependencies(
     ]
     options = result["mozharness"]["extra-options"]
     assert options[:2] == [f"--app={app}", "--test=pageload"]
-    assert ("--no-install" in options) == no_install
+    assert "--no-install" not in options
     assert options[options.index("--browsertime-chromedriver") + 1] == (
         "$MOZ_FETCHES_DIR/" + driver_path
     )

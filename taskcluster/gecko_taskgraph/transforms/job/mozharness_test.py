@@ -20,27 +20,6 @@ from gecko_taskgraph.transforms.job.common import (
 from gecko_taskgraph.transforms.test import TestDescriptionSchema, normpath
 from gecko_taskgraph.util.attributes import get_expiration
 from gecko_taskgraph.util.chunking import get_test_tags
-from gecko_taskgraph.util.perftest import is_external_browser
-
-VARIANTS = [
-    "shippable",
-    "shippable-qr",
-    "shippable-lite",
-    "shippable-lite-qr",
-    "devedition",
-    "pgo",
-    "asan",
-    "stylo",
-    "qr",
-    "ccov",
-]
-
-
-def get_variant(test_platform):
-    for v in VARIANTS:
-        if f"-{v}/" in test_platform:
-            return v
-    return ""
 
 
 class MozharnessTestSchema(Schema, forbid_unknown_fields=False, kw_only=True):
@@ -66,20 +45,7 @@ class MozharnessTestRunSchema(Schema, kw_only=True):
 
 
 def test_packages_url(taskdesc):
-    """Account for different platforms that name their test packages differently"""
-    artifact_path = "target.test_packages.json"
-    # for android shippable we need to add 'en-US' to the artifact url
-    test = taskdesc["run"]["test"]
-    if (
-        "android" in test["test-platform"]
-        and (
-            get_variant(test["test-platform"])
-            in ("shippable", "shippable-qr", "shippable-lite", "shippable-lite-qr")
-        )
-        and not is_external_browser(test.get("try-name", ""))
-    ):
-        artifact_path = os.path.join("en-US", artifact_path)
-    return f"<build/{get_artifact_path(taskdesc, artifact_path)}>"
+    return f"<build/{get_artifact_path(taskdesc, 'target.test_packages.json')}>"
 
 
 def installer_url(taskdesc):
@@ -111,8 +77,6 @@ def mozharness_test_on_docker(config, job, taskdesc):
     worker["loopback-audio"] = test["loopback-audio"]
     worker["max-run-time"] = test["max-run-time"]
     worker["retry-exit-status"] = test["retry-exit-status"]
-    if "android-em-" in test["test-platform"]:
-        worker["kvm"] = True
 
     artifacts = [
         # (artifact name prefix, in-image path)
@@ -266,17 +230,9 @@ def mozharness_test_on_generic_worker(config, job, taskdesc):
     mozharness = test["mozharness"]
     worker = taskdesc["worker"] = job["worker"]
 
-    bitbar_script = "test-linux.sh"
-
     is_macosx = worker["os"] == "macosx"
     is_windows = worker["os"] == "windows"
-    is_linux = worker["os"] == "linux" or worker["os"] in [
-        "linux-bitbar",
-        "linux-lambda",
-    ]
-    is_bitbar = worker["os"] == "linux-bitbar"
-    is_lambda = worker["os"] == "linux-lambda"
-    assert is_macosx or is_windows or is_linux
+    assert is_macosx or is_windows or worker["os"] == "linux"
 
     artifacts = [
         {
@@ -297,28 +253,6 @@ def mozharness_test_on_generic_worker(config, job, taskdesc):
             "type": "directory",
             "expires-after": get_expiration(config, "default"),
         })
-
-    if is_bitbar or is_lambda:
-        artifacts = [
-            {
-                "name": "public/test/",
-                "path": "artifacts/public",
-                "type": "directory",
-                "expires-after": get_expiration(config, "default"),
-            },
-            {
-                "name": "public/logs/",
-                "path": "workspace/logs",
-                "type": "directory",
-                "expires-after": get_expiration(config, "default"),
-            },
-            {
-                "name": "public/test_info/",
-                "path": "workspace/build/blobber_upload_dir",
-                "type": "directory",
-                "expires-after": get_expiration(config, "default"),
-            },
-        ]
 
     installer = installer_url(taskdesc)
 
@@ -363,22 +297,6 @@ def mozharness_test_on_generic_worker(config, job, taskdesc):
             "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
             "SHELL": "/bin/bash",
         })
-    elif is_bitbar or is_lambda:
-        env.update({
-            "LANG": "en_US.UTF-8",
-            "MOZHARNESS_CONFIG": " ".join(mozharness["config"]),
-            "MOZHARNESS_SCRIPT": mozharness["script"],
-            "MOZHARNESS_URL": {
-                "artifact-reference": "<build/public/build/mozharness.zip>"
-            },
-            "NEED_XVFB": "false",
-            "XPCOM_DEBUG_BREAK": "warn",
-            "NO_FAIL_ON_TEST_ERRORS": "1",
-            "MOZ_HIDE_RESULTS_TABLE": "1",
-            "MOZ_NODE_PATH": "/usr/local/bin/node",
-            "PYTHONUNBUFFERED": "1",
-            "TASKCLUSTER_WORKER_TYPE": job["worker-type"],
-        })
 
     extra_config = {
         "installer_url": installer,
@@ -411,9 +329,6 @@ def mozharness_test_on_generic_worker(config, job, taskdesc):
             # platforms and the (uv-created) venv.
             py_binary = "python3"
             mh_command = ["env", "python3", "-u", script]
-    elif is_bitbar or is_lambda:
-        py_binary = "python3"
-        mh_command = ["bash", f"./{bitbar_script}"]
     elif is_macosx:
         if job.get("use-python", "system") == "system":
             py_binary = "/usr/local/bin/{}".format("python3")
@@ -430,7 +345,6 @@ def mozharness_test_on_generic_worker(config, job, taskdesc):
             "mozharness/scripts/" + mozharness["script"],
         ]
     else:
-        # is_linux
         if job.get("use-python", "system") == "system":
             py_binary = "/usr/bin/python3"
         else:
@@ -489,18 +403,6 @@ def mozharness_test_on_generic_worker(config, job, taskdesc):
             "format": "zip",
         }
     ]
-    if is_bitbar or is_lambda:
-        a_url = config.params.file_url(
-            f"taskcluster/scripts/tester/{bitbar_script}",
-        )
-        worker["mounts"] = [
-            {
-                "file": bitbar_script,
-                "content": {
-                    "url": a_url,
-                },
-            }
-        ]
 
     use_caches = test.get("use-caches", ["checkout", "pip", "uv"])
     job["run"] = {
@@ -511,6 +413,4 @@ def mozharness_test_on_generic_worker(config, job, taskdesc):
         "use-caches": use_caches,
         "using": "run-task",
     }
-    if is_bitbar or is_lambda:
-        job["run"]["run-as-root"] = True
     configure_taskdesc_for_run(config, job, taskdesc, worker["implementation"])

@@ -47,9 +47,6 @@ UNCOMMON_TRY_TASK_LABELS = [
     r"build-.*-gcp",  # Bug 1631990
     r"mingwclang",  # Bug 1631990
     r"valgrind",  # Bug 1631990
-    # Android tasks
-    r"android-geckoview-docs",
-    r"android-hw",
     # Windows tasks
     r"windows11-64-24h2-hw-ref",
     r"windows10-aarch64-qr",
@@ -280,21 +277,6 @@ def standard_filter(task, parameters):
             filter_tests_without_manifests,
         )
     )
-
-
-def accept_raptor_android_build(platform):
-    """Helper function for selecting the correct android raptor builds."""
-    if "android" not in platform:
-        return False
-    if "shippable" not in platform:
-        return False
-    if "p6" in platform and "aarch64" in platform:
-        return True
-    if "s24" in platform and "aarch64" in platform:
-        return True
-    if "a55" in platform and "aarch64" in platform:
-        return True
-    return False
 
 
 def accept_raptor_desktop_build(platform):
@@ -612,11 +594,11 @@ def target_tasks_enterprise_firefox_with_tests(
 
     def filter(task):
         test_platform = task.attributes.get("test_platform")
-        # Skip android-hw tests, windows11-aarch64: they require special hardware and credentials
+        # Windows ARM tests require special hardware and credentials.
         if (
             "test" in task.kind
             and test_platform
-            and ("android-hw" in test_platform or "windows11-aarch64" in test_platform)
+            and "windows11-aarch64" in test_platform
         ):
             return False
 
@@ -879,16 +861,11 @@ def target_tasks_custom_car_perf_testing(full_task_graph, parameters, graph_conf
         if "speedometer2" in try_name:
             return False
 
-        # Desktop and Android selection for CaR
-        if accept_raptor_desktop_build(platform):
-            if "browsertime" in try_name and "custom-car" in try_name:
-                return True
-        elif accept_raptor_android_build(platform):
-            if "browsertime" in try_name and "cstm-car-m" in try_name:
-                if "hw-s24" in platform and "speedometer3" not in try_name:
-                    return False
-                return True
-        return False
+        return (
+            accept_raptor_desktop_build(platform)
+            and "browsertime" in try_name
+            and "custom-car" in try_name
+        )
 
     return [l for l, t in full_task_graph.tasks.items() if filter(t)]
 
@@ -966,70 +943,6 @@ def target_tasks_general_perf_testing(full_task_graph, parameters, graph_config)
                     return True
                 if "safari" and "benchmark" in try_name:
                     return True
-        # Android selection
-        elif accept_raptor_android_build(platform):
-            if "hw-s24" in platform and "speedometer3" not in try_name:
-                return False
-            # Ignore all fennec tests here, we run those weekly
-            if "fennec" in try_name:
-                return False
-            # Select live site tests
-            if "-live" in try_name:
-                return True
-            # Select fenix resource usage tests
-            if "fenix" in try_name:
-                # Bug 2058172 - Disable ytp power tests on android due to
-                # intermittent power measurement failures
-                if "-power" in try_name and "youtube-playback" in try_name:
-                    return False
-                if "-power" in try_name:
-                    return True
-
-            if "geckoview" in try_name:
-                return False
-            # Select browsertime-specific tests
-            if "browsertime" in try_name:
-                # Don't run android CaR sp tests as we already have a cron for this.
-                if "m-car" in try_name:
-                    return False
-                if "jetstream3" in try_name:
-                    return True
-                if "fenix" in try_name:
-                    return False
-                if "speedometer3" in try_name:
-                    return True
-                if "motionmark" in try_name and "1-3" in try_name:
-                    if "chrome-m" in try_name:
-                        return True
-        return False
-
-    return [l for l, t in full_task_graph.tasks.items() if filter(t)]
-
-
-@register_target_task("geckoview-perftest")
-def target_tasks_geckoview_perftest(full_task_graph, parameters, graph_config):
-    """
-    Select tasks required for running geckoview tests 2 times a week.
-    """
-
-    def filter(task):
-        platform = task.attributes.get("test_platform")
-        attributes = task.attributes
-        if attributes.get("unittest_suite") != "raptor":
-            return False
-
-        if accept_raptor_android_build(platform):
-            try_name = attributes.get("raptor_try_name")
-            # Bug 2014270 - Disable speedometer2 on production branches
-            if "speedometer2" in try_name:
-                return False
-            if "geckoview" in try_name and "browsertime" in try_name:
-                if "hw-s24" in platform and "speedometer3" not in try_name:
-                    return False
-                if "live" in try_name and "cnn-amp" not in try_name:
-                    return False
-                return True
-
         return False
 
     return [l for l, t in full_task_graph.tasks.items() if filter(t)]
@@ -1080,22 +993,12 @@ def target_tasks_speedometer_tests(full_task_graph, parameters, graph_config):
             return False
 
         try_name = attributes.get("raptor_try_name")
-        if accept_raptor_desktop_build(platform):
-            if (
-                "browsertime" in try_name
-                and "speedometer3" in try_name
-                and "chrome" in try_name
-            ):
-                return True
-        if accept_raptor_android_build(platform):
-            if "hw-s24" in platform and "speedometer3" not in try_name:
-                return False
-            if (
-                "browsertime" in try_name
-                and "speedometer3" in try_name
-                and "chrome-m" in try_name
-            ):
-                return True
+        return (
+            accept_raptor_desktop_build(platform)
+            and "browsertime" in try_name
+            and "speedometer3" in try_name
+            and "chrome" in try_name
+        )
 
     return [l for l, t in full_task_graph.tasks.items() if filter(t)]
 
@@ -1540,9 +1443,6 @@ def target_tasks_daily_beta_perf(full_task_graph, parameters, graph_config):
                     return True
                 if "benchmark" in try_name:
                     return True
-        elif accept_raptor_android_build(platform):
-            if "browsertime" and "geckoview" in try_name:
-                return False
 
         return False
 
@@ -1596,38 +1496,8 @@ def target_tasks_weekly_release_perf(full_task_graph, parameters, graph_config):
                     return True
                 if "youtube-playback" in try_name:
                     return True
-        elif accept_raptor_android_build(platform):
-            if "browsertime" and "geckoview" in try_name:
-                return False
 
         return False
-
-    return [l for l, t in full_task_graph.tasks.items() if filter(t)]
-
-
-@register_target_task("raptor_tp6m")
-def target_tasks_raptor_tp6m(full_task_graph, parameters, graph_config):
-    """
-    Select tasks required for running raptor cold page-load tests on fenix and refbrow
-    """
-
-    def filter(task):
-        platform = task.attributes.get("build_platform")
-        attributes = task.attributes
-
-        if platform and "android" not in platform:
-            return False
-        if attributes.get("unittest_suite") != "raptor":
-            return False
-        try_name = attributes.get("raptor_try_name")
-        if "-cold" in try_name and "shippable" in platform:
-            # Get browsertime amazon smoke tests
-            if (
-                "browsertime" in try_name
-                and "amazon" in try_name
-                and "search" not in try_name
-            ):
-                return True
 
     return [l for l, t in full_task_graph.tasks.items() if filter(t)]
 
@@ -1779,10 +1649,7 @@ def target_tasks_os_integration(full_task_graph, parameters, graph_config):
             # Only run hardware tasks if scheduled from try. We do this because
             # the `cron` task is designed to provide a base for testing worker
             # images, which isn't something that impacts our hardware pools.
-            if (
-                task.attributes.get("build_platform") == "macosx64"
-                or "android-hw" in label
-            ):
+            if task.attributes.get("build_platform") == "macosx64":
                 continue
 
             # Perform additional filtering for non-try repos. We don't want to

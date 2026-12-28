@@ -123,8 +123,7 @@ def setup_browsertime_flag(config, tasks):
             continue
 
         if task["treeherder-symbol"].startswith("Rap"):
-            # The Rap group is subdivided as Rap{-fenix,-refbrow(...),
-            # so `taskgraph.util.treeherder.replace_group` isn't appropriate.
+            # Preserve the browser and variant suffixes of the group.
             task["treeherder-symbol"] = task["treeherder-symbol"].replace(
                 "Rap", "Btime", 1
             )
@@ -168,14 +167,6 @@ def set_treeherder_machine_platform(config, tasks):
         # platform based on regular macOS builds, such as for QR.
         # Since it's unclear if the regular macOS builds can be removed from
         # the table, workaround the issue for QR.
-        if "android" in task["test-platform"] and "pgo/opt" in task["test-platform"]:
-            platform_new = task["test-platform"].replace("-pgo/opt", "/pgo")
-            task["treeherder-machine-platform"] = platform_new
-        elif "android-em-" in task["test-platform"]:
-            task["treeherder-machine-platform"] = task["test-platform"]
-        elif "android-hw" in task["test-platform"]:
-            task["treeherder-machine-platform"] = task["test-platform"]
-
         if "-qr" in task["test-platform"]:
             task["treeherder-machine-platform"] = task["test-platform"]
         else:
@@ -265,8 +256,6 @@ def set_target(config, tasks):
         if not target:
             if build_platform.startswith("macosx"):
                 target = "target.dmg"
-            elif build_platform.startswith("android"):
-                target = "target.apk"
             elif build_platform.startswith("win"):
                 target = "target.zip"
             else:
@@ -274,7 +263,6 @@ def set_target(config, tasks):
 
         if isinstance(target, dict):
             if "index" in target:
-                # TODO Remove hardcoded mobile artifact prefix
                 index_url = get_index_url(target["index"])
                 installer_url = "{}/artifacts/public/{}".format(
                     index_url, target["name"]
@@ -310,18 +298,15 @@ def setup_browsertime(config, tasks):
         fetches = task["fetches"].setdefault("fetch", [])
         fetches.append("linux64-ffmpeg-7.1")
         chromedriver = "{}cft-chromedriver-linux/chromedriver"
-        if "--app=chrome" in extra_options or "--app=chrome-m" in extra_options:
+        if "--app=chrome" in extra_options:
             fetches.extend([
                 "linux64-cft-cd-backup",
                 "linux64-cft-cd-stable",
                 "linux64-cft-cd-beta",
             ])
-        if "--app=custom-car" in extra_options or "--app=cstm-car-m" in extra_options:
+        if "--app=custom-car" in extra_options:
             fetches.append("linux64-cft-cd-canary")
             chromedriver = "cft-chromedriver-linux/chromedriver"
-
-        if "--app=chrome-m" in extra_options or "--app=cstm-car-m" in extra_options:
-            extra_options.append("--no-install")
 
         extra_options.extend([
             "--browsertime-browsertimejs",
@@ -337,35 +322,6 @@ def setup_browsertime(config, tasks):
         ])
 
         yield task
-
-
-def get_mobile_project(task):
-    """Returns the mobile project of the specified task or None."""
-
-    if not task["build-platform"].startswith("android"):
-        return
-
-    mobile_projects = ("fenix", "geckoview", "refbrow", "chrome-m", "cstm-car-m")
-
-    for name in mobile_projects:
-        if name in task["test-name"]:
-            return name
-
-    target = None
-    if "target" in task:
-        resolve_keyed_by(
-            task, "target", item_name=task["test-name"], enforce_single_match=False
-        )
-        target = task["target"]
-    if target:
-        if isinstance(target, dict):
-            target = target["name"]
-
-        for name in mobile_projects:
-            if name in target:
-                return name
-
-    return None
 
 
 @transforms.add
@@ -421,15 +377,13 @@ def enable_code_coverage(config, tasks):
             task["optimization"] = None
 
             # Add a toolchain and a fetch task for the grcov binary.
-            if any(
-                p in task["build-platform"] for p in ("linux", "osx", "win", "android")
-            ):
+            if any(p in task["build-platform"] for p in ("linux", "osx", "win")):
                 task.setdefault("fetches", {})
                 task["fetches"].setdefault("fetch", [])
                 task["fetches"].setdefault("toolchain", [])
                 task["fetches"].setdefault("build", [])
 
-            if any(p in task["build-platform"] for p in ("linux", "android")):
+            if "linux" in task["build-platform"]:
                 task["fetches"]["toolchain"].append("linux64-grcov")
             elif "osx" in task["build-platform"]:
                 task["fetches"]["toolchain"].append("macosx64-grcov")
@@ -529,13 +483,6 @@ def handle_tier(config, tasks):
                 "macosx1500-aarch64/debug",
                 "macosx1500-aarch64-shippable/opt",
                 "macosx1500-aarch64-devedition/opt",
-                "android-em-14-x86_64-shippable/opt",
-                "android-em-14-x86_64/opt",
-                "android-em-14-x86_64-shippable-lite/opt",
-                "android-em-14-x86_64-lite/opt",
-                "android-em-14-x86_64/debug",
-                "android-em-14-x86-shippable/opt",
-                "android-em-14-x86/opt",
             ]:
                 task["tier"] = 1
             else:
@@ -568,10 +515,9 @@ def apply_raptor_tier_optimization(config, tasks):
             yield task
             continue
 
-        if not task["test-platform"].startswith("android-hw"):
-            task["optimization"] = {"perf-cadence-expanded": None}
-            if task["tier"] > 1:
-                task["optimization"] = {"perf-cadence-backstop": None}
+        task["optimization"] = {"perf-cadence-expanded": None}
+        if task["tier"] > 1:
+            task["optimization"] = {"perf-cadence-backstop": None}
 
         if task["attributes"].get("unittest_variant"):
             task["tier"] = max(task["tier"], 2)
@@ -618,7 +564,7 @@ def disable_try_only_platforms(config, tasks):
 class PlatformOSSchema(Schema, kw_only=True):
     """Platform OS configuration schema."""
 
-    name: Literal["android", "linux", "macosx", "windows"]
+    name: Literal["linux", "macosx", "windows"]
     version: str
     build: Optional[str] = None
 
@@ -626,9 +572,8 @@ class PlatformOSSchema(Schema, kw_only=True):
 class PlatformSchema(Schema, kw_only=True):
     """Platform configuration schema."""
 
-    arch: Literal["32", "64", "aarch64", "arm7", "x86", "x86_64"]
+    arch: Literal["32", "64", "aarch64", "x86", "x86_64"]
     os: PlatformOSSchema
-    device: Optional[str] = None
     display: Optional[Literal["wayland"]] = None
     machine: Optional[Literal["hw-ref"]] = None
 
@@ -733,36 +678,19 @@ def set_test_setting(config, tasks):
         assert match
         os_name, os_version = match.groups()
 
-        device = machine = os_build = display = None
-        if os_name == "android":
-            device = parts.pop(0)
-            if device == "hw":
-                device = parts.pop(0)
-            else:
-                device = "emulator"
+        machine = os_build = display = None
+        arch = parts.pop(0)
+        if parts and (parts[0].isdigit() or parts[0] in ["24h2", "25h2"]):
+            os_build = parts.pop(0)
 
-            os_version = parts.pop(0)
-            if parts[0].isdigit():
-                os_version = f"{os_version}.{parts.pop(0)}"
+        if parts and parts[0] == "hw-ref":
+            machine = parts.pop(0)
 
-            if parts[0] == "android":
-                parts.pop(0)
+        if parts and parts[0] == "wayland":
+            display = parts.pop(0)
 
+        if parts and parts[0] == "aarch64":
             arch = parts.pop(0)
-
-        else:
-            arch = parts.pop(0)
-            if parts and (parts[0].isdigit() or parts[0] in ["24h2", "25h2"]):
-                os_build = parts.pop(0)
-
-            if parts and parts[0] == "hw-ref":
-                machine = parts.pop(0)
-
-            if parts and parts[0] == "wayland":
-                display = parts.pop(0)
-
-            if parts and parts[0] == "aarch64":
-                arch = parts.pop(0)
 
         # It's not always possible to glean the exact architecture used from
         # the task, so sometimes this will just be set to "32" or "64".
@@ -774,9 +702,6 @@ def set_test_setting(config, tasks):
 
         if os_build:
             setting["platform"]["os"]["build"] = os_build
-
-        if device:
-            setting["platform"]["device"] = device
 
         if machine:
             setting["platform"]["machine"] = machine
@@ -821,17 +746,6 @@ def allow_software_gl_layers(config, tasks):
                 "--allow-software-gl-layers"
             )
 
-        yield task
-
-
-@transforms.add
-def set_schedules_for_webrender_android(config, tasks):
-    """android-hw has limited resources, we need webrender on phones"""
-    for task in tasks:
-        if task["suite"] in ["crashtest", "reftest"] and task[
-            "test-platform"
-        ].startswith("android-hw"):
-            task["schedules-component"] = "android-hw-gfx"
         yield task
 
 

@@ -44,8 +44,8 @@ def mock_manifest_runtimes_file():
             "date": "2026-01-01",
             "repository": "mozilla-central",
             "generatedAt": "2026-01-01T00:00:00.000Z",
-            "manifestCount": 3,
-            "jobNameCount": 3,
+            "manifestCount": 4,
+            "jobNameCount": 12,
         },
         "jobNames": [
             "test-linux2404-64-shippable/opt-crashtest",
@@ -56,10 +56,10 @@ def mock_manifest_runtimes_file():
             "test-windows11-64-25h2-shippable/opt-reftest",
             "test-windows11-64-25h2-shippable/opt-xpcshell",
             "test-windows11-64-25h2-shippable/opt-web-platform-tests",
-            "test-android-em-14-x86_64-shippable/opt-geckoview-crashtest",
-            "test-android-em-14-x86_64-shippable/opt-geckoview-reftest",
-            "test-android-em-14-x86_64-shippable/opt-geckoview-xpcshell",
-            "test-android-em-14-x86_64-shippable/opt-geckoview-web-platform-tests",
+            "test-linux2204-64-wayland-shippable/opt-crashtest-1",
+            "test-linux2204-64-wayland-shippable/opt-reftest-1",
+            "test-linux2204-64-wayland-shippable/opt-xpcshell-1",
+            "test-linux2204-64-wayland-shippable/opt-web-platform-tests-1",
         ],
         "manifests": {
             "test/manifest1.toml": {
@@ -173,7 +173,7 @@ def mock_mozinfo():
     """Returns a mocked mozinfo object, similar to guess_mozinfo_from_task().
 
     Args:
-        os (str): typically one of 'win, linux, mac, android'.
+        os (str): typically one of 'win, linux, mac'.
         processor (str): processor architecture.
         asan (bool, optional): addressanitizer build.
         bits (int, optional): defaults to 64.
@@ -237,14 +237,14 @@ def mock_mozinfo():
         [("linux", "1804", 64, "debug"), None],
         [("macosx", "1015", 64, "debug"), None],
         [("macosx", "1100", 64, "opt"), None],
-        [("android", "13.0", 64, "debug"), None],
+        [("linux", "2404", 64, "opt"), None],
         [("and", "", 64, "debug"), ValueError],
         [("", "", 64, "opt"), ValueError],
         [("linux", "1804", 64, "opt", ["ccov"]), None],
         [("linux", "1804", 64, "opt", ["asan"]), None],
         [("win", "10", 64, "opt", ["tsan"]), None],
         [("mac", "1100", 64, "opt", ["ccov"]), None],
-        [("android", "13.0", 64, "opt", None, ["fission"]), None],
+        [("linux", "2404", 64, "opt", None, ["fission"]), None],
         [("win", "10", "aarch64", "opt"), None],
     ],
 )
@@ -258,7 +258,6 @@ def test_guess_mozinfo_from_task(params, exception, mock_task_definition):
             result = chunking.guess_mozinfo_from_task(task)
     else:
         expected_toolkits = {
-            "android": "android",
             "linux": "gtk",
             "mac": "cocoa",
             "win": "windows",
@@ -267,7 +266,7 @@ def test_guess_mozinfo_from_task(params, exception, mock_task_definition):
         setting = task["test-setting"]
 
         assert str(result["bits"]) in setting["platform"]["arch"]
-        assert result["os"] in ("android", "linux", "mac", "win")
+        assert result["os"] in ("linux", "mac", "win")
         assert result["os"] in setting["platform"]["os"]["name"]
         assert result["toolkit"] == expected_toolkits[result["os"]]
 
@@ -293,10 +292,10 @@ def test_guess_mozinfo_from_task(params, exception, mock_task_definition):
         ("windows11-64-25h2-shippable/opt", "reftest"),
         ("windows11-64-25h2-shippable/opt", "web-platform-tests"),
         ("windows11-64-25h2-shippable/opt", "xpcshell"),
-        ("android-em-14-x86_64-shippable/opt", "crashtest"),
-        ("android-em-14-x86_64-shippable/opt", "reftest"),
-        ("android-em-14-x86_64-shippable/opt", "web-platform-tests"),
-        ("android-em-14-x86_64-shippable/opt", "xpcshell"),
+        ("linux2204-64-wayland-shippable/opt", "crashtest"),
+        ("linux2204-64-wayland-shippable/opt", "reftest"),
+        ("linux2204-64-wayland-shippable/opt", "web-platform-tests"),
+        ("linux2204-64-wayland-shippable/opt", "xpcshell"),
     ],
 )
 def test_get_runtimes(platform, suite, mock_manifest_runtimes_file):

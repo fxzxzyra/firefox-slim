@@ -112,16 +112,14 @@ def guess_mozinfo_from_task(task, repo="", app_version="", test_tags=[]):
     else:
         info["crashreporter"] = True
 
-    info["appname"] = "fennec" if info["os"] == "android" else "firefox"
+    info["appname"] = "firefox"
     info["buildapp"] = "browser"
 
     # TODO processor being deprecated by arch, remove once finished.
     info["processor"] = info["arch"] = platform_info.arch
 
     # guess toolkit
-    if info["os"] == "android":
-        info["toolkit"] = "android"
-    elif info["os"] == "win":
+    if info["os"] == "win":
         info["toolkit"] = "windows"
     elif info["os"] == "mac":
         info["toolkit"] = "cocoa"
@@ -167,15 +165,6 @@ def guess_mozinfo_from_task(task, repo="", app_version="", test_tags=[]):
     return info
 
 
-def _strip_job_name(job_name):
-    # Implicit parts of job names that are always present for certain
-    # platforms but not included in the suite name by the task graph.
-    # Strip these (along with chunk numbers) from job names before matching.
-
-    name = _CHUNK_SUFFIX_RE.sub("", job_name)
-    return name.replace("-geckoview-", "-")
-
-
 @functools.cache
 def _load_manifest_runtimes_data():
     index_route = "gecko.v2.mozilla-central.latest.source.test-info-manifest-timings"
@@ -187,7 +176,7 @@ def _stripped_job_name_map():
     job_names = _load_manifest_runtimes_data().get("jobNames", [])
     result = {}
     for j in job_names:
-        result.setdefault(_strip_job_name(j), []).append(j)
+        result.setdefault(_CHUNK_SUFFIX_RE.sub("", j), []).append(j)
     return result
 
 

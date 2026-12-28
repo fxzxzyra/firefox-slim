@@ -45,29 +45,17 @@ treeherder:
         'Btime-nofis': 'Browsertime tests on Firefox without fission enabled'
         'Btime-P-nofis': 'Browsertime power tests on Firefox without fission enabled'
         'Btime-Prof-nofis': 'Browsertime tests on Firefox with profiling and without fission enabled'
-        'Btime-P-nofis-refbrow': 'Browsertime Power Usage Tests on reference browser without fission enabled'
-        'Btime-P-nofis-fenix': 'Browsertime Power Usage Tests on Fenix without fission enabled'
-        'Btime-live-nofis-fenix': 'Browsertime tests on Fenix without fission enabled using live sites'
-        'Btime-nofis-fenix': 'Browsertime tests on Fenix without fission enabled'
-        'Btime-webext-nofis-fenix': 'Browsertime performance tests on Fenix with extensions and without fission enabled'
-        'Btime-webext-fenix': 'Browsertime performance tests on Fenix with extensions'
         'Btime-webext': 'Browsertime performance tests on Firefox with extensions'
         'Btime-live-nofis': 'Browsertime tests on Firefox without fission enabled using live sites'
-        'Btime-nofis-refbrow': 'Browsertime tests on reference browser without fission enabled'
         'Btime-live-nofis-ChR': 'Browsertime tests on Chrome without fission enabled using live sites'
         'Btime-Prof': 'Browsertime performance tests on Firefox with Gecko Profiling'
         'Btime-Prof-1proc': 'Browsertime performance tests on Firefox with Gecko Profiling and without e10s'
         'Btime-live': 'Browsertime performance tests on Firefox'
-        'Btime-live-fenix': 'Browsertime performance tests on Firefox'
         'Btime-live-ChR': 'Browsertime performance tests on Google Chrome Release'
         'Btime-live-Saf': 'Browsertime performance tests on Safari'
         'Btime-ChR': 'Browsertime performance tests on Google Chrome Release'
         'Btime-nofis-ChR': 'Browsertime performance tests on Google Chrome Release without fission enabled'
-        'Btime-P': 'Browsertime power tests on Firefox/Geckoview'
-        'Btime-P-fenix': 'Browsertime power tests on Fenix'
-        'Btime-P-refbrow': 'Browsertime power tests on reference browser'
-        'Btime-fenix': 'Browsertime performance tests on Fenix'
-        'Btime-refbrow': 'Browsertime performance tests on the reference browser'
+        'Btime-P': 'Browsertime power tests on Firefox'
         'Btime-Saf': 'Browsertime performance tests on Safari'
         'Btime-STP': 'Browsertime performance tests on Safari Technology Preview'
         'Btime-CaR': 'Browsertime performance tests on Chromium-as-Release'
@@ -90,7 +78,6 @@ treeherder:
         'DTbc': 'DevTools remote debugging backward compatibility tests'
         'Fetch': 'Fetch and store content'
         'Fxfn': 'Firefox functional tests'
-        'gv-junit': 'GeckoView junit tests'
         'l10n-bump': 'L10n Bumper'
         'M': 'Mochitests'
         'M-f': 'Mochitest failures'
@@ -111,7 +98,6 @@ treeherder:
         'Rap-live': 'Raptor performance tests on Firefox with live sites'
         'Rap-Prof': 'Raptor performance tests on Firefox with Gecko Profiling'
         'Rap-ChR': 'Raptor performance tests on Google Chrome Release'
-        'Rap-refbrow': 'Raptor performance tests on the reference browser'
         'T': 'Talos performance tests'
         'T-Prof': 'Talos performance tests on Firefox with Gecko Profiling'
         'tt': 'Telemetry tests'
@@ -152,7 +138,6 @@ treeherder:
         'Ub24': 'Packages for Ubuntu 24.04'
         'Ub24a64': 'AArch64 packages for Ubuntu 24.04'
         'I': 'Docker Image Builds'
-        'TA': 'Toolchain builds for Android'
         'TL': 'Toolchain builds for Linux 64-bits'
         'TL32': 'Toolchain builds for Linux 32-bits'
         'TLA64': 'Toolchain builds for Linux AArch64'
@@ -193,7 +178,6 @@ treeherder:
         'rust': 'Rust checks'
         'vendor': 'Vendoring checks'
         'tests': 'Test verification'
-        'android': 'Android checks'
         'Static-Analysis': 'Full tree static-analysis'
         'SS': 'Shadow scheduler'
         'Sentry': 'Sentry synchronization'
@@ -205,8 +189,6 @@ treeherder:
         'perftest-detect': 'Performance regression detection tooling'
         'perftest-chrome': 'Performance tests using Chrome Release'
         'perftest-http3': 'Performance tests with HTTP/3'
-        'perftest-fenix': 'Performance tests using Fenix'
-        'perftest-geckoview': 'Performance tests using Geckoview Example'
         'perftest-focus': 'Performance tests using Focus'
         'l10n': 'Localization checks'
         'wc': 'webcompat'
@@ -360,7 +342,7 @@ taskgraph:
 
 workers:
     aliases:
-        b-linux(|-docker(|-x?large|-updatebot)-amd|-medium|-aarch64|-x?large|-kvm):
+        b-linux(|-docker(|-x?large|-updatebot)-amd|-medium|-aarch64|-x?large):
             provisioner: '{trust-domain}-{level}'
             implementation: docker-worker
             os: linux
@@ -473,26 +455,11 @@ workers:
                         by-release-level:
                             production: '{trust-domain}-3-lando'
                             staging: '{trust-domain}-1-lando'
-        t-bitbar-gw.*:
-            provisioner: proj-autophone
-            implementation: generic-worker
-            os: linux-bitbar
-            worker-type: 'gecko-{alias}'
-        t-lambda-.*:
-            provisioner: proj-autophone
-            implementation: generic-worker
-            os: linux-lambda
-            worker-type: 'gecko-{alias}'
         t-linux-docker(|-noscratch|-noscratch-amd|-16c32gb-amd|-amd):
             provisioner: '{trust-domain}-t'
             implementation: docker-worker
             os: linux
             worker-type: '{alias}'
-        t-linux-kvm:
-            provisioner: '{trust-domain}-t'
-            implementation: docker-worker
-            os: linux
-            worker-type: 't-linux-docker-kvm'
         t-linux-(talos|netperf)-2404:
             provisioner: releng-hardware
             implementation: generic-worker

@@ -478,31 +478,17 @@ def setup_task_env(config, tasks):
         # Tell the harness which task it is running as for critical alerting
         env["RAPTOR_TASK_LABEL"] = task["label"]
 
-        # Prevent power meter reset on lambdatest tasks
-        if task["worker"]["os"] == "linux-lambda":
-            env["DISABLE_USB_POWER_METER_RESET"] = "1"
-
         yield task
 
 
 @task_transforms.add
 def setup_internal_artifacts(config, tasks):
     for task in tasks:
-        if (
-            task["worker"]["os"] == "linux-bitbar"
-            or task["worker"]["os"] == "linux-lambda"
-        ):
-            task["worker"].setdefault("artifacts", []).append({
-                "name": "perftest",
-                "path": "workspace/build/perftest",
-                "type": "directory",
-            })
-        else:
-            task["worker"].setdefault("artifacts", []).append({
-                "name": "perftest",
-                "path": "build/perftest",
-                "type": "directory",
-            })
+        task["worker"].setdefault("artifacts", []).append({
+            "name": "perftest",
+            "path": "build/perftest",
+            "type": "directory",
+        })
         yield task
 
 

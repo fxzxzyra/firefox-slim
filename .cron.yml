@@ -133,16 +133,6 @@ jobs:
           - {weekday: 'Wednesday', hour: 10, minute: 30}
           - {weekday: 'Friday', hour: 10, minute: 30}
 
-    - name: geckoview-perftest
-      job:
-          type: decision-task
-          treeherder-symbol: gve-perftests
-          target-tasks-method: geckoview-perftest
-          include-push-tasks: true
-      run-on-projects:
-          - mozilla-central
-      when: []  # Bug 1961831 - Disabled temporarily during provider transition
-
     - name: custom-car-perf-testing
       job:
           type: decision-task
@@ -299,23 +289,6 @@ jobs:
           - mozilla-release
       when:
           - {weekday: 'Friday', hour: 12, minute: 0}
-
-    - name: raptor-tp6m
-      job:
-          type: decision-task
-          treeherder-symbol: tp6m
-          target-tasks-method: raptor_tp6m
-          include-push-tasks: true
-      run-on-projects:
-          - mozilla-central
-      when:
-          - {weekday: 'Monday', hour: 3, minute: 0}
-          - {weekday: 'Tuesday', hour: 3, minute: 0}
-          - {weekday: 'Wednesday', hour: 3, minute: 0}
-          - {weekday: 'Thursday', hour: 3, minute: 0}
-          - {weekday: 'Friday', hour: 3, minute: 0}
-          - {weekday: 'Saturday', hour: 3, minute: 0}
-          - {weekday: 'Sunday', hour: 3, minute: 0}
 
     - name: backfill-all-browsertime
       job:

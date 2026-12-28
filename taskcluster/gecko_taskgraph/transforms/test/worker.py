@@ -238,23 +238,7 @@ def set_worker_type(config, tasks):
                     task["worker-type"] = "win11-64-24h2-large"
             else:
                 task["worker-type"] = win_worker_type_platform[task["virtualization"]]
-        elif test_platform.startswith("android-hw-p6"):
-            if task["suite"] != "raptor":
-                task["worker-type"] = "t-bitbar-gw-unit-p6"
-            else:
-                task["worker-type"] = "t-bitbar-gw-perf-p6"
-        elif test_platform.startswith("android-hw-s24"):
-            if task["suite"] != "raptor":
-                task["worker-type"] = "t-bitbar-gw-unit-s24"
-            else:
-                task["worker-type"] = "t-bitbar-gw-perf-s24"
-        elif test_platform.startswith("android-hw-a55"):
-            task["worker-type"] = "t-lambda-perf-a55"
-        elif test_platform.startswith("android-em-14-arm64"):
-            task["worker-type"] = MACOSX_WORKER_TYPES["macosx1500-aarch64"]
-        elif test_platform.startswith("android-em-"):
-            task["worker-type"] = "t-linux-kvm"
-        elif test_platform.startswith("linux") or test_platform.startswith("android"):
+        elif test_platform.startswith("linux"):
             if "wayland" in test_platform:
                 if task["instance-size"].startswith("xlarge"):
                     task["worker-type"] = "t-linux-xlarge-wayland"

@@ -36,7 +36,6 @@ from gecko_taskgraph.optimize.schema import (
 )
 from gecko_taskgraph.transforms.job import JobDescriptionSchema
 from gecko_taskgraph.transforms.job.run_task import RunTaskSchema
-from gecko_taskgraph.transforms.test.other import get_mobile_project
 from gecko_taskgraph.util.chunking import manifest_loaders
 
 logger = logging.getLogger(__name__)
@@ -354,8 +353,7 @@ class TestDescriptionSchema(Schema, kw_only=True):
     ] = None
     # The target name, specifying the build artifact to be tested.
     # If None or not specified, a transform sets the target based on OS:
-    # target.dmg (Mac), target.apk (Android), target.tar.xz (Linux),
-    # or target.zip (Windows).
+    # target.dmg (Mac), target.tar.xz (Linux), or target.zip (Windows).
     target: TOptional[  # type: ignore
         optionally_keyed_by(
             "app",
@@ -438,15 +436,6 @@ def handle_keyed_by_mozharness(config, tasks):
 @transforms.add
 def set_defaults(config, tasks):
     for task in tasks:
-        build_platform = task["build-platform"]
-        if build_platform.startswith("android"):
-            # all Android test tasks download internal objects from tooltool
-            task["mozharness"]["tooltool-downloads"] = "internal"
-            task["mozharness"]["actions"] = ["get-secrets"]
-
-            # loopback-video is always true for Android, but false for other
-            # platform phyla
-            task["loopback-video"] = True
         task["mozharness"]["set-moz-node-path"] = True
 
         # software-gl-layers is only meaningful on linux unittests, where it defaults to True
@@ -597,13 +586,7 @@ def make_job_description(config, tasks):
     for task in tasks:
         attributes = task.get("attributes", {})
 
-        mobile = get_mobile_project(task)
-        if mobile and (mobile not in task["test-name"]):
-            label = "test-{}-{}-{}".format(
-                task["test-platform"], mobile, task["test-name"]
-            )
-        else:
-            label = "test-{}-{}".format(task["test-platform"], task["test-name"])
+        label = "test-{}-{}".format(task["test-platform"], task["test-name"])
 
         try_name = task["try-name"]
         variant_suffix = ""
