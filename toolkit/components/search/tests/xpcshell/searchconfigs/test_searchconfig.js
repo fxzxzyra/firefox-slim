@@ -52,7 +52,7 @@ const WIKIPEDIA_LOCALES_INFO = [
   [["id"]],
   [["is"]],
   [["it", "fur"], "it", "it"],
-  [["ja", "ja-JP-macos"], "ja", "ja"],
+  [["ja"], "ja", "ja"],
   [["ka"]],
   [["kab"]],
   [["kk"]],
@@ -711,7 +711,7 @@ const test = new SearchConfigTest([
     available: {
       included: [
         {
-          locales: ["ja", "ja-JP-macos"],
+          locales: ["ja"],
         },
       ],
     },

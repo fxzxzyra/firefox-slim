@@ -12,7 +12,6 @@ enable_always_target:
 existing_tasks: {}
 files_changed:
   - browser/locales/l10n-changesets.json
-  - mobile/locales/l10n-changesets.json
 filters:
   - target_tasks_method
 head_git_repository: https://github.com/mozilla-firefox/firefox

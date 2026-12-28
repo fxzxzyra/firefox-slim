@@ -38,8 +38,6 @@ tasks:
         run-on-projects: ['release']
         attributes:
             shipping_phase: promote
-        ignore-locales:
-            - ja-JP-mac
         run-time: 1800
         fetches:
             toolchain:

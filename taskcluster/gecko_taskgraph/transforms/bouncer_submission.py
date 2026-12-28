@@ -51,15 +51,7 @@ transforms = TransformSequence()
 @transforms.add
 def make_task_worker(config, jobs):
     for job in jobs:
-        # No need to filter out ja-JP-mac, we need to upload both; but we do
-        # need to filter out the platforms they come with
-        all_locales = sorted(
-            locale
-            for locale in parse_locales_file(job["locales-file"]).keys()
-            if locale not in ("linux", "win32", "osx")
-        )
-
-        job["worker"]["locales"] = all_locales
+        job["worker"]["locales"] = sorted(parse_locales_file(job["locales-file"]))
         job["worker"]["entries"] = craft_bouncer_entries(config, job)
 
         del job["locales-file"]

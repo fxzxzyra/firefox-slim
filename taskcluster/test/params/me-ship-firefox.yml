@@ -1196,7 +1196,6 @@ existing_tasks:
   mar-signing-l10n-it-win32-shippable/opt: HnQOgmlrSsCjV56f6Lf2NA
   mar-signing-l10n-it-win64-aarch64-shippable/opt: I4ifLWqDTMSTEXlmwc3JZg
   mar-signing-l10n-it-win64-shippable/opt: Urcw744FQcSWLMeNSQC5wg
-  mar-signing-l10n-ja-JP-mac-macosx64-shippable/opt: QFgqDUWiRLqdGkEiIeHqjQ
   mar-signing-l10n-ja-linux-shippable/opt: KR5Ps7jITJGneyPRghhBxA
   mar-signing-l10n-ja-linux64-aarch64-shippable/opt: f55mapSpQfSJnHByCeYvHA
   mar-signing-l10n-ja-linux64-shippable/opt: KgS8klIvS---hG1jaWzsbw
@@ -1942,7 +1941,6 @@ existing_tasks:
   partials-it-win32-shippable/opt: XJvadxpFRoK8QsfuBt3wmg
   partials-it-win64-aarch64-shippable/opt: R-Hi8DF3TrSWWyecilcfHA
   partials-it-win64-shippable/opt: WOA-pfU6Q7uMLD41UbEcig
-  partials-ja-JP-mac-macosx64-shippable/opt: BnegSFg4Rd-enifxNksBKg
   partials-ja-linux-shippable/opt: E_WjNO3ZRCKA1khKT-rxog
   partials-ja-linux64-aarch64-shippable/opt: BLZBlEZCQ8q32o3THChqSQ
   partials-ja-linux64-shippable/opt: Ib35Hr2FSHifPU_HKyj0EA
@@ -2506,7 +2504,6 @@ existing_tasks:
   partials-signing-it-win32-shippable/opt: GiciSjcaRmG_SefFtICfsg
   partials-signing-it-win64-aarch64-shippable/opt: amZFNta9Qk2oJzPe9IDFkg
   partials-signing-it-win64-shippable/opt: PvDwQ0xCRWqIvioQZGAL6w
-  partials-signing-ja-JP-mac-macosx64-shippable/opt: Cgy3TPZLRWCwy4X6BYGktA
   partials-signing-ja-linux-shippable/opt: CIYKJ_hJQmaY2w1yNFeYKg
   partials-signing-ja-linux64-aarch64-shippable/opt: VMRVknpQS9aL1IAhEL8gvg
   partials-signing-ja-linux64-shippable/opt: M1vN4H7ETIeHMDxHgRphjA
@@ -3384,7 +3381,6 @@ existing_tasks:
   partials-zucchini-it-win32-shippable/opt: YmFDy5aDRj6ihbzeSLg-Mg
   partials-zucchini-it-win64-aarch64-shippable/opt: dvxPItpBQYeknMDVef1CTg
   partials-zucchini-it-win64-shippable/opt: OIk0eqPLTXyKon-CAnjDPA
-  partials-zucchini-ja-JP-mac-macosx64-shippable/opt: Vd5cf56qSTyyJId-hXES9A
   partials-zucchini-ja-linux-shippable/opt: C_lbwD-aTLGnFRcerD4mFg
   partials-zucchini-ja-linux64-aarch64-shippable/opt: EhlDIXApRauU8w5jsEzmCw
   partials-zucchini-ja-linux64-shippable/opt: D9omrmMnQ5Kx3qLifaTQHQ
@@ -4387,7 +4383,6 @@ existing_tasks:
   repackage-l10n-it-win32-shippable/opt: OUS1pFhaRqC0d8DWTpY3ag
   repackage-l10n-it-win64-aarch64-shippable/opt: YP5GVVUhSvWU1FyJ-w5SIw
   repackage-l10n-it-win64-shippable/opt: Th9zX3mQSM6WHZ_q3qAj7Q
-  repackage-l10n-ja-JP-mac-macosx64-shippable/opt: PX49PbTYSPmdEPvWxcgwaA
   repackage-l10n-ja-linux-shippable/opt: E1qUvaGMS1alTUEj_GyRVg
   repackage-l10n-ja-linux64-aarch64-shippable/opt: HlkI5H6JTqSnWtHGxa4GgQ
   repackage-l10n-ja-linux64-shippable/opt: LKW5N3C5S3qr-ymNCsEFcQ

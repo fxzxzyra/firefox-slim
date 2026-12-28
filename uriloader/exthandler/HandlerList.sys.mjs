@@ -50,22 +50,6 @@ export const kHandlerList = {
       },
     },
   },
-  "ja-JP-mac": {
-    schemes: {
-      mailto: {
-        handlers: [
-          {
-            name: "Yahoo!メール",
-            uriTemplate: "https://mail.yahoo.co.jp/compose/?To=%s",
-          },
-          {
-            name: "Gmail",
-            uriTemplate: "https://mail.google.com/mail/?extsrc=mailto&url=%s",
-          },
-        ],
-      },
-    },
-  },
   ja: {
     schemes: {
       mailto: {

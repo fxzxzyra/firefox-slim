@@ -707,7 +707,6 @@ const nativeLocaleNames = new Map(
     is: "Islenska",
     it: "Italiano",
     ja: "日本語",
-    "ja-JP-mac": "日本語",
     ka: "ქართული",
     kab: "Taqbaylit",
     kk: "қазақ тілі",

@@ -38,7 +38,6 @@ files_changed:
 - mobile/android/fenix/app/src/main/res/values-sv-rSE/strings.xml
 - mobile/android/fenix/app/src/main/res/values-tr/strings.xml
 - mobile/android/fenix/app/src/main/res/values-vi/strings.xml
-- mobile/locales/l10n-changesets.json
 - servo/components/style/values/specified/box.rs
 - toolkit/themes/linux/global/jar.mn
 - toolkit/themes/linux/global/tabbox.css

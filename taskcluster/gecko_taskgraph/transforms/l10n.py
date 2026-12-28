@@ -85,8 +85,6 @@ class L10nDescriptionSchema(Schema, kw_only=True):
     build_platform: str
     # max run time of the task
     run_time: _by_platform(int)  # type: ignore  # noqa: F821
-    # Locales not to repack for
-    ignore_locales: _by_platform(list[str])  # type: ignore  # noqa: F821
     # All l10n jobs use mozharness
     mozharness: MozharnessSchema  # noqa: F821
     # Items for the taskcluster index
@@ -149,16 +147,6 @@ def parse_locales_file(locales_file, platform=None):
     return locales
 
 
-def _remove_locales(locales, to_remove=None):
-    # ja-JP-mac is a mac-only locale, but there are no mac builds being repacked,
-    # so just omit it unconditionally
-    return {
-        locale: revision
-        for locale, revision in locales.items()
-        if locale not in to_remove
-    }
-
-
 @transforms.add
 def setup_name(config, jobs):
     for job in jobs:
@@ -201,7 +189,6 @@ def handle_keyed_by(config, jobs):
         "fetches.fetch",
         "tooltool",
         "env",
-        "ignore-locales",
         "mozharness.config",
         "mozharness.options",
         "mozharness.actions",
@@ -247,10 +234,6 @@ def all_locales_attribute(config, jobs):
         locales_with_changesets = parse_locales_file(
             job["locales-file"], platform=locales_platform
         )
-        locales_with_changesets = _remove_locales(
-            locales_with_changesets, to_remove=job["ignore-locales"]
-        )
-
         locales = sorted(locales_with_changesets.keys())
         attributes = job.setdefault("attributes", {})
         attributes["all_locales"] = locales

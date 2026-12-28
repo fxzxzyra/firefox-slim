@@ -5,15 +5,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -23,15 +15,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -41,15 +25,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -59,15 +35,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -77,15 +45,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -95,15 +55,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -113,15 +65,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -131,15 +75,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -149,15 +85,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -167,15 +95,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -185,15 +105,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -203,15 +115,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -221,15 +125,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -239,15 +135,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -257,15 +145,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -275,15 +155,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -293,15 +165,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -311,15 +175,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -329,15 +185,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -347,15 +195,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -365,15 +205,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -383,15 +215,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -401,15 +225,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -419,15 +235,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -437,15 +245,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -455,15 +255,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -473,15 +265,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -491,15 +275,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -509,15 +285,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -527,15 +295,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -545,15 +305,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -563,15 +315,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -581,15 +325,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -599,15 +335,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -617,15 +345,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -635,15 +355,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -653,15 +365,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -671,15 +375,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -689,15 +385,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -707,15 +395,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -725,15 +405,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -743,15 +415,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -761,15 +425,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -779,15 +435,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -797,15 +445,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -815,15 +455,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -833,15 +465,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -851,15 +475,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -869,15 +485,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -887,15 +495,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -905,21 +505,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
-        ],
-        "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
-    },
-    "ja-JP-mac": {
-        "pin": false,
-        "platforms": [
-            "macosx64",
-            "macosx64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -929,15 +515,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -947,15 +525,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -965,15 +535,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -983,15 +545,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1001,15 +555,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1019,15 +565,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1037,15 +575,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1055,15 +585,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1073,15 +595,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1091,15 +605,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1109,15 +615,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1127,15 +625,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1145,15 +635,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1163,15 +645,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1181,15 +655,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1199,15 +665,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1217,15 +675,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1235,15 +685,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1253,15 +695,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1271,15 +705,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1289,15 +715,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1307,15 +725,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1325,15 +735,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1343,15 +745,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1361,15 +755,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1379,15 +765,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1397,15 +775,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1415,15 +785,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1433,15 +795,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1451,15 +805,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1469,15 +815,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1487,15 +825,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1505,15 +835,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1523,15 +845,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1541,15 +855,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1559,15 +865,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1577,15 +875,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1595,15 +885,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1613,15 +895,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1631,15 +905,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1649,15 +915,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1667,15 +925,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1685,15 +935,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1703,15 +945,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1721,15 +955,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1739,15 +965,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1757,15 +975,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1775,15 +985,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1793,15 +995,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1811,15 +1005,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     },
@@ -1829,15 +1015,7 @@
             "linux64",
             "linux64-aarch64",
             "linux64-aarch64-devedition",
-            "linux64-devedition",
-            "macosx64",
-            "macosx64-devedition",
-            "win32",
-            "win32-devedition",
-            "win64",
-            "win64-aarch64",
-            "win64-aarch64-devedition",
-            "win64-devedition"
+            "linux64-devedition"
         ],
         "revision": "7098ff573b1c7bd1983e7fbb8ac33f18717a923f"
     }

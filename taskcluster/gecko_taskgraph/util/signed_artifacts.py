@@ -11,8 +11,6 @@ LANGPACK_SIGN_PLATFORMS = {  # set
     "linux64",
     "linux64-shippable",
     "linux64-devedition",
-    "macosx64-shippable",
-    "macosx64-devedition",
 }
 
 
@@ -35,8 +33,6 @@ def generate_specifications_of_artifacts_to_sign(
 ):
     build_platform = job["attributes"].get("build_platform")
     use_stub = job["attributes"].get("stub-installer")
-    # Get locales to know if we want to sign ja-JP-mac langpack
-    locales = job["attributes"].get("chunk_locales", [])
     if kind == "release-source-signing":
         artifacts_specifications = [
             {
@@ -47,7 +43,6 @@ def generate_specifications_of_artifacts_to_sign(
     # XXX: Mars aren't signed here (on any platform) because internals will be
     # signed at after this stage of the release
     elif "macosx" in build_platform:
-        langpack_formats = []
         if is_notarization_kind(config.kind):
             formats = ["apple_notarization_stacked"]
             artifacts_specifications = [
@@ -70,17 +65,6 @@ def generate_specifications_of_artifacts_to_sign(
                         get_artifact_path(job, f"{{locale}}/target.{extension}")
                     ],
                     "formats": ["macapp", "gcp_prod_autograph_widevine"],
-                }
-            ]
-            langpack_formats = ["gcp_prod_autograph_langpack"]
-
-        if "ja-JP-mac" in locales and build_platform in LANGPACK_SIGN_PLATFORMS:
-            artifacts_specifications += [
-                {
-                    "artifacts": [
-                        get_artifact_path(job, "ja-JP-mac/target.langpack.xpi")
-                    ],
-                    "formats": langpack_formats,
                 }
             ]
     elif "win" in build_platform:

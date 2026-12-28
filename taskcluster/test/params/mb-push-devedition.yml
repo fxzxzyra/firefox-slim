@@ -952,7 +952,6 @@ existing_tasks:
   mar-signing-l10n-it-win32-devedition/opt: C0AELPLjRxaQNt6CkUwoMg
   mar-signing-l10n-it-win64-aarch64-devedition/opt: ZxRY8sERTQedIz_nc4mIVQ
   mar-signing-l10n-it-win64-devedition/opt: A7ezfJQJT764alwaIUDpZQ
-  mar-signing-l10n-ja-JP-mac-macosx64-devedition/opt: KvbVVaIYSkCEsD23Yh8G5g
   mar-signing-l10n-ja-linux64-aarch64-devedition/opt: D73_NTRSSE-I1ETXB2j3Nw
   mar-signing-l10n-ja-linux64-devedition/opt: YLnpnWLiS1KJrxFfmdWjuw
   mar-signing-l10n-ja-win32-devedition/opt: bVU0xGQERkSs-YA0MgHjSQ
@@ -1593,7 +1592,6 @@ existing_tasks:
   partials-it-win32-devedition/opt: VDYDMNujT7GUy2yqv9SLeQ
   partials-it-win64-aarch64-devedition/opt: WYmA1PdPQk-krT0-U4RK1g
   partials-it-win64-devedition/opt: B-59lkGtRbClsZU09pp0CQ
-  partials-ja-JP-mac-macosx64-devedition/opt: BgMCkyHWS0uW2OQ2KUnjKA
   partials-ja-linux64-aarch64-devedition/opt: f97r2UxiSu-DEO_anlD8fA
   partials-ja-linux64-devedition/opt: LwKKkA3GSaieAJSa-fi59g
   partials-ja-win32-devedition/opt: LipC2mc2R1KLHpKjEOMmow
@@ -2076,7 +2074,6 @@ existing_tasks:
   partials-signing-it-win32-devedition/opt: IzdUU5vdT_e1-IDMkfyuwg
   partials-signing-it-win64-aarch64-devedition/opt: I2w0tlvjTuOi8CQNnsGTpA
   partials-signing-it-win64-devedition/opt: PXCoowhKTUKQE4AJEY9eBw
-  partials-signing-ja-JP-mac-macosx64-devedition/opt: MfS2IqKPTGyfnB-WYhWUHA
   partials-signing-ja-linux64-aarch64-devedition/opt: eunr5abJT9S18Wgn4pG1SA
   partials-signing-ja-linux64-devedition/opt: NbT4Y51hSPynLyurAO4vRg
   partials-signing-ja-win32-devedition/opt: HOl5jn3QQjucG2-ccrhl4Q
@@ -2829,7 +2826,6 @@ existing_tasks:
   partials-zucchini-it-win32-devedition/opt: dqoIgFSuR6asiwcyW2KI_w
   partials-zucchini-it-win64-aarch64-devedition/opt: YeZ6rdhvSS-jDK4pJcErXQ
   partials-zucchini-it-win64-devedition/opt: PhgSmw_5RkC6bKlvCPKKkA
-  partials-zucchini-ja-JP-mac-macosx64-devedition/opt: aFWEQE_6Q6Gc3HGgrNgq-g
   partials-zucchini-ja-linux64-aarch64-devedition/opt: KGCghbNsSRi2Mmm9XwA2Tw
   partials-zucchini-ja-linux64-devedition/opt: XdgC6DGXSSa6D2Fr1pFr9g
   partials-zucchini-ja-win32-devedition/opt: Ae02UWRvTQWVv-S9xgCiLw
@@ -3654,7 +3650,6 @@ existing_tasks:
   repackage-l10n-it-win32-devedition/opt: F8tC7V3kQZ253cL3cOQ55Q
   repackage-l10n-it-win64-aarch64-devedition/opt: F7sRju8xSpqRnoQ70iqZnA
   repackage-l10n-it-win64-devedition/opt: Dbn4RZWNQuy3DRqSG3_TTw
-  repackage-l10n-ja-JP-mac-macosx64-devedition/opt: YeVo7LQ7R7a-qdyeNDe2Ow
   repackage-l10n-ja-linux64-aarch64-devedition/opt: MVvjx7tyRvmS_MFfyjjFLQ
   repackage-l10n-ja-linux64-devedition/opt: NN8M6rp-QXezXSzcG-Ck1A
   repackage-l10n-ja-win32-devedition/opt: DisbH7nERv6KojAZAOTx2w
@@ -6737,7 +6732,6 @@ existing_tasks:
   valgrind-linux64-valgrind-qr/opt-swr: XV3TX9KsR4OYdRvPmQMVow
 files_changed:
   - browser/locales/l10n-changesets.json
-  - mobile/locales/l10n-changesets.json
 filters:
   - target_tasks_method
 head_git_repository: https://github.com/mozilla-firefox/firefox

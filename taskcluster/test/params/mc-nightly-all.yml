@@ -5097,7 +5097,6 @@ files_changed:
   - mobile/android/fenix/app/longfox/src/main/res/raw/happyvibes.wav
   - mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/menu/MenuDialogFragment.kt
   - mobile/android/fenix/app/src/main/java/org/mozilla/fenix/summarization/SummarizationFragment.kt
-  - mobile/locales/l10n-changesets.json
   - modules/libpref/init/StaticPrefList.yaml
   - mozglue/baseprofiler/public/BaseProfilerMarkersDetail.h
   - mozglue/baseprofiler/public/BaseProfilerMarkersPrerequisites.h

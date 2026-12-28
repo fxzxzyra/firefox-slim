@@ -1912,16 +1912,8 @@ if (typeof reportCompare === "function")
 def writeAllLocalesSupportedTest(topsrcdir):
     """Writes the supported locales test files."""
 
-    all_locales = []
-    for line in flines(os.path.join(topsrcdir, "browser/locales/all-locales")):
-        line = line.strip()
-        if line == "":
-            continue
-
-        # Special case for the legacy locale id "ja-JP-mac", which is not a valid
-        # BCP 47 locale identifier.
-        locale = line if line != "ja-JP-mac" else "ja-JP-macos"
-        all_locales.append(locale)
+    locales_file = os.path.join(topsrcdir, "browser/locales/all-locales")
+    all_locales = [line.strip() for line in flines(locales_file) if line.strip()]
 
     # List of Intl service constructors.
     intl_constructors = [

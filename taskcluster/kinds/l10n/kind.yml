@@ -26,8 +26,6 @@ tasks:
         from-deps:
             group-by: platform
         locales-file: browser/locales/l10n-onchange-changesets.json
-        ignore-locales:
-            - ja-JP-mac
         run-time: 1800
         secrets: false
         fetches:

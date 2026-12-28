@@ -2046,7 +2046,6 @@ existing_tasks:
   valgrind-linux64-valgrind-qr/opt-swr: XV3TX9KsR4OYdRvPmQMVow
 files_changed:
   - browser/locales/l10n-changesets.json
-  - mobile/locales/l10n-changesets.json
 filters:
   - target_tasks_method
 head_git_repository: https://github.com/mozilla-firefox/firefox

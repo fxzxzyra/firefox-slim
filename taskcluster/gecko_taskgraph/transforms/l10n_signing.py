@@ -77,7 +77,7 @@ def define_upstream_artifacts(config, jobs):
                 # Set paths based on artifacts in the specs (above) one per
                 # locale present in the chunk this is signing stuff for.
                 # Pass paths through set and sorted() so we get a list back
-                # and we remove any duplicates (e.g. hardcoded ja-JP-mac langpack)
+                # and remove duplicate paths.
                 "paths": sorted({
                     path_template.format(locale=locale)
                     for locale in locales

@@ -49,7 +49,7 @@ add_test(function test_native_tag() {
   deepEqual(gLocDN(["ca-valencia"], options), ["Català (Valencià)"]);
   deepEqual(gLocDN(["en-US"], options), ["English (US)"]);
   deepEqual(gLocDN(["en-RU"], options), ["English (Russia)"]);
-  deepEqual(gLocDN(["ja-JP-mac"], options), ["日本語"]);
+  deepEqual(gLocDN(["ja"], options), ["日本語"]);
   run_next_test();
 });
 

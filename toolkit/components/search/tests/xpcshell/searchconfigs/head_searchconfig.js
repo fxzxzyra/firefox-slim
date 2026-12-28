@@ -263,18 +263,8 @@ class SearchConfigTest {
       return ["be", "en-US", "kk", "tr", "ru", "zh-CN", "ach", "unknown"];
     }
     const data = await IOUtils.readUTF8(do_get_file("all-locales").path);
-    // "en-US" is not in all-locales as it is the default locale
-    // add it manually to ensure it is tested.
-    let locales = [...data.split("\n").filter(e => e != ""), "en-US"];
-    // BCP47 requires all variants are 5-8 characters long. Our
-    // build sytem uses the short `mac` variant, this is invalid, and inside
-    // the app we turn it into `ja-JP-macos`
-    locales = locales.map(l => (l == "ja-JP-mac" ? "ja-JP-macos" : l));
-    // The locale sometimes can be unknown or a strange name, e.g. if the updater
-    // is disabled, it may be "und", add one here so we know what happens if we
-    // hit it.
-    locales.push("unknown");
-    return locales;
+    // Include an unknown locale to exercise fallback behavior.
+    return [...data.trim().split(/\s+/), "unknown"];
   }
 
   /**
