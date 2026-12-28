@@ -6,7 +6,6 @@
 
 #include "Units.h"
 #include "mozilla/DOMEventTargetHelper.h"
-#include "mozilla/HalScreenConfiguration.h"
 #include "mozilla/StaticPrefs_media.h"
 #include "mozilla/dom/ScreenBinding.h"
 #include "mozilla/dom/ScreenLuminance.h"
@@ -60,8 +59,7 @@ class nsScreen : public mozilla::DOMEventTargetHelper {
 
   IMPL_EVENT_HANDLER(change);
 
-  uint16_t GetOrientationAngle() const;
-  mozilla::hal::ScreenOrientation GetOrientationType() const;
+  mozilla::dom::OrientationType GetOrientationType() const;
 
   virtual JSObject* WrapObject(JSContext* aCx,
                                JS::Handle<JSObject*> aGivenProto) override;

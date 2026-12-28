@@ -284,13 +284,10 @@ gfx:
     lifetime: application
     description: |
       Information about connected monitors.
-      On Linux only a single monitor is returned for the primary screen.
       * screenWidth - Screen width in pixels
       * screenHeight - Screen height in pixels
       * defaultCSSScaleFactor - The default number of device pixels per unscaled CSS pixel for this screen.
       * contentsScaleFactor - The number of device pixels per desktop pixel for this screen.
-      * refreshRate - (Windows only) The target screen refresh rate, in Hz, or 0 if unknown.
-      * pseudoDislay - (Windows only) Whether the screen is a pseudo display.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1950411
     data_reviews:
@@ -310,10 +307,6 @@ gfx:
             type: string
           contentsScaleFactor:
             type: string
-          refreshRate:
-            type: number
-          pseudoDisplay:
-            type: boolean
     notification_emails:
       - gfx-telemetry-alerts@mozilla.com
     expires: never

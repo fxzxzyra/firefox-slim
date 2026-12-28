@@ -523,15 +523,18 @@ export var TelemetryEnvironmentTesting = {
       gfxData.monitors.length >= 1,
       "There is at least one monitor."
     );
-    lazy.Assert.equal(typeof gfxData.monitors[0].screenWidth, "number");
-    lazy.Assert.equal(typeof gfxData.monitors[0].screenHeight, "number");
-    lazy.Assert.equal(
-      typeof gfxData.monitors[0].defaultCSSScaleFactor,
-      "number"
-    );
-    lazy.Assert.equal(typeof gfxData.monitors[0].contentsScaleFactor, "number");
-
-    lazy.Assert.deepEqual(gfxData.monitors, Glean.gfx.monitors.testGetValue());
+    const monitors = Glean.gfx.monitors.testGetValue();
+    lazy.Assert.equal(monitors.length, gfxData.monitors.length);
+    gfxData.monitors.forEach((monitor, index) => {
+      for (const key of ["screenWidth", "screenHeight"]) {
+        lazy.Assert.strictEqual(typeof monitor[key], "number");
+        lazy.Assert.strictEqual(monitors[index][key], monitor[key]);
+      }
+      for (const key of ["defaultCSSScaleFactor", "contentsScaleFactor"]) {
+        lazy.Assert.strictEqual(typeof monitor[key], "number");
+        lazy.Assert.strictEqual(monitors[index][key], String(monitor[key]));
+      }
+    });
 
     lazy.Assert.equal(typeof gfxData.features, "object");
     lazy.Assert.equal(typeof gfxData.features.compositor, "string");

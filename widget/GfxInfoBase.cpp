@@ -1397,56 +1397,49 @@ void GfxInfoBase::RemoveCollector(GfxInfoCollectorBase* collector) {
   }
 }
 
-static void AppendMonitor(JSContext* aCx, widget::Screen& aScreen,
-                          JS::Handle<JSObject*> aOutArray, int32_t aIndex) {
+static bool AppendMonitor(JSContext* aCx, widget::Screen& aScreen,
+                          JS::Handle<JSObject*> aOutArray, uint32_t aIndex) {
   JS::Rooted<JSObject*> obj(aCx, JS_NewPlainObject(aCx));
+  if (!obj) {
+    return false;
+  }
 
-  auto screenSize = aScreen.GetRect().Size();
-
-  JS::Rooted<JS::Value> screenWidth(aCx, JS::Int32Value(screenSize.width));
-  JS_SetProperty(aCx, obj, "screenWidth", screenWidth);
-
-  JS::Rooted<JS::Value> screenHeight(aCx, JS::Int32Value(screenSize.height));
-  JS_SetProperty(aCx, obj, "screenHeight", screenHeight);
-
-  JS::Rooted<JS::Value> defaultCssScaleFactor(
-      aCx,
-      JS::NumberValue(static_cast<float>(aScreen.GetDefaultCSSScaleFactor())));
-  JS_SetProperty(aCx, obj, "defaultCSSScaleFactor", defaultCssScaleFactor);
-
-  JS::Rooted<JS::Value> contentsScaleFactor(
+  const auto size = aScreen.GetRect().Size();
+  JS::Rooted<JS::Value> width(aCx, JS::Int32Value(size.width));
+  JS::Rooted<JS::Value> height(aCx, JS::Int32Value(size.height));
+  JS::Rooted<JS::Value> cssScale(
+      aCx, JS::NumberValue(aScreen.GetDefaultCSSScaleFactor()));
+  JS::Rooted<JS::Value> contentsScale(
       aCx, JS::NumberValue(aScreen.GetContentsScaleFactor()));
-  JS_SetProperty(aCx, obj, "contentsScaleFactor", contentsScaleFactor);
-
-
   JS::Rooted<JS::Value> element(aCx, JS::ObjectValue(*obj));
-  JS_SetElement(aCx, aOutArray, aIndex, element);
-}
-
-nsresult GfxInfoBase::FindMonitors(JSContext* aCx,
-                                   JS::Handle<JSObject*> aOutArray) {
-  int32_t index = 0;
-  auto& sm = ScreenManager::GetSingleton();
-  for (auto& screen : sm.CurrentScreenList()) {
-    AppendMonitor(aCx, *screen, aOutArray, index++);
-  }
-
-  if (index == 0) {
-    // Ensure we return at least one monitor, this is needed for xpcshell.
-    RefPtr<Screen> screen = sm.GetPrimaryScreen();
-    AppendMonitor(aCx, *screen, aOutArray, index++);
-  }
-
-  return NS_OK;
+  return JS_SetProperty(aCx, obj, "screenWidth", width) &&
+         JS_SetProperty(aCx, obj, "screenHeight", height) &&
+         JS_SetProperty(aCx, obj, "defaultCSSScaleFactor", cssScale) &&
+         JS_SetProperty(aCx, obj, "contentsScaleFactor", contentsScale) &&
+         JS_SetElement(aCx, aOutArray, aIndex, element);
 }
 
 NS_IMETHODIMP
 GfxInfoBase::GetMonitors(JSContext* aCx, JS::MutableHandle<JS::Value> aResult) {
   JS::Rooted<JSObject*> array(aCx, JS::NewArrayObject(aCx, 0));
+  if (!array) {
+    return NS_ERROR_OUT_OF_MEMORY;
+  }
 
-  nsresult rv = FindMonitors(aCx, array);
-  if (NS_FAILED(rv)) {
-    return rv;
+  auto& sm = ScreenManager::GetSingleton();
+  uint32_t index = 0;
+  for (const auto& screen : sm.CurrentScreenList()) {
+    if (!AppendMonitor(aCx, *screen, array, index++)) {
+      return NS_ERROR_FAILURE;
+    }
+  }
+
+  if (!index) {
+    // Include the fallback screen in headless tests.
+    RefPtr<Screen> screen = sm.GetPrimaryScreen();
+    if (!AppendMonitor(aCx, *screen, array, 0)) {
+      return NS_ERROR_FAILURE;
+    }
   }
 
   aResult.setObject(*array);

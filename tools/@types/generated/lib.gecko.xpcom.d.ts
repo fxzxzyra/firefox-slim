@@ -21317,8 +21317,6 @@ interface nsIScreen extends nsISupports {
   readonly dpi: float;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIScreen_refreshRate) --> */
   readonly refreshRate: i32;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIScreen_isPseudoDisplay) --> */
-  readonly isPseudoDisplay: boolean;
 }
 
 // https://searchfox.org/firefox-main/source/widget/nsIScreenManager.idl

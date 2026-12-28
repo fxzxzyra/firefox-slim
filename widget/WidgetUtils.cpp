@@ -4,8 +4,6 @@
 
 #include "mozilla/WidgetUtils.h"
 
-#include <numbers>
-
 #include "mozilla/Components.h"
 #include "mozilla/dom/ContentParent.h"
 #include "nsContentUtils.h"
@@ -15,78 +13,6 @@
 #include "prenv.h"
 
 namespace mozilla {
-
-gfx::Matrix ComputeTransformForRotation(const nsIntRect& aBounds,
-                                        ScreenRotation aRotation) {
-  gfx::Matrix transform;
-  static const gfx::Float floatPi = std::numbers::pi_v<gfx::Float>;
-
-  switch (aRotation) {
-    case ROTATION_0:
-      break;
-    case ROTATION_90:
-      transform.PreTranslate(aBounds.Width(), 0);
-      transform.PreRotate(floatPi / 2);
-      break;
-    case ROTATION_180:
-      transform.PreTranslate(aBounds.Width(), aBounds.Height());
-      transform.PreRotate(floatPi);
-      break;
-    case ROTATION_270:
-      transform.PreTranslate(0, aBounds.Height());
-      transform.PreRotate(floatPi * 3 / 2);
-      break;
-    default:
-      MOZ_CRASH("Unknown rotation");
-  }
-  return transform;
-}
-
-gfx::Matrix ComputeTransformForUnRotation(const nsIntRect& aBounds,
-                                          ScreenRotation aRotation) {
-  gfx::Matrix transform;
-  static const gfx::Float floatPi = std::numbers::pi_v<gfx::Float>;
-
-  switch (aRotation) {
-    case ROTATION_0:
-      break;
-    case ROTATION_90:
-      transform.PreTranslate(0, aBounds.Height());
-      transform.PreRotate(floatPi * 3 / 2);
-      break;
-    case ROTATION_180:
-      transform.PreTranslate(aBounds.Width(), aBounds.Height());
-      transform.PreRotate(floatPi);
-      break;
-    case ROTATION_270:
-      transform.PreTranslate(aBounds.Width(), 0);
-      transform.PreRotate(floatPi / 2);
-      break;
-    default:
-      MOZ_CRASH("Unknown rotation");
-  }
-  return transform;
-}
-
-nsIntRect RotateRect(nsIntRect aRect, const nsIntRect& aBounds,
-                     ScreenRotation aRotation) {
-  switch (aRotation) {
-    case ROTATION_0:
-      return aRect;
-    case ROTATION_90:
-      return nsIntRect(aRect.Y(), aBounds.Width() - aRect.XMost(),
-                       aRect.Height(), aRect.Width());
-    case ROTATION_180:
-      return nsIntRect(aBounds.Width() - aRect.XMost(),
-                       aBounds.Height() - aRect.YMost(), aRect.Width(),
-                       aRect.Height());
-    case ROTATION_270:
-      return nsIntRect(aBounds.Height() - aRect.YMost(), aRect.X(),
-                       aRect.Height(), aRect.Width());
-    default:
-      MOZ_CRASH("Unknown rotation");
-  }
-}
 
 namespace widget {
 

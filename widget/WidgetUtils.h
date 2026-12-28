@@ -5,34 +5,15 @@
 #ifndef mozilla_WidgetUtils_h
 #define mozilla_WidgetUtils_h
 
+#include <cstdint>
+
 #include "mozilla/AlreadyAddRefed.h"
-#include "mozilla/gfx/Matrix.h"
-#include "nsRect.h"
 #include "nsStringFwd.h"
 
 class nsIWidget;
 class nsPIDOMWindowOuter;
 
 namespace mozilla {
-
-// NB: these must match up with pseudo-enum in nsIScreen.idl.
-enum ScreenRotation : uint8_t {
-  ROTATION_0 = 0,
-  ROTATION_90,
-  ROTATION_180,
-  ROTATION_270,
-
-  ROTATION_COUNT
-};
-
-gfx::Matrix ComputeTransformForRotation(const nsIntRect& aBounds,
-                                        ScreenRotation aRotation);
-
-gfx::Matrix ComputeTransformForUnRotation(const nsIntRect& aBounds,
-                                          ScreenRotation aRotation);
-
-nsIntRect RotateRect(nsIntRect aRect, const nsIntRect& aBounds,
-                     ScreenRotation aRotation);
 
 namespace widget {
 

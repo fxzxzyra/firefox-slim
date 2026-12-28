@@ -157,24 +157,18 @@ bool nsScreen::IsFullscreen() const {
   return false;
 }
 
-uint16_t nsScreen::GetOrientationAngle() const {
+OrientationType nsScreen::GetOrientationType() const {
   nsDeviceContext* context = GetDeviceContext();
+  bool landscape;
   if (context) {
-    return context->GetScreenOrientationAngle();
+    landscape = context->IsScreenLandscape();
+  } else {
+    RefPtr<widget::Screen> screen =
+        widget::ScreenManager::GetSingleton().GetPrimaryScreen();
+    landscape = screen->IsLandscape();
   }
-  RefPtr<widget::Screen> s =
-      widget::ScreenManager::GetSingleton().GetPrimaryScreen();
-  return s->GetOrientationAngle();
-}
-
-hal::ScreenOrientation nsScreen::GetOrientationType() const {
-  nsDeviceContext* context = GetDeviceContext();
-  if (context) {
-    return context->GetScreenOrientationType();
-  }
-  RefPtr<widget::Screen> s =
-      widget::ScreenManager::GetSingleton().GetPrimaryScreen();
-  return s->GetOrientationType();
+  return landscape ? OrientationType::Landscape_primary
+                   : OrientationType::Portrait_primary;
 }
 
 dom::ScreenOrientation* nsScreen::Orientation() const {

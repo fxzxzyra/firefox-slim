@@ -254,10 +254,9 @@ void PopulateScreenProperties() {
 
     screensMetrics.AppendPrintf(R"("colorDepth":%d,)", screen->GetColorDepth());
     screensMetrics.AppendPrintf(R"("pixelDepth":%d,)", screen->GetPixelDepth());
-    screensMetrics.AppendPrintf(R"("oAngle":%d,)",
-                                screen->GetOrientationAngle());
-    screensMetrics.AppendPrintf(
-        R"("oType":%d,)", static_cast<uint32_t>(screen->GetOrientationType()));
+    // Preserve the recorded primary orientation codes for landscape and portrait.
+    screensMetrics.AppendPrintf(R"("oAngle":0,"oType":%d,)",
+                                screen->IsLandscape() ? 4 : 1);
     screensMetrics.AppendPrintf(R"("hdr":%d,)", screen->GetIsHDR());
     screensMetrics.AppendPrintf(R"("scaleFactor":%f})",
                                 screen->GetContentsScaleFactor());

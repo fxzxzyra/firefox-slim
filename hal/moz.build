@@ -8,8 +8,6 @@ with Files("**"):
 EXPORTS.mozilla += [
     "Hal.h",
     "HalBatteryInformation.h",
-    "HalIPCUtils.h",
-    "HalScreenConfiguration.h",
     "HalTypes.h",
     "HalWakeLock.h",
     "HalWakeLockInformation.h",

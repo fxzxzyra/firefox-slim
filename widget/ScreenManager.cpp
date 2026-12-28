@@ -131,20 +131,8 @@ already_AddRefed<Screen> ScreenManager::ScreenForRect(
   }
 #endif
 
-  if (mScreenList.IsEmpty()) {
-    MOZ_LOG(sScreenLog, LogLevel::Warning,
-            ("No screen available. This can happen in xpcshell."));
-    auto screen = MakeRefPtr<Screen>(
-        LayoutDeviceIntRect(), LayoutDeviceIntRect(), 0, 0, 0,
-        DesktopToLayoutDeviceScale(), CSSToLayoutDeviceScale(), 96 /* dpi */,
-        Screen::IsPseudoDisplay::No, Screen::IsHDR::No, 80.0f, 80.0f,
-        hal::ScreenOrientation::None, 0);
-    return screen.forget();
-  }
-
-  // Optimize for the common case. If the number of screens is only
-  // one then just return the primary screen.
-  if (mScreenList.Length() == 1) {
+  // GetPrimaryScreen also handles the no-screen fallback.
+  if (mScreenList.Length() <= 1) {
     return GetPrimaryScreen();
   }
 
@@ -221,8 +209,7 @@ already_AddRefed<Screen> ScreenManager::GetPrimaryScreen() {
     return MakeAndAddRef<Screen>(LayoutDeviceIntRect(), LayoutDeviceIntRect(),
                                  0, 0, 0, DesktopToLayoutDeviceScale(),
                                  CSSToLayoutDeviceScale(), 96 /* dpi */,
-                                 Screen::IsPseudoDisplay::No, Screen::IsHDR::No,
-                                 80.0f, 80.0f, hal::ScreenOrientation::None, 0);
+                                 Screen::IsHDR::No, 80.0f, 80.0f);
   }
 
   return do_AddRef(mScreenList[0]);

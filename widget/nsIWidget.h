@@ -66,7 +66,6 @@ class VsyncDispatcher;
 class WidgetGUIEvent;
 class WidgetInputEvent;
 class WidgetKeyboardEvent;
-enum ScreenRotation : uint8_t;
 enum class SwipeInputSource : uint8_t;
 enum class NativeKeyBindingsType : uint8_t;
 struct SwipeEventQueue;
@@ -356,7 +355,6 @@ class nsIWidget : public nsSupportsWeakReference {
   typedef mozilla::layers::ScrollableLayerGuid ScrollableLayerGuid;
   typedef mozilla::layers::APZEventState APZEventState;
   typedef mozilla::CSSIntRect CSSIntRect;
-  typedef mozilla::ScreenRotation ScreenRotation;
   typedef mozilla::widget::CompositorWidgetDelegate CompositorWidgetDelegate;
   typedef mozilla::layers::CompositorSession CompositorSession;
   typedef mozilla::layers::ImageContainer ImageContainer;
@@ -1605,11 +1603,6 @@ class nsIWidget : public nsSupportsWeakReference {
    * Use this when GetLayerManager() returns a BasicLayerManager
    * (nsIWidget::GetLayerManager() does). This sets up the widget's
    * layer manager to temporarily render into aTarget.
-   *
-   * |aNaturalWidgetBounds| is the un-rotated bounds of |aWidget|.
-   * |aRotation| is the "virtual rotation" to apply when rendering to
-   * the target.  When |aRotation| is ROTATION_0,
-   * |aNaturalWidgetBounds| is not used.
    */
   class AutoLayerManagerSetup {
    public:

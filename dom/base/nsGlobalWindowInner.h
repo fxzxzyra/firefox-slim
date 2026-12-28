@@ -87,10 +87,6 @@ class Glean;
 class GleanPings;
 }  // namespace glean
 
-namespace hal {
-enum class ScreenOrientation : uint32_t;
-}
-
 namespace dom {
 class BarProp;
 class BrowsingContext;

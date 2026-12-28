@@ -6,7 +6,6 @@ include LayersSurfaces;
 include protocol PCompositorBridge;
 include protocol PTexture;
 
-include "gfxipc/ShadowLayerUtils.h";
 include "mozilla/GfxMessageUtils.h";
 include "mozilla/layers/LayersMessageUtils.h";
 
@@ -24,9 +23,7 @@ using struct nsRect from "nsRect.h";
 using struct nsPoint from "nsPoint.h";
 using mozilla::TimeDuration from "mozilla/TimeStamp.h";
 using class mozilla::TimeStamp from "mozilla/TimeStamp.h";
-using mozilla::ScreenRotation from "mozilla/WidgetUtils.h";
 using NonCustomCSSPropertyId from "NonCustomCSSPropertyId.h";
-using mozilla::hal::ScreenOrientation from "mozilla/HalIPCUtils.h";
 using struct mozilla::layers::TextureInfo from "mozilla/layers/CompositorTypes.h";
 using mozilla::CSSCoord from "Units.h";
 using mozilla::CSSPoint from "Units.h";
@@ -75,13 +72,6 @@ using mozilla::StyleComputedTimingFunction from "mozilla/ServoStyleConsts.h";
 
 namespace mozilla {
 namespace layers {
-
-struct TargetConfig {
-  IntRect naturalBounds;
-  ScreenRotation rotation;
-  ScreenOrientation orientation;
-  nsIntRegion clearRegion;
-};
 
 struct OpAttachCompositable {
   LayerHandle layer;

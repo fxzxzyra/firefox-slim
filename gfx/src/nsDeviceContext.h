@@ -36,9 +36,6 @@ namespace dom {
 enum class ScreenColorGamut : uint8_t;
 class WindowContext;
 }  // namespace dom
-namespace hal {
-enum class ScreenOrientation : uint32_t;
-}  // namespace hal
 namespace widget {
 class Screen;
 }  // namespace widget
@@ -141,17 +138,7 @@ class nsDeviceContext final {
    */
   mozilla::dom::ScreenColorGamut GetColorGamut();
 
-  /**
-   * Return the orientation type of the device.
-   * If not screen device, return primary screen's value
-   */
-  mozilla::hal::ScreenOrientation GetScreenOrientationType();
-
-  /**
-   * Return the orientation angle of the device.
-   * If not screen device, return primary screen's value
-   */
-  uint16_t GetScreenOrientationAngle();
+  bool IsScreenLandscape();
 
   /**
    * Get the status of HDR support of the associated screen.

@@ -22,11 +22,6 @@ EXPORTS += [
     "opengl/OGLShaderProgram.h",
 ]
 
-EXPORTS.gfxipc += [
-    "ipc/ShadowLayerUtils.h",
-    "ipc/SurfaceDescriptor.h",
-]
-
 EXPORTS.mozilla.dom += [
     "apz/util/CheckerboardReportService.h",
 ]

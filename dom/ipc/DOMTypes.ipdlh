@@ -32,7 +32,6 @@ using class mozilla::dom::SessionHistoryInfo
 using mozilla::net::ClassOfService from "mozilla/net/ClassOfService.h";
 
 
-using mozilla::hal::ScreenOrientation from "mozilla/HalIPCUtils.h";
 using mozilla::LayoutDeviceIntRect from "Units.h";
 using mozilla::DesktopIntRect from "Units.h";
 using mozilla::DesktopToLayoutDeviceScale from "Units.h";
@@ -101,9 +100,6 @@ struct ScreenDetails {
   DesktopToLayoutDeviceScale contentsScaleFactor;
   CSSToLayoutDeviceScale defaultCSSScaleFactor;
   float dpi;
-  ScreenOrientation orientation;
-  uint16_t orientationAngle;
-  bool isPseudoDisplay;
   bool isHDR;
   float sdrContentBrightness;
   float hdrPeakBrightness;

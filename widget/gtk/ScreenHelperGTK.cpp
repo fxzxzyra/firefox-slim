@@ -71,7 +71,7 @@ static already_AddRefed<Screen> MakeDummyScreen(unsigned int aMonitor) {
   return MakeAndAddRef<Screen>(
       LayoutDeviceIntRect(), LayoutDeviceIntRect(), 0, 0, 0,
       DesktopToLayoutDeviceScale(1.0), CSSToLayoutDeviceScale(1.0), 1,
-      Screen::IsPseudoDisplay::No, Screen::IsHDR(0), 80.0f, 80.0f);
+      Screen::IsHDR::No, 80.0f, 80.0f);
 }
 #endif
 
@@ -190,7 +190,7 @@ static already_AddRefed<Screen> MakeScreenGtk(unsigned int aMonitor,
       contentsScale.scale, defaultCssScale.scale, dpi, refreshRate, aIsHDR);
   return MakeAndAddRef<Screen>(
       rect, availRect, pixelDepth, pixelDepth, refreshRate, contentsScale,
-      defaultCssScale, dpi, Screen::IsPseudoDisplay::No, Screen::IsHDR(aIsHDR),
+      defaultCssScale, dpi, Screen::IsHDR(aIsHDR),
       aSDRContentBrightness, aHDRPeakBrightness);
 }
 

@@ -97,16 +97,12 @@ Structure:
           },
           ...
         ],
-        // Note: currently only added on Desktop. On Linux, only a single
-        // monitor is returned for the primary screen.
         monitors: [
           {
             screenWidth: <number>,  // screen width in pixels
             screenHeight: <number>, // screen height in pixels
-            refreshRate: <number>,  // refresh rate in hertz (present on Windows only).
-                                    //  (values <= 1 indicate an unknown value)
-            pseudoDisplay: <bool>,  // networked screen (present on Windows only)
-            scale: <number>,        // backing scale factor (present on Mac only)
+            defaultCSSScaleFactor: <number>,
+            contentsScaleFactor: <number>,
           },
           ...
         ],

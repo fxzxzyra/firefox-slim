@@ -1351,19 +1351,14 @@ EnvironmentCache.prototype = {
       let gfxInfo = Cc["@mozilla.org/gfx/info;1"].getService(Ci.nsIGfxInfo);
       try {
         gfxData.monitors = gfxInfo.getMonitors();
-        // Special handling because floats need to become strings.
-        let monitors = gfxInfo.getMonitors();
-        for (let monitor of monitors) {
-          if ("defaultCSSScaleFactor" in monitor) {
-            monitor.defaultCSSScaleFactor =
-              monitor.defaultCSSScaleFactor.toString();
-          }
-          if ("contentsScaleFactor" in monitor) {
-            monitor.contentsScaleFactor =
-              monitor.contentsScaleFactor.toString();
-          }
-        }
-        Glean.gfx.monitors.set(monitors);
+        // Only Glean requires string scale factors.
+        Glean.gfx.monitors.set(
+          gfxData.monitors.map(monitor => ({
+            ...monitor,
+            defaultCSSScaleFactor: String(monitor.defaultCSSScaleFactor),
+            contentsScaleFactor: String(monitor.contentsScaleFactor),
+          }))
+        );
       } catch (e) {
         this._log.error("nsIGfxInfo.getMonitors() caught error", e);
       }

@@ -13,24 +13,12 @@ namespace mozilla::widget {
 
 NS_IMPL_ISUPPORTS(Screen, nsIScreen)
 
-static hal::ScreenOrientation EffectiveOrientation(
-    hal::ScreenOrientation aOrientation, const LayoutDeviceIntRect& aRect) {
-  if (aOrientation == hal::ScreenOrientation::None) {
-    return aRect.Width() >= aRect.Height()
-               ? hal::ScreenOrientation::LandscapePrimary
-               : hal::ScreenOrientation::PortraitPrimary;
-  }
-  return aOrientation;
-}
-
 Screen::Screen(LayoutDeviceIntRect aRect, LayoutDeviceIntRect aAvailRect,
                uint32_t aPixelDepth, uint32_t aColorDepth,
                uint32_t aRefreshRate, DesktopToLayoutDeviceScale aContentsScale,
                CSSToLayoutDeviceScale aDefaultCssScale, float aDPI,
-               IsPseudoDisplay aIsPseudoDisplay, IsHDR aIsHDR,
-               float aSDRContentBrightness, float aHDRPeakBrightness,
-               hal::ScreenOrientation aOrientation,
-               OrientationAngle aOrientationAngle)
+               IsHDR aIsHDR, float aSDRContentBrightness,
+               float aHDRPeakBrightness)
     : mRect(aRect),
       mAvailRect(aAvailRect),
       mRectDisplayPix(RoundedToInt(aRect / aContentsScale)),
@@ -41,9 +29,6 @@ Screen::Screen(LayoutDeviceIntRect aRect, LayoutDeviceIntRect aAvailRect,
       mContentsScale(aContentsScale),
       mDefaultCssScale(aDefaultCssScale),
       mDPI(aDPI),
-      mScreenOrientation(EffectiveOrientation(aOrientation, aRect)),
-      mOrientationAngle(aOrientationAngle),
-      mIsPseudoDisplay(aIsPseudoDisplay == IsPseudoDisplay::Yes),
       mIsHDR(aIsHDR == IsHDR::Yes),
       mSDRContentBrightness(aSDRContentBrightness),
       mHDRPeakBrightness(aHDRPeakBrightness) {}
@@ -59,37 +44,15 @@ Screen::Screen(const dom::ScreenDetails& aScreen)
       mContentsScale(aScreen.contentsScaleFactor()),
       mDefaultCssScale(aScreen.defaultCSSScaleFactor()),
       mDPI(aScreen.dpi()),
-      mScreenOrientation(aScreen.orientation()),
-      mOrientationAngle(aScreen.orientationAngle()),
-      mIsPseudoDisplay(aScreen.isPseudoDisplay()),
       mIsHDR(aScreen.isHDR()),
       mSDRContentBrightness(aScreen.sdrContentBrightness()),
       mHDRPeakBrightness(aScreen.hdrPeakBrightness()) {}
-
-Screen::Screen(const Screen& aOther)
-    : mRect(aOther.mRect),
-      mAvailRect(aOther.mAvailRect),
-      mRectDisplayPix(aOther.mRectDisplayPix),
-      mAvailRectDisplayPix(aOther.mAvailRectDisplayPix),
-      mPixelDepth(aOther.mPixelDepth),
-      mColorDepth(aOther.mColorDepth),
-      mRefreshRate(aOther.mRefreshRate),
-      mContentsScale(aOther.mContentsScale),
-      mDefaultCssScale(aOther.mDefaultCssScale),
-      mDPI(aOther.mDPI),
-      mScreenOrientation(aOther.mScreenOrientation),
-      mOrientationAngle(aOther.mOrientationAngle),
-      mIsPseudoDisplay(aOther.mIsPseudoDisplay),
-      mIsHDR(aOther.mIsHDR),
-      mSDRContentBrightness(aOther.mSDRContentBrightness),
-      mHDRPeakBrightness(aOther.mHDRPeakBrightness) {}
 
 dom::ScreenDetails Screen::ToScreenDetails() const {
   return dom::ScreenDetails(
       mRect, mRectDisplayPix, mAvailRect, mAvailRectDisplayPix, mPixelDepth,
       mColorDepth, mRefreshRate, mContentsScale, mDefaultCssScale, mDPI,
-      mScreenOrientation, mOrientationAngle, mIsPseudoDisplay, mIsHDR,
-      mSDRContentBrightness, mHDRPeakBrightness);
+      mIsHDR, mSDRContentBrightness, mHDRPeakBrightness);
 }
 
 NS_IMETHODIMP
@@ -173,12 +136,6 @@ Screen::GetDpi(float* aDPI) {
 NS_IMETHODIMP
 Screen::GetRefreshRate(int32_t* aRefreshRate) {
   *aRefreshRate = mRefreshRate;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-Screen::GetIsPseudoDisplay(bool* aIsPseudoDisplay) {
-  *aIsPseudoDisplay = mIsPseudoDisplay;
   return NS_OK;
 }
 

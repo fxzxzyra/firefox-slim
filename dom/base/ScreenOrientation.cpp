@@ -5,7 +5,6 @@
 #include "ScreenOrientation.h"
 
 #include "mozilla/DOMEventTargetHelper.h"
-#include "mozilla/HalScreenConfiguration.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/dom/BrowsingContext.h"
 #include "mozilla/dom/Document.h"
@@ -32,22 +31,6 @@ NS_INTERFACE_MAP_END_INHERITING(DOMEventTargetHelper)
 NS_IMPL_ADDREF_INHERITED(ScreenOrientation, DOMEventTargetHelper)
 NS_IMPL_RELEASE_INHERITED(ScreenOrientation, DOMEventTargetHelper)
 
-static OrientationType InternalOrientationToType(
-    hal::ScreenOrientation aOrientation) {
-  switch (aOrientation) {
-    case hal::ScreenOrientation::PortraitPrimary:
-      return OrientationType::Portrait_primary;
-    case hal::ScreenOrientation::PortraitSecondary:
-      return OrientationType::Portrait_secondary;
-    case hal::ScreenOrientation::LandscapePrimary:
-      return OrientationType::Landscape_primary;
-    case hal::ScreenOrientation::LandscapeSecondary:
-      return OrientationType::Landscape_secondary;
-    default:
-      MOZ_CRASH("Bad aOrientation value");
-  }
-}
-
 ScreenOrientation::ScreenOrientation(nsPIDOMWindowInner* aWindow,
                                      nsScreen* aScreen)
     : DOMEventTargetHelper(aWindow), mScreen(aScreen) {
@@ -59,16 +42,14 @@ ScreenOrientation::ScreenOrientation(nsPIDOMWindowInner* aWindow,
     nsPIDOMWindowInner* aWindow, nsScreen* aScreen) {
   RefPtr screenOrientation = new ScreenOrientation(aWindow, aScreen);
 
-  screenOrientation->mAngle = aScreen->GetOrientationAngle();
-  screenOrientation->mType =
-      InternalOrientationToType(aScreen->GetOrientationType());
+  screenOrientation->mType = aScreen->GetOrientationType();
 
   Document* doc = screenOrientation->GetResponsibleDocument();
   BrowsingContext* bc = doc ? doc->GetBrowsingContext() : nullptr;
   if (bc && !bc->IsDiscarded()) {
     if (!bc->HasOrientationOverride()) {
       MOZ_ALWAYS_SUCCEEDS(bc->SetCurrentOrientation(screenOrientation->mType,
-                                                    screenOrientation->mAngle));
+                                                    DeviceAngle()));
     } else if (!bc->IsTop() && bc->HasOrientationOverride()) {
       // Resync the override for newly created iframes.
       BrowsingContext* topBC = bc->Top();
@@ -189,16 +170,7 @@ void ScreenOrientation::MaybeChanged() {
     return;
   }
 
-  hal::ScreenOrientation orientation = mScreen->GetOrientationType();
-  if (orientation != hal::ScreenOrientation::PortraitPrimary &&
-      orientation != hal::ScreenOrientation::PortraitSecondary &&
-      orientation != hal::ScreenOrientation::LandscapePrimary &&
-      orientation != hal::ScreenOrientation::LandscapeSecondary) {
-    return;
-  }
-
-  mAngle = mScreen->GetOrientationAngle();
-  mType = InternalOrientationToType(orientation);
+  mType = mScreen->GetOrientationType();
 
   DebugOnly<nsresult> rv;
   if (doc->Hidden() && !mVisibleListener) {
@@ -210,7 +182,7 @@ void ScreenOrientation::MaybeChanged() {
   }
 
   if (mType != bc->GetCurrentOrientationType()) {
-    rv = bc->SetCurrentOrientation(mType, mAngle);
+    rv = bc->SetCurrentOrientation(mType, DeviceAngle());
     NS_WARNING_ASSERTION(NS_SUCCEEDED(rv), "SetCurrentOrientation failed");
 
     MaybeDispatchChangeEvent(bc);

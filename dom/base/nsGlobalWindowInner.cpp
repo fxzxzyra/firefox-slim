@@ -154,6 +154,7 @@
 #include "mozilla/dom/Promise.h"
 #include "mozilla/dom/PushManager.h"
 #include "mozilla/dom/RootedDictionary.h"
+#include "mozilla/dom/ScreenOrientation.h"
 #include "mozilla/dom/ScriptLoader.h"
 #include "mozilla/dom/ScriptSettings.h"
 #include "mozilla/dom/ServiceWorker.h"
@@ -7471,16 +7472,12 @@ ChromeMessageBroadcaster* nsGlobalWindowInner::GetGroupMessageManager(
 void nsGlobalWindowInner::InitWasOffline() { mWasOffline = NS_IsOffline(); }
 
 int16_t nsGlobalWindowInner::Orientation(CallerType aCallerType) {
-  // GetOrientationAngle() returns 0, 90, 180 or 270.
-  // window.orientation returns -90, 0, 90 or 180.
-  uint16_t screenAngle = Screen()->GetOrientationAngle();
   if (nsIGlobalObject::ShouldResistFingerprinting(
           aCallerType, RFPTarget::ScreenOrientation)) {
     CSSIntSize size = mBrowsingContext->TopInnerSizeSpoofedForRFP();
-    screenAngle = nsRFPService::ViewportSizeToAngle(size.width, size.height);
+    return nsRFPService::ViewportSizeToAngle(size.width, size.height);
   }
-  int16_t angle = AssertedCast<int16_t>(screenAngle);
-  return angle <= 180 ? angle : angle - 360;
+  return ScreenOrientation::DeviceAngle();
 }
 
 already_AddRefed<Console> nsGlobalWindowInner::GetConsole(JSContext* aCx,

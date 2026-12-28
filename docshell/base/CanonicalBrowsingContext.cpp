@@ -42,6 +42,7 @@
 #include "mozilla/StaticPrefs_docshell.h"
 #include "mozilla/StaticPrefs_fission.h"
 #include "mozilla/StaticPrefs_security.h"
+#include "mozilla/WidgetUtils.h"
 #include "mozilla/glean/DomMetrics.h"
 #include "mozilla/ProfilerMarkers.h"
 #include "nsILayoutHistoryState.h"

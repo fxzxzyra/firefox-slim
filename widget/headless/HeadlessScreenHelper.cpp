@@ -32,8 +32,7 @@ HeadlessScreenHelper::HeadlessScreenHelper() {
   LayoutDeviceIntRect rect = GetScreenRect();
   auto ret = MakeRefPtr<Screen>(
       rect, rect, 24, 24, 0, DesktopToLayoutDeviceScale(),
-      CSSToLayoutDeviceScale(), 96.0f, Screen::IsPseudoDisplay::No,
-      Screen::IsHDR::No, 80.0f, 1000.0f);
+      CSSToLayoutDeviceScale(), 96.0f, Screen::IsHDR::No, 80.0f, 1000.0f);
   screenList.AppendElement(ret.forget());
   ScreenManager::Refresh(std::move(screenList));
 }

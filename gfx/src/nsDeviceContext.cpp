@@ -180,14 +180,9 @@ dom::ScreenColorGamut nsDeviceContext::GetColorGamut() {
   return colorGamut;
 }
 
-hal::ScreenOrientation nsDeviceContext::GetScreenOrientationType() {
+bool nsDeviceContext::IsScreenLandscape() {
   RefPtr<widget::Screen> screen = FindScreen();
-  return screen->GetOrientationType();
-}
-
-uint16_t nsDeviceContext::GetScreenOrientationAngle() {
-  RefPtr<widget::Screen> screen = FindScreen();
-  return screen->GetOrientationAngle();
+  return screen->IsLandscape();
 }
 
 bool nsDeviceContext::GetScreenIsHDR() {

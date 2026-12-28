@@ -13,15 +13,6 @@ namespace mozilla::dom {
 // using `webidl` once the webidl identifier supports enums.
 enum class ScreenColorGamut : uint8_t;
 }  // namespace mozilla::dom
-
-/**
- * The display type of nsIScreen belongs to.
- */
-enum class DisplayType: int32_t {
-  DISPLAY_PRIMARY,  // primary screen
-  DISPLAY_EXTERNAL, // wired displays, such as HDMI, DisplayPort, etc.
-  DISPLAY_VIRTUAL   // wireless displays, such as Chromecast, WiFi-Display, etc.
-};
 %}
 
 native ScreenColorGamut(mozilla::dom::ScreenColorGamut);
@@ -86,10 +77,8 @@ interface nsIScreen : nsISupports
    * front-end code and may also be used by add-ons, it's probably not
    * worth the disruption of changing it.
    *
-   * Returns 1.0 if HiDPI mode is disabled or unsupported, or if the
-   * host OS uses device pixels as its desktop pixel units (e.g. Windows 7 or
-   * GTK/X11). Per-monitor DPI is available in Windows 8.1+, GTK/Wayland or
-   * macOS.
+   * Returns 1.0 if HiDPI mode is disabled or desktop pixels are device
+   * pixels (GTK/X11). GTK/Wayland supports per-monitor scaling.
    */
   [infallible] readonly attribute double contentsScaleFactor;
 
@@ -122,5 +111,4 @@ interface nsIScreen : nsISupports
 
   /** The target screen refresh rate, in Hz, or 0 if unknown */
   [infallible] readonly attribute long refreshRate;
-  [infallible] readonly attribute boolean isPseudoDisplay;
 };

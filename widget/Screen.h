@@ -6,7 +6,6 @@
 #define mozilla_widget_Screen_h
 
 #include "Units.h"
-#include "mozilla/HalScreenConfiguration.h"  // For hal::ScreenOrientation
 #include "nsIScreen.h"
 
 namespace mozilla {
@@ -21,27 +20,18 @@ class Screen final : public nsIScreen {
   NS_DECL_ISUPPORTS
   NS_DECL_NSISCREEN
 
-  using OrientationAngle = uint16_t;
-  enum class IsPseudoDisplay : bool { No, Yes };
   enum class IsHDR : bool { No, Yes };
 
   Screen(LayoutDeviceIntRect aRect, LayoutDeviceIntRect aAvailRect,
          uint32_t aPixelDepth, uint32_t aColorDepth, uint32_t aRefreshRate,
          DesktopToLayoutDeviceScale aContentsScale,
          CSSToLayoutDeviceScale aDefaultCssScale, float aDpi,
-         IsPseudoDisplay aIsPseudoDisplay, IsHDR aIsHDR,
-         float aSDRContentBrightness, float aHDRPeakBrightness,
-         hal::ScreenOrientation = hal::ScreenOrientation::None,
-         OrientationAngle = 0);
+         IsHDR aIsHDR, float aSDRContentBrightness, float aHDRPeakBrightness);
   explicit Screen(const dom::ScreenDetails& aScreenDetails);
-  Screen(const Screen& aOther);
 
   dom::ScreenDetails ToScreenDetails() const;
 
-  OrientationAngle GetOrientationAngle() const { return mOrientationAngle; }
-  hal::ScreenOrientation GetOrientationType() const {
-    return mScreenOrientation;
-  }
+  bool IsLandscape() const { return mRect.Width() >= mRect.Height(); }
 
   float GetDPI() const { return mDPI; }
 
@@ -71,9 +61,6 @@ class Screen final : public nsIScreen {
   const DesktopToLayoutDeviceScale mContentsScale;
   const CSSToLayoutDeviceScale mDefaultCssScale;
   const float mDPI;
-  const hal::ScreenOrientation mScreenOrientation;
-  const OrientationAngle mOrientationAngle;
-  const bool mIsPseudoDisplay;
   const bool mIsHDR;
   const float mSDRContentBrightness;
   const float mHDRPeakBrightness;

@@ -48,7 +48,8 @@ class ScreenOrientation final : public DOMEventTargetHelper {
 
   // Physical orientation for internal use, before document overrides.
   OrientationType DeviceType() const { return mType; }
-  uint16_t DeviceAngle() const { return mAngle; }
+  // GTK reports the dimensions after rotation.
+  static constexpr uint16_t DeviceAngle() { return 0; }
 
   // GetType and GetAngle gets the type and angle of the responsible document
   // (as defined in specification).
@@ -76,7 +77,6 @@ class ScreenOrientation final : public DOMEventTargetHelper {
   RefPtr<nsScreen> mScreen;
   RefPtr<VisibleEventListener> mVisibleListener;
   OrientationType mType{};
-  uint16_t mAngle{};
 };
 
 }  // namespace mozilla::dom
