@@ -9,7 +9,6 @@
 #include "CubebDeviceEnumerator.h"
 #include "MediaTrackGraphImpl.h"
 #include "Tracing.h"
-#include "audio_thread_priority.h"
 #include "cubeb/cubeb.h"
 #include "mozilla/ClearOnShutdown.h"
 #include "mozilla/MathAlgorithms.h"

@@ -8,7 +8,6 @@
 #include "MediaTrackGraph.h"
 #include "MediaTrackGraphImpl.h"
 #include "Tracing.h"
-#include "audio_thread_priority.h"
 #include "mozilla/dom/WorkletThread.h"
 #include "nsISupportsImpl.h"
 #include "nsISupportsPriority.h"

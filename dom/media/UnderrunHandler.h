@@ -6,16 +6,17 @@
 #define MOZILLA_UNDERRUNHANDLER_H_
 
 namespace mozilla {
-// Install an handler on SIGXPCU for the calling thread, that calls
-// `UnderrunHandler` when the soft real-time limit has been reached. If a
-// handler was already in place, this does nothing. No-op if not on Linux
-// Desktop.
+
+// Install the process-wide SIGXCPU handler. If another handler is already
+// installed, restore it and request demotion instead.
 void InstallSoftRealTimeLimitHandler();
-// Query whether or not the soft-real-time limit has been reached. Always
-// false when not on Linux desktop. Can be called from any thread.
+
+// Audio callbacks can check the limit from any thread.
 bool SoftRealTimeLimitReached();
-// Set the calling thread to a normal scheduling class.
+
+// Return the calling thread to normal scheduling.
 void DemoteThreadFromRealTime();
+
 }  // namespace mozilla
 
 #endif  // MOZILLA_UNDERRUNHANDLER_H_

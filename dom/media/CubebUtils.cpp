@@ -4,6 +4,7 @@
 
 #include "CubebUtils.h"
 
+#include "UnderrunHandler.h"
 #include "audio_thread_priority.h"
 #include "base/process_util.h"
 #include "mozilla/AbstractThread.h"
@@ -14,7 +15,6 @@
 #include "mozilla/Sprintf.h"
 #include "mozilla/StaticMutex.h"
 #include "mozilla/StaticPtr.h"
-#include "mozilla/UnderrunHandler.h"
 #include "mozilla/dom/ContentChild.h"
 #include "mozilla/glean/DomMediaMetrics.h"
 #include "mozilla/ipc/FileDescriptor.h"

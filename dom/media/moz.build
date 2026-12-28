@@ -222,7 +222,6 @@ EXPORTS += [
 EXPORTS.mozilla += [
     "MediaFragmentURIParser.h",
     "MediaManager.h",
-    "UnderrunHandler.h",
 ]
 
 EXPORTS.mozilla.media.webrtc += [
@@ -328,6 +327,7 @@ UNIFIED_SOURCES += [
     "SeekJob.cpp",
     "TimeUnits.cpp",
     "Tracing.cpp",
+    "UnderrunHandler.cpp",
     "VideoFrameContainer.cpp",
     "VideoPlaybackQuality.cpp",
     "VideoSegment.cpp",
@@ -337,8 +337,6 @@ UNIFIED_SOURCES += [
     "VideoUtils.cpp",
     "XiphExtradata.cpp",
 ]
-
-UNIFIED_SOURCES += ["UnderrunHandlerLinux.cpp"]
 
 if CONFIG["ENABLE_TESTS"] or CONFIG["FUZZING"]:
     UNIFIED_SOURCES += ["MockCubeb.cpp"]
@@ -457,6 +455,7 @@ SOURCE_HEADERS += [
     "MediaChannelStatistics.h",
     "MediaTrackGraphImpl.h",
     "Pacer.h",
+    "UnderrunHandler.h",
     "VideoFrameConverter.h",
     "VideoOutput.h",
 ]
