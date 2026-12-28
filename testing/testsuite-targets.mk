@@ -9,7 +9,7 @@ PKG_STAGE = $(DIST)/test-stage
 
 stage-all: $(TEST_PKG_STAGE_TARGETS)
 
-PKG_ARG = --$(1) '$(PKG_BASENAME).$(1).tests.$(2)'
+PKG_ARG = --$(1) '$(PKG_BASENAME).$(1).tests.tar.zst'
 
 test-packages-manifest:
 	@rm -f $(MOZ_TEST_PACKAGES_FILE)
@@ -17,8 +17,7 @@ test-packages-manifest:
 	$(PYTHON3) $(topsrcdir)/build/gen_test_packages_manifest.py \
       --jsshell $(JSSHELL_NAME) \
       --dest-file '$(MOZ_TEST_PACKAGES_FILE)' \
-      $(call PKG_ARG,common,zip) \
-      $(foreach pkg,$(TEST_PKGS_TARZST),$(call PKG_ARG,$(pkg),tar.zst))
+      $(foreach pkg,$(TEST_PKGS_TARZST),$(call PKG_ARG,$(pkg)))
 
 ifdef UPLOAD_PATH
 test_archive_dir = $(UPLOAD_PATH)
@@ -36,34 +35,22 @@ define package_archive
 package-tests-$(1): stage-all package-tests-prepare-dest download-wpt-manifest
 	$$(call py_action,test_archive, \
 		$(1) \
-		'$$(abspath $$(test_archive_dir))/$$(PKG_BASENAME).$(1).tests.$(2)')
+		'$$(abspath $$(test_archive_dir))/$$(PKG_BASENAME).$(1).tests.tar.zst')
 package-tests: package-tests-$(1)
 endef
 
-$(foreach name,$(TEST_PKGS_TARZST),$(eval $(call package_archive,$(name),tar.zst)))
+$(foreach name,$(TEST_PKGS_TARZST),$(eval $(call package_archive,$(name))))
 
 # Prepare _tests before any of the other staging/packaging steps.
 # make-stage-dir is a prerequisite to all the stage-* targets in testsuite-targets.mk.
 make-stage-dir: install-test-files
 	rm -rf $(PKG_STAGE)
 	$(NSINSTALL) -D $(PKG_STAGE)
-	$(NSINSTALL) -D $(PKG_STAGE)/bin
-	$(NSINSTALL) -D $(PKG_STAGE)/bin/components
-	$(NSINSTALL) -D $(PKG_STAGE)/certs
-	$(NSINSTALL) -D $(PKG_STAGE)/config
-	$(NSINSTALL) -D $(PKG_STAGE)/modules
-	$(NSINSTALL) -D $(PKG_STAGE)/tools/mach
-
-stage-config: make-stage-dir
-	$(NSINSTALL) -D $(PKG_STAGE)/config
-	@(cd $(topsrcdir)/testing/config && tar $(TAR_CREATE_FLAGS) - *) | (cd $(PKG_STAGE)/config && tar -xf -)
+	$(NSINSTALL) -D $(PKG_STAGE)/tools
 
 stage-mach: make-stage-dir
-	@(cd $(topsrcdir)/python/mach && tar $(TAR_CREATE_FLAGS) - *) | (cd $(PKG_STAGE)/tools/mach && tar -xf -)
 	cp $(topsrcdir)/testing/tools/mach_test_package_initialize.py $(PKG_STAGE)/tools/mach_initialize.py
 	cp $(topsrcdir)/mach $(PKG_STAGE)
-
-stage-mochitest: make-stage-dir ;
 
 stage-jstests: make-stage-dir
 	$(MAKE) -C $(DEPTH)/js/src/tests stage-package
@@ -123,19 +110,11 @@ stage-extensions: make-stage-dir
 
 
 .PHONY: \
-  reftest \
-  crashtest \
-  xpcshell-tests \
-  jstestbrowser \
   package-tests \
+  $(addprefix package-tests-,$(TEST_PKGS_TARZST)) \
   download-wpt-manifest \
   package-tests-prepare-dest \
-  package-tests-common \
   make-stage-dir \
   stage-all \
-  stage-config \
-  stage-mochitest \
-  stage-jstests \
-  test-packages-manifest \
-  check \
+  $(TEST_PKG_STAGE_TARGETS) \
   $(NULL)

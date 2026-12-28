@@ -157,14 +157,6 @@ class FirefoxUIFunctionalTests(TestingMixin, VCSToolsScript, CodeCoverageMixin):
                 abs_dirs["abs_work_dir"], "blobber_upload_dir"
             ),
             "abs_fxui_dir": os.path.join(abs_tests_install_dir, "firefox-ui"),
-            "abs_fxui_manifest_dir": os.path.join(
-                abs_tests_install_dir,
-                "firefox-ui",
-                "tests",
-                "testing",
-                "firefox-ui",
-                "tests",
-            ),
             "abs_test_install_dir": abs_tests_install_dir,
         }
 
@@ -245,7 +237,7 @@ class FirefoxUIFunctionalTests(TestingMixin, VCSToolsScript, CodeCoverageMixin):
 
         # Add the tests to run
         cmd.append(
-            os.path.join(dirs["abs_fxui_manifest_dir"], "functional", "manifest.toml")
+            os.path.join(dirs["abs_fxui_dir"], "tests", "functional", "manifest.toml")
         )
 
         # Set further environment settings

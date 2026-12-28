@@ -7,25 +7,6 @@
 import json
 from argparse import ArgumentParser
 
-ALL_HARNESSES = [
-    "common",  # Harnesses without a specific package will look here.
-    "condprof",
-    "mochitest",
-    "reftest",
-    "xpcshell",
-    "cppunittest",
-    "jittest",
-    "mozbase",
-    "web-platform",
-    "talos",
-    "raptor",
-    "awsy",
-    "gtest",
-    "jsreftest",
-    "perftests",
-    "fuzztest",
-]
-
 PACKAGE_SPECIFIED_HARNESSES = [
     "condprof",
     "cppunittest",
@@ -42,10 +23,8 @@ PACKAGE_SPECIFIED_HARNESSES = [
     "fuzztest",
 ]
 
-# These packages are not present for every build configuration.
-OPTIONAL_PACKAGES = [
-    "gtest",
-]
+# GTest is packaged only when built.
+TEST_ARCHIVES = PACKAGE_SPECIFIED_HARNESSES + ["gtest"]
 
 
 def parse_args():
@@ -67,21 +46,9 @@ def parse_args():
         dest="jsshell",
         help="Name of the jsshell zip.",
     )
-    for harness in PACKAGE_SPECIFIED_HARNESSES:
+    for harness in TEST_ARCHIVES:
         parser.add_argument(
-            "--%s" % harness,
-            required=False,
-            action="store",
-            dest=harness,
-            help="Name of the %s zip." % harness,
-        )
-    for harness in OPTIONAL_PACKAGES:
-        parser.add_argument(
-            "--%s" % harness,
-            required=False,
-            action="store",
-            dest=harness,
-            help="Name of the %s zip." % harness,
+            f"--{harness}", dest=harness, help=f"Name of the {harness} archive."
         )
     parser.add_argument(
         "--dest-file",
@@ -94,36 +61,24 @@ def parse_args():
 
 
 def generate_package_data(args):
-    # Generate a dictionary mapping test harness names (exactly as they're known to
-    # mozharness and testsuite-targets.mk, ideally) to the set of archive names that
-    # harness depends on to run.
-    # mozharness will use this file to determine what test zips to download,
-    # which will be an optimization once parts of the main zip are split to harness
-    # specific zips.
-    tests_common = args.tests_common
-    jsshell = args.jsshell
-
-    harness_requirements = dict([(k, [tests_common]) for k in ALL_HARNESSES])
-
-    condprof = args.condprof
+    requirements = {
+        name: [args.tests_common] for name in ["common", "mozbase", *TEST_ARCHIVES]
+    }
 
     if args.jittest:
-        harness_requirements["jittest"].append(jsshell)
-
+        requirements["jittest"].append(args.jsshell)
     if args.jsreftest and args.reftest:
-        harness_requirements["jsreftest"].append(args.reftest)
+        requirements["jsreftest"].append(args.reftest)
+    if args.condprof:
+        requirements["common"].append(args.condprof)
 
-    if condprof:
-        harness_requirements["common"].append(condprof)
-
-    for harness in PACKAGE_SPECIFIED_HARNESSES + OPTIONAL_PACKAGES:
-        pkg_name = getattr(args, harness, None)
-        if pkg_name is None:
-            continue
-        harness_requirements[harness].append(pkg_name)
-        if condprof:
-            harness_requirements[harness].append(condprof)
-    return harness_requirements
+    for harness in TEST_ARCHIVES:
+        archive = getattr(args, harness)
+        if archive:
+            requirements[harness].append(archive)
+            if args.condprof and harness != "condprof":
+                requirements[harness].append(args.condprof)
+    return requirements
 
 
 if __name__ == "__main__":

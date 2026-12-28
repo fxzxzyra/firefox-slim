@@ -93,6 +93,19 @@ ARCHIVE_FILES = {
                 "fuzztest/**",
             ],
         },
+        {
+            "source": buildconfig.topsrcdir,
+            "base": "testing/config",
+            "pattern": "*.txt",
+            "dest": "config",
+        },
+        {
+            "source": buildconfig.topsrcdir,
+            "base": "python/mach",
+            "pattern": "mach/**",
+            "ignore": ["mach/test/**"],
+            "dest": "tools/mach",
+        },
         {"source": buildconfig.topobjdir, "base": "_tests", "pattern": "modules/**"},
         {
             "source": buildconfig.topsrcdir,
@@ -116,18 +129,11 @@ ARCHIVE_FILES = {
             "source": buildconfig.topsrcdir,
             "base": "testing",
             "pattern": "firefox-ui/**",
-            "ignore": ["firefox-ui/tests"],
-        },
-        {
-            "source": buildconfig.topsrcdir,
-            "base": "",
-            "pattern": "testing/firefox-ui/tests",
-            "dest": "firefox-ui/tests",
         },
         {
             "source": buildconfig.topsrcdir,
             "base": "toolkit/components/telemetry/tests/marionette",
-            "pattern": "/**",
+            "pattern": "**",
             "dest": "telemetry/marionette",
         },
         {
@@ -210,14 +216,6 @@ ARCHIVE_FILES = {
     ],
     "cppunittest": [
         {"source": STAGE, "base": "", "pattern": "cppunittest/**"},
-        # We don't ship these files if startup cache is disabled, which is
-        # rare. But it shouldn't matter for test archives.
-        {
-            "source": buildconfig.topsrcdir,
-            "base": "startupcache/test",
-            "pattern": "TestStartupCacheTelemetry.*",
-            "dest": "cppunittest",
-        },
         {
             "source": buildconfig.topsrcdir,
             "base": "testing",
@@ -501,12 +499,6 @@ ARCHIVE_FILES = {
             "pattern": "**",
             "dest": "condprofile/mozterm",
         },
-        {
-            "source": buildconfig.topsrcdir,
-            "base": "third_party/python/virtualenv",
-            "pattern": "**",
-            "dest": "condprofile/virtualenv",
-        },
     ],
     "raptor": [
         {"source": buildconfig.topsrcdir, "base": "testing", "pattern": "raptor/**"},
@@ -726,6 +718,7 @@ def find_files(archive):
         packaged_paths = set()
         for entry in OBJDIR_TEST_FILES.values():
             pat = mozpath.join(entry["base"], entry["pattern"])
+            entry = entry.copy()
             del entry["pattern"]
             patterns = []
             for path in generated_harness_files:
@@ -746,12 +739,12 @@ def find_files(archive):
         base = entry.get("base", "")
 
         pattern = entry.get("pattern")
-        patterns = entry.get("patterns", [])
+        patterns = list(entry.get("patterns", []))
         if pattern:
             patterns.append(pattern)
 
         manifest = entry.get("manifest")
-        manifests = entry.get("manifests", [])
+        manifests = list(entry.get("manifests", []))
         if manifest:
             manifests.append(manifest)
         if manifests:
