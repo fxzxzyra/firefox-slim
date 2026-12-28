@@ -61,6 +61,6 @@ def generate_addon(addon_id, path=None, name=None, xpi=True):
         x.write(install_rdf, install_rdf[len(addon_dir) :])
 
     # Ensure we remove the temporary folder to not install the addon twice
-    mozfile.rmtree(addon_dir)
+    mozfile.remove(addon_dir)
 
     return xpi_file

@@ -6,5 +6,5 @@ directories.
 
 ```{eval-rst}
 .. automodule:: mozfile
-   :members: extract, extract_tarball, extract_zip, move, remove
+   :members: extract, extract_tarball, extract_zip, remove
 ```

@@ -121,7 +121,6 @@ class MozfileCopyContentsTestCase(unittest.TestCase):
         if os.path.isdir(dstdir):
             shutil.rmtree(dstdir)
 
-    @unittest.skipIf(os.name == "nt", "the Windows copy recreates symlinks")
     def test_copy_dangling_symlink_with_target_in_cwd(self):
         tempdir = stubs.create_empty_stub()
         dstdir = stubs.create_empty_stub()

@@ -342,7 +342,7 @@ class VendorPython(MozbuildObject):
 
                 # The extracted package dir includes the version in the name,
                 # which we don't we don't want.
-                mozfile.move(extracted_package_dir, package_dir)
+                shutil.move(extracted_package_dir, package_dir)
                 _denormalize_symlinks(package_dir)
 
 

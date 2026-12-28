@@ -4,14 +4,12 @@
 
 # We don't import all modules at the top for performance reasons. See Bug 1008943
 
-import errno
 import os
 import re
+import shutil
 import stat
 import sys
-import time
-import warnings
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from textwrap import dedent
 from urllib.parse import urlparse
 from urllib.request import urlopen
@@ -25,9 +23,7 @@ __all__ = [
     "load_source",
     "copy_contents",
     "match",
-    "move",
     "remove",
-    "rmtree",
     "tree",
     "which",
     "NamedTemporaryFile",
@@ -157,7 +153,6 @@ def extract(src, dest=None, ignore=None):
     else:
         raise Exception("mozfile.extract: no archive format found for '%s'" % src)
 
-    # namelist returns paths with forward slashes even in windows
     top_level_files = [
         os.path.join(dest, name.rstrip("/"))
         for name in namelist
@@ -178,132 +173,21 @@ def extract(src, dest=None, ignore=None):
 # utilities for removal of files and directories
 
 
-def rmtree(dir):
-    """Deprecated wrapper method to remove a directory tree.
-
-    Ensure to update your code to use mozfile.remove() directly
-
-    :param dir: directory to be removed
-    """
-
-    warnings.warn(
-        "mozfile.rmtree() is deprecated in favor of mozfile.remove()",
-        PendingDeprecationWarning,
-        stacklevel=2,
-    )
-    return remove(dir)
-
-
-def _call_windows_retry(func, args=(), retry_max=5, retry_delay=0.5):
-    """
-    It's possible to see spurious errors on Windows due to various things
-    keeping a handle to the directory open (explorer, virus scanners, etc)
-    So we try a few times if it fails with a known error.
-    retry_delay is multiplied by the number of failed attempts to increase
-    the likelihood of success in subsequent attempts.
-    """
-    retry_count = 0
-    while True:
-        try:
-            func(*args)
-        except OSError as e:
-            # Error codes are defined in:
-            # http://docs.python.org/2/library/errno.html#module-errno
-            if e.errno not in (errno.EACCES, errno.ENOTEMPTY):
-                raise
-
-            if retry_count == retry_max:
-                raise
-
-            retry_count += 1
-
-            print(
-                '%s() failed for "%s". Reason: %s (%s). Retrying...'
-                % (func.__name__, args, e.strerror, e.errno)
-            )
-            time.sleep(retry_count * retry_delay)
-        else:
-            # If no exception has been thrown it should be done
-            break
-
-
 def remove(path):
-    """Removes the specified file, link, or directory tree.
+    """Remove a file, symlink or directory tree, ignoring missing paths."""
 
-    This is a replacement for shutil.rmtree that works better under
-    windows. It does the following things:
-
-     - check path access for the current user before trying to remove
-     - retry operations on some known errors due to various things keeping
-       a handle on file paths - like explorer, virus scanners, etc. The
-       known errors are errno.EACCES and errno.ENOTEMPTY, and it will
-       retry up to 5 five times with a delay of (failed_attempts * 0.5) seconds
-       between each attempt.
-
-    Note that no error will be raised if the given path does not exists.
-
-    :param path: path to be removed
-    """
-
-    import shutil
-
-    def _call_with_windows_retry(*args, **kwargs):
+    with suppress(FileNotFoundError):
         try:
-            _call_windows_retry(*args, **kwargs)
-        except OSError as e:
-            # The file or directory to be removed doesn't exist anymore
-            if e.errno != errno.ENOENT:
-                raise
-
-    def _update_permissions(path):
-        """Sets specified pemissions depending on filetype"""
-        if os.path.islink(path):
-            # Path is a symlink which we don't have to modify
-            # because it should already have all the needed permissions
-            return
-
-        stats = os.stat(path)
-
-        if os.path.isfile(path):
-            mode = stats.st_mode | stat.S_IWUSR
-        elif os.path.isdir(path):
-            mode = stats.st_mode | stat.S_IWUSR | stat.S_IXUSR
-        else:
-            # Not supported type
-            return
-
-        _call_with_windows_retry(os.chmod, (path, mode))
-
-    if not os.path.lexists(path):
-        return
-
-    """
-    On Windows, adds '\\\\?\\' to paths which match ^[A-Za-z]:\\.* to access
-    files or directories that exceed MAX_PATH(260) limitation or that ends
-    with a period.
-    """
-    if (
-        sys.platform in ("win32", "cygwin")
-        and len(path) >= 3
-        and path[1] == ":"
-        and path[2] == "\\"
-    ):
-        path = "\\\\?\\%s" % path
-
-    if os.path.isfile(path) or os.path.islink(path):
-        # Verify the file or link is read/write for the current user
-        _update_permissions(path)
-        _call_with_windows_retry(os.remove, (path,))
-
-    elif os.path.isdir(path):
-        # Verify the directory is read/write/execute for the current user
-        _update_permissions(path)
-
-        # We're ensuring that every nested item has writable permission.
-        for root, dirs, files in os.walk(path):
-            for entry in dirs + files:
-                _update_permissions(os.path.join(root, entry))
-        _call_with_windows_retry(shutil.rmtree, (path,))
+            os.unlink(path)
+        except IsADirectoryError:
+            # Unlinking requires write access to the parent directory only.
+            # Changing file permissions would also affect other hard links.
+            for _, _, _, fd in os.fwalk(path):
+                mode = os.fstat(fd).st_mode
+                writable = mode | stat.S_IWUSR | stat.S_IXUSR
+                if mode != writable:
+                    os.fchmod(fd, writable)
+            shutil.rmtree(path)
 
 
 def copy_contents(srcdir, dstdir, ignore_dangling_symlinks=False):
@@ -313,70 +197,21 @@ def copy_contents(srcdir, dstdir, ignore_dangling_symlinks=False):
 
     If an existing file of the same name exists in dstdir, it will be overwritten.
     """
-    import shutil
 
-    # On Windows, use the verbose mechanism because _call_with_windows_retry
-    # doesn't allow named arguments (dirs_exist_ok) to be passed.
-    if os.name == "nt":
-        names = os.listdir(srcdir)
-        if not os.path.isdir(dstdir):
-            os.makedirs(dstdir)
-        errors = []
-        for name in names:
-            srcname = os.path.join(srcdir, name)
-            dstname = os.path.join(dstdir, name)
-            try:
-                if os.path.islink(srcname):
-                    linkto = os.readlink(srcname)
-                    os.symlink(linkto, dstname)
-                elif os.path.isdir(srcname):
-                    copy_contents(
-                        srcname,
-                        dstname,
-                        ignore_dangling_symlinks=ignore_dangling_symlinks,
-                    )
-                else:
-                    _call_windows_retry(shutil.copy2, (srcname, dstname))
-            except OSError as why:
-                errors.append((srcname, dstname, str(why)))
-            except Exception as err:
-                errors.extend(err)
-        try:
-            _call_windows_retry(shutil.copystat, (srcdir, dstdir))
-        except OSError as why:
-            if why.winerror is None:
-                errors.extend((srcdir, dstdir, str(why)))
-        if errors:
-            raise Exception(errors)
-    else:
+    def ignore_dangling(dirname, names):
+        return [
+            name
+            for name in names
+            if os.path.islink(path := os.path.join(dirname, name))
+            and not os.path.exists(path)
+        ]
 
-        def ignore_dangling(dirname, names):
-            return [
-                name
-                for name in names
-                if os.path.islink(path := os.path.join(dirname, name))
-                and not os.path.exists(path)
-            ]
-
-        shutil.copytree(
-            srcdir,
-            dstdir,
-            ignore=ignore_dangling if ignore_dangling_symlinks else None,
-            dirs_exist_ok=True,
-        )
-
-
-def move(src, dst):
-    """
-    Move a file or directory path.
-
-    This is a replacement for shutil.move that works better under windows,
-    retrying operations on some known errors due to various things keeping
-    a handle on file paths.
-    """
-    import shutil
-
-    _call_windows_retry(shutil.move, (src, dst))
+    shutil.copytree(
+        srcdir,
+        dstdir,
+        ignore=ignore_dangling if ignore_dangling_symlinks else None,
+        dirs_exist_ok=True,
+    )
 
 
 def depth(directory):
@@ -456,27 +291,8 @@ def tree(directory, sort_key=lambda x: x.lower()):
     return "\n".join(retval)
 
 
-def which(cmd, mode=os.F_OK | os.X_OK, path=None, exts=None, extra_search_dirs=()):
-    """A wrapper around `shutil.which` to make the behavior on Windows
-    consistent with other platforms.
-
-    On non-Windows platforms, this is a direct call to `shutil.which`. On
-    Windows, this:
-
-    * Ensures that `cmd` without an extension will be found. Previously it was
-      only found if it had an extension in `PATHEXT`.
-    * Ensures the absolute path to the binary is returned. Previously if the
-      binary was found in `cwd`, a relative path was returned.
-    * Checks the Windows registry if shutil.which doesn't come up with anything.
-
-    The arguments are the same as the ones in `shutil.which`. In addition there
-    is an `exts` argument that only has an effect on Windows. This is used to
-    set a custom value for PATHEXT and is formatted as a list of file
-    extensions.
-
-    extra_search_dirs is a convenience argument. If provided, the strings in
-    the sequence will be appended to the END of the given `path`.
-    """
+def which(cmd, mode=os.F_OK | os.X_OK, path=None, *, extra_search_dirs=()):
+    """Search a PATH string or sequence, then any additional directories."""
     from shutil import which as shutil_which
 
     if isinstance(path, (list, tuple)):
@@ -488,40 +304,7 @@ def which(cmd, mode=os.F_OK | os.X_OK, path=None, exts=None, extra_search_dirs=(
     if extra_search_dirs:
         path = os.pathsep.join([path] + list(extra_search_dirs))
 
-    if sys.platform != "win32":
-        return shutil_which(cmd, mode=mode, path=path)
-
-    oldexts = os.environ.get("PATHEXT", "")
-    if not exts:
-        exts = oldexts.split(os.pathsep)
-
-    os.environ["PATHEXT"] = os.pathsep.join(exts)
-    try:
-        path = shutil_which(cmd, mode=mode, path=path)
-        if path:
-            return os.path.abspath(path.rstrip("."))
-    finally:
-        if oldexts:
-            os.environ["PATHEXT"] = oldexts
-        else:
-            del os.environ["PATHEXT"]
-
-    # If we've gotten this far, we need to check for registered executables
-    # before giving up.
-    try:
-        import winreg
-    except ImportError:
-        import _winreg as winreg
-    if not cmd.lower().endswith(".exe"):
-        cmd += ".exe"
-    try:
-        ret = winreg.QueryValue(
-            winreg.HKEY_LOCAL_MACHINE,
-            r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\%s" % cmd,
-        )
-        return os.path.abspath(ret) if ret else None
-    except winreg.error:
-        return None
+    return shutil_which(cmd, mode=mode, path=path)
 
 
 # utilities for temporary resources
@@ -594,7 +377,6 @@ def TemporaryDirectory():
 
     """
 
-    import shutil
     import tempfile
 
     tempdir = tempfile.mkdtemp()

@@ -98,7 +98,7 @@ class TestWithTmpDir(unittest.TestCase):
             self.hardlink_supported = True
 
     def tearDown(self):
-        mozfile.rmtree(self.tmpdir)
+        mozfile.remove(self.tmpdir)
 
     def tmppath(self, relpath):
         return os.path.normpath(os.path.join(self.tmpdir, relpath))

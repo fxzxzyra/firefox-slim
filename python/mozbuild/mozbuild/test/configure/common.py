@@ -127,7 +127,7 @@ class ConfigureTestSandbox(ConfigureSandbox):
             Popen=self.Popen,
         )
 
-    def which(self, command, mode=None, path=None, exts=None):
+    def which(self, command, mode=None, path=None):
         if isinstance(path, str):
             path = path.split(os.pathsep)
 
