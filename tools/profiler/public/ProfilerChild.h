@@ -12,6 +12,7 @@
 #include "mozilla/ProgressLogger.h"
 #include "mozilla/RefPtr.h"
 #include "ProfileAdditionalInformation.h"
+#include "nsTArray.h"
 
 class nsIThread;
 struct PRThread;
@@ -79,7 +80,7 @@ class ProfilerChild final : public PProfilerChild,
   void ProcessChunkManagerUpdate(
       ProfileBufferControlledChunkManager::Update&& aUpdate);
 
-  void JoinGatherProfileThread();
+  void JoinGatherProfileThread(PRThread* aThread);
 
   static void ClearPendingUpdate();
 
@@ -102,8 +103,8 @@ class ProfilerChild final : public PProfilerChild,
 
   RefPtr<ProgressLogger::SharedProgress> mGatherProfileProgress;
 
-  // Handle to the gather profile thread so we can join it.
-  PRThread* mGatherProfileThread = nullptr;
+  // Each capture owns a worker that must be joined, even if captures overlap.
+  nsTArray<PRThread*> mGatherProfileThreads;
 };
 
 }  // namespace mozilla

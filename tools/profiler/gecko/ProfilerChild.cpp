@@ -13,6 +13,7 @@
 #include "chrome/common/ipc_channel.h"
 #include "nsPrintfCString.h"
 #include "nsThreadUtils.h"
+#include "prthread.h"
 
 #include <memory>
 
@@ -367,7 +368,7 @@ void ProfilerChild::GatherProfileThreadFunction(
   if (NS_WARN_IF(NS_FAILED(
           parameters->profilerChild->mThread->Dispatch(NS_NewRunnableFunction(
               "ProfilerChild::ProcessPendingUpdate",
-              [parameters,
+              [parameters, gatherThread = PR_GetCurrentThread(),
                // Forward progress logger to on-ProfilerChild-thread task, so
                // that it doesn't get marked as 100% done when this off-thread
                // function ends.
@@ -448,7 +449,7 @@ void ProfilerChild::GatherProfileThreadFunction(
                 // Let's join the gather profile thread now since it's done.
                 // Note that this gets called inside the ProfilerChild thread
                 // and not inside the gather profile thread itself.
-                parameters->profilerChild->JoinGatherProfileThread();
+                parameters->profilerChild->JoinGatherProfileThread(gatherThread);
               }))))) {
     // Failed to dispatch the task to the ProfilerChild thread. The IPC cannot
     // be resolved on this thread, so it will never be resolved!
@@ -472,11 +473,13 @@ mozilla::ipc::IPCResult ProfilerChild::RecvGatherProfile(
   // The GatherProfileThreadFunction thread function will cast its void*
   // argument to already_AddRefed<GatherProfileThreadParameters>.
   parameters.get()->AddRef();
-  mGatherProfileThread = PR_CreateThread(
+  PRThread* thread = PR_CreateThread(
       PR_SYSTEM_THREAD, GatherProfileThreadFunction, parameters.get(),
       PR_PRIORITY_NORMAL, PR_GLOBAL_THREAD, PR_JOINABLE_THREAD, 0);
 
-  if (!mGatherProfileThread) {
+  if (thread) {
+    mGatherProfileThreads.AppendElement(thread);
+  } else {
     // Failed to create and start worker thread, resolve with an empty profile.
     mozilla::ipc::Shmem shmem;
     if (AllocShmem(1, &shmem)) {
@@ -505,14 +508,10 @@ mozilla::ipc::IPCResult ProfilerChild::RecvGetGatherProfileProgress(
   return IPC_OK();
 }
 
-void ProfilerChild::JoinGatherProfileThread() {
-  if (!mGatherProfileThread) {
-    // There is no thread running to join.
-    return;
+void ProfilerChild::JoinGatherProfileThread(PRThread* aThread) {
+  if (mGatherProfileThreads.RemoveElement(aThread)) {
+    PR_JoinThread(aThread);
   }
-
-  PR_JoinThread(mGatherProfileThread);
-  mGatherProfileThread = nullptr;
 }
 
 void ProfilerChild::ActorDestroy(ActorDestroyReason /*aActorDestroyReason*/) {
@@ -524,9 +523,11 @@ void ProfilerChild::ActorDestroy(ActorDestroyReason /*aActorDestroyReason*/) {
         ProfilerParent::MakeFinalUpdate());
     mAwaitNextChunkManagerUpdateResolver = nullptr;
   }
-  // Join the profile gathering thread in case it's not exited yet to prevent
-  // any leaks during shutdown.
-  JoinGatherProfileThread();
+  // Join every worker, including those whose reply could not be dispatched.
+  for (PRThread* thread : mGatherProfileThreads) {
+    PR_JoinThread(thread);
+  }
+  mGatherProfileThreads.Clear();
 }
 
 void ProfilerChild::Destroy() {
