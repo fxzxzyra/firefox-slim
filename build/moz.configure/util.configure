@@ -86,91 +86,11 @@ def normsep(path):
 
 
 def normalize_path_list_entry(path):
-    """Normalize a path: forward slashes, uppercase drive letter, trailing slash."""
+    """Normalize a path: forward slashes and trailing slash."""
     path = normsep(path)
-    if len(path) > 1 and path[1] == ":":
-        path = path[0].upper() + path[1:]
     if path and not path.endswith("/"):
         path += "/"
     return path
-
-
-@imports("ctypes")
-@imports(_from="ctypes", _import="wintypes")
-@imports(_from="mozbuild.configure.constants", _import="WindowsBinaryType")
-def windows_binary_type(path):
-    """Obtain the type of a binary on Windows.
-
-    Returns WindowsBinaryType constant.
-    """
-    GetBinaryTypeW = ctypes.windll.kernel32.GetBinaryTypeW
-    GetBinaryTypeW.argtypes = [wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD)]
-    GetBinaryTypeW.restype = wintypes.BOOL
-
-    bin_type = wintypes.DWORD()
-    res = GetBinaryTypeW(path, ctypes.byref(bin_type))
-    if not res:
-        die("could not obtain binary type of %s" % path)
-
-    if bin_type.value == 0:
-        return WindowsBinaryType("win32")
-    elif bin_type.value == 6:
-        return WindowsBinaryType("win64")
-    # If we see another binary type, something is likely horribly wrong.
-    else:
-        die("unsupported binary type on %s: %s" % (path, bin_type))
-
-
-@imports("ctypes")
-@imports(_from="ctypes", _import="wintypes")
-def get_GetShortPathNameW():
-    GetShortPathNameW = ctypes.windll.kernel32.GetShortPathNameW
-    GetShortPathNameW.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD]
-    GetShortPathNameW.restype = wintypes.DWORD
-    return GetShortPathNameW
-
-
-@template
-@imports("ctypes")
-@imports("platform")
-@imports(_from="mozshellutil", _import="quote")
-def normalize_path():
-    # Until the build system can properly handle programs that need quoting,
-    # transform those paths into their short version on Windows (e.g.
-    # c:\PROGRA~1...).
-    if platform.system() == "Windows":
-        GetShortPathNameW = get_GetShortPathNameW()
-
-        def normalize_path(path):
-            path = normsep(path)
-            if quote(path) == path:
-                return path
-            size = 0
-            while True:
-                out = ctypes.create_unicode_buffer(size)
-                needed = GetShortPathNameW(path, out, size)
-                if size >= needed:
-                    if " " in out.value:
-                        die(
-                            "GetShortPathName returned a long path name: `%s`. "
-                            "Use `fsutil file setshortname' "
-                            "to create a short name "
-                            "for any components of this path "
-                            "that have spaces.",
-                            out.value,
-                        )
-                    return normsep(out.value)
-                size = needed
-
-    else:
-
-        def normalize_path(path):
-            return normsep(path)
-
-    return normalize_path
-
-
-normalize_path = normalize_path()
 
 
 @template
@@ -199,37 +119,17 @@ create_temporary_file = make_create_temporary_file()
 # exists.
 # The `paths` parameter may be passed to search the given paths instead of
 # $PATH.
-@imports("sys")
 @imports(_from="os", _import="pathsep")
-@imports(_from="os", _import="environ")
 @imports(_from="mozfile", _import="which")
-def find_program(file, paths=None, allow_spaces=False):
-    def which_normalize(file, path, exts):
-        path = which(file, path=path, exts=exts)
+def find_program(file, paths=None):
+    def which_normalize(file, path):
+        path = which(file, path=path)
         if not path:
             return None
-        if not allow_spaces:
-            return normalize_path(path)
         return normsep(path)
 
-    # The following snippet comes from `which` itself, with a slight
-    # modification to use lowercase extensions, because it's confusing rustup
-    # (on top of making results not really appealing to the eye).
-
-    # Windows has the concept of a list of extensions (PATHEXT env var).
-    if sys.platform.startswith("win"):
-        exts = [e.lower() for e in environ.get("PATHEXT", "").split(pathsep)]
-        # If '.exe' is not in exts then obviously this is Win9x and
-        # or a bogus PATHEXT, then use a reasonable default.
-        if ".exe" not in exts:
-            exts = [".com", ".exe", ".bat"]
-    else:
-        exts = None
-
     if is_absolute_or_relative(file):
-        return which_normalize(
-            os.path.basename(file), path=os.path.dirname(file), exts=exts
-        )
+        return which_normalize(os.path.basename(file), path=os.path.dirname(file))
 
     if paths:
         if not isinstance(paths, (list, tuple)):
@@ -239,7 +139,7 @@ def find_program(file, paths=None, allow_spaces=False):
             )
         paths = pathsep.join(paths)
 
-    return which_normalize(file, path=paths, exts=exts)
+    return which_normalize(file, path=paths)
 
 
 @imports("os")

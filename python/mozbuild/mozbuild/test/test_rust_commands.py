@@ -730,12 +730,6 @@ class TestComposeEnv(unittest.TestCase):
         self.assertEqual(_env(_cmd(), substs)["RUSTC_BOOTSTRAP"], "mozglue_static,qcms")
         env = _env(_cmd(), substs, invocation=CargoInvocation(rustc_bootstrap="1"))
         self.assertEqual(env["RUSTC_BOOTSTRAP"], "1")
-        env = _env(
-            _cmd(),
-            {**substs, "MOZ_RUSTC_BOOTSTRAP_FORCE": "1"},
-            invocation=CargoInvocation(rustc_bootstrap="qcms"),
-        )
-        self.assertEqual(env["RUSTC_BOOTSTRAP"], "1")
 
     def test_wrap_ldflags_wraps_lto_and_pgo_around_link_flags(self):
         substs = {"MOZ_LTO_LDFLAGS": ["-flto"], "RUST_PGO_LDFLAGS": ["-Cpgo-ld"]}

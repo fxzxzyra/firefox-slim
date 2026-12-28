@@ -31,10 +31,7 @@ def unwrap_rustup(prog, name):
     # rustc and cargo can be rustup wrappers, the actual, plain executables, or
     # a wrapper script that calls one of the above.
     #
-    # For cargo, on OSX, rustup sets DYLD_LIBRARY_PATH (at
-    # least until https://github.com/rust-lang/rustup.rs/pull/1752 is merged
-    # and shipped) and that can wreak havoc (see bug 1536486). Similarly, for
-    # rustc, rustup silently honors toolchain overrides set by vendored crates
+    # rustup silently honors toolchain overrides set by vendored crates
     # (see bug 1547196).
     #
     # In any case, we need to find the plain executables.
@@ -127,7 +124,7 @@ def unwrap_rustup(prog, name):
                 # we'll catch invalid versions later.
                 prog = from_rustup_which()
 
-        return normalize_path(prog)
+        return normsep(prog)
 
     return unwrap
 
@@ -210,10 +207,10 @@ def cargo_info(cargo):
     )
 
 
-@depends(rustc_info, cargo_info, target)
+@depends(rustc_info, cargo_info)
 @imports(_from="mozboot.util", _import="MINIMUM_RUST_VERSION")
 @imports(_from="textwrap", _import="dedent")
-def rust_compiler(rustc_info, cargo_info, target):
+def rust_compiler(rustc_info, cargo_info):
     if not rustc_info:
         die(
             dedent(
@@ -255,19 +252,6 @@ def rust_compiler(rustc_info, cargo_info, target):
         to the latest release by typing 'rustup update'. The
         installer is available from https://rustup.rs/
         """.format(version, rustc_min_version, rustc_min_version)
-            )
-        )
-
-    if target.kernel == "WINNT" and (version.major, version.minor) == (1, 56):
-        die(
-            dedent(
-                """\
-        Rust compiler 1.56.* is not supported for Windows builds.
-
-        Use a newer or an older version.
-
-        See https://github.com/rust-lang/rust/issues/88576.
-        """
             )
         )
 
@@ -315,8 +299,6 @@ def rust_supported_targets(rustc):
             if t.startswith("thumb"):
                 cpu, rest = t.split("-", 1)
                 retry = "-".join(("arm", rest))
-            elif t.endswith("-windows-gnullvm"):
-                retry = t.removesuffix("llvm")
             else:
                 continue
             try:
@@ -329,15 +311,7 @@ def rust_supported_targets(rustc):
 
 
 def detect_rustc_target(host_or_target, arm_target, rust_supported_targets):
-    # Rust's --target options are similar to, but not exactly the same
-    # as, the autoconf-derived targets we use.  An example would be that
-    # Rust uses distinct target triples for targetting the GNU C++ ABI
-    # and the MSVC C++ ABI on Win32, whereas autoconf has a single
-    # triple and relies on the user to ensure that everything is
-    # compiled for the appropriate ABI.  We need to perform appropriate
-    # munging to get the correct option to rustc.
-    # We correlate the autoconf-derived targets with the list of targets
-    # rustc gives us with --print target-list.
+    # Correlate the configured target with rustc's supported target list.
     candidates = rust_supported_targets.get(
         (host_or_target.cpu, host_or_target.endianness, host_or_target.os), []
     )
@@ -354,38 +328,7 @@ def detect_rustc_target(host_or_target, arm_target, rust_supported_targets):
             else "unknown"
         )
 
-        # We have multiple candidates. There are two cases where we can try to
-        # narrow further down using extra information from the build system.
-        # - For windows targets, correlate with the ABI
-        if host_or_target.kernel == "WINNT":
-            if host_or_target.abi == "msvc":
-                suffix = "windows-msvc"
-            elif host_or_target.abi == "mingw":
-                suffix = "windows-gnullvm"
-            narrowed = [
-                c for c in candidates if c.rust_target.endswith("-{}".format(suffix))
-            ]
-            if len(narrowed) == 1:
-                return narrowed[0].rust_target
-            elif narrowed:
-                candidates = narrowed
-
-            vendor_aliases = {"pc": ("w64", "windows")}
-            narrowed = [
-                c
-                for c in candidates
-                if host_or_target.vendor in vendor_aliases.get(c.target.vendor, ())
-            ]
-
-            if len(narrowed) == 1:
-                return narrowed[0].rust_target
-
-        # - For arm targets, correlate with arm_target
-        #   we could be more thorough with the supported rust targets, but they
-        #   don't support OSes that are supported to build Gecko anyways.
-        #   Also, sadly, the only interface to check the rust target cpu features
-        #   is --print target-spec-json, and it's unstable, so we have to rely on
-        #   our own knowledge of what each arm target means.
+        # Correlate ARM architecture and FPU settings with the Rust target name.
         if host_or_target.cpu == "arm" and host_or_target.endianness == "little":
             prefixes = []
             if arm_target.arm_arch >= 7:
@@ -396,22 +339,12 @@ def detect_rustc_target(host_or_target, arm_target, rust_supported_targets):
                 prefixes.append("armv7")
             if arm_target.arm_arch >= 6:
                 prefixes.append("armv6")
-                if host_or_target.os != "Android":
-                    # arm-* rust targets are armv6... except arm-linux-androideabi
-                    prefixes.append("arm")
+                prefixes.append("arm")
             if arm_target.arm_arch >= 5:
                 prefixes.append("armv5te")
-                if host_or_target.os == "Android":
-                    # arm-* rust targets are armv6... except arm-linux-androideabi
-                    prefixes.append("arm")
             if arm_target.arm_arch >= 4:
                 prefixes.append("armv4t")
-            # rust freebsd targets are the only ones that don't have a 'hf' suffix
-            # for hard-float. Technically, that means if the float abi ever is not
-            # hard-float, this will pick a wrong target, but since rust only
-            # supports hard-float, let's assume that means freebsd only support
-            # hard-float.
-            if arm_target.float_abi == "hard" and host_or_target.os != "FreeBSD":
+            if arm_target.float_abi == "hard":
                 suffix = "hf"
             else:
                 suffix = ""
@@ -431,11 +364,10 @@ def detect_rustc_target(host_or_target, arm_target, rust_supported_targets):
                 return matches[0].rust_target
 
         # See if we can narrow down on the exact alias.
-        # We use the sub_configure_alias to keep support mingw32 triplets as input.
         narrowed = [
             c
             for c in candidates
-            if c.target.sub_configure_alias == host_or_target.sub_configure_alias
+            if c.target.alias == host_or_target.alias
         ]
         if len(narrowed) == 1:
             return narrowed[0].rust_target
@@ -679,7 +611,6 @@ set_config("CARGO_PROFILE_DEV_OPT_LEVEL", rustc_opt_level)
 @depends(
     rustc_opt_level,
     debug_rust,
-    target,
     "--enable-debug-symbols",
     "--enable-frame-pointers",
     path_remapping,
@@ -688,7 +619,6 @@ set_config("CARGO_PROFILE_DEV_OPT_LEVEL", rustc_opt_level)
 def rust_compile_flags(
     opt_level,
     debug_rust,
-    target,
     debug_symbols,
     frame_pointers,
     path_remapping,
@@ -724,14 +654,8 @@ def rust_compile_flags(
     if debug_info is not None:
         opts.append("debuginfo=%s" % debug_info)
         opts.append("strip=none")
-        if target.kernel == "Darwin":
-            opts.append("split-debuginfo=unpacked")
     if frame_pointers:
         opts.append("force-frame-pointers=yes")
-    # CFG for arm64 is crashy, see `def security_hardening_cflags`.
-    if target.kernel == "WINNT" and target.cpu != "aarch64":
-        opts.append("control-flow-guard=yes")
-
     flags = []
     for opt in opts:
         flags.extend(["-C", opt])
@@ -842,11 +766,9 @@ set_config("MOZ_RUST_DEFAULT_FLAGS", rust_flags)
     asan,
     any_ubsan,
     target_variables.OS_ARCH,
-    host_variables.HOST_OS_ARCH,
-    code_coverage,
 )
 def pass_only_base_cflags_to_rust(
-    cross_compiling, tsan, asan, ubsan, os_arch, host_os_arch, code_coverage
+    cross_compiling, tsan, asan, ubsan, os_arch
 ):
     # Cargo does not distinguish native code built for build scripts and procedural
     # macros from native code built for the target. Passing all target flags to
@@ -857,8 +779,6 @@ def pass_only_base_cflags_to_rust(
             return True
         if (asan or ubsan) and os_arch != "Linux":
             return True
-    if host_os_arch == "WINNT" and code_coverage:
-        return True
 
 
 @depends(tsan, enable_js_fuzzilli, enable_libfuzzer, enable_aflfuzzer)
@@ -1041,25 +961,17 @@ set_config("MOZ_CARGO_BUILD_STD_ARGS", ["-Zbuild-std=std,panic_abort"], when=tsa
 set_config("MOZ_RUSTFLAGS_AFTER_EXTRA", ["-Clto=off"], when=developer_options)
 
 
-# Work around https://github.com/rust-lang/rust/issues/112480
-@depends(debug_rust, rust_target_triple)
-def rust_check_alignment_workaround(debug_rust, rust_target):
-    return debug_rust and rust_target.startswith("i686-pc-windows-")
-
-
 @depends(
     arm_target.fpu,
     rust_target_triple,
     tsan,
     rust_lto_eligible,
-    rust_check_alignment_workaround,
 )
 def rustflags_target_common(
     fpu,
     rust_target,
     tsan,
     lto_eligible,
-    check_alignment_workaround,
 ):
     flags = []
     # Enable neon and disable restriction to 16 FPU registers when neon is enabled
@@ -1072,8 +984,6 @@ def rustflags_target_common(
     # We need -Cembed-bitcode=yes for all crates when using -Clto.
     if lto_eligible:
         flags.append("-Cembed-bitcode=yes")
-    if check_alignment_workaround:
-        flags.append("-Zmir-enable-passes=-CheckAlignment")
     return flags
 
 
@@ -1184,8 +1094,6 @@ set_config(
     ["-C", "target-feature=-crt-static"],
     when=depends(target.os)(lambda os: os == "WASI"),
 )
-
-set_config("MOZ_RUSTC_BOOTSTRAP_FORCE", "1", when=rust_check_alignment_workaround)
 
 
 # When host == target, cargo will compile build scripts with sanitizers enabled
@@ -1303,14 +1211,12 @@ set_config("MOZ_RUSTC_WRAPPER", ccache, when=using_sccache | using_buildcache)
 # ==============================================================
 
 
-# Use .bat wrapping on Windows hosts, and shell wrapping on other hosts.
 @template
 def cargo_wrapper(name):
-    @depends(host, build_environment)
+    @depends(build_environment)
     @imports("os")
-    def cargo_wrapper(host, build_environment):
-        ext = ".bat" if host.kernel == "WINNT" else ""
-        return normsep(os.path.join(build_environment.topsrcdir, "build", name + ext))
+    def cargo_wrapper(build_environment):
+        return normsep(os.path.join(build_environment.topsrcdir, "build", name))
 
     return cargo_wrapper
 

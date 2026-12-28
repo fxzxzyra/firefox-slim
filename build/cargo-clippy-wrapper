@@ -21,11 +21,4 @@ workspace_wrapper = os.environ.get("RUSTC_WORKSPACE_WRAPPER")
 if workspace_wrapper and os.path.splitext(os.path.basename(args[0]))[0] != "clippy-driver":
     args.insert(0, workspace_wrapper)
 
-if sys.platform == "win32":
-    # For some reason, os.execvp doesn't handle arguments properly on Windows.
-    # See https://github.com/python/cpython/issues/101191 and
-    # https://glandium.org/blog/?p=3051 for context.
-    import subprocess
-    sys.exit(subprocess.run(args).returncode)
-
 os.execvp(args[0], args)

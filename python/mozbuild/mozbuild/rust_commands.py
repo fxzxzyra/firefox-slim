@@ -102,7 +102,6 @@ CARGO_CONFIG_KEYS = {
     "MOZ_LTO_RUST_CROSS": _bool,
     "MOZ_PROFILE_GENERATE": _bool,
     "MOZ_RUSTC_BOOTSTRAP_DEFAULT": _as_str,
-    "MOZ_RUSTC_BOOTSTRAP_FORCE": _as_str,
     "MOZ_RUSTC_WRAPPER": _as_str,
     "MOZ_RUSTFLAGS_AFTER_EXTRA": _as_list,
     "MOZ_RUSTFLAGS_CODEGEN": _as_list,
@@ -565,8 +564,6 @@ def compose_env(
     env["LIBZ_RS_SYS_PREFIX"] = "MOZ_Z_"
 
     bootstrap = invocation.rustc_bootstrap or substs.get("MOZ_RUSTC_BOOTSTRAP_DEFAULT")
-    if forced := substs.get("MOZ_RUSTC_BOOTSTRAP_FORCE"):
-        bootstrap = forced
     env["RUSTC_BOOTSTRAP"] = bootstrap
 
     env["MOZ_CLANG_NEWER_THAN_RUSTC_LLVM"] = substs.get(

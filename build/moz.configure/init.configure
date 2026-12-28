@@ -162,7 +162,7 @@ def virtualenv_python3():
     return namespace(
         # sys.executable is currently not updated for in-process activations. However,
         # sys.prefix is, so we can calculate the python executable's path from there.
-        path=normalize_path(PythonVirtualenv(realpath(sys.prefix)).python_path),
+        path=normsep(PythonVirtualenv(realpath(sys.prefix)).python_path),
         str_version=".".join(str(i) for i in sys.version_info[0:3]),
     )
 
@@ -440,14 +440,6 @@ option(
 )
 
 
-def check_mingw_triplet(triplet, host_or_target):
-    if triplet.endswith(("-mingw32", "-mingw64")):
-        die(
-            f"{host_or_target.capitalize()} {triplet} is no longer supported, try {triplet[:-8]}-windows-gnu or {triplet[:-8]}-windows-msvc instead"
-        )
-
-
-@imports(_from="mozbuild.configure.constants", _import="Abi")
 @imports(_from="mozbuild.configure.constants", _import="CPU")
 @imports(_from="mozbuild.configure.constants", _import="CPU_bitness")
 @imports(_from="mozbuild.configure.constants", _import="Endianness")
@@ -482,8 +474,6 @@ def split_triplet(triplet, allow_wasi=False):
     # mix of uname and config.guess output, while we now only use the latter,
     # which presumably has a cleaner and leaner output. Let's refine later.
     raw_os = os = os.replace("/", "_")
-    abi = None
-    sub_configure_alias = triplet
     if "android" in os:
         canonical_os = "Android"
         canonical_kernel = "Linux"
@@ -497,28 +487,12 @@ def split_triplet(triplet, allow_wasi=False):
         canonical_os = canonical_kernel = "GNU"
     elif os in ("windows-msvc", "windows-gnu"):
         canonical_os = canonical_kernel = "WINNT"
-        if os == "windows-msvc":
-            abi = "msvc"
-        elif os == "windows-gnu":
-            abi = "mingw"
-        # Many things down the line are looking for the string "mingw32"
-        # until they are all fixed, we pretend that's the raw os we had
-        # in the first place, even when we didn't.
-        sub_configure_alias = sub_configure_alias[: -len(os)] + "mingw32"
-        raw_os = "mingw32"
     elif os.startswith("darwin"):
         canonical_kernel = "Darwin"
         canonical_os = "OSX"
     elif os.startswith("ios"):
         canonical_kernel = "Darwin"
         canonical_os = "iOS"
-        # old-configure does plenty of tests against $target and $target_os
-        # and expects darwin for iOS, so make it happy.
-        sub_configure_alias = sub_configure_alias[: -len(os)] + "darwin"
-        # rust knows ios-sim, clang knows ios-simulator. We only take the
-        # former as --target, but we need to make clang happy.
-        if os == "ios-sim":
-            os = "ios-simulator"
     elif os.startswith("dragonfly"):
         canonical_os = canonical_kernel = "DragonFly"
     elif os.startswith("freebsd"):
@@ -593,14 +567,7 @@ def split_triplet(triplet, allow_wasi=False):
     else:
         raise ValueError("Unknown CPU type: %s" % cpu)
 
-    # Toolchains, most notably for cross compilation may use cpu-os
-    # prefixes. We need to be more specific about the LLVM target on Mac
-    # so cross-language LTO will work correctly.
-
-    if os.startswith(("darwin", "ios")):
-        toolchain = "%s-apple-%s" % (cpu, os)
-    else:
-        toolchain = "%s-%s" % (cpu, os)
+    toolchain = "%s-%s" % (cpu, os)
 
     return namespace(
         alias=triplet,
@@ -609,13 +576,10 @@ def split_triplet(triplet, allow_wasi=False):
         kernel=Kernel(canonical_kernel),
         os=OS(canonical_os),
         endianness=Endianness(endianness),
-        # For now, only report the Windows ABI.
-        abi=abi and Abi(abi),
         raw_cpu=cpu,
         raw_os=raw_os,
         toolchain=toolchain,
         vendor=vendor,
-        sub_configure_alias=sub_configure_alias,
     )
 
 
@@ -632,7 +596,6 @@ def help_host_target(help, host, target):
             kernel="unknown",
             os="unknown",
             endianness="unknown",
-            abi="unknown",
             raw_cpu="unknown",
             raw_os="unknown",
             toolchain="unknown-unknown",
@@ -641,43 +604,14 @@ def help_host_target(help, host, target):
 
 def config_sub(shell, triplet):
     config_sub = os.path.join(os.path.dirname(__file__), "..", "autoconf", "config.sub")
-    # Config.sub doesn't like the *-windows-msvc/*-windows-gnu/*-ios-sim triplets, so
-    # munge those before and after calling config.sub.
-    suffix = None
-    munging = {
-        "-windows-msvc": "-mingw32",
-        "-windows-gnu": "-mingw32",
-        "-ios-sim": "-ios",
-    }
-    for check_suffix, replacement in munging.items():
-        if triplet.endswith(check_suffix):
-            suffix = check_suffix
-            triplet = triplet[: -len(suffix)] + replacement
-            break
-    result = check_cmd_output(shell, config_sub, triplet).strip()
-    if suffix:
-        assert result.endswith(replacement)
-        result = result[: -len(replacement)] + suffix
-    return result
+    return check_cmd_output(shell, config_sub, triplet).strip()
 
 
 @depends("--host", shell)
 @checking("for host system type", lambda h: h.alias)
 @imports("os")
-@imports("sys")
 @imports(_from="__builtin__", _import="ValueError")
 def real_host(value, shell):
-    if not value and sys.platform == "win32":
-        arch = os.environ.get("PROCESSOR_ARCHITEW6432") or os.environ.get(
-            "PROCESSOR_ARCHITECTURE"
-        )
-        if arch == "AMD64":
-            return split_triplet("x86_64-pc-windows-msvc")
-        elif arch == "x86":
-            return split_triplet("i686-pc-windows-msvc")
-        elif arch == "ARM64":
-            return split_triplet("aarch64-pc-windows-msvc")
-
     if not value:
         config_guess = os.path.join(
             os.path.dirname(__file__), "..", "autoconf", "config.guess"
@@ -698,7 +632,6 @@ def real_host(value, shell):
     else:
         host = value[0]
 
-    check_mingw_triplet(host, "host")
     host = config_sub(shell, host)
 
     try:
@@ -725,25 +658,11 @@ def real_target(value, host, shell, project, application):
     elif project:
         project = project[0]
     if not value:
-        if project == "mobile/android":
-            target_cpu, target_system = {
-                "aarch64": ("aarch64", "android"),
-                "x86_64": ("x86_64", "android"),
-            }.get(host.cpu, ("arm", "androideabi"))
-            return split_triplet(f"{target_cpu}-unknown-linux-{target_system}")
         return host
-    # If --target was only given a cpu arch, expand it with the
-    # non-cpu part of the host. For mobile/android, expand it with
-    # unknown-linux-android.
+    # If --target was only given a cpu arch, expand it with the host system.
     target = value[0]
-    check_mingw_triplet(target, "target")
     if "-" not in target:
-        if project == "mobile/android":
-            rest = "unknown-linux-android"
-            if target.startswith("arm"):
-                rest += "eabi"
-        else:
-            cpu, rest = host.alias.split("-", 1)
+        _, rest = host.alias.split("-", 1)
         target = "-".join((target, rest))
         try:
             return split_triplet(target)
@@ -783,8 +702,8 @@ set_define(
     "WORDS_BIGENDIAN", True, when=depends(target.endianness)(lambda e: e == "big")
 )
 
-set_config("host", host.sub_configure_alias)
-set_config("target", target.sub_configure_alias)
+set_config("host", host.alias)
+set_config("target", target.alias)
 
 
 # These variables are for compatibility with the current moz.builds and
@@ -1196,8 +1115,8 @@ option(
 @imports("os")
 def mozbuild_state_path(path, _):
     if path:
-        return normalize_path(path[0])
-    return normalize_path(os.path.expanduser(os.path.join("~", ".mozbuild")))
+        return normsep(path[0])
+    return normsep(os.path.expanduser(os.path.join("~", ".mozbuild")))
 
 
 # Check if we need the 32-bit Linux SSE2 error dialog

@@ -89,20 +89,6 @@ class Endianness(EnumString):
     )
 
 
-class WindowsBinaryType(EnumString):
-    POSSIBLE_VALUES = (
-        "win32",
-        "win64",
-    )
-
-
-class Abi(EnumString):
-    POSSIBLE_VALUES = (
-        "msvc",
-        "mingw",
-    )
-
-
 # The order of those checks matter
 CPU_preprocessor_checks = {
     "x86": "__i386__ || _M_IX86",

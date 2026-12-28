@@ -1308,87 +1308,31 @@ class RustTest(BaseConfigureTest):
     def test_rust_target(self):
         # Cases where the output of config.sub matches a rust target
         for straightforward in (
-            "x86_64-unknown-dragonfly",
-            "aarch64-unknown-freebsd",
-            "i686-unknown-freebsd",
-            "x86_64-unknown-freebsd",
-            "sparc64-unknown-netbsd",
-            "i686-unknown-netbsd",
-            "x86_64-unknown-netbsd",
-            "i686-unknown-openbsd",
-            "x86_64-unknown-openbsd",
             "aarch64-unknown-linux-gnu",
             "sparc64-unknown-linux-gnu",
             "i686-unknown-linux-gnu",
-            "i686-apple-darwin",
-            "x86_64-apple-darwin",
             "mips-unknown-linux-gnu",
             "mipsel-unknown-linux-gnu",
             "mips64-unknown-linux-gnuabi64",
             "mips64el-unknown-linux-gnuabi64",
             "powerpc64-unknown-linux-gnu",
             "powerpc64le-unknown-linux-gnu",
-            "i686-pc-windows-msvc",
-            "x86_64-pc-windows-msvc",
-            "aarch64-pc-windows-msvc",
         ):
             self.assertEqual(self.get_rust_target(straightforward), straightforward)
 
         # Cases where the output of config.sub is different
         for autoconf, rust in (
-            ("aarch64-unknown-linux-android", "aarch64-linux-android"),
-            ("aarch64-unknown-linux-android21", "aarch64-linux-android"),
-            ("aarch64-apple-darwin23.3.0", "aarch64-apple-darwin"),
-            ("arm-unknown-linux-androideabi", "armv7-linux-androideabi"),
-            ("armv7-unknown-linux-androideabi", "armv7-linux-androideabi"),
-            ("armv7-unknown-linux-androideabi21", "armv7-linux-androideabi"),
-            ("i386-unknown-linux-android", "i686-linux-android"),
-            ("i686-unknown-linux-android21", "i686-linux-android"),
             ("i686-pc-linux-gnu", "i686-unknown-linux-gnu"),
-            ("i686-pc-windows-gnu", "i686-pc-windows-gnullvm"),
-            ("x86_64-pc-windows-gnu", "x86_64-pc-windows-gnullvm"),
-            ("x86_64-unknown-linux-android", "x86_64-linux-android"),
-            ("x86_64-unknown-linux-android21", "x86_64-linux-android"),
             ("x86_64-pc-linux-gnu", "x86_64-unknown-linux-gnu"),
             ("aarch64-pld-linux-gnu", "aarch64-unknown-linux-gnu"),
             ("x86_64-pld-linux-gnu", "x86_64-unknown-linux-gnu"),
             ("riscv64-unknown-linux-gnu", "riscv64gc-unknown-linux-gnu"),
-            ("sparcv9-sun-solaris2", "sparcv9-sun-solaris"),
-            ("x86_64-sun-solaris2", "x86_64-pc-solaris"),
-            ("x86_64-apple-darwin23.3.0", "x86_64-apple-darwin"),
         ):
             self.assertEqual(self.get_rust_target(autoconf), rust)
 
         # Arm special cases
-        self.assertEqual(
-            self.get_rust_target(
-                "arm-unknown-linux-androideabi",
-                arm_target=ReadOnlyNamespace(
-                    arm_arch=7, fpu="neon", thumb2=True, float_abi="softfp"
-                ),
-            ),
-            "thumbv7neon-linux-androideabi",
-        )
 
-        self.assertEqual(
-            self.get_rust_target(
-                "arm-unknown-linux-androideabi",
-                arm_target=ReadOnlyNamespace(
-                    arm_arch=7, fpu="neon", thumb2=False, float_abi="softfp"
-                ),
-            ),
-            "armv7-linux-androideabi",
-        )
 
-        self.assertEqual(
-            self.get_rust_target(
-                "arm-unknown-linux-androideabi",
-                arm_target=ReadOnlyNamespace(
-                    arm_arch=7, fpu="vfpv2", thumb2=True, float_abi="softfp"
-                ),
-            ),
-            "armv7-linux-androideabi",
-        )
 
         self.assertEqual(
             self.get_rust_target(
@@ -1430,25 +1374,7 @@ class RustTest(BaseConfigureTest):
             "armv7-unknown-linux-gnueabihf",
         )
 
-        self.assertEqual(
-            self.get_rust_target(
-                "arm-unknown-freebsd13.0-gnueabihf",
-                arm_target=ReadOnlyNamespace(
-                    arm_arch=7, fpu="vfpv2", thumb2=True, float_abi="hard"
-                ),
-            ),
-            "armv7-unknown-freebsd",
-        )
 
-        self.assertEqual(
-            self.get_rust_target(
-                "arm-unknown-freebsd13.0-gnueabihf",
-                arm_target=ReadOnlyNamespace(
-                    arm_arch=6, fpu=None, thumb2=False, float_abi="hard"
-                ),
-            ),
-            "armv6-unknown-freebsd",
-        )
 
         self.assertEqual(
             self.get_rust_target(

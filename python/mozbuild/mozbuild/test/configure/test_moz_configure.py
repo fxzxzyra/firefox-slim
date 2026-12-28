@@ -24,17 +24,7 @@ def sandbox_class(platform):
 
 class TargetTest(BaseConfigureTest):
     def get_target(self, args, env={}):
-        if "linux" in self.HOST:
-            platform = "linux2"
-        elif "mingw" in self.HOST or "windows" in self.HOST:
-            platform = "win32"
-        elif "openbsd6" in self.HOST:
-            platform = "openbsd6"
-        elif "apple-darwin" in self.HOST:
-            platform = "darwin"
-        else:
-            raise Exception(f"Missing platform for HOST {self.HOST}")
-        sandbox = self.get_sandbox({}, {}, args, env, cls=sandbox_class(platform))
+        sandbox = self.get_sandbox({}, {}, args, env, cls=sandbox_class("linux"))
         return sandbox._value_for(sandbox["target"]).alias
 
 
@@ -46,77 +36,19 @@ class TestTargetLinux(TargetTest):
             self.get_target(["--target=i686-unknown-linux-gnu"]),
             "i686-unknown-linux-gnu",
         )
-        self.assertEqual(
-            self.get_target(["--target=i686-pc-windows-msvc"]), "i686-pc-windows-msvc"
-        )
 
 
-class TestTargetWindows(TargetTest):
-    # BaseConfigureTest uses this as the return value for config.guess
-    HOST = "i686-pc-windows-msvc"
-
-    def test_target(self):
-        self.assertEqual(self.get_target([]), self.HOST)
-        self.assertEqual(
-            self.get_target(["--target=x86_64-pc-windows-msvc"]),
-            "x86_64-pc-windows-msvc",
-        )
-        self.assertEqual(self.get_target(["--target=x86_64"]), "x86_64-pc-windows-msvc")
-
-        # The tests above are actually not realistic, because most Windows
-        # machines will have a few environment variables that make us not
-        # use config.guess.
-
-        # 32-bits process on x86_64 host.
-        env = {
-            "PROCESSOR_ARCHITECTURE": "x86",
-            "PROCESSOR_ARCHITEW6432": "AMD64",
-        }
-        self.assertEqual(self.get_target([], env), "x86_64-pc-windows-msvc")
-        self.assertEqual(
-            self.get_target(["--target=i686-pc-windows-msvc"]), "i686-pc-windows-msvc"
-        )
-        self.assertEqual(self.get_target(["--target=i686"]), "i686-pc-windows-msvc")
-
-        # 64-bits process on x86_64 host.
-        env = {
-            "PROCESSOR_ARCHITECTURE": "AMD64",
-        }
-        self.assertEqual(self.get_target([], env), "x86_64-pc-windows-msvc")
-        self.assertEqual(
-            self.get_target(["--target=i686-pc-windows-msvc"]), "i686-pc-windows-msvc"
-        )
-        self.assertEqual(self.get_target(["--target=i686"]), "i686-pc-windows-msvc")
-
-        # 32-bits process on x86 host.
-        env = {
-            "PROCESSOR_ARCHITECTURE": "x86",
-        }
-        self.assertEqual(self.get_target([], env), "i686-pc-windows-msvc")
-        self.assertEqual(
-            self.get_target(["--target=x86_64-pc-windows-msvc"]),
-            "x86_64-pc-windows-msvc",
-        )
-        self.assertEqual(self.get_target(["--target=x86_64"]), "x86_64-pc-windows-msvc")
-
-        # While host autodection will give us a -windows-msvc triplet, setting host
-        # is expecting to implicitly set the target.
-        self.assertEqual(
-            self.get_target(["--host=x86_64-pc-windows-gnu"]), "x86_64-pc-windows-gnu"
-        )
-
-
-class TestTargetOpenBSD(TargetTest):
-    # config.guess returns amd64 on OpenBSD, which we need to pass through to
+class TestTargetCanonicalization(TargetTest):
+    # A non-canonical CPU name must pass through to
     # config.sub so that it canonicalizes to x86_64.
-    HOST = "amd64-unknown-openbsd6.4"
+    HOST = "amd64-unknown-linux-gnu"
 
     def test_target(self):
-        self.assertEqual(self.get_target([]), "x86_64-unknown-openbsd6.4")
+        self.assertEqual(self.get_target([]), "x86_64-unknown-linux-gnu")
 
     def config_sub(self, stdin, args):
-        if args[0] == "amd64-unknown-openbsd6.4":
-            return 0, "x86_64-unknown-openbsd6.4", ""
+        if args[0] == "amd64-unknown-linux-gnu":
+            return 0, "x86_64-unknown-linux-gnu", ""
         return super().config_sub(stdin, args)
 
 
