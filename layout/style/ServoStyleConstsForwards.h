@@ -42,7 +42,6 @@ class nsCSSPropertyIDSet;
 class nsPresContext;
 class nsStaticAtom;
 class imgRequestProxy;
-struct nsCSSValueSharedList;
 struct AnchorPosResolutionParams;
 struct AnchorPosOffsetResolutionParams;
 class gfxFontFeatureValueSet;

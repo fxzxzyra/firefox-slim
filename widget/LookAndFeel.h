@@ -36,7 +36,6 @@ class LookAndFeelFont;
 }  // namespace widget
 
 enum class StyleSystemColor : uint8_t;
-enum class StyleSystemColorScheme : uint8_t;
 enum class StyleSystemFont : uint8_t;
 
 class LookAndFeel {

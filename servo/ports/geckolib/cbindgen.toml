@@ -46,8 +46,6 @@ derive_neq = false
 # These will actually never be defined, but is handy to avoid cbindgen
 # generating Servo-only types.
 "feature = servo" = "CBINDGEN_IS_SERVO"
-"feature = servo-layout-2013" = "CBINDGEN_IS_SERVO"
-"feature = servo-layout-2020" = "CBINDGEN_IS_SERVO"
 "feature = track_alloc_size" = "CBINDGEN_IS_SERVO"
 # These will always be defined.
 "feature = gecko" = "CBINDGEN_IS_GECKO"
@@ -55,8 +53,6 @@ derive_neq = false
 # These depend on the build.
 "target_pointer_width = 32" = "SERVO_32_BITS"
 "target_pointer_width = 64" = "HAVE_64BIT_BUILD"
-"unix" = "XP_UNIX"
-"windows" = "XP_WIN"
 
 [macro_expansion]
 bitflags = true
@@ -249,15 +245,12 @@ include = [
   "TextIndent",
   "MozControlCharacterVisibility",
   "RubyPosition",
-  "Owned",
-  "OwnedOrNull",
   "Strong",
   "ScrollbarColor",
   "CaretColor",
   "Color",
   "ColorOrAuto",
   "SystemColor",
-  "SystemColorScheme",
   "SystemFont",
   "GradientItem",
   "BasicShape",
@@ -266,7 +259,6 @@ include = [
   "ShapeCommand",
   "ArcSlice",
   "ForgottenArcSlicePtr",
-  "HeaderWithLength",
   "MozContextProperties",
   "Quotes",
   "BoxShadow",
@@ -305,8 +297,6 @@ include = [
   "SelfAlignment",
   "ItemPlacement",
   "ComputedJustifyItems",
-  "AlignContent",
-  "JustifyContent",
   "TransformStyle",
   "Image",
   "ClipPath",
@@ -323,7 +313,6 @@ include = [
   "TextAutospace",
   "FontSizeKeyword",
   "AspectRatio",
-  "DefaultFontSizes",
   "RuleChangeKind",
   "PageName",
   "PageOrientation",
@@ -335,11 +324,9 @@ include = [
   "ForcedColorAdjust",
   "ForcedColors",
   "ScrollbarGutter",
-  "ScrollDirection",
   "HyphenateCharacter",
   "HyphenateLimitChars",
   "NumberOrAuto",
-  "ComputedLinearStop",
   "PiecewiseLinearFunction",
   "BeforeFlag",
   "VectorEffect",
@@ -445,7 +432,6 @@ renaming_overrides_prefixing = true
 "nsAString" = "nsAString"
 "nsCString" = "nsCString"
 "nsString" = "nsString"
-"CopyableTArray" = "CopyableTArray"
 "nsTArray" = "nsTArray"
 "nsPresContext" = "nsPresContext"
 "ComputedTiming" = "ComputedTiming"
@@ -454,19 +440,16 @@ renaming_overrides_prefixing = true
 "NonCustomCSSPropertyId" = "NonCustomCSSPropertyId"
 "nsCSSPropertyIDSet" = "nsCSSPropertyIDSet"
 "CSSPropertyId" = "CSSPropertyId"
-"nsCSSValueSharedList" = "nsCSSValueSharedList"
 "AnimationPropertySegment" = "AnimationPropertySegment"
 "RawServoAnimationValueTable" = "RawServoAnimationValueTable"
 "nsCSSUnit" = "nsCSSUnit"
 "InheritTarget" = "InheritTarget"
 "PseudoStyleType" = "PseudoStyleType"
 "DeclarationBlockMutationClosure" = "DeclarationBlockMutationClosure"
-"AtomArray" = "AtomArray"
 "UpdateAnimationsTasks" = "UpdateAnimationsTasks"
 "StyleRuleInclusion" = "StyleRuleInclusion"
 "nsFontFaceRuleContainer" = "nsFontFaceRuleContainer"
 "MediumFeaturesChangedResult" = "MediumFeaturesChangedResult"
-"FontSizePrefs" = "FontSizePrefs"
 "FontFaceDescriptorId" = "FontFaceDescriptorId"
 "CounterStyleDescriptorId" = "CounterStyleDescriptorId"
 "nsresult" = "nsresult"
@@ -484,10 +467,7 @@ renaming_overrides_prefixing = true
 "BeforeFlag" = "StyleEasingBeforeFlag"
 "Leaf" = "StyleSpecifiedLeaf"
 "FontPaletteValueSet" = "gfx::FontPaletteValueSet"
-"PaletteValues" = "gfx::FontPaletteValueSet::PaletteValues"
 "ThinVec" = "CopyableTArray"
-"RawPthread" = "pthread_t"
-"RawHandle" = "void*"
 "PseudoStyleRequest" = "PseudoStyleRequest"
 "AnchorPosResolutionParams" = "AnchorPosResolutionParams"
 "AnchorPosOffsetResolutionParams" = "AnchorPosOffsetResolutionParams"
@@ -686,22 +666,6 @@ renaming_overrides_prefixing = true
 
 # TODO(emilio): Add hooks to cbindgen to be able to generate [[nodiscard]]
 # on the functions.
-"Owned" = """
-  UniquePtr<GeckoType> Consume() {
-    UniquePtr<GeckoType> ret(ptr);
-    ptr = nullptr;
-    return ret;
-  }
-"""
-
-"OwnedOrNull" = """
-  UniquePtr<GeckoType> Consume() {
-    UniquePtr<GeckoType> ret(ptr);
-    ptr = nullptr;
-    return ret;
-  }
-"""
-
 "Strong" = """
   already_AddRefed<GeckoType> Consume() {
     already_AddRefed<GeckoType> ret(const_cast<GeckoType*>(ptr));

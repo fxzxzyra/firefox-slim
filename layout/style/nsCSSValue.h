@@ -64,14 +64,6 @@ enum nsCSSUnit : uint32_t {
   eCSSUnit_LastLength = eCSSUnit_VMax,
 };
 
-struct nsCSSValuePair;
-struct nsCSSValuePair_heap;
-struct nsCSSValueList;
-struct nsCSSValueList_heap;
-struct nsCSSValueSharedList;
-struct nsCSSValuePairList;
-struct nsCSSValuePairList_heap;
-
 class nsCSSValue {
  public:
   explicit nsCSSValue() : mUnit(eCSSUnit_Null) {}
