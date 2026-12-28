@@ -755,15 +755,13 @@ async function injectScript(aScript, aWindow = window) {
 // Compute some configuration information used for hit testing.
 // The computed information is cached to avoid recomputing it
 // each time this function is called.
-// The computed information is an object with three fields:
+// The computed information is an object with two fields:
 //   utils: the nsIDOMWindowUtils instance for this window
-//   isWindow: true if the platform is Windows
 //   activateAllScrollFrames: true if prefs indicate all scroll frames are
 //                            activated with at least a minimal display port
 function getHitTestConfig() {
   if (!("hitTestConfig" in window)) {
     var utils = SpecialPowers.getDOMWindowUtils(window);
-    var isWindows = getPlatform() == "windows";
     let activateAllScrollFrames =
       SpecialPowers.getBoolPref("apz.wr.activate_all_scroll_frames") ||
       (SpecialPowers.getBoolPref(
@@ -773,7 +771,6 @@ function getHitTestConfig() {
 
     window.hitTestConfig = {
       utils,
-      isWindows,
       activateAllScrollFrames,
     };
   }
@@ -892,17 +889,6 @@ function hitTestScrollbar(params) {
   var verticalScrollbarWidth = boundingClientRect.width - elem.clientWidth;
   var horizontalScrollbarHeight = boundingClientRect.height - elem.clientHeight;
 
-  // On windows, the scrollbar tracks have buttons on the end. When computing
-  // coordinates for hit-testing we need to account for this. We assume the
-  // buttons are square, and so can use the scrollbar width/height to estimate
-  // the size of the buttons
-  var scrollbarArrowButtonHeight = config.isWindows
-    ? verticalScrollbarWidth
-    : 0;
-  var scrollbarArrowButtonWidth = config.isWindows
-    ? horizontalScrollbarHeight
-    : 0;
-
   // Compute the expected hit result flags.
   // The direction flag (APZHitResultFlags.SCROLLBAR_VERTICAL) is added in
   // later, for the vertical test only.
@@ -949,11 +935,8 @@ function hitTestScrollbar(params) {
       x: boundingClientRect.right - verticalScrollbarWidth / 2,
       y:
         params.trackLocation == ScrollbarTrackLocation.START
-          ? boundingClientRect.y + scrollbarArrowButtonHeight + 5
-          : boundingClientRect.bottom -
-            horizontalScrollbarHeight -
-            scrollbarArrowButtonHeight -
-            5,
+          ? boundingClientRect.y + 5
+          : boundingClientRect.bottom - horizontalScrollbarHeight - 5,
     };
     checkHitResult(
       hitTest(verticalScrollbarPoint),
@@ -968,11 +951,8 @@ function hitTestScrollbar(params) {
     var horizontalScrollbarPoint = {
       x:
         params.trackLocation == ScrollbarTrackLocation.START
-          ? boundingClientRect.x + scrollbarArrowButtonWidth + 5
-          : boundingClientRect.right -
-            verticalScrollbarWidth -
-            scrollbarArrowButtonWidth -
-            5,
+          ? boundingClientRect.x + 5
+          : boundingClientRect.right - verticalScrollbarWidth - 5,
       y: boundingClientRect.bottom - horizontalScrollbarHeight / 2,
     };
     checkHitResult(
@@ -988,6 +968,7 @@ function hitTestScrollbar(params) {
 // Return a list of prefs for the given test identifier.
 function getPrefs(ident) {
   switch (ident) {
+    case "TOUCH_ACTION":
     case "TOUCH_EVENTS:PAN":
       return [
         // Dropping the touch slop to 0 makes the tests easier to write because
@@ -1009,15 +990,6 @@ function getPrefs(ident) {
         // position is synced back to the main thread. So we disable displayport
         // expiry for these tests.
         ["apz.displayport_expiry_ms", 0],
-        // We need to disable touch resampling during these tests because we
-        // rely on touch move events being processed without delay. Touch
-        // resampling only processes them once vsync fires.
-        ["android.touch_resampling.enabled", false],
-      ];
-    case "TOUCH_ACTION":
-      return [
-        ...getPrefs("TOUCH_EVENTS:PAN"),
-        ["apz.test.fails_with_native_injection", getPlatform() == "windows"],
       ];
     default:
       return [];

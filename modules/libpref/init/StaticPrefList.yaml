@@ -751,11 +751,6 @@
   value: true
   mirror: always
 
-- name: apz.test.fails_with_native_injection
-  type: RelaxedAtomicBool
-  value: false
-  mirror: always
-
 - name: apz.test.logging_enabled
   type: RelaxedAtomicBool
   value: false

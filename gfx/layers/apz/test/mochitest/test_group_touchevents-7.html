@@ -9,8 +9,6 @@
   <link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css"/>
   <script type="application/javascript">
 
-var isWindows = getPlatform() == "windows";
-
 const noWebRenderPaths = [["gfx.webrender.paths", false],
                           ["gfx.webrender.paths.swgl", false]];
 
@@ -47,9 +45,6 @@ var subtests = [
                 thus into a context menu, if the touch-move events get held
                 up. */
              ["ui.click_hold_context_menus.delay", 10000],
-             /* On Windows the touch-end of the fling causes error, maybe
-                due to bug 1875916, so set this pref. */
-             ["apz.test.fails_with_native_injection", isWindows],
              /* These are necessary to observe overscroll animations */
              ["apz.test.logging_enabled", true],
              ["apz.overscroll.damping", 10.0],
@@ -61,9 +56,6 @@ var subtests = [
                 thus into a context menu, if the touch-move events get held
                 up. */
              ["ui.click_hold_context_menus.delay", 10000],
-             /* On Windows the touch-end of the fling causes error, maybe
-                due to bug 1875916, so set this pref. */
-             ["apz.test.fails_with_native_injection", isWindows],
              /* These are necessary to observe overscroll animations */
              ["apz.test.logging_enabled", true],
              ["apz.overscroll.damping", 10.0],
@@ -75,9 +67,6 @@ var subtests = [
                 thus into a context menu, if the touch-move events get held
                 up. */
              ["ui.click_hold_context_menus.delay", 10000],
-             /* On Windows the touch-end of the fling causes error, maybe
-                due to bug 1875916, so set this pref. */
-             ["apz.test.fails_with_native_injection", isWindows],
              /* These are necessary to observe overscroll animations */
              ["apz.test.logging_enabled", true],
              ["apz.overscroll.damping", 10.0],
@@ -90,10 +79,6 @@ var subtests = [
 
 if (isApzEnabled()) {
   ok(window.TouchEvent, "Check if TouchEvent is supported (it should be, the test harness forces it on everywhere)");
-  if (getPlatform() == "android") {
-    // This has a lot of subtests, and Android emulators are slow.
-    SimpleTest.requestLongerTimeout(2);
-  }
 
   SimpleTest.waitForExplicitFinish();
   window.onload = function() {

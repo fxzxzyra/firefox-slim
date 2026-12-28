@@ -30,33 +30,14 @@ var SHORT_STRING_NO_CACHE = "short string that will not be cached to the disk";
 // temporarily (e.g. after a paste).
 function getClipboardCacheFDCount() {
   let dir = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
-  if (AppConstants.platform === "win") {
-    // On Windows, nsAnonymousTemporaryFile does not immediately delete a file.
-    // Instead, the Windows-specific FILE_FLAG_DELETE_ON_CLOSE flag is used,
-    // which means that the file is deleted when the last handle is closed.
-    // Apparently, this flag is unreliable (e.g. when the application crashes),
-    // so nsAnonymousTemporaryFile stores the temporary files in a subdirectory,
-    // which is cleaned up some time after start-up.
-
-    // This is just a test, and during the test we deterministically close the
-    // handles, so if FILE_FLAG_DELETE_ON_CLOSE does the thing it promises, the
-    // file is actually removed when the handle is closed.
-
-    // Path from nsAnonymousTemporaryFile.cpp, GetTempDir.
-    dir.initWithPath(PathUtils.join(PathUtils.tempDir, "mozilla-temp-files"));
-    if (!dir.exists()) {
-      return 0;
-    }
-  } else {
-    dir.initWithPath("/dev/fd");
-  }
+  dir.initWithPath("/dev/fd");
   let count = 0;
   for (let fdFile of dir.directoryEntries) {
     let fileSize;
     try {
       fileSize = fdFile.fileSize;
     } catch (e) {
-      // This can happen on macOS.
+      // A descriptor can close during enumeration.
       continue;
     }
     if (fileSize === IpsumByteLength) {

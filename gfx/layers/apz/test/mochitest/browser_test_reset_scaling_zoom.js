@@ -1,10 +1,3 @@
-add_task(async function setup_pref() {
-  let isWindows = navigator.platform.indexOf("Win") == 0;
-  await SpecialPowers.pushPrefEnv({
-    set: [["apz.test.fails_with_native_injection", isWindows]],
-  });
-});
-
 add_task(async function test_main() {
   function httpURL(filename) {
     let chromeURL = getRootDirectory(gTestPath) + filename;

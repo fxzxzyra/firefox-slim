@@ -30,14 +30,6 @@ add_task(async function test_prevented_touchmove_does_not_leave_a_long_press() {
       ["apz.touch_start_tolerance", 0.0],
       ["apz.touch_move_tolerance", 0.0],
       ["apz.content_response_timeout", 100000],
-      // On Windows, the OS sometimes delays delivering an injected
-      // touch-down by hundreds of milliseconds somehow, and lifts an
-      // injected contact that gets no further frames (see
-      // InjectTouchInput() official doc on press and hold). This
-      // test has to check the page's events after each touch before
-      // sending the next one. So this test dispatches the touches
-      // directly through nsIWidget::DispatchTouchInput() instead.
-      ["apz.test.fails_with_native_injection", AppConstants.platform == "win"],
       ["ui.click_hold_context_menus.delay", longPressDelay],
     ],
   });
