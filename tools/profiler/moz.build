@@ -9,6 +9,7 @@ XPIDL_SOURCES += [
 ]
 EXPORTS += [
     "public/GeckoProfilerReporter.h",
+    "public/GeckoTraceEvent.h",
     "public/ProfilerChild.h",
     "public/ProfilerCodeAddressService.h",
 ]
@@ -47,7 +48,7 @@ XPCOM_MANIFESTS += [
 ]
 
 # Keep in sync with ProfilerPlatformMacros.h
-if CONFIG["OS_TARGET"] == "Linux" and CONFIG["TARGET_CPU"] in (
+if CONFIG["TARGET_CPU"] in (
     "aarch64",
     "arm",
     "x86",
@@ -89,7 +90,6 @@ LOCAL_INCLUDES += [
     "/caps",
     "/docshell/base",
     "/ipc/chromium/src",
-    "/mozglue/linker",
     "/netwerk/base",
     "/netwerk/protocol/http",
     "/third_party/jsoncpp/include",

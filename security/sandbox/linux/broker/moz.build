@@ -52,7 +52,6 @@ LOCAL_INCLUDES += [
 
 LOCAL_INCLUDES += [
     "/third_party/abseil-cpp",
-    "/tools/profiler",
 ]
 
 CXXFLAGS += CONFIG["GLIB_CFLAGS"]

@@ -7,13 +7,13 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "GeckoTraceEvent.h"
 #include "SandboxInfo.h"
 #include "SandboxProfilerChild.h"
 #include "mozilla/Atomics.h"
 #include "mozilla/DebugOnly.h"
 #include "mozilla/PodOperations.h"
 #include "mozilla/StaticPtr.h"
-#include "public/GeckoTraceEvent.h"
 
 namespace mozilla {
 

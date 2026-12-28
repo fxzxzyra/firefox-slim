@@ -118,7 +118,6 @@ LOCAL_INCLUDES += [
     "/netwerk/protocol/viewsource",
     "/toolkit/components/browser",
     "/toolkit/components/find",
-    "/tools/profiler",
 ]
 
 MOZ_SRC_FILES += ["URIFixup.sys.mjs"]

@@ -42,11 +42,6 @@ if not CONFIG["JS_STANDALONE"]:
             "core/shared-libraries-noop.cc",
         ]
 
-    LOCAL_INCLUDES += [
-        "/mozglue/baseprofiler/core/",
-        "/mozglue/linker",
-    ]
-
 
 GeneratedFile(
     "public/ProfilingCategoryList.h",

@@ -39,7 +39,6 @@ LOCAL_INCLUDES += [
 
 LOCAL_INCLUDES += [
     "/security/sandbox/linux",
-    "/tools/profiler",
 ]
 
 USE_LIBS += [

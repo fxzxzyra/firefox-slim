@@ -175,8 +175,6 @@ LOCAL_INCLUDES += [
 ]
 LOCAL_INCLUDES += ["/third_party/abseil-cpp"]
 LOCAL_INCLUDES += ["/third_party/nspr"]
-LOCAL_INCLUDES += ["/mozglue/baseprofiler/core/"]
-LOCAL_INCLUDES += ["/tools/profiler"]
 
 OS_LIBS += [
     "rt",

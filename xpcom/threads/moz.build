@@ -139,7 +139,6 @@ if (
 LOCAL_INCLUDES += [
     "../build",
     "/caps",
-    "/tools/profiler",
 ]
 
 FINAL_LIBRARY = "xul"

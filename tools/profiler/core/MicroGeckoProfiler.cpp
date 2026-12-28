@@ -3,11 +3,11 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include "GeckoProfiler.h"
+#include "GeckoTraceEvent.h"
 #include "ProfilerStackWalk.h"
 
 #include "mozilla/Maybe.h"
 #include "nsPrintfCString.h"
-#include "public/GeckoTraceEvent.h"
 #include "mozilla/ProfilerState.h"
 
 using namespace mozilla;

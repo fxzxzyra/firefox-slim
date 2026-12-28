@@ -37,7 +37,6 @@ LOCAL_INCLUDES += [
 
 LOCAL_INCLUDES += [
     "/third_party/abseil-cpp",
-    "/tools/profiler",
 ]
 
 FINAL_LIBRARY = "xul"
