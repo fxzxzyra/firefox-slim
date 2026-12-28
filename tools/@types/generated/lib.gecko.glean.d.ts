@@ -6425,7 +6425,6 @@ interface GleanImpl {
     imeNameOnLinux: Record<string, GleanBoolean>;
     darkMode: GleanBoolean;
     notifyIdle: GleanTimingDistribution;
-    pointingDevices: Record<"mouse"|"pen"|"touch", GleanBoolean>;
   }
 
   gfxFeatures: {
