@@ -339,10 +339,6 @@ const COMMON_PREFERENCES = new Map([
 
   // Disable all telemetry pings
   ["toolkit.telemetry.server", "https://%(server)s/telemetry-dummy/"],
-
-  // Disable window occlusion on Windows, which can prevent webdriver commands
-  // such as WebDriver:FindElements from working properly (Bug 1802473).
-  ["widget.windows.window_occlusion_tracking.enabled", false],
 ]);
 
 const LOCKED_PREFERENCES = new Map([

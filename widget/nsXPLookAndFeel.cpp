@@ -490,11 +490,6 @@ static constexpr struct {
     // Affects whether standins are used for the accent color.
     {"widget.non-native-theme.use-theme-accent"_ns,
      widget::ThemeChangeKind::Style},
-    // These three affect system colors on Windows.
-    {"widget.windows.uwp-system-colors.enabled"_ns,
-     widget::ThemeChangeKind::Style},
-    {"widget.windows.uwp-system-colors.highlight-accent"_ns,
-     widget::ThemeChangeKind::Style},
     // Affects env().
     {"layout.css.prefers-color-scheme.content-override"_ns,
      widget::ThemeChangeKind::Style},
@@ -504,7 +499,7 @@ static constexpr struct {
     // Affects zoom settings which includes text and full zoom.
     {"browser.display.os-zoom-behavior"_ns,
      widget::ThemeChangeKind::StyleAndLayout},
-    // These affects system colors on Linux.
+    // These affect system colors on Linux.
     {"widget.gtk.libadwaita-colors.enabled"_ns, widget::ThemeChangeKind::Style},
     {"widget.gtk.theme-scrollbar-colors.enabled"_ns,
      widget::ThemeChangeKind::Style},

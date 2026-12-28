@@ -106,7 +106,6 @@ class FirefoxWebDriver(WebDriver):
 
         if test_config.get("no_overlay_scrollbars"):
             prefs["widget.gtk.overlay-scrollbars.enabled"] = False
-            prefs["widget.windows.overlay-scrollbars.enabled"] = False
 
         if test_config.get("enable_speechrecognition"):
             prefs["media.webspeech.recognition.enable"] = True

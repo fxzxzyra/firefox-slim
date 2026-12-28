@@ -193,13 +193,6 @@ add_task(async function test_dropping_group_in_other_window_frees_up_space() {
     "Tab strip is overflowing with the tab group in it"
   );
 
-  // The other window opens on top of this one, and a window Windows reports as
-  // fully occluded stops ticking, which freezes the overflow state the tab
-  // strip picks up from a requestAnimationFrame. See bug 1733955 / bug 1779559.
-  await SpecialPowers.pushPrefEnv({
-    set: [["widget.windows.window_occlusion_tracking.enabled", false]],
-  });
-
   let otherWindow = await BrowserTestUtils.openNewBrowserWindow();
   let label = group.labelElement;
 
