@@ -6,20 +6,12 @@ import argparse
 import os
 import re
 import subprocess
-import sys
 from urllib.parse import urljoin
 from urllib.request import pathname2url
 
-import mozinfo
-
-from mach.decorators import (
-    CommandArgument,
-    Command,
-)
-
+from mach.decorators import Command
 from mozbuild.base import MozbuildObject
 from mozbuild.base import MachCommandConditions as conditions
-from argparse import ArgumentParser
 
 
 def get_parser():
@@ -48,11 +40,9 @@ class MozharnessRunner(MozbuildObject):
 
         desktop_unittest_config = [
             "--config-file",
-            lambda: self.config_path(
-                "unittests", "%s_unittest.py" % mozinfo.info["os"]
-            ),
+            self.config_path("unittests", "linux_unittest.py"),
             "--config-file",
-            lambda: self.config_path("developer_config.py"),
+            self.config_path("developer_config.py"),
         ]
 
         self.config = {
@@ -145,7 +135,7 @@ class MozharnessRunner(MozbuildObject):
                 "script": "web_platform_tests.py",
                 "config": [
                     "--config-file",
-                    self.config_path("web_platform_tests", self.wpt_config),
+                    self.config_path("web_platform_tests", "test_config.py"),
                 ],
             },
         }
@@ -154,11 +144,7 @@ class MozharnessRunner(MozbuildObject):
         return urljoin("file:", pathname2url(path))
 
     def _installer_url(self):
-        package_re = {
-            "linux": re.compile(r"^firefox-\d+\..+\.tar\.(bz2|xz)$"),
-            "win": re.compile(r"^firefox-\d+\..+\.installer\.exe$"),
-            "mac": re.compile(r"^firefox-\d+\..+\.mac(?:64)?\.dmg$"),
-        }[mozinfo.info["os"]]
+        package_re = re.compile(r"^firefox-\d+\..+\.tar\.(bz2|xz)$")
         dist_path = os.path.join(self.topobjdir, "dist")
         filenames = [item for item in os.listdir(dist_path) if package_re.match(item)]
         assert len(filenames) == 1
@@ -179,14 +165,6 @@ class MozharnessRunner(MozbuildObject):
             os.path.join(self.topsrcdir, "testing", "mozharness", "configs", *parts)
         )
 
-    @property
-    def wpt_config(self):
-        return (
-            "test_config.py"
-            if mozinfo.info["os"] != "win"
-            else "test_config_windows.py"
-        )
-
     def run_suite(self, suite, **kwargs):
         default_config = self.config.get("__defaults__")
         suite_config = self.config.get(suite)
@@ -198,22 +176,15 @@ class MozharnessRunner(MozbuildObject):
         script = os.path.join(
             self.topsrcdir, "testing", "mozharness", "scripts", suite_config["script"]
         )
-        options = [
-            item() if callable(item) else item
-            for item in default_config["config"] + suite_config["config"]
-        ]
-
-        cmd = [script] + options
-
-        rv = subprocess.call(cmd, cwd=os.path.dirname(script))
-        return rv
+        cmd = [script] + default_config["config"] + suite_config["config"]
+        return subprocess.call(cmd, cwd=os.path.dirname(script))
 
 
 @Command(
     "mozharness",
     category="testing",
     description="Run tests using mozharness.",
-    conditions=[conditions.is_firefox_or_android],
+    conditions=[conditions.is_firefox],
     parser=get_parser,
 )
 def mozharness(command_context, **kwargs):

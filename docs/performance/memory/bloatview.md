@@ -211,16 +211,8 @@ environment variables, which may be more convenient in some cases:
 
     mach mochitest --setenv=XPCOM_MEM_LOG_CLASSES=MyClass [options]
 
-For getting allocation stacks in automation, you can add the appropriate
-`--setenv` options to the test configurations for the platforms you're
-interested in. Those configurations are located in
-`testing/mozharness/configs/`. The most likely configs you'll want to
-modify are listed below:
-
-- Linux: `unittests/linux_unittest.py`
-- Mac: `unittests/mac_unittest.py`
-- Windows: `unittests/win_unittest.py`
-- Android: `android/androidarm.py`
+To get allocation stacks in automation, add the appropriate `--setenv`
+options to `testing/mozharness/configs/unittests/linux_unittest.py`.
 
 ## How to instrument your objects for BloatView
 

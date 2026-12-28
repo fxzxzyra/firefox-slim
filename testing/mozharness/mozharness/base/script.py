@@ -1987,8 +1987,7 @@ class ScriptMixin(PlatformMixin):
                     exit_code=fatal_exit_code,
                 )
 
-        # Bug 1211882 - is_tarfile cannot be trusted for dmg files
-        elif tarfile.is_tarfile(filename) and not filename.lower().endswith(".dmg"):
+        elif tarfile.is_tarfile(filename):
             try:
                 self.info(f"Using TarFile to extract {filename} to {extract_to}")
                 with tarfile.open(filename) as bundle:

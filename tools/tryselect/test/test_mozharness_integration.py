@@ -13,11 +13,7 @@ from tryselect.tasks import build, resolve_tests_by_suite
 MOZHARNESS_SCRIPTS = {
     "desktop_unittest": {
         "class_name": "DesktopUnittest",
-        "configs": [
-            "unittests/linux_unittest.py",
-            "unittests/mac_unittest.py",
-            "unittests/win_unittest.py",
-        ],
+        "config": "unittests/linux_unittest.py",
         "xfail": [
             "cppunittest",
             "gtest",
@@ -91,20 +87,11 @@ def generate_suites_from_config(path):
 
 def generate_suites():
     for name, script in MOZHARNESS_SCRIPTS.items():
-        seen = set()
-
-        for path in script["configs"]:
-            for suite in generate_suites_from_config(path):
-                if suite in seen:
-                    continue
-                seen.add(suite)
-
-                item = (name, suite)
-
-                if suite[-1] in script["xfail"]:
-                    item = pytest.param(item, marks=pytest.mark.xfail)
-
-                yield item
+        for suite in generate_suites_from_config(script["config"]):
+            item = (name, suite)
+            if suite[-1] in script["xfail"]:
+                item = pytest.param(item, marks=pytest.mark.xfail)
+            yield item
 
 
 def idfn(item):
