@@ -58,7 +58,7 @@
 ; [Base Browser Files]
 @BINPATH@/@MOZ_APP_NAME@-bin
 @BINPATH@/@MOZ_APP_NAME@
-@BINPATH@/@MOZ_CHILD_PROCESS_NAME@
+@BINPATH@/plugin-container
 @RESPATH@/application.ini
 @RESPATH@/platform.ini
 #ifndef MOZ_SYSTEM_SQLITE

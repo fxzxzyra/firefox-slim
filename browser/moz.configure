@@ -32,7 +32,6 @@ include("../toolkit/moz.configure")
     with_system_nspr_option,
     with_system_nss_option,
     artifact_builds,
-    moz_child_process_name,
     llvm_symbolizer,
     moz_pkg_binpath,
     moz_pkg_respath,
@@ -41,7 +40,7 @@ include("../toolkit/moz.configure")
 @imports(_from="os.path", _import="basename")
 def package_manifest_defines(
     app_name, app_displayname, debug, layout_debugger, system_nspr, system_nss,
-    artifact_builds, child_process_name, llvm_symbolizer,
+    artifact_builds, llvm_symbolizer,
     binpath, respath,
 ):
     defines = [
@@ -50,7 +49,6 @@ def package_manifest_defines(
         f"-DMOZ_APP_DISPLAYNAME={app_displayname}",
         "-DJAREXT=",
         "-DMOZ_GTK=1",
-        f"-DMOZ_CHILD_PROCESS_NAME={child_process_name or ''}",
         f"-DBINPATH={binpath}",
         f"-DRESPATH={respath}",
     ]
