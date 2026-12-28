@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use super::PYTHON;
 use bindgen::{Builder, CodegenConfig};
 use regex::Regex;
 use std::cmp;
@@ -11,7 +10,7 @@ use std::env;
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, exit};
+use std::process::exit;
 use std::slice;
 use std::sync::LazyLock;
 use std::sync::Mutex;
@@ -370,7 +369,7 @@ fn generate_pseudo_elements() {
         .join("gecko")
         .join("regen_pseudo_elements.py");
     println!("cargo:rerun-if-changed={}", script.display());
-    let status = Command::new(&*PYTHON)
+    let status = super::python()
         .arg(&script)
         .arg(OUTDIR_PATH.as_os_str())
         .status()

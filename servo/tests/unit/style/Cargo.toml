@@ -28,3 +28,6 @@ style = {path = "../../../components/style"}
 style_traits = {path = "../../../components/style_traits"}
 std_test_override = { path = "../../../components/std_test_override" }
 to_shmem = { path = "../../../components/to_shmem" }
+
+[dev-dependencies]
+tempfile = "3"

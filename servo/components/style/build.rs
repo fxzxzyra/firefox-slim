@@ -5,7 +5,6 @@
 use std::env;
 use std::path::Path;
 use std::process::{Command, exit};
-use std::sync::LazyLock;
 use walkdir::WalkDir;
 
 #[cfg(feature = "gecko")]
@@ -16,29 +15,9 @@ mod build_gecko {
     pub fn generate() {}
 }
 
-pub static PYTHON: LazyLock<String> = LazyLock::new(|| {
-    env::var("PYTHON3").ok().unwrap_or_else(|| {
-        let candidates = if cfg!(windows) {
-            ["python3.exe"]
-        } else {
-            ["python3"]
-        };
-        for &name in &candidates {
-            if Command::new(name)
-                .arg("--version")
-                .output()
-                .ok()
-                .is_some_and(|out| out.status.success())
-            {
-                return name.to_owned();
-            }
-        }
-        panic!(
-            "Can't find python (tried {})! Try fixing PATH or setting the PYTHON3 env var",
-            candidates.join(", ")
-        )
-    })
-});
+fn python() -> Command {
+    Command::new(env::var_os("PYTHON3").unwrap_or_else(|| "python3".into()))
+}
 
 fn generate_properties(engine: &str) {
     for entry in WalkDir::new("properties") {
@@ -55,12 +34,7 @@ fn generate_properties(engine: &str) {
         .join("properties")
         .join("build.py");
 
-    let status = Command::new(&*PYTHON)
-        .arg(&script)
-        .arg(engine)
-        .arg("style-crate")
-        .status()
-        .unwrap();
+    let status = python().arg(&script).arg(engine).status().unwrap();
     if !status.success() {
         exit(1)
     }
@@ -78,6 +52,7 @@ fn main() {
              \n\n"
         ),
     };
+    println!("cargo:rerun-if-env-changed=PYTHON3");
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:out_dir={}", env::var("OUT_DIR").unwrap());
     generate_properties(engine);

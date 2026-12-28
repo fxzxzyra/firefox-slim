@@ -7,7 +7,7 @@ import os.path
 import re
 import sys
 
-BASE = os.path.dirname(__file__.replace("\\", "/"))
+BASE = os.path.dirname(__file__)
 sys.path.insert(0, BASE)  # For importing `data.py`
 
 from mako import exceptions

@@ -21,6 +21,7 @@ extern crate stylo_atoms;
 #[macro_use]
 extern crate style;
 extern crate style_traits;
+extern crate tempfile;
 extern crate test;
 
 mod animated_properties;
