@@ -8,12 +8,10 @@ Runs the reftest test harness.
 
 import json
 import os
-import platform
 import posixpath
 import re
 import shutil
 import signal
-import socket
 import subprocess
 import sys
 import tempfile
@@ -27,7 +25,6 @@ if SCRIPT_DIRECTORY not in sys.path:
 
 import mozcrash
 import mozdebug
-import mozfile
 import mozinfo
 import mozleak
 import mozlog
@@ -36,11 +33,7 @@ import mozprofile
 import mozrunner
 from manifestparser import TestManifest
 from manifestparser import filters as mpf
-from mozrunner.utils import (
-    get_application_directories,
-    get_stack_fixer_function,
-    test_environment,
-)
+from mozrunner.utils import get_stack_fixer_function, test_environment
 from mozscreenshot import dump_screen
 
 try:
@@ -58,7 +51,7 @@ except ImportError as e:  # noqa
     Marionette = reraise_
 
 import reftestcommandline
-from output import OutputHandler
+from output import SUMMARY_CATEGORIES, OutputHandler, format_summary
 
 here = os.path.abspath(os.path.dirname(__file__))
 
@@ -70,54 +63,6 @@ try:
 except ImportError:
     build_obj = None
     from multiprocessing import cpu_count
-
-
-def _get_available_port(preferred):
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        try:
-            s.bind(("127.0.0.1", preferred))
-        except OSError:
-            s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
-
-
-def categoriesToRegex(categoryList):
-    return "\\(" + ", ".join(["(?P<%s>\\d+) %s" % c for c in categoryList]) + "\\)"
-
-
-summaryLines = [
-    ("Successful", [("pass", "pass"), ("loadOnly", "load only")]),
-    (
-        "Unexpected",
-        [
-            ("fail", "unexpected fail"),
-            ("pass", "unexpected pass"),
-            ("asserts", "unexpected asserts"),
-            ("fixedAsserts", "unexpected fixed asserts"),
-            ("failedLoad", "failed load"),
-            ("exception", "exception"),
-        ],
-    ),
-    (
-        "Known problems",
-        [
-            ("knownFail", "known fail"),
-            ("knownAsserts", "known asserts"),
-            ("random", "random"),
-            ("skipped", "skipped"),
-            ("slow", "slow"),
-        ],
-    ),
-]
-
-
-def reraise_(tp_, value_, tb_=None):
-    if value_ is None:
-        value_ = tp_()
-    if value_.__traceback__ is not tb_:
-        raise value_.with_traceback(tb_)
-    raise value_
 
 
 def update_mozinfo():
@@ -142,19 +87,19 @@ class ReftestThread(threading.Thread):
     def __init__(self, cmdargs):
         threading.Thread.__init__(self)
         self.cmdargs = cmdargs
-        self.summaryMatches = {}
+        self.results = defaultdict(int)
         self.retcode = -1
-        for text, _ in summaryLines:
-            self.summaryMatches[text] = None
 
     def run(self):
         with printLock:
             print("Starting thread with", self.cmdargs)
             sys.stdout.flush()
-        process = subprocess.Popen(self.cmdargs, stdout=subprocess.PIPE)
+        process = subprocess.Popen(
+            self.cmdargs, stdout=subprocess.PIPE, text=True, errors="replace"
+        )
         for chunk in self.chunkForMergedOutput(process.stdout):
             with printLock:
-                print(chunk, end=" ")
+                print(chunk, end="")
                 sys.stdout.flush()
         self.retcode = process.wait()
 
@@ -168,16 +113,14 @@ class ReftestThread(threading.Thread):
         testStartRegex = re.compile("^REFTEST TEST-START")
         testEndRegex = re.compile("^REFTEST TEST-END")
         summaryHeadRegex = re.compile("^REFTEST INFO \\| Result summary:")
-        summaryRegexFormatString = (
-            "^REFTEST INFO \\| (?P<message>{text}): (?P<total>\\d+) {regex}"
-        )
-        summaryRegexStrings = [
-            summaryRegexFormatString.format(
-                text=text, regex=categoriesToRegex(categories)
+        summaryRegexes = []
+        for title, categories in SUMMARY_CATEGORIES.items():
+            fields = ", ".join(
+                rf"(?P<{key}>\d+) {label}" for key, label in categories
             )
-            for (text, categories) in summaryLines
-        ]
-        summaryRegexes = [re.compile(regex) for regex in summaryRegexStrings]
+            summaryRegexes.append(
+                re.compile(rf"^REFTEST INFO \| {title}: \d+ \({fields}\)$")
+            )
 
         for line in logsource:
             if testStartRegex.search(line) is not None:
@@ -189,17 +132,15 @@ class ReftestThread(threading.Thread):
                 yield "".join(chunkedLines)
                 continue
 
-            haveSuppressedSummaryLine = False
-            for regex in summaryRegexes:
-                match = regex.search(line)
-                if match is not None:
-                    self.summaryMatches[match.group("message")] = match
-                    haveSuppressedSummaryLine = True
-                    break
-            if haveSuppressedSummaryLine:
+            if summaryHeadRegex.search(line):
                 continue
-
-            if summaryHeadRegex.search(line) is None:
+            for regex in summaryRegexes:
+                match = regex.match(line)
+                if match:
+                    for key, value in match.groupdict().items():
+                        self.results[key] += int(value)
+                    break
+            else:
                 yield line
 
 
@@ -300,9 +241,8 @@ class ReftestResolver:
 class RefTest:
     oldcwd = os.getcwd()
     resolver_cls = ReftestResolver
-    use_marionette = True
 
-    def __init__(self, suite):
+    def __init__(self):
         update_mozinfo()
         self.lastTestSeen = None
         self.lastTest = None
@@ -310,14 +250,9 @@ class RefTest:
         self.resolver = self.resolver_cls()
         self.log = None
         self.outputHandler = None
-        self.testDumpFile = os.path.join(tempfile.gettempdir(), "reftests.json")
         self.currentManifest = "No test started"
         self.currentManifestID = None
         self.gtkTheme = self.getGtkTheme()
-
-        self.run_by_manifest = True
-        if suite in ("crashtest", "jstestbrowser"):
-            self.run_by_manifest = False
 
     def _populate_logger(self, options):
         if self.log:
@@ -332,19 +267,13 @@ class RefTest:
         )
 
     def getGtkTheme(self):
-        if not platform.system() == "Linux":
-            return ""
-
         try:
-            theme_cmd = "gsettings get org.gnome.desktop.interface gtk-theme"
             theme = subprocess.check_output(
-                theme_cmd, shell=True, universal_newlines=True
+                ["gsettings", "get", "org.gnome.desktop.interface", "gtk-theme"],
+                text=True,
             )
-            if theme:
-                theme = theme.strip("\n")
-                theme = theme.strip("'")
-            return theme.strip()
-        except subprocess.CalledProcessError:
+            return theme.strip().strip("'")
+        except (FileNotFoundError, subprocess.CalledProcessError):
             return ""
 
     def getFullPath(self, path):
@@ -376,28 +305,14 @@ class RefTest:
         locations.add_host(server, scheme="http", port=port)
         locations.add_host(server, scheme="https", port=port)
 
-        sandbox_allowlist_paths = options.sandboxReadWhitelist
-        if platform.system() == "Linux" or platform.system() in (
-            "Windows",
-            "Microsoft",
-        ):
-            # Trailing slashes are needed to indicate directories on Linux and Windows
-            sandbox_allowlist_paths = map(
-                lambda p: os.path.join(p, ""), sandbox_allowlist_paths
-            )
-
+        # A trailing slash identifies a directory to the Linux sandbox.
+        sandbox_allowlist_paths = [
+            os.path.join(path, "") for path in options.sandboxReadWhitelist
+        ]
         addons = []
-        if not self.use_marionette:
-            addons.append(options.reftestExtensionPath)
-
-        if options.specialPowersExtensionPath is not None:
-            if not self.use_marionette:
-                addons.append(options.specialPowersExtensionPath)
 
         # Install distributed extensions, if application has any.
-        distExtDir = os.path.join(
-            options.app[: options.app.rfind(os.sep)], "distribution", "extensions"
-        )
+        distExtDir = os.path.join(options.appResourcesPath, "distribution", "extensions")
         if os.path.isdir(distExtDir):
             for f in os.listdir(distExtDir):
                 addons.append(os.path.join(distExtDir, f))
@@ -483,21 +398,13 @@ class RefTest:
             len(os.environ.get("MOZHARNESS_TEST_PATHS", "")) > 0
         )
 
-        # default fission to True
-        prefs["fission.autostart"] = True
-        if options.disableFission:
-            prefs["fission.autostart"] = False
+        prefs["fission.autostart"] = not options.disableFission
 
-        if not self.run_by_manifest:
+        if options.suite != "reftest":
             if options.totalChunks:
                 prefs["reftest.totalChunks"] = options.totalChunks
             if options.thisChunk:
                 prefs["reftest.thisChunk"] = options.thisChunk
-
-        if options.marionette:
-            # options.marionette can specify host:port
-            port = options.marionette.split(":")[1]
-            prefs["marionette.port"] = int(port)
 
         # Enable tracing output for detailed failures in case of
         # failing connection attempts, and hangs (bug 1397201)
@@ -505,7 +412,7 @@ class RefTest:
 
         # Third, set preferences passed in via the command line.
         for v in options.extraPrefs:
-            thispref = v.split("=")
+            thispref = v.split("=", 1)
             if len(thispref) < 2:
                 print("Error: syntax error in --setpref=" + v)
                 sys.exit(1)
@@ -516,7 +423,10 @@ class RefTest:
         profile.set_preferences(prefs)
 
         if os.path.join(here, "chrome") not in options.extraProfileFiles:
-            options.extraProfileFiles.append(os.path.join(here, "chrome"))
+            options.extraProfileFiles = [
+                *options.extraProfileFiles,
+                os.path.join(here, "chrome"),
+            ]
 
         self.copyExtraFilesToProfile(options, profile)
 
@@ -697,41 +607,23 @@ class RefTest:
         if not getattr(options, "runTestsInParallel", False):
             return self.runSerialTests(manifests, options, cmdargs)
 
-        cpuCount = cpu_count()
-
-        # We have the directive, technology, and machine to run multiple test instances.
-        # Experimentation says that reftests are not overly CPU-intensive, so we can run
-        # multiple jobs per CPU core.
-        #
-        # Our Windows machines in automation seem to get upset when we run a lot of
-        # simultaneous tests on them, so tone things down there.
-        if sys.platform == "win32":
-            jobsWithoutFocus = cpuCount
-        else:
-            jobsWithoutFocus = 2 * cpuCount
-
-        totalJobs = jobsWithoutFocus + 1
-        perProcessArgs = [sys.argv[:] for i in range(0, totalJobs)]
-
-        host = "localhost"
+        # Non-focus tests can share CPU cores.
+        jobsWithoutFocus = 2 * cpu_count()
+        args = [arg for arg in sys.argv if arg != "--run-tests-in-parallel"]
+        perProcessArgs = [args.copy() for _ in range(jobsWithoutFocus + 1)]
 
         # First job is only needs-focus tests.  Remaining jobs are
         # non-needs-focus and chunked.
         perProcessArgs[0].insert(-1, "--focus-filter-mode=needs-focus")
         for chunkNumber, jobArgs in enumerate(perProcessArgs[1:], start=1):
-            port = _get_available_port(2828)
             jobArgs[-1:-1] = [
                 "--focus-filter-mode=non-needs-focus",
                 "--total-chunks=%d" % jobsWithoutFocus,
                 "--this-chunk=%d" % chunkNumber,
-                "--marionette=%s:%d" % (host, port),
+                "--marionette=127.0.0.1:0",
             ]
 
         for jobArgs in perProcessArgs:
-            try:
-                jobArgs.remove("--run-tests-in-parallel")
-            except Exception:
-                pass
             jobArgs[0:0] = [sys.executable, "-u"]
 
         threads = [ReftestThread(args) for args in perProcessArgs[1:]]
@@ -755,32 +647,14 @@ class RefTest:
         focusThread.start()
         focusThread.join()
 
-        # Output the summaries that the ReftestThread filters suppressed.
-        summaryObjects = [defaultdict(int) for s in summaryLines]
-        for t in threads:
-            for summaryObj, (text, categories) in zip(summaryObjects, summaryLines):
-                threadMatches = t.summaryMatches[text]
-                for attribute, description in categories:
-                    amount = int(threadMatches.group(attribute) if threadMatches else 0)
-                    summaryObj[attribute] += amount
-                amount = int(threadMatches.group("total") if threadMatches else 0)
-                summaryObj["total"] += amount
-
+        threads.append(focusThread)
+        results = defaultdict(int)
+        for thread in threads:
+            for key, count in thread.results.items():
+                results[key] += count
         print("REFTEST INFO | Result summary:")
-        for summaryObj, (text, categories) in zip(summaryObjects, summaryLines):
-            details = ", ".join([
-                "%d %s" % (summaryObj[attribute], description)
-                for (attribute, description) in categories
-            ])
-            print(
-                "REFTEST INFO | "
-                + text
-                + ": "
-                + str(summaryObj["total"])
-                + " ("
-                + details
-                + ")"
-            )
+        for line in format_summary(results):
+            print(line)
 
         return int(any(t.retcode != 0 for t in threads))
 
@@ -842,9 +716,7 @@ class RefTest:
             cmdargs = []
         cmdargs = cmdargs[:]
 
-        if self.use_marionette:
-            cmdargs.append("-marionette")
-
+        cmdargs.append("-marionette")
         binary = options.app
         profile = self.createReftestProfile(options, **profileArgs)
 
@@ -876,19 +748,12 @@ class RefTest:
                 else:
                     self.lastTestSeen = "{} (finished)".format(testid(message["test"]))
 
-        self.log.add_handler(record_last_test)
-
         kp_kwargs = {
             "kill_on_timeout": False,
             "cwd": SCRIPT_DIRECTORY,
             "onTimeout": [timeoutHandler],
             "processOutputLine": [self.outputHandler],
         }
-
-        if mozinfo.isWin or mozinfo.isMac:
-            # Prevents log interleaving on Windows at the expense of losing
-            # true log order. See bug 798300 and bug 1324961 for more details.
-            kp_kwargs["processStderrLine"] = [self.outputHandler]
 
         if interactive:
             # If an interactive debugger is attached,
@@ -907,33 +772,28 @@ class RefTest:
             env=env,
             process_args=kp_kwargs,
         )
-        runner.start(
-            debug_args=debug_args, interactive=interactive, outputTimeout=timeout
+        # Let Marionette choose a free port before Firefox reads the profile.
+        host, port = (options.marionette or "127.0.0.1:0").rsplit(":", 1)
+        marionette = Marionette(
+            host=host,
+            port=int(port),
+            socket_timeout=options.marionette_socket_timeout,
+            startup_timeout=options.marionette_startup_timeout,
+            symbols_path=options.symbolsPath,
         )
-        proc = runner.process_handler
-        self.outputHandler.proc_name = f"GECKO({proc.pid})"
+        profile.set_preferences({"marionette.port": marionette.port})
+        self.log.add_handler(record_last_test)
+        try:
+            runner.start(
+                debug_args=debug_args, interactive=interactive, outputTimeout=timeout
+            )
+            proc = runner.process_handler
+            self.outputHandler.proc_name = f"GECKO({proc.pid})"
 
-        # Used to defer a possible IOError exception from Marionette
-        marionette_exception = None
-
-        if self.use_marionette:
-            marionette_args = {
-                "socket_timeout": options.marionette_socket_timeout,
-                "startup_timeout": options.marionette_startup_timeout,
-                "symbols_path": options.symbolsPath,
-            }
-            if options.marionette:
-                host, port = options.marionette.split(":")
-                marionette_args["host"] = host
-                marionette_args["port"] = int(port)
-            else:
-                marionette_port = _get_available_port(preferred=2828)
-                if marionette_port != 2828:
-                    marionette_args["port"] = marionette_port
-                    profile.set_preferences({"marionette.port": marionette_port})
+            # Used to defer a possible IOError exception from Marionette
+            marionette_exception = None
 
             try:
-                marionette = Marionette(**marionette_args)
                 marionette.start_session()
 
                 addons = Addons(marionette)
@@ -951,7 +811,9 @@ class RefTest:
                 # reported first.
                 marionette_exception = e
 
-        status = runner.wait()
+            status = runner.wait()
+        finally:
+            self.log.remove_handler(record_last_test)
         runner.process_handler = None
         self.outputHandler.proc_name = None
 
@@ -983,7 +845,7 @@ class RefTest:
                 }
             # When running by manifest, runSerialTests logs suite_end after the
             # last manifest. Logging it here would end the suite early.
-            if not self.run_by_manifest:
+            if options.suite != "reftest":
                 # log suite_end to wrap up, this is usually done with in in-browser harness
                 self.log.suite_end(extra={"results": self.outputHandler.results})
 
@@ -1003,25 +865,18 @@ class RefTest:
         self.log.info("Process mode: {}".format("e10s" if options.e10s else "non-e10s"))
         return status
 
-    def getActiveTests(self, manifests, options, testDumpFile=None):
-        # These prefs will cause reftest.sys.mjs to parse the manifests,
-        # dump the resulting tests to a file, and exit.
-        prefs = {
-            "reftest.manifests": json.dumps(manifests),
-            "reftest.manifests.dumpTests": testDumpFile or self.testDumpFile,
-        }
-        cmdargs = []
-        self.runApp(options, cmdargs=cmdargs, prefs=prefs)
-
-        if not os.path.isfile(self.testDumpFile):
-            print("Error: parsing manifests failed!")
-            sys.exit(1)
-
-        with open(self.testDumpFile) as fh:
-            tests = json.load(fh)
-
-        if os.path.isfile(self.testDumpFile):
-            mozfile.remove(self.testDumpFile)
+    def getActiveTests(self, manifests, options):
+        # Each parallel worker needs its own manifest dump.
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "reftests.json")
+            prefs = {
+                "reftest.manifests": json.dumps(manifests),
+                "reftest.manifests.dumpTests": path,
+            }
+            if self.runApp(options, prefs=prefs) or not os.path.isfile(path):
+                sys.exit("Error: parsing manifests failed!")
+            with open(path) as fh:
+                tests = json.load(fh)
 
         for test in tests:
             # Name and path are expected by manifestparser, but not used in reftest.
@@ -1083,7 +938,7 @@ class RefTest:
                 )
             return status
 
-        if not self.run_by_manifest:
+        if options.suite != "reftest":
             return run()
 
         tests = self.getActiveTests(manifests, options)
@@ -1101,10 +956,11 @@ class RefTest:
         overall = 0
         status = -1
         for manifest, tests in tests_by_manifest.items():
-            if self.getGtkTheme() != self.gtkTheme:
+            theme = self.getGtkTheme()
+            if theme != self.gtkTheme:
                 self.log.error(
                     "Theme (%s) has changed to (%s), terminating job as this is unstable"
-                    % (self.gtkTheme, self.getGtkTheme())
+                    % (self.gtkTheme, theme)
                 )
                 return 1
 
@@ -1151,27 +1007,8 @@ class RefTest:
 
 
 def run_test_harness(parser, options):
-    reftest = RefTest(options.suite)
+    reftest = RefTest()
     parser.validate(options, reftest)
-
-    # We have to validate options.app here for the case when the mach
-    # command is able to find it after argument parsing. This can happen
-    # when running from a tests archive.
-    if not options.app:
-        parser.error("could not find the application path, --appname must be specified")
-
-    options.app = reftest.getFullPath(options.app)
-    if not os.path.exists(options.app):
-        parser.error(
-            "Error: Path %(app)s doesn't exist. Are you executing "
-            "$objdir/_tests/reftest/runreftest.py?" % {"app": options.app}
-        )
-
-    if options.xrePath is None:
-        try:
-            options.xrePath = get_application_directories(options.app).runtime
-        except ValueError as error:
-            parser.error(str(error))
 
     if options.verify:
         result = reftest.verifyTests(options.tests, options)

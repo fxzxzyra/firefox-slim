@@ -85,14 +85,8 @@ def get_reftest(setup_test_harness, binary, parser):
         # This is pulled from `runreftest.run_test_harness` minus some error
         # checking that isn't necessary in this context. It should stay roughly
         # in sync.
-        reftest = runreftest.RefTest(config.suite)
+        reftest = runreftest.RefTest()
         parser.validate(config, reftest)
-
-        config.app = reftest.getFullPath(config.app)
-        assert os.path.exists(config.app)
-
-        if config.xrePath is None:
-            config.xrePath = os.path.dirname(config.app)
 
         return reftest, config
 
@@ -103,7 +97,7 @@ def get_reftest(setup_test_harness, binary, parser):
 def runtests(get_reftest, normalize):
     def inner(*tests, **opts):
         assert len(tests) > 0
-        opts["tests"] = map(normalize, tests)
+        opts["tests"] = [normalize(test) for test in tests]
 
         buf = StringIO()
         opts["log_raw"] = [buf]

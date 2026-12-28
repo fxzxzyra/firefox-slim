@@ -10,6 +10,36 @@ from mozlog.formatters import TbplFormatter
 from mozrunner.utils import get_stack_fixer_function
 
 
+SUMMARY_CATEGORIES = {
+    "Successful": [
+        ("Pass", "pass"),
+        ("LoadOnly", "load only"),
+    ],
+    "Unexpected": [
+        ("UnexpectedFail", "unexpected fail"),
+        ("UnexpectedPass", "unexpected pass"),
+        ("AssertionUnexpected", "unexpected asserts"),
+        ("AssertionUnexpectedFixed", "unexpected fixed asserts"),
+        ("FailedLoad", "failed load"),
+        ("Exception", "exception"),
+    ],
+    "Known problems": [
+        ("KnownFail", "known fail"),
+        ("AssertionKnown", "known asserts"),
+        ("Random", "random"),
+        ("Skip", "skipped"),
+        ("Slow", "slow"),
+    ],
+}
+
+
+def format_summary(results):
+    for title, categories in SUMMARY_CATEGORIES.items():
+        total = sum(results[key] for key, _ in categories)
+        details = ", ".join(f"{results[key]} {label}" for key, label in categories)
+        yield f"REFTEST INFO | {title}: {total} ({details})"
+
+
 class ReftestFormatter(TbplFormatter):
     """
     Formatter designed to preserve the legacy "tbpl" format in reftest.
@@ -87,49 +117,7 @@ class ReftestFormatter(TbplFormatter):
         return "%s\n" % data["data"]
 
     def suite_end(self, data):
-        lines = []
-        summary = data["extra"]["results"]
-        summary["success"] = summary["Pass"] + summary["LoadOnly"]
-        lines.append(
-            "Successful: %(success)s (%(Pass)s pass, %(LoadOnly)s load only)" % summary
-        )
-        summary["unexpected"] = (
-            summary["Exception"]
-            + summary["FailedLoad"]
-            + summary["UnexpectedFail"]
-            + summary["UnexpectedPass"]
-            + summary["AssertionUnexpected"]
-            + summary["AssertionUnexpectedFixed"]
-        )
-        lines.append(
-            (
-                "Unexpected: %(unexpected)s (%(UnexpectedFail)s unexpected fail, "
-                "%(UnexpectedPass)s unexpected pass, "
-                "%(AssertionUnexpected)s unexpected asserts, "
-                "%(FailedLoad)s failed load, "
-                "%(Exception)s exception)"
-            )
-            % summary
-        )
-        summary["known"] = (
-            summary["KnownFail"]
-            + summary["AssertionKnown"]
-            + summary["Random"]
-            + summary["Skip"]
-            + summary["Slow"]
-        )
-        lines.append(
-            (
-                "Known problems: %(known)s ("
-                + "%(KnownFail)s known fail, "
-                + "%(AssertionKnown)s known asserts, "
-                + "%(Random)s random, "
-                + "%(Skip)s skipped, "
-                + "%(Slow)s slow)"
-            )
-            % summary
-        )
-        lines = ["REFTEST INFO | %s" % s for s in lines]
+        lines = list(format_summary(data["extra"]["results"]))
         lines.append("REFTEST SUITE-END | Shutdown")
         return "INFO | Result summary:\n{}\n".format("\n".join(lines))
 

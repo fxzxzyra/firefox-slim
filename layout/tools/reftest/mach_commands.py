@@ -32,56 +32,38 @@ class ReftestRunner(MozbuildObject):
     def run_desktop_test(self, **kwargs):
         """Runs a reftest, in desktop Firefox."""
         import runreftest
+        from reftestcommandline import DEFAULT_MANIFESTS
 
         args = Namespace(**kwargs)
-        if args.suite not in ("reftest", "crashtest", "jstestbrowser"):
-            raise Exception("None or unrecognized reftest suite type.")
-
-        default_manifest = {
-            "reftest": (self.topsrcdir, "layout", "reftests", "reftest.list"),
-            "crashtest": (self.topsrcdir, "testing", "crashtest", "crashtests.list"),
-            "jstestbrowser": (
-                self.topobjdir,
-                "dist",
-                "test-stage",
-                "jsreftest",
-                "tests",
-                "js",
-                "src",
-                "tests",
-                "jstests.list",
-            ),
-        }
-
-        args.extraProfileFiles.append(os.path.join(self.topobjdir, "dist", "plugins"))
-        args.symbolsPath = os.path.join(self.topobjdir, "dist", "crashreporter-symbols")
-        args.sandboxReadWhitelist.extend([self.topsrcdir, self.topobjdir])
-
+        test_root = self.topsrcdir
+        if args.suite == "jstestbrowser":
+            test_root = os.path.join(self.distdir, "test-stage", "jsreftest", "tests")
+        manifest = os.path.join(test_root, DEFAULT_MANIFESTS[args.suite])
         if not args.tests:
-            args.tests = [os.path.join(*default_manifest[args.suite])]
+            args.tests = [manifest]
 
+        args.extraProfileFiles = [
+            *args.extraProfileFiles,
+            os.path.join(self.distdir, "plugins"),
+        ]
         if args.suite == "jstestbrowser":
             args.extraProfileFiles.append(
-                os.path.join(
-                    self.topobjdir,
-                    "dist",
-                    "test-stage",
-                    "jsreftest",
-                    "tests",
-                    "js",
-                    "src",
-                    "tests",
-                    "user.js",
-                )
+                os.path.join(os.path.dirname(manifest), "user.js")
             )
+        args.symbolsPath = args.symbolsPath or os.path.join(
+            self.distdir, "crashreporter-symbols"
+        )
+        args.sandboxReadWhitelist = [
+            *args.sandboxReadWhitelist,
+            self.topsrcdir,
+            self.topobjdir,
+        ]
 
         self.log_manager.enable_unstructured()
         try:
-            rv = runreftest.run_test_harness(parser, args)
+            return runreftest.run_test_harness(parser, args)
         finally:
             self.log_manager.disable_unstructured()
-
-        return rv
 
 
 def process_test_objects(kwargs):
@@ -90,10 +72,10 @@ def process_test_objects(kwargs):
     reftest tests argument."""
 
     if "test_objects" in kwargs:
-        if kwargs["tests"] is None:
-            kwargs["tests"] = []
-        kwargs["tests"].extend(item["path"] for item in kwargs["test_objects"])
-        del kwargs["test_objects"]
+        kwargs["tests"] = [
+            *(kwargs["tests"] or []),
+            *(item["path"] for item in kwargs.pop("test_objects")),
+        ]
 
 
 def get_parser():
@@ -165,10 +147,8 @@ def _run_reftest(command_context, **kwargs):
         log.add_handler(ResourceHandler(command_context))
 
     reftest = command_context._spawn(ReftestRunner)
-    reftest.log_manager.enable_unstructured()
-    rv = reftest.run_desktop_test(**kwargs)
-
-    if created_logger:
-        kwargs["log"].shutdown()
-
-    return rv
+    try:
+        return reftest.run_desktop_test(**kwargs)
+    finally:
+        if created_logger:
+            kwargs["log"].shutdown()

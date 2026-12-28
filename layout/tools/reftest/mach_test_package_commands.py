@@ -9,15 +9,11 @@ from argparse import Namespace
 from mach.decorators import Command
 
 here = os.path.abspath(os.path.dirname(__file__))
-DEFAULT_MANIFESTS = {
-    "reftest": "layout/reftests/reftest.list",
-    "crashtest": "testing/crashtest/crashtests.list",
-    "jstestbrowser": "js/src/tests/jstests.list",
-}
 
 
 def run_reftest(context, **kwargs):
     from mozlog.commandline import setup_logging
+    from reftestcommandline import DEFAULT_MANIFESTS
 
     if not kwargs.get("log"):
         kwargs["log"] = setup_logging("reftest", kwargs, {"mach": sys.stdout})
@@ -49,8 +45,10 @@ def run_reftest(context, **kwargs):
     from runreftest import run_test_harness
 
     args.app = args.app or context.firefox_bin
-    if args.app and args.xrePath is None:
-        args.xrePath = context.application_directories(args.app).runtime
+    if args.app:
+        application = context.application_directories(args.app)
+        args.xrePath = args.xrePath or application.runtime
+        args.appResourcesPath = application.resources
     args.extraProfileFiles = [
         *args.extraProfileFiles,
         os.path.join(context.bin_dir, "plugins"),

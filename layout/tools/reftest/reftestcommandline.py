@@ -1,11 +1,16 @@
 import argparse
 import os
-import sys
 from urllib.parse import urlparse
 
 import mozlog
 
 here = os.path.abspath(os.path.dirname(__file__))
+
+DEFAULT_MANIFESTS = {
+    "reftest": "layout/reftests/reftest.list",
+    "crashtest": "testing/crashtest/crashtests.list",
+    "jstestbrowser": "js/src/tests/jstests.list",
+}
 
 
 class ReftestArgumentsParser(argparse.ArgumentParser):
@@ -277,7 +282,7 @@ class ReftestArgumentsParser(argparse.ArgumentParser):
 
         self.add_argument(
             "--suite",
-            choices=["reftest", "crashtest", "jstestbrowser"],
+            choices=tuple(DEFAULT_MANIFESTS),
             default=None,
             help=argparse.SUPPRESS,
         )
@@ -369,9 +374,7 @@ class ReftestArgumentsParser(argparse.ArgumentParser):
 
     def set_default_suite(self, options):
         manifests = {
-            "reftest.list": "reftest",
-            "crashtests.list": "crashtest",
-            "jstests.list": "jstestbrowser",
+            os.path.basename(path): suite for suite, path in DEFAULT_MANIFESTS.items()
         }
 
         for test_path in options.tests:
@@ -470,25 +473,35 @@ class ReftestArgumentsParser(argparse.ArgumentParser):
             options.marionette_startup_timeout = 900
             options.marionette_socket_timeout = 540
 
-        if not options.tests:
-            self.error("No test files specified.")
+        if not options.app and self.build_obj:
+            from mozbuild.base import BinaryNotFoundException
 
-        if options.app is None:
+            try:
+                options.app = self.build_obj.get_binary_path()
+            except BinaryNotFoundException as error:
+                self.error(f"{error}\n\n{error.help()}")
+        if not options.app:
+            self.error("could not find the application path, --appname must be specified")
+        options.app = reftest.getFullPath(options.app)
+        if not os.path.isfile(options.app):
+            self.error(f"Application not found: {options.app}")
+
+        if not getattr(options, "appResourcesPath", None) or not options.xrePath:
+            from mozrunner.utils import get_application_directories
+
+            build_info = None
             if self.build_obj:
-                from mozbuild.base import BinaryNotFoundException
+                from mozbuild.mozinfo import build_dict
 
-                try:
-                    bin_dir = self.build_obj.get_binary_path()
-                except BinaryNotFoundException as e:
-                    print(f"{e}\n\n{e.help()}\n", file=sys.stderr)
-                    sys.exit(1)
-            else:
-                bin_dir = None
-
-            if bin_dir:
-                options.app = bin_dir
+                build_info = build_dict(self.build_obj.config_environment)
+            try:
+                application = get_application_directories(options.app, build_info)
+            except ValueError as error:
+                self.error(str(error))
+            options.xrePath = options.xrePath or application.runtime
+            options.appResourcesPath = application.resources
 
         if options.symbolsPath and len(urlparse(options.symbolsPath).scheme) < 2:
             options.symbolsPath = reftest.getFullPath(options.symbolsPath)
 
-        options.utilityPath = reftest.getFullPath(options.utilityPath)
+        options.utilityPath = reftest.getFullPath(options.utilityPath or options.xrePath)

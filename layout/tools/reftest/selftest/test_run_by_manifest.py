@@ -23,7 +23,7 @@ def test_browser_launch_is_attributed_to_its_manifest():
     # runs for real: no Firefox is started, the test list and the browser run
     # of each manifest are mocked, and the state the harness would otherwise
     # set up from the command line is set by hand.
-    reftest = runreftest.RefTest("reftest")
+    reftest = runreftest.RefTest()
     reftest.log = StructuredLogger("test_run_by_manifest")
     reftest.outputHandler = SimpleNamespace(results={})
     reftest.getGtkTheme = lambda: ""

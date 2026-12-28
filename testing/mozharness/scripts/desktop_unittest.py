@@ -7,7 +7,6 @@
 import copy
 import glob
 import json
-import multiprocessing
 import os
 import re
 import shutil
@@ -593,10 +592,6 @@ class DesktopUnittest(TestingMixin, MercurialScript, MozbaseMixin, CodeCoverageM
         for requirements_file in requirements_files:
             self.register_virtualenv_module(requirements=[requirements_file])
 
-        _python_interp = self.query_exe("python")
-        if "win" in self.platform_name() and os.path.exists(_python_interp):
-            multiprocessing.set_executable(_python_interp)
-
     def _query_symbols_url(self):
         """query the full symbols URL based upon binary URL"""
         # may break with name convention changes but is one less 'input' for script
@@ -1171,25 +1166,6 @@ class DesktopUnittest(TestingMixin, MercurialScript, MozbaseMixin, CodeCoverageM
                 # may not be able to access process info for all processes
                 continue
 
-    def _remove_xen_clipboard(self):
-        """
-        When running on a Windows 7 VM, we have XenDPriv.exe running which
-        interferes with the clipboard, lets terminate this process and remove
-        the binary so it doesn't restart
-        """
-        if not self._is_windows():
-            return
-
-        self._kill_named_proc("XenDPriv.exe")
-        xenpath = os.path.join(
-            os.environ["ProgramFiles"], "Citrix", "XenTools", "XenDPriv.exe"
-        )
-        try:
-            if os.path.isfile(xenpath):
-                os.remove(xenpath)
-        except Exception as e:
-            self.error("Error: Failure to remove file %s: %s" % (xenpath, str(e)))
-
     def _report_system_info(self):
         """
         Create the system-info.log artifact file, containing a variety of
@@ -1207,9 +1183,7 @@ class DesktopUnittest(TestingMixin, MercurialScript, MozbaseMixin, CodeCoverageM
                 f.write("\nVirtual memory: %s\n" % str(psutil.virtual_memory()))
                 f.write("\nDisk partitions: %s\n" % str(psutil.disk_partitions()))
                 f.write("\nDisk usage (/): %s\n" % str(psutil.disk_usage(os.path.sep)))
-                if not self._is_windows():
-                    # bug 1417189: frequent errors querying users on Windows
-                    f.write("\nUsers: %s\n" % str(psutil.users()))
+                f.write("\nUsers: %s\n" % str(psutil.users()))
                 f.write("\nNetwork connections:\n")
                 try:
                     for nc in psutil.net_connections():
@@ -1238,7 +1212,6 @@ class DesktopUnittest(TestingMixin, MercurialScript, MozbaseMixin, CodeCoverageM
     # preflight_run_tests defined in TestingMixin.
 
     def run_tests(self):
-        self._remove_xen_clipboard()
         self.mkdir_p(self.query_abs_dirs()["abs_blob_upload_dir"])
         self._report_system_info()
         self.start_time = datetime.now()
