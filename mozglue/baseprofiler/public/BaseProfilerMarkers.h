@@ -83,9 +83,8 @@ ProfileBufferBlockIndex AddMarker(
     const ProfilerString8View& aName, const MarkerCategory& aCategory,
     MarkerOptions&& aOptions, MarkerType aMarkerType,
     const PayloadArguments&... aPayloadArguments) {
-  // Record base markers whenever the core buffer is in session.
-  // TODO: When profiler_thread_is_being_profiled becomes available from
-  // mozglue, use it instead.
+  // Record markers whenever the core buffer is in session, including after
+  // Gecko takes over the buffer and the Base Profiler has stopped.
   ProfileChunkedBuffer& coreBuffer =
       ::mozilla::baseprofiler::profiler_get_core_buffer();
   if (!coreBuffer.IsInSession()) {
@@ -112,16 +111,6 @@ inline ProfileBufferBlockIndex AddMarker(const ProfilerString8View& aName,
     ::mozilla::baseprofiler::AddMarker(                              \
         markerName, ::mozilla::baseprofiler::category::categoryName, \
         ##__VA_ARGS__);                                              \
-  } while (false)
-
-// Same as `AddMarker()` (with payload).
-#define BASE_PROFILER_MARKER(markerName, categoryName, options, MarkerType,   \
-                             ...)                                             \
-  do {                                                                        \
-    AUTO_PROFILER_STATS(BASE_PROFILER_MARKER_with_##MarkerType);              \
-    ::mozilla::baseprofiler::AddMarker(                                       \
-        markerName, ::mozilla::baseprofiler::category::categoryName, options, \
-        ::mozilla::baseprofiler::markers::MarkerType{}, ##__VA_ARGS__);       \
   } while (false)
 
 namespace mozilla::baseprofiler::markers {

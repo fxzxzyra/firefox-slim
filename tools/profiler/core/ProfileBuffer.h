@@ -80,8 +80,7 @@ class ProfileBuffer final {
   void StreamMarkersToJSON(SpliceableJSONWriter& aWriter,
                            ProfilerThreadId aThreadId,
                            const mozilla::TimeStamp& aProcessStartTime,
-                           double aSinceTime, UniqueStacks& aUniqueStacks,
-                           mozilla::ProgressLogger aProgressLogger) const;
+                           UniqueStacks& aUniqueStacks) const;
 
   // Stream samples and markers from all threads that `aProcessStreamingContext`
   // accepts.
@@ -93,12 +92,9 @@ class ProfileBuffer final {
                                 double aSinceTime,
                                 mozilla::ProgressLogger aProgressLogger) const;
   void StreamProfilerOverheadToJSON(
-      SpliceableJSONWriter& aWriter,
-      const mozilla::TimeStamp& aProcessStartTime, double aSinceTime,
+      SpliceableJSONWriter& aWriter, double aSinceTime,
       mozilla::ProgressLogger aProgressLogger) const;
-  void StreamCountersToJSON(SpliceableJSONWriter& aWriter,
-                            const mozilla::TimeStamp& aProcessStartTime,
-                            double aSinceTime,
+  void StreamCountersToJSON(SpliceableJSONWriter& aWriter, double aSinceTime,
                             mozilla::ProgressLogger aProgressLogger) const;
 
   // Stream JavaScript source table to JSON and return mapping from sourceId
@@ -119,29 +115,6 @@ class ProfileBuffer final {
                            const RunningTimes& aRunningTimes);
 
   void DiscardSamplesBeforeTime(double aTime);
-
-  // Read an entry in the buffer.
-  ProfileBufferEntry GetEntry(uint64_t aPosition) const {
-    return mEntries.ReadAt(
-        mozilla::ProfileBufferBlockIndex::CreateFromProfileBufferIndex(
-            aPosition),
-        [&](mozilla::Maybe<mozilla::ProfileBufferEntryReader>&& aMER) {
-          ProfileBufferEntry entry;
-          if (aMER.isSome()) {
-            if (aMER->CurrentBlockIndex().ConvertToProfileBufferIndex() ==
-                aPosition) {
-              // If we're here, it means `aPosition` pointed at a valid block.
-              MOZ_RELEASE_ASSERT(aMER->RemainingBytes() <= sizeof(entry));
-              aMER->ReadBytes(&entry, aMER->RemainingBytes());
-            } else {
-              // EntryReader at the wrong position, pretend to have read
-              // everything.
-              aMER->SetRemainingBytes(0);
-            }
-          }
-          return entry;
-        });
-  }
 
   size_t SizeOfExcludingThis(mozilla::MallocSizeOf aMallocSizeOf) const;
   size_t SizeOfIncludingThis(mozilla::MallocSizeOf aMallocSizeOf) const;

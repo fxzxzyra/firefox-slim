@@ -8,6 +8,11 @@
 #define mozilla_dom_AsyncLogger_h
 
 #include <atomic>
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <iterator>
 #include <thread>
 
 #include "GeckoProfiler.h"
@@ -16,8 +21,6 @@
 #include "mozilla/Sprintf.h"
 #include "mozilla/TimeStamp.h"
 #include "mozilla/dom/UnboundedMPSCQueue.h"
-
-#  include <unistd.h>
 
 namespace mozilla {
 
@@ -79,12 +82,6 @@ const size_t PAYLOAD_TOTAL_SIZE = 2 << 9;
 class AsyncLogger {
  public:
   enum class TracingPhase : uint8_t { BEGIN, END, COMPLETE };
-
-  const char TRACING_PHASE_STRINGS[3] = {'B', 'E', 'X'};
-
-  struct TextPayload {
-    char mPayload[PAYLOAD_TOTAL_SIZE - MPSC_MSG_RESERVED];
-  };
 
   // The order of the fields is important here to minimize padding.
   struct TracePayload {
@@ -160,10 +157,9 @@ class AsyncLogger {
   }
 
   // Log something that has a beginning and an end
-  void Log(const char* aName, const char* aCategory, const char* aComment,
-           TracingPhase aPhase) {
+  bool Log(const char* aName, const char* aComment, TracingPhase aPhase) {
     if (!BeginLogging()) {
-      return;
+      return false;
     }
 
     auto* msg = new UnboundedMPSCQueue<TracePayload>::Message();
@@ -188,12 +184,12 @@ class AsyncLogger {
     }
     mMessageQueueProfiler.Push(msg);
     EndLogging();
+    return true;
   }
 
   // Log something that has a beginning and a duration
-  void LogDuration(const char* aName, const char* aCategory, uint64_t aDuration,
-                   uint64_t aFrames, uint64_t aSampleRate) {
-    if (!BeginLogging()) {
+  void LogDuration(const char* aName, uint64_t aFrames, uint64_t aSampleRate) {
+    if (!aSampleRate || !BeginLogging()) {
       return;
     }
 
@@ -301,11 +297,6 @@ class AsyncLogger {
         Sleep();
       }
     });
-  }
-
-  uint64_t NowInUs() {
-    static TimeStamp base = TimeStamp::Now();
-    return (TimeStamp::Now() - base).ToMicroseconds();
   }
 
   void Sleep() { std::this_thread::sleep_for(std::chrono::milliseconds(10)); }

@@ -28,10 +28,10 @@ pub struct ProfilerTime(pub(crate) mozilla::TimeStamp);
 
 impl ProfilerTime {
     pub fn now() -> ProfilerTime {
-        let mut marker_timing = MaybeUninit::<mozilla::TimeStamp>::uninit();
+        let mut timestamp = MaybeUninit::<mozilla::TimeStamp>::uninit();
         unsafe {
-            bindings::gecko_profiler_construct_timestamp_now(marker_timing.as_mut_ptr());
-            ProfilerTime(marker_timing.assume_init())
+            bindings::gecko_profiler_construct_timestamp_now(timestamp.as_mut_ptr());
+            ProfilerTime(timestamp.assume_init())
         }
     }
 

@@ -5,26 +5,31 @@
 #include "ProfilerCodeAddressService.h"
 
 #include "platform.h"
+#include "mozilla/BinarySearch.h"
 #include "mozilla/StackWalk.h"
 
 using namespace mozilla;
 
-#if defined(XP_LINUX) || defined(XP_FREEBSD)
-static char* SearchSymbolTable(SymbolTable& aTable, uint32_t aOffset) {
+bool SymbolTable::GetSymbol(uint32_t aOffset, nsACString& aResult) const {
   size_t index;
-  bool exact =
-      BinarySearch(aTable.mAddrs, 0, aTable.mAddrs.Length(), aOffset, &index);
-
-  if (index == 0 && !exact) {
-    // Our offset is before the first symbol in the table; no result.
-    return nullptr;
+  const bool exact = BinarySearch(mAddrs, 0, mAddrs.Length(), aOffset, &index);
+  if (!exact) {
+    if (index == 0) {
+      return false;
+    }
+    --index;
   }
 
-  // Extract the (mangled) symbol name out of the string table.
-  auto strings = reinterpret_cast<char*>(aTable.mBuffer.Elements());
+  const auto* strings = reinterpret_cast<const char*>(mBuffer.Elements());
+  aResult.Assign(strings + mIndex[index], mIndex[index + 1] - mIndex[index]);
+  return true;
+}
+
+static char* SearchSymbolTable(const SymbolTable& aTable, uint32_t aOffset) {
   nsCString symbol;
-  symbol.Append(strings + aTable.mIndex[index - 1],
-                aTable.mIndex[index] - aTable.mIndex[index - 1]);
+  if (!aTable.GetSymbol(aOffset, symbol)) {
+    return nullptr;
+  }
 
   // First try demangling as a Rust identifier.
   char demangled[1024];
@@ -37,31 +42,39 @@ static char* SearchSymbolTable(SymbolTable& aTable, uint32_t aOffset) {
   // Use the mangled name if we didn't successfully demangle.
   return strdup(demangled[0] != '\0' ? demangled : symbol.get());
 }
-#endif
 
 bool ProfilerCodeAddressService::GetFunction(const void* aPc,
                                              nsACString& aResult) {
   Entry& entry = GetEntry(aPc);
 
-#if defined(XP_LINUX) || defined(XP_FREEBSD)
-  // On Linux, most symbols will not be found by the MozDescribeCodeAddress call
-  // that GetEntry does.  So we read the symbol table directly from the ELF
-  // image.
-
-  // SymbolTable currently assumes library offsets will not be larger than
-  // 4 GiB.
-  if (entry.mLOffset <= 0xFFFFFFFF && !entry.mFunction) {
-    auto p = mSymbolTables.lookupForAdd(entry.mLibrary);
-    if (!p) {
-      if (!mSymbolTables.add(p, entry.mLibrary, SymbolTable())) {
-        MOZ_CRASH("ProfilerCodeAddressService OOM");
+  // dladdr may use the mapped image start as its base, whereas ELF symbols
+  // use virtual addresses. Resolve the PC through the same load ranges used
+  // in the profile's shared-library metadata, including non-PIE executables.
+  if (!entry.mFunction) {
+    const auto pc = reinterpret_cast<uintptr_t>(aPc);
+    for (size_t i = 0; i < mLibraries.GetSize(); ++i) {
+      const auto& library = mLibraries.GetEntry(i);
+      if (pc < library.GetStart() || pc >= library.GetEnd()) {
+        continue;
       }
-      profiler_get_symbol_table(entry.mLibrary, nullptr, &p->value());
+      const uintptr_t address = pc - library.GetStart() + library.GetOffset();
+      // The compact symbol table stores 32-bit ELF virtual addresses.
+      if (address <= UINT32_MAX) {
+        auto p = mSymbolTables.lookupForAdd(entry.mLibrary);
+        if (!p) {
+          if (!mSymbolTables.add(p, entry.mLibrary, SymbolTable())) {
+            MOZ_CRASH("ProfilerCodeAddressService OOM");
+          }
+          profiler_get_symbol_table(library.GetDebugPath().c_str(),
+                                    library.GetBreakpadId().c_str(),
+                                    &p->value());
+        }
+        entry.mFunction =
+            SearchSymbolTable(p->value(), static_cast<uint32_t>(address));
+      }
+      break;
     }
-    entry.mFunction =
-        SearchSymbolTable(p->value(), static_cast<uint32_t>(entry.mLOffset));
   }
-#endif
 
   if (!entry.mFunction || entry.mFunction[0] == '\0') {
     return false;

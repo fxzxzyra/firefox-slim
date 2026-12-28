@@ -569,7 +569,6 @@ void EHAddrSpace::Update() {
 }
 
 EHState::EHState(const mcontext_t& context) {
-#ifdef linux
   mRegs[0] = context.arm_r0;
   mRegs[1] = context.arm_r1;
   mRegs[2] = context.arm_r2;
@@ -586,9 +585,6 @@ EHState::EHState(const mcontext_t& context) {
   mRegs[13] = context.arm_sp;
   mRegs[14] = context.arm_lr;
   mRegs[15] = context.arm_pc;
-#else
-#  error "Unhandled OS for ARM EHABI unwinding"
-#endif
 }
 
 }  // namespace mozilla

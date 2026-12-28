@@ -102,8 +102,6 @@ class ProfilerParent final : public PProfilerParent {
   void RequestChunkManagerUpdate();
 
   base::ProcessId mChildPid;
-  nsTArray<MozPromiseHolder<SingleProcessProfilePromise>>
-      mPendingRequestedProfiles;
   bool mDestroyed;
 
  private:

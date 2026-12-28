@@ -7,7 +7,6 @@ const {
   initializeMeasurements,
   startMeasurements,
   stopMeasurements,
-  finalizeMeasurements,
 } = require("./utils/support_measurements");
 
 module.exports = logTest(
@@ -26,7 +25,6 @@ module.exports = logTest(
       context,
       commands,
       context.options.browsertime.cpuTime_test,
-      context.options.browsertime.power_test,
       context.options.browsertime.wallclock_tracking_test
     );
 
@@ -124,7 +122,6 @@ module.exports = logTest(
         }
       });
     }
-    await finalizeMeasurements();
 
     context.log.info("Browsertime benchmark ended.");
     return ret;

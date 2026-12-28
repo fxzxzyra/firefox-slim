@@ -35,11 +35,11 @@
 #include "mozilla/Atomics.h"
 #include "mozilla/BaseProfilerDetail.h"
 #include "mozilla/Logging.h"
+#include "mozilla/Maybe.h"
 #include "mozilla/ProfileBufferEntrySerialization.h"
 #include "mozilla/ProfileJSONWriter.h"
 #include "mozilla/ProfilerUtils.h"
 #include "mozilla/ProgressLogger.h"
-#include "mozilla/SharedLibraries.h"
 #include "mozilla/TimeStamp.h"
 #include "mozilla/UniquePtr.h"
 #include "mozilla/Vector.h"
@@ -144,9 +144,6 @@ class ProfilingLog {
 // future sampling; this is not time critical, nor dependent on anything else.
 extern mozilla::Atomic<int, mozilla::MemoryOrdering::Relaxed> gSkipSampling;
 
-void AppendSharedLibraries(mozilla::JSONWriter& aWriter,
-                           const SharedLibraryInfo& aInfo);
-
 // Convert the array of strings to a bitfield.
 uint32_t ParseFeaturesFromStringArray(const char** aFeatures,
                                       uint32_t aFeatureCount,
@@ -192,32 +189,23 @@ extern "C" {
 bool profiler_get_symbol_table(const char* debug_path, const char* breakpad_id,
                                mozilla::SymbolTable* symbol_table);
 
+// Both pointers must be non-null. On success, writes an ASCII name truncated
+// to fit in the buffer, including its terminating NUL. On failure, writes
+// nothing.
 bool profiler_demangle_rust(const char* mangled, char* buffer, size_t len);
 }
 
-// For each running times value, call MACRO(index, name, unit, jsonProperty)
-#define PROFILER_FOR_EACH_RUNNING_TIME(MACRO) \
-  MACRO(0, ThreadCPU, Delta, threadCPUDelta)
-
-// This class contains all "running times" such as CPU usage measurements.
-// All measurements are listed in `PROFILER_FOR_EACH_RUNNING_TIME` above.
-// Each measurement is optional and only takes a value when explicitly set.
-// Two RunningTimes object may be subtracted, to get the difference between
-// known values.
+// A CPU clock reading or the difference between two readings. Zero means
+// the thread was idle. A missing measurement must not be treated as idle.
 class RunningTimes {
  public:
-  constexpr RunningTimes() = default;
-
-  // Constructor with only a timestamp, useful when no measurements will be
-  // taken.
-  constexpr explicit RunningTimes(const mozilla::TimeStamp& aTimeStamp)
+  RunningTimes() = default;
+  explicit RunningTimes(const mozilla::TimeStamp& aTimeStamp)
       : mPostMeasurementTimeStamp(aTimeStamp) {}
 
-  constexpr void Clear() { *this = RunningTimes{}; }
+  void Clear() { *this = RunningTimes{}; }
+  bool IsEmpty() const { return mCpuTimeNs.isNothing(); }
 
-  constexpr bool IsEmpty() const { return mKnownBits == 0; }
-
-  // This should be called right after CPU measurements have been taken.
   void SetPostMeasurementTimeStamp(const mozilla::TimeStamp& aTimeStamp) {
     mPostMeasurementTimeStamp = aTimeStamp;
   }
@@ -226,129 +214,38 @@ class RunningTimes {
     return mPostMeasurementTimeStamp;
   }
 
-  // Should be filled for any registered thread.
+  void SetCpuTimeNs(mozilla::Maybe<uint64_t> aTime) { mCpuTimeNs = aTime; }
+  mozilla::Maybe<uint64_t> CpuTimeNs() const { return mCpuTimeNs; }
 
-#define RUNNING_TIME_MEMBER(index, name, unit, jsonProperty)          \
-  constexpr bool Is##name##unit##Known() const {                      \
-    return (mKnownBits & mGot##name##unit) != 0;                      \
-  }                                                                   \
-                                                                      \
-  constexpr void Clear##name##unit() {                                \
-    m##name##unit = 0;                                                \
-    mKnownBits &= ~mGot##name##unit;                                  \
-  }                                                                   \
-                                                                      \
-  constexpr void Reset##name##unit(uint64_t a##name##unit) {          \
-    m##name##unit = a##name##unit;                                    \
-    mKnownBits |= mGot##name##unit;                                   \
-  }                                                                   \
-                                                                      \
-  constexpr void Set##name##unit(uint64_t a##name##unit) {            \
-    MOZ_ASSERT(!Is##name##unit##Known(), #name #unit " already set"); \
-    Reset##name##unit(a##name##unit);                                 \
-  }                                                                   \
-                                                                      \
-  constexpr mozilla::Maybe<uint64_t> Get##name##unit() const {        \
-    if (Is##name##unit##Known()) {                                    \
-      return mozilla::Some(m##name##unit);                            \
-    }                                                                 \
-    return mozilla::Nothing{};                                        \
-  }                                                                   \
-                                                                      \
-  constexpr mozilla::Maybe<uint64_t> GetJson##name##unit() const {    \
-    if (Is##name##unit##Known()) {                                    \
-      return mozilla::Some(ConvertRawToJson(m##name##unit));          \
-    }                                                                 \
-    return mozilla::Nothing{};                                        \
-  }
-
-  PROFILER_FOR_EACH_RUNNING_TIME(RUNNING_TIME_MEMBER)
-
-#undef RUNNING_TIME_MEMBER
-
-  // Take values from another RunningTimes.
-  RunningTimes& TakeFrom(RunningTimes& aOther) {
-    if (!aOther.IsEmpty()) {
-#define RUNNING_TIME_TAKE(index, name, unit, jsonProperty)   \
-  if (aOther.Is##name##unit##Known()) {                      \
-    Set##name##unit(std::exchange(aOther.m##name##unit, 0)); \
-  }
-
-      PROFILER_FOR_EACH_RUNNING_TIME(RUNNING_TIME_TAKE)
-
-#undef RUNNING_TIME_TAKE
-
-      aOther.mKnownBits = 0;
-    }
-    return *this;
-  }
-
-  // Difference from `aBefore` to `this`. Any unknown makes the result unknown.
-  // PostMeasurementTimeStamp set to `this` PostMeasurementTimeStamp, to keep
-  // the most recent timestamp associated with the end of the interval over
-  // which the difference applies.
   RunningTimes operator-(const RunningTimes& aBefore) const {
-    RunningTimes diff;
-    diff.mPostMeasurementTimeStamp = mPostMeasurementTimeStamp;
-#define RUNNING_TIME_SUB(index, name, unit, jsonProperty)           \
-  if (Is##name##unit##Known() && aBefore.Is##name##unit##Known()) { \
-    diff.Set##name##unit(m##name##unit - aBefore.m##name##unit);    \
-  }
-
-    PROFILER_FOR_EACH_RUNNING_TIME(RUNNING_TIME_SUB)
-
-#undef RUNNING_TIME_SUB
+    RunningTimes diff(mPostMeasurementTimeStamp);
+    if (mCpuTimeNs && aBefore.mCpuTimeNs) {
+      diff.mCpuTimeNs = mozilla::Some(*mCpuTimeNs - *aBefore.mCpuTimeNs);
+    }
     return diff;
   }
 
  private:
-  friend mozilla::ProfileBufferEntryWriter::Serializer<RunningTimes>;
-  friend mozilla::ProfileBufferEntryReader::Deserializer<RunningTimes>;
-
-  // Platform-dependent.
-  static uint64_t ConvertRawToJson(uint64_t aRawValue);
-
   mozilla::TimeStamp mPostMeasurementTimeStamp;
-
-  uint32_t mKnownBits = 0u;
-
-#define RUNNING_TIME_MEMBER(index, name, unit, jsonProperty) \
-  static constexpr uint32_t mGot##name##unit = 1u << index;  \
-  uint64_t m##name##unit = 0;
-
-  PROFILER_FOR_EACH_RUNNING_TIME(RUNNING_TIME_MEMBER)
-
-#undef RUNNING_TIME_MEMBER
+  mozilla::Maybe<uint64_t> mCpuTimeNs;
 };
 
+// The buffer stores a one-byte presence flag followed by the optional
+// ULEB128 CPU delta. The sample already carries its own timestamp.
 template <>
 struct mozilla::ProfileBufferEntryWriter::Serializer<RunningTimes> {
   static Length Bytes(const RunningTimes& aRunningTimes) {
-    Length bytes = 0;
-
-#define RUNNING_TIME_SERIALIZATION_BYTES(index, name, unit, jsonProperty) \
-  if (aRunningTimes.Is##name##unit##Known()) {                            \
-    bytes += ULEB128Size(aRunningTimes.m##name##unit);                    \
-  }
-
-    PROFILER_FOR_EACH_RUNNING_TIME(RUNNING_TIME_SERIALIZATION_BYTES)
-
-#undef RUNNING_TIME_SERIALIZATION_BYTES
-    return ULEB128Size(aRunningTimes.mKnownBits) + bytes;
+    auto delta = aRunningTimes.CpuTimeNs();
+    return 1 + (delta ? ULEB128Size(*delta) : 0);
   }
 
   static void Write(ProfileBufferEntryWriter& aEW,
                     const RunningTimes& aRunningTimes) {
-    aEW.WriteULEB128(aRunningTimes.mKnownBits);
-
-#define RUNNING_TIME_SERIALIZE(index, name, unit, jsonProperty) \
-  if (aRunningTimes.Is##name##unit##Known()) {                  \
-    aEW.WriteULEB128(aRunningTimes.m##name##unit);              \
-  }
-
-    PROFILER_FOR_EACH_RUNNING_TIME(RUNNING_TIME_SERIALIZE)
-
-#undef RUNNING_TIME_SERIALIZE
+    auto delta = aRunningTimes.CpuTimeNs();
+    aEW.WriteULEB128(delta ? 1u : 0u);
+    if (delta) {
+      aEW.WriteULEB128(*delta);
+    }
   }
 };
 
@@ -360,23 +257,10 @@ struct mozilla::ProfileBufferEntryReader::Deserializer<RunningTimes> {
   }
 
   static RunningTimes Read(ProfileBufferEntryReader& aER) {
-    // Start with empty running times, everything is cleared.
     RunningTimes times;
-
-    // This sets all the bits into mKnownBits, we don't need to modify it
-    // further.
-    times.mKnownBits = aER.ReadULEB128<uint32_t>();
-
-    // For each member that should be known, read its value.
-#define RUNNING_TIME_DESERIALIZE(index, name, unit, jsonProperty)           \
-  if (times.Is##name##unit##Known()) {                                      \
-    times.m##name##unit = aER.ReadULEB128<decltype(times.m##name##unit)>(); \
-  }
-
-    PROFILER_FOR_EACH_RUNNING_TIME(RUNNING_TIME_DESERIALIZE)
-
-#undef RUNNING_TIME_DESERIALIZE
-
+    if (aER.ReadULEB128<uint32_t>() & 1u) {
+      times.SetCpuTimeNs(Some(aER.ReadULEB128<uint64_t>()));
+    }
     return times;
   }
 };

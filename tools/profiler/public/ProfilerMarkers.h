@@ -480,7 +480,6 @@ class AutoProfilerFmtMarker {
 
  private:
   const char* mMarkerName;
-  mozilla::TimeStamp startTime;
   mozilla::MarkerCategory mCategory;
   mozilla::MarkerOptions mOptions;
   char mFormatted[TextLength]{};

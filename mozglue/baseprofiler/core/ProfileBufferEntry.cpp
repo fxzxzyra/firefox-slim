@@ -4,6 +4,7 @@
 
 #include "ProfileBufferEntry.h"
 
+#include <string>
 #include <type_traits>
 
 #include "mozilla/Logging.h"
@@ -15,7 +16,7 @@
 #include "mozilla/BaseProfilerMarkers.h"
 #include "platform.h"
 #include "ProfileBuffer.h"
-#include "ProfilerBacktrace.h"
+#include "ProfiledThreadData.h"
 
 namespace mozilla {
 namespace baseprofiler {
@@ -225,12 +226,10 @@ UniqueStacks::StackKey UniqueStacks::AppendFrame(const StackKey& aStack,
                   GetOrAddFrameIndex(aFrame));
 }
 
-bool UniqueStacks::FrameKey::NormalFrameData::operator==(
-    const NormalFrameData& aOther) const {
+bool UniqueStacks::FrameKey::operator==(const FrameKey& aOther) const {
   return mLocation == aOther.mLocation &&
          mRelevantForJS == aOther.mRelevantForJS &&
-         mInnerWindowID == aOther.mInnerWindowID && mLine == aOther.mLine &&
-         mColumn == aOther.mColumn && mCategoryPair == aOther.mCategoryPair;
+         mCategoryPair == aOther.mCategoryPair;
 }
 
 UniqueStacks::UniqueStacks()
@@ -264,7 +263,7 @@ uint32_t UniqueStacks::GetOrAddFrameIndex(const FrameKey& aFrame) {
   }
 
   MOZ_RELEASE_ASSERT(mFrameToIndexMap.add(entry, aFrame, count));
-  StreamNonJITFrame(aFrame);
+  StreamFrame(aFrame);
   return count;
 }
 
@@ -288,39 +287,27 @@ void UniqueStacks::StreamStack(const StackKey& aStack) {
   writer.IntElement(FRAME, aStack.mFrameIndex);
 }
 
-void UniqueStacks::StreamNonJITFrame(const FrameKey& aFrame) {
-  using NormalFrameData = FrameKey::NormalFrameData;
-
+void UniqueStacks::StreamFrame(const FrameKey& aFrame) {
   enum Schema : uint32_t {
     LOCATION = 0,
     RELEVANT_FOR_JS = 1,
     INNER_WINDOW_ID = 2,
     IMPLEMENTATION = 3,
-    LINE = 4,
-    COLUMN = 5,
     CATEGORY = 6,
     SUBCATEGORY = 7
   };
 
   AutoArraySchemaWithStringsWriter writer(mFrameTableWriter, *mUniqueStrings);
 
-  const NormalFrameData& data = aFrame.mData.as<NormalFrameData>();
-  writer.StringElement(LOCATION, data.mLocation);
-  writer.BoolElement(RELEVANT_FOR_JS, data.mRelevantForJS);
+  writer.StringElement(LOCATION, aFrame.mLocation);
+  writer.BoolElement(RELEVANT_FOR_JS, aFrame.mRelevantForJS);
 
-  // It's okay to convert uint64_t to double here because DOM always creates IDs
-  // that are convertible to double.
-  writer.DoubleElement(INNER_WINDOW_ID, data.mInnerWindowID);
+  // Keep the shared frame schema's window slot; Base labels have no window.
+  writer.DoubleElement(INNER_WINDOW_ID, 0);
 
-  if (data.mLine.isSome()) {
-    writer.IntElement(LINE, *data.mLine);
-  }
-  if (data.mColumn.isSome()) {
-    writer.IntElement(COLUMN, *data.mColumn);
-  }
-  if (data.mCategoryPair.isSome()) {
+  if (aFrame.mCategoryPair.isSome()) {
     const ProfilingCategoryPairInfo& info =
-        GetProfilingCategoryPairInfo(*data.mCategoryPair);
+        GetProfilingCategoryPairInfo(*aFrame.mCategoryPair);
     writer.IntElement(CATEGORY, uint32_t(info.mCategory));
     writer.IntElement(SUBCATEGORY, info.mSubcategoryIndex);
   }
@@ -329,7 +316,6 @@ void UniqueStacks::StreamNonJITFrame(const FrameKey& aFrame) {
 struct ProfileSample {
   uint32_t mStack;
   double mTime;
-  Maybe<double> mResponsiveness;
 };
 
 static void WriteSample(SpliceableJSONWriter& aWriter,
@@ -337,7 +323,6 @@ static void WriteSample(SpliceableJSONWriter& aWriter,
   enum Schema : uint32_t {
     STACK = 0,
     TIME = 1,
-    EVENT_DELAY = 2,
   };
 
   AutoArraySchemaWriter writer(aWriter);
@@ -345,10 +330,6 @@ static void WriteSample(SpliceableJSONWriter& aWriter,
   writer.IntElement(STACK, aSample.mStack);
 
   writer.TimeMsElement(TIME, aSample.mTime);
-
-  if (aSample.mResponsiveness.isSome()) {
-    writer.DoubleElement(EVENT_DELAY, *aSample.mResponsiveness);
-  }
 }
 
 class EntryGetter {
@@ -435,25 +416,16 @@ class EntryGetter {
 //     ThreadId
 //     Time
 //     ( NativeLeafAddr
-//     | Label FrameFlags? DynamicStringFragment* LineNumber? CategoryPair?
-//     | JitReturnAddr
+//     | Label FrameFlags? DynamicStringFragment* CategoryPair?
 //     )+
-//     Responsiveness?
 //   )
 //   | MarkerData
-//   | ( /* Counters */
-//       CounterId
-//       Time
-//       (
-//         CounterKey
-//         Count
-//         Number?
-//       )*
-//     )
 //   | CollectionStart
 //   | CollectionEnd
 //   | Pause
 //   | Resume
+//   | PauseSampling
+//   | ResumeSampling
 //   | ( ProfilerOverheadTime /* Sampling start timestamp */
 //       ProfilerOverheadDuration /* Lock acquisition */
 //       ProfilerOverheadDuration /* Expired data cleaning */
@@ -462,91 +434,17 @@ class EntryGetter {
 //     )
 // )*
 //
-// The most complicated part is the stack entry sequence that begins with
-// Label. Here are some examples.
+// Base profiling-stack frames carry a label, flags and category:
 //
-// - ProfilingStack frames without a dynamic string:
-//
-//     Label("js::RunScript")
-//     CategoryPair(ProfilingCategoryPair::JS)
-//
-//     Label("XREMain::XRE_main")
-//     LineNumber(4660)
+//     Label("Startup")
+//     FrameFlags(uint64_t(ProfilingStackFrame::Flags::IS_LABEL_FRAME))
 //     CategoryPair(ProfilingCategoryPair::OTHER)
 //
-//     Label("ElementRestyler::ComputeStyleChangeFor")
-//     LineNumber(3003)
-//     CategoryPair(ProfilingCategoryPair::CSS)
+// A dynamic label inserts DynamicStringFragment entries between FrameFlags
+// and CategoryPair. The fragments hold a null-terminated string, truncated to
+// kMaxFrameKeyLength with an ellipsis when necessary. Base frames do not carry
+// JS scripts, realms, bytecode positions or source locations.
 //
-// - ProfilingStack frames with a dynamic string:
-//
-//     Label("nsObserverService::NotifyObservers")
-//     FrameFlags(uint64_t(ProfilingStackFrame::Flags::IS_LABEL_FRAME))
-//     DynamicStringFragment("domwindo")
-//     DynamicStringFragment("wopened")
-//     LineNumber(291)
-//     CategoryPair(ProfilingCategoryPair::OTHER)
-//
-//     Label("")
-//     FrameFlags(uint64_t(ProfilingStackFrame::Flags::IS_JS_FRAME))
-//     DynamicStringFragment("closeWin")
-//     DynamicStringFragment("dow (chr")
-//     DynamicStringFragment("ome://gl")
-//     DynamicStringFragment("obal/con")
-//     DynamicStringFragment("tent/glo")
-//     DynamicStringFragment("balOverl")
-//     DynamicStringFragment("ay.js:5)")
-//     DynamicStringFragment("")          # this string holds the closing '\0'
-//     LineNumber(25)
-//     CategoryPair(ProfilingCategoryPair::JS)
-//
-//     Label("")
-//     FrameFlags(uint64_t(ProfilingStackFrame::Flags::IS_JS_FRAME))
-//     DynamicStringFragment("bound (s")
-//     DynamicStringFragment("elf-host")
-//     DynamicStringFragment("ed:914)")
-//     LineNumber(945)
-//     CategoryPair(ProfilingCategoryPair::JS)
-//
-// - A profiling stack frame with an overly long dynamic string:
-//
-//     Label("")
-//     FrameFlags(uint64_t(ProfilingStackFrame::Flags::IS_LABEL_FRAME))
-//     DynamicStringFragment("(too lon")
-//     DynamicStringFragment("g)")
-//     LineNumber(100)
-//     CategoryPair(ProfilingCategoryPair::NETWORK)
-//
-// - A wasm JIT frame:
-//
-//     Label("")
-//     FrameFlags(uint64_t(0))
-//     DynamicStringFragment("wasm-fun")
-//     DynamicStringFragment("ction[87")
-//     DynamicStringFragment("36] (blo")
-//     DynamicStringFragment("b:http:/")
-//     DynamicStringFragment("/webasse")
-//     DynamicStringFragment("mbly.org")
-//     DynamicStringFragment("/3dc5759")
-//     DynamicStringFragment("4-ce58-4")
-//     DynamicStringFragment("626-975b")
-//     DynamicStringFragment("-08ad116")
-//     DynamicStringFragment("30bc1:38")
-//     DynamicStringFragment("29856)")
-//
-// - A JS frame in a synchronous sample:
-//
-//     Label("")
-//     FrameFlags(uint64_t(ProfilingStackFrame::Flags::IS_LABEL_FRAME))
-//     DynamicStringFragment("u (https")
-//     DynamicStringFragment("://perf-")
-//     DynamicStringFragment("html.io/")
-//     DynamicStringFragment("ac0da204")
-//     DynamicStringFragment("aaa44d75")
-//     DynamicStringFragment("a800.bun")
-//     DynamicStringFragment("dle.js:2")
-//     DynamicStringFragment("5)")
-
 // Because this is a format entirely internal to the Profiler, any parsing
 // error indicates a bug in the ProfileBuffer writing or the parser itself,
 // or possibly flaky hardware.
@@ -581,7 +479,7 @@ BaseProfilerThreadId ProfileBuffer::StreamSamplesToJSON(
       //
       // - We skip samples that don't have an appropriate ThreadId or Time.
       //
-      // - We skip range Pause, Resume, CollectionStart, Counter and
+      // - We skip range Pause, Resume, CollectionStart and
       //   CollectionEnd entries between samples.
       while (e.Has()) {
         if (e.Get().IsThreadId()) {
@@ -734,24 +632,6 @@ BaseProfilerThreadId ProfileBuffer::StreamSamplesToJSON(
             frameLabel += label;
           }
 
-          uint64_t innerWindowID = 0;
-          if (e.Has() && e.Get().IsInnerWindowID()) {
-            innerWindowID = uint64_t(e.Get().GetUint64());
-            e.Next();
-          }
-
-          Maybe<unsigned> line;
-          if (e.Has() && e.Get().IsLineNumber()) {
-            line = Some(unsigned(e.Get().GetInt()));
-            e.Next();
-          }
-
-          Maybe<unsigned> column;
-          if (e.Has() && e.Get().IsColumnNumber()) {
-            column = Some(unsigned(e.Get().GetInt()));
-            e.Next();
-          }
-
           Maybe<ProfilingCategoryPair> categoryPair;
           if (e.Has() && e.Get().IsCategoryPair()) {
             categoryPair =
@@ -761,8 +641,7 @@ BaseProfilerThreadId ProfileBuffer::StreamSamplesToJSON(
 
           stack = aUniqueStacks.AppendFrame(
               stack, UniqueStacks::FrameKey(std::move(frameLabel),
-                                            relevantForJS, innerWindowID, line,
-                                            column, categoryPair));
+                                            relevantForJS, categoryPair));
 
         } else {
           break;
@@ -778,11 +657,6 @@ BaseProfilerThreadId ProfileBuffer::StreamSamplesToJSON(
 
       sample.mStack = aUniqueStacks.GetOrAddStackIndex(stack);
 
-      if (e.Has() && e.Get().IsResponsiveness()) {
-        sample.mResponsiveness = Some(e.Get().GetDouble());
-        e.Next();
-      }
-
       WriteSample(aWriter, sample);
 
       processedThreadId = threadId;
@@ -794,8 +668,6 @@ BaseProfilerThreadId ProfileBuffer::StreamSamplesToJSON(
 
 void ProfileBuffer::StreamMarkersToJSON(SpliceableJSONWriter& aWriter,
                                         BaseProfilerThreadId aThreadId,
-                                        const TimeStamp& aProcessStartTime,
-                                        double aSinceTime,
                                         UniqueStacks& aUniqueStacks) const {
   mEntries.ReadEach([&](ProfileBufferEntryReader& aER) {
     auto type = static_cast<ProfileBufferEntry::Kind>(
@@ -810,9 +682,11 @@ void ProfileBuffer::StreamMarkersToJSON(SpliceableJSONWriter& aWriter,
             return (aMarkerThreadId == aThreadId) ? &aWriter : nullptr;
           },
           [&](ProfileChunkedBuffer& aChunkedBuffer) {
-            ProfilerBacktrace backtrace("", &aChunkedBuffer);
-            backtrace.StreamJSON(aWriter, TimeStamp::ProcessCreation(),
-                                 aUniqueStacks);
+            MOZ_ASSERT(!aChunkedBuffer.IsThreadSafe());
+            ProfileBuffer buffer(aChunkedBuffer);
+            StreamSamplesAndMarkers("", BaseProfilerThreadId{}, buffer, aWriter,
+                                    TimeStamp::ProcessCreation(), TimeStamp(),
+                                    TimeStamp(), 0, aUniqueStacks);
           },
           // We don't have Rust markers in the mozglue.
           [&](mozilla::base_profiler_markers_detail::Streaming::
@@ -826,9 +700,8 @@ void ProfileBuffer::StreamMarkersToJSON(SpliceableJSONWriter& aWriter,
   });
 }
 
-void ProfileBuffer::StreamProfilerOverheadToJSON(
-    SpliceableJSONWriter& aWriter, const TimeStamp& aProcessStartTime,
-    double aSinceTime) const {
+void ProfileBuffer::StreamProfilerOverheadToJSON(SpliceableJSONWriter& aWriter,
+                                                 double aSinceTime) const {
   const char* recordOverheads = getenv("MOZ_PROFILER_RECORD_OVERHEADS");
   if (!recordOverheads || recordOverheads[0] == '\0') {
     // Overheads were not recorded, return early.
@@ -901,7 +774,7 @@ void ProfileBuffer::StreamProfilerOverheadToJSON(
           }
           double thread = e.Get().GetDouble();
 
-          if (firstTime == 0.0) {
+          if (overheads.n == 0) {
             firstTime = time;
           } else {
             // Note that we'll have 1 fewer interval than other numbers (because
@@ -932,7 +805,7 @@ void ProfileBuffer::StreamProfilerOverheadToJSON(
 
     // Only output statistics if there is at least one full interval (and
     // therefore at least two samplings.)
-    if (intervals.n > 0) {
+    if (intervals.n > 0 && lastTime > firstTime) {
       aWriter.StartObjectProperty("statistics");
       aWriter.DoubleProperty("profiledDuration", lastTime - firstTime);
       aWriter.IntProperty("samplingCount", overheads.n);
@@ -956,182 +829,6 @@ void ProfileBuffer::StreamProfilerOverheadToJSON(
   });
 }
 
-struct CounterSample {
-  double mTime;
-  uint64_t mNumber;
-  int64_t mCount;
-};
-
-using CounterSamples = Vector<CounterSample>;
-
-// HashMap lookup, if not found, a default value is inserted.
-// Returns reference to (existing or new) value inside the HashMap.
-template <typename HashM, typename Key>
-static auto& LookupOrAdd(HashM& aMap, Key&& aKey) {
-  auto addPtr = aMap.lookupForAdd(aKey);
-  if (!addPtr) {
-    MOZ_RELEASE_ASSERT(aMap.add(addPtr, std::forward<Key>(aKey),
-                                typename HashM::Entry::ValueType{}));
-    MOZ_ASSERT(!!addPtr);
-  }
-  return addPtr->value();
-}
-
-void ProfileBuffer::StreamCountersToJSON(SpliceableJSONWriter& aWriter,
-                                         const TimeStamp& aProcessStartTime,
-                                         double aSinceTime) const {
-  // Because this is a format entirely internal to the Profiler, any parsing
-  // error indicates a bug in the ProfileBuffer writing or the parser itself,
-  // or possibly flaky hardware.
-
-  mEntries.Read([&](ProfileChunkedBuffer::Reader* aReader) {
-    MOZ_ASSERT(aReader,
-               "ProfileChunkedBuffer cannot be out-of-session when sampler is "
-               "running");
-
-    EntryGetter e(*aReader);
-
-    enum Schema : uint32_t { TIME = 0, COUNT = 1, NUMBER = 2 };
-
-    // Stream all counters. We skip other entries, because we process them in
-    // StreamSamplesToJSON()/etc.
-    //
-    // Valid sequence in the buffer:
-    // CounterID
-    // Time
-    // ( Count Number? )*
-    //
-    // And the JSON (example):
-    // "counters": {
-    //  "name": "malloc",
-    //  "category": "Memory",
-    //  "description": "Amount of allocated memory",
-    //  "samples": {
-    //   "schema": {"time": 0, "count": 1, "number": 2},
-    //   "data": [
-    //    [
-    //     16117.033968000002,
-    //     2446216,
-    //     6801320
-    //    ],
-    //    [
-    //     16118.037638,
-    //     2446216,
-    //     6801320
-    //    ],
-    //   ],
-    //  },
-    // }
-
-    // Build the map of counters and populate it
-    HashMap<void*, CounterSamples> counters;
-
-    while (e.Has()) {
-      // skip all non-Counters, including if we start in the middle of a counter
-      if (e.Get().IsCounterId()) {
-        void* id = e.Get().GetPtr();
-        CounterSamples& data = LookupOrAdd(counters, id);
-        e.Next();
-        if (!e.Has() || !e.Get().IsTime()) {
-          ERROR_AND_CONTINUE("expected a Time entry");
-        }
-        double time = e.Get().GetDouble();
-        e.Next();
-        if (time >= aSinceTime) {
-          if (!e.Has() || !e.Get().IsCount()) {
-            ERROR_AND_CONTINUE("expected a Count entry");
-          }
-          int64_t count = e.Get().GetUint64();
-          e.Next();
-          uint64_t number;
-          if (!e.Has() || !e.Get().IsNumber()) {
-            number = 0;
-          } else {
-            number = e.Get().GetInt64();
-            e.Next();
-          }
-          CounterSample sample = {time, number, count};
-          MOZ_RELEASE_ASSERT(data.append(sample));
-        } else {
-          // skip counter sample - only need to skip the initial counter
-          // id, then let the loop at the top skip the rest
-        }
-      } else {
-        e.Next();
-      }
-    }
-    // we have a map of counter entries; dump them to JSON
-    if (counters.count() == 0) {
-      return;
-    }
-
-    aWriter.StartArrayProperty("counters");
-    for (auto iter = counters.iter(); !iter.done(); iter.next()) {
-      CounterSamples& samples = iter.get().value();
-      size_t size = samples.length();
-      if (size == 0) {
-        continue;
-      }
-      const BaseProfilerCount* base_counter =
-          static_cast<const BaseProfilerCount*>(iter.get().key());
-
-      aWriter.Start();
-      aWriter.StringProperty("name", MakeStringSpan(base_counter->mLabel));
-      aWriter.StringProperty("category",
-                             MakeStringSpan(base_counter->mCategory));
-      aWriter.StringProperty("description",
-                             MakeStringSpan(base_counter->mDescription));
-
-      bool hasNumber = false;
-      for (size_t i = 0; i < size; i++) {
-        if (samples[i].mNumber != 0) {
-          hasNumber = true;
-          break;
-        }
-      }
-
-      aWriter.StartObjectProperty("samples");
-      {
-        JSONSchemaWriter schema(aWriter);
-        schema.WriteField("time");
-        schema.WriteField("count");
-        if (hasNumber) {
-          schema.WriteField("number");
-        }
-      }
-
-      aWriter.StartArrayProperty("data");
-      uint64_t previousNumber = 0;
-      int64_t previousCount = 0;
-      for (size_t i = 0; i < size; i++) {
-        // Encode as deltas, and only encode if different than the last
-        // sample
-        if (i == 0 || samples[i].mNumber != previousNumber ||
-            samples[i].mCount != previousCount) {
-          MOZ_ASSERT(i == 0 || samples[i].mTime >= samples[i - 1].mTime);
-          MOZ_ASSERT(samples[i].mNumber >= previousNumber);
-          MOZ_ASSERT(samples[i].mNumber - previousNumber <=
-                     uint64_t(std::numeric_limits<int64_t>::max()));
-
-          AutoArraySchemaWriter writer(aWriter);
-          writer.TimeMsElement(TIME, samples[i].mTime);
-          writer.IntElement(COUNT, samples[i].mCount - previousCount);
-          if (hasNumber) {
-            writer.IntElement(NUMBER, static_cast<int64_t>(samples[i].mNumber -
-                                                           previousNumber));
-          }
-          previousNumber = samples[i].mNumber;
-          previousCount = samples[i].mCount;
-        }
-      }
-      aWriter.EndArray();   // data
-      aWriter.EndObject();  // samples
-      aWriter.End();        // for each counter
-    }
-    aWriter.EndArray();  // counters
-  });
-}
-
 #undef ERROR_AND_CONTINUE
 
 static void AddPausedRange(SpliceableJSONWriter& aWriter, const char* aReason,
@@ -1152,8 +849,8 @@ static void AddPausedRange(SpliceableJSONWriter& aWriter, const char* aReason,
   aWriter.End();
 }
 
-void ProfileBuffer::StreamPausedRangesToJSON(SpliceableJSONWriter& aWriter,
-                                             double aSinceTime) const {
+void ProfileBuffer::StreamPausedRangesToJSON(
+    SpliceableJSONWriter& aWriter) const {
   mEntries.Read([&](ProfileChunkedBuffer::Reader* aReader) {
     MOZ_ASSERT(aReader,
                "ProfileChunkedBuffer cannot be out-of-session when sampler is "
@@ -1244,59 +941,19 @@ bool ProfileBuffer::DuplicateLastSample(BaseProfilerThreadId aThreadId,
               ProfileBufferEntry::Time(
                   (TimeStamp::Now() - aProcessStartTime).ToMilliseconds()));
           break;
-        case ProfileBufferEntry::Kind::Number:
-        case ProfileBufferEntry::Kind::Count:
-        case ProfileBufferEntry::Kind::Responsiveness:
-          // Don't copy anything not part of a thread's stack sample
-          break;
-        case ProfileBufferEntry::Kind::CounterId:
-          // CounterId is normally followed by Time - if so, we'd like
-          // to skip it.  If we duplicate Time, it won't hurt anything, just
-          // waste buffer space (and this can happen if the CounterId has
-          // fallen off the end of the buffer, but Time (and Number/Count)
-          // are still in the buffer).
-          e.Next();
-          if (e.Has() && e.Get().GetKind() != ProfileBufferEntry::Kind::Time) {
-            // this would only happen if there was an invalid sequence
-            // in the buffer.  Don't skip it.
-            continue;
-          }
-          // we've skipped Time
-          break;
         case ProfileBufferEntry::Kind::ProfilerOverheadTime:
-          // ProfilerOverheadTime is normally followed by
-          // ProfilerOverheadDuration*4 - if so, we'd like to skip it. Don't
-          // duplicate, as we are in the middle of a sampling and will soon
-          // capture its own overhead.
+          // Skip up to four overhead durations. Stop at the end of the buffer
+          // or leave an unexpected entry for the next iteration to process.
           e.Next();
-          // A missing Time would only happen if there was an invalid
-          // sequence in the buffer. Don't skip unexpected entry.
-          if (e.Has() &&
-              e.Get().GetKind() !=
-                  ProfileBufferEntry::Kind::ProfilerOverheadDuration) {
-            continue;
+          for (uint32_t i = 0; i < 4; ++i) {
+            if (!e.Has() ||
+                e.Get().GetKind() !=
+                    ProfileBufferEntry::Kind::ProfilerOverheadDuration) {
+              break;
+            }
+            e.Next();
           }
-          e.Next();
-          if (e.Has() &&
-              e.Get().GetKind() !=
-                  ProfileBufferEntry::Kind::ProfilerOverheadDuration) {
-            continue;
-          }
-          e.Next();
-          if (e.Has() &&
-              e.Get().GetKind() !=
-                  ProfileBufferEntry::Kind::ProfilerOverheadDuration) {
-            continue;
-          }
-          e.Next();
-          if (e.Has() &&
-              e.Get().GetKind() !=
-                  ProfileBufferEntry::Kind::ProfilerOverheadDuration) {
-            continue;
-          }
-          // we've skipped ProfilerOverheadTime and
-          // ProfilerOverheadDuration*4.
-          break;
+          continue;
         default: {
           // Copy anything else we don't know about.
           AddEntry(tempBuffer, e.Get());
@@ -1334,12 +991,6 @@ bool ProfileBuffer::DuplicateLastSample(BaseProfilerThreadId aThreadId,
   });
 
   return true;
-}
-
-void ProfileBuffer::DiscardSamplesBeforeTime(double aTime) {
-  // This function does nothing!
-  // The duration limit will be removed from Firefox, see bug 1632365.
-  (void)aTime;
 }
 
 // END ProfileBuffer

@@ -7,17 +7,18 @@ function run_test() {
 
   Assert.equal(typeof libs, "object");
   Assert.ok(Array.isArray(libs));
-  Assert.equal(typeof libs, "object");
   Assert.greaterOrEqual(libs.length, 1);
   Assert.equal(typeof libs[0], "object");
   Assert.equal(typeof libs[0].name, "string");
   Assert.equal(typeof libs[0].path, "string");
-  Assert.equal(typeof libs[0].debugName, "string");
-  Assert.equal(typeof libs[0].debugPath, "string");
-  Assert.equal(typeof libs[0].arch, "string");
   Assert.equal(typeof libs[0].start, "number");
   Assert.equal(typeof libs[0].end, "number");
-  Assert.lessOrEqual(libs[0].start, libs[0].end);
+  for (const lib of libs) {
+    Assert.equal(lib.debugName, lib.name);
+    Assert.equal(lib.debugPath, lib.path);
+    Assert.equal(lib.arch, "");
+    Assert.less(lib.start, lib.end, `${lib.name} has a non-empty load range`);
+  }
 
   // Check libxul and make sure that it has valid breakpadId and codeId strings.
   const libxul = libs.find(lib => lib.name === "libxul.so");

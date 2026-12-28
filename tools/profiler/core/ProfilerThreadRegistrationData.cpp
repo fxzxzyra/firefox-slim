@@ -324,10 +324,6 @@ ThreadRegistrationLockedRWOnThread::TakeJSSamplingChange() {
   }
 }
 
-void ThreadRegistrationLockedRWOnThread::PollJSSampling() {
-  ApplyJSSamplingChange(TakeJSSamplingChange());
-}
-
 #ifdef NIGHTLY_BUILD
 bool ThreadRegistrationUnlockedConstReaderAndAtomicRW::RecordWakeCount(
     nsACString& aThreadName, uint64_t& aCpuTimeMs, uint64_t& aWakeCount) const {
@@ -342,17 +338,14 @@ bool ThreadRegistrationUnlockedConstReaderAndAtomicRW::RecordWakeCount(
     return false;
   }
 
-  uint64_t cpuTimeNs;
-  if (!GetCpuTimeSinceThreadStartInNs(&cpuTimeNs, CpuClockCRef())) {
-    cpuTimeNs = 0;
+  aCpuTimeMs = 0;
+  if (auto cpuTimeNs = CpuClockCRef().ReadInNs()) {
+    const uint64_t cpuTimeMs = *cpuTimeNs / 1'000'000;
+    if (cpuTimeMs > mAlreadyRecordedCpuTimeInMs) {
+      aCpuTimeMs = cpuTimeMs - mAlreadyRecordedCpuTimeInMs;
+      mAlreadyRecordedCpuTimeInMs = cpuTimeMs;
+    }
   }
-
-  constexpr uint64_t NS_PER_MS = 1'000'000;
-  uint64_t cpuTimeMs = cpuTimeNs / NS_PER_MS;
-
-  aCpuTimeMs = MOZ_LIKELY(cpuTimeMs > mAlreadyRecordedCpuTimeInMs)
-                   ? cpuTimeMs - mAlreadyRecordedCpuTimeInMs
-                   : 0;
 
   if (!aWakeCount && !aCpuTimeMs) {
     // Nothing to report, avoid computing the Glean friendly thread name.
@@ -377,7 +370,6 @@ bool ThreadRegistrationUnlockedConstReaderAndAtomicRW::RecordWakeCount(
   // attempt to lock the ThreadRegistry again, like MarkerThreadId.
   PROFILER_MARKER("Thread CPU use", OTHER, {}, ThreadCpuUseMarker,
                   mInfo.ThreadId(), aCpuTimeMs, aWakeCount, aThreadName);
-  mAlreadyRecordedCpuTimeInMs = cpuTimeMs;
   mAlreadyRecordedWakeCount += aWakeCount;
 
   return true;

@@ -21,7 +21,7 @@ class ThreadRegistrationInfo {
   // Construct on the thread.
   explicit ThreadRegistrationInfo(const char* aName) : mName(aName) {}
 
-  // Construct for a foreign thread (e.g., Java).
+  // Construct an independent snapshot of an existing registration.
   ThreadRegistrationInfo(const char* aName, ProfilerThreadId aThreadId,
                          bool aIsMainThread, const TimeStamp& aRegisterTime)
       : mName(aName),
@@ -29,10 +29,7 @@ class ThreadRegistrationInfo {
         mThreadId(aThreadId),
         mIsMainThread(aIsMainThread) {}
 
-  // Only allow move construction, for extraction when the thread ends.
-  ThreadRegistrationInfo(ThreadRegistrationInfo&&) = default;
-
-  // Other copies/moves disallowed.
+  // Prevent copies and moves.
   ThreadRegistrationInfo(const ThreadRegistrationInfo&) = delete;
   ThreadRegistrationInfo& operator=(const ThreadRegistrationInfo&) = delete;
   ThreadRegistrationInfo& operator=(ThreadRegistrationInfo&&) = delete;

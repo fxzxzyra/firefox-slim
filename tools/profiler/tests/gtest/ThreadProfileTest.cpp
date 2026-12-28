@@ -5,7 +5,6 @@
 #include "ProfileBuffer.h"
 #include "platform.h"
 
-#include "mozilla/PowerOfTwo.h"
 #include "mozilla/ProfileBufferChunkManagerWithLocalLimit.h"
 #include "mozilla/ProfileChunkedBuffer.h"
 
@@ -19,11 +18,20 @@ TEST(ThreadProfile, InsertOneEntry)
       2 * (1 + uint32_t(sizeof(ProfileBufferEntry))));
   mozilla::ProfileChunkedBuffer profileChunkedBuffer(
       mozilla::ProfileChunkedBuffer::ThreadSafety::WithMutex, chunkManager);
-  auto pb = std::make_unique<ProfileBuffer>(profileChunkedBuffer);
-  pb->AddEntry(ProfileBufferEntry::Time(123.1));
-  ProfileBufferEntry entry = pb->GetEntry(pb->BufferRangeStart());
-  ASSERT_TRUE(entry.IsTime());
-  ASSERT_EQ(123.1, entry.GetDouble());
+  ProfileBuffer buffer(profileChunkedBuffer);
+  const uint64_t position = buffer.AddEntry(ProfileBufferEntry::Time(123.1));
+  ASSERT_EQ(buffer.BufferRangeStart(), position);
+  int count = 0;
+  profileChunkedBuffer.ReadEach(
+      [&](mozilla::ProfileBufferEntryReader& aReader) {
+        EXPECT_EQ(position,
+                  aReader.CurrentBlockIndex().ConvertToProfileBufferIndex());
+        EXPECT_EQ(ProfileBufferEntry::Kind::Time,
+                  aReader.ReadObject<ProfileBufferEntry::Kind>());
+        EXPECT_EQ(123.1, aReader.ReadObject<double>());
+        ++count;
+      });
+  ASSERT_EQ(1, count);
 }
 
 // See if we can insert some entries
@@ -34,23 +42,19 @@ TEST(ThreadProfile, InsertEntriesNoWrap)
       100 * (1 + uint32_t(sizeof(ProfileBufferEntry))) / 4);
   mozilla::ProfileChunkedBuffer profileChunkedBuffer(
       mozilla::ProfileChunkedBuffer::ThreadSafety::WithMutex, chunkManager);
-  auto pb = std::make_unique<ProfileBuffer>(profileChunkedBuffer);
+  ProfileBuffer buffer(profileChunkedBuffer);
   const int test_size = 50;
   for (int i = 0; i < test_size; i++) {
-    pb->AddEntry(ProfileBufferEntry::Time(i));
+    buffer.AddEntry(ProfileBufferEntry::Time(i));
   }
   int times = 0;
-  uint64_t readPos = pb->BufferRangeStart();
-  while (readPos != pb->BufferRangeEnd()) {
-    ProfileBufferEntry entry = pb->GetEntry(readPos);
-    readPos++;
-    if (entry.GetKind() == ProfileBufferEntry::Kind::INVALID) {
-      continue;
-    }
-    ASSERT_TRUE(entry.IsTime());
-    ASSERT_EQ(times, entry.GetDouble());
-    times++;
-  }
+  profileChunkedBuffer.ReadEach(
+      [&](mozilla::ProfileBufferEntryReader& aReader) {
+        EXPECT_EQ(ProfileBufferEntry::Kind::Time,
+                  aReader.ReadObject<ProfileBufferEntry::Kind>());
+        EXPECT_EQ(times, aReader.ReadObject<double>());
+        ++times;
+      });
   ASSERT_EQ(test_size, times);
 }
 
@@ -61,36 +65,50 @@ TEST(ThreadProfile, DuplicateLastSampleWithJitReturnAddrs)
   mozilla::ProfileBufferChunkManagerWithLocalLimit chunkManager(4096, 256);
   mozilla::ProfileChunkedBuffer profileChunkedBuffer(
       mozilla::ProfileChunkedBuffer::ThreadSafety::WithMutex, chunkManager);
-  auto pb = std::make_unique<ProfileBuffer>(profileChunkedBuffer);
+  ProfileBuffer buffer(profileChunkedBuffer);
   const ProfilerThreadId threadId = ProfilerThreadId::FromNumber(1);
 
   mozilla::Maybe<uint64_t> lastSample =
-      mozilla::Some(pb->AddThreadIdEntry(threadId));
-  pb->AddEntry(ProfileBufferEntry::Time(1.0));
-  pb->AddEntry(
+      mozilla::Some(buffer.AddThreadIdEntry(threadId));
+  buffer.AddEntry(ProfileBufferEntry::Time(1.0));
+  buffer.AddEntry(
       ProfileBufferEntry::JitReturnAddr(reinterpret_cast<void*>(0x1000)));
 
   // The last sample is in the current chunk, so it is referenced, not copied.
   const uint64_t sample = *lastSample;
-  ASSERT_TRUE(pb->DuplicateLastSample(threadId, 2.0, lastSample,
-                                      /* aLastSampleHasJitReturnAddrs */ true,
-                                      RunningTimes()));
+  ASSERT_TRUE(buffer.DuplicateLastSample(
+      threadId, 2.0, lastSample,
+      /* aLastSampleHasJitReturnAddrs */ true, RunningTimes()));
   ASSERT_EQ(mozilla::Some(sample), lastSample);
 
   // Move on to a later chunk, so that duplication needs a copy.
   for (int i = 0; i < 100; i++) {
-    pb->AddEntry(ProfileBufferEntry::Time(3.0));
+    buffer.AddEntry(ProfileBufferEntry::Time(3.0));
   }
 
-  const uint64_t rangeEnd = pb->BufferRangeEnd();
-  ASSERT_FALSE(pb->DuplicateLastSample(threadId, 4.0, lastSample,
-                                       /* aLastSampleHasJitReturnAddrs */ true,
-                                       RunningTimes()));
-  ASSERT_EQ(rangeEnd, pb->BufferRangeEnd());
+  const uint64_t rangeEnd = buffer.BufferRangeEnd();
+  ASSERT_FALSE(buffer.DuplicateLastSample(
+      threadId, 4.0, lastSample,
+      /* aLastSampleHasJitReturnAddrs */ true, RunningTimes()));
+  ASSERT_EQ(rangeEnd, buffer.BufferRangeEnd());
 
-  ASSERT_TRUE(pb->DuplicateLastSample(threadId, 4.0, lastSample,
-                                      /* aLastSampleHasJitReturnAddrs */ false,
-                                      RunningTimes()));
+  ASSERT_TRUE(buffer.DuplicateLastSample(
+      threadId, 4.0, lastSample,
+      /* aLastSampleHasJitReturnAddrs */ false, RunningTimes()));
   ASSERT_NE(mozilla::Some(sample), lastSample);
-  ASSERT_TRUE(pb->GetEntry(*lastSample).IsThreadId());
+  ASSERT_TRUE(lastSample.isSome());
+  const auto index =
+      mozilla::ProfileBufferBlockIndex::CreateFromProfileBufferIndex(
+          *lastSample);
+  const bool found = profileChunkedBuffer.ReadAt(
+      index, [&](mozilla::Maybe<mozilla::ProfileBufferEntryReader>&& aReader) {
+        if (!aReader) {
+          return false;
+        }
+        const auto kind = aReader->ReadObject<ProfileBufferEntry::Kind>();
+        aReader->SetRemainingBytes(0);
+        return aReader->CurrentBlockIndex() == index &&
+               kind == ProfileBufferEntry::Kind::ThreadId;
+      });
+  ASSERT_TRUE(found);
 }

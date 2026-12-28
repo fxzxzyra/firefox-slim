@@ -8,7 +8,6 @@
 #define ProfilerBindings_h
 
 #include "mozilla/BaseProfilerMarkersPrerequisites.h"
-#include "mozilla/ProfilerThreadRegistrationData.h"
 
 #include <cstddef>
 #include <stdint.h>
@@ -36,8 +35,7 @@ extern "C" {
 void gecko_profiler_register_thread(const char* aName);
 void gecko_profiler_unregister_thread();
 
-bool gecko_profiler_current_thread_is_registered(
-    ThreadProfilingFeatures aThreadProfilingFeatures);
+bool gecko_profiler_current_thread_is_registered_for_markers();
 
 void gecko_profiler_construct_label(mozilla::AutoProfilerLabel* aAutoLabel,
                                     JS::ProfilingCategoryPair aCategoryPair);
@@ -96,13 +94,6 @@ void gecko_profiler_marker_schema_set_stack_based(
     mozilla::MarkerSchema* aSchema);
 
 // MarkerSchema methods for adding key/key-label values.
-void gecko_profiler_marker_schema_add_key_format(
-    mozilla::MarkerSchema* aSchema, const char* aKey, size_t aKeyLength,
-    mozilla::MarkerSchema::Format aFormat);
-void gecko_profiler_marker_schema_add_key_label_format(
-    mozilla::MarkerSchema* aSchema, const char* aKey, size_t aKeyLength,
-    const char* aLabel, size_t aLabelLength,
-    mozilla::MarkerSchema::Format aFormat);
 void gecko_profiler_marker_schema_add_key_format_with_flags(
     mozilla::MarkerSchema* aSchema, const char* aKey, size_t aKeyLength,
     mozilla::MarkerSchema::Format aFormat,

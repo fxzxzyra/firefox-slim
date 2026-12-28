@@ -223,48 +223,6 @@
     - name: DOM
       label: Other
 
-- name: JAVA_ANDROID
-  label: Android
-  color: yellow
-  subcategories:
-    - name: JAVA_ANDROID
-      label: Other
-
-- name: JAVA_ANDROIDX
-  label: AndroidX
-  color: orange
-  subcategories:
-    - name: JAVA_ANDROIDX
-      label: Other
-
-- name: JAVA_LANGUAGE
-  label: Java
-  color: blue
-  subcategories:
-    - name: JAVA_LANGUAGE
-      label: Other
-
-- name: JAVA_MOZILLA
-  label: Mozilla
-  color: green
-  subcategories:
-    - name: JAVA_MOZILLA
-      label: Other
-
-- name: JAVA_KOTLIN
-  label: Kotlin
-  color: purple
-  subcategories:
-    - name: JAVA_KOTLIN
-      label: Other
-
-- name: JAVA_BLOCKED
-  label: Blocked
-  color: lightblue
-  subcategories:
-    - name: JAVA_BLOCKED
-      label: Other
-
 - name: MAILNEWS
   label: Mailnews
   color: brown

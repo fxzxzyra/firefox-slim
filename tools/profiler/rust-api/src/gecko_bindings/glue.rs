@@ -5,7 +5,7 @@
 use crate::gecko_bindings::{bindings, structs::mozilla};
 use crate::json_writer::JSONWriter;
 use crate::marker::deserializer_tags_state::{
-    get_marker_type_functions_read_guard, MarkerTypeFunctions,
+    get_marker_type_functions, marker_type_functions, MarkerTypeFunctions,
 };
 use std::os::raw::{c_char, c_void};
 
@@ -16,18 +16,17 @@ pub unsafe extern "C" fn gecko_profiler_serialize_marker_for_tag(
     payload_size: usize,
     json_writer: &mut mozilla::baseprofiler::SpliceableJSONWriter,
 ) {
-    let marker_type_functions = get_marker_type_functions_read_guard();
-    let &MarkerTypeFunctions {
-        transmute_and_stream_fn,
+    let MarkerTypeFunctions {
+        deserialize_and_stream_fn,
         marker_type_name_fn,
         ..
-    } = marker_type_functions.get(deserializer_tag);
+    } = get_marker_type_functions(deserializer_tag);
     let mut json_writer = JSONWriter::new(&mut *json_writer);
 
     // Serialize the marker type name first.
     json_writer.string_property("type", marker_type_name_fn());
     // Serialize the marker payload now.
-    transmute_and_stream_fn(payload, payload_size, &mut json_writer);
+    deserialize_and_stream_fn(payload, payload_size, &mut json_writer);
 }
 
 #[no_mangle]
@@ -35,9 +34,7 @@ pub unsafe extern "C" fn gecko_profiler_stream_marker_schemas(
     json_writer: &mut mozilla::baseprofiler::SpliceableJSONWriter,
     streamed_names_set: *mut c_void,
 ) {
-    let marker_type_functions = get_marker_type_functions_read_guard();
-
-    for funcs in marker_type_functions.iter() {
+    for funcs in marker_type_functions() {
         let marker_name = (funcs.marker_type_name_fn)();
         let marker_schema = (funcs.marker_type_display_fn)();
 

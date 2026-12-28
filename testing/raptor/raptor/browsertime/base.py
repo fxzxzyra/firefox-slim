@@ -1112,15 +1112,6 @@ class Browsertime(Perftest, metaclass=ABCMeta):
                 f"and output_timeout={output_timeout}"
             )
 
-            if self.config["power_test"]:
-                if not self.config["run_local"]:
-                    env["USB_POWER_METER_SERIAL_NUMBER"] = os.environ.get(
-                        "USB_POWER_METER_SERIAL_NUMBER", ""
-                    )
-
-                if test.get("type") == "benchmark":
-                    cmd.extend(["--browsertime.power_test", "true"])
-
             is_browsertime_process_completed = False
             browsertime_process_attempt_count = 1
 

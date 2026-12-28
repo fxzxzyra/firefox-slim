@@ -60,7 +60,6 @@ class PageloadSupport(BasePythonSupport):
         self.extra_summary_methods = []
         self.test_type = ""
         self.measure = None
-        self.power_test = False
         self.failed_vismets = []
 
     def setup_test(self, next_test, args):
@@ -72,7 +71,6 @@ class PageloadSupport(BasePythonSupport):
         self.extra_summary_methods = args.extra_summary_methods
         self.test_type = next_test.get("type", "")
         self.measure = next_test.get("measure", [])
-        self.power_test = args.power_test
 
     def handle_result(self, bt_result, raw_result, last_result=False, **kwargs):
         # extracting values from browserScripts and statistics
@@ -154,8 +152,6 @@ class PageloadSupport(BasePythonSupport):
         unit = test["subtest_unit"]
         if measurement_name == "cpuTime":
             unit = "ms"
-        elif measurement_name == "powerUsage":
-            unit = "uWh"
         subtest["unit"] = unit
 
         # Add the alert window settings if needed here too in case
@@ -190,9 +186,6 @@ class PageloadSupport(BasePythonSupport):
                     f"{measurement_name}"
                 )
                 subtest["shouldAlert"] = False
-
-        if self.power_test and measurement_name == "powerUsage":
-            subtest["shouldAlert"] = True
 
         subtest["replicates"] = replicates
         return subtest

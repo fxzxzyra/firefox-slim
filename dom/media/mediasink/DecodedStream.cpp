@@ -16,6 +16,7 @@
 #include "mozilla/AbstractThread.h"
 #include "mozilla/CheckedInt.h"
 #include "mozilla/ProfilerLabels.h"
+#include "mozilla/ProfilerMarkers.h"
 #include "mozilla/StaticPrefs_dom.h"
 #include "mozilla/SyncRunnable.h"
 #include "mozilla/gfx/Point.h"
@@ -37,7 +38,7 @@ extern LazyLogModule gMediaDecoderLog;
               fmt::ptr(this), ##__VA_ARGS__)
 
 #define PLAYBACK_PROFILER_MARKER(markerString) \
-  PROFILER_MARKER_TEXT(FUNCTION_SIGNATURE, MEDIA_PLAYBACK, {}, markerString)
+  PROFILER_MARKER_TEXT(__PRETTY_FUNCTION__, MEDIA_PLAYBACK, {}, markerString)
 
 /*
  * A container class to make it easier to pass the playback info all the
@@ -521,7 +522,7 @@ nsresult DecodedStream::Start(const TimeUnit& aStartTime,
   AssertOwnerThread();
   MOZ_ASSERT(mStartTime.isNothing(), "playback already started.");
 
-  AUTO_PROFILER_LABEL(FUNCTION_SIGNATURE, MEDIA_PLAYBACK);
+  AUTO_PROFILER_LABEL(__PRETTY_FUNCTION__, MEDIA_PLAYBACK);
   if (profiler_thread_is_being_profiled_for_markers()) {
     nsPrintfCString markerString("StartTime=%" PRId64,
                                  aStartTime.ToMicroseconds());

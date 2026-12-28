@@ -280,7 +280,7 @@ bool uprofiler_backtrace_into_buffer(NativeStack* aNativeStack, void* aBuffer) {
 }
 
 void uprofiler_native_backtrace(const void* top, NativeStack* nativeStack) {
-  DoNativeBacktraceDirect(top, *nativeStack, nullptr);
+  DoNativeBacktraceDirect(top, *nativeStack);
 }
 
 bool uprofiler_is_active() { return profiler_is_active(); }

@@ -6,13 +6,9 @@ import platform
 
 import filters
 from cmdline import FIREFOX_APPS
-from utils import flatten
 
 ADDITIONAL_METRICS = [
     "cpuTime",
-    "powerUsage",
-    "powerUsagePageload",
-    "powerUsageSupport",
     "wallclock-for-tracking-only",
 ]
 
@@ -26,7 +22,6 @@ def test_platform_from_label(task_label):
 
 class BasePythonSupport:
     def __init__(self, **kwargs):
-        self.power_test = None
         self.app = None
         self.raw_result = []
         self.bt_result = []
@@ -63,7 +58,6 @@ class BasePythonSupport:
 
         No return is expected. The `test` argument can be changed directly.
         """
-        self.power_test = args.power_test
         self.app = args.app
 
     def modify_command(self, cmd, test):
@@ -198,8 +192,8 @@ class BasePythonSupport:
         """Helper method for determining additional metrics.
 
         For any additional metrics, there is usually a single way of processing
-        them (see add_additional_metrics). For example, the power usage data
-        is always produced, and handled in the same way no matter which test
+        them (see add_additional_metrics). For example, CPU time data
+        is produced and handled in the same way no matter which test
         is being run. However, the measurements can get mixed in with data
         that is specific to the test itself and this method can help with skipping
         them.
@@ -246,48 +240,6 @@ class BasePythonSupport:
             raise Exception(f"Unable to find any page cycles for test {test['name']}")
 
         return page_cycle_results
-
-    def _gather_power_usage_measurements(self, raw_result):
-        """Gathers all possible power usage measurements from a result.
-
-        :param dict raw_result: The results of the test.
-
-        :return dict: A dict containing the measurements found.
-        """
-        default_power_settings = {"unit": "uWh", "lower_is_better": True}
-        power_usage_measurements = {}
-
-        def __convert_from_pico_to_micro(vals):
-            return [round(v * (1 * 10**-6), 2) for v in vals]
-
-        # Gather power usage measurements produced in SupportMeasurements
-        # or as part of the profiling.js code (for Windows 11 power usage)
-        for res in raw_result["extras"]:
-            power_usage_search_name = "powerUsagePageload"
-            if any("powerUsageSupport" in metric for metric in res):
-                power_usage_search_name = "powerUsageSupport"
-
-            for metric, vals in res.items():
-                if power_usage_search_name not in metric:
-                    continue
-                if any(isinstance(val, dict) for val in vals):
-                    flat_power_data = flatten(vals, (), sep="_")
-                    for powerMetric, powerVals in flat_power_data.items():
-                        power_usage_measurements.setdefault(
-                            powerMetric.replace(power_usage_search_name, "powerUsage"),
-                            dict(default_power_settings),
-                        ).setdefault("replicates", []).extend(
-                            __convert_from_pico_to_micro(powerVals)
-                        )
-                else:
-                    power_usage_measurements.setdefault(
-                        metric.replace(power_usage_search_name, "powerUsage"),
-                        dict(default_power_settings),
-                    ).setdefault("replicates", []).extend(
-                        __convert_from_pico_to_micro(vals)
-                    )
-
-        return power_usage_measurements
 
     def _gather_cputime_measurements(self, raw_result):
         """Gathers all possible cpuTime measurements from a result.
@@ -365,7 +317,6 @@ class BasePythonSupport:
         """
         measurements = {}
 
-        measurements.update(self._gather_power_usage_measurements(raw_result))
         measurements.update(self._gather_cputime_measurements(raw_result))
         measurements.update(self._gather_wallclock_measurements(raw_result))
         measurements.update(self._gather_perfstats_measurements(raw_result))

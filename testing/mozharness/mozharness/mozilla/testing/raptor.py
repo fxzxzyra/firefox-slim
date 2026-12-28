@@ -600,15 +600,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin):
                 },
             ],
             [
-                ["--power-test"],
-                {
-                    "action": "store_true",
-                    "dest": "power_test",
-                    "default": False,
-                    "help": "Run power usage testing on mobile tests using a USB power meter.",
-                },
-            ],
-            [
                 ["--install-extension"],
                 {
                     "action": "append",
@@ -1039,8 +1030,6 @@ class Raptor(TestingMixin, MercurialScript, CodeCoverageMixin):
             or os.environ.get("MOZ_AUTOMATION", None) is not None
         ):
             options.extend(["--screenshot-on-failure"])
-        if self.config.get("power_test", False):
-            options.extend(["--power-test"])
         for (arg,), details in Raptor.browsertime_options:
             # Allow overriding defaults on the `./mach raptor-test ...` command-line
             value = self.config.get(details["dest"])

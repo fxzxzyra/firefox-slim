@@ -12,7 +12,6 @@
 #include <string>
 
 class ProfileBuffer;
-class ProfilerCodeAddressService;
 class ThreadInfo;
 class UniqueStacks;
 

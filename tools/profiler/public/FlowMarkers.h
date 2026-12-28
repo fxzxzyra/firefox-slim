@@ -53,37 +53,6 @@ class TerminatingFlowMarker
 
 };
 
-class TerminatingFlowTextMarker
-    : public mozilla::BaseMarkerType<TerminatingFlowTextMarker> {
- public:
-  static constexpr const char* Name = "TerminatingFlowTextMarker";
-  static constexpr const char* Description =
-      "Generic text marker with terminating flow";
-
-  using MS = mozilla::MarkerSchema;
-  static constexpr MS::PayloadField PayloadFields[] = {
-      {
-          "name",
-          MS::InputType::CString,
-          "Details",
-          MS::Format::UniqueString,
-      },
-      {
-          "terminatingFlow",
-          MS::InputType::Flow,
-          "Terminating Flow",
-          MS::Format::TerminatingFlow,
-      }};
-
-  static constexpr MS::Location Locations[] = {MS::Location::MarkerChart,
-                                               MS::Location::MarkerTable};
-  static constexpr const char* TableLabel =
-      ""
-      "{marker.data.name}(terminatingFlow={marker.data.terminatingFlow})";
-  static constexpr const char* ChartLabel = "{marker.name}";
-
-};
-
 }  // namespace geckoprofiler::markers
 namespace mozilla {
 class FlowStackMarker : public BaseMarkerType<FlowStackMarker> {
@@ -127,33 +96,6 @@ class TerminatingFlowStackMarker
   static constexpr bool IsStackBased = true;
 };
 
-class FlowTextMarker : public BaseMarkerType<FlowTextMarker> {
- public:
-  static constexpr const char* Name = "FlowTextMarker";
-
-  using MS = MarkerSchema;
-  static constexpr MS::PayloadField PayloadFields[] = {
-      {
-          "name",
-          MS::InputType::CString,
-          "Details",
-          MS::Format::UniqueString,
-      },
-      {
-          "flow",
-          MS::InputType::Flow,
-          "Flow",
-          MS::Format::Flow,
-      }};
-
-  static constexpr MS::Location Locations[] = {MS::Location::MarkerChart,
-                                               MS::Location::MarkerTable};
-  static constexpr const char* TableLabel =
-      "{marker.data.name}(flow={marker.data.flow})";
-  static constexpr const char* ChartLabel = "{marker.name}";
-
-};
-
 class FlowStackTextMarker : public BaseMarkerType<FlowStackTextMarker> {
  public:
   static constexpr const char* Name = "FlowStackTextMarker";
@@ -190,7 +132,7 @@ class MOZ_RAII AutoProfilerFlowMarker {
                          const mozilla::MarkerCategory& aCategory, Flow aFlow)
       : mMarkerName(aMarkerName), mCategory(aCategory), mFlow(aFlow) {
     MOZ_ASSERT(mOptions.Timing().EndTime().IsNull(),
-               "AutoProfilerTextMarker options shouldn't have an end time");
+               "AutoProfilerFlowMarker options shouldn't have an end time");
     if (profiler_is_active_and_unpaused() &&
         mOptions.Timing().StartTime().IsNull()) {
       mOptions.Set(mozilla::MarkerTiming::InstantNow());
@@ -206,7 +148,7 @@ class MOZ_RAII AutoProfilerFlowMarker {
     }
   }
 
- public:
+ private:
   const char* mMarkerName;
   mozilla::MarkerCategory mCategory;
   mozilla::MarkerOptions mOptions;
@@ -225,7 +167,7 @@ class MOZ_RAII AutoProfilerFlowTextMarker {
         mText(std::move(aText)),
         mFlow(aFlow) {
     MOZ_ASSERT(mOptions.Timing().EndTime().IsNull(),
-               "AutoProfilerTextMarker options shouldn't have an end time");
+               "AutoProfilerFlowTextMarker options shouldn't have an end time");
     if (profiler_is_active_and_unpaused() &&
         mOptions.Timing().StartTime().IsNull()) {
       mOptions.Set(mozilla::MarkerTiming::InstantNow());
@@ -241,7 +183,7 @@ class MOZ_RAII AutoProfilerFlowTextMarker {
     }
   }
 
- public:
+ private:
   const char* mMarkerName;
   mozilla::MarkerCategory mCategory;
   mozilla::MarkerOptions mOptions;
@@ -255,8 +197,9 @@ class MOZ_RAII AutoProfilerTerminatingFlowMarker {
                                     const mozilla::MarkerCategory& aCategory,
                                     Flow aFlow)
       : mMarkerName(aMarkerName), mCategory(aCategory), mFlow(aFlow) {
-    MOZ_ASSERT(mOptions.Timing().EndTime().IsNull(),
-               "AutoProfilerTextMarker options shouldn't have an end time");
+    MOZ_ASSERT(
+        mOptions.Timing().EndTime().IsNull(),
+        "AutoProfilerTerminatingFlowMarker options shouldn't have an end time");
     if (profiler_is_active_and_unpaused() &&
         mOptions.Timing().StartTime().IsNull()) {
       mOptions.Set(mozilla::MarkerTiming::InstantNow());
@@ -272,7 +215,7 @@ class MOZ_RAII AutoProfilerTerminatingFlowMarker {
     }
   }
 
- public:
+ private:
   const char* mMarkerName;
   mozilla::MarkerCategory mCategory;
   mozilla::MarkerOptions mOptions;
@@ -286,7 +229,8 @@ class MOZ_RAII AutoProfilerTerminatingFlowMarkerFlowOnly {
       Flow aFlow)
       : mMarkerName(aMarkerName), mCategory(aCategory), mFlow(aFlow) {
     MOZ_ASSERT(mOptions.Timing().EndTime().IsNull(),
-               "AutoProfilerTextMarker options shouldn't have an end time");
+               "AutoProfilerTerminatingFlowMarkerFlowOnly options shouldn't "
+               "have an end time");
     if (profiler_is_active_and_unpaused() &&
         profiler_feature_active(ProfilerFeature::Flows) &&
         mOptions.Timing().StartTime().IsNull()) {
@@ -304,7 +248,7 @@ class MOZ_RAII AutoProfilerTerminatingFlowMarkerFlowOnly {
     }
   }
 
- public:
+ private:
   const char* mMarkerName;
   mozilla::MarkerCategory mCategory;
   mozilla::MarkerOptions mOptions;

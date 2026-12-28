@@ -26,33 +26,15 @@
 // OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
 // SUCH DAMAGE.
 
-#include <stdio.h>
-#include <math.h>
-
+#include <errno.h>
 #include <pthread.h>
 #include <semaphore.h>
 #include <signal.h>
-#include <sys/time.h>
-#include <sys/resource.h>
 #include <sys/syscall.h>
 #include <sys/types.h>
-#include <stdlib.h>
-#include <sched.h>
+#include <time.h>
 #include <ucontext.h>
-// Ubuntu Dapper requires memory pages to be marked as
-// executable. Otherwise, OS raises an exception when executing code
-// in that page.
-#include <sys/types.h>  // mmap & munmap
-#include <sys/mman.h>   // mmap & munmap
-#include <sys/stat.h>   // open
-#include <fcntl.h>      // open
-#include <unistd.h>     // sysconf
-#include <semaphore.h>
-#ifdef __GLIBC__
-#  include <execinfo.h>  // backtrace, backtrace_symbols
-#endif                   // def __GLIBC__
-#include <strings.h>     // index
-#include <errno.h>
+#include <unistd.h>
 
 #include "prenv.h"
 #include "mozilla/PodOperations.h"
@@ -69,26 +51,26 @@ static void PopulateRegsFromContext(Registers& aRegs, ucontext_t* aContext) {
   aRegs.mPC = reinterpret_cast<Address>(mcontext.gregs[REG_EIP]);
   aRegs.mSP = reinterpret_cast<Address>(mcontext.gregs[REG_ESP]);
   aRegs.mFP = reinterpret_cast<Address>(mcontext.gregs[REG_EBP]);
-  aRegs.mEcx = reinterpret_cast<Address>(mcontext.gregs[REG_ECX]);
-  aRegs.mEdx = reinterpret_cast<Address>(mcontext.gregs[REG_EDX]);
+  aRegs.mTempRA = reinterpret_cast<Address>(mcontext.gregs[REG_ECX]);
+  aRegs.mTempFP = reinterpret_cast<Address>(mcontext.gregs[REG_EDX]);
 #elif defined(GP_PLAT_amd64_linux)
   aRegs.mPC = reinterpret_cast<Address>(mcontext.gregs[REG_RIP]);
   aRegs.mSP = reinterpret_cast<Address>(mcontext.gregs[REG_RSP]);
   aRegs.mFP = reinterpret_cast<Address>(mcontext.gregs[REG_RBP]);
-  aRegs.mR10 = reinterpret_cast<Address>(mcontext.gregs[REG_R10]);
-  aRegs.mR12 = reinterpret_cast<Address>(mcontext.gregs[REG_R12]);
+  aRegs.mTempRA = reinterpret_cast<Address>(mcontext.gregs[REG_R10]);
+  aRegs.mTempFP = reinterpret_cast<Address>(mcontext.gregs[REG_R12]);
 #elif defined(GP_PLAT_arm_linux)
   aRegs.mPC = reinterpret_cast<Address>(mcontext.arm_pc);
   aRegs.mSP = reinterpret_cast<Address>(mcontext.arm_sp);
   aRegs.mFP = reinterpret_cast<Address>(mcontext.arm_fp);
-  aRegs.mLR = reinterpret_cast<Address>(mcontext.arm_lr);
-  aRegs.mR7 = reinterpret_cast<Address>(mcontext.arm_r7);
+  aRegs.mTempRA = reinterpret_cast<Address>(mcontext.arm_lr);
+  aRegs.mTempFP = reinterpret_cast<Address>(mcontext.arm_r7);
 #elif defined(GP_PLAT_arm64_linux)
   aRegs.mPC = reinterpret_cast<Address>(mcontext.pc);
   aRegs.mSP = reinterpret_cast<Address>(mcontext.sp);
   aRegs.mFP = reinterpret_cast<Address>(mcontext.regs[29]);
-  aRegs.mLR = reinterpret_cast<Address>(mcontext.regs[30]);
-  aRegs.mR11 = reinterpret_cast<Address>(mcontext.regs[11]);
+  aRegs.mTempRA = reinterpret_cast<Address>(mcontext.regs[30]);
+  aRegs.mTempFP = reinterpret_cast<Address>(mcontext.regs[11]);
 #elif defined(GP_PLAT_mips64_linux)
   aRegs.mPC = reinterpret_cast<Address>(mcontext.pc);
   aRegs.mSP = reinterpret_cast<Address>(mcontext.gregs[29]);
@@ -97,32 +79,19 @@ static void PopulateRegsFromContext(Registers& aRegs, ucontext_t* aContext) {
   aRegs.mPC = reinterpret_cast<Address>(mcontext.__pc);
   aRegs.mSP = reinterpret_cast<Address>(mcontext.__gregs[3]);
   aRegs.mFP = reinterpret_cast<Address>(mcontext.__gregs[22]);
-  aRegs.mRA = reinterpret_cast<Address>(mcontext.__gregs[1]);
-  aRegs.mT3 = reinterpret_cast<Address>(mcontext.__gregs[15]);
+  aRegs.mTempRA = reinterpret_cast<Address>(mcontext.__gregs[1]);
+  aRegs.mTempFP = reinterpret_cast<Address>(mcontext.__gregs[15]);
 #elif defined(GP_PLAT_riscv64_linux)
   aRegs.mPC = reinterpret_cast<Address>(mcontext.__gregs[0]);  // REG_PC
   aRegs.mSP = reinterpret_cast<Address>(mcontext.__gregs[2]);
   aRegs.mFP = reinterpret_cast<Address>(mcontext.__gregs[8]);
-  aRegs.mRA = reinterpret_cast<Address>(mcontext.__gregs[1]);
-  aRegs.mT3 = reinterpret_cast<Address>(mcontext.__gregs[28]);
+  aRegs.mTempRA = reinterpret_cast<Address>(mcontext.__gregs[1]);
+  aRegs.mTempFP = reinterpret_cast<Address>(mcontext.__gregs[28]);
 
 #else
 #  error "bad platform"
 #endif
 }
-
-int tgkill(pid_t tgid, pid_t tid, int signalno) {
-  return syscall(SYS_tgkill, tgid, tid, signalno);
-}
-
-mozilla::profiler::ThreadCpuClock::ThreadCpuClock(ProfilerThreadId aThreadId) {
-  MOZ_ASSERT(aThreadId == profiler_current_thread_id());
-  if (clockid_t clockid; pthread_getcpuclockid(pthread_self(), &clockid) == 0) {
-    mClockId = Some(clockid);
-  }
-}
-
-mozilla::profiler::ThreadCpuClock::~ThreadCpuClock() = default;
 
 ////////////////////////////////////////////////////////////////////////
 // BEGIN Sampler target specifics
@@ -264,33 +233,27 @@ void Sampler::Disable(PSLockRef aLock) {
   sigaction(SIGPROF, &mOldSigprofHandler, 0);
 }
 
-static void StreamMetaPlatformSampleUnits(PSLockRef aLock,
-                                          SpliceableJSONWriter& aWriter) {
-  aWriter.StringProperty("threadCPUDelta", "ns");
-}
-
-/* static */
-uint64_t RunningTimes::ConvertRawToJson(uint64_t aRawValue) {
-  return aRawValue;
-}
-
-namespace mozilla::profiler {
-bool GetCpuTimeSinceThreadStartInNs(
-    uint64_t* aResult, const mozilla::profiler::ThreadCpuClock& aCpuClock) {
-  Maybe<clockid_t> maybeCid = aCpuClock.GetClockId();
-  if (MOZ_UNLIKELY(!maybeCid)) {
-    return false;
+mozilla::profiler::ThreadCpuClock::ThreadCpuClock(ProfilerThreadId aThreadId) {
+  MOZ_ASSERT(aThreadId == profiler_current_thread_id());
+  if (clockid_t clockid; pthread_getcpuclockid(pthread_self(), &clockid) == 0) {
+    mClockId = Some(clockid);
   }
-
-  timespec t;
-  if (clock_gettime(*maybeCid, &t) != 0) {
-    return false;
-  }
-
-  *aResult = uint64_t(t.tv_sec) * 1'000'000'000u + uint64_t(t.tv_nsec);
-  return true;
 }
-}  // namespace mozilla::profiler
+
+static Maybe<uint64_t> ReadCpuClockInNs(clockid_t aClockId) {
+  timespec ts;
+  if (clock_gettime(aClockId, &ts) != 0) {
+    return Nothing();
+  }
+  return Some(uint64_t(ts.tv_sec) * 1'000'000'000u + uint64_t(ts.tv_nsec));
+}
+
+Maybe<uint64_t> mozilla::profiler::ThreadCpuClock::ReadInNs() const {
+  if (!mClockId) {
+    return Nothing();
+  }
+  return ReadCpuClockInNs(*mClockId);
+}
 
 static RunningTimes GetProcessRunningTimesDiff(
     PSLockRef aLock, RunningTimes& aPreviousRunningTimesToBeUpdated) {
@@ -299,10 +262,7 @@ static RunningTimes GetProcessRunningTimesDiff(
   RunningTimes newRunningTimes;
   {
     AUTO_PROFILER_STATS(GetProcessRunningTimes_clock_gettime);
-    if (timespec ts; clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &ts) == 0) {
-      newRunningTimes.SetThreadCPUDelta(uint64_t(ts.tv_sec) * 1'000'000'000u +
-                                        uint64_t(ts.tv_nsec));
-    }
+    newRunningTimes.SetCpuTimeNs(ReadCpuClockInNs(CLOCK_PROCESS_CPUTIME_ID));
     newRunningTimes.SetPostMeasurementTimeStamp(TimeStamp::Now());
   };
 
@@ -318,24 +278,14 @@ static RunningTimes GetThreadRunningTimesDiff(
 
   const mozilla::profiler::ThreadCpuClock& cpuClock =
       aThreadData.CpuClockCRef();
-  Maybe<clockid_t> maybeCid = cpuClock.GetClockId();
-
-  if (MOZ_UNLIKELY(!maybeCid)) {
-    // No clock id -> Nothing to measure apart from the timestamp.
-    RunningTimes emptyRunningTimes;
-    emptyRunningTimes.SetPostMeasurementTimeStamp(TimeStamp::Now());
-    return emptyRunningTimes;
+  if (MOZ_UNLIKELY(!cpuClock.IsAvailable())) {
+    return RunningTimes(TimeStamp::Now());
   }
 
   const RunningTimes newRunningTimes = GetRunningTimesWithTightTimestamp(
-      [cid = *maybeCid](RunningTimes& aRunningTimes) {
+      [&cpuClock](RunningTimes& aRunningTimes) {
         AUTO_PROFILER_STATS(GetRunningTimes_clock_gettime);
-        if (timespec ts; clock_gettime(cid, &ts) == 0) {
-          aRunningTimes.ResetThreadCPUDelta(
-              uint64_t(ts.tv_sec) * 1'000'000'000u + uint64_t(ts.tv_nsec));
-        } else {
-          aRunningTimes.ClearThreadCPUDelta();
-        }
+        aRunningTimes.SetCpuTimeNs(cpuClock.ReadInNs());
       });
 
   ProfiledThreadData* profiledThreadData =
@@ -360,9 +310,7 @@ static void DiscardSuspendedThreadRunningTimes(
 
   const mozilla::profiler::ThreadCpuClock& cpuClock =
       aThreadData.CpuClockCRef();
-  Maybe<clockid_t> maybeCid = cpuClock.GetClockId();
-
-  if (MOZ_UNLIKELY(!maybeCid)) {
+  if (MOZ_UNLIKELY(!cpuClock.IsAvailable())) {
     // No clock id -> Nothing to measure.
     return;
   }
@@ -373,12 +321,7 @@ static void DiscardSuspendedThreadRunningTimes(
   RunningTimes& previousRunningTimes =
       profiledThreadData->PreviousThreadRunningTimesRef();
 
-  if (timespec ts; clock_gettime(*maybeCid, &ts) == 0) {
-    previousRunningTimes.ResetThreadCPUDelta(
-        uint64_t(ts.tv_sec) * 1'000'000'000u + uint64_t(ts.tv_nsec));
-  } else {
-    previousRunningTimes.ClearThreadCPUDelta();
-  }
+  previousRunningTimes.SetCpuTimeNs(cpuClock.ReadInNs());
 }
 
 template <typename Func>
@@ -405,7 +348,8 @@ void Sampler::SuspendAndSampleAndResumeThread(
   // Send message 1 to the samplee (the thread to be sampled), by
   // signalling at it.
   // This could fail if the thread doesn't exist anymore.
-  int r = tgkill(mMyPid.ToNumber(), sampleeTid.ToNumber(), SIGPROF);
+  int r = static_cast<int>(syscall(SYS_tgkill, pid_t(mMyPid.ToNumber()),
+                                   pid_t(sampleeTid.ToNumber()), SIGPROF));
   if (r == 0) {
     // Wait for message 2 from the samplee, indicating that the context
     // is available and that the thread is suspended.
@@ -431,8 +375,7 @@ void Sampler::SuspendAndSampleAndResumeThread(
     // sampled has been suspended at some entirely arbitrary point, and we have
     // no idea which unsharable resources (locks, essentially) it holds.  So any
     // attempt to acquire any lock, including the implied locks used by the
-    // malloc implementation, risks deadlock.  This includes TimeStamp::Now(),
-    // which gets a lock on Windows.
+    // malloc implementation, risks deadlock.
 
     // The samplee thread is now frozen and sSigHandlerCoordinator->mUContext is
     // valid.  We can poke around in it and unwind its stack as we like.
@@ -547,25 +490,13 @@ SamplerThread::~SamplerThread() {
 }
 
 void SamplerThread::SleepMicro(uint32_t aMicroseconds) {
-  if (aMicroseconds >= 1000000) {
-    // Use usleep for larger intervals, because the nanosleep
-    // code below only supports intervals < 1 second.
-    MOZ_ALWAYS_TRUE(!::usleep(aMicroseconds));
-    return;
-  }
-
-  struct timespec ts;
-  ts.tv_sec = 0;
-  ts.tv_nsec = aMicroseconds * 1000UL;
-
-  int rv = ::nanosleep(&ts, &ts);
-
-  while (rv != 0 && errno == EINTR) {
-    // Keep waiting in case of interrupt.
-    // nanosleep puts the remaining time back into ts.
-    rv = ::nanosleep(&ts, &ts);
-  }
-
+  timespec remaining;
+  remaining.tv_sec = aMicroseconds / 1'000'000;
+  remaining.tv_nsec = (aMicroseconds % 1'000'000) * 1000;
+  int rv;
+  do {
+    rv = nanosleep(&remaining, &remaining);
+  } while (rv != 0 && errno == EINTR);
   MOZ_ASSERT(!rv, "nanosleep call failed");
 }
 

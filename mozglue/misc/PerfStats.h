@@ -26,14 +26,14 @@ extern "C" bool NS_IsMainThread();
 // Gathering: in C++, wrap execution in an RAII class
 // PerfStats::AutoMetricRecording<PerfStats::Metric::MyMetric> or call
 // PerfStats::RecordMeasurement{Start,End} manually. Use
-// RecordMeasurementCount() for incrementing counters.
+// RecordMeasurementCounter() for incrementing counters.
 //
 // Controlling: Use ChromeUtils.setPerfStatsFeatures(array), where an empty
 // array disables all metrics. Pass metric names as strings, e.g.
 // ["LayerTransactions", "Rasterizing"]. To enable all features, use
 // ChromeUtils.enableAllPerfStatsFeatures();
 //
-// Reporting: Results can be accessed with ChromeUtils.CollectPerfStats().
+// Reporting: Results can be accessed with ChromeUtils.collectPerfStats().
 // Browsertime will sum results across processes and report them.
 
 // Define a new metric by adding it to this list. It will be created as a class
@@ -110,8 +110,8 @@ class PerfStats {
  public:
   using PerfStatsPromise = MozPromise<std::string, bool, true>;
 
-  // MetricMask is a bitmask based on 'Metric', i.e. Metric::LayerBuilding (2)
-  // is synonymous to 1 << 2 in MetricMask.
+  // MetricMask uses one bit per Metric, e.g. Metric::Rasterizing (1) maps to
+  // 1 << 1 in MetricMask.
   using MetricMask = uint64_t;
   using MetricCounter = uint32_t;
 

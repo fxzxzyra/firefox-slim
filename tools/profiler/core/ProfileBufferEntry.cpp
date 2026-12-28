@@ -22,6 +22,7 @@
 #include "mozilla/ScopeExit.h"
 #include "mozilla/Sprintf.h"
 #include "mozilla/StackWalk.h"
+#include "mozilla/UniquePtr.h"
 #include "nsThreadUtils.h"
 #include "nsXULAppAPI.h"
 #include "ProfilerCodeAddressService.h"
@@ -733,23 +734,14 @@ struct ProfileSample {
   Maybe<int32_t> mArgumentValues;
 };
 
-// Write CPU measurements with "Delta" unit, which is some amount of work that
-// happened since the previous sample.
-static void WriteDelta(AutoArraySchemaWriter& aSchemaWriter, uint32_t aProperty,
-                       uint64_t aDelta) {
-  aSchemaWriter.IntElement(aProperty, int64_t(aDelta));
-}
-
 static void WriteSample(SpliceableJSONWriter& aWriter,
                         const ProfileSample& aSample) {
   enum Schema : uint32_t {
     STACK = 0,
     TIME = 1,
     EVENT_DELAY = 2,
-    ARGUMENT_VALUES = 3
-#define RUNNING_TIME_SCHEMA(index, name, unit, jsonProperty) , name
-    PROFILER_FOR_EACH_RUNNING_TIME(RUNNING_TIME_SCHEMA)
-#undef RUNNING_TIME_SCHEMA
+    ARGUMENT_VALUES = 3,
+    THREAD_CPU_DELTA = 4,
   };
 
   AutoArraySchemaWriter writer(aWriter);
@@ -766,15 +758,27 @@ static void WriteSample(SpliceableJSONWriter& aWriter,
     writer.IntElement(ARGUMENT_VALUES, *aSample.mArgumentValues);
   }
 
-#define RUNNING_TIME_STREAM(index, name, unit, jsonProperty) \
-  aSample.mRunningTimes.GetJson##name##unit().apply(         \
-      [&writer](const uint64_t& aValue) {                    \
-        Write##unit(writer, name, aValue);                   \
-      });
+  if (auto delta = aSample.mRunningTimes.CpuTimeNs()) {
+    writer.IntElement(THREAD_CPU_DELTA, int64_t(*delta));
+  }
+}
 
-  PROFILER_FOR_EACH_RUNNING_TIME(RUNNING_TIME_STREAM)
-
-#undef RUNNING_TIME_STREAM
+static void StreamRustMarkerPayload(
+    ProfileBufferEntryReader& aReader,
+    base_profiler_markers_detail::Streaming::DeserializerTag aTag,
+    baseprofiler::SpliceableJSONWriter& aWriter) {
+  const auto size = aReader.RemainingBytes();
+  const auto spans = aReader.ReadSpans(size);
+  // Rust borrows a contiguous slice for the duration of the call.
+  const uint8_t* payload = spans.mFirstOrOnly.Elements();
+  UniquePtr<uint8_t[]> copy;
+  if (MOZ_UNLIKELY(!spans.IsSingleSpan())) {
+    copy.reset(new uint8_t[size]);
+    spans.CopyBytesTo(copy.get());
+    payload = copy.get();
+  }
+  profiler::ffi::gecko_profiler_serialize_marker_for_tag(aTag, payload, size,
+                                                         &aWriter);
 }
 
 static void StreamMarkerAfterKind(
@@ -802,25 +806,7 @@ static void StreamMarkerAfterKind(
         MOZ_ASSERT(threadData,
                    "threadData should have been set before calling here");
 
-        size_t payloadSize = aER.RemainingBytes();
-
-        ProfileBufferEntryReader::DoubleSpanOfConstBytes spans =
-            aER.ReadSpans(payloadSize);
-        if (MOZ_LIKELY(spans.IsSingleSpan())) {
-          // Only a single span, we can just refer to it directly
-          // instead of copying it.
-          profiler::ffi::gecko_profiler_serialize_marker_for_tag(
-              aTag, spans.mFirstOrOnly.Elements(), payloadSize,
-              &threadData->mMarkersDataWriter);
-        } else {
-          // Two spans, we need to concatenate them by copying.
-          uint8_t* payloadBuffer = new uint8_t[payloadSize];
-          spans.CopyBytesTo(payloadBuffer);
-          profiler::ffi::gecko_profiler_serialize_marker_for_tag(
-              aTag, payloadBuffer, payloadSize,
-              &threadData->mMarkersDataWriter);
-          delete[] payloadBuffer;
-        }
+        StreamRustMarkerPayload(aER, aTag, threadData->mMarkersDataWriter);
       });
 }
 
@@ -1022,7 +1008,7 @@ class EntryGetter {
 //
 //     Label("ElementRestyler::ComputeStyleChangeFor")
 //     LineNumber(3003)
-//     CategoryPair(JS::ProfilingCategoryPair::CSS)
+//     CategoryPair(JS::ProfilingCategoryPair::LAYOUT_StyleComputation)
 //
 // - ProfilingStack frames with a dynamic string:
 //
@@ -1928,11 +1914,10 @@ void ProfileBuffer::AddJITInfoForRange(
       aSourceIdToIndexMap);
 }
 
-void ProfileBuffer::StreamMarkersToJSON(
-    SpliceableJSONWriter& aWriter, ProfilerThreadId aThreadId,
-    const TimeStamp& aProcessStartTime, double /*aSinceTime*/,
-    UniqueStacks& aUniqueStacks,
-    mozilla::ProgressLogger /*aProgressLogger*/) const {
+void ProfileBuffer::StreamMarkersToJSON(SpliceableJSONWriter& aWriter,
+                                        ProfilerThreadId aThreadId,
+                                        const TimeStamp& aProcessStartTime,
+                                        UniqueStacks& aUniqueStacks) const {
   mEntries.ReadEach([&](ProfileBufferEntryReader& aER) {
     auto type = static_cast<ProfileBufferEntry::Kind>(
         aER.ReadObject<ProfileBufferEntry::KindUnderlyingType>());
@@ -1952,25 +1937,7 @@ void ProfileBuffer::StreamMarkersToJSON(
             backtrace.StreamJSON(aWriter, aProcessStartTime, aUniqueStacks);
           },
           [&](mozilla::base_profiler_markers_detail::Streaming::DeserializerTag
-                  aTag) {
-            size_t payloadSize = aER.RemainingBytes();
-
-            ProfileBufferEntryReader::DoubleSpanOfConstBytes spans =
-                aER.ReadSpans(payloadSize);
-            if (MOZ_LIKELY(spans.IsSingleSpan())) {
-              // Only a single span, we can just refer to it directly
-              // instead of copying it.
-              profiler::ffi::gecko_profiler_serialize_marker_for_tag(
-                  aTag, spans.mFirstOrOnly.Elements(), payloadSize, &aWriter);
-            } else {
-              // Two spans, we need to concatenate them by copying.
-              uint8_t* payloadBuffer = new uint8_t[payloadSize];
-              spans.CopyBytesTo(payloadBuffer);
-              profiler::ffi::gecko_profiler_serialize_marker_for_tag(
-                  aTag, payloadBuffer, payloadSize, &aWriter);
-              delete[] payloadBuffer;
-            }
-          });
+                  aTag) { StreamRustMarkerPayload(aER, aTag, aWriter); });
     } else {
       // The entry was not a marker, we need to skip to the end.
       aER.SetRemainingBytes(0);
@@ -1979,8 +1946,8 @@ void ProfileBuffer::StreamMarkersToJSON(
 }
 
 void ProfileBuffer::StreamProfilerOverheadToJSON(
-    SpliceableJSONWriter& aWriter, const TimeStamp& /*aProcessStartTime*/,
-    double aSinceTime, mozilla::ProgressLogger aProgressLogger) const {
+    SpliceableJSONWriter& aWriter, double aSinceTime,
+    mozilla::ProgressLogger aProgressLogger) const {
   const char* recordOverheads = getenv("MOZ_PROFILER_RECORD_OVERHEADS");
   if (!recordOverheads || recordOverheads[0] == '\0') {
     // Overheads were not recorded, return early.
@@ -2133,8 +2100,8 @@ static auto& LookupOrAdd(HashM& aMap, Key&& aKey) {
 }
 
 void ProfileBuffer::StreamCountersToJSON(
-    SpliceableJSONWriter& aWriter, const TimeStamp& /*aProcessStartTime*/,
-    double aSinceTime, mozilla::ProgressLogger aProgressLogger) const {
+    SpliceableJSONWriter& aWriter, double aSinceTime,
+    mozilla::ProgressLogger aProgressLogger) const {
   // Because this is a format entirely internal to the Profiler, any parsing
   // error indicates a bug in the ProfileBuffer writing or the parser itself,
   // or possibly flaky hardware.
@@ -2197,13 +2164,13 @@ void ProfileBuffer::StreamCountersToJSON(
           if (!e.Has() || !e.Get().IsCount()) {
             ERROR_AND_CONTINUE("expected a Count entry");
           }
-          int64_t count = e.Get().GetUint64();
+          int64_t count = e.Get().GetInt64();
           e.Next();
           uint64_t number;
           if (!e.Has() || !e.Get().IsNumber()) {
             number = 0;
           } else {
-            number = e.Get().GetInt64();
+            number = e.Get().GetUint64();
             e.Next();
           }
           CounterSample sample = {time, number, count};
@@ -2267,9 +2234,9 @@ void ProfileBuffer::StreamCountersToJSON(
             // Ensure we ouput the first 0 before skipping samples.
             (i >= 2 && (samples[i - 2].mNumber != previousNumber ||
                         samples[i - 2].mCount != previousCount))) {
-          if (i != 0 && samples[i].mTime >= samples[i - 1].mTime) {
+          if (i != 0 && samples[i].mTime < samples[i - 1].mTime) {
             MOZ_LOG(sFuzzyfoxLog, mozilla::LogLevel::Error,
-                    ("Fuzzyfox Profiler Assertion: %f >= %f", samples[i].mTime,
+                    ("Fuzzyfox Profiler Assertion: %f < %f", samples[i].mTime,
                      samples[i - 1].mTime));
           }
           MOZ_ASSERT(i == 0 || samples[i].mTime >= samples[i - 1].mTime);

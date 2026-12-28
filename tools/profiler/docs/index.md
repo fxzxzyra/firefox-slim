@@ -22,7 +22,6 @@ code-overview
 buffer
 instrumenting-javascript
 instrumenting-rust
-instrumenting-android
 markers-guide
 memory
 sandbox

@@ -52,11 +52,9 @@ uint64_t ProfileBuffer::AddThreadIdEntry(BaseProfilerThreadId aThreadId) {
   return AddThreadIdEntry(mEntries, aThreadId).ConvertToProfileBufferIndex();
 }
 
-void ProfileBuffer::CollectCodeLocation(
-    const char* aLabel, const char* aStr, uint32_t aFrameFlags,
-    uint64_t aInnerWindowID, uint32_t aSourceId,
-    const Maybe<uint32_t>& aLineNumber, const Maybe<uint32_t>& aColumnNumber,
-    const Maybe<ProfilingCategoryPair>& aCategoryPair) {
+void ProfileBuffer::CollectCodeLocation(const char* aLabel, const char* aStr,
+                                        uint32_t aFrameFlags,
+                                        ProfilingCategoryPair aCategoryPair) {
   AddEntry(ProfileBufferEntry::Label(aLabel));
   AddEntry(ProfileBufferEntry::FrameFlags(uint64_t(aFrameFlags)));
 
@@ -97,36 +95,7 @@ void ProfileBuffer::CollectCodeLocation(
     }
   }
 
-  if (aInnerWindowID) {
-    AddEntry(ProfileBufferEntry::InnerWindowID(aInnerWindowID));
-  }
-
-  if (aSourceId) {
-    AddEntry(ProfileBufferEntry::SourceId(aSourceId));
-  }
-
-  if (aLineNumber) {
-    AddEntry(ProfileBufferEntry::LineNumber(*aLineNumber));
-  }
-
-  if (aColumnNumber) {
-    AddEntry(ProfileBufferEntry::ColumnNumber(*aColumnNumber));
-  }
-
-  if (aCategoryPair.isSome()) {
-    AddEntry(ProfileBufferEntry::CategoryPair(int(*aCategoryPair)));
-  }
-}
-
-size_t ProfileBuffer::SizeOfExcludingThis(MallocSizeOf aMallocSizeOf) const {
-  // Measurement of the following members may be added later if DMD finds it
-  // is worthwhile:
-  // - memory pointed to by the elements within mEntries
-  return mEntries.SizeOfExcludingThis(aMallocSizeOf);
-}
-
-size_t ProfileBuffer::SizeOfIncludingThis(MallocSizeOf aMallocSizeOf) const {
-  return aMallocSizeOf(this) + SizeOfExcludingThis(aMallocSizeOf);
+  AddEntry(ProfileBufferEntry::CategoryPair(int(aCategoryPair)));
 }
 
 void ProfileBuffer::CollectOverheadStats(TimeDuration aSamplingTime,
@@ -135,13 +104,7 @@ void ProfileBuffer::CollectOverheadStats(TimeDuration aSamplingTime,
                                          TimeDuration aCounters,
                                          TimeDuration aThreads) {
   double timeUs = aSamplingTime.ToMilliseconds() * 1000.0;
-  if (mFirstSamplingTimeUs == 0.0) {
-    mFirstSamplingTimeUs = timeUs;
-  } else {
-    // Note that we'll have 1 fewer interval than other numbers (because
-    // we need both ends of an interval to know its duration). The final
-    // difference should be insignificant over the expected many thousands
-    // of iterations.
+  if (mOverheadsUs.n != 0) {
     mIntervalsUs.Count(timeUs - mLastSamplingTimeUs);
   }
   mLastSamplingTimeUs = timeUs;
@@ -167,7 +130,8 @@ void ProfileBuffer::CollectOverheadStats(TimeDuration aSamplingTime,
     return recordOverheads && recordOverheads[0] != '\0';
   }();
   if (sRecordSamplingOverhead) {
-    AddEntry(ProfileBufferEntry::ProfilerOverheadTime(timeUs));
+    AddEntry(ProfileBufferEntry::ProfilerOverheadTime(
+        aSamplingTime.ToMilliseconds()));
     AddEntry(ProfileBufferEntry::ProfilerOverheadDuration(lockingUs));
     AddEntry(ProfileBufferEntry::ProfilerOverheadDuration(cleaningUs));
     AddEntry(ProfileBufferEntry::ProfilerOverheadDuration(countersUs));
@@ -188,29 +152,15 @@ ProfilerBufferInfo ProfileBuffer::GetProfilerBufferInfo() const {
           mThreadsUs};
 }
 
-/* ProfileBufferCollector */
-
-void ProfileBufferCollector::CollectNativeLeafAddr(void* aAddr) {
-  mBuf.AddEntry(ProfileBufferEntry::NativeLeafAddr(aAddr));
-}
-
-void ProfileBufferCollector::CollectProfilingStackFrame(
+void ProfileBuffer::CollectProfilingStackFrame(
     const ProfilingStackFrame& aFrame) {
   // WARNING: this function runs within the profiler's "critical section".
 
-  MOZ_ASSERT(aFrame.isLabelFrame() ||
-             (aFrame.isJsFrame() && !aFrame.isOSRFrame()));
-
   const char* label = aFrame.label();
   const char* dynamicString = aFrame.dynamicString();
-  Maybe<uint32_t> line;
-  Maybe<uint32_t> column;
 
-  MOZ_ASSERT(aFrame.isLabelFrame());
-
-  mBuf.CollectCodeLocation(label, dynamicString, aFrame.flags(),
-                           aFrame.realmID(), 0, line, column,
-                           Some(aFrame.categoryPair()));
+  CollectCodeLocation(label, dynamicString, aFrame.flags(),
+                      aFrame.categoryPair());
 }
 
 }  // namespace baseprofiler

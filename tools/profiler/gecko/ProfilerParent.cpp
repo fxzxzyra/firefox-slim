@@ -733,7 +733,6 @@ void ProfilerParent::Init() {
 
   if (entries != 0) {
     ProfilerInitParams ipcParams;
-    ipcParams.enabled() = true;
     ipcParams.entries() = entries;
     ipcParams.duration() = duration;
     ipcParams.interval() = interval;
@@ -925,7 +924,6 @@ RefPtr<GenericPromise> ProfilerParent::ProfilerStarted(
 
   ProfilerInitParams ipcParams;
   double duration;
-  ipcParams.enabled() = true;
   aParams->GetEntries(&ipcParams.entries());
   aParams->GetDuration(&duration);
   if (duration > 0.0) {

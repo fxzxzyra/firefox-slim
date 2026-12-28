@@ -3,8 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 //! Profiler Rust API
-#[macro_use]
-extern crate lazy_static;
 
 pub mod gecko_bindings;
 mod json_writer;

@@ -479,7 +479,6 @@ mInternalHeader.mNext</panel_attributes>
 +StreamCountersToJSON(SpliceableJSONWriter&amp;, ...)
 +DuplicateLsstSample
 +DiscardSamplesBeforeTime(aTime: double)
-+GetEntry(aPosition: uint64_t): ProfileBufferEntry
 +SizeOfExcludingThis(MallocSizeOf)
 +SizeOfIncludingThis(MallocSizeOf)
 +CollectOverheadStats(...)

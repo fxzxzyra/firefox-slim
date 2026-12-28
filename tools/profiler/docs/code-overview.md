@@ -115,7 +115,6 @@ of a Firefox run. The following sections will go into much more details.
         regions of code that perform "interesting" operations (like layout, file
         I/Os, etc.).
       - JavaScript function calls, including the level of optimization applied.
-      - Java function calls.
 
   - At any time, Markers may record more specific details of what is happening,
     e.g.: User operations, page rendering steps, garbage collection, etc.
@@ -250,12 +249,9 @@ continue, see [bug 1681416](https://bugzilla.mozilla.org/show_bug.cgi?id=1681416
 
 ### Platform support
 
-Mozilla officially supports the Profiler on {doc}`tier-1 platforms </build/buildsystem/supported-configurations>`:
-Windows, macos, Linux and Android.
-There is also some code (markers recording) running on tier 2-3 platforms (e.g., for FreeBSD), but
-the team at Mozilla is not obligated to maintain it; we do try to keep it
-running, and some external contributors are keeping an eye on it and provide
-patches when things do break.
+The Linux sampler supports x86, x86-64, ARM, AArch64, MIPS64, LoongArch64
+and RISC-V 64. The architecture checks in `ProfilerPlatformMacros.h` match the
+source selection in `mozglue/baseprofiler/moz.build` and `tools/profiler/moz.build`.
 
 ### RAII "Auto" macros and classes
 
@@ -355,7 +351,7 @@ description.)
 
 [profiler_init](https://searchfox.org/mozilla-central/search?q=symbol:_Z13profiler_initPv)
 and
-[baseprofiler::profiler_init](https://searchfox.org/mozilla-central/search?q=symbol:_ZN7mozilla12baseprofiler13profiler_initEPv)
+`baseprofiler::profiler_init()`
 must be called from the main thread, and are used to prepare important aspects
 of the profiler, including:
 
@@ -533,7 +529,6 @@ It performs a number of operations to start the profiling session, including:
   of the threads to profile, and if yes set the appropriate data into the
   corresponding `ThreadRegistrationData` (including informing the JS engine to
   start recording profiling data).
-- On Android, start the Java sampler.
 - If native allocations are to be profiled, setup the appropriate hooks.
 - Start the audio callback tracing if requested.
 - Set the public shared "active" state, used by many functions to quickly assess
@@ -755,16 +750,14 @@ starts, and is stored inside the `ActivePS`, see above for details.
 It includes:
 
 - A `Sampler` object that implements Linux thread sampling in
-  `platform-linux-android.cpp`.
+  `platform-linux.cpp`.
 - The same generation index as its owning `ActivePS`.
 - The requested interval between samples.
 - A handle to the thread where the sampling happens, its main function is
   [Run() function](https://searchfox.org/mozilla-central/search?q=symbol:_ZN13SamplerThread3RunEv).
 - A list of callbacks to invoke after the next sampling. These may be used by
   tests to wait for sampling to actually happen.
-- The unregistered-thread-spy data, and an optional handle on another thread
-  that takes care of "spying" on unregistered thread (on platforms where that
-  operation is too expensive to run directly on the sampling thread).
+- Data used to track unregistered threads between samples.
 
 The `Run()` function takes care of performing the periodic sampling work:
 (more details in the following sections)
@@ -819,17 +812,19 @@ The `Run()` function takes care of performing the periodic sampling work:
 
 ### CPU Utilization
 
-CPU Utilization is stored as a number of milliseconds that a thread or process
-has spent running on the CPU since the previous sampling.
+The Linux sampler measures CPU time in nanoseconds. The `threadCPUDelta`
+sample field records the difference between consecutive thread clock readings.
+A zero delta means no CPU time elapsed. If either reading is unavailable, the
+sample omits the delta. The `processCPU` counter accumulates differences from
+the process CPU clock.
 
-Implementations are platform-dependent, and can be found in
-[the GetThreadRunningTimesDiff function](https://searchfox.org/mozilla-central/search?q=symbol:_ZL25GetThreadRunningTimesDiffRK10PSAutoLockRN7mozilla8profiler45ThreadRegistrationUnlockedRWForLockedProfilerE)
-and
-[the GetProcessRunningTimesDiff function](https://searchfox.org/mozilla-central/search?q=symbol:_ZL26GetProcessRunningTimesDiffRK10PSAutoLockR12RunningTimes).
+The `Awake` interval records the CPU ID at wake-up and CPU time in milliseconds
+at sleep, when available. The `cpufreq` feature records CPU speed intervals
+in GHz in the parent process.
 
 ### Power Consumption
 
-Energy probes added in 2022.
+On x86-64, Linux RAPL counters report energy in picowatt-hours.
 
 ### Stacks
 
@@ -849,14 +844,10 @@ Pseudo-frames with arbitrary text, added from any language, mostly C++.
 
 Frames corresponding to JavaScript functions.
 
-#### Java Frames
-
-Recorded by the JavaSampler.
-
 #### Stack Merging
 
-The above types of frames are all captured in different ways, and when finally
-taking an actual stack sample (apart from Java), they get merged into one stack.
+The sampler combines native, label, JavaScript and WebAssembly frames into one
+stack.
 
 All frames have an associated address in the call stack, and can therefore be
 merged mostly by ordering them by this stack address. See
@@ -884,9 +875,9 @@ skew the profile and give wrong impressions.
 
 ### Unregistered Thread Profiling
 
-At some intervals (not necessarily every sampling loop, depending on the OS),
-the profiler may attempt to find unregistered threads, and record some
-information about them.
+When unregistered thread profiling is enabled, the sampler calls
+`SpyOnUnregisteredThreads()` on each sampling loop to track thread lifetimes
+and CPU usage.
 
 WIP note: This feature is experimental, and data is captured in markers on the
 main thread. More work is needed to put this data in tracks like regular
@@ -1008,10 +999,6 @@ See [Adding markers](/tools/profiler/instrumenting-rust.md#adding-markers)
 ### Adding Markers from JS
 
 See {doc}`/tools/profiler/instrumenting-javascript`
-
-### Adding Markers from Java
-
-See {searchfox}`mobile/android/geckoview/src/main/java/org/mozilla/geckoview/ProfilerController.java`
 
 ## Profiling Log
 

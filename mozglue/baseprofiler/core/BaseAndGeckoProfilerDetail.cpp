@@ -40,12 +40,12 @@ static baseprofiler::BaseProfilerProcessId StringToPid(const char* aString) {
     }
     static_assert(!std::numeric_limits<PidNumber>::is_signed,
                   "The following relies on unsigned arithmetic");
-    PidNumber newPid = pid * 10u + PidNumber(c - '0');
-    if (newPid < pid) {
+    const PidNumber digit = PidNumber(c - '0');
+    if (pid > (std::numeric_limits<PidNumber>::max() - digit) / 10u) {
       // Unsigned overflow.
       return baseprofiler::BaseProfilerProcessId{};
     }
-    pid = newPid;
+    pid = pid * 10u + digit;
     ++aString;
   }
   return baseprofiler::BaseProfilerProcessId::FromNumber(pid);

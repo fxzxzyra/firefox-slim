@@ -7,6 +7,7 @@
 
 #include "CodeAddressService.h"
 #include "nsTArray.h"
+#include "mozilla/SharedLibraries.h"
 
 namespace mozilla {
 
@@ -17,6 +18,9 @@ namespace mozilla {
 struct SymbolTable {
   SymbolTable() = default;
   SymbolTable(SymbolTable&& aOther) = default;
+
+  // Look up the symbol at or immediately before a library offset.
+  bool GetSymbol(uint32_t aOffset, nsACString& aResult) const;
 
   nsTArray<uint32_t> mAddrs;
   nsTArray<uint32_t> mIndex;
@@ -38,13 +42,14 @@ class ProfilerCodeAddressService : public mozilla::CodeAddressService<> {
   bool GetFunction(const void* aPc, nsACString& aResult);
 
  private:
-#if defined(XP_LINUX) || defined(XP_FREEBSD)
+  // Match sampled PCs to ELF virtual addresses using the loaded image ranges.
+  const SharedLibraryInfo mLibraries = SharedLibraryInfo::GetInfoForSelf();
+
   // Map of library names (owned by mLibraryStrings) to SymbolTables filled
   // in by profiler_get_symbol_table.
   mozilla::HashMap<const char*, mozilla::SymbolTable,
                    mozilla::DefaultHasher<const char*>, AllocPolicy>
       mSymbolTables;
-#endif
 };
 
 #endif  // ProfilerCodeAddressService_h

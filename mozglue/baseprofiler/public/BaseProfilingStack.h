@@ -13,8 +13,7 @@
 
 // This file defines the classes ProfilingStack and ProfilingStackFrame.
 // The ProfilingStack manages an array of ProfilingStackFrames.
-// It keeps track of the "label stack" and the JS interpreter stack.
-// The two stack types are interleaved.
+// It keeps track of the Base Profiler label stack.
 //
 // Usage:
 //
@@ -24,12 +23,6 @@
 //  profilingStack->pushLabelFrame(...);
 //  // Execute some code. When finished, pop the frame:
 //  profilingStack->pop();
-//
-//  // For JS stack frames:
-//  profilingStack->pushJSFrame(...);
-//  // Execute some code. When finished, pop the frame:
-//  profilingStack->pop();
-//
 //
 // Concurrency considerations
 //
@@ -92,14 +85,8 @@
 namespace mozilla {
 namespace baseprofiler {
 
-// A call stack can be specified to the JS engine such that all JS entry/exits
-// to functions push/pop a stack frame to/from the specified stack.
-//
-// For more detailed information, see vm/GeckoProfiler.h.
-//
+// A label frame published to the sampling thread.
 class ProfilingStackFrame {
-  // A ProfilingStackFrame represents either a label frame or a JS frame.
-
   // WARNING WARNING WARNING
   //
   // All the fields below are Atomic<...,ReleaseAcquire>. This is needed so
@@ -123,22 +110,7 @@ class ProfilingStackFrame {
   // be null.
   Atomic<const char*, ReleaseAcquire> dynamicString_;
 
-  // Stack pointer for non-JS stack frames, the script pointer otherwise.
-  Atomic<void*, ReleaseAcquire> spOrScript;
-
-  // ID of the JS Realm for JS stack frames.
-  // Must not be used on non-JS frames; it'll contain either the default 0,
-  // or a leftover value from a previous JS stack frame that was using this
-  // ProfilingStackFrame object.
-  mozilla::Atomic<uint64_t, mozilla::ReleaseAcquire> realmID_;
-
-  // The bytecode offset for JS stack frames.
-  // Must not be used on non-JS frames; it'll contain either the default 0,
-  // or a leftover value from a previous JS stack frame that was using this
-  // ProfilingStackFrame object.
-  Atomic<int32_t, ReleaseAcquire> pcOffsetIfJS_;
-
-  // Bits 0...8 hold the Flags. Bits 9...31 hold the category pair.
+  // The lower 16 bits hold flags; the upper 16 hold the category pair.
   Atomic<uint32_t, ReleaseAcquire> flagsAndCategoryPair_;
 
  public:
@@ -146,12 +118,6 @@ class ProfilingStackFrame {
   ProfilingStackFrame& operator=(const ProfilingStackFrame& other) {
     label_ = other.label();
     dynamicString_ = other.dynamicString();
-    void* spScript = other.spOrScript;
-    spOrScript = spScript;
-    int32_t offsetIfJS = other.pcOffsetIfJS_;
-    pcOffsetIfJS_ = offsetIfJS;
-    int64_t realmID = other.realmID_;
-    realmID_ = realmID;
     uint32_t flagsAndCategory = other.flagsAndCategoryPair_;
     flagsAndCategoryPair_ = flagsAndCategory;
     return *this;
@@ -159,27 +125,8 @@ class ProfilingStackFrame {
 
   // Reserve up to 16 bits for flags, and 16 for category pair.
   enum class Flags : uint32_t {
-    // The first three flags describe the kind of the frame and are
-    // mutually exclusive. (We still give them individual bits for
-    // simplicity.)
-
     // A regular label frame. These usually come from AutoProfilerLabel.
     IS_LABEL_FRAME = 1 << 0,
-
-    // A special frame indicating the start of a run of JS profiling stack
-    // frames. IS_SP_MARKER_FRAME frames are ignored, except for the sp
-    // field. These frames are needed to get correct ordering between JS
-    // and LABEL frames because JS frames don't carry sp information.
-    // SP is short for "stack pointer".
-    IS_SP_MARKER_FRAME = 1 << 1,
-
-    // A JS frame.
-    IS_JS_FRAME = 1 << 2,
-
-    // An interpreter JS frame that has OSR-ed into baseline. IS_JS_FRAME
-    // frames can have this flag set and unset during their lifetime.
-    // JS_OSR frames are ignored.
-    JS_OSR = 1 << 3,
 
     // The next three are mutually exclusive.
     // By default, for profiling stack frames that have both a label and a
@@ -202,9 +149,6 @@ class ProfilingStackFrame {
     // Frame dynamic string does not contain user data.
     NONSENSITIVE = 1 << 9,
 
-    // A JS Baseline Interpreter frame.
-    IS_BLINTERP_FRAME = 1 << 10,
-
     FLAGS_BITCOUNT = 16,
     FLAGS_MASK = (1 << FLAGS_BITCOUNT) - 1
   };
@@ -214,33 +158,6 @@ class ProfilingStackFrame {
           (UINT32_MAX >> uint32_t(Flags::FLAGS_BITCOUNT)),
       "Too many category pairs to fit into u32 with together with the "
       "reserved bits for the flags");
-
-  bool isLabelFrame() const {
-    return uint32_t(flagsAndCategoryPair_) & uint32_t(Flags::IS_LABEL_FRAME);
-  }
-
-  bool isSpMarkerFrame() const {
-    return uint32_t(flagsAndCategoryPair_) &
-           uint32_t(Flags::IS_SP_MARKER_FRAME);
-  }
-
-  bool isJsFrame() const {
-    return uint32_t(flagsAndCategoryPair_) & uint32_t(Flags::IS_JS_FRAME);
-  }
-
-  bool isOSRFrame() const {
-    return uint32_t(flagsAndCategoryPair_) & uint32_t(Flags::JS_OSR);
-  }
-
-  void setIsOSRFrame(bool isOSR) {
-    if (isOSR) {
-      flagsAndCategoryPair_ =
-          uint32_t(flagsAndCategoryPair_) | uint32_t(Flags::JS_OSR);
-    } else {
-      flagsAndCategoryPair_ =
-          uint32_t(flagsAndCategoryPair_) & ~uint32_t(Flags::JS_OSR);
-    }
-  }
 
   const char* label() const {
     uint32_t flagsAndCategoryPair = flagsAndCategoryPair_;
@@ -255,41 +172,13 @@ class ProfilingStackFrame {
 
   const char* dynamicString() const { return dynamicString_; }
 
-  void initLabelFrame(const char* aLabel, const char* aDynamicString, void* sp,
+  void initLabelFrame(const char* aLabel, const char* aDynamicString,
                       ProfilingCategoryPair aCategoryPair, uint32_t aFlags) {
     label_ = aLabel;
     dynamicString_ = aDynamicString;
-    spOrScript = sp;
-    // pcOffsetIfJS_ is not set and must not be used on label frames.
     flagsAndCategoryPair_ =
         uint32_t(Flags::IS_LABEL_FRAME) |
         (uint32_t(aCategoryPair) << uint32_t(Flags::FLAGS_BITCOUNT)) | aFlags;
-    MOZ_ASSERT(isLabelFrame());
-  }
-
-  void initSpMarkerFrame(void* sp) {
-    label_ = "";
-    dynamicString_ = nullptr;
-    spOrScript = sp;
-    // pcOffsetIfJS_ is not set and must not be used on sp marker frames.
-    flagsAndCategoryPair_ = uint32_t(Flags::IS_SP_MARKER_FRAME) |
-                            (uint32_t(ProfilingCategoryPair::OTHER)
-                             << uint32_t(Flags::FLAGS_BITCOUNT));
-    MOZ_ASSERT(isSpMarkerFrame());
-  }
-
-  void initJsFrame(const char* aLabel, const char* aDynamicString,
-                   void* /* JSScript* */ aScript, int32_t aOffset,
-                   uint64_t aRealmID) {
-    label_ = aLabel;
-    dynamicString_ = aDynamicString;
-    spOrScript = aScript;
-    pcOffsetIfJS_ = aOffset;
-    realmID_ = aRealmID;
-    flagsAndCategoryPair_ =
-        uint32_t(Flags::IS_JS_FRAME) | (uint32_t(ProfilingCategoryPair::JS)
-                                        << uint32_t(Flags::FLAGS_BITCOUNT));
-    MOZ_ASSERT(isJsFrame());
   }
 
   uint32_t flags() const {
@@ -300,38 +189,6 @@ class ProfilingStackFrame {
     return ProfilingCategoryPair(flagsAndCategoryPair_ >>
                                  uint32_t(Flags::FLAGS_BITCOUNT));
   }
-
-  uint64_t realmID() const { return realmID_; }
-
-  void* stackAddress() const {
-    MOZ_ASSERT(!isJsFrame());
-    return spOrScript;
-  }
-
-  // Note that the pointer returned might be invalid.
-  void* rawScript() const {
-    MOZ_ASSERT(isJsFrame());
-    return spOrScript;
-  }
-  void setRawScript(void* aScript) {
-    MOZ_ASSERT(isJsFrame());
-    spOrScript = aScript;
-  }
-
-  int32_t pcOffset() const {
-    MOZ_ASSERT(isJsFrame());
-    return pcOffsetIfJS_;
-  }
-
-  void setPCOffset(int32_t aOffset) {
-    MOZ_ASSERT(isJsFrame());
-    pcOffsetIfJS_ = aOffset;
-  }
-
-  // The offset of a pc into a script's code can actually be 0, so to
-  // signify a nullptr pc, use a -1 index. This is checked against in
-  // pc() and setPC() to set/get the right pc.
-  static const int32_t NullPCOffset = -1;
 };
 
 // Each thread has its own ProfilingStack. That thread modifies the
@@ -367,7 +224,7 @@ class ProfilingStack final {
   ProfilingStack(ProfilingStack&&) = delete;
   void operator=(ProfilingStack&&) = delete;
 
-  void pushLabelFrame(const char* label, const char* dynamicString, void* sp,
+  void pushLabelFrame(const char* label, const char* dynamicString,
                       ProfilingCategoryPair categoryPair, uint32_t flags = 0) {
     // This thread is the only one that ever changes the value of
     // stackPointer.
@@ -379,8 +236,8 @@ class ProfilingStack final {
     if (MOZ_UNLIKELY(stackPointerVal >= capacity)) {
       ensureCapacitySlow();
     }
-    frames[stackPointerVal].initLabelFrame(label, dynamicString, sp,
-                                           categoryPair, flags);
+    frames[stackPointerVal].initLabelFrame(label, dynamicString, categoryPair,
+                                           flags);
 
     // This must happen at the end! The compiler will not reorder this
     // update because stackPointer is Atomic<..., ReleaseAcquire>, so any
@@ -391,34 +248,6 @@ class ProfilingStack final {
     // However, don't use stackPointerVal here; instead, allow the compiler
     // to turn this store into a non-atomic increment instruction which
     // takes up less code size.
-    stackPointer = stackPointer + 1;
-  }
-
-  void pushSpMarkerFrame(void* sp) {
-    uint32_t oldStackPointer = stackPointer;
-
-    if (MOZ_UNLIKELY(oldStackPointer >= capacity)) {
-      ensureCapacitySlow();
-    }
-    frames[oldStackPointer].initSpMarkerFrame(sp);
-
-    // This must happen at the end, see the comment in pushLabelFrame.
-    stackPointer = oldStackPointer + 1;
-  }
-
-  void pushJsOffsetFrame(const char* label, const char* dynamicString,
-                         void* script, int32_t offset, uint64_t aRealmID) {
-    // This thread is the only one that ever changes the value of
-    // stackPointer. Only load the atomic once.
-    uint32_t oldStackPointer = stackPointer;
-
-    if (MOZ_UNLIKELY(oldStackPointer >= capacity)) {
-      ensureCapacitySlow();
-    }
-    frames[oldStackPointer].initJsFrame(label, dynamicString, script, offset,
-                                        aRealmID);
-
-    // This must happen at the end, see the comment in pushLabelFrame.
     stackPointer = stackPointer + 1;
   }
 
@@ -462,47 +291,6 @@ class ProfilingStack final {
   // See the "Concurrency considerations" paragraph at the top of this file
   // for more details.
   Atomic<uint32_t, ReleaseAcquire> stackPointer{0};
-};
-
-class AutoGeckoProfilerEntry;
-class GeckoProfilerEntryMarker;
-class GeckoProfilerBaselineOSRMarker;
-
-class GeckoProfilerThread {
-  friend class AutoGeckoProfilerEntry;
-  friend class GeckoProfilerEntryMarker;
-  friend class GeckoProfilerBaselineOSRMarker;
-
-  ProfilingStack* profilingStack_;
-
-  // Same as profilingStack_ if the profiler is currently active, otherwise
-  // null.
-  ProfilingStack* profilingStackIfEnabled_;
-
- public:
-  MFBT_API GeckoProfilerThread();
-
-  uint32_t stackPointer() {
-    MOZ_ASSERT(infraInstalled());
-    return profilingStack_->stackPointer;
-  }
-  ProfilingStackFrame* stack() { return profilingStack_->frames; }
-  ProfilingStack* getProfilingStack() { return profilingStack_; }
-  ProfilingStack* getProfilingStackIfEnabled() {
-    return profilingStackIfEnabled_;
-  }
-
-  /*
-   * True if the profiler infrastructure is setup.  Should be true in builds
-   * that include profiler support except during early startup or late
-   * shutdown.  Unrelated to the presence of the Gecko Profiler addon.
-   */
-  bool infraInstalled() { return profilingStack_ != nullptr; }
-
-  MFBT_API void setProfilingStack(ProfilingStack* profilingStack, bool enabled);
-  void enable(bool enable) {
-    profilingStackIfEnabled_ = enable ? profilingStack_ : nullptr;
-  }
 };
 
 }  // namespace baseprofiler

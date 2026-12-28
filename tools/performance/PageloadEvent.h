@@ -28,43 +28,38 @@ struct PageLoadDomainExtra;
 // This is a list of metrics that exist in either PageloadExtra or
 // PageloadDomainExtra. The only exclusion is the domain field since it
 // requires some special handling.
-#define FOR_EACH_PAGELOAD_METRIC(_)            \
-  _(dnsLookupTime, uint32_t)                   \
-  _(documentFeatures, uint32_t)                \
-  _(fcpTime, uint32_t)                         \
-  _(hasSsd, bool)                              \
-  _(httpVer, uint32_t)                         \
-  _(isActiveClient, bool)                      \
-  _(jsExecTime, uint32_t)                      \
-  _(delazifyTime, uint32_t)                    \
-  _(lcpTime, uint32_t)                         \
-  _(loadTime, uint32_t)                        \
-  _(loadType, nsCString)                       \
-  _(redirectCount, uint32_t)                   \
-  _(redirectTime, uint32_t)                    \
-  _(responseTime, uint32_t)                    \
-  _(sameOriginNav, bool)                       \
-  _(loadedInForeground, bool)                  \
-  _(timeToRequestStart, uint32_t)              \
-  _(timeToConnectStart, uint32_t)              \
-  _(tlsHandshakeTime, uint32_t)                \
-  _(userFeatures, uint32_t)                    \
-  _(usingWebdriver, bool)                      \
-  _(cacheDisposition, uint32_t)                \
-  _(scriptFromNeckoText, uint32_t)             \
-  _(scriptFromNeckoSerialized, uint32_t)       \
-  _(scriptMemoryCacheUse, uint32_t)            \
-  _(scriptMemoryCacheRevived, uint32_t)        \
-  _(scriptMemoryCacheEvictedDirty, uint32_t)   \
-  _(networkType, uint32_t)                     \
-  _(androidAppLinkLaunchType, uint32_t)        \
-  _(androidAppLinkToNavigationStart, uint32_t) \
-  _(androidIsolationCategory, uint32_t)        \
-  _(interactionCount, uint32_t)                \
-  _(inpLongest, uint32_t)                      \
-  _(inpP98, uint32_t)                          \
-  _(inpP75, uint32_t)                          \
-  _(keypressMaxDuration, uint32_t)             \
+#define FOR_EACH_PAGELOAD_METRIC(_)          \
+  _(dnsLookupTime, uint32_t)                 \
+  _(documentFeatures, uint32_t)              \
+  _(fcpTime, uint32_t)                       \
+  _(httpVer, uint32_t)                       \
+  _(isActiveClient, bool)                    \
+  _(jsExecTime, uint32_t)                    \
+  _(delazifyTime, uint32_t)                  \
+  _(lcpTime, uint32_t)                       \
+  _(loadTime, uint32_t)                      \
+  _(loadType, nsCString)                     \
+  _(redirectCount, uint32_t)                 \
+  _(redirectTime, uint32_t)                  \
+  _(responseTime, uint32_t)                  \
+  _(sameOriginNav, bool)                     \
+  _(loadedInForeground, bool)                \
+  _(timeToRequestStart, uint32_t)            \
+  _(timeToConnectStart, uint32_t)            \
+  _(tlsHandshakeTime, uint32_t)              \
+  _(userFeatures, uint32_t)                  \
+  _(usingWebdriver, bool)                    \
+  _(cacheDisposition, uint32_t)              \
+  _(scriptFromNeckoText, uint32_t)           \
+  _(scriptFromNeckoSerialized, uint32_t)     \
+  _(scriptMemoryCacheUse, uint32_t)          \
+  _(scriptMemoryCacheRevived, uint32_t)      \
+  _(scriptMemoryCacheEvictedDirty, uint32_t) \
+  _(interactionCount, uint32_t)              \
+  _(inpLongest, uint32_t)                    \
+  _(inpP98, uint32_t)                        \
+  _(inpP75, uint32_t)                        \
+  _(keypressMaxDuration, uint32_t)           \
   _(mouseClick, uint32_t)
 
 namespace mozilla::performance::pageload_event {
@@ -80,13 +75,6 @@ enum DocumentFeature : uint32_t {
   NAVIGATIONAL_PREFETCH = 1 << 1,
   // A prefetch candidate covered this navigation, in either experiment branch.
   NAVIGATIONAL_PREFETCH_ELIGIBLE = 1 << 2,
-};
-
-enum AndroidIsolationCategory : uint32_t {
-  OTHER = 0,
-  SHARED_WEB = 1,
-  SITE_ISOLATED = 2,
-  COOP_ISOLATED = 3,
 };
 
 // Type of pageload event that will fire after loading has finished.

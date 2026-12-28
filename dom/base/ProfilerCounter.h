@@ -8,6 +8,7 @@
 #include "mozilla/RefPtr.h"
 #include "nsCOMPtr.h"
 #include "nsISupports.h"
+#include "nsStringFwd.h"
 #include "nsWrapperCache.h"
 
 namespace mozilla {
@@ -16,18 +17,14 @@ class ChromeProfilerCounter;
 
 namespace dom {
 
-/**
- * The thin, refcounted C++ backing object for the JS ProfilerCounter interface
- * returned by ChromeUtils.addProfilerCounter(). It owns the underlying
- * ChromeProfilerCounter and forwards calls to it, such as Add().
- */
+// JS wrapper whose lifetime controls sampling of its native counter.
 class ProfilerCounter final : public nsISupports, public nsWrapperCache {
  public:
   NS_DECL_CYCLE_COLLECTING_ISUPPORTS_FINAL
   NS_DECL_CYCLE_COLLECTION_WRAPPERCACHE_CLASS(ProfilerCounter)
 
-  ProfilerCounter(nsISupports* aParent,
-                  already_AddRefed<ChromeProfilerCounter> aCounter);
+  ProfilerCounter(nsISupports* aParent, const nsACString& aName,
+                  const nsACString& aCategory, const nsACString& aDescription);
 
   void Add(int64_t aDelta);
 

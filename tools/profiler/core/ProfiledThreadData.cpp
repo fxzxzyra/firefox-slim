@@ -11,10 +11,6 @@
 #include "mozilla/Span.h"
 #include "nsXULAppAPI.h"
 
-#if defined(GP_OS_darwin)
-#  include <pthread.h>
-#endif
-
 using namespace mozilla::literals::ProportionValue_literals;
 
 ProfiledThreadData::ProfiledThreadData(
@@ -24,20 +20,13 @@ ProfiledThreadData::ProfiledThreadData(
   MOZ_COUNT_CTOR(ProfiledThreadData);
 }
 
-ProfiledThreadData::ProfiledThreadData(
-    mozilla::profiler::ThreadRegistrationInfo&& aThreadInfo)
-    : mThreadInfo(std::move(aThreadInfo)) {
-  MOZ_COUNT_CTOR(ProfiledThreadData);
-}
-
 ProfiledThreadData::~ProfiledThreadData() {
   MOZ_COUNT_DTOR(ProfiledThreadData);
 }
 
-static void StreamTables(UniqueStacks&& aUniqueStacks, JSContext* /*aCx*/,
+static void StreamTables(UniqueStacks&& aUniqueStacks,
                          SpliceableJSONWriter& aWriter,
-                         SpliceableChunkedJSONWriter* aShapesWriter,
-                         const mozilla::TimeStamp& /*aProcessStartTime*/,
+                         SpliceableChunkedJSONWriter& aShapesWriter,
                          mozilla::ProgressLogger aProgressLogger) {
   aWriter.StartObjectProperty("stackTable");
   {
@@ -89,11 +78,9 @@ static void StreamTables(UniqueStacks&& aUniqueStacks, JSContext* /*aCx*/,
   }
   aWriter.EndArray();
 
-  if (aShapesWriter) {
-    aWriter.StartArrayProperty("tracedObjectShapes");
-    aWriter.TakeAndSplice(aShapesWriter->TakeChunkedWriteFunc());
-    aWriter.EndArray();
-  }
+  aWriter.StartArrayProperty("tracedObjectShapes");
+  aWriter.TakeAndSplice(aShapesWriter.TakeChunkedWriteFunc());
+  aWriter.EndArray();
 
   aWriter.StringProperty("tracedValues", aUniqueStacks.TracedValues());
 }
@@ -137,44 +124,9 @@ ProfiledThreadData::PrepareUniqueStacks(
 }
 
 void ProfiledThreadData::StreamJSON(
-    const ProfileBuffer& aBuffer, JSContext* aCx, SpliceableJSONWriter& aWriter,
-    const nsACString& aProcessName, const nsACString& aETLDplus1,
-    const mozilla::TimeStamp& aProcessStartTime, double aSinceTime,
-    ProfilerCodeAddressService* aService,
-    mozilla::ProgressLogger aProgressLogger) {
-  mozilla::NotNull<mozilla::UniquePtr<UniqueStacks>> uniqueStacks =
-      PrepareUniqueStacks(aBuffer, aCx, aWriter.SourceFailureLatch(), aService,
-                          aProgressLogger.CreateSubLoggerFromTo(
-                              0_pc, "Preparing unique stacks...", 10_pc,
-                              "Prepared Unique stacks"));
-
-  aWriter.SetUniqueStrings(uniqueStacks->UniqueStrings());
-
-  aWriter.Start();
-  {
-    StreamSamplesAndMarkers(
-        mThreadInfo.Name(), mThreadInfo.ThreadId(), aBuffer, aWriter,
-        aProcessName, aETLDplus1, aProcessStartTime, mThreadInfo.RegisterTime(),
-        mUnregisterTime, aSinceTime, *uniqueStacks,
-        aProgressLogger.CreateSubLoggerTo(
-            90_pc,
-            "ProfiledThreadData::StreamJSON: Streamed samples and markers"));
-
-    StreamTables(std::move(*uniqueStacks), aCx, aWriter, nullptr,
-                 aProcessStartTime,
-                 aProgressLogger.CreateSubLoggerTo(
-                     99_pc, "Streamed tables and trace logger"));
-  }
-  aWriter.End();
-
-  aWriter.ResetUniqueStrings();
-}
-
-void ProfiledThreadData::StreamJSON(
     ThreadStreamingContext&& aThreadStreamingContext,
     SpliceableJSONWriter& aWriter, const nsACString& aProcessName,
     const nsACString& aETLDplus1, const mozilla::TimeStamp& aProcessStartTime,
-    ProfilerCodeAddressService* /*aService*/,
     mozilla::ProgressLogger aProgressLogger) {
   aWriter.Start();
   {
@@ -189,9 +141,8 @@ void ProfiledThreadData::StreamJSON(
             "markers"));
 
     StreamTables(
-        std::move(*aThreadStreamingContext.mUniqueStacks),
-        aThreadStreamingContext.mJSContext, aWriter,
-        &aThreadStreamingContext.mShapesDataWriter, aProcessStartTime,
+        std::move(*aThreadStreamingContext.mUniqueStacks), aWriter,
+        aThreadStreamingContext.mShapesDataWriter,
         aProgressLogger.CreateSubLoggerTo(
             "ProfiledThreadData::StreamJSON(context): Streaming tables...",
             99_pc, "ProfiledThreadData::StreamJSON(context): Streamed tables"));
@@ -265,10 +216,7 @@ ProfilerThreadId DoStreamSamplesAndMarkers(
       schema.WriteField("time");
       schema.WriteField("eventDelay");
       schema.WriteField("argumentValues");
-#define RUNNING_TIME_FIELD(index, name, unit, jsonProperty) \
-  schema.WriteField(#jsonProperty);
-      PROFILER_FOR_EACH_RUNNING_TIME(RUNNING_TIME_FIELD)
-#undef RUNNING_TIME_FIELD
+      schema.WriteField("threadCPUDelta");
     }
 
     aWriter.StartArrayProperty("data");
@@ -315,26 +263,22 @@ ProfilerThreadId DoStreamSamplesAndMarkers(
   return processedThreadId;
 }
 
-ProfilerThreadId StreamSamplesAndMarkers(
-    const char* aName, ProfilerThreadId aThreadId, const ProfileBuffer& aBuffer,
-    SpliceableJSONWriter& aWriter, const nsACString& aProcessName,
-    const nsACString& aETLDplus1, const mozilla::TimeStamp& aProcessStartTime,
-    const mozilla::TimeStamp& aRegisterTime,
-    const mozilla::TimeStamp& aUnregisterTime, double aSinceTime,
-    UniqueStacks& aUniqueStacks, mozilla::ProgressLogger aProgressLogger) {
+ProfilerThreadId StreamBacktrace(const char* aName,
+                                 const ProfileBuffer& aBuffer,
+                                 SpliceableJSONWriter& aWriter,
+                                 const mozilla::TimeStamp& aProcessStartTime,
+                                 UniqueStacks& aUniqueStacks) {
   return DoStreamSamplesAndMarkers(
-      aName, aWriter, aProcessName, aETLDplus1, aProcessStartTime,
-      aRegisterTime, aUnregisterTime, std::move(aProgressLogger),
+      aName, aWriter, ""_ns, ""_ns, aProcessStartTime, mozilla::TimeStamp{},
+      mozilla::TimeStamp{}, mozilla::ProgressLogger{},
       [&](mozilla::ProgressLogger aSubProgressLogger) {
-        ProfilerThreadId processedThreadId = aBuffer.StreamSamplesToJSON(
-            aWriter, aThreadId, aSinceTime, aUniqueStacks,
-            std::move(aSubProgressLogger));
-        return aThreadId.IsSpecified() ? aThreadId : processedThreadId;
+        return aBuffer.StreamSamplesToJSON(aWriter, ProfilerThreadId{}, 0,
+                                           aUniqueStacks,
+                                           std::move(aSubProgressLogger));
       },
-      [&](mozilla::ProgressLogger aSubProgressLogger) {
-        aBuffer.StreamMarkersToJSON(aWriter, aThreadId, aProcessStartTime,
-                                    aSinceTime, aUniqueStacks,
-                                    std::move(aSubProgressLogger));
+      [&](mozilla::ProgressLogger /*aSubProgressLogger*/) {
+        aBuffer.StreamMarkersToJSON(aWriter, ProfilerThreadId{},
+                                    aProcessStartTime, aUniqueStacks);
       });
 }
 
@@ -361,9 +305,8 @@ void StreamSamplesAndMarkers(const char* aName,
       });
 }
 
-void ProfiledThreadData::NotifyAboutToLoseJSContext(
-    JSContext* aContext, const mozilla::TimeStamp& /*aProcessStartTime*/,
-    ProfileBuffer& aBuffer) {
+void ProfiledThreadData::NotifyAboutToLoseJSContext(JSContext* aContext,
+                                                    ProfileBuffer& aBuffer) {
   if (!mBufferPositionWhenReceivedJSContext) {
     return;
   }
@@ -396,7 +339,6 @@ ThreadStreamingContext::ThreadStreamingContext(
     mozilla::ProgressLogger aProgressLogger,
     const nsTHashMap<SourceId, IndexIntoSourceTable>* aSourceIdToIndexMap)
     : mProfiledThreadData(aProfiledThreadData),
-      mJSContext(aCx),
       mSamplesDataWriter(aFailureLatch),
       mMarkersDataWriter(aFailureLatch),
       mShapesDataWriter(aFailureLatch),

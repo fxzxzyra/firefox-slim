@@ -66,8 +66,8 @@ function collectGarbage() {
  * Exercise the ChromeUtils.addProfilerCounter API.
  */
 add_task(async function add_profiler_counter_basics() {
-  const name = "Test Counter";
-  const category = "Test";
+  const name = "Test Counter \u2603";
+  const category = "Memory";
   const description = "A simple counter showing how the feature works";
 
   const counter = ChromeUtils.addProfilerCounter({
@@ -99,11 +99,26 @@ add_task(async function add_profiler_counter_basics() {
     description,
     "The counter has the expected description."
   );
+  Assert.ok(
+    !("number" in serializedCounter.samples.schema),
+    "A JS counter exposes only the count series."
+  );
 
   Assert.equal(
     sumCounterCounts(serializedCounter),
     3 - 4,
     "The summed deltas agree"
+  );
+});
+
+add_task(function add_profiler_counter_required_options() {
+  Assert.throws(
+    () => ChromeUtils.addProfilerCounter({ category: "Test" }),
+    /TypeError/
+  );
+  Assert.throws(
+    () => ChromeUtils.addProfilerCounter({ name: "MissingCategory" }),
+    /TypeError/
   );
 });
 
@@ -131,6 +146,11 @@ add_task(async function add_profiler_counter_before_start() {
 
   const serialized = findCounter(profile, "PreStartCounter");
   Assert.ok(serialized, "A counter created before start is sampled.");
+  Assert.equal(
+    serialized.description,
+    "",
+    "The description defaults to empty."
+  );
   Assert.equal(
     sumCounterCounts(serialized),
     5,
@@ -226,6 +246,21 @@ add_task(async function add_profiler_counter_collected_mid_session() {
     7,
     "The collected counter reflects the add made before it was collected."
   );
+
+  await ProfilerTestUtils.startProfiler();
+  survivor.add(3);
+  await Services.profiler.waitOnePeriodicSampling();
+  const restarted = await Services.profiler.getProfileDataAsync();
+  await Services.profiler.StopProfiler();
+  Assert.ok(
+    !findCounter(restarted, "DoomedCounter"),
+    "A counter collected in the previous session is not registered again."
+  );
+  Assert.equal(
+    sumCounterCounts(findCounter(restarted, "SurvivorCounter")),
+    3,
+    "The retained counter starts a fresh count after restarting."
+  );
 });
 
 /**
@@ -270,6 +305,7 @@ add_task(async function add_profiler_counter_duplicate_names() {
 
   first.add(4);
   second.add(4);
+  await Services.profiler.waitOnePeriodicSampling();
 
   second = null;
   collectGarbage();
@@ -284,16 +320,9 @@ add_task(async function add_profiler_counter_duplicate_names() {
   const survivors = (profile.counters ?? []).filter(
     c => c.name === "DuplicateName"
   );
-  Assert.greaterOrEqual(
-    survivors.length,
-    1,
-    "At least one same-named counter remains after the other is collected."
-  );
-  const survivingTotal = Math.max(...survivors.map(sumCounterCounts));
-  Assert.equal(
-    survivingTotal,
-    8,
-    "The still-held counter recorded all of its own adds, independent of its " +
-      "collected same-named sibling."
+  Assert.deepEqual(
+    survivors.map(sumCounterCounts).sort((a, b) => a - b),
+    [4, 8],
+    "Same-named counters retain independent samples when one is collected."
   );
 });

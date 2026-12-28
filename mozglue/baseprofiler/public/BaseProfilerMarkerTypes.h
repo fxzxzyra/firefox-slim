@@ -13,13 +13,8 @@
 // If you don't need to use these common types, #include
 // "mozilla/BaseProfilerMarkers.h" instead.
 //
-// Types in this files can be defined without relying on xpcom.
-// Others are defined in "ProfilerMarkerTypes.h".
-
-// !!!                       /!\ WORK IN PROGRESS /!\                       !!!
-// This file contains draft marker definitions, but most are not used yet.
-// Further work is needed to complete these definitions, and use them to convert
-// existing PROFILER_ADD_MARKER calls. See meta bug 1661394.
+// These types do not depend on XPCOM. Gecko aliases are declared in
+// "ProfilerMarkerTypes.h".
 
 #include "mozilla/BaseProfilerMarkers.h"
 
@@ -64,31 +59,6 @@ struct ContentBuildMarker : public BaseMarkerType<ContentBuildMarker> {
   static constexpr MS::Location Locations[] = {
       MS::Location::MarkerChart,
       MS::Location::MarkerTable,
-  };
-};
-
-struct MediaEngineMarker : public BaseMarkerType<MediaEngineMarker> {
-  static constexpr const char* Name = "MediaEngine";
-  using MS = MarkerSchema;
-  static constexpr MS::Location Locations[] = {
-      MS::Location::MarkerChart,
-      MS::Location::MarkerTable,
-  };
-  static constexpr MS::PayloadField PayloadFields[] = {
-      {"id", MS::InputType::Uint64, "Id", MS::Format::String},
-  };
-};
-
-struct MediaEngineTextMarker : public BaseMarkerType<MediaEngineTextMarker> {
-  static constexpr const char* Name = "MediaEngineText";
-  using MS = MarkerSchema;
-  static constexpr MS::Location Locations[] = {
-      MS::Location::MarkerChart,
-      MS::Location::MarkerTable,
-  };
-  static constexpr MS::PayloadField PayloadFields[] = {
-      {"id", MS::InputType::Uint64, "Id", MS::Format::String},
-      {"text", MS::InputType::CString, "Details"},
   };
 };
 

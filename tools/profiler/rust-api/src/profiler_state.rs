@@ -4,7 +4,7 @@
 
 //! Gecko profiler state.
 
-use crate::gecko_bindings::structs::ThreadProfilingFeatures;
+use crate::gecko_bindings::bindings;
 
 /// Whether the Gecko profiler is currently active.
 /// A typical use of this API:
@@ -55,7 +55,8 @@ pub fn is_active_and_unpaused() -> bool {
 /// ProfilerMarkers.h:profiler_thread_is_being_profiled_for_markers
 #[inline]
 pub fn current_thread_is_being_profiled_for_markers() -> bool {
-    current_thread_is_being_profiled(ThreadProfilingFeatures::Markers)
+    is_active_and_unpaused()
+        && unsafe { bindings::gecko_profiler_current_thread_is_registered_for_markers() }
 }
 
 /// Returns the value of atomic `RacyFeatures::sActiveAndFeatures` from the C++ side.
@@ -75,16 +76,4 @@ fn get_active_and_features() -> u32 {
         &*ptr.cast()
     };
     active_and_features.load(Ordering::Relaxed)
-}
-
-/// This implementation must be kept in sync with
-/// `ProfilerThreadState.h:profiler_thread_is_being_profiled`
-#[inline]
-fn current_thread_is_being_profiled(thread_profiling_features: ThreadProfilingFeatures) -> bool {
-    if !is_active_and_unpaused() {
-        return false;
-    }
-
-    use crate::gecko_bindings::bindings;
-    unsafe { bindings::gecko_profiler_current_thread_is_registered(thread_profiling_features) }
 }

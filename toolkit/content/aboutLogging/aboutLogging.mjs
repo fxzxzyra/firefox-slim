@@ -866,21 +866,24 @@ function startLogging() {
     let { entries, interval, features, threads, duration } =
       lazy.ProfilerPrefsPresets.getRecordingSettings(
         "aboutlogging",
-        Services.profiler.GetFeatures()
+        supportedFeatures
       );
+
+    function addFeature(feature) {
+      if (supportedFeatures.includes(feature) && !features.includes(feature)) {
+        features.push(feature);
+      }
+    }
 
     if (gLoggingSettings.profilerThreads) {
       threads.push(...gLoggingSettings.profilerThreads.split(","));
-      // Small hack: if cubeb is being logged, it's almost always necessary (and
-      // never harmful) to enable audio callback tracing, otherwise, no log
-      // statements will be recorded from real-time threads.
+      // Real-time cubeb threads need audio callback tracing to record logs.
       if (gLoggingSettings.profilerThreads.includes("cubeb")) {
-        features.push("audiocallbacktracing");
+        addFeature("audiocallbacktracing");
       }
     }
     if ($("#with-javascript-tracing-checkbox").checked) {
-      dump(" add tracing\n");
-      features.push("tracing");
+      addFeature("tracing");
     }
 
     maybeEnsureButtonInNavbar();

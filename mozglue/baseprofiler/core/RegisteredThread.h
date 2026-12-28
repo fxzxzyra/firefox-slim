@@ -25,10 +25,7 @@ class RacyRegisteredThread final {
   };
 
  public:
-  explicit RacyRegisteredThread(BaseProfilerThreadId aThreadId)
-      : mThreadId(aThreadId),
-        mSleep(SleepState::Awake),
-        mIsBeingProfiled(false) {}
+  RacyRegisteredThread() : mSleep(SleepState::Awake), mIsBeingProfiled(false) {}
 
   ~RacyRegisteredThread() = default;
 
@@ -79,17 +76,11 @@ class RacyRegisteredThread final {
 
   bool IsSleeping() { return mSleep != SleepState::Awake; }
 
-  BaseProfilerThreadId ThreadId() const { return mThreadId; }
-
   class ProfilingStack& ProfilingStack() { return mProfilingStack; }
   const class ProfilingStack& ProfilingStack() const { return mProfilingStack; }
 
  private:
   class ProfilingStack mProfilingStack;
-
-  // mThreadId contains the thread ID of the current thread. It is safe to read
-  // this from multiple threads concurrently, as it will never be mutated.
-  const BaseProfilerThreadId mThreadId;
 
   // mSleep tracks whether the thread is sleeping, and if so, whether it has
   // been previously observed. This is used for an optimization: in some cases,
@@ -136,8 +127,7 @@ class RacyRegisteredThread final {
 // protected by the profiler state lock.
 class RegisteredThread final {
  public:
-  RegisteredThread(ThreadInfo* aInfo, void* aStackTop);
-  ~RegisteredThread();
+  explicit RegisteredThread(ThreadInfo* aInfo) : mThreadInfo(aInfo) {}
 
   class RacyRegisteredThread& RacyRegisteredThread() {
     return mRacyRegisteredThread;
@@ -146,16 +136,10 @@ class RegisteredThread final {
     return mRacyRegisteredThread;
   }
 
-  const void* StackTop() const { return mStackTop; }
-
-  size_t SizeOfIncludingThis(MallocSizeOf aMallocSizeOf) const;
-
   const RefPtr<ThreadInfo> Info() const { return mThreadInfo; }
 
  private:
   class RacyRegisteredThread mRacyRegisteredThread;
-
-  const void* mStackTop;
 
   const RefPtr<ThreadInfo> mThreadInfo;
 };

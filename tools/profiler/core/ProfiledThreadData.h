@@ -19,7 +19,6 @@
 #include "mozilla/Vector.h"
 #include "nsStringFwd.h"
 
-class nsIEventTarget;
 class ProfilerCodeAddressService;
 struct JSContext;
 struct ThreadStreamingContext;
@@ -51,8 +50,6 @@ class ProfiledThreadData final {
  public:
   explicit ProfiledThreadData(
       const mozilla::profiler::ThreadRegistrationInfo& aThreadInfo);
-  explicit ProfiledThreadData(
-      mozilla::profiler::ThreadRegistrationInfo&& aThreadInfo);
   ~ProfiledThreadData();
 
   void NotifyUnregistered(uint64_t aBufferPosition) {
@@ -80,17 +77,10 @@ class ProfiledThreadData final {
       const nsTHashMap<SourceId, IndexIntoSourceTable>* aSourceIdToIndexMap =
           nullptr);
 
-  void StreamJSON(const ProfileBuffer& aBuffer, JSContext* aCx,
-                  SpliceableJSONWriter& aWriter, const nsACString& aProcessName,
-                  const nsACString& aETLDplus1,
-                  const mozilla::TimeStamp& aProcessStartTime,
-                  double aSinceTime, ProfilerCodeAddressService* aService,
-                  mozilla::ProgressLogger aProgressLogger);
   void StreamJSON(ThreadStreamingContext&& aThreadStreamingContext,
                   SpliceableJSONWriter& aWriter, const nsACString& aProcessName,
                   const nsACString& aETLDplus1,
                   const mozilla::TimeStamp& aProcessStartTime,
-                  ProfilerCodeAddressService* aService,
                   mozilla::ProgressLogger aProgressLogger);
 
   const mozilla::profiler::ThreadRegistrationInfo& Info() const {
@@ -104,9 +94,7 @@ class ProfiledThreadData final {
 
   // Call this method when the JS entries inside the buffer are about to
   // become invalid, i.e., just before JS shutdown.
-  void NotifyAboutToLoseJSContext(JSContext* aCx,
-                                  const mozilla::TimeStamp& aProcessStartTime,
-                                  ProfileBuffer& aBuffer);
+  void NotifyAboutToLoseJSContext(JSContext* aCx, ProfileBuffer& aBuffer);
 
   RunningTimes& PreviousThreadRunningTimesRef() {
     return mPreviousThreadRunningTimes;
@@ -155,7 +143,6 @@ class ProfiledThreadData final {
 // This class will be used when outputting the profile data for one thread.
 struct ThreadStreamingContext {
   ProfiledThreadData& mProfiledThreadData;
-  JSContext* mJSContext;
   SpliceableChunkedJSONWriter mSamplesDataWriter;
   SpliceableChunkedJSONWriter mMarkersDataWriter;
   SpliceableChunkedJSONWriter mShapesDataWriter;
@@ -278,16 +265,13 @@ class ProcessStreamingContext final : public mozilla::FailureLatch {
   const double mSinceTime;
 };
 
-// Stream all samples and markers from aBuffer with the given aThreadId (or 0
-// for everything, which is assumed to be a single backtrace sample.)
+// Stream a synchronous backtrace using its enclosing profile's stack tables.
 // Returns the thread id of the output sample(s), or 0 if none was present.
-ProfilerThreadId StreamSamplesAndMarkers(
-    const char* aName, ProfilerThreadId aThreadId, const ProfileBuffer& aBuffer,
-    SpliceableJSONWriter& aWriter, const nsACString& aProcessName,
-    const nsACString& aETLDplus1, const mozilla::TimeStamp& aProcessStartTime,
-    const mozilla::TimeStamp& aRegisterTime,
-    const mozilla::TimeStamp& aUnregisterTime, double aSinceTime,
-    UniqueStacks& aUniqueStacks, mozilla::ProgressLogger aProgressLogger);
+ProfilerThreadId StreamBacktrace(const char* aName,
+                                 const ProfileBuffer& aBuffer,
+                                 SpliceableJSONWriter& aWriter,
+                                 const mozilla::TimeStamp& aProcessStartTime,
+                                 UniqueStacks& aUniqueStacks);
 void StreamSamplesAndMarkers(const char* aName,
                              ThreadStreamingContext& aThreadData,
                              SpliceableJSONWriter& aWriter,

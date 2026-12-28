@@ -34,7 +34,6 @@ def test_verify_options(filedir):
         benchmark_revision=None,
         benchmark_branch=None,
         post_startup_delay=None,
-        power_test=False,
     )
     parser = ArgumentParser()
 
@@ -215,7 +214,6 @@ def test_install_extra_extensions_flattens_csv(ConcretePerftest):
                 "benchmark_revision": None,
                 "benchmark_branch": None,
                 "post_startup_delay": None,
-                "power_test": True,
             },
             SystemExit,
         ],

@@ -104,7 +104,6 @@ class Perftest(metaclass=ABCMeta):
         benchmark_branch=None,
         clean=False,
         screenshot_on_failure=False,
-        power_test=False,
         install_extensions=None,
         test_names=None,
         **kwargs,
@@ -153,7 +152,6 @@ class Perftest(metaclass=ABCMeta):
             "benchmark_branch": benchmark_branch,
             "clean": clean,
             "screenshot_on_failure": screenshot_on_failure,
-            "power_test": power_test,
             "install_extensions": install_extensions or [],
         }
 

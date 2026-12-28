@@ -14,7 +14,6 @@
 
 [ref] native nsCString(const nsCString);
 [ref] native StringArrayRef(const nsTArray<nsCString>);
-native ProfileDataBufferMozPromise(RefPtr<mozilla::MozPromise<FallibleTArray<uint8_t>, nsresult, true>>);
 
 native ProfileFileDumpMozPromise(RefPtr<mozilla::MozPromise<mozilla::void_t, nsresult, true>>);
 
@@ -202,21 +201,13 @@ interface nsIProfiler : nsISupports
    * Every object has the properties:
    *  - start:      The start address of the memory region occupied by this library.
    *  - end:        The end address of the memory region occupied by this library.
-   *  - offset:     Usually zero, except on Linux / Android if the first mapped
-   *                section of the library has been mapped to an address that's
-   *                different from the library's base address.
-   *                Then offset = start - baseAddress.
+   *  - offset:     Address of the first mapped segment minus the ELF base address.
    *  - name:       The name (file basename) of the binary.
    *  - path:       The full absolute path to the binary.
-   *  - debugName:  On Windows, the name of the pdb file for the binary. On other
-   *                platforms, the same as |name|.
-   *  - debugPath:  On Windows, the full absolute path of the pdb file for the
-   *                binary. On other platforms, the same as |path|.
-   *  - arch:       On Mac, the name of the architecture that identifies the right
-   *                binary image of a fat binary. Example values are "i386", "x86_64",
-   *                and "x86_64h". (x86_64h is used for binaries that contain
-   *                instructions that are specific to the Intel Haswell microarchitecture.)
-   *                On non-Mac platforms, arch is "".
+   *  - debugName:  Same as |name|.
+   *  - debugPath:  Same as |path|.
+   *  - arch:       Empty string for ELF modules.
+   *  - codeId:     Hexadecimal ELF build ID, if available.
    *  - breakpadId: A unique identifier string for this library, as used by breakpad.
    */
   [implicit_jscontext]
@@ -246,6 +237,4 @@ interface nsIProfiler : nsISupports
    */
   [implicit_jscontext]
   Promise getSymbolTable(in ACString aDebugPath, in ACString aBreakpadID);
-
-  [notxpcom, nostdcall] ProfileDataBufferMozPromise getProfileDataAsGzippedArrayBufferAndroid(in double aSinceTime);
 };

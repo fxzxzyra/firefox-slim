@@ -27,14 +27,8 @@
 [[nodiscard]] inline bool profiler_thread_is_being_profiled(
     ThreadProfilingFeatures aThreadProfilingFeatures) {
   return profiler_is_active_and_unpaused() &&
-         mozilla::profiler::ThreadRegistration::WithOnThreadRefOr(
-             [aThreadProfilingFeatures](
-                 mozilla::profiler::ThreadRegistration::OnThreadRef aTR) {
-               return DoFeaturesIntersect(
-                   aTR.UnlockedConstReaderAndAtomicRWCRef().ProfilingFeatures(),
-                   aThreadProfilingFeatures);
-             },
-             false);
+         mozilla::profiler::ThreadRegistration::IsRegisteredFor(
+             aThreadProfilingFeatures);
 }
 
 // Is the profiler active and unpaused, and is the given thread being profiled?
@@ -51,14 +45,8 @@
   if (!aThreadId.IsSpecified() || aThreadId == profiler_current_thread_id()) {
     // For the current thread id, use the ThreadRegistration directly, it is
     // more efficient.
-    return mozilla::profiler::ThreadRegistration::WithOnThreadRefOr(
-        [aThreadProfilingFeatures](
-            mozilla::profiler::ThreadRegistration::OnThreadRef aTR) {
-          return DoFeaturesIntersect(
-              aTR.UnlockedConstReaderAndAtomicRWCRef().ProfilingFeatures(),
-              aThreadProfilingFeatures);
-        },
-        false);
+    return mozilla::profiler::ThreadRegistration::IsRegisteredFor(
+        aThreadProfilingFeatures);
   }
 
   // For other threads, go through the ThreadRegistry.

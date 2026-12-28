@@ -5,16 +5,11 @@
 #ifndef ProfilerMarkerTypes_h
 #define ProfilerMarkerTypes_h
 
-// This header contains common marker type definitions that rely on xpcom.
+// Common marker types shared with the Base Profiler.
 //
-// It #include's "mozilla/BaseProfilerMarkerTypess.h" and "ProfilerMarkers.h",
+// It #include's "mozilla/BaseProfilerMarkerTypes.h" and "ProfilerMarkers.h",
 // see these files for more marker types, how to define other marker types, and
 // how to add markers to the profiler buffers.
-
-// !!!                       /!\ WORK IN PROGRESS /!\                       !!!
-// This file contains draft marker definitions, but most are not used yet.
-// Further work is needed to complete these definitions, and use them to convert
-// existing PROFILER_ADD_MARKER calls. See meta bug 1661394.
 
 #include "mozilla/BaseProfilerMarkerTypes.h"
 #include "mozilla/ProfilerMarkers.h"
@@ -30,9 +25,6 @@ using MediaSampleMarker = mozilla::baseprofiler::markers::MediaSampleMarker;
 using VideoFallingBehindMarker =
     mozilla::baseprofiler::markers::VideoFallingBehindMarker;
 using ContentBuildMarker = mozilla::baseprofiler::markers::ContentBuildMarker;
-using MediaEngineMarker = mozilla::baseprofiler::markers::MediaEngineMarker;
-using MediaEngineTextMarker =
-    mozilla::baseprofiler::markers::MediaEngineTextMarker;
 using VideoSinkRenderMarker =
     mozilla::baseprofiler::markers::VideoSinkRenderMarker;
 

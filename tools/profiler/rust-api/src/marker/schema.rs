@@ -118,53 +118,17 @@ impl MarkerSchema {
         self
     }
 
-    // Each data element that is streamed by `stream_json_marker_data()` can be
-    // displayed as indicated by using one of the `add_...` function below.
-    // Each `add...` will add a line in the full marker description. Parameters:
-    // - `key`: Element property name as streamed by `stream_json_marker_data()`.
-    // - `label`: Optional label. Defaults to the key name.
-    // - `format`: How to format the data element value, see `Format` above.
-    // - `searchable`: Optional, indicates if the value is used in searches,
-    //   defaults to false.
-
-    /// Add a key / format row for the marker data element.
-    /// - `key`: Element property name as streamed by `stream_json_marker_data()`.
-    /// - `format`: How to format the data element value, see `Format` above.
+    /// Display a marker property using its key as the label.
     pub fn add_key_format(&mut self, key: &str, format: Format) -> &mut Self {
-        unsafe {
-            bindings::gecko_profiler_marker_schema_add_key_format(
-                self.ptr,
-                key.as_ptr() as *const c_char,
-                key.len(),
-                format,
-            );
-        }
-        self
+        self.add_key_format_with_flags(key, format, PayloadFlags::None)
     }
 
-    /// Add a key / label / format row for the marker data element.
-    /// - `key`: Element property name as streamed by `stream_json_marker_data()`.
-    /// - `label`: Optional label. Defaults to the key name.
-    /// - `format`: How to format the data element value, see `Format` above.
+    /// Display a marker property with an explicit label.
     pub fn add_key_label_format(&mut self, key: &str, label: &str, format: Format) -> &mut Self {
-        unsafe {
-            bindings::gecko_profiler_marker_schema_add_key_label_format(
-                self.ptr,
-                key.as_ptr() as *const c_char,
-                key.len(),
-                label.as_ptr() as *const c_char,
-                label.len(),
-                format,
-            );
-        }
-        self
+        self.add_key_label_format_with_flags(key, label, format, PayloadFlags::None)
     }
 
-    /// Add a key / format / payload_flags row for the marker data element.
-    /// - `key`: Element property name as streamed by `stream_json_marker_data()`.
-    /// - `format`: How to format the data element value, see `Format` above.
-    /// - `payload_flags`: Optional, /// They will be used to serialize special
-    ///   schema fields.
+    /// Add a marker property with display flags.
     pub fn add_key_format_with_flags(
         &mut self,
         key: &str,
@@ -183,12 +147,7 @@ impl MarkerSchema {
         self
     }
 
-    /// Add a key / label / format / payload_flags row for the marker data element.
-    /// - `key`: Element property name as streamed by `stream_json_marker_data()`.
-    /// - `label`: Optional label. Defaults to the key name.
-    /// - `format`: How to format the data element value, see `Format` above.
-    /// - `payload_flags`: Optional, /// They will be used to serialize special
-    ///   schema fields.
+    /// Add a labeled marker property with display flags.
     pub fn add_key_label_format_with_flags(
         &mut self,
         key: &str,
@@ -210,9 +169,7 @@ impl MarkerSchema {
         self
     }
 
-    /// Add a key / value static row.
-    /// - `key`: Element property name as streamed by `stream_json_marker_data()`.
-    /// - `value`: Static value to display.
+    /// Display a fixed label and value independently of the marker payload.
     pub fn add_static_label_value(&mut self, label: &str, value: &str) -> &mut Self {
         unsafe {
             bindings::gecko_profiler_marker_schema_add_static_label_value(

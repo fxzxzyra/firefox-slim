@@ -20,6 +20,7 @@
 #include "mozilla/ErrorResult.h"
 #include "mozilla/JSONStringWriteFuncs.h"
 #include "mozilla/SchedulerGroup.h"
+#include "mozilla/ScopeExit.h"
 #include "mozilla/Services.h"
 #include "mozilla/SharedLibraries.h"
 #include "mozilla/dom/Promise.h"
@@ -31,17 +32,14 @@
 #include "nsILoadContext.h"
 #include "nsIWebNavigation.h"
 #include "nsProfilerStartParams.h"
+#include "nsServiceManagerUtils.h"
 #include "nsProxyRelease.h"
 #include "nsString.h"
 #include "nsThreadUtils.h"
 #include "platform.h"
 #include "zlib.h"
 
-#ifndef ANDROID
-#  include <cstdio>
-#else
-#  include <android/log.h>
-#endif
+#include <cstdio>
 
 using namespace mozilla;
 
@@ -64,8 +62,6 @@ nsProfiler::~nsProfiler() {
   }
   ResetGathering(NS_ERROR_ILLEGAL_DURING_SHUTDOWN);
 }
-
-nsresult nsProfiler::Init() { return NS_OK; }
 
 template <typename JsonLogObjectUpdater>
 void nsProfiler::Log(JsonLogObjectUpdater&& aJsonLogObjectUpdater) {
@@ -307,12 +303,13 @@ nsProfiler::GetSharedLibraries(JSContext* aCx,
     w.StartArrayElement();
     SharedLibraryInfo sharedLibraryInfo = SharedLibraryInfo::GetInfoForSelf();
     sharedLibraryInfo.SortByAddress();
-    AppendSharedLibraries(w, sharedLibraryInfo);
+    sharedLibraryInfo.AppendToJSON(w);
     w.EndArray();
     NS_ConvertUTF8toUTF16 buffer16(buffer.StringCRef());
-    MOZ_ALWAYS_TRUE(JS_ParseJSON(aCx,
-                                 static_cast<const char16_t*>(buffer16.get()),
-                                 buffer16.Length(), &val));
+    if (!JS_ParseJSON(aCx, static_cast<const char16_t*>(buffer16.get()),
+                      buffer16.Length(), &val)) {
+      return NS_ERROR_FAILURE;
+    }
   }
   JS::Rooted<JSObject*> obj(aCx, &val.toObject());
   if (!obj) {
@@ -331,9 +328,10 @@ nsProfiler::GetActiveConfiguration(JSContext* aCx,
     JSONWriter writer(buffer, JSONWriter::SingleLineStyle);
     profiler_write_active_configuration(writer);
     NS_ConvertUTF8toUTF16 buffer16(buffer.StringCRef());
-    MOZ_ALWAYS_TRUE(JS_ParseJSON(aCx,
-                                 static_cast<const char16_t*>(buffer16.get()),
-                                 buffer16.Length(), &jsValue));
+    if (!JS_ParseJSON(aCx, static_cast<const char16_t*>(buffer16.get()),
+                      buffer16.Length(), &jsValue)) {
+      return NS_ERROR_FAILURE;
+    }
   }
   if (jsValue.isNull()) {
     aResult.setNull();
@@ -384,7 +382,9 @@ nsProfiler::GetProfileData(double aSinceTime, JSContext* aCx,
   auto profile16 = static_cast<const char16_t*>(js_string.get());
 
   JS::Rooted<JS::Value> val(aCx);
-  MOZ_ALWAYS_TRUE(JS_ParseJSON(aCx, profile16, js_string.Length(), &val));
+  if (!JS_ParseJSON(aCx, profile16, js_string.Length(), &val)) {
+    return NS_ERROR_FAILURE;
+  }
 
   aResult.set(val);
   return NS_OK;
@@ -493,44 +493,35 @@ nsProfiler::GetProfileDataAsArrayBuffer(double aSinceTime, JSContext* aCx,
   return NS_OK;
 }
 
-nsresult CompressString(const nsCString& aString,
-                        FallibleTArray<uint8_t>& aOutBuff) {
-  // Compress a buffer via zlib (as with `compress()`), but emit a
-  // gzip header as well. Like `compress()`, this is limited to 4GB in
-  // size, but that shouldn't be an issue for our purposes.
-  uLongf outSize = compressBound(aString.Length());
-  if (!aOutBuff.SetLength(outSize, fallible)) {
-    return NS_ERROR_OUT_OF_MEMORY;
-  }
-
-  int zerr;
-  z_stream stream;
-  stream.zalloc = nullptr;
-  stream.zfree = nullptr;
-  stream.opaque = nullptr;
-  stream.next_out = (Bytef*)aOutBuff.Elements();
-  stream.avail_out = aOutBuff.Length();
-  stream.next_in = (z_const Bytef*)aString.Data();
-  stream.avail_in = aString.Length();
-
-  // A windowBits of 31 is the default (15) plus 16 for emitting a
-  // gzip header; a memLevel of 8 is the default.
-  zerr =
+static nsresult CompressString(const nsCString& aString,
+                               FallibleTArray<uint8_t>& aOutBuff) {
+  z_stream stream{};
+  // A windowBits of 31 is the default (15) plus 16 for a gzip header.
+  int zerr =
       deflateInit2(&stream, Z_DEFAULT_COMPRESSION, Z_DEFLATED,
                    /* windowBits */ 31, /* memLevel */ 8, Z_DEFAULT_STRATEGY);
   if (zerr != Z_OK) {
     return NS_ERROR_FAILURE;
   }
+  auto endDeflate = MakeScopeExit([&] { deflateEnd(&stream); });
+
+  const uLong outSize = deflateBound(&stream, aString.Length());
+  if (outSize > std::numeric_limits<uInt>::max()) {
+    return NS_ERROR_FILE_TOO_BIG;
+  }
+  if (!aOutBuff.SetLength(outSize, fallible)) {
+    return NS_ERROR_OUT_OF_MEMORY;
+  }
+  stream.next_out = (Bytef*)aOutBuff.Elements();
+  stream.avail_out = aOutBuff.Length();
+  stream.next_in = (z_const Bytef*)aString.Data();
+  stream.avail_in = aString.Length();
 
   zerr = deflate(&stream, Z_FINISH);
-  outSize = stream.total_out;
-  deflateEnd(&stream);
-
   if (zerr != Z_STREAM_END) {
     return NS_ERROR_FAILURE;
   }
-
-  aOutBuff.TruncateLength(outSize);
+  aOutBuff.TruncateLength(stream.total_out);
   return NS_OK;
 }
 
@@ -592,22 +583,47 @@ nsProfiler::GetProfileDataAsGzippedArrayBuffer(double aSinceTime,
             // Get the additional information object.
             JS::Rooted<JS::Value> additionalInfoVal(cx);
             if (aResult.mAdditionalInformation.isSome()) {
-              aResult.mAdditionalInformation->ToJSValue(cx, &additionalInfoVal);
+              if (!aResult.mAdditionalInformation->ToJSValue(
+                      cx, &additionalInfoVal)) {
+                promise->MaybeRejectWithExceptionFromContext(cx);
+                return;
+              }
             } else {
               additionalInfoVal.setUndefined();
             }
 
             // Create the return object.
             JS::Rooted<JSObject*> resultObj(cx, JS_NewPlainObject(cx));
-            JS_SetProperty(cx, resultObj, "profile", typedArrayValue);
-            JS_SetProperty(cx, resultObj, "additionalInformation",
-                           additionalInfoVal);
+            if (!resultObj ||
+                !JS_SetProperty(cx, resultObj, "profile", typedArrayValue) ||
+                !JS_SetProperty(cx, resultObj, "additionalInformation",
+                                additionalInfoVal)) {
+              promise->MaybeRejectWithExceptionFromContext(cx);
+              return;
+            }
             promise->MaybeResolve(resultObj);
           },
           [promise](nsresult aRv) { promise->MaybeReject(aRv); });
 
   promise.forget(aPromise);
   return NS_OK;
+}
+
+static nsresult WriteProfileToFile(const nsCString& aFilename,
+                                   const nsCString& aProfile) {
+  if (aProfile.Length() >=
+      size_t(std::numeric_limits<std::streamsize>::max())) {
+    return NS_ERROR_FILE_TOO_BIG;
+  }
+
+  std::ofstream stream;
+  stream.open(aFilename.get());
+  if (!stream.is_open()) {
+    return NS_ERROR_FILE_UNRECOGNIZED_PATH;
+  }
+  stream.write(aProfile.get(), std::streamsize(aProfile.Length()));
+  stream.close();
+  return stream ? NS_OK : NS_ERROR_FAILURE;
 }
 
 NS_IMETHODIMP
@@ -642,22 +658,11 @@ nsProfiler::DumpProfileToFileAsync(const nsACString& aFilename,
           GetMainThreadSerialEventTarget(), __func__,
           [filename,
            promise](const mozilla::ProfileAndAdditionalInformation& aResult) {
-            if (aResult.mProfile.Length() >=
-                size_t(std::numeric_limits<std::streamsize>::max())) {
-              promise->MaybeReject(NS_ERROR_FILE_TOO_BIG);
+            const nsresult rv = WriteProfileToFile(filename, aResult.mProfile);
+            if (NS_FAILED(rv)) {
+              promise->MaybeReject(rv);
               return;
             }
-
-            std::ofstream stream;
-            stream.open(filename.get());
-            if (!stream.is_open()) {
-              promise->MaybeReject(NS_ERROR_FILE_UNRECOGNIZED_PATH);
-              return;
-            }
-
-            stream.write(aResult.mProfile.get(),
-                         std::streamsize(aResult.mProfile.Length()));
-            stream.close();
 
             promise->MaybeResolveWithUndefined();
           },
@@ -681,22 +686,10 @@ nsProfiler::DumpProfileToFileAsyncNoJs(const nsACString& aFilename,
       ->Then(
           GetMainThreadSerialEventTarget(), __func__,
           [filename](const mozilla::ProfileAndAdditionalInformation& aResult) {
-            if (aResult.mProfile.Length() >=
-                size_t(std::numeric_limits<std::streamsize>::max())) {
-              return GatheringPromiseFileDump::CreateAndReject(
-                  NS_ERROR_FILE_TOO_BIG, __func__);
+            const nsresult rv = WriteProfileToFile(filename, aResult.mProfile);
+            if (NS_FAILED(rv)) {
+              return GatheringPromiseFileDump::CreateAndReject(rv, __func__);
             }
-
-            std::ofstream stream;
-            stream.open(filename.get());
-            if (!stream.is_open()) {
-              return GatheringPromiseFileDump::CreateAndReject(
-                  NS_ERROR_FILE_UNRECOGNIZED_PATH, __func__);
-            }
-
-            stream.write(aResult.mProfile.get(),
-                         std::streamsize(aResult.mProfile.Length()));
-            stream.close();
             return GatheringPromiseFileDump::CreateAndResolve(void_t(),
                                                               __func__);
           },
@@ -770,9 +763,12 @@ nsProfiler::GetSymbolTable(const nsACString& aDebugPath,
             }
 
             JS::Rooted<JSObject*> tuple(cx, JS::NewArrayObject(cx, 3));
-            JS_SetElement(cx, tuple, 0, addrsArray);
-            JS_SetElement(cx, tuple, 1, indexArray);
-            JS_SetElement(cx, tuple, 2, bufferArray);
+            if (!tuple || !JS_SetElement(cx, tuple, 0, addrsArray) ||
+                !JS_SetElement(cx, tuple, 1, indexArray) ||
+                !JS_SetElement(cx, tuple, 2, bufferArray)) {
+              promise->MaybeRejectWithExceptionFromContext(cx);
+              return;
+            }
             promise->MaybeResolve(tuple);
           },
           [promise](nsresult aRv) { promise->MaybeReject(aRv); });
@@ -828,7 +824,7 @@ nsProfiler::GetFeatures(nsTArray<nsCString>& aFeatureList) {
 
 NS_IMETHODIMP
 nsProfiler::GetAllFeatures(nsTArray<nsCString>& aFeatureList) {
-  GetArrayOfStringsForFeatures((uint32_t)-1, aFeatureList);
+  GetArrayOfStringsForFeatures(ProfilerFeature::All(), aFeatureList);
   return NS_OK;
 }
 
@@ -1146,31 +1142,6 @@ void nsProfiler::GatheredOOPProfile(
   RestartGatheringTimer();
 }
 
-RefPtr<nsProfiler::GatheringPromiseAndroid>
-nsProfiler::GetProfileDataAsGzippedArrayBufferAndroid(double aSinceTime) {
-  MOZ_ASSERT(NS_IsMainThread());
-
-  if (!profiler_is_active()) {
-    return GatheringPromiseAndroid::CreateAndReject(NS_ERROR_FAILURE, __func__);
-  }
-
-  return StartGathering(aSinceTime)
-      ->Then(
-          GetMainThreadSerialEventTarget(), __func__,
-          [](const mozilla::ProfileAndAdditionalInformation& aResult) {
-            FallibleTArray<uint8_t> outBuff;
-            nsresult result = CompressString(aResult.mProfile, outBuff);
-            if (result != NS_OK) {
-              return GatheringPromiseAndroid::CreateAndReject(result, __func__);
-            }
-            return GatheringPromiseAndroid::CreateAndResolve(std::move(outBuff),
-                                                             __func__);
-          },
-          [](nsresult aRv) {
-            return GatheringPromiseAndroid::CreateAndReject(aRv, __func__);
-          });
-}
-
 RefPtr<nsProfiler::GatheringPromise> nsProfiler::StartGathering(
     double aSinceTime) {
   MOZ_RELEASE_ASSERT(NS_IsMainThread());
@@ -1398,39 +1369,38 @@ RefPtr<nsProfiler::GatheringPromise> nsProfiler::StartGathering(
 
 RefPtr<nsProfiler::SymbolTablePromise> nsProfiler::GetSymbolTableMozPromise(
     const nsACString& aDebugPath, const nsACString& aBreakpadID) {
-  MozPromiseHolder<SymbolTablePromise> promiseHolder;
-  RefPtr<SymbolTablePromise> promise = promiseHolder.Ensure(__func__);
+  RefPtr<SymbolTablePromise::Private> promise =
+      new SymbolTablePromise::Private(__func__);
 
   if (!mSymbolTableThread) {
     nsresult rv = NS_NewNamedThread("ProfSymbolTable",
                                     getter_AddRefs(mSymbolTableThread));
     if (NS_WARN_IF(NS_FAILED(rv))) {
-      promiseHolder.Reject(NS_ERROR_FAILURE, __func__);
+      promise->Reject(NS_ERROR_FAILURE, __func__);
       return promise;
     }
   }
 
   nsresult rv = mSymbolTableThread->Dispatch(NS_NewRunnableFunction(
       "nsProfiler::GetSymbolTableMozPromise runnable on ProfSymbolTable thread",
-      [promiseHolder = std::move(promiseHolder),
-       debugPath = nsCString(aDebugPath),
-       breakpadID = nsCString(aBreakpadID)]() mutable {
+      [promise, debugPath = nsCString(aDebugPath),
+       breakpadID = nsCString(aBreakpadID)] {
         AUTO_PROFILER_LABEL_DYNAMIC_NSCSTRING("profiler_get_symbol_table",
                                               OTHER, debugPath);
         SymbolTable symbolTable;
         bool succeeded = profiler_get_symbol_table(
             debugPath.get(), breakpadID.get(), &symbolTable);
         if (succeeded) {
-          promiseHolder.Resolve(std::move(symbolTable), __func__);
+          promise->Resolve(std::move(symbolTable), __func__);
         } else {
-          promiseHolder.Reject(NS_ERROR_FAILURE, __func__);
+          promise->Reject(NS_ERROR_FAILURE, __func__);
         }
       }));
 
   if (NS_WARN_IF(NS_FAILED(rv))) {
     // Get-symbol task was not dispatched and therefore won't fulfill the
     // promise, we must reject the promise now.
-    promiseHolder.Reject(NS_ERROR_FAILURE, __func__);
+    promise->Reject(NS_ERROR_FAILURE, __func__);
   }
 
   return promise;
@@ -1468,12 +1438,7 @@ void nsProfiler::FinishGathering() {
   mWriter->End();
 
   if (const char* failure = mWriter->GetFailure(); failure) {
-#ifndef ANDROID
     fprintf(stderr, "JSON generation failure: %s", failure);
-#else
-    __android_log_print(ANDROID_LOG_INFO, "GeckoProfiler",
-                        "JSON generation failure: %s", failure);
-#endif
     NS_WARNING("Error during JSON generation, probably OOM.");
     ResetGathering(NS_ERROR_OUT_OF_MEMORY);
     return;

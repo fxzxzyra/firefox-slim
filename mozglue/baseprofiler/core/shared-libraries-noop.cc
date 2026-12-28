@@ -5,4 +5,3 @@
 #include "mozilla/SharedLibraries.h"
 
 SharedLibraryInfo SharedLibraryInfo::GetInfoForSelf() { return {}; }
-void SharedLibraryInfo::Initialize() { /* do nothing */ }

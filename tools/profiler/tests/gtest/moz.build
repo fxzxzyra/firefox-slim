@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, you can obtain one at http://mozilla.org/MPL/2.0/.
 
-if CONFIG["OS_TARGET"] in ("Android", "Linux") and CONFIG["TARGET_CPU"] in (
+if CONFIG["OS_TARGET"] == "Linux" and CONFIG["TARGET_CPU"] in (
     "arm",
     "aarch64",
     "x86_64",
@@ -30,8 +30,7 @@ LOCAL_INCLUDES += [
 
 # Bug 1885381 - Hangs/timeouts under TSAN
 if (
-    CONFIG["OS_TARGET"] != "Android"
-    and not CONFIG["MOZ_TSAN"]
+    not CONFIG["MOZ_TSAN"]
     # Bug 1930156 - Frequent OOMs on 32-bit platforms.
     and CONFIG["TARGET_CPU"] != "x86"
 ):

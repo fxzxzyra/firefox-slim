@@ -35,10 +35,13 @@
 #ifndef ProfilerThreadRegistrationData_h
 #define ProfilerThreadRegistrationData_h
 
+#include <type_traits>
+
 #include "js/ProfilingFrameIterator.h"
 #include "js/ProfilingStack.h"
 #include "mozilla/Atomics.h"
 #include "mozilla/BaseProfilerDetail.h"
+#include "mozilla/Maybe.h"
 #include "mozilla/MemoryReporting.h"
 #include "mozilla/ProfilerThreadCpuClock.h"
 #include "mozilla/ProfilerThreadRegistrationInfo.h"
@@ -92,7 +95,6 @@ template <typename... Ts>
 
 // Are there features in common between the two given sets?
 // Mostly useful to test if any of a set of features is present in another set.
-template <typename... Ts>
 [[nodiscard]] constexpr bool DoFeaturesIntersect(ThreadProfilingFeatures a1,
                                                  ThreadProfilingFeatures a2) {
   return Intersect(a1, a2) != ThreadProfilingFeatures::NotProfiled;
@@ -199,14 +201,13 @@ class ThreadRegistrationData {
   //   This is how sampling must be started/stopped for threads where the
   //   request was made off-thread.
   //
-  // - When {Start,Stop}JSSampling() is called on-thread, we can immediately
-  //   follow it with a PollJSSampling() call to avoid the delay between the
-  //   two steps. Likewise, setJSContext() calls PollJSSampling().
+  // - On-thread requests and profiler_set_js_context() can immediately take
+  //   the pending change under the data lock and apply it outside the lock.
   //
   // One non-obvious thing about all this: these JS sampling requests are made
-  // on all threads, even non-JS threads. mContext needs to also be set (via
-  // setJSContext(), which can only happen for JS threads) for any JS sampling
-  // to actually happen.
+  // on all threads, even non-JS threads. mCCJSContext needs to also be set (via
+  // SetCycleCollectedJSContext(), which can only happen for JS threads) for
+  // sampling to actually happen.
   //
   enum {
     INACTIVE = 0,
@@ -349,18 +350,17 @@ class ThreadRegistrationUnlockedConstReaderAndAtomicRW
 #endif
   }
 
-  // Returns the CPU time used by the thread since the previous call to this
-  // method or since the thread was started if this is the first call.
-  uint64_t GetNewCpuTimeInNs() {
-    uint64_t newCpuTimeNs;
-    if (!GetCpuTimeSinceThreadStartInNs(&newCpuTimeNs, CpuClockCRef())) {
-      newCpuTimeNs = 0;
+  // CPU time since the previous successful read, or since thread start
+  // for the first successful read.
+  Maybe<uint64_t> GetNewCpuTimeInNs() {
+    auto now = CpuClockCRef().ReadInNs();
+    if (!now) {
+      // Keep the last successful reading as the baseline.
+      return Nothing();
     }
-    uint64_t before = mThreadCpuTimeInNsAtLastSleep;
-    uint64_t result =
-        MOZ_LIKELY(newCpuTimeNs > before) ? newCpuTimeNs - before : 0;
-    mThreadCpuTimeInNsAtLastSleep = newCpuTimeNs;
-    return result;
+    const uint64_t before = mThreadCpuTimeInNsAtLastSleep;
+    mThreadCpuTimeInNsAtLastSleep = *now;
+    return Some(MOZ_LIKELY(*now > before) ? *now - before : 0);
   }
 
 #ifdef NIGHTLY_BUILD
@@ -498,8 +498,7 @@ class ThreadRegistrationLockedRWFromAnyThread
   }
 
   // Request that this thread start JS sampling. JS sampling won't actually
-  // start until a subsequent PollJSSampling() call occurs *and* mContext has
-  // been set.
+  // start until the thread has a JS context and applies the pending change.
   void StartJSSampling(uint32_t aJSFlags) {
     // This function runs on-thread or off-thread.
 
@@ -510,7 +509,7 @@ class ThreadRegistrationLockedRWFromAnyThread
   }
 
   // Request that this thread stop JS sampling. JS sampling won't actually
-  // stop until a subsequent PollJSSampling() call occurs.
+  // stop until the thread applies the pending change.
   void StopJSSampling() {
     // This function runs on-thread or off-thread.
 
@@ -537,18 +536,9 @@ class ThreadRegistrationLockedRWOnThread
   void SetCycleCollectedJSContext(CycleCollectedJSContext* aCCJSContext);
   void ClearCycleCollectedJSContext();
 
-  // Poll to see if JS sampling should be started/stopped. Convenience wrapper
-  // that calls TakeJSSamplingChange() then ApplyJSSamplingChange() below; it
-  // must be called with no profiler lock held.
-  void PollJSSampling();
-
-  // PollJSSampling(), split so a caller can drop the profiler locks before the
-  // JS-engine calls. TakeJSSamplingChange() flips mJSSampling for a pending
-  // request and returns what change to apply; it must run under the thread's
-  // data lock. ApplyJSSamplingChange() makes the js::Enable* calls and must run
-  // with NO profiler lock held: those calls can block waiting on the JS helper
-  // threads, which themselves need the profiler locks, so holding a profiler
-  // lock across them can deadlock.
+  // TakeJSSamplingChange() updates the pending state under the data lock.
+  // ApplyJSSamplingChange() calls the JS engine without profiler locks, since
+  // JS helper threads may need those locks.
   struct JSSamplingChange {
     enum class Action { None, Start, Stop };
     Action mAction = Action::None;

@@ -4,8 +4,8 @@
 
 //! Gecko profiler label support.
 //!
-//! Use the `profiler_label!` macro directly instead of using `AutoProfilerLabel`.
-//! See the `profiler_label!` macro documentation on how to use it.
+//! Use the `gecko_profiler_label!` macro directly instead of using `AutoProfilerLabel`.
+//! See the `gecko_profiler_label!` macro documentation on how to use it.
 
 use crate::gecko_bindings::{
     bindings, profiling_categories::ProfilingCategoryPair, structs::mozilla,
@@ -13,7 +13,7 @@ use crate::gecko_bindings::{
 
 /// RAII object that constructs and destroys a C++ AutoProfilerLabel object
 /// pointed to be the specified reference.
-/// Use `profiler_label!` macro directly instead of this, if possible.
+/// Use `gecko_profiler_label!` macro directly instead of this, if possible.
 pub struct AutoProfilerLabel<'a>(&'a mut mozilla::AutoProfilerLabel);
 
 impl<'a> AutoProfilerLabel<'a> {
@@ -21,10 +21,11 @@ impl<'a> AutoProfilerLabel<'a> {
     ///
     /// # Safety
     ///
-    /// The caller must ensure that `label` is allocated on the stack.
+    /// The caller must ensure that `label` is allocated on the stack and remains
+    /// at the same address until the returned guard is dropped.
     #[inline]
     pub unsafe fn new(
-        label: &mut std::mem::MaybeUninit<mozilla::AutoProfilerLabel>,
+        label: &'a mut std::mem::MaybeUninit<mozilla::AutoProfilerLabel>,
         category_pair: ProfilingCategoryPair,
     ) -> Self {
         bindings::gecko_profiler_construct_label(
@@ -46,9 +47,9 @@ impl<'a> Drop for AutoProfilerLabel<'a> {
 
 /// Place a Gecko profiler label on the stack.
 ///
-/// The first `category` argument must be the name of a variant of `ProfilerLabelCategoryPair`
-/// and the second optional `subcategory` argument must be one of the sub variants of
-/// `ProfilerLabelCategoryPair`. All options can be seen either in the
+/// The first `category` argument names a variant of `ProfilingCategoryPair`.
+/// The optional `subcategory` argument names a variant of the corresponding
+/// category enum. All options can be seen either in the
 /// profiling_categories.yaml file or generated profiling_categories.rs file.
 ///
 /// Example usage:
@@ -59,13 +60,8 @@ impl<'a> Drop for AutoProfilerLabel<'a> {
 /// You can wrap this macro with a block to only label a specific part of a function.
 #[macro_export]
 macro_rules! gecko_profiler_label {
-    ($category:ident) => {
-        gecko_profiler_label!($crate::ProfilingCategoryPair::$category(None))
-    };
-    ($category:ident, $subcategory:ident) => {
-        gecko_profiler_label!($crate::ProfilingCategoryPair::$category(Some(
-            $crate::$category::$subcategory
-        )))
+    ($category:ident $(, $subcategory:ident)?) => {
+        $crate::gecko_profiler_label!($crate::gecko_profiler_category!($category $(, $subcategory)?))
     };
 
     ($category_path:expr) => {
@@ -100,7 +96,7 @@ mod tests {
         bar
     }
 
-    #[gecko_profiler_fn_label(Javascript, IonMonkey)]
+    #[gecko_profiler_fn_label(JavaScript, IonMonkey)]
     pub(self) fn bar(baz: i8) -> i8 {
         baz
     }
@@ -116,10 +112,10 @@ mod tests {
 
     #[test]
     fn test_gecko_profiler_fn_label() {
-        let _: u32 = foo(100000);
-        let _: i8 = bar(127);
+        assert_eq!(foo(100000), 100000);
+        assert_eq!(bar(127), 127);
 
         let a = A;
-        let _ = a.test(100);
+        assert_eq!(a.test(), 1);
     }
 }

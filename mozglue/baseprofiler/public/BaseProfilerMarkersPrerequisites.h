@@ -31,8 +31,9 @@ enum class StackCaptureOptions {
 #include "mozilla/Variant.h"
 
 #include <initializer_list>
-#include <string_view>
 #include <string>
+#include <string_view>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -45,19 +46,6 @@ enum class StackCaptureOptions {
 #endif
 
 namespace mozilla {
-
-// Return a NotNull<const CHAR*> pointing at the literal empty string `""`.
-template <typename CHAR>
-constexpr const CHAR* LiteralEmptyStringPointer() {
-  static_assert(std::is_same_v<CHAR, char> || std::is_same_v<CHAR, char16_t>,
-                "Only char and char16_t are supported in Firefox");
-  if constexpr (std::is_same_v<CHAR, char>) {
-    return "";
-  }
-  if constexpr (std::is_same_v<CHAR, char16_t>) {
-    return u"";
-  }
-}
 
 // Return a string_view<CHAR> pointing at the literal empty string.
 template <typename CHAR>
@@ -86,18 +74,17 @@ class MOZ_STACK_CLASS ProfilerStringView {
   ProfilerStringView(const ProfilerStringView&) = delete;
   ProfilerStringView& operator=(const ProfilerStringView&) = delete;
 
-  // Allow move. For consistency the moved-from string is always reset to "".
-  constexpr ProfilerStringView(ProfilerStringView&& aOther)
-      : mStringView(std::move(aOther.mStringView)),
-        mOwnership(aOther.mOwnership) {
-    if (mOwnership == Ownership::OwnedThroughStringView) {
-      // We now own the buffer, make the other point at the literal "".
-      aOther.mStringView = LiteralEmptyStringView<CHAR>();
-      aOther.mOwnership = Ownership::Literal;
-    }
+  // Borrowed views remain valid in the source. Only owned buffers transfer.
+  constexpr ProfilerStringView(ProfilerStringView&& aOther) {
+    *this = std::move(aOther);
   }
+
   constexpr ProfilerStringView& operator=(ProfilerStringView&& aOther) {
-    mStringView = std::move(aOther.mStringView);
+    if (this == &aOther) {
+      return *this;
+    }
+    ReleaseBuffer();
+    mStringView = aOther.mStringView;
     mOwnership = aOther.mOwnership;
     if (mOwnership == Ownership::OwnedThroughStringView) {
       // We now own the buffer, make the other point at the literal "".
@@ -107,13 +94,7 @@ class MOZ_STACK_CLASS ProfilerStringView {
     return *this;
   }
 
-  ~ProfilerStringView() {
-    if (MOZ_UNLIKELY(mOwnership == Ownership::OwnedThroughStringView)) {
-      // We own the buffer pointed at by mStringView, destroy it.
-      // This is only used between deserialization and streaming.
-      delete mStringView.data();
-    }
-  }
+  ~ProfilerStringView() { ReleaseBuffer(); }
 
   // Implicit construction from nullptr, points at "" (literal empty string).
   constexpr MOZ_IMPLICIT ProfilerStringView(decltype(nullptr)) {}
@@ -127,18 +108,10 @@ class MOZ_STACK_CLASS ProfilerStringView {
   constexpr ProfilerStringView(const CHAR* aString, size_t aLength)
       : ProfilerStringView(aString, aLength, Ownership::Reference) {}
 
-  // Implicit constructor from a string_view.
+  // The underlying string must outlive this view.
   constexpr MOZ_IMPLICIT ProfilerStringView(
-      const std::basic_string_view<CHAR>& aStringView)
-      : ProfilerStringView(aStringView.data(), aStringView.length(),
-                           Ownership::Reference) {}
-
-  // Implicit constructor from an expiring string_view. We assume that the
-  // pointed-at string will outlive this ProfilerStringView.
-  constexpr MOZ_IMPLICIT ProfilerStringView(
-      std::basic_string_view<CHAR>&& aStringView)
-      : ProfilerStringView(aStringView.data(), aStringView.length(),
-                           Ownership::Reference) {}
+      std::basic_string_view<CHAR> aStringView)
+      : ProfilerStringView(aStringView.data(), aStringView.length()) {}
 
   // Implicit constructor from std::string.
   constexpr MOZ_IMPLICIT ProfilerStringView(
@@ -198,6 +171,12 @@ class MOZ_STACK_CLASS ProfilerStringView {
 
  private:
   enum class Ownership { Literal, Reference, OwnedThroughStringView };
+
+  constexpr void ReleaseBuffer() {
+    if (MOZ_UNLIKELY(mOwnership == Ownership::OwnedThroughStringView)) {
+      delete[] mStringView.data();
+    }
+  }
 
   // Allow deserializer to store anything here.
   friend ProfileBufferEntryReader::Deserializer<ProfilerStringView>;
@@ -393,14 +372,6 @@ class MarkerTiming {
     return static_cast<uint8_t>(mPhase);
   }
 
-  // This is a constructor for Rust FFI bindings. It must not be used outside of
-  // this! Please see the other static constructors above.
-  static void UnsafeConstruct(MarkerTiming* aMarkerTiming,
-                              const TimeStamp& aStartTime,
-                              const TimeStamp& aEndTime, Phase aPhase) {
-    new (aMarkerTiming) MarkerTiming{aStartTime, aEndTime, aPhase};
-  }
-
  private:
   friend ProfileBufferEntryWriter::Serializer<MarkerTiming>;
   friend ProfileBufferEntryReader::Deserializer<MarkerTiming>;
@@ -515,11 +486,6 @@ class MarkerStack {
   static MarkerStack TakeBacktrace(
       UniquePtr<ProfileChunkedBuffer>&& aExternalChunkedBuffer) {
     return MarkerStack(std::move(aExternalChunkedBuffer));
-  }
-
-  // Construct with the given capture options.
-  static MarkerStack WithCaptureOptions(StackCaptureOptions aCaptureOptions) {
-    return MarkerStack(aCaptureOptions);
   }
 
   [[nodiscard]] StackCaptureOptions CaptureOptions() const {

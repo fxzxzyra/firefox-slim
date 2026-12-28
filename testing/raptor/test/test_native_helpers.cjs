@@ -46,17 +46,15 @@ async function measurements() {
     const api = module.exports;
     await assert.rejects(() => api.startMeasurements());
     await assert.rejects(() => api.stopMeasurements());
-    await assert.rejects(() => api.finalizeMeasurements());
     const context = { log, options: { browser: "firefox" } };
     const commands = {
       measure: {
         addObject: value => records.push(JSON.parse(JSON.stringify(value))),
       },
     };
-    await api.initializeMeasurements(context, commands, cpu, false, time);
+    await api.initializeMeasurements(context, commands, cpu, time);
     await api.startMeasurements(context, commands);
     await api.stopMeasurements();
-    await api.finalizeMeasurements();
     const expected = [];
     if (cpu) expected.push({ cpuTime: [30] });
     if (time) expected.push({ "wallclock-for-tracking-only": [40.56] });

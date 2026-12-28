@@ -3,6 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 use std::collections::HashMap;
+use std::convert::TryFrom;
 use thin_vec::ThinVec;
 
 #[repr(C)]
@@ -21,20 +22,18 @@ impl CompactSymbolTable {
         }
     }
 
-    pub fn from_map(map: HashMap<u32, &str>) -> Self {
+    // Reject tables whose string offsets cannot fit the exported u32 index.
+    pub fn from_map(map: HashMap<u32, &str>) -> Option<Self> {
         let mut table = Self::new();
         let mut entries: Vec<_> = map.into_iter().collect();
         entries.sort_by_key(|&(addr, _)| addr);
+        table.index.push(0);
         for (addr, name) in entries {
+            let end = u32::try_from(table.buffer.len().checked_add(name.len())?).ok()?;
             table.addr.push(addr);
-            table.index.push(table.buffer.len() as u32);
-            table.add_name(name);
+            table.buffer.extend_from_slice(name.as_bytes());
+            table.index.push(end);
         }
-        table.index.push(table.buffer.len() as u32);
-        table
-    }
-
-    fn add_name(&mut self, name: &str) {
-        self.buffer.extend_from_slice(name.as_bytes());
+        Some(table)
     }
 }

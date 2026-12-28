@@ -6,36 +6,9 @@
 #define ProfilerBandwidthCounter_h
 
 #include "mozilla/ProfilerMarkers.h"
-#include "mozilla/ProfilerCounts.h"
+#include "mozilla/ProfilerState.h"
 
-class ProfilerBandwidthCounter final : public AtomicProfilerCount {
- public:
-  ProfilerBandwidthCounter()
-      : AtomicProfilerCount("bandwidth", &mCounter, &mNumber, "Bandwidth",
-                            "Amount of data transfered") {
-    Register();
-  }
-
-  void Register() {
-    profiler_add_sampled_counter(this);
-    mRegistered = true;
-  }
-
-  bool IsRegistered() { return mRegistered; }
-  void MarkUnregistered() { mRegistered = false; }
-
-  void Add(int64_t aNumber) {
-    if (!mRegistered) {
-      Register();
-    }
-    mCounter += aNumber;
-    mNumber++;
-  }
-
-  ProfilerAtomicSigned mCounter;
-  ProfilerAtomicUnsigned mNumber;
-  bool mRegistered;
-};
+#include <stdint.h>
 
 namespace geckoprofiler::markers {
 

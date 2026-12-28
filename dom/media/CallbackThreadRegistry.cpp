@@ -43,7 +43,6 @@ static bool CanLeak() {
 void CallbackThreadRegistry::Register(ProfilerThreadId aThreadId,
                                       const char* aName) {
   if (!aThreadId.IsSpecified()) {
-    // profiler_current_thread_id is unspecified on unsupported platforms.
     return;
   }
 
@@ -71,7 +70,6 @@ void CallbackThreadRegistry::Register(ProfilerThreadId aThreadId,
 
 void CallbackThreadRegistry::Unregister(ProfilerThreadId aThreadId) {
   if (!aThreadId.IsSpecified()) {
-    // profiler_current_thread_id is unspedified on unsupported platforms.
     return;
   }
 

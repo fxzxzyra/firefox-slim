@@ -7,14 +7,14 @@
 
 #include "GeckoProfiler.h"
 #include "nsIThreadPool.h"
-
+#include "nsThreadUtils.h"
 
 #if !defined(MOZ_COLLECTING_RUNNABLE_TELEMETRY)
 #  define AUTO_PROFILE_FOLLOWING_RUNNABLE(runnable)
 #else
 #  define AUTO_PROFILE_FOLLOWING_RUNNABLE(runnable)                  \
     mozilla::Maybe<mozilla::AutoProfileRunnable> raiiRunnableMarker; \
-    if (profiler_thread_is_being_profiled_for_markers()) {                  \
+    if (profiler_thread_is_being_profiled_for_markers()) {           \
       raiiRunnableMarker.emplace(runnable);                          \
     }
 

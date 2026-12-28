@@ -72,7 +72,7 @@ impl MarkerTiming {
     }
 
     /// Interval start marker with only start time. This is a partial marker and
-    /// it requires another marker with `instant_end` to be complete.
+    /// it requires another marker with `interval_end` to be complete.
     pub fn interval_start(time: ProfilerTime) -> MarkerTiming {
         let mut marker_timing = MaybeUninit::<mozilla::MarkerTiming>::uninit();
         unsafe {

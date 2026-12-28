@@ -353,11 +353,6 @@ namespace ChromeUtils {
    * or decremented as frequently as you want, but its value is only recorded when
    * the profiler records a sample.
    *
-   * Counters are a general-purpose way to record how some quantity changes over the
-   * course of time. In Nightly, the profiler automatically tracks total allocated memory
-   * through a ProfilerCounter. This API lets any subsystem expose its own metric
-   * as a graphed track.
-   *
    * Usage:
    *   const counter = ChromeUtils.addProfilerCounter({ name: "Cache Size", category: "Memory" });
    *   counter.add(10);

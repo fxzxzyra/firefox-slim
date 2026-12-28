@@ -181,10 +181,6 @@ perf:
             1 - assistive technology in use
         type: quantity
         unit: integer
-      has_ssd:
-        description: |
-          Whether the user has SSD in their hardware or not. Only available on Windows, after startup-idle-tasks are done
-        type: boolean
       cache_disposition:
         description: |
           cache disposition for the top level document
@@ -215,36 +211,6 @@ perf:
         description: |
           Number of scripts retrieved from memory cache, dirty, and evicted
           after the response from necko
-        type: quantity
-        unit: integer
-      network_type:
-        description: |
-          Network link type from nsINetworkLinkService, only available on android. Values as:
-            - 0 unknown
-            - 1 ethernet
-            - 2 usb
-            - 3 wifi
-            - 4 wifimax
-            - 9 mobile
-        type: quantity
-        unit: integer
-      android_app_link_launch_type:
-        description: |
-          AppLink launch type, android only.
-            - 0 UNKNOWN: not an applink navigation
-            - 1 COLD: process and activity created from scratch
-            - 2 WARM: process alive but target activity created fresh
-            - 3 HOT: process alive and existing target activity instance reused
-        type: quantity
-        unit: integer
-      android_app_link_to_navigation_start:
-        type: quantity
-        description:
-          "For android navigations, the time from application launch (i.e parent process start) to navigation start. Only meaningful with android_app_link_launch_type = COLD"
-        unit: ms
-      android_isolation_category:
-        description: |
-          Process isolation category: 0=other, 1=shared_web, 2=site_isolated, 3=coop_isolated
         type: quantity
         unit: integer
       interaction_count:

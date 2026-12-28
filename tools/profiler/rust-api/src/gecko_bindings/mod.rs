@@ -12,7 +12,7 @@
     missing_docs
 )]
 pub mod structs {
-    include!(concat!(env!("OUT_DIR"), "/gecko/bindings.rs"));
+    include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 }
 
 pub use self::structs as bindings;

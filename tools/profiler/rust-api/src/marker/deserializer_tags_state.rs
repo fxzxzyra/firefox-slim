@@ -4,32 +4,26 @@
 
 use crate::json_writer::JSONWriter;
 use crate::marker::schema::MarkerSchema;
-use crate::marker::{transmute_and_stream, ProfilerMarker};
+use crate::marker::{deserialize_and_stream, ProfilerMarker};
 use std::any::TypeId;
 use std::collections::HashMap;
-use std::sync::{RwLock, RwLockReadGuard};
+use std::sync::{LazyLock, RwLock};
 
-lazy_static! {
-    static ref DESERIALIZER_TAGS_STATE: RwLock<DeserializerTagsState> =
-        RwLock::new(DeserializerTagsState::new());
-}
+static DESERIALIZER_TAGS_STATE: LazyLock<RwLock<DeserializerTagsState>> =
+    LazyLock::new(|| RwLock::new(DeserializerTagsState::default()));
 
-/// A state that keeps track of each marker types and their deserializer tags.
-/// They are added during the marker insertion and read during the marker serialization.
-pub struct DeserializerTagsState {
-    /// Keep track of a a 1-based u8 tag per marker type.
-    /// This assumes that we don't have more than 255 different marker types.
-    pub marker_type_id_to_deserializer_tag: HashMap<TypeId, u8>,
-    /// Vector of marker type functions.
-    /// 1-based, i.e.: [0] -> tag 1. Elements are pushed to the end of the vector
-    /// whenever a new marker type is used in a Firefox session; the content is
-    /// kept between profiler runs in that session. On the C++ side, we have the
-    /// same algorithm (althought it's a sized array). See `sMarkerTypeFunctions1Based`.
-    pub marker_type_functions_1_based: Vec<MarkerTypeFunctions>,
+/// Assigns each marker type a tag for deserializing its payload.
+#[derive(Default)]
+struct DeserializerTagsState {
+    /// Tags are one-based and limited to 250, matching the C++ registry.
+    marker_type_id_to_deserializer_tag: HashMap<TypeId, u8>,
+    /// Callbacks at index tag - 1 persist across profiler runs.
+    marker_type_functions_1_based: Vec<MarkerTypeFunctions>,
 }
 
 /// Functions that will be stored per marker type, so we can serialize the marker
 /// schema and stream the marker payload for a specific type.
+#[derive(Clone, Copy)]
 pub struct MarkerTypeFunctions {
     /// A function that returns the name of the marker type.
     pub marker_type_name_fn: fn() -> &'static str,
@@ -39,23 +33,12 @@ pub struct MarkerTypeFunctions {
     pub marker_type_display_fn: fn() -> MarkerSchema,
     /// A function that can read a serialized payload from bytes and streams it
     /// as JSON object properties.
-    pub transmute_and_stream_fn:
+    pub deserialize_and_stream_fn:
         unsafe fn(payload: *const u8, payload_size: usize, json_writer: &mut JSONWriter),
 }
 
-impl DeserializerTagsState {
-    fn new() -> Self {
-        DeserializerTagsState {
-            marker_type_id_to_deserializer_tag: HashMap::new(),
-            marker_type_functions_1_based: vec![],
-        }
-    }
-}
-
-/// Get or insert the deserializer tag for each marker type. The tag storage
-/// is limited to 255 marker types. This is the same with the C++ side. It's
-/// unlikely to reach to this limit, but if that's the case, C++ side needs
-/// to change the uint8_t type for the deserializer tag as well.
+/// Get or insert the deserializer tag for a marker type. Tag zero is reserved;
+/// at most 250 marker types are supported, matching the C++ registry.
 pub fn get_or_insert_deserializer_tag<T>() -> u8
 where
     T: ProfilerMarker + 'static,
@@ -83,13 +66,12 @@ where
         return deserializer_tag;
     }
 
-    // It's impossible to have length more than u8.
-    let deserializer_tag = state.marker_type_functions_1_based.len() as u8 + 1;
-    debug_assert!(
-        deserializer_tag < 250,
-        "Too many rust marker payload types! Please consider increasing the profiler \
-         buffer tag size."
+    let type_count = state.marker_type_functions_1_based.len();
+    assert!(
+        type_count < 250,
+        "Too many Rust marker payload types for the profiler tag size."
     );
+    let deserializer_tag = type_count as u8 + 1;
 
     state
         .marker_type_id_to_deserializer_tag
@@ -99,32 +81,27 @@ where
         .push(MarkerTypeFunctions {
             marker_type_name_fn: T::marker_type_name,
             marker_type_display_fn: T::marker_type_display,
-            transmute_and_stream_fn: transmute_and_stream::<T>,
+            deserialize_and_stream_fn: deserialize_and_stream::<T>,
         });
     deserializer_tag
 }
 
-/// A guard that will be used by the marker FFI functions for getting marker type functions.
-pub struct MarkerTypeFunctionsReadGuard {
-    guard: RwLockReadGuard<'static, DeserializerTagsState>,
+/// Copy a marker's callbacks so they can run without holding the registry lock.
+pub fn get_marker_type_functions(deserializer_tag: u8) -> MarkerTypeFunctions {
+    let state = DESERIALIZER_TAGS_STATE.read().unwrap();
+    usize::from(deserializer_tag)
+        .checked_sub(1)
+        .and_then(|index| state.marker_type_functions_1_based.get(index))
+        .copied()
+        .expect("Failed to find the marker type functions for given deserializer tag")
 }
 
-impl MarkerTypeFunctionsReadGuard {
-    pub fn iter(&self) -> impl Iterator<Item = &MarkerTypeFunctions> {
-        self.guard.marker_type_functions_1_based.iter()
-    }
-
-    pub fn get(&self, deserializer_tag: u8) -> &MarkerTypeFunctions {
-        self.guard
-            .marker_type_functions_1_based
-            .get(deserializer_tag as usize - 1)
-            .expect("Failed to find the marker type functions for given deserializer tag")
-    }
-}
-
-/// Locks the DESERIALIZER_TAGS_STATE and returns the marker type functions read guard.
-pub fn get_marker_type_functions_read_guard() -> MarkerTypeFunctionsReadGuard {
-    MarkerTypeFunctionsReadGuard {
-        guard: DESERIALIZER_TAGS_STATE.read().unwrap(),
-    }
+/// Snapshot the callbacks before invoking schema producers, which may register
+/// other marker types.
+pub fn marker_type_functions() -> Vec<MarkerTypeFunctions> {
+    DESERIALIZER_TAGS_STATE
+        .read()
+        .unwrap()
+        .marker_type_functions_1_based
+        .clone()
 }

@@ -25,7 +25,6 @@
 #include "mozJSModuleLoader.h"
 #include "mozilla/AwakeTimeStamp.h"
 #include "mozilla/Base64.h"
-#include "mozilla/ChromeProfilerCounter.h"
 #include "mozilla/Components.h"
 #include "mozilla/ControllerCommand.h"
 #include "mozilla/CycleCollectedJSRuntime.h"
@@ -38,6 +37,7 @@
 #include "mozilla/ProcInfo.h"
 #include "mozilla/ProfilerLabels.h"
 #include "mozilla/ProfilerMarkers.h"
+#include "mozilla/RefPtr.h"
 #include "mozilla/RemoteMediaManagerChild.h"
 #include "mozilla/ScopeExit.h"
 #include "mozilla/ScrollingMetrics.h"
@@ -427,11 +427,9 @@ void ChromeUtils::AddProfilerMarker(
 /* static */
 already_AddRefed<ProfilerCounter> ChromeUtils::AddProfilerCounter(
     GlobalObject& aGlobal, const ProfilerCounterOptions& aOptions) {
-  auto counter = MakeRefPtr<ChromeProfilerCounter>(
-      aOptions.mName, aOptions.mCategory, aOptions.mDescription);
-  RefPtr<ProfilerCounter> wrapper =
-      new ProfilerCounter(aGlobal.GetAsSupports(), counter.forget());
-  return wrapper.forget();
+  return MakeAndAddRef<ProfilerCounter>(aGlobal.GetAsSupports(), aOptions.mName,
+                                        aOptions.mCategory,
+                                        aOptions.mDescription);
 }
 
 /* static */

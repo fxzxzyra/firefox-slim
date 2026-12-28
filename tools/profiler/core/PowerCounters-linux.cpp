@@ -192,11 +192,7 @@ class RaplProfilerCount final : public BaseProfilerCount {
       return result;
     }
 
-    // We need to return picowatthour to be consistent with the Windows
-    // EMI API. As a result, the scale calculation should:
-    //
-    //  - Convert the returned value to nanojoules
-    //  - Convert nanojoules to picowatthour
+    // The profile stores energy in picowatt-hours (3.6 nanojoules each).
     double nanojoules =
         static_cast<double>(raplEventResult.value()) * mEventScale;
     double picowatthours = nanojoules / SCALE_NANOJOULES_TO_PICOWATTHOUR;

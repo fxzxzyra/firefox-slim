@@ -5,20 +5,18 @@
 #ifndef ProfiledThreadData_h
 #define ProfiledThreadData_h
 
-#include "BaseProfilingStack.h"
-#include "platform.h"
-#include "ProfileBufferEntry.h"
 #include "ThreadInfo.h"
 
+#include "mozilla/Maybe.h"
 #include "mozilla/RefPtr.h"
 #include "mozilla/TimeStamp.h"
-
-#include <string>
 
 namespace mozilla {
 namespace baseprofiler {
 
 class ProfileBuffer;
+class SpliceableJSONWriter;
+class UniqueStacks;
 
 // This class contains information about a thread that is only relevant while
 // the profiler is running, for any threads (both alive and dead) whose thread
@@ -50,9 +48,6 @@ class ProfiledThreadData final {
 
   void NotifyUnregistered(uint64_t aBufferPosition) {
     mLastSample = Nothing();
-    MOZ_ASSERT(!mBufferPositionWhenReceivedJSContext,
-               "JSContext should have been cleared before the thread was "
-               "unregistered");
     mUnregisterTime = TimeStamp::Now();
     mBufferPositionWhenUnregistered = Some(aBufferPosition);
   }
@@ -63,15 +58,9 @@ class ProfiledThreadData final {
   Maybe<uint64_t>& LastSample() { return mLastSample; }
 
   void StreamJSON(const ProfileBuffer& aBuffer, SpliceableJSONWriter& aWriter,
-                  const std::string& aProcessName,
-                  const std::string& aETLDplus1,
                   const TimeStamp& aProcessStartTime, double aSinceTime);
 
   const RefPtr<ThreadInfo> Info() const { return mThreadInfo; }
-
-  void NotifyReceivedJSContext(uint64_t aCurrentBufferPosition) {
-    mBufferPositionWhenReceivedJSContext = Some(aCurrentBufferPosition);
-  }
 
  private:
   // Group A:
@@ -90,9 +79,6 @@ class ProfiledThreadData final {
   // thread in the buffer.
   Maybe<uint64_t> mLastSample;
 
-  // Only non-Nothing() if the thread currently has a JSContext.
-  Maybe<uint64_t> mBufferPositionWhenReceivedJSContext;
-
   // Group C:
   // The following fields are only used once this thread has been unregistered.
 
@@ -102,14 +88,13 @@ class ProfiledThreadData final {
 
 // Stream all samples and markers from aBuffer with the given aThreadId (or 0
 // for everything, which is assumed to be a single backtrace sample.)
-// Returns the thread id of the output sample(s), or 0 if none was present.
-BaseProfilerThreadId StreamSamplesAndMarkers(
-    const char* aName, BaseProfilerThreadId aThreadId,
-    const ProfileBuffer& aBuffer, SpliceableJSONWriter& aWriter,
-    const std::string& aProcessName, const std::string& aETLDplus1,
-    const TimeStamp& aProcessStartTime, const TimeStamp& aRegisterTime,
-    const TimeStamp& aUnregisterTime, double aSinceTime,
-    UniqueStacks& aUniqueStacks);
+void StreamSamplesAndMarkers(const char* aName, BaseProfilerThreadId aThreadId,
+                             const ProfileBuffer& aBuffer,
+                             SpliceableJSONWriter& aWriter,
+                             const TimeStamp& aProcessStartTime,
+                             const TimeStamp& aRegisterTime,
+                             const TimeStamp& aUnregisterTime,
+                             double aSinceTime, UniqueStacks& aUniqueStacks);
 
 }  // namespace baseprofiler
 }  // namespace mozilla

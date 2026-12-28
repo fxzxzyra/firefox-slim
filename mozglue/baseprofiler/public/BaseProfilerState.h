@@ -22,7 +22,6 @@
 #include "mozilla/ProfilerPlatformMacros.h"
 
 #include "mozilla/Atomics.h"
-#include "mozilla/Maybe.h"
 
 #include <stdint.h>
 
@@ -126,20 +125,11 @@ class MOZ_RAII AutoProfilerStats {
 // Profiler features
 //---------------------------------------------------------------------------
 
-#if defined(GP_PLAT_arm64_darwin)
-#  define POWER_HELP "Sample per process power use"
-#elif defined(GP_PLAT_amd64_darwin)
-#  define POWER_HELP \
-    "Record the power used by the entire system with each sample."
-#elif defined(GP_PLAT_amd64_linux)
+#if defined(GP_PLAT_amd64_linux)
 #  define POWER_HELP                                                \
     "Record the power used by the entire system with each sample. " \
     "Only available with Intel CPUs and requires setting "          \
     "the sysctl kernel.perf_event_paranoid to 0."
-#elif defined(GP_OS_windows)
-#  define POWER_HELP                                                       \
-    "Record the value of every energy meter available on the system with " \
-    "each sample. Only available on Windows 11 with Intel CPUs."
 #else
 #  define POWER_HELP "Not supported on this platform."
 #endif
@@ -149,98 +139,89 @@ class MOZ_RAII AutoProfilerStats {
 // values are used internally only and so can be changed without consequence.
 // Any changes to this list should also be applied to the feature list in
 // toolkit/components/extensions/schemas/geckoProfiler.json.
-// *** Synchronize with lists in ProfilerState.h and geckoProfiler.json ***
-#define BASE_PROFILER_FOR_EACH_FEATURE(MACRO)                              \
-  MACRO(0, "java", Java, "Profile Java code, Android only")                \
-                                                                           \
-  MACRO(1, "js", JS,                                                       \
+#define PROFILER_FOR_EACH_FEATURE(MACRO)                                   \
+  MACRO(0, "js", JS,                                                       \
         "Get the JS engine to expose the JS stack to the profiler")        \
                                                                            \
-  MACRO(2, "mainthreadio", MainThreadIO, "Add main thread file I/O")       \
+  MACRO(1, "mainthreadio", MainThreadIO, "Add main thread file I/O")       \
                                                                            \
-  MACRO(3, "fileio", FileIO,                                               \
+  MACRO(2, "fileio", FileIO,                                               \
         "Add file I/O from all profiled threads, implies mainthreadio")    \
                                                                            \
-  MACRO(4, "fileioall", FileIOAll,                                         \
+  MACRO(3, "fileioall", FileIOAll,                                         \
         "Add file I/O from all threads, implies fileio")                   \
                                                                            \
-  MACRO(5, "nomarkerstacks", NoMarkerStacks,                               \
+  MACRO(4, "nomarkerstacks", NoMarkerStacks,                               \
         "Markers do not capture stacks, to reduce overhead")               \
                                                                            \
-  MACRO(6, "screenshots", Screenshots,                                     \
+  MACRO(5, "screenshots", Screenshots,                                     \
         "Take a snapshot of the window on every composition")              \
                                                                            \
-  MACRO(7, "seqstyle", SequentialStyle,                                    \
+  MACRO(6, "seqstyle", SequentialStyle,                                    \
         "Disable parallel traversal in styling")                           \
                                                                            \
-  MACRO(8, "stackwalk", StackWalk,                                         \
+  MACRO(7, "stackwalk", StackWalk,                                         \
         "Walk the C++ stack, not available on all platforms")              \
                                                                            \
-  MACRO(9, "jsallocations", JSAllocations,                                 \
+  MACRO(8, "jsallocations", JSAllocations,                                 \
         "Have the JavaScript engine track allocations")                    \
                                                                            \
-  MACRO(10, "nostacksampling", NoStackSampling,                            \
+  MACRO(9, "nostacksampling", NoStackSampling,                             \
         "Disable all stack sampling: Cancels \"js\", \"stackwalk\" and "   \
         "labels")                                                          \
                                                                            \
-  MACRO(11, "nativeallocations", NativeAllocations,                        \
+  MACRO(10, "nativeallocations", NativeAllocations,                        \
         "Collect the stacks from a smaller subset of all native "          \
         "allocations, biasing towards collecting larger allocations")      \
                                                                            \
-  MACRO(12, "ipcmessages", IPCMessages,                                    \
+  MACRO(11, "ipcmessages", IPCMessages,                                    \
         "Have the IPC layer track cross-process messages")                 \
                                                                            \
-  MACRO(13, "audiocallbacktracing", AudioCallbackTracing,                  \
+  MACRO(12, "audiocallbacktracing", AudioCallbackTracing,                  \
         "Audio callback tracing")                                          \
                                                                            \
-  MACRO(14, "notimerresolutionchange", NoTimerResolutionChange,            \
-        "Do not adjust the timer resolution for fast sampling, so that "   \
-        "other Firefox timers do not get affected")                        \
-                                                                           \
-  MACRO(15, "cpuallthreads", CPUAllThreads,                                \
+  MACRO(13, "cpuallthreads", CPUAllThreads,                                \
         "Sample the CPU utilization of all registered threads")            \
                                                                            \
-  MACRO(16, "samplingallthreads", SamplingAllThreads,                      \
+  MACRO(14, "samplingallthreads", SamplingAllThreads,                      \
         "Sample the stacks of all registered threads")                     \
                                                                            \
-  MACRO(17, "markersallthreads", MarkersAllThreads,                        \
+  MACRO(15, "markersallthreads", MarkersAllThreads,                        \
         "Record markers from all registered threads")                      \
                                                                            \
-  MACRO(18, "unregisteredthreads", UnregisteredThreads,                    \
+  MACRO(16, "unregisteredthreads", UnregisteredThreads,                    \
         "Discover and profile unregistered threads -- beware: expensive!") \
                                                                            \
-  MACRO(19, "processcpu", ProcessCPU,                                      \
+  MACRO(17, "processcpu", ProcessCPU,                                      \
         "Sample the CPU utilization of each process")                      \
                                                                            \
-  MACRO(20, "power", Power, POWER_HELP)                                    \
+  MACRO(18, "power", Power, POWER_HELP)                                    \
                                                                            \
-  MACRO(21, "cpufreq", CPUFrequency,                                       \
+  MACRO(19, "cpufreq", CPUFrequency,                                       \
         "Record the clock frequency of "                                   \
         "every CPU core for every profiler sample.")                       \
                                                                            \
-  MACRO(22, "bandwidth", Bandwidth,                                        \
+  MACRO(20, "bandwidth", Bandwidth,                                        \
         "Record the network bandwidth used for every profiler sample.")    \
                                                                            \
-  MACRO(23, "memory", Memory,                                              \
+  MACRO(21, "memory", Memory,                                              \
         "Track the memory allocations and deallocations per process over " \
         "time.")                                                           \
                                                                            \
-  MACRO(24, "tracing", Tracing,                                            \
+  MACRO(22, "tracing", Tracing,                                            \
         "Instead of sampling periodically, captures information about "    \
         "every function executed for the duration (JS only)")              \
                                                                            \
-  MACRO(25, "sandbox", Sandbox,                                            \
+  MACRO(23, "sandbox", Sandbox,                                            \
         "Report sandbox syscalls and logs in the "                         \
         "profiler.")                                                       \
                                                                            \
-  MACRO(26, "flows", Flows,                                                \
-        "Include all flow-related markers. These markers show the program" \
-        "better but can cause more overhead in some places than normal.")  \
+  MACRO(24, "flows", Flows,                                                \
+        "Include flow markers to show how tasks relate across threads. "   \
+        "This can add overhead.")                                          \
                                                                            \
-  MACRO(27, "jssources", JSSources,                                        \
+  MACRO(25, "jssources", JSSources,                                        \
         "Collect JavaScript source code information for profiled scripts.")
-
-// *** Synchronize with lists in ProfilerState.h and geckoProfiler.json ***
 
 struct ProfilerFeature {
 #define DECLARE(n_, str_, Name_, desc_)                                \
@@ -248,17 +229,43 @@ struct ProfilerFeature {
   [[nodiscard]] static constexpr bool Has##Name_(uint32_t aFeatures) { \
     return aFeatures & Name_;                                          \
   }                                                                    \
-  static constexpr void Set##Name_(uint32_t& aFeatures) {              \
-    aFeatures |= Name_;                                                \
-  }                                                                    \
   static constexpr void Clear##Name_(uint32_t& aFeatures) {            \
     aFeatures &= ~Name_;                                               \
   }
 
-  // Define a bitfield constant, a getter, and two setters for each feature.
-  BASE_PROFILER_FOR_EACH_FEATURE(DECLARE)
+  PROFILER_FOR_EACH_FEATURE(DECLARE)
 
 #undef DECLARE
+
+  static constexpr uint32_t All() {
+    uint32_t features = 0;
+#define ADD_FEATURE(n_, str_, Name_, desc_) features |= Name_;
+    PROFILER_FOR_EACH_FEATURE(ADD_FEATURE)
+#undef ADD_FEATURE
+    return features;
+  }
+
+  // Shared build restrictions. Each profiler further limits its own features.
+  static constexpr uint32_t AvailableInBuild() {
+    uint32_t features = All();
+#ifndef GP_PLAT_amd64_linux
+    ClearPower(features);
+#endif
+#ifndef MOZ_REAL_TIME_TRACING
+    ClearAudioCallbackTracing(features);
+#endif
+    return features;
+  }
+
+  static constexpr uint32_t AdjustFileIO(uint32_t aFeatures) {
+    if (HasFileIOAll(aFeatures)) {
+      aFeatures |= FileIO;
+    }
+    if (HasFileIO(aFeatures)) {
+      aFeatures |= MainThreadIO;
+    }
+    return aFeatures;
+  }
 };
 
 namespace detail {
@@ -281,46 +288,20 @@ class RacyFeatures {
 
   MFBT_API static void SetUnpaused();
 
-  MFBT_API static void SetSamplingPaused();
-
-  MFBT_API static void SetSamplingUnpaused();
-
-  [[nodiscard]] MFBT_API static mozilla::Maybe<uint32_t> FeaturesIfActive() {
-    if (uint32_t af = sActiveAndFeatures; af & Active) {
-      // Active, remove the Active&Paused bits to get all features.
-      return Some(af & ~(Active | Paused | SamplingPaused));
-    }
-    return Nothing();
-  }
-
   [[nodiscard]] MFBT_API static bool IsActive();
-
-  [[nodiscard]] MFBT_API static bool IsActiveWithFeature(uint32_t aFeature);
 
   [[nodiscard]] MFBT_API static bool IsActiveWithoutFeature(uint32_t aFeature);
 
   // True if profiler is active, and not fully paused.
-  // Note that periodic sampling *could* be paused!
+  // Periodic sampling may still be paused through the locked profiler state.
   [[nodiscard]] MFBT_API static bool IsActiveAndUnpaused();
-
-  // True if profiler is active, and sampling is not paused (though generic
-  // `SetPaused()` or specific `SetSamplingPaused()`).
-  [[nodiscard]] MFBT_API static bool IsActiveAndSamplingUnpaused();
 
  private:
   static constexpr uint32_t Active = 1u << 31;
   static constexpr uint32_t Paused = 1u << 30;
-  static constexpr uint32_t SamplingPaused = 1u << 29;
 
-// Ensure Active/Paused don't overlap with any of the feature bits.
-#define NO_OVERLAP(n_, str_, Name_, desc_)                \
-  static_assert(ProfilerFeature::Name_ != SamplingPaused, \
-                "bad feature "                            \
-                "value");
-
-  BASE_PROFILER_FOR_EACH_FEATURE(NO_OVERLAP);
-
-#undef NO_OVERLAP
+  static_assert((ProfilerFeature::All() & (Active | Paused)) == 0,
+                "Profiler features overlap with control bits");
 
   // We combine the active bit with the feature bits so they can be read or
   // written in a single atomic operation.
@@ -368,33 +349,8 @@ MFBT_API bool IsThreadBeingProfiled();
          baseprofiler::detail::IsThreadBeingProfiled();
 }
 
-// Is the profiler active and paused? Returns false if the profiler is inactive.
-[[nodiscard]] MFBT_API bool profiler_is_paused();
-
-// Is the profiler active and sampling is paused? Returns false if the profiler
-// is inactive.
-[[nodiscard]] MFBT_API bool profiler_is_sampling_paused();
-
 // Is the current thread sleeping?
 [[nodiscard]] MFBT_API bool profiler_thread_is_sleeping();
-
-// Get all the features supported by the profiler that are accepted by
-// profiler_start(). The result is the same whether the profiler is active or
-// not.
-[[nodiscard]] MFBT_API uint32_t profiler_get_available_features();
-
-// Returns the full feature set if the profiler is active.
-// Note: the return value can become immediately out-of-date, much like the
-// return value of profiler_is_active().
-[[nodiscard]] inline mozilla::Maybe<uint32_t> profiler_features_if_active() {
-  return baseprofiler::detail::RacyFeatures::FeaturesIfActive();
-}
-
-// Check if a profiler feature (specified via the ProfilerFeature type) is
-// active. Returns false if the profiler is inactive. Note: the return value
-// can become immediately out-of-date, much like the return value of
-// profiler_is_active().
-[[nodiscard]] MFBT_API bool profiler_feature_active(uint32_t aFeature);
 
 // Check if the profiler is active without a feature (specified via the
 // ProfilerFeature type). Note: the return value can become immediately

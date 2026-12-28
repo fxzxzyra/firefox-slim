@@ -82,6 +82,7 @@
 #include "mozilla/ProfileBufferChunkManagerWithLocalLimit.h"
 #include "mozilla/ProfileChunkedBuffer.h"
 #include "mozilla/ProfilerBandwidthCounter.h"
+#include "mozilla/ProfilerCounts.h"
 #include "mozilla/ProfilerDumpOrCrash.h"
 #include "mozilla/SchedulerGroup.h"
 #include "mozilla/ScopeExit.h"
@@ -119,29 +120,24 @@
 #include <algorithm>
 #include <errno.h>
 #include <fstream>
+#include <pthread.h>
+#include <sched.h>
+#include <signal.h>
+#include <unistd.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <set>
 #include <sstream>
+#include <string>
 #include <string_view>
 #include <type_traits>
-
-// To simplify other code in this file, define a helper definition to avoid
-// repeating the same preprocessor checks.
 
 // The signals that we use to control the profiler conflict with the signals
 // used to control the code coverage tool. Therefore, if coverage is enabled,
 // we need to disable our own signal handling mechanisms.
 #ifndef MOZ_CODE_COVERAGE
-// Specify the specific platforms that we want to support
 #  define GECKO_PROFILER_ASYNC_POSIX_SIGNAL_CONTROL 1
-#endif
-
-// We need some extra includes if we're supporting async posix signals
-#if defined(GECKO_PROFILER_ASYNC_POSIX_SIGNAL_CONTROL)
-#  include <signal.h>
 #  include <fcntl.h>
-#  include <unistd.h>
-#  include <errno.h>
-#  include <pthread.h>
 #endif
 
 // ARM uses the Exception Handling ABI to unwind.
@@ -254,18 +250,8 @@ static_assert(ValidateFeatures(), "Feature list is invalid");
 
 // Return all features that are available on this platform.
 static uint32_t AvailableFeatures() {
-  uint32_t features = 0;
-
-#define ADD_FEATURE(n_, str_, Name_, desc_) \
-  ProfilerFeature::Set##Name_(features);
-
-  // Add all the possible features.
-  PROFILER_FOR_EACH_FEATURE(ADD_FEATURE)
-
-#undef ADD_FEATURE
-
+  uint32_t features = ProfilerFeature::AvailableInBuild();
   // Now remove features not supported on this platform/configuration.
-  ProfilerFeature::ClearJava(features);
 #if !defined(HAVE_NATIVE_UNWIND)
   ProfilerFeature::ClearStackWalk(features);
 #endif
@@ -286,9 +272,11 @@ static uint32_t AvailableFeatures() {
   ProfilerFeature::ClearMemory(features);
 #endif
 
-  ProfilerFeature::ClearNoTimerResolutionChange(features);
-#if !defined(HAVE_CPU_FREQ_SUPPORT)
-  ProfilerFeature::ClearCPUFrequency(features);
+#if !defined(MOZ_EXECUTION_TRACING)
+  ProfilerFeature::ClearTracing(features);
+#endif
+#if !defined(MOZ_SANDBOX)
+  ProfilerFeature::ClearSandbox(features);
 #endif
 
   return features;
@@ -296,9 +284,8 @@ static uint32_t AvailableFeatures() {
 
 // Default features common to all contexts (even if not available).
 static constexpr uint32_t DefaultFeatures() {
-  return ProfilerFeature::Java | ProfilerFeature::JS |
-         ProfilerFeature::StackWalk | ProfilerFeature::Screenshots |
-         ProfilerFeature::ProcessCPU;
+  return ProfilerFeature::JS | ProfilerFeature::StackWalk |
+         ProfilerFeature::Screenshots | ProfilerFeature::ProcessCPU;
 }
 
 // Extra default features when MOZ_PROFILER_STARTUP is set (even if not
@@ -639,6 +626,22 @@ static void* AsyncSignalControlThreadEntry(void* aArg) {
 // All functions in this file can run on multiple threads unless they have an
 // NS_IsMainThread() assertion.
 
+class ProfilerBandwidthCounter final : public AtomicProfilerCount {
+ public:
+  ProfilerBandwidthCounter()
+      : AtomicProfilerCount("bandwidth", &mCounter, &mNumber, "Bandwidth",
+                            "Amount of data transfered") {}
+
+  void Add(int64_t aNumber) {
+    mCounter += aNumber;
+    mNumber++;
+  }
+
+ private:
+  ProfilerAtomicSigned mCounter;
+  ProfilerAtomicUnsigned mNumber;
+};
+
 // This class contains the profiler's core global state, i.e. that which is
 // valid even when the profiler is not active. Most profile operations can't do
 // anything useful when this class is not instantiated, so we release-assert
@@ -654,12 +657,11 @@ static void* AsyncSignalControlThreadEntry(void* aArg) {
 // The exceptions to this rule:
 //
 // - mProcessStartTime, because it's immutable;
+// - mBandwidthCounter, whose atomic values have the CorePS lifetime.
 class CorePS {
  private:
-
   CorePS()
-      : mProcessStartTime(TimeStamp::ProcessCreation()),
-        mMaybeBandwidthCounter(nullptr)
+      : mProcessStartTime(TimeStamp::ProcessCreation())
 #if defined(GECKO_PROFILER_ASYNC_POSIX_SIGNAL_CONTROL)
         ,
         mAsyncSignalControlThread(nullptr)
@@ -680,7 +682,6 @@ class CorePS {
 #ifdef USE_LUL_STACKWALK
     delete sInstance->mLul;
 #endif
-    delete mMaybeBandwidthCounter;
   }
 
  public:
@@ -878,15 +879,10 @@ class CorePS {
     sInstance->mScheduledDumpDeadline = TimeStamp{};
   }
 
-  static void SetBandwidthCounter(ProfilerBandwidthCounter* aBandwidthCounter) {
-    MOZ_ASSERT(sInstance);
-
-    sInstance->mMaybeBandwidthCounter = aBandwidthCounter;
-  }
   static ProfilerBandwidthCounter* GetBandwidthCounter() {
     MOZ_ASSERT(sInstance);
 
-    return sInstance->mMaybeBandwidthCounter;
+    return &sInstance->mBandwidthCounter;
   }
 
 #if defined(GECKO_PROFILER_ASYNC_POSIX_SIGNAL_CONTROL)
@@ -904,8 +900,8 @@ class CorePS {
   // The time that the process started.
   const TimeStamp mProcessStartTime;
 
-  // Network bandwidth counter for the Bandwidth feature.
-  ProfilerBandwidthCounter* mMaybeBandwidthCounter;
+  // Network threads update this counter without taking the profiler lock.
+  ProfilerBandwidthCounter mBandwidthCounter;
 
   // Info on all the registered pages.
   // InnerWindowIDs in mRegisteredPages are unique.
@@ -997,17 +993,8 @@ class ActivePS {
                              size_t(scMaximumChunkSize)));
   }
 
-  static uint32_t AdjustFeatures(uint32_t aFeatures,
-                                 uint32_t /*aFilterCount*/) {
-    // Filter out any features unavailable in this platform/configuration.
-    aFeatures &= AvailableFeatures();
-
-    // Some features imply others.
-    if (aFeatures & ProfilerFeature::FileIOAll) {
-      aFeatures |= ProfilerFeature::MainThreadIO | ProfilerFeature::FileIO;
-    } else if (aFeatures & ProfilerFeature::FileIO) {
-      aFeatures |= ProfilerFeature::MainThreadIO;
-    }
+  static uint32_t AdjustFeatures(uint32_t aFeatures) {
+    aFeatures = ProfilerFeature::AdjustFileIO(aFeatures & AvailableFeatures());
 
     if (aFeatures & ProfilerFeature::Tracing) {
       aFeatures &= ~ProfilerFeature::Memory;
@@ -1035,7 +1022,7 @@ class ActivePS {
         mCapacity(aCapacity),
         mDuration(aDuration),
         mInterval(aInterval),
-        mFeatures(AdjustFeatures(aFeatures, aFilterCount)),
+        mFeatures(AdjustFeatures(aFeatures)),
         mActiveTabID(aActiveTabID),
         mProfileBufferChunkManager(
             aChunkManagerOrNull
@@ -1052,8 +1039,9 @@ class ActivePS {
         mMaybeProcessCPUCounter(ProfilerFeature::HasProcessCPU(aFeatures)
                                     ? new ProcessCPUCounter(aLock)
                                     : nullptr),
+#if defined(GP_PLAT_amd64_linux)
         mMaybePowerCounters(nullptr),
-        mMaybeCPUFreq(nullptr),
+#endif
         // The new sampler thread doesn't start sampling immediately because the
         // main loop within Run() is blocked until this function's caller
         // unlocks gPSMutex.
@@ -1086,43 +1074,38 @@ class ActivePS {
       } else {
         NS_DispatchToMainThread(
             NS_NewRunnableFunction("ActivePS::ActivePS", []() {
-              // Note: This could theoretically happen after ActivePS gets
-              // destroyed, but it's ok:
-              // - The Observer always checks that the profiler is (still)
-              //   active before doing its work.
-              // - The destruction should happen on the same thread as this
-              //   construction, so the un-registration will also be dispatched
-              //   and queued on the main thread, and run after this.
-              IOInterposer::Init();
-              IOInterposer::Register(
-                  IOInterposeObserver::OpAll,
-                  &ProfilerIOInterposeObserver::GetInstance());
+              PSAutoLock lock;
+              if (ActivePS::Exists(lock) &&
+                  ActivePS::sInstance->ShouldInterposeIOs()) {
+                IOInterposer::Init();
+                IOInterposer::Register(
+                    IOInterposeObserver::OpAll,
+                    &ProfilerIOInterposeObserver::GetInstance());
+              }
             }));
       }
     }
 #endif
 
+#if defined(GP_PLAT_amd64_linux)
     if (ProfilerFeature::HasPower(aFeatures)) {
       mMaybePowerCounters = new PowerCounters();
       for (const auto& powerCounter : mMaybePowerCounters->GetCounters()) {
         locked_profiler_add_sampled_counter(aLock, powerCounter.get());
       }
     }
-
-    if (ProfilerFeature::HasCPUFrequency(aFeatures)) {
-      mMaybeCPUFreq = new ProfilerCPUFreq();
-    }
+#endif
   }
 
   ~ActivePS() {
     MOZ_ASSERT(
         !mMaybeProcessCPUCounter,
         "mMaybeProcessCPUCounter should have been deleted before ~ActivePS()");
+#if defined(GP_PLAT_amd64_linux)
     MOZ_ASSERT(
         !mMaybePowerCounters,
         "mMaybePowerCounters should have been deleted before ~ActivePS()");
-    MOZ_ASSERT(!mMaybeCPUFreq,
-               "mMaybeCPUFreq should have been deleted before ~ActivePS()");
+#endif
 #if defined(MOZ_MEMORY) && defined(MOZ_PROFILER_MEMORY)
     MOZ_ASSERT(!mMemoryCounter,
                "mMemoryCounter should have been deleted before ~ActivePS()");
@@ -1138,9 +1121,13 @@ class ActivePS {
       } else {
         NS_DispatchToMainThread(
             NS_NewRunnableFunction("ActivePS::~ActivePS", []() {
-              IOInterposer::Unregister(
-                  IOInterposeObserver::OpAll,
-                  &ProfilerIOInterposeObserver::GetInstance());
+              PSAutoLock lock;
+              if (!ActivePS::Exists(lock) ||
+                  !ActivePS::sInstance->ShouldInterposeIOs()) {
+                IOInterposer::Unregister(
+                    IOInterposeObserver::OpAll,
+                    &ProfilerIOInterposeObserver::GetInstance());
+              }
             }));
       }
     }
@@ -1207,6 +1194,7 @@ class ActivePS {
       sInstance->mMaybeProcessCPUCounter = nullptr;
     }
 
+#if defined(GP_PLAT_amd64_linux)
     if (sInstance->mMaybePowerCounters) {
       for (const auto& powerCounter :
            sInstance->mMaybePowerCounters->GetCounters()) {
@@ -1215,11 +1203,7 @@ class ActivePS {
       delete sInstance->mMaybePowerCounters;
       sInstance->mMaybePowerCounters = nullptr;
     }
-
-    if (sInstance->mMaybeCPUFreq) {
-      delete sInstance->mMaybeCPUFreq;
-      sInstance->mMaybeCPUFreq = nullptr;
-    }
+#endif
 
 #if defined(MOZ_MEMORY) && defined(MOZ_PROFILER_MEMORY)
     if (sInstance->mMemoryCounter) {
@@ -1229,18 +1213,9 @@ class ActivePS {
     }
 #endif
 
-    ProfilerBandwidthCounter* counter = CorePS::GetBandwidthCounter();
-    if (counter && counter->IsRegistered()) {
-      // Because profiler_count_bandwidth_bytes does a racy
-      // profiler_feature_active check to avoid taking the lock,
-      // free'ing the memory of the counter would be crashy if the
-      // socket thread attempts to increment the counter while we are
-      // stopping the profiler.
-      // Instead, we keep the counter in CorePS and only mark it as
-      // unregistered so that the next attempt to count bytes
-      // will re-register it.
-      locked_profiler_remove_sampled_counter(aLock, counter);
-      counter->MarkUnregistered();
+    if (FeatureBandwidth(aLock)) {
+      locked_profiler_remove_sampled_counter(aLock,
+                                             CorePS::GetBandwidthCounter());
     }
 
     auto samplerThread = sInstance->mSamplerThread;
@@ -1396,11 +1371,6 @@ class ActivePS {
   PROFILER_FOR_EACH_FEATURE(PS_GET_FEATURE)
 
 #undef PS_GET_FEATURE
-
-  static bool ShouldInstallMemoryHooks(PSLockRef) {
-    MOZ_ASSERT(sInstance);
-    return ProfilerFeature::ShouldInstallMemoryHooks(sInstance->mFeatures);
-  }
 
   static uint32_t JSFlags(PSLockRef aLock) {
     uint32_t Flags = 0;
@@ -1597,10 +1567,6 @@ class ActivePS {
     ProfilerAtomicSigned mCounter;
   };
   PS_GET(ProcessCPUCounter*, MaybeProcessCPUCounter);
-
-  PS_GET(PowerCounters*, MaybePowerCounters);
-
-  PS_GET(ProfilerCPUFreq*, MaybeCPUFreq);
 
   PS_GET_AND_SET(bool, IsPaused)
 
@@ -1845,11 +1811,10 @@ class ActivePS {
   // Used to collect process CPU utilization values, if the feature is on.
   ProcessCPUCounter* mMaybeProcessCPUCounter;
 
+#if defined(GP_PLAT_amd64_linux)
   // Used to collect power use data, if the power feature is on.
   PowerCounters* mMaybePowerCounters;
-
-  // Used to collect cpu frequency, if the CPU frequency feature is on.
-  ProfilerCPUFreq* mMaybeCPUFreq;
+#endif
 
   // The current sampler thread. This class is not responsible for destroying
   // the SamplerThread object; the Destroy() method returns it so the caller
@@ -1991,23 +1956,7 @@ static const char* const kMainThreadName = "GeckoMain";
 ////////////////////////////////////////////////////////////////////////
 // BEGIN sampling/unwinding code
 
-// Additional registers that have to be saved when thread is paused.
-#if defined(GP_PLAT_x86_linux) || defined(GP_ARCH_x86)
-#  define UNWINDING_REGS_HAVE_ECX_EDX
-#elif defined(GP_PLAT_amd64_linux) || defined(GP_ARCH_amd64) || \
-    defined(__x86_64__)
-#  define UNWINDING_REGS_HAVE_R10_R12
-#elif defined(GP_PLAT_arm_linux)
-#  define UNWINDING_REGS_HAVE_LR_R7
-#elif defined(GP_PLAT_arm64_linux) || defined(GP_ARCH_arm64) || \
-    defined(__aarch64__)
-#  define UNWINDING_REGS_HAVE_LR_R11
-#elif defined(GP_PLAT_loongarch64_linux) || defined(GP_PLAT_riscv64_linux)
-#  define UNWINDING_REGS_HAVE_RA_T3
-#endif
-
-// The registers used for stack unwinding and a few other sampling purposes.
-// The ctor does nothing; users are responsible for filling in the fields.
+// Registers captured for native and JS stack unwinding.
 class Registers {
  public:
   Registers() = default;
@@ -2020,25 +1969,10 @@ class Registers {
   Address mPC{nullptr};  // Instruction pointer.
   Address mSP{nullptr};  // Stack pointer.
   Address mFP{nullptr};  // Frame pointer.
-#if defined(UNWINDING_REGS_HAVE_ECX_EDX)
-  Address mEcx{nullptr};  // Temp for return address.
-  Address mEdx{nullptr};  // Temp for frame pointer.
-#elif defined(UNWINDING_REGS_HAVE_R10_R12)
-  Address mR10{nullptr};  // Temp for return address.
-  Address mR12{nullptr};  // Temp for frame pointer.
-#elif defined(UNWINDING_REGS_HAVE_LR_R7)
-  Address mLR{nullptr};  // ARM link register, or temp for return address.
-  Address mR7{nullptr};  // Temp for frame pointer.
-#elif defined(UNWINDING_REGS_HAVE_LR_R11)
-  Address mLR{nullptr};   // ARM link register, or temp for return address.
-  Address mR11{nullptr};  // Temp for frame pointer.
-#elif defined(UNWINDING_REGS_HAVE_RA_T3)
-  Address mRA{nullptr};  // Return address register.
-  Address mT3{nullptr};  // Temp for frame pointer.
-#endif
-
-  // This contains all the registers, which means it duplicates the four fields
-  // above. This is ok.
+  // Temporary return address (link register on ARM) and frame pointer
+  // used by the JS frame iterator during tail calls.
+  Address mTempRA{nullptr};
+  Address mTempFP{nullptr};
 
   // The context from the signal handler or below.
   ucontext_t* mContext{nullptr};
@@ -2167,22 +2101,12 @@ static uint32_t ExtractJsFrames(
       registerState.pc = aRegs.mPC;
       registerState.sp = aRegs.mSP;
       registerState.fp = aRegs.mFP;
-#if defined(UNWINDING_REGS_HAVE_ECX_EDX)
-      registerState.tempRA = aRegs.mEcx;
-      registerState.tempFP = aRegs.mEdx;
-#elif defined(UNWINDING_REGS_HAVE_R10_R12)
-      registerState.tempRA = aRegs.mR10;
-      registerState.tempFP = aRegs.mR12;
-#elif defined(UNWINDING_REGS_HAVE_LR_R7)
-      registerState.lr = aRegs.mLR;
-      registerState.tempFP = aRegs.mR7;
-#elif defined(UNWINDING_REGS_HAVE_LR_R11)
-      registerState.lr = aRegs.mLR;
-      registerState.tempFP = aRegs.mR11;
-#elif defined(UNWINDING_REGS_HAVE_RA_T3)
-      registerState.tempRA = aRegs.mRA;
-      registerState.tempFP = aRegs.mT3;
+#if defined(GP_ARCH_arm) || defined(GP_ARCH_arm64)
+      registerState.lr = aRegs.mTempRA;
+#else
+      registerState.tempRA = aRegs.mTempRA;
 #endif
+      registerState.tempFP = aRegs.mTempFP;
 
       // Non-periodic sampling passes Nothing() as the buffer write position to
       // ProfilingFrameIterator to avoid incorrectly resetting the buffer
@@ -2447,7 +2371,7 @@ static void MergeStacks(
   }
 }
 
-#if defined(USE_FRAME_POINTER_STACK_WALK)
+#if defined(MOZ_PROFILING)
 static void StackWalkCallback([[maybe_unused]] uint32_t aFrameNumber, void* aPC,
                               void* aSP, void* aClosure) {
   NativeStack* nativeStack = static_cast<NativeStack*>(aClosure);
@@ -2521,7 +2445,6 @@ static void DoFramePointerBacktrace(
       void* pc = resumePoint->resumePc;
       StackWalkCallback(/* frameNum */ aNativeStack.mCount, pc, sp,
                         &aNativeStack);
-      ++aNativeStack.mCount;
       if (aNativeStack.mCount >= MAX_NATIVE_FRAMES) {
         break;
       }
@@ -2539,8 +2462,7 @@ static void DoFramePointerBacktrace(
 #ifdef USE_EHABI_STACKWALK
 static void DoEHABIBacktrace(
     const ThreadRegistration::UnlockedReaderAndAtomicRWOnThread& aThreadData,
-    const Registers& aRegs, NativeStack& aNativeStack,
-    StackWalkControl* aStackWalkControlIfSupported) {
+    const Registers& aRegs, NativeStack& aNativeStack) {
   // WARNING: this function runs within the profiler's "critical section".
   // WARNING: this function might be called while the profiler is inactive, and
   //          cannot rely on ActivePS.
@@ -2548,7 +2470,6 @@ static void DoEHABIBacktrace(
   aNativeStack.mCount = EHABIStackWalk(
       aRegs.mContext->uc_mcontext, const_cast<void*>(aThreadData.StackTop()),
       aNativeStack.mSPs, aNativeStack.mPCs, MAX_NATIVE_FRAMES);
-  (void)aStackWalkControlIfSupported;  // TODO: Implement.
 }
 #endif
 
@@ -2556,13 +2477,10 @@ static void DoEHABIBacktrace(
 
 static void DoLULBacktrace(
     const ThreadRegistration::UnlockedReaderAndAtomicRWOnThread& aThreadData,
-    const Registers& aRegs, NativeStack& aNativeStack,
-    StackWalkControl* aStackWalkControlIfSupported) {
+    const Registers& aRegs, NativeStack& aNativeStack) {
   // WARNING: this function runs within the profiler's "critical section".
   // WARNING: this function might be called while the profiler is inactive, and
   //          cannot rely on ActivePS.
-
-  (void)aStackWalkControlIfSupported;  // TODO: Implement.
 
   const mcontext_t* mc = &aRegs.mContext->uc_mcontext;
 
@@ -2573,13 +2491,6 @@ static void DoLULBacktrace(
   startRegs.xip = lul::TaggedUWord(mc->gregs[REG_RIP]);
   startRegs.xsp = lul::TaggedUWord(mc->gregs[REG_RSP]);
   startRegs.xbp = lul::TaggedUWord(mc->gregs[REG_RBP]);
-#  elif defined(GP_PLAT_arm_linux)
-  startRegs.r15 = lul::TaggedUWord(mc->arm_pc);
-  startRegs.r14 = lul::TaggedUWord(mc->arm_lr);
-  startRegs.r13 = lul::TaggedUWord(mc->arm_sp);
-  startRegs.r12 = lul::TaggedUWord(mc->arm_ip);
-  startRegs.r11 = lul::TaggedUWord(mc->arm_fp);
-  startRegs.r7 = lul::TaggedUWord(mc->arm_r7);
 #  elif defined(GP_PLAT_arm64_linux)
   startRegs.pc = lul::TaggedUWord(mc->pc);
   startRegs.x29 = lul::TaggedUWord(mc->regs[29]);
@@ -2608,11 +2519,6 @@ static void DoLULBacktrace(
 #    error "Unknown plat"
 #  endif
 
-  // Copy up to N_STACK_BYTES from rsp-REDZONE upwards, but not going past the
-  // stack's registered top point.  Do some basic validity checks too.  This
-  // assumes that the TaggedUWord holding the stack pointer value is valid, but
-  // it should be, since it was constructed that way in the code just above.
-
   // Point the StackImage directly at the target thread's stack, avoiding
   // memcpy. This is safe because the target thread is
   // suspended for the duration of the unwind (periodic path) or we are
@@ -2623,29 +2529,10 @@ static void DoLULBacktrace(
   lul::StackImage stackImg;
 
   {
+    uintptr_t start = reinterpret_cast<uintptr_t>(aRegs.mSP);
 #  if defined(GP_PLAT_amd64_linux)
-    uintptr_t REDZONE_SIZE = 128;
-    uintptr_t start = startRegs.xsp.Value() - REDZONE_SIZE;
-#  elif defined(GP_PLAT_arm_linux)
-    uintptr_t REDZONE_SIZE = 0;
-    uintptr_t start = startRegs.r13.Value() - REDZONE_SIZE;
-#  elif defined(GP_PLAT_arm64_linux)
-    uintptr_t REDZONE_SIZE = 0;
-    uintptr_t start = startRegs.sp.Value() - REDZONE_SIZE;
-#  elif defined(GP_PLAT_x86_linux)
-    uintptr_t REDZONE_SIZE = 0;
-    uintptr_t start = startRegs.xsp.Value() - REDZONE_SIZE;
-#  elif defined(GP_PLAT_mips64_linux)
-    uintptr_t REDZONE_SIZE = 0;
-    uintptr_t start = startRegs.sp.Value() - REDZONE_SIZE;
-#  elif defined(GP_PLAT_loongarch64_linux)
-    uintptr_t REDZONE_SIZE = 0;
-    uintptr_t start = startRegs.sp.Value() - REDZONE_SIZE;
-#  elif defined(GP_PLAT_riscv64_linux)
-    uintptr_t REDZONE_SIZE = 0;
-    uintptr_t start = startRegs.sp.Value() - REDZONE_SIZE;
-#  else
-#    error "Unknown plat"
+    // Include the 128-byte red zone below the x86-64 stack pointer.
+    start -= 128;
 #  endif
     uintptr_t end = reinterpret_cast<uintptr_t>(aThreadData.StackTop());
     uintptr_t ws = sizeof(void*);
@@ -2686,90 +2573,28 @@ static void DoLULBacktrace(
 #ifdef HAVE_NATIVE_UNWIND
 static void DoNativeBacktrace(
     const ThreadRegistration::UnlockedReaderAndAtomicRWOnThread& aThreadData,
-    const Registers& aRegs, NativeStack& aNativeStack,
-    StackWalkControl* aStackWalkControlIfSupported) {
-  // This method determines which stackwalker is used for periodic and
-  // synchronous samples. (Backtrace samples are treated differently, see
-  // profiler_suspend_and_sample_thread() for details). The only part of the
-  // ordering that matters is that LUL must precede FRAME_POINTER, because on
-  // Linux they can both be present.
+    const Registers& aRegs, NativeStack& aNativeStack) {
+  // Periodic and synchronous samples use the initialized native unwinder.
+  // Thread-suspension backtraces choose their fast path separately.
 #  if defined(USE_LUL_STACKWALK)
-  DoLULBacktrace(aThreadData, aRegs, aNativeStack,
-                 aStackWalkControlIfSupported);
+  DoLULBacktrace(aThreadData, aRegs, aNativeStack);
 #  elif defined(USE_EHABI_STACKWALK)
-  DoEHABIBacktrace(aThreadData, aRegs, aNativeStack,
-                   aStackWalkControlIfSupported);
-#  elif defined(USE_FRAME_POINTER_STACK_WALK)
-  DoFramePointerBacktrace(aThreadData, aRegs, aNativeStack,
-                          aStackWalkControlIfSupported);
+  DoEHABIBacktrace(aThreadData, aRegs, aNativeStack);
 #  else
 #    error "Invalid configuration"
 #  endif
 }
 
-void DoNativeBacktraceDirect(const void* stackTop, NativeStack& aNativeStack,
-                             StackWalkControl* aStackWalkControlIfSupported) {
-#  if defined(MOZ_PROFILING)
-#    if defined(USE_FRAME_POINTER_STACK_WALK)
-  // StackWalkCallback(/* frameNum */ 0, aRegs.mPC, aRegs.mSP, &aNativeStack);
-  void* previousResumeSp = nullptr;
-  for (;;) {
-    MozStackWalk(StackWalkCallback, stackTop,
-                 uint32_t(MAX_NATIVE_FRAMES - aNativeStack.mCount),
-                 &aNativeStack);
-    if constexpr (!StackWalkControl::scIsSupported) {
-      break;
-    } else {
-      if (aNativeStack.mCount >= MAX_NATIVE_FRAMES) {
-        // No room to add more frames.
-        break;
-      }
-      if (!aStackWalkControlIfSupported ||
-          aStackWalkControlIfSupported->ResumePointCount() == 0) {
-        // No resume information.
-        break;
-      }
-      void* lastSP = aNativeStack.mSPs[aNativeStack.mCount - 1];
-      if (previousResumeSp &&
-          ((uintptr_t)lastSP <= (uintptr_t)previousResumeSp)) {
-        // No progress after the previous resume point.
-        break;
-      }
-      const StackWalkControl::ResumePoint* resumePoint =
-          aStackWalkControlIfSupported->GetResumePointCallingSp(lastSP);
-      if (!resumePoint) {
-        break;
-      }
-      void* sp = resumePoint->resumeSp;
-      if (!sp) {
-        // Null SP in a resume point means we stop here.
-        break;
-      }
-      void* pc = resumePoint->resumePc;
-      StackWalkCallback(/* frameNum */ aNativeStack.mCount, pc, sp,
-                        &aNativeStack);
-      ++aNativeStack.mCount;
-      if (aNativeStack.mCount >= MAX_NATIVE_FRAMES) {
-        break;
-      }
-      previousResumeSp = sp;
-    }
-  }
-#    else
-  MOZ_CRASH(
-      "Cannot call DoNativeBacktraceDirect without "
-      "USE_FRAME_POINTER_STACK_WALK");
-#    endif  // defined(USE_FRAME_POINTER_STACK_WALK) ||
-#  else
+#endif  // HAVE_NATIVE_UNWIND
+
+void DoNativeBacktraceDirect(const void* aFirstFramePC,
+                             NativeStack& aNativeStack) {
   aNativeStack.mCount = 0;
-#  endif
-}
-#else
-void DoNativeBacktraceDirect(const void* stackTop, NativeStack& aNativeStack,
-                             StackWalkControl* aStackWalkControlIfSupported) {
-  aNativeStack.mCount = 0;
-}
+#if defined(MOZ_PROFILING)
+  MozStackWalk(StackWalkCallback, aFirstFramePC, MAX_NATIVE_FRAMES,
+               &aNativeStack);
 #endif
+}
 
 // Writes some components shared by periodic and synchronous profiles to
 // ActivePS's ProfileBuffer. (This should only be called from DoSyncSample()
@@ -2789,26 +2614,15 @@ static inline bool DoSharedSample(
              "Mutexes cannot be used inside this critical section");
 
   ProfileBufferCollector collector(aBuffer, aSamplePos, aBufferRangeStart);
-  StackWalkControl* stackWalkControlIfSupported = nullptr;
-#if defined(HAVE_NATIVE_UNWIND)
-  const bool captureNative = ProfilerFeature::HasStackWalk(aFeatures) &&
-                             aCaptureOptions == StackCaptureOptions::Full;
-  StackWalkControl stackWalkControl;
-  if constexpr (StackWalkControl::scIsSupported) {
-    if (captureNative) {
-      stackWalkControlIfSupported = &stackWalkControl;
-    }
-  }
-#endif  // defined(HAVE_NATIVE_UNWIND)
   const uint32_t jsFramesCount =
       aJsFrames ? ExtractJsFrames(aIsSynchronous, aThreadData, aRegs, collector,
-                                  aJsFrames, stackWalkControlIfSupported)
+                                  aJsFrames, nullptr)
                 : 0;
   NativeStack nativeStack{.mCount = 0};
 #if defined(HAVE_NATIVE_UNWIND)
-  if (captureNative) {
-    DoNativeBacktrace(aThreadData, aRegs, nativeStack,
-                      stackWalkControlIfSupported);
+  if (ProfilerFeature::HasStackWalk(aFeatures) &&
+      aCaptureOptions == StackCaptureOptions::Full) {
+    DoNativeBacktrace(aThreadData, aRegs, nativeStack);
 
     MergeStacks(aIsSynchronous, aThreadData, nativeStack, collector, aJsFrames,
                 jsFramesCount);
@@ -2886,66 +2700,14 @@ static inline bool DoPeriodicSample(
                         aBufferRangeStart, aBuffer);
 }
 
-#undef UNWINDING_REGS_HAVE_ECX_EDX
-#undef UNWINDING_REGS_HAVE_R10_R12
-#undef UNWINDING_REGS_HAVE_LR_R7
-#undef UNWINDING_REGS_HAVE_LR_R11
-#undef UNWINDING_REGS_HAVE_RA_T3
-
 // END sampling/unwinding code
 ////////////////////////////////////////////////////////////////////////
 
 ////////////////////////////////////////////////////////////////////////
 // BEGIN saving/streaming code
 
-const static uint64_t kJS_MAX_SAFE_UINTEGER = +9007199254740991ULL;
-
-static int64_t SafeJSInteger(uint64_t aValue) {
-  return aValue <= kJS_MAX_SAFE_UINTEGER ? int64_t(aValue) : -1;
-}
-
-static void AddSharedLibraryInfoToStream(JSONWriter& aWriter,
-                                         const SharedLibrary& aLib) {
-  aWriter.StartObjectElement();
-  aWriter.IntProperty("start", SafeJSInteger(aLib.GetStart()));
-  aWriter.IntProperty("end", SafeJSInteger(aLib.GetEnd()));
-  aWriter.IntProperty("offset", SafeJSInteger(aLib.GetOffset()));
-  aWriter.StringProperty("name", aLib.GetModuleName());
-  aWriter.StringProperty("path", aLib.GetModulePath());
-  aWriter.StringProperty("debugName", aLib.GetDebugName());
-  aWriter.StringProperty("debugPath", aLib.GetDebugPath());
-  aWriter.StringProperty("breakpadId", aLib.GetBreakpadId());
-  aWriter.StringProperty("codeId", aLib.GetCodeId());
-  aWriter.StringProperty("arch", aLib.GetArch());
-  aWriter.EndObject();
-}
-
-void AppendSharedLibraries(JSONWriter& aWriter,
-                           const SharedLibraryInfo& aInfo) {
-  for (size_t i = 0; i < aInfo.GetSize(); i++) {
-    AddSharedLibraryInfoToStream(aWriter, aInfo.GetEntry(i));
-  }
-}
-
 static void StreamCategories(SpliceableJSONWriter& aWriter) {
-  // Same order as ProfilingCategory. Format:
-  // [
-  //   {
-  //     name: "Idle",
-  //     color: "transparent",
-  //     subcategories: ["Other"],
-  //   },
-  //   {
-  //     name: "Other",
-  //     color: "grey",
-  //     subcategories: [
-  //       "JSM loading",
-  //       "Subprocess launching",
-  //       "DLL loading"
-  //     ]
-  //   },
-  //   ...
-  // ]
+  // Frames and markers index this table in ProfilingCategory order.
   for (const auto& categoryInfo :
        mozilla::baseprofiler::GetProfilingCategoryList()) {
     aWriter.Start();
@@ -3116,11 +2878,6 @@ static PreRecordedMetaInformation PreRecordMetaInformation(
   return info;
 }
 
-// Implemented in platform-specific cpps, to add object properties describing
-// the units of CPU measurements in samples.
-static void StreamMetaPlatformSampleUnits(PSLockRef aLock,
-                                          SpliceableJSONWriter& aWriter);
-
 static void MaybeWriteRawStartTimeValue(SpliceableJSONWriter& aWriter,
                                         const TimeStamp& aStartTime) {
   aWriter.DoubleProperty(
@@ -3254,7 +3011,7 @@ static void StreamMetaJSCustomObject(
   {
     aWriter.StringProperty("time", "ms");
     aWriter.StringProperty("eventDelay", "ms");
-    StreamMetaPlatformSampleUnits(aLock, aWriter);
+    aWriter.StringProperty("threadCPUDelta", "ns");
   }
   aWriter.EndObject();
 
@@ -3392,7 +3149,7 @@ locked_profiler_stream_json_for_this_process(
   aWriter.StartArrayProperty("libs");
   SharedLibraryInfo sharedLibraryInfo = SharedLibraryInfo::GetInfoForSelf();
   sharedLibraryInfo.SortByAddress();
-  AppendSharedLibraries(aWriter, sharedLibraryInfo);
+  sharedLibraryInfo.AppendToJSON(aWriter);
   aWriter.EndArray();
   aProgressLogger.SetLocalProgress(4_pc, "Wrote library information");
 
@@ -3424,11 +3181,11 @@ locked_profiler_stream_json_for_this_process(
   aProgressLogger.SetLocalProgress(6_pc, "Wrote pages");
 
   buffer.StreamProfilerOverheadToJSON(
-      aWriter, CorePS::ProcessStartTime(), aSinceTime,
+      aWriter, aSinceTime,
       aProgressLogger.CreateSubLoggerTo(10_pc, "Wrote profiler overheads"));
 
   buffer.StreamCountersToJSON(
-      aWriter, CorePS::ProcessStartTime(), aSinceTime,
+      aWriter, aSinceTime,
       aProgressLogger.CreateSubLoggerTo(14_pc, "Wrote counters"));
 
   if (aWriter.Failed()) {
@@ -3505,7 +3262,7 @@ locked_profiler_stream_json_for_this_process(
       threadStreamingContext.mProfiledThreadData.StreamJSON(
           std::move(threadStreamingContext), aWriter,
           CorePS::ProcessName(aLock), CorePS::ETLDplus1(aLock),
-          CorePS::ProcessStartTime(), aService, std::move(progressLogger));
+          CorePS::ProcessStartTime(), std::move(progressLogger));
       if (aWriter.Failed()) {
         return Err(ProfilerError::JsonGenerationFailed);
       }
@@ -3794,10 +3551,6 @@ class Sampler {
   // Registers&| arg) while the samplee thread is suspended.  Note that
   // the aProcessRegs function must be very careful not to do anything that
   // requires a lock, since we may have interrupted the thread at any point.
-  // As an example, you can't call TimeStamp::Now() since on windows it
-  // takes a lock on the performance counter.
-  //
-  // Func must be a function-like object of type `void()`.
   template <typename Func>
   void SuspendAndSampleAndResumeThread(
       PSLockRef aLock,
@@ -3830,10 +3583,7 @@ class Sampler {
 static RunningTimes GetThreadRunningTimesDiff(
     PSLockRef aLock,
     ThreadRegistration::UnlockedRWForLockedProfiler& aThreadData);
-// Platform-specific function that *may* discard CPU measurements since the
-// previous call to GetThreadRunningTimesDiff, if the way to suspend threads on
-// this platform may add running times to that thread.
-// No-op otherwise, if suspending a thread doesn't make it work.
+// Exclude CPU time spent handling the sampling signal.
 static void DiscardSuspendedThreadRunningTimes(
     PSLockRef aLock,
     ThreadRegistration::UnlockedRWForLockedProfiler& aThreadData);
@@ -3842,10 +3592,7 @@ static void DiscardSuspendedThreadRunningTimes(
 static RunningTimes GetProcessRunningTimesDiff(
     PSLockRef aLock, RunningTimes& aPreviousRunningTimesToBeUpdated);
 
-// Template function to be used by `GetThreadRunningTimesDiff()` (unless some
-// platform has a better way to achieve this).
-// It help perform CPU measurements and tie them to a timestamp, such that the
-// measurements and timestamp are very close together.
+// Keep the CPU measurement and its timestamp close together.
 // This is necessary, because the relative CPU usage is computed by dividing
 // consecutive CPU measurements by their timestamp difference; if there was an
 // unexpected big gap, it could skew this computation and produce impossible
@@ -4065,6 +3812,32 @@ struct CPUSpeedMarker : public BaseMarkerType<CPUSpeedMarker> {
 };
 }  // namespace geckoprofiler::markers
 
+void ProfilerCPUFreq::Sample() {
+  const TimeStamp now = TimeStamp::Now();
+  for (size_t i = 0; i < mCounters.length(); ++i) {
+    auto& counter = mCounters[i];
+    const uint32_t speed = counter.ReadSpeedMHz();
+    if (mHasSample && speed == counter.mSpeedMHz) {
+      continue;
+    }
+
+    nsAutoCString name;
+    name.AssignLiteral("CPU ");
+    name.AppendInt(i);
+    if (mHasSample) {
+      PROFILER_MARKER_UNTYPED(name, OTHER,
+                              MarkerOptions(MarkerThreadId::MainThread(),
+                                            MarkerTiming::IntervalEnd(now)));
+    }
+    PROFILER_MARKER(name, OTHER,
+                    MarkerOptions(MarkerThreadId::MainThread(),
+                                  MarkerTiming::IntervalStart(now)),
+                    CPUSpeedMarker, double(speed) / 1000 /* MHz to GHz */);
+    counter.mSpeedMHz = speed;
+  }
+  mHasSample = true;
+}
+
 // [[nodiscard]] static
 bool ActivePS::AppendPostSamplingCallback(PSLockRef aLock,
                                           PostSamplingCallback&& aCallback) {
@@ -4195,12 +3968,7 @@ void SamplerThread::Run() {
   // interval, unless when sampling runs late -- See end of while() loop.
   TimeStamp scheduledSampleStart = TimeStamp::Now();
 
-#if defined(HAVE_CPU_FREQ_SUPPORT)
-  // Used to collect CPU core frequencies, if the cpufreq feature is on.
-  Vector<uint32_t> CPUSpeeds;
-
-  bool cpuFrequencyInitialized = false;
-#endif
+  Maybe<ProfilerCPUFreq> cpuFreq;
 
   while (true) {
     const TimeStamp sampleStart = TimeStamp::Now();
@@ -4234,34 +4002,13 @@ void SamplerThread::Run() {
         break;
       }
 
-#if defined(HAVE_CPU_FREQ_SUPPORT)
-      if (!cpuFrequencyInitialized) {
-        cpuFrequencyInitialized = true;
-        if (XRE_IsParentProcess() &&
-            ProfilerFeature::HasCPUFrequency(features) &&
-            CPUSpeeds.resize(GetNumberOfProcessors())) {
-          if (ProfilerCPUFreq* cpuFreq = ActivePS::MaybeCPUFreq(lock);
-              cpuFreq) {
-            cpuFreq->Sample();
-            for (size_t i = 0; i < CPUSpeeds.length(); ++i) {
-              CPUSpeeds[i] = cpuFreq->GetCPUSpeedMHz(i);
-            }
-          }
-          TimeStamp now = TimeStamp::Now();
-          for (size_t i = 0; i < CPUSpeeds.length(); ++i) {
-            nsAutoCString name;
-            name.AssignLiteral("CPU ");
-            name.AppendInt(i);
-
-            PROFILER_MARKER(name, OTHER,
-                            MarkerOptions(MarkerThreadId::MainThread(),
-                                          MarkerTiming::IntervalStart(now)),
-                            CPUSpeedMarker,
-                            double(CPUSpeeds[i]) / 1000 /* MHz to GHz */);
-          }
-        }
+      const bool startCPUFreq = !cpuFreq &&
+                                ProfilerFeature::HasCPUFrequency(features) &&
+                                XRE_IsParentProcess();
+      if (startCPUFreq) {
+        cpuFreq.emplace();
+        cpuFreq->Sample();
       }
-#endif
 
       ActivePS::ClearExpiredExitProfiles(lock);
 
@@ -4286,50 +4033,14 @@ void SamplerThread::Run() {
             processCPUCounter) {
           RunningTimes processRunningTimesDiff =
               GetProcessRunningTimesDiff(lock, processRunningTimes);
-          Maybe<uint64_t> cpu = processRunningTimesDiff.GetJsonThreadCPUDelta();
+          Maybe<uint64_t> cpu = processRunningTimesDiff.CpuTimeNs();
           if (cpu) {
             processCPUCounter->Add(static_cast<int64_t>(*cpu));
           }
         }
 
-#if defined(HAVE_CPU_FREQ_SUPPORT)
-        if (XRE_IsParentProcess() && CPUSpeeds.length() > 0) {
-          unsigned newSpeed[CPUSpeeds.length()];
-          if (ProfilerCPUFreq* cpuFreq = ActivePS::MaybeCPUFreq(lock);
-              cpuFreq) {
-            cpuFreq->Sample();
-            for (size_t i = 0; i < CPUSpeeds.length(); ++i) {
-              newSpeed[i] = cpuFreq->GetCPUSpeedMHz(i);
-            }
-          }
-          TimeStamp now = TimeStamp::Now();
-          for (size_t i = 0; i < CPUSpeeds.length(); ++i) {
-            if (newSpeed[i] == CPUSpeeds[i]) {
-              continue;
-            }
-
-            nsAutoCString name;
-            name.AssignLiteral("CPU ");
-            name.AppendInt(i);
-
-            PROFILER_MARKER_UNTYPED(
-                name, OTHER,
-                MarkerOptions(MarkerThreadId::MainThread(),
-                              MarkerTiming::IntervalEnd(now)));
-            PROFILER_MARKER(name, OTHER,
-                            MarkerOptions(MarkerThreadId::MainThread(),
-                                          MarkerTiming::IntervalStart(now)),
-                            CPUSpeedMarker,
-                            double(newSpeed[i]) / 1000 /* MHz to GHz */);
-
-            CPUSpeeds[i] = newSpeed[i];
-          }
-        }
-#endif
-
-        if (PowerCounters* powerCounters = ActivePS::MaybePowerCounters(lock);
-            powerCounters) {
-          powerCounters->Sample();
+        if (cpuFreq && !startCPUFreq) {
+          cpuFreq->Sample();
         }
 
         // handle per-process generic counters
@@ -4423,7 +4134,7 @@ void SamplerThread::Run() {
             // old ones) because some work could have happened.
             if (threadStackSampling &&
                 (unlockedThreadData.CanDuplicateLastSampleDueToSleep() ||
-                 runningTimesDiff.GetThreadCPUDelta() == Some(uint64_t(0)))) {
+                 runningTimesDiff.CpuTimeNs() == Some(uint64_t(0)))) {
               const bool dup_ok = ActivePS::Buffer(lock).DuplicateLastSample(
                   threadId, threadSampleDeltaMs,
                   profiledThreadData->LastSample(),
@@ -4722,7 +4433,7 @@ void SamplerThread::Run() {
 #if defined(USE_LUL_STACKWALK)
         // The LUL unwind object accumulates frame statistics. Periodically we
         // should poke it to give it a chance to print those statistics.  This
-        // involves doing I/O (fprintf, __android_log_print, etc.) and so
+        // involves doing I/O and so
         // can't safely be done from the critical section inside
         // SuspendAndSampleAndResumeThread, which is why it is done here.
         lul::LUL* lul = CorePS::Lul();
@@ -4790,8 +4501,6 @@ void SamplerThread::Run() {
     ProfilerChild::ProcessPendingUpdate();
 
     if (ProfilerFeature::HasUnregisteredThreads(features)) {
-      // On non-Windows platforms, this is fast enough to run in this thread,
-      // each sampling loop.
       SpyOnUnregisteredThreads();
     }
 
@@ -5344,8 +5053,6 @@ static void profiler_stop_signal_handler(int /*signal*/, siginfo_t* /*info*/,
 // directory, or if the directory has moved since we cached the path.
 // This is non-ideal, but captured by Bug 1885000
 Maybe<nsAutoCString> profiler_find_dump_path() {
-  // Note, this is currently a posix-only implementation, as we currently have
-  // issues with fetching the download directory on Windows. See Bug 1890154.
   Maybe<nsCOMPtr<nsIFile>> directory = Nothing();
   nsAutoCString path;
 
@@ -5404,20 +5111,10 @@ void profiler_start_from_signal() {
     // as we often don't know what threads we'll care about, tell the
     // profiler to profile all threads.
     const char* filters[] = {"*"};
-    if (MOZ_UNLIKELY(NS_IsMainThread())) {
-      // We are on the main thread here, so `NotifyProfilerStarted` will
-      // start the profiler in content/child processes.
-      profiler_start(PROFILER_DEFAULT_SIGHANDLE_ENTRIES,
-                     PROFILER_DEFAULT_INTERVAL, features, filters,
-                     std::size(filters), 0);
-    } else {
-      // Directly start the profiler on this thread. We know we're not the main
-      // thread here, so this will not start the profiler in child processes,
-      // but we want to make sure that we do it here in case the main thread is
-      // stuck.
-      profiler_start(PROFILER_DEFAULT_SIGHANDLE_ENTRIES,
-                     PROFILER_DEFAULT_INTERVAL, features, filters,
-                     std::size(filters), 0);
+    profiler_start(PROFILER_DEFAULT_SIGHANDLE_ENTRIES,
+                   PROFILER_DEFAULT_INTERVAL, features, filters,
+                   std::size(filters), 0);
+    if (!NS_IsMainThread()) {
       // Now also try and start the profiler from the main thread, so that the
       // ParentProfiler will start child threads.
       NS_DispatchToMainThread(
@@ -5557,8 +5254,6 @@ void profiler_init(void* aStackTop) {
     PrintUsage();
     exit(0);
   }
-
-  SharedLibraryInfo::Initialize();
 
   // We initialize here as well as in baseprofiler because
   // baseprofiler init doesn't happen in child processes.
@@ -6217,16 +5912,16 @@ Maybe<ProfilerBufferInfo> profiler_get_buffer_info() {
 }
 
 // When the profiler is started on a background thread, we can't synchronously
-// call PollJSSampling on the main thread's ThreadInfo. And the next regular
-// call to PollJSSampling on the main thread would only happen once the main
-// thread triggers a JS interrupt callback.
-// This means that all the JS execution between profiler_start() and the first
-// JS interrupt would happen with JS sampling disabled, and we wouldn't get any
-// JS function information for that period of time.
-// So in order to start JS sampling as soon as possible, we dispatch a runnable
-// to the main thread which manually calls PollJSSamplingForCurrentThread().
-// In some cases this runnable will lose the race with the next JS interrupt.
-// That's fine; PollJSSamplingForCurrentThread() is immune to redundant calls.
+// call PollJSSamplingForCurrentThread on the main thread. And the next regular
+// call to PollJSSamplingForCurrentThread on the main thread would only happen
+// once the main thread triggers a JS interrupt callback. This means that all
+// the JS execution between profiler_start() and the first JS interrupt would
+// happen with JS sampling disabled, and we wouldn't get any JS function
+// information for that period of time. So in order to start JS sampling as soon
+// as possible, we dispatch a runnable to the main thread which manually calls
+// PollJSSamplingForCurrentThread(). In some cases this runnable will lose the
+// race with the next JS interrupt. That's fine;
+// PollJSSamplingForCurrentThread() is immune to redundant calls.
 static void TriggerPollJSSamplingOnMainThread() {
   nsCOMPtr<nsIThread> mainThread;
   nsresult rv = NS_GetMainThread(getter_AddRefs(mainThread));
@@ -6364,8 +6059,8 @@ static void locked_profiler_start(PSLockRef aLock, PowerOfTwo32 aCapacity,
         lockedThreadData->StartJSSampling(ActivePS::JSFlags(aLock));
         if (!lockedThreadData.GetLockedRWOnThread() && info.IsMainThread()) {
           // Dispatch a runnable to the main thread to call
-          // PollJSSampling(), so that we don't have wait for the next JS
-          // interrupt callback in order to start profiling JS.
+          // PollJSSamplingForCurrentThread(), so that we don't have wait for
+          // the next JS interrupt callback in order to start profiling JS.
           TriggerPollJSSamplingOnMainThread();
         }
       }
@@ -6389,6 +6084,10 @@ static void locked_profiler_start(PSLockRef aLock, PowerOfTwo32 aCapacity,
   // Reset Chrome-originated counters so each session's samples measure only the
   // adds made during that session, not values carried over from earlier ones.
   CorePS::ClearChromeCounters(aLock);
+
+  if (ActivePS::FeatureBandwidth(aLock)) {
+    locked_profiler_add_sampled_counter(aLock, CorePS::GetBandwidthCounter());
+  }
 
 #if defined(MOZ_MEMORY) && defined(MOZ_PROFILER_MEMORY)
   if (ActivePS::FeatureMemory(aLock)) {
@@ -6414,9 +6113,11 @@ static void locked_profiler_start(PSLockRef aLock, PowerOfTwo32 aCapacity,
   }
 #endif
 
-  if (ProfilerFeature::HasAudioCallbackTracing(aFeatures)) {
-    StartAudioCallbackTracing();
+#ifdef MOZ_REAL_TIME_TRACING
+  if (ActivePS::FeatureAudioCallbackTracing(aLock)) {
+    gAudioCallbackTraceLogger.Start();
   }
+#endif
 
   // At the very end, set up RacyFeatures.
   RacyFeatures::SetActive(ActivePS::Features(aLock));
@@ -6436,14 +6137,14 @@ RefPtr<GenericPromise> profiler_start(PowerOfTwo32 aCapacity, double aInterval,
 
   ProfilerParent::ProfilerWillStopIfStarted();
 
+  // Initialization takes the state lock internally.
+  if (!CorePS::Exists()) {
+    profiler_init(nullptr);
+  }
+
   SamplerThread* samplerThread = nullptr;
   {
     PSAutoLock lock;
-
-    // Initialize if necessary.
-    if (!CorePS::Exists()) {
-      profiler_init(nullptr);
-    }
 
     // Reset the current state if the profiler is running.
     if (ActivePS::Exists(lock)) {
@@ -6482,14 +6183,14 @@ void profiler_ensure_started(PowerOfTwo32 aCapacity, double aInterval,
   ProfilerParent::ProfilerWillStopIfStarted();
 
   bool startedProfiler = false;
+  // Initialization takes the state lock internally.
+  if (!CorePS::Exists()) {
+    profiler_init(nullptr);
+  }
+
   SamplerThread* samplerThread = nullptr;
   {
     PSAutoLock lock;
-
-    // Initialize if necessary.
-    if (!CorePS::Exists()) {
-      profiler_init(nullptr);
-    }
 
     if (ActivePS::Exists(lock)) {
       // The profiler is active.
@@ -6539,9 +6240,11 @@ void profiler_ensure_started(PowerOfTwo32 aCapacity, double aInterval,
   // At the very start, clear RacyFeatures.
   RacyFeatures::SetInactive();
 
+#ifdef MOZ_REAL_TIME_TRACING
   if (ActivePS::FeatureAudioCallbackTracing(aLock)) {
-    StopAudioCallbackTracing();
+    gAudioCallbackTraceLogger.Stop();
   }
+#endif
 
   // Stop sampling live threads.
   ThreadRegistry::LockedRegistry lockedRegistry;
@@ -6568,17 +6271,16 @@ void profiler_ensure_started(PowerOfTwo32 aCapacity, double aInterval,
       lockedThreadData->StopJSSampling();
       if (!lockedThreadData.GetLockedRWOnThread() &&
           lockedThreadData->Info().IsMainThread()) {
-        // Dispatch a runnable to the main thread to call PollJSSampling(),
-        // so that we don't have wait for the next JS interrupt callback in
-        // order to start profiling JS.
+        // Dispatch a runnable to the main thread to call
+        // PollJSSamplingForCurrentThread(), so that we don't have wait for the
+        // next JS interrupt callback in order to start profiling JS.
         TriggerPollJSSamplingOnMainThread();
       }
     }
   }
 
 #if defined(MOZ_REPLACE_MALLOC) && defined(MOZ_PROFILER_MEMORY)
-  if (ActivePS::FeatureNativeAllocations(aLock) &&
-      ActivePS::ShouldInstallMemoryHooks(aLock)) {
+  if (ActivePS::FeatureNativeAllocations(aLock)) {
     mozilla::profiler::disable_native_allocations();
   }
 #endif
@@ -6679,9 +6381,6 @@ bool profiler_is_paused() {
 
 // See `ProfilerControl.h` for more details.
 void profiler_lookup_async_signal_dump_directory() {
-  // This implementation is causing issues on Windows (see Bug 1890154) but as
-  // it only exists to support the posix signal handling (on non-windows
-  // platforms) we can remove it for now.
   LOG("profiler_lookup_async_signal_dump_directory");
 
   MOZ_ASSERT(XRE_IsParentProcess() && NS_IsMainThread(),
@@ -6904,17 +6603,7 @@ void profiler_remove_sampled_chrome_counter(ChromeProfilerCounter* aCounter) {
 }
 
 void profiler_count_bandwidth_bytes(int64_t aCount) {
-  NS_ASSERTION(profiler_feature_active(ProfilerFeature::Bandwidth),
-               "Should not call profiler_count_bandwidth_bytes when the "
-               "Bandwidth feature is not set");
-
-  ProfilerBandwidthCounter* counter = CorePS::GetBandwidthCounter();
-  if (MOZ_UNLIKELY(!counter)) {
-    counter = new ProfilerBandwidthCounter();
-    CorePS::SetBandwidthCounter(counter);
-  }
-
-  counter->Add(aCount);
+  CorePS::GetBandwidthCounter()->Add(aCount);
 }
 
 ProfilingStack* profiler_register_thread(const char* aName,
@@ -7097,41 +6786,23 @@ struct CPUAwakeMarker : public BaseMarkerType<CPUAwakeMarker> {
   using MS = MarkerSchema;
   static constexpr MS::PayloadField PayloadFields[] = {
       {"cpuTime", MS::InputType::Double, "CPU Time", MS::Format::Duration},
-#if !defined(GP_PLAT_unknown)
       {"cpuId", MS::InputType::Int64, "CPU Id", MS::Format::Integer},
-#endif
   };
   static constexpr MS::Location Locations[] = {MS::Location::MarkerChart,
                                                MS::Location::MarkerTable};
-#if !defined(GP_PLAT_unknown)
   static constexpr const char* TableLabel =
       "Awake - CPU Id = {marker.data.cpuId}";
-#endif
-
-  static double ToMilliseconds(int64_t aCPUTimeNs) {
-    constexpr double NS_PER_MS = 1'000'000;
-    return double(aCPUTimeNs) / NS_PER_MS;
-  }
 
   static void StreamJSONMarkerData(baseprofiler::SpliceableJSONWriter& aWriter,
-                                   int64_t aCPUTimeNs
-#if !defined(GP_PLAT_unknown)
-                                   ,
-                                   int64_t aCPUId
-#endif
-  ) {
+                                   Maybe<uint64_t> aCPUTimeNs, int aCPUId) {
+    // The end marker can have a measured duration of zero. Only the start
+    // marker carries a CPU id, and sched_getcpu() can fail.
     if (aCPUTimeNs) {
-      aWriter.DoubleProperty("cpuTime", ToMilliseconds(aCPUTimeNs));
-      // CPU Time is only provided for the end marker, the other fields are for
-      // the start marker.
-      return;
+      aWriter.DoubleProperty("cpuTime", double(*aCPUTimeNs) / 1'000'000);
+    } else if (aCPUId >= 0) {
+      aWriter.IntProperty("cpuId", aCPUId);
     }
-
-#if !defined(GP_PLAT_unknown)
-    aWriter.IntProperty("cpuId", aCPUId);
-#endif
   }
-
 };
 
 }  // namespace geckoprofiler::markers
@@ -7141,19 +6812,14 @@ void profiler_mark_thread_asleep() {
     return;
   }
 
-  uint64_t cpuTimeNs = ThreadRegistration::WithOnThreadRefOr(
+  auto cpuTimeNs = ThreadRegistration::WithOnThreadRefOr(
       [](ThreadRegistration::OnThreadRef aOnThreadRef) {
         return aOnThreadRef.UnlockedConstReaderAndAtomicRWRef()
             .GetNewCpuTimeInNs();
       },
-      0);
+      Nothing());
   PROFILER_MARKER("Awake", OTHER, MarkerTiming::IntervalEnd(), CPUAwakeMarker,
-                  cpuTimeNs
-#if !defined(GP_PLAT_unknown)
-                  ,
-                  0 /* cpuId */
-#endif
-  );
+                  cpuTimeNs, -1);
 }
 
 void profiler_thread_sleep() {
@@ -7242,18 +6908,8 @@ void profiler_mark_thread_awake() {
     return;
   }
 
-#if !defined(GP_PLAT_unknown)
-  int64_t cpuId = 0;
-  cpuId = sched_getcpu();
-#endif
-
   PROFILER_MARKER("Awake", OTHER, MarkerTiming::IntervalStart(), CPUAwakeMarker,
-                  0 /* CPU time */
-#if !defined(GP_PLAT_unknown)
-                  ,
-                  cpuId
-#endif
-  );
+                  Nothing(), sched_getcpu());
 }
 
 void profiler_thread_wake() {
@@ -7437,8 +7093,7 @@ void profiler_set_js_context(CycleCollectedJSContext* aCx) {
             });
       });
 
-  // This call is on-thread, so we can call PollJSSampling() to start JS
-  // sampling immediately.
+  // This call is on-thread, so apply the sampling request immediately.
   PollJSSamplingForCurrentThread();
 }
 
@@ -7466,7 +7121,7 @@ void profiler_clear_js_context() {
         if (resumeSampling) {
           JSContext* cx = cccx->Context();
           profiledThreadData->NotifyAboutToLoseJSContext(
-              cx, CorePS::ProcessStartTime(), ActivePS::Buffer(lock));
+              cx, ActivePS::Buffer(lock));
 
 #ifdef MOZ_EXECUTION_TRACING
           if (ActivePS::FeatureTracing(lock)) {

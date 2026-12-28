@@ -2,46 +2,23 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* eslint-disable mozilla/avoid-Date-timing */
-
 const os = require("os");
 
-const {
-  gatherWindowsPowerUsage,
-  startWindowsPowerProfiling,
-  stopWindowsPowerProfiling,
-} = require("./profiling");
-
 class SupportMeasurements {
-  constructor(context, commands, measureCPU, measurePower, measureTime) {
+  constructor(context, commands, measureCPU, measureTime) {
     this.context = context;
     this.commands = commands;
-    this.testTimes = [];
-
-    this.isWindows11 =
-      os.type() == "Windows_NT" && /10.0.2[2-9]/.test(os.release());
 
     this.measurementMap = {
       cpuTime: {
         run: measureCPU,
-        initialize: null,
         start: "_startMeasureCPU",
         stop: "_stopMeasureCPU",
-        finalize: null,
-      },
-      powerUsageSupport: {
-        run: measurePower,
-        initialize: "_initializeMeasurePower",
-        start: "_startMeasurePower",
-        stop: "_stopMeasurePower",
-        finalize: "_finalizeMeasurePower",
       },
       "wallclock-for-tracking-only": {
         run: measureTime,
-        initialize: null,
         start: "_startMeasureTime",
         stop: "_stopMeasureTime",
-        finalize: null,
       },
     };
   }
@@ -69,42 +46,6 @@ class SupportMeasurements {
     });
   }
 
-  async _initializeMeasurePower() {
-    this.context.log.info("Initializing power usage measurements");
-    if (this.isWindows11) {
-      await startWindowsPowerProfiling(this.context.index);
-    }
-  }
-
-  async _startMeasurePower() {
-    this.context.log.info("Starting power usage measurements");
-    this.startPowerTime = Date.now();
-  }
-
-  async _stopMeasurePower() {
-    this.context.log.info("Taking power usage measurements");
-    if (this.isWindows11) {
-      this.testTimes.push([this.startPowerTime, Date.now()]);
-    }
-  }
-
-  async _finalizeMeasurePower() {
-    this.context.log.info("Finalizing power usage measurements");
-    if (this.isWindows11) {
-      await stopWindowsPowerProfiling();
-
-      let powerData = await gatherWindowsPowerUsage(this.testTimes);
-      powerData.forEach((powerUsage, ind) => {
-        if (!this.commands.measure.result[ind].extras.powerUsageSupport) {
-          this.commands.measure.result[ind].extras.powerUsageSupport = [];
-        }
-        this.commands.measure.result[ind].extras.powerUsageSupport.push({
-          powerUsageSupport: powerUsage,
-        });
-      });
-    }
-  }
-
   async _startMeasureTime() {
     this.context.log.info("Starting wallclock measurement");
     this.startTime = performance.now();
@@ -120,19 +61,8 @@ class SupportMeasurements {
   }
 
   async reset(context, commands) {
-    this.testTimes = [];
     this.context = context;
     this.commands = commands;
-  }
-
-  async initialize() {
-    for (let measurementName in this.measurementMap) {
-      let measurementInfo = this.measurementMap[measurementName];
-      if (!(measurementInfo.run && measurementInfo.initialize)) {
-        continue;
-      }
-      await this[measurementInfo.initialize](measurementName);
-    }
   }
 
   async start() {
@@ -154,37 +84,18 @@ class SupportMeasurements {
       await this[measurementInfo.stop](measurementName);
     }
   }
-
-  async finalize() {
-    for (let measurementName in this.measurementMap) {
-      let measurementInfo = this.measurementMap[measurementName];
-      if (!(measurementInfo.run && measurementInfo.finalize)) {
-        continue;
-      }
-      await this[measurementInfo.finalize](measurementName);
-    }
-  }
 }
 
 let supportMeasurementObj;
-async function initializeMeasurements(
-  context,
-  commands,
-  measureCPU,
-  measurePower,
-  measureTime
-) {
+function initializeMeasurements(context, commands, measureCPU, measureTime) {
   if (!supportMeasurementObj) {
     supportMeasurementObj = new SupportMeasurements(
       context,
       commands,
       measureCPU,
-      measurePower,
       measureTime
     );
   }
-
-  await supportMeasurementObj.initialize();
 }
 
 async function startMeasurements(context, commands) {
@@ -207,19 +118,9 @@ async function stopMeasurements() {
   await supportMeasurementObj.stop();
 }
 
-async function finalizeMeasurements() {
-  if (!supportMeasurementObj) {
-    throw new Error(
-      "initializeMeasurements must be called before finalizeMeasurements"
-    );
-  }
-  await supportMeasurementObj.finalize();
-}
-
 module.exports = {
   SupportMeasurements,
   initializeMeasurements,
   startMeasurements,
   stopMeasurements,
-  finalizeMeasurements,
 };

@@ -14,6 +14,7 @@
 #include "mozilla/Components.h"
 #include "mozilla/FOGIPC.h"
 #include "mozilla/HangDetails.h"
+#include "mozilla/PerfStats.h"
 #include "mozilla/RemoteMediaManagerChild.h"  // For RemoteMediaIn
 #include "mozilla/StaticPrefs_dom.h"
 #include "mozilla/StaticPrefs_media.h"
@@ -76,6 +77,8 @@ RefPtr<GPUChild::InitPromiseType> GPUChild::Init() {
               [](ipc::ResponseRejectReason) {
                 return InitPromiseType::CreateAndReject(Ok{}, __func__);
               });
+
+  (void)SendUpdatePerfStatsCollectionMask(PerfStats::GetCollectionMask());
 
   gfxVars::AddReceiver(this);
 

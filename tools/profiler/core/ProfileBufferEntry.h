@@ -8,7 +8,6 @@
 #include <cstdint>
 #include <functional>
 #include <type_traits>
-#include "gtest/MozGtestFriend.h"
 #include "js/ProfilingCategory.h"
 #include "mozilla/Attributes.h"
 #include "mozilla/HashFunctions.h"
@@ -70,11 +69,6 @@ class ProfileBufferEntry {
 #undef IS_KIND
 
  private:
-  FRIEND_TEST(ThreadProfile, InsertOneEntry);
-  FRIEND_TEST(ThreadProfile, InsertOneEntryWithTinyBuffer);
-  FRIEND_TEST(ThreadProfile, InsertEntriesNoWrap);
-  FRIEND_TEST(ThreadProfile, InsertEntriesWrap);
-  FRIEND_TEST(ThreadProfile, MemoryMeasure);
   friend class ProfileBuffer;
 
   Kind mKind;
@@ -477,7 +471,8 @@ class UniqueStacks final : public mozilla::FailureLatch {
 //       "stack": 0,          /* index into stackTable */
 //       "time": 1,           /* number */
 //       "eventDelay": 2,     /* number */
-//       "ThreadCPUDelta": 3, /* optional number */
+//       "argumentValues": 3, /* optional index */
+//       "threadCPUDelta": 4, /* optional CPU time in nanoseconds */
 //     },
 //     "data":
 //     [

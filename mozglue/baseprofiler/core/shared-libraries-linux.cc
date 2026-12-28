@@ -699,48 +699,39 @@ static std::string GetExecutablePath() {
 
 static SharedLibrary SharedLibraryAtPath(
     std::string pathStr, unsigned long libStart, unsigned long libEnd,
-    unsigned long offset = 0,
-    const std::optional<std::vector<uint8_t>>& elfFileIdentifier =
-        std::nullopt) {
+    unsigned long offset, std::optional<std::vector<uint8_t>> identifier) {
   size_t pos = pathStr.rfind('/');
   std::string nameStr =
       (pos != std::string::npos) ? pathStr.substr(pos + 1) : pathStr;
 
-  const auto identifier = elfFileIdentifier
-                              ? elfFileIdentifier
-                              : getElfFileIdentifierFromFile(pathStr);
-
+  if (!identifier) {
+    identifier = getElfFileIdentifierFromFile(pathStr);
+  }
   return SharedLibrary(libStart, libEnd, offset, getBreakpadId(identifier),
-                       getCodeId(identifier), nameStr, pathStr, nameStr,
-                       pathStr, std::string{}, "");
+                       getCodeId(identifier), std::move(nameStr),
+                       std::move(pathStr));
 }
 
 // State and callback for dl_iterate_phdr
 class DLIterateState {
  public:
   SharedLibraryInfo& mInfo;
-  bool mExeNameAssigned = false;
   std::string mExeName;
 
   DLIterateState(SharedLibraryInfo& aInfo, std::string&& aExeName)
       : mInfo(aInfo), mExeName(std::move(aExeName)) {}
 
-  static int Callback(struct dl_phdr_info* dl_info, size_t size, void* data) {
+  static int Callback(struct dl_phdr_info* dl_info, size_t, void* data) {
     DLIterateState* state = reinterpret_cast<DLIterateState*>(data);
-    return state->CallbackInternal(dl_info, size);
+    return state->CallbackInternal(dl_info);
   }
 
-  int CallbackInternal(struct dl_phdr_info* dl_info, size_t size) {
+  int CallbackInternal(struct dl_phdr_info* dl_info) {
     if (dl_info->dlpi_phnum <= 0) {
       return 0;
     }
 
     unsigned long baseAddress = dl_info->dlpi_addr;
-
-    // Skip entries with null base address.
-    if (baseAddress == 0) {
-      return 0;
-    }
 
     unsigned long firstMappingStart = -1;
     unsigned long lastMappingEnd = 0;
@@ -772,6 +763,10 @@ class DLIterateState {
       }
     }
 
+    if (firstMappingStart >= lastMappingEnd) {
+      return 0;
+    }
+
     auto optionalElfFileId =
         elfFileIdentifier.size() > 0
             ? std::make_optional(std::move(elfFileIdentifier))
@@ -780,18 +775,10 @@ class DLIterateState {
     // std::string constructor.
     std::string libName = dl_info->dlpi_name ? dl_info->dlpi_name : "";
 
-    // The main executable won't have a name and we need to fix that.  The
-    // manpage for dl_iterate_phdr says that the item will be the main
-    // executable.
-    if (!mExeNameAssigned) {
-      // This is the first item,  These assertions can help check though.
-
-      // The name is empty.
+    // Identify the main executable by its program headers from the kernel.
+    if (dl_info->dlpi_phdr ==
+        reinterpret_cast<const ElfW(Phdr)*>(getauxval(AT_PHDR))) {
       MOZ_ASSERT(libName.empty());
-
-      // The program header matches
-      MOZ_ASSERT(reinterpret_cast<void*>(getauxval(AT_PHDR)) ==
-                 dl_info->dlpi_phdr);
 
 #ifdef MOZ_DEBUG
       unsigned long entry = getauxval(AT_ENTRY);
@@ -800,12 +787,11 @@ class DLIterateState {
 #endif
 
       libName = mExeName;
-      mExeNameAssigned = true;
     }
 
     mInfo.AddSharedLibrary(SharedLibraryAtPath(
         std::move(libName), firstMappingStart, lastMappingEnd,
-        firstMappingStart - baseAddress, optionalElfFileId));
+        firstMappingStart - baseAddress, std::move(optionalElfFileId)));
 
     return 0;
   }
@@ -821,5 +807,3 @@ SharedLibraryInfo SharedLibraryInfo::GetInfoForSelf() {
 
   return info;
 }
-
-void SharedLibraryInfo::Initialize() { /* do nothing */ }

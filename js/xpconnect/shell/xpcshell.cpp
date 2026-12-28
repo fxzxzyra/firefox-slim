@@ -28,8 +28,7 @@ int main(int argc, char** argv, char** envp) {
   // is unbuffered by default
   setbuf(stdout, nullptr);
 
-  char aLocal;
-  mozilla::baseprofiler::profiler_init(&aLocal);
+  mozilla::baseprofiler::profiler_init();
 
   XREShellData shellData;
 

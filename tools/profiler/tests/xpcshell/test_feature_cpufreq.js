@@ -12,18 +12,10 @@ add_task(async () => {
       Services.profiler.GetAllFeatures().includes("cpufreq"),
       "the CPU Frequency feature should exist on all platforms."
     );
-    const shouldBeEnabled = ["win", "linux", "android"].includes(
-      AppConstants.platform
-    );
-    Assert.equal(
+    Assert.ok(
       Services.profiler.GetFeatures().includes("cpufreq"),
-      shouldBeEnabled,
-      "the CPU Frequency feature should only be enabled on some platforms."
+      "CPU frequency sampling should be available on Linux."
     );
-
-    if (!shouldBeEnabled) {
-      return;
-    }
   }
 
   {

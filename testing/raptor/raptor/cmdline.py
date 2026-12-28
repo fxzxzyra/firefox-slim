@@ -490,13 +490,6 @@ def create_parser(mach_interface=False):
         default=False,
         help="Take a screenshot when the test fails.",
     )
-    add_arg(
-        "--power-test",
-        action="store_true",
-        dest="power_test",
-        default=False,
-        help="Gather benchmark power usage measurements on supported platforms.",
-    )
 
     add_logging_group(parser)
     return parser

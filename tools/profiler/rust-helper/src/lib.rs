@@ -7,42 +7,28 @@ extern crate rustc_demangle;
 extern crate thin_vec;
 extern crate uuid;
 
-#[cfg(feature = "parse_elf")]
 extern crate object;
 
 mod compact_symbol_table;
 
-#[cfg(feature = "parse_elf")]
 mod elf;
 
-#[cfg(feature = "parse_elf")]
 use memmap2::MmapOptions;
-#[cfg(feature = "parse_elf")]
 use std::fs::File;
 
 use compact_symbol_table::CompactSymbolTable;
 use rustc_demangle::try_demangle;
 use std::ffi::CStr;
-use std::mem;
 use std::os::raw::c_char;
 use std::ptr;
 
-#[cfg(feature = "parse_elf")]
-pub fn get_compact_symbol_table_from_file(
+fn get_compact_symbol_table_from_file(
     debug_path: &str,
     breakpad_id: Option<&str>,
 ) -> Option<CompactSymbolTable> {
     let file = File::open(debug_path).ok()?;
     let buffer = unsafe { MmapOptions::new().map(&file).ok()? };
     elf::get_compact_symbol_table(&buffer, breakpad_id)
-}
-
-#[cfg(not(feature = "parse_elf"))]
-pub fn get_compact_symbol_table_from_file(
-    _debug_path: &str,
-    _breakpad_id: Option<&str>,
-) -> Option<CompactSymbolTable> {
-    None
 }
 
 #[no_mangle]
@@ -61,7 +47,7 @@ pub unsafe extern "C" fn profiler_get_symbol_table(
         }
     };
 
-    match get_compact_symbol_table_from_file(&debug_path, breakpad_id.map(|id| id.as_ref())) {
+    match get_compact_symbol_table_from_file(&debug_path, breakpad_id) {
         Some(mut st) => {
             std::mem::swap(symbol_table, &mut st);
             true
@@ -83,7 +69,6 @@ pub unsafe extern "C" fn profiler_demangle_rust(
         return false;
     }
 
-    let buffer: *mut u8 = mem::transmute(buffer);
     let mangled = match CStr::from_ptr(mangled).to_str() {
         Ok(s) => s,
         Err(_) => return false,
@@ -91,15 +76,14 @@ pub unsafe extern "C" fn profiler_demangle_rust(
 
     match try_demangle(mangled) {
         Ok(demangled) => {
-            let mut demangled = format!("{:#}", demangled);
+            let demangled = format!("{:#}", demangled);
             if !demangled.is_ascii() {
                 return false;
             }
-            demangled.truncate(buffer_len - 1);
-
             let bytes = demangled.as_bytes();
-            ptr::copy(bytes.as_ptr(), buffer, bytes.len());
-            ptr::write(buffer.offset(bytes.len() as isize), 0);
+            let len = bytes.len().min(buffer_len - 1);
+            ptr::copy_nonoverlapping(bytes.as_ptr(), buffer.cast::<u8>(), len);
+            ptr::write(buffer.add(len), 0);
             true
         }
         Err(_) => false,

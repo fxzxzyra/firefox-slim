@@ -17,16 +17,17 @@ NS_INTERFACE_MAP_BEGIN_CYCLE_COLLECTION(ProfilerCounter)
   NS_INTERFACE_MAP_ENTRY(nsISupports)
 NS_INTERFACE_MAP_END
 
-ProfilerCounter::ProfilerCounter(
-    nsISupports* aParent, already_AddRefed<ChromeProfilerCounter> aCounter)
-    : mParent(aParent), mCounter(aCounter) {
-  mCounter->Register();
+ProfilerCounter::ProfilerCounter(nsISupports* aParent, const nsACString& aName,
+                                 const nsACString& aCategory,
+                                 const nsACString& aDescription)
+    : mParent(aParent),
+      mCounter(
+          MakeRefPtr<ChromeProfilerCounter>(aName, aCategory, aDescription)) {
+  profiler_add_sampled_chrome_counter(mCounter);
 }
 
 ProfilerCounter::~ProfilerCounter() {
-  // Unregister when the JS wrapper gets garbage collected. the native counter
-  // may outlive this via the profiler's ref.
-  mCounter->Unregister();
+  profiler_remove_sampled_chrome_counter(mCounter);
 }
 
 void ProfilerCounter::Add(int64_t aDelta) { mCounter->Add(aDelta); }

@@ -17,7 +17,6 @@
 // If your file only uses particular APIs (e.g., only markers), please consider
 // including only the needed headers instead of this one, to reduce compilation
 // dependencies.
-#include "mozilla/BaseProfilerCounts.h"
 #include "mozilla/BaseProfilerLabels.h"
 #include "mozilla/BaseProfilerMarkers.h"
 #include "mozilla/BaseProfilerState.h"
@@ -32,21 +31,16 @@
 #include "mozilla/TimeStamp.h"
 #include "mozilla/UniquePtr.h"
 
-#include <functional>
+#include <limits>
 #include <stdint.h>
-#include <string>
 
 namespace mozilla {
 
-class MallocAllocPolicy;
 class ProfileChunkedBuffer;
 enum class StackCaptureOptions;
-template <class T, size_t MinInlineCapacity, class AllocPolicy>
-class Vector;
 
 namespace baseprofiler {
 
-class ProfilerBacktrace;
 class SpliceableJSONWriter;
 
 //---------------------------------------------------------------------------
@@ -54,33 +48,21 @@ class SpliceableJSONWriter;
 //---------------------------------------------------------------------------
 
 static constexpr PowerOfTwo32 BASE_PROFILER_DEFAULT_ENTRIES =
-#if !defined(GP_PLAT_arm_android)
     MakePowerOfTwo32<16 * 1024 * 1024>();  // 16M entries = 128MiB
-#else
-    MakePowerOfTwo32<4 * 1024 * 1024>();  // 4M entries = 32MiB
-#endif
 
 // Startup profiling usually need to capture more data, especially on slow
 // systems.
-// Note: Keep in sync with GeckoThread.maybeStartGeckoProfiler:
-// https://searchfox.org/firefox-main/source/mobile/android/geckoview/src/main/java/org/mozilla/gecko/GeckoThread.java
 static constexpr PowerOfTwo32 BASE_PROFILER_DEFAULT_STARTUP_ENTRIES =
-#if !defined(GP_PLAT_arm_android)
     mozilla::MakePowerOfTwo32<64 * 1024 * 1024>();  // 64M entries = 512MiB
-#else
-    mozilla::MakePowerOfTwo32<16 * 1024 * 1024>();  // 16M entries = 128MiB
-#endif
 
-// Note: Keep in sync with GeckoThread.maybeStartGeckoProfiler:
-// https://searchfox.org/firefox-main/source/mobile/android/geckoview/src/main/java/org/mozilla/gecko/GeckoThread.java
 #define BASE_PROFILER_DEFAULT_INTERVAL 1 /* millisecond */
 #define BASE_PROFILER_MAX_INTERVAL 5000  /* milliseconds */
 
 // Initialize the profiler. If MOZ_PROFILER_STARTUP is set the profiler will
 // also be started. This call must happen before any other profiler calls
-// (except profiler_start(), which will call profiler_init() if it hasn't
-// already run).
-MFBT_API void profiler_init(void* stackTop);
+// (except profiler_start() and profiler_ensure_started(), which initialize
+// the profiler if it has not already been initialized).
+MFBT_API void profiler_init();
 
 #define AUTO_BASE_PROFILER_INIT \
   ::mozilla::baseprofiler::AutoProfilerInit PROFILER_RAII
@@ -105,11 +87,9 @@ MFBT_API void profiler_shutdown();
 //                  substring, or
 //              (b) the filter is of the form "pid:<n>" where n is the process
 //                  id of the process that the thread is running in.
-//   "aDuration" is the duration of entries in the profiler's circular buffer.
 MFBT_API void profiler_start(PowerOfTwo32 aCapacity, double aInterval,
                              uint32_t aFeatures, const char** aFilters,
-                             uint32_t aFilterCount,
-                             const Maybe<double>& aDuration = Nothing());
+                             uint32_t aFilterCount);
 
 // Stop the profiler and discard the profile without saving it. A no-op if the
 // profiler is inactive. After stopping the profiler is "inactive".
@@ -120,10 +100,9 @@ MFBT_API void profiler_stop();
 // the state change are performed while the profiler state is locked.
 // The only difference to profiler_start is that the current buffer contents are
 // not discarded if the profiler is already running with the requested settings.
-MFBT_API void profiler_ensure_started(
-    PowerOfTwo32 aCapacity, double aInterval, uint32_t aFeatures,
-    const char** aFilters, uint32_t aFilterCount,
-    const Maybe<double>& aDuration = Nothing());
+MFBT_API void profiler_ensure_started(PowerOfTwo32 aCapacity, double aInterval,
+                                      uint32_t aFeatures, const char** aFilters,
+                                      uint32_t aFilterCount);
 
 //---------------------------------------------------------------------------
 // Control the profiler
@@ -131,50 +110,12 @@ MFBT_API void profiler_ensure_started(
 
 // Register/unregister threads with the profiler. Both functions operate the
 // same whether the profiler is active or inactive.
-#define BASE_PROFILER_REGISTER_THREAD(name)                             \
-  do {                                                                  \
-    char stackTop;                                                      \
-    ::mozilla::baseprofiler::profiler_register_thread(name, &stackTop); \
-  } while (0)
+#define BASE_PROFILER_REGISTER_THREAD(name) \
+  ::mozilla::baseprofiler::profiler_register_thread(name)
 #define BASE_PROFILER_UNREGISTER_THREAD() \
   ::mozilla::baseprofiler::profiler_unregister_thread()
-MFBT_API ProfilingStack* profiler_register_thread(const char* name,
-                                                  void* guessStackTop);
+MFBT_API ProfilingStack* profiler_register_thread(const char* name);
 MFBT_API void profiler_unregister_thread();
-
-// Registers a DOM Window (the JS global `window`) with the profiler. Each
-// Window _roughly_ corresponds to a single document loaded within a
-// browsing context. Both the Window Id and Browser Id are recorded to allow
-// correlating different Windows loaded within the same tab or frame element.
-//
-// We register pages for each navigations but we do not register
-// history.pushState or history.replaceState since they correspond to the same
-// Inner Window ID. When a browsing context is first loaded, the first url
-// loaded in it will be about:blank. Because of that, this call keeps the first
-// non-about:blank registration of window and discards the previous one.
-//
-//   "aTabID"                 is the BrowserId of that document belongs to.
-//                            That's used to determine the tab of that page.
-//   "aInnerWindowID"         is the ID of the `window` global object of that
-//                            document.
-//   "aUrl"                   is the URL of the page.
-//   "aEmbedderInnerWindowID" is the inner window id of embedder. It's used to
-//                            determine sub documents of a page.
-MFBT_API void profiler_register_page(uint64_t aTabD, uint64_t aInnerWindowID,
-                                     const std::string& aUrl,
-                                     uint64_t aEmbedderInnerWindowID);
-
-// Unregister page with the profiler.
-//
-// Take a Inner Window ID and unregister the page entry that has the same ID.
-MFBT_API void profiler_unregister_page(uint64_t aRegisteredInnerWindowID);
-
-// Remove all registered and unregistered pages in the profiler.
-void profiler_clear_all_pages();
-
-class BaseProfilerCount;
-MFBT_API void profiler_add_sampled_counter(BaseProfilerCount* aCounter);
-MFBT_API void profiler_remove_sampled_counter(BaseProfilerCount* aCounter);
 
 // Register and unregister a thread within a scope.
 #define AUTO_BASE_PROFILER_REGISTER_THREAD(name) \
@@ -188,8 +129,8 @@ MFBT_API void profiler_remove_sampled_counter(BaseProfilerCount* aCounter);
 MFBT_API void profiler_pause();
 MFBT_API void profiler_resume();
 
-// Only pause and resume the periodic sampling loop, including stack sampling,
-// counters, and profiling overheads.
+// Only pause and resume the periodic sampling loop, including stack sampling
+// and profiling overheads.
 MFBT_API void profiler_pause_sampling();
 MFBT_API void profiler_resume_sampling();
 
@@ -210,58 +151,9 @@ MFBT_API void profiler_thread_wake();
 // Get information from the profiler
 //---------------------------------------------------------------------------
 
-// Get the params used to start the profiler. Returns 0 and an empty vector
-// (via outparams) if the profile is inactive. It's possible that the features
-// returned may be slightly different to those requested due to required
-// adjustments.
-MFBT_API void profiler_get_start_params(
-    int* aEntrySize, Maybe<double>* aDuration, double* aInterval,
-    uint32_t* aFeatures, Vector<const char*, 0, MallocAllocPolicy>* aFilters);
-
 // The number of milliseconds since the process started. Operates the same
 // whether the profiler is active or inactive.
 MFBT_API double profiler_time();
-
-// An object of this class is passed to profiler_suspend_and_sample_thread().
-// For each stack frame, one of the Collect methods will be called.
-class ProfilerStackCollector {
- public:
-  // Some collectors need to worry about possibly overwriting previous
-  // generations of data. If that's not an issue, this can return Nothing,
-  // which is the default behaviour.
-  virtual Maybe<uint64_t> SamplePositionInBuffer() { return Nothing(); }
-  virtual Maybe<uint64_t> BufferRangeStart() { return Nothing(); }
-
-  // This method will be called once if the thread being suspended is the main
-  // thread. Default behaviour is to do nothing.
-  virtual void SetIsMainThread() {}
-
-  // WARNING: The target thread is suspended when the Collect methods are
-  // called. Do not try to allocate or acquire any locks, or you could
-  // deadlock. The target thread will have resumed by the time this function
-  // returns.
-
-  virtual void CollectNativeLeafAddr(void* aAddr) = 0;
-
-  virtual void CollectProfilingStackFrame(
-      const ProfilingStackFrame& aFrame) = 0;
-};
-
-// This method suspends the thread identified by aThreadId, samples its
-// profiling stack, JS stack, and (optionally) native stack, passing the
-// collected frames into aCollector. aFeatures dictates which compiler features
-// are used. |Leaf| is the only relevant one.
-// Use `aThreadId`=0 to sample the current thread.
-MFBT_API void profiler_suspend_and_sample_thread(
-    int aThreadId, uint32_t aFeatures, ProfilerStackCollector& aCollector,
-    bool aSampleNative = true);
-
-struct ProfilerBacktraceDestructor {
-  MFBT_API void operator()(ProfilerBacktrace*);
-};
-
-using UniqueProfilerBacktrace =
-    UniquePtr<ProfilerBacktrace, ProfilerBacktraceDestructor>;
 
 // Immediately capture the current thread's call stack, store it in the provided
 // buffer (usually to avoid allocations if you can construct the buffer on the
@@ -274,12 +166,6 @@ MFBT_API bool profiler_capture_backtrace_into(
 // ProfileChunkedBuffer (usually for later use in MarkerStack::TakeBacktrace()).
 // May be null if unsuccessful, or if the profiler is inactive.
 MFBT_API UniquePtr<ProfileChunkedBuffer> profiler_capture_backtrace();
-
-// Immediately capture the current thread's call stack, and return it in a
-// ProfilerBacktrace (usually for later use in marker function that take a
-// ProfilerBacktrace). May be null if unsuccessful, or if the profiler is
-// inactive.
-MFBT_API UniqueProfilerBacktrace profiler_get_backtrace();
 
 struct ProfilerStats {
   unsigned n = 0;
@@ -327,26 +213,9 @@ struct ProfilerBufferInfo {
 // buffer is being written to, and how much data is visible.
 MFBT_API Maybe<ProfilerBufferInfo> profiler_get_buffer_info();
 
-}  // namespace baseprofiler
-}  // namespace mozilla
-
-namespace mozilla {
-namespace baseprofiler {
-
-//---------------------------------------------------------------------------
-// Put profiling data into the profiler (markers)
-//---------------------------------------------------------------------------
-
-MFBT_API void profiler_add_js_marker(const char* aMarkerName,
-                                     const char* aMarkerText);
-
 //---------------------------------------------------------------------------
 // Output profiles
 //---------------------------------------------------------------------------
-
-// Set a user-friendly process name, used in JSON stream.
-MFBT_API void profiler_set_process_name(const std::string& aProcessName,
-                                        const std::string* aETLDplus1);
 
 // Get the profile encoded as a JSON string. A no-op (returning nullptr) if the
 // profiler is inactive.
@@ -374,19 +243,17 @@ MFBT_API void baseprofiler_save_profile_to_file(const char* aFilename);
 
 class MOZ_RAII AutoProfilerInit {
  public:
-  explicit AutoProfilerInit() { profiler_init(this); }
+  explicit AutoProfilerInit() { profiler_init(); }
 
   ~AutoProfilerInit() { profiler_shutdown(); }
-
- private:
 };
 
 // Convenience class to register and unregister a thread with the profiler.
-// Needs to be the first object on the stack of the thread.
+// Register before creating profiling labels on the thread.
 class MOZ_RAII AutoProfilerRegisterThread final {
  public:
   explicit AutoProfilerRegisterThread(const char* aName) {
-    profiler_register_thread(aName, this);
+    profiler_register_thread(aName);
   }
 
   ~AutoProfilerRegisterThread() { profiler_unregister_thread(); }
@@ -401,8 +268,6 @@ class MOZ_RAII AutoProfilerThreadSleep {
   explicit AutoProfilerThreadSleep() { profiler_thread_sleep(); }
 
   ~AutoProfilerThreadSleep() { profiler_thread_wake(); }
-
- private:
 };
 
 // Temporarily wake up the profiling of a thread while servicing events such as
@@ -426,14 +291,6 @@ class MOZ_RAII AutoProfilerThreadWake {
  private:
   bool mIssuedWake;
 };
-
-// Get the MOZ_PROFILER_STARTUP* environment variables that should be
-// supplied to a child process that is about to be launched, in order
-// to make that child process start with the same profiler settings as
-// in the current process.  The given function is invoked once for
-// each variable to be set.
-MFBT_API void GetProfilerEnvVarsForChildProcess(
-    std::function<void(const char* key, const char* value)>&& aSetEnv);
 
 }  // namespace baseprofiler
 }  // namespace mozilla

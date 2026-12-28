@@ -77,8 +77,8 @@ async function getFullProfilePath(pid) {
 //  may cause a mismatch if we test on on, say, a gnu hurd kernel, or on a
 // linux kernel running on sparc, but the feature will not break - only
 // the testing.
-const SIGUSR1 = Services.appinfo.OS === "Darwin" ? 30 : 10;
-const SIGUSR2 = Services.appinfo.OS === "Darwin" ? 31 : 12;
+const SIGUSR1 = 10;
+const SIGUSR2 = 12;
 
 // Derived heavily from equivalent sandbox testing code. For more details see:
 // https://searchfox.org/mozilla-central/rev/1aaacaeb4fa3aca6837ecc157e43e947229ba8ce/security/sandbox/test/browser_content_sandbox_utils.js#89

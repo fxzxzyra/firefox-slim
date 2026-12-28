@@ -18,10 +18,10 @@
 
 #include "mozilla/ProfileChunkedBuffer.h"
 
-class StackWalkControl;
-
-void DoNativeBacktraceDirect(const void* stackTop, NativeStack& aNativeStack,
-                             StackWalkControl* aStackWalkControlIfSupported);
+// Replace aNativeStack with a bounded capture, starting at aFirstFramePC.
+// aFirstFramePC may be null to use the default starting point.
+void DoNativeBacktraceDirect(const void* aFirstFramePC,
+                             NativeStack& aNativeStack);
 
 bool profiler_backtrace_into_buffer(
     mozilla::ProfileChunkedBuffer& aChunkedBuffer, NativeStack& aNativeStack);

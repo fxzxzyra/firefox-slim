@@ -366,8 +366,6 @@ def add_extra_options(config, tests):
 
         extra_options = mozharness.setdefault("extra-options", [])
 
-        test_platform = test["test-platform"]
-
         if test["raptor"].pop("run-visual-metrics", False):
             extra_options.append("--browsertime-video")
             extra_options.append("--browsertime-visualmetrics")
@@ -395,11 +393,6 @@ def add_extra_options(config, tests):
                 extra_options.append(
                     "--test-url-params={}".format(param.replace(" ", ""))
                 )
-
-        if "windows" in test_platform and (
-            uses_speedometer_3_harness(test) or "tp6" in test["test-name"]
-        ):
-            extra_options.append("--power-test")
 
         extra_options.append("--project={}".format(config.params.get("project")))
 

@@ -5,7 +5,6 @@
 #ifndef ProfileBufferEntry_h
 #define ProfileBufferEntry_h
 
-#include "gtest/MozGtestFriend.h"
 #include "mozilla/BaseProfileJSONWriter.h"
 #include "mozilla/BaseProfilingCategory.h"
 #include "mozilla/HashFunctions.h"
@@ -13,10 +12,10 @@
 #include "mozilla/Maybe.h"
 #include "mozilla/ProfileBufferEntryKinds.h"
 #include "mozilla/UniquePtr.h"
-#include "mozilla/Variant.h"
 
 #include <string>
 #include <type_traits>
+#include <utility>
 
 namespace mozilla {
 namespace baseprofiler {
@@ -59,11 +58,6 @@ class ProfileBufferEntry {
 #undef IS_KIND
 
  private:
-  FRIEND_TEST(ThreadProfile, InsertOneEntry);
-  FRIEND_TEST(ThreadProfile, InsertOneEntryWithTinyBuffer);
-  FRIEND_TEST(ThreadProfile, InsertEntriesNoWrap);
-  FRIEND_TEST(ThreadProfile, InsertEntriesWrap);
-  FRIEND_TEST(ThreadProfile, MemoryMeasure);
   friend class ProfileBuffer;
 
   Kind mKind;
@@ -86,35 +80,19 @@ class UniqueStacks {
  public:
   struct FrameKey {
     explicit FrameKey(const char* aLocation)
-        : mData(NormalFrameData{std::string(aLocation), false, 0, Nothing(),
-                                Nothing()}) {}
+        : mLocation(aLocation), mRelevantForJS(false) {}
 
     FrameKey(std::string&& aLocation, bool aRelevantForJS,
-             uint64_t aInnerWindowID, const Maybe<unsigned>& aLine,
-             const Maybe<unsigned>& aColumn,
              const Maybe<ProfilingCategoryPair>& aCategoryPair)
-        : mData(NormalFrameData{std::move(aLocation), aRelevantForJS,
-                                aInnerWindowID, aLine, aColumn,
-                                aCategoryPair}) {}
+        : mLocation(std::move(aLocation)),
+          mRelevantForJS(aRelevantForJS),
+          mCategoryPair(aCategoryPair) {}
 
-    FrameKey(const FrameKey& aToCopy) = default;
+    bool operator==(const FrameKey& aOther) const;
 
-    uint32_t Hash() const;
-    bool operator==(const FrameKey& aOther) const {
-      return mData == aOther.mData;
-    }
-
-    struct NormalFrameData {
-      bool operator==(const NormalFrameData& aOther) const;
-
-      std::string mLocation;
-      bool mRelevantForJS;
-      uint64_t mInnerWindowID;
-      Maybe<unsigned> mLine;
-      Maybe<unsigned> mColumn;
-      Maybe<ProfilingCategoryPair> mCategoryPair;
-    };
-    Variant<NormalFrameData> mData;
+    std::string mLocation;
+    bool mRelevantForJS;
+    Maybe<ProfilingCategoryPair> mCategoryPair;
   };
 
   struct FrameKeyHasher {
@@ -122,24 +100,13 @@ class UniqueStacks {
 
     static HashNumber hash(const FrameKey& aLookup) {
       HashNumber hash = 0;
-      if (aLookup.mData.is<FrameKey::NormalFrameData>()) {
-        const FrameKey::NormalFrameData& data =
-            aLookup.mData.as<FrameKey::NormalFrameData>();
-        if (!data.mLocation.empty()) {
-          hash = AddToHash(hash, HashString(data.mLocation.c_str(),
-                                            data.mLocation.length()));
-        }
-        hash = AddToHash(hash, data.mRelevantForJS);
-        hash = mozilla::AddToHash(hash, data.mInnerWindowID);
-        if (data.mLine.isSome()) {
-          hash = AddToHash(hash, *data.mLine);
-        }
-        if (data.mColumn.isSome()) {
-          hash = AddToHash(hash, *data.mColumn);
-        }
-        if (data.mCategoryPair.isSome()) {
-          hash = AddToHash(hash, static_cast<uint32_t>(*data.mCategoryPair));
-        }
+      if (!aLookup.mLocation.empty()) {
+        hash = AddToHash(hash, HashString(aLookup.mLocation.c_str(),
+                                          aLookup.mLocation.length()));
+      }
+      hash = AddToHash(hash, aLookup.mRelevantForJS);
+      if (aLookup.mCategoryPair.isSome()) {
+        hash = AddToHash(hash, static_cast<uint32_t>(*aLookup.mCategoryPair));
       }
       return hash;
     }
@@ -212,7 +179,7 @@ class UniqueStacks {
   }
 
  private:
-  void StreamNonJITFrame(const FrameKey& aFrame);
+  void StreamFrame(const FrameKey& aFrame);
   void StreamStack(const StackKey& aStack);
 
   UniquePtr<UniqueJSONStrings> mUniqueStrings;

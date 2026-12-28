@@ -7,7 +7,6 @@ const {
   initializeMeasurements,
   startMeasurements,
   stopMeasurements,
-  finalizeMeasurements,
 } = require("./utils/support_measurements");
 
 module.exports = logTest(
@@ -24,7 +23,6 @@ module.exports = logTest(
       context,
       commands,
       true,
-      context.options.browsertime.power_test,
       true
     );
 
@@ -154,7 +152,6 @@ module.exports = logTest(
         return true;
       });
     }
-    await finalizeMeasurements();
 
     return true;
   }

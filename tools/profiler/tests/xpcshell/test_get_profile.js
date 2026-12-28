@@ -25,6 +25,15 @@ add_task(async () => {
   // NOTE: The number of samples will be empty since we
   //       don't have any labels in the xpcshell code
 
+  // The device opens successfully but rejects writes, including buffered
+  // writes flushed while closing the stream.
+  await Assert.rejects(
+    Services.profiler.dumpProfileToFileAsync("/dev/full"),
+    /NS_ERROR_FAILURE/,
+    "A failed profile write must reject the export promise"
+  );
+  Assert.ok(Services.profiler.IsActive());
+
   await Services.profiler.StopProfiler();
   Assert.ok(!Services.profiler.IsActive());
 });

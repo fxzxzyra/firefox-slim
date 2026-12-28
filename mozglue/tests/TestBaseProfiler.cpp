@@ -10,33 +10,32 @@
 #include "mozilla/FailureLatch.h"
 #include "mozilla/NotNull.h"
 #include "mozilla/ProgressLogger.h"
+#include "mozilla/ScopeExit.h"
 #include "mozilla/ProportionValue.h"
 
 #include "mozilla/BaseProfilerMarkerTypes.h"
 #include "mozilla/leb128iterator.h"
-#include "mozilla/ModuloBuffer.h"
+#include "mozilla/Maybe.h"
 #include "mozilla/mozalloc.h"
 #include "mozilla/PowerOfTwo.h"
 #include "mozilla/ProfileBufferChunk.h"
 #include "mozilla/ProfileBufferChunkManagerSingle.h"
 #include "mozilla/ProfileBufferChunkManagerWithLocalLimit.h"
 #include "mozilla/ProfileBufferControlledChunkManager.h"
+#include "mozilla/ProfileBufferEntrySerialization.h"
 #include "mozilla/ProfileChunkedBuffer.h"
+#include "mozilla/UniquePtr.h"
 #include "mozilla/Vector.h"
-
-#if defined(_MSC_VER) || defined(__MINGW32__)
-#  include <windows.h>
-#  include <mmsystem.h>
-#  include <process.h>
-#else
-#  include <errno.h>
-#  include <time.h>
-#endif
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
+#include <cstring>
 #include <iostream>
+#include <iterator>
+#include <limits>
 #include <random>
+#include <string>
 #include <thread>
 #include <type_traits>
 #include <utility>
@@ -528,6 +527,13 @@ void TestBaseAndProfilerDetail() {
 
     const std::string tooBigPidString = maxPidString + "0";
     MOZ_RELEASE_ASSERT(!FilterHasPid(tooBigPidString.c_str(), maxPid));
+
+    // This overflow wraps back to maxNumber and defeats a post-multiply check.
+    const std::string overflowingPidString = maxPidString + "9";
+    MOZ_RELEASE_ASSERT(!FilterHasPid(overflowingPidString.c_str(), maxPid));
+    const char* const overflowingFilters[] = {overflowingPidString.c_str()};
+    MOZ_RELEASE_ASSERT(mozilla::profiler::detail::FiltersExcludePid(
+        overflowingFilters, maxPid));
   }
 
   {
@@ -1145,25 +1151,11 @@ void TestProgressLogger() {
   printf("TestProgressLogger done\n");
 }
 
-[[maybe_unused]] static void SleepMilli(unsigned aMilliseconds) {
-#if defined(_MSC_VER) || defined(__MINGW32__)
-  Sleep(aMilliseconds);
-#else
-  struct timespec ts = {/* .tv_sec */ static_cast<time_t>(aMilliseconds / 1000),
-                        /* ts.tv_nsec */ long(aMilliseconds % 1000) * 1000000};
-  struct timespec tr = {0, 0};
-  while (nanosleep(&ts, &tr)) {
-    if (errno == EINTR) {
-      ts = tr;
-    } else {
-      printf("nanosleep() -> %s\n", strerror(errno));
-      exit(1);
-    }
-  }
-#endif
+static void SleepMilli(unsigned aMilliseconds) {
+  std::this_thread::sleep_for(std::chrono::milliseconds(aMilliseconds));
 }
 
-[[maybe_unused]] static void WaitUntilTimeStampChanges(
+static void WaitUntilTimeStampChanges(
     const mozilla::TimeStamp& aTimeStampToCompare = mozilla::TimeStamp::Now()) {
   while (aTimeStampToCompare == mozilla::TimeStamp::Now()) {
     SleepMilli(1);
@@ -1172,108 +1164,30 @@ void TestProgressLogger() {
 
 using namespace mozilla;
 
-void TestPowerOfTwoMask() {
-  printf("TestPowerOfTwoMask...\n");
-
-  static_assert(MakePowerOfTwoMask<uint32_t, 0>().MaskValue() == 0);
-  constexpr PowerOfTwoMask<uint32_t> c0 = MakePowerOfTwoMask<uint32_t, 0>();
-  MOZ_RELEASE_ASSERT(c0.MaskValue() == 0);
-
-  static_assert(MakePowerOfTwoMask<uint32_t, 0xFFu>().MaskValue() == 0xFFu);
-  constexpr PowerOfTwoMask<uint32_t> cFF =
-      MakePowerOfTwoMask<uint32_t, 0xFFu>();
-  MOZ_RELEASE_ASSERT(cFF.MaskValue() == 0xFFu);
-
-  static_assert(MakePowerOfTwoMask<uint32_t, 0xFFFFFFFFu>().MaskValue() ==
-                0xFFFFFFFFu);
-  constexpr PowerOfTwoMask<uint32_t> cFFFFFFFF =
-      MakePowerOfTwoMask<uint32_t, 0xFFFFFFFFu>();
-  MOZ_RELEASE_ASSERT(cFFFFFFFF.MaskValue() == 0xFFFFFFFFu);
-
-  struct TestDataU32 {
-    uint32_t mInput;
-    uint32_t mMask;
-  };
-  // clang-format off
-  TestDataU32 tests[] = {
-    { 0, 0 },
-    { 1, 1 },
-    { 2, 3 },
-    { 3, 3 },
-    { 4, 7 },
-    { 5, 7 },
-    { (1u << 31) - 1, (1u << 31) - 1 },
-    { (1u << 31), uint32_t(-1) },
-    { (1u << 31) + 1, uint32_t(-1) },
-    { uint32_t(-1), uint32_t(-1) }
-  };
-  // clang-format on
-  for (const TestDataU32& test : tests) {
-    PowerOfTwoMask<uint32_t> p2m(test.mInput);
-    MOZ_RELEASE_ASSERT(p2m.MaskValue() == test.mMask);
-    for (const TestDataU32& inner : tests) {
-      if (p2m.MaskValue() != uint32_t(-1)) {
-        MOZ_RELEASE_ASSERT((inner.mInput % p2m) ==
-                           (inner.mInput % (p2m.MaskValue() + 1)));
-      }
-      MOZ_RELEASE_ASSERT((inner.mInput & p2m) == (inner.mInput % p2m));
-      MOZ_RELEASE_ASSERT((p2m & inner.mInput) == (inner.mInput & p2m));
-    }
-  }
-
-  printf("TestPowerOfTwoMask done\n");
-}
-
 void TestPowerOfTwo() {
-  printf("TestPowerOfTwo...\n");
+  static_assert(MakePowerOfTwo32<1>().Value() == 1);
+  static_assert(MakePowerOfTwo32<128>().Value() == 128);
+  static_assert(MakePowerOfTwo32<0x80000000u>().Value() == 0x80000000u);
 
-  static_assert(MakePowerOfTwo<uint32_t, 1>().Value() == 1);
-  constexpr PowerOfTwo<uint32_t> c1 = MakePowerOfTwo<uint32_t, 1>();
-  MOZ_RELEASE_ASSERT(c1.Value() == 1);
-  static_assert(MakePowerOfTwo<uint32_t, 1>().Mask().MaskValue() == 0);
-
-  static_assert(MakePowerOfTwo<uint32_t, 128>().Value() == 128);
-  constexpr PowerOfTwo<uint32_t> c128 = MakePowerOfTwo<uint32_t, 128>();
-  MOZ_RELEASE_ASSERT(c128.Value() == 128);
-  static_assert(MakePowerOfTwo<uint32_t, 128>().Mask().MaskValue() == 127);
-
-  static_assert(MakePowerOfTwo<uint32_t, 0x80000000u>().Value() == 0x80000000u);
-  constexpr PowerOfTwo<uint32_t> cMax = MakePowerOfTwo<uint32_t, 0x80000000u>();
-  MOZ_RELEASE_ASSERT(cMax.Value() == 0x80000000u);
-  static_assert(MakePowerOfTwo<uint32_t, 0x80000000u>().Mask().MaskValue() ==
-                0x7FFFFFFFu);
-
-  struct TestDataU32 {
+  constexpr uint32_t maxPower = 1u << 31;
+  constexpr struct {
     uint32_t mInput;
-    uint32_t mValue;
-    uint32_t mMask;
+    uint32_t mExpected;
+  } tests[] = {
+      {0, 1},
+      {1, 1},
+      {2, 2},
+      {3, 4},
+      {4, 4},
+      {5, 8},
+      {maxPower - 1, maxPower},
+      {maxPower, maxPower},
+      {maxPower + 1, maxPower},
+      {UINT32_MAX, maxPower},
   };
-  // clang-format off
-  TestDataU32 tests[] = {
-    { 0, 1, 0 },
-    { 1, 1, 0 },
-    { 2, 2, 1 },
-    { 3, 4, 3 },
-    { 4, 4, 3 },
-    { 5, 8, 7 },
-    { (1u << 31) - 1, (1u << 31), (1u << 31) - 1 },
-    { (1u << 31), (1u << 31), (1u << 31) - 1 },
-    { (1u << 31) + 1, (1u << 31), (1u << 31) - 1 },
-    { uint32_t(-1), (1u << 31), (1u << 31) - 1 }
-  };
-  // clang-format on
-  for (const TestDataU32& test : tests) {
-    PowerOfTwo<uint32_t> p2(test.mInput);
-    MOZ_RELEASE_ASSERT(p2.Value() == test.mValue);
-    MOZ_RELEASE_ASSERT(p2.MaskValue() == test.mMask);
-    PowerOfTwoMask<uint32_t> p2m = p2.Mask();
-    MOZ_RELEASE_ASSERT(p2m.MaskValue() == test.mMask);
-    for (const TestDataU32& inner : tests) {
-      MOZ_RELEASE_ASSERT((inner.mInput % p2) == (inner.mInput % p2.Value()));
-    }
+  for (const auto& test : tests) {
+    MOZ_RELEASE_ASSERT(PowerOfTwo32(test.mInput).Value() == test.mExpected);
   }
-
-  printf("TestPowerOfTwo done\n");
 }
 
 void TestLEB128() {
@@ -3334,306 +3248,6 @@ static void TestChunkedBufferSingle() {
   printf("TestChunkedBufferSingle done\n");
 }
 
-static void TestModuloBuffer(ModuloBuffer<>& mb, uint32_t MBSize) {
-  using MB = ModuloBuffer<>;
-
-  MOZ_RELEASE_ASSERT(mb.BufferLength().Value() == MBSize);
-
-  // Iterator comparisons.
-  MOZ_RELEASE_ASSERT(mb.ReaderAt(2) == mb.ReaderAt(2));
-  MOZ_RELEASE_ASSERT(mb.ReaderAt(2) != mb.ReaderAt(3));
-  MOZ_RELEASE_ASSERT(mb.ReaderAt(2) < mb.ReaderAt(3));
-  MOZ_RELEASE_ASSERT(mb.ReaderAt(2) <= mb.ReaderAt(2));
-  MOZ_RELEASE_ASSERT(mb.ReaderAt(2) <= mb.ReaderAt(3));
-  MOZ_RELEASE_ASSERT(mb.ReaderAt(3) > mb.ReaderAt(2));
-  MOZ_RELEASE_ASSERT(mb.ReaderAt(2) >= mb.ReaderAt(2));
-  MOZ_RELEASE_ASSERT(mb.ReaderAt(3) >= mb.ReaderAt(2));
-
-  // Iterators indices don't wrap around (even though they may be pointing at
-  // the same location).
-  MOZ_RELEASE_ASSERT(mb.ReaderAt(2) != mb.ReaderAt(MBSize + 2));
-  MOZ_RELEASE_ASSERT(mb.ReaderAt(MBSize + 2) != mb.ReaderAt(2));
-
-  // Dereference.
-  static_assert(std::is_same<decltype(*mb.ReaderAt(0)), const MB::Byte&>::value,
-                "Dereferencing from a reader should return const Byte*");
-  static_assert(std::is_same<decltype(*mb.WriterAt(0)), MB::Byte&>::value,
-                "Dereferencing from a writer should return Byte*");
-  // Contiguous between 0 and MBSize-1.
-  MOZ_RELEASE_ASSERT(&*mb.ReaderAt(MBSize - 1) ==
-                     &*mb.ReaderAt(0) + (MBSize - 1));
-  // Wraps around.
-  MOZ_RELEASE_ASSERT(&*mb.ReaderAt(MBSize) == &*mb.ReaderAt(0));
-  MOZ_RELEASE_ASSERT(&*mb.ReaderAt(MBSize + MBSize - 1) ==
-                     &*mb.ReaderAt(MBSize - 1));
-  MOZ_RELEASE_ASSERT(&*mb.ReaderAt(MBSize + MBSize) == &*mb.ReaderAt(0));
-  // Power of 2 modulo wrapping.
-  MOZ_RELEASE_ASSERT(&*mb.ReaderAt(uint32_t(-1)) == &*mb.ReaderAt(MBSize - 1));
-  MOZ_RELEASE_ASSERT(&*mb.ReaderAt(static_cast<MB::Index>(-1)) ==
-                     &*mb.ReaderAt(MBSize - 1));
-
-  // Arithmetic.
-  MB::Reader arit = mb.ReaderAt(0);
-  MOZ_RELEASE_ASSERT(++arit == mb.ReaderAt(1));
-  MOZ_RELEASE_ASSERT(arit == mb.ReaderAt(1));
-
-  MOZ_RELEASE_ASSERT(--arit == mb.ReaderAt(0));
-  MOZ_RELEASE_ASSERT(arit == mb.ReaderAt(0));
-
-  MOZ_RELEASE_ASSERT(arit++ == mb.ReaderAt(0));
-  MOZ_RELEASE_ASSERT(arit == mb.ReaderAt(1));
-
-  MOZ_RELEASE_ASSERT(arit-- == mb.ReaderAt(1));
-  MOZ_RELEASE_ASSERT(arit == mb.ReaderAt(0));
-
-  MOZ_RELEASE_ASSERT(arit + 3 == mb.ReaderAt(3));
-  MOZ_RELEASE_ASSERT(arit == mb.ReaderAt(0));
-
-  MOZ_RELEASE_ASSERT(4 + arit == mb.ReaderAt(4));
-  MOZ_RELEASE_ASSERT(arit == mb.ReaderAt(0));
-
-  // (Can't have assignments inside asserts, hence the split.)
-  const bool checkPlusEq = ((arit += 3) == mb.ReaderAt(3));
-  MOZ_RELEASE_ASSERT(checkPlusEq);
-  MOZ_RELEASE_ASSERT(arit == mb.ReaderAt(3));
-
-  MOZ_RELEASE_ASSERT((arit - 2) == mb.ReaderAt(1));
-  MOZ_RELEASE_ASSERT(arit == mb.ReaderAt(3));
-
-  const bool checkMinusEq = ((arit -= 2) == mb.ReaderAt(1));
-  MOZ_RELEASE_ASSERT(checkMinusEq);
-  MOZ_RELEASE_ASSERT(arit == mb.ReaderAt(1));
-
-  // Random access.
-  MOZ_RELEASE_ASSERT(&arit[3] == &*(arit + 3));
-  MOZ_RELEASE_ASSERT(arit == mb.ReaderAt(1));
-
-  // Iterator difference.
-  MOZ_RELEASE_ASSERT(mb.ReaderAt(3) - mb.ReaderAt(1) == 2);
-  MOZ_RELEASE_ASSERT(mb.ReaderAt(1) - mb.ReaderAt(3) == MB::Index(-2));
-
-  // Only testing Writer, as Reader is just a subset with no code differences.
-  MB::Writer it = mb.WriterAt(0);
-  MOZ_RELEASE_ASSERT(it.CurrentIndex() == 0);
-
-  // Write two characters at the start.
-  it.WriteObject('x');
-  it.WriteObject('y');
-
-  // Backtrack to read them.
-  it -= 2;
-  // PeekObject should read without moving.
-  MOZ_RELEASE_ASSERT(it.PeekObject<char>() == 'x');
-  MOZ_RELEASE_ASSERT(it.CurrentIndex() == 0);
-  // ReadObject should read and move past the character.
-  MOZ_RELEASE_ASSERT(it.ReadObject<char>() == 'x');
-  MOZ_RELEASE_ASSERT(it.CurrentIndex() == 1);
-  MOZ_RELEASE_ASSERT(it.PeekObject<char>() == 'y');
-  MOZ_RELEASE_ASSERT(it.CurrentIndex() == 1);
-  MOZ_RELEASE_ASSERT(it.ReadObject<char>() == 'y');
-  MOZ_RELEASE_ASSERT(it.CurrentIndex() == 2);
-
-  // Checking that a reader can be created from a writer.
-  MB::Reader it2(it);
-  MOZ_RELEASE_ASSERT(it2.CurrentIndex() == 2);
-  // Or assigned.
-  it2 = it;
-  MOZ_RELEASE_ASSERT(it2.CurrentIndex() == 2);
-
-  // Iterator traits.
-  static_assert(std::is_same<std::iterator_traits<MB::Reader>::difference_type,
-                             MB::Index>::value,
-                "ModuloBuffer::Reader::difference_type should be Index");
-  static_assert(std::is_same<std::iterator_traits<MB::Reader>::value_type,
-                             MB::Byte>::value,
-                "ModuloBuffer::Reader::value_type should be Byte");
-  static_assert(std::is_same<std::iterator_traits<MB::Reader>::pointer,
-                             const MB::Byte*>::value,
-                "ModuloBuffer::Reader::pointer should be const Byte*");
-  static_assert(std::is_same<std::iterator_traits<MB::Reader>::reference,
-                             const MB::Byte&>::value,
-                "ModuloBuffer::Reader::reference should be const Byte&");
-  static_assert(std::is_base_of<
-                    std::input_iterator_tag,
-                    std::iterator_traits<MB::Reader>::iterator_category>::value,
-                "ModuloBuffer::Reader::iterator_category should be derived "
-                "from input_iterator_tag");
-  static_assert(std::is_base_of<
-                    std::forward_iterator_tag,
-                    std::iterator_traits<MB::Reader>::iterator_category>::value,
-                "ModuloBuffer::Reader::iterator_category should be derived "
-                "from forward_iterator_tag");
-  static_assert(std::is_base_of<
-                    std::bidirectional_iterator_tag,
-                    std::iterator_traits<MB::Reader>::iterator_category>::value,
-                "ModuloBuffer::Reader::iterator_category should be derived "
-                "from bidirectional_iterator_tag");
-  static_assert(
-      std::is_same<std::iterator_traits<MB::Reader>::iterator_category,
-                   std::random_access_iterator_tag>::value,
-      "ModuloBuffer::Reader::iterator_category should be "
-      "random_access_iterator_tag");
-
-  // Use as input iterator by std::string constructor (which is only considered
-  // with proper input iterators.)
-  std::string s(mb.ReaderAt(0), mb.ReaderAt(2));
-  MOZ_RELEASE_ASSERT(s == "xy");
-
-  // Write 4-byte number at index 2.
-  it.WriteObject(int32_t(123));
-  MOZ_RELEASE_ASSERT(it.CurrentIndex() == 6);
-  // And another, which should now wrap around (but index continues on.)
-  it.WriteObject(int32_t(456));
-  MOZ_RELEASE_ASSERT(it.CurrentIndex() == MBSize + 2);
-  // Even though index==MBSize+2, we can read the object we wrote at 2.
-  MOZ_RELEASE_ASSERT(it.ReadObject<int32_t>() == 123);
-  MOZ_RELEASE_ASSERT(it.CurrentIndex() == MBSize + 6);
-  // And similarly, index MBSize+6 points at the same location as index 6.
-  MOZ_RELEASE_ASSERT(it.ReadObject<int32_t>() == 456);
-  MOZ_RELEASE_ASSERT(it.CurrentIndex() == MBSize + MBSize + 2);
-}
-
-void TestModuloBuffer() {
-  printf("TestModuloBuffer...\n");
-
-  // Testing ModuloBuffer with default template arguments.
-  using MB = ModuloBuffer<>;
-
-  // Only 8-byte buffers, to easily test wrap-around.
-  constexpr uint32_t MBSize = 8;
-
-  // MB with self-allocated heap buffer.
-  MB mbByLength(MakePowerOfTwo32<MBSize>());
-  TestModuloBuffer(mbByLength, MBSize);
-
-  // MB taking ownership of a provided UniquePtr to a buffer.
-  auto uniqueBuffer = std::make_unique<uint8_t[]>(MBSize);
-  MB mbByUniquePtr(std::make_unique<uint8_t[]>(MBSize),
-                   MakePowerOfTwo32<MBSize>());
-  TestModuloBuffer(mbByUniquePtr, MBSize);
-
-  // MB using part of a buffer on the stack. The buffer is three times the
-  // required size: The middle third is where ModuloBuffer will work, the first
-  // and last thirds are only used to later verify that ModuloBuffer didn't go
-  // out of its bounds.
-  uint8_t buffer[MBSize * 3];
-  // Pre-fill the buffer with a known pattern, so we can later see what changed.
-  for (size_t i = 0; i < MBSize * 3; ++i) {
-    buffer[i] = uint8_t('A' + i);
-  }
-  MB mbByBuffer(&buffer[MBSize], MakePowerOfTwo32<MBSize>());
-  TestModuloBuffer(mbByBuffer, MBSize);
-
-  // Check that only the provided stack-based sub-buffer was modified.
-  uint32_t changed = 0;
-  for (size_t i = MBSize; i < MBSize * 2; ++i) {
-    changed += (buffer[i] == uint8_t('A' + i)) ? 0 : 1;
-  }
-  // Expect at least 75% changes.
-  MOZ_RELEASE_ASSERT(changed >= MBSize * 6 / 8);
-
-  // Everything around the sub-buffer should be unchanged.
-  for (size_t i = 0; i < MBSize; ++i) {
-    MOZ_RELEASE_ASSERT(buffer[i] == uint8_t('A' + i));
-  }
-  for (size_t i = MBSize * 2; i < MBSize * 3; ++i) {
-    MOZ_RELEASE_ASSERT(buffer[i] == uint8_t('A' + i));
-  }
-
-  // Check that move-construction is allowed. This verifies that we do not
-  // crash from a double free, when `mbByBuffer` and `mbByStolenBuffer` are both
-  // destroyed at the end of this function.
-  MB mbByStolenBuffer = std::move(mbByBuffer);
-  TestModuloBuffer(mbByStolenBuffer, MBSize);
-
-  // Check that only the provided stack-based sub-buffer was modified.
-  changed = 0;
-  for (size_t i = MBSize; i < MBSize * 2; ++i) {
-    changed += (buffer[i] == uint8_t('A' + i)) ? 0 : 1;
-  }
-  // Expect at least 75% changes.
-  MOZ_RELEASE_ASSERT(changed >= MBSize * 6 / 8);
-
-  // Everything around the sub-buffer should be unchanged.
-  for (size_t i = 0; i < MBSize; ++i) {
-    MOZ_RELEASE_ASSERT(buffer[i] == uint8_t('A' + i));
-  }
-  for (size_t i = MBSize * 2; i < MBSize * 3; ++i) {
-    MOZ_RELEASE_ASSERT(buffer[i] == uint8_t('A' + i));
-  }
-
-  // This test function does a `ReadInto` as directed, and checks that the
-  // result is the same as if the copy had been done manually byte-by-byte.
-  // `TestReadInto(3, 7, 2)` copies from index 3 to index 7, 2 bytes long.
-  // Return the output string (from `ReadInto`) for external checks.
-  auto TestReadInto = [](MB::Index aReadFrom, MB::Index aWriteTo,
-                         MB::Length aBytes) {
-    constexpr uint32_t TRISize = 16;
-
-    // Prepare an input buffer, all different elements.
-    uint8_t input[TRISize + 1] = "ABCDEFGHIJKLMNOP";
-    const MB mbInput(input, MakePowerOfTwo32<TRISize>());
-
-    // Prepare an output buffer, different from input.
-    uint8_t output[TRISize + 1] = "abcdefghijklmnop";
-    MB mbOutput(output, MakePowerOfTwo32<TRISize>());
-
-    // Run ReadInto.
-    auto writer = mbOutput.WriterAt(aWriteTo);
-    mbInput.ReaderAt(aReadFrom).ReadInto(writer, aBytes);
-
-    // Do the same operation manually.
-    uint8_t outputCheck[TRISize + 1] = "abcdefghijklmnop";
-    MB mbOutputCheck(outputCheck, MakePowerOfTwo32<TRISize>());
-    auto readerCheck = mbInput.ReaderAt(aReadFrom);
-    auto writerCheck = mbOutputCheck.WriterAt(aWriteTo);
-    for (MB::Length i = 0; i < aBytes; ++i) {
-      *writerCheck++ = *readerCheck++;
-    }
-
-    // Compare the two outputs.
-    for (uint32_t i = 0; i < TRISize; ++i) {
-#ifdef TEST_MODULOBUFFER_FAILURE_DEBUG
-      // Only used when debugging failures.
-      if (output[i] != outputCheck[i]) {
-        printf(
-            "*** from=%u to=%u bytes=%u i=%u\ninput:  '%s'\noutput: "
-            "'%s'\ncheck:  '%s'\n",
-            unsigned(aReadFrom), unsigned(aWriteTo), unsigned(aBytes),
-            unsigned(i), input, output, outputCheck);
-      }
-#endif
-      MOZ_RELEASE_ASSERT(output[i] == outputCheck[i]);
-    }
-
-#ifdef TEST_MODULOBUFFER_HELPER
-    // Only used when adding more tests.
-    printf("*** from=%u to=%u bytes=%u output: %s\n", unsigned(aReadFrom),
-           unsigned(aWriteTo), unsigned(aBytes), output);
-#endif
-
-    return std::string(reinterpret_cast<const char*>(output));
-  };
-
-  // A few manual checks:
-  constexpr uint32_t TRISize = 16;
-  MOZ_RELEASE_ASSERT(TestReadInto(0, 0, 0) == "abcdefghijklmnop");
-  MOZ_RELEASE_ASSERT(TestReadInto(0, 0, TRISize) == "ABCDEFGHIJKLMNOP");
-  MOZ_RELEASE_ASSERT(TestReadInto(0, 5, TRISize) == "LMNOPABCDEFGHIJK");
-  MOZ_RELEASE_ASSERT(TestReadInto(5, 0, TRISize) == "FGHIJKLMNOPABCDE");
-
-  // Test everything! (16^3 = 4096, not too much.)
-  for (MB::Index r = 0; r < TRISize; ++r) {
-    for (MB::Index w = 0; w < TRISize; ++w) {
-      for (MB::Length len = 0; len < TRISize; ++len) {
-        TestReadInto(r, w, len);
-      }
-    }
-  }
-
-  printf("TestModuloBuffer done\n");
-}
-
 void TestLiteralEmptyStringView() {
   printf("TestLiteralEmptyStringView...\n");
 
@@ -3879,6 +3493,26 @@ void TestProfilerStringView() {
       MOZ_RELEASE_ASSERT(outerBSV.IsReference() == (read != 4));
     });
     MOZ_RELEASE_ASSERT(read == 4);
+
+    // Re-read the split string into a view that already owns a buffer.
+    auto& alias = outerBSV;
+    outerBSV = std::move(alias);
+    MOZ_RELEASE_ASSERT(outerBSV.Length() == stringSize);
+    read = 0;
+    cb.ReadEach([&](ProfileBufferEntryReader& aER) {
+      auto replacement = aER.ReadObject<ProfilerStringView<CHAR>>();
+      if (++read == stringCount) {
+        MOZ_RELEASE_ASSERT(!replacement.IsLiteral() &&
+                           !replacement.IsReference());
+        auto* data = replacement.StringView().data();
+        outerBSV = std::move(replacement);
+        MOZ_RELEASE_ASSERT(outerBSV.StringView().data() == data);
+      }
+    });
+    MOZ_RELEASE_ASSERT(read == stringCount);
+    MOZ_RELEASE_ASSERT(outerBSV.Length() == stringSize);
+    outerBSV = nullptr;
+    MOZ_RELEASE_ASSERT(outerBSV.IsLiteral() && outerBSV.Length() == 0);
   }
 
   if constexpr (std::is_same_v<CHAR, char>) {
@@ -3889,7 +3523,6 @@ void TestProfilerStringView() {
 }
 
 void TestProfilerDependencies() {
-  TestPowerOfTwoMask();
   TestPowerOfTwo();
   TestLEB128();
   TestJSONTimeOutput();
@@ -3901,7 +3534,6 @@ void TestProfilerDependencies() {
   TestControlledChunkManagerWithLocalLimit();
   TestChunkedBuffer();
   TestChunkedBufferSingle();
-  TestModuloBuffer();
   TestLiteralEmptyStringView();
   TestProfilerStringView<char>();
   TestProfilerStringView<char16_t>();
@@ -3950,9 +3582,33 @@ void TestProfiler() {
   printf("TestProfiler starting -- pid: %" PRIu64 ", tid: %" PRIu64 "\n",
          uint64_t(baseprofiler::profiler_current_process_id().ToNumber()),
          uint64_t(baseprofiler::profiler_current_thread_id().ToNumber()));
-  // ::SleepMilli(10000);
 
   TestProfilerDependencies();
+
+  {
+    baseprofiler::ProfilingStack stack;
+    stack.pushLabelFrame("Base stack growth", "dynamic label",
+                         baseprofiler::ProfilingCategoryPair::OTHER);
+    const uint32_t initialCapacity = stack.stackCapacity();
+    const uint32_t frameCount = initialCapacity * 2 + 1;
+    for (uint32_t i = 1; i < frameCount; ++i) {
+      stack.pushLabelFrame("Base stack growth", "dynamic label",
+                           baseprofiler::ProfilingCategoryPair::OTHER);
+    }
+    MOZ_RELEASE_ASSERT(stack.stackSize() == frameCount);
+    MOZ_RELEASE_ASSERT(stack.stackCapacity() > initialCapacity * 2);
+    for (uint32_t i = 0; i < frameCount; ++i) {
+      const auto& frame = stack.frames[i];
+      MOZ_RELEASE_ASSERT(strcmp(frame.label(), "Base stack growth") == 0);
+      MOZ_RELEASE_ASSERT(strcmp(frame.dynamicString(), "dynamic label") == 0);
+      MOZ_RELEASE_ASSERT(frame.categoryPair() ==
+                         baseprofiler::ProfilingCategoryPair::OTHER);
+    }
+    for (uint32_t i = 0; i < frameCount; ++i) {
+      stack.pop();
+    }
+    MOZ_RELEASE_ASSERT(stack.stackSize() == 0);
+  }
 
   {
     MOZ_RELEASE_ASSERT(!baseprofiler::profiler_is_active());
@@ -3989,6 +3645,22 @@ void TestProfiler() {
     MOZ_RELEASE_ASSERT(baseprofiler::profiler_is_active());
     MOZ_RELEASE_ASSERT(baseprofiler::profiler_thread_is_being_profiled());
     MOZ_RELEASE_ASSERT(!baseprofiler::profiler_thread_is_sleeping());
+
+    // Marker backtraces retain label frames without a fabricated native PC.
+    {
+      AUTO_BASE_PROFILER_LABEL("Base capture label", OTHER);
+      auto stack = baseprofiler::profiler_capture_backtrace();
+      MOZ_RELEASE_ASSERT(stack);
+      size_t labels = 0;
+      stack->ReadEach([&](ProfileBufferEntryReader& reader) {
+        const auto kind = reader.ReadObject<ProfileBufferEntryKind>();
+        MOZ_RELEASE_ASSERT(kind != ProfileBufferEntryKind::NativeLeafAddr);
+        if (kind == ProfileBufferEntryKind::Label) {
+          ++labels;
+        }
+      });
+      MOZ_RELEASE_ASSERT(labels > 0);
+    }
 
     sStopFibonacci = false;
 
@@ -4768,7 +4440,6 @@ void TestProfilerMarkers() {
       "TestProfilerMarkers -- pid: %" PRIu64 ", tid: %" PRIu64 "\n",
       uint64_t(mozilla::baseprofiler::profiler_current_process_id().ToNumber()),
       uint64_t(mozilla::baseprofiler::profiler_current_thread_id().ToNumber()));
-  // ::SleepMilli(10000);
 
   TestUniqueJSONStrings();
   TestMarkerCategory();
@@ -4780,16 +4451,10 @@ void TestProfilerMarkers() {
   printf("TestProfilerMarkers done\n");
 }
 
-#if defined(XP_WIN)
-int wmain()
-#else
-int main()
-#endif  // defined(XP_WIN)
-{
+int main() {
   printf("BaseTestProfiler -- pid: %" PRIu64 ", tid: %" PRIu64 "\n",
          uint64_t(baseprofiler::profiler_current_process_id().ToNumber()),
          uint64_t(baseprofiler::profiler_current_thread_id().ToNumber()));
-  // ::SleepMilli(10000);
 
   TestFailureLatch();
   TestProfilerUtils();
@@ -4799,8 +4464,17 @@ int main()
   TestProgressLogger();
 
   {
-    printf("profiler_init()...\n");
-    AUTO_BASE_PROFILER_INIT;
+    // The first ensure call initializes the profiler before taking its state
+    // lock. Re-entering that lock during initialization would hang this test.
+    const char* filters[] = {"GeckoMain"};
+    baseprofiler::profiler_ensure_started(
+        baseprofiler::BASE_PROFILER_DEFAULT_ENTRIES,
+        BASE_PROFILER_DEFAULT_INTERVAL,
+        baseprofiler::ProfilerFeature::NoStackSampling, filters,
+        std::size(filters));
+    auto shutdown = MakeScopeExit([] { baseprofiler::profiler_shutdown(); });
+    MOZ_RELEASE_ASSERT(baseprofiler::profiler_is_active());
+    baseprofiler::profiler_stop();
 
     TestProfiler();
     TestProfilerMarkers();

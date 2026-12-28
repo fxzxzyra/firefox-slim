@@ -6,12 +6,14 @@
 
 #include "ipc/IPCMessageUtilsSpecializations.h"
 #include "jsapi.h"
+#include "js/Exception.h"
 #include "js/JSON.h"
 #include "js/PropertyAndElement.h"
 #include "js/Value.h"
 #include "mozilla/Assertions.h"
 #include "mozilla/JSONStringWriteFuncs.h"
-#include "platform.h"
+#include "mozilla/JSONWriter.h"
+#include "mozilla/UniquePtr.h"
 #include "mozilla/scache/StartupCacheUtils.h"
 #include "nsDirectoryServiceUtils.h"
 #include "nsIFile.h"
@@ -129,7 +131,7 @@ JSString* mozilla::ProfileGenerationAdditionalInformation::
   return result;
 }
 
-void mozilla::ProfileGenerationAdditionalInformation::ToJSValue(
+bool mozilla::ProfileGenerationAdditionalInformation::ToJSValue(
     JSContext* aCx, JS::MutableHandle<JS::Value> aRetVal) const {
   // Get the shared libraries array.
   JS::Rooted<JS::Value> sharedLibrariesVal(aCx);
@@ -137,80 +139,100 @@ void mozilla::ProfileGenerationAdditionalInformation::ToJSValue(
     JSONStringWriteFunc<nsCString> buffer;
     JSONWriter w(buffer, JSONWriter::SingleLineStyle);
     w.StartArrayElement();
-    AppendSharedLibraries(w, mSharedLibraries);
+    mSharedLibraries.AppendToJSON(w);
     w.EndArray();
     NS_ConvertUTF8toUTF16 buffer16(buffer.StringCRef());
-    MOZ_ALWAYS_TRUE(JS_ParseJSON(aCx,
-                                 static_cast<const char16_t*>(buffer16.get()),
-                                 buffer16.Length(), &sharedLibrariesVal));
+    if (!JS_ParseJSON(aCx, static_cast<const char16_t*>(buffer16.get()),
+                      buffer16.Length(), &sharedLibrariesVal)) {
+      return false;
+    }
   }
 
   // Create jsSources object, mapping source ID to an object with sourceText,
   // url, and sourceMapURL fields for WebChannel.
   JS::Rooted<JSObject*> jsSourcesObj(aCx, JS_NewPlainObject(aCx));
-  if (jsSourcesObj) {
-    for (const auto& entry : mJSSourceEntries) {
-      JS::Rooted<JSObject*> entryObj(aCx, JS_NewPlainObject(aCx));
-      if (!entryObj) {
-        continue;
+  if (!jsSourcesObj) {
+    return false;
+  }
+  for (const auto& entry : mJSSourceEntries) {
+    JS::Rooted<JSObject*> entryObj(aCx, JS_NewPlainObject(aCx));
+    if (!entryObj) {
+      return false;
+    }
+
+    // Only emit an entry if it has sourceText (for GET_JS_SOURCES) or
+    // sourceMapURL (for GET_SOURCE_MAP). A url alone is not useful to
+    // either webchannel operation.
+    bool hasData = false;
+
+    JSString* sourceStr =
+        MaybeCreateJSStringFromSourceData(aCx, entry.sourceData);
+    if (sourceStr) {
+      JS::Rooted<JS::Value> sourceVal(aCx, JS::StringValue(sourceStr));
+      if (!JS_SetProperty(aCx, entryObj, "sourceText", sourceVal)) {
+        return false;
       }
+      hasData = true;
+    } else if (JS_IsExceptionPending(aCx)) {
+      return false;
+    }
 
-      // Only emit an entry if it has sourceText (for GET_JS_SOURCES) or
-      // sourceMapURL (for GET_SOURCE_MAP). A url alone is not useful to
-      // either webchannel operation.
-      bool hasData = false;
-
-      JSString* sourceStr =
-          MaybeCreateJSStringFromSourceData(aCx, entry.sourceData);
-      if (sourceStr) {
-        JS::Rooted<JS::Value> sourceVal(aCx, JS::StringValue(sourceStr));
-        JS_SetProperty(aCx, entryObj, "sourceText", sourceVal);
-        hasData = true;
+    if (entry.sourceData.filePathLength() > 0) {
+      JSString* urlStr = JS_NewStringCopyUTF8N(
+          aCx, JS::UTF8Chars(entry.sourceData.filePath(),
+                             entry.sourceData.filePathLength()));
+      if (!urlStr) {
+        return false;
       }
-
-      if (entry.sourceData.filePathLength() > 0) {
-        JSString* urlStr = JS_NewStringCopyUTF8N(
-            aCx, JS::UTF8Chars(entry.sourceData.filePath(),
-                               entry.sourceData.filePathLength()));
-        if (urlStr) {
-          JS::Rooted<JS::Value> urlVal(aCx, JS::StringValue(urlStr));
-          JS_SetProperty(aCx, entryObj, "url", urlVal);
-        }
+      JS::Rooted<JS::Value> urlVal(aCx, JS::StringValue(urlStr));
+      if (!JS_SetProperty(aCx, entryObj, "url", urlVal)) {
+        return false;
       }
+    }
 
-      if (entry.sourceData.sourceMapURLLength() > 0) {
-        JSString* sourceMapURLStr =
-            JS_NewUCStringCopyN(aCx, entry.sourceData.sourceMapURL(),
-                                entry.sourceData.sourceMapURLLength());
-        if (sourceMapURLStr) {
-          JS::Rooted<JS::Value> sourceMapURLVal(
-              aCx, JS::StringValue(sourceMapURLStr));
-          JS_SetProperty(aCx, entryObj, "sourceMapURL", sourceMapURLVal);
-          hasData = true;
-        }
+    if (entry.sourceData.sourceMapURLLength() > 0) {
+      JSString* sourceMapURLStr =
+          JS_NewUCStringCopyN(aCx, entry.sourceData.sourceMapURL(),
+                              entry.sourceData.sourceMapURLLength());
+      if (!sourceMapURLStr) {
+        return false;
       }
+      JS::Rooted<JS::Value> sourceMapURLVal(aCx,
+                                            JS::StringValue(sourceMapURLStr));
+      if (!JS_SetProperty(aCx, entryObj, "sourceMapURL", sourceMapURLVal)) {
+        return false;
+      }
+      hasData = true;
+    }
 
-      if (hasData) {
-        JS::Rooted<JS::Value> entryVal(aCx, JS::ObjectValue(*entryObj));
-        JS_SetProperty(aCx, jsSourcesObj, PromiseFlatCString(entry.id).get(),
-                       entryVal);
+    if (hasData) {
+      JS::Rooted<JS::Value> entryVal(aCx, JS::ObjectValue(*entryObj));
+      if (!JS_SetProperty(aCx, jsSourcesObj, PromiseFlatCString(entry.id).get(),
+                          entryVal)) {
+        return false;
       }
     }
   }
 
   JS::Rooted<JSObject*> additionalInfoObj(aCx, JS_NewPlainObject(aCx));
+  if (!additionalInfoObj) {
+    return false;
+  }
   JS::Rooted<JS::Value> jsSourcesVal(aCx, JS::ObjectValue(*jsSourcesObj));
-  JS_SetProperty(aCx, additionalInfoObj, "sharedLibraries", sharedLibrariesVal);
-  JS_SetProperty(aCx, additionalInfoObj, "jsSources", jsSourcesVal);
+  if (!JS_SetProperty(aCx, additionalInfoObj, "sharedLibraries",
+                      sharedLibrariesVal) ||
+      !JS_SetProperty(aCx, additionalInfoObj, "jsSources", jsSourcesVal)) {
+    return false;
+  }
   aRetVal.setObject(*additionalInfoObj);
+  return true;
 }
 
 namespace IPC {
 
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(SharedLibrary, mStart, mEnd, mOffset,
                                   mBreakpadId, mCodeId, mModuleName,
-                                  mModulePath, mDebugName, mDebugPath, mVersion,
-                                  mArch);
+                                  mModulePath);
 
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(SharedLibraryInfo, mEntries);
 

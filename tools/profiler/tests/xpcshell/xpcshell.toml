@@ -33,11 +33,6 @@ skip-if = [
   "release_or_beta",
 ]
 
-["test_feature_java.js"]
-run-if = [
-  "os == 'android'",
-]
-
 ["test_feature_js.js"]
 skip-if = [
   "tsan", # Times out on TSan, bug 1612707
@@ -52,27 +47,14 @@ skip-if = [
 ]
 
 ["test_feature_nativeallocations.js"]
-skip-if = [
-  "os == 'android' && verify", # bug 1757528
-]
 
 ["test_feature_posix_signals.js"]
-run-if = [
-  # Currently only supported on Linux and macOS.
-  # Windows support: Bug 1867328
-  # Android support: Bug 1904639
-  "os == 'linux'",
-  "os == 'mac'",
-]
 skip-if = [
   "ccov", # The signals for the profiler conflict with the ccov signals
   "tsan", # We have intermittent timeout issues in TSan, see Bug 1889828
 ]
 
 # Native stackwalking is somewhat unreliable depending on the platform.
-#
-# We don't have frame pointers on macOS release and beta, so stack walking does not
-# work. See Bug 1571216 for more details.
 #
 # Linux can be very unreliable when native stackwalking through JavaScript code.
 # See Bug 1434402 for more details.
@@ -86,7 +68,6 @@ skip-if = [
 ["test_feature_stackwalking.js"]
 skip-if = [
   "asan",
-  "os == 'android' && release_or_beta", # Bug 1992989
   "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland' && opt && release_or_beta",
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && opt && release_or_beta",
   "tsan",
@@ -104,7 +85,6 @@ skip-if = [
 ["test_merged_stacks.js"]
 skip-if = [
   "asan",
-  "os == 'android' && release_or_beta", # Bug 1992989
   "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland' && opt && release_or_beta",
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && opt && release_or_beta",
   "tsan",

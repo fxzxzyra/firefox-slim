@@ -26,35 +26,16 @@
 // OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
 // SUCH DAMAGE.
 
-#include <stdio.h>
-#include <math.h>
-
+#include <errno.h>
 #include <pthread.h>
 #include <semaphore.h>
 #include <signal.h>
-#include <sys/time.h>
-#include <sys/resource.h>
 #include <sys/syscall.h>
 #include <sys/types.h>
-#include <stdlib.h>
-#include <sched.h>
+#include <time.h>
 #include <ucontext.h>
-// Ubuntu Dapper requires memory pages to be marked as
-// executable. Otherwise, OS raises an exception when executing code
-// in that page.
-#include <sys/types.h>  // mmap & munmap
-#include <sys/mman.h>   // mmap & munmap
-#include <sys/stat.h>   // open
-#include <fcntl.h>      // open
-#include <unistd.h>     // sysconf
-#include <semaphore.h>
-#ifdef __GLIBC__
-#  include <execinfo.h>  // backtrace, backtrace_symbols
-#endif                   // def __GLIBC__
-#include <strings.h>     // index
-#include <errno.h>
+#include <unistd.h>
 
-#include "prenv.h"
 #include "mozilla/PodOperations.h"
 
 using namespace mozilla;
@@ -68,61 +49,28 @@ static int64_t MicrosecondsSince1970() {
   return int64_t(tv.tv_sec) * 1000000 + int64_t(tv.tv_usec);
 }
 
-void* GetStackTop(void* aGuess) { return aGuess; }
-
 static void PopulateRegsFromContext(Registers& aRegs, ucontext_t* aContext) {
-  aRegs.mContext = aContext;
   mcontext_t& mcontext = aContext->uc_mcontext;
 
   // Extracting the sample from the context is extremely machine dependent.
 #if defined(GP_PLAT_x86_linux)
   aRegs.mPC = reinterpret_cast<Address>(mcontext.gregs[REG_EIP]);
-  aRegs.mSP = reinterpret_cast<Address>(mcontext.gregs[REG_ESP]);
-  aRegs.mFP = reinterpret_cast<Address>(mcontext.gregs[REG_EBP]);
-  aRegs.mEcx = reinterpret_cast<Address>(mcontext.gregs[REG_ECX]);
-  aRegs.mEdx = reinterpret_cast<Address>(mcontext.gregs[REG_EDX]);
 #elif defined(GP_PLAT_amd64_linux)
   aRegs.mPC = reinterpret_cast<Address>(mcontext.gregs[REG_RIP]);
-  aRegs.mSP = reinterpret_cast<Address>(mcontext.gregs[REG_RSP]);
-  aRegs.mFP = reinterpret_cast<Address>(mcontext.gregs[REG_RBP]);
-  aRegs.mR10 = reinterpret_cast<Address>(mcontext.gregs[REG_R10]);
-  aRegs.mR12 = reinterpret_cast<Address>(mcontext.gregs[REG_R12]);
 #elif defined(GP_PLAT_arm_linux)
   aRegs.mPC = reinterpret_cast<Address>(mcontext.arm_pc);
-  aRegs.mSP = reinterpret_cast<Address>(mcontext.arm_sp);
-  aRegs.mFP = reinterpret_cast<Address>(mcontext.arm_fp);
-  aRegs.mLR = reinterpret_cast<Address>(mcontext.arm_lr);
-  aRegs.mR7 = reinterpret_cast<Address>(mcontext.arm_r7);
 #elif defined(GP_PLAT_arm64_linux)
   aRegs.mPC = reinterpret_cast<Address>(mcontext.pc);
-  aRegs.mSP = reinterpret_cast<Address>(mcontext.sp);
-  aRegs.mFP = reinterpret_cast<Address>(mcontext.regs[29]);
-  aRegs.mLR = reinterpret_cast<Address>(mcontext.regs[30]);
-  aRegs.mR11 = reinterpret_cast<Address>(mcontext.regs[11]);
 #elif defined(GP_PLAT_mips64_linux)
   aRegs.mPC = reinterpret_cast<Address>(mcontext.pc);
-  aRegs.mSP = reinterpret_cast<Address>(mcontext.gregs[29]);
-  aRegs.mFP = reinterpret_cast<Address>(mcontext.gregs[30]);
 #elif defined(GP_PLAT_loongarch64_linux)
   aRegs.mPC = reinterpret_cast<Address>(mcontext.__pc);
-  aRegs.mSP = reinterpret_cast<Address>(mcontext.__gregs[3]);
-  aRegs.mFP = reinterpret_cast<Address>(mcontext.__gregs[22]);
-  aRegs.mRA = reinterpret_cast<Address>(mcontext.__gregs[1]);
-  aRegs.mT3 = reinterpret_cast<Address>(mcontext.__gregs[15]);
 #elif defined(GP_PLAT_riscv64_linux)
   aRegs.mPC = reinterpret_cast<Address>(mcontext.__gregs[0]);  // REG_PC
-  aRegs.mSP = reinterpret_cast<Address>(mcontext.__gregs[2]);
-  aRegs.mFP = reinterpret_cast<Address>(mcontext.__gregs[8]);
-  aRegs.mRA = reinterpret_cast<Address>(mcontext.__gregs[1]);
-  aRegs.mT3 = reinterpret_cast<Address>(mcontext.__gregs[28]);
 
 #else
 #  error "bad platform"
 #endif
-}
-
-int tgkill(pid_t tgid, pid_t tid, int signalno) {
-  return syscall(SYS_tgkill, tgid, tid, signalno);
 }
 
 ////////////////////////////////////////////////////////////////////////
@@ -240,15 +188,6 @@ static void SigprofHandler(int aSignal, siginfo_t* aInfo, void* aContext) {
 }
 
 Sampler::Sampler(PSLockRef aLock) : mMyPid(profiler_current_process_id()) {
-#if defined(USE_EHABI_STACKWALK)
-  EHABIStackWalkInit();
-#endif
-
-  // NOTE: We don't initialize LUL here, instead initializing it in
-  // SamplerThread's constructor. This is because with the
-  // profiler_suspend_and_sample_thread entry point, we want to be able to
-  // sample without waiting for LUL to be initialized.
-
   // Request profiling signals.
   struct sigaction sa;
   sa.sa_sigaction = SigprofHandler;
@@ -288,7 +227,8 @@ void Sampler::SuspendAndSampleAndResumeThread(
   // Send message 1 to the samplee (the thread to be sampled), by
   // signalling at it.
   // This could fail if the thread doesn't exist anymore.
-  int r = tgkill(mMyPid.ToNumber(), sampleeTid.ToNumber(), SIGPROF);
+  int r = static_cast<int>(syscall(SYS_tgkill, pid_t(mMyPid.ToNumber()),
+                                   pid_t(sampleeTid.ToNumber()), SIGPROF));
   if (r == 0) {
     // Wait for message 2 from the samplee, indicating that the context
     // is available and that the thread is suspended.
@@ -314,8 +254,7 @@ void Sampler::SuspendAndSampleAndResumeThread(
     // sampled has been suspended at some entirely arbitrary point, and we have
     // no idea which unsharable resources (locks, essentially) it holds.  So any
     // attempt to acquire any lock, including the implied locks used by the
-    // malloc implementation, risks deadlock.  This includes TimeStamp::Now(),
-    // which gets a lock on Windows.
+    // malloc implementation, risks deadlock.
 
     // The samplee thread is now frozen and sSigHandlerCoordinator->mUContext is
     // valid.  We can poke around in it and unwind its stack as we like.
@@ -383,25 +322,13 @@ SamplerThread::SamplerThread(PSLockRef aLock, uint32_t aActivityGeneration,
 SamplerThread::~SamplerThread() { pthread_join(mThread, nullptr); }
 
 void SamplerThread::SleepMicro(uint32_t aMicroseconds) {
-  if (aMicroseconds >= 1000000) {
-    // Use usleep for larger intervals, because the nanosleep
-    // code below only supports intervals < 1 second.
-    MOZ_ALWAYS_TRUE(!::usleep(aMicroseconds));
-    return;
-  }
-
-  struct timespec ts;
-  ts.tv_sec = 0;
-  ts.tv_nsec = aMicroseconds * 1000UL;
-
-  int rv = ::nanosleep(&ts, &ts);
-
-  while (rv != 0 && errno == EINTR) {
-    // Keep waiting in case of interrupt.
-    // nanosleep puts the remaining time back into ts.
-    rv = ::nanosleep(&ts, &ts);
-  }
-
+  timespec remaining;
+  remaining.tv_sec = aMicroseconds / 1'000'000;
+  remaining.tv_nsec = (aMicroseconds % 1'000'000) * 1000;
+  int rv;
+  do {
+    rv = nanosleep(&remaining, &remaining);
+  } while (rv != 0 && errno == EINTR);
   MOZ_ASSERT(!rv, "nanosleep call failed");
 }
 
@@ -441,12 +368,6 @@ static void PlatformInit(PSLockRef aLock) {
   // Set up the fork handlers.
   pthread_atfork(paf_prepare, paf_parent, nullptr);
 }
-
-#if defined(HAVE_NATIVE_UNWIND)
-// TODO port getcontext from breakpad, if profiler_get_backtrace is needed.
-#  define REGISTERS_SYNC_POPULATE(regs) \
-    MOZ_CRASH("profiler_get_backtrace() unsupported");
-#endif
 
 }  // namespace baseprofiler
 }  // namespace mozilla

@@ -5,41 +5,20 @@
 #ifndef ChromeProfilerCounter_h
 #define ChromeProfilerCounter_h
 
-#include "mozilla/MemoryReporting.h"
 #include "mozilla/ProfilerCounts.h"
 #include "nsISupportsImpl.h"
 #include "nsString.h"
 
 namespace mozilla {
 
-/**
- * This is the backing object for the ProfilerCounter that
- * ChromeUtils.addProfilerCounter() returns, and it is created and used from JS.
- *
- * Ownership is intentionally shared. The wrapping mozilla::dom::ProfilerCounter
- * holds a reference and drops it when JS is done. The profiler holds its own
- * reference for as long as this counter is registered, because the profile
- * buffer keeps raw pointers to this counter in the samples it has already
- * recorded. This object is refcounted so that it outlives both the garbage
- * collection of the wrapper and the recording session, which prevents a
- * use-after-free when the buffer is serialized.
- */
+// The wrapper controls sampling. The profiler keeps this counter alive until
+// recorded samples no longer need its metadata.
 class ChromeProfilerCounter final : public BaseProfilerCount {
  public:
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(ChromeProfilerCounter)
 
   ChromeProfilerCounter(const nsACString& aName, const nsACString& aCategory,
                         const nsACString& aDescription);
-
-  /**
-   * Called on construction to register the counter with the profiler core.
-   */
-  void Register();
-
-  /**
-   * Called on destruction to unregister with the profiler core.
-   */
-  void Unregister();
 
   /**
    * Profile counters can be incremented and decremented by a delta value as
@@ -58,8 +37,6 @@ class ChromeProfilerCounter final : public BaseProfilerCount {
   void Clear() { mCount = 0; }
 
   CountSample Sample() override;
-
-  size_t SizeOfIncludingThis(MallocSizeOf aMallocSizeOf) const;
 
  private:
   ~ChromeProfilerCounter();

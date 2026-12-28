@@ -490,8 +490,6 @@ class BenchmarkSupport(PageloadSupport):
         unit = test["subtest_unit"]
         if measurement_name == "cpuTime":
             unit = "ms"
-        elif measurement_name == "powerUsage":
-            unit = "uWh"
         subtest["unit"] = unit
 
         # Add the alert window settings if needed here too in case
@@ -526,9 +524,6 @@ class BenchmarkSupport(PageloadSupport):
                     f"{measurement_name}"
                 )
                 subtest["shouldAlert"] = False
-
-        if self.power_test and measurement_name == "powerUsage":
-            subtest["shouldAlert"] = True
 
         subtest["replicates"] = replicates
         return subtest

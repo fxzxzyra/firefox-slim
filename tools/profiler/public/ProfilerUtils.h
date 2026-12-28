@@ -23,11 +23,8 @@ using ProfilerResult = mozilla::Result<T, ProfilerError>;
 using ProfilerProcessId = mozilla::baseprofiler::BaseProfilerProcessId;
 using ProfilerThreadId = mozilla::baseprofiler::BaseProfilerThreadId;
 
-// Get the current process's ID.
-[[nodiscard]] ProfilerProcessId profiler_current_process_id();
-
-// Get the current thread's ID.
-[[nodiscard]] ProfilerThreadId profiler_current_thread_id();
+using mozilla::baseprofiler::profiler_current_process_id;
+using mozilla::baseprofiler::profiler_current_thread_id;
 
 // Must be called at least once from the main thread, before any other main-
 // thread id function.

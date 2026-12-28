@@ -1436,12 +1436,6 @@ class ContentParent final : public PContentParent,
 
   void StartRemoteWorkerService();
 
-  void RecordAndroidAppLinkTelemetry(
-      mozilla::performance::pageload_event::PageloadEventData*
-          aPageLoadEventData,
-      const TimeStamp& aNavStartTime,
-      CanonicalBrowsingContext* aBrowsingContext);
-
  private:
   // If you add strong pointers to cycle collected objects here, be sure to
   // release these objects in ShutDownProcess.  See the comment there for more

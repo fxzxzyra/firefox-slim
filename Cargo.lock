@@ -2301,7 +2301,6 @@ version = "0.1.0"
 dependencies = [
  "bincode",
  "bindgen 0.73.1",
- "lazy_static",
  "mozbuild",
  "profiler-macros",
  "serde",

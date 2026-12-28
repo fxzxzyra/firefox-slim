@@ -9,6 +9,8 @@
 #include "mozilla/BaseProfilerUtils.h"
 #include "mozilla/TimeStamp.h"
 
+#include <string>
+
 namespace mozilla {
 namespace baseprofiler {
 

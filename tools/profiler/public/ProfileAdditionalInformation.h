@@ -73,13 +73,13 @@ struct ProfileGenerationAdditionalInformation {
       ProfileGenerationAdditionalInformation&& other) = default;
 
   void Append(ProfileGenerationAdditionalInformation&& aOther) {
-    mSharedLibraries.AddAllSharedLibraries(aOther.mSharedLibraries);
+    mSharedLibraries.Append(std::move(aOther.mSharedLibraries));
     mJSSourceEntries.AppendElements(std::move(aOther.mJSSourceEntries));
   }
 
   void FinishGathering() { mSharedLibraries.DeduplicateEntries(); }
 
-  void ToJSValue(JSContext* aCx, JS::MutableHandle<JS::Value> aRetVal) const;
+  bool ToJSValue(JSContext* aCx, JS::MutableHandle<JS::Value> aRetVal) const;
 
   friend IPC::ParamTraits<mozilla::ProfileGenerationAdditionalInformation>;
 

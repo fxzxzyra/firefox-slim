@@ -253,22 +253,6 @@ set_config("MOZ_FOLD_LIBS", False)
 # Some of the options here imply an option from js/moz.configure,
 # so, need to be declared before the include.
 
-# Whether code to parse ELF binaries should be compiled for the Gecko profiler
-# (for symbol table dumping).
-@depends(target)
-def gecko_profiler_parse_elf(target):
-    # On Linux, we use this in profile
-    # pre-symbolication support, since MozDescribeCodeAddress doesn't do
-    # anything useful on that platform. (Ideally, we would update
-    # MozDescribeCodeAddress to call into some Rust crates that parse ELF and
-    # DWARF data, but build system issues currently prevent Rust from being
-    # used in mozglue.)
-    if target.kernel == "Linux":
-        return True
-
-
-set_config("MOZ_GECKO_PROFILER_PARSE_ELF", gecko_profiler_parse_elf)
-
 # enable this by default if the profiler is enabled
 # Note: also requires jemalloc
 set_config("MOZ_PROFILER_MEMORY", True)

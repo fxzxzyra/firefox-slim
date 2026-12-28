@@ -7,6 +7,7 @@ use object::read::{NativeFile, Object};
 use object::{ObjectSection, ObjectSymbol, SectionKind, SymbolKind};
 use std::cmp;
 use std::collections::HashMap;
+use std::convert::TryFrom;
 use uuid::Uuid;
 
 const UUID_SIZE: usize = 16;
@@ -21,10 +22,9 @@ where
         .chain(object_file.symbols())
         .filter(|symbol| symbol.kind() == SymbolKind::Text)
         .filter_map(|symbol| {
-            symbol
-                .name()
-                .map(|name| (symbol.address() as u32, name))
-                .ok()
+            let address = u32::try_from(symbol.address()).ok()?;
+            let name = symbol.name().ok()?;
+            Some((address, name))
         })
         .collect()
 }
@@ -38,7 +38,7 @@ pub fn get_compact_symbol_table(
     if !breakpad_id.map_or(true, |id| id == format!("{:X}0", elf_id.as_simple())) {
         return None;
     }
-    return Some(CompactSymbolTable::from_map(get_symbol_map(&elf_file)));
+    CompactSymbolTable::from_map(get_symbol_map(&elf_file))
 }
 
 fn create_elf_id(identifier: &[u8], little_endian: bool) -> Uuid {

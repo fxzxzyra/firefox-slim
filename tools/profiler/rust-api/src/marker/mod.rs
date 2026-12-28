@@ -70,7 +70,7 @@
 //! of values as data to your marker and customize the visualization of that marker
 //! in the profiler front-end (profiler.firefox.com).
 //!
-//! To be able to add a a marker, first you need to create your marker payload
+//! To be able to add a marker, first you need to create your marker payload
 //! struct in your codebase and implement the [`ProfilerMarker`] trait like this:
 //!
 //! ```
@@ -86,7 +86,7 @@
 //!         "marker type from rust"
 //!     }
 //!     fn marker_type_display() -> gecko_profiler::MarkerSchema {
-//!         use gecko_profiler::marker::schema::*;
+//!         use gecko_profiler::schema::*;
 //!         let mut schema = MarkerSchema::new(&[Location::MarkerChart]);
 //!         schema.set_chart_label("Name: {marker.name}");
 //!         schema.set_tooltip_label("{marker.data.a}");
@@ -187,8 +187,7 @@ pub fn add_text_marker(
 
 /// RAII-style scoped text marker
 /// This is a Rust-style equivalent of the C++ AUTO_PROFILER_MARKER_TEXT
-/// Profiler markers are emitted at when an AutoProfilerTextMarker is
-/// created, and when it is dropped (destroyed).
+/// An interval marker is emitted when the guard is dropped (destroyed).
 pub struct AutoProfilerTextMarker<'a> {
     name: &'a str,
     category: ProfilingCategoryPair,
@@ -252,7 +251,7 @@ impl<'a> Drop for AutoProfilerTextMarker<'a> {
 ///
 #[macro_export]
 macro_rules! auto_profiler_marker_text {
-    ($name:expr, $category:expr,$options:expr, $text:expr) => {
+    ($name:expr, $category:expr, $options:expr, $text:expr) => {
         let _macro_created_rust_text_marker =
             $crate::AutoProfilerTextMarker::new($name, $category, $options, $text);
     };
@@ -287,7 +286,7 @@ pub trait ProfilerMarker: Serialize + DeserializeOwned {
 }
 
 /// A function that deserializes the marker payload and streams it to the JSON.
-unsafe fn transmute_and_stream<T>(
+unsafe fn deserialize_and_stream<T>(
     payload: *const u8,
     payload_size: usize,
     json_writer: &mut JSONWriter,
@@ -345,53 +344,21 @@ pub fn add_marker<T>(
 /// Record a marker using the Rust `add_marker` API, but delay evaluation of
 /// arguments until we're sure that the profiler can accept markers.
 ///
-/// This macro is equivalent to testing `gecko_profiler::current_thread_is_being_profiled_for_markers`
-/// before calling `gecko_profiler::add_marker`. Note that
-/// `gecko_profiler::add_marker` already performs this check, but after
-/// arguments to the function have already been evaluated, which is too late
-/// if constructing the payload is expensive.
-///
-/// This macro is equivalent in interface to `add_marker`, but with two
-/// additional overloads which allow for the `options` and `category`
-/// arguments to be optional:
-///
-/// lazy_add_marker!(name, category, options, payload)
-///
-/// lazy_add_marker!(name, category, payload)
-///
-/// lazy_add_marker!(name, payload)
-///
-/// In the latter two overloads, the `options` are set to Default::default,
-/// and in the last the category is set to `Other`. Note that eliding the
-/// category but *not* the options is not possible, due to how we're able to
-/// define macros in Rust.
-///
+/// Omitted options use their defaults. Omitting the category as well selects
+/// `Other`. Keep argument evaluation inside the guard to avoid constructing
+/// expensive payloads when the current thread is not recording markers.
 #[macro_export]
 macro_rules! lazy_add_marker {
     ($name:expr, $category:expr, $options:expr, $payload:expr) => {
-        if gecko_profiler::current_thread_is_being_profiled_for_markers() {
-            gecko_profiler::add_marker($name, $category, $options, $payload);
+        if $crate::current_thread_is_being_profiled_for_markers() {
+            $crate::add_marker($name, $category, $options, $payload);
         }
     };
-    // Macros are one of the few places that let us do "overloading" in rust,
-    // so take advantage of that to provide a version that drops the
-    // `options` argument, and gives a default value instead.
-    ($name: expr, $category:expr, $payload:expr) => {
-        if gecko_profiler::current_thread_is_being_profiled_for_markers() {
-            gecko_profiler::add_marker($name, $category, Default::default(), $payload);
-        }
+    ($name:expr, $category:expr, $payload:expr) => {
+        $crate::lazy_add_marker!($name, $category, $crate::MarkerOptions::default(), $payload)
     };
-    // Take advantage of overloading to provide a version that drops the
-    // category as well.
-    ($name: expr, $payload:expr) => {
-        if gecko_profiler::current_thread_is_being_profiled_for_markers() {
-            gecko_profiler::add_marker(
-                $name,
-                gecko_profiler::ProfilingCategoryPair::Other(None),
-                Default::default(),
-                $payload,
-            );
-        }
+    ($name:expr, $payload:expr) => {
+        $crate::lazy_add_marker!($name, $crate::gecko_profiler_category!(Other), $payload)
     };
 }
 
@@ -418,10 +385,6 @@ impl ProfilerMarker for Tracing {
         }
     }
 
-    // Tracing marker is a bit special because we have the same schema in the
-    // C++ side. This function will only get called when no Tracing markers are
-    // generated from the C++ side. But, most of the time, this will not be called
-    // when there is another C++ Tracing marker.
     fn marker_type_display() -> MarkerSchema {
         use crate::marker::schema::*;
         let mut schema = MarkerSchema::new(&[
@@ -447,10 +410,6 @@ impl ProfilerMarker for StackMarker {
 
     fn stream_json_marker_data(&self, _json_writer: &mut JSONWriter) {}
 
-    // StackMarker is a bit special because we have the same schema in the
-    // C++ side. This function will only get called when no StackMarkers are
-    // generated from the C++ side. But, most of the time, this will not be called
-    // when there is another C++ StackMarker marker.
     fn marker_type_display() -> MarkerSchema {
         use crate::marker::schema::*;
         let mut schema = MarkerSchema::new(&[
@@ -465,7 +424,7 @@ impl ProfilerMarker for StackMarker {
 
 /// RAII-style scoped tracing marker for Rust code.
 /// This is a Rust-style equivalent of the C++ AUTO_PROFILER_MARKER
-/// Profiler markers are emitted at when an AutoProfilerMarker is
+/// Profiler markers are emitted when an AutoProfilerMarker is
 /// created, and when it is dropped (destroyed).
 pub struct AutoProfilerMarker<'a> {
     name: &'a str,
@@ -518,24 +477,24 @@ impl<'a> Drop for AutoProfilerMarker<'a> {
     }
 }
 
-/// Create an RAII-style tracing marker. See AutoProfilerTracingMarker for more
+/// Create an RAII-style tracing marker. See AutoProfilerMarker for more
 /// details.
 ///
 /// The arguments to this macro correspond exactly to the
-/// AutoProfilerTracingMarker::new constructor.
+/// AutoProfilerMarker::new constructor.
 ///
 /// Example usage:
 /// ```rust
 /// auto_profiler_marker!(
 ///     "BlobRasterization",
 ///     gecko_profiler_category!(Graphics),
-///     Default::default(),
+///     Default::default()
 /// );
 /// ```
 ///
 #[macro_export]
 macro_rules! auto_profiler_marker {
-    ($name:expr, $category:expr,$options:expr) => {
+    ($name:expr, $category:expr, $options:expr) => {
         let _macro_created_rust_tracing_marker =
             $crate::AutoProfilerMarker::new($name, $category, $options);
     };
@@ -562,10 +521,6 @@ impl ProfilerMarker for FlowStackMarker {
         });
     }
 
-    // Flow marker is a bit special because we have the same schema in the C++
-    // side. This function will only get called when no Flow markers are
-    // generated from the C++ side. But, most of the time, this will not be
-    // called when there is another C++ Flow marker.
     fn marker_type_display() -> MarkerSchema {
         use crate::marker::schema::*;
         let mut schema = MarkerSchema::new(&[Location::MarkerChart, Location::MarkerTable]);
@@ -577,8 +532,7 @@ impl ProfilerMarker for FlowStackMarker {
 
 /// RAII-style scoped tracing marker for Rust code.
 /// This is a Rust-style equivalent of the C++ AUTO_PROFILER_FLOW_MARKER
-/// Profiler markers are emitted when an [`AutoProfilerFlowMarker`] is created,
-/// and when it is dropped (destroyed).
+/// The marker spans the lifetime of the guard and is emitted on drop.
 pub struct AutoProfilerFlowMarker<'a> {
     name: &'a str,
     category: ProfilingCategoryPair,
@@ -649,7 +603,7 @@ impl<'a> Drop for AutoProfilerFlowMarker<'a> {
 ///
 #[macro_export]
 macro_rules! auto_profiler_flow_marker {
-    ($name:expr, $category:expr,$options:expr, $payload:expr) => {
+    ($name:expr, $category:expr, $options:expr, $payload:expr) => {
         let _macro_created_rust_tracing_marker =
             $crate::AutoProfilerFlowMarker::new($name, $category, $options, $payload);
     };

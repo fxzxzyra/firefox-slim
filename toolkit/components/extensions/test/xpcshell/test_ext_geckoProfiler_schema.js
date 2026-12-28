@@ -38,21 +38,18 @@ add_task(async function () {
     "Either we've massively reduced the profiler's feature set, or something is wrong."
   );
 
-  // Check that the list of available values in the ProfilerFeature enum
-  // matches the list of features supported by the profiler.
+  // Compare BaseProfilerState.h with the extension schema in geckoProfiler.json.
   for (const feature of allFeaturesAcceptedByProfiler) {
-    // If this fails, check the lists in {,Base}ProfilerState.h and geckoProfiler.json.
     ok(
       acceptedFeatures.includes(feature),
       `The schema of the geckoProfiler.start() method should accept the "${feature}" feature.`
     );
   }
   for (const feature of acceptedFeatures) {
-    // If this fails, check the lists in {,Base}ProfilerState.h and geckoProfiler.json.
     ok(
-      // Bug 1594566 - ignore Responsiveness until the extension is updated
+      // Keep accepted extension values whose local backends were retired.
       allFeaturesAcceptedByProfiler.includes(feature) ||
-        feature == "responsiveness",
+        ["java", "notimerresolutionchange", "responsiveness"].includes(feature),
       `The schema of the geckoProfiler.start() method mentions a "${feature}" feature which is not supported by the profiler.`
     );
   }

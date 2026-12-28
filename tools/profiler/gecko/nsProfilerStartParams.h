@@ -5,6 +5,7 @@
 #ifndef NSPROFILERSTARTPARAMS_H_
 #define NSPROFILERSTARTPARAMS_H_
 
+#include "mozilla/Maybe.h"
 #include "nsIProfiler.h"
 #include "nsString.h"
 #include "nsTArray.h"

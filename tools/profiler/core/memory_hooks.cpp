@@ -10,10 +10,10 @@
 #include "mozilla/Atomics.h"
 #include "mozilla/CheckedArithmetic.h"
 #include "mozilla/FastBernoulliTrial.h"
+#include "mozilla/HashTable.h"
 #include "mozilla/IntegerPrintfMacros.h"
 #include "mozilla/MemoryReporting.h"
 #include "mozilla/PlatformMutex.h"
-#include "mozilla/ProfilerCounts.h"
 #include "mozilla/ThreadLocal.h"
 #include "mozilla/ThreadSafety.h"
 
@@ -26,18 +26,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#ifdef XP_WIN
-#  include <windows.h>
-#  include <process.h>
-#else
-#  include <pthread.h>
-#  include <sys/types.h>
-#  include <unistd.h>
-#endif
-
-#ifdef ANDROID
-#  include <android/log.h>
-#endif
+#include <pthread.h>
+#include <sys/types.h>
+#include <unistd.h>
 
 // The gBernoulli value starts out as a nullptr, and only gets initialized once.
 // It then lives for the entire lifetime of the process. It cannot be deleted
@@ -288,19 +279,13 @@ static void EnsureAllocationTrackerIsInstalled() {
 // Per-thread blocking of intercepts
 //---------------------------------------------------------------------------
 
-// On MacOS, and Linux the first __thread/thread_local access calls malloc,
+// On Linux the first __thread/thread_local access calls malloc,
 // which leads to an infinite loop. So we use pthread-based TLS instead, which
 // doesn't have this problem as long as the TLS key is registered early.
 //
 // This is a little different from the TLS storage used with mozjemalloc which
 // uses native TLS on Linux possibly because it is not only initialised but
 // **used** early.
-#if !defined(XP_DARWIN) && !defined(XP_LINUX)
-#  define PROFILER_THREAD_LOCAL(T) MOZ_THREAD_LOCAL(T)
-#else
-#  define PROFILER_THREAD_LOCAL(T) \
-    ::mozilla::detail::ThreadLocal<T, ::mozilla::detail::ThreadLocalKeyStorage>
-#endif
 
 // This class is used to determine if allocations on this thread should be
 // intercepted or not.
@@ -311,7 +296,8 @@ class MOZ_RAII ThreadIntercept {
   // When set to true, malloc does not intercept additional allocations. This is
   // needed because collecting stacks creates new allocations. When blocked,
   // these allocations are then ignored by the memory hook.
-  static PROFILER_THREAD_LOCAL(bool) tlsIsBlocked;
+  static mozilla::detail::ThreadLocal<
+      bool, mozilla::detail::ThreadLocalKeyStorage> tlsIsBlocked;
 
   // This is a quick flag to check and see if the allocations feature is enabled
   // or disabled.
@@ -365,7 +351,8 @@ class MOZ_RAII ThreadIntercept {
   static void DisableAllocationFeature() { sAllocationsFeatureEnabled = false; }
 };
 
-PROFILER_THREAD_LOCAL(bool) ThreadIntercept::tlsIsBlocked;
+mozilla::detail::ThreadLocal<bool, mozilla::detail::ThreadLocalKeyStorage>
+    ThreadIntercept::tlsIsBlocked;
 
 mozilla::Atomic<bool, mozilla::Relaxed>
     ThreadIntercept::sAllocationsFeatureEnabled(false);
@@ -374,7 +361,7 @@ mozilla::Atomic<bool, mozilla::Relaxed>
 // malloc/free callbacks
 //---------------------------------------------------------------------------
 
-static void AllocCallback(void* aPtr, size_t /*aReqSize*/) {
+static void AllocCallback(void* aPtr) {
   if (!aPtr) {
     return;
   }
@@ -410,8 +397,6 @@ static void AllocCallback(void* aPtr, size_t /*aReqSize*/) {
     // profiler.
     gAllocationTracker->AddMemoryAddress(aPtr);
   }
-
-  // We're ignoring aReqSize here
 }
 
 static void FreeCallback(void* aPtr) {
@@ -456,13 +441,22 @@ using namespace mozilla::profiler;
 static void* replace_malloc(size_t aSize) {
   // This must be a call to malloc from outside.  Intercept it.
   void* ptr = gMallocTable.malloc(aSize);
-  AllocCallback(ptr, aSize);
+  AllocCallback(ptr);
   return ptr;
 }
 
 static void* replace_calloc(size_t aCount, size_t aSize) {
   void* ptr = gMallocTable.calloc(aCount, aSize);
-  AllocCallback(ptr, aCount * aSize);
+  AllocCallback(ptr);
+  return ptr;
+}
+
+template <typename Reallocate>
+static void* ReallocWithTracking(void* aOldPtr, Reallocate&& aReallocate) {
+  FreeCallback(aOldPtr);
+  void* ptr = aReallocate();
+  // Reallocation failure leaves the old allocation live.
+  AllocCallback(ptr ? ptr : aOldPtr);
   return ptr;
 }
 
@@ -472,25 +466,13 @@ static void* replace_realloc(void* aOldPtr, size_t aSize) {
     return replace_malloc(aSize);
   }
 
-  FreeCallback(aOldPtr);
-  void* ptr = gMallocTable.realloc(aOldPtr, aSize);
-  if (ptr) {
-    AllocCallback(ptr, aSize);
-  } else {
-    // If realloc fails, we undo the prior operations by re-inserting the old
-    // pointer into the live block table. We don't have to do anything with the
-    // dead block list because the dead block hasn't yet been inserted. The
-    // block will end up looking like it was allocated for the first time here,
-    // which is untrue, and the slop bytes will be zero, which may be untrue.
-    // But this case is rare and doing better isn't worth the effort.
-    AllocCallback(aOldPtr, gMallocTable.malloc_usable_size(aOldPtr));
-  }
-  return ptr;
+  return ReallocWithTracking(
+      aOldPtr, [&] { return gMallocTable.realloc(aOldPtr, aSize); });
 }
 
 static void* replace_memalign(size_t aAlignment, size_t aSize) {
   void* ptr = gMallocTable.memalign(aAlignment, aSize);
-  AllocCallback(ptr, aSize);
+  AllocCallback(ptr);
   return ptr;
 }
 
@@ -501,22 +483,22 @@ static void replace_free(void* aPtr) {
 
 static void* replace_moz_arena_malloc(arena_id_t aArena, size_t aSize) {
   void* ptr = gMallocTable.moz_arena_malloc(aArena, aSize);
-  AllocCallback(ptr, aSize);
+  AllocCallback(ptr);
   return ptr;
 }
 
 static void* replace_moz_arena_calloc(arena_id_t aArena, size_t aCount,
                                       size_t aSize) {
   void* ptr = gMallocTable.moz_arena_calloc(aArena, aCount, aSize);
-  AllocCallback(ptr, aCount * aSize);
+  AllocCallback(ptr);
   return ptr;
 }
 
 static void* replace_moz_arena_realloc(arena_id_t aArena, void* aPtr,
                                        size_t aSize) {
-  void* ptr = gMallocTable.moz_arena_realloc(aArena, aPtr, aSize);
-  AllocCallback(ptr, aSize);
-  return ptr;
+  return ReallocWithTracking(aPtr, [&] {
+    return gMallocTable.moz_arena_realloc(aArena, aPtr, aSize);
+  });
 }
 
 static void replace_moz_arena_free(arena_id_t aArena, void* aPtr) {
@@ -527,7 +509,7 @@ static void replace_moz_arena_free(arena_id_t aArena, void* aPtr) {
 static void* replace_moz_arena_memalign(arena_id_t aArena, size_t aAlignment,
                                         size_t aSize) {
   void* ptr = gMallocTable.moz_arena_memalign(aArena, aAlignment, aSize);
-  AllocCallback(ptr, aSize);
+  AllocCallback(ptr);
   return ptr;
 }
 
@@ -550,8 +532,6 @@ void replace_init(malloc_table_t* aMallocTable,
 #define MALLOC_DECL(name, ...) aMallocTable->name = replace_##name;
 #include "malloc_decls.h"
 }
-
-void profiler_replace_remove() {}
 
 namespace mozilla::profiler {
 //---------------------------------------------------------------------------

@@ -11,7 +11,6 @@ using class mozilla::TimeStamp from "mozilla/TimeStamp.h";
 namespace mozilla {
 
 struct ProfilerInitParams {
-  bool enabled;
   uint32_t entries;
   double? duration;
   double interval;

@@ -17,7 +17,6 @@
 #include "mozilla/ipc/IPCCore.h"
 #include "nsIProfiler.h"
 #include "nsITimer.h"
-#include "nsServiceManagerUtils.h"
 #include "ProfilerCodeAddressService.h"
 #include "ProfileAdditionalInformation.h"
 
@@ -32,19 +31,9 @@ class nsProfiler final : public nsIProfiler {
   NS_DECL_ISUPPORTS
   NS_DECL_NSIPROFILER
 
-  nsresult Init();
-
-  static nsProfiler* GetOrCreate() {
-    nsCOMPtr<nsIProfiler> iprofiler =
-        do_GetService("@mozilla.org/tools/profiler;1");
-    return static_cast<nsProfiler*>(iprofiler.get());
-  }
-
  private:
   ~nsProfiler();
 
-  using GatheringPromiseAndroid =
-      mozilla::MozPromise<FallibleTArray<uint8_t>, nsresult, true>;
   using GatheringPromiseFileDump =
       mozilla::MozPromise<mozilla::void_t, nsresult, true>;
   using GatheringPromise =
@@ -65,11 +54,6 @@ class nsProfiler final : public nsIProfiler {
 
   RefPtr<SymbolTablePromise> GetSymbolTableMozPromise(
       const nsACString& aDebugPath, const nsACString& aBreakpadID);
-
-  struct ExitProfile {
-    nsCString mJSON;
-    uint64_t mBufferPositionAtGatherTime;
-  };
 
   struct PendingProfile {
     base::ProcessId childPid;
@@ -100,7 +84,6 @@ class nsProfiler final : public nsIProfiler {
   void LogEventLiteralString(const char* aEventString);
 
   // These fields are all related to profile gathering.
-  mozilla::Vector<ExitProfile> mExitProfiles;
   // Identifies the active capture, or null when no capture is in progress.
   RefPtr<GatheringPromise::Private> mGatheringPromise;
   nsCOMPtr<nsIThread> mSymbolTableThread;

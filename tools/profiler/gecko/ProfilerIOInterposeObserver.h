@@ -6,17 +6,14 @@
 #define PROFILERIOINTERPOSEOBSERVER_H
 
 #include "mozilla/IOInterposer.h"
-#include "nsISupportsImpl.h"
 
 namespace mozilla {
 
 /**
  * This class is the observer that calls into the profiler whenever
- * main thread I/O occurs.
+ * observed file I/O occurs.
  */
 class ProfilerIOInterposeObserver final : public IOInterposeObserver {
-  NS_INLINE_DECL_THREADSAFE_REFCOUNTING(ProfilerIOInterposeObserver)
-
  public:
   static ProfilerIOInterposeObserver& GetInstance();
 

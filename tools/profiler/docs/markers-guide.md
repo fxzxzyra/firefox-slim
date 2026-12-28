@@ -8,9 +8,8 @@ and an optional payload of a specific type (containing arbitrary data relevant t
 
 :::{note}
 This guide explains C++ markers in depth. To learn more about how to add a
-marker in JavaScript, Rust or JVM, please take a look at their documentation
-in {doc}`instrumenting-javascript`, {doc}`instrumenting-rust` or
-{doc}`instrumenting-android` respectively.
+marker in JavaScript or Rust, please take a look at their documentation
+in {doc}`instrumenting-javascript` or {doc}`instrumenting-rust` respectively.
 :::
 
 ## Example
@@ -45,7 +44,7 @@ struct ExampleNumberMarker : public BaseMarkerType<ExampleNumberMarker> {
   using MS = MarkerSchema;
   // Fields of payload for the marker.
   static constexpr MS::PayloadField PayloadFields[] = {
-      {"number", MS::InputType::Uint32t, "Number", MS::Format::Integer}};
+      {"number", MS::InputType::Uint32, "Number", MS::Format::Integer}};
 
   // Locations this marker should be displayed.
   static constexpr MS::Location Locations[] = {MS::Location::MarkerChart,
@@ -54,10 +53,10 @@ struct ExampleNumberMarker : public BaseMarkerType<ExampleNumberMarker> {
   static constexpr const char* ChartLabel = "Number: {marker.data.number}";
 
   // Data specific to this marker type, as passed to PROFILER_MARKER/profiler_add_marker.
-  static void StreamJSONMarkerData(SpliceableJSONWriter& aWriter, uint32_t a number) {
+  static void StreamJSONMarkerData(SpliceableJSONWriter& aWriter, uint32_t aNumber) {
     // Custom writer for marker fields, or using the default parent
     // implementation if the function arguments match the schema.
-    StreamJSONMarkerDataImpl(aWriter, a number);
+    StreamJSONMarkerDataImpl(aWriter, aNumber);
   }
 };
 ```
@@ -457,7 +456,7 @@ contains (file paths, host names, preference values) is kept.
   // This will be used repeatedly and is done for convenience.
   using MS = MarkerSchema;
   static constexpr MS::PayloadField PayloadFields[] = {
-      {"number", MS::InputType::Uint32t, "Number", MS::Format::Integer}};
+      {"number", MS::InputType::Uint32, "Number", MS::Format::Integer}};
 ```
 
 If the arguments given to PROFILER_MARKER match the `PayloadFields`, both in
@@ -517,7 +516,7 @@ and number. It can simply call the default implementation.
                                    const int64_t aBytes,
                                    const ProfilerString8View& aURL,
                                    const TimeStamp& aTime) {
-    StreamJSONMarkerDataImpl(aWrite, aString, aBytes, aURL, aTime);
+    StreamJSONMarkerDataImpl(aWriter, aString, aBytes, aURL, aTime);
   }
 ```
 
@@ -531,7 +530,7 @@ from its parent class `JSONWriter`: `NullProperty`, `BoolProperty`,
 `IntProperty`, `DoubleProperty`, `StringProperty`. (Other nested JSON
 types like arrays or objects are not supported by the profiler.)
 
-As a special case, `TimeStamps` must be streamed using `aWriter.TimeProperty(timestamp)`.
+As a special case, `TimeStamps` must be streamed using `aWriter.TimeProperty("time", aTime)`.
 
 The property names will be used to identify where each piece of data is stored and
 how it should be displayed on profiler.firefox.com (see next section).
@@ -575,7 +574,7 @@ define all of them the same way.
 The arguments is a string that may refer to marker data within braces:
 
 - `{marker.name}`: Marker name.
-- `{marker.data.X}`: Type-specific data, as streamed with property name "X" from `StreamJSONMarkerData` (e.g., `aWriter.IntProperty("X", a number);`
+- `{marker.data.X}`: Type-specific data, as streamed with property name "X" from `StreamJSONMarkerData` (e.g., `aWriter.IntProperty("X", aNumber);`).
 - `{marker.data.X ? 'yes' : 'no'}`: Ternary expression — renders the first string when the field is truthy,
   or the second string when it is falsy (null, undefined, 0, false, or empty string).
   Only `marker.data.*` fields are supported as the condition, and both branches must be single-quoted string literals.

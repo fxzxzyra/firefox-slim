@@ -8,6 +8,7 @@
 #include "TaskController.h"
 #include "chrome/common/ipc_message.h"  // for IPC::Message
 #include "mozilla/Likely.h"
+#include "mozilla/ProfilerRunnable.h"
 #include "mozilla/TaskQueue.h"
 #include "mozilla/TimeStamp.h"
 #include "nsComponentManagerUtils.h"

@@ -25,14 +25,11 @@ class nsIGlobalObject;
 class nsPIDOMWindowInner;
 
 namespace mozilla {
-class AsyncLogger;
 class AudioCaptureTrack;
 class CrossGraphTransmitter;
 class CrossGraphReceiver;
 class NativeInputTrack;
 };  // namespace mozilla
-
-extern mozilla::AsyncLogger gMTGTraceLogger;
 
 template <>
 class nsAutoRefTraits<SpeexResamplerState>

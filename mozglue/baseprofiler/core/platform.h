@@ -117,19 +117,6 @@ uint32_t ParseFeaturesFromStringArray(const char** aFeatures,
                                       uint32_t aFeatureCount,
                                       bool aIsStartup = false);
 
-// Flags to conveniently track various JS instrumentations.
-enum class JSInstrumentationFlags {
-  StackSampling = 0x1,
-  Allocations = 0x2,
-};
-
-// Record an exit profile from a child process.
-void profiler_received_exit_profile(const std::string& aExitProfile);
-
-// Extract all received exit profiles that have not yet expired (i.e., they
-// still intersect with this process' buffer range).
-Vector<std::string> profiler_move_exit_profiles();
-
 }  // namespace baseprofiler
 }  // namespace mozilla
 

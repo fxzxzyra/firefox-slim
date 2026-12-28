@@ -15,7 +15,7 @@
 //!     bar
 //! }
 //!
-//! #[gecko_profiler_fn_label(Javascript, IonMonkey)]
+//! #[gecko_profiler_fn_label(JavaScript, IonMonkey)]
 //! pub fn bar(baz: i8) -> i8 {
 //!     baz
 //! }

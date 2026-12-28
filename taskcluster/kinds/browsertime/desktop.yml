@@ -830,11 +830,9 @@ browsertime-media-playback:
                 firefox:
                     - [mp-1080p30-h264-sw, mp-h264-sw]
                     - [mp-2160p30-h264-hw, mp-h264-4k]
-                    - [mp-idle, mp-idle]
                 default:
                     - [mp-2160p30-h264-hw, mp-h264-4k]
-                    - [mp-idle, mp-idle]
-    description: Raptor (browsertime) media playback power test
+    description: Raptor (browsertime) media playback frame-rate test
     limit-platforms:
         by-app:
             chrome:

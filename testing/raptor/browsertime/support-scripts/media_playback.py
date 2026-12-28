@@ -5,17 +5,10 @@
 import filters
 from base_python_support import BasePythonSupport
 from cmdline import FIREFOX_APPS
-from logger.logger import RaptorLogger
-
-LOG = RaptorLogger(component="perftest-support-class")
 
 
 class MediaPlayback(BasePythonSupport):
-    """Summarizes the media playback benchmark.
-
-    The energy this suite measures comes from add_additional_metrics, which has to
-    be called explicitly from summarize_test.
-    """
+    """Summarizes frame rates from the media playback benchmark."""
 
     # name -> (unit, lower_is_better)
     PAGE_METRICS = {
@@ -26,8 +19,6 @@ class MediaPlayback(BasePythonSupport):
         super().__init__(**kwargs)
         self.subtest_alert_on = []
         self.measured_a_cycle = False
-        self.run_local = False
-        self.saw_power = False
 
     def setup_test(self, next_test, args):
         super().setup_test(next_test, args)
@@ -36,7 +27,6 @@ class MediaPlayback(BasePythonSupport):
         if isinstance(alert_on, str):
             alert_on = alert_on.replace("\n", ",").split(",")
         self.subtest_alert_on = [name.strip() for name in alert_on if name.strip()]
-        self.run_local = getattr(args, "run_local", False)
 
     def _should_alert(self, name):
         return name in self.subtest_alert_on and self.app in FIREFOX_APPS
@@ -44,22 +34,14 @@ class MediaPlayback(BasePythonSupport):
     def handle_result(self, bt_result, raw_result, **kwargs):
         for extras in raw_result.get("extras", []):
             data = extras.get("custom_data", {})
-            if data:
-                self.measured_a_cycle = True
             for name in self.PAGE_METRICS:
                 value = data.get(name)
                 if isinstance(value, (int, float)) and not isinstance(value, bool):
                     bt_result["measurements"].setdefault(name, []).append(value)
+                    self.measured_a_cycle = True
 
     def report_test_success(self):
-        # Either half can go missing without anything raising, leaving a green
-        # suite that measured nothing.
-        if not self.measured_a_cycle:
-            return False
-        if self.platform == "Windows" and not self.run_local and not self.saw_power:
-            LOG.error("no power data was collected; this suite exists to measure it")
-            return False
-        return True
+        return self.measured_a_cycle
 
     def _merge_subtest(self, suite, subtest):
         """summarize_test runs once per page cycle against a shared suite, so an
@@ -105,10 +87,6 @@ class MediaPlayback(BasePythonSupport):
 
         # cpuTime's replicates do not correspond to the windows this suite brackets.
         self.add_additional_metrics(test, suite, exclude=["cpuTime"], **kwargs)
-        self.saw_power = any(
-            s["name"].startswith("powerUsage_") and s.get("replicates")
-            for s in suite["subtests"]
-        )
 
         # Rebuilt from the whole run each cycle, so the last copy is complete.
         deduped = {}

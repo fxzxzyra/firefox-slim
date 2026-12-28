@@ -5,13 +5,12 @@
 #include "ProfiledThreadData.h"
 
 #include "ProfileBuffer.h"
+#include "ProfileBufferEntry.h"
 
 #include "mozilla/BaseProfiler.h"
 #include "mozilla/BaseProfileJSONWriter.h"
 
-#if defined(GP_OS_darwin)
-#  include <pthread.h>
-#endif
+#include <string>
 
 namespace mozilla {
 namespace baseprofiler {
@@ -23,8 +22,6 @@ ProfiledThreadData::~ProfiledThreadData() = default;
 
 void ProfiledThreadData::StreamJSON(const ProfileBuffer& aBuffer,
                                     SpliceableJSONWriter& aWriter,
-                                    const std::string& aProcessName,
-                                    const std::string& aETLDplus1,
                                     const TimeStamp& aProcessStartTime,
                                     double aSinceTime) {
   UniqueStacks uniqueStacks;
@@ -34,9 +31,9 @@ void ProfiledThreadData::StreamJSON(const ProfileBuffer& aBuffer,
   aWriter.Start();
   {
     StreamSamplesAndMarkers(mThreadInfo->Name(), mThreadInfo->ThreadId(),
-                            aBuffer, aWriter, aProcessName, aETLDplus1,
-                            aProcessStartTime, mThreadInfo->RegisterTime(),
-                            mUnregisterTime, aSinceTime, uniqueStacks);
+                            aBuffer, aWriter, aProcessStartTime,
+                            mThreadInfo->RegisterTime(), mUnregisterTime,
+                            aSinceTime, uniqueStacks);
 
     aWriter.StartObjectProperty("stackTable");
     {
@@ -88,13 +85,13 @@ void ProfiledThreadData::StreamJSON(const ProfileBuffer& aBuffer,
   aWriter.ResetUniqueStrings();
 }
 
-BaseProfilerThreadId StreamSamplesAndMarkers(
-    const char* aName, BaseProfilerThreadId aThreadId,
-    const ProfileBuffer& aBuffer, SpliceableJSONWriter& aWriter,
-    const std::string& aProcessName, const std::string& aETLDplus1,
-    const TimeStamp& aProcessStartTime, const TimeStamp& aRegisterTime,
-    const TimeStamp& aUnregisterTime, double aSinceTime,
-    UniqueStacks& aUniqueStacks) {
+void StreamSamplesAndMarkers(const char* aName, BaseProfilerThreadId aThreadId,
+                             const ProfileBuffer& aBuffer,
+                             SpliceableJSONWriter& aWriter,
+                             const TimeStamp& aProcessStartTime,
+                             const TimeStamp& aRegisterTime,
+                             const TimeStamp& aUnregisterTime,
+                             double aSinceTime, UniqueStacks& aUniqueStacks) {
   BaseProfilerThreadId processedThreadId;
 
   aWriter.StringProperty(
@@ -111,14 +108,6 @@ BaseProfilerThreadId StreamSamplesAndMarkers(
     // necessary anymore. See meta bug 1557566.
     name += " (pre-xul)";
     aWriter.StringProperty("name", name);
-  }
-
-  // Use given process name (if any).
-  if (!aProcessName.empty()) {
-    aWriter.StringProperty("processName", aProcessName);
-  }
-  if (!aETLDplus1.empty()) {
-    aWriter.StringProperty("eTLD+1", aETLDplus1);
   }
 
   if (aRegisterTime) {
@@ -168,8 +157,7 @@ BaseProfilerThreadId StreamSamplesAndMarkers(
 
     aWriter.StartArrayProperty("data");
     {
-      aBuffer.StreamMarkersToJSON(aWriter, aThreadId, aProcessStartTime,
-                                  aSinceTime, aUniqueStacks);
+      aBuffer.StreamMarkersToJSON(aWriter, aThreadId, aUniqueStacks);
     }
     aWriter.EndArray();
   }
@@ -185,8 +173,6 @@ BaseProfilerThreadId StreamSamplesAndMarkers(
                       static_cast<int64_t>(aThreadId.IsSpecified()
                                                ? aThreadId.ToNumber()
                                                : processedThreadId.ToNumber()));
-
-  return processedThreadId;
 }
 
 }  // namespace baseprofiler

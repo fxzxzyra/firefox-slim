@@ -63,7 +63,6 @@ skip-if = [
 support-files = ["do_work_500ms.html"]
 skip-if = [
   "ccov", # The signals for the profiler conflict with the ccov signals
-  "os == 'win'", # Signals are not yet supported on Windows - Bug 1867328
 ]
 
 ["browser_test_feature_nostacksampling.js"]

@@ -273,6 +273,15 @@ class ThreadRegistration {
     return OnThreadPtr{GetFromTLS()};
   }
 
+  // Check the thread's feature mask independently of the global pause state.
+  [[nodiscard]] static bool IsRegisteredFor(ThreadProfilingFeatures aFeatures) {
+    const auto thread = GetOnThreadPtr();
+    return thread &&
+           DoFeaturesIntersect(
+               thread->UnlockedConstReaderAndAtomicRWCRef().ProfilingFeatures(),
+               aFeatures);
+  }
+
   // Call `F(OnThreadRef)`.
   template <typename F>
   static void WithOnThreadRef(F&& aF) {

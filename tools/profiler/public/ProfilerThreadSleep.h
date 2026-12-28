@@ -14,7 +14,7 @@
 // These functions tell the profiler that a thread went to sleep so that we can
 // avoid sampling it more than once while it's sleeping. Calling
 // profiler_thread_sleep() twice without an intervening profiler_thread_wake()
-// is an error. All three functions operate the same whether the profiler is
+// is an error. Both functions operate the same whether the profiler is
 // active or inactive.
 void profiler_thread_sleep();
 void profiler_thread_wake();

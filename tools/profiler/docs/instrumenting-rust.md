@@ -123,9 +123,8 @@ and an optional payload of a specific type (containing arbitrary data relevant t
 
 :::{note}
 This guide explains Rust markers in depth. To learn more about how to add a
-marker in C++, JavaScript or JVM, please take a look at their documentation
-in {doc}`markers-guide` or {doc}`instrumenting-javascript`,
-{doc}`instrumenting-android` respectively.
+marker in C++ or JavaScript, please take a look at their documentation
+in {doc}`markers-guide` or {doc}`instrumenting-javascript` respectively.
 :::
 
 ### Examples
@@ -196,7 +195,7 @@ impl gecko_profiler::ProfilerMarker for ExampleNumberMarker {
     }
     // Where and how to display the marker and its data.
     fn marker_type_display() -> gecko_profiler::MarkerSchema {
-        use gecko_profiler::marker::schema::*;
+        use gecko_profiler::schema::*;
         let mut schema = MarkerSchema::new(&[Location::MarkerChart]);
         schema.set_chart_label("Name: {marker.name}");
         schema.add_key_label_format("number", "Number", Format::Integer);
@@ -370,7 +369,7 @@ needs to be implemented:
      }
      ```
 
-3. `marker_type_display() -> schema::MarkerSchema`
+3. `marker_type_display() -> gecko_profiler::MarkerSchema`
    : Now that how to stream type-specific data (from Firefox to
    profiler.firefox.com) is defined, it needs to be described where and how this
    data will be displayed on profiler.firefox.com.
@@ -384,22 +383,22 @@ needs to be implemented:
      E.g.:
 
      ```rust
-     fn marker_type_display() -> schema::MarkerSchema {
+     fn marker_type_display() -> gecko_profiler::MarkerSchema {
          // Import MarkerSchema related types for easier use.
-         use crate::marker::schema::*;
+         use gecko_profiler::schema::*;
          // Create a MarkerSchema struct with a list of locations provided.
          // One or more constructor arguments determine where this marker will be displayed in
          // the profiler.firefox.com UI.
          let mut schema = MarkerSchema::new(&[Location::MarkerChart]);
 
          // Some labels can optionally be specified, to display certain information in different
-         // locations: set_chart_label, set_tooltip_label, and set_table_label``; or
+         // locations: set_chart_label, set_tooltip_label, and set_table_label; or
          // set_all_labels to define all of them the same way.
-         schema.set_all_labels("{marker.name} - {marker.data.number});
+         schema.set_all_labels("{marker.name} - {marker.data.number}");
 
          // Next, define the main display of marker data, which will appear in the Marker Chart
          // tooltips and the Marker Table sidebar.
-         schema.add_key_label_format("number", "Number", Format::Number);
+         schema.add_key_label_format("number", "Number", Format::Integer);
          schema.add_key_label_format("text", "Text", Format::String);
          schema.add_static_label_value("Help", "This is my own marker type");
 

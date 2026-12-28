@@ -31,6 +31,8 @@ class ProfileBuffer final {
 
   bool IsThreadSafe() const { return mEntries.IsThreadSafe(); }
 
+  void CollectProfilingStackFrame(const ProfilingStackFrame& aFrame);
+
   // Add |aEntry| to the buffer, ignoring what kind of entry it is.
   // Returns the position of the entry.
   uint64_t AddEntry(const ProfileBufferEntry& aEntry);
@@ -40,11 +42,8 @@ class ProfileBuffer final {
   uint64_t AddThreadIdEntry(BaseProfilerThreadId aThreadId);
 
   void CollectCodeLocation(const char* aLabel, const char* aStr,
-                           uint32_t aFrameFlags, uint64_t aInnerWindowID,
-                           uint32_t aSourceId,
-                           const Maybe<uint32_t>& aLineNumber,
-                           const Maybe<uint32_t>& aColumnNumber,
-                           const Maybe<ProfilingCategoryPair>& aCategoryPair);
+                           uint32_t aFrameFlags,
+                           ProfilingCategoryPair aCategoryPair);
 
   // Maximum size of a frameKey string that we'll handle.
   static constexpr size_t kMaxFrameKeyLength = 512;
@@ -62,17 +61,10 @@ class ProfileBuffer final {
 
   void StreamMarkersToJSON(SpliceableJSONWriter& aWriter,
                            BaseProfilerThreadId aThreadId,
-                           const TimeStamp& aProcessStartTime,
-                           double aSinceTime,
                            UniqueStacks& aUniqueStacks) const;
-  void StreamPausedRangesToJSON(SpliceableJSONWriter& aWriter,
-                                double aSinceTime) const;
+  void StreamPausedRangesToJSON(SpliceableJSONWriter& aWriter) const;
   void StreamProfilerOverheadToJSON(SpliceableJSONWriter& aWriter,
-                                    const TimeStamp& aProcessStartTime,
                                     double aSinceTime) const;
-  void StreamCountersToJSON(SpliceableJSONWriter& aWriter,
-                            const TimeStamp& aProcessStartTime,
-                            double aSinceTime) const;
 
   // Find (via |aLastSample|) the most recent sample for the thread denoted by
   // |aThreadId| and clone it, patching in the current time as appropriate.
@@ -81,11 +73,6 @@ class ProfileBuffer final {
   bool DuplicateLastSample(BaseProfilerThreadId aThreadId,
                            const TimeStamp& aProcessStartTime,
                            Maybe<uint64_t>& aLastSample);
-
-  void DiscardSamplesBeforeTime(double aTime);
-
-  size_t SizeOfExcludingThis(MallocSizeOf aMallocSizeOf) const;
-  size_t SizeOfIncludingThis(MallocSizeOf aMallocSizeOf) const;
 
   void CollectOverheadStats(TimeDuration aSamplingTime, TimeDuration aLocking,
                             TimeDuration aCleaning, TimeDuration aCounters,
@@ -132,7 +119,6 @@ class ProfileBuffer final {
  private:
   // Single pre-allocated chunk (to avoid spurious mallocs), used when:
   // - Duplicating sleeping stacks (hence scExpectedMaximumStackSize).
-  // - Adding JIT info.
   // - Streaming stacks to JSON.
   // Mutable because it's accessed from non-multithreaded const methods.
   mutable Maybe<ProfileBufferChunkManagerSingle> mMaybeWorkerChunkManager;
@@ -147,8 +133,6 @@ class ProfileBuffer final {
     return *mMaybeWorkerChunkManager;
   }
 
-  // Time from launch (us) when first sampling was recorded.
-  double mFirstSamplingTimeUs = 0.0;
   // Time from launch (us) when last sampling was recorded.
   double mLastSamplingTimeUs = 0.0;
   // Sampling stats: Interval (us) between successive samplings.
@@ -163,46 +147,6 @@ class ProfileBuffer final {
   ProfilerStats mCountersUs;
   // Sampling stats: Time (us) to sample thread stacks.
   ProfilerStats mThreadsUs;
-};
-
-/**
- * Helper type used to implement ProfilerStackCollector. This type is used as
- * the collector for MergeStacks by ProfileBuffer. It holds a reference to the
- * buffer, as well as additional feature flags which are needed to control the
- * data collection strategy
- */
-class ProfileBufferCollector final : public ProfilerStackCollector {
- public:
-  ProfileBufferCollector(ProfileBuffer& aBuf, uint64_t aSamplePos,
-                         uint64_t aBufferRangeStart)
-      : mBuf(aBuf),
-        mSamplePositionInBuffer(aSamplePos),
-        mBufferRangeStart(aBufferRangeStart) {
-    MOZ_ASSERT(
-        mSamplePositionInBuffer >= mBufferRangeStart,
-        "The sample position should always be after the buffer range start");
-  }
-
-  // Position at which the sample starts in the profiler buffer (which may be
-  // different from the buffer in which the sample data is collected here).
-  Maybe<uint64_t> SamplePositionInBuffer() override {
-    return Some(mSamplePositionInBuffer);
-  }
-
-  // Profiler buffer's range start (which may be different from the buffer in
-  // which the sample data is collected here).
-  Maybe<uint64_t> BufferRangeStart() override {
-    return Some(mBufferRangeStart);
-  }
-
-  virtual void CollectNativeLeafAddr(void* aAddr) override;
-  virtual void CollectProfilingStackFrame(
-      const ProfilingStackFrame& aFrame) override;
-
- private:
-  ProfileBuffer& mBuf;
-  uint64_t mSamplePositionInBuffer;
-  uint64_t mBufferRangeStart;
 };
 
 }  // namespace baseprofiler

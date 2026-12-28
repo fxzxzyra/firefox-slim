@@ -6,12 +6,15 @@
 #define SHARED_LIBRARIES_H_
 
 #include "mozilla/BaseProfiler.h"
+#include "mozilla/JSONWriter.h"
 
 #include <algorithm>
+#include <iterator>
 #include <stdint.h>
 #include <string>
-#include <vector>
 #include <tuple>
+#include <utility>
+#include <vector>
 
 namespace IPC {
 template <typename T>
@@ -21,31 +24,15 @@ struct ParamTraits;
 class SharedLibrary {
  public:
   SharedLibrary(uintptr_t aStart, uintptr_t aEnd, uintptr_t aOffset,
-                const std::string& aBreakpadId, const std::string& aCodeId,
-                const std::string& aModuleName, const std::string& aModulePath,
-                const std::string& aDebugName, const std::string& aDebugPath,
-                const std::string& aVersion, const char* aArch)
+                std::string aBreakpadId, std::string aCodeId,
+                std::string aModuleName, std::string aModulePath)
       : mStart(aStart),
         mEnd(aEnd),
         mOffset(aOffset),
-        mBreakpadId(aBreakpadId),
-        mCodeId(aCodeId),
-        mModuleName(aModuleName),
-        mModulePath(aModulePath),
-        mDebugName(aDebugName),
-        mDebugPath(aDebugPath),
-        mVersion(aVersion),
-        mArch(aArch) {}
-
-  bool operator==(const SharedLibrary& other) const {
-    return (mStart == other.mStart) && (mEnd == other.mEnd) &&
-           (mOffset == other.mOffset) && (mModuleName == other.mModuleName) &&
-           (mModulePath == other.mModulePath) &&
-           (mDebugName == other.mDebugName) &&
-           (mDebugPath == other.mDebugPath) &&
-           (mBreakpadId == other.mBreakpadId) && (mCodeId == other.mCodeId) &&
-           (mVersion == other.mVersion) && (mArch == other.mArch);
-  }
+        mBreakpadId(std::move(aBreakpadId)),
+        mCodeId(std::move(aCodeId)),
+        mModuleName(std::move(aModuleName)),
+        mModulePath(std::move(aModulePath)) {}
 
   uintptr_t GetStart() const { return mStart; }
   uintptr_t GetEnd() const { return mEnd; }
@@ -54,14 +41,13 @@ class SharedLibrary {
   const std::string& GetCodeId() const { return mCodeId; }
   const std::string& GetModuleName() const { return mModuleName; }
   const std::string& GetModulePath() const { return mModulePath; }
-  const std::string& GetDebugName() const { return mDebugName; }
-  const std::string& GetDebugPath() const { return mDebugPath; }
-  const std::string& GetVersion() const { return mVersion; }
-  const std::string& GetArch() const { return mArch; }
+  // Linux uses the ELF module itself for symbol lookup.
+  const std::string& GetDebugName() const { return mModuleName; }
+  const std::string& GetDebugPath() const { return mModulePath; }
+
   size_t SizeOf() const {
     return sizeof *this + mBreakpadId.length() + mCodeId.length() +
-           mModuleName.length() + mModulePath.length() + mDebugName.length() +
-           mDebugPath.length() + mVersion.length() + mArch.size();
+           mModuleName.length() + mModulePath.length();
   }
 
   SharedLibrary() : mStart{0}, mEnd{0}, mOffset{0} {}
@@ -71,23 +57,10 @@ class SharedLibrary {
   uintptr_t mEnd;
   uintptr_t mOffset;
   std::string mBreakpadId;
-  // A string carrying an identifier for a binary.
-  //
-  // All platforms have different formats:
-  // - Windows: The code ID for a Windows PE file.
-  //  It's the PE timestamp and PE image size.
-  // - macOS: The code ID for a macOS / iOS binary (mach-O).
-  //  It's the mach-O UUID without dashes and without the trailing 0 for the
-  //  breakpad ID.
-  // - Linux/Android: The code ID for a Linux ELF file.
-  //  It's the complete build ID, as hex string.
+  // The complete ELF build ID, as a hex string.
   std::string mCodeId;
   std::string mModuleName;
   std::string mModulePath;
-  std::string mDebugName;
-  std::string mDebugPath;
-  std::string mVersion;
-  std::string mArch;
 
   friend struct IPC::ParamTraits<SharedLibrary>;
 };
@@ -100,32 +73,23 @@ static bool CompareAddresses(const SharedLibrary& first,
 class SharedLibraryInfo {
  public:
   MFBT_API static SharedLibraryInfo GetInfoForSelf();
-#ifdef XP_WIN
-  MFBT_API static SharedLibraryInfo GetInfoFromPath(const wchar_t* aPath);
-#endif
 
-  MFBT_API static void Initialize();
+  void AddSharedLibrary(SharedLibrary entry) {
+    mEntries.push_back(std::move(entry));
+  }
 
-  void AddSharedLibrary(SharedLibrary entry) { mEntries.push_back(entry); }
-
-  void AddAllSharedLibraries(const SharedLibraryInfo& sharedLibraryInfo) {
-    mEntries.insert(mEntries.end(), sharedLibraryInfo.mEntries.begin(),
-                    sharedLibraryInfo.mEntries.end());
+  void Append(SharedLibraryInfo&& aOther) {
+    mEntries.insert(mEntries.end(),
+                    std::make_move_iterator(aOther.mEntries.begin()),
+                    std::make_move_iterator(aOther.mEntries.end()));
   }
 
   const SharedLibrary& GetEntry(size_t i) const { return mEntries[i]; }
-
-  SharedLibrary& GetMutableEntry(size_t i) { return mEntries[i]; }
 
   // Removes items in the range [first, last)
   // i.e. element at the "last" index is not removed
   void RemoveEntries(size_t first, size_t last) {
     mEntries.erase(mEntries.begin() + first, mEntries.begin() + last);
-  }
-
-  bool Contains(const SharedLibrary& searchItem) const {
-    return (mEntries.end() !=
-            std::find(mEntries.begin(), mEntries.end(), searchItem));
   }
 
   size_t GetSize() const { return mEntries.size(); }
@@ -136,9 +100,7 @@ class SharedLibraryInfo {
 
   // Remove duplicate entries from the vector.
   //
-  // We purposefully don't use the operator== implementation of SharedLibrary
-  // because it compares all the fields including mStart, mEnd and mOffset which
-  // are not the same across different processes.
+  // Addresses and offsets can differ across processes for the same module.
   void DeduplicateEntries() {
     static auto cmpSort = [](const SharedLibrary& a, const SharedLibrary& b) {
       return std::tie(a.GetModuleName(), a.GetBreakpadId()) <
@@ -156,7 +118,26 @@ class SharedLibraryInfo {
                    mEntries.end());
   }
 
-  void Clear() { mEntries.clear(); }
+  void AppendToJSON(mozilla::JSONWriter& aWriter) const {
+    auto safeJSInteger = [](uint64_t aValue) -> int64_t {
+      constexpr uint64_t kMaxSafeInteger = (uint64_t{1} << 53) - 1;
+      return aValue <= kMaxSafeInteger ? int64_t(aValue) : -1;
+    };
+    for (const auto& lib : mEntries) {
+      aWriter.StartObjectElement();
+      aWriter.IntProperty("start", safeJSInteger(lib.GetStart()));
+      aWriter.IntProperty("end", safeJSInteger(lib.GetEnd()));
+      aWriter.IntProperty("offset", safeJSInteger(lib.GetOffset()));
+      aWriter.StringProperty("name", lib.GetModuleName());
+      aWriter.StringProperty("path", lib.GetModulePath());
+      aWriter.StringProperty("debugName", lib.GetDebugName());
+      aWriter.StringProperty("debugPath", lib.GetDebugPath());
+      aWriter.StringProperty("breakpadId", lib.GetBreakpadId());
+      aWriter.StringProperty("codeId", lib.GetCodeId());
+      aWriter.StringProperty("arch", "");
+      aWriter.EndObject();
+    }
+  }
 
   size_t SizeOf() const {
     size_t size = 0;

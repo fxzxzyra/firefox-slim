@@ -16,22 +16,14 @@ namespace mozilla::profiler {
 class ThreadCpuClock {
  public:
   explicit ThreadCpuClock(ProfilerThreadId aThreadId);
-  ~ThreadCpuClock();
-  // Clock Id for this profiled thread. `Nothing` if `pthread_getcpuclockid`
-  // failed (e.g., if the system doesn't support per-thread clocks).
-  Maybe<clockid_t> GetClockId() const { return mClockId; }
+  bool IsAvailable() const { return mClockId.isSome(); }
+
+  // A clock can become unreadable after the thread exits.
+  [[nodiscard]] Maybe<uint64_t> ReadInNs() const;
 
  private:
   Maybe<clockid_t> mClockId;
 };
-
-/**
- * Return the number of nanoseconds of CPU time used since thread start.
- *
- * @return true on success.
- */
-bool GetCpuTimeSinceThreadStartInNs(uint64_t* aResult,
-                                    const ThreadCpuClock& aCpuClock);
 
 }  // namespace mozilla::profiler
 

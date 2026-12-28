@@ -8,8 +8,10 @@
 // profiler internals.
 
 #include "mozilla/FailureLatch.h"
+#include "mozilla/IOInterposer.h"
 #include "mozilla/ProfileChunkedBuffer.h"
 #include "mozilla/ProfilerPlatformMacros.h"
+#include "mozilla/ProfilerBandwidthCounter.h"
 #include "mozilla/ProfilerThreadCpuClock.h"
 #include "mozilla/ProfilerThreadRegistration.h"
 #include "mozilla/ProfilerThreadRegistrationInfo.h"
@@ -34,7 +36,9 @@
 #include <future>
 #include <memory>
 #include <mutex>
+#include <sys/syscall.h>
 #include <thread>
+#include <unistd.h>
 #include <vector>
 
 #if defined(__x86_64__) || defined(__i386__)
@@ -42,6 +46,7 @@
 #endif
 
 #include "GeckoProfiler.h"
+#include "ProfilerBindings.h"
 #include "mozilla/ProfilerMarkerTypes.h"
 #include "mozilla/ProfilerMarkers.h"
 #include "NetworkMarker.h"
@@ -50,6 +55,8 @@
 #include "ProfileBufferEntry.h"
 #include "ProfiledThreadData.h"
 #include "ProfilerControl.h"
+#include "ProfilerStackWalk.h"
+#include "ProfilerCodeAddressService.h"
 
 #include "js/Initialization.h"
 #include "js/Printf.h"
@@ -74,29 +81,51 @@
 
 using namespace mozilla;
 
+TEST(GeckoProfiler, SymbolTableLookup)
+{
+  SymbolTable table;
+  nsCString symbol("unchanged");
+  EXPECT_FALSE(table.GetSymbol(0, symbol));
+  EXPECT_STREQ(symbol.get(), "unchanged");
+  table.mIndex.AppendElement(0);
+  EXPECT_FALSE(table.GetSymbol(UINT32_MAX, symbol));
+
+  table.mAddrs = nsTArray<uint32_t>{10, 20, 30};
+  table.mIndex = nsTArray<uint32_t>{0, 5, 11, 15};
+  const char names[] = "firstsecondlast";
+  table.mBuffer.AppendElements(reinterpret_cast<const uint8_t*>(names),
+                               sizeof(names) - 1);
+
+  const struct {
+    uint32_t offset;
+    const char* expected;
+  } cases[] = {{0, nullptr},        {9, nullptr},   {10, "first"},
+               {11, "first"},       {19, "first"},  {20, "second"},
+               {21, "second"},      {29, "second"}, {30, "last"},
+               {UINT32_MAX, "last"}};
+  for (const auto& test : cases) {
+    symbol.AssignLiteral("unchanged");
+    EXPECT_EQ(table.GetSymbol(test.offset, symbol), test.expected != nullptr);
+    EXPECT_STREQ(symbol.get(), test.expected ? test.expected : "unchanged");
+  }
+}
+
 TEST(GeckoProfiler, ProfilerUtils)
 {
   profiler_init_main_thread_id();
 
   static_assert(std::is_same_v<decltype(profiler_current_process_id()),
                                ProfilerProcessId>);
-  static_assert(
-      std::is_same_v<decltype(profiler_current_process_id()),
-                     decltype(baseprofiler::profiler_current_process_id())>);
   ProfilerProcessId processId = profiler_current_process_id();
   EXPECT_TRUE(processId.IsSpecified());
-  EXPECT_EQ(processId, baseprofiler::profiler_current_process_id());
+  EXPECT_EQ(processId, ProfilerProcessId::FromNativeId(getpid()));
 
   static_assert(
       std::is_same_v<decltype(profiler_current_thread_id()), ProfilerThreadId>);
-  static_assert(
-      std::is_same_v<decltype(profiler_current_thread_id()),
-                     decltype(baseprofiler::profiler_current_thread_id())>);
-  EXPECT_EQ(profiler_current_thread_id(),
-            baseprofiler::profiler_current_thread_id());
-
   ProfilerThreadId mainTestThreadId = profiler_current_thread_id();
   EXPECT_TRUE(mainTestThreadId.IsSpecified());
+  EXPECT_EQ(mainTestThreadId,
+            ProfilerThreadId::FromNativeId(syscall(SYS_gettid)));
 
   ProfilerThreadId mainThreadId = profiler_main_thread_id();
   EXPECT_TRUE(mainThreadId.IsSpecified());
@@ -110,11 +139,11 @@ TEST(GeckoProfiler, ProfilerUtils)
 
     const ProfilerThreadId testThreadId = profiler_current_thread_id();
     EXPECT_TRUE(testThreadId.IsSpecified());
+    EXPECT_EQ(testThreadId,
+              ProfilerThreadId::FromNativeId(syscall(SYS_gettid)));
     EXPECT_NE(testThreadId, mainThreadId);
     EXPECT_FALSE(profiler_is_main_thread());
 
-    EXPECT_EQ(baseprofiler::profiler_current_process_id(), processId);
-    EXPECT_EQ(baseprofiler::profiler_current_thread_id(), testThreadId);
     EXPECT_EQ(baseprofiler::profiler_main_thread_id(), mainThreadId);
     EXPECT_FALSE(baseprofiler::profiler_is_main_thread());
   });
@@ -162,10 +191,10 @@ TEST(GeckoProfiler, ThreadRegistrationInfo)
 
   {
     // Sub-thread test.
-    // These will receive sub-thread data (to test move at thread end).
+    // The sampled metadata must survive destruction of its registration.
     TimeStamp tsThread;
     ProfilerThreadId threadThreadId;
-    UniquePtr<profiler::ThreadRegistrationInfo> trInfoThreadPtr;
+    UniquePtr<ProfiledThreadData> profiledThread;
 
     std::thread testThread([&]() {
       profiler::ThreadRegistrationInfo trInfoThread{"Thread"};
@@ -179,17 +208,16 @@ TEST(GeckoProfiler, ThreadRegistrationInfo)
 
       tsThread = trInfoThread.RegisterTime();
       threadThreadId = trInfoThread.ThreadId();
-      trInfoThreadPtr = std::make_unique<profiler::ThreadRegistrationInfo>(
-          std::move(trInfoThread));
+      profiledThread = std::make_unique<ProfiledThreadData>(trInfoThread);
+      EXPECT_NE(profiledThread->Info().Name(), trInfoThread.Name());
     });
     testThread.join();
 
-    ASSERT_NE(trInfoThreadPtr, nullptr);
-    EXPECT_STREQ(trInfoThreadPtr->Name(), "Thread");
-    EXPECT_EQ(trInfoThreadPtr->RegisterTime(), tsThread);
-    EXPECT_EQ(trInfoThreadPtr->ThreadId(), threadThreadId);
-    EXPECT_EQ(trInfoThreadPtr->IsMainThread(), false)
-        << "Gtests are assumed to run on the main thread";
+    ASSERT_NE(profiledThread, nullptr);
+    EXPECT_STREQ(profiledThread->Info().Name(), "Thread");
+    EXPECT_EQ(profiledThread->Info().RegisterTime(), tsThread);
+    EXPECT_EQ(profiledThread->Info().ThreadId(), threadThreadId);
+    EXPECT_EQ(profiledThread->Info().IsMainThread(), false);
   }
 }
 
@@ -266,14 +294,15 @@ static void TestConstUnlockedConstReader(
   EXPECT_EQ(aData.Info().ThreadId(), aThreadId);
   EXPECT_FALSE(aData.Info().IsMainThread());
 
-  // Test calling GetClockId, we cannot assume that it will always work, but at
-  // least it shouldn't crash.
-  Maybe<clockid_t> maybeClockId = aData.CpuClockCRef().GetClockId();
-  if (maybeClockId) {
-    // Test calling clock_gettime, we cannot assume that it will always work,
-    // but at least it shouldn't crash.
-    timespec ts;
-    (void)clock_gettime(*maybeClockId, &ts);
+  // The target thread may exit between reads. Successful readings must
+  // still be monotonic, and an unavailable clock must never report CPU time.
+  const auto& clock = aData.CpuClockCRef();
+  const auto first = clock.ReadInNs();
+  const auto second = clock.ReadInNs();
+  if (!clock.IsAvailable()) {
+    EXPECT_TRUE(first.isNothing() && second.isNothing());
+  } else if (first && second) {
+    EXPECT_LE(*first, *second);
   }
 
 #if defined(MOZ_ASAN)
@@ -469,7 +498,12 @@ static void TestLockedRWOnThread(
                                    std::declval<CycleCollectedJSContext*>())),
                                void>);
   aData.ClearCycleCollectedJSContext();
-  aData.PollJSSampling();
+  const auto change = aData.TakeJSSamplingChange();
+  using Action =
+      profiler::ThreadRegistration::LockedRWOnThread::JSSamplingChange::Action;
+  EXPECT_EQ(change.mAction, Action::None);
+  EXPECT_EQ(change.mContext, nullptr);
+  EXPECT_FALSE(change.mAllocationsEnabled);
 };
 
 TEST(GeckoProfiler, ThreadRegistration_DataAccess)
@@ -1518,6 +1552,50 @@ void JSONOutputCheck(const char* aOutput,
   std::forward<JSONCheckFunction>(aJSONCheckFunction)(parsedRoot);
 }
 
+#if !defined(RELEASE_OR_BETA)
+TEST(GeckoProfiler, FileIORegistration)
+{
+  const auto stopOnExit = MakeScopeExit([] {
+    profiler_stop();
+    NS_ProcessPendingEvents(nullptr);
+  });
+  const char* filters[] = {"GeckoMain"};
+  auto start = [&] {
+    profiler_start(
+        PROFILER_DEFAULT_ENTRIES, PROFILER_DEFAULT_INTERVAL,
+        ProfilerFeature::MainThreadIO | ProfilerFeature::NoStackSampling,
+        filters, std::size(filters), 0);
+  };
+
+  start();
+  std::thread([] { profiler_stop(); }).join();
+  start();
+  NS_ProcessPendingEvents(nullptr);
+
+  const TimeStamp now = TimeStamp::Now();
+  IOInterposeObserver::Observation observation(IOInterposeObserver::OpRead, now,
+                                               now, "FileIORegistration");
+  IOInterposer::Report(observation);
+
+  UniquePtr<char[]> profile = profiler_get_profile();
+  JSONOutputCheck(profile.get(), [](const Json::Value& root) {
+    bool found = false;
+    for (const auto& thread : root["threads"]) {
+      const auto& markers = thread["markers"];
+      const auto dataColumn = markers["schema"]["data"].asUInt();
+      for (const auto& row : markers["data"]) {
+        const auto& data = row[dataColumn];
+        if (data.isObject() && data["type"] == "FileIO" &&
+            data["source"] == "FileIORegistration") {
+          found = true;
+        }
+      }
+    }
+    EXPECT_TRUE(found);
+  });
+}
+#endif
+
 // Returns `static_cast<SamplingState>(-1)` if callback could not be installed.
 static SamplingState WaitForSamplingState() {
   Atomic<int> samplingState{-1};
@@ -1658,6 +1736,11 @@ TEST(GeckoProfiler, FeaturesAndParams)
   // Try all supported features, and filters that match all threads.
   {
     uint32_t availableFeatures = profiler_get_available_features();
+#ifdef MOZ_REAL_TIME_TRACING
+    EXPECT_TRUE(ProfilerFeature::HasAudioCallbackTracing(availableFeatures));
+#else
+    EXPECT_FALSE(ProfilerFeature::HasAudioCallbackTracing(availableFeatures));
+#endif
     const char* filters[] = {""};
 
     // Turn off tracing because it mucks with other features
@@ -1914,6 +1997,14 @@ TEST(GeckoProfiler, DifferentThreads)
 TEST(GeckoProfiler, GetBacktrace)
 {
   ASSERT_TRUE(!profiler_get_backtrace());
+
+  // Direct captures replace the previous stack, even when it was full.
+  NativeStack nativeStack{.mCount = MAX_NATIVE_FRAMES};
+  DoNativeBacktraceDirect(nullptr, nativeStack);
+  ASSERT_LE(nativeStack.mCount, MAX_NATIVE_FRAMES);
+#if !defined(MOZ_PROFILING)
+  EXPECT_EQ(nativeStack.mCount, 0u);
+#endif
 
   {
     uint32_t features = ProfilerFeature::StackWalk;
@@ -4123,6 +4214,59 @@ TEST(GeckoProfiler, Counters)
   profiler_stop();
 }
 
+TEST(GeckoProfiler, BandwidthCounter)
+{
+  auto stopProfiler = MakeScopeExit([] { profiler_stop(); });
+  const char* filters[] = {"GeckoMain"};
+
+  auto getBandwidthCount = []() {
+    Maybe<int64_t> count;
+    UniquePtr<char[]> profile = profiler_get_profile();
+    JSONOutputCheck(profile.get(), [&](const Json::Value& aRoot) {
+      const auto& counters = aRoot["counters"];
+      if (!counters.isArray()) {
+        return;
+      }
+      for (const auto& counter : counters) {
+        if (counter["name"] != "bandwidth") {
+          continue;
+        }
+        GET_JSON(samples, counter["samples"], Object);
+        GET_JSON(schema, samples["schema"], Object);
+        GET_JSON_VALUE(countIndex, schema["count"], UInt);
+        GET_JSON(data, samples["data"], Array);
+        int64_t total = 0;
+        for (const auto& sample : data) {
+          total += sample[countIndex].asInt64();
+        }
+        count = Some(total);
+      }
+    });
+    return count;
+  };
+
+  for (uint32_t features :
+       {ProfilerFeature::Bandwidth, 0u, ProfilerFeature::Bandwidth}) {
+    profiler_start(PROFILER_DEFAULT_ENTRIES, PROFILER_DEFAULT_INTERVAL,
+                   features, filters, std::size(filters), 0);
+    ASSERT_EQ(WaitForSamplingState(), SamplingState::SamplingCompleted);
+    const auto before = getBandwidthCount();
+    EXPECT_EQ(before.isSome(), ProfilerFeature::HasBandwidth(features));
+
+    profiler_count_bandwidth_read_bytes(5);
+    profiler_count_bandwidth_written_bytes(7);
+    ASSERT_EQ(WaitForSamplingState(), SamplingState::SamplingCompleted);
+    const auto after = getBandwidthCount();
+    EXPECT_EQ(after.isSome(), ProfilerFeature::HasBandwidth(features));
+    if (before && after) {
+      EXPECT_GE(*after - *before, 12);
+    }
+    profiler_stop();
+    // An I/O operation may have passed its feature check before stopping.
+    profiler_count_bandwidth_bytes(1);
+  }
+}
+
 TEST(GeckoProfiler, Time)
 {
   uint32_t features = ProfilerFeature::StackWalk;
@@ -4681,10 +4825,12 @@ TEST(GeckoProfiler, BaseProfilerHandOff)
   BASE_PROFILER_MARKER_UNTYPED("Base marker before base profiler", OTHER, {});
   PROFILER_MARKER_UNTYPED("Gecko marker before base profiler", OTHER, {});
 
-  // Start the Base Profiler.
-  baseprofiler::profiler_start(
-      PROFILER_DEFAULT_ENTRIES, PROFILER_DEFAULT_INTERVAL,
-      ProfilerFeature::StackWalk, filters, std::size(filters));
+  // Capture Base stacks through markers so periodic sampling cannot supply
+  // the expected backtrace label by coincidence.
+  baseprofiler::profiler_start(PROFILER_DEFAULT_ENTRIES,
+                               PROFILER_DEFAULT_INTERVAL,
+                               baseprofiler::ProfilerFeature::NoStackSampling,
+                               filters, std::size(filters));
 
   ASSERT_TRUE(baseprofiler::profiler_is_active());
   ASSERT_TRUE(!profiler_is_active());
@@ -4696,6 +4842,13 @@ TEST(GeckoProfiler, BaseProfilerHandOff)
   Maybe<baseprofiler::ProfilerBufferInfo> info1 =
       baseprofiler::profiler_get_buffer_info();
   ASSERT_GT(info1->mRangeEnd, info0->mRangeEnd);
+
+  {
+    AUTO_BASE_PROFILER_LABEL("Base backtrace handoff label", OTHER);
+    ASSERT_TRUE(baseprofiler::AddMarker(
+        "Base marker with backtrace", baseprofiler::category::OTHER,
+        MarkerStack::Capture(), baseprofiler::markers::StackMarker{}));
+  }
 
   PROFILER_MARKER_UNTYPED("Gecko marker during base profiler", OTHER, {});
 
@@ -4713,8 +4866,7 @@ TEST(GeckoProfiler, BaseProfilerHandOff)
   // Write some Gecko Profiler samples.
   ASSERT_EQ(WaitForSamplingState(), SamplingState::SamplingCompleted);
 
-  // Check that the Gecko Profiler profile contains at least the Base Profiler
-  // main thread samples.
+  // Check that the Gecko profile retains the Base markers and captured stack.
   UniquePtr<char[]> profile = profiler_get_profile();
 
   profiler_stop();
@@ -4738,6 +4890,10 @@ TEST(GeckoProfiler, BaseProfilerHandOff)
                                      "Gecko marker before base profiler");
           EXPECT_JSON_ARRAY_CONTAINS(thread["stringTable"], String,
                                      "Base marker during base profiler");
+          EXPECT_JSON_ARRAY_CONTAINS(thread["stringTable"], String,
+                                     "Base marker with backtrace");
+          EXPECT_JSON_ARRAY_CONTAINS(thread["stringTable"], String,
+                                     "Base backtrace handoff label");
           EXPECT_JSON_ARRAY_EXCLUDES(thread["stringTable"], String,
                                      "Gecko marker during base profiler");
           EXPECT_JSON_ARRAY_CONTAINS(thread["stringTable"], String,
@@ -4755,9 +4911,6 @@ TEST(GeckoProfiler, BaseProfilerHandOff)
     }
   });
 }
-
-// Bug 1953108: Windows ASan builds frequently time out on
-// GeckoProfiler.FeatureCombinations.
 
 static std::string_view GetFeatureName(uint32_t feature) {
   switch (feature) {
@@ -4960,6 +5113,10 @@ TEST(GeckoProfiler, CPUUsage)
       ASSERT_EQ(WaitForSamplingState(), SamplingState::SamplingCompleted);
     }
 
+    // Exercise both ends of an Awake interval without relying on the
+    // scheduler to put the main thread to sleep.
+    profiler_mark_thread_asleep();
+    profiler_mark_thread_awake();
     UniquePtr<char[]> profile = profiler_get_profile();
 
     if (testWithNoStackSampling) {
@@ -4981,10 +5138,7 @@ TEST(GeckoProfiler, CPUUsage)
         {
           EXPECT_EQ_JSON(sampleUnits["time"], String, "ms");
           EXPECT_EQ_JSON(sampleUnits["eventDelay"], String, "ms");
-          // Note: The exact string is not important here.
-          EXPECT_TRUE(sampleUnits["threadCPUDelta"].isString())
-              << "There should be a sampleUnits.threadCPUDelta on this "
-                 "platform";
+          EXPECT_EQ_JSON(sampleUnits["threadCPUDelta"], String, "ns");
         }
       }
 
@@ -5001,6 +5155,36 @@ TEST(GeckoProfiler, CPUUsage)
         GET_JSON(name, thread["name"], String);
         if (name.asString() == "GeckoMain") {
           foundMain = true;
+          GET_JSON(markers, thread["markers"], Object);
+          GET_JSON_VALUE(phase, markers["schema"]["phase"], UInt);
+          GET_JSON_VALUE(payload, markers["schema"]["data"], UInt);
+          bool sawStart = false;
+          bool sawEnd = false;
+          for (const auto& row : markers["data"]) {
+            const auto& data = row[payload];
+            if (!data.isObject() || data["type"] != "Awake") {
+              continue;
+            }
+            if (row[phase].asUInt() ==
+                unsigned(MarkerTiming::Phase::IntervalStart)) {
+              sawStart = true;
+              EXPECT_FALSE(data.isMember("cpuTime"));
+              if (data.isMember("cpuId")) {
+                EXPECT_GE(data["cpuId"].asInt(), 0);
+              }
+            } else {
+              EXPECT_EQ(row[phase].asUInt(),
+                        unsigned(MarkerTiming::Phase::IntervalEnd));
+              sawEnd = true;
+              EXPECT_FALSE(data.isMember("cpuId"));
+              if (data.isMember("cpuTime")) {
+                EXPECT_GE(data["cpuTime"].asDouble(), 0.0);
+              }
+            }
+          }
+          EXPECT_TRUE(sawStart);
+          EXPECT_TRUE(sawEnd);
+
           GET_JSON(samples, thread["samples"], Object);
           {
             Json::ArrayIndex stackIndex = 0;
@@ -5064,12 +5248,6 @@ TEST(GeckoProfiler, CPUUsage)
           } else {
             EXPECT_GE(samplings, scMinSamplings);
           }
-#if !(defined(GP_OS_windows) || defined(GP_OS_darwin) || \
-      defined(GP_OS_linux) || defined(GP_OS_freebsd))
-          // All "threadCPUDelta" data should be absent or null on unsupported
-          // platforms.
-          EXPECT_EQ(idleThreadCPUDeltaSum, 0u);
-#endif
         } else if (name.asString() == "Busy test") {
           foundBusy = true;
           size_t samplings;
@@ -5081,12 +5259,6 @@ TEST(GeckoProfiler, CPUUsage)
           } else {
             EXPECT_GE(samplings, scMinSamplings);
           }
-#if !(defined(GP_OS_windows) || defined(GP_OS_darwin) || \
-      defined(GP_OS_linux) || defined(GP_OS_freebsd))
-          // All "threadCPUDelta" data should be absent or null on unsupported
-          // platforms.
-          EXPECT_EQ(busyThreadCPUDeltaSum, 0u);
-#endif
         }
       }
 
@@ -5216,6 +5388,8 @@ TEST(GeckoProfiler, AllThreads)
           profiler_thread_is_being_profiled(ThreadProfilingFeatures::Markers),
           threadMarkers);
       EXPECT_EQ(profiler_thread_is_being_profiled_for_markers(), threadMarkers);
+      EXPECT_EQ(gecko_profiler_current_thread_is_registered_for_markers(),
+                threadMarkers);
       while (!stopThreads) {
         PROFILER_MARKER_UNTYPED("Spinning Registered!", PROFILER);
         ++unselectedThreadSpins;
@@ -5233,6 +5407,7 @@ TEST(GeckoProfiler, AllThreads)
       EXPECT_FALSE(
           profiler_thread_is_being_profiled(ThreadProfilingFeatures::Markers));
       EXPECT_FALSE(profiler_thread_is_being_profiled_for_markers());
+      EXPECT_FALSE(gecko_profiler_current_thread_is_registered_for_markers());
       while (!stopThreads) {
         PROFILER_MARKER_UNTYPED("Spinning Unregistered!", PROFILER);
         ++unregisteredThreadSpins;

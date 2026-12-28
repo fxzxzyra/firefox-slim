@@ -7,9 +7,13 @@
 #include "ProfilerBindings.h"
 
 #include "GeckoProfiler.h"
+#include "mozilla/ProfilerThreadRegistration.h"
 
+#include <new>
 #include <set>
+#include <string>
 #include <type_traits>
+#include <utility>
 
 void gecko_profiler_register_thread(const char* aName) {
   PROFILER_REGISTER_THREAD(aName);
@@ -17,16 +21,9 @@ void gecko_profiler_register_thread(const char* aName) {
 
 void gecko_profiler_unregister_thread() { PROFILER_UNREGISTER_THREAD(); }
 
-bool gecko_profiler_current_thread_is_registered(
-    ThreadProfilingFeatures aThreadProfilingFeatures) {
-  return mozilla::profiler::ThreadRegistration::WithOnThreadRefOr(
-      [aThreadProfilingFeatures](
-          mozilla::profiler::ThreadRegistration::OnThreadRef aTR) {
-        return DoFeaturesIntersect(
-            aTR.UnlockedConstReaderAndAtomicRWCRef().ProfilingFeatures(),
-            aThreadProfilingFeatures);
-      },
-      false);
+bool gecko_profiler_current_thread_is_registered_for_markers() {
+  return mozilla::profiler::ThreadRegistration::IsRegisteredFor(
+      ThreadProfilingFeatures::Markers);
 }
 
 void gecko_profiler_construct_label(mozilla::AutoProfilerLabel* aAutoLabel,
@@ -68,54 +65,45 @@ void gecko_profiler_subtract_timestamp(const mozilla::TimeStamp* aTimeStamp,
       *aTimeStamp - mozilla::TimeDuration::FromMicroseconds(aMicroseconds));
 }
 
+// Rust moves these values by copying their storage.
+static_assert(std::is_trivially_copyable_v<mozilla::MarkerTiming>);
+
 void gecko_profiler_construct_marker_timing_instant_at(
     mozilla::MarkerTiming* aMarkerTiming, const mozilla::TimeStamp* aTime) {
-  static_assert(std::is_trivially_copyable_v<mozilla::MarkerTiming>);
-  mozilla::MarkerTiming::UnsafeConstruct(aMarkerTiming, *aTime,
-                                         mozilla::TimeStamp{},
-                                         mozilla::MarkerTiming::Phase::Instant);
+  new (aMarkerTiming)
+      mozilla::MarkerTiming(mozilla::MarkerTiming::InstantAt(*aTime));
 }
 
 void gecko_profiler_construct_marker_timing_instant_now(
     mozilla::MarkerTiming* aMarkerTiming) {
-  static_assert(std::is_trivially_copyable_v<mozilla::MarkerTiming>);
-  mozilla::MarkerTiming::UnsafeConstruct(
-      aMarkerTiming, mozilla::TimeStamp::Now(), mozilla::TimeStamp{},
-      mozilla::MarkerTiming::Phase::Instant);
+  new (aMarkerTiming)
+      mozilla::MarkerTiming(mozilla::MarkerTiming::InstantNow());
 }
 
 void gecko_profiler_construct_marker_timing_interval(
     mozilla::MarkerTiming* aMarkerTiming, const mozilla::TimeStamp* aStartTime,
     const mozilla::TimeStamp* aEndTime) {
-  static_assert(std::is_trivially_copyable_v<mozilla::MarkerTiming>);
-  mozilla::MarkerTiming::UnsafeConstruct(
-      aMarkerTiming, *aStartTime, *aEndTime,
-      mozilla::MarkerTiming::Phase::Interval);
+  new (aMarkerTiming) mozilla::MarkerTiming(
+      mozilla::MarkerTiming::Interval(*aStartTime, *aEndTime));
 }
 
 void gecko_profiler_construct_marker_timing_interval_until_now_from(
     mozilla::MarkerTiming* aMarkerTiming,
     const mozilla::TimeStamp* aStartTime) {
-  static_assert(std::is_trivially_copyable_v<mozilla::MarkerTiming>);
-  mozilla::MarkerTiming::UnsafeConstruct(
-      aMarkerTiming, *aStartTime, mozilla::TimeStamp::Now(),
-      mozilla::MarkerTiming::Phase::Interval);
+  new (aMarkerTiming) mozilla::MarkerTiming(
+      mozilla::MarkerTiming::IntervalUntilNowFrom(*aStartTime));
 }
 
 void gecko_profiler_construct_marker_timing_interval_start(
     mozilla::MarkerTiming* aMarkerTiming, const mozilla::TimeStamp* aTime) {
-  static_assert(std::is_trivially_copyable_v<mozilla::MarkerTiming>);
-  mozilla::MarkerTiming::UnsafeConstruct(
-      aMarkerTiming, *aTime, mozilla::TimeStamp{},
-      mozilla::MarkerTiming::Phase::IntervalStart);
+  new (aMarkerTiming)
+      mozilla::MarkerTiming(mozilla::MarkerTiming::IntervalStart(*aTime));
 }
 
 void gecko_profiler_construct_marker_timing_interval_end(
     mozilla::MarkerTiming* aMarkerTiming, const mozilla::TimeStamp* aTime) {
-  static_assert(std::is_trivially_copyable_v<mozilla::MarkerTiming>);
-  mozilla::MarkerTiming::UnsafeConstruct(
-      aMarkerTiming, mozilla::TimeStamp{}, *aTime,
-      mozilla::MarkerTiming::Phase::IntervalEnd);
+  new (aMarkerTiming)
+      mozilla::MarkerTiming(mozilla::MarkerTiming::IntervalEnd(*aTime));
 }
 
 void gecko_profiler_destruct_marker_timing(
@@ -163,20 +151,6 @@ void gecko_profiler_marker_schema_set_all_labels(mozilla::MarkerSchema* aSchema,
 void gecko_profiler_marker_schema_set_stack_based(
     mozilla::MarkerSchema* aSchema) {
   aSchema->SetIsStackBased();
-}
-
-void gecko_profiler_marker_schema_add_key_format(
-    mozilla::MarkerSchema* aSchema, const char* aKey, size_t aKeyLength,
-    mozilla::MarkerSchema::Format aFormat) {
-  aSchema->AddKeyFormat(std::string(aKey, aKeyLength), aFormat);
-}
-
-void gecko_profiler_marker_schema_add_key_label_format(
-    mozilla::MarkerSchema* aSchema, const char* aKey, size_t aKeyLength,
-    const char* aLabel, size_t aLabelLength,
-    mozilla::MarkerSchema::Format aFormat) {
-  aSchema->AddKeyLabelFormat(std::string(aKey, aKeyLength),
-                             std::string(aLabel, aLabelLength), aFormat);
 }
 
 void gecko_profiler_marker_schema_add_key_format_with_flags(
@@ -260,12 +234,11 @@ void gecko_profiler_add_marker_untyped(
     mozilla::baseprofiler::ProfilingCategoryPair aCategoryPair,
     mozilla::MarkerTiming* aMarkerTiming,
     mozilla::StackCaptureOptions aStackCaptureOptions) {
-  profiler_add_marker(
-      mozilla::ProfilerString8View(aName, aNameLength),
-      mozilla::MarkerCategory{aCategoryPair},
-      mozilla::MarkerOptions(
-          std::move(*aMarkerTiming),
-          mozilla::MarkerStack::WithCaptureOptions(aStackCaptureOptions)));
+  profiler_add_marker(mozilla::ProfilerString8View(aName, aNameLength),
+                      mozilla::MarkerCategory{aCategoryPair},
+                      mozilla::MarkerOptions(
+                          std::move(*aMarkerTiming),
+                          mozilla::MarkerStack::Capture(aStackCaptureOptions)));
 }
 
 void gecko_profiler_add_marker_text(
@@ -274,15 +247,36 @@ void gecko_profiler_add_marker_text(
     mozilla::MarkerTiming* aMarkerTiming,
     mozilla::StackCaptureOptions aStackCaptureOptions, const char* aText,
     size_t aTextLength) {
-  profiler_add_marker(
-      mozilla::ProfilerString8View(aName, aNameLength),
-      mozilla::MarkerCategory{aCategoryPair},
-      mozilla::MarkerOptions(
-          std::move(*aMarkerTiming),
-          mozilla::MarkerStack::WithCaptureOptions(aStackCaptureOptions)),
-      geckoprofiler::markers::TextMarker{},
-      mozilla::ProfilerString8View(aText, aTextLength));
+  profiler_add_marker(mozilla::ProfilerString8View(aName, aNameLength),
+                      mozilla::MarkerCategory{aCategoryPair},
+                      mozilla::MarkerOptions(
+                          std::move(*aMarkerTiming),
+                          mozilla::MarkerStack::Capture(aStackCaptureOptions)),
+                      geckoprofiler::markers::TextMarker{},
+                      mozilla::ProfilerString8View(aText, aTextLength));
 }
+
+namespace mozilla::base_profiler_markers_detail {
+
+// Rust registers its own deserializer and passes an already encoded payload.
+// Only the wire format differs from a regular Gecko marker.
+struct RustMarker {};
+
+template <>
+struct MarkerTypeSerialization<RustMarker> {
+  static ProfileBufferBlockIndex Serialize(ProfileChunkedBuffer& aBuffer,
+                                           const ProfilerString8View& aName,
+                                           const MarkerCategory& aCategory,
+                                           MarkerOptions&& aOptions,
+                                           Streaming::DeserializerTag aTag,
+                                           Span<const uint8_t> aPayload) {
+    return aBuffer.PutObjects(ProfileBufferEntryKind::Marker, aOptions, aName,
+                              aCategory, aTag, MarkerPayloadType::Rust,
+                              aPayload);
+  }
+};
+
+}  // namespace mozilla::base_profiler_markers_detail
 
 void gecko_profiler_add_marker(
     const char* aName, size_t aNameLength,
@@ -290,57 +284,11 @@ void gecko_profiler_add_marker(
     mozilla::MarkerTiming* aMarkerTiming,
     mozilla::StackCaptureOptions aStackCaptureOptions, uint8_t aMarkerTag,
     const uint8_t* aPayload, size_t aPayloadSize) {
-  // Copy the marker timing and create the marker option.
-  mozilla::MarkerOptions markerOptions(
-      std::move(*aMarkerTiming),
-      mozilla::MarkerStack::WithCaptureOptions(aStackCaptureOptions));
-
-  // Currently it's not possible to add a threadId option, but we will
-  // have it soon.
-  if (markerOptions.ThreadId().IsUnspecified()) {
-    // If yet unspecified, set thread to this thread where the marker is added.
-    markerOptions.Set(mozilla::MarkerThreadId::CurrentThread());
-  }
-
-  auto& buffer = profiler_get_core_buffer();
-  mozilla::Span payload(aPayload, aPayloadSize);
-
-  mozilla::StackCaptureOptions captureOptions =
-      markerOptions.Stack().CaptureOptions();
-  if (captureOptions != mozilla::StackCaptureOptions::NoStack &&
-      // Do not capture a stack if the NoMarkerStacks feature is set.
-      profiler_active_without_feature(ProfilerFeature::NoMarkerStacks)) {
-    // A capture was requested, let's attempt to do it here&now. This avoids a
-    // lot of allocations that would be necessary if capturing a backtrace
-    // separately.
-    // TODO use a local on-stack byte buffer to remove last allocation.
-    // TODO reduce internal profiler stack levels, see bug 1659872.
-    mozilla::ProfileBufferChunkManagerSingle chunkManager(
-        mozilla::ProfileBufferChunkManager::scExpectedMaximumStackSize);
-    mozilla::ProfileChunkedBuffer chunkedBuffer(
-        mozilla::ProfileChunkedBuffer::ThreadSafety::WithoutMutex,
-        chunkManager);
-    markerOptions.StackRef().UseRequestedBacktrace(
-        profiler_capture_backtrace_into(chunkedBuffer, captureOptions)
-            ? &chunkedBuffer
-            : nullptr);
-
-    // This call must be made from here, while chunkedBuffer is in scope.
-    buffer.PutObjects(
-        mozilla::ProfileBufferEntryKind::Marker, markerOptions,
-        mozilla::ProfilerString8View(aName, aNameLength),
-        mozilla::MarkerCategory{aCategoryPair},
-        mozilla::base_profiler_markers_detail::Streaming::DeserializerTag(
-            aMarkerTag),
-        mozilla::MarkerPayloadType::Rust, payload);
-    return;
-  }
-
-  buffer.PutObjects(
-      mozilla::ProfileBufferEntryKind::Marker, markerOptions,
-      mozilla::ProfilerString8View(aName, aNameLength),
-      mozilla::MarkerCategory{aCategoryPair},
-      mozilla::base_profiler_markers_detail::Streaming::DeserializerTag(
-          aMarkerTag),
-      mozilla::MarkerPayloadType::Rust, payload);
+  profiler_add_marker(mozilla::ProfilerString8View(aName, aNameLength),
+                      mozilla::MarkerCategory{aCategoryPair},
+                      mozilla::MarkerOptions(
+                          std::move(*aMarkerTiming),
+                          mozilla::MarkerStack::Capture(aStackCaptureOptions)),
+                      mozilla::base_profiler_markers_detail::RustMarker{},
+                      aMarkerTag, mozilla::Span(aPayload, aPayloadSize));
 }
