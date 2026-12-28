@@ -7,7 +7,6 @@ import copy
 import json
 import os
 import platform
-import ssl
 import urllib.parse
 import urllib.request
 from urllib.parse import ParseResult, urlparse
@@ -29,26 +28,7 @@ from mozharness.mozilla.testing.verify_tools import (
 )
 from mozharness.mozilla.tooltool import TooltoolMixin
 
-INSTALLER_SUFFIXES = (
-    ".apk",  # Android
-    ".tar.bz2",
-    ".tar.xz",
-    ".tar.gz",  # Linux
-    ".dmg",  # Mac
-    ".installer-stub.exe",
-    ".installer.exe",
-    ".exe",
-    ".zip",  # Windows
-)
-
-# https://searchfox.org/firefox-main/source/testing/config/tooltool-manifests
-TOOLTOOL_PLATFORM_DIR = {
-    "linux": "linux32",
-    "linux64": "linux64",
-    "win32": "win32",
-    "win64": "win32",
-    "macosx": "macosx64",
-}
+INSTALLER_SUFFIXES = (".tar.bz2", ".tar.xz", ".tar.gz")
 
 
 testing_config_options = (
@@ -185,7 +165,6 @@ class TestingMixin(
     gtest_symbols_path = None
     jsshell_url = None
     minidump_stackwalk_path = None
-    ssl_context = None
 
     def query_build_dir_url(self, file_name):
         """
@@ -379,16 +358,7 @@ class TestingMixin(
         # URLs to the right place and enable http authentication
         if "developer_config.py" in self.config["config_files"]:
             return _urlopen_basic_auth(url, **kwargs)
-        # windows certificates need to be refreshed (https://bugs.python.org/issue36011)
-        elif self.platform_name() in ("win64",) and platform.architecture()[0] in (
-            "x64",
-        ):
-            if self.ssl_context is None:
-                self.ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS)
-                self.ssl_context.load_default_certs()
-            return urllib.request.urlopen(url, context=self.ssl_context, **kwargs)
-        else:
-            return urllib.request.urlopen(url, **kwargs)
+        return urllib.request.urlopen(url, **kwargs)
 
     def _query_binary_version(self, regex, cmd):
         output = self.get_output_from_command(cmd, silent=False)
@@ -444,7 +414,6 @@ You can set this by specifying --test-url URL
             "mochitest-webgl2-ext": "mochitest",
             "mochitest-webgl2-deqp": "mochitest",
             "mochitest-webgpu": "mochitest",
-            "geckoview": "mochitest",
             "reftest-qr": "reftest",
             "crashtest": "reftest",
             "crashtest-qr": "reftest",
@@ -698,8 +667,6 @@ Did you run with --create-virtualenv? Is mozinstall in virtualenv_modules?"""
         self.mkdir_p(target_dir)
         if not installer_path:
             installer_path = self.installer_path
-        if installer_path.endswith(".dmg"):
-            cmd.append("--no-verify")
         cmd.extend([installer_path, "--destination", target_dir])
         # TODO we'll need some error checking here
         return self.get_output_from_command(
@@ -742,9 +709,6 @@ Did you run with --create-virtualenv? Is mozinstall in virtualenv_modules?"""
                 "minidump-stackwalk",
                 "minidump-stackwalk",
             )
-
-            if self.platform_name() in ("win32", "win64"):
-                minidump_stackwalk_path += ".exe"
 
         if not minidump_stackwalk_path or not os.path.isfile(minidump_stackwalk_path):
             self.error("minidump-stackwalk path was not fetched?")
@@ -790,9 +754,6 @@ Did you run with --create-virtualenv? Is mozinstall in virtualenv_modules?"""
             return
         dirs = self.query_abs_dirs()
         for suite in suites:
-            # XXX platform.architecture() may give incorrect values for some
-            # platforms like mac as excutable files may be universal
-            # files containing multiple architectures
             # NOTE 'enabled' is only here while we have unconsolidated configs
             if not suite["enabled"]:
                 continue

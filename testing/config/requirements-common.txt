@@ -2,7 +2,6 @@
 aiohappyeyeballs==2.6.1
 aioquic==1.2.0
 aiosignal==1.4.0
-ansicon==1.89.0; sys_platform == 'win32'
 arsenic==21.8
 attrs==25.4.0
 autobahn==21.2.1
@@ -20,7 +19,6 @@ hyperlink==21.0.0
 idna==3.3
 incremental==17.5.0
 ipaddr==2.2.0
-jinxed==1.2.0; sys_platform == 'win32'
 jsonschema==2.5.1
 mock==1.0.1
 multidict==6.7.0
