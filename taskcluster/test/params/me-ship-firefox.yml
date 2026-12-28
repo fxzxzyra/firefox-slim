@@ -7666,14 +7666,6 @@ release_partner_config:
           - zh-CN
         platforms:
           - linux64-shippable
-          - macosx64-shippable
-        upload_to_candidates: 'true'
-      esrWinFull:
-        locales:
-          - zh-CN
-        platforms:
-          - win32-shippable
-          - win64-shippable
         upload_to_candidates: 'true'
 release_partners: null
 release_product: firefox

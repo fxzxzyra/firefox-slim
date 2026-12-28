@@ -8,12 +8,9 @@ set -x -e -v -o pipefail
 : GECKO_PATH                    "${GECKO_PATH:?}"
 : REPACK_MANIFESTS_URL          "${REPACK_MANIFESTS_URL:?}"
 : UPSTREAM_TASKIDS              "${UPSTREAM_TASKIDS:?}"
-: RELEASE_TYPE                  "${RELEASE_TYPE:?}"
 : REPACK_VERSION                "${REPACK_VERSION:?}"
 : REPACK_BUILD_NUMBER           "${REPACK_BUILD_NUMBER:?}"
-: REPACK_PLATFORM               "${REPACK_PLATFORM:?}"
-: REPACK_PARTNERS               "${REPACK_PARTNERS:=}"
-: REPACK_LIMIT_LOCALES          "${REPACK_LIMIT_LOCALES:=}"
+: REPACK_IDS                    "${REPACK_IDS:?}"
 : WORKSPACE                     "${WORKSPACE:=/builds/worker/workspace}"
 : REPO_TOOL_URL                 "${REPO_TOOL_URL:=https://raw.githubusercontent.com/mozilla-releng/git-repo/main/repo}"
 : MOZ_SCM_LEVEL                 "${MOZ_SCM_LEVEL:=1}"
@@ -48,16 +45,6 @@ if [[ -z "$synced" ]]; then
     exit 1
 fi
 
-args=(-v "$REPACK_VERSION" -n "$REPACK_BUILD_NUMBER" --platform "$REPACK_PLATFORM")
-for partner in $REPACK_PARTNERS; do
-    args+=(--partner "$partner")
-done
-for locale in $REPACK_LIMIT_LOCALES; do
-    args+=(--limit-locale "$locale")
-done
-for taskid in $UPSTREAM_TASKIDS; do
-    args+=(--taskid "$taskid")
-done
-
 cd "$GECKO_PATH"
-./mach python python/mozrelease/mozrelease/partner_repack.py "${args[@]}"
+./mach python python/mozrelease/mozrelease/partner_repack.py \
+    --partners-dir "$WORKSPACE/partners" -v "$REPACK_VERSION" -n "$REPACK_BUILD_NUMBER"

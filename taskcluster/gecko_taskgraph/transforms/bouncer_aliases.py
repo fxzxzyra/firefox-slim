@@ -58,7 +58,7 @@ def craft_bouncer_entries(config, job):
     partner_bouncer_products_per_alias = job.get("partner-bouncer-products-per-alias")
     if partner_bouncer_products_per_alias:
         partners = get_partners_to_be_published(config)
-        for partner, sub_config_name, _ in partners:
+        for partner, sub_config_name in partners:
             entries.update({
                 bouncer_alias.replace(
                     "PARTNER", f"{partner}-{sub_config_name}"

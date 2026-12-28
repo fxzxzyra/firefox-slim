@@ -16,7 +16,6 @@ from taskgraph.util.taskcluster import get_artifact_prefix
 
 from gecko_taskgraph.transforms.beetmover import craft_release_properties
 from gecko_taskgraph.transforms.task import TaskDescriptionSchema
-from gecko_taskgraph.util.partners import get_ftp_platform
 from gecko_taskgraph.util.scriptworker import (
     add_scope_prefix,
     get_beetmover_bucket_scope,
@@ -140,16 +139,14 @@ def generate_upstream_artifacts(job, repack_id, partner_path):
 @transforms.add
 def make_task_worker(config, jobs):
     for job in jobs:
-        platform = job["attributes"]["build_platform"]
         repack_id = job["extra"]["repack_id"]
         partner, subpartner, locale = job["extra"]["repack_id"].split("/")
         # generate the partner path; we'll send this to beetmover as the "locale"
-        ftp_platform = get_ftp_platform(platform)
         repl_dict = {
             "build_number": config.params["build_number"],
             "locale": locale,
             "partner": partner,
-            "platform": ftp_platform,
+            "platform": "linux-x86_64",
             "release_partner_build_number": config.params[
                 "release_partner_build_number"
             ],

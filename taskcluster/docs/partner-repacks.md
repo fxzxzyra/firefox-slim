@@ -56,8 +56,10 @@ Partner manifests use the [repo](https://gerrit.googlesource.com/git-repo) tool'
 and the partner repositories containing customizations. Some repositories are private.
 
 Each partner configuration is a subdirectory of `desktop`, containing a `repack.cfg`
-and a `distribution` directory. The configuration supplies the distribution ID and
-version, enabled platforms, locales and output directory. A `distribution.ini`
+and a `distribution` directory. Set `linux-x86_64=true` and list the requested
+locales in `locales`. A `locale.<name>` override selects the source build for a
+custom locale. The task graph passes the selected `partner/subpartner/locale`
+combinations to the worker in `REPACK_IDS`. A `distribution.ini` file
 provides distribution metadata and preferences; extensions and other customizations
 can also be included.
 

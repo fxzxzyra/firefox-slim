@@ -1038,7 +1038,7 @@ class BeetmoverPushToReleaseSchema(Schema, forbid_unknown_fields=False, kw_only=
 def build_beetmover_push_to_release_payload(config, task, task_def):
     worker = task["worker"]
     release_config = get_release_config(config)
-    partners = [f"{p}/{s}" for p, s, _ in get_partners_to_be_published(config)]
+    partners = [f"{p}/{s}" for p, s in get_partners_to_be_published(config)]
 
     task_def["payload"] = {
         "product": worker["product"],

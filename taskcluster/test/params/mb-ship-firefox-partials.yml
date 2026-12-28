@@ -2059,216 +2059,12 @@ release_partner_build_number: 1
 release_partner_config:
   release-partner-repack:
     mozillaonline:
-      baidu:
-        locales:
-          - zh-CN
-        platforms:
-          - win32-shippable
-        upload_to_candidates: 'true'
-      baizhu:
-        locales:
-          - zh-CN
-        platforms:
-          - win64-shippable
-        upload_to_candidates: 'true'
-      cumulon:
-        locales:
-          - zh-CN
-        platforms:
-          - win64-shippable
-        upload_to_candidates: 'true'
-      kingsoft:
-        locales:
-          - zh-CN
-        platforms:
-          - win32-shippable
-        upload_to_candidates: 'true'
       mainOther:
         locales:
           - en-US
           - zh-CN
         platforms:
           - linux64-shippable
-          - macosx64-shippable
-        upload_to_candidates: 'true'
-      mainWinFull:
-        locales:
-          - en-US
-          - zh-CN
-        platforms:
-          - win32-shippable
-          - win64-shippable
-        upload_to_candidates: 'true'
-      mainWinStub:
-        locales:
-          - en-US
-          - zh-CN
-        platforms:
-          - win32-shippable
-          - win64-shippable
-        repack_stub_installer: 'true'
-        upload_to_candidates: 'true'
-      mainWinStubFallback:
-        locales:
-          - en-US
-          - zh-CN
-        platforms:
-          - win32-shippable
-          - win64-shippable
-        upload_to_candidates: 'true'
-      mydown:
-        locales:
-          - zh-CN
-        platforms:
-          - win64-shippable
-        upload_to_candidates: 'true'
-      others:
-        locales:
-          - zh-CN
-        platforms:
-          - win32-shippable
-          - win64-shippable
-        upload_to_candidates: 'true'
-      qihoo:
-        locales:
-          - zh-CN
-        platforms:
-          - win32-shippable
-          - win64-shippable
-        upload_to_candidates: 'true'
-      tencent:
-        locales:
-          - zh-CN
-        platforms:
-          - win32-shippable
-          - win64-shippable
-        upload_to_candidates: 'true'
-      xbsafe:
-        locales:
-          - zh-CN
-        platforms:
-          - win32-shippable
-          - win64-shippable
-        upload_to_candidates: 'true'
-      zol:
-        locales:
-          - zh-CN
-        platforms:
-          - win32-shippable
-        upload_to_candidates: 'true'
-    softonic:
-      softonic-004:
-        locales:
-          - en-US
-          - es-AR
-          - es-CL
-          - es-ES
-          - es-MX
-        platforms:
-          - macosx64-shippable
-          - win32-shippable
-          - win64-shippable
-        publish_to_releases: 'true'
-        repack_stub_installer: 'true'
-        upload_to_candidates: 'true'
-      softonic-005:
-        locales:
-          - de
-          - en-CA
-          - en-GB
-          - en-US
-          - fr
-        platforms:
-          - macosx64-shippable
-          - win32-shippable
-          - win64-shippable
-        publish_to_releases: 'true'
-        repack_stub_installer: 'true'
-        upload_to_candidates: 'true'
-      softonic-006:
-        locales:
-          - de
-          - en-CA
-          - en-GB
-          - en-US
-          - fr
-        platforms:
-          - macosx64-shippable
-          - win32-shippable
-          - win64-shippable
-        publish_to_releases: 'true'
-        repack_stub_installer: 'true'
-        upload_to_candidates: 'true'
-      softonic-007:
-        locales:
-          - de
-          - en-US
-          - fr
-        platforms:
-          - macosx64-shippable
-          - win32-shippable
-          - win64-shippable
-        upload_to_candidates: 'true'
-      softonic-008:
-        locales:
-          - de
-          - en-US
-          - fr
-        platforms:
-          - macosx64-shippable
-          - win32-shippable
-          - win64-shippable
-        publish_to_releases: 'true'
-        repack_stub_installer: 'true'
-        upload_to_candidates: 'true'
-      softonic-009:
-        locales:
-          - de
-          - en-US
-          - fr
-          - pt-BR
-        platforms:
-          - macosx64-shippable
-          - win32-shippable
-          - win64-shippable
-        publish_to_releases: 'true'
-        repack_stub_installer: 'true'
-        upload_to_candidates: 'true'
-      softonic-010:
-        locales:
-          - de
-          - en-US
-          - fr
-        platforms:
-          - macosx64-shippable
-          - win32-shippable
-          - win64-shippable
-        publish_to_releases: 'true'
-        repack_stub_installer: 'true'
-        upload_to_candidates: 'true'
-      softonic-011:
-        locales:
-          - de
-          - en-US
-          - fr
-        platforms:
-          - macosx64-shippable
-          - win32-shippable
-          - win64-shippable
-        publish_to_releases: 'true'
-        repack_stub_installer: 'true'
-        upload_to_candidates: 'true'
-      softonic-012:
-        locales:
-          - de
-          - en-US
-          - fr
-        platforms:
-          - macosx64-shippable
-          - win32-shippable
-          - win64-shippable
-        publish_to_releases: 'true'
-        repack_stub_installer: 'true'
         upload_to_candidates: 'true'
     unitedinternet:
       1und1:
@@ -2277,11 +2073,7 @@ release_partner_config:
           - en-US
         platforms:
           - linux64-shippable
-          - macosx64-shippable
-          - win32-shippable
-          - win64-shippable
         publish_to_releases: 'true'
-        repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       1und1_notb:
         locales:
@@ -2289,9 +2081,6 @@ release_partner_config:
           - en-US
         platforms:
           - linux64-shippable
-          - macosx64-shippable
-          - win32-shippable
-          - win64-shippable
         publish_to_releases: 'true'
         upload_to_candidates: 'true'
       gmx:
@@ -2300,11 +2089,7 @@ release_partner_config:
           - en-US
         platforms:
           - linux64-shippable
-          - macosx64-shippable
-          - win32-shippable
-          - win64-shippable
         publish_to_releases: 'true'
-        repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       gmx.co.uk:
         locales:
@@ -2312,11 +2097,7 @@ release_partner_config:
           - en-US
         platforms:
           - linux64-shippable
-          - macosx64-shippable
-          - win32-shippable
-          - win64-shippable
         publish_to_releases: 'true'
-        repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       gmx.es:
         locales:
@@ -2324,11 +2105,7 @@ release_partner_config:
           - es-ES
         platforms:
           - linux64-shippable
-          - macosx64-shippable
-          - win32-shippable
-          - win64-shippable
         publish_to_releases: 'true'
-        repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       gmx.fr:
         locales:
@@ -2336,11 +2113,7 @@ release_partner_config:
           - fr
         platforms:
           - linux64-shippable
-          - macosx64-shippable
-          - win32-shippable
-          - win64-shippable
         publish_to_releases: 'true'
-        repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       gmx_notb:
         locales:
@@ -2348,9 +2121,6 @@ release_partner_config:
           - en-US
         platforms:
           - linux64-shippable
-          - macosx64-shippable
-          - win32-shippable
-          - win64-shippable
         publish_to_releases: 'true'
         upload_to_candidates: 'true'
       mail.com:
@@ -2359,11 +2129,7 @@ release_partner_config:
           - en-US
         platforms:
           - linux64-shippable
-          - macosx64-shippable
-          - win32-shippable
-          - win64-shippable
         publish_to_releases: 'true'
-        repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       mail.com_notb:
         locales:
@@ -2371,9 +2137,6 @@ release_partner_config:
           - en-US
         platforms:
           - linux64-shippable
-          - macosx64-shippable
-          - win32-shippable
-          - win64-shippable
         publish_to_releases: 'true'
         upload_to_candidates: 'true'
       web.de:
@@ -2382,11 +2145,7 @@ release_partner_config:
           - en-US
         platforms:
           - linux64-shippable
-          - macosx64-shippable
-          - win32-shippable
-          - win64-shippable
         publish_to_releases: 'true'
-        repack_stub_installer: 'true'
         upload_to_candidates: 'true'
       web.de_notb:
         locales:
@@ -2394,9 +2153,6 @@ release_partner_config:
           - en-US
         platforms:
           - linux64-shippable
-          - macosx64-shippable
-          - win32-shippable
-          - win64-shippable
         publish_to_releases: 'true'
         upload_to_candidates: 'true'
 release_partners: null

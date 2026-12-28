@@ -26,11 +26,6 @@ from gecko_taskgraph.util.partners import (
 logger = logging.getLogger(__name__)
 
 
-PARTNER_PLATFORMS_TO_BOUNCER = {
-    "linux64-shippable": "linux64",
-    "macosx64-shippable": "osx",
-}
-
 # :lang is interpolated by bouncer at runtime
 RELEASES_PARTNERS_PATH_TEMPLATE = (
     "/{ftp_product}/releases/partners/{partner}/{sub_config}/\
@@ -71,16 +66,8 @@ def craft_bouncer_entries(config, job):
     current_version = release_config["version"]
     bouncer_products = job["bouncer-products"]
 
-    partners = get_partners_to_be_published(config)
     entries = {}
-    for partner, sub_config_name, platforms in partners:
-        platforms = [
-            PARTNER_PLATFORMS_TO_BOUNCER[p]
-            for p in platforms
-            if p in PARTNER_PLATFORMS_TO_BOUNCER
-        ]
-        if not platforms:
-            continue
+    for partner, sub_config_name in get_partners_to_be_published(config):
         entries.update({
             craft_partner_bouncer_product_name(
                 product, bouncer_product, current_version, partner, sub_config_name
@@ -92,7 +79,7 @@ def craft_bouncer_entries(config, job):
                 "paths_per_bouncer_platform": craft_paths_per_bouncer_platform(
                     product,
                     bouncer_product,
-                    platforms,
+                    job["bouncer-platforms"],
                     current_version,
                     partner,
                     sub_config_name,

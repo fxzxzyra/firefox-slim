@@ -6,7 +6,6 @@ loader: taskgraph.loader.transform:loader
 
 transforms:
     - gecko_taskgraph.transforms.release_deps:transforms
-    - taskgraph.transforms.task_context
     - gecko_taskgraph.transforms.partner_repack:transforms
     - gecko_taskgraph.transforms.job:transforms
     - gecko_taskgraph.transforms.task:transforms
@@ -18,11 +17,6 @@ kind-dependencies:
 task-defaults:
     name: partner-repack
     description: Release Promotion partner repacks
-    task-context:
-        from-custom:
-            - release-level
-        substitution-fields:
-            - extra.limit-locales
     run-on-projects: []  # to make sure this never runs as part of CI
     shipping-product: firefox
     shipping-phase: promote
@@ -41,11 +35,6 @@ task-defaults:
         clone-with: hg
         cwd: '{checkout}'
         command: $GECKO_PATH/taskcluster/scripts/release/partner-repack.sh
-    extra:
-        limit-locales:
-            by-release-level:
-                staging: true
-                production: false
 
 tasks:
     linux64-shippable:

@@ -72,14 +72,7 @@ REPACK_CFG_QUERY = """query{
 }
 """
 
-# Map platforms in repack.cfg into their equivalents in taskcluster
-TC_PLATFORM_PER_FTP = {
-    "linux-x86_64": "linux64-shippable",
-    "mac": "macosx64-shippable",
-    "win32": "win32-shippable",
-    "win64": "win64-shippable",
-    "win64-aarch64": "win64-aarch64-shippable",
-}
+PARTNER_PLATFORM = "linux64-shippable"
 
 TASKCLUSTER_PROXY_SECRET_ROOT = "http://taskcluster/secrets/v1/secret"
 
@@ -193,32 +186,22 @@ def get_partners(manifestRepo, token):
 
 
 def parse_config(data):
-    """Parse a single repack.cfg file into a python dictionary.
-    data is contents of the file, in "foo=bar\nbaz=buzz" style. We do some translation on
-    locales and platforms data, otherwise passthrough
-    """
-    ALLOWED_KEYS = (
-        "locales",
-        "platforms",
-        "upload_to_candidates",
-        "repack_stub_installer",
-        "publish_to_releases",
-    )
+    """Read Linux partner settings and locale overrides from repack.cfg."""
     config = {"platforms": []}
-    for l in data.splitlines():
-        if "=" in l:
-            l = str(l)
-            key, value = l.split("=", 1)
-            value = value.strip("'\"").rstrip("'\"")
-            if key in TC_PLATFORM_PER_FTP.keys():
-                if value.lower() == "true":
-                    config["platforms"].append(TC_PLATFORM_PER_FTP[key])
-                continue
-            if key not in ALLOWED_KEYS:
-                continue
-            if key == "locales":
-                # a list please
-                value = value.split(" ")
+    for line in data.splitlines():
+        key, sep, value = line.partition("=")
+        if not sep:
+            continue
+        value = value.strip("'\"")
+        if key == "linux-x86_64" and value.lower() == "true":
+            config["platforms"] = [PARTNER_PLATFORM]
+        elif key == "oem" and value.lower() == "true":
+            return {}
+        elif key == "locales":
+            config[key] = value.split()
+        elif key in ("upload_to_candidates", "publish_to_releases") or key.startswith(
+            "locale."
+        ):
             config[key] = value
     return config
 
@@ -300,55 +283,31 @@ def get_partner_config_by_kind(config, kind):
 
 def _fix_subpartner_locales(orig_config, all_locales):
     subpartner_config = deepcopy(orig_config)
-    # Get an ordered list of subpartner locales that is a subset of all_locales
-    subpartner_config["locales"] = sorted(
-        list(set(orig_config["locales"]) & set(all_locales))
-    )
+    subpartner_config["platforms"] = [PARTNER_PLATFORM]
+    subpartner_config["locales"] = sorted({
+        locale
+        for locale in orig_config["locales"]
+        if locale.replace("-", "").isalnum()
+        and orig_config.get(f"locale.{locale}", locale) in all_locales
+    })
     return subpartner_config
 
 
 def fix_partner_config(orig_config):
     pc = {}
     with open(LOCALES_FILE) as fh:
-        all_locales = list(json.load(fh).keys())
-    # l10n-changesets.json doesn't include en-US, but the repack list does
-    if "en-US" not in all_locales:
-        all_locales.append("en-US")
+        all_locales = set(json.load(fh)) | {"en-US"}
     for kind, kind_config in orig_config.items():
         for partner, partner_config in kind_config.items():
             for subpartner, subpartner_config in partner_config.items():
-                # get rid of empty subpartner configs
-                if not subpartner_config:
+                if not subpartner_config or PARTNER_PLATFORM not in subpartner_config.get(
+                    "platforms", []
+                ):
                     continue
-                # Make sure our locale list is a subset of all_locales
-                pc.setdefault(kind, {}).setdefault(partner, {})[subpartner] = (
-                    _fix_subpartner_locales(subpartner_config, all_locales)
-                )
+                config = _fix_subpartner_locales(subpartner_config, all_locales)
+                if config["locales"]:
+                    pc.setdefault(kind, {}).setdefault(partner, {})[subpartner] = config
     return pc
-
-
-# seems likely this exists elsewhere already
-def get_ftp_platform(platform):
-    if platform.startswith("win32"):
-        return "win32"
-    if platform.startswith("win64-aarch64"):
-        return "win64-aarch64"
-    if platform.startswith("win64"):
-        return "win64"
-    if platform.startswith("macosx"):
-        return "mac"
-    if platform.startswith("linux64"):
-        return "linux-x86_64"
-    raise ValueError(f"Unimplemented platform {platform}")
-
-
-# Ugh
-def locales_per_build_platform(build_platform, locales):
-    if build_platform.startswith("mac"):
-        exclude = ["ja"]
-    else:
-        exclude = ["ja-JP-mac"]
-    return [locale for locale in locales if locale not in exclude]
 
 
 def get_partner_url_config(parameters, graph_config):
@@ -374,10 +333,7 @@ def get_repack_ids_by_platform(config, build_platform):
         for sub_config_name, sub_config in subconfigs.items():
             if build_platform not in sub_config.get("platforms", []):
                 continue
-            locales = locales_per_build_platform(
-                build_platform, sub_config.get("locales", [])
-            )
-            for locale in locales:
+            for locale in sub_config.get("locales", []):
                 combinations.append(f"{partner}/{sub_config_name}/{locale}")
     return sorted(combinations)
 
@@ -388,8 +344,11 @@ def get_partners_to_be_published(config):
 
     for partner, subconfigs in repack_partner_config.items():
         for sub_config_name, sub_config in subconfigs.items():
-            if sub_config.get("publish_to_releases"):
-                partners.append((partner, sub_config_name, sub_config["platforms"]))
+            if (
+                PARTNER_PLATFORM in sub_config.get("platforms", [])
+                and str(sub_config.get("publish_to_releases")).lower() == "true"
+            ):
+                partners.append((partner, sub_config_name))
 
     return partners
 
