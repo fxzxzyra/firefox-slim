@@ -63,5 +63,5 @@ def setup_marionette_argument_parser():
     parser=setup_marionette_argument_parser,
 )
 def run_marionette_test(command_context, **kwargs):
-    command_context.context.activate_mozharness_venv()
-    return run_marionette(command_context.context, **kwargs)
+    command_context._mach_context.activate_mozharness_venv()
+    return run_marionette(command_context._mach_context, **kwargs)

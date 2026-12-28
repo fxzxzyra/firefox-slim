@@ -221,17 +221,11 @@ class VirtualenvMixin:
             return os.path.join(dirs["abs_work_dir"], p)
 
     def query_python_path(self, binary="python"):
-        """Return the path of a binary inside the virtualenv, if
-        c['virtualenv_path'] is set; otherwise return the binary name.
-        Otherwise return None
-        """
+        """Return the absolute path to a virtualenv executable."""
         if binary not in self.python_paths:
-            bin_dir = "bin"
-            if self._is_windows():
-                bin_dir = "Scripts"
             virtualenv_path = self.query_virtualenv_path()
             self.python_paths[binary] = os.path.abspath(
-                os.path.join(virtualenv_path, bin_dir, binary)
+                os.path.join(virtualenv_path, "bin", binary)
             )
 
         return self.python_paths[binary]
@@ -595,17 +589,12 @@ class VirtualenvMixin:
                 if uv_executable := get_uv_executable():
                     self.run_command([uv_executable, "--version"])
 
-                    uv_venv_creation_command = ["uv", "venv", venv_path]
-                    # `uv venv --relocatable` rewrites console-script shebangs into
-                    # a /bin/sh trampoline that shells out to `realpath` to locate
-                    # the venv. macOS workers (10.15) don't ship `realpath`, so
-                    # those scripts fail to run there. Their task paths are short
-                    # enough that plain absolute-path shebangs stay well under the
-                    # length limit, whereas the long device-pool paths on other
-                    # platforms overflow it and genuinely need a relative shebang.
-                    if not self._is_darwin():
-                        uv_venv_creation_command.append("--relocatable")
-                    uv_venv_creation_command += [
+                    # Relative shebangs also work in deeply nested work directories.
+                    uv_venv_creation_command = [
+                        uv_executable,
+                        "venv",
+                        venv_path,
+                        "--relocatable",
                         f"--python={sys.executable}",
                         "--no-project",
                     ]
@@ -616,28 +605,12 @@ class VirtualenvMixin:
                         halt_on_failure=True,
                     )
                 else:
-                    venv_creation_flags = ["-m", "venv", venv_path]
-
-                    if self._is_windows():
-                        # To workaround an issue on Windows10 jobs in CI we have to
-                        # explicitly install the default pip separately. Ideally we
-                        # could just remove the "--without-pip" above and get the same
-                        # result, but that's apparently not always the case.
-                        venv_creation_flags = venv_creation_flags + ["--without-pip"]
-
                     self.run_command(
-                        [sys.executable] + venv_creation_flags,
+                        [sys.executable, "-m", "venv", venv_path],
                         cwd=dirs["abs_work_dir"],
                         error_list=VirtualenvErrorList,
                         halt_on_failure=True,
                     )
-
-                    if self._is_windows():
-                        self.run_command(
-                            [str(venv_python_bin), "-m", "ensurepip", "--default-pip"],
-                            cwd=dirs["abs_work_dir"],
-                            halt_on_failure=True,
-                        )
 
                 self._ensure_python_exe(venv_python_bin.parent)
 
@@ -720,15 +693,12 @@ class VirtualenvMixin:
         bin_path = Path(self.query_python_path())
         bin_dir = bin_path.parent
 
-        if self._is_windows():
-            site_packages_dir = venv_root_dir / "Lib" / "site-packages"
-        else:
-            site_packages_dir = (
-                venv_root_dir
-                / "lib"
-                / "python{}.{}".format(*sys.version_info)
-                / "site-packages"
-            )
+        site_packages_dir = (
+            venv_root_dir
+            / "lib"
+            / "python{}.{}".format(*sys.version_info)
+            / "site-packages"
+        )
 
         os.environ["PATH"] = os.pathsep.join(
             [str(bin_dir)] + os.environ.get("PATH", "").split(os.pathsep)
@@ -758,10 +728,6 @@ class VirtualenvMixin:
         """
         python3_exe_path = python_exe_root / "python3"
         python_exe_path = python_exe_root / "python"
-
-        if self._is_windows():
-            python3_exe_path = python3_exe_path.with_suffix(".exe")
-            python_exe_path = python_exe_path.with_suffix(".exe")
 
         if python3_exe_path.exists() and not python_exe_path.exists():
             shutil.copy(str(python3_exe_path), str(python_exe_path))
@@ -1078,9 +1044,7 @@ class ResourceMonitoringMixin(PerfherderResourceOptionsMixin):
             if percent > 1.00:
                 self._tinderbox_print(f"CPU {attr}<br/>{value:,.1f} ({percent:,.1f}%)")
 
-        # Swap on Windows isn't reported by psutil.
-        if not self._is_windows():
-            self._tinderbox_print(f"Swap in / out<br/>{swap_in:,} / {swap_out:,}")
+        self._tinderbox_print(f"Swap in / out<br/>{swap_in:,} / {swap_out:,}")
 
         for phase in rm.phases.keys():
             start_time, end_time = rm.phases[phase]

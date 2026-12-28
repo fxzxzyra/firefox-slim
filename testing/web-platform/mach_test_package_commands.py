@@ -76,4 +76,4 @@ def run_web_platform_tests(command_context, **kwargs):
 
 @Command("wpt", category="testing", parser=create_parser_wpt)
 def run_wpt(command_context, **params):
-    return command_context.run_web_platform_tests(**params)
+    return run_web_platform_tests(command_context, **params)

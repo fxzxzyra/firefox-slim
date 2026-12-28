@@ -5,8 +5,7 @@
 import json
 import os
 import sys
-import types
-from functools import partial
+from functools import cached_property, partial
 
 SEARCH_PATHS = [
     "gtest",
@@ -72,87 +71,102 @@ CATEGORIES = {
 }
 
 
-IS_WIN = sys.platform in ("win32", "cygwin")
-
-
-def ancestors(path, depth=0):
+def ancestors(path):
     """Emit the parent directories of a path."""
-    count = 1
-    while path and count != depth:
+    while path:
         yield path
         newpath = os.path.dirname(path)
         if newpath == path:
             break
         path = newpath
-        count += 1
 
 
-def activate_mozharness_venv(context):
-    """Activate the mozharness virtualenv in-process."""
-    venv = os.path.join(
-        context.mozharness_workdir,
-        context.mozharness_config.get("virtualenv_path", "venv"),
-    )
+class TestPackage:
+    def __init__(self, root):
+        self.topdir = self.package_root = root
+        self.bin_dir = os.path.join(root, "bin")
+        self.certs_dir = os.path.join(root, "certs")
+        self.module_dir = os.path.join(root, "modules")
 
-    if not os.path.isdir(venv):
-        print(f"No mozharness virtualenv detected at '{venv}'.")
-        return 1
+    @cached_property
+    def mozharness_config(self):
+        for directory in ancestors(self.package_root):
+            config = os.path.join(directory, "logs", "localconfig.json")
+            if os.path.isfile(config):
+                with open(config, "rb") as source:
+                    return json.load(source)
+        return {}
 
-    venv_bin = os.path.join(venv, "Scripts" if IS_WIN else "bin")
-    activate_path = os.path.join(venv_bin, "activate_this.py")
+    @cached_property
+    def mozharness_workdir(self):
+        config = self.mozharness_config
+        if config:
+            return os.path.join(config["base_work_dir"], config["work_dir"])
+        return self.package_root
 
-    exec(open(activate_path).read(), dict(__file__=activate_path))
+    def activate_mozharness_venv(self):
+        if not self.mozharness_config:
+            return
 
-    if isinstance(os.environ["PATH"], str):
-        os.environ["PATH"] = os.environ["PATH"].encode("utf-8")
+        from mach.site import PythonVirtualenv, activate_virtualenv
 
-    # sys.executable is used by mochitest-media to start the websocketprocessbridge,
-    # for some reason it doesn't get set when calling `activate_this.py` so set it
-    # here instead.
-    binary = "python"
-    if IS_WIN:
-        binary += ".exe"
-    sys.executable = os.path.join(venv_bin, binary)
+        venv = os.path.join(
+            self.mozharness_workdir,
+            self.mozharness_config.get("virtualenv_path", "venv"),
+        )
+        if not os.path.isdir(venv):
+            print(f"No mozharness virtualenv detected at '{venv}'.")
+            return
+
+        env = PythonVirtualenv(venv)
+        activate_virtualenv(env)
+        sys.executable = env.python_path
+
+    @cached_property
+    def application_directories(self):
+        from mozrunner.utils import get_application_directories
+
+        with open(os.path.join(self.package_root, "mozinfo.json")) as source:
+            return partial(get_application_directories, build_info=json.load(source))
+
+    @cached_property
+    def firefox_bin(self):
+        search_paths = []
+
+        # Check for a mozharness setup
+        config = self.mozharness_config
+        if config and "binary_path" in config:
+            return config["binary_path"]
+        elif config:
+            search_paths.append(os.path.join(self.mozharness_workdir, "application"))
+
+        # Check for test-stage setup
+        dist_bin = os.path.join(os.path.dirname(self.package_root), "bin")
+        if os.path.isdir(dist_bin):
+            search_paths.append(dist_bin)
+
+        import mozinstall
+
+        for path in search_paths:
+            try:
+                return mozinstall.get_binary(path, "firefox")
+            except mozinstall.InvalidBinary:
+                continue
+
+    @staticmethod
+    def normalize_test_path(test_root, path):
+        if os.path.isabs(path) or os.path.exists(path):
+            return os.path.normpath(os.path.abspath(path))
+
+        for parent in ancestors(test_root):
+            test_path = os.path.join(parent, path)
+            if os.path.exists(test_path):
+                return os.path.normpath(os.path.abspath(test_path))
+        # Not a valid path? Return as is and let test harness deal with it
+        return path
 
 
-def find_firefox(context):
-    """Try to automagically find the firefox binary."""
-    import mozinstall
-
-    search_paths = []
-
-    # Check for a mozharness setup
-    config = context.mozharness_config
-    if config and "binary_path" in config:
-        return config["binary_path"]
-    elif config:
-        search_paths.append(os.path.join(context.mozharness_workdir, "application"))
-
-    # Check for test-stage setup
-    dist_bin = os.path.join(os.path.dirname(context.package_root), "bin")
-    if os.path.isdir(dist_bin):
-        search_paths.append(dist_bin)
-
-    for path in search_paths:
-        try:
-            return mozinstall.get_binary(path, "firefox")
-        except mozinstall.InvalidBinary:
-            continue
-
-
-def normalize_test_path(test_root, path):
-    if os.path.isabs(path) or os.path.exists(path):
-        return os.path.normpath(os.path.abspath(path))
-
-    for parent in ancestors(test_root):
-        test_path = os.path.join(parent, path)
-        if os.path.exists(test_path):
-            return os.path.normpath(os.path.abspath(test_path))
-    # Not a valid path? Return as is and let test harness deal with it
-    return path
-
-
-def bootstrap(test_package_root):
+def initialize(test_package_root, args=()):
     test_package_root = os.path.abspath(test_package_root)
 
     sys.path[0:0] = [os.path.join(test_package_root, path) for path in SEARCH_PATHS]
@@ -168,13 +182,13 @@ def bootstrap(test_package_root):
         "mochitest": MachCommandReference("mochitest/mach_test_package_commands.py"),
         "reftest": MachCommandReference("reftest/mach_test_package_commands.py"),
         "mach-commands": MachCommandReference(
-            "python/mach/mach/commands/commandinfo.py"
+            "tools/mach/mach/commands/commandinfo.py"
         ),
         "mach-debug-commands": MachCommandReference(
-            "python/mach/mach/commands/commandinfo.py"
+            "tools/mach/mach/commands/commandinfo.py"
         ),
         "mach-completion": MachCommandReference(
-            "python/mach/mach/commands/commandinfo.py"
+            "tools/mach/mach/commands/commandinfo.py"
         ),
         "web-platform-tests": MachCommandReference(
             "web-platform/mach_test_package_commands.py"
@@ -183,51 +197,12 @@ def bootstrap(test_package_root):
         "xpcshell-test": MachCommandReference("xpcshell/mach_test_package_commands.py"),
     }
 
-    def populate_context(context, key=None):
-        # These values will be set lazily, and cached after first being invoked.
-        if key == "package_root":
-            return test_package_root
+    package = TestPackage(test_package_root)
 
-        if key == "bin_dir":
-            return os.path.join(test_package_root, "bin")
-
-        if key == "certs_dir":
-            return os.path.join(test_package_root, "certs")
-
-        if key == "module_dir":
-            return os.path.join(test_package_root, "modules")
-
-        if key == "ancestors":
-            return ancestors
-
-        if key == "normalize_test_path":
-            return normalize_test_path
-
-        if key == "application_directories":
-            from mozrunner.utils import get_application_directories
-
-            with open(os.path.join(test_package_root, "mozinfo.json")) as source:
-                build_info = json.load(source)
-            return partial(get_application_directories, build_info=build_info)
-
-        if key == "firefox_bin":
-            return find_firefox(context)
-
-        if key == "mozharness_config":
-            for dir_path in ancestors(context.package_root):
-                mozharness_config = os.path.join(dir_path, "logs", "localconfig.json")
-                if os.path.isfile(mozharness_config):
-                    with open(mozharness_config, "rb") as f:
-                        return json.load(f)
-            return {}
-
-        if key == "mozharness_workdir":
-            config = context.mozharness_config
-            if config:
-                return os.path.join(config["base_work_dir"], config["work_dir"])
-
-        if key == "activate_mozharness_venv":
-            return types.MethodType(activate_mozharness_venv, context)
+    def populate_context(key=None):
+        if key is None:
+            return None
+        return getattr(package, key)
 
     mach = mach.main.Mach(os.getcwd())
     mach.populate_context_handler = populate_context

@@ -10,7 +10,6 @@ import enum
 import functools
 import glob
 import os
-import platform
 import shutil
 import site
 import subprocess
@@ -18,7 +17,6 @@ import sys
 import sysconfig
 import tempfile
 import textwrap
-import warnings
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Callable, Optional
@@ -49,9 +47,6 @@ METADATA_FILENAME = "moz_virtualenv_metadata.json"
 # install pip packages over the network. In such a case, they must access unvendored
 # python packages via the system environment.
 PIP_NETWORK_INSTALL_RESTRICTED_VIRTUALENVS = ("mach", "build", "common")
-
-_is_windows = sys.platform == "cygwin" or (sys.platform == "win32" and os.sep == "\\")
-
 
 @functools.cache
 def use_uv():
@@ -956,15 +951,8 @@ class PythonVirtualenv:
         self.prefix = os.path.realpath(prefix)
         self.paths = self._get_sysconfig_paths(self.prefix)
 
-        # Name of the Python executable to use in virtual environments.
-        # An executable with the same name as sys.executable might not exist in
-        # virtual environments. An executable with 'python' as the steam —
-        # without version numbers or ABI flags — will always be present in
-        # virtual environments, so we use that.
-        python_exe_name = "python" + sysconfig.get_config_var("EXE")
-
         self.bin_path = self.paths["scripts"]
-        self.python_path = os.path.join(self.bin_path, python_exe_name)
+        self.python_path = os.path.join(self.bin_path, "python")
         self._quiet = quiet
 
     @staticmethod
@@ -973,48 +961,10 @@ class PythonVirtualenv:
 
         The virtual environment MUST be using the same Python distribution as us.
         """
-        # Determine the sysconfig scheme used in virtual environments
-        if "venv" in sysconfig.get_scheme_names():
-            # A 'venv' scheme was added in Python 3.11 to allow users to
-            # calculate the paths for a virtual environment, since the default
-            # scheme may not always be the same as used on virtual environments.
-            # Some common examples are the system Python distributed by macOS,
-            # Debian, and Fedora.
-            # For more information, see https://github.com/python/cpython/issues/89576
-            venv_scheme = "venv"
-        elif os.name == "nt":
-            # We know that before the 'venv' scheme was added, on Windows,
-            # the 'nt' scheme was used in virtual environments.
-            venv_scheme = "nt"
-        elif os.name == "posix":
-            # We know that before the 'venv' scheme was added, on POSIX,
-            # the 'posix_prefix' scheme was used in virtual environments.
-            venv_scheme = "posix_prefix"
-        else:
-            # This should never happen with upstream Python, as the 'venv'
-            # scheme should always be available on >=3.11, and no other
-            # platforms are supported by the upstream on older Python versions.
-            #
-            # Since the 'venv' scheme isn't available, and we have no knowledge
-            # of this platform/distribution, fallback to the default scheme.
-            #
-            # Hitting this will likely be the result of running a custom Python
-            # distribution targetting a platform that is not supported by the
-            # upstream.
-            # In this case, unless the Python vendor patched the Python
-            # distribution in such a way as the default scheme may not always be
-            # the same scheme, using the default scheme should be correct.
-            # If the vendor did patch Python as such, to work around this issue,
-            # I would recommend them to define a 'venv' scheme that matches
-            # the layout used on virtual environments in their Python distribution.
-            # (rec. signed Filipe Laíns — upstream sysconfig maintainer)
-            venv_scheme = sysconfig.get_default_scheme()
-            warnings.warn(
-                f"Unknown platform '{os.name}', using the default install scheme '{venv_scheme}'. "
-                "If this is incorrect, please ask your Python vendor to add a 'venv' sysconfig scheme "
-                "(see https://github.com/python/cpython/issues/89576, or check the code comment).",
-                stacklevel=2,
-            )
+        # Python 3.10 predates the dedicated virtual environment scheme.
+        venv_scheme = (
+            "venv" if "venv" in sysconfig.get_scheme_names() else "posix_prefix"
+        )
         # Build the sysconfig config_vars dictionary for the virtual environment.
         venv_vars = sysconfig.get_config_vars().copy()
         venv_vars["base"] = venv_vars["platbase"] = prefix
@@ -1025,13 +975,10 @@ class PythonVirtualenv:
         return self.paths[sysconfig_path]
 
     def site_packages_dirs(self):
-        dirs = []
-        if sys.platform.startswith("win"):
-            dirs.append(os.path.normpath(os.path.normcase(self.prefix)))
         purelib = self.resolve_sysconfig_packages_path("purelib")
         platlib = self.resolve_sysconfig_packages_path("platlib")
 
-        dirs.append(purelib)
+        dirs = [purelib]
         if platlib != purelib:
             dirs.append(platlib)
 
@@ -1073,14 +1020,6 @@ class PythonVirtualenv:
             self.pip_install(pip_args)
 
     def pip_install(self, pip_install_args, **kwargs):
-        # setuptools will use the architecture of the running Python instance when
-        # building packages. However, it's possible for the Xcode Python to be a universal
-        # binary (x86_64 and arm64) without the associated macOS SDK supporting arm64,
-        # thereby causing a build failure. To avoid this, we explicitly influence the
-        # build to only target a single architecture - our current architecture.
-        kwargs.setdefault("env", os.environ.copy()).setdefault(
-            "ARCHFLAGS", f"-arch {platform.machine()}"
-        )
         kwargs.setdefault("check", True)
         kwargs.setdefault("stdout", None if show_pip_output() else subprocess.PIPE)
         kwargs.setdefault("stderr", None if show_pip_output() else subprocess.PIPE)
@@ -1364,10 +1303,6 @@ def _ensure_python_exe(python_exe_root: Path):
     """
     python3_exe_path = python_exe_root / "python3"
     python_exe_path = python_exe_root / "python"
-
-    if _is_windows:
-        python3_exe_path = python3_exe_path.with_suffix(".exe")
-        python_exe_path = python_exe_path.with_suffix(".exe")
 
     if python3_exe_path.exists() and not python_exe_path.exists():
         shutil.copy(str(python3_exe_path), str(python_exe_path))
