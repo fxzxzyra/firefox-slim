@@ -661,21 +661,18 @@ class AsyncGetPACURIRequest final : public nsIRunnable {
   AsyncGetPACURIRequest(nsProtocolProxyService* aService,
                         CallbackFunc aCallback,
                         nsISystemProxySettings* aSystemProxySettings,
-                        bool aMainThreadOnly, bool aForceReload,
-                        bool aResetPACThread)
-      : mIsMainThreadOnly(aMainThreadOnly),
-        mService(aService),
+                        bool aForceReload, bool aResetPACThread)
+      : mService(aService),
         mServiceHolder(do_QueryObject(aService)),
         mCallback(aCallback),
         mSystemProxySettings(aSystemProxySettings),
         mForceReload(aForceReload),
         mResetPACThread(aResetPACThread) {
     MOZ_ASSERT(NS_IsMainThread());
-    (void)mIsMainThreadOnly;
   }
 
   NS_IMETHOD Run() override {
-    MOZ_ASSERT(NS_IsMainThread() == mIsMainThreadOnly);
+    MOZ_ASSERT(!NS_IsMainThread());
 
     nsCString pacUri;
     nsresult rv = mSystemProxySettings->GetPACURI(pacUri);
@@ -693,8 +690,6 @@ class AsyncGetPACURIRequest final : public nsIRunnable {
     NS_ReleaseOnMainThread("AsyncGetPACURIRequest::mServiceHolder",
                            mServiceHolder.forget());
   }
-
-  bool mIsMainThreadOnly;
 
   nsProtocolProxyService* mService;  // ref-count is hold by mServiceHolder
   nsCOMPtr<nsIProtocolProxyService2> mServiceHolder;
@@ -886,14 +881,17 @@ nsresult nsProtocolProxyService::AsyncConfigureFromSystemPAC(
     return rv;
   }
 
-  nsCOMPtr<nsIRunnable> req = new AsyncGetPACURIRequest(
-      this, &nsProtocolProxyService::OnAsyncGetSystemPACURI,
-      mSystemProxySettings, mainThreadOnly, aForceReload, aResetPACThread);
-
+  // Apply the main-thread settings before the next resolution. A deferred
+  // reload could otherwise shut down the PAC thread with a query in flight.
   if (mainThreadOnly) {
-    return req->Run();
+    nsAutoCString pacUri;
+    rv = mSystemProxySettings->GetPACURI(pacUri);
+    return OnAsyncGetSystemPACURI(aForceReload, aResetPACThread, rv, pacUri);
   }
 
+  nsCOMPtr<nsIRunnable> req = new AsyncGetPACURIRequest(
+      this, &nsProtocolProxyService::OnAsyncGetSystemPACURI,
+      mSystemProxySettings, aForceReload, aResetPACThread);
   return NS_DispatchBackgroundTask(req.forget(),
                                    nsIEventTarget::DISPATCH_NORMAL);
 }
@@ -2161,17 +2159,11 @@ nsresult nsProtocolProxyService::Resolve_Internal(nsIChannel* channel,
 
     if (NS_SUCCEEDED(mSystemProxySettings->GetPACURI(PACURI)) &&
         !PACURI.IsEmpty()) {
-      // There is a PAC URI configured. If it is unchanged, then
-      // just execute the PAC thread. If it is changed then load
-      // the new value
-
-      if (mPACMan && mPACMan->IsPACURI(PACURI)) {
-        // unchanged
-        *usePACThread = true;
-        return NS_OK;
-      }
-
-      ConfigureFromPAC(PACURI, false);
+      // ConfigureFromPAC reuses an unchanged PAC. Queue the first request
+      // on the PAC thread too, so it cannot bypass a newly selected proxy.
+      rv = ConfigureFromPAC(PACURI, false);
+      NS_ENSURE_SUCCESS(rv, rv);
+      *usePACThread = true;
       return NS_OK;
     }
 

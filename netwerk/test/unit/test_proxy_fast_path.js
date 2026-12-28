@@ -203,6 +203,11 @@ add_task(async function test_system_proxy_pac_and_reload() {
       Assert.equal(proxy.host, "first.proxy.example.com");
       Assert.equal(proxy.port, 8080);
 
+      settings.PACURI = pacURI("changed.proxy.example.com");
+      proxy = await resolveProxy();
+      Assert.ok(proxy, "The first request after a system PAC change uses PAC");
+      Assert.equal(proxy.host, "changed.proxy.example.com");
+
       settings.PACURI = pacURI("second.proxy.example.com");
       pps.QueryInterface(Ci.nsIProtocolProxyService2).reloadPAC();
       proxy = await resolveProxy();
