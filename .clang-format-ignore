@@ -129,7 +129,6 @@ toolkit/components/url-classifier/chromium/.*
 toolkit/components/url-classifier/protobuf/.*
 toolkit/crashreporter/breakpad-client/.*
 toolkit/crashreporter/google-breakpad/.*
-tools/profiler/core/vtune/.*
 # tools/profiler/public/GeckoTraceEvent.h is a modified vendored copy
 tools/profiler/public/GeckoTraceEvent.h
 xpcom/build/mach_override.c

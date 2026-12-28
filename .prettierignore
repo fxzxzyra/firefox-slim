@@ -1363,7 +1363,6 @@ media/mp4parse-rust/
 media/openmax_dl/
 media/openmax_il/
 media/webrtc/signaling/gtest/MockCall.h
-mozglue/baseprofiler/core/vtune/
 mozglue/tests/glibc_printf_tests/
 mozpkix/
 netwerk/sctp/src/
@@ -1402,7 +1401,6 @@ toolkit/content/lit/lit.all.d.ts
 toolkit/crashreporter/breakpad-client/
 toolkit/crashreporter/google-breakpad/
 toolkit/modules/third_party/
-tools/profiler/core/vtune/
 unicode/
 xpcom/build/mach_override.c
 xpcom/build/mach_override.h

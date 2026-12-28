@@ -57,7 +57,6 @@
 #include "nsDebug.h"
 #include "nsISupports.h"
 #include "nsXPCOM.h"
-#include "VTuneProfiler.h"
 
 #include "js/ProfilingFrameIterator.h"
 #include "memory_counter.h"
@@ -176,6 +175,10 @@
 // which can be expensive.
 #if defined(USE_FRAME_POINTER_STACK_WALK)
 #  define HAVE_FASTINIT_NATIVE_UNWIND
+#endif
+
+#ifdef MOZ_VTUNE
+#  include "ittnotify.h"
 #endif
 
 #ifdef MOZ_VALGRIND
@@ -609,9 +612,6 @@ class AsyncSignalControlThread {
   int mFd;
 
   // The thread handle for the async signal control thread
-  // Note, that unlike the sampler thread, this is currently a posix-only
-  // feature. Therefore, we don't bother to have a windows equivalent - we
-  // just use a pthread_t
   pthread_t mThread;
 };
 
@@ -4879,8 +4879,6 @@ static ProfilingStack* locked_register_thread(
     PSLockRef aLock, ThreadRegistry::OffThreadRef aOffThreadRef) {
   MOZ_RELEASE_ASSERT(CorePS::Exists());
 
-  VTUNE_REGISTER_THREAD(aOffThreadRef.UnlockedConstReaderCRef().Info().Name());
-
   if (ActivePS::Exists(aLock)) {
     ThreadProfilingFeatures threadProfilingFeatures =
         ActivePS::ProfilingFeaturesForThread(
@@ -5238,12 +5236,31 @@ static void PollJSSamplingForCurrentThread() {
   ThreadRegistration::LockedRWOnThread::ApplyJSSamplingChange(change);
 }
 
+#ifdef MOZ_VTUNE
+static const char* VTuneMainThreadName() {
+  switch (XRE_GetProcessType()) {
+    case GeckoProcessType::GeckoProcessType_Default:
+      return "Main Process";
+    case GeckoProcessType::GeckoProcessType_Content:
+      return "Content Process";
+    case GeckoProcessType::GeckoProcessType_GMPlugin:
+      return "Plugin Process";
+    case GeckoProcessType::GeckoProcessType_GPU:
+      return "GPU Process";
+    default:
+      return "Unknown Process";
+  }
+}
+#endif
+
 void profiler_init(void* aStackTop) {
   LOG("profiler_init");
 
   profiler_init_main_thread_id();
 
-  VTUNE_INIT();
+#ifdef MOZ_VTUNE
+  __itt_thread_set_name(VTuneMainThreadName());
+#endif
 #if defined(MOZ_REPLACE_MALLOC) && defined(MOZ_PROFILER_MEMORY)
   mozilla::profiler::memory_hooks_tls_init();
 #endif
@@ -5480,8 +5497,6 @@ static SamplerThread* locked_profiler_stop(PSLockRef aLock);
 
 void profiler_shutdown(IsFastShutdown aIsFastShutdown) {
   LOG("profiler_shutdown");
-
-  VTUNE_SHUTDOWN();
 
   MOZ_RELEASE_ASSERT(NS_IsMainThread());
   MOZ_RELEASE_ASSERT(CorePS::Exists());
@@ -6622,8 +6637,11 @@ void ThreadRegistry::Register(ThreadRegistration::OnThreadRef aOnThreadRef) {
     // Make sure we have a nsThread wrapper for the current thread, and that
     // NSPR knows its name.
     (void)NS_GetCurrentThread();
-    NS_SetCurrentThreadName(
-        aOnThreadRef.UnlockedConstReaderCRef().Info().Name());
+    const char* name = aOnThreadRef.UnlockedConstReaderCRef().Info().Name();
+    NS_SetCurrentThreadName(name);
+#ifdef MOZ_VTUNE
+    __itt_thread_set_name(name);
+#endif
   }
 
   {

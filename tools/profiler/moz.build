@@ -101,10 +101,7 @@ LOCAL_INCLUDES += [
 
 
 if CONFIG["MOZ_VTUNE"]:
-    DEFINES["MOZ_VTUNE_INSTRUMENTATION"] = True
-    UNIFIED_SOURCES += [
-        "core/VTuneProfiler.cpp",
-    ]
+    LOCAL_INCLUDES += ["/js/src/vtune"]
 
 XPCSHELL_TESTS_MANIFESTS += ["tests/xpcshell/xpcshell.toml"]
 MOCHITEST_CHROME_MANIFESTS += ["tests/chrome/chrome.toml"]
@@ -201,9 +198,4 @@ with Files("**"):
 
 LICENSED_UNDER += [
     "chromium",
-]
-
-LICENSED_UNDER += ["vtune"]
-LICENSED_UNDER["vtune"].paths = [
-    "core/vtune",
 ]
