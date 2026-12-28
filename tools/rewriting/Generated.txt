@@ -1,4 +1,3 @@
-.gradle/
 browser/components/backup/tests/marionette/compat-files/backups
 browser/components/storybook/storybook-static/
 browser/locales/l10n-changesets.json
@@ -10,7 +9,6 @@ dom/base/use_counter_metrics.yaml
 dom/security/sanitizer/SanitizerDefaultConfig.h
 dom/tests/ajax/jquery/
 dom/tests/ajax/mochikit/
-gradle/wrapper/
 intl/components/src/UnicodeScriptCodes.h
 intl/unicharutil/util/nsSpecialCasingData.cpp
 intl/unicharutil/util/nsUnicodePropertyData.cpp

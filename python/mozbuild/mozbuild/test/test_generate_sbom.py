@@ -19,7 +19,6 @@ from mozbuild.action.generate_sbom import (
     generate,
 )
 from mozbuild.vendor.sbom_cyclonedx import ROOT_BOM_REF
-from mozbuild.vendor.sbom_gradle import RUNTIME_DEPENDENCIES
 
 MOZ_YAML = {
     "schema": "1",
@@ -111,31 +110,6 @@ class TestBuildDocument(unittest.TestCase):
         purls = {c["bom-ref"]: c.get("purl") for c in document["components"]}
         self.assertEqual(purls["third_party/js/PKI.js"], "pkg:npm/pkijs@3.2.4")
 
-    def write_runtime_dependencies(self):
-        component = {"group": "androidx.core", "name": "core", "version": "1.19.0"}
-        self.write(RUNTIME_DEPENDENCIES, json.dumps({"components": [component]}))
-
-    def purls(self, document):
-        return {c.get("purl") for c in document["components"]}
-
-    def test_android_maven_dependencies(self):
-        self.write_runtime_dependencies()
-        document = self.build(substs={"MOZ_BUILD_APP": "mobile/android"})
-        self.assertIn("pkg:maven/androidx.core/core@1.19.0", self.purls(document))
-
-    def test_android_without_maven_dependencies(self):
-        substs = {"MOZ_BUILD_APP": "mobile/android"}
-        with self.assertRaises(SbomError):
-            self.build(substs=substs, strict=True)
-        # Without strict, the document is still written, without them.
-        purls = self.purls(self.build(substs=substs))
-        self.assertFalse([p for p in purls if p and p.startswith("pkg:maven/")])
-
-    def test_other_builds_skip_maven_dependencies(self):
-        self.write_runtime_dependencies()
-        document = self.build(substs={"MOZ_BUILD_APP": "browser"}, strict=True)
-        self.assertNotIn("pkg:maven/androidx.core/core@1.19.0", self.purls(document))
-
     def test_vendored_python_leaves_the_product_document(self):
         manifest = dict(MOZ_YAML, origin=dict(MOZ_YAML["origin"], name="msvc-wine"))
         del manifest["origin"]["npm-name"]
@@ -190,25 +164,19 @@ class TestBuildDocument(unittest.TestCase):
         edges = {d["ref"]: d.get("dependsOn", []) for d in document["dependencies"]}
         self.assertIn("cargo:serde@1.0.200", edges[ROOT_BOM_REF])
 
-    def test_rejected_arguments(self):
+    def test_build_tooling_rejects_strict(self):
         output = os.path.join(self.topsrcdir, "sbom.json")
-        for arguments in (
-            {
-                "gradle_runtime_dependencies": "runtime-dependencies.json",
-                "build_tooling": True,
-            },
-            {"build_tooling": True, "strict": True},
-        ):
-            self.assertEqual(
-                generate(
-                    self.topsrcdir,
-                    self.topsrcdir,
-                    Repo(self.topsrcdir),
-                    output=output,
-                    **arguments,
-                ),
-                1,
-            )
+        self.assertEqual(
+            generate(
+                self.topsrcdir,
+                self.topsrcdir,
+                Repo(self.topsrcdir),
+                output=output,
+                build_tooling=True,
+                strict=True,
+            ),
+            1,
+        )
         self.assertFalse(os.path.exists(output))
 
 

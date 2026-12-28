@@ -150,23 +150,6 @@ typescript/index
 ```
 
 ```{eval-rst}
-.. list-table:: Java/Kotlin
-   :widths: 20 20 20 20 20
-   :header-rows: 1
-
-   * - Tools
-     - Has autofixes
-     - Meta bug
-     - More info
-     - Upstream
-   * - Spotless
-     - Yes
-     - `bug 1571899 <https://bugzilla.mozilla.org/show_bug.cgi?id=1571899>`__
-     - :doc:`lint/linters/android-format`
-     - https://github.com/diffplug/spotless
-```
-
-```{eval-rst}
 .. list-table:: Others
    :widths: 20 20 20 20 20
    :header-rows: 1

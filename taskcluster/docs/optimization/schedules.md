@@ -64,8 +64,8 @@ with Files('**/*.py'):
 for inclusive components and
 
 ```
-with Files('*gradle*'):
-    SCHEDULES.exclusive = ['android']
+with Files('docs/**'):
+    SCHEDULES.exclusive = ['docs']
 ```
 
 for exclusive components.

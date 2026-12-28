@@ -559,9 +559,7 @@ class RecursiveMakeBackend(MakeBackend):
             self._process_defines(obj, backend_file)
 
         elif isinstance(obj, GeneratedFile):
-            if obj.required_before_export:
-                tier = "pre-export"
-            elif obj.required_before_compile:
+            if obj.required_before_compile:
                 tier = "export"
             elif obj.required_during_compile:
                 tier = "pre-compile"

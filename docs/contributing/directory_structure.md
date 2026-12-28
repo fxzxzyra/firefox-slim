@@ -148,10 +148,6 @@ These interfaces provide methods for things like drawing images, text,
 and basic shapes. It also contains basic data structures such as points
 and rectangles used here and in other parts of Mozilla.
 
-## gradle
-
-Containing files related to a Java build system.
-
 ## hal
 
 Contains platform specified functions (e.g. obtaining battery status,

@@ -53,9 +53,7 @@ class MakeBackend(CommonBackend):
             "$(MDDEPDIR)",
             "%s.pp" % mozpath.basename(first_output),
         )
-        # The stub target file needs to go in MDDEPDIR so that it doesn't
-        # get written into generated Android resource directories, breaking
-        # Gradle tooling and/or polluting the Android packages.
+        # Keep dependency stubs out of generated resource directories.
         stub_file = mozpath.join(
             mozpath.dirname(first_output),
             "$(MDDEPDIR)",
@@ -95,9 +93,6 @@ class MakeBackend(CommonBackend):
                 or not self.environment.is_artifact_build
             ):
                 if tier and not needs_AB_rCD:
-                    # Android localized resources have special Makefile
-                    # handling.
-
                     # Double-colon tiers via a variable that the backend adds as a dependency
                     # later. See https://bugzilla.mozilla.org/show_bug.cgi?id=1645986#c0 as
                     # to why.

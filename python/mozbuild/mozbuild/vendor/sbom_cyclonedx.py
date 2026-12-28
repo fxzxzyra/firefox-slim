@@ -175,9 +175,7 @@ def build_bom(
     among them. They belong to the product as a whole rather than to any one
     component, so they land on the root.
 
-    ``product_name`` names the root component. The same shippable builds that
-    generate an SBOM include GeckoView, so the caller passes the configuration's
-    own application name rather than letting the desktop default stand.
+    ``product_name`` names the root component.
 
     ``unrecognized``, if given, collects the license values that are neither
     an SPDX id nor an expression and so end up as free text.

@@ -207,7 +207,6 @@ class BuildOptionParser:
         "aarch64": path_base + "%s_aarch64.py",
         "aarch64-lite": path_base + "%s_aarch64_lite.py",
         "aarch64-debug": path_base + "%s_aarch64_debug.py",
-        "aarch64-fenix-debug": path_base + "%s_aarch64_fenix_debug.py",
         "aarch64-debug-searchfox": path_base + "%s_aarch64_debug_searchfox.py",
         "aarch64-profile-generate": path_base + "%s_aarch64_profile_generate.py",
         "android-geckoview-docs": path_base + "%s_geckoview_docs.py",

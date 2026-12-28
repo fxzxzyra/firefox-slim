@@ -11,9 +11,6 @@ DIRS += ["xpi-build"]
 include("preprocessed_intervention_files.mozbuild")
 GenerateWebCompatAddonFiles(preprocessed_intervention_files)
 
-# We use FINAL_TARGET_FILES.chrome in this way so that Gradle has access
-# to the generated files and can copy them to where they belong in its build.
-# (See mobile/android/android-components/components/feature/webcompat/build.gradle)
 FINAL_TARGET_FILES.chrome.browser["builtin-addons"].webcompat += ["!run.js"]
 for file in preprocessed_intervention_files:
     FINAL_TARGET_FILES.chrome.browser[

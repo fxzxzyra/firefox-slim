@@ -1449,7 +1449,6 @@ class GeneratedFile(ContextDerived):
         "inputs",
         "extra_deps",
         "flags",
-        "required_before_export",
         "required_before_compile",
         "required_during_compile",
         "localized",
@@ -1479,29 +1478,10 @@ class GeneratedFile(ContextDerived):
         self.localized = localized
         self.force = force
 
-        if self.config.substs.get("MOZ_WIDGET_TOOLKIT") == "android":
-            # In GeckoView builds, the gradle build is done during export to
-            # extract JNI wrapping details, so make sure generated Java and
-            # Android manifest files are created during pre-export.
-            self.required_before_export = [
-                f
-                for f in self.outputs
-                if f.endswith((".java", ".kt"))
-                or mozpath.match(f, "**/AndroidManifest*.xml")
-                # Special-case for the webcompat addon, for files it automatically
-                # generates with GenerateWebCompatAddonFiles in /mobile/android/moz.build.
-                or mozpath.match(f, "**/webcompat_addon_generated_files/**")
-            ]
-        else:
-            self.required_before_export = False
-
         suffixes = [
             ".h",
             ".py",
             ".rs",
-            # We need to compile Java to generate JNI wrappers for native code
-            # compilation to consume.
-            "android_apks",
             ".profdata",
             ".webidl",
         ]

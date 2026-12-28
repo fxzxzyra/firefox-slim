@@ -49,14 +49,6 @@ from mach.decorators import Command, CommandArgument
     help="Exit non-zero if any moz.yaml fails to load.",
 )
 @CommandArgument(
-    "--gradle-runtime-dependencies",
-    default=None,
-    metavar="JSON",
-    help="Describe the Gradle application whose runtime closure a "
-    "writeRuntimeDependencies task wrote here, rather than the tree. Needs "
-    "--product-name.",
-)
-@CommandArgument(
     "--build-tooling",
     action="store_true",
     default=False,
@@ -69,7 +61,6 @@ def sbom(
     version,
     product_name,
     strict,
-    gradle_runtime_dependencies,
     build_tooling,
 ):
     from mozbuild.action.generate_sbom import generate
@@ -78,9 +69,6 @@ def sbom(
     command_context.populate_logger()
     command_context.log_manager.enable_unstructured()
 
-    # The shippable builds that generate an SBOM include GeckoView and
-    # comm-central, so the root component describes whatever this configuration
-    # actually builds. An unconfigured tree has no answer and assumes desktop.
     try:
         substs = command_context.substs
     except BuildEnvironmentNotFoundException:
@@ -95,7 +83,6 @@ def sbom(
         version=version,
         product_name=product_name,
         strict=strict,
-        gradle_runtime_dependencies=gradle_runtime_dependencies,
         build_tooling=build_tooling,
     )
 

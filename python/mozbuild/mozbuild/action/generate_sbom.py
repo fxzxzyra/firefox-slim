@@ -102,10 +102,6 @@ def _serialize(records, version, repo, log, **bom_arguments):
 
 def _product_identity(topsrcdir, substs, product_name, version):
     """Default the root component's name and version from the configuration."""
-    # MOZ_APP_BASENAME, not MOZ_APP_DISPLAYNAME: the display name is the
-    # branding, which is "Firefox" for both desktop and Android official builds
-    # and moves with the channel otherwise. The basename is "Firefox" or
-    # "Fennec", which is the distinction the SBOM needs.
     if product_name is None:
         product_name = substs.get("MOZ_APP_BASENAME") or "Firefox"
 
@@ -172,29 +168,6 @@ def build_tooling_document(
     )
 
 
-def build_gradle_document(
-    runtime_dependencies, repo, product_name, version=None, log=None
-):
-    """Return the SBOM of a Gradle application's runtime closure as a JSON string."""
-    from mozbuild.vendor.sbom_gradle import GradleSbomError, gradle_records
-
-    log = log or (lambda message: None)
-    try:
-        records, edges, gradle_version = gradle_records(runtime_dependencies)
-    except GradleSbomError as error:
-        raise SbomError(str(error))
-
-    version = version or gradle_version
-    if not version:
-        raise SbomError(f"{runtime_dependencies} names no version; pass one.")
-
-    document = _serialize(
-        records, version, repo, log, product_name=product_name, dependencies=edges
-    )
-    log(f"{len(records)} Maven packages in {product_name} {version}.")
-    return document
-
-
 def build_document(
     topsrcdir,
     topobjdir,
@@ -218,11 +191,6 @@ def build_document(
         load_license_notices,
         merge_license_notices,
         unattached_notices,
-    )
-    from mozbuild.vendor.sbom_gradle import (
-        RUNTIME_DEPENDENCIES,
-        GradleSbomError,
-        gradle_records,
     )
     from mozbuild.vendor.sbom_npm import upgrade_manifest_purls
     from mozbuild.vendor.sbom_python import VENDOR_DIR as PYTHON_VENDOR_DIR
@@ -267,24 +235,6 @@ def build_document(
 
     log(f"{upgraded} vendored manifest(s) given a pkg:npm purl.")
 
-    # GeckoView's Maven dependencies, as Gradle resolved them earlier in the
-    # same build. Only an Android build has them, and there an SBOM without
-    # them would silently describe less than the AAR brings in.
-    maven = []
-    if substs.get("MOZ_BUILD_APP") == "mobile/android":
-        try:
-            maven, maven_edges, _ = gradle_records(
-                os.path.join(topobjdir, RUNTIME_DEPENDENCIES)
-            )
-        except GradleSbomError as error:
-            if strict:
-                raise SbomError(str(error))
-            log(f"{error}; build the tree for the Maven dependencies.")
-        else:
-            records.extend(maven)
-            dependencies.update(maven_edges)
-            log(f"{len(maven)} Maven packages in GeckoView's runtime closure.")
-
     # The build backend writes this from the tree-wide moz.build LICENSES
     # declarations. It is absent in an unconfigured tree, in which case the
     # SBOM is built from moz.yaml alone.
@@ -320,7 +270,6 @@ def build_document(
     )
     log(
         f"{len(records)} components ({len(crates)} crates, "
-        f"{len(maven)} Maven packages, "
         f"{len(notices)} license notices).",
     )
     return document
@@ -335,26 +284,15 @@ def generate(
     version=None,
     product_name=None,
     strict=False,
-    gradle_runtime_dependencies=None,
     build_tooling=False,
 ):
-    """Write the SBOM to ``output``, or to stdout. Returns a process exit code.
-
-    With ``gradle_runtime_dependencies``, the document describes that Gradle
-    application rather than the tree; with ``build_tooling``, what builds and
-    tests the tree rather than what it ships.
-    """
+    """Write the SBOM to ``output``, or to stdout. Returns a process exit code."""
 
     def log(message):
         print(message, file=sys.stderr)
 
     try:
-        if gradle_runtime_dependencies and build_tooling:
-            raise SbomError(
-                "--gradle-runtime-dependencies and --build-tooling each "
-                "describe a different document."
-            )
-        if strict and (gradle_runtime_dependencies or build_tooling):
+        if strict and build_tooling:
             raise SbomError(
                 "--strict applies to the manifests the product document reads."
             )
@@ -366,16 +304,6 @@ def generate(
                 substs=substs,
                 version=version,
                 product_name=product_name,
-                log=log,
-            )
-        elif gradle_runtime_dependencies:
-            if not product_name:
-                raise SbomError("A Gradle application's SBOM needs a product name.")
-            document = build_gradle_document(
-                gradle_runtime_dependencies,
-                repo,
-                product_name,
-                version=version,
                 log=log,
             )
         else:

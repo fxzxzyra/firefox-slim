@@ -80,14 +80,7 @@ path:testing/web-platform/tests/
 path:testing/web-platform/mozilla/tests/
 glob:testing/web-platform/*.py
 
-# For scheduling android-gradle-dependencies.
 path:config/milestone.txt
-path:mobile/android/mach_commands.py
-path:gradle/
-path:mobile/android/config/
-glob:**/*.gradle
-glob:**/*.gradle.kts
-glob:**/gradle.properties
 
 # for action-task building
 path:.taskcluster.yml
@@ -117,17 +110,3 @@ path:tools/browsertime/package-lock.json
 path:testing/geckodriver
 path:testing/mozbase/rust
 path:testing/webdriver
-
-# for firefox-android
-path:mobile/android/android-components/.buildconfig.yml
-glob:mobile/android/android-components/**/robolectric.properties
-path:mobile/android/focus-android/.buildconfig.yml
-path:mobile/android/fenix/.buildconfig.yml
-path:mobile/android/android-components/gradle/wrapper/gradle-wrapper.properties
-path:mobile/android/focus-android/gradle/wrapper/gradle-wrapper.properties
-path:mobile/android/fenix/gradle/wrapper/gradle-wrapper.properties
-path:mobile/android/android-components/plugins/dependencies/src/main/java/DependenciesPlugin.kt
-path:mobile/android/android-components/plugins/dependencies/src/main/java/ApplicationServices.kt
-path:mobile/android/version.txt
-
-# for the in-tree app-services gradle dependencies toolchain task

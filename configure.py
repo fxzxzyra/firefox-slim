@@ -3,7 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import itertools
-import json
 import logging
 import os
 import pprint
@@ -295,19 +294,7 @@ def config_status(config, execute=True):
     partial_config = PartialConfigEnvironment(config["TOPOBJDIR"])
     partial_config.write_vars(sanitized_config)
 
-    mach_env = {
-        "topobjdir": sanitized_config["topobjdir"],
-        "topsrcdir": sanitized_config["topsrcdir"],
-        "defines": dict(sanitized_config["defines"]),
-        "substs": dict(sanitized_config["substs"]),
-    }
-    # Write config.status.json for fast Gradle configuration.
-    with FileAvoidWrite("config.status.json") as fh:
-        fh.write(json.dumps(mach_env, indent=2, sort_keys=True))
-
-    # Write out a file so the build backend knows to re-run configure when
-    # relevant Python changes. Use FileAvoidWrite to only write if the
-    # deps_content has changed to avoid invalidating Gradle's configuration cache
+    # Re-run configure when any of its Python inputs change.
     with FileAvoidWrite("config_status_deps.in") as fh:
         for f in sorted(
             itertools.chain(

@@ -1269,17 +1269,13 @@ class Files(SubContext):
 
             Other components are 'exclusive', meaning that changes to most
             files schedule them, but some files affect only one or two
-            components. For example, most files schedule builds and tests of
-            Firefox for Android, OS X, Windows, and Linux, but files under
-            `mobile/android/` affect Android builds and tests exclusively, so
-            builds for other operating systems are not needed.  Test suites
-            provide another example: most files schedule reftests, but changes
-            to reftest scripts need only schedule reftests and no other suites.
+            components. For example, changes to documentation only need to
+            schedule documentation builds.
 
             Exclusive components are named by setting `SCHEDULES.exclusive`:
 
-            with Files('mobile/android/**'):
-                SCHEDULES.exclusive = ['android']
+            with Files('docs/**'):
+                SCHEDULES.exclusive = ['docs']
             """,
         ),
     }

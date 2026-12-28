@@ -197,8 +197,7 @@ The output is CycloneDX JSON. Useful arguments:
 
 `--product-name`
 : Name to record for the product. Defaults to the configuration's
-  `MOZ_APP_BASENAME` -- `Firefox` for desktop, `Fennec` for GeckoView -- or to
-  `Firefox` in an unconfigured tree.
+  `MOZ_APP_BASENAME` or to `Firefox` in an unconfigured tree.
 
 `--build-tooling`
 : Describe the third-party code that builds and tests the tree instead of what
@@ -226,21 +225,6 @@ Components come from four sources, because none alone covers the tree:
   {ref}`build tooling document <build_tooling_sbom>`. A member missing from
   that list counts as shipped. An unconfigured tree has no kinds, so it keeps
   every crate in the product document.
-- **GeckoView's Maven dependencies**, on Android builds: the AndroidX, Play
-  services and other libraries Gradle fetches and every application embedding
-  GeckoView packages. The `writeRuntimeDependencies` task
-  (`WriteRuntimeDependencies` in the conventions plugin) writes the resolved
-  runtime closure of the published variant during the build's Gradle export,
-  unlike `gradle/libs.versions.toml`, which has neither the transitive
-  dependencies nor which are test-only. Each module becomes a `pkg:maven`
-  component with its artifact's SHA-256, its POM's licenses and its edges.
-
-  Fenix is built by Gradle alone, in its own tasks, so its nightly, beta and
-  release APK builds publish a separate `public/build/sbom.json`:
-  `mach sbom --gradle-runtime-dependencies` describes the variant's runtime
-  closure, in which GeckoView is a single component whose own SBOM describes
-  its contents.
-
 - **`LICENSES` declarations** cover everything else: one component per notice
   whose paths no manifest or crate already covers, carrying the notice id and
   the SPDX expression where one is known.
@@ -263,13 +247,12 @@ the manifest's directory, `third_party/rust/<crate>` or
 `third_party/python/<package>` — and `license:<notice-id>` for a component
 that came from a notice alone. A bundled npm package has no directory, so it
 is `npm:<name>@<version>`: the version is part of the identity because a
-package can ship at several versions at once. A Maven module is
-`maven:<group>:<name>@<version>` for the same reason, and a Python package the
-lockfile names but the tree does not vendor `pypi:<name>@<version>`.
+package can ship at several versions at once. A Python package named in the
+lockfile but absent from the tree uses `pypi:<name>@<version>`.
 
 Package URLs are `pkg:cargo` for crates, `pkg:pypi` for Python packages,
 `pkg:npm` for anything a lockfile or an `npm-name` declaration identifies,
-`pkg:maven` for GeckoView's Gradle dependencies, and `pkg:github` or
+and `pkg:github` or
 `pkg:gitlab` where a manifest's upstream repository is recognised, since
 `pkg:generic` matches nothing in OSV.dev or the GitHub Advisory Database;
 everything else keeps the upstream repository in a `vcs_url` qualifier. A
@@ -317,9 +300,6 @@ Metadata CycloneDX has no field for is recorded as `moz:`-prefixed properties:
 | `moz:npm.unresolved-dependencies` | Dependencies the lockfile names but does not resolve |
 | `moz:npm.package-json-unreadable` | The checked-in `package.json` the license or version comes from could not be read |
 | `moz:npm.integrity-unreadable` | The lockfile's integrity string, where it could not be converted to a hash |
-| `moz:maven.pom-unreadable`, `moz:maven.artifact-unreadable` | The POM the metadata comes from, or the artifact the hash is of, could not be read |
-| `moz:maven.classified-artifacts` | Only artifacts with a classifier, which the purl does not name, so no hash |
-| `moz:maven.no-artifact` | A platform or a relocation, which ships nothing |
 | `moz:pypi.lockfile`, `moz:pypi.artifact` | For vendored Python packages: the lockfile and the archive the hash is of |
 | `moz:pypi.ambiguous-artifacts` | Several pure wheels, so no telling which one was unpacked and no hash |
 | `moz:pypi.license-file`, `moz:pypi.metadata-unreadable`, `moz:pypi.vendored-version` | A Python package that declares no license, whose metadata could not be read, or whose vendored copy is another version than the lockfile's |

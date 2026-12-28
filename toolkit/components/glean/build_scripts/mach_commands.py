@@ -164,11 +164,6 @@ def update_glean(command_context, version):
     topsrcdir = Path(command_context.topsrcdir)
 
     replace_in_file_or_die(
-        topsrcdir / "gradle" / "libs.versions.toml",
-        r'glean = "[0-9.]+"',
-        f'glean = "{version}"',
-    )
-    replace_in_file_or_die(
         topsrcdir / "Cargo.toml",
         r'^glean = "=[0-9.]+"',
         f'glean = "={version}"',

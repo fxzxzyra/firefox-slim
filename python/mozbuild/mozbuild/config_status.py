@@ -19,26 +19,12 @@ from mach.logging import LoggingManager
 
 from mozbuild.backend import backends, get_backend_class
 from mozbuild.backend.configenvironment import ConfigEnvironment
-from mozbuild.base import MachCommandConditions
 from mozbuild.frontend.emitter import TreeMetadataEmitter
 from mozbuild.frontend.reader import BuildReader
 from mozbuild.mozinfo import write_mozinfo
 from mozbuild.util import FileAvoidWrite
 
 log_manager = LoggingManager()
-
-
-ANDROID_IDE_ADVERTISEMENT = """
-=============
-ADVERTISEMENT
-
-You are building GeckoView. After your build completes, you can open
-the top source directory in Android Studio directly and build using Gradle.
-See the documentation at
-
-https://firefox-source-docs.mozilla.org/mobile/android/index.html#build-using-android-studio
-=============
-""".strip()
 
 
 ## Parallel backend setup
@@ -229,7 +215,3 @@ def config_status(
         for the_backend in selected_backends:
             for path, diff in sorted(the_backend.file_diffs.items()):
                 print("\n".join(diff))
-
-    # Advertise Android Studio if it is appropriate.
-    if MachCommandConditions.is_android(env):
-        print(ANDROID_IDE_ADVERTISEMENT)
