@@ -13,23 +13,6 @@
 # documentation for the reasons why we don't generate certain types of bindings,
 # so that we don't accidentally start generating them in the future.
 
-# notxpcom methods and attributes return their results directly by value. The x86
-# windows stdcall ABI returns aggregates by value differently for methods than
-# functions, and rust only exposes the function ABI, so that's the one we're
-# using. The correct ABI can be emulated for notxpcom methods returning aggregates
-# by passing an &mut ReturnType parameter as the second parameter.  This strategy
-# is used by the winapi-rs crate.
-# https://github.com/retep998/winapi-rs/blob/7338a5216a6a7abeefcc6bb1bc34381c81d3e247/src/macros.rs#L220-L231
-#
-# Right now we can generate code for notxpcom methods and attributes, as we don't
-# support passing aggregates by value over these APIs ever (the types which are
-# allowed in xpidl.py shouldn't include any aggregates), so the code is
-# correct. In the future if we want to start supporting returning aggregates by
-# value, we will need to use a workaround such as the one used by winapi.rs.
-
-# nostdcall methods on x86 windows will use the thiscall ABI, which is not
-# stable in rust right now, so we cannot generate bindings to them.
-
 # In general, passing C++ objects by value over the C ABI is not a good idea,
 # and when possible we should avoid doing so. We don't generate bindings for
 # these methods here currently.
@@ -184,8 +167,6 @@ def attributeRawParamList(iface, a, getter):
         l = [(attributeParamName(a), a.realtype.rustType("out" if getter else "in"))]
     if a.implicit_jscontext:
         raise xpidl.RustNoncompat("jscontext is unsupported")
-    if a.nostdcall:
-        raise xpidl.RustNoncompat("nostdcall is unsupported")
     return l
 
 
@@ -227,9 +208,6 @@ def methodRawParamList(iface, m):
 
     if m.optional_argc:
         raise xpidl.RustNoncompat("optional_argc is unsupported")
-
-    if m.nostdcall:
-        raise xpidl.RustNoncompat("nostdcall is unsupported")
 
     if not m.notxpcom and m.realtype.name != "void":
         l.append(("_retval", m.realtype.rustType("out")))
@@ -298,9 +276,6 @@ def attrAsWrapper(iface, m, getter):
     try:
         if m.implicit_jscontext:
             raise xpidl.RustNoncompat("jscontext is unsupported")
-
-        if m.nostdcall:
-            raise xpidl.RustNoncompat("nostdcall is unsupported")
 
         param_name = attributeParamName(m)
 

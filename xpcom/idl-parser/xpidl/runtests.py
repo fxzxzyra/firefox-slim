@@ -8,6 +8,7 @@
 import json
 import os
 import sys
+from io import StringIO
 
 # Hack: the first entry in sys.path is the directory containing the script.
 # This messes things up because that directory is the xpidl module, and that
@@ -18,7 +19,7 @@ import unittest
 
 import mozunit
 
-from xpidl import header, typescript, xpidl
+from xpidl import header, rust, rust_macros, typescript, xpidl
 
 
 class TestParser(unittest.TestCase):
@@ -253,6 +254,71 @@ attribute long bar;
             self.assertTrue(False, "Must detect undefined symbols")
         except xpidl.IDLError as e:
             self.assertEqual(e.args[0], ("cannot find symbol 'Y'"))
+
+
+class TestRust(unittest.TestCase):
+    def parse_interface(self, members, declarations=""):
+        parser = xpidl.IDLParser()
+        idl = parser.parse(
+            """
+            [scriptable, uuid(00000000-0000-0000-c000-000000000046)]
+            interface nsISupports {};
+            """
+            + declarations
+            + """
+            [scriptable, builtinclass, uuid(9e2373f9-64d8-4c47-8ae1-513fc63a9bb1)]
+            interface foo : nsISupports {
+            """
+            + members
+            + "};",
+            filename="rust.idl",
+        )
+        idl.resolve([], parser, {})
+        return idl.productions[-1]
+
+    def test_nostdcall_methods(self):
+        iface = self.parse_interface(
+            """
+            [notxpcom, nostdcall] unsigned long direct(in unsigned long value);
+            [nostdcall] long indirect(in long value);
+            """
+        )
+        direct, indirect = iface.members
+        self.assertEqual(rust.methodReturnType(direct), "u32")
+        self.assertEqual(rust.methodRawParamList(iface, direct), [("value", "u32")])
+        self.assertIn('extern "system" fn', rust.methodAsVTableEntry(iface, direct))
+        self.assertEqual(rust.methodReturnType(indirect), "::nserror::nsresult")
+        self.assertEqual(
+            rust.methodRawParamList(iface, indirect),
+            [("value", "i32"), ("_retval", "*mut i32")],
+        )
+        metadata = StringIO()
+        rust_macros.write_interface(iface, metadata)
+        self.assertIn("methods: Ok(", metadata.getvalue())
+
+    def test_direct_attribute_return_types(self):
+        iface = self.parse_interface("[notxpcom, nostdcall] attribute boolean flag;")
+        attr = iface.members[0]
+        for getter, expected in [(True, "bool"), (False, "()")]:
+            self.assertEqual(rust.attributeReturnType(attr, getter), expected)
+            self.assertIn(
+                f'-> {expected}', rust.attrAsVTableEntry(iface, attr, getter)
+            )
+            self.assertIn(
+                f'ret: "{expected}"',
+                rust_macros.attrAsMethodStruct(iface, attr, getter),
+            )
+
+    def test_native_objects_by_value_remain_unsupported(self):
+        iface = self.parse_interface(
+            "[notxpcom, nostdcall] UnsafeType direct();",
+            "native UnsafeType(mozilla::UnsafeType);",
+        )
+        with self.assertRaises(xpidl.RustNoncompat):
+            rust.methodReturnType(iface.members[0])
+        metadata = StringIO()
+        rust_macros.write_interface(iface, metadata)
+        self.assertIn("methods: Err(", metadata.getvalue())
 
 
 class TestTypescript(unittest.TestCase):

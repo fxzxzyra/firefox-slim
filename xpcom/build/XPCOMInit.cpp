@@ -87,7 +87,6 @@ using mozilla::ipc::IOThreadParent;
 
 // From toolkit/library/rust/lib.rs
 extern "C" void GkRust_Init();
-extern "C" void GkRust_Shutdown();
 
 namespace {
 
@@ -716,8 +715,6 @@ nsresult ShutdownXPCOM(nsIServiceManager* aServMgr) {
   nsCategoryManager::Destroy();
 
   nsLanguageAtomService::Shutdown();
-
-  GkRust_Shutdown();
 
 #ifdef NS_FREE_PERMANENT_DATA
   // As we do shutdown Servo only in leak-checking builds, there may still

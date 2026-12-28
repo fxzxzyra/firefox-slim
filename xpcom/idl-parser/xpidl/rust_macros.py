@@ -24,7 +24,7 @@ def attrAsMethodStruct(iface, m, getter):
     return derive_method_tmpl.format(
         name=rust.attributeNativeName(m, getter),
         params=", ".join(params),
-        ret="::nserror::nsresult",
+        ret=rust.attributeReturnType(m, getter),
     )
 
 

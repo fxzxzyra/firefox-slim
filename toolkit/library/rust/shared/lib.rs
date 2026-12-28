@@ -158,13 +158,10 @@ pub extern "C" fn GkRust_Init() {
     let _ = GeckoLogger::init();
     // Initialize tracing.
     gecko_tracing::initialize_tracing();
-        if let Err(e) = viaduct_necko::init_necko_backend() {
+    if let Err(e) = viaduct_necko::init_necko_backend() {
         log::warn!("Failed to initialize viaduct-necko backend: {:?}", e);
     }
 }
-
-#[no_mangle]
-pub extern "C" fn GkRust_Shutdown() {}
 
 /// Used to implement `nsIDebug2::RustPanic` for testing purposes.
 #[no_mangle]

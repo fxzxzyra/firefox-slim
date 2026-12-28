@@ -66,7 +66,6 @@ unicode-bidi-ffi = { path = "../../../../intl/bidi/rust/unicode-bidi-ffi" }
 rure = "0.2.2"
 rust_minidump_writer_linux = { path = "../../../crashreporter/rust_minidump_writer_linux", optional = true }
 mozannotation_client = { path = "../../../crashreporter/mozannotation_client", optional = true }
-mozannotation_server  = { path = "../../../crashreporter/mozannotation_server", optional = true }
 crash_helper_client = { path = "../../../crashreporter/crash_helper_client", optional = true }
 gecko-profiler = { path = "../../../../tools/profiler/rust-api"}
 midir_impl = { path = "../../../../dom/midi/midir_impl", optional = true }
@@ -144,7 +143,6 @@ cubeb_pulse_rust = ["cubeb-sys", "cubeb-pulse"]
 gecko_debug = ["geckoservo/gecko_debug", "nsstring/gecko_debug"]
 gecko_refcount_logging = ["geckoservo/gecko_refcount_logging", "xpcom/gecko_refcount_logging"]
 simd-accel = ["encoding_glue/simd-accel", "jsrust_shared/simd-accel"]
-spidermonkey_rust = []
 gecko_profiler_parse_elf = ["profiler_helper/parse_elf"]
 libfuzzer = ["authrs_bridge/fuzzing"]
 webrtc = ["mdns_service"]

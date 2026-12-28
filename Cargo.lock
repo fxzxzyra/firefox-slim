@@ -2545,7 +2545,6 @@ dependencies = [
  "mls_gk",
  "moz_asserts",
  "mozannotation_client",
- "mozannotation_server",
  "mozglue-static",
  "mozurl",
  "mp4parse_capi",
