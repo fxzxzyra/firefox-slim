@@ -25,7 +25,7 @@ GeckoSimplePrograms(
 
 if CONFIG["COMPILE_ENVIRONMENT"]:
     TEST_HARNESS_FILES.xpcshell.uriloader.exthandler.tests.unit += [
-        "!WriteArgument%s" % CONFIG["BIN_SUFFIX"]
+        "!WriteArgument"
     ]
 
 USE_LIBS += [

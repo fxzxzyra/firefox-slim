@@ -206,18 +206,18 @@
 ; [Crash Reporter]
 ;
 #ifdef MOZ_CRASHREPORTER
-@BINPATH@/crashreporter@BIN_SUFFIX@
+@BINPATH@/crashreporter
 #endif
 
 ; [ crashhelper ]
 ;
 #ifdef MOZ_CRASHREPORTER
-@BINPATH@/crashhelper@BIN_SUFFIX@
+@BINPATH@/crashhelper
 #endif
 
 ; [ Ping Sender ]
 ;
-@BINPATH@/pingsender@BIN_SUFFIX@
+@BINPATH@/pingsender
 
 #ifdef LLVM_SYMBOLIZER
 @BINPATH@/@LLVM_SYMBOLIZER@

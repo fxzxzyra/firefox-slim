@@ -438,7 +438,7 @@ class Dumper:
         """This function will allow processing of files that are
         executable, or end with the .so extension, and are ELF files."""
         if file.endswith(".so") or os.access(file, os.X_OK):
-            return executables.get_type(file) == executables.ELF
+            return executables.is_elf(file)
         return False
 
     def CopyDebugInfo(self, file, debug_file, guid):

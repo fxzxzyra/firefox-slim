@@ -275,7 +275,7 @@ endif # HOST_CPP_PROG_LINK
 # creates Foo.o Bar.o, links with LIBS to create Foo, Bar.
 #
 define simple_program_deps
-$1: $(1:$(BIN_SUFFIX)=.$(OBJ_SUFFIX)) $(STATIC_LIBS) $(GLOBAL_DEPS)
+$1: $1.$(OBJ_SUFFIX) $(STATIC_LIBS) $(GLOBAL_DEPS)
 endef
 $(foreach p,$(SIMPLE_PROGRAMS),$(eval $(call simple_program_deps,$(p))))
 
@@ -290,7 +290,7 @@ ifdef ENABLE_STRIP
 endif
 	$(call BUILDSTATUS,END_Program $(@F))
 
-$(HOST_SIMPLE_PROGRAMS): host_%$(HOST_BIN_SUFFIX): $(HOST_LIBS) $(GLOBAL_DEPS)
+$(HOST_SIMPLE_PROGRAMS): host_%: $(HOST_LIBS) $(GLOBAL_DEPS)
 	$(REPORT_BUILD)
 	$(call BUILDSTATUS,START_Program $(@F))
 ifeq ($(HOST_CPP_PROG_LINK),1)
@@ -589,9 +589,9 @@ endif
 # file would be $(DIST)/include/bar/baz/qux.h instead of $(DIST)/include/qux.h
 
 # If we're using binary nsinstall and it's not built yet, fallback to python nsinstall.
-ifneq (,$(filter $(DEPTH)/config/nsinstall$(HOST_BIN_SUFFIX),$(install_cmd)))
-ifeq (,$(wildcard $(DEPTH)/config/nsinstall$(HOST_BIN_SUFFIX)))
-nsinstall_is_usable = $(if $(wildcard $(DEPTH)/config/nsinstall$(HOST_BIN_SUFFIX)),yes)
+ifneq (,$(filter $(DEPTH)/config/nsinstall,$(install_cmd)))
+ifeq (,$(wildcard $(DEPTH)/config/nsinstall))
+nsinstall_is_usable = $(if $(wildcard $(DEPTH)/config/nsinstall),yes)
 
 define install_cmd_override
 $(1): install_cmd = $$(if $$(nsinstall_is_usable),$$(INSTALL),$$(NSINSTALL_PY) -t) $$(1)

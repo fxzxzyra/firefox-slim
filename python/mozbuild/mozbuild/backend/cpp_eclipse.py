@@ -14,22 +14,9 @@ from mozbuild.base import ExecutionSummary
 from ..frontend.data import ComputedFlags
 from .common import CommonBackend
 
-# TODO Have ./mach eclipse generate the workspace and index it:
-# /Users/bgirard/mozilla/eclipse/eclipse/eclipse/eclipse -application org.eclipse.cdt.managedbuilder.core.headlessbuild -data $PWD/workspace -importAll $PWD/eclipse
-# Open eclipse:
-# /Users/bgirard/mozilla/eclipse/eclipse/eclipse/eclipse -data $PWD/workspace
-
 
 class CppEclipseBackend(CommonBackend):
     """Backend that generates Cpp Eclipse project files."""
-
-    def __init__(self, environment):
-        if os.name == "nt":
-            raise Exception(
-                "Eclipse is not supported on Windows. "
-                "Consider using Visual Studio instead."
-            )
-        super().__init__(environment)
 
     def _init(self):
         CommonBackend._init(self)
@@ -43,9 +30,7 @@ class CppEclipseBackend(CommonBackend):
         self._project_dir = os.path.join(self._workspace_dir, self._project_name)
         self._overwriting_workspace = os.path.isdir(self._workspace_dir)
 
-        self._macbundle = self.environment.substs["MOZ_MACBUNDLE_NAME"]
         self._appname = self.environment.substs["MOZ_APP_NAME"]
-        self._bin_suffix = self.environment.substs["BIN_SUFFIX"]
         self._cxx = self.environment.substs["CXX"]
         # Note: We need the C Pre Processor (CPP) flags, not the CXX flags
         self._cppflags = self.environment.substs.get("CPPFLAGS", "")
@@ -360,15 +345,7 @@ class CppEclipseBackend(CommonBackend):
         )
 
     def _write_launch_files(self, launch_dir):
-        bin_dir = os.path.join(self.environment.topobjdir, "dist")
-
-        # TODO Improve binary detection
-        if self._macbundle:
-            exe_path = os.path.join(bin_dir, self._macbundle, "Contents/MacOS")
-        else:
-            exe_path = os.path.join(bin_dir, "bin")
-
-        exe_path = os.path.join(exe_path, self._appname + self._bin_suffix)
+        exe_path = os.path.join(self.environment.topobjdir, "dist", "bin", self._appname)
 
         main_gecko_launch = os.path.join(launch_dir, "gecko.launch")
         with open(main_gecko_launch, "w") as fh:

@@ -27,7 +27,7 @@ test_data_path = mozpath.join(test_data_path, "data")
 CONFIGS = defaultdict(
     lambda: {
         "defines": {},
-        "substs": {"OS_TARGET": "WINNT"},
+        "substs": {"OS_TARGET": "Linux"},
     },
     {
         "pp-defines": {
@@ -35,7 +35,7 @@ CONFIGS = defaultdict(
                 "A_CONFIGURED_NUMBER": "1",
                 "A_CONFIGURED_STRING": "a value",
             },
-            "substs": {"OS_TARGET": "WINNT"},
+            "substs": {"OS_TARGET": "Linux"},
         },
         "binary-components": {
             "defines": {},
@@ -205,7 +205,6 @@ CONFIGS = defaultdict(
             "substs": {
                 "COMPILE_ENVIRONMENT": "1",
                 "RUST_TARGET": "i686-unknown-linux-gnu",
-                "BIN_SUFFIX": "",
             },
         },
         "host-rust-program-features": {
@@ -214,8 +213,6 @@ CONFIGS = defaultdict(
                 "COMPILE_ENVIRONMENT": "1",
                 "RUST_TARGET": "i686-unknown-linux-gnu",
                 "RUST_HOST_TARGET": "i686-unknown-linux-gnu",
-                "BIN_SUFFIX": "",
-                "HOST_BIN_SUFFIX": "",
             },
         },
         "host-rust-program-output-category": {
@@ -224,8 +221,6 @@ CONFIGS = defaultdict(
                 "COMPILE_ENVIRONMENT": "1",
                 "RUST_TARGET": "i686-unknown-linux-gnu",
                 "RUST_HOST_TARGET": "i686-unknown-linux-gnu",
-                "BIN_SUFFIX": "",
-                "HOST_BIN_SUFFIX": "",
             },
         },
         "rust-program-output-category": {
@@ -233,7 +228,6 @@ CONFIGS = defaultdict(
             "substs": {
                 "COMPILE_ENVIRONMENT": "1",
                 "RUST_TARGET": "i686-unknown-linux-gnu",
-                "BIN_SUFFIX": "",
             },
         },
         "generated-file-rust-archive-dep": {
@@ -252,16 +246,13 @@ CONFIGS = defaultdict(
                 "MOZ_WIDGET_TOOLKIT": "gtk",
                 "RUST_TARGET": "i686-unknown-linux-gnu",
                 "RUST_HOST_TARGET": "i686-unknown-linux-gnu",
-                "BIN_SUFFIX": "",
-                "HOST_BIN_SUFFIX": "",
             },
         },
         "test-support-binaries-tracked": {
             "defines": {},
             "substs": {
                 "COMPILE_ENVIRONMENT": "1",
-                "LIB_SUFFIX": "dll",
-                "BIN_SUFFIX": ".exe",
+                "LIB_SUFFIX": "a",
             },
         },
         "sources": {
@@ -302,7 +293,6 @@ CONFIGS = defaultdict(
             "substs": {
                 "COMPILE_ENVIRONMENT": "1",
                 "LIB_SUFFIX": ".a",
-                "BIN_SUFFIX": "",
             },
         },
         "gn-processor": {
@@ -325,21 +315,18 @@ CONFIGS = defaultdict(
             "substs": {
                 "COMPILE_ENVIRONMENT": "1",
                 "LIB_SUFFIX": ".a",
-                "BIN_SUFFIX": "",
             },
         },
         "program-paths": {
             "defines": {},
             "substs": {
                 "COMPILE_ENVIRONMENT": "1",
-                "BIN_SUFFIX": ".prog",
             },
         },
         "extra-link-deps": {
             "defines": {},
             "substs": {
                 "COMPILE_ENVIRONMENT": "1",
-                "BIN_SUFFIX": "",
                 "LIB_SUFFIX": "a",
                 "DLL_PREFIX": "lib",
                 "DLL_SUFFIX": ".so",
@@ -369,7 +356,6 @@ CONFIGS = defaultdict(
                 "CC_TYPE": "clang",
                 "COMPILE_ENVIRONMENT": "1",
                 "LIB_SUFFIX": "a",
-                "BIN_SUFFIX": ".exe",
                 "DLL_SUFFIX": ".so",
                 "OBJ_SUFFIX": "o",
                 "EXPAND_LIBS_LIST_STYLE": "list",
@@ -388,14 +374,14 @@ CONFIGS = defaultdict(
         "l10n-manifest-roots": {
             "defines": {},
             "substs": {
-                "OS_TARGET": "WINNT",
+                "OS_TARGET": "Linux",
                 "MOZ_L10N_CHROME_ROOTS": ["app/locales"],
             },
         },
         "l10n-manifest-roots-unfiltered": {
             "defines": {},
             "substs": {
-                "OS_TARGET": "WINNT",
+                "OS_TARGET": "Linux",
             },
         },
     },

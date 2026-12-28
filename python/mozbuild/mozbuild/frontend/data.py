@@ -452,15 +452,7 @@ class Linkable(ContextDerived):
 
 
 class BaseProgram(Linkable):
-    """Context derived container object for programs, which is a unicode
-    string.
-
-    This class handles automatically appending a binary suffix to the program
-    name.
-    If the suffix is not defined, the program name is unchanged.
-    Otherwise, if the program name ends with the given suffix, it is unchanged
-    Otherwise, the suffix is appended to the program name.
-    """
+    """An executable named by its build declaration."""
 
     __slots__ = ("program",)
 
@@ -469,9 +461,6 @@ class BaseProgram(Linkable):
     def __init__(self, context, program, is_unit_test=False):
         Linkable.__init__(self, context)
 
-        bin_suffix = context.config.substs.get(self.SUFFIX_VAR, "")
-        if not program.endswith(bin_suffix):
-            program += bin_suffix
         self.program = program
         self.is_unit_test = is_unit_test
 
@@ -486,14 +475,12 @@ class BaseProgram(Linkable):
 class Program(BaseProgram):
     """Context derived container object for PROGRAM"""
 
-    SUFFIX_VAR = "BIN_SUFFIX"
     KIND = "target"
 
 
 class HostProgram(HostMixin, BaseProgram):
     """Context derived container object for HOST_PROGRAM"""
 
-    SUFFIX_VAR = "HOST_BIN_SUFFIX"
     KIND = "host"
 
     @property
@@ -504,16 +491,12 @@ class HostProgram(HostMixin, BaseProgram):
 class SimpleProgram(BaseProgram):
     """Context derived container object for each program in SIMPLE_PROGRAMS"""
 
-    SUFFIX_VAR = "BIN_SUFFIX"
     KIND = "target"
 
     def source_files(self):
         for srcs in self.sources.values():
             for f in srcs:
-                if (
-                    mozpath.basename(mozpath.splitext(f)[0])
-                    == mozpath.splitext(self.program)[0]
-                ):
+                if mozpath.basename(mozpath.splitext(f)[0]) == self.program:
                     return [f]
         return []
 
@@ -522,16 +505,12 @@ class HostSimpleProgram(HostMixin, BaseProgram):
     """Context derived container object for each program in
     HOST_SIMPLE_PROGRAMS"""
 
-    SUFFIX_VAR = "HOST_BIN_SUFFIX"
     KIND = "host"
 
     def source_files(self):
         for srcs in self.sources.values():
             for f in srcs:
-                if (
-                    "host_%s" % mozpath.basename(mozpath.splitext(f)[0])
-                    == mozpath.splitext(self.program)[0]
-                ):
+                if "host_" + mozpath.basename(mozpath.splitext(f)[0]) == self.program:
                     return [f]
         return []
 
@@ -555,7 +534,6 @@ class BaseRustProgram(Linkable):
         "features",
         "location",
         "output_category",
-        "SUFFIX_VAR",
         "KIND",
         "TARGET_SUBST_VAR",
     )
@@ -573,13 +551,11 @@ class BaseRustProgram(Linkable):
         if not context.config.substs.get("COMPILE_ENVIRONMENT"):
             return
         cargo_dir = cargo_output_directory(context, self.TARGET_SUBST_VAR)
-        exe_file = "%s%s" % (name, context.config.substs.get(self.SUFFIX_VAR, ""))
-        self.location = mozpath.join(cargo_dir, exe_file)
+        self.location = mozpath.join(cargo_dir, name)
         self.features = features
 
 
 class RustProgram(BaseRustProgram):
-    SUFFIX_VAR = "BIN_SUFFIX"
     KIND = "target"
     TARGET_SUBST_VAR = "RUST_TARGET"
     FEATURES_VAR = "RUST_PROGRAM_FEATURES"
@@ -587,7 +563,6 @@ class RustProgram(BaseRustProgram):
 
 
 class HostRustProgram(BaseRustProgram):
-    SUFFIX_VAR = "HOST_BIN_SUFFIX"
     KIND = "host"
     TARGET_SUBST_VAR = "RUST_HOST_TARGET"
     FEATURES_VAR = "HOST_RUST_PROGRAM_FEATURES"

@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 import buildconfig
-from mozpack.executables import ELF, UNKNOWN, get_type
+from mozpack.executables import is_elf
 from packaging.version import Version
 
 IS_ARM64 = buildconfig.substs.get("TARGET_CPU") == "aarch64"
@@ -32,7 +32,7 @@ else:
     GUESSED_NSMODULE_SIZE = 4
 
 
-get_type = functools.cache(get_type)
+is_elf = functools.cache(is_elf)
 
 
 @functools.cache
@@ -61,11 +61,10 @@ def at_least_one(iter):
 
 # Iterates the symbol table on ELF binaries.
 def iter_elf_symbols(binary, all=False):
-    ty = get_type(binary)
-    # Static libraries are ar archives. Assume they are ELF.
-    if ty == UNKNOWN and open(binary, "rb").read(8) == b"!<arch>\n":
-        ty = ELF
-    assert ty == ELF
+    # Static libraries are ar archives containing ELF objects.
+    if not is_elf(binary):
+        with open(binary, "rb") as archive:
+            assert archive.read(8) == b"!<arch>\n"
 
     def looks_like_readelf_data(data):
         return len(data) >= 8 and data[0].endswith(":") and data[0][:-1].isdigit()
@@ -106,7 +105,7 @@ def iter_readelf_dynamic(binary):
 
 
 def check_binary_compat(binary):
-    if get_type(binary) != ELF:
+    if not is_elf(binary):
         raise Skip()
     checks = (
         ("libstdc++", "GLIBCXX_", STDCXX_MAX_VERSION),
@@ -145,7 +144,7 @@ def check_binary_compat(binary):
 
 
 def check_textrel(binary):
-    if get_type(binary) != ELF:
+    if not is_elf(binary):
         raise Skip()
     try:
         for tag, value in at_least_one(iter_readelf_dynamic(binary)):
@@ -171,7 +170,7 @@ def is_libxul(binary):
 
 
 def check_pt_load(binary):
-    if get_type(binary) != ELF or not is_libxul(binary):
+    if not is_elf(binary) or not is_libxul(binary):
         raise Skip()
     count = 0
     for line in get_output(READELF, "-l", binary):

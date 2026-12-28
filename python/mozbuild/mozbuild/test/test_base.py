@@ -388,7 +388,6 @@ class TestMozbuildObject(unittest.TestCase):
             ("bindir", "/usr/local/bin"),
             ("libexec", "/usr/local/libexec"),
             ("OS_ARCH", "Linux"),
-            ("BIN_SUFFIX", ""),
         ]
         base._config_environment = ConfigEnvironment(
             base.topsrcdir, base.topobjdir, substs=substs
@@ -418,7 +417,6 @@ class TestMozbuildObject(unittest.TestCase):
                         "MOZ_PKG_DIR_DEFAULT": "release-tree",
                         "bindir": prefix + "/bin",
                         "libexec": prefix + "/libexec",
-                        "BIN_SUFFIX": "",
                     }
                     base._config_environment = ConfigEnvironment(
                         base.topsrcdir, base.topobjdir, substs=list(substs.items())
@@ -474,7 +472,6 @@ class TestMozbuildObject(unittest.TestCase):
                     ("MOZ_PKG_DIR_DEFAULT", "firefox"),
                     ("bindir", "/app/bin"),
                     ("libexec", "/app/libexec"),
-                    ("BIN_SUFFIX", ""),
                     ("MOZ_APP_LIBDIR_FROM_BINDIR", "../lib/firefox"),
                     ("MOZ_APP_DATADIR_FROM_LIBDIR", "../../share/firefox"),
                     ("MOZ_APP_LIBEXEC_FROM_LIBDIR", "../../libexec/firefox"),

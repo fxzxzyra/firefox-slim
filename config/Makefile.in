@@ -17,11 +17,11 @@ ifdef COMPILE_ENVIRONMENT
 export:: host
 
 # Ensure nsinstall is atomically created
-nsinstall$(HOST_BIN_SUFFIX): $(HOST_PROGRAM)
+nsinstall: $(HOST_PROGRAM)
 	cp $^ $@.tmp
 	mv $@.tmp $@
 
-host:: nsinstall$(HOST_BIN_SUFFIX)
+host:: nsinstall
 endif
 
 include $(topsrcdir)/config/rules.mk

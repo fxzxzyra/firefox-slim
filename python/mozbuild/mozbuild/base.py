@@ -621,9 +621,7 @@ class MozbuildObject(ProcessExecutionMixin):
         else:
             stem = os.path.join(self.distdir, "bin")
 
-        leaf = (substs["MOZ_APP_NAME"] if what == "app" else what) + substs[
-            "BIN_SUFFIX"
-        ]
+        leaf = substs["MOZ_APP_NAME"] if what == "app" else what
         path = os.path.join(stem, leaf)
 
         if validate_exists and not os.path.exists(path):

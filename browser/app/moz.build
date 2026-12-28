@@ -44,8 +44,8 @@ else:
     if CONFIG["COMPILE_ENVIRONMENT"]:
         FINAL_TARGET_FILES += [
             (
-                f"!/{FINAL_TARGET}/" + CONFIG["MOZ_APP_NAME"] + CONFIG["BIN_SUFFIX"],
-                CONFIG["MOZ_APP_NAME"] + "-bin" + CONFIG["BIN_SUFFIX"],
+                f"!/{FINAL_TARGET}/{CONFIG['MOZ_APP_NAME']}",
+                CONFIG["MOZ_APP_NAME"] + "-bin",
             )
         ]
 

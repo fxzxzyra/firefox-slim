@@ -170,9 +170,7 @@ ARCHIVE_FILES = {
         {
             "source": buildconfig.topobjdir,
             "base": "dist/bin",
-            "patterns": [
-                f"{f}{buildconfig.substs['BIN_SUFFIX']}" for f in TEST_HARNESS_BINS
-            ]
+            "patterns": TEST_HARNESS_BINS
             + [
                 f"{buildconfig.substs['DLL_PREFIX']}{f}{buildconfig.substs['DLL_SUFFIX']}"
                 for f in TEST_HARNESS_DLLS
@@ -598,7 +596,7 @@ ARCHIVE_FILES = {
         {
             "source": buildconfig.topobjdir,
             "base": "dist/bin",
-            "pattern": f"http3server{buildconfig.substs['BIN_SUFFIX']}",
+            "pattern": "http3server",
             "dest": "xpcshell/http3server",
         },
         {

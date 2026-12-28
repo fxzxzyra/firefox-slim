@@ -69,8 +69,6 @@ class TestEmitterBasic(unittest.TestCase):
     def reader(self, name, enable_tests=False, extra_substs=None):
         substs = dict(
             ENABLE_TESTS="1" if enable_tests else "",
-            BIN_SUFFIX=".prog",
-            HOST_BIN_SUFFIX=".hostprog",
             OS_TARGET="Linux",
             COMPILE_ENVIRONMENT="1",
             STL_FLAGS=["-I/path/to/topobjdir/dist/stl_wrappers"],
@@ -765,13 +763,13 @@ class TestEmitterBasic(unittest.TestCase):
         self.assertIsInstance(objs[4], SimpleProgram)
         self.assertIsInstance(objs[5], SimpleProgram)
 
-        self.assertEqual(objs[3].program, "test_program.prog")
-        self.assertEqual(objs[4].program, "test_program1.prog")
-        self.assertEqual(objs[5].program, "test_program2.prog")
+        self.assertEqual(objs[3].program, "test_program")
+        self.assertEqual(objs[4].program, "test_program1")
+        self.assertEqual(objs[5].program, "test_program2")
 
-        self.assertEqual(objs[3].name, "test_program.prog")
-        self.assertEqual(objs[4].name, "test_program1.prog")
-        self.assertEqual(objs[5].name, "test_program2.prog")
+        self.assertEqual(objs[3].name, "test_program")
+        self.assertEqual(objs[4].name, "test_program1")
+        self.assertEqual(objs[5].name, "test_program2")
 
         self.assertEqual(
             objs[4].objs,
@@ -801,10 +799,10 @@ class TestEmitterBasic(unittest.TestCase):
         self.assertEqual(
             prog_paths,
             [
-                "!/dist/bin/dist-bin.prog",
-                "!/dist/bin/foo/dist-subdir.prog",
-                "!/final/target/final-target.prog",
-                "!not-installed.prog",
+                "!/dist/bin/dist-bin",
+                "!/dist/bin/foo/dist-subdir",
+                "!/final/target/final-target",
+                "!not-installed",
             ],
         )
 
@@ -833,9 +831,9 @@ class TestEmitterBasic(unittest.TestCase):
         self.assertEqual(
             prog_paths,
             [
-                "!/dist/host/bin/final-target.hostprog",
-                "!/dist/host/bin/dist-host-bin.hostprog",
-                "!not-installed.hostprog",
+                "!/dist/host/bin/final-target",
+                "!/dist/host/bin/dist-host-bin",
+                "!not-installed",
             ],
         )
 
@@ -1796,7 +1794,7 @@ class TestEmitterBasic(unittest.TestCase):
         """Test that on-disk names of RustLibrary objects convert dashes to underscores."""
         reader = self.reader(
             "rust-library-dash-folding",
-            extra_substs=dict(RUST_TARGET="i686-pc-windows-msvc"),
+            extra_substs=dict(RUST_TARGET="i686-unknown-linux-gnu"),
         )
         objs = self.read_topsrcdir(reader)
 
@@ -1815,7 +1813,7 @@ class TestEmitterBasic(unittest.TestCase):
         """Test that linking multiple Rust libraries throws an error"""
         reader = self.reader(
             "multiple-rust-libraries",
-            extra_substs=dict(RUST_TARGET="i686-pc-windows-msvc"),
+            extra_substs=dict(RUST_TARGET="i686-unknown-linux-gnu"),
         )
         with self.assertRaisesRegex(
             SandboxValidationError, "Cannot link the following Rust libraries"
@@ -1826,7 +1824,7 @@ class TestEmitterBasic(unittest.TestCase):
         """Test that RustLibrary features are correctly emitted."""
         reader = self.reader(
             "rust-library-features",
-            extra_substs=dict(RUST_TARGET="i686-pc-windows-msvc"),
+            extra_substs=dict(RUST_TARGET="i686-unknown-linux-gnu"),
         )
         objs = self.read_topsrcdir(reader)
 
@@ -1844,7 +1842,7 @@ class TestEmitterBasic(unittest.TestCase):
         """Test that a RustLibrary LTO opt out is correctly emitted."""
         reader = self.reader(
             "rust-library-no-lto",
-            extra_substs=dict(RUST_TARGET="i686-pc-windows-msvc"),
+            extra_substs=dict(RUST_TARGET="i686-unknown-linux-gnu"),
         )
         objs = self.read_topsrcdir(reader)
 
@@ -1869,7 +1867,7 @@ class TestEmitterBasic(unittest.TestCase):
         """Test that RustProgram features are correctly emitted."""
         reader = self.reader(
             "rust-program-features",
-            extra_substs=dict(RUST_TARGET="i686-pc-windows-msvc", BIN_SUFFIX=".exe"),
+            extra_substs=dict(RUST_TARGET="i686-unknown-linux-gnu"),
         )
         objs = self.read_topsrcdir(reader)
 
@@ -1924,7 +1922,7 @@ class TestEmitterBasic(unittest.TestCase):
         """Test RUST_PROGRAMS emission."""
         reader = self.reader(
             "rust-programs",
-            extra_substs=dict(RUST_TARGET="i686-pc-windows-msvc", BIN_SUFFIX=".exe"),
+            extra_substs=dict(RUST_TARGET="i686-unknown-linux-gnu"),
         )
         objs = self.read_topsrcdir(reader)
 
@@ -1941,9 +1939,7 @@ class TestEmitterBasic(unittest.TestCase):
         """Test HOST_RUST_PROGRAMS emission."""
         reader = self.reader(
             "host-rust-programs",
-            extra_substs=dict(
-                RUST_HOST_TARGET="i686-pc-windows-msvc", HOST_BIN_SUFFIX=".exe"
-            ),
+            extra_substs=dict(RUST_HOST_TARGET="i686-unknown-linux-gnu"),
         )
         objs = self.read_topsrcdir(reader)
 
@@ -1961,9 +1957,7 @@ class TestEmitterBasic(unittest.TestCase):
         """Test HOST_RUST_LIBRARIES emission."""
         reader = self.reader(
             "host-rust-libraries",
-            extra_substs=dict(
-                RUST_HOST_TARGET="i686-pc-windows-msvc", HOST_BIN_SUFFIX=".exe"
-            ),
+            extra_substs=dict(RUST_HOST_TARGET="i686-unknown-linux-gnu"),
         )
         objs = self.read_topsrcdir(reader)
 
@@ -1981,7 +1975,7 @@ class TestEmitterBasic(unittest.TestCase):
         """Test recursive dependencies resolve with the correct paths."""
         reader = self.reader(
             "crate-dependency-path-resolution",
-            extra_substs=dict(RUST_TARGET="i686-pc-windows-msvc"),
+            extra_substs=dict(RUST_TARGET="i686-unknown-linux-gnu"),
         )
         objs = self.read_topsrcdir(reader)
 

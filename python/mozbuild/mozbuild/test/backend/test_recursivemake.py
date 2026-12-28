@@ -1003,10 +1003,10 @@ class TestRecursiveMakeBackend(BackendTester):
             path=mozpath.join(env.topobjdir, "_build_manifests", "install", "_tests")
         )
         self.assertEqual(len(m), 4)
-        self.assertIn("xpcshell/tests/mozbuildtest/test-library.dll", m)
-        self.assertIn("xpcshell/tests/mozbuildtest/test-one.exe", m)
-        self.assertIn("xpcshell/tests/mozbuildtest/test-two.exe", m)
-        self.assertIn("xpcshell/tests/mozbuildtest/host-test-library.dll", m)
+        self.assertIn("xpcshell/tests/mozbuildtest/test-library.a", m)
+        self.assertIn("xpcshell/tests/mozbuildtest/test-one", m)
+        self.assertIn("xpcshell/tests/mozbuildtest/test-two", m)
+        self.assertIn("xpcshell/tests/mozbuildtest/host-test-library.a", m)
 
     def test_old_install_manifest_deleted(self):
         # Simulate an install manifest from a previous backend version. Ensure
@@ -1924,7 +1924,7 @@ class TestRecursiveMakeBackend(BackendTester):
     def test_list_files(self):
         env = self._consume("linkage", RecursiveMakeBackend)
         expected_list_files = {
-            "prog/MyProgram_exe.list": [
+            "prog/MyProgram.list": [
                 "../static/bar/bar1.o",
                 "../static/bar/bar2.o",
                 "../static/bar/bar_helper/bar_helper1.o",
@@ -2071,10 +2071,10 @@ class TestRecursiveMakeBackend(BackendTester):
         env = self._consume("program-paths", RecursiveMakeBackend)
 
         expected = [
-            ("dist-bin", "$(DEPTH)/dist/bin/dist-bin.prog"),
-            ("dist-subdir", "$(DEPTH)/dist/bin/foo/dist-subdir.prog"),
-            ("final-target", "$(DEPTH)/final/target/final-target.prog"),
-            ("not-installed", "not-installed.prog"),
+            ("dist-bin", "$(DEPTH)/dist/bin/dist-bin"),
+            ("dist-subdir", "$(DEPTH)/dist/bin/foo/dist-subdir"),
+            ("final-target", "$(DEPTH)/final/target/final-target"),
+            ("not-installed", "not-installed"),
         ]
         prefix = "PROGRAM = "
         for subdir, expected_program in expected:

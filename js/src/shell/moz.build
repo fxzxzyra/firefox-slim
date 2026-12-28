@@ -62,7 +62,7 @@ FINAL_TARGET_FILES += ["js-gdb.py"]
 OBJDIR_FILES.js.src.shell += ["!/dist/bin/js-gdb.py"]
 
 # People expect the js shell to wind up in the top-level JS dir.
-OBJDIR_FILES.js.src += ["!/dist/bin/js%s" % CONFIG["BIN_SUFFIX"]]
+OBJDIR_FILES.js.src += ["!/dist/bin/js"]
 
 # Stack size on Wasm/WASI
 # ==================================

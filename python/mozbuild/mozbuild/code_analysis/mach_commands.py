@@ -869,35 +869,17 @@ def _build_export(command_context, jobs, verbose=False):
 
 
 def _set_clang_tools_paths(command_context):
-    rc, config, _ = _get_config_environment(command_context)
-
     clang_paths = SimpleNamespace()
-
-    if rc != 0:
-        return rc, clang_paths
-
     clang_paths._clang_tools_path = mozpath.join(
         command_context._mach_context.state_dir, "clang-tools"
     )
-    clang_paths._clang_tidy_path = mozpath.join(
-        clang_paths._clang_tools_path,
-        "clang-tidy",
-        "bin",
-        "clang-tidy" + config.substs.get("HOST_BIN_SUFFIX", ""),
-    )
+    bin_dir = mozpath.join(clang_paths._clang_tools_path, "clang-tidy", "bin")
+    clang_paths._clang_tidy_path = mozpath.join(bin_dir, "clang-tidy")
     clang_paths._clang_apply_replacements = mozpath.join(
-        clang_paths._clang_tools_path,
-        "clang-tidy",
-        "bin",
-        "clang-apply-replacements" + config.substs.get("HOST_BIN_SUFFIX", ""),
+        bin_dir, "clang-apply-replacements"
     )
-    clang_paths._run_clang_tidy_path = mozpath.join(
-        clang_paths._clang_tools_path,
-        "clang-tidy",
-        "bin",
-        "run-clang-tidy",
-    )
-    return 0, clang_paths
+    clang_paths._run_clang_tidy_path = mozpath.join(bin_dir, "run-clang-tidy")
+    return clang_paths
 
 
 def _do_clang_tools_exist(clang_paths):
@@ -916,10 +898,7 @@ def get_clang_tools(
     download_if_needed=True,
     verbose=False,
 ):
-    rc, clang_paths = _set_clang_tools_paths(command_context)
-
-    if rc != 0:
-        return rc, clang_paths
+    clang_paths = _set_clang_tools_paths(command_context)
 
     if (
         _do_clang_tools_exist(clang_paths)

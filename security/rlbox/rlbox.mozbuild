@@ -84,6 +84,6 @@ def RLBoxLibrary(name, use_segue=True):
         f"{name}.wasm.c",
         script="/config/wasm2c.py",
         entry_point="wasm2c",
-        inputs=["!/dist/host/bin/wasm2c" + CONFIG["HOST_BIN_SUFFIX"], f"!{name}.wasm"],
+        inputs=["!/dist/host/bin/wasm2c", f"!{name}.wasm"],
         flags=["--num-outputs", len(wasm_sources)] if len(wasm_sources) > 1 else [],
     )

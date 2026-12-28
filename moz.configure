@@ -273,10 +273,6 @@ set_config("HOST_LIB_PREFIX", "lib")
 set_config("WASM_OBJ_SUFFIX", "wasm")
 
 
-set_config("BIN_SUFFIX", "")
-set_config("HOST_BIN_SUFFIX", "")
-
-
 @template
 def plain_llvm_or_prefixed(name, llvm_name=None):
     # look for a tool, using the following alternatives, in that order:

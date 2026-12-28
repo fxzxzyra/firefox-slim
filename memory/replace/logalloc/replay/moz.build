@@ -64,11 +64,11 @@ if not CONFIG["MOZ_CODE_COVERAGE"] and not CONFIG["CROSS_COMPILE"]:
     LegacyTest(
         "test_logalloc.sh",
         logalloc,
-        f"!/{FINAL_TARGET}/{PROGRAM}{CONFIG['BIN_SUFFIX']}",
+        f"!/{FINAL_TARGET}/{PROGRAM}",
         ".",
         f"%{CONFIG['PYTHON3']}",
         depends=[
-            f"!/{FINAL_TARGET}/{PROGRAM}{CONFIG['BIN_SUFFIX']}",
+            f"!/{FINAL_TARGET}/{PROGRAM}",
             "logalloc_munge.py",
             "expected_output_minimal.log",
             "replay.log",

@@ -226,7 +226,7 @@ endif
 
 NSINSTALL_PY := $(PYTHON3) $(abspath $(MOZILLA_DIR)/config/nsinstall.py)
 ifdef COMPILE_ENVIRONMENT
-NSINSTALL = $(DEPTH)/config/nsinstall$(HOST_BIN_SUFFIX)
+NSINSTALL = $(DEPTH)/config/nsinstall
 else
 NSINSTALL = $(NSINSTALL_PY)
 endif

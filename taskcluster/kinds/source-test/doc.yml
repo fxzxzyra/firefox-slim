@@ -31,7 +31,6 @@ generate:
             # the python code can't work out what these variables should be.
             # Hence in defining them here we can work around the issue.
             OS_TARGET: Linux
-            BIN_SUFFIX: ""
             DLL_PREFIX: ""
             DLL_SUFFIX: ""
         artifacts:
@@ -85,7 +84,6 @@ upload:
             # the python code can't work out what these variables should be.
             # Hence in defining them here we can work around the issue.
             OS_TARGET: Linux
-            BIN_SUFFIX: ""
             DLL_PREFIX: ""
             DLL_SUFFIX: ""
         taskcluster-proxy: true

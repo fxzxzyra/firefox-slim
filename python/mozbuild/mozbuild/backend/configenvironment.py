@@ -133,7 +133,6 @@ class ConfigEnvironment:
         self.dll_suffix = self.substs.get("DLL_SUFFIX", "")
         self.host_dll_prefix = self.substs.get("HOST_DLL_PREFIX", "")
         self.host_dll_suffix = self.substs.get("HOST_DLL_SUFFIX", "")
-        self.bin_suffix = self.substs.get("BIN_SUFFIX", "")
 
         global_defines = [name for name in self.defines]
         self.substs["ACDEFINES"] = " ".join([

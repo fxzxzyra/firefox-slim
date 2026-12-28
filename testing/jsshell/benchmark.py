@@ -379,7 +379,7 @@ all_benchmarks = {
 def run(benchmark, binary=None, extra_args=None, perfherder=None):
     if not binary:
         try:
-            binary = os.path.join(build.bindir, "js" + build.substs["BIN_SUFFIX"])
+            binary = os.path.join(build.bindir, "js")
         except BuildEnvironmentNotFoundException:
             binary = None
 

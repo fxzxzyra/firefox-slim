@@ -108,9 +108,9 @@ else
 	cp -RL $(CPP_UNIT_TEST_BINS) $(PKG_STAGE)/cppunittest
 endif
 ifdef STRIP_COMPILED_TESTS
-	$(OBJCOPY) $(or $(STRIP_FLAGS),--strip-unneeded) $(DIST)/bin/jsapi-tests$(BIN_SUFFIX) $(PKG_STAGE)/cppunittest/jsapi-tests$(BIN_SUFFIX)
+	$(OBJCOPY) $(or $(STRIP_FLAGS),--strip-unneeded) $(DIST)/bin/jsapi-tests $(PKG_STAGE)/cppunittest/jsapi-tests
 else
-	cp -RL $(DIST)/bin/jsapi-tests$(BIN_SUFFIX) $(PKG_STAGE)/cppunittest
+	cp -RL $(DIST)/bin/jsapi-tests $(PKG_STAGE)/cppunittest
 endif
 
 TEST_EXTENSIONS := \

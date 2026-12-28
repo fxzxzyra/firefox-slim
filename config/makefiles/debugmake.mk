@@ -82,7 +82,6 @@ showbuild:
 		INCLUDES \
 		DEFINES \
 		ACDEFINES \
-		BIN_SUFFIX \
 		LIB_SUFFIX \
 		DLL_SUFFIX \
 		INSTALL \

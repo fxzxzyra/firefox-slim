@@ -1468,10 +1468,7 @@ class TreeMetadataEmitter(LoggingMixin):
         for obj in self._handle_linkables(context, passthru, generated_files):
             yield obj
 
-        generated_files.update([
-            "%s%s" % (k, self.config.substs.get("BIN_SUFFIX", ""))
-            for k in self._binaries.keys()
-        ])
+        generated_files.update(self._binaries)
 
         processed_moz_src_files = None
         if "MOZ_SRC_FILES" in context:

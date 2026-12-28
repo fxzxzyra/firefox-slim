@@ -547,10 +547,7 @@ def setup_clangd_rust_in_vscode(command_context):
     )
     clang_tidy_bin = mozpath.join(clang_tools_path, "clang-tidy", "bin")
 
-    clangd_path = mozpath.join(
-        clang_tidy_bin,
-        "clangd" + command_context.config_environment.substs.get("HOST_BIN_SUFFIX", ""),
-    )
+    clangd_path = mozpath.join(clang_tidy_bin, "clangd")
 
     if not os.path.exists(clangd_path):
         from mozbuild.bootstrap import bootstrap_toolchain

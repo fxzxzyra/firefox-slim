@@ -260,8 +260,6 @@ LOCAL_INCLUDES += [
     "/modules/libjar",
 ]
 
-DEFINES["BIN_SUFFIX"] = '"%s"' % CONFIG["BIN_SUFFIX"]
-
 DEFINES["MOZ_APP_NAME"] = '"%s"' % CONFIG["MOZ_APP_NAME"]
 
 

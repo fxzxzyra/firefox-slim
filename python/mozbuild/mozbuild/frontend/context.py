@@ -1838,10 +1838,6 @@ VARIABLES = {
 
         Each name in this variable corresponds to an executable built from the
         corresponding source file with the same base name.
-
-        If the configuration token `BIN_SUFFIX` is set, its value will be
-        automatically appended to each name. If a name already ends with
-        `BIN_SUFFIX`, the name will remain unchanged.
         """,
     ),
     "FORCE_SHARED_LIB": (
@@ -2133,10 +2129,6 @@ VARIABLES = {
 
         Each name in this variable corresponds to an executable built from the
         corresponding source file with the same base name.
-
-        If the configuration token `BIN_SUFFIX` is set, its value will be
-        automatically appended to each name. If a name already ends with
-        `BIN_SUFFIX`, the name will remain unchanged.
         """,
     ),
     "SONAME": (
@@ -2154,12 +2146,8 @@ VARIABLES = {
         list,
         """Compile a list of host executable names.
 
-        Each name in this variable corresponds to a hosst executable built
+        Each name in this variable corresponds to a host executable built
         from the corresponding source file with the same base name.
-
-        If the configuration token `HOST_BIN_SUFFIX` is set, its value will
-        be automatically appended to each name. If a name already ends with
-        `HOST_BIN_SUFFIX`, the name will remain unchanged.
         """,
     ),
     "RUST_PROGRAMS": (
@@ -2228,22 +2216,12 @@ VARIABLES = {
     "PROGRAM": (
         str,
         str,
-        """Compiled executable name.
-
-        If the configuration token `BIN_SUFFIX` is set, its value will be
-        automatically appended to `PROGRAM`. If `PROGRAM` already ends with
-        `BIN_SUFFIX`, `PROGRAM` will remain unchanged.
-        """,
+        """Compiled executable name.""",
     ),
     "HOST_PROGRAM": (
         str,
         str,
-        """Compiled host executable name.
-
-        If the configuration token `HOST_BIN_SUFFIX` is set, its value will be
-        automatically appended to `HOST_PROGRAM`. If `HOST_PROGRAM` already
-        ends with `HOST_BIN_SUFFIX`, `HOST_PROGRAM` will remain unchanged.
-        """,
+        """Compiled host executable name.""",
     ),
     "DIST_INSTALL": (
         Enum(None, False, True),
