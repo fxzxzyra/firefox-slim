@@ -72,8 +72,8 @@ MALLOC_DECL(jemalloc_stats_lite, void, jemalloc_stats_lite_t*)
 // that main thread only arenas are only used on the main thread.
 MALLOC_DECL(jemalloc_set_main_thread, void)
 
-// Purge lazily released pages on the main thread. This is a no-op without
-// MALLOC_DOUBLE_PURGE.
+// Keep this slot in malloc_table_t for external replacement allocators.
+// Linux releases pages immediately with MADV_DONTNEED.
 MALLOC_DECL(jemalloc_purge_freed_pages, void)
 
 // Free all unused dirty pages in all arenas. Calling this function will slow

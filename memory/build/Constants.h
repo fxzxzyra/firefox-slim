@@ -16,51 +16,12 @@
 // structures and classes.  Other runtime or structure-dependant options are
 // in options.h
 
-// On Linux, we use madvise(MADV_DONTNEED) to release memory back to the
-// operating system.  If we release 1MB of live pages with MADV_DONTNEED, our
-// RSS will decrease by 1MB (almost) immediately.
-//
-// On Mac, we use madvise(MADV_FREE).  Unlike MADV_DONTNEED on Linux, MADV_FREE
-// on Mac doesn't cause the OS to release the specified pages immediately; the
-// OS keeps them in our process until the machine comes under memory pressure.
-//
-// It's therefore difficult to measure the process's RSS on Mac, since, in the
-// absence of memory pressure, the contribution from the heap to RSS will not
-// decrease due to our madvise calls.
-//
-// We therefore define MALLOC_DOUBLE_PURGE on Mac.  This causes jemalloc to
-// track which pages have been MADV_FREE'd.  You can then call
-// jemalloc_purge_freed_pages(), which will force the OS to release those
-// MADV_FREE'd pages, making the process's RSS reflect its true memory usage.
-
-#ifdef XP_DARWIN
-#  define MALLOC_DOUBLE_PURGE
-#endif
-
-#ifdef XP_WIN
-#  define MALLOC_DECOMMIT
-#endif
-
-#ifndef XP_WIN
-// Newer Linux systems support MADV_FREE, but we're not supporting
-// that properly. bug #1406304.
-#  if defined(XP_LINUX) && defined(MADV_FREE)
-#    undef MADV_FREE
-#  endif
-#  ifndef MADV_FREE
-#    define MADV_FREE MADV_DONTNEED
-#  endif
-#endif
-
 // Our size classes are inclusive ranges of memory sizes.  By describing the
 // minimums and how memory is allocated in each range the maximums can be
 // calculated.
 
-// On Windows the smallest allocation size must be 8 bytes on 32-bit, 16 bytes
-// on 64-bit.  On Linux and Mac, even malloc(1) must reserve a word's worth of
-// memory (see Mozilla bug 691003).   Mozjemalloc's minimum allocation size is
-// 16 bytes, regardless of architecture/OS, which limits the number of
-// allocations per page to 256 to support free lists (Bug 1980047).  It turns
+// The minimum allocation size of 16 bytes limits a 4 KiB page to 256
+// allocations to support free lists (Bug 1980047). It turns
 // out that this has no impact on memory footprint since the size lost due to
 // internal fragmentation is offset by better external fragmentation.
 
@@ -110,13 +71,7 @@ static constexpr size_t kChunkSizeMask = kChunkSize - 1;
 // Maximum size of L1 cache line.  This is used to avoid cache line aliasing,
 // so over-estimates are okay (up to a point), but under-estimates will
 // negatively affect performance.
-constexpr size_t kCacheLineSize =
-#if defined(XP_DARWIN) && defined(__aarch64__)
-    128
-#else
-    64
-#endif
-    ;
+constexpr size_t kCacheLineSize = 64;
 constexpr size_t kCacheLineMask = kCacheLineSize - 1;
 
 // Recycle at most 128 MiB of chunks. This means we retain at most

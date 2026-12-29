@@ -51,10 +51,11 @@
 // Allocation requests are rounded up to the nearest size class, and no record
 // of the original request size is maintained.  Allocations are broken into
 // categories according to size class.  Assuming runtime defaults, the size
-// classes in each category are as follows (for x86, x86_64 and Apple Silicon):
+// classes in each category are shown below. The last column illustrates a
+// 64-bit system with 16 KiB pages.
 //
 //   |=========================================================|
-//   | Category | Subcategory    |     x86 |  x86_64 | Mac ARM |
+//   | Category | Subcategory    |     x86 |  x86_64 |  64-bit |
 //   |---------------------------+---------+---------+---------|
 //   | Word size                 |  32 bit |  64 bit |  64 bit |
 //   | Page size                 |    4 Kb |    4 Kb |   16 Kb |
@@ -164,11 +165,6 @@ constinit static RefPtr<MallocProfilerCallbacks> sCallbacks;
 #endif
 
 // ***************************************************************************
-// MALLOC_DECOMMIT and MALLOC_DOUBLE_PURGE are mutually exclusive.
-#if defined(MALLOC_DECOMMIT) && defined(MALLOC_DOUBLE_PURGE)
-#  error MALLOC_DECOMMIT and MALLOC_DOUBLE_PURGE are mutually exclusive.
-#endif
-
 // Set to true once the allocator has been initialized.
 // We can rely on Relaxed here because this variable is only ever set when
 // holding gInitLock. A thread that still sees it false while another sets it
@@ -516,8 +512,7 @@ class ArenaCollection {
   int8_t mArenaIdRotation = 0;
 
   // Set only rarely and then propagated on the same thread to all arenas via
-  // UpdateMaxDirty(). But also read in ExtraCommitPages on arbitrary threads.
-  // TODO: Could ExtraCommitPages use arena_t::mMaxDirty instead ?
+  // UpdateMaxDirty().
   Atomic<int32_t> mDefaultMaxDirtyPageModifier;
   // This is never changed except for forking, and it does not need mLock.
   Maybe<ThreadId> mMainThreadId;
@@ -745,7 +740,6 @@ static inline void arena_run_reg_dalloc(arena_run_t* run, arena_bin_t* bin,
   run->mRegionsMask[elm] |= (1U << bit);
 }
 
-#ifndef MALLOC_DECOMMIT
 void arena_t::TouchMadvisedPage(arena_chunk_t* aChunk, size_t page) {
   // It should be MADVISED because it's part of the same real page.
   MOZ_ASSERT(aChunk->mPageMap[page].bits & CHUNK_MAP_MADVISED);
@@ -768,9 +762,8 @@ void arena_t::TouchMadvisedPage(arena_chunk_t* aChunk, size_t page) {
   mStats.committed++;
   mNumMAdvised--;
 }
-#endif
 
-bool arena_t::SplitAndAllocRun(arena_run_t* aRun, size_t aSize, bool aLarge,
+void arena_t::SplitAndAllocRun(arena_run_t* aRun, size_t aSize, bool aLarge,
                                bool aZero) {
   arena_chunk_t* chunk = GetChunkForPtr(aRun);
   size_t old_ndirty = chunk->mNumDirty;
@@ -784,71 +777,6 @@ bool arena_t::SplitAndAllocRun(arena_run_t* aRun, size_t aSize, bool aLarge,
   size_t rem_pages = total_pages - need_pages;
 
   MOZ_ASSERT((chunk->mPageMap[run_ind].bits & CHUNK_MAP_BUSY) == 0);
-
-#ifdef MALLOC_DECOMMIT
-  size_t i = 0;
-  while (i < need_pages) {
-    MOZ_ASSERT((chunk->mPageMap[run_ind + i].bits & CHUNK_MAP_BUSY) == 0);
-
-    // Commit decommitted pages if necessary.  If a decommitted
-    // page is encountered, commit all needed adjacent decommitted
-    // pages in one operation, in order to reduce system call
-    // overhead.
-    if (chunk->mPageMap[run_ind + i].bits & CHUNK_MAP_DECOMMITTED) {
-      // The start of the decommitted area is on a real page boundary.
-      MOZ_ASSERT((run_ind + i) % gPagesPerRealPage == 0);
-
-      // Advance i+j to just past the index of the last page
-      // to commit.  Clear CHUNK_MAP_DECOMMITTED along the way.
-      size_t j;
-      for (j = 0; i + j < need_pages && (chunk->mPageMap[run_ind + i + j].bits &
-                                         CHUNK_MAP_DECOMMITTED);
-           j++) {
-        // DECOMMITTED, MADVISED and FRESH are mutually exclusive.
-        MOZ_ASSERT((chunk->mPageMap[run_ind + i + j].bits &
-                    (CHUNK_MAP_FRESH | CHUNK_MAP_MADVISED)) == 0);
-      }
-
-      // Consider committing more pages to amortise calls to VirtualAlloc.
-      // This only makes sense at the edge of our run hence the if condition
-      // here.
-      if (i + j == need_pages) {
-        size_t extra_commit = ExtraCommitPages(j, rem_pages);
-        extra_commit =
-            PAGES_PER_REAL_PAGE_CEILING(run_ind + i + j + extra_commit) -
-            run_ind - i - j;
-        for (; i + j < need_pages + extra_commit &&
-               (chunk->mPageMap[run_ind + i + j].bits &
-                CHUNK_MAP_MADVISED_OR_DECOMMITTED);
-             j++) {
-          MOZ_ASSERT((chunk->mPageMap[run_ind + i + j].bits &
-                      (CHUNK_MAP_FRESH | CHUNK_MAP_MADVISED)) == 0);
-        }
-      }
-      // The end of the decommitted area is on a real page boundary.
-      MOZ_ASSERT((run_ind + i + j) % gPagesPerRealPage == 0);
-
-      if (!pages_commit(
-              (void*)(uintptr_t(chunk) + ((run_ind + i) << gPageSize2Pow)),
-              j << gPageSize2Pow)) {
-        return false;
-      }
-
-      // pages_commit zeroes pages, so mark them as such if it succeeded.
-      // That's checked further below to avoid manually zeroing the pages.
-      for (size_t k = 0; k < j; k++) {
-        chunk->mPageMap[run_ind + i + k].bits =
-            (chunk->mPageMap[run_ind + i + k].bits & ~CHUNK_MAP_DECOMMITTED) |
-            CHUNK_MAP_ZEROED | CHUNK_MAP_FRESH;
-      }
-
-      mNumFresh += j;
-      i += j;
-    } else {
-      i++;
-    }
-  }
-#endif
 
   // Keep track of trailing unused pages for later use.
   if (rem_pages > 0) {
@@ -865,12 +793,10 @@ bool arena_t::SplitAndAllocRun(arena_run_t* aRun, size_t aSize, bool aLarge,
     chunk->mDirtyRunHint = run_ind + need_pages;
   }
 
-#ifndef MALLOC_DECOMMIT
   bool first_page_was_madvised =
       chunk->mPageMap[run_ind].bits & CHUNK_MAP_MADVISED;
   bool last_page_was_madvised =
       chunk->mPageMap[run_ind + need_pages - 1].bits & CHUNK_MAP_MADVISED;
-#endif
   for (size_t i = 0; i < need_pages; i++) {
     // Zero if necessary.
     if (aZero) {
@@ -897,8 +823,7 @@ bool arena_t::SplitAndAllocRun(arena_run_t* aRun, size_t aSize, bool aLarge,
     // This bit has already been cleared
     MOZ_ASSERT(!(chunk->mPageMap[run_ind + i].bits & CHUNK_MAP_DECOMMITTED));
 
-    // Initialize the chunk map.  This clears the dirty, zeroed and madvised
-    // bits, decommitted is cleared above.
+    // Mark this page as allocated.
     if (aLarge) {
       chunk->mPageMap[run_ind + i].bits = CHUNK_MAP_LARGE | CHUNK_MAP_ALLOCATED;
     } else {
@@ -906,7 +831,6 @@ bool arena_t::SplitAndAllocRun(arena_run_t* aRun, size_t aSize, bool aLarge,
     }
   }
 
-#ifndef MALLOC_DECOMMIT
   // Remove the MADVISED bit from leading and trailing pages that are part of
   // the same real pages that we've touched.  This may cross into other free
   // runs, including busy runs.  This is safe because real page boundaries are
@@ -932,7 +856,6 @@ bool arena_t::SplitAndAllocRun(arena_run_t* aRun, size_t aSize, bool aLarge,
       TouchMadvisedPage(chunk, i);
     }
   }
-#endif
 
   // Set the run size only in the first element for large runs.  This is
   // primarily a debugging aid, since the lack of size info for trailing
@@ -946,10 +869,9 @@ bool arena_t::SplitAndAllocRun(arena_run_t* aRun, size_t aSize, bool aLarge,
       mChunksDirty.ElementProbablyInList(chunk)) {
     mChunksDirty.remove(chunk);
   }
-  return true;
 }
 
-void arena_t::InitChunk(arena_chunk_t* aChunk, size_t aMinCommittedPages) {
+void arena_t::InitChunk(arena_chunk_t* aChunk) {
   new (aChunk) arena_chunk_t(this);
 
   mStats.mapped += kChunkSize;
@@ -973,23 +895,8 @@ void arena_t::InitChunk(arena_chunk_t* aChunk, size_t aMinCommittedPages) {
     aChunk->mPageMap[i].bits = CHUNK_MAP_DECOMMITTED;
   }
 
-  // If MALLOC_DECOMMIT is enabled then commit only the pages we're about to
-  // use.  Otherwise commit all of them.
-#ifdef MALLOC_DECOMMIT
-  // The number of usable pages in the chunk, in other words, the total number
-  // of pages in the chunk, minus the number of pages in the chunk header
-  // (including the guard page at the beginning of the chunk), and the number of
-  // pages for the guard page at the end of the chunk.
-  size_t chunk_usable_pages =
-      gChunkNumPages - gChunkHeaderNumPages - gPagesPerRealPage;
-  size_t n_fresh_pages = PAGES_PER_REAL_PAGE_CEILING(
-      aMinCommittedPages +
-      ExtraCommitPages(aMinCommittedPages,
-                       chunk_usable_pages - aMinCommittedPages));
-#else
   size_t n_fresh_pages =
       gChunkNumPages - gPagesPerRealPage - gChunkHeaderNumPages;
-#endif
 
   // The committed pages are marked as Fresh.  Our caller, SplitAndAllocRun will
   // update this when it uses them.
@@ -999,26 +906,14 @@ void arena_t::InitChunk(arena_chunk_t* aChunk, size_t aMinCommittedPages) {
   i += n_fresh_pages;
   mNumFresh += n_fresh_pages;
 
-#ifndef MALLOC_DECOMMIT
-  // If MALLOC_DECOMMIT isn't defined then all the pages are fresh and setup in
-  // the loop above.
   MOZ_ASSERT(i == gChunkNumPages - gPagesPerRealPage);
-#endif
-
-  // If MALLOC_DECOMMIT is defined, then this will decommit the remainder of the
-  // chunk plus the last page which is a guard page, if it is not defined it
-  // will only decommit the guard page.
+  // Decommit the trailing guard page.
   MOZ_ASSERT(i % gPagesPerRealPage == 0);
   pages_decommit((void*)(uintptr_t(aChunk) + (i << gPageSize2Pow)),
                  (gChunkNumPages - i) << gPageSize2Pow);
   for (; i < gChunkNumPages; i++) {
     aChunk->mPageMap[i].bits = CHUNK_MAP_DECOMMITTED;
   }
-
-  // aMinCommittedPages will create a valid run.
-  MOZ_ASSERT(aMinCommittedPages > 0);
-  MOZ_ASSERT(aMinCommittedPages <=
-             gChunkNumPages - gChunkHeaderNumPages - gPagesPerRealPage);
 
   // Create the run.
   aChunk->mPageMap[gChunkHeaderNumPages].bits |= gMaxLargeClass;
@@ -1058,12 +953,6 @@ void arena_t::RemoveChunk(arena_chunk_t* aChunk) {
   mNumMAdvised -= madvised;
   mNumFresh -= fresh;
 
-#ifdef MALLOC_DOUBLE_PURGE
-  if (mChunksMAdvised.ElementProbablyInList(aChunk)) {
-    mChunksMAdvised.remove(aChunk);
-  }
-#endif
-
   mStats.mapped -= kChunkSize;
   mStats.committed -= gChunkHeaderNumPages - gPagesPerRealPage;
 }
@@ -1100,10 +989,7 @@ arena_run_t* arena_t::AllocRun(size_t aSize, bool aLarge, bool aZero) {
     mRunsAvail.Remove(mapelm);
 
     // Update page map.
-    if (!SplitAndAllocRun(run, aSize, aLarge, aZero)) {
-      mRunsAvail.Insert(mapelm);
-      return nullptr;
-    }
+    SplitAndAllocRun(run, aSize, aLarge, aZero);
     return run;
   } else if (!mSpares.isEmpty()) {
     arena_chunk_t* chunk = mSpares.popFront();
@@ -1114,23 +1000,13 @@ arena_run_t* arena_t::AllocRun(size_t aSize, bool aLarge, bool aZero) {
     MOZ_ASSERT((chunk->mPageMap[gChunkHeaderNumPages].bits & CHUNK_MAP_BUSY) ==
                0);
 
-    // If the chunk is dirty it must be in mChunksDirty for
-    // SplitAndAllocRun() to work correctly, so this runs before
-    // SplitAndAllocRun(), even if SplitAndAllocRun() removes the chunk drom
-    // mChunksDirty anyway..
+    // Restore dirty list membership before splitting a spare chunk.
     if (chunk->mNumDirty) {
       MOZ_ASSERT(!mChunksDirty.ElementProbablyInList(chunk));
       mChunksDirty.pushFront(chunk);
     }
 
-    if (!SplitAndAllocRun(run, aSize, aLarge, aZero)) {
-      // On failure rather than put the chunk back in mSpares, release it
-      // altogether.  Since we're obviously running low on memory anyway.
-      RemoveChunk(chunk);
-      arena_chunk_dealloc(mChunkAllocator, (void*)chunk, kChunkSize);
-      return nullptr;
-    }
-
+    SplitAndAllocRun(run, aSize, aLarge, aZero);
     return run;
   } else {
     // No usable runs.  Create a new chunk from which to allocate
@@ -1141,14 +1017,11 @@ arena_run_t* arena_t::AllocRun(size_t aSize, bool aLarge, bool aZero) {
       return nullptr;
     }
 
-    InitChunk(chunk, aSize >> gPageSize2Pow);
+    InitChunk(chunk);
     arena_run_t* run = (arena_run_t*)(uintptr_t(chunk) +
                                       (gChunkHeaderNumPages << gPageSize2Pow));
 
-    bool result = SplitAndAllocRun(run, aSize, aLarge, aZero);
-    MOZ_RELEASE_ASSERT(result,
-                       "SplitAndAllocRun() won't fail because InitChunk should "
-                       "have left enough pages committed");
+    SplitAndAllocRun(run, aSize, aLarge, aZero);
     return run;
   }
 }
@@ -1167,90 +1040,6 @@ void arena_t::UpdateMaxDirty() {
   mMaxDirty =
       modifier >= 0 ? mMaxDirtyBase << modifier : mMaxDirtyBase >> -modifier;
 }
-
-#ifdef MALLOC_DECOMMIT
-
-size_t arena_t::ExtraCommitPages(size_t aReqPages, size_t aRemainingPages) {
-  const int32_t modifier = gArenas.DefaultMaxDirtyPageModifier();
-  if (modifier < 0) {
-    return 0;
-  }
-
-  // The maximum size of the page cache
-  const size_t max_page_cache = mMaxDirty;
-
-  // The current size of the page cache, note that we use mNumFresh +
-  // mNumMAdvised here but Purge() does not.
-  const size_t page_cache = mNumDirty + mNumFresh + mNumMAdvised;
-
-  if (page_cache > max_page_cache) {
-    // We're already exceeding our dirty page count even though we're trying
-    // to allocate.  This can happen due to fragmentation.  Don't commit
-    // excess memory since we're probably here due to a larger allocation and
-    // small amounts of memory are certainly available in the page cache.
-    return 0;
-  }
-  if (modifier > 0) {
-    // If modifier is > 0 then we want to keep all the pages we can, but don't
-    // exceed the size of the page cache.  The subtraction cannot underflow
-    // because of the condition above.
-    return std::min(aRemainingPages, max_page_cache - page_cache);
-  }
-
-  // The rest is arbitrary and involves a some assumptions.  I've broken it down
-  // into simple expressions to document them more clearly.
-
-  // Assumption 1: a quarter of mMaxDirty is a sensible "minimum
-  // target" for the dirty page cache.  Likewise 3 quarters is a sensible
-  // "maximum target".  Note that for the maximum we avoid using the whole page
-  // cache now so that a free that follows this allocation doesn't immeidatly
-  // call Purge (churning memory).
-  const size_t min = max_page_cache / 4;
-  const size_t max = 3 * max_page_cache / 4;
-
-  // Assumption 2: Committing 32 pages at a time is sufficient to amortise
-  // VirtualAlloc costs.
-  size_t amortisation_threshold = 32;
-
-  // extra_pages is the number of additional pages needed to meet
-  // amortisation_threshold.
-  size_t extra_pages = aReqPages < amortisation_threshold
-                           ? amortisation_threshold - aReqPages
-                           : 0;
-
-  // If committing extra_pages isn't enough to hit the minimum target then
-  // increase it.
-  if (page_cache + extra_pages < min) {
-    extra_pages = min - page_cache;
-  } else if (page_cache + extra_pages > max) {
-    // If committing extra_pages would exceed our maximum target then it may
-    // still be useful to allocate extra pages.  One of the reasons this can
-    // happen could be fragmentation of the cache,
-
-    // Therefore reduce the amortisation threshold so that we might allocate
-    // some extra pages but avoid exceeding the dirty page cache.
-    amortisation_threshold /= 2;
-    extra_pages = std::min(aReqPages < amortisation_threshold
-                               ? amortisation_threshold - aReqPages
-                               : 0,
-                           max_page_cache - page_cache);
-  }
-
-  // Cap extra_pages to aRemainingPages and adjust aRemainingPages.  We will
-  // commit at least this many extra pages.
-  extra_pages = std::min(extra_pages, aRemainingPages);
-
-  // Finally if commiting a small number of additional pages now can prevent
-  // a small commit later then try to commit a little more now, provided we
-  // don't exceed max_page_cache.
-  if ((aRemainingPages - extra_pages) < amortisation_threshold / 2 &&
-      (page_cache + aRemainingPages) < max_page_cache) {
-    return aRemainingPages;
-  }
-
-  return extra_pages;
-}
-#endif
 
 ArenaPurgeResult arena_t::Purge(PurgeCondition aCond, PurgeStats& aStats,
                                 purge_keep_going_t aKeepGoing, void* aClosure)
@@ -1388,10 +1177,6 @@ ArenaPurgeResult arena_t::PurgeDirtyPages(arena_chunk_t* aChunk,
   // True if we should continue purging memory in this chunk.
   bool continue_purge_chunk = true;
 
-  // True if at least one Purge operation has occured and therefore we need to
-  // call FinishPurgingInChunk() before returning.
-  bool purged_once = false;
-
   // False if aKeepGoing prevents us from finishing this chunk in one go.
   bool keep_going = true;
 
@@ -1411,7 +1196,7 @@ ArenaPurgeResult arena_t::PurgeDirtyPages(arena_chunk_t* aChunk,
         return Dying;
       }
 
-      continue_purge_chunk = purge_info.FindDirtyPages(purged_once);
+      continue_purge_chunk = purge_info.FindDirtyPages();
       continue_purge_arena = purge_info.mArena.ShouldContinuePurge(aCond);
 
       // The code below will exit returning ReachedThresholdOrBusy if these are
@@ -1431,24 +1216,15 @@ ArenaPurgeResult arena_t::PurgeDirtyPages(arena_chunk_t* aChunk,
     // pages have already been marked in FindDirtyPages(), then it will exit
     // after phase 2.
 
-#ifdef MALLOC_DECOMMIT
-    pages_decommit(purge_info.DirtyPtr(), purge_info.DirtyLenBytes());
-#else
-#  ifdef XP_SOLARIS
-    posix_madvise(purge_info.DirtyPtr(), purge_info.DirtyLenBytes(), MADV_FREE);
-#  else
-    madvise(purge_info.DirtyPtr(), purge_info.DirtyLenBytes(), MADV_FREE);
-#  endif
-#endif
+    madvise(purge_info.DirtyPtr(), purge_info.DirtyLenBytes(), MADV_DONTNEED);
 
-    // Check budget outside any lock, after the madvise/decommit which is the
+    // Check budget outside any lock, after the madvise which is the
     // potentially expensive operation.
     keep_going = aKeepGoing ? aKeepGoing(aClosure) : true;
 
     bool arena_is_dying;
     {
-      // Phase 2: Mark the pages with their final state (madvised or
-      // decommitted) and fix up any other bookkeeping.
+      // Phase 2: Mark the pages as madvised and update the accounting.
       MaybeMutexAutoLock lock(purge_info.mArena.mLock);
       MOZ_ASSERT(aChunk->mIsPurging);
 
@@ -1463,7 +1239,7 @@ ArenaPurgeResult arena_t::PurgeDirtyPages(arena_chunk_t* aChunk,
       if (!continue_purge_chunk || !continue_purge_arena || !keep_going) {
         // We're going to stop (or pause) purging here so update the chunk's
         // bookkeeping to reflect what we did (so far).
-        purge_info.FinishPurgingInChunk(true, continue_purge_chunk);
+        purge_info.FinishPurgingInChunk(continue_purge_chunk);
         // Only clear mIsPurgePending when truly done. Otherwise the arena
         // stays marked pending so it gets re-queued for the next purge pass.
         if (!continue_purge_arena) {
@@ -1475,7 +1251,6 @@ ArenaPurgeResult arena_t::PurgeDirtyPages(arena_chunk_t* aChunk,
     if (arena_is_dying) {
       return Dying;
     }
-    purged_once = true;
   }
 
   return continue_purge_arena ? NotDone : ReachedThresholdOrBusy;
@@ -1518,13 +1293,11 @@ ArenaPurgeResult arena_t::PurgeLoop(PurgeCondition aCond, const char* aCaller,
   return pr;
 }
 
-bool arena_t::PurgeInfo::FindDirtyPages(bool aPurgedOnce) {
+bool arena_t::PurgeInfo::FindDirtyPages() {
   // It's possible that the previously dirty pages have now been
   // allocated or the chunk is dying.
   if (mChunk->mNumDirty == 0) {
-    // Add the chunk to the mChunksMAdvised list if it's had at least one
-    // madvise.
-    FinishPurgingInChunk(aPurgedOnce, false);
+    FinishPurgingInChunk(false);
     return false;
   }
 
@@ -1541,7 +1314,7 @@ bool arena_t::PurgeInfo::FindDirtyPages(bool aPurgedOnce) {
   //    fault to ensure they're available.
   do {
     if (!ScanForFirstDirtyPage()) {
-      FinishPurgingInChunk(aPurgedOnce, false);
+      FinishPurgingInChunk(false);
       return false;
     }
   } while (!ScanForLastDirtyPage());
@@ -1690,7 +1463,6 @@ bool arena_t::PurgeInfo::ScanForLastDirtyPage() {
 
 bool arena_t::PurgeInfo::UpdatePagesAndCounts() {
   size_t num_madvised = 0;
-  size_t num_decommitted = 0;
   size_t num_fresh = 0;
 
   for (size_t i = 0; i < mDirtyLen; i++) {
@@ -1699,28 +1471,16 @@ bool arena_t::PurgeInfo::UpdatePagesAndCounts() {
     // The page must not have the dirty bit set.
     MOZ_ASSERT((bits & CHUNK_MAP_DIRTY) == 0);
 
-#ifdef MALLOC_DECOMMIT
-    if (bits & CHUNK_MAP_DECOMMITTED) {
-      num_decommitted++;
-    }
-#else
     if (bits & CHUNK_MAP_MADVISED) {
       num_madvised++;
-    }
-#endif
-    else if (bits & CHUNK_MAP_FRESH) {
+    } else if (bits & CHUNK_MAP_FRESH) {
       num_fresh++;
     }
 
     // Clear these page status bits.
     bits &= ~CHUNK_MAP_FRESH_MADVISED_OR_DECOMMITTED;
 
-    // Set the free_operation bit.
-#ifdef MALLOC_DECOMMIT
-    bits |= CHUNK_MAP_DECOMMITTED;
-#else
     bits |= CHUNK_MAP_MADVISED;
-#endif
   }
 
   // Remove the CHUNK_MAP_BUSY marks from the run.
@@ -1731,13 +1491,10 @@ bool arena_t::PurgeInfo::UpdatePagesAndCounts() {
   mChunk->mPageMap[mFreeRunInd].bits &= ~CHUNK_MAP_BUSY;
   mChunk->mPageMap[FreeRunLastInd()].bits &= ~CHUNK_MAP_BUSY;
 
-#ifndef MALLOC_DECOMMIT
   mArena.mNumMAdvised += mDirtyLen - num_madvised;
-#endif
 
   mArena.mNumFresh -= num_fresh;
-  mArena.mStats.committed -=
-      mDirtyLen - num_madvised - num_decommitted - num_fresh;
+  mArena.mStats.committed -= mDirtyLen - num_madvised - num_fresh;
   mPurgeStats.pages_dirty += mDirtyNPages;
   mPurgeStats.pages_total += mDirtyLen;
   mPurgeStats.system_calls++;
@@ -1755,8 +1512,7 @@ bool arena_t::PurgeInfo::UpdatePagesAndCounts() {
   return mChunk->mNumDirty != 0;
 }
 
-void arena_t::PurgeInfo::FinishPurgingInChunk(bool aAddToMAdvised,
-                                              bool aAddToDirty) {
+void arena_t::PurgeInfo::FinishPurgingInChunk(bool aAddToDirty) {
   // If there's no more purge activity for this chunk then finish up while
   // we still have the lock.
   MOZ_ASSERT(mChunk->mIsPurging);
@@ -1773,17 +1529,6 @@ void arena_t::PurgeInfo::FinishPurgingInChunk(bool aAddToMAdvised,
     mArena.mChunksDirty.pushFront(mChunk);
   }
   mChunk->mIsPurging = false;
-
-#ifdef MALLOC_DOUBLE_PURGE
-  if (aAddToMAdvised) {
-    // The chunk might already be in the list, but this
-    // makes sure it's at the front.
-    if (mArena.mChunksMAdvised.ElementProbablyInList(mChunk)) {
-      mArena.mChunksMAdvised.remove(mChunk);
-    }
-    mArena.mChunksMAdvised.pushFront(mChunk);
-  }
-#endif
 }
 
 // run_pages and size make each-other redundant. But we use them both and the
@@ -2813,13 +2558,9 @@ bool arena_t::RallocGrowLarge(arena_chunk_t* aChunk, void* aPtr, size_t aSize,
       // following run, then merge the first part with the existing
       // allocation.
       mRunsAvail.Remove(&aChunk->mPageMap[pageind + npages]);
-      if (!SplitAndAllocRun(
-              (arena_run_t*)(uintptr_t(aChunk) +
-                             ((pageind + npages) << gPageSize2Pow)),
-              aSize - aOldSize, true, false)) {
-        mRunsAvail.Insert(&aChunk->mPageMap[pageind + npages]);
-        return false;
-      }
+      auto* nextRun = reinterpret_cast<arena_run_t*>(
+          uintptr_t(aChunk) + ((pageind + npages) << gPageSize2Pow));
+      SplitAndAllocRun(nextRun, aSize - aOldSize, true, false);
 
       aChunk->mPageMap[pageind].bits =
           aSize | CHUNK_MAP_LARGE | CHUNK_MAP_ALLOCATED;
@@ -3130,24 +2871,8 @@ void* arena_t::PallocHuge(size_t aSize, size_t aAlignment, bool aZero) {
     MutexAutoLock lock(huge_mtx);
     huge.Insert(node);
 
-    // Although we allocated space for csize bytes, we indicate that we've
-    // allocated only psize bytes.
-    //
-    // If DECOMMIT is defined, this is a reasonable thing to do, since
-    // we'll explicitly decommit the bytes in excess of psize.
-    //
-    // If DECOMMIT is not defined, then we're relying on the OS to be lazy
-    // about how it allocates physical pages to mappings.  If we never
-    // touch the pages in excess of psize, the OS won't allocate a physical
-    // page, and we won't use more than psize bytes of physical memory.
-    //
-    // A correct program will only touch memory in excess of how much it
-    // requested if it first calls malloc_usable_size and finds out how
-    // much space it has to play with.  But because we set node->mSize =
-    // psize above, malloc_usable_size will return psize, not csize, and
-    // the program will (hopefully) never touch bytes in excess of psize.
-    // Thus those bytes won't take up space in physical memory, and we can
-    // reasonably claim we never "allocated" them in the first place.
+    // Only psize bytes are usable. The remainder of the mapping is
+    // decommitted below.
     huge_allocated += psize;
     huge_mapped += csize;
     huge_operations++;
@@ -3815,74 +3540,7 @@ inline void MozJemalloc::jemalloc_set_main_thread() {
   gArenas.SetMainThread();
 }
 
-#ifdef MALLOC_DOUBLE_PURGE
-
-// Explicitly remove all of this chunk's MADV_FREE'd pages from memory.
-static size_t hard_purge_chunk(arena_chunk_t* aChunk) {
-  size_t total_npages = 0;
-  // See similar logic in arena_t::Purge().
-  for (size_t i = gChunkHeaderNumPages; i < gChunkNumPages; i++) {
-    // Find all adjacent pages with CHUNK_MAP_MADVISED set.
-    size_t npages;
-    for (npages = 0; aChunk->mPageMap[i + npages].bits & CHUNK_MAP_MADVISED &&
-                     i + npages < gChunkNumPages;
-         npages++) {
-      // Turn off the page's CHUNK_MAP_MADVISED bit and turn on its
-      // CHUNK_MAP_FRESH bit.
-      MOZ_DIAGNOSTIC_ASSERT(!(aChunk->mPageMap[i + npages].bits &
-                              (CHUNK_MAP_FRESH | CHUNK_MAP_DECOMMITTED)));
-      aChunk->mPageMap[i + npages].bits ^=
-          (CHUNK_MAP_MADVISED | CHUNK_MAP_FRESH);
-    }
-
-    // We could use mincore to find out which pages are actually
-    // present, but it's not clear that's better.
-    if (npages > 0) {
-      // i and npages should be aligned because they needed to be for the
-      // purge code that set CHUNK_MAP_MADVISED.
-      MOZ_ASSERT((i % gPagesPerRealPage) == 0);
-      MOZ_ASSERT((npages % gPagesPerRealPage) == 0);
-      pages_decommit(((char*)aChunk) + (i << gPageSize2Pow),
-                     npages << gPageSize2Pow);
-      (void)pages_commit(((char*)aChunk) + (i << gPageSize2Pow),
-                         npages << gPageSize2Pow);
-    }
-    total_npages += npages;
-    i += npages;
-  }
-
-  return total_npages;
-}
-
-// Explicitly remove all of this arena's MADV_FREE'd pages from memory.
-void arena_t::HardPurge() {
-  MaybeMutexAutoLock lock(mLock);
-
-  while (!mChunksMAdvised.isEmpty()) {
-    arena_chunk_t* chunk = mChunksMAdvised.popFront();
-    size_t npages = hard_purge_chunk(chunk);
-    mNumMAdvised -= npages;
-    mNumFresh += npages;
-  }
-}
-
-inline void MozJemalloc::jemalloc_purge_freed_pages() {
-  if (malloc_initialized) {
-    MutexAutoLock lock(gArenas.mLock);
-    MOZ_ASSERT(gArenas.IsOnMainThreadWeak());
-    for (auto arena : gArenas.iter()) {
-      arena->HardPurge();
-    }
-  }
-}
-
-#else  // !defined MALLOC_DOUBLE_PURGE
-
-inline void MozJemalloc::jemalloc_purge_freed_pages() {
-  // Do nothing.
-}
-
-#endif  // defined MALLOC_DOUBLE_PURGE
+inline void MozJemalloc::jemalloc_purge_freed_pages() {}
 
 inline void MozJemalloc::jemalloc_free_dirty_pages(void) {
   if (malloc_initialized) {

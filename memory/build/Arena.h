@@ -93,21 +93,6 @@ class SizeClass {
 
 struct arena_bin_t;
 
-namespace mozilla {
-
-#ifdef MALLOC_DOUBLE_PURGE
-struct MadvisedChunkListTrait {
-  static DoublyLinkedListElement<arena_chunk_t>& Get(arena_chunk_t* aThis) {
-    return aThis->mChunksMadvisedElement;
-  }
-  static const DoublyLinkedListElement<arena_chunk_t>& Get(
-      const arena_chunk_t* aThis) {
-    return aThis->mChunksMadvisedElement;
-  }
-};
-#endif
-}  // namespace mozilla
-
 enum class purge_action_t {
   None,
   PurgeNow,
@@ -283,13 +268,6 @@ struct arena_t : public BaseAllocClass {
   mozilla::DoublyLinkedList<arena_chunk_t, mozilla::DirtyChunkListTrait>
       mChunksDirty MOZ_GUARDED_BY(mLock);
 
-#ifdef MALLOC_DOUBLE_PURGE
-  // Head of a linked list of MADV_FREE'd-page-containing chunks this
-  // arena manages.
-  mozilla::DoublyLinkedList<arena_chunk_t, mozilla::MadvisedChunkListTrait>
-      mChunksMAdvised MOZ_GUARDED_BY(mLock);
-#endif
-
   // A per-arena cache of recently used but now empty chunks.
   //
   // Currently it may have 0, 1 or briefly 2 members.
@@ -327,7 +305,7 @@ struct arena_t : public BaseAllocClass {
   bool mIsPrivate;
 
   // Current count of pages within unused runs that are potentially
-  // dirty, and for which madvise(... MADV_FREE) has not been called.  By
+  // dirty, and for which madvise(... MADV_DONTNEED) has not been called.  By
   // tracking this, we can institute a limit on how much dirty unused
   // memory is mapped for each arena.
   size_t mNumDirty MOZ_GUARDED_BY(mLock) = 0;
@@ -430,8 +408,7 @@ struct arena_t : public BaseAllocClass {
   void InitPRNG() MOZ_REQUIRES(mLock);
 
  private:
-  void InitChunk(arena_chunk_t* aChunk, size_t aMinCommittedPages)
-      MOZ_REQUIRES(mLock);
+  void InitChunk(arena_chunk_t* aChunk) MOZ_REQUIRES(mLock);
 
   // Remove the chunk from the arena.  This removes it from all the page counts.
   // It assumes its run has already been removed.  The chunk must not be
@@ -450,31 +427,14 @@ struct arena_t : public BaseAllocClass {
 
   void DallocRun(arena_run_t* aRun, bool aDirty) MOZ_REQUIRES(mLock);
 
-#ifndef MALLOC_DECOMMIT
-  // Mark an madvised page as dirty, this is required when a allocating a
+  // Mark a madvised page as dirty when allocating a
   // neighbouring page that is part of the same real page.
   void TouchMadvisedPage(arena_chunk_t* aChunk, size_t aPage)
       MOZ_REQUIRES(mLock);
-#endif
 
-  // Split an unallocated run into two parts, allocate the first part and
-  // make the 2nd part available for future allocations.
-  //
-  // Before calling:
-  //   aRun must not be allocated or available for allocation in mAvailRuns,
-  //   it may be fresh, decommitted, dirty etc.
-  // On return:
-  //   aRun is not in mAvailRuns, the caller may immediately use it.  It
-  //   will be marked as allocated, and not dirty/decommitted etc.
-  //
-  //   The other half of the original run will be added to mAvailRuns, it
-  //   may have been partially un-decommitted (MALLOC_DECOMMIT) or touched
-  //   (when gPageSize < gRealPageSize).
-  //
-  // This can only fail if committing memory failed.
-  //
-  [[nodiscard]] bool SplitAndAllocRun(arena_run_t* aRun, size_t aSize,
-                                      bool aLarge, bool aZero)
+  // Allocate the first part of a free run already removed from mRunsAvail.
+  // Return any remaining pages to mRunsAvail.
+  void SplitAndAllocRun(arena_run_t* aRun, size_t aSize, bool aLarge, bool aZero)
       MOZ_REQUIRES(mLock);
 
   void TrimRunHead(arena_chunk_t* aChunk, arena_run_t* aRun, size_t aOldSize,
@@ -530,14 +490,6 @@ struct arena_t : public BaseAllocClass {
   void* Ralloc(void* aPtr, size_t aSize, size_t aOldSize) MOZ_EXCLUDES(mLock);
 
   void UpdateMaxDirty() MOZ_EXCLUDES(mLock);
-
-#ifdef MALLOC_DECOMMIT
-  // During a commit operation (for aReqPages) we have the opportunity of
-  // commiting at most aRemPages additional pages.  How many should we commit to
-  // amortise system calls?
-  size_t ExtraCommitPages(size_t aReqPages, size_t aRemainingPages)
-      MOZ_REQUIRES(mLock);
-#endif
 
   // Purge some dirty pages.
   //
@@ -622,7 +574,7 @@ struct arena_t : public BaseAllocClass {
     //
     // FindDirtyPages() will return false purging should not continue purging in
     // this chunk.  Either because it has no dirty pages or is dying.
-    bool FindDirtyPages(bool aPurgedOnce) MOZ_REQUIRES(mArena.mLock);
+    bool FindDirtyPages() MOZ_REQUIRES(mArena.mLock);
 
     // This is used internally by FindDirtyPages to actually perform scanning
     // within a chunk's page tables.  It finds the first dirty page within the
@@ -640,8 +592,7 @@ struct arena_t : public BaseAllocClass {
     // FinishPurgingInChunk() is used whenever we decide to stop purging in a
     // chunk, This could be because there are no more dirty pages, or we hit
     // the arena-level threshold.
-    void FinishPurgingInChunk(bool aAddToMAdvised, bool aAddToDirty)
-        MOZ_REQUIRES(mArena.mLock);
+    void FinishPurgingInChunk(bool aAddToDirty) MOZ_REQUIRES(mArena.mLock);
 
     explicit PurgeInfo(arena_t& arena, arena_chunk_t* chunk,
                        mozilla::PurgeStats& stats)
@@ -662,8 +613,6 @@ struct arena_t : public BaseAllocClass {
   // If there are more than one spare chunks, then remove and return the one
   // from the back of the list.
   arena_chunk_t* GetExcessSpareChunk();
-
-  void HardPurge();
 
   // Check mNumDirty against EffectiveMaxDirty and return the appropriate
   // action to be taken by MayDoOrQueuePurge (outside mLock's scope).
