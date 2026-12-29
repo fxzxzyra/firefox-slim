@@ -24,12 +24,12 @@ Structure:
     version: "00.",
     vendor: null,
     platformVersion: "00.",
-    xpcomAbi: <string>, // e.g. "x86-msvc"
+    xpcomAbi: <string>, // e.g. "x86_64-gcc3"
   },
   settings: {
-    isDefaultBrowser: <bool>, // whether Firefox is the default browser. Checked once near startup. On Windows, this is operationalized as whether Firefox is the default HTTP protocol handler and the default HTML file handler.
+    isDefaultBrowser: <bool>, // Checked after session restore, null on failure.
     defaultSearchEngine: <string>, // e.g. "yahoo"
-    defaultSearchEngineData: {, // data about the current default engine
+    defaultSearchEngineData: { // data about the current default engine
       name: <string>, // engine name, e.g. "Yahoo"; or "NONE" if no default
       loadPath: <string>, // where the engine line is located; missing if no default
       submissionURL: <string> // set for default engines or well known search domains
@@ -37,10 +37,9 @@ Structure:
     locale: <string>, // e.g. "it", null on failure
     update: {
       channel: <string>, // e.g. "release", null on failure
-      enabled: <bool>, // true on failure
     },
     userPrefs: {
-      // Only prefs which are changed are listed in this block
+      // Values depend on the collection policy for each preference.
       "pref.name.value": value // some prefs send the value
       "pref.name.url": "<user-set>" // For some privacy-sensitive prefs
         // only the fact that the value has been changed is recorded
@@ -107,9 +106,9 @@ Structure:
           ...
         ],
         features: {
-          compositor: <string>,     // Layers backend for compositing (e.g. "d3d11", "none", "opengl", "webrender")
+          compositor: <string>, // The only field present before graphics initialization.
 
-          // Each the following features can have one of the following statuses:
+          // Each of the following features can have one of the following statuses:
           //   "unused"      - This feature has not been requested.
           //   "unavailable" - Safe Mode or OS restriction prevents use.
           //   "blocked"     - Blocked due to an internal condition such as safe mode.
@@ -120,17 +119,8 @@ Structure:
           //   "available"   - User has this feature available.
           // The status can also include a ":" followed by a reason
           // e.g. "FEATURE_FAILURE_WEBRENDER_VIDEO_CRASH_INTEL_23.20.16.4973"
-          d3d11: { // This feature is Windows-only.
-            status: <string>,
-            warp: <bool>,           // Software rendering (WARP) mode was chosen.
-            textureSharing: <bool>  // Whether or not texture sharing works.
-            version: <number>,      // The D3D11 device feature level.
-            blacklisted: <bool>,    // Whether D3D11 is blacklisted; use to see whether WARP
-                                    // was blacklist induced or driver-failure induced.
-          },
-          d2d: { // This feature is Windows-only.
-            status: <string>,
-            version: <string>,      // Either "1.0" or "1.1".
+          webrender: {
+            status: <string>
           },
           gpuProcess: { // Out-of-process compositing ("GPU process") feature
             status: <string>, // "Available" means currently in use
@@ -138,12 +128,9 @@ Structure:
           hwCompositing: { // hardware acceleration. i.e. whether we try using the GPU
             status: <string>
           },
-          wrCompositor: { // native OS compositor (CA, DComp, etc.)
+          wrCompositor: { // Native WebRender compositor.
             status: <string>
-          }
-          wrSoftware: { // Software backend for WebRender, only computed when 'compositor' is 'webrender'
-            status: <string>
-          }
+          },
           openglCompositing: { // OpenGL compositing.
             status: <string>
           }
@@ -206,12 +193,10 @@ This object contains user preferences.
 
 Each key in the object is the name of a preference. A key's value depends on the policy with which the preference was collected. There are three such policies, "value", "state", and "default value". For preferences collected under the "value" policy, the value will be the preference's value. For preferences collected under the "state" policy, the value will be an opaque marker signifying only that the preference has a user value. The "state" policy is therefore used when user privacy is a concern. For preferences collected under the "default value" policy, the value will be the preference's default value, if the preference exists. If the preference does not exist, there is no key or value.
 
-The following is a partial list of [collected preferences](https://searchfox.org/mozilla-central/search?q=const+DEFAULT_ENVIRONMENT_PREFS&path=).
+The following list shows some of the preferences tracked by `DEFAULT_ENVIRONMENT_PREFS` in `TelemetryEnvironment.sys.mjs`.
 
 - `browser.migrate.interactions.bookmarks`: True if the user has imported bookmarks from another browser before. This preference gets transferred during profile resets.
-- `browser.migrate.interactions.csvpasswords`: True if the user has imported passwords through the migration wizard from a CSV file. This preference gets transferred during profile resets.
 - `browser.migrate.interactions.history`: True if the user has imported history from another browser before. This preference gets transferred during profile resets.
-- `browser.migrate.interactions.passwords`: True if the user has imported passwords from another browser before. This preference gets transferred during profile resets.
 - `browser.privatebrowsing.autostart`: True if the user has enabled the permanent private browsing mode. Defaults to false.
 - `browser.search.suggest.enabled`: The "master switch" for search suggestions everywhere in Firefox (search bar, urlbar, etc.). Defaults to true.
 - `browser.urlbar.autoFill`: The global preference for whether autofill in the urlbar is enabled. When false, all types of autofill are disabled.
@@ -219,7 +204,6 @@ The following is a partial list of [collected preferences](https://searchfox.org
 - `browser.urlbar.dnsResolveSingleWordsAfterSearch`: Controls when to DNS resolve single word search strings, after they were searched for. If the string is resolved as a valid host, show a "Did you mean to go to 'host'" prompt. 0: Never resolve, 1: Use heuristics, 2. Always resolve. Defaults to 0.
 - `browser.urlbar.showSearchTerms.enabled`: True if to show the search term in the urlbar while on a default search engine results page.
 - `browser.urlbar.suggest.searches`: True if search suggestions are enabled in the urlbar. Defaults to false.
-- `browser.zoom.full` (deprecated): True if zoom is enabled for both text and images, that is if "Zoom Text Only" is not enabled. Defaults to true. This preference was collected in Firefox 50 to 52 ([Bug 979323](https://bugzilla.mozilla.org/show_bug.cgi?id=979323)).
 - `security.tls.version.enable-deprecated`: True if deprecated versions of TLS (1.0 and 1.1) have been enabled by the user. Defaults to false.
 - `privacy.firstparty.isolate`: True if the user has changed the (unsupported, hidden) First Party Isolation preference. Defaults to false.
 - `privacy.resistFingerprinting`: True if the user has changed the (unsupported, hidden) Resist Fingerprinting preference. Defaults to false.
@@ -236,11 +220,8 @@ The following is a partial list of [collected preferences](https://searchfox.org
 - `media.gmp-gmpopenh264.visible`: Whether OpenH264 is visible.
 - `media.gmp-manager.lastCheck`: When the gmp-manager last checked for updates as seconds since Jan 1, 1970.
 - `media.gmp-manager.lastEmptyCheck`: When the gmp-manager last checked for updates and there was nothing to install as seconds since Jan 1, 1970.
-- `nimbus.qa.pref-1`: Used to monitor the results of pref-setting test experiments.
-- `nimbus.qa.pref-2`: Used to monitor the results of pref-setting test experiments.
-- `signon.firefoxRelay.feature`: User choice regarding Firefox Relay integration with Firefox Password Manager. Can be one of undefined, "available", "offered", "enabled" or "disabled".
 - `dom.popup_allowed_events`: Which events should allow popups. Only exposed with <about:config>.
-- `intl.ime.use_composition_events_for_insert_text`: Whether a set of composition events is fired when user inserts text without keyboard events nor composing state of a composition (only on Linux and macOS).
+- `intl.ime.use_composition_events_for_insert_text`: Whether a set of composition events is fired when user inserts text without keyboard events nor composing state of a composition.
 - `xpinstall.signatures.required`: Whether XPI files cryptographic signatures are being verified and enforced.
 - `xpinstall.signatures.weakSignaturesTemporarilyAllowed`: Whether new XPI files only signed with weak signature algorithms are still allowed to be installed
 
