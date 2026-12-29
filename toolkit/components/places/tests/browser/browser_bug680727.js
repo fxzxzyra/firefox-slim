@@ -6,16 +6,11 @@
 /* TEST_PATH=toolkit/components/places/tests/browser/browser_bug680727.js make -C $(OBJDIR) mochitest-browser-chrome */
 
 const kUniqueURI = Services.io.newURI("http://mochi.test:8888/#bug_680727");
-var proxyPrefValue;
 var ourTab;
 
 function test() {
   waitForExplicitFinish();
 
-  // Tests always connect to localhost, and per bug 87717, localhost is now
-  // reachable in offline mode.  To avoid this, disable any proxy.
-  proxyPrefValue = Services.prefs.getIntPref("network.proxy.type");
-  Services.prefs.setIntPref("network.proxy.type", 0);
   // Once security.certerrors.felt-privacy-v1 is enabled by default this test
   // can be removed because the felt privacy version is covered in
   // browser_bug680727_feltPrivacy.js
@@ -77,8 +72,6 @@ function errorAsyncListener(aURI, aIsVisited) {
     "The neterror page is not listed in global history."
   );
 
-  Services.prefs.setIntPref("network.proxy.type", proxyPrefValue);
-
   // Now press the "Try Again" button, with offline mode off.
   Services.io.offline = false;
 
@@ -136,7 +129,6 @@ function reloadAsyncListener(aURI, aIsVisited) {
 }
 
 registerCleanupFunction(async function () {
-  Services.prefs.setIntPref("network.proxy.type", proxyPrefValue);
   Services.prefs.setBoolPref("security.certerrors.felt-privacy-v1", true);
   Services.io.offline = false;
   BrowserTestUtils.removeTab(ourTab);

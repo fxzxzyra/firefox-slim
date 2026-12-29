@@ -59,14 +59,10 @@ add_task(async function check_default_bookmark_title() {
   // Network failure test: now that dummy_page.html is in history, bookmarking
   // it should give the last known page title as the default bookmark title.
 
-  // Simulate a network outage with offline mode. (Localhost is still
-  // accessible in offline mode, so disable the test proxy as well.)
+  // Simulate a network outage with offline mode.
   BrowserOffline.toggleOfflineStatus();
-  let proxy = Services.prefs.getIntPref("network.proxy.type");
-  Services.prefs.setIntPref("network.proxy.type", 0);
   registerCleanupFunction(function () {
     BrowserOffline.toggleOfflineStatus();
-    Services.prefs.setIntPref("network.proxy.type", proxy);
   });
 
   // LOAD_FLAGS_BYPASS_CACHE isn't good enough. So clear the cache.

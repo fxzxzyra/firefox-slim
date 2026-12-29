@@ -478,10 +478,8 @@ add_task(async function test_tryAgainButtonAutofocus() {
     Services.io.offline = false;
   });
 
-  let proxyPrefValue = SpecialPowers.getIntPref("network.proxy.type");
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["network.proxy.type", 0],
       ["browser.cache.disk.enable", false],
       ["browser.cache.memory.enable", false],
       ["security.certerrors.felt-privacy-v1", true],
@@ -493,10 +491,6 @@ add_task(async function test_tryAgainButtonAutofocus() {
     // eslint-disable-next-line sdl/no-insecure-url
     BrowserTestUtils.startLoadingURIString(browser, "http://example.com/");
     await netErrorLoaded;
-
-    await SpecialPowers.pushPrefEnv({
-      set: [["network.proxy.type", proxyPrefValue]],
-    });
 
     await SpecialPowers.spawn(browser, [], async function () {
       const netErrorCard =

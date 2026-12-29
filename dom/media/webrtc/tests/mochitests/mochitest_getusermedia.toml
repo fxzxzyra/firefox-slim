@@ -13,7 +13,6 @@ support-files = [
   "templates.js",
   "test_enumerateDevices_iframe.html",
   "test_getUserMedia_permission_iframe.html",
-  "NetworkPreparationChromeScript.js",
   "blacksilence.js",
   "turnConfig.js",
   "sdpUtils.js",

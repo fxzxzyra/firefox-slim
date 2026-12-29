@@ -166,7 +166,8 @@ this.mochikit = class extends ExtensionAPI {
             const secure = scheme == "https" || scheme == "wss";
             const port = uri.port == -1 ? (secure ? 443 : 80) : uri.port;
             const origin = `${secure ? "https" : "http"}://${uri.asciiHost}:${port}`;
-            if (knownOrigins.has(origin)) {
+            // Localhost remains reachable offline. Do not route remote origins there.
+            if (!Services.io.offline && knownOrigins.has(origin)) {
               // Both WebSocket schemes use the tunnel.
               proxy = pps.newProxyInfo(
                 "http",
