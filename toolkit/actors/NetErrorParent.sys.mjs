@@ -560,6 +560,23 @@ export class NetErrorParent extends EscapablePageParent {
 
   receiveMessage(message) {
     switch (message.name) {
+      case "NetError:CheckAlternateHost": {
+        const uri = Services.io.newURI(message.data);
+        if (!uri.schemeIs("http") && !uri.schemeIs("https")) {
+          return false;
+        }
+        return new Promise(resolve => {
+          Services.uriFixup.checkHost(
+            uri,
+            {
+              onLookupComplete(request, record, status) {
+                resolve(Components.isSuccessCode(status));
+              },
+            },
+            this.manager.documentPrincipal.originAttributes
+          );
+        });
+      }
       case "Browser:EnableOnlineMode":
         // Reset network state and refresh the page.
         Services.io.offline = false;

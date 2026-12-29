@@ -117,7 +117,7 @@ add_task(async function test_intranet_like_uri() {
   Services.uriFixup.checkHost(uri, listener, ORIGIN_ATTRIBUTE);
   Assert.deepEqual(
     await listener.addresses(),
-    FAKE_INTRANET_IP,
+    [FAKE_INTRANET_IP],
     "Should've received fake intranet IP"
   );
 
@@ -141,13 +141,42 @@ add_task(async function test_intranet_like_uri_without_fixup() {
   Services.uriFixup.checkHost(uri, listener, ORIGIN_ATTRIBUTE);
   Assert.deepEqual(
     await listener.addresses(),
-    FAKE_IP,
+    [FAKE_IP],
     "Should've received non-fixed up IP"
   );
 
   lazy.gDNSOverride.clearHostOverride(uri.displayHost);
   lazy.gDNSOverride.clearHostOverride(uri.displayHost + ".");
   Services.dns.clearCache();
+});
+
+add_task(async function test_proxied_host() {
+  const pps = Cc["@mozilla.org/network/protocol-proxy-service;1"].getService(
+    Ci.nsIProtocolProxyService
+  );
+  const uri = Services.io.newURI("https://example.org:8443/");
+  const filter = {
+    QueryInterface: ChromeUtils.generateQI(["nsIProtocolProxyFilter"]),
+    applyFilter(target, proxy, callback) {
+      if (target.equals(uri)) {
+        proxy = pps.newProxyInfo("http", "127.0.0.1", 8080, "", "", 0, 0, null);
+      }
+      callback.onProxyFilterResult(proxy);
+    },
+  };
+  pps.registerFilter(filter, 0);
+  lazy.gDNSOverride.addIPOverride(uri.asciiHost, FAKE_IP);
+  try {
+    const listener = new Listener();
+    Services.uriFixup.checkHost(uri, listener, ORIGIN_ATTRIBUTE);
+    const [, record, status] = await listener;
+    Assert.equal(status, Cr.NS_ERROR_NOT_AVAILABLE);
+    Assert.equal(record, null);
+  } finally {
+    pps.unregisterFilter(filter);
+    lazy.gDNSOverride.clearHostOverride(uri.asciiHost);
+    Services.dns.clearCache();
+  }
 });
 
 add_task(async function test_ip_address() {
@@ -169,6 +198,8 @@ add_task(async function test_ip_address() {
   lazy.gDNSOverride.addIPOverride(uri.displayHost, FAKE_IP);
 
   Services.uriFixup.checkHost(uri, listener, ORIGIN_ATTRIBUTE);
+  const [, , status] = await listener;
+  Assert.equal(status, Cr.NS_ERROR_NOT_AVAILABLE);
   Assert.equal(
     didResolve,
     false,

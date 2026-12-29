@@ -26,6 +26,13 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 XPCOMUtils.defineLazyServiceGetter(
   lazy,
+  "proxyService",
+  "@mozilla.org/network/protocol-proxy-service;1",
+  Ci.nsIProtocolProxyService
+);
+
+XPCOMUtils.defineLazyServiceGetter(
+  lazy,
   "externalProtocolService",
   "@mozilla.org/uriloader/external-protocol-service;1",
   Ci.nsIExternalProtocolService
@@ -578,6 +585,13 @@ URIFixup.prototype = {
   },
 
   checkHost(uri, listener, originAttributes) {
+    if (Services.appinfo.processType == Ci.nsIXULRuntime.PROCESS_TYPE_CONTENT) {
+      throw new Components.Exception(
+        "Host checks require parent process proxy filters",
+        Cr.NS_ERROR_NOT_AVAILABLE
+      );
+    }
+
     let { displayHost, asciiHost } = uri;
     if (!displayHost) {
       throw new Components.Exception(
@@ -613,6 +627,7 @@ URIFixup.prototype = {
     // While 2130706433 would get normalized by network, 1097347366913
     // does not, and we have to deal with both cases here:
     if (isIPv4Address(asciiHost) || /^(?:\d+|0x[a-f0-9]+)$/i.test(asciiHost)) {
+      listener.onLookupComplete(null, null, Cr.NS_ERROR_NOT_AVAILABLE);
       return;
     }
 
@@ -624,16 +639,37 @@ URIFixup.prototype = {
       lookupName += ".";
     }
 
-    Services.obs.notifyObservers(null, "uri-fixup-check-dns");
-    Services.dns.asyncResolve(
-      lookupName,
-      Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
-      0,
-      -1,
-      listener,
-      Services.tm.mainThread,
-      originAttributes
-    );
+    // A speculative suggestion must not resolve a proxied host locally.
+    lazy.proxyService.asyncResolve(uri, 0, {
+      onProxyAvailable(request, channel, proxy, status) {
+        if (!Components.isSuccessCode(status)) {
+          listener.onLookupComplete(null, null, status);
+          return;
+        }
+        if (proxy && proxy.type != "direct") {
+          listener.onLookupComplete(null, null, Cr.NS_ERROR_NOT_AVAILABLE);
+          return;
+        }
+        try {
+          Services.obs.notifyObservers(null, "uri-fixup-check-dns");
+          Services.dns.asyncResolve(
+            lookupName,
+            Ci.nsIDNSService.RESOLVE_TYPE_DEFAULT,
+            0,
+            -1,
+            listener,
+            Services.tm.mainThread,
+            originAttributes
+          );
+        } catch (error) {
+          listener.onLookupComplete(
+            null,
+            null,
+            error.result || Cr.NS_ERROR_FAILURE
+          );
+        }
+      },
+    });
   },
 
   isDomainKnown,

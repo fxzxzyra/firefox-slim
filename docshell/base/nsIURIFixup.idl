@@ -197,9 +197,9 @@ interface nsIURIFixup : nsISupports
     nsIURIFixupInfo forceHttpFixup(in AUTF8String aUriString);
 
     /**
-     * With the host associated with the URI, use nsIDNSService to determine
-     * if an IP address can be found for this host. This method will ignore checking
-     * hosts that are IP addresses. If the host does not contain any periods, depending
+     * In the parent process, check whether a directly routed host resolves.
+     * IP literals and proxied hosts report NS_ERROR_NOT_AVAILABLE to the
+     * listener without a DNS lookup. For hosts without periods, depending
      * on the browser.urlbar.dnsResolveFullyQualifiedNames preference value, a period
      * may be appended in order to make it a fully qualified domain name.
      *

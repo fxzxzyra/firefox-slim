@@ -140,10 +140,12 @@ export class NetErrorChild extends RemotePageChild {
     }
 
     let weakDoc = Cu.getWeakReference(this.contentWindow.document);
-    let onLookupCompleteListener = {
-      onLookupComplete(request, record, status) {
+    const { scheme, asciiHostPort } = info.fixedURI;
+    const origin = `${scheme}://${asciiHostPort}`;
+    this.sendQuery("NetError:CheckAlternateHost", origin).then(
+      available => {
         let doc = weakDoc.get();
-        if (!doc || !Components.isSuccessCode(status)) {
+        if (!doc || !available) {
           return;
         }
 
@@ -180,17 +182,8 @@ export class NetErrorChild extends RemotePageChild {
 
         Glean.securityUiNeterror.alternateHostSuggested.add(1);
       },
-    };
-
-    try {
-      Services.uriFixup.checkHost(
-        info.fixedURI,
-        onLookupCompleteListener,
-        this.document.nodePrincipal.originAttributes
-      );
-    } catch (ex) {
-      // Ignore errors.
-    }
+      () => {} // The error page may have gone away.
+    );
   }
 
   // Get the header from the http response of the failed channel. This function
