@@ -248,13 +248,6 @@ interface nsIHttpChannelInternal : nsISupports
     [must_use] attribute boolean beConservative;
 
     /**
-     * If true, do not resolve any proxy for this request. Intended only for use with
-     * critical infra like the updater.
-     * default is false.
-     */
-    [must_use] attribute boolean bypassProxy;
-
-    /**
      * Based on the proxy configuration, indicates how the end server host
      * name will be resolved. ORIGIN (1) means the client resolves the host
      * locally; PROXY (2) means the proxy resolves the host (so no DNS query

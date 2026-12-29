@@ -7876,8 +7876,7 @@ void nsHttpChannel::MaybeResolveProxyAndBeginConnect() {
   // proxying a non-http protocol like ftp. We don't need to discover proxy
   // settings if we are never going to make a network connection.
   if (!mProxyInfo &&
-      !(mLoadFlags & (LOAD_ONLY_FROM_CACHE | LOAD_NO_NETWORK_IO)) &&
-      !BypassProxy()) {
+      !(mLoadFlags & (LOAD_ONLY_FROM_CACHE | LOAD_NO_NETWORK_IO))) {
     nsCOMPtr<nsIProtocolProxyService> pps =
         mozilla::components::ProtocolProxy::Service();
     nsCOMPtr<nsIProtocolProxyService2> pps2 = do_QueryInterface(pps);

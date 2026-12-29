@@ -141,29 +141,3 @@ add_task(async function test_service_request_no_direct_failover() {
     await extension.unload();
   }
 });
-
-add_task(async function test_bypass_proxy() {
-  const proxyDetails = [
-    { type: "http", host: "127.0.0.1", port: getBadProxyPort() },
-  ];
-
-  let extension = await getProxyExtension(proxyDetails);
-
-  try {
-    const request = new XMLHttpRequest();
-    request.open(
-      "GET",
-      `http://${primaryHost}:${primaryPort}/?t=${Math.random()}`
-    );
-    request.channel.QueryInterface(Ci.nsIHttpChannelInternal).bypassProxy =
-      true;
-    await sendRequest(request);
-    equal(request.status, 200, "The channel explicitly bypassed the proxy");
-    ok(
-      !request.channel.QueryInterface(Ci.nsIProxiedChannel).proxyInfo,
-      "No proxy used"
-    );
-  } finally {
-    await extension.unload();
-  }
-});

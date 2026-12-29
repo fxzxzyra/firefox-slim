@@ -14070,8 +14070,6 @@ interface nsIHttpChannelInternal extends nsISupports, Enums<typeof nsIHttpChanne
   allowAltSvc: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChannelInternal_beConservative) --> */
   beConservative: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChannelInternal_bypassProxy) --> */
-  bypassProxy: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChannelInternal_tlsFlags) --> */
   tlsFlags: u32;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIHttpChannelInternal_lastModifiedTime) --> */

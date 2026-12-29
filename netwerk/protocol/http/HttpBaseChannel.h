@@ -273,9 +273,6 @@ class HttpBaseChannel : public nsHashPropertyBag,
   NS_IMETHOD SetAllowAltSvc(bool aAllowAltSvc) override;
   NS_IMETHOD GetBeConservative(bool* aBeConservative) override;
   NS_IMETHOD SetBeConservative(bool aBeConservative) override;
-  NS_IMETHOD GetBypassProxy(bool* aBypassProxy) override;
-  NS_IMETHOD SetBypassProxy(bool aBypassProxy) override;
-  bool BypassProxy();
   NS_IMETHOD GetProxyDNSStrategy(
       nsIHttpChannelInternal::ProxyDNSStrategy* aStrategy) override;
 
@@ -993,12 +990,6 @@ class HttpBaseChannel : public nsHashPropertyBag,
     // Tainted origin flag of a request, specified by
     // WHATWG Fetch Standard 2.2.5.
     (uint32_t, TaintedOriginFlag, 1),
-
-    // If the channel is being used to check OCSP
-
-    // Used by system requests such as remote settings and updates to
-    // retry requests without proxies.
-    (uint32_t, BypassProxy, 1),
 
     // Indicates whether the user-agent header has been modifed since the channel
     // was created.

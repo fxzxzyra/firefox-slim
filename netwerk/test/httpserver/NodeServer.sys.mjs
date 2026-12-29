@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { NetUtil } from "resource://gre/modules/NetUtil.sys.mjs";
 
 /* globals require, __dirname, global, Buffer, process */
@@ -1841,11 +1840,8 @@ export class NodeServer {
     }
 
     let req = new XMLHttpRequest({ mozAnon: true, mozSystem: true });
-    const serverIP =
-      AppConstants.platform == "android" ? "10.0.2.2" : "127.0.0.1";
     // eslint-disable-next-line sdl/no-insecure-url
-    req.open("POST", `http://${serverIP}:${h2Port}${path}`);
-    req.channel.QueryInterface(Ci.nsIHttpChannelInternal).bypassProxy = true;
+    req.open("POST", `http://127.0.0.1:${h2Port}${path}`);
     req.channel.loadFlags |= Ci.nsIChannel.LOAD_BYPASS_URL_CLASSIFIER;
     // Prevent HTTPS-Only Mode from upgrading the request.
     req.channel.loadInfo.httpsOnlyStatus |= Ci.nsILoadInfo.HTTPS_ONLY_EXEMPT;
@@ -1862,6 +1858,17 @@ export class NodeServer {
       payload = `${command.name} = ${command.toString()};`;
     }
 
+    // Tests can proxy loopback traffic. Keep only this control request local.
+    const pps = Cc["@mozilla.org/network/protocol-proxy-service;1"].getService(
+      Ci.nsIProtocolProxyService
+    );
+    const filter = {
+      QueryInterface: ChromeUtils.generateQI(["nsIProtocolProxyChannelFilter"]),
+      applyFilter(channel, proxyInfo, callback) {
+        callback.onProxyFilterResult(channel === req.channel ? null : proxyInfo);
+      },
+    };
+    pps.registerChannelFilter(filter, 0xffffffff);
     return new Promise((resolve, reject) => {
       req.onload = () => {
         let x = null;
@@ -1891,6 +1898,6 @@ export class NodeServer {
       };
 
       req.send(payload.toString());
-    });
+    }).finally(() => pps.unregisterChannelFilter(filter));
   }
 }

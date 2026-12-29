@@ -403,7 +403,6 @@ struct HttpChannelOpenArgs
   bool                        allowHttp3;
   bool                        allowAltSvc;
   bool                        beConservative;
-  bool                        bypassProxy;
   bool                        blockAuthPrompt;
   bool                        allowStaleCacheContent;
   RequestMode                 requestMode;
