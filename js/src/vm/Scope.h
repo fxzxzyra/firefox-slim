@@ -479,7 +479,7 @@ struct alignas(alignof(AbstractBindingName<frontend::TaggedParserAtomIndex>))
 //     word of `js::Scope`
 static_assert(alignof(BindingName) <= ScopeDataAlignBytes);
 template <typename SlotInfo>
-struct MOZ_EMPTY_BASES alignas(ScopeDataAlignBytes) RuntimeScopeData
+struct alignas(ScopeDataAlignBytes) RuntimeScopeData
     : public AbstractBaseScopeData<JSAtom>,
       public gc::Buffer {
   SlotInfo slotInfo;
@@ -713,7 +713,7 @@ class FunctionScope : public Scope {
     void setHasParameterExprs() { flags |= HasParameterExprsFlag; }
   };
 
-  struct MOZ_EMPTY_BASES alignas(ScopeDataAlignBytes) RuntimeData
+  struct alignas(ScopeDataAlignBytes) RuntimeData
       : public AbstractBaseScopeData<JSAtom>,
         public gc::Buffer {
     SlotInfo slotInfo;
@@ -1008,7 +1008,7 @@ class ModuleScope : public Scope {
     uint32_t usingStart = 0;
   };
 
-  struct MOZ_EMPTY_BASES alignas(ScopeDataAlignBytes) RuntimeData
+  struct alignas(ScopeDataAlignBytes) RuntimeData
       : public AbstractBaseScopeData<JSAtom>,
         public gc::Buffer {
     SlotInfo slotInfo;
@@ -1071,7 +1071,7 @@ class WasmInstanceScope : public Scope {
     uint32_t globalsStart = 0;
   };
 
-  struct MOZ_EMPTY_BASES alignas(ScopeDataAlignBytes) RuntimeData
+  struct alignas(ScopeDataAlignBytes) RuntimeData
       : public AbstractBaseScopeData<JSAtom>,
         public gc::Buffer {
     SlotInfo slotInfo;

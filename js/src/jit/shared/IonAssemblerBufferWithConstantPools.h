@@ -669,7 +669,7 @@ struct AssemblerBufferWithConstantPools : public AssemblerBuffer<Inst> {
   using PoolImpl = std::conditional_t<UseConstantPools, Pool, EmptyPool>;
 
   // The current working pool. Copied out as needed before resetting.
-  MOZ_NO_UNIQUE_ADDRESS PoolImpl pool_;
+  [[no_unique_address]] PoolImpl pool_;
 
   // Set of short-range forward branches that have not yet been bound.
   // We may need to insert veneers if the final label turns out to be out of

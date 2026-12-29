@@ -394,7 +394,7 @@ using FieldSetterType = typename GetFieldSetterType<T>::SetterArg;
    * of the field is equal to size Size will be present. We use SizedField to  \
    * remove fields of the wrong size. */                                       \
   template <size_t Size>                                                       \
-  struct MOZ_EMPTY_BASES Fields                                                \
+  struct Fields                                                                \
       : eachfield(MOZ_DECL_SYNCED_FIELD_INHERIT)                               \
             syncedcontext::Empty<SYNCED_FIELD_COUNT, Size>{};                  \
                                                                                \

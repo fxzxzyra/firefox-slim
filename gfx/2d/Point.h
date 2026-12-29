@@ -62,7 +62,7 @@ template <class Units, class>
 struct SizeTyped;
 
 template <class Units>
-struct MOZ_EMPTY_BASES IntPointTyped
+struct IntPointTyped
     : public BasePoint<int32_t, IntPointTyped<Units>, IntCoordTyped<Units>>,
       public Units {
   static_assert(IsPixel<Units>::value,
@@ -135,7 +135,7 @@ struct MOZ_EMPTY_BASES IntPointTyped
 typedef IntPointTyped<UnknownUnits> IntPoint;
 
 template <class Units, class F = Float>
-struct MOZ_EMPTY_BASES PointTyped
+struct PointTyped
     : public BasePoint<F, PointTyped<Units, F>, CoordTyped<Units, F>>,
       public Units {
   static_assert(IsPixel<Units>::value,
@@ -284,7 +284,7 @@ typedef Point4DTyped<UnknownUnits> Point4D;
 typedef Point4DTyped<UnknownUnits, double> PointDouble4D;
 
 template <class Units>
-struct MOZ_EMPTY_BASES IntSizeTyped
+struct IntSizeTyped
     : public BaseSize<int32_t, IntSizeTyped<Units>, IntCoordTyped<Units>>,
       public Units {
   static_assert(IsPixel<Units>::value,
@@ -352,7 +352,7 @@ struct MOZ_EMPTY_BASES IntSizeTyped
 typedef IntSizeTyped<UnknownUnits> IntSize;
 
 template <class Units, class F = Float>
-struct MOZ_EMPTY_BASES SizeTyped
+struct SizeTyped
     : public BaseSize<F, SizeTyped<Units, F>, CoordTyped<Units, F>>,
       public Units {
   static_assert(IsPixel<Units>::value,

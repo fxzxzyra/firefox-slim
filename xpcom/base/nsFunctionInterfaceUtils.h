@@ -62,7 +62,7 @@ class nsFunctionInterface : public nsFunctionInterfaceBase, public I {
     }
   }
 
-  MOZ_NO_UNIQUE_ADDRESS std::decay_t<F> mInvocable;
+  [[no_unique_address]] std::decay_t<F> mInvocable;
 };
 
 #endif  // nsFunctionInterfaceUtils_h

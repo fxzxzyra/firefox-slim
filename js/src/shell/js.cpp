@@ -8304,11 +8304,11 @@ class StreamCacheEntry : public AtomicRefCounted<StreamCacheEntry>,
 
   // Implement JS::OptimizedEncodingListener:
 
-  MozExternalRefCountType MOZ_XPCOM_ABI AddRef() override {
+  MozExternalRefCountType AddRef() override {
     AtomicBase::AddRef();
     return 1;  // unused
   }
-  MozExternalRefCountType MOZ_XPCOM_ABI Release() override {
+  MozExternalRefCountType Release() override {
     AtomicBase::Release();
     return 0;  // unused
   }

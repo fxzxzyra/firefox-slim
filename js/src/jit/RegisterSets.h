@@ -333,9 +333,7 @@ class ConstantOrRegister {
 
     // |constant| has a non-trivial constructor and therefore MUST be
     // placement-new'd into existence.
-    MOZ_PUSH_DISABLE_NONTRIVIAL_UNION_WARNINGS
     U() {}
-    MOZ_POP_DISABLE_NONTRIVIAL_UNION_WARNINGS
   } data;
 
  public:

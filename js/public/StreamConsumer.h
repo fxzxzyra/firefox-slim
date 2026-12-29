@@ -5,7 +5,6 @@
 #ifndef js_StreamConsumer_h
 #define js_StreamConsumer_h
 
-#include "mozilla/Attributes.h"
 #include "mozilla/RefCountType.h"
 
 #include <stddef.h>
@@ -55,8 +54,8 @@ class OptimizedEncodingListener {
  public:
   // SpiderMonkey will hold an outstanding reference count as long as it holds
   // a pointer to OptimizedEncodingListener.
-  virtual MozExternalRefCountType MOZ_XPCOM_ABI AddRef() = 0;
-  virtual MozExternalRefCountType MOZ_XPCOM_ABI Release() = 0;
+  virtual MozExternalRefCountType AddRef() = 0;
+  virtual MozExternalRefCountType Release() = 0;
 
   // SpiderMonkey may optionally call storeOptimizedEncoding() after it has
   // finished processing a streamed resource.

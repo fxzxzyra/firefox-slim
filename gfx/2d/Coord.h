@@ -112,7 +112,7 @@ struct CoordOperatorsHelper<true, Coord, Primitive> {
 };
 
 template <class Units, class Rep>
-struct MOZ_EMPTY_BASES IntCoordTyped
+struct IntCoordTyped
     : public BaseCoord<Rep, IntCoordTyped<Units, Rep>>,
       public CoordOperatorsHelper<true, IntCoordTyped<Units, Rep>, float>,
       public CoordOperatorsHelper<true, IntCoordTyped<Units, Rep>, double> {
@@ -134,7 +134,7 @@ struct MOZ_EMPTY_BASES IntCoordTyped
 };
 
 template <class Units, class F>
-struct MOZ_EMPTY_BASES CoordTyped
+struct CoordTyped
     : public BaseCoord<F, CoordTyped<Units, F>>,
       public CoordOperatorsHelper<!std::is_same_v<F, int32_t>,
                                   CoordTyped<Units, F>, int32_t>,

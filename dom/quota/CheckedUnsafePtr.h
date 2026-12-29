@@ -381,7 +381,7 @@ class CheckingPolicyAccess {
 };
 
 template <typename Derived>
-class MOZ_EMPTY_BASES CheckCheckedUnsafePtrs
+class CheckCheckedUnsafePtrs
     : private CheckingPolicyAccess,
       private detail::CheckedUnsafePtrBaseAccess {
  public:
@@ -490,7 +490,7 @@ using ReleaseAssertEnabled = std::true_type;
 // while release builds forgo all checks. (Release builds incur no size or
 // runtime penalties compared to bare pointers.)
 template <typename CheckingPolicy>
-class MOZ_EMPTY_BASES SupportsCheckedUnsafePtr
+class SupportsCheckedUnsafePtr
     : public detail::SupportCheckedUnsafePtrImpl<CheckingPolicy>,
       public detail::SupportsCheckedUnsafePtrTag {
  public:

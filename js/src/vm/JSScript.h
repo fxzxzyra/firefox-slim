@@ -1583,7 +1583,7 @@ static_assert(sizeof(ScriptWarmUpData) == sizeof(uintptr_t),
 //
 // Accessing this array just requires calling the appropriate public
 // Span-computing function.
-class MOZ_EMPTY_BASES alignas(uintptr_t) PrivateScriptData final
+class alignas(uintptr_t) PrivateScriptData final
     : public TrailingArray<PrivateScriptData>,
       public gc::Buffer {
   uint32_t ngcthings = 0;

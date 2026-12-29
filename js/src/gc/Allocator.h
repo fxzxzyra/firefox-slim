@@ -146,7 +146,7 @@ class Buffer {
 } JS_HAZ_GC_THING;
 
 template <typename T>
-class MOZ_EMPTY_BASES BufferAllocated : public T, public Buffer {
+class BufferAllocated : public T, public Buffer {
   using T::T;
 };
 

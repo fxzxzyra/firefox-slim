@@ -12,8 +12,6 @@
 #include <type_traits>
 #include <utility>
 
-#include "mozilla/Attributes.h"
-
 namespace mozilla {
 
 /**
@@ -26,8 +24,8 @@ namespace mozilla {
  */
 template <typename A, typename B>
 class CompactPair {
-  MOZ_NO_UNIQUE_ADDRESS A mFirst;
-  MOZ_NO_UNIQUE_ADDRESS B mSecond;
+  [[no_unique_address]] A mFirst;
+  [[no_unique_address]] B mSecond;
 
   template <class APack, size_t... AIs, class BPack, size_t... BIs>
   constexpr CompactPair(APack&& aFirst, std::index_sequence<AIs...>,

@@ -522,8 +522,8 @@ bool wasm::Eval(JSContext* cx, Handle<TypedArrayObject*> code,
 
 struct MOZ_STACK_CLASS SerializeListener : JS::OptimizedEncodingListener {
   // MOZ_STACK_CLASS means these can be nops.
-  MozExternalRefCountType MOZ_XPCOM_ABI AddRef() override { return 0; }
-  MozExternalRefCountType MOZ_XPCOM_ABI Release() override { return 0; }
+  MozExternalRefCountType AddRef() override { return 0; }
+  MozExternalRefCountType Release() override { return 0; }
 
   mozilla::DebugOnly<bool> called = false;
   Bytes* serialized;

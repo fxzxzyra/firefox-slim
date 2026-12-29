@@ -617,9 +617,7 @@ class TErrorResult {
 
     // |mJSException| has a non-trivial constructor and therefore MUST be
     // placement-new'd into existence.
-    MOZ_PUSH_DISABLE_NONTRIVIAL_UNION_WARNINGS
     Extra() {}  // NOLINT
-    MOZ_POP_DISABLE_NONTRIVIAL_UNION_WARNINGS
   } mExtra;
 
   Message* InitMessage(Message* aMessage) {

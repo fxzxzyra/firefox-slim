@@ -29,7 +29,7 @@ template <class Units, class F>
 struct RectTyped;
 
 template <class Units>
-struct MOZ_EMPTY_BASES IntMarginTyped
+struct IntMarginTyped
     : public BaseMargin<int32_t, IntMarginTyped<Units>, IntCoordTyped<Units>>,
       public Units {
   static_assert(IsPixel<Units>::value,
@@ -62,7 +62,7 @@ static_assert(sizeof(IntMargin) == sizeof(int32_t) * 4,
               "Would be unfortunate otherwise!");
 
 template <class Units, class F = Float>
-struct MOZ_EMPTY_BASES MarginTyped
+struct MarginTyped
     : public BaseMargin<F, MarginTyped<Units, F>, CoordTyped<Units, F>>,
       public Units {
   static_assert(IsPixel<Units>::value,
@@ -106,7 +106,7 @@ IntMarginTyped<Units> RoundedToInt(const MarginTyped<Units>& aMargin) {
 }
 
 template <class Units>
-struct MOZ_EMPTY_BASES IntRectTyped
+struct IntRectTyped
     : public BaseRect<int32_t, IntRectTyped<Units>, IntPointTyped<Units>,
                       IntSizeTyped<Units>, IntMarginTyped<Units>>,
       public Units {
@@ -264,7 +264,7 @@ static_assert(sizeof(IntRect) == sizeof(int32_t) * 4,
               "Would be unfortunate otherwise!");
 
 template <class Units, class F = Float>
-struct MOZ_EMPTY_BASES RectTyped
+struct RectTyped
     : public BaseRect<F, RectTyped<Units, F>, PointTyped<Units, F>,
                       SizeTyped<Units, F>, MarginTyped<Units, F>>,
       public Units {
