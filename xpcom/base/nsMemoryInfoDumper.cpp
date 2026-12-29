@@ -5,11 +5,11 @@
 #include "mozilla/nsMemoryInfoDumper.h"
 
 #include "mozilla/JSONWriter.h"
+#include "mozilla/Preferences.h"
 #include "mozilla/UniquePtr.h"
 #include "mozilla/dom/ContentChild.h"
 #include "mozilla/dom/ContentParent.h"
 #include "nsCycleCollector.h"
-#include "nsDirectoryServiceDefs.h"
 #include "nsDumpUtils.h"
 #include "nsGZFileWriter.h"
 #include "nsIConsoleService.h"
@@ -19,71 +19,41 @@
 #include "nsJSEnvironment.h"
 #include "nsPrintfCString.h"
 #include "nsServiceManagerUtils.h"
+#include "nsThreadUtils.h"
+#include "nsXPCOM.h"
 
-#  include <unistd.h>
-
-#  define MOZ_SUPPORTS_FIFO 1
-
-// Some Android devices seem to send RT signals to Firefox so we want to avoid
-// consuming those as they're not user triggered.
-#  define MOZ_SUPPORTS_RT_SIGNALS 1
-
-#if defined(MOZ_SUPPORTS_RT_SIGNALS)
-#  include <fcntl.h>
-#  include <sys/stat.h>
-#  include <sys/types.h>
-#endif
-
-#if defined(MOZ_SUPPORTS_FIFO)
-#  include "mozilla/Preferences.h"
-#endif
+#include <signal.h>
+#include <unistd.h>
 
 using namespace mozilla;
 using namespace mozilla::dom;
 
 namespace {
 
-class DumpMemoryInfoToTempDirRunnable : public Runnable {
- public:
-  DumpMemoryInfoToTempDirRunnable(const nsAString& aIdentifier, bool aAnonymize,
-                                  bool aMinimizeMemoryUsage)
-      : mozilla::Runnable("DumpMemoryInfoToTempDirRunnable"),
-        mIdentifier(aIdentifier),
-        mAnonymize(aAnonymize),
-        mMinimizeMemoryUsage(aMinimizeMemoryUsage) {}
-
-  NS_IMETHOD Run() override {
-    nsCOMPtr<nsIMemoryInfoDumper> dumper =
-        do_GetService("@mozilla.org/memory-info-dumper;1");
-    dumper->DumpMemoryInfoToTempDir(mIdentifier, mAnonymize,
-                                    mMinimizeMemoryUsage);
-    return NS_OK;
-  }
-
- private:
-  const nsString mIdentifier;
-  const bool mAnonymize;
-  const bool mMinimizeMemoryUsage;
-};
+void DispatchMemoryReport(bool aMinimize) {
+  NS_DispatchToMainThread(
+      NS_NewRunnableFunction("DispatchMemoryReport", [aMinimize] {
+        nsCOMPtr<nsIMemoryInfoDumper> dumper =
+            do_GetService("@mozilla.org/memory-info-dumper;1");
+        dumper->DumpMemoryInfoToTempDir(u""_ns, false, aMinimize);
+      }));
+}
 
 class GCAndCCLogDumpRunnable final : public Runnable,
                                      public nsIDumpGCAndCCLogsCallback {
  public:
   NS_DECL_ISUPPORTS_INHERITED
 
-  GCAndCCLogDumpRunnable(const nsAString& aIdentifier, bool aDumpAllTraces,
-                         bool aDumpChildProcesses)
+  explicit GCAndCCLogDumpRunnable(bool aDumpAllTraces)
       : mozilla::Runnable("GCAndCCLogDumpRunnable"),
-        mIdentifier(aIdentifier),
-        mDumpAllTraces(aDumpAllTraces),
-        mDumpChildProcesses(aDumpChildProcesses) {}
+        mDumpAllTraces(aDumpAllTraces) {}
 
   NS_IMETHOD Run() override {
     nsCOMPtr<nsIMemoryInfoDumper> dumper =
         do_GetService("@mozilla.org/memory-info-dumper;1");
 
-    dumper->DumpGCAndCCLogsToFile(mIdentifier, mDumpAllTraces,
-                                  mDumpChildProcesses, this);
+    dumper->DumpGCAndCCLogsToFile(u""_ns, mDumpAllTraces,
+                                  /* aDumpChildProcesses */ true, this);
     return NS_OK;
   }
 
@@ -96,95 +66,21 @@ class GCAndCCLogDumpRunnable final : public Runnable,
  private:
   ~GCAndCCLogDumpRunnable() = default;
 
-  const nsString mIdentifier;
   const bool mDumpAllTraces;
-  const bool mDumpChildProcesses;
 };
 
 NS_IMPL_ISUPPORTS_INHERITED(GCAndCCLogDumpRunnable, Runnable,
                             nsIDumpGCAndCCLogsCallback)
 
-}  // namespace
-
-#if defined(MOZ_SUPPORTS_RT_SIGNALS)  // {
-namespace {
-
-/*
- * The following code supports dumping about:memory upon receiving a signal.
- *
- * We listen for the following signals:
- *
- *  - SIGRTMIN:     Dump our memory reporters (and those of our child
- *                  processes),
- *  - SIGRTMIN + 1: Dump our memory reporters (and those of our child
- *                  processes) after minimizing memory usage, and
- *  - SIGRTMIN + 2: Dump the GC and CC logs in this and our child processes.
- *
- * When we receive one of these signals, we write the signal number to a pipe.
- * The IO thread then notices that the pipe has been written to, and kicks off
- * the appropriate task on the main thread.
- *
- * This scheme is similar to using signalfd(), except it's portable and it
- * doesn't require the use of sigprocmask, which is problematic because it
- * masks signals received by child processes.
- */
-
-// It turns out that at least on some systems, SIGRTMIN is not a compile-time
-// constant, so these have to be set at runtime.
-static uint8_t sDumpAboutMemorySignum;          // SIGRTMIN
-static uint8_t sDumpAboutMemoryAfterMMUSignum;  // SIGRTMIN + 1
-static uint8_t sGCAndCCDumpSignum;              // SIGRTMIN + 2
-
-void doMemoryReport(const uint8_t aRecvSig) {
-  // Dump our memory reports (but run this on the main thread!).
-  bool minimize = aRecvSig == sDumpAboutMemoryAfterMMUSignum;
-  LOG("SignalWatcher(sig %d) dispatching memory report runnable.", aRecvSig);
-  RefPtr runnable = MakeRefPtr<DumpMemoryInfoToTempDirRunnable>(
-      /* identifier = */ u""_ns,
-      /* anonymize = */ false, minimize);
-  NS_DispatchToMainThread(runnable);
-}
-
-void doGCCCDump(const uint8_t aRecvSig) {
-  LOG("SignalWatcher(sig %d) dispatching GC/CC log runnable.", aRecvSig);
-  // Dump GC and CC logs (from the main thread).
-  RefPtr runnable =
-      MakeRefPtr<GCAndCCLogDumpRunnable>(/* identifier = */ u""_ns,
-                                         /* allTraces = */ true,
-                                         /* dumpChildProcesses = */ true);
-  NS_DispatchToMainThread(runnable);
-}
-
-}  // namespace
-#endif  // MOZ_SUPPORTS_RT_SIGNALS }
-
-#if defined(MOZ_SUPPORTS_FIFO)  // {
-namespace {
-
-void doMemoryReport(const nsCString& aInputStr) {
-  bool minimize = aInputStr.EqualsLiteral("minimize memory report");
-  LOG("FifoWatcher(command:%s) dispatching memory report runnable.",
-      aInputStr.get());
-  RefPtr runnable = MakeRefPtr<DumpMemoryInfoToTempDirRunnable>(
-      /* identifier = */ u""_ns,
-      /* anonymize = */ false, minimize);
-  NS_DispatchToMainThread(runnable);
-}
-
-void doGCCCDump(const nsCString& aInputStr) {
-  bool doAllTracesGCCCDump = aInputStr.EqualsLiteral("gc log");
-  LOG("FifoWatcher(command:%s) dispatching GC/CC log runnable.",
-      aInputStr.get());
-  RefPtr runnable = MakeRefPtr<GCAndCCLogDumpRunnable>(
-      /* identifier = */ u""_ns, doAllTracesGCCCDump,
-      /* dumpChildProcesses = */ true);
+void DispatchGCAndCCLogs(bool aAllTraces) {
+  RefPtr runnable = MakeRefPtr<GCAndCCLogDumpRunnable>(aAllTraces);
   NS_DispatchToMainThread(runnable);
 }
 
 bool SetupFifo() {
-#  ifdef DEBUG
+#ifdef DEBUG
   static bool fifoCallbacksRegistered = false;
-#  endif
+#endif
 
   if (!FifoWatcher::MaybeCreate()) {
     return false;
@@ -194,21 +90,20 @@ bool SetupFifo() {
              "FifoWatcher callbacks should be registered only once");
 
   FifoWatcher* fw = FifoWatcher::GetSingleton();
-  // Dump our memory reports (but run this on the main thread!).
-  fw->RegisterCallback("memory report"_ns, doMemoryReport);
-  fw->RegisterCallback("minimize memory report"_ns, doMemoryReport);
-  // Dump GC and CC logs (from the main thread).
-  fw->RegisterCallback("gc log"_ns, doGCCCDump);
-  fw->RegisterCallback("abbreviated gc log"_ns, doGCCCDump);
+  fw->RegisterCallback("memory report"_ns, [] { DispatchMemoryReport(false); });
+  fw->RegisterCallback("minimize memory report"_ns,
+                       [] { DispatchMemoryReport(true); });
+  fw->RegisterCallback("gc log"_ns, [] { DispatchGCAndCCLogs(true); });
+  fw->RegisterCallback("abbreviated gc log"_ns,
+                       [] { DispatchGCAndCCLogs(false); });
 
-#  ifdef DEBUG
+#ifdef DEBUG
   fifoCallbacksRegistered = true;
-#  endif
+#endif
   return true;
 }
 
 void OnFifoEnabledChange(const char* /*unused*/, void* /*unused*/) {
-  LOG("%s changed", FifoWatcher::kPrefName);
   if (SetupFifo()) {
     Preferences::UnregisterCallback(OnFifoEnabledChange,
                                     FifoWatcher::kPrefName);
@@ -216,7 +111,6 @@ void OnFifoEnabledChange(const char* /*unused*/, void* /*unused*/) {
 }
 
 }  // namespace
-#endif  // MOZ_SUPPORTS_FIFO }
 
 NS_IMPL_ISUPPORTS(nsMemoryInfoDumper, nsIMemoryInfoDumper)
 
@@ -226,21 +120,11 @@ nsMemoryInfoDumper::~nsMemoryInfoDumper() = default;
 
 /* static */
 void nsMemoryInfoDumper::Initialize() {
-#if defined(MOZ_SUPPORTS_RT_SIGNALS)
   SignalPipeWatcher* sw = SignalPipeWatcher::GetSingleton();
+  sw->RegisterCallback(SIGRTMIN, [] { DispatchMemoryReport(false); });
+  sw->RegisterCallback(SIGRTMIN + 1, [] { DispatchMemoryReport(true); });
+  sw->RegisterCallback(SIGRTMIN + 2, [] { DispatchGCAndCCLogs(true); });
 
-  // Dump memory reporters (and those of our child processes)
-  sDumpAboutMemorySignum = SIGRTMIN;
-  sw->RegisterCallback(sDumpAboutMemorySignum, doMemoryReport);
-  // Dump our memory reporters after minimizing memory usage
-  sDumpAboutMemoryAfterMMUSignum = SIGRTMIN + 1;
-  sw->RegisterCallback(sDumpAboutMemoryAfterMMUSignum, doMemoryReport);
-  // Dump the GC and CC logs in this and our child processes.
-  sGCAndCCDumpSignum = SIGRTMIN + 2;
-  sw->RegisterCallback(sGCAndCCDumpSignum, doGCCCDump);
-#endif
-
-#if defined(MOZ_SUPPORTS_FIFO)
   if (!SetupFifo()) {
     // NB: This gets loaded early enough that it's possible there is a user pref
     //     set to enable the fifo watcher that has not been loaded yet. Register
@@ -248,7 +132,6 @@ void nsMemoryInfoDumper::Initialize() {
     //     a user pref.
     Preferences::RegisterCallback(OnFifoEnabledChange, FifoWatcher::kPrefName);
   }
-#endif
 }
 
 static void EnsureNonEmptyIdentifier(nsAString& aIdentifier) {
@@ -482,23 +365,10 @@ class TempDirFinishCallback final : public nsIFinishDumpingCallback {
         mReportsFilename(aReportsFinalFilename) {}
 
   NS_IMETHOD Callback(nsISupports* aData) override {
-    // Rename the memory reports file, now that we're done writing all the
-    // files. Its final name is "memory-report<-identifier>-<pid>.json.gz".
-
+    // Reserve a unique name before publishing the completed report.
     nsCOMPtr<nsIFile> reportsFinalFile;
-    nsresult rv = NS_GetSpecialDirectory(NS_OS_TEMP_DIR,
-                                         getter_AddRefs(reportsFinalFile));
-    if (NS_WARN_IF(NS_FAILED(rv))) {
-      return rv;
-    }
-
-
-    rv = reportsFinalFile->AppendNative(mReportsFilename);
-    if (NS_WARN_IF(NS_FAILED(rv))) {
-      return rv;
-    }
-
-    rv = reportsFinalFile->CreateUnique(nsIFile::NORMAL_FILE_TYPE, 0600);
+    nsresult rv =
+        nsDumpUtils::CreateUniqueTempFile(mReportsFilename, reportsFinalFile);
     if (NS_WARN_IF(NS_FAILED(rv))) {
       return rv;
     }
@@ -523,7 +393,7 @@ class TempDirFinishCallback final : public nsIFinishDumpingCallback {
     }
 
     nsString path;
-    mReportsTmpFile->GetPath(path);
+    rv = mReportsTmpFile->GetPath(path);
     if (NS_WARN_IF(NS_FAILED(rv))) {
       return rv;
     }
@@ -630,23 +500,14 @@ nsMemoryInfoDumper::DumpMemoryInfoToTempDir(const nsAString& aIdentifier,
   // looking for memory report dumps to grab a file before we're finished
   // writing to it.
 
-  // The "unified" indicates that we merge the memory reports from all
-  // processes and write out one file, rather than a separate file for
-  // each process as was the case before bug 946407.  This is so that
-  // the get_about_memory.py script in the B2G repository can
-  // determine when it's done waiting for files to appear.
+  // The unified report includes all processes.
   nsCString reportsFinalFilename;
   MakeFilename("unified-memory-report", identifier, getpid(), "json.gz",
                reportsFinalFilename);
 
   nsCOMPtr<nsIFile> reportsTmpFile;
-  nsresult rv;
-  // In Android case, this function will open a file named aFilename under
-  // specific folder (/data/local/tmp/memory-reports). Otherwise, it will
-  // open a file named aFilename under "NS_OS_TEMP_DIR".
-  rv = nsDumpUtils::OpenTempFile("incomplete-"_ns + reportsFinalFilename,
-                                 getter_AddRefs(reportsTmpFile),
-                                 "memory-reports"_ns);
+  nsresult rv = nsDumpUtils::CreateUniqueTempFile(
+      "incomplete-"_ns + reportsFinalFilename, reportsTmpFile);
   if (NS_WARN_IF(NS_FAILED(rv))) {
     return rv;
   }
@@ -678,17 +539,14 @@ nsresult nsMemoryInfoDumper::OpenDMDFile(const nsAString& aIdentifier, int aPid,
   // have been run (above), but before the memory-reports file has been
   // renamed (so scripts can detect the DMD file, if present).
 
-  nsresult rv;
   nsCOMPtr<nsIFile> dmdFile;
-  rv = nsDumpUtils::OpenTempFile(dmdFilename, getter_AddRefs(dmdFile),
-                                 "memory-reports"_ns);
+  nsresult rv = nsDumpUtils::CreateUniqueTempFile(dmdFilename, dmdFile);
   if (NS_WARN_IF(NS_FAILED(rv))) {
     return rv;
   }
   rv = dmdFile->OpenANSIFileDesc("wb", aOutFile);
   NS_WARNING_ASSERTION(NS_SUCCEEDED(rv), "OpenANSIFileDesc failed");
 
-  // Print the path, because on some platforms (e.g. Mac) it's not obvious.
   dmd::StatusMsg("opened %s for writing\n", dmdFile->HumanReadablePath().get());
 
   return rv;

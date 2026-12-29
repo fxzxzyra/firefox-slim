@@ -8,17 +8,12 @@
 #include "base/message_loop.h"
 #include "mozilla/Mutex.h"
 #include "mozilla/StaticPtr.h"
+#include "nsCOMPtr.h"
+#include "nsIFile.h"
 #include "nsIObserver.h"
 #include "nsTArray.h"
 #include "nsThreadUtils.h"
 #include "nsXULAppAPI.h"
-
-#ifdef LOG
-#  undef LOG
-#endif
-
-#  define LOG(...)
-
 
 /**
  * Abstract base class for something which watches an fd and takes action when
@@ -59,8 +54,7 @@ class FdWatcher : public MessageLoopForIO::Watcher, public nsIObserver {
    */
   void Init();
 
-  // Implementations may call this function multiple times if they ensure that
-
+  // Stop watching before restarting with a new descriptor.
   virtual void StartWatching();
 
   // Since implementations can call StartWatching() multiple times, they can of
@@ -79,10 +73,10 @@ class FdWatcher : public MessageLoopForIO::Watcher, public nsIObserver {
   }
 };
 
-typedef void (*FifoCallback)(const nsCString& aInputStr);
+using DumpCallback = void (*)();
 struct FifoInfo {
   nsCString mCommand;
-  FifoCallback mCallback;
+  DumpCallback mCallback;
 };
 typedef nsTArray<FifoInfo> FifoInfoArray;
 
@@ -91,16 +85,13 @@ class FifoWatcher : public FdWatcher {
   /**
    * The name of the preference used to enable/disable the FifoWatcher.
    */
-  // The length of this array must match the size of the string constant in
-  // the definition in nsDumpUtils.cpp. A mismatch will result in a compile-time
-  // error.
-  static const char kPrefName[38];
+  static constexpr char kPrefName[] = "memory_info_dumper.watch_fifo.enabled";
 
   static FifoWatcher* GetSingleton();
 
   static bool MaybeCreate();
 
-  void RegisterCallback(const nsCString& aCommand, FifoCallback aCallback);
+  void RegisterCallback(const nsCString& aCommand, DumpCallback aCallback);
 
   virtual ~FifoWatcher();
 
@@ -121,10 +112,9 @@ class FifoWatcher : public FdWatcher {
   FifoInfoArray mFifoInfo MOZ_GUARDED_BY(mFifoInfoLock);
 };
 
-typedef void (*PipeCallback)(const uint8_t aRecvSig);
 struct SignalInfo {
   uint8_t mSignal;
-  PipeCallback mCallback;
+  DumpCallback mCallback;
 };
 typedef nsTArray<SignalInfo> SignalInfoArray;
 
@@ -132,7 +122,7 @@ class SignalPipeWatcher : public FdWatcher {
  public:
   static SignalPipeWatcher* GetSingleton();
 
-  void RegisterCallback(uint8_t aSignal, PipeCallback aCallback);
+  void RegisterCallback(uint8_t aSignal, DumpCallback aCallback);
 
   void RegisterSignalHandler(uint8_t aSignal = 0);
 
@@ -155,21 +145,11 @@ class SignalPipeWatcher : public FdWatcher {
   SignalInfoArray mSignalInfo MOZ_GUARDED_BY(mSignalInfoLock);
 };
 
-
 class nsDumpUtils {
  public:
-  enum Mode { CREATE, CREATE_UNIQUE };
-
-  /**
-   * This function creates a new unique file based on |aFilename| in a
-   * world-readable temp directory. This is the system temp directory
-   * or, in the case of Android, the downloads directory. If |aFile| is
-   * non-null, it is assumed to point to a folder, and that folder is used
-   * instead.
-   */
-  static nsresult OpenTempFile(const nsACString& aFilename, nsIFile** aFile,
-                               const nsACString& aFoldername = ""_ns,
-                               Mode aMode = CREATE_UNIQUE);
+  // Pass a directory in aFile to override the system temporary directory.
+  static nsresult CreateUniqueTempFile(const nsACString& aFilename,
+                                       nsCOMPtr<nsIFile>& aFile);
 };
 
 #endif

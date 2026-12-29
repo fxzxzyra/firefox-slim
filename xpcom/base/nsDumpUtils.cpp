@@ -5,32 +5,25 @@
 #include "nsDumpUtils.h"
 
 #include <errno.h>
+#include <fcntl.h>
+#include <signal.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "SpecialSystemDirectory.h"
+#include "mozilla/Atomics.h"
 #include "mozilla/ClearOnShutdown.h"
+#include "mozilla/Preferences.h"
 #include "mozilla/Services.h"
 #include "nsDirectoryServiceDefs.h"
 #include "nsDirectoryServiceUtils.h"
 #include "nsIObserverService.h"
-#include "prenv.h"
-
-#  include <fcntl.h>
-#  include <signal.h>
-#  include <sys/stat.h>
-#  include <unistd.h>
-
-#  include "mozilla/Preferences.h"
 
 using namespace mozilla;
 
 /*
  * The following code supports triggering a registered callback upon
  * receiving a specific signal.
- *
- * Take about:memory for example, we register
- * 1. doGCCCDump for doMemoryReport
- * 2. doMemoryReport for sDumpAboutMemorySignum(SIGRTMIN)
- *                       and sDumpAboutMemoryAfterMMUSignum(SIGRTMIN+1).
  *
  * When we receive one of these signals, we write the signal number to a pipe.
  * The IO thread then notices that the pipe has been written to, and kicks off
@@ -45,16 +38,16 @@ using namespace mozilla;
 // specific signal occurs.
 static Atomic<int> sDumpPipeWriteFd(-1);
 
-const char FifoWatcher::kPrefName[] = "memory_info_dumper.watch_fifo.enabled";
-
 static void DumpSignalHandler(int aSignum) {
   // This is a signal handler, so everything in here needs to be
   // async-signal-safe.  Be careful!
 
-  if (sDumpPipeWriteFd != -1) {
-    uint8_t signum = static_cast<int>(aSignum);
-    [[maybe_unused]] ssize_t r =
-        write(sDumpPipeWriteFd, &signum, sizeof(signum));
+  int fd = sDumpPipeWriteFd;
+  if (fd != -1) {
+    int savedErrno = errno;
+    uint8_t signum = static_cast<uint8_t>(aSignum);
+    [[maybe_unused]] ssize_t written = write(fd, &signum, sizeof(signum));
+    errno = savedErrno;
   }
 }
 
@@ -79,7 +72,6 @@ void FdWatcher::StartWatching() {
 
   mFd = OpenFd();
   if (mFd == -1) {
-    LOG("FdWatcher: OpenFd failed.");
     return;
   }
 
@@ -113,12 +105,11 @@ SignalPipeWatcher* SignalPipeWatcher::GetSingleton() {
 }
 
 void SignalPipeWatcher::RegisterCallback(uint8_t aSignal,
-                                         PipeCallback aCallback) {
+                                         DumpCallback aCallback) {
   MutexAutoLock lock(mSignalInfoLock);
 
   for (SignalInfoArray::index_type i = 0; i < mSignalInfo.Length(); ++i) {
     if (mSignalInfo[i].mSignal == aSignal) {
-      LOG("Register Signal(%d) callback failed! (DUPLICATE)", aSignal);
       return;
     }
   }
@@ -134,18 +125,13 @@ void SignalPipeWatcher::RegisterSignalHandler(uint8_t aSignal) {
   action.sa_handler = DumpSignalHandler;
 
   if (aSignal) {
-    if (sigaction(aSignal, &action, nullptr)) {
-      LOG("SignalPipeWatcher failed to register sig %d.", aSignal);
-    }
-  } else {
-    MutexAutoLock lock(mSignalInfoLock);
-    for (SignalInfoArray::index_type i = 0; i < mSignalInfo.Length(); i++) {
-      if (sigaction(mSignalInfo[i].mSignal, &action, nullptr)) {
-        LOG("SignalPipeWatcher failed to register signal(%d) "
-            "dump signal handler.",
-            mSignalInfo[i].mSignal);
-      }
-    }
+    (void)NS_WARN_IF(sigaction(aSignal, &action, nullptr) != 0);
+    return;
+  }
+
+  MutexAutoLock lock(mSignalInfoLock);
+  for (const auto& info : mSignalInfo) {
+    (void)NS_WARN_IF(sigaction(info.mSignal, &action, nullptr) != 0);
   }
 }
 
@@ -161,20 +147,15 @@ int SignalPipeWatcher::OpenFd() {
   // Create a pipe.  When we receive a signal in our signal handler, we'll
   // write the signum to the write-end of this pipe.
   int pipeFds[2];
-  if (pipe(pipeFds)) {
-    LOG("SignalPipeWatcher failed to create pipe.");
+  // Never block a signal handler if the IO thread has not drained the pipe.
+  if (pipe2(pipeFds, O_CLOEXEC | O_NONBLOCK)) {
     return -1;
   }
 
-  // Close this pipe on calls to exec().
-  fcntl(pipeFds[0], F_SETFD, FD_CLOEXEC);
-  fcntl(pipeFds[1], F_SETFD, FD_CLOEXEC);
-
-  int readFd = pipeFds[0];
   sDumpPipeWriteFd = pipeFds[1];
 
   RegisterSignalHandler();
-  return readFd;
+  return pipeFds[0];
 }
 
 void SignalPipeWatcher::StopWatching() {
@@ -188,7 +169,9 @@ void SignalPipeWatcher::StopWatching() {
   //     had.
   //  3) receive a signal, then write to the fd.
   int pipeWriteFd = sDumpPipeWriteFd.exchange(-1);
-  close(pipeWriteFd);
+  if (pipeWriteFd != -1) {
+    close(pipeWriteFd);
+  }
 
   FdWatcher::StopWatching();
 }
@@ -199,21 +182,16 @@ void SignalPipeWatcher::OnFileCanReadWithoutBlocking(int aFd) {
   uint8_t signum;
   ssize_t numReceived = read(aFd, &signum, sizeof(signum));
   if (numReceived != sizeof(signum)) {
-    LOG("Error reading from buffer in "
-        "SignalPipeWatcher::OnFileCanReadWithoutBlocking.");
     return;
   }
 
-  {
-    MutexAutoLock lock(mSignalInfoLock);
-    for (SignalInfoArray::index_type i = 0; i < mSignalInfo.Length(); i++) {
-      if (signum == mSignalInfo[i].mSignal) {
-        mSignalInfo[i].mCallback(signum);
-        return;
-      }
+  MutexAutoLock lock(mSignalInfoLock);
+  for (const auto& info : mSignalInfo) {
+    if (signum == info.mSignal) {
+      info.mCallback();
+      return;
     }
   }
-  LOG("SignalPipeWatcher got unexpected signum.");
 }
 
 StaticRefPtr<FifoWatcher> FifoWatcher::sSingleton;
@@ -241,7 +219,6 @@ bool FifoWatcher::MaybeCreate() {
   }
 
   if (!Preferences::GetBool(kPrefName, false)) {
-    LOG("Fifo watcher disabled via pref.");
     return false;
   }
 
@@ -253,12 +230,11 @@ bool FifoWatcher::MaybeCreate() {
 }
 
 void FifoWatcher::RegisterCallback(const nsCString& aCommand,
-                                   FifoCallback aCallback) {
+                                   DumpCallback aCallback) {
   MutexAutoLock lock(mFifoInfoLock);
 
   for (FifoInfoArray::index_type i = 0; i < mFifoInfo.Length(); ++i) {
     if (mFifoInfo[i].mCommand.Equals(aCommand)) {
-      LOG("Register command(%s) callback failed! (DUPLICATE)", aCommand.get());
       return;
     }
   }
@@ -269,8 +245,8 @@ void FifoWatcher::RegisterCallback(const nsCString& aCommand,
 FifoWatcher::~FifoWatcher() = default;
 
 int FifoWatcher::OpenFd() {
-  // If the memory_info_dumper.directory pref is specified, put the fifo
-  // there.  Otherwise, put it into the system's tmp directory.
+  // If the memory_info_dumper.watch_fifo.directory pref is specified, put the
+  // fifo there.  Otherwise, put it into the system's tmp directory.
 
   nsCOMPtr<nsIFile> file;
 
@@ -278,7 +254,6 @@ int FifoWatcher::OpenFd() {
   if (mDirPath.Length() > 0) {
     rv = XRE_GetFileFromPath(mDirPath.get(), getter_AddRefs(file));
     if (NS_FAILED(rv)) {
-      LOG("FifoWatcher failed to open file \"%s\"", mDirPath.get());
       return -1;
     }
   } else {
@@ -302,17 +277,11 @@ int FifoWatcher::OpenFd() {
   // unlink might fail because the file doesn't exist, or for other reasons.
   // But we don't care it fails; any problems will be detected later, when we
   // try to mkfifo or open the file.
-  if (unlink(path.get())) {
-    LOG("FifoWatcher::OpenFifo unlink failed; errno=%d.  "
-        "Continuing despite error.",
-        errno);
-  }
+  (void)unlink(path.get());
 
   if (mkfifo(path.get(), 0766)) {
-    LOG("FifoWatcher::OpenFifo mkfifo failed; errno=%d", errno);
     return -1;
   }
-
 
   int fd;
   do {
@@ -320,11 +289,10 @@ int FifoWatcher::OpenFd() {
     // particular, open() will block until someone else has opened it for
     // writing!  We want open() to succeed and read() to block, so we open
     // with NONBLOCK and then fcntl that away.
-    fd = open(path.get(), O_RDONLY | O_NONBLOCK);
+    fd = open(path.get(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
   } while (fd == -1 && errno == EINTR);
 
   if (fd == -1) {
-    LOG("FifoWatcher::OpenFifo open failed; errno=%d", errno);
     return -1;
   }
 
@@ -341,9 +309,8 @@ void FifoWatcher::OnFileCanReadWithoutBlocking(int aFd) {
   MOZ_ASSERT(XRE_GetAsyncIOEventTarget()->IsOnCurrentThread());
 
   char buf[1024];
-  int nread;
+  ssize_t nread;
   do {
-    // sizeof(buf) - 1 to leave space for the null-terminator.
     nread = read(aFd, buf, sizeof(buf));
   } while (nread == -1 && errno == EINTR);
 
@@ -351,7 +318,6 @@ void FifoWatcher::OnFileCanReadWithoutBlocking(int aFd) {
     // We want to avoid getting into a situation where
     // OnFileCanReadWithoutBlocking is called in an infinite loop, so when
     // something goes wrong, stop watching the fifo altogether.
-    LOG("FifoWatcher hit an error (%d) and is quitting.", errno);
     StopWatching();
     return;
   }
@@ -361,7 +327,6 @@ void FifoWatcher::OnFileCanReadWithoutBlocking(int aFd) {
     // to close and re-open the fifo; if we don't,
     // OnFileCanWriteWithoutBlocking will be called in an infinite loop.
 
-    LOG("FifoWatcher closing and re-opening fifo.");
     StopWatching();
     StartWatching();
     return;
@@ -375,58 +340,30 @@ void FifoWatcher::OnFileCanReadWithoutBlocking(int aFd) {
   // it'll actually write "foo\n" to the fifo.
   inputStr.Trim("\b\t\r\n");
 
-  {
-    MutexAutoLock lock(mFifoInfoLock);
-
-    for (FifoInfoArray::index_type i = 0; i < mFifoInfo.Length(); i++) {
-      const nsCString commandStr = mFifoInfo[i].mCommand;
-      if (inputStr == commandStr.get()) {
-        mFifoInfo[i].mCallback(inputStr);
-        return;
-      }
+  MutexAutoLock lock(mFifoInfoLock);
+  for (const auto& info : mFifoInfo) {
+    if (inputStr == info.mCommand) {
+      info.mCallback();
+      return;
     }
   }
-  LOG("Got unexpected value from fifo; ignoring it.");
 }
 
-
-// In Android case, this function will open a file named aFilename under
-// /data/local/tmp/"aFoldername".
-// Otherwise, it will open a file named aFilename under "NS_OS_TEMP_DIR".
 /* static */
-nsresult nsDumpUtils::OpenTempFile(
-    const nsACString& aFilename, nsIFile** aFile,
-    [[maybe_unused]] const nsACString& aFoldername, Mode aMode) {
-  nsresult rv;
-  if (!*aFile) {
-    if (NS_IsMainThread()) {
-      // This allows tests to override, but isn't safe off-mainthread.
-      rv = NS_GetSpecialDirectory(NS_OS_TEMP_DIR, aFile);
-    } else {
-      rv = GetSpecialSystemDirectory(OS_TemporaryDirectory, aFile);
-    }
-    if (NS_WARN_IF(NS_FAILED(rv))) {
-      return rv;
-    }
+nsresult nsDumpUtils::CreateUniqueTempFile(const nsACString& aFilename,
+                                           nsCOMPtr<nsIFile>& aFile) {
+  if (!aFile) {
+    // Only the main thread can use the directory service and its test
+    // overrides.
+    nsresult rv =
+        NS_IsMainThread()
+            ? NS_GetSpecialDirectory(NS_OS_TEMP_DIR, getter_AddRefs(aFile))
+            : GetSpecialSystemDirectory(OS_TemporaryDirectory,
+                                        getter_AddRefs(aFile));
+    NS_ENSURE_SUCCESS(rv, rv);
   }
 
-
-  nsCOMPtr<nsIFile> file(*aFile);
-
-  rv = file->AppendNative(aFilename);
-  if (NS_WARN_IF(NS_FAILED(rv))) {
-    return rv;
-  }
-
-  if (aMode == CREATE_UNIQUE) {
-    rv = file->CreateUnique(nsIFile::NORMAL_FILE_TYPE, 0666);
-  } else {
-    rv = file->Create(nsIFile::NORMAL_FILE_TYPE, 0666);
-  }
-  if (NS_WARN_IF(NS_FAILED(rv))) {
-    return rv;
-  }
-
-
-  return NS_OK;
+  nsresult rv = aFile->AppendNative(aFilename);
+  NS_ENSURE_SUCCESS(rv, rv);
+  return aFile->CreateUnique(nsIFile::NORMAL_FILE_TYPE, 0600);
 }

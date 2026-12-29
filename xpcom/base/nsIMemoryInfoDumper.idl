@@ -93,16 +93,10 @@ interface nsIMemoryInfoDumper : nsISupports
                                     in boolean aMinimizeMemoryUsage);
 
   /**
-   * Similar to dumpMemoryReportsToNamedFile, this method dumps gzipped memory
-   * reports for this process and its child processes to files in the tmp
-   * directory called memory-reports-<identifier>-<pid>.json.gz (or something
-   * similar, such as memory-reports-<identifier>-<pid>-1.json.gz; no existing
-   * file will be overwritten).
-   *
-   * If DMD is enabled, this method also dumps gzipped DMD output for this
-   * process and its child processes to files in the tmp directory called
-   * dmd-<identifier>-<pid>.txt.gz (or something similar; again, no existing
-   * file will be overwritten).
+   * Write a unified gzip report for this process and its children to the
+   * temporary directory as unified-memory-report-<identifier>-<pid>.json.gz.
+   * DMD also writes dmd-<identifier>-<pid>.json.gz for each enabled process.
+   * Filenames are made unique to avoid overwriting earlier dumps.
    *
    * @param aIdentifier this identifier will appear in the filename of our
    *   about:memory dump and those of our children.

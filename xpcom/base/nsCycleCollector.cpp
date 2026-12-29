@@ -1603,28 +1603,17 @@ class nsCycleCollectorLogSinkToFile final : public nsICycleCollectorLogSink {
                              mFilenameIdentifier.IsEmpty() ? "" : ".",
                              NS_ConvertUTF16toUTF8(mFilenameIdentifier).get());
 
-    // Get the log directory either from $MOZ_CC_LOG_DIRECTORY or from
-    // the fallback directories in OpenTempFile.  We don't use an nsCOMPtr
-    // here because OpenTempFile uses an in/out param and getter_AddRefs
-    // wouldn't work.
-    nsIFile* logFile = nullptr;
+    nsCOMPtr<nsIFile> logFile;
     if (char* env = PR_GetEnv("MOZ_CC_LOG_DIRECTORY")) {
-      (void)NS_WARN_IF(
-          NS_FAILED(NS_NewNativeLocalFile(nsCString(env), &logFile)));
+      (void)NS_WARN_IF(NS_FAILED(
+          NS_NewNativeLocalFile(nsCString(env), getter_AddRefs(logFile))));
     }
 
-    // On Android or B2G, this function will open a file named
-    // aFilename under a memory-reporting-specific folder
-    // (/data/local/tmp/memory-reports). Otherwise, it will open a
-    // file named aFilename under "NS_OS_TEMP_DIR".
-    nsresult rv =
-        nsDumpUtils::OpenTempFile(filename, &logFile, "memory-reports"_ns);
-    if (NS_FAILED(rv)) {
-      NS_IF_RELEASE(logFile);
+    if (NS_WARN_IF(
+            NS_FAILED(nsDumpUtils::CreateUniqueTempFile(filename, logFile)))) {
       return nullptr;
     }
-
-    return dont_AddRef(logFile);
+    return logFile.forget();
   }
 
   nsresult OpenLog(FileInfo* aLog) {
