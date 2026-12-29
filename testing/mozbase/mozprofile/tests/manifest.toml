@@ -13,8 +13,6 @@ subsuite = "mozbase"
 
 ["test_nonce.py"]
 
-["test_permissions.py"]
-
 ["test_preferences.py"]
 
 ["test_profile.py"]

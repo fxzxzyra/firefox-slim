@@ -5,8 +5,7 @@ applications (Firefox, Thunderbird, etc.). In addition to creating profiles,
 mozprofile can install [addons] and set preferences. Mozprofile can be utilized
 from the command line or as an API.
 
-The preferred way of setting up profile data (addons, permissions, preferences
-etc) is by passing them to the [profile] constructor.
+Pass addons and preferences to the [profile] constructor.
 
 ## Addons
 
@@ -47,16 +46,15 @@ user.js
 To run mozprofile from the command line enter:
 `mozprofile --help` for a list of options.
 
-## Permissions
+## Server locations
 
 ```{eval-rst}
 .. automodule:: mozprofile.permissions
    :members:
 ```
 
-You can set permissions by creating a `ServerLocations` object that you pass
-to the `Profile` constructor. Hosts can be added to it with
-`add_host(host, port)`. `port` can be 0.
+Use `ServerLocations` to read test origins from a server locations file.
+Mochitest uses these origins when setting up its HTTP server and SSL tunnel.
 
 ## Preferences
 
@@ -96,6 +94,5 @@ their management.
 [addonmanager]: https://hg.mozilla.org/mozilla-central/file/tip/testing/mozbase/mozprofile/mozprofile/addons.py
 [addons]: https://developer.mozilla.org/en/addons
 [documentation]: http://support.mozilla.com/en-US/kb/Profiles
-[here]: https://hg.mozilla.org/mozilla-central/file/tip/testing/mozbase/mozprofile/mozprofile/permissions.py
 [mozprofile]: https://hg.mozilla.org/mozilla-central/file/tip/testing/mozbase/mozprofile
 [mozprofile.profile]: https://hg.mozilla.org/mozilla-central/file/tip/testing/mozbase/mozprofile/mozprofile/profile.py

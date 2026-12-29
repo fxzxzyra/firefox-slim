@@ -16,7 +16,6 @@ from mozbuild.base import BinaryNotFoundException, MozbuildObject
 from mozfile import json
 from mozhttpd import MozHttpd
 from mozprofile import FirefoxProfile, Preferences
-from mozprofile.permissions import ServerLocations
 from mozrunner import CLI, FirefoxRunner
 
 PORT = 8888
@@ -211,9 +210,6 @@ if __name__ == "__main__":
         js3_httpd.start(block=False)
         print("started JS3 server on port 8001")
 
-    locations = ServerLocations()
-    locations.add_host(host="127.0.0.1", port=PORT, options="primary,privileged")
-
     old_profraw_files = glob.glob("*.profraw")
     for f in old_profraw_files:
         os.remove(f)
@@ -248,7 +244,6 @@ if __name__ == "__main__":
                     build.topsrcdir, "tools", "quitter", "quitter@mozilla.org.xpi"
                 )
             ],
-            locations=locations,
         )
 
         env = os.environ.copy()

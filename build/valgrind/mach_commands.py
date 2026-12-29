@@ -43,7 +43,6 @@ def valgrind_test(command_context, suppressions):
 
     from mozhttpd import MozHttpd
     from mozprofile import FirefoxProfile, Preferences
-    from mozprofile.permissions import ServerLocations
     from mozrunner import FirefoxRunner
     from mozrunner.utils import findInPath
     from valgrind.output_handler import OutputHandler
@@ -84,16 +83,10 @@ def valgrind_test(command_context, suppressions):
             command_context.topsrcdir, "tools", "quitter", "quitter@mozilla.org.xpi"
         )
 
-        locations = ServerLocations()
-        locations.add_host(
-            host="127.0.0.1", port=httpd.httpd.server_port, options="primary"
-        )
-
         profile = FirefoxProfile(
             profile=profilePath,
             preferences=prefs,
             addons=[quitter],
-            locations=locations,
         )
 
         firefox_args = [httpd.get_url()]

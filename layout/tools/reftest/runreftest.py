@@ -285,8 +285,6 @@ class RefTest:
         options,
         tests=None,
         manifests=None,
-        server="localhost",
-        port=0,
         profile_to_clone=None,
         prefs=None,
     ):
@@ -296,15 +294,10 @@ class RefTest:
         :param tests: List of test objects to run
         :param manifests: List of manifest files to parse (only takes effect
                           if tests were not passed in)
-        :param server: Server name to use for http tests
         :param profile_to_clone: Path to a profile to use as the basis for the
                                  test profile
         :param prefs: Extra preferences to set in the profile
         """
-        locations = mozprofile.permissions.ServerLocations()
-        locations.add_host(server, scheme="http", port=port)
-        locations.add_host(server, scheme="https", port=port)
-
         # A trailing slash identifies a directory to the Linux sandbox.
         sandbox_allowlist_paths = [
             os.path.join(path, "") for path in options.sandboxReadWhitelist
@@ -323,7 +316,6 @@ class RefTest:
 
         kwargs = {
             "addons": addons,
-            "locations": locations,
             "allowlistpaths": sandbox_allowlist_paths,
         }
         if profile_to_clone:

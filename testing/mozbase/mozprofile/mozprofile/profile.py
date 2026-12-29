@@ -15,7 +15,6 @@ from shutil import copytree
 import mozfile
 
 from .addons import AddonManager
-from .permissions import Permissions
 from .prefs import Preferences
 
 __all__ = [
@@ -183,8 +182,6 @@ class Profile(BaseProfile):
         profile=None,
         addons=None,
         preferences=None,
-        locations=None,
-        proxy=None,
         restore=True,
         allowlistpaths=None,
         **kwargs,
@@ -193,8 +190,6 @@ class Profile(BaseProfile):
         :param profile: Path to the profile
         :param addons: String of one or list of addons to install
         :param preferences: Dictionary or class of preferences
-        :param locations: ServerLocations object
-        :param proxy: Setup a proxy
         :param restore: Flag for removing all custom settings during cleanup
         :param allowlistpaths: List of paths to pass to Firefox to allow read
             access to from the content process sandbox.
@@ -207,8 +202,6 @@ class Profile(BaseProfile):
             **kwargs,
         )
 
-        self._locations = locations
-        self._proxy = proxy
         self._allowlistpaths = allowlistpaths
 
         # Initialize all class members
@@ -236,8 +229,6 @@ class Profile(BaseProfile):
         # Set additional preferences
         self.set_preferences(self._preferences)
 
-        self.permissions = Permissions(self._locations)
-
         if self._allowlistpaths:
             prefs_js = []
             # On macOS we don't want to support a generalized read whitelist,
@@ -260,8 +251,6 @@ class Profile(BaseProfile):
                     ",".join(self._allowlistpaths),
                 ))
             self.set_preferences(prefs_js, "prefs.js")
-
-        self.set_proxy(self._proxy)
 
         # handle add-on installation
         self.addons = AddonManager(self.profile, restore=self.restore)
@@ -287,12 +276,6 @@ class Profile(BaseProfile):
             while True:
                 if not self.pop_preferences(filename):
                     break
-
-    def set_proxy(self, proxy):
-        """Write proxy auto-config preferences into the profile."""
-        prefs_js, user_js = self.permissions.network_prefs(proxy)
-        self.set_preferences(prefs_js, "prefs.js")
-        self.set_preferences(user_js)
 
     # methods for preferences
 
@@ -401,68 +384,11 @@ class Profile(BaseProfile):
         for prefs_file in ("user.js", "prefs.js"):
             path = os.path.join(self.profile, prefs_file)
             if os.path.exists(path):
-                # prefs that get their own section
-                # This is currently only 'network.proxy.autoconfig_url'
-                # but could be expanded to include others
-                section_prefs = ["network.proxy.autoconfig_url"]
-                line_length = 80
-                # buffer for 80 character display:
-                # length = 80 - len(key) - len(': ') - line_length_buffer
-                line_length_buffer = 10
-                line_length_buffer += len(": ")
-
-                def format_value(key, value):
-                    if key not in section_prefs:
-                        return value
-                    max_length = line_length - len(key) - line_length_buffer
-                    if len(value) > max_length:
-                        value = "%s..." % value[:max_length]
-                    return value
-
                 prefs = Preferences.read_prefs(path)
                 if prefs:
                     prefs = dict(prefs)
-                    parts.append((
-                        prefs_file,
-                        "\n%s"
-                        % (
-                            "\n".join([
-                                "%s: %s" % (key, format_value(key, prefs[key]))
-                                for key in sorted(prefs.keys())
-                            ])
-                        ),
-                    ))
-
-                    # Currently hardcorded to 'network.proxy.autoconfig_url'
-                    # but could be generalized, possibly with a generalized (simple)
-                    # JS-parser
-                    network_proxy_autoconfig = prefs.get("network.proxy.autoconfig_url")
-                    if network_proxy_autoconfig and network_proxy_autoconfig.strip():
-                        network_proxy_autoconfig = network_proxy_autoconfig.strip()
-                        lines = network_proxy_autoconfig.replace(
-                            ";", ";\n"
-                        ).splitlines()
-                        lines = [line.strip() for line in lines]
-                        origins_string = "var origins = ["
-                        origins_end = "];"
-                        if origins_string in lines[0]:
-                            start = lines[0].find(origins_string)
-                            end = lines[0].find(origins_end, start)
-                            splitline = [
-                                lines[0][:start],
-                                lines[0][start : start + len(origins_string) - 1],
-                            ]
-                            splitline.extend(
-                                lines[0][start + len(origins_string) : end]
-                                .replace(",", ",\n")
-                                .splitlines()
-                            )
-                            splitline.append(lines[0][end:])
-                            lines[0:1] = [i.strip() for i in splitline]
-                        parts.append((
-                            "Network Proxy Autoconfig, %s" % (prefs_file),
-                            "\n%s" % "\n".join(lines),
-                        ))
+                    lines = [f"{key}: {prefs[key]}" for key in sorted(prefs)]
+                    parts.append((prefs_file, "\n" + "\n".join(lines)))
 
         if return_parts:
             return parts

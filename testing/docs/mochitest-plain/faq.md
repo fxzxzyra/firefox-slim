@@ -6,24 +6,15 @@ Mochitests must be run from http://mochi.test/ to succeed. However, some tests
 may require use of additional protocols, hosts, or ports to test cross-origin
 functionality.
 
-The Mochitest harness addresses this need by mirroring all content of the
-original server onto a variety of other servers through the magic of proxy
-autoconfig and SSL tunneling. The full list of schemes, hosts, and ports on
-which tests are served, is specified in `build/pgo/server-locations.txt`.
+The Mochitest extension routes requests for origins listed in
+`build/pgo/server-locations.txt` to the local test servers. Each entry can
+specify a certificate and other options for that origin.
 
-The origins described there are not the same, as some of them specify
-particular SSL certificates for testing purposes, while some allow pages on
-that server to request elevated privileges; read the file for full details.
-
-It works as follows: The Mochitest harness includes preference values which
-cause the browser to use proxy autoconfig to match requested URLs with servers.
-The `network.proxy.autoconfig_url` preference is set to a data: URL that
-encodes the JavaScript function, `FindProxyForURL`, which determines the host
-of the given URL. In the case of SSL sites to be mirrored, the function maps
-them to an SSL tunnel, which transparently forwards the traffic to the actual
-server, as per the description of the CONNECT method given in RFC 2817. In this
-manner a single HTTP server at http://127.0.0.1:8888 can successfully emulate
-dozens of servers at distinct locations.
+The harness passes the selected ports to the extension after the servers
+start. HTTP requests go to the HTTP server. HTTPS and WebSocket requests
+use the SSL tunnel. For origin matching, WS uses the corresponding HTTP
+origin and WSS uses HTTPS. Tests that run with the HTTP/2 or HTTP/3 server
+use native DNS overrides instead of this filter.
 
 ## What if my tests aren't done when onload fires?
 

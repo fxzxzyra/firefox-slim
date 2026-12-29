@@ -4,11 +4,10 @@
 
 
 """
-add permissions to the profile
+Parse the test server locations and their options.
 """
 
 import codecs
-import os
 from urllib import parse
 
 __all__ = [
@@ -20,7 +19,6 @@ __all__ = [
     "LocationsSyntaxError",
     "Location",
     "ServerLocations",
-    "Permissions",
 ]
 
 # http://hg.mozilla.org/mozilla-central/file/b871dfb2186f/build/automation.py.in#l28
@@ -205,111 +203,3 @@ class ServerLocations:
         # ensure that a primary is found
         if check_for_primary and not self.hasPrimary:
             raise LocationsSyntaxError(lineno + 1, MissingPrimaryLocationError())
-
-
-class Permissions:
-    """Allows handling of permissions for ``mozprofile``"""
-
-    def __init__(self, locations=None):
-        self._locations = ServerLocations()
-        if locations:
-            if isinstance(locations, ServerLocations):
-                self._locations = locations
-            elif isinstance(locations, list):
-                for l in locations:
-                    self._locations.add_host(**l)
-            elif isinstance(locations, dict):
-                self._locations.add_host(**locations)
-            elif os.path.exists(locations):
-                self._locations.read(locations)
-
-    def network_prefs(self, proxy=None):
-        """
-        take known locations and generate preferences to handle permissions and proxy
-        returns a tuple of prefs, user_prefs
-        """
-
-        return [], self.pac_prefs(proxy) if proxy else []
-
-    def pac_prefs(self, user_proxy=None):
-        """
-        return preferences for Proxy Auto Config.
-        """
-        proxy = DEFAULT_PORTS.copy()
-
-        # We need to proxy every server but the primary one.
-        origins = ["'%s'" % l.url() for l in self._locations]
-        origins = ", ".join(origins)
-        proxy["origins"] = origins
-
-        for l in self._locations:
-            if "primary" in l.options:
-                proxy["remote"] = l.host
-                proxy[l.scheme] = l.port
-
-        # overwrite defaults with user specified proxy
-        if isinstance(user_proxy, dict):
-            proxy.update(user_proxy)
-
-        # TODO: this should live in a template!
-        # If you must escape things in this string with backslashes, be aware
-        # of the multiple layers of escaping at work:
-        #
-        # - Python will unescape backslashes;
-        # - Writing out the prefs will escape things via JSON serialization;
-        # - The prefs file reader will unescape backslashes;
-        # - The JS engine parser will unescape backslashes.
-        pacURL = (
-            """data:text/plain,
-var knownOrigins = (function () {
-  return [%(origins)s].reduce(function(t, h) { t[h] = true; return t; }, {})
-})();
-var uriRegex = new RegExp('^([a-z][-a-z0-9+.]*)' +
-                          '://' +
-                          '(?:[^/@]*@)?' +
-                          '(.*?)' +
-                          '(?::(\\\\d+))?/');
-var defaultPortsForScheme = {
-  'http': 80,
-  'ws': 80,
-  'https': 443,
-  'wss': 443
-};
-var originSchemesRemap = {
-  'ws': 'http',
-  'wss': 'https'
-};
-var proxyForScheme = {
-  'http': 'PROXY %(remote)s:%(http)s',
-  'https': 'PROXY %(remote)s:%(https)s',
-  'ws': 'PROXY %(remote)s:%(ws)s',
-  'wss': 'PROXY %(remote)s:%(wss)s'
-};
-
-function FindProxyForURL(url, host)
-{
-  var matches = uriRegex.exec(url);
-  if (!matches)
-    return 'DIRECT';
-  var originalScheme = matches[1];
-  var host = matches[2];
-  var port = matches[3];
-  if (!port && originalScheme in defaultPortsForScheme) {
-    port = defaultPortsForScheme[originalScheme];
-  }
-  var schemeForOriginChecking = originSchemesRemap[originalScheme] || originalScheme;
-
-  var origin = schemeForOriginChecking + '://' + host + ':' + port;
-  if (!(origin in knownOrigins))
-    return 'DIRECT';
-  return proxyForScheme[originalScheme] || 'DIRECT';
-}"""
-            % proxy
-        )
-        pacURL = "".join(pacURL.splitlines())
-
-        prefs = []
-        prefs.append(("network.proxy.type", 2))
-        prefs.append(("network.proxy.autoconfig_url", pacURL))
-
-        return prefs

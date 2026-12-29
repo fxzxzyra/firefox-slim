@@ -1420,7 +1420,6 @@ class MochitestDesktop:
         self.profile.set_preferences(
             {
                 "testing.mochitest.nativeDNS": True,
-                "network.proxy.type": 0,
                 "network.dns.force_use_https_rr": True,
                 "network.dns.https_rr.check_record_with_cname": False,
                 "network.dns.port_prefixed_qname_https_rr": False,
@@ -2259,22 +2258,22 @@ toolbar#nav-bar {
             s.bind(("127.0.0.1", 0))
             return s.getsockname()[1]
 
-    def proxy(self, options):
-        if options.useHttp3Server or options.useHttp2Server:
-            return None
+    def configureTestRoutes(self, options):
+        # Test servers must be reachable independently of the host's proxies.
+        for name in ("http_proxy", "https_proxy", "ws_proxy", "wss_proxy", "all_proxy"):
+            self.browserEnv.pop(name, None)
+            self.browserEnv.pop(name.upper(), None)
 
-        # proxy
-        # use SSL port for legacy compatibility; see
-        # - https://bugzilla.mozilla.org/show_bug.cgi?id=688667#c66
-        # - https://bugzilla.mozilla.org/show_bug.cgi?id=899221
-        # - https://github.com/mozilla/mozbase/commit/43f9510e3d58bfed32790c82a57edac5f928474d
-        #             'ws': str(self.webSocketPort)
-        return {
-            "remote": options.webServer,
-            "http": options.httpPort,
-            "https": options.sslPort,
-            "ws": options.sslPort,
-        }
+        if options.useHttp3Server or options.useHttp2Server:
+            self.browserEnv.pop("MOZ_MOCHITEST_ROUTES", None)
+            return
+
+        self.browserEnv["MOZ_MOCHITEST_ROUTES"] = json.dumps({
+            "origins": sorted({location.url() for location in self.locations}),
+            "host": options.webServer,
+            "httpPort": int(options.httpPort),
+            "sslPort": int(options.sslPort),
+        })
 
     def merge_base_profiles(self, options, category):
         """Merge extra profile data from testing/profiles."""
@@ -2414,7 +2413,6 @@ toolbar#nav-bar {
         self.profile = Profile(
             profile=options.profilePath,
             addons=extensions,
-            locations=self.locations,
             allowlistpaths=sandbox_allowlist_paths,
         )
 
@@ -3853,8 +3851,8 @@ toolbar#nav-bar {
             if self.startServers(options, debuggerInfo) is False:
                 return 1
 
-            # Write proxy prefs now that server ports are finalized.
-            self.profile.set_proxy(self.proxy(options))
+            # Server startup may have reassigned busy ports.
+            self.configureTestRoutes(options)
 
             if self.mozHttp2Server is not None:
                 for key, value in self.mozHttp2Server.ports().items():

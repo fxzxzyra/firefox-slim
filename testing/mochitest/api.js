@@ -151,6 +151,41 @@ this.mochikit = class extends ExtensionAPI {
       Services.dns.clearCache();
     }
 
+    const routes = Services.env.get("MOZ_MOCHITEST_ROUTES");
+    if (routes) {
+      const { origins, host, httpPort, sslPort } = JSON.parse(routes);
+      const knownOrigins = new Set(origins);
+      const pps = Cc[
+        "@mozilla.org/network/protocol-proxy-service;1"
+      ].getService(Ci.nsIProtocolProxyService);
+      this.proxyFilter = {
+        QueryInterface: ChromeUtils.generateQI(["nsIProtocolProxyFilter"]),
+        applyFilter(uri, proxy, callback) {
+          const { scheme } = uri;
+          if (["http", "https", "ws", "wss"].includes(scheme)) {
+            const secure = scheme == "https" || scheme == "wss";
+            const port = uri.port == -1 ? (secure ? 443 : 80) : uri.port;
+            const origin = `${secure ? "https" : "http"}://${uri.asciiHost}:${port}`;
+            if (knownOrigins.has(origin)) {
+              // Both WebSocket schemes use the tunnel.
+              proxy = pps.newProxyInfo(
+                "http",
+                host,
+                scheme == "http" ? httpPort : sslPort,
+                "",
+                "",
+                0,
+                0,
+                null
+              );
+            }
+          }
+          callback.onProxyFilterResult(proxy);
+        },
+      };
+      pps.registerFilter(this.proxyFilter, 0);
+    }
+
     let aomStartup = Cc[
       "@mozilla.org/addons/addon-manager-startup;1"
     ].getService(Ci.amIAddonManagerStartup);
@@ -175,6 +210,13 @@ this.mochikit = class extends ExtensionAPI {
   }
 
   onShutdown() {
+    if (this.proxyFilter) {
+      Cc["@mozilla.org/network/protocol-proxy-service;1"]
+        .getService(Ci.nsIProtocolProxyService)
+        .unregisterFilter(this.proxyFilter);
+      this.proxyFilter = null;
+    }
+
     if (this.nativeDNS) {
       for (const host of this.nativeDNSHosts) {
         this.nativeDNS.clearHostOverride(host);
