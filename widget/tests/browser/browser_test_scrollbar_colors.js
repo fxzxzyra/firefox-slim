@@ -43,16 +43,21 @@ add_task(async () => {
 
     let outer = content.document.querySelector(".outer");
     let outerRect = outer.getBoundingClientRect();
-    if (
+    const overlay =
       outerRect.width == outer.clientWidth &&
-      outerRect.height == outer.clientHeight
-    ) {
-      ok(true, "Using overlay scrollbar, skip this test");
-      return;
-    }
+      outerRect.height == outer.clientHeight;
     content.document.querySelector("#style").textContent = `
         .outer { scrollbar-color: blue cyan; }
       `;
+    if (overlay) {
+      // Overlay scrollbars may be invisible until the user scrolls.
+      is(
+        content.getComputedStyle(outer).scrollbarColor,
+        "rgb(0, 0, 255) rgb(0, 255, 255)",
+        "The overlay scrollbar uses the requested thumb and track colors"
+      );
+      return;
+    }
 
     let canvas = snapshotRect(content.window, outerRect);
     let stats = countPixels(canvas);

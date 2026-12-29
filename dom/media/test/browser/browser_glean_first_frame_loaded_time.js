@@ -76,27 +76,28 @@ add_task(async function setTestPref() {
   });
 });
 
-add_task(async function testGleanMediaPlayackFirstFrameLoaded() {
-  if (!Services.telemetry.canRecordPrereleaseData) {
-    ok(
-      true,
-      "Skipping test on release channel; first_frame_loaded not recorded"
-    );
-    return;
-  }
+add_task(async function testGleanMediaPlaybackFirstFrameLoaded() {
   for (let test of testCases) {
     Services.fog.testResetFOG();
 
     const expected = test.expected;
     info(`running test for '${expected.playback_type}'`);
     const tab = await openTab();
-    await test.run(tab);
-
-    info(`waiting until glean probe is ready on the parent process`);
-    await Services.fog.testFlushAllChildren();
+    try {
+      await test.run(tab);
+      await Services.fog.testFlushAllChildren();
+    } finally {
+      BrowserTestUtils.removeTab(tab);
+    }
 
     info("checking the collected results");
-    const extra = Glean.mediaPlayback.firstFrameLoaded.testGetValue()[0].extra;
+    const events = Glean.mediaPlayback.firstFrameLoaded.testGetValue();
+    if (!Services.telemetry.canRecordPrereleaseData) {
+      // The probe runs for every playback type but must not record on release.
+      Assert.ok(!events?.length, "No first-frame event on release");
+      return;
+    }
+    const extra = events[0].extra;
     Assert.greater(
       parseInt(extra.first_frame_loaded_time),
       0,
@@ -123,7 +124,5 @@ add_task(async function testGleanMediaPlayackFirstFrameLoaded() {
       expected.is_hdr,
       `HDR (${extra.is_hdr}) is correct`
     );
-
-    BrowserTestUtils.removeTab(tab);
   }
 });

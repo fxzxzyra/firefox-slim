@@ -97,13 +97,15 @@ add_task(async () => {
     true
   );
 
+  Assert.equal(
+    browserForPopup.currentURI.spec,
+    extension.extension.baseURI.resolve("popup.html"),
+    "The sidebar opened the extension popup"
+  );
   if (!browserForPopup.isRemoteBrowser) {
     await closeBrowserAction(extension);
     await extension.unload();
-    ok(
-      true,
-      "Skipping this test since the sidebar document doesn't have remote contents"
-    );
+    info("APZ autoscroll requires remote sidebar content");
     return;
   }
 
