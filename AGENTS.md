@@ -50,9 +50,11 @@
 - The approved VR cleanup covers the independent VR process and its unsupported system shared-memory transport. Preserve the Linux in-process service, OpenVR/OSVR, WebVR/WebXR interfaces, controllers, haptics and puppet testing.
 - Removing the built-in password manager must preserve user-installed password manager extensions, including content-script injection, standard form DOM access, field filling and normal form events. Internal privileged submission-inference hooks are not extension APIs.
 
-# Proxy functionality
+# System integration
 
-- Read global proxy routes and credentials only from standard environment variables. Do not expose them through extension settings or persist proxy credentials.
+- Prefer Linux system integration and remove built-in controls that bypass system management. Review the actual configuration sources and consumers when applying this principle.
+
+- Honor both standard proxy environment variables and system proxy settings, including GNOME and other supported desktop providers. Keep browser-owned global proxy configuration removed. Do not expose them through extension settings or persist proxy credentials.
 - Preserve per-request extension proxy selection, HTTP proxy authentication and proxy-side DNS for SOCKS4a and SOCKS5.
 
 # Linux installation boundaries
