@@ -51,7 +51,7 @@ void ForkServiceChild::StartForkServer() {
   }
 
   RefPtr subprocess =
-      MakeRefPtr<GeckoChildProcessHost>(GeckoProcessType_ForkServer, false);
+      MakeRefPtr<GeckoChildProcessHost>(GeckoProcessType_ForkServer);
 
   geckoargs::ChildProcessArgs extraOpts;
   geckoargs::sIPCHandle.Put(std::move(client), extraOpts);

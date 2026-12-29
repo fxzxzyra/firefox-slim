@@ -432,40 +432,6 @@ are written in a specific DSL: {searchfox}`BPF <mozilla-central/rev/d4b9c457db63
 
 - Add new case handling in `SandboxReportWrapper::GetProcType()` of {searchfox}`sandbox reporter wrapper <mozilla-central/rev/d4b9c457db637fde655592d9e2048939b7ab2854:security/sandbox/linux/reporter/SandboxReporterWrappers.cpp#69-91>`
 
-###### MacOS Sandbox
-
-- Add new case handling in `GeckoChildProcessHost::StartMacSandbox()` of
-  {searchfox}`GeckoChildProcessHost <mozilla-central/rev/d4b9c457db637fde655592d9e2048939b7ab2854:ipc/glue/GeckoChildProcessHost.cpp#1720-1743>`
-
-- Add new entry in `enum MacSandboxType` defined in {searchfox}`macOS sandbox header <mozilla-central/rev/d4b9c457db637fde655592d9e2048939b7ab2854:security/sandbox/mac/Sandbox.h#12-20>`
-
-- Within {searchfox}`macOS sandbox core <mozilla-central/rev/d4b9c457db637fde655592d9e2048939b7ab2854:security/sandbox/mac/Sandbox.mm>`
-  handle the new `MacSandboxType` in
-
-  > - `MacSandboxInfo::AppendAsParams()` in the {searchfox}`switch statement <mozilla-central/rev/d4b9c457db637fde655592d9e2048939b7ab2854:security/sandbox/mac/Sandbox.mm#164-188>`
-  > - `StartMacSandbox()` in the {searchfox}`series of if/else statements <mozilla-central/rev/d4b9c457db637fde655592d9e2048939b7ab2854:security/sandbox/mac/Sandbox.mm#286-436>`.
-  >   This code sets template values for the sandbox string rendering, and is
-  >   running on the side of the main process.
-  > - `StartMacSandboxIfEnabled()` in this {searchfox}`switch statement <mozilla-central/rev/d4b9c457db637fde655592d9e2048939b7ab2854:security/sandbox/mac/Sandbox.mm#753-782>`.
-  >   You might also need a `GetXXXSandboxParamsFromArgs()` that performs CLI
-  >   parsing on behalf of `StartMacSandbox()`.
-
-- Create the new sandbox definition file
-  `security/sandbox/mac/SandboxPolicy<XXX>.h` for your new process `<XXX>`,
-  and make it exposed in the `EXPORTS.mozilla` section of {searchfox}`moz.build <mozilla-central/rev/d4b9c457db637fde655592d9e2048939b7ab2854:security/sandbox/mac/moz.build#7-13>`.
-  Those rules follows a specific Scheme-like language. You can learn more about
-  it in [Apple Sandbox Guide](https://reverse.put.as/wp-content/uploads/2011/09/Apple-Sandbox-Guide-v1.0.pdf)
-  as well as on your system within `/System/Library/Sandbox/Profiles/`.
-
-###### Windows Sandbox
-
-- Introduce a new `SandboxBroker::SetSecurityLevelForXXXProcess()` that
-  defines the new sandbox in the sandbox broker basing yourself on this
-  {searchfox}`example <mozilla-central/rev/d4b9c457db637fde655592d9e2048939b7ab2854:security/sandbox/win/src/sandboxbroker/sandboxBroker.cpp#1241-1344>`
-- Add new case handling in `WindowsProcessLauncher::DoSetup()` calling
-  `SandboxBroker::SetSecurityLevelForXXXProcess()` in {searchfox}`GeckoChildProcessHost <mozilla-central/rev/d4b9c457db637fde655592d9e2048939b7ab2854:ipc/glue/GeckoChildProcessHost.cpp#1391-1470>`.
-  This will apply actual sandboxing rules to your process.
-
 ###### Sandbox tests
 
 - New process' first top level actor needs to {searchfox}`include PSandboxTesting <mozilla-central/rev/d4b9c457db637fde655592d9e2048939b7ab2854:security/sandbox/common/test/PSandboxTesting.ipdl>`
@@ -603,12 +569,6 @@ components that the process expects to use:
 
 ```cpp
 bool DemoChild::Init(int aArgc, char* aArgv[]) {
-#if defined(MOZ_SANDBOX) && defined(XP_WIN)
-  mozilla::SandboxTarget::Instance()->StartSandbox();
-#elif defined(__OpenBSD__) && defined(MOZ_SANDBOX)
-  StartOpenBSDSandbox(GeckoProcessType_Demo);
-#endif
-
   if (!mozilla::ipc::ProcessChild::InitPrefs(aArgc, aArgv)) {
     return false;
   }

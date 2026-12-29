@@ -5,6 +5,7 @@
 #include "GeckoChildProcessHost.h"
 
 #include "base/command_line.h"
+#include "base/file_path.h"
 #include "base/process.h"
 #include "base/process_util.h"
 #include "base/string_util.h"
@@ -51,12 +52,9 @@
 #include "nsIObserverService.h"
 #include "nsPrintfCString.h"
 
-
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#ifdef MOZ_SANDBOX
 #  include "mozilla/SandboxLaunch.h"
 #endif
-
-
 
 #include "mozilla/ipc/UtilityProcessHost.h"
 #include "mozilla/ipc/UtilityProcessSandboxing.h"
@@ -69,9 +67,7 @@
 #include "nsIThread.h"
 
 using mozilla::MonitorAutoLock;
-using mozilla::Preferences;
 using mozilla::StaticMutexAutoLock;
-
 
 #ifdef MOZ_ENABLE_FORKSERVER
 #  include "mozilla/ipc/ForkServiceChild.h"
@@ -80,7 +76,6 @@ using mozilla::StaticMutexAutoLock;
 static bool ShouldHaveDirectoryService() {
   return GeckoProcessType_Default == XRE_GetProcessType();
 }
-
 
 namespace mozilla {
 namespace ipc {
@@ -98,15 +93,13 @@ typedef mozilla::MozPromise<LaunchResults, LaunchError, true>
 // process is given a non-zero ID.
 static Atomic<int32_t> gChildCounter;
 
-class BaseProcessLauncher {
+class ProcessLauncher final {
  public:
-  BaseProcessLauncher(GeckoChildProcessHost* aHost,
-                      geckoargs::ChildProcessArgs&& aExtraOpts)
+  ProcessLauncher(GeckoChildProcessHost* aHost,
+                  geckoargs::ChildProcessArgs&& aExtraOpts)
       : mProcessType(aHost->mProcessType),
         mLaunchOptions(std::move(aHost->mLaunchOptions)),
-        mChildArgs(std::move(aExtraOpts)),
-        mUtilitySandbox(aHost->mUtilitySandbox)
-  {
+        mChildArgs(std::move(aExtraOpts)) {
     aHost->mInitialChannelId.ToProvidedString(mInitialChannelIdString);
     mChildID = aHost->mChildID;
     SprintfLiteral(mChildIDString, "%d", aHost->mChildID);
@@ -122,25 +115,21 @@ class BaseProcessLauncher {
     }
   }
 
-  NS_INLINE_DECL_THREADSAFE_REFCOUNTING(BaseProcessLauncher);
-
+  NS_INLINE_DECL_THREADSAFE_REFCOUNTING(ProcessLauncher);
 
   RefPtr<ProcessLaunchPromise> Launch(GeckoChildProcessHost*);
 
- protected:
-  virtual ~BaseProcessLauncher() = default;
+ private:
+  ~ProcessLauncher() = default;
 
   RefPtr<ProcessLaunchPromise> PerformAsyncLaunch();
-
-  // Overrideable hooks. If superclass behavior is invoked, it's always at the
-  // top of the override.
-  virtual Result<Ok, LaunchError> DoSetup();
-  virtual RefPtr<ProcessLaunchPromise> DoLaunch() = 0;
+  Result<Ok, LaunchError> DoSetup();
+  RefPtr<ProcessLaunchPromise> DoLaunch();
 
   void MapChildLogging();
 
   static Result<BinPathType, LaunchError> GetPathToBinary(
-      FilePath&, GeckoProcessType, SandboxingKind sandboxKind);
+      FilePath&, GeckoProcessType);
 
   void GetChildLogName(const char* origLogName, nsACString& buffer);
 
@@ -152,65 +141,30 @@ class BaseProcessLauncher {
   GeckoProcessType mProcessType;
   UniquePtr<base::LaunchOptions> mLaunchOptions;
   geckoargs::ChildProcessArgs mChildArgs;
-  SandboxingKind mUtilitySandbox;
   LaunchResults mResults = LaunchResults();
   char mInitialChannelIdString[NSID_LENGTH];
   GeckoChildID mChildID;
   char mChildIDString[32];
 
-  // Set during launch.
   nsCOMPtr<nsIFile> mAppDir;
 };
-
-
-class PosixProcessLauncher : public BaseProcessLauncher {
- public:
-  PosixProcessLauncher(GeckoChildProcessHost* aHost,
-                       geckoargs::ChildProcessArgs&& aExtraOpts)
-      : BaseProcessLauncher(aHost, std::move(aExtraOpts)),
-        mProfileDir(aHost->mProfileDir) {}
-
- protected:
-  virtual Result<Ok, LaunchError> DoSetup() override;
-  virtual RefPtr<ProcessLaunchPromise> DoLaunch() override;
-
-  nsCOMPtr<nsIFile> mProfileDir;
-};
-
-class LinuxProcessLauncher : public PosixProcessLauncher {
- public:
-  LinuxProcessLauncher(GeckoChildProcessHost* aHost,
-                       geckoargs::ChildProcessArgs&& aExtraOpts)
-      : PosixProcessLauncher(aHost, std::move(aExtraOpts)) {}
-
- protected:
-  virtual Result<Ok, LaunchError> DoSetup() override;
-};
-typedef LinuxProcessLauncher ProcessLauncher;
-
-using base::ProcessHandle;
-using mozilla::ipc::BaseProcessLauncher;
-using mozilla::ipc::ProcessLauncher;
 
 static StaticMutex sGeckoChildProcessHostsMutex;
 static StaticAutoPtr<nsTArray<ThreadSafeWeakPtr<GeckoChildProcessHost>>>
     sGeckoChildProcessHosts MOZ_GUARDED_BY(sGeckoChildProcessHostsMutex);
 
-GeckoChildProcessHost::GeckoChildProcessHost(GeckoProcessType aProcessType,
-                                             bool aIsFileContent)
+GeckoChildProcessHost::GeckoChildProcessHost(GeckoProcessType aProcessType)
     : mProcessType(aProcessType),
       mChildID(++gChildCounter),
-      mIsFileContent(aIsFileContent),
       mMonitor("mozilla.ipc.GeckoChildProcessHost.mMonitor"),
       mLaunchOptions(std::make_unique<base::LaunchOptions>()),
       mInitialChannelId(nsID::GenerateUUID()),
       mProcessState(CREATING_CHANNEL),
       mHandleLock("mozilla.ipc.GeckoChildProcessHost.mHandleLock"),
-      mChildProcessHandle(0)
-{
+      mChildProcessHandle(0) {
   MOZ_COUNT_CTOR(GeckoChildProcessHost);
   MOZ_RELEASE_ASSERT(mChildID > 0, "gChildCounter overflowed");
-#if defined(MOZ_SANDBOX) && defined(XP_LINUX)
+#ifdef MOZ_SANDBOX
   if (aProcessType == GeckoProcessType_RDD) {
     // The RDD process makes limited use of EGL.  If Mesa's shader
     // cache is enabled and the directory isn't explicitly set, then
@@ -280,12 +234,9 @@ base::ProcessId GeckoChildProcessHost::GetChildProcessId() {
   return base::GetProcId(mChildProcessHandle);
 }
 
-
-
 // static
-Result<mozilla::BinPathType, LaunchError> BaseProcessLauncher::GetPathToBinary(
-    FilePath& exePath, GeckoProcessType processType,
-    [[maybe_unused]] SandboxingKind utilitySandbox) {
+Result<mozilla::BinPathType, LaunchError> ProcessLauncher::GetPathToBinary(
+    FilePath& exePath, GeckoProcessType processType) {
   exePath = {};
   BinPathType pathType = XRE_GetChildProcBinPathType(processType);
 
@@ -306,7 +257,6 @@ Result<mozilla::BinPathType, LaunchError> BaseProcessLauncher::GetPathToBinary(
   return pathType;
 }
 
-
 // We start the unique IDs at 1 so that 0 can be used to mean that
 // a component has no unique ID assigned to it.
 std::atomic<uint32_t> GeckoChildProcessHost::sNextUniqueID = 1;
@@ -323,17 +273,15 @@ void GeckoChildProcessHost::SetEnv(const char* aKey, const char* aValue) {
 
 bool GeckoChildProcessHost::PrepareLaunch(
     geckoargs::ChildProcessArgs& aExtraOpts) {
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#ifdef MOZ_SANDBOX
   if (!SandboxLaunch::Configure(mProcessType, mUtilitySandbox, aExtraOpts,
                                 mLaunchOptions.get())) {
     return false;
   }
 #endif
 
-
   return true;
 }
-
 
 bool GeckoChildProcessHost::SyncLaunch(geckoargs::ChildProcessArgs aExtraOpts,
                                        int aTimeoutMs) {
@@ -344,7 +292,7 @@ bool GeckoChildProcessHost::SyncLaunch(geckoargs::ChildProcessArgs aExtraOpts,
 }
 
 // Note: for most process types, we currently call AsyncLaunch, and therefore
-// the *ProcessLauncher constructor, on the main thread, while the
+// the ProcessLauncher constructor, on the main thread, while the
 // ProcessLauncher methods to actually execute the launch are called on the IO
 // or IPC launcher thread. GMP processes are an exception - the GMP code
 // invokes GeckoChildProcessHost from non-main-threads, and therefore we cannot
@@ -356,8 +304,7 @@ bool GeckoChildProcessHost::AsyncLaunch(
     return false;
   }
 
-
-  RefPtr<BaseProcessLauncher> launcher =
+  RefPtr<ProcessLauncher> launcher =
       MakeRefPtr<ProcessLauncher>(this, std::move(aExtraOpts));
   TimeStamp startTimeStamp = TimeStamp::Now();
 
@@ -374,7 +321,7 @@ bool GeckoChildProcessHost::AsyncLaunch(
   mHandlePromise =
       mozilla::InvokeAsync<RefPtr<GeckoChildProcessHost>>(
           XRE_GetAsyncIOEventTarget(), launcher.get(), __func__,
-          &BaseProcessLauncher::Launch, this)
+          &ProcessLauncher::Launch, this)
           ->Then(
               XRE_GetAsyncIOEventTarget(), __func__,
               [self = RefPtr{this}, this,
@@ -392,7 +339,6 @@ bool GeckoChildProcessHost::AsyncLaunch(
                     // FIXME (bug 1720523): define a cross-platform
                     // "safe" invalid value to use in places like this.
                     aResults.mHandle = 0;
-
 
                     if (mNodeChannel) {
                       mNodeChannel->SetOtherPid(
@@ -548,7 +494,7 @@ void GeckoChildProcessHost::SetAlreadyDead() {
   mChildProcessHandle = 0;
 }
 
-void BaseProcessLauncher::GetChildLogName(const char* origLogName,
+void ProcessLauncher::GetChildLogName(const char* origLogName,
                                           nsACString& buffer) {
   {
     buffer.Append(origLogName);
@@ -566,15 +512,7 @@ void BaseProcessLauncher::GetChildLogName(const char* origLogName,
   buffer.AppendASCII(mChildIDString);
 }
 
-// We use a single dedicated thread for process launching. This is required on
-// Windows (due to sandboxing code), Android (due to the java code) and Linux
-// (due to ForkServerChild). Using a single thread is not required on macOS or
-// iOS, but we use one to keep the implementation consistent.
-//
-// The only tier-1 platform where we do not need a dedicated thread is macOS,
-// however we use a dedicated thread there as well for consistency and
-// simplicity of implementation.
-
+// ForkServiceChild requires a single dedicated launch thread.
 static mozilla::StaticMutex gIPCLaunchThreadMutex;
 static mozilla::StaticRefPtr<nsIThread> gIPCLaunchThread
     MOZ_GUARDED_BY(gIPCLaunchThreadMutex);
@@ -627,50 +565,26 @@ nsCOMPtr<nsISerialEventTarget> GetIPCLauncher() {
   return thread;
 }
 
-void
-AddAppDirToCommandLine(geckoargs::ChildProcessArgs& aCmdLine,
-                       nsIFile* aAppDir, [[maybe_unused]] nsIFile* aProfileDir)
-{
-  // Content processes need access to application resources, so pass
-  // the full application directory path to the child process.
-  if (aAppDir) {
-    nsAutoCString path;
-    MOZ_ALWAYS_SUCCEEDS(aAppDir->GetNativePath(path));
-    geckoargs::sAppDir.Put(path.get(), aCmdLine);
-
-  }
-}
-
-
-RefPtr<ProcessLaunchPromise> BaseProcessLauncher::PerformAsyncLaunch() {
+RefPtr<ProcessLaunchPromise> ProcessLauncher::PerformAsyncLaunch() {
   Result<Ok, LaunchError> aError = DoSetup();
   if (aError.isErr()) {
     return ProcessLaunchPromise::CreateAndReject(aError.unwrapErr(), __func__);
   }
 
-  // NOTE: We run this task on the IO event target as it should be cheap &
-  // non-blocking, and the next step in our caller will be ->Then-ed onto this
-  // event target, meaning this avoids unnecessary thread hops back to the
-  // launch target on platforms like macOS.
+  // Release child descriptors on the IO thread before notifying the host.
   return DoLaunch()->Then(
       XRE_GetAsyncIOEventTarget(), __func__,
       [self =
            RefPtr{this}](ProcessLaunchPromise::ResolveOrRejectValue&& aResult) {
-        // Explicitly destroy any outstanding references to HANDLEs which may be
-        // held by mChildArgs before resolving.
-        //
-        // NOTE: This is technically redundant, as it will happen naturally as
-        // the `BaseProcessLauncher` is destroyed, but this step makes it
-        // explicit. If we leaked one of these HANDLEs, we could fail to detect
-        // a child process shutting down or crashing.
+        // A leaked descriptor can keep a closed channel alive.
         self->mChildArgs = {};
         return ProcessLaunchPromise::CreateAndResolveOrReject(
             std::move(aResult), __func__);
       });
 }
 
-Result<Ok, LaunchError> BaseProcessLauncher::DoSetup() {
-  RefPtr<BaseProcessLauncher> self = this;
+Result<Ok, LaunchError> ProcessLauncher::DoSetup() {
+  RefPtr<ProcessLauncher> self = this;
   GetProfilerEnvVarsForChildProcess([self](const char* key, const char* value) {
     self->mLaunchOptions->env_map[ENVIRONMENT_STRING(key)] =
         ENVIRONMENT_STRING(value);
@@ -699,59 +613,6 @@ Result<Ok, LaunchError> BaseProcessLauncher::DoSetup() {
     }
   }
 
-  return Ok();
-}
-
-void BaseProcessLauncher::MapChildLogging() {
-  const char* origNSPRLogName = PR_GetEnv("NSPR_LOG_FILE");
-  const char* origMozLogName = PR_GetEnv("MOZ_LOG_FILE");
-
-  if (origNSPRLogName) {
-    nsAutoCString nsprLogName;
-    GetChildLogName(origNSPRLogName, nsprLogName);
-    mLaunchOptions->env_map[ENVIRONMENT_LITERAL("NSPR_LOG_FILE")] =
-        ENVIRONMENT_STRING(nsprLogName.get());
-  }
-  if (origMozLogName) {
-    nsAutoCString mozLogName;
-    GetChildLogName(origMozLogName, mozLogName);
-    mLaunchOptions->env_map[ENVIRONMENT_LITERAL("MOZ_LOG_FILE")] =
-        ENVIRONMENT_STRING(mozLogName.get());
-  }
-
-  // `RUST_LOG_CHILD` is meant for logging child processes only.
-  nsAutoCString childRustLog(PR_GetEnv("RUST_LOG_CHILD"));
-  if (!childRustLog.IsEmpty()) {
-    mLaunchOptions->env_map[ENVIRONMENT_LITERAL("RUST_LOG")] =
-        ENVIRONMENT_STRING(childRustLog.get());
-  }
-}
-
-Result<Ok, LaunchError> LinuxProcessLauncher::DoSetup() {
-  Result<Ok, LaunchError> aError = PosixProcessLauncher::DoSetup();
-  if (aError.isErr()) {
-    return aError;
-  }
-
-  if (mProcessType == GeckoProcessType_Content) {
-    // disable IM module to avoid sandbox violation
-    mLaunchOptions->env_map["GTK_IM_MODULE"] = "gtk-im-context-simple";
-
-    // Disable ATK accessibility code in content processes because it conflicts
-    // with the sandbox, and we proxy that information through the main process
-    // anyway.
-    mLaunchOptions->env_map["NO_AT_BRIDGE"] = "1";
-  }
-
-  return Ok();
-}
-
-Result<Ok, LaunchError> PosixProcessLauncher::DoSetup() {
-  Result<Ok, LaunchError> aError = BaseProcessLauncher::DoSetup();
-  if (aError.isErr()) {
-    return aError;
-  }
-
   // XPCOM may not be initialized in some subprocesses.  We don't want
   // to initialize XPCOM just for the directory service, especially
   // since LD_LIBRARY_PATH is already set correctly in subprocesses
@@ -760,8 +621,6 @@ Result<Ok, LaunchError> PosixProcessLauncher::DoSetup() {
     MOZ_ASSERT(gGREBinPath);
     nsCString path;
     CopyUTF16toUTF8(nsDependentString(gGREBinPath), path);
-#  if defined(XP_LINUX) || defined(__DragonFly__) || defined(XP_FREEBSD) || \
-      defined(XP_NETBSD) || defined(XP_OPENBSD)
     const char* ld_library_path = PR_GetEnv("LD_LIBRARY_PATH");
     nsCString new_ld_lib_path(path.get());
 
@@ -770,13 +629,10 @@ Result<Ok, LaunchError> PosixProcessLauncher::DoSetup() {
       new_ld_lib_path.Append(ld_library_path);
     }
     mLaunchOptions->env_map["LD_LIBRARY_PATH"] = new_ld_lib_path.get();
-
-#  endif
   }
 
   FilePath exePath;
-  const BinPathType pathType =
-      MOZ_TRY(GetPathToBinary(exePath, mProcessType, mUtilitySandbox));
+  const BinPathType pathType = MOZ_TRY(GetPathToBinary(exePath, mProcessType));
 
   // Make sure the executable path is present at the start of our argument list.
   // If we're using BinPathType::Self, also add the `-contentproc` argument.
@@ -804,45 +660,75 @@ Result<Ok, LaunchError> PosixProcessLauncher::DoSetup() {
     }
   }
 
-  if (mProcessType != GeckoProcessType_GMPlugin) {
-    // Add the application directory path (-appdir path)
-    AddAppDirToCommandLine(mChildArgs, mAppDir, nullptr);
+  if (mProcessType != GeckoProcessType_GMPlugin && mAppDir) {
+    nsAutoCString path;
+    MOZ_ALWAYS_SUCCEEDS(mAppDir->GetNativePath(path));
+    geckoargs::sAppDir.Put(path.get(), mChildArgs);
   }
 
-  // XXX Command line params past this point are expected to be at
-  // the end of the command line string, and in a specific order.
-  // See XRE_InitChildProcess in nsEmbedFunction.
-
-
+  // XRE_InitChildProcess expects the child ID and process type last.
   mChildArgs.mArgs.push_back(mChildIDString);
-
   mChildArgs.mArgs.push_back(ChildProcessType());
 
-#  ifdef MOZ_ENABLE_FORKSERVER
+#ifdef MOZ_ENABLE_FORKSERVER
   // Any unexpected fds given to the fork server could be leaked into
   // child processes if they aren't closed properly; this assertion is
   // a reminder to deal with that.
   MOZ_ASSERT(mProcessType != GeckoProcessType_ForkServer ||
                  mChildArgs.mFiles.size() == 2,
              "wrong number of FDs for the fork server");
-#  endif
+#endif
 
   // Add any files which need to be transferred to fds_to_remap.
   // NOTE: This doesn't transfer ownership of the files out of `mChildArgs`.
   geckoargs::AddToFdsToRemap(mChildArgs, mLaunchOptions->fds_to_remap);
 
+  if (mProcessType == GeckoProcessType_Content) {
+    // disable IM module to avoid sandbox violation
+    mLaunchOptions->env_map["GTK_IM_MODULE"] = "gtk-im-context-simple";
+
+    // Disable ATK accessibility code in content processes because it conflicts
+    // with the sandbox, and we proxy that information through the main process
+    // anyway.
+    mLaunchOptions->env_map["NO_AT_BRIDGE"] = "1";
+  }
+
   return Ok();
 }
 
+void ProcessLauncher::MapChildLogging() {
+  const char* origNSPRLogName = PR_GetEnv("NSPR_LOG_FILE");
+  const char* origMozLogName = PR_GetEnv("MOZ_LOG_FILE");
 
-RefPtr<ProcessLaunchPromise> PosixProcessLauncher::DoLaunch() {
+  if (origNSPRLogName) {
+    nsAutoCString nsprLogName;
+    GetChildLogName(origNSPRLogName, nsprLogName);
+    mLaunchOptions->env_map[ENVIRONMENT_LITERAL("NSPR_LOG_FILE")] =
+        ENVIRONMENT_STRING(nsprLogName.get());
+  }
+  if (origMozLogName) {
+    nsAutoCString mozLogName;
+    GetChildLogName(origMozLogName, mozLogName);
+    mLaunchOptions->env_map[ENVIRONMENT_LITERAL("MOZ_LOG_FILE")] =
+        ENVIRONMENT_STRING(mozLogName.get());
+  }
+
+  // `RUST_LOG_CHILD` is meant for logging child processes only.
+  nsAutoCString childRustLog(PR_GetEnv("RUST_LOG_CHILD"));
+  if (!childRustLog.IsEmpty()) {
+    mLaunchOptions->env_map[ENVIRONMENT_LITERAL("RUST_LOG")] =
+        ENVIRONMENT_STRING(childRustLog.get());
+  }
+}
+
+RefPtr<ProcessLaunchPromise> ProcessLauncher::DoLaunch() {
   Result<Ok, LaunchError> result = Err(LaunchError{"Launch not attempted"});
-#  ifdef MOZ_ENABLE_FORKSERVER
+#ifdef MOZ_ENABLE_FORKSERVER
   if (mProcessType != GeckoProcessType_ForkServer && ForkServiceChild::Get()) {
     result = ForkServiceChild::Get()->SendForkNewSubprocess(
         std::move(mChildArgs), std::move(*mLaunchOptions), &mResults.mHandle);
   } else
-#  endif
+#endif
   {
     result = base::LaunchApp(mChildArgs.mArgs, std::move(*mLaunchOptions),
                              &mResults.mHandle);
@@ -853,9 +739,6 @@ RefPtr<ProcessLaunchPromise> PosixProcessLauncher::DoLaunch() {
   }
   return ProcessLaunchPromise::CreateAndResolve(std::move(mResults), __func__);
 }
-
-
-
 
 bool GeckoChildProcessHost::OpenPrivilegedHandle(base::ProcessId aPid) {
   if (mChildProcessHandle) {
@@ -883,8 +766,6 @@ RefPtr<ProcessHandlePromise> GeckoChildProcessHost::WhenProcessHandleReady() {
   return mHandlePromise;
 }
 
-
-
 /* static */
 nsTArray<RefPtr<GeckoChildProcessHost>> GeckoChildProcessHost::GetAll() {
   nsTArray<RefPtr<GeckoChildProcessHost>> allHosts;
@@ -903,7 +784,7 @@ nsTArray<RefPtr<GeckoChildProcessHost>> GeckoChildProcessHost::GetAll() {
   return allHosts;
 }
 
-RefPtr<ProcessLaunchPromise> BaseProcessLauncher::Launch(
+RefPtr<ProcessLaunchPromise> ProcessLauncher::Launch(
     GeckoChildProcessHost* aHost) {
   AssertIOThread();
 
@@ -920,7 +801,7 @@ RefPtr<ProcessLaunchPromise> BaseProcessLauncher::Launch(
   }
 
   return InvokeAsync(mLaunchThread, this, __func__,
-                     &BaseProcessLauncher::PerformAsyncLaunch);
+                     &ProcessLauncher::PerformAsyncLaunch);
 }
 
 }  // namespace ipc

@@ -5,7 +5,6 @@
 #ifndef IPC_GLUE_GECKOCHILDPROCESSHOST_H_
 #define IPC_GLUE_GECKOCHILDPROCESSHOST_H_
 
-#include "base/file_path.h"
 #include "base/process_util.h"
 #include "base/waitable_event.h"
 #include "chrome/common/ipc_message.h"
@@ -30,10 +29,6 @@
 #include "nsExceptionHandler.h"
 #include "nsXULAppAPI.h"  // for GeckoProcessType
 #include "nsString.h"
-
-
-
-
 
 namespace mozilla {
 namespace ipc {
@@ -83,7 +78,6 @@ class GeckoChildProcessHost
     : public SupportsThreadSafeWeakPtr<GeckoChildProcessHost> {
  protected:
   typedef mozilla::Monitor Monitor;
-  typedef std::vector<std::string> StringVector;
 
  public:
   using ProcessId = base::ProcessId;
@@ -91,8 +85,7 @@ class GeckoChildProcessHost
 
   MOZ_DECLARE_REFCOUNTED_TYPENAME(GeckoChildProcessHost)
 
-  explicit GeckoChildProcessHost(GeckoProcessType aProcessType,
-                                 bool aIsFileContent = false);
+  explicit GeckoChildProcessHost(GeckoProcessType aProcessType);
 
   static uint32_t GetUniqueID();
 
@@ -162,7 +155,7 @@ class GeckoChildProcessHost
   // reference the same process.
   //
   // The null value here is also 0; this matches the result of
-  // GetProcId on a zero or (on Windows) invalid handle.
+  // GetProcId on a zero handle.
   ProcessId GetChildProcessId();
 
   // Return the child's GeckoChildID. This is a unique identifier given out to
@@ -172,18 +165,13 @@ class GeckoChildProcessHost
 
   GeckoProcessType GetProcessType() { return mProcessType; }
 
-
-
   // For bug 943174: Skip the EnsureProcessTerminated call in the destructor.
   void SetAlreadyDead();
-
 
   // Captures a snapshot view of the list of all processes.
   static nsTArray<RefPtr<GeckoChildProcessHost>> GetAll();
 
-  friend class BaseProcessLauncher;
-  friend class PosixProcessLauncher;
-  friend class WindowsProcessLauncher;
+  friend class ProcessLauncher;
 
  protected:
   friend class SupportsThreadSafeWeakPtr<GeckoChildProcessHost>;
@@ -191,9 +179,7 @@ class GeckoChildProcessHost
   virtual ~GeckoChildProcessHost();
   GeckoProcessType mProcessType;
   GeckoChildID mChildID;
-  bool mIsFileContent;
   mutable Monitor mMonitor;
-  FilePath mProcessPath;
   // GeckoChildProcessHost holds the launch options so they can be set
   // up on the main thread using main-thread-only APIs like prefs, and
   // then used for the actual launch on another thread.  This pointer
@@ -223,35 +209,24 @@ class GeckoChildProcessHost
 
   bool PrepareLaunch(geckoargs::ChildProcessArgs& aExtraOpts);
 
-
-  // Only set by UtilityProcessHost. The sandbox policy associated with
-  // mUtilitySandbox will only be honored under MOZ_SANDBOX. However, on macOS,
-  // we will choose the proper firefox binary to run independently of
-  // MOZ_SANDBOX. This ensures that the utility process always runs with the
-  // expected set of entitlements.
-  SandboxingKind mUtilitySandbox;
+  // Only UtilityProcessHost selects a sandbox kind.
+  SandboxingKind mUtilitySandbox = SandboxingKind::COUNT;
 
   mozilla::RWLock mHandleLock;
   ProcessHandle mChildProcessHandle MOZ_GUARDED_BY(mHandleLock);
   RefPtr<ProcessHandlePromise> mHandlePromise;
 
-
   bool OpenPrivilegedHandle(base::ProcessId aPid) MOZ_REQUIRES(mHandleLock);
-
 
   virtual void OnProcessLaunchError(const LaunchError aError);
 
  private:
   DISALLOW_EVIL_CONSTRUCTORS(GeckoChildProcessHost);
 
-  // Mac and Windows. Set this up before we're called from a different thread.
-  nsCOMPtr<nsIFile> mProfileDir;
-
   static std::atomic<uint32_t> sNextUniqueID;
 };
 
 nsCOMPtr<nsISerialEventTarget> GetIPCLauncher();
-
 
 } /* namespace ipc */
 } /* namespace mozilla */

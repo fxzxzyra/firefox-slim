@@ -2209,8 +2209,7 @@ bool ContentParent::LaunchSubprocessResolve(bool aIsSync,
 }
 
 ContentParent::ContentParent(const RemoteType& aRemoteType)
-    : mSubprocess(new GeckoChildProcessHost(GeckoProcessType_Content,
-                                            aRemoteType.IsFile())),
+    : mSubprocess(new GeckoChildProcessHost(GeckoProcessType_Content)),
       mLaunchTS(TimeStamp::Now()),
       mLaunchYieldTS(mLaunchTS),
       mIsAPreallocBlocker(false),
