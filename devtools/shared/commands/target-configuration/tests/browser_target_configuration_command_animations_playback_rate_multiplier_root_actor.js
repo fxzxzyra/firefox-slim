@@ -65,7 +65,6 @@ add_task(async function () {
       UPDATED_MULTIPLIER,
     "Wait for the multiplier to be applied to the top browsing context"
   );
-  ok(true, "The multiplier was applied to the top browsing context");
 
   info("Destroy the commands, which restores the multiplier");
   // The restore path (_restoreTargetConfiguration) was a second crash site.
@@ -77,7 +76,6 @@ add_task(async function () {
       INITIAL_MULTIPLIER,
     "Wait for the multiplier to be restored on the top browsing context"
   );
-  ok(true, "The multiplier was restored on the top browsing context");
 });
 
 function waitForFrameSwitch(targetFront, windowId) {

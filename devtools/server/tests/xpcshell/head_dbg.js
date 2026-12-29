@@ -692,7 +692,6 @@ function getFrames(threadFront, first, count) {
 async function blackBox(sourceFront, range = null) {
   dumpn("Black boxing source: " + sourceFront.actor);
   const pausedInSource = await sourceFront.blackBox(range);
-  ok(true, "blackBox didn't throw");
   return pausedInSource;
 }
 
@@ -705,7 +704,6 @@ async function blackBox(sourceFront, range = null) {
 async function unBlackBox(sourceFront, range = null) {
   dumpn("Un-black boxing source: " + sourceFront.actor);
   await sourceFront.unblackBox(range);
-  ok(true, "unblackBox didn't throw");
 }
 
 /**

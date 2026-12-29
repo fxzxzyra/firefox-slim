@@ -57,8 +57,7 @@ add_task(async function test_webchannel_get_js_sources() {
       BrowserTestUtils.startLoadingURIString(browser, url);
       await loaded;
 
-      await waitForTabTitle("JS sources received");
-      ok(true, "The JS sources are successfully retrieved by the WebChannel.");
+      await checkFrontendResponse("JS sources received");
     }
   );
 });
@@ -109,11 +108,7 @@ add_task(async function test_webchannel_get_js_sources_nonexistent() {
       BrowserTestUtils.startLoadingURIString(browser, url);
       await loaded;
 
-      await waitForTabTitle("JS sources received");
-      ok(
-        true,
-        "Successfully verified GET_JS_SOURCES with non-existent sources"
-      );
+      await checkFrontendResponse("JS sources received");
     }
   );
 });
@@ -144,8 +139,7 @@ add_task(async function test_webchannel_get_js_sources_no_data() {
       BrowserTestUtils.startLoadingURIString(browser, url);
       await loaded;
 
-      await waitForTabTitle("JS sources received");
-      ok(true, "Successfully verified GET_JS_SOURCES error handling");
+      await checkFrontendResponse("JS sources received");
     }
   );
 });
@@ -173,8 +167,7 @@ add_task(async function test_webchannel_get_js_sources_invalid_request() {
       BrowserTestUtils.startLoadingURIString(browser, url);
       await loaded;
 
-      await waitForTabTitle("JS sources received");
-      ok(true, "Successfully verified GET_JS_SOURCES invalid request handling");
+      await checkFrontendResponse("JS sources received");
     }
   );
 });

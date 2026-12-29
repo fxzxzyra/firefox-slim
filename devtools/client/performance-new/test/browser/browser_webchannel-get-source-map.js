@@ -45,8 +45,7 @@ add_task(async function test_webchannel_get_source_map() {
       BrowserTestUtils.startLoadingURIString(browser, url);
       await loaded;
 
-      await waitForTabTitle("Source map received");
-      ok(true, "The source map was successfully fetched via the WebChannel.");
+      await checkFrontendResponse("Source map received");
     }
   );
 });
@@ -85,11 +84,7 @@ add_task(async function test_webchannel_get_source_map_fetch_sources() {
       BrowserTestUtils.startLoadingURIString(browser, url);
       await loaded;
 
-      await waitForTabTitle("Source map received");
-      ok(
-        true,
-        "Missing source content was fetched and the sourcesContent array was populated."
-      );
+      await checkFrontendResponse("Source map received");
     }
   );
 });
@@ -134,11 +129,7 @@ add_task(async function test_webchannel_get_source_map_inline() {
       BrowserTestUtils.startLoadingURIString(browser, url);
       await loaded;
 
-      await waitForTabTitle("Source map received");
-      ok(
-        true,
-        "The inline data: source map was successfully parsed via the WebChannel."
-      );
+      await checkFrontendResponse("Source map received");
     }
   );
 });

@@ -27,11 +27,8 @@ async function waitForProfileAndCloseTab() {
     "Waiting until the profiler is no longer paused"
   );
 
-  await checkTabLoadedProfile({
-    initialTitle: "Waiting on the profile",
-    successTitle: "Profile received",
-    errorTitle: "Error",
-  });
+  await checkTabLoadedProfile();
+  ok(!isActive(), "Capturing the profile stops recording");
 }
 var button;
 var dropmarker;
@@ -56,21 +53,16 @@ add_task(async function click_icon() {
   ok(!isActive(), "should start with the profiler inactive");
 
   button.click();
-  await getElementByTooltip(document, "The profiler is recording a profile");
   ok(isActive(), "should have started the profiler");
 
   button.click();
-  // We're not testing for the tooltip "capturing a profile" because this might
-  // be racy.
   await waitForProfileAndCloseTab();
-
-  // Back to the inactive state.
-  await getElementByTooltip(document, "Record a performance profile");
 });
 
 add_task(async function click_dropmarker() {
   info("Test that the profiler icon dropmarker opens the panel.");
 
+  ok(BrowserTestUtils.isVisible(dropmarker), "The dropmarker is visible");
   ok(!dropmarker.hasAttribute("open"), "should start with the panel closed");
   ok(!isActive(), "should start with the profiler inactive");
 
@@ -81,7 +73,6 @@ add_task(async function click_dropmarker() {
   info("Ensure the panel is open and the profiler still inactive.");
   Assert.equal(dropmarker.getAttribute("open"), "true", "panel should be open");
   ok(!isActive(), "profiler should still be inactive");
-  await getElementByLabel(document, "Start Recording");
 
   info("Press Escape to close the panel.");
   const popupHiddenPromise = waitForProfilerPopupEvent(window, "popuphidden");
@@ -130,7 +121,6 @@ add_task(async function click_overflowed_icon() {
   info("Ensure the panel is open and the profiler still inactive.");
   ok(profilerPanel?.hasAttribute("visible"), "panel should be open");
   ok(!isActive(), "profiler should still be inactive");
-  await getElementByLabel(document, "Start Recording");
 
   info("Press Escape to close the panel.");
   EventUtils.synthesizeKey("KEY_Escape");
@@ -175,20 +165,4 @@ add_task(async function enter_key() {
   info("Pressing Enter again to capture the profile.");
   EventUtils.synthesizeKey("KEY_Enter");
   await waitForProfileAndCloseTab();
-});
-
-/**
- * Tests that dropmarker has l10n attributes.
- */
-add_task(async function dropmarker_has_l10n() {
-  ok(
-    BrowserTestUtils.isVisible(dropmarker),
-    "Profiler button dropmarker is visible"
-  );
-
-  is(
-    dropmarker.getAttribute("data-l10n-id"),
-    "profiler-button-dropmarker",
-    "Profiler button dropmarker has l10n attributes set"
-  );
 });

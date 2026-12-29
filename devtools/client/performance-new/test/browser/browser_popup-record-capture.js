@@ -16,13 +16,13 @@ add_task(async function test() {
   await makeSureProfilerPopupIsEnabled();
   await openPopupAndEnsureCloses(window, async () => {
     {
-      const button = await getElementByLabel(document, "Start Recording");
+      const button = await getProfilerButton(document, "startRecording");
       info("Click the button to start recording.");
       button.click();
     }
 
     {
-      const button = await getElementByLabel(document, "Capture");
+      const button = await getProfilerButton(document, "stopAndCapture");
       info("Click the button to capture the recording.");
       button.click();
     }
@@ -32,10 +32,6 @@ add_task(async function test() {
         "fake frontend will rename the title of the page."
     );
 
-    await checkTabLoadedProfile({
-      initialTitle: "Waiting on the profile",
-      successTitle: "Profile received",
-      errorTitle: "Error",
-    });
+    await checkTabLoadedProfile();
   });
 });

@@ -115,8 +115,6 @@ function expectStackToContain(
       // Keep on looping looking for a match.
     }
   }
-
-  Assert.ok(true, message);
 }
 
 /**

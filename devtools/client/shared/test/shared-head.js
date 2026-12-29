@@ -1115,9 +1115,7 @@ function wait(ms) {
  * Wait for a predicate to return a result.
  *
  * @param function condition
- *        Invoked once in a while until it returns a truthy value. This should be an
- *        idempotent function, since we have to run it a second time after it returns
- *        true in order to return the value.
+ *        Invoked at each interval until it returns a truthy value.
  * @param string message [optional]
  *        A message to output if the condition fails.
  * @param number interval [optional]
@@ -1149,27 +1147,29 @@ async function waitFor(
       ? waitFor.overrideMaxTriesForTestFile
       : maxTries;
 
+  // An exception from the predicate must fail even a negative check.
+  // Finish after the last interval without invoking the predicate again.
+  let remaining = maxTries;
+  async function checkAbsent() {
+    if (!remaining) {
+      return true;
+    }
+    remaining--;
+    if (await condition()) {
+      throw new Error("Unexpected condition while waiting for timeout");
+    }
+    return false;
+  }
+
   try {
     const value = await TestUtils.waitForCondition(
-      condition,
+      expectTimeout ? checkAbsent : condition,
       message,
       interval,
-      maxTries
+      expectTimeout ? maxTries + 1 : maxTries
     );
-    if (expectTimeout) {
-      // If we expected a timeout, fail the test here.
-      const errorMessage = `Expected timeout in waitFor(): ${message} \nUnexpected condition: ${condition} \n`;
-      ok(false, errorMessage);
-    }
-    return value;
+    return expectTimeout ? null : value;
   } catch (e) {
-    if (expectTimeout) {
-      // If we expected a timeout, simply return null, the consumer should not
-      // need any return value.
-      return null;
-    }
-
-    // If we didn't expect a timeout, fail the test here.
     const errorMessage = `Failed waitFor(): ${message} \nFailed condition: ${condition} \nException Message: ${e}`;
     // Use both assert ok(false) and throw.
     // Assert captures the correct frame to log variables with dump-scope.js.

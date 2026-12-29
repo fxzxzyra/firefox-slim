@@ -38,7 +38,7 @@ add_task(async function test() {
   // string because it opens our traditional "full" view.
   await openPopupAndAssertUrlForPreset({
     window,
-    preset: "Media",
+    preset: "media",
     expectedUrl: FRONTEND_BASE_URL,
   });
 
@@ -46,7 +46,7 @@ add_task(async function test() {
   // with "active-tab" view query string. Frontend will understand and open the active tab view for it.
   await openPopupAndAssertUrlForPreset({
     window,
-    preset: "Web Developer",
+    preset: "web-developer",
     expectedUrl: FRONTEND_BASE_URL + "?view=active-tab&implementation=js",
   });
 });
@@ -81,7 +81,7 @@ add_task(async function test_in_private_window() {
   // window, which is exactly what we want here.
   await openPopupAndAssertUrlForPreset({
     window: privateWindow,
-    preset: "Media",
+    preset: "media",
     expectedUrl: FRONTEND_BASE_URL,
   });
 
@@ -89,7 +89,7 @@ add_task(async function test_in_private_window() {
   // with "active-tab" view query string. Frontend will understand and open the active tab view for it.
   await openPopupAndAssertUrlForPreset({
     window: privateWindow,
-    preset: "Web Developer",
+    preset: "web-developer",
     expectedUrl: FRONTEND_BASE_URL + "?view=active-tab&implementation=js",
   });
 
@@ -112,23 +112,23 @@ async function openPopupAndAssertUrlForPreset({ window, preset, expectedUrl }) {
       presetsInPopup.menupopup.openPopup();
       await popupPromise;
       presetsInPopup.menupopup.activateItem(
-        await getElementByLabel(presetsInPopup, preset)
+        presetsInPopup.querySelector(`menuitem[value="${preset}"]`)
       );
 
       await TestUtils.waitForCondition(
-        () => presetsInPopup.label === preset,
+        () => presetsInPopup.value === preset,
         `After selecting the preset in the popup, waiting until the preset is changed to ${preset} in the popup.`
       );
     }
 
     {
-      const button = await getElementByLabel(document, "Start Recording");
+      const button = await getProfilerButton(document, "startRecording");
       info("Click the button to start recording.");
       button.click();
     }
 
     {
-      const button = await getElementByLabel(document, "Capture");
+      const button = await getProfilerButton(document, "stopAndCapture");
       info("Click the button to capture the recording.");
       button.click();
     }
@@ -138,11 +138,6 @@ async function openPopupAndAssertUrlForPreset({ window, preset, expectedUrl }) {
         "tab with the proper view query string depending on the preset."
     );
 
-    await waitForTabUrl({
-      initialTitle: "Waiting on the profile",
-      successTitle: "Profile received",
-      errorTitle: "Error",
-      expectedUrl,
-    });
+    await waitForTabUrl(expectedUrl);
   });
 }

@@ -11,41 +11,7 @@ function tick() {
 }
 
 /**
- * It can be confusing when waiting for something asynchronously. This function
- * logs out a message periodically (every 1 second) in order to create helpful
- * log messages.
- *
- * @param {string} message
- * @returns {Function}
- */
-function createPeriodicLogger() {
-  let startTime = Date.now();
-  let lastCount = 0;
-  let lastMessage = null;
-
-  return message => {
-    if (lastMessage === message) {
-      // The messages are the same, check if we should log them.
-      const now = Date.now();
-      const count = Math.floor((now - startTime) / 1000);
-      if (count !== lastCount) {
-        info(
-          `${message} (After ${count} ${count === 1 ? "second" : "seconds"})`
-        );
-        lastCount = count;
-      }
-    } else {
-      // The messages are different, log them now, and reset the waiting time.
-      info(message);
-      startTime = Date.now();
-      lastCount = 0;
-      lastMessage = message;
-    }
-  };
-}
-
-/**
- * Wait until a condition is fullfilled.
+ * Wait until a condition is fulfilled.
  *
  * @param {Function} condition
  * @param {string?} logMessage
@@ -55,39 +21,15 @@ async function waitUntil(condition, message) {
   return TestUtils.waitForCondition(condition, message);
 }
 
-/**
- * This function looks inside of a container for some element that has a label.
- * It runs in a loop every requestAnimationFrame until it finds the element. If
- * it doesn't find the element it throws an error.
- *
- * @param {Element} container
- * @param {string} label
- * @returns {Promise<HTMLElement>}
- */
-function getElementByLabel(container, label) {
-  return waitUntil(
-    () => container.querySelector(`[label="${label}"]`),
-    `Trying to find the button with the label "${label}".`
+async function getProfilerButton(doc, action) {
+  const button = doc.getElementById(`PanelUI-profiler-${action}`);
+  await waitUntil(
+    () => BrowserTestUtils.isVisible(button) && !button.disabled,
+    `Waiting for the profiler action ${action} to become available`
   );
+  return button;
 }
-/* exported getElementByLabel */
-
-/**
- * This function looks inside of a container for some element that has a tooltip.
- * It runs in a loop every requestAnimationFrame until it finds the element. If
- * it doesn't find the element it throws an error.
- *
- * @param {Element} container
- * @param {string} tooltip
- * @returns {Promise<HTMLElement>}
- */
-function getElementByTooltip(container, tooltip) {
-  return waitUntil(
-    () => container.querySelector(`[tooltiptext="${tooltip}"]`),
-    `Trying to find the button with the tooltip "${tooltip}".`
-  );
-}
-/* exported getElementByTooltip */
+/* exported getProfilerButton */
 
 /**
  * This function will select a node from the XPath.
@@ -320,119 +262,35 @@ function setProfilerFrontendUrl(origin, pathname) {
 }
 /* exported setProfilerFrontendUrl */
 
-/**
- * This function checks the document title of a tab to see what the state is.
- * This creates a simple messaging mechanism between the content page and the
- * test harness. This function runs in a loop every requestAnimationFrame, and
- * checks for a sucess title. In addition, an "initialTitle" and "errorTitle"
- * can be specified for nicer test output.
- *
- * @param {object}
- *   {
- *     initialTitle: string,
- *     successTitle: string,
- *     errorTitle: string
- *   }
- */
-async function checkTabLoadedProfile({
-  initialTitle,
-  successTitle,
-  errorTitle,
-}) {
-  const logPeriodically = createPeriodicLogger();
+// The test pages signal completion or a rejected WebChannel response via
+// document.title. Report an error response immediately instead of timing out.
+async function checkFrontendResponse(expected) {
+  const response = await waitUntil(() => {
+    const state = gBrowser.selectedTab.label;
+    return (state === expected || state === "Error") && state;
+  }, `Waiting for the frontend to report ${expected}`);
+  is(response, expected, "The frontend validated the WebChannel response");
+}
+/* exported checkFrontendResponse */
 
-  info("Attempting to see if the selected tab can receive a profile.");
-
-  return waitUntil(() => {
-    switch (gBrowser.selectedTab.label) {
-      case initialTitle:
-        logPeriodically(`> Waiting for the profile to be received.`);
-        return false;
-      case successTitle:
-        ok(true, "The profile was successfully injected to the page");
-        BrowserTestUtils.removeTab(gBrowser.selectedTab);
-        return true;
-      case errorTitle:
-        throw new Error(
-          "The fake frontend indicated that there was an error injecting the profile."
-        );
-      default:
-        logPeriodically(`> Waiting for the fake frontend tab to be loaded.`);
-        return false;
-    }
-  });
+async function checkTabLoadedProfile() {
+  await checkFrontendResponse("Profile received");
+  BrowserTestUtils.removeTab(gBrowser.selectedTab);
 }
 /* exported checkTabLoadedProfile */
 
-/**
- * This function checks the url of a tab so we can assert the frontend's url
- * with our expected url. This function runs in a loop every
- * requestAnimationFrame, and checks for a initialTitle. Asserts as soon as it
- * finds that title. We don't have to look for success title or error title
- * since we only care about the url.
- *
- * @param {{
- *     initialTitle: string,
- *     successTitle: string,
- *     errorTitle: string,
- *     expectedUrl: string
- *   }}
- */
-async function waitForTabUrl({
-  initialTitle,
-  successTitle,
-  errorTitle,
-  expectedUrl,
-}) {
-  const logPeriodically = createPeriodicLogger();
-
-  info(`Waiting for the selected tab to have the url "${expectedUrl}".`);
-
-  return waitUntil(() => {
-    switch (gBrowser.selectedTab.label) {
-      case initialTitle:
-      case successTitle:
-        if (gBrowser.currentURI.spec === expectedUrl) {
-          ok(true, `The selected tab has the url ${expectedUrl}`);
-          BrowserTestUtils.removeTab(gBrowser.selectedTab);
-          return true;
-        }
-        throw new Error(
-          `Found a different url on the fake frontend: ${gBrowser.currentURI.spec} (expecting ${expectedUrl})`
-        );
-      case errorTitle:
-        throw new Error(
-          "The fake frontend indicated that there was an error injecting the profile."
-        );
-      default:
-        logPeriodically(`> Waiting for the fake frontend tab to be loaded.`);
-        return false;
+async function waitForTabUrl(expectedUrl) {
+  await waitUntil(() => {
+    const state = gBrowser.selectedTab.label;
+    if (state === "Error") {
+      throw new Error("The frontend failed to receive the profile");
     }
-  });
+    return state === "Waiting on the profile" || state === "Profile received";
+  }, "Waiting for the profiler frontend to load");
+  is(gBrowser.currentURI.spec, expectedUrl, "The requested profile view opened");
+  BrowserTestUtils.removeTab(gBrowser.selectedTab);
 }
 /* exported waitForTabUrl */
-
-/**
- * This function checks the document title of a tab as an easy way to pass
- * messages from a content page to the mochitest.
- *
- * @param {string} title
- */
-async function waitForTabTitle(title) {
-  const logPeriodically = createPeriodicLogger();
-
-  info(`Waiting for the selected tab to have the title "${title}".`);
-
-  return waitUntil(() => {
-    if (gBrowser.selectedTab.label === title) {
-      ok(true, `The selected tab has the title ${title}`);
-      return true;
-    }
-    logPeriodically(`> Waiting for the tab title to change.`);
-    return false;
-  });
-}
-/* exported waitForTabTitle */
 
 /**
  * Open about:profiling in a new tab, and output helpful log messages.
@@ -726,10 +584,11 @@ async function getActiveButtonFromText(document, text) {
  */
 async function waitForProfilerMenuButton() {
   info("Checking if the profiler menu button is enabled.");
-  await waitUntil(
+  const button = await waitUntil(
     () => gBrowser.ownerDocument.getElementById("profiler-button"),
     "> Waiting until the profiler button is added to the browser."
   );
+  ok(!button.disabled, "WebChannel enabled the profiler button");
 }
 /* exported waitForProfilerMenuButton */
 

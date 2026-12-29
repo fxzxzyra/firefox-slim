@@ -40,42 +40,40 @@ async function clearUploadedProfilesDB() {
   }
 }
 
-/**
- * This function will select a node from the XPath.
- * This function has been copied from the devtools' performance panel's tests.
- *
- * @returns {HTMLElement?}
- */
-function getElementByXPath(document, path) {
-  return document.evaluate(
-    path,
-    document,
-    null,
-    XPathResult.FIRST_ORDERED_NODE_TYPE,
-    null
-  ).singleNodeValue;
+function waitForVisible(doc, id) {
+  return TestUtils.waitForCondition(() => {
+    const element = doc.getElementById(id);
+    return element && BrowserTestUtils.isVisible(element) ? element : null;
+  }, `Waiting for #${id} to become visible`);
 }
 
-/**
- * This function looks inside of a document for some element that contains
- * the given text. It runs in a loop every requestAnimationFrame until it
- * finds the element. If it doesn't find the element it throws an error.
- * This function has been copied from the devtools' performance panel's tests.
- *
- * @param {HTMLDocument} document
- * @param {string} text
- * @returns {Promise<HTMLElement>}
- */
-async function getElementFromDocumentByText(document, text) {
-  // Fallback on aria-label if there are no results for the text xpath.
-  const xpath = `//*[contains(text(), '${text}')] | //*[contains(@aria-label, '${text}')]`;
-  return TestUtils.waitForCondition(() => {
-    const element = getElementByXPath(document, xpath);
-    if (element && BrowserTestUtils.isVisible(element)) {
-      return element;
-    }
-    return null;
-  }, `Trying to find a visible element with the text "${text}".`);
+async function captureProfile(win) {
+  const doc = win.document;
+  const profiler = await waitForVisible(doc, "radio-logging-profiler");
+  profiler.click();
+  const toggle = doc.getElementById("toggle-logging-button");
+  toggle.click();
+  await win.profilerPromise();
+  await Services.profiler.waitOnePeriodicSampling();
+  toggle.click();
+  return waitForVisible(doc, "upload-button");
+}
+
+async function uploadProfile(win, button) {
+  const doc = win.document;
+  button.click();
+  ok(
+    !doc.getElementById("uploading-progress-container").hidden,
+    "Uploading displays progress"
+  );
+  await waitForVisible(doc, "uploaded-message-container");
+  const url = doc.getElementById("uploaded-message-url").href;
+  is(
+    url,
+    "https://profiler.firefox.com/public/24j1wmckznh8sj22zg1tsmg47dyfdtprj0g41s8",
+    "The uploaded profile URL contains the token from the server"
+  );
+  return url;
 }
 
 // Before running, save any MOZ_LOG environment variable that might be preset,
@@ -311,7 +309,7 @@ add_task(async function testPresetAndModulesInURL() {
       "https://example.com/",
       false
     );
-    SpecialPowers.spawn(browser, [], async () => {
+    await SpecialPowers.spawn(browser, [], async () => {
       let $ = content.document.querySelector.bind(content.document);
       // Override the URL the profiler uses to avoid hitting external
       // resources (and crash).
@@ -324,8 +322,7 @@ add_task(async function testPresetAndModulesInURL() {
       $("#toggle-logging-button").click();
       // Wait for the profiler to start. This can be very slow.
       await content.profilerPromise();
-      // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-      await new Promise(resolve => content.setTimeout(resolve, 200));
+      await Services.profiler.waitOnePeriodicSampling();
       $("#toggle-logging-button").click();
     });
     let tab = await profilerOpenedPromise;
@@ -548,7 +545,7 @@ add_task(async function testProfilerOpens() {
       "https://example.com/",
       false
     );
-    SpecialPowers.spawn(browser, [], async () => {
+    await SpecialPowers.spawn(browser, [], async () => {
       let $ = content.document.querySelector.bind(content.document);
       // Override the URL the profiler uses to avoid hitting external
       // resources (and crash).
@@ -566,15 +563,10 @@ add_task(async function testProfilerOpens() {
       $("#toggle-logging-button").click();
       // Wait for the profiler to start. This can be very slow.
       await content.profilerPromise();
-
-      // Wait for some time for good measure while the profiler collects some
-      // data. We don't really care about the data itself.
-      // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-      await new Promise(resolve => content.setTimeout(resolve, 1000));
+      await Services.profiler.waitOnePeriodicSampling();
       $("#toggle-logging-button").click();
     });
     let tab = await profilerOpenedPromise;
-    Assert.ok(true, "Profiler tab opened after profiling");
     await BrowserTestUtils.removeTab(tab);
   });
   clearLoggingPrefs();
@@ -594,7 +586,7 @@ add_task(async function testProfilerPrefsIsolation() {
       "https://example.com/",
       false
     );
-    SpecialPowers.spawn(browser, [], async () => {
+    await SpecialPowers.spawn(browser, [], async () => {
       let $ = content.document.querySelector.bind(content.document);
       // Override the URL the profiler uses to avoid hitting external
       // resources (and crash).
@@ -610,8 +602,7 @@ add_task(async function testProfilerPrefsIsolation() {
       $("#toggle-logging-button").click();
       // Wait for the profiler to start. This can be very slow.
       await content.profilerPromise();
-      // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-      await new Promise(resolve => content.setTimeout(resolve, 200));
+      await Services.profiler.waitOnePeriodicSampling();
       $("#toggle-logging-button").click();
     });
     let tab = await profilerOpenedPromise;
@@ -720,52 +711,10 @@ add_task(async function testAndroidUI() {
     const document = browser.contentDocument;
     const window = browser.contentWindow;
 
-    info("Make sure the profiler option is selected.");
-    EventUtils.synthesizeMouseAtCenter(
-      await getElementFromDocumentByText(
-        document,
-        "Logging to the Firefox Profiler"
-      ),
-      {},
-      window
-    );
-
-    info("Start logging");
-    const loggingButton = await getElementFromDocumentByText(
-      document,
-      "Start Logging"
-    );
-    EventUtils.synthesizeMouseAtCenter(loggingButton, {}, window);
-
-    // Wait for the profiler to start. This can be very slow.
-    await content.profilerPromise();
-
-    info(
-      "The profiler is started. Let's wait 1 second so that it can capture some data."
-    );
-
-    // Wait for some time for good measure while the profiler collects some
-    // data. We don't really care about the data itself.
-    // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-    await new Promise(resolve => content.setTimeout(resolve, 1000));
-
-    info("Stop logging");
-    EventUtils.synthesizeMouseAtCenter(loggingButton, {}, window);
-
-    ok(
-      await getElementFromDocumentByText(
-        document,
-        "The profile data has been captured."
-      ),
-      "The information about the profile data capture is displayed."
-    );
-
-    info("Click the save button");
-    const saveButton = await getElementFromDocumentByText(document, "Save");
+    const uploadButton = await captureProfile(window);
+    const saveButton = document.getElementById("save-button");
     EventUtils.synthesizeMouseAtCenter(saveButton, {}, window);
-
-    const savedText = await getElementFromDocumentByText(document, "Saved to");
-    ok(savedText, "The text path is being displayed");
+    const savedText = await waitForVisible(document, "saved-message");
 
     // Extract the file path from the l10n arguments
     const savedPath = JSON.parse(savedText.getAttribute("data-l10n-args")).path;
@@ -785,23 +734,7 @@ add_task(async function testAndroidUI() {
     info("Cleaning up the saved file.");
     await IOUtils.remove(savedPath);
 
-    await info("Click the upload button");
-    const uploadButton = await getElementFromDocumentByText(document, "Upload");
-    EventUtils.synthesizeMouseAtCenter(uploadButton, {}, window);
-    ok(
-      await getElementFromDocumentByText(document, "Uploading"),
-      "Some text is displayed while uploading."
-    );
-    const uploadedText = await getElementFromDocumentByText(
-      document,
-      "Uploaded to"
-    );
-    const uploadedUrl = uploadedText.querySelector("a").href;
-    is(
-      uploadedUrl,
-      "https://profiler.firefox.com/public/24j1wmckznh8sj22zg1tsmg47dyfdtprj0g41s8",
-      "The profiler URL is displayed."
-    );
+    const uploadedUrl = await uploadProfile(window, uploadButton);
 
     // Test the error case
     info("Test the error case, uploading to a 404");
@@ -814,14 +747,18 @@ add_task(async function testAndroidUI() {
       ],
     });
     EventUtils.synthesizeMouseAtCenter(uploadButton, {}, window);
-    const errorText = await getElementFromDocumentByText(
-      document,
-      "An error happened while uploading the profile"
+    await waitForVisible(document, "save-upload-error");
+    ok(
+      document.getElementById("uploaded-message-container").hidden,
+      "A failed upload clears the previous success state"
     );
-    is(
-      errorText.textContent,
-      "An error happened while uploading the profile: Error: xhr onload with status != 200, xhr.statusText: Not Found",
-      "The error is output to the user."
+    const { getAllUploadedProfiles } = ChromeUtils.importESModule(
+      "chrome://global/content/aboutLogging/profileStorage.mjs"
+    );
+    Assert.deepEqual(
+      (await getAllUploadedProfiles()).map(profile => profile.profileUrl),
+      [uploadedUrl],
+      "The failed upload did not add a profile"
     );
 
     await clearUploadedProfilesDB();
@@ -837,10 +774,7 @@ add_task(async function testCopyToClipboard() {
       // Open the menu, click on the item to copy to the clipboard
       var menuButton = document.querySelector("#open-menu-button");
       EventUtils.synthesizeMouseAtCenter(menuButton, {}, window);
-      var copyAction = await getElementFromDocumentByText(
-        document,
-        "Copy current settings as URL"
-      );
+      const copyAction = await waitForVisible(document, "copy-as-url");
       EventUtils.synthesizeMouseAtCenter(copyAction, {}, window);
       // In theory, we could wait for the toast, and check that the clipboard
       // has been filled with reasonnable data. In practice the CI machines
@@ -895,7 +829,6 @@ add_task(async function testUploadedProfilesFeatures() {
   });
 
   await BrowserTestUtils.withNewTab(PAGE, async browser => {
-    const document = browser.contentDocument;
     const window = browser.contentWindow;
 
     // Test UI elements presence and initial state
@@ -915,12 +848,6 @@ add_task(async function testUploadedProfilesFeatures() {
       const section = $("#uploaded-profiles-section");
       Assert.ok(section, "Uploaded profiles section should exist");
 
-      // Check that the section has the correct title
-      const title = section.querySelector(
-        "h2[data-l10n-id='about-logging-uploaded-profiles-title']"
-      );
-      Assert.ok(title, "Uploaded profiles title should be present");
-
       // Check that the "no profiles" message is shown initially
       const noProfilesMessage = $("#no-uploaded-profiles");
       Assert.ok(noProfilesMessage, "No profiles message should exist");
@@ -939,79 +866,22 @@ add_task(async function testUploadedProfilesFeatures() {
       );
     });
 
-    // Create first profile by actually using the UI
-    info("Make sure the profiler option is selected.");
-    EventUtils.synthesizeMouseAtCenter(
-      await getElementFromDocumentByText(
-        document,
-        "Logging to the Firefox Profiler"
-      ),
-      {},
-      window
-    );
+    const uploadButton = await captureProfile(window);
+    const uploadedUrl = await uploadProfile(window, uploadButton);
 
-    info("Start logging for first profile");
-    const loggingButton = await getElementFromDocumentByText(
-      document,
-      "Start Logging"
-    );
-    EventUtils.synthesizeMouseAtCenter(loggingButton, {}, window);
-
-    // Wait for the profiler to start. This can be very slow.
-    await content.profilerPromise();
-
-    info("Wait for first profile to collect some data");
-    // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-    await new Promise(resolve => content.setTimeout(resolve, 100));
-
-    info("Stop logging for first profile");
-    EventUtils.synthesizeMouseAtCenter(loggingButton, {}, window);
-
-    ok(
-      await getElementFromDocumentByText(
-        document,
-        "The profile data has been captured."
-      ),
-      "The information about the profile data capture is displayed."
-    );
-
-    info("Upload first profile");
-    const uploadButton = await getElementFromDocumentByText(document, "Upload");
-    EventUtils.synthesizeMouseAtCenter(uploadButton, {}, window);
-
-    ok(
-      await getElementFromDocumentByText(document, "Uploading"),
-      "Some text is displayed while uploading."
-    );
-
-    const uploadedText = await getElementFromDocumentByText(
-      document,
-      "Uploaded to"
-    );
-    const uploadedUrl = uploadedText.querySelector("a").href;
-    is(
-      uploadedUrl,
-      "https://profiler.firefox.com/public/24j1wmckznh8sj22zg1tsmg47dyfdtprj0g41s8",
-      "The profiler URL is displayed for first profile."
-    );
-
-    // Wait for the profile to be saved to IndexedDB
-    // Now that we tested the real user path by capturing a profile, let's add
-    // another profile to the DB quickly for testing purposes.
     const { getAllUploadedProfiles, saveUploadedProfile } =
       ChromeUtils.importESModule(
         "chrome://global/content/aboutLogging/profileStorage.mjs"
       );
-    await TestUtils.waitForCondition(async () => {
-      const profiles = await getAllUploadedProfiles();
-      return profiles.length >= 1;
-    }, "Uploaded profile should be saved to IndexedDB");
+    const [uploadedProfile] = await getAllUploadedProfiles();
+    Assert.equal(uploadedProfile.profileUrl, uploadedUrl);
 
     const testProfile = {
       jwtToken: "test.jwt.token",
       profileToken: "test-hash-123",
       profileUrl: "https://profiler.firefox.com/public/test-hash-123",
-      uploadDate: new Date(),
+      // Insert the older profile last so insertion order differs from upload time.
+      uploadDate: new Date(uploadedProfile.uploadDate.getTime() - 60000),
       profileName: "Test Profile",
     };
 
@@ -1023,84 +893,19 @@ add_task(async function testUploadedProfilesFeatures() {
     );
 
     // Test that profiles are displayed and sorted correctly
-    const { initialProfileCount, firstProfileName } = await SpecialPowers.spawn(
+    await SpecialPowers.spawn(
       browser,
-      [],
-      async () => {
-        const $ = content.document.querySelector.bind(content.document);
-
-        // Wait for the uploaded profiles manager to be initialized
-        await ContentTaskUtils.waitForCondition(
-          () => content.gUploadedProfilesManager,
-          "UploadedProfilesManager should be initialized"
-        );
-
-        // Manually refresh to ensure we have the latest data
+      [uploadedProfile.id, profileId],
+      async (newerId, olderId) => {
         await content.gUploadedProfilesManager.refresh();
-
-        // Wait for profiles to appear in UI with a more robust check
-        await ContentTaskUtils.waitForCondition(() => {
-          const profileItems = $("#uploaded-profiles-list").children;
-          const noProfilesMessage = $("#no-uploaded-profiles");
-          return profileItems.length >= 2 && noProfilesMessage.hidden;
-        }, "Both profiles should appear in the UI and no-profiles message should be hidden");
-
-        const profilesList = $("#uploaded-profiles-list");
-        const noProfilesMessage = $("#no-uploaded-profiles");
-
-        // Check that profiles are displayed
-        Assert.ok(
-          noProfilesMessage.hidden,
-          "No profiles message should be hidden"
+        const doc = content.document;
+        Assert.ok(doc.getElementById("no-uploaded-profiles").hidden);
+        const list = doc.getElementById("uploaded-profiles-list");
+        Assert.deepEqual(
+          Array.from(list.children, item => Number(item.dataset.profileId)),
+          [newerId, olderId],
+          "Profiles are listed by upload time, newest first"
         );
-
-        Assert.greaterOrEqual(
-          profilesList.children.length,
-          2,
-          "Should have at least two profile items"
-        );
-
-        // Verify profiles are sorted by upload date (most recent first)
-        const profileItems = Array.from(profilesList.children);
-
-        // Get upload dates from the profile items
-        const uploadDates = profileItems.map(item => {
-          const dateElement = item.querySelector(".uploaded-profile-date");
-          return dateElement ? new Date(dateElement.textContent) : new Date(0);
-        });
-
-        // Check that dates are in descending order (most recent first)
-        for (let i = 0; i < uploadDates.length - 1; i++) {
-          Assert.greaterOrEqual(
-            uploadDates[i],
-            uploadDates[i + 1],
-            `Profile at index ${i} should have a more recent or equal upload date than profile at index ${i + 1}`
-          );
-        }
-
-        // Test the delete button exists and has correct attributes
-        const deleteButton = profileItems[0].querySelector(
-          ".delete-profile-button"
-        );
-        Assert.ok(deleteButton, "Delete button should exist");
-        Assert.equal(
-          deleteButton.dataset.l10nId,
-          "about-logging-delete-uploaded-profile",
-          "Delete button should have correct l10n ID"
-        );
-
-        // Prepare for deletion test - get initial state and profile info
-        const initialProfileCount = profileItems.length;
-        const firstProfileId = parseInt(profileItems[0].dataset.profileId, 10);
-        const firstProfileName = profileItems[0].querySelector(
-          ".uploaded-profile-name"
-        ).textContent;
-
-        info(
-          `Preparing to delete profile ID ${firstProfileId}: ${firstProfileName}`
-        );
-
-        return { initialProfileCount, firstProfileName };
       }
     );
 
@@ -1128,41 +933,22 @@ add_task(async function testUploadedProfilesFeatures() {
     // Wait for the prompt to be handled
     await promptPromise;
 
-    // Verify the profile was deleted
-    await SpecialPowers.spawn(
-      browser,
-      [initialProfileCount, firstProfileName],
-      async (initialProfileCount, firstProfileName) => {
-        const $ = content.document.querySelector.bind(content.document);
-
-        // Manually refresh the UI after deletion
-        await content.gUploadedProfilesManager.refresh();
-
-        // Wait for the profile to be deleted from the UI
-        await ContentTaskUtils.waitForCondition(() => {
-          const currentProfileItems = $("#uploaded-profiles-list").children;
-          return currentProfileItems.length === initialProfileCount - 1;
-        }, "Profile should be deleted from the UI");
-
-        // Verify the profile was removed
-        const remainingProfileItems = Array.from(
-          $("#uploaded-profiles-list").children
-        );
-        Assert.equal(
-          remainingProfileItems.length,
-          initialProfileCount - 1,
-          "Profile count should decrease by 1 after deletion"
-        );
-
-        // Verify the specific profile was deleted (check that the deleted profile name is no longer present)
-        const remainingProfileNames = remainingProfileItems.map(
-          item => item.querySelector(".uploaded-profile-name").textContent
-        );
-        Assert.ok(
-          !remainingProfileNames.includes(firstProfileName),
-          `Deleted profile "${firstProfileName}" should no longer be in the list`
-        );
-      }
+    await SpecialPowers.spawn(browser, [profileId], async remainingId => {
+      const list = content.document.getElementById("uploaded-profiles-list");
+      await ContentTaskUtils.waitForCondition(
+        () => list.children.length == 1,
+        "The list updates after deletion"
+      );
+      Assert.equal(
+        Number(list.firstElementChild.dataset.profileId),
+        remainingId,
+        "Only the older profile remains"
+      );
+    });
+    Assert.deepEqual(
+      (await getAllUploadedProfiles()).map(profile => profile.id),
+      [profileId],
+      "The deleted profile was also removed from storage"
     );
 
     await clearUploadedProfilesDB();

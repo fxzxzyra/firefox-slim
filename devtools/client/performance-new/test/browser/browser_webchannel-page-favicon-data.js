@@ -40,8 +40,7 @@ add_task(async function test() {
       url: FRONTEND_URL,
     },
     async () => {
-      await waitForTabTitle("Favicons received");
-      ok(true, "The favicons are successfully retrieved by the WebChannel.");
+      await checkFrontendResponse("Favicons received");
     }
   );
 });
@@ -71,7 +70,7 @@ add_task(async function test_unparseable_url() {
       url: `${FRONTEND_URL}#${pageUrls}`,
     },
     async browser => {
-      await waitForTabTitle("Favicons received");
+      await checkFrontendResponse("Favicons received");
 
       const favicons = await SpecialPowers.spawn(
         browser,

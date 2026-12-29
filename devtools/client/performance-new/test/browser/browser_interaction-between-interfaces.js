@@ -73,7 +73,7 @@ add_task(async function test_change_in_popup() {
         presetsInPopup.menupopup.openPopup();
         await popupPromise;
         presetsInPopup.menupopup.activateItem(
-          await getElementByLabel(presetsInPopup, "Graphics")
+          presetsInPopup.querySelector('menuitem[value="graphics"]')
         );
 
         await TestUtils.waitForCondition(
@@ -103,7 +103,7 @@ add_task(async function test_change_in_popup() {
         presetsInPopup.menupopup.openPopup();
         await popupPromise;
         presetsInPopup.menupopup.activateItem(
-          await getElementByLabel(presetsInPopup, "Media")
+          presetsInPopup.querySelector('menuitem[value="media"]')
         );
 
         await TestUtils.waitForCondition(

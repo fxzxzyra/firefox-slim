@@ -72,16 +72,11 @@ add_task(async function test_webext_run_apis() {
   equal(addonsList.length, 0, "expected no add-on installed");
 
   // Attempt to uninstall an add-on that is (no longer) installed.
-  try {
-    await addons.uninstallAddon(addonId);
-    ok(false, "should throw");
-  } catch (error) {
-    Assert.stringContains(
-      error?.message,
-      `Could not uninstall add-on "${addonId}"`,
-      "expected error"
-    );
-  }
+  await Assert.rejects(
+    addons.uninstallAddon(addonId),
+    error => !!error.serverPacket?.error,
+    "The actor rejects the uninstall request"
+  );
 
   // Attempt to uninstall a non-temporarily loaded extension, which we do not
   // allow at the moment. We start by loading an extension, then we call the
@@ -95,17 +90,14 @@ add_task(async function test_webext_run_apis() {
   });
   await extension.startup();
 
-  try {
-    await addons.uninstallAddon(id);
-    ok(false, "should throw");
-  } catch (error) {
-    Assert.stringContains(
-      error?.message,
-      `Could not uninstall add-on "${id}"`,
-      "expected error"
-    );
-  }
+  await Assert.rejects(
+    addons.uninstallAddon(id),
+    error => !!error.serverPacket?.error,
+    "The actor rejects the uninstall request"
+  );
 
+  const permanentAddon = await AddonManager.getAddonByID(id);
+  Assert.ok(permanentAddon?.isActive, "The permanent extension remains active");
   await extension.unload();
 
   await client.close();

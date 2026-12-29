@@ -204,10 +204,5 @@ async function setPresetCaptureAndAssertUrl({
       "fake frontend will rename the title of the page."
   );
 
-  await waitForTabUrl({
-    initialTitle: "Waiting on the profile",
-    successTitle: "Profile received",
-    errorTitle: "Error",
-    expectedUrl,
-  });
+  await waitForTabUrl(expectedUrl);
 }

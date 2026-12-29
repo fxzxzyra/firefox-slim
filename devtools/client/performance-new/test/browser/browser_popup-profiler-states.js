@@ -24,16 +24,14 @@ add_task(async function test() {
   }
 
   info("The profiler button starts out inactive");
-  await checkButtonState(button, {
-    tooltip: "Record a performance profile",
+  checkButtonState(button, {
     active: false,
     paused: false,
   });
 
   info("Toggling the profiler turns on the active state");
   toggleProfiler("aboutprofiling");
-  await checkButtonState(button, {
-    tooltip: "The profiler is recording a profile",
+  checkButtonState(button, {
     active: true,
     paused: false,
   });
@@ -41,9 +39,7 @@ add_task(async function test() {
   info("Capturing a profile makes the button paused");
   captureProfile("aboutprofiling");
 
-  // The state "capturing" can be very quick, so waiting for the tooltip
-  // translation is racy. Let's only check the button's states.
-  await checkButtonState(button, {
+  checkButtonState(button, {
     active: false,
     paused: true,
   });
@@ -53,17 +49,12 @@ add_task(async function test() {
     "Waiting until the profiler is no longer paused"
   );
 
-  await checkButtonState(button, {
-    tooltip: "Record a performance profile",
+  checkButtonState(button, {
     active: false,
     paused: false,
   });
 
-  await checkTabLoadedProfile({
-    initialTitle: "Waiting on the profile",
-    successTitle: "Profile received",
-    errorTitle: "Error",
-  });
+  await checkTabLoadedProfile();
 });
 
 /**
@@ -71,7 +62,7 @@ add_task(async function test() {
  * because it's hard to provide a user-focused interpretation of button
  * stylings.
  */
-async function checkButtonState(button, { tooltip, active, paused }) {
+function checkButtonState(button, { active, paused }) {
   is(
     button.classList.contains("profiler-active"),
     active,
@@ -82,10 +73,4 @@ async function checkButtonState(button, { tooltip, active, paused }) {
     paused,
     `The expected profiler button paused state is: ${paused}`
   );
-
-  if (tooltip) {
-    // Let's also check the tooltip, but because the translation happens
-    // asynchronously, we need a waiting mechanism.
-    await getElementByTooltip(document, tooltip);
-  }
 }

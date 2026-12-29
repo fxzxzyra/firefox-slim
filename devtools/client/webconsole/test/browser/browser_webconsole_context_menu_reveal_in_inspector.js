@@ -114,7 +114,6 @@ async function testRevealInInspector(hud, element, tag, accesskey) {
   await onInspectorUpdated;
   const nodeFront = await onNewNode;
 
-  ok(true, "Inspector selected and new node got selected");
   is(nodeFront.displayName, tag, "The expected node was selected");
 
   await openConsole();

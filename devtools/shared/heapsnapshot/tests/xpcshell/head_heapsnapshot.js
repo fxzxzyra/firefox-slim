@@ -118,7 +118,6 @@ function getFilePath(name, allowMissing = false) {
 function saveNewHeapSnapshot(opts = { runtime: true }) {
   const filePath = ChromeUtils.saveHeapSnapshot(opts);
   ok(filePath, "Should get a file path to save the core dump to.");
-  ok(true, "Saved a heap snapshot to " + filePath);
   return filePath;
 }
 

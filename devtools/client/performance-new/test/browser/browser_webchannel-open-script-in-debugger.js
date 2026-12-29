@@ -59,7 +59,6 @@ add_task(async function test() {
           // it will be racy in case the code inside the html page gets executed
           // quickly. So it's better to not do it.
           await onToolboxReady;
-          ok(true, "Toolbox is successfully loaded");
 
           // Check that the active tab is back to the first tab again.
           Assert.strictEqual(
@@ -76,9 +75,7 @@ add_task(async function test() {
           await waitUntil(() => {
             const source = dbg._selectors.getSelectedSource(dbg._getState());
             return source && source.url === TEST_SCRIPT_URL;
-          });
-
-          ok(true, "Source is successfully loaded.");
+          }, "Waiting for the debugger to select the requested source");
         }
       );
     }

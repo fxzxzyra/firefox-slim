@@ -37,8 +37,6 @@ add_task(async function () {
     );
   }, "http://example.com/browser/devtools/client/netmonitor/test/html_simple-test-page.html");
 
-  ok(true, "The copy value action put expected url string into clipboard");
-
   /* Test for copy all */
   EventUtils.sendMouseEvent({ type: "contextmenu" }, urlRow);
   const expected = JSON.stringify(
@@ -62,8 +60,6 @@ add_task(async function () {
       "properties-view-context-menu-copyall"
     );
   }, expected);
-
-  ok(true, "The copy all action put expected json data into clipboard");
 
   await teardown(monitor);
 });
@@ -106,8 +102,6 @@ add_task(async function () {
     );
   }, "HTTP/1.1");
 
-  ok(true, "The copy value action put expected text into clipboard");
-
   /* Test for copy all */
   EventUtils.sendMouseEvent({ type: "contextmenu" }, httpSummaryValue);
   const expected = JSON.stringify(
@@ -123,8 +117,6 @@ add_task(async function () {
   await waitForClipboardPromise(async function setup() {
     await selectContextMenuItem(monitor, "headers-panel-context-menu-copyall");
   }, expected);
-
-  ok(true, "The copy all action put expected json into clipboard");
 
   await teardown(monitor);
 });
@@ -176,8 +168,6 @@ add_task(async function () {
     );
   }, expected);
 
-  ok(true, "The copy value action put expected json into clipboard");
-
   /* Test for copy all */
   EventUtils.sendMouseEvent({ type: "contextmenu" }, objectRow);
   await waitForClipboardPromise(async function setup() {
@@ -187,8 +177,6 @@ add_task(async function () {
     );
   }, expected);
 
-  ok(true, "The copy all action put expected json into clipboard");
-
   /* Test for copy value of a single row */
   EventUtils.sendMouseEvent({ type: "contextmenu" }, stringRow);
   await waitForClipboardPromise(async function setup() {
@@ -197,8 +185,6 @@ add_task(async function () {
       "properties-view-context-menu-copyvalue"
     );
   }, "string");
-
-  ok(true, "The copy value action put expected text into clipboard");
 
   await teardown(monitor);
 });

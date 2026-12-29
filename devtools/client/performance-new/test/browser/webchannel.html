@@ -11,8 +11,6 @@
     This content page will send a WebChannel message to enable the profiler menu button.
     <script>
       "use strict";
-      document.title = "WebChannel Page Ready";
-
       window.dispatchEvent(
         new CustomEvent('WebChannelMessageToChrome', {
           detail: JSON.stringify({

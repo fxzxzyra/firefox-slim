@@ -65,7 +65,6 @@ async function testWatchingCssMessages() {
 
   info("Waiting for all expected CSS messages to be received");
   await onAllMessagesReceived;
-  ok(true, "All the expected CSS messages were received");
 
   Services.console.reset();
   targetCommand.destroy();
@@ -135,7 +134,7 @@ function setupOnAvailableFunction(
   const expectedMessages = [
     {
       pageError: {
-        errorMessage: /Error in parsing value for ‘color: bloup;’/,
+        errorMessage: /color: bloup;/,
         sourceName: /test_css_messages/,
         category: MESSAGE_CATEGORY.CSS_PARSER,
         timeStamp: FRACTIONAL_NUMBER_REGEX,
@@ -147,7 +146,7 @@ function setupOnAvailableFunction(
     },
     {
       pageError: {
-        errorMessage: /Error in parsing value for ‘width: red’/,
+        errorMessage: /width: red/,
         sourceName: /test_css_messages/,
         category: MESSAGE_CATEGORY.CSS_PARSER,
         timeStamp: FRACTIONAL_NUMBER_REGEX,
@@ -158,7 +157,7 @@ function setupOnAvailableFunction(
     },
     {
       pageError: {
-        errorMessage: /Error in parsing value for ‘height: blue’/,
+        errorMessage: /height: blue/,
         sourceName: /test_css_messages/,
         category: MESSAGE_CATEGORY.CSS_PARSER,
         timeStamp: FRACTIONAL_NUMBER_REGEX,

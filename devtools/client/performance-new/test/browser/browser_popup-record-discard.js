@@ -13,23 +13,18 @@ add_task(async function test() {
   await makeSureProfilerPopupIsEnabled();
   await withPopupOpen(window, async () => {
     {
-      const button = await getElementByLabel(document, "Start Recording");
+      const button = await getProfilerButton(document, "startRecording");
       info("Click the button to start recording.");
       button.click();
     }
 
     {
-      const button = await getElementByLabel(document, "Discard");
+      const button = await getProfilerButton(document, "stopAndDiscard");
       info("Click the button to discard the recording.");
       button.click();
     }
 
-    {
-      const button = await getElementByLabel(document, "Start Recording");
-      ok(
-        Boolean(button),
-        "The popup reverted back to be able to start recording again"
-      );
-    }
+    await getProfilerButton(document, "startRecording");
+    ok(!Services.profiler.IsActive(), "Discarding stops the recording");
   });
 });

@@ -28,8 +28,6 @@ add_task(async function () {
     const [orientation, host] = layout;
     await testLayout(dbg, orientation, host);
   }
-
-  ok(true, "Orientations are correct");
 });
 
 async function testLayout(dbg, orientation, host) {
@@ -37,7 +35,8 @@ async function testLayout(dbg, orientation, host) {
 
   await switchHost(dbg, host);
   await resizeToolboxWindow(dbg, host);
-  return waitForState(dbg, () => dbg.selectors.getOrientation() == orientation);
+  await waitForState(dbg, () => dbg.selectors.getOrientation() == orientation);
+  is(dbg.selectors.getOrientation(), orientation, `Layout for ${host}`);
 }
 
 function getHost(host) {
