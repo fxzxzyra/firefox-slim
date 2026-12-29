@@ -5,24 +5,10 @@
 #ifndef InterposerHelper_h
 #define InterposerHelper_h
 
+#include <dlfcn.h>
 #include <type_traits>
 
-#ifdef MOZ_LINKER
-#  include "Linker.h"
-#else
-#  include <dlfcn.h>
-#endif
-
 #include "mozilla/Assertions.h"
-
-template <typename T>
-static inline T dlsym_wrapper(void* aHandle, const char* aName) {
-#ifdef MOZ_LINKER
-  return reinterpret_cast<T>(__wrap_dlsym(aHandle, aName));
-#else
-  return reinterpret_cast<T>(dlsym(aHandle, aName));
-#endif  // MOZ_LINKER
-}
 
 template <typename T>
 static T get_real_symbol(const char* aName, T aReplacementSymbol) {
@@ -30,7 +16,7 @@ static T get_real_symbol(const char* aName, T aReplacementSymbol) {
   static_assert(std::is_function_v<std::remove_pointer_t<T>>);
 
   // Find the corresponding function in the linked libraries
-  T real_symbol = dlsym_wrapper<T>(RTLD_NEXT, aName);
+  T real_symbol = reinterpret_cast<T>(dlsym(RTLD_NEXT, aName));
 
   if (real_symbol == nullptr) {
     MOZ_CRASH_UNSAFE_PRINTF(

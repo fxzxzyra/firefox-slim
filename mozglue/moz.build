@@ -5,9 +5,6 @@
 with Files("**"):
     BUG_COMPONENT = ("Core", "mozglue")
 
-if CONFIG["MOZ_LINKER"]:
-    DIRS += ["linker"]
-
 if CONFIG["OS_ARCH"] == "Linux" and not CONFIG["FUZZING_SNAPSHOT"]:
     DIRS += ["interposers"]
 

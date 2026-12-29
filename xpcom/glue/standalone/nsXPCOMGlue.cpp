@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#include <dlfcn.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,86 +17,34 @@
 
 using namespace mozilla;
 
-typedef void (*NSFuncPtr)();
+struct DependentLib {
+  void* libHandle;
+  DependentLib* next;
+};
 
-using LibHandleType = void*;
+static DependentLib* sTop;
 
-using LibHandleResult = ::mozilla::Result<LibHandleType, DLErrorType>;
+static Result<Ok, DLErrorType> LoadDependentLib(
+    pathstr_t aDependentLib, LibLoadingStrategy aLibLoadingStrategy) {
+  if (aLibLoadingStrategy == LibLoadingStrategy::ReadAhead) {
+    ReadAheadLib(aDependentLib);
+  }
 
-#include <dlfcn.h>
-
-#if defined(MOZ_LINKER)
-extern "C" {
-NS_HIDDEN __typeof(dlopen) __wrap_dlopen;
-NS_HIDDEN __typeof(dlsym) __wrap_dlsym;
-NS_HIDDEN __typeof(dlclose) __wrap_dlclose;
-}
-
-#  define dlopen __wrap_dlopen
-#  define dlsym __wrap_dlsym
-#  define dlclose __wrap_dlclose
-#endif
-
-static LibHandleResult GetLibHandle(pathstr_t aDependentLib) {
-  LibHandleType libHandle = dlopen(aDependentLib, RTLD_GLOBAL | RTLD_LAZY);
+  void* libHandle = dlopen(aDependentLib, RTLD_GLOBAL | RTLD_LAZY);
   if (!libHandle) {
     UniqueFreePtr<char> errMsg(strdup(dlerror()));
     fprintf(stderr, "XPCOMGlueLoad error for file %s:\n%s\n", aDependentLib,
             errMsg.get());
     return Err(std::move(errMsg));
   }
-  return libHandle;
-}
 
-static NSFuncPtr GetSymbol(LibHandleType aLibHandle, const char* aSymbol) {
-  return (NSFuncPtr)dlsym(aLibHandle, aSymbol);
-}
-
-#if !defined(MOZ_LINKER)
-static void CloseLibHandle(LibHandleType aLibHandle) { dlclose(aLibHandle); }
-#endif
-
-struct DependentLib {
-  LibHandleType libHandle;
-  DependentLib* next;
-};
-
-static DependentLib* sTop;
-
-static void AppendDependentLib(LibHandleType aLibHandle) {
-  auto* d = new DependentLib;
-  if (!d) {
-    return;
-  }
-
-  d->next = sTop;
-  d->libHandle = aLibHandle;
-
-  sTop = d;
-}
-
-using ReadDependentCBResult = ::mozilla::Result<::mozilla::Ok, DLErrorType>;
-
-static ReadDependentCBResult ReadDependentCB(
-    pathstr_t aDependentLib, LibLoadingStrategy aLibLoadingStrategy) {
-#if !defined(MOZ_LINKER)
-  // Don't bother doing a ReadAhead if we're not in the parent process.
-  // What we need from the library should already be in the system file
-  // cache.
-  if (aLibLoadingStrategy == LibLoadingStrategy::ReadAhead) {
-    ReadAheadLib(aDependentLib);
-  }
-#endif
-  LibHandleType libHandle = MOZ_TRY(GetLibHandle(aDependentLib));
-
-  AppendDependentLib(libHandle);
+  sTop = new DependentLib{libHandle, sTop};
   return Ok();
 }
 
-#if !defined(MOZ_LINKER)
 static void XPCOMGlueUnload() {
   while (sTop) {
-    CloseLibHandle(sTop->libHandle);
+    dlclose(sTop->libHandle);
 
     DependentLib* temp = sTop;
     sTop = sTop->next;
@@ -103,13 +52,8 @@ static void XPCOMGlueUnload() {
     delete temp;
   }
 }
-#endif
 
-using XPCOMGlueLoadError = BootstrapError;
-using XPCOMGlueLoadResult =
-    ::mozilla::Result<::mozilla::Ok, XPCOMGlueLoadError>;
-
-static XPCOMGlueLoadResult XPCOMGlueLoad(
+static Result<Ok, BootstrapError> XPCOMGlueLoad(
     const char* aXPCOMFile, LibLoadingStrategy aLibLoadingStrategy) {
   if (!aXPCOMFile) {
     return Err(AsVariant(NS_ERROR_INVALID_ARG));
@@ -120,18 +64,11 @@ static XPCOMGlueLoadResult XPCOMGlueLoad(
     return Err(AsVariant(NS_ERROR_FILE_INVALID_PATH));
   }
 
-#if defined(MOZ_LINKER)
-  ReadDependentCBResult readDependentCBResult =
-      ReadDependentCB(aXPCOMFile, aLibLoadingStrategy);
-  if (readDependentCBResult.isErr()) {
-    return Err(AsVariant(readDependentCBResult.unwrapErr()));
-  }
-#else
   const char* list = "dependentlibs.list";
   if (getenv("MOZ_RUN_GTEST")
-#  ifdef FUZZING
+#ifdef FUZZING
       || getenv("FUZZER")
-#  endif
+#endif
   ) {
     list = "dependentlibs.list.gtest";
   }
@@ -164,14 +101,12 @@ static XPCOMGlueLoadResult XPCOMGlueLoad(
     }
     memcpy(cursor, buffer, len);
     cursor[len] = '\0';
-    ReadDependentCBResult readDependentCBResult =
-        ReadDependentCB(xpcomDir, aLibLoadingStrategy);
-    if (readDependentCBResult.isErr()) {
+    auto result = LoadDependentLib(xpcomDir, aLibLoadingStrategy);
+    if (result.isErr()) {
       XPCOMGlueUnload();
-      return Err(AsVariant(readDependentCBResult.unwrapErr()));
+      return Err(AsVariant(result.unwrapErr()));
     }
   }
-#endif
   return Ok();
 }
 
@@ -223,8 +158,8 @@ BootstrapResult GetBootstrap(const char* aXPCOMFile,
     return Err(AsVariant(NS_ERROR_NOT_AVAILABLE));
   }
 
-  GetBootstrapType func =
-      (GetBootstrapType)GetSymbol(sTop->libHandle, "XRE_GetBootstrap");
+  auto func = reinterpret_cast<GetBootstrapType>(
+      dlsym(sTop->libHandle, "XRE_GetBootstrap"));
   if (!func) {
     return Err(AsVariant(NS_ERROR_NOT_AVAILABLE));
   }
