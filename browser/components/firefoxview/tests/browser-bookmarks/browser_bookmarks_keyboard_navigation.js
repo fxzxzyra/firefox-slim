@@ -3,7 +3,7 @@
 
 "use strict";
 
-const { showBookmarks, openFolder } = BookmarksTestUtils;
+const { showBookmarks, openToolbarFolder } = BookmarksTestUtils;
 
 add_setup(async () => {
   await PlacesUtils.bookmarks.eraseEverything();
@@ -13,464 +13,81 @@ add_setup(async () => {
   });
 });
 
-async function waitForNestedListRows(nestedList) {
-  info("waiting for nested list rows to render");
-  await BrowserTestUtils.waitForMutationCondition(
-    nestedList.shadowRoot,
-    { childList: true, subtree: true },
-    () => !!nestedList.rowEls.length || !!nestedList.folderEls.length
-  );
-  info("rowEls or folderEls found");
-  if (nestedList.rowEls.length) {
-    for (const rowEl of nestedList.rowEls) {
-      await rowEl.updateComplete;
-    }
-  }
-  info("rowEls updateComplete");
-}
+add_task(async function test_folder_expansion_and_navigation() {
+  const bookmark = await addBookmark();
+  try {
+    const { component, contentWindow } = await showBookmarks(window);
+    const toolbar = await openToolbarFolder(component.bookmarkList);
+    const summary = toolbar.querySelector("summary");
+    summary.focus();
 
-add_task(async function test_arrow_down_into_expanded_folder() {
-  await PlacesUtils.bookmarks.insert({
-    url: "https://example.com/",
-    title: "Inside Bookmark",
-    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-  });
+    const collapsed = BrowserTestUtils.waitForEvent(toolbar, "toggle");
+    EventUtils.synthesizeKey("KEY_ArrowLeft", {}, contentWindow);
+    await collapsed;
+    Assert.ok(!toolbar.open, "Left leaves the folder collapsed");
+    Assert.ok(isActiveElement(summary), "Collapsing keeps focus on the folder");
 
-  const { component, contentWindow } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
+    const expanded = BrowserTestUtils.waitForEvent(toolbar, "toggle");
+    EventUtils.synthesizeKey("KEY_ArrowRight", {}, contentWindow);
+    await expanded;
+    Assert.ok(toolbar.open, "Right leaves the folder expanded");
+    Assert.ok(isActiveElement(summary), "Expanding keeps focus on the folder");
 
-  await BrowserTestUtils.waitForMutationCondition(
-    tabList.shadowRoot,
-    { childList: true, subtree: true },
-    () => tabList.folderEls[0]
-  );
+    const row = await getBookmarkRow(component.bookmarkList, bookmark);
+    await focusWithKeyboard(row, "KEY_ArrowRight", contentWindow);
+    Assert.ok(isActiveElement(row), "Right enters the expanded folder");
+    await focusWithKeyboard(summary, "KEY_ArrowLeft", contentWindow);
+    Assert.ok(isActiveElement(summary), "Left returns to the parent");
+    Assert.ok(toolbar.open, "Returning from a child leaves its parent open");
 
-  const toolbarDetails = tabList.folderEls[0];
-  await openFolder(toolbarDetails);
-
-  const nestedList = toolbarDetails.querySelector("bookmark-list");
-  await waitForNestedListRows(nestedList);
-
-  const toolbarSummary = toolbarDetails.querySelector("summary");
-  toolbarSummary.focus();
-
-  info(
-    "ArrowDown from expanded folder summary should focus first item inside."
-  );
-  const firstRow = nestedList.rowEls[0];
-  await focusWithKeyboard(firstRow, "KEY_ArrowDown", contentWindow);
-  ok(isActiveElement(firstRow), "First bookmark row inside folder is focused.");
-
-  BookmarksTestUtils.close(window);
-});
-
-add_task(async function test_arrow_up_from_first_row_focuses_parent_summary() {
-  await PlacesUtils.bookmarks.insert({
-    url: "https://example.com/",
-    title: "Bookmark A",
-    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-  });
-
-  const { component, contentWindow } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-
-  await BrowserTestUtils.waitForMutationCondition(
-    tabList.shadowRoot,
-    { childList: true, subtree: true },
-    () => tabList.folderEls[0]
-  );
-
-  const toolbarDetails = tabList.folderEls[0];
-  await openFolder(toolbarDetails);
-
-  const nestedList = toolbarDetails.querySelector("bookmark-list");
-  await waitForNestedListRows(nestedList);
-
-  const firstRow = nestedList.rowEls[0];
-  firstRow.focus();
-
-  const toolbarSummary = toolbarDetails.querySelector("summary");
-  info("ArrowUp from first row should focus the parent folder summary.");
-  await focusWithKeyboard(toolbarSummary, "KEY_ArrowUp", contentWindow);
-  ok(isActiveElement(toolbarSummary), "Parent folder summary is focused.");
-
-  BookmarksTestUtils.close(window);
-});
-
-add_task(async function test_arrow_down_navigates_between_rows() {
-  await PlacesUtils.bookmarks.insert({
-    url: "https://example.com/1",
-    title: "First",
-    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-  });
-  await PlacesUtils.bookmarks.insert({
-    url: "https://example.com/2",
-    title: "Second",
-    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-  });
-
-  const { component, contentWindow } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-
-  await BrowserTestUtils.waitForMutationCondition(
-    tabList.shadowRoot,
-    { childList: true, subtree: true },
-    () => tabList.folderEls[0]
-  );
-
-  const toolbarDetails = tabList.folderEls[0];
-  await openFolder(toolbarDetails);
-
-  const nestedList = toolbarDetails.querySelector("bookmark-list");
-  await BrowserTestUtils.waitForMutationCondition(
-    nestedList.shadowRoot,
-    { childList: true, subtree: true },
-    () => nestedList.rowEls.length >= 2
-  );
-
-  const rows = nestedList.rowEls;
-  rows[0].focus();
-
-  info("ArrowDown should move from first to second row.");
-  await focusWithKeyboard(rows[1], "KEY_ArrowDown", contentWindow);
-  ok(isActiveElement(rows[1]), "Second row is focused.");
-
-  info("ArrowUp should move back to first row.");
-  await focusWithKeyboard(rows[0], "KEY_ArrowUp", contentWindow);
-  ok(isActiveElement(rows[0]), "First row is focused again.");
-
-  BookmarksTestUtils.close(window);
-});
-
-add_task(async function test_arrow_down_from_last_row_to_next_folder() {
-  const folder1 = await PlacesUtils.bookmarks.insert({
-    type: PlacesUtils.bookmarks.TYPE_FOLDER,
-    title: "Folder One",
-    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-  });
-  await PlacesUtils.bookmarks.insert({
-    url: "https://example.com/",
-    title: "In Folder One",
-    parentGuid: folder1.guid,
-  });
-  const folder2 = await PlacesUtils.bookmarks.insert({
-    type: PlacesUtils.bookmarks.TYPE_FOLDER,
-    title: "Folder Two",
-    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-  });
-  await PlacesUtils.bookmarks.insert({
-    url: "https://example.org/",
-    title: "In Folder Two",
-    parentGuid: folder2.guid,
-  });
-
-  const { component, contentWindow } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-
-  await BrowserTestUtils.waitForMutationCondition(
-    tabList.shadowRoot,
-    { childList: true, subtree: true },
-    () => tabList.folderEls[0]
-  );
-
-  const toolbarDetails = tabList.folderEls[0];
-  await openFolder(toolbarDetails);
-
-  const nestedList = toolbarDetails.querySelector("bookmark-list");
-  nestedList.scrollIntoView();
-  await BrowserTestUtils.waitForMutationCondition(
-    nestedList.shadowRoot,
-    { childList: true, subtree: true },
-    () => nestedList.folderEls.length >= 2
-  );
-
-  const folder1Details = [...nestedList.folderEls].find(
-    d =>
-      d.querySelector("summary .bookmark-folder-title")?.textContent.trim() ===
-      "Folder One"
-  );
-  const folder2Details = [...nestedList.folderEls].find(
-    d =>
-      d.querySelector("summary .bookmark-folder-title")?.textContent.trim() ===
-      "Folder Two"
-  );
-
-  ok(folder1Details, "Folder One details element found.");
-  ok(folder2Details, "Folder Two details element found.");
-
-  await openFolder(folder1Details);
-  const folder1NestedList = folder1Details.querySelector("bookmark-list");
-  folder1Details.scrollIntoView();
-  await waitForNestedListRows(folder1NestedList);
-
-  const lastRow = folder1NestedList.rowEls[folder1NestedList.rowEls.length - 1];
-  lastRow.focus();
-
-  info("ArrowDown from last row should navigate to next folder summary.");
-  await SimpleTest.promiseFocus(contentWindow);
-  EventUtils.synthesizeKey("KEY_ArrowDown", {}, contentWindow);
-  await BrowserTestUtils.waitForMutationCondition(
-    nestedList.shadowRoot,
-    { childList: true, subtree: true },
-    () => {
-      const folderTwo = [...nestedList.folderEls].find(
-        d =>
-          d
-            .querySelector("summary .bookmark-folder-title")
-            ?.textContent.trim() === "Folder Two"
-      );
-      return folderTwo && isActiveElement(folderTwo.querySelector("summary"));
-    }
-  );
-  ok(
-    isActiveElement(
-      [...nestedList.folderEls]
-        .find(
-          d =>
-            d
-              .querySelector("summary .bookmark-folder-title")
-              ?.textContent.trim() === "Folder Two"
-        )
-        ?.querySelector("summary")
-    ),
-    "Folder Two summary is focused."
-  );
-
-  BookmarksTestUtils.close(window);
-});
-
-add_task(async function test_arrow_left_collapses_folder() {
-  await PlacesUtils.bookmarks.insert({
-    url: "https://example.com/",
-    title: "A Bookmark",
-    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-  });
-
-  const { component, contentWindow } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-
-  await BrowserTestUtils.waitForMutationCondition(
-    tabList.shadowRoot,
-    { childList: true, subtree: true },
-    () => tabList.folderEls[0]
-  );
-
-  const toolbarDetails = tabList.folderEls[0];
-  await openFolder(toolbarDetails);
-
-  const toolbarSummary = toolbarDetails.querySelector("summary");
-  toolbarSummary.focus();
-
-  info("ArrowLeft on an open folder summary should collapse it.");
-  EventUtils.synthesizeKey("KEY_ArrowLeft", {}, contentWindow);
-  await BrowserTestUtils.waitForMutationCondition(
-    toolbarDetails,
-    { attributes: true },
-    () => !toolbarDetails.open
-  );
-  ok(!toolbarDetails.open, "Folder is collapsed.");
-  ok(isActiveElement(toolbarSummary), "Summary retains focus after collapse.");
-
-  BookmarksTestUtils.close(window);
-});
-
-add_task(async function test_arrow_left_from_row_focuses_parent_summary() {
-  await PlacesUtils.bookmarks.insert({
-    url: "https://example.com/",
-    title: "A Bookmark",
-    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-  });
-
-  const { component, contentWindow } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-
-  await BrowserTestUtils.waitForMutationCondition(
-    tabList.shadowRoot,
-    { childList: true, subtree: true },
-    () => tabList.folderEls[0]
-  );
-
-  const toolbarDetails = tabList.folderEls[0];
-  await openFolder(toolbarDetails);
-
-  const nestedList = toolbarDetails.querySelector("bookmark-list");
-  await waitForNestedListRows(nestedList);
-
-  const firstRow = nestedList.rowEls[0];
-  firstRow.focus();
-
-  const toolbarSummary = toolbarDetails.querySelector("summary");
-  info("ArrowLeft from a row should focus the parent folder summary.");
-  await focusWithKeyboard(toolbarSummary, "KEY_ArrowLeft", contentWindow);
-  ok(isActiveElement(toolbarSummary), "Parent folder summary is focused.");
-
-  BookmarksTestUtils.close(window);
-});
-
-add_task(async function test_arrow_right_expands_folder() {
-  await PlacesUtils.bookmarks.insert({
-    url: "https://example.com/",
-    title: "A Bookmark",
-    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-  });
-
-  const { component, contentWindow } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-
-  await BrowserTestUtils.waitForMutationCondition(
-    tabList.shadowRoot,
-    { childList: true, subtree: true },
-    () => tabList.folderEls[0]
-  );
-
-  const toolbarDetails = tabList.folderEls[0];
-  if (toolbarDetails.open) {
-    toolbarDetails.querySelector("summary").click();
-    await BrowserTestUtils.waitForMutationCondition(
-      toolbarDetails,
-      { attributes: true },
-      () => !toolbarDetails.open
+    await focusWithKeyboard(row, "KEY_ArrowDown", contentWindow);
+    Assert.ok(isActiveElement(row), "Down enters the expanded folder");
+    await focusWithKeyboard(summary, "KEY_ArrowUp", contentWindow);
+    Assert.ok(
+      isActiveElement(summary),
+      "Up from the first row reaches its parent"
     );
+  } finally {
+    BookmarksTestUtils.close(window);
+    await PlacesUtils.bookmarks.remove(bookmark.guid);
   }
-
-  const toolbarSummary = toolbarDetails.querySelector("summary");
-  toolbarSummary.focus();
-
-  info("ArrowRight on a closed folder summary should expand it.");
-  EventUtils.synthesizeKey("KEY_ArrowRight", {}, contentWindow);
-  await BrowserTestUtils.waitForMutationCondition(
-    toolbarDetails,
-    { attributes: true },
-    () => toolbarDetails.open
-  );
-  ok(toolbarDetails.open, "Folder is expanded.");
-
-  BookmarksTestUtils.close(window);
 });
 
-add_task(async function test_arrow_right_enters_already_expanded_folder() {
-  await PlacesUtils.bookmarks.insert({
-    url: "https://example.com/",
-    title: "A Bookmark",
-    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-  });
+add_task(async function test_navigation_across_sibling_folders() {
+  const first = await addFolder();
+  const second = await addFolder();
+  try {
+    const start = await addBookmark({ parentGuid: first.guid });
+    const end = await addBookmark({
+      parentGuid: first.guid,
+      url: "https://example.org/last",
+    });
+    await addBookmark({ parentGuid: second.guid });
 
-  const { component, contentWindow } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
+    const { component, contentWindow } = await showBookmarks(window);
+    const list = component.bookmarkList;
+    const firstRow = await getBookmarkRow(list, start);
+    const lastRow = await getBookmarkRow(list, end);
+    const nextFolder = await getBookmarkFolder(list, second);
+    const summary = nextFolder.querySelector("summary");
 
-  await BrowserTestUtils.waitForMutationCondition(
-    tabList.shadowRoot,
-    { childList: true, subtree: true },
-    () => tabList.folderEls[0]
-  );
-
-  const toolbarDetails = tabList.folderEls[0];
-  await openFolder(toolbarDetails);
-
-  const nestedList = toolbarDetails.querySelector("bookmark-list");
-  await waitForNestedListRows(nestedList);
-
-  const toolbarSummary = toolbarDetails.querySelector("summary");
-  toolbarSummary.focus();
-
-  const firstRow = nestedList.rowEls[0];
-  info(
-    "ArrowRight on an already-open folder should focus the first item inside."
-  );
-  await focusWithKeyboard(firstRow, "KEY_ArrowRight", contentWindow);
-  ok(isActiveElement(firstRow), "First item inside the folder is focused.");
-
-  BookmarksTestUtils.close(window);
-});
-
-add_task(async function test_arrow_up_enters_previous_expanded_folder() {
-  const folder1 = await PlacesUtils.bookmarks.insert({
-    type: PlacesUtils.bookmarks.TYPE_FOLDER,
-    title: "First Folder",
-    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-  });
-  await PlacesUtils.bookmarks.insert({
-    url: "https://example.com/last",
-    title: "Last In First",
-    parentGuid: folder1.guid,
-  });
-  const folder2 = await PlacesUtils.bookmarks.insert({
-    type: PlacesUtils.bookmarks.TYPE_FOLDER,
-    title: "Second Folder",
-    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-  });
-  await PlacesUtils.bookmarks.insert({
-    url: "https://example.org/second",
-    title: "In Second Folder",
-    parentGuid: folder2.guid,
-  });
-
-  const { component, contentWindow } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-
-  await BrowserTestUtils.waitForMutationCondition(
-    tabList.shadowRoot,
-    { childList: true, subtree: true },
-    () => tabList.folderEls[0]
-  );
-
-  const toolbarDetails = tabList.folderEls[0];
-  await openFolder(toolbarDetails);
-
-  const nestedList = toolbarDetails.querySelector("bookmark-list");
-  nestedList.scrollIntoView();
-  await BrowserTestUtils.waitForMutationCondition(
-    nestedList.shadowRoot,
-    { childList: true, subtree: true },
-    () => nestedList.folderEls.length >= 2
-  );
-
-  const folder1Details = [...nestedList.folderEls].find(
-    d =>
-      d.querySelector("summary .bookmark-folder-title")?.textContent.trim() ===
-      "First Folder"
-  );
-  const folder2Details = [...nestedList.folderEls].find(
-    d =>
-      d.querySelector("summary .bookmark-folder-title")?.textContent.trim() ===
-      "Second Folder"
-  );
-
-  await openFolder(folder1Details);
-  const folder1NestedList = folder1Details.querySelector("bookmark-list");
-  // Scroll into view so the IntersectionObserver fires and the virtual-list
-  // renders its items before we wait for them.
-  folder1Details.scrollIntoView();
-  await waitForNestedListRows(folder1NestedList);
-
-  const folder2Summary = folder2Details.querySelector("summary");
-  folder2Summary.focus();
-
-  info(
-    "ArrowUp from folder header should focus last item of previous expanded folder."
-  );
-  await SimpleTest.promiseFocus(contentWindow);
-
-  EventUtils.synthesizeKey("KEY_ArrowUp", {}, contentWindow);
-
-  await BrowserTestUtils.waitForMutationCondition(
-    folder1NestedList.shadowRoot,
-    { childList: true, subtree: true },
-    () => {
-      const rows = folder1NestedList.rowEls;
-      return !!rows.length && isActiveElement(rows[rows.length - 1]);
-    }
-  );
-  info("Last row in expanded previous folder is focused.");
-  ok(
-    isActiveElement(
-      folder1NestedList.rowEls[folder1NestedList.rowEls.length - 1]
-    ),
-    "Last row in expanded previous folder is focused."
-  );
-
-  BookmarksTestUtils.close(window);
-  await PlacesUtils.bookmarks.eraseEverything();
+    firstRow.focus();
+    await focusWithKeyboard(lastRow, "KEY_ArrowDown", contentWindow);
+    Assert.ok(isActiveElement(lastRow), "Down advances to the second row");
+    await focusWithKeyboard(summary, "KEY_ArrowDown", contentWindow);
+    Assert.ok(isActiveElement(summary), "Down crosses to the next folder");
+    await focusWithKeyboard(lastRow, "KEY_ArrowUp", contentWindow);
+    Assert.ok(
+      isActiveElement(lastRow),
+      "Up returns to the previous folder's last row"
+    );
+    await focusWithKeyboard(firstRow, "KEY_ArrowUp", contentWindow);
+    Assert.ok(isActiveElement(firstRow), "Up returns to the first row");
+  } finally {
+    BookmarksTestUtils.close(window);
+    await PlacesUtils.bookmarks.remove(first.guid);
+    await PlacesUtils.bookmarks.remove(second.guid);
+  }
 });
 
 add_task(async function test_only_active_row_is_tab_stop() {
@@ -485,15 +102,14 @@ add_task(async function test_only_active_row_is_tab_stop() {
   const { component, contentWindow } = await showBookmarks(window);
   const tabList = component.bookmarkList;
 
-  const toolbarDetails = await BrowserTestUtils.waitForMutationCondition(
-    tabList.shadowRoot,
-    { childList: true, subtree: true },
-    () => tabList.folderEls[0]
-  );
-  await openFolder(toolbarDetails);
+  const toolbarDetails = await openToolbarFolder(tabList);
   const nestedList = toolbarDetails.querySelector("bookmark-list");
-  await waitForNestedListRows(nestedList);
-  Assert.equal(nestedList.rowEls.length, 2, "Two bookmark rows are shown.");
+  await BrowserTestUtils.waitForMutationCondition(
+    nestedList.shadowRoot,
+    { childList: true, subtree: true },
+    () => nestedList.rowEls.length === 2
+  );
+  await Promise.all([...nestedList.rowEls].map(row => row.updateComplete));
 
   info("Navigate into the folder and down to the second row.");
   const toolbarSummary = toolbarDetails.querySelector("summary");
@@ -534,6 +150,7 @@ add_task(async function test_only_active_row_is_tab_stop() {
   );
 
   BookmarksTestUtils.close(window);
+  await PlacesUtils.bookmarks.eraseEverything();
 });
 
 add_task(async function test_keyboard_bookmark_clipboard_and_delete() {
