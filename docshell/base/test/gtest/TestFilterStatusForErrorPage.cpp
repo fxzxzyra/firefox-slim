@@ -5,22 +5,19 @@
 #include "gtest/gtest.h"
 #include "nsDocShell.h"
 #include "nsError.h"
-#include "nsIChannel.h"
 
-// NS_ERROR_OS_LOCAL_NETWORK_ACCESS_DENIED (bug 2053432) is raised by necko
-// when the OS itself blocks a connection (e.g. Android 16+'s Local Network
-// Protection) before Firefox's own site-permission LNA flow ever gets a
-// chance to run. FilterStatusForErrorPage must let it through unchanged, on
-// any frame, or nsDocShell::EndPageLoad silently rewrites it to NS_OK and
-// the failure is never reported to the embedder at all.
-TEST(TestDocShellFilterStatusForErrorPage, OsLocalNetworkAccessDeniedIsShown)
+TEST(TestDocShellFilterStatusForErrorPage, NetworkErrorsByFrame)
 {
   for (bool isTopFrame : {true, false}) {
     for (bool useErrorPages : {true, false}) {
-      nsresult filtered = nsDocShell::FilterStatusForErrorPage(
-          NS_ERROR_OS_LOCAL_NETWORK_ACCESS_DENIED, nullptr, 0, isTopFrame,
-          useErrorPages);
-      EXPECT_EQ(filtered, NS_ERROR_OS_LOCAL_NETWORK_ACCESS_DENIED);
+      EXPECT_EQ(nsDocShell::FilterStatusForErrorPage(
+                    NS_ERROR_NET_RESET, nullptr, 0, isTopFrame, useErrorPages),
+                NS_ERROR_NET_RESET);
+      EXPECT_EQ(nsDocShell::FilterStatusForErrorPage(
+                    NS_ERROR_PROXY_CONNECTION_REFUSED, nullptr, 0, isTopFrame,
+                    useErrorPages),
+                isTopFrame || useErrorPages ? NS_ERROR_PROXY_CONNECTION_REFUSED
+                                            : NS_OK);
     }
   }
 }

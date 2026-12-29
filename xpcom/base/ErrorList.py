@@ -368,14 +368,6 @@ with modules["NETWORK"]:
     # Used to indicate cases where we need to fall back from HTTP/2
     # to HTTP/1.1.
     errors["NS_ERROR_HTTP2_FALLBACK_TO_HTTP1"] = FAILURE(94)
-    # The connection was blocked by the OS itself because this app lacks the
-    # platform-level local-network permission (e.g. Android 16+'s Local
-    # Network Protection, gated on ACCESS_LOCAL_NETWORK/NEARBY_DEVICES).
-    # Distinct from NS_ERROR_LOCAL_NETWORK_ACCESS_DENIED, which is Firefox's
-    # own site-permission decision made after a successful connect -- this
-    # error means the connect itself never had a chance to succeed, so it
-    # must not be routed through that (unrelated) content-permission flow.
-    errors["NS_ERROR_OS_LOCAL_NETWORK_ACCESS_DENIED"] = FAILURE(95)
     # The request body can only be sent once, so the request cannot be
     # retried, resubmitted with credentials, or carried on a connection that
     # would need its length up front.
@@ -1516,31 +1508,6 @@ use super::nsresult;
 
     for error, val in errors.items():
         output.write(f"pub const {error}: nsresult = nsresult(0x{val:X});\n")
-
-
-def gen_jinja(output, input_filename):
-    # This is used to generate Java code for error lists, and can be expanded to
-    # other required contexts in the future if desired.
-    import os
-
-    from jinja2 import Environment, FileSystemLoader, StrictUndefined
-
-    # FileSystemLoader requires the path to the directory containing templates,
-    # not the file name of the template itself.
-    (path, leaf) = os.path.split(input_filename)
-    env = Environment(
-        loader=FileSystemLoader(path, encoding="utf-8"),
-        undefined=StrictUndefined,
-    )
-    tpl = env.get_template(leaf)
-
-    context = {
-        "MODULE_BASE_OFFSET": MODULE_BASE_OFFSET,
-        "modules": ((mod, val.num) for mod, val in modules.items()),
-        "errors": errors.items(),
-    }
-
-    tpl.stream(context).dump(output, encoding="utf-8")
 
 
 def error_list_json(output, *extra_errors):
