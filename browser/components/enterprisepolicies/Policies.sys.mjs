@@ -1942,7 +1942,6 @@ export var Policies = {
         "security.mixed_content.block_active_content",
         "security.mixed_content.block_display_content",
         "security.mixed_content.upgrade_display_content",
-        "security.osclientcerts.autoload",
         "security.OCSP.enabled",
         "security.OCSP.require",
         "security.pki.certificate_transparency.disable_for_hosts",

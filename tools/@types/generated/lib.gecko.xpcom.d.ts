@@ -16071,8 +16071,6 @@ interface nsIX509CertDB extends nsISupports, Enums<typeof nsIX509CertDB_VerifyUs
   getCerts(): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsIX509CertDB_asPKCS7Blob) --> */
   asPKCS7Blob(certList: nsIX509Cert[]): string;
-  /** <!-- binding_to(idl, method, XPIDL_nsIX509CertDB_getAndroidCertificateFromAlias) --> */
-  getAndroidCertificateFromAlias(alias: string): nsIX509Cert;
   /** <!-- binding_to(idl, method, XPIDL_nsIX509CertDB_asyncVerifyQWAC) --> */
   asyncVerifyQWAC(type: nsIX509CertDB.QWACType, cert: nsIX509Cert, hostname: string, collectedCerts: nsIX509Cert[]): Promise<any>;
 }
