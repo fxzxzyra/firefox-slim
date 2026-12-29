@@ -89,24 +89,13 @@ class gfxUtils {
   static void ConvertBGRAtoRGBA(uint8_t* aData, uint32_t aLength);
 
   /**
-   * Draw something drawable while working around limitations like bad support
-   * for EXTEND_PAD, lack of source-clipping, or cairo / pixman bugs with
-   * extreme user-space-to-image-space transforms.
-   *
-   * The input parameters here usually come from the output of our image
-   * snapping algorithm in nsLayoutUtils.cpp.
-   * This method is split from nsLayoutUtils::DrawPixelSnapped to allow for
-   * adjusting the parameters. For example, certain images with transparent
-   * margins only have a drawable subimage. For those images, imgFrame::Draw
-   * will tweak the rects and transforms that it gets from the pixel snapping
-   * algorithm before passing them on to this method.
+   * Draw using the snapped region from nsLayoutUtils. Restrict sampling
+   * to the available pixels when a transform could sample outside it.
    */
   static void DrawPixelSnapped(gfxContext* aContext, gfxDrawable* aDrawable,
                                const gfxSize& aImageSize,
                                const ImageRegion& aRegion,
-                               const mozilla::gfx::SurfaceFormat aFormat,
                                mozilla::gfx::SamplingFilter aSamplingFilter,
-                               uint32_t aImageFlags = imgIContainer::FLAG_NONE,
                                gfxFloat aOpacity = 1.0);
 
   /**

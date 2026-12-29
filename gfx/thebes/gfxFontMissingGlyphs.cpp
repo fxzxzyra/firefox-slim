@@ -18,8 +18,7 @@
 using namespace mozilla;
 using namespace mozilla::gfx;
 
-#ifndef MOZ_GFX_OPTIMIZE_MOBILE
-#  define X 255
+#define X 255
 static const uint8_t gMiniFontData[] = {
     0, X, 0, 0, X, 0, X, X, X, X, X, X, X, 0, X, X, X, X, X, X, X, X, X, X,
     X, X, X, X, X, X, X, X, X, X, X, 0, 0, X, X, X, X, 0, X, X, X, X, X, X,
@@ -32,8 +31,7 @@ static const uint8_t gMiniFontData[] = {
     0, X, 0, 0, X, 0, X, X, X, X, X, X, 0, 0, X, X, X, X, X, X, X, 0, 0, X,
     X, X, X, 0, 0, X, X, 0, X, X, X, 0, 0, X, X, X, X, 0, X, X, X, X, 0, 0,
 };
-#  undef X
-#endif
+#undef X
 
 /* Parameters that control the rendering of hexboxes. They look like this:
 
@@ -60,9 +58,7 @@ static const uint8_t gMiniFontData[] = {
 /** Width of a minifont glyph (see above) */
 static const int MINIFONT_WIDTH = 3;
 /** Height of a minifont glyph (see above) */
-#ifndef MOZ_GFX_OPTIMIZE_MOBILE
 static const int MINIFONT_HEIGHT = 5;
-#endif
 /**
  * Gap between minifont glyphs (both horizontal and vertical) and also
  * the minimum desired gap between the box border and the glyphs
@@ -81,8 +77,6 @@ static const int BOX_BORDER_WIDTH = 1;
  * opacity being used to draw the text.
  */
 static const Float BOX_BORDER_OPACITY = 0.5;
-
-#ifndef MOZ_GFX_OPTIMIZE_MOBILE
 
 class GlyphAtlas {
  public:
@@ -397,12 +391,6 @@ void gfxFontMissingGlyphs::Purge() {
   PurgeWRGlyphAtlas();
 }
 
-#else
-
-void gfxFontMissingGlyphs::Purge() {}
-
-#endif
-
 void gfxFontMissingGlyphs::Shutdown() { Purge(); }
 
 void gfxFontMissingGlyphs::DrawMissingGlyph(uint32_t aChar, const Rect& aRect,
@@ -435,15 +423,10 @@ void gfxFontMissingGlyphs::DrawMissingGlyph(uint32_t aChar, const Rect& aRect,
   if (!borderStrokeRect.IsEmpty()) {
     ColorPattern adjustedColor(color);
     adjustedColor.mColor.a *= BOX_BORDER_OPACITY;
-#ifdef MOZ_GFX_OPTIMIZE_MOBILE
-    aDrawTarget.FillRect(borderStrokeRect, adjustedColor);
-#else
     StrokeOptions strokeOptions(BOX_BORDER_WIDTH);
     aDrawTarget.StrokeRect(borderStrokeRect, adjustedColor, strokeOptions);
-#endif
   }
 
-#ifndef MOZ_GFX_OPTIMIZE_MOBILE
   RefPtr<SourceSurface> atlas =
       aDrawTarget.GetBackendType() == BackendType::WEBRENDER_TEXT
           ? GetWRGlyphAtlas(aDrawTarget, aMat)
@@ -526,7 +509,6 @@ void gfxFontMissingGlyphs::DrawMissingGlyph(uint32_t aChar, const Rect& aRect,
     // the original value.
     aDrawTarget.SetTransform(tempMat);
   }
-#endif
 }
 
 Float gfxFontMissingGlyphs::GetDesiredMinWidth(uint32_t aChar,

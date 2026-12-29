@@ -17,7 +17,6 @@ namespace mozilla {
 namespace image {
 
 class ClippedImageCachedSurface;
-class DrawSingleTileCallback;
 
 /**
  * An Image wrapper that clips an image against a rectangle. Right now only
@@ -72,8 +71,7 @@ class ClippedImage : public ImageWrapper {
  private:
   std::pair<ImgDrawResult, RefPtr<SourceSurface>> GetFrameInternal(
       const nsIntSize& aSize, const SVGImageContext& aSVGContext,
-      const Maybe<ImageIntRegion>& aRegion, uint32_t aWhichFrame,
-      uint32_t aFlags, float aOpacity);
+      uint32_t aWhichFrame, uint32_t aFlags);
   bool ShouldClip();
   ImgDrawResult DrawSingleTile(gfxContext* aContext, const nsIntSize& aSize,
                                const ImageRegion& aRegion, uint32_t aWhichFrame,
@@ -88,7 +86,6 @@ class ClippedImage : public ImageWrapper {
   Maybe<bool> mShouldClip;          // Memoized ShouldClip() if present.
   Maybe<CSSSize> mSVGViewportSize;  // If we're clipping a VectorImage, this
                                     // is the size of viewport of that image.
-  friend class DrawSingleTileCallback;
   friend class ImageOps;
 };
 

@@ -84,7 +84,7 @@ class imgFrame {
   nsresult InitWithDrawable(gfxDrawable* aDrawable, const nsIntSize& aSize,
                             const SurfaceFormat aFormat,
                             SamplingFilter aSamplingFilter,
-                            uint32_t aImageFlags, gfx::BackendType aBackend);
+                            gfx::BackendType aBackend);
 
   DrawableFrameRef DrawableRef();
 
@@ -191,28 +191,9 @@ class imgFrame {
   void FinalizeSurfaceInternal();
   already_AddRefed<SourceSurface> GetSourceSurfaceInternal();
 
-  struct SurfaceWithFormat {
-    RefPtr<gfxDrawable> mDrawable;
-    SurfaceFormat mFormat;
-    SurfaceWithFormat() : mFormat(SurfaceFormat::UNKNOWN) {}
-    SurfaceWithFormat(already_AddRefed<gfxDrawable> aDrawable,
-                      SurfaceFormat aFormat)
-        : mDrawable(aDrawable), mFormat(aFormat) {}
-    SurfaceWithFormat(SurfaceWithFormat&& aOther)
-        : mDrawable(std::move(aOther.mDrawable)), mFormat(aOther.mFormat) {}
-    SurfaceWithFormat& operator=(SurfaceWithFormat&& aOther) {
-      mDrawable = std::move(aOther.mDrawable);
-      mFormat = aOther.mFormat;
-      return *this;
-    }
-    SurfaceWithFormat& operator=(const SurfaceWithFormat& aOther) = delete;
-    SurfaceWithFormat(const SurfaceWithFormat& aOther) = delete;
-    bool IsValid() { return !!mDrawable; }
-  };
-
-  SurfaceWithFormat SurfaceForDrawing(bool aDoPartialDecode, bool aDoTile,
-                                      ImageRegion& aRegion,
-                                      SourceSurface* aSurface);
+  already_AddRefed<gfxSurfaceDrawable> SurfaceForDrawing(
+      bool aDoPartialDecode, bool aDoTile, ImageRegion& aRegion,
+      SourceSurface* aSurface);
 
  private:  // data
   friend class DrawableFrameRef;

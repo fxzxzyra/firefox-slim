@@ -4962,11 +4962,7 @@ nsresult PresShell::RenderDocument(const nsRect& aRect,
   gfxRect r(0, 0, nsPresContext::AppUnitsToFloatCSSPixels(aRect.width),
             nsPresContext::AppUnitsToFloatCSSPixels(aRect.height));
   aThebesContext->NewPath();
-#ifdef MOZ_GFX_OPTIMIZE_MOBILE
-  aThebesContext->SnappedRectangle(r);
-#else
   aThebesContext->Rectangle(r);
-#endif
 
   nsIFrame* rootFrame = mFrameConstructor->GetRootFrame();
   if (!rootFrame) {

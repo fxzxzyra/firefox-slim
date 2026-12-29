@@ -298,7 +298,6 @@ nsresult imgFrame::InitWithDrawable(gfxDrawable* aDrawable,
                                     const nsIntSize& aSize,
                                     const SurfaceFormat aFormat,
                                     SamplingFilter aSamplingFilter,
-                                    uint32_t aImageFlags,
                                     gfx::BackendType aBackend) {
   // Assert for properties that should be verified by decoders,
   // warn for properties related to bad content.
@@ -367,7 +366,7 @@ nsresult imgFrame::InitWithDrawable(gfxDrawable* aDrawable,
 
   gfxUtils::DrawPixelSnapped(&ctx, aDrawable, SizeDouble(mImageSize),
                              ImageRegion::Create(ThebesRect(GetRect())),
-                             mFormat, aSamplingFilter, aImageFlags);
+                             aSamplingFilter);
 
   MonitorAutoLock lock(mMonitor);
   if (canUseDataSurface && !mRawSurface) {
@@ -400,15 +399,14 @@ RawAccessFrameRef imgFrame::RawAccessRef(
   return RawAccessFrameRef(this, aMapType);
 }
 
-imgFrame::SurfaceWithFormat imgFrame::SurfaceForDrawing(
+already_AddRefed<gfxSurfaceDrawable> imgFrame::SurfaceForDrawing(
     bool aDoPartialDecode, bool aDoTile, ImageRegion& aRegion,
     SourceSurface* aSurface) {
   MOZ_ASSERT(NS_IsMainThread());
   mMonitor.AssertCurrentThreadOwns();
 
   if (!aDoPartialDecode) {
-    return SurfaceWithFormat(
-        MakeAndAddRef<gfxSurfaceDrawable>(aSurface, mImageSize), mFormat);
+    return MakeAndAddRef<gfxSurfaceDrawable>(aSurface, mImageSize);
   }
 
   gfxRect available =
@@ -422,7 +420,7 @@ imgFrame::SurfaceWithFormat imgFrame::SurfaceForDrawing(
         gfxPlatform::GetPlatform()->CreateOffscreenContentDrawTarget(
             mImageSize, SurfaceFormat::OS_RGBA);
     if (!target) {
-      return SurfaceWithFormat();
+      return nullptr;
     }
 
     SurfacePattern pattern(aSurface, aRegion.GetExtendMode(),
@@ -430,9 +428,7 @@ imgFrame::SurfaceWithFormat imgFrame::SurfaceForDrawing(
     target->FillRect(ToRect(aRegion.Intersect(available).Rect()), pattern);
 
     RefPtr<SourceSurface> newsurf = target->Snapshot();
-    return SurfaceWithFormat(
-        MakeAndAddRef<gfxSurfaceDrawable>(newsurf, mImageSize),
-        target->GetFormat());
+    return MakeAndAddRef<gfxSurfaceDrawable>(newsurf, mImageSize);
   }
 
   // Not tiling, and we have a surface, so we can account for
@@ -440,8 +436,7 @@ imgFrame::SurfaceWithFormat imgFrame::SurfaceForDrawing(
   aRegion = aRegion.Intersect(available);
   IntSize availableSize(mDecoded.Width(), mDecoded.Height());
 
-  return SurfaceWithFormat(
-      MakeAndAddRef<gfxSurfaceDrawable>(aSurface, availableSize), mFormat);
+  return MakeAndAddRef<gfxSurfaceDrawable>(aSurface, availableSize);
 }
 
 bool imgFrame::Draw(gfxContext* aContext, const ImageRegion& aRegion,
@@ -459,7 +454,7 @@ bool imgFrame::Draw(gfxContext* aContext, const ImageRegion& aRegion,
   // avoid contention with the decoder if we can. The surface may also attempt
   // to relock the monitor if it is freed (e.g. RecyclingSourceSurface).
   RefPtr<SourceSurface> surf;
-  SurfaceWithFormat surfaceResult;
+  RefPtr<gfxSurfaceDrawable> drawable;
   ImageRegion region(aRegion);
   gfxRect imageRect(0, 0, mImageSize.width, mImageSize.height);
 
@@ -476,7 +471,7 @@ bool imgFrame::Draw(gfxContext* aContext, const ImageRegion& aRegion,
     // advance on the main thread, we know nothing else will try to use it.
     DrawTarget* drawTarget = aContext->GetDrawTarget();
     bool recording = drawTarget->GetBackendType() == BackendType::RECORDING;
-    RefPtr<SourceSurface> surf = GetSourceSurfaceInternal();
+    surf = GetSourceSurfaceInternal();
     if (!surf) {
       return false;
     }
@@ -484,21 +479,20 @@ bool imgFrame::Draw(gfxContext* aContext, const ImageRegion& aRegion,
     bool doTile = !imageRect.Contains(aRegion.Rect()) &&
                   !(aImageFlags & imgIContainer::FLAG_CLAMP);
 
-    surfaceResult = SurfaceForDrawing(doPartialDecode, doTile, region, surf);
+    drawable = SurfaceForDrawing(doPartialDecode, doTile, region, surf);
 
     // If we are recording, then we cannot recycle the surface. The blob
     // rasterizer is not properly synchronized for recycling in the compositor
     // process. The easiest thing to do is just mark the frames it consumes as
     // non-recyclable.
-    if (recording && surfaceResult.IsValid()) {
+    if (recording && drawable) {
       mShouldRecycle = false;
     }
   }
 
-  if (surfaceResult.IsValid()) {
-    gfxUtils::DrawPixelSnapped(aContext, surfaceResult.mDrawable,
-                               imageRect.Size(), region, surfaceResult.mFormat,
-                               aSamplingFilter, aImageFlags, aOpacity);
+  if (drawable) {
+    gfxUtils::DrawPixelSnapped(aContext, drawable, imageRect.Size(), region,
+                               aSamplingFilter, aOpacity);
   }
 
   return true;

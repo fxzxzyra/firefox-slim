@@ -109,7 +109,7 @@ already_AddRefed<SourceSurface> OrientedImage::OrientSurface(
 
   ctx.Multiply(OrientationMatrix(aOrientation, originalSize));
   gfxUtils::DrawPixelSnapped(&ctx, drawable, SizeDouble(originalSize),
-                             ImageRegion::Create(originalSize), surfaceFormat,
+                             ImageRegion::Create(originalSize),
                              SamplingFilter::LINEAR);
 
   return target->Snapshot();

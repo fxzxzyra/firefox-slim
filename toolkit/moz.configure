@@ -2517,15 +2517,6 @@ set_config("MOZ_BACKGROUNDTASKS", True)
 set_define("MOZ_BACKGROUNDTASKS", True)
 
 
-# Mobile optimizations
-# ==============================================================
-option(
-    "--enable-mobile-optimize",
-    help="{Enable|Disable} mobile optimizations",
-)
-
-set_define("MOZ_GFX_OPTIMIZE_MOBILE", True, when="--enable-mobile-optimize")
-
 # Pref extensions
 # ==============================================================
 option("--disable-pref-extensions", help="Disable pref extensions such as autoconfig")

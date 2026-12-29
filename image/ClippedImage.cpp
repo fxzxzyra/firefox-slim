@@ -67,49 +67,6 @@ class ClippedImageCachedSurface {
   const ImgDrawResult mDrawResult;
 };
 
-class DrawSingleTileCallback : public gfxDrawingCallback {
- public:
-  DrawSingleTileCallback(ClippedImage* aImage, const nsIntSize& aSize,
-                         const SVGImageContext& aSVGContext,
-                         uint32_t aWhichFrame, uint32_t aFlags, float aOpacity)
-      : mImage(aImage),
-        mSize(aSize),
-        mSVGContext(aSVGContext),
-        mWhichFrame(aWhichFrame),
-        mFlags(aFlags),
-        mDrawResult(ImgDrawResult::NOT_READY),
-        mOpacity(aOpacity) {
-    MOZ_ASSERT(mImage, "Must have an image to clip");
-  }
-
-  virtual bool operator()(gfxContext* aContext, const gfxRect& aFillRect,
-                          const SamplingFilter aSamplingFilter,
-                          const gfxMatrix& aTransform) override {
-    MOZ_ASSERT(aTransform.IsIdentity(),
-               "Caller is probably CreateSamplingRestrictedDrawable, "
-               "which should not happen");
-
-    // Draw the image. |gfxCallbackDrawable| always calls this function with
-    // arguments that guarantee we never tile.
-    mDrawResult = mImage->DrawSingleTile(
-        aContext, mSize, ImageRegion::Create(aFillRect), mWhichFrame,
-        aSamplingFilter, mSVGContext, mFlags, mOpacity);
-
-    return true;
-  }
-
-  ImgDrawResult GetDrawResult() { return mDrawResult; }
-
- private:
-  RefPtr<ClippedImage> mImage;
-  const nsIntSize mSize;
-  const SVGImageContext& mSVGContext;
-  const uint32_t mWhichFrame;
-  const uint32_t mFlags;
-  ImgDrawResult mDrawResult;
-  float mOpacity;
-};
-
 ClippedImage::ClippedImage(Image* aImage, nsIntRect aClip,
                            const Maybe<CSSSize>& aSVGViewportSize)
     : ImageWrapper(aImage), mClip(aClip), mSVGViewportSize(aSVGViewportSize) {
@@ -222,8 +179,8 @@ AspectRatio ClippedImage::GetIntrinsicRatio() {
 NS_IMETHODIMP_(already_AddRefed<SourceSurface>)
 ClippedImage::GetFrame(uint32_t aWhichFrame, uint32_t aFlags) {
   RefPtr<SourceSurface> surface;
-  std::tie(std::ignore, surface) = GetFrameInternal(
-      mClip.Size(), SVGImageContext(), Nothing(), aWhichFrame, aFlags, 1.0);
+  std::tie(std::ignore, surface) =
+      GetFrameInternal(mClip.Size(), SVGImageContext(), aWhichFrame, aFlags);
   return surface.forget();
 }
 
@@ -237,8 +194,7 @@ ClippedImage::GetFrameAtSize(const IntSize& /*aSize*/, uint32_t aWhichFrame,
 
 std::pair<ImgDrawResult, RefPtr<SourceSurface>> ClippedImage::GetFrameInternal(
     const nsIntSize& aSize, const SVGImageContext& aSVGContext,
-    const Maybe<ImageIntRegion>& /*aRegion*/, uint32_t aWhichFrame,
-    uint32_t aFlags, float aOpacity) {
+    uint32_t aWhichFrame, uint32_t aFlags) {
   if (!ShouldClip()) {
     RefPtr<SourceSurface> surface = InnerImage()->GetFrame(aWhichFrame, aFlags);
     return std::make_pair(
@@ -262,21 +218,13 @@ std::pair<ImgDrawResult, RefPtr<SourceSurface>> ClippedImage::GetFrameInternal(
 
     gfxContext ctx(target);
 
-    // Create our callback.
-    auto drawTileCallback = MakeRefPtr<DrawSingleTileCallback>(
-        this, aSize, aSVGContext, aWhichFrame, aFlags, aOpacity);
-    auto drawable = MakeRefPtr<gfxCallbackDrawable>(drawTileCallback, aSize);
-
-    // Actually draw. The callback will end up invoking DrawSingleTile.
-    gfxUtils::DrawPixelSnapped(&ctx, drawable, SizeDouble(aSize),
-                               ImageRegion::Create(aSize),
-                               SurfaceFormat::OS_RGBA, SamplingFilter::LINEAR,
-                               imgIContainer::FLAG_CLAMP);
-
-    // Cache the resulting surface.
+    // Cache the tile at full opacity so each draw can composite it
+    // independently.
+    auto result =
+        DrawSingleTile(&ctx, aSize, ImageRegion::Create(aSize), aWhichFrame,
+                       SamplingFilter::LINEAR, aSVGContext, aFlags, 1.0f);
     mCachedSurface = std::make_unique<ClippedImageCachedSurface>(
-        target->Snapshot(), aSize, aSVGContext, frameToDraw, aFlags,
-        drawTileCallback->GetDrawResult());
+        target->Snapshot(), aSize, aSVGContext, frameToDraw, aFlags, result);
   }
 
   MOZ_ASSERT(mCachedSurface, "Should have a cached surface now");
@@ -336,13 +284,9 @@ ClippedImage::Draw(gfxContext* aContext, const nsIntSize& aSize,
                               aSamplingFilter, aSVGContext, aFlags, aOpacity);
   }
 
-  // Check for tiling. If we need to tile then we need to create a
-  // gfxCallbackDrawable to handle drawing for us.
   if (MustCreateSurface(aContext, aSize, aRegion, aFlags)) {
-    // Create a temporary surface containing a single tile of this image.
-    // GetFrame will call DrawSingleTile internally.
-    auto [result, surface] = GetFrameInternal(aSize, aSVGContext, Nothing(),
-                                              aWhichFrame, aFlags, aOpacity);
+    auto [result, surface] =
+        GetFrameInternal(aSize, aSVGContext, aWhichFrame, aFlags);
     if (!surface) {
       MOZ_ASSERT(result != ImgDrawResult::SUCCESS);
       return result;
@@ -353,8 +297,7 @@ ClippedImage::Draw(gfxContext* aContext, const nsIntSize& aSize,
 
     // Draw.
     gfxUtils::DrawPixelSnapped(aContext, drawable, SizeDouble(aSize), aRegion,
-                               SurfaceFormat::OS_RGBA, aSamplingFilter,
-                               aOpacity);
+                               aSamplingFilter, aOpacity);
 
     return result;
   }

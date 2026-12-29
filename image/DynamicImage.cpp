@@ -201,8 +201,7 @@ DynamicImage::Draw(gfxContext* aContext, const nsIntSize& aSize,
 
   if (aSize == drawableSize) {
     gfxUtils::DrawPixelSnapped(aContext, mDrawable, SizeDouble(drawableSize),
-                               aRegion, SurfaceFormat::OS_RGBA, aSamplingFilter,
-                               aOpacity);
+                               aRegion, aSamplingFilter, aOpacity);
     return ImgDrawResult::SUCCESS;
   }
 
@@ -216,8 +215,7 @@ DynamicImage::Draw(gfxContext* aContext, const nsIntSize& aSize,
   aContext->Multiply(gfxMatrix::Scaling(scale));
 
   gfxUtils::DrawPixelSnapped(aContext, mDrawable, SizeDouble(drawableSize),
-                             region, SurfaceFormat::OS_RGBA, aSamplingFilter,
-                             aOpacity);
+                             region, aSamplingFilter, aOpacity);
   return ImgDrawResult::SUCCESS;
 }
 

@@ -860,9 +860,9 @@ VectorImage::GetImageProvider(WindowRenderer* aRenderer,
     // drawing our gfxDrawable into it. (We use FILTER_NEAREST since we never
     // scale here.)
     auto frame = MakeNotNull<RefPtr<imgFrame>>();
-    nsresult rv = frame->InitWithDrawable(
-        svgDrawable, params.size, SurfaceFormat::OS_RGBA, SamplingFilter::POINT,
-        params.flags, backend);
+    nsresult rv = frame->InitWithDrawable(svgDrawable, params.size,
+                                          SurfaceFormat::OS_RGBA,
+                                          SamplingFilter::POINT, backend);
 
     // If we couldn't create the frame, it was probably because it would end
     // up way too big. Generally it also wouldn't fit in the cache, but the
@@ -1332,9 +1332,9 @@ already_AddRefed<SourceSurface> VectorImage::CreateSurface(
   // Try to create an imgFrame, initializing the surface it contains by drawing
   // our gfxDrawable into it. (We use FILTER_NEAREST since we never scale here.)
   auto frame = MakeNotNull<RefPtr<imgFrame>>();
-  nsresult rv = frame->InitWithDrawable(
-      aSVGDrawable, aParams.size, SurfaceFormat::OS_RGBA, SamplingFilter::POINT,
-      aParams.flags, backend);
+  nsresult rv = frame->InitWithDrawable(aSVGDrawable, aParams.size,
+                                        SurfaceFormat::OS_RGBA,
+                                        SamplingFilter::POINT, backend);
 
   // If we couldn't create the frame, it was probably because it would end
   // up way too big. Generally it also wouldn't fit in the cache, but the prefs
@@ -1418,8 +1418,7 @@ void VectorImage::Show(gfxDrawable* aDrawable,
   MOZ_ASSERT(aDrawable, "Should have a gfxDrawable by now");
   gfxUtils::DrawPixelSnapped(aParams.context, aDrawable,
                              SizeDouble(aParams.size), region,
-                             SurfaceFormat::OS_RGBA, aParams.samplingFilter,
-                             aParams.flags, aParams.opacity);
+                             aParams.samplingFilter, aParams.opacity);
 
   AutoProfilerImagePaintMarker PROFILER_RAII(this);
 #ifdef DEBUG
