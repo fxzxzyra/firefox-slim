@@ -236,9 +236,6 @@ UNIFIED_SOURCES += [
     "WidgetUtils.cpp",
 ]
 
-EXPORTS.mozilla.widget += ["LSBUtils.h"]
-SOURCES += ["LSBUtils.cpp"]
-
 UNIFIED_SOURCES += [
     "nsCUPSShim.cpp",
     "nsPrinterCUPS.cpp",

@@ -153,7 +153,6 @@
 #include "js/Exception.h"
 #include "js/Wrapper.h"
 #include "js/String.h"
-#  include "mozilla/widget/LSBUtils.h"
 
 #include "base/command_line.h"
 #include "GTestRunner.h"
@@ -3439,13 +3438,6 @@ int XREMain::XRE_mainInit(bool* aExitFlag) {
   return 0;
 }
 
-static void AnnotateLSBRelease(void*) {
-  nsCString dist, desc, release, codename;
-  if (widget::lsb::GetLSBRelease(dist, desc, release, codename)) {
-    CrashReporter::AppendAppNotesToCrashReport(desc);
-  }
-}
-
 namespace mozilla::startup {
 Result<nsCOMPtr<nsIFile>, nsresult> GetIncompleteStartupFile(nsIFile* aProfLD) {
   nsCOMPtr<nsIFile> crashFile;
@@ -4214,9 +4206,6 @@ nsresult XREMain::XRE_mainRun() {
     bool includeContextHeap = Preferences::GetBool(
         "toolkit.crashreporter.include_context_heap", false);
     CrashReporter::SetIncludeContextHeap(includeContextHeap);
-
-    PR_CreateThread(PR_USER_THREAD, AnnotateLSBRelease, nullptr,
-                    PR_PRIORITY_LOW, PR_GLOBAL_THREAD, PR_UNJOINABLE_THREAD, 0);
 
     if (mStartOffline) {
       nsCOMPtr<nsIIOService> io(

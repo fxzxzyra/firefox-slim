@@ -32,8 +32,6 @@
 
 #include "mozilla/BackgroundTasks.h"
 
-#  include "mozilla/widget/LSBUtils.h"
-
 #  include "nsIINIParser.h"
 #    include <sys/prctl.h>  // For prctl() and PR_SET_PTRACER
 #  include "common/linux/linux_libc_support.h"
@@ -894,15 +892,10 @@ nsresult RecordPlatformAnnotations() {
   // OS values corresponding to `system_info.os` values in
   // https://github.com/rust-minidump/rust-minidump/blob/main/minidump-processor/json-schema.md,
   // which is the format expected by Socorro.
-  MOZ_TRY(RecordAnnotationCString(Annotation::OS,
-                                  "Linux"
-                                  ));
+  MOZ_TRY(RecordAnnotationCString(Annotation::OS, "Linux"));
 
-  // These values are read straight from NSPR and LSBUtils rather than through
-  // @mozilla.org/system-info;1, so that recording them neither instantiates
-  // that service nor requires XPCOM to be initialized.
-  // nsSystemInfo reports the Android SDK version rather than the release here,
-  // and lib-crash records OSVersion for Android itself.
+  // Read the kernel and distribution without instantiating the system-info
+  // service, since XPCOM may not be initialized yet.
   char sysRelease[SYS_INFO_BUFFER_LENGTH];
   if (PR_GetSystemInfo(PR_SI_RELEASE, sysRelease, sizeof(sysRelease)) ==
       PR_SUCCESS) {
@@ -910,17 +903,16 @@ nsresult RecordPlatformAnnotations() {
     char sysBuild[SYS_INFO_BUFFER_LENGTH];
     if (PR_GetSystemInfo(PR_SI_RELEASE_BUILD, sysBuild, sizeof(sysBuild)) ==
         PR_SUCCESS) {
-      osVersion.Append(
-          ' '
-      );
+      osVersion.Append(' ');
       osVersion.Append(sysBuild);
     }
     MOZ_TRY(RecordAnnotationNSCString(Annotation::OSVersion, osVersion));
   }
 
-  nsAutoCString dist, desc, release, codename;
-  if (widget::lsb::GetLSBRelease(dist, desc, release, codename)) {
-    MOZ_TRY(RecordAnnotationNSCString(Annotation::LinuxLSBDescription, desc));
+  const auto os = nsSystemInfo::GetOSRelease();
+  if (!os.mDescription.IsEmpty()) {
+    MOZ_TRY(RecordAnnotationNSCString(Annotation::LinuxLSBDescription,
+                                      os.mDescription));
   }
 
   return NS_OK;

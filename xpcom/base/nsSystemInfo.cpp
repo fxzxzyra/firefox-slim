@@ -14,6 +14,7 @@
 #include <fstream>
 #include <map>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include "js/PropertyAndElement.h"
@@ -29,7 +30,6 @@
 #include "mozilla/dom/Promise.h"
 #include "mozilla/dom/ScriptSettings.h"
 #include "mozilla/glean/XpcomMetrics.h"
-#include "mozilla/widget/LSBUtils.h"
 #include "nsCharSeparatedTokenizer.h"
 #include "nsISerialEventTarget.h"
 #include "nsPrintfCString.h"
@@ -51,6 +51,57 @@
 uint32_t nsSystemInfo::gUserUmask = 0;
 
 using namespace mozilla::dom;
+
+/* static */
+nsSystemInfo::OSRelease nsSystemInfo::GetOSRelease() {
+  std::ifstream input("/etc/os-release");
+  if (!input) {
+    input.open("/usr/lib/os-release");
+  }
+
+  OSRelease result;
+  nsAutoCString name, buildID;
+  for (std::string line; std::getline(input, line);) {
+    const auto separator = line.find('=');
+    if (separator == std::string::npos) {
+      continue;
+    }
+    const std::string_view key(line.data(), separator);
+    std::string_view value(line);
+    value.remove_prefix(separator + 1);
+    if (value.size() >= 2 && (value.front() == '"' || value.front() == '\'') &&
+        value.back() == value.front()) {
+      value.remove_prefix(1);
+      value.remove_suffix(1);
+    }
+
+    if (key == "ID") {
+      result.mDistributor.Assign(value.data(), value.size());
+    } else if (key == "NAME") {
+      name.Assign(value.data(), value.size());
+    } else if (key == "PRETTY_NAME") {
+      result.mDescription.Assign(value.data(), value.size());
+    } else if (key == "VERSION_ID") {
+      result.mVersion.Assign(value.data(), value.size());
+    } else if (key == "BUILD_ID") {
+      buildID.Assign(value.data(), value.size());
+    }
+  }
+
+  // Preserve the distribution spelling used in system information.
+  auto& id = result.mDistributor;
+  if (!id.IsEmpty()) {
+    if (name.EqualsIgnoreCase(id)) {
+      id = name;
+    } else if (id[0] >= 'a' && id[0] <= 'z') {
+      id.BeginWriting()[0] -= 'a' - 'A';
+    }
+  }
+  if (result.mVersion.IsEmpty()) {
+    result.mVersion = buildID;
+  }
+  return result;
+}
 
 static void SimpleParseKeyValuePairs(
     const std::string& aFilename,
@@ -867,11 +918,15 @@ nsresult nsSystemInfo::Init() {
     return rv;
   }
 
-  nsCString dist, desc, release, codename;
-  if (widget::lsb::GetLSBRelease(dist, desc, release, codename)) {
-    SetPropertyAsACString(u"distro"_ns, dist);
-    SetPropertyAsACString(u"distroDesc"_ns, desc);
-    SetPropertyAsACString(u"distroVersion"_ns, release);
+  const auto os = GetOSRelease();
+  if (!os.mDistributor.IsEmpty()) {
+    SetPropertyAsACString(u"distro"_ns, os.mDistributor);
+  }
+  if (!os.mDescription.IsEmpty()) {
+    SetPropertyAsACString(u"distroDesc"_ns, os.mDescription);
+  }
+  if (!os.mVersion.IsEmpty()) {
+    SetPropertyAsACString(u"distroVersion"_ns, os.mVersion);
   }
 
   if (XRE_IsParentProcess()) {

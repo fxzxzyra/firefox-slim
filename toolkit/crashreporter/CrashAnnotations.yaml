@@ -729,7 +729,7 @@ LinuxMemoryPSI:
 
 LinuxLSBDescription:
   description:
-    The Linux lsb_release description.
+    The Linux distribution description from os-release.
   type: string
   scope: ping
 

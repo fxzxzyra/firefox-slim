@@ -319,7 +319,7 @@ crash:
     - https://bugzilla.mozilla.org/1950749
     data_sensitivity:
     - technical
-    description: The Linux lsb_release description.
+    description: The Linux distribution description from os-release.
     expires: never
     notification_emails:
     - crash-reporting-wg@mozilla.org

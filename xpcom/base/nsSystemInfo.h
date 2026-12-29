@@ -36,6 +36,15 @@ class nsSystemInfo final : public nsISystemInfo, public nsHashPropertyBag {
   NS_DECL_ISUPPORTS_INHERITED
   NS_DECL_NSISYSTEMINFO
 
+  struct OSRelease {
+    nsCString mDistributor;
+    nsCString mDescription;
+    nsCString mVersion;
+  };
+
+  // Also used by crash reporting before XPCOM initialization.
+  static OSRelease GetOSRelease();
+
   nsSystemInfo();
 
   nsresult Init();
