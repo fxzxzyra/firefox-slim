@@ -4,16 +4,6 @@
 
 
 @template
-def Binary():
-    """Generic template for target binaries. Meant to be used by other
-    templates."""
-
-    # Add -llog by default, since we use it all over the place.
-    if CONFIG["OS_TARGET"] == "Android":
-        OS_LIBS += ["log"]
-
-
-@template
 def MaybeAddProfiling(name):
     if (
         CONFIG["MOZ_ENABLE_FORKSERVER"]
@@ -31,8 +21,6 @@ def Program(name):
 
     MaybeAddProfiling(name)
 
-    Binary()
-
 
 @template
 def SimplePrograms(names, ext=".cpp"):
@@ -42,8 +30,6 @@ def SimplePrograms(names, ext=".cpp"):
     """
     SIMPLE_PROGRAMS += names
     SOURCES += ["%s%s" % (name, ext) for name in names]
-
-    Binary()
 
 
 @template
@@ -58,8 +44,6 @@ def CppUnitTests(names, ext=".cpp"):
     ]
     CPP_UNIT_TESTS += names
     SOURCES += ["%s%s" % (name, ext) for name in names]
-
-    Binary()
 
 
 @template
@@ -161,8 +145,6 @@ def SharedLibrary(name, output_category=None):
         SHARED_LIBRARY_OUTPUT_CATEGORY = output_category
 
     MaybeAddProfiling(name)
-
-    Binary()
 
 
 @template
