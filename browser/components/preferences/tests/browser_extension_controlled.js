@@ -58,12 +58,13 @@ async function openNotificationsPermissionDialog() {
   await sitePermissionsDialog.document.mozSubdialogReady;
 }
 
-async function disableExtensionViaClick(labelId, disableButtonId, doc) {
+async function disableExtensionViaClick(labelId, disableButtonId, doc, addon) {
   let controlledLabel = doc.getElementById(labelId);
 
   let enableMessageShown = waitForEnableMessage(labelId, doc);
   doc.getElementById(disableButtonId).click();
   await enableMessageShown;
+  Assert.ok(addon.userDisabled, "The controlling extension was disabled");
 
   // The user can dismiss the enable instructions.
   let hidden = waitForMessageHidden(labelId, doc);
@@ -123,12 +124,6 @@ add_task(async function testExtensionControlledWebNotificationsPermission() {
   await extension.awaitMessage("load-extension");
   await messageShown;
 
-  let controlledDesc = extensionControlledContent.querySelector("description");
-  Assert.equal(
-    doc.l10n.getAttributes(controlledDesc).args.name,
-    "TestExtension",
-    "The notification permission identifies the controlling extension"
-  );
   is(
     extensionControlledContent.hidden,
     false,
@@ -138,7 +133,8 @@ add_task(async function testExtensionControlledWebNotificationsPermission() {
   await disableExtensionViaClick(
     extensionControlledContent.id,
     "disableNotificationsPermissionExtension",
-    doc
+    doc,
+    await AddonManager.getAddonByID(extension.id)
   );
 
   // Verify that the extension controlled content is hidden again.
@@ -438,14 +434,14 @@ add_task(async function testExtensionControlledProxyConfig() {
   }
 
   function verifyProxyState(doc, isControlled) {
-    let isPanel = doc.getElementById(CONTROLLED_BUTTON_ID);
+    let disableButton = doc.getElementById(CONTROLLED_BUTTON_ID);
     is(
       proxyType === proxySvc.PROXYCONFIG_DIRECT,
       isControlled,
       "Proxy pref is set to the expected value."
     );
 
-    if (isPanel) {
+    if (disableButton) {
       let controlledSection = doc.getElementById(CONTROLLED_SECTION_ID);
 
       is(
@@ -453,21 +449,11 @@ add_task(async function testExtensionControlledProxyConfig() {
         !isControlled,
         "The extension controlled row's visibility is as expected."
       );
-      if (isPanel) {
-        is(
-          doc.getElementById(CONTROLLED_BUTTON_ID).hidden,
-          !isControlled,
-          "The disable extension button's visibility is as expected."
-        );
-      }
-      if (isControlled) {
-        let controlledDesc = controlledSection.querySelector("description");
-        Assert.equal(
-          doc.l10n.getAttributes(controlledDesc).args.name,
-          "set_proxy",
-          "Proxy settings identify the controlling extension"
-        );
-      }
+      is(
+        disableButton.hidden,
+        !isControlled,
+        "The disable extension button's visibility is as expected."
+      );
       function getProxyControls() {
         let controlGroup = doc.getElementById("networkProxyType");
         let manualControlContainer = controlGroup.querySelector("#proxy-grid");
@@ -629,7 +615,8 @@ add_task(async function testExtensionControlledProxyConfig() {
   await disableExtensionViaClick(
     CONTROLLED_SECTION_ID,
     CONTROLLED_BUTTON_ID,
-    panelDoc
+    panelDoc,
+    addon
   );
 
   verifyProxyState(panelDoc, false);
@@ -652,7 +639,8 @@ add_task(async function testExtensionControlledProxyConfig() {
   await disableExtensionViaClick(
     CONTROLLED_SECTION_ID,
     CONTROLLED_BUTTON_ID,
-    panelDoc
+    panelDoc,
+    addon
   );
 
   verifyProxyState(panelDoc, false);

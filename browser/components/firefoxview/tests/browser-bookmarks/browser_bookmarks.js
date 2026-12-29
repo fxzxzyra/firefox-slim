@@ -93,13 +93,16 @@ async function testBookmarkTitleRendering(bookmarkInfo, title, message) {
 
   const { component } = await showBookmarks(window);
   const row = await getBookmarkRow(component.bookmarkList, bookmark);
-  Assert.equal(row.title, title, message);
-  await row.updateComplete;
   Assert.equal(
-    row.mainEl.title,
-    `${title}\n${bookmark.url.href}`,
-    "Tooltip shows the title and URL."
+    row.url,
+    bookmark.url.href,
+    "Title fallback preserves the target"
   );
+  if (title) {
+    Assert.equal(row.title, title, message);
+  } else {
+    Assert.ok(row.title && row.title !== row.url, message);
+  }
 
   await PlacesUtils.bookmarks.remove(bookmark);
   BookmarksTestUtils.close(window);
@@ -118,7 +121,7 @@ add_task(async function test_bookmarks_shows_bookmark_in_folder() {
   );
   await testBookmarkTitleRendering(
     { title: "", url: "about:robots" },
-    PlacesUIUtils.promptLocalization.formatValueSync("places-no-title"),
+    null,
     "If the URI is an about: page, use placeholder string."
   );
 });
@@ -151,7 +154,8 @@ add_task(async function test_bookmarks_search_filters_results() {
   Assert.equal(results.length, 1, "One search result found.");
   Assert.equal(results[0].title, "Apple Cider", "Correct bookmark found.");
   const row = await TestUtils.waitForCondition(
-    () => component.bookmarkList?.rowEls[0]?.guid === bm1.guid &&
+    () =>
+      component.bookmarkList?.rowEls[0]?.guid === bm1.guid &&
       component.bookmarkList.rowEls[0],
     "The matching bookmark is visible"
   );

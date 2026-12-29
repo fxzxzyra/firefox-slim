@@ -115,10 +115,9 @@ add_task(async function testFilterFeatures() {
   // Reset the search entirely.
   {
     const searchInput = doc.getElementById("searchInput");
-    let searchCompletedPromise = BrowserTestUtils.waitForEvent(
+    let searchCompletedPromise = waitForPreferencesSearch(
       gBrowser.contentWindow,
-      "PreferencesSearchCompleted",
-      evt => evt.detail == ""
+      ""
     );
     searchInput.select();
     EventUtils.synthesizeKey("VK_BACK_SPACE");
@@ -293,10 +292,9 @@ function enterSearch(doc, query) {
   let searchInput = doc.getElementById("searchInput");
   searchInput.select();
 
-  let searchCompletedPromise = BrowserTestUtils.waitForEvent(
+  let searchCompletedPromise = waitForPreferencesSearch(
     gBrowser.contentWindow,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == query
+    query
   );
 
   EventUtils.sendString(query);

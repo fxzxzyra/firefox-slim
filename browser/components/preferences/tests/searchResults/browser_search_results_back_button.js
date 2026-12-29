@@ -33,10 +33,9 @@ async function openSearchWithQuery(query) {
     leaveOpen: true,
   });
   let doc = gBrowser.contentDocument;
-  let searchCompletedPromise = BrowserTestUtils.waitForEvent(
+  let searchCompletedPromise = waitForPreferencesSearch(
     gBrowser.contentWindow,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == query
+    query
   );
   doc.getElementById("searchInput").focus();
   EventUtils.sendString(query);
@@ -102,10 +101,9 @@ add_task(async function back_button_clears_search_and_focuses_search_input() {
   let backButton = doc.getElementById("search-results-back-button");
   let categories = doc.getElementById("categories");
 
-  let searchCompletedPromise = BrowserTestUtils.waitForEvent(
+  let searchCompletedPromise = waitForPreferencesSearch(
     gBrowser.contentWindow,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == ""
+    ""
   );
 
   synthesizeClick(backButton);
@@ -133,11 +131,7 @@ add_task(async function clearing_search_input_focuses_search_input() {
 
   let searchInput = doc.getElementById("searchInput");
 
-  let searchCompletedPromise = BrowserTestUtils.waitForEvent(
-    win,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == ""
-  );
+  let searchCompletedPromise = waitForPreferencesSearch(win, "");
 
   searchInput.focus();
   EventUtils.synthesizeKey("a", { accelKey: true }, win);
@@ -164,20 +158,12 @@ add_task(async function back_returns_to_non_default_category() {
   await win.gotoPref(OTHER_PANE);
   is(categories.currentView, OTHER_PANE, "Selected a non-default category");
 
-  let resultsShown = BrowserTestUtils.waitForEvent(
-    win,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == RESULTS_QUERY
-  );
+  let resultsShown = waitForPreferencesSearch(win, RESULTS_QUERY);
   searchInput.focus();
   EventUtils.sendString(RESULTS_QUERY);
   await resultsShown;
 
-  let backDone = BrowserTestUtils.waitForEvent(
-    win,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == ""
-  );
+  let backDone = waitForPreferencesSearch(win, "");
 
   synthesizeClick(backButton);
   await backDone;
@@ -208,11 +194,7 @@ add_task(async function back_button_keyboard_navigation_no_results() {
   await win.gotoPref(OTHER_PANE);
   is(categories.currentView, OTHER_PANE, "Selected a non-default category");
 
-  let resultsShown = BrowserTestUtils.waitForEvent(
-    win,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == NO_RESULTS_QUERY
-  );
+  let resultsShown = waitForPreferencesSearch(win, NO_RESULTS_QUERY);
   searchInput.focus();
   EventUtils.sendString(NO_RESULTS_QUERY);
   await resultsShown;
@@ -221,11 +203,7 @@ add_task(async function back_button_keyboard_navigation_no_results() {
   EventUtils.synthesizeKey("VK_TAB", {}, win);
   await promiseFocused(backButton, "Focus moves to the back button via Tab");
 
-  let backDone = BrowserTestUtils.waitForEvent(
-    win,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == ""
-  );
+  let backDone = waitForPreferencesSearch(win, "");
 
   EventUtils.synthesizeKey(" ", {}, win);
   await backDone;

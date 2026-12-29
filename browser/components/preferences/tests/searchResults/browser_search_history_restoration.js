@@ -16,11 +16,7 @@ add_task(async function search_state_restored_via_history() {
   let query = "permission";
   let searchInput = doc.getElementById("searchInput");
   searchInput.focus();
-  let searchCompleted = BrowserTestUtils.waitForEvent(
-    win,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == query
-  );
+  let searchCompleted = waitForPreferencesSearch(win, query);
   EventUtils.sendString(query);
   await searchCompleted;
 
@@ -43,11 +39,7 @@ add_task(async function search_state_restored_via_history() {
   is_element_hidden(srHeader, "Search results header hides on other panes");
 
   let searchShown = waitForPaneChange("searchResults", win);
-  let searchRestored = BrowserTestUtils.waitForEvent(
-    win,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == query
-  );
+  let searchRestored = waitForPreferencesSearch(win, query);
   win.history.go(-1);
   await searchShown;
   await searchRestored;
@@ -87,11 +79,7 @@ add_task(async function subpane_back_from_search_restores_query() {
   let query = "tracking";
   let searchInput = doc.getElementById("searchInput");
   searchInput.focus();
-  let searchCompleted = BrowserTestUtils.waitForEvent(
-    win,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == query
-  );
+  let searchCompleted = waitForPreferencesSearch(win, query);
   EventUtils.sendString(query, win);
   await searchCompleted;
 
@@ -110,17 +98,11 @@ add_task(async function subpane_back_from_search_restores_query() {
     { childList: true, subtree: true },
     () => doc.querySelector('setting-pane[data-category="paneEtp"]')
   );
-  let subPane = doc.querySelector(
-    'setting-pane[data-category="paneEtp"]'
-  );
+  let subPane = doc.querySelector('setting-pane[data-category="paneEtp"]');
   await subPane.updateComplete;
 
   let searchShown = waitForPaneChange("searchResults", win);
-  let searchRestored = BrowserTestUtils.waitForEvent(
-    win,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == query
-  );
+  let searchRestored = waitForPreferencesSearch(win, query);
   EventUtils.synthesizeMouseAtCenter(
     subPane.pageHeaderEl.backButtonEl,
     {},

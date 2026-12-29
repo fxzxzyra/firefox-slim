@@ -70,11 +70,7 @@ add_task(async function test_tooltip_realigned_after_no_results_roundtrip() {
   async function setSearch(query) {
     searchInput.focus();
     EventUtils.synthesizeKey("a", { accelKey: true }, win);
-    let completed = BrowserTestUtils.waitForEvent(
-      win,
-      "PreferencesSearchCompleted",
-      e => e.detail == query
-    );
+    let completed = waitForPreferencesSearch(win, query);
     EventUtils.sendString(query, win);
     await completed;
   }

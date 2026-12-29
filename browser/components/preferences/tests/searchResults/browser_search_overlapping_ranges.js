@@ -13,10 +13,9 @@ async function openSearchWithQuery(query) {
   let doc = gBrowser.contentDocument;
   let searchInput = doc.getElementById("searchInput");
   searchInput.focus();
-  let searchCompletedPromise = BrowserTestUtils.waitForEvent(
+  let searchCompletedPromise = waitForPreferencesSearch(
     gBrowser.contentWindow,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == query
+    query
   );
   EventUtils.sendString(query);
   await searchCompletedPromise;
@@ -139,11 +138,7 @@ add_task(async function overlapping_subquery_does_not_show_whole_pane() {
   let searchInput = doc.getElementById("searchInput");
 
   searchInput.focus();
-  let backuoCompleted = BrowserTestUtils.waitForEvent(
-    win,
-    "PreferencesSearchCompleted",
-    e => e.detail == "backuo"
-  );
+  let backuoCompleted = waitForPreferencesSearch(win, "backuo");
   EventUtils.synthesizeKey("KEY_Backspace");
   await backuoCompleted;
 
@@ -171,11 +166,7 @@ add_task(async function overlapping_subquery_does_not_show_whole_pane() {
 
     // Add the "p" so the "backup" search runs to completion while "backu" is
     // still blocked.
-    let targetCompleted = BrowserTestUtils.waitForEvent(
-      win,
-      "PreferencesSearchCompleted",
-      e => e.detail == "backup"
-    );
+    let targetCompleted = waitForPreferencesSearch(win, "backup");
     EventUtils.sendString("p");
     await targetCompleted;
 
@@ -247,11 +238,7 @@ add_task(async function str_faithful_select_and_replace_range_count() {
 
     // Second burst completes the target query. This search skips the hook and
     // becomes the current search.
-    let targetCompleted = BrowserTestUtils.waitForEvent(
-      win,
-      "PreferencesSearchCompleted",
-      e => e.detail == TARGET_QUERY
-    );
+    let targetCompleted = waitForPreferencesSearch(win, TARGET_QUERY);
     EventUtils.sendString(REST);
     await targetCompleted;
 

@@ -14,10 +14,9 @@ async function openSearchWithQuery(query) {
   let doc = gBrowser.contentDocument;
   let searchInput = doc.getElementById("searchInput");
   searchInput.focus();
-  let searchCompletedPromise = BrowserTestUtils.waitForEvent(
+  let searchCompletedPromise = waitForPreferencesSearch(
     gBrowser.contentWindow,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == query
+    query
   );
   EventUtils.sendString(query);
   await searchCompletedPromise;
@@ -136,10 +135,9 @@ add_task(async function progressive_typing_matches_fresh_search() {
   let expected = "";
   for (let chunk of "accessibility") {
     expected += chunk;
-    let searchCompletedPromise = BrowserTestUtils.waitForEvent(
+    let searchCompletedPromise = waitForPreferencesSearch(
       gBrowser.contentWindow,
-      "PreferencesSearchCompleted",
-      evt => evt.detail == expected
+      expected
     );
     EventUtils.sendString(chunk);
     await searchCompletedPromise;

@@ -89,8 +89,6 @@ tags = "urlbar"
 
 ["browser_searchbar_default.js"]
 
-["browser_searchbar_diacritics.js"]
-
 ["browser_searchbar_enter.js"]
 
 ["browser_searchbar_keyboard_navigation.js"]

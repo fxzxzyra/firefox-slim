@@ -3,87 +3,32 @@
  * This file contains tests for the Preferences search bar.
  */
 
-/**
- * Test that we search using `search-l10n-ids`.
- *
- * The test uses element `supportGetHelp` and
- * a retained language heading and expects its localized value to match.
- */
-add_task(async function () {
-  let l10nId = "browser-language-heading";
-
-  await openPreferencesViaOpenPreferencesAPI("about", {
-    leaveOpen: true,
-  });
-
-  // First, lets make sure that the element is not matched without
-  // `search-l10n-ids`.
-  {
-    let searchInput = gBrowser.contentDocument.getElementById("searchInput");
-    let helpElement = gBrowser.contentDocument.getElementById("supportGetHelp");
-
-    is(
-      searchInput,
-      gBrowser.contentDocument.activeElement.closest("#searchInput"),
-      "Search input should be focused when visiting preferences"
-    );
-
-    ok(
-      !helpElement.getAttribute("search-l10n-ids")?.includes(l10nId),
-      "supportGetHelp element should not contain the l10n id here."
-    );
-
-    let query = await gBrowser.contentDocument.l10n.formatValue(l10nId);
-    let searchCompletedPromise = BrowserTestUtils.waitForEvent(
-      gBrowser.contentWindow,
-      "PreferencesSearchCompleted",
-      evt => evt.detail == query
-    );
-    EventUtils.sendString(query);
-    await searchCompletedPromise;
-
-    is_element_hidden(
-      helpElement,
-      "supportGetHelp should not be in search results"
-    );
+add_task(async function test_search_by_additional_keyword() {
+  // Use a fresh page for each search because keywords are cached per element.
+  const keyword = "applications-type-heading";
+  for (const includeKeyword of [false, true]) {
+    await openPreferencesViaOpenPreferencesAPI("about", { leaveOpen: true });
+    try {
+      const doc = gBrowser.contentDocument;
+      const help = doc.getElementById("supportGetHelp");
+      is(
+        doc.activeElement.closest("#searchInput"),
+        doc.getElementById("searchInput"),
+        "Search is focused when opening preferences"
+      );
+      if (includeKeyword) {
+        help.setAttribute("search-l10n-ids", keyword);
+      }
+      await runSearchInput(await doc.l10n.formatValue(keyword));
+      if (includeKeyword) {
+        is_element_visible(help, "The additional keyword finds the help link");
+      } else {
+        is_element_hidden(help, "An unrelated query excludes the help link");
+      }
+    } finally {
+      BrowserTestUtils.removeTab(gBrowser.selectedTab);
+    }
   }
-
-  await BrowserTestUtils.removeTab(gBrowser.selectedTab);
-
-  // Now, let's add the l10n id to the element and perform the same search again.
-
-  await openPreferencesViaOpenPreferencesAPI("about", {
-    leaveOpen: true,
-  });
-
-  {
-    let searchInput = gBrowser.contentDocument.getElementById("searchInput");
-
-    is(
-      searchInput,
-      gBrowser.contentDocument.activeElement.closest("#searchInput"),
-      "Search input should be focused when visiting preferences"
-    );
-
-    let helpElement = gBrowser.contentDocument.getElementById("supportGetHelp");
-    helpElement.setAttribute("search-l10n-ids", l10nId);
-
-    let query = await gBrowser.contentDocument.l10n.formatValue(l10nId);
-    let searchCompletedPromise = BrowserTestUtils.waitForEvent(
-      gBrowser.contentWindow,
-      "PreferencesSearchCompleted",
-      evt => evt.detail == query
-    );
-    EventUtils.sendString(query);
-    await searchCompletedPromise;
-
-    is_element_visible(
-      helpElement,
-      "supportGetHelp should be in search results"
-    );
-  }
-
-  await BrowserTestUtils.removeTab(gBrowser.selectedTab);
 });
 
 /**
@@ -107,10 +52,9 @@ add_task(async function testSearchShadowDOM() {
 
   // Perform search with text found in moz-toggle's shadow DOM.
   let query = SHADOW_DOM_TEXT;
-  let searchCompletedPromise = BrowserTestUtils.waitForEvent(
+  let searchCompletedPromise = waitForPreferencesSearch(
     gBrowser.contentWindow,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == query
+    query
   );
   EventUtils.sendString(query);
   await searchCompletedPromise;
@@ -141,10 +85,9 @@ add_task(async function testSearchLightDOM() {
 
   // Perform search with text found in moz-toggle's slotted content.
   let query = LIGHT_DOM_TEXT;
-  let searchCompletedPromise = BrowserTestUtils.waitForEvent(
+  let searchCompletedPromise = waitForPreferencesSearch(
     gBrowser.contentWindow,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == query
+    query
   );
   EventUtils.sendString(query);
   await searchCompletedPromise;

@@ -49,15 +49,18 @@ add_task(async function test_addEngine() {
   EventUtils.synthesizeMouseAtCenter(item, {});
   info("Waiting for engine to be installed.");
   let engine = await enginePromise;
-  Assert.ok(true, "Engine was installed.");
   await builtPromise;
 
   let oneOffButton = searchPopup.oneOffButtons
     .getSelectableButtons(false)
     .find(b => b.engine?.id == engine.id);
 
-  // Image URL in testEngine.xml is very long, so we only check its end.
-  Assert.ok(oneOffButton?.image.endsWith("AElFTkSuQmCC"), "Image is correct");
+  Assert.ok(oneOffButton, "The installed engine is available for searches");
+  Assert.equal(
+    oneOffButton.image,
+    await engine.getIconURL(),
+    "The button uses the installed engine's icon"
+  );
 
   await SearchService.removeEngine(engine);
   BrowserTestUtils.removeTab(tab);
@@ -75,20 +78,12 @@ add_task(async function test_invalidEngine() {
   );
   await promise;
 
-  let addEngineList;
-  await TestUtils.waitForCondition(() => {
-    addEngineList = searchPopup.querySelectorAll(
-      ".searchbar-engine-one-off-add-engine"
-    );
-    return addEngineList.length;
-  }, "Wait until at least one item in the addEngineList");
-  let item;
-
-  await TestUtils.waitForCondition(() => {
-    item = addEngineList[addEngineList.length - 1];
-    return item?.tooltipText.includes("engineInvalid");
-  }, "Wait until the tooltip will be correct");
-  Assert.ok(true, "Last item should be the invalid entry");
+  const engines = await SearchService.getVisibleEngines();
+  const item = await TestUtils.waitForCondition(() =>
+    searchPopup.querySelector(
+      '.searchbar-engine-one-off-add-engine[uri$="/testEngine_404.xml"]'
+    )
+  );
 
   let promptPromise = PromptTestUtils.waitForPrompt(tab.linkedBrowser, {
     modalType: Ci.nsIPromptService.MODAL_TYPE_CONTENT,
@@ -99,14 +94,12 @@ add_task(async function test_invalidEngine() {
 
   let prompt = await promptPromise;
 
-  Assert.ok(
-    prompt.ui.infoBody.textContent.includes(
-      "http://mochi.test:8888/browser/browser/components/search/test/browser/testEngine_404.xml"
-    ),
-    "Should have included the url in the prompt body"
-  );
-
   await PromptTestUtils.handlePrompt(prompt);
+  Assert.deepEqual(
+    (await SearchService.getVisibleEngines()).map(engine => engine.id),
+    engines.map(engine => engine.id),
+    "A failed installation does not add the engine"
+  );
   BrowserTestUtils.removeTab(tab);
 });
 

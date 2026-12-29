@@ -270,13 +270,22 @@ async function openPreferencesViaOpenPreferencesAPI(aPane, aOptions) {
   return { selectedPane };
 }
 
+function waitForPreferencesSearch(win, input) {
+  const query = input.trim().toLowerCase();
+  return BrowserTestUtils.waitForEvent(
+    win,
+    "PreferencesSearchCompleted",
+    false,
+    event => event.detail === query
+  );
+}
+
 async function runSearchInput(input) {
   let searchInput = gBrowser.contentDocument.getElementById("searchInput");
   searchInput.focus();
-  let searchCompletedPromise = BrowserTestUtils.waitForEvent(
+  let searchCompletedPromise = waitForPreferencesSearch(
     gBrowser.contentWindow,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == input
+    input
   );
   EventUtils.sendString(input);
   await searchCompletedPromise;
@@ -285,10 +294,9 @@ async function runSearchInput(input) {
 async function clearSearch(doc) {
   let searchInput = doc.getElementById("searchInput");
   searchInput.focus();
-  let searchCompletedPromise = BrowserTestUtils.waitForEvent(
+  let searchCompletedPromise = waitForPreferencesSearch(
     gBrowser.contentWindow,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == ""
+    ""
   );
   let count = searchInput.value.length;
   while (count--) {

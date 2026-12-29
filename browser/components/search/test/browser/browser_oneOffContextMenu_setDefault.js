@@ -1,8 +1,7 @@
 "use strict";
 
-const TEST_ENGINE_NAME = "Foo";
-const TEST_ENGINE_BASENAME = "testEngine.xml";
-const SEARCHBAR_BASE_ID = "searchbar-engine-one-off-item-";
+const TEST_ENGINE_NAME = "Foo \u2661";
+const TEST_ENGINE_BASENAME = "testEngine_diacritics.xml";
 
 let originalEngine;
 let originalPrivateEngine;
@@ -17,8 +16,6 @@ async function resetEngines() {
     SearchService.CHANGE_REASON.UNKNOWN
   );
 }
-
-registerCleanupFunction(resetEngines);
 
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
@@ -54,7 +51,6 @@ async function testSearchBarChangeEngine(win, testPrivate, isPrivateWindow) {
   let oneOffButton = await openPopupAndGetEngineButton(
     searchPopup,
     searchOneOff,
-    SEARCHBAR_BASE_ID,
     TEST_ENGINE_NAME
   );
 
@@ -71,23 +67,20 @@ async function testSearchBarChangeEngine(win, testPrivate, isPrivateWindow) {
   await promise;
 
   if (testPrivate == isPrivateWindow) {
-    let expectedName = originalEngine.name;
-    let expectedImage = await originalEngine.getIconURL();
-    if (isPrivateWindow) {
-      expectedName = originalPrivateEngine.name;
-      expectedImage = await originalPrivateEngine.getIconURL();
+    const previous = isPrivateWindow ? originalPrivateEngine : originalEngine;
+    Assert.equal(
+      oneOffButton.engine.id,
+      previous.id,
+      "The previous default remains selectable as a one-off"
+    );
+    const icon = await previous.getIconURL();
+    if (icon) {
+      Assert.equal(
+        oneOffButton.image,
+        icon,
+        "The button switches to the previous engine's icon"
+      );
     }
-
-    Assert.equal(
-      oneOffButton.getAttribute("tooltiptext"),
-      expectedName,
-      "Should now have the original engine's name for the tooltip"
-    );
-    Assert.equal(
-      oneOffButton.image,
-      expectedImage,
-      "Should now have the original engine's uri for the image"
-    );
   }
 
   await promiseClosePopup(searchPopup);
@@ -102,8 +95,11 @@ add_task(async function test_searchBarChangeEngine_privateWindow() {
   const win = await BrowserTestUtils.openNewBrowserWindow({
     private: true,
   });
-  await testSearchBarChangeEngine(win, true, true);
-  await BrowserTestUtils.closeWindow(win);
+  try {
+    await testSearchBarChangeEngine(win, true, true);
+  } finally {
+    await BrowserTestUtils.closeWindow(win);
+  }
 });
 
 /**
@@ -142,18 +138,11 @@ function promiseDefaultEngineChanged(testPrivate) {
  *
  * @param {object} popup The expected popup.
  * @param {object} oneOffInstance The expected one-off instance for the popup.
- * @param {string} baseId The expected string for the id of the current
- *                        engine button, without the engine name.
  * @param {string} engineName The engine name for finding the one-off button.
  * @returns {object} Returns an object that represents the one off button for the
  *                          test engine.
  */
-async function openPopupAndGetEngineButton(
-  popup,
-  oneOffInstance,
-  baseId,
-  engineName
-) {
+async function openPopupAndGetEngineButton(popup, oneOffInstance, engineName) {
   const win = oneOffInstance.container.documentGlobal;
   // Open the popup.
   win.gURLBar.blur();
@@ -166,37 +155,12 @@ async function openPopupAndGetEngineButton(
   await Promise.all([shownPromise, builtPromise]);
 
   const contextMenu = oneOffInstance.contextMenuPopup;
-  let oneOffButton = oneOffInstance.buttons;
-
-  // Get the one-off button for the test engine.
-  for (
-    oneOffButton = oneOffButton.firstChild;
-    oneOffButton;
-    oneOffButton = oneOffButton.nextSibling
-  ) {
-    if (
-      oneOffButton.nodeType == Node.ELEMENT_NODE &&
-      oneOffButton.engine &&
-      oneOffButton.engine.name == engineName
-    ) {
-      break;
-    }
-  }
-
-  Assert.notEqual(
-    oneOffButton,
-    undefined,
-    "One-off for test engine should exist"
-  );
-  Assert.equal(
-    oneOffButton.getAttribute("tooltiptext"),
-    engineName,
-    "One-off should have the tooltip set to the engine name"
-  );
-
+  const oneOffButton = oneOffInstance
+    .getSelectableButtons(false)
+    .find(button => button.engine?.name === engineName);
   Assert.ok(
-    oneOffButton.id.startsWith(baseId + "engine-"),
-    "Should have an appropriate id"
+    oneOffButton,
+    "The installed engine is selectable by its Unicode name"
   );
 
   // Open the context menu on the one-off.

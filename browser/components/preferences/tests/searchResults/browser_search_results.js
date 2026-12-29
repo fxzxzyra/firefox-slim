@@ -63,11 +63,7 @@ add_task(async function test_hidden_control_excluded_from_search() {
   // Clear and search for the hidden control's label.
   let searchInput = doc.getElementById("searchInput");
   searchInput.focus();
-  let cleared = BrowserTestUtils.waitForEvent(
-    win,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == ""
-  );
+  let cleared = waitForPreferencesSearch(win, "");
   let count = VISIBLE_LABEL.length;
   while (count--) {
     EventUtils.sendKey("BACK_SPACE", win);

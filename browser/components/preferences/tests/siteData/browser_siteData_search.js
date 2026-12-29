@@ -32,7 +32,7 @@ add_task(async function test_siteData_dialog_from_search_results() {
 
   // Open prefs on a non-privacy pane so the privacy pane is not the initially
   // shown pane.
-  await openPreferencesViaOpenPreferencesAPI("sync", { leaveOpen: true });
+  await openPreferencesViaOpenPreferencesAPI("general", { leaveOpen: true });
 
   // Drive the real search flow: type a query that matches a setting in the
   // privacy pane. searchFunction calls gotoPref("paneSearchResults"), which
@@ -43,6 +43,7 @@ add_task(async function test_siteData_dialog_from_search_results() {
   let searchCompletedPromise = BrowserTestUtils.waitForEvent(
     gBrowser.contentWindow,
     "PreferencesSearchCompleted",
+    false,
     evt => evt.detail == query
   );
   EventUtils.sendString(query);

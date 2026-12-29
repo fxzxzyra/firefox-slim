@@ -12,10 +12,9 @@ add_task(async function () {
     "Search input should be focused when visiting preferences"
   );
   let query = "ffff____noresults____ffff";
-  let searchCompletedPromise = BrowserTestUtils.waitForEvent(
+  let searchCompletedPromise = waitForPreferencesSearch(
     gBrowser.contentWindow,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == query
+    query
   );
   EventUtils.sendString(query);
   await searchCompletedPromise;

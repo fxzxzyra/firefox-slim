@@ -30,11 +30,7 @@ add_task(async function highlight_handle_new_file_types_legend() {
   let searchInput = doc.getElementById("searchInput");
   searchInput.focus();
 
-  let searchCompletedPromise = BrowserTestUtils.waitForEvent(
-    win,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == query
-  );
+  let searchCompletedPromise = waitForPreferencesSearch(win, query);
   EventUtils.sendString(query);
   await searchCompletedPromise;
 
@@ -64,11 +60,7 @@ add_task(async function highlight_handle_new_file_types_legend() {
     "The legend text inside the nested shadow DOM is part of the find-highlight selection"
   );
 
-  let clearedPromise = BrowserTestUtils.waitForEvent(
-    win,
-    "PreferencesSearchCompleted",
-    evt => evt.detail == ""
-  );
+  let clearedPromise = waitForPreferencesSearch(win, "");
   let count = query.length;
   while (count--) {
     EventUtils.sendKey("BACK_SPACE");
