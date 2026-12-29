@@ -589,7 +589,6 @@ WEBIDL_FILES = [
     "DocumentFragment.webidl",
     "DocumentOrShadowRoot.webidl",
     "DocumentPictureInPicture.webidl",
-    "DocumentPictureInPictureEvent.webidl",
     "DocumentTimeline.webidl",
     "DocumentType.webidl",
     "DOMException.webidl",
@@ -851,7 +850,6 @@ WEBIDL_FILES = [
     "NodeList.webidl",
     "NonElementParentNode.webidl",
     "Notification.webidl",
-    "NotificationEvent.webidl",
     "NotifyPaintEvent.webidl",
     "OfflineAudioContext.webidl",
     "OffscreenCanvas.webidl",
@@ -895,7 +893,6 @@ WEBIDL_FILES = [
     "ProcessingInstruction.webidl",
     "Promise.webidl",
     "PushEvent.webidl",
-    "PushManager.webidl",
     "PushManager.webidl",
     "PushMessageData.webidl",
     "PushSubscription.webidl",
@@ -1052,10 +1049,7 @@ WEBIDL_FILES = [
     "SVGViewElement.webidl",
     "SVGZoomAndPan.webidl",
     "TCPServerSocket.webidl",
-    "TCPServerSocketEvent.webidl",
     "TCPSocket.webidl",
-    "TCPSocketErrorEvent.webidl",
-    "TCPSocketEvent.webidl",
     "TestUtils.webidl",
     "Text.webidl",
     "TextClause.webidl",
@@ -1083,7 +1077,6 @@ WEBIDL_FILES = [
     "TransitionEvent.webidl",
     "TreeWalker.webidl",
     "TrustedTypes.webidl",
-    "UDPMessageEvent.webidl",
     "UDPSocket.webidl",
     "UIEvent.webidl",
     "UnderlyingSink.webidl",
@@ -1180,14 +1173,11 @@ if CONFIG["MOZ_WEBRTC"]:
         "RTCSctpTransport.webidl",
         "RTCSessionDescription.webidl",
         "RTCStatsReport.webidl",
-        "RTCTransformEvent.webidl",
     ]
 
 if CONFIG["MOZ_WEBSPEECH"]:
     WEBIDL_FILES += [
         "SpeechSynthesis.webidl",
-        "SpeechSynthesisErrorEvent.webidl",
-        "SpeechSynthesisEvent.webidl",
         "SpeechSynthesisUtterance.webidl",
         "SpeechSynthesisVoice.webidl",
     ]
