@@ -29,9 +29,7 @@
 #include "nsString.h"
 #include "nsStringFwd.h"
 #include "nsXULAppAPI.h"
-#define StandardFonts
 #include "StandardFonts-linux.inc"
-#undef StandardFonts
 #include <cairo-ft.h>
 #include <fontconfig/fcfreetype.h>
 #include <fontconfig/fontconfig.h>

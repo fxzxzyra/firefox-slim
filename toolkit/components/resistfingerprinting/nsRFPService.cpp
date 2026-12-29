@@ -13,7 +13,6 @@
 #include <ctime>
 #include <new>
 #include <utility>
-#include <mutex>
 
 #include "MainThreadUtils.h"
 #include "ScopedNSSTypes.h"
@@ -53,7 +52,6 @@
 #include "mozilla/dom/MediaDeviceInfoBinding.h"
 #include "mozilla/dom/quota/QuotaManager.h"
 #include "mozilla/gfx/2D.h"
-#include "mozilla/intl/LocaleService.h"
 #include "mozilla/XorShift128PlusRNG.h"
 
 #include "nsAboutProtocolUtils.h"
@@ -116,7 +114,6 @@ static mozilla::LazyLogModule gTimestamps("Timestamps");
 #define GLEAN_DATA_SUBMISSION_PREF "datareporting.healthreport.uploadEnabled"
 #define USER_CHARACTERISTICS_UUID_PREF \
   "toolkit.telemetry.user_characteristics_ping.uuid"
-#define INTL_ACCEPT_LANGUAGES_PREF "intl.accept_languages"
 
 #define RFP_TIMER_UNCONDITIONAL_VALUE 20
 #define LAST_PB_SESSION_EXITED_TOPIC "last-pb-context-exited"
@@ -163,7 +160,6 @@ NS_IMPL_ISUPPORTS(nsRFPService, nsIObserver, nsIRFPService)
 
 static StaticRefPtr<nsRFPService> sRFPService;
 static bool sInitialized = false;
-static inline StaticAutoPtr<nsTArray<nsCString>> sAllowedFonts;
 
 // Actually enabled fingerprinting protections.
 static StaticMutex sEnabledFingerprintingProtectionsMutex;
@@ -3314,129 +3310,4 @@ nsresult nsRFPService::GenerateRandomizationKeyFromHash(
   MOZ_ASSERT(aHex.Length() == 16, "Expected 16 hex characters");
 
   return NS_OK;
-}
-
-/* static */
-void nsRFPService::CalculateFontLocaleAllowlist() {
-  static bool sAcceptLanguagesIsDirty = true;
-
-  enum MatchSetting : uint8_t { StartsWith, EndsWith, Exact };
-
-  struct LocaleMatchingRule {
-    const char* lang;
-    MatchSetting matchSetting;
-  };
-
-  struct FontInclusionRule {
-    const char* fontName;
-    const LocaleMatchingRule* langs;
-  };
-
-#define FONT_RULE(font, ...)                          \
-  []() -> FontInclusionRule {                         \
-    static const LocaleMatchingRule _langs[] = {      \
-        __VA_ARGS__, {nullptr, MatchSetting::Exact}}; \
-    return FontInclusionRule{font, _langs};           \
-  }(),
-
-  static const FontInclusionRule fontInclusionRules[] = {
-#define FontInclusionByLocaleRules
-
-#    include "../../gfx/thebes/StandardFonts-linux.inc"
-
-#undef FontInclusionByLocaleRules
-  };
-
-#undef FONT_RULE
-
-  static std::once_flag sOnce;
-  std::call_once(sOnce, []() {
-    Preferences::RegisterCallback(
-        [](const char*, void*) { sAcceptLanguagesIsDirty = true; },
-        INTL_ACCEPT_LANGUAGES_PREF);
-  });
-
-  MOZ_ASSERT(NS_IsMainThread());
-
-  if (sAcceptLanguagesIsDirty) {
-    if (!sAllowedFonts) {
-      sAllowedFonts = new nsTArray<nsCString>();
-      ClearOnShutdown(&sAllowedFonts);
-    } else {
-      sAllowedFonts->ClearAndRetainStorage();
-    }
-
-    nsAutoCString acceptLang;
-    nsresult rv =
-        intl::LocaleService::GetInstance()->GetAcceptLanguages(acceptLang);
-    NS_ENSURE_SUCCESS_VOID(rv);
-
-    ToLowerCase(acceptLang);
-
-    for (const nsDependentCSubstring& locale :
-         nsCCharSeparatedTokenizer(acceptLang, ',').ToRange()) {
-      for (const FontInclusionRule& fontRules : fontInclusionRules) {
-        for (const LocaleMatchingRule* localeRule = fontRules.langs;
-             localeRule->lang != nullptr; localeRule++) {
-          bool matched = false;
-          switch (localeRule->matchSetting) {
-            case MatchSetting::Exact: {
-              if (locale.Equals(localeRule->lang)) {
-                matched = true;
-              }
-              break;
-            }
-            case MatchSetting::StartsWith: {
-              if (StringBeginsWith(locale,
-                                   nsDependentCString(localeRule->lang))) {
-                matched = true;
-              }
-              break;
-            }
-            case MatchSetting::EndsWith: {
-              if (StringEndsWith(locale,
-                                 nsDependentCString(localeRule->lang))) {
-                matched = true;
-              }
-              break;
-            }
-            default: {
-              MOZ_ASSERT_UNREACHABLE("Unknown match setting");
-              break;
-            }
-          }
-          if (matched) {
-            sAllowedFonts->AppendElement(fontRules.fontName);
-            break;
-          }
-        }
-      }
-    }
-
-    sAcceptLanguagesIsDirty = false;
-  }
-}
-
-/* static */
-bool nsRFPService::FontIsAllowedByLocale(const nsACString& aName) {
-  if (NS_IsMainThread()) {
-    CalculateFontLocaleAllowlist();
-  } else {
-    NS_DispatchToMainThread(
-        NS_NewRunnableFunction("CalculateFontLocaleAllowlist",
-                               &nsRFPService::CalculateFontLocaleAllowlist));
-  }
-
-  if (!sAllowedFonts || sAllowedFonts->IsEmpty() || aName.IsEmpty()) {
-    return false;
-  }
-
-  // Check if the font is in the allowed list.
-  for (const nsCString& font : *sAllowedFonts) {
-    if (aName.Equals(font, nsCaseInsensitiveCStringComparator)) {
-      return true;
-    }
-  }
-
-  return false;
 }

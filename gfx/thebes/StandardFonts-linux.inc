@@ -2,11 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#ifdef StandardFonts
-
 // List of standard font families present in a default English install
 // of Ubuntu 22.04:
-[[maybe_unused]] static const char* kBaseFonts_Ubuntu_22_04[] = {
+static const char* kBaseFonts_Ubuntu_22_04[] = {
     "aakar",
     "Abyssinica SIL",
     "Ani",
@@ -182,7 +180,7 @@
 
 // Additional font families installed when all languages are enabled via the
 // Language Support utility on Ubuntu 22.04:
-[[maybe_unused]] static const char* kLangFonts_Ubuntu_22_04[] = {
+static const char* kLangFonts_Ubuntu_22_04[] = {
     "AR PL UKai CN",
     "AR PL UKai HK",
     "AR PL UKai TW",
@@ -558,7 +556,7 @@
 };
 
 // Standard fonts from previous LTS version Ubuntu 20.04:
-[[maybe_unused]] static const char* kBaseFonts_Ubuntu_20_04[] = {
+static const char* kBaseFonts_Ubuntu_20_04[] = {
     "aakar",
     "Abyssinica SIL",
     "Ani",
@@ -726,7 +724,7 @@
 
 // Additional font families installed when all languages are enabled via the
 // Language Support utility on Ubuntu 20.04:
-[[maybe_unused]] static const char* kLangFonts_Ubuntu_20_04[] = {
+static const char* kLangFonts_Ubuntu_20_04[] = {
     "Aharoni CLM",
     "AlArabiya",
     "AlBattar",
@@ -930,7 +928,7 @@
 // fc-list : family | tr ',' '\n' | sort -fu
 
 // List of standard font families installed on Fedora 39 Workstation.
-[[maybe_unused]] static const char* kBaseFonts_Fedora_39[] = {
+static const char* kBaseFonts_Fedora_39[] = {
     "Cantarell",
     "Jomolhari",
     "Madan",
@@ -1009,7 +1007,7 @@
 };
 
 // List of standard font families installed on Fedora 38 Workstation.
-[[maybe_unused]] static const char* kBaseFonts_Fedora_38[] = {
+static const char* kBaseFonts_Fedora_38[] = {
     "Cantarell",
     "Jomolhari",
     "Liberation Mono",
@@ -1065,7 +1063,3 @@
     "STIX Two Text SemiBold",
     "Vazirmatn",
 };
-
-[[maybe_unused]] static const char* kLangPackFonts[] = {};
-
-#endif
