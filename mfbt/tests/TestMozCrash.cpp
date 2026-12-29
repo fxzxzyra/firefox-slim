@@ -3,55 +3,45 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include <signal.h>
-#include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
 #include "mozilla/Assertions.h"
 
-void handler(int signum) { exit(gMozCrashReason == nullptr ? 1 : 0); }
+static void CheckCrashReason(int) { _exit(gMozCrashReason ? 0 : 1); }
 
-int main(int argc, char** argv) {
-  // libxul starts with gMozCrashReason set to nullptr.
+int main() {
   if (gMozCrashReason) {
     fprintf(stderr, "gMozCrashReason unexpectedly starts set to %s.\n",
             gMozCrashReason);
     return 1;
   }
 
-  // The strategy here is simple: fork, trigger an abort from the child and
-  // observe behavior.
-
   pid_t child = fork();
-  if (child == 0) {
-    struct sigaction sa;
-    memset(&sa, 0, sizeof(sa));
-    sa.sa_handler = handler;
-    sigemptyset(&sa.sa_mask);
-    for (int i = 1; i < 10; ++i)
-      if (sigaction(SIGSEGV, &sa, nullptr) == -1) {
-        perror(argv[0]);
-        return 1;
-      }
-    // Trigger an actual verbose crash. This calls a function within libxul to
-    // make sure it produces verbose crash.
-    mozilla::detail::InvalidArrayIndex_CRASH(2, 2);
-  } else {
-    // Recover exit status from child, check it's an actual crash and that
-    // gMozCrashReason is set.
-    int waitres;
-    if (wait(&waitres) >= 0) {
-      if (WIFEXITED(waitres) && WEXITSTATUS(waitres) == 0) return 0;
-      fprintf(stderr,
-              "Crash didn't happen in the expected way.\n"
-              "normal exit: %d.\n"
-              "signaled exit: %d.\n"
-              "exit status: %d.\n"
-              "signal used: %d.\n",
-              WIFEXITED(waitres), WIFSIGNALED(waitres),
-              (WIFEXITED(waitres) ? WEXITSTATUS(waitres) : -1),
-              (WIFSIGNALED(waitres) ? WTERMSIG(waitres) : -1));
-      return 1;
-    }
+  if (child == -1) {
+    perror("fork");
+    return 1;
   }
+  if (child == 0) {
+    struct sigaction sa = {};
+    sa.sa_handler = CheckCrashReason;
+    sigemptyset(&sa.sa_mask);
+    if (sigaction(SIGSEGV, &sa, nullptr) == -1) {
+      perror("sigaction");
+      _exit(1);
+    }
+    // Check that MFBT records the reason before raising SIGSEGV.
+    mozilla::detail::InvalidArrayIndex_CRASH(2, 2);
+  }
+
+  int status;
+  if (waitpid(child, &status, 0) != child) {
+    perror("waitpid");
+    return 1;
+  }
+  if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+    fprintf(stderr, "Unexpected crash test child status: %d\n", status);
+    return 1;
+  }
+  return 0;
 }
