@@ -4,25 +4,20 @@
 
 #include "PollableEvent.h"
 
+#include <fcntl.h>
+
 #include "mozilla/Assertions.h"
-#include "mozilla/DebugOnly.h"
 #include "mozilla/Logging.h"
-#include "mozilla/net/DNS.h"
+#include "nsDebug.h"
+#include "nsISupportsImpl.h"
 #include "nsSocketTransportService2.h"
 #include "prerror.h"
 #include "prio.h"
 #include "private/pprio.h"
-#include "prnetdb.h"
-
-#  include <fcntl.h>
-#  define USEPIPE 1
 
 // PRFilePrivate is defined in a private header of NSPR (primpl.h) we can't
 // include. We need this to be able to set nonblocking=true which PR_CreatePipe
 // fails to do. We can remove this after bug 1993248 is fixed.
-// Note that nsLocalFileWin.cpp also redefines this in order to change the
-// appendMode.
-//-----------------------------------------------------------------------------
 typedef enum {
   _PR_TRI_TRUE = 1,
   _PR_TRI_FALSE = 0,
@@ -48,132 +43,11 @@ struct PRFilePrivate {
 namespace mozilla {
 namespace net {
 
-#ifndef USEPIPE
-static PRDescIdentity sPollableEventLayerIdentity;
-static PRIOMethods sPollableEventLayerMethods;
-static PRIOMethods* sPollableEventLayerMethodsPtr = nullptr;
-
-static void LazyInitSocket() {
-  MOZ_ASSERT(OnSocketThread(), "not on socket thread");
-  if (sPollableEventLayerMethodsPtr) {
-    return;
-  }
-  sPollableEventLayerIdentity = PR_GetUniqueIdentity("PollableEvent Layer");
-  sPollableEventLayerMethods = *PR_GetDefaultIOMethods();
-  sPollableEventLayerMethodsPtr = &sPollableEventLayerMethods;
-}
-
-static bool NewTCPSocketPair(PRFileDesc* fd[], bool aSetRecvBuff) {
-  // this is a replacement for PR_NewTCPSocketPair that manually
-  // sets the recv buffer to 64K. A windows bug (1248358)
-  // can result in using an incompatible rwin and window
-  // scale option on localhost pipes if not set before connect.
-
-  SOCKET_LOG(("NewTCPSocketPair %s a recv buffer tuning\n",
-              aSetRecvBuff ? "with" : "without"));
-
-  PRFileDesc* listener = nullptr;
-  PRFileDesc* writer = nullptr;
-  PRFileDesc* reader = nullptr;
-  PRSocketOptionData recvBufferOpt;
-  recvBufferOpt.option = PR_SockOpt_RecvBufferSize;
-  recvBufferOpt.value.recv_buffer_size = 65535;
-
-  PRSocketOptionData nodelayOpt;
-  nodelayOpt.option = PR_SockOpt_NoDelay;
-  nodelayOpt.value.no_delay = true;
-
-  PRSocketOptionData noblockOpt;
-  noblockOpt.option = PR_SockOpt_Nonblocking;
-  noblockOpt.value.non_blocking = true;
-
-  listener = PR_OpenTCPSocket(PR_AF_INET);
-  if (!listener) {
-    goto failed;
-  }
-
-  if (aSetRecvBuff) {
-    PR_SetSocketOption(listener, &recvBufferOpt);
-  }
-  PR_SetSocketOption(listener, &nodelayOpt);
-
-  PRNetAddr listenAddr;
-  memset(&listenAddr, 0, sizeof(listenAddr));
-  if ((PR_InitializeNetAddr(PR_IpAddrLoopback, 0, &listenAddr) == PR_FAILURE) ||
-      (PR_Bind(listener, &listenAddr) == PR_FAILURE) ||
-      (PR_GetSockName(listener, &listenAddr) ==
-       PR_FAILURE) ||  // learn the dynamic port
-      (PR_Listen(listener, 5) == PR_FAILURE)) {
-    goto failed;
-  }
-
-  writer = PR_OpenTCPSocket(PR_AF_INET);
-  if (!writer) {
-    goto failed;
-  }
-  if (aSetRecvBuff) {
-    PR_SetSocketOption(writer, &recvBufferOpt);
-  }
-  PR_SetSocketOption(writer, &nodelayOpt);
-  PR_SetSocketOption(writer, &noblockOpt);
-  PRNetAddr writerAddr;
-  if (PR_InitializeNetAddr(PR_IpAddrLoopback, ntohs(listenAddr.inet.port),
-                           &writerAddr) == PR_FAILURE) {
-    goto failed;
-  }
-
-  if (PR_Connect(writer, &writerAddr, PR_INTERVAL_NO_TIMEOUT) == PR_FAILURE) {
-    if ((PR_GetError() != PR_IN_PROGRESS_ERROR) ||
-        (PR_ConnectContinue(writer, PR_POLL_WRITE) == PR_FAILURE)) {
-      goto failed;
-    }
-  }
-  PR_SetFDInheritable(writer, false);
-
-  reader = PR_Accept(listener, &listenAddr, PR_MillisecondsToInterval(200));
-  if (!reader) {
-    goto failed;
-  }
-  PR_SetFDInheritable(reader, false);
-  if (aSetRecvBuff) {
-    PR_SetSocketOption(reader, &recvBufferOpt);
-  }
-  PR_SetSocketOption(reader, &nodelayOpt);
-  PR_SetSocketOption(reader, &noblockOpt);
-  PR_Close(listener);
-
-  fd[0] = reader;
-  fd[1] = writer;
-  return true;
-
-failed:
-  if (listener) {
-    PR_Close(listener);
-  }
-  if (reader) {
-    PR_Close(reader);
-  }
-  if (writer) {
-    PR_Close(writer);
-  }
-  return false;
-}
-
-#endif
-
-PollableEvent::PollableEvent()
-
-{
+PollableEvent::PollableEvent() {
   MOZ_COUNT_CTOR(PollableEvent);
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
-  // create pair of prfiledesc that can be used as a poll()ble
-  // signal. on windows use a localhost socket pair, and on
-  // unix use a pipe.
-#ifdef USEPIPE
-  SOCKET_LOG(("PollableEvent() using pipe\n"));
   if (PR_CreatePipe(&mReadFD, &mWriteFD) == PR_SUCCESS) {
-    // make the pipe non blocking. NSPR asserts at
-    // trying to use SockOpt here
+    // NSPR socket options cannot be used on pipes.
     PROsfd fd = PR_FileDesc2NativeHandle(mReadFD);
     int flags = fcntl(fd, F_GETFL, 0);
     (void)fcntl(fd, F_SETFL, flags | O_NONBLOCK);
@@ -191,61 +65,9 @@ PollableEvent::PollableEvent()
     mWriteFD = nullptr;
     SOCKET_LOG(("PollableEvent() pipe failed\n"));
   }
-#else
-  SOCKET_LOG(("PollableEvent() using socket pair\n"));
-  PRFileDesc* fd[2];
-  LazyInitSocket();
 
-  // Try with a increased recv buffer first (bug 1248358).
-  if (NewTCPSocketPair(fd, true)) {
-    mReadFD = fd[0];
-    mWriteFD = fd[1];
-    // If the previous fails try without recv buffer increase (bug 1305436).
-  } else if (NewTCPSocketPair(fd, false)) {
-    mReadFD = fd[0];
-    mWriteFD = fd[1];
-    // If both fail, try the old version.
-  } else if (PR_NewTCPSocketPair(fd) == PR_SUCCESS) {
-    mReadFD = fd[0];
-    mWriteFD = fd[1];
-
-    PRSocketOptionData socket_opt;
-    DebugOnly<PRStatus> status;
-    socket_opt.option = PR_SockOpt_NoDelay;
-    socket_opt.value.no_delay = true;
-    PR_SetSocketOption(mWriteFD, &socket_opt);
-    PR_SetSocketOption(mReadFD, &socket_opt);
-    socket_opt.option = PR_SockOpt_Nonblocking;
-    socket_opt.value.non_blocking = true;
-    status = PR_SetSocketOption(mWriteFD, &socket_opt);
-    MOZ_ASSERT(status == PR_SUCCESS);
-    status = PR_SetSocketOption(mReadFD, &socket_opt);
-    MOZ_ASSERT(status == PR_SUCCESS);
-  }
-
-  if (mReadFD && mWriteFD) {
-    // compatibility with LSPs such as McAfee that assume a NSPR
-    // layer for read ala the nspr Pollable Event - Bug 698882. This layer is a
-    // nop.
-    PRFileDesc* topLayer = PR_CreateIOLayerStub(sPollableEventLayerIdentity,
-                                                sPollableEventLayerMethodsPtr);
-    if (topLayer) {
-      if (PR_PushIOLayer(fd[0], PR_TOP_IO_LAYER, topLayer) == PR_FAILURE) {
-        topLayer->dtor(topLayer);
-      } else {
-        SOCKET_LOG(("PollableEvent() nspr layer ok\n"));
-        mReadFD = topLayer;
-      }
-    }
-
-  } else {
-    SOCKET_LOG(("PollableEvent() socketpair failed\n"));
-  }
-#endif
-
-  if (mReadFD && mWriteFD) {
-    // prime the system to deal with races invovled in [dc]tor cycle
-    SOCKET_LOG(("PollableEvent() ctor ok\n"));
+  if (Valid()) {
+    // Wake the first poll after creating or replacing the pipe.
     mSignaled = true;
     MarkFirstSignalTimestamp();
     PR_Write(mWriteFD, "I", 1);

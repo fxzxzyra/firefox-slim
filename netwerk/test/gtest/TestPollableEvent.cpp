@@ -4,13 +4,14 @@
 
 #include "../../base/PollableEvent.h"
 #include "../../base/nsSocketTransportService2.h"
-#include "TestCommon.h"
 #include "gtest/gtest.h"
+#include "mozilla/Maybe.h"
 #include "mozilla/gtest/MozAssertions.h"
 #include "nsCOMPtr.h"
-#include "nsISocketTransport.h"
+#include "nsISocketTransportService.h"
 #include "nsServiceManagerUtils.h"
 #include "nsThreadUtils.h"
+#include "prio.h"
 
 using namespace mozilla;
 using namespace mozilla::net;
@@ -26,30 +27,35 @@ TEST(TestPollableEvent, ClearDoesNotBlock)
   auto* sts = gSocketTransportService;
   ASSERT_TRUE(sts);
 
-  NS_DispatchAndSpinEventLoopUntilComplete(
-      "TestPollableEvent::ClearDoesNotBlock"_ns, sts,
-      NS_NewRunnableFunction("TestPollableEvent::ClearDoesNotBlock", [&]() {
-        // Create a PollableEvent
-        PollableEvent event;
-        ASSERT_TRUE(event.Valid());
+  Maybe<PollableEvent> event;
+  ASSERT_NS_SUCCEEDED(NS_DispatchAndSpinEventLoopUntilComplete(
+      "TestPollableEvent::Create"_ns, sts,
+      NS_NewRunnableFunction("TestPollableEvent::Create", [&]() {
+        event.emplace();
+        ASSERT_TRUE(event->Valid());
+        PRPollDesc initial{event->PollableFD(), PR_POLL_READ, 0};
+        ASSERT_EQ(1, PR_Poll(&initial, 1, PR_INTERVAL_NO_WAIT));
+        ASSERT_TRUE(initial.out_flags & PR_POLL_READ);
+        ASSERT_TRUE(event->Clear());
+        ASSERT_TRUE(event->Signal());  // Socket thread signals are a no-op.
+        ASSERT_EQ(0, PR_Poll(&initial, 1, PR_INTERVAL_NO_WAIT));
+        ASSERT_TRUE(event->Clear());  // An empty pipe must not block.
+      })));
+  ASSERT_TRUE(event && event->Valid());
 
-        // The constructor signals the event, so Clear() should succeed
-        ASSERT_TRUE(event.Clear());
+  // Signal from outside the socket thread, where Signal() writes to the pipe.
+  PRPollDesc poll{event->PollableFD(), PR_POLL_READ, 0};
+  ASSERT_EQ(0, PR_Poll(&poll, 1, PR_INTERVAL_NO_WAIT));
+  ASSERT_TRUE(event->Signal());
+  ASSERT_TRUE(event->Signal());
+  ASSERT_EQ(1, PR_Poll(&poll, 1, PR_INTERVAL_NO_WAIT));
+  ASSERT_TRUE(poll.out_flags & PR_POLL_READ);
 
-        // Signal the event
-        ASSERT_TRUE(event.Signal());
-
-        // Clear should succeed and not block
-        ASSERT_TRUE(event.Clear());
-
-        // Calling Clear() again without Signal() should also not block
-        // It should return true even when there's no data available
-        ASSERT_TRUE(event.Clear());
-
-        // Signal and clear multiple times to ensure robustness
-        for (int i = 0; i < 10; i++) {
-          ASSERT_TRUE(event.Signal());
-          ASSERT_TRUE(event.Clear());
-        }
-      }));
+  ASSERT_NS_SUCCEEDED(NS_DispatchAndSpinEventLoopUntilComplete(
+      "TestPollableEvent::Clear"_ns, sts,
+      NS_NewRunnableFunction("TestPollableEvent::Clear", [&]() {
+        ASSERT_TRUE(event->Clear());
+        ASSERT_TRUE(event->Clear());
+      })));
+  ASSERT_EQ(0, PR_Poll(&poll, 1, PR_INTERVAL_NO_WAIT));
 }

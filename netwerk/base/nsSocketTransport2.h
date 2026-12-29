@@ -105,7 +105,6 @@ class nsSocketTransport final : public nsASocketHandler,
 
   uint64_t ByteCountReceived() override;
   uint64_t ByteCountSent() override;
-  static void CloseSocket(PRFileDesc* aFd);
 
  protected:
   virtual ~nsSocketTransport();
@@ -159,7 +158,7 @@ class nsSocketTransport final : public nsASocketHandler,
     bool IsInitialized() { return mFd; }
     operator PRFileDesc*() { return mFd; }
     nsresult SetKeepaliveEnabled(bool aEnable);
-    nsresult SetKeepaliveVals(bool aEnabled, int aIdleTime, int aRetryInterval,
+    nsresult SetKeepaliveVals(int aIdleTime, int aRetryInterval,
                               int aProbeCount);
 
    private:

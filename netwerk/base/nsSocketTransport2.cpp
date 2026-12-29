@@ -5,6 +5,10 @@
 #include "nsSocketTransport2.h"
 
 #include <algorithm>
+#include <errno.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <sys/socket.h>
 
 #include "MockNetworkLayer.h"
 #include "MockNetworkLayerController.h"
@@ -50,11 +54,7 @@
 #  include "mozilla/StaticPrefs_fuzzing.h"
 #endif
 
-/* Following inclusions required for keepalive config not supported by NSPR. */
 #include "private/pprio.h"
-#include <errno.h>
-#include <netinet/tcp.h>
-/* End keepalive config inclusions. */
 
 #define SUCCESSFUL_CONNECTING_TO_IPV4_ADDRESS 0
 #define UNSUCCESSFUL_CONNECTING_TO_IPV4_ADDRESS 1
@@ -1199,7 +1199,7 @@ nsresult nsSocketTransport::BuildSocket(PRFileDesc*& fd, bool& proxyTransparent,
     SOCKET_LOG(("  error pushing io layer [%u:%s rv=%" PRIx32 "]\n", i,
                 mTypes[i].get(), static_cast<uint32_t>(rv)));
     if (fd) {
-      CloseSocket(fd);
+      PR_Close(fd);
     }
   }
   return rv;
@@ -1451,8 +1451,6 @@ nsresult nsSocketTransport::InitiateSocket() {
   PR_SetSocketOption(fd, &opt);
 
   // if the network.tcp.sendbuffer preference is set, use it to size SO_SNDBUF
-  // The Windows default of 8KB is too small and as of vista sp1, autotuning
-  // only applies to receive window
   int32_t sndBufferSize;
   mSocketTransportService->GetSendBufferSize(&sndBufferSize);
   if (sndBufferSize > 0) {
@@ -1514,7 +1512,7 @@ nsresult nsSocketTransport::InitiateSocket() {
     // inform socket transport about this newly created socket...
     rv = mSocketTransportService->AttachSocket(fd, this);
     if (NS_FAILED(rv)) {
-      CloseSocket(fd);
+      PR_Close(fd);
       return rv;
     }
     mAttached = true;
@@ -1897,7 +1895,7 @@ class ThunkPRClose : public Runnable {
       : Runnable("net::ThunkPRClose"), mFD(fd) {}
 
   NS_IMETHOD Run() override {
-    nsSocketTransport::CloseSocket(mFD);
+    PR_Close(mFD);
     return NS_OK;
   }
 
@@ -1937,7 +1935,7 @@ void nsSocketTransport::ReleaseFD_Locked(PRFileDesc* fd) {
       }
       if (OnSocketThread()) {
         SOCKET_LOG(("nsSocketTransport: calling PR_Close [this=%p]\n", this));
-        CloseSocket(mFD);
+        PR_Close(mFD);
       } else {
         // Can't PR_Close() a socket off STS thread. Thunk it to STS to die
         STS_PRCloseOnSocketTransport(mFD, mLingerPolarity, mLingerTimeout);
@@ -2878,9 +2876,8 @@ nsresult nsSocketTransport::SetKeepaliveEnabledInternal(bool aEnable) {
   // Only enable if keepalives are globally enabled, but ensure other
   // options are set correctly on the fd.
   bool enable = aEnable && mSocketTransportService->IsKeepaliveEnabled();
-  nsresult rv =
-      fd.SetKeepaliveVals(enable, mKeepaliveIdleTimeS, mKeepaliveRetryIntervalS,
-                          mKeepaliveProbeCount);
+  nsresult rv = fd.SetKeepaliveVals(
+      mKeepaliveIdleTimeS, mKeepaliveRetryIntervalS, mKeepaliveProbeCount);
   if (NS_WARN_IF(NS_FAILED(rv))) {
     SOCKET_LOG(("  SetKeepaliveVals failed rv[0x%" PRIx32 "]",
                 static_cast<uint32_t>(rv)));
@@ -2995,7 +2992,6 @@ nsSocketTransport::SetKeepaliveVals(int32_t aIdleTime, int32_t aRetryInterval) {
   mKeepaliveIdleTimeS = aIdleTime;
   mKeepaliveRetryIntervalS = aRetryInterval;
 
-  nsresult rv = NS_OK;
   if (mKeepaliveProbeCount == -1) {
     int32_t val = -1;
     nsresult rv = mSocketTransportService->GetKeepaliveProbeCount(&val);
@@ -3017,12 +3013,8 @@ nsSocketTransport::SetKeepaliveVals(int32_t aIdleTime, int32_t aRetryInterval) {
     return NS_ERROR_NULL_POINTER;
   }
 
-  rv = fd.SetKeepaliveVals(mKeepaliveEnabled, mKeepaliveIdleTimeS,
-                           mKeepaliveRetryIntervalS, mKeepaliveProbeCount);
-  if (NS_WARN_IF(NS_FAILED(rv))) {
-    return rv;
-  }
-  return NS_OK;
+  return fd.SetKeepaliveVals(mKeepaliveIdleTimeS, mKeepaliveRetryIntervalS,
+                             mKeepaliveProbeCount);
 }
 
 #ifdef ENABLE_SOCKET_TRACING
@@ -3145,13 +3137,9 @@ static void LogOSError(const char* aPrefix, const void* aObjPtr) {
 #endif
 }
 
-/* XXX PR_SetSockOpt does not support setting keepalive values, so native
- * handles and platform specific apis (setsockopt, WSAIOCtl) are used in this
- * file. Requires inclusion of NSPR private/pprio.h, and platform headers.
- */
-
+// NSPR supports enabling keepalive but not configuring probe timing or count.
 nsresult nsSocketTransport::PRFileDescAutoLock::SetKeepaliveVals(
-    bool aEnabled, int aIdleTime, int aRetryInterval, int aProbeCount) {
+    int aIdleTime, int aRetryInterval, int aProbeCount) {
   MOZ_ASSERT(OnSocketThread(), "not on socket thread");
   if (NS_WARN_IF(aIdleTime <= 0 || kMaxTCPKeepIdle < aIdleTime)) {
     return NS_ERROR_INVALID_ARG;
@@ -3170,12 +3158,6 @@ nsresult nsSocketTransport::PRFileDescAutoLock::SetKeepaliveVals(
     return ErrorAccordingToNSPR(PR_GetError());
   }
 
-  // Not all *nix OSes support the following setsockopt() options
-  // ... but we assume they are supported in the Android kernel;
-  // build errors will tell us if they are not.
-#  if defined(ANDROID) || defined(TCP_KEEPIDLE)
-  // Idle time until first keepalive probe; interval between ack'd probes;
-  // seconds.
   int err = setsockopt(sock, IPPROTO_TCP, TCP_KEEPIDLE, &aIdleTime,
                        sizeof(aIdleTime));
   if (NS_WARN_IF(err)) {
@@ -3183,10 +3165,6 @@ nsresult nsSocketTransport::PRFileDescAutoLock::SetKeepaliveVals(
                mSocketTransport);
     return NS_ERROR_UNEXPECTED;
   }
-
-#  endif
-#  if defined(ANDROID) || defined(TCP_KEEPINTVL)
-  // Interval between unack'd keepalive probes; seconds.
   err = setsockopt(sock, IPPROTO_TCP, TCP_KEEPINTVL, &aRetryInterval,
                    sizeof(aRetryInterval));
   if (NS_WARN_IF(err)) {
@@ -3194,10 +3172,6 @@ nsresult nsSocketTransport::PRFileDescAutoLock::SetKeepaliveVals(
                mSocketTransport);
     return NS_ERROR_UNEXPECTED;
   }
-
-#  endif
-#  if defined(ANDROID) || defined(TCP_KEEPCNT)
-  // Number of unack'd keepalive probes before connection times out.
   err = setsockopt(sock, IPPROTO_TCP, TCP_KEEPCNT, &aProbeCount,
                    sizeof(aProbeCount));
   if (NS_WARN_IF(err)) {
@@ -3205,14 +3179,7 @@ nsresult nsSocketTransport::PRFileDescAutoLock::SetKeepaliveVals(
                mSocketTransport);
     return NS_ERROR_UNEXPECTED;
   }
-
-#  endif
   return NS_OK;
-}
-
-void nsSocketTransport::CloseSocket(PRFileDesc* aFd) {
-
-  PR_Close(aFd);
 }
 
 NS_IMETHODIMP

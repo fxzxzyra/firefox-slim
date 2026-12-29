@@ -4,6 +4,9 @@
 
 #include "nsSocketTransportService2.h"
 
+#include <algorithm>
+#include <sys/resource.h>
+
 #include "mozilla/Atomics.h"
 #include "mozilla/ChaosMode.h"
 #include "mozilla/IntegerPrintfMacros.h"
@@ -32,7 +35,7 @@
 #include "nsThreadUtils.h"
 #include "prerror.h"
 #include "prnetdb.h"
-#  include "private/pprio.h"
+#include "private/pprio.h"
 
 namespace mozilla {
 namespace net {
@@ -60,8 +63,6 @@ static Atomic<PRThread*, Relaxed> gSocketThread(nullptr);
 #define MAX_TIME_FOR_PR_CLOSE_DURING_SHUTDOWN \
   "network.sts.max_time_for_pr_close_during_shutdown"
 #define POLLABLE_EVENT_TIMEOUT "network.sts.pollable_event_timeout"
-
-#define REPAIR_POLLABLE_EVENT_TIME 10
 
 uint32_t nsSocketTransportService::gMaxCount;
 PRCallOnceType nsSocketTransportService::gMaxCountInitOnce;
@@ -441,7 +442,6 @@ nsSocketTransportService::AttachSocket(PRFileDesc* fd,
   SOCKET_LOG(
       ("nsSocketTransportService::AttachSocket [handler=%p]\n", handler));
 
-  // On Darwin this is the FD_SETSIZE from config/external/nspr/pr/moz.build.
   static constexpr PROsfd kFDs = 65536;
   PROsfd osfd = PR_FileDesc2NativeHandle(fd);
   // If the native fd exceeds what PR_Poll can handle, PR_Poll will treat it as
@@ -461,12 +461,7 @@ nsSocketTransportService::AttachSocket(PRFileDesc* fd,
   return NS_OK;
 }
 
-// the number of sockets that can be attached at any given time is
-// limited.  this is done because some operating systems (e.g., Win9x)
-// limit the number of sockets that can be created by an application.
-// AttachSocket will fail if the limit is exceeded.  consumers should
-// call CanAttachSocket and check the result before creating a socket.
-
+// Check capacity before creating a socket. AttachSocket enforces the same limit.
 bool nsSocketTransportService::CanAttachSocket() {
   MOZ_ASSERT(!mShuttingDown);
   uint32_t total = mActiveList.Length() + mIdleList.Length();
@@ -1102,16 +1097,7 @@ nsSocketTransportService::Run() {
     MutexAutoLock lock(mLock);
     mPollableEvent.reset(pollable);
 
-    //
-    // NOTE: per bug 190000, this failure could be caused by Zone-Alarm
-    // or similar software.
-    //
-    // NOTE: per bug 191739, this failure could also be caused by lack
-    // of a loopback device on Windows and OS/2 platforms (it creates
-    // a loopback socket pair on these platforms to implement a pollable
-    // event object).  if we can't create a pollable event, then we'll
-    // have to "busy wait" to implement the socket event queue :-(
-    //
+    // Fall back to polling with a short timeout if the pipe is unavailable.
     if (!mPollableEvent->Valid()) {
       mPollableEvent = nullptr;
       NS_WARNING("running socket transport thread without a pollable event");
@@ -1444,12 +1430,6 @@ nsresult nsSocketTransportService::DoPollIteration() {
           mPollableEvent &&
           ((mPollList[0].out_flags & PR_POLL_EXCEPT) ||
            !mPollableEvent->Clear())) {
-        // On Windows, the TCP loopback connection in the
-        // pollable event may become broken when a laptop
-        // switches between wired and wireless networks or
-        // wakes up from hibernation.  We try to create a
-        // new pollable event.  If that fails, we fall back
-        // on "busy wait".
         TryRepairPollableEvent();
       }
 
@@ -1668,20 +1648,8 @@ nsSocketTransportService::GetSendBufferSize(int32_t* value) {
   return NS_OK;
 }
 
-/// ugly OS specific includes are placed at the bottom of the src for clarity
-
-#if defined(XP_UNIX) && !defined(AIX) && !defined(NEXTSTEP) && !defined(QNX)
-#  include <sys/resource.h>
-#endif
-
 PRStatus nsSocketTransportService::DiscoverMaxCount() {
   gMaxCount = SOCKET_LIMIT_MIN;
-
-#if defined(XP_UNIX) && !defined(AIX) && !defined(NEXTSTEP) && !defined(QNX)
-  // On unix and os x network sockets and file
-  // descriptors are the same. OS X comes defaulted at 256,
-  // most linux at 1000. We can reliably use [sg]rlimit to
-  // query that and raise it if needed.
 
   struct rlimit rlimitData{};
   if (getrlimit(RLIMIT_NOFILE, &rlimitData) == -1) {  // rlimit broken - use min
@@ -1693,27 +1661,17 @@ PRStatus nsSocketTransportService::DiscoverMaxCount() {
     return PR_SUCCESS;
   }
 
-  int32_t maxallowed = rlimitData.rlim_max;
-  if ((uint32_t)maxallowed <= SOCKET_LIMIT_MIN) {
-    return PR_SUCCESS;  // so small treat as if rlimit is broken
+  if (rlimitData.rlim_max <= SOCKET_LIMIT_MIN) {
+    return PR_SUCCESS;
   }
 
-  if ((maxallowed == -1) ||  // no hard cap - ok to set target
-      ((uint32_t)maxallowed >= SOCKET_LIMIT_TARGET)) {
-    maxallowed = SOCKET_LIMIT_TARGET;
-  }
-
-  rlimitData.rlim_cur = maxallowed;
+  rlimitData.rlim_cur =
+      std::min<rlim_t>(rlimitData.rlim_max, SOCKET_LIMIT_TARGET);
   setrlimit(RLIMIT_NOFILE, &rlimitData);
   if ((getrlimit(RLIMIT_NOFILE, &rlimitData) != -1) &&
       (rlimitData.rlim_cur > SOCKET_LIMIT_MIN)) {
     gMaxCount = rlimitData.rlim_cur;
   }
-
-#else
-  // other platforms are harder to test - so leave at safe legacy value
-#endif
-
   return PR_SUCCESS;
 }
 
@@ -1801,15 +1759,12 @@ bool nsSocketTransportService::IsTelemetryEnabledAndNotSleepPhase() {
   return Telemetry::CanRecordPrereleaseData() && !mSleepPhase;
 }
 
-
 void nsSocketTransportService::TryRepairPollableEvent() MOZ_REQUIRES(mLock) {
   mLock.AssertCurrentThreadOwns();
 
   PollableEvent* pollable = nullptr;
   {
-    // Bug 1719046: In certain cases PollableEvent constructor can hang
-    // when callign PR_NewTCPSocketPair.
-    // We unlock the mutex to prevent main thread hangs acquiring the lock.
+    // Keep pipe creation outside the lock shared with the main thread.
     MutexAutoUnlock unlock(mLock);
     pollable = new PollableEvent();
   }

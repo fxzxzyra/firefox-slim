@@ -60,8 +60,7 @@ extern LazyLogModule gUDPSocketLog;
 static const int32_t kMaxTCPKeepIdle = 32767;  // ~9 hours.
 static const int32_t kMaxTCPKeepIntvl = 32767;
 static const int32_t kMaxTCPKeepCount = 127;
-static const int32_t kDefaultTCPKeepCount =
-    4;  // Specifiable in Linux.
+static const int32_t kDefaultTCPKeepCount = 4;
 
 class LinkedRunnableEvent final
     : public LinkedListElement<LinkedRunnableEvent> {

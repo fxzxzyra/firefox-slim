@@ -5,7 +5,6 @@
 #ifndef PollableEvent_h_
 #define PollableEvent_h_
 
-#include "mozilla/Mutex.h"
 #include "mozilla/TimeStamp.h"
 
 struct PRFileDesc;
@@ -21,38 +20,25 @@ class PollableEvent {
 
   // Signal/Clear return false only if they fail
   bool Signal(bool aForce = false);
-  // This is called only when we get non-null out_flags for the socket pair
   bool Clear();
-  bool Valid() { return mWriteFD && mReadFD; }
+  bool Valid() const { return mWriteFD && mReadFD; }
 
-  // We want to detect if writing to one of the socket pair sockets takes
-  // too long to be received by the other socket from the pair.
-  // Hence, we remember the timestamp of the earliest write by a call to
-  // MarkFirstSignalTimestamp() from Signal().  After waking up from poll()
-  // we check how long it took get the 'readable' signal on the socket pair.
-  void MarkFirstSignalTimestamp();
-  // Called right before we enter poll() to exclude any possible delay between
-  // the earlist call to Signal() and entering poll() caused by processing
-  // of events dispatched to the socket transport thread.
+  // Track the first pending wakeup. Exclude time spent processing queued
+  // events before entering poll() from the signalling timeout.
   void AdjustFirstSignalTimestamp();
-  // This returns false on following conditions:
-  // - PR_Write has failed
-  // - no out_flags were signalled on the socket pair for too long after
-  //   the earliest Signal()
+  // A failed write or a pipe that stays unreadable needs repair.
   bool IsSignallingAlive(TimeDuration const& timeout);
 
   PRFileDesc* PollableFD() { return mReadFD; }
 
  private:
+  void MarkFirstSignalTimestamp();
+
   PRFileDesc* mWriteFD{nullptr};
   PRFileDesc* mReadFD{nullptr};
   bool mSignaled{false};
-  // true when PR_Write to the socket pair has failed (status < 1)
   bool mWriteFailed{false};
-  // Set true after AdjustFirstSignalTimestamp() was called
-  // Set false after Clear() was called
-  // Ensures shifting the timestamp before entering poll() only once
-  // between Clear()'ings.
+  // Adjust only once between calls to Clear().
   bool mSignalTimestampAdjusted{false};
   // Timestamp of the first call to Signal() (or time we enter poll())
   // that happened after the last Clear() call
