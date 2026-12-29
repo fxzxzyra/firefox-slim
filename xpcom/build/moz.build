@@ -22,16 +22,14 @@ EXPORTS.mozilla += [
     "XREAppData.h",
 ]
 
-include("../glue/objs.mozbuild")
-
 XPCOM_MANIFESTS += [
     "components.conf",
 ]
 
-UNIFIED_SOURCES += xpcom_gluens_src_cppsrcs
-UNIFIED_SOURCES += xpcom_glue_src_cppsrcs
-
 UNIFIED_SOURCES += [
+    "/xpcom/glue/FileUtils.cpp",
+    "/xpcom/glue/MemUtils.cpp",
+    "/xpcom/glue/XREAppData.cpp",
     "FileLocation.cpp",
     "IOInterposer.cpp",
     "LateWriteChecks.cpp",

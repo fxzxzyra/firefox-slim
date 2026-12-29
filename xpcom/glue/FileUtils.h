@@ -5,22 +5,19 @@
 #ifndef mozilla_FileUtils_h
 #define mozilla_FileUtils_h
 
-#include "nscore.h"  // nullptr
+#include "nscore.h"
 
-#  include <unistd.h>
+#include <stdio.h>
+#include <unistd.h>
 #include <errno.h>
 #include <limits.h>
 
+#include "mozilla/UniquePtr.h"
 #include "nsIFile.h"
 #include "prio.h"
 #include "prlink.h"
 
 namespace mozilla {
-
-typedef int filedesc_t;
-typedef const char* pathstr_t;
-
-#if defined(MOZILLA_INTERNAL_API)
 
 struct PRCloseDeleter {
   void operator()(PRFileDesc* aFd) {
@@ -43,7 +40,7 @@ using ScopedCloseFile = UniquePtr<FILE, FCloseDeleter>;
 
 /**
  * Fallocate efficiently and continuously allocates files via fallocate-type
- * APIs. This is useful for avoiding fragmentation. On sucess the file be padded
+ * APIs. This is useful for avoiding fragmentation. On success the file is padded
  * with zeros to grow to aLength.
  *
  * @param aFD file descriptor.
@@ -52,76 +49,10 @@ using ScopedCloseFile = UniquePtr<FILE, FCloseDeleter>;
  */
 bool fallocate(PRFileDesc* aFD, int64_t aLength);
 
-/**
- * Use readahead to preload shared libraries into the file cache before loading.
- * WARNING: This function should not be used without a telemetry field trial
- *          demonstrating a clear performance improvement!
- *
- * @param aFile nsIFile representing path to shared library
- */
-void ReadAheadLib(nsIFile* aFile);
+// Ask the kernel to preload the entire file before reading it.
+void ReadAheadFile(nsIFile* aFile);
 
-/**
- * Use readahead to preload a file into the file cache before reading.
- * WARNING: This function should not be used without a telemetry field trial
- *          demonstrating a clear performance improvement!
- *
- * @param aFile nsIFile representing path to shared library
- * @param aOffset Offset into the file to begin preloading
- * @param aCount Number of bytes to preload (SIZE_MAX implies file size)
- * @param aOutFd Pointer to file descriptor. If specified, ReadAheadFile will
- *        return its internal, opened file descriptor instead of closing it.
- */
-void ReadAheadFile(nsIFile* aFile, const size_t aOffset = 0,
-                   const size_t aCount = SIZE_MAX,
-                   filedesc_t* aOutFd = nullptr);
-
-/*
- * Wrappers for PR_GetLibraryName and PR_GetLibraryFilePathname.
- */
-PathString GetLibraryName(pathstr_t aDirectory, const char* aLib);
-PathString GetLibraryFilePathname(pathstr_t aName, PRFuncPtr aAddr);
-
-#endif  // MOZILLA_INTERNAL_API
-
-/**
- * Use readahead to preload shared libraries into the file cache before loading.
- * WARNING: This function should not be used without a telemetry field trial
- *          demonstrating a clear performance improvement!
- *
- * @param aFilePath path to shared library
- */
-void ReadAheadLib(pathstr_t aFilePath);
-
-/**
- * Use readahead to preload a file into the file cache before loading.
- * WARNING: This function should not be used without a telemetry field trial
- *          demonstrating a clear performance improvement!
- *
- * @param aFilePath path to shared library
- * @param aOffset Offset into the file to begin preloading
- * @param aCount Number of bytes to preload (SIZE_MAX implies file size)
- * @param aOutFd Pointer to file descriptor. If specified, ReadAheadFile will
- *        return its internal, opened file descriptor instead of closing it.
- */
-void ReadAheadFile(pathstr_t aFilePath, const size_t aOffset = 0,
-                   const size_t aCount = SIZE_MAX,
-                   filedesc_t* aOutFd = nullptr);
-
-/**
- * Use readahead to preload a file into the file cache before reading.
- * When this function exits, the file pointer is guaranteed to be in the same
- * position it was in before this function was called.
- * WARNING: This function should not be used without a telemetry field trial
- *          demonstrating a clear performance improvement!
- *
- * @param aFd file descriptor opened for read access
- * (on Windows, file must be opened with FILE_FLAG_SEQUENTIAL_SCAN)
- * @param aOffset Offset into the file to begin preloading
- * @param aCount Number of bytes to preload (SIZE_MAX implies file size)
- */
-void ReadAhead(filedesc_t aFd, const size_t aOffset = 0,
-               const size_t aCount = SIZE_MAX);
+PathString GetLibraryFilePathname(const char* aName, PRFuncPtr aAddr);
 
 }  // namespace mozilla
 

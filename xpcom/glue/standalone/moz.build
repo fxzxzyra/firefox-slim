@@ -3,15 +3,12 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 SOURCES += [
-    "../FileUtils.cpp",
-    "../MemUtils.cpp",
     "nsXPCOMGlue.cpp",
 ]
 
 Library("xpcomglue")
 
 FORCE_STATIC_LIB = True
-
 
 DEFINES["XPCOM_GLUE"] = True
 
@@ -24,5 +21,3 @@ LOCAL_INCLUDES += [
 DisableStlWrapping()
 
 DIST_INSTALL = True
-
-CXXFLAGS += CONFIG["GLIB_CFLAGS"]
