@@ -96,7 +96,7 @@ CompatCheckResult CheckCompatibility(nsIFile* aProfileDir,
                                      nsIFile* aFlagFile);
 
 #ifdef MOZ_BLOCK_PROFILE_DOWNGRADE
-mozilla::Maybe<mozilla::PathString> GenerateDowngradeTelemetry(
+mozilla::Maybe<nsCString> GenerateDowngradeTelemetry(
     const nsACString& aPingId, const nsCString& aLastVersion, int32_t aButton,
     const nsACString& aChannel, const nsACString& aProfileSelectionReason,
     mozilla::Maybe<PRTime> aReplacedLockTime, bool aIsDifferentInstall);

@@ -52,7 +52,7 @@ bool fallocate(PRFileDesc* aFD, int64_t aLength);
 // Ask the kernel to preload the entire file before reading it.
 void ReadAheadFile(nsIFile* aFile);
 
-PathString GetLibraryFilePathname(const char* aName, PRFuncPtr aAddr);
+nsCString GetLibraryFilePathname(const char* aName, PRFuncPtr aAddr);
 
 }  // namespace mozilla
 

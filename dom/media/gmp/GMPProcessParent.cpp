@@ -147,9 +147,8 @@ bool GMPProcessParent::Launch(int32_t aTimeoutMs) {
   return launched;
 }
 
-
 nsresult GMPProcessParent::NormalizePath(const char* aPath,
-                                         PathString& aNormalizedPath) {
+                                         nsCString& aNormalizedPath) {
   nsCOMPtr<nsIFile> fileOrDir;
   nsresult rv =
       NS_NewLocalFile(NS_ConvertUTF8toUTF16(aPath), getter_AddRefs(fileOrDir));

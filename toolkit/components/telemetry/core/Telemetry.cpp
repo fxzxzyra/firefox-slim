@@ -49,6 +49,7 @@
 #include "nsString.h"
 #include "nsThreadUtils.h"
 #include "nsVersionComparator.h"
+#include "nsXPCOM.h"
 #include "nsXPCOMCIDInternal.h"
 #include "other/TelemetryIOInterposeObserver.h"
 #include "TelemetryCommon.h"
@@ -168,13 +169,10 @@ void InitHistogramRecordingEnabled() {
   TelemetryHistogram::InitHistogramRecordingEnabled();
 }
 
-using PathChar = filesystem::Path::value_type;
-using PathCharPtr = const PathChar*;
-
-static uint32_t ReadLastShutdownDuration(PathCharPtr filename) {
+static uint32_t ReadLastShutdownDuration(const char* filename) {
   nsCOMPtr<nsIFile> file;
-  if (NS_FAILED(NS_NewPathStringLocalFile(DependentPathString(filename),
-                                          getter_AddRefs(file)))) {
+  if (NS_FAILED(NS_NewNativeLocalFile(nsDependentCString(filename),
+                                      getter_AddRefs(file)))) {
     return 0;
   }
   FILE* f;
@@ -216,14 +214,14 @@ nsresult GetFailedProfileLockFile(nsIFile** aFile, nsIFile* aProfileDir) {
 
 class nsFetchTelemetryData : public Runnable {
  public:
-  nsFetchTelemetryData(PathCharPtr aShutdownTimeFilename,
+  nsFetchTelemetryData(const char* aShutdownTimeFilename,
                        nsIFile* aFailedProfileLockFile)
       : mozilla::Runnable("nsFetchTelemetryData"),
         mShutdownTimeFilename(aShutdownTimeFilename),
         mFailedProfileLockFile(aFailedProfileLockFile) {}
 
  private:
-  PathCharPtr mShutdownTimeFilename;
+  const char* mShutdownTimeFilename;
   nsCOMPtr<nsIFile> mFailedProfileLockFile;
 
  public:
@@ -285,9 +283,9 @@ class nsFetchTelemetryData : public Runnable {
 
 static TimeStamp gRecordedShutdownStartTime;
 static bool gAlreadyFreedShutdownTimeFileName = false;
-static PathCharPtr gRecordedShutdownTimeFileName = nullptr;
+static char* gRecordedShutdownTimeFileName = nullptr;
 
-static PathCharPtr GetShutdownTimeFileName() {
+static const char* GetShutdownTimeFileName() {
   if (gAlreadyFreedShutdownTimeFileName) {
     return nullptr;
   }
@@ -368,7 +366,7 @@ TelemetryImpl::AsyncFetchTelemetryData(
   }
 
   // We have to get the filename from the main thread.
-  PathCharPtr shutdownTimeFilename = GetShutdownTimeFileName();
+  const char* shutdownTimeFilename = GetShutdownTimeFileName();
   if (!shutdownTimeFilename) {
     mCachedTelemetryData = true;
     aCallback->Complete();
@@ -896,8 +894,8 @@ void RecordShutdownEndTimeStamp() {
   if (!gRecordedShutdownTimeFileName || gAlreadyFreedShutdownTimeFileName)
     return;
 
-  PathString name(gRecordedShutdownTimeFileName);
-  free(const_cast<PathChar*>(gRecordedShutdownTimeFileName));
+  nsCString name(gRecordedShutdownTimeFileName);
+  free(gRecordedShutdownTimeFileName);
   gRecordedShutdownTimeFileName = nullptr;
   gAlreadyFreedShutdownTimeFileName = true;
 
@@ -909,10 +907,10 @@ void RecordShutdownEndTimeStamp() {
     return;
   }
 
-  AutoPathString tmpName(name);
+  nsAutoCString tmpName(name);
   tmpName.AppendLiteral(".tmp");
   nsCOMPtr<nsIFile> tmpFile;
-  if (NS_FAILED(NS_NewPathStringLocalFile(tmpName, getter_AddRefs(tmpFile)))) {
+  if (NS_FAILED(NS_NewNativeLocalFile(tmpName, getter_AddRefs(tmpFile)))) {
     return;
   }
   FILE* f;
@@ -929,7 +927,7 @@ void RecordShutdownEndTimeStamp() {
     return;
   }
   nsCOMPtr<nsIFile> file;
-  if (NS_FAILED(NS_NewPathStringLocalFile(name, getter_AddRefs(file)))) {
+  if (NS_FAILED(NS_NewNativeLocalFile(name, getter_AddRefs(file)))) {
     return;
   }
   nsAutoString leafName;

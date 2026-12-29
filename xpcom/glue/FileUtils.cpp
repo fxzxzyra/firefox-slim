@@ -80,8 +80,7 @@ void mozilla::ReadAheadFile(nsIFile* aFile) {
   }
 }
 
-mozilla::PathString mozilla::GetLibraryFilePathname(const char* aName,
-                                                    PRFuncPtr aAddr) {
+nsCString mozilla::GetLibraryFilePathname(const char* aName, PRFuncPtr aAddr) {
   char* temp = PR_GetLibraryFilePathname(aName, aAddr);
   if (!temp) {
     return ""_ns;

@@ -1579,7 +1579,7 @@ nsresult XRE_GetRuntimeDirectory(nsIFile** aResult) {
     return NS_ERROR_NOT_AVAILABLE;
   }
   nsCOMPtr<nsIFile> library;
-  MOZ_TRY(NS_NewPathStringLocalFile(path, getter_AddRefs(library)));
+  MOZ_TRY(NS_NewNativeLocalFile(path, getter_AddRefs(library)));
   nsCOMPtr<nsIFile> directory;
   MOZ_TRY(library->GetParent(getter_AddRefs(directory)));
   MOZ_TRY(directory->Normalize());
@@ -2196,7 +2196,7 @@ static void StoreMachineId() {
   }
 }
 
-Maybe<mozilla::PathString> GenerateDowngradeTelemetry(
+Maybe<nsCString> GenerateDowngradeTelemetry(
     const nsACString& aPingId, const nsCString& aLastVersion, int32_t aButton,
     const nsACString& aChannel, const nsACString& aProfileSelectionReason,
     mozilla::Maybe<PRTime> aReplacedLockTime, bool aIsDifferentInstall) {
@@ -2403,14 +2403,14 @@ static void SubmitDowngradeTelemetry(const nsACString& aProfileSelectionReason,
     return;
   }
 
-  Maybe<PathString> filePath = GenerateDowngradeTelemetry(
+  Maybe<nsCString> filePath = GenerateDowngradeTelemetry(
       pingId, aLastVersion, aButton, channel, aProfileSelectionReason,
       aReplacedLockTime, aIsDifferentInstall);
   if (!filePath) {
     return;
   }
 
-  const filesystem::Path::value_type* args[2];
+  const char* args[2];
   args[0] = url.get();
   args[1] = filePath->get();
 

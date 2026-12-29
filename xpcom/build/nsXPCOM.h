@@ -151,8 +151,7 @@ NS_NewLocalFile(const nsAString& aPath, nsIFile** aResult);
  *
  * @param aPath A string which specifies a full file path to a location.
  * Relative paths will be treated as an error (NS_ERROR_FILE_UNRECOGNIZED_PATH).
- * Path must be in the system's code page encoding for Windows and native path
- * encoding for all other platforms.
+ * Path must be in the native filesystem encoding.
  *
  * @param aResult Interface pointer to a new instance of an nsIFile
  *
@@ -162,8 +161,6 @@ XPCOM_API([[nodiscard]] nsresult)
 NS_NewNativeLocalFile(const nsACString& aPath, nsIFile** aResult);
 
 // Use NS_NewLocalFile if you already have a UTF-16 string.
-// Otherwise non-ASCII paths will break on some platforms
-// including Windows.
 class NS_ConvertUTF16toUTF8;
 nsresult NS_NewNativeLocalFile(const NS_ConvertUTF16toUTF8& aPath,
                                nsIFile** aResult) = delete;

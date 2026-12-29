@@ -39,18 +39,7 @@ FFVPXRuntimeLinker::LinkStatus FFVPXRuntimeLinker::sLinkStatus =
 
 static PRLibrary* MozAVLink(nsIFile* aFile) {
   PRLibSpec lspec;
-  PathString path = aFile->NativePath();
-#  if defined(XP_OPENBSD)
-  /* on OpenBSD, libmozavcodec.so and libmozavutil.so are preloaded before
-   * sandboxing so make sure only the filename is passed to
-   * PR_LoadLibraryWithFlags(), dlopen() will return the preloaded library
-   * handle instead of failing to find it due to sandboxing */
-  nsAutoCString leaf;
-  nsresult rv = aFile->GetNativeLeafName(leaf);
-  if (NS_SUCCEEDED(rv)) {
-    path = PathString(leaf);
-  }
-#  endif  // defined(XP_OPENBSD)
+  nsCString path = aFile->NativePath();
   lspec.type = PR_LibSpec_Pathname;
   lspec.value.pathname = path.get();
   PRLibrary* lib = PR_LoadLibraryWithFlags(lspec, PR_LD_NOW | PR_LD_LOCAL);
@@ -80,13 +69,13 @@ bool FFVPXRuntimeLinker::Init() {
 
   sLinkStatus = LinkStatus_FAILED;
 
-  PathString path =
+  nsCString path =
       GetLibraryFilePathname(XUL_DLL, (PRFuncPtr)&FFVPXRuntimeLinker::Init);
   if (path.IsEmpty()) {
     return false;
   }
   nsCOMPtr<nsIFile> libFile;
-  if (NS_FAILED(NS_NewPathStringLocalFile(path, getter_AddRefs(libFile)))) {
+  if (NS_FAILED(NS_NewNativeLocalFile(path, getter_AddRefs(libFile)))) {
     return false;
   }
 

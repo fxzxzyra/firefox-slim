@@ -13,7 +13,6 @@
 #include "mozilla/AutoRestore.h"
 #include "mozilla/CycleCollectedJSContext.h"
 #include "mozilla/IntegerPrintfMacros.h"
-#include "mozilla/Path.h"
 #include "mozilla/Sprintf.h"
 #include "mozilla/StackWalk.h"
 #include "mozilla/StaticPtr.h"
@@ -23,6 +22,7 @@
 #include "nsHashKeys.h"
 #include "nsISupports.h"
 #include "nsPrintfCString.h"
+#include "nsString.h"
 #include "nsTArray.h"
 #include "nsTHashtable.h"
 #include "nsThreadUtils.h"
@@ -485,32 +485,26 @@ static bool LogThisObj(intptr_t aSerialNumber) {
   return gObjectsToLog->Contains(aSerialNumber);
 }
 
-using EnvCharType = mozilla::filesystem::Path::value_type;
-
-static bool InitLog(const EnvCharType* aEnvVar, const char* aMsg,
-                    FILE** aResult, const char* aProcType) {
-  const char* envvar = aEnvVar;
+static bool InitLog(const char* aEnvVar, const char* aMsg, FILE** aResult,
+                    const char* aProcType) {
   const char* value = ::getenv(aEnvVar);
-#  define ENVVAR_PRINTF "%s"
 
   if (value) {
-    nsTDependentString<EnvCharType> fname(value);
+    nsDependentCString fname(value);
     if (fname.EqualsLiteral("1")) {
       *aResult = stdout;
-      fprintf(stdout, "### " ENVVAR_PRINTF " defined -- logging %s to stdout\n",
-              envvar, aMsg);
+      fprintf(stdout, "### %s defined -- logging %s to stdout\n", aEnvVar,
+              aMsg);
       return true;
     }
     if (fname.EqualsLiteral("2")) {
       *aResult = stderr;
-      fprintf(stdout, "### " ENVVAR_PRINTF " defined -- logging %s to stderr\n",
-              envvar, aMsg);
+      fprintf(stdout, "### %s defined -- logging %s to stderr\n", aEnvVar,
+              aMsg);
       return true;
     }
     if (!XRE_IsParentProcess()) {
-      nsTString<EnvCharType> extension;
-      extension.AssignLiteral(".log");
-      bool hasLogExtension = StringEndsWith(fname, extension);
+      const bool hasLogExtension = StringEndsWith(fname, ".log"_ns);
       if (hasLogExtension) {
         fname.Cut(fname.Length() - 4, 4);
       }
@@ -523,24 +517,17 @@ static bool InitLog(const EnvCharType* aEnvVar, const char* aMsg,
       }
     }
     FILE* stream = ::fopen(fname.get(), "w");
-    const char* fp = fname.get();
     if (stream) {
       *aResult = stream;
-      fprintf(stderr,
-              "### " ENVVAR_PRINTF " defined -- logging %s to " ENVVAR_PRINTF
-              "\n",
-              envvar, aMsg, fp);
+      fprintf(stderr, "### %s defined -- logging %s to %s\n", aEnvVar, aMsg,
+              fname.get());
 
       return true;
     }
 
-    fprintf(stderr,
-            "### " ENVVAR_PRINTF
-            " defined -- unable to log %s to " ENVVAR_PRINTF "\n",
-            envvar, aMsg, fp);
+    fprintf(stderr, "### %s defined -- unable to log %s to %s\n", aEnvVar, aMsg,
+            fname.get());
     MOZ_ASSERT(false, "Tried and failed to create an XPCOM log");
-
-#undef ENVVAR_PRINTF
   }
   return false;
 }
@@ -555,13 +542,11 @@ static void MaybeCloseLogFile(FILE*& aFile) {
 }
 
 static void DoInitTraceLog(const char* aProcType) {
-#  define ENVVAR(x) x
-
-  bool defined = InitLog(ENVVAR("XPCOM_MEM_BLOAT_LOG"), "bloat/leaks",
-                         &gBloatLog, aProcType);
+  bool defined =
+      InitLog("XPCOM_MEM_BLOAT_LOG", "bloat/leaks", &gBloatLog, aProcType);
   if (!defined) {
     gLogLeaksOnly =
-        InitLog(ENVVAR("XPCOM_MEM_LEAK_LOG"), "leaks", &gBloatLog, aProcType);
+        InitLog("XPCOM_MEM_LEAK_LOG", "leaks", &gBloatLog, aProcType);
   }
   if (defined || gLogLeaksOnly) {
     // Use the same bloat view, if there is one, to keep it consistent
@@ -571,15 +556,15 @@ static void DoInitTraceLog(const char* aProcType) {
     nsTraceRefcnt::ResetStatistics();
   }
 
-  InitLog(ENVVAR("XPCOM_MEM_REFCNT_LOG"), "refcounts", &gRefcntsLog, aProcType);
+  InitLog("XPCOM_MEM_REFCNT_LOG", "refcounts", &gRefcntsLog, aProcType);
 
-  InitLog(ENVVAR("XPCOM_MEM_ALLOC_LOG"), "new/delete", &gAllocLog, aProcType);
+  InitLog("XPCOM_MEM_ALLOC_LOG", "new/delete", &gAllocLog, aProcType);
 
   const char* classes = getenv("XPCOM_MEM_LOG_CLASSES");
 
 #ifdef HAVE_CPP_DYNAMIC_CAST_TO_VOID_PTR
   if (classes) {
-    InitLog(ENVVAR("XPCOM_MEM_COMPTR_LOG"), "nsCOMPtr", &gCOMPtrLog, aProcType);
+    InitLog("XPCOM_MEM_COMPTR_LOG", "nsCOMPtr", &gCOMPtrLog, aProcType);
   } else {
     if (getenv("XPCOM_MEM_COMPTR_LOG")) {
       fprintf(stdout,
@@ -595,8 +580,6 @@ static void DoInitTraceLog(const char* aProcType) {
             "but it will not work without dynamic_cast\n");
   }
 #endif  // HAVE_CPP_DYNAMIC_CAST_TO_VOID_PTR
-
-#undef ENVVAR
 
   if (classes) {
     // if XPCOM_MEM_LOG_CLASSES was set to some value, the value is interpreted
@@ -1162,14 +1145,10 @@ void nsTraceRefcnt::StartLoggingClass(const char* aClass) {
   // it would cause assertions. gObjectsToLog can't be used because it
   // relies on serial numbers.
 
-#  define ENVVAR(x) x
-
   if (!gRefcntsLog) {
-    InitLog(ENVVAR("XPCOM_MEM_LATE_REFCNT_LOG"), "refcounts", &gRefcntsLog,
+    InitLog("XPCOM_MEM_LATE_REFCNT_LOG", "refcounts", &gRefcntsLog,
             XRE_GetProcessTypeString());
   }
-
-#undef ENVVAR
 }
 
 #ifdef MOZ_ENABLE_FORKSERVER

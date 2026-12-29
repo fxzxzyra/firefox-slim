@@ -352,11 +352,6 @@ FloatingPoint.h:
     - FuzzyEqualsMultiplicative
     - IsFloat32Representable
 #
-FStream.h:
-  types:
-    - IFStream
-    - OFStream
-
 FunctionRef.h:
   types:
     - FunctionRef
@@ -589,10 +584,6 @@ PairHash.h:
   types:
     - PairHasher
     - CompactPairHasher
-
-Path.h:
-  types:
-    - Path
 
 PodOperations.h:
   functions:

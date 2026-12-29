@@ -49,7 +49,7 @@ class GMPProcessParent final : public mozilla::ipc::GeckoChildProcessHost {
   // allowed directories could require reading paths not allowed by
   // the sandbox, so we should only attempt to load plugin libraries
   // using normalized paths.
-  static nsresult NormalizePath(const char* aPath, PathString& aNormalizedPath);
+  static nsresult NormalizePath(const char* aPath, nsCString& aNormalizedPath);
 
   DISALLOW_COPY_AND_ASSIGN(GMPProcessParent);
 };

@@ -29,6 +29,7 @@
 #include "nsStringStream.h"
 #include "nsThreadUtils.h"
 #include "nsTransportUtils.h"
+#include "nsXPCOM.h"
 #include "prio.h"
 
 
@@ -251,15 +252,15 @@ nsresult nsFileChannel::Init() {
   // can point to different resources right after the first resource is loaded.
   nsCOMPtr<nsIFile> file;
   nsCOMPtr<nsIURI> targetURI;
-  AutoPathString fileTarget;
+  nsAutoCString fileTarget;
   nsCOMPtr<nsIFile> resolvedFile;
   bool symLink;
   nsCOMPtr<nsIFileURL> fileURL = do_QueryInterface(mFileURI);
   if (fileURL && NS_SUCCEEDED(fileURL->GetFile(getter_AddRefs(file))) &&
       NS_SUCCEEDED(file->IsSymlink(&symLink)) && symLink &&
       NS_SUCCEEDED(file->GetNativeTarget(fileTarget)) &&
-      NS_SUCCEEDED(NS_NewPathStringLocalFile(fileTarget,
-                                             getter_AddRefs(resolvedFile))) &&
+      NS_SUCCEEDED(
+          NS_NewNativeLocalFile(fileTarget, getter_AddRefs(resolvedFile))) &&
       NS_SUCCEEDED(
           NS_NewFileURI(getter_AddRefs(targetURI), resolvedFile, nullptr))) {
     // Make an effort to match up the query strings.

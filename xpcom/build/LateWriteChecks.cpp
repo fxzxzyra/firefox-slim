@@ -14,10 +14,11 @@
 #include "mozilla/StaticPtr.h"
 #include "mozilla/Telemetry.h"
 #include "nsAppDirectoryServiceDefs.h"
-#include "nsCRTGlue.h"
 #include "nsDirectoryServiceUtils.h"
 #include "nsLocalFile.h"
 #include "nsPrintfCString.h"
+#include "nsString.h"
+#include "nsXPCOM.h"
 #include "prio.h"
 
 /*************************** Auxiliary Declarations ***************************/
@@ -73,21 +74,15 @@ static void RecordStackWalker(uint32_t aFrameNumber, void* aPC, void* aSP,
  * This observer logs all writes as late writes.
  */
 class LateWriteObserver final : public mozilla::IOInterposeObserver {
-  using char_type = mozilla::filesystem::Path::value_type;
-
  public:
-  explicit LateWriteObserver(const char_type* aProfileDirectory)
-      : mProfileDirectory(NS_xstrdup(aProfileDirectory)) {}
-  ~LateWriteObserver() {
-    free(mProfileDirectory);
-    mProfileDirectory = nullptr;
-  }
+  explicit LateWriteObserver(const nsACString& aProfileDirectory)
+      : mProfileDirectory(aProfileDirectory) {}
 
   void Observe(
       mozilla::IOInterposeObserver::Observation& aObservation) override;
 
  private:
-  char_type* mProfileDirectory;
+  const nsCString mProfileDirectory;
 };
 
 void LateWriteObserver::Observe(
@@ -113,9 +108,9 @@ void LateWriteObserver::Observe(
   mozilla::Telemetry::ProcessedStack stack =
       mozilla::Telemetry::GetStackAndModules(rawStack);
 
-  nsTAutoString<char_type> nameAux(mProfileDirectory);
+  nsAutoCString nameAux(mProfileDirectory);
   nameAux.AppendLiteral("/Telemetry.LateWriteTmpXXXXXX");
-  char_type* name = nameAux.BeginWriting();
+  char* name = nameAux.BeginWriting();
 
   // We want the sha1 of the entire file, so please don't write to fd
   // directly; use sha1Stream.
@@ -168,7 +163,7 @@ void LateWriteObserver::Observe(
     finalName.AppendPrintf("%02x", c);
   }
   RefPtr<nsIFile> file;
-  if (NS_SUCCEEDED(NS_NewPathStringLocalFile(nameAux, getter_AddRefs(file)))) {
+  if (NS_SUCCEEDED(NS_NewNativeLocalFile(nameAux, getter_AddRefs(file)))) {
     file->RenameTo(nullptr, finalName);
   }
 }
@@ -183,10 +178,7 @@ void InitLateWriteChecks() {
   nsCOMPtr<nsIFile> mozFile;
   NS_GetSpecialDirectory(NS_APP_USER_PROFILE_50_DIR, getter_AddRefs(mozFile));
   if (mozFile) {
-    PathString nativePath = mozFile->NativePath();
-    if (nativePath.get()) {
-      sLateWriteObserver = new LateWriteObserver(nativePath.get());
-    }
+    sLateWriteObserver = new LateWriteObserver(mozFile->NativePath());
   }
 }
 

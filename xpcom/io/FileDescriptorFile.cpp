@@ -109,7 +109,7 @@ nsresult FileDescriptorFile::GetPath(nsAString& aRetVal) {
   return mFile->GetPath(aRetVal);
 }
 
-PathString FileDescriptorFile::NativePath() { return mFile->NativePath(); }
+nsCString FileDescriptorFile::NativePath() { return mFile->NativePath(); }
 
 NS_IMETHODIMP
 FileDescriptorFile::Equals(nsIFile* aOther, bool* aRetVal) {

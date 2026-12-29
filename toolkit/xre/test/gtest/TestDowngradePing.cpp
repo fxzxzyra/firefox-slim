@@ -13,6 +13,7 @@
 #include "nsIProperties.h"
 #include "nsIPropertyBag2.h"
 #include "nsString.h"
+#include "nsXPCOM.h"
 #include "prtime.h"
 
 #include <cstdio>
@@ -25,7 +26,7 @@ class DowngradePingTest : public ::testing::Test {
  protected:
   const mozilla::XREAppData* mOriginalAppData = nullptr;
   mozilla::XREAppData mFakeAppData{};
-  mozilla::PathString mCreatedPingPath;
+  nsCString mCreatedPingPath;
   nsCOMPtr<nsIFile> mTmpAppDataDir;
 
   void SetUp() override {
@@ -84,9 +85,9 @@ class DowngradePingTest : public ::testing::Test {
     }
   }
 
-  bool ReadPingFile(const mozilla::PathString& aPath, nsCString& aOutContents) {
+  bool ReadPingFile(const nsCString& aPath, nsCString& aOutContents) {
     nsCOMPtr<nsIFile> file;
-    nsresult rv = NS_NewPathStringLocalFile(aPath, getter_AddRefs(file));
+    nsresult rv = NS_NewNativeLocalFile(aPath, getter_AddRefs(file));
     if (NS_FAILED(rv) || !file) return false;
 
     int64_t fileSize;
@@ -102,7 +103,6 @@ class DowngradePingTest : public ::testing::Test {
     fclose(f);
     return bytesRead == static_cast<size_t>(fileSize);
   }
-
 };
 
 TEST_F(DowngradePingTest, MissingClientId) {

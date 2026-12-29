@@ -63,6 +63,7 @@
 #include "mozilla/Mutex.h"
 #include "nsDebug.h"
 #include "nsIFile.h"
+#include "nsXPCOM.h"
 
 #include "mozilla/IOInterposer.h"
 #include "mozilla/mozalloc_oom.h"
@@ -149,13 +150,13 @@ static inline void my_u64tostring(uint64_t aValue, char* aBuffer,
 }
 
 static void CreateFileFromPath(const std::string& path, nsIFile** file) {
-  (void)NS_NewPathStringLocalFile(
-      DependentPathString(path.c_str(), path.size()), file);
+  (void)NS_NewNativeLocalFile(nsDependentCString(path.c_str(), path.size()),
+                              file);
 }
 
 [[nodiscard]]
 static std::optional<std::string> CreatePathFromFile(nsIFile* file) {
-  AutoPathString path;
+  nsAutoCString path;
   nsresult rv = file->GetNativePath(path);
   if (NS_FAILED(rv)) {
     return {};
@@ -1084,7 +1085,7 @@ static bool MinidumpCallback(const MinidumpDescriptor& descriptor,
   return returnValue;
 }
 
-static bool BuildTempPath(PathString& aResult) {
+static bool BuildTempPath(nsCString& aResult) {
   const char* tmp = PR_GetEnv("TMPDIR");
   aResult.Assign(tmp && *tmp ? tmp : "/tmp");
   if (aResult.Last() != '/') {
@@ -1159,8 +1160,7 @@ static void TerminateHandler() {
 
 // Locate the specified executable and store its path as a native string in
 // the |aPath| so we can later invoke it from within the exception handler.
-static nsresult LocateExecutable(const nsAString& aName,
-                                 PathString& aPath) {
+static nsresult LocateExecutable(const nsAString& aName, nsCString& aPath) {
   nsCOMPtr<nsIFile> exePath;
   nsresult rv = XRE_GetLibExecDirectory(getter_AddRefs(exePath));
   NS_ENSURE_SUCCESS(rv, rv);
@@ -1171,7 +1171,6 @@ static nsresult LocateExecutable(const nsAString& aName,
   aPath = exePath->NativePath();
   return NS_OK;
 }
-
 
 static void InitializeAppNotes() {
   notesFieldLock = new Mutex("notesFieldLock");
@@ -1231,7 +1230,7 @@ nsresult SetExceptionHandler(bool force /*=false*/) {
   RegisterAnnotations();
 
   // Locate the crash reporter executable
-  PathString crashReporterPath_temp;
+  nsCString crashReporterPath_temp;
   nsresult rv = LocateExecutable(u"crashreporter"_ns, crashReporterPath_temp);
   if (NS_WARN_IF(NS_FAILED(rv))) {
     return rv;
@@ -1240,7 +1239,7 @@ nsresult SetExceptionHandler(bool force /*=false*/) {
   crashReporterPath = crashReporterPath_temp.get();
 
   // get temp path to use for minidump path
-  PathString tempPath;
+  nsCString tempPath;
   if (!BuildTempPath(tempPath)) {
     return NS_ERROR_FAILURE;
   }
@@ -1307,7 +1306,7 @@ nsresult SetMinidumpPath(const nsAString& aPath) {
     return NS_ERROR_NOT_INITIALIZED;
   }
 
-  AutoPathString path;
+  nsAutoCString path;
   path = NS_ConvertUTF16toUTF8(aPath);
 
   // Set the path for the in-process exception handler
@@ -1482,7 +1481,7 @@ nsresult SetupExtraData(nsIFile* aAppDataDirectory) {
   NS_ENSURE_SUCCESS(rv, rv);
   memset(lastCrashTimeFilename, 0, sizeof(lastCrashTimeFilename));
 
-  PathString filename;
+  nsCString filename;
   rv = lastCrashFile->GetNativePath(filename);
   NS_ENSURE_SUCCESS(rv, rv);
 
@@ -1966,7 +1965,7 @@ static void PopulatePendingDir(nsIFile* aUserAppDataDir) {
   pendingDir->Append(u"Crash Reports"_ns);
   pendingDir->Append(u"pending"_ns);
 
-  PathString path;
+  nsCString path;
   if (NS_SUCCEEDED(pendingDir->GetNativePath(path))) {
     pendingDirectory = std::string(path.get());
   }
@@ -2022,7 +2021,7 @@ void SetMemoryReportFile(nsIFile* aFile) {
     return;
   }
 
-  PathString path;
+  nsCString path;
   if (NS_SUCCEEDED(aFile->GetNativePath(path))) {
     memoryReportPath = std::string(path.get());
   }
@@ -2061,8 +2060,8 @@ static bool GetPendingDir(nsIFile** dir) {
   }
 
   MOZ_ASSERT(!*dir);
-  return NS_SUCCEEDED(NS_NewPathStringLocalFile(
-      DependentPathString(pendingDirectory.c_str(), pendingDirectory.size()),
+  return NS_SUCCEEDED(NS_NewNativeLocalFile(
+      nsDependentCString(pendingDirectory.c_str(), pendingDirectory.size()),
       dir));
 }
 
@@ -2213,7 +2212,7 @@ bool WriteExtraFile(const nsAString& id, const AnnotationTable& annotations) {
   }
 
   extra->Append(id + u".extra"_ns);
-  PathString path;
+  nsCString path;
   NS_ENSURE_SUCCESS(extra->GetNativePath(path), false);
 
   PlatformWriter pw(path.get());
@@ -2270,13 +2269,13 @@ nsresult OOPInit(bool force /*=false*/) {
     }
   }
 
-  PathString tempPath;
+  nsCString tempPath;
   if (!BuildTempPath(tempPath)) {
     return NS_ERROR_FAILURE;
   }
 
   // Locate the crash helper executable
-  PathString crashHelperPath;
+  nsCString crashHelperPath;
   nsresult rv = LocateExecutable(u"crashhelper"_ns, crashHelperPath);
   if (NS_WARN_IF(NS_FAILED(rv))) {
     return rv;

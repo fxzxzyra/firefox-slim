@@ -45,7 +45,7 @@ class BinaryPath {
     if (NS_FAILED(rv)) {
       return rv;
     }
-    return NS_NewPathStringLocalFile(DependentPathString(exePath), aResult);
+    return NS_NewNativeLocalFile(nsDependentCString(exePath), aResult);
   }
 #endif
 };
