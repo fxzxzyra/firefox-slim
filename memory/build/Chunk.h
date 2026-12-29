@@ -219,9 +219,7 @@ enum ShouldCommit {
   // Reserve address space only, accessing the mapping will crash.
   ReserveOnly,
 
-  // Reserve the address space and populate it with "valid" page mappings.
-  // On windows this will commit memory, on Linux it populate memory as its
-  // accessed (with overcommit behaviour).
+  // Reserve a writable mapping. Linux populates pages on first access.
   ReserveAndCommit,
 };
 
@@ -229,13 +227,6 @@ void* pages_mmap_aligned(size_t size, size_t alignment,
                          ShouldCommit should_commit);
 
 void pages_unmap(void* aAddr, size_t aSize);
-
-// On Windows, calls to VirtualAlloc and VirtualFree must be matched, making
-// it awkward to recycle allocations of varying sizes.
-// Therefore the chunk cache is disabled on windows since arenas have a
-// chunk list for arena chunks, and non-arena chunks arbitrary sizes
-// don't cache well without splitting.
-#ifndef XP_WIN
 
 class ChunkCache {
  private:
@@ -271,7 +262,5 @@ class ChunkCache {
 };
 
 extern ChunkCache gCache;
-
-#endif /* ! XP_WIN */
 
 #endif /* ! CHUNK_H */

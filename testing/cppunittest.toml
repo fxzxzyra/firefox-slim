@@ -92,8 +92,6 @@ skip-if = [
   "os == 'win' && os_version == '11.26200' && arch == 'aarch64'",
 ]
 
-["TestMozJemallocUtils"]
-
 ["TestNonDereferenceable"]
 
 ["TestNotNull"]

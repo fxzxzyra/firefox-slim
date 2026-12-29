@@ -95,7 +95,6 @@ included_inclnames_to_ignore = set([
     "FuzzerDefs.h",  # included without a path
     "FuzzingInterface.h",  # included without a path
     "mozmemory.h",  # included without a path
-    "mozmemory_stall.h",  # included without a path
     "pratom.h",  # NSPR
     "prcvar.h",  # NSPR
     "prerror.h",  # NSPR

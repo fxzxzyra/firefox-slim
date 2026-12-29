@@ -162,10 +162,6 @@
 #include "Utils.h"
 #include "Zero.h"
 
-#if defined(XP_WIN)
-#  include "mozmemory_stall.h"
-#endif
-
 using namespace mozilla;
 
 #ifdef MOZJEMALLOC_PROFILING_CALLBACKS
@@ -3486,9 +3482,7 @@ static bool malloc_init_hard() {
   DefineGlobals();
 #endif
 
-#ifndef XP_WIN
   gCache.Init();
-#endif
 
   huge_init();
   sBaseAlloc.Init();

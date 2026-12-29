@@ -5,24 +5,11 @@
 #include <cerrno>
 #include <cstdio>
 
-#ifdef XP_WIN
-#  include <io.h>
-#  include <windows.h>
-#else
-#  include <sys/mman.h>
-#  include <unistd.h>
-#endif
-#ifdef XP_DARWIN
-#  include <libkern/OSAtomic.h>
-#  include <mach/mach_init.h>
-#  include <mach/vm_map.h>
-#endif
+#include <sys/mman.h>
+#include <unistd.h>
 
 #include "mozjemalloc_types.h"
 
-#if defined(XP_WIN)
-#  include "mozmemory_stall.h"
-#endif
 #include "Mutex.h"
 #include "Chunk.h"
 #include "Extent.h"
@@ -35,144 +22,16 @@
 // instead of the one defined here; use only MozTagAnonymousMemory().
 #include "mozilla/TaggedAnonymousMemory.h"
 
-// For GetGeckoProcessType(), when it's used.
-#if defined(XP_WIN) && !defined(JS_STANDALONE)
-#  include "mozilla/ProcessType.h"
-#endif
-
 using namespace mozilla;
-
-// On Windows, delay crashing on OOM.
-#ifdef XP_WIN
-
-// Implementation of VirtualAlloc wrapper (bug 1716727).
-namespace MozAllocRetries {
-
-// Maximum retry count on OOM.
-constexpr size_t kMaxAttempts = 10;
-// Minimum delay time between retries. (The actual delay time may be larger. See
-// Microsoft's documentation for ::Sleep() for details.)
-constexpr size_t kDelayMs = 50;
-
-using StallSpecs = ::mozilla::StallSpecs;
-
-static constexpr StallSpecs maxStall = {.maxAttempts = kMaxAttempts,
-                                        .delayMs = kDelayMs};
-
-static inline StallSpecs GetStallSpecs() {
-#  if defined(JS_STANDALONE)
-  // GetGeckoProcessType() isn't available in this configuration. (SpiderMonkey
-  // on Windows mostly skips this in favor of directly calling ::VirtualAlloc(),
-  // though, so it's probably not going to matter whether we stall here or not.)
-  return maxStall;
-#  else
-  switch (GetGeckoProcessType()) {
-    // For the main process, stall for the maximum permissible time period. (The
-    // main process is the most important one to keep alive.)
-    case GeckoProcessType::GeckoProcessType_Default:
-      return maxStall;
-
-    // For all other process types, stall for at most half as long.
-    default:
-      return {.maxAttempts = maxStall.maxAttempts / 2,
-              .delayMs = maxStall.delayMs};
-  }
-#  endif
-}
-
-}  // namespace MozAllocRetries
-
-namespace mozilla {
-
-StallSpecs GetAllocatorStallSpecs() {
-  return ::MozAllocRetries::GetStallSpecs();
-}
-
-// Drop-in wrapper around VirtualAlloc. When out of memory, may attempt to stall
-// and retry rather than returning immediately, in hopes that the page file is
-// about to be expanded by Windows.
-//
-// Ref:
-// https://docs.microsoft.com/en-us/troubleshoot/windows-client/performance/slow-page-file-growth-memory-allocation-errors
-// https://hacks.mozilla.org/2022/11/improving-firefox-stability-with-this-one-weird-trick/
-void* MozVirtualAlloc(void* lpAddress, size_t dwSize, uint32_t flAllocationType,
-                      uint32_t flProtect) {
-  using namespace MozAllocRetries;
-
-  DWORD const lastError = ::GetLastError();
-
-  constexpr auto IsOOMError = [] {
-    switch (::GetLastError()) {
-      // This is the usual error result from VirtualAlloc for OOM.
-      case ERROR_COMMITMENT_LIMIT:
-      // Although rare, this has also been observed in low-memory situations.
-      // (Presumably this means Windows can't allocate enough kernel-side space
-      // for its own internal representation of the process's virtual address
-      // space.)
-      case ERROR_NOT_ENOUGH_MEMORY:
-        return true;
-    }
-    return false;
-  };
-
-  {
-    void* ptr = ::VirtualAlloc(lpAddress, dwSize, flAllocationType, flProtect);
-    if (MOZ_LIKELY(ptr)) return ptr;
-
-    // We can't do anything for errors other than OOM...
-    if (!IsOOMError()) return nullptr;
-    // ... or if this wasn't a request to commit memory in the first place.
-    // (This function has no strategy for resolving MEM_RESERVE failures.)
-    if (!(flAllocationType & MEM_COMMIT)) return nullptr;
-  }
-
-  // Retry as many times as desired (possibly zero).
-  const StallSpecs stallSpecs = GetStallSpecs();
-
-  const auto ret =
-      stallSpecs.StallAndRetry(&::Sleep, [&]() -> std::optional<void*> {
-        void* ptr =
-            ::VirtualAlloc(lpAddress, dwSize, flAllocationType, flProtect);
-
-        if (ptr) {
-          // The OOM status has been handled, and should not be reported to
-          // telemetry.
-          if (IsOOMError()) {
-            ::SetLastError(lastError);
-          }
-          return ptr;
-        }
-
-        // Failure for some reason other than OOM.
-        if (!IsOOMError()) {
-          return nullptr;
-        }
-
-        return std::nullopt;
-      });
-
-  return ret.value_or(nullptr);
-}
-
-}  // namespace mozilla
-
-#endif  // XP_WIN
 
 // Begin chunk management functions.
 
-// Some tools, such as /dev/dsp wrappers, LD_PRELOAD libraries that
-// happen to override mmap() and call dlsym() from their overridden
-// mmap(). The problem is that dlsym() calls malloc(), and this ends
-// up in a dead lock in jemalloc.
-// On these systems, we prefer to directly use the system call.
-// We do that for Linux systems and kfreebsd with GNU userland.
-// Note sanity checks are not done (alignment of offset, ...) because
-// the uses of mmap are pretty limited, in jemalloc.
+// Call mmap and munmap directly to avoid deadlock when LD_PRELOAD wrappers
+// call dlsym, which can re-enter malloc. These calls use page-aligned offsets.
 //
 // On Alpha, glibc has a bug that prevents syscall() to work for system
 // calls with 6 arguments.
-#if (defined(XP_LINUX) && !defined(__alpha__)) || \
-    (defined(__FreeBSD_kernel__) && defined(__GLIBC__))
+#if !defined(__alpha__)
 #  include <sys/syscall.h>
 #  if defined(SYS_mmap) || defined(SYS_mmap2)
 static inline void* _mmap(void* addr, size_t length, int prot, int flags,
@@ -190,10 +49,6 @@ static inline void* _mmap(void* addr, size_t length, int prot, int flags,
   } args = {addr, length, prot, flags, fd, offset};
   return (void*)syscall(SYS_mmap, &args);
 #    else
-#      if defined(ANDROID) && defined(__aarch64__) && defined(SYS_mmap2)
-  // Android NDK defines SYS_mmap2 for AArch64 despite it not supporting mmap2.
-#        undef SYS_mmap2
-#      endif
 #      ifdef SYS_mmap2
   return (void*)syscall(SYS_mmap2, addr, length, prot, flags, fd, offset >> 12);
 #      else
@@ -206,27 +61,6 @@ static inline void* _mmap(void* addr, size_t length, int prot, int flags,
 #  endif
 #endif
 
-#ifdef XP_WIN
-
-static void* pages_map(void* aAddr, size_t aSize, ShouldCommit should_commit) {
-  switch (should_commit) {
-    case ReserveAndCommit:
-      return MozVirtualAlloc(aAddr, aSize, MEM_RESERVE | MEM_COMMIT,
-                             PAGE_READWRITE);
-    case ReserveOnly:
-      // When not requesting committed memory we can skip MozVirtualAlloc and
-      // its stall behaviour.
-      return VirtualAlloc(aAddr, aSize, MEM_RESERVE, PAGE_NOACCESS);
-  }
-}
-
-void pages_unmap(void* aAddr, size_t aSize) {
-  if (VirtualFree(aAddr, 0, MEM_RELEASE) == 0) {
-    _malloc_message(_getprogname(), ": (malloc) Error in VirtualFree()\n");
-  }
-}
-#else
-
 void pages_unmap(void* aAddr, size_t aSize) {
   if (munmap(aAddr, aSize) == -1) {
     char buf[64];
@@ -238,40 +72,18 @@ void pages_unmap(void* aAddr, size_t aSize) {
   }
 }
 
-static void* pages_map(void* aAddr, size_t aSize, ShouldCommit should_commit) {
-  void* ret;
-#  if defined(__ia64__) || \
-      (defined(__sparc__) && defined(__arch64__) && defined(__linux__))
-  // The JS engine assumes that all allocated pointers have their high 17 bits
-  // clear, which ia64's mmap doesn't support directly. However, we can emulate
-  // it by passing mmap an "addr" parameter with those bits clear. The mmap will
-  // return that address, or the nearest available memory above that address,
-  // providing a near-guarantee that those bits are clear. If they are not, we
-  // return nullptr below to indicate out-of-memory.
-  //
-  // The addr is chosen as 0x0000070000000000, which still allows about 120TB of
-  // virtual address space.
-  //
-  // See Bug 589735 for more information.
-  bool check_placement = true;
-  if (!aAddr) {
-    aAddr = (void*)0x0000070000000000;
-    check_placement = false;
-  }
-#  endif
-
-#  if defined(__sparc__) && defined(__arch64__) && defined(__linux__)
+static void* pages_map(size_t aSize, ShouldCommit should_commit) {
+  int prot =
+      should_commit == ReserveAndCommit ? PROT_READ | PROT_WRITE : PROT_NONE;
+#if defined(__sparc__) && defined(__arch64__)
   const uintptr_t start = 0x0000070000000000ULL;
   const uintptr_t end = 0x0000800000000000ULL;
 
-  // Copied from js/src/gc/Memory.cpp and adapted for this source
   uintptr_t hint;
   void* region = MAP_FAILED;
   for (hint = start; region == MAP_FAILED && hint + aSize <= end;
        hint += kChunkSize) {
-    region = mmap((void*)hint, aSize,
-                  should_commit ? PROT_READ | PROT_WRITE : PROT_NONE,
-                  MAP_PRIVATE | MAP_ANON, -1, 0);
+    region = mmap((void*)hint, aSize, prot, MAP_PRIVATE | MAP_ANON, -1, 0);
     if (region != MAP_FAILED) {
       if (((size_t)region + (aSize - 1)) & 0xffff800000000000) {
         if (munmap(region, aSize)) {
@@ -281,72 +93,33 @@ static void* pages_map(void* aAddr, size_t aSize, ShouldCommit should_commit) {
       }
     }
   }
-  ret = region;
+#else
+#  if defined(__ia64__)
+  // SpiderMonkey needs the high 17 bits clear. Hint at a low address and
+  // reject mappings outside that range (bug 589735).
+  void* hint = reinterpret_cast<void*>(0x0000070000000000ULL);
 #  else
-  // We don't use MAP_FIXED here, because it can cause the *replacement*
-  // of existing mappings, and we only want to create new mappings.
-  ret = mmap(
-      aAddr, aSize,
-      should_commit == ReserveAndCommit ? PROT_READ | PROT_WRITE : PROT_NONE,
-      MAP_PRIVATE | MAP_ANON, -1, 0);
-  MOZ_ASSERT(ret);
+  void* hint = nullptr;
 #  endif
-  if (ret == MAP_FAILED) {
-    ret = nullptr;
-  }
-#  if defined(__ia64__) || \
-      (defined(__sparc__) && defined(__arch64__) && defined(__linux__))
-  // If the allocated memory doesn't have its upper 17 bits clear, consider it
-  // as out of memory.
-  else if ((long long)ret & 0xffff800000000000) {
-    munmap(ret, aSize);
-    ret = nullptr;
-  }
-  // If the caller requested a specific memory location, verify that's what mmap
-  // returned.
-  else if (check_placement && ret != aAddr) {
-#  else
-  else if (aAddr && ret != aAddr) {
-#  endif
-    // We succeeded in mapping memory, but not in the right place.
-    pages_unmap(ret, aSize);
-    ret = nullptr;
-  }
-  if (ret) {
-    MozTagAnonymousMemory(ret, aSize, "jemalloc");
-  }
-
-#  if defined(__ia64__) || \
-      (defined(__sparc__) && defined(__arch64__) && defined(__linux__))
-  MOZ_ASSERT(!ret || (!check_placement && ret) ||
-             (check_placement && ret == aAddr));
-#  else
-  MOZ_ASSERT(!ret || (!aAddr && ret != aAddr) || (aAddr && ret == aAddr));
-#  endif
-  return ret;
-}
+  void* region = mmap(hint, aSize, prot, MAP_PRIVATE | MAP_ANON, -1, 0);
+  MOZ_ASSERT(region);
 #endif
+  if (region == MAP_FAILED) {
+    return nullptr;
+  }
+#if defined(__ia64__)
+  if (reinterpret_cast<uintptr_t>(region) & 0xffff800000000000ULL) {
+    pages_unmap(region, aSize);
+    return nullptr;
+  }
+#endif
+  MozTagAnonymousMemory(region, aSize, "jemalloc");
+  return region;
+}
 
 // ***************************************************************************
 
 void pages_decommit(void* aAddr, size_t aSize) {
-#ifdef XP_WIN
-  // The region starting at addr may have been allocated in multiple calls
-  // to VirtualAlloc and recycled, so decommitting the entire region in one
-  // go may not be valid. However, since we allocate at least a chunk at a
-  // time, we may touch any region in chunksized increments.
-  size_t pages_size = std::min(aSize, kChunkSize - GetChunkOffsetForPtr(aAddr));
-  while (aSize > 0) {
-    // This will cause Access Violation on read and write and thus act as a
-    // guard page or region as well.
-    if (!VirtualFree(aAddr, pages_size, MEM_DECOMMIT)) {
-      MOZ_CRASH();
-    }
-    aAddr = (void*)((uintptr_t)aAddr + pages_size);
-    aSize -= pages_size;
-    pages_size = std::min(aSize, kChunkSize);
-  }
-#else
   if (mmap(aAddr, aSize, PROT_NONE, MAP_FIXED | MAP_PRIVATE | MAP_ANON, -1,
            0) == MAP_FAILED) {
     // We'd like to report the OOM for our tooling, but we can't allocate
@@ -355,113 +128,58 @@ void pages_decommit(void* aAddr, size_t aSize) {
         "[unhandlable oom] Failed to mmap, likely no more mappings "
         "available " __FILE__ " : " MOZ_STRINGIFY(__LINE__);
     if (errno == ENOMEM) {
-#  ifndef ANDROID
       fputs(out_of_mappings, stderr);
       fflush(stderr);
-#  endif
       MOZ_CRASH_ANNOTATE(out_of_mappings);
     }
     MOZ_REALLY_CRASH(__LINE__);
   }
   MozTagAnonymousMemory(aAddr, aSize, "jemalloc-decommitted");
-#endif
 }
 
 // Commit pages. Returns whether pages were committed.
 [[nodiscard]] bool pages_commit(void* aAddr, size_t aSize) {
-#ifdef XP_WIN
-  // The region starting at addr may have been allocated in multiple calls
-  // to VirtualAlloc and recycled, so committing the entire region in one
-  // go may not be valid. However, since we allocate at least a chunk at a
-  // time, we may touch any region in chunksized increments.
-  size_t pages_size = std::min(aSize, kChunkSize - GetChunkOffsetForPtr(aAddr));
-  while (aSize > 0) {
-    if (!MozVirtualAlloc(aAddr, pages_size, MEM_COMMIT, PAGE_READWRITE)) {
-      return false;
-    }
-    aAddr = (void*)((uintptr_t)aAddr + pages_size);
-    aSize -= pages_size;
-    pages_size = std::min(aSize, kChunkSize);
-  }
-#else
   if (mmap(aAddr, aSize, PROT_READ | PROT_WRITE,
            MAP_FIXED | MAP_PRIVATE | MAP_ANON, -1, 0) == MAP_FAILED) {
     return false;
   }
   MozTagAnonymousMemory(aAddr, aSize, "jemalloc");
-#endif
   return true;
 }
-
-#ifndef XP_WIN
-// Purge and release the pages in the chunk of length `length` at `addr` to
-// the OS.
-// Pages are guaranteed to be full of zeroes when the
-// function returns.
-static void pages_purge(void* addr, size_t length) {
-  pages_decommit(addr, length);
-}
-#endif
 
 // pages_trim, pages_mmap_aligned_slow and pages_mmap_aligned were
 // cherry-picked from upstream jemalloc 3.4.1 to fix Mozilla bug 956501.
 
 static void* pages_trim(void* addr, size_t alloc_size, size_t leadsize,
-                        size_t size, ShouldCommit should_commit) {
+                        size_t size) {
   void* ret = (void*)((uintptr_t)addr + leadsize);
 
   MOZ_ASSERT(alloc_size >= leadsize + size);
-#ifdef XP_WIN
-  {
-    void* new_addr;
+  size_t trailsize = alloc_size - leadsize - size;
 
-    pages_unmap(addr, alloc_size);
-    new_addr = pages_map(ret, size, should_commit);
-    if (new_addr == ret) {
-      return ret;
-    }
-    if (new_addr) {
-      pages_unmap(new_addr, size);
-    }
-    return nullptr;
+  if (leadsize != 0) {
+    pages_unmap(addr, leadsize);
   }
-#else
-  {
-    size_t trailsize = alloc_size - leadsize - size;
-
-    if (leadsize != 0) {
-      pages_unmap(addr, leadsize);
-    }
-    if (trailsize != 0) {
-      pages_unmap((void*)((uintptr_t)ret + size), trailsize);
-    }
-    return ret;
+  if (trailsize != 0) {
+    pages_unmap((void*)((uintptr_t)ret + size), trailsize);
   }
-#endif
+  return ret;
 }
 
 static void* pages_mmap_aligned_slow(size_t size, size_t alignment,
                                      ShouldCommit should_commit) {
-  void *ret, *pages;
-  size_t alloc_size, leadsize;
-
-  alloc_size = size + alignment - gRealPageSize;
+  size_t alloc_size = size + alignment - gRealPageSize;
   // Beware size_t wrap-around.
   if (alloc_size < size) {
     return nullptr;
   }
-  do {
-    pages = pages_map(nullptr, alloc_size, should_commit);
-    if (!pages) {
-      return nullptr;
-    }
-    leadsize =
-        ALIGNMENT_CEILING((uintptr_t)pages, alignment) - (uintptr_t)pages;
-    ret = pages_trim(pages, alloc_size, leadsize, size, should_commit);
-  } while (!ret);
-
-  MOZ_ASSERT(ret);
-  return ret;
+  void* pages = pages_map(alloc_size, should_commit);
+  if (!pages) {
+    return nullptr;
+  }
+  size_t leadsize =
+      ALIGNMENT_CEILING((uintptr_t)pages, alignment) - (uintptr_t)pages;
+  return pages_trim(pages, alloc_size, leadsize, size);
 }
 
 void* pages_mmap_aligned(size_t size, size_t alignment,
@@ -479,7 +197,7 @@ void* pages_mmap_aligned(size_t size, size_t alignment,
   // Optimistically try mapping precisely the right amount before falling
   // back to the slow method, with the expectation that the optimistic
   // approach works most of the time.
-  ret = pages_map(nullptr, size, should_commit);
+  ret = pages_map(size, should_commit);
   if (!ret) {
     return nullptr;
   }
@@ -519,11 +237,9 @@ void base_chunk_dealloc(void* aChunk, size_t aSize, ChunkType aType) {
   MOZ_ASSERT((aSize & kChunkSizeMask) == 0);
   MOZ_ASSERT(!gChunkRTree.Get(aChunk));
 
-#ifndef XP_WIN
   if (gCache.TryRecord(aChunk, aSize, aType)) {
     return;
   }
-#endif
 
   pages_unmap(aChunk, aSize);
 }
@@ -579,18 +295,10 @@ void* arena_chunk_alloc(chunk_allocator_t* aChunkAllocator, size_t aSize,
 }
 
 static void* system_pages_map(size_t aSize, size_t aAlignment) {
-  void* ret = nullptr;
-
-#ifndef XP_WIN
-  ret = gCache.Recycle(aSize, aAlignment);
-  if (!ret) {
-#endif
-    ret = pages_mmap_aligned(aSize, aAlignment, ReserveAndCommit);
-#ifndef XP_WIN
+  if (void* recycled = gCache.Recycle(aSize, aAlignment)) {
+    return recycled;
   }
-#endif
-
-  return ret;
+  return pages_mmap_aligned(aSize, aAlignment, ReserveAndCommit);
 }
 
 static void system_pages_unmap(void* aAddr, size_t aSize) {
@@ -612,8 +320,6 @@ bool arena_chunk_t::IsEmpty() {
           (~gPageSizeMask | CHUNK_MAP_ALLOCATED)) == gMaxLargeClass;
 }
 
-#ifndef XP_WIN
-
 bool ChunkCache::TryRecord(void* aChunk, size_t aSize, ChunkType aType) {
   size_t recycled_so_far = mRecycledSize;
 
@@ -627,7 +333,7 @@ bool ChunkCache::TryRecord(void* aChunk, size_t aSize, ChunkType aType) {
   if (aSize > recycle_remaining) {
     to_recycle = recycle_remaining;
     // Drop pages that would overflow the recycle limit
-    pages_trim(aChunk, aSize, 0, to_recycle, ReserveAndCommit);
+    pages_trim(aChunk, aSize, 0, to_recycle);
   } else {
     to_recycle = aSize;
   }
@@ -637,7 +343,7 @@ bool ChunkCache::TryRecord(void* aChunk, size_t aSize, ChunkType aType) {
 
 void ChunkCache::Record(void* aChunk, size_t aSize, ChunkType aType) {
   if (aType != ZEROED_CHUNK) {
-    pages_purge(aChunk, aSize);
+    pages_decommit(aChunk, aSize);
     aType = ZEROED_CHUNK;
   }
 
@@ -782,5 +488,3 @@ void* ChunkCache::Recycle(size_t aSize, size_t aAlignment) {
 
 // The global chunk cache.
 ChunkCache gCache;
-
-#endif /* ! XP_WIN */

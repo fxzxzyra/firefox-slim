@@ -23,13 +23,6 @@ Interface
    can use this to dynamic replace the malloc implementation for testing or
    to support DMD, logalloc or the profiler.
 
- * mozmemory_stall.h
-
-   Low memory handling.  This interface enables "stalling" when the
-   allocator can't get memory from the OS.  By stalling (pausing execution
-   for a short time before retrying) it can give the OS a chance to make
-   more memory available.
-
  * mozjemalloc_types.h
 
    Types such as arena_id_t and jemalloc_stats_t used outside the allocator
