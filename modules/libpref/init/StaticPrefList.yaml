@@ -171,16 +171,8 @@
 
 #ifdef EARLY_BETA_OR_EARLIER
 #define IS_EARLY_BETA_OR_EARLIER true
-#define IS_NOT_EARLY_BETA_OR_EARLIER false
 #else
 #define IS_EARLY_BETA_OR_EARLIER false
-#define IS_NOT_EARLY_BETA_OR_EARLIER true
-#endif
-
-#if defined(MOZ_DEV_EDITION) || defined(EARLY_BETA_OR_EARLIER)
-#define IS_DEV_EDITION_OR_EARLY_BETA_OR_EARLIER true
-#else
-#define IS_DEV_EDITION_OR_EARLY_BETA_OR_EARLIER false
 #endif
 
 #---------------------------------------------------------------------------
@@ -9073,14 +9065,10 @@
   mirror: always
 
 # Whether the W^X policy is enforced to mark JIT code pages as either writable
-# or executable but never both at the same time. OpenBSD defaults to W^X.
+# or executable but never both at the same time.
 - name: javascript.options.content_process_write_protect_code
   type: bool
-#if defined(XP_OPENBSD)
-  value: true
-#else
   value: false
-#endif
   mirror: always
 
 # Whether to use the XPCOM thread pool for JS helper tasks.
