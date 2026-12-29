@@ -21,10 +21,7 @@ add_setup(async function setup() {
   const xdgConfigHome = Services.env.exists("XDG_CONFIG_HOME");
   Assert.equal(xdgConfigHome, false, `XDG_CONFIG_HOME is not set`);
 
-  const mozLegacyHome = Services.env.exists("MOZ_LEGACY_HOME");
-  Assert.equal(mozLegacyHome, false, "MOZ_LEGACY_HOME is not set");
-
-  // If it is there, do actual testing
+  Assert.ok(GetHomeSubdir(".config-sibling").isDirectory());
   sanityChecks();
 });
 

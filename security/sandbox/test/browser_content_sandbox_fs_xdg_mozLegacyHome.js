@@ -21,12 +21,10 @@ add_setup(async function setup() {
   const xdgConfigHome = Services.env.exists("XDG_CONFIG_HOME");
   Assert.equal(xdgConfigHome, true, "XDG_CONFIG_HOME is defined");
 
-  if (isXdgEnabled()) {
-    const mozLegacyHome = Services.env.get("MOZ_LEGACY_HOME");
-    Assert.equal(mozLegacyHome, 1, "MOZ_LEGACY_HOME is set to 1");
-  }
-
-  // If it is there, do actual testing
+  Assert.ok(GetHomeSubdir(".config").isDirectory());
+  Assert.ok(
+    !GetDir(Services.env.get("XDG_CONFIG_HOME")).contains(GetProfileDir())
+  );
   sanityChecks();
 });
 

@@ -13,6 +13,7 @@ support-files = [
 ]
 test-directories = [
   "/tmp/.xdg_default_test",
+  "/tmp/.xdg_default_test/.config-sibling",
   "/tmp/.xdg_default_test/.config/mozilla/firefox/xdg_default_profile",
 ]
 environment = [

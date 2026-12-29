@@ -421,27 +421,16 @@ async function testFileAccessLinuxOnly() {
     func: readDir,
   });
 
-  // allows to handle both $HOME/.config/ or $XDG_CONFIG_HOME
-  let configDir = GetHomeSubdir(".config");
-
+  const homeConfigDir = GetHomeSubdir(".config");
   const xdgConfigHome = Services.env.get("XDG_CONFIG_HOME");
-  if (xdgConfigHome) {
-    configDir = GetDir(xdgConfigHome);
-    configDir.normalize();
-  }
+  const configDir = xdgConfigHome.startsWith("/")
+    ? GetDir(xdgConfigHome)
+    : homeConfigDir;
+  configDir.normalize();
 
   tests.push({
-    desc: `$XDG_CONFIG_HOME (${configDir.path})`,
-    ok: true, // access should not be granted outside of XDG support
-    browser: webBrowser,
-    file: configDir,
-    minLevel: minHomeReadSandboxLevel(),
-    func: readDir,
-  });
-
-  tests.push({
-    desc: `XDG_CONFIG_HOME=${configDir.path} dir should have rdonly`,
-    ok: true, // should be allowed only if XDG support is there
+    desc: `read config directory ${configDir.path}`,
+    ok: true,
     browser: webBrowser,
     file: configDir,
     minLevel: minHomeReadSandboxLevel(),
@@ -451,7 +440,7 @@ async function testFileAccessLinuxOnly() {
   if (fileContentProcessEnabled) {
     tests.push({
       desc: `${configDir.path} dir`,
-      ok: true, // should be allowed only if XDG support is there
+      ok: true,
       browser: fileBrowser,
       file: configDir,
       minLevel: 0,
@@ -459,49 +448,32 @@ async function testFileAccessLinuxOnly() {
     });
   }
 
-  if (isXdgEnabled() && xdgConfigHome) {
-    const homeConfigDir = GetHomeSubdir(".config");
-    tests.push({
-      desc: `XDG_CONFIG_HOME=${homeConfigDir.path} dir should deny $HOME/.config`,
-      ok: false,
-      browser: webBrowser,
-      file: homeConfigDir,
-      minLevel: minHomeReadSandboxLevel(),
-      func: readDir,
-    });
-    if (fileContentProcessEnabled) {
+  // Only the effective config directory is readable. Use an existing
+  // sibling for the prefix check so ENOENT cannot masquerade as a denial.
+  if (homeConfigDir.isDirectory()) {
+    homeConfigDir.normalize();
+    const deniedDir = configDir.equals(homeConfigDir)
+      ? GetHomeSubdir(".config-sibling")
+      : homeConfigDir;
+    if (deniedDir.isDirectory()) {
       tests.push({
-        desc: `${homeConfigDir.path} dir`,
-        ok: true,
-        browser: fileBrowser,
-        file: homeConfigDir,
-        minLevel: 0,
-        func: readDir,
-      });
-    }
-  } else {
-    // WWhen XDG_CONFIG_HOME is not set, verify we do not allow $HOME/.configlol
-    // (i.e., check allow the dir and not the prefix)
-    //
-    // Checking $HOME/.config is already done above.
-    const homeConfigPrefix = GetHomeSubdir(".configlol");
-    tests.push({
-      desc: `No XDG_CONFIG_HOME we dont allow ${homeConfigPrefix.path} access`,
-      ok: false,
-      browser: webBrowser,
-      file: homeConfigPrefix,
-      minLevel: minHomeReadSandboxLevel(),
-      func: readDir,
-    });
-    if (fileContentProcessEnabled) {
-      tests.push({
-        desc: `No XDG_CONFIG_HOME we dont allow ${homeConfigPrefix.path} access`,
+        desc: `directory outside ${configDir.path}`,
         ok: false,
-        browser: fileBrowser,
-        file: homeConfigPrefix,
-        minLevel: 0,
+        browser: webBrowser,
+        file: deniedDir,
+        minLevel: minHomeReadSandboxLevel(),
         func: readDir,
       });
+      if (fileContentProcessEnabled) {
+        tests.push({
+          desc: `read ${deniedDir.path} from a file process`,
+          ok: true,
+          browser: fileBrowser,
+          file: deniedDir,
+          minLevel: 0,
+          func: readDir,
+        });
+      }
     }
   }
 
@@ -509,6 +481,7 @@ async function testFileAccessLinuxOnly() {
   // read it
   let fileUnderConfig = GetSubdirFile(configDir);
   await IOUtils.writeUTF8(fileUnderConfig.path, "TEST FILE DUMMY DATA");
+  registerCleanupFunction(() => IOUtils.remove(fileUnderConfig.path));
   ok(
     await IOUtils.exists(fileUnderConfig.path),
     `File ${fileUnderConfig.path} was properly created`
@@ -521,7 +494,6 @@ async function testFileAccessLinuxOnly() {
     file: fileUnderConfig,
     minLevel: minHomeReadSandboxLevel(),
     func: readFile,
-    cleanup: aPath => IOUtils.remove(aPath),
   });
 
   let configFile = GetSubdirFile(configDir);
@@ -544,48 +516,26 @@ async function testFileAccessLinuxOnly() {
     });
   }
 
-  // Create a $HOME/.config/mozilla/ or $XDG_CONFIG_HOME/mozilla/ if none
-  // exists and assert content process cannot access it
-  let configMozilla = GetSubdir(configDir, "mozilla");
-  const emptyFileName = ".test_run_browser_sandbox.tmp";
-  let emptyFile = configMozilla.clone();
-  emptyFile.appendRelativePath(emptyFileName);
-
-  let populateFakeConfigMozilla = async aPath => {
-    // called with configMozilla
-    await IOUtils.makeDirectory(aPath, { permissions: 0o700 });
-    await IOUtils.writeUTF8(emptyFile.path, "");
-    ok(
-      await IOUtils.exists(emptyFile.path),
-      `Temp file ${emptyFile.path} was created`
-    );
-  };
-
-  let unpopulateFakeConfigMozilla = async aPath => {
-    // called with emptyFile
-    await IOUtils.remove(aPath);
-    ok(!(await IOUtils.exists(aPath)), `Temp file ${aPath} was removed`);
-    const parentDir = PathUtils.parent(aPath);
-    try {
-      await IOUtils.remove(parentDir, { recursive: false });
-    } catch (ex) {
-      if (
-        !DOMException.isInstance(ex) ||
-        ex.name !== "OperationError" ||
-        /Could not remove the non-empty directory/.test(ex.message)
-      ) {
-        // If we get here it means the directory was not empty and since we assert
-        // earlier we removed the temp file we created it means we should not
-        // worrying about removing this directory ...
-        throw ex;
-      }
+  // The broker denies the mozilla subdirectory even when its parent is readable.
+  const configMozilla = GetSubdir(configDir, "mozilla");
+  const createdDir = !configMozilla.exists();
+  if (createdDir) {
+    await IOUtils.makeDirectory(configMozilla.path, {
+      permissions: 0o700,
+      ignoreExisting: false,
+    });
+  }
+  const emptyFile = GetSubdirFile(configMozilla);
+  registerCleanupFunction(async () => {
+    await IOUtils.remove(emptyFile.path);
+    if (createdDir) {
+      await IOUtils.remove(configMozilla.path);
     }
-  };
-
-  await populateFakeConfigMozilla(configMozilla.path);
+  });
+  await IOUtils.writeUTF8(emptyFile.path, "");
 
   tests.push({
-    desc: `stat ${configDir.path}/mozilla (${configMozilla.path})`,
+    desc: `stat ${configMozilla.path}`,
     ok: false,
     browser: webBrowser,
     file: configMozilla,
@@ -594,7 +544,7 @@ async function testFileAccessLinuxOnly() {
   });
 
   tests.push({
-    desc: `read ${configDir.path}/mozilla (${configMozilla.path})`,
+    desc: `read ${configMozilla.path}`,
     ok: false,
     browser: webBrowser,
     file: configMozilla,
@@ -603,7 +553,7 @@ async function testFileAccessLinuxOnly() {
   });
 
   tests.push({
-    desc: `stat ${configDir.path}/mozilla/${emptyFileName} (${emptyFile.path})`,
+    desc: `stat ${emptyFile.path}`,
     ok: false,
     browser: webBrowser,
     file: emptyFile,
@@ -612,26 +562,13 @@ async function testFileAccessLinuxOnly() {
   });
 
   tests.push({
-    desc: `read ${configDir.path}/mozilla/${emptyFileName} (${emptyFile.path})`,
+    desc: `read ${emptyFile.path}`,
     ok: false,
     browser: webBrowser,
     file: emptyFile,
     minLevel: minHomeReadSandboxLevel(),
     func: readFile,
-    cleanup: unpopulateFakeConfigMozilla,
   });
-
-  // Only needed to perform cleanup
-  if (isXdgEnabled()) {
-    tests.push({
-      desc: `$XDG_CONFIG_HOME (${configDir.path}) cleanup`,
-      ok: true,
-      browser: webBrowser,
-      file: configDir,
-      minLevel: minHomeReadSandboxLevel(),
-      func: readDir,
-    });
-  }
 
   await runTestsList(tests);
 
