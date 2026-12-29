@@ -14,7 +14,7 @@
 #define NS_IDISCARDABLERUNNABLE_IID \
   {0xde93dc4c, 0x755c, 0x4cdc, {0x96, 0x76, 0x35, 0xc6, 0x48, 0x81, 0x59, 0x78}}
 
-class NS_NO_VTABLE nsIDiscardableRunnable : public nsISupports {
+class nsIDiscardableRunnable : public nsISupports {
  public:
   NS_INLINE_DECL_STATIC_IID(NS_IDISCARDABLERUNNABLE_IID)
 

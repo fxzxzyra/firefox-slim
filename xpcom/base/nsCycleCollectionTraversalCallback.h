@@ -17,7 +17,7 @@ namespace JS {
 class GCCellPtr;
 }
 
-class NS_NO_VTABLE nsCycleCollectionTraversalCallback {
+class nsCycleCollectionTraversalCallback {
  public:
   // You must call DescribeRefCountedNode() with an accurate
   // refcount, otherwise cycle collection will fail, and probably crash.

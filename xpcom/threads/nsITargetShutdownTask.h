@@ -19,7 +19,7 @@ class TargetShutdownTaskSet;
 //
 // See `nsIEventTarget::RegisterShutdownTask` in `nsIEventTarget.idl`
 // for more documentation.
-class NS_NO_VTABLE nsITargetShutdownTask
+class nsITargetShutdownTask
     : public nsISupports,
       private mozilla::LinkedListElement<RefPtr<nsITargetShutdownTask>> {
   // Allow TargetShutdownTaskSet to manage the list links.

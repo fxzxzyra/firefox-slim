@@ -1613,7 +1613,7 @@ struct ConnectionPool::DatabaseCompleteCallback final {
   ~DatabaseCompleteCallback();
 };
 
-class NS_NO_VTABLE ConnectionPool::FinishCallback : public nsIRunnable {
+class ConnectionPool::FinishCallback : public nsIRunnable {
  public:
   // Called on the owning thread before any additional transactions are
   // unblocked.

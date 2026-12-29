@@ -14,7 +14,7 @@ class nsIURI;
 #define NS_ISCRIPTLOADEROBSERVER_IID \
   {0x7b787204, 0x76fb, 0x4764, {0x96, 0xf1, 0xfb, 0x7a, 0x66, 0x6d, 0xb4, 0xf4}}
 
-class NS_NO_VTABLE nsIScriptLoaderObserver : public nsISupports {
+class nsIScriptLoaderObserver : public nsISupports {
  public:
   NS_INLINE_DECL_STATIC_IID(NS_ISCRIPTLOADEROBSERVER_IID)
 

@@ -296,12 +296,6 @@ function_includes = """
 #include "nsFunctionInterfaceUtils.h"
 """
 
-header_end = """/* For IDL files that don't want to include root IDL files. */
-#ifndef NS_NO_VTABLE
-#define NS_NO_VTABLE
-#endif
-"""
-
 footer = """
 #endif /* __gen_{basename}_h__ */
 """
@@ -352,7 +346,6 @@ def print_header(idl, fd, filename, relpath):
             break
 
     fd.write("\n")
-    fd.write(header_end)
 
     for p in idl.productions:
         if p.kind == "include":
@@ -613,14 +606,6 @@ def write_interface(iface, fd):
     printComments(fd, iface.doccomments, "")
 
     fd.write("class ")
-    foundcdata = False
-    for m in iface.members:
-        if isinstance(m, xpidl.CDATA):
-            foundcdata = True
-
-    if not foundcdata:
-        fd.write("NS_NO_VTABLE ")
-
     fd.write(interfaceBindingAnnotation(iface))
     fd.write(" ")
     fd.write(iface.name)

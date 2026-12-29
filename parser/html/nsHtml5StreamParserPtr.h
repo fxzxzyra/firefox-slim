@@ -146,12 +146,7 @@ class nsHtml5StreamParserPtr {
     return *get();
   }
   nsHtml5StreamParser** StartAssignment() {
-#ifndef NSCAP_FEATURE_INLINE_STARTASSIGNMENT
     return reinterpret_cast<nsHtml5StreamParser**>(begin_assignment());
-#else
-    assign_assuming_AddRef(0);
-    return reinterpret_cast<nsHtml5StreamParser**>(&mRawPtr);
-#endif
   }
 };
 

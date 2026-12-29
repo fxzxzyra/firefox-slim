@@ -29,7 +29,7 @@ class nsIVariant;
 #define NS_IXPCONNECTJSOBJECTHOLDER_IID \
   {0x73e6ff4a, 0xab99, 0x4d99, {0xac, 0x00, 0xba, 0x39, 0xcc, 0xb8, 0xe4, 0xd7}}
 
-class NS_NO_VTABLE nsIXPConnectJSObjectHolder : public nsISupports {
+class nsIXPConnectJSObjectHolder : public nsISupports {
  public:
   NS_INLINE_DECL_STATIC_IID(NS_IXPCONNECTJSOBJECTHOLDER_IID)
 
@@ -89,8 +89,7 @@ class nsIXPConnectWrappedJS : public nsIXPConnectJSObjectHolder {
 // Special interface to unmark the internal JSObject.
 // QIing to nsIXPConnectWrappedJSUnmarkGray does *not* addref, it only unmarks,
 // and QIing to nsIXPConnectWrappedJSUnmarkGray is always supposed to fail.
-class NS_NO_VTABLE nsIXPConnectWrappedJSUnmarkGray
-    : public nsIXPConnectWrappedJS {
+class nsIXPConnectWrappedJSUnmarkGray : public nsIXPConnectWrappedJS {
  public:
   NS_INLINE_DECL_STATIC_IID(NS_IXPCONNECTWRAPPEDJSUNMARKGRAY_IID)
 };

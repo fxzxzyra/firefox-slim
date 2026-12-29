@@ -138,9 +138,6 @@
 // objects alive during the unlinking.
 //
 
-#if !defined(__MINGW32__)
-#endif
-
 #include "base/process_util.h"
 #include "mozilla/AutoRestore.h"
 #include "mozilla/CycleCollectedJSContext.h"

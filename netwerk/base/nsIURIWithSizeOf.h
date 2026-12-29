@@ -13,7 +13,7 @@
 #define NS_IURIWITHSIZEOF_IID \
   {0x4245123a, 0x9c04, 0x4e5c, {0xa7, 0x48, 0x32, 0x8b, 0xa5, 0x88, 0x3b, 0x00}}
 
-class NS_NO_VTABLE nsIURIWithSizeOf : public nsISupports {
+class nsIURIWithSizeOf : public nsISupports {
  public:
   NS_INLINE_DECL_STATIC_IID(NS_IURIWITHSIZEOF_IID)
 

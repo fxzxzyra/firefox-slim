@@ -179,7 +179,7 @@ class LSRequestChild final : public PBackgroundLSRequestChild {
   mozilla::ipc::IPCResult RecvReady() override;
 };
 
-class NS_NO_VTABLE LSRequestChildCallback {
+class LSRequestChildCallback {
  public:
   NS_INLINE_DECL_PURE_VIRTUAL_REFCOUNTING
 
@@ -226,7 +226,7 @@ class LSSimpleRequestChild final : public PBackgroundLSSimpleRequestChild {
       const LSSimpleRequestResponse& aResponse) override;
 };
 
-class NS_NO_VTABLE LSSimpleRequestChildCallback {
+class LSSimpleRequestChildCallback {
  public:
   NS_INLINE_DECL_PURE_VIRTUAL_REFCOUNTING
 

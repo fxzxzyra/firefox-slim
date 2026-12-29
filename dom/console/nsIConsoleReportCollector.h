@@ -28,7 +28,7 @@ class Document;
 
 // An interface for saving reports until we can flush them to the correct
 // window at a later time.
-class NS_NO_VTABLE nsIConsoleReportCollector : public nsISupports {
+class nsIConsoleReportCollector : public nsISupports {
  public:
   NS_INLINE_DECL_STATIC_IID(NS_NSICONSOLEREPORTCOLLECTOR_IID)
 

@@ -17,7 +17,7 @@
 #define NS_IBLOBURLMUTATOR_IID \
   {0xf91e646d, 0xe87b, 0x485e, {0xbb, 0xc8, 0x0e, 0x8a, 0x2e, 0xe9, 0x87, 0xa9}}
 
-class NS_NO_VTABLE nsIBlobURLMutator : public nsISupports {
+class nsIBlobURLMutator : public nsISupports {
  public:
   NS_INLINE_DECL_STATIC_IID(NS_IBLOBURLMUTATOR_IID)
   NS_IMETHOD CacheProtocolState() = 0;

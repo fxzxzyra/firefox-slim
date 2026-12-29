@@ -21,7 +21,7 @@ class InputStreamParams;
 #define NS_IIPCSERIALIZABLEINPUTSTREAM_IID \
   {0xb0211b14, 0xea6d, 0x40d4, {0x87, 0xb5, 0x7b, 0xe3, 0xdf, 0xac, 0x09, 0xd1}}
 
-class NS_NO_VTABLE nsIIPCSerializableInputStream : public nsISupports {
+class nsIIPCSerializableInputStream : public nsISupports {
  public:
   NS_INLINE_DECL_STATIC_IID(NS_IIPCSERIALIZABLEINPUTSTREAM_IID)
 

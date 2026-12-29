@@ -19,7 +19,7 @@
 #define NS_ITESTSERVICE_IID \
   {0x127b5253, 0x37b1, 0x43c7, {0x96, 0x2b, 0xab, 0xf1, 0x2d, 0x22, 0x56, 0xae}}
 
-class NS_NO_VTABLE nsITestService : public nsISupports {
+class nsITestService : public nsISupports {
  public:
   NS_INLINE_DECL_STATIC_IID(NS_ITESTSERVICE_IID)
 };
@@ -27,7 +27,7 @@ class NS_NO_VTABLE nsITestService : public nsISupports {
 #define NS_ITESTSERVICE2_IID \
   {0x137b5253, 0x37b1, 0x43c7, {0x96, 0x2b, 0xab, 0xf1, 0x2d, 0x22, 0x56, 0xaf}}
 
-class NS_NO_VTABLE nsITestService2 : public nsISupports {
+class nsITestService2 : public nsISupports {
  public:
   NS_INLINE_DECL_STATIC_IID(NS_ITESTSERVICE2_IID)
 };

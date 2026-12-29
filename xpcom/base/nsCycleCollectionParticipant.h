@@ -296,7 +296,7 @@ void ImplCycleCollectionTrace(const TraceCallbacks& aCallbacks, T& aField,
 /**
  * Participant implementation classes
  */
-class NS_NO_VTABLE nsCycleCollectionParticipant {
+class nsCycleCollectionParticipant {
  public:
   using Flags = uint8_t;
   static constexpr Flags FlagMightSkip = 1u << 0;
@@ -435,7 +435,7 @@ class NS_NO_VTABLE nsCycleCollectionParticipant {
   const Flags mFlags;
 };
 
-class NS_NO_VTABLE nsScriptObjectTracer : public nsCycleCollectionParticipant {
+class nsScriptObjectTracer : public nsCycleCollectionParticipant {
  public:
   constexpr explicit nsScriptObjectTracer(Flags aFlags)
       : nsCycleCollectionParticipant(aFlags | FlagTraverseShouldTrace) {}
@@ -444,8 +444,7 @@ class NS_NO_VTABLE nsScriptObjectTracer : public nsCycleCollectionParticipant {
   Trace(void* aPtr, const TraceCallbacks& aCb, void* aClosure) override = 0;
 };
 
-class NS_NO_VTABLE nsXPCOMCycleCollectionParticipant
-    : public nsScriptObjectTracer {
+class nsXPCOMCycleCollectionParticipant : public nsScriptObjectTracer {
  public:
   constexpr explicit nsXPCOMCycleCollectionParticipant(Flags aFlags)
       : nsScriptObjectTracer(aFlags) {}

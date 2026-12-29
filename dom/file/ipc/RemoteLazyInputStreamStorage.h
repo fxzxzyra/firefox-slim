@@ -15,7 +15,7 @@ struct nsID;
 
 namespace mozilla {
 
-class NS_NO_VTABLE RemoteLazyInputStreamParentCallback {
+class RemoteLazyInputStreamParentCallback {
  public:
   virtual void ActorDestroyed(const nsID& aID) = 0;
 

@@ -16,7 +16,7 @@ class URIParams;
 #define NS_IIPCSERIALIZABLEURI_IID \
   {0xc1b67333, 0x8462, 0x4540, {0x93, 0x97, 0x34, 0x57, 0x3c, 0x3c, 0x35, 0x80}}
 
-class NS_NO_VTABLE nsIIPCSerializableURI : public nsISupports {
+class nsIIPCSerializableURI : public nsISupports {
  public:
   NS_INLINE_DECL_STATIC_IID(NS_IIPCSERIALIZABLEURI_IID)
 
