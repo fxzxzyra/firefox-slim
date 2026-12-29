@@ -427,22 +427,6 @@ union HttpChannelCreationArgs
   HttpChannelConnectArgs;   // Used for redirected-to channels
 };
 
-struct ProxyInfoCloneArgs
-{
-  nsCString type;
-  nsCString host;
-  int32_t port;
-  nsCString masqueTemplate;
-  nsCString alpn;
-  nsCString username;
-  nsCString password;
-  uint32_t flags;
-  uint32_t timeout;
-  uint32_t resolveFlags;
-  nsCString proxyAuthorizationHeader;
-  nsCString connectionIsolationKey;
-};
-
 struct ConsoleReportCollected {
   uint32_t errorFlags;
   nsCString category;

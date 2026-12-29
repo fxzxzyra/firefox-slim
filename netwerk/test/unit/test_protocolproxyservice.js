@@ -354,20 +354,47 @@ function run_filter_test3() {
     uri: "http://www.mozilla.org/",
     loadUsingSystemPrincipal: true,
   });
-  // Push a filter and verify the results asynchronously
-
-  filter_3_1 = new TestFilter("http", "foo", 8080, 0, 10);
+  const backup = pps.newProxyInfo(
+    "https",
+    "backup",
+    8443,
+    "",
+    "",
+    Ci.nsIProxyInfo.ALWAYS_TUNNEL_VIA_PROXY,
+    10,
+    null
+  );
+  backup.sourceId = "backup@example.org";
+  const primary = pps.newProxyInfo("http", "foo", 8080, "", "", 0, 10, backup);
+  primary.sourceId = "primary@example.org";
+  filter_3_1 = {
+    QueryInterface: ChromeUtils.generateQI(["nsIProtocolProxyFilter"]),
+    applyFilter(uri, pi, cb) {
+      cb.onProxyFilterResult(primary);
+    },
+  };
   pps.registerFilter(filter_3_1, 20);
 
-  var cb = new resolveCallback();
-  cb.nextFunction = filter_test3_1;
-  pps.asyncResolve(channel, 0, cb);
-}
-
-function filter_test3_1(pi) {
-  check_proxy(pi, "http", "foo", 8080, 0, 10, false);
-  pps.unregisterFilter(filter_3_1);
-  run_cancel_test();
+  const flags = Ci.nsIProtocolProxyService.RESOLVE_IGNORE_URI_SCHEME;
+  const cb = new resolveCallback();
+  cb.nextFunction = pi => {
+    check_proxy(pi, "http", "foo", 8080, 0, 10, true);
+    Assert.equal(pi.sourceId, primary.sourceId);
+    Assert.equal(pi.failoverProxy.sourceId, backup.sourceId);
+    Assert.equal(pi.resolveFlags, flags);
+    Assert.equal(
+      pi.failoverProxy.resolveFlags,
+      flags | Ci.nsIProtocolProxyService.RESOLVE_ALWAYS_TUNNEL
+    );
+    Assert.equal(primary.resolveFlags, 0);
+    Assert.equal(
+      backup.resolveFlags,
+      Ci.nsIProtocolProxyService.RESOLVE_ALWAYS_TUNNEL
+    );
+    pps.unregisterFilter(filter_3_1);
+    run_cancel_test();
+  };
+  pps.asyncResolve(channel, flags, cb);
 }
 
 function TestResolveCancelationCallback() {}

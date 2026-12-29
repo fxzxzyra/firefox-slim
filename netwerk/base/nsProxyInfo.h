@@ -6,6 +6,7 @@
 #define nsProxyInfo_h_
 
 #include "mozilla/Atomics.h"
+#include "mozilla/RefPtr.h"
 #include "nsIProxyInfo.h"
 #include "nsString.h"
 
@@ -19,8 +20,6 @@
 
 namespace mozilla {
 namespace net {
-
-class ProxyInfoCloneArgs;
 
 // This class is exposed to other classes inside Necko for fast access
 // to the nsIProxyInfo attributes.
@@ -54,11 +53,6 @@ class nsProxyInfo final : public nsIProxyInfo {
   bool IsSOCKS();
   bool IsHttp3Proxy();
 
-  static void SerializeProxyInfo(nsProxyInfo* aProxyInfo,
-                                 nsTArray<ProxyInfoCloneArgs>& aResult);
-  static already_AddRefed<nsProxyInfo> DeserializeProxyInfo(
-      const nsTArray<ProxyInfoCloneArgs>& aArgs);
-
   already_AddRefed<nsProxyInfo> CloneProxyInfoWithNewResolveFlags(
       uint32_t aResolveFlags);
 
@@ -69,12 +63,8 @@ class nsProxyInfo final : public nsIProxyInfo {
 
   explicit nsProxyInfo(const char* type = nullptr) : mType(type) {}
 
-  nsProxyInfo(const nsACString& aType, const nsACString& aHost, int32_t aPort,
-              const nsACString& aUsername, const nsACString& aPassword,
-              uint32_t aFlags, uint32_t aTimeout, uint32_t aResolveFlags,
-              const nsACString& aProxyAuthorizationHeader,
-              const nsACString& aConnectionIsolationKey,
-              const nsACString& aUriTemplate);
+  nsProxyInfo(const nsProxyInfo& aOther);
+  RefPtr<nsProxyInfo> CloneChain() const;
 
   ~nsProxyInfo() { NS_IF_RELEASE(mNext); }
 

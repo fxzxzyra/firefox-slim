@@ -4,7 +4,6 @@
 
 #include "nsProxyInfo.h"
 
-#include "mozilla/net/NeckoChannelParams.h"
 #include "nsCOMPtr.h"
 #include "nsIProtocolProxyService.h"
 
@@ -20,51 +19,23 @@ extern const char kProxyType_HTTP[];
 extern const char kProxyType_HTTPS[];
 extern const char kProxyType_SOCKS[];
 extern const char kProxyType_SOCKS4[];
-extern const char kProxyType_SOCKS5[];
 extern const char kProxyType_DIRECT[];
-extern const char kProxyType_PROXY[];
 extern const char kProxyType_MASQUE[];
 
-nsProxyInfo::nsProxyInfo(const nsACString& aType, const nsACString& aHost,
-                         int32_t aPort, const nsACString& aUsername,
-                         const nsACString& aPassword, uint32_t aFlags,
-                         uint32_t aTimeout, uint32_t aResolveFlags,
-                         const nsACString& aProxyAuthorizationHeader,
-                         const nsACString& aConnectionIsolationKey,
-                         const nsACString& aMasqueTemplate)
-    : mHost(aHost),
-      mUsername(aUsername),
-      mPassword(aPassword),
-      mProxyAuthorizationHeader(aProxyAuthorizationHeader),
-      mConnectionIsolationKey(aConnectionIsolationKey),
-      mMasqueTemplate(aMasqueTemplate),
-      mPort(aPort),
-      mFlags(aFlags),
-      mResolveFlags(aResolveFlags),
-      mTimeout(aTimeout),
-      mNext(nullptr) {
-  if (aType.EqualsASCII(kProxyType_HTTP)) {
-    mType = kProxyType_HTTP;
-  } else if (aType.EqualsASCII(kProxyType_HTTPS)) {
-    mType = kProxyType_HTTPS;
-  } else if (aType.EqualsASCII(kProxyType_SOCKS)) {
-    mType = kProxyType_SOCKS;
-  } else if (aType.EqualsASCII(kProxyType_SOCKS4)) {
-    mType = kProxyType_SOCKS4;
-  } else if (aType.EqualsASCII(kProxyType_SOCKS5)) {
-    mType = kProxyType_SOCKS5;
-  } else if (aType.EqualsASCII(kProxyType_PROXY)) {
-    mType = kProxyType_PROXY;
-  } else if (aType.EqualsASCII(kProxyType_MASQUE)) {
-    mType = kProxyType_MASQUE;
-  } else {
-    mType = kProxyType_DIRECT;
-  }
-
-  if (mFlags & nsIProxyInfo::ALWAYS_TUNNEL_VIA_PROXY) {
-    mResolveFlags |= nsIProtocolProxyService::RESOLVE_ALWAYS_TUNNEL;
-  }
-}
+// Copy one hop. CloneChain owns the links between copies.
+nsProxyInfo::nsProxyInfo(const nsProxyInfo& aOther)
+    : mType(aOther.mType),
+      mHost(aOther.mHost),
+      mUsername(aOther.mUsername),
+      mPassword(aOther.mPassword),
+      mProxyAuthorizationHeader(aOther.mProxyAuthorizationHeader),
+      mConnectionIsolationKey(aOther.mConnectionIsolationKey),
+      mSourceId(aOther.mSourceId),
+      mMasqueTemplate(aOther.mMasqueTemplate),
+      mPort(aOther.mPort),
+      mFlags(aOther.mFlags),
+      mResolveFlags(static_cast<uint32_t>(aOther.mResolveFlags)),
+      mTimeout(aOther.mTimeout) {}
 
 NS_IMETHODIMP
 nsProxyInfo::GetHost(nsACString& result) {
@@ -177,77 +148,42 @@ bool nsProxyInfo::IsHTTPS() {
 }
 
 bool nsProxyInfo::IsSOCKS() {
-  return mType == kProxyType_SOCKS || mType == kProxyType_SOCKS4 ||
-         mType == kProxyType_SOCKS5;
+  return mType == kProxyType_SOCKS || mType == kProxyType_SOCKS4;
 }
 
 bool nsProxyInfo::IsHttp3Proxy() { return mType == kProxyType_MASQUE; }
 
-/* static */
-void nsProxyInfo::SerializeProxyInfo(nsProxyInfo* aProxyInfo,
-                                     nsTArray<ProxyInfoCloneArgs>& aResult) {
-  for (nsProxyInfo* iter = aProxyInfo; iter; iter = iter->mNext) {
-    ProxyInfoCloneArgs* arg = aResult.AppendElement();
-    arg->type() = nsCString(iter->Type());
-    arg->host() = iter->Host();
-    arg->port() = iter->Port();
-    arg->masqueTemplate() = iter->MasqueTemplate();
-    arg->username() = iter->Username();
-    arg->password() = iter->Password();
-    arg->proxyAuthorizationHeader() = iter->ProxyAuthorizationHeader();
-    arg->connectionIsolationKey() = iter->ConnectionIsolationKey();
-    arg->flags() = iter->Flags();
-    arg->timeout() = iter->Timeout();
-    arg->resolveFlags() = iter->ResolveFlags();
+RefPtr<nsProxyInfo> nsProxyInfo::CloneChain() const {
+  RefPtr<nsProxyInfo> first = new nsProxyInfo(*this);
+  auto* tail = first.get();
+  for (auto* next = mNext; next; next = next->mNext) {
+    RefPtr<nsProxyInfo> copy = new nsProxyInfo(*next);
+    copy.forget(&tail->mNext);
+    tail = tail->mNext;
   }
-}
-
-/* static */
-already_AddRefed<nsProxyInfo> nsProxyInfo::DeserializeProxyInfo(
-    const nsTArray<ProxyInfoCloneArgs>& aArgs) {
-  RefPtr<nsProxyInfo> first;
-  nsProxyInfo* last = nullptr;
-  for (const auto& info : aArgs) {
-    RefPtr<nsProxyInfo> pi =
-        new nsProxyInfo(info.type(), info.host(), info.port(), info.username(),
-                        info.password(), info.flags(), info.timeout(),
-                        info.resolveFlags(), info.proxyAuthorizationHeader(),
-                        info.connectionIsolationKey(), info.masqueTemplate());
-    if (last) {
-      last->mNext = pi;
-      NS_ADDREF(last->mNext);
-    } else {
-      first = pi;
-    }
-    last = pi;
-  }
-
-  return first.forget();
+  return first;
 }
 
 already_AddRefed<nsProxyInfo> nsProxyInfo::CloneProxyInfoWithNewResolveFlags(
     uint32_t aResolveFlags) {
-  nsTArray<ProxyInfoCloneArgs> args;
-  SerializeProxyInfo(this, args);
-
-  for (auto& arg : args) {
-    arg.resolveFlags() = aResolveFlags;
+  auto copy = CloneChain();
+  for (auto* hop = copy.get(); hop; hop = hop->mNext) {
+    hop->mResolveFlags = aResolveFlags;
+    if (hop->mFlags & nsIProxyInfo::ALWAYS_TUNNEL_VIA_PROXY) {
+      hop->mResolveFlags |= nsIProtocolProxyService::RESOLVE_ALWAYS_TUNNEL;
+    }
   }
-
-  return DeserializeProxyInfo(args);
+  return copy.forget();
 }
 
 already_AddRefed<nsProxyInfo> nsProxyInfo::CreateFallbackProxyInfo() {
-  nsTArray<ProxyInfoCloneArgs> args;
-  SerializeProxyInfo(this, args);
-
-  for (auto& arg : args) {
-    if (arg.type().Equals("masque"_ns)) {
-      arg.type() = "https";
+  auto copy = CloneChain();
+  for (auto* hop = copy.get(); hop; hop = hop->mNext) {
+    if (hop->IsHttp3Proxy()) {
+      hop->mType = kProxyType_HTTPS;
     }
   }
-
-  return DeserializeProxyInfo(args);
+  return copy.forget();
 }
 
 }  // namespace net
