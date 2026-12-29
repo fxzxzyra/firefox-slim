@@ -104,13 +104,10 @@ def update_channel(config, jobs):
 # Toolchains that are only needed to compile or link, which artifact builds
 # don't do.
 COMPILE_TOOLCHAINS = re.compile(
-    r"^(?:linux64|win64)-(?:clang(?:-.*)?|cctools-port|rust(?:-.*)?|cbindgen"
+    r"^linux64-(?:clang(?:-.*)?|rust(?:-.*)?|cbindgen"
     r"|dump_syms|nasm|pkgconf|sccache)$"
-    r"|^(?:sysroot|dxc)-.*$"
-    r"|^(?:macosx64-sdk|vs)$"
+    r"|^sysroot-.*$"
 )
-# Likewise for fetches.
-COMPILE_FETCHES = {"windows-rs"}
 
 
 def _use_artifact(config):
@@ -145,11 +142,6 @@ def use_artifact(config, jobs):
             if toolchains:
                 job["fetches"]["toolchain"] = [
                     t for t in toolchains if not COMPILE_TOOLCHAINS.match(t)
-                ]
-            fetches = job.get("fetches", {}).get("fetch")
-            if fetches:
-                job["fetches"]["fetch"] = [
-                    f for f in fetches if f not in COMPILE_FETCHES
                 ]
         yield job
 

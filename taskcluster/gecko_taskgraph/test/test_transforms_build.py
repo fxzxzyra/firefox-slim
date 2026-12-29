@@ -62,7 +62,6 @@ def linux_build():
                 "linux64-sccache",
                 "sysroot-x86_64-linux-gnu",
             ],
-            "fetch": ["windows-rs"],
         },
     }
 
@@ -78,7 +77,6 @@ def test_use_artifact_toolchains(run_transform, use_artifact):
     if use_artifact:
         assert job["use-sccache"] is False
         assert job["fetches"]["toolchain"] == ["linux64-node"]
-        assert job["fetches"]["fetch"] == []
         assert job["worker"]["env"]["USE_ARTIFACT"] == "1"
     else:
         assert job == linux_build()

@@ -462,19 +462,6 @@ cpython-3.12.15:
         strip-components: 1
         add-prefix: cpython-source/
 
-windows-rs:
-    description: Source of the windows rust crate
-    attributes:
-        local-fetch: true
-    fetch:
-        type: static-url
-        url: https://crates.io/api/v1/crates/windows/0.62.2/download
-        sha256: 527fadee13e0c05939a6a05d5bd6eec6cd2e3dbd648b9f8e447c6518133d8580
-        size: 9360572
-        artifact-name: windows-rs.tar.zst
-        strip-components: 1
-        add-prefix: windows-rs/
-
 libxml2:
     description: libxml2 2.15.4 source code
     fetch:

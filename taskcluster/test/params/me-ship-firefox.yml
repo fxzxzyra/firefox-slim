@@ -815,7 +815,6 @@ existing_tasks:
   fetch-wasi-sdk-11: JIgTszsISk-qAhlxO6fiNA
   fetch-win64-ninja: Ys7p9zoDTw-KRJXcoHwRPg
   fetch-winchecksec: dFh0SQcSReGqOqEFOs8m9A
-  fetch-windows-rs: d-MnrsjmSuakNmgjVPXTMg
   fetch-wine: HUtCbj_QSDS5y31LN_t-xg
   fetch-wix-3.14.0: MMK2okyvQCaZcuRSwH2SAA
   fetch-xz-5.4.4: DzysxUpBQgy2AXW3jdKMQA
@@ -7626,7 +7625,6 @@ existing_tasks:
   toolchain-win64-vs2022: P3M1OiwJQUCVUbWxK8_IQQ
   toolchain-win64-vs2022-car: Ktuk62jnRvWujPcsyShpJA
   toolchain-win64-winchecksec: Y6McZQ1rTcCFIWC9SUEQRQ
-  toolchain-windows-rs: bRZjQc7NTlSADcVCI6IcXA
   toolchain-wrench-deps: RRASlFmsT5GHWVhMukNv-w
   upload-generated-sources-linux-shippable/opt: EfQtG489TUGzX0HBrnoJ1g
   upload-generated-sources-linux64-aarch64-shippable/opt: N3TO8pgdTrCh887WdBuxXw

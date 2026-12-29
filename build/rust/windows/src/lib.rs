@@ -1,8 +1,6 @@
-// /!\ Please do not modify this file.
-//
-// Ignore warnings as if this was a vendored crate.
-#![allow(warnings)]
-// Ignore a warning due to windows-rs's lib.rs being imported as a submodule.
-#![allow(invalid_doc_attributes)]
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-mozbuild::windows_rs_lib!{}
+// Cargo resolves this package for Windows targets, but Linux never builds it.
+compile_error!("The windows crate is not available");

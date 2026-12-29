@@ -110,11 +110,8 @@ opt-level = 2
 
 [patch.crates-io]
 
-# windows-targets replacement. It avoids the large dependencies of the original
-# crate, which we don't really need as we require MSVC anyways.
+# Cargo resolves Windows-only dependencies even for Linux builds.
 windows-targets = { path = "build/rust/windows-targets" }
-
-# Patch windows to use a non-vendored local copy of the crate.
 windows = { path = "build/rust/windows" }
 
 # Dummy oslog replacement. It's only used by glean in code that is not actually used.
