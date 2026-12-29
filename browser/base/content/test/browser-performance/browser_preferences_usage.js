@@ -182,35 +182,13 @@ add_task(async function navigate_around() {
       min: 50,
       max: 51,
     };
-    if (AppConstants.platform == "linux") {
-      // The following sandbox pref is covered by
-      // https://bugzilla.mozilla.org/show_bug.cgi?id=1600189
-      knownProblematicPrefs["security.sandbox.content.force-namespace"] = {
-        min: 45,
-        max: 55,
-      };
-    } else if (AppConstants.platform == "win") {
-      // The following 2 graphics prefs are covered by
-      // https://bugzilla.mozilla.org/show_bug.cgi?id=1639497
-      knownProblematicPrefs["gfx.canvas.azure.backends"] = {
-        min: 90,
-        max: 110,
-      };
-      knownProblematicPrefs["gfx.content.azure.backends"] = {
-        min: 90,
-        max: 110,
-      };
-      // The following 2 sandbox prefs are covered by
-      // https://bugzilla.mozilla.org/show_bug.cgi?id=1639494
-      knownProblematicPrefs["security.sandbox.content.read_path_whitelist"] = {
-        min: 47,
-        max: 55,
-      };
-      knownProblematicPrefs["security.sandbox.logging.enabled"] = {
-        min: 47,
-        max: 55,
-      };
-    }
+
+    // The following sandbox pref is covered by
+    // https://bugzilla.mozilla.org/show_bug.cgi?id=1600189
+    knownProblematicPrefs["security.sandbox.content.force-namespace"] = {
+      min: 45,
+      max: 55,
+    };
   }
 
   Services.prefs.resetStats();

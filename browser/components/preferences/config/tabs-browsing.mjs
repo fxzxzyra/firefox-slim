@@ -40,8 +40,6 @@ Preferences.addAll([
     once (e.g. a large folder of bookmarks), false otherwise
   browser.warnOnQuitShortcut
   - true if the user should be warned if they quit using the keyboard shortcut
-  browser.taskbar.previews.enable
-  - true if tabs are to be shown in the Windows 7 taskbar
   */
 
   { id: "browser.link.open_newwindow", type: "int" },
