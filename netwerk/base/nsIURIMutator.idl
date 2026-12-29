@@ -12,8 +12,6 @@ interface nsIURIMutator;
 #include "nsCOMPtr.h"
 #include <utility>
 
-#undef SetPort  // XXX Windows!
-
 namespace mozilla {
 class Encoding;
 }

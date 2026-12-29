@@ -19,14 +19,8 @@ namespace mozilla::dom {
 
 namespace {
 
-// Here the flags needed in order to keep the temporary file opened.
-// 1. REOPEN_ON_REWIND -> otherwise the stream is not serializable more than
-//                        once.
-// 2. no DEFER_OPEN -> the file must be kept open on windows in order to be
-//                     deleted when used.
-// 3. no CLOSE_ON_EOF -> the file will be closed by the DTOR. No needs. Also
-//                       because the inputStream will not be read directly.
-// 4. no SHARE_DELETE -> We don't want to allow this file to be deleted.
+// Open immediately and keep the file open across reads. The stream's
+// destructor schedules removal of the temporary file.
 const uint32_t sTemporaryFileStreamFlags = nsIFileInputStream::REOPEN_ON_REWIND;
 
 class TemporaryFileInputStream final : public nsFileInputStream {

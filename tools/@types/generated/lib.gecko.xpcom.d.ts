@@ -10364,8 +10364,6 @@ interface nsIFileInputStream extends nsIInputStream {
   readonly REOPEN_ON_REWIND?: 8;
   /** <!-- binding_to(idl, const, XPIDL_nsIFileInputStream_DEFER_OPEN) --> */
   readonly DEFER_OPEN?: 16;
-  /** <!-- binding_to(idl, const, XPIDL_nsIFileInputStream_SHARE_DELETE) --> */
-  readonly SHARE_DELETE?: 32;
   /** <!-- binding_to(idl, const, XPIDL_nsIFileInputStream_NO_MAGIC_FILES) --> */
   readonly NO_MAGIC_FILES?: 64;
 

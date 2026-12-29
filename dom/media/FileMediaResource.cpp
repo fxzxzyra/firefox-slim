@@ -12,7 +12,8 @@
 #include "nsContentUtils.h"
 #include "nsIFile.h"
 #include "nsIFileChannel.h"
-#include "nsIFileStreams.h"
+#include "nsIInputStream.h"
+#include "nsISeekableStream.h"
 #include "nsITimedChannel.h"
 #include "nsNetUtil.h"
 #include "nsQueryObject.h"
@@ -79,8 +80,7 @@ nsresult FileMediaResource::Open(nsIStreamListener** aStreamListener) {
     rv = fc->GetFile(getter_AddRefs(file));
     NS_ENSURE_SUCCESS(rv, rv);
 
-    rv = NS_NewLocalFileInputStream(getter_AddRefs(mInput), file, -1, -1,
-                                    nsIFileInputStream::SHARE_DELETE);
+    rv = NS_NewLocalFileInputStream(getter_AddRefs(mInput), file);
     NS_ENSURE_SUCCESS(rv, rv);
   } else if (RefPtr<dom::BlobURLChannel> blobChan = do_QueryObject(mChannel)) {
     RefPtr<dom::BlobImpl> blobImpl;

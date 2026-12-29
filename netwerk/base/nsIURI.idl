@@ -38,9 +38,6 @@
 %{C++
 #include "nsString.h"
 
-#undef GetPort  // XXX Windows!
-#undef SetPort  // XXX Windows!
-
 namespace mozilla {
 class Encoding;
 namespace ipc {

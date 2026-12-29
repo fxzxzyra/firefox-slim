@@ -293,9 +293,6 @@ nsServerSocket::InitWithFilename(nsIFile* aPath, uint32_t aPermissions,
 NS_IMETHODIMP
 nsServerSocket::InitWithAbstractAddress(const nsACString& aName,
                                         int32_t aBacklog) {
-  // Abstract socket address is supported on Linux and Android only.
-  // If not Linux, we should return error.
-  // Create an abstract socket address PRNetAddr referring to the name
   PRNetAddr addr;
   if (aName.Length() > sizeof(addr.local.path) - 2) {
     return NS_ERROR_FILE_NAME_TOO_LONG;

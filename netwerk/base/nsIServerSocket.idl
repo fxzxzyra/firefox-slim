@@ -166,12 +166,8 @@ interface nsIServerSocket : nsISupports
     /**
      * initWithAbstractAddress
      *
-     * This mehtod is a flavor of initWithFilename method. This initializes
-     * a UNIX domain socket that uses abstract socket address.
-     * This socket type is only supported on Linux and Android.
-     *
-     * On systems that don't support this type's UNIX domain sockets at all,
-     * this returns NS_ERROR_SOCKET_ADDRESS_NOT_SUPPORTED.
+     * Initializes a UNIX domain socket in the Linux abstract namespace.
+     * Unlike initWithFilename, this does not create a filesystem entry.
      *
      * @param aName
      *        The abstract socket address which the socket should be created.
