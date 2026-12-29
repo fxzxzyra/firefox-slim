@@ -30,7 +30,6 @@
 #include "nsIContentPolicy.h"
 #include "nsID.h"
 #include "nsILoadInfo.h"
-#include "nsIThread.h"
 #include "nsLiteralString.h"
 #include "nsNetUtil.h"
 #include "nsString.h"
@@ -593,12 +592,6 @@ template <>
 struct ParamTraits<nsILoadInfo::CrossOriginEmbedderPolicy>
     : EnumSerializer<nsILoadInfo::CrossOriginEmbedderPolicy,
                      CrossOriginEmbedderPolicyValidator> {};
-
-template <>
-struct ParamTraits<nsIThread::QoSPriority>
-    : public ContiguousEnumSerializerInclusive<nsIThread::QoSPriority,
-                                               nsIThread::QOS_PRIORITY_NORMAL,
-                                               nsIThread::QOS_PRIORITY_LOW> {};
 
 template <size_t N, typename Word>
 struct ParamTraits<mozilla::BitSet<N, Word>> {

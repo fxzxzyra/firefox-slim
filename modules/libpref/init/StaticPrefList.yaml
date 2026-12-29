@@ -17148,24 +17148,6 @@
   mirror: always
 
 #---------------------------------------------------------------------------
-# Prefs starting with "thread."
-#---------------------------------------------------------------------------
-
-# If the service is available, set threads to low-power mode when in the background.
-- name: threads.use_low_power.enabled
-  type: RelaxedAtomicBool
-  value: @IS_NIGHTLY_BUILD@
-  mirror: always
-
-
-# If the process priority is set to background, put the main thread in the background.
-# Currently off by default.
-- name: threads.lower_mainthread_priority_in_background.enabled
-  type: bool
-  value: @IS_NIGHTLY_BUILD@
-  mirror: always
-
-#---------------------------------------------------------------------------
 # Prefs starting with "timer."
 #---------------------------------------------------------------------------
 

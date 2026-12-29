@@ -49,15 +49,6 @@ interface nsIThread : nsISerialEventTarget
   [noscript] attribute boolean CanInvokeJS;
 
   /**
-   * Thread QoS priorities. Currently only supported on MacOS.
-   */
-
-  cenum QoSPriority : 32 {
-    QOS_PRIORITY_NORMAL,
-    QOS_PRIORITY_LOW
-  };
-
-  /**
    * Shutdown the thread.  This method prevents further dispatch of events to
    * the thread, and it causes any pending events to run to completion before
    * the thread joins (see PR_JoinThread) with the current thread.  During this
@@ -202,15 +193,4 @@ interface nsIThread : nsISerialEventTarget
    *   event is running.
    */
   [noscript] void setRunningEventDelay(in TimeDuration delay, in TimeStamp start);
-
-  /**
-   * Set the QoS priority of threads where this may be available. Currently
-   * restricted to MacOS. Must be on the thread to call this method.
-   *
-   * @param aPriority
-   *   The specified priority we will adjust to. Can be low (background) or
-   *   normal (default / user-interactive)
-   */
-  [noscript] void setThreadQoS(in nsIThread_QoSPriority aPriority);
-
 };

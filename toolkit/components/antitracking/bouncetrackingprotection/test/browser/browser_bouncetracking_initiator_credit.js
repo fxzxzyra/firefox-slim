@@ -35,9 +35,6 @@ add_setup(async function () {
         "privacy.bounceTrackingProtection.clientBounceDetectionTimerPeriodMS",
         600000,
       ],
-      // Lowering a background process' main thread QoS can starve the opener
-      // for tens of seconds on a loaded machine.
-      ["threads.lower_mainthread_priority_in_background.enabled", false],
     ],
   });
   // Settling a tab on the tracker records user activation for the tracker,

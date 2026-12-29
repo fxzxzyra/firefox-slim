@@ -236,10 +236,7 @@ nsresult nsWifiMonitor::DispatchScanToBackgroundThread(uint64_t aPollingId,
   if (!mThread) {
     MOZ_ASSERT(NS_IsMainThread());
 
-    nsIThreadManager::ThreadCreationOptions options = {};
-
-    nsresult rv = NS_NewNamedThread("Wifi Monitor", getter_AddRefs(mThread),
-                                    nullptr, options);
+    nsresult rv = NS_NewNamedThread("Wifi Monitor", getter_AddRefs(mThread));
     NS_ENSURE_SUCCESS(rv, rv);
   }
 

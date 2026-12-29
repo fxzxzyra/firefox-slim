@@ -29,11 +29,6 @@
 #include "nsThreadPool.h"
 #include "nsThreadUtils.h"
 #include "nsXULAppAPI.h"
-#ifdef MOZ_CANARY
-#  include <fcntl.h>
-#  include <unistd.h>
-#endif
-
 #include "MainThreadIdlePeriod.h"
 
 using namespace mozilla;
@@ -91,12 +86,6 @@ nsresult BackgroundEventTarget::Init() {
 
   // Initialize the background I/O event target.
   RefPtr ioPool = MakeRefPtr<nsThreadPool>();
-
-  // The io pool spends a lot of its time blocking on io, so we want to offload
-  // these jobs on a lower priority if available.
-  rv = ioPool->SetQoSForThreads(nsIThread::QOS_PRIORITY_LOW);
-  NS_ENSURE_SUCCESS(
-      rv, rv);  // note: currently infallible, keeping this for brevity.
 
   rv = ioPool->SetName("BgIOThreadPool"_ns);
   NS_ENSURE_SUCCESS(rv, rv);
@@ -307,16 +296,6 @@ nsresult nsThreadManager::Init() {
   if (PR_NewThreadPrivateIndex(&mCurThreadIndex, ReleaseThread) == PR_FAILURE) {
     return NS_ERROR_FAILURE;
   }
-
-#ifdef MOZ_CANARY
-  const int flags = O_WRONLY | O_APPEND | O_CREAT | O_NONBLOCK;
-  const mode_t mode = S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH;
-  char* env_var_flag = getenv("MOZ_KILL_CANARIES");
-  sCanaryOutputFD =
-      env_var_flag
-          ? (env_var_flag[0] ? open(env_var_flag, flags, mode) : STDERR_FILENO)
-          : 0;
-#endif
 
   TaskController::Initialize();
 

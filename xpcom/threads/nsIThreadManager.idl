@@ -82,10 +82,6 @@ interface nsIThreadManager : nsISupports
     // threads or the timer thread.
     bool blockDispatch = false;
 
-    // (Windows-only) Whether the thread should have a MessageLoop capable of
-    // processing native UI events. Defaults to false.
-    bool isUiThread = false;
-
     // If set, long task markers will be collected for tasks
     // longer than longTaskLength ms when profiling is enabled.
     // See https://www.w3.org/TR/longtasks

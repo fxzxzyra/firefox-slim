@@ -25,15 +25,6 @@ namespace mozilla {
 // The SharedThreadPool is threadsafe and will be automatically shut down
 // during xpcom-shutdown-threads. It should not be manually shut down.
 // Idle threads will be cleaned up after a short timeout.
-//
-// On Windows all threads in the pool have MSCOM initialized with
-// COINIT_MULTITHREADED. Note that not all users of MSCOM use this mode see [1],
-// and mixing MSCOM objects between the two is terrible for performance, and can
-// cause some functions to fail. So be careful when using Win32 APIs on a
-// SharedThreadPool, and avoid sharing objects if at all possible.
-//
-// [1]
-// https://searchfox.org/mozilla-central/search?q=coinitialize&redirect=false
 class SharedThreadPool final : public nsIThreadPool {
  public:
   // Gets (possibly creating) the shared thread pool singleton instance with

@@ -205,7 +205,6 @@ const COMMON_PREFERENCES = new Map([
   // Keep background tabs responsive under high CPU load.
   //
   // TODO: Should be considered to get removed once bug 1960741 is fixed.
-  ["threads.lower_mainthread_priority_in_background.enabled", false],
   ["dom.ipc.processPriorityManager.enabled", false],
 
   // Disable slow script dialogues

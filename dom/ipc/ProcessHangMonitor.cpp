@@ -40,8 +40,6 @@
 #include "nsThreadUtils.h"
 #include "xpcprivate.h"
 
-
-
 using namespace mozilla;
 using namespace mozilla::dom;
 using namespace mozilla::ipc;
@@ -72,8 +70,6 @@ using namespace mozilla::ipc;
  */
 
 namespace {
-
-LazyLogModule gQoSLog("QoSPriority");  // For RecvSetMainThreadQoSPriority.
 
 /* Child process objects */
 
@@ -119,9 +115,6 @@ class HangMonitorChild : public PProcessHangMonitorChild,
       const mozilla::Maybe<nsCString>& aNavigationURI,
       const int32_t& aEpoch) override;
 
-  mozilla::ipc::IPCResult RecvSetMainThreadQoSPriority(
-      const nsIThread::QoSPriority& aQoSPriority) override;
-
   void ActorDestroy(ActorDestroyReason aWhy) override;
 
   bool InterruptCallback();
@@ -154,7 +147,6 @@ class HangMonitorChild : public PProcessHangMonitorChild,
       MOZ_GUARDED_BY(sMainThreadCapability);
 
   const RefPtr<ProcessHangMonitor> mHangMonitor;
-
 
   Monitor mMonitor;
 
@@ -264,8 +256,6 @@ class HangMonitorParent : public PProcessHangMonitorParent {
       nsIRemoteTab::NavigationType aNavigationType,
       const dom::CancelContentJSOptions& aCancelContentJSOptions);
 
-  void SetMainThreadQoSPriority(nsIThread::QoSPriority aQoSPriority);
-
   void TerminateScript();
 
   nsresult Dispatch(already_AddRefed<nsIRunnable> aRunnable) {
@@ -286,7 +276,6 @@ class HangMonitorParent : public PProcessHangMonitorParent {
   void CancelContentJSExecutionIfRunningOnThread(
       TabId aTabId, nsIRemoteTab::NavigationType aNavigationType,
       int32_t aNavigationIndex, nsIURI* aNavigationURI, int32_t aEpoch);
-
 
   void ShutdownOnThread();
 
@@ -605,26 +594,6 @@ mozilla::ipc::IPCResult HangMonitorChild::RecvCancelContentJSExecutionIfRunning(
   return IPC_OK();
 }
 
-const char* DefineQoS(const nsIThread::QoSPriority& aQoSPriority) {
-  if (aQoSPriority == nsIThread::QOS_PRIORITY_LOW) {
-    return "BACKGROUND";
-  }
-  // As of right now, all non-low QoS priorities default to the thread's normal
-  // priority.
-  return "NORMAL";
-}
-
-mozilla::ipc::IPCResult HangMonitorChild::RecvSetMainThreadQoSPriority(
-    const nsIThread::QoSPriority& aQoSPriority) {
-  MOZ_RELEASE_ASSERT(IsOnThread());
-  MOZ_LOG(gQoSLog, LogLevel::Debug,
-          ("Priority change %s recieved by content process.",
-           DefineQoS(aQoSPriority)));
-
-
-  return IPC_OK();
-}
-
 void HangMonitorChild::Bind(Endpoint<PProcessHangMonitorChild>&& aEndpoint) {
   MOZ_RELEASE_ASSERT(IsOnThread());
 
@@ -821,12 +790,6 @@ void HangMonitorParent::CancelContentJSExecutionIfRunningOnThread(
   }
 }
 
-void HangMonitorParent::SetMainThreadQoSPriority(
-    nsIThread::QoSPriority aQoSPriority) {
-  MOZ_RELEASE_ASSERT(NS_IsMainThread());
-}
-
-
 void HangMonitorParent::ActorDestroy(ActorDestroyReason aWhy) {
   MOZ_RELEASE_ASSERT(IsOnThread());
   mIPCOpen = false;
@@ -875,7 +838,6 @@ mozilla::ipc::IPCResult HangMonitorParent::RecvHangEvidence(
   if (!StaticPrefs::dom_ipc_reportProcessHangs()) {
     return IPC_OK();
   }
-
 
   // Before we wake up the browser main thread we want to take a
   // browser minidump.
@@ -1230,12 +1192,4 @@ void ProcessHangMonitor::CancelContentJSExecutionIfRunning(
   auto* parent = static_cast<HangMonitorParent*>(aParent);
   parent->CancelContentJSExecutionIfRunning(aBrowserParent, aNavigationType,
                                             aCancelContentJSOptions);
-}
-
-/* static */
-void ProcessHangMonitor::SetMainThreadQoSPriority(
-    PProcessHangMonitorParent* aParent, nsIThread::QoSPriority aQoSPriority) {
-  ReleaseAssertIsOnMainThread();
-  auto* parent = static_cast<HangMonitorParent*>(aParent);
-  parent->SetMainThreadQoSPriority(aQoSPriority);
 }

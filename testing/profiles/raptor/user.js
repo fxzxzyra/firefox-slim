@@ -112,4 +112,3 @@ user_pref("network.http.prompt-temp-redirect", false);
 user_pref("security.notification_enable_delay", 0);
 user_pref("security.webauthn.related_origin_requests_mode", 1);
 user_pref("services.settings.loglevel", "off");
-user_pref("threads.lower_mainthread_priority_in_background.enabled", false);

@@ -59,9 +59,6 @@ class ProcessHangMonitor final : public nsIObserver {
       nsIRemoteTab::NavigationType aNavigationType,
       const dom::CancelContentJSOptions& aCancelContentJSOptions);
 
-  static void SetMainThreadQoSPriority(PProcessHangMonitorParent* aParent,
-                                       nsIThread::QoSPriority aQoSPriority);
-
   enum SlowScriptAction {
     Continue,
     Terminate,

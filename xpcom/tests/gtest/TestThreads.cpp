@@ -368,28 +368,3 @@ TEST(Threads, UnregisteredShutdownTask)
 
   thread->Shutdown();
 }
-
-#if (defined(XP_WIN) || !defined(DEBUG)) && !defined(XP_MACOSX)
-TEST(Threads, OptionsIsUiThread)
-{
-  // On Windows, test that the isUiThread flag results in a GUI thread.
-  // In non-Windows non-debug builds, test that the isUiThread flag is ignored.
-
-  nsCOMPtr<nsIThread> thread;
-  nsIThreadManager::ThreadCreationOptions options;
-  options.isUiThread = true;
-  MOZ_ALWAYS_SUCCEEDS(NS_NewNamedThread(
-      "Testing Thread", getter_AddRefs(thread), nullptr, options));
-
-  bool isGuiThread = false;
-  auto syncRunnable =
-      MakeRefPtr<SyncRunnable>(NS_NewRunnableFunction(__func__, [&] {
-      }));
-  MOZ_ALWAYS_SUCCEEDS(syncRunnable->DispatchToThread(thread));
-
-  bool expectGuiThread = false;
-  EXPECT_EQ(expectGuiThread, isGuiThread);
-
-  thread->Shutdown();
-}
-#endif

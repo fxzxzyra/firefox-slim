@@ -23773,24 +23773,8 @@ interface nsISupportsPriority extends nsISupports {
 
 // https://searchfox.org/firefox-main/source/xpcom/threads/nsIThread.idl
 
-}  // global
-
-/** <!-- binding_to(idl, class, XPIDL_nsIThread_QoSPriority) --> */
-declare enum nsIThread_QoSPriority {
-  /** <!-- binding_to(idl, const, XPIDL_nsIThread_QoSPriority_QOS_PRIORITY_NORMAL) --> */
-  QOS_PRIORITY_NORMAL = 0,
-  /** <!-- binding_to(idl, const, XPIDL_nsIThread_QoSPriority_QOS_PRIORITY_LOW) --> */
-  QOS_PRIORITY_LOW = 1,
-}
-
-declare global {
-
-namespace nsIThread {
-  type QoSPriority = nsIThread_QoSPriority;
-}
-
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIThread) --> */
-interface nsIThread extends nsISerialEventTarget, Enums<typeof nsIThread_QoSPriority> {
+interface nsIThread extends nsISerialEventTarget {
   /** <!-- binding_to(idl, method, XPIDL_nsIThread_shutdown) --> */
   shutdown(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIThread_hasPendingEvents) --> */
@@ -25567,7 +25551,7 @@ interface nsIXPCComponents_Interfaces {
   nsIRunnablePriority: nsJSIID<nsIRunnablePriority>;
   nsISerialEventTarget: nsJSIID<nsISerialEventTarget>;
   nsISupportsPriority: nsJSIID<nsISupportsPriority>;
-  nsIThread: nsJSIID<nsIThread, typeof nsIThread_QoSPriority>;
+  nsIThread: nsJSIID<nsIThread>;
   nsINestedEventLoopCondition: nsJSIID<nsINestedEventLoopCondition>;
   nsIThreadManager: nsJSIID<nsIThreadManager>;
   nsIThreadShutdown: nsJSIID<nsIThreadShutdown>;

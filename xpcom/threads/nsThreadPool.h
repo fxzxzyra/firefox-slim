@@ -58,7 +58,6 @@ class nsThreadPool final : public mozilla::Runnable, public nsIThreadPool {
   mozilla::TimeDuration mIdleThreadGraceTimeout MOZ_GUARDED_BY(mMutex);
   mozilla::TimeDuration mIdleThreadMaxTimeout MOZ_GUARDED_BY(mMutex);
   mozilla::LinkedList<MRUIdleEntry> mMRUIdleThreads MOZ_GUARDED_BY(mMutex);
-  nsIThread::QoSPriority mQoSPriority MOZ_GUARDED_BY(mMutex);
   uint32_t mStackSize MOZ_GUARDED_BY(mMutex);
   nsCOMPtr<nsIThreadPoolListener> mListener MOZ_GUARDED_BY(mMutex);
   bool mShutdown MOZ_GUARDED_BY(mMutex);

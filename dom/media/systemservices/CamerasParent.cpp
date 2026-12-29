@@ -174,11 +174,9 @@ MakeAndAddRefVideoCaptureThreadAndSingletons() {
 
   if (!sVideoCaptureThread) {
     LOG("Spinning up WebRTC Cameras Thread");
-    nsIThreadManager::ThreadCreationOptions options;
     nsCOMPtr<nsIThread> videoCaptureThread;
     if (NS_FAILED(NS_NewNamedThread("VideoCapture",
-                                    getter_AddRefs(videoCaptureThread), nullptr,
-                                    options))) {
+                                    getter_AddRefs(videoCaptureThread)))) {
       return nullptr;
     }
     sVideoCaptureThread = videoCaptureThread.forget();

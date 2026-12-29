@@ -333,7 +333,6 @@ class nsThread : public nsIThreadInternal,
 
   const bool mIsMainThread;
   bool mUseHangMonitor;
-  const bool mIsUiThread;
   mozilla::Atomic<bool, mozilla::Relaxed>* mIsAPoolThreadFreePtr = nullptr;
 
   // Set to true if this thread creates a JSRuntime.
@@ -387,12 +386,5 @@ class nsThreadShutdownContext final : public nsIThreadShutdown {
   RefPtr<nsThread> mJoiningThread MOZ_GUARDED_BY(mJoiningThreadMutex);
   bool mThreadLeaked MOZ_GUARDED_BY(mJoiningThreadMutex) = false;
 };
-
-#if defined(XP_UNIX) && !defined(ANDROID) && !defined(DEBUG) && HAVE_UALARM && \
-    defined(_GNU_SOURCE)
-#  define MOZ_CANARY
-
-extern int sCanaryOutputFD;
-#endif
 
 #endif  // nsThread_h_

@@ -29,7 +29,6 @@
 #include "mozilla/Services.h"
 #include "mozilla/SpinEventLoopUntil.h"
 #include "mozilla/StaticLocalPtr.h"
-#include "mozilla/StaticPrefs_threads.h"
 #include "mozilla/TaskController.h"
 #include "mozilla/TimeStamp.h"
 #include "mozilla/dom/DocGroup.h"
@@ -57,33 +56,17 @@
 #  include "prtime.h"
 #endif
 
-#  ifdef __GLIBC__
-#    include <gnu/libc-version.h>
-#  endif
-#  include <sched.h>
-#  include <stdio.h>
-#  include <sys/mman.h>
-#  include <sys/resource.h>
-#  include <sys/time.h>
-
-
-#define HAVE_UALARM                                                        \
-  _BSD_SOURCE ||                                                           \
-      (_XOPEN_SOURCE >= 500 || _XOPEN_SOURCE && _XOPEN_SOURCE_EXTENDED) && \
-          !(_POSIX_C_SOURCE >= 200809L || _XOPEN_SOURCE >= 700)
-
-#if defined(XP_LINUX) && !defined(ANDROID) && defined(_GNU_SOURCE)
-#  define HAVE_SCHED_SETAFFINITY
+#ifdef __GLIBC__
+#  include <gnu/libc-version.h>
 #endif
+#include <sched.h>
+#include <stdio.h>
+#include <sys/mman.h>
+#include <sys/resource.h>
+#include <sys/time.h>
 
-
-#ifdef MOZ_CANARY
-#  include <execinfo.h>
-#  include <fcntl.h>
-#  include <signal.h>
-#  include <unistd.h>
-
-#  include "nsXULAppAPI.h"
+#ifdef _GNU_SOURCE
+#  define HAVE_SCHED_SETAFFINITY
 #endif
 
 using namespace mozilla;
@@ -532,10 +515,6 @@ void nsThread::InitCommon() {
 
 //-----------------------------------------------------------------------------
 
-#ifdef MOZ_CANARY
-int sCanaryOutputFD = -1;
-#endif
-
 nsThread::nsThread(NotNull<SynchronizedEventQueue*> aQueue,
                    MainThreadFlag aMainThread,
                    nsIThreadManager::ThreadCreationOptions aOptions)
@@ -552,16 +531,11 @@ nsThread::nsThread(NotNull<SynchronizedEventQueue*> aQueue,
       mPriority(PRIORITY_NORMAL),
       mIsMainThread(aMainThread == MAIN_THREAD),
       mUseHangMonitor(aMainThread == MAIN_THREAD),
-      mIsUiThread(aOptions.isUiThread),
       mIsAPoolThreadFreePtr(nullptr),
       mCanInvokeJS(false),
       mPerformanceCounterState(mNestedEventLoopDepth, mIsMainThread,
                                aOptions.longTaskLength) {
-  MOZ_ASSERT(!mIsUiThread,
-             "Non-main UI threads are only supported on Windows and macOS");
   if (mIsMainThread) {
-    MOZ_ASSERT(!mIsUiThread,
-               "Setting isUIThread is not supported for main threads");
     mozilla::TaskController::Get()->SetPerformanceCounterState(
         &mPerformanceCounterState);
   }
@@ -580,7 +554,6 @@ nsThread::nsThread()
       mPriority(PRIORITY_NORMAL),
       mIsMainThread(false),
       mUseHangMonitor(false),
-      mIsUiThread(false),
       mCanInvokeJS(false),
       mPerformanceCounterState(mNestedEventLoopDepth) {
   MOZ_ASSERT(!NS_IsMainThread());
@@ -1044,52 +1017,6 @@ nsThread::DispatchToQueue(already_AddRefed<nsIRunnable> aEvent,
   return NS_OK;
 }
 
-NS_IMETHODIMP nsThread::SetThreadQoS(nsIThread::QoSPriority aPriority) {
-  if (!StaticPrefs::threads_use_low_power_enabled()) {
-    return NS_OK;
-  }
-  // The approach here is to have a thread set itself for its QoS level,
-  // so we assert if we aren't on the current thread.
-  MOZ_ASSERT(IsOnCurrentThread(), "Can only change the current thread's QoS");
-
-  // Do nothing if an OS-specific implementation is unavailable.
-  return NS_OK;
-}
-
-#ifdef MOZ_CANARY
-void canary_alarm_handler(int signum);
-
-class Canary {
-  // XXX ToDo: support nested loops
- public:
-  Canary() {
-    if (sCanaryOutputFD > 0 && EventLatencyIsImportant()) {
-      signal(SIGALRM, canary_alarm_handler);
-      ualarm(15000, 0);
-    }
-  }
-
-  ~Canary() {
-    if (sCanaryOutputFD != 0 && EventLatencyIsImportant()) {
-      ualarm(0, 0);
-    }
-  }
-
-  static bool EventLatencyIsImportant() {
-    return NS_IsMainThread() && XRE_IsParentProcess();
-  }
-};
-
-void canary_alarm_handler(int signum) {
-  void* array[30];
-  const char msg[29] = "event took too long to run:\n";
-  // use write to be safe in the signal handler
-  write(sCanaryOutputFD, msg, sizeof(msg));
-  backtrace_symbols_fd(array, backtrace(array, 30), sCanaryOutputFD);
-}
-
-#endif
-
 #define NOTIFY_EVENT_OBSERVERS(observers_, func_, params_)                 \
   do {                                                                     \
     if (!observers_.IsEmpty()) {                                           \
@@ -1182,9 +1109,6 @@ nsThread::ProcessNextEvent(bool aMayWait, bool* aResult) {
 
   DrainDirectTasks();
 
-#ifdef MOZ_CANARY
-  Canary canary;
-#endif
   nsresult rv = NS_OK;
 
   bool usingTaskController = mIsMainThread;

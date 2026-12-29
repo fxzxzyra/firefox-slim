@@ -636,8 +636,6 @@ class ContentParent final : public PContentParent,
       nsIRemoteTab::NavigationType aNavigationType,
       const CancelContentJSOptions& aCancelContentJSOptions);
 
-  void SetMainThreadQoSPriority(nsIThread::QoSPriority aQoSPriority);
-
   // This is called when we are about to load a document for a content process.
   //
   // This method is used to eagerly send information to the content process

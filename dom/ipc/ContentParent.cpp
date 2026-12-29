@@ -67,7 +67,6 @@
 #include "mozilla/StaticPrefs_media.h"
 #include "mozilla/StaticPrefs_network.h"
 #include "mozilla/StaticPrefs_telemetry.h"
-#include "mozilla/StaticPrefs_threads.h"
 #include "mozilla/StaticPrefs_widget.h"
 #include "mozilla/StorageAccessAPIHelper.h"
 #include "mozilla/StyleSheet.h"
@@ -1477,13 +1476,6 @@ bool ContentParent::ShutDownProcess(ShutDownMethod aMethod) {
         SetInputPriorityEventEnabled(false);
         // If we did not earlier, let's signal the shutdown to JS now.
         SignalImpendingShutdownToContentJS();
-
-        // Adjust the QoS priorities for shutdown, if they exist.
-        if (StaticPrefs::threads_use_low_power_enabled() &&
-            StaticPrefs::
-                threads_lower_mainthread_priority_in_background_enabled()) {
-          SetMainThreadQoSPriority(nsIThread::QOS_PRIORITY_NORMAL);
-        }
 
         // Send the shutdown message with normal priority.
         if (SendShutdown()) {
@@ -5447,15 +5439,6 @@ void ContentParent::CancelContentJSExecutionIfRunning(
   ProcessHangMonitor::CancelContentJSExecutionIfRunning(
       mHangMonitorActor, aBrowserParent, aNavigationType,
       aCancelContentJSOptions);
-}
-
-void ContentParent::SetMainThreadQoSPriority(
-    nsIThread::QoSPriority aQoSPriority) {
-  if (!mHangMonitorActor) {
-    return;
-  }
-
-  ProcessHangMonitor::SetMainThreadQoSPriority(mHangMonitorActor, aQoSPriority);
 }
 
 nsresult ContentParent::AboutToLoadDocumentForChild(nsIChannel* aChannel) {

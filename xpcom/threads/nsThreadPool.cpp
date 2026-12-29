@@ -59,7 +59,6 @@ nsThreadPool::nsThreadPool()
           TimeDuration::FromMilliseconds(DEFAULT_IDLE_THREAD_GRACE_TIMEOUT_MS)),
       mIdleThreadMaxTimeout(
           TimeDuration::FromMilliseconds(DEFAULT_IDLE_THREAD_MAX_TIMEOUT_MS)),
-      mQoSPriority(nsIThread::QOS_PRIORITY_NORMAL),
       mStackSize(nsIThreadManager::DEFAULT_STACK_SIZE),
       mShutdown(false),
       mIsAPoolThreadFree(true) {
@@ -242,18 +241,6 @@ void nsThreadPool::ShutdownThread(nsIThread* aThread) {
       NS_DISPATCH_FALLIBLE);
 }
 
-NS_IMETHODIMP
-nsThreadPool::SetQoSForThreads(nsIThread::QoSPriority aPriority) {
-  MutexAutoLock lock(mMutex);
-  mQoSPriority = aPriority;
-
-  // We don't notify threads here to observe the change, because we don't want
-  // to create spurious wakeups during idle. Rather, we want threads to simply
-  // observe the change on their own if they wake up to do some task.
-
-  return NS_OK;
-}
-
 void nsThreadPool::NotifyChangeToAllIdleThreads() {
   for (auto* idleThread : mMRUIdleThreads) {
     idleThread->mEventsAvailable.Notify();
@@ -298,7 +285,6 @@ nsThreadPool::Run() {
   bool exitThread = false;
   MRUIdleEntry idleEntry(mMutex);
   bool wasIdle = false;
-  nsIThread::QoSPriority threadPriority = nsIThread::QOS_PRIORITY_NORMAL;
 
   // This thread is an nsThread created below with NS_NewNamedThread()
   static_cast<nsThread*>(current.get())
@@ -310,12 +296,6 @@ nsThreadPool::Run() {
     listener = mListener;
     LOG(("THRD-P(%p) enter %s\n", this, mName.get()));
 
-    // Go ahead and check for thread priority. If priority is normal, do nothing
-    // because threads are created with default priority.
-    if (threadPriority != mQoSPriority) {
-      current->SetThreadQoS(threadPriority);
-      threadPriority = mQoSPriority;
-    }
   }
 
   if (listener) {
@@ -335,12 +315,6 @@ nsThreadPool::Run() {
       DebugLogPoolStatus(lock, &idleEntry);
       idleEntry.mNotifiedSince = TimeStamp();
 #endif
-
-      // Before getting the next event, we can adjust priority as needed.
-      if (threadPriority != mQoSPriority) {
-        current->SetThreadQoS(threadPriority);
-        threadPriority = mQoSPriority;
-      }
 
       event = mEvents.GetEvent(lock, &lastEventDelay);
       if (!event) {

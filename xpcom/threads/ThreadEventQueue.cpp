@@ -8,7 +8,6 @@
 #include "ThreadEventTarget.h"
 #include "mozilla/EventQueue.h"
 #include "mozilla/ProfilerLabels.h"
-#include "mozilla/StaticPrefs_threads.h"
 #include "mozilla/TaskController.h"
 #include "nsComponentManagerUtils.h"
 #include "nsITargetShutdownTask.h"
