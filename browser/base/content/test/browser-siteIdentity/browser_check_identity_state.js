@@ -46,35 +46,10 @@ function getSecurityConnectionBG() {
     .getPropertyValue("list-style-image");
 }
 
-async function getReaderModeURL() {
-  // Gets the reader mode URL from "identity-popup mainView panel header span"
-  document.getElementById("identity-icon-box").click();
-  gIdentityHandler.refreshIdentityPopup();
-
-  let headerSpan = document.getElementById(
-    "identity-popup-mainView-panel-header-span"
-  );
-  await TestUtils.waitForCondition(() =>
-    headerSpan.innerHTML.includes("example.com")
-  );
-  return headerSpan.innerHTML;
-}
-
 // This test is slow on Linux debug e10s
 requestLongerTimeout(2);
 
 add_task(async function chromeUITest() {
-  // needs to be set due to bug in ion.js that occurs when testing
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["toolkit.pioneer.testCachedContent", "[]"],
-      ["toolkit.pioneer.testCachedAddons", "[]"],
-      // about:protections is loaded below, and its VPN card sets
-      // browser.contentblocking.report.hide_vpn_banner on the first visit.
-      ["browser.vpn_promo.enabled", false],
-    ],
-  });
-  // Might needs to be extended with new secure chrome pages
   // about:debugging is a secure chrome UI but is not tested for causing problems.
   let secureChromePages = [
     "addons",
@@ -83,6 +58,7 @@ add_task(async function chromeUITest() {
     "compat",
     "config",
     "downloads",
+    "firefoxview",
     "license",
     "performance",
     "policies",
@@ -111,6 +87,7 @@ add_task(async function chromeUITest() {
     "about:memory",
     "about:mozilla",
     "about:networking",
+    "about:newtab",
     "about:privatebrowsing",
     "about:robots",
     "about:serviceWorkers",
@@ -138,8 +115,6 @@ add_task(async function chromeUITest() {
       );
     });
   }
-
-  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_webpage() {
@@ -302,9 +277,9 @@ add_task(async function test_insecure() {
   let newTab = await loadNewTab("http://example.com/" + DUMMY);
   is(getIdentityMode(), NOT_SECURE_LABEL, "Identity should be not secure");
   is(
-    document.getElementById("identity-icon").getAttribute("tooltiptext"),
-    gNavigatorBundle.getString("identity.notSecure.tooltip"),
-    "The insecure lock icon has a correct tooltip text."
+    getConnectionState(),
+    "not-secure",
+    "The popup reports an insecure connection"
   );
 
   gBrowser.selectedTab = oldTab;
@@ -313,9 +288,9 @@ add_task(async function test_insecure() {
   gBrowser.selectedTab = newTab;
   is(getIdentityMode(), NOT_SECURE_LABEL, "Identity should be not secure");
   is(
-    document.getElementById("identity-icon").getAttribute("tooltiptext"),
-    gNavigatorBundle.getString("identity.notSecure.tooltip"),
-    "The insecure lock icon has a correct tooltip text."
+    getConnectionState(),
+    "not-secure",
+    "The popup reports an insecure connection"
   );
 
   gBrowser.removeTab(newTab);
@@ -661,16 +636,21 @@ add_task(async function test_about_uri() {
 });
 
 add_task(async function test_reader_uri() {
-  let newTab = await loadNewTab("about:reader?url=http://example.com");
-  gBrowser.selectedTab = newTab;
-  let readerURL = await getReaderModeURL();
-  is(
-    readerURL,
-    "Site information for example.com",
-    "should be the correct URI in reader mode"
+  await BrowserTestUtils.withNewTab(
+    "about:reader?url=http://example.com",
+    () => {
+      document.getElementById("identity-icon-box").click();
+      gIdentityHandler.refreshIdentityPopup();
+      const header = document.getElementById(
+        "identity-popup-mainView-panel-header-span"
+      );
+      is(
+        document.l10n.getAttributes(header).args.host,
+        "example.com",
+        "Reader mode identifies the original site in the identity popup"
+      );
+    }
   );
-
-  gBrowser.removeTab(newTab);
 });
 
 add_task(async function test_data_uri() {

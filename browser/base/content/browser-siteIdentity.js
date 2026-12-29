@@ -1183,14 +1183,6 @@ var gIdentityHandler = {
 
     // Push the appropriate strings out to the UI.
     document.l10n.setAttributes(
-      this._identityPopupMainViewHeaderLabel,
-      "identity-site-information",
-      {
-        host,
-      }
-    );
-
-    document.l10n.setAttributes(
       this._identityPopupSecurityView,
       "identity-header-security-with-host",
       {
