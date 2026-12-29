@@ -443,9 +443,7 @@ export var DownloadIntegration = {
       // On Unix, the umask of the process is respected.
       await IOUtils.setPermissions(aDownload.target.path, unixMode);
     } catch (ex) {
-      // We should report errors with making the permissions less restrictive
-      // or marking the file as read-only on Unix and Mac, but this should not
-      // prevent the download from completing.
+      // A permission change failure should not prevent completion.
       if (!DOMException.isInstance(ex)) {
         console.error(ex);
       }
@@ -779,20 +777,6 @@ export var DownloadIntegration = {
         }
       }
     );
-    return Promise.resolve();
-  },
-
-  /**
-   * Force a save on _store if it exists. Used to ensure downloads do not
-   * persist after being sanitized on Android.
-   *
-   * @returns {Promise<void>}
-   *   Resolves when _store.save() completes.
-   */
-  forceSave() {
-    if (this._store) {
-      return this._store.save();
-    }
     return Promise.resolve();
   },
 

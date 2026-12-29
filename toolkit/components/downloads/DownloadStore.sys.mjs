@@ -195,15 +195,7 @@ DownloadStore.prototype = {
         });
       } else {
         // Remove the file if there are no downloads to save at all.
-        try {
-          await IOUtils.remove(this.path);
-        } catch (ex) {
-          if (!(ex.name == "NotFoundError" || ex.name == "NotAllowedError")) {
-            throw ex;
-          }
-          // On Windows, we may get an access denied error instead of a no such
-          // file error if the file existed before, and was recently deleted.
-        }
+        await IOUtils.remove(this.path);
       }
     })();
   },

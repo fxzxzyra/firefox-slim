@@ -13,9 +13,6 @@ var { Integration } = ChromeUtils.importESModule(
 var { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
 );
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
 
 ChromeUtils.defineESModuleGetters(this, {
   DownloadPaths: "resource://gre/modules/DownloadPaths.sys.mjs",
@@ -940,7 +937,7 @@ add_setup(function test_common_initialize() {
     });
   });
 
-  // Serve the downloads from a domain located in the Internet zone on Windows.
+  // Resolve the download host locally for the test server.
   gHttpServer.identity.setPrimary(
     "http",
     "www.example.com",

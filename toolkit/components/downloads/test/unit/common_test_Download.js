@@ -246,8 +246,6 @@ add_task(async function test_channelIsForDownload_classFlags() {
  * Tests the permissions of the final target file once the download finished.
  */
 add_task(async function test_unix_permissions() {
-  // This test is only executed on some Desktop systems.
-
   let launcherPath = getTempFile("app-launcher").path;
 
   for (let startInTmpDir of [false, true]) {
@@ -283,12 +281,13 @@ add_task(async function test_unix_permissions() {
               launcherPath: launchWhenSucceeded && launcherPath,
             });
             await promiseDownloadStopped(download);
+            // The transfer may stop before downloadDone sets permissions.
+            await download.whenSucceeded();
           }
 
           let isTemporary = launchWhenSucceeded && isPrivate && startInTmpDir;
           let stat = await IOUtils.stat(download.target.path);
 
-          // On Linux
           // Temporary downloads should be read-only and not accessible to
           // other users, while permanently downloaded files should be
           // readable and writable as specified by the system umask.
@@ -1001,14 +1000,11 @@ add_task(
     Assert.ok(await IOUtils.exists(download.target.path));
     Assert.ok(await IOUtils.exists(download.target.partFilePath));
 
-    // On Unix, verify that the file with the partially downloaded data is not
-    // accessible by other users on the system.
-    if (Services.appinfo.OS == "Darwin" || Services.appinfo.OS == "Linux") {
-      Assert.equal(
-        (await IOUtils.stat(download.target.partFilePath)).permissions,
-        0o600
-      );
-    }
+    // Other users must not be able to read a partial download.
+    Assert.equal(
+      (await IOUtils.stat(download.target.partFilePath)).permissions,
+      0o600
+    );
 
     await download.cancel();
 
@@ -1425,10 +1421,6 @@ add_task(async function test_error_source_partial() {
  * Ensures a download error is reported when an RST packet is received.
  */
 add_task(async function test_error_source_netreset() {
-  if (AppConstants.platform == "win") {
-    return;
-  }
-
   let download;
   try {
     if (!gUseLegacySaver) {
@@ -1518,9 +1510,7 @@ add_task(async function test_error_target() {
     Assert.ok(!serializable.errorObj, "Ensure we didn't persist the errorObj");
     await promise;
   } finally {
-    // Restore the default permissions to allow deleting the file on Windows.
     if (targetFile.exists()) {
-      targetFile.permissions = FileUtils.PERMS_FILE;
       targetFile.remove(false);
     }
   }
@@ -1555,14 +1545,7 @@ add_task(async function test_error_restart() {
     }
     // A specific error object is thrown when writing to the target fails.
   } finally {
-    // Restore the default permissions to allow deleting the file on Windows.
     if (targetFile.exists()) {
-      targetFile.permissions = FileUtils.PERMS_FILE;
-
-      // Also for Windows, rename the file before deleting.  This makes the
-      // current file name available immediately for a new file, while deleting
-      // in place prevents creation of a file with the same name for some time.
-      targetFile.moveTo(null, targetFile.leafName + ".delete.tmp");
       targetFile.remove(false);
     }
   }
@@ -1872,10 +1855,6 @@ function allowDirectoriesDuring(innerTask) {
  * concerning the value of `getPreferredDownloadsDirectory()`.
  */
 add_task(
-  {
-    // nsIExternalHelperAppService (q.v.) doesn't implement this on Android
-    skip_if: AppConstants.platform === "android",
-  },
   allowDirectoriesDuring(
     async function test_preferredDownloadsDirectoryMatches() {
       const integrationDirectory =
@@ -2211,20 +2190,10 @@ add_task(async function test_showContainingDirectory() {
   let promiseDirectoryShown = waitForDirectoryShown();
   await download.showContainingDirectory();
   let path = await promiseDirectoryShown;
-  try {
-    new FileUtils.File(path);
-    do_throw("Should have failed because of an invalid path.");
-  } catch (ex) {
-    if (!(ex instanceof Components.Exception)) {
-      throw ex;
-    }
-    // Invalid paths on Windows are reported with NS_ERROR_FAILURE,
-    // but with NS_ERROR_FILE_UNRECOGNIZED_PATH on Mac/Linux
-    let validResult =
-      ex.result == Cr.NS_ERROR_FILE_UNRECOGNIZED_PATH ||
-      ex.result == Cr.NS_ERROR_FAILURE;
-    Assert.ok(validResult);
-  }
+  Assert.throws(
+    () => new FileUtils.File(path),
+    ex => ex.result == Cr.NS_ERROR_FILE_UNRECOGNIZED_PATH
+  );
 
   download = await Downloads.createDownload({
     source: { url: httpUrl("source.txt") },
@@ -2232,327 +2201,84 @@ add_task(async function test_showContainingDirectory() {
   });
 
   promiseDirectoryShown = waitForDirectoryShown();
-  download.showContainingDirectory();
-  await promiseDirectoryShown;
+  await download.showContainingDirectory();
+  Assert.equal(await promiseDirectoryShown, targetPath);
 });
 
-/**
- * download.launch() action with launcherPath
- */
+// Check the handler used both on completion and when reopening the file.
 add_task(async function test_launch() {
-  let customLauncher = getTempFile("app-launcher");
-
-  // Test both with and without setting a custom application.
-  for (let launcherPath of [null, customLauncher.path]) {
+  const customLauncher = getTempFile("app-launcher");
+  for (const options of [
+    {},
+    { launcherPath: customLauncher.path },
+    { launcherId: kLauncherId },
+  ]) {
+    const onCompletion = waitForFileLaunched();
     let download;
-    if (!gUseLegacySaver) {
-      // When testing DownloadCopySaver, we have control over the download, thus
-      // we can test that file is not launched if download.succeeded is not set.
+    if (gUseLegacySaver) {
+      download = await promiseStartLegacyDownload(httpUrl("source.txt"), {
+        ...options,
+        launchWhenSucceeded: true,
+      });
+      await promiseDownloadStopped(download);
+    } else {
       download = await Downloads.createDownload({
         source: httpUrl("source.txt"),
         target: getTempFile(TEST_TARGET_FILE_NAME).path,
-        launcherPath,
+        ...options,
         launchWhenSucceeded: true,
       });
+      await Assert.rejects(
+        download.launch(),
+        ex => ex.name == "Error",
+        "Cannot launch an incomplete download"
+      );
+      Assert.ok(download.launchWhenSucceeded);
+      await download.start();
+    }
 
-      try {
-        await download.launch();
-        do_throw("Can't launch download file as it has not completed yet");
-      } catch (ex) {
+    function checkHandler(result) {
+      if (options.launcherPath) {
+        Assert.equal(result.preferredAction, Ci.nsIMIMEInfo.useHelperApp);
+        Assert.ok(
+          result.preferredApplicationHandler
+            .QueryInterface(Ci.nsILocalHandlerApp)
+            .executable.equals(customLauncher)
+        );
+      } else if (options.launcherId) {
+        Assert.equal(result.preferredAction, Ci.nsIMIMEInfo.useHelperApp);
         Assert.equal(
-          ex.message,
-          "launch can only be called if the download succeeded"
+          result.preferredApplicationHandler.QueryInterface(Ci.nsIGIOHandlerApp)
+            .id,
+          kLauncherId
         );
-      }
-
-      Assert.ok(download.launchWhenSucceeded);
-      await download.start();
-    } else {
-      // When testing DownloadLegacySaver, the download is already started when
-      // it is created, thus we don't test calling "launch" before starting.
-      download = await promiseStartLegacyDownload(httpUrl("source.txt"), {
-        launcherPath,
-        launchWhenSucceeded: true,
-      });
-      Assert.ok(download.launchWhenSucceeded);
-      await promiseDownloadStopped(download);
-    }
-
-    let promiseFileLaunched = waitForFileLaunched();
-    download.launch();
-    let result = await promiseFileLaunched;
-
-    // Verify that the results match the test case.
-    if (!launcherPath) {
-      // This indicates that the default handler has been chosen.
-      Assert.strictEqual(result, null);
-    } else {
-      // Check the nsIMIMEInfo instance that would have been used for launching.
-      Assert.equal(result.preferredAction, Ci.nsIMIMEInfo.useHelperApp);
-      Assert.ok(
-        result.preferredApplicationHandler
-          .QueryInterface(Ci.nsILocalHandlerApp)
-          .executable.equals(customLauncher)
-      );
-    }
-  }
-});
-
-/**
- * download.launch() action with launcherId
- */
-add_task(
-  {
-    skip_if: () => mozinfo.os != "linux", // This test is relevant only for Linux.
-  },
-  async function test_launch_id() {
-    // Test both with and without setting a custom application.
-    for (let launcherId of [null, kLauncherId]) {
-      let download;
-      if (!gUseLegacySaver) {
-        // When testing DownloadCopySaver, we have control over the download, thus
-        // we can test that file is not launched if download.succeeded is not set.
-        download = await Downloads.createDownload({
-          source: httpUrl("source.txt"),
-          target: getTempFile(TEST_TARGET_FILE_NAME).path,
-          launcherId,
-          launchWhenSucceeded: true,
-        });
-
-        try {
-          await download.launch();
-          do_throw("Can't launch download file as it has not completed yet");
-        } catch (ex) {
-          Assert.equal(
-            ex.message,
-            "launch can only be called if the download succeeded"
-          );
-        }
-
-        Assert.ok(download.launchWhenSucceeded);
-        await download.start();
       } else {
-        // When testing DownloadLegacySaver, the download is already started when
-        // it is created, thus we don't test calling "launch" before starting.
-        download = await promiseStartLegacyDownload(httpUrl("source.txt"), {
-          launcherId,
-          launchWhenSucceeded: true,
-        });
-        Assert.ok(download.launchWhenSucceeded);
-        await promiseDownloadStopped(download);
-      }
-
-      let promiseFileLaunched = waitForFileLaunched();
-      download.launch();
-      let result = await promiseFileLaunched;
-      // Verify that the results match the test case.
-      if (!launcherId) {
-        // This indicates that the default handler has been chosen.
         Assert.strictEqual(result, null);
-      } else {
-        // Check the nsIMIMEInfo instance that would have been used for launching.
-        let launcher = Cc["@mozilla.org/gio-service;1"]
-          .getService(Ci.nsIGIOService)
-          .createHandlerAppFromAppId(launcherId);
-
-        Assert.equal(result.preferredAction, Ci.nsIMIMEInfo.useHelperApp);
-        Assert.ok(
-          result.preferredApplicationHandler
-            .QueryInterface(Ci.nsIGIOHandlerApp)
-            .equals(launcher)
-        );
       }
     }
-  }
-);
 
-/**
- * Test passing an invalid path as the launcherPath property.
- */
-add_task(async function test_launcherPath_invalid() {
-  let download = await Downloads.createDownload({
-    source: { url: httpUrl("source.txt") },
-    target: { path: getTempFile(TEST_TARGET_FILE_NAME).path },
-    launcherPath: " ",
-  });
-
-  let promiseDownloadLaunched = new Promise(resolve => {
-    let waitFn = base => {
-      let launchOverride = {
-        launchDownload() {
-          Integration.downloads.unregister(waitFn);
-          let superPromise = super.launchDownload(...arguments);
-          resolve(superPromise);
-          return superPromise;
-        },
-      };
-      Object.setPrototypeOf(launchOverride, base);
-      return launchOverride;
-    };
-    Integration.downloads.register(waitFn);
-  });
-
-  await download.start();
-  try {
-    download.launch();
-    await promiseDownloadLaunched;
-    do_throw("Can't launch file with invalid custom launcher");
-  } catch (ex) {
-    if (!(ex instanceof Components.Exception)) {
-      throw ex;
-    }
-    // Invalid paths on Windows are reported with NS_ERROR_FAILURE,
-    // but with NS_ERROR_FILE_UNRECOGNIZED_PATH on Mac/Linux
-    let validResult =
-      ex.result == Cr.NS_ERROR_FILE_UNRECOGNIZED_PATH ||
-      ex.result == Cr.NS_ERROR_FAILURE;
-    Assert.ok(validResult);
+    checkHandler(await onCompletion);
+    Assert.ok(!download.launchWhenSucceeded);
+    const onReopen = waitForFileLaunched();
+    await download.launch();
+    checkHandler(await onReopen);
   }
 });
 
-/**
- * Test passing an invalid id as the launcherId property.
- */
-add_task(
-  {
-    skip_if: () => mozinfo.os != "linux", // This test is relevant only for Linux.
-  },
-  async function test_launcherId_invalid() {
-    let download = await Downloads.createDownload({
-      source: { url: httpUrl("source.txt") },
-      target: { path: getTempFile(TEST_TARGET_FILE_NAME).path },
-      launcherId: " ",
+add_task(async function test_invalid_launcher() {
+  for (const [options, result] of [
+    [{ launcherPath: " " }, Cr.NS_ERROR_FILE_UNRECOGNIZED_PATH],
+    [{ launcherId: " " }, Cr.NS_ERROR_FAILURE],
+  ]) {
+    const download = await Downloads.createDownload({
+      source: httpUrl("source.txt"),
+      target: getTempFile(TEST_TARGET_FILE_NAME).path,
+      ...options,
     });
-    todo_check_true(false, "Size should not be zero.");
-
-    let promiseDownloadLaunched = new Promise(resolve => {
-      let waitFn = base => {
-        let launchOverride = {
-          launchDownload() {
-            Integration.downloads.unregister(waitFn);
-            let superPromise = super.launchDownload(...arguments);
-            resolve(superPromise);
-            return superPromise;
-          },
-        };
-        Object.setPrototypeOf(launchOverride, base);
-        return launchOverride;
-      };
-      Integration.downloads.register(waitFn);
-    });
-
     await download.start();
-    try {
-      download.launch();
-      await promiseDownloadLaunched;
-      do_throw("Can't launch file with invalid custom launcher");
-    } catch (ex) {
-      if (!(ex instanceof Components.Exception)) {
-        throw ex;
-      }
-      let validResult = ex.result == Cr.NS_ERROR_FAILURE;
-      Assert.ok(validResult);
-    }
-  }
-);
-
-/**
- * Tests that download.launch() is automatically called after
- * the download finishes if download.launchWhenSucceeded = true
- */
-add_task(async function test_launchWhenSucceeded() {
-  let customLauncher = getTempFile("app-launcher");
-
-  // Test both with and without setting a custom application.
-  for (let launcherPath of [null, customLauncher.path]) {
-    let promiseFileLaunched = waitForFileLaunched();
-
-    if (!gUseLegacySaver) {
-      let download = await Downloads.createDownload({
-        source: httpUrl("source.txt"),
-        target: getTempFile(TEST_TARGET_FILE_NAME).path,
-        launchWhenSucceeded: true,
-        launcherPath,
-      });
-      await download.start();
-    } else {
-      let download = await promiseStartLegacyDownload(httpUrl("source.txt"), {
-        launcherPath,
-        launchWhenSucceeded: true,
-      });
-      await promiseDownloadStopped(download);
-    }
-
-    let result = await promiseFileLaunched;
-
-    // Verify that the results match the test case.
-    if (!launcherPath) {
-      // This indicates that the default handler has been chosen.
-      Assert.strictEqual(result, null);
-    } else {
-      // Check the nsIMIMEInfo instance that would have been used for launching.
-      Assert.equal(result.preferredAction, Ci.nsIMIMEInfo.useHelperApp);
-      Assert.ok(
-        result.preferredApplicationHandler
-          .QueryInterface(Ci.nsILocalHandlerApp)
-          .executable.equals(customLauncher)
-      );
-    }
+    await Assert.rejects(download.launch(), ex => ex.result == result);
   }
 });
-
-/**
- * Tests that download.launch() is automatically called after
- * the download finishes if download.launchWhenSucceeded = true
- *
- * This is version when using launcherId property instead of launcherPath.
- */
-add_task(
-  {
-    skip_if: () => mozinfo.os != "linux", // This test is relevant only for Linux.
-  },
-  async function test_launchWhenSucceeded() {
-    // Test both with and without setting a custom application.
-    for (let launcherId of [null, kLauncherId]) {
-      let promiseFileLaunched = waitForFileLaunched();
-
-      if (!gUseLegacySaver) {
-        let download = await Downloads.createDownload({
-          source: httpUrl("source.txt"),
-          target: getTempFile(TEST_TARGET_FILE_NAME).path,
-          launchWhenSucceeded: true,
-          launcherId,
-        });
-        await download.start();
-      } else {
-        let download = await promiseStartLegacyDownload(httpUrl("source.txt"), {
-          launcherId,
-          launchWhenSucceeded: true,
-        });
-        await promiseDownloadStopped(download);
-      }
-
-      let result = await promiseFileLaunched;
-
-      // Verify that the results match the test case.
-      if (!launcherId) {
-        // This indicates that the default handler has been chosen.
-        Assert.strictEqual(result, null, "Result expected to be null");
-      } else {
-        // Check the nsIMIMEInfo instance that would have been used for launching.
-        Assert.equal(result.preferredAction, Ci.nsIMIMEInfo.useHelperApp);
-        let launcher = Cc["@mozilla.org/gio-service;1"]
-          .getService(Ci.nsIGIOService)
-          .createHandlerAppFromAppId(launcherId);
-        Assert.ok(
-          result.preferredApplicationHandler
-            .QueryInterface(Ci.nsIGIOHandlerApp)
-            .equals(launcher)
-        );
-      }
-    }
-  }
-);
 
 /**
  * Tests that the proper content type is set for a normal download.

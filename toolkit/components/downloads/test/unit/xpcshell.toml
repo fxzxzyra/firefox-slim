@@ -1,8 +1,5 @@
 [DEFAULT]
 head = "head.js"
-run-if = [
-  "os != 'android'",
-]
 prefs = ["toolkit.download.loglevel='Debug'"]
 tags = "os_integration"
 

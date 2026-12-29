@@ -242,17 +242,8 @@ export const Downloads = {
   _summaries: {},
 
   /**
-   * Returns the system downloads directory asynchronously.
-   *   Mac OSX:
-   *     User downloads directory
-   *   XP/2K:
-   *     My Documents/Downloads
-   *   Vista and others:
-   *     User downloads directory
-   *   Linux:
-   *     XDG user dir spec, with a fallback to Home/Downloads
-   *   Android:
-   *     standard downloads directory i.e. /sdcard
+   * Returns the XDG downloads directory, falling back to Downloads in the
+   * user's home directory.
    *
    * @returns {Promise<string>}
    *   Resolves to the downloads directory path.

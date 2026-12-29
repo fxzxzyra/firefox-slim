@@ -2796,13 +2796,7 @@ DownloadCopySaver.prototype = {
       try {
         await IOUtils.remove(path, { recursive });
       } catch (ex) {
-        // On Windows we may get an access denied error instead of a no such
-        // file error if the file existed before, and was recently deleted. This
-        // is likely to happen when the component that executed the download has
-        // just deleted the target file itself.
-        if (!["NotFoundError", "NotAllowedError"].includes(ex.name)) {
-          console.error(ex);
-        }
+        console.error(ex);
       }
     }
 

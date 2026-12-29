@@ -31,33 +31,12 @@ function testCreateNiceUniqueFile(aTempFile, aExpectedLeafName) {
 }
 
 add_task(async function test_sanitize() {
-  // Platform-dependent conversion of special characters to spaces.
   const kSpecialChars = 'A:*?|""<<>>;,+=[]B][=+,;>><<""|?*:C';
-  if (AppConstants.platform == "android") {
-    testSanitize(kSpecialChars, "A________________B________________C");
-    testSanitize(" :: Website :: ", "__ Website __");
-    testSanitize("* Website!", "_ Website!");
-    testSanitize("Website | Page!", "Website _ Page!");
-    testSanitize("Directory Listing: /a/b/", "Directory Listing_ _a_b_");
-  } else if (AppConstants.platform == "win") {
-    testSanitize(kSpecialChars, "A__________;,+=[]B][=+,;__________C");
-    testSanitize(" :: Website :: ", "__ Website __");
-    testSanitize("* Website!", "_ Website!");
-    testSanitize("Website | Page!", "Website _ Page!");
-    testSanitize("Directory Listing: /a/b/", "Directory Listing_ _a_b_");
-  } else if (AppConstants.platform == "macosx") {
-    testSanitize(kSpecialChars, "A__________;,+=[]B][=+,;__________C");
-    testSanitize(" :: Website :: ", "__ Website __");
-    testSanitize("* Website!", "_ Website!");
-    testSanitize("Website | Page!", "Website _ Page!");
-    testSanitize("Directory Listing: /a/b/", "Directory Listing_ _a_b_");
-  } else {
-    testSanitize(kSpecialChars, "A__________;,+=[]B][=+,;__________C");
-    testSanitize(" :: Website :: ", "__ Website __");
-    testSanitize("* Website!", "_ Website!");
-    testSanitize("Website | Page!", "Website _ Page!");
-    testSanitize("Directory Listing: /a/b/", "Directory Listing_ _a_b_");
-  }
+  testSanitize(kSpecialChars, "A__________;,+=[]B][=+,;__________C");
+  testSanitize(" :: Website :: ", "__ Website __");
+  testSanitize("* Website!", "_ Website!");
+  testSanitize("Website | Page!", "Website _ Page!");
+  testSanitize("Directory Listing: /a/b/", "Directory Listing_ _a_b_");
 
   // Conversion of consecutive runs of slashes and backslashes to underscores.
   testSanitize("\\ \\\\Website\\/Page// /", "_ __Website__Page__ _");
@@ -143,9 +122,6 @@ add_task(async function test_splitBaseNameAndExtension() {
   // Corner cases. A name ending with a dot technically has no extension, but
   // we consider the ending dot separately from the base name so that modifying
   // the latter never results in an extension being introduced accidentally.
-  // Names beginning with a dot are hidden files on Unix-like platforms and if
-  // their name doesn't contain another dot they should have no extension, but
-  // on Windows the whole name is considered as an extension.
   testSplitBaseNameAndExtension("base.", ["base", "."]);
   testSplitBaseNameAndExtension(".ext", ["", ".ext"]);
 
