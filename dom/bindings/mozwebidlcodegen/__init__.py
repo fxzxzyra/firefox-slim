@@ -23,67 +23,35 @@ from mozfile import json
 # There are various imports in this file in functions to avoid adding
 # dependencies to config.status. See bug 949875.
 
-# Limit the count on Windows, because of bug 1889842 and also the
-# inefficiency of fork on Windows.
 USE_THREADS = hasattr(sys, "_is_gil_enabled") and not sys._is_gil_enabled()
-DEFAULT_PROCESS_COUNT = 4 if sys.platform == "win32" else cpu_count()
 
 
-class WebIDLPool:
-    """
-    Distribute generation load across several threads or processes, avoiding
-    redundant state copies.
-    """
+def _init_worker(manager):
+    # Transfer the parsed configuration once per process, not once per file.
+    global _worker_manager
+    _worker_manager = manager
 
-    GeneratorState = None
 
-    def __init__(self, GeneratorState, *, processes=None):
-        if processes is None:
-            processes = DEFAULT_PROCESS_COUNT
+def _generate_binding(filename):
+    return _worker_manager._generate_build_files_for_webidl(filename)
 
-        # As a special case, don't spawn an extra process if processes=1
-        if processes == 1:
-            WebIDLPool._init(GeneratorState)
 
-            class SeqExecutor:
-                def map(self, *args):
-                    return map(*args)
+def _generate_bindings(manager, filenames, processes):
+    if processes is None:
+        processes = cpu_count()
+    generate = manager._generate_build_files_for_webidl
+    if processes == 1 or len(filenames) <= 1:
+        return list(map(generate, filenames))
 
-            self.executor = SeqExecutor()
-        elif USE_THREADS:
-            self.executor = futures.ThreadPoolExecutor(
-                max_workers=processes,
-                initializer=WebIDLPool._init,
-                initargs=(GeneratorState,),
-            )
-        else:
-            self.executor = futures.ProcessPoolExecutor(
-                max_workers=processes,
-                initializer=WebIDLPool._init,
-                initargs=(GeneratorState,),
-            )
+    workers = min(processes, len(filenames))
+    if USE_THREADS:
+        with futures.ThreadPoolExecutor(max_workers=workers) as pool:
+            return list(pool.map(generate, filenames))
 
-    def run(self, filenames):
-        return list(self.executor.map(WebIDLPool._run, filenames))
-
-    def close(self):
-        shutdown = getattr(self.executor, "shutdown", None)
-        if shutdown is not None:
-            shutdown(wait=True)
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, exc_type, exc_value, traceback):
-        self.close()
-
-    @staticmethod
-    def _init(GeneratorState):
-        WebIDLPool.GeneratorState = GeneratorState
-
-    @staticmethod
-    def _run(filename):
-        return WebIDLPool.GeneratorState._generate_build_files_for_webidl(filename)
+    with futures.ProcessPoolExecutor(
+        max_workers=workers, initializer=_init_worker, initargs=(manager,)
+    ) as pool:
+        return list(pool.map(_generate_binding, filenames))
 
 
 class BuildResult:
@@ -348,8 +316,8 @@ class WebIDLCodegenManager(LoggingMixin):
         3. If an output file is missing, ensure it is present by performing
            necessary regeneration.
 
-        if `processes` is set to None, run in parallel using the
-        multiprocess.Pool default. If set to 1, don't use extra processes.
+        By default, use up to one worker per available CPU. Set `processes`
+        to 1 to generate bindings in the calling thread.
         """
         # Despite #1 above, we assume the build system is smart enough to not
         # invoke us if nothing has changed. Therefore, any invocation means
@@ -382,12 +350,8 @@ class WebIDLCodegenManager(LoggingMixin):
             d.identifier.name for d in self._config.getDictionariesConvertibleFromJS()
         )
 
-        # Distribute the generation load across several processes. This requires
-        # a) that `self' is serializable and b) that `self' is unchanged by
-        # _generate_build_files_for_webidl(...)
         ordered_changed_inputs = sorted(changed_inputs)
-        with WebIDLPool(self, processes=processes) as pool:
-            generation_results = pool.run(ordered_changed_inputs)
+        generation_results = _generate_bindings(self, ordered_changed_inputs, processes)
 
         # Generate bindings from .webidl files.
         for filename, generation_result in zip(
