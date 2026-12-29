@@ -16,35 +16,6 @@
 #include <unistd.h>
 #include <string.h>
 
-#if defined(__DragonFly__) || defined(__FreeBSD__) || defined(__NetBSD__) || \
-    defined(__OpenBSD__)
-#  include <sys/param.h>
-#  include <sys/sysctl.h>
-#endif
-
-#if defined(__DragonFly__) || defined(__FreeBSD__)
-#  include <sys/user.h>
-#endif
-
-#if defined(__NetBSD__)
-#  undef KERN_PROC
-#  define KERN_PROC KERN_PROC2
-#  define KINFO_PROC struct kinfo_proc2
-#else
-#  define KINFO_PROC struct kinfo_proc
-#endif
-
-#if defined(__DragonFly__)
-#  define KP_START_SEC kp_start.tv_sec
-#  define KP_START_USEC kp_start.tv_usec
-#elif defined(__FreeBSD__)
-#  define KP_START_SEC ki_start.tv_sec
-#  define KP_START_USEC ki_start.tv_usec
-#else
-#  define KP_START_SEC p_ustart_sec
-#  define KP_START_USEC p_ustart_usec
-#endif
-
 #include "mozilla/RoundedMulDiv.h"
 #include "mozilla/Sprintf.h"
 #include "mozilla/TimeStamp.h"
@@ -153,7 +124,7 @@ TimeStamp TimeStamp::Now(bool aHighResolution) {
   return TimeStamp(ClockTimeNs(CLOCK_MONOTONIC));
 }
 
-#if defined(XP_LINUX) || defined(ANDROID)
+#if defined(XP_LINUX) && !defined(__wasi__)
 
 // Calculates the amount of jiffies that have elapsed since boot and up to the
 // starttime value of a specific process as found in its /proc/*/stat file.
@@ -243,53 +214,6 @@ uint64_t TimeStamp::ComputeProcessUptime() {
   pthread_join(uptime_pthread, nullptr);
 
   return uptime / kNsPerUs;
-}
-
-#elif defined(__DragonFly__) || defined(__FreeBSD__) || defined(__NetBSD__) || \
-    defined(__OpenBSD__)
-
-// Computes and returns the process uptime in us on various BSD flavors.
-// Returns 0 if an error was encountered.
-
-uint64_t TimeStamp::ComputeProcessUptime() {
-  struct timespec ts;
-  int rv = clock_gettime(CLOCK_REALTIME, &ts);
-
-  if (rv == -1) {
-    return 0;
-  }
-
-  int mib[] = {
-      // clang-format off
-      CTL_KERN,
-      KERN_PROC,
-      KERN_PROC_PID,
-      getpid(),
-#  if defined(__NetBSD__) || defined(__OpenBSD__)
-      sizeof(KINFO_PROC),
-      1,
-#  endif
-      // clang-format on
-  };
-  u_int mibLen = sizeof(mib) / sizeof(mib[0]);
-
-  KINFO_PROC proc;
-  size_t bufferSize = sizeof(proc);
-  rv = sysctl(mib, mibLen, &proc, &bufferSize, nullptr, 0);
-
-  if (rv == -1) {
-    return 0;
-  }
-
-  uint64_t startTime = ((uint64_t)proc.KP_START_SEC * kNsPerSec) +
-                       (proc.KP_START_USEC * kNsPerUs);
-  uint64_t now = ((uint64_t)ts.tv_sec * kNsPerSec) + ts.tv_nsec;
-
-  if (startTime > now) {
-    return 0;
-  }
-
-  return (now - startTime) / kNsPerUs;
 }
 
 #else

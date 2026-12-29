@@ -33,8 +33,6 @@ struct TimeStampInitialization {
   TimeStampInitialization() {
     TimeStamp::Startup();
     mFirstTimeStamp = TimeStamp::Now();
-    // On Windows < 10, initializing the uptime requires `mFirstTimeStamp` to be
-    // valid.
     mozilla::InitializeUptime();
   }
 

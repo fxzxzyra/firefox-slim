@@ -369,20 +369,9 @@ class TimeStamp {
   constexpr TimeStamp() : mValue(0) {}
   // Default copy-constructor and assignment are OK
 
-  /**
-   * The system timestamps are the same as the TimeStamp
-   * retrieved by mozilla::TimeStamp. Since we need this for
-   * vsync timestamps, we enable the creation of mozilla::TimeStamps
-   * on platforms that support vsync aligned refresh drivers / compositors
-   * Verified true as of Jan 31, 2015: B2G and OS X
-   * False on Windows 7
-   * Android's event time uses CLOCK_MONOTONIC via SystemClock.uptimeMilles.
-   * So it is same value of TimeStamp posix implementation.
-   * Wayland/GTK event time also uses CLOCK_MONOTONIC on Weston/Mutter
-   * compositors.
-   * UNTESTED ON OTHER PLATFORMS
-   */
-#if defined(XP_DARWIN) || defined(MOZ_WIDGET_ANDROID) || defined(MOZ_WIDGET_GTK)
+#ifdef MOZ_WIDGET_GTK
+  // Wayland compositors such as Weston and Mutter use CLOCK_MONOTONIC
+  // for event timestamps, matching the clock used by TimeStamp.
   static TimeStamp FromSystemTime(int64_t aSystemTime) {
     static_assert(sizeof(aSystemTime) == sizeof(TimeStampValue),
                   "System timestamp should be same units as TimeStampValue");
@@ -413,15 +402,7 @@ class TimeStamp {
 
   /**
    * Return a (coarse) timestamp reflecting the current elapsed system time.
-   * NowLoRes() behaves different depending on the OS:
-   *
-   * Windows: NowLoRes() == Now(), uses always QueryPerformanceCounter.
-   * MacOS:   NowLoRes() == Now(), uses always mach_absolute_time.
-   * Posix:   If the kernel supports CLOCK_MONOTONIC_COARSE use that,
-   *          CLOCK_MONOTONIC otherwise.
-   *
-   * Used to promise better performance, which might still be true only for
-   * Posix.
+   * Uses CLOCK_MONOTONIC_COARSE when available, otherwise CLOCK_MONOTONIC.
    */
   static TimeStamp NowLoRes() { return Now(false); }
 
@@ -454,17 +435,6 @@ class TimeStamp {
 
 #ifdef XP_LINUX
   uint64_t RawClockMonotonicNanosecondsSinceBoot() const {
-    return static_cast<uint64_t>(mValue);
-  }
-#endif
-
-#ifdef XP_DARWIN
-  // Returns the number of nanoseconds since the mach_absolute_time origin.
-  MFBT_API uint64_t RawMachAbsoluteTimeNanoseconds() const;
-#endif
-
-#ifdef XP_WIN
-  uint64_t RawQueryPerformanceCounterValue() const {
     return static_cast<uint64_t>(mValue);
   }
 #endif

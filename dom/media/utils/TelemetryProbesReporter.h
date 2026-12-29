@@ -117,13 +117,13 @@ class TelemetryProbesReporter final {
       if (IsStarted()) {
         return;
       }
-      mStartTime = Some(AwakeTimeStamp::NowLoRes());
+      mStartTime = Some(AwakeTimeStamp::Now());
     }
     void Pause() {
       if (!IsStarted()) {
         return;
       }
-      mSum = (AwakeTimeStamp::NowLoRes() - mStartTime.value());
+      mSum = (AwakeTimeStamp::Now() - mStartTime.value());
       mStartTime = Nothing();
     }
     bool IsStarted() const { return mStartTime.isSome(); }
@@ -140,7 +140,7 @@ class TelemetryProbesReporter final {
       if (!IsStarted()) {
         return mSum.ToSeconds();
       }
-      return (AwakeTimeStamp::NowLoRes() - mStartTime.value()).ToSeconds();
+      return (AwakeTimeStamp::Now() - mStartTime.value()).ToSeconds();
     }
 
    private:
