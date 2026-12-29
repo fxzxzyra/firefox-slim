@@ -146,8 +146,6 @@ export const ProxyTypes = {
 
 /** Proxy configuration object representation. */
 export class ProxyConfiguration {
-  #previousValuesForPreferences;
-
   /** @class */
   constructor() {
     this.proxyType = null;
@@ -160,99 +158,6 @@ export class ProxyConfiguration {
     this.socksProxyPort = null;
     this.socksVersion = null;
     this.proxyAutoconfigUrl = null;
-
-    // List of applied preferences to clean up on destroy.
-    this.#previousValuesForPreferences = new Set();
-  }
-
-  destroy() {
-    for (const { type, name, value } of this.#previousValuesForPreferences) {
-      if (type === "int") {
-        Services.prefs.setIntPref(name, value);
-      } else if (type === "string") {
-        Services.prefs.setStringPref(name, value);
-      }
-    }
-
-    this.#previousValuesForPreferences = new Set();
-  }
-
-  /**
-   * Sets Firefox proxy settings.
-   *
-   * @returns {boolean}
-   *     True if proxy settings were updated as a result of calling this
-   *     function, or false indicating that this function acted as
-   *     a no-op.
-   */
-  init() {
-    switch (this.proxyType) {
-      case ProxyTypes.Autodetect:
-        this.#setPreference("network.proxy.type", 4);
-        return true;
-
-      case ProxyTypes.Direct:
-        this.#setPreference("network.proxy.type", 0);
-        return true;
-
-      case ProxyTypes.Manual:
-        this.#setPreference("network.proxy.type", 1);
-
-        if (this.httpProxy) {
-          this.#setPreference("network.proxy.http", this.httpProxy, "string");
-          if (Number.isInteger(this.httpProxyPort)) {
-            this.#setPreference("network.proxy.http_port", this.httpProxyPort);
-          }
-        }
-
-        if (this.sslProxy) {
-          this.#setPreference("network.proxy.ssl", this.sslProxy, "string");
-          if (Number.isInteger(this.sslProxyPort)) {
-            this.#setPreference("network.proxy.ssl_port", this.sslProxyPort);
-          }
-        }
-
-        if (this.socksProxy) {
-          this.#setPreference("network.proxy.socks", this.socksProxy, "string");
-          if (Number.isInteger(this.socksProxyPort)) {
-            this.#setPreference(
-              "network.proxy.socks_port",
-              this.socksProxyPort
-            );
-          }
-          if (this.socksVersion) {
-            this.#setPreference(
-              "network.proxy.socks_version",
-              this.socksVersion
-            );
-          }
-        }
-
-        if (this.noProxy) {
-          this.#setPreference(
-            "network.proxy.no_proxies_on",
-            this.noProxy.join(", "),
-            "string"
-          );
-        }
-        return true;
-
-      case ProxyTypes.Pac:
-        this.#setPreference("network.proxy.type", 2);
-        this.#setPreference(
-          "network.proxy.autoconfig_url",
-          this.proxyAutoconfigUrl,
-          "string"
-        );
-        return true;
-
-      case ProxyTypes.System:
-        this.#setPreference("network.proxy.type", 5);
-        return true;
-
-      default:
-        return false;
-    }
   }
 
   /**
@@ -449,28 +354,12 @@ export class ProxyConfiguration {
   toString() {
     return "[object Proxy]";
   }
+}
 
-  #setPreference(name, value, type = "int") {
-    let prevValue;
-
-    if (type === "int") {
-      if (Services.prefs.getPrefType(name) != Services.prefs.PREF_INVALID) {
-        prevValue = Services.prefs.getIntPref(name);
-      }
-
-      Services.prefs.setIntPref(name, value);
-    } else if (type === "string") {
-      if (Services.prefs.getPrefType(name) != Services.prefs.PREF_INVALID) {
-        prevValue = Services.prefs.getStringPref(name);
-      }
-
-      Services.prefs.setStringPref(name, value);
-    }
-
-    if (prevValue !== undefined) {
-      this.#previousValuesForPreferences.add({ name, type, value: prevValue });
-    }
-  }
+// A session uses the process environment. BiDi user contexts have their own
+// channel filter and can still use other proxy types.
+function supportsSessionProxy(proxy) {
+  return proxy?.proxyType == null || proxy.proxyType === ProxyTypes.System;
 }
 
 export class Capabilities extends Map {
@@ -531,8 +420,15 @@ export class Capabilities extends Map {
   set(key, value) {
     if (key === "timeouts" && !(value instanceof Timeouts)) {
       throw new TypeError();
-    } else if (key === "proxy" && !(value instanceof ProxyConfiguration)) {
-      throw new TypeError();
+    } else if (key === "proxy") {
+      if (!(value instanceof ProxyConfiguration)) {
+        throw new TypeError();
+      }
+      if (!supportsSessionProxy(value)) {
+        throw new lazy.error.SessionNotCreatedError(
+          "Unsupported session proxy type"
+        );
+      }
     }
 
     return super.set(key, value);
@@ -1032,6 +928,8 @@ export function validateCapabilities(capabilities) {
  *
  * @throws {InvalidArgumentError}
  *     If <var>capabilities</var> do not satisfy the criteria.
+ * @throws {SessionNotCreatedError}
+ *     If no candidate supports the session proxy configuration.
  */
 export function processCapabilities(params) {
   const { capabilities } = params;
@@ -1055,20 +953,17 @@ export function processCapabilities(params) {
   const validatedFirstMatchCapabilities =
     allFirstMatchCapabilities.map(validateCapabilities);
 
-  const mergedCapabilities = [];
-  validatedFirstMatchCapabilities.forEach(firstMatchCapabilities => {
-    const merged = mergeCapabilities(
-      requiredCapabilities,
-      firstMatchCapabilities
+  const mergedCapabilities = validatedFirstMatchCapabilities.map(candidate =>
+    mergeCapabilities(requiredCapabilities, candidate)
+  );
+  const matchedCapabilities = mergedCapabilities.find(candidate =>
+    supportsSessionProxy(candidate.proxy)
+  );
+  if (!matchedCapabilities) {
+    throw new lazy.error.SessionNotCreatedError(
+      "No matching proxy configuration"
     );
-    mergedCapabilities.push(merged);
-  });
-
-  // TODO: Bug 1836288. Implement the capability matching logic
-  // for "browserName", "browserVersion", "platformName", and
-  // "unhandledPromptBehavior" features,
-  // for now we can just pick the first merged capability.
-  const matchedCapabilities = mergedCapabilities[0];
+  }
 
   return matchedCapabilities;
 }

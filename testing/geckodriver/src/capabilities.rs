@@ -134,8 +134,8 @@ impl BrowserCapabilities for FirefoxCapabilities<'_> {
         Ok(true)
     }
 
-    fn accept_proxy(&mut self, _: &Capabilities, _: &Capabilities) -> WebDriverResult<bool> {
-        Ok(true)
+    fn accept_proxy(&mut self, proxy: &Capabilities, _: &Capabilities) -> WebDriverResult<bool> {
+        Ok(proxy.get("proxyType").and_then(Value::as_str) == Some("system"))
     }
 
     fn set_window_rect(&mut self, _: &Capabilities) -> WebDriverResult<bool> {
@@ -729,6 +729,17 @@ mod tests {
     use serde_json::{json, Map, Value};
     use url::{Host, Url};
     use webdriver::capabilities::Capabilities;
+
+    #[test]
+    fn session_proxy_matching() {
+        let mut browser = FirefoxCapabilities::new(None);
+        let caps = Capabilities::new();
+        for mode in ["system", "manual", "direct", "autodetect", "pac"] {
+            let proxy = json!({"proxyType": mode});
+            let accepted = browser.accept_proxy(proxy.as_object().unwrap(), &caps).unwrap();
+            assert_eq!(accepted, mode == "system");
+        }
+    }
 
     fn make_options(
         firefox_opts: Capabilities,

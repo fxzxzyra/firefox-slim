@@ -132,7 +132,6 @@ add_task(function test_WebDriverSession_getters() {
     session.capabilities.get("acceptInsecureCerts")
   );
   equal(session.pageLoadStrategy, session.capabilities.get("pageLoadStrategy"));
-  equal(session.proxy, session.capabilities.get("proxy"));
   equal(
     session.strictFileInteractability,
     session.capabilities.get("strictFileInteractability")

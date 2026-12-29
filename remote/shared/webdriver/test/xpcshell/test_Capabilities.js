@@ -103,72 +103,31 @@ add_task(function test_Proxy_ctor() {
   }
 });
 
-add_task(function test_Proxy_init() {
-  let p = new ProxyConfiguration();
-
-  // no changed made, and 5 (system) is default
-  equal(p.init(), false);
-  equal(Services.prefs.getIntPref("network.proxy.type"), 5);
-
-  // pac
-  p.proxyType = "pac";
-  p.proxyAutoconfigUrl = "http://localhost:1234";
-  ok(p.init());
-
-  equal(Services.prefs.getIntPref("network.proxy.type"), 2);
-  equal(
-    Services.prefs.getStringPref("network.proxy.autoconfig_url"),
-    "http://localhost:1234"
-  );
-
-  // direct
-  p = new ProxyConfiguration();
-  p.proxyType = "direct";
-  ok(p.init());
-  equal(Services.prefs.getIntPref("network.proxy.type"), 0);
-
-  // autodetect
-  p = new ProxyConfiguration();
-  p.proxyType = "autodetect";
-  ok(p.init());
-  equal(Services.prefs.getIntPref("network.proxy.type"), 4);
-
-  // system
-  p = new ProxyConfiguration();
-  p.proxyType = "system";
-  ok(p.init());
-  equal(Services.prefs.getIntPref("network.proxy.type"), 5);
-
-  // manual
-  for (let proxy of ["http", "ssl", "socks"]) {
-    p = new ProxyConfiguration();
-    p.proxyType = "manual";
-    p.noProxy = ["foo", "bar"];
-    p[`${proxy}Proxy`] = "foo";
-    p[`${proxy}ProxyPort`] = 42;
-    if (proxy === "socks") {
-      p[`${proxy}Version`] = 4;
+add_task(function test_session_proxy_matching() {
+  const system = { proxy: { proxyType: "system" } };
+  for (const proxy of [
+    { proxyType: "direct" },
+    { proxyType: "manual" },
+    { proxyType: "autodetect" },
+    { proxyType: "pac", proxyAutoconfigUrl: "https://example.com/proxy.pac" },
+  ]) {
+    for (const isBidi of [true, false]) {
+      Assert.throws(
+        () => Capabilities.fromJSON({ proxy }, isBidi),
+        /SessionNotCreatedError/
+      );
     }
-
-    ok(p.init());
-    equal(Services.prefs.getIntPref("network.proxy.type"), 1);
-    equal(
-      Services.prefs.getStringPref("network.proxy.no_proxies_on"),
-      "foo, bar"
+    Assert.throws(
+      () => processCapabilities({ capabilities: { alwaysMatch: { proxy } } }),
+      /SessionNotCreatedError/
     );
-    equal(Services.prefs.getStringPref(`network.proxy.${proxy}`), "foo");
-    equal(Services.prefs.getIntPref(`network.proxy.${proxy}_port`), 42);
-    if (proxy === "socks") {
-      equal(Services.prefs.getIntPref(`network.proxy.${proxy}_version`), 4);
-    }
+    deepEqual(
+      processCapabilities({
+        capabilities: { firstMatch: [{ proxy }, system] },
+      }),
+      system
+    );
   }
-
-  // empty no proxy should reset default exclustions
-  p = new ProxyConfiguration();
-  p.proxyType = "manual";
-  p.noProxy = [];
-  ok(p.init());
-  equal(Services.prefs.getStringPref("network.proxy.no_proxies_on"), "");
 });
 
 add_task(function test_Proxy_toString() {
@@ -473,14 +432,14 @@ add_task(function test_Capabilities_toJSON() {
   equal(caps.get("moz:windowless"), json["moz:windowless"]);
 
   // Check a configured proxy
-  caps.set("proxy", ProxyConfiguration.fromJSON({ proxyType: "direct" }));
+  caps.set("proxy", ProxyConfiguration.fromJSON({ proxyType: "system" }));
   json = caps.toJSON();
 
   ok(
     "proxy" in json,
     "proxy should always be in WebDriver Classic capabilities when configured"
   );
-  deepEqual(json.proxy, { proxyType: "direct" });
+  deepEqual(json.proxy, { proxyType: "system" });
 });
 
 add_task(function test_Capabilities_toJSON_bidi() {
@@ -511,11 +470,11 @@ add_task(function test_Capabilities_toJSON_bidi() {
   }
 
   // Check a configured proxy
-  caps.set("proxy", ProxyConfiguration.fromJSON({ proxyType: "direct" }));
+  caps.set("proxy", ProxyConfiguration.fromJSON({ proxyType: "system" }));
   json = caps.toJSON();
 
   ok("proxy" in json, "proxy should be in BiDi capabilities when configured");
-  deepEqual(json.proxy, { proxyType: "direct" });
+  deepEqual(json.proxy, { proxyType: "system" });
 });
 
 add_task(function test_Capabilities_fromJSON_http() {
@@ -532,9 +491,9 @@ add_task(function test_Capabilities_fromJSON_http() {
   caps = fromJSON({ acceptInsecureCerts: true }, false);
   equal(true, caps.get("acceptInsecureCerts"));
 
-  let proxyConfig = { proxyType: "manual" };
+  let proxyConfig = { proxyType: "system" };
   caps = fromJSON({ proxy: proxyConfig }, false);
-  equal("manual", caps.get("proxy").proxyType);
+  equal("system", caps.get("proxy").proxyType);
 
   // WebDriver HTTP-only capabilities
   for (let strategy of Object.values(PageLoadStrategy)) {
@@ -610,9 +569,9 @@ add_task(function test_Capabilities_fromJSON_bidi() {
   caps = fromJSON({ acceptInsecureCerts: true }, true);
   equal(true, caps.get("acceptInsecureCerts"));
 
-  let proxyConfig = { proxyType: "manual" };
+  let proxyConfig = { proxyType: "system" };
   caps = fromJSON({ proxy: proxyConfig }, true);
-  equal("manual", caps.get("proxy").proxyType);
+  equal("system", caps.get("proxy").proxyType);
 
   // HTTP capabilities are ignored for BiDi-only sessions
   for (let strategy of Object.values(PageLoadStrategy)) {

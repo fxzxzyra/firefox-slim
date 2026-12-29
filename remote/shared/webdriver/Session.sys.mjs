@@ -117,7 +117,7 @@ export class WebDriverSession {
    *   one of "<tt>none</tt>", "<tt>eager</tt>", and "<tt>normal</tt>".
    *
    *  <dt><code>proxy</code> (Proxy object)
-   *  <dd>Defines the proxy configuration.
+   *  <dd>Only the system proxy configuration is supported for a session.
    *
    *  <dt><code>setWindowRect</code> (boolean)
    *  <dd>(HTTP only) Indicates whether the remote end supports all of the resizing
@@ -183,42 +183,6 @@ export class WebDriverSession {
    *
    *  <dt><code>implicit</code> (number)
    *  <dd>Gives the timeout of when to abort when locating an element.
-   * </dl>
-   *
-   * <h4>Proxy object</h4>
-   *
-   * <dl>
-   *  <dt><code>proxyType</code> (string)
-   *  <dd>Indicates the type of proxy configuration.  Must be one
-   *   of "<tt>pac</tt>", "<tt>direct</tt>", "<tt>autodetect</tt>",
-   *   "<tt>system</tt>", or "<tt>manual</tt>".
-   *
-   *  <dt><code>proxyAutoconfigUrl</code> (string)
-   *  <dd>Defines the URL for a proxy auto-config file if
-   *   <code>proxyType</code> is equal to "<tt>pac</tt>".
-   *
-   *  <dt><code>httpProxy</code> (string)
-   *  <dd>Defines the proxy host for HTTP traffic when the
-   *   <code>proxyType</code> is "<tt>manual</tt>".
-   *
-   *  <dt><code>noProxy</code> (string)
-   *  <dd>Lists the address for which the proxy should be bypassed when
-   *   the <code>proxyType</code> is "<tt>manual</tt>".  Must be a JSON
-   *   List containing any number of any of domains, IPv4 addresses, or IPv6
-   *   addresses.
-   *
-   *  <dt><code>sslProxy</code> (string)
-   *  <dd>Defines the proxy host for encrypted TLS traffic when the
-   *   <code>proxyType</code> is "<tt>manual</tt>".
-   *
-   *  <dt><code>socksProxy</code> (string)
-   *  <dd>Defines the proxy host for a SOCKS proxy traffic when the
-   *   <code>proxyType</code> is "<tt>manual</tt>".
-   *
-   *  <dt><code>socksVersion</code> (string)
-   *  <dd>Defines the SOCKS proxy version when the <code>proxyType</code> is
-   *   "<tt>manual</tt>".  It must be any integer between 0 and 255
-   *   inclusive.
    * </dl>
    *
    * <h3>Example</h3>
@@ -289,12 +253,6 @@ export class WebDriverSession {
       this.#capabilities.set("moz:userContext", this.#userContext);
       lazy.logger.debug(
         `Session restricted to user context ${this.#userContext}`
-      );
-    }
-
-    if (this.proxy.init()) {
-      lazy.logger.info(
-        `Proxy settings initialized: ${JSON.stringify(this.proxy)}`
       );
     }
 
@@ -457,10 +415,6 @@ export class WebDriverSession {
 
   get path() {
     return this.#path;
-  }
-
-  get proxy() {
-    return this.#capabilities.get("proxy");
   }
 
   get strictFileInteractability() {

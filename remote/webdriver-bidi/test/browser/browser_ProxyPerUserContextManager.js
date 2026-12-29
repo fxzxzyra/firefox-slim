@@ -4,10 +4,6 @@
 
 "use strict";
 
-const { ContextualIdentityListener } = ChromeUtils.importESModule(
-  "chrome://remote/content/shared/listeners/ContextualIdentityListener.sys.mjs"
-);
-
 const { HttpServer } = ChromeUtils.importESModule(
   "resource://testing-common/httpd.sys.mjs"
 );
@@ -181,95 +177,58 @@ add_task(async function test_override_manual_http_proxy_per_user_context() {
   ContextualIdentityService.remove(userContextId);
 });
 
-add_task(
-  async function test_override_global_manual_proxy_with_direct_proxy_per_user_context() {
-    const [serverURL, proxyURL] = createHTTPProxy();
+add_task(async function test_direct_override_restores_default_route() {
+  const [serverURL, proxyURL] = createHTTPProxy();
+  const service = Cc[
+    "@mozilla.org/network/protocol-proxy-service;1"
+  ].getService(Ci.nsIProtocolProxyService);
+  const [host, port] = proxyURL.split(":");
+  const filter = {
+    QueryInterface: ChromeUtils.generateQI(["nsIProtocolProxyFilter"]),
+    applyFilter(uri, defaultProxy, callback) {
+      const proxy =
+        uri.prePath === serverURL
+          ? service.newProxyInfo(
+              "http",
+              host,
+              Number(port),
+              "",
+              "",
+              0,
+              10,
+              null
+            )
+          : defaultProxy;
+      callback.onProxyFilterResult(proxy);
+    },
+  };
+  const manager = new ProxyPerUserContextManager();
+  const { userContextId } = ContextualIdentityService.create("test_name");
+  const tab = BrowserTestUtils.addTab(gBrowser, "about:blank", {
+    userContextId,
+  });
+  const defaultTab = BrowserTestUtils.addTab(gBrowser, "about:blank");
 
-    info("Set up a global manual proxy");
-    const globalProxy = ProxyConfiguration.fromJSON({
-      proxyType: "manual",
-      httpProxy: proxyURL,
-    });
-
-    globalProxy.init();
-
-    const tabInDefaultUserContext = BrowserTestUtils.addTab(
-      gBrowser,
-      serverURL
+  // Filters at the same position run in registration order.
+  service.registerFilter(filter, 0);
+  try {
+    await isPageProxied(tab.linkedBrowser, serverURL);
+    manager.addConfiguration(
+      userContextId,
+      ProxyConfiguration.fromJSON({ proxyType: "direct" })
     );
-    const browserInDefaultUserContext = tabInDefaultUserContext.linkedBrowser;
-
-    info("Verify that navigation request is proxied");
-    await isPageProxied(browserInDefaultUserContext, serverURL);
-
-    const proxyManager = new ProxyPerUserContextManager();
-
-    const userContext = ContextualIdentityService.create("test_name");
-    const { userContextId } = userContext;
-
-    const tabInUserContext = BrowserTestUtils.addTab(gBrowser, serverURL, {
-      userContextId,
-    });
-    const browserInUserContext = tabInUserContext.linkedBrowser;
-
-    info("Set up a direct proxy for user context");
-    const proxyConfiguration = ProxyConfiguration.fromJSON({
-      proxyType: "direct",
-    });
-    proxyManager.addConfiguration(userContextId, proxyConfiguration);
-
-    info("Verify that navigation request is not proxied");
-    await isPageNotProxied(browserInUserContext, serverURL);
-
-    proxyManager.destroy();
-
-    globalProxy.destroy();
-
-    BrowserTestUtils.removeTab(tabInUserContext);
-    ContextualIdentityService.remove(userContextId);
-    BrowserTestUtils.removeTab(tabInDefaultUserContext);
-  }
-);
-
-add_task(
-  async function test_override_global_system_proxy_with_direct_proxy_per_user_context() {
-    const [serverURL] = createHTTPProxy();
-
-    info("Set up a global system proxy");
-    const globalProxy = ProxyConfiguration.fromJSON({
-      proxyType: "system",
-    });
-
-    globalProxy.init();
-
-    const proxyManager = new ProxyPerUserContextManager();
-
-    const userContext = ContextualIdentityService.create("test_name");
-    const { userContextId } = userContext;
-
-    const tabInUserContext = BrowserTestUtils.addTab(gBrowser, serverURL, {
-      userContextId,
-    });
-    const browserInUserContext = tabInUserContext.linkedBrowser;
-
-    info("Set up a direct proxy for user context");
-    const proxyConfiguration = ProxyConfiguration.fromJSON({
-      proxyType: "direct",
-    });
-
-    proxyManager.addConfiguration(userContextId, proxyConfiguration);
-
-    info("Verify that navigation request is not proxied");
-    await isPageNotProxied(browserInUserContext, serverURL);
-
-    proxyManager.destroy();
-
-    globalProxy.destroy();
-
-    BrowserTestUtils.removeTab(tabInUserContext);
+    await isPageNotProxied(tab.linkedBrowser, serverURL);
+    await isPageProxied(defaultTab.linkedBrowser, serverURL);
+    manager.deleteConfiguration(userContextId);
+    await isPageProxied(tab.linkedBrowser, serverURL);
+  } finally {
+    manager.destroy();
+    service.unregisterFilter(filter);
+    BrowserTestUtils.removeTab(tab);
+    BrowserTestUtils.removeTab(defaultTab);
     ContextualIdentityService.remove(userContextId);
   }
-);
+});
 
 add_task(
   async function test_delete_configuration_for_manual_http_proxy_per_user_context() {
@@ -319,6 +278,7 @@ function createHTTPProxy() {
   server.registerPathHandler("/", (request, response) => {
     response.setStatusLine(request.httpVersion, 200, "OK");
     response.setHeader("Content-Type", "text/plain", true);
+    response.setHeader("Cache-Control", "no-store", false);
     response.write("Not proxied");
   });
 
@@ -333,6 +293,7 @@ function createHTTPProxy() {
   proxyServer.registerPathHandler("/", (request, response) => {
     response.setStatusLine(request.httpVersion, 200, "OK");
     response.setHeader("Content-Type", "text/plain", true);
+    response.setHeader("Cache-Control", "no-store", false);
     response.write("Proxied");
   });
 
