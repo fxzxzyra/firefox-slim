@@ -431,7 +431,7 @@ export class MigrationWizard extends HTMLElement {
 
         if (
           resourceType ==
-            MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS
+          MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS
         ) {
           this.#setBookmarksLabel(resourceLabel, key);
         }
@@ -678,7 +678,7 @@ export class MigrationWizard extends HTMLElement {
 
       if (
         resourceType ==
-          MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS
+        MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS
       ) {
         this.#setBookmarksLabel(group, state.key);
       }
@@ -780,6 +780,10 @@ export class MigrationWizard extends HTMLElement {
 
     document.l10n.setAttributes(header, headerL10nID);
 
+    this.#updateProgressButtons(progressPage, migrationDone);
+  }
+
+  #updateProgressButtons(progressPage, migrationDone) {
     let finishButtons = progressPage.querySelectorAll(".finish-button");
     let cancelButton = progressPage.querySelector(".cancel-close");
 
@@ -892,20 +896,7 @@ export class MigrationWizard extends HTMLElement {
     let header = this.#shadowRoot.getElementById("file-import-progress-header");
     header.textContent = state.title;
 
-    let doneButton = progressPage.querySelector(".primary");
-    let cancelButton = progressPage.querySelector(".cancel-close");
-    doneButton.hidden = !migrationDone;
-    cancelButton.hidden = migrationDone;
-
-    if (migrationDone) {
-      // Since this might be called before the named-deck actually switches to
-      // show the progress page, we cannot focus this button immediately.
-      // Instead, we use a rAF to queue this up for focusing before the
-      // next paint.
-      requestAnimationFrame(() => {
-        doneButton.focus({ focusVisible: false });
-      });
-    }
+    this.#updateProgressButtons(progressPage, migrationDone);
   }
 
   /**

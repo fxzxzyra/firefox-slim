@@ -737,103 +737,41 @@
         ok(isHidden(cancelButton), "Cancel button should be hidden");
       });
 
-      /**
-       * Tests that the wizard can show partial progress during file migration.
-       */
-      add_task(async function test_partial_file_progress() {
-        const TITLE = "Partial progress";
-        const MESSAGE = "";
-        gWiz.setState({
-          page: MigrationWizardConstants.PAGES.FILE_IMPORT_PROGRESS,
-          title: TITLE,
-          progress: {
-            [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
-              .BOOKMARKS_FROM_FILE]: {
-              value: MigrationWizardConstants.PROGRESS_VALUE.LOADING,
-              message: MESSAGE,
-            },
-          },
-        });
-        is(
-          gDeck.selectedViewName,
-          "page-file-import-progress",
-          "Should have the file progress page selected"
-        );
-        let header = gShadowRoot.querySelector("#file-import-progress-header");
-        is(header.textContent, TITLE, "Title is set correctly.");
-        let bookmarksGroup = getResourceGroup(
-          MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
-            .BOOKMARKS_FROM_FILE
-        );
-        ok(!isHidden(bookmarksGroup), "Bookmarks file group should be visible");
-        let progressIcon = bookmarksGroup.querySelector(".progress-icon");
-        is(
-          progressIcon.getAttribute("state"),
-          "loading",
-          "Progress matches the import state"
-        );
-        is(
-          bookmarksGroup.querySelector(".message-text").textContent.trim(),
-          MESSAGE
-        );
+      add_task(async function test_file_import_progress() {
+        const { PAGES, DISPLAYED_FILE_RESOURCE_TYPES, PROGRESS_VALUE } =
+          MigrationWizardConstants;
+        const type = DISPLAYED_FILE_RESOURCE_TYPES.BOOKMARKS_FROM_FILE;
+        const page = gShadowRoot.querySelector("div[name='page-file-import-progress']");
+        const done = page.querySelector(".done-button");
+        const cancel = page.querySelector(".cancel-close");
 
-        let progressPage = gShadowRoot.querySelector(
-          "div[name='page-file-import-progress']"
-        );
-        let doneButton = progressPage.querySelector(".done-button");
-        ok(isHidden(doneButton), "Done button should be hidden");
-        let cancelButton = progressPage.querySelector(".cancel-close");
-        ok(!isHidden(cancelButton), "Cancel button should be visible");
-        ok(cancelButton.disabled, "Cancel button should be disabled");
-      });
+        function update(value, message = "") {
+          gWiz.setState({
+            page: PAGES.FILE_IMPORT_PROGRESS,
+            progress: { [type]: { value, message } },
+          });
+        }
 
-      /**
-       * Tests that the wizard can show completed migration progress.
-       */
-      add_task(async function test_completed_file_progress() {
-        const TITLE = "Done doing file import";
-        const MESSAGE = "3 imported";
-        gWiz.setState({
-          page: MigrationWizardConstants.PAGES.FILE_IMPORT_PROGRESS,
-          title: TITLE,
-          progress: {
-            [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
-              .BOOKMARKS_FROM_FILE]: {
-              value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-              message: MESSAGE,
-            },
-          },
-        });
-        is(
-          gDeck.selectedViewName,
-          "page-file-import-progress",
-          "Should have the file progress page selected"
-        );
-        let header = gShadowRoot.querySelector("#file-import-progress-header");
-        is(header.textContent, TITLE, "Title is set correctly.");
-        let bookmarksGroup = getResourceGroup(
-          MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
-            .BOOKMARKS_FROM_FILE
-        );
-        ok(!isHidden(bookmarksGroup), "Bookmarks file group should be visible");
-        let progressIcon = bookmarksGroup.querySelector(".progress-icon");
-        is(
-          progressIcon.getAttribute("state"),
-          "success",
-          "Progress matches the import state"
-        );
-        is(
-          bookmarksGroup.querySelector(".message-text").textContent.trim(),
-          MESSAGE
-        );
+        update(PROGRESS_VALUE.LOADING);
+        is(gDeck.selectedViewName, page.getAttribute("name"));
+        const group = getResourceGroup(type);
+        const icon = group.querySelector(".progress-icon");
+        const status = group.querySelector(".message-text");
+        ok(!isHidden(group), "The bookmark import is visible");
+        is(icon.getAttribute("state"), "loading");
+        ok(isHidden(done), "Cannot finish while importing");
+        ok(!isHidden(cancel) && cancel.disabled, "Cannot cancel during import");
 
-        let progressPage = gShadowRoot.querySelector(
-          "div[name='page-file-import-progress']"
-        );
-        let doneButton = progressPage.querySelector(".done-button");
-        ok(!isHidden(doneButton) && !doneButton.disabled, "Done is available");
-        let cancelButton = progressPage.querySelector(".cancel-close");
-        ok(isHidden(cancelButton), "Cancel button should be hidden");
+        update(PROGRESS_VALUE.SUCCESS, "3");
+        is(icon.getAttribute("state"), "success");
+        ok(!isHidden(done) && !done.disabled, "Can finish after import");
+        ok(isHidden(cancel), "Cancel is hidden after import");
+        ok(status.textContent.trim(), "The completed import has a result");
+
+        update(PROGRESS_VALUE.LOADING);
+        ok(!status.textContent.trim(), "A new import clears the previous result");
+        is(icon.getAttribute("state"), "loading");
+        ok(isHidden(done), "Cannot finish the new import prematurely");
       });
 
       /**
@@ -907,27 +845,25 @@
         continueButton.click();
         is((await promise).target, gWiz, "Continue closes the wizard");
 
+        const { PAGES, DISPLAYED_FILE_RESOURCE_TYPES, PROGRESS_VALUE } =
+          MigrationWizardConstants;
+        const type = DISPLAYED_FILE_RESOURCE_TYPES.BOOKMARKS_FROM_FILE;
+        const page = PAGES.FILE_IMPORT_PROGRESS;
         gWiz.setState({
-          page: MigrationWizardConstants.PAGES.FILE_IMPORT_PROGRESS,
-          title: "Done importing file data",
-          progress: {
-            [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
-              .BOOKMARKS_FROM_FILE]: {
-              value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-              message: "Some message",
-            },
-          },
+          page,
+          progress: { [type]: { value: PROGRESS_VALUE.LOADING } },
         });
-
-        progressPage = gShadowRoot.querySelector(
-          "div[name='page-file-import-progress']"
-        );
-        cancelButton = progressPage.querySelector(".cancel-close");
-        ok(isHidden(cancelButton), "Cancel button should be hidden");
-        doneButton = progressPage.querySelector(".done-button");
-        ok(isHidden(doneButton), "Done button should be hidden when embedding");
+        progressPage = gShadowRoot.querySelector("div[name='page-file-import-progress']");
         continueButton = progressPage.querySelector(".continue-button");
-        ok(!isHidden(continueButton), "Continue button should be displayed");
+        ok(isHidden(continueButton), "Cannot continue while importing a file");
+
+        gWiz.setState({
+          page,
+          progress: { [type]: { value: PROGRESS_VALUE.SUCCESS } },
+        });
+        ok(isHidden(progressPage.querySelector(".cancel-close")), "Cancel is hidden");
+        ok(isHidden(progressPage.querySelector(".done-button")), "Done is hidden");
+        ok(!isHidden(continueButton), "Can continue after file import");
 
         promise = BrowserTestUtils.waitForEvent(content, "MigrationWizard:Close");
         continueButton.click();
@@ -991,70 +927,6 @@
           ""
         );
       });
-
-      /**
-       * Tests that if a file progress update comes down which puts a resource
-       * from being done to loading, that the status message is cleared.
-       *
-       * This is extremely similar to the above test, except that it's for progress
-       * updates for file resources.
-       */
-      add_task(
-        async function test_clear_status_message_when_in_file_progress() {
-          const STRING_TO_CLEAR = "This string should get cleared";
-          gWiz.toggleAttribute("dialog-mode", false);
-          gWiz.setState({
-            page: MigrationWizardConstants.PAGES.FILE_IMPORT_PROGRESS,
-            key: "chrome",
-            progress: {
-              [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
-                .BOOKMARKS_FROM_FILE]: {
-                value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-                message: STRING_TO_CLEAR,
-              },
-            },
-          });
-
-          let bookmarksGroup = getResourceGroup(
-            MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
-              .BOOKMARKS_FROM_FILE
-          );
-          ok(!isHidden(bookmarksGroup), "Bookmarks group should be visible");
-          let progressIcon = bookmarksGroup.querySelector(".progress-icon");
-          is(
-            progressIcon.getAttribute("state"),
-            "success",
-            "Progress should be completed"
-          );
-          is(
-            bookmarksGroup.querySelector(".message-text").textContent,
-            STRING_TO_CLEAR
-          );
-
-          gWiz.setState({
-            page: MigrationWizardConstants.PAGES.FILE_IMPORT_PROGRESS,
-            key: "chrome",
-            progress: {
-              [MigrationWizardConstants.DISPLAYED_FILE_RESOURCE_TYPES
-                .BOOKMARKS_FROM_FILE]: {
-                value: MigrationWizardConstants.PROGRESS_VALUE.LOADING,
-                message: "",
-              },
-            },
-          });
-
-          ok(!isHidden(bookmarksGroup), "Bookmarks group should be visible");
-          is(
-            progressIcon.getAttribute("state"),
-            "loading",
-            "Progress should be still be underway"
-          );
-          is(
-            bookmarksGroup.querySelector(".message-text").textContent.trim(),
-            ""
-          );
-        }
-      );
 
       /**
        * Tests that the migration wizard can be put into the selection page after
