@@ -1224,9 +1224,6 @@
         }
       }
 
-      // Set the cursor to an arrow during tab drags.
-      dt.mozCursor = "default";
-
       // Set the tab as the source of the drag, which ensures we have a stable
       // node to deliver the `dragend` event.  See bug 1345473.
       dt.addElement(tab);

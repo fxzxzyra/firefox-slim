@@ -219,41 +219,28 @@ DataTransfer::DataTransfer(nsISupports* aParent,
   CacheExternalData(typesArray, nsContentUtils::GetSystemPrincipal());
 }
 
-DataTransfer::DataTransfer(
-    nsISupports* aParent, EventMessage aEventMessage,
-    const uint32_t aEffectAllowed, bool aCursorState, bool aIsExternal,
-    bool aUserCancelled, bool aIsCrossDomainSubFrameDrop,
-    mozilla::Maybe<nsIClipboard::ClipboardType> aClipboardType,
-    nsCOMPtr<nsIClipboardDataSnapshot> aClipboardDataSnapshot,
-    DataTransferItemList* aItems, Element* aDragImage, uint32_t aDragImageX,
-    uint32_t aDragImageY, bool aShowFailAnimation)
+DataTransfer::DataTransfer(const DataTransfer& aSource, nsISupports* aParent,
+                           EventMessage aEventMessage, bool aUserCancelled,
+                           bool aIsCrossDomainSubFrameDrop)
     : mParent(aParent),
-      mEffectAllowed(aEffectAllowed),
+      mEffectAllowed(aSource.mEffectAllowed),
       mEventMessage(aEventMessage),
-      mCursorState(aCursorState),
       mMode(ModeForEvent(aEventMessage)),
-      mIsExternal(aIsExternal),
+      mIsExternal(aSource.mIsExternal),
       mUserCancelled(aUserCancelled),
       mIsCrossDomainSubFrameDrop(aIsCrossDomainSubFrameDrop),
-      mClipboardType(aClipboardType),
-      mClipboardDataSnapshot(std::move(aClipboardDataSnapshot)),
-      mDragImage(aDragImage),
-      mDragImageX(aDragImageX),
-      mDragImageY(aDragImageY),
-      mShowFailAnimation(aShowFailAnimation) {
+      mClipboardType(aSource.mClipboardType),
+      mClipboardDataSnapshot(aSource.mClipboardDataSnapshot),
+      mDragImage(aSource.mDragImage),
+      mDragImageX(aSource.mDragImageX),
+      mDragImageY(aSource.mDragImageY) {
   MOZ_ASSERT(mParent);
-  MOZ_ASSERT(aItems);
-
-  // We clone the items array after everything else, so that it has a valid
-  // mParent value
-  mItems = aItems->Clone(this);
-  // The items are copied from aItems into mItems. There is no need to copy
-  // the actual data in the items as the data transfer will be read only. The
-  // dragstart event is the only time when items are
-  // modifiable, but those events should have been using the first constructor
-  // above.
+  MOZ_ASSERT(aSource.mItems);
   NS_ASSERTION(aEventMessage != eDragStart,
                "invalid event type for DataTransfer constructor");
+
+  // Clone the list after its new parent is initialized. The items share data.
+  mItems = aSource.mItems->Clone(this);
 }
 
 DataTransfer::~DataTransfer() = default;
@@ -542,11 +529,6 @@ void DataTransfer::ClearData(const Optional<nsAString>& aFormat,
   } else {
     MozClearDataAtHelper(u""_ns, 0, aSubjectPrincipal, aRv);
   }
-}
-
-void DataTransfer::SetMozCursor(const nsAString& aCursorState) {
-  // Lock the cursor to an arrow during the drag.
-  mCursorState = aCursorState.EqualsLiteral("default");
 }
 
 already_AddRefed<nsINode> DataTransfer::GetMozSourceNode() {
@@ -990,11 +972,9 @@ nsresult DataTransfer::Clone(nsISupports* aParent, EventMessage aEventMessage,
                              bool aUserCancelled,
                              bool aIsCrossDomainSubFrameDrop,
                              DataTransfer** aNewDataTransfer) {
-  RefPtr<DataTransfer> newDataTransfer = new DataTransfer(
-      aParent, aEventMessage, mEffectAllowed, mCursorState, mIsExternal,
-      aUserCancelled, aIsCrossDomainSubFrameDrop, mClipboardType,
-      mClipboardDataSnapshot, mItems, mDragImage, mDragImageX, mDragImageY,
-      mShowFailAnimation);
+  RefPtr<DataTransfer> newDataTransfer =
+      new DataTransfer(*this, aParent, aEventMessage, aUserCancelled,
+                       aIsCrossDomainSubFrameDrop);
 
   newDataTransfer.forget(aNewDataTransfer);
   return NS_OK;

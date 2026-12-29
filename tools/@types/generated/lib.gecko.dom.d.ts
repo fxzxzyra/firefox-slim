@@ -13884,12 +13884,8 @@ interface DataTransfer {
     readonly files: FileList | null;
     /** <!-- binding_to(idl, attribute, WEBIDL_DataTransfer_items) --> */
     readonly items: DataTransferItemList;
-    /** <!-- binding_to(idl, attribute, WEBIDL_DataTransfer_mozCursor) --> */
-    mozCursor: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_DataTransfer_mozItemCount) --> */
     readonly mozItemCount: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_DataTransfer_mozShowFailAnimation) --> */
-    mozShowFailAnimation: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_DataTransfer_mozSourceNode) --> */
     readonly mozSourceNode: Node | null;
     /** <!-- binding_to(idl, attribute, WEBIDL_DataTransfer_mozTriggeringPrincipalURISpec) --> */

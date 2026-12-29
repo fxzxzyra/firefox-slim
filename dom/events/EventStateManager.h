@@ -651,12 +651,6 @@ class EventStateManager : public nsSupportsWeakReference, public nsIObserver {
                                               nsIContent* aTargetContent,
                                               AutoWeakFrame& aTargetFrame);
   /**
-   * Update the initial drag session data transfer with any changes that occur
-   * on cloned data transfer objects used for events.
-   */
-  void UpdateDragDataTransfer(WidgetDragEvent* dragEvent);
-
-  /**
    * InitAndDispatchClickEvent() dispatches a click event.
    *
    * @param aMouseUpEvent           eMouseUp event which causes the click event.

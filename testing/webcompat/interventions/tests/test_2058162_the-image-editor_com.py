@@ -23,7 +23,6 @@ async def does_scrollbar_appear(client):
             webkitRelativePath: "",
           }],
           items: DataTransferItemList,
-          mozCursor: "auto",
           mozSourceNode: null,
           mozUserCancelled: false,
           types: ["Files"],

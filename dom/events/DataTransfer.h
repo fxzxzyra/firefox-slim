@@ -27,8 +27,6 @@ class nsILoadContext;
 
 namespace mozilla {
 
-class EventStateManager;
-
 namespace dom {
 
 class IPCDataTransfer;
@@ -56,8 +54,6 @@ class DataTransfer final : public nsISupports, public nsWrapperCache {
 
   NS_DECL_CYCLE_COLLECTION_WRAPPERCACHE_CLASS(DataTransfer)
 
-  friend class mozilla::EventStateManager;
-
   /// An enum which represents which "Drag Data Store Mode" the DataTransfer is
   /// in according to the spec.
   enum class Mode : uint8_t {
@@ -67,21 +63,10 @@ class DataTransfer final : public nsISupports, public nsWrapperCache {
   };
 
  protected:
-  // hide the default constructor
-  DataTransfer();
-
-  // this constructor is used only by the Clone method to copy the fields as
-  // needed to a new data transfer.
-  // NOTE: Do not call this method directly.
-  DataTransfer(nsISupports* aParent, EventMessage aEventMessage,
-               const uint32_t aEffectAllowed, bool aCursorState,
-               bool aIsExternal, bool aUserCancelled,
-               bool aIsCrossDomainSubFrameDrop,
-               mozilla::Maybe<nsIClipboard::ClipboardType> aClipboardType,
-               nsCOMPtr<nsIClipboardDataSnapshot> aClipboardDataSnapshot,
-               DataTransferItemList* aItems, Element* aDragImage,
-               uint32_t aDragImageX, uint32_t aDragImageY,
-               bool aShowFailAnimation);
+  // Clone the drag data for a new event with its own parent and access mode.
+  DataTransfer(const DataTransfer& aSource, nsISupports* aParent,
+               EventMessage aEventMessage, bool aUserCancelled,
+               bool aIsCrossDomainSubFrameDrop);
 
   ~DataTransfer();
 
@@ -239,15 +224,6 @@ class DataTransfer final : public nsISupports, public nsWrapperCache {
 
   uint32_t MozItemCount() const;
 
-  void GetMozCursor(nsAString& aCursor) {
-    if (mCursorState) {
-      aCursor.AssignLiteral("default");
-    } else {
-      aCursor.AssignLiteral("auto");
-    }
-  }
-  void SetMozCursor(const nsAString& aCursor);
-
   already_AddRefed<DOMStringList> MozTypesAt(uint32_t aIndex,
                                              mozilla::ErrorResult& aRv) const;
 
@@ -394,11 +370,6 @@ class DataTransfer final : public nsISupports, public nsWrapperCache {
   already_AddRefed<DataTransfer> MozCloneForEvent(const nsAString& aEvent,
                                                   ErrorResult& aRv);
 
-  void SetMozShowFailAnimation(bool aShouldAnimate) {
-    mShowFailAnimation = aShouldAnimate;
-  }
-  bool MozShowFailAnimation() const { return mShowFailAnimation; }
-
   // Retrieve a list of supporting formats in aTransferable.
   //
   // If kFileMime is supported, then it will be placed either at
@@ -520,9 +491,6 @@ class DataTransfer final : public nsISupports, public nsWrapperCache {
   // event->mMessage value.
   EventMessage mEventMessage;
 
-  // Indicates the behavior of the cursor during drag operations
-  bool mCursorState = false;
-
   // The current "Drag Data Store Mode" which the DataTransfer is in.
   Mode mMode;
 
@@ -556,10 +524,6 @@ class DataTransfer final : public nsISupports, public nsWrapperCache {
   nsCOMPtr<mozilla::dom::Element> mDragImage;
   uint32_t mDragImageX = 0;
   uint32_t mDragImageY = 0;
-
-  // Whether to animate the drag back to its starting point if it fails.
-  // Not supported everywhere.
-  bool mShowFailAnimation = true;
 };
 
 }  // namespace dom

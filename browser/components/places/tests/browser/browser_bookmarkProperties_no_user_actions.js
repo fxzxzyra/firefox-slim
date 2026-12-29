@@ -53,7 +53,6 @@ add_task(async function test_change_title_from_BookmarkStar() {
 
   let dt = {
     dropEffect: "move",
-    mozCursor: "auto",
     mozItemCount: 1,
     types: [PlacesUtils.TYPE_X_MOZ_PLACE],
     mozTypesAt() {

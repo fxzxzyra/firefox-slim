@@ -50,21 +50,6 @@ partial interface DataTransfer {
   readonly attribute unsigned long mozItemCount;
 
   /**
-   * Sets the drag cursor state. Primarily used to control the cursor during
-   * tab drags, but could be expanded to other uses. XXX Currently implemented
-   * on Win32 only.
-   *
-   * Possible values:
-   *  auto - use default system behavior.
-   *  default - set the cursor to an arrow during the drag operation.
-   *
-   * Values other than 'default' are indentical to setting mozCursor to
-   * 'auto'.
-   */
-  [UseCounter]
-  attribute DOMString mozCursor;
-
-  /**
    * Holds a list of the format types of the data that is stored for an item
    * at the specified index. If the index is not in the range from 0 to
    * itemCount - 1, an empty string list is returned.
@@ -177,13 +162,4 @@ partial interface DataTransfer {
    */
   [Throws, ChromeOnly]
   DataTransfer mozCloneForEvent(DOMString event);
-
-  /**
-   * Whether to show the "fail" animation that returns a dragged item
-   * to its source. Only works on macOS, and has to be set early in the drag
-   * on that platform.
-   * Defaults to true.
-   */
-  [ChromeOnly]
-  attribute boolean mozShowFailAnimation;
 };

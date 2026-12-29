@@ -4570,10 +4570,6 @@ nsresult EventStateManager::PostHandleEvent(nsPresContext* aPresContext,
 
       WidgetDragEvent* dragEvent = aEvent->AsDragEvent();
 
-      // collect any changes to moz cursor settings stored in the event's
-      // data transfer.
-      UpdateDragDataTransfer(dragEvent);
-
       // cancelling a dragenter or dragover event means that a drop should be
       // allowed, so update the dropEffect and the canDrop state to indicate
       // that a drag is allowed. If the event isn't cancelled, a drop won't be
@@ -6228,37 +6224,11 @@ void EventStateManager::FireDragEnterOrExit(nsPresContext* aPresContext,
       SetContentState((aMessage == eDragEnter) ? aTargetContent : nullptr,
                       ElementState::DRAGOVER);
     }
-
-    // collect any changes to moz cursor settings stored in the event's
-    // data transfer.
-    UpdateDragDataTransfer(&event);
   }
 
   // Finally dispatch the event to the frame
   if (aTargetFrame) {
     aTargetFrame->HandleEvent(aPresContext, &event, &status);
-  }
-}
-
-void EventStateManager::UpdateDragDataTransfer(WidgetDragEvent* dragEvent) {
-  NS_ASSERTION(dragEvent, "drag event is null in UpdateDragDataTransfer!");
-  if (!dragEvent->mDataTransfer) {
-    return;
-  }
-
-  nsCOMPtr<nsIDragSession> dragSession =
-      nsContentUtils::GetDragSession(mPresContext);
-
-  if (dragSession) {
-    // the initial dataTransfer is the one from the dragstart event that
-    // was set on the dragSession when the drag began.
-    RefPtr<DataTransfer> initialDataTransfer = dragSession->GetDataTransfer();
-    if (initialDataTransfer) {
-      // retrieve the current moz cursor setting and save it.
-      nsAutoString mozCursor;
-      dragEvent->mDataTransfer->GetMozCursor(mozCursor);
-      initialDataTransfer->SetMozCursor(mozCursor);
-    }
   }
 }
 
