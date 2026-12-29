@@ -234,11 +234,11 @@ function run_test() {
   httpserv.registerPathHandler("/", handler);
   httpserv.start(-1);
 
-  const prefs = Services.prefs;
-  prefs.setCharPref("network.proxy.http", "localhost");
-  prefs.setIntPref("network.proxy.http_port", httpserv.identity.primaryPort);
-  prefs.setBoolPref("network.proxy.allow_hijacking_localhost", true);
-  prefs.setIntPref("network.proxy.type", 1);
+  registerTestProxy("localhost", { port: httpserv.identity.primaryPort });
+  Services.prefs.setBoolPref("network.proxy.allow_hijacking_localhost", true);
+  registerCleanupFunction(() =>
+    Services.prefs.clearUserPref("network.proxy.allow_hijacking_localhost")
+  );
 
   tests.shift()();
   do_test_pending();

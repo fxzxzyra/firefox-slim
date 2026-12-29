@@ -7,11 +7,7 @@
 
 "use strict";
 
-registerCleanupFunction(async () => {
-  http3_clear_prefs();
-  Services.prefs.clearUserPref("network.proxy.type");
-  Services.prefs.clearUserPref("network.proxy.autoconfig_url");
-});
+registerCleanupFunction(() => http3_clear_prefs());
 
 add_task(async function setup() {
   await http3_setup_tests("h3");
@@ -37,15 +33,11 @@ function channelOpenPromise(chan, flags) {
 }
 
 add_task(async function testHttp3WithDirectProxy() {
-  var pac =
-    "data:text/plain," +
-    "function FindProxyForURL(url, host) {" +
-    '  return "DIRECT; PROXY foopy:8080;"' +
-    "}";
-
-  // Configure PAC
-  Services.prefs.setIntPref("network.proxy.type", 2);
-  Services.prefs.setCharPref("network.proxy.autoconfig_url", pac);
+  registerTestProxy(
+    "foo.example.com",
+    { type: "direct", host: "", port: -1 },
+    { host: "foopy", port: 8080 }
+  );
 
   let chan = makeChan(`https://foo.example.com`);
   let [req] = await channelOpenPromise(chan, CL_ALLOW_UNKNOWN_CL);

@@ -241,13 +241,7 @@ function run_test() {
   httpserv.identity.add("http", "somesite", 80);
   httpserv.start(-1);
 
-  Services.prefs.setCharPref("network.proxy.http", "localhost");
-  Services.prefs.setIntPref(
-    "network.proxy.http_port",
-    httpserv.identity.primaryPort
-  );
-  Services.prefs.setCharPref("network.proxy.no_proxies_on", "");
-  Services.prefs.setIntPref("network.proxy.type", 1);
+  registerTestProxy("somesite", { port: httpserv.identity.primaryPort });
 
   // Turn off the authentication dialog blocking for this test.
   Services.prefs.setIntPref("network.auth.subresource-http-auth-allow", 2);
@@ -257,10 +251,6 @@ function run_test() {
   );
 
   registerCleanupFunction(() => {
-    Services.prefs.clearUserPref("network.proxy.http");
-    Services.prefs.clearUserPref("network.proxy.http_port");
-    Services.prefs.clearUserPref("network.proxy.no_proxies_on");
-    Services.prefs.clearUserPref("network.proxy.type");
     Services.prefs.clearUserPref("network.auth.subresource-http-auth-allow");
     Services.prefs.clearUserPref(
       "network.auth.non-web-content-triggered-resources-http-auth-allow"

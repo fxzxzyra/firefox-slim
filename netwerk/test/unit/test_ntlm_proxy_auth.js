@@ -272,20 +272,10 @@ function setup() {
   httpserver = new HttpServer();
   httpserver.start(-1);
 
-  Services.prefs.setCharPref("network.proxy.http", "localhost");
-  Services.prefs.setIntPref(
-    "network.proxy.http_port",
-    httpserver.identity.primaryPort
-  );
-  Services.prefs.setCharPref("network.proxy.no_proxies_on", "");
-  Services.prefs.setIntPref("network.proxy.type", 1);
+  registerTestProxy("localhost", { port: httpserver.identity.primaryPort });
   Services.prefs.setBoolPref("network.proxy.allow_hijacking_localhost", true);
 
   registerCleanupFunction(async () => {
-    Services.prefs.clearUserPref("network.proxy.http");
-    Services.prefs.clearUserPref("network.proxy.http_port");
-    Services.prefs.clearUserPref("network.proxy.no_proxies_on");
-    Services.prefs.clearUserPref("network.proxy.type");
     Services.prefs.clearUserPref("network.proxy.allow_hijacking_localhost");
 
     await httpserver.stop();

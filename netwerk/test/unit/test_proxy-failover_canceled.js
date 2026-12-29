@@ -36,21 +36,14 @@ function run_test() {
   var nc = new ChannelEventSink();
   nc._flags = ES_ABORT_REDIRECT;
 
-  var prefs = Services.prefs.getBranch("network.proxy.");
-  prefs.setIntPref("type", 2);
-  prefs.setCharPref("no_proxies_on", "nothing");
-  prefs.setBoolPref("allow_hijacking_localhost", true);
-  prefs.setCharPref(
-    "autoconfig_url",
-    "data:text/plain," +
-      "function FindProxyForURL(url, host) {return 'PROXY a_non_existent_domain_x7x6c572v:80; PROXY localhost:" +
-      httpServer.identity.primaryPort +
-      "';}"
+  httpServer.identity.add("http", "origin.example.org", 80);
+  registerTestProxy(
+    "origin.example.org",
+    { host: "failed.invalid", port: 80 },
+    { port: httpServer.identity.primaryPort }
   );
 
-  var chan = make_channel(
-    "http://localhost:" + httpServer.identity.primaryPort + "/content"
-  );
+  var chan = make_channel("http://origin.example.org/content");
   chan.notificationCallbacks = nc;
   chan.asyncOpen(new ChannelListener(finish_test, null, CL_EXPECT_FAILURE));
   do_test_pending();

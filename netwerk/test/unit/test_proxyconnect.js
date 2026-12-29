@@ -288,12 +288,9 @@ function createProxy() {
   }
 }
 
+let setRoutes;
 function test_connectonly() {
-  Services.prefs.setCharPref("network.proxy.ssl", "localhost");
-  Services.prefs.setIntPref("network.proxy.ssl_port", socketserver_port);
-  Services.prefs.setBoolPref("network.proxy.allow_hijacking_localhost", true);
-  Services.prefs.setIntPref("network.proxy.type", 1);
-
+  setRoutes({ port: socketserver_port });
   var chan = makeChan();
   proxiedChannel = chan.QueryInterface(Ci.nsIProxiedChannel);
   chan.asyncOpen(listener);
@@ -302,7 +299,7 @@ function test_connectonly() {
 }
 
 function test_connectonly_noproxy() {
-  clearPrefs();
+  setRoutes();
   var chan = makeChan();
   chan.asyncOpen(listener);
 
@@ -310,13 +307,7 @@ function test_connectonly_noproxy() {
 }
 
 function test_connectonly_nonhttp() {
-  clearPrefs();
-
-  Services.prefs.setCharPref("network.proxy.socks", "localhost");
-  Services.prefs.setIntPref("network.proxy.socks_port", socketserver_port);
-  Services.prefs.setBoolPref("network.proxy.allow_hijacking_localhost", true);
-  Services.prefs.setIntPref("network.proxy.type", 1);
-
+  setRoutes({ type: "socks", port: socketserver_port });
   var chan = makeChan();
   chan.asyncOpen(listener);
 
@@ -378,19 +369,13 @@ var tests = [
   test_httpupgrade_rejects_header_injection,
 ];
 
-function clearPrefs() {
-  Services.prefs.clearUserPref("network.proxy.ssl");
-  Services.prefs.clearUserPref("network.proxy.ssl_port");
-  Services.prefs.clearUserPref("network.proxy.socks");
-  Services.prefs.clearUserPref("network.proxy.socks_port");
-  Services.prefs.clearUserPref("network.proxy.allow_hijacking_localhost");
-  Services.prefs.clearUserPref("network.proxy.type");
-}
-
 function run_test() {
   createProxy();
-
-  registerCleanupFunction(clearPrefs);
+  setRoutes = registerTestProxy("localhost");
+  Services.prefs.setBoolPref("network.proxy.allow_hijacking_localhost", true);
+  registerCleanupFunction(() =>
+    Services.prefs.clearUserPref("network.proxy.allow_hijacking_localhost")
+  );
 
   nextTest();
   do_test_pending();

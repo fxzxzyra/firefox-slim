@@ -27,19 +27,12 @@ function run_test() {
   httpServer.registerPathHandler("/content", contentHandler);
   httpServer.start(-1);
 
-  var prefs = Services.prefs.getBranch("network.proxy.");
-  prefs.setIntPref("type", 2);
-  prefs.setCharPref(
-    "autoconfig_url",
-    "data:text/plain," +
-      "function FindProxyForURL(url, host) {return 'PROXY localhost:" +
-      httpServer.identity.primaryPort +
-      "';}"
-  );
+  httpServer.identity.add("http", "origin.example.org", 80);
+  registerTestProxy("origin.example.org", {
+    port: httpServer.identity.primaryPort,
+  });
 
-  var chan = make_channel(
-    "http://localhost:" + httpServer.identity.primaryPort + "/content"
-  );
+  var chan = make_channel("http://origin.example.org/content");
   chan.asyncOpen(new ChannelListener(finish_test, null));
   do_test_pending();
 }

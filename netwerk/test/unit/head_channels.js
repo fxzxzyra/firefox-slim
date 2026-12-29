@@ -496,6 +496,41 @@ function check_http_info(request, expected_httpVersion, expected_proxy) {
   }
 }
 
+// Route only the test origin. Return a setter for tests that change routes
+// between requests. An empty chain forces a direct connection.
+function registerTestProxy(targetHost, ...routes) {
+  const service = Cc[
+    "@mozilla.org/network/protocol-proxy-service;1"
+  ].getService(Ci.nsIProtocolProxyService);
+  const filter = {
+    QueryInterface: ChromeUtils.generateQI(["nsIProtocolProxyFilter"]),
+    applyFilter(uri, defaultProxy, callback) {
+      if (uri.host != targetHost) {
+        callback.onProxyFilterResult(defaultProxy);
+        return;
+      }
+
+      // Failover can mutate a chain, so build a fresh one for each request.
+      let proxy = null;
+      for (let i = routes.length - 1; i >= 0; --i) {
+        const {
+          type = "http",
+          host = "localhost",
+          port,
+          flags = 0,
+        } = routes[i];
+        proxy = service.newProxyInfo(type, host, port, "", "", flags, 0, proxy);
+      }
+      callback.onProxyFilterResult(proxy);
+    },
+  };
+  service.registerFilter(filter, 0);
+  registerCleanupFunction(() => service.unregisterFilter(filter));
+  return (...newRoutes) => {
+    routes = newRoutes;
+  };
+}
+
 function makeHTTPChannel(url, with_proxy) {
   function createPrincipal(uri) {
     var ssm = Services.scriptSecurityManager;

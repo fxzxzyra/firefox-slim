@@ -4,21 +4,15 @@
 
 "use strict";
 
-var prefs = Services.prefs;
-
-function setup() {
-  prefs.setBoolPref("network.dns.notifyResolution", true);
-  prefs.setCharPref("network.proxy.socks", "127.0.0.1");
-  prefs.setIntPref("network.proxy.socks_port", 9000);
-  prefs.setIntPref("network.proxy.type", 1);
-}
-
-setup();
-registerCleanupFunction(async () => {
-  prefs.clearUserPref("network.proxy.socks");
-  prefs.clearUserPref("network.proxy.socks_port");
-  prefs.clearUserPref("network.proxy.type");
-  prefs.clearUserPref("network.dns.notifyResolution");
+Services.prefs.setBoolPref("network.dns.notifyResolution", true);
+registerCleanupFunction(() =>
+  Services.prefs.clearUserPref("network.dns.notifyResolution")
+);
+registerTestProxy("dnsleak.example.com", {
+  type: "socks",
+  host: "127.0.0.1",
+  port: 9000,
+  flags: Ci.nsIProxyInfo.TRANSPARENT_PROXY_RESOLVES_HOST,
 });
 
 var url = "ws://dnsleak.example.com";
