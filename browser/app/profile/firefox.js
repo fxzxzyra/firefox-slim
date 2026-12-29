@@ -1425,13 +1425,7 @@ pref("browser.migrate.interactions.history", false);
 
 pref("browser.migrate.preferences-entrypoint.enabled", true);
 
-// "available"      - user can see feature offer.
-// "offered"        - we have offered feature to user and they have not yet made a decision.
-// "enabled"        - user opted in to the feature.
-// "disabled"       - user opted out of the feature.
-
-// Whether the autocomplete dropdown lets users remove saved records
-// (logins, credit cards, and addresses) directly from the panel.
+// Allow removing saved form history entries from the autocomplete panel.
 pref("browser.autocomplete.removeRecords.enabled", false);
 
 // Whether or not the browser should scan for unsubmitted

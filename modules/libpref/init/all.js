@@ -2213,14 +2213,8 @@ pref("extensions.originControls.grantByDefault", true);
 // unless other process sandboxing and extension remoting prefs are changed.
 pref("extensions.webextensions.protocol.remote", true);
 
-// Whether or not the installed extensions should be migrated to the storage.local IndexedDB backend.
-
 // Whether to allow the inline options browser in HTML about:addons page.
 pref("extensions.htmlaboutaddons.inline-options.enabled", true);
-// Show recommendations on the extension and theme list views.
-
-// The URL for the privacy policy related to recommended add-ons.
-// The URL for a recommended theme, shown on the theme page in about:addons.
 
 // Add-on content security policies.
 pref("extensions.webextensions.base-content-security-policy", "script-src 'self' https://* http://localhost:* http://127.0.0.1:* moz-extension: blob: filesystem: 'unsafe-eval' 'wasm-unsafe-eval' 'unsafe-inline';");
