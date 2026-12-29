@@ -12,6 +12,5 @@ setup(
     license="MPL 2.0",
     packages=find_packages(),
     install_requires=[],
-    entry_points={"console_scripts": ["GeckoProcessTypes.py = geckoprocesstypes:main"]},
     keywords=["geckoprocesstypes"],
 )

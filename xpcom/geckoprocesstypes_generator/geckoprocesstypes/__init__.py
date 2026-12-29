@@ -4,7 +4,7 @@
 
 from collections import namedtuple
 
-# Please make sure you follow ipc/docs/processes.rst and keep updating all
+# Please make sure you follow ipc/docs/processes.md and keep updating all
 # places that might depend on a new process type and that are not covered (yet)
 # by that code.
 
@@ -31,8 +31,8 @@ from collections import namedtuple
 #   ***These values should be mirrored in nsIXULRuntime.idl.***
 #
 # enum-name:
-#   Used to name the GeckoChildProcess enum.  E.g. `Foo` will become
-#   `GeckoChildProcess_Foo`.  The enum's value will be the enum-value above.
+#   Used to name the GeckoProcessType enum.  E.g. `Foo` will become
+#   `GeckoProcessType_Foo`.  The enum's value will be the enum-value above.
 #
 # string-name:
 #   Human-readable name.  It is exposed to things like telemetry and the crash
