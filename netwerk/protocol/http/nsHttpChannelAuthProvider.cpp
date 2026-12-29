@@ -37,7 +37,6 @@
 #include "mozilla/StaticPrefs_network.h"
 #include "mozilla/StaticPrefs_prompts.h"
 #include "nsHttpNTLMAuth.h"
-#include "nsIProxiedChannel.h"
 #include "nsIProxyInfo.h"
 #include "nsIURL.h"
 #include "nsServiceManagerUtils.h"
@@ -86,21 +85,6 @@ nsHttpChannelAuthProvider::Init(nsIHttpAuthenticableChannel* channel) {
 
   mUsingSSL = mURI->SchemeIs("https");
 
-  nsCOMPtr<nsIProxiedChannel> proxied(channel);
-  if (proxied) {
-    nsCOMPtr<nsIProxyInfo> pi;
-    rv = proxied->GetProxyInfo(getter_AddRefs(pi));
-    if (NS_FAILED(rv)) return rv;
-
-    if (pi) {
-      nsAutoCString proxyType;
-      rv = pi->GetType(proxyType);
-      if (NS_FAILED(rv)) return rv;
-
-      mProxyUsingSSL = proxyType.EqualsLiteral("https");
-    }
-  }
-
   rv = mURI->GetAsciiHost(mHost);
   if (NS_FAILED(rv)) return rv;
 
@@ -116,6 +100,27 @@ nsHttpChannelAuthProvider::Init(nsIHttpAuthenticableChannel* channel) {
   return NS_OK;
 }
 
+nsresult nsHttpChannelAuthProvider::UpdateProxyInfo() {
+  nsCOMPtr<nsIProxyInfo> proxyInfo;
+  nsresult rv = mAuthChannel->GetProxyInfo(getter_AddRefs(proxyInfo));
+  if (NS_FAILED(rv)) return rv;
+
+  nsCOMPtr<nsProxyInfo> proxy = do_QueryInterface(proxyInfo);
+  if (proxyInfo && !proxy) return NS_ERROR_NO_INTERFACE;
+  if (proxy != mProxyInfo) {
+    if (mProxyInfo) {
+      rv = mAuthChannel->SetProxyCredentials(""_ns);
+      if (NS_FAILED(rv)) return rv;
+    }
+    mProxyIdent.Clear();
+    mTriedProxyAuth = false;
+    mProxyAuthType.Truncate();
+    NS_IF_RELEASE(mProxyAuthContinuationState);
+    mProxyInfo = std::move(proxy);
+  }
+  return NS_OK;
+}
+
 NS_IMETHODIMP
 nsHttpChannelAuthProvider::ProcessAuthentication(uint32_t httpStatus,
                                                  bool SSLConnectFailed) {
@@ -126,13 +131,8 @@ nsHttpChannelAuthProvider::ProcessAuthentication(uint32_t httpStatus,
 
   MOZ_ASSERT(mAuthChannel, "Channel not initialized");
 
-  nsCOMPtr<nsIProxyInfo> proxyInfo;
-  nsresult rv = mAuthChannel->GetProxyInfo(getter_AddRefs(proxyInfo));
+  nsresult rv = UpdateProxyInfo();
   if (NS_FAILED(rv)) return rv;
-  if (proxyInfo) {
-    mProxyInfo = do_QueryInterface(proxyInfo);
-    if (!mProxyInfo) return NS_ERROR_NO_INTERFACE;
-  }
 
   nsAutoCString challenges;
   mProxyAuth = (httpStatus == 407);
@@ -193,13 +193,8 @@ nsHttpChannelAuthProvider::AddAuthorizationHeaders(
 
   MOZ_ASSERT(mAuthChannel, "Channel not initialized");
 
-  nsCOMPtr<nsIProxyInfo> proxyInfo;
-  nsresult rv = mAuthChannel->GetProxyInfo(getter_AddRefs(proxyInfo));
+  nsresult rv = UpdateProxyInfo();
   if (NS_FAILED(rv)) return rv;
-  if (proxyInfo) {
-    mProxyInfo = do_QueryInterface(proxyInfo);
-    if (!mProxyInfo) return NS_ERROR_NO_INTERFACE;
-  }
 
   uint32_t loadFlags;
   rv = mAuthChannel->GetLoadFlags(&loadFlags);
@@ -209,7 +204,7 @@ nsHttpChannelAuthProvider::AddAuthorizationHeaders(
   nsHttpAuthCache* authCache = gHttpHandler->AuthCache(mIsPrivate);
 
   // check if proxy credentials should be sent
-  if (!ProxyHost().IsEmpty() && UsingHttpProxy()) {
+  if (!ProxyHost().IsEmpty() && UsingHttpProxy() && !HasSystemCredentials()) {
     SetAuthorizationHeader(authCache, nsHttp::Proxy_Authorization, "http"_ns,
                            ProxyHost(), ProxyPort(),
                            ""_ns,  // proxy has no path
@@ -350,6 +345,9 @@ nsresult nsHttpChannelAuthProvider::UpdateCache(
     const nsACString& realm, const nsACString& challenge,
     const nsHttpAuthIdentity& ident, const nsACString& creds,
     uint32_t generateFlags, nsISupports* sessionState, bool aProxyAuth) {
+  // Credentials from the selected route must never enter the shared cache.
+  if (aProxyAuth && HasSystemCredentials()) return NS_OK;
+
   nsresult rv;
 
   uint32_t authFlags;
@@ -824,8 +822,10 @@ nsresult nsHttpChannelAuthProvider::GetCredentialsForChallenge(
   // try instead.
   //
   RefPtr<nsHttpAuthEntry> entry;
-  (void)authCache->GetAuthEntryForDomain(scheme, host, port, realm, suffix,
-                                         entry);
+  if (!proxyAuth || !HasSystemCredentials()) {
+    (void)authCache->GetAuthEntryForDomain(scheme, host, port, realm, suffix,
+                                           entry);
+  }
 
   // hold reference to the auth session state (in case we clear our
   // reference to the entry).
@@ -922,9 +922,19 @@ nsresult nsHttpChannelAuthProvider::GetCredentialsForChallenge(
       ident->Clear();
     }
 
+    // Only answer a proxy challenge, and try the route identity once.
+    if (proxyAuth && HasSystemCredentials() && !mTriedProxyAuth &&
+        ident->IsEmpty() &&
+        !(authFlags & nsIHttpAuthenticator::IDENTITY_INCLUDES_DOMAIN)) {
+      *ident = nsHttpAuthIdentity(EmptyString(),
+                                  NS_ConvertUTF8toUTF16(mProxyInfo->Username()),
+                                  NS_ConvertUTF8toUTF16(mProxyInfo->Password()));
+      mTriedProxyAuth = true;
+    }
+
     if (!entry && ident->IsEmpty()) {
       uint32_t level = nsIAuthPrompt2::LEVEL_NONE;
-      if ((!proxyAuth && mUsingSSL) || (proxyAuth && mProxyUsingSSL)) {
+      if ((!proxyAuth && mUsingSSL) || (proxyAuth && mProxyInfo && mProxyInfo->IsHTTPS())) {
         level = nsIAuthPrompt2::LEVEL_SECURE;
       } else if (authFlags & nsIHttpAuthenticator::IDENTITY_ENCRYPTED) {
         level = nsIAuthPrompt2::LEVEL_PW_ENCRYPTED;
@@ -1391,8 +1401,10 @@ NS_IMETHODIMP nsHttpChannelAuthProvider::OnAuthAvailable(
 
   nsHttpAuthCache* authCache = gHttpHandler->AuthCache(mIsPrivate);
   RefPtr<nsHttpAuthEntry> entry;
-  (void)authCache->GetAuthEntryForDomain(scheme, host, port, realm, suffix,
-                                         entry);
+  if (!mProxyAuth || !HasSystemCredentials()) {
+    (void)authCache->GetAuthEntryForDomain(scheme, host, port, realm, suffix,
+                                           entry);
+  }
 
   nsCOMPtr<nsISupports> sessionStateGrip;
   if (entry) sessionStateGrip = entry->mMetaData;

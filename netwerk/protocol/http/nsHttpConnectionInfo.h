@@ -154,12 +154,6 @@ class nsHttpConnectionInfo final : public ARefBase {
   const char* ProxyType() const {
     return mProxyInfo ? mProxyInfo->Type() : nullptr;
   }
-  const char* ProxyUsername() const {
-    return mProxyInfo ? mProxyInfo->Username().get() : nullptr;
-  }
-  const char* ProxyPassword() const {
-    return mProxyInfo ? mProxyInfo->Password().get() : nullptr;
-  }
   uint32_t ProxyFlag() const {
     uint32_t flags = 0;
     if (mProxyInfo) {

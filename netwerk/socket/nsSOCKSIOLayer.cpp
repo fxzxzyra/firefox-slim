@@ -7,6 +7,7 @@
 #include "mozilla/Components.h"
 #include "mozilla/Logging.h"
 #include "mozilla/net/DNS.h"
+#include "nsCOMPtr.h"
 #include "nsCRT.h"
 #include "nsICancelable.h"
 #include "nsIDNSListener.h"
@@ -16,6 +17,7 @@
 #include "nsIFileProtocolHandler.h"
 #include "nsISocketProvider.h"
 #include "nsNetCID.h"
+#include "nsProxyInfo.h"
 #include "nsString.h"
 #include "nsThreadUtils.h"
 #include "nspr.h"
@@ -184,7 +186,8 @@ class nsSOCKSSocketInfo : public nsIDNSListener {
   NetAddr mExternalProxyAddr;
   NetAddr mDestinationAddr;
   PRIntervalTime mTimeout{PR_INTERVAL_NO_TIMEOUT};
-  nsCString mProxyUsername;  // Cache, from mProxy
+  nsCString mProxyUsername;
+  nsCString mProxyPassword;
 };
 
 nsSOCKSSocketInfo::nsSOCKSSocketInfo() {
@@ -322,7 +325,14 @@ void nsSOCKSSocketInfo::Init(int32_t version, int32_t family,
   mDestinationHost = host;
   mFlags = flags;
   mTlsFlags = tlsFlags;
-  mProxy->GetUsername(mProxyUsername);  // cache
+  nsCOMPtr<nsProxyInfo> native = do_QueryInterface(mProxy);
+  if (native) {
+    mProxyUsername = native->Username();
+    mProxyPassword = native->Password();
+  } else {
+    proxy->GetUsername(mProxyUsername);
+    proxy->GetPassword(mProxyPassword);
+  }
 }
 
 NS_IMPL_ISUPPORTS(nsSOCKSSocketInfo, nsIDNSListener)
@@ -725,8 +735,7 @@ PRStatus nsSOCKSSocketInfo::WriteV5UsernameRequest() {
     return PR_FAILURE;
   }
 
-  nsCString password;
-  mProxy->GetPassword(password);
+  const auto& password = mProxyPassword;
   if (password.Length() > MAX_PASSWORD_LEN) {
     LOGERROR(("socks password is too long"));
     HandshakeFinished(PR_UNKNOWN_ERROR);

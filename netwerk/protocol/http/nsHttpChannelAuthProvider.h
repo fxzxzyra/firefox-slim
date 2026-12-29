@@ -39,6 +39,11 @@ class nsHttpChannelAuthProvider final : public nsIHttpChannelAuthProvider,
  private:
   virtual ~nsHttpChannelAuthProvider();
 
+  [[nodiscard]] nsresult UpdateProxyInfo();
+  bool HasSystemCredentials() const {
+    return mProxyInfo && mProxyInfo->HasSystemCredentials();
+  }
+
   const nsCString& ProxyHost() const {
     return mProxyInfo ? mProxyInfo->Host() : EmptyCString();
   }
@@ -136,7 +141,6 @@ class nsHttpChannelAuthProvider final : public nsIHttpChannelAuthProvider,
   nsCString mHost;
   int32_t mPort{-1};
   bool mUsingSSL{false};
-  bool mProxyUsingSSL{false};
   bool mIsPrivate{false};
 
   nsISupports* mProxyAuthContinuationState{nullptr};

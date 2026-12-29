@@ -18,6 +18,8 @@ struct ProxyEndpoint {
   enum class Type { Direct, Http, Https, Socks4, Socks5 };
   Type mType = Type::Direct;
   nsCString mHost;
+  nsCString mUsername;
+  nsCString mPassword;
   int32_t mPort = -1;
   bool mRemoteDNS = false;
 };

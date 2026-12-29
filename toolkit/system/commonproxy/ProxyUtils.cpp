@@ -21,6 +21,7 @@ extern "C" {
 
 #include "mozilla/Atomics.h"
 #include "nsCOMPtr.h"
+#include "nsEscape.h"
 #include "nsIStandardURL.h"
 #include "nsIURI.h"
 #include "nsIURIMutator.h"
@@ -183,6 +184,31 @@ nsresult ParseProxyEndpoint(const char* aSpec, ProxyEndpoint& aResult) {
   nsAutoCString spec(aSpec);
   if (spec.Find("://") == kNotFound) {
     spec.InsertLiteral("http://", 0);
+  }
+  // Keep credentials out of the URI passed to the URL parser.
+  std::string_view url = spec;
+  const auto start = url.find("://") + 3;
+  auto authority = url.substr(start);
+  authority = authority.substr(0, authority.find_first_of("/?#"));
+  if (authority.find('\\') != std::string_view::npos) {
+    return NS_ERROR_MALFORMED_URI;
+  }
+  if (auto at = authority.rfind('@'); at != std::string_view::npos) {
+    auto info = authority.substr(0, at);
+    auto colon = info.find(':');
+    auto decode = [](std::string_view value, nsCString& result) {
+      result.Assign(value.data(), value.size());
+      NS_UnescapeURL(result);
+      std::string_view decoded = result;
+      return decoded.find_first_of("\r\n\0", 0, 3) == std::string_view::npos;
+    };
+    if (!decode(info.substr(0, colon), aResult.mUsername) ||
+        aResult.mUsername.IsEmpty() ||
+        (colon != std::string_view::npos &&
+         !decode(info.substr(colon + 1), aResult.mPassword))) {
+      return NS_ERROR_MALFORMED_URI;
+    }
+    spec.Cut(start, at + 1);
   }
   nsCOMPtr<nsIURI> uri;
   nsresult rv = NS_MutateURI(NS_STANDARDURLMUTATOR_CONTRACTID)

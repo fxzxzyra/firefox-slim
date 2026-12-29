@@ -38,6 +38,7 @@ class nsProxyInfo final : public nsIProxyInfo {
   uint32_t Flags() const { return mFlags; }
   const nsCString& Username() const { return mUsername; }
   const nsCString& Password() const { return mPassword; }
+  bool HasSystemCredentials() const { return mHasSystemCredentials; }
   uint32_t Timeout() { return mTimeout; }
   uint32_t ResolveFlags() { return mResolveFlags; }
   const nsCString& ProxyAuthorizationHeader() const {
@@ -82,6 +83,8 @@ class nsProxyInfo final : public nsIProxyInfo {
   // else
   Atomic<uint32_t, Relaxed> mResolveFlags{0};
   uint32_t mTimeout{UINT32_MAX};
+  // System credentials are private to the transport and HTTP authentication.
+  bool mHasSystemCredentials{false};
   nsProxyInfo* mNext{nullptr};
 };
 

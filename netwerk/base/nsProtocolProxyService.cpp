@@ -1075,6 +1075,9 @@ RefPtr<nsProxyInfo> nsProtocolProxyService::MakeProxy(
   }
   RefPtr<nsProxyInfo> proxy = new nsProxyInfo(type);
   proxy->mHost = std::move(endpoint.mHost);
+  proxy->mHasSystemCredentials = !endpoint.mUsername.IsEmpty();
+  proxy->mUsername = std::move(endpoint.mUsername);
+  proxy->mPassword = std::move(endpoint.mPassword);
   proxy->mPort = endpoint.mPort;
   proxy->mResolveFlags = flags;
   proxy->mTimeout = kDefaultFailoverTimeout;

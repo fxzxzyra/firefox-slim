@@ -18,13 +18,14 @@
 #include "nsHttpConnectionInfo.h"
 #include "nsHttpHandler.h"
 #include "nsICryptoHash.h"
+#include "nsID.h"
 #include "nsIDNSByTypeRecord.h"
 #include "nsIProtocolProxyService.h"
 #include "nsNetCID.h"
 #include "nsProxyInfo.h"
 #include "prnetdb.h"
 
-static nsresult SHA256(const char* aPlainText, nsAutoCString& aResult) {
+static nsresult SHA256(const nsACString& aPlainText, nsAutoCString& aResult) {
   nsresult rv;
   nsCOMPtr<nsICryptoHash> hasher =
       do_CreateInstance(NS_CRYPTO_HASH_CONTRACTID, &rv);
@@ -34,9 +35,10 @@ static nsresult SHA256(const char* aPlainText, nsAutoCString& aResult) {
   }
   rv = hasher->Init(nsICryptoHash::SHA256);
   NS_ENSURE_SUCCESS(rv, rv);
-  rv = hasher->Update((unsigned char*)aPlainText, strlen(aPlainText));
+  rv = hasher->Update(reinterpret_cast<const uint8_t*>(aPlainText.BeginReading()),
+                      aPlainText.Length());
   NS_ENSURE_SUCCESS(rv, rv);
-  return hasher->Finish(false, aResult);
+  return hasher->Finish(true, aResult);
 }
 
 namespace mozilla {
@@ -193,18 +195,13 @@ void nsHttpConnectionInfo::BuildHashKey() {
 
   // NOTE: for transparent proxies (e.g., SOCKS) we need to encode the proxy
   // info in the hash key (this ensures that we will continue to speak the
-  // right protocol even if our proxy preferences change).
+  // right protocol even if the system route changes).
   //
   // NOTE: for SSL tunnels add the proxy information to the cache key.
   // We cannot use the proxy as the host parameter (as we do for non SSL)
   // because this is a single host tunnel, but we need to include the proxy
   // information so that a change in proxy config will mean this connection
   // is not reused
-
-  // NOTE: Adding the username and the password provides a means to isolate
-  // keep-alive to the URL bar domain as well: If the username is the URL bar
-  // domain, keep-alive connections are not reused by resources bound to
-  // different URL bar domains as the respective hash keys are not matching.
 
   if ((!mUsingHttpProxy && ProxyHost()) || (mUsingHttpProxy && mUsingConnect)) {
     mHashKey.AppendLiteral(" (");
@@ -214,17 +211,24 @@ void nsHttpConnectionInfo::BuildHashKey() {
     mHashKey.Append(':');
     mHashKey.AppendInt(ProxyPort());
     mHashKey.Append(')');
-    mHashKey.Append('[');
-    mHashKey.Append(ProxyUsername());
-    mHashKey.Append(':');
-    const char* password = ProxyPassword();
-    if (strlen(password) > 0) {
-      nsAutoCString digestedPassword;
-      nsresult rv = SHA256(password, digestedPassword);
-      if (rv == NS_OK) {
-        mHashKey.Append(digestedPassword);
-      }
+  }
+
+  // Isolate authenticated connections, including plain HTTP proxy connections,
+  // without putting cleartext credentials in the logged connection key.
+  if (mProxyInfo && (!mProxyInfo->Username().IsEmpty() ||
+                     !mProxyInfo->Password().IsEmpty())) {
+    nsAutoCString identity;
+    identity.AppendInt(mProxyInfo->Username().Length());
+    identity.Append(':');
+    identity.Append(mProxyInfo->Username());
+    identity.Append(mProxyInfo->Password());
+    nsAutoCString digest;
+    if (NS_FAILED(SHA256(identity, digest))) {
+      // Do not share connections if the identity cannot be hashed.
+      digest.Assign(nsID::GenerateUUID().ToString().get());
     }
+    mHashKey.Append(mProxyInfo->HasSystemCredentials() ? "[system:" : "[user:");
+    mHashKey.Append(digest);
     mHashKey.Append(']');
   }
 

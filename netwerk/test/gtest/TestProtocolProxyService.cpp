@@ -34,17 +34,27 @@ TEST(TestProtocolProxyService, DesktopRoutes)
 {
   using namespace toolkit::system;
   ProxyEndpoint endpoint;
-  ASSERT_EQ(ParseProxyEndpoint("socks5://proxy.test:1081", endpoint), NS_OK);
+  ASSERT_EQ(ParseProxyEndpoint("socks5://a%40b:p%3Ass@proxy.test:1081", endpoint),
+            NS_OK);
+  EXPECT_TRUE(endpoint.mHost.EqualsLiteral("proxy.test"));
+  EXPECT_TRUE(endpoint.mUsername.EqualsLiteral("a@b"));
+  EXPECT_TRUE(endpoint.mPassword.EqualsLiteral("p:ss"));
   EXPECT_EQ(endpoint.mType, ProxyEndpoint::Type::Socks5);
   EXPECT_TRUE(endpoint.mRemoteDNS);
   EXPECT_EQ(endpoint.mPort, 1081);
   ASSERT_EQ(ParseProxyEndpoint("https://proxy.test", endpoint), NS_OK);
+  EXPECT_TRUE(endpoint.mUsername.IsEmpty());
+  EXPECT_TRUE(endpoint.mPassword.IsEmpty());
   EXPECT_EQ(endpoint.mPort, 443);
   EXPECT_FALSE(endpoint.mRemoteDNS);
   ASSERT_EQ(ParseProxyEndpoint("direct://", endpoint), NS_OK);
   EXPECT_EQ(endpoint.mType, ProxyEndpoint::Type::Direct);
   EXPECT_TRUE(endpoint.mHost.IsEmpty());
   EXPECT_EQ(endpoint.mPort, -1);
+  EXPECT_EQ(ParseProxyEndpoint("http://user:%00@proxy.test", endpoint),
+            NS_ERROR_MALFORMED_URI);
+  EXPECT_EQ(ParseProxyEndpoint("http://user%0A:pass@proxy.test", endpoint),
+            NS_ERROR_MALFORMED_URI);
 }
 
 TEST(TestProtocolProxyService, Proxy_Env_Vars)

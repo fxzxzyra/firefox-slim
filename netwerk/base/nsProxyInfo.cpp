@@ -35,7 +35,8 @@ nsProxyInfo::nsProxyInfo(const nsProxyInfo& aOther)
       mPort(aOther.mPort),
       mFlags(aOther.mFlags),
       mResolveFlags(static_cast<uint32_t>(aOther.mResolveFlags)),
-      mTimeout(aOther.mTimeout) {}
+      mTimeout(aOther.mTimeout),
+      mHasSystemCredentials(aOther.mHasSystemCredentials) {}
 
 NS_IMETHODIMP
 nsProxyInfo::GetHost(nsACString& result) {
@@ -69,13 +70,21 @@ nsProxyInfo::GetResolveFlags(uint32_t* result) {
 
 NS_IMETHODIMP
 nsProxyInfo::GetUsername(nsACString& result) {
-  result = mUsername;
+  if (mHasSystemCredentials) {
+    result.Truncate();
+  } else {
+    result = mUsername;
+  }
   return NS_OK;
 }
 
 NS_IMETHODIMP
 nsProxyInfo::GetPassword(nsACString& result) {
-  result = mPassword;
+  if (mHasSystemCredentials) {
+    result.Truncate();
+  } else {
+    result = mPassword;
+  }
   return NS_OK;
 }
 
