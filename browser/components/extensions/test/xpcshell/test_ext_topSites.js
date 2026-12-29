@@ -333,6 +333,30 @@ add_task(async function test_topSites_complete() {
   );
   Assert.equal(withGap[1].favicon, IMAGE_1x1, "The remaining pin has its icon");
 
+  const firstPin = "https://www.history1.com/first";
+  const secondPin = "https://history1.com/second";
+  NewTabUtils.pinnedLinks.pin({ url: firstPin }, 0);
+  NewTabUtils.pinnedLinks.pin({ url: secondPin }, 2);
+  const historyURL = "http://history1.com/";
+  const sameSite = new Set([firstPin, secondPin, historyURL]);
+  async function getSiteURLs(options) {
+    const sites = await getSites({ includePinned: true, ...options });
+    return sites.map(site => site.url).filter(url => sameSite.has(url));
+  }
+
+  Assert.deepEqual(
+    await getSiteURLs(),
+    [firstPin],
+    "The first pin takes precedence over other pins and history for the site"
+  );
+  Assert.deepEqual(
+    (await getSiteURLs({ onePerDomain: false })).sort(),
+    [firstPin, secondPin, historyURL].sort(),
+    "Distinct URLs remain available when site deduplication is disabled"
+  );
+  NewTabUtils.pinnedLinks.unpin({ url: firstPin });
+  NewTabUtils.pinnedLinks.unpin({ url: secondPin });
+
   await extension.unload();
 
   await PlacesUtils.history.clear();

@@ -27,25 +27,32 @@ this.topSites = class extends ExtensionAPI {
           if (options.includePinned) {
             // Unpinning leaves empty slots. Keep the original positions and
             // load icons on copies so the cached pins stay unchanged.
-            let pinnedLinks = NewTabUtils.pinnedLinks.links.flatMap(
-              (link, index) =>
-                link && (!link.searchTopSite || options.includeSearchShortcuts)
-                  ? [{ ...link, index }]
-                  : []
-            );
+            const keyFor = options.onePerDomain
+              ? url => NewTabUtils.extractSite(url) || url
+              : url => url;
+            const pinnedKeys = new Set();
+            let pinnedLinks = [];
+            const pins = NewTabUtils.pinnedLinks.links;
+            for (const [index, link] of pins.entries()) {
+              if (
+                !link ||
+                (link.searchTopSite && !options.includeSearchShortcuts)
+              ) {
+                continue;
+              }
+              const key = keyFor(link.url);
+              if (!pinnedKeys.has(key)) {
+                pinnedKeys.add(key);
+                pinnedLinks.push({ ...link, index });
+              }
+            }
+            links = links.filter(link => !pinnedKeys.has(keyFor(link.url)));
             if (options.includeFavicon) {
               pinnedLinks = NewTabUtils.placesProvider._faviconBytesToDataURI(
                 await NewTabUtils.placesProvider._addFavicons(pinnedLinks)
               );
             }
             for (const pinnedLink of pinnedLinks) {
-              // Remove any dupes from history.
-              links = links.filter(
-                link =>
-                  link.url != pinnedLink.url &&
-                  (!options.onePerDomain ||
-                    NewTabUtils.extractSite(link.url) != pinnedLink.baseDomain)
-              );
               links.splice(pinnedLink.index, 0, pinnedLink);
             }
           }
