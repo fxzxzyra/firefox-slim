@@ -13962,14 +13962,6 @@
   value: 4
   mirror: always
 
-# Whether to force failover to direct for system requests.
-#ifdef MOZ_PROXY_DIRECT_FAILOVER
-- name: network.proxy.failover_direct
-  type: bool
-  value: true
-  mirror: always
-#endif
-
 # Whether to allow a bypass flag to be set on httpChannel that will
 # prevent proxies from being used for that specific request.
 - name: network.proxy.allow_bypass

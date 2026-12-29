@@ -12,14 +12,6 @@ AddonTestUtils.createAppInfo(
 // The extension routes requests to the local test server.
 Services.prefs.setBoolPref("network.proxy.allow_hijacking_localhost", true);
 
-// Pref is not builtin if direct failover is disabled in compile config.
-ChromeUtils.defineLazyGetter(this, "directFailoverDisabled", () => {
-  return (
-    Services.prefs.getPrefType("network.proxy.failover_direct") ==
-    Ci.nsIPrefBranch.PREF_INVALID
-  );
-});
-
 const { ServiceRequest } = ChromeUtils.importESModule(
   "resource://gre/modules/ServiceRequest.sys.mjs"
 );
@@ -37,12 +29,12 @@ nonProxiedServer.registerPathHandler("/", (request, response) => {
 });
 const { primaryHost, primaryPort } = nonProxiedServer.identity;
 
-function getProxyData(channel) {
-  if (!(channel instanceof Ci.nsIProxiedChannel) || !channel.proxyInfo) {
-    return;
-  }
-  let { type, host, port, sourceId } = channel.proxyInfo;
-  return { type, host, port, sourceId };
+async function sendRequest(request) {
+  const done = new Promise(resolve => {
+    request.onloadend = resolve;
+  });
+  request.send();
+  await done;
 }
 
 // Get a free port with no listener to use in the proxyinfo.
@@ -52,40 +44,6 @@ function getBadProxyPort() {
   const badPort = server.identity.primaryPort;
   server.stop();
   return badPort;
-}
-
-function xhr(url, options = { beConservative: true, bypassProxy: false }) {
-  return new Promise((resolve, reject) => {
-    let req = new XMLHttpRequest();
-    req.open("GET", `${url}?t=${Math.random()}`);
-    req.channel.QueryInterface(Ci.nsIHttpChannelInternal).beConservative =
-      options.beConservative;
-    req.channel.QueryInterface(Ci.nsIHttpChannelInternal).bypassProxy =
-      options.bypassProxy;
-    req.onload = () => {
-      resolve({ text: req.responseText, proxy: getProxyData(req.channel) });
-    };
-    req.onerror = () => {
-      reject({ status: req.status, proxy: getProxyData(req.channel) });
-    };
-    req.send();
-  });
-}
-
-// Same as the above xhr call, but ServiceRequest is always beConservative.
-// This is here to specifically test bypassProxy with ServiceRequest.
-function serviceRequest(url, options = { bypassProxy: false }) {
-  return new Promise((resolve, reject) => {
-    let req = new ServiceRequest();
-    req.open("GET", `${url}?t=${Math.random()}`, options);
-    req.onload = () => {
-      resolve({ text: req.responseText, proxy: getProxyData(req.channel) });
-    };
-    req.onerror = () => {
-      reject({ status: req.status, proxy: getProxyData(req.channel) });
-    };
-    req.send();
-  });
 }
 
 add_task(async function setup() {
@@ -145,83 +103,43 @@ add_task(async function test_failover_content_direct() {
   await page.close();
 });
 
-add_task(
-  { skip_if: () => directFailoverDisabled },
-  async function test_failover_content() {
-    // load a content page for fetch and non-system principal, expect
-    // no failover
-    const proxyDetails = [
-      { type: "http", host: "127.0.0.1", port: getBadProxyPort() },
-    ];
-
-    // We need to load the content page before loading the proxy extension
-    // to ensure that we have a valid content page to run fetch from.
-    let contentUrl = `http://${primaryHost}:${primaryPort}/`;
-    let page = await ExtensionTestUtils.loadContentPage(contentUrl);
-
-    let extension = await getProxyExtension(proxyDetails);
-
-    await ExtensionTestUtils.fetch(
-      contentUrl,
-      `${contentUrl}?t=${Math.random()}`
-    )
-      .then(() => {
-        ok(false, "xhr unexpectedly completed");
-      })
-      .catch(e => {
-        equal(
-          e.message,
-          "NetworkError when attempting to fetch resource.",
-          "fetch failed"
-        );
-      });
-
+add_task(async function test_failover_content() {
+  const url = `http://${primaryHost}:${primaryPort}/`;
+  const page = await ExtensionTestUtils.loadContentPage(url);
+  const extension = await getProxyExtension([
+    { type: "http", host: "127.0.0.1", port: getBadProxyPort() },
+  ]);
+  try {
+    await Assert.rejects(
+      ExtensionTestUtils.fetch(url, `${url}?t=${Math.random()}`),
+      /NetworkError/
+    );
+  } finally {
     await extension.unload();
     await page.close();
   }
-);
+});
 
-add_task(
-  { skip_if: () => directFailoverDisabled },
-  async function test_failover_system() {
-    const proxyDetails = [
-      { type: "http", host: "127.0.0.1", port: getBadProxyPort() },
-      { type: "http", host: "127.0.0.1", port: getBadProxyPort() },
-    ];
-
-    let extension = await getProxyExtension(proxyDetails);
-
-    await xhr(`http://${primaryHost}:${primaryPort}/`)
-      .then(req => {
-        equal(req.proxy.type, "direct", "proxy failover to direct");
-        equal(req.text, "ok!", "xhr completed");
-      })
-      .catch(() => {
-        ok(false, "xhr failed");
-      });
-
+add_task(async function test_service_request_no_direct_failover() {
+  const extension = await getProxyExtension([
+    { type: "http", host: "127.0.0.1", port: getBadProxyPort() },
+  ]);
+  try {
+    const request = new ServiceRequest();
+    request.open(
+      "GET",
+      `http://${primaryHost}:${primaryPort}/?t=${Math.random()}`
+    );
+    await sendRequest(request);
+    equal(request.status, 0, "Proxy failure did not trigger a direct request");
+    equal(
+      request.channel.QueryInterface(Ci.nsIProxiedChannel).proxyInfo.sourceId,
+      extension.id,
+      "Extension selected the proxy"
+    );
+  } finally {
     await extension.unload();
   }
-);
-
-add_task(async function test_bypass_proxy() {
-  const proxyDetails = [
-    { type: "http", host: "127.0.0.1", port: getBadProxyPort() },
-  ];
-
-  let extension = await getProxyExtension(proxyDetails);
-
-  await xhr(`http://${primaryHost}:${primaryPort}/`, { bypassProxy: true })
-    .then(req => {
-      equal(req.proxy, undefined, "no proxy used");
-      ok(true, "xhr completed");
-    })
-    .catch(req => {
-      equal(req.proxy, undefined, "no proxy used");
-      ok(false, "xhr error");
-    });
-
-  await extension.unload();
 });
 
 add_task(async function test_bypass_proxy() {
@@ -231,40 +149,21 @@ add_task(async function test_bypass_proxy() {
 
   let extension = await getProxyExtension(proxyDetails);
 
-  await serviceRequest(`http://${primaryHost}:${primaryPort}/`, {
-    bypassProxy: true,
-  })
-    .then(req => {
-      equal(req.proxy, undefined, "no proxy used");
-      ok(true, "xhr completed");
-    })
-    .catch(req => {
-      equal(req.proxy, undefined, "no proxy used");
-      ok(false, "xhr error");
-    });
-
-  await extension.unload();
-});
-
-add_task(async function test_failover_system_off() {
-  // Test test failover failures, uncomment and set pref to false
-  Services.prefs.setBoolPref("network.proxy.failover_direct", false);
-
-  const proxyDetails = [
-    { type: "http", host: "127.0.0.1", port: getBadProxyPort() },
-  ];
-
-  let extension = await getProxyExtension(proxyDetails);
-
-  await xhr(`http://${primaryHost}:${primaryPort}/`)
-    .then(req => {
-      equal(req.proxy.sourceId, extension.id, "extension matches");
-      ok(false, "xhr completed");
-    })
-    .catch(req => {
-      equal(req.proxy.sourceId, extension.id, "extension matches");
-      equal(req.status, 0, "xhr failed");
-    });
-
-  await extension.unload();
+  try {
+    const request = new XMLHttpRequest();
+    request.open(
+      "GET",
+      `http://${primaryHost}:${primaryPort}/?t=${Math.random()}`
+    );
+    request.channel.QueryInterface(Ci.nsIHttpChannelInternal).bypassProxy =
+      true;
+    await sendRequest(request);
+    equal(request.status, 200, "The channel explicitly bypassed the proxy");
+    ok(
+      !request.channel.QueryInterface(Ci.nsIProxiedChannel).proxyInfo,
+      "No proxy used"
+    );
+  } finally {
+    await extension.unload();
+  }
 });

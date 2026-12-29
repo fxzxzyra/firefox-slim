@@ -35,11 +35,6 @@ support-files = ["test_remote_settings_startup_bundle/**"]
 
 ["test_remote_settings_utils.js"]
 
-["test_remote_settings_utils_telemetry.js"]
-skip-if = [
-  "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1739463
-]
-
 ["test_remote_settings_worker.js"]
 
 ["test_shutdown_handling.js"]

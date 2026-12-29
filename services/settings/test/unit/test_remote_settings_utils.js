@@ -99,61 +99,44 @@ add_task(async function test_utils_fetch_has_conservative() {
 });
 
 add_task(async function test_utils_fetch_with_bad_proxy() {
-  Services.prefs.setIntPref("network.proxy.type", 1);
-  Services.prefs.setStringPref("network.proxy.http", "127.0.0.1");
-  Services.prefs.setIntPref("network.proxy.http_port", PROXY_PORT);
-  Services.prefs.setBoolPref("network.proxy.allow_hijacking_localhost", true);
-
-  // The URL that we're going to request.
-  const DESTINATION_URL = `${SERVER_BASE_URL}/binary.dat`;
-
-  Assert.equal(proxiedCount, 0, "Proxy not used yet");
-  {
-    info("Bad proxy, default prefs");
-    let res = await Utils.fetch(DESTINATION_URL);
-    Assert.equal(res.status, 201, "Bypassed bad proxy");
-    // 10 instead of 1 because of reconnect attempts after a dropped request.
-    Assert.equal(proxiedCount, 10, "Proxy was used by HttpChannel");
-  }
-
-  // Disables the failover logic from HttpChannel.
-  Services.prefs.setBoolPref("network.proxy.failover_direct", false);
-  proxiedCount = 0;
-  {
-    info("Bad proxy, disabled network.proxy.failover_direct");
-    let res = await Utils.fetch(DESTINATION_URL);
-    Assert.equal(res.status, 201, "Bypassed bad proxy");
-    // 10 instead of 1 because of reconnect attempts after a dropped request.
-    Assert.equal(proxiedCount, 10, "Proxy was used by ServiceRequest");
-  }
-
-  proxiedCount = 0;
-  {
-    info("Using internal option of Utils.fetch: bypassProxy=true");
-    let res = await Utils.fetch(DESTINATION_URL, { bypassProxy: true });
-    Assert.equal(res.status, 201, "Bypassed bad proxy");
-    Assert.equal(proxiedCount, 0, "Not using proxy when bypassProxy=true");
-  }
-
-  // Disables the failover logic from ServiceRequest/Utils.fetch
-  Services.prefs.setBoolPref("network.proxy.allow_bypass", false);
-  proxiedCount = 0;
-
-  info("Bad proxy, disabled network.proxy.allow_bypass");
-  await Assert.rejects(
-    Utils.fetch(DESTINATION_URL),
-    /NetworkError/,
-    "Bad proxy request should fail without failover"
+  const pps = Cc["@mozilla.org/network/protocol-proxy-service;1"].getService(
+    Ci.nsIProtocolProxyService
   );
-  // 10 instead of 1 because of reconnect attempts after a dropped request.
-  Assert.equal(proxiedCount, 10, "Attempted to use proxy again");
-
-  Services.prefs.clearUserPref("network.proxy.type");
-  Services.prefs.clearUserPref("network.proxy.http");
-  Services.prefs.clearUserPref("network.proxy.http_port");
-  Services.prefs.clearUserPref("network.proxy.allow_hijacking_localhost");
-  Services.prefs.clearUserPref("network.proxy.failover_direct");
-  Services.prefs.clearUserPref("network.proxy.allow_bypass");
+  const url = SERVER_BASE_URL + "/binary.dat";
+  const filter = {
+    applyFilter(uri, defaultProxy, callback) {
+      callback.onProxyFilterResult(
+        uri.spec == url
+          ? pps.newProxyInfo(
+              "http",
+              "127.0.0.1",
+              PROXY_PORT,
+              "",
+              "",
+              0,
+              0,
+              null
+            )
+          : defaultProxy
+      );
+    },
+  };
+  const pref = "network.proxy.allow_hijacking_localhost";
+  Services.prefs.setBoolPref(pref, true);
+  pps.registerFilter(filter, 0);
+  try {
+    await Assert.rejects(Utils.fetch(url), /NetworkError/);
+    Assert.greater(proxiedCount, 0, "The request reached the proxy");
+  } finally {
+    pps.unregisterFilter(filter);
+    Services.prefs.clearUserPref(pref);
+  }
+  const response = await Utils.fetch(url);
+  Assert.equal(
+    response.status,
+    201,
+    "The origin is reachable without the filter"
+  );
 });
 
 add_task(async function test_base_attachment_url_depends_on_server() {

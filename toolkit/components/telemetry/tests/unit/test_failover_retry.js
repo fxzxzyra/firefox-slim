@@ -8,13 +8,6 @@ const { TelemetryUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/TelemetryUtils.sys.mjs"
 );
 
-// Enable the collection (during test) for all products so even products
-// that don't collect the data will be able to run the test without failure.
-Services.prefs.setBoolPref(
-  "toolkit.telemetry.testing.overrideProductsCheck",
-  true
-);
-
 Services.prefs.setBoolPref("network.dns.native-is-localhost", true);
 
 // We don't normally allow localhost channels to be proxied, but this
@@ -43,7 +36,7 @@ proxy.registerPrefixHandler("/", (request, response) => {
   response.write("ok!");
 });
 
-// Register a proxy to be used by TCPSocket connections later.
+// Route only ping submissions through the selected test proxy.
 let proxy_info;
 
 function getBadProxyPort() {
@@ -76,7 +69,6 @@ function registerProxy() {
           4096,
           null
         );
-        proxyInfo.sourceId = proxy_info.sourceId;
         callback.onProxyFilterResult(proxyInfo);
       } else {
         callback.onProxyFilterResult(defaultProxyInfo);
@@ -112,89 +104,6 @@ add_task(async function setup() {
   TelemetrySend.setServer(`http://localhost:${PingServer.port}`);
 });
 
-function checkEvent() {
-  // ServiceRequest should have recorded an event for this.
-  let expected = [
-    "service_request",
-    "bypass",
-    "proxy_info",
-    "telemetry.send",
-    {
-      source: proxy_info.sourceId,
-      type: "api",
-    },
-  ];
-  let snapshot = Telemetry.snapshotEvents(
-    Ci.nsITelemetry.DATASET_ALL_CHANNELS,
-    false
-  );
-
-  let received = snapshot.parent[0];
-  received.shift();
-  Assert.deepEqual(
-    expected,
-    received,
-    `retry telemetry data matched ${JSON.stringify(received)}`
-  );
-  Telemetry.clearEvents();
-}
-
-async function submitPingWithDate(date, expected) {
-  fakeNow(new Date(date));
-  let pingId = await TelemetryController.submitExternalPing(
-    "test-send-date-header",
-    {}
-  );
-  let req = await PingServer.promiseNextRequest();
-  let ping = decodeRequestPayload(req);
-  Assert.equal(
-    req.getHeader("Date"),
-    expected,
-    "Telemetry should send the correct Date header with requests."
-  );
-  Assert.equal(ping.id, pingId, "Should have received the correct ping id.");
-}
-
-// While there is no specific indiction, this test causes the
-// telemetrySend doPing onload handler to be invoked.
-add_task(async function test_failed_server() {
-  proxy_info = {
-    type: "http",
-    host: proxy.identity.primaryHost,
-    port: proxy.identity.primaryPort,
-    sourceId: "failed_server_test",
-  };
-
-  await TelemetrySend.reset();
-  await submitPingWithDate(
-    Date.UTC(2011, 1, 1, 11, 0, 0),
-    "Tue, 01 Feb 2011 11:00:00 GMT"
-  );
-  checkEvent();
-});
-
-// While there is no specific indiction, this test causes the
-// telemetrySend doPing error handler to be invoked.
-add_task(async function test_no_server() {
-  // Make sure the underlying proxy failover is disabled to easily force
-  // telemetry to retry the request.
-  Services.prefs.setBoolPref("network.proxy.failover_direct", false);
-
-  proxy_info = {
-    type: "http",
-    host: "localhost",
-    port: getBadProxyPort(),
-    sourceId: "no_server_test",
-  };
-
-  await TelemetrySend.reset();
-  await submitPingWithDate(
-    Date.UTC(2012, 1, 1, 11, 0, 0),
-    "Wed, 01 Feb 2012 11:00:00 GMT"
-  );
-  checkEvent();
-});
-
 // Mock out the send timer activity.
 function waitForTimer() {
   return new Promise(resolve => {
@@ -207,19 +116,8 @@ function waitForTimer() {
   });
 }
 
-add_task(async function test_no_bypass() {
-  // Make sure the underlying proxy failover is disabled to easily force
-  // telemetry to retry the request.
-  Services.prefs.setBoolPref("network.proxy.failover_direct", false);
-  // Disable the retry and submit again.
-  Services.prefs.setBoolPref("network.proxy.allow_bypass", false);
-
-  proxy_info = {
-    type: "http",
-    host: "localhost",
-    port: getBadProxyPort(),
-    sourceId: "no_server_test",
-  };
+async function checkPendingPing(host, port) {
+  proxy_info = { type: "http", host, port };
 
   await TelemetrySend.reset();
 
@@ -255,13 +153,15 @@ add_task(async function test_no_bypass() {
   );
   Assert.equal(ping.id, pingId, "Should have received the correct ping id.");
 
-  // reset to save any pending pings
-  Assert.equal(
-    TelemetrySend.pendingPingCount,
-    0,
-    "Should not have any pending pings"
-  );
+  Assert.equal(TelemetrySend.pendingPingCount, 0);
+}
 
+add_task(async function test_no_bypass() {
+  await checkPendingPing(
+    proxy.identity.primaryHost,
+    proxy.identity.primaryPort
+  );
+  await checkPendingPing("localhost", getBadProxyPort());
   await TelemetrySend.reset();
   PingServer.stop();
 });

@@ -6221,10 +6221,6 @@ interface GleanImpl {
     stats: Record<string, GleanCustomDistribution>;
   }
 
-  serviceRequest: {
-    bypassProxyInfo: GleanEventWithExtras<{ source?: string, type?: string, value?: string }>;
-  }
-
   addons: {
     activeAddons: GleanObject;
     activeGMPlugins: GleanObject;

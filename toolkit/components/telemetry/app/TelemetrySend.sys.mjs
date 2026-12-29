@@ -206,7 +206,7 @@ export function sendStandalonePing(endpoint, payload, extraHeaders = {}) {
     request.mozBackgroundRequest = true;
     request.timeout = STANDALONE_PING_TIMEOUT;
 
-    request.open("POST", endpoint, true);
+    request.open("POST", endpoint);
     request.overrideMimeType("text/plain");
     request.setRequestHeader("Content-Type", "application/json; charset=UTF-8");
     request.setRequestHeader("Content-Encoding", "gzip");
@@ -1318,13 +1318,13 @@ export var TelemetrySendImpl = {
     return "/submit/telemetry/" + slug;
   },
 
-  _doPingRequest(ping, id, url, options, errorHandler, onloadHandler) {
+  _doPingRequest(ping, id, url, errorHandler, onloadHandler) {
     // Don't send cookies with these requests.
     let request = new ServiceRequest({ mozAnon: true });
     request.mozBackgroundRequest = true;
     request.timeout = Policy.pingSubmissionTimeout();
 
-    request.open("POST", url, options);
+    request.open("POST", url);
     request.overrideMimeType("text/plain");
     request.setRequestHeader("Content-Type", "application/json; charset=UTF-8");
     request.setRequestHeader("Date", Policy.now().toUTCString());
@@ -1445,39 +1445,8 @@ export var TelemetrySendImpl = {
       );
     };
 
-    let retryRequest = request => {
-      if (
-        this._shutdown ||
-        ServiceRequest.isOffline ||
-        Services.startup.shuttingDown ||
-        !request.bypassProxyEnabled ||
-        this._tooLateToSend ||
-        request.bypassProxy ||
-        !request.isProxied
-      ) {
-        return false;
-      }
-      ServiceRequest.logProxySource(request.channel, "telemetry.send");
-      // If the request failed, and it's using a proxy, automatically
-      // attempt without proxy.
-      let { payloadStream } = this._doPingRequest(
-        ping,
-        id,
-        url,
-        { bypassProxy: true },
-        errorHandler,
-        onloadHandler
-      );
-      this.payloadStream = payloadStream;
-      return true;
-    };
-
     let errorHandler = event => {
       let request = event.target;
-      if (retryRequest(request)) {
-        return;
-      }
-
       let failure = event.type;
       if (failure === "error") {
         failure = XHR_ERROR_TYPE[request.errorCode];
@@ -1537,10 +1506,6 @@ export var TelemetrySendImpl = {
             event.type
         );
       }
-      if (!success && retryRequest(request)) {
-        return;
-      }
-
       onRequestFinished(success, event);
     };
 
@@ -1548,7 +1513,6 @@ export var TelemetrySendImpl = {
       ping,
       id,
       url,
-      {},
       errorHandler,
       onloadHandler
     );
