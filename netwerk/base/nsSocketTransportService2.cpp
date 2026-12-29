@@ -796,16 +796,16 @@ nsSocketTransportService::Init() {
     // Since we Poll, we can't use normal LongTask support in Main Process
     nsresult rv = NS_NewNamedThread(
         "Socket Thread", getter_AddRefs(thread), this,
-        {GetThreadStackSize(), false, false, Some(SOCKET_THREAD_LONGTASK_MS)});
+        {.stackSize = GetThreadStackSize(),
+         .longTaskLength = Some(SOCKET_THREAD_LONGTASK_MS)});
     NS_ENSURE_SUCCESS(rv, rv);
   } else {
     // In the child process, we just want a regular nsThread with no socket
     // polling. So we don't want to run the nsSocketTransportService runnable on
     // it.
-    nsresult rv =
-        NS_NewNamedThread("Socket Thread", getter_AddRefs(thread), nullptr,
-                          {nsIThreadManager::DEFAULT_STACK_SIZE, false, false,
-                           Some(SOCKET_THREAD_LONGTASK_MS)});
+    nsresult rv = NS_NewNamedThread(
+        "Socket Thread", getter_AddRefs(thread), nullptr,
+        {.longTaskLength = Some(SOCKET_THREAD_LONGTASK_MS)});
     NS_ENSURE_SUCCESS(rv, rv);
 
     // Set up some of the state that nsSocketTransportService::Run would set.

@@ -162,13 +162,7 @@ static std::unique_ptr<DesktopCapturer> CreateDesktopCapturerAndThread(
       return *aOutThread;
     }
 
-    nsIThreadManager::ThreadCreationOptions threadOptions;
-#if defined(XP_WIN) || defined(XP_MACOSX)
-    // Windows desktop capture needs a UI thread.
-    // Mac screen capture needs a thread with a CFRunLoop.
-    threadOptions.isUiThread = true;
-#endif
-    NS_NewNamedThread("DesktopCapture", aOutThread, nullptr, threadOptions);
+    NS_NewNamedThread("DesktopCapture", aOutThread);
     return *aOutThread;
   };
 
