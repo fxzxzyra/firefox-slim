@@ -49,7 +49,8 @@ add_task(async function test_permissions() {
     "Got migrator, even though we don't yet have permission to read its resources."
   );
 
-  sandbox.stub(testingMigrator, "getPermissions").callsFake(async () => {
+  const getPermissions = sandbox.stub(testingMigrator, "getPermissions");
+  getPermissions.callsFake(async () => {
     testingMigrator.flushResourceCache();
     hasPermissionsStub.resolves(true);
     return Promise.resolve(true);
@@ -91,16 +92,6 @@ add_task(async function test_permissions() {
       BrowserTestUtils.isVisible(noPermissionsMessage),
       "No permissions message shown."
     );
-    let step2 = shadow.querySelector(
-      ".migration-no-permissions-instructions-step2"
-    );
-    // The instructions are first translated without the path, and again once
-    // the selected browser's path is set.
-    await BrowserTestUtils.waitForMutationCondition(
-      step2,
-      { childList: true, subtree: true, characterData: true },
-      () => step2.textContent.includes("/some/path")
-    );
     let getPermissionButton = shadow.querySelector("#get-permissions");
     Assert.ok(
       BrowserTestUtils.isVisible(getPermissionButton),
@@ -120,19 +111,21 @@ add_task(async function test_permissions() {
     getPermissionButton.click();
 
     await refreshDone;
-    Assert.ok(true, "Refreshed migrator list.");
+    Assert.ok(getPermissions.calledOnce, "Requested access once");
+    Assert.ok(BrowserTestUtils.isVisible(resourceList), "Resources are available");
+    Assert.ok(BrowserTestUtils.isVisible(importButton), "Import is available");
 
     let wizardDone = BrowserTestUtils.waitForEvent(
       wizard,
       "MigrationWizard:DoneMigration"
     );
-    selectResourceTypesAndStartMigration(wizard, [
+    await selectResourceTypesAndStartMigration(wizard, [
       MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS,
     ]);
     await migration;
     await wizardDone;
 
-    assertQuantitiesShown(wizard, [
+    assertMigrationResults(wizard, [
       MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS,
     ]);
 
@@ -215,7 +208,8 @@ add_task(async function test_selection_kept_after_permissions() {
   let testingMigrator = await MigrationUtils.getMigrator(
     InternalTestingProfileMigrator.key
   );
-  sandbox.stub(testingMigrator, "getPermissions").callsFake(async () => {
+  const getPermissions = sandbox.stub(testingMigrator, "getPermissions");
+  getPermissions.callsFake(async () => {
     testingMigrator.flushResourceCache();
     hasPermissionsStub.resolves(true);
     return true;

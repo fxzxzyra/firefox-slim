@@ -11,12 +11,7 @@ function check_unchanged(service) {
     !service.isListOutdated,
     "Should not have detected a modification."
   );
-  try {
-    service.flush();
-    Assert.ok(true, "Should have flushed.");
-  } catch (e) {
-    Assert.ok(false, "Should have succeeded flushing.");
-  }
+  service.flush();
 }
 
 add_task(async () => {

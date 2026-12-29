@@ -50,8 +50,6 @@ add_task(async function password_validation() {
     newPasswordInput.focus();
     await visiblePromise;
 
-    Assert.ok(true, "Password rules tooltip should be visible");
-
     /**
      * Even if `minlength` is not met, the input's validity state is still considered "valid"
      * as long as there's no user interaction. There are 2 ways to circumvent this limitation:
@@ -145,7 +143,6 @@ add_task(async function password_validation() {
       "Passwords are now considered valid"
     );
 
-    Assert.ok(true, "Password rules tooltip should be hidden");
     sandbox.restore();
   });
 

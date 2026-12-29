@@ -223,7 +223,6 @@ add_task(async function test_delete_cancel_button() {
       });
 
       await tabClosing;
-      Assert.ok(true, "Delete-profile tab automatically closed.");
       await assertGlean("profiles", "delete", "cancel");
     }
   );

@@ -15,9 +15,6 @@
   <link rel="stylesheet" href="chrome://mochikit/content/tests/SimpleTest/test.css"/>
   <script>
 
-    const { TestUtils } = ChromeUtils.importESModule(
-      "resource://testing-common/TestUtils.sys.mjs"
-    );
     const { BrowserTestUtils } = ChromeUtils.importESModule(
       "resource://testing-common/BrowserTestUtils.sys.mjs"
     );
@@ -35,8 +32,7 @@
 
       let sawInitWidget = BrowserTestUtils.waitForEvent(content, "BackupUI:InitWidget");
       content.appendChild(restoreFromBackup);
-      await sawInitWidget;
-      ok(true, "Saw BackupUI:InitWidget");
+      is((await sawInitWidget).target, restoreFromBackup, "The attached widget requests initialization");
 
       restoreFromBackup.remove();
     });
@@ -66,8 +62,6 @@
       confirmButton.click();
 
       let event = await promise;
-
-      ok(true, "Detected event after pressing the restore button");
       is(event.detail.restoreType, "add", "restoreType should be add when selectableProfilesAllowed is false");
     });
 
@@ -133,7 +127,6 @@
       cancelButton.click();
 
       await promise;
-      ok(true, "Detected event after pressing the cancel button");
     });
 
     /**
@@ -151,44 +144,11 @@
       restoreFromBackup.chooseButtonEl.click();
 
       let event = await promise;
-      ok(true, "Detected event after pressing the choose button");
       is(event.detail.win, window.browsingContext, "Current window will be the parent");
       is(event.detail.filter, "filterHTML", "Only HTML files will be shown");
       is(event.detail.existingBackupPath, "/backup/file\\path.html", "Path to the backup file is given");
     });
 
-    /**
-     * Tests that selecting a backup file from the filepicker will dispatch the expected events.
-     */
-    add_task(async function test_new_file_selected() {
-      let restoreFromBackup = document.getElementById("test-restore-from-backup");
-      let content = document.getElementById("content");
-
-      // Simulate parent setting backupFileToRestore via setBackupFileToRestore.
-      restoreFromBackup.backupServiceState = {
-        ...restoreFromBackup.backupServiceState,
-        backupFileToRestore: "/Some/User/Documents/Firefox Backup/backup-default.html",
-        backupFileInfo: null,
-      };
-      await restoreFromBackup.updateComplete;
-
-      let promise = BrowserTestUtils.waitForEvent(content, "BackupUI:GetBackupFileInfo");
-
-      let selectEvent = new CustomEvent("BackupUI:SelectNewFilepickerPath", {
-        detail: {
-          iconURL: "chrome://global/skin/icons/document.svg"
-        }
-      });
-      restoreFromBackup.dispatchEvent(selectEvent);
-
-      await promise;
-      ok(true, "Detected event after new file is selected");
-    });
-
-    /**
-     * Tests that missing backup file info doesn't result in another backup
-     * file info request.
-     */
     add_task(async function test_getbackupfileinfo_from_picked_file() {
       let restoreFromBackup = document.getElementById("test-restore-from-backup");
       let content = document.getElementById("content");
@@ -203,39 +163,25 @@
         };
         await restoreFromBackup.updateComplete;
 
-        let promise = BrowserTestUtils.waitForEvent(content, "BackupUI:GetBackupFileInfo");
+        let requests = 0;
+        const countRequest = () => requests++;
+        content.addEventListener("BackupUI:GetBackupFileInfo", countRequest);
+        try {
+          restoreFromBackup.dispatchEvent(new CustomEvent("BackupUI:SelectNewFilepickerPath", {
+            detail: { iconURL: "chrome://global/skin/icons/document.svg" }
+          }));
+          is(requests, 1, "Picking the same file again refreshes its metadata");
 
-        // SelectNewFilepickerPath resets dedup, getBackupFileInfo() reads path
-        // from state and dispatches GetBackupFileInfo.
-        let selectEvent = new CustomEvent("BackupUI:SelectNewFilepickerPath", {
-          detail: {
-            iconURL: "chrome://global/skin/icons/document.svg"
-          }
-        });
-        restoreFromBackup.dispatchEvent(selectEvent);
-        await promise;
-
-        ok(true, "GetBackupFileInfo dispatched after SelectNewFilepickerPath");
-
-        let inTest = true;
-        BrowserTestUtils.waitForEvent(content, "BackupUI:GetBackupFileInfo").then(() => {
-          // This lingers after the test finishes, so make sure it's a no-op.
-          // (Within this test, it should NOT be sent.)
-          ok(!inTest, "A second GetBackupFileInfo request was sent");
-        });
-
-        restoreFromBackup.backupServiceState = {
-          ...restoreFromBackup.backupServiceState,
-          backupFileToRestore: path,
-          backupFileInfo: null,
-        };
-        await restoreFromBackup.updateComplete;
-
-        // BrowserTestUtils.waitForEvent doesn't run immediately, so give it a
-        // tick.
-        await TestUtils.waitForTick();
-
-        inTest = false;
+          restoreFromBackup.backupServiceState = {
+            ...restoreFromBackup.backupServiceState,
+            backupFileToRestore: path,
+            backupFileInfo: null,
+          };
+          await restoreFromBackup.updateComplete;
+          is(requests, 1, "Updating state without selecting a file does not repeat the request");
+        } finally {
+          content.removeEventListener("BackupUI:GetBackupFileInfo", countRequest);
+        }
       }
     });
 
@@ -450,8 +396,6 @@
         "#restore-from-backup-backup-found-info"
       );
       ok(backupInfo, "Should show backup info when backup file is found");
-      is(backupInfo.getAttribute("data-l10n-id"), "backup-file-creation-metadata2",
-        "Should have correct l10n id for backup info");
 
       // A corrupt backup should display the generic file error.
       restoreFromBackup.backupServiceState = {
@@ -543,11 +487,8 @@
       await restoreFromBackup.updateComplete;
 
       // When selectableProfilesAllowed is false, the warning message bar should be shown
-      let messageBar = restoreFromBackup.shadowRoot.querySelector("moz-message-bar");
-      ok(messageBar, "Message bar should be displayed when selectableProfilesAllowed is false");
-
-      let messageSpan = messageBar?.querySelector("[data-l10n-id='restore-from-backup-profiles-disabled-message']");
-      ok(messageSpan, "Message bar should contain the profiles disabled message");
+      const warning = "#backup-restore-controls > moz-message-bar[type=info]";
+      ok(restoreFromBackup.shadowRoot.querySelector(warning), "Profiles disabled warning is shown");
 
       // Radio group should not be present
       let radioGroup = restoreFromBackup.shadowRoot.querySelector("#restore-from-backup-type-group");
@@ -565,8 +506,7 @@
       ok(radioGroup, "Radio group should be displayed when selectableProfilesAllowed is true");
 
       // Warning message bar should not be present (there may be other message bars)
-      messageSpan = restoreFromBackup.shadowRoot.querySelector("[data-l10n-id='restore-from-backup-profiles-disabled-message']");
-      ok(!messageSpan, "Profiles disabled message should not be displayed when selectableProfilesAllowed is true");
+      ok(!restoreFromBackup.shadowRoot.querySelector(warning), "Profiles disabled warning is removed");
 
       restoreFromBackup.remove();
     });

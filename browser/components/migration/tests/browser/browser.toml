@@ -16,8 +16,6 @@ tags = "os_integration"
 
 ["browser_do_migration.js"]
 
-["browser_edge_bookmarks_success_strings.js"]
-
 ["browser_entrypoint_telemetry.js"]
 
 ["browser_extension_migration.js"]

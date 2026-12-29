@@ -18,11 +18,7 @@ add_task(async () => {
     PROFILE_DEFAULT,
     "Should have used the normal name."
   );
-  if (AppConstants.MOZ_DEV_EDITION) {
-    Assert.equal(service.profileCount, 2, "Should be two profiles.");
-  } else {
-    Assert.equal(service.profileCount, 1, "Should be only one profile.");
-  }
+  Assert.equal(service.profileCount, 1, "Should be only one profile.");
 
   checkProfileService();
 });

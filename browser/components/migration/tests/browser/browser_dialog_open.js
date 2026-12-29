@@ -12,14 +12,15 @@ add_task(async function test_migration_dialog_open_in_tab_dialog_box() {
   let migrationDialogPromise = waitForMigrationWizardDialogTab();
   MigrationUtils.showMigrationWizard(window, {});
   let prefsBrowser = await migrationDialogPromise;
-  Assert.ok(true, "Migration dialog was opened");
   let dialog = prefsBrowser.contentDocument.querySelector(
     "#migrationWizardDialog"
   );
 
+  Assert.ok(dialog.open, "The migration dialog is open in preferences");
   let dialogClosed = BrowserTestUtils.waitForEvent(dialog, "close");
   await BrowserTestUtils.synthesizeKey("VK_ESCAPE", {}, prefsBrowser);
   await dialogClosed;
+  Assert.ok(!dialog.open, "Escape dismissed the dialog");
   BrowserTestUtils.startLoadingURIString(prefsBrowser, "about:blank");
   await BrowserTestUtils.browserLoaded(prefsBrowser, {
     wantLoad: "about:blank",
@@ -38,8 +39,6 @@ add_task(async function test_migration_dialog_open_in_xul_window() {
 
   await BrowserTestUtils.waitForEvent(firstDialogWin, "MigrationWizard:Ready");
 
-  Assert.ok(true, "Migration dialog was opened");
-
   // Now open a second migration dialog, using the first as the window
   // argument.
 
@@ -49,9 +48,12 @@ add_task(async function test_migration_dialog_open_in_xul_window() {
 
   await BrowserTestUtils.waitForEvent(secondDialogWin, "MigrationWizard:Ready");
 
+  Assert.notEqual(firstDialogWin, secondDialogWin);
   for (let dialogWin of [firstDialogWin, secondDialogWin]) {
+    Assert.equal(dialogWin.document.documentURI, DIALOG_URL);
     let dialogClosed = BrowserTestUtils.domWindowClosed(dialogWin);
     dialogWin.close();
     await dialogClosed;
+  Assert.ok(!dialog.open, "Escape dismissed the dialog");
   }
 });

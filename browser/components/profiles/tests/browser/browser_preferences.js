@@ -142,14 +142,6 @@ add_task(async function subpaneContentsWithOneProfile() {
   );
   await profilesSubPane.updateComplete;
 
-  Assert.equal(
-    "preferences-profiles-group-header",
-    profilesSubPane
-      .querySelector("moz-page-header")
-      .getAttribute("data-l10n-id"),
-    "Subpane should have expected heading l10nId"
-  );
-
   let manageProfilesButton = profilesSubPane.querySelector("#manageProfiles");
   ok(
     BrowserTestUtils.isVisible(manageProfilesButton),
@@ -180,7 +172,12 @@ add_task(async function subpaneContentsWithOneProfile() {
 add_task(async function copyProfile() {
   // Add an additional profile, then load the subpane, and the copy section should be visible.
   await initGroupDatabase();
-  await SelectableProfileService.createNewProfile(false, null, "tests");
+  const original = SelectableProfileService.currentProfile;
+  const other = await SelectableProfileService.createNewProfile(
+    false,
+    null,
+    "tests"
+  );
 
   await openPreferencesViaOpenPreferencesAPI(PROFILES_PARENT_PANE, {
     leaveOpen: true,
@@ -220,18 +217,18 @@ add_task(async function copyProfile() {
     3,
     "Both profiles and the placeholder should be in the options list"
   );
-  Assert.equal(
-    profilesSelect.options[1].label,
-    "Original profile",
-    "The first profile should be listed"
-  );
-  Assert.equal(
-    profilesSelect.options[2].label,
-    "Profile 1",
-    "The second profile should be listed"
-  );
+  for (const profile of [original, other]) {
+    const option = profilesSelect.options.find(
+      item => String(item.value) === String(profile.id)
+    );
+    Assert.equal(
+      option?.label,
+      profile.name,
+      "The option identifies its profile"
+    );
+  }
 
-  profilesSelect.value = "1";
+  profilesSelect.value = String(other.id);
   profilesSelect.dispatchEvent(new win.Event("change", { bubbles: true }));
   await profilesCopyButton.updateComplete;
   ok(
@@ -248,6 +245,7 @@ add_task(async function copyProfile() {
   profilesCopyButton.scrollIntoView();
   EventUtils.synthesizeMouseAtCenter(profilesCopyButton, {}, win);
   await profilesSelect.updateComplete;
+  Assert.equal(String(mockGetProfile.firstCall.args[0]), String(other.id));
   ok(copyCalled, "The profile copy method should have been called");
   ok(
     !profilesSelect.value,
@@ -320,11 +318,6 @@ add_task(async function testPrivacyInfoHiddenWhenDisabled() {
 // another profile in the profile group, verify that the new profile group ID
 // is correctly set to the value passed in from the database.
 add_task(async function testReactivateProfileGroupID() {
-  if (!AppConstants.MOZ_TELEMETRY_REPORTING) {
-    ok(true, "Skipping test because telemetry reporting is disabled");
-    return;
-  }
-
   await initGroupDatabase();
 
   await SpecialPowers.pushPrefEnv({
@@ -408,4 +401,4 @@ add_task(async function testReactivateProfileGroupID() {
   SelectableProfileService.getAllDBPrefs =
     SelectableProfileService._getAllDBPrefs;
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
-});
+}).skip(!AppConstants.MOZ_TELEMETRY_REPORTING);

@@ -16,11 +16,7 @@ add_task(async function test_enabled_migrator() {
     let dialog = prefsWin.document.querySelector("#migrationWizardDialog");
     let wizard = dialog.querySelector("migration-wizard");
     let shadow = wizard.openOrClosedShadowRoot;
-    let selector = shadow.querySelector("#browser-profile-selector");
-    EventUtils.synthesizeMouseAtCenter(selector, {}, prefsWin);
-
-    let panelList = shadow.querySelector("panel-list");
-    await waitForPanelListShown(panelList);
+    await openMigratorList(wizard);
 
     let panelItem = shadow.querySelector(
       `panel-item[key="${InternalTestingProfileMigrator.key}"]`

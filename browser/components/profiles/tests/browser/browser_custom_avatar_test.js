@@ -90,12 +90,6 @@ async function verifyCustomAvatarImage(
 }
 
 add_task(async function test_edit_profile_custom_avatar() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
   await setup();
 
   await BrowserTestUtils.withNewTab(
@@ -137,12 +131,6 @@ add_task(async function test_edit_profile_custom_avatar() {
 });
 
 add_task(async function test_edit_profile_custom_avatar_upload() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
   const profile = await setup();
 
   const avatarWidth = 100;
@@ -277,12 +265,6 @@ add_task(async function test_edit_profile_custom_avatar_upload() {
 });
 
 add_task(async function test_avatar_selector_tabs() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
   await setup();
 
   await BrowserTestUtils.withNewTab(
@@ -395,12 +377,6 @@ add_task(async function test_avatar_selector_tabs() {
 });
 
 add_task(async function test_edit_profile_custom_avatar_crop() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
   const profile = await setup();
 
   const avatarWidth = 1000;
@@ -624,12 +600,6 @@ add_task(async function test_edit_profile_custom_avatar_crop() {
 });
 
 add_task(async function test_edit_profile_custom_avatar_keyboard_crop() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
   const profile = await setup();
 
   const avatarWidth = 100;
@@ -877,12 +847,6 @@ add_task(async function test_edit_profile_custom_avatar_keyboard_crop() {
 });
 
 add_task(async function test_edit_profile_custom_avatar_keyboard_crop() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
   const profile = await setup();
 
   await SpecialPowers.pushPrefEnv({
@@ -1057,12 +1021,6 @@ add_task(async function test_edit_profile_custom_avatar_keyboard_crop() {
 });
 
 add_task(async function test_missing_custom_avatar_falls_back_to_default() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
   const profile = await setup();
 
   const mockAvatarFile = await createAvatarFile(100, 100);

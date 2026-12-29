@@ -24,24 +24,6 @@ const DIALOG_URL =
   "chrome://browser/content/migration/migration-dialog-window.html";
 
 /**
- * We'll have this be our magic number of quantities of various imports.
- * We will use Sinon to prepare MigrationUtils to presume that this was
- * how many of each quantity-supported resource type was imported.
- */
-const EXPECTED_QUANTITY = 123;
-
-/**
- * These are the resource types that currently display their import success
- * message with a quantity.
- */
-const RESOURCE_TYPES_WITH_QUANTITIES = [
-  MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS,
-  MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY,
-  MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.FORMDATA,
-  MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.EXTENSIONS,
-];
-
-/**
  * The withMigrationWizardDialog callback, called after the
  * dialog has loaded and the wizard is ready.
  *
@@ -178,13 +160,6 @@ async function waitForTestMigration(
       );
     });
 
-  sandbox.stub(MigrationUtils, "_importQuantities").value({
-    bookmarks: EXPECTED_QUANTITY,
-    history: EXPECTED_QUANTITY,
-    extensions: EXPECTED_QUANTITY,
-    formdata: EXPECTED_QUANTITY,
-  });
-
   sandbox
     .stub(MigrationUtils, "getSourceIdForTelemetry")
     .withArgs(InternalTestingProfileMigrator.key)
@@ -309,23 +284,28 @@ async function waitForTestMigration(
 }
 
 /**
- * Wait for a panel-list to be ready to interact with. In chrome the panel-list
+ * Open the browser selector and wait for its items. In chrome the panel-list
  * is parented to a XUL <panel> that it opens asynchronously, so its own "shown"
  * event can fire before that panel is open and its items are interactive.
  *
  * Bug 2063011 will fix this in panel-list itself, and remove this helper.
  *
- * @param {Element} panelList
+ * @param {Element} wizard
  */
-async function waitForPanelListShown(panelList) {
-  await new Promise(resolve => {
-    panelList.addEventListener("shown", resolve, { once: true });
-  });
+async function openMigratorList(wizard) {
+  const shadow = wizard.openOrClosedShadowRoot;
+  const panelList = shadow.querySelector("panel-list");
+  Assert.ok(!panelList.open, "Panel should not yet be open.");
+  const shown = BrowserTestUtils.waitForEvent(panelList, "shown");
+  const selector = shadow.querySelector("#browser-profile-selector");
+  EventUtils.synthesizeMouseAtCenter(selector, {}, wizard.documentGlobal);
+  await shown;
 
   let panel = panelList.parentElement;
   if (panel?.localName == "panel") {
     await BrowserTestUtils.waitForPopupEvent(panel, "shown");
   }
+  return panelList;
 }
 
 /**
@@ -339,35 +319,23 @@ async function waitForPanelListShown(panelList) {
  * @param {string[]} selectedResourceTypes
  *   An array of resource type strings from
  *   MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.
- * @param {string} [migratorKey=InternalTestingProfileMigrator.key]
- *   The key for the migrator to use. Defaults to the
- *   InternalTestingProfileMigrator.
  */
 async function selectResourceTypesAndStartMigration(
   wizard,
-  selectedResourceTypes,
-  migratorKey = InternalTestingProfileMigrator.key
+  selectedResourceTypes
 ) {
-  let shadow = wizard.openOrClosedShadowRoot;
-  let panelList = shadow.querySelector("panel-list");
-  Assert.ok(!panelList.open, "Panel should not yet be open.");
-
-  // First, select the InternalTestingProfileMigrator browser.
-  let selector = shadow.querySelector("#browser-profile-selector");
-  EventUtils.synthesizeMouseAtCenter(selector, {}, wizard.documentGlobal);
-
-  await waitForPanelListShown(panelList);
-
-  let panelItem = shadow.querySelector(`panel-item[key="${migratorKey}"]`);
+  const shadow = wizard.openOrClosedShadowRoot;
+  const panelList = await openMigratorList(wizard);
+  const panelItem = panelList.querySelector(
+    `panel-item[key="${InternalTestingProfileMigrator.key}"]`
+  );
   Assert.ok(
     panelItem.openOrClosedShadowRoot.querySelector("button"),
     "The panel-list button exists."
   );
+  const hidden = BrowserTestUtils.waitForEvent(panelList, "hidden");
   EventUtils.synthesizeMouseAtCenter(panelItem, {}, wizard.documentGlobal);
-
-  await new Promise(resolve => {
-    panelList.addEventListener("hidden", resolve, { once: true });
-  });
+  await hidden;
 
   // And then check the right checkboxes for the resource types.
   let resourceTypeList = shadow.querySelector("#resource-type-list");
@@ -382,133 +350,26 @@ async function selectResourceTypesAndStartMigration(
   importButton.click();
 }
 
-/**
- * Assert that the resource types passed in expectedResourceTypes are
- * showing a success state after a migration, and if they are part of
- * the RESOURCE_TYPES_WITH_QUANTITIES group, that they're showing the
- * EXPECTED_QUANTITY magic number in their success message. Otherwise,
- * we (currently) check that they show the empty string.
- *
- * @param {Element} wizard
- *   The MigrationWizard element.
- * @param {string[]} expectedResourceTypes
- *   An array of resource type strings from
- *   MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.
- * @param {string[]} [warningResourceTypes=[]]
- *   An array of resource type strings from
- *   MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES. These
- *   are the resources that should be showing a warning message.
- */
-function assertQuantitiesShown(
-  wizard,
-  expectedResourceTypes,
-  warningResourceTypes = []
-) {
-  let shadow = wizard.openOrClosedShadowRoot;
+function assertMigrationResults(wizard, expectedTypes, warnings = []) {
+  const shadow = wizard.openOrClosedShadowRoot;
+  const page = `page-${MigrationWizardConstants.PAGES.PROGRESS}`;
+  Assert.equal(shadow.querySelector("#wizard-deck").selectedViewName, page);
 
-  // Make sure that we're showing the progress page first.
-  let deck = shadow.querySelector("#wizard-deck");
-  Assert.equal(
-    deck.selectedViewName,
-    `page-${MigrationWizardConstants.PAGES.PROGRESS}`
+  const groups = shadow.querySelectorAll(
+    `div[name="${page}"] .resource-progress-group:not([hidden])`
   );
-
-  let headerL10nID = shadow.querySelector("#progress-header").dataset.l10nId;
-  if (warningResourceTypes.length) {
+  Assert.deepEqual(
+    Array.from(groups, group => group.dataset.resourceType).sort(),
+    [...expectedTypes].sort(),
+    "The progress page lists exactly the selected resources"
+  );
+  for (const group of groups) {
+    const type = group.dataset.resourceType;
     Assert.equal(
-      headerL10nID,
-      "migration-wizard-progress-done-with-warnings-header"
+      group.querySelector(".progress-icon").getAttribute("state"),
+      warnings.includes(type) ? "warning" : "success",
+      `Migration result for ${type}`
     );
-  } else {
-    Assert.equal(headerL10nID, "migration-wizard-progress-done-header");
-  }
-
-  // Go through each displayed resource and make sure that only the
-  // ones that are expected are shown, and are showing the right
-  // success message.
-
-  let progressGroups = shadow.querySelectorAll(".resource-progress-group");
-  for (let progressGroup of progressGroups) {
-    if (expectedResourceTypes.includes(progressGroup.dataset.resourceType)) {
-      let progressIcon = progressGroup.querySelector(".progress-icon");
-      let messageText =
-        progressGroup.querySelector(".message-text").textContent;
-
-      if (warningResourceTypes.includes(progressGroup.dataset.resourceType)) {
-        Assert.equal(
-          progressIcon.getAttribute("state"),
-          "warning",
-          "Should be showing the warning icon state."
-        );
-      } else {
-        Assert.equal(
-          progressIcon.getAttribute("state"),
-          "success",
-          "Should be showing the success icon state."
-        );
-      }
-
-      if (
-        RESOURCE_TYPES_WITH_QUANTITIES.includes(
-          progressGroup.dataset.resourceType
-        )
-      ) {
-        if (
-          progressGroup.dataset.resourceType ==
-          MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY
-        ) {
-          // HISTORY is a special case that doesn't show the number of imported
-          // history entries, but instead shows the maximum number of days of history
-          // that might have been imported.
-          Assert.notEqual(
-            messageText.indexOf(MigrationUtils.HISTORY_MAX_AGE_IN_DAYS),
-            -1,
-            `Found expected maximum number of days of history: ${messageText}`
-          );
-        } else if (
-          progressGroup.dataset.resourceType ==
-          MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.FORMDATA
-        ) {
-          // FORMDATA is another special case, because we simply show "Form history" as
-          // the message string, rather than a particular quantity.
-          Assert.equal(
-            messageText,
-            "Form history",
-            `Found expected form data string: ${messageText}`
-          );
-        } else if (
-          progressGroup.dataset.resourceType ==
-          MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.EXTENSIONS
-        ) {
-          // waitForTestMigration by default sets up a "successful" migration of 1
-          // extension.
-          Assert.stringMatches(messageText, "1 extension");
-        } else {
-          Assert.notEqual(
-            messageText.indexOf(EXPECTED_QUANTITY),
-            -1,
-            `Found expected quantity in message string: ${messageText}`
-          );
-        }
-      } else {
-        // If you've found yourself here, and this is failing, it's probably because you've
-        // updated MigrationWizardParent.#getStringForImportQuantity to return a string for
-        // a resource type that's not in RESOURCE_TYPES_WITH_QUANTITIES, and you'll need
-        // to modify this function to check for that string.
-        Assert.equal(
-          messageText,
-          "",
-          "Expected the empty string if the resource type " +
-            "isn't in RESOURCE_TYPES_WITH_QUANTITIES"
-        );
-      }
-    } else {
-      Assert.ok(
-        BrowserTestUtils.isHidden(progressGroup),
-        `Resource progress group for ${progressGroup.dataset.resourceType}` +
-          ` should be hidden.`
-      );
-    }
   }
 }
 

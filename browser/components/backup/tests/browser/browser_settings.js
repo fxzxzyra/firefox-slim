@@ -204,7 +204,6 @@ add_task(async function test_restore_from_backup() {
 
     let filePickerShownPromise = new Promise(resolve => {
       MockFilePicker.showCallback = async () => {
-        Assert.ok(true, "Filepicker shown");
         MockFilePicker.setFiles([mockBackupFile]);
         resolve();
       };
@@ -437,7 +436,6 @@ add_task(async function test_last_backup_info_and_location() {
 
     let filePickerShownPromise = new Promise(resolve => {
       MockFilePicker.showCallback = async () => {
-        Assert.ok(true, "Filepicker shown");
         MockFilePicker.setFiles([newBackupParent]);
         resolve();
       };

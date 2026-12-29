@@ -11,26 +11,16 @@ function check_unchanged(service) {
     !service.isListOutdated,
     "Should not have detected a modification."
   );
-  try {
-    service.flush();
-    Assert.ok(true, "Should have flushed.");
-  } catch (e) {
-    Assert.ok(false, "Should have succeeded flushing.");
-  }
+  service.flush();
 }
 
 function check_outdated(service) {
   Assert.ok(service.isListOutdated, "Should have detected a modification.");
-  try {
-    service.flush();
-    Assert.ok(false, "Should have failed to flush.");
-  } catch (e) {
-    Assert.equal(
-      e.result,
-      Cr.NS_ERROR_DATABASE_CHANGED,
-      "Should have refused to flush."
-    );
-  }
+  Assert.throws(
+    () => service.flush(),
+    error => error.result == Cr.NS_ERROR_DATABASE_CHANGED,
+    "Should have refused to flush."
+  );
 }
 
 add_task(async () => {

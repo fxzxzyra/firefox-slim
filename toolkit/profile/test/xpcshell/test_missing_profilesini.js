@@ -47,8 +47,8 @@ add_task(async () => {
   );
   Assert.equal(
     profilesData.profiles.length,
-    2,
-    "Should be two profiles (old-style default and dedicated default)."
+    1,
+    "Only the dedicated profile should be created."
   );
 
   let { databaseVersion, profileCount } = getTelemetryScalars();
@@ -57,11 +57,7 @@ add_task(async () => {
     "0",
     "Database file was not present at startup."
   );
-  Assert.equal(
-    profileCount,
-    2,
-    "Should be two profiles (old-style default and dedicated default)."
-  );
+  Assert.equal(profileCount, 1, "Startup should report one profile.");
 
   checkProfileService(profilesData);
 });

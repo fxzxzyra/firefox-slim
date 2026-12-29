@@ -125,7 +125,6 @@ async function expectRegeneration(taskFn, msg) {
   // createbackupOnIdleDispatch
   let createBackupDeferred = Promise.withResolvers();
   sandbox.stub(bs, "createBackupOnIdleDispatch").callsFake(options => {
-    Assert.ok(true, "Saw createBackupOnIdleDispatch call");
     Assert.equal(
       options.reason,
       "user deleted some data",
@@ -157,9 +156,8 @@ async function expectRegeneration(taskFn, msg) {
 
   try {
     await Promise.race([createBackupDeferred.promise, timeoutPromise]);
-    Assert.ok(true, msg);
   } catch (e) {
-    Assert.ok(false, "Timed out waiting for regeneration.");
+    Assert.ok(false, `${msg}: Timed out waiting for regeneration.`);
   }
 
   bs.uninitBackupScheduler();
@@ -220,17 +218,13 @@ async function expectNoRegeneration(taskFn, msg) {
   // we'll assume it's not coming.
   let timeoutPromise = new Promise(resolve =>
     // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-    setTimeout(() => {
-      Assert.ok(true, "Saw no regeneration within 1 second.");
-      resolve();
-    }, 1000)
+    setTimeout(resolve, 1000)
   );
 
   try {
     await Promise.race([regenerationPromise.promise, timeoutPromise]);
-    Assert.ok(true, msg);
   } catch (e) {
-    Assert.ok(false, "Saw an unexpected regeneration.");
+    Assert.ok(false, `${msg}: Saw an unexpected regeneration.`);
   }
 
   bs.uninitBackupScheduler();

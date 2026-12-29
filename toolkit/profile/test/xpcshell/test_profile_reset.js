@@ -8,7 +8,7 @@
 
 add_task(async () => {
   let { profile: selectedProfile, didCreate } = selectStartupProfile([], true);
-  // With no profile we're just create a new profile and skip resetting it.
+  // With no profile to reset, startup creates a new one.
   checkStartupReason("firstrun-created-default");
   checkProfileService();
 
@@ -21,22 +21,18 @@ add_task(async () => {
   );
   Assert.equal(
     profileData.profiles.length,
-    2,
-    "Should have the right number of profiles, ours and the old-style default."
+    1,
+    "Only the dedicated profile should be created."
   );
 
-  let profile = profileData.profiles[0];
-  Assert.equal(profile.name, "default", "Should have the right name.");
-  Assert.ok(profile.default, "Should be marked as the old-style default.");
-
-  profile = profileData.profiles[1];
+  const profile = profileData.profiles[0];
   Assert.equal(profile.name, DEDICATED_NAME, "Should have the right name.");
   Assert.ok(!profile.default, "Should not be marked as the old-style default.");
 
   Assert.equal(
     Object.keys(profileData.installs).length,
     1,
-    "Should only be one known installs."
+    "Should be only one known install."
   );
   Assert.equal(
     profileData.installs[hash].default,

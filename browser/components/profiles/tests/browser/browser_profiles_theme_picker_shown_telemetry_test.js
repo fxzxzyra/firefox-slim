@@ -43,11 +43,6 @@ function assertShownEvent(event) {
 }
 
 add_task(async function test_editprofile_records_shown_once() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-
   await setup();
   await resetGlean();
   is(
@@ -86,11 +81,6 @@ add_task(async function test_editprofile_records_shown_once() {
 });
 
 add_task(async function test_newprofile_records_shown_once() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-
   await setup();
   await resetGlean();
   is(
@@ -123,11 +113,6 @@ add_task(async function test_newprofile_records_shown_once() {
 });
 
 add_task(async function test_shown_deferred_until_tab_visible() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-
   await setup();
   await resetGlean();
   is(
@@ -172,11 +157,6 @@ add_task(async function test_shown_deferred_until_tab_visible() {
 });
 
 add_task(async function test_shown_rechecks_visibility_after_picker_wait() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-
   await setup();
   await resetGlean();
 
@@ -265,11 +245,6 @@ add_task(async function test_shown_rechecks_visibility_after_picker_wait() {
 });
 
 add_task(async function test_shown_recorded_per_document() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-
   await setup();
   await resetGlean();
   is(

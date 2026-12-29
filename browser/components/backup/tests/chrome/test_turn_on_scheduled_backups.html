@@ -21,10 +21,6 @@
     const { ERRORS } = ChromeUtils.importESModule(
       "chrome://browser/content/backup/backup-constants.mjs"
     );
-    const { TestUtils } = ChromeUtils.importESModule(
-      "resource://testing-common/TestUtils.sys.mjs"
-    );
-
     /**
      * Tests that adding a turn-on-scheduled-backups element to the DOM causes it to
      * fire a BackupUI:InitWidget event.
@@ -35,8 +31,7 @@
 
       let sawInitWidget = BrowserTestUtils.waitForEvent(content, "BackupUI:InitWidget");
       content.appendChild(turnOnScheduledBackups);
-      await sawInitWidget;
-      ok(true, "Saw BackupUI:InitWidget");
+      is((await sawInitWidget).target, turnOnScheduledBackups, "The new widget requests initialization");
 
       turnOnScheduledBackups.remove();
     });
@@ -51,21 +46,6 @@
       let inputDefault = turnOnScheduledBackups.filePathInputDefaultEl;
       ok(inputDefault, "Default input should be found");
 
-      let promise = TestUtils.waitForCondition(() => inputDefault.value);
-
-      /* Normally we would pass in the default attributes, but for this test, we will
-       * hardcode them since file paths vary across different platforms.
-       */
-      const defaultPathFilename = "testdefaultpath";
-      let defaultPath = PathUtils.join(PathUtils.tempDir, defaultPathFilename);
-      turnOnScheduledBackups.defaultPath = defaultPath;
-      turnOnScheduledBackups.defaultLabel = defaultPathFilename;
-      await turnOnScheduledBackups.updateComplete;
-      await promise;
-
-      is(JSON.parse(inputDefault.getAttribute("data-l10n-args")).recommendedFolder, defaultPathFilename,
-         "The default location input receives the configured directory label");
-
       // Now pretend a custom file path was selected
       const newPathFilename = "testnewpath";
       let newPath = PathUtils.join(PathUtils.tempDir, newPathFilename);
@@ -78,6 +58,23 @@
       is(inputCustom.value, newPathFilename, "Input value should be set to the new path");
     })
 
+    async function confirmAfterProbe(widget) {
+      const content = document.getElementById("content");
+      const probe = BrowserTestUtils.waitForEvent(content, "BackupUI:ProbeDefaultBackupDir");
+      let enabled = false;
+      content.addEventListener("BackupUI:EnableScheduledBackups", () => {
+        enabled = true;
+      }, { once: true });
+
+      widget.confirmButtonEl.click();
+      await probe;
+      ok(!enabled, "Backups wait for directory access");
+      widget.dispatchEvent(new CustomEvent("BackupUI:DefaultDirProbeResult", {
+        detail: { readAccessGranted: true },
+      }));
+      ok(enabled, "Granting access enables scheduled backups");
+    }
+
     /**
      * Tests that pressing the confirm button will dispatch the expected events.
      */
@@ -89,7 +86,7 @@
       turnOnScheduledBackups.defaultPath = null;
       turnOnScheduledBackups.defaultLabel = null;
       turnOnScheduledBackups._newPath = null;
-      turnOnScheduledBackups._newPathLabel = null;
+      turnOnScheduledBackups._newLabel = null;
 
       await turnOnScheduledBackups.updateComplete;
 
@@ -107,24 +104,7 @@
       ok(confirmButton, "Confirm button should be found");
       ok(!confirmButton.disabled, "confirm button should be active");
 
-      let content = document.getElementById("content");
-
-      // Confirm now dispatches a probe event; simulate the actor returning success.
-      let probePromise = BrowserTestUtils.waitForEvent(content, "BackupUI:ProbeDefaultBackupDir");
-      let enablePromise = BrowserTestUtils.waitForEvent(content, "BackupUI:EnableScheduledBackups");
-
-      confirmButton.click();
-
-      await probePromise;
-      turnOnScheduledBackups.dispatchEvent(
-        new CustomEvent("BackupUI:DefaultDirProbeResult", {
-          bubbles: false,
-          detail: { readAccessGranted: true },
-        })
-      );
-
-      await enablePromise;
-      ok(true, "Detected event after selecting the confirm button");
+      await confirmAfterProbe(turnOnScheduledBackups);
     })
 
     /**
@@ -134,12 +114,8 @@
       let turnOnScheduledBackups = document.getElementById("test-turn-on-scheduled-backups");
       let confirmButton = turnOnScheduledBackups.confirmButtonEl;
 
-      // The confirm button will be disabled if BackupService cannot find a file path
-      const defaultPathFilename = null;
-      let defaultPath = PathUtils.join(PathUtils.tempDir, defaultPathFilename);
-      turnOnScheduledBackups.defaultPath = defaultPath;
-      turnOnScheduledBackups.defaultLabel = defaultPathFilename;
-
+      turnOnScheduledBackups.defaultPath = null;
+      turnOnScheduledBackups.defaultLabel = null;
       await turnOnScheduledBackups.updateComplete;
 
       ok(confirmButton.disabled, "confirm button should be inactive if there is no default path");
@@ -148,30 +124,14 @@
       const newPathFilename = "testnewpath";
       let newPath = PathUtils.join(PathUtils.tempDir, newPathFilename);
       turnOnScheduledBackups._newPath = newPath;
-      turnOnScheduledBackups._newPathLabel = newPathFilename;
+      turnOnScheduledBackups._newLabel = newPathFilename;
 
       await turnOnScheduledBackups.updateComplete;
 
       ok(confirmButton, "Confirm button should be found");
       ok(!confirmButton.disabled, "confirm button should be active");
 
-      let content = document.getElementById("content");
-
-      let probePromise = BrowserTestUtils.waitForEvent(content, "BackupUI:ProbeDefaultBackupDir");
-      let enablePromise = BrowserTestUtils.waitForEvent(content, "BackupUI:EnableScheduledBackups");
-
-      confirmButton.click();
-
-      await probePromise;
-      turnOnScheduledBackups.dispatchEvent(
-        new CustomEvent("BackupUI:DefaultDirProbeResult", {
-          bubbles: false,
-          detail: { readAccessGranted: true },
-        })
-      );
-
-      await enablePromise;
-      ok(true, "Detected event after selecting the confirm button");
+      await confirmAfterProbe(turnOnScheduledBackups);
     })
 
     /**
@@ -226,7 +186,6 @@
       cancelButton.click()
 
       await promise;
-      ok(true, "Detected event after selecting the cancel button");
     })
 
     /**

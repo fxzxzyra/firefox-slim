@@ -14,10 +14,6 @@ const setup = async () => {
 // When the icon picker is opened with an avatar already selected, tabbing into
 // the picker should focus the selected item
 add_task(async function test_avatar_selector_icon_focus() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
   const profile = await setup();
 
   // Select an avatar that isn't the first icon in the picker so we can tell

@@ -195,17 +195,11 @@ function selectStartupProfile(args = [], isResetting = false) {
 }
 
 function testStartsProfileManager(args = [], isResetting = false) {
-  try {
-    selectStartupProfile(args, isResetting);
-    Assert.ok(false, "Should have started the profile manager");
-    checkStartupReason();
-  } catch (e) {
-    Assert.equal(
-      e.result,
-      NS_ERROR_START_PROFILE_MANAGER,
-      "Should have started the profile manager"
-    );
-  }
+  Assert.throws(
+    () => selectStartupProfile(args, isResetting),
+    error => error.result == NS_ERROR_START_PROFILE_MANAGER,
+    "Should have started the profile manager"
+  );
 }
 
 function safeGet(ini, section, key) {

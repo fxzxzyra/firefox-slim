@@ -5,12 +5,6 @@
 
 add_task(
   async function test_browser_remains_open_after_closing_last_profiles_tab() {
-    if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-      // `mochitest-browser` suite `add_task` does not yet support
-      // `properties.skip_if`.
-      ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-      return;
-    }
     await initGroupDatabase();
 
     for (let URI of [

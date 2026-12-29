@@ -8,7 +8,7 @@
  * dialog closes the dialog when opened in about:preferences as an HTML5
  * dialog.
  */
-add_task(async function test_cancel_close() {
+add_task(async function test_cancel_dialog() {
   await withMigrationWizardDialog(async prefsWin => {
     let dialog = prefsWin.document.querySelector("#migrationWizardDialog");
     let wizard = dialog.querySelector("migration-wizard");
@@ -20,7 +20,7 @@ add_task(async function test_cancel_close() {
     await new Promise(r => prefsWin.requestAnimationFrame(r));
     EventUtils.synthesizeMouseAtCenter(cancelButton, {}, prefsWin);
     await dialogClosed;
-    Assert.ok(true, "Clicking the cancel button closed the dialog.");
+    Assert.ok(!dialog.open, "Clicking the cancel button closed the dialog.");
   });
 });
 
@@ -28,7 +28,7 @@ add_task(async function test_cancel_close() {
  * Tests that pressing "Cancel" from the selection page of the migration
  * dialog closes the dialog when opened in stand-alone window.
  */
-add_task(async function test_cancel_close() {
+add_task(async function test_cancel_window() {
   let promiseWinLoaded = BrowserTestUtils.domWindowOpened().then(win => {
     return BrowserTestUtils.waitForEvent(win, "MigrationWizard:Ready");
   });
@@ -52,5 +52,5 @@ add_task(async function test_cancel_close() {
   let windowClosed = BrowserTestUtils.windowClosed(win);
   EventUtils.synthesizeMouseAtCenter(cancelButton, {}, win);
   await windowClosed;
-  Assert.ok(true, "Window was closed.");
+  Assert.ok(win.closed, "Window was closed.");
 });

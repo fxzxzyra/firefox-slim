@@ -122,14 +122,14 @@ add_task(async function test_fx_migration_errors() {
       "MigrationWizard:DoneMigration"
     );
 
-    selectResourceTypesAndStartMigration(wizard, [
+    await selectResourceTypesAndStartMigration(wizard, [
       MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS,
       MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY,
     ]);
     await migration;
     await wizardDone;
 
-    assertQuantitiesShown(
+    assertMigrationResults(
       wizard,
       [
         MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS,

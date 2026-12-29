@@ -17,12 +17,6 @@ const setup = async () => {
 };
 
 add_task(async function test_edit_profile_delete() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
   await setup();
   is(
     null,
@@ -70,12 +64,6 @@ add_task(async function test_edit_profile_delete() {
 });
 
 add_task(async function test_edit_profile_name() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
   let profile = await setup();
   is(
     null,
@@ -134,12 +122,6 @@ add_task(async function test_edit_profile_name() {
 });
 
 add_task(async function test_edit_profile_avatar() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
   let profile = await setup();
 
   // Before we load the edit page, set the profile's avatar to something other
@@ -229,12 +211,6 @@ add_task(async function test_edit_profile_avatar() {
 });
 
 add_task(async function test_edit_profile_explore_more_themes() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
   await setup();
   is(
     null,
@@ -279,12 +255,6 @@ add_task(async function test_edit_profile_explore_more_themes() {
 });
 
 add_task(async function test_edit_profile_displayed_closed_telemetry() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
   await setup();
   is(
     null,
@@ -335,13 +305,6 @@ add_task(async function test_edit_profile_displayed_closed_telemetry() {
 });
 
 add_task(async function test_avatar_picker_arrow_key_support() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-
   await initGroupDatabase();
   let profile = SelectableProfileService.currentProfile;
   Assert.ok(profile, "Should have a profile now");
@@ -448,11 +411,6 @@ add_task(async function test_avatar_picker_arrow_key_support() {
 });
 
 add_task(async function test_edit_link_keyboard_accessibility() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-
   await setup();
 
   await BrowserTestUtils.withNewTab(
@@ -518,11 +476,6 @@ add_task(async function test_edit_link_keyboard_accessibility() {
 });
 
 add_task(async function test_avatar_selector_closes_on_click_outside() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-
   await setup();
 
   await BrowserTestUtils.withNewTab(
@@ -572,11 +525,6 @@ add_task(async function test_avatar_selector_closes_on_click_outside() {
 });
 
 add_task(async function test_avatar_selector_contains_focus() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-
   await setup();
 
   await BrowserTestUtils.withNewTab(

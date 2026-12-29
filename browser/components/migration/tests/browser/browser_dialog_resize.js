@@ -18,10 +18,16 @@ add_task(async function test_migration_dialog_resize_in_xul_window() {
   let wizard = dialogWin.document.body.querySelector("#wizard");
   let height = wizard.getBoundingClientRect().height;
 
-  let windowResizePromise = BrowserTestUtils.waitForEvent(dialogWin, "resize");
+  const initialHeight = dialogWin.innerHeight;
   wizard.style.height = height + 100 + "px";
-  await windowResizePromise;
-  Assert.ok(true, "Migration dialog window resized.");
+  await TestUtils.waitForCondition(
+    () => dialogWin.innerHeight > initialHeight,
+    "The dialog grows to fit the taller wizard"
+  );
+  Assert.greaterOrEqual(
+    dialogWin.innerHeight,
+    wizard.getBoundingClientRect().height
+  );
 
   let dialogClosed = BrowserTestUtils.domWindowClosed(dialogWin);
   dialogWin.close();

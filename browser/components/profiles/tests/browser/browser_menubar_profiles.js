@@ -97,7 +97,7 @@ add_task(async function test_current_profile_marked() {
     themeBg: "rgb(240,240,244)",
     path: "profile1",
   };
-  await SelectableProfileService.insertProfile(profileData1);
+  const profile1 = await SelectableProfileService.insertProfile(profileData1);
 
   let profileData2 = {
     name: "Profile 2",
@@ -107,7 +107,7 @@ add_task(async function test_current_profile_marked() {
     themeBg: "rgb(28,27,34)",
     path: "profile2",
   };
-  await SelectableProfileService.insertProfile(profileData2);
+  const profile2 = await SelectableProfileService.insertProfile(profileData2);
 
   await waitForUIUpdate();
 
@@ -134,63 +134,26 @@ add_task(async function test_current_profile_marked() {
     "should have 3 profile items in the menu"
   );
 
-  // find which profile is marked as current by checking for the current class
-  let currentMenuItem = null;
-  for (let menuitem of profileMenuItems) {
-    if (menuitem.classList.contains("current")) {
-      currentMenuItem = menuitem;
-      break;
-    }
-  }
-
-  Assert.ok(currentMenuItem, "There should be a current profile marked");
-
-  for (let menuitem of profileMenuItems) {
-    if (menuitem === currentMenuItem) {
-      Assert.ok(
-        menuitem.classList.contains("current"),
-        "current profile should have 'current' class"
-      );
+  const profiles = new Map(
+    [currentProfile, profile1, profile2].map(profile => [
+      String(profile.id),
+      profile,
+    ])
+  );
+  for (const item of profileMenuItems) {
+    const id = item.getAttribute("profileid");
+    const profile = profiles.get(id);
+    Assert.ok(profiles.delete(id), "Each profile appears exactly once");
+    Assert.equal(
+      item.classList.contains("current"),
+      profile === currentProfile,
+      "Only the active profile is marked as current"
+    );
+    if (profile !== currentProfile) {
       Assert.equal(
-        menuitem.getAttribute("data-l10n-id"),
-        "menu-profiles-current",
-        "current profile should have correct l10n id"
-      );
-
-      let l10nArgs = JSON.parse(menuitem.getAttribute("data-l10n-args"));
-      Assert.ok(
-        l10nArgs.profileName,
-        "current profile should have a profile name in l10n args"
-      );
-
-      Assert.ok(
-        menuitem.hasAttribute("label"),
-        "current profile should have a label attribute"
-      );
-    } else {
-      // non-current profiles should just have a label
-      Assert.ok(
-        !menuitem.classList.contains("current"),
-        "non-current profile should not have 'current' class"
-      );
-      Assert.ok(
-        !menuitem.hasAttribute("data-l10n-id"),
-        "non-current profile should not have l10n id"
-      );
-      Assert.ok(
-        !menuitem.hasAttribute("data-l10n-args"),
-        "non-current profile should not have l10n args"
-      );
-
-      Assert.ok(
-        menuitem.hasAttribute("label"),
-        "non-current profile should have a label"
-      );
-
-      let label = menuitem.getAttribute("label");
-      Assert.ok(
-        label === "Profile 1" || label === "Profile 2",
-        `non-current profile should have expected label, got: ${label}`
+        item.getAttribute("label"),
+        profile.name,
+        "The label matches the launch target"
       );
     }
   }

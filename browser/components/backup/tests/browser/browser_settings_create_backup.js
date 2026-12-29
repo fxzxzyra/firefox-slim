@@ -69,18 +69,16 @@ add_task(async function test_no_default_folder() {
     await openTurnOnScheduledBackupsDialog(settings);
 
     let turnOnScheduledBackups = settings.turnOnScheduledBackupsEl;
+    await turnOnScheduledBackups.updateComplete;
 
     Assert.ok(
       turnOnScheduledBackups,
       "turn-on-scheduled-backups should be found"
     );
 
-    let filePathInputDefault = turnOnScheduledBackups.filePathInputDefaultEl;
-
-    Assert.equal(
-      filePathInputDefault.getAttribute("data-l10n-id"),
-      "turn-on-scheduled-backups-location-choose-folder",
-      "Default input shows the choose-folder prompt"
+    Assert.ok(
+      turnOnScheduledBackups.confirmButtonEl.disabled,
+      "A destination must be chosen before backups can be enabled"
     );
 
     let dialog = settings.turnOnScheduledBackupsDialogEl;
@@ -103,12 +101,12 @@ add_task(async function test_no_default_folder() {
       "turn-on-scheduled-backups should be found"
     );
 
-    const documentsPath = BackupService.DEFAULT_PARENT_DIR_PATH;
-
-    Assert.equal(
-      settings.turnOnScheduledBackupsEl.filePathInputDefaultEl.value,
-      `${PathUtils.filename(documentsPath)} (recommended)`,
-      "Default input displays the expected text"
+    const dialog = settings.turnOnScheduledBackupsEl;
+    await dialog.updateComplete;
+    Assert.equal(dialog.defaultPath, BackupService.DEFAULT_PARENT_DIR_PATH);
+    Assert.ok(
+      !dialog.confirmButtonEl.disabled,
+      "The default folder allows backups"
     );
   });
 

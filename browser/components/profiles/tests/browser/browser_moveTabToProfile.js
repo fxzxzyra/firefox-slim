@@ -38,11 +38,7 @@ async function openMoveTabOptionsMenuPopup(contextMenu) {
   let subMenu = contextMenu.querySelector("#moveTabOptionsMenu");
   let popupShown = BrowserTestUtils.waitForEvent(subMenu, "popupshown");
 
-  if (AppConstants.platform === "macosx") {
-    moveTabMenuItem.openMenu(true);
-  } else {
-    await sendAndWaitForMouseEvent(moveTabMenuItem);
-  }
+  await sendAndWaitForMouseEvent(moveTabMenuItem);
 
   await popupShown;
 
@@ -58,11 +54,7 @@ async function openMoveTabOptionsMenuPopup(contextMenu) {
 
 async function clickMoveToProfileMenuItem(subMenu) {
   let profileMenuItem = subMenu.querySelector(":scope > menuitem[profileid]");
-  if (AppConstants.platform === "macosx") {
-    subMenu.activateItem(profileMenuItem);
-  } else {
-    await sendAndWaitForMouseEvent(profileMenuItem);
-  }
+  await sendAndWaitForMouseEvent(profileMenuItem);
 }
 
 async function sendAndWaitForMouseEvent(target, options = {}) {
@@ -207,13 +199,8 @@ add_task(async function test_moveMultipleSelectedTabs() {
   gBrowser.selectedTab = tab2;
 
   await sendAndWaitForMouseEvent(tab2);
-  if (AppConstants.platform === "macosx") {
-    await sendAndWaitForMouseEvent(tab3, { metaKey: true });
-    await sendAndWaitForMouseEvent(tab4, { metaKey: true });
-  } else {
-    await sendAndWaitForMouseEvent(tab3, { ctrlKey: true });
-    await sendAndWaitForMouseEvent(tab4, { ctrlKey: true });
-  }
+  await sendAndWaitForMouseEvent(tab3, { ctrlKey: true });
+  await sendAndWaitForMouseEvent(tab4, { ctrlKey: true });
 
   Assert.ok(tab2.multiselected, "Tab2 is multiselected");
   Assert.ok(tab3.multiselected, "Tab3 is multiselected");

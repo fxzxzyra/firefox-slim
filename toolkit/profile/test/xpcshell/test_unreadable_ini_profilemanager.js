@@ -47,16 +47,11 @@ add_task(async () => {
 
   registerCleanupFunction(removeProfilesIniDirectory);
 
-  try {
-    selectStartupProfile(["--ProfileManager"]);
-    Assert.ok(false, "Should have failed to select a profile.");
-  } catch (e) {
-    Assert.equal(
-      e.result,
-      Cr.NS_ERROR_NOT_AVAILABLE,
-      "--ProfileManager should fail with NS_ERROR_NOT_AVAILABLE."
-    );
-  }
+  Assert.throws(
+    () => selectStartupProfile(["--ProfileManager"]),
+    error => error.result == Cr.NS_ERROR_NOT_AVAILABLE,
+    "An unreadable profiles.ini prevents profile selection"
+  );
 
   let service = getProfileService();
 

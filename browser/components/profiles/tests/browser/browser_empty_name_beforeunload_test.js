@@ -122,13 +122,6 @@ const cleanup = async (tab, cardSelector) => {
 };
 
 add_task(async function test_newprofile_page_beforeunload_empty_name_accept() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-
   let profile = SelectableProfileService.currentProfile;
   Assert.ok(profile, "Should have a profile now");
 
@@ -156,13 +149,6 @@ add_task(async function test_newprofile_page_beforeunload_empty_name_accept() {
 });
 
 add_task(async function test_newprofile_page_beforeunload_empty_name_cancel() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-
   let profile = SelectableProfileService.currentProfile;
   Assert.ok(profile, "Should have a profile now");
 
@@ -188,13 +174,6 @@ add_task(async function test_newprofile_page_beforeunload_empty_name_cancel() {
 });
 
 add_task(async function test_editprofile_page_beforeunload_empty_name_accept() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-
   let profile = SelectableProfileService.currentProfile;
   Assert.ok(profile, "Should have a profile now");
 
@@ -220,13 +199,6 @@ add_task(async function test_editprofile_page_beforeunload_empty_name_accept() {
 });
 
 add_task(async function test_editprofile_page_beforeunload_empty_name_cancel() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-
   let profile = SelectableProfileService.currentProfile;
   Assert.ok(profile, "Should have a profile now");
 

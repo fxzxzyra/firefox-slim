@@ -48,16 +48,11 @@ add_task(async () => {
   registerCleanupFunction(removeProfilesIniDirectory);
 
   // Without an explicit profile, startup should fail with a specific error.
-  try {
-    selectStartupProfile();
-    Assert.ok(false, "Should have failed to select a profile.");
-  } catch (e) {
-    Assert.equal(
-      e.result,
-      Cr.NS_ERROR_NOT_AVAILABLE,
-      "Should have gotten NS_ERROR_NOT_AVAILABLE."
-    );
-  }
+  Assert.throws(
+    () => selectStartupProfile(),
+    error => error.result == Cr.NS_ERROR_NOT_AVAILABLE,
+    "An unreadable profiles.ini prevents profile selection"
+  );
 
   let service = getProfileService();
 

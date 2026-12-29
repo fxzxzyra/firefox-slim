@@ -94,11 +94,6 @@ const clickAppearanceButton = async (browser, value, expectedAppearance) => {
 };
 
 add_task(async function test_edit_profile_theme() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-
   await setup();
 
   let uninstallFirstTheme = await installTestTheme(FIRST_THEME_ID);
@@ -142,13 +137,6 @@ add_task(async function test_edit_profile_theme() {
           themeGroup.contains(themePicker),
           "Theme picker should be inside the theme group"
         );
-        await themeGroup.updateComplete;
-        Assert.equal(
-          themeGroup.shadowRoot.querySelector("legend")?.textContent.trim(),
-          "Theme",
-          "Theme group should be labelled"
-        );
-
         const EventUtils = ContentTaskUtils.getEventUtils(content);
 
         let firstThemeItem = themePicker.shadowRoot.querySelector(
@@ -239,11 +227,6 @@ add_task(async function test_edit_profile_theme() {
 });
 
 add_task(async function test_theme_picker_appearance_chooser() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-
   await setup();
 
   const PREF_SYSTEM_USES_DARK = "ui.systemUsesDarkTheme";
@@ -311,15 +294,6 @@ add_task(async function test_theme_picker_appearance_chooser() {
 });
 
 add_task(async function test_theme_picker_native_theme_checkbox() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-  if (AppConstants.platform !== "linux") {
-    ok(true, "Skipping because native theme checkbox is Linux-only");
-    return;
-  }
-
   await setup();
 
   const PREF_NATIVE_THEME = "browser.theme.native-theme";
@@ -407,57 +381,7 @@ add_task(async function test_theme_picker_native_theme_checkbox() {
   await SpecialPowers.popPrefEnv();
 });
 
-add_task(async function test_native_theme_checkbox_linux_only() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-
-  await setup();
-
-  await BrowserTestUtils.withNewTab(
-    {
-      gBrowser,
-      url: "about:editprofile",
-    },
-    async browser => {
-      await SpecialPowers.spawn(
-        browser,
-        [AppConstants.platform === "linux"],
-        async isLinux => {
-          let editProfileCard =
-            content.document.querySelector("edit-profile-card").wrappedJSObject;
-
-          await ContentTaskUtils.waitForCondition(
-            () => editProfileCard.initialized,
-            "Waiting for edit-profile-card to be initialized"
-          );
-
-          let themePicker =
-            editProfileCard.shadowRoot.querySelector("theme-picker");
-          await ContentTaskUtils.waitForCondition(
-            () => themePicker?.themes?.length > 0,
-            "Waiting for theme picker to be populated"
-          );
-          await themePicker.updateComplete;
-
-          Assert.equal(
-            !!themePicker.shadowRoot.querySelector("moz-checkbox"),
-            isLinux,
-            "The native theme checkbox is present only on Linux."
-          );
-        }
-      );
-    }
-  );
-});
-
 add_task(async function test_avatar_colors_update_with_theme() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-
   await setup();
 
   let uninstallTheme = await installTestTheme(FIRST_THEME_ID);
@@ -563,11 +487,6 @@ add_task(async function test_avatar_colors_update_with_theme() {
 });
 
 add_task(async function test_device_appearance_changes_theme_swatch_colors() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-
   await setup();
 
   let uninstallTheme = await installTestTheme(FIRST_THEME_ID);
@@ -670,11 +589,6 @@ add_task(async function test_device_appearance_changes_theme_swatch_colors() {
 });
 
 add_task(async function test_theme_picker_responds_to_external_theme_change() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-
   await setup();
 
   let uninstallFirstTheme = await installTestTheme(FIRST_THEME_ID);

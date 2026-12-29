@@ -107,46 +107,31 @@ add_task(async function test_getPermissions() {
 
   let filePickerSeenCount = 0;
 
-  let filePickerShownPromise = new Promise(resolve => {
-    MockFilePicker.showCallback = () => {
-      Assert.ok(true, "Filepicker shown.");
-      MockFilePicker.useDirectory([gTempDir.path]);
-      filePickerSeenCount++;
-      if (filePickerSeenCount > 3) {
-        Assert.ok(true, "File picker looped 3 times.");
-        hasPermissionsStub.resolves(true);
-        resolve();
-      }
-    };
-  });
+  MockFilePicker.showCallback = () => {
+    MockFilePicker.useDirectory([gTempDir.path]);
+    if (++filePickerSeenCount == 4) {
+      hasPermissionsStub.resolves(true);
+    }
+  };
   MockFilePicker.returnValue = MockFilePicker.returnOK;
   Assert.ok(
     await migrator.getPermissions(),
     "Should report that we got permissions."
   );
 
-  await filePickerShownPromise;
-
-  // Make sure that the user can also hit "cancel" and that we
-  // file picker loop.
+  Assert.equal(filePickerSeenCount, 4, "Retry until access is granted");
 
   hasPermissionsStub.resolves(false);
-
   filePickerSeenCount = 0;
-  filePickerShownPromise = new Promise(resolve => {
-    MockFilePicker.showCallback = () => {
-      Assert.ok(true, "Filepicker shown.");
-      filePickerSeenCount++;
-      Assert.equal(filePickerSeenCount, 1, "Saw the picker once.");
-      resolve();
-    };
-  });
+  MockFilePicker.showCallback = () => {
+    filePickerSeenCount++;
+  };
   MockFilePicker.returnValue = MockFilePicker.returnCancel;
   Assert.ok(
     !(await migrator.getPermissions()),
     "Should report that we didn't get permissions."
   );
-  await filePickerShownPromise;
+  Assert.equal(filePickerSeenCount, 1, "Cancel stops prompting");
 
   sandbox.restore();
 });
@@ -194,14 +179,10 @@ add_task(async function test_remapDirectories() {
     "Should be able to get the permissions path."
   );
 
-  let filePickerShownPromise = new Promise(resolve => {
-    MockFilePicker.showCallback = () => {
-      Assert.ok(true, "Filepicker shown.");
-      MockFilePicker.useDirectory([remapDir.path]);
-      hasPermissionsStub.resolves(true);
-      resolve();
-    };
-  });
+  MockFilePicker.showCallback = () => {
+    MockFilePicker.useDirectory([remapDir.path]);
+    hasPermissionsStub.resolves(true);
+  };
   MockFilePicker.returnValue = MockFilePicker.returnOK;
   Assert.ok(
     await migrator.getPermissions(),
@@ -218,8 +199,6 @@ add_task(async function test_remapDirectories() {
     resource => resource.type == MigrationUtils.resourceTypes.EXTENSIONS
   );
   Assert.equal(extensions?.available, 2, "Read extensions from the granted path");
-
-  await filePickerShownPromise;
 
   sandbox.restore();
 });

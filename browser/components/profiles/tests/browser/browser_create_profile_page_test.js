@@ -25,13 +25,6 @@ const setup = async () => {
 };
 
 add_task(async function test_new_profile_beforeunload() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-
   await SpecialPowers.pushPrefEnv({
     set: [["browser.profiles.profile-name.updated", false]],
   });
@@ -160,13 +153,6 @@ add_task(async function test_create_profile_name() {
 });
 
 add_task(async function test_new_profile_avatar() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-
   let profile = await setup();
 
   let expectedAvatar = "briefcase";
@@ -254,12 +240,6 @@ add_task(async function test_new_profile_avatar() {
 });
 
 add_task(async function test_new_profile_theme() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
   let profile = await setup();
 
   let defaultTheme = await lazy.AddonManager.getAddonByID(
@@ -379,12 +359,6 @@ add_task(async function test_new_profile_theme() {
 });
 
 add_task(async function test_new_profile_explore_more_themes() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
   await setup();
   is(
     null,
@@ -432,16 +406,6 @@ add_task(async function test_new_profile_explore_more_themes() {
 });
 
 add_task(async function test_new_profile_displayed_closed_telemetry() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-  if (AppConstants.platform === "win") {
-    ok(true, "Skipping until we fix bug 1994086");
-    return;
-  }
   await setup();
   is(
     null,
@@ -501,16 +465,6 @@ add_task(async function test_new_profile_displayed_closed_telemetry() {
 });
 
 add_task(async function test_new_profile_delete_telemetry() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
-  if (AppConstants.platform === "win") {
-    ok(true, "Skipping until we fix bug 1994086");
-    return;
-  }
   await setup();
   is(
     null,
@@ -585,12 +539,6 @@ add_task(async function test_new_profile_delete_telemetry() {
 });
 
 add_task(async function test_profile_age_redirect() {
-  if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // `mochitest-browser` suite `add_task` does not yet support
-    // `properties.skip_if`.
-    ok(true, "Skipping because !AppConstants.MOZ_SELECTABLE_PROFILES");
-    return;
-  }
   await setup();
 
   // Automation suppresses the initial redirect. Exercise the same helper

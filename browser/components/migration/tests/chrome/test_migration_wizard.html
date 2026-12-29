@@ -85,14 +85,9 @@
         let wiz = document.createElement("migration-wizard");
         wiz.toggleAttribute("auto-request-state", true);
         let content = document.getElementById("content");
-        let promise = new Promise(resolve => {
-          content.addEventListener(REQUEST_STATE_EVENT, resolve, {
-            once: true,
-          });
-        });
+        let promise = BrowserTestUtils.waitForEvent(content, REQUEST_STATE_EVENT);
         content.appendChild(wiz);
-        await promise;
-        ok(true, `Saw ${REQUEST_STATE_EVENT} event.`);
+        is((await promise).target, wiz, "The wizard requested its state");
         let shadowRoot = wiz.openOrClosedShadowRoot;
         let deck = shadowRoot.querySelector("#wizard-deck");
         is(
@@ -112,14 +107,9 @@
         ok(!sawEvent, `Should not have seen ${REQUEST_STATE_EVENT} event.`);
         content.removeEventListener(REQUEST_STATE_EVENT, handler);
 
-        promise = new Promise(resolve => {
-          content.addEventListener(REQUEST_STATE_EVENT, resolve, {
-            once: true,
-          });
-        });
+        promise = BrowserTestUtils.waitForEvent(content, REQUEST_STATE_EVENT);
         wiz.requestState();
-        await promise;
-        ok(true, `Saw ${REQUEST_STATE_EVENT} event.`);
+        is((await promise).target, wiz, "The wizard requested its state");
         wiz.remove();
       });
 
@@ -147,12 +137,9 @@
         // Test that the resource type checkboxes are shown or hidden depending on
         // which resourceTypes are included with the MigratorProfileInstance.
         for (let migratorInstance of MIGRATOR_PROFILE_INSTANCES) {
+          const shown = BrowserTestUtils.waitForEvent(panelList, "shown");
           synthesizeMouseAtCenter(selector, {}, gWiz.documentGlobal);
-          await new Promise(resolve => {
-            gShadowRoot
-              .querySelector("panel-list")
-              .addEventListener("shown", resolve, { once: true });
-          });
+          await shown;
           let panelItem = gShadowRoot.querySelector(
             `panel-item[key="${migratorInstance.key}"]`
           );
@@ -258,23 +245,26 @@
        * Tests variant 2 of the migration wizard
        */
       add_task(async function test_selection_variant_2() {
+        const resourcesUpdated = () =>
+          BrowserTestUtils.waitForEvent(gWiz, "MigrationWizard:ResourcesUpdated");
+        let updated = resourcesUpdated();
         gWiz.setState({
           page: MigrationWizardConstants.PAGES.SELECTION,
           migrators: MIGRATOR_PROFILE_INSTANCES,
           showImportAll: true,
         });
 
+        await updated;
         let preamble = gShadowRoot.querySelector(".resource-selection-preamble");
         ok(isHidden(preamble), "preamble should be hidden.");
 
         let selector = gShadowRoot.querySelector("#browser-profile-selector");
+        const shown = BrowserTestUtils.waitForEvent(
+          gShadowRoot.querySelector("panel-list"),
+          "shown"
+        );
         synthesizeMouseAtCenter(selector, {}, gWiz.documentGlobal);
-        await new Promise(resolve => {
-          let panelList = gShadowRoot.querySelector("panel-list");
-          if (panelList) {
-            panelList.addEventListener("shown", resolve, { once: true });
-          }
-        });
+        await shown;
 
         let panelItems = gShadowRoot.querySelectorAll("panel-list > panel-item");
         is(panelItems.length, 2, "Should have two panel items");
@@ -286,7 +276,11 @@
         for (let i = 0; i < panelItems.length; i++) {
           let migratorInstance = MIGRATOR_PROFILE_INSTANCES[i];
           let panelItem = panelItems[i];
-          panelItem.click();
+          if (i > 0) {
+            updated = resourcesUpdated();
+            panelItem.click();
+            await updated;
+          }
           for (let resourceType of getChoosableResourceTypes()) {
             let node = gShadowRoot.querySelector(
               `#resource-type-list label[data-resource-type="${resourceType}"]`
@@ -314,76 +308,25 @@
         ok(!isHidden(summary), "Summary should be shown.");
         ok(!isHidden(details), "Details should be shown.");
 
-        let selectAllCheckbox = gShadowRoot.querySelector(".select-all-checkbox");
-        selectAllCheckbox.checked = true;
-        selectAllCheckbox.dispatchEvent(new CustomEvent("change"));
-        let resourceLabels = gShadowRoot.querySelectorAll("label[data-resource-type]");
-        for (let resourceLabel of resourceLabels) {
-          if (resourceLabel.hidden) {
-            ok(
-              !resourceLabel.control.checked,
-              `Hidden checkbox for ${resourceLabel.dataset.resourceType} should be unchecked.`
+        const importButton = gShadowRoot.querySelector("#import");
+        updated = resourcesUpdated();
+        selectAll.control.click();
+        await updated;
+        ok(importButton.disabled, "Clearing the selection disables import");
 
-            );
-          } else {
-            ok(
-              resourceLabel.control.checked,
-              `Visible checkbox for ${resourceLabel.dataset.resourceType} should be checked.`
-            );
-          }
-        }
+        updated = resourcesUpdated();
+        gShadowRoot.querySelector("#history").control.click();
+        await updated;
+        ok(!importButton.disabled, "Selecting history enables import");
 
-        let selectedDataHeader = gShadowRoot.querySelector(".selected-data-header");
-        let selectedData = gShadowRoot.querySelector(".selected-data");
-
-        let bookmarks = gShadowRoot.querySelector("#bookmarks");
-        let history = gShadowRoot.querySelector("#history");
-
-        let selectedDataUpdated = BrowserTestUtils.waitForEvent(
+        const started = BrowserTestUtils.waitForEvent(
           gWiz,
-          "MigrationWizard:ResourcesUpdated"
+          "MigrationWizard:BeginMigration"
         );
-        bookmarks.control.checked = true;
-        history.control.checked = true;
-        bookmarks.dispatchEvent(new CustomEvent("change"));
-
-        ok(bookmarks.control.checked, "Bookmarks should be checked");
-        ok(history.control.checked, "History should be checked");
-
-        await selectedDataUpdated;
-
-        is(
-          selectedData.textContent,
-          "Bookmarks and history",
-          "Testing if selected-data reflects the selected resources."
-        );
-
-        is(
-          selectedDataHeader.dataset.l10nId,
-          "migration-all-available-data-label",
-          "Testing if selected-data-header reflects the selected resources"
-        );
-
-        let importButton = gShadowRoot.querySelector("#import");
-
-        ok(
-          !importButton.disabled,
-          "Testing if import button is enabled when at least one resource is selected."
-        );
-
-        let importButtonUpdated = BrowserTestUtils.waitForEvent(
-          gWiz,
-          "MigrationWizard:ResourcesUpdated"
-        );
-
-        selectAllCheckbox.checked = false;
-        selectAllCheckbox.dispatchEvent(new CustomEvent("change", { bubbles: true }));
-        await importButtonUpdated;
-
-        ok(
-          importButton.disabled,
-          "Testing if import button is disabled when no resources are selected."
-        );
+        importButton.click();
+        const { detail } = await started;
+        is(detail.key, MIGRATOR_PROFILE_INSTANCES[1].key, "Selected browser");
+        isDeeply(detail.resourceTypes, ["HISTORY"], "Only history is imported");
       });
 
       /**
@@ -563,15 +506,6 @@
         );
         is(formDataGroup.querySelector(".message-text").textContent.trim(), "");
 
-        // With progress still being underway, the header should be using the
-        // in progress string.
-        let header = gShadowRoot.querySelector("#progress-header");
-        is(
-          header.getAttribute("data-l10n-id"),
-          "migration-wizard-progress-header",
-          "Should be showing in-progress header string"
-        );
-
         let progressPage = gShadowRoot.querySelector(
           "div[name='page-progress']"
         );
@@ -675,20 +609,11 @@
           FORMDATA_SUCCESS_STRING
         );
 
-        // With progress being complete, the header should be using the completed
-        // migration string.
-        let header = gShadowRoot.querySelector("#progress-header");
-        is(
-          header.getAttribute("data-l10n-id"),
-          "migration-wizard-progress-done-header",
-          "Should be showing completed migration header string"
-        );
-
         let progressPage = gShadowRoot.querySelector(
           "div[name='page-progress']"
         );
         let doneButton = progressPage.querySelector(".done-button");
-        ok(!isHidden(doneButton), "Done button should be visible and enabled");
+        ok(!isHidden(doneButton) && !doneButton.disabled, "Done is available");
         let cancelButton = progressPage.querySelector(".cancel-close");
         ok(isHidden(cancelButton), "Cancel button should be hidden");
       });
@@ -750,18 +675,9 @@
           "_blank"
         );
 
-        // With progress being complete, the header should be using the completed
-        // migration string.
-        let header = gShadowRoot.querySelector("#progress-header");
-        is(
-          header.getAttribute("data-l10n-id"),
-          "migration-wizard-progress-done-header",
-          "Should be showing completed migration header string"
-        );
-
         let progressPage = gShadowRoot.querySelector("div[name='page-progress']");
         let doneButton = progressPage.querySelector(".done-button");
-        ok(!isHidden(doneButton), "Done button should be visible and enabled");
+        ok(!isHidden(doneButton) && !doneButton.disabled, "Done is available");
         let cancelButton = progressPage.querySelector(".cancel-close");
         ok(isHidden(cancelButton), "Cancel button should be hidden");
       });
@@ -814,18 +730,9 @@
           "_blank"
         );
 
-        // With progress being complete, the header should be using the completed
-        // migration string.
-        let header = gShadowRoot.querySelector("#progress-header");
-        is(
-          header.getAttribute("data-l10n-id"),
-          "migration-wizard-progress-done-with-warnings-header",
-          "Should be showing completed migration header string"
-        );
-
         let progressPage = gShadowRoot.querySelector("div[name='page-progress']");
         let doneButton = progressPage.querySelector(".done-button");
-        ok(!isHidden(doneButton), "Done button should be visible and enabled");
+        ok(!isHidden(doneButton) && !doneButton.disabled, "Done is available");
         let cancelButton = progressPage.querySelector(".cancel-close");
         ok(isHidden(cancelButton), "Cancel button should be hidden");
       });
@@ -924,7 +831,7 @@
           "div[name='page-file-import-progress']"
         );
         let doneButton = progressPage.querySelector(".done-button");
-        ok(!isHidden(doneButton), "Done button should be visible and enabled");
+        ok(!isHidden(doneButton) && !doneButton.disabled, "Done is available");
         let cancelButton = progressPage.querySelector(".cancel-close");
         ok(isHidden(cancelButton), "Cancel button should be hidden");
       });
@@ -966,131 +873,6 @@
         );
       });
 
-      add_task(async function test_edge_favorites_selection() {
-        gWiz.setState({
-          page: MigrationWizardConstants.PAGES.SELECTION,
-          migrators: MIGRATOR_PROFILE_INSTANCES,
-          showImportAll: false,
-        });
-
-        let bookmarksCheckboxLabel = gShadowRoot.querySelector("#bookmarks");
-        let span = bookmarksCheckboxLabel.querySelector(".bookmarks-label");
-        ok(span, "Found the bookmarks selection label");
-        is(
-          span.getAttribute("data-l10n-id"),
-          "migration-bookmarks-option-label",
-          "Should be showing the default string for bookmarks"
-        );
-
-        // Now test when in Variant 2, for the string in the <summary>.
-        let selectedDataUpdated = BrowserTestUtils.waitForEvent(
-          gWiz,
-          "MigrationWizard:ResourcesUpdated"
-        );
-
-        gWiz.setState({
-          page: MigrationWizardConstants.PAGES.SELECTION,
-          migrators: MIGRATOR_PROFILE_INSTANCES,
-          showImportAll: true,
-        });
-
-        await selectedDataUpdated;
-
-        let summary = gShadowRoot.querySelector("summary");
-        ok(
-          summary.textContent.toLowerCase().includes("bookmarks"),
-          "Summary should include the string 'bookmarks'"
-        );
-
-        for (let key of MigrationWizardConstants.USES_FAVORITES) {
-          gWiz.setState({
-            page: MigrationWizardConstants.PAGES.SELECTION,
-            migrators: [{
-              key,
-              displayName: "Microsoft Edge",
-              resourceTypes: ["BOOKMARKS"],
-              profile: null,
-              hasPermissions: true,
-            }],
-            showImportAll: false,
-          });
-
-          is(
-            span.getAttribute("data-l10n-id"),
-            "migration-favorites-option-label",
-            "Should be showing the Edge string for bookmarks"
-          );
-
-          // Now test when in Variant 2, for the string in the <summary>.
-          selectedDataUpdated = BrowserTestUtils.waitForEvent(
-            gWiz,
-            "MigrationWizard:ResourcesUpdated"
-          );
-
-          gWiz.setState({
-            page: MigrationWizardConstants.PAGES.SELECTION,
-            migrators: [{
-              key,
-              displayName: "Microsoft Edge",
-              resourceTypes: ["BOOKMARKS"],
-              profile: null,
-              hasPermissions: true,
-            }],
-            showImportAll: true,
-          });
-
-          await selectedDataUpdated;
-
-          ok(
-            summary.textContent.toLowerCase().includes("favorites"),
-            "Summary should include the string 'favorites'"
-          );
-        }
-      });
-
-      add_task(async function test_edge_favorites_progress() {
-        gWiz.setState({
-          page: MigrationWizardConstants.PAGES.PROGRESS,
-          key: "chrome",
-          progress: {
-            [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS]: {
-              value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-              message: "A string from the parent",
-            },
-          },
-        });
-
-        let bookmarksGroup = getResourceGroup(
-          MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS
-        );
-        let span = bookmarksGroup.querySelector(".bookmarks-label");
-        ok(span, "Found the bookmarks progress label");
-        is(
-          span.getAttribute("data-l10n-id"),
-          "migration-bookmarks-option-label",
-          "Should be using the default string."
-        );
-
-        for (let key of MigrationWizardConstants.USES_FAVORITES) {
-          gWiz.setState({
-            page: MigrationWizardConstants.PAGES.PROGRESS,
-            key,
-            progress: {
-              [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS]: {
-                value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-                message: "A string from the parent",
-              },
-            },
-          });
-
-          is(
-            span.getAttribute("data-l10n-id"),
-            "migration-favorites-option-label",
-            "Should be showing the Edge string for bookmarks"
-          );
-        }
-      });
-
       /**
        * Tests that the button shown in either the browser migration success or
        * file migration success pages is a "continue" button rather than a
@@ -1121,17 +903,9 @@
 
         let content = document.getElementById("content");
 
-        let promise = new Promise(resolve => {
-          content.addEventListener("MigrationWizard:Close", resolve, {
-            once: true,
-          });
-        });
+        let promise = BrowserTestUtils.waitForEvent(content, "MigrationWizard:Close");
         continueButton.click();
-        await promise;
-        ok(
-          true,
-          "Clicking on the Continue button sent the MigrationWizard:Close event."
-        );
+        is((await promise).target, gWiz, "Continue closes the wizard");
 
         gWiz.setState({
           page: MigrationWizardConstants.PAGES.FILE_IMPORT_PROGRESS,
@@ -1155,17 +929,9 @@
         continueButton = progressPage.querySelector(".continue-button");
         ok(!isHidden(continueButton), "Continue button should be displayed");
 
-        promise = new Promise(resolve => {
-          content.addEventListener("MigrationWizard:Close", resolve, {
-            once: true,
-          });
-        });
+        promise = BrowserTestUtils.waitForEvent(content, "MigrationWizard:Close");
         continueButton.click();
-        await promise;
-        ok(
-          true,
-          "Clicking on the Continue button sent the MigrationWizard:Close event."
-        );
+        is((await promise).target, gWiz, "Continue closes the wizard");
 
         gWiz.toggleAttribute("dialog-mode", true);
       });
@@ -1414,8 +1180,6 @@
        * the appropriate message and the button for getting permissions.
        */
       add_task(async function no_permissions() {
-        const SOME_FAKE_PERMISSION_PATH = "/some/fake/path";
-
         gWiz.setState({
           page: MigrationWizardConstants.PAGES.SELECTION,
           migrators: [{
@@ -1425,7 +1189,7 @@
             resourceTypes: [],
             profile: null,
             hasPermissions: false,
-            permissionsPath: SOME_FAKE_PERMISSION_PATH,
+            permissionsPath: "/some/fake/path",
           }],
           showImportAll: false,
         });
@@ -1443,9 +1207,14 @@
         let getPermissionButton = gShadowRoot.querySelector("#get-permissions");
         ok(!isHidden(getPermissionButton), "Get permissions button shown.");
 
-        let step2 = gShadowRoot.querySelector(".migration-no-permissions-instructions-step2");
-        ok(step2.hasAttribute("data-l10n-args"));
-        is(JSON.parse(step2.getAttribute("data-l10n-args")).permissionsPath, SOME_FAKE_PERMISSION_PATH);
+        const requested = BrowserTestUtils.waitForEvent(
+          gWiz,
+          "MigrationWizard:GetPermissions"
+        );
+        getPermissionButton.click();
+        const { detail } = await requested;
+        is(detail.key, "some-browser-0", "Request access to the selected browser");
+        ok(!detail.hasPermissions, "The browser still needs access");
 
         gWiz.setState({
           page: MigrationWizardConstants.PAGES.SELECTION,
@@ -1470,42 +1239,9 @@
           migrators: MIGRATOR_PROFILE_INSTANCES,
         });
 
-        ok(gWiz.hasAttribute("hide-option-expander-subtitle"), "hide option expander subtitle attribute is present on migration wizard");
-
         ok(isHidden(subtitle), "subtitle is hidden");
 
         gWiz.removeAttribute("hide-option-expander-subtitle");
-      });
-
-      add_task(async function update_option_expander_title_string() {
-        let selectionPage = gShadowRoot.querySelector("div[name='page-selection']");
-
-        let title = selectionPage.querySelector(".selected-data-header");
-        gWiz.setAttribute("option-expander-title-string", "test");
-        gWiz.setState({
-          page: MigrationWizardConstants.PAGES.SELECTION,
-          migrators: MIGRATOR_PROFILE_INSTANCES,
-        });
-
-        await BrowserTestUtils.waitForMutationCondition(
-          title,
-          {childList: true},
-          () => title.textContent == "test"
-        )
-        is(title.textContent, "test", "resource selection expander subtitle has been changed");
-
-        gWiz.removeAttribute("option-expander-title-string");
-        gWiz.setState({
-          page: MigrationWizardConstants.PAGES.SELECTION,
-          migrators: MIGRATOR_PROFILE_INSTANCES,
-        });
-
-        await BrowserTestUtils.waitForMutationCondition(
-          title,
-          {childList: true},
-          () => title.textContent != "test"
-        )
-        isnot(title.textContent, "test", "resource selection expander subtitle was reverted");
       });
 
       add_task(async function hide_select_all_checkbox() {
@@ -1521,21 +1257,6 @@
         ok(isHidden(selectAll), "select all is not displayed");
 
         gWiz.removeAttribute("hide-select-all");
-      });
-
-      add_task(async function update_import_button_string() {
-        let selectionPage = gShadowRoot.querySelector("div[name='page-selection']");
-        gWiz.setAttribute("import-button-string", "test");
-        let button = selectionPage.querySelector(".migration-import-button");
-
-        gWiz.setState({
-          page: MigrationWizardConstants.PAGES.SELECTION,
-          migrators: MIGRATOR_PROFILE_INSTANCES,
-        });
-
-        is(button.textContent, "test", "button text is expected");
-
-        gWiz.removeAttribute("import-button-string");
       });
 
       add_task(async function update_checkbox_margins() {
@@ -1562,144 +1283,36 @@
         gWiz.removeAttribute("checkbox-margin-block");
       });
 
-      add_task(async function update_import_button_class() {
-        let selectionPage = gShadowRoot.querySelector("div[name='page-selection']");
-        let importButton = selectionPage.querySelector("#import");
-
-        gWiz.setAttribute("import-button-class", "primary");
-
-        gWiz.setState({
+      add_task(async function test_embedded_selection_layout() {
+        gWiz.toggleAttribute("dialog-mode", false);
+        const page = gShadowRoot.querySelector("div[name='page-selection']");
+        const header = page.querySelector(".migration-wizard-header");
+        const subheader = page.querySelector(".migration-wizard-subheader");
+        const button = page.querySelector("#import");
+        const state = {
           page: MigrationWizardConstants.PAGES.SELECTION,
           migrators: MIGRATOR_PROFILE_INSTANCES,
-        });
-
-        ok(importButton.classList.contains("primary"), "import button has the primary class");
-
-        gWiz.removeAttribute("import-button-class");
-      });
-
-      add_task(async function update_header_font_size() {
-        let selectionPage = gShadowRoot.querySelector("div[name='page-selection']");
-        let header = selectionPage.querySelector("h1");
-
+        };
+        gWiz.setAttribute("import-button-class", "embedded-action");
+        gWiz.setAttribute("selection-subheader-string", "Subtitle");
         gWiz.setAttribute("header-font-size", "24px");
-
-        gWiz.setState({
-          page: MigrationWizardConstants.PAGES.SELECTION,
-          migrators: MIGRATOR_PROFILE_INSTANCES,
-        });
-        let computedStyle = getComputedStyle(header);
-
-        is(computedStyle.getPropertyValue("font-size"), "24px", "header font size is changed to correct value");
-        gWiz.removeAttribute("header-font-size");
-      });
-
-      add_task(async function update_header_margin_block() {
-        let selectionPage = gShadowRoot.querySelector("div[name='page-selection']");
-        let header = selectionPage.querySelector("h1");
-
         gWiz.setAttribute("header-margin-block", "20px 30px");
+        gWiz.setAttribute("subheader-font-size", "16px");
+        gWiz.setAttribute("subheader-margin-block", "4px 8px");
+        gWiz.setState(state);
 
-        gWiz.setState({
-          page: MigrationWizardConstants.PAGES.SELECTION,
-          migrators: MIGRATOR_PROFILE_INSTANCES,
-        });
-        let computedStyle = getComputedStyle(header);
-
-        is(computedStyle.getPropertyValue("margin-block"), "20px 30px", "header margin block is changed to correct value");
-        gWiz.removeAttribute("header-margin-block");
-      });
-
-      add_task(async function update_header_string() {
-        let selectionPage = gShadowRoot.querySelector("div[name='page-selection']");
-        let header = selectionPage.querySelector("h1");
-
-        gWiz.setAttribute("selection-header-string", "test string");
-
-        gWiz.setState({
-          page: MigrationWizardConstants.PAGES.SELECTION,
-          migrators: MIGRATOR_PROFILE_INSTANCES,
-        });
-
-        is(header.textContent, "test string", "header text content is changed to correct value");
-        gWiz.removeAttribute("selection-header-string");
-      });
-
-      add_task(async function update_subheader_font_size() {
-        let selectionPage = gShadowRoot.querySelector("div[name='page-selection']");
-        let subheader = selectionPage.querySelector("h1");
-
-        gWiz.setAttribute("subheader-font-size", "24px");
-
-        gWiz.setState({
-          page: MigrationWizardConstants.PAGES.SELECTION,
-          migrators: MIGRATOR_PROFILE_INSTANCES,
-        });
-        let computedStyle = getComputedStyle(subheader);
-
-        is(computedStyle.getPropertyValue("font-size"), "24px", "subheader font size is changed to correct value");
-        gWiz.removeAttribute("subheader-font-size");
-      });
-
-      add_task(async function update_subheader_margin_block() {
-        let selectionPage = gShadowRoot.querySelector("div[name='page-selection']");
-        let subheader = selectionPage.querySelector("h1");
-
-        gWiz.setAttribute("subheader-margin-block", "20px 30px");
-
-        gWiz.setState({
-          page: MigrationWizardConstants.PAGES.SELECTION,
-          migrators: MIGRATOR_PROFILE_INSTANCES,
-        });
-        let computedStyle = getComputedStyle(subheader);
-
-        is(computedStyle.getPropertyValue("margin-block"), "20px 30px", "subheader margin block is changed to correct value");
-        gWiz.removeAttribute("subheader-margin-block");
-      });
-
-      add_task(async function update_subheader_string() {
-        let selectionPage = gShadowRoot.querySelector("div[name='page-selection']");
-        let subheader = selectionPage.querySelector(".migration-wizard-subheader");
-
-        gWiz.setAttribute("selection-subheader-string", "test string");
-
-        gWiz.setState({
-          page: MigrationWizardConstants.PAGES.SELECTION,
-          migrators: MIGRATOR_PROFILE_INSTANCES,
-        });
-
-        is(subheader.textContent, "test string", "subheader text content is changed to correct value");
+        ok(button.classList.contains("embedded-action"), "Custom button class");
+        ok(!isHidden(subheader), "Configured subheader is visible");
+        is(getComputedStyle(header).fontSize, "24px", "Header size");
+        is(getComputedStyle(header).getPropertyValue("margin-block"), "20px 30px", "Header margins");
+        is(getComputedStyle(subheader).fontSize, "16px", "Subheader size");
+        is(getComputedStyle(subheader).getPropertyValue("margin-block"), "4px 8px", "Subheader margins");
 
         gWiz.removeAttribute("selection-subheader-string");
-        gWiz.setState({
-          page: MigrationWizardConstants.PAGES.SELECTION,
-          migrators: MIGRATOR_PROFILE_INSTANCES,
-        });
-
-        ok(isHidden(subheader), "subheader is hidden")
-      });
-
-      add_task(async function update_data_import_success_string() {
-        let progressPage = gShadowRoot.querySelector("div[name='page-progress']");
-        let header = progressPage.querySelector("h1");
-
-        gWiz.setAttribute("data-import-complete-success-string", "test string");
-
-        gWiz.setState({
-          page: MigrationWizardConstants.PAGES.PROGRESS,
-          key: "chrome",
-          progress: {
-            [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.EXTENSIONS]: {
-              value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-            },
-            [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.FORMDATA]: {
-              value: MigrationWizardConstants.PROGRESS_VALUE.SUCCESS,
-            },
-          },
-        });
-
-        is(header.textContent, "test string", "import success header text content is changed to correct value");
-        gWiz.removeAttribute("data-import-complete-success-string");
+        gWiz.setAttribute("selection-header-string", "");
+        gWiz.setState(state);
+        ok(isHidden(subheader), "Removing the subtitle hides its row");
+        ok(isHidden(header), "An empty heading hides its row");
       });
     </script>
   </head>

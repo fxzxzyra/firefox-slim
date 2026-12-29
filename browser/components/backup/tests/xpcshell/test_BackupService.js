@@ -555,7 +555,6 @@ add_task(async function test_createBackup_robustToFileSystemErrors() {
 async function checkBackup(backupService, profilePath, shouldSucceed) {
   if (shouldSucceed) {
     await backupService.createBackup({ profilePath }).then(result => {
-      Assert.ok(true, "createBackup did not throw an exception");
       Assert.notEqual(
         result,
         null,

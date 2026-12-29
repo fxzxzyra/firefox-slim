@@ -28,7 +28,7 @@ add_task(async function test_successful_migrations() {
       wizard,
       "MigrationWizard:DoneMigration"
     );
-    selectResourceTypesAndStartMigration(wizard, [
+    await selectResourceTypesAndStartMigration(wizard, [
       MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS,
     ]);
     await migration;
@@ -49,7 +49,7 @@ add_task(async function test_successful_migrations() {
     let dialogClosed = BrowserTestUtils.waitForEvent(dialog, "close");
     doneButton.click();
     await dialogClosed;
-    assertQuantitiesShown(wizard, [
+    assertMigrationResults(wizard, [
       MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS,
     ]);
   });
@@ -88,7 +88,7 @@ add_task(async function test_successful_migrations() {
       wizard,
       "MigrationWizard:DoneMigration"
     );
-    selectResourceTypesAndStartMigration(wizard, [
+    await selectResourceTypesAndStartMigration(wizard, [
       MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY,
     ]);
     await migration;
@@ -109,7 +109,7 @@ add_task(async function test_successful_migrations() {
     let dialogClosed = BrowserTestUtils.waitForEvent(dialog, "close");
     EventUtils.synthesizeMouseAtCenter(doneButton, {}, prefsWin);
     await dialogClosed;
-    assertQuantitiesShown(wizard, [
+    assertMigrationResults(wizard, [
       MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY,
     ]);
   });
@@ -146,10 +146,10 @@ add_task(async function test_successful_migrations() {
       wizard,
       "MigrationWizard:DoneMigration"
     );
-    selectResourceTypesAndStartMigration(wizard, allResourceTypeStrs);
+    await selectResourceTypesAndStartMigration(wizard, allResourceTypeStrs);
     await migration;
     await wizardDone;
-    assertQuantitiesShown(wizard, allResourceTypeStrs);
+    assertMigrationResults(wizard, allResourceTypeStrs);
   });
 });
 
@@ -177,7 +177,7 @@ add_task(async function test_invalid_resource_type() {
     // since that's the only resource type that the selected migrator is
     // supposed to currently support, but we'll check the other checkboxes
     // even though they're hidden just to see what happens.
-    selectResourceTypesAndStartMigration(wizard, [
+    await selectResourceTypesAndStartMigration(wizard, [
       MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS,
       MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.HISTORY,
       MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.FORMDATA,
@@ -198,7 +198,7 @@ add_task(async function test_invalid_resource_type() {
       "Done button should be focused."
     );
 
-    assertQuantitiesShown(wizard, [
+    assertMigrationResults(wizard, [
       MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS,
     ]);
 

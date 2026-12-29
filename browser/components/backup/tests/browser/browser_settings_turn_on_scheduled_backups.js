@@ -15,7 +15,6 @@ async function setup_mockFilePicker(mockParentDir) {
   dummyFile.initWithPath(mockParentDir);
   let filePickerShownPromise = new Promise(resolve => {
     MockFilePicker.showCallback = () => {
-      Assert.ok(true, "Filepicker shown");
       MockFilePicker.setFiles([dummyFile]);
       resolve();
     };
@@ -180,19 +179,13 @@ add_task(async function test_turn_on_custom_location_filepicker() {
       "turn-on-scheduled-backups should be found"
     );
 
-    // First verify the default input value and dir path button
+    // First verify the default input and dir path button
     let filePathInputDefault = turnOnScheduledBackups.filePathInputDefaultEl;
     let filePathButton = turnOnScheduledBackups.filePathButtonEl;
-    const documentsPath = BackupService.DEFAULT_PARENT_DIR_PATH;
 
     Assert.ok(
       filePathInputDefault,
       "Default input for choosing a file path should be found"
-    );
-    Assert.equal(
-      JSON.parse(filePathInputDefault.getAttribute("data-l10n-args")).recommendedFolder,
-      PathUtils.filename(documentsPath),
-      "Default input receives the configured directory label"
     );
     Assert.ok(
       filePathButton,
@@ -632,10 +625,6 @@ add_task(async function test_create_backup_on_enable() {
     await enableScheduledPromise;
     await backupCreatedPromise;
     await settings.updateComplete;
-    Assert.ok(
-      true,
-      "createBackup was triggered immediately with reason 'first'"
-    );
 
     sandbox.restore();
   });

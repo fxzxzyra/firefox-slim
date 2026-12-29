@@ -114,7 +114,6 @@ add_task(async function test_file_migration() {
   dummyFile.initWithPath(TEST_FILE_PATH);
   let filePickerShownPromise = new Promise(resolve => {
     MockFilePicker.showCallback = () => {
-      Assert.ok(true, "Filepicker shown.");
       MockFilePicker.setFiles([dummyFile]);
       resolve();
     };
@@ -132,12 +131,7 @@ add_task(async function test_file_migration() {
     );
 
     // Now select our DummyFileMigrator from the list.
-    let selector = shadow.querySelector("#browser-profile-selector");
-    EventUtils.synthesizeMouseAtCenter(selector, {}, prefsWin);
-
-    info("Waiting for panel-list shown");
-    let panelList = shadow.querySelector("panel-list");
-    await waitForPanelListShown(panelList);
+    await openMigratorList(wizard);
 
     info("Panel list shown. Clicking on panel-item");
     let panelItem = shadow.querySelector(
@@ -152,7 +146,7 @@ add_task(async function test_file_migration() {
     info("Waiting for file picker");
     await filePickerShownPromise;
     await wizardDone;
-    Assert.ok(migrateStub.called, "Migrate on DummyFileMigrator was called.");
+    Assert.ok(migrateStub.calledOnce, "Migrate on DummyFileMigrator was called.");
 
     // At this point, with migration having completed, we should be showing
     // the PROGRESS page with the SUCCESS_STATE represented.
@@ -225,7 +219,6 @@ add_task(async function test_file_migration_error() {
   dummyFile.initWithPath(TEST_FILE_PATH);
   let filePickerShownPromise = new Promise(resolve => {
     MockFilePicker.showCallback = () => {
-      Assert.ok(true, "Filepicker shown.");
       MockFilePicker.setFiles([dummyFile]);
       resolve();
     };
@@ -243,12 +236,7 @@ add_task(async function test_file_migration_error() {
     );
 
     // Now select our DummyFileMigrator from the list.
-    let selector = shadow.querySelector("#browser-profile-selector");
-    EventUtils.synthesizeMouseAtCenter(selector, {}, prefsWin);
-
-    info("Waiting for panel-list shown");
-    let panelList = shadow.querySelector("panel-list");
-    await waitForPanelListShown(panelList);
+    await openMigratorList(wizard);
 
     info("Panel list shown. Clicking on panel-item");
     let panelItem = shadow.querySelector(
@@ -263,7 +251,7 @@ add_task(async function test_file_migration_error() {
     info("Waiting for file picker");
     await filePickerShownPromise;
     await wizardDone;
-    Assert.ok(migrateStub.called, "Migrate on DummyFileMigrator was called.");
+    Assert.ok(migrateStub.calledOnce, "Migrate on DummyFileMigrator was called.");
 
     // At this point, with migration having completed, we should be showing
     // the SELECTION page again with the ERROR_MESSAGE displayed.

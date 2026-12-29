@@ -73,12 +73,11 @@ add_task(async () => {
   let oldTime = profilesini.lastModifiedTime;
   profilesini.lastModifiedTime = oldTime - 10000;
 
-  try {
-    await service.asyncFlush();
-    Assert.ok(false, "Flushing should have failed");
-  } catch (e) {
-    Assert.ok(true, "Flushing should have failed");
-  }
+  await Assert.rejects(
+    service.asyncFlush(),
+    error => error.result == Cr.NS_ERROR_DATABASE_CHANGED,
+    "An external modification prevents flushing"
+  );
 
   profileData = readProfilesIni();
   Assert.equal(profileData.profiles.length, 3, "Should have three profiles.");

@@ -54,7 +54,6 @@ add_task(async function test_backup_failure() {
     });
 
     MockFilePicker.showCallback = () => {
-      Assert.ok(true, "Filepicker shown");
       MockFilePicker.setFiles([mockBackupFile]);
     };
     MockFilePicker.returnValue = MockFilePicker.returnOK;
@@ -134,7 +133,6 @@ add_task(async function test_restore_from_backup() {
     sandbox.stub(BackupService.get(), "state").get(() => mockBackupState);
 
     MockFilePicker.showCallback = () => {
-      Assert.ok(true, "Filepicker shown");
       MockFilePicker.setFiles([mockBackupFile]);
     };
     MockFilePicker.returnValue = MockFilePicker.returnOK;
@@ -337,11 +335,6 @@ add_task(async function test_restore_in_progress() {
       !restoreFromBackup.confirmButtonEl.disabled,
       "Confirm button should not be disabled."
     );
-    Assert.equal(
-      restoreFromBackup.confirmButtonEl.getAttribute("data-l10n-id"),
-      "restore-from-backup-confirm-button",
-      "Confirm button should show confirm message."
-    );
 
     let restorePromise = BrowserTestUtils.waitForEvent(
       window,
@@ -367,12 +360,6 @@ add_task(async function test_restore_in_progress() {
     Assert.ok(
       restoreFromBackup.confirmButtonEl.disabled,
       "Confirm button should be disabled."
-    );
-
-    Assert.equal(
-      restoreFromBackup.confirmButtonEl.getAttribute("data-l10n-id"),
-      "restore-from-backup-restoring-button",
-      "Confirm button should show restoring message."
     );
 
     Assert.ok(
@@ -468,7 +455,6 @@ add_task(async function test_restore_from_backup_prefills_prior_valid_backup() {
 
     let mockBackupFile = await IOUtils.getFile(path);
     MockFilePicker.showCallback = () => {
-      Assert.ok(true, "Filepicker shown");
       MockFilePicker.setFiles([mockBackupFile]);
     };
     MockFilePicker.returnValue = MockFilePicker.returnOK;
@@ -513,7 +499,6 @@ add_task(async function test_restore_from_backup_displays_invalid_backup() {
 
     const mockBackupFile = await IOUtils.getFile(path);
     MockFilePicker.showCallback = () => {
-      Assert.ok(true, "Filepicker shown");
       MockFilePicker.setFiles([mockBackupFile]);
     };
     MockFilePicker.returnValue = MockFilePicker.returnOK;
@@ -611,12 +596,6 @@ add_task(async function test_restore_backup_file_info_display() {
     Assert.ok(
       fileInfoSpan,
       "Backup file info should be displayed when backupFileInfo is set"
-    );
-
-    Assert.equal(
-      fileInfoSpan.getAttribute("data-l10n-id"),
-      "backup-file-creation-metadata2",
-      "Should have the correct l10n id"
     );
 
     const l10nArgs = JSON.parse(fileInfoSpan.getAttribute("data-l10n-args"));

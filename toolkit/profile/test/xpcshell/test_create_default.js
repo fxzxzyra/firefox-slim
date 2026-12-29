@@ -44,26 +44,19 @@ add_task(async () => {
     "Should have created a new profile with the right name."
   );
 
-  profile = [...getProfileService().profiles].find(p => p.name == "default");
-  await checkProfileSource(profile, "legacy");
-
   Assert.ok(
     profileData.options.startWithLastProfile,
     "Should be set to start with the last profile."
   );
   Assert.equal(
     profileData.profiles.length,
-    2,
-    "Should have the right number of profiles."
+    1,
+    "Only the dedicated profile should be created."
   );
 
-  profile = profileData.profiles[0];
-  Assert.equal(profile.name, "default", "Should have the right name.");
-  Assert.ok(profile.default, "Should be marked as the old-style default.");
-
-  profile = profileData.profiles[1];
-  Assert.equal(profile.name, DEDICATED_NAME, "Should have the right name.");
-  Assert.ok(!profile.default, "Should not be marked as the old-style default.");
+  const [savedProfile] = profileData.profiles;
+  Assert.equal(savedProfile.name, DEDICATED_NAME, "Check the saved name.");
+  Assert.ok(!savedProfile.default, "No legacy default should be set.");
 
   let hash = xreDirProvider.getInstallHash();
   Assert.ok(
