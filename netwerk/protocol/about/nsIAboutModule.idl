@@ -74,9 +74,8 @@ interface nsIAboutModule : nsISupports
     const unsigned long MAKE_LINKABLE = (1 << 7);
 
     /**
-     * A flag that indicates that this URI can be loaded in the privileged
-     * activity stream content process if said process is enabled. Ignored unless
-     * URI_MUST_LOAD_IN_CHILD is also specified.
+     * Allow this URI to load in the privileged about content process.
+     * Ignored unless URI_MUST_LOAD_IN_CHILD is also specified.
      */
     const unsigned long URI_CAN_LOAD_IN_PRIVILEGEDABOUT_PROCESS = (1 << 8);
 

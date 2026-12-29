@@ -209,8 +209,7 @@ static bool EvalStencil(JSContext* cx, HandleObject targetObj,
 
 bool mozJSSubScriptLoader::ReadStencil(
     JS::Stencil** stencilOut, nsIURI* uri, JSContext* cx,
-    const JS::ReadOnlyCompileOptions& options, nsIIOService* serv,
-    bool useCompilationScope) {
+    const JS::ReadOnlyCompileOptions& options, nsIIOService* serv) {
   // We create a channel and call SetContentType, to avoid expensive MIME type
   // lookups (bug 632490).
   nsCOMPtr<nsIChannel> chan;
@@ -255,20 +254,6 @@ bool mozJSSubScriptLoader::ReadStencil(
 
   if (len < 0) {
     len = buf.Length();
-  }
-
-  Maybe<JSAutoRealm> ar;
-
-  // Note that when using the ScriptPreloader cache with loadSubScript, there
-  // will be a side-effect of keeping the global that the script was compiled
-  // for alive. See note above in EvalScript().
-  //
-  // This will compile the script in XPConnect compilation scope. When the
-  // script is evaluated, it will be cloned into the target scope to be
-  // executed, avoiding leaks on the first session when we don't have a
-  // startup cache.
-  if (useCompilationScope) {
-    ar.emplace(cx, xpc::CompilationScope());
   }
 
   JS::SourceText<Utf8Unit> srcBuf;
@@ -417,27 +402,12 @@ nsresult mozJSSubScriptLoader::DoLoadSubScriptWithOptions(
     return NS_OK;
   }
 
-  // Suppress caching if we're compiling as content
-  bool useCompilationScope = false;
   auto* principal = BasePrincipal::Cast(GetObjectPrincipal(targetObj));
-  bool isSystem = principal->Is<SystemPrincipal>();
-  if (!isSystem && principal->Is<ContentPrincipal>()) {
-    nsAutoCString scheme;
-    principal->GetScheme(scheme);
-
-    // We want to enable caching for scripts with Activity Stream's
-    // codebase URLs.
-    if (scheme.EqualsLiteral("about")) {
-      nsAutoCString filePath;
-      principal->GetFilePath(filePath);
-
-      useCompilationScope = filePath.EqualsLiteral("home") ||
-                            filePath.EqualsLiteral("newtab") ||
-                            filePath.EqualsLiteral("welcome");
-      isSystem = true;
-    }
+  bool canCache = principal->Is<SystemPrincipal>();
+  if (principal->Is<ContentPrincipal>()) {
+    principal->SchemeIs("about", &canCache);
   }
-  bool ignoreCache = options.ignoreCache || !isSystem;
+  bool ignoreCache = options.ignoreCache || !canCache;
 
   StartupCache* cache = ignoreCache ? nullptr : StartupCache::GetSingleton();
 
@@ -485,8 +455,7 @@ nsresult mozJSSubScriptLoader::DoLoadSubScriptWithOptions(
       compileOptions.setNoScriptRval(false);
     }
 
-    if (!ReadStencil(getter_AddRefs(stencil), uri, cx, compileOptions, serv,
-                     useCompilationScope)) {
+    if (!ReadStencil(getter_AddRefs(stencil), uri, cx, compileOptions, serv)) {
       return NS_OK;
     }
 

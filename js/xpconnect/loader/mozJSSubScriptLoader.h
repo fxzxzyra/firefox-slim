@@ -11,7 +11,6 @@
 #include "js/CompileOptions.h"  // JS::ReadOnlyCompileOptions
 #include "js/experimental/JSStencil.h"
 
-class nsIPrincipal;
 class nsIURI;
 class LoadSubScriptOptions;
 
@@ -37,12 +36,7 @@ class mozJSSubScriptLoader : public mozIJSSubScriptLoader {
 
   bool ReadStencil(JS::Stencil** stencilOut, nsIURI* uri, JSContext* cx,
                    const JS::ReadOnlyCompileOptions& options,
-                   nsIIOService* serv, bool useCompilationScope);
-
-  nsresult ReadScriptAsync(nsIURI* uri, JS::HandleObject targetObj,
-                           JS::HandleObject loadScope, nsIIOService* serv,
-                           bool wantReturnValue, bool cache,
-                           JS::MutableHandleValue retval);
+                   nsIIOService* serv);
 
   nsresult DoLoadSubScriptWithOptions(const nsAString& url,
                                       LoadSubScriptOptions& options,
