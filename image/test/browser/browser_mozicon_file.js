@@ -4,9 +4,21 @@
 
 "use strict";
 
-add_task(async function test_mozicon_file_no_sandbox() {
-  assertFileProcess();
-  await createMozIconInFile("txt");
-  await createMozIconInFile("exe");
-  await createMozIconInFile("non-existent-bidule");
+add_task(async function test_mozicon_file() {
+  await BrowserTestUtils.withNewTab(
+    { gBrowser, url: "file:///tmp/" },
+    async browser => {
+      is(browser.remoteType, "file", "Icons are requested by a file process");
+      await SpecialPowers.spawn(browser, [], async () => {
+        const size = 128;
+        for (const ext of ["txt", "exe", "non-existent-bidule"]) {
+          const icon = content.document.createElement("img");
+          icon.src = `moz-icon://.${ext}?size=${size}`;
+          await icon.decode();
+          is(icon.naturalWidth, size, `Width of the ${ext} icon`);
+          is(icon.naturalHeight, size, `Height of the ${ext} icon`);
+        }
+      });
+    }
+  );
 });

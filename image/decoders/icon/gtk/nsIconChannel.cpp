@@ -380,5 +380,3 @@ nsresult nsIconChannel::Init(nsIURI* aURI, nsILoadInfo* aLoadInfo) {
       getter_AddRefs(mRealChannel), aURI, stream.forget(),
       nsLiteralCString(IMAGE_ICON_MS), /* aContentCharset */ ""_ns, aLoadInfo);
 }
-
-void nsIconChannel::Shutdown() {}

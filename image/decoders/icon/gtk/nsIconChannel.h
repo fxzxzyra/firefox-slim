@@ -30,8 +30,6 @@ class nsIconChannel final : public nsIChannel {
 
   nsIconChannel() = default;
 
-  static void Shutdown();
-
   /// Called by nsIconProtocolHandler after it creates this channel.
   /// Must be called before calling any other function on this object.
   /// If this method fails, no other function must be called on this object.

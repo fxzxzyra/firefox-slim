@@ -23,24 +23,7 @@ EXPORTS += [
     "nsIconURI.h",
 ]
 
-platform = None
-
-platform = "gtk"
-
-
-
-
-if platform:
-    LOCAL_INCLUDES += [platform]
+LOCAL_INCLUDES += ["gtk"]
 
 with Files("gtk/**"):
     SCHEDULES.exclusive = ["linux"]
-
-with Files("win/**"):
-    SCHEDULES.exclusive = ["windows"]
-
-with Files("mac/**"):
-    SCHEDULES.exclusive = ["macosx"]
-
-with Files("android/**"):
-    SCHEDULES.exclusive = ["android"]
