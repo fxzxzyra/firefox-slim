@@ -25,8 +25,7 @@ class MemoryMappedFile final {
   /**
    * Open a memory mapped file directly from a system file handle.
    *
-   * This will check for invalid system file handle values.
-   * Unix fd < 0, Win32 INVALID_HANDLE_VALUE, etc.
+   * Negative file descriptors are invalid.
    */
   static MemoryMappedFile OpenRaw(FileHandle aFileHandle, size_t aMaxSize);
   MemoryMappedFile(const void* aData, size_t aSize)
@@ -35,8 +34,7 @@ class MemoryMappedFile final {
     // Have to distinguish an empty file from a missing file.
     // You can't map zero bytes, that will fail. Instead, provide a non-null
     // value as the data, but give a zero size.
-    // This case is checked in Unmap, to ensure we don't try to call
-    // munmap/UnmapViewOfFile on this pointer.
+    // Unmap skips munmap for this zero-length mapping.
     return MemoryMappedFile("", 0);
   }
 
