@@ -120,39 +120,38 @@ declTest("safeForUntrustedWebProcess false, web, pref false", {
 
 // A page that is loaded in the privilegedabout process should get an actor no
 // matter what the safeForUntrustedWebProcess value is.
-function safeForUntrustedWebProcessPriv(safeVal) {
-  return {
-    safeForUntrustedWebProcess: safeVal,
-    safeForUntrustedWebProcessPref: true,
-    // Arbitrary about: page that gets loaded in the privilegedabout process.
-    url: "about:logins",
+for (const safeForUntrustedWebProcess of [false, true]) {
+  declTest(
+    `safeForUntrustedWebProcess ${safeForUntrustedWebProcess}, privilegedabout`,
+    {
+      safeForUntrustedWebProcess,
+      safeForUntrustedWebProcessPref: true,
+      url: "about:privatebrowsing",
 
-    async test(browser) {
-      let parent = browser.browsingContext.currentWindowGlobal.domProcess;
-      ok(
-        parent.getActor("TestProcessActor"),
-        "JSProcessActorParent should have value."
-      );
-
-      await SpecialPowers.spawn(browser, [], async function () {
-        let child = ChromeUtils.domProcessChild;
-        ok(child, "DOMProcessChild should have value.");
-        ok(
-          child.getActor("TestProcessActor"),
-          "JSProcessActorChild should have value."
+      async test(browser) {
+        is(
+          browser.remoteType,
+          "privilegedabout",
+          "Loaded in the privileged process"
         );
-      });
-    },
-  };
+        let parent = browser.browsingContext.currentWindowGlobal.domProcess;
+        ok(
+          parent.getActor("TestProcessActor"),
+          "JSProcessActorParent should have value."
+        );
+
+        await SpecialPowers.spawn(browser, [], async function () {
+          let child = ChromeUtils.domProcessChild;
+          ok(child, "DOMProcessChild should have value.");
+          ok(
+            child.getActor("TestProcessActor"),
+            "JSProcessActorChild should have value."
+          );
+        });
+      },
+    }
+  );
 }
-declTest(
-  "safeForUntrustedWebProcess false priv okay",
-  safeForUntrustedWebProcessPriv(true)
-);
-declTest(
-  "safeForUntrustedWebProcess true priv okay",
-  safeForUntrustedWebProcessPriv(false)
-);
 
 declTest("getActor without includeParent", {
   includeParent: false,

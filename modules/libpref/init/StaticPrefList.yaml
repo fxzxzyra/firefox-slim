@@ -1900,7 +1900,7 @@
   mirror: always
 
 # Allow clipboard data to be copied to the clipboard history/cloud
-# (used for sensitive data from about:logins and Private Browsing)
+# (used for sensitive data such as content copied in Private Browsing)
 # On GTK this controls the usage of the x-kde-passwordManagerHint MIME.
 - name: clipboard.copyPrivateDataToClipboardCloudOrHistory
   type: bool

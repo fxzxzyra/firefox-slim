@@ -159,7 +159,7 @@ Privileged extensions loaded within the extension process may also be granted ac
 
 The `privilegedabout` content process is used to load internal pages which have privileged access to internal state. The use of the `privilegedabout` content process is requested by including both `nsIAboutModule::URI_MUST_LOAD_IN_CHILD` and `nsIAboutModule::URI_CAN_LOAD_IN_PRIVILEGEDABOUT_PROCESS` flags in the corresponding `nsIAboutModule`.
 
-As of August 11, 2021, the following internal pages load in the privileged content process: `about:logins`, `about:loginsimportreport`, `about:privatebrowsing`, `about:home`, `about:newtab`, `about:welcome`, `about:protections`, and `about:certificate`.
+For example, `about:privatebrowsing` and `about:protections` load in this process.
 
 Various `JSWindowActor` instances which provide special API access for these internal about pages are restricted to only be available in this content process through the `remoteTypes` attribute, which will block attempts to use them from other content processes.
 
