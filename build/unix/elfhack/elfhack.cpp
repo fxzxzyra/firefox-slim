@@ -1028,15 +1028,9 @@ int do_relocation_section(Elf* elf, unsigned int rel_type,
     // Some linkers create a DT_INIT_ARRAY section that, for all purposes,
     // is empty: it only contains 0x0 or 0xffffffff pointers with no
     // relocations. In some other cases, there can be null pointers with no
-    // relocations in the middle of the section. Example: crtend_so.o in the
-    // Android NDK contains a sized .init_array with a null pointer and no
-    // relocation, which ends up in all Android libraries, and in some cases it
-    // ends up in the middle of the final .init_array section. If we have such a
-    // reusable slot at the beginning of .init_array, we just use it. It we have
-    // one in the middle of .init_array, we slide its content to move the "hole"
-    // at the beginning and use it there (we need our injected code to run
-    // before any other). Otherwise, replace the first entry and keep the
-    // original pointer.
+    // relocations in the middle of the section. Reuse an empty first slot
+    // or move a later hole to the beginning so our code runs before other
+    // initializers. Otherwise, replace the first entry and keep its pointer.
     std::sort(init_array_relocs.begin(), init_array_relocs.end(),
               [](Rel_Type& a, Rel_Type& b) { return a.r_offset < b.r_offset; });
     size_t expected = init_array->getAddr();

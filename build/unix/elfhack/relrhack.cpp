@@ -117,7 +117,7 @@ struct RelR : public Elf<bits> {
     return 0;
   }
 
-  static bool hack(std::fstream& f, bool set_relrhack_bit);
+  static bool hack(std::fstream& f);
 };
 
 template <typename T>
@@ -153,7 +153,7 @@ void write_vector_at(std::ostream& out, off_t pos, const std::vector<T>& vec) {
 }
 
 template <int bits>
-bool RelR<bits>::hack(std::fstream& f, bool set_relrhack_bit) {
+bool RelR<bits>::hack(std::fstream& f) {
   auto ehdr = read_one_at<Elf_Ehdr>(f, 0);
   if (ehdr.e_phentsize != sizeof(Elf_Phdr)) {
     throw std::runtime_error("Invalid ELF?");
@@ -228,11 +228,9 @@ bool RelR<bits>::hack(std::fstream& f, bool set_relrhack_bit) {
     return false;
   }
 
-  if (set_relrhack_bit) {
-    // Change DT_RELR* tags to add DT_RELRHACK_BIT.
-    for (const auto tag : {DT_RELR, DT_RELRSZ, DT_RELRENT}) {
-      write_one_at(f, dyn_info.offset(tag), tag | DT_RELRHACK_BIT);
-    }
+  // Hide packed relocations from glibc once we remove GLIBC_ABI_DT_RELR.
+  for (const auto tag : {DT_RELR, DT_RELRSZ, DT_RELRENT}) {
+    write_one_at(f, dyn_info.offset(tag), tag | DT_RELRHACK_BIT);
   }
 
   bool is_glibc = false;
@@ -483,7 +481,6 @@ int main(int argc, char* argv[]) {
   std::optional<fs::path> output = std::nullopt;
   std::optional<fs::path> real_linker = std::nullopt;
   bool shared = false;
-  bool is_android = false;
   bool use_response_file = false;
   std::vector<char> response_file;
   std::vector<const char*> response_file_args;
@@ -544,8 +541,7 @@ int main(int argc, char* argv[]) {
       continue;
     } else if (elf_machine == EM_NONE) {
       auto filename = fs::path(arg).filename();
-      if (filename == "crti.o" || filename == "crtbegin_so.o") {
-        is_android = (filename == "crtbegin_so.o");
+      if (filename == "crti.o") {
         crti = i;
         std::fstream f{std::string(arg), f.binary | f.in};
         f.exceptions(f.failbit);
@@ -600,9 +596,6 @@ int main(int argc, char* argv[]) {
       std::cerr << "Unsupported target machine type." << std::endl;
       return 1;
   }
-  if (is_android) {
-    stem += "-android";
-  }
 
   if (shared) {
     std::vector<const char*> hacked_args(args);
@@ -620,14 +613,10 @@ int main(int argc, char* argv[]) {
       f.exceptions(f.failbit);
       auto elf_class = get_elf_class(f);
       f.seekg(0, std::ios::beg);
-      // On Android, we don't set the relrhack bit so that the system linker
-      // can handle the RELR relocations when supported. On desktop, the
-      // glibc unfortunately rejects the binaries without the bit set.
-      // (see comment about GLIBC_ABI_DT_RELR)
       if (elf_class == ELFCLASS32) {
-        hacked = RelR<32>::hack(f, /* set_relrhack_bit = */ !is_android);
+        hacked = RelR<32>::hack(f);
       } else if (elf_class == ELFCLASS64) {
-        hacked = RelR<64>::hack(f, /* set_relrhack_bit = */ !is_android);
+        hacked = RelR<64>::hack(f);
       }
     } catch (const std::runtime_error& err) {
       std::cerr << "Failed to hack " << output->string() << ": " << err.what()
