@@ -515,7 +515,6 @@ MaybeStorageBase.h:
 MemoryChecking.h:
   macros:
     - MOZ_HAVE_MEM_CHECKS
-    - MOZ_ASAN_VISIBILITY
     - MOZ_MAKE_MEM_NOACCESS
     - MOZ_MAKE_MEM_UNDEFINED
     - MOZ_MAKE_MEM_DEFINED

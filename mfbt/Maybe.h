@@ -39,68 +39,6 @@ class Maybe;
 
 namespace detail {
 
-// You would think that poisoning Maybe instances could just be a call
-// to mozWritePoison.  Unfortunately, using a simple call to
-// mozWritePoison generates poor code on MSVC for small structures.  The
-// generated code contains (always not-taken) branches and does a bunch
-// of setup for `rep stos{l,q}`, even though we know at compile time
-// exactly how many words we're poisoning.  Instead, we're going to
-// force MSVC to generate the code we want via recursive templates.
-
-// Write the given poisonValue into p at offset*sizeof(uintptr_t).
-template <size_t offset>
-inline void WritePoisonAtOffset(void* p, const uintptr_t poisonValue) {
-  memcpy(static_cast<char*>(p) + offset * sizeof(poisonValue), &poisonValue,
-         sizeof(poisonValue));
-}
-
-template <size_t Offset, size_t NOffsets>
-struct InlinePoisoner {
-  static void poison(void* p, const uintptr_t poisonValue) {
-    WritePoisonAtOffset<Offset>(p, poisonValue);
-    InlinePoisoner<Offset + 1, NOffsets>::poison(p, poisonValue);
-  }
-};
-
-template <size_t N>
-struct InlinePoisoner<N, N> {
-  static void poison(void*, const uintptr_t) {
-    // All done!
-  }
-};
-
-// We can't generate inline code for large structures, though, because we'll
-// blow out recursive template instantiation limits, and the code would be
-// bloated to boot.  So provide a fallback to the out-of-line poisoner.
-template <size_t ObjectSize>
-struct OutOfLinePoisoner {
-  static MOZ_NEVER_INLINE void poison(void* p, const uintptr_t) {
-    mozWritePoison(p, ObjectSize);
-  }
-};
-
-template <typename T>
-inline void PoisonObject(T* p) {
-  const uintptr_t POISON = mozPoisonValue();
-  std::conditional_t<(sizeof(T) <= 8 * sizeof(POISON)),
-                     InlinePoisoner<0, sizeof(T) / sizeof(POISON)>,
-                     OutOfLinePoisoner<sizeof(T)>>::poison(p, POISON);
-}
-
-template <typename T>
-struct MaybePoisoner {
-  static const size_t N = sizeof(T);
-
-  static void poison(void* aPtr) {
-#ifdef MOZ_DIAGNOSTIC_ASSERT_ENABLED
-    if (N >= sizeof(uintptr_t)) {
-      PoisonObject(static_cast<std::remove_cv_t<T>*>(aPtr));
-    }
-#endif
-    MOZ_MAKE_MEM_UNDEFINED(aPtr, N);
-  }
-};
-
 template <typename T,
           bool TriviallyDestructibleAndCopyable =
               IsTriviallyDestructibleAndCopyable<T>,
@@ -381,7 +319,14 @@ MOZ_GSL_OWNER Maybe : private detail::MaybeStorage<T>,
   using detail::MaybeStorage<T>::mIsSome;
   using detail::MaybeStorage<T>::mStorage;
 
-  void poisonData() { detail::MaybePoisoner<T>::poison(&mStorage.val); }
+  void poisonData() {
+#ifdef MOZ_DIAGNOSTIC_ASSERT_ENABLED
+    if constexpr (sizeof(T) >= sizeof(uintptr_t)) {
+      mozWritePoison(&mStorage.val, sizeof(T));
+    }
+#endif
+    MOZ_MAKE_MEM_UNDEFINED(&mStorage.val, sizeof(T));
+  }
 
  public:
   using ValueType = T;
