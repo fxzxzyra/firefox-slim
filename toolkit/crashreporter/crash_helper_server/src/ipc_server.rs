@@ -26,7 +26,7 @@ enum IPCEndpoint {
 }
 
 struct IPCConnection {
-    /// The platform-specific connector used for this connection
+    /// The socket connected to the client
     connector: Rc<IPCConnector>,
     /// The type of process on the other side of this connection
     endpoint: IPCEndpoint,

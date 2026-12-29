@@ -979,11 +979,15 @@ fn details_window() {
 fn data_dir_default() {
     let mut test = GuiTest::new();
     test.config.data_dir = None;
+    test.mock.set(
+        crate::std::env::MockEnv("XDG_DATA_HOME".into()),
+        "/data_dir".into(),
+    );
     test.run(|interact| {
         interact.element("quit", |_style, b: &model::Button| b.click.fire(&()));
     });
     test.assert_files()
-        .set_data_dir("data_dir/FooCorp/Bar/Crash Reports")
+        .set_data_dir("/data_dir/firefox/Crash Reports")
         .saved_settings(Settings::default())
         .submitted();
 }

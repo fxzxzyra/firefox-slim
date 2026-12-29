@@ -92,6 +92,7 @@ impl Path {
         super::fs::ReadDir::new(&self.0)
     }
 
+    delegate!(fn is_absolute(&self) -> bool);
     delegate!(fn display(&self) -> Display<'_>);
     delegate!(fn file_stem(&self) -> Option<&OsStr>);
     delegate!(fn file_name(&self) -> Option<&OsStr>);

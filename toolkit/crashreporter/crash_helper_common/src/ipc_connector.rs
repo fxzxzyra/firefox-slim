@@ -2,20 +2,25 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use crate::platform::{set_socket_cloexec, set_socket_default_flags};
 use crate::{
     errors::IPCError,
     ignore_eintr,
     messages::{self, Header, Message},
-    platform::PlatformError,
-    IO_TIMEOUT,
 };
 
 use nix::{
     cmsg_space,
     errno::Errno,
+    fcntl::{
+        fcntl,
+        FcntlArg::{F_GETFL, F_SETFD, F_SETFL},
+        FdFlag, OFlag,
+    },
     poll::{poll, PollFd, PollFlags, PollTimeout},
-    sys::socket::{recvmsg, sendmsg, ControlMessage, ControlMessageOwned, MsgFlags},
+    sys::socket::{
+        recvmsg, sendmsg, socketpair, AddressFamily, ControlMessage, ControlMessageOwned, MsgFlags,
+        SockFlag, SockType,
+    },
 };
 use std::{
     io::{IoSlice, IoSliceMut},
@@ -42,28 +47,47 @@ pub struct IPCConnector {
     socket: OwnedFd,
 }
 
+impl AsFd for IPCConnector {
+    fn as_fd(&self) -> BorrowedFd<'_> {
+        self.socket.as_fd()
+    }
+}
+
 impl IPCConnector {
-    /// Create a new connector from an already connected socket. The
-    /// `FD_CLOEXEC` flag will be set on the underlying socket and thus it
-    /// will not be possible to inerhit this connector in a child process.
-    pub(crate) fn from_fd(socket: OwnedFd) -> Result<IPCConnector, IPCError> {
-        let connector = IPCConnector::from_fd_inheritable(socket)?;
-        set_socket_cloexec(connector.socket.as_fd()).map_err(IPCError::CreationFailure)?;
-        Ok(connector)
+    /// Return the server and client endpoints, both closed on exec.
+    pub fn pair() -> Result<(Self, Self), IPCError> {
+        let (server, client) = socketpair(
+            AddressFamily::Unix,
+            SockType::SeqPacket,
+            None,
+            SockFlag::SOCK_NONBLOCK | SockFlag::SOCK_CLOEXEC,
+        )
+        .map_err(IPCError::SocketpairFailure)?;
+        Ok((Self { socket: server }, Self { socket: client }))
     }
 
-    /// Create a new connector from an already connected socket. The
-    /// `FD_CLOEXEC` flag will not be set on the underlying socket and thus it
-    /// will be possible to inherit this connector in a child process.
-    pub(crate) fn from_fd_inheritable(socket: OwnedFd) -> Result<IPCConnector, IPCError> {
-        set_socket_default_flags(socket.as_fd()).map_err(IPCError::CreationFailure)?;
-        Ok(IPCConnector { socket })
+    /// Only the server endpoint must survive exec when launching the helper.
+    pub fn pair_for_launch() -> Result<(Self, Self), IPCError> {
+        let (server, client) = Self::pair()?;
+        fcntl(&server.socket, F_SETFD(FdFlag::empty())).map_err(IPCError::SocketCloexecError)?;
+        Ok((server, client))
+    }
+
+    fn from_fd(socket: OwnedFd) -> Result<Self, IPCError> {
+        fcntl(&socket, F_SETFD(FdFlag::FD_CLOEXEC)).map_err(IPCError::SocketCloexecError)?;
+        let flags = OFlag::from_bits_retain(
+            fcntl(&socket, F_GETFL).map_err(IPCError::SocketNonBlockError)?,
+        );
+        fcntl(&socket, F_SETFL(flags | OFlag::O_NONBLOCK))
+            .map_err(IPCError::SocketNonBlockError)?;
+        Ok(Self { socket })
     }
 
     pub fn from_ancillary(
         ancillary_data: [AncillaryData; CONNECTOR_ANCILLARY_DATA_LEN],
     ) -> Result<IPCConnector, IPCError> {
-        IPCConnector::from_fd(ancillary_data.into_iter().next().unwrap())
+        let [socket] = ancillary_data;
+        Self::from_fd(socket)
     }
 
     /// Create a connector from a raw connector structure holding a file
@@ -89,27 +113,20 @@ impl IPCConnector {
         }
     }
 
-    pub(crate) fn as_raw(&self) -> RawFd {
-        self.socket.as_raw_fd()
-    }
-
-    pub fn as_raw_ref(&self) -> BorrowedFd<'_> {
-        self.socket.as_fd()
-    }
-
     pub fn key(&self) -> IPCConnectorKey {
         self.socket.as_raw_fd()
     }
 
-    fn poll(&self, flags: PollFlags) -> Result<(), PlatformError> {
-        let timeout = PollTimeout::from(IO_TIMEOUT);
+    fn poll(&self, flags: PollFlags) -> Result<(), IPCError> {
+        const IO_TIMEOUT_MS: u16 = 2_000;
+        let timeout = PollTimeout::from(IO_TIMEOUT_MS);
         let res = ignore_eintr!(poll(
             &mut [PollFd::new(self.socket.as_fd(), flags)],
             timeout
         ));
         match res {
-            Err(e) => Err(PlatformError::PollFailure(e)),
-            Ok(_res @ 0) => Err(PlatformError::PollFailure(Errno::EAGAIN)),
+            Err(e) => Err(IPCError::PollFailure(e)),
+            Ok(0) => Err(IPCError::Timeout),
             Ok(_) => Ok(()),
         }
     }
@@ -122,12 +139,10 @@ impl IPCConnector {
         let expected_ancillary_len = message.ancillary_data_len();
         let (header, payload, ancillary_data) = message.encode();
 
-        self.send(header.as_ref(), vec![])
-            .map_err(IPCError::TransmissionFailure)?;
+        self.send(header.as_ref(), vec![])?;
         assert!(payload.len() == expected_payload_len);
         assert!(ancillary_data.len() == expected_ancillary_len);
         self.send(&payload, ancillary_data)
-            .map_err(IPCError::TransmissionFailure)
     }
 
     pub fn recv_reply<T>(&self) -> Result<T, IPCError>
@@ -144,13 +159,13 @@ impl IPCConnector {
         T::decode(data, ancillary_data).map_err(IPCError::from)
     }
 
-    fn send_nonblock(&self, buff: &[u8], fds: &[AncillaryData]) -> Result<(), PlatformError> {
+    fn send_nonblock(&self, buff: &[u8], fds: &[AncillaryData]) -> Result<(), IPCError> {
         let iov = [IoSlice::new(buff)];
         let scm_fds: Vec<i32> = fds.iter().map(|fd| fd.as_raw_fd()).collect();
         let scm = ControlMessage::ScmRights(&scm_fds);
 
         let res = ignore_eintr!(sendmsg::<()>(
-            self.as_raw(),
+            self.socket.as_raw_fd(),
             &iov,
             &[scm],
             MsgFlags::empty(),
@@ -162,20 +177,20 @@ impl IPCConnector {
                 if bytes_sent == buff.len() {
                     Ok(())
                 } else {
-                    Err(PlatformError::SendTooShort {
+                    Err(IPCError::SendTooShort {
                         expected: buff.len(),
                         sent: bytes_sent,
                     })
                 }
             }
-            Err(code) => Err(PlatformError::SendFailure(code)),
+            Err(code) => Err(IPCError::SendFailure(code)),
         }
     }
 
-    fn send(&self, buff: &[u8], fds: Vec<AncillaryData>) -> Result<(), PlatformError> {
+    fn send(&self, buff: &[u8], fds: Vec<AncillaryData>) -> Result<(), IPCError> {
         let res = self.send_nonblock(buff, &fds);
         match res {
-            Err(PlatformError::SendFailure(Errno::EAGAIN)) => {
+            Err(IPCError::SendFailure(Errno::EAGAIN)) => {
                 // If the socket was not ready to send data wait for it to
                 // become unblocked then retry sending just once.
                 self.poll(PollFlags::POLLOUT)?;
@@ -193,31 +208,31 @@ impl IPCConnector {
     fn recv_nonblock(
         &self,
         expected_size: usize,
-    ) -> Result<(Vec<u8>, Vec<AncillaryData>), PlatformError> {
+    ) -> Result<(Vec<u8>, Vec<AncillaryData>), IPCError> {
         let mut buff: Vec<u8> = vec![0; expected_size];
         let mut cmsg_buffer = cmsg_space!(RawFd);
         let mut iov = [IoSliceMut::new(&mut buff)];
 
         let res = ignore_eintr!(recvmsg::<()>(
-            self.as_raw(),
+            self.socket.as_raw_fd(),
             &mut iov,
             Some(&mut cmsg_buffer),
             MsgFlags::empty(),
         ))
-        .map_err(PlatformError::ReceiveFailure)?;
+        .map_err(IPCError::ReceiveFailure)?;
 
         let mut owned_fds = Vec::<OwnedFd>::with_capacity(1);
-        let cmsgs = res.cmsgs().map_err(PlatformError::ReceiveFailure)?;
+        let cmsgs = res.cmsgs().map_err(IPCError::ReceiveFailure)?;
         for cmsg in cmsgs {
             if let ControlMessageOwned::ScmRights(fds) = cmsg {
                 owned_fds.extend(fds.iter().map(|&fd| unsafe { OwnedFd::from_raw_fd(fd) }));
             } else {
-                return Err(PlatformError::ReceiveMissingCredentials);
+                return Err(IPCError::InvalidAncillary);
             }
         }
 
         if res.bytes != expected_size {
-            return Err(PlatformError::ReceiveTooShort {
+            return Err(IPCError::ReceiveTooShort {
                 expected: expected_size,
                 received: res.bytes,
             });
@@ -226,18 +241,46 @@ impl IPCConnector {
         Ok((buff, owned_fds))
     }
 
-    pub fn recv(&self, expected_size: usize) -> Result<(Vec<u8>, Vec<AncillaryData>), IPCError> {
+    pub(crate) fn recv(
+        &self,
+        expected_size: usize,
+    ) -> Result<(Vec<u8>, Vec<AncillaryData>), IPCError> {
         let res = self.recv_nonblock(expected_size);
         match res {
-            Err(PlatformError::ReceiveFailure(Errno::EAGAIN)) => {
+            Err(IPCError::ReceiveFailure(Errno::EAGAIN)) => {
                 // If the socket was not ready to receive data wait for it to
                 // become unblocked then retry receiving just once.
-                self.poll(PollFlags::POLLIN)
-                    .map_err(IPCError::ReceptionFailure)?;
+                self.poll(PollFlags::POLLIN)?;
                 self.recv_nonblock(expected_size)
             }
             _ => res,
         }
-        .map_err(IPCError::ReceptionFailure)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nix::fcntl::FcntlArg::F_GETFD;
+
+    #[test]
+    fn only_the_launch_server_survives_exec() {
+        let check = |endpoint: &IPCConnector, inheritable: bool| {
+            let flags = fcntl(endpoint, F_GETFD).unwrap();
+            assert_eq!(flags & FdFlag::FD_CLOEXEC.bits() == 0, inheritable);
+            assert_ne!(
+                fcntl(endpoint, F_GETFL).unwrap() & OFlag::O_NONBLOCK.bits(),
+                0
+            );
+        };
+        let (server, client) = IPCConnector::pair().unwrap();
+        check(&server, false);
+        check(&client, false);
+        let (server, client) = IPCConnector::pair_for_launch().unwrap();
+        check(&server, true);
+        check(&client, false);
+        let server =
+            unsafe { IPCConnector::from_raw_connector(server.into_raw_connector()) }.unwrap();
+        check(&server, false);
     }
 }

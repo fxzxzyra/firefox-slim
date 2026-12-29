@@ -53,27 +53,19 @@ pub struct Prefs {
 impl Prefs {
     /// Update prefs from the given resource directory.
     ///
-    /// This will load files from known defaults directories. On Linux, this includes system
-    /// directories as well (not under `resource_dir`).
+    /// System preferences take priority over installation defaults.
     pub fn update_from_resource_dir(&mut self, resource_dir: &Path) -> &mut Self {
+        let sysconf = if Path::new("/.flatpak-info").exists() {
+            "/app/etc"
+        } else {
+            "/etc"
+        };
         let prefs_files = [
             resource_dir.join("defaults/pref"),
             resource_dir.join("browser/defaults/preferences"),
-            // On linux, there is a sysconf directory to check.
-            //
-            // System-scoped directories have priority over install-scoped, so they come later in
-            // the list.
-            #[cfg(target_os = "linux")]
-            format!(
-                "{sysconf_dir}/{appname}/defaults/pref",
-                sysconf_dir = if crate::config::linux::is_running_under_flatpak() {
-                    "/app/etc"
-                } else {
-                    "/etc"
-                },
-                appname = mozbuild::config::MOZ_APP_BASENAME.to_lowercase()
-            )
-            .into(),
+            Path::new(sysconf)
+                .join(mozbuild::config::MOZ_APP_BASENAME.to_lowercase())
+                .join("defaults/pref"),
         ]
         .into_iter()
         .flat_map(|dir| {
@@ -355,7 +347,6 @@ mod test {
         );
     }
 
-    #[cfg(target_os = "linux")]
     #[test]
     fn linux_file_priorities() {
         for in_flatpak in [false, true] {
@@ -382,16 +373,16 @@ mod test {
                     format!("/app/etc/{appname}/defaults/pref/flatpakpref.js"),
                     "",
                 );
-            let prefs = mock::builder()
-                .set(MockFS, files)
-                .set(crate::config::linux::IS_RUNNING_UNDER_FLATPAK, in_flatpak)
-                .run(|| {
-                    let mut prefs = Prefs::default();
-                    prefs
-                        .update_from_resource_dir(Path::new("app_dir"))
-                        .update_from_profile_dir(Path::new("profile_dir"));
-                    prefs
-                });
+            if in_flatpak {
+                files.add_file("/.flatpak-info", "");
+            }
+            let prefs = mock::builder().set(MockFS, files).run(|| {
+                let mut prefs = Prefs::default();
+                prefs
+                    .update_from_resource_dir(Path::new("app_dir"))
+                    .update_from_profile_dir(Path::new("profile_dir"));
+                prefs
+            });
             assert_eq!(
                 prefs.paths,
                 [

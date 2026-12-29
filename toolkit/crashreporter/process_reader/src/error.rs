@@ -6,14 +6,8 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum ProcessReaderError {
-    #[error("Could not convert address {0}")]
-    ConvertAddressError(#[from] std::num::TryFromIntError),
-    #[error("Could not parse address {0}")]
-    ParseAddressError(#[from] std::num::ParseIntError),
     #[error("goblin failed to parse a module")]
     GoblinError(#[from] goblin::error::Error),
-    #[error("Address was out of bounds")]
-    InvalidAddress,
     #[error("Could not read from the target process address space")]
     ReadFromProcessError(#[from] ReadError),
     #[error("Could not attach to the target process")]
@@ -22,8 +16,6 @@ pub enum ProcessReaderError {
     NoteNotFound,
     #[error("waitpid() failed when attaching to the process")]
     WaitPidError,
-    #[error("Could not parse a line in /proc/<pid>/maps")]
-    ProcMapsParseError,
     #[error("Module not found")]
     ModuleNotFound,
     #[error("IO error for file {0}")]

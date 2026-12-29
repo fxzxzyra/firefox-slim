@@ -3,9 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 use anyhow::{bail, Result};
-use crash_helper_common::{
-    messages, ApplicationInfo, GeckoChildId, IPCClientChannel, IPCConnector, RawIPCConnector,
-};
+use crash_helper_common::{messages, ApplicationInfo, GeckoChildId, IPCConnector, RawIPCConnector};
 use std::{
     ffi::{c_char, CStr, CString, OsString},
     hint::spin_loop,
@@ -42,8 +40,7 @@ impl CrashHelperClient {
     }
 
     fn register_child_process(&mut self, id: GeckoChildId) -> Result<IPCConnector> {
-        let ipc_channel = IPCClientChannel::new()?;
-        let (server_endpoint, client_endpoint) = ipc_channel.deconstruct();
+        let (server_endpoint, client_endpoint) = IPCConnector::pair()?;
         let message = messages::RegisterChildProcess::new(id, server_endpoint.into_ancillary());
         self.connector.send_message(message)?;
 
@@ -151,7 +148,7 @@ pub struct CrashReport {
 ///
 /// The `client` parameter must be a valid pointer to the crash helper client
 /// object returned by [`crash_helper_launch()`]. The `path` parameter must be a valid
-/// pointer to a platform-dependent nul-terminated string.
+/// pointer to a nul-terminated path in native bytes.
 #[no_mangle]
 pub unsafe extern "C" fn set_crash_report_path(
     client: *const CrashHelperClient,
@@ -370,7 +367,7 @@ mod tests {
 
     #[test]
     fn transfer_preserves_path_bytes_and_rejects_invalid_paths() {
-        let (server, connector) = IPCClientChannel::new().unwrap().deconstruct();
+        let (server, connector) = IPCConnector::pair().unwrap();
         let mut client = CrashHelperClient { connector, pid: 1 };
         for path in [b"/tmp/\xff.dmp".as_slice(), b"", b"bad\0path"] {
             let reply = messages::MinidumpReply::new(

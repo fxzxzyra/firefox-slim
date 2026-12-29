@@ -4,8 +4,7 @@
 
 use anyhow::{bail, Result};
 use crash_helper_common::{
-    ignore_eintr, messages::ProcessRendezVous, DirectAuxvDumpInfo, GeckoChildId, IPCChannel,
-    IPCConnector, Pid,
+    ignore_eintr, messages::ProcessRendezVous, DirectAuxvDumpInfo, GeckoChildId, IPCConnector, Pid,
 };
 use nix::{
     fcntl::OFlag,
@@ -60,8 +59,7 @@ impl CrashHelperClient {
         minidump_path: *const c_char,
         build_id: *const c_char,
     ) -> Result<CrashHelperClient> {
-        let channel = IPCChannel::new()?;
-        let (server_endpoint, client_endpoint) = channel.deconstruct();
+        let (server_endpoint, client_endpoint) = IPCConnector::pair_for_launch()?;
         // SAFETY: `program` is guaranteed to point to a valid nul-terminated
         // string by the caller.
         let program = unsafe { CStr::from_ptr(program) };
@@ -97,7 +95,7 @@ impl CrashHelperClient {
         build_id: &CStr,
     ) -> Result<Pid> {
         let breakpad_arg = CString::new(breakpad_fd.to_string())?;
-        let endpoint_arg = CString::new(server_endpoint.as_raw_ref().as_raw_fd().to_string())?;
+        let endpoint_arg = CString::new(server_endpoint.as_fd().as_raw_fd().to_string())?;
         let (parent_endpoint, child_endpoint) = pipe2(OFlag::O_CLOEXEC | OFlag::O_NONBLOCK)?;
 
         let mut file_actions = PosixSpawnFileActions::init()?;
@@ -158,7 +156,7 @@ mod tests {
     #[test]
     fn launcher_must_exit_successfully_and_report_a_pid() {
         for program in [c"/bin/false", c"/bin/true"] {
-            let (server, _client) = IPCChannel::new().unwrap().deconstruct();
+            let (server, _client) = IPCConnector::pair_for_launch().unwrap();
             let result =
                 CrashHelperClient::spawn_crash_helper(program, 3, c"/tmp", server, c"test");
             assert!(result.is_err());

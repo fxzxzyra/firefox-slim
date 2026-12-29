@@ -3,28 +3,9 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use nix::poll::{poll, PollFd, PollFlags, PollTimeout};
-use std::{collections::HashMap, rc::Rc};
+use std::{collections::HashMap, os::fd::AsFd, rc::Rc};
 
-use thiserror::Error;
-
-use crate::{
-    errors::IPCError, ignore_eintr, messages::MessageError, platform::PlatformError, IPCConnector,
-    IPCConnectorKey, IPCEvent,
-};
-
-/*****************************************************************************
- * Error definitions                                                         *
- *****************************************************************************/
-
-#[derive(Debug, Error)]
-pub enum IPCQueueError {
-    #[error("Could not wait for events: {0}")]
-    WaitError(PlatformError),
-    #[error("Underlying IPC connector error: {0}")]
-    IPCError(#[from] IPCError),
-    #[error("Underlying message error: {0}")]
-    MessageError(#[from] MessageError),
-}
+use crate::{errors::IPCError, ignore_eintr, IPCConnector, IPCConnectorKey, IPCEvent};
 
 pub struct IPCQueue {
     connectors: HashMap<IPCConnectorKey, Rc<IPCConnector>>,
@@ -41,16 +22,16 @@ impl IPCQueue {
         debug_assert!(res.is_none());
     }
 
-    pub fn wait_for_events(&mut self) -> Result<Vec<IPCEvent>, IPCQueueError> {
+    pub fn wait_for_events(&mut self) -> Result<Vec<IPCEvent>, IPCError> {
         let mut pollfds: Vec<_> = self
             .connectors
             .values()
-            .map(|connector| PollFd::new(connector.as_raw_ref(), PollFlags::POLLIN))
+            .map(|connector| PollFd::new(connector.as_fd(), PollFlags::POLLIN))
             .collect();
 
         let mut events = Vec::<IPCEvent>::new();
-        let mut num_events = ignore_eintr!(poll(&mut pollfds, PollTimeout::NONE))
-            .map_err(|e| IPCQueueError::WaitError(PlatformError::PollFailure(e)))?;
+        let mut num_events =
+            ignore_eintr!(poll(&mut pollfds, PollTimeout::NONE)).map_err(IPCError::PollFailure)?;
 
         for (pollfd, (&key, connector)) in pollfds.iter().zip(&self.connectors) {
             // revents() returns None only if the kernel sends back data
@@ -72,9 +53,7 @@ impl IPCQueue {
 
             if revents.contains(PollFlags::POLLIN) {
                 let header = connector.recv_header()?;
-                let payload = connector
-                    .recv(header.size)
-                    .map_err(IPCQueueError::IPCError)?;
+                let payload = connector.recv(header.size)?;
                 events.push(IPCEvent::Message(key, header, payload.0, payload.1));
             }
 

@@ -589,11 +589,11 @@ impl Message for ProcessRendezVous {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::IPCClientChannel;
+    use crate::IPCConnector;
 
     #[test]
     fn crash_paths_preserve_native_bytes() {
-        let (server, client) = IPCClientChannel::new().unwrap().deconstruct();
+        let (server, client) = IPCConnector::pair().unwrap();
         let path = OsString::from_vec(b"/tmp/\xff/report.dmp".to_vec());
         client
             .send_message(SetPath::new(PathType::CrashReports, path.clone()))

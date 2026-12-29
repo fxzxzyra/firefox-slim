@@ -6,10 +6,8 @@ pub mod errors;
 pub mod messages;
 
 mod appinfo;
-mod ipc_channel;
 mod ipc_connector;
 mod ipc_queue;
-mod platform;
 
 pub mod crash_annotations {
     include!(concat!(env!("OUT_DIR"), "/crash_annotations.rs"));
@@ -22,14 +20,22 @@ pub type GeckoChildId = i32;
 pub type Pid = nix::libc::pid_t;
 
 pub use crate::appinfo::ApplicationInfo;
-pub use crate::ipc_channel::{IPCChannel, IPCClientChannel};
 pub use crate::ipc_connector::{
     AncillaryData, IPCConnector, IPCConnectorKey, IPCEvent, RawIPCConnector,
 };
 pub use crate::ipc_queue::IPCQueue;
-pub use crate::platform::PlatformError;
 
-pub const IO_TIMEOUT: u16 = 2 * 1000;
+#[macro_export]
+macro_rules! ignore_eintr {
+    ($c:expr) => {
+        loop {
+            match $c {
+                Err(nix::errno::Errno::EINTR) => continue,
+                res => break res,
+            }
+        }
+    };
+}
 
 /// Linux auxiliary vector entries shared by the helper and the minidump writer.
 #[repr(C)]

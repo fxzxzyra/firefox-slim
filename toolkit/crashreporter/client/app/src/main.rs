@@ -28,7 +28,6 @@
 //! actually use `crate::std`. If mocked functions/types are missing, they should be added with
 //! appropriate mocking hooks.
 
-
 use crate::std::sync::Arc;
 #[cfg(not(test))]
 use anyhow::Context;
@@ -92,7 +91,6 @@ fn main() {
 #[cfg(not(mock))]
 fn report_main() {
     // Close unused fds before doing anything else, which might open some.
-    #[cfg(unix)]
     let fd_cleanup_error = fd_cleanup::cleanup_unused_fds();
 
     let log_target = logging::init();
@@ -101,7 +99,6 @@ fn report_main() {
     config.log_target = Some(log_target);
     config.read_from_environment();
 
-    #[cfg(unix)]
     if let Err(e) = fd_cleanup_error {
         log::warn!("fd cleanup failed: {e}");
     }
@@ -283,7 +280,7 @@ fn try_run(config: &mut Arc<Config>) -> anyhow::Result<bool> {
 ///
 /// The `close_fds` crate does this in a more comprehensive way, so we may consider vendoring that in
 /// the future.
-#[cfg(all(unix, not(mock)))]
+#[cfg(not(mock))]
 mod fd_cleanup {
     unsafe extern "C" {
         fn close(fd: std::ffi::c_int) -> std::ffi::c_int;

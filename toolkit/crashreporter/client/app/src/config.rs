@@ -16,47 +16,33 @@ use once_cell::sync::Lazy;
 pub mod test {
     use crate::std::{env, mock, path::PathBuf};
 
-    fn config() -> super::Config {
-        super::Config::new()
-    }
-
     #[test]
-    fn data_dir_root_xdg_default() {
-        mock::builder()
-            .set(env::MockEnv("HOME".into()), "/home/user".into())
-            .run(|| {
-                assert_eq!(config().get_data_dir_root("vendor").unwrap(),
-                    PathBuf::from("/home/user/.local/share"));
-            });
-    }
-
-    #[test]
-    fn data_dir_root_xdg_home() {
-        mock::builder()
-            .set(env::MockEnv("HOME".into()), "/home/user".into())
-            .set(env::MockEnv("XDG_DATA_HOME".into()), "/data".into())
-            .run(|| {
-                assert_eq!(config().get_data_dir_root("vendor").unwrap(),
-                    PathBuf::from("/data"));
-            });
-    }
-
-    #[test]
-    fn data_dir_root_relative_xdg_ignored() {
-        mock::builder()
-            .set(env::MockEnv("HOME".into()), "/home/user".into())
-            .set(env::MockEnv("XDG_DATA_HOME".into()), "relative".into())
-            .run(|| {
-                assert_eq!(config().get_data_dir_root("vendor").unwrap(),
-                    PathBuf::from("/home/user/.local/share"));
-            });
-    }
-
-    #[test]
-    fn data_dir_root_missing_home() {
-        mock::builder().run(|| {
-            assert!(config().get_data_dir_root("vendor").is_err());
-        });
+    fn default_data_dir() {
+        let home = "/home/user/.local/share/firefox/Crash Reports";
+        let xdg = "/data/firefox/Crash Reports";
+        for (data, user, flatpak_id, expected) in [
+            ("", "/home/user", "", Some(home)),
+            ("relative", "/home/user", "", Some(home)),
+            ("/data", "/home/user", "", Some(xdg)),
+            ("/data", "", "org.example.other", Some(xdg)),
+            (
+                "/data",
+                "",
+                "org.mozilla.firefox",
+                Some("/data/Crash Reports"),
+            ),
+            ("", "relative", "", None),
+            ("", "", "", None),
+        ] {
+            mock::builder()
+                .set(env::MockEnv("HOME".into()), user.into())
+                .set(env::MockEnv("XDG_DATA_HOME".into()), data.into())
+                .set(env::MockEnv("FLATPAK_ID".into()), flatpak_id.into())
+                .run(|| {
+                    assert_eq!(super::default_data_dir(), expected.map(PathBuf::from));
+                });
+        }
+        mock::builder().run(|| assert_eq!(super::default_data_dir(), None));
     }
 
     #[test]
@@ -172,11 +158,6 @@ mod buildid_section {
     include!(concat!(env!("OUT_DIR"), "/buildid_section.rs"));
 }
 
-const VENDOR_KEY: &str = "Vendor";
-const PRODUCT_KEY: &str = "ProductName";
-const DEFAULT_VENDOR: &str = "Mozilla";
-const DEFAULT_PRODUCT: &str = "Firefox";
-
 #[derive(Default)]
 pub struct Config {
     /// Whether reports should be automatically submitted.
@@ -235,7 +216,8 @@ impl Config {
 
     /// Load the prefs from the installation directory.
     pub fn read_app_prefs(&mut self) {
-        self.prefs.update_from_resource_dir(&installation_resource_path());
+        self.prefs
+            .update_from_resource_dir(&installation_resource_path());
     }
 
     /// Load a configuration from the application environment.
@@ -324,14 +306,11 @@ impl Config {
             }
         }
 
-        // Set the data dir if not already set.
-        // TODO bug 1910736: if we don't need to support VENDOR_KEY and PRODUCT_KEY in the extra
-        // file, it'd simplify the data_dir logic and things like glean initialization (which
-        // relies on the data dir).
         if self.data_dir.is_none() {
-            let vendor = extra[VENDOR_KEY].as_str().unwrap_or(DEFAULT_VENDOR);
-            let product = extra[PRODUCT_KEY].as_str().unwrap_or(DEFAULT_PRODUCT);
-            self.data_dir = Some(self.get_data_dir(vendor, product)?);
+            self.data_dir = Some(
+                default_data_dir()
+                    .with_context(|| self.string("crashreporter-error-no-home-dir"))?,
+            );
             self.update_log_file();
         }
 
@@ -520,40 +499,17 @@ impl Config {
             log_target.set_file(&data_dir.join("submit.log"));
         }
     }
+}
 
-    #[cfg(all(target_os = "linux", any(not(mock), test)))]
-    fn get_data_dir_root(&self, _vendor: &str) -> anyhow::Result<PathBuf> {
-        let data_path = std::env::var_os("XDG_DATA_HOME")
-            .map(std::path::PathBuf::from)
-            .filter(|path| path.is_absolute())
-            .or_else(|| {
-                std::env::var_os("HOME").map(|home| {
-                    std::path::PathBuf::from(home).join(".local/share")
-                })
-            })
-            .with_context(|| self.string("crashreporter-error-no-home-dir"))?;
-        Ok(data_path.into())
+// Match nsXREDirProvider's GetXDGDirectory and AppendAppDirectory.
+fn default_data_dir() -> Option<PathBuf> {
+    let absolute_dir = |key: &str| env_path(key).filter(|path| path.is_absolute());
+    let mut dir = absolute_dir("XDG_DATA_HOME")
+        .or_else(|| absolute_dir("HOME").map(|home| home.join(".local/share")))?;
+    if std::env::var_os("FLATPAK_ID").as_deref() != Some(OsStr::new("org.mozilla.firefox")) {
+        dir.push("firefox");
     }
-
-    #[cfg(mock)]
-    fn get_data_dir(&self, vendor: &str, product: &str) -> anyhow::Result<PathBuf> {
-        let mut path = PathBuf::from("data_dir");
-        path.push(vendor);
-        path.push(product);
-        path.push("Crash Reports");
-        Ok(path)
-    }
-
-    #[cfg(not(mock))]
-    fn get_data_dir(&self, vendor: &str, product: &str) -> anyhow::Result<PathBuf> {
-        let mut data_path = self.get_data_dir_root(vendor)?;
-        if std::env::var_os("FLATPAK_ID").as_deref() != Some(OsStr::new("org.mozilla.firefox")) {
-            data_path.push(product.to_lowercase());
-        }
-        data_path.push("Crash Reports");
-        Ok(data_path)
-    }
-
+    Some(dir.join("Crash Reports"))
 }
 
 /// Get the path of a program in the installation.
@@ -610,52 +566,6 @@ pub fn buildid() -> Option<&'static str> {
         }
     });
     BUILDID.as_deref()
-}
-
-#[cfg(target_os = "linux")]
-pub mod linux {
-    #![cfg_attr(mock, allow(unused))]
-
-    #[cfg(mock)]
-    use crate::std::mock::MockKey;
-    use crate::std::{mock::mocked_static, path::Path};
-    use once_cell::sync::Lazy;
-
-    struct IsRunningUnderFlatpak {
-        inner: Lazy<bool>,
-    }
-
-    impl IsRunningUnderFlatpak {
-        const fn new() -> Self {
-            Self {
-                inner: Lazy::new(|| {
-                    // https://gitlab.gnome.org/GNOME/gtk/-/blob/4300a5c609306ce77cbc8a3580c19201dccd8d13/gdk/gdk.c#L472
-                    Path::new("/.flatpak-info").exists()
-                }),
-            }
-        }
-    }
-
-    impl IsRunningUnderFlatpak {
-        fn get(&self) -> bool {
-            *self.inner
-        }
-    }
-
-    mocked_static! {
-        static IS_RUNNING_UNDER_FLATPAK: IsRunningUnderFlatpak = IsRunningUnderFlatpak::new();
-        mocked type = bool;
-
-        impl IS_RUNNING_UNDER_FLATPAK {
-            fn get(&self) -> bool {
-                Self.try_get(|v| *v).unwrap_or(false)
-            }
-        }
-    }
-
-    pub fn is_running_under_flatpak() -> bool {
-        IS_RUNNING_UNDER_FLATPAK.get()
-    }
 }
 
 fn env_bool<K: AsRef<OsStr>>(name: K) -> bool {

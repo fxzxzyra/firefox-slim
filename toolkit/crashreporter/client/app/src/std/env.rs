@@ -16,10 +16,6 @@ mock_key! {
 }
 
 mock_key! {
-    pub struct MockHomeDir => super::path::PathBuf
-}
-
-mock_key! {
     pub struct MockTempDir => super::path::PathBuf
 }
 
@@ -53,10 +49,6 @@ pub fn args_os() -> ArgsOs {
     MockCurrentExe.get(|r| ArgsOs {
         argv0: Some(r.clone().into()),
     })
-}
-
-pub fn home_dir() -> Option<super::path::PathBuf> {
-    MockHomeDir.try_get(|p| p.clone())
 }
 
 pub fn temp_dir() -> super::path::PathBuf {

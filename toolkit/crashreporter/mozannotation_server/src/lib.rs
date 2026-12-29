@@ -5,8 +5,7 @@
 pub mod errors;
 
 use crate::errors::*;
-use process_reader::error::ProcessReaderError;
-use process_reader::ProcessReader;
+use process_reader::{Pid, ProcessReader};
 
 use mozannotation_client::{
     Annotation, AnnotationMutex, ANNOTATION_CONTENTS_BYTEBUFFER, ANNOTATION_CONTENTS_CSTRING,
@@ -37,18 +36,14 @@ pub struct CAnnotation {
     pub data: AnnotationData,
 }
 
-pub type ProcessHandle = process_reader::ProcessHandle;
-
 pub fn retrieve_annotations(
-    process: ProcessHandle,
+    pid: Pid,
     max_annotations: usize,
 ) -> Result<Vec<CAnnotation>, AnnotationsRetrievalError> {
-    let reader = ProcessReader::new(process)?;
+    let reader = ProcessReader::new(pid)?;
     let address = find_annotations(&reader)?;
 
-    let mut mutex = reader
-        .copy_object_shallow::<AnnotationMutex>(address)
-        .map_err(ProcessReaderError::from)?;
+    let mut mutex = reader.copy_object_shallow::<AnnotationMutex>(address)?;
     let mutex = unsafe { mutex.assume_init_mut() };
 
     // TODO: we should clear the poison value here before getting the mutex
@@ -84,13 +79,11 @@ fn find_annotations(reader: &ProcessReader) -> Result<usize, AnnotationsRetrieva
         ANNOTATION_NOTE_NAME,
     )?;
 
-    let note = reader
-        .copy_object::<MozAnnotationNote>(note_address)
-        .map_err(ProcessReaderError::from)?;
+    let note = reader.copy_object::<MozAnnotationNote>(note_address)?;
     let desc = note.desc;
     let ehdr = (-note.ehdr) as usize;
-    let offset = desc + ehdr
-        - (offset_of!(MozAnnotationNote, ehdr) - offset_of!(MozAnnotationNote, desc));
+    let offset =
+        desc + ehdr - (offset_of!(MozAnnotationNote, ehdr) - offset_of!(MozAnnotationNote, desc));
 
     usize::checked_add(libxul_address, offset).ok_or(AnnotationsRetrievalError::InvalidAddress)
 }
