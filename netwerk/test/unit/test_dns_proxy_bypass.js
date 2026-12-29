@@ -8,14 +8,39 @@ Services.prefs.setBoolPref("network.dns.notifyResolution", true);
 registerCleanupFunction(() =>
   Services.prefs.clearUserPref("network.dns.notifyResolution")
 );
-registerTestProxy("dnsleak.example.com", {
-  type: "socks",
-  host: "127.0.0.1",
-  port: 9000,
-  flags: Ci.nsIProxyInfo.TRANSPARENT_PROXY_RESOLVES_HOST,
-});
-
 var url = "ws://dnsleak.example.com";
+
+function resolveProxy(urlSpec) {
+  const pps = Cc["@mozilla.org/network/protocol-proxy-service;1"].getService(
+    Ci.nsIProtocolProxyService
+  );
+  return new Promise((resolve, reject) => {
+    pps.asyncResolve(Services.io.newURI(urlSpec), 0, {
+      onProxyAvailable(request, uri, info, status) {
+        if (Components.isSuccessCode(status)) {
+          resolve(info);
+        } else {
+          reject(Components.Exception("Proxy resolution failed", status));
+        }
+      },
+    });
+  });
+}
+
+add_task(async function test_environment_route() {
+  const proxy = await resolveProxy("http://dnsleak.example.com");
+  Assert.equal(proxy.type, "socks");
+  Assert.equal(proxy.host, "127.0.0.1");
+  Assert.equal(proxy.port, 9000);
+  Assert.ok(proxy.flags & Ci.nsIProxyInfo.TRANSPARENT_PROXY_RESOLVES_HOST);
+
+  Assert.equal(await resolveProxy("http://direct.example.com"), null);
+
+  const proxy4 = await resolveProxy("https://dnsleak.example.com");
+  Assert.equal(proxy4.type, "socks4");
+  Assert.equal(proxy4.port, 80);
+  Assert.ok(proxy4.flags & Ci.nsIProxyInfo.TRANSPARENT_PROXY_RESOLVES_HOST);
+});
 
 var dnsRequestObserver = {
   register() {

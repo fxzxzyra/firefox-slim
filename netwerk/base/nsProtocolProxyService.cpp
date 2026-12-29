@@ -27,7 +27,9 @@
 #include "nsIPrefService.h"
 #include "nsIProtocolHandler.h"
 #include "nsIProtocolProxyCallback.h"
+#include "nsIStandardURL.h"
 #include "nsISystemProxySettings.h"
+#include "nsIURIMutator.h"
 #include "nsNetCID.h"
 #include "nsNetUtil.h"
 #include "nsPACMan.h"
@@ -35,7 +37,6 @@
 #include "nsProxyInfo.h"
 #include "nsProxyRelease.h"
 #include "nsQueryObject.h"
-#include "nsSOCKSIOLayer.h"
 #include "nsString.h"
 #include "nsThreadUtils.h"
 
@@ -693,20 +694,6 @@ NS_IMPL_ISUPPORTS(AsyncGetPACURIRequest, nsIRunnable)
 
 //----------------------------------------------------------------------------
 
-static void proxy_GetStringPref(nsIPrefBranch* aPrefBranch, const char* aPref,
-                                nsCString& aResult) {
-  nsAutoCString temp;
-  nsresult rv = aPrefBranch->GetCharPref(aPref, temp);
-  if (NS_FAILED(rv)) {
-    aResult.Truncate();
-  } else {
-    aResult.Assign(temp);
-    // all of our string prefs are hostnames, so we should remove any
-    // whitespace characters that the user might have unknowingly entered.
-    aResult.StripWhitespace();
-  }
-}
-
 static void proxy_GetIntPref(nsIPrefBranch* aPrefBranch, const char* aPref,
                              int32_t& aResult) {
   int32_t temp;
@@ -730,9 +717,6 @@ static void proxy_GetBoolPref(nsIPrefBranch* aPrefBranch, const char* aPref,
 }
 
 //----------------------------------------------------------------------------
-
-static const int32_t PROXYCONFIG_DIRECT4X = 3;
-static const int32_t PROXYCONFIG_COUNT = 6;
 
 NS_IMPL_ADDREF(nsProtocolProxyService)
 NS_IMPL_RELEASE(nsProtocolProxyService)
@@ -949,19 +933,16 @@ void nsProtocolProxyService::PrefsChanged(nsIPrefBranch* prefBranch,
     int32_t type = -1;
     rv = prefBranch->GetIntPref(PROXY_PREF("type"), &type);
     if (NS_SUCCEEDED(rv)) {
-      // bug 115720 - for ns4.x backwards compatibility
-      if (type == PROXYCONFIG_DIRECT4X) {
-        type = PROXYCONFIG_DIRECT;
-        // Reset the type so that the dialog looks correct, and we
-        // don't have to handle this case everywhere else
-        // I'm paranoid about a loop of some sort - only do this
-        // if we're enumerating all prefs, and ignore any error
-        if (!pref) prefBranch->SetIntPref(PROXY_PREF("type"), type);
-      } else if (type >= PROXYCONFIG_COUNT) {
-        LOG(("unknown proxy type: %" PRId32 "; assuming direct\n", type));
-        type = PROXYCONFIG_DIRECT;
+      switch (type) {
+        case PROXYCONFIG_DIRECT:
+        case PROXYCONFIG_PAC:
+        case PROXYCONFIG_WPAD:
+          mProxyConfig = type;
+          break;
+        default:
+          mProxyConfig = PROXYCONFIG_SYSTEM;
+          break;
       }
-      mProxyConfig = type;
       reloadPAC = true;
     }
 
@@ -975,51 +956,6 @@ void nsProtocolProxyService::PrefsChanged(nsIPrefBranch* prefBranch,
         ResetPACThread();
       }
     }
-  }
-
-  if (!pref || !strcmp(pref, PROXY_PREF("http"))) {
-    proxy_GetStringPref(prefBranch, PROXY_PREF("http"), mHTTPProxyHost);
-  }
-
-  if (!pref || !strcmp(pref, PROXY_PREF("http_port"))) {
-    proxy_GetIntPref(prefBranch, PROXY_PREF("http_port"), mHTTPProxyPort);
-  }
-
-  if (!pref || !strcmp(pref, PROXY_PREF("ssl"))) {
-    proxy_GetStringPref(prefBranch, PROXY_PREF("ssl"), mHTTPSProxyHost);
-  }
-
-  if (!pref || !strcmp(pref, PROXY_PREF("ssl_port"))) {
-    proxy_GetIntPref(prefBranch, PROXY_PREF("ssl_port"), mHTTPSProxyPort);
-  }
-
-  if (!pref || !strcmp(pref, PROXY_PREF("socks"))) {
-    proxy_GetStringPref(prefBranch, PROXY_PREF("socks"), mSOCKSProxyTarget);
-  }
-
-  if (!pref || !strcmp(pref, PROXY_PREF("socks_port"))) {
-    proxy_GetIntPref(prefBranch, PROXY_PREF("socks_port"), mSOCKSProxyPort);
-  }
-
-  if (!pref || !strcmp(pref, PROXY_PREF("socks_version"))) {
-    int32_t version;
-    proxy_GetIntPref(prefBranch, PROXY_PREF("socks_version"), version);
-    // make sure this preference value remains sane
-    if (version == nsIProxyInfo::SOCKS_V5) {
-      mSOCKSProxyVersion = nsIProxyInfo::SOCKS_V5;
-    } else {
-      mSOCKSProxyVersion = nsIProxyInfo::SOCKS_V4;
-    }
-  }
-
-  if (!pref || !strcmp(pref, PROXY_PREF("socks_remote_dns"))) {
-    proxy_GetBoolPref(prefBranch, PROXY_PREF("socks_remote_dns"),
-                      mSOCKS4ProxyRemoteDNS);
-  }
-
-  if (!pref || !strcmp(pref, PROXY_PREF("socks5_remote_dns"))) {
-    proxy_GetBoolPref(prefBranch, PROXY_PREF("socks5_remote_dns"),
-                      mSOCKS5ProxyRemoteDNS);
   }
 
   if (!pref || !strcmp(pref, PROXY_PREF("proxy_over_tls"))) {
@@ -1139,14 +1075,17 @@ const char* nsProtocolProxyService::ExtractProxyInfo(const char* start,
         type = kProxyType_SOCKS;
       }
       break;
+    case 7:
+      if (nsCRT::strncasecmp(start, "SOCKS4A", 7) == 0) {
+        type = kProxyType_SOCKS4;
+        flags |= nsIProxyInfo::TRANSPARENT_PROXY_RESOLVES_HOST;
+      }
+      break;
   }
   if (type) {
     int32_t port = -1;
 
-    // If it's a SOCKS5 proxy, do name resolution on the server side.
-    // We could use this with SOCKS4a servers too, but they might not
-    // support it.
-    if (type == kProxyType_SOCKS || mSOCKS5ProxyRemoteDNS) {
+    if (type == kProxyType_SOCKS) {
       flags |= nsIProxyInfo::TRANSPARENT_PROXY_RESOLVES_HOST;
     }
 
@@ -1169,20 +1108,20 @@ const char* nsProtocolProxyService::ExtractProxyInfo(const char* start,
     pi->mResolveFlags = aResolveFlags;
     pi->mTimeout = mFailedProxyTimeout;
 
-    // www.foo.com:8080 and http://www.foo.com:8080
-    nsDependentCSubstring maybeURL(start, end - start);
+    // Preserve explicit ports, including port 80 on non-HTTP proxies.
+    nsAutoCString spec(Substring(start, end));
+    if (spec.Find("://") == kNotFound) {
+      spec.InsertLiteral("http://", 0);
+    }
     nsCOMPtr<nsIURI> pacURI;
-
     nsAutoCString urlHost;
-    // First assume the scheme is present, e.g. http://www.example.com:8080
-    if (NS_FAILED(NS_NewURI(getter_AddRefs(pacURI), maybeURL)) ||
-        NS_FAILED(pacURI->GetAsciiHost(urlHost)) || urlHost.IsEmpty()) {
-      // It isn't, assume www.example.com:8080
-      maybeURL.Insert("http://", 0);
-
-      if (NS_SUCCEEDED(NS_NewURI(getter_AddRefs(pacURI), maybeURL))) {
-        pacURI->GetAsciiHost(urlHost);
-      }
+    if (type != kProxyType_DIRECT &&
+        NS_SUCCEEDED(NS_MutateURI(NS_STANDARDURLMUTATOR_CONTRACTID)
+                         .Apply(&nsIStandardURLMutator::Init,
+                                nsIStandardURL::URLTYPE_AUTHORITY, -1, spec,
+                                nullptr, nullptr, nullptr)
+                         .Finalize(pacURI))) {
+      pacURI->GetAsciiHost(urlHost);
     }
 
     if (!urlHost.IsEmpty()) {
@@ -1550,34 +1489,14 @@ NS_IMETHODIMP
 nsProtocolProxyService::GetFailoverForProxy(nsIProxyInfo* aProxy, nsIURI* aURI,
                                             nsresult aStatus,
                                             nsIProxyInfo** aResult) {
-  // Failover is supported through a variety of methods including:
-  // * PAC scripts (PROXYCONFIG_PAC and PROXYCONFIG_WPAD)
-  // * System proxy
-  // * Extensions
-  // With extensions the mProxyConfig can be any type and the extension
-  // is still involved in the proxy filtering.  It may have also supplied
-  // any number of failover proxies.  We cannot determine what the mix is
-  // here, so we will attempt to get a failover regardless of the config
-  // type.  MANUAL configuration will not disable a proxy.
-
   // Verify that |aProxy| is one of our nsProxyInfo objects.
   nsCOMPtr<nsProxyInfo> pi = do_QueryInterface(aProxy);
   NS_ENSURE_ARG(pi);
-  // OK, the QI checked out.  We can proceed.
-
-  // Remember that this proxy is down.  If the user has manually configured some
-  // proxies we do not want to disable them.
-  if (mProxyConfig != PROXYCONFIG_MANUAL) {
-    DisableProxy(pi);
-  }
-
-  // NOTE: At this point, we might want to prompt the user if we have
-  //       not already tried going DIRECT.  This is something that the
-  //       classic codebase supported; however, IE6 does not prompt.
+  DisableProxy(pi);
 
   if (!pi->mNext) return NS_ERROR_NOT_AVAILABLE;
 
-  LOG(("PAC failover from %s %s:%d to %s %s:%d\n", pi->mType, pi->mHost.get(),
+  LOG(("Proxy failover from %s %s:%d to %s %s:%d\n", pi->mType, pi->mHost.get(),
        pi->mPort, pi->mNext->mType, pi->mNext->mHost.get(), pi->mNext->mPort));
 
   *aResult = do_AddRef(pi->mNext).take();
@@ -1741,20 +1660,6 @@ nsresult nsProtocolProxyService::NewProxyInfo_Internal(
   return NS_OK;
 }
 
-const char* nsProtocolProxyService::SOCKSProxyType() {
-  if (mSOCKSProxyVersion == nsIProxyInfo::SOCKS_V4) {
-    return kProxyType_SOCKS4;
-  }
-  return kProxyType_SOCKS;
-}
-
-bool nsProtocolProxyService::SOCKSRemoteDNS() {
-  return (mSOCKSProxyVersion == nsIProxyInfo::SOCKS_V4 &&
-          mSOCKS4ProxyRemoteDNS) ||
-         (mSOCKSProxyVersion == nsIProxyInfo::SOCKS_V5 &&
-          mSOCKS5ProxyRemoteDNS);
-}
-
 nsresult nsProtocolProxyService::Resolve_Internal(nsIChannel* channel,
                                                   const nsProtocolInfo& info,
                                                   uint32_t flags,
@@ -1828,39 +1733,18 @@ nsresult nsProtocolProxyService::Resolve_Internal(nsIChannel* channel,
     uri->GetScheme(scheme);
     uri->GetPort(&port);
 
-    if (flags & RESOLVE_PREFER_SOCKS_PROXY) {
-      LOG(("Ignoring RESOLVE_PREFER_SOCKS_PROXY for system proxy setting\n"));
-    } else if (flags & RESOLVE_PREFER_HTTPS_PROXY) {
-      scheme.AssignLiteral("https");
-    } else if (flags & RESOLVE_IGNORE_URI_SCHEME) {
-      scheme.AssignLiteral("http");
-    }
-
-    // now try the system proxy settings for this particular url
-    if (NS_SUCCEEDED(mSystemProxySettings->GetProxyForURI(spec, scheme, host,
-                                                          port, pacString))) {
-      nsCOMPtr<nsIProxyInfo> pi;
-      ProcessPACString(pacString, 0, getter_AddRefs(pi));
-
-      if (flags & RESOLVE_PREFER_SOCKS_PROXY &&
-          flags & RESOLVE_PREFER_HTTPS_PROXY) {
-        nsAutoCString type;
-        pi->GetType(type);
-        // DIRECT from ProcessPACString indicates that system proxy settings
-        // are not configured to use SOCKS proxy. Try https proxy as a
-        // secondary preferrable proxy. This is mainly for websocket whose
-        // proxy precedence is SOCKS > HTTPS > DIRECT.
-        if (type.EqualsLiteral(kProxyType_DIRECT)) {
-          scheme.AssignLiteral(kProxyType_HTTPS);
-          if (NS_SUCCEEDED(mSystemProxySettings->GetProxyForURI(
-                  spec, scheme, host, port, pacString))) {
-            ProcessPACString(pacString, 0, getter_AddRefs(pi));
-          }
-        }
+    if (!(flags & RESOLVE_PREFER_SOCKS_PROXY)) {
+      if ((flags & RESOLVE_PREFER_HTTPS_PROXY) == RESOLVE_PREFER_HTTPS_PROXY) {
+        scheme.AssignLiteral("https");
+      } else if (flags & RESOLVE_IGNORE_URI_SCHEME) {
+        scheme.AssignLiteral("http");
       }
-      pi.forget(result);
-      return NS_OK;
     }
+
+    rv = mSystemProxySettings->GetProxyForURI(spec, scheme, host, port, pacString);
+    NS_ENSURE_SUCCESS(rv, rv);
+    ProcessPACString(pacString, flags, result);
+    return NS_OK;
   }
 
   // Proxy auto config magic...
@@ -1868,59 +1752,6 @@ nsresult nsProtocolProxyService::Resolve_Internal(nsIChannel* channel,
     // Do not query PAC now.
     *usePACThread = true;
     return NS_OK;
-  }
-
-  // If we aren't in manual proxy configuration mode then we don't
-  // want to honor any manual specific prefs that might be still set
-  if (mProxyConfig != PROXYCONFIG_MANUAL) return NS_OK;
-
-  // proxy info values for manual configuration mode
-  const char* type = nullptr;
-  const nsACString* host = nullptr;
-  int32_t port = -1;
-
-  uint32_t proxyFlags = 0;
-
-  if ((flags & RESOLVE_PREFER_SOCKS_PROXY) && !mSOCKSProxyTarget.IsEmpty() &&
-      (IsHostLocalTarget(mSOCKSProxyTarget) || mSOCKSProxyPort > 0)) {
-    host = &mSOCKSProxyTarget;
-    type = SOCKSProxyType();
-    if (SOCKSRemoteDNS()) {
-      proxyFlags |= nsIProxyInfo::TRANSPARENT_PROXY_RESOLVES_HOST;
-    }
-    port = mSOCKSProxyPort;
-  } else if ((flags & RESOLVE_PREFER_HTTPS_PROXY) &&
-             !mHTTPSProxyHost.IsEmpty() && mHTTPSProxyPort > 0) {
-    host = &mHTTPSProxyHost;
-    type = kProxyType_HTTP;
-    port = mHTTPSProxyPort;
-  } else if (!mHTTPProxyHost.IsEmpty() && mHTTPProxyPort > 0 &&
-             ((flags & RESOLVE_IGNORE_URI_SCHEME) ||
-              info.scheme.EqualsLiteral("http"))) {
-    host = &mHTTPProxyHost;
-    type = kProxyType_HTTP;
-    port = mHTTPProxyPort;
-  } else if (!mHTTPSProxyHost.IsEmpty() && mHTTPSProxyPort > 0 &&
-             !(flags & RESOLVE_IGNORE_URI_SCHEME) &&
-             info.scheme.EqualsLiteral("https")) {
-    host = &mHTTPSProxyHost;
-    type = kProxyType_HTTP;
-    port = mHTTPSProxyPort;
-  } else if (!mSOCKSProxyTarget.IsEmpty() &&
-             (IsHostLocalTarget(mSOCKSProxyTarget) || mSOCKSProxyPort > 0)) {
-    host = &mSOCKSProxyTarget;
-    type = SOCKSProxyType();
-    if (SOCKSRemoteDNS()) {
-      proxyFlags |= nsIProxyInfo::TRANSPARENT_PROXY_RESOLVES_HOST;
-    }
-    port = mSOCKSProxyPort;
-  }
-
-  if (type) {
-    rv = NewProxyInfo_Internal(type, *host, port, ""_ns, ""_ns, ""_ns, ""_ns,
-                               ""_ns, proxyFlags, UINT32_MAX, nullptr, flags,
-                               result);
-    if (NS_FAILED(rv)) return rv;
   }
 
   return NS_OK;

@@ -11777,8 +11777,6 @@ interface nsIProtocolProxyService extends nsISupports {
   readonly RESOLVE_ALWAYS_TUNNEL?: 16;
   /** <!-- binding_to(idl, const, XPIDL_nsIProtocolProxyService_PROXYCONFIG_DIRECT) --> */
   readonly PROXYCONFIG_DIRECT?: 0;
-  /** <!-- binding_to(idl, const, XPIDL_nsIProtocolProxyService_PROXYCONFIG_MANUAL) --> */
-  readonly PROXYCONFIG_MANUAL?: 1;
   /** <!-- binding_to(idl, const, XPIDL_nsIProtocolProxyService_PROXYCONFIG_PAC) --> */
   readonly PROXYCONFIG_PAC?: 2;
   /** <!-- binding_to(idl, const, XPIDL_nsIProtocolProxyService_PROXYCONFIG_WPAD) --> */
@@ -11850,10 +11848,6 @@ interface nsIProxiedProtocolHandler extends nsIProtocolHandler {
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIProxyInfo) --> */
 interface nsIProxyInfo extends nsISupports {
-  /** <!-- binding_to(idl, const, XPIDL_nsIProxyInfo_SOCKS_V4) --> */
-  readonly SOCKS_V4?: 4;
-  /** <!-- binding_to(idl, const, XPIDL_nsIProxyInfo_SOCKS_V5) --> */
-  readonly SOCKS_V5?: 5;
   /** <!-- binding_to(idl, const, XPIDL_nsIProxyInfo_TRANSPARENT_PROXY_RESOLVES_HOST) --> */
   readonly TRANSPARENT_PROXY_RESOLVES_HOST?: 1;
   /** <!-- binding_to(idl, const, XPIDL_nsIProxyInfo_ALWAYS_TUNNEL_VIA_PROXY) --> */

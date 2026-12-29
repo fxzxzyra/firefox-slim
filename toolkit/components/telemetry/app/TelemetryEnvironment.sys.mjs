@@ -274,8 +274,6 @@ const DEFAULT_ENVIRONMENT_PREFS = new Map([
   ["media.gmp-manager.lastCheck", { what: RECORD_PREF_VALUE }],
   ["media.gmp-manager.lastEmptyCheck", { what: RECORD_PREF_VALUE }],
   ["network.proxy.autoconfig_url", { what: RECORD_PREF_STATE }],
-  ["network.proxy.http", { what: RECORD_PREF_STATE }],
-  ["network.proxy.ssl", { what: RECORD_PREF_STATE }],
   ["places.history.enabled", { what: RECORD_PREF_VALUE }],
   ["privacy.firstparty.isolate", { what: RECORD_PREF_VALUE }],
   ["privacy.resistFingerprinting", { what: RECORD_PREF_VALUE }],

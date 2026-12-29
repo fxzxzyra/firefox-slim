@@ -630,6 +630,13 @@ skip-if = [
 ["test_dns_prefetch_family.js"]
 
 ["test_dns_proxy_bypass.js"]
+environment = [
+  "all_proxy=socks5h://127.0.0.1:9000",
+  "http_proxy=socks5h://127.0.0.1:9000",
+  "ws_proxy=socks5h://127.0.0.1:9000",
+  "https_proxy=socks4a://127.0.0.1:80",
+  "no_proxy=localhost,127.0.0.1,::1,direct.example.com",
+]
 
 ["test_dns_retry.js"]
 

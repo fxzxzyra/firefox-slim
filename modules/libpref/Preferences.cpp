@@ -5873,8 +5873,8 @@ nsresult PreferencesImpl::GetSharedPrefValue(const char* aName, T* aResult) {
 // no existing pref is fine (it simply never fires, e.g. a not-yet-created
 // pref); a "partial" / mid-segment match (domain "a.b" vs existing pref "a.bc")
 // is a behavior change. These arise where pref names use '_' or camelCase as a
-// soft separator under a dot-segment (e.g. observing "network.proxy.socks"
-// when "network.proxy.socks_port" exists): the old string-prefix match was
+// soft separator under a dot-segment (e.g. observing "example.option"
+// when "example.option_name" exists): the old string-prefix match was
 // separator-blind and caught them; the trie only honors '.'. Whether that
 // matters depends on whether the observer wanted the pseudo-subtree, so this
 // is a heads-up, not a hard error. Opt in with MOZ_PREF_TRIE_AUDIT=1; the

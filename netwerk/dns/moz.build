@@ -81,6 +81,7 @@ LOCAL_INCLUDES += [
     "/netwerk/base",
     "/netwerk/ipc",
     "/netwerk/protocol/http",
+    "/toolkit/system/commonproxy",
 ]
 
 USE_LIBS += ["icu"]

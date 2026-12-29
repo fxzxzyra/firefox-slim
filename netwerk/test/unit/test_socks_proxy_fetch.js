@@ -5,7 +5,7 @@
 "use strict";
 
 // An HTTP fetch through a real SOCKS5 proxy that resolves hostnames itself
-// (TRANSPARENT_PROXY_RESOLVES_HOST, i.e. network.proxy.socks_remote_dns).
+// (TRANSPARENT_PROXY_RESOLVES_HOST).
 // Happy Eyeballs connects with ResolutionMode::ByName: no client-side DNS, the
 // host is handed to the SOCKS layer. test_socks.js covers nsSOCKSIOLayer with
 // raw transports; this covers the channel path end to end.

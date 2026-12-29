@@ -399,56 +399,6 @@ function run_pref_test() {
 function pref_test1_1(pi) {
   Assert.equal(pi, null);
 
-  // Verify 'manual' setting
-  prefs.setIntPref("network.proxy.type", 1);
-
-  var cb = new resolveCallback();
-  cb.nextFunction = pref_test1_2;
-  var channel = NetUtil.newChannel({
-    uri: "http://www.mozilla.org/",
-    loadUsingSystemPrincipal: true,
-  });
-  pps.asyncResolve(channel, 0, cb);
-}
-
-function pref_test1_2(pi) {
-  // nothing yet configured
-  Assert.equal(pi, null);
-
-  // try HTTP configuration
-  prefs.setCharPref("network.proxy.http", "foopy");
-  prefs.setIntPref("network.proxy.http_port", 8080);
-
-  var cb = new resolveCallback();
-  cb.nextFunction = pref_test1_3;
-  var channel = NetUtil.newChannel({
-    uri: "http://www.mozilla.org/",
-    loadUsingSystemPrincipal: true,
-  });
-  pps.asyncResolve(channel, 0, cb);
-}
-
-function pref_test1_3(pi) {
-  check_proxy(pi, "http", "foopy", 8080, 0, -1, false);
-
-  prefs.setCharPref("network.proxy.http", "");
-  prefs.setIntPref("network.proxy.http_port", 0);
-
-  // try SOCKS configuration
-  prefs.setCharPref("network.proxy.socks", "barbar");
-  prefs.setIntPref("network.proxy.socks_port", 1203);
-
-  var cb = new resolveCallback();
-  cb.nextFunction = pref_test1_4;
-  var channel = NetUtil.newChannel({
-    uri: "http://www.mozilla.org/",
-    loadUsingSystemPrincipal: true,
-  });
-  pps.asyncResolve(channel, 0, cb);
-}
-
-function pref_test1_4(pi) {
-  check_proxy(pi, "socks", "barbar", 1203, 1, -1, false);
   run_pac_test();
 }
 
@@ -474,7 +424,7 @@ TestResolveCallback.prototype = {
       Assert.notEqual(channel, null);
       Assert.equal(status, 0);
       Assert.notEqual(pi, null);
-      check_proxy(pi, this.type, "foopy", 8080, 1, -1, true);
+      check_proxy(pi, this.type, "foopy", 8080, 0, -1, true);
       check_proxy(pi.failoverProxy, "direct", "", -1, -1, -1, false);
     }
 
@@ -911,10 +861,6 @@ function localhost_callback(pi) {
 
 function cleanUp() {
   prefs.clearUserPref("network.proxy.type");
-  prefs.clearUserPref("network.proxy.http");
-  prefs.clearUserPref("network.proxy.http_port");
-  prefs.clearUserPref("network.proxy.socks");
-  prefs.clearUserPref("network.proxy.socks_port");
   prefs.clearUserPref("network.proxy.autoconfig_url");
   prefs.clearUserPref("network.proxy.proxy_over_tls");
 }

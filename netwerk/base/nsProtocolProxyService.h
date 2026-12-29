@@ -323,19 +323,6 @@ class nsProtocolProxyService final : public nsIProtocolProxyService2,
 
   uint32_t mProxyConfig{PROXYCONFIG_DIRECT};
 
-  nsCString mHTTPProxyHost;
-  int32_t mHTTPProxyPort{-1};
-
-  nsCString mHTTPSProxyHost;
-  int32_t mHTTPSProxyPort{-1};
-
-  // mSOCKSProxyTarget could be a host, a domain socket path,
-  // or a named-pipe name.
-  nsCString mSOCKSProxyTarget;
-  int32_t mSOCKSProxyPort{-1};
-  int32_t mSOCKSProxyVersion{nsIProxyInfo::SOCKS_V4};
-  bool mSOCKS4ProxyRemoteDNS{false};
-  bool mSOCKS5ProxyRemoteDNS{false};
   bool mProxyOverTLS{true};
   bool mWPADOverDHCPEnabled{false};
 
@@ -352,10 +339,6 @@ class nsProtocolProxyService final : public nsIProtocolProxyService2,
                                 nsIProtocolProxyCallback* callback,
                                 nsICancelable** result, bool isSyncOK,
                                 nsISerialEventTarget* mainThreadEventTarget);
-
-  // compute `NewProxyInfo_Internal` parameters based on mSOCKS variables
-  const char* SOCKSProxyType();
-  bool SOCKSRemoteDNS();
 
   bool mIsShutdown{false};
   nsCOMPtr<nsITimer> mReloadPACTimer;

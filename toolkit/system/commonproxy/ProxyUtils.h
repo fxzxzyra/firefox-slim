@@ -16,6 +16,8 @@ namespace system {
 nsresult GetProxyFromEnvironment(const nsACString& aScheme,
                                  const nsACString& aHost, int32_t aPort,
                                  nsACString& aResult);
+bool UsesRemoteDNS(std::string_view aProxy);
+bool ProxyResolvesHost(std::string_view aHost);
 bool IsInNoProxyList(std::string_view aScheme, std::string_view aHost,
                      int32_t aPort, std::string_view aList);
 

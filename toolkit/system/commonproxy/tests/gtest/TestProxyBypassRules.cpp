@@ -46,3 +46,14 @@ TEST(CommonProxy, Addresses)
   EXPECT_FALSE(IsInNoProxyList("http", "::1", -1, "0.0.0.0/0"));
   EXPECT_TRUE(IsInNoProxyList("http", "::1", -1, "::/0"));
 }
+
+TEST(CommonProxy, RemoteDNS)
+{
+  EXPECT_TRUE(UsesRemoteDNS("socks4a://proxy.example"));
+  EXPECT_TRUE(UsesRemoteDNS("socks5://proxy.example:1080"));
+  EXPECT_TRUE(UsesRemoteDNS("SOCKS5H://[::1]:1080"));
+  EXPECT_TRUE(UsesRemoteDNS("socks://proxy.example"));
+  EXPECT_FALSE(UsesRemoteDNS("socks4://proxy.example"));
+  EXPECT_FALSE(UsesRemoteDNS("https://proxy.example"));
+  EXPECT_FALSE(UsesRemoteDNS("socks5h://"));
+}

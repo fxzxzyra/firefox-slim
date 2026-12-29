@@ -13925,27 +13925,12 @@
 
 # The proxy type. See nsIProtocolProxyService.idl
 #     PROXYCONFIG_DIRECT   = 0
-#     PROXYCONFIG_MANUAL   = 1
 #     PROXYCONFIG_PAC      = 2
 #     PROXYCONFIG_WPAD     = 4
 #     PROXYCONFIG_SYSTEM   = 5
 - name: network.proxy.type
   type: RelaxedAtomicUint32
   value: 5
-  mirror: always
-
-# Whether the SOCKS5 proxy should be in charge of DNS resolution. Making it a
-# SOCKS5h proxy by convention
-- name: network.proxy.socks5_remote_dns
-  type: RelaxedAtomicBool
-  value: true
-  mirror: always
-
-# Whether the SOCKS4 proxy should be in charge of DNS resolution. Making it a
-# SOCKS4a proxy.
-- name: network.proxy.socks_remote_dns
-  type: RelaxedAtomicBool
-  value: false
   mirror: always
 
 # When receiving a network change event, the time (in ms) we wait to reload the

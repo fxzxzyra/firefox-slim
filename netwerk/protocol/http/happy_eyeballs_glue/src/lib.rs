@@ -39,7 +39,7 @@ impl From<IpPreference> for happy_eyeballs::IpPreference {
 /// `happy_eyeballs::ResolutionMode` across the FFI boundary.
 ///
 /// `ByName` is what a SOCKS proxy with `TRANSPARENT_PROXY_RESOLVES_HOST`
-/// (`network.proxy.socks_remote_dns`) needs: the proxy resolves the origin, so
+/// needs: the proxy resolves the origin, so
 /// the client must not emit a single DNS query for it.
 #[repr(C)]
 pub enum ResolutionMode {

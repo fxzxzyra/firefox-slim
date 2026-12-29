@@ -111,6 +111,9 @@ def run_awsy(command_context, tests, binary=None, **kwargs):
         setattr(args, k, v)
 
     parser.verify_usage(args)
+    if kwargs["base"]:
+        args.env = dict(getattr(args, "env", None) or os.environ)
+        args.env.update(MOZ_DISABLE_NONLOCAL_CONNECTIONS="1", no_proxy="*")
 
     args.logger = commandline.setup_logging(
         "Are We Slim Yet Tests", args, {"mach": sys.stdout}

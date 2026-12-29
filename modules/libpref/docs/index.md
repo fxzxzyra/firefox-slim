@@ -128,8 +128,8 @@ optional and is normalized away at registration, so `font.` and `font` register
 the same observer.
 
 A consequence worth noting: pref families that pack sub-levels into a single
-segment using `_` or camelCase (e.g. `network.proxy.socks` alongside
-`network.proxy.socks_port`, or `…linkPreview.shift` alongside
+segment using `_` or camelCase (e.g. `example.option` alongside
+`example.option_name`, or `…linkPreview.shift` alongside
 `…linkPreview.shiftAlt`) are *not* covered by a parent-segment prefix, because
 `_` and camelCase are intra-segment characters rather than separators. An
 observer that wants such pseudo-children must register their names explicitly.

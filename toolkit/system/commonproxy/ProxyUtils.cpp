@@ -13,8 +13,10 @@
 
 #include "mozilla/Atomics.h"
 #include "nsCOMPtr.h"
+#include "nsIStandardURL.h"
 #include "nsIURI.h"
-#include "nsNetUtil.h"
+#include "nsIURIMutator.h"
+#include "nsNetCID.h"
 #include "nsReadableUtils.h"
 #include "prenv.h"
 
@@ -127,6 +129,17 @@ bool IsInNoProxyList(std::string_view aScheme, std::string_view aHost,
   return false;
 }
 
+bool UsesRemoteDNS(std::string_view aProxy) {
+  for (auto prefix : {"socks://", "socks4a://", "socks5://", "socks5h://"}) {
+    auto length = strlen(prefix);
+    if (aProxy.size() > length &&
+        !strncasecmp(aProxy.data(), prefix, length)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 static const char* GetEnvRetryUppercase(const nsCString& aEnv) {
   nsAutoCString env(aEnv);
   const char* proxyVal = PR_GetEnv(env.get());
@@ -138,19 +151,19 @@ static const char* GetEnvRetryUppercase(const nsCString& aEnv) {
   return proxyVal;
 }
 
-static void SetProxyResultDirect(nsACString& aResult) {
-  aResult.AssignLiteral("DIRECT");
-}
-
-static void SetProxyResult(const char* aType, const nsACString& aHost,
-                           int32_t aPort, nsACString& aResult) {
-  aResult.AssignASCII(aType);
-  aResult.Append(' ');
-  aResult.Append(aHost);
-  if (aPort > 0) {
-    aResult.Append(':');
-    aResult.AppendInt(aPort);
+bool ProxyResolvesHost(std::string_view aHost) {
+  if (!HasProxyEnvVars()) {
+    return false;
   }
+  for (const auto& name : {"http_proxy"_ns, "https_proxy"_ns, "ws_proxy"_ns,
+                           "wss_proxy"_ns, "all_proxy"_ns}) {
+    const char* proxy = GetEnvRetryUppercase(name);
+    if (proxy && UsesRemoteDNS(proxy)) {
+      const char* bypass = GetEnvRetryUppercase("no_proxy"_ns);
+      return !bypass || !IsInNoProxyList("", aHost, -1, bypass);
+    }
+  }
+  return false;
 }
 
 nsresult GetProxyFromEnvironment(const nsACString& aScheme,
@@ -168,38 +181,51 @@ nsresult GetProxyFromEnvironment(const nsACString& aScheme,
   if (!proxyVal) {
     proxyVal = GetEnvRetryUppercase("all_proxy"_ns);
     if (!proxyVal) {
-      // Return failure so that the caller can detect the failure and
-      // fall back to other proxy detection (e.g., WPAD)
-      return NS_ERROR_FAILURE;
+      aResult.AssignLiteral("DIRECT");
+      return NS_OK;
     }
   }
 
-  const char* noProxyVal = GetEnvRetryUppercase("no_proxy"_ns);
-  if (noProxyVal && IsInNoProxyList(aScheme, aHost, aPort, noProxyVal)) {
-    SetProxyResultDirect(aResult);
+  const char* bypass = GetEnvRetryUppercase("no_proxy"_ns);
+  if (!*proxyVal || (bypass && IsInNoProxyList(aScheme, aHost, aPort, bypass))) {
+    aResult.AssignLiteral("DIRECT");
     return NS_OK;
   }
 
-  // Use our URI parser to crack the proxy URI
-  nsCOMPtr<nsIURI> proxyURI;
-  nsresult rv = NS_NewURI(getter_AddRefs(proxyURI), proxyVal);
+  // Parse the authority without dispatching to a protocol handler. SOCKS
+  // endpoints are not loadable URLs. Never forward userinfo in a route.
+  nsAutoCString spec(proxyVal);
+  if (spec.Find("://") == kNotFound) {
+    spec.InsertLiteral("http://", 0);
+  }
+  nsCOMPtr<nsIURI> uri;
+  nsresult rv = NS_MutateURI(NS_STANDARDURLMUTATOR_CONTRACTID)
+                    .Apply(&nsIStandardURLMutator::Init,
+                           nsIStandardURL::URLTYPE_AUTHORITY, -1, spec,
+                           nullptr, nullptr, nullptr)
+                    .Finalize(uri);
   NS_ENSURE_SUCCESS(rv, rv);
-
-  // Is there a way to specify "socks://" or something in these environment
-  // variables? I can't find any documentation.
-  if (!proxyURI->SchemeIs("http")) {
-    return NS_ERROR_UNKNOWN_PROTOCOL;
+  nsAutoCString endpoint;
+  rv = uri->GetAsciiHostPort(endpoint);
+  NS_ENSURE_SUCCESS(rv, rv);
+  if (endpoint.IsEmpty() || endpoint.FindCharInSet("; \t\r\n") != kNotFound) {
+    return NS_ERROR_MALFORMED_URI;
   }
 
-  nsAutoCString proxyHost;
-  rv = proxyURI->GetHost(proxyHost);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  int32_t proxyPort;
-  rv = proxyURI->GetPort(&proxyPort);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  SetProxyResult("PROXY", proxyHost, proxyPort, aResult);
+  if (uri->SchemeIs("http")) {
+    aResult.AssignLiteral("PROXY ");
+  } else if (uri->SchemeIs("https")) {
+    aResult.AssignLiteral("HTTPS ");
+  } else if (uri->SchemeIs("socks4")) {
+    aResult.AssignLiteral("SOCKS4 ");
+  } else if (uri->SchemeIs("socks4a")) {
+    aResult.AssignLiteral("SOCKS4A ");
+  } else if (UsesRemoteDNS(spec)) {
+    aResult.AssignLiteral("SOCKS5 ");
+  } else {
+    return NS_ERROR_UNKNOWN_PROTOCOL;
+  }
+  aResult.Append(endpoint);
   return NS_OK;
 }
 

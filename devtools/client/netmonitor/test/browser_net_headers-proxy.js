@@ -37,24 +37,10 @@ add_task(async function () {
   );
 
   is(
-    document.querySelector(".headers-proxy-status .headers-summary-label")
-      .textContent,
-    "Proxy Status",
-    "The proxy status header is displayed"
-  );
-
-  is(
     document.querySelector(".headers-proxy-status .tabpanel-summary-value")
       .textContent,
     "200Connected",
     "The proxy status value showed correctly"
-  );
-
-  is(
-    document.querySelector(".headers-proxy-version .tabpanel-summary-label")
-      .textContent,
-    "Proxy Version",
-    "The proxy http version header is displayed"
   );
 
   is(
@@ -126,10 +112,12 @@ fakeProxy.identity.add(
   "localhost",
   serverBehindFakeProxy.identity.primaryPort
 );
+const authenticated = Promise.withResolvers();
 fakeProxy.registerPrefixHandler("/", (request, response) => {
   if (request.hasHeader("Proxy-Authorization")) {
     response.setStatusLine(request.httpVersion, 200, "OK");
     response.setHeader("Content-Type", "text/html", true);
+    authenticated.resolve(request.getHeader("Proxy-Authorization"));
     response.write("ok, got proxy auth");
   } else {
     response.setStatusLine(
@@ -145,14 +133,35 @@ fakeProxy.registerPrefixHandler("/", (request, response) => {
 
 const SERVER_URL = `http://localhost:${serverBehindFakeProxy.identity.primaryPort}`;
 
-// Test that `Proxy-Authorization` request header is not shown for in the headers panel
+// Test that `Proxy-Authorization` request header is not shown in the headers panel
 add_task(async function () {
-  await pushPref("network.proxy.type", 1);
-  await pushPref("network.proxy.http", "localhost");
-  await pushPref("network.proxy.http_port", fakeProxy.identity.primaryPort);
   await pushPref("network.proxy.allow_hijacking_localhost", true);
+  const pps = Cc["@mozilla.org/network/protocol-proxy-service;1"].getService(
+    Ci.nsIProtocolProxyService
+  );
+  const filter = {
+    QueryInterface: ChromeUtils.generateQI(["nsIProtocolProxyFilter"]),
+    applyFilter(uri, defaultProxy, callback) {
+      const proxy =
+        uri.prePath == SERVER_URL
+          ? pps.newProxyInfo(
+              "http",
+              "localhost",
+              fakeProxy.identity.primaryPort,
+              "",
+              "",
+              0,
+              0,
+              null
+            )
+          : defaultProxy;
+      callback.onProxyFilterResult(proxy);
+    },
+  };
+  pps.registerFilter(filter, 0);
+  registerCleanupFunction(() => pps.unregisterFilter(filter));
 
-  // Wait for initial primary password dialog after opening the tab.
+  // Wait for the proxy authentication prompt.
   const onDialog = TestUtils.topicObserved("common-dialog-loaded");
 
   const tab = await addTab(SERVER_URL, { waitForLoad: false });
@@ -170,8 +179,6 @@ add_task(async function () {
   const [subject] = await onDialog;
   const dialog = subject.Dialog;
 
-  ok(true, `Authentication dialog displayed`);
-
   info("Fill in login and password, and validate dialog");
   dialog.ui.loginTextbox.value = "user";
   dialog.ui.password1Textbox.value = "pass";
@@ -182,7 +189,11 @@ add_task(async function () {
   );
   dialog.ui.button0.click();
   await onDialogClosed;
-  ok(true, "Dialog is closed");
+  is(
+    await authenticated.promise,
+    "Basic " + btoa("user:pass"),
+    "The proxy received the credentials"
+  );
 
   const requestEl = await waitFor(() =>
     document.querySelector(".request-list-item")

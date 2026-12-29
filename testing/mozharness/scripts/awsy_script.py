@@ -207,6 +207,7 @@ class AWSY(TestingMixin, MercurialScript, TooltoolMixin, CodeCoverageMixin):
         if self.config["test_about_blank"]:
             test_file = os.path.join(self.awsy_libdir, "test_base_memory_usage.py")
             prefs_file = "base-prefs.json"
+            env.update(MOZ_DISABLE_NONLOCAL_CONNECTIONS="1", no_proxy="*")
         else:
             test_file = os.path.join(self.awsy_libdir, "test_memory_usage.py")
             prefs_file = "tp6-prefs.json"
