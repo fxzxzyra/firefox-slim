@@ -25,28 +25,29 @@ this.topSites = class extends ExtensionAPI {
           });
 
           if (options.includePinned) {
-            let pinnedLinks = NewTabUtils.pinnedLinks.links;
+            // Unpinning leaves empty slots. Keep the original positions and
+            // load icons on copies so the cached pins stay unchanged.
+            let pinnedLinks = NewTabUtils.pinnedLinks.links.flatMap(
+              (link, index) =>
+                link && (!link.searchTopSite || options.includeSearchShortcuts)
+                  ? [{ ...link, index }]
+                  : []
+            );
             if (options.includeFavicon) {
               pinnedLinks = NewTabUtils.placesProvider._faviconBytesToDataURI(
                 await NewTabUtils.placesProvider._addFavicons(pinnedLinks)
               );
             }
-            pinnedLinks.forEach((pinnedLink, index) => {
-              if (
-                pinnedLink &&
-                (!pinnedLink.searchTopSite || options.includeSearchShortcuts)
-              ) {
-                // Remove any dupes from history.
-                links = links.filter(
-                  link =>
-                    link.url != pinnedLink.url &&
-                    (!options.onePerDomain ||
-                      NewTabUtils.extractSite(link.url) !=
-                        pinnedLink.baseDomain)
-                );
-                links.splice(index, 0, pinnedLink);
-              }
-            });
+            for (const pinnedLink of pinnedLinks) {
+              // Remove any dupes from history.
+              links = links.filter(
+                link =>
+                  link.url != pinnedLink.url &&
+                  (!options.onePerDomain ||
+                    NewTabUtils.extractSite(link.url) != pinnedLink.baseDomain)
+              );
+              links.splice(pinnedLink.index, 0, pinnedLink);
+            }
           }
 
           // Convert links to search shortcuts, if necessary.

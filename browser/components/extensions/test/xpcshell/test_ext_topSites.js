@@ -104,7 +104,6 @@ add_task(async function test_topSites() {
     return { url: v.url, title: v.title, favicon: undefined, type: "url" };
   });
 
-  // Test that results from all providers are returned by default.
   let extension = ExtensionTestUtils.loadExtension({
     manifest: {
       permissions: ["topSites"],
@@ -167,7 +166,7 @@ add_task(async function test_topSites() {
   Services.prefs.clearUserPref(SEARCH_SHORTCUTS_ENABLED_PREF);
 });
 
-// Test pinned likns and search shortcuts.
+// Test pinned links and search shortcuts.
 add_task(async function test_topSites_complete() {
   Services.prefs.setBoolPref(SEARCH_SHORTCUTS_ENABLED_PREF, true);
 
@@ -275,7 +274,6 @@ add_task(async function test_topSites_complete() {
   );
 
   // Test no shortcuts.
-  dump(JSON.stringify(await getSites({ includePinned: true })) + "\n");
   Assert.ok(
     !(await getSites({ includePinned: true })).some(
       link => link.type == "search"
@@ -319,6 +317,21 @@ add_task(async function test_topSites_complete() {
     !links.find(link => link.url == "http://pinned1.com/"),
     "Check unvisited pinned links are not returned."
   );
+
+  // Removing the first pin leaves a gap before the pinned search shortcut.
+  NewTabUtils.pinnedLinks.unpin({ url: "http://pinned1.com/" });
+  const withGap = await getSites({
+    includePinned: true,
+    includeSearchShortcuts: true,
+    includeFavicon: true,
+    limit: 2,
+  });
+  Assert.equal(
+    withGap[1].url,
+    "http://search1.com/",
+    "The second pin keeps its position"
+  );
+  Assert.equal(withGap[1].favicon, IMAGE_1x1, "The remaining pin has its icon");
 
   await extension.unload();
 

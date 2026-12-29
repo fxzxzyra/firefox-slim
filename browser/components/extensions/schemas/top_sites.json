@@ -15,13 +15,13 @@
   },
   {
     "namespace": "topSites",
-    "description": "Use the chrome.topSites API to access the top sites that are displayed on the new tab page. ",
+    "description": "Use the chrome.topSites API to access frequently visited and pinned sites.",
     "permissions": ["topSites"],
     "types": [
       {
         "id": "MostVisitedURL",
         "type": "object",
-        "description": "An object encapsulating a most visited URL, such as the URLs on the new tab page.",
+        "description": "A frequently visited site or pinned shortcut.",
         "properties": {
           "url": {
             "type": "string",
@@ -71,7 +71,7 @@
                 "maximum": 100,
                 "minimum": 1,
                 "optional": true,
-                "description": "The number of top sites to return, defaults to the value used by Firefox"
+                "description": "The maximum number of sites to return."
               },
               "onePerDomain": {
                 "type": "boolean",
@@ -83,7 +83,7 @@
                 "type": "boolean",
                 "default": false,
                 "optional": true,
-                "description": "Include sites that the user has blocked from appearing on the Firefox new tab."
+                "description": "Include sites the user has blocked from Top Sites."
               },
               "includeFavicon": {
                 "type": "boolean",
@@ -95,19 +95,19 @@
                 "type": "boolean",
                 "default": false,
                 "optional": true,
-                "description": "Include sites that the user has pinned on the Firefox new tab."
+                "description": "Include pinned sites."
               },
               "includeSearchShortcuts": {
                 "type": "boolean",
                 "default": false,
                 "optional": true,
-                "description": "Include search shortcuts appearing on the Firefox new tab."
+                "description": "Include search shortcuts."
               },
               "newtab": {
                 "type": "boolean",
                 "default": false,
                 "optional": true,
-                "description": "Return the sites that exactly appear on the user's new-tab page. When true, all other options are ignored except limit and includeFavicon. If the user disabled newtab Top Sites, the newtab parameter will be ignored."
+                "description": "Accepted for compatibility. The other options determine the results."
               }
             },
             "default": {},
