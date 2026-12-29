@@ -19,8 +19,6 @@ class nsSystemAlertsService : public nsIAlertsService,
 
   nsSystemAlertsService();
 
-  nsresult Init();
-
   bool IsActiveListener(const nsAString& aAlertName,
                         nsAlertsIconListener* aListener);
   void RemoveListener(const nsAString& aAlertName,

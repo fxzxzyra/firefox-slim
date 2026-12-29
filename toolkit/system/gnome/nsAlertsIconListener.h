@@ -41,18 +41,11 @@ class nsAlertsIconListener : public nsISupports {
  protected:
   virtual ~nsAlertsIconListener();
 
-  /**
-   * The only difference between libnotify.so.4 and libnotify.so.1 for these
-   * symbols is that notify_notification_new takes three arguments in
-   * libnotify.so.4 and four in libnotify.so.1. Passing the fourth argument as
-   * NULL is binary compatible.
-   */
   using NotifyActionCallback = void (*)(NotifyNotification*, char*, gpointer);
   using notify_is_initted_t = bool (*)();
   using notify_init_t = bool (*)(const char*);
   using notify_get_server_caps_t = GList* (*)();
   using notify_notification_new_t = NotifyNotification* (*)(const char*,
-                                                            const char*,
                                                             const char*,
                                                             const char*);
   using notify_notification_show_t = bool (*)(void*, GError**);

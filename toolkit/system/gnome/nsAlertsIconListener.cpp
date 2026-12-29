@@ -128,11 +128,8 @@ nsAlertsIconListener::nsAlertsIconListener(
   if (!libNotifyHandle && !libNotifyNotAvail) {
     libNotifyHandle = dlopen("libnotify.so.4", RTLD_LAZY);
     if (!libNotifyHandle) {
-      libNotifyHandle = dlopen("libnotify.so.1", RTLD_LAZY);
-      if (!libNotifyHandle) {
-        libNotifyNotAvail = true;
-        return;
-      }
+      libNotifyNotAvail = true;
+      return;
     }
 
     notify_is_initted =
@@ -164,6 +161,7 @@ nsAlertsIconListener::nsAlertsIconListener(
         !notify_notification_add_action || !notify_notification_close) {
       dlclose(libNotifyHandle);
       libNotifyHandle = nullptr;
+      libNotifyNotAvail = true;
     }
   }
 }
@@ -177,7 +175,7 @@ nsresult nsAlertsIconListener::ShowAlert(imgIContainer* aImage) {
   if (!mBackend->IsActiveListener(mAlertName, this)) return NS_OK;
 
   mNotification = notify_notification_new(mAlertTitle.get(), mAlertText.get(),
-                                          nullptr, nullptr);
+                                          nullptr);
 
   if (!mNotification) return NS_ERROR_OUT_OF_MEMORY;
 

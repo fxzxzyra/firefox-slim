@@ -8,11 +8,8 @@ with Files("**"):
 
 SOURCES += [
     "nsAlertsIconListener.cpp",
-    "nsSystemAlertsService.cpp",
-]
-
-SOURCES += [
     "nsGIOService.cpp",
+    "nsSystemAlertsService.cpp",
 ]
 
 XPCOM_MANIFESTS += [

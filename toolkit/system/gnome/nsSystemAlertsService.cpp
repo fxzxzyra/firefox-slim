@@ -25,9 +25,6 @@ NS_IMPL_COMPONENT_FACTORY(nsIAlertsService) {
   }
 
   RefPtr service = mozilla::MakeRefPtr<nsSystemAlertsService>();
-  if (NS_FAILED(service->Init())) {
-    return nullptr;
-  }
   return service.forget().downcast<nsIAlertsService>();
 #else
   // The libnotify backend requires D-Bus as well.
@@ -47,8 +44,6 @@ NS_INTERFACE_MAP_END
 nsSystemAlertsService::nsSystemAlertsService() = default;
 
 nsSystemAlertsService::~nsSystemAlertsService() = default;
-
-nsresult nsSystemAlertsService::Init() { return NS_OK; }
 
 NS_IMETHODIMP nsSystemAlertsService::ShowAlert(
     nsIAlertNotification* /*aAlert*/, nsIObserver* /*aAlertListener*/) {
