@@ -307,8 +307,6 @@ JS_PUBLIC_API bool js::IsSystemRealm(JS::Realm* realm) {
   return realm->isSystem();
 }
 
-JS_PUBLIC_API bool js::IsSystemZone(Zone* zone) { return zone->isSystemZone(); }
-
 JS_PUBLIC_API bool js::IsFunctionObject(JSObject* obj) {
   return obj->is<JSFunction>();
 }
@@ -527,34 +525,10 @@ extern JS_PUBLIC_API bool js::AreGCGrayBitsValid(JSRuntime* rt) {
   return rt->gc.areGrayBitsValid();
 }
 
-JS_PUBLIC_API bool js::ZoneGlobalsAreAllGray(JS::Zone* zone) {
-  for (RealmsInZoneIter realm(zone); !realm.done(); realm.next()) {
-    JSObject* obj = realm->unsafeUnbarrieredMaybeGlobal();
-    if (!obj || !JS::ObjectIsMarkedGray(obj)) {
-      return false;
-    }
-  }
-  return true;
-}
-
 JS_PUBLIC_API bool js::IsCompartmentZoneSweepingOrCompacting(
     JS::Compartment* comp) {
   MOZ_ASSERT(comp);
   return comp->zone()->isGCSweepingOrCompacting();
-}
-
-JS_PUBLIC_API void js::TraceGrayWrapperTargets(JSTracer* trc, Zone* zone) {
-  JS::AutoSuppressGCAnalysis nogc;
-
-  for (CompartmentsInZoneIter comp(zone); !comp.done(); comp.next()) {
-    for (auto iter = comp->objectWrapperMappings(); !iter.done(); iter.next()) {
-      JSObject* target = iter.get().key();
-      if (target->isMarkedGray()) {
-        TraceManuallyBarrieredEdge(trc, &target, "gray CCW target");
-        MOZ_ASSERT(target == iter.get().key());
-      }
-    }
-  }
 }
 
 JSLinearString* JS::detail::StringToLinearStringSlow(JSContext* cx,

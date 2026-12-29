@@ -15,7 +15,6 @@
 #include "js/TraceKind.h"
 
 namespace JS {
-class AutoRequireNoGC;
 class SliceBudget;
 }  // namespace JS
 
@@ -109,20 +108,6 @@ struct WeakMapTracer {
 extern JS_PUBLIC_API void TraceWeakMaps(WeakMapTracer* trc);
 
 extern JS_PUBLIC_API bool AreGCGrayBitsValid(JSRuntime* rt);
-
-extern JS_PUBLIC_API bool ZoneGlobalsAreAllGray(JS::Zone* zone);
-
-extern JS_PUBLIC_API void TraceGrayWrapperTargets(JSTracer* trc,
-                                                  JS::Zone* zone);
-
-using IterateGCThingCallback = void (*)(void*, JS::GCCellPtr,
-                                        const JS::AutoRequireNoGC&);
-
-/**
- * Invoke cellCallback on every gray JSObject in the given zone.
- */
-extern JS_PUBLIC_API void IterateGrayObjects(
-    JS::Zone* zone, IterateGCThingCallback cellCallback, void* data);
 
 #if defined(JS_GC_ZEAL) || defined(DEBUG)
 // Trace the heap and check there are no black to gray edges. These are

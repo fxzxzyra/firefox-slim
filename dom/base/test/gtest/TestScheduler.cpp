@@ -174,11 +174,9 @@ void TestCC::RunSlices(int aNumSlices) {
 void TestCC::EndCycleCollectionCallback() {
   // nsJSContext::EndCycleCollectionCallback
   CycleCollectorResults results;
-  results.mFreedGCed = 10;
-  results.mFreedJSZones = 2;
+  results.mFreedGCed = 251;
   mScheduler.NoteCCEnd(results, Now());
 
-  // Because > 0 zones were freed.
   EXPECT_TRUE(mScheduler.NeedsGCAfterCC());
 }
 
@@ -349,4 +347,19 @@ TEST(TestScheduler, Idle)
 TEST(TestScheduler, NonIdle)
 {
   EXPECT_TRUE(BasicScenario(scheduler, &gc, &ccNonIdle));
+}
+
+TEST(TestScheduler, ObjectsWaitingForGC)
+{
+  CCGCScheduler localScheduler;
+  CycleCollectorResults results;
+  localScheduler.NoteCCBegin();
+  results.mFreedGCed = 250;
+  localScheduler.NoteCCEnd(results, Now());
+  EXPECT_FALSE(localScheduler.NeedsGCAfterCC());
+
+  localScheduler.NoteCCBegin();
+  results.mFreedGCed = 1;
+  localScheduler.NoteCCEnd(results, Now());
+  EXPECT_TRUE(localScheduler.NeedsGCAfterCC());
 }

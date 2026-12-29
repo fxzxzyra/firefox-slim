@@ -91,8 +91,6 @@
 // For JS objects, the cycle collector is only looking at gray objects. If a
 // gray object is touched during ICC, it will be made black by UnmarkGray.
 // Thus, if a JS object has become black during the ICC, we treat it as live.
-// Merged JS zones have to be handled specially: we scan all zone globals.
-// If any are black, we treat the zone as being black.
 
 // Safety
 //
@@ -1228,9 +1226,6 @@ class nsCycleCollector : public nsIMemoryReporter {
 
   nsPurpleBuffer mPurpleBuf;
 
-  uint32_t mUnmergedNeeded;
-  uint32_t mMergedInARow;
-
   RefPtr<JSPurpleBuffer> mJSPurpleBuffer;
 
  private:
@@ -1303,7 +1298,6 @@ class nsCycleCollector : public nsIMemoryReporter {
   void FixGrayBits(bool aIsShutdown, TimeLog& aTimeLog);
   bool IsIncrementalGCInProgress();
   void FinishAnyIncrementalGCInProgress();
-  bool ShouldMergeZones(ccIsManual aIsManual);
   void MaybeInitLogger(bool aIsShutdown, bool aForGC);
 
   void BeginCollection(CCReason aReason, ccIsManual aIsManual,
@@ -1376,8 +1370,6 @@ struct CCIntervalMarker : public mozilla::BaseMarkerType<CCIntervalMarker> {
       {"mAnyManual", MS::InputType::Boolean, "Manually Triggered",
        MS::Format::Integer},
       {"mForcedGC", MS::InputType::Boolean, "GC Forced", MS::Format::Integer},
-      {"mMergedZones", MS::InputType::Boolean, "Zones Merged",
-       MS::Format::Integer},
       {"mForgetSkippable", MS::InputType::Uint32, "Forget Skippables",
        MS::Format::Integer},
       {"mVisitedRefCounted", MS::InputType::Uint32,
@@ -1387,8 +1379,6 @@ struct CCIntervalMarker : public mozilla::BaseMarkerType<CCIntervalMarker> {
       {"mFreedRefCounted", MS::InputType::Uint32, "Refcounted Objects Freed",
        MS::Format::Integer},
       {"mFreedGCed", MS::InputType::Uint32, "GC Objects Freed",
-       MS::Format::Integer},
-      {"mFreedJSZones", MS::InputType::Uint32, "JS Zones Freed",
        MS::Format::Integer},
       {"mRemovedPurples", MS::InputType::Uint32,
        "Objects Removed From Purple Buffer", MS::Format::Integer}};
@@ -1401,10 +1391,10 @@ struct CCIntervalMarker : public mozilla::BaseMarkerType<CCIntervalMarker> {
       mozilla::baseprofiler::SpliceableJSONWriter& aWriter, bool aIsStart,
       const mozilla::ProfilerString8View& aReason,
       uint32_t aForgetSkippableBeforeCC, uint32_t aSuspectedAtCCStart,
-      uint32_t aRemovedPurples, bool aForcedGC, bool aMergedZones,
-      bool aAnyManual, uint32_t aVisitedRefCounted, uint32_t aVisitedGCed,
-      uint32_t aFreedRefCounted, uint32_t aFreedGCed, uint32_t aFreedJSZones,
-      uint32_t aNumSlices, mozilla::TimeDuration aMaxSliceTime) {
+      uint32_t aRemovedPurples, bool aForcedGC, bool aAnyManual,
+      uint32_t aVisitedRefCounted, uint32_t aVisitedGCed,
+      uint32_t aFreedRefCounted, uint32_t aFreedGCed, uint32_t aNumSlices,
+      mozilla::TimeDuration aMaxSliceTime) {
     if (aIsStart) {
       aWriter.StringProperty("mReason", aReason);
       aWriter.IntProperty("mSuspected", aSuspectedAtCCStart);
@@ -1417,12 +1407,10 @@ struct CCIntervalMarker : public mozilla::BaseMarkerType<CCIntervalMarker> {
 
       aWriter.BoolProperty("mAnyManual", aAnyManual);
       aWriter.BoolProperty("mForcedGC", aForcedGC);
-      aWriter.BoolProperty("mMergedZones", aMergedZones);
       aWriter.IntProperty("mVisitedRefCounted", aVisitedRefCounted);
       aWriter.IntProperty("mVisitedGCed", aVisitedGCed);
       aWriter.IntProperty("mFreedRefCounted", aFreedRefCounted);
       aWriter.IntProperty("mFreedGCed", aFreedGCed);
-      aWriter.IntProperty("mFreedJSZones", aFreedJSZones);
     }
   }
 };
@@ -2008,10 +1996,8 @@ class CCGraphBuilder final : public nsCycleCollectionTraversalCallback,
   EdgePool::Builder mEdgeBuilder;
   MOZ_INIT_OUTSIDE_CTOR PtrInfo* mCurrPi;
   nsCycleCollectionParticipant* mJSParticipant;
-  nsCycleCollectionParticipant* mJSZoneParticipant;
   nsCString mNextEdgeName;
   RefPtr<nsCycleCollectorLogger> mLogger;
-  bool mMergeZones;
   UniquePtr<NodePool::Enumerator> mCurrNode;
   uint32_t mNoteChildCount;
   const bool& mFreeingSnowWhite;
@@ -2028,7 +2014,7 @@ class CCGraphBuilder final : public nsCycleCollectionTraversalCallback,
  public:
   CCGraphBuilder(CCGraph& aGraph, CycleCollectorResults& aResults,
                  CycleCollectedJSRuntime* aCCRuntime,
-                 nsCycleCollectorLogger* aLogger, bool aMergeZones,
+                 nsCycleCollectorLogger* aLogger,
                  const bool& aFreeingSnowWhite);
   virtual ~CCGraphBuilder();
 
@@ -2115,31 +2101,18 @@ class CCGraphBuilder final : public nsCycleCollectionTraversalCallback,
     }
     ++childPi->mInternalRefs;
   }
-
-  JS::Zone* MergeZone(JS::GCCellPtr aGcthing) {
-    if (!mMergeZones) {
-      return nullptr;
-    }
-    JS::Zone* zone = JS::GetTenuredGCThingZone(aGcthing);
-    if (js::IsSystemZone(zone)) {
-      return nullptr;
-    }
-    return zone;
-  }
 };
 
 CCGraphBuilder::CCGraphBuilder(CCGraph& aGraph, CycleCollectorResults& aResults,
                                CycleCollectedJSRuntime* aCCRuntime,
                                nsCycleCollectorLogger* aLogger,
-                               bool aMergeZones, const bool& aFreeingSnowWhite)
+                               const bool& aFreeingSnowWhite)
     : mGraph(aGraph),
       mResults(aResults),
       mNodeBuilder(aGraph.mNodes),
       mEdgeBuilder(aGraph.mEdges),
       mJSParticipant(nullptr),
-      mJSZoneParticipant(nullptr),
       mLogger(aLogger),
-      mMergeZones(aMergeZones),
       mNoteChildCount(0),
       mFreeingSnowWhite(aFreeingSnowWhite) {
   // 4096 is an allocation bucket size.
@@ -2148,7 +2121,6 @@ CCGraphBuilder::CCGraphBuilder(CCGraph& aGraph, CycleCollectorResults& aResults,
 
   if (aCCRuntime) {
     mJSParticipant = aCCRuntime->GCThingParticipant();
-    mJSZoneParticipant = aCCRuntime->ZoneParticipant();
   }
 
   if (mLogger) {
@@ -2158,8 +2130,6 @@ CCGraphBuilder::CCGraphBuilder(CCGraph& aGraph, CycleCollectorResults& aResults,
       mWantAllTraces = true;  // for nsCycleCollectionNoteRootCallback
     }
   }
-
-  mMergeZones = mMergeZones && MOZ_LIKELY(!WantAllTraces());
 
   MOZ_ASSERT(nsCycleCollectionNoteRootCallback::WantAllTraces() ==
              nsCycleCollectionTraversalCallback::WantAllTraces());
@@ -2298,13 +2268,7 @@ CCGraphBuilder::NoteXPCOMRoot(nsISupports* aRoot,
 }
 
 NS_IMETHODIMP_(void)
-CCGraphBuilder::NoteJSRoot(JSObject* aRoot) {
-  if (JS::Zone* zone = MergeZone(JS::GCCellPtr(aRoot))) {
-    NoteRoot(zone, mJSZoneParticipant);
-  } else {
-    NoteRoot(aRoot, mJSParticipant);
-  }
-}
+CCGraphBuilder::NoteJSRoot(JSObject* aRoot) { NoteRoot(aRoot, mJSParticipant); }
 
 NS_IMETHODIMP_(void)
 CCGraphBuilder::NoteNativeRoot(void* aRoot,
@@ -2412,11 +2376,7 @@ CCGraphBuilder::NoteJSChild(JS::GCCellPtr aChild) {
   }
 
   if (GCThingIsGrayCCThing(aChild) || MOZ_UNLIKELY(WantAllTraces())) {
-    if (JS::Zone* zone = MergeZone(aChild)) {
-      NoteChild(zone, mJSZoneParticipant, edgeName);
-    } else {
-      NoteChild(aChild.asCell(), mJSParticipant, edgeName);
-    }
+    NoteChild(aChild.asCell(), mJSParticipant, edgeName);
   }
 }
 
@@ -2434,9 +2394,6 @@ PtrInfo* CCGraphBuilder::AddWeakMapNode(JS::GCCellPtr aNode) {
     return nullptr;
   }
 
-  if (JS::Zone* zone = MergeZone(aNode)) {
-    return AddNode(zone, mJSZoneParticipant);
-  }
   return AddNode(aNode.asCell(), mJSParticipant);
 }
 
@@ -3071,8 +3028,6 @@ void nsCycleCollector::ScanIncrementalRoots(FloodBlackQueue& aQueue) {
   bool hasJSRuntime = !!mCCJSRuntime;
   nsCycleCollectionParticipant* jsParticipant =
       hasJSRuntime ? mCCJSRuntime->GCThingParticipant() : nullptr;
-  nsCycleCollectionParticipant* zoneParticipant =
-      hasJSRuntime ? mCCJSRuntime->ZoneParticipant() : nullptr;
   bool hasLogger = !!mLogger;
 
   NodePool::Enumerator etor(mGraph.mNodes);
@@ -3097,11 +3052,6 @@ void nsCycleCollector::ScanIncrementalRoots(FloodBlackQueue& aQueue) {
       if (pi->mParticipant == jsParticipant) {
         JS::GCCellPtr ptr(pi->mPointer, JS::GCThingTraceKind(pi->mPointer));
         if (GCThingIsGrayCCThing(ptr)) {
-          continue;
-        }
-      } else if (pi->mParticipant == zoneParticipant) {
-        JS::Zone* zone = static_cast<JS::Zone*>(pi->mPointer);
-        if (js::ZoneGlobalsAreAllGray(zone)) {
           continue;
         }
       } else {
@@ -3308,15 +3258,10 @@ bool nsCycleCollector::CollectWhite() {
 
   uint32_t numWhiteNodes = 0;
   uint32_t numWhiteGCed = 0;
-  uint32_t numWhiteJSZones = 0;
 
   {
     JS::AutoAssertNoGC nogc;
     ClearWhiteJSWeakRefTargets();
-
-    bool hasJSRuntime = !!mCCJSRuntime;
-    nsCycleCollectionParticipant* zoneParticipant =
-        hasJSRuntime ? mCCJSRuntime->ZoneParticipant() : nullptr;
 
     NodePool::Enumerator etor(mGraph.mNodes);
     while (!etor.IsDone()) {
@@ -3325,16 +3270,9 @@ bool nsCycleCollector::CollectWhite() {
         if (pinfo->IsGrayJS()) {
           MOZ_ASSERT(mCCJSRuntime);
           ++numWhiteGCed;
-          JS::Zone* zone;
-          if (MOZ_UNLIKELY(pinfo->mParticipant == zoneParticipant)) {
-            ++numWhiteJSZones;
-            zone = static_cast<JS::Zone*>(pinfo->mPointer);
-          } else {
-            JS::GCCellPtr ptr(pinfo->mPointer,
-                              JS::GCThingTraceKind(pinfo->mPointer));
-            zone = JS::GetTenuredGCThingZone(ptr);
-          }
-          mCCJSRuntime->AddZoneWaitingForGC(zone);
+          JS::GCCellPtr ptr(pinfo->mPointer,
+                            JS::GCThingTraceKind(pinfo->mPointer));
+          mCCJSRuntime->AddZoneWaitingForGC(JS::GetTenuredGCThingZone(ptr));
         } else {
           WhiteNode wn(pinfo);
           wn.Root();
@@ -3347,7 +3285,6 @@ bool nsCycleCollector::CollectWhite() {
 
   mResults.mFreedRefCounted += numWhiteNodes;
   mResults.mFreedGCed += numWhiteGCed;
-  mResults.mFreedJSZones += numWhiteJSZones;
 
   timeLog.Checkpoint("CollectWhite::Root");
 
@@ -3383,7 +3320,7 @@ bool nsCycleCollector::CollectWhite() {
   // Don't delete snow white objects immediately after unlinking.
   mKnownSnowWhiteCount = 0;
 
-  return numWhiteNodes > 0 || numWhiteGCed > 0 || numWhiteJSZones > 0;
+  return numWhiteNodes > 0 || numWhiteGCed > 0;
 }
 
 static bool IsGCThingWhiteInCCGraph(JS::GCCellPtr aPtr, void* aData) {
@@ -3462,9 +3399,7 @@ nsCycleCollector::nsCycleCollector()
       mWhiteNodeCount(0),
       mKnownSnowWhiteCount(0),
       mBeforeUnlinkCB(nullptr),
-      mForgetSkippableCB(nullptr),
-      mUnmergedNeeded(0),
-      mMergedInARow(0) {
+      mForgetSkippableCB(nullptr) {
 }
 
 nsCycleCollector::~nsCycleCollector() {
@@ -3679,9 +3614,8 @@ void nsCycleCollector::CleanupAfterCollection() {
   PROFILER_MARKER(
       "CC", GCCC, MarkerOptions(MarkerTiming::IntervalEnd(endTime)),
       CCIntervalMarker, /* aIsStart */ false, nullptr, 0, 0, 0,
-      mResults.mForcedGC, mResults.mMergedZones, mResults.mAnyManual,
-      mResults.mVisitedRefCounted, mResults.mVisitedGCed,
-      mResults.mFreedRefCounted, mResults.mFreedGCed, mResults.mFreedJSZones,
+      mResults.mForcedGC, mResults.mAnyManual, mResults.mVisitedRefCounted,
+      mResults.mVisitedGCed, mResults.mFreedRefCounted, mResults.mFreedGCed,
       mResults.mNumSlices, sCollectorData.get()->mStats->mMaxSliceTime);
 
   if (mCCJSRuntime) {
@@ -3785,8 +3719,8 @@ bool nsCycleCollector::Collect(CCReason aReason, ccIsManual aIsManual,
     // during FreeSnowWhite. mResults hasn't been reset yet, so it still
     // describes that CC.
     if (IsIdle()) {
-      bool collectedAny = mResults.mFreedRefCounted > 0 ||
-                          mResults.mFreedGCed > 0 || mResults.mFreedJSZones > 0;
+      bool collectedAny =
+          mResults.mFreedRefCounted > 0 || mResults.mFreedGCed > 0;
       if (aIsManual) {
         // Somebody has forced a CC, so run a new one, like we do below when we
         // finish an incremental CC in a manual Collect().
@@ -3903,39 +3837,6 @@ void nsCycleCollector::FinishAnyCurrentCollection() {
   MOZ_RELEASE_ASSERT(mGraph.IsEmpty(), "Failed to finish CC before GC");
 }
 
-// Don't merge too many times in a row, and do at least a minimum
-// number of unmerged CCs in a row.
-static const uint32_t kMinConsecutiveUnmerged = 3;
-static const uint32_t kMaxConsecutiveMerged = 3;
-
-bool nsCycleCollector::ShouldMergeZones(ccIsManual aIsManual) {
-  if (!mCCJSRuntime) {
-    return false;
-  }
-
-  MOZ_ASSERT(mUnmergedNeeded <= kMinConsecutiveUnmerged);
-  MOZ_ASSERT(mMergedInARow <= kMaxConsecutiveMerged);
-
-  if (mMergedInARow == kMaxConsecutiveMerged) {
-    MOZ_ASSERT(mUnmergedNeeded == 0);
-    mUnmergedNeeded = kMinConsecutiveUnmerged;
-  }
-
-  if (mUnmergedNeeded > 0) {
-    mUnmergedNeeded--;
-    mMergedInARow = 0;
-    return false;
-  }
-
-  if (aIsManual == CCIsNotManual && mCCJSRuntime->UsefulToMergeZones()) {
-    mMergedInARow++;
-    return true;
-  } else {
-    mMergedInARow = 0;
-    return false;
-  }
-}
-
 void nsCycleCollector::MaybeInitLogger(bool aIsShutdown, bool aForGC) {
   if (mLogger) {
     return;
@@ -3992,10 +3893,9 @@ void nsCycleCollector::BeginCollection(
       ProfilerString8View::WrapNullTerminatedString(CCReasonToString(aReason)),
       stats->mForgetSkippableBeforeCC, stats->mSuspected,
       stats->mRemovedPurples, ignoredResults.mForcedGC,
-      ignoredResults.mMergedZones, ignoredResults.mAnyManual,
-      ignoredResults.mVisitedRefCounted, ignoredResults.mVisitedGCed,
-      ignoredResults.mFreedRefCounted, ignoredResults.mFreedGCed,
-      ignoredResults.mFreedJSZones, ignoredResults.mNumSlices, TimeDuration());
+      ignoredResults.mAnyManual, ignoredResults.mVisitedRefCounted,
+      ignoredResults.mVisitedGCed, ignoredResults.mFreedRefCounted,
+      ignoredResults.mFreedGCed, ignoredResults.mNumSlices, TimeDuration());
 
   // BeginCycleCollectionCallback() might have started an IGC, and we need
   // to finish it before we run FixGrayBits.
@@ -4029,12 +3929,10 @@ void nsCycleCollector::BeginCollection(
   mResults.Init();
   mResults.mSuspectedAtCCStart = SuspectedCount();
   mResults.mAnyManual = aIsManual;
-  bool mergeZones = ShouldMergeZones(aIsManual);
-  mResults.mMergedZones = mergeZones;
 
   MOZ_ASSERT(!mBuilder, "Forgot to clear mBuilder");
-  mBuilder = std::make_unique<CCGraphBuilder>(
-      mGraph, mResults, mCCJSRuntime, mLogger, mergeZones, mFreeingSnowWhite);
+  mBuilder = std::make_unique<CCGraphBuilder>(mGraph, mResults, mCCJSRuntime,
+                                              mLogger, mFreeingSnowWhite);
   timeLog.Checkpoint("BeginCollection prepare graph builder");
 
   if (mCCJSRuntime) {

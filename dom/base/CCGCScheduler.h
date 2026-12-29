@@ -386,7 +386,7 @@ class CCGCScheduler {
   // If we collected a substantial amount of cycles, poke the GC since more
   // objects might be unreachable now.
   bool NeedsGCAfterCC() const {
-    return mCCollectedWaitingForGC > 250 || mCCollectedZonesWaitingForGC > 0 ||
+    return mCCollectedWaitingForGC > 250 ||
            mLikelyShortLivingObjectsNeedingGC > 2500 || mNeedsGCAfterCC;
   }
 
@@ -535,7 +535,6 @@ class CCGCScheduler {
 
  public:
   uint32_t mCCollectedWaitingForGC = 0;
-  uint32_t mCCollectedZonesWaitingForGC = 0;
   uint32_t mLikelyShortLivingObjectsNeedingGC = 0;
 
   // Configuration parameters

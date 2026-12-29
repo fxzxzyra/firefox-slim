@@ -988,11 +988,6 @@ static void MaybeLogStats(const CycleCollectorResults& aResults,
 
   TimeDuration delta = GetCollectionTimeDelta();
 
-  nsCString mergeMsg;
-  if (aResults.mMergedZones) {
-    mergeMsg.AssignLiteral(" merged");
-  }
-
   nsCString gcMsg;
   if (aResults.mForcedGC) {
     gcMsg.AssignLiteral(", forced a GC");
@@ -1000,8 +995,8 @@ static void MaybeLogStats(const CycleCollectorResults& aResults,
 
   const char16_t* kFmt =
       u"CC(T+%.1f)[%s-%i] max pause: %.fms, total time: %.fms, slices: %lu, "
-      u"suspected: %lu, visited: %lu RCed and %lu%s GCed, collected: %lu "
-      u"RCed and %lu GCed (%lu|%lu|%lu waiting for GC)%s\n"
+      u"suspected: %lu, visited: %lu RCed and %lu GCed, collected: %lu "
+      u"RCed and %lu GCed (%lu|%lu waiting for GC)%s\n"
       u"ForgetSkippable %lu times before CC, min: %.f ms, max: %.f ms, avg: "
       u"%.f ms, total: %.f ms, max sync: %.f ms, removed: %lu";
   nsString msg;
@@ -1011,9 +1006,8 @@ static void MaybeLogStats(const CycleCollectorResults& aResults,
       sCCStats->mMaxSliceTime.ToMilliseconds(),
       sCCStats->mTotalSliceTime.ToMilliseconds(), aResults.mNumSlices,
       sCCStats->mSuspected, aResults.mVisitedRefCounted, aResults.mVisitedGCed,
-      mergeMsg.get(), aResults.mFreedRefCounted, aResults.mFreedGCed,
+      aResults.mFreedRefCounted, aResults.mFreedGCed,
       sScheduler->mCCollectedWaitingForGC,
-      sScheduler->mCCollectedZonesWaitingForGC,
       sScheduler->mLikelyShortLivingObjectsNeedingGC, gcMsg.get(),
       sCCStats->mForgetSkippableBeforeCC,
       sCCStats->mMinForgetSkippableTime.ToMilliseconds(),
@@ -1055,7 +1049,6 @@ static void MaybeNotifyStats(const CycleCollectorResults& aResults,
       u"\"RCed\": %lu, "
       u"\"GCed\": %lu }, "
       u"\"waiting_for_gc\": %lu, "
-      u"\"zones_waiting_for_gc\": %lu, "
       u"\"short_living_objects_waiting_for_gc\": %lu, "
       u"\"forced_gc\": %d, "
       u"\"forget_skippable\": { "
@@ -1077,7 +1070,6 @@ static void MaybeNotifyStats(const CycleCollectorResults& aResults,
       aResults.mVisitedRefCounted, aResults.mVisitedGCed,
       aResults.mFreedRefCounted, aResults.mFreedGCed,
       sScheduler->mCCollectedWaitingForGC,
-      sScheduler->mCCollectedZonesWaitingForGC,
       sScheduler->mLikelyShortLivingObjectsNeedingGC, aResults.mForcedGC,
       sCCStats->mForgetSkippableBeforeCC,
       sCCStats->mMinForgetSkippableTime.ToMilliseconds(),

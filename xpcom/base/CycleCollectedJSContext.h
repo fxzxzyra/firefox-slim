@@ -46,20 +46,17 @@ struct CycleCollectorResults {
   void Init() {
     mForcedGC = false;
     mSuspectedAtCCStart = 0;
-    mMergedZones = false;
     mAnyManual = false;
     mVisitedRefCounted = 0;
     mVisitedGCed = 0;
     mFreedRefCounted = 0;
     mFreedGCed = 0;
-    mFreedJSZones = 0;
     mNumSlices = 1;
     // mNumSlices is initialized to one, because we call Init() after the
     // per-slice increment of mNumSlices has already occurred.
   }
 
   bool mForcedGC;
-  bool mMergedZones;
   // mAnyManual is true if any slice was manually triggered, and at shutdown.
   bool mAnyManual;
   uint32_t mSuspectedAtCCStart;
@@ -67,7 +64,6 @@ struct CycleCollectorResults {
   uint32_t mVisitedGCed;
   uint32_t mFreedRefCounted;
   uint32_t mFreedGCed;
-  uint32_t mFreedJSZones;
   uint32_t mNumSlices;
 };
 

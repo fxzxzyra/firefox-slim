@@ -174,7 +174,6 @@ void CCGCScheduler::NoteGCEnd() {
 
   mCleanupsSinceLastGC = 0;
   mCCollectedWaitingForGC = 0;
-  mCCollectedZonesWaitingForGC = 0;
   mLikelyShortLivingObjectsNeedingGC = 0;
 
   using mozilla::ipc::IdleSchedulerChild;
@@ -238,7 +237,6 @@ void CCGCScheduler::NoteCCBegin() { mIsCollectingCycles = true; }
 void CCGCScheduler::NoteCCEnd(const CycleCollectorResults& aResults,
                               TimeStamp aWhen) {
   mCCollectedWaitingForGC += aResults.mFreedGCed;
-  mCCollectedZonesWaitingForGC += aResults.mFreedJSZones;
   mIsCollectingCycles = false;
   mLastCCEndTime = aWhen;
   mNeedsFullCC = CCReason::NO_REASON;

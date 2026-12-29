@@ -54,32 +54,6 @@ class JSGCThingParticipant : public nsCycleCollectionParticipant {
   NS_DECL_CYCLE_COLLECTION_CLASS_NAME_METHOD(JSGCThingParticipant)
 };
 
-class JSZoneParticipant : public nsCycleCollectionParticipant {
- public:
-  constexpr JSZoneParticipant() : nsCycleCollectionParticipant(false) {}
-
-  NS_IMETHOD_(void) Root(void*) override {
-    MOZ_ASSERT(false, "Don't call Root on GC things");
-  }
-
-  NS_IMETHOD_(void) Unlink(void*) override {
-    MOZ_ASSERT(false, "Don't call Unlink on GC things, as they may be dead");
-  }
-
-  NS_IMETHOD_(void) Unroot(void*) override {
-    MOZ_ASSERT(false, "Don't call Unroot on GC things, as they may be dead");
-  }
-
-  NS_IMETHOD_(void) DeleteCycleCollectable(void*) override {
-    MOZ_ASSERT(false, "Can't directly delete a cycle collectable GC thing");
-  }
-
-  NS_IMETHOD TraverseNative(void* aPtr,
-                            nsCycleCollectionTraversalCallback& aCb) override;
-
-  NS_DECL_CYCLE_COLLECTION_CLASS_NAME_METHOD(JSZoneParticipant)
-};
-
 class IncrementalFinalizeRunnable;
 
 enum WhichJSHolders { AllJSHolders, JSHoldersRequiredForGrayMarking };
@@ -316,7 +290,6 @@ class JSHolderList::Iter {
 
 class CycleCollectedJSRuntime {
   friend class JSGCThingParticipant;
-  friend class JSZoneParticipant;
   friend class IncrementalFinalizeRunnable;
   friend class CycleCollectedJSContext;
 
@@ -362,15 +335,8 @@ class CycleCollectedJSRuntime {
     return false;  // We did nothing.
   }
 
-  enum TraverseSelect { TRAVERSE_CPP, TRAVERSE_FULL };
-
-  void TraverseGCThing(TraverseSelect aTs, JS::GCCellPtr aThing,
+  void TraverseGCThing(JS::GCCellPtr aThing,
                        nsCycleCollectionTraversalCallback& aCb);
-
-  void TraverseZone(JS::Zone* aZone, nsCycleCollectionTraversalCallback& aCb);
-
-  static void TraverseObjectShim(void* aData, JS::GCCellPtr aThing,
-                                 const JS::AutoRequireNoGC& nogc);
 
   void TraverseNativeRoots(nsCycleCollectionNoteRootCallback& aCb);
 
@@ -512,10 +478,8 @@ class CycleCollectedJSRuntime {
 #endif
 
   nsCycleCollectionParticipant* GCThingParticipant();
-  nsCycleCollectionParticipant* ZoneParticipant();
 
   nsresult TraverseRoots(nsCycleCollectionNoteRootCallback& aCb);
-  virtual bool UsefulToMergeZones() const;
   void FixWeakMappingGrayBits() const;
   void CheckGrayBits() const;
   bool AreGCGrayBitsValid() const;
@@ -564,8 +528,6 @@ class CycleCollectedJSRuntime {
   CycleCollectedJSContext* mContext;
 
   JSGCThingParticipant mGCThingCycleCollectorGlobal;
-
-  JSZoneParticipant mJSZoneCycleCollectorGlobal;
 
   JSRuntime* mJSRuntime;
   bool mHasPendingIdleGCTask;

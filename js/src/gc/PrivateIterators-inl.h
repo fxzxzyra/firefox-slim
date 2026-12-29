@@ -29,19 +29,6 @@ class ArenaCellIterUnderFinalize : public ArenaCellIter {
   }
 };
 
-class GrayObjectIter : public ZoneAllCellIter<js::gc::TenuredCell> {
- public:
-  explicit GrayObjectIter(JS::Zone* zone, AllocKind kind) {
-    initForTenuredIteration(zone, kind);
-  }
-
-  JSObject* get() const {
-    return ZoneAllCellIter<js::gc::TenuredCell>::get<JSObject>();
-  }
-  operator JSObject*() const { return get(); }
-  JSObject* operator->() const { return get(); }
-};
-
 class GCZonesIter {
   AllZonesIter zone;
 

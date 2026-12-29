@@ -365,28 +365,13 @@ JSGCThingParticipant::TraverseNative(void* aPtr,
       offsetof(CycleCollectedJSRuntime, mGCThingCycleCollectorGlobal));
 
   JS::GCCellPtr cellPtr(aPtr, JS::GCThingTraceKind(aPtr));
-  runtime->TraverseGCThing(CycleCollectedJSRuntime::TRAVERSE_FULL, cellPtr,
-                           aCb);
+  runtime->TraverseGCThing(cellPtr, aCb);
   return NS_OK;
 }
 
 // NB: This is only used to initialize the participant in
 // CycleCollectedJSRuntime. It should never be used directly.
 static JSGCThingParticipant sGCThingCycleCollectorGlobal;
-
-NS_IMETHODIMP
-JSZoneParticipant::TraverseNative(void* aPtr,
-                                  nsCycleCollectionTraversalCallback& aCb) {
-  auto runtime = reinterpret_cast<CycleCollectedJSRuntime*>(
-      reinterpret_cast<char*>(this) -
-      offsetof(CycleCollectedJSRuntime, mJSZoneCycleCollectorGlobal));
-
-  MOZ_ASSERT(!aCb.WantAllTraces());
-  JS::Zone* zone = static_cast<JS::Zone*>(aPtr);
-
-  runtime->TraverseZone(zone, aCb);
-  return NS_OK;
-}
 
 struct TraversalTracer : public js::GenericTracerImpl<TraversalTracer> {
   TraversalTracer(JSRuntime* aRt, nsCycleCollectionTraversalCallback& aCb)
@@ -452,31 +437,6 @@ bool TraversalTracer::onEdge(T** aThingPtr, const char* aName) {
 
   return true;
 }
-
-/*
- * The cycle collection participant for a Zone is intended to produce the same
- * results as if all of the gray GCthings in a zone were merged into a single
- * node, except for self-edges. This avoids the overhead of representing all of
- * the GCthings in the zone in the cycle collector graph, which should be much
- * faster if many of the GCthings in the zone are gray.
- *
- * Zone merging should not always be used, because it is a conservative
- * approximation of the true cycle collector graph that can incorrectly identify
- * some garbage objects as being live. For instance, consider two cycles that
- * pass through a zone, where one is garbage and the other is live. If we merge
- * the entire zone, the cycle collector will think that both are alive.
- *
- * We don't have to worry about losing track of a garbage cycle, because any
- * such garbage cycle incorrectly identified as live must contain at least one
- * C++ to JS edge, and XPConnect will always add the C++ object to the CC graph.
- * (This is in contrast to pure C++ garbage cycles, which must always be
- * properly identified, because we clear the purple buffer during every CC,
- * which may contain the last reference to a garbage cycle.)
- */
-
-// NB: This is only used to initialize the participant in
-// CycleCollectedJSRuntime. It should never be used directly.
-static const JSZoneParticipant sJSZoneCycleCollectorGlobal;
 
 static void JSObjectsTenuredCb(JS::GCContext* aGCContext, void* aData) {
   static_cast<CycleCollectedJSRuntime*>(aData)->JSObjectsTenured(aGCContext);
@@ -835,7 +795,6 @@ static bool ExtractExceptionInfo(JSContext* aCx, JS::Handle<JSObject*> aObj,
 CycleCollectedJSRuntime::CycleCollectedJSRuntime(JSContext* aCx)
     : mContext(nullptr),
       mGCThingCycleCollectorGlobal(sGCThingCycleCollectorGlobal),
-      mJSZoneCycleCollectorGlobal(sJSZoneCycleCollectorGlobal),
       mJSRuntime(JS_GetRuntime(aCx)),
       mHasPendingIdleGCTask(false),
       mPrevGCSliceCallback(nullptr),
@@ -1046,13 +1005,10 @@ void CycleCollectedJSRuntime::NoteGCThingXPCOMChildren(
 }
 
 void CycleCollectedJSRuntime::TraverseGCThing(
-    TraverseSelect aTs, JS::GCCellPtr aThing,
-    nsCycleCollectionTraversalCallback& aCb) {
+    JS::GCCellPtr aThing, nsCycleCollectionTraversalCallback& aCb) {
   bool isMarkedGray = JS::GCThingIsMarkedGrayInCC(aThing);
 
-  if (aTs == TRAVERSE_FULL) {
-    DescribeGCThing(!isMarkedGray, aThing, aCb);
-  }
+  DescribeGCThing(!isMarkedGray, aThing, aCb);
 
   // If this object is alive, then all of its children are alive. For JS
   // objects, the black-gray invariant ensures the children are also marked
@@ -1063,63 +1019,12 @@ void CycleCollectedJSRuntime::TraverseGCThing(
     return;
   }
 
-  if (aTs == TRAVERSE_FULL) {
-    NoteGCThingJSChildren(aThing, aCb);
-  }
+  NoteGCThingJSChildren(aThing, aCb);
 
   if (aThing.is<JSObject>()) {
     JSObject* obj = &aThing.as<JSObject>();
     NoteGCThingXPCOMChildren(JS::GetClass(obj), obj, aCb);
   }
-}
-
-struct TraverseObjectShimClosure {
-  nsCycleCollectionTraversalCallback& cb;
-  CycleCollectedJSRuntime* self;
-};
-
-void CycleCollectedJSRuntime::TraverseZone(
-    JS::Zone* aZone, nsCycleCollectionTraversalCallback& aCb) {
-  /*
-   * We treat the zone as being gray. We handle non-gray GCthings in the
-   * zone by not reporting their children to the CC. The black-gray invariant
-   * ensures that any JS children will also be non-gray, and thus don't need to
-   * be added to the graph. For C++ children, not representing the edge from the
-   * non-gray JS GCthings to the C++ object will keep the child alive.
-   *
-   * We don't allow zone merging in a WantAllTraces CC, because then these
-   * assumptions don't hold.
-   */
-  aCb.DescribeGCedNode(false, "JS Zone");
-
-  /*
-   * Every JS child of everything in the zone is either in the zone
-   * or is a cross-compartment wrapper. In the former case, we don't need to
-   * represent these edges in the CC graph because JS objects are not ref
-   * counted. In the latter case, the JS engine keeps a map of these wrappers,
-   * which we iterate over. Edges between compartments in the same zone will add
-   * unnecessary loop edges to the graph (bug 842137).
-   */
-  TraversalTracer trc(mJSRuntime, aCb);
-  js::TraceGrayWrapperTargets(&trc, aZone);
-
-  /*
-   * To find C++ children of things in the zone, we scan every JS Object in
-   * the zone. Only JS Objects can have C++ children.
-   */
-  TraverseObjectShimClosure closure = {aCb, this};
-  js::IterateGrayObjects(aZone, TraverseObjectShim, &closure);
-}
-
-/* static */
-void CycleCollectedJSRuntime::TraverseObjectShim(
-    void* aData, JS::GCCellPtr aThing, const JS::AutoRequireNoGC& nogc) {
-  TraverseObjectShimClosure* closure =
-      static_cast<TraverseObjectShimClosure*>(aData);
-
-  MOZ_ASSERT(aThing.is<JSObject>());
-  closure->self->TraverseGCThing(CycleCollectedJSRuntime::TRAVERSE_CPP, aThing,
-                                 closure->cb);
 }
 
 void CycleCollectedJSRuntime::TraverseNativeRoots(
@@ -1737,10 +1642,6 @@ nsCycleCollectionParticipant* CycleCollectedJSRuntime::GCThingParticipant() {
   return &mGCThingCycleCollectorGlobal;
 }
 
-nsCycleCollectionParticipant* CycleCollectedJSRuntime::ZoneParticipant() {
-  return &mJSZoneCycleCollectorGlobal;
-}
-
 nsresult CycleCollectedJSRuntime::TraverseRoots(
     nsCycleCollectionNoteRootCallback& aCb) {
   TraverseNativeRoots(aCb);
@@ -1767,8 +1668,6 @@ nsresult CycleCollectedJSRuntime::TraverseRoots(
 
   return NS_OK;
 }
-
-bool CycleCollectedJSRuntime::UsefulToMergeZones() const { return false; }
 
 void CycleCollectedJSRuntime::FixWeakMappingGrayBits() const {
   MOZ_ASSERT(!JS::IsIncrementalGCInProgress(mJSRuntime),

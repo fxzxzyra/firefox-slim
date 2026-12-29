@@ -10,7 +10,6 @@
 #include "vm/Runtime.h"
 
 #include "gc/GC-inl.h"
-#include "gc/PrivateIterators-inl.h"
 
 using namespace js;
 using namespace js::gc;
@@ -176,23 +175,6 @@ void js::IterateScripts(JSContext* cx, Realm* realm, void* data,
       for (auto iter = zone->cellIter<BaseScript>(session); !iter.done();
            iter.next()) {
         DoScriptCallback(cx, data, iter.get(), scriptCallback, session);
-      }
-    }
-  }
-}
-
-void js::IterateGrayObjects(Zone* zone, IterateGCThingCallback cellCallback,
-                            void* data) {
-  MOZ_ASSERT(!JS::RuntimeHeapIsBusy());
-
-  JSContext* cx = TlsContext.get();
-  AutoPrepareForTracing session(cx);
-  JS::AutoSuppressGCAnalysis callingSafeCallback(cx);
-
-  for (auto kind : ObjectAllocKinds()) {
-    for (GrayObjectIter obj(zone, kind); !obj.done(); obj.next()) {
-      if (obj->asTenured().isMarkedGray()) {
-        cellCallback(data, JS::GCCellPtr(obj.get()), session);
       }
     }
   }

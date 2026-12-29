@@ -137,10 +137,7 @@ class ZoneAllCellIter<TenuredCell> {
     MOZ_ASSERT_IF(IsNurseryAllocable(kind),
                   (zone->isAtomsZone() ||
                    zone->runtimeFromMainThread()->gc.nursery().isEmpty()));
-    initForTenuredIteration(zone, kind);
-  }
 
-  void initForTenuredIteration(JS::Zone* zone, AllocKind kind) {
     JSRuntime* rt = zone->runtimeFromAnyThread();
 
     // If called from outside a GC, ensure that the heap is in a state

@@ -197,8 +197,6 @@ extern JS_PUBLIC_API bool IsSystemRealm(JS::Realm* realm);
 
 extern JS_PUBLIC_API bool IsSystemCompartment(JS::Compartment* comp);
 
-extern JS_PUBLIC_API bool IsSystemZone(JS::Zone* zone);
-
 extern JS_PUBLIC_API bool IsCompartmentZoneSweepingOrCompacting(
     JS::Compartment* comp);
 
