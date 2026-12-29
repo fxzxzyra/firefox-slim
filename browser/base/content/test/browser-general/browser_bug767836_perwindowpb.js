@@ -3,70 +3,59 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 "use strict";
 
-async function doTest(isPrivate) {
-  let win = await BrowserTestUtils.openNewBrowserWindow({ private: isPrivate });
-  let defaultURL = AboutNewTab.newTabURL;
-  let newTabURL;
-  let mode;
-  let testURL = "https://example.com/";
-  if (isPrivate) {
-    mode = "per window private browsing";
-    newTabURL = "about:privatebrowsing";
-  } else {
-    mode = "normal";
-    newTabURL = "about:newtab";
-  }
-
-  await openNewTab(win, newTabURL);
-  // Check the new tab opened while in normal/private mode
-  is(
-    win.gBrowser.selectedBrowser.currentURI.spec,
-    newTabURL,
-    "URL of NewTab should be " + newTabURL + " in " + mode + " mode"
-  );
-
-  // Set the custom newtab url
-  AboutNewTab.newTabURL = testURL;
-  is(AboutNewTab.newTabURL, testURL, "Custom newtab url is set");
-
-  // Open a newtab after setting the custom newtab url
-  await openNewTab(win, testURL);
-  is(
-    win.gBrowser.selectedBrowser.currentURI.spec,
-    testURL,
-    "URL of NewTab should be the custom url"
-  );
-
-  // Clear the custom url.
-  AboutNewTab.resetNewTabURL();
-  is(AboutNewTab.newTabURL, defaultURL, "No custom newtab url is set");
-
-  win.gBrowser.removeTab(win.gBrowser.selectedTab);
-  win.gBrowser.removeTab(win.gBrowser.selectedTab);
-  await BrowserTestUtils.closeWindow(win);
+async function checkNewTab(win, expectedURL) {
+  const opened = BrowserTestUtils.waitForNewTab(win.gBrowser);
+  win.BrowserCommands.openTab();
+  const tab = await opened;
+  Assert.equal(tab.linkedBrowser.currentURI.spec, expectedURL);
+  BrowserTestUtils.removeTab(tab);
 }
 
 add_task(async function test_newTabService() {
-  // check whether any custom new tab url has been configured
-  ok(!AboutNewTab.newTabURLOverridden, "No custom newtab url is set");
+  const customURL = "https://example.com/";
+  for (const isPrivate of [false, true]) {
+    const win = await BrowserTestUtils.openNewBrowserWindow({
+      private: isPrivate,
+    });
+    const defaultURL = isPrivate ? "about:privatebrowsing" : "about:newtab";
+    try {
+      await checkNewTab(win, defaultURL);
 
-  // test normal mode
-  await doTest(false);
+      let changed = TestUtils.topicObserved("newtab-url-changed");
+      AboutNewTab.newTabURL = `  ${customURL}  `;
+      Assert.equal((await changed)[1], customURL);
+      await checkNewTab(win, customURL);
 
-  // test private mode
-  await doTest(true);
-});
+      // Navigating explicitly to about:newtab must bypass the override.
+      if (!isPrivate) {
+        await BrowserTestUtils.withNewTab(
+          { gBrowser: win.gBrowser, url: "about:newtab" },
+          async browser => {
+            Assert.equal(browser.currentURI.spec, "about:newtab");
+            Assert.ok(!browser.contentPrincipal.isSystemPrincipal);
+          }
+        );
+      }
 
-async function openNewTab(aWindow, aExpectedURL) {
-  // Open a new tab
-  aWindow.BrowserCommands.openTab();
-  let browser = aWindow.gBrowser.selectedBrowser;
+      AboutNewTab.newTabURL = " \t";
+      Assert.equal(win.BROWSER_NEW_TAB_URL, "about:blank");
 
-  // We're already loaded.
-  if (browser.currentURI.spec === aExpectedURL) {
-    return;
+      // Extensions restore the original URL through the setter. Observers
+      // receive the shared URL even when a private window opens its own page.
+      changed = TestUtils.topicObserved("newtab-url-changed");
+      if (isPrivate) {
+        AboutNewTab.newTabURL = "about:newtab";
+      } else {
+        AboutNewTab.resetNewTabURL();
+      }
+      Assert.equal((await changed)[1], "about:newtab");
+      Assert.ok(!AboutNewTab.newTabURLOverridden);
+      await checkNewTab(win, defaultURL);
+    } finally {
+      if (AboutNewTab.newTabURLOverridden) {
+        AboutNewTab.resetNewTabURL();
+      }
+      await BrowserTestUtils.closeWindow(win);
+    }
   }
-
-  // Wait for any location change.
-  await BrowserTestUtils.waitForLocationChange(aWindow.gBrowser);
-}
+});
