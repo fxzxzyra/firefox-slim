@@ -3,105 +3,21 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-/* Code in this file needs to be kept in sync with code in nsPresArena.cpp.
- *
- * We want to use a fixed address for frame poisoning so that it is readily
- * identifiable in crash dumps.  Whether such an address is available
- * without any special setup depends on the system configuration.
- *
- * All current 64-bit CPUs (with the possible exception of PowerPC64)
- * reserve the vast majority of the virtual address space for future
- * hardware extensions; valid addresses must be below some break point
- * between 2**48 and 2**54, depending on exactly which chip you have.  Some
- * chips (notably amd64) also allow the use of the *highest* 2**48 -- 2**54
- * addresses.  Thus, if user space pointers are 64 bits wide, we can just
- * use an address outside this range, and no more is required.  To
- * accommodate the chips that allow very high addresses to be valid, the
- * value chosen is close to 2**63 (that is, in the middle of the space).
- *
- * In most cases, a purely 32-bit operating system must reserve some
- * fraction of the address space for its own use.  Contemporary 32-bit OSes
- * tend to take the high gigabyte or so (0xC000_0000 on up).  If we can
- * prove that high addresses are reserved to the kernel, we can use an
- * address in that region.  Unfortunately, not all 32-bit OSes do this;
- * OSX 10.4 might not, and it is unclear what mobile OSes are like
- * (some 32-bit CPUs make it very easy for the kernel to exist in its own
- * private address space).
- *
- * Furthermore, when a 32-bit user space process is running on a 64-bit
- * kernel, the operating system has no need to reserve any of the space that
- * the process can see, and generally does not do so.  This is the scenario
- * of greatest concern, since it covers all contemporary OSX iterations
- * (10.5+) as well as Windows Vista and 7 on newer amd64 hardware.  Linux on
- * amd64 is generally run as a pure 64-bit environment, but its 32-bit
- * compatibility mode also has this property.
- *
- * Thus, when user space pointers are 32 bits wide, we need to validate
- * our chosen address, and possibly *make* it a good poison address by
- * allocating a page around it and marking it inaccessible.  The algorithm
- * for this is:
- *
- *  1. Attempt to make the page surrounding the poison address a reserved,
- *     inaccessible memory region using OS primitives.  On Windows, this is
- *     done with VirtualAlloc(MEM_RESERVE); on Unix, mmap(PROT_NONE).
- *
- *  2. If mmap/VirtualAlloc failed, there are two possible reasons: either
- *     the region is reserved to the kernel and no further action is
- *     required, or there is already usable memory in this area and we have
- *     to pick a different address.  The tricky part is knowing which case
- *     we have, without attempting to access the region.  On Windows, we
- *     rely on GetSystemInfo()'s reported upper and lower bounds of the
- *     application memory area.  On Unix, there is nothing devoted to the
- *     purpose, but seeing if madvise() fails is close enough (it *might*
- *     disrupt someone else's use of the memory region, but not by as much
- *     as anything else available).
- *
- * Be aware of these gotchas:
- *
- * 1. We cannot use mmap() with MAP_FIXED.  MAP_FIXED is defined to
- *    _replace_ any existing mapping in the region, if necessary to satisfy
- *    the request.  Obviously, as we are blindly attempting to acquire a
- *    page at a constant address, we must not do this, lest we overwrite
- *    someone else's allocation.
- *
- * 2. For the same reason, we cannot blindly use mprotect() if mmap() fails.
- *
- * 3. madvise() may fail when applied to a 'magic' memory region provided as
- *    a kernel/user interface.  Fortunately, the only such case I know about
- *    is the "vsyscall" area (not to be confused with the "vdso" area) for
- *    *64*-bit processes on Linux - and we don't even run this code for
- *    64-bit processes.
- *
- * 4. VirtualQuery() does not produce any useful information if
- *    applied to kernel memory - in fact, it doesn't write its output
- *    at all.  Thus, it is not used here.
- */
-
-// MAP_ANON(YMOUS) is not in any standard.  Add defines as necessary.
-#define _GNU_SOURCE 1
-#define _DARWIN_C_SOURCE 1
+// Exercise the poison address selected by MFBT alongside accessible and
+// inaccessible control pages. Each access runs in a separate child process.
 
 #include <errno.h>
 #include <inttypes.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
-#ifdef _WIN32
-#  include <windows.h>
-#else
-#  include <sys/mman.h>
-#  include <sys/types.h>
-#  include <sys/wait.h>
-#  include <unistd.h>
-#  ifndef MAP_ANON
-#    ifdef MAP_ANONYMOUS
-#      define MAP_ANON MAP_ANONYMOUS
-#    else
-#      error "Don't know how to get anonymous memory"
-#    endif
-#  endif
-#endif
+#include "mozilla/Poison.h"
 
 #define SIZxPTR ((int)(sizeof(uintptr_t) * 2))
 
@@ -112,14 +28,12 @@
  */
 
 #if defined __i386__ || defined __x86_64__ || defined __i386 || \
-    defined __x86_64 || defined _M_IX86 || defined _M_AMD64
+    defined __x86_64
 #  define RETURN_INSTR 0xC3C3C3C3 /* ret; ret; ret; ret */
 
-#elif defined __arm__ || defined _M_ARM
+#elif defined __arm__
 #  define RETURN_INSTR 0xE12FFF1E /* bx lr */
 
-// PPC has its own style of CPU-id #defines.  There is no Windows for
-// PPC as far as I know, so no _M_ variant.
 #elif defined _ARCH_PPC || defined _ARCH_PWR || defined _ARCH_PWR2
 #  define RETURN_INSTR 0x4E800020 /* blr */
 
@@ -153,7 +67,7 @@
 #elif defined __sh__
 #  define RETURN_INSTR 0x0b000b00 /* rts; rts */
 
-#elif defined __aarch64__ || defined _M_ARM64
+#elif defined __aarch64__
 #  define RETURN_INSTR 0xd65f03c0 /* ret */
 
 #elif defined __loongarch64
@@ -177,151 +91,21 @@ static const ia64_instr _return_instr = {
 #  define RETURN_INSTR_TYPE uint32_t
 #endif
 
-// Miscellaneous Windows/Unix portability gumph
+static uintptr_t gPageSize;
 
-#ifdef _WIN32
-// Uses of this function deliberately leak the string.
-static LPSTR StrW32Error(DWORD aErrcode) {
-  LPSTR errmsg;
-  FormatMessageA(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM |
-                     FORMAT_MESSAGE_IGNORE_INSERTS,
-                 nullptr, aErrcode, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
-                 (LPSTR)&errmsg, 0, nullptr);
-
-  // FormatMessage puts an unwanted newline at the end of the string
-  size_t n = strlen(errmsg) - 1;
-  while (errmsg[n] == '\r' || errmsg[n] == '\n') {
-    n--;
-  }
-  errmsg[n + 1] = '\0';
-  return errmsg;
-}
-#  define LastErrMsg() (StrW32Error(GetLastError()))
-
-// Because we use VirtualAlloc in MEM_RESERVE mode, the "page size" we want
-// is the allocation granularity.
-static SYSTEM_INFO sInfo_;
-
-static inline uint32_t PageSize() { return sInfo_.dwAllocationGranularity; }
-
-static void* ReserveRegion(uintptr_t aRequest, bool aAccessible) {
-  return VirtualAlloc((void*)aRequest, PageSize(),
-                      aAccessible ? MEM_RESERVE | MEM_COMMIT : MEM_RESERVE,
-                      aAccessible ? PAGE_EXECUTE_READWRITE : PAGE_NOACCESS);
-}
-
-static void ReleaseRegion(void* aPage) {
-  VirtualFree(aPage, PageSize(), MEM_RELEASE);
-}
-
-static bool ProbeRegion(uintptr_t aPage) {
-  return aPage >= (uintptr_t)sInfo_.lpMaximumApplicationAddress &&
-         aPage + PageSize() >= (uintptr_t)sInfo_.lpMaximumApplicationAddress;
-}
-
-static bool MakeRegionExecutable(void*) { return false; }
-
-#  undef MAP_FAILED
-#  define MAP_FAILED 0
-
-#else  // Unix
-
-#  define LastErrMsg() (strerror(errno))
-
-static unsigned long gUnixPageSize;
-
-static inline unsigned long PageSize() { return gUnixPageSize; }
-
-static void* ReserveRegion(uintptr_t aRequest, bool aAccessible) {
-  return mmap(reinterpret_cast<void*>(aRequest), PageSize(),
-              aAccessible ? PROT_READ | PROT_WRITE : PROT_NONE,
-              MAP_PRIVATE | MAP_ANON, -1, 0);
-}
-
-static void ReleaseRegion(void* aPage) { munmap(aPage, PageSize()); }
-
-static bool ProbeRegion(uintptr_t aPage) {
-#  ifdef XP_SOLARIS
-  return !!posix_madvise(reinterpret_cast<void*>(aPage), PageSize(),
-                         POSIX_MADV_NORMAL);
-#  else
-  return !!madvise(reinterpret_cast<void*>(aPage), PageSize(), MADV_NORMAL);
-#  endif
-}
-
-static int MakeRegionExecutable(void* aPage) {
-  return mprotect((caddr_t)aPage, PageSize(),
-                  PROT_READ | PROT_WRITE | PROT_EXEC);
-}
-
-#endif
-
-static uintptr_t ReservePoisonArea() {
-  if (sizeof(uintptr_t) == 8) {
-    // Use the hardware-inaccessible region.
-    // We have to avoid 64-bit constants and shifts by 32 bits, since this
-    // code is compiled in 32-bit mode, although it is never executed there.
-    uintptr_t result =
-        (((uintptr_t(0x7FFFFFFFu) << 31) << 1 | uintptr_t(0xF0DEAFFFu)) &
-         ~uintptr_t(PageSize() - 1));
-    printf("INFO | poison area assumed at 0x%.*" PRIxPTR "\n", SIZxPTR, result);
-    return result;
-  }
-
-  // First see if we can allocate the preferred poison address from the OS.
-  uintptr_t candidate = (0xF0DEAFFF & ~(PageSize() - 1));
-  void* result = ReserveRegion(candidate, false);
-  if (result == reinterpret_cast<void*>(candidate)) {
-    // success - inaccessible page allocated
-    printf("INFO | poison area allocated at 0x%.*" PRIxPTR
-           " (preferred addr)\n",
-           SIZxPTR, reinterpret_cast<uintptr_t>(result));
-    return candidate;
-  }
-
-  // That didn't work, so see if the preferred address is within a range
-  // of permanently inacessible memory.
-  if (ProbeRegion(candidate)) {
-    // success - selected page cannot be usable memory
-    if (result != MAP_FAILED) {
-      ReleaseRegion(result);
-    }
-    printf("INFO | poison area assumed at 0x%.*" PRIxPTR " (preferred addr)\n",
-           SIZxPTR, candidate);
-    return candidate;
-  }
-
-  // The preferred address is already in use.  Did the OS give us a
-  // consolation prize?
-  if (result != MAP_FAILED) {
-    uintptr_t ures = reinterpret_cast<uintptr_t>(result);
-    printf("INFO | poison area allocated at 0x%.*" PRIxPTR
-           " (consolation prize)\n",
-           SIZxPTR, ures);
-    return ures;
-  }
-
-  // It didn't, so try to allocate again, without any constraint on
-  // the address.
-  result = ReserveRegion(0, false);
-  if (result != MAP_FAILED) {
-    uintptr_t ures = reinterpret_cast<uintptr_t>(result);
-    printf("INFO | poison area allocated at 0x%.*" PRIxPTR " (fallback)\n",
-           SIZxPTR, ures);
-    return ures;
-  }
-
-  printf("ERROR | no usable poison area found\n");
-  return 0;
+static void* ReserveRegion(bool aAccessible) {
+  int prot = aAccessible ? PROT_READ | PROT_WRITE : PROT_NONE;
+  return mmap(nullptr, gPageSize, prot,
+              MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
 }
 
 /* The "positive control" area confirms that we can allocate a page with the
  * proper characteristics.
  */
 static uintptr_t ReservePositiveControl() {
-  void* result = ReserveRegion(0, false);
+  void* result = ReserveRegion(false);
   if (result == MAP_FAILED) {
-    printf("ERROR | allocating positive control | %s\n", LastErrMsg());
+    printf("ERROR | allocating positive control | %s\n", strerror(errno));
     return 0;
   }
   printf("INFO | positive control allocated at 0x%.*" PRIxPTR "\n", SIZxPTR,
@@ -333,25 +117,24 @@ static uintptr_t ReservePositiveControl() {
  * page that is readable, writable, or executable.
  */
 static uintptr_t ReserveNegativeControl() {
-  void* result = ReserveRegion(0, true);
+  void* result = ReserveRegion(true);
   if (result == MAP_FAILED) {
-    printf("ERROR | allocating negative control | %s\n", LastErrMsg());
+    printf("ERROR | allocating negative control | %s\n", strerror(errno));
     return 0;
   }
 
   // Fill the page with return instructions.
   RETURN_INSTR_TYPE* p = reinterpret_cast<RETURN_INSTR_TYPE*>(result);
   RETURN_INSTR_TYPE* limit = reinterpret_cast<RETURN_INSTR_TYPE*>(
-      reinterpret_cast<char*>(result) + PageSize());
+      reinterpret_cast<char*>(result) + gPageSize);
   while (p < limit) {
     *p++ = RETURN_INSTR;
   }
 
   // Now mark it executable as well as readable and writable.
-  // (mmap(PROT_EXEC) may fail when applied to anonymous memory.)
-
-  if (MakeRegionExecutable(result)) {
-    ReleaseRegion(result);
+  if (mprotect(result, gPageSize, PROT_READ | PROT_WRITE | PROT_EXEC)) {
+    printf("ERROR | making negative control executable | %s\n", strerror(errno));
+    munmap(result, gPageSize);
     return 0;
   }
 
@@ -360,9 +143,8 @@ static uintptr_t ReserveNegativeControl() {
   return (uintptr_t)result;
 }
 
-#ifndef _WIN32
 static void JumpTo(uintptr_t aOpaddr) {
-#  ifdef __ia64
+#ifdef __ia64
   struct func_call {
     uintptr_t mFunc;
     uintptr_t mGp;
@@ -370,15 +152,14 @@ static void JumpTo(uintptr_t aOpaddr) {
       aOpaddr,
   };
   ((void (*)())&call)();
-#  else
+#else
   ((void (*)())aOpaddr)();
-#  endif
-}
 #endif
+}
 
 /* Test each page.  */
 static bool TestPage(const char* aPageLabel, uintptr_t aPageAddr,
-                     int aShouldSucceed) {
+                     bool aShouldSucceed) {
   const char* oplabel;
   uintptr_t opaddr;
 
@@ -389,63 +170,23 @@ static bool TestPage(const char* aPageLabel, uintptr_t aPageAddr,
         // write test will clobber memory at the target address.
       case 0:
         oplabel = "reading";
-        opaddr = aPageAddr + PageSize() / 2 - 1;
+        opaddr = aPageAddr + gPageSize / 2 - 1;
         break;
       case 1:
         oplabel = "executing";
-        opaddr = aPageAddr + PageSize() / 2;
+        opaddr = aPageAddr + gPageSize / 2;
         break;
       case 2:
         oplabel = "writing";
-        opaddr = aPageAddr + PageSize() / 2 - 1;
+        opaddr = aPageAddr + gPageSize / 2 - 1;
         break;
       default:
         abort();
     }
 
-#ifdef _WIN32
-    bool badptr = true;
-    MEMORY_BASIC_INFORMATION mbi = {};
-
-    if (VirtualQuery((LPCVOID)opaddr, &mbi, sizeof(mbi)) &&
-        mbi.State == MEM_COMMIT) {
-      switch (test) {
-        case 0:  // read
-          badptr = !(mbi.Protect & (PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE |
-                                    PAGE_READONLY | PAGE_READWRITE));
-          break;
-        case 1:  // execute
-          badptr =
-              !(mbi.Protect & (PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE));
-          break;
-        case 2:  // write
-          badptr = !(mbi.Protect & (PAGE_READWRITE | PAGE_EXECUTE_READWRITE));
-          break;
-        default:
-          abort();
-      }
-    }
-
-    if (badptr) {
-      if (aShouldSucceed) {
-        printf("TEST-UNEXPECTED-FAIL | %s %s\n", oplabel, aPageLabel);
-        failed = true;
-      } else {
-        printf("TEST-PASS | %s %s\n", oplabel, aPageLabel);
-      }
-    } else {
-      // if control reaches this point the probe succeeded
-      if (aShouldSucceed) {
-        printf("TEST-PASS | %s %s\n", oplabel, aPageLabel);
-      } else {
-        printf("TEST-UNEXPECTED-FAIL | %s %s\n", oplabel, aPageLabel);
-        failed = true;
-      }
-    }
-#else
     pid_t pid = fork();
     if (pid == -1) {
-      printf("ERROR | %s %s | fork=%s\n", oplabel, aPageLabel, LastErrMsg());
+      printf("ERROR | %s %s | fork=%s\n", oplabel, aPageLabel, strerror(errno));
       exit(2);
     } else if (pid == 0) {
       volatile unsigned char scratch;
@@ -467,7 +208,7 @@ static bool TestPage(const char* aPageLabel, uintptr_t aPageAddr,
     } else {
       int status;
       if (waitpid(pid, &status, 0) != pid) {
-        printf("ERROR | %s %s | wait=%s\n", oplabel, aPageLabel, LastErrMsg());
+        printf("ERROR | %s %s | wait=%s\n", oplabel, aPageLabel, strerror(errno));
         exit(2);
       }
 
@@ -484,7 +225,8 @@ static bool TestPage(const char* aPageLabel, uintptr_t aPageAddr,
                WEXITSTATUS(status));
         exit(2);
       } else if (WIFSIGNALED(status)) {
-        if (aShouldSucceed) {
+        if (aShouldSucceed ||
+            (WTERMSIG(status) != SIGSEGV && WTERMSIG(status) != SIGBUS)) {
           printf("TEST-UNEXPECTED-FAIL | %s %s | unexpected signal %d\n",
                  oplabel, aPageLabel, WTERMSIG(status));
           failed = true;
@@ -498,44 +240,31 @@ static bool TestPage(const char* aPageLabel, uintptr_t aPageAddr,
         exit(2);
       }
     }
-#endif
   }
   return failed;
 }
 
 int main() {
-#ifdef _WIN32
-  GetSystemInfo(&sInfo_);
-#else
-  gUnixPageSize = sysconf(_SC_PAGESIZE);
-#endif
+  long pageSize = sysconf(_SC_PAGESIZE);
+  if (pageSize <= 0) {
+    return 2;
+  }
+  gPageSize = pageSize;
+  if (!gMozillaPoisonBase || gMozillaPoisonSize != gPageSize ||
+      gMozillaPoisonBase % gPageSize != 0 ||
+      mozPoisonValue() != gMozillaPoisonBase + gPageSize / 2 - 1) {
+    printf("ERROR | invalid poison region or fill value\n");
+    return 2;
+  }
 
   uintptr_t ncontrol = ReserveNegativeControl();
-  if (!ncontrol) {
-#if (defined __aarch64__ || defined _M_ARM64) && defined(XP_DARWIN)
-    // Apple silicon doesn't support W+X pages, so if we didn't manage to setup
-    // the negative page on Apple Silicon then skip that part of the test.
-    printf("TEST-SKIP | making negative control executable | %s\n",
-           LastErrMsg());
-#else
-    printf("ERROR | making negative control executable | %s\n", LastErrMsg());
-    return 2;
-#endif
-  }
-
   uintptr_t pcontrol = ReservePositiveControl();
-  uintptr_t poison = ReservePoisonArea();
-
-  if (!pcontrol || !poison) {
+  if (!ncontrol || !pcontrol) {
     return 2;
   }
 
-  bool failed = false;
-  if (ncontrol) {
-    failed |= TestPage("negative control", ncontrol, 1);
-  }
-  failed |= TestPage("positive control", pcontrol, 0);
-  failed |= TestPage("poison area", poison, 0);
-
+  bool failed = TestPage("negative control", ncontrol, true);
+  failed |= TestPage("positive control", pcontrol, false);
+  failed |= TestPage("poison area", gMozillaPoisonBase, false);
   return failed ? 1 : 0;
 }

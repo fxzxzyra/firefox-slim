@@ -10,81 +10,19 @@
 #include "mozilla/Poison.h"
 
 #include "mozilla/Assertions.h"
-#ifdef _WIN32
-#  include <windows.h>
-#elif !defined(__OS2__)
-#  include <unistd.h>
-#  ifndef __wasi__
-#    include <sys/mman.h>
-#    ifndef MAP_ANON
-#      ifdef MAP_ANONYMOUS
-#        define MAP_ANON MAP_ANONYMOUS
-#      else
-#        error "Don't know how to get anonymous memory"
-#      endif
-#    endif
-#  endif
+
+#include <unistd.h>
+#ifndef __wasi__
+#  include <sys/mman.h>
+
+#  include "mozilla/TaggedAnonymousMemory.h"
 #endif
 
-// Freed memory is filled with a poison value, which we arrange to
-// form a pointer either to an always-unmapped region of the address
-// space, or to a page that has been reserved and rendered
-// inaccessible via OS primitives.  See tests/TestPoisonArea.cpp for
-// extensive discussion of the requirements for this page.  The code
-// from here to 'class FreeList' needs to be kept in sync with that
-// file.
-
-#ifdef _WIN32
-static void* ReserveRegion(uintptr_t aRegion, uintptr_t aSize) {
-  return VirtualAlloc((void*)aRegion, aSize, MEM_RESERVE, PAGE_NOACCESS);
-}
-
-static void ReleaseRegion(void* aRegion, uintptr_t aSize) {
-  VirtualFree(aRegion, aSize, MEM_RELEASE);
-}
-
-static bool ProbeRegion(uintptr_t aRegion, uintptr_t aSize) {
-  SYSTEM_INFO sinfo;
-  GetSystemInfo(&sinfo);
-  if (aRegion >= (uintptr_t)sinfo.lpMaximumApplicationAddress &&
-      aRegion + aSize >= (uintptr_t)sinfo.lpMaximumApplicationAddress) {
-    return true;
-  } else {
-    return false;
-  }
-}
-
-static uintptr_t GetDesiredRegionSize() {
-  SYSTEM_INFO sinfo;
-  GetSystemInfo(&sinfo);
-  return sinfo.dwAllocationGranularity;
-}
-
-#  define RESERVE_FAILED 0
-
-#elif defined(__OS2__)
-static void* ReserveRegion(uintptr_t aRegion, uintptr_t aSize) {
-  // OS/2 doesn't support allocation at an arbitrary address,
-  // so return an address that is known to be invalid.
-  return (void*)0xFFFD0000;
-}
-
-static void ReleaseRegion(void* aRegion, uintptr_t aSize) { return; }
-
-static bool ProbeRegion(uintptr_t aRegion, uintptr_t aSize) {
-  // There's no reliable way to probe an address in the system
-  // arena other than by touching it and seeing if a trap occurs.
-  return false;
-}
-
-static uintptr_t GetDesiredRegionSize() {
-  // Page size is fixed at 4k.
-  return 0x1000;
-}
-
-#  define RESERVE_FAILED 0
-
-#elif defined(__wasi__)
+// Freed memory is filled with a pointer to an inaccessible address.
+// On 32-bit Linux even high addresses may be available to user space,
+// especially under a 64-bit kernel. Request a PROT_NONE page without
+// MAP_FIXED so we never replace a mapping owned by another caller.
+#ifdef __wasi__
 
 #  define RESERVE_FAILED 0
 
@@ -105,11 +43,9 @@ static uintptr_t GetDesiredRegionSize() { return 0; }
 
 #else  // __wasi__
 
-#  include "mozilla/TaggedAnonymousMemory.h"
-
 static void* ReserveRegion(uintptr_t aRegion, uintptr_t aSize) {
   return MozTaggedAnonymousMmap(reinterpret_cast<void*>(aRegion), aSize,
-                                PROT_NONE, MAP_PRIVATE | MAP_ANON, -1, 0,
+                                PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0,
                                 "poison");
 }
 
@@ -118,15 +54,7 @@ static void ReleaseRegion(void* aRegion, uintptr_t aSize) {
 }
 
 static bool ProbeRegion(uintptr_t aRegion, uintptr_t aSize) {
-#  ifdef XP_SOLARIS
-  if (posix_madvise(reinterpret_cast<void*>(aRegion), aSize,
-                    POSIX_MADV_NORMAL)) {
-#  else
-  if (madvise(reinterpret_cast<void*>(aRegion), aSize, MADV_NORMAL)) {
-#  endif
-    return true;
-  }
-  return false;
+  return madvise(reinterpret_cast<void*>(aRegion), aSize, MADV_NORMAL) != 0;
 }
 
 static uintptr_t GetDesiredRegionSize() { return sysconf(_SC_PAGESIZE); }
@@ -156,7 +84,7 @@ static uintptr_t ReservePoisonArea(uintptr_t rgnsize) {
   }
 
   // That didn't work, so see if the preferred address is within a range
-  // of permanently inacessible memory.
+  // of permanently inaccessible memory.
   if (ProbeRegion(candidate, rgnsize)) {
     // success - selected page cannot be usable memory
     if (result != RESERVE_FAILED) {
@@ -188,13 +116,8 @@ static uintptr_t GetPoisonValue(uintptr_t aBase, uintptr_t aSize) {
   return aBase + aSize / 2 - 1;
 }
 
-// Poison is used so pervasively throughout the codebase that we decided it was
-// best to actually use ordered dynamic initialization of globals (AKA static
-// constructors) for this. This way everything will have properly initialized
-// poison -- except other dynamic initialization code in libmozglue, which there
-// shouldn't be much of. (libmozglue is one of the first things loaded, and
-// specifically comes before libxul, so nearly all gecko code runs strictly
-// after this.)
+// Initialize once at startup so callers can poison memory without a
+// per-allocation initialization check.
 extern "C" {
 MOZ_RUNINIT uintptr_t gMozillaPoisonSize = GetDesiredRegionSize();
 MOZ_RUNINIT uintptr_t gMozillaPoisonBase =

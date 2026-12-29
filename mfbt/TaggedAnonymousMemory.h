@@ -29,22 +29,20 @@
 #ifndef mozilla_TaggedAnonymousMemory_h
 #define mozilla_TaggedAnonymousMemory_h
 
-#ifndef XP_WIN
+#ifdef __wasi__
+#  include <stdlib.h>
+#else
+#  include <sys/mman.h>
+#  include <sys/types.h>
+#endif  // __wasi__
 
-#  ifdef __wasi__
-#    include <stdlib.h>
-#  else
-#    include <sys/mman.h>
-#    include <sys/types.h>
-#  endif  // __wasi__
+#include "mozilla/Types.h"  // IWYU pragma: keep(MFBT_API)
 
-#  include "mozilla/Types.h"  // IWYU pragma: keep(MFBT_API)
+#ifdef XP_LINUX
 
-#  ifdef XP_LINUX
-
-#    ifdef __cplusplus
+#  ifdef __cplusplus
 extern "C" {
-#    endif
+#  endif
 
 MFBT_API void MozTagAnonymousMemory(const void* aPtr, size_t aLength,
                                     const char* aTag);
@@ -53,11 +51,11 @@ MFBT_API void* MozTaggedAnonymousMmap(void* aAddr, size_t aLength, int aProt,
                                       int aFlags, int aFd, off_t aOffset,
                                       const char* aTag);
 
-#    ifdef __cplusplus
+#  ifdef __cplusplus
 }  // extern "C"
-#    endif
+#  endif
 
-#  else  // XP_LINUX
+#else  // XP_LINUX
 
 static inline void MozTagAnonymousMemory(const void* aPtr, size_t aLength,
                                          const char* aTag) {}
@@ -65,16 +63,14 @@ static inline void MozTagAnonymousMemory(const void* aPtr, size_t aLength,
 static inline void* MozTaggedAnonymousMmap(void* aAddr, size_t aLength,
                                            int aProt, int aFlags, int aFd,
                                            off_t aOffset, const char* aTag) {
-#    ifdef __wasi__
+#  ifdef __wasi__
   MOZ_CRASH("We don't use this memory for WASI right now.");
   return nullptr;
-#    else
+#  else
   return mmap(aAddr, aLength, aProt, aFlags, aFd, aOffset);
-#    endif
+#  endif
 }
 
-#  endif  // XP_LINUX
-
-#endif  // !XP_WIN
+#endif  // XP_LINUX
 
 #endif  // mozilla_TaggedAnonymousMemory_h
