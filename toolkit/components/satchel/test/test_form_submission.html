@@ -256,9 +256,10 @@
     <button type="submit">Submit</button>
   </form>
 
-  <form purpose="form data submitted through HTTPS, when browser.formfill.saveHttpsForms is true"
+  <form purpose="save the username from an HTTPS login form"
         id="form109" action="https://www.example.com/">
-    <input type="text" name="test9">
+    <input type="text" name="user">
+    <input type="password" name="pass">
     <button type="submit">Submit</button>
   </form>
 
@@ -588,9 +589,10 @@ add_task(async function form108_saves() {
   }
 });
 
-add_task(async function form109_saves() {
-  setUserInput(109, "test9", "savedValue");
-  await checkSubmitSaves(109, "test9", "savedValue", "savedValue");
+add_task(async function form109_saves_only_username() {
+  setUserInput(109, "pass", "privateValue");
+  await checkSubmitSaves(109, "user", "savedValue", "savedValue");
+  is(await countEntries("pass", null), 0, "The password stays out of form history");
 });
 
 </script>
