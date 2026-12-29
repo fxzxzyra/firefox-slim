@@ -164,7 +164,6 @@
 #include "mozilla/LinkedList.h"
 #include "mozilla/MemoryReporting.h"
 #include "mozilla/MruCache.h"
-#include "mozilla/PoisonIOInterposer.h"
 #include "mozilla/ProfilerLabels.h"
 #include "mozilla/ProfilerMarkers.h"
 #include "mozilla/Queue.h"
@@ -1576,11 +1575,9 @@ class nsCycleCollectorLogSinkToFile final : public nsICycleCollectorLogSink {
  private:
   ~nsCycleCollectorLogSinkToFile() {
     if (mGCLog.isSome() && mGCLog.ref().mStream) {
-      MozillaUnRegisterDebugFILE(mGCLog.ref().mStream);
       fclose(mGCLog.ref().mStream);
     }
     if (mCCLog.mStream) {
-      MozillaUnRegisterDebugFILE(mCCLog.mStream);
       fclose(mCCLog.mStream);
     }
   }
@@ -1650,7 +1647,6 @@ class nsCycleCollectorLogSinkToFile final : public nsICycleCollectorLogSink {
     if (NS_WARN_IF(NS_FAILED(rv))) {
       return NS_ERROR_UNEXPECTED;
     }
-    MozillaRegisterDebugFILE(aLog->mStream);
     return NS_OK;
   }
 
@@ -1658,7 +1654,6 @@ class nsCycleCollectorLogSinkToFile final : public nsICycleCollectorLogSink {
     MOZ_ASSERT(aLog->mStream);
     MOZ_ASSERT(aLog->mFile);
 
-    MozillaUnRegisterDebugFILE(aLog->mStream);
     fclose(aLog->mStream);
     aLog->mStream = nullptr;
 

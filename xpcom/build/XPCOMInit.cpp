@@ -28,7 +28,6 @@
 #include "mozilla/CountingAllocatorBase.h"
 #include "mozilla/LateWriteChecks.h"
 #include "mozilla/Omnijar.h"
-#include "mozilla/PoisonIOInterposer.h"
 #include "mozilla/ScriptPreloader.h"
 #include "mozilla/Services.h"
 #include "mozilla/SharedStyleSheetCache.h"

@@ -110,10 +110,7 @@ class IOInterposeObserver {
   /**
    * Invoked whenever an implementation of the IOInterposeObserver should
    * observe aObservation. Implement this and do your thing...
-   * But do consider if it is wise to use IO functions in this method, they are
-   * likely to cause recursion :)
-   * At least, see PoisonIOInterposer.h and register your handle as a debug file
-   * even, if you don't initialize the poison IO interposer, someone else might.
+   * Avoid I/O in this callback to prevent recursive observations.
    *
    * Remark: Observations may occur on any thread.
    */

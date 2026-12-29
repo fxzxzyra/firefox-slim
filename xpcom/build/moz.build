@@ -17,13 +17,10 @@ EXPORTS.mozilla += [
     "IOInterposer.h",
     "LateWriteChecks.h",
     "Omnijar.h",
-    "PoisonIOInterposer.h",
     "SmallArrayLRUCache.h",
     "StaticXREAppData.h",
     "XREAppData.h",
 ]
-
-SOURCES += ["PoisonIOInterposerStub.cpp"]
 
 include("../glue/objs.mozbuild")
 

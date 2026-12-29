@@ -2,8 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#include "LateWriteChecks.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+
 #include "mozilla/IOInterposer.h"
-#include "mozilla/PoisonIOInterposer.h"
 #include "mozilla/ProcessedStack.h"
 #include "mozilla/SHA1.h"
 #include "mozilla/StackWalk.h"
@@ -15,10 +19,6 @@
 #include "nsLocalFile.h"
 #include "nsPrintfCString.h"
 #include "prio.h"
-
-#  define NS_SLASH "/"
-
-#include "LateWriteChecks.h"
 
 /*************************** Auxiliary Declarations ***************************/
 
@@ -35,9 +35,7 @@ bool SuspendingLateWriteChecksForCurrentThread() {
 // computes the sha1 of the data that passes through it.
 class SHA1Stream {
  public:
-  explicit SHA1Stream(FILE* aStream) : mFile(aStream) {
-    MozillaRegisterDebugFILE(mFile);
-  }
+  explicit SHA1Stream(FILE* aStream) : mFile(aStream) {}
 
   void Printf(const char* aFormat, ...) MOZ_FORMAT_PRINTF(2, 3) {
     MOZ_ASSERT(mFile);
@@ -50,9 +48,7 @@ class SHA1Stream {
     (void)fwrite(str.get(), 1, str.Length(), mFile);
   }
   void Finish(mozilla::SHA1Sum::Hash& aHash) {
-    int fd = fileno(mFile);
     fflush(mFile);
-    MozillaUnRegisterDebugFD(fd);
     fclose(mFile);
     mSHA1.finish(aHash);
     mFile = nullptr;
@@ -118,7 +114,7 @@ void LateWriteObserver::Observe(
       mozilla::Telemetry::GetStackAndModules(rawStack);
 
   nsTAutoString<char_type> nameAux(mProfileDirectory);
-  nameAux.AppendLiteral(NS_SLASH "Telemetry.LateWriteTmpXXXXXX");
+  nameAux.AppendLiteral("/Telemetry.LateWriteTmpXXXXXX");
   char_type* name = nameAux.BeginWriting();
 
   // We want the sha1 of the entire file, so please don't write to fd

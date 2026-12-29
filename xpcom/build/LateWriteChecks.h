@@ -39,18 +39,13 @@ void InitLateWriteChecks();
  * when all legitimate writes have occurred. This function does not rely on
  * XPCOM as it is designed to be invoked during XPCOM shutdown.
  *
- * For late-write checks to work you must initialize one or more backends that
- * reports IO through the IOInterposer API. PoisonIOInterposer would probably
- * be the backend of choice in this case.
- *
- * Note: BeginLateWriteChecks() must have been invoked before this function.
+ * Call InitLateWriteChecks() first. The NSPR interposer reports writes
+ * through the IOInterposer API.
  */
 void BeginLateWriteChecks();
 
 /**
- * Stop recording all writes as late-writes, call this function when you want
- * late-write checks to stop. I.e. exception handling, or the special case on
- * Mac described in bug 826029.
+ * Stop recording late writes.
  */
 void StopLateWriteChecks();
 

@@ -151,7 +151,6 @@ function checkInflatedFileIOMarkers(markers, filename) {
     "create/open",
     "read",
   ]);
-  const validSources = new Set(["PoisonIOInterposer", "NSPRIOInterposer"]);
 
   for (const marker of markers) {
     try {
@@ -168,10 +167,7 @@ function checkInflatedFileIOMarkers(markers, filename) {
         validOperations.has(marker.data.operation),
         `The markers have a known operation - "${marker.data.operation}"`
       );
-      ok(
-        validSources.has(marker.data.source),
-        `The FileIO marker has a known source "${marker.data.source}"`
-      );
+      equal(marker.data.source, "NSPRIOInterposer", "FileIO source");
       ok(marker.data.filename.endsWith(filename));
       ok(Boolean(marker.data.stack), "A stack was collected");
     } catch (error) {

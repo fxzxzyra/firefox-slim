@@ -46,12 +46,6 @@ struct ReplaceMallocBridge;
 
 #include "mozilla/Types.h"
 
-#ifdef _WIN32
-typedef void* platform_handle_t;
-#else
-typedef int platform_handle_t;
-#endif
-
 // Include once without MALLOC_DECL set so it can include other headers.
 #include "malloc_decls.h"
 
@@ -128,13 +122,7 @@ class AddrInfo;
 
 }  // namespace phc
 
-// Callbacks to register debug file handles for Poison IO interpose.
-// See Mozilla(|Un)RegisterDebugHandle in xpcom/build/PoisonIOInterposer.h
-struct DebugFdRegistry {
-  virtual void RegisterHandle(platform_handle_t aFd);
-
-  virtual void UnRegisterHandle(platform_handle_t aFd);
-};
+struct DebugFdRegistry;
 }  // namespace mozilla
 
 struct ReplaceMallocBridge {
@@ -143,10 +131,7 @@ struct ReplaceMallocBridge {
   // This method was added in version 1 of the bridge.
   virtual mozilla::dmd::DMDFuncs* GetDMDFuncs() { return nullptr; }
 
-  // Send a DebugFdRegistry instance to the replace-malloc library so that
-  // it can register/unregister file descriptors whenever needed. The
-  // instance is valid until the process dies.
-  // This method was added in version 2 of the bridge.
+  // Preserve the version 2 vtable slot for external replace-malloc libraries.
   virtual void InitDebugFd(mozilla::DebugFdRegistry&) {}
 
   // Register a list of malloc functions and hook functions to the
@@ -195,13 +180,6 @@ struct ReplaceMalloc {
   static mozilla::dmd::DMDFuncs* GetDMDFuncs() {
     auto singleton = ReplaceMallocBridge::Get(/* minimumVersion */ 1);
     return singleton ? singleton->GetDMDFuncs() : nullptr;
-  }
-
-  static void InitDebugFd(mozilla::DebugFdRegistry& aRegistry) {
-    auto singleton = ReplaceMallocBridge::Get(/* minimumVersion */ 2);
-    if (singleton) {
-      singleton->InitDebugFd(aRegistry);
-    }
   }
 
   static const malloc_table_t* RegisterHook(

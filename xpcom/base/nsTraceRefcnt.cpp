@@ -5,6 +5,7 @@
 #include "nsTraceRefcnt.h"
 
 #include <math.h>
+#include <stdio.h>
 
 #include "CodeAddressService.h"
 #include "base/process_util.h"
@@ -36,7 +37,6 @@
 
 #include "mozilla/AutoRestore.h"
 #include "mozilla/BlockingResourceBase.h"
-#include "mozilla/PoisonIOInterposer.h"
 #include "mozilla/UniquePtr.h"
 
 #ifdef HAVE_DLFCN_H
@@ -525,7 +525,6 @@ static bool InitLog(const EnvCharType* aEnvVar, const char* aMsg,
     FILE* stream = ::fopen(fname.get(), "w");
     const char* fp = fname.get();
     if (stream) {
-      MozillaRegisterDebugFD(fileno(stream));
       *aResult = stream;
       fprintf(stderr,
               "### " ENVVAR_PRINTF " defined -- logging %s to " ENVVAR_PRINTF
@@ -546,12 +545,11 @@ static bool InitLog(const EnvCharType* aEnvVar, const char* aMsg,
   return false;
 }
 
-static void maybeUnregisterAndCloseFile(FILE*& aFile) {
+static void MaybeCloseLogFile(FILE*& aFile) {
   if (!aFile) {
     return;
   }
 
-  MozillaUnRegisterDebugFILE(aFile);
   fclose(aFile);
   aFile = nullptr;
 }
@@ -1132,10 +1130,10 @@ static void ClearLogs(bool aKeepCounters) {
   gObjectsToLog = nullptr;
   gLogJSStacks = false;
   gLogLeaksOnly = false;
-  maybeUnregisterAndCloseFile(gBloatLog);
-  maybeUnregisterAndCloseFile(gRefcntsLog);
-  maybeUnregisterAndCloseFile(gAllocLog);
-  maybeUnregisterAndCloseFile(gCOMPtrLog);
+  MaybeCloseLogFile(gBloatLog);
+  MaybeCloseLogFile(gRefcntsLog);
+  MaybeCloseLogFile(gAllocLog);
+  MaybeCloseLogFile(gCOMPtrLog);
 }
 
 void nsTraceRefcnt::Shutdown() { ClearLogs(false); }

@@ -14,11 +14,9 @@
 #include "mozilla/RefPtr.h"
 #include "mozilla/StaticPtr.h"
 #include "mozilla/ThreadLocal.h"
+#include "nsISupportsImpl.h"
 #include "nscore.h"  // for NS_FREE_PERMANENT_DATA
-#  include "NSPRInterposer.h"
-#include "PoisonIOInterposer.h"
-#include "nsXULAppAPI.h"
-#include "prenv.h"
+#include "NSPRInterposer.h"
 
 namespace {
 
@@ -410,18 +408,6 @@ bool IOInterposer::Init() {
   sSourceList = new SourceList();
 
   MainThreadIOLogger::Init();
-
-  // Now we initialize the various interposers depending on platform
-
-  // Under certain conditions it may be unsafe to initialize PoisonIOInterposer,
-  // such as when a background thread is already running. We set this variable
-  // elsewhere when such a condition applies.
-  if (!PR_GetEnv("MOZ_DISABLE_POISON_IO_INTERPOSER")) {
-    InitPoisonIOInterposer();
-  }
-
-  // We don't hook NSPR on Windows because PoisonIOInterposer captures a
-  // superset of the former's events.
   InitNSPRIOInterposing();
   return true;
 }
