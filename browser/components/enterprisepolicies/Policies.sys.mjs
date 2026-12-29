@@ -28,7 +28,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   ExtensionPermissions: "resource://gre/modules/ExtensionPermissions.sys.mjs",
   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
   HomePage: "resource:///modules/HomePage.sys.mjs",
-  ProxyPolicies: "resource:///modules/policies/ProxyPolicies.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   ContextualIdentityService:
     "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
@@ -2117,18 +2116,6 @@ export var Policies = {
       lazy.PoliciesUtils.setAndLockPref(
         "browser.download.useDownloadDir",
         !param
-      );
-    },
-  },
-
-  Proxy: {
-    onBeforeAddons(manager, param) {
-      if (param.Locked) {
-        manager.disallowFeature("changeProxySettings");
-      }
-      lazy.ProxyPolicies.configureProxySettings(
-        param,
-        lazy.PoliciesUtils.setDefaultPref
       );
     },
   },

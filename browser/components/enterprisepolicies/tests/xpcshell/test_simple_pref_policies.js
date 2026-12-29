@@ -898,20 +898,6 @@ const POLICIES_TESTS = [
     },
   },
 
-  // POLICY: AutofillAddressEnabled, AutofillCreditCardEnabled
-
-  // POLICY: Proxy - locking if no values are set
-  {
-    policies: {
-      Proxy: {
-        Locked: true,
-      },
-    },
-    lockedPrefs: {
-      "network.proxy.type": 5,
-    },
-  },
-
   // POLICY: DisableEncryptedClientHello
   {
     policies: {

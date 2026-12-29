@@ -273,7 +273,6 @@ function generateErrors() {
     "Policies",
     "Enterprise Policies Child",
     "BookmarksPolicies",
-    "ProxyPolicies",
     "WebsiteFilter Policy",
   ];
 

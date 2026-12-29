@@ -65,8 +65,6 @@ support-files = ["config_popups_cookies_addons.json"]
 
 ["test_preferences.js"]
 
-["test_proxy.js"]
-
 ["test_requestedlocales.js"]
 
 ["test_runOnce_helper.js"]

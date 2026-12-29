@@ -1111,9 +1111,6 @@
       "resource:///modules/policies/Policies.sys.mjs": [
         "../../../browser/components/enterprisepolicies/Policies.sys.mjs"
       ],
-      "resource:///modules/policies/ProxyPolicies.sys.mjs": [
-        "../../../browser/components/enterprisepolicies/helpers/ProxyPolicies.sys.mjs"
-      ],
       "resource:///modules/policies/WebsiteFilter.sys.mjs": [
         "../../../browser/components/enterprisepolicies/helpers/WebsiteFilter.sys.mjs"
       ],

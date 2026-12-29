@@ -7,6 +7,5 @@ with Files("**"):
 
 EXTRA_JS_MODULES.policies += [
     "BookmarksPolicies.sys.mjs",
-    "ProxyPolicies.sys.mjs",
     "WebsiteFilter.sys.mjs",
 ]

@@ -475,7 +475,6 @@ export interface Modules {
   "resource:///modules/policies/BookmarksPolicies.sys.mjs": typeof import("resource:///modules/policies/BookmarksPolicies.sys.mjs"),
   "resource:///modules/policies/EphemeralContainerWatcher.sys.mjs": typeof import("resource:///modules/policies/EphemeralContainerWatcher.sys.mjs"),
   "resource:///modules/policies/Policies.sys.mjs": typeof import("resource:///modules/policies/Policies.sys.mjs"),
-  "resource:///modules/policies/ProxyPolicies.sys.mjs": typeof import("resource:///modules/policies/ProxyPolicies.sys.mjs"),
   "resource:///modules/policies/WebsiteFilter.sys.mjs": typeof import("resource:///modules/policies/WebsiteFilter.sys.mjs"),
   "resource:///modules/policies/schema.sys.mjs": typeof import("resource:///modules/policies/schema.sys.mjs"),
   "resource:///modules/profiles/SelectableProfile.sys.mjs": typeof import("resource:///modules/profiles/SelectableProfile.sys.mjs"),

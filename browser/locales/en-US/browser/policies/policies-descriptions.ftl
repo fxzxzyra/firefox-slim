@@ -165,8 +165,6 @@ policy-PrivateBrowsingModeAvailability = Set availability of private browsing mo
 
 policy-PromptForDownloadLocation = Ask where to save files when downloading.
 
-policy-Proxy = Configure proxy settings.
-
 policy-RequestedLocales = Set the list of requested locales for the application in order of preference.
 
 policy-SanitizeOnShutdown2 = Clear navigation data on shutdown.

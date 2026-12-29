@@ -9,7 +9,6 @@
 browser/components/enterprisepolicies/EphemeralContainerWatcher.sys.mjs
 browser/components/enterprisepolicies/Policies.sys.mjs
 browser/components/enterprisepolicies/helpers/BookmarksPolicies.sys.mjs
-browser/components/enterprisepolicies/helpers/ProxyPolicies.sys.mjs
 browser/components/enterprisepolicies/helpers/WebsiteFilter.sys.mjs
 browser/components/enterprisepolicies/schemas/policies-schema.json
 browser/components/enterprisepolicies/schemas/schema.sys.mjs
