@@ -8,10 +8,10 @@ use fluent::{bundle::FluentBundle, FluentResource};
 use unic_langid::LanguageIdentifier;
 
 const FALLBACK_FTL_FILE: &str = include_str!(mozbuild::srcdir_path!(
-    "/toolkit/locales/en-US/crashreporter/crashreporter.ftl"
+    "toolkit/locales/en-US/crashreporter/crashreporter.ftl"
 ));
 const FALLBACK_BRANDING_FILE: &str = include_str!(mozbuild::srcdir_path!(
-    "/browser/branding/official/locales/en-US/brand.ftl"
+    "browser/branding/official/locales/en-US/brand.ftl"
 ));
 
 /// Localization language information.

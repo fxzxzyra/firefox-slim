@@ -39,6 +39,22 @@ pub(crate) fn objdir_flag(prefix: &str, suffix: &str) -> &'static str {
     format!("{prefix}{}{suffix}", TOPOBJDIR.display()).leak()
 }
 
+/// Resolve an object directory path at the call site for `include!`.
+#[macro_export]
+macro_rules! objdir_path {
+    ($path:expr) => {
+        concat!(env!("MOZ_TOPOBJDIR"), "/", $path)
+    }
+}
+
+/// Resolve a source directory path at the call site for `include!`.
+#[macro_export]
+macro_rules! srcdir_path {
+    ($path:expr) => {
+        concat!(env!("MOZ_TOPSRCDIR"), "/", $path)
+    }
+}
+
 pub mod config {
     include!(env!("BUILDCONFIG_RS"));
 }

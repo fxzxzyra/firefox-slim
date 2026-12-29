@@ -3,7 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import string
-import textwrap
 
 import buildconfig
 import mozpack.path as mozpath
@@ -67,31 +66,6 @@ def escape_rust_string(value):
 
 
 def generate(output):
-    # Write out a macro which can be used within `include!`-like methods to
-    # reference the topobjdir.
-    output.write(
-        textwrap.dedent(
-            """
-            /// Macro used to name a path in the objdir for use with macros like `include!`
-            #[macro_export]
-            macro_rules! objdir_path {
-                ($path:expr) => {
-                    concat!(env!("MOZ_TOPOBJDIR"), "/", $path)
-                }
-            }
-
-            /// Macro used to name a path in the srcdir for use with macros like `include!`
-            #[macro_export]
-            macro_rules! srcdir_path {
-                ($path:expr) => {
-                    concat!(env!("MOZ_TOPSRCDIR"), "/", $path)
-                }
-            }
-
-            """
-        )
-    )
-
     # Write out some useful strings from the buildconfig.
     output.write(generate_string("MOZ_APP_BASENAME"))
     output.write(generate_string("MOZ_APP_NAME"))
@@ -102,10 +76,6 @@ def generate(output):
     output.write(generate_bool("MOZ_SYSTEM_SQLITE"))
     output.write(generate_bool("MOZ_FOLD_LIBS"))
     output.write(generate_bool("NIGHTLY_BUILD"))
-    output.write(generate_bool("RELEASE_OR_BETA"))
-    output.write(generate_bool("EARLY_BETA_OR_EARLIER"))
-    output.write(generate_bool("MOZ_DEV_EDITION"))
-    output.write(generate_bool("MOZ_ESR"))
     output.write(generate_bool("MOZ_DIAGNOSTIC_ASSERT_ENABLED"))
     output.write(generate_bool("MOZ_CODE_COVERAGE"))
 
