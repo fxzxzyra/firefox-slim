@@ -6,11 +6,6 @@
 #ifndef nsOSHelperAppService_h_
 #define nsOSHelperAppService_h_
 
-// The OS helper app service is a subclass of nsExternalHelperAppService and is
-// implemented on each platform. It contains platform specific code for finding
-// helper applications for a given mime type in addition to launching those
-// applications.
-
 #include "nsExternalHelperAppService.h"
 #include "nsCExternalHandlerService.h"
 #include "nsCOMPtr.h"
@@ -41,12 +36,10 @@ class nsOSHelperAppService : public nsExternalHelperAppService {
 
   static nsresult FindApplication(const char16_t* aApplication, nsIFile** aFile);
 
- protected:
+ private:
   already_AddRefed<nsMIMEInfoBase> GetFromType(const nsCString& aMimeType);
   already_AddRefed<nsMIMEInfoBase> GetFromExtension(const nsCString& aFileExt);
 
- private:
-  // Helper methods which have to access static members
   static nsresult UnescapeCommand(const nsAString& aEscapedCommand,
                                   const nsAString& aMajorType,
                                   const nsAString& aMinorType,
@@ -95,20 +88,18 @@ class nsOSHelperAppService : public nsExternalHelperAppService {
   static nsresult LookUpHandlerAndDescription(const nsAString& aMajorType,
                                               const nsAString& aMinorType,
                                               nsAString& aHandler,
-                                              nsAString& aDescription,
-                                              nsAString& aMozillaFlags);
+                                              nsAString& aDescription);
 
   static nsresult DoLookUpHandlerAndDescription(const nsAString& aMajorType,
                                                 const nsAString& aMinorType,
                                                 nsAString& aHandler,
                                                 nsAString& aDescription,
-                                                nsAString& aMozillaFlags,
                                                 bool aUserData);
 
   static nsresult GetHandlerAndDescriptionFromMailcapFile(
       const nsAString& aFilename, const nsAString& aMajorType,
-      const nsAString& aMinorType, nsAString& aHandler, nsAString& aDescription,
-      nsAString& aMozillaFlags);
+      const nsAString& aMinorType, nsAString& aHandler,
+      nsAString& aDescription);
 };
 
 #endif  // nsOSHelperAppService_h_

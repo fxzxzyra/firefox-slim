@@ -5,7 +5,6 @@
  * Shared functions for tests related to invoking external handler applications.
  */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 import { Assert } from "resource://testing-common/Assert.sys.mjs";
@@ -83,14 +82,7 @@ export var HandlerServiceTestUtils = {
       // that may have been imported from the default nsIHandlerService instance
       // and is not overwritten by fillHandlerInfo later.
       let handlerInfo = lazy.gMIMEService.getFromTypeAndExtension(type, null);
-      if (AppConstants.platform == "android") {
-        // On Android, the first handler application is always the internal one.
-        while (handlerInfo.possibleApplicationHandlers.length > 1) {
-          handlerInfo.possibleApplicationHandlers.removeElementAt(1);
-        }
-      } else {
-        handlerInfo.possibleApplicationHandlers.clear();
-      }
+      handlerInfo.possibleApplicationHandlers.clear();
       handlerInfo.setFileExtensions("");
       // Populate the object from the handler service instance under testing.
       if (lazy.gHandlerService.exists(handlerInfo)) {
@@ -135,45 +127,19 @@ export var HandlerServiceTestUtils = {
   getBlankHandlerInfo(type) {
     let handlerInfo = this.getHandlerInfo(type);
 
-    let preferredAction, preferredApplicationHandler;
-    let alwaysAskBeforeHandling = true;
-
-    if (AppConstants.platform == "android") {
-      // On Android, the default preferredAction for MIME types is useHelperApp.
-      // For protocols, we always behave as if an operating system provided
-      // handler existed, and as such we initialize them to useSystemDefault.
-      // This is because the AndroidBridge is not available in xpcshell tests.
-      preferredAction = type.includes("/")
-        ? Ci.nsIHandlerInfo.useHelperApp
-        : Ci.nsIHandlerInfo.useSystemDefault;
-      // On Android, the default handler application is always the internal one.
-      preferredApplicationHandler = {
-        name: "Android chooser",
-      };
-    } else {
-      // On Desktop, the default preferredAction for MIME types is saveToDisk,
-      // while for protocols it is alwaysAsk. Since Bug 1735843, for new MIME
-      // types we default to not asking before handling unless a pref is set.
-      alwaysAskBeforeHandling = Services.prefs.getBoolPref(
-        "browser.download.always_ask_before_handling_new_types",
-        false
-      );
-
-      if (type.includes("/")) {
-        preferredAction = Ci.nsIHandlerInfo.saveToDisk;
-      } else {
-        preferredAction = Ci.nsIHandlerInfo.alwaysAsk;
-        // we'll always ask before handling protocols
-        alwaysAskBeforeHandling = true;
-      }
-      preferredApplicationHandler = null;
-    }
-
+    const isFile = type.includes("/");
     this.assertHandlerInfoMatches(handlerInfo, {
       type,
-      preferredAction,
-      alwaysAskBeforeHandling,
-      preferredApplicationHandler,
+      preferredAction: isFile
+        ? Ci.nsIHandlerInfo.saveToDisk
+        : Ci.nsIHandlerInfo.alwaysAsk,
+      alwaysAskBeforeHandling:
+        !isFile ||
+        Services.prefs.getBoolPref(
+          "browser.download.always_ask_before_handling_new_types",
+          false
+        ),
+      preferredApplicationHandler: null,
     });
     return handlerInfo;
   },
@@ -215,12 +181,6 @@ export var HandlerServiceTestUtils = {
 
     let handlerAppsArrayEnumerator =
       handlerInfo.possibleApplicationHandlers.enumerate();
-    if (AppConstants.platform == "android") {
-      // On Android, the first handler application is always the internal one.
-      this.assertHandlerAppMatches(handlerAppsArrayEnumerator.getNext(), {
-        name: "Android chooser",
-      });
-    }
     for (let expectedHandlerApp of expected.possibleApplicationHandlers || []) {
       this.assertHandlerAppMatches(
         handlerAppsArrayEnumerator.getNext(),

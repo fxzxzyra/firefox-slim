@@ -36,14 +36,9 @@ Integration.downloads.defineESModuleGetter(
   "resource://gre/modules/DownloadIntegration.sys.mjs"
 );
 
-/**
- * @type {nsIGIOService | null}
- */
-let gGIOService = null;
-
-if (Cc["@mozilla.org/gio-service;1"]) {
-  gGIOService = Cc["@mozilla.org/gio-service;1"].getService(Ci.nsIGIOService);
-}
+const { getAdditionalProtocolHandlers } = ChromeUtils.importESModule(
+  "resource://gre/modules/ExtHandlerService.sys.mjs"
+);
 
 var { FileUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/FileUtils.sys.mjs"
@@ -948,7 +943,11 @@ export class ApplicationListItem {
     // Create menu items for possible handlers.
     let preferredApp = handlerInfo.preferredApplicationHandler;
     var possibleAppMenuItems = [];
-    for (let possibleApp of handlerInfo.possibleApplicationHandlers.enumerate()) {
+    const apps = [
+      ...handlerInfo.possibleApplicationHandlers.enumerate(Ci.nsIHandlerApp),
+      ...getAdditionalProtocolHandlers(handlerInfo.wrappedHandlerInfo),
+    ];
+    for (const possibleApp of apps) {
       if (!ApplicationsHandler.isValidHandlerApp(possibleApp)) {
         continue;
       }
@@ -974,44 +973,6 @@ export class ApplicationListItem {
 
       this.actionsMenu.appendChild(menuItem);
       possibleAppMenuItems.push(menuItem);
-    }
-    // Add gio handlers
-    if (gGIOService) {
-      var gioApps = gGIOService.getAppsForURIScheme(handlerInfo.type);
-      let possibleHandlers = handlerInfo.possibleApplicationHandlers;
-      for (let handler of gioApps.enumerate(Ci.nsIHandlerApp)) {
-        // OS handler share the same name, it's most likely the same app, skipping...
-        if (handler.name == handlerInfo.defaultDescription) {
-          continue;
-        }
-        // Check if the handler is already in possibleHandlers
-        let appAlreadyInHandlers = false;
-        for (let i = possibleHandlers.length - 1; i >= 0; --i) {
-          let app = possibleHandlers.queryElementAt(i, Ci.nsIHandlerApp);
-          // nsGIOMimeApp::Equals is able to compare with nsILocalHandlerApp
-          if (handler.equals(app)) {
-            appAlreadyInHandlers = true;
-            break;
-          }
-        }
-        if (!appAlreadyInHandlers) {
-          const menuItem = this._buildActionsMenuOption({
-            value: Ci.nsIHandlerInfo.useHelperApp + "",
-            l10nId: "applications-use-app",
-            iconSrc: getIconURLForHandlerApp(handler),
-            handlerActionId: Ci.nsIHandlerInfo.useHelperApp,
-            l10nIdArgs: {
-              "app-name": handler.name,
-            },
-          });
-          // Attach the handler app object to the menu item so we can use it
-          // to make changes to the datastore when the user selects the item.
-          menuItem.handlerApp = handler;
-
-          this.actionsMenu.appendChild(menuItem);
-          possibleAppMenuItems.push(menuItem);
-        }
-      }
     }
 
     // Create a menu item for selecting a local application.
@@ -1231,9 +1192,7 @@ export const ApplicationsHandler = (function () {
       // distinguish duplicate descriptions from each other.
       let visibleDescriptions = new Map();
       for (let type in this._handledTypes) {
-        // Yield before processing each handler info object to avoid monopolizing
-        // the main thread, as the objects are retrieved lazily, and retrieval
-        // can be expensive on Windows.
+        // Yield between lazy OS lookups to keep the preferences UI responsive.
         await new Promise(resolve => Services.tm.dispatchToMainThread(resolve));
 
         let handlerInfo = this._handledTypes[type];
@@ -1504,14 +1463,12 @@ export const ApplicationsHandler = (function () {
             handlerItem.buildActionsMenu();
 
             let actionsMenu = handlerItem.actionsMenu;
-            for (const [idx, menuItem] of [
-              ...actionsMenu.querySelectorAll("moz-option"),
-            ].entries()) {
+            for (const menuItem of actionsMenu.querySelectorAll("moz-option")) {
               if (
                 menuItem.handlerApp &&
                 menuItem.handlerApp.equals(aHandlerApp)
               ) {
-                actionsMenu.value = idx + "";
+                actionsMenu.value = menuItem.value;
                 this._storeAction(handlerItem);
                 break;
               }

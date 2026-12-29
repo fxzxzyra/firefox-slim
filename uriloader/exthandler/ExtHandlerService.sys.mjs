@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const {
@@ -35,6 +34,34 @@ XPCOMUtils.defineLazyServiceGetter(
   "@mozilla.org/mime;1",
   Ci.nsIMIMEService
 );
+
+XPCOMUtils.defineLazyServiceGetter(
+  lazy,
+  "gioService",
+  "@mozilla.org/gio-service;1",
+  Ci.nsIGIOService
+);
+
+/**
+ * Return native protocol handlers not already shown as the system default
+ * or saved in the profile. Compare from the GIO side to match local apps.
+ *
+ * @param {nsIHandlerInfo} handlerInfo
+ * @returns {nsIHandlerApp[]}
+ */
+export function getAdditionalProtocolHandlers(handlerInfo) {
+  if (handlerInfo instanceof Ci.nsIMIMEInfo) {
+    return [];
+  }
+  const apps = lazy.gioService.getAppsForURIScheme(handlerInfo.type);
+  const saved = Array.from(
+    handlerInfo.possibleApplicationHandlers.enumerate(Ci.nsIHandlerApp)
+  );
+  const defaultName = handlerInfo.defaultDescription;
+  return Array.from(apps.enumerate(Ci.nsIHandlerApp)).filter(
+    app => app.name != defaultName && !saved.some(other => app.equals(other))
+  );
+}
 
 export function HandlerService() {
   // Observe handlersvc-json-replace so we can switch to the datasource
@@ -117,30 +144,13 @@ HandlerService.prototype = {
   _injectDefaultProtocolHandlers() {
     let locale = Services.locale.appLocaleAsBCP47;
 
-    // Initialize handlers to default and update based on locale.
-    let localeHandlers = lazy.kHandlerList.default;
-    if (lazy.kHandlerList[locale]) {
-      for (let scheme in lazy.kHandlerList[locale].schemes) {
-        localeHandlers.schemes[scheme] =
-          lazy.kHandlerList[locale].schemes[scheme];
-      }
-    }
+    const schemes = {
+      ...lazy.kHandlerList.default.schemes,
+      ...lazy.kHandlerList[locale]?.schemes,
+    };
 
-    // Now, we're going to cheat. Terribly. The idiologically correct way
-    // of implementing the following bit of code would be to fetch the
-    // handler info objects from the protocol service, manipulate those,
-    // and then store each of them.
-    // However, that's expensive. It causes us to talk to the OS about
-    // default apps, which causes the OS to go hit the disk.
-    // All we're trying to do is insert some web apps into the list. We
-    // don't care what's already in the file, we just want to do the
-    // equivalent of appending into the database. So let's just go do that:
-    for (let scheme of Object.keys(localeHandlers.schemes)) {
-      if (scheme == "mailto" && AppConstants.MOZ_APP_NAME == "thunderbird") {
-        // Thunderbird IS a mailto handler, it doesn't need handlers added.
-        continue;
-      }
-
+    // Merge directly into the store to avoid looking up OS defaults on disk.
+    for (const [scheme, { handlers: defaults }] of Object.entries(schemes)) {
       let existingSchemeInfo = this._store.data.schemes[scheme];
       if (!existingSchemeInfo) {
         // Haven't seen this scheme before. Default to asking which app the
@@ -156,7 +166,7 @@ HandlerService.prototype = {
         this._store.data.schemes[scheme] = existingSchemeInfo;
       }
       let { handlers } = existingSchemeInfo;
-      for (let newHandler of localeHandlers.schemes[scheme].handlers) {
+      for (const newHandler of defaults) {
         if (!newHandler.uriTemplate) {
           console.error(
             `Ignoring protocol handler for ${scheme} without a uriTemplate!`
@@ -382,14 +392,7 @@ HandlerService.prototype = {
       handlers.appendElement(handler);
     }
     for (let type of Object.keys(this._store.data.schemes)) {
-      // nsIExternalProtocolService.getProtocolHandlerInfo can be expensive
-      // on Windows, so we return a proxy to delay retrieving the nsIHandlerInfo
-      // until one of its properties is accessed.
-      //
-      // Note: our caller still needs to yield periodically when iterating
-      // the enumerator and accessing handler properties to avoid monopolizing
-      // the main thread.
-      //
+      // Defer OS lookups until a caller needs more than the scheme name.
       let handler = new Proxy(
         {
           QueryInterface: ChromeUtils.generateQI(["nsIHandlerInfo"]),
@@ -434,7 +437,7 @@ HandlerService.prototype = {
       // For files (ie mimetype rather than protocol handling info), ensure
       // we can store the "always ask" state, too:
       (handlerInfo.preferredAction == alwaysAsk &&
-        this._isMIMEInfo(handlerInfo))
+        handlerInfo instanceof Ci.nsIMIMEInfo)
     ) {
       storedHandlerInfo.action = handlerInfo.preferredAction;
     } else {
@@ -476,7 +479,7 @@ HandlerService.prototype = {
       delete storedHandlerInfo.handlers;
     }
 
-    if (this._isMIMEInfo(handlerInfo)) {
+    if (handlerInfo instanceof Ci.nsIMIMEInfo) {
       let extensions = storedHandlerInfo.extensions || [];
       for (let extension of handlerInfo.getFileExtensions()) {
         extension = extension.toLowerCase();
@@ -550,7 +553,7 @@ HandlerService.prototype = {
     // a task to store proper info for this handler.
     this._appendStoredHandlers(handlerInfo, storedHandlerInfo.handlers, isStub);
 
-    if (this._isMIMEInfo(handlerInfo) && storedHandlerInfo.extensions) {
+    if (handlerInfo instanceof Ci.nsIMIMEInfo && storedHandlerInfo.extensions) {
       for (let extension of storedHandlerInfo.extensions) {
         handlerInfo.appendExtension(extension);
       }
@@ -616,7 +619,6 @@ HandlerService.prototype = {
       };
     }
     // If the handler is an unknown handler type, return null.
-    // Android default application handler is the case.
     return null;
   },
 
@@ -645,20 +647,17 @@ HandlerService.prototype = {
         "@mozilla.org/uriloader/web-handler-app;1"
       ].createInstance(Ci.nsIWebHandlerApp);
       handlerApp.uriTemplate = handlerObj.uriTemplate;
-    } else if ("command" in handlerObj && "@mozilla.org/gio-service;1" in Cc) {
+    } else if ("command" in handlerObj || "id" in handlerObj) {
       try {
-        handlerApp = Cc["@mozilla.org/gio-service;1"]
-          .getService(Ci.nsIGIOService)
-          .createAppFromCommand(handlerObj.command, handlerObj.name);
+        handlerApp =
+          "command" in handlerObj
+            ? lazy.gioService.createAppFromCommand(
+                handlerObj.command,
+                handlerObj.name
+              )
+            : lazy.gioService.createHandlerAppFromAppId(handlerObj.id);
       } catch (ex) {
-        return null;
-      }
-    } else if ("id" in handlerObj && "@mozilla.org/gio-service;1" in Cc) {
-      try {
-        handlerApp = Cc["@mozilla.org/gio-service;1"]
-          .getService(Ci.nsIGIOService)
-          .createHandlerAppFromAppId(handlerObj.id);
-      } catch (ex) {
+        // The saved application may have been uninstalled.
         return null;
       }
     } else {
@@ -674,21 +673,9 @@ HandlerService.prototype = {
    * based on which type of handlerInfo is provided.
    */
   _getHandlerListByHandlerInfoType(handlerInfo) {
-    return this._isMIMEInfo(handlerInfo)
+    return handlerInfo instanceof Ci.nsIMIMEInfo
       ? this._store.data.mimeTypes
       : this._store.data.schemes;
-  },
-
-  /**
-   * Determines whether an nsIHandlerInfo instance represents a MIME type.
-   */
-  _isMIMEInfo(handlerInfo) {
-    // We cannot rely only on the instanceof check because on Android both MIME
-    // types and protocols are instances of nsIMIMEInfo. We still do the check
-    // so that properties of nsIMIMEInfo become available to the callers.
-    return (
-      handlerInfo instanceof Ci.nsIMIMEInfo && handlerInfo.type.includes("/")
-    );
   },
 
   // nsIHandlerService
@@ -751,14 +738,6 @@ HandlerService.prototype = {
         return x == this;
       },
       get executable() {
-        if (AppConstants.platform == "macosx") {
-          // We need an app path that isn't us, nor in our app bundle, and
-          // Apple no longer allows us to read the default-shipped apps
-          // in /Applications/ - except for Safari, it would appear!
-          let f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
-          f.initWithPath("/Applications/Safari.app");
-          return f;
-        }
         return Services.dirsvc.get("XCurProcD", Ci.nsIFile);
       },
       parameterCount: 0,

@@ -10,21 +10,14 @@
 
 class nsMIMEInfoUnix : public nsMIMEInfoImpl {
  public:
-  explicit nsMIMEInfoUnix(const char* aMIMEType = "")
-      : nsMIMEInfoImpl(aMIMEType) {}
-  explicit nsMIMEInfoUnix(const nsACString& aMIMEType)
-      : nsMIMEInfoImpl(aMIMEType) {}
-  nsMIMEInfoUnix(const nsACString& aType, HandlerClass aClass)
-      : nsMIMEInfoImpl(aType, aClass) {}
-  static bool HandlerExists(const char* aProtocolScheme);
+  using nsMIMEInfoImpl::nsMIMEInfoImpl;
 
  protected:
-  NS_IMETHOD GetDefaultExecutable(nsIFile** aExecutable) override;
   NS_IMETHOD GetHasDefaultHandler(bool* _retval) override;
 
-  virtual nsresult LoadUriInternal(nsIURI* aURI) override;
+  nsresult LoadUriInternal(nsIURI* aURI) override;
 
-  virtual nsresult LaunchDefaultWithFile(nsIFile* aFile) override;
+  nsresult LaunchDefaultWithFile(nsIFile* aFile) override;
 };
 
 #endif  // nsMIMEInfoUnix_h_

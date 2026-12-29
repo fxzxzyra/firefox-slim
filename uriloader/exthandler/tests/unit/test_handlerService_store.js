@@ -546,49 +546,19 @@ function assertAllHandlerInfosMatchDefaultHandlers() {
 /**
  * Tests the default protocol handlers imported from the locale-specific data.
  */
-add_task(
-  { skip_if: () => AppConstants.MOZ_APP_NAME == "thunderbird" },
-  async function test_default_protocol_handlers() {
-    if (
-      !Services.prefs.getPrefType("gecko.handlerService.defaultHandlersVersion")
-    ) {
-      info("This platform or locale does not have default handlers.");
-      return;
-    }
+add_task(async function test_default_protocol_handlers() {
+  await deleteHandlerStore();
+  assertAllHandlerInfosMatchDefaultHandlers();
+});
 
-    // This will inject the default protocol handlers for the current locale.
-    await deleteHandlerStore();
+add_task(async function test_default_protocol_handlers_no_duplicates() {
+  await deleteHandlerStore();
+  assertAllHandlerInfosMatchDefaultHandlers();
 
-    await assertAllHandlerInfosMatchDefaultHandlers();
-  }
-);
-
-/**
- * Tests that the default protocol handlers are not imported again from the
- * locale-specific data if they already exist.
- */
-add_task(
-  { skip_if: () => AppConstants.MOZ_APP_NAME == "thunderbird" },
-  async function test_default_protocol_handlers_no_duplicates() {
-    if (
-      !Services.prefs.getPrefType("gecko.handlerService.defaultHandlersVersion")
-    ) {
-      info("This platform or locale does not have default handlers.");
-      return;
-    }
-
-    // This will inject the default protocol handlers for the current locale.
-    await deleteHandlerStore();
-
-    // Clear the preference to force injecting again.
-    Services.prefs.clearUserPref("gecko.handlerService.defaultHandlersVersion");
-
-    await unloadHandlerStore();
-
-    // There should be no duplicate handlers in the protocols.
-    assertAllHandlerInfosMatchDefaultHandlers();
-  }
-);
+  Services.prefs.clearUserPref("gecko.handlerService.defaultHandlersVersion");
+  await unloadHandlerStore();
+  assertAllHandlerInfosMatchDefaultHandlers();
+});
 
 /**
  * Ensures forward compatibility by checking that the "store" method preserves
@@ -654,11 +624,6 @@ add_task(async function test_race_async_init() {
  * Test saving and reloading an instance of nsIGIOMimeApp.
  */
 add_task(async function test_store_gioHandlerApp() {
-  if (!("@mozilla.org/gio-service;1" in Cc)) {
-    info("Skipping test because it does not apply to this platform.");
-    return;
-  }
-
   // Create dummy exec file that following won't fail because file not found error
   let dummyHandlerFile = await IOUtils.getFile(
     PathUtils.tempDir,

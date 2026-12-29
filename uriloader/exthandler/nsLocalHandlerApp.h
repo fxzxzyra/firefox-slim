@@ -10,9 +10,7 @@
 #include "nsIFile.h"
 #include "nsTArray.h"
 
-#include <functional>
-
-class nsLocalHandlerApp : public nsILocalHandlerApp {
+class nsLocalHandlerApp final : public nsILocalHandlerApp {
  public:
   NS_DECL_ISUPPORTS
   NS_DECL_NSIHANDLERAPP
@@ -20,36 +18,16 @@ class nsLocalHandlerApp : public nsILocalHandlerApp {
 
   nsLocalHandlerApp() = default;
 
-  nsLocalHandlerApp(const char16_t* aName, nsIFile* aExecutable)
-      : mName(aName), mExecutable(aExecutable) {}
+  // Pass a native file path or URI as a single argument.
+  static nsresult Launch(nsIFile* aExecutable, const nsCString& aArgument);
 
-  nsLocalHandlerApp(const nsAString& aName, nsIFile* aExecutable)
-      : mName(aName), mExecutable(aExecutable) {}
-
- protected:
-  virtual ~nsLocalHandlerApp() = default;
-
-  virtual std::function<nsresult(nsString&)>
-  GetPrettyNameOnNonMainThreadCallback();
+ private:
+  ~nsLocalHandlerApp() = default;
 
   nsString mName;
   nsString mDetailedDescription;
   nsTArray<nsString> mParameters;
   nsCOMPtr<nsIFile> mExecutable;
-
-  /**
-   * Launches this application with a single argument (typically either
-   * a file path or a URI spec).  This is meant as a helper method for
-   * implementations of (e.g.) LaunchWithURI.
-   *
-   * @param aApp The application to launch (may not be null)
-   * @param aArg The argument to pass on the command line
-   */
-  nsresult LaunchWithIProcess(const nsCString& aArg);
 };
-
-// any platforms that need a platform-specific class instead of just
-// using nsLocalHandlerApp need to add an include and a typedef here.
-typedef nsLocalHandlerApp PlatformLocalHandlerApp_t;
 
 #endif  //  _nsLocalHandlerAppImpl_h_

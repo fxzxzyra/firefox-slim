@@ -48,10 +48,6 @@ add_task(async function skipDialogAndDownloadFile() {
 
   try {
     info("removing " + download.target.path);
-    if (Services.appinfo.OS === "WINNT") {
-      // We need to make the file writable to delete it on Windows.
-      await IOUtils.setPermissions(download.target.path, 0o600);
-    }
     await IOUtils.remove(download.target.path);
   } catch (ex) {
     info("The file " + download.target.path + " is not removed, " + ex);

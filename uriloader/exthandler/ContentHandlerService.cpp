@@ -10,7 +10,6 @@
 #include "nsIStringEnumerator.h"
 #include "nsReadableUtils.h"
 #include "nsMIMEInfoImpl.h"
-#include "nsMIMEInfoChild.h"
 
 using mozilla::dom::ContentChild;
 using mozilla::dom::HandlerInfo;
@@ -18,6 +17,37 @@ using mozilla::dom::PHandlerServiceChild;
 
 namespace mozilla {
 namespace dom {
+
+namespace {
+
+// Content processes receive MIME metadata but cannot launch local files.
+class ChildProcessMIMEInfo final : public nsMIMEInfoImpl {
+ public:
+  using nsMIMEInfoImpl::nsMIMEInfoImpl;
+
+  NS_IMETHOD LaunchWithFile(nsIFile*) override {
+    return NS_ERROR_NOT_IMPLEMENTED;
+  }
+  NS_IMETHOD IsCurrentAppOSDefault(bool*) override {
+    return NS_ERROR_NOT_IMPLEMENTED;
+  }
+  NS_IMETHOD GetDefaultDescription(nsAString&) override {
+    return NS_ERROR_NOT_IMPLEMENTED;
+  }
+
+ private:
+  nsresult LoadUriInternal(nsIURI*) override {
+    return NS_ERROR_NOT_IMPLEMENTED;
+  }
+
+#ifdef DEBUG
+  nsresult LaunchDefaultWithFile(nsIFile*) override {
+    return NS_ERROR_UNEXPECTED;
+  }
+#endif
+};
+
+}  // namespace
 
 NS_IMPL_ISUPPORTS(ContentHandlerService, nsIHandlerService)
 
@@ -52,42 +82,22 @@ nsresult ContentHandlerService::Init() {
   return NS_OK;
 }
 
-void ContentHandlerService::nsIHandlerInfoToHandlerInfo(
-    nsIHandlerInfo* aInfo, HandlerInfo* aHandlerInfo) {
-  nsCString type;
-  aInfo->GetType(type);
-  nsCOMPtr<nsIMIMEInfo> mimeInfo = do_QueryInterface(aInfo);
-  bool isMIMEInfo = !!mimeInfo;
-  nsString description;
-  aInfo->GetDescription(description);
-  bool alwaysAskBeforeHandling;
-  aInfo->GetAlwaysAskBeforeHandling(&alwaysAskBeforeHandling);
+HandlerInfo ContentHandlerService::SerializeHandlerInfo(nsIHandlerInfo* aInfo) {
+  HandlerInfo info{};
+  aInfo->GetType(info.type());
+  aInfo->GetAlwaysAskBeforeHandling(&info.alwaysAskBeforeHandling());
+  aInfo->GetPreferredAction(&info.preferredAction());
   nsCOMPtr<nsIHandlerApp> app;
   aInfo->GetPreferredApplicationHandler(getter_AddRefs(app));
-  nsString name;
-  nsString detailedDescription;
   if (app) {
-    app->GetName(name);
-    app->GetDetailedDescription(detailedDescription);
-  }
-  HandlerApp happ(name, detailedDescription);
-  nsTArray<HandlerApp> happs;
-  nsCOMPtr<nsIMutableArray> apps;
-  aInfo->GetPossibleApplicationHandlers(getter_AddRefs(apps));
-  if (apps) {
-    unsigned int length;
-    apps->GetLength(&length);
-    for (unsigned int i = 0; i < length; i++) {
-      apps->QueryElementAt(i, NS_GET_IID(nsIHandlerApp), getter_AddRefs(app));
-      app->GetName(name);
-      app->GetDetailedDescription(detailedDescription);
-      happs.AppendElement(HandlerApp(name, detailedDescription));
-    }
+    auto& preferred = info.preferredApplicationHandler();
+    app->GetName(preferred.name());
+    app->GetDetailedDescription(preferred.detailedDescription());
   }
 
-  nsTArray<nsCString> extensions;
-
-  if (isMIMEInfo) {
+  nsCOMPtr<nsIMIMEInfo> mimeInfo = do_QueryInterface(aInfo);
+  info.isMIMEInfo() = !!mimeInfo;
+  if (mimeInfo) {
     nsCOMPtr<nsIUTF8StringEnumerator> extensionsIter;
     mimeInfo->GetFileExtensions(getter_AddRefs(extensionsIter));
     if (extensionsIter) {
@@ -95,17 +105,13 @@ void ContentHandlerService::nsIHandlerInfoToHandlerInfo(
       while (NS_SUCCEEDED(extensionsIter->HasMore(&hasMore)) && hasMore) {
         nsAutoCString extension;
         if (NS_SUCCEEDED(extensionsIter->GetNext(extension))) {
-          extensions.AppendElement(std::move(extension));
+          info.extensions().AppendElement(std::move(extension));
         }
       }
     }
   }
 
-  nsHandlerInfoAction action;
-  aInfo->GetPreferredAction(&action);
-  *aHandlerInfo =
-      HandlerInfo(type, isMIMEInfo, description, alwaysAskBeforeHandling,
-                  std::move(extensions), happ, happs, action);
+  return info;
 }
 
 NS_IMETHODIMP RemoteHandlerApp::GetName(nsAString& aName) {
@@ -140,8 +146,8 @@ NS_IMETHODIMP RemoteHandlerApp::LaunchWithURI(
 
 NS_IMPL_ISUPPORTS(RemoteHandlerApp, nsIHandlerApp)
 
-static inline void CopyHandlerInfoTonsIHandlerInfo(
-    const HandlerInfo& info, nsIHandlerInfo* aHandlerInfo) {
+static void ApplyHandlerInfo(const HandlerInfo& info,
+                             nsIHandlerInfo* aHandlerInfo) {
   const HandlerApp& preferredApplicationHandler =
       info.preferredApplicationHandler();
   nsCOMPtr<nsIHandlerApp> preferredApp(
@@ -175,10 +181,13 @@ NS_IMETHODIMP ContentHandlerService::Enumerate(nsISimpleEnumerator** _retval) {
 
 NS_IMETHODIMP ContentHandlerService::FillHandlerInfo(
     nsIHandlerInfo* aHandlerInfo, const nsACString& aOverrideType) {
-  HandlerInfo info, returnedInfo;
-  nsIHandlerInfoToHandlerInfo(aHandlerInfo, &info);
-  mHandlerServiceChild->SendFillHandlerInfo(info, aOverrideType, &returnedInfo);
-  CopyHandlerInfoTonsIHandlerInfo(returnedInfo, aHandlerInfo);
+  HandlerInfo info = SerializeHandlerInfo(aHandlerInfo);
+  HandlerInfo returnedInfo;
+  if (!mHandlerServiceChild->SendFillHandlerInfo(info, aOverrideType,
+                                                 &returnedInfo)) {
+    return NS_ERROR_FAILURE;
+  }
+  ApplyHandlerInfo(returnedInfo, aHandlerInfo);
   return NS_OK;
 }
 
@@ -196,8 +205,8 @@ NS_IMETHODIMP ContentHandlerService::GetMIMEInfoFromOS(
     return rv;
   }
 
-  RefPtr mimeInfo = MakeRefPtr<nsChildProcessMIMEInfo>(returnedInfo.type());
-  CopyHandlerInfoTonsIHandlerInfo(returnedInfo, mimeInfo);
+  RefPtr mimeInfo = MakeRefPtr<ChildProcessMIMEInfo>(returnedInfo.type());
+  ApplyHandlerInfo(returnedInfo, mimeInfo);
   mimeInfo.forget(aMIMEInfo);
   return NS_OK;
 }
@@ -208,9 +217,13 @@ NS_IMETHODIMP ContentHandlerService::Store(nsIHandlerInfo* aHandlerInfo) {
 
 NS_IMETHODIMP ContentHandlerService::Exists(nsIHandlerInfo* aHandlerInfo,
                                             bool* _retval) {
-  HandlerInfo info;
-  nsIHandlerInfoToHandlerInfo(aHandlerInfo, &info);
-  mHandlerServiceChild->SendExists(info, _retval);
+  nsAutoCString type;
+  nsresult rv = aHandlerInfo->GetType(type);
+  NS_ENSURE_SUCCESS(rv, rv);
+  nsCOMPtr<nsIMIMEInfo> mimeInfo = do_QueryInterface(aHandlerInfo);
+  if (!mHandlerServiceChild->SendExists(type, !!mimeInfo, _retval)) {
+    return NS_ERROR_FAILURE;
+  }
   return NS_OK;
 }
 
@@ -239,11 +252,15 @@ ContentHandlerService::ExistsForProtocol(const nsACString& aProtocolScheme,
 
 NS_IMETHODIMP ContentHandlerService::GetTypeFromExtension(
     const nsACString& aFileExtension, nsACString& _retval) {
-  _retval.Assign(*mExtToTypeMap.LookupOrInsertWith(aFileExtension, [&] {
-    nsCString type;
-    mHandlerServiceChild->SendGetTypeFromExtension(aFileExtension, &type);
-    return std::make_unique<nsCString>(type);
-  }));
+  if (auto cached = mExtToTypeMap.Lookup(aFileExtension)) {
+    _retval.Assign(cached.Data());
+    return NS_OK;
+  }
+  nsCString type;
+  if (!mHandlerServiceChild->SendGetTypeFromExtension(aFileExtension, &type)) {
+    return NS_ERROR_FAILURE;
+  }
+  _retval.Assign(mExtToTypeMap.InsertOrUpdate(aFileExtension, std::move(type)));
   return NS_OK;
 }
 

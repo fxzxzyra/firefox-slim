@@ -1,10 +1,7 @@
-// There are at least seven different ways in a which a file can be saved or downloaded. This
-// test ensures that the filename is determined correctly when saving in these ways. The seven
-// ways are:
+// Check filenames across the following download and save paths:
 //   - save the file individually from the File menu
 //   - save as complete web page (this uses a different codepath than the previous one)
 //   - dragging an image to the local file system
-//   - copy an image and paste it as a file to the local file system (windows only)
 //   - open a link with content-disposition set to attachment
 //   - open a link with the download attribute
 //   - save a link or image from the context menu
@@ -57,8 +54,7 @@ const WEBP_DATA = atob(
   "UklGRiIAAABXRUJQVlA4TBUAAAAvY8AYAAfQ/4j+B4CE8H+/ENH/VCIA"
 );
 
-const DEFAULT_FILENAME =
-  AppConstants.platform == "win" ? "Untitled.htm" : "Untitled.html";
+const DEFAULT_FILENAME = "Untitled.html";
 
 const PROMISE_FILENAME_TYPE = "application/x-moz-file-promise-dest-filename";
 
@@ -212,13 +208,12 @@ add_setup(async function () {
 async function getItems(parentid) {
   let items = await SpecialPowers.spawn(
     gBrowser.selectedBrowser,
-    [parentid, AppConstants.platform],
-    (id, platform) => {
+    [parentid],
+    id => {
       let elements = [];
       let elem = content.document.getElementById(id).firstElementChild;
       while (elem) {
-        let filename =
-          elem.dataset["filenamePlatform" + platform] || elem.dataset.filename;
+        let filename = elem.dataset.filename;
         let url = elem.getAttribute("src") || elem.getAttribute("href");
         let draggable =
           elem.localName == "img" && elem.dataset.nodrag != "true";
@@ -335,107 +330,68 @@ add_task(async function save_document() {
 
 // This test simulates dragging the images in the document and ensuring that
 // the correct filename is used for each one.
-// On Mac, the data is added in the parent process instead, so we cannot
-// test dragging directly.
-if (AppConstants.platform != "macosx") {
-  add_task(async function drag_files() {
-    let browser = gBrowser.selectedBrowser;
+add_task(async function drag_files() {
+  let browser = gBrowser.selectedBrowser;
 
-    await SpecialPowers.spawn(browser, [PROMISE_FILENAME_TYPE], type => {
-      content.addEventListener("dragstart", event => {
-        content.draggedFile = event.dataTransfer.getData(type);
-        event.preventDefault();
-      });
+  await SpecialPowers.spawn(browser, [PROMISE_FILENAME_TYPE], type => {
+    content.addEventListener("dragstart", event => {
+      content.draggedFile = event.dataTransfer.getData(type);
+      event.preventDefault();
+    });
+  });
+
+  for (let idx = 0; idx < expectedItems.length; idx++) {
+    if (!expectedItems[idx].draggable) {
+      // You can't drag non-images and invalid images.
+      continue;
+    }
+
+    await BrowserTestUtils.synthesizeMouse(
+      "#i" + idx,
+      1,
+      1,
+      { type: "mousedown" },
+      browser
+    );
+    await BrowserTestUtils.synthesizeMouse(
+      "#i" + idx,
+      11,
+      11,
+      { type: "mousemove" },
+      browser
+    );
+    await BrowserTestUtils.synthesizeMouse(
+      "#i" + idx,
+      20,
+      20,
+      { type: "mousemove" },
+      browser
+    );
+    await BrowserTestUtils.synthesizeMouse(
+      "#i" + idx,
+      20,
+      20,
+      { type: "mouseup" },
+      browser
+    );
+
+    let draggedFile = await SpecialPowers.spawn(browser, [], () => {
+      let file = content.draggedFile;
+      content.draggedFile = null;
+      return file;
     });
 
-    for (let idx = 0; idx < expectedItems.length; idx++) {
-      if (!expectedItems[idx].draggable) {
-        // You can't drag non-images and invalid images.
-        continue;
-      }
-
-      await BrowserTestUtils.synthesizeMouse(
-        "#i" + idx,
-        1,
-        1,
-        { type: "mousedown" },
-        browser
-      );
-      await BrowserTestUtils.synthesizeMouse(
-        "#i" + idx,
-        11,
-        11,
-        { type: "mousemove" },
-        browser
-      );
-      await BrowserTestUtils.synthesizeMouse(
-        "#i" + idx,
-        20,
-        20,
-        { type: "mousemove" },
-        browser
-      );
-      await BrowserTestUtils.synthesizeMouse(
-        "#i" + idx,
-        20,
-        20,
-        { type: "mouseup" },
-        browser
-      );
-
-      let draggedFile = await SpecialPowers.spawn(browser, [], () => {
-        let file = content.draggedFile;
-        content.draggedFile = null;
-        return file;
-      });
-
-      is(
-        draggedFile,
-        expectedItems[idx].filename,
-        "i" +
-          idx +
-          " " +
-          expectedItems[idx].filename +
-          " was saved with the correct name when dragging"
-      );
-    }
-  });
-}
-
-// This test checks that copying an image provides the right filename
-// for pasting to the local file system. This is only implemented on Windows.
-const imageAsFileEnabled = SpecialPowers.getBoolPref(
-  "clipboard.imageAsFile.enabled",
-  false
-);
-if (AppConstants.platform == "win" && imageAsFileEnabled) {
-  add_task(async function copy_image() {
-    for (let idx = 0; idx < expectedItems.length; idx++) {
-      if (!expectedItems[idx].draggable) {
-        // You can't context-click on non-images.
-        continue;
-      }
-
-      await SimpleTest.promiseClipboardChange(
-        expectedItems[idx].filename,
-        () => {
-          return SpecialPowers.spawn(
-            gBrowser.selectedBrowser,
-            [idx],
-            imagenum => {
-              SpecialPowers.setCommandNode(
-                content,
-                content.document.getElementById("i" + imagenum)
-              );
-              SpecialPowers.doCommand(content, "cmd_copyImageContents");
-            }
-          );
-        },
-        PROMISE_FILENAME_TYPE
-      );
-    }
-  });
-}
+    is(
+      draggedFile,
+      expectedItems[idx].filename,
+      "i" +
+        idx +
+        " " +
+        expectedItems[idx].filename +
+        " was saved with the correct name when dragging"
+    );
+  }
+});
 
 // This test checks the default filename selected when selecting to save
 // a file from either the context menu or what would happen when save page
@@ -856,8 +812,7 @@ add_task(async function save_page_with_invalid_after_filepicker() {
 
   let filename = await new Promise(resolve => {
     MockFilePicker.showCallback = function (fp) {
-      let expectedFilename =
-        AppConstants.platform == "win" ? "invfile.lnk.htm" : "invfile.lnk.html";
+      let expectedFilename = "invfile.lnk.html";
       is(fp.defaultString, expectedFilename, "supplied filename is correct");
       setTimeout(() => {
         resolve("otherfile.local");
@@ -892,7 +847,7 @@ add_task(async function save_page_with_invalid_extension() {
 
   is(
     filename,
-    AppConstants.platform == "win" ? "file.inv.htm" : "file.inv.html",
+    "file.inv.html",
     "html extension has been added"
   );
 

@@ -3,10 +3,6 @@
 
 "use strict";
 
-var { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 const { ExtensionPermissions } = ChromeUtils.importESModule(
   "resource://gre/modules/ExtensionPermissions.sys.mjs"
 );
@@ -650,28 +646,56 @@ add_task(async function test_permission_system_principal() {
   });
 });
 
-/**
- * Tests that we correctly handle system principals and show
- * a simplified permission dialog if there is a default handler.
- */
-add_task(async function test_permission_system_principal_have_default() {
-  let scheme = getSystemProtocol();
-  if (!scheme) {
-    return;
-  }
+// Linux has no guaranteed default application for a non-standard scheme.
+// Supply the OS result at the chooser boundary and exercise the real dialog.
+async function checkDefaultHandlerPrompt(principal, external = false) {
   await BrowserTestUtils.withNewTab(ORIGIN1, async browser => {
-    await testOpenProto(browser, scheme, {
-      permDialogOptions: {
-        hasCheckbox: false,
-        hasChangeApp: false,
-        chooserIsNext: false,
-        actionChangeApp: false,
+    await testOpenProto(browser, "moz-test-default", {
+      triggerLoad(target, scheme) {
+        const handler = {
+          QueryInterface: ChromeUtils.generateQI(["nsIHandlerInfo"]),
+          type: scheme,
+          hasDefaultHandler: true,
+          defaultDescription: "Test application",
+          preferredApplicationHandler: null,
+          preferredAction: Ci.nsIHandlerInfo.useSystemDefault,
+          alwaysAskBeforeHandling: true,
+          launchWithURI() {
+            Assert.ok(false, "Cancelling must not launch an application");
+          },
+        };
+        const chooser = Cc[
+          "@mozilla.org/content-dispatch-chooser;1"
+        ].createInstance(Ci.nsIContentDispatchChooser);
+        chooser.handleURI(
+          handler,
+          Services.io.newURI(scheme + "://test"),
+          principal,
+          target.browsingContext,
+          external
+        );
       },
-      triggerLoad: useTriggeringPrincipal(
-        Services.scriptSecurityManager.getSystemPrincipal()
-      ),
+      permDialogOptions: {
+        hasCheckbox: !principal.isSystemPrincipal,
+        hasChangeApp: !principal.isSystemPrincipal,
+        chooserIsNext: false,
+        actionConfirm: false,
+      },
     });
   });
+}
+
+add_task(async function test_permission_system_principal_have_default() {
+  await checkDefaultHandlerPrompt(
+    Services.scriptSecurityManager.getSystemPrincipal()
+  );
+});
+
+add_task(async function test_external_non_standard_protocol() {
+  await checkDefaultHandlerPrompt(
+    Services.scriptSecurityManager.getSystemPrincipal(),
+    true
+  );
 });
 
 /**
@@ -799,20 +823,7 @@ add_task(async function test_no_principal() {
  * and the user hasn't selected an alternative only the permission dialog is shown.
  */
 add_task(async function test_non_standard_protocol() {
-  let scheme = getSystemProtocol();
-  if (!scheme) {
-    return;
-  }
-  await BrowserTestUtils.withNewTab(ORIGIN1, async browser => {
-    await testOpenProto(browser, scheme, {
-      permDialogOptions: {
-        hasCheckbox: true,
-        hasChangeApp: true,
-        chooserIsNext: false,
-        actionChangeApp: false,
-      },
-    });
-  });
+  await checkDefaultHandlerPrompt(PRINCIPAL1);
 });
 
 /**

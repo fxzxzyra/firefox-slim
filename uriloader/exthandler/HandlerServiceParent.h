@@ -29,7 +29,8 @@ class HandlerServiceParent final : public mozilla::dom::PHandlerServiceParent {
                                                 HandlerInfo* aHandlerInfoData,
                                                 bool* aFound) override;
 
-  mozilla::ipc::IPCResult RecvExists(const HandlerInfo& aHandlerInfo,
+  mozilla::ipc::IPCResult RecvExists(const nsACString& aType,
+                                     const bool& aIsMIMEInfo,
                                      bool* exists) override;
 
   mozilla::ipc::IPCResult RecvGetTypeFromExtension(

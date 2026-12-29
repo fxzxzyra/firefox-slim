@@ -7,7 +7,7 @@
 
 #include "mozilla/dom/PHandlerService.h"
 #include "nsIHandlerService.h"
-#include "nsClassHashtable.h"
+#include "nsTHashMap.h"
 #include "nsIMIMEInfo.h"
 
 namespace mozilla {
@@ -25,15 +25,14 @@ class ContentHandlerService : public nsIHandlerService {
 
   ContentHandlerService();
   [[nodiscard]] nsresult Init();
-  static void nsIHandlerInfoToHandlerInfo(nsIHandlerInfo* aInfo,
-                                          HandlerInfo* aHandlerInfo);
+  static HandlerInfo SerializeHandlerInfo(nsIHandlerInfo* aInfo);
 
   static already_AddRefed<nsIHandlerService> Create();
 
  private:
   virtual ~ContentHandlerService();
   RefPtr<HandlerServiceChild> mHandlerServiceChild;
-  nsClassHashtable<nsCStringHashKey, nsCString> mExtToTypeMap;
+  nsTHashMap<nsCStringHashKey, nsCString> mExtToTypeMap;
 };
 
 class RemoteHandlerApp : public nsIHandlerApp {

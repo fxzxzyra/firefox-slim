@@ -7,8 +7,7 @@
 #include "nsReadableUtils.h"
 #include "nsStringEnumerator.h"
 #include "nsIFile.h"
-#include "nsIFileURL.h"
-#include "nsEscape.h"
+#include "nsLocalHandlerApp.h"
 #include "nsComponentManagerUtils.h"
 #include "nsCURILoader.h"
 #include "nsCExternalHandlerService.h"
@@ -48,28 +47,8 @@ NS_INTERFACE_MAP_BEGIN(nsMIMEInfoBase)
   NS_INTERFACE_MAP_ENTRY_AMBIGUOUS(nsISupports, nsIHandlerInfo)
 NS_INTERFACE_MAP_END
 
-// nsMIMEInfoImpl methods
+// nsMIMEInfoBase methods
 
-// Constructors for a MIME handler.
-nsMIMEInfoBase::nsMIMEInfoBase(const char* aMIMEType)
-    : mSchemeOrType(aMIMEType),
-      mClass(eMIMEInfo),
-      mAlwaysAskBeforeHandling(
-          mozilla::StaticPrefs::
-              browser_download_always_ask_before_handling_new_types()) {}
-
-nsMIMEInfoBase::nsMIMEInfoBase(const nsACString& aMIMEType)
-    : mSchemeOrType(aMIMEType),
-      mClass(eMIMEInfo),
-      mAlwaysAskBeforeHandling(
-          mozilla::StaticPrefs::
-              browser_download_always_ask_before_handling_new_types()) {}
-
-// Constructor for a handler that lets the caller specify whether this is a
-// MIME handler or a protocol handler.  In the long run, these will be distinct
-// classes (f.e. nsMIMEInfo and nsProtocolInfo), but for now we reuse this class
-// for both and distinguish between the two kinds of handlers via the aClass
-// argument to this method, which can be either eMIMEInfo or eProtocolInfo.
 nsMIMEInfoBase::nsMIMEInfoBase(const nsACString& aType, HandlerClass aClass)
     : mSchemeOrType(aType),
       mClass(aClass),
@@ -115,14 +94,10 @@ nsMIMEInfoBase::SetPrimaryExtension(const nsACString& aExtension) {
     mExtensions.RemoveElementAt(i);
   }
   mExtensions.InsertElementAt(0, aExtension);
-  mIsDefaultAppInfoFresh = false;
   return NS_OK;
 }
 
 void nsMIMEInfoBase::AddUniqueExtension(const nsACString& aExtension) {
-  if (mExtensions.IsEmpty()) {
-    mIsDefaultAppInfoFresh = false;
-  }
   if (!aExtension.IsEmpty() &&
       !mExtensions.Contains(aExtension,
                             nsCaseInsensitiveCStringArrayComparator())) {
@@ -201,11 +176,6 @@ nsMIMEInfoBase::GetDefaultDescription(nsAString& aDefaultDescription) {
 }
 
 NS_IMETHODIMP
-nsMIMEInfoBase::GetDefaultExecutable(nsIFile** aExecutable) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
-NS_IMETHODIMP
 nsMIMEInfoBase::GetPreferredApplicationHandler(
     nsIHandlerApp** aPreferredAppHandler) {
   *aPreferredAppHandler = mPreferredApplication;
@@ -258,25 +228,6 @@ nsMIMEInfoBase::SetAlwaysAskBeforeHandling(bool aAlwaysAsk) {
   return NS_OK;
 }
 
-/* static */
-nsresult nsMIMEInfoBase::GetLocalFileFromURI(nsIURI* aURI, nsIFile** aFile) {
-  nsresult rv;
-
-  nsCOMPtr<nsIFileURL> fileUrl = do_QueryInterface(aURI, &rv);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-
-  nsCOMPtr<nsIFile> file;
-  rv = fileUrl->GetFile(getter_AddRefs(file));
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-
-  file.forget(aFile);
-  return NS_OK;
-}
-
 NS_IMETHODIMP
 nsMIMEInfoBase::LaunchWithFile(nsIFile* aFile) {
   nsresult rv;
@@ -301,7 +252,6 @@ nsMIMEInfoBase::LaunchWithFile(nsIFile* aFile) {
     if (NS_SUCCEEDED(rv)) {
       return handler->LaunchFile(aFile->NativePath());
     }
-    // at the moment, we only know how to hand files off to local handlers
     nsCOMPtr<nsILocalHandlerApp> localHandler =
         do_QueryInterface(mPreferredApplication, &rv);
     NS_ENSURE_SUCCESS(rv, rv);
@@ -310,7 +260,7 @@ nsMIMEInfoBase::LaunchWithFile(nsIFile* aFile) {
     rv = localHandler->GetExecutable(getter_AddRefs(executable));
     NS_ENSURE_SUCCESS(rv, rv);
 
-    return LaunchWithIProcess(executable, aFile->NativePath());
+    return nsLocalHandlerApp::Launch(executable, aFile->NativePath());
   }
 
   return NS_ERROR_INVALID_ARG;
@@ -388,61 +338,9 @@ nsMIMEInfoBase::LaunchWithURI(nsIURI* aURI,
   return NS_ERROR_INVALID_ARG;
 }
 
-void nsMIMEInfoBase::CopyBasicDataTo(nsMIMEInfoBase* aOther) {
-  aOther->mSchemeOrType = mSchemeOrType;
-  aOther->mDefaultAppDescription = mDefaultAppDescription;
-  aOther->mExtensions = mExtensions.Clone();
-}
-
-/* static */
-already_AddRefed<nsIProcess> nsMIMEInfoBase::InitProcess(nsIFile* aApp,
-                                                         nsresult* aResult) {
-  NS_ASSERTION(aApp, "Unexpected null pointer, fix caller");
-
-  nsCOMPtr<nsIProcess> process =
-      do_CreateInstance(NS_PROCESS_CONTRACTID, aResult);
-  if (NS_FAILED(*aResult)) return nullptr;
-
-  *aResult = process->Init(aApp);
-  if (NS_FAILED(*aResult)) return nullptr;
-
-  return process.forget();
-}
-
-/* static */
-nsresult nsMIMEInfoBase::LaunchWithIProcess(nsIFile* aApp,
-                                            const nsCString& aArg) {
-  nsresult rv;
-  nsCOMPtr<nsIProcess> process = InitProcess(aApp, &rv);
-  if (NS_FAILED(rv)) return rv;
-
-  const char* string = aArg.get();
-
-  return process->Run(false, &string, 1);
-}
-
-/* static */
-nsresult nsMIMEInfoBase::LaunchWithIProcess(nsIFile* aApp,
-                                            const nsString& aArg) {
-  nsresult rv;
-  nsCOMPtr<nsIProcess> process = InitProcess(aApp, &rv);
-  if (NS_FAILED(rv)) return rv;
-
-  const char16_t* string = aArg.get();
-
-  return process->Runw(false, &string, 1);
-}
-
-/* static */
-nsresult nsMIMEInfoBase::LaunchWithIProcess(nsIFile* aApp, const int aArgc,
-                                            const char16_t** aArgv) {
-  nsresult rv;
-  nsCOMPtr<nsIProcess> process = InitProcess(aApp, &rv);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-
-  return process->Runw(false, aArgv, aArgc);
+void nsMIMEInfoBase::CopyTypeAndExtensionsFrom(const nsMIMEInfoBase& aOther) {
+  mSchemeOrType = aOther.mSchemeOrType;
+  mExtensions = aOther.mExtensions.Clone();
 }
 
 // nsMIMEInfoImpl implementation
@@ -460,16 +358,6 @@ nsMIMEInfoImpl::GetDefaultDescription(nsAString& aDefaultDescription) {
   aDefaultDescription = mDefaultAppDescription;
 
   return NS_OK;
-}
-
-NS_IMETHODIMP nsMIMEInfoImpl::GetDefaultExecutable(nsIFile** aExecutable) {
-  nsCOMPtr<nsIFile> defaultApp = GetDefaultApplication();
-  if (defaultApp) {
-    defaultApp.forget(aExecutable);
-    return NS_OK;
-  }
-
-  return NS_ERROR_FAILURE;
 }
 
 NS_IMETHODIMP
@@ -506,10 +394,5 @@ nsresult nsMIMEInfoImpl::LaunchDefaultWithFile(nsIFile* aFile) {
     return NS_ERROR_FILE_NOT_FOUND;
   }
 
-  return LaunchWithIProcess(defaultApp, aFile->NativePath());
-}
-
-NS_IMETHODIMP
-nsMIMEInfoBase::GetPossibleLocalHandlers(nsIArray** _retval) {
-  return NS_ERROR_NOT_IMPLEMENTED;
+  return nsLocalHandlerApp::Launch(defaultApp, aFile->NativePath());
 }

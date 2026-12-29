@@ -5,7 +5,6 @@
 #include "nsISupports.idl"
 #include "nsIMIMEInfo.idl"
 
-interface nsIUTF8StringEnumerator;
 interface nsIURI;
 interface nsIFile;
 interface nsIMutableArray;
@@ -19,40 +18,13 @@ interface nsIGIOHandlerApp : nsIHandlerApp
   AUTF8String getMozIconURL();
 };
 
-/* nsIGIOMimeApp holds information about an application that is looked up
-   with nsIGIOService::GetAppForMimeType. */
-// 66009894-9877-405b-9321-bf30420e34e6 prev uuid
-
+/* A MIME handler is persisted by command rather than desktop file ID. */
 [scriptable, uuid(ca6bad0c-8a48-48ac-82c7-27bb8f510fbe)]
 interface nsIGIOMimeApp : nsIHandlerApp
 {
-  const long EXPECTS_URIS  = 0;
-  const long EXPECTS_PATHS = 1;
-  const long EXPECTS_URIS_FOR_NON_FILES = 2;
-
-  readonly attribute AUTF8String         id;
-  readonly attribute AUTF8String         command;
-  readonly attribute long                expectsURIs;  // see constants above
-  readonly attribute nsIUTF8StringEnumerator supportedURISchemes;
-
-  void setAsDefaultForMimeType(in AUTF8String mimeType);
-  void setAsDefaultForFileExtensions(in AUTF8String extensions);
-  void setAsDefaultForURIScheme(in AUTF8String uriScheme);
+  readonly attribute AUTF8String command;
 };
 
-/*
- * The VFS service makes use of two distinct registries.
- *
- * The application registry holds information about applications (uniquely
- * identified by id), such as which MIME types and URI schemes they are
- * capable of handling, whether they run in a terminal, etc.
- *
- * The MIME registry holds information about MIME types, such as which
- * extensions map to a given MIME type.  The MIME registry also stores the
- * id of the application selected to handle each MIME type.
- */
-
-// prev id eda22a30-84e1-4e16-9ca0-cd1553c2b34a
 [scriptable, builtinclass, uuid(51583703-cafc-4769-9ff1-edb349151930)]
 interface nsIGIOService : nsISupports
 {
@@ -78,9 +50,6 @@ interface nsIGIOService : nsISupports
   /* Create application info for given command and name */
   nsIGIOMimeApp      createAppFromCommand(in AUTF8String cmd,
                                           in AUTF8String appName);
-
-  /* Find the application info by given command */
-  nsIGIOMimeApp      findAppFromCommand(in AUTF8String cmd);
 
   /* Obtain a description for the given MIME type */
   AUTF8String        getDescriptionForMimeType(in AUTF8String mimeType);

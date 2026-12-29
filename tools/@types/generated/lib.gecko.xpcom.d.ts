@@ -7951,14 +7951,6 @@ interface nsIHelperAppLauncherDialog extends nsISupports, Enums<typeof nsIHelper
   promptForSaveToFileAsync(aLauncher: nsIHelperAppLauncher, aWindowContext: nsIInterfaceRequestor, aDefaultFileName: string, aSuggestedFileExtension: string, aForcePrompt: boolean): void;
 }
 
-// https://searchfox.org/firefox-main/source/uriloader/exthandler/nsISharingHandlerApp.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsISharingHandlerApp) --> */
-interface nsISharingHandlerApp extends nsIHandlerApp {
-  /** <!-- binding_to(idl, method, XPIDL_nsISharingHandlerApp_share) --> */
-  share(data: string, title?: string): void;
-}
-
 // https://searchfox.org/firefox-main/source/toolkit/components/typeaheadfind/nsITypeAheadFind.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsITypeAheadFind) --> */
@@ -9423,8 +9415,6 @@ interface nsIHandlerInfo extends nsISupports {
   readonly hasDefaultHandler: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIHandlerInfo_defaultDescription) --> */
   readonly defaultDescription: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIHandlerInfo_defaultExecutable) --> */
-  readonly defaultExecutable: nsIFile;
   /** <!-- binding_to(idl, method, XPIDL_nsIHandlerInfo_launchWithURI) --> */
   launchWithURI(aURI: nsIURI, aBrowsingContext?: BrowsingContext): void;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIHandlerInfo_preferredAction) --> */
@@ -9449,8 +9439,6 @@ interface nsIMIMEInfo extends nsIHandlerInfo {
   readonly MIMEType: string;
   /** <!-- binding_to(idl, method, XPIDL_nsIMIMEInfo_equals) --> */
   equals(aMIMEInfo: nsIMIMEInfo): boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIMIMEInfo_possibleLocalHandlers) --> */
-  readonly possibleLocalHandlers: nsIArray;
   /** <!-- binding_to(idl, method, XPIDL_nsIMIMEInfo_launchWithFile) --> */
   launchWithFile(aFile: nsIFile): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIMIMEInfo_isCurrentAppOSDefault) --> */
@@ -9475,8 +9463,6 @@ interface nsILocalHandlerApp extends nsIHandlerApp {
   executable: nsIFile;
   /** <!-- binding_to(idl, attribute, XPIDL_nsILocalHandlerApp_parameterCount) --> */
   readonly parameterCount: u32;
-  /** <!-- binding_to(idl, method, XPIDL_nsILocalHandlerApp_prettyNameAsync) --> */
-  prettyNameAsync(): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsILocalHandlerApp_clearParameters) --> */
   clearParameters(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsILocalHandlerApp_appendParameter) --> */
@@ -23374,27 +23360,8 @@ interface nsIGIOHandlerApp extends nsIHandlerApp {
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIGIOMimeApp) --> */
 interface nsIGIOMimeApp extends nsIHandlerApp {
-  /** <!-- binding_to(idl, const, XPIDL_nsIGIOMimeApp_EXPECTS_URIS) --> */
-  readonly EXPECTS_URIS?: 0;
-  /** <!-- binding_to(idl, const, XPIDL_nsIGIOMimeApp_EXPECTS_PATHS) --> */
-  readonly EXPECTS_PATHS?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsIGIOMimeApp_EXPECTS_URIS_FOR_NON_FILES) --> */
-  readonly EXPECTS_URIS_FOR_NON_FILES?: 2;
-
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIGIOMimeApp_id) --> */
-  readonly id: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIGIOMimeApp_command) --> */
   readonly command: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIGIOMimeApp_expectsURIs) --> */
-  readonly expectsURIs: i32;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIGIOMimeApp_supportedURISchemes) --> */
-  readonly supportedURISchemes: nsIUTF8StringEnumerator;
-  /** <!-- binding_to(idl, method, XPIDL_nsIGIOMimeApp_setAsDefaultForMimeType) --> */
-  setAsDefaultForMimeType(mimeType: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIGIOMimeApp_setAsDefaultForFileExtensions) --> */
-  setAsDefaultForFileExtensions(extensions: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIGIOMimeApp_setAsDefaultForURIScheme) --> */
-  setAsDefaultForURIScheme(uriScheme: string): void;
 }
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIGIOService) --> */
@@ -23411,8 +23378,6 @@ interface nsIGIOService extends nsISupports {
   createHandlerAppFromAppId(appId: string): nsIGIOHandlerApp;
   /** <!-- binding_to(idl, method, XPIDL_nsIGIOService_createAppFromCommand) --> */
   createAppFromCommand(cmd: string, appName: string): nsIGIOMimeApp;
-  /** <!-- binding_to(idl, method, XPIDL_nsIGIOService_findAppFromCommand) --> */
-  findAppFromCommand(cmd: string): nsIGIOMimeApp;
   /** <!-- binding_to(idl, method, XPIDL_nsIGIOService_getDescriptionForMimeType) --> */
   getDescriptionForMimeType(mimeType: string): string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIGIOService_isRunningUnderFlatpak) --> */
@@ -24783,7 +24748,6 @@ interface nsIXPCComponents_Interfaces {
   nsIExternalProtocolService: nsJSIID<nsIExternalProtocolService>;
   nsIHandlerService: nsJSIID<nsIHandlerService>;
   nsIHelperAppLauncherDialog: nsJSIID<nsIHelperAppLauncherDialog, typeof nsIHelperAppLauncherDialog_reason>;
-  nsISharingHandlerApp: nsJSIID<nsISharingHandlerApp>;
   nsITypeAheadFind: nsJSIID<nsITypeAheadFind>;
   nsIFOG: nsJSIID<nsIFOG>;
   nsIGleanPingTestCallback: nsJSIID<nsIGleanPingTestCallback>;

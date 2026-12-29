@@ -6,23 +6,12 @@
 #include "nsMIMEInfoUnix.h"
 #include "nsGNOMERegistry.h"
 #include "nsIGIOService.h"
-#include "nsNetCID.h"
-#include "nsIIOService.h"
-#include "nsLocalFile.h"
+#include "nsIURI.h"
+#include "nsNetUtil.h"
+#include "nsServiceManagerUtils.h"
 
 nsresult nsMIMEInfoUnix::LoadUriInternal(nsIURI* aURI) {
   return nsGNOMERegistry::LoadURL(aURI);
-}
-
-NS_IMETHODIMP nsMIMEInfoUnix::GetDefaultExecutable(nsIFile** aExecutable) {
-  // This needs to be implemented before FirefoxBridge will work on Linux.
-  // To implement this and be consistent, GetHasDefaultHandler and
-  // LaunchDefaultWithFile should probably be made to be consistent.
-  // Right now, they aren't. GetHasDefaultHandler reports true in cases
-  // where calling LaunchDefaultWithFile will fail due to not finding the
-  // right executable.
-
-  return NS_ERROR_NOT_IMPLEMENTED;
 }
 
 NS_IMETHODIMP
@@ -51,8 +40,6 @@ nsMIMEInfoUnix::GetHasDefaultHandler(bool* _retval) {
     if (mimeInfo) *_retval = true;
   }
 
-  if (*_retval) return NS_OK;
-
   return NS_OK;
 }
 
@@ -64,21 +51,13 @@ nsresult nsMIMEInfoUnix::LaunchDefaultWithFile(nsIFile* aFile) {
     return nsMIMEInfoImpl::LaunchDefaultWithFile(aFile);
   }
 
-  nsAutoCString nativePath;
-  aFile->GetNativePath(nativePath);
-
   nsCOMPtr<nsIGIOService> giovfs = do_GetService(NS_GIOSERVICE_CONTRACTID);
   if (!giovfs) {
     return NS_ERROR_FAILURE;
   }
 
-  // nsGIOMimeApp->Launch wants a URI string instead of local file
-  nsresult rv;
-  nsCOMPtr<nsIIOService> ioservice =
-      do_GetService(NS_IOSERVICE_CONTRACTID, &rv);
-  NS_ENSURE_SUCCESS(rv, rv);
   nsCOMPtr<nsIURI> uri;
-  rv = ioservice->NewFileURI(aFile, getter_AddRefs(uri));
+  nsresult rv = NS_NewFileURI(getter_AddRefs(uri), aFile);
   NS_ENSURE_SUCCESS(rv, rv);
 
   nsCOMPtr<nsIHandlerApp> app;

@@ -2,6 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+const { getAdditionalProtocolHandlers } = ChromeUtils.importESModule(
+  "resource://gre/modules/ExtHandlerService.sys.mjs"
+);
 const { PrivateBrowsingUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/PrivateBrowsingUtils.sys.mjs"
 );
@@ -243,35 +246,14 @@ let dialog = {
       }
     }
 
-    // Add gio handlers (native apps, not shown in the mailto picker)
-    if (Cc["@mozilla.org/gio-service;1"] && this._kind !== "mailto") {
-      let gIOSvc = Cc["@mozilla.org/gio-service;1"].getService(
-        Ci.nsIGIOService
-      );
-      var gioApps = gIOSvc.getAppsForURIScheme(this._handlerInfo.type);
-      for (let handler of gioApps.enumerate(Ci.nsIHandlerApp)) {
-        // OS handler share the same name, it's most likely the same app, skipping...
-        if (handler.name == this._handlerInfo.defaultDescription) {
-          continue;
-        }
-        // Check if the handler is already in possibleHandlers
-        let appAlreadyInHandlers = false;
-        for (let i = possibleHandlers.length - 1; i >= 0; --i) {
-          let app = possibleHandlers.queryElementAt(i, Ci.nsIHandlerApp);
-          // nsGIOMimeApp::Equals is able to compare with nsILocalHandlerApp
-          if (handler.equals(app)) {
-            appAlreadyInHandlers = true;
-            break;
-          }
-        }
-        if (!appAlreadyInHandlers) {
-          let elm = document.createXULElement("richlistitem", {
-            is: "mozapps-handler",
-          });
-          elm.setAttribute("name", handler.name);
-          elm.obj = handler;
-          items.insertBefore(elm, this._itemChoose);
-        }
+    if (this._kind !== "mailto") {
+      for (const handler of getAdditionalProtocolHandlers(this._handlerInfo)) {
+        const elm = document.createXULElement("richlistitem", {
+          is: "mozapps-handler",
+        });
+        elm.setAttribute("name", handler.name);
+        elm.obj = handler;
+        items.insertBefore(elm, this._itemChoose);
       }
     }
 

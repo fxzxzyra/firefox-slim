@@ -15,11 +15,9 @@ struct HandlerApp {
 struct HandlerInfo {
   nsCString type;
   bool isMIMEInfo;
-  nsString description;
   bool alwaysAskBeforeHandling;
   nsCString[] extensions;
   HandlerApp preferredApplicationHandler;
-  HandlerApp[] possibleApplicationHandlers;
   int32_t preferredAction;
 };
 
@@ -46,7 +44,7 @@ parent:
   sync ExistsForProtocol(nsCString aProtocolScheme)
       returns (bool exists);
 
-  sync Exists(HandlerInfo aHandlerInfo)
+  sync Exists(nsCString aType, bool aIsMIMEInfo)
       returns (bool exists);
   sync GetTypeFromExtension(nsCString aFileExtension)
       returns (nsCString type);

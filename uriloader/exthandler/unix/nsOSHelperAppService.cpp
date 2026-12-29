@@ -9,11 +9,9 @@
 
 #include "nsOSHelperAppService.h"
 #include "nsMIMEInfoUnix.h"
-#  include "nsGNOMERegistry.h"
-#  ifdef MOZ_BUILD_APP_IS_BROWSER
-#    include "nsIToolkitShellService.h"
-#    include "nsIGNOMEShellService.h"
-#  endif
+#include "nsGNOMERegistry.h"
+#include "nsIToolkitShellService.h"
+#include "nsIGNOMEShellService.h"
 #include "nsISupports.h"
 #include "nsString.h"
 #include "nsReadableUtils.h"
@@ -841,7 +839,7 @@ nsresult nsOSHelperAppService::ParseNormalMIMETypesEntry(
 // static
 nsresult nsOSHelperAppService::LookUpHandlerAndDescription(
     const nsAString& aMajorType, const nsAString& aMinorType,
-    nsAString& aHandler, nsAString& aDescription, nsAString& aMozillaFlags) {
+    nsAString& aHandler, nsAString& aDescription) {
   // The mailcap lookup is two-pass to handle the case of mailcap files
   // that have something like:
   //
@@ -849,22 +847,22 @@ nsresult nsOSHelperAppService::LookUpHandlerAndDescription(
   // text/rtf; soffice %s
   //
   // in that order.  We want to pick up "soffice" for text/rtf in such cases
-  nsresult rv = DoLookUpHandlerAndDescription(
-      aMajorType, aMinorType, aHandler, aDescription, aMozillaFlags, true);
+  nsresult rv = DoLookUpHandlerAndDescription(aMajorType, aMinorType, aHandler,
+                                              aDescription, true);
   if (NS_FAILED(rv)) {
     rv = DoLookUpHandlerAndDescription(aMajorType, aMinorType, aHandler,
-                                       aDescription, aMozillaFlags, false);
+                                       aDescription, false);
   }
 
   // maybe we have an entry for "aMajorType/*"?
   if (NS_FAILED(rv)) {
     rv = DoLookUpHandlerAndDescription(aMajorType, u"*"_ns, aHandler,
-                                       aDescription, aMozillaFlags, true);
+                                       aDescription, true);
   }
 
   if (NS_FAILED(rv)) {
     rv = DoLookUpHandlerAndDescription(aMajorType, u"*"_ns, aHandler,
-                                       aDescription, aMozillaFlags, false);
+                                       aDescription, false);
   }
 
   return rv;
@@ -873,8 +871,7 @@ nsresult nsOSHelperAppService::LookUpHandlerAndDescription(
 // static
 nsresult nsOSHelperAppService::DoLookUpHandlerAndDescription(
     const nsAString& aMajorType, const nsAString& aMinorType,
-    nsAString& aHandler, nsAString& aDescription, nsAString& aMozillaFlags,
-    bool aUserData) {
+    nsAString& aHandler, nsAString& aDescription, bool aUserData) {
   LOG("-- LookUpHandlerAndDescription for type '%s/%s'\n",
       NS_LossyConvertUTF16toASCII(aMajorType).get(),
       NS_LossyConvertUTF16toASCII(aMinorType).get());
@@ -886,16 +883,14 @@ nsresult nsOSHelperAppService::DoLookUpHandlerAndDescription(
   if (NS_FAILED(rv) || mailcapFileName.IsEmpty()) {
     return NS_ERROR_NOT_AVAILABLE;
   }
-  return GetHandlerAndDescriptionFromMailcapFile(mailcapFileName, aMajorType,
-                                                 aMinorType, aHandler,
-                                                 aDescription, aMozillaFlags);
+  return GetHandlerAndDescriptionFromMailcapFile(
+      mailcapFileName, aMajorType, aMinorType, aHandler, aDescription);
 }
 
 // static
 nsresult nsOSHelperAppService::GetHandlerAndDescriptionFromMailcapFile(
     const nsAString& aFilename, const nsAString& aMajorType,
-    const nsAString& aMinorType, nsAString& aHandler, nsAString& aDescription,
-    nsAString& aMozillaFlags) {
+    const nsAString& aMinorType, nsAString& aHandler, nsAString& aDescription) {
   LOG("-- GetHandlerAndDescriptionFromMailcapFile\n");
   LOG("Getting handler and description from mailcap file '%s'\n",
       NS_LossyConvertUTF16toASCII(aFilename).get());
@@ -1027,8 +1022,6 @@ nsresult nsOSHelperAppService::GetHandlerAndDescriptionFromMailcapFile(
                 // This is an option that has a name and value
                 if (optionName.EqualsLiteral("description")) {
                   aDescription = Substring(++equal_sign_iter, semicolon_iter);
-                } else if (optionName.EqualsLiteral("x-mozilla-flags")) {
-                  aMozillaFlags = Substring(++equal_sign_iter, semicolon_iter);
                 } else if (optionName.EqualsLiteral("test")) {
                   nsAutoCString testCommand;
                   rv = UnescapeCommand(
@@ -1072,7 +1065,6 @@ nsresult nsOSHelperAppService::GetHandlerAndDescriptionFromMailcapFile(
             }
             // pretend that this match never happened
             aDescription.Truncate();
-            aMozillaFlags.Truncate();
             aHandler.Truncate();
           }
         }
@@ -1119,12 +1111,10 @@ NS_IMETHODIMP nsOSHelperAppService::GetApplicationDescription(
 NS_IMETHODIMP nsOSHelperAppService::IsCurrentAppOSDefaultForProtocol(
     const nsACString& aScheme, bool* _retval) {
   *_retval = false;
-#if defined(MOZ_BUILD_APP_IS_BROWSER) && defined(MOZ_WIDGET_GTK)
   if (nsCOMPtr<nsIGNOMEShellService> shell =
           do_GetService(NS_TOOLKITSHELLSERVICE_CONTRACTID)) {
     return shell->IsDefaultForScheme(aScheme, _retval);
   }
-#endif
   return NS_OK;
 }
 
@@ -1144,21 +1134,30 @@ nsresult nsOSHelperAppService::FindApplication(const char16_t* aApplication,
   return NS_NewNativeLocalFile(nsDependentCString(executable.get()), aFile);
 }
 
+static void ConfigureMIMEInfo(nsMIMEInfoUnix& aInfo, const nsString& aHandler,
+                              const nsAString& aTypesDescription,
+                              const nsAString& aMailcapDescription) {
+  aInfo.SetDescription(aTypesDescription.IsEmpty() ? aMailcapDescription
+                                                   : aTypesDescription);
+
+  nsCOMPtr<nsIFile> file;
+  if (!aHandler.IsEmpty() && NS_SUCCEEDED(nsOSHelperAppService::FindApplication(
+                                 aHandler.get(), getter_AddRefs(file)))) {
+    aInfo.SetDefaultApplication(file);
+    aInfo.SetDefaultDescription(aHandler);
+  }
+}
+
 already_AddRefed<nsMIMEInfoBase> nsOSHelperAppService::GetFromExtension(
     const nsCString& aFileExt) {
-  // if the extension is empty, return immediately
-  if (aFileExt.IsEmpty()) {
-    return nullptr;
-  }
-
   LOG("Here we do an extension lookup for '%s'\n", aFileExt.get());
 
-  nsAutoString majorType, minorType, mime_types_description,
-      mailcap_description, handler, mozillaFlags;
+  nsAutoString majorType, minorType, typesDescription;
+  nsAutoString mailcapDescription, handler;
 
   nsresult rv =
       LookUpTypeAndDescription(NS_ConvertUTF8toUTF16(aFileExt), majorType,
-                               minorType, mime_types_description, true);
+                               minorType, typesDescription, true);
 
   if (NS_FAILED(rv) || majorType.IsEmpty()) {
     LOG("Looking in GNOME registry\n");
@@ -1170,7 +1169,7 @@ already_AddRefed<nsMIMEInfoBase> nsOSHelperAppService::GetFromExtension(
     }
 
     rv = LookUpTypeAndDescription(NS_ConvertUTF8toUTF16(aFileExt), majorType,
-                                  minorType, mime_types_description, false);
+                                  minorType, typesDescription, false);
   }
 
   if (NS_FAILED(rv)) {
@@ -1183,7 +1182,7 @@ already_AddRefed<nsMIMEInfoBase> nsOSHelperAppService::GetFromExtension(
   LOG("Type/Description results:  majorType='%s', minorType='%s', "
       "description='%s'\n",
       asciiMajorType.get(), asciiMinorType.get(),
-      NS_LossyConvertUTF16toASCII(mime_types_description).get());
+      NS_LossyConvertUTF16toASCII(typesDescription).get());
 
   if (majorType.IsEmpty() && minorType.IsEmpty()) {
     // we didn't get a type mapping, so we can't do anything useful
@@ -1195,49 +1194,17 @@ already_AddRefed<nsMIMEInfoBase> nsOSHelperAppService::GetFromExtension(
 
   mimeInfo->AppendExtension(aFileExt);
   rv = LookUpHandlerAndDescription(majorType, minorType, handler,
-                                   mailcap_description, mozillaFlags);
-  LOG("Handler/Description results:  handler='%s', description='%s', "
-      "mozillaFlags='%s'\n",
-      NS_LossyConvertUTF16toASCII(handler).get(),
-      NS_LossyConvertUTF16toASCII(mailcap_description).get(),
-      NS_LossyConvertUTF16toASCII(mozillaFlags).get());
-  mailcap_description.Trim(" \t\"");
-  mozillaFlags.Trim(" \t");
-  if (!mime_types_description.IsEmpty()) {
-    mimeInfo->SetDescription(mime_types_description);
-  } else {
-    mimeInfo->SetDescription(mailcap_description);
-  }
-
-  if (NS_SUCCEEDED(rv) && handler.IsEmpty()) {
-    rv = NS_ERROR_NOT_AVAILABLE;
-  }
-
-  if (NS_SUCCEEDED(rv)) {
-    nsCOMPtr<nsIFile> handlerFile;
-    rv = FindApplication(handler.get(), getter_AddRefs(handlerFile));
-
-    if (NS_SUCCEEDED(rv)) {
-      mimeInfo->SetDefaultApplication(handlerFile);
-      mimeInfo->SetPreferredAction(nsIMIMEInfo::saveToDisk);
-      mimeInfo->SetDefaultDescription(handler);
-    }
-  }
-
+                                   mailcapDescription);
+  mailcapDescription.Trim(" \t\"");
   if (NS_FAILED(rv)) {
-    mimeInfo->SetPreferredAction(nsIMIMEInfo::saveToDisk);
+    handler.Truncate();
   }
-
+  ConfigureMIMEInfo(*mimeInfo, handler, typesDescription, mailcapDescription);
   return mimeInfo.forget();
 }
 
 already_AddRefed<nsMIMEInfoBase> nsOSHelperAppService::GetFromType(
     const nsCString& aMIMEType) {
-  // if the type is empty, return immediately
-  if (aMIMEType.IsEmpty()) {
-    return nullptr;
-  }
-
   LOG("Here we do a mimetype lookup for '%s'\n", aMIMEType.get());
 
   // extract the major and minor types
@@ -1260,18 +1227,18 @@ already_AddRefed<nsMIMEInfoBase> nsOSHelperAppService::GetFromType(
   nsDependentSubstring minorType(minorTypeStart, minorTypeEnd);
 
   // First check the user's private mailcap file
-  nsAutoString mailcap_description, handler, mozillaFlags;
+  nsAutoString mailcapDescription, handler;
   DoLookUpHandlerAndDescription(majorType, minorType, handler,
-                                mailcap_description, mozillaFlags, true);
+                                mailcapDescription, true);
 
   LOG("Private Handler/Description results:  handler='%s', description='%s'\n",
       NS_LossyConvertUTF16toASCII(handler).get(),
-      NS_LossyConvertUTF16toASCII(mailcap_description).get());
+      NS_LossyConvertUTF16toASCII(mailcapDescription).get());
 
   // Now look up our extensions
-  nsAutoString extensions, mime_types_description;
+  nsAutoString extensions, typesDescription;
   LookUpExtensionsAndDescription(majorType, minorType, extensions,
-                                 mime_types_description);
+                                 typesDescription);
 
   if (handler.IsEmpty()) {
     RefPtr<nsMIMEInfoBase> gnomeInfo = nsGNOMERegistry::GetFromType(aMIMEType);
@@ -1288,30 +1255,23 @@ already_AddRefed<nsMIMEInfoBase> nsOSHelperAppService::GetFromType(
 
   if (handler.IsEmpty()) {
     DoLookUpHandlerAndDescription(majorType, minorType, handler,
-                                  mailcap_description, mozillaFlags, false);
+                                  mailcapDescription, false);
   }
 
   if (handler.IsEmpty()) {
     DoLookUpHandlerAndDescription(majorType, u"*"_ns, handler,
-                                  mailcap_description, mozillaFlags, true);
+                                  mailcapDescription, true);
   }
 
   if (handler.IsEmpty()) {
     DoLookUpHandlerAndDescription(majorType, u"*"_ns, handler,
-                                  mailcap_description, mozillaFlags, false);
+                                  mailcapDescription, false);
   }
 
-  LOG("Handler/Description results:  handler='%s', description='%s', "
-      "mozillaFlags='%s'\n",
-      NS_LossyConvertUTF16toASCII(handler).get(),
-      NS_LossyConvertUTF16toASCII(mailcap_description).get(),
-      NS_LossyConvertUTF16toASCII(mozillaFlags).get());
-
-  mailcap_description.Trim(" \t\"");
-  mozillaFlags.Trim(" \t");
+  mailcapDescription.Trim(" \t\"");
 
   if (handler.IsEmpty() && extensions.IsEmpty() &&
-      mailcap_description.IsEmpty() && mime_types_description.IsEmpty()) {
+      mailcapDescription.IsEmpty() && typesDescription.IsEmpty()) {
     // No real useful info
     return nullptr;
   }
@@ -1319,26 +1279,7 @@ already_AddRefed<nsMIMEInfoBase> nsOSHelperAppService::GetFromType(
   RefPtr mimeInfo = MakeRefPtr<nsMIMEInfoUnix>(aMIMEType);
 
   mimeInfo->SetFileExtensions(NS_ConvertUTF16toUTF8(extensions));
-  if (!mime_types_description.IsEmpty()) {
-    mimeInfo->SetDescription(mime_types_description);
-  } else {
-    mimeInfo->SetDescription(mailcap_description);
-  }
-
-  rv = NS_ERROR_NOT_AVAILABLE;
-  nsCOMPtr<nsIFile> handlerFile;
-  if (!handler.IsEmpty()) {
-    rv = FindApplication(handler.get(), getter_AddRefs(handlerFile));
-  }
-
-  if (NS_SUCCEEDED(rv)) {
-    mimeInfo->SetDefaultApplication(handlerFile);
-    mimeInfo->SetPreferredAction(nsIMIMEInfo::saveToDisk);
-    mimeInfo->SetDefaultDescription(handler);
-  } else {
-    mimeInfo->SetPreferredAction(nsIMIMEInfo::saveToDisk);
-  }
-
+  ConfigureMIMEInfo(*mimeInfo, handler, typesDescription, mailcapDescription);
   return mimeInfo.forget();
 }
 
@@ -1346,55 +1287,38 @@ nsresult nsOSHelperAppService::GetMIMEInfoFromOS(const nsACString& aType,
                                                  const nsACString& aFileExt,
                                                  bool* aFound,
                                                  nsIMIMEInfo** aMIMEInfo) {
-  *aFound = true;
-  RefPtr<nsMIMEInfoBase> retval;
-  // Fallback to lookup by extension when generic 'application/octet-stream'
-  // content type is received.
-  if (!aType.EqualsLiteral(APPLICATION_OCTET_STREAM)) {
-    retval = GetFromType(PromiseFlatCString(aType));
-  }
+  RefPtr<nsMIMEInfoBase> info;
   bool hasDefault = false;
-  if (retval) retval->GetHasDefaultHandler(&hasDefault);
-  if (!retval || !hasDefault) {
-    RefPtr<nsMIMEInfoBase> miByExt =
-        GetFromExtension(PromiseFlatCString(aFileExt));
-    // If we had no extension match, but a type match, use that
-    if (!miByExt && retval) {
-      retval.forget(aMIMEInfo);
-      return NS_OK;
+  if (!aType.IsEmpty() && !aType.EqualsLiteral(APPLICATION_OCTET_STREAM)) {
+    info = GetFromType(PromiseFlatCString(aType));
+    if (info) {
+      info->GetHasDefaultHandler(&hasDefault);
     }
-    // If we had an extension match but no type match, set the mimetype and use
-    // it
-    if (!retval && miByExt) {
-      if (!aType.IsEmpty()) miByExt->SetMIMEType(aType);
-      miByExt.swap(retval);
-
-      retval.forget(aMIMEInfo);
-      return NS_OK;
-    }
-    // If we got nothing, make a new mimeinfo
-    if (!retval) {
-      *aFound = false;
-      retval = new nsMIMEInfoUnix(aType);
-      if (retval) {
-        if (!aFileExt.IsEmpty()) retval->AppendExtension(aFileExt);
-      }
-
-      retval.forget(aMIMEInfo);
-      return NS_OK;
-    }
-
-    // Copy the attributes of retval (mimeinfo from type) onto miByExt, to
-    // return it
-    // but reset to just collected mDefaultAppDescription (from ext)
-    nsAutoString byExtDefault;
-    miByExt->GetDefaultDescription(byExtDefault);
-    retval->SetDefaultDescription(byExtDefault);
-    retval->CopyBasicDataTo(miByExt);
-
-    miByExt.swap(retval);
   }
-  retval.forget(aMIMEInfo);
+
+  if (!hasDefault && !aFileExt.IsEmpty()) {
+    RefPtr<nsMIMEInfoBase> byExtension =
+        GetFromExtension(PromiseFlatCString(aFileExt));
+    if (byExtension) {
+      // Keep the application found by extension, but prefer the supplied type
+      // and its ordered list of extensions when available.
+      if (info) {
+        byExtension->CopyTypeAndExtensionsFrom(*info);
+      } else if (!aType.IsEmpty()) {
+        byExtension->SetMIMEType(aType);
+      }
+      info.swap(byExtension);
+    }
+  }
+
+  *aFound = !!info;
+  if (!info) {
+    info = MakeRefPtr<nsMIMEInfoUnix>(aType);
+    if (!aFileExt.IsEmpty()) {
+      info->AppendExtension(aFileExt);
+    }
+  }
+  info.forget(aMIMEInfo);
   return NS_OK;
 }
 
@@ -1408,20 +1332,15 @@ nsOSHelperAppService::GetProtocolHandlerInfoFromOS(const nsACString& aScheme,
       OSProtocolHandlerExists(nsPromiseFlatCString(aScheme).get(), found);
   if (NS_FAILED(rv)) return rv;
 
-  nsMIMEInfoUnix* handlerInfo =
-      new nsMIMEInfoUnix(aScheme, nsMIMEInfoBase::eProtocolInfo);
-  NS_ENSURE_TRUE(handlerInfo, NS_ERROR_OUT_OF_MEMORY);
-  NS_ADDREF(*_retval = handlerInfo);
-
-  if (!*found) {
-    // Code that calls this requires an object regardless if the OS has
-    // something for us, so we return the empty object.
-    return NS_OK;
+  RefPtr handlerInfo =
+      MakeRefPtr<nsMIMEInfoUnix>(aScheme, nsMIMEInfoBase::eProtocolInfo);
+  if (*found) {
+    nsAutoString desc;
+    GetApplicationDescription(aScheme, desc);
+    handlerInfo->SetDefaultDescription(desc);
   }
 
-  nsAutoString desc;
-  GetApplicationDescription(aScheme, desc);
-  handlerInfo->SetDefaultDescription(desc);
-
+  // Callers need a handler info object even for unregistered schemes.
+  handlerInfo.forget(_retval);
   return NS_OK;
 }

@@ -12,7 +12,6 @@
 #include "nsIFile.h"
 #include "nsCOMPtr.h"
 #include "nsIURI.h"
-#include "nsIProcess.h"
 #include "mozilla/dom/BrowsingContext.h"
 
 /**
@@ -55,7 +54,6 @@ class nsMIMEInfoBase : public nsIMIMEInfo {
   NS_IMETHOD GetPossibleApplicationHandlers(
       nsIMutableArray** aPossibleAppHandlers) override;
   NS_IMETHOD GetDefaultDescription(nsAString& aDefaultDescription) override;
-  NS_IMETHOD GetDefaultExecutable(nsIFile** aExecutable) override;
   NS_IMETHOD LaunchWithFile(nsIFile* aFile) override;
   NS_IMETHOD LaunchWithURI(
       nsIURI* aURI, mozilla::dom::BrowsingContext* aBrowsingContext) override;
@@ -64,14 +62,12 @@ class nsMIMEInfoBase : public nsIMIMEInfo {
   NS_IMETHOD GetAlwaysAskBeforeHandling(
       bool* aAlwaysAskBeforeHandling) override;
   NS_IMETHOD SetAlwaysAskBeforeHandling(bool aAlwaysAskBeforeHandling) override;
-  NS_IMETHOD GetPossibleLocalHandlers(nsIArray** _retval) override;
 
   enum HandlerClass { eMIMEInfo, eProtocolInfo };
 
   // nsMIMEInfoBase methods
-  explicit nsMIMEInfoBase(const char* aMIMEType = "");
-  explicit nsMIMEInfoBase(const nsACString& aMIMEType);
-  nsMIMEInfoBase(const nsACString& aType, HandlerClass aClass);
+  explicit nsMIMEInfoBase(const nsACString& aType,
+                          HandlerClass aClass = eMIMEInfo);
 
   void SetMIMEType(const nsACString& aMIMEType) { mSchemeOrType = aMIMEType; }
 
@@ -79,15 +75,7 @@ class nsMIMEInfoBase : public nsIMIMEInfo {
     mDefaultAppDescription = aDesc;
   }
 
-  /**
-   * Copies basic data of this MIME Info Implementation to the given other
-   * MIME Info. The data consists of the MIME Type, the (default) description,
-   * the MacOS type and creator, and the extension list (this object's
-   * extension list will replace aOther's list, not append to it). This
-   * function also ensures that aOther's primary extension will be the same as
-   * the one of this object.
-   */
-  void CopyBasicDataTo(nsMIMEInfoBase* aOther);
+  void CopyTypeAndExtensionsFrom(const nsMIMEInfoBase& aOther);
 
   /**
    * Return whether this MIMEInfo has any extensions
@@ -116,31 +104,6 @@ class nsMIMEInfoBase : public nsIMIMEInfo {
 
   bool AutomationOnlyCheckIfLaunchStubbed(nsIFile* aFile);
 
-  static already_AddRefed<nsIProcess> InitProcess(nsIFile* aApp,
-                                                  nsresult* aResult);
-
-  /**
-   * This method can be used to launch the file or URI with a single
-   * argument (typically either a file path or a URI spec).  This is
-   * meant as a helper method for implementations of
-   * LaunchWithURI/LaunchDefaultWithFile.
-   *
-   * @param aApp The application to launch (may not be null)
-   * @param aArg The argument to pass on the command line
-   */
-  static nsresult LaunchWithIProcess(nsIFile* aApp, const nsCString& aArg);
-  static nsresult LaunchWithIProcess(nsIFile* aApp, const nsString& aArg);
-  static nsresult LaunchWithIProcess(nsIFile* aApp, const int aArgc,
-                                     const char16_t** aArgv);
-
-  /**
-   * Given a file: nsIURI, return the associated nsIFile
-   *
-   * @param  aURI      the file: URI in question
-   * @param  aFile     the associated nsIFile (out param)
-   */
-  static nsresult GetLocalFileFromURI(nsIURI* aURI, nsIFile** aFile);
-
   /**
    * Internal helper to avoid adding duplicates.
    */
@@ -157,10 +120,8 @@ class nsMIMEInfoBase : public nsIMIMEInfo {
   nsHandlerInfoAction mPreferredAction =
       nsIMIMEInfo::saveToDisk;  ///< preferred action to associate with this
                                 ///< type
-  nsString mPreferredAppDescription;
   nsString mDefaultAppDescription;
   bool mAlwaysAskBeforeHandling;
-  bool mIsDefaultAppInfoFresh = false;
 };
 
 /**
@@ -173,43 +134,18 @@ class nsMIMEInfoBase : public nsIMIMEInfo {
  */
 class nsMIMEInfoImpl : public nsMIMEInfoBase {
  public:
-  explicit nsMIMEInfoImpl(const char* aMIMEType = "")
-      : nsMIMEInfoBase(aMIMEType) {}
-  explicit nsMIMEInfoImpl(const nsACString& aMIMEType)
-      : nsMIMEInfoBase(aMIMEType) {}
-  nsMIMEInfoImpl(const nsACString& aType, HandlerClass aClass)
-      : nsMIMEInfoBase(aType, aClass) {}
+  using nsMIMEInfoBase::nsMIMEInfoBase;
   virtual ~nsMIMEInfoImpl() = default;
 
   // nsIMIMEInfo methods
   NS_IMETHOD GetHasDefaultHandler(bool* _retval) override;
   NS_IMETHOD GetDefaultDescription(nsAString& aDefaultDescription) override;
-  NS_IMETHOD GetDefaultExecutable(nsIFile** aExecutable) override;
   NS_IMETHOD IsCurrentAppOSDefault(bool* _retval) override;
 
-  // additional methods
-  /**
-   * Sets the default application. Supposed to be only called by the OS Helper
-   * App Services.
-   */
-  void SetDefaultApplication(nsIFile* aApp) {
-    mDefaultApplication = aApp;
-    mIsDefaultAppInfoFresh = true;
-  }
+  void SetDefaultApplication(nsIFile* aApp) { mDefaultApplication = aApp; }
 
  protected:
-  // nsMIMEInfoBase methods
-  /**
-   * The base class implementation is to use LaunchWithIProcess in combination
-   * with mDefaultApplication. Subclasses can override that behaviour.
-   */
-  virtual nsresult LaunchDefaultWithFile(nsIFile* aFile) override;
-
-  /**
-   * Loads the URI with the OS default app.  This should be overridden by each
-   * OS's implementation.
-   */
-  virtual nsresult LoadUriInternal(nsIURI* aURI) override = 0;
+  nsresult LaunchDefaultWithFile(nsIFile* aFile) override;
 
   // Accessor for default application for subclasses.
   nsIFile* GetDefaultApplication() { return mDefaultApplication; }

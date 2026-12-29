@@ -1,18 +1,12 @@
 [DEFAULT]
 
 ["test_invalidCharFileExtension.xhtml"]
-skip-if = [
-  "os == 'android'", # Bug 1525959
-]
 support-files = [
   "HelperAppLauncherDialog_chromeScript.js",
   "invalidCharFileExtension.sjs",
 ]
 
 ["test_nullCharFile.xhtml"]
-skip-if = [
-  "os == 'android'", # Bug 1525959
-]
 support-files = ["HelperAppLauncherDialog_chromeScript.js"]
 
 ["test_unknown_ext_protocol_handlers.html"]
@@ -21,7 +15,6 @@ support-files = ["HelperAppLauncherDialog_chromeScript.js"]
 skip-if = [
   "http2",
   "http3",
-  "os == 'android'", # Bug 1525959
 ]
 support-files = [
   "HelperAppLauncherDialog_chromeScript.js",

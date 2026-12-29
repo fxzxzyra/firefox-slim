@@ -92,7 +92,6 @@ already_AddRefed<nsMIMEInfoBase> nsGNOMERegistry::GetFromType(
 
   mimeInfo->SetDefaultDescription(name);
 
-  mimeInfo->SetPreferredAction(nsIMIMEInfo::saveToDisk);
   mimeInfo->SetDescription(NS_ConvertUTF8toUTF16(description));
 
   return mimeInfo.forget();

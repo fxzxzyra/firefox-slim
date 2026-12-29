@@ -122,6 +122,15 @@ async function selectStandardOptions(itemToUse) {
    * @type {MozSelect}
    */
   const list = itemToUse.querySelector(".actionsMenu");
+  const values = Array.from(
+    list.querySelectorAll("moz-option"),
+    item => item.value
+  );
+  Assert.equal(
+    new Set(values).size,
+    values.length,
+    "Each action and application must be independently selectable"
+  );
   /**
    * @param {MozOption} item
    */

@@ -15,7 +15,7 @@
 #include "nsCExternalHandlerService.h"
 #include "nsComponentManagerUtils.h"
 #include "nsServiceManagerUtils.h"
-#  include "unix/nsGNOMERegistry.h"
+#include "unix/nsGNOMERegistry.h"
 
 using mozilla::dom::ContentHandlerService;
 using mozilla::dom::HandlerApp;
@@ -35,19 +35,14 @@ class ProxyHandlerInfo final : public nsIHandlerInfo {
  protected:
   ~ProxyHandlerInfo() = default;
   HandlerInfo mHandlerInfo;
-  nsHandlerInfoAction mPrefAction;
   nsCOMPtr<nsIMutableArray> mPossibleApps;
 };
 
 NS_IMPL_ISUPPORTS(ProxyHandlerInfo, nsIHandlerInfo)
 
 ProxyHandlerInfo::ProxyHandlerInfo(const HandlerInfo& aHandlerInfo)
-    : mHandlerInfo(aHandlerInfo),
-      mPrefAction(nsIHandlerInfo::alwaysAsk),
-      mPossibleApps(do_CreateInstance(NS_ARRAY_CONTRACTID)) {
-  for (auto& happ : aHandlerInfo.possibleApplicationHandlers()) {
-    mPossibleApps->AppendElement(new RemoteHandlerApp(happ));
-  }
+    : mHandlerInfo(aHandlerInfo) {
+  mHandlerInfo.preferredAction() = nsIHandlerInfo::alwaysAsk;
 }
 
 /* readonly attribute ACString type; */
@@ -90,6 +85,10 @@ NS_IMETHODIMP ProxyHandlerInfo::SetPreferredApplicationHandler(
 /* readonly attribute nsIMutableArray possibleApplicationHandlers; */
 NS_IMETHODIMP ProxyHandlerInfo::GetPossibleApplicationHandlers(
     nsIMutableArray** aPossibleApplicationHandlers) {
+  if (!mPossibleApps) {
+    mPossibleApps = do_CreateInstance(NS_ARRAY_CONTRACTID);
+    NS_ENSURE_TRUE(mPossibleApps, NS_ERROR_FAILURE);
+  }
   *aPossibleApplicationHandlers = mPossibleApps;
   NS_IF_ADDREF(*aPossibleApplicationHandlers);
   return NS_OK;
@@ -106,10 +105,6 @@ NS_IMETHODIMP ProxyHandlerInfo::GetDefaultDescription(
   return NS_ERROR_NOT_IMPLEMENTED;
 }
 
-NS_IMETHODIMP ProxyHandlerInfo::GetDefaultExecutable(nsIFile** aExecutable) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
 /* void launchWithURI (in nsIURI aURI,
                        [optional] in BrowsingContext aBrowsingContext); */
 NS_IMETHODIMP ProxyHandlerInfo::LaunchWithURI(
@@ -120,13 +115,12 @@ NS_IMETHODIMP ProxyHandlerInfo::LaunchWithURI(
 /* attribute ProxyHandlerInfoAction preferredAction; */
 NS_IMETHODIMP ProxyHandlerInfo::GetPreferredAction(
     nsHandlerInfoAction* aPreferredAction) {
-  *aPreferredAction = mPrefAction;
+  *aPreferredAction = mHandlerInfo.preferredAction();
   return NS_OK;
 }
 NS_IMETHODIMP ProxyHandlerInfo::SetPreferredAction(
     nsHandlerInfoAction aPreferredAction) {
   mHandlerInfo.preferredAction() = aPreferredAction;
-  mPrefAction = aPreferredAction;
   return NS_OK;
 }
 
@@ -218,12 +212,6 @@ NS_IMETHODIMP ProxyMIMEInfo::Equals(nsIMIMEInfo* aMIMEInfo, bool* _retval) {
   return NS_ERROR_NOT_IMPLEMENTED;
 }
 
-/* readonly attribute nsIArray possibleLocalHandlers; */
-NS_IMETHODIMP ProxyMIMEInfo::GetPossibleLocalHandlers(
-    nsIArray** aPossibleLocalHandlers) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
 /* void launchWithFile (in nsIFile aFile); */
 NS_IMETHODIMP ProxyMIMEInfo::LaunchWithFile(nsIFile* aFile) {
   return NS_ERROR_NOT_IMPLEMENTED;
@@ -258,7 +246,7 @@ mozilla::ipc::IPCResult HandlerServiceParent::RecvFillHandlerInfo(
   nsCOMPtr<nsIHandlerService> handlerSvc =
       do_GetService(NS_HANDLERSERVICE_CONTRACTID);
   handlerSvc->FillHandlerInfo(info, aOverrideType);
-  ContentHandlerService::nsIHandlerInfoToHandlerInfo(info, handlerInfoData);
+  *handlerInfoData = ContentHandlerService::SerializeHandlerInfo(info);
   return IPC_OK();
 }
 
@@ -286,19 +274,24 @@ mozilla::ipc::IPCResult HandlerServiceParent::RecvGetMIMEInfoFromOS(
   }
 
   if (mimeInfo) {
-    ContentHandlerService::nsIHandlerInfoToHandlerInfo(mimeInfo,
-                                                       aHandlerInfoData);
+    *aHandlerInfoData = ContentHandlerService::SerializeHandlerInfo(mimeInfo);
   }
 
   return IPC_OK();
 }
 
 mozilla::ipc::IPCResult HandlerServiceParent::RecvExists(
-    const HandlerInfo& aHandlerInfo, bool* exists) {
-  nsCOMPtr<nsIHandlerInfo> info(WrapHandlerInfo(aHandlerInfo));
+    const nsACString& aType, const bool& aIsMIMEInfo, bool* exists) {
+  *exists = false;
   nsCOMPtr<nsIHandlerService> handlerSvc =
       do_GetService(NS_HANDLERSERVICE_CONTRACTID);
-  handlerSvc->Exists(info, exists);
+  if (handlerSvc) {
+    HandlerInfo key{};
+    key.type() = aType;
+    key.isMIMEInfo() = aIsMIMEInfo;
+    nsCOMPtr<nsIHandlerInfo> info(WrapHandlerInfo(key));
+    handlerSvc->Exists(info, exists);
+  }
   return IPC_OK();
 }
 

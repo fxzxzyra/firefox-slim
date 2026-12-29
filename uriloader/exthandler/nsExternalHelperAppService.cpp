@@ -93,7 +93,6 @@
 #include "nsDocShellCID.h"
 
 #include "nsCRT.h"
-#include "nsLocalHandlerApp.h"
 
 #include "nsIRandomGenerator.h"
 
@@ -3299,8 +3298,7 @@ nsExternalHelperAppService::ValidateFileNameForSaving(
   // We don't want to save hidden files starting with a dot, so remove any
   // leading periods. This is done first, so that the remainder will be
   // treated as the filename, and not an extension.
-  // Also, Windows ignores terminating dots. So we have to as well, so
-  // that our security checks do "the right thing"
+  // Strip trailing dots before checking the final extension.
   fileName.Trim(".");
 
   bool urlIsFile = !!aURI && aURI->SchemeIs("file");
@@ -3360,9 +3358,7 @@ nsExternalHelperAppService::ValidateFileNameForSaving(
       // If this is a binary type, include the extension as a hint to get
       // the mime info. For other types, the mime type itself should be
       // sufficient.
-      // Unfortunately, on Windows, the mimetype is usually insufficient.
-      // Compensate at least on `file` URLs by trusting the extension -
-      // that's likely what we used to get the mimetype in the first place.
+      // For local files the extension may have supplied the MIME type.
       // The special case for application/ogg is because that type could
       // actually be used for a video which can better be determined by the
       // extension. This is tested by browser_save_video.js.
@@ -3612,9 +3608,7 @@ void nsExternalHelperAppService::SanitizeFileName(nsAString& aFileName,
   // Determine if we need to add a ".download" suffix.
   nsAutoString downloadSuffix;
   if (!(aFlags & VALIDATE_ALLOW_INVALID_FILENAMES)) {
-    // If the extension is one these types, we append .download, as these
-    // types of files can have significance on Windows or Linux.
-    // This happens for any file, not just those with the shortcut mime type.
+    // Protect shortcut and launcher files regardless of the reported MIME type.
     if (nsContentUtils::EqualsIgnoreASCIICase(ext, u".lnk"_ns) ||
         nsContentUtils::EqualsIgnoreASCIICase(ext, u".local"_ns) ||
         nsContentUtils::EqualsIgnoreASCIICase(ext, u".url"_ns) ||

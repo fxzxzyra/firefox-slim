@@ -9,7 +9,6 @@
 #include "mozilla/CycleCollectedJSContext.h"
 #include "mozilla/ErrorResult.h"
 #include "mozilla/OriginAttributes.h"
-#include "mozilla/Preferences.h"
 #include "mozilla/dom/Document.h"
 #include "mozilla/dom/Element.h"
 #include "mozilla/dom/IPCTransferable.h"
@@ -304,11 +303,6 @@ static already_AddRefed<nsITransferable> NewTransferable() {
 // must be stripped, while ordinary known flavors are kept.
 TEST(DOM_Base_ContentUtils, IPCTransferableDataToTransferable)
 {
-  // On Windows the file-promise flavors are only stripped when
-  // clipboard.imageAsFile.enabled is false (its default). Pin it so the test is
-  // deterministic across platforms.
-  mozilla::Preferences::SetBool("clipboard.imageAsFile.enabled", false);
-
   IPCTransferableData data;
   AppendStringItem(data, kTextMime, u"hello"_ns);
   AppendStringItem(data, kFilePromiseMime, u"promise"_ns);

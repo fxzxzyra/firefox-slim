@@ -6,8 +6,6 @@
 #include "nsString.h"
 #include "nsIURI.h"
 #include "nsIFile.h"
-#include "nsTArray.h"
-#include "nsStringEnumerator.h"
 #include "nsIMIMEInfo.h"
 #include "nsComponentManagerUtils.h"
 #include "nsArray.h"
@@ -18,7 +16,6 @@
 #include "mozilla/ScopeExit.h"
 #include "mozilla/StaticPrefs_widget.h"
 #include "mozilla/net/DNS.h"
-#include "prenv.h"
 
 #include <gio/gio.h>
 #include <glib.h>
@@ -28,7 +25,6 @@
 #  include <fcntl.h>
 #  include <dlfcn.h>
 #  include "mozilla/widget/AsyncDBus.h"
-#  include "mozilla/WidgetUtilsGtk.h"
 #  include "nsAppShell.h"
 #endif
 
@@ -278,21 +274,15 @@ nsGIOHandlerApp::SetDetailedDescription(
 
 NS_IMETHODIMP
 nsGIOHandlerApp::Equals(nsIHandlerApp* aHandlerApp, bool* _retval) {
-  // Compare with nsIGIOMimeApp instance by command with stripped arguments
-  nsCOMPtr<nsIGIOHandlerApp> gioMimeApp = do_QueryInterface(aHandlerApp);
+  nsCOMPtr<nsIGIOHandlerApp> other = do_QueryInterface(aHandlerApp);
   *_retval = false;
-  if (!gioMimeApp) {
+  if (!other) {
     return NS_OK;
   }
 
-  nsAutoCString thisId;
-  nsresult rv = GetId(thisId);
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  nsAutoCString theirId;
-  gioMimeApp->GetId(theirId);
-  NS_ENSURE_SUCCESS(rv, rv);
-
+  nsAutoCString thisId, theirId;
+  MOZ_TRY(GetId(thisId));
+  MOZ_TRY(other->GetId(theirId));
   *_retval = thisId.Equals(theirId);
   return NS_OK;
 }
@@ -338,12 +328,6 @@ class nsGIOMimeApp final : public nsIGIOMimeApp {
 NS_IMPL_ISUPPORTS(nsGIOMimeApp, nsIGIOMimeApp, nsIHandlerApp)
 
 NS_IMETHODIMP
-nsGIOMimeApp::GetId(nsACString& aId) {
-  aId.Assign(g_app_info_get_id(mApp));
-  return NS_OK;
-}
-
-NS_IMETHODIMP
 nsGIOMimeApp::GetName(nsAString& aName) {
   aName.Assign(NS_ConvertUTF8toUTF16(g_app_info_get_name(mApp)));
   return NS_OK;
@@ -361,12 +345,6 @@ nsGIOMimeApp::GetCommand(nsACString& aCommand) {
   const char* cmd = g_app_info_get_commandline(mApp);
   if (!cmd) return NS_ERROR_FAILURE;
   aCommand.Assign(cmd);
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsGIOMimeApp::GetExpectsURIs(int32_t* aExpects) {
-  *aExpects = g_app_info_supports_uris(mApp);
   return NS_OK;
 }
 
@@ -407,7 +385,7 @@ nsGIOMimeApp::Equals(nsIHandlerApp* aHandlerApp, bool* _retval) {
     NS_ENSURE_SUCCESS(rv, rv);
 
     nsAutoCString theirCommandline, theirCommand;
-    gioMimeApp->GetCommand(theirCommandline);
+    rv = gioMimeApp->GetCommand(theirCommandline);
     NS_ENSURE_SUCCESS(rv, rv);
 
     rv = GetCommandFromCommandline(theirCommandline, theirCommand);
@@ -466,147 +444,6 @@ nsGIOMimeApp::LaunchWithURI(
       [app = RefPtr{mApp}, uri = RefPtr{aUri}](bool /*state*/) {
         LaunchWithURIImpl(app, uri);
       });
-  return NS_OK;
-}
-
-class GIOUTF8StringEnumerator final : public nsStringEnumeratorBase {
-  ~GIOUTF8StringEnumerator() = default;
-
- public:
-  GIOUTF8StringEnumerator() : mIndex(0) {}
-
-  NS_DECL_ISUPPORTS
-  NS_DECL_NSIUTF8STRINGENUMERATOR
-
-  using nsStringEnumeratorBase::GetNext;
-
-  nsTArray<nsCString> mStrings;
-  uint32_t mIndex;
-};
-
-NS_IMPL_ISUPPORTS(GIOUTF8StringEnumerator, nsIUTF8StringEnumerator,
-                  nsIStringEnumerator)
-
-NS_IMETHODIMP
-GIOUTF8StringEnumerator::HasMore(bool* aResult) {
-  *aResult = mIndex < mStrings.Length();
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-GIOUTF8StringEnumerator::GetNext(nsACString& aResult) {
-  if (mIndex >= mStrings.Length()) return NS_ERROR_UNEXPECTED;
-
-  aResult.Assign(mStrings[mIndex]);
-  ++mIndex;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsGIOMimeApp::GetSupportedURISchemes(nsIUTF8StringEnumerator** aSchemes) {
-  *aSchemes = nullptr;
-
-  RefPtr<GIOUTF8StringEnumerator> array = new GIOUTF8StringEnumerator();
-
-  GVfs* gvfs = g_vfs_get_default();
-
-  if (!gvfs) {
-    g_warning("Cannot get GVfs object.");
-    return NS_ERROR_OUT_OF_MEMORY;
-  }
-
-  const gchar* const* uri_schemes = g_vfs_get_supported_uri_schemes(gvfs);
-
-  while (*uri_schemes != nullptr) {
-    // XXX(Bug 1631371) Check if this should use a fallible operation as it
-    // pretended earlier.
-    array->mStrings.AppendElement(*uri_schemes);
-    uri_schemes++;
-  }
-
-  array.forget(aSchemes);
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsGIOMimeApp::SetAsDefaultForMimeType(nsACString const& aMimeType) {
-  GUniquePtr<char> content_type(
-      g_content_type_from_mime_type(PromiseFlatCString(aMimeType).get()));
-  if (!content_type) return NS_ERROR_FAILURE;
-  GUniquePtr<GError> error;
-  g_app_info_set_as_default_for_type(mApp, content_type.get(),
-                                     getter_Transfers(error));
-  if (error) {
-    g_warning("Cannot set application as default for MIME type (%s): %s",
-              PromiseFlatCString(aMimeType).get(), error->message);
-    return NS_ERROR_FAILURE;
-  }
-  return NS_OK;
-}
-/**
- * Set default application for files with given extensions
- * @param fileExts string of space separated extensions
- * @return NS_OK when application was set as default for given extensions,
- * NS_ERROR_FAILURE otherwise
- */
-NS_IMETHODIMP
-nsGIOMimeApp::SetAsDefaultForFileExtensions(nsACString const& fileExts) {
-  GUniquePtr<GError> error;
-  GUniquePtr<char> extensions(g_strdup(PromiseFlatCString(fileExts).get()));
-  char* ext_pos = extensions.get();
-  char* space_pos;
-
-  while ((space_pos = strchr(ext_pos, ' ')) || (*ext_pos != '\0')) {
-    if (space_pos) {
-      *space_pos = '\0';
-    }
-    g_app_info_set_as_default_for_extension(mApp, ext_pos,
-                                            getter_Transfers(error));
-    if (error) {
-      g_warning("Cannot set application as default for extension (%s): %s",
-                ext_pos, error->message);
-      return NS_ERROR_FAILURE;
-    }
-    if (space_pos) {
-      ext_pos = space_pos + 1;
-    } else {
-      *ext_pos = '\0';
-    }
-  }
-  return NS_OK;
-}
-
-/**
- * Set default application for URI's of a particular scheme
- * @param aURIScheme string containing the URI scheme
- * @return NS_OK when application was set as default for URI scheme,
- * NS_ERROR_FAILURE otherwise
- */
-NS_IMETHODIMP
-nsGIOMimeApp::SetAsDefaultForURIScheme(nsACString const& aURIScheme) {
-  GUniquePtr<GError> error;
-  nsAutoCString contentType("x-scheme-handler/");
-  contentType.Append(aURIScheme);
-
-  g_app_info_set_as_default_for_type(mApp, contentType.get(),
-                                     getter_Transfers(error));
-  if (error) {
-    g_warning("Cannot set application as default for URI scheme (%s): %s",
-              PromiseFlatCString(aURIScheme).get(), error->message);
-    return NS_ERROR_FAILURE;
-  }
-
-  // Its consistent with the way `gio mime x-scheme-handler/contentType
-  // some.desktop` registers mime types to also add the registered application
-  // to the list of supported applications for the handler.
-  g_app_info_set_as_last_used_for_type(mApp, contentType.get(),
-                                       getter_Transfers(error));
-  if (error) {
-    g_warning("Cannot register as compatible URI scheme handler for %s: %s",
-              PromiseFlatCString(aURIScheme).get(), error->message);
-    return NS_ERROR_FAILURE;
-  }
-
   return NS_OK;
 }
 
@@ -1090,57 +927,6 @@ nsresult nsGIOService::RevealFile(nsIFile* aFile) {
 #else
   return RevealDirectory(aFile, /* aForce = */ true);
 #endif
-}
-
-/**
- * Find GIO Mime App from given commandline.
- * This is different from CreateAppFromCommand because instead of creating the
- * GIO Mime App in case it's not found in the GIO application list, the method
- * returns error.
- * @param aCmd command with parameters used to start the application
- * @return NS_OK when application is found, NS_ERROR_NOT_AVAILABLE otherwise
- */
-NS_IMETHODIMP
-nsGIOService::FindAppFromCommand(nsACString const& aCmd,
-                                 nsIGIOMimeApp** aAppInfo) {
-  RefPtr<GAppInfo> app_info;
-
-  LOG("nsGIOService::FindAppFromCommand() %s", PromiseFlatCString(aCmd).get());
-
-  GList* apps = g_app_info_get_all();
-
-  // Try to find relevant and existing GAppInfo in all installed application
-  // We do this by comparing each GAppInfo's executable with out own
-  for (GList* node = apps; node; node = node->next) {
-    RefPtr<GAppInfo> app_info_from_list = dont_AddRef((GAppInfo*)node->data);
-    LOG("  checking %s : %s", g_app_info_get_name(app_info_from_list),
-        g_app_info_get_executable(app_info_from_list));
-    node->data = nullptr;
-    if (!app_info) {
-      // If the executable is not absolute, get it's full path
-      GUniquePtr<char> executable(g_find_program_in_path(
-          g_app_info_get_executable(app_info_from_list)));
-
-      if (executable &&
-          strcmp(executable.get(), PromiseFlatCString(aCmd).get()) == 0) {
-        app_info = std::move(app_info_from_list);
-        LOG("  found %s : %s", g_app_info_get_name(app_info),
-            g_app_info_get_executable(app_info));
-        // Can't break here because we need to keep iterating to unref the other
-        // nodes.
-      }
-    }
-  }
-
-  g_list_free(apps);
-  if (!app_info) {
-    LOG("  failed to get application");
-    *aAppInfo = nullptr;
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-  RefPtr<nsGIOMimeApp> app = new nsGIOMimeApp(app_info.forget());
-  app.forget(aAppInfo);
-  return NS_OK;
 }
 
 /**
