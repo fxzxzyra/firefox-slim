@@ -15,10 +15,6 @@ class RequestError extends Error {
 export function setStoragePrefs(optionalPrefsToSet) {
   const prefsToSet = [["dom.quotaManager.testing", true]];
 
-  if (Services.appinfo.OS === "WINNT") {
-    prefsToSet.push(["dom.quotaManager.useDOSDevicePathSyntax", true]);
-  }
-
   if (optionalPrefsToSet) {
     prefsToSet.push(...optionalPrefsToSet);
   }
@@ -30,10 +26,6 @@ export function setStoragePrefs(optionalPrefsToSet) {
 
 export function clearStoragePrefs(optionalPrefsToClear) {
   const prefsToClear = ["dom.quotaManager.testing", "dom.simpleDB.enabled"];
-
-  if (Services.appinfo.OS === "WINNT") {
-    prefsToClear.push("dom.quotaManager.useDOSDevicePathSyntax");
-  }
 
   if (optionalPrefsToClear) {
     prefsToClear.push(...optionalPrefsToClear);

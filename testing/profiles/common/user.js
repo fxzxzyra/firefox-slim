@@ -47,9 +47,6 @@ user_pref("media.allowed-to-play.enabled", true);
 user_pref("media.block-autoplay-until-in-foreground", false);
 // No need to delay wakelock releasing for testing
 user_pref("media.wakelock.audio.delay-releasing.ms", 0);
-// Don't use SCContentSharingPicker in tests as it will block on user
-// interaction.
-user_pref("media.getdisplaymedia.screencapturekit.picker.enabled", false);
 user_pref("browser.region.network.url", "");
 // Do not unload tabs on low memory when testing
 user_pref("browser.tabs.unloadOnLowMemory", false);

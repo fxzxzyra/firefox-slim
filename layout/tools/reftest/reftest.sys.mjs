@@ -228,10 +228,6 @@ export function OnRefTestLoad(win) {
 }
 
 function InitAndStartRefTests() {
-  try {
-    Services.prefs.setBoolPref("android.widget_paints_background", false);
-  } catch (e) {}
-
   // If fission is enabled, then also put data: URIs in the default web process,
   // since most reftests run in the file process, and this will make data:
   // <iframe>s OOP.

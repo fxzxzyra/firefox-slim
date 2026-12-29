@@ -25,9 +25,6 @@ async function enableStorageTesting() {
     ["dom.quotaManager.testing", true],
     ["dom.simpleDB.enabled", true],
   ];
-  if (Services.appinfo.OS === "WINNT") {
-    prefsToSet.push(["dom.quotaManager.useDOSDevicePathSyntax", true]);
-  }
 
   await SpecialPowers.pushPrefEnv({ set: prefsToSet });
 }

@@ -22,10 +22,6 @@ export async function setStoragePrefs(optionalPrefsToSet) {
     // ["dom.quotaManager.testing", true],
   ];
 
-  if (SpecialPowers.Services.appinfo.OS === "WINNT") {
-    prefsToSet.push(["dom.quotaManager.useDOSDevicePathSyntax", true]);
-  }
-
   if (optionalPrefsToSet) {
     prefsToSet.push(...optionalPrefsToSet);
   }

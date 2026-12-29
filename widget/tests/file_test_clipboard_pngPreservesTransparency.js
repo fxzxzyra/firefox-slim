@@ -40,34 +40,25 @@ async function getPNGFromClipboard(clipboard) {
   return image;
 }
 
-async function putOnClipboard(expected, operationFn, desc, type) {
-  try {
-    await SimpleTest.promiseClipboardChange(expected, operationFn, type, 1000);
-  } catch (e) {
-    throw new Error(`Failed "${desc}" due to "${e.toString()}"`);
-  }
-}
-
 add_setup(async function init() {
   await cleanupAllClipboard();
+  SimpleTest.registerCleanupFunction(cleanupAllClipboard);
 });
 
 add_task(async function test_copy() {
-  // Copy the image's data to the clipboard
-  await SpecialPowers.pushPrefEnv({
-    set: [["clipboard.copy_image.as_png", true]],
-  });
-
-  await putOnClipboard(
-    "",
+  await SimpleTest.promiseClipboardChange(
+    () =>
+      clipboard.hasDataMatchingFlavors(
+        ["image/png"],
+        Ci.nsIClipboard.kGlobalClipboard
+      ),
     () => {
       SpecialPowers.setCommandNode(
         window,
         document.getElementById("pngWithTransparency")
       );
       SpecialPowers.doCommand(window, "cmd_copyImageContents");
-    },
-    "copy changed clipboard when preference is disabled"
+    }
   );
 
   // Get the data from the clipboard
@@ -78,23 +69,13 @@ add_task(async function test_copy() {
   let canvas = document.getElementById("targetCanvas");
   let ctx = canvas.getContext("2d");
 
-  // The image is transparent in the top left corner.
-  // Fill the canvas with a color that is not in the image
-  ctx.fillStyle = "rgb(10, 30, 230)";
-  ctx.fillRect(0, 0, 200, 200);
   ctx.drawImage(imagePng, 0, 0);
+  imagePng.close();
 
-  let imageData = ctx.getImageData(0, 0, 1, 1);
-  // getImageData() returns in RGBA order
-  is(imageData.data[0], 10, "R value should not have changed");
-  is(imageData.data[1], 30, "G value should not have changed");
-  is(imageData.data[2], 230, "B value should not have changed");
-
-  imageData = ctx.getImageData(100, 100, 1, 1);
-  is(imageData.data[0], 255, "R in circle is red");
-  // is(imageData.data[1], 0, "G in circle is red");
-  is(imageData.data[2], 0, "B in circle is red");
-
-  await cleanupAllClipboard();
-  await SpecialPowers.popPrefEnv();
+  is(ctx.getImageData(0, 0, 1, 1).data[3], 0, "The corner stays transparent");
+  const center = ctx.getImageData(100, 100, 1, 1).data;
+  is(center[0], 255, "The circle is red");
+  is(center[1], 0, "The circle contains no green");
+  is(center[2], 0, "The circle contains no blue");
+  is(center[3], 255, "The circle stays opaque");
 });
