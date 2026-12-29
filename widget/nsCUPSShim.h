@@ -7,14 +7,12 @@
 
 #include <cups/cups.h>
 
-#include "mozilla/Mutex.h"
-
 struct PRLibrary;
 
 class nsCUPSShim {
  public:
   nsCUPSShim();
-  bool InitOkay() { return mInitOkay; }
+  bool InitOkay() const { return mCupsLib != nullptr; }
 
   // We allow some functions to be missing, to degrade as gracefully as possible
   // for older versions of CUPS.
@@ -27,7 +25,6 @@ class nsCUPSShim {
    * valid after successful initialization.
    */
 #define CUPS_SHIM_ALL_FUNCS(X)              \
-  X(Optional::No, cupsAddOption)            \
   X(Optional::No, cupsCheckDestSupported)   \
   X(Optional::No, cupsConnectDest)          \
   X(Optional::No, cupsCopyDest)             \
@@ -38,12 +35,9 @@ class nsCUPSShim {
   X(Optional::No, cupsFreeDests)            \
   X(Optional::No, cupsGetDestMediaByName)   \
   X(Optional::Yes, cupsFindDestDefault)     \
-  X(Optional::Yes, cupsGetDestMediaDefault) \
   X(Optional::Yes, cupsGetDestMediaCount)   \
   X(Optional::Yes, cupsGetDestMediaByIndex) \
   X(Optional::Yes, cupsLocalizeDestMedia)   \
-  X(Optional::No, cupsGetDest)              \
-  X(Optional::No, cupsGetDests)             \
   X(Optional::No, cupsGetDests2)            \
   X(Optional::No, cupsGetNamedDest)         \
   X(Optional::No, cupsGetOption)            \
@@ -68,7 +62,6 @@ class nsCUPSShim {
 #undef CUPS_SHIM_FUNC_DECL
 
  private:
-  bool mInitOkay = false;
   PRLibrary* mCupsLib = nullptr;
 };
 

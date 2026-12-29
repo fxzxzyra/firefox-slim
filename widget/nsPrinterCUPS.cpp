@@ -219,29 +219,19 @@ PrintSettingsInitializer nsPrinterCUPS::DefaultSettings(
   GetPrinterName(printerName);
   PrinterInfoLock lock = TryEnsurePrinterInfo();
 
+  // Use the printer's default IPP media attribute.
+  ipp_attribute_t* defaultMedia =
+      mShim.cupsFindDestDefault && lock->mPrinterInfo
+          ? mShim.cupsFindDestDefault(CUPS_HTTP_DEFAULT, lock->mPrinter,
+                                      lock->mPrinterInfo, "media")
+          : nullptr;
+  const char* mediaName =
+      defaultMedia ? mShim.ippGetString(defaultMedia, 0, nullptr) : nullptr;
   cups_size_t media;
-
-  bool hasDefaultMedia = false;
-// cupsGetDestMediaDefault appears to return more accurate defaults on macOS,
-// and the IPP attribute appears to return more accurate defaults on Linux.
-  {
-    ipp_attribute_t* defaultMediaIPP =
-        mShim.cupsFindDestDefault
-            ? mShim.cupsFindDestDefault(CUPS_HTTP_DEFAULT, lock->mPrinter,
-                                        lock->mPrinterInfo, "media")
-            : nullptr;
-
-    const char* defaultMediaName =
-        defaultMediaIPP ? mShim.ippGetString(defaultMediaIPP, 0, nullptr)
-                        : nullptr;
-
-    hasDefaultMedia = defaultMediaName &&
-                      mShim.cupsGetDestMediaByName(
-                          CUPS_HTTP_DEFAULT, lock->mPrinter, lock->mPrinterInfo,
-                          defaultMediaName, CUPS_MEDIA_FLAGS_DEFAULT, &media);
-  }
-
-  if (!hasDefaultMedia) {
+  if (!mediaName ||
+      !mShim.cupsGetDestMediaByName(CUPS_HTTP_DEFAULT, lock->mPrinter,
+                                    lock->mPrinterInfo, mediaName,
+                                    CUPS_MEDIA_FLAGS_DEFAULT, &media)) {
     return PrintSettingsInitializer{
         std::move(printerName),
         PaperInfo(),
@@ -280,17 +270,19 @@ nsTArray<mozilla::PaperInfo> nsPrinterCUPS::PaperList(
   http_t* const connection = aConnection.GetConnection(lock->mPrinter);
   TryEnsurePrinterInfo(lock, connection);
 
-  if (!lock->mPrinterInfo) {
+  if (!lock->mPrinterInfo || !mShim.cupsGetDestMediaCount ||
+      !mShim.cupsGetDestMediaByIndex) {
     return {};
   }
 
-  const int paperCount = mShim.cupsGetDestMediaCount
-                             ? mShim.cupsGetDestMediaCount(
-                                   connection, lock->mPrinter,
-                                   lock->mPrinterInfo, CUPS_MEDIA_FLAGS_DEFAULT)
-                             : 0;
+  const int paperCount = mShim.cupsGetDestMediaCount(
+      connection, lock->mPrinter, lock->mPrinterInfo, CUPS_MEDIA_FLAGS_DEFAULT);
+  if (paperCount <= 0) {
+    return {};
+  }
+
   nsTArray<PaperInfo> paperList;
-  nsTHashtable<nsCharPtrHashKey> paperSet(std::max(paperCount, 0));
+  nsTHashtable<nsCharPtrHashKey> paperSet(paperCount);
 
   paperList.SetCapacity(paperCount);
   for (int i = 0; i < paperCount; ++i) {

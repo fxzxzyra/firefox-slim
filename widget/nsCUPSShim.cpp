@@ -5,27 +5,15 @@
 #include "nsCUPSShim.h"
 
 #include "mozilla/Logging.h"
-#include "nsDebug.h"
-#include "nsString.h"
 #include "prlink.h"
 
 mozilla::LazyLogModule gCupsLinkLog("CupsLink");
 
 #define DEBUG_LOG(...) \
-    MOZ_LOG(gCupsLinkLog, mozilla::LogLevel::Debug, (__VA_ARGS__))
+  MOZ_LOG(gCupsLinkLog, mozilla::LogLevel::Debug, (__VA_ARGS__))
 
 // NSPR's library suffix support does not handle versioned sonames.
 static const char gCUPSLibraryName[] = "libcups.so.2";
-
-static bool LoadCupsFunc(PRLibrary* aLib, void** aDest, const char* const aName,
-                         nsCUPSShim::Optional aOptional) {
-  *aDest = PR_FindSymbol(aLib, aName);
-  if (!*aDest) {
-    DEBUG_LOG("%s not found in CUPS library", aName);
-    return bool(aOptional);
-  }
-  return true;
-}
 
 nsCUPSShim::nsCUPSShim() {
   mCupsLib = PR_LoadLibrary(gCUPSLibraryName);
@@ -35,12 +23,19 @@ nsCUPSShim::nsCUPSShim() {
   }
 
   bool success = true;
+  auto load = [&](const char* aName, Optional aOptional) {
+    void* symbol = PR_FindSymbol(mCupsLib, aName);
+    if (!symbol) {
+      DEBUG_LOG("%s not found in CUPS library", aName);
+      if (aOptional == Optional::No) {
+        success = false;
+      }
+    }
+    return symbol;
+  };
 
-  // We try to load all functions even if some fail so that we get the debug log
-  // unconditionally.
 #define CUPS_SHIM_LOAD(opt_, fn_) \
-    success |=                      \
-        LoadCupsFunc(mCupsLib, reinterpret_cast<void**>(&fn_), #fn_, opt_);
+  fn_ = reinterpret_cast<decltype(fn_)>(load(#fn_, opt_));
   CUPS_SHIM_ALL_FUNCS(CUPS_SHIM_LOAD)
 #undef CUPS_SHIM_LOAD
 
@@ -52,9 +47,5 @@ nsCUPSShim::nsCUPSShim() {
     PR_UnloadLibrary(mCupsLib);
 #endif
     mCupsLib = nullptr;
-    return;
   }
-
-  // Set mInitOkay only if all cups functions are loaded successfully.
-  mInitOkay = true;
 }

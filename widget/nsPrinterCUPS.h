@@ -143,14 +143,7 @@ class nsPrinterCUPS final : public nsPrinterBase {
   mutable PrinterInfoMutex mPrinterInfoMutex;
 };
 
-// There's no standard setting in Core Printing for monochrome. Or rather,
-// there is (PMSetColorMode) but it does nothing. Similarly, the relevant gtk
-// setting only works on Windows, yay.
-//
-// So on CUPS the right setting to use depends on the print driver. So we set /
-// look for a variety of driver-specific keys that are known to work across
-// printers.
-//
+// CUPS drivers use different keys for monochrome printing.
 // We set all the known settings, because the alternative to that is parsing ppd
 // files from the printer and find the relevant known choices that can apply,
 // and that is a lot more complex, similarly sketchy (requires the same amount
