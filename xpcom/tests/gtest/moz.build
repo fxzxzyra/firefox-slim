@@ -10,6 +10,7 @@ UNIFIED_SOURCES += [
     "TestAtoms.cpp",
     "TestAutoOwningEventTarget.cpp",
     "TestAutoRefCnt.cpp",
+    "TestAvailableMemoryWatcherLinux.cpp",
     "TestBase64.cpp",
     "TestCallTemplates.cpp",
     "TestCloneInputStream.cpp",
@@ -22,6 +23,8 @@ UNIFIED_SOURCES += [
     "TestEscape.cpp",
     "TestEventPriorities.cpp",
     "TestEventTargetQI.cpp",
+    "TestExpirationTracker.cpp",
+    "TestFilePreferencesUnix.cpp",
     "TestGCPostBarriers.cpp",
     "TestHex.cpp",
     "TestID.cpp",
@@ -42,6 +45,7 @@ UNIFIED_SOURCES += [
     "TestObserverArray.cpp",
     "TestObserverService.cpp",
     "TestOwningNonNull.cpp",
+    "TestPipes.cpp",
     "TestPLDHash.cpp",
     "TestPriorityQueue.cpp",
     "TestQueue.cpp",
@@ -71,8 +75,10 @@ UNIFIED_SOURCES += [
     "TestThreadManager.cpp",
     "TestThreadPoolIdleTimeout.cpp",
     "TestThreadPoolListener.cpp",
+    "TestThreads.cpp",
     "TestThreadUtils.cpp",
     "TestThrottledEventQueue.cpp",
+    "TestTimers.cpp",
     "TestTimerThreadMonitor.cpp",
     "TestTimeStamp.cpp",
     "TestTokenizer.cpp",
@@ -86,47 +92,13 @@ if not CONFIG["MOZ_TSAN"]:
         "TestThreadPool.cpp",
     ]
 
-UNIFIED_SOURCES += [
-    "TestPipes.cpp",
-    "TestThreads.cpp",
-]
-
-# skip the test on OSX due to frequent failures (bug 1571186)
-UNIFIED_SOURCES += ["TestExpirationTracker.cpp"]
-
-# skip the test on windows10-aarch64 and Android, aarch64 due to bug 1545670
-UNIFIED_SOURCES += ["TestTimers.cpp"]
-
-
-if (
-    CONFIG["MOZ_DEBUG"]
-    and CONFIG["OS_ARCH"] not in ("WINNT")
-    and CONFIG["OS_TARGET"] != "Android"
-):
-    # FIXME bug 523392: TestDeadlockDetector doesn't like Windows
-    # Bug 1054249: Doesn't work on Android
+if CONFIG["MOZ_DEBUG"]:
     UNIFIED_SOURCES += [
         "TestDeadlockDetector.cpp",
         "TestDeadlockDetectorScalability.cpp",
     ]
 
-UNIFIED_SOURCES += [
-    "TestFilePreferencesUnix.cpp",
-]
-
-# Bug 1940978 - Fails 50% of the time when the address santizer is enabled
-
-
-
-
-UNIFIED_SOURCES += [
-    "TestAvailableMemoryWatcherLinux.cpp",
-]
-
-if (
-    CONFIG["WRAP_STL_INCLUDES"]
-    and CONFIG["OS_TARGET"] != "Android"
-):
+if CONFIG["WRAP_STL_INCLUDES"]:
     UNIFIED_SOURCES += [
         "TestSTLWrappers.cpp",
     ]

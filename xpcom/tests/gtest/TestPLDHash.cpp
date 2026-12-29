@@ -6,23 +6,22 @@
 #include "gtest/gtest.h"
 #include "mozilla/gtest/MozHelpers.h"
 
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
 // This test mostly focuses on edge cases. But more coverage of normal
 // operations wouldn't be a bad thing.
-
-#  include <sys/types.h>
-#  include <sys/wait.h>
-#  include <unistd.h>
 
 // We can test that certain operations cause expected aborts by forking
 // and then checking that the child aborted in the expected way (i.e. via
 // MOZ_CRASH). We skip this for the following configurations.
-// - On Windows, because it doesn't have fork().
 // - On non-DEBUG builds, because the crashes cause the crash reporter to pop
 //   up when running this test locally, which is surprising and annoying.
 // - On ASAN builds, because ASAN alters the way a MOZ_CRASHing process
 //   terminates, which makes it harder to test if the right thing has occurred.
 static void TestCrashyOperation(const char* label, void (*aCrashyOperation)()) {
-#if defined(XP_UNIX) && defined(DEBUG) && !defined(MOZ_ASAN)
+#if defined(DEBUG) && !defined(MOZ_ASAN)
   // The crash reporter is not fork()-safe, so disable it before we fork off
   // the main process and re-enable it once we're done.
   mozilla::gtest::DisableCrashReporter();
@@ -523,7 +522,7 @@ TEST(PLDHashTableTest, WithEntryHandle)
 }
 
 // This test involves resizing a table repeatedly up to 512 MiB in size. On
-// 32-bit platforms (Win32, Android) it sometimes OOMs, causing the test to
+// 32-bit platforms it sometimes OOMs, causing the test to
 // fail. (See bug 931062 and bug 1267227.) Therefore, we only run it on 64-bit
 // platforms where OOM is much less likely.
 //
