@@ -18,7 +18,7 @@ UNIFIED_SOURCES = [
     "nsExceptionHandlerUtils.cpp",
 ]
 
-PREPROCESSED_IPDL_SOURCES = [
+IPDL_SOURCES = [
     "ipc/CrashReporterInitArgs.ipdlh",
 ]
 
@@ -29,16 +29,19 @@ FINAL_LIBRARY = "xul"
 DIRS += ["annotations"]
 
 if CONFIG["MOZ_CRASHREPORTER"]:
-    USE_LIBS += [
-        "breakpad_client",
-    ]
-
     DIRS += [
         "breakpad-client",
-        "breakpad-client/linux/",
+        "breakpad-client/linux",
+        "breakpad_wrapper",
+        "client/app",
+        "crash_helper",
+        "crash_helper_client",
+        "crash_helper_server",
+        "crashping",
         "google-breakpad/src/common",
         "google-breakpad/src/common/linux",
         "google-breakpad/src/processor",
+        "mozannotation_client",
     ]
 
     EXPORTS += [
@@ -48,44 +51,26 @@ if CONFIG["MOZ_CRASHREPORTER"]:
     if CONFIG["MOZ_OXIDIZED_BREAKPAD"]:
         DIRS += ["rust_minidump_writer_linux"]
 
-    DIRS += [
-        "client/app",
-    ]
-
-    DIRS += [
-        "breakpad_wrapper",
-        "crash_helper",
-        "crash_helper_client",
-        "crash_helper_server",
-        "crashping",
-        "mozannotation_client",
-    ]
-
     TEST_DIRS += ["test"]
 
     UNIFIED_SOURCES += [
         "nsExceptionHandler.cpp",
     ]
 
-
     MOZ_SRC_FILES += [
         "CrashReports.sys.mjs",
         "CrashSubmit.sys.mjs",
     ]
-
-
-    DEFINES["UNICODE"] = True
-    DEFINES["_UNICODE"] = True
 
     if CONFIG["MOZ_PHC"]:
         DEFINES["MOZ_PHC"] = True
 
     LOCAL_INCLUDES += [
         "/third_party/jsoncpp/include",
-        "google-breakpad/src",
     ]
 
     USE_LIBS += [
+        "breakpad_client",
         "jsoncpp",
     ]
 

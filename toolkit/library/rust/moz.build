@@ -23,6 +23,7 @@ RUST_TESTS = [
     "authenticator",
     "crashreporter",
     "crash_helper_common",
+    "crash_helper_server",
     "firefox-on-glean",
     "l10nregistry",
     "noise",
@@ -34,9 +35,6 @@ RUST_TESTS = [
     # also see: https://github.com/rust-lang/cargo/issues/9856
     "gkrust",
 ]
-
-RUST_TESTS += ["crash_helper_server"]
-
 
 RUST_TEST_FEATURES.append("crashreporter/mock")
 RUST_TEST_FEATURES.append("crashping/gecko_tests")
@@ -55,30 +53,15 @@ if not CONFIG["MOZ_CODE_COVERAGE"]:
     RUST_TESTS += ["dom_fragmentdirectives"]
     # Likewise for dom_speculationrules.
     RUST_TESTS += ["dom_speculationrules"]
-
-# Code coverage builds time out when executing the crashping tests on windows
-# (see bug 2010162), and it's more consistent to simply disable for all
-# platforms (since bug 2006492 ran into some issues with Linux ccov as well).
-if not CONFIG["MOZ_CODE_COVERAGE"]:
+    # Crashping also times out under Linux coverage (bug 2006492).
     RUST_TESTS += ["crashping"]
+    # Coverage retains references to libxul from kvstore.
+    RUST_TESTS += ["lockstore_rs"]
 
 if CONFIG["TARGET_CPU"] != "x86":
     # malloc_size_of_derive is a build dependency, so if we are doing
     # cross-compile for x86, this may not run correctly.
     RUST_TESTS += ["malloc_size_of_derive"]
-
-
-# Code coverage builds don't eliminate the dead references to `libxul` from
-# `kvstore` in `lockstore` tests.
-if not CONFIG["MOZ_CODE_COVERAGE"]:
-    RUST_TESTS += ["lockstore_rs"]
-
-# The `lockstore` tests link NSS and the Glean tests link SQLite, and the
-# `tools/rusttests` project has no `compile` tier that would otherwise build
-# them. These USE_LIBS are only for build ordering; Cargo does the linking,
-# through the `mozbuild` crate. USE_LIBS also applies to `gkrust` above, so
-# restrict it to the project that runs the tests rather than making every Rust
-# compilation in a Firefox build wait on NSS.
 
 # Export the `rure` crate's included .h file. The symbols defined in that file
 # will be exported from the `gkrust-shared` crate.

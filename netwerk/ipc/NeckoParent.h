@@ -77,10 +77,12 @@ class NeckoParent : public PNeckoParent {
       const SerializedLoadContext& aSerialized,
       const HttpChannelCreationArgs& aOpenArgs) override;
 
+#ifdef MOZ_WEBRTC
   already_AddRefed<PStunAddrsRequestParent> AllocPStunAddrsRequestParent();
 
   already_AddRefed<PWebrtcTCPSocketParent> AllocPWebrtcTCPSocketParent(
       const Maybe<TabId>& aTabId);
+#endif
 
   PCacheEntryWriteHandleParent* AllocPCacheEntryWriteHandleParent(
       PHttpChannelParent* channel);

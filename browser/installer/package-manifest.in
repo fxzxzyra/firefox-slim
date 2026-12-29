@@ -207,11 +207,6 @@
 ;
 #ifdef MOZ_CRASHREPORTER
 @BINPATH@/crashreporter
-#endif
-
-; [ crashhelper ]
-;
-#ifdef MOZ_CRASHREPORTER
 @BINPATH@/crashhelper
 #endif
 

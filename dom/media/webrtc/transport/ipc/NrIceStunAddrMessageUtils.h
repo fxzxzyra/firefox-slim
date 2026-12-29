@@ -5,33 +5,12 @@
 #ifndef mozilla_net_NrIceStunAddrMessageUtils_h
 #define mozilla_net_NrIceStunAddrMessageUtils_h
 
-// forward declare NrIceStunAddr for --disable-webrtc builds where
-// the header will not be available.
-namespace mozilla {
-class NrIceStunAddr;
-}  // namespace mozilla
-
 #include "ipc/IPCMessageUtils.h"
-#ifdef MOZ_WEBRTC
-#  include "transport/nricestunaddr.h"
-#endif
+#include "transport/nricestunaddr.h"
 
 namespace IPC {
 
-#ifdef MOZ_WEBRTC
 DECLARE_IPC_SERIALIZER(mozilla::NrIceStunAddr);
-#else
-template <>
-struct ParamTraits<mozilla::NrIceStunAddr> {
-  typedef mozilla::NrIceStunAddr paramType;
-
-  static void Write(MessageWriter* aWriter,
-                    const mozilla::NrIceStunAddr& aParam) {}
-  static bool Read(MessageReader* aReader, mozilla::NrIceStunAddr* aResult) {
-    return false;
-  }
-};
-#endif
 
 }  // namespace IPC
 

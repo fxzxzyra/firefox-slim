@@ -14,8 +14,10 @@ include protocol PTCPServerSocket;
 include protocol PUDPSocket;
 include protocol PDNSRequest;
 include protocol PTransportProvider;
+#ifdef MOZ_WEBRTC
 include protocol PStunAddrsRequest;
 include protocol PWebrtcTCPSocket;
+#endif
 include protocol PDocumentChannel;
 
 include IPCStream;
@@ -26,12 +28,13 @@ include "mozilla/dom/PrincipalMessageUtils.h";
 
 using mozilla::dom::MaybeDiscardedBrowsingContext from "mozilla/dom/BrowsingContext.h";
 using class IPC::SerializedLoadContext from "SerializedLoadContext.h";
+#ifdef MOZ_WEBRTC
 using mozilla::dom::TabId from "mozilla/dom/ipc/IdType.h";
+#endif
 using nsIDNSService::DNSFlags from "nsIDNSService.h";
 [RefCounted] using class nsIInputStream from "mozilla/ipc/IPCStreamUtils.h";
 [RefCounted] using class nsIURI from "mozilla/ipc/URIUtils.h";
 [RefCounted] using class nsIPrincipal from "nsIPrincipal.h";
-
 
 namespace mozilla {
 namespace net {
@@ -58,8 +61,10 @@ struct HTMLDNSPrefetchArgs {
   manages PDNSRequest;
   manages PTransportProvider;
   manages PAltDataOutputStream;
+#ifdef MOZ_WEBRTC
   manages PStunAddrsRequest;
   manages PWebrtcTCPSocket;
+#endif
   manages PDocumentChannel;
 
 parent:
@@ -103,7 +108,6 @@ parent:
    */
   async ConnectBaseChannel(uint32_t channelId);
 
-
   /**
    * When a nsFileChannel is opened within the content process, we notify
    * "file-channel-opened" in the parent process using this IPC message.
@@ -118,11 +122,12 @@ parent:
 
   async PAltDataOutputStream(nsCString type, int64_t predictedSize, PHttpChannel? channel, PCacheEntryWriteHandle? handle);
 
-
+#ifdef MOZ_WEBRTC
   async PStunAddrsRequest();
 
   /* tabId is only required for web-proxy support, which isn't always needed */
   async PWebrtcTCPSocket(TabId? tabId);
+#endif
 
   /**
    * WebExtension-specific remote resource loading
@@ -148,14 +153,12 @@ child:
 
   async PTransportProvider();
 
-
 both:
   // Actually we need PTCPSocket() for parent. But ipdl disallows us having different
   // signatures on parent and child. So when constructing the parent side object, we just
   // leave host/port unused.
   async PTCPSocket(nsString host, uint16_t port);
 };
-
 
 } // namespace net
 } // namespace mozilla

@@ -63,7 +63,7 @@ if CONFIG["MOZ_WEBRTC"]:
     SOURCES += [
         "MediaEngineWebRTC.cpp",
     ]
-    PREPROCESSED_IPDL_SOURCES += [
+    IPDL_SOURCES += [
         "PWebrtcGlobal.ipdl",
     ]
     LOCAL_INCLUDES += [

@@ -204,23 +204,17 @@ mozilla::ipc::IPCResult NeckoParent::RecvPHttpChannelConstructor(
   return IPC_OK();
 }
 
+#ifdef MOZ_WEBRTC
 already_AddRefed<PStunAddrsRequestParent>
 NeckoParent::AllocPStunAddrsRequestParent() {
-#ifdef MOZ_WEBRTC
   return do_AddRef(new StunAddrsRequestParent());
-#else
-  return nullptr;
-#endif
 }
 
 already_AddRefed<PWebrtcTCPSocketParent>
 NeckoParent::AllocPWebrtcTCPSocketParent(const Maybe<TabId>& aTabId) {
-#ifdef MOZ_WEBRTC
   return do_AddRef(new WebrtcTCPSocketParent(aTabId));
-#else
-  return nullptr;
-#endif
 }
+#endif
 
 PCacheEntryWriteHandleParent* NeckoParent::AllocPCacheEntryWriteHandleParent(
     PHttpChannelParent* channel) {
