@@ -131,7 +131,7 @@ add_task(async function test_stopping_autoscroll_in_oop_iframe_stops_it() {
       "wayland"
   ) {
     // Bug1857059: Synthesizing native mouse move events doesn't work on Wayland.
-    ok(true, "Skipping test because this test doesn't work on wayland");
+    info("Skipping test because this test doesn't work on wayland");
     return;
   }
 
@@ -172,7 +172,6 @@ add_task(async function test_stopping_autoscroll_in_oop_iframe_stops_it() {
       button: 1, // middle click
     });
     await waitForAutoScrollerOpen;
-    ok(true, "Autoscrolling was started via a real middle click");
     await promiseNativeMouseEventWithAPZ({
       type: "mouseup",
       target: browser,

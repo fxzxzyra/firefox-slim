@@ -24,8 +24,8 @@ async function run() {
       is(bySystemName.name, printer.name, "System name lookup returns the enumerated printer");
       info(`Listing basic attributes for ${printer.name}:`);
       let [supportsDuplex, supportsColor] = await Promise.all([printer.supportsDuplex, printer.supportsColor]);
-      info(`* supportsDuplex: ${supportsDuplex}`);
-      info(`* supportsColor: ${supportsColor}`);
+      is(typeof supportsDuplex, "boolean", "Duplex capability is available");
+      is(typeof supportsColor, "boolean", "Color capability is available");
       is(typeof printer.sortAfterLocal, "boolean",
          "sortAfterLocal is a boolean");
       info(`* sortAfterLocal: ${printer.sortAfterLocal}`);
@@ -40,8 +40,6 @@ async function run() {
         is(error.name, "NotFoundError", `${lookup} rejects an unknown printer`);
       }
     }
-
-    ok(true, "Retrieved printer basic attributes successfully.");
   } catch (e) {
     ok(false, `Error thrown while retrieving printer basic attributes: ${e}.`);
     console.error(e);

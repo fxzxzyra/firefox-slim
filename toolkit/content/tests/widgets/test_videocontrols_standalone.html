@@ -148,7 +148,7 @@
       }
 
       function afterKeyPause(aAudio) {
-        ok(true, "successfully caused audio to pause");
+        ok(aAudio.paused, "Space paused the audio");
         SimpleTest.waitForCondition(
           function () {
             return aAudio.paused;
@@ -168,7 +168,7 @@
         aAudio.addEventListener(
           "play",
           function () {
-            ok(true, "successfully caused audio to play");
+            ok(!aAudio.paused, "Space resumed the audio");
             finishAudio();
           },
           { once: true }

@@ -251,7 +251,6 @@ function promiseNotification(id) {
     PopupNotifications.panel.addEventListener("popupshown", function shown() {
       let notification = PopupNotifications.getNotification(id);
       if (notification) {
-        ok(true, `${id} prompt visible`);
         PopupNotifications.panel.removeEventListener("popupshown", shown);
         resolve();
       }

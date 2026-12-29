@@ -133,7 +133,7 @@ function isOnChaosMode() {
 if (!isOnChaosMode()) {
   waitUntilApzStable().then(test).then(subtestDone, subtestFailed);
 } else {
-  ok(true, "Skipping keyboard scroll verification in chaos mode");
+  info("Skipping keyboard scroll verification in chaos mode");
   subtestDone();
 }
 </script>

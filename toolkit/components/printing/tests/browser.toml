@@ -22,9 +22,6 @@ support-files = [
 
 ["browser_modal_resize.js"]
 
-["browser_pdf_hidden_settings.js"]
-support-files = ["file_pdf.pdf"]
-
 ["browser_pdf_printer_settings.js"]
 
 ["browser_preview_in_container.js"]

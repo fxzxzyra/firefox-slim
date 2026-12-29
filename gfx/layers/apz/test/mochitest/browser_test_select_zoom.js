@@ -142,52 +142,6 @@ add_task(async function () {
     "popup should have moved approximately the same as the element (y)"
   );
 
-  ok(
-    true,
-    "initial " +
-      initial_rect.left +
-      " " +
-      initial_rect.top +
-      " " +
-      initial_rect.width +
-      " " +
-      initial_rect.height
-  );
-  ok(
-    true,
-    "final " +
-      final_rect.left +
-      " " +
-      final_rect.top +
-      " " +
-      final_rect.width +
-      " " +
-      final_rect.height
-  );
-
-  ok(
-    true,
-    "initial popup " +
-      popup_initial_rect.left +
-      " " +
-      popup_initial_rect.top +
-      " " +
-      popup_initial_rect.width +
-      " " +
-      popup_initial_rect.height
-  );
-  ok(
-    true,
-    "final popup " +
-      popupRect.left +
-      " " +
-      popupRect.top +
-      " " +
-      popupRect.width +
-      " " +
-      popupRect.height
-  );
-
   await hideSelectPopup();
 
   BrowserTestUtils.removeTab(tab);

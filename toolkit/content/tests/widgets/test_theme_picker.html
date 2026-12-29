@@ -23,10 +23,6 @@
       const PREF_NATIVE_THEME = "browser.theme.native-theme";
       const PREF_ACTIVE_THEME_ID = "extensions.activeThemeID";
 
-      const { AppConstants } = ChromeUtils.importESModule(
-        "resource://gre/modules/AppConstants.sys.mjs"
-      );
-
       let originalCreateController;
 
       // The theme-picker element picks its controller in its constructor based on
@@ -264,10 +260,9 @@
         });
         let picker = await renderThemePicker();
 
-        is(
-          !!picker.shadowRoot.querySelector("moz-checkbox"),
-          AppConstants.platform === "linux",
-          "The native theme checkbox is present only on Linux."
+        ok(
+          picker.shadowRoot.querySelector("moz-checkbox"),
+          "The direct controller offers the native theme checkbox"
         );
       });
 
@@ -390,10 +385,6 @@
       // The native theme checkbox is written to browser.theme.native-theme.
       // The direct controller only shows the checkbox on Linux.
       add_task(async function testDirectNativeThemeChange() {
-        if (AppConstants.platform !== "linux") {
-          ok(true, "The native theme checkbox is Linux-only.");
-          return;
-        }
         useController(ThemePickerDirectController);
         setThemePrefs({
           systemUsesDark: null,

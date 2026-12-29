@@ -473,18 +473,16 @@ function test() {
       todo(false, "Cannot create untrusted event of " + props[i]);
       continue;
     }
-    ok(true, "Creating " + props[i] + "...");
     var event = kEventConstructors[props[i]].create("foo", {});
+    ok(event, "Created " + props[i]);
     if (!event) {
-      ok(false, "Failed to create untrusted event: " + props[i]);
       continue;
     }
     if (typeof(event.getModifierState) == "function") {
       const kModifiers = [ "Shift", "Control", "Alt", "AltGr", "Meta", "CapsLock", "ScrollLock", "NumLock", "Fn", "FnLock", "Symbol", "SymbolLock" ];
       for (var j = 0; j < kModifiers.length; j++) {
-        ok(true, "Calling " + props[i] + ".getModifierState(" + kModifiers[j] + ")...");
         var modifierState = event.getModifierState(kModifiers[j]);
-        ok(true, props[i] + ".getModifierState(" + kModifiers[j] + ") = " + modifierState);
+        is(modifierState, false, props[i] + " starts without " + kModifiers[j]);
       }
     }
   }

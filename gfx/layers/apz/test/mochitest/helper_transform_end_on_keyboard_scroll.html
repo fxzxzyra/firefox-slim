@@ -29,7 +29,8 @@ async function test() {
   const transformEndPromise = promiseTransformEnd();
   synthesizeKey("KEY_ArrowDown");
   await transformEndPromise;
-  ok(true, "Got an APZ:TransformEnd ");
+  await promiseApzFlushedRepaints();
+  ok(window.scrollY > 0, "ArrowDown scrolled the page by the end of the transform");
 }
 
 function isOnChaosMode() {
@@ -39,7 +40,7 @@ function isOnChaosMode() {
 if (!isOnChaosMode()) {
   waitUntilApzStable().then(test).then(subtestDone, subtestFailed);
 } else {
-  ok(true, "Skipping keyboard scroll verification in chaos mode");
+  info("Skipping keyboard scroll verification in chaos mode");
   subtestDone();
 }
 </script>

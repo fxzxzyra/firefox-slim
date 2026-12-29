@@ -95,7 +95,6 @@ async function runTest(aTestFile) {
   });
 
   await selectChangePromise;
-  ok(true, "clicking on popped up element works");
 
   BrowserTestUtils.removeTab(tab);
 }

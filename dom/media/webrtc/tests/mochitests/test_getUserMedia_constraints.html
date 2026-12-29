@@ -142,7 +142,6 @@ runTest(() => pushPrefs(
     .then(() => stream.getAudioTracks()[0].applyConstraints({ }))
     .then(() => {
       stream.getTracks().forEach(track => track.stop());
-      ok(true, "applyConstraints code exercised");
     }))
   // TODO: Test outcome once fake devices support constraints (Bug 1088621)
   .then(() => mustFailWith("applyConstraints fails on non-Gum tracks",

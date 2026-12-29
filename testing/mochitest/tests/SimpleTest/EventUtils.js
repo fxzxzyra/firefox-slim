@@ -4584,7 +4584,6 @@ async function synthesizeMockDragAndDrop(aParams) {
     if (!expectNoDragEvents) {
       info("waiting for content-invoked-drag observable");
       await contentInvokedDragPromise;
-      ok(true, "content-invoked-drag was received");
     }
 
     info("checking dragstart");

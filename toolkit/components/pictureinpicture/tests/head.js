@@ -300,8 +300,6 @@ async function toggleOpacityReachesThreshold(
         100
       );
     }
-
-    ok(true, "Toggle reached target opacity.");
   });
 }
 
@@ -784,14 +782,7 @@ async function testToggleHelper(
   // The message to open the Picture-in-Picture window would normally be sent
   // immediately before this Promise resolved, so the window should have opened
   // by now if it was going to happen.
-  for (let win of Services.wm.getEnumerator(WINDOW_TYPE)) {
-    if (!win.closed) {
-      ok(false, "Found a Picture-in-Picture window unexpectedly.");
-      return;
-    }
-  }
-
-  ok(true, "No Picture-in-Picture window found.");
+  assertNoPiPWindowsOpen();
 
   // Okay, now test with the primary mouse button.
 
@@ -840,14 +831,7 @@ async function testToggleHelper(
     // The message to open the Picture-in-Picture window would normally be sent
     // immediately before this Promise resolved, so the window should have opened
     // by now if it was going to happen.
-    for (let win of Services.wm.getEnumerator(WINDOW_TYPE)) {
-      if (!win.closed) {
-        ok(false, "Found a Picture-in-Picture window unexpectedly.");
-        return;
-      }
-    }
-
-    ok(true, "No Picture-in-Picture window found.");
+    assertNoPiPWindowsOpen();
   }
 
   // Click on the very top-left pixel of the document and ensure that we
@@ -1208,11 +1192,6 @@ async function openPanelWithKeyboard(pipWin, button, panel) {
  * Asserts that no Picture-in-Picture player windows are currently open.
  */
 function assertNoPiPWindowsOpen() {
-  for (let win of Services.wm.getEnumerator(WINDOW_TYPE)) {
-    if (!win.closed) {
-      Assert.ok(false, "Found a Picture-in-Picture window unexpectedly.");
-      return;
-    }
-  }
-  Assert.ok(true, "Found no open Picture-in-Picture player windows.");
+  const windows = [...Services.wm.getEnumerator(WINDOW_TYPE)];
+  Assert.ok(windows.every(win => win.closed), "No open player windows");
 }

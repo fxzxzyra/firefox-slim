@@ -34,7 +34,7 @@ add_task(async function testPenDrag() {
   await promisePenDrag(anchor, 5, 5, 50, 50);
   const promise = waitForEvent(anchor, "click");
   await promisePenDrag(anchor, 5, 5, 5, 5);
-  await promise;
-  ok(true, "Got the click event");
+  const click = await promise;
+  is(click.button, 0, "A pen tap after dragging produces a primary click");
 });
 </script>

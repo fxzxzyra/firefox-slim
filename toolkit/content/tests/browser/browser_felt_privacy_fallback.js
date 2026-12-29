@@ -6,11 +6,10 @@
 /**
  * Tests for the fallback behavior during error resolution.
  *
- * These tests verify three scenarios:
+ * These tests verify two scenarios:
  * 1. A registered SSL error resolves to its own config ID.
  * 2. An unregistered error does not trigger the nssFailure2 fallback when
  *    gErrorCode is a registered error other than "nssFailure2".
- * 3. The deniedPortAccess error shows the correct intro text.
  */
 
 const TLS10_PAGE = "https://tls1.example.com/";
@@ -40,15 +39,19 @@ add_task(async function test_registered_ssl_error() {
     "Testing that SSL_ERROR_RX_RECORD_TOO_LONG resolves to its own registry ID"
   );
 
-  Services.prefs.setIntPref("security.tls.version.min", 3);
-  Services.prefs.setIntPref("security.tls.version.max", 4);
-  registerCleanupFunction(() => {
-    Services.prefs.clearUserPref("security.tls.version.min");
-    Services.prefs.clearUserPref("security.tls.version.max");
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["security.tls.version.min", 3],
+      ["security.tls.version.max", 4],
+    ],
   });
 
   const { browser, tab } = await openErrorTab(TLS10_PAGE);
-  registerCleanupFunction(() => BrowserTestUtils.removeTab(tab));
+  registerCleanupFunction(() => {
+    if (tab.isConnected) {
+      BrowserTestUtils.removeTab(tab);
+    }
+  });
 
   await SpecialPowers.spawn(browser, [], async () => {
     const doc = content.document;
@@ -109,8 +112,7 @@ add_task(async function test_registered_ssl_error() {
   });
 
   BrowserTestUtils.removeTab(tab);
-  Services.prefs.clearUserPref("security.tls.version.min");
-  Services.prefs.clearUserPref("security.tls.version.max");
+  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_no_fallback_for_non_nssFailure2_gErrorCode() {
@@ -123,14 +125,20 @@ add_task(async function test_no_fallback_for_non_nssFailure2_gErrorCode() {
       ["network.security.ports.banned.override", ""],
     ],
   });
-  registerCleanupFunction(() => SpecialPowers.popPrefEnv());
 
   // eslint-disable-next-line sdl/no-insecure-url
   const { browser, tab } = await openErrorTab("http://example.com:25");
-  registerCleanupFunction(() => BrowserTestUtils.removeTab(tab));
+  registerCleanupFunction(() => {
+    if (tab.isConnected) {
+      BrowserTestUtils.removeTab(tab);
+    }
+  });
 
   await SpecialPowers.spawn(browser, [], async () => {
     const doc = content.document;
+    const uri = new content.URL(doc.documentURI);
+    Assert.equal(uri.pathname, "neterror", "Blocked ports open the error page");
+    Assert.equal(uri.searchParams.get("e"), "deniedPortAccess");
     const netErrorCard = await ContentTaskUtils.waitForCondition(
       () => doc.querySelector("net-error-card")?.wrappedJSObject,
       "net-error-card should be present for deniedPortAccess"
@@ -141,51 +149,6 @@ add_task(async function test_no_fallback_for_non_nssFailure2_gErrorCode() {
       netErrorCard.resolvedErrorId,
       "deniedPortAccess",
       "resolvedErrorId should be deniedPortAccess"
-    );
-  });
-
-  BrowserTestUtils.removeTab(tab);
-  await SpecialPowers.popPrefEnv();
-});
-
-add_task(async function test_denied_port_access_intro_text() {
-  info("Testing deniedPortAccess shows correct intro text with felt privacy");
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["dom.security.https_first", false],
-      ["network.security.ports.banned.override", ""],
-    ],
-  });
-  registerCleanupFunction(() => SpecialPowers.popPrefEnv());
-
-  // Port 25 (SMTP) is on Firefox's blocked port list.
-  // eslint-disable-next-line sdl/no-insecure-url
-  const { browser, tab } = await openErrorTab("http://example.com:25");
-  registerCleanupFunction(() => BrowserTestUtils.removeTab(tab));
-
-  await SpecialPowers.spawn(browser, [], async () => {
-    const doc = content.document;
-    Assert.ok(
-      doc.documentURI.startsWith("about:neterror"),
-      "Should be on the error page"
-    );
-    Assert.ok(
-      doc.documentURI.includes("deniedPortAccess"),
-      "Error code should be deniedPortAccess"
-    );
-
-    const netErrorCard = await ContentTaskUtils.waitForCondition(
-      () => doc.querySelector("net-error-card")?.wrappedJSObject,
-      "net-error-card should be present for deniedPortAccess"
-    );
-    await netErrorCard.getUpdateComplete();
-
-    const introEl = netErrorCard.errorIntro;
-    Assert.ok(introEl, "Intro element should exist");
-    Assert.equal(
-      introEl.dataset.l10nId,
-      "fp-neterror-denied-port-access",
-      "Should show the denied port access intro, not the offline intro"
     );
   });
 

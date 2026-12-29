@@ -10,6 +10,8 @@ add_task(async function moreSettingsHonorPref() {
     ok(!helper.get("more-settings").open, "More settings is closed");
 
     await helper.openMoreSettings();
+    ok(helper.get("backgrounds"), "Page background controls are present");
+    ok(helper.get("source-version-selection"), "Page format controls are present");
     ok(
       Services.prefs.getBoolPref("print.more-settings.open"),
       "More settings pref has been flipped to true"

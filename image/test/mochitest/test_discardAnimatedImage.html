@@ -92,7 +92,7 @@ function runTest() {
   var animatedDiscardable =
     SpecialPowers.getBoolPref('image.mem.animated.discardable');
   if (!animatedDiscardable) {
-    ok(true, "discarding of animated images is disabled, nothing to test");
+    info("discarding of animated images is disabled, nothing to test");
     SimpleTest.finish();
     return;
   }
@@ -143,7 +143,6 @@ function checkIfFinished() {
       !id.includes("infinite") ||
       (gNumFrameUpdates[index] >= kNumFrameUpdatesToExpect &&
        gNumSnapShotChanges[index] >= kNumFrameUpdatesToExpect))) {
-    ok(true, "got expected frame updates");
     gFinished = true;
     SimpleTest.finish();
   }
@@ -155,7 +154,6 @@ function addCallbacks(anImage, arrayIndex) {
   var observer = new ImageDecoderObserverStub();
   observer.discard = function () {
     gNumDiscards++;
-    ok(true, "got image discard");
     if (!gImgs[arrayIndex].includes("infinite")) {
       // Finite images do not need any more frame updates;
       // this image is done the test, so remove the observer.
@@ -196,11 +194,6 @@ function addCallbacks(anImage, arrayIndex) {
           imgLoadingContent.removeObserver(scriptedObserver);
         }
       }
-      if (!gFinished) {
-        // because we do this in a setTimeout we can have several in flight
-        // so don't call ok if we've already finished.
-        ok(true, "got frame update");
-      }
       checkIfFinished();
     }, 0);
   };
@@ -228,7 +221,6 @@ function drawCanvas(anImage) {
   var cleared = canvas.toDataURL();
 
   context.drawImage(anImage, 0, 0);
-  ok(true, "we got through the drawImage call without an exception being thrown");
 
   ok(cleared != canvas.toDataURL(), "drawImage drew something");
 }

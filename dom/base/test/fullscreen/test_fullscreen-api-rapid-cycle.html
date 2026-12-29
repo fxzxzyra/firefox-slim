@@ -70,7 +70,9 @@ add_task(ensureOutOfFullscreen);
 
 add_task(rapidCycleAwaitPromises);
 
-add_task(() => { ok(true, "Completed test with one expected result."); });
+add_task(function checkFinalState() {
+  is(document.fullscreenElement, null, "The final cycle exited fullscreen");
+});
 
 // This is a helper function to repeatedly invoke a Promise generator
 // until the Promise resolves, delaying by one event loop on each

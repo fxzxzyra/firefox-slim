@@ -36,7 +36,7 @@ add_task(async function test_cancel_pending_fullscreen_request() {
   document.body.appendChild(element);
   const fullscreen = SpecialPowers.wrap(element).requestFullscreen().then(
     () => ok(false, "Fullscreen request should be canceled"),
-    () => ok(true, "Fullscreen request was canceled")
+    error => is(error.name, "TypeError", "Removing the element cancels fullscreen")
   );
   const lock = checkLockRejection("NotSupportedError");
   element.remove();

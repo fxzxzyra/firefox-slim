@@ -38,7 +38,6 @@ function startTest() {
 
   const chunks = [];
   mMediaRecorder.onstop = async function() {
-    ok(true, 'onstop fired successfully');
     is(mMediaRecorder.state, 'inactive', 'check recording status is inactive');
     try {
       const blob = new Blob(chunks, {type: "audio/ogg; codecs=opus"});

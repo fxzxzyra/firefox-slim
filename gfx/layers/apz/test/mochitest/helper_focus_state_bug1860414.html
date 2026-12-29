@@ -37,10 +37,7 @@ async function test() {
   let utils = SpecialPowers.DOMWindowUtils;
 
   if (!SpecialPowers.getBoolPref("apz.keyboard.focus-optimization")) {
-    ok(
-      true,
-      "Skip test if paints are not guaranteed on each focus changing event"
-    );
+    info("Skipping because paints are not guaranteed on focus changes");
     return;
   }
 
@@ -116,7 +113,7 @@ function isOnChaosMode() {
 if (!isOnChaosMode()) {
   waitUntilApzStable().then(test).then(subtestDone, subtestFailed);
 } else {
-  ok(true, "Skipping keyboard scroll verification in chaos mode");
+  info("Skipping keyboard scroll verification in chaos mode");
   subtestDone();
 }
 </script>

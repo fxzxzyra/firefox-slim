@@ -105,6 +105,4 @@ add_task(async function test_dragging_tabs_event_counts() {
 
   await BrowserTestUtils.closeWindow(win1);
   await BrowserTestUtils.closeWindow(win2);
-
-  ok(true);
 });

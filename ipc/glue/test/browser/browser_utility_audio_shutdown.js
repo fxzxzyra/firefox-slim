@@ -51,8 +51,6 @@ add_task(async function testKill() {
     /* eslint-disable mozilla/no-arbitrary-setTimeout */
     setTimeout(resolve, 15 * 1000);
   });
-
-  ok(true, "Waited 15s to trigger mShutdownBlockers assertions: over");
 });
 
 add_task(async function testShutdown() {
@@ -68,6 +66,4 @@ add_task(async function testShutdown() {
     /* eslint-disable mozilla/no-arbitrary-setTimeout */
     setTimeout(resolve, 15 * 1000);
   });
-
-  ok(true, "Waited 15s to trigger mShutdownBlockers assertions: over");
 });

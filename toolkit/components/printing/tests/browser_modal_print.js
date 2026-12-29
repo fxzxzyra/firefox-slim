@@ -110,7 +110,6 @@ add_task(async function testTabOrder() {
     focused = BrowserTestUtils.waitForEvent(previewBrowser, "focus");
     await EventUtils.synthesizeKey("KEY_Tab", { shiftKey: true });
     await focused;
-    ok(true, "Print preview focused after shift+tab through the paginator");
 
     focused = BrowserTestUtils.waitForEvent(gNavToolbox, "focus", true);
 
@@ -120,12 +119,10 @@ add_task(async function testTabOrder() {
     if (!sidebarLauncherVisible) {
       EventUtils.synthesizeKey("KEY_Tab", { shiftKey: true });
       await focused;
-      ok(true, "Toolbox focused after shift+tab");
 
       focused = BrowserTestUtils.waitForEvent(previewBrowser, "focus");
       EventUtils.synthesizeKey("KEY_Tab");
       await focused;
-      ok(true, "Print preview focused after tab");
     } else {
       // Shift + Tab to the toolbar and continue Shift + Tabbing until you reach the toolbox
       info("Shift + Tab to sidebar");
@@ -142,7 +139,6 @@ add_task(async function testTabOrder() {
           await TestUtils.waitForTick();
         } else {
           await focused;
-          ok(true, "Toolbox focused after shift+tab");
           doesSidebarHaveFocus = false;
         }
       }
@@ -162,7 +158,6 @@ add_task(async function testTabOrder() {
           await TestUtils.waitForTick();
         } else {
           await focused;
-          ok(true, "Print preview focused after tab");
           doesSidebarHaveFocus = false;
         }
       }
@@ -182,26 +177,19 @@ add_task(async function testTabOrder() {
     focused = BrowserTestUtils.waitForEvent(printerPicker, "focus");
     EventUtils.synthesizeKey("KEY_Tab");
     await focused;
-    ok(true, "Printer picker focused after tab");
 
-    const lastButtonId =
-      AppConstants.platform == "win" ? "cancel-button" : "print-button";
-    const lastButton = helper.doc.getElementById(lastButtonId);
-
+    const lastButton = helper.doc.getElementById("print-button");
     focused = BrowserTestUtils.waitForEvent(lastButton, "focus");
     lastButton.focus();
     await focused;
-    ok(true, "Last button focused");
 
     focused = BrowserTestUtils.waitForEvent(gNavToolbox, "focus", true);
     EventUtils.synthesizeKey("KEY_Tab");
     await focused;
-    ok(true, "Toolbox focused after tab");
 
     focused = BrowserTestUtils.waitForEvent(lastButton, "focus");
     EventUtils.synthesizeKey("KEY_Tab", { shiftKey: true });
     await focused;
-    ok(true, "Last button focused after shift+tab");
 
     await helper.withClosingFn(() => {
       EventUtils.synthesizeKey("VK_ESCAPE", {});
