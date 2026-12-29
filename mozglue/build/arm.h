@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* compile-time and runtime tests for whether to use SSE instructions */
+/* compile-time and runtime tests for whether to use ARM extensions */
 
 #ifndef mozilla_arm_h_
 #define mozilla_arm_h_
@@ -52,24 +52,18 @@
 #    define MOZILLA_ARM_ARCH 7
 #  endif
 
-#  ifdef __GNUC__
-#    define MOZILLA_MAY_SUPPORT_EDSP 1
+#  define MOZILLA_MAY_SUPPORT_EDSP 1
 
-#    if defined(HAVE_ARM_SIMD)
-#      define MOZILLA_MAY_SUPPORT_ARMV6 1
-#    endif
-
-#    if defined(HAVE_ARM_NEON)
-#      define MOZILLA_MAY_SUPPORT_NEON 1
-#    endif
-
-#    if defined(HAVE_ARM_SIMD)
-#      define MOZILLA_MAY_SUPPORT_ARMV7 1
-#    endif
+#  if defined(HAVE_ARM_SIMD)
+#    define MOZILLA_MAY_SUPPORT_ARMV6 1
+#    define MOZILLA_MAY_SUPPORT_ARMV7 1
 #  endif
 
-// Currently we only have CPU detection for Linux via /proc/cpuinfo
-#  if defined(__linux__) || defined(ANDROID)
+#  if defined(HAVE_ARM_NEON)
+#    define MOZILLA_MAY_SUPPORT_NEON 1
+#  endif
+
+#  if defined(__linux__)
 #    define MOZILLA_ARM_HAVE_CPUID_DETECTION 1
 #  endif
 

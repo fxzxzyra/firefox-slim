@@ -47,11 +47,6 @@
  *     ...
  *   }
  *
- * Note that these functions depend on cpuid intrinsics only available in gcc
- * 4.3 or later and MSVC 8.0 (Visual C++ 2005) or later, so they return false
- * in older compilers.  (This could be fixed by replacing the code with inline
- * assembly.)
- *
  *
  * USING INTRINSICS
  * ================
@@ -60,13 +55,9 @@
  *
  * For each mozilla::supports_abc function, we define a MOZILLA_MAY_SUPPORT_ABC
  * macro which indicates that the target/compiler combination we're using is
- * compatible with the ABC extension.  For instance, x86_64 with MSVC 2003 is
- * compatible with SSE2 but not SSE3, since although there exist x86_64 CPUs
- * with SSE3 support, MSVC 2003 only supports through SSE2.
+ * compatible with the ABC extension.
  *
- * Until gcc fixes #pragma target [1] [2] or our x86 builds require SSE2,
- * you'll need to separate code using intrinsics into a file separate from your
- * regular code.  Here's the recommended pattern:
+ * Compile code using these intrinsics separately from the runtime check:
  *
  *  #ifdef MOZILLA_MAY_SUPPORT_ABC
  *    namespace mozilla {
@@ -90,108 +81,62 @@
  * You'll need to define mozilla::ABC::foo() in a separate file and add the
  * -mabc flag when using gcc.
  *
- * [1] http://gcc.gnu.org/bugzilla/show_bug.cgi?id=39787 and
- * [2] http://gcc.gnu.org/bugzilla/show_bug.cgi?id=41201 being fixed.
- *
  */
 
 #if defined(__GNUC__) && (defined(__i386__) || defined(__x86_64__))
 
+// The compiler target determines which instructions can be used unconditionally.
 #  ifdef __MMX__
-// It's ok to use MMX instructions based on the -march option (or
-// the default for x86_64 or for Intel Mac).
 #    define MOZILLA_PRESUME_MMX 1
 #  endif
 #  ifdef __SSE__
-// It's ok to use SSE instructions based on the -march option (or
-// the default for x86_64 or for Intel Mac).
 #    define MOZILLA_PRESUME_SSE 1
 #  endif
 #  ifdef __SSE2__
-// It's ok to use SSE2 instructions based on the -march option (or
-// the default for x86_64 or for Intel Mac).
 #    define MOZILLA_PRESUME_SSE2 1
 #  endif
 #  ifdef __SSE3__
-// It's ok to use SSE3 instructions based on the -march option (or the
-// default for Intel Mac).
 #    define MOZILLA_PRESUME_SSE3 1
 #  endif
 #  ifdef __SSSE3__
-// It's ok to use SSSE3 instructions based on the -march option.
 #    define MOZILLA_PRESUME_SSSE3 1
 #  endif
 #  ifdef __SSE4A__
-// It's ok to use SSE4A instructions based on the -march option.
 #    define MOZILLA_PRESUME_SSE4A 1
 #  endif
 #  ifdef __SSE4_1__
-// It's ok to use SSE4.1 instructions based on the -march option.
 #    define MOZILLA_PRESUME_SSE4_1 1
 #  endif
 #  ifdef __SSE4_2__
-// It's ok to use SSE4.2 instructions based on the -march option.
 #    define MOZILLA_PRESUME_SSE4_2 1
 #  endif
 #  ifdef __AVX__
-// It's ok to use AVX instructions based on the -march option.
 #    define MOZILLA_PRESUME_AVX 1
 #  endif
 #  ifdef __AVX2__
-// It's ok to use AVX instructions based on the -march option.
 #    define MOZILLA_PRESUME_AVX2 1
 #  endif
 #  ifdef __AVXVNNI__
-// It's ok to use AVX instructions based on the -march option.
 #    define MOZILLA_PRESUME_AVXVNNI 1
 #  endif
 #  ifdef __AES__
-// It's ok to use AES instructions based on the -march option.
 #    define MOZILLA_PRESUME_AES 1
 #  endif
 #  ifdef __SHA__
-// It's ok to use SHA-1/SHA-256 instructions based on the -march option.
 #    define MOZILLA_PRESUME_SHA 1
 #  endif
 #  ifdef __SHA512__
-// It's ok to use SHA-512 instructions based on the -march option.
 #    define MOZILLA_PRESUME_SHA512 1
 #  endif
 #  ifdef __BMI__
-// It's ok to use BMI1 instructions based on the -march option.
 #    define MOZILLA_PRESUME_BMI 1
 #  endif
 #  ifdef __BMI2__
-// It's ok to use BMI2 instructions based on the -march option.
 #    define MOZILLA_PRESUME_BMI2 1
 #  endif
 
 #  ifdef HAVE_CPUID_H
 #    define MOZILLA_SSE_HAVE_CPUID_DETECTION
-#  endif
-
-#elif defined(_MSC_VER) && (defined(_M_IX86) || defined(_M_AMD64))
-
-#  define MOZILLA_SSE_HAVE_CPUID_DETECTION
-
-#  if defined(_M_IX86_FP)
-
-#    if _M_IX86_FP >= 1
-// It's ok to use SSE instructions based on the /arch option
-#      define MOZILLA_PRESUME_SSE
-#    endif
-#    if _M_IX86_FP >= 2
-// It's ok to use SSE2 instructions based on the /arch option
-#      define MOZILLA_PRESUME_SSE2
-#    endif
-
-#  elif defined(_M_AMD64)
-// MSVC for AMD64 doesn't support MMX, so don't presume it here.
-
-// SSE is always available on AMD64.
-#    define MOZILLA_PRESUME_SSE
-// SSE2 is always available on AMD64.
-#    define MOZILLA_PRESUME_SSE2
 #  endif
 
 #elif defined(__SUNPRO_CC) && (defined(__i386) || defined(__x86_64__))
@@ -279,11 +224,7 @@ MOZ_EXPORT uint64_t xgetbv(uint32_t xcr);
 #  define MOZILLA_MAY_SUPPORT_MMX 1
 inline bool supports_mmx() { return true; }
 #elif defined(MOZILLA_SSE_HAVE_CPUID_DETECTION)
-#  if !(defined(_MSC_VER) && defined(_M_AMD64))
-// Define MOZILLA_MAY_SUPPORT_MMX only if we're not on MSVC for
-// AMD64, since that compiler doesn't support MMX.
-#    define MOZILLA_MAY_SUPPORT_MMX 1
-#  endif
+#  define MOZILLA_MAY_SUPPORT_MMX 1
 inline bool supports_mmx() { return sse_private::mmx_enabled; }
 #else
 inline bool supports_mmx() { return false; }

@@ -9,15 +9,10 @@
 
 #if defined(MOZILLA_ARM_HAVE_CPUID_DETECTION)
 
-// arm.h has parallel #ifs which declare MOZILLA_ARM_HAVE_CPUID_DETECTION.
-// We don't check it here so that we get compile errors if it's defined, but
-// we don't compile one of these detection methods. The detection code here is
-// based on the CPU detection in libtheora.
-
-#  if defined(__linux__) || defined(ANDROID)
-#    include <stdio.h>
-#    include <stdlib.h>
-#    include <string.h>
+// CPU feature detection is based on libtheora.
+#  include <stdio.h>
+#  include <stdlib.h>
+#  include <string.h>
 
 enum {
   MOZILLA_HAS_EDSP_FLAG = 1,
@@ -28,16 +23,9 @@ enum {
 };
 
 static unsigned get_arm_cpu_flags(void) {
-  unsigned flags;
-  FILE* fin;
+  unsigned flags = 0;
   bool armv6_processor = false;
-  flags = 0;
-  /*Reading /proc/self/auxv would be easier, but that doesn't work reliably on
-    Android. This also means that detection will fail in Scratchbox, which is
-    desirable, as NEON does not work in the qemu shipped with the Maemo 5 SDK.
-    I don't know if /proc/self/auxv would do any better in that case, anyway,
-    or if it would return random flags from the host CPU.*/
-  fin = fopen("/proc/cpuinfo", "r");
+  FILE* fin = fopen("/proc/cpuinfo", "r");
   if (fin != nullptr) {
     /*512 should be enough for anybody (it's even enough for all the flags that
       x86 has accumulated... so far).*/
@@ -91,37 +79,35 @@ static unsigned get_arm_cpu_flags(void) {
 // Cache a local copy so we only have to read /proc/cpuinfo once.
 MOZ_RUNINIT static unsigned arm_cpu_flags = get_arm_cpu_flags();
 
-#    if !defined(MOZILLA_PRESUME_EDSP)
+#  if !defined(MOZILLA_PRESUME_EDSP)
 static bool check_edsp(void) {
   return (arm_cpu_flags & MOZILLA_HAS_EDSP_FLAG) != 0;
 }
-#    endif
+#  endif
 
-#    if !defined(MOZILLA_PRESUME_ARMV6)
+#  if !defined(MOZILLA_PRESUME_ARMV6)
 static bool check_armv6(void) {
   return (arm_cpu_flags & MOZILLA_HAS_ARMV6_FLAG) != 0;
 }
-#    endif
+#  endif
 
-#    if !defined(MOZILLA_PRESUME_ARMV7)
+#  if !defined(MOZILLA_PRESUME_ARMV7)
 static bool check_armv7(void) {
   return (arm_cpu_flags & MOZILLA_HAS_ARMV7_FLAG) != 0;
 }
-#    endif
+#  endif
 
-#    if !defined(MOZILLA_PRESUME_NEON)
+#  if !defined(MOZILLA_PRESUME_NEON)
 static bool check_neon(void) {
   return (arm_cpu_flags & MOZILLA_HAS_NEON_FLAG) != 0;
 }
-#    endif
+#  endif
 
-#    if !defined(MOZILLA_PRESUME_ARM_AES)
+#  if !defined(MOZILLA_PRESUME_ARM_AES)
 static bool check_aes(void) {
   return (arm_cpu_flags & MOZILLA_HAS_AES_FLAG) != 0;
 }
-#    endif
-
-#  endif  // defined(__linux__) || defined(ANDROID)
+#  endif
 
 namespace mozilla {
 namespace arm_private {

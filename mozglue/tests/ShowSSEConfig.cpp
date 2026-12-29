@@ -5,12 +5,7 @@
 #include "mozilla/SSE.h"
 #include <stdio.h>
 
-#if defined(XP_WIN)
-int wmain()
-#else
-int main()
-#endif  // defined(XP_WIN)
-{
+int main() {
   printf("CPUID detection present: %s\n",
 #ifdef MOZILLA_SSE_HAVE_CPUID_DETECTION
          "yes"

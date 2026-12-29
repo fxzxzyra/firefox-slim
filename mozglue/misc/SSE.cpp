@@ -9,19 +9,10 @@
 #include "mozilla/Attributes.h"
 
 #ifdef HAVE_CPUID_H
-// cpuid.h is available on gcc 4.3 and higher on i386 and x86_64
 #  include <cpuid.h>
-#elif defined(_MSC_VER) && (defined(_M_IX86) || defined(_M_AMD64))
-// MSVC 2005 or newer on x86-32 or x86-64
-#  include <intrin.h>
 #endif
 
 namespace {
-
-// SSE.h has parallel #ifs which declare MOZILLA_SSE_HAVE_CPUID_DETECTION.
-// We can't declare these functions in the header file, however, because
-// <intrin.h> conflicts with <windows.h> on MSVC 2005, and some files want to
-// include both SSE.h and <windows.h>.
 
 #ifdef HAVE_CPUID_H
 
@@ -53,23 +44,6 @@ static bool has_cpuid_bits_ex(unsigned int level, CPUIDRegister reg,
   regs[2] = ecx;
   regs[3] = edx;
   return (regs[reg] & bits) == bits;
-}
-
-#elif defined(_MSC_VER) && (defined(_M_IX86) || defined(_M_AMD64))
-
-enum CPUIDRegister { eax = 0, ebx = 1, ecx = 2, edx = 3 };
-
-static bool has_cpuid_bits(unsigned int level, CPUIDRegister reg,
-                           unsigned int bits) {
-  // Check that the level in question is supported.
-  int regs[4];
-  __cpuid_ex(regs, level & 0x80000000u, 1);
-  if (unsigned(regs[0]) < level) return false;
-
-  // "The __cpuid intrinsic clears the ECX register before calling the cpuid
-  // instruction."
-  __cpuid_ex(regs, level, 1);
-  return (unsigned(regs[reg]) & bits) == bits;
 }
 
 #elif (defined(__GNUC__) || defined(__SUNPRO_CC)) && \
