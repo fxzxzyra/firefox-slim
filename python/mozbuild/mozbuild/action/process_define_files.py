@@ -55,19 +55,9 @@ def process_define_file(output, input):
                                 "CONFIGURE_DEFINE_FILE"
                             )
 
-                        def define_for_name(name, val):
-                            """WebRTC files like to define WINVER and _WIN32_WINNT
-                            via the command line, which raises a mass of macro
-                            redefinition warnings.  Just handle those macros
-                            specially here."""
-                            define = f"#define {name} {val}"
-                            if name in ("_WIN32_IE", "_WIN32_WINNT", "WIN32", "WINVER"):
-                                return f"#if !defined({name})\n{define}\n#endif"
-                            return define
-
                         defines = "\n".join(
                             sorted(
-                                define_for_name(name, val)
+                                f"#define {name} {val}"
                                 for name, val in config.defines["ALLDEFINES"].items()
                             )
                         )

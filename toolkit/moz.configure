@@ -2521,7 +2521,6 @@ set_define("MOZ_BACKGROUNDTASKS", True)
 # ==============================================================
 option(
     "--enable-mobile-optimize",
-    default=target_is_android,
     help="{Enable|Disable} mobile optimizations",
 )
 

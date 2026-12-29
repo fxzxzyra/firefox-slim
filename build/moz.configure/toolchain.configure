@@ -2218,9 +2218,7 @@ set_config("MOZ_FRAMEPTR_FLAGS", frame_pointer_flags)
 # ==============================================================
 
 
-have_unwind = check_symbol(
-    "_Unwind_Backtrace", when=check_header("unwind.h", when=target_is_unix)
-)
+have_unwind = check_symbol("_Unwind_Backtrace", when=check_header("unwind.h"))
 
 
 # Code Coverage
