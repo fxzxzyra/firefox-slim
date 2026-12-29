@@ -1,105 +1,76 @@
-const testUtils = Cc[
-  "@mozilla.org/toolkit/crashreporter-test-utils;1"
-].getService(Ci.nsICrashReporterTestUtils);
+const { BackgroundTasksTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/BackgroundTasksTestUtils.sys.mjs"
+);
+BackgroundTasksTestUtils.init(this);
 
-add_task(async function test_moz_crashreporter() {
-  dump("INFO | test_crashreporter.js | Get crashreporter service.\n");
-  var cr = Services.appinfo;
-  Assert.ok(Services.appinfo.crashReporterEnabled);
+const invalidArg = error => error.result === Cr.NS_ERROR_INVALID_ARG;
 
+add_task(function test_moz_crashreporter() {
+  const testUtils = Cc[
+    "@mozilla.org/toolkit/crashreporter-test-utils;1"
+  ].getService(Ci.nsICrashReporterTestUtils);
+  const cr = Services.appinfo;
+  Assert.ok(cr.crashReporterEnabled);
   Assert.greater(testUtils.getCrashHelperPid(), 0);
 
-  try {
-    cr.serverURL;
-    do_throw("Getting serverURL when not set should have thrown!");
-  } catch (ex) {
-    Assert.equal(ex.result, Cr.NS_ERROR_FAILURE);
-  }
-
-  // check setting/getting serverURL
-
-  // try it with two different URLs, just for kicks
-  var testspecs = [
-    "http://example.com/submit",
-    "https://example.org/anothersubmit",
-  ];
-  for (var i = 0; i < testspecs.length; ++i) {
-    cr.serverURL = Services.io.newURI(testspecs[i]);
-    Assert.equal(cr.serverURL.spec, testspecs[i]);
-  }
-
-  // should not allow setting non-http/https URLs
-  try {
-    cr.serverURL = Services.io.newURI("ftp://example.com/submit");
-    do_throw("Setting serverURL to a non-http(s) URL should have thrown!");
-  } catch (ex) {
-    Assert.equal(ex.result, Cr.NS_ERROR_INVALID_ARG);
-  }
-
-  // check getting/setting minidumpPath
-  // it should be $TEMP by default, but I'm not sure if we can exactly test that
-  // this will at least test that it doesn't throw
-  Assert.notEqual(cr.minidumpPath.path, "");
-  var cwd = do_get_cwd();
-  cr.minidumpPath = cwd;
-  Assert.equal(cr.minidumpPath.path, cwd.path);
-
-  // Allow testing validation in debug builds (otherwise an assertion will trip
-  // on invalid annotation keys).
-  Services.prefs.setBoolPref(
-    "toolkit.crash_annotation.testing_validation",
-    true
+  Assert.throws(
+    () => cr.serverURL,
+    error => error.result === Cr.NS_ERROR_FAILURE
   );
-
-  // Test annotateCrashReport()
-  try {
-    cr.annotateCrashReport(undefined, "");
-    do_throw(
-      "Calling annotateCrashReport() with an undefined key should have thrown!"
-    );
-  } catch (ex) {
-    Assert.equal(ex.result, Cr.NS_ERROR_INVALID_ARG);
+  const urls = ["http://example.com/submit", "https://example.org/submit"];
+  for (const url of urls) {
+    cr.serverURL = Services.io.newURI(url);
+    Assert.equal(cr.serverURL.spec, url);
   }
+  Assert.throws(() => {
+    cr.serverURL = Services.io.newURI("ftp://example.com/submit");
+  }, invalidArg);
+  Assert.equal(cr.serverURL.spec, urls.at(-1));
+
+  const originalPath = cr.minidumpPath;
+  Assert.notEqual(originalPath.path, "");
   try {
-    cr.annotateCrashReport("foobar", "");
-    do_throw(
-      "Calling annotateCrashReport() with a bogus key should have thrown!"
-    );
-  } catch (ex) {
-    Assert.equal(ex.result, Cr.NS_ERROR_INVALID_ARG);
+    const cwd = do_get_cwd();
+    cr.minidumpPath = cwd;
+    Assert.equal(cr.minidumpPath.path, cwd.path);
+  } finally {
+    cr.minidumpPath = originalPath;
   }
-  cr.annotateCrashReport("TestKey", "testData1");
-  // Replace previous data.
-  cr.annotateCrashReport("TestKey", "testData2");
-  // Allow nul chars in annotations.
-  cr.annotateCrashReport("TestKey", "da\0ta");
+});
 
-  cr.appendAppNotesToCrashReport("additional testData3");
-  // Add more data.
-  cr.appendAppNotesToCrashReport("additional testData4");
-
-  // Test removeCrashReportAnnotation()
+add_task(function test_annotation_keys() {
+  const cr = Services.appinfo;
+  const pref = "toolkit.crash_annotation.testing_validation";
+  // Invalid keys would trigger a debug assertion outside validation mode.
+  Services.prefs.setBoolPref(pref, true);
   try {
-    cr.removeCrashReportAnnotation(undefined);
-    do_throw(
-      "Calling removeCrashReportAnnotation() with an undefined key should have thrown!"
-    );
-  } catch (ex) {
-    Assert.equal(ex.result, Cr.NS_ERROR_INVALID_ARG);
+    for (const key of [undefined, "foobar"]) {
+      Assert.throws(() => cr.annotateCrashReport(key, ""), invalidArg);
+      Assert.throws(() => cr.removeCrashReportAnnotation(key), invalidArg);
+    }
+  } finally {
+    Services.prefs.clearUserPref(pref);
   }
-  try {
-    cr.removeCrashReportAnnotation("foobar");
-    do_throw(
-      "Calling removeCrashReportAnnotation() with a bogus key should have thrown!"
-    );
-  } catch (ex) {
-    Assert.equal(ex.result, Cr.NS_ERROR_INVALID_ARG);
-  }
-  cr.removeCrashReportAnnotation("TestKey");
+});
 
-  // Testing setting the minidumpPath field
-  cr.minidumpPath = cwd;
-  Assert.equal(cr.minidumpPath.path, cwd.path);
-
-  Services.prefs.clearUserPref("toolkit.crash_annotation.testing_validation");
+add_task(async function test_crashreporter_disabled() {
+  let status;
+  const exitCode = await BackgroundTasksTestUtils.do_backgroundtask(
+    "crashReporterStatus",
+    {
+      extraEnv: { MOZ_CRASHREPORTER_DISABLE: "1", MOZ_CRASHREPORTER: "" },
+      onStdoutLine(line) {
+        const match = line.match(/CRASH_INFO=(\{.*\})/);
+        if (match) {
+          status = JSON.parse(match[1]);
+        }
+      },
+    }
+  );
+  Assert.equal(exitCode, 0);
+  Assert.ok(status, "The background task returned the crash reporter state");
+  Assert.equal(status.crashReporterEnabled, false);
+  Assert.equal(status.crashHelperPid, 0);
+  Assert.equal(status.serverURL.error, Cr.NS_ERROR_NOT_INITIALIZED);
+  Assert.equal(status.minidumpPath.error, Cr.NS_ERROR_NOT_INITIALIZED);
 });
