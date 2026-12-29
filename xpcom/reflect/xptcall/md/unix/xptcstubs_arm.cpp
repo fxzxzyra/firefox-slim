@@ -6,17 +6,11 @@
 
 #include "xptcprivate.h"
 
-
 #ifdef __ARM_EABI__
 #define DOUBLEWORD_ALIGN(p) ((uint32_t *)((((uint32_t)(p)) + 7) & 0xfffffff8))
 #else
 #define DOUBLEWORD_ALIGN(p) (p)
 #endif
-
-// Apple's iOS toolchain is lame.
-#define GNU(str) str
-#define APPLE(str)
-#define UNDERSCORE "_"
 
 #ifdef __thumb__
 #define THUMB_FUNC ".thumb_func\n"
@@ -115,29 +109,28 @@ PrepareAndDispatch(nsXPTCStubBase* self, uint32_t methodIndex, uint32_t* args)
  *
  */
 __asm__ ("\n"
-         GNU(".text\n")
-         APPLE(".section __TEXT,__text\n")
+         ".text\n"
          THUMB_FUNC
          ".align 2\n"
          "SharedStub:\n"
-         GNU(".fnstart\n")
-         GNU(".cfi_startproc\n")
+         ".fnstart\n"
+         ".cfi_startproc\n"
          "stmfd	sp!, {r1, r2, r3}\n"
-         GNU(".save {r1, r2, r3}\n")
-         GNU(".cfi_def_cfa_offset 12\n")
-         GNU(".cfi_offset r3, -4\n")
-         GNU(".cfi_offset r2, -8\n")
-         GNU(".cfi_offset r1, -12\n")
+         ".save {r1, r2, r3}\n"
+         ".cfi_def_cfa_offset 12\n"
+         ".cfi_offset r3, -4\n"
+         ".cfi_offset r2, -8\n"
+         ".cfi_offset r1, -12\n"
          "mov	r2, sp\n"
          "str	lr, [sp, #-4]!\n"
-         GNU(".save	{lr}\n")
-         GNU(".cfi_def_cfa_offset 16\n")
-         GNU(".cfi_offset lr, -16\n")
+         ".save	{lr}\n"
+         ".cfi_def_cfa_offset 16\n"
+         ".cfi_offset lr, -16\n"
          "mov	r1, ip\n"
          "bl	PrepareAndDispatch\n"
          "ldr	pc, [sp], #16\n"
-         GNU(".cfi_endproc\n")
-         GNU(".fnend"));
+         ".cfi_endproc\n"
+         ".fnend");
 
 /*
  * Create sets of stubs to call the SharedStub.
@@ -161,26 +154,25 @@ __asm__ ("\n"
 
 #define STUB_ENTRY(n)						\
   __asm__(							\
-        GNU(".section \".text\"\n")                             \
-        APPLE(".section __TEXT,__text\n")                       \
+        ".section \".text\"\n"                             \
 "	.align 2\n"						\
 "	.if ("#n" - 10) < 0\n"                                  \
-"	.globl	" UNDERSCORE "ZN14nsXPTCStubBase5Stub"#n"Ev\n"	\
+"	.globl	_ZN14nsXPTCStubBase5Stub"#n"Ev\n"	\
         THUMB_FUNC                                              \
-        GNU(".type	_ZN14nsXPTCStubBase5Stub"#n"Ev,#function\n") \
-UNDERSCORE "ZN14nsXPTCStubBase5Stub"#n"Ev:\n"			\
+        ".type	_ZN14nsXPTCStubBase5Stub"#n"Ev,#function\n" \
+"_ZN14nsXPTCStubBase5Stub"#n"Ev:\n"			\
 "	.else\n"                                                \
 "	.if  ("#n" - 100) < 0\n"                                \
-"	.globl	" UNDERSCORE "ZN14nsXPTCStubBase6Stub"#n"Ev\n"	\
+"	.globl	_ZN14nsXPTCStubBase6Stub"#n"Ev\n"	\
           THUMB_FUNC \
-          GNU(".type _ZN14nsXPTCStubBase6Stub"#n"Ev,#function\n") \
-UNDERSCORE "ZN14nsXPTCStubBase6Stub"#n"Ev:\n"			\
+          ".type _ZN14nsXPTCStubBase6Stub"#n"Ev,#function\n" \
+"_ZN14nsXPTCStubBase6Stub"#n"Ev:\n"			\
 "	.else\n"                                                \
 "	.if ("#n" - 1000) < 0\n"                                \
-"	.globl	" UNDERSCORE "ZN14nsXPTCStubBase7Stub"#n"Ev\n"	\
+"	.globl	_ZN14nsXPTCStubBase7Stub"#n"Ev\n"	\
         THUMB_FUNC                                              \
-        GNU(".type _ZN14nsXPTCStubBase7Stub"#n"Ev,#function\n") \
-UNDERSCORE "ZN14nsXPTCStubBase7Stub"#n"Ev:\n"			\
+        ".type _ZN14nsXPTCStubBase7Stub"#n"Ev,#function\n" \
+"_ZN14nsXPTCStubBase7Stub"#n"Ev:\n"			\
 "	.else\n"                                                \
 "	.err \"stub number "#n"> 1000 not yet supported\"\n"    \
 "	.endif\n"                                               \
@@ -188,7 +180,6 @@ UNDERSCORE "ZN14nsXPTCStubBase7Stub"#n"Ev:\n"			\
 "	.endif\n"                                               \
 "	mov	ip, #"#n"\n"					\
 "	b	SharedStub\n\t");
-
 
 
 #define SENTINEL_ENTRY(n) \

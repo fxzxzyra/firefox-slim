@@ -10,7 +10,6 @@
 #error "This code is for Linux AArch64 only."
 #endif
 
-
 /* "Procedure Call Standard for the ARM 64-bit Architecture" document, sections
  * "5.4 Parameter Passing" and "6.1.2 Procedure Calling" contain all the
  * needed information.
@@ -22,14 +21,12 @@
 #error "Only little endian compatibility was tested"
 #endif
 
-// The AAPCS doesn't require argument widening, but Apple's calling convention
-// does. If we are really fortunate, the compiler will clean up all the
-// copying for us.
 template<typename T>
 inline uint64_t normalize_arg(T value) {
     return (uint64_t)value;
 }
 
+// Preserve the bit pattern of floating-point arguments in register slots.
 template<>
 inline uint64_t normalize_arg(float value) {
     uint64_t result = 0;
@@ -71,10 +68,7 @@ static inline void alloc_arg(uint64_t* &reg_args,
         reg_args++;
     } else {
         // According to the ABI, types that are smaller than 8 bytes are
-        // passed in registers or 8-byte stack slots.  This rule is only
-        // partially true on Apple platforms, where types smaller than 8
-        // bytes occupy only the space they require on the stack and
-        // their stack slot must be properly aligned.
+        // passed in registers or 8-byte stack slots.
         const size_t aligned_size = 8;
         // Ensure the pointer is aligned for the type
         uintptr_t addr = (reinterpret_cast<uintptr_t>(stack_args) + aligned_size - 1) & ~(aligned_size - 1);

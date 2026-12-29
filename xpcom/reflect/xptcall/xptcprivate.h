@@ -9,8 +9,7 @@
 
 #include "xptcall.h"
 
-#if !defined(__ia64) || \
-    (!defined(__hpux) && !defined(__linux__) && !defined(__FreeBSD__))
+#ifndef __ia64
 #  define STUB_ENTRY(n) NS_IMETHOD Stub##n() = 0;
 #else
 #  define STUB_ENTRY(n)                                                  \
@@ -28,8 +27,7 @@ class nsIXPTCStubBase : public nsISupports {
 #undef STUB_ENTRY
 #undef SENTINEL_ENTRY
 
-#if !defined(__ia64) || \
-    (!defined(__hpux) && !defined(__linux__) && !defined(__FreeBSD__))
+#ifndef __ia64
 #  define STUB_ENTRY(n) NS_IMETHOD Stub##n() override;
 #else
 #  define STUB_ENTRY(n)                                                  \

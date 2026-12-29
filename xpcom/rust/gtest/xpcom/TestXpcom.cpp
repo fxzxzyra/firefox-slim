@@ -70,7 +70,6 @@ TEST(RustXpcom, DynamicCastVoid)
   EXPECT_EQ(runnableSupports.get(), observerSupports.get());
 
   // They should have the same address when dynamic_cast to void*
-  // dynamic_cast<void*> is not supported without rtti on windows.
   EXPECT_EQ(dynamic_cast<void*>(runnable.get()),
             dynamic_cast<void*>(observer.get()));
 

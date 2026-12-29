@@ -2,22 +2,14 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-#ifdef __APPLE__
-#define SYM(x) _ ## x
-#else
-#define SYM(x) x
-#endif
-
             .set NGPREGS,8
             .set NFPREGS,8
 
             .text
             .align 2
             .globl SharedStub
-#ifndef __APPLE__
             .hidden SharedStub
             .type  SharedStub,@function
-#endif
 SharedStub:
             .cfi_startproc
             stp         x29, x30, [sp,#-16]!
@@ -44,7 +36,7 @@ SharedStub:
             add         x3, sp, #8*NFPREGS
             add         x4, sp, #0
 
-            bl          SYM(PrepareAndDispatch)
+            bl          PrepareAndDispatch
 
             add         sp, sp, #8*(NGPREGS+NFPREGS)
             .cfi_def_cfa_register sp
@@ -55,8 +47,6 @@ SharedStub:
             ret
             .cfi_endproc
 
-#ifndef __APPLE__
             .size SharedStub, . - SharedStub
 
             .section .note.GNU-stack, "", @progbits
-#endif

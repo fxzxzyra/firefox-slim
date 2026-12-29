@@ -954,10 +954,7 @@ class Interface:
         for member in self.members:
             member.resolve(self)
 
-        # The number 250 is NOT arbitrary; this number is the maximum number of
-        # stub entries defined in xpcom/reflect/xptcall/genstubs.pl
-        # Do not increase this value without increasing the number in that
-        # location, or you WILL cause otherwise unknown problems!
+        # xptcstubsdef.inc provides slots 3 through 249 after nsISupports.
         if self.countEntries() > 250 and not self.attributes.builtinclass:
             raise IDLError(
                 f"interface '{self.name}' has too many entries", self.location

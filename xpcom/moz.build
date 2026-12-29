@@ -34,11 +34,6 @@ TEST_DIRS += [
     "tests",
 ]
 
-#  Can't build internal xptcall tests that use symbols which are not exported.
-# TEST_DIRS += [
-#    'reflect/xptcall/tests,
-# ]
-
 SPHINX_TREES["/xpcom"] = "docs"
 
 with Files("docs/**"):

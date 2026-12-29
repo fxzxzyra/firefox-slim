@@ -53,7 +53,6 @@ widget/gtk/MPRISInterfaceDescription.h
 
 # The XPTCall stubs files have some inline assembly macros
 # that get reformatted badly. See bug 1510781.
-xpcom/reflect/xptcall/md/win32/.*
 xpcom/reflect/xptcall/md/unix/.*
 
 # Askama template code, which isn't valid C++ in its original form

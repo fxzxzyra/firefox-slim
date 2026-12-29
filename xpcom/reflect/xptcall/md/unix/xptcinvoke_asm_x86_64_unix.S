@@ -2,43 +2,27 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-# Darwin gives a leading '_' to symbols defined in C code.
-#ifdef XP_DARWIN
-#define SYM(x) _ ## x
-#else
-#define SYM(x) x
-#endif
-
-#define CFI_STARTPROC .cfi_startproc
-#define CFI_ENDPROC .cfi_endproc
-#define CFI_DEF_CFA_OFFSET(offset) .cfi_def_cfa_offset offset
-#define CFI_OFFSET(reg, offset) .cfi_offset reg, offset
-#define CFI_DEF_CFA_REGISTER(reg) .cfi_def_cfa_register reg
-#define CFI_DEF_CFA(reg, offset) .cfi_def_cfa reg, offset
-
 .intel_syntax noprefix
 
 # nsresult NS_InvokeByIndex(nsISupports* this, uint32_t aVtableIndex,
 #                           uint32_t argc, nsXPTCVariant* argv);
 .text
-.global SYM(NS_InvokeByIndex)
-#ifndef XP_DARWIN
+.global NS_InvokeByIndex
 .type NS_InvokeByIndex, @function
-#endif
 .align 4
-SYM(NS_InvokeByIndex):
-  CFI_STARTPROC
+NS_InvokeByIndex:
+  .cfi_startproc
   push rbp
-  CFI_DEF_CFA_OFFSET(16)
-  CFI_OFFSET(6, -16)
+  .cfi_def_cfa_offset 16
+  .cfi_offset 6, -16
   mov rbp, rsp
-  CFI_DEF_CFA_REGISTER(6)
+  .cfi_def_cfa_register 6
 
 # save r12 and r13 because we use them and they are callee saved.
   push r12
   push r13
-  CFI_OFFSET(12, -24)
-  CFI_OFFSET(13, -32)
+  .cfi_offset 12, -24
+  .cfi_offset 13, -32
 
 # save this and the vtable index because we need them after setting up the
 # stack.
@@ -70,7 +54,7 @@ SYM(NS_InvokeByIndex):
 
 # The 3rd and 4th arguments to InvokeCopyToStack are already in the right
 # registers.  So now we can just call InvokeCopyToStack.
-  call SYM(InvokeCopyToStack)
+  call InvokeCopyToStack
 
 # setup this
   mov rdi, r12
@@ -107,11 +91,9 @@ SYM(NS_InvokeByIndex):
 
   mov rsp, rbp
   pop rbp
-  CFI_DEF_CFA(7, 8)
+  .cfi_def_cfa 7, 8
   ret
-  CFI_ENDPROC
+  .cfi_endproc
 
-#ifndef XP_DARWIN
 // Magic indicating no need for an executable stack
 .section .note.GNU-stack, "", @progbits
-#endif

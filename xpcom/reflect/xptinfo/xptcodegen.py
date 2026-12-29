@@ -406,12 +406,8 @@ def link_to_cpp(interfaces, fd, header_fd):
         method_cnt = sum(len(i["methods"]) for i in ancestors(iface))
         const_cnt = sum(len(i["consts"]) for i in ancestors(iface))
 
-        # The number of maximum methods is not arbitrary. It is the same value
-        # as in xpcom/reflect/xptcall/genstubs.pl; do not change this value
-        # without changing that one or you WILL see problems.
-        #
-        # In addition, mNumMethods and mNumConsts are stored as a 8-bit ints,
-        # meaning we cannot exceed 255 methods/consts on any interface.
+        # Keep the method limit in sync with xptcall/xptcstubsdef.inc.
+        # mNumMethods and mNumConsts are stored as 8-bit integers.
         assert method_cnt < 250, "%s has too many methods" % iface["name"]
         assert const_cnt < 256, "%s has too many constants" % iface["name"]
 
@@ -532,11 +528,11 @@ namespace detail {
     array("nsXPTDOMObjectInfo", "sDOMObjects", domobjects)
     array("nsXPTConstantInfo", "sConsts", consts)
 
-    # The strings array. We write out individual characters to avoid MSVC restrictions.
-    fd.write("const char sStrings[] = {\n")
-    for s, off in strings.items():
-        fd.write("  // %d = %s\n  '%s','\\0',\n" % (off, s, "','".join(s)))
-    fd.write("};\n\n")
+    # The compiler terminates the last name. Separate literals keep digits
+    # at the start of a name out of the preceding octal escape.
+    fd.write('const char sStrings[] =\n    "')
+    fd.write('\\0"\n    "'.join(strings))
+    fd.write('";\n\n')
 
     # Build the perfect hash table for InterfaceByIID
     fd.write(

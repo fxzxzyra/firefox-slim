@@ -5,7 +5,6 @@
 /* Implement shared vtbl methods. */
 
 #include "xptcprivate.h"
-#include "xptc_gcc_x86_unix.h"
 
 extern "C" {
 static nsresult ATTRIBUTE_USED
@@ -59,10 +58,10 @@ PrepareAndDispatch(uint32_t methodIndex, nsXPTCStubBase* self, uint32_t* args)
 } // extern "C"
 
 
-#define STUB_HEADER(a, b) ".hidden " SYMBOL_UNDERSCORE "_ZN14nsXPTCStubBase" #a "Stub" #b "Ev\n\t" \
-                          ".type   " SYMBOL_UNDERSCORE "_ZN14nsXPTCStubBase" #a "Stub" #b "Ev,@function\n"
+#define STUB_HEADER(a, b) ".hidden _ZN14nsXPTCStubBase" #a "Stub" #b "Ev\n\t" \
+                          ".type   _ZN14nsXPTCStubBase" #a "Stub" #b "Ev,@function\n"
 
-#define STUB_SIZE(a, b)  ".size        " SYMBOL_UNDERSCORE "_ZN14nsXPTCStubBase" #a "Stub" #b "Ev,.-" SYMBOL_UNDERSCORE "_ZN14nsXPTCStubBase" #a "Stub" #b "Ev\n\t"
+#define STUB_SIZE(a, b)  ".size        _ZN14nsXPTCStubBase" #a "Stub" #b "Ev,.-_ZN14nsXPTCStubBase" #a "Stub" #b "Ev\n\t"
 
 
 // gcc3 mangling tends to insert the length of the method name
@@ -70,22 +69,22 @@ PrepareAndDispatch(uint32_t methodIndex, nsXPTCStubBase* self, uint32_t* args)
 asm(".text\n\t" \
     ".align	2\n\t" \
     ".if	" #n " < 10\n\t" \
-    ".globl	" SYMBOL_UNDERSCORE "_ZN14nsXPTCStubBase5Stub" #n "Ev\n\t" \
+    ".globl	_ZN14nsXPTCStubBase5Stub" #n "Ev\n\t" \
     STUB_HEADER(5, n)                                                   \
-    SYMBOL_UNDERSCORE "_ZN14nsXPTCStubBase5Stub" #n "Ev:\n\t" \
+    "_ZN14nsXPTCStubBase5Stub" #n "Ev:\n\t" \
     ".elseif	" #n " < 100\n\t" \
-    ".globl	" SYMBOL_UNDERSCORE "_ZN14nsXPTCStubBase6Stub" #n "Ev\n\t" \
+    ".globl	_ZN14nsXPTCStubBase6Stub" #n "Ev\n\t" \
     STUB_HEADER(6, n)                                                   \
-    SYMBOL_UNDERSCORE "_ZN14nsXPTCStubBase6Stub" #n "Ev:\n\t" \
+    "_ZN14nsXPTCStubBase6Stub" #n "Ev:\n\t" \
     ".elseif    " #n " < 1000\n\t" \
-    ".globl     " SYMBOL_UNDERSCORE "_ZN14nsXPTCStubBase7Stub" #n "Ev\n\t" \
+    ".globl     _ZN14nsXPTCStubBase7Stub" #n "Ev\n\t" \
     STUB_HEADER(7, n)                                                   \
-    SYMBOL_UNDERSCORE "_ZN14nsXPTCStubBase7Stub" #n "Ev:\n\t" \
+    "_ZN14nsXPTCStubBase7Stub" #n "Ev:\n\t" \
     ".else\n\t" \
     ".err	\"stub number " #n " >= 1000 not yet supported\"\n\t" \
     ".endif\n\t" \
     "movl	$" #n ", %eax\n\t" \
-    "jmp	" SYMBOL_UNDERSCORE "SharedStub\n\t" \
+    "jmp	SharedStub\n\t" \
     ".if	" #n " < 10\n\t" \
     STUB_SIZE(5, n) \
     ".elseif	" #n " < 100\n\t" \
@@ -97,12 +96,12 @@ asm(".text\n\t" \
 // static nsresult SharedStub(uint32_t methodIndex) __attribute__((regparm(1)))
 asm(".text\n\t"
     ".align	2\n\t"
-    ".type	" SYMBOL_UNDERSCORE "SharedStub,@function\n\t"
-    SYMBOL_UNDERSCORE "SharedStub:\n\t"
+    ".type	SharedStub,@function\n\t"
+    "SharedStub:\n\t"
     "leal	0x08(%esp), %ecx\n\t"
     "movl	0x04(%esp), %edx\n\t"
-    "jmp	" SYMBOL_UNDERSCORE "PrepareAndDispatch\n\t"
-    ".size	" SYMBOL_UNDERSCORE "SharedStub,.-" SYMBOL_UNDERSCORE "SharedStub"
+    "jmp	PrepareAndDispatch\n\t"
+    ".size	SharedStub,.-SharedStub"
 );
 
 #define SENTINEL_ENTRY(n) \

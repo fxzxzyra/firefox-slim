@@ -188,9 +188,6 @@ PrepareAndDispatch(nsXPTCStubBase* self, uint32_t methodIndex, void* args,
     return result;
 }
 
-#define GNU(str) str
-#define UNDERSCORE "_"
-
 #if defined(__ARM_FEATURE_BTI_DEFAULT) && __ARM_FEATURE_BTI_DEFAULT == 1
 #define VALID_CALL_TARGET "bti    c\n\t"
 #else
@@ -203,20 +200,20 @@ PrepareAndDispatch(nsXPTCStubBase* self, uint32_t methodIndex, void* args,
             ".text\n\t"                                                 \
             ".align 2\n\t"                                              \
             ".if "#n" < 10 \n\t"                                        \
-            ".globl  " UNDERSCORE "ZN14nsXPTCStubBase5Stub"#n"Ev \n\t"  \
-            GNU(".hidden _ZN14nsXPTCStubBase5Stub"#n"Ev \n\t")          \
-            GNU(".type   _ZN14nsXPTCStubBase5Stub"#n"Ev,@function \n\n")\
-            "" UNDERSCORE "ZN14nsXPTCStubBase5Stub"#n"Ev: \n\t"         \
+            ".globl  _ZN14nsXPTCStubBase5Stub"#n"Ev \n\t"               \
+            ".hidden _ZN14nsXPTCStubBase5Stub"#n"Ev \n\t"               \
+            ".type   _ZN14nsXPTCStubBase5Stub"#n"Ev,@function \n\n"\
+            "_ZN14nsXPTCStubBase5Stub"#n"Ev: \n\t"                      \
             ".elseif "#n" < 100 \n\t"                                   \
-            ".globl  " UNDERSCORE "ZN14nsXPTCStubBase6Stub"#n"Ev \n\t"  \
-            GNU(".hidden _ZN14nsXPTCStubBase6Stub"#n"Ev \n\t")          \
-            GNU(".type   _ZN14nsXPTCStubBase6Stub"#n"Ev,@function \n\n")\
-            "" UNDERSCORE "ZN14nsXPTCStubBase6Stub"#n"Ev: \n\t"         \
+            ".globl  _ZN14nsXPTCStubBase6Stub"#n"Ev \n\t"               \
+            ".hidden _ZN14nsXPTCStubBase6Stub"#n"Ev \n\t"               \
+            ".type   _ZN14nsXPTCStubBase6Stub"#n"Ev,@function \n\n"\
+            "_ZN14nsXPTCStubBase6Stub"#n"Ev: \n\t"                      \
             ".elseif "#n" < 1000 \n\t"                                  \
-            ".globl  " UNDERSCORE "ZN14nsXPTCStubBase7Stub"#n"Ev \n\t"  \
-            GNU(".hidden _ZN14nsXPTCStubBase7Stub"#n"Ev \n\t")          \
-            GNU(".type   _ZN14nsXPTCStubBase7Stub"#n"Ev,@function \n\n")\
-            UNDERSCORE "ZN14nsXPTCStubBase7Stub"#n"Ev: \n\t"            \
+            ".globl  _ZN14nsXPTCStubBase7Stub"#n"Ev \n\t"               \
+            ".hidden _ZN14nsXPTCStubBase7Stub"#n"Ev \n\t"               \
+            ".type   _ZN14nsXPTCStubBase7Stub"#n"Ev,@function \n\n"\
+            "_ZN14nsXPTCStubBase7Stub"#n"Ev: \n\t"                      \
             ".else  \n\t"                                               \
             ".err   \"stub number "#n" >= 1000 not yet supported\"\n"   \
             ".endif \n\t"                                               \
@@ -225,11 +222,11 @@ PrepareAndDispatch(nsXPTCStubBase* self, uint32_t methodIndex, void* args,
             "b      SharedStub \n"                                      \
 );
 
-#define SENTINEL_ENTRY(n)                              \
-    nsresult nsXPTCStubBase::Sentinel##n()             \
-{                                                      \
-    NS_ASSERTION(0,"nsXPTCStubBase::Sentinel called"); \
-    return NS_ERROR_NOT_IMPLEMENTED;                   \
+#define SENTINEL_ENTRY(n)                                               \
+    nsresult nsXPTCStubBase::Sentinel##n()                              \
+{                                                                       \
+    NS_ASSERTION(0,"nsXPTCStubBase::Sentinel called");                  \
+    return NS_ERROR_NOT_IMPLEMENTED;                                    \
 }
 
 #include "xptcstubsdef.inc"

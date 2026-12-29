@@ -115,7 +115,6 @@ file-whitespace:
         - tools/lint/test/test_clang_format.py
         - widget/nsFilePickerProxy.cpp
         - widget/tests
-        - xpcom/reflect/xptcall/porting.html
         - xpcom/tests/unit/data/bug121341.properties
         # Excluded below files because tests were failing unexpectedly
         - dom/bindings/test/test_barewordGetsWindow.html

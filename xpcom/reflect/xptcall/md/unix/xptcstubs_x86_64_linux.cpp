@@ -5,8 +5,6 @@
 
 // Implement shared vtbl methods.
 
-// Keep this in sync with the darwin version.
-
 #include "xptcprivate.h"
 
 // The Linux/x86-64 ABI passes the first 6 integer parameters and the
