@@ -303,7 +303,7 @@ set_config("MOZ_WEBMIDI_MIDIR_IMPL", midir_support)
 option(
     "--enable-audio-backends",
     nargs="+",
-    choices=("alsa", "pulseaudio"),
+    choices=("alsa", "jack", "pulseaudio"),
     default=("pulseaudio",),
     help="{Enable|Disable} various cubeb backends",
 )
@@ -315,12 +315,21 @@ def imply_alsa(values):
 
 
 @depends("--enable-audio-backends")
+def imply_jack(values):
+    return "jack" in values or None
+
+
+@depends("--enable-audio-backends")
 def imply_pulseaudio(values):
     return "pulseaudio" in values or None
 
 
 imply_option(
     "--enable-alsa", imply_alsa, reason="--enable-audio-backends", when=use_pkg_config
+)
+
+imply_option(
+    "--enable-jack", imply_jack, reason="--enable-audio-backends", when=use_pkg_config
 )
 
 imply_option(
@@ -354,6 +363,18 @@ pkg_check_modules("MOZ_ALSA", "alsa", when=enable_alsa_or_midir_linux_support)
 
 set_config("MOZ_ALSA", True, when="--enable-alsa")
 set_define("MOZ_ALSA", True, when="--enable-alsa")
+
+# JACK cubeb backend
+# ==============================================================
+option(
+    "--enable-jack",
+    env="MOZ_JACK",
+    help="{Enable|Disable} JACK audio backend",
+    when=use_pkg_config,
+)
+
+jack = pkg_check_modules("MOZ_JACK", "jack", when="--enable-jack")
+set_config("MOZ_JACK", depends_if(jack)(lambda _: True))
 
 # PulseAudio cubeb backend
 # ==============================================================

@@ -3949,7 +3949,7 @@ interface GleanImpl {
   }
 
   mediaAudio: {
-    backend: Record<"alsa"|"pulse-rust"|"unknown", GleanCounter>;
+    backend: Record<"alsa"|"jack"|"pulse-rust"|"unknown", GleanCounter>;
     initFailure: Record<"first"|"other", GleanCounter>;
   }
 

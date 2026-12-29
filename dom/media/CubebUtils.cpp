@@ -636,6 +636,9 @@ static BackendLabel BackendToLabel(std::string_view aBackend) {
   if (aBackend == "alsa") {
     return BackendLabel::eAlsa;
   }
+  if (aBackend == "jack") {
+    return BackendLabel::eJack;
+  }
   if (aBackend == "pulse-rust") {
     return BackendLabel::ePulseRust;
   }

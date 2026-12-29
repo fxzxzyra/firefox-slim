@@ -63,6 +63,7 @@ media.audio:
     labels:
       - unknown
       - alsa
+      - jack
       - pulse-rust
     description: >
       The operating system audio backend

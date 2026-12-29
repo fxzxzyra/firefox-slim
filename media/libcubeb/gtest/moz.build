@@ -3,7 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 SOURCES += [
-    '/third_party/cubeb/src/cubeb_resampler.cpp',
     '/third_party/cubeb/test/test_audio.cpp',
     '/third_party/cubeb/test/test_callback_ret.cpp',
     '/third_party/cubeb/test/test_devices.cpp',
@@ -20,6 +19,9 @@ SOURCES += [
     '/third_party/cubeb/test/test_triple_buffer.cpp',
     '/third_party/cubeb/test/test_utils.cpp'
 ]
+
+if not CONFIG['MOZ_JACK']:
+    SOURCES += ['/third_party/cubeb/src/cubeb_resampler.cpp']
 
 LOCAL_INCLUDES += [
     '../include',
