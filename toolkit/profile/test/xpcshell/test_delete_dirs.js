@@ -35,8 +35,6 @@ function runDeletionTask(rootDir, localDir, timeout) {
   let process = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
 
   process.init(binary);
-  process.noShell = true;
-  process.startHidden = true;
   let args = [
     "--backgroundtask",
     "removeProfileFiles",

@@ -2,24 +2,15 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#ifndef _nsPROCESSWIN_H_
-#define _nsPROCESSWIN_H_
-
+#ifndef nsProcess_h
+#define nsProcess_h
 
 #include "mozilla/Mutex.h"
 #include "nsIObserver.h"
 #include "nsIProcess.h"
 #include "nsMaybeWeakPtr.h"
 #include "nsString.h"
-#if defined(PROCESSMODEL_WINAPI)
-// clang-format off
-#  include <windows.h>
-#  include <shellapi.h>
-// clang-format on
-#endif
-
-#define NS_PROCESS_CID \
-  {0x7b4eeb20, 0xd781, 0x11d4, {0x8A, 0x83, 0x00, 0x10, 0xa4, 0xe0, 0xc9, 0xca}}
+#include "prthread.h"
 
 class nsIFile;
 
@@ -36,34 +27,21 @@ class nsProcess final : public nsIProcess, public nsIObserver {
   PRThread* CreateMonitorThread();
   static void Monitor(void* aArg);
   void ProcessComplete();
-  nsresult CopyArgsAndRunProcess(bool aBlocking, const char** aArgs,
-                                 uint32_t aCount, nsIObserver* aObserver,
-                                 bool aHoldWeak);
-  nsresult CopyArgsAndRunProcessw(bool aBlocking, const char16_t** aArgs,
-                                  uint32_t aCount, nsIObserver* aObserver,
-                                  bool aHoldWeak);
-  // The 'args' array is null-terminated.
-  nsresult RunProcess(bool aBlocking, char** aArgs, nsIObserver* aObserver,
-                      bool aHoldWeak, bool aArgsUTF8);
+  template <typename CharT>
+  nsresult RunProcess(bool aBlocking, const CharT** aArgs, uint32_t aCount,
+                      nsIObserver* aObserver, bool aHoldWeak);
 
   PRThread* mThread;
   mozilla::Mutex mLock;
   bool mShutdown MOZ_GUARDED_BY(mLock);
   bool mBlocking;
-  bool mStartHidden;
-  bool mNoShell;
-
-  nsCOMPtr<nsIFile> mExecutable;
-  nsString mTargetPath;
+  nsCString mTargetPath;
   int32_t mPid;
   nsMaybeWeakPtr<nsIObserver> mObserver;
 
   // These members are modified by multiple threads, any accesses should be
   // protected with mLock.
   int32_t mExitValue MOZ_GUARDED_BY(mLock);
-#if defined(PROCESSMODEL_WINAPI)
-  HANDLE mProcess MOZ_GUARDED_BY(mLock);
-#endif
 };
 
-#endif
+#endif  // nsProcess_h

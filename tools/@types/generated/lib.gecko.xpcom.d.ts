@@ -23707,10 +23707,6 @@ interface nsIProcess extends nsISupports {
   runw(blocking: boolean, args: string[], count: u32): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIProcess_runwAsync) --> */
   runwAsync(args: string[], count: u32, observer?: nsIObserver, holdWeak?: boolean): void;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIProcess_startHidden) --> */
-  startHidden: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIProcess_noShell) --> */
-  noShell: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIProcess_pid) --> */
   readonly pid: u32;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIProcess_exitValue) --> */

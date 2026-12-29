@@ -2,67 +2,41 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/*****************************************************************************
- *
- * nsProcess is used to execute new processes and specify if you want to
- * wait (blocking) or continue (non-blocking).
- *
- *****************************************************************************
- */
+#include "nsProcess.h"
 
-#include <stdlib.h>
+#include <errno.h>
+#include <signal.h>
+#include <sys/wait.h>
 
+#include <string>
+#include <type_traits>
+#include <vector>
+
+#include "base/process_util.h"
 #include "mozilla/Services.h"
 #include "nsCOMPtr.h"
-#include "nsCRT.h"
 #include "nsIFile.h"
 #include "nsIObserverService.h"
-#include "nsProcess.h"
 #include "nsThreadUtils.h"
 #include "nsXULAppAPI.h"
-#include "prenv.h"
-#include "prio.h"
-
-#if defined(PROCESSMODEL_WINAPI)
-#  include "mozilla/AssembleCmdLine.h"
-#  include "mozilla/UniquePtrExtensions.h"
-#  include "nsLiteralString.h"
-#  include "nsReadableUtils.h"
-#  include "nsString.h"
-#else
-#      include "base/process_util.h"
-#    include <sys/errno.h>
-#    include <sys/wait.h>
-#  include <signal.h>
-#  include <sys/types.h>
-#endif
 
 using namespace mozilla;
 
-//-------------------------------------------------------------------//
-// nsIProcess implementation
-//-------------------------------------------------------------------//
 NS_IMPL_ISUPPORTS(nsProcess, nsIProcess, nsIObserver)
 
-// Constructor
 nsProcess::nsProcess()
     : mThread(nullptr),
       mLock("nsProcess.mLock"),
       mShutdown(false),
       mBlocking(false),
-      mStartHidden(false),
-      mNoShell(false),
       mPid(-1),
-      mExitValue(-1)
-{
-}
+      mExitValue(-1) {}
 
-// Destructor
 nsProcess::~nsProcess() = default;
 
 NS_IMETHODIMP
 nsProcess::Init(nsIFile* aExecutable) {
-  if (mExecutable) {
+  if (!mTargetPath.IsEmpty()) {
     return NS_ERROR_ALREADY_INITIALIZED;
   }
 
@@ -80,12 +54,8 @@ nsProcess::Init(nsIFile* aExecutable) {
     return NS_ERROR_FAILURE;
   }
 
-  // Store the nsIFile in mExecutable
-  mExecutable = aExecutable;
-  // Get the path because it is needed by the NSPR process creation
-    rv = mExecutable->GetPath(mTargetPath);
-
-  return rv;
+  mTargetPath = aExecutable->NativePath();
+  return NS_OK;
 }
 
 void nsProcess::Monitor(void* aArg) {
@@ -95,36 +65,6 @@ void nsProcess::Monitor(void* aArg) {
     NS_SetCurrentThreadName("RunProcess");
   }
 
-#if defined(PROCESSMODEL_WINAPI)
-  HANDLE processHandle;
-  {
-    // The mutex region cannot include WaitForSingleObject otherwise we'll
-    // block calls such as Kill. So lock on access and store a local.
-    MutexAutoLock lock(process->mLock);
-    processHandle = process->mProcess;
-  }
-
-  DWORD dwRetVal;
-  unsigned long exitCode = -1;
-
-  dwRetVal = WaitForSingleObject(processHandle, INFINITE);
-  if (dwRetVal != WAIT_FAILED) {
-    if (GetExitCodeProcess(processHandle, &exitCode) == FALSE) {
-      exitCode = -1;
-    }
-  }
-
-  // Lock in case Kill or GetExitCode are called during this.
-  {
-    MutexAutoLock lock(process->mLock);
-    CloseHandle(process->mProcess);
-    process->mProcess = nullptr;
-    process->mExitValue = exitCode;
-    if (process->mShutdown) {
-      return;
-    }
-  }
-#else
   int exitCode = -1;
   int status = 0;
   pid_t result;
@@ -139,7 +79,6 @@ void nsProcess::Monitor(void* aArg) {
     }
   }
 
-  // Lock in case Kill or GetExitCode are called during this
   {
     MutexAutoLock lock(process->mLock);
     process->mExitValue = exitCode;
@@ -147,7 +86,6 @@ void nsProcess::Monitor(void* aArg) {
       return;
     }
   }
-#endif
 
   // If we ran a background thread for the monitor then notify on the main
   // thread
@@ -188,92 +126,58 @@ void nsProcess::ProcessComplete() {
   }
 }
 
-// XXXldb |aArgs| has the wrong const-ness
 NS_IMETHODIMP
 nsProcess::Run(bool aBlocking, const char** aArgs, uint32_t aCount) {
-  return CopyArgsAndRunProcess(aBlocking, aArgs, aCount, nullptr, false);
+  return RunProcess(aBlocking, aArgs, aCount, nullptr, false);
 }
 
-// XXXldb |aArgs| has the wrong const-ness
 NS_IMETHODIMP
 nsProcess::RunAsync(const char** aArgs, uint32_t aCount, nsIObserver* aObserver,
                     bool aHoldWeak) {
-  return CopyArgsAndRunProcess(false, aArgs, aCount, aObserver, aHoldWeak);
+  return RunProcess(false, aArgs, aCount, aObserver, aHoldWeak);
 }
 
-nsresult nsProcess::CopyArgsAndRunProcess(bool aBlocking, const char** aArgs,
-                                          uint32_t aCount,
-                                          nsIObserver* aObserver,
-                                          bool aHoldWeak) {
-  // Add one to the aCount for the program name and one for null termination.
-  char** my_argv = nullptr;
-  my_argv = (char**)moz_xmalloc(sizeof(char*) * (aCount + 2));
-
-  my_argv[0] = ToNewUTF8String(mTargetPath);
-
-  for (uint32_t i = 0; i < aCount; ++i) {
-    my_argv[i + 1] = const_cast<char*>(aArgs[i]);
-  }
-
-  my_argv[aCount + 1] = nullptr;
-
-  nsresult rv = RunProcess(aBlocking, my_argv, aObserver, aHoldWeak, false);
-
-  free(my_argv[0]);
-  free(my_argv);
-  return rv;
-}
-
-// XXXldb |aArgs| has the wrong const-ness
 NS_IMETHODIMP
 nsProcess::Runw(bool aBlocking, const char16_t** aArgs, uint32_t aCount) {
-  return CopyArgsAndRunProcessw(aBlocking, aArgs, aCount, nullptr, false);
+  return RunProcess(aBlocking, aArgs, aCount, nullptr, false);
 }
 
-// XXXldb |aArgs| has the wrong const-ness
 NS_IMETHODIMP
 nsProcess::RunwAsync(const char16_t** aArgs, uint32_t aCount,
                      nsIObserver* aObserver, bool aHoldWeak) {
-  return CopyArgsAndRunProcessw(false, aArgs, aCount, aObserver, aHoldWeak);
+  return RunProcess(false, aArgs, aCount, aObserver, aHoldWeak);
 }
 
-nsresult nsProcess::CopyArgsAndRunProcessw(bool aBlocking,
-                                           const char16_t** aArgs,
-                                           uint32_t aCount,
-                                           nsIObserver* aObserver,
-                                           bool aHoldWeak) {
-  // Add one to the aCount for the program name and one for null termination.
-  char** my_argv = nullptr;
-  my_argv = (char**)moz_xmalloc(sizeof(char*) * (aCount + 2));
-
-  my_argv[0] = ToNewUTF8String(mTargetPath);
-
-  for (uint32_t i = 0; i < aCount; i++) {
-    my_argv[i + 1] = ToNewUTF8String(nsDependentString(aArgs[i]));
-  }
-
-  my_argv[aCount + 1] = nullptr;
-
-  nsresult rv = RunProcess(aBlocking, my_argv, aObserver, aHoldWeak, true);
-
-  for (uint32_t i = 0; i <= aCount; ++i) {
-    free(my_argv[i]);
-  }
-  free(my_argv);
-  return rv;
-}
-
-nsresult nsProcess::RunProcess(bool aBlocking, char** aMyArgv,
-                               nsIObserver* aObserver, bool aHoldWeak,
-                               bool aArgsUTF8) {
+template <typename CharT>
+nsresult nsProcess::RunProcess(bool aBlocking, const CharT** aArgs,
+                               uint32_t aCount, nsIObserver* aObserver,
+                               bool aHoldWeak) {
   NS_WARNING_ASSERTION(!XRE_IsContentProcess(),
                        "No launching of new processes in the content process");
 
-  if (NS_WARN_IF(!mExecutable)) {
+  if (NS_WARN_IF(mTargetPath.IsEmpty())) {
     return NS_ERROR_NOT_INITIALIZED;
   }
   if (NS_WARN_IF(mThread)) {
     return NS_ERROR_ALREADY_INITIALIZED;
+  }
+
+  if (NS_WARN_IF(aCount && !aArgs)) {
+    return NS_ERROR_INVALID_ARG;
+  }
+
+  std::vector<std::string> argv;
+  argv.reserve(size_t(aCount) + 1);
+  argv.emplace_back(mTargetPath.get());
+  for (uint32_t i = 0; i < aCount; ++i) {
+    if (NS_WARN_IF(!aArgs[i])) {
+      return NS_ERROR_INVALID_ARG;
+    }
+    if constexpr (std::is_same_v<CharT, char>) {
+      argv.emplace_back(aArgs[i]);
+    } else {
+      argv.emplace_back(NS_ConvertUTF16toUTF8(aArgs[i]).get());
+    }
   }
 
   if (aObserver) {
@@ -292,103 +196,12 @@ nsresult nsProcess::RunProcess(bool aBlocking, char** aMyArgv,
     mPid = -1;
   }
 
-#if defined(PROCESSMODEL_WINAPI)
-  BOOL retVal;
-  UniqueFreePtr<wchar_t> cmdLine;
-
-  // |aMyArgv| is null-terminated and always starts with the program path. If
-  // the second slot is non-null then arguments are being passed.
-  if (aMyArgv[1] || mNoShell) {
-    // Pass the executable path as argv[0] to the launched program when calling
-    // CreateProcess().
-    char** argv = mNoShell ? aMyArgv : aMyArgv + 1;
-
-    wchar_t* assembledCmdLine = nullptr;
-    if (assembleCmdLine(argv, &assembledCmdLine,
-                        aArgsUTF8 ? CP_UTF8 : CP_ACP) == -1) {
-      return NS_ERROR_FILE_EXECUTION_FAILED;
-    }
-    cmdLine.reset(assembledCmdLine);
-  }
-
-  // The program name in aMyArgv[0] is always UTF-8
-  NS_ConvertUTF8toUTF16 wideFile(aMyArgv[0]);
-
-  if (mNoShell) {
-    STARTUPINFO startupInfo;
-    ZeroMemory(&startupInfo, sizeof(startupInfo));
-    startupInfo.cb = sizeof(startupInfo);
-    startupInfo.dwFlags = STARTF_USESHOWWINDOW;
-    startupInfo.wShowWindow = mStartHidden ? SW_HIDE : SW_SHOWNORMAL;
-
-    PROCESS_INFORMATION processInfo;
-    retVal = CreateProcess(/* lpApplicationName = */ wideFile.get(),
-                           /* lpCommandLine */ cmdLine.get(),
-                           /* lpProcessAttributes = */ NULL,
-                           /* lpThreadAttributes = */ NULL,
-                           /* bInheritHandles = */ FALSE,
-                           /* dwCreationFlags = */ 0,
-                           /* lpEnvironment = */ NULL,
-                           /* lpCurrentDirectory = */ NULL,
-                           /* lpStartupInfo = */ &startupInfo,
-                           /* lpProcessInformation */ &processInfo);
-
-    if (!retVal) {
-      return NS_ERROR_FILE_EXECUTION_FAILED;
-    }
-
-    CloseHandle(processInfo.hThread);
-
-    // TODO(bug 1763051): assess if we need further work around this locking.
-    MutexAutoLock lock(mLock);
-    mProcess = processInfo.hProcess;
-  } else {
-    SHELLEXECUTEINFOW sinfo;
-    memset(&sinfo, 0, sizeof(SHELLEXECUTEINFOW));
-    sinfo.cbSize = sizeof(SHELLEXECUTEINFOW);
-    sinfo.hwnd = nullptr;
-    sinfo.lpFile = wideFile.get();
-    sinfo.nShow = mStartHidden ? SW_HIDE : SW_SHOWNORMAL;
-
-    /* The SEE_MASK_NO_CONSOLE flag is important to prevent console windows
-     * from appearing. This makes behavior the same on all platforms. The flag
-     * will not have any effect on non-console applications.
-     */
-    sinfo.fMask =
-        SEE_MASK_FLAG_DDEWAIT | SEE_MASK_NO_CONSOLE | SEE_MASK_NOCLOSEPROCESS;
-
-    if (cmdLine) {
-      sinfo.lpParameters = cmdLine.get();
-    }
-
-    retVal = ShellExecuteExW(&sinfo);
-    if (!retVal) {
-      return NS_ERROR_FILE_EXECUTION_FAILED;
-    }
-
-    MutexAutoLock lock(mLock);
-    mProcess = sinfo.hProcess;
-  }
-
-  {
-    MutexAutoLock lock(mLock);
-    mPid = GetProcessId(mProcess);
-  }
-#else
-  base::LaunchOptions options;
-  std::vector<std::string> argvVec;
-  for (char** arg = aMyArgv; *arg != nullptr; ++arg) {
-    argvVec.push_back(*arg);
-  }
   pid_t newPid;
-  if (base::LaunchApp(argvVec, std::move(options), &newPid).isOk()) {
-    static_assert(sizeof(pid_t) <= sizeof(int32_t),
-                  "mPid is large enough to hold a pid");
-    mPid = static_cast<int32_t>(newPid);
-  } else {
+  if (base::LaunchApp(argv, base::LaunchOptions{}, &newPid).isErr()) {
+    mObserver = nullptr;
     return NS_ERROR_FAILURE;
   }
-#endif
+  mPid = newPid;
 
   NS_ADDREF_THIS();
   mBlocking = aBlocking;
@@ -426,36 +239,7 @@ PRThread* nsProcess::CreateMonitorThread() {
 
 NS_IMETHODIMP
 nsProcess::GetIsRunning(bool* aIsRunning) {
-  if (mThread) {
-    *aIsRunning = true;
-  } else {
-    *aIsRunning = false;
-  }
-
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsProcess::GetStartHidden(bool* aStartHidden) {
-  *aStartHidden = mStartHidden;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsProcess::SetStartHidden(bool aStartHidden) {
-  mStartHidden = aStartHidden;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsProcess::GetNoShell(bool* aNoShell) {
-  *aNoShell = mNoShell;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsProcess::SetNoShell(bool aNoShell) {
-  mNoShell = aNoShell;
+  *aIsRunning = mThread != nullptr;
   return NS_OK;
 }
 
@@ -479,15 +263,9 @@ nsProcess::Kill() {
 
   {
     MutexAutoLock lock(mLock);
-#if defined(PROCESSMODEL_WINAPI)
-    if (TerminateProcess(mProcess, 0) == 0) {
-      return NS_ERROR_FAILURE;
-    }
-#else
     if (kill(mPid, SIGKILL) != 0) {
       return NS_ERROR_FAILURE;
     }
-#endif
   }
 
   // We must null out mThread if we want IsRunning to return false immediately

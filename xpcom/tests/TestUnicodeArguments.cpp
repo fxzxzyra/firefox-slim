@@ -1,11 +1,7 @@
-/**
- * On Windows, a Unicode argument is passed as UTF-16 using ShellExecuteExW.
- * On other platforms, it is passed as UTF-8
- */
+#include <stdio.h>
+#include <string.h>
 
 static const int args_length = 4;
-#  include <stdio.h>
-#  include <string.h>
 
 static const char* expected_utf8[args_length] = {
     // Latin-1

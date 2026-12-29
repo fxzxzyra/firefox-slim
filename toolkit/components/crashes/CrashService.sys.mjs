@@ -56,8 +56,6 @@ function runMinidumpAnalyzer(minidumpPath, allThreads) {
         Ci.nsIProcess
       );
       process.init(exe);
-      process.startHidden = true;
-      process.noShell = true;
 
       if (allThreads) {
         args.push("--full");

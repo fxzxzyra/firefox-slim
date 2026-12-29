@@ -7,7 +7,7 @@ const TEST_ARGS = [
   "firefox",
   "thunderbird",
   "seamonkey",
-  "foo",
+  "",
   "bar",
   "argument with spaces",
   '"argument with quotes"',
@@ -76,8 +76,7 @@ function test_args(file, args, argsAreASCII) {
   Assert.equal(process.exitValue, 0);
 }
 
-// test if an argument can be successfully passed to an application
-// that will return 0 if "mozilla" is the only argument
+// Empty arguments, spaces and quotes must survive without shell parsing.
 function test_arguments() {
   test_args(get_test_program("TestArguments"), TEST_ARGS, true);
 }

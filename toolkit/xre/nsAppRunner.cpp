@@ -2420,8 +2420,6 @@ static void SubmitDowngradeTelemetry(const nsACString& aProfileSelectionReason,
       do_CreateInstance("@mozilla.org/process/util;1");
   NS_ENSURE_TRUE_VOID(process);
   process->Init(pingSender);
-  process->SetStartHidden(true);
-  process->SetNoShell(true);
 
   process->Run(false, args, 2);
 }

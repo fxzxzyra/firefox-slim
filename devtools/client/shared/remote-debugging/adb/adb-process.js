@@ -110,9 +110,6 @@ class AdbProcess extends EventEmitter {
     // FIXME: Bug 1481691 - We should avoid extracting files every time.
     const adbFile = await this._getAdbFile();
     process.init(adbFile);
-    // Hide command prompt window on Windows
-    process.startHidden = true;
-    process.noShell = true;
     const params = ["start-server"];
     let isStarted = false;
     try {

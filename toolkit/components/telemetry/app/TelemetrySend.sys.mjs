@@ -1695,8 +1695,6 @@ export var TelemetrySendImpl = {
       Ci.nsIProcess
     );
     process.init(exe);
-    process.startHidden = true;
-    process.noShell = true;
     process.runAsync(params, params.length, observer);
   },
 };
