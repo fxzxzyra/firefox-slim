@@ -404,13 +404,6 @@ var gSitePermissionsManager = {
   },
 
   /**
-   * Shows the closed-browser delivery checkbox only on Windows, where
-   * PushNotificationHelper is packaged, and where Nimbus has made the feature
-   * available. Keeps it in step with writes made elsewhere, such as from
-   * messaging, while the dialog is open.
-   */
-
-  /**
    * Handles the UI update for web notifications disable by extensions.
    */
   async _handleWebNotificationsDisable() {
