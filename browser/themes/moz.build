@@ -25,17 +25,7 @@ BROWSER_CHROME_MANIFESTS += [
 
 XPCSHELL_TESTS_MANIFESTS += ["test/unit/xpcshell.toml"]
 
-toolkit = CONFIG["MOZ_WIDGET_TOOLKIT"]
-
-DIRS += ["linux"]
-
-DIRS += ["addons"]
-
-with Files("osx/**"):
-    SCHEDULES.exclusive = ["macosx"]
+DIRS += ["linux", "addons"]
 
 with Files("linux/**"):
     SCHEDULES.exclusive = ["linux"]
-
-with Files("windows/**"):
-    SCHEDULES.exclusive = ["windows"]

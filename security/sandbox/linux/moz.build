@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 with Files("**"):
-    SCHEDULES.exclusive = ["linux", "android"]
+    SCHEDULES.exclusive = ["linux"]
 
 SharedLibrary("mozsandbox")
 
