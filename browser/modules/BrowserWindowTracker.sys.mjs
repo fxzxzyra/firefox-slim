@@ -23,12 +23,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
 });
 
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "gPreferWindowsOnCurrentVirtualDesktop",
-  "widget.prefer_windows_on_current_virtual_desktop"
-);
-
 // Constants
 const TAB_EVENTS = ["TabBrowserInserted", "TabSelect"];
 const WINDOW_EVENTS = ["activate", "unload"];
@@ -46,9 +40,7 @@ function debug(s) {
 }
 
 function _updateCurrentBrowserId(browser) {
-  // _trackedWindows[0] may be a minimized window because `activate` can fire
-  // while the window is still in STATE_MINIMIZED on macOS (see bug 2007691),
-  // so compare against the topmost non-minimized tracked window instead.
+  // The most recently focused window may now be minimized.
   const topNonMinimized = _trackedWindows.find(
     w => !w.closed && w.windowState != w.STATE_MINIMIZED
   );
@@ -98,11 +90,7 @@ function _handleEvent(event) {
   }
 }
 
-// Tracks the window at the front of the list. Minimized state is intentionally
-// not considered here. Callers that need to skip minimized windows should do so
-// at read time. See bug 2007691: on macOS, `activate` fires before the window
-// state transitions out of STATE_MINIMIZED, so any write-time filter on the
-// minimized state would place the just-activated window in the wrong slot.
+// Track focus order. Window selection accounts for the current minimized state.
 function _trackWindowOrder(window) {
   _trackedWindows.unshift(window);
 }
@@ -181,9 +169,6 @@ export const BrowserWindowTracker = {
 
   /**
    * Get the most recent browser window.
-   * Note that with the default options this may return null on Windows if
-   * there are no open windows in the current virtual desktop. To prevent this,
-   * set `options.allowFromInactiveWorkspace` to true.
    *
    * @param {object} options - An object accepting the arguments for the search.
    * @param {boolean} [options.private]
@@ -195,15 +180,11 @@ export const BrowserWindowTracker = {
    *   permitted.
    * @param {boolean} [options.allowTaskbarTabs] true if taskbar tab windows
    *  are permitted.
-   * @param {boolean} [options.allowFromInactiveWorkspace] true if window is allowed to
-   *  be from a different virtual desktop (what Windows calls workspaces).
-   *  Only has an effect on Windows.
    *
-   * @returns {Window | null} The current top/selected window.
-   *  Can return null on MacOS when there is no open window.
+   * @returns {Window | null} The most recent matching window, preferring
+   *   non-minimized windows, or null if no window matches.
    */
   getTopWindow(options = {}) {
-    let cloakedWin = null;
     let minimizedWin = null;
     for (let win of _trackedWindows) {
       if (
@@ -216,22 +197,6 @@ export const BrowserWindowTracker = {
           lazy.PrivateBrowsingUtils.permanentPrivateBrowsing ||
           lazy.PrivateBrowsingUtils.isWindowPrivate(win) == options.private)
       ) {
-        // On Windows, windows on a different virtual desktop (what Windows calls
-        // workspaces) are cloaked.
-        if (win.isCloaked && lazy.gPreferWindowsOnCurrentVirtualDesktop) {
-          // Even if we allow from an inactive workspace, prefer windows that
-          // are not cloaked, so that we don't switch workspaces unnecessarily.
-          if (!cloakedWin && options.allowFromInactiveWorkspace) {
-            cloakedWin = win;
-          }
-          continue;
-        }
-        // Prefer non-minimized windows. Fall back to a minimized one only if
-        // no non-minimized non-cloaked window qualifies. This matters mainly
-        // on macOS where `activate` can fire while the window is still in
-        // STATE_MINIMIZED (bug 2007691); on Linux/Windows it keeps us from
-        // returning null when the only eligible window happens to be
-        // minimized.
         if (win.windowState == win.STATE_MINIMIZED) {
           minimizedWin ??= win;
           continue;
@@ -239,9 +204,7 @@ export const BrowserWindowTracker = {
         return win;
       }
     }
-    // No non-minimized non-cloaked window matched. Prefer a minimized window
-    // on the current desktop over a cloaked one from another virtual desktop.
-    return minimizedWin || cloakedWin;
+    return minimizedWin;
   },
 
   /**

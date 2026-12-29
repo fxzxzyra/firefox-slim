@@ -546,9 +546,7 @@ DownloadsViewUI.DownloadElementShell = class {
   }
 
   get browserWindow() {
-    return lazy.BrowserWindowTracker.getTopWindow({
-      allowFromInactiveWorkspace: true,
-    });
+    return lazy.BrowserWindowTracker.getTopWindow();
   }
 
   /**

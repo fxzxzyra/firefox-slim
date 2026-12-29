@@ -755,9 +755,7 @@ var TelemetryReportingPolicyImpl = {
     const { BrowserWindowTracker } = ChromeUtils.importESModule(
       "resource:///modules/BrowserWindowTracker.sys.mjs"
     );
-    let win = BrowserWindowTracker.getTopWindow({
-      allowFromInactiveWorkspace: true,
-    });
+    let win = BrowserWindowTracker.getTopWindow();
 
     if (!win) {
       this._log.info(

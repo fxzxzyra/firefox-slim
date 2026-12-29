@@ -7252,15 +7252,10 @@ export class Tabbrowser {
       return false;
     }
 
-    // If this is the last tab of the window, hide the window
-    // immediately without animation before the docshell swap, to avoid
-    // about:blank being painted.
+    // Hide the last tab's window before the docshell swap to avoid painting about:blank.
     let [closeWindow] = Tabbrowser.#endRemoveArgs.get(aOtherTab);
     if (closeWindow) {
       let win = aOtherTab.documentGlobal;
-      win.windowUtils.suppressAnimation(true);
-      // Only suppressing window animations isn't enough to avoid
-      // an empty content area being painted.
       let baseWin = win.docShell.treeOwner.QueryInterface(Ci.nsIBaseWindow);
       baseWin.visibility = false;
     }

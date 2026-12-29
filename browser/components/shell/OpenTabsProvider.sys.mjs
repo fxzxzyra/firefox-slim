@@ -18,7 +18,6 @@ export function getOpenTabs() {
 export function switchToOpenTab(url) {
   // We only want public tabs, so skip private top windows
   let win = lazy.BrowserWindowTracker.getTopWindow({
-    allowFromInactiveWorkspace: true,
     private: false,
   });
   return win?.switchToTabHavingURI(url, false) ?? false;

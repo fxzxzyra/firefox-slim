@@ -4411,8 +4411,6 @@ interface nsIDOMWindowUtils extends nsISupports, Enums<typeof nsIDOMWindowUtils_
   sendWheelEvent(aX: float, aY: float, aDeltaX: double, aDeltaY: double, aDeltaZ: double, aDeltaMode: u32, aModifiers: i32, aLineOrPageDeltaX: i32, aLineOrPageDeltaY: i32, aOptions: u32, aCallback?: nsISynthesizedEventCallback): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_sendNativeMouseEvent) --> */
   sendNativeMouseEvent(aScreenX: i32, aScreenY: i32, aNativeMessage: u32, aButton: i16, aModifierFlags: u32, aElementOnWidget: Element, aCallback?: nsISynthesizedEventCallback): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_suppressAnimation) --> */
-  suppressAnimation(aSuppress: boolean): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_sendNativeMouseScrollEvent) --> */
   sendNativeMouseScrollEvent(aScreenX: i32, aScreenY: i32, aDeltaX: double, aDeltaY: double, aDeltaZ: double, aElement: Element, aCallback?: nsISynthesizedEventCallback): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_sendNativeTouchPoint) --> */

@@ -761,14 +761,6 @@ class nsIWidget : public nsSupportsWeakReference {
 
   virtual void MoveToWorkspace(const nsAString& aWorkspaceID) {}
 
-  // Assume that it is not, since most widgets are not cloaked.
-  virtual bool IsCloaked() const { return false; }
-
-  /**
-   * Suppress animations that are applied to a window by OS.
-   */
-  virtual void SuppressAnimation(bool aSuppress) {}
-
   /**
    * Return size mode (minimized, maximized, normalized).
    * Returns a value from nsSizeMode (see nsIWidgetListener.h)
@@ -1043,16 +1035,6 @@ class nsIWidget : public nsSupportsWeakReference {
    */
   virtual nsresult MakeFullScreen(bool aFullScreen);
   void InfallibleMakeFullScreen(bool aFullScreen);
-
-  /**
-   * Same as MakeFullScreen, except that, on systems which natively
-   * support fullscreen transition, calling this method explicitly
-   * requests that behavior.
-   * It is currently only supported on macOS 10.7+.
-   */
-  virtual nsresult MakeFullScreenWithNativeTransition(bool aFullScreen) {
-    return MakeFullScreen(aFullScreen);
-  }
 
   /**
    * Invalidate a specified rect for a widget so that it will be repainted

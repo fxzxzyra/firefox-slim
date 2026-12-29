@@ -40371,8 +40371,6 @@ interface Window extends EventTarget, AnimationFrameProvider, GlobalCrypto, Glob
     readonly intlUtils: IntlUtils;
     /** <!-- binding_to(idl, attribute, WEBIDL_Window_isChromeWindow) --> */
     readonly isChromeWindow: boolean;
-    /** <!-- binding_to(idl, attribute, WEBIDL_Window_isCloaked) --> */
-    readonly isCloaked: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_Window_isFullyOccluded) --> */
     readonly isFullyOccluded: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_Window_isInFullScreenTransition) --> */
@@ -43464,8 +43462,6 @@ declare var innerWidth: number;
 declare var intlUtils: IntlUtils;
 /** <!-- binding_to(idl, attribute, WEBIDL_Window_isChromeWindow) --> */
 declare var isChromeWindow: boolean;
-/** <!-- binding_to(idl, attribute, WEBIDL_Window_isCloaked) --> */
-declare var isCloaked: boolean;
 /** <!-- binding_to(idl, attribute, WEBIDL_Window_isFullyOccluded) --> */
 declare var isFullyOccluded: boolean;
 /** <!-- binding_to(idl, attribute, WEBIDL_Window_isInFullScreenTransition) --> */

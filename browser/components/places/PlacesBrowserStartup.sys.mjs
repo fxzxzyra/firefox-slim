@@ -304,9 +304,7 @@ export let PlacesBrowserStartup = {
    * Show the notificationBox for a locked places database.
    */
   async _showPlacesLockedNotificationBox() {
-    var win = lazy.BrowserWindowTracker.getTopWindow({
-      allowFromInactiveWorkspace: true,
-    });
+    var win = lazy.BrowserWindowTracker.getTopWindow();
     var buttons = [{ supportPage: "places-locked" }];
 
     var notifyBox = win.gBrowser.getNotificationBox();

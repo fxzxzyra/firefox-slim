@@ -18009,16 +18009,6 @@
   value: false
   mirror: always
 
-# When looking for a recent window (for example, when a link is clicked
-# on from an external application), whether to prefer windows on the
-# current virtual desktop (aka workspace). For now this only applies on Windows.
-# See bug 1994825
-- name: widget.prefer_windows_on_current_virtual_desktop
-  type: RelaxedAtomicBool
-  value: true
-  mirror: always
-
-
 # Whether native GTK global menubar support is enabled.
 # Disabled because there are some minor bugs and it needs deeper integration
 # with the front-end.

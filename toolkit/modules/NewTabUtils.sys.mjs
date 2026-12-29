@@ -467,9 +467,7 @@ var PlacesProvider = {
   _addFavicons(aLinks) {
     let win;
     if (BrowserWindowTracker) {
-      win = BrowserWindowTracker.getTopWindow({
-        allowFromInactiveWorkspace: true,
-      });
+      win = BrowserWindowTracker.getTopWindow();
     }
     // We fetch two copies of a page's favicon: the largest available, for
     // local site consumers; and a smaller size appropriate for the Urlbar.

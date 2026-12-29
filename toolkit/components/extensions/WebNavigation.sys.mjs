@@ -197,9 +197,7 @@ export var WebNavigationManager = {
    */
   setRecentTabTransitionData(tabTransitionData, browser = null) {
     if (!browser) {
-      let window = lazy.BrowserWindowTracker.getTopWindow({
-        allowFromInactiveWorkspace: true,
-      });
+      let window = lazy.BrowserWindowTracker.getTopWindow();
       if (
         window &&
         window.gBrowser &&

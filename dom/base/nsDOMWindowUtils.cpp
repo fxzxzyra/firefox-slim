@@ -1060,15 +1060,6 @@ nsDOMWindowUtils::SendNativeTouchpadPan(
 }
 
 NS_IMETHODIMP
-nsDOMWindowUtils::SuppressAnimation(bool aSuppress) {
-  nsIWidget* widget = GetWidget();
-  if (widget) {
-    widget->SuppressAnimation(aSuppress);
-  }
-  return NS_OK;
-}
-
-NS_IMETHODIMP
 nsDOMWindowUtils::GetParsedStyleSheets(uint32_t* aSheets) {
   RefPtr<Document> doc = GetDocument();
   if (!doc) {

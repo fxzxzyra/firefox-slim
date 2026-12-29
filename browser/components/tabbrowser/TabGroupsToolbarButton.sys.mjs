@@ -48,9 +48,7 @@ export const TabGroupsToolbarButton = {
     }
     if (!lazy.CustomizableUI.getPlacementOfWidget(WIDGET_ID)) {
       let anchor = lazy.CustomizableUI.getPlacementOfWidget(ANCHOR_WIDGET_ID);
-      let win = lazy.BrowserWindowTracker.getTopWindow({
-        allowFromInactiveWorkspace: true,
-      });
+      let win = lazy.BrowserWindowTracker.getTopWindow();
       if (
         anchor &&
         win &&

@@ -2557,7 +2557,7 @@ class _SessionStore {
   #onQuitApplicationGranted(syncShutdown = false) {
     // Collect an initial snapshot of window data before we do the flush.
     let index = 0;
-    for (let window of this.#orderedBrowserWindows) {
+    for (let window of this.#browserWindows()) {
       this.#collectWindowData(window);
       this.#windows[this.#windowIds.get(window)].zIndex = ++index;
     }
@@ -2704,7 +2704,7 @@ class _SessionStore {
     // We collect flush promises and close each window immediately so that
     // the user can't start changing any window state while we're waiting
     // for the flushes to finish.
-    for (let window of this.#browserWindows) {
+    for (let window of this.#browserWindows()) {
       windowPromises.set(window, lazy.TabStateFlusher.flushWindow(window));
 
       // We have to wait for these messages to come up from
@@ -2840,7 +2840,7 @@ class _SessionStore {
 
     let openWindows = {};
     // Collect open windows.
-    for (let window of this.#browserWindows) {
+    for (let window of this.#browserWindows()) {
       openWindows[this.#windowIds.get(window)] = true;
     }
 
@@ -3734,7 +3734,7 @@ class _SessionStore {
     }
 
     // close all other browser windows
-    for (let otherWin of this.#browserWindows) {
+    for (let otherWin of this.#browserWindows()) {
       if (otherWin != window) {
         otherWin.close();
         this.#onClose(otherWin);
@@ -3977,7 +3977,7 @@ class _SessionStore {
    */
   getWindowById(aSessionStoreId) {
     let resultWindow;
-    for (let window of this.#browserWindows) {
+    for (let window of this.#browserWindows()) {
       if (this.#windowIds.get(window) === aSessionStoreId) {
         resultWindow = window;
         break;
@@ -4124,7 +4124,7 @@ class _SessionStore {
       isPrivate = Boolean(aWindowOrOptions.private);
     }
 
-    const browserWindows = Array.from(this.#browserWindows).filter(win => {
+    const browserWindows = Array.from(this.#browserWindows()).filter(win => {
       return PrivateBrowsingUtils.isWindowPrivate(win) === isPrivate;
     });
     return browserWindows;
@@ -4830,7 +4830,7 @@ class _SessionStore {
       let searchPrivateWindows =
         /** @type {{includePrivate?: boolean}} */ (aSourceOptions)
           .includePrivate ?? true;
-      let browserWindows = Array.from(this.#browserWindows);
+      let browserWindows = Array.from(this.#browserWindows());
       sourceWindowsData = [];
       for (let win of browserWindows) {
         if (
@@ -5375,7 +5375,7 @@ class _SessionStore {
 
     // First collect each window with its id...
     let windows = {};
-    for (let window of this.#browserWindows) {
+    for (let window of this.#browserWindows()) {
       if (this.#lastSessionWindowIds.get(window)) {
         windows[this.#lastSessionWindowIds.get(window)] = window;
       }
@@ -5822,7 +5822,7 @@ class _SessionStore {
     if (lazy.RunState.isRunning) {
       // update the data for all windows with activities since the last save operation.
       let index = 0;
-      for (let window of this.#orderedBrowserWindows) {
+      for (let window of this.#browserWindows()) {
         if (!this.#isWindowLoaded(window)) {
           // window data is still in #statesToRestore
           continue;
@@ -7111,7 +7111,6 @@ class _SessionStore {
     var win = aWindow;
     let win_ = aName => this.#getWindowDimension(win, aName);
 
-    const dwu = win.windowUtils;
     // find available space on the screen where this window is being placed
     let screen = lazy.gScreenManager.screenForRect(
       aLeft,
@@ -7188,70 +7187,61 @@ class _SessionStore {
       aHeight = (bottom - aTop) / cssToDesktopScale;
     }
 
-    // Suppress animations.
-    dwu.suppressAnimation(true);
-
-    // We want to make sure users will get their animations back in case an exception is thrown.
-    try {
-      // only modify those aspects which aren't correct yet
-      if (
-        !isNaN(aLeft) &&
-        !isNaN(aTop) &&
-        (aLeft != win_("screenX") || aTop != win_("screenY"))
-      ) {
-        // aLeft and aTop are in desktop pixels. Move the widget directly rather
-        // than via window.moveTo(), which takes a WebIDL `long` count of CSS
-        // pixels: that both quantizes the position to whole CSS pixels and
-        // truncates rather than rounds, which for a window on a non-integrally
-        // scaled monitor is enough to position it incorrectly (which may
-        // break positioning constraints set by window managers).
-        getBaseWindow(aWindow).setPositionDesktopPix(
-          Math.round(aLeft),
-          Math.round(aTop)
-        );
+    // only modify those aspects which aren't correct yet
+    if (
+      !isNaN(aLeft) &&
+      !isNaN(aTop) &&
+      (aLeft != win_("screenX") || aTop != win_("screenY"))
+    ) {
+      // aLeft and aTop are in desktop pixels. Move the widget directly rather
+      // than via window.moveTo(), which takes a WebIDL `long` count of CSS
+      // pixels: that both quantizes the position to whole CSS pixels and
+      // truncates rather than rounds, which for a window on a non-integrally
+      // scaled monitor is enough to position it incorrectly (which may
+      // break positioning constraints set by window managers).
+      getBaseWindow(aWindow).setPositionDesktopPix(
+        Math.round(aLeft),
+        Math.round(aTop)
+      );
+    }
+    if (
+      aWidth &&
+      aHeight &&
+      (aWidth != win_("width") || aHeight != win_("height")) &&
+      !ChromeUtils.shouldResistFingerprinting("RoundWindowSize", null)
+    ) {
+      // Don't resize the window if it's currently maximized and we would
+      // maximize it again shortly after.
+      if (aSizeMode != "maximized" || win_("sizemode") != "maximized") {
+        aWindow.resizeTo(aWidth, aHeight);
       }
-      if (
-        aWidth &&
-        aHeight &&
-        (aWidth != win_("width") || aHeight != win_("height")) &&
-        !ChromeUtils.shouldResistFingerprinting("RoundWindowSize", null)
-      ) {
-        // Don't resize the window if it's currently maximized and we would
-        // maximize it again shortly after.
-        if (aSizeMode != "maximized" || win_("sizemode") != "maximized") {
-          aWindow.resizeTo(aWidth, aHeight);
-        }
-      }
-      this.#windows[this.#windowIds.get(aWindow)].sizemodeBeforeMinimized =
-        aSizeModeBeforeMinimized;
-      if (
-        aSizeMode &&
-        win_("sizemode") != aSizeMode &&
-        !ChromeUtils.shouldResistFingerprinting("RoundWindowSize", null)
-      ) {
-        switch (aSizeMode) {
-          case "maximized":
+    }
+    this.#windows[this.#windowIds.get(aWindow)].sizemodeBeforeMinimized =
+      aSizeModeBeforeMinimized;
+    if (
+      aSizeMode &&
+      win_("sizemode") != aSizeMode &&
+      !ChromeUtils.shouldResistFingerprinting("RoundWindowSize", null)
+    ) {
+      switch (aSizeMode) {
+        case "maximized":
+          aWindow.maximize();
+          break;
+        case "minimized":
+          if (aSizeModeBeforeMinimized == "maximized") {
             aWindow.maximize();
-            break;
-          case "minimized":
-            if (aSizeModeBeforeMinimized == "maximized") {
-              aWindow.maximize();
-            }
-            aWindow.minimize();
-            break;
-          case "normal":
-            aWindow.restore();
-            break;
-        }
+          }
+          aWindow.minimize();
+          break;
+        case "normal":
+          aWindow.restore();
+          break;
       }
-      // since resizing/moving a window brings it to the foreground,
-      // we might want to re-focus the last focused window
-      if (this.#windowToFocus) {
-        this.#windowToFocus.focus();
-      }
-    } finally {
-      // Enable animations.
-      dwu.suppressAnimation(false);
+    }
+    // since resizing/moving a window brings it to the foreground,
+    // we might want to re-focus the last focused window
+    if (this.#windowToFocus) {
+      this.#windowToFocus.focus();
     }
   }
 
@@ -7337,51 +7327,15 @@ class _SessionStore {
   }
 
   /**
-   * Iterator that yields all currently opened browser windows.
-   * (Might miss the most recent one.)
-   * This list is in focus order, but may include minimized windows
-   * before non-minimized windows.
+   * Yields open session windows in focus order, with minimized windows last.
    */
-  #browserWindows = {
-    *[Symbol.iterator]() {
-      for (let window of lazy.BrowserWindowTracker.orderedWindows) {
-        if (SessionStore.getWindowId(window) && !window.closed) {
-          yield window;
-        }
+  *#browserWindows() {
+    for (const window of lazy.BrowserWindowTracker.orderedWindows) {
+      if (SessionStore.getWindowId(window) && !window.closed) {
+        yield window;
       }
-    },
-  };
-
-  /**
-   * Iterator that yields all currently opened browser windows,
-   * with minimized windows last.
-   * (Might miss the most recent window.)
-   */
-  #orderedBrowserWindows = {
-    *[Symbol.iterator]() {
-      let windows = lazy.BrowserWindowTracker.orderedWindows;
-      windows.sort((a, b) => {
-        if (
-          a.windowState == a.STATE_MINIMIZED &&
-          b.windowState != b.STATE_MINIMIZED
-        ) {
-          return 1;
-        }
-        if (
-          a.windowState != a.STATE_MINIMIZED &&
-          b.windowState == b.STATE_MINIMIZED
-        ) {
-          return -1;
-        }
-        return 0;
-      });
-      for (let window of windows) {
-        if (SessionStore.getWindowId(window) && !window.closed) {
-          yield window;
-        }
-      }
-    },
-  };
+    }
+  }
 
   /**
    * Returns most recent window
@@ -8091,13 +8045,8 @@ class _SessionStore {
       Services.obs.notifyObservers(null, NOTIFY_BROWSER_STATE_RESTORED);
     }
 
-    // If all windows are on other virtual desktops (on Windows), open a new
-    // window on this desktop so the user isn't left wondering where their
-    // session went. See bug 1812489.
-    let anyWindowNotCloaked = this.#browserWindows
-      [Symbol.iterator]()
-      .some(window => !window.isCloaked);
-    if (!anyWindowNotCloaked) {
+    // Keep a browser window available if none survived restoration.
+    if (this.#browserWindows().next().done) {
       lazy.BrowserWindowTracker.openWindow();
     }
 

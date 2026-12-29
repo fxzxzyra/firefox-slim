@@ -3845,8 +3845,7 @@ FullscreenTransitionTask::Run() {
     // still have to run the remaining stages to undo the transition effect.
     const RefPtr<nsGlobalWindowOuter> win = mWindow;
     const nsCOMPtr<nsIWidget> widget = mWidget;
-    win->TryMakeWidgetFullscreen(FullscreenReason::ForFullscreenAPI,
-                                 mFullscreen, widget);
+    win->TryMakeWidgetFullscreen(mFullscreen, widget);
     // Set observer for the next content paint.
     nsCOMPtr<nsIObserver> observer = new Observer(this);
     nsCOMPtr<nsIObserverService> obs = mozilla::services::GetObserverService();
@@ -3950,7 +3949,7 @@ MOZ_CAN_RUN_SCRIPT static bool MakeWidgetFullscreen(
   }
 
   if (!performTransition) {
-    aWindow->TryMakeWidgetFullscreen(aReason, aFullscreen, widget);
+    aWindow->TryMakeWidgetFullscreen(aFullscreen, widget);
     return true;
   }
 
@@ -4111,8 +4110,7 @@ nsresult nsGlobalWindowOuter::SetFullscreenInternal(FullscreenReason aReason,
   return ProcessWidgetFullscreenRequest(aReason, aFullscreen);
 }
 
-bool nsGlobalWindowOuter::TryMakeWidgetFullscreen(FullscreenReason aReason,
-                                                  bool aIsFullscreen,
+void nsGlobalWindowOuter::TryMakeWidgetFullscreen(bool aIsFullscreen,
                                                   nsIWidget* aWidget) {
   MOZ_ASSERT(this == GetInProcessTopInternal(),
              "Only topmost window should call this");
@@ -4131,13 +4129,7 @@ bool nsGlobalWindowOuter::TryMakeWidgetFullscreen(FullscreenReason aReason,
       }
     }
   }
-  nsresult rv = aReason == FullscreenReason::ForFullscreenMode
-                    ?
-                    // If we enter fullscreen for fullscreen mode, we want
-                    // the native system behavior.
-                    aWidget->MakeFullScreenWithNativeTransition(aIsFullscreen)
-                    : aWidget->MakeFullScreen(aIsFullscreen);
-  if (NS_FAILED(rv)) {
+  if (NS_FAILED(aWidget->MakeFullScreen(aIsFullscreen))) {
     if (!NS_WARN_IF(!IsChromeWindow())) {
       if (RefPtr<PresShell> presShell =
               do_QueryReferent(mChromeFields.mFullscreenPresShell)) {
@@ -4148,9 +4140,7 @@ bool nsGlobalWindowOuter::TryMakeWidgetFullscreen(FullscreenReason aReason,
       }
     }
     FinishFullscreenChange(!aIsFullscreen);
-    return false;
   }
-  return true;
 }
 
 /* virtual */

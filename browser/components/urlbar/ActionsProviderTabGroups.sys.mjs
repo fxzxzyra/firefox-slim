@@ -51,11 +51,7 @@ class ProviderTabGroups extends ActionsProvider {
    * @returns {Promise<ActionsResult[]>}
    */
   async queryActions(queryContext, _controller) {
-    // We need a non-private window here to call gBrowser.getAllTabGroups()
-    // on, and it's OK if it's not on the current workspace.
-    let window = lazy.BrowserWindowTracker.getTopWindow({
-      allowFromInactiveWorkspace: true,
-    });
+    let window = lazy.BrowserWindowTracker.getTopWindow();
     if (!window) {
       // We're likely running xpcshell tests if this happens in automation.
       if (!Cu.isInAutomation) {

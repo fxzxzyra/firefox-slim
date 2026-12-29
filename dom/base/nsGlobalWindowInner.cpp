@@ -7263,14 +7263,6 @@ void nsGlobalWindowInner::MoveToWorkspace(const nsAString& workspaceID) {
   }
 }
 
-bool nsGlobalWindowInner::IsCloaked() const {
-  if (nsCOMPtr<nsIWidget> widget = GetMainWidget()) {
-    return widget->IsCloaked();
-  }
-  // Assume that it is not, since most windows are not cloaked.
-  return false;
-}
-
 void nsGlobalWindowInner::GetAttention(ErrorResult& aResult) {
   return GetAttentionWithCycleCount(-1, aResult);
 }

@@ -58,7 +58,7 @@ interface nsISynthesizedEventCallback : nsISupports {
   void onCompleteDispatch();
 };
 
-[builtinclass, scriptable, uuid(4d6732ca-9da7-4176-b8a1-8dde15cd0bf9)]
+[builtinclass, scriptable, uuid(e58871d7-9038-4a55-a38c-adc2dc35547f)]
 interface nsIDOMWindowUtils : nsISupports {
 
   /**
@@ -436,12 +436,6 @@ interface nsIDOMWindowUtils : nsISupports {
                             in unsigned long aModifierFlags,
                             in Element aElementOnWidget,
                             [optional] in nsISynthesizedEventCallback aCallback);
-
-  /**
-   * Suppress animations that are applied to a window by OS when
-   * resizing, moving, changing size mode, ...
-   */
-  void suppressAnimation(in boolean aSuppress);
 
   /**
    * See nsIWidget::SynthesizeNativeMouseScrollEvent

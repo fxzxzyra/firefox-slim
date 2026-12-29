@@ -332,8 +332,7 @@ class nsGlobalWindowOuter final : public mozilla::dom::EventTarget,
                                                     bool aIsFullscreen) final;
   MOZ_CAN_RUN_SCRIPT void FullscreenWillChange(bool aIsFullscreen) final;
   MOZ_CAN_RUN_SCRIPT void FinishFullscreenChange(bool aIsFullscreen) final;
-  MOZ_CAN_RUN_SCRIPT bool TryMakeWidgetFullscreen(FullscreenReason aReason,
-                                                  bool aIsFullscreen,
+  MOZ_CAN_RUN_SCRIPT void TryMakeWidgetFullscreen(bool aIsFullscreen,
                                                   nsIWidget* aWidget);
   bool Fullscreen() const;
 

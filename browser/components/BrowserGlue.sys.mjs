@@ -232,9 +232,7 @@ BrowserGlue.prototype = {
           console.error(ex);
           return;
         }
-        let win = lazy.BrowserWindowTracker.getTopWindow({
-          allowFromInactiveWorkspace: true,
-        });
+        let win = lazy.BrowserWindowTracker.getTopWindow();
         lazy.BrowserSearchTelemetry.recordSearch(
           win.gBrowser.selectedBrowser,
           engine,
@@ -393,9 +391,7 @@ BrowserGlue.prototype = {
   },
 
   _notifyUnsignedAddonsDisabled() {
-    let win = lazy.BrowserWindowTracker.getTopWindow({
-      allowFromInactiveWorkspace: true,
-    });
+    let win = lazy.BrowserWindowTracker.getTopWindow();
     if (!win) {
       return;
     }
@@ -1052,9 +1048,7 @@ BrowserGlue.prototype = {
       aQuitType = "quit";
     }
 
-    let win = lazy.BrowserWindowTracker.getTopWindow({
-      allowFromInactiveWorkspace: true,
-    });
+    let win = lazy.BrowserWindowTracker.getTopWindow();
 
     // Our prompt for quitting is most important, so replace others.
     win.gDialogBox.replaceDialogIfOpen();
@@ -1179,9 +1173,7 @@ BrowserGlue.prototype = {
    * Open preferences in the topmost browser window.
    */
   _openPreferences(...args) {
-    let chromeWindow = lazy.BrowserWindowTracker.getTopWindow({
-      allowFromInactiveWorkspace: true,
-    });
+    let chromeWindow = lazy.BrowserWindowTracker.getTopWindow();
     if (chromeWindow) {
       chromeWindow.openPreferences(...args);
     }

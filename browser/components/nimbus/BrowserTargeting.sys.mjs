@@ -449,9 +449,7 @@ const TargetingGetters = {
     return lazy.SessionStore.getSavedTabGroups().length;
   },
   get currentTabGroups() {
-    let win = lazy.BrowserWindowTracker.getTopWindow({
-      allowFromInactiveWorkspace: true,
-    });
+    let win = lazy.BrowserWindowTracker.getTopWindow();
     // If there's no window, there can't be any current tab groups.
     if (!win) {
       return 0;
@@ -460,9 +458,7 @@ const TargetingGetters = {
     return totalTabGroups;
   },
   get tabsOpenInTopWindow() {
-    let win = lazy.BrowserWindowTracker.getTopWindow({
-      allowFromInactiveWorkspace: true,
-    });
+    let win = lazy.BrowserWindowTracker.getTopWindow();
     if (!win) {
       return 0;
     }
@@ -755,9 +751,7 @@ const TargetingGetters = {
   },
 
   get isPrivateWindow() {
-    let win = lazy.BrowserWindowTracker.getTopWindow({
-      allowFromInactiveWorkspace: true,
-    });
+    let win = lazy.BrowserWindowTracker.getTopWindow();
     // There may be no browser window during startup.
     if (!win) {
       return false;
