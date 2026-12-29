@@ -10,12 +10,12 @@ use std::{
     array::TryFromSliceError,
     ffi::{CString, FromBytesWithNulError, NulError, OsString},
     mem::size_of,
+    os::unix::ffi::{OsStrExt, OsStringExt},
 };
 use thiserror::Error;
 
 use crate::{
-    breakpad::Pid, ipc_connector::CONNECTOR_ANCILLARY_DATA_LEN,
-    platform::PROCESS_RENDEZVOUS_ANCILLARY_DATA_LEN, AncillaryData, BreakpadString, GeckoChildId,
+    breakpad::Pid, ipc_connector::CONNECTOR_ANCILLARY_DATA_LEN, AncillaryData, GeckoChildId,
     ProcessHandle, RawThreadHandle, ThreadHandle,
 };
 use crate::{AsRawThreadHandle, FromRawThreadHandle};
@@ -134,7 +134,9 @@ impl BytesExtensions for Bytes {
 pub trait Message {
     fn kind() -> Kind;
     fn payload_size(&self) -> usize;
-    fn ancillary_data_len(&self) -> usize;
+    fn ancillary_data_len(&self) -> usize {
+        0
+    }
     fn encode(self) -> (Bytes, Bytes, Vec<AncillaryData>);
     fn decode(data: Vec<u8>, ancillary_data: Vec<AncillaryData>) -> Result<Self, MessageError>
     where
@@ -199,22 +201,17 @@ impl Message for SetPath {
     }
 
     fn payload_size(&self) -> usize {
-        let path_len = self.path.bytes_len();
+        let path_len = self.path.len();
         (size_of::<PathType>() + size_of::<usize>())
             .checked_add(path_len)
             .unwrap()
     }
 
-    fn ancillary_data_len(&self) -> usize {
-        0
-    }
-
     fn encode(self) -> (Bytes, Bytes, Vec<AncillaryData>) {
         let header = Header::encode(Self::kind(), self.payload_size());
         let mut payload = BytesMut::with_capacity(self.payload_size());
-        let path = self.path.serialize();
         payload.put_u8(self.path_type as u8);
-        payload.put_vec(&path);
+        payload.put_vec(self.path.as_bytes());
 
         (header, payload.freeze(), vec![])
     }
@@ -228,9 +225,7 @@ impl Message for SetPath {
 
         let path_type = data.try_get_u8()?;
         let path_type = PathType::from_u8(path_type).ok_or(MessageError::InvalidData)?;
-        let path = data.try_get_vec()?;
-        let path = <OsString as BreakpadString>::deserialize(path)
-            .map_err(|_| MessageError::InvalidData)?;
+        let path = OsString::from_vec(data.try_get_vec()?);
 
         Ok(Self { path_type, path })
     }
@@ -255,10 +250,6 @@ impl Message for GetPath {
 
     fn payload_size(&self) -> usize {
         size_of::<PathType>()
-    }
-
-    fn ancillary_data_len(&self) -> usize {
-        0
     }
 
     fn encode(self) -> (Bytes, Bytes, Vec<AncillaryData>) {
@@ -301,19 +292,14 @@ impl Message for PathReply {
     }
 
     fn payload_size(&self) -> usize {
-        let path_len = self.path.bytes_len();
+        let path_len = self.path.len();
         size_of::<usize>().checked_add(path_len).unwrap()
-    }
-
-    fn ancillary_data_len(&self) -> usize {
-        0
     }
 
     fn encode(self) -> (Bytes, Bytes, Vec<AncillaryData>) {
         let header = Header::encode(Self::kind(), self.payload_size());
         let mut payload = BytesMut::with_capacity(self.payload_size());
-        let path = self.path.serialize();
-        payload.put_vec(&path);
+        payload.put_vec(self.path.as_bytes());
 
         (header, payload.freeze(), vec![])
     }
@@ -325,9 +311,7 @@ impl Message for PathReply {
 
         let mut data = Bytes::from(data);
 
-        let path = data.try_get_vec()?;
-        let path = <OsString as BreakpadString>::deserialize(path)
-            .map_err(|_| MessageError::InvalidData)?;
+        let path = OsString::from_vec(data.try_get_vec()?);
 
         Ok(Self { path })
     }
@@ -353,10 +337,6 @@ impl Message for TransferMinidump {
 
     fn payload_size(&self) -> usize {
         size_of::<GeckoChildId>()
-    }
-
-    fn ancillary_data_len(&self) -> usize {
-        0
     }
 
     fn encode(self) -> (Bytes, Bytes, Vec<AncillaryData>) {
@@ -402,10 +382,6 @@ impl Message for GenerateMinidump {
         size_of::<GeckoChildId>() + size_of::<RawThreadHandle>()
     }
 
-    fn ancillary_data_len(&self) -> usize {
-        0
-    }
-
     fn encode(self) -> (Bytes, Bytes, Vec<AncillaryData>) {
         let header = Header::encode(Self::kind(), self.payload_size());
         let mut payload = BytesMut::with_capacity(self.payload_size());
@@ -449,7 +425,7 @@ impl Message for MinidumpReply {
     }
 
     fn payload_size(&self) -> usize {
-        let path_len = self.path.bytes_len();
+        let path_len = self.path.len();
         (size_of::<usize>() * 2)
             .checked_add(path_len)
             .and_then(|l| {
@@ -462,21 +438,16 @@ impl Message for MinidumpReply {
             .unwrap()
     }
 
-    fn ancillary_data_len(&self) -> usize {
-        0
-    }
-
     fn encode(self) -> (Bytes, Bytes, Vec<AncillaryData>) {
         let header = Header::encode(Self::kind(), self.payload_size());
         let mut payload = BytesMut::with_capacity(self.payload_size());
 
-        let path_bytes = self.path.serialize();
         let error_bytes = self
             .error
             .as_ref()
             .map_or(Vec::new(), |error| Vec::from(error.as_bytes()));
 
-        payload.put_vec(&path_bytes);
+        payload.put_vec(self.path.as_bytes());
         payload.put_vec(&error_bytes);
 
         (header, payload.freeze(), vec![])
@@ -489,9 +460,7 @@ impl Message for MinidumpReply {
 
         let mut data = Bytes::from(data);
 
-        let path = data.try_get_vec()?;
-        let path = <OsString as BreakpadString>::deserialize(path)
-            .map_err(|_| MessageError::InvalidData)?;
+        let path = OsString::from_vec(data.try_get_vec()?);
 
         let error = data.try_get_vec()?;
         let error = if error.is_empty() {
@@ -526,10 +495,6 @@ impl Message for RegisterAuxvInfo {
         // A bit hacky but we'll change this when we make
         // serialization/deserialization later.
         size_of::<GeckoChildId>() + (size_of::<AuxvType>() * 4)
-    }
-
-    fn ancillary_data_len(&self) -> usize {
-        0
     }
 
     fn encode(self) -> (Bytes, Bytes, Vec<AncillaryData>) {
@@ -593,10 +558,6 @@ impl Message for UnregisterAuxvInfo {
 
     fn payload_size(&self) -> usize {
         size_of::<GeckoChildId>()
-    }
-
-    fn ancillary_data_len(&self) -> usize {
-        0
     }
 
     fn encode(self) -> (Bytes, Bytes, Vec<AncillaryData>) {
@@ -683,31 +644,15 @@ impl Message for RegisterChildProcess {
 /* Message sent by all processes checking-in with the crash helper. After
  * this message has been received the crash helper is capable of dumping. The
  * message contains information on whether the sending process managed to set
- * itself up for being dumped, its PID plus platform-specific information that
- * might be needed by the crash helper to dump it. */
+ * itself up for being dumped, its PID and its Gecko child ID. */
 
 pub struct ProcessRendezVous {
     pub dumpable: bool,
     pub child_pid: Pid,
     pub id: GeckoChildId,
-    pub ancillary_data: [AncillaryData; PROCESS_RENDEZVOUS_ANCILLARY_DATA_LEN],
 }
 
 impl ProcessRendezVous {
-    pub fn new(
-        dumpable: bool,
-        child_pid: Pid,
-        id: GeckoChildId,
-        ancillary_data: [AncillaryData; PROCESS_RENDEZVOUS_ANCILLARY_DATA_LEN],
-    ) -> ProcessRendezVous {
-        ProcessRendezVous {
-            dumpable,
-            child_pid,
-            id,
-            ancillary_data,
-        }
-    }
-
     pub fn get_process_handle(self) -> ProcessHandle {
         use crate::FromRawProcessHandle;
         ProcessHandle::from_raw_handle(self.child_pid)
@@ -723,10 +668,6 @@ impl Message for ProcessRendezVous {
         size_of::<u8>() + size_of::<Pid>() + size_of::<GeckoChildId>()
     }
 
-    fn ancillary_data_len(&self) -> usize {
-        PROCESS_RENDEZVOUS_ANCILLARY_DATA_LEN
-    }
-
     fn encode(self) -> (Bytes, Bytes, Vec<AncillaryData>) {
         let header = Header::encode(Self::kind(), self.payload_size());
         let mut payload = BytesMut::with_capacity(self.payload_size());
@@ -735,17 +676,14 @@ impl Message for ProcessRendezVous {
         payload.put_pid_ne(self.child_pid);
         payload.put_i32_ne(self.id);
 
-        (header, payload.freeze(), self.ancillary_data.into())
+        (header, payload.freeze(), vec![])
     }
 
     fn decode(
         data: Vec<u8>,
         ancillary_data: Vec<AncillaryData>,
     ) -> Result<ProcessRendezVous, MessageError> {
-        #[allow(clippy::absurd_extreme_comparisons)]
-        if ancillary_data.len() < PROCESS_RENDEZVOUS_ANCILLARY_DATA_LEN {
-            return Err(MessageError::MissingAncillary);
-        } else if ancillary_data.len() > PROCESS_RENDEZVOUS_ANCILLARY_DATA_LEN {
+        if !ancillary_data.is_empty() {
             return Err(MessageError::UnexpectedAncillaryData);
         }
 
@@ -753,13 +691,60 @@ impl Message for ProcessRendezVous {
         let dumpable = data.try_get_u8()? != 0;
         let child_pid = data.try_get_pid_ne()?;
         let id = data.try_get_i32_ne()?;
-        let ancillary_data = ancillary_data.try_into().unwrap();
 
         Ok(ProcessRendezVous {
             dumpable,
             child_pid,
             id,
-            ancillary_data,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::IPCClientChannel;
+
+    #[test]
+    fn crash_paths_preserve_native_bytes() {
+        let (server, client) = IPCClientChannel::new().unwrap().deconstruct();
+        let path = OsString::from_vec(b"/tmp/\xff/report.dmp".to_vec());
+        client
+            .send_message(SetPath::new(PathType::CrashReports, path.clone()))
+            .unwrap();
+        let request = server.recv_reply::<SetPath>().unwrap();
+        assert_eq!(request.path_type, PathType::CrashReports);
+        assert_eq!(request.path, path);
+        server.send_message(PathReply::new(request.path)).unwrap();
+        assert_eq!(client.recv_reply::<PathReply>().unwrap().path, path);
+
+        let error = CString::new("partial dump").unwrap();
+        server
+            .send_message(MinidumpReply::new(path.clone(), Some(error.clone())))
+            .unwrap();
+        let reply = client.recv_reply::<MinidumpReply>().unwrap();
+        assert_eq!(reply.path, path);
+        assert_eq!(reply.error, Some(error));
+    }
+
+    #[test]
+    fn rendezvous_rejects_file_descriptors() {
+        let message = ProcessRendezVous {
+            dumpable: true,
+            child_pid: 42,
+            id: 7,
+        };
+        let (_, payload, descriptors) = message.encode();
+        assert!(descriptors.is_empty());
+        let decoded = ProcessRendezVous::decode(payload.to_vec(), descriptors).unwrap();
+        assert!(decoded.dumpable);
+        assert_eq!(decoded.child_pid, 42);
+        assert_eq!(decoded.id, 7);
+
+        let file = std::fs::File::open("/dev/null").unwrap();
+        assert!(matches!(
+            ProcessRendezVous::decode(payload.to_vec(), vec![file.into()]),
+            Err(MessageError::UnexpectedAncillaryData)
+        ));
     }
 }

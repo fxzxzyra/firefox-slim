@@ -7,31 +7,80 @@ use super::{
     phc::{self, StackTrace},
 };
 
-mod linux;
-pub(crate) use linux::get_auxv_info;
-use linux::{create_platform_specific_annotations, process_uptime};
-
 use anyhow::{Context, Result};
 use crash_helper_common::{
-    ApplicationInfo, AsRawProcessHandle, AsRawThreadHandle, BreakpadChar, BreakpadString,
-    ExtraCrashData, GeckoChildId, Pid, ProcessHandle, RawProcessHandle, ThreadHandle,
     crash_annotations::{
-        CrashAnnotation, CrashAnnotationType, should_include_annotation, type_of_annotation,
+        should_include_annotation, type_of_annotation, CrashAnnotation, CrashAnnotationType,
     },
+    messages, ApplicationInfo, AsRawProcessHandle, AsRawThreadHandle, BreakpadChar, ExtraCrashData,
+    GeckoChildId, Pid, ProcessHandle, RawProcessHandle, ThreadHandle,
 };
-use mozannotation_server::{AnnotationData, CAnnotation, errors::AnnotationsRetrievalError};
+use minidump_writer::minidump_writer::DirectAuxvDumpInfo;
+use mozannotation_server::{errors::AnnotationsRetrievalError, AnnotationData, CAnnotation};
 use num_traits::FromPrimitive;
 use std::{
     collections::HashMap,
     convert::TryInto,
-    ffi::{CString, OsStr, OsString, c_void},
-    fs::File,
+    ffi::{c_void, CStr, CString, OsStr, OsString},
+    fs::{self, File},
     io::{Seek, SeekFrom, Write},
     mem::size_of,
+    os::unix::ffi::OsStrExt,
     path::{Path, PathBuf},
-    sync::{Mutex, OnceLock},
+    sync::{LazyLock, Mutex, OnceLock},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
+
+// Table holding the information about the auxiliary vector of potentially
+// every process registered with the crash helper.
+static AUXV_INFO_MAP: LazyLock<Mutex<HashMap<GeckoChildId, DirectAuxvDumpInfo>>> =
+    LazyLock::new(Default::default);
+
+impl CrashGenerator {
+    pub(crate) fn register_auxv_info(&self, message: messages::RegisterAuxvInfo) -> Result<()> {
+        let map = &mut AUXV_INFO_MAP.lock().unwrap();
+        map.insert(message.id, message.auxv_info);
+        Ok(())
+    }
+
+    pub(crate) fn unregister_auxv_info(&self, message: messages::UnregisterAuxvInfo) -> Result<()> {
+        let map = &mut AUXV_INFO_MAP.lock().unwrap();
+        map.remove(&message.id);
+        Ok(())
+    }
+}
+
+pub(crate) extern "C" fn get_auxv_info(
+    id: GeckoChildId,
+    auxv_info_ptr: *mut DirectAuxvDumpInfo,
+) -> bool {
+    let map = &mut AUXV_INFO_MAP.lock().unwrap();
+
+    if let Some(auxv_info) = map.get(&id) {
+        // SAFETY: The auxv_info_ptr is guaranteed to be valid by the caller.
+        unsafe { auxv_info_ptr.write(auxv_info.to_owned()) };
+        true
+    } else {
+        false
+    }
+}
+
+fn process_uptime_internal(pid: RawProcessHandle) -> Result<f64> {
+    let metadata = fs::metadata(format!("/proc/{pid}"))?;
+    let creation_time = metadata.modified()?;
+    let uptime = creation_time.elapsed()?;
+    Ok(uptime.as_secs_f64())
+}
+
+fn process_uptime(pid: RawProcessHandle) -> f64 {
+    match process_uptime_internal(pid) {
+        Ok(uptime) => uptime,
+        Err(err) => {
+            log::error!("Could not calculate uptime for process {pid}: {err}");
+            0.0f64
+        }
+    }
+}
 
 pub(crate) struct CrashReport {
     pub(crate) path: OsString,
@@ -133,7 +182,11 @@ impl CrashGenerator {
                 AsRawProcessHandle::as_raw_handle(target_process),
                 /* extra_data */ None,
                 &path,
-                if id == 0 { ProcessType::Parent } else { ProcessType::Child },
+                if id == 0 {
+                    ProcessType::Parent
+                } else {
+                    ProcessType::Child
+                },
             );
             Some(CrashReport::new(path.as_os_str(), &error))
         } else {
@@ -159,7 +212,10 @@ impl CrashGenerator {
         let global_annotations = self.retrieve_main_process_annotations();
         let annotations = retrieve_annotations(process, process_type);
         let annotations = [
-            STATIC_ANNOTATIONS.get().cloned().context("MissingStaticAnnotations"),
+            STATIC_ANNOTATIONS
+                .get()
+                .cloned()
+                .context("MissingStaticAnnotations"),
             Ok(self.crash_time_annotations(process)),
             global_annotations.context("MissingMainProcessAnnotations"),
             annotations.context("MissingChildProcessAnnotations"),
@@ -254,18 +310,8 @@ fn make_error_annotation(error: impl std::fmt::Display) -> CAnnotation {
 
 static STATIC_ANNOTATIONS: OnceLock<Vec<CAnnotation>> = OnceLock::new();
 
-/// Initialize if needed the static annotations that will get included in every crash report.
-///
-/// Any potential error will be recorded as an annotation rather than returned.
 pub(crate) fn initialize_static_annotations(app_info: &ApplicationInfo) {
-    let _ = STATIC_ANNOTATIONS.get_or_init(|| {
-        let mut annotations = required_annotations(app_info);
-        match create_platform_specific_annotations(app_info) {
-            Ok(mut platform_annotations) => annotations.append(&mut platform_annotations),
-            Err(error) => annotations.push(make_error_annotation(error)),
-        }
-        annotations
-    });
+    STATIC_ANNOTATIONS.get_or_init(|| required_annotations(app_info));
 }
 
 fn required_annotations(app_info: &ApplicationInfo) -> Vec<CAnnotation> {
@@ -369,7 +415,9 @@ pub(crate) unsafe extern "C" fn finalize_breakpad_minidump(
     minidump_path_ptr: *const BreakpadChar,
 ) {
     let generator = generator as *const Mutex<CrashGenerator>;
-    let minidump_path = PathBuf::from(<OsString as BreakpadString>::from_ptr(minidump_path_ptr));
+    let minidump_path = PathBuf::from(OsStr::from_bytes(
+        CStr::from_ptr(minidump_path_ptr).to_bytes(),
+    ));
 
     let mut generator = generator.as_ref().unwrap().lock().unwrap();
     let error = generator.finalize_crash_report(
@@ -389,7 +437,10 @@ fn retrieve_annotations(
         return Ok(vec![]);
     }
 
-    Ok(mozannotation_server::retrieve_annotations(process, CrashAnnotation::Count as usize)?)
+    Ok(mozannotation_server::retrieve_annotations(
+        process,
+        CrashAnnotation::Count as usize,
+    )?)
 }
 
 /// Helper function to merge a vector of annotations retrieved from a process memory into
@@ -402,7 +453,6 @@ fn fold_annotations(
     mut merged: HashMap<u32, AnnotationData>,
     to_merge: Result<Vec<CAnnotation>>,
 ) -> HashMap<u32, AnnotationData> {
-
     let mut merge_annotation = |annotation: CAnnotation| {
         let _ = merged.insert(annotation.id, annotation.data);
     };
@@ -536,7 +586,10 @@ mod tests {
 
     #[test]
     fn fold_annotations_error() {
-        let merged = fold_annotations(HashMap::new(), None.context("MissingMainProcessAnnotations"));
+        let merged = fold_annotations(
+            HashMap::new(),
+            None.context("MissingMainProcessAnnotations"),
+        );
 
         assert_eq!(merged.len(), 1);
         assert_eq!(

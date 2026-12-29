@@ -12,13 +12,14 @@ use super::crash_generation::get_auxv_info;
 
 use anyhow::{bail, Result};
 use crash_helper_common::{
-    BreakpadChar, BreakpadData, BreakpadRawData, BreakpadString, ExtraCrashData, GeckoChildId, Pid,
+    BreakpadChar, BreakpadData, BreakpadRawData, ExtraCrashData, GeckoChildId, Pid,
     RawProcessHandle, RawThreadHandle,
 };
 use minidump_writer::minidump_writer::DirectAuxvDumpInfo;
 use std::os::fd::{FromRawFd, OwnedFd};
 use std::{
-    ffi::{c_void, OsString},
+    ffi::{c_void, CStr, CString, OsStr, OsString},
+    os::unix::ffi::{OsStrExt, OsStringExt},
     path::PathBuf,
     ptr::NonNull,
     sync::Mutex,
@@ -68,7 +69,6 @@ extern "C" {
 
 pub(crate) struct BreakpadCrashGenerator {
     ptr: NonNull<c_void>,
-    path: NonNull<BreakpadChar>,
     #[allow(
         unused,
         reason = "The context is used by Breakpad so we need to keep it alive"
@@ -103,7 +103,7 @@ impl BreakpadCrashGenerator {
         ),
     ) -> Result<BreakpadCrashGenerator> {
         let breakpad_raw_data = breakpad_data.into_raw();
-        let path_ptr = path.into_raw();
+        let path = CString::new(path.into_vec())?;
         let mut context = Box::new(BreakpadContext {
             callback: finalize_callback,
             generator: generator as *const Mutex<CrashGenerator>,
@@ -113,7 +113,7 @@ impl BreakpadCrashGenerator {
         let breakpad_server = unsafe {
             CrashGenerationServer_init(
                 breakpad_raw_data,
-                path_ptr,
+                path.as_ptr(),
                 &mut *context,
                 get_auxv_info,
             )
@@ -131,18 +131,17 @@ impl BreakpadCrashGenerator {
         Ok(unsafe {
             BreakpadCrashGenerator {
                 ptr: NonNull::new(breakpad_server).unwrap_unchecked(),
-                path: NonNull::new(path_ptr).unwrap_unchecked(),
                 context,
                 breakpad_socket: OwnedFd::from_raw_fd(breakpad_raw_data),
             }
         })
     }
 
-    pub(crate) fn set_path(&self, path: OsString) {
-        unsafe {
-            let path = path.into_raw();
-            CrashGenerationServer_set_path(self.ptr.as_ptr(), path);
-        };
+    pub(crate) fn set_path(&self, path: &OsStr) -> Result<()> {
+        let path = CString::new(path.as_bytes())?;
+        // SAFETY: SetPath copies the string before returning.
+        unsafe { CrashGenerationServer_set_path(self.ptr.as_ptr(), path.as_ptr()) };
+        Ok(())
     }
 
     pub(crate) fn generate_minidump(
@@ -154,13 +153,9 @@ impl BreakpadCrashGenerator {
         // VVVVVVVV-WWWW-XXXX-YYYY-ZZZZZZZZ.dmp
         const MINIDUMP_FILENAME_LEN: usize = 40;
 
-        let dump_path = dump_path.into_os_string();
-        // Full path, plus separator, plus minidump filename, plus terminator.
-        let output_path_len =
-            <OsString as BreakpadString>::len(&dump_path) + 1 + MINIDUMP_FILENAME_LEN + 1;
-        let mut output_path = Vec::<BreakpadChar>::with_capacity(output_path_len);
-        let raw_path = <OsString as BreakpadString>::into_raw(dump_path);
-        output_path.fill(0);
+        let path = CString::new(dump_path.into_os_string().into_vec()).ok()?;
+        // Include the separator and the trailing nul.
+        let mut output_path = vec![0u8; path.as_bytes().len() + MINIDUMP_FILENAME_LEN + 2];
 
         let res = unsafe {
             WriteMinidumpForProcess(
@@ -168,22 +163,17 @@ impl BreakpadCrashGenerator {
                 process,
                 thread,
                 get_auxv_info,
-                raw_path,
-                output_path.as_mut_ptr(),
-                output_path_len,
+                path.as_ptr(),
+                output_path.as_mut_ptr().cast(),
+                output_path.len(),
             )
         };
 
-        // SAFETY: We allocated this string in this block.
-        let _raw_path = unsafe { <OsString as BreakpadString>::from_raw(raw_path) };
-
-        if res {
-            Some(PathBuf::from(unsafe {
-                <OsString as BreakpadString>::from_ptr(output_path.as_ptr())
-            }))
-        } else {
-            None
+        if !res {
+            return None;
         }
+        let path = CStr::from_bytes_until_nul(&output_path).ok()?;
+        Some(PathBuf::from(OsStr::from_bytes(path.to_bytes())))
     }
 }
 
@@ -193,7 +183,6 @@ impl Drop for BreakpadCrashGenerator {
         // valid since we created them ourselves during construction.
         unsafe {
             CrashGenerationServer_shutdown(self.ptr.as_ptr());
-            let _path = <OsString as BreakpadString>::from_raw(self.path.as_ptr());
         }
     }
 }

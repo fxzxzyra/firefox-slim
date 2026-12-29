@@ -12,9 +12,12 @@ mod phc;
 mod platform;
 
 use crash_helper_common::{
-    ApplicationInfo, BreakpadChar, BreakpadData, BreakpadRawData, BreakpadString, IPCConnector, Pid,
+    ApplicationInfo, BreakpadChar, BreakpadData, BreakpadRawData, IPCConnector, Pid,
 };
-use std::ffi::OsString;
+use std::{
+    ffi::{CStr, OsStr},
+    os::unix::ffi::OsStrExt,
+};
 
 use crash_generation::{finalize_breakpad_minidump, initialize_static_annotations};
 use ipc_server::{IPCServer, IPCServerState};
@@ -45,14 +48,14 @@ pub unsafe extern "C" fn crash_generator_logic(
     logging::init();
 
     let breakpad_data = BreakpadData::new(breakpad_data);
-    let minidump_path = unsafe { <OsString as BreakpadString>::from_ptr(minidump_path) };
-    let build_id = unsafe { <OsString as BreakpadString>::from_ptr(build_id) };
+    let minidump_path = OsStr::from_bytes(unsafe { CStr::from_ptr(minidump_path) }.to_bytes());
+    let build_id = OsStr::from_bytes(unsafe { CStr::from_ptr(build_id) }.to_bytes());
     let build_id =
         unwrap_option_with_message(build_id.to_str(), "BuildID is not a valid UTF-8 string")
             .to_string();
     initialize_static_annotations(&ApplicationInfo::new(build_id));
-    let pipe = unsafe { <OsString as BreakpadString>::from_ptr(pipe) };
-    let connector = IPCConnector::deserialize(&pipe);
+    let pipe = OsStr::from_bytes(unsafe { CStr::from_ptr(pipe) }.to_bytes());
+    let connector = IPCConnector::deserialize(pipe);
     let connector = match connector {
         Err(e) => {
             log::error!("Could not deserialize connector: {e:?}");
@@ -61,7 +64,12 @@ pub unsafe extern "C" fn crash_generator_logic(
         Ok(connector) => connector,
     };
 
-    let ipc_server = IPCServer::new(client_pid, connector, breakpad_data, minidump_path);
+    let ipc_server = IPCServer::new(
+        client_pid,
+        connector,
+        breakpad_data,
+        minidump_path.to_owned(),
+    );
 
     match ipc_server {
         Ok(ipc_server) => main_loop(ipc_server),

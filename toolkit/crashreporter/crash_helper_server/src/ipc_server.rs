@@ -5,7 +5,8 @@
 use anyhow::{bail, Context, Result};
 use crash_helper_common::{
     messages::{self, Header, Message, PathType, ProcessRendezVous},
-    AncillaryData, GeckoChildId, IPCConnector, IPCConnectorKey, IPCEvent, IPCQueue, Pid, ProcessHandle,
+    AncillaryData, GeckoChildId, IPCConnector, IPCConnectorKey, IPCEvent, IPCQueue, Pid,
+    ProcessHandle,
 };
 use std::{collections::HashMap, ffi::OsString, mem, rc::Rc, sync::Mutex};
 
@@ -175,7 +176,7 @@ impl IPCServer {
             IPCEndpoint::Parent => match header.kind {
                 messages::Kind::SetPath => {
                     let message = messages::SetPath::decode(data, ancillary_data)?;
-                    self.handle_set_path(message);
+                    self.handle_set_path(message)?;
                 }
                 messages::Kind::GetPath => {
                     let message = messages::GetPath::decode(data, ancillary_data)?;
@@ -249,14 +250,15 @@ impl IPCServer {
         Ok(())
     }
 
-    fn handle_set_path(&mut self, message: messages::SetPath) {
+    fn handle_set_path(&mut self, message: messages::SetPath) -> Result<()> {
         let mut generator = self.generator.lock().unwrap();
         match message.path_type {
             PathType::CrashReports => {
+                self.breakpad_server.set_path(&message.path)?;
                 generator.set_minidump_path(&message.path);
-                self.breakpad_server.set_path(message.path);
             }
         }
+        Ok(())
     }
 
     fn handle_get_path(&self, message: messages::GetPath) -> OsString {

@@ -1052,8 +1052,6 @@ dependencies = [
  "crash_helper_common",
  "minidump-writer",
  "nix",
- "num-derive",
- "num-traits",
  "rust_minidump_writer_linux",
 ]
 
@@ -1062,14 +1060,12 @@ name = "crash_helper_common"
 version = "0.1.0"
 dependencies = [
  "bytes",
- "linked-hash-map",
  "minidump-writer",
  "mozannotation_server",
  "mozbuild",
  "nix",
  "num-derive",
  "num-traits",
- "process_reader",
  "thiserror 2.0.12",
  "yaml-rust2",
 ]
@@ -1089,9 +1085,7 @@ dependencies = [
  "mozilla-central-workspace-hack",
  "nix",
  "num-traits",
- "once_cell",
  "rust_minidump_writer_linux",
- "thiserror 2.0.12",
  "uuid",
 ]
 
@@ -3876,12 +3870,6 @@ checksum = "f1116a951fd9d5110720bb2ae66f72ce5d7b10bd8aa8744924677157089ce13f"
 dependencies = [
  "zlib-rs",
 ]
-
-[[package]]
-name = "linked-hash-map"
-version = "0.5.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0717cef1bc8b636c6e1c1bbdefc09e6322da8a9321966e8928ef80d20f7f770f"
 
 [[package]]
 name = "linux-raw-sys"

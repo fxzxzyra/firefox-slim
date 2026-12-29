@@ -3,8 +3,6 @@ name = "crash_helper_common"
 version = "0.1.0"
 edition = "2021"
 
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
-
 [dependencies]
 nix = { version = "0.30", features = ["fs", "poll", "socket", "uio", "user"] }
 minidump-writer = { git = "https://github.com/rust-minidump/minidump-writer.git", rev = "3ab1604f91db05ec3f3a84d779a2871df7d9afd7" }
@@ -13,9 +11,7 @@ mozannotation_server = { path = "../mozannotation_server/" }
 mozbuild = "0.1"
 num-derive = "0.4"
 num-traits = "0.2"
-process_reader = { path = "../process_reader" }
 thiserror = "2"
 
 [build-dependencies]
-linked-hash-map = "0.5"
 yaml-rust = { version = "0.10", package = "yaml-rust2" }

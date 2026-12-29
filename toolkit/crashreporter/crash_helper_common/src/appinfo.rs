@@ -4,13 +4,10 @@
 
 use std::{
     fs, io,
-    path::PathBuf,
     time::{SystemTimeError, UNIX_EPOCH},
 };
 
 use thiserror::Error;
-
-pub(crate) mod unix;
 
 /*****************************************************************************
  * Error definitions                                                         *
@@ -58,18 +55,14 @@ impl ApplicationInfo {
     }
 
     pub fn compute_install_time() -> Result<u64, AppInfoError> {
-        let exe_path = Self::get_executable_path()?;
+        let exe_path = std::env::current_exe()?;
         let metadata = fs::metadata(exe_path)?;
         let mod_time = metadata.modified()?;
         let install_time = mod_time.duration_since(UNIX_EPOCH)?;
 
         Ok(install_time
             .as_secs()
-            .saturating_sub(Self::get_user_id().unwrap_or(0)))
-    }
-
-    fn get_executable_path() -> Result<PathBuf, AppInfoError> {
-        Ok(std::env::current_exe()?)
+            .saturating_sub(u64::from(nix::unistd::getuid().as_raw())))
     }
 
     pub fn get_release_channel(&self) -> &'static str {

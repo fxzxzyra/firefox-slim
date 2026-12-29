@@ -4,21 +4,20 @@
 
 use anyhow::{bail, Result};
 use crash_helper_common::{
-    messages::{self},
-    ApplicationInfo, BreakpadString, FromRawThreadHandle, GeckoChildId, IPCClientChannel,
-    IPCConnector, RawIPCConnector, RawThreadHandle, ThreadHandle,
+    messages, ApplicationInfo, FromRawThreadHandle, GeckoChildId, IPCClientChannel, IPCConnector,
+    RawIPCConnector, RawThreadHandle, ThreadHandle,
 };
 use minidump_writer::minidump_writer::{AuxvType, DirectAuxvDumpInfo};
 use std::{
-    ffi::{c_char, CString, OsString},
+    ffi::{c_char, CStr, CString, OsString},
     hint::spin_loop,
+    os::unix::ffi::OsStringExt,
     ptr::null_mut,
     sync::{
         atomic::{AtomicBool, Ordering},
         OnceLock,
     },
 };
-extern crate num_traits;
 
 pub use crash_helper_common::{BreakpadChar, BreakpadRawData, Pid};
 
@@ -26,7 +25,6 @@ mod platform;
 
 pub struct CrashHelperClient {
     connector: IPCConnector,
-    #[allow(unused)]
     pid: Pid,
 }
 
@@ -53,7 +51,7 @@ impl CrashHelperClient {
         Ok(client_endpoint)
     }
 
-        fn register_auxv_info(
+    fn register_auxv_info(
         &mut self,
         id: GeckoChildId,
         auxv_info: DirectAuxvDumpInfo,
@@ -63,7 +61,7 @@ impl CrashHelperClient {
         Ok(())
     }
 
-        fn unregister_auxv_info(&mut self, id: GeckoChildId) -> Result<()> {
+    fn unregister_auxv_info(&mut self, id: GeckoChildId) -> Result<()> {
         let message = messages::UnregisterAuxvInfo::new(id);
         self.connector.send_message(message)?;
         Ok(())
@@ -73,18 +71,7 @@ impl CrashHelperClient {
         let message = messages::TransferMinidump::new(id);
         self.connector.send_message(message)?;
 
-        let reply = self.connector.recv_reply::<messages::MinidumpReply>()?;
-
-        if reply.path.is_empty() {
-            // TODO: We should return Result<Option<CrashReport>> instead of
-            // this. Semantics would be better once we interact with Rust
-            bail!("Minidump for id {id:} was not found");
-        }
-
-        Ok(CrashReport {
-            path: reply.path.into_raw(),
-            error: reply.error.map_or(null_mut(), |error| error.into_raw()),
-        })
+        self.receive_crash_report(id)
     }
 
     fn generate_crash_report(
@@ -95,16 +82,17 @@ impl CrashHelperClient {
         let message = messages::GenerateMinidump::new(id, target_thread);
         self.connector.send_message(message)?;
 
-        let reply = self.connector.recv_reply::<messages::MinidumpReply>()?;
+        self.receive_crash_report(id)
+    }
 
+    fn receive_crash_report(&self, id: GeckoChildId) -> Result<CrashReport> {
+        let reply = self.connector.recv_reply::<messages::MinidumpReply>()?;
         if reply.path.is_empty() {
-            // TODO: We should return Result<Option<CrashReport>> instead of
-            // this. Semantics would be better once we interact with Rust
-            bail!("Minidump for id {id:} could not be generated");
+            bail!("No minidump available for id {id}");
         }
 
         Ok(CrashReport {
-            path: reply.path.into_raw(),
+            path: CString::new(reply.path.into_vec())?.into_raw(),
             error: reply.error.map_or(null_mut(), CString::into_raw),
         })
     }
@@ -191,7 +179,7 @@ pub unsafe extern "C" fn set_crash_report_path(
     path: *const BreakpadChar,
 ) -> bool {
     let client = client.as_ref().unwrap();
-    let path = <OsString as BreakpadString>::from_ptr(path);
+    let path = OsString::from_vec(CStr::from_ptr(path).to_bytes().to_vec());
     client
         .set_path(messages::PathType::CrashReports, path)
         .is_ok()
@@ -212,8 +200,10 @@ pub unsafe extern "C" fn get_crash_report_path(
     let client = client.as_ref().unwrap();
     let path = client
         .get_path(messages::PathType::CrashReports)
-        .unwrap_or(OsString::new());
-    BreakpadString::into_raw(path)
+        .ok()
+        .and_then(|path| CString::new(path.into_vec()).ok())
+        .unwrap_or_default();
+    path.into_raw()
 }
 
 /// Releases a path obtained via [`get_crash_report_path()`]
@@ -224,7 +214,7 @@ pub unsafe extern "C" fn get_crash_report_path(
 /// [`get_crash_report_path()`] function.
 #[no_mangle]
 pub unsafe extern "C" fn release_path(path: *mut BreakpadChar) {
-    let _string = <OsString as BreakpadString>::from_raw(path);
+    let _string = CString::from_raw(path);
 }
 
 /// Creates a new IPC channel to connect a soon-to-be-created child process
@@ -292,8 +282,8 @@ pub unsafe extern "C" fn transfer_crash_report(
 pub unsafe extern "C" fn release_crash_report(crash_report: *mut CrashReport) {
     let crash_report = Box::from_raw(crash_report);
 
-    // Release the strings, we just get back ownership of the raw objects and let the drop logic get rid of them
-    let _path = <OsString as BreakpadString>::from_raw(crash_report.path);
+    // Both strings were transferred to the caller by receive_crash_report.
+    let _path = CString::from_raw(crash_report.path);
 
     if !crash_report.error.is_null() {
         let _error = CString::from_raw(crash_report.error);
@@ -436,5 +426,43 @@ pub unsafe extern "C" fn crash_helper_wait_for_rendezvous() {
         }
 
         spin_loop();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn transfer_preserves_path_bytes_and_rejects_invalid_paths() {
+        let (server, connector) = IPCClientChannel::new().unwrap().deconstruct();
+        let mut client = CrashHelperClient { connector, pid: 1 };
+        for path in [b"/tmp/\xff.dmp".as_slice(), b"", b"bad\0path"] {
+            let reply = messages::MinidumpReply::new(
+                OsString::from_vec(path.to_vec()),
+                Some(CString::new("partial dump").unwrap()),
+            );
+            server.send_message(reply).unwrap();
+            // SAFETY: The client lives through the call. Release each non-null
+            // report exactly once after inspecting its strings.
+            unsafe {
+                let report = transfer_crash_report(&mut client, 7);
+                if path.is_empty() || path.contains(&0) {
+                    assert!(report.is_null());
+                } else {
+                    assert!(!report.is_null());
+                    assert_eq!(CStr::from_ptr((*report).path).to_bytes(), path);
+                    assert_eq!(CStr::from_ptr((*report).error).to_bytes(), b"partial dump");
+                    release_crash_report(report);
+                }
+            }
+            assert_eq!(
+                server
+                    .recv_reply::<messages::TransferMinidump>()
+                    .unwrap()
+                    .id,
+                7
+            );
+        }
     }
 }
