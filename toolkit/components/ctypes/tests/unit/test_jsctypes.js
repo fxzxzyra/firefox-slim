@@ -29,11 +29,8 @@ function do_check_throws(f, type, stack) {
   try {
     f();
   } catch (exc) {
-    if (exc.constructor.name === type.name) {
-      Assert.ok(true);
-      return;
-    }
-    do_throw("expected " + type.name + " exception, caught " + exc, stack);
+    Assert.equal(exc.constructor.name, type.name, "Unexpected exception type");
+    return;
   }
   do_throw("expected " + type.name + " exception, none thrown", stack);
 }

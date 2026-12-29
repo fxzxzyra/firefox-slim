@@ -27,7 +27,6 @@ function HelperAppLauncherDialog() {}
 
 HelperAppLauncherDialog.prototype = {
   show(aLauncher, aWindowContext) {
-    ok(true, "Showing the helper app dialog");
     curDialogResolve(aWindowContext);
     executeSoon(() => {
       aLauncher.cancel(Cr.NS_ERROR_ABORT);

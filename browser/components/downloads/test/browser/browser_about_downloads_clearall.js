@@ -7,25 +7,6 @@ ChromeUtils.defineESModuleGetters(this, {
 
 let win;
 
-function waitForChildren(element, callback) {
-  let MutationObserver = element.documentGlobal.MutationObserver;
-  return new Promise(resolve => {
-    let observer = new MutationObserver(() => {
-      if (callback()) {
-        observer.disconnect();
-        resolve();
-      }
-    });
-    observer.observe(element, { childList: true });
-  });
-}
-
-async function waitForChildrenLength(element, length) {
-  if (element.childElementCount != length) {
-    await waitForChildren(element, () => element.childElementCount == length);
-  }
-}
-
 registerCleanupFunction(async function () {
   await task_resetState();
   await PlacesUtils.history.clear();
@@ -38,38 +19,37 @@ async function testClearingDownloads(clearCallback) {
     httpUrl("file3.txt"),
   ];
 
-  let listbox = win.document.getElementById("downloadsListBox");
-  ok(listbox, "download list box present");
-
-  let promiseLength = waitForChildrenLength(listbox, DOWNLOAD_DATA.length);
+  const listbox = win.document.getElementById("downloadsListBox");
   await simulateDropAndCheck(win, listbox, DOWNLOAD_DATA);
-  await promiseLength;
+  await TestUtils.waitForCondition(
+    () => listbox.childElementCount === DOWNLOAD_DATA.length,
+    "All dropped downloads appear in the list"
+  );
 
-  let receivedNotifications = [];
+  const removed = [];
   const promiseNotification = PlacesTestUtils.waitForNotification(
     "page-removed",
     events => {
-      for (const { url, isRemovedFromStore } of events) {
-        Assert.ok(isRemovedFromStore);
-
-        if (DOWNLOAD_DATA.includes(url)) {
-          receivedNotifications.push(url);
-        }
-      }
-      return receivedNotifications.length == DOWNLOAD_DATA.length;
+      removed.push(...events.filter(event => DOWNLOAD_DATA.includes(event.url)));
+      return removed.length >= DOWNLOAD_DATA.length;
     }
   );
 
-  promiseLength = waitForChildrenLength(listbox, 0);
   await clearCallback(listbox);
-  await promiseLength;
-
   await promiseNotification;
+  await TestUtils.waitForCondition(
+    () => !listbox.childElementCount,
+    "Clearing downloads empties the list"
+  );
 
   Assert.deepEqual(
-    receivedNotifications.sort(),
+    removed.map(event => event.url).sort(),
     DOWNLOAD_DATA.sort(),
-    "Should have received notifications for each URL"
+    "Each downloaded URL is removed once"
+  );
+  Assert.ok(
+    removed.every(event => event.isRemovedFromStore),
+    "Clearing the list removes the download pages from history"
   );
 }
 

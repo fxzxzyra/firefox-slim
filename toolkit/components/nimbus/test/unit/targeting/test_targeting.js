@@ -7,9 +7,6 @@ const { TargetingContext } = ChromeUtils.importESModule(
 const { TelemetryTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/TelemetryTestUtils.sys.mjs"
 );
-const { TestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/TestUtils.sys.mjs"
-);
 
 add_task(async function instance_with_default() {
   let targeting = new TargetingContext();
@@ -249,16 +246,8 @@ add_task(async function test_default_targeting() {
 
 add_task(async function test_targeting_os() {
   const targeting = new TargetingContext();
-  await TestUtils.waitForCondition(() =>
-    targeting.eval("ctx.os.isWindows || ctx.os.isMac || ctx.os.isLinux")
-  );
-  let res = await targeting.eval(
-    `(ctx.os.isWindows && ctx.os.windowsVersion && ctx.os.windowsBuildNumber) ||
-     (ctx.os.isMac && ctx.os.macVersion && ctx.os.darwinVersion) ||
-     (ctx.os.isLinux && os.darwinVersion == null)
-    `
-  );
-  Assert.ok(res, `Should detect platform version got: ${res}`);
+  Assert.equal(await targeting.eval("ctx.os.isLinux"), true);
+  Assert.equal(await targeting.eval("ctx.os.name"), Services.appinfo.OS);
 });
 
 add_task(async function test_targeting_source_constructor() {

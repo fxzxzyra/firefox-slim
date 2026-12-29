@@ -115,10 +115,7 @@ add_task(async function test_check_open_with_external_application() {
 
     let oldLaunchFile = DownloadIntegration.launchFile;
     let waitForLaunchFileCalled = new Promise(resolve => {
-      DownloadIntegration.launchFile = () => {
-        ok(true, "The file should be launched with an external application");
-        resolve();
-      };
+      DownloadIntegration.launchFile = resolve;
     });
 
     let doc = dialogWindow.document;
@@ -130,7 +127,7 @@ add_task(async function test_check_open_with_external_application() {
     info("Accepting the dialog");
     dialog.acceptDialog();
     info("Waiting until DownloadIntegration.launchFile is called");
-    await waitForLaunchFileCalled;
+    const launchedFile = await waitForLaunchFileCalled;
     DownloadIntegration.launchFile = oldLaunchFile;
 
     let publicDownloads = await publicList.getAll();
@@ -140,6 +137,7 @@ add_task(async function test_check_open_with_external_application() {
       "download should appear in publicDownloads list"
     );
     let download = publicDownloads[0];
+    is(launchedFile.path, download.target.path, "Launched the downloaded file");
     ok(
       !download.launchWhenSucceeded,
       "launchWhenSucceeded should be false after launchFile is called"

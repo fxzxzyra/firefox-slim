@@ -70,7 +70,6 @@ async function onFilePickerShown(test) {
 
   const promise = new Promise(resolve => {
     MockFilePicker.showCallback = fp => {
-      ok(true, "filepicker should be visible");
       Assert.strictEqual(
         fp.defaultExtension,
         "pdf",
@@ -117,31 +116,33 @@ async function onExternalApplication(test) {
   dialog.cancelDialog();
 }
 
-async function onDownload(test) {
+async function onDownload(test, file) {
   const downloadsList = await Downloads.getList(Downloads.PUBLIC);
   const savePromise = promiseDownloadFinished(downloadsList, true);
   test();
-  await savePromise;
-  ok(true, "Download finished");
+  const download = await savePromise;
+  Assert.ok(download.succeeded, "The PDF download succeeded");
+  Assert.equal(download.source.url, TEST_PATH + file);
 }
 
 async function onBlockedBySandbox(test, file) {
-  const expected = `Download of “${TEST_PATH}${file}” was blocked because the triggering iframe has the sandbox flag set.`;
-  return new Promise(resolve => {
-    Services.console.registerListener(async function onMessage(msg) {
-      let { message, logLevel } = msg;
-      if (logLevel != Ci.nsIConsoleMessage.warn) {
-        return;
-      }
-      if (!message.includes(expected)) {
-        return;
-      }
-      Services.console.unregisterListener(onMessage);
-      resolve();
-    });
-
-    test();
-  });
+  const stopped = TestUtils.topicObserved(
+    "http-on-stop-request",
+    subject => {
+      const channel = subject.QueryInterface(Ci.nsIHttpChannel);
+      return (
+        channel.URI.spec == TEST_PATH + file &&
+        channel.loadInfo.browsingContext?.top ==
+          gBrowser.selectedBrowser.browsingContext
+      );
+    }
+  );
+  test();
+  const [subject] = await stopped;
+  const channel = subject.QueryInterface(Ci.nsIHttpChannel);
+  const { sandboxFlags, triggeringSandboxFlags } = channel.loadInfo;
+  Assert.ok(sandboxFlags || triggeringSandboxFlags, "The request was sandboxed");
+  Assert.equal(channel.status, Cr.NS_ERROR_ABORT, "Sandbox canceled the PDF");
 }
 
 const tests = [
@@ -186,12 +187,8 @@ const tests = [
   },
 ];
 
-/**
- * Tests that selecting the context menu item `Save Link As…` on a PDF link
- * opens the file picker when always_ask_before_handling_new_types is disabled,
- * regardless of preferredAction if the iframe has sandbox="allow-downloads".
- */
-add_task(async function test_pdf_save_as_link() {
+// A sandbox without allow-downloads must block every PDF handling mode.
+add_task(async function test_sandboxed_pdf_download() {
   let mimeInfo;
 
   for (let { preferredAction, runTest, header, file, sandbox } of tests) {

@@ -834,9 +834,10 @@ add_task(async function test_sendNewProfile() {
 add_task(async function test_pingRejection() {
   await TelemetryController.testReset();
   await TelemetryController.testShutdown();
-  await sendPing(false, false).then(
-    () => Assert.ok(false, "Pings submitted after shutdown must be rejected."),
-    () => Assert.ok(true, "Ping submitted after shutdown correctly rejected.")
+  await Assert.rejects(
+    sendPing(false, false),
+    error => error.name == "Error",
+    "Pings submitted after shutdown must be rejected"
   );
 });
 

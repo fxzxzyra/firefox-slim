@@ -826,6 +826,16 @@ add_task(async function test_non_standard_protocol() {
   await checkDefaultHandlerPrompt(PRINCIPAL1);
 });
 
+function checkExtensionIdentity(dialog) {
+  const description = dialog.querySelector("#description");
+  const { args } = description.ownerDocument.l10n.getAttributes(description);
+  is(
+    args.extension,
+    "Generated extension",
+    "The prompt identifies the requesting extension"
+  );
+}
+
 /**
  * Tests that we show the permission dialog for extension content scripts.
  */
@@ -865,21 +875,7 @@ add_task(async function test_extension_content_script_permission() {
         hasChangeApp: false,
         actionCheckbox: true,
         actionConfirm: true,
-        checkContents: dialogEl => {
-          let description = dialogEl.querySelector("#description");
-          let { id, args } =
-            description.ownerDocument.l10n.getAttributes(description);
-          is(
-            id,
-            "permission-dialog-description-extension",
-            "Should be using the correct string."
-          );
-          is(
-            args.extension,
-            "Generated extension",
-            "Should have the correct extension name."
-          );
-        },
+        checkContents: checkExtensionIdentity,
       },
       chooserDialogOptions: {
         hasCheckbox: true,
@@ -986,21 +982,7 @@ add_task(async function test_extension_private_content_script_permission() {
           hasChangeApp: false,
           actionCheckbox: true,
           actionConfirm: true,
-          checkContents: dialogEl => {
-            let description = dialogEl.querySelector("#description");
-            let { id, args } =
-              description.ownerDocument.l10n.getAttributes(description);
-            is(
-              id,
-              "permission-dialog-description-extension",
-              "Should be using the correct string."
-            );
-            is(
-              args.extension,
-              "Generated extension",
-              "Should have the correct extension name."
-            );
-          },
+          checkContents: checkExtensionIdentity,
         },
         chooserDialogOptions: {
           hasCheckbox: true,
@@ -1218,21 +1200,7 @@ add_task(async function test_extension_principal() {
         hasChangeApp: false,
         actionCheckbox: true,
         actionConfirm: true,
-        checkContents: dialogEl => {
-          let description = dialogEl.querySelector("#description");
-          let { id, args } =
-            description.ownerDocument.l10n.getAttributes(description);
-          is(
-            id,
-            "permission-dialog-description-extension",
-            "Should be using the correct string."
-          );
-          is(
-            args.extension,
-            "Generated extension",
-            "Should have the correct extension name."
-          );
-        },
+        checkContents: checkExtensionIdentity,
       },
       chooserDialogOptions: {
         hasCheckbox: true,

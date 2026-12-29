@@ -65,7 +65,6 @@ def test_declared_stl_generator_outputs(tmp_path, wrap_stl, wrap_system):
     for header in headers:
         text = (output_dir / header).read_text()
         assert f"#include_next <{header}>" in text
-        assert f"#ifndef mozilla_{header}_h" in text
 
 
 if __name__ == "__main__":

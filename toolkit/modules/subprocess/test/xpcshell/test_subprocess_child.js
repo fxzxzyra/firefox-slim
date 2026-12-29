@@ -3,7 +3,7 @@
 const { TestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/TestUtils.sys.mjs"
 );
-const { setTimeout } = ChromeUtils.importESModule(
+const { clearTimeout, setTimeout } = ChromeUtils.importESModule(
   "resource://gre/modules/Timer.sys.mjs"
 );
 
@@ -13,35 +13,18 @@ add_setup(async () => {
   PYTHON = await Subprocess.pathSearch(Services.env.get("PYTHON"));
 });
 
-// Send a request to the test server. We expect a non-empty response. Any error
-// is caught and returned as an empty string.
+// Both requests must reach the child, even after the parent exits.
 async function fetchResponseText(url, method) {
-  const timeoutCtrl = new AbortController();
-
-  // We expect the (localhost) server to respond soon. If the server is not
-  // listening, we will eventually time out. Let's have a generous deadlines:
-  // - DELETE is given plenty of time, because the request is expected to
-  //   always be accepted, followed by IPC and process termination.
-  // - GET is given a short deadline, because we expect either an immediate
-  //   response (server is around) or no response (server was closed).
+  const controller = new AbortController();
+  // DELETE also waits for IPC and process termination.
   const timeout = method === "DELETE" ? 10000 : 1000;
   // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-  setTimeout(() => timeoutCtrl.abort(), timeout);
-  // (^ AbortSignal.timeout() would be nicer but cannot be used, because it
-  //    throws: "The current global does not support timeout".)
-
+  const timer = setTimeout(() => controller.abort(), timeout);
   try {
-    let res = await fetch(url, { method, signal: timeoutCtrl.signal });
-    return await res.text();
-  } catch (e) {
-    info(`fetch() request to kill parent failed: ${e}`);
-    if (
-      e.name !== "AbortError" &&
-      e.message !== "NetworkError when attempting to fetch resource."
-    ) {
-      ok(false, `Unexpected error: ${e}`);
-    }
-    return "";
+    const response = await fetch(url, { method, signal: controller.signal });
+    return await response.text();
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -102,41 +85,20 @@ async function do_test_spawn_parent_with_child() {
   stdoutText = ""; // Reset now that we have confirmed its content.
 
   // When the server receives this request, it triggers exit of the process.
-  const promiseResponseToExitParent = fetchResponseText(url, "DELETE");
-
-  info("Waiting for spawned (parent) process to exit");
-  const { exitCode } = await exitPromise;
+  const [{ exitCode }, firstResponse] = await Promise.all([
+    exitPromise,
+    fetchResponseText(url, "DELETE"),
+  ]);
   equal(exitCode, 0, "Got expected exit code");
   equal(stdoutText, EXPECTED_STDOUT_AT_PARENT_EXIT, "stdout before exit");
-  stdoutText = ""; // Reset again after checking its content.
+  stdoutText = "";
+  equal(firstResponse, "child_process_still_alive_1", "Child handled DELETE");
 
-  const responseToExitParent = await promiseResponseToExitParent;
-  if (!responseToExitParent) {
-    info("fetch() request to kill parent failed");
-  }
-
-  info("Checking whether the child process is still alive...");
-  const responseToChildAlive = await fetchResponseText(url, "GET");
-  const wasChildAlive = !!responseToChildAlive;
-
-  if (wasChildAlive) {
-    // Mainly a sanity check: If the second request gots through, then the
-    // first request should have received the expected response.
-    equal(responseToExitParent, "child_process_still_alive_1", "Still alive 1");
-    equal(responseToChildAlive, "child_process_still_alive_2", "Still alive 2");
-  } else {
-    info("fetch() request to check child liveness failed");
-  }
-
-  ok(wasChildAlive, "Child process outlives parent");
+  const secondResponse = await fetchResponseText(url, "GET");
+  equal(secondResponse, "child_process_still_alive_2", "Child outlives parent");
 
   await stdoutDonePromise;
-
-  if (wasChildAlive) {
-    equal(stdoutText, EXPECTED_STDOUT_AT_CHILD_EXIT, "Stdout from child");
-  } else {
-    equal(stdoutText, "", "No more stdout after parent exited (with child)");
-  }
+  equal(stdoutText, EXPECTED_STDOUT_AT_CHILD_EXIT, "Stdout from child");
 }
 
 // Tests spawning a process that exits after spawning a child process, and

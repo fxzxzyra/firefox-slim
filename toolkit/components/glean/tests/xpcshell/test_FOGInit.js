@@ -18,7 +18,7 @@ add_task(function test_fog_init_works() {
   if (new Date().getHours() >= 3 && new Date().getHours() <= 4) {
     // We skip this test if it's too close to 4AM, when we might send a
     // "metrics" ping between init and this test being run.
-    Assert.ok(true, "Too close to 'metrics' ping send window. Skipping test.");
+    info("Too close to 'metrics' ping send window. Skipping test.");
     return;
   }
   const snapshot = Glean.fog.initializations.testGetValue();

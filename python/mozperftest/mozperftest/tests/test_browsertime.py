@@ -5,7 +5,6 @@ import random
 import runpy
 import shutil
 import string
-from importlib.resources import files
 from unittest import mock
 
 import mozunit
@@ -484,11 +483,8 @@ def test_mach_visual_dependency_setup(install_fails):
         "install",
         "-r",
     ]
-    requirements = pathlib.Path(arguments[5])
-    assert requirements.is_file()
-    assert (
-        requirements.read_text()
-        == files("mozperftest").joinpath("visualmetrics-requirements.txt").read_text()
+    assert pathlib.Path(arguments[5]) == (
+        pathlib.Path(__file__).parents[1] / "visualmetrics-requirements.txt"
     )
 
 

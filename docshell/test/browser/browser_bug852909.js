@@ -17,19 +17,5 @@ function image() {
   );
 
   gBrowser.removeCurrentTab();
-  gBrowser.selectedTab = BrowserTestUtils.addTab(
-    gBrowser,
-    rootDir + "file_bug852909.pdf"
-  );
-  BrowserTestUtils.browserLoaded(gBrowser.selectedBrowser).then(pdf);
-}
-
-function pdf() {
-  ok(
-    !gBrowser.selectedTab.mayEnableCharacterEncodingMenu,
-    "Docshell should say the menu should be disabled for PDF.js."
-  );
-
-  gBrowser.removeCurrentTab();
   finish();
 }

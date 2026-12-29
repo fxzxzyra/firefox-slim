@@ -33,10 +33,6 @@ registerCleanupFunction(async () => {
 
   if (await IOUtils.exists(gTestTargetFile.path)) {
     info("removing " + gTestTargetFile.path);
-    if (Services.appinfo.OS === "WINNT") {
-      // We need to make the file writable to delete it on Windows.
-      await IOUtils.setPermissions(gTestTargetFile.path, 0o600);
-    }
     await IOUtils.remove(gTestTargetFile.path);
   }
 });
@@ -111,10 +107,6 @@ function promiseInterruptibleDownload(extension = ".txt") {
 
   registerCleanupFunction(async () => {
     if (await IOUtils.exists(interruptibleFile.path)) {
-      if (Services.appinfo.OS === "WINNT") {
-        // We need to make the file writable to delete it on Windows.
-        await IOUtils.setPermissions(interruptibleFile.path, 0o600);
-      }
       await IOUtils.remove(interruptibleFile.path);
     }
   });
@@ -202,10 +194,6 @@ async function task_resetState() {
     await publicList.remove(download);
     if (await IOUtils.exists(download.target.path)) {
       info("removing " + download.target.path);
-      if (Services.appinfo.OS === "WINNT") {
-        // We need to make the file writable to delete it on Windows.
-        await IOUtils.setPermissions(download.target.path, 0o600);
-      }
       await download.finalize(true);
       await IOUtils.remove(download.target.path, { ignoreAbsent: true });
     }
@@ -488,36 +476,27 @@ function promiseButtonShown(id) {
 }
 
 async function simulateDropAndCheck(win, dropTarget, urls) {
-  let dragData = [[{ type: "text/plain", data: urls.join("\n") }]];
-  let list = await Downloads.getList(Downloads.ALL);
+  const list = await Downloads.getList(Downloads.ALL);
+  // The same URL may already have been downloaded by an earlier drop.
+  const previous = new Set(await list.getAll());
+  const dragData = [[{ type: "text/plain", data: urls.join("\n") }]];
+  EventUtils.synthesizeDrop(dropTarget, dropTarget, dragData, "link", win);
 
-  let added = new Set();
-  let succeeded = new Set();
-  await new Promise(resolve => {
-    let view = {
-      onDownloadAdded(download) {
-        added.add(download.source.url);
-      },
-      onDownloadChanged(download) {
-        if (!added.has(download.source.url)) {
-          return;
-        }
-        if (!download.succeeded) {
-          return;
-        }
-        succeeded.add(download.source.url);
-        if (succeeded.size == urls.length) {
-          list.removeView(view);
-          resolve();
-        }
-      },
-    };
-    list.addView(view);
-    EventUtils.synthesizeDrop(dropTarget, dropTarget, dragData, "link", win);
-  });
-
-  for (let url of urls) {
-    ok(added.has(url), url + " is added to download");
+  const added = await TestUtils.waitForCondition(async () => {
+    const current = (await list.getAll()).filter(item => !previous.has(item));
+    return current.length >= urls.length && current;
+  }, "Waiting for the dropped downloads to be added");
+  Assert.deepEqual(
+    added.map(item => item.source.url).sort(),
+    [...urls].sort(),
+    "Each dropped URL creates a new download"
+  );
+  await TestUtils.waitForCondition(
+    () => added.every(item => item.succeeded || item.error || item.canceled),
+    "Waiting for the dropped downloads to finish"
+  );
+  for (const item of added) {
+    Assert.ok(item.succeeded, `Downloaded ${item.source.url}`);
   }
 }
 

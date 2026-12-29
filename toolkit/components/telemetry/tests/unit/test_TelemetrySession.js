@@ -291,7 +291,6 @@ function checkScalars(processes) {
         );
         break;
       case "boolean":
-        Assert.ok(true, "Boolean scalar found.");
         break;
       default:
         Assert.ok(

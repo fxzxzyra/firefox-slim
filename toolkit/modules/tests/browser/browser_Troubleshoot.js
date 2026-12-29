@@ -15,12 +15,7 @@ const { sinon } = ChromeUtils.importESModule(
 
 add_task(async function snapshotSchema() {
   let snapshot = await Troubleshoot.snapshot();
-  try {
-    validateObject(snapshot, SNAPSHOT_SCHEMA);
-    ok(true, "The snapshot should conform to the schema.");
-  } catch (err) {
-    ok(false, "Schema mismatch, " + err);
-  }
+  validateObject(snapshot, SNAPSHOT_SCHEMA);
 });
 
 add_task(async function modifiedPreferences() {

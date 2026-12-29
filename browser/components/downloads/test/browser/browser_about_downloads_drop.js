@@ -6,7 +6,7 @@ registerCleanupFunction(async function () {
   await PlacesUtils.history.clear();
 });
 
-add_task(async function test_indicatorDrop() {
+add_task(async function test_drop_on_downloads_page() {
   // Ensure that state is reset in case previous tests didn't finish.
   await task_resetState();
 
@@ -17,7 +17,6 @@ add_task(async function test_indicatorDrop() {
   let win = await openDownloadsPage();
 
   let listBox = win.document.getElementById("downloadsListBox");
-  ok(listBox, "download list box present");
 
   await simulateDropAndCheck(win, listBox, [httpUrl("file1.txt")]);
   await simulateDropAndCheck(win, listBox, [

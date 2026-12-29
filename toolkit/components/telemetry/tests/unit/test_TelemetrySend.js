@@ -660,7 +660,6 @@ add_task(async function test_evictedOnServerErrors() {
 });
 
 add_task(async function test_tooLateToSend() {
-  Assert.ok(true, "TEST BEGIN");
   const TEST_TYPE = "test-too-late-to-send";
 
   await TelemetrySend.reset();

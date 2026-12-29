@@ -348,13 +348,15 @@ int Moveable::sCount = 0;
 
 static nsTArray<int> returns_by_value() {
   nsTArray<int> result;
+  result.AppendElement(42);
   return result;
 }
 
 TEST(TArray, test_return_by_value)
 {
   nsTArray<int> result = returns_by_value();
-  ASSERT_TRUE(true);  // This is just a compilation test.
+  ASSERT_EQ(result.Length(), 1u);
+  EXPECT_EQ(result[0], 42);
 }
 
 TEST(TArray, test_move_array)
@@ -1281,7 +1283,6 @@ TEST(TArray, test_swap)
   }
 }
 
-// Bug 1171296: Disabled on andoid due to crashes.
 TEST(TArray, test_fallible)
 {
   // Test that FallibleTArray works properly; that is, it never OOMs, but
@@ -1290,8 +1291,7 @@ TEST(TArray, test_fallible)
   // This test is only meaningful on 32-bit systems.  On a 64-bit system, we
   // might never OOM.
   if (sizeof(void*) > 4) {
-    ASSERT_TRUE(true);
-    return;
+    GTEST_SKIP() << "Requires a 32-bit address space";
   }
 
   // Allocate a bunch of 128MB arrays.  Larger allocations will fail on some

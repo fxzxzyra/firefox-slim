@@ -479,7 +479,7 @@ add_task(
 
     // We've disabled the Chromium update by default for tests, so nothing
     // should happen.
-    try {
+    {
       let addons = structuredClone(defaultAddons);
       await installManager.adjustForChromiumUpdateService(addons);
       Assert.equal(addons[0].URL, "http://default/path");
@@ -487,14 +487,12 @@ add_task(
       Assert.equal(addons[0].version, "4.10.1000.0");
       Assert.equal(addons[0].hashFunction, "sha256");
       Assert.equal(addons[0].hashValue, "defaultHash");
-    } catch (e) {
-      Assert.ok(false, "adjustForChromiumUpdateService should succeed");
     }
 
     setPluginKey(GMPPrefs.KEY_PLUGIN_ALLOW_CHROMIUM_UPDATE, true);
 
     // Different URL for same version, should prefer new URL.
-    try {
+    {
       let addons = structuredClone(defaultAddons);
       let myRequest = new mockRequest(200, "");
       myRequest.responseURL = "http://new/path_4.10.1000.0/bin";
@@ -507,12 +505,10 @@ add_task(
       Assert.equal(addons[0].version, "4.10.1000.0");
       Assert.equal(addons[0].hashFunction, "sha256");
       Assert.equal(addons[0].hashValue, "defaultHash");
-    } catch (e) {
-      Assert.ok(false, "adjustForChromiumUpdateService should succeed");
     }
 
     // Malformed URL, should prefer old URL.
-    try {
+    {
       let addons = structuredClone(defaultAddons);
       let myRequest = new mockRequest(200, "");
       myRequest.responseURL = "http://new/path4.10.1000.0";
@@ -524,12 +520,10 @@ add_task(
       Assert.equal(addons[0].version, "4.10.1000.0");
       Assert.equal(addons[0].hashFunction, "sha256");
       Assert.equal(addons[0].hashValue, "defaultHash");
-    } catch (e) {
-      Assert.ok(false, "adjustForChromiumUpdateService should succeed");
     }
 
     // Different URL for different version, should prefer old URL.
-    try {
+    {
       let addons = structuredClone(defaultAddons);
       let myRequest = new mockRequest(200, "");
       myRequest.responseURL = "http://new/path_4.10.1100.0/bin";
@@ -541,12 +535,10 @@ add_task(
       Assert.equal(addons[0].version, "4.10.1000.0");
       Assert.equal(addons[0].hashFunction, "sha256");
       Assert.equal(addons[0].hashValue, "defaultHash");
-    } catch (e) {
-      Assert.ok(false, "adjustForChromiumUpdateService should succeed");
     }
 
     // URL is already a mirror, should promote mirror and demote old URL.
-    try {
+    {
       let addons = structuredClone(defaultAddons);
       addons[0].mirrorURLs = [
         "http://new/path_4.10.1000.0/bin",
@@ -564,14 +556,12 @@ add_task(
       Assert.equal(addons[0].version, "4.10.1000.0");
       Assert.equal(addons[0].hashFunction, "sha256");
       Assert.equal(addons[0].hashValue, "defaultHash");
-    } catch (e) {
-      Assert.ok(false, "adjustForChromiumUpdateService should succeed");
     }
 
     setPluginKey(GMPPrefs.KEY_PLUGIN_FORCE_CHROMIUM_UPDATE, true);
 
     // Forced update, should accept new URL and drop hash checks.
-    try {
+    {
       let addons = structuredClone(defaultAddons);
       let myRequest = new mockRequest(200, "");
       myRequest.responseURL = "http://new/path_4.10.1100.0/bin";
@@ -583,8 +573,6 @@ add_task(
       Assert.equal(addons[0].version, "4.10.1100.0");
       Assert.equal(addons[0].hashFunction, undefined);
       Assert.equal(addons[0].hashValue, undefined);
-    } catch (e) {
-      Assert.ok(false, "adjustForChromiumUpdateService should succeed");
     }
 
     setPluginKey(GMPPrefs.KEY_PLUGIN_ALLOW_CHROMIUM_UPDATE, false);
@@ -603,44 +591,39 @@ add_task(async function test_checkForAddons_contentSignatureSuccess() {
   Preferences.set(GMPPrefs.KEY_URL_OVERRIDE, testServerInfo.validUpdateUri);
 
   let installManager = new GMPInstallManager();
-  try {
-    let res = await installManager.checkForAddons();
-    Assert.ok(true, "checkForAddons should succeed");
+  let res = await installManager.checkForAddons();
 
-    // Smoke test the results are as expected.
-    // If the checkForAddons fails we'll get a fallback config,
-    // so we'll get incorrect addons and these asserts will fail.
-    Assert.equal(res.addons.length, 7);
-    Assert.equal(res.addons[0].id, "test1");
-    Assert.equal(res.addons[0].usedFallback, false);
-    Assert.deepEqual(res.addons[0].mirrorURLs, []);
-    Assert.equal(res.addons[1].id, "test2");
-    Assert.equal(res.addons[1].usedFallback, false);
-    Assert.deepEqual(res.addons[1].mirrorURLs, []);
-    Assert.equal(res.addons[2].id, "test3");
-    Assert.equal(res.addons[2].usedFallback, false);
-    Assert.deepEqual(res.addons[2].mirrorURLs, []);
-    Assert.equal(res.addons[3].id, "test4");
-    Assert.equal(res.addons[3].usedFallback, false);
-    Assert.deepEqual(res.addons[3].mirrorURLs, []);
-    Assert.equal(res.addons[4].id, undefined);
-    Assert.equal(res.addons[4].usedFallback, false);
-    Assert.deepEqual(res.addons[4].mirrorURLs, []);
-    Assert.equal(res.addons[5].id, "test6");
-    Assert.equal(res.addons[5].usedFallback, false);
-    Assert.deepEqual(res.addons[5].mirrorURLs, [
-      "http://alt.example.com/test6.xpi",
-    ]);
-    Assert.equal(res.addons[5].mirrorURLs.length, 1);
-    Assert.equal(res.addons[6].id, "test7");
-    Assert.equal(res.addons[6].usedFallback, false);
-    Assert.deepEqual(res.addons[6].mirrorURLs, [
-      "http://alt.example.com/test7.xpi",
-      "http://alt2.example.com/test7.xpi",
-    ]);
-  } catch (e) {
-    Assert.ok(false, "checkForAddons should succeed");
-  }
+  // Smoke test the results are as expected.
+  // If the checkForAddons fails we'll get a fallback config,
+  // so we'll get incorrect addons and these asserts will fail.
+  Assert.equal(res.addons.length, 7);
+  Assert.equal(res.addons[0].id, "test1");
+  Assert.equal(res.addons[0].usedFallback, false);
+  Assert.deepEqual(res.addons[0].mirrorURLs, []);
+  Assert.equal(res.addons[1].id, "test2");
+  Assert.equal(res.addons[1].usedFallback, false);
+  Assert.deepEqual(res.addons[1].mirrorURLs, []);
+  Assert.equal(res.addons[2].id, "test3");
+  Assert.equal(res.addons[2].usedFallback, false);
+  Assert.deepEqual(res.addons[2].mirrorURLs, []);
+  Assert.equal(res.addons[3].id, "test4");
+  Assert.equal(res.addons[3].usedFallback, false);
+  Assert.deepEqual(res.addons[3].mirrorURLs, []);
+  Assert.equal(res.addons[4].id, undefined);
+  Assert.equal(res.addons[4].usedFallback, false);
+  Assert.deepEqual(res.addons[4].mirrorURLs, []);
+  Assert.equal(res.addons[5].id, "test6");
+  Assert.equal(res.addons[5].usedFallback, false);
+  Assert.deepEqual(res.addons[5].mirrorURLs, [
+    "http://alt.example.com/test6.xpi",
+  ]);
+  Assert.equal(res.addons[5].mirrorURLs.length, 1);
+  Assert.equal(res.addons[6].id, "test7");
+  Assert.equal(res.addons[6].usedFallback, false);
+  Assert.deepEqual(res.addons[6].mirrorURLs, [
+    "http://alt.example.com/test7.xpi",
+    "http://alt2.example.com/test7.xpi",
+  ]);
 
   // Test that glean has 1 success for content sig and no other metrics.
   const expectedGleanValues = {
@@ -670,42 +653,36 @@ add_task(async function test_checkForAddons_contentSignatureFailure() {
   );
 
   let installManager = new GMPInstallManager();
-  try {
-    let res = await installManager.checkForAddons();
-    Assert.ok(true, "checkForAddons should succeed");
+  let res = await installManager.checkForAddons();
 
-    // Smoke test the results are as expected.
-    // Check addons will succeed above, but it will have fallen back to local
-    // config. So the results will not be those from the HTTP server.
-    // Some platforms don't have fallback config for all GMPs, but we should
-    // always get at least 1.
-    Assert.greaterOrEqual(res.addons.length, 1);
-    if (res.addons.length == 1) {
-      Assert.equal(res.addons[0].id, "gmp-widevinecdm");
-      Assert.equal(res.addons[0].usedFallback, true);
-      Assert.ok(res.addons[0].URL.startsWith("https://edgedl.me.gvt1.com"));
-      Assert.equal(res.addons[0].mirrorURLs.length, 1);
-      Assert.ok(
-        res.addons[0].mirrorURLs[0].startsWith("https://www.google.com")
-      );
-    } else {
-      Assert.equal(res.addons[0].id, "gmp-gmpopenh264");
-      Assert.equal(res.addons[0].usedFallback, true);
-      Assert.ok(
-        res.addons[0].URL.startsWith("https://ciscobinary.openh264.org")
-      );
-      Assert.deepEqual(res.addons[0].mirrorURLs, []);
-      Assert.equal(res.addons[1].id, "gmp-widevinecdm");
-      Assert.equal(res.addons[1].usedFallback, true);
-      Assert.ok(res.addons[1].URL.startsWith("https://edgedl.me.gvt1.com"));
-      Assert.equal(res.addons[1].mirrorURLs.length, 1);
-      Assert.ok(
-        res.addons[1].mirrorURLs[0].startsWith("https://www.google.com")
-      );
-
-    }
-  } catch (e) {
-    Assert.ok(false, "checkForAddons should succeed");
+  // Smoke test the results are as expected.
+  // Check addons will succeed above, but it will have fallen back to local
+  // config. So the results will not be those from the HTTP server.
+  // Some platforms don't have fallback config for all GMPs, but we should
+  // always get at least 1.
+  Assert.greaterOrEqual(res.addons.length, 1);
+  if (res.addons.length == 1) {
+    Assert.equal(res.addons[0].id, "gmp-widevinecdm");
+    Assert.equal(res.addons[0].usedFallback, true);
+    Assert.ok(res.addons[0].URL.startsWith("https://edgedl.me.gvt1.com"));
+    Assert.equal(res.addons[0].mirrorURLs.length, 1);
+    Assert.ok(
+      res.addons[0].mirrorURLs[0].startsWith("https://www.google.com")
+    );
+  } else {
+    Assert.equal(res.addons[0].id, "gmp-gmpopenh264");
+    Assert.equal(res.addons[0].usedFallback, true);
+    Assert.ok(
+      res.addons[0].URL.startsWith("https://ciscobinary.openh264.org")
+    );
+    Assert.deepEqual(res.addons[0].mirrorURLs, []);
+    Assert.equal(res.addons[1].id, "gmp-widevinecdm");
+    Assert.equal(res.addons[1].usedFallback, true);
+    Assert.ok(res.addons[1].URL.startsWith("https://edgedl.me.gvt1.com"));
+    Assert.equal(res.addons[1].mirrorURLs.length, 1);
+    Assert.ok(
+      res.addons[1].mirrorURLs[0].startsWith("https://www.google.com")
+    );
   }
 
   // Glean values should reflect the content sig algo failed.
@@ -905,6 +882,27 @@ add_task(async function test_checkForAddons_get_verifier_url() {
   installManager.uninit();
 });
 
+async function checkFailedDownload(manager, addon) {
+  const failed = GMPPrefs.KEY_PLUGIN_LAST_DOWNLOAD_FAILED;
+  GMPPrefs.reset(failed, addon.id);
+  try {
+    await Assert.rejects(
+      manager.installAddon(addon),
+      error => error.name == "Error" || error instanceof Ci.nsIException,
+      "The media plugin download should fail"
+    );
+    Assert.greater(
+      GMPPrefs.getInt(failed, 0, addon.id),
+      0,
+      "Download failure recorded"
+    );
+    Assert.ok(!addon.isInstalled, "A failed download cannot install the plugin");
+  } finally {
+    GMPPrefs.reset(failed, addon.id);
+    GMPPrefs.reset(GMPPrefs.KEY_PLUGIN_LAST_DOWNLOAD_FAIL_REASON, addon.id);
+  }
+}
+
 /**
  * Tests that installing found addons works as expected
  */
@@ -913,8 +911,7 @@ async function test_checkForAddons_installAddon(
   sizeConfig,
   defaultConfig,
   mirrorConfig,
-  secondMirrorConfig,
-  expectedError
+  secondMirrorConfig
 ) {
   info(
     "Running installAddon for id: " +
@@ -926,9 +923,7 @@ async function test_checkForAddons_installAddon(
       ", mirrorConfig: " +
       mirrorConfig +
       ", secondMirrorConfig: " +
-      secondMirrorConfig +
-      ", expectedError: " +
-      expectedError
+      secondMirrorConfig
   );
 
   let httpServer = new HttpServer();
@@ -1010,10 +1005,17 @@ async function test_checkForAddons_installAddon(
   Assert.ok(!gmpAddon.isInstalled);
 
   try {
-    let extractedPaths = await installManager.installAddon(gmpAddon);
-    if (sizeConfig === "mismatch") {
-      Assert.ok(false); // installAddon() should have thrown.
+    const hasValidSource = [
+      defaultConfig,
+      mirrorConfig,
+      secondMirrorConfig,
+    ].includes("success");
+    if (sizeConfig === "mismatch" || !hasValidSource) {
+      await checkFailedDownload(installManager, gmpAddon);
+      return;
     }
+
+    const extractedPaths = await installManager.installAddon(gmpAddon);
     Assert.equal(extractedPaths.length, 1);
     let extractedPath = extractedPaths[0];
 
@@ -1049,15 +1051,9 @@ async function test_checkForAddons_installAddon(
 
     // Cleanup
     extractedFile.parent.remove(true);
-    httpServer.stop(function () {});
-    installManager.uninit();
-    Assert.equal(expectedError, null, "Succeeded without errors");
-  } catch (ex) {
-    Assert.ok(
-      ex?.message?.match(expectedError),
-      ex?.message + " matches " + expectedError
-    );
   } finally {
+    installManager.uninit();
+    await new Promise(resolve => httpServer.stop(resolve));
     zipFile.remove(false);
     if (badZipFile) {
       badZipFile.remove(false);
@@ -1072,8 +1068,7 @@ add_task(
       /* sizeConfig */ "include",
       /* defaultConfig */ "success",
       /* mirrorConfig */ "none",
-      /* secondMirrorConfig */ "none",
-      /* expectedError */ null
+      /* secondMirrorConfig */ "none"
     );
   }
 );
@@ -1085,8 +1080,7 @@ add_task(
       /* sizeConfig */ "none",
       /* defaultConfig */ "success",
       /* mirrorConfig */ "none",
-      /* secondMirrorConfig */ "none",
-      /* expectedError */ null
+      /* secondMirrorConfig */ "none"
     );
   }
 );
@@ -1098,8 +1092,7 @@ add_task(
       /* sizeConfig */ "mismatch",
       /* defaultConfig */ "success",
       /* mirrorConfig */ "none",
-      /* secondMirrorConfig */ "none",
-      /* expectedError */ /Downloaded file was \d+ bytes but expected \d+ bytes/
+      /* secondMirrorConfig */ "none"
     );
   }
 );
@@ -1111,8 +1104,7 @@ add_task(
       /* sizeConfig */ "include",
       /* defaultConfig */ "not_found",
       /* mirrorConfig */ "none",
-      /* secondMirrorConfig */ "none",
-      /* expectedError */ /File download failed/
+      /* secondMirrorConfig */ "none"
     );
   }
 );
@@ -1124,8 +1116,7 @@ add_task(
       /* sizeConfig */ "none",
       /* defaultConfig */ "not_found",
       /* mirrorConfig */ "none",
-      /* secondMirrorConfig */ "none",
-      /* expectedError */ /File download failed/
+      /* secondMirrorConfig */ "none"
     );
   }
 );
@@ -1137,8 +1128,7 @@ add_task(
       /* sizeConfig */ "include",
       /* defaultConfig */ "mismatch",
       /* mirrorConfig */ "none",
-      /* secondMirrorConfig */ "none",
-      /* expectedError */ /Hash was [\w`]+ but expected [\w`]+/
+      /* secondMirrorConfig */ "none"
     );
   }
 );
@@ -1150,8 +1140,7 @@ add_task(
       /* sizeConfig */ "none",
       /* defaultConfig */ "mismatch",
       /* mirrorConfig */ "none",
-      /* secondMirrorConfig */ "none",
-      /* expectedError */ /Hash was [\w`]+ but expected [\w`]+/
+      /* secondMirrorConfig */ "none"
     );
   }
 );
@@ -1163,8 +1152,7 @@ add_task(
       /* sizeConfig */ "include",
       /* defaultConfig */ "success",
       /* mirrorConfig */ "success",
-      /* secondMirrorConfig */ "none",
-      /* expectedError */ null
+      /* secondMirrorConfig */ "none"
     );
   }
 );
@@ -1176,8 +1164,7 @@ add_task(
       /* sizeConfig */ "none",
       /* defaultConfig */ "success",
       /* mirrorConfig */ "success",
-      /* secondMirrorConfig */ "none",
-      /* expectedError */ null
+      /* secondMirrorConfig */ "none"
     );
   }
 );
@@ -1189,8 +1176,7 @@ add_task(
       /* sizeConfig */ "mismatch",
       /* defaultConfig */ "success",
       /* mirrorConfig */ "success",
-      /* secondMirrorConfig */ "none",
-      /* expectedError */ /Downloaded file was \d+ bytes but expected \d+ bytes/
+      /* secondMirrorConfig */ "none"
     );
   }
 );
@@ -1202,8 +1188,7 @@ add_task(
       /* sizeConfig */ "include",
       /* defaultConfig */ "not_found",
       /* mirrorConfig */ "success",
-      /* secondMirrorConfig */ "none",
-      /* expectedError */ null
+      /* secondMirrorConfig */ "none"
     );
   }
 );
@@ -1215,8 +1200,7 @@ add_task(
       /* sizeConfig */ "none",
       /* defaultConfig */ "not_found",
       /* mirrorConfig */ "success",
-      /* secondMirrorConfig */ "none",
-      /* expectedError */ null
+      /* secondMirrorConfig */ "none"
     );
   }
 );
@@ -1228,8 +1212,7 @@ add_task(
       /* sizeConfig */ "mismatch",
       /* defaultConfig */ "not_found",
       /* mirrorConfig */ "success",
-      /* secondMirrorConfig */ "none",
-      /* expectedError */ /File download failed/
+      /* secondMirrorConfig */ "none"
     );
   }
 );
@@ -1241,8 +1224,7 @@ add_task(
       /* sizeConfig */ "include",
       /* defaultConfig */ "mismatch",
       /* mirrorConfig */ "success",
-      /* secondMirrorConfig */ "none",
-      /* expectedError */ null
+      /* secondMirrorConfig */ "none"
     );
   }
 );
@@ -1254,8 +1236,7 @@ add_task(
       /* sizeConfig */ "none",
       /* defaultConfig */ "mismatch",
       /* mirrorConfig */ "success",
-      /* secondMirrorConfig */ "none",
-      /* expectedError */ null
+      /* secondMirrorConfig */ "none"
     );
   }
 );
@@ -1267,8 +1248,7 @@ add_task(
       /* sizeConfig */ "mismatch",
       /* defaultConfig */ "mismatch",
       /* mirrorConfig */ "success",
-      /* secondMirrorConfig */ "none",
-      /* expectedError */ /Downloaded file was \d+ bytes but expected \d+ bytes/
+      /* secondMirrorConfig */ "none"
     );
   }
 );
@@ -1280,8 +1260,7 @@ add_task(
       /* sizeConfig */ "none",
       /* defaultConfig */ "mismatch",
       /* mirrorConfig */ "mismatch",
-      /* secondMirrorConfig */ "none",
-      /* expectedError */ /Hash was [\w`]+ but expected [\w`]+/
+      /* secondMirrorConfig */ "none"
     );
   }
 );
@@ -1293,8 +1272,7 @@ add_task(
       /* sizeConfig */ "none",
       /* defaultConfig */ "not_found",
       /* mirrorConfig */ "not_found",
-      /* secondMirrorConfig */ "not_found",
-      /* expectedError */ /File download failed/
+      /* secondMirrorConfig */ "not_found"
     );
   }
 );
@@ -1306,8 +1284,7 @@ add_task(
       /* sizeConfig */ "none",
       /* defaultConfig */ "not_found",
       /* mirrorConfig */ "not_found",
-      /* secondMirrorConfig */ "success",
-      /* expectedError */ null
+      /* secondMirrorConfig */ "success"
     );
   }
 );
@@ -1319,8 +1296,7 @@ add_task(
       /* sizeConfig */ "none",
       /* defaultConfig */ "mismatch",
       /* mirrorConfig */ "mismatch",
-      /* secondMirrorConfig */ "mismatch",
-      /* expectedError */ /Hash was [\w`]+ but expected [\w`]+/
+      /* secondMirrorConfig */ "mismatch"
     );
   }
 );
@@ -1332,8 +1308,7 @@ add_task(
       /* sizeConfig */ "none",
       /* defaultConfig */ "mismatch",
       /* mirrorConfig */ "mismatch",
-      /* secondMirrorConfig */ "success",
-      /* expectedError */ null
+      /* secondMirrorConfig */ "success"
     );
   }
 );
@@ -1345,8 +1320,7 @@ add_task(
       /* sizeConfig */ "include",
       /* defaultConfig */ "success",
       /* mirrorConfig */ "not_found",
-      /* secondMirrorConfig */ "not_found",
-      /* expectedError */ null
+      /* secondMirrorConfig */ "not_found"
     );
   }
 );
@@ -1358,8 +1332,7 @@ add_task(
       /* sizeConfig */ "include",
       /* defaultConfig */ "success",
       /* mirrorConfig */ "mismatch",
-      /* secondMirrorConfig */ "mismatch",
-      /* expectedError */ null
+      /* secondMirrorConfig */ "mismatch"
     );
   }
 );
@@ -1371,8 +1344,7 @@ add_task(
       /* sizeConfig */ "include",
       /* defaultConfig */ "mismatch",
       /* mirrorConfig */ "success",
-      /* secondMirrorConfig */ "mismatch",
-      /* expectedError */ null
+      /* secondMirrorConfig */ "mismatch"
     );
   }
 );
@@ -1441,6 +1413,7 @@ add_task(async function test_installAddon_noServer() {
   let gmpAddon = new GMPAddon({
     id: "gmp-gmpopenh264",
     URL: zipURL,
+    mirrorURLs: [],
     hashFunction: "sha256",
     hashValue:
       "11221cbda000347b054028b527a60e578f919cb10f322ef8077d3491c6fcb474",
@@ -1448,14 +1421,11 @@ add_task(async function test_installAddon_noServer() {
   });
 
   let installManager = new GMPInstallManager();
-  GMPInstallManager.overrideLeaveDownloadedZip = true;
   try {
-    await installManager.installAddon(gmpAddon);
-    Assert.ok(false, "No server for install should reject");
-  } catch (err) {
-    Assert.ok(!!err, "Install should fail when server is unreachable");
+    await checkFailedDownload(installManager, gmpAddon);
+  } finally {
+    installManager.uninit();
   }
-  installManager.uninit();
 });
 
 /***

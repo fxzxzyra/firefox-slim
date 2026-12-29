@@ -36,7 +36,6 @@ add_task(async function test_select_all() {
   let win = await openDownloadsPage();
 
   let listbox = win.document.getElementById("downloadsListBox");
-  Assert.ok(listbox, "download list box present");
   listbox.focus();
   await TestUtils.waitForCondition(
     () => listbox.children.length == 2 && listbox.selectedItems.length == 1,

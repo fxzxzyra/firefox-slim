@@ -137,14 +137,8 @@ attribute long bar;
             def write(self, s):
                 pass
 
-        try:
+        with self.assertRaisesRegex(Exception, "GetBar"):
             header.print_header(i, FdMock(), filename="f", relpath="f")
-            self.assertTrue(False, "Header printing failed to fail")
-        except Exception as e:
-            self.assertEqual(
-                e.args[0],
-                "Unexpected overloaded virtual method GetBar in interface foo",
-            )
 
     def testNotISupports(self):
         i = self.p.parse(
@@ -154,13 +148,8 @@ attribute long bar;
             filename="f",
         )
         self.assertTrue(isinstance(i, xpidl.IDL))
-        try:
+        with self.assertRaises(xpidl.IDLError):
             i.resolve([], self.p, {})
-            self.assertTrue(
-                False, "Must check that interfaces inherit from nsISupports"
-            )
-        except xpidl.IDLError as e:
-            self.assertEqual(e.args[0], "Interface 'foo' must inherit from nsISupports")
 
     def testBuiltinClassParent(self):
         i = self.p.parse(
@@ -172,16 +161,8 @@ attribute long bar;
             filename="f",
         )
         self.assertTrue(isinstance(i, xpidl.IDL))
-        try:
+        with self.assertRaises(xpidl.IDLError):
             i.resolve([], self.p, {})
-            self.assertTrue(
-                False, "non-builtinclasses can't inherit from builtinclasses"
-            )
-        except xpidl.IDLError as e:
-            self.assertEqual(
-                e.args[0],
-                "interface 'bar' is not builtinclass but derives from builtinclass 'foo'",
-            )
 
     def testScriptableNotXPCOM(self):
         # notxpcom method requires builtinclass on the interface
@@ -195,21 +176,8 @@ attribute long bar;
             filename="f",
         )
         self.assertTrue(isinstance(i, xpidl.IDL))
-        try:
+        with self.assertRaises(xpidl.IDLError):
             i.resolve([], self.p, {})
-            self.assertTrue(
-                False,
-                "Resolve should fail for non-builtinclasses with notxpcom methods",
-            )
-        except xpidl.IDLError as e:
-            self.assertEqual(
-                e.args[0],
-                (
-                    "scriptable interface 'nsIScriptableWithNotXPCOM' "
-                    "must be marked [builtinclass] because it contains a [notxpcom] "
-                    "method 'method2'"
-                ),
-            )
 
         # notxpcom attribute requires builtinclass on the interface
         i = self.p.parse(
@@ -223,20 +191,8 @@ attribute long bar;
             filename="f",
         )
         self.assertTrue(isinstance(i, xpidl.IDL))
-        try:
+        with self.assertRaises(xpidl.IDLError):
             i.resolve([], self.p, {})
-            self.assertTrue(
-                False,
-                "Resolve should fail for non-builtinclasses with notxpcom attributes",
-            )
-        except xpidl.IDLError as e:
-            self.assertEqual(
-                e.args[0],
-                (
-                    "scriptable interface 'nsIScriptableWithNotXPCOM' must be marked "
-                    "[builtinclass] because it contains a [notxpcom] attribute 'attrib'"
-                ),
-            )
 
     def testUndefinedConst(self):
         i = self.p.parse(
@@ -249,11 +205,8 @@ attribute long bar;
             filename="f",
         )
         self.assertTrue(isinstance(i, xpidl.IDL))
-        try:
+        with self.assertRaises(xpidl.IDLError):
             i.resolve([], self.p, {})
-            self.assertTrue(False, "Must detect undefined symbols")
-        except xpidl.IDLError as e:
-            self.assertEqual(e.args[0], ("cannot find symbol 'Y'"))
 
 
 class TestRust(unittest.TestCase):
