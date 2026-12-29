@@ -304,12 +304,17 @@ This will define each of the following category entries:
 - `"Gecko-Content-Viewers"` `"image/png"` `"@mozilla.org/foo;1"`
 
 Some category entries do not have a contract ID as a value. These entries can
-be specified by adding to a global `Categories` dictionary:
+be specified in the global `Categories` dictionary. For example, the add-on
+update timer registered in `toolkit/mozapps/extensions/extensions.manifest`
+would look like this in `components.conf`.
 
 ```python
 Categories = {
     "update-timer": {
-        "nsUpdateService": "@mozilla.org/updates/update-service;1,getService,background-update-timer,app.update.interval,43200,86400",
+        "addonManager": (
+            "@mozilla.org/addons/integration;1,getService,"
+            "addon-background-update-timer,extensions.update.interval,86400"
+        ),
     }
 }
 ```
