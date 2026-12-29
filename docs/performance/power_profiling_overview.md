@@ -90,10 +90,7 @@ state, C0, is also a C-state --- but one that is nonetheless common.
 
 Intel processors have model-specific registers (MSRs) containing
 measurements of how much time is spent in different C-states, and tools
-such as [powermetrics](powermetrics.md)
-(Mac), powertop and
-[turbostat](turbostat.md) (Linux) can
-expose this information.
+such as powertop and [turbostat](turbostat.md) expose this information.
 
 A *wakeup* occurs when a core or package transitions from an idle state
 to the active state. This happens when the OS schedules a process to run
@@ -172,20 +169,9 @@ for more details about RAPL.
 
 Tools that can take RAPL readings include the following.
 
-- `tools/power/rapl`: all planes; Linux and Mac.
-- [Intel Power
-  Gadget](intel_power_gadget.md): PKG and
-  PP0 planes; Windows, Mac and Linux.
-- [powermetrics](powermetrics.md): PKG
-  plane; Mac.
-- [perf](perf.md): all planes; Linux.
-- [turbostat](turbostat.md): PKG, PP0 and
-  PP1 planes; Linux.
-
-Of these,
-[tools/power/rapl](tools_power_rapl.md) is
-generally the easiest and best to use because it reads all power planes,
-it's a command line utility, and it doesn't measure anything else.
+- [tools/power/rapl](tools_power_rapl.md) and [perf](perf.md) read all available planes.
+- [Intel Power Gadget](intel_power_gadget.md) reads PKG and PP0.
+- [turbostat](turbostat.md) reads PKG, PP0 and PP1.
 
 ### Proxy measurements
 
@@ -212,11 +198,7 @@ semi-arbitrary, they amplify the unreliability of proxy measurements,
 and unlike non-hybrid proxy measurements, they don't have a clear
 physical meaning. Avoid them.
 
-The most notable example of a hybrid proxy measurement is the ["Energy
-Impact" used by OS X's Activity
-[Monitor](activity_monitor_and_top.md#what-does-energy-impact-measure).
-
-## Ways to user power-related measurements
+## Ways to use power-related measurements
 
 ### Low-context measurements
 
@@ -251,9 +233,7 @@ the code as being responsible.
   proxies of CPU usage (such as instruction counts) typically provide
   high-context measurements. This is useful because high CPU usage
   typically causes high power consumption.
-- Some tools can provide high-context wakeup measurements:
-  [dtrace](dtrace.md) (on Mac) and
-  [perf](perf.md) (on Linux.)
+- [perf](perf.md) can trace wakeups and identify their sources.
 - Source-level instrumentation, such as [TimerFirings
   logging](timerfirings_logging.md), can
   identify which timers are firing frequently.
@@ -270,15 +250,10 @@ power consumption.
   if this is not the case.
 - Find or confirm a test case where Firefox's power consumption is
   high. "High" can most easily be gauged by comparing against other
-  browsers. Use power measurements or estimates (e.g. via
-  [tools/power/rapl](tools_power_rapl.md),
-  or `mach power` on Mac, or [Intel Power
-  Gadget](intel_power_gadget.md) on
-  Windows) for the comparisons. Avoid lower-quality measurements,
-  especially Activity Monitor's "Energy Impact".
+  browsers. Compare power estimates from the same tool, such as
+  [tools/power/rapl](tools_power_rapl.md), under the same workload.
 - Try using differential profiling to narrow down the cause.
-  - Try turning hardware acceleration on or off; e10s on or off;
-    Flash on or off.
+  - Try turning hardware acceleration on or off.
   - Try putting the relevant tab in the foreground vs. in the
     background.
   - If the problem manifests on a particular website, try saving a
@@ -286,20 +261,12 @@ power consumption.
     to see if a particular page feature is causing the problem
 - Many power problems are caused by either high CPU usage or high
   wakeup frequency. Use one of the low-context tools to determine if
-  this is the case (e.g. on Mac use
-  [powermetrics](powermetrics.md).) If
-  so, follow that up by using a tool that gives high-context
-  measurements, which hopefully will identify the cause of the
-  problem.
+  this is the case. Then use a profiler to identify the code responsible.
   - For high CPU usage, many profilers can be used: Firefox's dev
     tools profiler, the Gecko Profiler, or generic performance
     profilers.
   - For high wakeup counts, use
-    [dtrace](dtrace.md) or
     [perf](perf.md) or [TimerFirings logging](timerfirings_logging.md).
-- On Mac workloads that use graphics, Activity Monitor's "Energy"
-  tab can tell you if the high-performance GPU is being used, which
-  uses more power than the integrated GPU.
 - If neither CPU usage nor wakeup frequency identifies the problem,
   more ingenuity may be needed. Looking at other measurements (C-state
   residency, GPU usage, etc.) may be helpful.

@@ -12,19 +12,9 @@ of this document easier to understand.
 
 ## Invocation
 
-First, do a [standard build of Firefox](/setup/index.md).
-
-### Mac
-
-On Mac, `rapl` can be run as follows.
-
-```bash
-$OBJDIR/dist/bin/rapl
-```
-
-### Linux
-
-On Linux, `rapl` can be run as root, as follows.
+On x86 and x86-64, a [standard build of Firefox](/setup/index.md)
+produces `$OBJDIR/dist/bin/rapl`.
+Run the following command to start sampling with elevated privileges.
 
 ```
 sudo $OBJDIR/dist/bin/rapl
@@ -39,12 +29,6 @@ the machine is next rebooted.
 You must be running Linux kernel version 3.14 or later for `rapl` to
 work. Otherwise, it will fail with an error message explaining this
 requirement.
-
-### Windows
-
-Unfortunately, `rapl` does not work on Windows, and porting it would be
-difficult because Windows does not have APIs that allow easy access to
-the relevant model-specific registers.
 
 ## Output
 
@@ -107,9 +91,3 @@ The distribution data is omitted if there was zero or one samples taken.
   that is likely to lead to inaccurate estimates.
 - `-n --sample-count`. The number of samples to take. The default is
   0, which is interpreted as \"unlimited\".
-
-## Combining with `powermetrics`
-
-On Mac, you can use the [mach power](powermetrics.md#mach-power) command
-to run `rapl` in combination with `powermetrics` in a way that gives the
-most useful summary measurements for each of Firefox, Chrome and Safari.

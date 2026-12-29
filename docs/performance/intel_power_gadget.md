@@ -10,11 +10,9 @@ overview](power_profiling_overview.md) is
 worth reading at this point if you haven\'t already. It may make parts
 of this document easier to understand.
 
-The main strengths of this tool are (a) it works on Windows, unlike most
-other power-related tools, and (b) it shows this data in graph form,
-which is occasionally useful. On Mac and Linux, `tools/power/rapl`
-[](tools_power_rapl.md) is probably a better tool
-to use.
+Intel Power Gadget shows power estimates as graphs. For command-line
+measurements on Linux, [tools/power/rapl](tools_power_rapl.md) also
+reports GPU and memory estimates when available.
 
 ## Understanding the Power Gadget output
 
