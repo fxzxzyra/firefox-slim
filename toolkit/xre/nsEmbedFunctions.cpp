@@ -134,22 +134,6 @@ const char* XRE_ChildProcessTypeToAnnotation(GeckoProcessType aProcessType) {
   }
 }
 
-
-
-#if defined(MOZ_SANDBOX)
-void AddContentSandboxLevelAnnotation() {
-  if (XRE_GetProcessType() == GeckoProcessType_Content) {
-    uint32_t contentSandboxLevel = GetEffectiveContentSandboxLevel();
-    CrashReporter::RecordAnnotationU32(
-        CrashReporter::Annotation::ContentSandboxLevel, contentSandboxLevel);
-  } else if (XRE_GetProcessType() == GeckoProcessType_GPU) {
-    uint32_t gpuSandboxLevel = GetEffectiveGpuSandboxLevel();
-    CrashReporter::RecordAnnotationU32(
-        CrashReporter::Annotation::GpuSandboxLevel, gpuSandboxLevel);
-  }
-}
-#endif /* MOZ_SANDBOX */
-
 namespace {
 
 int GetDebugChildPauseTime() {
@@ -377,7 +361,11 @@ nsresult XRE_InitChildProcess(int aArgc, char* aArgv[],
       mozilla::FilePreferences::InitPrefs();
 
 #if defined(MOZ_SANDBOX)
-      AddContentSandboxLevelAnnotation();
+      if (XRE_IsContentProcess()) {
+        CrashReporter::RecordAnnotationU32(
+            CrashReporter::Annotation::ContentSandboxLevel,
+            GetEffectiveContentSandboxLevel());
+      }
 #endif
 
       // Run the UI event loop on the main thread.

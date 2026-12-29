@@ -997,8 +997,7 @@ pref("browser.bookmarks.editDialog.firstEditField", "namePicker");
 pref("browser.bookmarks.editDialog.maxRecentFolders", 7);
 
 #ifdef MOZ_SANDBOX
-  // This pref is introduced as part of bug 742434, the naming is inspired from
-  // its Windows/Mac counterpart, but on Linux it's an integer which means:
+  // Linux content sandbox levels:
   // 0 -> "no sandbox"
   // 1 -> no longer used; level will be clamped to 2
   // 2 -> "seccomp-bpf + write file broker"
@@ -1017,10 +1016,6 @@ pref("browser.bookmarks.editDialog.maxRecentFolders", 7);
   pref("security.sandbox.content.write_path_whitelist", "");
   pref("security.sandbox.content.read_path_whitelist", "");
   pref("security.sandbox.content.syscall_whitelist", "");
-#endif
-
-#if defined(XP_OPENBSD) && defined(MOZ_SANDBOX)
-  pref("security.sandbox.content.level", 1);
 #endif
 
 // Whether prompts should be content modal (1) tab modal (2) or window modal(3) by default

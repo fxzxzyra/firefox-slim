@@ -15,13 +15,9 @@
 #include "mozilla/Preferences.h"
 #include "mozilla/RemoteMediaManagerParent.h"
 
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#ifdef MOZ_SANDBOX
 #  include "mozilla/Sandbox.h"
 #  include "mozilla/SandboxProfilerObserver.h"
-#endif
-
-#if defined(XP_OPENBSD) && defined(MOZ_SANDBOX)
-#  include "mozilla/SandboxSettings.h"
 #endif
 
 #if defined(MOZ_SANDBOX) && defined(MOZ_DEBUG) && defined(ENABLE_TESTS)
@@ -29,7 +25,6 @@
 #endif
 
 #include "mozilla/Telemetry.h"
-
 
 #include "nsDebugImpl.h"
 #include "nsIXULRuntime.h"
@@ -145,13 +140,10 @@ bool UtilityProcessChild::Init(mozilla::ipc::UntypedEndpoint&& aEndpoint,
   return true;
 }
 
-
 mozilla::ipc::IPCResult UtilityProcessChild::RecvInit(
     const Maybe<FileDescriptor>& aBrokerFd,
     [[maybe_unused]] const bool& aCanRecordReleaseTelemetry,
     [[maybe_unused]] const bool& aIsReadyForBackgroundProcessing) {
-  // Do this now (before closing WindowServer on macOS) to avoid risking
-  // blocking in GetCurrentProcess() called on that platform
   mozilla::ipc::SetThisProcessName("Utility Process");
 
 #if defined(MOZ_SANDBOX)
@@ -162,9 +154,7 @@ mozilla::ipc::IPCResult UtilityProcessChild::RecvInit(
 
   RegisterProfilerObserversForSandboxProfiler();
   SetUtilitySandbox(fd, mSandbox);
-
-#endif    // MOZ_SANDBOX
-
+#endif
 
   PROFILER_MARKER_UNTYPED(
       "UtilityProcessChild::RecvInit", IPC,
@@ -277,8 +267,6 @@ mozilla::ipc::IPCResult UtilityProcessChild::RecvStartJSOracleService(
   return IPC_OK();
 }
 
-
-
 mozilla::ipc::IPCResult UtilityProcessChild::RecvShutdown() {
   // Send the last bits of Glean data over to the main process. Doing this in
   // ActorDestroy would be too late: our channel is already gone by then.
@@ -317,7 +305,7 @@ mozilla::ipc::IPCResult UtilityProcessChild::RecvShutdown() {
 }
 
 void UtilityProcessChild::ActorDestroy(ActorDestroyReason aWhy) {
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#ifdef MOZ_SANDBOX
   DestroySandboxProfiler();
 #endif
 
@@ -344,8 +332,6 @@ void UtilityProcessChild::ActorDestroy(ActorDestroyReason aWhy) {
   }
 
   mJSOracleInstance = nullptr;
-
-
 
 #  if defined(NIGHTLY_BUILD)
   mPKCS11ModuleInstance = nullptr;

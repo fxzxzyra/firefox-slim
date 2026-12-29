@@ -86,6 +86,7 @@
 #include "PDMFactory.h"
 
 #if defined(MOZ_SANDBOX)
+#  include "mozilla/SandboxInfo.h"
 #  include "mozilla/SandboxSettings.h"
 #endif
 
@@ -157,10 +158,6 @@
 
 #include "base/command_line.h"
 #include "GTestRunner.h"
-
-#if defined(MOZ_SANDBOX)
-#    include "mozilla/SandboxInfo.h"
-#endif
 
 #ifdef MOZ_CODE_COVERAGE
 #  include "mozilla/CodeCoverageHandler.h"
@@ -4083,20 +4080,17 @@ int XREMain::XRE_mainStartup(bool* aExitFlag) {
 }
 
 #if defined(MOZ_SANDBOX)
-void AddSandboxAnnotations() MOZ_CAN_RUN_SCRIPT_BOUNDARY {
+static void AddSandboxAnnotations() MOZ_CAN_RUN_SCRIPT_BOUNDARY {
+  const auto& sandboxInfo = SandboxInfo::Get();
+  CrashReporter::RecordAnnotationU32(
+      CrashReporter::Annotation::ContentSandboxCapabilities,
+      sandboxInfo.AsInteger());
   CrashReporter::RecordAnnotationU32(
       CrashReporter::Annotation::ContentSandboxLevel,
       GetEffectiveContentSandboxLevel());
-  CrashReporter::RecordAnnotationU32(CrashReporter::Annotation::GpuSandboxLevel,
-                                     GetEffectiveGpuSandboxLevel());
-
-  // Include whether or not this instance is capable of content sandboxing
-  bool sSandboxCapable = false;
-
-  sSandboxCapable = SandboxInfo::Get().CanSandboxContent();
-
   CrashReporter::RecordAnnotationBool(
-      CrashReporter::Annotation::ContentSandboxCapable, sSandboxCapable);
+      CrashReporter::Annotation::ContentSandboxCapable,
+      sandboxInfo.CanSandboxContent());
 }
 #endif /* MOZ_SANDBOX */
 
@@ -4454,17 +4448,6 @@ nsresult XREMain::XRE_mainRun() {
     // Send Telemetry about Gecko version and buildid
     mozilla::glean::gecko::version.Set(nsDependentCString(gAppData->version));
     mozilla::glean::gecko::build_id.Set(nsDependentCString(gAppData->buildID));
-
-#if defined(MOZ_SANDBOX) && defined(XP_LINUX)
-    // If we're on Linux, we now have information about the OS capabilities
-    // available to us.
-    SandboxInfo sandboxInfo = SandboxInfo::Get();
-    // If we need telemetry probes for sandboxInfo bits, they can go here.
-
-    CrashReporter::RecordAnnotationU32(
-        CrashReporter::Annotation::ContentSandboxCapabilities,
-        sandboxInfo.AsInteger());
-#endif /* MOZ_SANDBOX && XP_LINUX */
 
 #if defined(MOZ_SANDBOX)
     AddSandboxAnnotations();

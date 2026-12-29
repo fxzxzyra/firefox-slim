@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 export var SandboxUtils = {
   _sandboxDisabledThisSession: false,
   /**
@@ -14,10 +12,6 @@ export var SandboxUtils = {
    */
   maybeWarnAboutMissingUserNamespaces:
     function SU_maybeWarnAboutMissingUserNamespaces(aWindow) {
-      if (AppConstants.platform !== "linux") {
-        return;
-      }
-
       // This would cover Flatpak, Snap or any "Packaged App" (e.g., Debian package)
       // Showing the notification on Flatpak would not be correct because of
       // existing Flatpak isolation (see Bug 1882881). And for Snap and

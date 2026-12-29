@@ -5,10 +5,6 @@
 
 #include "mozilla/GeckoArgs.h"
 
-#if defined(XP_OPENBSD) && defined(MOZ_SANDBOX)
-#  include "mozilla/SandboxSettings.h"
-#endif
-
 namespace mozilla::ipc {
 
 UtilityProcessImpl::~UtilityProcessImpl() = default;

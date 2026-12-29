@@ -266,12 +266,6 @@ ContentSandboxLevel:
   type: u32
   scope: report
 
-GpuSandboxLevel:
-  description: >
-    GPU sandbox level.
-  type: u32
-  scope: report
-
 CPUArchitecture:
   description: >
     Architecture of the CPU. One of the values described in `system_info.cpu_arch` of

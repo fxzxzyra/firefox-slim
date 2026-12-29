@@ -9,11 +9,6 @@
 #  include <string>
 #endif
 
-#ifdef __OpenBSD__
-#  include "mozilla/ipc/UtilityProcessSandboxing.h"
-#  include "nsXULAppAPI.h"
-#endif
-
 namespace mozilla {
 
 // Return the current sandbox level. This is the
@@ -21,31 +16,13 @@ namespace mozilla {
 // minimum allowed level. Returns 0 (disabled) if the env var
 // MOZ_DISABLE_CONTENT_SANDBOX is set.
 int GetEffectiveContentSandboxLevel();
-// Returns the "security.sandbox.gpu.level" preference, or 0 (disabled) if the
-// env var MOZ_DISABLE_GPU_SANDBOX is set.
-int GetEffectiveGpuSandboxLevel();
 
 #if defined(MOZ_PROFILE_GENERATE)
-#  if defined(XP_WIN)
-bool GetLlvmProfileDir(std::wstring& parentPath);
-#  else
 bool GetLlvmProfileDir(std::string& parentPath);
-#  endif
 #endif
 
 // Checks whether the effective content sandbox level is > 0.
 bool IsContentSandboxEnabled();
 
-bool IsGPUSandboxEnabled();
-
-#if defined(XP_MACOSX)
-int ClampFlashSandboxLevel(const int aLevel);
-#endif
-
-#if defined(__OpenBSD__)
-bool StartOpenBSDSandbox(GeckoProcessType type,
-                         ipc::SandboxingKind kind = ipc::SandboxingKind::COUNT);
-#endif
-
 }  // namespace mozilla
-#endif  // mozilla_SandboxPolicies_h
+#endif  // mozilla_SandboxSettings_h

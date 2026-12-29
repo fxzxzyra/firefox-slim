@@ -107,12 +107,11 @@ In WMF, H.264 has a software fallback. HEVC, VP9, AV1 and VP8 do not: the
 decoder returns `NS_ERROR_DOM_MEDIA_FATAL_ERR` when hardware acceleration is
 not available.
 
-## A hang in the RDD or GPU process
+## A hang in the RDD process
 
-To find out if the sandbox causes a hang or a failure in the RDD or GPU process,
-start Firefox once with `MOZ_DISABLE_RDD_SANDBOX=1` or
-`MOZ_DISABLE_GPU_SANDBOX=1` in the environment. Then start Firefox again
-without the variable.
+To check whether the RDD sandbox contributes to a hang, compare a run with
+`MOZ_DISABLE_RDD_SANDBOX=1` to a run without it. Use an isolated test profile
+and a trusted local sample.
 
 ## What a useful report has
 
