@@ -224,7 +224,6 @@ UNIFIED_SOURCES += [
     "ScrollbarDrawingGTK.cpp",
     "ScrollbarDrawingWin.cpp",
     "ScrollbarDrawingWin11.cpp",
-    "SharedWidgetUtils.cpp",
     "SwipeTracker.cpp",
     "TextEventDispatcher.cpp",
     "Theme.cpp",

@@ -21,7 +21,7 @@
 
 #include "GRefPtr.h"
 #include "MainThreadUtils.h"
-#include "WidgetUtils.h"
+#include "mozilla/WidgetUtils.h"
 #include "mozilla/dom/Promise.h"
 #include "nsIGlobalObject.h"
 #include "nsIPrintSettings.h"

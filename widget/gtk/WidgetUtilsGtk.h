@@ -20,12 +20,6 @@ class nsWindow;
 
 namespace mozilla::widget {
 
-class WidgetUtilsGTK {
- public:
-  /* See WidgetUtils::IsTouchDeviceSupportPresent(). */
-  static int32_t IsTouchDeviceSupportPresent();
-};
-
 bool IsMainWindowTransparent();
 
 bool GdkIsWaylandDisplay(GdkDisplay* display);

@@ -5,7 +5,6 @@
 
 #include "nsBaseFilePicker.h"
 
-#include "WidgetUtils.h"
 #include "mozilla/BasePrincipal.h"
 #include "mozilla/Components.h"
 #include "mozilla/StaticPrefs_browser.h"

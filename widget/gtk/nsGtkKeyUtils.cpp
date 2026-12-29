@@ -19,7 +19,7 @@
 #  include "X11UndefineNone.h"
 #endif
 #include "IMContextWrapper.h"
-#include "WidgetUtils.h"
+#include "mozilla/WidgetUtils.h"
 #include "WidgetUtilsGtk.h"
 #include "mozilla/MouseEvents.h"
 #include "mozilla/TextEventDispatcher.h"
@@ -1234,6 +1234,89 @@ void KeymapWrapper::InitInputEvent(WidgetInputEvent& aInputEvent,
   }
 }
 
+static uint32_t ComputeKeyCodeFromChar(uint32_t aCharCode) {
+  if (aCharCode >= 'A' && aCharCode <= 'Z') {
+    return aCharCode - 'A' + NS_VK_A;
+  }
+  if (aCharCode >= 'a' && aCharCode <= 'z') {
+    return aCharCode - 'a' + NS_VK_A;
+  }
+  if (aCharCode >= '0' && aCharCode <= '9') {
+    return aCharCode - '0' + NS_VK_0;
+  }
+  switch (aCharCode) {
+    case ' ':
+      return NS_VK_SPACE;
+    case '\t':
+      return NS_VK_TAB;
+    case ':':
+      return NS_VK_COLON;
+    case ';':
+      return NS_VK_SEMICOLON;
+    case '<':
+      return NS_VK_LESS_THAN;
+    case '=':
+      return NS_VK_EQUALS;
+    case '>':
+      return NS_VK_GREATER_THAN;
+    case '?':
+      return NS_VK_QUESTION_MARK;
+    case '@':
+      return NS_VK_AT;
+    case '^':
+      return NS_VK_CIRCUMFLEX;
+    case '!':
+      return NS_VK_EXCLAMATION;
+    case '"':
+      return NS_VK_DOUBLE_QUOTE;
+    case '#':
+      return NS_VK_HASH;
+    case '$':
+      return NS_VK_DOLLAR;
+    case '%':
+      return NS_VK_PERCENT;
+    case '&':
+      return NS_VK_AMPERSAND;
+    case '_':
+      return NS_VK_UNDERSCORE;
+    case '(':
+      return NS_VK_OPEN_PAREN;
+    case ')':
+      return NS_VK_CLOSE_PAREN;
+    case '*':
+      return NS_VK_ASTERISK;
+    case '+':
+      return NS_VK_PLUS;
+    case '|':
+      return NS_VK_PIPE;
+    case '-':
+      return NS_VK_HYPHEN_MINUS;
+    case '{':
+      return NS_VK_OPEN_CURLY_BRACKET;
+    case '}':
+      return NS_VK_CLOSE_CURLY_BRACKET;
+    case '~':
+      return NS_VK_TILDE;
+    case ',':
+      return NS_VK_COMMA;
+    case '.':
+      return NS_VK_PERIOD;
+    case '/':
+      return NS_VK_SLASH;
+    case '`':
+      return NS_VK_BACK_QUOTE;
+    case '[':
+      return NS_VK_OPEN_BRACKET;
+    case '\\':
+      return NS_VK_BACK_SLASH;
+    case ']':
+      return NS_VK_CLOSE_BRACKET;
+    case '\'':
+      return NS_VK_QUOTE;
+  }
+  return 0;
+}
+
 /* static */
 uint32_t KeymapWrapper::ComputeDOMKeyCode(const GdkEventKey* aGdkKeyEvent) {
   // If the keyval indicates it's a modifier key, we should use unshifted
@@ -1296,7 +1379,7 @@ uint32_t KeymapWrapper::ComputeDOMKeyCode(const GdkEventKey* aGdkKeyEvent) {
     // for a dead key produced by Shift+6), compute the keyCode from it.
     // This matches Chromium's behavior for dead keys. (Bug 2004800)
     if (IsBasicLatinLetterOrNumeral(keyvalWithoutModifier)) {
-      return WidgetUtils::ComputeKeyCodeFromChar(keyvalWithoutModifier);
+      return ComputeKeyCodeFromChar(keyvalWithoutModifier);
     }
     return 0;
   }
@@ -1349,7 +1432,7 @@ uint32_t KeymapWrapper::ComputeDOMKeyCode(const GdkEventKey* aGdkKeyEvent) {
   if (IsBasicLatinLetterOrNumeral(unmodifiedChar)) {
     // If the unmodified character is an ASCII alphabet or an ASCII
     // numeric, it's the best hint for deciding our keyCode.
-    return WidgetUtils::ComputeKeyCodeFromChar(unmodifiedChar);
+    return ComputeKeyCodeFromChar(unmodifiedChar);
   }
 
   // If the unmodified character is not an ASCII character, that means we
@@ -1367,7 +1450,7 @@ uint32_t KeymapWrapper::ComputeDOMKeyCode(const GdkEventKey* aGdkKeyEvent) {
     // layout. And also shifted character can be an ASCII numeric on
     // AZERTY keyboad layout.  Then, it's a good hint for deciding our
     // keyCode.
-    return WidgetUtils::ComputeKeyCodeFromChar(shiftedChar);
+    return ComputeKeyCodeFromChar(shiftedChar);
   }
 
   // If the shifted unmodified character isn't an ASCII character, we should
@@ -1390,7 +1473,7 @@ uint32_t KeymapWrapper::ComputeDOMKeyCode(const GdkEventKey* aGdkKeyEvent) {
       if (IsBasicLatinLetterOrNumeral(unmodCharLatin)) {
         // If the unmodified character is an ASCII alphabet or
         // an ASCII numeric, we should use it for the keyCode.
-        return WidgetUtils::ComputeKeyCodeFromChar(unmodCharLatin);
+        return ComputeKeyCodeFromChar(unmodCharLatin);
       }
       // If the unmodified character in the alternative ASCII capable
       // keyboard layout isn't an ASCII character, that means we couldn't
@@ -1403,7 +1486,7 @@ uint32_t KeymapWrapper::ComputeDOMKeyCode(const GdkEventKey* aGdkKeyEvent) {
       if (IsBasicLatinLetterOrNumeral(shiftedCharLatin)) {
         // If the shifted character is an ASCII alphabet or an ASCII
         // numeric, we should use it for the keyCode.
-        return WidgetUtils::ComputeKeyCodeFromChar(shiftedCharLatin);
+        return ComputeKeyCodeFromChar(shiftedCharLatin);
       }
       // If the shifted unmodified character in the alternative ASCII
       // capable keyboard layout isn't an ASCII character, we should
@@ -1417,8 +1500,8 @@ uint32_t KeymapWrapper::ComputeDOMKeyCode(const GdkEventKey* aGdkKeyEvent) {
   // If the key itself or with Shift state on active keyboard layout produces
   // an ASCII punctuation character, we should decide keyCode value with it.
   if (unmodifiedChar || shiftedChar) {
-    return WidgetUtils::ComputeKeyCodeFromChar(unmodifiedChar ? unmodifiedChar
-                                                              : shiftedChar);
+    return ComputeKeyCodeFromChar(unmodifiedChar ? unmodifiedChar
+                                                 : shiftedChar);
   }
 
   // If the key itself or with Shift state on alternative ASCII capable
@@ -1437,8 +1520,8 @@ uint32_t KeymapWrapper::ComputeDOMKeyCode(const GdkEventKey* aGdkKeyEvent) {
   // keys' keyCode value only if the key produces ASCII character by itself
   // or with Shift key.
   if (unmodCharLatin || shiftedCharLatin) {
-    return WidgetUtils::ComputeKeyCodeFromChar(
-        unmodCharLatin ? unmodCharLatin : shiftedCharLatin);
+    return ComputeKeyCodeFromChar(unmodCharLatin ? unmodCharLatin
+                                                 : shiftedCharLatin);
   }
 
   // Otherwise, let's decide keyCode value from the hardware_keycode
@@ -2117,7 +2200,7 @@ void KeymapWrapper::InitKeyEventFromCommitString(
              "InitKeyEventFromCommitString expects single character");
 
   char16_t commitChar = aCommitString.CharAt(0);
-  aKeyEvent.mKeyCode = WidgetUtils::ComputeKeyCodeFromChar(commitChar);
+  aKeyEvent.mKeyCode = ComputeKeyCodeFromChar(commitChar);
   aKeyEvent.mCharCode = commitChar;
   aKeyEvent.mKeyNameIndex = KEY_NAME_INDEX_USE_STRING;
   aKeyEvent.mKeyValue = aCommitString;

@@ -18,7 +18,6 @@
 #include "mozilla/BasicEvents.h"
 #include "mozilla/ClearOnShutdown.h"
 #include "mozilla/StaticPrefs_widget.h"
-#include "mozilla/WidgetUtils.h"
 #include "mozilla/WidgetUtilsGtk.h"
 #include "mozilla/widget/nsGtkHtmlUtils.h"
 #include "nsArrayUtils.h"

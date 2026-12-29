@@ -19,7 +19,6 @@
 #include "mozilla/ProfilerLabels.h"
 #include "mozilla/ProfilerThreadSleep.h"
 #include "mozilla/StaticPrefs_widget.h"
-#include "mozilla/WidgetUtils.h"
 #include "nsAppShell.h"
 #include "nsBaseAppShell.h"
 #include "nsCRT.h"

@@ -15,7 +15,6 @@
 #include "gfx2DGlue.h"
 #include "gfxPlatform.h"
 #include "mozilla/StaticPrefs_widget.h"
-#include "mozilla/WidgetUtils.h"
 #include "mozilla/gfx/DataSurfaceHelpers.h"
 #include "mozilla/gfx/Tools.h"
 

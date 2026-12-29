@@ -5,16 +5,57 @@
 #include "mozilla/WidgetUtils.h"
 
 #include "mozilla/Components.h"
+#include "mozilla/TextEvents.h"
 #include "mozilla/dom/ContentParent.h"
 #include "nsContentUtils.h"
+#include "nsIBaseWindow.h"
 #include "nsIBidiKeyboard.h"
+#include "nsIDocShell.h"
+#include "nsIDocShellTreeItem.h"
+#include "nsIInterfaceRequestorUtils.h"
 #include "nsIStringBundle.h"
+#include "nsIWidget.h"
+#include "nsPIDOMWindow.h"
+#include "nsPIDOMWindowInlines.h"
 #include "nsTArray.h"
-#include "prenv.h"
 
-namespace mozilla {
+namespace mozilla::widget {
 
-namespace widget {
+// static
+void WidgetUtils::Shutdown() {
+  WidgetKeyboardEvent::Shutdown();
+  InternalEditorInputEvent::Shutdown();
+}
+
+// static
+already_AddRefed<nsIWidget> WidgetUtils::DOMWindowToWidget(
+    nsPIDOMWindowOuter* aDOMWindow) {
+  nsCOMPtr<nsIWidget> widget;
+  nsCOMPtr<nsPIDOMWindowOuter> window = aDOMWindow;
+
+  if (window) {
+    nsCOMPtr<nsIBaseWindow> baseWin(do_QueryInterface(window->GetDocShell()));
+
+    while (!widget && baseWin) {
+      baseWin->GetParentWidget(getter_AddRefs(widget));
+      if (!widget) {
+        nsCOMPtr<nsIDocShellTreeItem> docShellAsItem(
+            do_QueryInterface(baseWin));
+        if (!docShellAsItem) return nullptr;
+
+        nsCOMPtr<nsIDocShellTreeItem> parent;
+        docShellAsItem->GetInProcessParent(getter_AddRefs(parent));
+
+        window = do_GetInterface(parent);
+        if (!window) return nullptr;
+
+        baseWin = do_QueryInterface(window->GetDocShell());
+      }
+    }
+  }
+
+  return widget.forget();
+}
 
 // static
 void WidgetUtils::SendBidiKeyboardInfoToContent() {
@@ -55,5 +96,4 @@ void WidgetUtils::GetBrandShortName(nsAString& aBrandName) {
   }
 }
 
-}  // namespace widget
-}  // namespace mozilla
+}  // namespace mozilla::widget

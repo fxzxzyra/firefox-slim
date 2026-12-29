@@ -24,7 +24,7 @@
 
 #ifdef MOZ_ENABLE_DBUS
 #  include "nsWindow.h"
-#  include "WidgetUtils.h"
+#  include "mozilla/WidgetUtils.h"
 #  include "mozilla/widget/AsyncDBus.h"
 #endif
 

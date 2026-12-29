@@ -11,7 +11,6 @@
 #include "mozilla/Services.h"
 #include "mozilla/UniquePtr.h"
 #include "mozilla/UniquePtrExtensions.h"
-#include "mozilla/WidgetUtils.h"
 #include "nsCRTGlue.h"
 #include "nsNetUtil.h"
 #include "nsProfileLock.h"

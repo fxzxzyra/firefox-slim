@@ -85,7 +85,7 @@
 #include "BrowserChild.h"
 #include "MediaManager.h"
 #include "ReferrerInfo.h"
-#include "WidgetUtils.h"
+#include "mozilla/WidgetUtils.h"
 #include "mozilla/PermissionDelegateHandler.h"
 #include "mozilla/dom/FormData.h"
 #include "mozilla/dom/MediaDevices.h"

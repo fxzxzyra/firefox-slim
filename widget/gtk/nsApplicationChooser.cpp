@@ -9,7 +9,7 @@
 
 #include <utility>
 
-#include "WidgetUtils.h"
+#include "mozilla/WidgetUtils.h"
 #include "mozilla/GRefPtr.h"
 #include "nsCExternalHandlerService.h"
 #include "nsComponentManagerUtils.h"

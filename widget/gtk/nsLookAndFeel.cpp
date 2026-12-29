@@ -20,7 +20,6 @@
 #include "GtkWidgets.h"
 #include "ScreenHelperGTK.h"
 #include "ScrollbarDrawing.h"
-#include "WidgetUtils.h"
 #include "gfxFontConstants.h"
 #include "gfxPlatformGtk.h"
 #include "gtk/gtk.h"
@@ -956,6 +955,28 @@ static int32_t ConvertGTKStepperStyleToMozillaScrollArrowStyle(
                           mozilla::LookAndFeel::eScrollArrow_StartForward);
 }
 
+static bool HasTouchscreen() {
+  GdkDisplay* display = gdk_display_get_default();
+  GdkDeviceManager* manager =
+      display ? gdk_display_get_device_manager(display) : nullptr;
+  if (!manager) {
+    return false;
+  }
+
+  GList* devices =
+      gdk_device_manager_list_devices(manager, GDK_DEVICE_TYPE_SLAVE);
+  bool found = false;
+  for (GList* item = devices; item; item = item->next) {
+    auto* device = static_cast<GdkDevice*>(item->data);
+    if (gdk_device_get_source(device) == GDK_SOURCE_TOUCHSCREEN) {
+      found = true;
+      break;
+    }
+  }
+  g_list_free(devices);
+  return found;
+}
+
 nsresult nsLookAndFeel::NativeGetInt(IntID aID, int32_t& aResult) {
   nsresult res = NS_OK;
 
@@ -1192,7 +1213,7 @@ nsresult nsLookAndFeel::NativeGetInt(IntID aID, int32_t& aResult) {
       break;
     }
     case IntID::TouchDeviceSupportPresent:
-      aResult = widget::WidgetUtilsGTK::IsTouchDeviceSupportPresent();
+      aResult = HasTouchscreen();
       break;
     case IntID::NativeMenubar:
       aResult = []() {

@@ -4,7 +4,7 @@
 
 #include "TaskbarProgress.h"
 
-#include "WidgetUtils.h"
+#include "mozilla/WidgetUtils.h"
 #include "mozilla/Logging.h"
 #include "nsPIDOMWindow.h"
 #include "nsWindow.h"

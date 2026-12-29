@@ -5,17 +5,13 @@
 #ifndef mozilla_WidgetUtils_h
 #define mozilla_WidgetUtils_h
 
-#include <cstdint>
-
 #include "mozilla/AlreadyAddRefed.h"
 #include "nsStringFwd.h"
 
 class nsIWidget;
 class nsPIDOMWindowOuter;
 
-namespace mozilla {
-
-namespace widget {
+namespace mozilla::widget {
 
 class WidgetUtils {
  public:
@@ -34,31 +30,6 @@ class WidgetUtils {
       nsPIDOMWindowOuter* aDOMWindow);
 
   /**
-   * Compute our keyCode value (NS_VK_*) from an ASCII character.
-   */
-  static uint32_t ComputeKeyCodeFromChar(uint32_t aCharCode);
-
-  /**
-   * Get unshifted charCode and shifted charCode for aKeyCode if the keyboad
-   * layout is a Latin keyboard layout.
-   *
-   * @param aKeyCode            Our keyCode (NS_VK_*).
-   * @param aIsCapsLock         TRUE if CapsLock is Locked.  Otherwise, FALSE.
-   *                            This is used only when aKeyCode is NS_VK_[0-9].
-   * @param aUnshiftedCharCode  CharCode for aKeyCode without Shift key.
-   *                            This may be zero if aKeyCode key doesn't input
-   *                            a Latin character.
-   *                            Note that must not be nullptr.
-   * @param aShiftedCharCode    CharCode for aKeyCOde with Shift key.
-   *                            This is always 0 when aKeyCode isn't
-   *                            NS_VK_[A-Z].
-   *                            Note that must not be nullptr.
-   */
-  static void GetLatinCharCodeForKeyCode(uint32_t aKeyCode, bool aIsCapsLock,
-                                         uint32_t* aUnshiftedCharCode,
-                                         uint32_t* aShiftedCharCode);
-
-  /**
    * Send bidi keyboard information to content process
    */
   static void SendBidiKeyboardInfoToContent();
@@ -69,7 +40,6 @@ class WidgetUtils {
   static void GetBrandShortName(nsAString& aBrandName);
 };
 
-}  // namespace widget
-}  // namespace mozilla
+}  // namespace mozilla::widget
 
 #endif  // mozilla_WidgetUtils_h

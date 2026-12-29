@@ -10,7 +10,6 @@
 #  include "X11UndefineNone.h"
 #endif
 
-#include "WidgetUtils.h"
 #include "gfxPlatform.h"
 #include "mozilla/dom/BrowsingContext.h"
 #include "mozilla/dom/CanonicalBrowsingContext.h"

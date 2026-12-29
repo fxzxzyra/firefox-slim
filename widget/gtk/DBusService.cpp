@@ -13,7 +13,6 @@
 
 #include "WidgetUtilsGtk.h"
 #include "mozilla/GUniquePtr.h"
-#include "mozilla/WidgetUtils.h"
 #include "mozilla/XREAppData.h"
 #include "nsAppRunner.h"
 #include "nsIObserverService.h"
