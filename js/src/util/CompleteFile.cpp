@@ -4,15 +4,12 @@
 
 #include "util/CompleteFile.h"
 
+#include <cerrno>
 #include <cstring>     // std::strcmp
 #include <stdio.h>     // FILE, fileno, fopen, fread
 #include <sys/stat.h>  // stat, fstat
 
-#ifdef __wasi__
-#  include "js/Vector.h"
-#endif  // __wasi__
-
-#include "js/CharacterEncoding.h"     // EncodeUtf8ToWide, EncodeUtf8ToNarrow
+#include "js/CharacterEncoding.h"     // EncodeUtf8ToNarrow
 #include "js/ErrorReport.h"           // JS_ReportErrorNumberUTF8
 #include "js/friend/ErrorMessages.h"  // js::GetErrorMessage, JSMSG_CANT_OPEN
 
@@ -38,10 +35,7 @@ bool js::ReadCompleteFile(JSContext* cx, FILE* fp, FileContents& buffer) {
     }
   }
 
-  // Read in the whole file. Note that we can't assume the data's length
-  // is actually st.st_size, because 1) some files lie about their size
-  // (/dev/zero and /dev/random), and 2) reading files in text mode on
-  // Windows collapses "\r\n" pairs to single \n characters.
+  // Read until EOF because special files may report an inaccurate size.
   for (;;) {
     uint8_t chunk[4096];
     size_t nread = fread(chunk, 1, sizeof(chunk), fp);
@@ -62,73 +56,21 @@ bool js::ReadCompleteFile(JSContext* cx, FILE* fp, FileContents& buffer) {
   return true;
 }
 
-#ifdef __wasi__
-static bool NormalizeWASIPath(const char* filename,
-                              js::Vector<char>* normalized, JSContext* cx) {
-  // On WASI, we need to collapse ".." path components for the capabilities
-  // that we pass to our unit tests to be reasonable; otherwise we need to
-  // grant "tests/script1.js/../lib.js" and "tests/script2.js/../lib.js"
-  // separately (because the check appears to be a prefix only).
-  for (const char* cur = filename; *cur; ++cur) {
-    if (std::strncmp(cur, "/../", 4) == 0) {
-      do {
-        if (normalized->empty()) {
-          JS_ReportErrorASCII(cx, "Path processing error");
-          return false;
-        }
-      } while (normalized->popCopy() != '/');
-      cur += 2;
-      continue;
-    }
-    if (!normalized->append(*cur)) {
-      return false;
-    }
-  }
-  if (!normalized->append('\0')) {
-    return false;
-  }
-  return true;
-}
-#endif
-
-static FILE* OpenFile(JSContext* cx, const char* filename) {
-#ifdef XP_WIN
-  JS::UniqueWideChars wideFilename = JS::EncodeUtf8ToWide(cx, filename);
-  if (!wideFilename) {
-    return nullptr;
-  }
-  return _wfopen(wideFilename.get(), L"r");
-#else
-  JS::UniqueChars narrowFilename = JS::EncodeUtf8ToNarrow(cx, filename);
-  if (!narrowFilename) {
-    return nullptr;
-  }
-  return fopen(narrowFilename.get(), "r");
-#endif
-}
-
-/*
- * Open a source file for reading. Supports "-" and nullptr to mean stdin. The
- * return value must be fclosed unless it is stdin.
- */
 bool js::AutoFile::open(JSContext* cx, const char* filename) {
   if (!filename || std::strcmp(filename, "-") == 0) {
     fp_ = stdin;
-  } else {
-#ifdef __wasi__
-    js::Vector<char> normalized(cx);
-    if (!NormalizeWASIPath(filename, &normalized, cx)) {
-      return false;
-    }
-    fp_ = OpenFile(cx, normalized.begin());
-#else
-    fp_ = OpenFile(cx, filename);
-#endif
-    if (!fp_) {
-      JS_ReportErrorNumberUTF8(cx, GetErrorMessage, nullptr, JSMSG_CANT_OPEN,
-                               filename, "No such file or directory");
-      return false;
-    }
+    return true;
+  }
+
+  JS::UniqueChars narrowFilename = JS::EncodeUtf8ToNarrow(cx, filename);
+  if (!narrowFilename) {
+    return false;
+  }
+  fp_ = fopen(narrowFilename.get(), "r");
+  if (!fp_) {
+    JS_ReportErrorNumberUTF8(cx, GetErrorMessage, nullptr, JSMSG_CANT_OPEN,
+                             filename, "No such file or directory");
+    return false;
   }
   return true;
 }

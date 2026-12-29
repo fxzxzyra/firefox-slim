@@ -7,7 +7,6 @@
 
 #include "mozilla/Attributes.h"  // MOZ_ALWAYS_INLINE, MOZ_COLD
 #include "mozilla/Likely.h"      // MOZ_LIKELY
-#include "mozilla/Variant.h"     // mozilla::Variant, mozilla::AsVariant
 
 #include <stddef.h>  // size_t
 
@@ -20,27 +19,9 @@
 
 struct JS_PUBLIC_API JSContext;
 
-#ifndef JS_STACK_GROWTH_DIRECTION
-#  ifdef __hppa
-#    define JS_STACK_GROWTH_DIRECTION (1)
-#  else
-#    define JS_STACK_GROWTH_DIRECTION (-1)
-#  endif
-#endif
-
 namespace js {
 
 class FrontendContext;
-
-#ifdef __wasi__
-extern MOZ_COLD JS_PUBLIC_API void IncWasiRecursionDepth(JSContext* cx);
-extern MOZ_COLD JS_PUBLIC_API void DecWasiRecursionDepth(JSContext* cx);
-extern MOZ_COLD JS_PUBLIC_API bool CheckWasiRecursionLimit(JSContext* cx);
-
-extern MOZ_COLD JS_PUBLIC_API void IncWasiRecursionDepth(FrontendContext* fc);
-extern MOZ_COLD JS_PUBLIC_API void DecWasiRecursionDepth(FrontendContext* fc);
-extern MOZ_COLD JS_PUBLIC_API bool CheckWasiRecursionLimit(FrontendContext* fc);
-#endif  // __wasi__
 
 // The minimum margin for stack limit to ensure that the periodic
 // AutoCheckRecursionLimit operation is sufficient.
@@ -80,76 +61,9 @@ class MOZ_RAII AutoCheckRecursionLimit {
 
   JS_PUBLIC_API JS::StackKind stackKindForCurrentPrincipal(JSContext* cx) const;
 
-#ifdef __wasi__
-  // The JSContext outlives AutoCheckRecursionLimit so it is safe to use raw
-  // pointer here.
-  mozilla::Variant<JSContext*, FrontendContext*> context_;
-#endif  // __wasi__
-
  public:
-  explicit MOZ_ALWAYS_INLINE AutoCheckRecursionLimit(JSContext* cx)
-#ifdef __wasi__
-      : context_(mozilla::AsVariant(cx))
-#endif  // __wasi__
-  {
-#ifdef __wasi__
-    incWasiRecursionDepth();
-#endif  // __wasi__
-  }
-
-  explicit MOZ_ALWAYS_INLINE AutoCheckRecursionLimit(FrontendContext* fc)
-#ifdef __wasi__
-      : context_(mozilla::AsVariant(fc))
-#endif  // __wasi__
-  {
-#ifdef __wasi__
-    incWasiRecursionDepth();
-#endif  // __wasi__
-  }
-
-  MOZ_ALWAYS_INLINE ~AutoCheckRecursionLimit() {
-#ifdef __wasi__
-    decWasiRecursionDepth();
-#endif  // __wasi__
-  }
-
-#ifdef __wasi__
-  MOZ_ALWAYS_INLINE void incWasiRecursionDepth() {
-    if (context_.is<JSContext*>()) {
-      JSContext* cx = context_.as<JSContext*>();
-      IncWasiRecursionDepth(cx);
-    } else {
-      FrontendContext* fc = context_.as<FrontendContext*>();
-      IncWasiRecursionDepth(fc);
-    }
-  }
-
-  MOZ_ALWAYS_INLINE void decWasiRecursionDepth() {
-    if (context_.is<JSContext*>()) {
-      JSContext* cx = context_.as<JSContext*>();
-      DecWasiRecursionDepth(cx);
-    } else {
-      FrontendContext* fc = context_.as<FrontendContext*>();
-      DecWasiRecursionDepth(fc);
-    }
-  }
-
-  MOZ_ALWAYS_INLINE bool checkWasiRecursionLimit() const {
-    if (context_.is<JSContext*>()) {
-      JSContext* cx = context_.as<JSContext*>();
-      if (!CheckWasiRecursionLimit(cx)) {
-        return false;
-      }
-    } else {
-      FrontendContext* fc = context_.as<FrontendContext*>();
-      if (!CheckWasiRecursionLimit(fc)) {
-        return false;
-      }
-    }
-
-    return true;
-  }
-#endif  // __wasi__
+  explicit AutoCheckRecursionLimit(JSContext*) {}
+  explicit AutoCheckRecursionLimit(FrontendContext*) {}
 
   AutoCheckRecursionLimit(const AutoCheckRecursionLimit&) = delete;
   void operator=(const AutoCheckRecursionLimit&) = delete;
@@ -185,12 +99,6 @@ extern MOZ_COLD JS_PUBLIC_API void ReportOverRecursed(FrontendContext* fc);
 MOZ_ALWAYS_INLINE bool AutoCheckRecursionLimit::checkLimitImpl(
     JS::NativeStackLimit limit, void* sp) const {
   JS_STACK_OOM_POSSIBLY_FAIL();
-
-#ifdef __wasi__
-  if (!checkWasiRecursionLimit()) {
-    return false;
-  }
-#endif  // __wasi__
 
 #if JS_STACK_GROWTH_DIRECTION > 0
   return MOZ_LIKELY(JS::NativeStackLimit(sp) < limit);

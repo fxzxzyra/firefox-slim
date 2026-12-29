@@ -1,5 +1,3 @@
-// |reftest| skip-if(winWidget) -- Windows doesn't accept IANA names for the TZ env variable
-
 // bug 158328
 inTimeZone("Europe/London", () => {
     let dt1 = new Date(2002, Month.July, 19, 16, 10, 55);

@@ -12,6 +12,7 @@
 #include "mozilla/Maybe.h"
 #include "mozilla/PodOperations.h"
 #include "mozilla/Sprintf.h"
+#include "mozilla/Variant.h"  // mozilla::AsVariant
 
 #include <algorithm>
 #include <cstdarg>
@@ -1555,16 +1556,12 @@ JS_GetExternalStringCallbacks(JSString* str) {
 
 static void SetNativeStackSize(JSContext* cx, JS::StackKind kind,
                                JS::NativeStackSize stackSize) {
-#ifdef __wasi__
-  cx->nativeStackLimit[kind] = JS::WASINativeStackLimit;
-#else   // __wasi__
   if (stackSize == 0) {
     cx->nativeStackLimit[kind] = JS::NativeStackLimitMax;
   } else {
     cx->nativeStackLimit[kind] =
         JS::GetNativeStackLimit(cx->nativeStackBase(), stackSize - 1);
   }
-#endif  // !__wasi__
 }
 
 JS_PUBLIC_API void JS_SetNativeStackQuota(

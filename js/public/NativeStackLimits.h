@@ -8,8 +8,15 @@
 #include "mozilla/Assertions.h"  // MOZ_ASSERT
 
 #include <stddef.h>  // size_t
-#include <stdint.h>  // uint32_t, uintptr_t, UINTPTR_MAX
-#include <utility>   // std::move
+#include <stdint.h>  // uintptr_t, UINTPTR_MAX
+
+#ifndef JS_STACK_GROWTH_DIRECTION
+#  ifdef __hppa
+#    define JS_STACK_GROWTH_DIRECTION (1)
+#  else
+#    define JS_STACK_GROWTH_DIRECTION (-1)
+#  endif
+#endif
 
 namespace JS {
 
@@ -27,22 +34,15 @@ constexpr NativeStackLimit NativeStackLimitMin = UINTPTR_MAX;
 constexpr NativeStackLimit NativeStackLimitMax = 0;
 #endif
 
-#ifdef __wasi__
-// We build with the "stack-first" wasm-ld option, so the stack grows downward
-// toward zero. Let's set a limit just a bit above this so that we catch an
-// overflow before a Wasm trap occurs.
-constexpr NativeStackLimit WASINativeStackLimit = 1024;
-#endif  // __wasi__
-
 inline NativeStackLimit GetNativeStackLimit(NativeStackBase base,
                                             NativeStackSize size) {
 #if JS_STACK_GROWTH_DIRECTION > 0
   MOZ_ASSERT(base <= size_t(-1) - size);
   return base + size - 1;
-#else   // stack grows up
+#else
   MOZ_ASSERT(base >= size);
   return base - (size - 1);
-#endif  // stack grows down
+#endif
 }
 
 }  // namespace JS

@@ -26,9 +26,7 @@
 using namespace js::wasm;
 
 Context::Context()
-    : triedToInstallSignalHandlers(false),
-      haveSignalHandlers(false),
-      stackLimit(JS::NativeStackLimitMin)
+    : stackLimit(JS::NativeStackLimitMin)
 #ifdef ENABLE_WASM_JSPI
       ,
       mainStackTarget_(),

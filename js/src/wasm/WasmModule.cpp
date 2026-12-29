@@ -37,6 +37,7 @@
 #include "wasm/WasmModuleTypes.h"
 #include "wasm/WasmPI.h"
 #include "wasm/WasmSerialize.h"
+#include "wasm/WasmSignalHandlers.h"
 #include "wasm/WasmUtility.h"
 
 #include "debugger/DebugAPI-inl.h"
@@ -883,7 +884,7 @@ static bool CreateExportObject(
 bool Module::instantiate(JSContext* cx, ImportValues& imports,
                          HandleObject instanceProto,
                          MutableHandle<WasmInstanceObject*> instance) const {
-  MOZ_RELEASE_ASSERT(cx->wasm().haveSignalHandlers);
+  MOZ_RELEASE_ASSERT(wasm::SignalHandlersInstalled());
 
   if (!GlobalObject::ensureConstructor(cx, cx->global(), JSProto_WebAssembly)) {
     return false;

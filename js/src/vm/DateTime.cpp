@@ -15,13 +15,11 @@
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
+#include <limits.h>
 #include <string_view>
 #include <time.h>
-
-#if !defined(XP_WIN)
-#  include <limits.h>
-#  include <unistd.h>
-#endif /* !defined(XP_WIN) */
+#include <unistd.h>
 
 #if JS_HAS_INTL_API
 #  include "builtin/intl/FormatBuffer.h"
@@ -37,41 +35,9 @@
 #include "vm/Realm.h"
 
 static bool ComputeLocalTime(time_t local, struct tm* ptm) {
-  // Neither localtime_s nor localtime_r are required to act as if tzset has
-  // been called, therefore we need to explicitly call it to ensure any time
-  // zone changes are correctly picked up.
-
-#if defined(_WIN32)
-  _tzset();
-  return localtime_s(ptm, &local) == 0;
-#elif defined(HAVE_LOCALTIME_R)
-#  ifndef __wasi__
+  // localtime_r need not reload TZ after the environment changes.
   tzset();
-#  endif
   return localtime_r(&local, ptm);
-#else
-  struct tm* otm = localtime(&local);
-  if (!otm) {
-    return false;
-  }
-  *ptm = *otm;
-  return true;
-#endif
-}
-
-static bool ComputeUTCTime(time_t t, struct tm* ptm) {
-#if defined(_WIN32)
-  return gmtime_s(ptm, &t) == 0;
-#elif defined(HAVE_GMTIME_R)
-  return gmtime_r(&t, ptm);
-#else
-  struct tm* otm = gmtime(&t);
-  if (!otm) {
-    return false;
-  }
-  *ptm = *otm;
-  return true;
-#endif
 }
 
 /*
@@ -134,7 +100,7 @@ static int32_t UTCToLocalStandardOffsetSeconds() {
   // Break down the time corresponding to the no-DST |local| into UTC-based
   // components.
   struct tm utc;
-  if (!ComputeUTCTime(currentNoDST, &utc)) {
+  if (!gmtime_r(&currentNoDST, &utc)) {
     return 0;
   }
 
@@ -595,56 +561,6 @@ JS_PUBLIC_API void JS::ResetTimeZone() {
 }
 
 #if JS_HAS_INTL_API
-#  if defined(XP_WIN)
-static bool IsOlsonCompatibleWindowsTimeZoneId(std::string_view tz) {
-  // ICU ignores the TZ environment variable on Windows and instead directly
-  // invokes Win API functions to retrieve the current time zone. But since
-  // we're still using the POSIX-derived localtime_s() function on Windows
-  // and localtime_s() does return a time zone adjusted value based on the
-  // TZ environment variable, we need to manually adjust the default ICU
-  // time zone if TZ is set.
-  //
-  // Windows supports the following format for TZ: tzn[+|-]hh[:mm[:ss]][dzn]
-  // where "tzn" is the time zone name for standard time, the time zone
-  // offset is positive for time zones west of GMT, and "dzn" is the
-  // optional time zone name when daylight savings are observed. Daylight
-  // savings are always based on the U.S. daylight saving rules, that means
-  // for example it's not possible to use "TZ=CET-1CEST" to select the IANA
-  // time zone "CET".
-  //
-  // When comparing this restricted format for TZ to all IANA time zone
-  // names, the following time zones are in the intersection of what's
-  // supported by Windows and is also a valid IANA time zone identifier.
-  //
-  // Even though the time zone offset is marked as mandatory on MSDN, it
-  // appears it defaults to zero when omitted. This in turn means we can
-  // also allow the time zone identifiers "UCT", "UTC", and "GMT".
-
-  static const char* const allowedIds[] = {
-      // From tzdata's "northamerica" file:
-      "EST5EDT",
-      "CST6CDT",
-      "MST7MDT",
-      "PST8PDT",
-
-      // From tzdata's "backward" file:
-      "GMT+0",
-      "GMT-0",
-      "GMT0",
-      "UCT",
-      "UTC",
-
-      // From tzdata's "etcetera" file:
-      "GMT",
-  };
-  for (const auto& allowedId : allowedIds) {
-    if (tz == allowedId) {
-      return true;
-    }
-  }
-  return false;
-}
-#  else
 static std::string_view TZContainsAbsolutePath(std::string_view tzVar) {
   // A TZ environment variable may be an absolute path. The path
   // format of TZ may begin with a colon. (ICU handles relative paths.)
@@ -723,14 +639,7 @@ static bool ReadTimeZoneLink(std::string_view tz,
   // Four hops should be a reasonable limit for most use cases.
   constexpr uint32_t FollowDepthLimit = 4;
 
-#    ifdef PATH_MAX
-  constexpr size_t PathMax = PATH_MAX;
-#    else
-  constexpr size_t PathMax = 4096;
-#    endif
-  static_assert(PathMax > 0, "PathMax should be larger than zero");
-
-  char linkName[PathMax];
+  char linkName[PATH_MAX];
   constexpr size_t linkNameLen =
       std::size(linkName) - 1;  // -1 to null-terminate.
 
@@ -742,7 +651,7 @@ static bool ReadTimeZoneLink(std::string_view tz,
   tz.copy(linkName, tz.length());
   linkName[tz.length()] = '\0';
 
-  char linkTarget[PathMax];
+  char linkTarget[PATH_MAX];
   constexpr size_t linkTargetLen =
       std::size(linkTarget) - 1;  // -1 to null-terminate.
 
@@ -802,50 +711,18 @@ static bool ReadTimeZoneLink(std::string_view tz,
   }
   return result.append(timeZone.data(), timeZone.length());
 }
-#  endif /* defined(XP_WIN) */
-#endif   /* JS_HAS_INTL_API */
+#endif /* JS_HAS_INTL_API */
 
 void js::DateTimeInfo::internalResyncICUDefaultTimeZone() {
 #if JS_HAS_INTL_API
   if (const char* tzenv = std::getenv("TZ")) {
-    std::string_view tz(tzenv);
-
-    mozilla::Span<const char> tzid;
-
-#  if defined(XP_WIN)
-    // If TZ is set and its value is valid under Windows' and IANA's time zone
-    // identifier rules, update the ICU default time zone to use this value.
-    if (IsOlsonCompatibleWindowsTimeZoneId(tz)) {
-      tzid = mozilla::Span(tz.data(), tz.length());
-    } else {
-      // If |tz| isn't a supported time zone identifier, use the default Windows
-      // time zone for ICU.
-      // TODO: Handle invalid time zone identifiers (bug 342068).
+    // ICU handles ordinary names. Resolve absolute paths and symlinks
+    // ourselves, including paths prefixed with a colon (ICU-13694).
+    TimeZoneIdentifierVector tzid;
+    auto path = TZContainsAbsolutePath(tzenv);
+    if (!path.empty() && !ReadTimeZoneLink(path, tzid)) {
+      return;
     }
-#  else
-    // The TZ environment variable allows both absolute and relative paths,
-    // optionally beginning with a colon (':'). (Relative paths, without the
-    // colon, are just Olson time zone names.)  We need to handle absolute paths
-    // ourselves, including handling that they might be symlinks.
-    // <https://unicode-org.atlassian.net/browse/ICU-13694>
-    TimeZoneIdentifierVector tzidVector;
-    std::string_view tzlink = TZContainsAbsolutePath(tz);
-    if (!tzlink.empty()) {
-      if (!ReadTimeZoneLink(tzlink, tzidVector)) {
-        // Ignore OOM.
-        return;
-      }
-      tzid = tzidVector;
-    }
-
-#    ifdef ANDROID
-    // ICU ignores the TZ environment variable on Android. If it doesn't contain
-    // an absolute path, try to parse it as a time zone name.
-    else if (IsTimeZoneId(tz)) {
-      tzid = mozilla::Span(tz.data(), tz.length());
-    }
-#    endif
-#  endif /* defined(XP_WIN) */
 
     if (!tzid.empty()) {
       auto result = mozilla::intl::TimeZone::SetDefaultTimeZone(tzid);

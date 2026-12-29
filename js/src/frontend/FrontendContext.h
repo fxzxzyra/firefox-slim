@@ -10,6 +10,7 @@
 #include "mozilla/Attributes.h"  // MOZ_STACK_CLASS
 #include "mozilla/Maybe.h"       // mozilla::Maybe
 
+#include <pthread.h>  // pthread_t
 #include <stddef.h>  // size_t
 
 #include "js/AllocPolicy.h"  // SystemAllocPolicy, AllocFunction
@@ -106,7 +107,7 @@ class FrontendContext {
   bool allowCancellingCompilation_ = false;
 
   // The thread ID where the native stack limit is set.
-  mozilla::Maybe<size_t> stackLimitThreadId_;
+  mozilla::Maybe<pthread_t> stackLimitThreadId_;
 
   // The stack pointer where the AutoCheckRecursionLimit check is performed
   // last time.
@@ -237,12 +238,6 @@ class FrontendContext {
   void clearErrors();
   // Clear warnings only.
   void clearWarnings();
-
-#ifdef __wasi__
-  void incWasiRecursionDepth();
-  void decWasiRecursionDepth();
-  bool checkWasiRecursionLimit();
-#endif  // __wasi__
 
 #ifdef DEBUG
   void setAllowCancellingCompilation() { allowCancellingCompilation_ = true; }

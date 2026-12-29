@@ -60,11 +60,7 @@ JS::FilenameValidationCallback js::gFilenameValidationCallback = nullptr;
 
 namespace js {
 
-#ifndef __wasi__
 bool gCanUseExtraThreads = true;
-#else
-bool gCanUseExtraThreads = false;
-#endif
 }  // namespace js
 
 void js::DisableExtraThreads() { gCanUseExtraThreads = false; }
@@ -147,10 +143,8 @@ JSRuntime::JSRuntime(JSRuntime* parentRuntime)
   JS_COUNT_CTOR(JSRuntime);
   liveRuntimesCount++;
 
-#ifndef __wasi__
   // See function comment for why we call this now, not in JS_Init().
-  wasm::EnsureEagerProcessSignalHandlers();
-#endif  // __wasi__
+  wasm::EnsureProcessSignalHandlers();
 }
 
 JSRuntime::~JSRuntime() {

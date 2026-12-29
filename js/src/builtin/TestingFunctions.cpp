@@ -28,11 +28,7 @@
 #include <ctime>
 #include <utility>
 
-#if defined(XP_UNIX) && !defined(XP_DARWIN)
-#  include <time.h>
-#else
-#  include <chrono>
-#endif
+#include <time.h>
 
 #include "fdlibm.h"
 #include "jsapi.h"
@@ -5378,21 +5374,12 @@ static bool DumpHeap(JSContext* cx, unsigned argc, Value* vp) {
       if (!fileNameBytes) {
         return false;
       }
-#ifdef XP_WIN
-      UniqueWideChars wideFileNameBytes =
-          JS::EncodeUtf8ToWide(cx, fileNameBytes.get());
-      if (!wideFileNameBytes) {
-        return false;
-      }
-      dumpFile = _wfopen(wideFileNameBytes.get(), L"w");
-#else
       UniqueChars narrowFileNameBytes =
           JS::EncodeUtf8ToNarrow(cx, fileNameBytes.get());
       if (!narrowFileNameBytes) {
         return false;
       }
       dumpFile = fopen(narrowFileNameBytes.get(), "w");
-#endif
       if (!dumpFile) {
         JS_ReportErrorUTF8(cx, "can't open %s", fileNameBytes.get());
         return false;
@@ -8920,41 +8907,12 @@ static bool GetTimeZone(JSContext* cx, unsigned argc, Value* vp) {
     return false;
   }
 
-#ifndef __wasi__
-  auto getTimeZone = [](std::time_t* now) -> const char* {
-    std::tm local{};
-#  if defined(_WIN32)
-    _tzset();
-    if (localtime_s(&local, now) == 0) {
-      return _tzname[local.tm_isdst > 0];
-    }
-#  else
-    tzset();
-#    if defined(HAVE_LOCALTIME_R)
-    if (localtime_r(now, &local)) {
-#    else
-    std::tm* localtm = std::localtime(now);
-    if (localtm) {
-      local = *localtm;
-#    endif /* HAVE_LOCALTIME_R */
-
-#    if defined(HAVE_TM_ZONE_TM_GMTOFF)
-      return local.tm_zone;
-#    else
-      return tzname[local.tm_isdst > 0];
-#    endif /* HAVE_TM_ZONE_TM_GMTOFF */
-    }
-#  endif   /* _WIN32 */
-    return nullptr;
-  };
-
   std::time_t now = std::time(nullptr);
-  if (now != static_cast<std::time_t>(-1)) {
-    if (const char* tz = getTimeZone(&now)) {
-      return ReturnStringCopy(cx, args, tz);
-    }
+  std::tm local{};
+  tzset();
+  if (now != std::time_t(-1) && localtime_r(&now, &local) && local.tm_zone) {
+    return ReturnStringCopy(cx, args, local.tm_zone);
   }
-#endif /* __wasi__ */
   args.rval().setUndefined();
   return true;
 }
@@ -8974,23 +8932,6 @@ static bool SetTimeZone(JSContext* cx, unsigned argc, Value* vp) {
     return false;
   }
 
-#ifndef __wasi__
-  auto setTimeZone = [](const char* value) {
-#  if defined(_WIN32)
-    return _putenv_s("TZ", value) == 0;
-#  else
-    return setenv("TZ", value, true) == 0;
-#  endif /* _WIN32 */
-  };
-
-  auto unsetTimeZone = []() {
-#  if defined(_WIN32)
-    return _putenv_s("TZ", "") == 0;
-#  else
-    return unsetenv("TZ") == 0;
-#  endif /* _WIN32 */
-  };
-
   if (args[0].isString() && !args[0].toString()->empty()) {
     Rooted<JSString*> str(cx, args[0].toString());
     if (!str) {
@@ -9003,26 +8944,20 @@ static bool SetTimeZone(JSContext* cx, unsigned argc, Value* vp) {
       return false;
     }
 
-    if (!setTimeZone(timeZone.get())) {
+    if (setenv("TZ", timeZone.get(), 1) != 0) {
       JS_ReportErrorASCII(cx, "Failed to set 'TZ' environment variable");
       return false;
     }
   } else {
-    if (!unsetTimeZone()) {
+    if (unsetenv("TZ") != 0) {
       JS_ReportErrorASCII(cx, "Failed to unset 'TZ' environment variable");
       return false;
     }
   }
 
-#  if defined(_WIN32)
-  _tzset();
-#  else
   tzset();
-#  endif /* _WIN32 */
-
   JS::ResetTimeZone();
 
-#endif /* __wasi__ */
   args.rval().setUndefined();
   return true;
 }
@@ -9235,9 +9170,6 @@ static bool MonotonicNow(JSContext* cx, unsigned argc, Value* vp) {
   CallArgs args = CallArgsFromVp(argc, vp);
   double now;
 
-// The std::chrono symbols are too new to be present in STL on all platforms we
-// care about, so use raw POSIX clock APIs when it might be necessary.
-#if defined(XP_UNIX) && !defined(XP_DARWIN)
   auto ComputeNow = [](const timespec& ts) {
     return ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
   };
@@ -9269,13 +9201,6 @@ static bool MonotonicNow(JSContext* cx, unsigned argc, Value* vp) {
       spinLock = false;
     }
   }
-#else
-  using std::chrono::duration_cast;
-  using std::chrono::milliseconds;
-  using std::chrono::steady_clock;
-  now = duration_cast<milliseconds>(steady_clock::now().time_since_epoch())
-            .count();
-#endif  // XP_UNIX && !XP_DARWIN
 
   args.rval().setNumber(now);
   return true;

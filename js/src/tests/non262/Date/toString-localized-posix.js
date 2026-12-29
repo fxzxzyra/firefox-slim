@@ -3,7 +3,7 @@
 // Date.prototype.toString includes a localized time zone name comment.
 
 // Repeats the test from "toString-localized.js", but uses POSIX instead of IANA
-// names for the time zones. This allows to run these tests on Windows, too.
+// names for the time zones.
 
 inTimeZone("PST8PDT", () => {
     let dt = new Date(2018, Month.July, 14);

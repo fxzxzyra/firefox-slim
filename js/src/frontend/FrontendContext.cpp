@@ -4,15 +4,6 @@
 
 #include "frontend/FrontendContext.h"
 
-#ifdef _WIN32
-// clang-format off
-#  include "util/WindowsWrapper.h"
-#  include <process.h>  // GetCurrentThreadId
-// clang-format on
-#else
-#  include <pthread.h>  // pthread_self
-#endif
-
 #include "gc/GC.h"
 #include "js/AllocPolicy.h"  // js::ReportOutOfMemory
 #include "js/experimental/CompileScript.h"
@@ -51,15 +42,11 @@ FrontendContext::~FrontendContext() {
 }
 
 void FrontendContext::setStackQuota(JS::NativeStackSize stackSize) {
-#ifdef __wasi__
-  stackLimit_ = JS::WASINativeStackLimit;
-#else   // __wasi__
   if (stackSize == 0) {
     stackLimit_ = JS::NativeStackLimitMax;
   } else {
     stackLimit_ = JS::GetNativeStackLimit(GetNativeStackBase(), stackSize - 1);
   }
-#endif  // !__wasi__
 
 #ifdef DEBUG
   setNativeStackLimitThread();
@@ -263,18 +250,8 @@ JS_PUBLIC_API bool JS::ConvertFrontendErrorsToRuntimeErrors(
 }
 
 #ifdef DEBUG
-static size_t GetTid() {
-#  if defined(_WIN32)
-  return size_t(GetCurrentThreadId());
-#  elif defined(__wasm__)
-  return 1;
-#  else
-  return size_t(pthread_self());
-#  endif
-}
-
 void FrontendContext::setNativeStackLimitThread() {
-  stackLimitThreadId_.emplace(GetTid());
+  stackLimitThreadId_.emplace(pthread_self());
 }
 
 void FrontendContext::assertNativeStackLimitThread() {
@@ -282,42 +259,9 @@ void FrontendContext::assertNativeStackLimitThread() {
     return;
   }
 
-  MOZ_ASSERT(*stackLimitThreadId_ == GetTid());
+  MOZ_ASSERT(pthread_equal(*stackLimitThreadId_, pthread_self()));
 }
 #endif
-
-#ifdef __wasi__
-void FrontendContext::incWasiRecursionDepth() {
-  if (maybeCx_) {
-    IncWasiRecursionDepth(maybeCx_);
-  }
-}
-
-void FrontendContext::decWasiRecursionDepth() {
-  if (maybeCx_) {
-    DecWasiRecursionDepth(maybeCx_);
-  }
-}
-
-bool FrontendContext::checkWasiRecursionLimit() {
-  if (maybeCx_) {
-    return CheckWasiRecursionLimit(maybeCx_);
-  }
-  return true;
-}
-
-JS_PUBLIC_API void js::IncWasiRecursionDepth(FrontendContext* fc) {
-  fc->incWasiRecursionDepth();
-}
-
-JS_PUBLIC_API void js::DecWasiRecursionDepth(FrontendContext* fc) {
-  fc->decWasiRecursionDepth();
-}
-
-JS_PUBLIC_API bool js::CheckWasiRecursionLimit(FrontendContext* fc) {
-  return fc->checkWasiRecursionLimit();
-}
-#endif  // __wasi__
 
 FrontendContext* js::NewFrontendContext(
     const JS::FrontendContextCreationOptions* options /* = nullptr */) {

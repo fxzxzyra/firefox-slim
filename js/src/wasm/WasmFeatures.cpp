@@ -282,7 +282,7 @@ bool wasm::HasSupport(JSContext* cx) {
   }
   // Do not check for compiler availability, as that may be run-time variant.
   // For HasSupport() we want a stable answer depending only on prefs.
-  return prefEnabled && HasPlatformSupport() && EnsureFullSignalHandlers(cx);
+  return prefEnabled && HasPlatformSupport() && SignalHandlersInstalled();
 }
 
 bool wasm::StreamingCompilationAvailable(JSContext* cx) {

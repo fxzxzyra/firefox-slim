@@ -1,4 +1,4 @@
-// |reftest| skip-if(winWidget||!this.hasOwnProperty("Intl")) -- Windows doesn't accept IANA names for the TZ env variable; Requires ICU time zone support
+// |reftest| skip-if(!this.hasOwnProperty("Intl")) -- Requires ICU time zone support
 
 // The legacy POSIX-style time zones are aliases for the corresponding city time
 // zones when used as the default time zone.

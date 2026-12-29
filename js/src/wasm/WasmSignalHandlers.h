@@ -25,25 +25,12 @@ namespace wasm {
 
 using RegisterState = JS::ProfilingFrameIterator::RegisterState;
 
-// This function performs the low-overhead signal handler initialization that we
-// want to do eagerly to ensure a more-deterministic global process state. This
-// is especially relevant for signal handlers since handler ordering depends on
-// installation order: the wasm signal handler must run *before* the other crash
-// handlers (breakpad) and since POSIX signal handlers work LIFO, this function
-// needs to be called at the end of the startup process, after the other two
-// handlers have been installed. Currently, this is achieved by having
-// JSRuntime() call this function. There can be multiple JSRuntimes per process
-// so this function can thus be called multiple times, having no effect after
-// the first call.
-void EnsureEagerProcessSignalHandlers();
+// Install once from JSRuntime construction, after the crash handlers so
+// Wasm can handle its traps before forwarding unrelated faults.
+void EnsureProcessSignalHandlers();
 
-// Assuming EnsureEagerProcessSignalHandlers() has already been called,
-// this function performs the full installation of signal handlers which must
-// be performed per-thread/JSContext. This operation may incur some overhead and
-// so should be done only when needed to use wasm. Currently, this is done in
-// wasm::HasPlatformSupport() which is called when deciding whether to expose
-// the 'WebAssembly' object on the global object.
-bool EnsureFullSignalHandlers(JSContext* cx);
+// Always false in builds without a JIT backend.
+bool SignalHandlersInstalled();
 
 // Return whether, with the given simulator register state, a memory access to
 // 'addr' of size 'numBytes' needs to trap and, if so, where the simulator

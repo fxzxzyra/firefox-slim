@@ -1286,19 +1286,6 @@ def wasm_has_heapreg(simulator, target):
 
 set_define("WASM_HAS_HEAPREG", wasm_has_heapreg)
 
-# Check for tm_zone, tm_gmtoff in struct tm
-# ===================================================
-with only_when(compile_environment):
-    set_define(
-        "HAVE_TM_ZONE_TM_GMTOFF",
-        c_compiler.try_compile(
-            includes=["time.h"],
-            body="struct tm tm; tm.tm_zone = 0; tm.tm_gmtoff = 1;",
-            check_msg="for tm_zone and tm_gmtoff in struct tm",
-        ),
-    )
-
-
 # Optimization flags
 # ==============================================================
 @depends(target_has_linux_kernel, configured_moz_optimize_flags, when=compile_environment)
@@ -1357,8 +1344,6 @@ set_config("JS_CONFIG_MOZ_JS_LIBS", js_config_moz_js_libs)
 # ==============================================================
 with only_when(compile_environment):
     set_define("HAVE_GETPAGESIZE", check_symbol("getpagesize"))
-    set_define("HAVE_GMTIME_R", check_symbol("gmtime_r"))
-    set_define("HAVE_LOCALTIME_R", check_symbol("localtime_r"))
     set_define("HAVE_GETTID", check_symbol("gettid"))
     set_define("HAVE_SETPRIORITY", check_symbol("setpriority"))
     set_define("HAVE_SYSCALL", check_symbol("syscall"))

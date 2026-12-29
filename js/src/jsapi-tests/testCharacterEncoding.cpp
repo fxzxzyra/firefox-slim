@@ -2,104 +2,16 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#include "mozilla/TextUtils.h"
+#include "mozilla/ScopeExit.h"
 
-#include <clocale>
+#include <algorithm>
+#include <locale.h>
 #include <cstring>
 #include <cwchar>
 #include <string_view>
 
 #include "js/CharacterEncoding.h"
 #include "jsapi-tests/tests.h"
-
-static bool EqualsIgnoreCase(const char* xs, const char* ys) {
-  while (*xs && *ys) {
-    char x = *xs++;
-    char y = *ys++;
-
-    // Convert both to lower-case.
-    if (mozilla::IsAsciiAlpha(x) && mozilla::IsAsciiAlpha(y)) {
-      x |= 0x20;
-      y |= 0x20;
-    }
-
-    // Fail if the characters aren't the same.
-    if (x != y) {
-      return false;
-    }
-  }
-
-  // Both strings must be read to the end.
-  return !*xs && !*ys;
-}
-
-class ToUTF8Locale {
-  const char* previousLocale_ = nullptr;
-  const char* defaultLocale_ = nullptr;
-  bool supported_ = false;
-
- public:
-  ToUTF8Locale() {
-    // Store the old locale so we can reset it in the destructor.
-    previousLocale_ = std::setlocale(LC_ALL, nullptr);
-
-    // Query the system default locale.  It appears the returned string is
-    // valid only up until the next call to std::setlocale, but we need it to
-    // stay alive beyond that, hence the strdup.  The POSIX spec for setlocale
-    // says "The returned string pointer might be invalidated or the string
-    // content might be overwritten by a subsequent call to setlocale()".
-    defaultLocale_ = std::setlocale(LC_ALL, "");
-    if (defaultLocale_) {
-      defaultLocale_ = strdup(defaultLocale_);
-    }
-    if (!defaultLocale_) {
-      // std::setlocale returns nullptr on failure.
-      return;
-    }
-
-    // Switch the default locale to be UTF-8 aware.
-    const char* newLocale = std::setlocale(LC_ALL, "en_US.UTF-8");
-    if (!newLocale) {
-      // std::setlocale returns nullptr on failure.
-      return;
-    }
-
-    const char* defaultCodepage = std::strchr(defaultLocale_, '.');
-    const char* newCodepage = std::strchr(newLocale, '.');
-
-    // Return if either the default or new locale don't contain a code-page.
-    if (!defaultCodepage || !newCodepage) {
-      return;
-    }
-
-    // Skip past the '.'.
-    defaultCodepage++;
-    newCodepage++;
-
-    // UTF-8 is supported when the default locale and new locale support it:
-    //
-    // The default locale needs to support UTF-8, because this test is compiled
-    // using the default locale.
-    //
-    // The new locale needs to support UTF-8 to ensure UTF-8 encoding works at
-    // runtime.
-    supported_ = EqualsIgnoreCase(defaultCodepage, "UTF-8") &&
-                 EqualsIgnoreCase(newCodepage, "UTF-8");
-  }
-
-  bool supported() const { return supported_; }
-
-  ~ToUTF8Locale() {
-    // Restore the previous locale.
-    if (previousLocale_) {
-      std::setlocale(LC_ALL, previousLocale_);
-    }
-    if (defaultLocale_) {
-      free((void*)defaultLocale_);
-      defaultLocale_ = nullptr;
-    }
-  }
-};
 
 BEGIN_TEST(testCharacterEncoding_narrow_to_utf8) {
   // Assume the narrow charset is ASCII-compatible. ASCII to UTF-8 conversion is
@@ -140,14 +52,6 @@ BEGIN_TEST(testCharacterEncoding_wide_to_utf8) {
 END_TEST(testCharacterEncoding_wide_to_utf8)
 
 BEGIN_TEST(testCharacterEncoding_wide_to_utf8_non_ascii) {
-  // Change the locale to be UTF-8 aware for the emoji string.
-  ToUTF8Locale utf8locale;
-
-  // Skip this test if UTF-8 isn't supported on this system.
-  if (!utf8locale.supported()) {
-    return true;
-  }
-
   {
     std::wstring_view string = L"ä";
     auto utf8 = JS::EncodeWideToUtf8(cx, string.data());
@@ -211,13 +115,18 @@ BEGIN_TEST(testCharacterEncoding_utf8_to_wide) {
 END_TEST(testCharacterEncoding_utf8_to_wide)
 
 BEGIN_TEST(testCharacterEncoding_narrow_roundtrip) {
-  // Change the locale to be UTF-8 aware for the emoji string.
-  ToUTF8Locale utf8locale;
-
-  // Skip this test if UTF-8 isn't supported on this system.
-  if (!utf8locale.supported()) {
+  // Only the multibyte conversions depend on the thread's LC_CTYPE.
+  locale_t utf8Locale = newlocale(LC_CTYPE_MASK, "C.UTF-8", nullptr);
+  if (!utf8Locale) {
+    utf8Locale = newlocale(LC_CTYPE_MASK, "en_US.UTF-8", nullptr);
+  }
+  if (!utf8Locale) {
     return true;
   }
+  auto freeLocale = mozilla::MakeScopeExit([&] { freelocale(utf8Locale); });
+  locale_t previous = uselocale(utf8Locale);
+  CHECK(previous);
+  auto restoreLocale = mozilla::MakeScopeExit([&] { uselocale(previous); });
 
   for (std::string_view string : {
            "",
@@ -239,14 +148,6 @@ BEGIN_TEST(testCharacterEncoding_narrow_roundtrip) {
 END_TEST(testCharacterEncoding_narrow_roundtrip)
 
 BEGIN_TEST(testCharacterEncoding_wide_roundtrip) {
-  // Change the locale to be UTF-8 aware for the emoji string.
-  ToUTF8Locale utf8locale;
-
-  // Skip this test if UTF-8 isn't supported on this system.
-  if (!utf8locale.supported()) {
-    return true;
-  }
-
   for (std::wstring_view string : {
            L"",
            L"a",

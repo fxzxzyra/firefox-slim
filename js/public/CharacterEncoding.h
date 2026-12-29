@@ -339,8 +339,7 @@ extern JS_PUBLIC_API JS::UniqueChars EncodeNarrowToUtf8(JSContext* cx,
 
 /**
  * Encode a wide string to a UTF-8 string.
- *
- * NOTE: Should only be used when interacting with Windows API functions.
+ * Wide characters are UTF-32 regardless of the current locale.
  */
 extern JS_PUBLIC_API JS::UniqueChars EncodeWideToUtf8(JSContext* cx,
                                                       const wchar_t* chars);
@@ -356,8 +355,7 @@ extern JS_PUBLIC_API JS::UniqueChars EncodeUtf8ToNarrow(JSContext* cx,
 
 /**
  * Encode a UTF-8 string to a wide string.
- *
- * NOTE: Should only be used when interacting with Windows API functions.
+ * Wide characters are UTF-32 regardless of the current locale.
  */
 extern JS_PUBLIC_API JS::UniqueWideChars EncodeUtf8ToWide(JSContext* cx,
                                                           const char* chars);

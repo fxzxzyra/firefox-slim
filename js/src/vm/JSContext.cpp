@@ -16,12 +16,6 @@
 #include <string.h>
 
 #include "vm/JSContext-inl.h"
-#ifdef ANDROID
-#  include <android/log.h>
-#endif  // ANDROID
-#ifdef XP_WIN
-#  include <processthreadsapi.h>
-#endif  // XP_WIN
 
 #include "jsapi.h"  // JS_SetNativeStackQuota
 #include "jstypes.h"
@@ -156,7 +150,7 @@ static void InitDefaultStackQuota(JSContext* cx) {
   // NOTE: Firefox overrides these values. For the main thread this happens in
   // XPCJSContext::Initialize.
 
-#if defined(MOZ_ASAN) || (defined(DEBUG) && !defined(XP_WIN))
+#if defined(MOZ_ASAN) || defined(DEBUG)
   static constexpr JS::NativeStackSize MaxStackSize =
       2 * 128 * sizeof(size_t) * 1024;
 #else
@@ -1790,27 +1784,3 @@ AutoUnsafeCallWithABI::~AutoUnsafeCallWithABI() {
 }
 
 #endif  // JS_CHECK_UNSAFE_CALL_WITH_ABI
-
-#ifdef __wasi__
-JS_PUBLIC_API void js::IncWasiRecursionDepth(JSContext* cx) {
-  ++JS::RootingContext::get(cx)->wasiRecursionDepth;
-}
-
-JS_PUBLIC_API void js::DecWasiRecursionDepth(JSContext* cx) {
-  MOZ_ASSERT(JS::RootingContext::get(cx)->wasiRecursionDepth > 0);
-  --JS::RootingContext::get(cx)->wasiRecursionDepth;
-}
-
-JS_PUBLIC_API bool js::CheckWasiRecursionLimit(JSContext* cx) {
-  // WASI has two limits:
-  // 1) The stack pointer in linear memory that grows to zero. See
-  //    --stack-first in js/src/shell/moz.build.
-  // 2) The JS::RootingContext::wasiRecursionDepth that counts recursion depth.
-  //    Here we should check both.
-  if (JS::RootingContext::get(cx)->wasiRecursionDepth >=
-      JS::RootingContext::wasiRecursionDepthLimit) {
-    return false;
-  }
-  return true;
-}
-#endif  // __wasi__

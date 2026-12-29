@@ -378,7 +378,7 @@ static bool ValidateTimeZone(JSContext* cx, const char* timeZone,
     timeZonePart = timeZone;
   }
 
-#if defined(JS_HAS_INTL_API) && !defined(__wasi__)
+#if JS_HAS_INTL_API
   auto timeZones = mozilla::intl::TimeZone::GetAvailableTimeZones();
   if (timeZones.isErr()) {
     js::intl::ReportInternalError(cx, timeZones.unwrapErr());

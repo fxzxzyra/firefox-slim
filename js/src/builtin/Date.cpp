@@ -25,6 +25,7 @@
 #include <cstring>
 #include <math.h>
 #include <string.h>
+#include <time.h>
 
 #include "jsapi.h"
 #include "jsfriendapi.h"
@@ -93,7 +94,6 @@ class DateTimeHelper {
   static bool isRepresentableAsTime32(int64_t t);
   static int32_t daylightSavingTA(int64_t t);
   static int32_t adjustTime(int64_t date);
-  static PRMJTime toPRMJTime(int64_t localTime, int64_t utcTime);
 #endif
 
  public:
@@ -4106,41 +4106,37 @@ JSString* DateTimeHelper::timeZoneComment(JSContext* cx, DateTimeInfo* dtInfo,
       cx, static_cast<mozilla::Span<const char16_t>>(displayName));
 }
 #else
-/* Interface to PRMJTime date struct. */
-PRMJTime DateTimeHelper::toPRMJTime(int64_t localTime, int64_t utcTime) {
+size_t DateTimeHelper::formatTime(char* buf, size_t buflen, const char* fmt,
+                                  int64_t utcTime, int64_t localTime) {
   auto [year, month, day] = ToYearMonthDay(localTime);
   auto [hour, minute, second] = ToHourMinuteSecond(localTime);
 
-  PRMJTime prtm;
-  prtm.tm_usec = int32_t(msFromTime(localTime)) * 1000;
-  prtm.tm_sec = int8_t(second);
-  prtm.tm_min = int8_t(minute);
-  prtm.tm_hour = int8_t(hour);
-  prtm.tm_mday = int8_t(day);
-  prtm.tm_mon = int8_t(month);
-  prtm.tm_wday = int8_t(WeekDay(localTime));
-  prtm.tm_year = year;
-  prtm.tm_yday = int16_t(::DayWithinYear(localTime, year));
-  prtm.tm_isdst = (daylightSavingTA(utcTime) != 0);
+  struct tm date{};
+  date.tm_sec = second;
+  date.tm_min = minute;
+  date.tm_hour = hour;
+  date.tm_mday = day;
+  date.tm_mon = month;
+  date.tm_wday = WeekDay(localTime);
+  date.tm_year = year - 1900;
+  date.tm_yday = int(::DayWithinYear(localTime, year));
+  date.tm_isdst = daylightSavingTA(utcTime) != 0;
 
-  return prtm;
-}
-
-size_t DateTimeHelper::formatTime(char* buf, size_t buflen, const char* fmt,
-                                  int64_t utcTime, int64_t localTime) {
-  PRMJTime prtm = toPRMJTime(localTime, utcTime);
-
-  // If an equivalent year was used to compute the date/time components, use
-  // the same equivalent year to determine the time zone name and offset in
-  // PRMJ_FormatTime(...).
-  int timeZoneYear = isRepresentableAsTime32(utcTime)
-                         ? prtm.tm_year
-                         : equivalentYearForDST(prtm.tm_year);
-
-  int32_t offsetInSeconds = FloorDiv(localTime - utcTime, msPerSecond);
-
-  return PRMJ_FormatTime(buf, buflen, fmt, &prtm, timeZoneYear,
-                         offsetInSeconds);
+  // Look up the zone using the same year as the DST calculation. Keep the
+  // original date for strftime since mktime may normalize its fields.
+  struct tm zone = date;
+  if (!isRepresentableAsTime32(utcTime)) {
+    zone.tm_year = equivalentYearForDST(year) - 1900;
+  }
+  time_t t = mktime(&zone);
+  if (t != time_t(-1) && localtime_r(&t, &zone)) {
+    date.tm_gmtoff = zone.tm_gmtoff;
+    date.tm_zone = zone.tm_zone;
+  } else {
+    date.tm_gmtoff = FloorDiv(localTime - utcTime, msPerSecond);
+    date.tm_zone = "";
+  }
+  return strftime(buf, buflen, fmt, &date);
 }
 
 JSString* DateTimeHelper::timeZoneComment(JSContext* cx, DateTimeInfo* dtInfo,
@@ -4207,11 +4203,8 @@ static bool FormatDate(JSContext* cx, DateTimeInfo* dtInfo, LanguageId locale,
 
     // Print as "Wed Nov 05 1997 19:38:03 GMT-0800 (PST)".
     //
-    // The TZA is printed as 'GMT-0800' rather than as 'PST' to avoid
-    // operating-system dependence on strftime (which PRMJ_FormatTime
-    // calls, for %Z only.) win32 prints PST as 'Pacific Standard Time.'
-    // This way we always know what we're getting, and can parse it if
-    // we produce it. The OS time zone string is included as a comment.
+    // A numeric offset is always parseable. Include the system or ICU time
+    // zone name as a comment.
     //
     // When ICU is used to retrieve the time zone string, the localized
     // 'long' name format from CLDR is used. For example when the default
@@ -4317,7 +4310,6 @@ static bool ToLocaleFormatHelper(JSContext* cx, DateObject* unwrapped,
     int64_t epochMilliseconds = static_cast<int64_t>(utcTime);
     int64_t localTime = static_cast<int64_t>(LocalTime(nullptr, utcTime));
 
-    /* Let PRMJTime format it. */
     size_t result_len = DateTimeHelper::formatTime(
         buf, sizeof buf, format, epochMilliseconds, localTime);
 
@@ -4381,19 +4373,7 @@ static bool date_toLocaleString(JSContext* cx, unsigned argc, Value* vp) {
   return ToLocaleFormatHelper(cx, unwrapped, intl::DateTimeFormatKind::All,
                               args.get(0), args.get(1), args.rval());
 #else
-  /*
-   * Use '%#c' for windows, because '%c' is backward-compatible and non-y2k
-   * with msvc; '%#c' requests that a full year be used in the result string.
-   */
-  static const char format[] =
-#  if defined(_WIN32)
-      "%#c"
-#  else
-      "%c"
-#  endif
-      ;
-
-  return ToLocaleFormatHelper(cx, unwrapped, format, args.rval());
+  return ToLocaleFormatHelper(cx, unwrapped, "%c", args.rval());
 #endif
 }
 
@@ -4421,19 +4401,7 @@ static bool date_toLocaleDateString(JSContext* cx, unsigned argc, Value* vp) {
   return ToLocaleFormatHelper(cx, unwrapped, intl::DateTimeFormatKind::Date,
                               args.get(0), args.get(1), args.rval());
 #else
-  /*
-   * Use '%#x' for windows, because '%x' is backward-compatible and non-y2k
-   * with msvc; '%#x' requests that a full year be used in the result string.
-   */
-  static const char format[] =
-#  if defined(_WIN32)
-      "%#x"
-#  else
-      "%x"
-#  endif
-      ;
-
-  return ToLocaleFormatHelper(cx, unwrapped, format, args.rval());
+  return ToLocaleFormatHelper(cx, unwrapped, "%x", args.rval());
 #endif
 }
 

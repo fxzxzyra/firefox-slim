@@ -8,7 +8,7 @@
 #include "wasm/WasmConstants.h"
 #include "wasm/WasmFeatures.h"  // AnyCompilerAvailable
 #include "wasm/WasmGenerator.h"
-#include "wasm/WasmSignalHandlers.h"  // EnsureFullSignalHandlers
+#include "wasm/WasmSignalHandlers.h"  // SignalHandlersInstalled
 #include "wasm/WasmValidate.h"
 #include "wasm/WasmValType.h"
 
@@ -30,7 +30,7 @@ BEGIN_TEST(testWasmEncodeBasic) {
     return false;
   }
 
-  EnsureFullSignalHandlers(cx);
+  CHECK(SignalHandlersInstalled());
 
   FeatureOptions options;
   ScriptedCaller scriptedCaller;

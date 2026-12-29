@@ -66,11 +66,6 @@ class Context {
   ContStack* findStackForAddress(JSContext* cx, uintptr_t stackAddress);
 #endif  // ENABLE_WASM_JSPI
 
-  // Used by wasm::EnsureThreadSignalHandlers(cx) to install thread signal
-  // handlers once per JSContext/thread.
-  bool triedToInstallSignalHandlers;
-  bool haveSignalHandlers;
-
   // Like JSContext::jitStackLimit but used for wasm code. Wasm code doesn't
   // use the stack limit for interrupts, but it does update it for stack
   // switching.

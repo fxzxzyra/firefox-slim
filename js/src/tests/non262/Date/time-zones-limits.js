@@ -1,4 +1,4 @@
-// |reftest| skip-if(winWidget||!this.hasOwnProperty("Intl")) -- Windows doesn't accept IANA names for the TZ env variable; Requires ICU time zone support
+// |reftest| skip-if(!this.hasOwnProperty("Intl")) -- Requires ICU time zone support
 
 // Create dates at the minimum and maximum allowed time values. Ensure the same
 // result is returned if the input is a UTC value and if the inputs are individual

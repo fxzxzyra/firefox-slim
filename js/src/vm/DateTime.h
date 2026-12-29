@@ -338,9 +338,7 @@ class DateTimeInfo {
    * and instead infers the default time zone via "/etc/localtime" (on Unix).
    * This offset can also differ from ICU when the operating system and ICU use
    * different tzdata versions and the time zone rules of the current system
-   * time zone have changed. Or, on Windows, when the Windows default time zone
-   * can't be mapped to a IANA time zone, see for example
-   * <https://unicode-org.atlassian.net/browse/ICU-13845>.
+   * time zone have changed.
    *
    * When ICU is exclusively used for time zone computations, that means when
    * |JS_HAS_INTL_API| is true, this field is only used to detect system default

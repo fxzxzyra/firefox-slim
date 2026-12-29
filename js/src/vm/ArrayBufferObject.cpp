@@ -52,6 +52,7 @@
 #include "wasm/WasmMemory.h"
 #include "wasm/WasmModuleTypes.h"
 #include "wasm/WasmProcess.h"
+#include "wasm/WasmSignalHandlers.h"
 
 #include "gc/GCContext-inl.h"
 #include "gc/Marking-inl.h"
@@ -1784,7 +1785,7 @@ ArrayBufferObjectMaybeShared* js::CreateWasmBuffer(
   MOZ_RELEASE_ASSERT(
       memory.initialPages() <=
       wasm::MaxMemoryPages(memory.addressType(), memory.pageSize()));
-  MOZ_RELEASE_ASSERT(cx->wasm().haveSignalHandlers);
+  MOZ_RELEASE_ASSERT(wasm::SignalHandlersInstalled());
 #ifndef ENABLE_WASM_CUSTOM_PAGE_SIZES
   MOZ_ASSERT(memory.pageSize() == wasm::PageSize::Standard);
 #endif
