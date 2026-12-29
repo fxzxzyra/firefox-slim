@@ -262,7 +262,7 @@ add_task(async function test_dynamicLauncher() {
   // test_dynamicLauncher for tests that the API does the right thing.
   let installStub = sandbox.stub();
   let uninstallStub = sandbox.stub();
-  sandbox.stub(ShellService, "shellService").value({
+  sandbox.stub(ShellService, "nativeService").value({
     requestInstallDynamicLauncher: installStub,
     requestUninstallDynamicLauncher: uninstallStub,
   });

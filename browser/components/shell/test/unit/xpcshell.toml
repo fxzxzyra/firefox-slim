@@ -2,8 +2,6 @@
 firefox-appdir = "browser"
 tags = "os_integration"
 
-["test_desktopEntryStatus.js"]
-
 ["test_dynamicLauncher.js"]
 environment = [
   "XPCSHELL_TEST=1",

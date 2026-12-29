@@ -4,18 +4,10 @@ http://creativecommons.org/publicdomain/zero/1.0/ */
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
-  MockRegistrar: "resource://testing-common/MockRegistrar.sys.mjs",
   sinon: "resource://testing-common/Sinon.sys.mjs",
   ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
   TaskbarTabsPin:
     "moz-src:///browser/components/taskbartabs/TaskbarTabsPin.sys.mjs",
-  TaskbarTabsRegistry:
-    "moz-src:///browser/components/taskbartabs/TaskbarTabsRegistry.sys.mjs",
-  XPCOMUtils: "resource://gre/modules/XPCOMUtils.sys.mjs",
-});
-
-XPCOMUtils.defineLazyServiceGetters(this, {
-  imgTools: ["@mozilla.org/image/tools;1", Ci.imgITools],
 });
 
 const gRegistry = createInMemoryRegistry();
@@ -25,7 +17,7 @@ sinon
   .callsFake(file => IOUtils.write(file.path, new Uint8Array()));
 sinon.stub(ShellService, "createLinuxDesktopEntry").resolves();
 sinon.stub(ShellService, "deleteLinuxDesktopEntry").resolves();
-sinon.stub(ShellService, "shellService").value({
+sinon.stub(ShellService, "nativeService").value({
   getGlibPrgname() {
     return "glib.mock.prgname";
   },

@@ -24,7 +24,6 @@ ChromeUtils.defineESModuleGetters(this, {
   ExtensionUtils: "resource://gre/modules/ExtensionUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
 
-  ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
   URILoadingHelper: "resource:///modules/URILoadingHelper.sys.mjs",
 });
 
@@ -382,11 +381,6 @@ function gatherTextUnder(root) {
   encoder.init(root.ownerDocument, "text/plain", 0);
   encoder.setContainerNode(root);
   return encoder.encodeToString().trim();
-}
-
-// This function exists for legacy reasons.
-function getShellService() {
-  return ShellService;
 }
 
 function isBidiEnabled() {

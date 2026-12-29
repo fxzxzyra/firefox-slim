@@ -3,7 +3,6 @@
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
-  ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
   Subprocess: "resource://gre/modules/Subprocess.sys.mjs",
   TestUtils: "resource://testing-common/TestUtils.sys.mjs",
   XPCOMUtils: "resource://gre/modules/XPCOMUtils.sys.mjs",
@@ -13,6 +12,13 @@ ChromeUtils.defineESModuleGetters(this, {
 // is documented at
 //
 //   https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.DynamicLauncher
+
+XPCOMUtils.defineLazyServiceGetter(
+  this,
+  "ShellService",
+  "@mozilla.org/browser/shell-service;1",
+  Ci.nsIGNOMEShellService
+);
 
 XPCOMUtils.defineLazyServiceGetter(
   this,

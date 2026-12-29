@@ -73,9 +73,6 @@ export const TaskbarTabs = new (class {
    * in.
    * @param {object} aDetails - Additional parameters for the Taskbar Tab. See
    * TaskbarTabsRegistry.findOrCreateTaskbarTab for other members.
-   * @param {nsIURL} [aDetails.creatingForUrl] - The page that the Taskbar Tab
-   * was created on. This allows getting the favicon of that page if there
-   * isn't a better option.
    * @param {boolean} [aDetails.ensurePinned] - Whether pinning should be
    * attempted even if the Taskbar Tab already exists.
    * @param {DOMWindow?} [aDetails.window] - The window to associate any UI
@@ -141,9 +138,12 @@ export const TaskbarTabs = new (class {
     if (result.created) {
       this.#updateMetrics();
 
-      let icon = await fetchIconForTaskbarTab(result.taskbarTab, aDetails);
-      result.icon = icon;
-    } else {
+      result.icon = await fetchIconForTaskbarTab(
+        result.taskbarTab,
+        aUrl,
+        aDetails
+      );
+    } else if (aDetails.ensurePinned) {
       result.icon = await loadSavedTaskbarTabIcon(result.taskbarTab.id);
     }
 
@@ -156,9 +156,10 @@ export const TaskbarTabs = new (class {
       aIcon,
       aDetails
     );
-    this.#registry.patchTaskbarTab(aTaskbarTab, {
-      desktopEntryId: result.desktopEntryId,
-    });
+    const { desktopEntryId } = result;
+    if (desktopEntryId && desktopEntryId !== aTaskbarTab.desktopEntryId) {
+      this.#registry.patchTaskbarTab(aTaskbarTab, { desktopEntryId });
+    }
     return result;
   }
 
@@ -201,7 +202,6 @@ export const TaskbarTabs = new (class {
       {
         // 'manifest' can be null if the site doesn't have a manifest.
         ...(manifest ? { manifest } : {}),
-        creatingForUrl: url,
         browser,
       }
     );
@@ -284,7 +284,7 @@ function initWindowManager() {
   return wm;
 }
 
-async function fetchIconForTaskbarTab(aTaskbarTab, aDetails) {
+async function fetchIconForTaskbarTab(aTaskbarTab, aPageUri, aDetails) {
   let startUri = Services.io.newURI(aTaskbarTab.startUrl);
   const choices = [
     async () => {
@@ -304,9 +304,11 @@ async function fetchIconForTaskbarTab(aTaskbarTab, aDetails) {
 
       return Services.io.newURI(findBestManifestIcon(aDetails.manifest));
     },
-    async () => await TaskbarTabsUtils.getFaviconUri(startUri),
-    async () => await TaskbarTabsUtils.getFaviconUri(aDetails.createdForUrl),
+    () => TaskbarTabsUtils.getFaviconUri(startUri),
   ];
+  if (!startUri.equals(aPageUri)) {
+    choices.push(() => TaskbarTabsUtils.getFaviconUri(aPageUri));
+  }
 
   for (const choice of choices) {
     try {
@@ -338,11 +340,7 @@ async function fetchIconForTaskbarTab(aTaskbarTab, aDetails) {
  * @returns {imgIContainer} The icon saved on disk.
  */
 async function loadSavedTaskbarTabIcon(aTaskbarTabId) {
-  let iconPath = TaskbarTabsUtils.getTaskbarTabsFolder();
-  iconPath.append("icons");
-  iconPath.append(
-    aTaskbarTabId + "." + lazy.ShellService.shortcutIconType.extension
-  );
+  const iconPath = TaskbarTabsUtils.getIconFile(aTaskbarTabId);
 
   try {
     return await TaskbarTabsUtils._remoteDecodeImageFromFile(

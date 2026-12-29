@@ -34,27 +34,13 @@ XPCOMUtils.defineLazyPreferenceGetter(
   "disabled"
 );
 
-ChromeUtils.defineLazyGetter(lazy, "log", () => {
-  let { ConsoleAPI } = ChromeUtils.importESModule(
-    "resource://gre/modules/Console.sys.mjs"
-  );
-  let consoleOptions = {
-    // tip: set maxLogLevel to "debug" and use log.debug() to create detailed
-    // messages during development. See LOG_LEVELS in Console.sys.mjs for details.
-    maxLogLevel: "error",
-    maxLogLevelPref: "browser.shell.loglevel",
-    prefix: "ShellService",
-  };
-  return new ConsoleAPI(consoleOptions);
-});
-
 /**
  * Browser-facing system queries and desktop entry management for Linux.
  */
-let ShellServiceInternal = {
+export const ShellService = {
   async isDefaultBrowserAsync() {
-    return this.shellService
-      ? await this.shellService.isDefaultBrowserAsync()
+    return this.nativeService
+      ? await this.nativeService.isDefaultBrowserAsync()
       : false;
   },
 
@@ -63,8 +49,7 @@ let ShellServiceInternal = {
   },
 
   /**
-   * This function can be used to convert compatible image formats into icons
-   * compatible with the createShortcut function.
+   * Writes a 256 × 256 PNG for a desktop entry.
    *
    * @param {nsIFile} file - The file to write to.
    * @param {imgIContainer} imgContainer - The container holding the image.
@@ -91,9 +76,7 @@ let ShellServiceInternal = {
    * Creates a new Linux desktop entry for the current user.
    *
    * A Linux desktop entry is an INI-like file that complies with the
-   * freedesktop.org Desktop Entry Specification [0]. It's similar to a Windows
-   * shortcut, and it can appear on the desktop or application menus on
-   * supported environments.
+   * freedesktop.org Desktop Entry Specification [0].
    *
    * [0]: https://specifications.freedesktop.org/desktop-entry/latest/
    *
@@ -131,7 +114,7 @@ let ShellServiceInternal = {
     ini.setString("Desktop Entry", "Icon", iconPath);
 
     // All desktop files made with this must run the Firefox executable.
-    argv.unshift(Services.dirsvc.get("XREExeF", Ci.nsIFile).path);
+    const executable = Services.dirsvc.get("XREExeF", Ci.nsIFile).path;
 
     // https://specifications.freedesktop.org/desktop-entry/latest/exec-variables
     // (\x60 = backtick, \x24 = dollar sign, \x22 = double quote, and
@@ -141,7 +124,7 @@ let ShellServiceInternal = {
     ini.setString(
       "Desktop Entry",
       "Exec",
-      argv.map(arg => `"${escapeArg(arg)}"`).join(" ")
+      [executable, ...argv].map(arg => `"${escapeArg(arg)}"`).join(" ")
     );
 
     switch (this.desktopEntryApi) {
@@ -152,7 +135,7 @@ let ShellServiceInternal = {
         return;
       }
       case "dynamiclauncher":
-        await ShellService.requestInstallDynamicLauncher(appId, ini, window);
+        await this.nativeService.requestInstallDynamicLauncher(appId, ini, window);
         return;
       default:
         throw new Error(
@@ -175,7 +158,7 @@ let ShellServiceInternal = {
         await IOUtils.remove(ShellService._getLinuxDesktopEntryPath(appId));
         return;
       case "dynamiclauncher":
-        await ShellService.requestUninstallDynamicLauncher(appId);
+        await this.nativeService.requestUninstallDynamicLauncher(appId);
         return;
       default:
         throw new Error(
@@ -231,28 +214,8 @@ let ShellServiceInternal = {
 };
 
 XPCOMUtils.defineLazyServiceGetter(
-  ShellServiceInternal,
-  "shellService",
+  ShellService,
+  "nativeService",
   "@mozilla.org/browser/shell-service;1",
   Ci.nsIGNOMEShellService
 );
-
-/**
- * The external API exported by this module.
- */
-export var ShellService = new Proxy(ShellServiceInternal, {
-  get(target, name) {
-    if (name in target) {
-      return target[name];
-    }
-    // n.b. If a native shell interface member is not present on `shellService`,
-    // it may be necessary to query the native interface.
-    if (target.shellService && name in target.shellService) {
-      return target.shellService[name];
-    }
-    lazy.log.warn(
-      `${name.toString()} not found in ShellService: ${target.shellService}`
-    );
-    return undefined;
-  },
-});

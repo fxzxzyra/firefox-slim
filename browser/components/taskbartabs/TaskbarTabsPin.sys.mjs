@@ -65,7 +65,7 @@ export const TaskbarTabsPin = {
     let removalError = null;
     try {
       lazy.logConsole.info("Unpinning Taskbar Tab from the taskbar.");
-      let iconFile = getIconFile(aTaskbarTab);
+      let iconFile = lazy.TaskbarTabsUtils.getIconFile(aTaskbarTab.id);
       let deleteDesktopEntry = aTaskbarTab.desktopEntryId
         ? lazy.ShellService.deleteLinuxDesktopEntry(aTaskbarTab.desktopEntryId)
         : Promise.resolve();
@@ -86,8 +86,7 @@ export const TaskbarTabsPin = {
 };
 
 /**
- * Fetches the favicon from the provided Taskbar Tab's start url, and saves it
- * to an icon file.
+ * Saves the supplied icon in the profile.
  *
  * @param {TaskbarTab} aTaskbarTab - The Taskbar Tab to generate an icon file for.
  * @param {imgIContainer} aIcon - The icon to associate with this Taskbar Tab.
@@ -96,7 +95,7 @@ export const TaskbarTabsPin = {
 async function createTaskbarIcon(aTaskbarTab, aIcon) {
   lazy.logConsole.info("Creating Taskbar Tabs shortcut icon.");
 
-  let iconFile = getIconFile(aTaskbarTab);
+  let iconFile = lazy.TaskbarTabsUtils.getIconFile(aTaskbarTab.id);
 
   lazy.logConsole.debug(`Using icon path: ${iconFile.path}`);
 
@@ -141,19 +140,4 @@ async function createDesktopEntry(aTaskbarTab, aFileIcon, aWindow) {
     { window: aWindow }
   );
   return appId;
-}
-
-/**
- * Generates a file path to use for the Taskbar Tab icon file.
- *
- * @param {TaskbarTab} aTaskbarTab - A Taskbar Tab to generate an icon file path for.
- * @returns {nsIFile} The icon file path for the Taskbar Tab.
- */
-function getIconFile(aTaskbarTab) {
-  let iconPath = lazy.TaskbarTabsUtils.getTaskbarTabsFolder();
-  iconPath.append("icons");
-  iconPath.append(
-    aTaskbarTab.id + "." + lazy.ShellService.shortcutIconType.extension
-  );
-  return iconPath;
 }

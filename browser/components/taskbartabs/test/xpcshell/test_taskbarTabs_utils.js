@@ -148,7 +148,7 @@ add_task(async function test_getNewDesktopEntryId() {
   // start with the application ID. Aside from that, it should contain the id
   // somewhere.
   let sandbox = sinon.createSandbox();
-  sandbox.stub(ShellService, "shellService").value({
+  sandbox.stub(ShellService, "nativeService").value({
     getGlibPrgname() {
       return "glib.prgname.here";
     },

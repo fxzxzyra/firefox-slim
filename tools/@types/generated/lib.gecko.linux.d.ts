@@ -44,32 +44,12 @@ interface mozISandboxReporter extends nsISupports {
 
 // https://searchfox.org/firefox-main/source/browser/components/shell/nsIGNOMEShellService.idl
 
-}  // global
-
-/** <!-- binding_to(idl, class, XPIDL_nsIGNOMEShellService_DesktopEntryStatus) --> */
-declare enum nsIGNOMEShellService_DesktopEntryStatus {
-  /** <!-- binding_to(idl, const, XPIDL_nsIGNOMEShellService_DesktopEntryStatus_DESKTOP_ENTRY_ABSENT) --> */
-  DESKTOP_ENTRY_ABSENT = 0,
-  /** <!-- binding_to(idl, const, XPIDL_nsIGNOMEShellService_DesktopEntryStatus_DESKTOP_ENTRY_INVISIBLE) --> */
-  DESKTOP_ENTRY_INVISIBLE = 1,
-  /** <!-- binding_to(idl, const, XPIDL_nsIGNOMEShellService_DesktopEntryStatus_DESKTOP_ENTRY_VISIBLE) --> */
-  DESKTOP_ENTRY_VISIBLE = 2,
-}
-
-declare global {
-
-namespace nsIGNOMEShellService {
-  type DesktopEntryStatus = nsIGNOMEShellService_DesktopEntryStatus;
-}
-
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIGNOMEShellService) --> */
-interface nsIGNOMEShellService extends nsIShellService, Enums<typeof nsIGNOMEShellService_DesktopEntryStatus> {
+interface nsIGNOMEShellService extends nsIShellService {
   /** <!-- binding_to(idl, method, XPIDL_nsIGNOMEShellService_isDefaultForScheme) --> */
   isDefaultForScheme(aScheme: string): boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIGNOMEShellService_getGlibPrgname) --> */
   getGlibPrgname(): string;
-  /** <!-- binding_to(idl, method, XPIDL_nsIGNOMEShellService_getDesktopEntryStatus) --> */
-  getDesktopEntryStatus(aEntryId: string): nsIGNOMEShellService.DesktopEntryStatus;
   /** <!-- binding_to(idl, method, XPIDL_nsIGNOMEShellService_requestInstallDynamicLauncher) --> */
   requestInstallDynamicLauncher(aEntryId: string, aDesktopEntry: nsIINIParserWriter, aWindow: mozIDOMWindowProxy): Promise<any>;
   /** <!-- binding_to(idl, method, XPIDL_nsIGNOMEShellService_requestUninstallDynamicLauncher) --> */
@@ -141,7 +121,7 @@ interface nsIXPCComponents_Interfaces {
   mozISandboxReport: nsJSIID<mozISandboxReport>;
   mozISandboxReportArray: nsJSIID<mozISandboxReportArray>;
   mozISandboxReporter: nsJSIID<mozISandboxReporter>;
-  nsIGNOMEShellService: nsJSIID<nsIGNOMEShellService, typeof nsIGNOMEShellService_DesktopEntryStatus>;
+  nsIGNOMEShellService: nsJSIID<nsIGNOMEShellService>;
   nsIOpenTabsProvider: nsJSIID<nsIOpenTabsProvider>;
   nsIApplicationChooserFinishedCallback: nsJSIID<nsIApplicationChooserFinishedCallback>;
   nsIApplicationChooser: nsJSIID<nsIApplicationChooser>;

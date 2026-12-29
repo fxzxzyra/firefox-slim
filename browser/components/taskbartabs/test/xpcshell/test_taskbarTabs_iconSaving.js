@@ -8,8 +8,6 @@ ChromeUtils.defineESModuleGetters(this, {
   ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
   TaskbarTabsPin:
     "moz-src:///browser/components/taskbartabs/TaskbarTabsPin.sys.mjs",
-  TaskbarTabsRegistry:
-    "moz-src:///browser/components/taskbartabs/TaskbarTabsRegistry.sys.mjs",
   TaskbarTabsUtils:
     "moz-src:///browser/components/taskbartabs/TaskbarTabsUtils.sys.mjs",
   XPCOMUtils: "resource://gre/modules/XPCOMUtils.sys.mjs",
@@ -19,29 +17,8 @@ XPCOMUtils.defineLazyServiceGetters(this, {
   imgTools: ["@mozilla.org/image/tools;1", Ci.imgITools],
 });
 
-// We want to mock the native XPCOM interfaces of the initialized
-// `ShellService.shellService`, but those interfaces are frozen. Instead we
-// proxy `ShellService.shellService` and mock it.
-let gWriteShortcutIcon = ShellService.writeShortcutIcon;
-let gOverrideIconFileOnce;
-const kMockNativeShellService = {
-  ...ShellService.shellService,
-  createShortcut: sinon.stub().resolves("dummy_path"),
-  deleteShortcut: sinon.stub().resolves("dummy_path"),
-  pinShortcutToTaskbar: sinon.stub().resolves(),
-  unpinShortcutFromTaskbar: sinon.stub(),
-};
-
-sinon.stub(ShellService, "shellService").value(kMockNativeShellService);
-
-sinon
-  .stub(ShellService, "writeShortcutIcon")
-  .callsFake(async (aIconFile, aImgContainer) => {
-    if (gOverrideIconFileOnce) {
-      await gWriteShortcutIcon(gOverrideIconFileOnce, aImgContainer);
-      gOverrideIconFileOnce = null;
-    }
-  });
+sinon.stub(ShellService, "createLinuxDesktopEntry").resolves();
+sinon.spy(ShellService, "writeShortcutIcon");
 
 registerCleanupFunction(() => {
   sinon.restore();
@@ -90,45 +67,26 @@ const userContextId = 0;
 const registry = createInMemoryRegistry();
 const taskbarTab = createTaskbarTab(registry, url, userContextId);
 
-function getTempFile() {
-  let path = do_get_tempdir();
-  let filename = Services.uuid.generateUUID().toString().slice(1, -1);
-  path.append(filename + "." + ShellService.shortcutIconType.extension);
-  return path;
+async function checkPinnedIcon(uri) {
+  sinon.resetHistory();
+  const img = await TaskbarTabsUtils._imageFromLocalURI(uri);
+  const { desktopEntryId } = await TaskbarTabsPin.pinTaskbarTab(taskbarTab, img);
+  Assert.ok(desktopEntryId, "The desktop entry was created");
+  const iconFile = TaskbarTabsUtils.getIconFile(taskbarTab.id);
+  Assert.equal(ShellService.writeShortcutIcon.firstCall.args[1], img);
+  Assert.equal(
+    ShellService.createLinuxDesktopEntry.firstCall.args[3],
+    iconFile.path,
+    "The desktop entry uses the saved icon"
+  );
+  await testWrittenIconFile(iconFile);
+  await IOUtils.remove(iconFile.path);
 }
 
 add_task(async function test_pin_saves_raster_icon() {
-  sinon.resetHistory();
-
-  let iconFile = getTempFile();
-  gOverrideIconFileOnce = iconFile;
-
-  let img = await TaskbarTabsUtils._imageFromLocalURI(gPngFavicon);
-  await TaskbarTabsPin.pinTaskbarTab(taskbarTab, img);
-
-  equal(
-    ShellService.writeShortcutIcon.firstCall.args[1],
-    img,
-    "The image that is saved should be the correct image"
-  );
-
-  await testWrittenIconFile(iconFile);
+  await checkPinnedIcon(gPngFavicon);
 });
 
 add_task(async function test_pin_saves_vector_icon() {
-  sinon.resetHistory();
-
-  let iconFile = getTempFile();
-  gOverrideIconFileOnce = iconFile;
-
-  let img = await TaskbarTabsUtils._imageFromLocalURI(gSvgFavicon);
-  await TaskbarTabsPin.pinTaskbarTab(taskbarTab, img);
-
-  equal(
-    ShellService.writeShortcutIcon.firstCall.args[1],
-    img,
-    "The image that is saved should be the correct image"
-  );
-
-  await testWrittenIconFile(iconFile);
+  await checkPinnedIcon(gSvgFavicon);
 });

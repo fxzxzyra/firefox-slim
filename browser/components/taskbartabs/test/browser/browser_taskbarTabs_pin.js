@@ -154,12 +154,18 @@ add_task(async function test_findOrCreateTaskbarTabPinResult() {
     null,
     "No pin is attempted for an existing Taskbar Tab without ensurePinned"
   );
+  gPinStub.resolves({ desktopEntryId: null, rejected: true });
+  const retry = await TaskbarTabs.findOrCreateTaskbarTab(uri, 0, {
+    ensurePinned: true,
+  });
+  Assert.ok((await retry.pin).rejected);
+  Assert.equal(
+    retry.taskbarTab.desktopEntryId,
+    "org.mozilla.firefox.webapp-test",
+    "Cancelling a second pin keeps the installed entry available for removal"
+  );
   await TaskbarTabs.removeTaskbarTab(result.taskbarTab.id);
 
-  gPinStub.callsFake(() => ({
-    desktopEntryId: "org.mozilla.firefox.webapp-test",
-    rejected: true,
-  }));
   result = await TaskbarTabs.findOrCreateTaskbarTab(uri, 0);
   Assert.strictEqual(
     (await result.pin).rejected,
@@ -167,6 +173,7 @@ add_task(async function test_findOrCreateTaskbarTabPinResult() {
     "A declined pin is reported as rejected"
   );
   Assert.ok(result.created, "The Taskbar Tab is still created");
+  Assert.strictEqual(result.taskbarTab.desktopEntryId, null);
   await TaskbarTabs.removeTaskbarTab(result.taskbarTab.id);
 
   gPinStub.callsFake(() => ({

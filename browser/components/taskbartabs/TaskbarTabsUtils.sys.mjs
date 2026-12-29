@@ -38,6 +38,14 @@ export const TaskbarTabsUtils = {
     return folder;
   },
 
+  /** Returns the profile icon file for a Taskbar Tab ID. */
+  getIconFile(id) {
+    const file = this.getTaskbarTabsFolder();
+    file.append("icons");
+    file.append(id + "." + lazy.ShellService.shortcutIconType.extension);
+    return file;
+  },
+
   /**
    * Checks if the window is a Taskbar Tabs window.
    *
@@ -181,7 +189,7 @@ export const TaskbarTabsUtils = {
    * @returns {string} The desktop entry ID, excluding the '.desktop' suffix.
    */
   getNewDesktopEntryId(aTaskbarTabId) {
-    return `${lazy.ShellService.getGlibPrgname()}.webapp-${aTaskbarTabId}`;
+    return `${lazy.ShellService.nativeService.getGlibPrgname()}.webapp-${aTaskbarTabId}`;
   },
 };
 
