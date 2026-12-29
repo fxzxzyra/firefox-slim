@@ -3,16 +3,15 @@
 
 "use strict";
 
-async function hasUserContextIdColumn(db) {
-  let rows = await db.execute(
-    "SELECT 1 FROM pragma_table_info('moz_historyvisits') WHERE name = 'userContextId'"
+async function fetchVisits(db) {
+  const rows = await db.execute(
+    "SELECT id, place_id, userContextId FROM moz_historyvisits ORDER BY id"
   );
-  return rows.length === 1;
-}
-
-async function fetchVisitIds(db) {
-  let rows = await db.execute("SELECT id FROM moz_historyvisits ORDER BY id");
-  return rows.map(r => r.getResultByName("id"));
+  return rows.map(row => [
+    row.getResultByName("id"),
+    row.getResultByName("place_id"),
+    row.getResultByName("userContextId"),
+  ]);
 }
 
 async function fetchUserContextIds(db, url) {
@@ -55,7 +54,7 @@ async function fetchBookmarks(db) {
   );
 }
 
-let gVisitIds;
+let gVisits;
 let gBookmarks;
 
 add_task(async function setup() {
@@ -68,18 +67,31 @@ add_task(async function setup() {
     FIRST_DOWNSTREAM_SCHEMA_VERSION,
     "The fixture should be at the first downstream schema"
   );
-  Assert.ok(
-    await hasUserContextIdColumn(db),
-    "Container history is part of the first downstream schema"
+
+  await db.execute(`UPDATE moz_historyvisits SET userContextId = 2
+                    WHERE id = (SELECT MIN(id) FROM moz_historyvisits)`);
+  gVisits = await fetchVisits(db);
+  Assert.deepEqual(
+    [...new Set(gVisits.map(([, , id]) => id))].sort(),
+    [0, 2],
+    "Migrate both default and container visits"
   );
+
+  // Only page annotations still need their attribute after migration.
+  await db.execute(`INSERT INTO moz_anno_attributes(name)
+                    VALUES ('test/page'), ('test/item')`);
+  await db.execute(`INSERT INTO moz_annos(place_id, anno_attribute_id, content)
+                    SELECT (SELECT MIN(place_id) FROM moz_historyvisits), id, 'preserved'
+                    FROM moz_anno_attributes WHERE name = 'test/page'`);
+  await db.execute(`INSERT INTO moz_items_annos(item_id, anno_attribute_id)
+                    SELECT (SELECT MIN(id) FROM moz_bookmarks WHERE type = 1), id
+                    FROM moz_anno_attributes WHERE name = 'test/item'`);
 
   gBookmarks = await fetchBookmarks(db);
   await db.execute(
     "INSERT INTO moz_meta(key, value) VALUES " +
       "('sync/bookmarks/syncId', 'obsolete'), ('test/local', 'preserved')"
   );
-  gVisitIds = await fetchVisitIds(db);
-  Assert.greater(gVisitIds.length, 0, "There should be visits to migrate");
 
   await db.close();
 });
@@ -98,14 +110,10 @@ add_task(async function database_is_valid() {
 add_task(async function container_history_is_preserved() {
   const db = await PlacesUtils.promiseDBConnection();
 
-  Assert.ok(
-    await hasUserContextIdColumn(db),
-    "Container history should remain available"
-  );
   Assert.deepEqual(
-    await fetchVisitIds(db),
-    gVisitIds,
-    "All visits should survive the migration"
+    await fetchVisits(db),
+    gVisits,
+    "Each visit should retain its page and container"
   );
 
   let columns = await db.execute(
@@ -122,15 +130,18 @@ add_task(async function container_history_is_preserved() {
     "0",
     "userContextId should default to 0"
   );
+});
 
-  let rows = await db.execute(
-    "SELECT COUNT(*) AS count FROM moz_historyvisits WHERE userContextId <> 0"
-  );
-  Assert.equal(
-    rows[0].getResultByName("count"),
-    0,
-    "Existing visit containers should remain unchanged"
-  );
+add_task(async function page_annotations_are_preserved() {
+  const db = await PlacesUtils.promiseDBConnection();
+  const rows = await db.execute(`
+    SELECT a.name, p.content FROM moz_anno_attributes a
+    LEFT JOIN moz_annos p ON p.anno_attribute_id = a.id
+    WHERE a.name IN ('test/page', 'test/item')
+  `);
+  Assert.equal(rows.length, 1, "Remove only the obsolete item attribute");
+  Assert.equal(rows[0].getResultByName("name"), "test/page");
+  Assert.equal(rows[0].getResultByName("content"), "preserved");
 });
 
 add_task(async function userContextId_is_stored() {
