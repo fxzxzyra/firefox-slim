@@ -71,11 +71,6 @@
       synthesizeKey("KEY_Enter", {});
     };
 
-     // Setting this pref allows the test to run as expected with a keyboard on MacOS
-    await SpecialPowers.pushPrefEnv({
-      set: [["accessibility.tabfocus", 7]],
-    });
-
     cardContainer.summaryEl.focus();
     is(
       cardContainer.shadowRoot.activeElement,
@@ -114,8 +109,6 @@
       true,
       "The card-container is expanded"
     );
-
-    await SpecialPowers.popPrefEnv();
   });
 
   add_task(async function test_empty_state_description_link_updates() {

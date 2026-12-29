@@ -275,6 +275,5 @@ add_task(async function focus_after_top_sites() {
   );
 
   // Clean up.
-  SpecialPowers.popPrefEnv();
   BrowserTestUtils.removeTab(tab);
 });

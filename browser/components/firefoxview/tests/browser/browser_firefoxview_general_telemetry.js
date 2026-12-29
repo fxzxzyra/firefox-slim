@@ -1,7 +1,3 @@
-const { PlacesTestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/PlacesTestUtils.sys.mjs"
-);
-
 /* Any copyright is dedicated to the Public Domain.
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
@@ -44,7 +40,6 @@ add_task(async function firefox_view_entered_telemetry() {
     Assert.equal(1, enteredEvents.length, "Expected 1 entered event.");
     Assert.deepEqual({ page: "recentlyclosed" }, enteredEvents[0].extra);
 
-    await SpecialPowers.popPrefEnv();
     // clean up extra tabs
     while (gBrowser.tabs.length > 1) {
       BrowserTestUtils.removeTab(gBrowser.tabs.at(-1));
@@ -173,7 +168,6 @@ add_task(async function test_browser_context_menu_telemetry() {
     const win = await promiseNewWindow;
     await BrowserTestUtils.closeWindow(win);
   });
-  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_context_menu_new_window_telemetry() {

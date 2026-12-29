@@ -140,12 +140,7 @@ async function withDefaultHistoryView(options, callback) {
   }
 }
 
-add_setup(async () => {
-  registerCleanupFunction(async () => {
-    await SpecialPowers.popPrefEnv();
-    await PlacesUtils.history.clear();
-  });
-});
+registerCleanupFunction(() => PlacesUtils.history.clear());
 
 add_task(async function test_list_ordering() {
   await PlacesUtils.history.clear();

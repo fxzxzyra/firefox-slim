@@ -114,11 +114,6 @@ add_task(async function toggle_show_more_link() {
       async () => (await getTabRowsForCard(lastCard)).length < NUMBER_OF_TABS
     );
 
-    // Setting this pref allows the test to run as expected with a keyboard on MacOS
-    await SpecialPowers.pushPrefEnv({
-      set: [["accessibility.tabfocus", 7]],
-    });
-
     info("Toggle the Show More link with keyboard.");
     lastCard.shadowRoot.querySelector("card-container").summaryEl.focus();
     // Tab to first item in the list
@@ -144,8 +139,6 @@ add_task(async function toggle_show_more_link() {
       { childList: true, subtree: true },
       async () => (await getTabRowsForCard(lastCard)).length < NUMBER_OF_TABS
     );
-
-    await SpecialPowers.popPrefEnv();
   });
   await cleanup();
 });

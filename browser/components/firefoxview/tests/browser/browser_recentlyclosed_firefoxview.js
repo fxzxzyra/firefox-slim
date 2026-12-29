@@ -138,12 +138,7 @@ async function prepareClosedTabs() {
   };
 }
 
-add_setup(async () => {
-  registerCleanupFunction(async () => {
-    await SpecialPowers.popPrefEnv();
-    clearHistory();
-  });
-});
+registerCleanupFunction(clearHistory);
 
 /**
  * Asserts that we get the expected initial recently-closed tab list item

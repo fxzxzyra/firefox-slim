@@ -35,9 +35,6 @@ const port = httpServer.identity.primaryPort;
 const TEST_URI = `http://localhost:${port}/${HTML_FILENAME}`;
 
 add_task(async function () {
-  // Force tabfocus for all elements on OSX.
-  SpecialPowers.pushPrefEnv({ set: [["accessibility.tabfocus", 7]] });
-
   const hud = await openNewTabAndConsole(TEST_URI);
 
   info("Web Console opened");

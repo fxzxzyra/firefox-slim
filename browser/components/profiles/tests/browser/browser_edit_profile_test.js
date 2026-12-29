@@ -60,7 +60,6 @@ add_task(async function test_edit_profile_delete() {
       await assertGlean("profiles", "existing", "deleted");
     }
   );
-  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_edit_profile_name() {

@@ -42,9 +42,6 @@ add_task(async function test_auth_selects_background_tab() {
 });
 
 add_task(async function test_auth_rate_limit() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["prompts.authentication_dialog_abuse_limit", 2]],
-  });
   await BrowserTestUtils.withNewTab("https://example.com", async browser => {
     let prompts = 0;
     function cancelAuth(subject) {
@@ -70,6 +67,9 @@ add_task(async function test_auth_rate_limit() {
       });
     }
 
+    await SpecialPowers.pushPrefEnv({
+      set: [["prompts.authentication_dialog_abuse_limit", 2]],
+    });
     Services.obs.addObserver(cancelAuth, "common-dialog-loaded");
     try {
       await BrowserTestUtils.loadURIString({ browser, uriString: AUTH_URL });
@@ -112,6 +112,7 @@ add_task(async function test_auth_rate_limit() {
       Assert.equal(prompts, 5, "Address bar navigation resets the limit");
     } finally {
       Services.obs.removeObserver(cancelAuth, "common-dialog-loaded");
+      await SpecialPowers.popPrefEnv();
     }
   });
 });

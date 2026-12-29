@@ -255,7 +255,6 @@ add_task(async function testPrintOnNewWindowDoesntClose() {
   });
   ok(!win.closed, "Shouldn't be closed");
   await BrowserTestUtils.closeWindow(win);
-  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function testPrintProgressIndicator() {

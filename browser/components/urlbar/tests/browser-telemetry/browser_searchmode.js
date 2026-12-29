@@ -640,7 +640,6 @@ add_task(async function test_tabtosearch() {
   BrowserTestUtils.removeTab(tab);
 
   await PlacesUtils.history.clear();
-  await SpecialPowers.popPrefEnv();
 });
 
 // Enters search mode by unified search button.

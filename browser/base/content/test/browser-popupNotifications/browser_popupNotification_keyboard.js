@@ -8,12 +8,8 @@ function test() {
   ok(PopupNotifications, "PopupNotifications object exists");
   ok(PopupNotifications.panel, "PopupNotifications panel exists");
 
-  // Force tabfocus for all elements on OSX.
   SpecialPowers.pushPrefEnv({
-    set: [
-      ["accessibility.tabfocus", 7],
-      ["browser.urlbar.scotchBonnet.enableOverride", true],
-    ],
+    set: [["browser.urlbar.scotchBonnet.enableOverride", true]],
   }).then(setup);
 }
 

@@ -80,8 +80,6 @@ add_task(async function search_open_tabs() {
       "There is one matching search result in the new window."
     );
   });
-
-  await SpecialPowers.popPrefEnv();
   await cleanup();
 });
 
@@ -115,19 +113,18 @@ add_task(async function search_open_tabs_recent_browsing() {
     );
 
     info("Click the Show All link.");
-    const showAllLink = await TestUtils.waitForCondition(() => {
-      const elt = slot.viewCards[0].shadowRoot.querySelector(
-        "[data-l10n-id='firefoxview-show-all']"
-      );
-      EventUtils.synthesizeMouseAtCenter(elt, {}, content);
-      if (slot.viewCards[0].tabList.rowEls.length === NUMBER_OF_TABS) {
-        return elt;
-      }
-      return false;
-    }, "All search results are shown.");
+    const showAllLink =
+      slot.viewCards[0].shadowRoot.querySelector('[slot="footer"]');
+    await TestUtils.waitForCondition(() =>
+      BrowserTestUtils.isVisible(showAllLink)
+    );
+    EventUtils.synthesizeMouseAtCenter(showAllLink, {}, content);
+    await TestUtils.waitForCondition(
+      () => slot.viewCards[0].tabList.rowEls.length === NUMBER_OF_TABS,
+      "All search results are shown."
+    );
     is(showAllLink.role, "link", "The show all control is a link.");
     ok(BrowserTestUtils.isHidden(showAllLink), "The show all link is hidden.");
   });
-  await SpecialPowers.popPrefEnv();
   await cleanup();
 });

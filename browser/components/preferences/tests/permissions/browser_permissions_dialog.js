@@ -536,9 +536,6 @@ add_task(async function testTabBehaviour() {
   // Test tab behaviour inside the permissions setting dialog when site permissions are selected.
   // Only selected items in the richlistbox should be tabable for accessibility reasons.
 
-  // Force tabfocus for all elements on OSX.
-  SpecialPowers.pushPrefEnv({ set: [["accessibility.tabfocus", 7]] });
-
   PermissionTestUtils.add(
     URI,
     "desktop-notification",

@@ -61,7 +61,6 @@ add_task(async function withoutTheFlag_restoresFullscreen() {
     );
   } finally {
     await BrowserTestUtils.closeWindow(win);
-    await SpecialPowers.popPrefEnv();
   }
 });
 

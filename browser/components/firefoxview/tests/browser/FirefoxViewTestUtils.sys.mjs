@@ -142,9 +142,6 @@ async function withFirefoxView({ openNewWindow = false, win = null }, taskFn) {
       : Services.wm.getMostRecentBrowserWindow();
   }
 
-  await win.SpecialPowers.pushPrefEnv({
-    set: [["accessibility.tabfocus", 7]],
-  });
   let tab = await openFirefoxViewTab(win);
   let originalWindow = tab.documentGlobal;
   let result = await taskFn(tab.linkedBrowser);
@@ -161,7 +158,6 @@ async function withFirefoxView({ openNewWindow = false, win = null }, taskFn) {
         "removeTab would have been called"
     );
   }
-  await win.SpecialPowers.popPrefEnv();
   if (openNewWindow) {
     await BrowserTestUtils.closeWindow(win);
   }
