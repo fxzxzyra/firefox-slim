@@ -5,7 +5,6 @@
 import json
 import os
 import subprocess
-import sys
 
 from mozlint import result
 from mozlint.errors import LintException
@@ -54,13 +53,11 @@ def _mozcheck_binary(log, root, topobjdir=None):
 
 
 def _resolve_mozcheck_binary(log, root, topobjdir=None):
-    exe = ".exe" if sys.platform == "win32" else ""
-
     # In CI, the binary is fetched by the task itself. Use it directly rather
     # than going through bootstrap_toolchain, which spawns `mach taskgraph` to
     # resolve toolchain tasks and takes several seconds.
     if fetches_dir := os.environ.get("MOZ_FETCHES_DIR"):
-        fetched = os.path.join(fetches_dir, "mozcheck", "mozcheck" + exe)
+        fetched = os.path.join(fetches_dir, "mozcheck", "mozcheck")
         if os.path.isfile(fetched):
             return fetched
 
@@ -70,7 +67,7 @@ def _resolve_mozcheck_binary(log, root, topobjdir=None):
     try:
         from mozbuild.bootstrap import bootstrap_toolchain
 
-        binary = bootstrap_toolchain(f"mozcheck/mozcheck{exe}")
+        binary = bootstrap_toolchain("mozcheck/mozcheck")
     except (Exception, SystemExit) as e:
         # moz.configure's `die()`, used when a toolchain can't be found or
         # fetched, raises SystemExit rather than a regular Exception.
@@ -81,7 +78,7 @@ def _resolve_mozcheck_binary(log, root, topobjdir=None):
         return binary
 
     target_dir = _get_mozcheck_target_dir(root, topobjdir)
-    target_binary = os.path.join(target_dir, "release", "mozcheck" + exe)
+    target_binary = os.path.join(target_dir, "release", "mozcheck")
     if os.path.isfile(target_binary):
         return target_binary
 

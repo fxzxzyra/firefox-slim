@@ -4,7 +4,6 @@
 
 mod batch;
 mod common;
-#[cfg(unix)]
 mod file_perm;
 mod file_whitespace;
 mod license;
@@ -45,8 +44,7 @@ enum Commands {
         #[arg(long)]
         rule: String,
     },
-    /// Check file permissions (Unix only)
-    #[cfg(unix)]
+    /// Check file permissions
     FilePerm {
         /// Allow executable bit on files with shebang
         #[arg(long, default_value_t = false)]
@@ -91,7 +89,6 @@ fn main() {
             message,
             rule,
         } => rejected_words::run(&pattern, ignore_case, &linter, &message, &rule),
-        #[cfg(unix)]
         Commands::FilePerm {
             allow_shebang,
             fix,

@@ -212,7 +212,7 @@ def runScriptAnnotation(member):
 
 
 def bindingAnnotation(kind, xpidl_symbol):
-    return f"MOZ_BINDING(binding_to, idl, {kind}, {xpidl_symbol})"
+    return f"MOZ_IDL_BINDING({kind}, {xpidl_symbol})"
 
 
 def interfaceBindingAnnotation(iface):

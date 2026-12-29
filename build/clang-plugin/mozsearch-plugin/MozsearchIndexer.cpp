@@ -4,6 +4,8 @@
 
 #include "clang/AST/ASTConsumer.h"
 #include "clang/AST/ASTContext.h"
+#include "clang/AST/Attr.h"
+#include "clang/AST/DeclCXX.h"
 #include "clang/AST/Expr.h"
 #include "clang/AST/ExprCXX.h"
 #include "clang/AST/Mangle.h"
@@ -29,10 +31,10 @@
 #include <string>
 #include <unordered_set>
 
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "BindingOperations.h"
 #include "FileOperations.h"
 #include "MozsearchAction.h"
 #include "StringOperations.h"
@@ -46,7 +48,7 @@ using namespace clang;
 using HeuristicResolver = clangd::HeuristicResolver;
 #endif
 
-const std::string GENERATED("__GENERATED__" PATHSEP_STRING);
+const std::string GENERATED("__GENERATED__/");
 
 // Absolute path to directory containing source code.
 std::string Srcdir;
@@ -97,15 +99,41 @@ FileType relativizePath(std::string &path,
   return FileType::Unknown;
 }
 
-#if !defined(_WIN32) && !defined(_WIN64)
-#include <sys/time.h>
+static void emitIdlBinding(llvm::json::OStream &J, const Decl &D) {
+  for (const auto *Attr : D.specific_attrs<AnnotateAttr>()) {
+    if (Attr->getAnnotation() != "binding_to" || Attr->args_size() != 3) {
+      continue;
+    }
 
-static double time() {
-  struct timeval Tv;
-  gettimeofday(&Tv, nullptr);
-  return double(Tv.tv_sec) + double(Tv.tv_usec) / 1000000.;
+    auto StringArg = [&](unsigned Index) -> StringRef {
+      const auto *Arg = Attr->args().begin()[Index];
+      if (Arg) {
+        if (const auto *Literal =
+                dyn_cast<StringLiteral>(Arg->IgnoreUnlessSpelledInSource())) {
+          return Literal->getString();
+        }
+      }
+      return {};
+    };
+    StringRef Kind = StringArg(1);
+    StringRef Symbol = StringArg(2);
+    if (StringArg(0) != "idl" || Symbol.empty() ||
+        (Kind != "class" && Kind != "method" && Kind != "getter" &&
+         Kind != "setter" && Kind != "const")) {
+      continue;
+    }
+
+    J.attributeBegin("slotOwner");
+    J.objectBegin();
+    J.attribute("slotKind", Kind);
+    J.attribute("slotLang", "cpp");
+    J.attribute("ownerLang", "idl");
+    J.attribute("sym", Symbol);
+    J.objectEnd();
+    J.attributeEnd();
+    return;
+  }
 }
-#endif
 
 // Return true if |input| is a valid C++ identifier. We don't want to generate
 // analysis information for operators, string literals, etc. by accident since
@@ -779,23 +807,6 @@ public:
     return new IndexConsumer(CI);
   }
 
-#if !defined(_WIN32) && !defined(_WIN64)
-  struct AutoTime {
-    AutoTime(double *Counter) : Counter(Counter), Start(time()) {}
-    ~AutoTime() {
-      if (Start) {
-        *Counter += time() - Start;
-      }
-    }
-    void stop() {
-      *Counter += time() - Start;
-      Start = 0;
-    }
-    double *Counter;
-    double Start;
-  };
-#endif
-
   // All we need is to follow the final declaration.
   virtual void HandleTranslationUnit(ASTContext &Ctx) {
     CurMangleContext =
@@ -817,11 +828,11 @@ public:
       std::string Filename = Outdir + Info.Realname;
       std::string SrcFilename =
           Info.Generated ? Objdir + Info.Realname.substr(GENERATED.length())
-                         : Srcdir + PATHSEP_STRING + Info.Realname;
+                         : Srcdir + "/" + Info.Realname;
 
       ensurePath(Filename);
 
-      // We lock the output file in case some other clang process is trying to
+      // We lock the source file in case some other clang process is trying to
       // write to it at the same time.
       AutoLockFile Lock(SrcFilename, Filename);
 
@@ -914,10 +925,9 @@ public:
 
       // Done writing all the things, close it and replace the old output file
       // with the new one.
-      fclose(OutFp);
-      if (!Lock.moveTmp()) {
+      if (fclose(OutFp) != 0 || !Lock.moveTmp()) {
         fprintf(stderr,
-                "Unable to move tmp output file into place for %s (err %d)\n",
+                "Unable to finalize output for %s (err %d)\n",
                 Filename.c_str(), errno);
         exit(1);
       }
@@ -1418,7 +1428,7 @@ public:
     J.attribute("sizeBytes", Layout.getSize().getQuantity());
     J.attribute("alignmentBytes", Layout.getAlignment().getQuantity());
 
-    emitBindingAttributes(J, *decl);
+    emitIdlBinding(J, *decl);
 
     auto cxxDecl = dyn_cast<CXXRecordDecl>(decl);
 
@@ -1643,7 +1653,7 @@ public:
 
   void emitStructuredFunctionInfo(llvm::json::OStream &J,
                                   const FunctionDecl *decl) {
-    emitBindingAttributes(J, *decl);
+    emitIdlBinding(J, *decl);
 
     J.attributeBegin("args");
     J.arrayBegin();
@@ -1787,7 +1797,7 @@ public:
       J.attribute("parentsym", getMangledName(CurMangleContext, parentDecl));
     }
 
-    emitBindingAttributes(J, *decl);
+    emitIdlBinding(J, *decl);
   }
 
   void emitStructuredInfo(
@@ -2382,10 +2392,6 @@ public:
           //
           // See https://github.com/mozsearch/mozsearch/pull/906
           !D2->isDependentType() && !TemplateStack) {
-        if (auto *D3 = dyn_cast<CXXRecordDecl>(D2)) {
-          findBindingToJavaClass(*AstContext, *D3);
-          findBoundAsJavaClasses(*AstContext, *D3);
-        }
         emitStructuredInfo(ExpansionLoc, D2, LayoutHandling::UseLayout);
       }
     }
@@ -2402,11 +2408,6 @@ public:
     }
     if (FunctionDecl *D2 = dyn_cast<FunctionDecl>(D)) {
       if (D2->isThisDeclarationADefinition() || isPure(D2)) {
-        if (auto *D3 = dyn_cast<CXXMethodDecl>(D2)) {
-          findBindingToJavaMember(*AstContext, *D3);
-        } else {
-          findBindingToJavaFunction(*AstContext, *D2);
-        }
         emitStructuredInfo(ExpansionLoc, D2);
       }
     }
@@ -2417,7 +2418,6 @@ public:
     }
     if (VarDecl *D2 = dyn_cast<VarDecl>(D)) {
       if (!D2->isTemplated() && !TemplateStack) {
-        findBindingToJavaConstant(*AstContext, *D2);
         emitStructuredInfo(ExpansionLoc, D2);
       }
     }
@@ -3362,9 +3362,9 @@ bool MozsearchAction::ParseArgs(const CompilerInstance &CI,
     return false;
   }
 
-  ensurePath(Args[1] + PATHSEP_STRING);
+  ensurePath(Args[1] + "/");
   Outdir = getAbsolutePath(Args[1]);
-  Outdir += PATHSEP_STRING;
+  Outdir += "/";
 
   Objdir = getAbsolutePath(Args[2]);
   if (Objdir.empty()) {
@@ -3374,7 +3374,7 @@ bool MozsearchAction::ParseArgs(const CompilerInstance &CI,
     D.Report(DiagID) << Args[2];
     return false;
   }
-  Objdir += PATHSEP_STRING;
+  Objdir += "/";
 
   printf("MOZSEARCH: %s %s %s\n", Srcdir.c_str(), Outdir.c_str(),
          Objdir.c_str());

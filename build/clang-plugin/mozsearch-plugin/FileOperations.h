@@ -8,15 +8,6 @@
 #include <stdio.h>
 #include <string>
 
-#if defined(_WIN32) || defined(_WIN64)
-#include <windows.h>
-#define PATHSEP_CHAR '\\'
-#define PATHSEP_STRING "\\"
-#else
-#define PATHSEP_CHAR '/'
-#define PATHSEP_STRING "/"
-#endif
-
 // Make sure that all directories on path exist, excluding the final element of
 // the path.
 void ensurePath(std::string Path);
@@ -25,38 +16,20 @@ std::string getAbsolutePath(const std::string &Filename);
 
 // Used to synchronize access when writing to an analysis file, so that
 // concurrently running clang instances don't clobber each other's data.
-// On Windows, we use a named mutex. On POSIX platforms, we use flock on the
-// source files. flock is advisory locking, and doesn't interfere with clang's
-// own opening of the source files (i.e. to interfere, clang would have to be
-// using flock itself, which it does not).
-struct AutoLockFile {
-  // Absolute path to the analysis file
+// Lock the source file because the analysis file is replaced on each write.
+class AutoLockFile {
   std::string Filename;
-
-#if defined(_WIN32) || defined(_WIN64)
-  // Handle for the named Mutex
-  HANDLE Handle = NULL;
-#else
-  // fd for the *source* file that corresponds to the analysis file. We use
-  // the source file because it doesn't change while the analysis file gets
-  // repeatedly replaced by a new version written to a separate tmp file.
-  // This fd is used when using flock to synchronize access.
   int FileDescriptor = -1;
-#endif
 
+public:
   // SrcFile should be the absolute path to the source code file, and DstFile
   // the absolute path to the corresponding analysis file. This constructor
   // will block until exclusive access has been obtained.
   AutoLockFile(const std::string &SrcFile, const std::string &DstFile);
   ~AutoLockFile();
 
-  // Check after constructing to ensure the mutex was properly set up.
+  // Check after constructing to ensure the lock was acquired.
   bool success();
-
-  // There used to be an `openFile` method here but we switched to directly
-  // using a std::ifstream for the input file in able to take advantage of its
-  // support for variable length lines (as opposed to fgets which takes a fixed
-  // size buffer).
 
   // Open a new tmp file for writing the new analysis data to. Caller is
   // responsible for fclose'ing it.

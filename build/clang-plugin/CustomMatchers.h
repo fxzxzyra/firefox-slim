@@ -233,25 +233,6 @@ AST_MATCHER(BinaryOperator, binaryCommaOperator) {
 /// This matcher will match floating point types.
 AST_MATCHER(QualType, isFloat) { return Node->isRealFloatingType(); }
 
-/// This matcher will match locations in system headers.  This is adopted from
-/// isExpansionInSystemHeader in newer clangs, but modified in order to work
-/// with old clangs that we use on infra.
-AST_POLYMORPHIC_MATCHER(isInSystemHeader,
-                        AST_POLYMORPHIC_SUPPORTED_TYPES(Decl, Stmt)) {
-  return ASTIsInSystemHeader(Finder->getASTContext(), Node);
-}
-
-/// This matcher will match a file "gtest-port.h". The file contains
-/// known fopen usages that are OK.
-AST_MATCHER(CallExpr, isInWhitelistForFopenUsage) {
-  static const char Whitelist[] = "gtest-port.h";
-  SourceLocation Loc = Node.getBeginLoc();
-  StringRef FileName =
-      getFilename(Finder->getASTContext().getSourceManager(), Loc);
-
-  return *llvm::sys::path::rbegin(FileName) == Whitelist;
-}
-
 /// This matcher will match a list of files.  These files contain
 /// known NaN-testing expressions which we would like to whitelist.
 AST_MATCHER(BinaryOperator, isInWhitelistForNaNExpr) {
@@ -542,19 +523,6 @@ AST_MATCHER(CXXDefaultArgExpr, isNullDefaultArg) {
   const Expr *Expr = Node.getExpr();
   return Expr && Expr->isNullPointerConstant(Finder->getASTContext(),
                                              Expr::NPC_NeverValueDependent);
-}
-
-AST_MATCHER(UsingDirectiveDecl, isUsingNamespaceMozillaJava) {
-  const NamespaceDecl *Namespace = Node.getNominatedNamespace();
-  const std::string &FQName = Namespace->getQualifiedNameAsString();
-
-  static const char NAMESPACE[] = "mozilla::java";
-  static const char PREFIX[] = "mozilla::java::";
-
-  // We match both the `mozilla::java` namespace itself as well as any other
-  // namespaces contained within the `mozilla::java` namespace.
-  return !FQName.compare(NAMESPACE) ||
-         !FQName.compare(0, sizeof(PREFIX) - 1, PREFIX);
 }
 
 AST_MATCHER(MemberExpr, hasKnownLiveAnnotation) {

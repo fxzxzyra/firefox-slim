@@ -8,10 +8,7 @@ use std::io::{self, Read};
 use regex::RegexBuilder;
 use serde::Deserialize;
 
-use crate::common;
-#[cfg(unix)]
-use crate::file_perm;
-use crate::{file_whitespace, license, pathutil, rejected_words, trojan_source};
+use crate::{common, file_perm, file_whitespace, license, pathutil, rejected_words, trojan_source};
 
 #[derive(Deserialize)]
 struct BatchInput {
@@ -67,12 +64,7 @@ fn run_linter(linter: &LinterEntry, root: &str, fix: bool) {
 
     match linter.check.as_str() {
         "rejected-words" => run_rejected_words(&files, linter),
-        #[cfg(unix)]
         "file-perm" => run_file_perm(&files, linter, fix),
-        #[cfg(not(unix))]
-        "file-perm" => {
-            common::emit_fix_summary(0);
-        }
         "file-whitespace" => {
             common::par_map_lint_results(&files, |path| {
                 file_whitespace::check_file(path, fix, &linter.name)
@@ -127,7 +119,6 @@ fn run_rejected_words(files: &[String], linter: &LinterEntry) {
     });
 }
 
-#[cfg(unix)]
 fn run_file_perm(files: &[String], linter: &LinterEntry, fix: bool) {
     let allow_shebang = linter
         .config

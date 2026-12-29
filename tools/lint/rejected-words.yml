@@ -73,7 +73,6 @@ avoid-blacklist-and-whitelist:
         - browser/modules/SitePermissions.sys.mjs
         - browser/tools/mozscreenshots/mozscreenshots/extension/configurations/PermissionPrompts.sys.mjs
         - build/clang-plugin/CustomMatchers.h
-        - build/clang-plugin/FopenUsageChecker.cpp
         - build/clang-plugin/NaNExprChecker.cpp
         - build/clang-plugin/NoPrincipalGetURI.cpp
         - build/clang-plugin/tests/TestNANTestingExpr.cpp
