@@ -36,8 +36,6 @@ Assertions.h:
     - InvalidArrayIndex_CRASH
     - MOZ_CrashPrintf
     - MOZ_Crash
-    - MOZ_NoReturn
-    - TerminateProcess
   macros:
     - MOZ_ASSUME_UNREACHABLE_MARKER
     - MOZ_CRASH_UNLESS_FUZZING
