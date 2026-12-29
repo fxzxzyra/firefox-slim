@@ -21,6 +21,14 @@ ChromeProfilerCounter::ChromeProfilerCounter(const nsACString& aName,
 
 ChromeProfilerCounter::~ChromeProfilerCounter() = default;
 
+size_t ChromeProfilerCounter::SizeOfIncludingThis(
+    MallocSizeOf aMallocSizeOf) const {
+  return aMallocSizeOf(this) +
+         mNameStorage.SizeOfExcludingThisIfUnshared(aMallocSizeOf) +
+         mCategoryStorage.SizeOfExcludingThisIfUnshared(aMallocSizeOf) +
+         mDescriptionStorage.SizeOfExcludingThisIfUnshared(aMallocSizeOf);
+}
+
 BaseProfilerCount::CountSample ChromeProfilerCounter::Sample() {
   CountSample sample = {
       .count = mCount,

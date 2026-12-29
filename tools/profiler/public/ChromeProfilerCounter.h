@@ -5,6 +5,7 @@
 #ifndef ChromeProfilerCounter_h
 #define ChromeProfilerCounter_h
 
+#include "mozilla/MemoryReporting.h"
 #include "mozilla/ProfilerCounts.h"
 #include "nsISupportsImpl.h"
 #include "nsString.h"
@@ -37,6 +38,8 @@ class ChromeProfilerCounter final : public BaseProfilerCount {
   void Clear() { mCount = 0; }
 
   CountSample Sample() override;
+
+  size_t SizeOfIncludingThis(MallocSizeOf aMallocSizeOf) const;
 
  private:
   ~ChromeProfilerCounter();
