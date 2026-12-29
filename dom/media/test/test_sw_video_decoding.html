@@ -9,12 +9,13 @@
 const { AppConstants } = SpecialPowers.ChromeUtils.importESModule(
   "resource://gre/modules/AppConstants.sys.mjs"
 );
-const expectedVideoDecoder = AppConstants.MOZ_FFVPX
-  ? "ffvpx video decoder"
-  : "ffmpeg video decoder";
+// On other Linux architectures the bundled ffvpx build is audio only.
+const useFFVPX = AppConstants.MOZ_FFVPX &&
+  /^(x86_64|aarch64)-/.test(SpecialPowers.XPCOMABI);
+const expectedVideoDecoder = useFFVPX ? "ffvpx" : "ffmpeg";
 
 const gTestCases = [
-  { codec: "H264", files: ["gizmo.mp4"], decoder: "ffmpeg video decoder" },
+  { codec: "H264", files: ["gizmo.mp4"], decoder: "ffmpeg" },
   { codec: "VP8", files: ["bipbop_short_vp8.webm"], decoder: expectedVideoDecoder },
   { codec: "VP9", files: ["gizmo.webm"], decoder: expectedVideoDecoder },
   {
@@ -29,67 +30,34 @@ const gTestCases = [
   {
     codec: "HEVC",
     files: ["gizmo_hevc_8bit_420.mp4", "gizmo_hevc_10bit_420.mp4"],
-    decoder: "ffmpeg video decoder",
+    decoder: "ffmpeg",
   },
 ];
 
 add_task(async function testSoftwareVideoDecoding() {
-  for (const { codec, files, decoder } of gTestCases) {
-    info(`run ${codec} SW test`);
-    for (const file of files) {
-      await createAndPlayVideo(file);
-      await assertRunningProcessAndDecoderName({
-        expectedProcess: "RDD",
-        expectedDecoder: decoder,
-      });
+  const video = document.createElement("video");
+  video.loop = true;
+  document.body.appendChild(video);
+  try {
+    for (const { codec, files, decoder } of gTestCases) {
+      for (const file of files) {
+        info(`Test ${codec} software decoding with ${file}`);
+        video.src = file;
+        await video.play();
+        const { reader } = (await SpecialPowers.wrap(video).mozRequestDebugInfo()).decoder;
+        ok(reader.videoNumSamplesOutputTotal > 0, `${file} produced video frames`);
+        is(reader.videoHardwareAccelerated, false, `${file} uses software decoding`);
+        // The debug API exposes the backend and process in a single description.
+        is(reader.videoDecoderName.split(" ")[0], decoder, `${file} decoder backend`);
+        ok(/\bRDD\b/.test(reader.videoDecoderName), `${file} runs in the RDD process`);
+      }
     }
+  } finally {
+    video.removeAttribute("src");
+    video.load();
+    video.remove();
   }
 });
-
-// Following are helper functions
-async function createAndPlayVideo(fileUrl) {
-  let video = document.querySelector("video");
-  if (!video) {
-    video = document.createElement("video");
-    document.body.appendChild(video);
-  }
-  video.src = fileUrl;
-  video.loop = true;
-  ok(
-    await video.play().then(
-      () => true,
-      () => false
-    ),
-    "video started playing"
-  );
-}
-
-async function assertRunningProcessAndDecoderName(
-  { expectedProcess, expectedDecoder } = {}
-) {
-  const video = document.querySelector("video");
-  ok(!video.paused, "checking a playing video that should be sw decoding");
-
-  const debugInfo = await SpecialPowers.wrap(video).mozRequestDebugInfo();
-  const videoDecoderName = debugInfo.decoder.reader.videoDecoderName;
-
-  is(debugInfo.decoder.reader.videoHardwareAccelerated, false,
-     `decoder should not be hardware accelerated`);
-
-  const isExpectedDecoder =
-    videoDecoderName.indexOf(`${expectedDecoder}`) == 0;
-  ok(
-    isExpectedDecoder,
-    `Playback running by decoder '${videoDecoderName}', expected '${expectedDecoder}'`
-  );
-
-  const isExpectedProcess =
-    videoDecoderName.indexOf(`(${expectedProcess} remote)`) > 0;
-  ok(
-    isExpectedProcess,
-    `Playback running in process '${videoDecoderName}', expected '${expectedProcess}'`
-  );
-}
 
 </script>
 </head>

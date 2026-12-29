@@ -61,11 +61,7 @@
                   synthesizeKey(" ");
                 });
               } else if (event.data == "run mousedown test") {
-                let events = ["mousedown", "mouseup", "click"];
-                if (getAndroidVersion() < 0) {
-                  // Non-Android, also listen on pointer events.
-                  events.push("pointerdown", "pointerup");
-                }
+                const events = ["mousedown", "mouseup", "click", "pointerdown", "pointerup"];
                 await testEventDownActivates(events, () => {
                   synthesizeMouseAtCenter(document.body, {});
                 });

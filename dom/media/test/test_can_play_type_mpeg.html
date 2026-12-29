@@ -98,11 +98,7 @@ function check_mp4(v, enabled) {
   ].forEach((codec) => {
     // canPlayType should support VP9 in MP4...
     check(codec, "probably");
-    if (!IsSupportedAndroid()) {
-      // VP9 codec is disabled on Android devices with no HW decoder. So skip it
-      // on Android for now.
-      ok(MediaSource.isTypeSupported(codec), "VP9 in MP4 should be supported in MSE");
-    }
+    ok(MediaSource.isTypeSupported(codec), "VP9 in MP4 should be supported in MSE");
   });
 
   var haveAV1 = getPref("media.av1.enabled");
@@ -125,44 +121,14 @@ function check_mp3(v, enabled) {
   check("audio/mp3; codecs=mp3", "probably");
 }
 
-function IsMacOS() {
-  return navigator.userAgent.includes("Mac OS");
-}
-
-function IsLinux() {
-  return navigator.userAgent.includes("Linux");
-}
-
 function getPref(name) {
   return SpecialPowers.getBoolPref(name, false);
 }
 
-function IsSupportedAndroid() {
-  return getAndroidVersion() >= 14;
-}
-
-function IsJellyBeanOrLater() {
-  return getAndroidVersion() >= 16;
-}
-
-var haveMp4 =
-  getPref("media.wmf.enabled") ||
-  IsMacOS() ||
-  IsSupportedAndroid() ||
-  (IsLinux() && getPref("media.ffmpeg.enabled"));
-
-check_mp4(document.getElementById('v'), haveMp4);
-
-var haveMp3 =
-  getPref("media.wmf.enabled") ||
-  (IsLinux() && getPref("media.ffmpeg.enabled")) ||
-  (IsSupportedAndroid() &&
-    ((IsJellyBeanOrLater() &&
-      (getPref("media.android-media-codec.enabled") ||
-       getPref("media.ffvpx-hw.enabled"))))) ||
-  IsMacOS();
-
-check_mp3(document.getElementById('v'), haveMp3);
+const enabled = getPref("media.ffmpeg.enabled");
+const video = document.getElementById("v");
+check_mp4(video, enabled);
+check_mp3(video, enabled);
 
 mediaTestCleanup();
 </script>

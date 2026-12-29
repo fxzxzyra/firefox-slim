@@ -17,10 +17,6 @@
 # throws an error (and does not cause a crash or hang), just add it to
 # gErrorTests in manifest.js.
 
-# To test for a specific bug in handling a specific resource type, make the
-# test first check canPlayType for the type, and if it's not supported, just
-# do ok(true, "Type not supported") and stop the test.
-
 [DEFAULT]
 subsuite = "media"
 tags = "suspend media-gpu"
@@ -681,21 +677,12 @@ support-files = [
 ]
 
 ["test_background_video_cancel_suspend_taint.html"]
-skip-if = [
-  "os == 'android'", # bug 1346705
-]
 
 ["test_background_video_cancel_suspend_visible.html"]
 
 ["test_background_video_drawimage_with_suspended_video.html"]
-skip-if = [
-  "os == 'android'", # bug 1346705
-]
 
 ["test_background_video_ended_event.html"]
-skip-if = [
-  "os == 'android'", # bug 1346705
-]
 
 ["test_background_video_no_suspend_disabled.html"]
 
@@ -704,16 +691,10 @@ skip-if = [
 ["test_background_video_no_suspend_short_vid.html"]
 
 ["test_background_video_resume_after_end_show_last_frame.html"]
-skip-if = [
-  "os == 'android'", # bug 1346705
-]
 
 ["test_background_video_resume_looping_video_without_audio.html"]
 
 ["test_background_video_suspend.html"]
-skip-if = [
-  "os == 'android'", # Bug 1304480
-]
 
 ["test_background_video_suspend_ends.html"]
 
@@ -724,6 +705,3 @@ skip-if = [
 ["test_background_video_tainted_by_createimagebitmap.html"]
 
 ["test_background_video_tainted_by_drawimage.html"]
-skip-if = [
-  "os == 'android'", # bug 1346705
-]

@@ -17,10 +17,6 @@
 # throws an error (and does not cause a crash or hang), just add it to
 # gErrorTests in manifest.js.
 
-# To test for a specific bug in handling a specific resource type, make the
-# test first check canPlayType for the type, and if it's not supported, just
-# do ok(true, "Type not supported") and stop the test.
-
 [DEFAULT]
 subsuite = "media"
 tags = "media-gpu"
@@ -701,9 +697,6 @@ support-files = [
 ["test_bug874897.html"]
 
 ["test_bug879717.html"]
-skip-if = [
-  "os == 'android'", # bug 1285441, android(bug 1232305)
-]
 tags = "capturestream"
 
 ["test_bug895305.html"]

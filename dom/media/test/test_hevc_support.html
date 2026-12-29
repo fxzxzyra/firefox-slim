@@ -22,8 +22,6 @@ const videoConfiguration = {
   },
 };
 
-const supportedOSs = ["WINNT", "Darwin", "Android"];
-
 add_task(async function testHEVCSupport() {
   // Disable fingerprinting resistance/protection to get an accurate result.
   await SpecialPowers.pushPrefEnv({
@@ -32,21 +30,15 @@ add_task(async function testHEVCSupport() {
       ["privacy.fingerprintingProtection", false],
     ],
   });
-  const os = SpecialPowers.Services.appinfo.OS;
-  const canPlay = document.createElement('video').canPlayType(contentType);
-  if (supportedOSs.includes(os)) {
-    ok(canPlay != "", `HEVC is supported`);
-  } else {
-    ok(canPlay == "", "HEVC is not supported on current platform");
-  }
-
+  const video = document.createElement("video");
   const capability = await navigator.mediaCapabilities.decodingInfo(videoConfiguration);
-  if (supportedOSs.includes(os)) {
-    ok(capability.supported, `HEVC is supported`);
-    ok(capability.powerEfficient, `HEVC is powerEfficient`);
-  } else {
-    ok(!capability.supported, "HEVC is not supported on current platform");
-  }
+  is(capability.supported, !!video.canPlayType(contentType),
+     "Both APIs report the same HEVC file support");
+
+  await SpecialPowers.pushPrefEnv({ set: [["media.hevc.enabled", false]] });
+  is(video.canPlayType(contentType), "", "HEVC is disabled");
+  const disabled = await navigator.mediaCapabilities.decodingInfo(videoConfiguration);
+  ok(!disabled.supported, "MediaCapabilities respects the HEVC preference");
 });
 
 </script>

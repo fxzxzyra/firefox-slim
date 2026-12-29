@@ -17,10 +17,6 @@
 # throws an error (and does not cause a crash or hang), just add it to
 # gErrorTests in manifest.js.
 
-# To test for a specific bug in handling a specific resource type, make the
-# test first check canPlayType for the type, and if it's not supported, just
-# do ok(true, "Type not supported") and stop the test.
-
 [DEFAULT]
 subsuite = "media"
 support-files = [
@@ -684,14 +680,8 @@ scheme = "https"
 
 ["test_eme_canvas_blocked.html"]
 scheme = "https"
-skip-if = [
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # bug 1707737
-]
 
 ["test_eme_createMediaKeys_iframes.html"]
-skip-if = [
-  "os == 'android'", # bug 1149374
-]
 scheme = "https"
 
 ["test_eme_detach_media_keys.html"]
@@ -716,16 +706,9 @@ scheme = "https"
 scheme = "https"
 
 ["test_eme_playback.html"]
-skip-if = [
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # bug 1707737
-]
 
 ["test_eme_protection_query.html"]
 scheme = "https"
-skip-if = [
-  "os == 'android'", # bug 1149374
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # Bug 1929444
-]
 
 ["test_eme_pssh_in_moof.html"]
 scheme = "https"
@@ -737,9 +720,6 @@ scheme = "https"
 scheme = "https"
 
 ["test_eme_request_notifications.html"]
-skip-if = [
-  "os == 'android'",
-]
 scheme = "https"
 
 ["test_eme_sample_groups_playback.html"]
@@ -761,29 +741,20 @@ scheme = "https"
 ["test_eme_stream_capture_blocked_case2.html"]
 tags = "mtg capturestream"
 scheme = "https"
-skip-if = [
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # bug 1707737
-]
 
 ["test_eme_stream_capture_blocked_case3.html"]
 tags = "mtg capturestream"
 scheme = "https"
-skip-if = [
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # bug 1707737
-]
 
 ["test_eme_unsetMediaKeys_then_capture.html"]
 scheme = "https"
 skip-if = [
-  "os == 'android'", # bug 1149374
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # bug 1707737
   "xorigin",
 ]
 
 ["test_eme_waitingforkey.html"]
 scheme = "https"
 skip-if = [
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # bug 1707737
   "xorigin",
 ]
 

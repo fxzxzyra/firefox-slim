@@ -17,10 +17,6 @@
 # throws an error (and does not cause a crash or hang), just add it to
 # gErrorTests in manifest.js.
 
-# To test for a specific bug in handling a specific resource type, make the
-# test first check canPlayType for the type, and if it's not supported, just
-# do ok(true, "Type not supported") and stop the test.
-
 [DEFAULT]
 subsuite = "media"
 tags = "mtg"
@@ -689,9 +685,6 @@ prefs = ["media.recorder.video.frame_drops=false"]
 scheme = "https"
 
 ["test_mediarecorder_bitrate.html"]
-skip-if = [
-  "os == 'android'", # bug 1297432, android(bug 1232305)
-]
 
 ["test_mediarecorder_creation.html"]
 tags = "mtg capturestream"
@@ -708,24 +701,14 @@ tags = "mtg capturestream"
 scheme = "https"
 
 ["test_mediarecorder_pause_resume_video.html"]
-skip-if = [
-  "os == 'android'", # Bug 1232305
-]
 
 ["test_mediarecorder_playback_can_repeat.html"]
 
 ["test_mediarecorder_principals.html"]
-skip-if = [
-  "os == 'android'", # Bug 1694645
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # Bug 1909908
-]
 
 ["test_mediarecorder_record_4ch_audiocontext.html"]
 
 ["test_mediarecorder_record_addtracked_stream.html"]
-skip-if = [
-  "os == 'android'", # Bug 1408241
-]
 tags = "mtg capturestream"
 
 ["test_mediarecorder_record_audiocontext.html"]
@@ -735,19 +718,10 @@ tags = "mtg capturestream"
 ["test_mediarecorder_record_audionode.html"]
 
 ["test_mediarecorder_record_canvas_captureStream.html"]
-skip-if = [
-  "os == 'android'", # Bug 1232305
-]
 
 ["test_mediarecorder_record_changing_video_resolution.html"]
-skip-if = [
-  "os == 'android'", # Bug 1232305
-]
 
 ["test_mediarecorder_record_downsize_resolution.html"]
-skip-if = [
-  "os == 'android'", # Bug 1232305
-]
 
 ["test_mediarecorder_record_getdata_afterstart.html"]
 tags = "mtg capturestream"
@@ -773,9 +747,6 @@ tags = "mtg capturestream"
 tags = "mtg capturestream"
 
 ["test_mediarecorder_record_upsize_resolution.html"]
-skip-if = [
-  "os == 'android'", # Bug 1232305
-]
 
 ["test_mediarecorder_reload_crash.html"]
 tags = "mtg capturestream"

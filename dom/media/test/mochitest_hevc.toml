@@ -17,14 +17,9 @@
 # throws an error (and does not cause a crash or hang), just add it to
 # gErrorTests in manifest.js.
 
-# To test for a specific bug in handling a specific resource type, make the
-# test first check canPlayType for the type, and if it's not supported, just
-# do ok(true, "Type not supported") and stop the test.
-
 [DEFAULT]
 subsuite = "media"
 tags = "media-gpu"
-prefs = ["media.hevc.enabled=1"] # for test_hevc_playback
 support-files = [
   "16bit_wave_extrametadata.wav",
   "16bit_wave_extrametadata.wav^headers^",
@@ -770,9 +765,6 @@ skip-if = [
 # This test attempts to load 20 videos to test something network-related, and
 # Android devices that aren't an emulator hit a device-specific decoder limit,
 # that make the test fail.
-skip-if = [
-  "os == 'android' && !is_emulator", # Bug 1860492
-]
 
 ["test_constants.html"]
 
@@ -811,25 +803,9 @@ skip-if = [
 ["test_fragment_play.html"]
 
 ["test_hevc_playback.html"]
-run-if = [
-  "os == 'android'",
-  "os == 'mac' && os_version != '10.15'", # Bug 1942396
-  "os == 'win'",
-]
-skip-if = [
-  "!mda_gpu",
-]
 scheme = "https"
 
 ["test_hevc_support.html"]
-run-if = [
-  "os == 'android'",
-  "os == 'mac' && os_version != '10.15'", # Bug 1942396
-  "os == 'win'",
-]
-skip-if = [
-  "!mda_gpu",
-]
 scheme = "https"
 
 ["test_info_leak.html"]

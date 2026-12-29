@@ -17,10 +17,6 @@
 # throws an error (and does not cause a crash or hang), just add it to
 # gErrorTests in manifest.js.
 
-# To test for a specific bug in handling a specific resource type, make the
-# test first check canPlayType for the type, and if it's not supported, just
-# do ok(true, "Type not supported") and stop the test.
-
 [DEFAULT]
 subsuite = "media"
 tags = "media-gpu"
@@ -762,8 +758,6 @@ tags = "capturestream"
 ["test_capture_stream_av_sync.html"]
 skip-if = [
   "mda_gpu", # Disabled because high intermittent failure
-  "os == 'android'", # 1712598 (canvas error)
-  "os == 'mac' && os_version == '10.15' && arch == 'x86_64'", # 1517199 (timeout-on-osx)
 ]
 
 ["test_chaining.html"]
@@ -787,15 +781,9 @@ tags = "cloneelementvisually"
 tags = "cloneelementvisually"
 
 ["test_cloneElementVisually_resource_change.html"]
-skip-if = [
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # Bug 1909908
-]
 tags = "cloneelementvisually os_integration"
 
 ["test_clone_media_element.html"]
-skip-if = [
-  "os == 'android'", # bug 1108558, android(bug 1232305)
-]
 
 ["test_complete_length.html"]
 scheme = "https"
@@ -836,14 +824,8 @@ tags = "mtg"
 ["test_midflight_redirect_blocked.html"]
 
 ["test_mixed_principals.html"]
-skip-if = [
-  "os == 'android'", # bug 1309814, android(bug 1232305)
-]
 
 ["test_mkv_playback.html"]
-skip-if = [
-  "os == 'mac' && os_version == '10.15' && arch == 'x86_64' && mda_gpu", # Bug 1942396
-]
 
 ["test_adts_dataurl_duration.html"]
 
@@ -861,9 +843,6 @@ scheme = "https"
 ["test_play_events_2.html"]
 
 ["test_playback.html"]
-skip-if = [
-  "os == 'android'", # bug 1316177
-]
 
 ["test_playback_and_bfcache.html"]
 support-files = ["file_playback_and_bfcache.html"]
@@ -872,10 +851,7 @@ support-files = ["file_playback_and_bfcache.html"]
 
 ["test_played.html"]
 skip-if = [
-  "os == 'android' && arch == 'aarch64'", # Bug 1110922
-  "os == 'android' && is_emulator", # Times out on android-em, Bug 1613946
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11'", # Bug 1110922
-  "os == 'mac' && os_version == '10.15' && arch == 'x86_64'", # Bug 1110922
 ]
 
 ["test_replay_metadata.html"]
@@ -891,9 +867,6 @@ skip-if = [
 ]
 
 ["test_seamless_looping.html"]
-skip-if = [
-  "os == 'mac' && os_version == '10.15' && arch == 'x86_64' && debug", # Bug 1796318
-]
 
 ["test_seamless_looping_cancel_looping_future_frames.html"]
 
@@ -902,23 +875,14 @@ skip-if = [
 ["test_seamless_looping_media_element_state.html"]
 
 ["test_seamless_looping_not_keep_painting_old_video_frames.html"]
-skip-if = [
-  "os == 'android'", # Android has black frames issue.
-]
 
 ["test_seamless_looping_resume_video_decoding.html"]
 
 ["test_seamless_looping_seek_current_time.html"]
 
 ["test_seamless_looping_shorter_audio_than_video.html"]
-skip-if = [
-  "os == 'android' && verify", # Crash
-]
 
 ["test_seamless_looping_video.html"]
-skip-if = [
-  "os == 'android'", # Android has black frames issue.
-]
 
 ["test_setSinkId_after_loop.html"]
 scheme = "https"
@@ -930,30 +894,19 @@ scheme = "https" # CacheStorage requires a secure context
 
 ["test_temporary_file_blob_video_plays.html"]
 skip-if = [
-  "os == 'android'", # bug 1533534 # android(bug 1232305)
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && mda_gpu",
 ]
 
 
 ["test_videoPlaybackQuality_totalFrames.html"]
-skip-if = [
-  "os == 'win'", # bug 1374189
-]
 
 ["test_video_dimensions.html"]
 
 ["test_video_pixel_crop_picture_rect.html"]
 scheme = "https"
 support-files = ["vp8-pixel-crop-rows.webm"]
-skip-if = [
-  "os == 'android'", # WebCodecs isn't enabled yet on Android
-  "os == 'win'", # in-content decoding cannot initialize gfx devices under win32k lockdown
-]
 
 ["test_video_to_canvas.html"]
-skip-if = [
-  "os == 'android'", # android(bug 1232305), bugs 1320418,1347953,1347954,1348140,1348386
-]
 
 ["test_vp9_buffer_overread.html"]
 skip-if = [
