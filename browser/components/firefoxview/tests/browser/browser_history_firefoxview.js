@@ -847,21 +847,25 @@ add_task(async function test_history_select_all_and_open_warning() {
         loadTabs.restore();
       }
       const collapsed = first.list.closest("card-container");
+      const remaining = history
+        .getNodesInOrder()
+        .filter(node => !collapsed.contains(node.list))
+        .map(node => node.item.guid);
+      Assert.greater(remaining.length, 0, "Another group has selected visits");
       collapsed.summaryEl.click();
       await TestUtils.waitForCondition(
         () => !collapsed.isExpanded,
         "The date group collapsed"
       );
-      Assert.ok(
-        history.treeView
-          .getSelectedTabItems()
-          .every(
-            item =>
-              !collapsed
-                .querySelector("view-tree-list")
-                .tabItems.some(hidden => hidden.guid === item.guid)
-          ),
-        "Collapsing a group releases its selection"
+      collapsed.summaryEl.click();
+      await TestUtils.waitForCondition(
+        () => collapsed.isExpanded && history.getNodesInOrder().length === 5
+      );
+      await history.updateComplete;
+      Assert.deepEqual(
+        history.treeView.getSelectedTabItems().map(item => item.guid),
+        remaining,
+        "Only visits outside the collapsed group remain selected after reopening"
       );
     });
   } finally {

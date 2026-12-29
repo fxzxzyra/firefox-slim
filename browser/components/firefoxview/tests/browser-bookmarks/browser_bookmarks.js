@@ -1062,7 +1062,7 @@ add_task(async function test_bookmark_view_order_preserves_manual_positions() {
 
 add_task(async function test_bookmark_metadata_live_updates() {
   await withBookmarkMetadataFixture(
-    async ({ component, contentWindow, folder, bookmarks, urls }) => {
+    async ({ component, contentWindow, folder, bookmarks, urls, tags }) => {
       await chooseBookmarkViewOrder(component, contentWindow, "visitCount");
       await PlacesUtils.history.insert({
         url: urls[1],
@@ -1125,10 +1125,10 @@ add_task(async function test_bookmark_metadata_live_updates() {
         )
       );
       Assert.deepEqual(
-        currentChildren()
-          .map(item => item.guid)
-          .sort(),
-        bookmarks.map(item => item.guid).sort(),
+        Object.fromEntries(
+          currentChildren().map(({ guid, tags: value }) => [guid, value])
+        ),
+        Object.fromEntries(bookmarks.map(({ guid }, i) => [guid, tags[i]])),
         "Clearing history retains the bookmarks and their tags"
       );
     }

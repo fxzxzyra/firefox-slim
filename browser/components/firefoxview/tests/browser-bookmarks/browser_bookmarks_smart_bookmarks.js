@@ -61,69 +61,39 @@ async function removeSmartBookmarks(
   await PlacesUtils.bookmarks.remove(recentBookmark.guid);
 }
 
-add_task(async function test_bookmarks_smart_bookmark_renders_as_folder() {
+add_task(async function test_smart_folders_show_matching_bookmarks() {
   const url = "https://example.com/recent-smart";
   const tag = "regression-tag";
   const smartBookmarks = await createSmartBookmarks(url, tag);
   const { recentSmart, tagsSmart } = smartBookmarks;
-
-  const { component } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-
-  const toolbarDetails = await openToolbarFolder(tabList);
-  const toolbarList = toolbarDetails.querySelector("bookmark-list");
-
-  await BrowserTestUtils.waitForMutationCondition(
-    toolbarList.shadowRoot,
-    { childList: true, subtree: true },
-    () =>
-      [...toolbarList.folderEls].some(
-        d => d.guid === recentSmart.guid || d.guid === tagsSmart.guid
-      )
-  );
-
-  const recentFolder = [...toolbarList.folderEls].find(
-    d => d.guid === recentSmart.guid
-  );
-  ok(recentFolder, "Recently Bookmarked renders as a folder.");
-  Assert.equal(
-    recentFolder.dataset.folderKind,
-    "place-container",
-    "Recently Bookmarked has the place-container folder kind."
-  );
-
-  const tagsFolder = [...toolbarList.folderEls].find(
-    d => d.guid === tagsSmart.guid
-  );
-  ok(tagsFolder, "Recent Tags renders as a folder.");
-  Assert.equal(
-    tagsFolder.dataset.folderKind,
-    "tags-root",
-    "Recent Tags has the tags-root folder kind."
-  );
-
-  await openFolder(tagsFolder);
-
-  const tagsList = tagsFolder.querySelector("bookmark-list");
-  await BrowserTestUtils.waitForMutationCondition(
-    tagsList.shadowRoot,
-    { childList: true, subtree: true },
-    () => [...tagsList.folderEls].length
-  );
-
-  const tagContainers = [...tagsList.folderEls];
-  Assert.greater(
-    tagContainers.length,
-    0,
-    "Recent Tags renders each tag as a child folder."
-  );
-  ok(
-    tagContainers.every(d => d.dataset.folderKind === "tag-container"),
-    "Tag containers under Recent Tags are marked with the tag-container kind."
-  );
-
-  await removeSmartBookmarks(smartBookmarks, url, tag);
-  BookmarksTestUtils.close(window);
+  try {
+    const { component } = await showBookmarks(window);
+    const recent = await getBookmarkFolder(component.bookmarkList, recentSmart);
+    await openFolder(recent);
+    const tags = await getBookmarkFolder(component.bookmarkList, tagsSmart);
+    await openFolder(tags);
+    const tagsList = tags.querySelector("bookmark-list");
+    const tagNode = await TestUtils.waitForCondition(() =>
+      tagsList.tabItems.find(item => item.queryTag === tag)
+    );
+    const tagFolder = await BookmarksTestUtils.findBookmarkItemByGuid(
+      tagsList,
+      "folderEls",
+      tagNode.guid
+    );
+    await openFolder(tagFolder);
+    for (const folder of [recent, tagFolder]) {
+      const list = folder.querySelector("bookmark-list");
+      await BrowserTestUtils.waitForMutationCondition(
+        list.shadowRoot,
+        { childList: true, subtree: true },
+        () => [...list.rowEls].some(row => row.url === url)
+      );
+    }
+  } finally {
+    BookmarksTestUtils.close(window);
+    await removeSmartBookmarks(smartBookmarks, url, tag);
+  }
 });
 
 add_task(async function test_bookmarks_smart_bookmark_uses_bookmark_guid() {
@@ -137,15 +107,6 @@ add_task(async function test_bookmarks_smart_bookmark_uses_bookmark_guid() {
     url: "https://example.com/inner-shortcut",
     parentGuid: folder.guid,
   });
-  const { guid: pageGuid } = await PlacesUtils.history.fetch(
-    "https://example.com/inner-shortcut"
-  );
-  Assert.notEqual(
-    pageGuid,
-    innerBookmark.guid,
-    "Sanity check: page guid and bookmark guid differ."
-  );
-
   const shortcut = await PlacesUtils.bookmarks.insert({
     parentGuid: PlacesUtils.bookmarks.toolbarGuid,
     title: "Folder Shortcut",
@@ -153,38 +114,18 @@ add_task(async function test_bookmarks_smart_bookmark_uses_bookmark_guid() {
   });
 
   const { component } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-
-  const toolbarDetails = await openToolbarFolder(tabList);
-  const toolbarList = toolbarDetails.querySelector("bookmark-list");
-
-  await BrowserTestUtils.waitForMutationCondition(
-    toolbarList.shadowRoot,
-    { childList: true, subtree: true },
-    () => [...toolbarList.folderEls].some(d => d.guid === shortcut.guid)
+  const shortcutFolder = await getBookmarkFolder(
+    component.bookmarkList,
+    shortcut
   );
-
-  const shortcutFolder = [...toolbarList.folderEls].find(
-    d => d.guid === shortcut.guid
-  );
-  ok(shortcutFolder, "Folder shortcut renders as a folder.");
-
-  if (!shortcutFolder.open) {
-    shortcutFolder.querySelector("summary").click();
-    await BrowserTestUtils.waitForMutationCondition(
-      shortcutFolder,
-      { attributes: true },
-      () => shortcutFolder.open
-    );
-  }
-
+  await openFolder(shortcutFolder);
   const shortcutList = shortcutFolder.querySelector("bookmark-list");
   const innerRow = await BrowserTestUtils.waitForMutationCondition(
     shortcutList.shadowRoot,
     { childList: true, subtree: true },
-    () => [...shortcutList.rowEls].find(row => row.title === "Inner Page")
+    () =>
+      [...shortcutList.rowEls].find(row => row.url === innerBookmark.url.href)
   );
-  ok(innerRow, "The folder's bookmark is visible inside the shortcut.");
   Assert.equal(
     innerRow.guid,
     innerBookmark.guid,
@@ -227,37 +168,23 @@ add_task(async function test_bookmarks_folder_shortcut_uses_folder_icon() {
     url: "place:tag=icon-test-tag",
   });
 
-  const { component } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-  const toolbarDetails = await openToolbarFolder(tabList);
-  const toolbarList = toolbarDetails.querySelector("bookmark-list");
-  await BrowserTestUtils.waitForMutationCondition(
-    toolbarList.shadowRoot,
-    { childList: true, subtree: true },
-    () =>
-      [...toolbarList.folderEls].some(d => d.guid === folderShortcut.guid) &&
-      [...toolbarList.folderEls].some(d => d.guid === tagShortcut.guid)
-  );
+  const { component, contentWindow } = await showBookmarks(window);
+  async function folderIcon(bookmark) {
+    const element = await getBookmarkFolder(component.bookmarkList, bookmark);
+    const name = element.querySelector("summary .management-name");
+    return contentWindow.getComputedStyle(name, "::before").backgroundImage;
+  }
 
-  const folderShortcutEl = [...toolbarList.folderEls].find(
-    d => d.guid === folderShortcut.guid
-  );
-  ok(folderShortcutEl, "Folder shortcut renders as a folder.");
+  const icon = await folderIcon(folder);
+  Assert.notEqual(icon, "none", "The target folder has an icon");
   Assert.equal(
-    folderShortcutEl.dataset.folderKind,
-    "place-container",
-    "Folder shortcut has the place-container folder kind, not tag-container."
+    await folderIcon(folderShortcut),
+    icon,
+    "The shortcut uses its target folder's icon"
   );
-
-  const tagShortcutEl = [...toolbarList.folderEls].find(
-    d => d.guid === tagShortcut.guid
-  );
-  ok(tagShortcutEl, "Tag shortcut renders as a folder.");
-  Assert.equal(
-    tagShortcutEl.dataset.folderKind,
-    "tag-container",
-    "Tag shortcut still has the tag-container folder kind."
-  );
+  const tagIcon = await folderIcon(tagShortcut);
+  Assert.notEqual(tagIcon, "none", "The tagged collection has an icon");
+  Assert.notEqual(tagIcon, icon, "Tags are visually distinct from folders");
 
   await PlacesUtils.tagging.untagURI(
     Services.io.newURI("https://example.com/folder-shortcut-icon-test"),
