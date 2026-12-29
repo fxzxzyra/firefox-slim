@@ -120,8 +120,7 @@
             good = good && !!m1;
           }
 
-          // Note: Match "vsize" but not "vsize-max-contiguous".
-          let vsizes = actual.match(/vsize[^-]/g);
+          let vsizes = actual.match(/\bvsize\b/g);
           let endOfBrowsers = actual.match(/End of Browser/g);
           if (endOfBrowsers == null) {
             endOfBrowsers = actual.match(/End of [wW]eb /g);

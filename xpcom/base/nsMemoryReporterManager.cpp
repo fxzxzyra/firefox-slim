@@ -18,7 +18,7 @@
 #include "nsServiceManagerUtils.h"
 #include "nsThreadManager.h"
 #include "nsThreadUtils.h"
-#  include "nsMemoryInfoDumper.h"
+#include "nsMemoryInfoDumper.h"
 #include "mozilla/MemoryReportingProcess.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/RDDProcessManager.h"
@@ -37,19 +37,18 @@
 #  include "PHC.h"
 #endif
 
+#include <malloc.h>
+#include <memory>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/resource.h>
+#include <unistd.h>
 
-#  include <unistd.h>
+#include "mozilla/MemoryMapping.h"
 
 using namespace mozilla;
 using namespace mozilla::ipc;
 using namespace dom;
-
-
-#  include <malloc.h>
-#  include <stdlib.h>
-#  include <string.h>
-
-#  include "mozilla/MemoryMapping.h"
 
 [[nodiscard]] static nsresult GetProcSelfStatmField(int aField, int64_t* aN) {
   // There are more than two fields, but we're only interested in the first
@@ -88,7 +87,6 @@ using namespace dom;
   return NS_OK;
 }
 
-#  define HAVE_VSIZE_AND_RESIDENT_REPORTERS 1
 [[nodiscard]] static nsresult VsizeDistinguishedAmount(int64_t* aN) {
   return GetProcSelfStatmField(0, aN);
 }
@@ -97,11 +95,6 @@ using namespace dom;
   return GetProcSelfStatmField(1, aN);
 }
 
-[[nodiscard]] static nsresult ResidentFastDistinguishedAmount(int64_t* aN) {
-  return ResidentDistinguishedAmount(aN);
-}
-
-#  define HAVE_RESIDENT_UNIQUE_REPORTER 1
 [[nodiscard]] static nsresult ResidentUniqueDistinguishedAmount(
     int64_t* aN, pid_t aPid = 0) {
   FILE* f =
@@ -135,8 +128,7 @@ using namespace dom;
   return NS_OK;
 }
 
-#  ifdef HAVE_MALLINFO
-#    define HAVE_SYSTEM_HEAP_REPORTER 1
+#ifdef HAVE_MALLINFO
 [[nodiscard]] static nsresult SystemHeapSize(int64_t* aSizeOut) {
   struct mallinfo info = mallinfo();
 
@@ -153,56 +145,8 @@ using namespace dom;
   *aSizeOut = size_t(info.hblkhd) + size_t(info.uordblks);
   return NS_OK;
 }
-#  endif
-
-
-#ifdef HAVE_VSIZE_MAX_CONTIGUOUS_REPORTER
-class VsizeMaxContiguousReporter final : public nsIMemoryReporter {
-  ~VsizeMaxContiguousReporter() = default;
-
- public:
-  NS_DECL_ISUPPORTS
-
-  NS_IMETHOD CollectReports(nsIHandleReportCallback* aHandleReport,
-                            nsISupports* aData, bool aAnonymize) override {
-    int64_t amount;
-    if (NS_SUCCEEDED(VsizeMaxContiguousDistinguishedAmount(&amount))) {
-      MOZ_COLLECT_REPORT(
-          "vsize-max-contiguous", KIND_OTHER, UNITS_BYTES, amount,
-          "Size of the maximum contiguous block of available virtual memory.");
-    }
-    return NS_OK;
-  }
-};
-NS_IMPL_ISUPPORTS(VsizeMaxContiguousReporter, nsIMemoryReporter)
 #endif
 
-#ifdef HAVE_PRIVATE_REPORTER
-class PrivateReporter final : public nsIMemoryReporter {
-  ~PrivateReporter() = default;
-
- public:
-  NS_DECL_ISUPPORTS
-
-  NS_IMETHOD CollectReports(nsIHandleReportCallback* aHandleReport,
-                            nsISupports* aData, bool aAnonymize) override {
-    int64_t amount;
-    if (NS_SUCCEEDED(PrivateDistinguishedAmount(&amount))) {
-      // clang-format off
-      MOZ_COLLECT_REPORT(
-        "private", KIND_OTHER, UNITS_BYTES, amount,
-"Memory that cannot be shared with other processes, including memory that is "
-"committed and marked MEM_PRIVATE, data that is not mapped, and executable "
-"pages that have been written to.");
-      // clang-format on
-    }
-    return NS_OK;
-  }
-};
-NS_IMPL_ISUPPORTS(PrivateReporter, nsIMemoryReporter)
-#endif
-
-#ifdef HAVE_VSIZE_AND_RESIDENT_REPORTERS
 class VsizeReporter final : public nsIMemoryReporter {
   ~VsizeReporter() = default;
 
@@ -219,9 +163,7 @@ class VsizeReporter final : public nsIMemoryReporter {
 "Memory mapped by the process, including code and data segments, the heap, "
 "thread stacks, memory explicitly mapped by the process via mmap and similar "
 "operations, and memory shared with other processes. This is the vsize figure "
-"as reported by 'top' and 'ps'.  This figure is of limited use on Mac, where "
-"processes share huge amounts of memory with one another.  But even on other "
-"operating systems, 'resident' is a much better measure of the memory "
+"as reported by 'top' and 'ps'. The resident set is a better measure of the "
 "resources used by the process.");
       // clang-format on
     }
@@ -256,9 +198,6 @@ class ResidentReporter final : public nsIMemoryReporter {
 };
 NS_IMPL_ISUPPORTS(ResidentReporter, nsIMemoryReporter)
 
-#endif  // HAVE_VSIZE_AND_RESIDENT_REPORTERS
-
-#ifdef HAVE_RESIDENT_UNIQUE_REPORTER
 class ResidentUniqueReporter final : public nsIMemoryReporter {
   ~ResidentUniqueReporter() = default;
 
@@ -283,9 +222,7 @@ class ResidentUniqueReporter final : public nsIMemoryReporter {
 };
 NS_IMPL_ISUPPORTS(ResidentUniqueReporter, nsIMemoryReporter)
 
-#endif  // HAVE_RESIDENT_UNIQUE_REPORTER
-
-#ifdef HAVE_SYSTEM_HEAP_REPORTER
+#ifdef HAVE_MALLINFO
 
 class SystemHeapReporter final : public nsIMemoryReporter {
   ~SystemHeapReporter() = default;
@@ -310,23 +247,12 @@ class SystemHeapReporter final : public nsIMemoryReporter {
   }
 };
 NS_IMPL_ISUPPORTS(SystemHeapReporter, nsIMemoryReporter)
-#endif  // HAVE_SYSTEM_HEAP_REPORTER
-
-
-#  include <sys/resource.h>
-
-#  include <memory>
-
-#  define HAVE_RESIDENT_PEAK_REPORTER 1
+#endif  // HAVE_MALLINFO
 
 [[nodiscard]] static nsresult ResidentPeakDistinguishedAmount(int64_t* aN) {
   struct rusage usage;
   if (0 == getrusage(RUSAGE_SELF, &usage)) {
-    // The units for ru_maxrrs:
-    // - Mac: bytes
-    // - Solaris: pages? But some sources it actually always returns 0, so
-    //   check for that
-    // - Linux, {Net/Open/Free}BSD, DragonFly: KiB
+    // Linux reports ru_maxrss in KiB.
     *aN = usage.ru_maxrss * 1024;
     if (*aN > 0) {
       return NS_OK;
@@ -353,8 +279,6 @@ class ResidentPeakReporter final : public nsIMemoryReporter {
   }
 };
 NS_IMPL_ISUPPORTS(ResidentPeakReporter, nsIMemoryReporter)
-
-#  define HAVE_PAGE_FAULT_REPORTERS 1
 
 class PageFaultsSoftReporter final : public nsIMemoryReporter {
   ~PageFaultsSoftReporter() = default;
@@ -427,13 +351,6 @@ class PageFaultsHardReporter final : public nsIMemoryReporter {
   }
 };
 NS_IMPL_ISUPPORTS(PageFaultsHardReporter, nsIMemoryReporter)
-
-
-/**
- ** memory reporter implementation for jemalloc and OSX malloc,
- ** to obtain info on total memory in use (that we know about,
- ** at least -- on OSX, there are sometimes other zones in use).
- **/
 
 #ifdef HAVE_JEMALLOC_STATS
 
@@ -523,11 +440,8 @@ class JemallocHeapReporter final : public nsIMemoryReporter {
       "decommitted/heap/unused-pages/fresh", KIND_OTHER, UNITS_BYTES, stats.pages_fresh,
 "Amount of memory currently mapped but has never been used.");
 
-// On MacOS madvised memory is still counted in the resident set until the OS
-// actually decommits it.
-#define MADVISED_GROUP "decommitted"
     MOZ_COLLECT_REPORT(
-      "heap/" MADVISED_GROUP "/unused-pages/madvised", KIND_OTHER, UNITS_BYTES,
+      "heap/decommitted/unused-pages/madvised", KIND_OTHER, UNITS_BYTES,
       stats.pages_madvised,
 "Amount of memory currently mapped, not used and that the OS should remove "
 "from the application's resident set.");
@@ -823,7 +737,6 @@ NS_IMPL_ISUPPORTS(DMDReporter, nsIMemoryReporter)
 
 #endif  // MOZ_DMD
 
-
 /**
  ** nsMemoryReporterManager implementation
  **/
@@ -872,34 +785,14 @@ nsMemoryReporterManager::Init() {
 #ifdef HAVE_JEMALLOC_STATS
     mStrongEternalReporters->AppendElement(new JemallocHeapReporter());
 #endif
-
-#ifdef HAVE_VSIZE_AND_RESIDENT_REPORTERS
     mStrongEternalReporters->AppendElement(new VsizeReporter());
     mStrongEternalReporters->AppendElement(new ResidentReporter());
-#endif
-
-#ifdef HAVE_VSIZE_MAX_CONTIGUOUS_REPORTER
-    mStrongEternalReporters->AppendElement(new VsizeMaxContiguousReporter());
-#endif
-
-#ifdef HAVE_RESIDENT_PEAK_REPORTER
     mStrongEternalReporters->AppendElement(new ResidentPeakReporter());
-#endif
-
-#ifdef HAVE_RESIDENT_UNIQUE_REPORTER
     mStrongEternalReporters->AppendElement(new ResidentUniqueReporter());
-#endif
-
-#ifdef HAVE_PAGE_FAULT_REPORTERS
     mStrongEternalReporters->AppendElement(new PageFaultsSoftReporter());
     mStrongEternalReporters->AppendElement(new PageFaultsHardReporter());
-#endif
 
-#ifdef HAVE_PRIVATE_REPORTER
-    mStrongEternalReporters->AppendElement(new PrivateReporter());
-#endif
-
-#ifdef HAVE_SYSTEM_HEAP_REPORTER
+#ifdef HAVE_MALLINFO
     mStrongEternalReporters->AppendElement(new SystemHeapReporter());
 #endif
 
@@ -918,7 +811,6 @@ nsMemoryReporterManager::Init() {
 #ifdef MOZ_DMD
     mStrongEternalReporters->AppendElement(new mozilla::dmd::DMDReporter());
 #endif
-
 
   }  // autoLock(mMutex);
 
@@ -1594,102 +1486,39 @@ nsMemoryReporterManager::UnblockRegistrationAndRestoreOriginalReporters() {
 
 NS_IMETHODIMP
 nsMemoryReporterManager::GetVsize(int64_t* aVsize) {
-#ifdef HAVE_VSIZE_AND_RESIDENT_REPORTERS
   return VsizeDistinguishedAmount(aVsize);
-#else
-  *aVsize = 0;
-  return NS_ERROR_NOT_AVAILABLE;
-#endif
-}
-
-NS_IMETHODIMP
-nsMemoryReporterManager::GetVsizeMaxContiguous(int64_t* aAmount) {
-#ifdef HAVE_VSIZE_MAX_CONTIGUOUS_REPORTER
-  return VsizeMaxContiguousDistinguishedAmount(aAmount);
-#else
-  *aAmount = 0;
-  return NS_ERROR_NOT_AVAILABLE;
-#endif
 }
 
 NS_IMETHODIMP
 nsMemoryReporterManager::GetResident(int64_t* aAmount) {
-#ifdef HAVE_VSIZE_AND_RESIDENT_REPORTERS
   return ResidentDistinguishedAmount(aAmount);
-#else
-  *aAmount = 0;
-  return NS_ERROR_NOT_AVAILABLE;
-#endif
-}
-
-NS_IMETHODIMP
-nsMemoryReporterManager::GetResidentFast(int64_t* aAmount) {
-#ifdef HAVE_VSIZE_AND_RESIDENT_REPORTERS
-  return ResidentFastDistinguishedAmount(aAmount);
-#else
-  *aAmount = 0;
-  return NS_ERROR_NOT_AVAILABLE;
-#endif
-}
-
-/*static*/
-int64_t nsMemoryReporterManager::ResidentFast() {
-#ifdef HAVE_VSIZE_AND_RESIDENT_REPORTERS
-  int64_t amount;
-  nsresult rv = ResidentFastDistinguishedAmount(&amount);
-  NS_ENSURE_SUCCESS(rv, 0);
-  return amount;
-#else
-  return 0;
-#endif
 }
 
 NS_IMETHODIMP
 nsMemoryReporterManager::GetResidentPeak(int64_t* aAmount) {
-#ifdef HAVE_RESIDENT_PEAK_REPORTER
   return ResidentPeakDistinguishedAmount(aAmount);
-#else
-  *aAmount = 0;
-  return NS_ERROR_NOT_AVAILABLE;
-#endif
 }
 
 /*static*/
 int64_t nsMemoryReporterManager::ResidentPeak() {
-#ifdef HAVE_RESIDENT_PEAK_REPORTER
   int64_t amount = 0;
   nsresult rv = ResidentPeakDistinguishedAmount(&amount);
   NS_ENSURE_SUCCESS(rv, 0);
   return amount;
-#else
-  return 0;
-#endif
 }
 
 NS_IMETHODIMP
 nsMemoryReporterManager::GetResidentUnique(int64_t* aAmount) {
-#ifdef HAVE_RESIDENT_UNIQUE_REPORTER
   return ResidentUniqueDistinguishedAmount(aAmount);
-#else
-  *aAmount = 0;
-  return NS_ERROR_NOT_AVAILABLE;
-#endif
 }
 
-
-typedef
-    pid_t
-        ResidentUniqueArg;
-
-
 /*static*/
-int64_t nsMemoryReporterManager::ResidentUnique(ResidentUniqueArg aProcess) {
+int64_t nsMemoryReporterManager::ResidentUnique(pid_t aProcess) {
   int64_t amount = 0;
   nsresult rv = ResidentUniqueDistinguishedAmount(&amount, aProcess);
   NS_ENSURE_SUCCESS(rv, 0);
   return amount;
 }
-
 
 #ifdef HAVE_JEMALLOC_STATS
 // static
@@ -1790,12 +1619,7 @@ nsMemoryReporterManager::GetGhostWindows(int64_t* aAmount) {
 
 NS_IMETHODIMP
 nsMemoryReporterManager::GetPageFaultsHard(int64_t* aAmount) {
-#ifdef HAVE_PAGE_FAULT_REPORTERS
   return PageFaultsHardDistinguishedAmount(aAmount);
-#else
-  *aAmount = 0;
-  return NS_ERROR_NOT_AVAILABLE;
-#endif
 }
 
 NS_IMETHODIMP

@@ -2322,9 +2322,7 @@
         ]
       },
       {
-        "flags": [
-          "hidden"
-        ],
+        "flags": [],
         "name": "getReportsExtended",
         "params": [
           {
@@ -2478,41 +2476,7 @@
           "getter",
           "hasretval"
         ],
-        "name": "vsizeMaxContiguous",
-        "params": [
-          {
-            "flags": [
-              "out"
-            ],
-            "type": {
-              "tag": "TD_INT64"
-            }
-          }
-        ]
-      },
-      {
-        "flags": [
-          "getter",
-          "hasretval"
-        ],
         "name": "resident",
-        "params": [
-          {
-            "flags": [
-              "out"
-            ],
-            "type": {
-              "tag": "TD_INT64"
-            }
-          }
-        ]
-      },
-      {
-        "flags": [
-          "getter",
-          "hasretval"
-        ],
-        "name": "residentFast",
         "params": [
           {
             "flags": [
@@ -2934,6 +2898,10 @@
       }
     ],
     "name": "nsIMemoryReporterManager",
+    "needs_scriptable": [
+      "mozIDOMWindowProxy",
+      "nsIRunnable"
+    ],
     "parent": "nsISupports",
     "uuid": "2998574d-8993-407a-b1a5-8ad7417653e1"
   },

@@ -327,21 +327,13 @@ interface nsIMemoryReporterManager : nsISupports
    * available on all platforms.
    *
    * If you add a new distinguished amount, please update
-   * toolkit/components/aboutmemory/tests/test_memoryReporters.xul.
+   * toolkit/components/aboutmemory/tests/test_memoryReporters.xhtml.
    *
    * |vsize| (UNITS_BYTES)  The virtual size, i.e. the amount of address space
    * taken up.
    *
-   * |vsizeMaxContiguous| (UNITS_BYTES)  The size of the largest contiguous
-   * block of virtual memory.
-   *
    * |resident| (UNITS_BYTES)  The resident size (a.k.a. RSS or physical memory
    * used).
-   *
-   * |residentFast| (UNITS_BYTES)  This is like |resident|, but on Mac OS
-   * |resident| can purge pages, which is slow.  It also affects the result of
-   * |residentFast|, and so |resident| and |residentFast| should not be used
-   * together.
    *
    * |residentPeak| (UNITS_BYTES)  The peak resident size.
    *
@@ -382,9 +374,7 @@ interface nsIMemoryReporterManager : nsISupports
    * major) page faults that have occurred since the process started.
    */
   [must_use] readonly attribute int64_t vsize;
-  [must_use] readonly attribute int64_t vsizeMaxContiguous;
   [must_use] readonly attribute int64_t resident;
-  [must_use] readonly attribute int64_t residentFast;
   [must_use] readonly attribute int64_t residentPeak;
   [must_use] readonly attribute int64_t residentUnique;
 

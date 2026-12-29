@@ -335,11 +335,8 @@ nsresult MemoryTelemetry::GatherReports(
 #if !defined(HAVE_64BIT_BUILD)
         RECORD_BYTES(vsize, Vsize);
 #endif
-        RECORD_BYTES(vsize_max_contiguous, VsizeMaxContiguous);
-        RECORD_BYTES_PER_PROCESS(resident_fast, ResidentFast);
+        RECORD_BYTES_PER_PROCESS(resident_fast, Resident);
         RECORD_BYTES_PER_PROCESS(resident_peak, ResidentPeak);
-// Although we can measure unique memory on MacOS we choose not to, because
-// doing so is too slow for telemetry.
         RECORD_BYTES_PER_PROCESS(unique, ResidentUnique);
 
         if (completionRunnable) {
@@ -358,68 +355,40 @@ nsresult MemoryTelemetry::GatherReports(
   return NS_OK;
 }
 
-namespace {
-struct ChildProcessInfo {
-  GeckoProcessType mType;
-  pid_t mHandle;
-};
-}  // namespace
-
-/**
- * Runs a task on the background thread pool to fetch the memory usage of all
- * processes.
- */
+// Measure the parent and content processes on the background thread pool.
 void MemoryTelemetry::GatherTotalMemory() {
   MOZ_ASSERT(!mGatheringTotalMemory);
   mGatheringTotalMemory = true;
 
-  nsTArray<ChildProcessInfo> infos;
-  for (auto& geckoProcess : mozilla::ipc::GeckoChildProcessHost::GetAll()) {
-    if (!geckoProcess->GetChildProcessHandle()) {
-      continue;
+  nsTArray<pid_t> contentPids;
+  for (auto& process : mozilla::ipc::GeckoChildProcessHost::GetAll()) {
+    if (process->GetProcessType() == GeckoProcessType_Content) {
+      if (pid_t pid = process->GetChildProcessId()) {
+        contentPids.AppendElement(pid);
+      }
     }
-
-    ChildProcessInfo info{};
-    info.mType = geckoProcess->GetProcessType();
-
-    // NOTE: For now we ignore non-content processes here for compatibility
-    // with the existing probe. We may want to introduce a new probe in the
-    // future which also collects data for non-content processes.
-    if (info.mType != GeckoProcessType_Content) {
-      continue;
-    }
-
-    info.mHandle = geckoProcess->GetChildProcessId();
-
-    infos.AppendElement(info);
   }
 
   RefPtr<MemoryTelemetry> self = this;
   mThreadPool->Dispatch(NS_NewRunnableFunction(
       "MemoryTelemetry::GatherTotalMemory",
-      [self = std::move(self), infos = std::move(infos)] {
+      [self = std::move(self), contentPids = std::move(contentPids)] {
         RefPtr<nsMemoryReporterManager> mgr =
             nsMemoryReporterManager::GetOrCreate();
         MOZ_RELEASE_ASSERT(mgr);
 
-        int64_t totalMemory = mgr->ResidentFast();
-        nsTArray<int64_t> childSizes(infos.Length());
+        int64_t totalMemory = 0;
+        nsTArray<int64_t> childSizes(contentPids.Length());
 
-        // Use our handle for the remote process to collect resident unique set
-        // size information for that process.
-        bool success = true;
-        for (const auto& info : infos) {
-          int64_t memory =
-              nsMemoryReporterManager::ResidentUnique(info.mHandle);
+        bool success = NS_SUCCEEDED(mgr->GetResident(&totalMemory));
+        for (pid_t pid : contentPids) {
+          int64_t memory = nsMemoryReporterManager::ResidentUnique(pid);
           if (memory > 0) {
             childSizes.AppendElement(memory);
             totalMemory += memory;
           } else {
-            // We don't break out of the loop otherwise the cleanup code
-            // wouldn't run.
             success = false;
           }
-
         }
 
         Maybe<int64_t> mbTotal;
@@ -439,12 +408,7 @@ nsresult MemoryTelemetry::FinishGatheringTotalMemory(
     Maybe<int64_t> aTotalMemory, const nsTArray<int64_t>& aChildSizes) {
   mGatheringTotalMemory = false;
 
-  // Total memory usage can be difficult to measure both accurately and fast
-  // enough for telemetry (iterating memory maps can jank whole processes on
-  // MacOS).  Therefore this shouldn't be relied on as an absolute measurement
-  // especially on MacOS where it double-counts shared memory.  For a more
-  // detailed explaination see:
-  // https://groups.google.com/a/mozilla.org/g/dev-platform/c/WGNOtjHdsdA
+  // Approximate the total with parent RSS plus each content process's USS.
   if (aTotalMemory) {
     glean::memory::total.Accumulate(aTotalMemory.value() / 1024);
   }

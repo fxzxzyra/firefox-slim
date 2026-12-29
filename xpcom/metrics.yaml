@@ -626,22 +626,6 @@ memory:
       - memshrink-telemetry-alerts@mozilla.com
     expires: never
 
-  vsize_max_contiguous:
-    type: memory_distribution
-    description: >
-      Maximum-sized block of contiguous virtual memory (KB)
-
-      This metric was generated to correspond to the Legacy Telemetry
-      exponential histogram MEMORY_VSIZE_MAX_CONTIGUOUS.
-    memory_unit: kilobyte
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950710
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1950710
-    notification_emails:
-      - memshrink-telemetry-alerts@mozilla.com
-    expires: never
-
   js_compartments_system:
     type: custom_distribution
     description: >

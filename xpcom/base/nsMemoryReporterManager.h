@@ -165,10 +165,6 @@ class nsMemoryReporterManager final : public nsIMemoryReporterManager,
   };
   AmountFns mAmountFns;
 
-  // Convenience function to get RSS easily from other code.  This is useful
-  // when debugging transient memory spikes with printf instrumentation.
-  static int64_t ResidentFast();
-
   // Convenience function to get peak RSS easily from other code.
   static int64_t ResidentPeak();
 
@@ -179,7 +175,6 @@ class nsMemoryReporterManager final : public nsIMemoryReporterManager,
   // determined - typically if there is a race between us and someone else
   // closing the process and we lost that race.
   static int64_t ResidentUnique(pid_t aPid = 0);
-
 
   // Functions that measure per-tab memory consumption.
   struct SizeOfTabFns {

@@ -6353,7 +6353,6 @@ interface GleanImpl {
     total: GleanMemoryDistribution;
     unique: Record<string, GleanMemoryDistribution>;
     vsize: GleanMemoryDistribution;
-    vsizeMaxContiguous: GleanMemoryDistribution;
   }
 
   memoryPhc: {

@@ -18,8 +18,7 @@ var MEM_STAT_SUPPORTED = 2;
 
 MemoryStats._hasMemoryStatistics = {};
 MemoryStats._hasMemoryStatistics.vsize = MEM_STAT_UNKNOWN;
-MemoryStats._hasMemoryStatistics.vsizeMaxContiguous = MEM_STAT_UNKNOWN;
-MemoryStats._hasMemoryStatistics.residentFast = MEM_STAT_UNKNOWN;
+MemoryStats._hasMemoryStatistics.resident = MEM_STAT_UNKNOWN;
 MemoryStats._hasMemoryStatistics.heapAllocated = MEM_STAT_UNKNOWN;
 
 MemoryStats._getService = function (className, interfaceName) {

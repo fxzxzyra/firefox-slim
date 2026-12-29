@@ -21863,12 +21863,8 @@ interface nsIMemoryReporterManager extends nsISupports {
   getReportsExtended(handleReport: nsIHandleReportCallback, handleReportData: nsISupports, finishReporting: nsIFinishReportingCallback, finishReportingData: nsISupports, anonymize: boolean, minimizeMemoryUsage: boolean, DMDDumpIdent: string): void;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIMemoryReporterManager_vsize) --> */
   readonly vsize: i64;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIMemoryReporterManager_vsizeMaxContiguous) --> */
-  readonly vsizeMaxContiguous: i64;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIMemoryReporterManager_resident) --> */
   readonly resident: i64;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIMemoryReporterManager_residentFast) --> */
-  readonly residentFast: i64;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIMemoryReporterManager_residentPeak) --> */
   readonly residentPeak: i64;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIMemoryReporterManager_residentUnique) --> */

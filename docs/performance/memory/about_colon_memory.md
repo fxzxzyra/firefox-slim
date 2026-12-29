@@ -260,14 +260,9 @@ Some measurements of note are as follows.
 - "resident". Physical memory usage. If you want a single
   measurement to summarize memory usage, this is probably the best
   one.
-- "vsize". Virtual memory usage. This is often much higher than any
-  other measurement (particularly on Mac). It only really matters on
-  32-bit platforms such as Win32. There is also
-  "vsize-max-contiguous" (not measured on all platforms, and not
-  shown in this example), which indicates the largest single chunk of
-  available virtual address space. If this number is low, it's likely
-  that memory allocations will fail due to lack of virtual address
-  space quite soon.
+- "vsize". Virtual memory mapped by the process. This includes shared
+  mappings and reserved address space, so it can be much larger than
+  the resident set. Address space pressure matters most on 32-bit builds.
 - Various graphics-related measurements ("gfx-*"). The measurements
   taken vary between platforms. Graphics is often a source of high
   memory usage, and so these measurements can be helpful for detecting
