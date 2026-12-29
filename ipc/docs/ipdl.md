@@ -794,9 +794,7 @@ process type:
 ``IPDLUnitTest``              Test-only process used in IPDL gtests
 ``GMPlugin``                  Gecko Media Plugin (GMP) process
 ``GPU``                       GPU process
-``VR``                        VR process
 ``RDD``                       Remote Data Decoder (RDD) process
-``Socket``                    Socket/Networking process
 ``ForkServer``                Fork Server process
 ``Utility``                   Utility process
 ============================= =================================================
@@ -1560,12 +1558,6 @@ flowchart LR
         c2t1[worker #1]
         c2t2[worker #2]
     end
-    subgraph socket
-        direction TB
-        stm[main]
-        st1[background parent /\nworker #1]
-        st2[worker #2]
-    end
     subgraph main
         direction TB
         mtm[main]
@@ -1576,20 +1568,11 @@ flowchart LR
     c1tm --> mt1
     c1t1 --> mt1
     c1t2 --> mt1
-
     c1t3 --> mt1
-    c1t3 --> st1
-
-    c2t1 --> st1
+    c2tm --> mt1
     c2t1 --> mt1
-
     c2t2 --> mt1
-
-    c2tm --> st1
-
-    stm --> mt1
-    st1 --> mt1
-    st2 --> mt1
+    mtm --> mt1
 ```
 
 Creating background actors is done a bit differently than normal managees. The
