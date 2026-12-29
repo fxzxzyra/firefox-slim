@@ -22,12 +22,8 @@ namespace mozilla {
  *  Useful whenever a secure random number is needed and NSS isn't available.
  *  (Perhaps because it hasn't been initialized yet)
  *
- *  Current mechanisms:
- *    Windows: RtlGenRandom()
- *    Android, Darwin, DragonFly, FreeBSD, OpenBSD, NetBSD: arc4random()
- *    Linux: getrandom() if available, "/dev/urandom" otherwise
- *    Other Unix: "/dev/urandom"
- *
+ *  Linux uses nonblocking getrandom() with a /dev/urandom fallback.
+ *  WASI uses arc4random_buf().
  */
 [[nodiscard]] MFBT_API bool GenerateRandomBytesFromOS(void* aBuffer,
                                                       size_t aLength);

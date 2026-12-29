@@ -4,23 +4,11 @@
 
 #include "mozilla/RandomNum.h"
 
-#ifdef XP_UNIX
+#if defined(__wasi__)
+#  include <stdlib.h>
+#else
 #  include <fcntl.h>
 #  include <unistd.h>
-#endif
-
-#if defined(XP_WIN)
-#  include "minwindef.h"
-#  include "mozilla/DynamicallyLinkedFunctionPtr.h"
-#endif
-
-#if defined(ANDROID) || defined(XP_DARWIN) || defined(__DragonFly__) ||    \
-    defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || \
-    defined(__wasi__)
-#  define USE_ARC4RANDOM
-#endif
-
-#if defined(__linux__)
 #  include <linux/random.h>  // For GRND_NONBLOCK.
 #  include <sys/syscall.h>   // For SYS_getrandom.
 
@@ -68,7 +56,7 @@ static_assert(GRND_NONBLOCK == 1,
 #    define GRND_NONBLOCK 1
 #  endif
 
-#endif  // defined(__linux__)
+#endif  // __wasi__
 
 namespace mozilla {
 
@@ -76,33 +64,17 @@ MFBT_API bool GenerateRandomBytesFromOS(void* aBuffer, size_t aLength) {
   MOZ_ASSERT(aBuffer);
   MOZ_ASSERT(aLength > 0);
 
-#if defined(XP_WIN)
-  // See third_party/rust/getrandom/src/backends/windows.rs for an explanation
-  // of why we use ProcessPrng.
-  static const mozilla::StaticDynamicallyLinkedFunctionPtr<BOOL(WINAPI*)(
-      PBYTE, SIZE_T)>
-      pProcessPrng(L"bcryptprimitives.dll", "ProcessPrng");
-  return pProcessPrng && !!pProcessPrng(static_cast<PBYTE>(aBuffer), aLength);
-
-#elif defined(USE_ARC4RANDOM)  // defined(XP_WIN)
-
+#if defined(__wasi__)
   arc4random_buf(aBuffer, aLength);
   return true;
-
-#elif defined(XP_UNIX)  // defined(USE_ARC4RANDOM)
-
-#  if defined(__linux__)
-
+#else
   long bytesGenerated = syscall(SYS_getrandom, aBuffer, aLength, GRND_NONBLOCK);
 
   if (static_cast<unsigned long>(bytesGenerated) == aLength) {
     return true;
   }
 
-  // Fall-through to UNIX behavior if failed
-
-#  endif  // defined(__linux__)
-
+  // Retry the entire request if getrandom failed or returned a short read.
   int fd = open("/dev/urandom", O_RDONLY);
   if (fd < 0) {
     return false;
@@ -113,9 +85,6 @@ MFBT_API bool GenerateRandomBytesFromOS(void* aBuffer, size_t aLength) {
   close(fd);
 
   return (static_cast<size_t>(bytesRead) == aLength);
-
-#else  // defined(XP_UNIX)
-#  error "Platform needs to implement GenerateRandomBytesFromOS()"
 #endif
 }
 
