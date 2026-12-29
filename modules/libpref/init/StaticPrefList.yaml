@@ -13922,31 +13922,6 @@
   value: false
   mirror: always
 
-
-# The proxy type. See nsIProtocolProxyService.idl
-#     PROXYCONFIG_DIRECT   = 0
-#     PROXYCONFIG_PAC      = 2
-#     PROXYCONFIG_WPAD     = 4
-#     PROXYCONFIG_SYSTEM   = 5
-- name: network.proxy.type
-  type: RelaxedAtomicUint32
-  value: 5
-  mirror: always
-
-# When receiving a network change event, the time (in ms) we wait to reload the
-# PAC url.
-- name: network.proxy.reload_pac_delay
-  type: RelaxedAtomicUint32
-  value: 2000
-  mirror: always
-
-# When parsing "SOCKS" in PAC string, the default version of SOCKS that will be
-# used.
-- name: network.proxy.default_pac_script_socks_version
-  type: RelaxedAtomicUint32
-  value: 4
-  mirror: always
-
 # Whether to allow a bypass flag to be set on httpChannel that will
 # prevent proxies from being used for that specific request.
 - name: network.proxy.allow_bypass

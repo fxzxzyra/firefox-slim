@@ -988,7 +988,7 @@ nsresult TCPSocket::ResolveProxy() {
 
   rv = pps->AsyncResolve(channel,
                          nsIProtocolProxyService::RESOLVE_PREFER_SOCKS_PROXY,
-                         this, nullptr, getter_AddRefs(mProxyRequest));
+                         this, getter_AddRefs(mProxyRequest));
   if (NS_WARN_IF(NS_FAILED(rv))) {
     return rv;
   }

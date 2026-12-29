@@ -30,7 +30,6 @@
 #include "nsIHttpChannelInternal.h"
 #include "nsIObserverService.h"
 #include "nsIPrompt.h"
-#include "nsIProtocolProxyService.h"
 #include "nsIStreamLoader.h"
 #include "nsISupportsPriority.h"
 #include "nsIUploadChannel.h"
@@ -219,18 +218,6 @@ OCSPRequest::Run() {
   }
   if (!scheme.LowerCaseEqualsLiteral("http")) {
     return NotifyDone(NS_ERROR_MALFORMED_URI, lock);
-  }
-
-  // See bug 1219935.
-  // We should not send OCSP request if the PAC is still loading.
-  nsCOMPtr<nsIProtocolProxyService> pps =
-      do_GetService(NS_PROTOCOLPROXYSERVICE_CONTRACTID, &rv);
-  if (NS_FAILED(rv)) {
-    return NotifyDone(rv, lock);
-  }
-
-  if (pps->GetIsPACLoading()) {
-    return NotifyDone(NS_ERROR_FAILURE, lock);
   }
 
   nsCOMPtr<nsIChannel> channel;

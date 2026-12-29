@@ -111,7 +111,6 @@ static int FuzzingInitNetworkWebsocket(int* argc, char*** argv) {
   Preferences::SetBool("network.websocket.delay-failed-reconnects", false);
   Preferences::SetBool("network.http.http3.enable", false);
   Preferences::SetInt("network.http.speculative-parallel-limit", 0);
-  Preferences::SetInt("network.proxy.type", 0);  // PROXYCONFIG_DIRECT
   return 0;
 }
 

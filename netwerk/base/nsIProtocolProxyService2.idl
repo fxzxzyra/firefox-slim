@@ -11,22 +11,15 @@
 interface nsIProtocolProxyService2 : nsIProtocolProxyService
 {
   /**
-   * Call this method to cause the PAC file (if any is configured) to be
-   * reloaded.  The PAC file is loaded asynchronously.
+   * This method is identical to asyncResolve() except:
+   *  - it only accepts an nsIChannel, not an nsIURI;
+   *  - it may execute the callback function immediately (i.e from the stack
+   *    of asyncResolve2()) if it is immediately ready to run.
+   *    The nsICancelable return value will be null in that case.
    */
-  void reloadPAC();
-
-    /**
-     * This method is identical to asyncResolve() except:
-     *  - it only accepts an nsIChannel, not an nsIURI;
-     *  - it may execute the callback function immediately (i.e from the stack
-     *    of asyncResolve2()) if it is immediately ready to run.
-     *    The nsICancelable return value will be null in that case.
-     */
   nsICancelable asyncResolve2(
       in nsIChannel aChannel, in unsigned long aFlags,
-      in nsIProtocolProxyCallback aCallback,
-      [optional] in nsISerialEventTarget aMainThreadTarget);
+      in nsIProtocolProxyCallback aCallback);
 
   /**
    * Returns true if proxy resolution can be skipped entirely: no proxy is

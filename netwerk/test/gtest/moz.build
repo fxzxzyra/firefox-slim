@@ -30,7 +30,6 @@ UNIFIED_SOURCES += [
     "TestMIMEInputStream.cpp",
     "TestMozURL.cpp",
     "TestNoVarySearchUtils.cpp",
-    "TestPACMan.cpp",
     "TestParseHeaders.cpp",
     "TestPollableEvent.cpp",
     "TestProtocolProxyService.cpp",

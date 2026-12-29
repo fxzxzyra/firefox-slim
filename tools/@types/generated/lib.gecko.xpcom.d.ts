@@ -10280,14 +10280,6 @@ interface nsIContentSniffer extends nsISupports {
   getMIMETypeFromContent(aRequest: nsIRequest, aData: u8[], aLength: u32): string;
 }
 
-// https://searchfox.org/firefox-main/source/netwerk/base/nsIDHCPClient.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIDHCPClient) --> */
-interface nsIDHCPClient extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIDHCPClient_getOption) --> */
-  getOption(option: u8): string;
-}
-
 // https://searchfox.org/firefox-main/source/netwerk/base/nsIDashboard.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsINetDashboardCallback) --> */
@@ -11759,12 +11751,6 @@ interface nsIProtocolProxyChannelFilter extends nsISupports {
 
 // https://searchfox.org/firefox-main/source/netwerk/base/nsIProtocolProxyService.idl
 
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIProxyConfigChangedCallback) --> */
-interface nsIProxyConfigChangedCallback extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIProxyConfigChangedCallback_onProxyConfigChanged) --> */
-  onProxyConfigChanged(): void;
-}
-
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIProtocolProxyService) --> */
 interface nsIProtocolProxyService extends nsISupports {
   /** <!-- binding_to(idl, const, XPIDL_nsIProtocolProxyService_RESOLVE_PREFER_SOCKS_PROXY) --> */
@@ -11775,17 +11761,9 @@ interface nsIProtocolProxyService extends nsISupports {
   readonly RESOLVE_PREFER_HTTPS_PROXY?: 12;
   /** <!-- binding_to(idl, const, XPIDL_nsIProtocolProxyService_RESOLVE_ALWAYS_TUNNEL) --> */
   readonly RESOLVE_ALWAYS_TUNNEL?: 16;
-  /** <!-- binding_to(idl, const, XPIDL_nsIProtocolProxyService_PROXYCONFIG_DIRECT) --> */
-  readonly PROXYCONFIG_DIRECT?: 0;
-  /** <!-- binding_to(idl, const, XPIDL_nsIProtocolProxyService_PROXYCONFIG_PAC) --> */
-  readonly PROXYCONFIG_PAC?: 2;
-  /** <!-- binding_to(idl, const, XPIDL_nsIProtocolProxyService_PROXYCONFIG_WPAD) --> */
-  readonly PROXYCONFIG_WPAD?: 4;
-  /** <!-- binding_to(idl, const, XPIDL_nsIProtocolProxyService_PROXYCONFIG_SYSTEM) --> */
-  readonly PROXYCONFIG_SYSTEM?: 5;
 
   /** <!-- binding_to(idl, method, XPIDL_nsIProtocolProxyService_asyncResolve) --> */
-  asyncResolve(aChannelOrURI: nsISupports, aFlags: u32, aCallback: nsIProtocolProxyCallback, aMainThreadTarget?: nsISerialEventTarget): nsICancelable;
+  asyncResolve(aChannelOrURI: nsISupports, aFlags: u32, aCallback: nsIProtocolProxyCallback): nsICancelable;
   /** <!-- binding_to(idl, method, XPIDL_nsIProtocolProxyService_newProxyInfo) --> */
   newProxyInfo(aType: string, aHost: string, aPort: i32, aProxyAuthorizationHeader: string, aConnectionIsolationKey: string, aFlags: u32, aFailoverTimeout: u32, aFailoverProxy: nsIProxyInfo): nsIProxyInfo;
   /** <!-- binding_to(idl, method, XPIDL_nsIProtocolProxyService_newProxyInfoWithAuth) --> */
@@ -11804,24 +11782,14 @@ interface nsIProtocolProxyService extends nsISupports {
   unregisterChannelFilter(aFilter: nsIProtocolProxyChannelFilter): void;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIProtocolProxyService_hasProxyFilterRegistered) --> */
   readonly hasProxyFilterRegistered: boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIProtocolProxyService_addProxyConfigCallback) --> */
-  addProxyConfigCallback(aCallback: nsIProxyConfigChangedCallback): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIProtocolProxyService_removeProxyConfigCallback) --> */
-  removeProxyConfigCallback(aCallback: nsIProxyConfigChangedCallback): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIProtocolProxyService_notifyProxyConfigChangedInternal) --> */
-  notifyProxyConfigChangedInternal(): void;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIProtocolProxyService_proxyConfigType) --> */
-  readonly proxyConfigType: u32;
 }
 
 // https://searchfox.org/firefox-main/source/netwerk/base/nsIProtocolProxyService2.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIProtocolProxyService2) --> */
 interface nsIProtocolProxyService2 extends nsIProtocolProxyService {
-  /** <!-- binding_to(idl, method, XPIDL_nsIProtocolProxyService2_reloadPAC) --> */
-  reloadPAC(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIProtocolProxyService2_asyncResolve2) --> */
-  asyncResolve2(aChannel: nsIChannel, aFlags: u32, aCallback: nsIProtocolProxyCallback, aMainThreadTarget?: nsISerialEventTarget): nsICancelable;
+  asyncResolve2(aChannel: nsIChannel, aFlags: u32, aCallback: nsIProtocolProxyCallback): nsICancelable;
 }
 
 // https://searchfox.org/firefox-main/source/netwerk/base/nsIProxiedChannel.idl
@@ -24834,7 +24802,6 @@ interface nsIXPCComponents_Interfaces {
   nsIClassOfService: nsJSIID<nsIClassOfService, typeof nsIClassOfService_FetchPriority>;
   nsIClassifiedChannel: nsJSIID<nsIClassifiedChannel, typeof nsIClassifiedChannel_ClassificationFlags>;
   nsIContentSniffer: nsJSIID<nsIContentSniffer>;
-  nsIDHCPClient: nsJSIID<nsIDHCPClient>;
   nsINetDashboardCallback: nsJSIID<nsINetDashboardCallback>;
   nsIDashboard: nsJSIID<nsIDashboard>;
   nsIDownloader: nsJSIID<nsIDownloader>;
@@ -24892,7 +24859,6 @@ interface nsIXPCComponents_Interfaces {
   nsIProxyProtocolFilterResult: nsJSIID<nsIProxyProtocolFilterResult>;
   nsIProtocolProxyFilter: nsJSIID<nsIProtocolProxyFilter>;
   nsIProtocolProxyChannelFilter: nsJSIID<nsIProtocolProxyChannelFilter>;
-  nsIProxyConfigChangedCallback: nsJSIID<nsIProxyConfigChangedCallback>;
   nsIProtocolProxyService: nsJSIID<nsIProtocolProxyService>;
   nsIProtocolProxyService2: nsJSIID<nsIProtocolProxyService2>;
   nsIProxiedChannel: nsJSIID<nsIProxiedChannel>;

@@ -230,7 +230,7 @@ nsresult WebrtcTCPSocket::DoProxyConfigLookup() {
   rv = pps->AsyncResolve(channel,
                          nsIProtocolProxyService::RESOLVE_PREFER_HTTPS_PROXY |
                              nsIProtocolProxyService::RESOLVE_ALWAYS_TUNNEL,
-                         this, nullptr, getter_AddRefs(mProxyRequest));
+                         this, getter_AddRefs(mProxyRequest));
   if (NS_WARN_IF(NS_FAILED(rv))) {
     return rv;
   }

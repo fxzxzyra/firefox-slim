@@ -11,39 +11,35 @@
 #include "nsIProtocolProxyFilter.h"
 #include "nsIProtocolProxyService2.h"
 #include "nsIProxyInfo.h"
-#include "nsITimer.h"
 #include "nsString.h"
 #include "nsTArray.h"
 #include "nsTHashMap.h"
 #include "prtime.h"
-
-class nsIPrefBranch;
 
 namespace mozilla {
 namespace net {
 
 using nsFailedProxyTable = nsTHashMap<nsCStringHashKey, uint32_t>;
 
-class nsPACMan;
 class nsProxyInfo;
 struct nsProtocolInfo;
 
 // CID for the nsProtocolProxyService class
 // 091eedd8-8bae-4fe3-ad62-0c87351e640d
-#define NS_PROTOCOL_PROXY_SERVICE_IMPL_CID \
-  {0x091eedd8, 0x8bae, 0x4fe3, {0xad, 0x62, 0x0c, 0x87, 0x35, 0x1e, 0x64, 0x0d}}
+#define NS_PROTOCOL_PROXY_SERVICE_IMPL_CID           \
+  {                                                  \
+    0x091eedd8, 0x8bae, 0x4fe3, {                    \
+      0xad, 0x62, 0x0c, 0x87, 0x35, 0x1e, 0x64, 0x0d \
+    }                                                \
+  }
 
 class nsProtocolProxyService final : public nsIProtocolProxyService2,
-                                     public nsIObserver,
-                                     public nsITimerCallback,
-                                     public nsINamed {
+                                     public nsIObserver {
  public:
   NS_DECL_ISUPPORTS
   NS_DECL_NSIPROTOCOLPROXYSERVICE2
   NS_DECL_NSIPROTOCOLPROXYSERVICE
   NS_DECL_NSIOBSERVER
-  NS_DECL_NSITIMERCALLBACK
-  NS_DECL_NSINAMED
 
   NS_INLINE_DECL_STATIC_IID(NS_PROTOCOL_PROXY_SERVICE_IMPL_CID)
 
@@ -75,60 +71,6 @@ class nsProtocolProxyService final : public nsIProtocolProxyService2,
   friend class AsyncApplyFilters;
 
   ~nsProtocolProxyService();
-
-  /**
-   * This method is called whenever a preference may have changed or
-   * to initialize all preferences.
-   *
-   * @param prefs
-   *        This must be a pointer to the root pref branch.
-   * @param name
-   *        This can be the name of a fully-qualified preference, or it can
-   *        be null, in which case all preferences will be initialized.
-   */
-  void PrefsChanged(nsIPrefBranch* prefBranch, const char* pref);
-
-  /**
-   * This method is called to create a nsProxyInfo instance from the given
-   * PAC-style proxy string.  It parses up to the end of the string, or to
-   * the next ';' character.
-   *
-   * @param proxy
-   *        The PAC-style proxy string to parse.  This must not be null.
-   * @param aResolveFlags
-   *        The flags passed to Resolve or AsyncResolve that are stored in
-   *        proxyInfo.
-   * @param result
-   *        Upon return this points to a newly allocated nsProxyInfo or null
-   *        if the proxy string was invalid.
-   *
-   * @return A pointer beyond the parsed proxy string (never null).
-   */
-  const char* ExtractProxyInfo(const char* start, uint32_t aResolveFlags,
-                               nsProxyInfo** result);
-
-  /**
-   * Load the specified PAC file.
-   *
-   * @param pacURI
-   *        The URI spec of the PAC file to load.
-   */
-  nsresult ConfigureFromPAC(const nsCString& spec, bool forceReload);
-
-  /**
-   * This method builds a list of nsProxyInfo objects from the given PAC-
-   * style string.
-   *
-   * @param pacString
-   *        The PAC-style proxy string to parse.  This may be empty.
-   * @param aResolveFlags
-   *        The flags passed to Resolve or AsyncResolve that are stored in
-   *        proxyInfo.
-   * @param result
-   *        The resulting list of proxy info objects.
-   */
-  void ProcessPACString(const nsCString& pacString, uint32_t aResolveFlags,
-                        nsIProxyInfo** result);
 
   /**
    * This method generates a string valued identifier for the given
@@ -174,7 +116,7 @@ class nsProtocolProxyService final : public nsIProtocolProxyService2,
 
   /**
    * This method queries the protocol handler for the given scheme to check
-   * for the protocol flags and default port.
+   * for the protocol flags.
    *
    * @param uri
    *        The URI to query.
@@ -222,27 +164,8 @@ class nsProtocolProxyService final : public nsIProtocolProxyService2,
                                  nsIProxyInfo* aFailoverProxy,
                                  uint32_t aResolveFlags, nsIProxyInfo** result);
 
-  /**
-   * This method is an internal version of Resolve that does not query PAC.
-   * It performs all of the built-in processing, and reports back to the
-   * caller with either the proxy info result or a flag to instruct the
-   * caller to use PAC instead.
-   *
-   * @param channel
-   *        The channel to test.
-   * @param info
-   *        Information about the URI's protocol.
-   * @param flags
-   *        The flags passed to either the resolve or the asyncResolve method.
-   * @param usePAC
-   *        If this flag is set upon return, then PAC should be queried to
-   *        resolve the proxy info.
-   * @param result
-   *        The resulting proxy info or null.
-   */
-  nsresult Resolve_Internal(nsIChannel* channel, const nsProtocolInfo& info,
-                            uint32_t flags, bool* usePAC,
-                            nsIProxyInfo** result);
+  nsresult ResolveFromEnvironment(nsIURI* uri, const nsProtocolInfo& info,
+                                  uint32_t flags, nsIProxyInfo** result);
 
   /**
    * Shallow copy of the current list of registered filters so that
@@ -294,11 +217,6 @@ class nsProtocolProxyService final : public nsIProtocolProxyService2,
   void MaybeDisableDNSPrefetch(nsIProxyInfo* aProxy);
 
  private:
-  nsresult SetupPACThread(
-      nsISerialEventTarget* mainThreadEventTarget = nullptr);
-  nsresult ResetPACThread();
-  nsresult ReloadNetworkPAC();
-
   static void CallOnProxyAvailableCallback(nsIProtocolProxyCallback* aCallback,
                                            nsICancelable* aRequest,
                                            nsIChannel* aChannel,
@@ -313,29 +231,15 @@ class nsProtocolProxyService final : public nsIProtocolProxyService2,
   // Filters, always sorted by the position.
   nsTArray<RefPtr<FilterLink>> mFilters;
 
-  nsTArray<nsCOMPtr<nsIProxyConfigChangedCallback>>
-      mProxyConfigChangedCallbacks;
-
-  uint32_t mProxyConfig{PROXYCONFIG_DIRECT};
-
-  bool mProxyOverTLS{true};
-  bool mWPADOverDHCPEnabled{false};
-
-  RefPtr<nsPACMan> mPACMan;  // non-null if we are using PAC
-
   PRTime mSessionStart;
   nsFailedProxyTable mFailedProxies;
-  // 30 minute default
-  int32_t mFailedProxyTimeout{30 * 60};
 
  private:
   nsresult AsyncResolveInternal(nsIChannel* channel, uint32_t flags,
                                 nsIProtocolProxyCallback* callback,
-                                nsICancelable** result, bool isSyncOK,
-                                nsISerialEventTarget* mainThreadEventTarget);
+                                nsICancelable** result, bool isSyncOK);
 
   bool mIsShutdown{false};
-  nsCOMPtr<nsITimer> mReloadPACTimer;
 };
 
 }  // namespace net

@@ -2952,7 +2952,7 @@ nsresult WebSocketChannel::ApplyForAdmission() {
       nsIProtocolProxyService::RESOLVE_PREFER_SOCKS_PROXY |
           nsIProtocolProxyService::RESOLVE_PREFER_HTTPS_PROXY |
           nsIProtocolProxyService::RESOLVE_ALWAYS_TUNNEL,
-      this, nullptr, getter_AddRefs(cancelable));
+      this, getter_AddRefs(cancelable));
 
   MutexAutoLock lock(mMutex);
   MOZ_ASSERT(!mCancelable);

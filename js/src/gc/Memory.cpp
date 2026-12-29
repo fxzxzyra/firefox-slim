@@ -383,9 +383,7 @@ void InitMemorySubsystem() {
 }
 
 void MapStack(size_t stackSize) {
-  // Main thread only of the main runtime only. Note: these are insufficient
-  // tests. In Firefox, for instance, the ProxyAutoConfig code starts up a
-  // "main" JS runtime on a thread.
+  // A JS runtime can have its main thread off the process main thread.
   MOZ_ASSERT(js::CurrentThreadIsMainThread());
   MOZ_ASSERT(MaybeGetJSContext()->runtime()->isMainRuntime());
 

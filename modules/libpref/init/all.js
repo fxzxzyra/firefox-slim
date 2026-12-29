@@ -1324,8 +1324,6 @@ pref("network.http.throttle.max-time-ms", 500);
 // like click-to-play, image fancy-box zoom, navigation.
 pref("network.http.on_click_priority", true);
 
-pref("network.proxy.proxy_over_tls",        true);
-pref("network.proxy.failover_timeout",      1800); // 30 minutes
 pref("network.online",                      true); //online/offline
 
 // This pref contains the list of hostnames (such as
@@ -1340,17 +1338,6 @@ pref("network.cookie.maxPerHost", 180);
 // Cookies quota for each host. If cookies exceed the limit maxPerHost,
 // we evict cookies until we have the quota amount.
 pref("network.cookie.quotaPerHost", 150);
-
-// The PAC file to load.  Ignored unless network.proxy.type is 2.
-pref("network.proxy.autoconfig_url", "");
-// Strip off paths when sending URLs to PAC scripts
-pref("network.proxy.autoconfig_url.include_path", false);
-
-// If we cannot load the PAC file, then try again (doubling from interval_min
-// until we reach interval_max or the PAC file is successfully loaded).
-pref("network.proxy.autoconfig_retry_interval_min", 5);    // 5 seconds
-pref("network.proxy.autoconfig_retry_interval_max", 300);  // 5 minutes
-pref("network.proxy.enable_wpad_over_dhcp", true);
 
 // When true, a warning banner will be displayed on error pages when
 // SSLKEYLOGFILE is set

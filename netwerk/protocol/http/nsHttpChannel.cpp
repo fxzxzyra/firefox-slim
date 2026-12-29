@@ -4255,11 +4255,11 @@ nsresult nsHttpChannel::ResolveProxy() {
   // then it is ok to use that version.
   nsCOMPtr<nsIProtocolProxyService2> pps2 = do_QueryInterface(pps);
   if (pps2) {
-    rv = pps2->AsyncResolve2(this, mProxyResolveFlags, this, nullptr,
+    rv = pps2->AsyncResolve2(this, mProxyResolveFlags, this,
                              getter_AddRefs(mProxyRequest));
   } else {
     rv = pps->AsyncResolve(static_cast<nsIChannel*>(this), mProxyResolveFlags,
-                           this, nullptr, getter_AddRefs(mProxyRequest));
+                           this, getter_AddRefs(mProxyRequest));
   }
 
   return rv;
@@ -8656,7 +8656,7 @@ nsHttpChannel::OnProxyAvailable(nsICancelable* request, nsIChannel* channel,
   // If status is a failure code, then it means that we failed to resolve
   // proxy info.  That is a non-fatal error assuming it wasn't because the
   // request was canceled.  We just failover to DIRECT when proxy resolution
-  // fails (failure can mean that the PAC URL could not be loaded).
+  // fails.
 
   if (NS_SUCCEEDED(status)) {
     mProxyInfo = pi;

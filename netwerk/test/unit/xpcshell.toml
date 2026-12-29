@@ -1118,8 +1118,6 @@ prefs = ["network.auth.force-generic-ntlm=true"]
 
 ["test_original_sent_received_head.js"]
 
-["test_pac_reload_after_network_change.js"]
-
 ["test_parse_content_type.js"]
 
 ["test_partial_response_entry_size_smart_shrink.js"]
@@ -1179,8 +1177,6 @@ environment = [
 
 ["test_proxy_forwarding_peer_port.js"]
 run-sequentially = ["true"] # node server exceptions dont replay well
-
-["test_proxy_pac.js"]
 
 ["test_proxyconnect.js"]
 

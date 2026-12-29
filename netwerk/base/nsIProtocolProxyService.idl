@@ -11,19 +11,6 @@ interface nsIProtocolProxyChannelFilter;
 interface nsIProxyInfo;
 interface nsIChannel;
 interface nsIURI;
-interface nsISerialEventTarget;
-
-[scriptable, uuid(77984234-aad5-47fc-a412-03398c2134a5)]
-interface nsIProxyConfigChangedCallback : nsISupports
-{
-   /**
-     * Called when one of the following conditions are changed.
-     * 1. System proxy settings changed.
-     * 2. A proxy filter is registered or unregistered.
-     * 3. Proxy related prefs changed.
-     */
-  void onProxyConfigChanged();
-};
 
 /**
  * nsIProtocolProxyService provides methods to access information about
@@ -71,8 +58,6 @@ interface nsIProtocolProxyService : nsISupports
      *        not correspond to a RESOLVE_ flag are reserved for future use.
      * @param aCallback
      *        The object to be notified when the result is available.
-     * @param aMainThreadTarget
-     *        A labelled event target for dispatching runnables to main thread.
      *
      * @return An object that can be used to cancel the asychronous operation.
      *         If canceled, the cancelation status (aReason) will be forwarded
@@ -94,8 +79,7 @@ interface nsIProtocolProxyService : nsISupports
      */
     nsICancelable asyncResolve(
         in nsISupports aChannelOrURI, in unsigned long aFlags,
-        in nsIProtocolProxyCallback aCallback,
-        [optional] in nsISerialEventTarget aMainThreadTarget);
+        in nsIProtocolProxyCallback aCallback);
 
     /**
      * This method may be called to construct a nsIProxyInfo instance from
@@ -284,45 +268,4 @@ interface nsIProtocolProxyService : nsISupports
       * True when there is a filter registered.
       */
     readonly attribute boolean hasProxyFilterRegistered;
-
-    /**
-     * This method is used to register a nsIProxyConfigChangedCallback.
-     *
-     * @param aCallback
-     *        The aCallback instance to be registered.
-     */
-    void addProxyConfigCallback(in nsIProxyConfigChangedCallback aCallback);
-
-    /**
-     * This method is used to unregister a nsIProxyConfigChangedCallback.
-     *
-     * @param aCallback
-     *        The aCallback instance to be unregistered.
-     */
-    void removeProxyConfigCallback(in nsIProxyConfigChangedCallback aCallback);
-
-
-    /**
-     * This method is used internal only. Called when proxy config is changed.
-     */
-    void notifyProxyConfigChangedInternal();
-
-     /**
-      * These values correspond to the possible integer values for the
-      * network.proxy.type preference.
-      */
-     const unsigned long PROXYCONFIG_DIRECT   = 0;
-     const unsigned long PROXYCONFIG_PAC      = 2;
-     const unsigned long PROXYCONFIG_WPAD     = 4;
-     const unsigned long PROXYCONFIG_SYSTEM   = 5;
-
-     /**
-      * This attribute specifies the current type of proxy configuration.
-      */
-     readonly attribute unsigned long proxyConfigType;
-
-     /**
-      * True if there is a PAC download in progress.
-      */
-    [notxpcom, nostdcall] readonly attribute boolean isPACLoading;
 };

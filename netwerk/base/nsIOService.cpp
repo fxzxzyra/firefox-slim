@@ -1890,11 +1890,10 @@ nsresult nsIOService::SpeculativeConnectInternal(
       aCallbacks, this, std::move(aOriginAttributes));
   nsCOMPtr<nsIProtocolProxyService2> pps2 = do_QueryInterface(pps);
   if (pps2) {
-    return pps2->AsyncResolve2(channel, 0, callback, nullptr,
+    return pps2->AsyncResolve2(channel, 0, callback,
                                getter_AddRefs(cancelable));
   }
-  return pps->AsyncResolve(channel, 0, callback, nullptr,
-                           getter_AddRefs(cancelable));
+  return pps->AsyncResolve(channel, 0, callback, getter_AddRefs(cancelable));
 }
 
 NS_IMETHODIMP

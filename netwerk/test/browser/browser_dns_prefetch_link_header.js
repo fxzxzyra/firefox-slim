@@ -12,47 +12,6 @@ const gDashboard = Cc["@mozilla.org/network/dashboard;1"].getService(
   Ci.nsIDashboard
 );
 
-/////////////////////////////////////////////////////////////////////////////
-// To observe DNS requests when running via the mochitest proxy we must first take a few steps:
-//
-// 1. Update the mochitest proxy pac file to include dns resolution.
-//  We do this by injecting "dnsResolve(host);" into the `FindProxyForURL()` pac function.
-let existingPACScript = Services.prefs.getCharPref(
-  "network.proxy.autoconfig_url"
-);
-
-let findProxyForURLFunction = "function FindProxyForURL(url, host){";
-let directDnsPacScript = existingPACScript.replace(
-  findProxyForURLFunction,
-  `${findProxyForURLFunction}
-    dnsResolve(host);
-    `
-);
-Services.prefs.setStringPref(
-  "network.proxy.autoconfig_url",
-  directDnsPacScript
-);
-
-// 2. Ensure we don't disable dns prefetch despite using a proxy (this would otherwise happen after every request that the proxy completed)
-Services.prefs.setBoolPref("network.dns.prefetch_via_proxy", true);
-
-// 3. Make sure that HTTPS-First does not interfere with us loading HTTP tests
-let initialHttpsFirst = Services.prefs.getBoolPref("dom.security.https_first");
-Services.prefs.setBoolPref("dom.security.https_first", false);
-
-// 4. And finally enable dns prefetching via the private dns service api (generally disabled in mochitest proxy)
-
-Services.dns.QueryInterface(Ci.nsPIDNSService).prefetchEnabled = true;
-/////////////////////////////////////////////////////////////////////////////
-
-registerCleanupFunction(function () {
-  // Restore proxy pac and dns prefetch behaviour via proxy
-  Services.prefs.setCharPref("network.proxy.autoconfig_url", existingPACScript);
-  Services.prefs.clearUserPref("network.dns.prefetch_via_proxy");
-  Services.prefs.setBoolPref("dom.security.https_first", initialHttpsFirst);
-  Services.dns.QueryInterface(Ci.nsPIDNSService).prefetchEnabled = false;
-});
-
 async function isRecordFound(hostname) {
   return new Promise(resolve => {
     gDashboard.requestDNSInfo(function (data) {
@@ -73,9 +32,27 @@ let http_requestUrl = `http://example.com/browser/netwerk/test/browser/file_link
 
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
-    set: [["test.wait300msAfterTabSwitch", true]],
+    set: [
+      ["test.wait300msAfterTabSwitch", true],
+      ["network.dns.prefetch_via_proxy", true],
+      ["dom.security.https_first", false],
+    ],
+  });
+  const dns = Services.dns.QueryInterface(Ci.nsPIDNSService);
+  const initialPrefetch = dns.prefetchEnabled;
+  dns.prefetchEnabled = true;
+  registerCleanupFunction(() => {
+    dns.prefetchEnabled = initialPrefetch;
   });
 });
+
+// A proxied navigation need not populate the local DNS cache. Verify that
+// the page loaded before checking which destinations were prefetched.
+async function checkTestPage(browser) {
+  await SpecialPowers.spawn(browser, [], () => {
+    Assert.ok(content.document.querySelector('link[rel="dns-prefetch"]'));
+  });
+}
 
 // Test dns-prefetch on https
 add_task(async function test_https_dns_prefetch() {
@@ -87,7 +64,7 @@ add_task(async function test_https_dns_prefetch() {
       url: https_requestUrl,
       waitForLoad: true,
     },
-    async function () {}
+    checkTestPage
   );
 
   Assert.ok(
@@ -96,7 +73,6 @@ add_task(async function test_https_dns_prefetch() {
     }),
     "Record from link rel=dns-prefetch element should be found"
   );
-  Assert.ok(await isRecordFound("example.com"), "Host record should be found");
 });
 
 // Test dns-prefetch on http
@@ -109,7 +85,7 @@ add_task(async function test_http_dns_prefetch() {
       url: http_requestUrl,
       waitForLoad: true,
     },
-    async function () {}
+    checkTestPage
   );
 
   Assert.ok(
@@ -118,7 +94,6 @@ add_task(async function test_http_dns_prefetch() {
     }),
     "Record from link rel=dns-prefetch element should be found"
   );
-  Assert.ok(await isRecordFound("example.com"), "Host record should be found");
 });
 
 // Test dns-prefetch on https with the feature disabled
@@ -134,10 +109,9 @@ add_task(async function test_https_dns_prefetch_disabled() {
       url: https_requestUrl,
       waitForLoad: true,
     },
-    async function () {}
+    checkTestPage
   );
 
-  Assert.ok(await isRecordFound("example.com"), "Host record should be found");
   Assert.ok(
     !(await isRecordFound("example.org")),
     "Record from link rel=dns-prefetch element should not be found with disablePrefetchFromHTTPS set"
@@ -159,7 +133,7 @@ add_task(async function test_http_dns_prefetch_disabled() {
       url: http_requestUrl,
       waitForLoad: true,
     },
-    async function () {}
+    checkTestPage
   );
 
   Assert.ok(
@@ -168,7 +142,6 @@ add_task(async function test_http_dns_prefetch_disabled() {
     }),
     "Record from link rel=dns-prefetch element should be found on http page with disablePrefetchFromHTTPS set"
   );
-  Assert.ok(await isRecordFound("example.com"), "Host record should be found");
 
   Services.prefs.clearUserPref("network.dns.disablePrefetchFromHTTPS");
 });
@@ -183,11 +156,8 @@ add_task(async function test_https_anchor_speculative_dns_prefetch() {
       url: https_requestUrl,
       waitForLoad: true,
     },
-    async function () {
-      Assert.ok(
-        await isRecordFound("example.com"),
-        "Host record should be found"
-      );
+    async function (browser) {
+      await checkTestPage(browser);
       Assert.ok(
         !(await isRecordFound("www.mozilla.org")),
         "By default we do not speculatively prefetch dns for anchor elements on https documents"
@@ -208,17 +178,14 @@ add_task(async function test_https_anchor_speculative_dns_prefetch() {
       url: https_requestUrl,
       waitForLoad: true,
     },
-    async function () {
+    async function (browser) {
+      await checkTestPage(browser);
       // The anchor element prefetchs are sent after pageload event; wait for them
       Assert.ok(
         await TestUtils.waitForCondition(() => {
           return isRecordFound("www.mozilla.org");
         }),
         "Speculatively prefetch dns for anchor elements on https documents"
-      );
-      Assert.ok(
-        await isRecordFound("example.com"),
-        "Host record should be found"
       );
     }
   );
@@ -236,7 +203,8 @@ add_task(async function test_http_anchor_speculative_dns_prefetch() {
       url: http_requestUrl,
       waitForLoad: true,
     },
-    async function () {
+    async function (browser) {
+      await checkTestPage(browser);
       Assert.ok(
         await TestUtils.waitForCondition(() => {
           return isRecordFound("example.org");
@@ -250,11 +218,6 @@ add_task(async function test_http_anchor_speculative_dns_prefetch() {
           return isRecordFound("www.mozilla.org");
         }),
         "By default we speculatively prefetch dns for anchor elements on http documents"
-      );
-
-      Assert.ok(
-        await isRecordFound("example.com"),
-        "Host record should be found"
       );
     }
   );
@@ -272,7 +235,8 @@ add_task(async function test_http_anchor_speculative_dns_prefetch() {
       url: http_requestUrl,
       waitForLoad: true,
     },
-    async function () {
+    async function (browser) {
+      await checkTestPage(browser);
       Assert.ok(
         await TestUtils.waitForCondition(() => {
           return isRecordFound("example.org");
@@ -282,10 +246,6 @@ add_task(async function test_http_anchor_speculative_dns_prefetch() {
       Assert.ok(
         !(await isRecordFound("www.mozilla.org")),
         "We disabled speculative prefetch dns for anchor elements on http documents"
-      );
-      Assert.ok(
-        await isRecordFound("example.com"),
-        "Host record should be found"
       );
     }
   );

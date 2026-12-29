@@ -270,9 +270,6 @@
 #define NS_INCREMENTALDOWNLOAD_CONTRACTID \
   "@mozilla.org/network/incremental-download;1"
 
-// component implementing nsIDHCPClient.
-#define NS_DHCPCLIENT_CONTRACTID "@mozilla.org/dhcp-client;1"
-
 // service implementing nsIStreamTransportService
 #define NS_STREAMTRANSPORTSERVICE_CONTRACTID \
   "@mozilla.org/network/stream-transport-service;1"

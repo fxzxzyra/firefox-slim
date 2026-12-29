@@ -3,7 +3,7 @@
 The Mochitest framework currently utilizes [httpd.js](https://searchfox.org/firefox-main/source/netwerk/test/httpserver/httpd.js) as its primary HTTP server, which only provides support for HTTP/1.1. To boost our testing capacity for HTTP/2 and HTTP/3 within necko, we improved the Mochitest framework to enable Firefox to connect to the test server using HTTP/2 or HTTP/3 while running Mochitest files.
 
 ## Mochitest Framework Server Setup for HTTP/1.1
-As the diagram below, there is a back-end HTTP server running at `http://127.0.0.1:8888`. To ensure that Firefox can access multiple origins using a single HTTP server, the Mochitest framework employs proxy autoconfig (PAC). This [PAC script](https://searchfox.org/mozilla-central/rev/986024d59bff59819a3ed2f7c1d0f5254cdc3f3d/testing/mozbase/mozprofile/mozprofile/permissions.py#282-326) ensures that all plain HTTP connections are proxied to `127.0.0.1:8888`.
+The Mochitest extension routes HTTP requests for origins in the test server list to the local HTTP server, shown here at its default address of `127.0.0.1:8888`. Other origins keep their existing routes.
 
 When it comes to HTTPS connections, the Mochitest framework incorporates an additional SSL proxy between the HTTP server and the browser. Initially, Firefox sends a CONNECT request to the proxy to establish the tunnel. Upon successful setup, the proxy proceeds to relay data to the server.
 
@@ -46,8 +46,8 @@ server port, the `h2` or `h3` ALPN, and a `127.0.0.1` address hint. No separate 
 server is needed.
 
 The HTTPS records enable HTTPS upgrades and route the different origin ports to
-the selected reverse proxy port. The harness disables the normal Mochitest PAC
-proxy for these runs so requests reach the HTTP/2 or HTTP/3 server directly.
+the selected reverse proxy port. The harness disables the Mochitest request
+filter for these runs so requests reach the HTTP/2 or HTTP/3 server directly.
 
 ### How to run test with HTTP/2 or HTTP/3 locally
 

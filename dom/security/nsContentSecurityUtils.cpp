@@ -28,7 +28,6 @@
 #include "FramingChecker.h"
 #include "LoadInfo.h"
 #include "js/Array.h"  // JS::GetArrayLength
-#include "js/ContextOptions.h"
 #include "js/PropertyAndElement.h"  // JS_GetElement
 #include "js/RegExp.h"
 #include "js/RegExpFlags.h"           // JS::RegExpFlags
@@ -636,12 +635,6 @@ bool nsContentSecurityUtils::IsEvalAllowed(JSContext* cx,
   if (MOZ_LIKELY(!aIsSystemPrincipal && !XRE_IsE10sParentProcess())) {
     // We restrict eval in the system principal and parent process.
     // Other uses (like web content and null principal) are allowed.
-    return true;
-  }
-
-  if (JS::ContextOptionsRef(cx).disableEvalSecurityChecks()) {
-    MOZ_LOG(sCSMLog, LogLevel::Debug,
-            ("Allowing eval() because this JSContext was set to allow it"));
     return true;
   }
 
