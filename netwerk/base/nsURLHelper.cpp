@@ -5,7 +5,9 @@
 #include "nsURLHelper.h"
 
 #include <algorithm>
+#include <cstring>
 #include <iterator>
+#include <utility>
 
 #include "mozilla/AppShutdown.h"
 #include "mozilla/CompactPair.h"
@@ -24,6 +26,7 @@
 #include "nsEscape.h"
 #include "nsIFile.h"
 #include "nsURLParsers.h"
+#include "nsXPCOM.h"
 #include "prnetdb.h"
 
 using namespace mozilla;
@@ -96,8 +99,32 @@ already_AddRefed<nsBaseURLParser> net_GetStdURLParser() {
 }
 
 //---------------------------------------------------------------------------
-// GetFileFromURLSpec implementations
+// Local files and file URLs
 //---------------------------------------------------------------------------
+
+nsresult net_GetURLSpecFromActualFile(nsIFile* aFile, nsACString& result) {
+  nsAutoCString nativePath;
+  nsresult rv = aFile->GetNativePath(nativePath);
+  if (NS_FAILED(rv)) return rv;
+
+  nsAutoCString escPath;
+  constexpr auto prefix = "file://"_ns;
+
+  // Escape the path with the directory mask
+  if (NS_EscapeURL(nativePath.get(), -1, esc_Directory + esc_Forced, escPath)) {
+    escPath.Insert(prefix, 0);
+  } else {
+    escPath.Assign(prefix + nativePath);
+  }
+
+  // esc_Directory does not escape the semicolons, so if a filename
+  // contains semicolons we need to manually escape them.
+  // This replacement should be removed in bug #473280
+  escPath.ReplaceSubstring(";", "%3b");
+  result = std::move(escPath);
+  return NS_OK;
+}
+
 nsresult net_GetURLSpecFromDir(nsIFile* aFile, nsACString& result) {
   nsAutoCString escPath;
   nsresult rv = net_GetURLSpecFromActualFile(aFile, escPath);
@@ -129,6 +156,37 @@ nsresult net_GetURLSpecFromFile(nsIFile* aFile, nsACString& result) {
 
   result = std::move(escPath);
   return NS_OK;
+}
+
+nsresult net_GetFileFromURLSpec(const nsACString& aURL, nsIFile** result) {
+  nsresult rv;
+
+  nsAutoCString directory, fileBaseName, fileExtension, path;
+
+  rv = net_ParseFileURL(aURL, directory, fileBaseName, fileExtension);
+  if (NS_FAILED(rv)) return rv;
+
+  if (!directory.IsEmpty()) {
+    rv = NS_EscapeURL(directory, esc_Directory | esc_AlwaysCopy, path,
+                      mozilla::fallible);
+    if (NS_FAILED(rv)) return rv;
+  }
+  if (!fileBaseName.IsEmpty()) {
+    rv = NS_EscapeURL(fileBaseName, esc_FileBaseName | esc_AlwaysCopy, path,
+                      mozilla::fallible);
+    if (NS_FAILED(rv)) return rv;
+  }
+  if (!fileExtension.IsEmpty()) {
+    path += '.';
+    rv = NS_EscapeURL(fileExtension, esc_FileExtension | esc_AlwaysCopy, path,
+                      mozilla::fallible);
+    if (NS_FAILED(rv)) return rv;
+  }
+
+  NS_UnescapeURL(path);
+  if (path.Length() != strlen(path.get())) return NS_ERROR_FILE_INVALID_PATH;
+
+  return NS_NewNativeLocalFile(path, result);
 }
 
 //----------------------------------------------------------------------------

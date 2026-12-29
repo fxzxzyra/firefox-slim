@@ -276,11 +276,6 @@ else:
         "nsURLParsers.cpp",
     ]
 
-
-SOURCES += [
-    "nsURLHelperUnix.cpp",
-]
-
 EXTRA_JS_MODULES += [
     "EssentialDomainsRemoteSettings.sys.mjs",
     "NetUtil.sys.mjs",
