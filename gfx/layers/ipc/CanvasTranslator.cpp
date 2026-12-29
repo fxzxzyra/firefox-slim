@@ -125,10 +125,11 @@ mozilla::ipc::IPCResult CanvasTranslator::RecvInitTranslator(
   mHeader = mHeaderShmem.DataAs<Header>();
 
   mWriterSemaphore.reset(CrossProcessSemaphore::Create(std::move(aWriterSem)));
-  mWriterSemaphore->CloseHandle();
-
   mReaderSemaphore.reset(CrossProcessSemaphore::Create(std::move(aReaderSem)));
-  mReaderSemaphore->CloseHandle();
+  if (!mWriterSemaphore || !mReaderSemaphore) {
+    Deactivate();
+    return IPC_FAIL(this, "Failed to map canvas semaphores.");
+  }
 
   if (!CreateReferenceTexture()) {
     gfxCriticalNote << "GFX: CanvasTranslator failed to get device";

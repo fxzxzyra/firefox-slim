@@ -1774,9 +1774,12 @@ int32_t ShmemTextureReadLock::GetReadCount() {
 bool CrossProcessSemaphoreReadLock::Serialize(ReadLockDescriptor& aOutput,
                                               base::ProcessId aOther) {
   if (!mShared && IsValid()) {
-    aOutput = ReadLockDescriptor(
-        CrossProcessSemaphoreDescriptor(mSemaphore->CloneHandle()));
-    mSemaphore->CloseHandle();
+    auto handle = mSemaphore->TakeHandle();
+    if (!handle) {
+      return false;
+    }
+    aOutput =
+        ReadLockDescriptor(CrossProcessSemaphoreDescriptor(std::move(handle)));
     mShared = true;
     return true;
   } else {

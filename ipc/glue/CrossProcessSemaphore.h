@@ -5,32 +5,15 @@
 #ifndef mozilla_CrossProcessSemaphore_h
 #define mozilla_CrossProcessSemaphore_h
 
-#include "base/process.h"
-#include "mozilla/TimeStamp.h"
+#include <semaphore.h>
+#include "mozilla/Atomics.h"
 #include "mozilla/Maybe.h"
+#include "mozilla/TimeStamp.h"
+#include "mozilla/ipc/SharedMemoryMapping.h"
 
-#  include <pthread.h>
-#  include <semaphore.h>
-#  include "mozilla/ipc/SharedMemoryMapping.h"
-#  include "mozilla/Atomics.h"
-
-namespace IPC {
-template <typename T>
-struct ParamTraits;
-}  // namespace IPC
-
-//
-// Provides:
-//
-//  - CrossProcessSemaphore, a semaphore that can be shared across processes
 namespace mozilla {
 
-template <typename T>
-inline bool IsHandleValid(const T& handle) {
-  return bool(handle);
-}
-
-typedef mozilla::ipc::MutableSharedMemoryHandle CrossProcessSemaphoreHandle;
+using CrossProcessSemaphoreHandle = ipc::MutableSharedMemoryHandle;
 
 class CrossProcessSemaphore {
  public:
@@ -54,7 +37,7 @@ class CrossProcessSemaphore {
    * Decrements the current value of the semaphore. This will block if the
    * current value of the semaphore is 0, up to a maximum of aWaitTime (if
    * specified).
-   * Returns true if the semaphore was succesfully decremented, false otherwise.
+   * Returns true if the semaphore was successfully decremented, false otherwise.
    **/
   bool Wait(const Maybe<TimeDuration>& aWaitTime = Nothing());
 
@@ -72,11 +55,10 @@ class CrossProcessSemaphore {
    */
   CrossProcessSemaphoreHandle CloneHandle();
 
-  void CloseHandle();
+  // Transfer the original handle once. The local mapping stays usable.
+  CrossProcessSemaphoreHandle TakeHandle();
 
  private:
-  friend struct IPC::ParamTraits<CrossProcessSemaphore>;
-
   // Prevent clang-tidy from thinking those are unimplemented constructors when
   // analyzing only headers.
   // NOLINTBEGIN(modernize-use-equals-delete)

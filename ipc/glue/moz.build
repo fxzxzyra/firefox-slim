@@ -76,33 +76,19 @@ EXPORTS.mozilla.ipc += [
     "UtilityProcessSandboxing.h",
 ]
 
-
 UNIFIED_SOURCES += [
     "CrossProcessMutex_posix.cpp",
-]
-
-UNIFIED_SOURCES += [
     "CrossProcessSemaphore_posix.cpp",
-]
-
-UNIFIED_SOURCES += ["SharedMemoryPlatform_posix.cpp"]
-
-
-UNIFIED_SOURCES += [
+    "SharedMemoryPlatform_posix.cpp",
     "ProcessUtils_linux.cpp",
     "SetProcessTitle.cpp",
-]
-EXPORTS.mozilla.ipc += [
-    "SetProcessTitle.h",
+    "FileDescriptorShuffle.cpp",
 ]
 
 EXPORTS.mozilla.ipc += [
     "FileDescriptorShuffle.h",
+    "SetProcessTitle.h",
 ]
-UNIFIED_SOURCES += [
-    "FileDescriptorShuffle.cpp",
-]
-
 
 EXPORTS.ipc += [
     "EnumSerializer.h",

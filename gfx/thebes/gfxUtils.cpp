@@ -42,7 +42,6 @@
 #include "mozilla/image/nsICOEncoder.h"
 #include "mozilla/image/nsJPEGEncoder.h"
 #include "mozilla/image/nsPNGEncoder.h"
-#include "mozilla/ipc/CrossProcessSemaphore.h"
 #include "mozilla/layers/SynchronousTask.h"
 #include "mozilla/webrender/webrender_ffi.h"
 #include "nsAppRunner.h"

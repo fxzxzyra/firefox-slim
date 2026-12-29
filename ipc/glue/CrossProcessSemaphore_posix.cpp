@@ -146,6 +146,8 @@ CrossProcessSemaphoreHandle CrossProcessSemaphore::CloneHandle() {
   return nullptr;
 }
 
-void CrossProcessSemaphore::CloseHandle() { mHandle = nullptr; }
+CrossProcessSemaphoreHandle CrossProcessSemaphore::TakeHandle() {
+  return std::move(mHandle);
+}
 
 }  // namespace mozilla

@@ -21,7 +21,6 @@ namespace mozilla {
 static void InitMutex(pthread_mutex_t* mMutex) {
   pthread_mutexattr_t mutexAttributes;
   pthread_mutexattr_init(&mutexAttributes);
-  // Make the mutex reentrant so it behaves the same as a win32 mutex
   if (pthread_mutexattr_settype(&mutexAttributes, PTHREAD_MUTEX_RECURSIVE)) {
     MOZ_CRASH();
   }

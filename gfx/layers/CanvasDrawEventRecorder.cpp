@@ -85,22 +85,15 @@ bool CanvasDrawEventRecorder::Init(TextureType aWebglTextureType,
   bufferHandles.AppendElement(std::move(buffer->handle).ToReadOnly());
 
   mWriterSemaphore.reset(CrossProcessSemaphore::Create("CanvasRecorder", 0));
-  auto writerSem = mWriterSemaphore->CloneHandle();
-  mWriterSemaphore->CloseHandle();
-  if (!IsHandleValid(writerSem)) {
-    return false;
-  }
-
   mReaderSemaphore.reset(CrossProcessSemaphore::Create("CanvasTranslator", 0));
-  auto readerSem = mReaderSemaphore->CloneHandle();
-  mReaderSemaphore->CloseHandle();
-  if (!IsHandleValid(readerSem)) {
+  if (!mWriterSemaphore || !mReaderSemaphore) {
     return false;
   }
 
   if (!mHelpers->InitTranslator(aWebglTextureType, std::move(header->handle),
-                                std::move(bufferHandles), std::move(readerSem),
-                                std::move(writerSem))) {
+                                std::move(bufferHandles),
+                                mReaderSemaphore->TakeHandle(),
+                                mWriterSemaphore->TakeHandle())) {
     return false;
   }
 
