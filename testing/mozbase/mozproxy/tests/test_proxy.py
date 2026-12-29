@@ -281,28 +281,39 @@ def test_mitm_direct_mode_rejects_unsupported_version():
             get_playback(config)
 
 
-def test_mitm_direct_mode_firefox_policy():
-    config = {
+@pytest.mark.parametrize("mode", ["proxy", "direct"])
+def test_mitm_firefox_playback(tmp_path, mode):
+    playback = get_playback({
         "playback_tool": "mitmproxy",
         "playback_files": ["pageset.manifest"],
-        "playback_mode": "direct",
+        "playback_mode": mode,
         "playback_version": "12.2.1",
         "run_local": True,
-        "binary": "firefox",
+        "binary": str(tmp_path / "firefox"),
+        "obj_path": str(tmp_path),
         "app": "firefox",
         "host": "127.0.0.1",
-    }
+    })
+    playback.port = 42783
+    path = tmp_path / "distribution" / "policies.json"
+    path.parent.mkdir()
+    original = b'{"policies": {"DontCheckDefaultBrowser": true}}'
+    path.write_bytes(original)
 
-    with tempdir() as obj_path:
-        config["obj_path"] = obj_path
-        playback = get_playback(config)
+    with mock.patch.object(playback, "wait_for_ca_cert") as wait:
+        playback.setup()
+    policies = json.loads(path.read_bytes())["policies"]
+    assert policies["Certificates"]["Install"] == [str(wait.call_args.args[0])]
+    assert policies["DontCheckDefaultBrowser"]
+    assert "Proxy" not in policies
+    if mode == "direct":
+        assert playback.firefox_env == {"no_proxy": "*"}
+    else:
+        assert playback.firefox_env["https_proxy"] == "http://127.0.0.1:42783"
 
-    playback.cert_path = "/tmp/mitmproxy-ca-cert.cer"
-    policies = json.loads(playback._policies_content())["policies"]
-    assert policies == {
-        "Certificates": {"Install": ["/tmp/mitmproxy-ca-cert.cer"]},
-        "Proxy": {"Mode": "none", "Locked": True},
-    }
+    with mock.patch.object(playback, "stop_mitmproxy_playback"):
+        playback.stop()
+    assert path.read_bytes() == original
 
 
 @pytest.mark.parametrize(

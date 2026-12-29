@@ -7,13 +7,14 @@ original website.
 Use `get_playback` to create a playback instance.
 
 ```python
+import os
 from mozproxy import get_playback
 
 config = {'playback_tool': 'mitmproxy'}
 pb = get_playback(config)
 pb.start()
 try:
-  # do your test
+  run_test(env={**os.environ, **pb.firefox_env})
 finally:
   pb.stop()
 ```
@@ -28,13 +29,15 @@ finally:
 - **obj_path**: build dir
 - **run_local**: if True, the test is running locally.
 - **app**: tested app. Can be "firefox", "geckoview", "refbrow", "fenix" or "firefox"
-- **host**: hostname for the policies.json file
+- **host**: listen address for mitmproxy
 - **local_profile_dir**: profile dir
 
 ## Playback modes
 
 In the default **proxy** mode mitmproxy runs as an HTTP proxy and the browser
-must be routed through it (proxy preferences or an enterprise policy).
+must be routed through it. Merge `pb.firefox_env` into the Firefox process
+environment after `pb.start()` selects a port. Both modes temporarily add
+the replay CA to the Firefox certificate installation policy.
 
 In **direct** mode mitmproxy instead serves the recording as a reverse proxy
 on two dedicated ports, exposed as `http_port` and `https_port` on the

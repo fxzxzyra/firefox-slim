@@ -196,16 +196,14 @@ class ProxyRunner(Layer):
             raise ValueError("Unable to retrieve the port number from mozproxy")
         self.info(f"Received port number {port} from mozproxy")
 
-        prefs = {
-            "network.proxy.type": 1,
-            "network.proxy.http": "127.0.0.1",
-            "network.proxy.http_port": port,
-            "network.proxy.ssl": "127.0.0.1",
-            "network.proxy.ssl_port": port,
-            "network.proxy.no_proxies_on": "127.0.0.1",
-        }
-        browser_prefs = metadata.get_options("browser_prefs")
-        browser_prefs.update(prefs)
+        proxy = f"http://127.0.0.1:{port}"
+        metadata.update_options("browser_env", {
+            "http_proxy": proxy,
+            "https_proxy": proxy,
+            "ws_proxy": proxy,
+            "wss_proxy": proxy,
+            "no_proxy": "localhost,127.0.0.1,::1",
+        })
 
         return metadata
 

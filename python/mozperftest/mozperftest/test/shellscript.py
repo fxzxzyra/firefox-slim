@@ -257,7 +257,7 @@ class ShellScriptRunner(Layer):
             proc = mozprocess.run_and_wait(
                 cmd,
                 output_line_handler=self.line_handler_wrapper(),
-                env=os.environ,
+                env={**os.environ, **metadata.get_options("browser_env")},
                 timeout=self.get_arg("process-timeout"),
                 timeout_handler=timeout_handler,
                 output_timeout=self.get_arg("output-timeout"),

@@ -380,6 +380,8 @@ class BrowsertimeRunner(NodeRunner):
         browser_prefs = metadata.get_options("browser_prefs")
         for key, value in browser_prefs.items():
             args += ["--firefox.preference", f"{key}:{value}"]
+        for key, value in metadata.get_options("browser_env").items():
+            args += ["--firefox.env", f"{key}={value}"]
 
         if self.get_arg("verbose"):
             args += ["-vvv"]

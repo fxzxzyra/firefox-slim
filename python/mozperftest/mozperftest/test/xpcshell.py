@@ -91,6 +91,10 @@ class XPCShell(Layer):
         xpcshell = runxpcshelltests.XPCShellTests(log=self)
         kwargs = {}
         kwargs["testPaths"] = test.name
+        kwargs["extraEnv"] = [
+            f"{key}={value}"
+            for key, value in metadata.get_options("browser_env").items()
+        ]
         # Enable verbose mode to capture structured log output (required for perfMetrics)
         kwargs["verbose"] = True
         binary = self.get_arg("xpcshell_binary")

@@ -62,7 +62,6 @@ class Mitmproxy(Playback):
         if config.get("binary", None):
             self.browser_path = os.path.normpath(config.get("binary"))
 
-        self.policies_dir = None
         self.ignore_mitmdump_exit_failure = config.get(
             "ignore_mitmdump_exit_failure", False
         )

@@ -484,7 +484,10 @@ class Browsertime(Perftest, metaclass=ABCMeta):
 
         # This argument can have duplicates of the value "--firefox.env" so we do not need
         # to check if it conflicts
-        for var, val in self.config.get("environment", {}).items():
+        environment = self.config.get("environment", {}).copy()
+        if self.playback is not None and self.config["app"] == "firefox":
+            environment.update(self.playback.firefox_env)
+        for var, val in environment.items():
             browsertime_options.extend(["--firefox.env", f"{var}={val}"])
 
         browsertime_options.extend(["--firefox.env", "MOZ_REMOTE_SETTINGS_DEVTOOLS=1"])

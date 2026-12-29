@@ -80,8 +80,20 @@ class TestMemoryUsage(AwsyTestCase):
         self._playback = get_playback(config)
         self._playback.start()
 
-        # We need to reload after the mitmproxy cert is installed
-        self.marionette.restart(in_app=False, clean=False)
+        # Restart with the replay CA and the port selected by mitmproxy.
+        instance = self.marionette.instance
+        previous = instance.env
+        instance.env = {
+            **(previous if previous is not None else os.environ),
+            **self._playback.firefox_env,
+        }
+        try:
+            self.marionette.restart(in_app=False, clean=False)
+        except Exception:
+            self._playback.stop()
+            raise
+        finally:
+            instance.env = previous
 
         # Setup WebDriver capabilities that we need
         self.marionette.delete_session()

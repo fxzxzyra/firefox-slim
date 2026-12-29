@@ -148,8 +148,9 @@ def test_replay(killer):
     with system as proxy, silence():
         proxy(metadata)
 
-    browser_prefs = metadata.get_options("browser_prefs")
-    assert browser_prefs["network.proxy.http_port"] == 1234
+    browser_env = metadata.get_options("browser_env")
+    assert browser_env["http_proxy"] == "http://127.0.0.1:1234"
+    assert browser_env["https_proxy"] == "http://127.0.0.1:1234"
 
 
 @mock.patch("mozperftest.system.proxy.download_file", mock_download_file)
@@ -165,8 +166,9 @@ def test_replay_url(killer):
     with system as proxy, silence():
         proxy(metadata)
 
-    browser_prefs = metadata.get_options("browser_prefs")
-    assert browser_prefs["network.proxy.http_port"] == 1234
+    browser_env = metadata.get_options("browser_env")
+    assert browser_env["http_proxy"] == "http://127.0.0.1:1234"
+    assert browser_env["https_proxy"] == "http://127.0.0.1:1234"
 
 
 @mock.patch("mozperftest.system.proxy.download_file", mock_download_file)
@@ -184,8 +186,9 @@ def test_record(killer):
         with system as proxy, silence():
             proxy(metadata)
 
-        browser_prefs = metadata.get_options("browser_prefs")
-        assert browser_prefs["network.proxy.http_port"] == 1234
+        browser_env = metadata.get_options("browser_env")
+        assert browser_env["http_proxy"] == "http://127.0.0.1:1234"
+        assert browser_env["https_proxy"] == "http://127.0.0.1:1234"
 
 
 @mock.patch("mozperftest.system.proxy.LOG")

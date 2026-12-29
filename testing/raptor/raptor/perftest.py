@@ -483,7 +483,6 @@ class Perftest(metaclass=ABCMeta):
             and self.config["app"] in FIREFOX_APPS
         ):
             self.set_browser_test_prefs({
-                "network.proxy.type": 0,
                 "network.dns.forceResolve": self.playback.host,
                 "network.socket.forcePort": (
                     f"80={self.playback.http_port};443={self.playback.https_port}"
@@ -689,16 +688,6 @@ class Perftest(metaclass=ABCMeta):
 
     def get_page_timeout_list(self):
         return self.results_handler.page_timeout_list
-
-    def delete_proxy_settings_from_profile(self):
-        # Must delete the proxy settings from the profile if running
-        # the test with a host different from localhost.
-        userjspath = os.path.join(self.profile.profile, "user.js")
-        with open(userjspath) as userjsfile:
-            prefs = userjsfile.readlines()
-        prefs = [pref for pref in prefs if "network.proxy" not in pref]
-        with open(userjspath, "w") as userjsfile:
-            userjsfile.writelines(prefs)
 
     def start_playback(self, test):
         # creating the playback tool

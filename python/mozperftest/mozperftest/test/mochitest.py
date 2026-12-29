@@ -189,6 +189,8 @@ class PerfMochitest(Layer):
         mochitest_args.extend(self._enable_gecko_profiling())
         mochitest_args.extend(self._parse_extra_args())
         mochitest_args.extend(self._parse_browser_prefs(metadata))
+        for key, value in metadata.get_options("browser_env").items():
+            mochitest_args.append(f"--setenv={key}={value}")
 
         return mochitest_args
 
