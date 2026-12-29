@@ -320,15 +320,8 @@ class nsHttpChannel final : public HttpBaseChannel,
   // with, is forced offline (BrowsingContext.forceOffline).
   bool IsForcedOffline() const;
 
-  // Based on the proxy configuration determine the strategy for resolving the
-  // end server host name.
-  nsIHttpChannelInternal::ProxyDNSStrategy ComputeProxyDNSStrategy();
+  bool ShouldResolveOriginLocally() const;
 
- public:
-  NS_IMETHOD GetProxyDNSStrategy(
-      nsIHttpChannelInternal::ProxyDNSStrategy* aStrategy) override;
-
- private:
   // Add Sec-Fetch-Storage-Access headers based on cookie partitioning
   void AddStorageAccessHeadersToRequest();
   bool DispatchRelease();

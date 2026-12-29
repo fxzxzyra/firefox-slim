@@ -35,7 +35,6 @@
 #include "nsIDNSListener.h"
 #include "nsIDNSRecord.h"
 #include "nsIDNSService.h"
-#include "nsIHttpChannelInternal.h"
 #include "nsIPipe.h"
 #include "nsIRequestContext.h"
 #include "nsISocketTransport.h"
@@ -3786,13 +3785,12 @@ void nsHttpConnectionMgr::DoSpeculativeConnectionInternal(
     return;
   }
 
-  nsIHttpChannelInternal::ProxyDNSStrategy strategy = GetProxyDNSStrategyHelper(
-      aEnt->mConnInfo->ProxyType(), aEnt->mConnInfo->ProxyFlag());
   // Speculative connections can be triggered by non-Necko consumers,
   // so add an extra check to ensure HTTPS RR isn't fetched when a proxy is
   // used.
   if (aFetchHTTPSRR &&
-      strategy == nsIHttpChannelInternal::PROXY_DNS_STRATEGY_ORIGIN &&
+      CanResolveOriginLocally(aEnt->mConnInfo->ProxyType(),
+                              aEnt->mConnInfo->ProxyFlag()) &&
       NS_SUCCEEDED(aTrans->FetchHTTPSRR())) {
     // nsHttpConnectionMgr::DoSpeculativeConnection will be called again
     // when HTTPS RR is available.

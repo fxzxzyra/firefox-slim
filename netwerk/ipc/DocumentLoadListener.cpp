@@ -1215,10 +1215,6 @@ auto DocumentLoadListener::Open(nsDocShellLoadState* aLoadState,
     }
   }
 
-  // HTTPS-Only Mode fights potential timeouts caused by upgrades. Instantly
-  // after opening the document channel we have to kick off countermeasures.
-  nsHTTPSOnlyUtils::PotentiallyFireHttpRequestToShortenTimout(this);
-
   nsCOMPtr<nsILoadInfo> loadInfo = mChannel->LoadInfo();
   loadInfo->SetChannelCreationOriginalURI(aLoadState->URI());
 

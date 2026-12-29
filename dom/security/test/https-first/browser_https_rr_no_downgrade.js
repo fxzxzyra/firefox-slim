@@ -57,11 +57,50 @@ add_task(async function () {
   is(glean.https_first_upgrade_downgrade.testGetValue(), 1, "Timerdowngrade.");
 
   Services.fog.testResetFOG();
-  await runPrefTest(
-    TIMEOUT_PAGE_URI_HTTP.replace("example.com", "example.org"),
-    "For example.org we pretend to have an HTTPS RR and don't downgrade.",
-    true // secure?
-  );
+  // Hold the initial HTTP route open long enough for the background probe
+  // and its DNS notification to run if either started before proxy selection.
+  await SpecialPowers.pushPrefEnv({
+    set: [["network.dns.notifyResolution", true]],
+  });
+  const target = TIMEOUT_PAGE_URI_HTTP.replace("example.com", "example.org");
+  const service = Cc[
+    "@mozilla.org/network/protocol-proxy-service;1"
+  ].getService(Ci.nsIProtocolProxyService);
+  let routed = false;
+  let firstLookupAfterRoute;
+  const observe = (_, topic, host) => {
+    if (host == "example.org") {
+      firstLookupAfterRoute ??= routed;
+    }
+  };
+  const filter = {
+    QueryInterface: ChromeUtils.generateQI(["nsIProtocolProxyChannelFilter"]),
+    async applyFilter(channel, proxy, callback) {
+      if (channel.URI.spec == target && !routed) {
+        // Let AsyncOpen return, then drain the probe and notification turns.
+        await TestUtils.waitForTick();
+        await TestUtils.waitForTick();
+        await TestUtils.waitForTick();
+        routed = true;
+      }
+      callback.onProxyFilterResult(proxy);
+    },
+  };
+  Services.obs.addObserver(observe, "dns-resolution-request");
+  service.registerChannelFilter(filter, 0);
+  try {
+    await runPrefTest(
+      target,
+      "For example.org we pretend to have an HTTPS RR and don't downgrade.",
+      true // secure?
+    );
+    ok(routed, "The initial HTTP channel waited for the proxy filter");
+    ok(firstLookupAfterRoute, "DNS lookup followed proxy selection");
+  } finally {
+    service.unregisterChannelFilter(filter);
+    Services.obs.removeObserver(observe, "dns-resolution-request");
+    await SpecialPowers.popPrefEnv();
+  }
   is(glean.https_first_upgrade.testGetValue(), 1, "Should upgrade");
   // The following doesn't work because we do not register the downgrade if
   // the follow up connection is upgraded by HTTPS RR. So this succeeds with

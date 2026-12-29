@@ -24,6 +24,7 @@
 #include "nsHttpRequestHead.h"
 #include "nsHttpResponseHead.h"
 #include "nsICacheEntry.h"
+#include "nsIProxyInfo.h"
 #include "nsIRequest.h"
 #include "nsIStandardURL.h"
 #include "nsJSUtils.h"
@@ -1171,19 +1172,9 @@ nsLiteralCString HttpVersionToTelemetryLabel(HttpVersion version) {
   return "unknown"_ns;
 }
 
-nsIHttpChannelInternal::ProxyDNSStrategy GetProxyDNSStrategyHelper(
-    const char* aType, uint32_t aFlag) {
-  if (!aType) {
-    return nsIHttpChannelInternal::PROXY_DNS_STRATEGY_ORIGIN;
-  }
-
-  if (!(aFlag & nsIProxyInfo::TRANSPARENT_PROXY_RESOLVES_HOST)) {
-    if (aType == kProxyType_SOCKS) {
-      return nsIHttpChannelInternal::PROXY_DNS_STRATEGY_ORIGIN;
-    }
-  }
-
-  return nsIHttpChannelInternal::PROXY_DNS_STRATEGY_PROXY;
+bool CanResolveOriginLocally(const char* aType, uint32_t aFlags) {
+  return !aType || (aType == kProxyType_SOCKS &&
+                    !(aFlags & nsIProxyInfo::TRANSPARENT_PROXY_RESOLVES_HOST));
 }
 
 }  // namespace net

@@ -13,7 +13,6 @@
 #include "mozilla/TimeStamp.h"
 #include "mozilla/UniquePtr.h"
 #include "nsError.h"
-#include "nsIHttpChannelInternal.h"
 #include "nsString.h"
 #include "nsTArray.h"
 #include "prtime.h"
@@ -537,8 +536,7 @@ void DisallowHTTPSRR(uint32_t& aCaps);
 
 nsLiteralCString HttpVersionToTelemetryLabel(HttpVersion version);
 
-nsIHttpChannelInternal::ProxyDNSStrategy GetProxyDNSStrategyHelper(
-    const char* aType, uint32_t aFlag);
+bool CanResolveOriginLocally(const char* aType, uint32_t aFlags);
 
 }  // namespace net
 }  // namespace mozilla

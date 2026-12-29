@@ -980,8 +980,7 @@ nsresult nsHttpChannel::MaybeUseHTTPSRRForUpgrade(bool aShouldUpgrade,
       return true;
     }
 
-    auto dnsStrategy = ComputeProxyDNSStrategy();
-    if (dnsStrategy != nsIHttpChannelInternal::PROXY_DNS_STRATEGY_ORIGIN) {
+    if (!ShouldResolveOriginLocally()) {
       return true;
     }
 
@@ -7926,25 +7925,11 @@ nsHttpChannel::GetOrCreateChannelClassifier() {
   return classifier.forget();
 }
 
-nsIHttpChannelInternal::ProxyDNSStrategy
-nsHttpChannel::ComputeProxyDNSStrategy() {
-  // When network_dns_force_use_https_rr is true, return DNS_PREFETCH_ORIGIN.
-  // This ensures that we always perform HTTPS RR query.
-  nsCOMPtr<nsProxyInfo> proxyInfo(static_cast<nsProxyInfo*>(mProxyInfo.get()));
-  if (!proxyInfo || StaticPrefs::network_dns_force_use_https_rr()) {
-    return nsIHttpChannelInternal::PROXY_DNS_STRATEGY_ORIGIN;
-  }
-
-  // If the proxy is not to perform name resolution itself.
-  return GetProxyDNSStrategyHelper(proxyInfo->Type(), proxyInfo->Flags());
-}
-
-NS_IMETHODIMP
-nsHttpChannel::GetProxyDNSStrategy(
-    nsIHttpChannelInternal::ProxyDNSStrategy* aStrategy) {
-  NS_ENSURE_ARG_POINTER(aStrategy);
-  *aStrategy = ComputeProxyDNSStrategy();
-  return NS_OK;
+bool nsHttpChannel::ShouldResolveOriginLocally() const {
+  // Tests can supply a mock HTTPS record even when using the harness proxy.
+  const auto* proxy = static_cast<nsProxyInfo*>(mProxyInfo.get());
+  return !proxy || StaticPrefs::network_dns_force_use_https_rr() ||
+         CanResolveOriginLocally(proxy->Type(), proxy->Flags());
 }
 
 // BeginConnect() SHOULD NOT call AsyncAbort(). AsyncAbort will be called by
@@ -8149,14 +8134,14 @@ nsresult nsHttpChannel::BeginConnect() {
         .Add();
   }
 
-  auto dnsStrategy = ComputeProxyDNSStrategy();
+  const bool resolveLocally = ShouldResolveOriginLocally();
   bool httpsRRAllowed =
       !LoadBeConservative() && !(mCaps & NS_HTTP_BE_CONSERVATIVE) &&
       !(mLoadInfo->TriggeringPrincipal()->IsSystemPrincipal() &&
         mLoadInfo->GetExternalContentPolicyType() !=
             ExtContentPolicy::TYPE_DOCUMENT) &&
-      dnsStrategy == nsIHttpChannelInternal::PROXY_DNS_STRATEGY_ORIGIN &&
-      !mConnectionInfo->UsingConnect() && canUseHTTPSRRonNetwork() &&
+      resolveLocally && !mConnectionInfo->UsingConnect() &&
+      canUseHTTPSRRonNetwork() &&
       StaticPrefs::network_dns_use_https_rr_as_altsvc();
   if (!httpsRRAllowed) {
     DisallowHTTPSRR(mCaps);
@@ -8299,6 +8284,24 @@ nsresult nsHttpChannel::BeginConnect() {
     ReEvaluateReferrerAfterTrackingStatusIsKnown();
   }
 
+  // A missing proxy before BeginConnect can still mean pending resolution.
+  // Only start the timeout probe for the initial HTTP document, once its
+  // route is known. The probe follows subsequent upgrades via the listener.
+  if (!mCanceled &&
+      !(mLoadFlags & (LOAD_ONLY_FROM_CACHE | LOAD_NO_NETWORK_IO)) &&
+      mLoadInfo->GetExternalContentPolicyType() ==
+          ExtContentPolicy::TYPE_DOCUMENT &&
+      mRequestHead.IsGet() && mURI->SchemeIs("http") &&
+      mLoadInfo->RedirectChainIncludingInternalRedirects().IsEmpty()) {
+    nsCOMPtr<nsIParentChannel> parentChannel;
+    NS_QueryNotificationCallbacks(this, parentChannel);
+    RefPtr<DocumentLoadListener> listener = do_QueryObject(parentChannel);
+    if (listener && listener->GetChannel() == this) {
+      nsHTTPSOnlyUtils::MaybeStartBackgroundRequest(
+          listener, resolveLocally, mCaps & NS_HTTP_REFRESH_DNS);
+    }
+  }
+
   MaybeStartDNSPrefetch();
 
   // Update whether the channel is on the third-party cookie blocking exception
@@ -8360,15 +8363,15 @@ void nsHttpChannel::MaybeStartDNSPrefetch() {
     return;
   }
 
-  auto dnsStrategy = ComputeProxyDNSStrategy();
+  const bool resolveLocally = ShouldResolveOriginLocally();
 
   LOG(
-      ("nsHttpChannel::MaybeStartDNSPrefetch [this=%p, strategy=%u] "
+      ("nsHttpChannel::MaybeStartDNSPrefetch [this=%p, resolveLocally=%u] "
        "prefetching%s\n",
-       this, static_cast<uint32_t>(dnsStrategy),
+       this, static_cast<uint32_t>(resolveLocally),
        mCaps & NS_HTTP_REFRESH_DNS ? ", refresh requested" : ""));
 
-  if (dnsStrategy == nsIHttpChannelInternal::PROXY_DNS_STRATEGY_ORIGIN) {
+  if (resolveLocally) {
     OriginAttributes originAttributes;
     StoragePrincipalHelper::GetOriginAttributesForNetworkState(
         this, originAttributes);

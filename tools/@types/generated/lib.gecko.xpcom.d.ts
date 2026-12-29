@@ -13991,24 +13991,8 @@ interface nsIHttpUpgradeListener extends nsISupports {
   onUpgradeFailed(aErrorCode: nsresult): void;
 }
 
-}  // global
-
-/** <!-- binding_to(idl, class, XPIDL_nsIHttpChannelInternal_ProxyDNSStrategy) --> */
-declare enum nsIHttpChannelInternal_ProxyDNSStrategy {
-  /** <!-- binding_to(idl, const, XPIDL_nsIHttpChannelInternal_ProxyDNSStrategy_PROXY_DNS_STRATEGY_ORIGIN) --> */
-  PROXY_DNS_STRATEGY_ORIGIN = 1,
-  /** <!-- binding_to(idl, const, XPIDL_nsIHttpChannelInternal_ProxyDNSStrategy_PROXY_DNS_STRATEGY_PROXY) --> */
-  PROXY_DNS_STRATEGY_PROXY = 2,
-}
-
-declare global {
-
-namespace nsIHttpChannelInternal {
-  type ProxyDNSStrategy = nsIHttpChannelInternal_ProxyDNSStrategy;
-}
-
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIHttpChannelInternal) --> */
-interface nsIHttpChannelInternal extends nsISupports, Enums<typeof nsIHttpChannelInternal_ProxyDNSStrategy> {
+interface nsIHttpChannelInternal extends nsISupports {
   /** <!-- binding_to(idl, const, XPIDL_nsIHttpChannelInternal_THIRD_PARTY_FORCE_ALLOW) --> */
   readonly THIRD_PARTY_FORCE_ALLOW?: 1;
   /** <!-- binding_to(idl, const, XPIDL_nsIHttpChannelInternal_TLS_FLAG_CONFIGURE_AS_RETRY) --> */
@@ -24974,7 +24958,7 @@ interface nsIXPCComponents_Interfaces {
   nsIHttpAuthManager: nsJSIID<nsIHttpAuthManager>;
   nsIHttpChannel: nsJSIID<nsIHttpChannel>;
   nsIHttpUpgradeListener: nsJSIID<nsIHttpUpgradeListener>;
-  nsIHttpChannelInternal: nsJSIID<nsIHttpChannelInternal, typeof nsIHttpChannelInternal_ProxyDNSStrategy>;
+  nsIHttpChannelInternal: nsJSIID<nsIHttpChannelInternal>;
   nsIHttpHeaderVisitor: nsJSIID<nsIHttpHeaderVisitor>;
   nsIHttpProtocolHandler: nsJSIID<nsIHttpProtocolHandler>;
   nsINetworkErrorReport: nsJSIID<nsINetworkErrorReport>;

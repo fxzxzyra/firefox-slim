@@ -8,6 +8,7 @@
 #include "mozilla/net/DocumentLoadListener.h"
 #include "nsIScriptError.h"
 #include "nsISupports.h"
+#include "nsITimer.h"
 
 class nsHTTPSOnlyUtils {
  public:
@@ -41,15 +42,11 @@ class nsHTTPSOnlyUtils {
    */
   static UpgradeMode GetUpgradeMode(nsILoadInfo* aLoadInfo);
 
-  /**
-   * Potentially fires an http request for a top-level load (provided by
-   * aDocumentLoadListener) in the background to avoid long timeouts in case
-   * the upgraded https top-level load most likely will result in timeout.
-   * @param aDocumentLoadListener The Document listener associated with
-   *                              the original top-level channel.
-   */
-  static void PotentiallyFireHttpRequestToShortenTimout(
-      mozilla::net::DocumentLoadListener* aDocumentLoadListener);
+  // Start the timeout probe after proxy resolution for the initial HTTP
+  // document. Only look up HTTPS records if the route permits local DNS.
+  static void MaybeStartBackgroundRequest(
+      mozilla::net::DocumentLoadListener* aDocumentLoadListener,
+      bool aResolveLocally, bool aRefreshDNS);
 
   /**
    * Determines if a request should get upgraded because of the HTTPS-Only mode.
@@ -285,26 +282,26 @@ class nsHTTPSOnlyUtils {
  * cancel the https request which will result in displaying
  * the exception page.
  */
-class TestHTTPAnswerRunnable final : public mozilla::Runnable,
-                                     public nsIStreamListener,
-                                     public nsIInterfaceRequestor,
-                                     public nsITimerCallback {
+class HTTPSOnlyBackgroundRequest final : public nsIStreamListener,
+                                         public nsIInterfaceRequestor,
+                                         public nsITimerCallback {
  public:
-  // TestHTTPAnswerRunnable needs to implement all these channel related
+  // HTTPSOnlyBackgroundRequest needs to implement all these channel related
   // interfaces because otherwise our Necko code is not happy, but we
   // really only care about ::OnStartRequest.
-  NS_DECL_ISUPPORTS_INHERITED
-  NS_DECL_NSIRUNNABLE
+  NS_DECL_THREADSAFE_ISUPPORTS
   NS_DECL_NSIREQUESTOBSERVER
   NS_DECL_NSISTREAMLISTENER
   NS_DECL_NSIINTERFACEREQUESTOR
   NS_DECL_NSITIMERCALLBACK
 
-  explicit TestHTTPAnswerRunnable(
+  explicit HTTPSOnlyBackgroundRequest(
       nsIURI* aURI, mozilla::net::DocumentLoadListener* aDocumentLoadListener);
 
+  void Start(bool aResolveLocally, bool aRefreshDNS);
+
  protected:
-  ~TestHTTPAnswerRunnable() = default;
+  ~HTTPSOnlyBackgroundRequest() = default;
 
  private:
   /**

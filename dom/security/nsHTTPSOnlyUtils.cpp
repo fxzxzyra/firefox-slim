@@ -62,59 +62,24 @@ nsHTTPSOnlyUtils::UpgradeMode nsHTTPSOnlyUtils::GetUpgradeMode(
 }
 
 /* static */
-void nsHTTPSOnlyUtils::PotentiallyFireHttpRequestToShortenTimout(
-    mozilla::net::DocumentLoadListener* aDocumentLoadListener) {
-  // only send http background request to counter timeouts if the
-  // pref allows us to do that.
+void nsHTTPSOnlyUtils::MaybeStartBackgroundRequest(
+    mozilla::net::DocumentLoadListener* aDocumentLoadListener,
+    bool aResolveLocally, bool aRefreshDNS) {
   if (!mozilla::StaticPrefs::
           dom_security_https_only_mode_send_http_background_request()) {
     return;
   }
 
-  nsCOMPtr<nsIChannel> channel = aDocumentLoadListener->GetChannel();
-  if (!channel) {
-    return;
-  }
-
+  nsIChannel* channel = aDocumentLoadListener->GetChannel();
   nsCOMPtr<nsILoadInfo> loadInfo = channel->LoadInfo();
   UpgradeMode upgradeMode = GetUpgradeMode(loadInfo);
-
-  // if neither HTTPS-Only nor HTTPS-First mode is enabled, then there is
-  // nothing to do here.
-  if (upgradeMode == NO_UPGRADE_MODE) {
+  if (upgradeMode == NO_UPGRADE_MODE ||
+      (loadInfo->GetHttpsOnlyStatus() & nsILoadInfo::HTTPS_ONLY_EXEMPT)) {
     return;
   }
 
-  // if we are not dealing with a top-level load, then there is nothing to do
-  // here.
-  if (loadInfo->GetExternalContentPolicyType() !=
-      ExtContentPolicy::TYPE_DOCUMENT) {
-    return;
-  }
-
-  // if the load is exempt, then there is nothing to do here.
-  uint32_t httpsOnlyStatus = loadInfo->GetHttpsOnlyStatus();
-  if (httpsOnlyStatus & nsILoadInfo::nsILoadInfo::HTTPS_ONLY_EXEMPT) {
-    return;
-  }
-
-  // if it's not an http channel, then there is nothing to do here.
-  nsCOMPtr<nsIHttpChannel> httpChannel(do_QueryInterface(channel));
-  if (!httpChannel) {
-    return;
-  }
-
-  // if it's not a GET method, then there is nothing to do here either.
-  nsAutoCString method;
-  (void)httpChannel->GetRequestMethod(method);
-  if (!method.EqualsLiteral("GET")) {
-    return;
-  }
-
-  // if it's already an https channel, then there is nothing to do here.
   nsCOMPtr<nsIURI> channelURI;
-  channel->GetURI(getter_AddRefs(channelURI));
-  if (!channelURI->SchemeIs("http")) {
+  if (NS_FAILED(channel->GetURI(getter_AddRefs(channelURI)))) {
     return;
   }
 
@@ -139,9 +104,9 @@ void nsHTTPSOnlyUtils::PotentiallyFireHttpRequestToShortenTimout(
     return;
   }
 
-  RefPtr<nsIRunnable> task =
-      new TestHTTPAnswerRunnable(channelURI, aDocumentLoadListener);
-  NS_DispatchToMainThread(task.forget());
+  RefPtr<HTTPSOnlyBackgroundRequest> request =
+      new HTTPSOnlyBackgroundRequest(channelURI, aDocumentLoadListener);
+  request->Start(aResolveLocally, aRefreshDNS);
 }
 
 /* static */
@@ -1006,20 +971,17 @@ uint32_t nsHTTPSOnlyUtils::GetStatusForSubresourceLoad(
 }
 
 /////////////////////////////////////////////////////////////////////
-// Implementation of TestHTTPAnswerRunnable
+// Implementation of HTTPSOnlyBackgroundRequest
 
-NS_IMPL_ISUPPORTS_INHERITED(TestHTTPAnswerRunnable, mozilla::Runnable,
-                            nsIStreamListener, nsIInterfaceRequestor,
-                            nsITimerCallback)
+NS_IMPL_ISUPPORTS(HTTPSOnlyBackgroundRequest, nsIStreamListener,
+                  nsIInterfaceRequestor, nsITimerCallback)
 
-TestHTTPAnswerRunnable::TestHTTPAnswerRunnable(
+HTTPSOnlyBackgroundRequest::HTTPSOnlyBackgroundRequest(
     nsIURI* aURI, mozilla::net::DocumentLoadListener* aDocumentLoadListener)
-    : mozilla::Runnable("TestHTTPAnswerRunnable"),
-      mURI(aURI),
-      mDocumentLoadListener(aDocumentLoadListener) {}
+    : mURI(aURI), mDocumentLoadListener(aDocumentLoadListener) {}
 
 /* static */
-bool TestHTTPAnswerRunnable::IsBackgroundRequestRedirected(
+bool HTTPSOnlyBackgroundRequest::IsBackgroundRequestRedirected(
     nsIHttpChannel* aChannel) {
   // If there is no background request (aChannel), then there is nothing
   // to do here.
@@ -1063,7 +1025,7 @@ bool TestHTTPAnswerRunnable::IsBackgroundRequestRedirected(
 }
 
 NS_IMETHODIMP
-TestHTTPAnswerRunnable::OnStartRequest(nsIRequest* aRequest) {
+HTTPSOnlyBackgroundRequest::OnStartRequest(nsIRequest* aRequest) {
   // If the request status is not OK, it means it encountered some
   // kind of error in which case we do not want to do anything.
   nsresult requestStatus;
@@ -1118,10 +1080,10 @@ TestHTTPAnswerRunnable::OnStartRequest(nsIRequest* aRequest) {
 }
 
 NS_IMETHODIMP
-TestHTTPAnswerRunnable::OnDataAvailable(nsIRequest* aRequest,
-                                        nsIInputStream* aStream,
-                                        uint64_t aOffset, uint32_t aCount) {
-  // TestHTTPAnswerRunnable only cares about ::OnStartRequest which
+HTTPSOnlyBackgroundRequest::OnDataAvailable(nsIRequest* aRequest,
+                                            nsIInputStream* aStream,
+                                            uint64_t aOffset, uint32_t aCount) {
+  // HTTPSOnlyBackgroundRequest only cares about ::OnStartRequest which
   // will also cancel the request, so we should in fact never even
   // get here.
   MOZ_ASSERT(false, "how come we get to ::OnDataAvailable");
@@ -1129,45 +1091,28 @@ TestHTTPAnswerRunnable::OnDataAvailable(nsIRequest* aRequest,
 }
 
 NS_IMETHODIMP
-TestHTTPAnswerRunnable::OnStopRequest(nsIRequest* aRequest,
-                                      nsresult aStatusCode) {
-  // TestHTTPAnswerRunnable only cares about ::OnStartRequest
+HTTPSOnlyBackgroundRequest::OnStopRequest(nsIRequest* aRequest,
+                                          nsresult aStatusCode) {
+  // HTTPSOnlyBackgroundRequest only cares about ::OnStartRequest
   return NS_OK;
 }
 
 NS_IMETHODIMP
-TestHTTPAnswerRunnable::GetInterface(const nsIID& aIID, void** aResult) {
+HTTPSOnlyBackgroundRequest::GetInterface(const nsIID& aIID, void** aResult) {
   return QueryInterface(aIID, aResult);
 }
 
-NS_IMETHODIMP
-TestHTTPAnswerRunnable::Run() {
-  {
-    // Before we start our timer we kick of a DNS request for HTTPS RR. If we
-    // find a HTTPS RR we will not downgrade later.
-    nsCOMPtr<nsIChannel> origChannel = mDocumentLoadListener->GetChannel();
-    mozilla::OriginAttributes originAttributes;
+void HTTPSOnlyBackgroundRequest::Start(bool aResolveLocally, bool aRefreshDNS) {
+  if (aResolveLocally) {
+    mozilla::OriginAttributes attrs;
     mozilla::StoragePrincipalHelper::GetOriginAttributesForHTTPSRR(
-        origChannel, originAttributes);
-    RefPtr<nsDNSPrefetch> resolver = new nsDNSPrefetch(mURI, originAttributes);
-    nsCOMPtr<nsIHttpChannelInternal> internalChannel =
-        do_QueryInterface(origChannel);
-    // If the channel will be proxied and the proxy is responsible for DNS
-    // resolution, skip the HTTPS RR lookup to avoid leaking the host name
-    nsIHttpChannelInternal::ProxyDNSStrategy dnsStrategy =
-        nsIHttpChannelInternal::PROXY_DNS_STRATEGY_ORIGIN;
-    if (internalChannel) {
-      (void)internalChannel->GetProxyDNSStrategy(&dnsStrategy);
-    }
-    uint32_t caps;
-    if (dnsStrategy != nsIHttpChannelInternal::PROXY_DNS_STRATEGY_PROXY &&
-        internalChannel && NS_SUCCEEDED(internalChannel->GetCaps(&caps))) {
-      (void)resolver->FetchHTTPSSVC(
-          caps & NS_HTTP_REFRESH_DNS, false,
-          [self = RefPtr{this}](nsIDNSHTTPSSVCRecord* aRecord) {
-            self->mHasHTTPSRR = (aRecord != nullptr);
-          });
-    }
+        mDocumentLoadListener->GetChannel(), attrs);
+    RefPtr<nsDNSPrefetch> resolver = new nsDNSPrefetch(mURI, attrs);
+    (void)resolver->FetchHTTPSSVC(
+        aRefreshDNS, false,
+        [self = RefPtr{this}](nsIDNSHTTPSSVCRecord* aRecord) {
+          self->mHasHTTPSRR = (aRecord != nullptr);
+        });
   }
 
   // Wait N milliseconds to give the original https request a heads start
@@ -1177,12 +1122,12 @@ TestHTTPAnswerRunnable::Run() {
   uint32_t background_timer_ms = mozilla::StaticPrefs::
       dom_security_https_only_fire_http_request_background_timer_ms();
 
-  return NS_NewTimerWithCallback(getter_AddRefs(mTimer), this,
-                                 background_timer_ms, nsITimer::TYPE_ONE_SHOT);
+  (void)NS_NewTimerWithCallback(getter_AddRefs(mTimer), this,
+                                background_timer_ms, nsITimer::TYPE_ONE_SHOT);
 }
 
 NS_IMETHODIMP
-TestHTTPAnswerRunnable::Notify(nsITimer* aTimer) {
+HTTPSOnlyBackgroundRequest::Notify(nsITimer* aTimer) {
   if (mTimer) {
     mTimer->Cancel();
     mTimer = nullptr;
