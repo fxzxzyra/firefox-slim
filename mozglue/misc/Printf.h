@@ -35,13 +35,8 @@
 **      %ld, %lu, %lx, %lX, %lo - "long" versions of above
 **      %lld, %llu, %llx, %llX, %llo - "long long" versions of above
 **      %zd, %zo, %zu, %zx, %zX - size_t versions of above
-**      %Id, %Io, %Iu, %Ix, %IX - size_t versions of above (for Windows compat).
-**           Note that MSVC 2015 and newer supports the z length modifier so
-**           users should prefer using %z instead of %I. We are supporting %I in
-**           addition to %z in case third-party code that uses %I gets routed to
-**           use this printf implementation.
+**      %Id, %Io, %Iu, %Ix, %IX - aliases for the z length modifier.
 **      %s - string
-**      %S, %ls - wide string, that is wchar_t*
 **      %c - character
 **      %p - pointer (deals with machine dependent pointer size)
 **      %f - float; note that this is actually formatted using the

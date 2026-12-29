@@ -2,10 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// Newer versions of the Windows SDK define NAN differently than before,
-// which causes our tests to fail. Force the use of the old definition.
-#define _UCRT_NEGATIVE_NAN 1
-
 #include "mozilla/Printf.h"
 
 #include <cfloat>
@@ -69,15 +65,9 @@ static void TestPrintfTargetPrint() {
   checker.print("test string");
 }
 
-// As of clang 14, __attribute__((printf)) doesn't allow %n on Android targets,
-// which is used in this test.
-static bool
-#ifndef __ANDROID__
-MOZ_FORMAT_PRINTF(5, 6)
-#endif
-    check_print(const char* file, int line,
-                bool (*cmp)(const char* a, const char* b), const char* expect,
-                const char* fmt, ...) {
+static bool MOZ_FORMAT_PRINTF(5, 6) check_print(
+    const char* file, int line, bool (*cmp)(const char* a, const char* b),
+    const char* expect, const char* fmt, ...) {
   va_list ap;
 
   va_start(ap, fmt);
@@ -243,12 +233,7 @@ static void TestGlibcPrintf(T (&test_cases)[N], const char* file,
   MOZ_RELEASE_ASSERT(ok);
 }
 
-#if defined(XP_WIN)
-int wmain()
-#else
-int main()
-#endif  // defined(XP_WIN)
-{
+int main() {
   TestPrintfFormats();
   TestPrintfTargetPrint();
   TestGlibcPrintf(tiformat::sprint_ints, "tiformat.c", str_match);

@@ -5,34 +5,7 @@
 #ifndef MmapFaultHandler_h_
 #define MmapFaultHandler_h_
 
-#if defined(XP_WIN)
-// Windows
-
-#  ifdef HAVE_SEH_EXCEPTIONS
-#    define MMAP_FAULT_HANDLER_BEGIN_HANDLE(fd) __try {
-#    define MMAP_FAULT_HANDLER_BEGIN_BUFFER(buf, bufLen) __try {
-#    define MMAP_FAULT_HANDLER_CATCH(retval)                  \
-      }                                                       \
-      __except (GetExceptionCode() == EXCEPTION_IN_PAGE_ERROR \
-                    ? EXCEPTION_EXECUTE_HANDLER               \
-                    : EXCEPTION_CONTINUE_SEARCH) {            \
-        NS_WARNING("unexpected EXCEPTION_IN_PAGE_ERROR");     \
-        return retval;                                        \
-      }
-#  else
-#    define MMAP_FAULT_HANDLER_BEGIN_HANDLE(fd) {
-#    define MMAP_FAULT_HANDLER_BEGIN_BUFFER(buf, bufLen) {
-#    define MMAP_FAULT_HANDLER_CATCH(retval) }
-#  endif
-
-#elif defined(XP_DARWIN)
-// MacOS
-
-#  define MMAP_FAULT_HANDLER_BEGIN_HANDLE(fd) {
-#  define MMAP_FAULT_HANDLER_BEGIN_BUFFER(buf, bufLen) {
-#  define MMAP_FAULT_HANDLER_CATCH(retval) }
-
-#elif defined(__wasi__)
+#if defined(__wasi__)
 
 #  define MMAP_FAULT_HANDLER_BEGIN_HANDLE(fd) {
 #  define MMAP_FAULT_HANDLER_BEGIN_BUFFER(buf, bufLen) {
