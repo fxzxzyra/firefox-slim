@@ -34,71 +34,31 @@
  * These macros are designed for use by library interfaces -- not for normal
  * methods or data used cross-file.
  */
-#if defined(WIN32)
-#  define MOZ_EXPORT __declspec(dllexport)
-#else /* Unix */
-#  ifdef HAVE_VISIBILITY_ATTRIBUTE
-#    define MOZ_EXPORT __attribute__((visibility("default")))
-#  elif defined(__SUNPRO_C) || defined(__SUNPRO_CC)
-#    define MOZ_EXPORT __global
-#  else
-#    define MOZ_EXPORT /* nothing */
-#  endif
-#endif
-
-/*
- * Whereas implementers use MOZ_EXPORT to declare and define library symbols,
- * users use MOZ_IMPORT_API and MOZ_IMPORT_DATA to access them.  Most often the
- * implementer of the library will expose an API macro which expands to either
- * the export or import version of the macro, depending upon the compilation
- * mode.
- */
-#ifdef _WIN32
-#  if defined(__MWERKS__)
-#    define MOZ_IMPORT_API /* nothing */
-#  else
-#    define MOZ_IMPORT_API __declspec(dllimport)
-#  endif
+#ifdef HAVE_VISIBILITY_ATTRIBUTE
+#  define MOZ_EXPORT __attribute__((visibility("default")))
 #else
-#  define MOZ_IMPORT_API MOZ_EXPORT
+#  define MOZ_EXPORT
 #endif
 
-#if defined(_WIN32) && !defined(__MWERKS__)
-#  define MOZ_IMPORT_DATA __declspec(dllimport)
-#else
-#  define MOZ_IMPORT_DATA MOZ_EXPORT
-#endif
+#define MOZ_IMPORT_API MOZ_EXPORT
+#define MOZ_IMPORT_DATA MOZ_EXPORT
 
-/*
- * Consistent with the above comment, the MFBT_API and MFBT_DATA macros expose
- * export mfbt declarations when building mfbt, and they expose import mfbt
- * declarations when using mfbt.
- */
 #if defined(IMPL_MFBT) ||                              \
     (defined(JS_STANDALONE) && !defined(MOZ_MEMORY) && \
      (defined(EXPORT_JS_API) || defined(STATIC_EXPORTABLE_JS_API)))
 #  define MFBT_API MOZ_EXPORT
 #  define MFBT_DATA MOZ_EXPORT
+#elif defined(JS_STANDALONE) && !defined(MOZ_MEMORY) && defined(STATIC_JS_API)
+#  define MFBT_API
+#  define MFBT_DATA
+#elif defined(MOZ_GLUE_IN_PROGRAM)
+/* Weak imports let libxul link with -z,defs and resolve mozglue symbols
+ * from the executable at runtime. */
+#  define MFBT_API __attribute__((weak)) MOZ_IMPORT_API
+#  define MFBT_DATA __attribute__((weak)) MOZ_IMPORT_DATA
 #else
-#  if defined(JS_STANDALONE) && !defined(MOZ_MEMORY) && defined(STATIC_JS_API)
-#    define MFBT_API
-#    define MFBT_DATA
-#  else
-/*
- * On linux mozglue is linked in the program and we link libxul.so with
- * -z,defs. Normally that causes the linker to reject undefined references in
- * libxul.so, but as a loophole it allows undefined references to weak
- * symbols. We add the weak attribute to the import version of the MFBT API
- * macros to exploit this.
- */
-#    if defined(MOZ_GLUE_IN_PROGRAM)
-#      define MFBT_API __attribute__((weak)) MOZ_IMPORT_API
-#      define MFBT_DATA __attribute__((weak)) MOZ_IMPORT_DATA
-#    else
-#      define MFBT_API MOZ_IMPORT_API
-#      define MFBT_DATA MOZ_IMPORT_DATA
-#    endif
-#  endif
+#  define MFBT_API MOZ_IMPORT_API
+#  define MFBT_DATA MOZ_IMPORT_DATA
 #endif
 
 /*

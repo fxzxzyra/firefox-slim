@@ -19,17 +19,7 @@
  */
 typedef uintptr_t MozRefCountType;
 
-/*
- * This is the return type for AddRef() and Release() in nsISupports.
- * IUnknown of COM returns an unsigned long from equivalent functions.
- *
- * The following ifdef exists to maintain binary compatibility with
- * IUnknown, the base interface in Microsoft COM.
- */
-#ifdef XP_WIN
-typedef unsigned long MozExternalRefCountType;
-#else
+/* Return type of nsISupports::AddRef and nsISupports::Release. */
 typedef uint32_t MozExternalRefCountType;
-#endif
 
 #endif
