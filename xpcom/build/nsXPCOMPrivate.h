@@ -5,6 +5,8 @@
 #ifndef nsXPCOMPrivate_h_
 #define nsXPCOMPrivate_h_
 
+#include <limits.h>
+
 #include "mozilla/Attributes.h"
 #include "nsXPCOM.h"
 #include "nscore.h"
@@ -41,41 +43,10 @@ void LogTerm();
 
 }  // namespace mozilla
 
-/* XPCOM Specific Defines
- *
- * XPCOM_DLL              - name of the loadable xpcom library on disk.
- * XUL_DLL                - name of the loadable XUL library on disk
- * XPCOM_SEARCH_KEY       - name of the environment variable that can be
- *                          modified to include additional search paths.
- * GRE_CONF_NAME          - Name of the GRE Configuration file
- */
-
-#  include <limits.h>  // for PATH_MAX
-
-#  define XPCOM_DLL XUL_DLL
-
-// you have to love apple..
-#    define XPCOM_SEARCH_KEY "LD_LIBRARY_PATH"
-#    define XUL_DLL "libxul" MOZ_DLL_SUFFIX
-
-#  define GRE_CONF_NAME ".gre.config"
-#  define GRE_CONF_PATH "/etc/gre.conf"
-#  define GRE_CONF_DIR "/etc/gre.d"
-#  define GRE_USER_CONF_DIR ".gre.d"
-
-#  define XPCOM_FILE_PATH_SEPARATOR "/"
-#  define XPCOM_ENV_PATH_SEPARATOR ":"
+#define XUL_DLL "libxul" MOZ_DLL_SUFFIX
 
 #ifndef MAXPATHLEN
-#  ifdef PATH_MAX
-#    define MAXPATHLEN PATH_MAX
-#  elif defined(_MAX_PATH)
-#    define MAXPATHLEN _MAX_PATH
-#  elif defined(CCHMAXPATH)
-#    define MAXPATHLEN CCHMAXPATH
-#else
-#    define MAXPATHLEN 1024
-#  endif
+#  define MAXPATHLEN PATH_MAX
 #endif
 
 // Needed by the IPC layer from off the main thread

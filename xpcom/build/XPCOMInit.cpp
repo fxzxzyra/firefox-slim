@@ -296,7 +296,7 @@ NS_InitXPCOM(nsIServiceManager** aResult, nsIFile* aBinDirectory,
   xpcomLib->GetPath(path);
   gGREBinPath = ToNewUnicode(path);
 
-  xpcomLib->AppendNative(nsDependentCString(XPCOM_DLL));
+  xpcomLib->AppendNative(nsDependentCString(XUL_DLL));
   nsDirectoryService::gService->Set(NS_XPCOM_LIBRARY_FILE, xpcomLib);
 
   if (!mozilla::Omnijar::IsInitialized()) {
@@ -685,7 +685,7 @@ nsresult ShutdownXPCOM(nsIServiceManager* aServMgr) {
       // variable 'MOZ_IGNORE_NSS_SHUTDOWN_LEAKS' to some value to ignore this.
       // Also, if leak checking is enabled, report this as a fake leak instead
       // of crashing.
-#if defined(DEBUG) && !defined(ANDROID)
+#ifdef DEBUG
       if (!getenv("MOZ_IGNORE_NSS_SHUTDOWN_LEAKS") &&
           !getenv("XPCOM_MEM_BLOAT_LOG") && !getenv("XPCOM_MEM_LEAK_LOG") &&
           !getenv("XPCOM_MEM_REFCNT_LOG") && !getenv("XPCOM_MEM_COMPTR_LOG")) {
@@ -699,7 +699,7 @@ nsresult ShutdownXPCOM(nsIServiceManager* aServMgr) {
       }
 #else
       NS_WARNING("NSS_Shutdown failed");
-#endif  // defined(DEBUG) && !defined(ANDROID)
+#endif  // DEBUG
     }
   }
 

@@ -104,6 +104,7 @@
 #include "nsReadableUtils.h"
 #include "nsXPCOM.h"
 #include "nsXPCOMCIDInternal.h"
+#include "nsXPCOMPrivate.h"
 #include "nsString.h"
 #include "nsPrintfCString.h"
 #include "nsVersionComparator.h"
@@ -1576,7 +1577,7 @@ nsresult XRE_GetBinaryPath(nsIFile** aResult) {
 
 nsresult XRE_GetRuntimeDirectory(nsIFile** aResult) {
   auto path = mozilla::GetLibraryFilePathname(
-      XPCOM_DLL, reinterpret_cast<PRFuncPtr>(&XRE_GetRuntimeDirectory));
+      XUL_DLL, reinterpret_cast<PRFuncPtr>(&XRE_GetRuntimeDirectory));
   if (path.IsEmpty()) {
     return NS_ERROR_NOT_AVAILABLE;
   }

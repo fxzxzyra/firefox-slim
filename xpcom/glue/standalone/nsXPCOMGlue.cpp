@@ -4,6 +4,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "mozilla/Bootstrap.h"
 #include "mozilla/FileUtils.h"
@@ -14,10 +15,6 @@
 #include "nsXPCOMPrivate.h"
 
 using namespace mozilla;
-
-#define XPCOM_DEPENDENT_LIBS_LIST "dependentlibs.list"
-
-#define READ_TEXTMODE "r"
 
 typedef void (*NSFuncPtr)();
 
@@ -95,10 +92,6 @@ static ReadDependentCBResult ReadDependentCB(
   return Ok();
 }
 
-inline FILE* TS_tfopen(const char* aPath, const char* aMode) {
-  return fopen(aPath, aMode);
-}
-
 #if !defined(MOZ_LINKER)
 static void XPCOMGlueUnload() {
   while (sTop) {
@@ -118,6 +111,15 @@ using XPCOMGlueLoadResult =
 
 static XPCOMGlueLoadResult XPCOMGlueLoad(
     const char* aXPCOMFile, LibLoadingStrategy aLibLoadingStrategy) {
+  if (!aXPCOMFile) {
+    return Err(AsVariant(NS_ERROR_INVALID_ARG));
+  }
+
+  const char* lastSlash = strrchr(aXPCOMFile, '/');
+  if (!lastSlash || strcmp(lastSlash + 1, XUL_DLL)) {
+    return Err(AsVariant(NS_ERROR_FILE_INVALID_PATH));
+  }
+
 #if defined(MOZ_LINKER)
   ReadDependentCBResult readDependentCBResult =
       ReadDependentCB(aXPCOMFile, aLibLoadingStrategy);
@@ -125,64 +127,43 @@ static XPCOMGlueLoadResult XPCOMGlueLoad(
     return Err(AsVariant(readDependentCBResult.unwrapErr()));
   }
 #else
-  char xpcomDir[MAXPATHLEN];
-  const char* lastSlash = strrchr(aXPCOMFile, '/');
-  char* cursor;
-  if (lastSlash) {
-    size_t len = size_t(lastSlash - aXPCOMFile);
-
-    if (len > MAXPATHLEN -
-                  sizeof(XPCOM_FILE_PATH_SEPARATOR XPCOM_DEPENDENT_LIBS_LIST)) {
-      return Err(AsVariant(NS_ERROR_FAILURE));
-    }
-    memcpy(xpcomDir, aXPCOMFile, len);
-    strcpy(xpcomDir + len, XPCOM_FILE_PATH_SEPARATOR XPCOM_DEPENDENT_LIBS_LIST);
-    cursor = xpcomDir + len + 1;
-  } else {
-    strcpy(xpcomDir, XPCOM_DEPENDENT_LIBS_LIST);
-    cursor = xpcomDir;
-  }
-
+  const char* list = "dependentlibs.list";
   if (getenv("MOZ_RUN_GTEST")
 #  ifdef FUZZING
       || getenv("FUZZER")
 #  endif
   ) {
-    strcat(xpcomDir, ".gtest");
+    list = "dependentlibs.list.gtest";
   }
 
-  const auto flist = TS_tfopen(xpcomDir, READ_TEXTMODE);
-  const auto cleanup = MakeScopeExit([&]() {
-    if (flist) {
-      fclose(flist);
-    }
-  });
+  char xpcomDir[MAXPATHLEN];
+  const size_t prefixLen = size_t(lastSlash - aXPCOMFile) + 1;
+  if (prefixLen + strlen(list) >= sizeof(xpcomDir)) {
+    return Err(AsVariant(NS_ERROR_FILE_NAME_TOO_LONG));
+  }
+  memcpy(xpcomDir, aXPCOMFile, prefixLen);
+  char* cursor = xpcomDir + prefixLen;
+  strcpy(cursor, list);
+  const auto flist = fopen(xpcomDir, "r");
   if (!flist) {
     return Err(AsVariant(NS_ERROR_FAILURE));
   }
 
-  *cursor = '\0';
+  const auto cleanup = MakeScopeExit([&]() { fclose(flist); });
 
   char buffer[MAXPATHLEN];
 
   while (fgets(buffer, sizeof(buffer), flist)) {
-    int l = strlen(buffer);
-
-    // ignore empty lines and comments
-    if (l == 0 || *buffer == '#') {
+    size_t len = strcspn(buffer, "\n");
+    if (!len || *buffer == '#') {
       continue;
     }
-
-    // cut the trailing newline, if present
-    if (buffer[l - 1] == '\n') {
-      buffer[l - 1] = '\0';
+    if (prefixLen + len >= sizeof(xpcomDir)) {
+      XPCOMGlueUnload();
+      return Err(AsVariant(NS_ERROR_FILE_NAME_TOO_LONG));
     }
-
-    if (l + size_t(cursor - xpcomDir) > MAXPATHLEN) {
-      return Err(AsVariant(NS_ERROR_FAILURE));
-    }
-
-    strcpy(cursor, buffer);
+    memcpy(cursor, buffer, len);
+    cursor[len] = '\0';
     ReadDependentCBResult readDependentCBResult =
         ReadDependentCB(xpcomDir, aLibLoadingStrategy);
     if (readDependentCBResult.isErr()) {
@@ -194,8 +175,7 @@ static XPCOMGlueLoadResult XPCOMGlueLoad(
   return Ok();
 }
 
-#if defined(MOZ_WIDGET_GTK) && \
-    (defined(MOZ_MEMORY) || defined(__FreeBSD__) || defined(__NetBSD__))
+#if defined(MOZ_WIDGET_GTK) && defined(MOZ_MEMORY)
 #  define MOZ_GSLICE_INIT
 #endif
 
@@ -237,24 +217,7 @@ BootstrapResult GetBootstrap(const char* aXPCOMFile,
   GSliceInit gSliceInit;
 #endif
 
-  if (!aXPCOMFile) {
-    return Err(AsVariant(NS_ERROR_INVALID_ARG));
-  }
-
-  char* lastSlash =
-      strrchr(const_cast<char*>(aXPCOMFile), XPCOM_FILE_PATH_SEPARATOR[0]);
-  if (!lastSlash) {
-    return Err(AsVariant(NS_ERROR_FILE_INVALID_PATH));
-  }
-
-  size_t base_len = size_t(lastSlash - aXPCOMFile) + 1;
-
-  UniqueFreePtr<char> file(
-      reinterpret_cast<char*>(malloc(base_len + sizeof(XPCOM_DLL))));
-  memcpy(file.get(), aXPCOMFile, base_len);
-  memcpy(file.get() + base_len, XPCOM_DLL, sizeof(XPCOM_DLL));
-
-  MOZ_TRY(XPCOMGlueLoad(file.get(), aLibLoadingStrategy));
+  MOZ_TRY(XPCOMGlueLoad(aXPCOMFile, aLibLoadingStrategy));
 
   if (!sTop) {
     return Err(AsVariant(NS_ERROR_NOT_AVAILABLE));

@@ -5,7 +5,6 @@
 
 #include "nsNSSComponent.h"
 
-#include "BinaryPath.h"
 #include "ExtendedValidation.h"
 #include "NSSCertDBTrustDomain.h"
 #include "PKCS11ModuleDB.h"

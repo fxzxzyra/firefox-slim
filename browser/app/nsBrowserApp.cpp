@@ -16,13 +16,13 @@
 
 #include <stdio.h>
 #include <stdarg.h>
+#include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
-#include "nsCOMPtr.h"
-
 #include "BinaryPath.h"
-
-#include "nsXPCOMPrivate.h"  // for MAXPATHLEN and XPCOM_DLL
+#include "mozilla/UniquePtrExtensions.h"
+#include "nsXPCOMPrivate.h"  // for MAXPATHLEN and XUL_DLL
 
 #include "mozilla/BaseProfiler.h"
 #include "mozilla/Sprintf.h"
@@ -162,27 +162,26 @@ static nsresult InitXPCOMGlue(LibLoadingStrategy aLibLoadingStrategy) {
     return NS_OK;
   }
 
-  UniqueFreePtr<char> exePath = BinaryPath::Get();
-  if (!exePath) {
-    Output("Couldn't find the application directory.\n");
-    return NS_ERROR_FAILURE;
-  }
-
-  char* directoryEnd = strrchr(exePath.get(), '/');
-  if (!directoryEnd) {
-    return NS_ERROR_FILE_INVALID_PATH;
-  }
-  *directoryEnd = '\0';
-
   char libraryPath[MAXPATHLEN];
   const char* objDir = getenv("MOZ_DEVELOPER_OBJ_DIR");
   int length;
   if (objDir && *objDir) {
     length = snprintf(libraryPath, sizeof(libraryPath), "%s/dist/bin/%s",
-                      objDir, XPCOM_DLL);
+                      objDir, XUL_DLL);
   } else {
-    length = snprintf(libraryPath, sizeof(libraryPath), "%s/%s/%s",
-                      exePath.get(), MOZ_APP_LIBDIR_FROM_BINDIR, XPCOM_DLL);
+    char exePath[MAXPATHLEN];
+    nsresult rv = BinaryPath::Get(exePath);
+    if (NS_FAILED(rv)) {
+      Output("Couldn't find the application directory.\n");
+      return rv;
+    }
+    char* directoryEnd = strrchr(exePath, '/');
+    if (!directoryEnd) {
+      return NS_ERROR_FILE_INVALID_PATH;
+    }
+    *directoryEnd = '\0';
+    length = snprintf(libraryPath, sizeof(libraryPath), "%s/%s/%s", exePath,
+                      MOZ_APP_LIBDIR_FROM_BINDIR, XUL_DLL);
   }
   if (length < 0 || size_t(length) >= sizeof(libraryPath)) {
     return NS_ERROR_FILE_NAME_TOO_LONG;

@@ -23,13 +23,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#ifdef MOZ_SANDBOX
 #  include "mozilla/SandboxLaunch.h"
-#endif
-
-#if defined(XP_OPENBSD)
-#  include "BinaryPath.h"
-#  include <err.h>
 #endif
 
 #include <algorithm>
@@ -66,23 +61,6 @@ ForkServer::ForkServer(int* aArgc, char*** aArgv) : mArgc(aArgc), mArgv(aArgv) {
   } else {
     signal(SIGCHLD, SIG_IGN);
   }
-}
-
-/**
- * Preload any resources that the forked child processes might need,
- * and which might change incompatibly or become unavailable by the
- * time they're started.  For example: the omnijar files, or certain
- * shared libraries.
- */
-static void ForkServerPreload(int& aArgc, char** aArgv) {
-  Omnijar::ChildProcessInit(aArgc, aArgv);
-#if defined(XP_OPENBSD)
-  char binaryPath[MAXPATHLEN];
-  nsresult rv = mozilla::BinaryPath::Get(binaryPath);
-  if (NS_FAILED(rv)) {
-    errx(1, "failed to cache binary path ?");
-  }
-#endif
 }
 
 /**
@@ -133,7 +111,7 @@ static bool ParseForkNewSubprocess(IPC::Message& aMsg,
   MOZ_ASSERT(aMsg.type() == Msg_ForkNewSubprocess__ID);
   IPC::MessageReader reader(aMsg);
 
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#ifdef MOZ_SANDBOX
   ReadParamInfallible(&reader, &aOptions->fork_flags,
                       "Error deserializing 'int'");
   ReadParamInfallible(&reader, &aOptions->sandbox_chroot_server,
@@ -249,7 +227,7 @@ bool ForkServer::HandleForkNewSubprocess(UniquePtr<IPC::Message> aMessage) {
              "ForkServer before fork()/clone() should have a single arena.");
 #endif
 
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#ifdef MOZ_SANDBOX
   mozilla::SandboxLaunch launcher;
   if (!launcher.Prepare(&options)) {
     MOZ_CRASH("SandboxLaunch::Prepare failed");
@@ -352,7 +330,7 @@ bool ForkServer::RunForkServer(int* aArgc, char*** aArgv) {
 
   NS_LogInit();
   mozilla::LogModule::Init(0, nullptr);
-  ForkServerPreload(*aArgc, *aArgv);
+  Omnijar::ChildProcessInit(*aArgc, *aArgv);
   MOZ_LOG(gForkServiceLog, LogLevel::Verbose, ("Start a fork server"));
   {
     DebugOnly<base::ProcessHandle> forkserver_pid = base::GetCurrentProcId();

@@ -549,7 +549,7 @@ RefPtr<GenericPromise> GeckoMediaPluginServiceParent::LoadFromEnvironment() {
   while (pos < allpaths.Length()) {
     // Loop over multiple path entries separated by colons (*nix) or
     // semicolons (Windows)
-    int32_t next = allpaths.FindChar(XPCOM_ENV_PATH_SEPARATOR[0], pos);
+    int32_t next = allpaths.FindChar(':', pos);
     if (next == -1) {
       promises.AppendElement(
           AddOnGMPThread(nsString(Substring(allpaths, pos))));
