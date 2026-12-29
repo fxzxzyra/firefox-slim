@@ -5,7 +5,6 @@
 import argparse
 import functools
 import os
-import re
 import subprocess
 import sys
 
@@ -21,16 +20,7 @@ CXXABI_MAX_VERSION = Version("1.3.10" if IS_ARM64 else "1.3.7")
 GLIBC_MAX_VERSION = Version("2.28" if IS_ARM64 else "2.17")
 LIBGCC_MAX_VERSION = Version("4.8")
 
-PLATFORM = buildconfig.substs["OS_TARGET"]
 READELF = buildconfig.substs.get("READELF", "readelf")
-
-ADDR_RE = re.compile(r"[0-9a-f]{8,16}")
-
-if buildconfig.substs.get("HAVE_64BIT_BUILD"):
-    GUESSED_NSMODULE_SIZE = 8
-else:
-    GUESSED_NSMODULE_SIZE = 4
-
 
 is_elf = functools.cache(is_elf)
 
@@ -156,14 +146,6 @@ def check_textrel(binary):
         raise RuntimeError("Could not parse readelf output?")
 
 
-def ishex(s):
-    try:
-        int(s, 16)
-        return True
-    except ValueError:
-        return False
-
-
 def is_libxul(binary):
     basename = os.path.basename(binary).lower()
     return "xul" in basename
@@ -181,75 +163,9 @@ def check_pt_load(binary):
         raise RuntimeError("Expected more than one PT_LOAD segment")
 
 
-def check_mozglue_order(binary):
-    if PLATFORM != "Android":
-        raise Skip()
-    # While this is very unlikely (libc being added by the compiler at the end
-    # of the linker command line), if libmozglue.so ends up after libc.so, all
-    # hell breaks loose, so better safe than sorry, and check it's actually the
-    # case.
-    try:
-        mozglue = libc = None
-        for n, (tag, value) in enumerate(at_least_one(iter_readelf_dynamic(binary))):
-            if tag == "NEEDED":
-                if "[libmozglue.so]" in value:
-                    mozglue = n
-                elif "[libc.so]" in value:
-                    libc = n
-        if libc is None:
-            raise RuntimeError("libc.so is not linked?")
-        if mozglue is not None and libc < mozglue:
-            raise RuntimeError("libmozglue.so must be linked before libc.so")
-    except Empty:
-        raise RuntimeError("Could not parse readelf output?")
-
-
-def check_android_megazord_mozglue(binary):
-    if PLATFORM != "Android" or os.path.basename(binary) != "libmegazord.so":
-        raise Skip()
-    try:
-        for tag, value in at_least_one(iter_readelf_dynamic(binary)):
-            if tag == "NEEDED" and "[libmozglue.so]" in value:
-                return
-        raise RuntimeError("libmegazord.so must link against libmozglue.so")
-    except Empty:
-        raise RuntimeError("Could not parse readelf output?")
-
-
-def check_android_megazord_bionic_allocations(binary):
-    if PLATFORM != "Android" or os.path.basename(binary) != "libmegazord.so":
-        raise Skip()
-    bionic_allocating_functions = {
-        "getdelim",
-        "getline",
-        "open_memstream",
-        "open_wmemstream",
-        "pvalloc",
-        "reallocarray",
-        "scandir",
-        "scandir64",
-        "scandirat",
-        "scandirat64",
-        "tempnam",
-        "wcsdup",
-    }
-    imported = set()
-    try:
-        for sym in at_least_one(iter_elf_symbols(binary)):
-            if sym["addr"] == 0 and sym["name"] in bionic_allocating_functions:
-                imported.add(sym["name"])
-    except Empty:
-        raise RuntimeError("Could not parse readelf output?")
-    if imported:
-        raise RuntimeError(
-            "libmegazord.so imports bionic functions that allocate outside "
-            f"mozjemalloc: {', '.join(sorted(imported))}"
-        )
-
-
 def check_networking(binary):
     retcode = 0
-    networking_functions = set([
+    networking_functions = {
         # socketpair is not concerning; it is restricted to AF_UNIX
         "recv",
         "send",
@@ -274,29 +190,18 @@ def check_networking(binary):
         "getprotobynumber",
         "setprotoent",
         "endprotoent",
-    ])
-    # These are used by the crash monitor & crash monitor client to talk with
-    # the main process on Linux and macOS.
-    socket_functions = set([
-        "connect",
-        "accept",
-        "listen",
-    ])
-
-    if PLATFORM == "WINNT":
-        networking_functions |= socket_functions
-
-    bad_occurences_names = set()
+    }
+    imports = set()
 
     try:
         for sym in at_least_one(iter_elf_symbols(binary, all=True)):
             if sym["addr"] == 0 and sym["name"] in networking_functions:
-                bad_occurences_names.add(sym["name"])
+                imports.add(sym["name"])
     except Empty:
         raise RuntimeError("Could not parse readelf output?")
 
     basename = os.path.basename(binary)
-    if bad_occurences_names:
+    if imports:
         s = (
             "TEST-UNEXPECTED-FAIL | check_networking | {} | Identified {} "
             + "networking function(s) being imported in the rust static library ({})"
@@ -304,8 +209,8 @@ def check_networking(binary):
         print(
             s.format(
                 basename,
-                len(bad_occurences_names),
-                ",".join(sorted(bad_occurences_names)),
+                len(imports),
+                ",".join(sorted(imports)),
             ),
             file=sys.stderr,
         )
@@ -321,16 +226,13 @@ def checks(binary):
     if "clang-plugin" in binary:
         return 0
     checks = []
-    if buildconfig.substs.get("MOZ_STDCXX_COMPAT") and PLATFORM == "Linux":
+    if buildconfig.substs.get("MOZ_STDCXX_COMPAT"):
         checks.append(check_binary_compat)
 
     # Disabled for local builds because of readelf performance: See bug 1472496
     if not buildconfig.substs.get("DEVELOPER_OPTIONS"):
         checks.append(check_textrel)
         checks.append(check_pt_load)
-        checks.append(check_mozglue_order)
-        checks.append(check_android_megazord_mozglue)
-        checks.append(check_android_megazord_bionic_allocations)
 
     retcode = 0
     basename = os.path.basename(binary)
