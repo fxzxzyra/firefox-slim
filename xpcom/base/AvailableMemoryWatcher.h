@@ -12,12 +12,7 @@
 #include "nsIObserver.h"
 #include "nsIObserverService.h"
 
-
 namespace mozilla {
-
-namespace ipc {
-class CrashReporterHost;
-}
 
 // PSIInfo struct holds parsed data from /proc/pressure/memory
 //
@@ -81,7 +76,6 @@ class nsAvailableMemoryWatcherBase : public nsIAvailableMemoryWatcherBase,
   static already_AddRefed<nsAvailableMemoryWatcherBase> GetSingleton();
 
   nsAvailableMemoryWatcherBase();
-
 
   NS_DECL_THREADSAFE_ISUPPORTS
   NS_DECL_NSIAVAILABLEMEMORYWATCHERBASE

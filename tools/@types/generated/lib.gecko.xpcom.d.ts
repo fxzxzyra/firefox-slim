@@ -21696,8 +21696,6 @@ interface nsIDebug2 extends nsISupports {
   readonly isDebugBuild: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIDebug2_assertionCount) --> */
   readonly assertionCount: i32;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDebug2_isDebuggerAttached) --> */
-  readonly isDebuggerAttached: boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIDebug2_assertion) --> */
   assertion(aStr: string, aExpr: string, aFile: string, aLine: i32): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDebug2_warning) --> */

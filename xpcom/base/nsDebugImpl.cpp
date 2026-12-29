@@ -5,12 +5,16 @@
 // Chromium headers must come before Mozilla headers.
 #include "nsDebugImpl.h"
 
+#include <signal.h>
+#include <string.h>
+
 #include "MainThreadUtils.h"
 #include "base/process_util.h"
 #include "mozilla/Atomics.h"
 #include "mozilla/IntentionalCrash.h"
 #include "mozilla/Printf.h"
 #include "mozilla/ProfilerMarkers.h"
+#include "mozilla/StackWalk.h"
 #include "nsDebug.h"
 #include "nsExceptionHandler.h"
 #include "nsString.h"
@@ -19,33 +23,8 @@
 #include "prerr.h"
 #include "prerror.h"
 
-
-
-#include "mozilla/StackWalk.h"
-
-#  include <signal.h>
-
-
-#if defined(XP_MACOSX) || defined(__DragonFly__) || defined(__FreeBSD__) || \
-    defined(__NetBSD__) || defined(__OpenBSD__)
-#  include <stdbool.h>
-#  include <sys/param.h>
-#  include <sys/sysctl.h>
-#  include <unistd.h>
-#endif
-
-
-
-#  define KINFO_PROC struct kinfo_proc
-
-#  define KP_FLAGS p_flag
-
 static void Abort(const char* aMsg);
-
-static void RealBreak();
-
-static void Break(const char* aMsg);
-
+static void Break();
 
 using namespace mozilla;
 
@@ -123,41 +102,6 @@ nsDebugImpl::GetIsDebugBuild(bool* aResult) {
 NS_IMETHODIMP
 nsDebugImpl::GetAssertionCount(int32_t* aResult) {
   *aResult = gAssertionCount;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsDebugImpl::GetIsDebuggerAttached(bool* aResult) {
-  *aResult = false;
-
-#if defined(XP_MACOSX) || defined(__DragonFly__) || defined(__FreeBSD__) || \
-    defined(__NetBSD__) || defined(__OpenBSD__)
-  // Specify the info we're looking for
-  int mib[] = {
-      // clang-format off
-    CTL_KERN,
-    KERN_PROC,
-    KERN_PROC_PID,
-    getpid(),
-      // clang-format on
-  };
-  u_int mibSize = sizeof(mib) / sizeof(int);
-
-  KINFO_PROC info;
-  size_t infoSize = sizeof(info);
-  memset(&info, 0, infoSize);
-
-  if (sysctl(mib, mibSize, &info, &infoSize, nullptr, 0)) {
-    // if the call fails, default to false
-    *aResult = false;
-    return NS_OK;
-  }
-
-  if (info.KP_FLAGS & P_TRACED) {
-    *aResult = true;
-  }
-#endif
-
   return NS_OK;
 }
 
@@ -397,7 +341,7 @@ NS_DebugBreak(uint32_t aSeverity, const char* aStr, const char* aExpr,
       return;
 
     case NS_DEBUG_BREAK:
-      Break(buf.buffer);
+      Break();
       return;
 
     case NS_DEBUG_ABORT: {
@@ -450,7 +394,7 @@ NS_DebugBreak(uint32_t aSeverity, const char* aStr, const char* aExpr,
 
     case NS_ASSERT_TRAP:
     case NS_ASSERT_UNINITIALIZED:  // Default to "trap" behavior
-      Break(buf.buffer);
+      Break();
       return;
   }
 }
@@ -460,7 +404,7 @@ static void Abort(const char* aMsg) {
   MOZ_CRASH_UNSAFE(aMsg);
 }
 
-static void RealBreak() {
+static void Break() {
 #if defined(__GNUC__) && \
     (defined(__i386__) || defined(__i386) || defined(__x86_64__))
   asm("int $3");
@@ -481,30 +425,6 @@ static void RealBreak() {
   asm("ebreak");
 #elif defined(__loongarch__)
   asm("break 0");
-#elif defined(SOLARIS)
-#  if defined(__i386__) || defined(__i386) || defined(__x86_64__)
-  asm("int $3");
-#else
-  raise(SIGTRAP);
-#  endif
-#else
-#  warning do not know how to break on this platform
-#endif
-}
-
-// Abort() calls this function, don't call it!
-static void Break([[maybe_unused]] const char* aMsg) {
-#if defined(__GNUC__) && \
-    (defined(__i386__) || defined(__i386) || defined(__x86_64__))
-  RealBreak();
-#elif defined(__arm__) || defined(__aarch64__)
-  RealBreak();
-#elif defined(__riscv)
-  RealBreak();
-#elif defined(__loongarch__)
-  RealBreak();
-#elif defined(SOLARIS)
-  RealBreak();
 #else
 #  warning do not know how to break on this platform
 #endif

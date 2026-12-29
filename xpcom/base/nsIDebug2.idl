@@ -29,12 +29,6 @@ interface nsIDebug2 : nsISupports
     readonly attribute long assertionCount;
 
     /**
-     * Whether a debugger is currently attached.
-     * Supports Windows + Mac
-     */
-    readonly attribute boolean isDebuggerAttached;
-
-    /**
      * Show an assertion and trigger nsIDebug2.break().
      *
      * @param aStr assertion message

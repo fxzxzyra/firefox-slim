@@ -12,11 +12,11 @@
 
 #include "ExecutionTracerIntegration.h"
 #include "mozJSModuleLoader.h"
-#include "nsIDebug2.h"
 #include "nsIObserverService.h"
 #include "nsNetUtil.h"
 #include "nsPIDOMWindow.h"
 #include "nsPrintfCString.h"
+#include "nsServiceManagerUtils.h"
 #include "nsThreadUtils.h"
 #include "WrapperFactory.h"
 #include "XPCJSMemoryReporter.h"
@@ -183,16 +183,6 @@ class Watchdog {
     mWakeup = PR_NewCondVar(mLock);
     if (!mWakeup) {
       MOZ_CRASH("PR_NewCondVar failed.");
-    }
-
-    {
-      // Make sure the debug service is instantiated before we create the
-      // watchdog thread, since we intentionally try to keep the thread's stack
-      // segment as small as possible. It isn't always large enough to
-      // instantiate a new service, and even when it is, we don't want fault in
-      // extra pages if we can avoid it.
-      nsCOMPtr<nsIDebug2> dbg = do_GetService("@mozilla.org/xpcom/debug;1");
-      (void)dbg;
     }
 
     {
@@ -553,16 +543,6 @@ static void WatchdogMain(void* arg) {
     // periods, the script still has the other (timeout/2) seconds to
     // finish.
     if (!self->ShuttingDown() && manager->IsAnyContextActive()) {
-      bool debuggerAttached = false;
-      nsCOMPtr<nsIDebug2> dbg = do_GetService("@mozilla.org/xpcom/debug;1");
-      if (dbg) {
-        dbg->GetIsDebuggerAttached(&debuggerAttached);
-      }
-      if (debuggerAttached) {
-        // We won't be interrupting these scripts anyway.
-        continue;
-      }
-
       PRTime usecs = self->MinScriptRunTimeSeconds() * PR_USEC_PER_SEC / 2;
       manager->ForAllActiveContexts([usecs, manager,
                                      &lock](XPCJSContext* aContext) -> bool {
