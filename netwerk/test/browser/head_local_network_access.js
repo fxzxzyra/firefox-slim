@@ -24,10 +24,8 @@ function clickDoorhangerButton(buttonIndex, browser, notificationID) {
   ok(notification, "Notification popup is available");
 
   if (buttonIndex === PROMPT_ALLOW_BUTTON) {
-    ok(true, "Triggering main action (allow)");
     notification.button.click();
   } else {
-    ok(true, "Triggering secondary action (deny)");
     notification.secondaryButton.click();
   }
 }

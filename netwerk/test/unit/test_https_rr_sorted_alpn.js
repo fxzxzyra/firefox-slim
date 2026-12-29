@@ -191,3 +191,60 @@ add_task(async function testSortedAlpnH2() {
     expectedAlpn: "http/1.1",
   });
 });
+
+add_task(async function testAlpnFallbackRecords() {
+  const host = "origin.example.com";
+  const alternate = "alt.example.com";
+  Services.prefs.setBoolPref("network.http.http3.support_version1", true);
+
+  // An empty ALPN offers a retry with the default protocols. It is redundant
+  // for the original host unless the retry needs to carry ECH.
+  for (const [target, ech, expected] of [
+    [host, false, ["h3"]],
+    [".", false, ["h3"]],
+    [alternate, false, ["h3", ""]],
+    [host, true, ["h3", ""]],
+    [".", true, ["h3", ""]],
+    [alternate, true, ["h3", ""]],
+  ]) {
+    for (const advertiseH3 of [true, false]) {
+      Services.dns.clearCache();
+      const values = [];
+      if (advertiseH3) {
+        values.push({ key: "alpn", value: ["h3"] });
+      }
+      if (ech) {
+        values.push({ key: "echconfig", value: "456..." });
+      }
+      await nativeDNS.addHTTPSRecords(host, [
+        {
+          name: host,
+          type: "HTTPS",
+          ttl: 55,
+          data: { priority: 1, name: target, values },
+        },
+      ]);
+      const { inRecord } = await new DNSLookup(host, {
+        type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
+      });
+      const record = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord);
+      const attempts = ech
+        ? record.GetAllRecordsWithEchConfig(false, false, "", {}, {})
+        : record.GetAllRecords(false, false, "");
+
+      Assert.equal(attempts.length, advertiseH3 ? expected.length : 1);
+      for (const [index, attempt] of attempts.entries()) {
+        Assert.equal(attempt.priority, 1);
+        Assert.equal(attempt.name, target === "." ? host : target);
+        if (advertiseH3) {
+          Assert.equal(attempt.selectedAlpn, expected[index]);
+        } else {
+          Assert.throws(
+            () => attempt.selectedAlpn,
+            error => error.result === Cr.NS_ERROR_NOT_AVAILABLE
+          );
+        }
+      }
+    }
+  }
+});

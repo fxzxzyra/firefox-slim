@@ -330,7 +330,6 @@ function doTest9() {
   waitFor = 500;
   otherServer.asyncListen({
     onSocketAccepted(socket, transport) {
-      Assert.ok(true, "Got connection to socket");
 
       let out = transport.openOutputStream(Ci.nsITransport.OPEN_BLOCKING, 0, 0);
       out.write("not-tls\n", 8);

@@ -176,10 +176,11 @@ OpenCallback.prototype = {
       }
 
       if (!(this.behavior & PARTIAL)) {
-        try {
-          entry.getMetaDataElement("meto");
-          Assert.ok(false);
-        } catch (ex) {}
+        Assert.throws(
+          () => entry.getMetaDataElement("meto"),
+          error => error.result === Cr.NS_ERROR_NOT_AVAILABLE,
+          "A fresh entry has no previous metadata"
+        );
       }
 
       if (this.behavior & DONTFILL) {
@@ -208,14 +209,22 @@ OpenCallback.prototype = {
           // emulate more network latency
           if (self.behavior & DOOMED) {
             LOG_C2(self, "checking doom state");
+            // A MAYBE_NEW entry can survive deferred eviction.
+            let stream;
+            let result = Cr.NS_OK;
             try {
-              let os = entry.openOutputStream(0, -1);
-              // Unfortunately, in the undetermined state we cannot even check whether the entry
-              // is actually doomed or not.
-              os.close();
-              Assert.ok(!!(self.behavior & MAYBE_NEW));
-            } catch (ex) {
-              Assert.ok(true);
+              stream = entry.openOutputStream(0, -1);
+            } catch (error) {
+              result = error.result;
+            }
+            if (stream) {
+              stream.close();
+              Assert.ok(
+                self.behavior & MAYBE_NEW,
+                "A doomed entry cannot be written"
+              );
+            } else {
+              Assert.equal(result, Cr.NS_ERROR_NOT_AVAILABLE);
             }
             if (self.behavior & WAITFORWRITE) {
               self.goon(entry);

@@ -250,6 +250,34 @@ add_task(async function test_address_family_flags() {
   override.clearOverrides();
 });
 
+add_task(async function test_cached_address_family_filtering() {
+  const host = "cached-family.example.org";
+  override.addIPOverride(host, "192.0.2.1");
+  await new DNSLookup(host, { expectedAnswer: "192.0.2.1" });
+
+  // Both family-specific lookups should use the cached IPv4-only answer.
+  override.clearHostOverride(host);
+  override.addIPOverride(host, "192.0.2.2");
+  override.addIPOverride(host, "::1");
+  await new DNSLookup(host, {
+    flags: Ci.nsIDNSService.RESOLVE_DISABLE_IPV6,
+    expectedAnswer: "192.0.2.1",
+  });
+  const { inStatus } = await new DNSLookup(host, {
+    flags: Ci.nsIDNSService.RESOLVE_DISABLE_IPV4,
+    expectedSuccess: false,
+  });
+  Assert.equal(inStatus, Cr.NS_ERROR_UNKNOWN_HOST);
+
+  Services.dns.clearCache();
+  await new DNSLookup(host, {
+    flags: Ci.nsIDNSService.RESOLVE_DISABLE_IPV4,
+    expectedAnswer: "::1",
+  });
+  override.clearHostOverride(host);
+  Services.dns.clearCache();
+});
+
 add_task(async function test_cname_flag() {
   override.addIPOverride(DOMAIN, "2.2.2.2");
   let listener = new Listener();
@@ -1121,9 +1149,17 @@ add_task(async function test_https_record_plain_cname_chain_no_record() {
 });
 
 add_task(async function test_https_record_cname_in_response() {
+  // Skip the unrelated DNAME and follow the CNAME regardless of case or
+  // answer order.
   await nativeDNS.addHTTPSRecords("first.bar", [
     {
-      name: "second.bar",
+      name: "bar",
+      ttl: 120,
+      type: "DNAME",
+      data: "other.example",
+    },
+    {
+      name: "Second.bar",
       ttl: 55,
       type: "HTTPS",
       flush: false,
@@ -1142,10 +1178,10 @@ add_task(async function test_https_record_cname_in_response() {
     },
     {
       name: "first.bar",
-      ttl: 55,
+      ttl: 90,
       type: "CNAME",
       flush: false,
-      data: "second.bar",
+      data: "second.BAR",
     },
   ]);
 
@@ -1153,8 +1189,10 @@ add_task(async function test_https_record_cname_in_response() {
     type: Ci.nsIDNSService.RESOLVE_TYPE_HTTPSSVC,
   });
   Assert.equal(inStatus, Cr.NS_OK);
-  const records = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord).records;
-  Assert.equal(records[0].name, "h3pool");
+  const record = inRecord.QueryInterface(Ci.nsIDNSHTTPSSVCRecord);
+  Assert.equal(record.records.length, 1);
+  Assert.equal(record.records[0].name, "h3pool");
+  Assert.equal(record.ttl, 55, "Use the HTTPS answer's TTL");
 });
 
 add_task(async function test_clear_https_record_overrides() {
