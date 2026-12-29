@@ -808,57 +808,34 @@
         );
       });
 
-      add_task(
-        async function testDirectControllerUpdatesColorsOnOSThemeChange() {
-          useController(ThemePickerDirectController);
-          setThemePrefs({
-            systemUsesDark: null,
-            nativeTheme: false,
-            activeThemeId: DEFAULT_THEME_ID,
-          });
-          let picker = await renderThemePicker();
-
-          is(picker.appearance, "device", "Appearance starts in device mode.");
-
-          let themeItem = picker.shadowRoot.querySelector(
-            "moz-visual-picker-item[value='default-theme@mozilla.org']"
+      add_task(async function testDirectControllerUpdatesThemePreview() {
+        useController(ThemePickerDirectController);
+        setThemePrefs({
+          systemUsesDark: 0,
+          nativeTheme: false,
+          activeThemeId: DEFAULT_THEME_ID,
+        });
+        const picker = await renderThemePicker();
+        function preview() {
+          const swatch = picker.shadowRoot.querySelector(
+            `moz-visual-picker-item[value="${DEFAULT_THEME_ID}"] .theme-preview`
           );
-          let themePreview = themeItem.querySelector(".theme-preview");
-          let initialColor = getComputedStyle(themePreview).backgroundImage;
-
-          ok(initialColor, "Theme preview has an initial background color.");
-
-          Services.prefs.setIntPref(PREF_SYSTEM_USES_DARK, 1);
-
-          await waitForCondition(
-            () =>
-              getComputedStyle(themePreview).backgroundImage !== initialColor,
-            "Theme swatch color changes after OS switches to dark mode."
-          );
-
-          let darkColor = getComputedStyle(themePreview).backgroundImage;
-          isnot(
-            darkColor,
-            initialColor,
-            "Theme swatch shows dark variant color in dark mode."
-          );
-
-          Services.prefs.setIntPref(PREF_SYSTEM_USES_DARK, 0);
-
-          await waitForCondition(
-            () =>
-              getComputedStyle(themePreview).backgroundImage === initialColor,
-            "Theme swatch color changes back after OS switches to light mode."
-          );
-
-          let lightColor = getComputedStyle(themePreview).backgroundImage;
-          is(
-            lightColor,
-            initialColor,
-            "Theme swatch shows original light variant color."
-          );
+          return getComputedStyle(swatch).backgroundImage;
         }
-      );
+
+        const light = preview();
+        Services.prefs.setIntPref(PREF_SYSTEM_USES_DARK, 1);
+        await picker.updateComplete;
+        isnot(
+          preview(),
+          light,
+          "The preview follows the dark appearance pref."
+        );
+
+        Services.prefs.setIntPref(PREF_SYSTEM_USES_DARK, 0);
+        await picker.updateComplete;
+        is(preview(), light, "Restoring light mode restores the preview.");
+      });
     </script>
   </head>
   <body>

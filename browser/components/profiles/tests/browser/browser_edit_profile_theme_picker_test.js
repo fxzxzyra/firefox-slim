@@ -55,19 +55,55 @@ const installTestTheme = async themeId => {
 
   return async () => {
     await addon.uninstall();
-    let defaultTheme = await lazy.AddonManager.getAddonByID(
-      "default-theme@mozilla.org"
-    );
+    let defaultTheme = await lazy.AddonManager.getAddonByID(DEFAULT_THEME_ID);
     await defaultTheme.enable();
   };
 };
 
-const setup = async () => {
+add_setup(async function setupProfile() {
   await initGroupDatabase();
-  let profile = SelectableProfileService.currentProfile;
-  Assert.ok(profile, "Should have a profile now");
-  return profile;
-};
+  Assert.ok(
+    SelectableProfileService.currentProfile,
+    "Should have a profile now"
+  );
+});
+
+async function checkAvatar(browser, themeId) {
+  await TestUtils.waitForCondition(
+    () => SelectableProfileService.currentProfile.theme.themeId === themeId,
+    "Waiting for the profile to adopt the selected theme"
+  );
+  const { themeBg, themeFg } = SelectableProfileService.currentProfile.theme;
+  const colors = TEST_THEMES[themeId]?.theme.colors;
+  const expected = colors
+    ? { themeBg: colors.frame, themeFg: colors.tab_background_text }
+    : SelectableProfileService.getColorsForDefaultTheme();
+  Assert.deepEqual(
+    InspectorUtils.colorToRGBA(themeBg),
+    InspectorUtils.colorToRGBA(expected.themeBg),
+    "The profile uses the selected theme's background"
+  );
+  Assert.deepEqual(
+    InspectorUtils.colorToRGBA(themeFg),
+    InspectorUtils.colorToRGBA(expected.themeFg),
+    "The profile uses the selected theme's foreground"
+  );
+  await SpecialPowers.spawn(browser, [themeBg, themeFg], async (bg, fg) => {
+    const card =
+      content.document.querySelector("edit-profile-card").wrappedJSObject;
+    // Compare colors using the same CSS serialization for hex and rgba values.
+    const style = content.document.createElement("span").style;
+    style.fill = bg;
+    style.stroke = fg;
+    Assert.ok(style.fill && style.stroke, "The profile supplies both colors");
+    await ContentTaskUtils.waitForCondition(
+      () =>
+        card.headerAvatar.style.fill === style.fill &&
+        card.headerAvatar.style.stroke === style.stroke,
+      "The avatar uses the profile background for fill and foreground for stroke"
+    );
+  });
+}
 
 const clickAppearanceButton = async (browser, value, expectedAppearance) => {
   await SpecialPowers.spawn(
@@ -94,8 +130,6 @@ const clickAppearanceButton = async (browser, value, expectedAppearance) => {
 };
 
 add_task(async function test_edit_profile_theme() {
-  await setup();
-
   let uninstallFirstTheme = await installTestTheme(FIRST_THEME_ID);
   let uninstallSecondTheme = await installTestTheme(SECOND_THEME_ID);
 
@@ -169,6 +203,7 @@ add_task(async function test_edit_profile_theme() {
       Assert.ok(firstAddon, "First test theme should be installed");
       Assert.ok(firstAddon.isActive, "First test theme should be active");
 
+      await checkAvatar(browser, FIRST_THEME_ID);
       await assertThemePickerThemeChange(FIRST_THEME_ID);
       Services.fog.testResetFOG();
 
@@ -193,7 +228,7 @@ add_task(async function test_edit_profile_theme() {
           "First theme should be selected"
         );
 
-        // Send arrow key right and space to select theme
+        // Move to the next theme and select it with Enter.
         EventUtils.synthesizeKey("KEY_ArrowRight", {}, content);
         EventUtils.synthesizeKey("KEY_Enter", {}, content);
 
@@ -218,19 +253,21 @@ add_task(async function test_edit_profile_theme() {
       Assert.ok(secondAddon.isActive, "Second test theme should be active");
 
       await assertThemePickerThemeChange(SECOND_THEME_ID);
+
+      const defaultTheme =
+        await lazy.AddonManager.getAddonByID(DEFAULT_THEME_ID);
+      await defaultTheme.enable();
+      await checkAvatar(browser, DEFAULT_THEME_ID);
     }
   );
 
   await uninstallSecondTheme();
   await uninstallFirstTheme();
-  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_theme_picker_appearance_chooser() {
-  await setup();
-
   const PREF_SYSTEM_USES_DARK = "ui.systemUsesDarkTheme";
-  Services.prefs.clearUserPref(PREF_SYSTEM_USES_DARK);
+  await SpecialPowers.pushPrefEnv({ clear: [[PREF_SYSTEM_USES_DARK]] });
 
   await BrowserTestUtils.withNewTab(
     {
@@ -289,19 +326,14 @@ add_task(async function test_theme_picker_appearance_chooser() {
     }
   );
 
-  Services.prefs.clearUserPref(PREF_SYSTEM_USES_DARK);
   await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_theme_picker_native_theme_checkbox() {
-  await setup();
-
   const PREF_NATIVE_THEME = "browser.theme.native-theme";
-  Services.prefs.setBoolPref(PREF_NATIVE_THEME, false);
+  await SpecialPowers.pushPrefEnv({ set: [[PREF_NATIVE_THEME, false]] });
 
-  let defaultTheme = await lazy.AddonManager.getAddonByID(
-    "default-theme@mozilla.org"
-  );
+  let defaultTheme = await lazy.AddonManager.getAddonByID(DEFAULT_THEME_ID);
   await defaultTheme.enable();
 
   await BrowserTestUtils.withNewTab(
@@ -377,227 +409,61 @@ add_task(async function test_theme_picker_native_theme_checkbox() {
     }
   );
 
-  Services.prefs.clearUserPref(PREF_NATIVE_THEME);
   await SpecialPowers.popPrefEnv();
 });
 
-add_task(async function test_avatar_colors_update_with_theme() {
-  await setup();
-
-  let uninstallTheme = await installTestTheme(FIRST_THEME_ID);
-
+add_task(async function test_external_appearance_updates_theme_preview() {
+  const pref = "ui.systemUsesDarkTheme";
+  await SpecialPowers.pushPrefEnv({ set: [[pref, 0]] });
   await BrowserTestUtils.withNewTab(
-    {
-      gBrowser,
-      url: "about:editprofile",
-    },
+    { gBrowser, url: "about:editprofile" },
     async browser => {
-      await SpecialPowers.spawn(browser, [], async () => {
-        let card =
-          content.document.querySelector("edit-profile-card").wrappedJSObject;
-
-        await ContentTaskUtils.waitForCondition(
-          () => card.initialized,
-          "Waiting for edit-profile-card to be initialized"
+      async function readPreview(appearance) {
+        return SpecialPowers.spawn(
+          browser,
+          [appearance, DEFAULT_THEME_ID],
+          async (mode, id) => {
+            const card =
+              content.document.querySelector(
+                "edit-profile-card"
+              ).wrappedJSObject;
+            await ContentTaskUtils.waitForCondition(() => card.initialized);
+            await card.updateComplete;
+            const picker = card.shadowRoot.querySelector("theme-picker");
+            await ContentTaskUtils.waitForCondition(
+              () => picker.themes.length && picker.appearance === mode,
+              "Waiting for the picker to reflect the external appearance change"
+            );
+            await picker.updateComplete;
+            const preview = picker.shadowRoot.querySelector(
+              `moz-visual-picker-item[value="${id}"] .theme-preview`
+            );
+            return content.getComputedStyle(preview).backgroundImage;
+          }
         );
+      }
 
-        let initialFill = card.headerAvatar.style.fill;
-        let initialStroke = card.headerAvatar.style.stroke;
-
-        Assert.ok(initialFill, "Avatar should have initial fill color");
-        Assert.ok(initialStroke, "Avatar should have initial stroke color");
-
-        const EventUtils = ContentTaskUtils.getEventUtils(content);
-        let themePicker = card.shadowRoot.querySelector("theme-picker");
-        let firstThemeItem = themePicker.shadowRoot.querySelector(
-          "moz-visual-picker-item[value='first-theme@example.com']"
-        );
-
-        EventUtils.synthesizeMouseAtCenter(firstThemeItem, {}, content);
-
-        await ContentTaskUtils.waitForCondition(
-          () => card.headerAvatar.style.fill !== initialFill,
-          "Waiting for avatar fill color to change"
-        );
-
-        Assert.notEqual(
-          card.headerAvatar.style.fill,
-          initialFill,
-          "Avatar fill color should change when theme changes"
-        );
-        Assert.notEqual(
-          card.headerAvatar.style.stroke,
-          initialStroke,
-          "Avatar stroke color should change when theme changes"
-        );
-      });
-
-      // Re-enable the default theme programmatically to verify colors are still set
-      let defaultTheme = await lazy.AddonManager.getAddonByID(DEFAULT_THEME_ID);
-      await defaultTheme.enable();
-
-      await TestUtils.waitForCondition(
-        () =>
-          SelectableProfileService.currentProfile.theme.themeId ===
-          DEFAULT_THEME_ID,
-        "Waiting for default theme to be set in profile"
+      const light = await readPreview("light");
+      await SpecialPowers.pushPrefEnv({ set: [[pref, 1]] });
+      const dark = await readPreview("dark");
+      Assert.notEqual(
+        dark,
+        light,
+        "The default theme preview follows dark mode"
       );
-
-      // Verify avatar still has colors with default theme re-enabled
-      await SpecialPowers.spawn(browser, [], async () => {
-        let card =
-          content.document.querySelector("edit-profile-card").wrappedJSObject;
-
-        await ContentTaskUtils.waitForCondition(
-          () => card.headerAvatar.style.fill && card.headerAvatar.style.stroke,
-          "Waiting for avatar colors to be set"
-        );
-
-        let avatarFill = card.headerAvatar.style.fill;
-        let avatarStroke = card.headerAvatar.style.stroke;
-
-        Assert.ok(
-          avatarFill.startsWith("rgb"),
-          `Avatar fill should be a valid color value, got: ${avatarFill}`
-        );
-        Assert.ok(
-          avatarStroke.startsWith("rgb"),
-          `Avatar stroke should be a valid color value, got: ${avatarStroke}`
-        );
-      });
-
-      Assert.ok(
-        SelectableProfileService.currentProfile.theme.themeFg,
-        "Profile should have theme foreground color with default theme"
-      );
-      Assert.ok(
-        SelectableProfileService.currentProfile.theme.themeBg,
-        "Profile should have theme background color with default theme"
+      await SpecialPowers.popPrefEnv();
+      Assert.equal(
+        await readPreview("light"),
+        light,
+        "Restoring light mode restores the preview"
       );
     }
   );
-
-  await uninstallTheme();
-  await SpecialPowers.popPrefEnv();
-
-  await TestUtils.waitForCondition(
-    () =>
-      SelectableProfileService.currentProfile.theme.themeId === DEFAULT_THEME_ID
-  );
-});
-
-add_task(async function test_device_appearance_changes_theme_swatch_colors() {
-  await setup();
-
-  let uninstallTheme = await installTestTheme(FIRST_THEME_ID);
-
-  await BrowserTestUtils.withNewTab(
-    {
-      gBrowser,
-      url: "about:editprofile",
-    },
-    async browser => {
-      await SpecialPowers.spawn(browser, [], async () => {
-        let card =
-          content.document.querySelector("edit-profile-card").wrappedJSObject;
-
-        await ContentTaskUtils.waitForCondition(
-          () => card.initialized,
-          "Waiting for edit-profile-card to be initialized"
-        );
-
-        let themePicker = card.shadowRoot.querySelector("theme-picker");
-        await ContentTaskUtils.waitForCondition(
-          () => themePicker?.themes?.length > 0,
-          "Waiting for theme picker to be populated"
-        );
-
-        Assert.equal(
-          themePicker.appearance,
-          "device",
-          "Should start in device mode"
-        );
-
-        let lightThemeEnabled = ContentTaskUtils.waitForCondition(
-          () => themePicker.deviceAppearance === "light",
-          "Waiting for device appearance to update to light"
-        );
-
-        await SpecialPowers.pushPrefEnv({
-          set: [["ui.systemUsesDarkTheme", 0]],
-        });
-
-        await lightThemeEnabled;
-
-        let firstThemeItem = themePicker.shadowRoot.querySelector(
-          "moz-visual-picker-item[value='first-theme@example.com']"
-        );
-        let themePreview = firstThemeItem.querySelector(".theme-preview");
-        let initialColor =
-          content.getComputedStyle(themePreview).backgroundColor;
-
-        Assert.ok(initialColor, "Theme preview should have initial color");
-
-        await SpecialPowers.pushPrefEnv({
-          set: [["ui.systemUsesDarkTheme", 1]],
-        });
-
-        await ContentTaskUtils.waitForCondition(
-          () => themePicker.deviceAppearance === "dark",
-          "Waiting for device appearance to update to dark"
-        );
-
-        // Wait for the theme preview style to actually update
-        await ContentTaskUtils.waitForCondition(
-          () =>
-            content.getComputedStyle(themePreview).backgroundColor !==
-            initialColor
-        );
-
-        let darkColor = content.getComputedStyle(themePreview).backgroundColor;
-        Assert.notEqual(
-          darkColor,
-          initialColor,
-          "Theme swatch color should change in dark mode"
-        );
-
-        await SpecialPowers.popPrefEnv();
-
-        await SpecialPowers.pushPrefEnv({
-          set: [["ui.systemUsesDarkTheme", 0]],
-        });
-
-        await ContentTaskUtils.waitForCondition(
-          () => themePicker.deviceAppearance === "light",
-          "Waiting for device appearance to update to light"
-        );
-
-        let lightColor = content.getComputedStyle(themePreview).backgroundColor;
-        Assert.equal(
-          lightColor,
-          initialColor,
-          "Theme swatch color should return to original in light mode"
-        );
-
-        await SpecialPowers.popPrefEnv();
-      });
-    }
-  );
-
-  await uninstallTheme();
   await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_theme_picker_responds_to_external_theme_change() {
-  await setup();
-
   let uninstallFirstTheme = await installTestTheme(FIRST_THEME_ID);
-
-  const { SelectableProfileService } = ChromeUtils.importESModule(
-    "resource:///modules/profiles/SelectableProfileService.sys.mjs"
-  );
-  let initialThemeFg = SelectableProfileService.currentProfile.theme.themeFg;
-  let initialThemeBg = SelectableProfileService.currentProfile.theme.themeBg;
 
   await Services.fog.testFlushAllChildren();
   Services.fog.testResetFOG();
@@ -657,25 +523,7 @@ add_task(async function test_theme_picker_responds_to_external_theme_change() {
         Assert.ok(firstThemeItem.checked, "First theme should be checked");
       });
 
-      await TestUtils.waitForCondition(
-        () =>
-          SelectableProfileService.currentProfile.theme.themeFg !==
-            initialThemeFg ||
-          SelectableProfileService.currentProfile.theme.themeBg !==
-            initialThemeBg,
-        "Waiting for profile theme colors to update"
-      );
-
-      Assert.notEqual(
-        SelectableProfileService.currentProfile.theme.themeFg,
-        initialThemeFg,
-        "Profile theme foreground color should change"
-      );
-      Assert.notEqual(
-        SelectableProfileService.currentProfile.theme.themeBg,
-        initialThemeBg,
-        "Profile theme background color should change"
-      );
+      await checkAvatar(browser, FIRST_THEME_ID);
 
       await Services.fog.testFlushAllChildren();
       Assert.equal(
@@ -689,5 +537,4 @@ add_task(async function test_theme_picker_responds_to_external_theme_change() {
   let profileUpdated = TestUtils.topicObserved("sps-profiles-updated");
   await uninstallFirstTheme();
   await profileUpdated;
-  await SpecialPowers.popPrefEnv();
 });
