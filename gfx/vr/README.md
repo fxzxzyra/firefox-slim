@@ -1,8 +1,10 @@
 # Linux VR service
 
 The VR manager owns the state shared with the service thread. The service borrows
-that state across starts and stops; its thread must stop before the manager
-releases the state. WebVR/WebXR interfaces, OpenVR/OSVR, controllers, haptics and
+that state across starts and stops. A mutex protects both snapshots. The service
+consumes new browser input once. The manager can read the latest system state
+repeatedly until reset. The service thread stops before the manager releases
+the state. WebVR/WebXR interfaces, OpenVR/OSVR, controllers, haptics and
 puppet testing remain available under their existing preferences.
 
 The independent VR process was removed because its system shared-memory

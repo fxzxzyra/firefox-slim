@@ -17,39 +17,24 @@ class BackgroundHangMonitor;
 namespace gfx {
 
 class VRSession;
-class VRShMem;
+class VRSharedState;
 
 static const int kVRFrameTimingHistoryDepth = 100;
 
 class VRService {
  public:
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(VRService)
-  static already_AddRefed<VRService> Create(volatile VRExternalShmem* aShmem);
+  static already_AddRefed<VRService> Create(VRSharedState& aSharedState);
 
   void Refresh();
   void Start();
   void Stop();
 
  private:
-  explicit VRService(volatile VRExternalShmem* aShmem);
+  explicit VRService(VRSharedState& aSharedState);
   ~VRService();
 
-  void PushState(const mozilla::gfx::VRSystemState& aState);
-  void PullState(mozilla::gfx::VRBrowserState& aState);
-
-  /**
-   * VRSystemState contains the most recent state of the VR
-   * system, to be shared with the browser by Shmem.
-   * mSystemState is the VR Service copy of this data, which
-   * is memcpy'ed atomically to the Shmem.
-   * VRSystemState is written by the VR Service, but read-only
-   * by the browser.
-   */
   VRSystemState mSystemState;
-  /**
-   * VRBrowserState contains the most recent state of the browser.
-   * mBrowserState is memcpy'ed from the Shmem atomically
-   */
   VRBrowserState mBrowserState;
 
   UniquePtr<VRSession> mSession;
@@ -60,7 +45,7 @@ class VRService {
   Atomic<bool> mShutdownRequested;
 
   // The manager owns the state and outlives this service.
-  UniquePtr<VRShMem> mShmem;
+  VRSharedState& mSharedState;
   VRHapticState mLastHapticState[kVRHapticsMaxCount];
   TimeStamp mFrameStartTime[kVRFrameTimingHistoryDepth];
 

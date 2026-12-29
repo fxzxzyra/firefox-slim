@@ -142,7 +142,6 @@ OpenVRSession::OpenVRSession()
       mVRCompositor(nullptr),
       mHapticPulseRemaining{},
       mHapticPulseIntensity{},
-      mIsWindowsMR(false),
       mControllerHapticStateMutex(
           "OpenVRSession::mControllerHapticStateMutex") {
   std::fill_n(mControllerDeviceIndex, kVRControllerMaxCount, OpenVRHand::None);
@@ -991,7 +990,6 @@ void OpenVRSession::GetControllerDeviceId(
         deviceId.Assign(charBuf);
         if (deviceId.Find("MRSOURCE") != kNotFound) {
           aId.AssignLiteral("Spatial Controller (Spatial Interaction Source) ");
-          mIsWindowsMR = true;
           isFound = true;
           aControllerType = VRControllerType::MSMR;
         }
@@ -1057,10 +1055,7 @@ void OpenVRSession::ProcessEvents(mozilla::gfx::VRSystemState& aSystemState) {
         break;
       case ::vr::EVREventType::VREvent_DriverRequestedQuit:
       case ::vr::EVREventType::VREvent_Quit:
-      // When SteamVR runtime haven't been launched before viewing VR,
-      // SteamVR will send a VREvent_ProcessQuit event. It will tell the parent
-      // process to shutdown the VR process, and we need to avoid it.
-      // case ::vr::EVREventType::VREvent_ProcessQuit:
+      // Ignore VREvent_ProcessQuit, which SteamVR can send at startup.
       case ::vr::EVREventType::VREvent_QuitAcknowledged:
         mShouldQuit = true;
         break;

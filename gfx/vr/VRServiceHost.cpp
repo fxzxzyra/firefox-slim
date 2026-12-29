@@ -56,9 +56,9 @@ void VRServiceHost::Refresh() {
   }
 }
 
-void VRServiceHost::CreateService(volatile VRExternalShmem* aShmem) {
+void VRServiceHost::CreateService(VRSharedState& aSharedState) {
   MOZ_RELEASE_ASSERT(!mVRService);
-  mVRService = VRService::Create(aShmem);
+  mVRService = VRService::Create(aSharedState);
 }
 
 void VRServiceHost::PuppetSubmit(const nsTArray<uint64_t>& aBuffer) {

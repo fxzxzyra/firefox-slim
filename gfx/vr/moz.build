@@ -14,7 +14,7 @@ EXPORTS += [
     "VRDisplayPresentation.h",
     "VRManager.h",
     "VRPuppetCommandBuffer.h",
-    "VRShMem.h",
+    "VRSharedState.h",
     "VRThread.h",
 ]
 
@@ -40,7 +40,6 @@ SOURCES += [
     "ipc/VRLayerParent.cpp",
     "VRManager.cpp",
     "VRPuppetCommandBuffer.cpp",
-    "VRShMem.cpp",
 ]
 
 DIRS += [

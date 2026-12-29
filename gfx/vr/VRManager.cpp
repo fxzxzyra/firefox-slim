@@ -9,7 +9,7 @@
 
 #include "GeckoProfiler.h"
 #include "VRManagerParent.h"
-#include "VRShMem.h"
+#include "VRSharedState.h"
 #include "VRThread.h"
 #include "gfxVR.h"
 #include "ipc/VRLayerParent.h"
@@ -117,7 +117,7 @@ VRManager::VRManager()
       mLastSubmittedFrameId(0),
       mLastStartedFrame(0),
       mRuntimeSupportFlags(VRDisplayCapabilityFlags::Cap_None),
-      mShmem(nullptr),
+      mSharedState(nullptr),
       mHapticPulseRemaining{},
       mDisplayInfo{},
       mLastUpdateDisplayInfo{},
@@ -135,12 +135,12 @@ VRManager::VRManager()
   // alive until we have shut down.
 }
 
-void VRManager::OpenShmem() {
-  if (mShmem == nullptr) {
-    mShmem = std::make_unique<VRShMem>();
-    mServiceHost->CreateService(mShmem->GetExternalShmem());
+void VRManager::PrepareSharedState() {
+  if (!mSharedState) {
+    mSharedState = std::make_unique<VRSharedState>();
+    mServiceHost->CreateService(*mSharedState);
   } else {
-    mShmem->ClearShMem();
+    mSharedState->Reset();
   }
 
   // Reset local information for new connection
@@ -158,7 +158,6 @@ VRManager::~VRManager() {
   MOZ_RELEASE_ASSERT(mState == VRManagerState::Disabled);
 
   mServiceHost->Shutdown();
-  mShmem = nullptr;
 }
 
 void VRManager::AddLayer(VRLayerParent* aLayer) {
@@ -402,7 +401,7 @@ void VRManager::CheckForInactiveTimeout() {
 }
 
 void VRManager::CheckForShutdown() {
-  // Check for remote end shutdown
+  // Check for service shutdown
   if (mDisplayInfo.mDisplayState.shutdown) {
     Shutdown();
   }
@@ -545,13 +544,6 @@ void VRManager::ProcessManagerState_Disabled() {
 void VRManager::ProcessManagerState_Stopping() {
   MOZ_RELEASE_ASSERT(mState == VRManagerState::Stopping);
   PullState();
-  /**
-   * In the case of Desktop, the VRService shuts itself down.
-   * Before it's finished stopping, it sets a flag in the ShMem
-   * to let VRManager know that it's done.  VRManager watches for
-   * this flag and transitions out of the VRManagerState::Stopping
-   * state to VRManagerState::Idle.
-   */
 }
 
 void VRManager::ProcessManagerState_Idle_StartEnumeration() {
@@ -584,7 +576,7 @@ void VRManager::ProcessManagerState_Idle_StartEnumeration() {
    */
   mLastDisplayEnumerationTime = TimeStamp::Now();
 
-  OpenShmem();
+  PrepareSharedState();
 
   mEnumerationRequested = false;
   // We must block until enumeration has completed in order
@@ -609,7 +601,7 @@ void VRManager::ProcessManagerState_Idle_StartEnumeration() {
 void VRManager::ProcessManagerState_Idle_StartRuntimeDetection() {
   MOZ_RELEASE_ASSERT(mState == VRManagerState::Idle);
 
-  OpenShmem();
+  PrepareSharedState();
   mBrowserState.detectRuntimesOnly = true;
   mRuntimeDetectionRequested = false;
 
@@ -636,10 +628,7 @@ void VRManager::ProcessManagerState_Idle() {
   MOZ_RELEASE_ASSERT(mState == VRManagerState::Idle);
 
   if (!mRuntimeDetectionCompleted) {
-    // Check if we should start detecting runtimes
-    // We must alwasy detect runtimes before doing anything
-    // else with the VR process.
-    // This will happen only once per browser startup.
+    // Detect runtimes once per browser startup, before enumerating devices.
     if (mRuntimeDetectionRequested || mEnumerationRequested) {
       ProcessManagerState_Idle_StartRuntimeDetection();
     }
@@ -655,13 +644,13 @@ void VRManager::ProcessManagerState_Idle() {
 
 void VRManager::ProcessManagerState_DetectRuntimes() {
   MOZ_RELEASE_ASSERT(mState == VRManagerState::RuntimeDetection);
-  MOZ_RELEASE_ASSERT(mShmem != nullptr);
+  MOZ_RELEASE_ASSERT(mSharedState != nullptr);
 
   PullState();
   if (mEnumerationCompleted) {
     /**
      * When mBrowserState.detectRuntimesOnly is set, the
-     * VRService and VR process will shut themselves down
+     * VRService will shut itself down
      * automatically after detecting runtimes.
      * mEnumerationCompleted is also used in this case,
      * but to mean "enumeration of runtimes" not
@@ -689,7 +678,7 @@ void VRManager::ProcessManagerState_DetectRuntimes() {
 
 void VRManager::ProcessManagerState_Enumeration() {
   MOZ_RELEASE_ASSERT(mState == VRManagerState::Enumeration);
-  MOZ_RELEASE_ASSERT(mShmem != nullptr);
+  MOZ_RELEASE_ASSERT(mSharedState != nullptr);
 
   PullState();
   if (mEnumerationCompleted) {
@@ -912,18 +901,17 @@ void VRManager::ResetPuppet(VRManagerParent* aManagerParent) {
   CheckForPuppetCompletion();
 }
 
-void VRManager::PullState(
-    const std::function<bool()>& aWaitCondition /* = nullptr */) {
-  if (mShmem != nullptr) {
-    mShmem->PullSystemState(mDisplayInfo.mDisplayState, mLastSensorState,
-                            &mDisplayInfo.mControllerState,
-                            mEnumerationCompleted, aWaitCondition);
+void VRManager::PullState() {
+  if (mSharedState) {
+    mSharedState->PullSystemState(mDisplayInfo.mDisplayState, mLastSensorState,
+                                  mDisplayInfo.mControllerState,
+                                  mEnumerationCompleted);
   }
 }
 
 void VRManager::PushState() {
-  if (mShmem != nullptr) {
-    mShmem->PushBrowserState(mBrowserState);
+  if (mSharedState) {
+    mSharedState->PushBrowserState(mBrowserState);
   }
 }
 
@@ -984,10 +972,6 @@ void VRManager::Shutdown() {
 
   mServiceHost->StopService();
   mState = VRManagerState::Idle;
-
-  // We will close Shmem in the DTOR to avoid
-  // mSubmitThread is still running but its shmem
-  // has been released.
 }
 
 void VRManager::ShutdownVRManagerParents() {
@@ -1139,7 +1123,7 @@ void VRManager::StopPresentation() {
 }
 
 bool VRManager::IsPresenting() {
-  if (mShmem) {
+  if (mSharedState) {
     return mDisplayInfo.mPresentingGroups != 0;
   }
   return false;

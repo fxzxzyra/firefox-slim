@@ -362,12 +362,6 @@ extern "C" MOZ_EXPORT const char* __tsan_default_suppressions() {
          "race:CamerasParent::ActorDestroy\n"
          "race:CamerasParent::DispatchToVideoCaptureThread\n"
 
-         // Bug 1623541
-         "race:VRShMem::PullSystemState\n"
-         "race:VRShMem::PushSystemState\n"
-         "race:VRShMem::PullBrowserState\n"
-         "race:VRShMem::PushBrowserState\n"
-
          // Bug 1682951
          "race:storage::Connection::Release\n"
 

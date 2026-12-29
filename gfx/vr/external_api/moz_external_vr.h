@@ -12,14 +12,7 @@
 
 #ifdef MOZILLA_INTERNAL_API
 
-// __STDC_WANT_LIB_EXT1__ required for memcpy_s
-#  ifndef __STDC_WANT_LIB_EXT1__
-#    define __STDC_WANT_LIB_EXT1__ 1
-#  endif  // __STDC_WANT_LIB_EXT1__
-
-static_assert(__STDC_WANT_LIB_EXT1__ == 1,
-              "__STDC_WANT_LIB_EXT1__ must be set");
-
+#  include <math.h>
 #  include <stddef.h>
 #  include <stdint.h>
 #  include <stdlib.h>
@@ -42,16 +35,6 @@ enum class GamepadCapabilityFlags : uint16_t;
 }  // namespace dom
 #endif  //  MOZILLA_INTERNAL_API
 namespace gfx {
-
-// If there is any change of "SHMEM_VERSION" or "kVRExternalVersion",
-// we need to change both of them at the same time.
-
-// TODO: we might need to use different names for the mutexes
-// and mapped files if we have both release and nightlies
-// running at the same time? Or...what if we have multiple
-// release builds running on same machine? (Bug 1563232)
-#define SHMEM_VERSION "0.0.12"
-static const int32_t kVRExternalVersion = 19;
 
 // We assign VR presentations to groups with a bitmask.
 // Currently, we will only display either content or chrome.
@@ -628,48 +611,7 @@ static_assert(std::is_trivial_v<VRHMDSensorState>);
 static_assert(std::is_trivial_v<VRControllerState>);
 static_assert(std::is_trivial_v<VRSystemState>);
 
-struct VRExternalShmem {
-  int32_t version;
-  int32_t size;
-  int64_t generationA;
-  VRSystemState state;
-  int64_t generationB;
-  int64_t geckoGenerationA;
-  int64_t servoGenerationA;
-  VRBrowserState geckoState;
-  VRBrowserState servoState;
-  int64_t geckoGenerationB;
-  int64_t servoGenerationB;
-#ifdef MOZILLA_INTERNAL_API
-  void Clear() volatile {
-/**
- * When possible we do a memset_s, which is explicitly safe for
- * the volatile, POD struct.  A memset may be optimized out by
- * the compiler and will fail to compile due to volatile keyword
- * propagation.
- *
- * A loop-based fallback is provided in case the toolchain does
- * not include STDC_LIB_EXT1 for memset_s.
- */
-#  ifdef __STDC_LIB_EXT1__
-    memset_s((void*)this, sizeof(VRExternalShmem), 0, sizeof(VRExternalShmem));
-#  else
-    size_t remaining = sizeof(VRExternalShmem);
-    volatile unsigned char* d = (volatile unsigned char*)this;
-    while (remaining--) {
-      *d++ = 0;
-    }
-#  endif
-  }
-#endif
-};
-
-// As we are memcpy'ing VRExternalShmem and its members around, it must be a POD
-// type
-static_assert(std::is_trivial_v<VRSystemState>);
 static_assert(std::is_trivial_v<VRBrowserState>);
-static_assert(std::is_trivial_v<VRExternalShmem>,
-              "VRExternalShmem must be a trivial type.");
 
 }  // namespace gfx
 }  // namespace mozilla

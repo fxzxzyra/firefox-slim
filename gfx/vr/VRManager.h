@@ -24,7 +24,7 @@ class VRLayerParent;
 class VRManagerParent;
 class VRServiceHost;
 class VRThread;
-class VRShMem;
+class VRSharedState;
 
 enum class VRManagerState : uint32_t {
   Disabled,  // All VRManager activity is stopped
@@ -97,7 +97,7 @@ class VRManager final {
   void ProcessManagerState_Enumeration();
   void ProcessManagerState_Active();
   void ProcessManagerState_Stopping();
-  void PullState(const std::function<bool()>& aWaitCondition = nullptr);
+  void PullState();
   void PushState();
   static uint32_t AllocateDisplayID();
   void DispatchVRDisplayInfoUpdate();
@@ -108,7 +108,7 @@ class VRManager final {
   void CheckForShutdown();
   void CheckWatchDog();
   void ExpireNavigationTransition();
-  void OpenShmem();
+  void PrepareSharedState();
   void UpdateHaptics(double aDeltaTime);
   void ClearHapticSlot(size_t aSlot);
   void StartFrame();
@@ -156,7 +156,7 @@ class VRManager final {
   uint64_t mLastStartedFrame;
   VRDisplayCapabilityFlags mRuntimeSupportFlags;
 
-  UniquePtr<VRShMem> mShmem;
+  UniquePtr<VRSharedState> mSharedState;
 
   RefPtr<VRServiceHost> mServiceHost;
 

@@ -6,7 +6,7 @@
 
 #include <cstring>  // for memcmp
 
-#include "../VRShMem.h"
+#include "../VRSharedState.h"
 #include "PuppetSession.h"
 #include "mozilla/BackgroundHangMonitor.h"
 #include "mozilla/StaticPrefs_dom.h"
@@ -42,24 +42,23 @@ bool IsImmersiveContentActive(const mozilla::gfx::VRBrowserState& aState) {
 }  // anonymous namespace
 
 /*static*/
-already_AddRefed<VRService> VRService::Create(
-    volatile VRExternalShmem* aShmem) {
-  RefPtr<VRService> service = new VRService(aShmem);
+already_AddRefed<VRService> VRService::Create(VRSharedState& aSharedState) {
+  RefPtr<VRService> service = new VRService(aSharedState);
   return service.forget();
 }
 
-VRService::VRService(volatile VRExternalShmem* aShmem)
+VRService::VRService(VRSharedState& aSharedState)
     : mSystemState{},
       mBrowserState{},
       mShutdownRequested(false),
-      mShmem(std::make_unique<VRShMem>(aShmem)),
+      mSharedState(aSharedState),
       mLastHapticState{},
       mFrameStartTime{} {}
 
 VRService::~VRService() { Stop(); }
 
 void VRService::Refresh() {
-  if (mShmem->IsDisplayStateShutdown()) {
+  if (mSharedState.IsDisplayStateShutdown()) {
     Stop();
   }
 }
@@ -75,7 +74,7 @@ void VRService::Start() {
      * enumeration has been completed.
      */
     memset(&mSystemState, 0, sizeof(mSystemState));
-    PushState(mSystemState);
+    mSharedState.PushSystemState(mSystemState);
     RefPtr<VRService> self = this;
     nsCOMPtr<nsIThread> thread;
     nsresult rv = NS_NewNamedThread(
@@ -140,7 +139,7 @@ void VRService::ServiceInitialize() {
     return;
   }
   // Get initial state from the browser
-  PullState(mBrowserState);
+  mSharedState.PullBrowserState(mBrowserState);
 
   // Try to start a VRSession
   UniquePtr<VRSession> session;
@@ -178,7 +177,7 @@ void VRService::ServiceInitialize() {
     // that it should resolve any promises in the WebVR/WebXR API
     // waiting for hardware detection.
     mSystemState.enumerationCompleted = true;
-    PushState(mSystemState);
+    mSharedState.PushSystemState(mSystemState);
 
     mServiceThread->Dispatch(
         NewRunnableMethod("gfx::VRService::ServiceWaitForImmersive", this,
@@ -201,7 +200,7 @@ void VRService::ServiceInitialize() {
           StaticPrefs::dom_vr_external_notdetected_timeout();
     }
     mSystemState.displayState.shutdown = true;
-    PushState(mSystemState);
+    mSharedState.PushSystemState(mSystemState);
   }
 }
 
@@ -218,7 +217,7 @@ void VRService::ServiceShutdown() {
     mSystemState.displayState.minRestartInterval =
         StaticPrefs::dom_vr_external_quit_timeout();
   }
-  PushState(mSystemState);
+  mSharedState.PushSystemState(mSystemState);
   mSession = nullptr;
 }
 
@@ -227,8 +226,8 @@ void VRService::ServiceWaitForImmersive() {
   MOZ_RELEASE_ASSERT(mSession);
 
   mSession->ProcessEvents(mSystemState);
-  PushState(mSystemState);
-  PullState(mBrowserState);
+  mSharedState.PushSystemState(mSystemState);
+  mSharedState.PullBrowserState(mBrowserState);
 
   if (mSession->ShouldQuit() || mShutdownRequested) {
     // Shut down
@@ -238,7 +237,7 @@ void VRService::ServiceWaitForImmersive() {
     // Enter Immersive Mode
     mSession->StartPresentation();
     mSession->StartFrame(mSystemState);
-    PushState(mSystemState);
+    mSharedState.PushSystemState(mSystemState);
 
     mServiceThread->Dispatch(
         NewRunnableMethod("gfx::VRService::ServiceImmersiveMode", this,
@@ -257,8 +256,8 @@ void VRService::ServiceImmersiveMode() {
 
   mSession->ProcessEvents(mSystemState);
   UpdateHaptics();
-  PushState(mSystemState);
-  PullState(mBrowserState);
+  mSharedState.PushSystemState(mSystemState);
+  mSharedState.PullBrowserState(mBrowserState);
 
   if (mSession->ShouldQuit() || mShutdownRequested) {
     // Shut down
@@ -293,7 +292,7 @@ void VRService::ServiceImmersiveMode() {
     size_t historyIndex =
         mSystemState.sensorState.inputFrameID % std::size(mFrameStartTime);
     mFrameStartTime[historyIndex] = TimeStamp::Now();
-    PushState(mSystemState);
+    mSharedState.PushSystemState(mSystemState);
   }
 
   // Continue immersive mode
@@ -338,12 +337,4 @@ void VRService::UpdateHaptics() {
     // Record the state for comparison in the next run
     memcpy(&lastState, &state, sizeof(VRHapticState));
   }
-}
-
-void VRService::PushState(const mozilla::gfx::VRSystemState& aState) {
-  mShmem->PushSystemState(aState);
-}
-
-void VRService::PullState(mozilla::gfx::VRBrowserState& aState) {
-  mShmem->PullBrowserState(aState);
 }

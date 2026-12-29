@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include "VRService.h"
-#include "VRShMem.h"
+#include "VRSharedState.h"
 #include "gtest/gtest.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/ScopeExit.h"
@@ -11,93 +11,68 @@
 using namespace mozilla;
 using namespace mozilla::gfx;
 
-TEST(VRState, BorrowedStateDoesNotOwnStorage)
+TEST(VRState, BrowserInputIsConsumedOnce)
 {
-  VRShMem owner;
-  auto* storage = owner.GetExternalShmem();
-  {
-    VRShMem service(storage);
-    VRBrowserState input{};
-    input.detectRuntimesOnly = true;
-    owner.PushBrowserState(input);
-    VRBrowserState output{};
-    service.PullBrowserState(output);
-    EXPECT_TRUE(output.detectRuntimesOnly);
-  }
-  VRSystemState state{};
-  state.enumerationCompleted = true;
-  owner.PushSystemState(state);
-  EXPECT_TRUE(storage->state.enumerationCompleted);
-}
-
-TEST(VRState, IncompleteBrowserSnapshotPreservesLastState)
-{
-  VRShMem owner;
-  VRShMem service(owner.GetExternalShmem());
+  VRSharedState shared;
   VRBrowserState input{};
   input.detectRuntimesOnly = true;
-  owner.PushBrowserState(input);
+  shared.PushBrowserState(input);
   VRBrowserState output{};
-  service.PullBrowserState(output);
+  shared.PullBrowserState(output);
   ASSERT_TRUE(output.detectRuntimesOnly);
 
-  auto* storage = owner.GetExternalShmem();
-  storage->geckoGenerationA = storage->geckoGenerationA + 1;
-  storage->geckoState.detectRuntimesOnly = false;
-  service.PullBrowserState(output);
+  output.detectRuntimesOnly = false;
+  shared.PullBrowserState(output);
+  EXPECT_FALSE(output.detectRuntimesOnly);
+}
+
+TEST(VRState, ResetDiscardsPendingBrowserInput)
+{
+  VRSharedState shared;
+  VRBrowserState input{};
+  input.detectRuntimesOnly = true;
+  shared.PushBrowserState(input);
+  shared.Reset();
+  VRBrowserState output{};
+  shared.PullBrowserState(output);
+  EXPECT_FALSE(output.detectRuntimesOnly);
+
+  shared.PushBrowserState(input);
+  shared.PullBrowserState(output);
   EXPECT_TRUE(output.detectRuntimesOnly);
-  storage->geckoGenerationB = storage->geckoGenerationA;
-  service.PullBrowserState(output);
-  EXPECT_FALSE(output.detectRuntimesOnly);
 }
 
-TEST(VRState, ResetPublishesNewBrowserState)
+TEST(VRState, SystemSnapshotRemainsAvailableUntilReset)
 {
-  VRShMem owner;
-  VRShMem service(owner.GetExternalShmem());
-  VRBrowserState input{};
-  input.detectRuntimesOnly = true;
-  owner.PushBrowserState(input);
-  VRBrowserState output{};
-  service.PullBrowserState(output);
-  ASSERT_TRUE(output.detectRuntimesOnly);
-
-  owner.ClearShMem();
-  input.detectRuntimesOnly = false;
-  owner.PushBrowserState(input);
-  service.PullBrowserState(output);
-  EXPECT_FALSE(output.detectRuntimesOnly);
-}
-
-TEST(VRState, IncompleteSystemSnapshotPreservesLastState)
-{
-  VRShMem owner;
-  VRShMem service(owner.GetExternalShmem());
+  VRSharedState shared;
   VRSystemState input{};
   input.displayState.isConnected = true;
   input.sensorState.inputFrameID = 42;
+  input.controllerState[0].numHaptics = 2;
   input.enumerationCompleted = true;
-  service.PushSystemState(input);
-  VRDisplayState display{};
-  VRHMDSensorState sensor{};
-  std::array<VRControllerState, kVRControllerMaxCount> controllers{};
-  bool enumerated = false;
-  owner.PullSystemState(display, sensor, &controllers, enumerated);
-  ASSERT_TRUE(display.isConnected);
-  ASSERT_EQ(sensor.inputFrameID, 42U);
-  ASSERT_TRUE(enumerated);
+  shared.PushSystemState(input);
 
-  auto* storage = owner.GetExternalShmem();
-  storage->generationA = storage->generationA + 1;
-  storage->state.displayState.isConnected = false;
-  storage->state.sensorState.inputFrameID = 43;
-  owner.PullSystemState(display, sensor, &controllers, enumerated);
-  EXPECT_TRUE(display.isConnected);
-  EXPECT_EQ(sensor.inputFrameID, 42U);
-  storage->generationB = storage->generationA;
-  owner.PullSystemState(display, sensor, &controllers, enumerated);
-  EXPECT_FALSE(display.isConnected);
-  EXPECT_EQ(sensor.inputFrameID, 43U);
+  for (int read = 0; read < 2; ++read) {
+    VRSystemState output{};
+    shared.PullSystemState(output.displayState, output.sensorState,
+                           output.controllerState, output.enumerationCompleted);
+    EXPECT_TRUE(output.displayState.isConnected);
+    EXPECT_EQ(output.sensorState.inputFrameID, 42U);
+    EXPECT_EQ(output.controllerState[0].numHaptics, 2U);
+    EXPECT_TRUE(output.enumerationCompleted);
+  }
+
+  input.displayState.shutdown = true;
+  shared.PushSystemState(input);
+  ASSERT_TRUE(shared.IsDisplayStateShutdown());
+  shared.Reset();
+  EXPECT_FALSE(shared.IsDisplayStateShutdown());
+  VRSystemState output{};
+  output.sensorState.inputFrameID = 7;
+  shared.PullSystemState(output.displayState, output.sensorState,
+                         output.controllerState, output.enumerationCompleted);
+  EXPECT_EQ(output.sensorState.inputFrameID, 7U);
+  EXPECT_FALSE(output.enumerationCompleted);
 }
 
 TEST(VRState, ServiceCanRestartWithBorrowedStorage)
@@ -113,21 +88,25 @@ TEST(VRState, ServiceCanRestartWithBorrowedStorage)
     }
   });
 
-  VRShMem owner;
-  auto* storage = owner.GetExternalShmem();
-  RefPtr<VRService> service = VRService::Create(storage);
+  VRSharedState shared;
+  RefPtr<VRService> service = VRService::Create(shared);
   for (int restart = 0; restart < 2; ++restart) {
-    owner.ClearShMem();
+    shared.Reset();
     VRBrowserState input{};
-    owner.PushBrowserState(input);
+    shared.PushBrowserState(input);
     service->Start();
     service->Stop();
-    EXPECT_EQ(owner.GetExternalShmem(), storage);
-    EXPECT_GT(storage->generationA, 0);
+    VRSystemState output{};
+    output.sensorState.inputFrameID = UINT64_MAX;
+    shared.PullSystemState(output.displayState, output.sensorState,
+                           output.controllerState, output.enumerationCompleted);
+    EXPECT_NE(output.sensorState.inputFrameID, UINT64_MAX);
   }
   service = nullptr;
   VRBrowserState input{};
   input.detectRuntimesOnly = true;
-  owner.PushBrowserState(input);
-  EXPECT_TRUE(storage->geckoState.detectRuntimesOnly);
+  shared.PushBrowserState(input);
+  VRBrowserState output{};
+  shared.PullBrowserState(output);
+  EXPECT_TRUE(output.detectRuntimesOnly);
 }

@@ -11,8 +11,8 @@
 #include "nsTArray.h"
 
 namespace mozilla::gfx {
-struct VRExternalShmem;
 class VRService;
+class VRSharedState;
 
 class VRServiceHost {
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(VRServiceHost)
@@ -24,7 +24,7 @@ class VRServiceHost {
   void StartService();
   void StopService();
   void Shutdown();
-  void CreateService(volatile VRExternalShmem* aShmem);
+  void CreateService(VRSharedState& aSharedState);
   void CheckForPuppetCompletion();
   void PuppetSubmit(const nsTArray<uint64_t>& aBuffer);
   void PuppetReset();

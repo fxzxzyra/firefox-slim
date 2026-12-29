@@ -56,7 +56,6 @@ class OpenVRSession : public VRSession {
   ControllerInfo mControllerHand[OpenVRHand::Total];
   float mHapticPulseRemaining[kVRControllerMaxCount][kNumOpenVRHaptics];
   float mHapticPulseIntensity[kVRControllerMaxCount][kNumOpenVRHaptics];
-  bool mIsWindowsMR;
   TimeStamp mLastHapticUpdate;
 
   static void HapticTimerCallback(nsITimer* aTimer, void* aClosure);
