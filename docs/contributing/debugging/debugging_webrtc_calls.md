@@ -1009,10 +1009,6 @@ provided below to help one navigate.
      - WebRTC (various)
      - libwebrtc handles many aspects of WebRTC calls above the transport layer and below the presentation layer
      -
-   * - :searchfox:`third_party/rust/webrtc-sdp`
-     - Signalling
-     - webrtc-sdp is a Rust implementation of a WebRTC-only SDP parser
-     -
    * - :searchfox:`third_party/sipcc`
      - Signalling
      - sipcc is a C implementation of a general SDP parser

@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#include "sdp/SipccSdpParser.h"
+#include "sdp/SdpParser.h"
 
 #include <memory>
 #include <utility>
@@ -18,23 +18,17 @@ extern "C" {
 
 void sipcc_sdp_parser_results_handler(void* context, uint32_t line,
                                       const char* message) {
-  auto* results = static_cast<UniquePtr<InternalResults>*>(context);
-  std::string err(message);
-  (*results)->AddParseError(line, err);
+  static_cast<SdpParser::Results*>(context)->AddParseError(line, message);
 }
 
 }  // extern "C"
 
-const std::string& SipccSdpParser::ParserName() {
-  static const std::string SIPCC_NAME = "SIPCC";
-  return SIPCC_NAME;
-}
-
-UniquePtr<SdpParser::Results> SipccSdpParser::Parse(const std::string& aText) {
-  auto results = std::make_unique<InternalResults>(Name());
+UniquePtr<SdpParser::Results> SdpParser::Parse(const std::string& aText) {
+  auto results = std::make_unique<Results>();
   sdp_conf_options_t* sipcc_config = sdp_init_config();
   if (!sipcc_config) {
-    return UniquePtr<SdpParser::Results>();
+    results->AddParseError(0, "Cannot initialize SDP configuration");
+    return results;
   }
 
   sdp_nettype_supported(sipcc_config, SDP_NT_INTERNET, true);
@@ -54,7 +48,7 @@ UniquePtr<SdpParser::Results> SipccSdpParser::Parse(const std::string& aText) {
   sdp_require_session_name(sipcc_config, false);
 
   sdp_config_set_error_handler(sipcc_config, &sipcc_sdp_parser_results_handler,
-                               &results);
+                               results.get());
 
   // Takes ownership of |sipcc_config| iff it succeeds
   sdp_t* sdp = sdp_init_description(sipcc_config);
@@ -75,14 +69,10 @@ UniquePtr<SdpParser::Results> SipccSdpParser::Parse(const std::string& aText) {
   bool success = sipccSdp->Load(sdp, *results);
   sdp_free_description(sdp);
   if (success) {
-    results->SetSdp(UniquePtr<mozilla::Sdp>(std::move(sipccSdp)));
+    results->mSdp = std::move(sipccSdp);
   }
 
   return results;
-}
-
-bool SipccSdpParser::IsNamed(const std::string& aName) {
-  return aName == ParserName();
 }
 
 }  // namespace mozilla

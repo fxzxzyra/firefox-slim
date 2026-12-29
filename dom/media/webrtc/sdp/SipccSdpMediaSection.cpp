@@ -12,8 +12,8 @@ extern "C" {
 
 namespace mozilla {
 
-bool LoadBandwidths(sdp_t* sdp, const uint16_t level, InternalResults& results,
-                    SdpBandwidths& bandwidths) {
+bool LoadBandwidths(sdp_t* sdp, const uint16_t level,
+                    SdpParser::Results& results, SdpBandwidths& bandwidths) {
   size_t count = sdp_get_num_bw_lines(sdp, level);
   for (size_t i = 1; i <= count; ++i) {
     sdp_bw_modifier_e bwtype = sdp_get_bw_modifier(sdp, level, i);
@@ -35,7 +35,7 @@ SipccSdpMediaSection::SipccSdpMediaSection(
                      aOrig.SipccAttributeList(), sessionLevel))) {}
 
 bool SipccSdpMediaSection::Load(sdp_t* sdp, const uint16_t level,
-                                InternalResults& results) {
+                                SdpParser::Results& results) {
   switch (sdp_get_media_type(sdp, level)) {
     case SDP_MEDIA_AUDIO:
       mMediaTypeInfo = {.type = kAudio};
@@ -94,7 +94,7 @@ bool SipccSdpMediaSection::Load(sdp_t* sdp, const uint16_t level,
 }
 
 bool SipccSdpMediaSection::LoadProtocol(sdp_t* sdp, const uint16_t level,
-                                        InternalResults& results) {
+                                        SdpParser::Results& results) {
   switch (sdp_get_media_transport(sdp, level)) {
     case SDP_TRANSPORT_RTPAVP:
       mProtocol = kRtpAvp;
@@ -139,7 +139,7 @@ bool SipccSdpMediaSection::LoadProtocol(sdp_t* sdp, const uint16_t level,
 }
 
 bool SipccSdpMediaSection::LoadFormats(sdp_t* sdp, const uint16_t level,
-                                       InternalResults& results) {
+                                       SdpParser::Results& results) {
   sdp_media_e mtype = sdp_get_media_type(sdp, level);
 
   if (mtype == SDP_MEDIA_APPLICATION) {
@@ -183,8 +183,8 @@ bool SipccSdpMediaSection::LoadFormats(sdp_t* sdp, const uint16_t level,
   return true;
 }
 
-bool SipccSdpMediaSection::ValidateSimulcast(sdp_t* sdp, const uint16_t level,
-                                             InternalResults& results) const {
+bool SipccSdpMediaSection::ValidateSimulcast(
+    sdp_t* sdp, const uint16_t level, SdpParser::Results& results) const {
   if (!GetAttributeList().HasAttribute(SdpAttribute::kSimulcastAttribute)) {
     return true;
   }
@@ -204,7 +204,7 @@ bool SipccSdpMediaSection::ValidateSimulcast(sdp_t* sdp, const uint16_t level,
 bool SipccSdpMediaSection::ValidateSimulcastVersions(
     sdp_t* sdp, const uint16_t level,
     const SdpSimulcastAttribute::Versions& versions,
-    const sdp::Direction direction, InternalResults& results) const {
+    const sdp::Direction direction, SdpParser::Results& results) const {
   for (const SdpSimulcastAttribute::Version& version : versions) {
     for (const SdpSimulcastAttribute::Encoding& encoding : version.choices) {
       const SdpRidAttributeList::Rid* ridAttr = FindRid(encoding.rid);
@@ -221,7 +221,7 @@ bool SipccSdpMediaSection::ValidateSimulcastVersions(
 }
 
 bool SipccSdpMediaSection::LoadConnection(sdp_t* sdp, uint16_t level,
-                                          InternalResults& results) {
+                                          SdpParser::Results& results) {
   if (!sdp_connection_valid(sdp, level)) {
     level = SDP_SESSION_LEVEL;
     if (!sdp_connection_valid(sdp, level)) {

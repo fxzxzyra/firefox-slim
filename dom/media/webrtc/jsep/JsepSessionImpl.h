@@ -15,7 +15,6 @@
 #include "jsep/JsepTrack.h"
 #include "jsep/JsepTransceiver.h"
 #include "jsep/SsrcGenerator.h"
-#include "sdp/HybridSdpParser.h"
 #include "sdp/SdpHelper.h"
 
 namespace mozilla {
@@ -71,8 +70,7 @@ class JsepSessionImpl : public JsepSession, public JsepSessionCopyableStuff {
   JsepSessionImpl(const std::string& name, UniquePtr<JsepUuidGenerator> uuidgen)
       : JsepSession(name),
         mUuidGen(std::move(uuidgen)),
-        mSdpHelper(&mLastError),
-        mParser(std::make_unique<HybridSdpParser>()) {}
+        mSdpHelper(&mLastError) {}
 
   JsepSessionImpl(const JsepSessionImpl& aOrig);
 
@@ -293,7 +291,6 @@ class JsepSessionImpl : public JsepSession, public JsepSessionCopyableStuff {
   UniquePtr<Sdp> mPendingRemoteDescription;
   nsTArray<UniquePtr<JsepCodecDescription>> mSupportedCodecs;
   SdpHelper mSdpHelper;
-  UniquePtr<SdpParser> mParser;
 };
 
 }  // namespace mozilla

@@ -15,10 +15,8 @@ extern "C" {
 
 namespace mozilla {
 
-class SipccSdpParser;
-
 class SipccSdp final : public SdpImpl {
-  friend class SipccSdpParser;
+  friend class SdpParser;
 
  public:
   explicit SipccSdp(const SdpOrigin& origin)
@@ -29,8 +27,6 @@ class SipccSdp final : public SdpImpl {
   virtual UniquePtr<Sdp> Clone() const override;
 
  private:
-  using InternalResults = SdpParser::InternalResults;
-
   SipccSdp() : SipccSdp(SdpOrigin("", 0, 0, sdp::kIPv4, "")) {}
 
   UniquePtr<SdpMediaSectionImpl> CreateMediaSection(
@@ -44,8 +40,8 @@ class SipccSdp final : public SdpImpl {
     return *static_cast<const SipccSdpAttributeList*>(mAttributeList.get());
   }
 
-  bool Load(sdp_t* sdp, InternalResults& results);
-  bool LoadOrigin(sdp_t* sdp, InternalResults& results);
+  bool Load(sdp_t* sdp, SdpParser::Results& results);
+  bool LoadOrigin(sdp_t* sdp, SdpParser::Results& results);
 };
 
 }  // namespace mozilla

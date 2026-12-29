@@ -14,8 +14,6 @@ LOCAL_INCLUDES += [
 ]
 
 UNIFIED_SOURCES += [
-    "HybridSdpParser.cpp",
-    "ParsingResultComparer.cpp",
     "SdpAttribute.cpp",
     "SdpAttributeListImpl.cpp",
     "SdpHelper.cpp",
@@ -23,39 +21,15 @@ UNIFIED_SOURCES += [
     "SdpLog.cpp",
     "SdpMediaSection.cpp",
     "SdpMediaSectionImpl.cpp",
-    "SdpPref.cpp",
+    "SdpParser.cpp",
     "SipccSdp.cpp",
     "SipccSdpAttributeList.cpp",
     "SipccSdpMediaSection.cpp",
-    "SipccSdpParser.cpp",
 ]
-
-SOURCES += [
-    # Building these as part of the unified build leads to multiply defined
-    # symbols on windows.
-    "RsdparsaSdp.cpp",
-    "RsdparsaSdpAttributeList.cpp",
-    "RsdparsaSdpMediaSection.cpp",
-    "RsdparsaSdpParser.cpp",
-]
-
-if CONFIG["COMPILE_ENVIRONMENT"]:
-    CbindgenHeader("RsdparsaSdpInc.h", inputs=["/dom/media/webrtc/sdp/rsdparsa_capi"])
-
-    EXPORTS.sdp += [
-        "!RsdparsaSdpInc.h",
-    ]
 
 FINAL_LIBRARY = "xul"
 
 SOURCE_HEADERS += [
-    "HybridSdpParser.h",
-    "ParsingResultComparer.h",
-    "RsdparsaSdp.h",
-    "RsdparsaSdpAttributeList.h",
-    "RsdparsaSdpGlue.h",
-    "RsdparsaSdpMediaSection.h",
-    "RsdparsaSdpParser.h",
     "Sdp.h",
     "SdpAttribute.h",
     "SdpAttributeList.h",
@@ -67,9 +41,7 @@ SOURCE_HEADERS += [
     "SdpMediaSection.h",
     "SdpMediaSectionImpl.h",
     "SdpParser.h",
-    "SdpPref.h",
     "SipccSdp.h",
     "SipccSdpAttributeList.h",
     "SipccSdpMediaSection.h",
-    "SipccSdpParser.h",
 ]

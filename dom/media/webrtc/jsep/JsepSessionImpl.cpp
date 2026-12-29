@@ -22,8 +22,8 @@
 #include "nspr.h"
 #include "nss.h"
 #include "pk11pub.h"
-#include "sdp/HybridSdpParser.h"
 #include "sdp/SdpImpl.h"
+#include "sdp/SdpParser.h"
 #include "transport/logging.h"
 
 namespace mozilla {
@@ -75,8 +75,7 @@ JsepSessionImpl::JsepSessionImpl(const JsepSessionImpl& aOrig)
       mPendingRemoteDescription(aOrig.mPendingRemoteDescription
                                     ? aOrig.mPendingRemoteDescription->Clone()
                                     : nullptr),
-      mSdpHelper(&mLastError),
-      mParser(std::make_unique<HybridSdpParser>()) {
+      mSdpHelper(&mLastError) {
   for (const auto& codec : aOrig.mSupportedCodecs) {
     mSupportedCodecs.EmplaceBack(codec->Clone());
   }
@@ -1593,11 +1592,11 @@ nsresult JsepSessionImpl::CopyPreviousTransportParams(
 
 JsepSession::Result JsepSessionImpl::ParseSdp(const std::string& sdp,
                                               UniquePtr<Sdp>* parsedp) {
-  auto results = mParser->Parse(sdp);
+  auto results = SdpParser::Parse(sdp);
   auto parsed = std::move(results->Sdp());
   mLastSdpParsingErrors = results->Errors();
   if (!parsed) {
-    std::string error = results->ParserName() + " Failed to parse SDP: ";
+    std::string error = "SIPCC Failed to parse SDP: ";
     mSdpHelper.AppendSdpParseErrors(mLastSdpParsingErrors, &error);
     Maybe<size_t> lineNumber;
     if (!mLastSdpParsingErrors.empty()) {

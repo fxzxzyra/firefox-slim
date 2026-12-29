@@ -131,7 +131,6 @@ clippy:
         - modules/libpref/parser/
         - tools/profiler/rust-helper/
         - toolkit/library/rust/shared/
-        - dom/media/webrtc/sdp/rsdparsa_capi/
         - intl/encoding_glue/
         - storage/variant/
         # nsstring

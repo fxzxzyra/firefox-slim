@@ -7,13 +7,11 @@
 #define GTEST_HAS_RTTI 0
 #include "gtest/gtest.h"
 #include "nss.h"
-#include "sdp/ParsingResultComparer.h"
-#include "sdp/RsdparsaSdpParser.h"
 #include "sdp/SdpAttribute.h"
 #include "sdp/SdpHelper.h"
 #include "sdp/SdpImpl.h"
 #include "sdp/SdpMediaSection.h"
-#include "sdp/SipccSdpParser.h"
+#include "sdp/SdpParser.h"
 #include "ssl.h"
 
 extern "C" {
@@ -25,15 +23,6 @@ extern "C" {
 #  undef CRLF
 #endif
 #define CRLF "\r\n"
-
-#define SKIP_TEST_WITH_RUST_PARSER      \
-  if (!::testing::get<1>(GetParam())) { \
-    return;                             \
-  }
-#define SKIP_TEST_WITH_SIPCC_PARSER \
-  if (ResultsAreFromSipcc()) {      \
-    return;                         \
-  }
 
 // If you want to see the SDP as it is parsed
 // #define DEBUG_DISPLAY_SDP
@@ -1565,22 +1554,12 @@ TEST_F(SdpTest, parseExtmapAllowMixed) {
                                   SDP_SESSION_LEVEL, 0));
 }
 
-class NewSdpTest
-    : public ::testing::Test,
-      public ::testing::WithParamInterface< ::testing::tuple<bool, bool> > {
+class NewSdpTest : public ::testing::TestWithParam<bool> {
  public:
-  NewSdpTest() = default;
-
-  void ParseSdp(const std::string& sdp, bool expectSuccess = true,
-                bool expectEqual = true) {
-    UniquePtr<SdpParser> firstParser(new RsdparsaSdpParser());
-    UniquePtr<SdpParser> secondParser(new SipccSdpParser());
-    if (::testing::get<1>(GetParam())) {
-      firstParser.swap(secondParser);
-    }
-    mResults = firstParser->Parse(sdp);
+  void ParseSdp(const std::string& sdp, bool expectSuccess = true) {
+    mResults = SdpParser::Parse(sdp);
 #ifdef DEBUG_DISPLAY_SDP
-    std::cout << firstParser->Name() << " Parsing SDP:" << std::endl;
+    std::cout << "Parsing SDP:" << std::endl;
     std::stringstream sdpStream(sdp);
     std::string line;
     size_t lineNumber = 0;
@@ -1594,7 +1573,7 @@ class NewSdpTest
 #endif
     // Are we configured to do a parse and serialize before actually
     // running the test?
-    if (::testing::get<0>(GetParam())) {
+    if (GetParam()) {
       if (expectSuccess) {
         ASSERT_TRUE(!!mResults->Sdp())
         << "Parse failed on first pass: " << SerializeParseErrors();
@@ -1604,7 +1583,7 @@ class NewSdpTest
         std::stringstream os, os2;
         // Serialize and re-parse
         mResults->Sdp()->Serialize(os);
-        const auto secondResults = secondParser->Parse(os.str());
+        const auto secondResults = SdpParser::Parse(os.str());
         // Whether we expected the parse to work or not, it should
         // succeed the second time if it succeeded the first.
         ASSERT_TRUE(!!secondResults->Sdp())
@@ -1613,15 +1592,7 @@ class NewSdpTest
         << "Errors were: " << IntSerializeParseErrors(secondResults);
         // Serialize again and compare
         secondResults->Sdp()->Serialize(os2);
-        if (expectEqual) {
-          ASSERT_EQ(os.str(), os2.str())
-              << "FIRST IS " << mResults->ParserName() << ", SECOND IS "
-              << secondResults->ParserName();
-        } else {
-          ASSERT_NE(os.str(), os2.str())
-              << "FIRST IS " << mResults->ParserName() << ", SECOND IS "
-              << secondResults->ParserName();
-        }
+        ASSERT_EQ(os.str(), os2.str());
       }
     }
 
@@ -1629,7 +1600,7 @@ class NewSdpTest
       ASSERT_TRUE(!!mResults->Sdp())
       << "Parse failed: " << SerializeParseErrors();
       ASSERT_EQ(0U, ParseErrorCount())
-          << "Got unexpected parse errors/warnings: " << SerializeParseErrors();
+          << "Got unexpected parse errors: " << SerializeParseErrors();
     }
   }
   const UniquePtr<class Sdp>& Sdp() const {
@@ -1638,7 +1609,6 @@ class NewSdpTest
   }
 
   size_t ParseErrorCount() const { return mResults->Errors().size(); }
-  size_t ParseWarningCount() const { return mResults->Warnings().size(); }
 
   std::string IntSerializeParseErrors(
       const UniquePtr<SdpParser::Results>& aResults) const {
@@ -1651,19 +1621,6 @@ class NewSdpTest
   // For streaming parse errors
   std::string SerializeParseErrors() const {
     return IntSerializeParseErrors(mResults);
-  }
-
-  std::string IntSerializeParseWarnings(
-      const UniquePtr<SdpParser::Results>& aResults) const {
-    std::stringstream output;
-    for (const auto& e : aResults->Warnings()) {
-      output << e.first << ": " << e.second << std::endl;
-    }
-    return output.str();
-  }
-
-  std::string SerializeParseWarnings() const {
-    return IntSerializeParseWarnings(mResults);
   }
 
   void CheckRtpmap(const std::string& expected_pt,
@@ -1723,10 +1680,6 @@ class NewSdpTest
     std::stringstream str;
     attr.Serialize(str);
     ASSERT_EQ(expected, str.str());
-  }
-
-  bool ResultsAreFromSipcc() const {
-    return mResults && SipccSdpParser::IsNamed(mResults->ParserName());
   }
 
   mozilla::UniquePtr<SdpParser::Results> mResults;
@@ -1796,7 +1749,6 @@ TEST_P(NewSdpTest, CheckOriginGetAddress) {
 }
 
 TEST_P(NewSdpTest, parseSessionInformation) {
-  SKIP_TEST_WITH_SIPCC_PARSER
   ParseSdp(
       "v=0\r\n"
       "o=- 4294967296 2 IN IP4 127.0.0.1\r\n"
@@ -1809,7 +1761,6 @@ TEST_P(NewSdpTest, parseSessionInformation) {
 }
 
 TEST_P(NewSdpTest, parseMediaInformation) {
-  SKIP_TEST_WITH_SIPCC_PARSER
   ParseSdp(
       "v=0\r\n"
       "o=- 4294967296 2 IN IP4 127.0.0.1\r\n"
@@ -2175,10 +2126,6 @@ TEST_P(NewSdpTest, Av1AudioVideoSdpParseLinefeedOnly) {
 TEST_P(NewSdpTest, CheckAv1Fmtp) {
   // https://aomediacodec.github.io/av1-rtp-spec/#sdp-parameters
   // Out-of-range parameters are ignored.
-  // This changed from being rejected by webrtc-sdp, to bring the two
-  // parsers in line with each other, before switching over to using
-  // webrtc-sdp exclusively. We can then address the differences one
-  // by one. See bug 2067241.
   for (const auto* outOfRange : {"profile=3", "level-idx=32", "tier=2"}) {
     ParseSdp(
         kVideoSdp + "a=rtpmap:99 AV1/90000\r\na=fmtp:99 " + outOfRange + "\r\n",
@@ -2771,20 +2718,8 @@ TEST_P(NewSdpTest, CheckRedNoFmtp) {
 }
 
 TEST_P(NewSdpTest, CheckRedEmptyFmtp) {
-  // if serializing and re-parsing, we expect errors
-  if (::testing::get<0>(GetParam())) {
-    ParseSdp(kVideoWithRedAndUlpfecSdp + "a=fmtp:122" CRLF, false);
-  } else {
-    ParseSdp(kVideoWithRedAndUlpfecSdp + "a=fmtp:122" CRLF, false);
-
-    if (ResultsAreFromSipcc()) {
-      ASSERT_NE(0U, ParseErrorCount());
-    } else {
-      // This is the branch for the rust parser to check for warnings, as the
-      // rust parser will give a warning at that point instead of an error.
-      ASSERT_NE(0U, ParseWarningCount());
-    }
-  }
+  ParseSdp(kVideoWithRedAndUlpfecSdp + "a=fmtp:122" CRLF, false);
+  ASSERT_NE(0U, ParseErrorCount());
 
   ASSERT_TRUE(!!Sdp())
   << "Parse failed: " << SerializeParseErrors();
@@ -3015,6 +2950,7 @@ TEST_P(NewSdpTest, CheckOpusFmtpPtime) {
 
   const auto& opus =
       static_cast<const SdpFmtpAttributeList::OpusParameters&>(*params);
+  ASSERT_EQ(48000U, opus.maxplaybackrate);
   ASSERT_EQ(40U, opus.frameSizeMs);
   ASSERT_EQ(10U, opus.minFrameSizeMs);
   ASSERT_EQ(60U, opus.maxFrameSizeMs);
@@ -3222,9 +3158,6 @@ TEST_P(NewSdpTest, CheckMsid) {
 }
 
 TEST_P(NewSdpTest, CheckManyMsidSemantics) {
-  if (::testing::get<0>(GetParam())) {
-    return;
-  }
   std::ostringstream msid;
   msid << "a=msid-semantic: foo";
   for (size_t i = 0; i < SDP_MAX_MEDIA_STREAMS + 1; ++i) {
@@ -3243,8 +3176,6 @@ TEST_P(NewSdpTest, CheckManyMsidSemantics) {
   auto semantics = Sdp()->GetAttributeList().GetMsidSemantic().mMsidSemantics;
   ASSERT_EQ(1U, semantics.size());
 
-  // Only sipcc is limited by SDP_MAX_MEDIA_STREAMS, the Rust parser
-  // will parse all of the msids.
   ASSERT_GE(semantics[0].msids.size(),
             static_cast<size_t>(SDP_MAX_MEDIA_STREAMS));
 }
@@ -3357,16 +3288,11 @@ TEST_P(NewSdpTest, CheckManyGroups) {
   offer += bundle.str();
   offer += "m=video 56436 RTP/SAVPF 120" CRLF "b=CT:1000" CRLF
            "a=rtpmap:120 VP8/90000" CRLF;
-  // Rust will reserialize what Sipcc serializes to, but otherwise they will
-  // differ.
-  ParseSdp(offer, true,
-           ::testing::get<0>(GetParam()) && ::testing::get<1>(GetParam()));
+  ParseSdp(offer);
   const SdpGroupAttributeList& group = Sdp()->GetAttributeList().GetGroup();
   const SdpGroupAttributeList::Group& group1 = group.mGroups[0];
   ASSERT_EQ(SdpGroupAttributeList::kBundle, group1.semantics);
 
-  // Only sipcc is limited by SDP_MAX_MEDIA_STREAMS, the Rust parser
-  // will parse all of the groups.
   ASSERT_GE(group1.tags.size(), static_cast<size_t>(SDP_MAX_MEDIA_STREAMS));
 }
 
@@ -3491,19 +3417,7 @@ TEST_P(NewSdpTest, CheckRtcpFb) {
   ASSERT_TRUE(video_attrs.HasAttribute(SdpAttribute::kRtcpFbAttribute));
   auto& rtcpfbs = video_attrs.GetRtcpFb().mFeedbacks;
 
-  if (ResultsAreFromSipcc()) {
-    ASSERT_EQ(21U, rtcpfbs.size());
-  } else {
-    ASSERT_EQ("WEBRTCSDP", mResults->ParserName());
-    std::stringstream os;
-    Sdp()->Serialize(os);
-    // Reserialized results should be the same
-    if (::testing::get<1>(GetParam())) {
-      ASSERT_EQ(21U, rtcpfbs.size());
-    } else {
-      ASSERT_EQ(21U, rtcpfbs.size());
-    }
-  }
+  ASSERT_EQ(21U, rtcpfbs.size());
 
   CheckRtcpFb(rtcpfbs[0], "120", SdpRtcpFbAttributeList::kAck, "rpsi");
   CheckRtcpFb(rtcpfbs[1], "120", SdpRtcpFbAttributeList::kAck, "app", "foo");
@@ -3673,9 +3587,7 @@ TEST_P(NewSdpTest, NewSctpportSdpParse) {
   ParseSdp(kNewSctpportOfferDraft21, false);
 }
 
-INSTANTIATE_TEST_SUITE_P(RoundTripSerialize, NewSdpTest,
-                         ::testing::Combine(::testing::Bool(),
-                                            ::testing::Bool()));
+INSTANTIATE_TEST_SUITE_P(RoundTripSerialize, NewSdpTest, ::testing::Bool());
 
 MOZ_RUNINIT const std::string kCandidateInSessionSDP =
     "v=0" CRLF "o=Mozilla-SIPUA-35.0a1 5184 0 IN IP4 0.0.0.0" CRLF
@@ -3903,7 +3815,7 @@ MOZ_RUNINIT const std::string kRtcpFbInSessionSDP =
 // This may or may not parse, but if it does, the errant attribute
 // should be ignored.
 TEST_P(NewSdpTest, CheckRtcpFbInSessionLevel) {
-  ParseSdp(kRtcpFbInSessionSDP, false, true);
+  ParseSdp(kRtcpFbInSessionSDP, false);
   if (Sdp()) {
     ASSERT_FALSE(Sdp()->GetMediaSection(0).GetAttributeList().HasAttribute(
         SdpAttribute::kRtcpFbAttribute));
@@ -4009,10 +3921,6 @@ MOZ_RUNINIT const std::string kMalformedImageattr =
     "a=rtpmap:120 VP8/90000" CRLF "a=imageattr:flob" CRLF;
 
 TEST_P(NewSdpTest, CheckMalformedImageattr) {
-  if (::testing::get<0>(GetParam())) {
-    // Don't do a parse/serialize before running this test
-    return;
-  }
 
   ParseSdp(kMalformedImageattr, false);
   ASSERT_NE(0U, ParseErrorCount());
@@ -4057,7 +3965,6 @@ TEST_P(NewSdpTest, ParseSimulcastNotReceiving) {
 }
 
 TEST_P(NewSdpTest, ParseInvalidRidNoSuchPt) {
-  SKIP_TEST_WITH_SIPCC_PARSER
   ParseSdp("v=0" CRLF "o=- 4294967296 2 IN IP4 127.0.0.1" CRLF "s=SIP Call" CRLF
            "c=IN IP4 198.51.100.7" CRLF "b=CT:5000" CRLF "t=0 0" CRLF
            "m=video 56436 RTP/SAVPF 120" CRLF "a=rtpmap:120 VP8/90000" CRLF
@@ -4312,11 +4219,7 @@ TEST_P(NewSdpTest, CheckAddDataChannel) {
   ASSERT_EQ(15000U, mediaSection.GetAttributeList().GetSctpPort());
 }
 
-// Neither parser can programatically create a media section with an unknown
-// media type, so build one by hand and check that it round-trips through
-// serialization. Since we aren't using the parsers to create documents, this
-// is a limitation of the tests rather than a bug.
-// See CheckUnknownMediaTypeParse for the webrtc-sdp parser path.
+// Build an unknown media section by hand to exercise serialization.
 TEST(NewSdpTestNoFixture, CheckUnknownMediaTypeSerialize)
 {
   SdpImpl sdp(SdpOrigin("-", 4294967296, 2, sdp::kIPv4, "127.0.0.1"));
@@ -4377,124 +4280,8 @@ TEST(NewSdpTestNoFixture, CheckUnknownMediaTypeParse)
       "m=sprinkles 9 UDP/TLS/RTP/SAVPF 8 16 foo" CRLF
       "m=clowncar 0 UDP/TLS/RTP/SAVPF" CRLF;
 
-  RsdparsaSdpParser parser;
-  const auto results = parser.Parse(kUnknownMediaTypeOffer);
-  ASSERT_TRUE(!!results->Sdp());
-  ASSERT_EQ(0U, results->Errors().size());
-  ASSERT_EQ(3U, results->Sdp()->GetMediaSectionCount());
-
-  const SdpMediaSection& audio = results->Sdp()->GetMediaSection(0);
-  ASSERT_EQ(SdpMediaSection::kAudio, audio.GetMediaType());
-  ASSERT_TRUE(audio.GetMediaTypeInfo().unknown.isNothing());
-
-  const SdpMediaSection& sprinkles = results->Sdp()->GetMediaSection(1);
-  ASSERT_EQ(SdpMediaSection::kUnknown, sprinkles.GetMediaType());
-  ASSERT_TRUE(sprinkles.GetMediaTypeInfo().unknown.isSome());
-  ASSERT_EQ("sprinkles", sprinkles.GetMediaTypeInfo().unknown->name);
-  ASSERT_EQ("8 16 foo", sprinkles.GetMediaTypeInfo().unknown->formatString);
-  // The format list of an unknown media type is not tokenized
-  ASSERT_TRUE(sprinkles.GetFormats().empty());
-
-  const SdpMediaSection& clowncar = results->Sdp()->GetMediaSection(2);
-  ASSERT_EQ(SdpMediaSection::kUnknown, clowncar.GetMediaType());
-  ASSERT_TRUE(clowncar.GetMediaTypeInfo().unknown.isSome());
-  ASSERT_EQ("clowncar", clowncar.GetMediaTypeInfo().unknown->name);
-  ASSERT_EQ("", clowncar.GetMediaTypeInfo().unknown->formatString);
-
-  // Both m= lines must come back out the way they went in
-  // Make sure we don't add a trailing space to the format string for unknown
-  // media types
-  std::ostringstream os;
-  results->Sdp()->Serialize(os);
-  ASSERT_NE(std::string::npos,
-            os.str().find("m=sprinkles 9 UDP/TLS/RTP/SAVPF 8 16 foo" CRLF));
-  ASSERT_NE(std::string::npos,
-            os.str().find("m=clowncar 0 UDP/TLS/RTP/SAVPF" CRLF));
-
-  // Reparsing our own serialization has to be stable. It will not match the
-  // SDP we were given, because serialization normalizes the session name,
-  // moves the session level connection line into each media section, and
-  // writes out the default directions.
-  const auto reparsed = parser.Parse(os.str());
-  ASSERT_TRUE(!!reparsed->Sdp());
-  std::ostringstream reserialized;
-  reparsed->Sdp()->Serialize(reserialized);
-  ASSERT_EQ(os.str(), reserialized.str());
-}
-
-TEST(NewSdpTestNoFixture, CheckParsingResultComparer)
-{
-  auto check_comparison = [](const std::string sdp_string) {
-    SipccSdpParser sipccParser;
-    RsdparsaSdpParser rustParser;
-    auto print_errors =
-        [](const mozilla::UniquePtr<SdpParser::Results>& results,
-           const char* name) {
-          for (const auto& e : results->Errors()) {
-            std::cerr << name << " Line " << e.first << ": " << e.second;
-          }
-        };
-    auto sipccResults = sipccParser.Parse(sdp_string);
-    auto sipccSdp = std::move(sipccResults->Sdp());
-    print_errors(sipccResults, "sipcc");
-
-    auto rustResults = rustParser.Parse(sdp_string);
-    auto rustSdp = std::move(rustResults->Sdp());
-    print_errors(rustResults, "webrtc-sdp");
-
-    ParsingResultComparer comparer;
-    return sipccSdp && rustSdp
-               ? comparer.Compare(*rustSdp, *sipccSdp, sdp_string)
-               : false;
-  };
-
-  ASSERT_TRUE(check_comparison(kBasicAudioVideoOffer));
-  ASSERT_TRUE(check_comparison(kBasicAudioVideoOfferLinefeedOnly));
-  ASSERT_TRUE(check_comparison(kH264AudioVideoOffer));
-
-  // Check the Fmtp comprison
-  const std::string kBasicOpusFmtp1 =
-      "v=0" CRLF "o=Mozilla-SIPUA-35.0a1 5184 0 IN IP4 0.0.0.0" CRLF
-      "s=SIP Call" CRLF "c=IN IP4 224.0.0.1/100/12" CRLF "t=0 0" CRLF
-      "m=video 9 RTP/SAVPF 120" CRLF "a=rtpmap:120 opus/48000/1" CRLF
-      "a=fmtp:120 stereo=1;useinbandfec=1" CRLF;
-  ASSERT_TRUE(check_comparison(kBasicOpusFmtp1));
-
-  const std::string kBasicOpusFmtp2 =
-      "v=0" CRLF "o=Mozilla-SIPUA-35.0a1 5184 0 IN IP4 0.0.0.0" CRLF
-      "s=SIP Call" CRLF "c=IN IP4 224.0.0.1/100/12" CRLF "t=0 0" CRLF
-      "m=video 9 RTP/SAVPF 120" CRLF "a=rtpmap:120 opus/48000" CRLF
-      "a=fmtp:120 useinbandfec=1;stereo=1;maxplaybackrate=32000" CRLF;
-  ASSERT_TRUE(check_comparison(kBasicOpusFmtp2));
-
-  const std::string kBasicVP8Fmtp1 =
-      "v=0" CRLF "o=Mozilla-SIPUA-35.0a1 5184 0 IN IP4 0.0.0.0" CRLF
-      "s=SIP Call" CRLF "c=IN IP4 224.0.0.1/100/12" CRLF "t=0 0" CRLF
-      "m=video 9 RTP/SAVPF 120" CRLF "a=rtpmap:120 VP8/90000" CRLF
-      "a=fmtp:120 max-fs=3600;max-fr=60" CRLF;
-  ASSERT_TRUE(check_comparison(kBasicVP8Fmtp1));
-  //
-  const std::string kBasicVP8Fmtp2 =
-      "v=0" CRLF "o=Mozilla-SIPUA-35.0a1 5184 0 IN IP4 0.0.0.0" CRLF
-      "s=SIP Call" CRLF "c=IN IP4 224.0.0.1/100/12" CRLF "t=0 0" CRLF
-      "m=video 9 RTP/SAVPF 120" CRLF "a=rtpmap:120 VP8/90000" CRLF
-      "a=fmtp:120 max-fr=60;max-fs=3600" CRLF;
-  ASSERT_TRUE(check_comparison(kBasicVP8Fmtp2));
-
-  const std::string kBasicH264Fmtp1 =
-      "v=0" CRLF "o=Mozilla-SIPUA-35.0a1 5184 0 IN IP4 0.0.0.0" CRLF
-      "s=SIP Call" CRLF "c=IN IP4 224.0.0.1/100/12" CRLF "t=0 0" CRLF
-      "m=video 9 RTP/SAVPF 120" CRLF "a=rtpmap:120 H264/90000" CRLF
-      "a=fmtp:120 profile-level-id=42a01e;level_asymmetry_allowed=1" CRLF;
-  ASSERT_TRUE(check_comparison(kBasicH264Fmtp1));
-
-  const std::string kBasicH264Fmtp2 =
-      "v=0" CRLF "o=Mozilla-SIPUA-35.0a1 5184 0 IN IP4 0.0.0.0" CRLF
-      "s=SIP Call" CRLF "c=IN IP4 224.0.0.1/100/12" CRLF "t=0 0" CRLF
-      "m=video 9 RTP/SAVPF 120" CRLF "a=rtpmap:120 H264/90000" CRLF
-      "a=fmtp:120 "
-      "level_asymmetry_allowed=1;profile-level-id=42a01e;max_fs=3600" CRLF;
-  ASSERT_TRUE(check_comparison(kBasicH264Fmtp2));
+  const auto results = SdpParser::Parse(kUnknownMediaTypeOffer);
+  ASSERT_FALSE(results->Sdp());
 }
 
 TEST(NewSdpTestNoFixture, CheckAttributeTypeSerialize)

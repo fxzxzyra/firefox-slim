@@ -20,7 +20,7 @@
 #include "jsep/JsepSessionImpl.h"
 #include "jsep/JsepTrack.h"
 #include "sdp/SdpMediaSection.h"
-#include "sdp/SipccSdpParser.h"
+#include "sdp/SdpParser.h"
 
 using testing::ElementsAre;
 using testing::Pair;
@@ -62,9 +62,6 @@ class JsepSessionTest : public JsepSessionTestBase,
                         public ::testing::WithParamInterface<std::string> {
  public:
   JsepSessionTest() : mSdpHelper(&mLastError) {
-    Preferences::SetCString("media.peerconnection.sdp.parser", "legacy");
-    Preferences::SetCString("media.peerconnection.sdp.alternate_parse_mode",
-                            "never");
     Preferences::SetBool("media.peerconnection.video.use_rtx", true);
     Preferences::SetBool("media.navigator.video.use_transport_cc", true);
     Preferences::SetBool("media.navigator.video.use_remb", true);
@@ -1403,8 +1400,7 @@ class JsepSessionTest : public JsepSessionTestBase,
   }
 
   UniquePtr<Sdp> Parse(const std::string& sdp) const {
-    SipccSdpParser parser;
-    auto results = parser.Parse(sdp);
+    auto results = SdpParser::Parse(sdp);
     UniquePtr<Sdp> parsed = std::move(results->Sdp());
     EXPECT_TRUE(parsed.get()) << "Should have valid SDP" << std::endl
                               << "Errors were: " << GetParseErrors(results);
@@ -6232,7 +6228,7 @@ TEST_P(JsepSessionTest, TestBalancedBundle) {
   mSessionOff->SetBundlePolicy(kBundleBalanced);
 
   std::string offer = CreateOffer();
-  UniquePtr<Sdp> parsedOffer = std::move(SipccSdpParser().Parse(offer)->Sdp());
+  UniquePtr<Sdp> parsedOffer = std::move(SdpParser::Parse(offer)->Sdp());
 
   ASSERT_TRUE(parsedOffer.get());
 
@@ -6266,7 +6262,7 @@ TEST_P(JsepSessionTest, TestMaxBundle) {
 
   mSessionOff->SetBundlePolicy(kBundleMaxBundle);
   std::string offer = CreateOffer();
-  UniquePtr<Sdp> parsedOffer = std::move(SipccSdpParser().Parse(offer)->Sdp());
+  UniquePtr<Sdp> parsedOffer = std::move(SdpParser::Parse(offer)->Sdp());
 
   ASSERT_TRUE(parsedOffer.get());
 

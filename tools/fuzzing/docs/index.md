@@ -174,8 +174,8 @@ target similar to writing a gtest. This target will automatically be
 usable with libFuzzer and AFLFuzz. We offer a {doc}`comprehensive manual <fuzzing_interface>`
 that describes how to write and utilize your own target.
 
-A simple example here is the {searchfox}`SDP parser target <mozilla-central/rev/efdf9bb55789ea782ae3a431bda6be74a87b041e:media/webrtc/signaling/fuzztest/sdp_parser_libfuzz.cpp#30>`,
-which tests the SipccSdpParser in our codebase.
+A simple example is the {searchfox}`SDP parser target <dom/media/webrtc/tests/fuzztests/sdp_parser_libfuzz.cpp>`,
+which exercises SIPCC through `SdpParser::Parse`.
 
 ### Shell-based Fuzzing
 

@@ -46,7 +46,6 @@ extern crate nsstring;
 extern crate prefs_parser;
 extern crate processtools;
 extern crate profiler_helper;
-extern crate rsdparsa_capi;
 extern crate signature_cache;
 extern crate sitecategories;
 extern crate static_prefs;

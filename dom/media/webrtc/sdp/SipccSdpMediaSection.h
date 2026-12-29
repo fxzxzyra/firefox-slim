@@ -7,6 +7,7 @@
 
 #include "mozilla/UniquePtr.h"
 #include "sdp/SdpMediaSectionImpl.h"
+#include "sdp/SdpParser.h"
 #include "sdp/SipccSdpAttributeList.h"
 
 extern "C" {
@@ -16,12 +17,9 @@ extern "C" {
 namespace mozilla {
 
 class SipccSdp;
-class SdpParser;
 
-using InternalResults = SdpParser::InternalResults;
-
-bool LoadBandwidths(sdp_t* sdp, const uint16_t level, InternalResults& results,
-                    SdpBandwidths& bandwidths);
+bool LoadBandwidths(sdp_t* sdp, const uint16_t level,
+                    SdpParser::Results& results, SdpBandwidths& bandwidths);
 
 class SipccSdpMediaSection final : public SdpMediaSectionImpl {
   friend class SipccSdp;
@@ -47,16 +45,18 @@ class SipccSdpMediaSection final : public SdpMediaSectionImpl {
     return *static_cast<const SipccSdpAttributeList*>(mAttributeList.get());
   }
 
-  bool Load(sdp_t* sdp, const uint16_t level, InternalResults& results);
-  bool LoadConnection(sdp_t* sdp, uint16_t level, InternalResults& results);
-  bool LoadProtocol(sdp_t* sdp, const uint16_t level, InternalResults& results);
-  bool LoadFormats(sdp_t* sdp, const uint16_t level, InternalResults& results);
+  bool Load(sdp_t* sdp, const uint16_t level, SdpParser::Results& results);
+  bool LoadConnection(sdp_t* sdp, uint16_t level, SdpParser::Results& results);
+  bool LoadProtocol(sdp_t* sdp, const uint16_t level,
+                    SdpParser::Results& results);
+  bool LoadFormats(sdp_t* sdp, const uint16_t level,
+                   SdpParser::Results& results);
   bool ValidateSimulcast(sdp_t* sdp, const uint16_t level,
-                         InternalResults& results) const;
+                         SdpParser::Results& results) const;
   bool ValidateSimulcastVersions(
       sdp_t* sdp, const uint16_t level,
       const SdpSimulcastAttribute::Versions& versions,
-      const sdp::Direction direction, InternalResults& results) const;
+      const sdp::Direction direction, SdpParser::Results& results) const;
 };
 }  // namespace mozilla
 

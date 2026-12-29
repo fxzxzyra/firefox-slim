@@ -238,16 +238,6 @@ pref("media.videocontrols.keyboard-tab-to-all-controls", true);
   pref("media.peerconnection.sdp.quirk.duplicate_fingerprint.allowlist", "");
   pref("media.navigator.video.offer_rtcp_rsize", true);
 
-  #ifdef NIGHTLY_BUILD
-    pref("media.peerconnection.sdp.parser", "webrtc-sdp");
-    pref("media.peerconnection.sdp.alternate_parse_mode", "never");
-    pref("media.peerconnection.sdp.strict_success", false);
-#else
-    pref("media.peerconnection.sdp.parser", "sipcc");
-    pref("media.peerconnection.sdp.alternate_parse_mode", "never");
-    pref("media.peerconnection.sdp.strict_success", false);
-  #endif
-
   pref("media.peerconnection.sctp.use_dcsctp", true);
   pref("media.peerconnection.sdp.disable_stereo_fmtp", false);
   pref("media.webrtc.debug.log_file", "");

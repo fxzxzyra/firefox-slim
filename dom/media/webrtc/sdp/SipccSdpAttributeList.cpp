@@ -14,8 +14,6 @@ extern "C" {
 
 namespace mozilla {
 
-using InternalResults = SdpParser::InternalResults;
-
 SipccSdpAttributeList::SipccSdpAttributeList(
     const SipccSdpAttributeList* sessionLevel)
     : SdpAttributeListImpl(sessionLevel) {}
@@ -28,7 +26,7 @@ SipccSdpAttributeList::SipccSdpAttributeList(
 void SipccSdpAttributeList::LoadSimpleString(sdp_t* sdp, const uint16_t level,
                                              const sdp_attr_e attr,
                                              const AttributeType targetType,
-                                             InternalResults& results) {
+                                             SdpParser::Results& results) {
   const char* value = sdp_attr_get_simple_string(sdp, attr, level, 0, 1);
   if (value) {
     if (!IsAllowedHere(targetType)) {
@@ -42,7 +40,7 @@ void SipccSdpAttributeList::LoadSimpleString(sdp_t* sdp, const uint16_t level,
 }
 
 void SipccSdpAttributeList::LoadSimpleStrings(sdp_t* sdp, const uint16_t level,
-                                              InternalResults& results) {
+                                              SdpParser::Results& results) {
   LoadSimpleString(sdp, level, SDP_ATTR_MID, SdpAttribute::kMidAttribute,
                    results);
   LoadSimpleString(sdp, level, SDP_ATTR_LABEL, SdpAttribute::kLabelAttribute,
@@ -52,7 +50,7 @@ void SipccSdpAttributeList::LoadSimpleStrings(sdp_t* sdp, const uint16_t level,
 void SipccSdpAttributeList::LoadSimpleNumber(sdp_t* sdp, const uint16_t level,
                                              const sdp_attr_e attr,
                                              const AttributeType targetType,
-                                             InternalResults& results) {
+                                             SdpParser::Results& results) {
   if (sdp_attr_valid(sdp, attr, level, 0, 1)) {
     if (!IsAllowedHere(targetType)) {
       uint32_t lineNumber = sdp_attr_line_number(sdp, attr, level, 0, 1);
@@ -65,7 +63,7 @@ void SipccSdpAttributeList::LoadSimpleNumber(sdp_t* sdp, const uint16_t level,
 }
 
 void SipccSdpAttributeList::LoadSimpleNumbers(sdp_t* sdp, const uint16_t level,
-                                              InternalResults& results) {
+                                              SdpParser::Results& results) {
   LoadSimpleNumber(sdp, level, SDP_ATTR_PTIME, SdpAttribute::kPtimeAttribute,
                    results);
   LoadSimpleNumber(sdp, level, SDP_ATTR_MAXPTIME,
@@ -133,7 +131,7 @@ static void ConvertDirection(const sdp_direction_e sipcc_direction,
 }
 
 void SipccSdpAttributeList::LoadDirection(sdp_t* sdp, const uint16_t level,
-                                          InternalResults& results) {
+                                          SdpParser::Results& results) {
   SdpDirectionAttribute::Direction dir;
   ConvertDirection(sdp_get_media_direction(sdp, level, 0), &dir);
   SetAttribute(std::make_unique<SdpDirectionAttribute>(dir));
@@ -166,7 +164,7 @@ void SipccSdpAttributeList::LoadIceAttributes(sdp_t* sdp,
 }
 
 bool SipccSdpAttributeList::LoadFingerprint(sdp_t* sdp, const uint16_t level,
-                                            InternalResults& results) {
+                                            SdpParser::Results& results) {
   char* value;
   UniquePtr<SdpFingerprintAttributeList> fingerprintAttrs;
 
@@ -253,7 +251,7 @@ void SipccSdpAttributeList::LoadCandidate(sdp_t* sdp, const uint16_t level) {
 }
 
 bool SipccSdpAttributeList::LoadSctpmap(sdp_t* sdp, const uint16_t level,
-                                        InternalResults& results) {
+                                        SdpParser::Results& results) {
   auto sctpmap = std::make_unique<SdpSctpmapAttributeList>();
   for (uint16_t i = 0; i < UINT16_MAX; ++i) {
     sdp_attr_t* attr = sdp_find_attr(sdp, level, 0, SDP_ATTR_SCTPMAP, i + 1);
@@ -332,7 +330,7 @@ SdpRtpmapAttributeList::CodecType SipccSdpAttributeList::GetCodecType(
 }
 
 bool SipccSdpAttributeList::LoadRtpmap(sdp_t* sdp, const uint16_t level,
-                                       InternalResults& results) {
+                                       SdpParser::Results& results) {
   auto rtpmap = std::make_unique<SdpRtpmapAttributeList>();
   uint16_t count;
   sdp_result_e result =
@@ -486,7 +484,7 @@ void SipccSdpAttributeList::LoadSsrcGroup(sdp_t* sdp, const uint16_t level) {
 }
 
 bool SipccSdpAttributeList::LoadImageattr(sdp_t* sdp, const uint16_t level,
-                                          InternalResults& results) {
+                                          SdpParser::Results& results) {
   auto imageattrs = std::make_unique<SdpImageattrAttributeList>();
 
   for (uint16_t i = 1; i < UINT16_MAX; ++i) {
@@ -515,7 +513,7 @@ bool SipccSdpAttributeList::LoadImageattr(sdp_t* sdp, const uint16_t level,
 }
 
 bool SipccSdpAttributeList::LoadSimulcast(sdp_t* sdp, const uint16_t level,
-                                          InternalResults& results) {
+                                          SdpParser::Results& results) {
   const char* simulcastRaw =
       sdp_attr_get_simple_string(sdp, SDP_ATTR_SIMULCAST, level, 0, 1);
   if (!simulcastRaw) {
@@ -540,7 +538,7 @@ bool SipccSdpAttributeList::LoadSimulcast(sdp_t* sdp, const uint16_t level,
 }
 
 bool SipccSdpAttributeList::LoadGroups(sdp_t* sdp, const uint16_t level,
-                                       InternalResults& results) {
+                                       SdpParser::Results& results) {
   uint16_t attrCount = 0;
   if (sdp_attr_num_instances(sdp, level, 0, SDP_ATTR_GROUP, &attrCount) !=
       SDP_SUCCESS) {
@@ -593,7 +591,7 @@ bool SipccSdpAttributeList::LoadGroups(sdp_t* sdp, const uint16_t level,
 }
 
 bool SipccSdpAttributeList::LoadMsidSemantics(sdp_t* sdp, const uint16_t level,
-                                              InternalResults& results) {
+                                              SdpParser::Results& results) {
   auto msidSemantics = std::make_unique<SdpMsidSemanticAttributeList>();
 
   for (uint16_t i = 1; i < UINT16_MAX; ++i) {
@@ -740,7 +738,11 @@ void SipccSdpAttributeList::LoadFmtp(sdp_t* sdp, const uint16_t level) {
       case RTP_OPUS: {
         auto opusParameters =
             std::make_unique<SdpFmtpAttributeList::OpusParameters>();
-        opusParameters->maxplaybackrate = fmtp->maxplaybackrate;
+        // SIPCC uses zero for an absent rate. Keep the Opus default in that
+        // case.
+        if (fmtp->maxplaybackrate) {
+          opusParameters->maxplaybackrate = fmtp->maxplaybackrate;
+        }
         opusParameters->stereo = fmtp->stereo;
         opusParameters->useInBandFec = fmtp->useinbandfec;
         opusParameters->maxAverageBitrate = fmtp->maxaveragebitrate;
@@ -782,7 +784,7 @@ void SipccSdpAttributeList::LoadFmtp(sdp_t* sdp, const uint16_t level) {
 }
 
 void SipccSdpAttributeList::LoadMsids(sdp_t* sdp, const uint16_t level,
-                                      InternalResults& results) {
+                                      SdpParser::Results& results) {
   uint16_t attrCount = 0;
   if (sdp_attr_num_instances(sdp, level, 0, SDP_ATTR_MSID, &attrCount) !=
       SDP_SUCCESS) {
@@ -815,7 +817,7 @@ void SipccSdpAttributeList::LoadMsids(sdp_t* sdp, const uint16_t level,
 }
 
 bool SipccSdpAttributeList::LoadRid(sdp_t* sdp, const uint16_t level,
-                                    InternalResults& results) {
+                                    SdpParser::Results& results) {
   auto rids = std::make_unique<SdpRidAttributeList>();
 
   for (uint16_t i = 1; i < UINT16_MAX; ++i) {
@@ -844,7 +846,7 @@ bool SipccSdpAttributeList::LoadRid(sdp_t* sdp, const uint16_t level,
 }
 
 void SipccSdpAttributeList::LoadExtmap(sdp_t* sdp, const uint16_t level,
-                                       InternalResults& results) {
+                                       SdpParser::Results& results) {
   auto extmaps = std::make_unique<SdpExtmapAttributeList>();
 
   for (uint16_t i = 1; i < UINT16_MAX; ++i) {
@@ -880,7 +882,7 @@ void SipccSdpAttributeList::LoadExtmap(sdp_t* sdp, const uint16_t level,
 }
 
 void SipccSdpAttributeList::LoadRtcpFb(sdp_t* sdp, const uint16_t level,
-                                       InternalResults& results) {
+                                       SdpParser::Results& results) {
   auto rtcpfbs = std::make_unique<SdpRtcpFbAttributeList>();
 
   for (uint16_t i = 1; i < UINT16_MAX; ++i) {
@@ -991,7 +993,7 @@ void SipccSdpAttributeList::LoadRtcpFb(sdp_t* sdp, const uint16_t level,
 }
 
 void SipccSdpAttributeList::LoadRtcp(sdp_t* sdp, const uint16_t level,
-                                     InternalResults& results) {
+                                     SdpParser::Results& results) {
   sdp_attr_t* attr = sdp_find_attr(sdp, level, 0, SDP_ATTR_RTCP, 1);
 
   if (!attr) {
@@ -1018,7 +1020,7 @@ void SipccSdpAttributeList::LoadRtcp(sdp_t* sdp, const uint16_t level,
 }
 
 bool SipccSdpAttributeList::Load(sdp_t* sdp, const uint16_t level,
-                                 InternalResults& results) {
+                                 SdpParser::Results& results) {
   LoadSimpleStrings(sdp, level, results);
   LoadSimpleNumbers(sdp, level, results);
   LoadFlags(sdp, level);
@@ -1074,7 +1076,7 @@ bool SipccSdpAttributeList::Load(sdp_t* sdp, const uint16_t level,
 
 void SipccSdpAttributeList::WarnAboutMisplacedAttribute(
     const SdpAttribute::AttributeType type, const uint32_t lineNumber,
-    InternalResults& results) {
+    SdpParser::Results& results) {
   std::string warning = SdpAttribute::GetAttributeTypeString(type) +
                         (AtSessionLevel() ? " at session level. Ignoring."
                                           : " at media level. Ignoring.");

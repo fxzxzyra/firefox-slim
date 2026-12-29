@@ -1430,7 +1430,6 @@ class SdpFmtpAttributeList : public SdpAttribute {
     virtual bool CompareEq(const Parameters& other) const override {
       const auto& otherH264 = static_cast<const H264Parameters&>(other);
 
-      // sprop is not comapred here as it does not get parsed in the rsdparsa
       return packetization_mode == otherH264.packetization_mode &&
              level_asymmetry_allowed == otherH264.level_asymmetry_allowed &&
              profile_level_id == otherH264.profile_level_id &&
@@ -1534,16 +1533,8 @@ class SdpFmtpAttributeList : public SdpAttribute {
     virtual bool CompareEq(const Parameters& other) const override {
       const auto& otherOpus = static_cast<const OpusParameters&>(other);
 
-      bool maxplaybackrateIsEq = (maxplaybackrate == otherOpus.maxplaybackrate);
-
-      // This is due to a bug in sipcc that causes maxplaybackrate to
-      // always be 0 if it appears in the fmtp
-      if (((maxplaybackrate == 0) && (otherOpus.maxplaybackrate != 0)) ||
-          ((maxplaybackrate != 0) && (otherOpus.maxplaybackrate == 0))) {
-        maxplaybackrateIsEq = true;
-      }
-
-      return maxplaybackrateIsEq && stereo == otherOpus.stereo &&
+      return maxplaybackrate == otherOpus.maxplaybackrate &&
+             stereo == otherOpus.stereo &&
              useInBandFec == otherOpus.useInBandFec &&
              maxAverageBitrate == otherOpus.maxAverageBitrate &&
              useDTX == otherOpus.useDTX &&

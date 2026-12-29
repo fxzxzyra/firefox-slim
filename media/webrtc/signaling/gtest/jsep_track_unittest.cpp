@@ -17,7 +17,7 @@
 #include "jsep/JsepTrack.h"
 #include "sdp/SdpHelper.h"
 #include "sdp/SipccSdp.h"
-#include "sdp/SipccSdpParser.h"
+#include "sdp/SdpParser.h"
 
 using testing::UnorderedElementsAre;
 
@@ -1785,8 +1785,7 @@ TEST_F(JsepTrackTest, RtcpFbWithPayloadTypeAsymmetry) {
       "a=rtpmap:136 H264/90000\r\n"
       "a=ssrc:2025549043 cname:\r\n";
 
-  UniquePtr<SdpParser> parser(new SipccSdpParser);
-  mAnswer = std::move(parser->Parse(answer)->Sdp());
+  mAnswer = std::move(SdpParser::Parse(answer)->Sdp());
   ASSERT_TRUE(mAnswer);
 
   mRecvOff.RecvTrackSetRemote(*mAnswer, GetAnswer());

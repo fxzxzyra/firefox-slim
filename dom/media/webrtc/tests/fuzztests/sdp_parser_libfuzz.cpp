@@ -5,20 +5,16 @@
 #include <string>
 
 #include "FuzzingInterface.h"
-#include "gtest/gtest.h"
-#include "sdp/SipccSdpParser.h"
+#include "sdp/SdpParser.h"
 
 using namespace mozilla;
-
-constinit static mozilla::UniquePtr<SdpParser::Results> sdpPtr;
-constinit static SipccSdpParser mParser;
 
 int FuzzingInitSdpParser(int* argc, char*** argv) { return 0; }
 
 static int RunSdpParserFuzzing(const uint8_t* data, size_t size) {
   std::string message(reinterpret_cast<const char*>(data), size);
 
-  sdpPtr = mParser.Parse(message);
+  SdpParser::Parse(message);
 
   return 0;
 }

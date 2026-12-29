@@ -40,51 +40,54 @@ class SipccSdpAttributeList : public SdpAttributeListImpl {
   SipccSdpAttributeList(const SipccSdpAttributeList& aOrig,
                         const SipccSdpAttributeList* sessionLevel);
 
-  using InternalResults = SdpParser::InternalResults;
-
-  bool Load(sdp_t* sdp, const uint16_t level, InternalResults& results);
+  bool Load(sdp_t* sdp, const uint16_t level, SdpParser::Results& results);
   void LoadSimpleStrings(sdp_t* sdp, const uint16_t level,
-                         InternalResults& results);
+                         SdpParser::Results& results);
   void LoadSimpleString(sdp_t* sdp, const uint16_t level, const sdp_attr_e attr,
                         const AttributeType targetType,
-                        InternalResults& results);
+                        SdpParser::Results& results);
   void LoadSimpleNumbers(sdp_t* sdp, const uint16_t level,
-                         InternalResults& results);
+                         SdpParser::Results& results);
   void LoadSimpleNumber(sdp_t* sdp, const uint16_t level, const sdp_attr_e attr,
                         const AttributeType targetType,
-                        InternalResults& results);
+                        SdpParser::Results& results);
   void LoadFlags(sdp_t* sdp, const uint16_t level);
   void LoadDirection(sdp_t* sdp, const uint16_t level,
-                     InternalResults& results);
-  bool LoadRtpmap(sdp_t* sdp, const uint16_t level, InternalResults& results);
-  bool LoadSctpmap(sdp_t* sdp, const uint16_t level, InternalResults& results);
+                     SdpParser::Results& results);
+  bool LoadRtpmap(sdp_t* sdp, const uint16_t level,
+                  SdpParser::Results& results);
+  bool LoadSctpmap(sdp_t* sdp, const uint16_t level,
+                   SdpParser::Results& results);
   void LoadIceAttributes(sdp_t* sdp, const uint16_t level);
   bool LoadFingerprint(sdp_t* sdp, const uint16_t level,
-                       InternalResults& results);
+                       SdpParser::Results& results);
   void LoadCandidate(sdp_t* sdp, const uint16_t level);
   void LoadSetup(sdp_t* sdp, const uint16_t level);
   void LoadSsrc(sdp_t* sdp, const uint16_t level);
   void LoadSsrcGroup(sdp_t* sdp, const uint16_t level);
   bool LoadImageattr(sdp_t* sdp, const uint16_t level,
-                     InternalResults& results);
+                     SdpParser::Results& results);
   bool LoadSimulcast(sdp_t* sdp, const uint16_t level,
-                     InternalResults& results);
-  bool LoadGroups(sdp_t* sdp, const uint16_t level, InternalResults& results);
+                     SdpParser::Results& results);
+  bool LoadGroups(sdp_t* sdp, const uint16_t level,
+                  SdpParser::Results& results);
   bool LoadMsidSemantics(sdp_t* sdp, const uint16_t level,
-                         InternalResults& results);
+                         SdpParser::Results& results);
   void LoadIdentity(sdp_t* sdp, const uint16_t level);
   void LoadDtlsMessage(sdp_t* sdp, const uint16_t level);
   void LoadFmtp(sdp_t* sdp, const uint16_t level);
-  void LoadMsids(sdp_t* sdp, const uint16_t level, InternalResults& results);
-  bool LoadRid(sdp_t* sdp, const uint16_t level, InternalResults& results);
-  void LoadExtmap(sdp_t* sdp, const uint16_t level, InternalResults& results);
-  void LoadRtcpFb(sdp_t* sdp, const uint16_t level, InternalResults& results);
-  void LoadRtcp(sdp_t* sdp, const uint16_t level, InternalResults& results);
+  void LoadMsids(sdp_t* sdp, const uint16_t level, SdpParser::Results& results);
+  bool LoadRid(sdp_t* sdp, const uint16_t level, SdpParser::Results& results);
+  void LoadExtmap(sdp_t* sdp, const uint16_t level,
+                  SdpParser::Results& results);
+  void LoadRtcpFb(sdp_t* sdp, const uint16_t level,
+                  SdpParser::Results& results);
+  void LoadRtcp(sdp_t* sdp, const uint16_t level, SdpParser::Results& results);
   static SdpRtpmapAttributeList::CodecType GetCodecType(const rtp_ptype type);
 
   void WarnAboutMisplacedAttribute(const SdpAttribute::AttributeType type,
                                    const uint32_t lineNumber,
-                                   InternalResults& results);
+                                   SdpParser::Results& results);
 };
 
 }  // namespace mozilla

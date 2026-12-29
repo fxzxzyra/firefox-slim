@@ -31,7 +31,7 @@ UniquePtr<SdpMediaSectionImpl> SipccSdp::CreateMediaSection(
       new SipccSdpMediaSection(level, &SipccAttributeList()));
 }
 
-bool SipccSdp::LoadOrigin(sdp_t* sdp, InternalResults& results) {
+bool SipccSdp::LoadOrigin(sdp_t* sdp, SdpParser::Results& results) {
   std::string username = sdp_get_owner_username(sdp);
 
   // Parse session fields using std::from_chars and strlen
@@ -69,7 +69,7 @@ bool SipccSdp::LoadOrigin(sdp_t* sdp, InternalResults& results) {
   return true;
 }
 
-bool SipccSdp::Load(sdp_t* sdp, InternalResults& results) {
+bool SipccSdp::Load(sdp_t* sdp, SdpParser::Results& results) {
   // Believe it or not, SDP_SESSION_LEVEL is 0xFFFF
   if (!SipccAttributeList().Load(sdp, SDP_SESSION_LEVEL, results)) {
     return false;

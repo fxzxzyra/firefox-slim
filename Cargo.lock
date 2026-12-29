@@ -2552,7 +2552,6 @@ dependencies = [
  "qcms",
  "qwac-trust-anchors",
  "remotecerts",
- "rsdparsa_capi",
  "rure",
  "rusqlite 0.37.0",
  "rust_minidump_writer_linux",
@@ -6096,18 +6095,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rsdparsa_capi"
-version = "0.1.0"
-dependencies = [
- "libc",
- "log",
- "nserror",
- "nsstring",
- "thin-vec",
- "webrtc-sdp",
-]
-
-[[package]]
 name = "runloop"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7965,16 +7952,6 @@ dependencies = [
  "lazy_static",
  "regex",
  "serde",
-]
-
-[[package]]
-name = "webrtc-sdp"
-version = "0.3.17"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f621fded8dbc9e43fcab63e78bdbdf47f7f26a73278d3768d37bbace8803eff6"
-dependencies = [
- "log",
- "url",
 ]
 
 [[package]]
