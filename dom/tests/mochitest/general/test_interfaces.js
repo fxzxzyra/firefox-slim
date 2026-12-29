@@ -19,7 +19,6 @@
 //
 // [
 //   "AGlobalInterface", // secure context only
-//   { name: "DesktopOnlyThing", desktop: true },
 //   { name: "DisabledEverywhere", disabled: true },
 //   { name: "ExperimentalThing", release: false },
 //   { name: "ReallyExperimentalThing", nightly: true },
@@ -29,10 +28,7 @@
 // See createInterfaceMap() in interface_exposure_checker.js for a complete
 // list of properties.
 //
-// The values of the properties need to be either literal true/false
-// (e.g. indicating whether something is enabled on a particular
-// channel/OS) or one of the is* constants in interface_exposure_checker.js
-// (in cases when exposure is affected by channel or OS in a nontrivial way).
+// Exposure conditions must be literal booleans.
 
 // IMPORTANT: Do not change this list without review from
 //            a JavaScript Engine peer!
@@ -43,20 +39,20 @@ let wasmGlobalEntry = {
     !SpecialPowers.Cu.getJSTestingFunctions().wasmIsSupportedByHardware(),
 };
 let wasmGlobalInterfaces = [
-  { name: "Module", insecureContext: true },
-  { name: "Instance", insecureContext: true },
-  { name: "Memory", insecureContext: true },
-  { name: "Table", insecureContext: true },
-  { name: "Global", insecureContext: true },
   { name: "CompileError", insecureContext: true },
+  { name: "Exception", insecureContext: true },
+  { name: "Function", insecureContext: true, nightly: true },
+  { name: "Global", insecureContext: true },
+  { name: "Instance", insecureContext: true },
+  { name: "JSTag", insecureContext: true },
   { name: "LinkError", insecureContext: true },
+  { name: "Memory", insecureContext: true },
+  { name: "Module", insecureContext: true },
   { name: "RuntimeError", insecureContext: true },
   { name: "SuspendError", insecureContext: true },
   { name: "Suspending", insecureContext: true },
-  { name: "Function", insecureContext: true, nightly: true },
-  { name: "Exception", insecureContext: true },
+  { name: "Table", insecureContext: true },
   { name: "Tag", insecureContext: true },
-  { name: "JSTag", insecureContext: true },
   { name: "compile", insecureContext: true },
   { name: "compileStreaming", insecureContext: true },
   { name: "instantiate", insecureContext: true },
@@ -175,13 +171,13 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "AudioContext", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "AudioData", insecureContext: true, nightlyAndroid: true },
+  { name: "AudioData", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "AudioDecoder", nightlyAndroid: true },
+  "AudioDecoder",
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "AudioDestinationNode", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "AudioEncoder", nightlyAndroid: true },
+  "AudioEncoder",
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "AudioListener", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -201,11 +197,11 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "AudioWorkletNode", insecureContext: false },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "AuthenticatorAssertionResponse" },
+  "AuthenticatorAssertionResponse",
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "AuthenticatorAttestationResponse" },
+  "AuthenticatorAttestationResponse",
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "AuthenticatorResponse" },
+  "AuthenticatorResponse",
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "BarProp", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -371,11 +367,11 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "CharacterData", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "Clipboard" },
+  "Clipboard",
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "ClipboardEvent", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "ClipboardItem" },
+  "ClipboardItem",
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "CloseEvent", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -403,13 +399,13 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "CountQueuingStrategy", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "Credential" },
+  "Credential",
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "CredentialsContainer" },
+  "CredentialsContainer",
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "Crypto", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "CryptoKey" },
+  "CryptoKey",
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "CustomElementRegistry", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -469,17 +465,9 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "DocumentFragment", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  {
-    name: "DocumentPictureInPicture",
-    insecureContext: false,
-    android: false,
-  },
+  "DocumentPictureInPicture",
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  {
-    name: "DocumentPictureInPictureEvent",
-    insecureContext: false,
-    android: false,
-  },
+  "DocumentPictureInPictureEvent",
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "DocumentTimeline", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -493,9 +481,9 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "ElementInternals", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "EncodedAudioChunk", insecureContext: true, nightlyAndroid: true },
+  { name: "EncodedAudioChunk", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "EncodedVideoChunk", insecureContext: true, nightlyAndroid: true },
+  { name: "EncodedVideoChunk", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "ErrorEvent", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -517,7 +505,7 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "FileSystemDirectoryEntry", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "FileSystemDirectoryHandle" },
+  "FileSystemDirectoryHandle",
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "FileSystemDirectoryReader", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -525,11 +513,11 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "FileSystemFileEntry", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "FileSystemFileHandle" },
+  "FileSystemFileHandle",
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "FileSystemHandle" },
+  "FileSystemHandle",
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "FileSystemWritableFileStream" },
+  "FileSystemWritableFileStream",
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "FocusEvent", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -546,164 +534,84 @@ let interfaceNamesInGlobalScope = [
   { name: "FragmentDirective", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPU", earlyBetaOrEarlier: true },
-  { name: "GPU", windows: true },
-  { name: "GPU", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUAdapter", earlyBetaOrEarlier: true },
-  { name: "GPUAdapter", windows: true },
-  { name: "GPUAdapter", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUAdapterInfo", earlyBetaOrEarlier: true },
-  { name: "GPUAdapterInfo", windows: true },
-  { name: "GPUAdapterInfo", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUBindGroup", earlyBetaOrEarlier: true },
-  { name: "GPUBindGroup", windows: true },
-  { name: "GPUBindGroup", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUBindGroupLayout", earlyBetaOrEarlier: true },
-  { name: "GPUBindGroupLayout", windows: true },
-  { name: "GPUBindGroupLayout", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUBuffer", earlyBetaOrEarlier: true },
-  { name: "GPUBuffer", windows: true },
-  { name: "GPUBuffer", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUBufferUsage", earlyBetaOrEarlier: true },
-  { name: "GPUBufferUsage", windows: true },
-  { name: "GPUBufferUsage", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUCanvasContext", earlyBetaOrEarlier: true },
-  { name: "GPUCanvasContext", windows: true },
-  { name: "GPUCanvasContext", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUColorWrite", earlyBetaOrEarlier: true },
-  { name: "GPUColorWrite", windows: true },
-  { name: "GPUColorWrite", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUCommandBuffer", earlyBetaOrEarlier: true },
-  { name: "GPUCommandBuffer", windows: true },
-  { name: "GPUCommandBuffer", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUCommandEncoder", earlyBetaOrEarlier: true },
-  { name: "GPUCommandEncoder", windows: true },
-  { name: "GPUCommandEncoder", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUCompilationInfo", earlyBetaOrEarlier: true },
-  { name: "GPUCompilationInfo", windows: true },
-  { name: "GPUCompilationInfo", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUCompilationMessage", earlyBetaOrEarlier: true },
-  { name: "GPUCompilationMessage", windows: true },
-  { name: "GPUCompilationMessage", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUComputePassEncoder", earlyBetaOrEarlier: true },
-  { name: "GPUComputePassEncoder", windows: true },
-  { name: "GPUComputePassEncoder", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUComputePipeline", earlyBetaOrEarlier: true },
-  { name: "GPUComputePipeline", windows: true },
-  { name: "GPUComputePipeline", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUDevice", earlyBetaOrEarlier: true },
-  { name: "GPUDevice", windows: true },
-  { name: "GPUDevice", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUDeviceLostInfo", earlyBetaOrEarlier: true },
-  { name: "GPUDeviceLostInfo", windows: true },
-  { name: "GPUDeviceLostInfo", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUError", earlyBetaOrEarlier: true },
-  { name: "GPUError", windows: true },
-  { name: "GPUError", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUExternalTexture", earlyBetaOrEarlier: true },
-  { name: "GPUExternalTexture", windows: true },
-  { name: "GPUExternalTexture", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUInternalError", earlyBetaOrEarlier: true },
-  { name: "GPUInternalError", windows: true },
-  { name: "GPUInternalError", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUMapMode", earlyBetaOrEarlier: true },
-  { name: "GPUMapMode", windows: true },
-  { name: "GPUMapMode", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUOutOfMemoryError", earlyBetaOrEarlier: true },
-  { name: "GPUOutOfMemoryError", windows: true },
-  { name: "GPUOutOfMemoryError", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUPipelineError", earlyBetaOrEarlier: true },
-  { name: "GPUPipelineError", windows: true },
-  { name: "GPUPipelineError", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUPipelineLayout", earlyBetaOrEarlier: true },
-  { name: "GPUPipelineLayout", windows: true },
-  { name: "GPUPipelineLayout", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUQuerySet", earlyBetaOrEarlier: true },
-  { name: "GPUQuerySet", windows: true },
-  { name: "GPUQuerySet", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUQueue", earlyBetaOrEarlier: true },
-  { name: "GPUQueue", windows: true },
-  { name: "GPUQueue", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPURenderBundle", earlyBetaOrEarlier: true },
-  { name: "GPURenderBundle", windows: true },
-  { name: "GPURenderBundle", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPURenderBundleEncoder", earlyBetaOrEarlier: true },
-  { name: "GPURenderBundleEncoder", windows: true },
-  { name: "GPURenderBundleEncoder", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPURenderPassEncoder", earlyBetaOrEarlier: true },
-  { name: "GPURenderPassEncoder", windows: true },
-  { name: "GPURenderPassEncoder", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPURenderPipeline", earlyBetaOrEarlier: true },
-  { name: "GPURenderPipeline", windows: true },
-  { name: "GPURenderPipeline", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUSampler", earlyBetaOrEarlier: true },
-  { name: "GPUSampler", windows: true },
-  { name: "GPUSampler", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUShaderModule", earlyBetaOrEarlier: true },
-  { name: "GPUShaderModule", windows: true },
-  { name: "GPUShaderModule", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUShaderStage", earlyBetaOrEarlier: true },
-  { name: "GPUShaderStage", windows: true },
-  { name: "GPUShaderStage", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUSupportedFeatures", earlyBetaOrEarlier: true },
-  { name: "GPUSupportedFeatures", windows: true },
-  { name: "GPUSupportedFeatures", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUSupportedLimits", earlyBetaOrEarlier: true },
-  { name: "GPUSupportedLimits", windows: true },
-  { name: "GPUSupportedLimits", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUTexture", earlyBetaOrEarlier: true },
-  { name: "GPUTexture", windows: true },
-  { name: "GPUTexture", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUTextureUsage", earlyBetaOrEarlier: true },
-  { name: "GPUTextureUsage", windows: true },
-  { name: "GPUTextureUsage", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUTextureView", earlyBetaOrEarlier: true },
-  { name: "GPUTextureView", windows: true },
-  { name: "GPUTextureView", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUUncapturedErrorEvent", earlyBetaOrEarlier: true },
-  { name: "GPUUncapturedErrorEvent", windows: true },
-  { name: "GPUUncapturedErrorEvent", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GPUValidationError", earlyBetaOrEarlier: true },
-  { name: "GPUValidationError", windows: true },
-  { name: "GPUValidationError", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "GainNode", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -935,11 +843,11 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "ImageData", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "ImageDecoder" },
+  "ImageDecoder",
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "ImageTrack" },
+  "ImageTrack",
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "ImageTrackList" },
+  "ImageTrackList",
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "InputEvent", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -965,21 +873,21 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   "LockManager",
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "MIDIAccess", android: false },
+  "MIDIAccess",
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "MIDIConnectionEvent", android: false },
+  "MIDIConnectionEvent",
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "MIDIInput", android: false },
+  "MIDIInput",
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "MIDIInputMap", android: false },
+  "MIDIInputMap",
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "MIDIMessageEvent", android: false },
+  "MIDIMessageEvent",
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "MIDIOutput", android: false },
+  "MIDIOutput",
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "MIDIOutputMap", android: false },
+  "MIDIOutputMap",
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "MIDIPort", android: false },
+  "MIDIPort",
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "MathMLAnchorElement", insecureContext: true, nightly: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -1039,14 +947,7 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "MediaStreamTrackEvent", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  {
-    name: "MerchantValidationEvent",
-    insecureContext: false,
-    desktop: true,
-    nightly: true,
-    linux: false,
-    disabled: true,
-  },
+  { name: "MerchantValidationEvent", disabled: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "MessageChannel", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -1152,50 +1053,15 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "Path2D", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  {
-    name: "PaymentAddress",
-    insecureContext: false,
-    desktop: true,
-    nightly: true,
-    linux: false,
-    disabled: true,
-  },
+  { name: "PaymentAddress", disabled: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  {
-    name: "PaymentMethodChangeEvent",
-    insecureContext: false,
-    desktop: true,
-    nightly: true,
-    linux: false,
-    disabled: true,
-  },
+  { name: "PaymentMethodChangeEvent", disabled: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  {
-    name: "PaymentRequest",
-    insecureContext: false,
-    desktop: true,
-    nightly: true,
-    linux: false,
-    disabled: true,
-  },
+  { name: "PaymentRequest", disabled: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  {
-    name: "PaymentRequestUpdateEvent",
-    insecureContext: false,
-    desktop: true,
-    nightly: true,
-    linux: false,
-    disabled: true,
-  },
+  { name: "PaymentRequestUpdateEvent", disabled: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  {
-    name: "PaymentResponse",
-    insecureContext: false,
-    desktop: true,
-    nightly: true,
-    linux: false,
-    disabled: true,
-  },
+  { name: "PaymentResponse", disabled: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "Performance", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -1229,9 +1095,9 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "Permissions", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "PictureInPictureEvent", insecureContext: true, android: false },
+  { name: "PictureInPictureEvent", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "PictureInPictureWindow", insecureContext: true, android: false },
+  { name: "PictureInPictureWindow", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "Plugin", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -1249,7 +1115,7 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "PromiseRejectionEvent", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "PublicKeyCredential" },
+  "PublicKeyCredential",
   // IMPORTANT: Do not change this list without review from a DOM peer!
   "PushManager",
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -1553,9 +1419,9 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "Selection", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "Serial", android: false },
+  "Serial",
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "SerialPort", android: false },
+  "SerialPort",
   // IMPORTANT: Do not change this list without review from a DOM peer!
   "ServiceWorker",
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -1591,7 +1457,7 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "StorageEvent", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "StorageManager" },
+  "StorageManager",
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "StylePropertyMap", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -1603,7 +1469,7 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "SubmitEvent", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "SubtleCrypto" },
+  "SubtleCrypto",
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "TaskController", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -1687,9 +1553,9 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "VideoColorSpace", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "VideoDecoder", nightlyAndroid: true },
+  "VideoDecoder",
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "VideoEncoder", nightlyAndroid: true },
+  "VideoEncoder",
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "VideoFrame", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -1704,12 +1570,10 @@ let interfaceNamesInGlobalScope = [
   { name: "VisualViewport", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "WGSLLanguageFeatures", earlyBetaOrEarlier: true },
-  { name: "WGSLLanguageFeatures", windows: true },
-  { name: "WGSLLanguageFeatures", mac: true, aarch64: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "WakeLock" },
+  "WakeLock",
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "WakeLockSentinel" },
+  "WakeLockSentinel",
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "WaveShaperNode", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -1849,11 +1713,7 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "document", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  {
-    name: "documentPictureInPicture",
-    insecureContext: false,
-    android: false,
-  },
+  "documentPictureInPicture",
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "dump", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -2066,7 +1926,7 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "ononline", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "onorientationchange", insecureContext: true, android: true },
+  { name: "onorientationchange", disabled: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "onpagehide", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -2098,7 +1958,7 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "onpointerover", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "onpointerrawupdate" },
+  "onpointerrawupdate",
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "onpointerup", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -2144,13 +2004,13 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "ontoggle", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "ontouchcancel", insecureContext: true, android: true },
+  { name: "ontouchcancel", disabled: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "ontouchend", insecureContext: true, android: true },
+  { name: "ontouchend", disabled: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "ontouchmove", insecureContext: true, android: true },
+  { name: "ontouchmove", disabled: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "ontouchstart", insecureContext: true, android: true },
+  { name: "ontouchstart", disabled: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "ontransitioncancel", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -2182,7 +2042,7 @@ let interfaceNamesInGlobalScope = [
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "opener", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
-  { name: "orientation", insecureContext: true, android: true },
+  { name: "orientation", disabled: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
   { name: "origin", insecureContext: true },
   // IMPORTANT: Do not change this list without review from a DOM peer!
@@ -2309,7 +2169,7 @@ runTest("window", iframeWindow, {
   interfaceGroups: [ecmaGlobals, interfaceNamesInGlobalScope],
 });
 
-if (window.WebAssembly && !entryDisabled(data, wasmGlobalEntry)) {
+if (window.WebAssembly && !entryDisabled(wasmGlobalEntry, data)) {
   runTest("WebAssembly", window.WebAssembly, {
     data,
     interfaceGroups: [wasmGlobalInterfaces],

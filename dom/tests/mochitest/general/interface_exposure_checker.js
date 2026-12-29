@@ -4,25 +4,12 @@ function entryDisabled(
     isNightly,
     isEarlyBetaOrEarlier,
     isRelease,
-    isDesktop,
-    isWindows,
-    isMac,
-    isLinux,
-    isAndroid,
-    isAarch64,
     isInsecureContext,
     isCrossOriginIsolated,
   }
 ) {
   return (
     entry.nightly === !isNightly ||
-    (entry.nightlyAndroid === !(isAndroid && isNightly) && isAndroid) ||
-    entry.desktop === !isDesktop ||
-    entry.windows === !isWindows ||
-    entry.mac === !isMac ||
-    entry.linux === !isLinux ||
-    (entry.android === !isAndroid && !entry.nightlyAndroid) ||
-    entry.aarch64 === !isAarch64 ||
     entry.release === !isRelease ||
     // The insecureContext test is very purposefully converting
     // entry.insecureContext to boolean, so undefined will convert to
@@ -130,19 +117,11 @@ if (typeof window !== "undefined") {
     const { AppConstants } = SpecialPowers.ChromeUtils.importESModule(
       "resource://gre/modules/AppConstants.sys.mjs"
     );
-    const sysinfo = SpecialPowers.Services.sysinfo;
-    const appinfo = SpecialPowers.Services.appinfo;
 
     return {
       isNightly: AppConstants.NIGHTLY_BUILD,
       isEarlyBetaOrEarlier: AppConstants.EARLY_BETA_OR_EARLIER,
       isRelease: AppConstants.RELEASE_OR_BETA,
-      isDesktop: !/Mobile|Tablet/.test(navigator.userAgent),
-      isMac: AppConstants.platform == "macosx",
-      isWindows: AppConstants.platform == "win",
-      isAndroid: AppConstants.platform == "android",
-      isLinux: AppConstants.platform == "linux",
-      isAarch64: sysinfo.get("arch") === "aarch64",
       isInsecureContext: !window.isSecureContext,
       isCrossOriginIsolated: window.crossOriginIsolated,
     };
