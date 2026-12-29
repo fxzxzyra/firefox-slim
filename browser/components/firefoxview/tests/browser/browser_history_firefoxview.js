@@ -917,6 +917,34 @@ add_task(async function test_history_bookmark_selected_pages() {
   }
 });
 
+add_task(async function test_drag_history_link_to_tab_strip() {
+  await withHistoryBulkFixture(async (history, browser) => {
+    const node = history.getNodesInOrder()[0];
+    await TestUtils.waitForCondition(
+      () => node.domNode,
+      "History row rendered"
+    );
+    const opened = BrowserTestUtils.waitForNewTab(gBrowser, null, true);
+    // Use the link's native drag data and drop on the outer edge of a visible
+    // tab so the page opens in a new tab instead of replacing the target.
+    EventUtils.synthesizeDrop(
+      node.domNode.mainEl,
+      gBrowser.visibleTabs[0],
+      null,
+      "link",
+      browser.contentWindow,
+      window,
+      { clientX: 0, clientY: 0, screenX: 0, screenY: 0 }
+    );
+    const tab = await opened;
+    try {
+      Assert.equal(tab.linkedBrowser.currentURI.spec, node.item.url);
+    } finally {
+      BrowserTestUtils.removeTab(tab);
+    }
+  });
+});
+
 add_task(async function test_history_keyboard_activation_opens_once() {
   await withHistoryBulkFixture(async (history, browser) => {
     const nodes = history.getNodesInOrder();
