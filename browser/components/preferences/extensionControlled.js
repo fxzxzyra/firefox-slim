@@ -6,20 +6,11 @@
 
 "use strict";
 
-var { XPCOMUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/XPCOMUtils.sys.mjs"
-);
-
 // Note: we get loaded in dialogs so we need to define our
 // own getters, separate from preferences.js .
 ChromeUtils.defineESModuleGetters(this, {
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
-  DeferredTask: "resource://gre/modules/DeferredTask.sys.mjs",
-
-  ExtensionPreferencesManager:
-    "resource://gre/modules/ExtensionPreferencesManager.sys.mjs",
-
   ExtensionSettingsStore:
     "resource://gre/modules/ExtensionSettingsStore.sys.mjs",
 
@@ -27,33 +18,13 @@ ChromeUtils.defineESModuleGetters(this, {
 });
 
 const PREF_SETTING_TYPE = "prefs";
-const PROXY_KEY = "proxy.settings";
-const API_PROXY_PREFS = [
-  "network.proxy.type",
-  "network.proxy.http",
-  "network.proxy.http_port",
-  "network.proxy.share_proxy_settings",
-  "network.proxy.ssl",
-  "network.proxy.ssl_port",
-  "network.proxy.socks",
-  "network.proxy.socks_port",
-  "network.proxy.socks_version",
-  "network.proxy.socks_remote_dns",
-  "network.proxy.socks5_remote_dns",
-  "network.proxy.no_proxies_on",
-  "network.proxy.autoconfig_url",
-  "network.proxy.autologin",
-];
-
 let extensionControlledContentIds = {
   webNotificationsDisabled: "browserNotificationsPermissionExtensionContent",
-  "proxy.settings": "proxyExtensionContent",
 };
 
 const extensionControlledL10nKeys = {
   webNotificationsDisabled: "extension-controlling-web-notifications",
   "privacy.containers": "extension-controlling-privacy-containers",
-  "proxy.settings": "extension-controlling-proxy-config",
 };
 
 let extensionControlledIds = {};
@@ -288,22 +259,5 @@ async function initListenersForPrefChange(type, prefId) {
 
   window.addEventListener("unload", () => {
     Management.off(`extension-setting-changed:${prefId}`, managementObserver);
-  });
-}
-
-function initializeProxyUI(container) {
-  let deferredUpdate = new DeferredTask(() => {
-    container.updateProxySettingsUI();
-  }, 10);
-  let proxyObserver = {
-    observe: (subject, topic, data) => {
-      if (API_PROXY_PREFS.includes(data)) {
-        deferredUpdate.arm();
-      }
-    },
-  };
-  Services.prefs.addObserver("", proxyObserver);
-  window.addEventListener("unload", () => {
-    Services.prefs.removeObserver("", proxyObserver);
   });
 }

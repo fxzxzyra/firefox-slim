@@ -8,8 +8,6 @@ browser.jar:
    content/browser/preferences/dialogs/colors.css
    content/browser/preferences/dialogs/colors.xhtml
    content/browser/preferences/dialogs/colors.js
-   content/browser/preferences/dialogs/connection.xhtml
-   content/browser/preferences/dialogs/connection.js
    content/browser/preferences/dialogs/fonts.xhtml
    content/browser/preferences/dialogs/fonts.js
    content/browser/preferences/dialogs/permissions.xhtml

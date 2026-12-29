@@ -4204,7 +4204,7 @@ export var Schemas = {
     let schemaPath = [ns];
 
     while (rest.length) {
-      // Nested property as namespace (e.g. used for proxy.settings requests).
+      // Nested property as namespace.
       if (!apiSchema) {
         throw new Error(`API Schema not found for ${schemaPath.join(".")}`);
       }

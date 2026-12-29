@@ -65,10 +65,8 @@ add_task(async function test_filter_tabId_and_windowId() {
       registerExpectations("http://example.com/?tab", windowId, tabId);
       registerExpectations("http://example.com/?bg", -1, -1);
 
-      // Call an API method implemented in the parent process to ensure that
-      // the listeners have been registered (workaround for bug 1300234).
-      // There is a .catch() at the end because the call is rejected on Android.
-      await browser.proxy.settings.get({}).catch(() => {});
+      // Wait for the parent to process listener registrations.
+      await browser.runtime.getPlatformInfo();
 
       browser.test.log("Triggering request from background page.");
       await browser.runtime.sendMessage("triggerBackgroundRequest");

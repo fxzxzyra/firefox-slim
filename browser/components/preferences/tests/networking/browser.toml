@@ -4,20 +4,6 @@ support-files = [
 ]
 tags = "os_integration"
 
-["browser_connection.js"]
-
-["browser_connection_bug388287.js"]
-
-["browser_connection_bug1445991.js"]
-
-["browser_connection_bug1505330.js"]
-
-["browser_connection_telemetry.js"]
-
-["browser_connection_valid_hostname.js"]
-
 ["browser_https_only_exceptions.js"]
 
 ["browser_https_only_section.js"]
-
-["browser_proxy_backup.js"]

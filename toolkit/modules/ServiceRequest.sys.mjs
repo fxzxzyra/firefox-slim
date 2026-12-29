@@ -18,11 +18,6 @@ XPCOMUtils.defineLazyServiceGetter(
   Ci.nsIProtocolProxyService
 );
 
-ChromeUtils.defineESModuleGetters(lazy, {
-  ExtensionPreferencesManager:
-    "resource://gre/modules/ExtensionPreferencesManager.sys.mjs",
-});
-
 XPCOMUtils.defineLazyServiceGetter(
   lazy,
   "CaptivePortalService",
@@ -57,23 +52,7 @@ function recordEvent(service, source = {}) {
   }
 }
 
-// If proxy.settings is used to change the proxy, an extension will
-// be "in control".  This returns the id of that extension.
-async function getControllingExtension() {
-  if (
-    !WebExtensionPolicy.getActiveExtensions().some(p =>
-      p.permissions.includes("proxy")
-    )
-  ) {
-    return undefined;
-  }
-  // Is this proxied by an extension that set proxy prefs?
-  let setting =
-    await lazy.ExtensionPreferencesManager.getSetting("proxy.settings");
-  return setting?.id;
-}
-
-async function getProxySource(proxyInfo) {
+function getProxySource(proxyInfo) {
   // sourceId is set when using proxy.onRequest
   if (proxyInfo.sourceId) {
     return {
@@ -97,9 +76,8 @@ async function getProxySource(proxyInfo) {
     }
   }
 
-  let source = await getControllingExtension();
   return {
-    source: source || "prefs",
+    source: "prefs",
     type,
   };
 }
@@ -150,10 +128,9 @@ export class ServiceRequest extends XMLHttpRequest {
     return Services.prefs.getBoolPref("network.proxy.allow_bypass", true);
   }
 
-  static async logProxySource(channel, service) {
+  static logProxySource(channel, service) {
     if (channel.proxyInfo) {
-      let source = await getProxySource(channel.proxyInfo);
-      recordEvent(service, source);
+      recordEvent(service, getProxySource(channel.proxyInfo));
     }
   }
 

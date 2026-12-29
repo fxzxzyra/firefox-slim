@@ -15,7 +15,6 @@ export var Preferences = {
       ["panePrivacy"],
       ["panePrivacy", cacheGroup],
       ["panePrivacy", clearRecentHistoryDialog],
-      ["paneConnectionSecurity", connectionDialog],
       ["paneConnectionSecurity", certManager],
       ["paneConnectionSecurity", deviceManager],
       ["paneTabsBrowsing", tabsGroup],
@@ -129,16 +128,6 @@ async function cacheGroup(aBrowser) {
       content.document
         .querySelector('setting-group[groupid="cookiesAndSiteData2"]')
         .scrollIntoView();
-    }
-  );
-}
-
-async function connectionDialog(aBrowser) {
-  await aBrowser.documentGlobal.SpecialPowers.spawn(
-    aBrowser,
-    [],
-    async function () {
-      content.document.getElementById("connectionSettings").click();
     }
   );
 }

@@ -50,29 +50,6 @@ privacy.ui.fpp.click:
         description: The value of the clicked menu item of the menulist.
         type: string
 
-network.proxy.settings:
-  proxy_type_preference:
-    type: event
-    description: >
-      This metric tracks what proxy types users are choosing in the Network Settings dialog
-      at the bottom of about:preferences#general.
-      It gets recorded when pressing OK in the dialog box.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1909436
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1909436
-    data_sensitivity:
-      - interaction
-    notification_emails:
-      - necko@mozilla.com
-      - omansfeld@mozilla.com
-    expires: never
-    extra_keys:
-      value:
-        description: >
-          Type of proxy that is selected (DIRECT, MANUAL, PAC, WPAD, SYSTEM, OTHER).
-        type: string
-
 intl.ui.browser_language:
   reorder_main:
     type: event

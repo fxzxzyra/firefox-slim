@@ -208,20 +208,6 @@ export class PrivacySettingHelpers {
   }
 }
 
-Preferences.addSetting({
-  id: "connectionSettings",
-  onUserClick() {
-    gSubDialog.open(
-      "chrome://browser/content/preferences/dialogs/connection.xhtml"
-    );
-  },
-  controllingExtensionInfo: {
-    storeId: "proxy.settings",
-    l10nId: "extension-controlling-proxy-config",
-    allowControl: true,
-  },
-});
-
 Preferences.addAll([
   // Content blocking / Tracking Protection
   { id: "privacy.trackingprotection.enabled", type: "bool" },
@@ -390,20 +376,12 @@ Preferences.addAll([
     type: "bool",
   },
   {
-    id: "browser.preferences.config_warning.warningProxyAutodetection.dismissed",
-    type: "bool",
-  },
-  {
     id: "network.dns.echconfig.enabled",
     type: "bool",
   },
   {
     id: "network.dns.http3_echconfig.enabled",
     type: "bool",
-  },
-  {
-    id: "network.proxy.type",
-    type: "int",
   },
 ]);
 
@@ -670,24 +648,6 @@ SettingGroupManager.registerGroups({
       },
     ],
   },
-  networkProxy: {
-    l10nId: "network-proxy-group2",
-    iconSrc: "chrome://devtools/skin/images/globe.svg",
-    headingLevel: 1,
-    supportPage: "prefs-connection-settings",
-    items: [
-      {
-        id: "connectionSettings",
-        l10nId: "network-proxy-connection-settings2",
-        control: "moz-box-button",
-        controlAttrs: {
-          "search-l10n-ids":
-            "connection-window2.title,connection-proxy-option-no.label,connection-proxy-option-auto.label,connection-proxy-option-system.label,connection-proxy-option-manual.label,connection-proxy-http,connection-proxy-https,connection-proxy-http-port,connection-proxy-socks,connection-proxy-socks4,connection-proxy-socks5,connection-proxy-noproxy,connection-proxy-noproxy-desc,connection-proxy-https-sharing.label,connection-proxy-autotype.label,connection-proxy-reload.label,connection-proxy-socks-remote-dns.label",
-        },
-      },
-    ],
-  },
-
   history2: {
     l10nId: "history-section-header",
     iconSrc: "chrome://browser/skin/history.svg",
@@ -1358,17 +1318,6 @@ Preferences.addSetting(
   )
 );
 
-Preferences.addSetting(
-  new WarningSettingConfig(
-    "warningProxyAutodetection",
-    {
-      proxyType: "network.proxy.type",
-    },
-    ({ proxyType }) => proxyType.value == 2 && !proxyType.locked,
-    true
-  )
-);
-
 /** @type {SettingControlConfig[]} */
 const SECURITY_WARNINGS = [
   {
@@ -1400,11 +1349,6 @@ const SECURITY_WARNINGS = [
   {
     l10nId: "security-privacy-issue-warning-ech2",
     id: "warningECH",
-  },
-
-  {
-    l10nId: "security-privacy-issue-warning-proxy-autodetection",
-    id: "warningProxyAutodetection",
   },
 ];
 

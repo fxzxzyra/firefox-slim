@@ -135,10 +135,6 @@ extension-controlling-privacy-containers = <img data-l10n-name="icon"/> <strong>
 
 extension-controlling-tracking-protection = <strong>{ $name }</strong> controls tracking protection.
 
-# This string is shown to notify the user that their proxy configuration preferences
-# are being controlled by an extension.
-extension-controlling-proxy-config = <img data-l10n-name ="icon"/> <strong>{ $name }</strong> controls how { -brand-short-name } connects to the internet.
-
 # This string is shown after the user disables an extension to notify the user
 # how to enable an extension that they disabled.
 #
@@ -649,17 +645,6 @@ browsing-picture-in-picture-enable-when-switching-tabs =
 browsing-media-control =
     .label = Control media via keyboard, headset, or virtual interface
     .accesskey = v
-
-## General Section - Proxy
-
-network-proxy-group2 =
-  .label = Proxy settings
-  .description = Configure how { -brand-short-name } connects to the internet.
-
-network-proxy-connection-settings2 =
-    .label = Configure proxy
-    .description = Changing these settings may cause connections issues
-    .accesskey = p
 
 ## Home Section
 
@@ -1557,10 +1542,6 @@ security-privacy-issue-warning-safe-browsing =
 security-privacy-issue-warning-ech2 =
   .label = Encrypted Client Hello is disabled
   .description = Encrypted Client Hello helps hide what sites you’re about to visit from your network provider.
-
-security-privacy-issue-warning-proxy-autodetection =
-  .label = Proxy auto-configuration is enabled
-  .description = Proxy auto-configuration could let untrusted networks to monitor your activity.
 
 extension-controlling-password-management = <strong>{ $name }</strong> controls password management.
 

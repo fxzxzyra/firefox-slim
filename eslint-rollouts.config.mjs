@@ -109,7 +109,6 @@ export default [
       "toolkit/components/extensions/test/xpcshell/test_ext_privacy.js",
       "toolkit/components/extensions/test/xpcshell/test_ext_privacy_disable.js",
       "toolkit/components/extensions/test/xpcshell/test_ext_privacy_update.js",
-      "toolkit/components/extensions/test/xpcshell/test_ext_proxy_config.js",
       "toolkit/modules/tests/xpcshell/head.js",
     ],
     plugins: { mozilla },

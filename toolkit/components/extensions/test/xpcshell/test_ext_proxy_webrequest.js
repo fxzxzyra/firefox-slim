@@ -4,17 +4,7 @@ ChromeUtils.defineESModuleGetters(this, {
   HttpServer: "resource://testing-common/httpd.sys.mjs",
 });
 
-const { createAppInfo, promiseShutdownManager, promiseStartupManager } =
-  AddonTestUtils;
-
-AddonTestUtils.init(this);
-
-createAppInfo("xpcshell@tests.mozilla.org", "XPCShell", "1", "42");
-
-// We cannot use createHttpServer because it also messes with proxies.  We want
-// httpChannel to pick up the prefs we set and use those to proxy to our server.
-// If this were to fail, we would get an error about making a request out to
-// the network.
+// Keep the test harness from installing its own proxy filter.
 const proxy = new HttpServer();
 proxy.start(-1);
 proxy.registerPathHandler("/fubar", (request, response) => {
@@ -27,25 +17,28 @@ registerCleanupFunction(() => {
   });
 });
 
-add_task(async function test_proxy_settings() {
-  async function background(host, port) {
+add_task(async function test_proxy_webrequest() {
+  function background(host, port) {
+    let observed = false;
     browser.webRequest.onBeforeRequest.addListener(
       details => {
         browser.test.assertEq(
           host,
-          details.proxyInfo.host,
+          details.proxyInfo?.host,
           "proxy host matched"
         );
         browser.test.assertEq(
           port,
-          details.proxyInfo.port,
+          details.proxyInfo?.port,
           "proxy port matched"
         );
+        observed = true;
       },
       { urls: ["http://example.com/*"] }
     );
     browser.webRequest.onCompleted.addListener(
       () => {
+        browser.test.assertTrue(observed, "Observed the proxied request");
         browser.test.notifyPass("proxytest");
       },
       { urls: ["http://example.com/*"] }
@@ -57,39 +50,22 @@ add_task(async function test_proxy_settings() {
       { urls: ["http://example.com/*"] }
     );
 
-    // Wait for the settings before testing a request.
-    await browser.proxy.settings.set({
-      value: {
-        proxyType: "manual",
-        http: `${host}:${port}`,
-      },
-    });
+    browser.proxy.onRequest.addListener(
+      () => ({ type: "http", host, port }),
+      { urls: ["http://example.com/*"] }
+    );
     browser.test.sendMessage("ready");
   }
 
   let extension = ExtensionTestUtils.loadExtension({
     manifest: {
-      browser_specific_settings: { gecko: { id: "proxy.settings@mochi.test" } },
-      permissions: ["proxy", "webRequest", "<all_urls>"],
+      permissions: ["proxy", "webRequest", "http://example.com/*"],
     },
-    incognitoOverride: "spanning",
-    useAddonManager: "temporary",
     background: `(${background})("${proxy.identity.primaryHost}", ${proxy.identity.primaryPort})`,
   });
 
-  await promiseStartupManager();
   await extension.startup();
   await extension.awaitMessage("ready");
-  equal(
-    Services.prefs.getStringPref("network.proxy.http"),
-    proxy.identity.primaryHost,
-    "proxy address is set"
-  );
-  equal(
-    Services.prefs.getIntPref("network.proxy.http_port"),
-    proxy.identity.primaryPort,
-    "proxy port is set"
-  );
   let ok = extension.awaitFinish("proxytest");
   let contentPage = await ExtensionTestUtils.loadContentPage(
     "http://example.com/fubar"
@@ -98,5 +74,4 @@ add_task(async function test_proxy_settings() {
 
   await contentPage.close();
   await extension.unload();
-  await promiseShutdownManager();
 });

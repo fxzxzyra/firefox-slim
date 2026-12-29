@@ -14,14 +14,3 @@ add_task(async function () {
   await evaluateSearchResults("Security Modules and Devices", "certificates");
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
 });
-
-/**
- * Test for searching for the "Connection Settings" subdialog.
- */
-add_task(async function () {
-  await openPreferencesViaOpenPreferencesAPI("paneGeneral", {
-    leaveOpen: true,
-  });
-  await evaluateSearchResults("Use system proxy settings", "networkProxy");
-  BrowserTestUtils.removeTab(gBrowser.selectedTab);
-});

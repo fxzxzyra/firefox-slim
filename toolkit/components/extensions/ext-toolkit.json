@@ -123,7 +123,6 @@
     "url": "chrome://extensions/content/parent/ext-proxy.js",
     "schema": "chrome://extensions/content/schemas/proxy.json",
     "scopes": ["addon_parent"],
-    "settings": true,
     "paths": [["proxy"]],
     "startupBlocking": true
   },

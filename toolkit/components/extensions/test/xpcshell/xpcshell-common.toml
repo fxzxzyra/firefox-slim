@@ -383,15 +383,11 @@ skip-if = [
 
 ["test_ext_proxy_bypass_localhost.js"]
 
-["test_ext_proxy_config.js"]
-
 ["test_ext_proxy_containerIsolation.js"]
 
 ["test_ext_proxy_documentId.js"]
 
 ["test_ext_proxy_onauthrequired.js"]
-
-["test_ext_proxy_settings.js"]
 
 ["test_ext_proxy_socks.js"]
 run-sequentially = ["true"] # TCPServerSocket fails otherwise
@@ -399,6 +395,8 @@ run-sequentially = ["true"] # TCPServerSocket fails otherwise
 ["test_ext_proxy_speculative.js"]
 
 ["test_ext_proxy_startup.js"]
+
+["test_ext_proxy_webrequest.js"]
 
 ["test_ext_publicSuffix.js"]
 

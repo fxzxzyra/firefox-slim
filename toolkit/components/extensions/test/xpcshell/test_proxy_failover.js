@@ -9,7 +9,7 @@ AddonTestUtils.createAppInfo(
   "43"
 );
 
-// Necessary for the pac script to proxy localhost requests
+// The extension routes requests to the local test server.
 Services.prefs.setBoolPref("network.proxy.allow_hijacking_localhost", true);
 
 // Pref is not builtin if direct failover is disabled in compile config.
@@ -190,61 +190,6 @@ add_task(
     ];
 
     let extension = await getProxyExtension(proxyDetails);
-
-    await xhr(`http://${primaryHost}:${primaryPort}/`)
-      .then(req => {
-        equal(req.proxy.type, "direct", "proxy failover to direct");
-        equal(req.text, "ok!", "xhr completed");
-      })
-      .catch(() => {
-        ok(false, "xhr failed");
-      });
-
-    await extension.unload();
-  }
-);
-
-add_task(
-  {
-    skip_if: () =>
-      AppConstants.platform === "android" || directFailoverDisabled,
-  },
-  async function test_failover_pac() {
-    const badPort = getBadProxyPort();
-
-    async function background(badPort) {
-      let pac = `function FindProxyForURL(url, host) { return "PROXY 127.0.0.1:${badPort}"; }`;
-      let proxySettings = {
-        proxyType: "autoConfig",
-        autoConfigUrl: `data:application/x-ns-proxy-autoconfig;charset=utf-8,${encodeURIComponent(
-          pac
-        )}`,
-      };
-
-      await browser.proxy.settings.set({ value: proxySettings });
-      browser.test.sendMessage("proxied");
-    }
-    let extensionData = {
-      manifest: {
-        permissions: ["proxy", "<all_urls>"],
-      },
-      background: `(${background})(${badPort})`,
-      incognitoOverride: "spanning",
-      useAddonManager: "temporary",
-    };
-
-    let extension = ExtensionTestUtils.loadExtension(extensionData);
-    await extension.startup();
-    await extension.awaitMessage("proxied");
-    equal(
-      Services.prefs.getIntPref("network.proxy.type"),
-      2,
-      "autoconfig type set"
-    );
-    ok(
-      Services.prefs.getStringPref("network.proxy.autoconfig_url"),
-      "autoconfig url set"
-    );
 
     await xhr(`http://${primaryHost}:${primaryPort}/`)
       .then(req => {

@@ -87,8 +87,6 @@ ChromeUtils.defineESModuleGetters(this, {
     "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
   DownloadUtils: "resource://gre/modules/DownloadUtils.sys.mjs",
   ExperimentAPI: "resource://nimbus/ExperimentAPI.sys.mjs",
-  ExtensionPreferencesManager:
-    "resource://gre/modules/ExtensionPreferencesManager.sys.mjs",
   ExtensionSettingsStore:
     "resource://gre/modules/ExtensionSettingsStore.sys.mjs",
   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
@@ -250,13 +248,7 @@ const CONFIG_PANES = {
   connectionSecurity: {
     parent: "privacy",
     l10nId: "preferences-connection-header",
-    groupIds: [
-      "httpsOnly",
-      "networkProxy",
-
-      "browsingProtection",
-      "certificates",
-    ],
+    groupIds: ["httpsOnly", "browsingProtection", "certificates"],
   },
 
   etp: {

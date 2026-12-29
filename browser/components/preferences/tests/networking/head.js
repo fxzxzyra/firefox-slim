@@ -7,4 +7,3 @@ Services.scriptloader.loadSubScript(
 );
 
 const CONNECTION_SECURITY_PREF_PANE = "paneConnectionSecurity";
-const DOH_PREF_PANE = "paneDnsOverHttps";

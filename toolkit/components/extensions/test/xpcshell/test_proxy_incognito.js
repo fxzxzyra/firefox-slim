@@ -1,7 +1,5 @@
 "use strict";
 
-/* eslint no-unused-vars: ["error", {"args": "none", "varsIgnorePattern": "^(FindProxyForURL)$"}] */
-
 const server = createHttpServer({ hosts: ["example.com"] });
 
 server.registerPathHandler("/dummy", (request, response) => {
@@ -16,7 +14,7 @@ add_task(async function test_incognito_proxy_onRequest_access() {
     manifest: {
       permissions: ["proxy", "<all_urls>"],
     },
-    async background() {
+    background() {
       browser.proxy.onRequest.addListener(
         async details => {
           browser.test.assertFalse(
@@ -26,17 +24,6 @@ add_task(async function test_incognito_proxy_onRequest_access() {
           browser.test.notifyPass("proxy.onRequest");
         },
         { urls: ["<all_urls>"], types: ["main_frame"] }
-      );
-
-      // Actual call arguments do not matter here.
-      await browser.test.assertRejects(
-        browser.proxy.settings.set({
-          value: {
-            proxyType: "none",
-          },
-        }),
-        /proxy.settings requires private browsing permission/,
-        "proxy.settings requires private browsing permission."
       );
 
       browser.test.sendMessage("ready");

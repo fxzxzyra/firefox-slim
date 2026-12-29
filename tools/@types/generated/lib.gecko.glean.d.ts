@@ -518,10 +518,6 @@ interface GleanImpl {
     reorderMain: GleanEventNoExtras;
   }
 
-  networkProxySettings: {
-    proxyTypePreference: GleanEventWithExtras<{ value?: string }>;
-  }
-
   privacyUiFppClick: {
     checkbox: GleanEventWithExtras<{ checked?: string|boolean }>;
     menu: GleanEventWithExtras<{ value?: string }>;

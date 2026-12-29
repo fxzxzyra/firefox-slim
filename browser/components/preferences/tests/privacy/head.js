@@ -104,10 +104,6 @@ const RESET_PROBLEMATIC_TEST_STATUSES = [
   ["browser.preferences.config_warning.warningTLSMin.dismissed", true],
   ["browser.preferences.config_warning.warningTLSMax.dismissed", true],
   [
-    "browser.preferences.config_warning.warningProxyAutodetection.dismissed",
-    true,
-  ],
-  [
     "browser.preferences.config_warning.warningContentResourceURI.dismissed",
     true,
   ],
