@@ -2,9 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
 const { setTimeout } = ChromeUtils.importESModule(
   "resource://gre/modules/Timer.sys.mjs"
 );
@@ -22,28 +19,8 @@ function sleep(ms) {
 }
 
 add_task(function test_toplevel_parent_is_null() {
-  try {
-    var lf = new LocalFile("C:\\");
-
-    // not required by API, but a property on which the implementation of
-    // parent == null relies for correctness
-    Assert.equal(lf.path.length, 2);
-
-    Assert.strictEqual(lf.parent, null);
-  } catch (e) {
-    // not Windows
-    Assert.equal(e.result, Cr.NS_ERROR_FILE_UNRECOGNIZED_PATH);
-  }
-});
-
-add_task(function test_normalize_crash_if_media_missing() {
-  const a = "a".charCodeAt(0);
-  const z = "z".charCodeAt(0);
-  for (var i = a; i <= z; ++i) {
-    try {
-      LocalFile(String.fromCharCode(i) + ":.\\test").normalize();
-    } catch (e) {}
-  }
+  const root = new LocalFile("/");
+  Assert.strictEqual(root.parent, null);
 });
 
 // Tests that changing a file's modification time is possible
@@ -227,109 +204,7 @@ add_task(function test_diskCapacity() {
   file.remove(true);
 });
 
-add_task(
-  {
-    // nsIFile::CreationTime is only supported on macOS and Windows.
-    skip_if: () => !["macosx", "win"].includes(AppConstants.platform),
-  },
-  function test_file_creation_time() {
-    const file = do_get_profile();
-    // If we re-use the same file name from the other tests, even if the
-    // file.exists() check fails at 165, this test will likely fail due to the
-    // creation time being copied over from the previous instance of the file on
-    // Windows.
-    file.append("testfile-creation-time");
-
-    if (file.exists()) {
-      file.remove(true);
-    }
-
-    const now = Date.now();
-
-    file.create(Ci.nsIFile.NORMAL_FILE_TYPE, 0o644);
-    Assert.ok(file.exists());
-
-    const creationTime = file.creationTime;
-    Assert.strictEqual(creationTime, file.lastModifiedTime);
-
-    file.lastModifiedTime = now + MILLIS_PER_DAY;
-
-    Assert.notStrictEqual(creationTime, file.lastModifiedTime);
-    Assert.strictEqual(creationTime, file.creationTime);
-
-    file.remove(true);
-  }
-);
-
-// Setup a symlink for creation time tests. Creates a target file, sleeps so
-// the symlink gets a distinct birth time, then creates a symlink to the target.
-// Returns { dir, target, link, targetCreationTime }.
-async function setupCreationTimeLink() {
-  const dir = do_get_profile();
-  dir.append("test-creation-time-link");
-  if (dir.exists()) {
-    dir.remove(true);
-  }
-  dir.create(Ci.nsIFile.DIRECTORY_TYPE, 0o755);
-
-  const target = dir.clone();
-  target.append("target.txt");
-  target.create(Ci.nsIFile.NORMAL_FILE_TYPE, 0o644);
-
-  const targetCreationTime = target.creationTime;
-
-  await sleep(1100);
-
-  const link = dir.clone();
-  link.append("link.txt");
-  const process = Cc["@mozilla.org/process/util;1"].createInstance(
-    Ci.nsIProcess
-  );
-  const ln = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
-  ln.initWithPath("/bin/ln");
-  process.init(ln);
-  const args = ["-s", target.path, link.path];
-  process.run(true, args, args.length);
-  Assert.equal(process.exitValue, 0);
-  Assert.ok(link.isSymlink());
-
-  return { dir, target, link, targetCreationTime };
-}
-
-add_task(
-  {
-    // creationTime is only supported on macOS and Windows, and creating
-    // symlinks requires admin on Windows.
-    skip_if: () => AppConstants.platform !== "macosx",
-  },
-  async function test_symlink_creation_time_follows_target() {
-    const { dir, link, targetCreationTime } = await setupCreationTimeLink();
-
-    // creationTime should follow the symlink and return the target's time.
-    Assert.strictEqual(link.creationTime, targetCreationTime);
-
-    dir.remove(true);
-  }
-);
-
-add_task(
-  {
-    skip_if: () => AppConstants.platform !== "macosx",
-  },
-  async function test_symlink_creation_time_of_link_is_own_time() {
-    const { dir, link, targetCreationTime } = await setupCreationTimeLink();
-
-    // creationTimeOfLink should return the symlink's own creation time,
-    // which is later than the target's.
-    Assert.greater(link.creationTimeOfLink, targetCreationTime);
-
-    dir.remove(true);
-  }
-);
-
 add_task(function test_file_append_parent() {
-  const SEPARATOR = AppConstants.platform === "win" ? "\\" : "/";
-
   const file = do_get_profile();
 
   Assert.throws(
@@ -345,7 +220,7 @@ add_task(function test_file_append_parent() {
   );
 
   Assert.throws(
-    () => file.appendRelativePath(`foo${SEPARATOR}..${SEPARATOR}baz`),
+    () => file.appendRelativePath("foo/../baz"),
     /NS_ERROR_FILE_UNRECOGNIZED_PATH/,
     `nsLocalFile::AppendRelativePath(path) fails when path contains ".."`
   );

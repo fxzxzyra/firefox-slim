@@ -44,25 +44,8 @@ NS_NewPathStringLocalFile(const mozilla::PathSubstring& aPath,
 native PathString(mozilla::PathString);
 
 /**
- * An nsIFile is an abstract representation of a filename. It manages
- * filename encoding issues, pathname component separators ('/' vs. '\\'
- * vs. ':') and weird stuff like differing volumes with identical names, as
- * on pre-Darwin Macintoshes.
- *
- * This file has long introduced itself to new hackers with this opening
- * paragraph:
- *
- *    This is the only correct cross-platform way to specify a file.
- *    Strings are not such a way. If you grew up on windows or unix, you
- *    may think they are.  Welcome to reality.
- *
- * While taking the pose struck here to heart would be uncalled for, one
- * may safely conclude that writing cross-platform code is an embittering
- * experience.
- *
- * All methods with string parameters have two forms.  The preferred
- * form operates on UCS-2 encoded characters strings.  An alternate
- * form operates on characters strings encoded in the "native" charset.
+ * An nsIFile represents a filesystem path. Scriptable methods use UTF-16
+ * strings. Native methods use the filesystem encoding.
  *
  * A string containing characters encoded in the native charset cannot
  * be safely passed to javascript via xpconnect.  Therefore, the "native
@@ -136,14 +119,7 @@ interface nsIFile : nsISupports
     [noscript] attribute ACString nativeLeafName;
 
     /**
-     * The leaf name as displayed in OS-provided file pickers and similar UI.
-     * On Windows and macOS, 'real' leaf names of some directories can be
-     * in English, but the OS will show a different, translated name to users
-     * using a different locale. So folders like "Downloads", "Desktop" and
-     * "Documents" might not normally appear to users with that (English) name,
-     * but with an OS-localized translation. This API will return such a
-     * translation if it exists, or the leafName if it doesn't.
-     * On Linux, this will always be the same as `leafName`.
+     * The display name is the leaf name on Linux.
      */
     readonly attribute AString displayName;
 
@@ -292,32 +268,11 @@ interface nsIFile : nsISupports
     attribute PRTime lastModifiedTime;
     attribute PRTime lastModifiedTimeOfLink;
 
-    /**
-     * The creation time of file in milliseconds from midnight, January 1, 1970
-     * GMT, if available.
-     *
-     * This attribute is only implemented on Windows and macOS. Accessing this
-     * on another platform will this will throw NS_ERROR_NOT_IMPLEMENTED.
-     */
-    readonly attribute PRTime creationTime;
-    readonly attribute PRTime creationTimeOfLink;
-
     attribute int64_t fileSize;
     readonly attribute int64_t fileSizeOfLink;
 
     /**
      *  target & path
-     *
-     *  Accessor to the string path.  The native version of these
-     *  strings are not guaranteed to be a usable path to pass to
-     *  NSPR or the C stdlib.  There are problems that affect
-     *  platforms on which a path does not fully specify a file
-     *  because two volumes can have the same name (e.g., mac).
-     *  This is solved by holding "private", native data in the
-     *  nsIFile implementation.  This native data is lost when
-     *  you convert to a string.
-     *
-     *      DO NOT PASS TO USE WITH NSPR OR STDLIB!
      *
      *  target
      *      Find out what the symlink points at.  Will give error
@@ -335,9 +290,7 @@ interface nsIFile : nsISupports
     readonly attribute AString path;
     [notxpcom,nostdcall,must_use] PathString nativePath();
 %{C++
-#ifndef XP_WIN
     nsresult GetNativePath(nsACString& aPath);
-#endif
     /*
      * Returns a human-readable path string.
      */
@@ -461,7 +414,7 @@ interface nsIFile : nsISupports
 
     /**
      * Flag for openNSPRFileDesc(), to hint to the OS that the file will be
-     * read sequentially with agressive readahead.
+     * read sequentially with aggressive readahead.
      */
     const unsigned long OS_READAHEAD = 0x40000000;
 
@@ -479,8 +432,8 @@ interface nsIFile : nsISupports
      *
      * @param flags the PR_Open flags from prio.h, plus optionally
      * OS_READAHEAD or DELETE_ON_CLOSE. OS_READAHEAD is a hint to the
-     * OS that the file will be read sequentially with agressive
-     * readahead. DELETE_ON_CLOSE is unreliable on Windows and is deprecated.
+     * OS that the file will be read sequentially with aggressive
+     * readahead. DELETE_ON_CLOSE is deprecated.
      * Instead use NS_OpenAnonymousTemporaryFile() to create a temporary
      * file which will be deleted upon close.
      */
@@ -533,9 +486,7 @@ interface nsIFile : nsISupports
      *  reveal
      *
      *  Ask the operating system to open the folder which contains
-     *  this file or folder. This routine only works on platforms which
-     *  support the ability to open a folder and is run async on Windows.
-     *  This routine must be called on the main.
+     *  this file or folder. Call this on the main thread.
      */
     [must_use] void reveal();
 
@@ -543,10 +494,7 @@ interface nsIFile : nsISupports
      *  launch
      *
      *  Ask the operating system to attempt to open the file.
-     *  this really just simulates "double clicking" the file on your platform.
-     *  This routine only works on platforms which support this functionality
-     *  and is run async on Windows.  This routine must be called on the
-     *  main thread.
+     *  Call this on the main thread.
      */
     [must_use] void launch();
 

@@ -8,7 +8,7 @@ const FILE_TIMES = "times.json";
 
 /**
  * Traverse the contents of the profile directory, finding the oldest file
- * and returning its creation timestamp.
+ * and returning its last modification time.
  */
 async function getOldestProfileTimestamp(profilePath, log) {
   let start = Date.now();
@@ -18,16 +18,7 @@ async function getOldestProfileTimestamp(profilePath, log) {
   try {
     for (const childPath of await IOUtils.getChildren(profilePath)) {
       try {
-        let info = await IOUtils.stat(childPath);
-        let timestamp;
-        if (info.creationTime !== undefined) {
-          timestamp = info.creationTime;
-        } else {
-          // We only support file creation times on Mac and Windows. We have to
-          // settle for mtime on Linux.
-          log.debug("No birth date. Using mtime.");
-          timestamp = info.lastModified;
-        }
+        const { lastModified: timestamp } = await IOUtils.stat(childPath);
 
         log.debug(`Using date: ${childPath} = ${timestamp}`);
         if (timestamp < oldest) {

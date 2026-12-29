@@ -143,12 +143,6 @@ add_task(async function test_about_downloads_deleteFile_for_history_download() {
     PathUtils.join(gDownloadDir, "test-download.txt"),
     "blah blah blah"
   );
-  let endTime;
-  try {
-    endTime = targetFile.creationTime;
-  } catch (e) {
-    endTime = Date.now();
-  }
   let download = {
     source: {
       url: httpUrl(targetFile.leafName),
@@ -160,7 +154,7 @@ add_task(async function test_about_downloads_deleteFile_for_history_download() {
     },
     succeeded: true,
     stopped: true,
-    endTime,
+    endTime: Date.now(),
     fileSize: targetFile.fileSize,
     state: 1,
   };

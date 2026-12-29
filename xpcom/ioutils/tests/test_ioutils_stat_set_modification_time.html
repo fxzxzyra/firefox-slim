@@ -184,30 +184,6 @@
       await cleanup(tempFileName);
     });
 
-    add_task(async function test_stat_btime() {
-      if (["Darwin", "WINNT"].includes(Services.appinfo.OS)) {
-        const tempFileName = PathUtils.join(PathUtils.tempDir, "test_stat_btime.tmp");
-        await createFile(tempFileName);
-        const originalInfo = await IOUtils.stat(tempFileName);
-
-        const future = originalInfo.lastModified + 6000;
-        await IOUtils.setModificationTime(tempFileName, future);
-        const futureInfo = await IOUtils.stat(tempFileName);
-
-        ok(originalInfo.hasOwnProperty("creationTime"), "originalInfo has creationTime field");
-        ok(originalInfo.creationTime !== undefined && originalInfo.creationTime !== null, "originalInfo has non-null creationTime");
-
-        ok(futureInfo.hasOwnProperty("creationTime"), "futureInfo has creationTime field");
-        ok(futureInfo.creationTime !== undefined && futureInfo.creationTime !== null, "futureInfo has non-null creationTime");
-
-        is(originalInfo.creationTime, futureInfo.creationTime, "creationTime matches");
-
-        await cleanup(tempFileName);
-      } else {
-        ok(true, `skipping test_stat_btime() on unsupported platform ${Services.appinfo.OS}`);
-      }
-    });
-
     add_task(async function test_setModificationTime_failures() {
       info("Test attempt to setModificationTime a non-existing file");
       const notExistsFile = PathUtils.join(PathUtils.tempDir, "test_setModificationTime_not_exists.tmp");

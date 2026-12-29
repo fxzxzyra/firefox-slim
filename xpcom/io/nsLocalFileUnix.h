@@ -13,12 +13,10 @@
 
 #include "nsString.h"
 #include "nscore.h"
-#  include "nsIFile.h"
-#  include "nsLocalFile.h"
+#include "nsIFile.h"
+#include "nsLocalFile.h"
 
-// stat64 and lstat64 are deprecated on OS X. Normal stat and lstat are
-// 64-bit by default on OS X 10.6+.
-#if defined(HAVE_STAT64) && defined(HAVE_LSTAT64) && !defined(XP_DARWIN)
+#if defined(HAVE_STAT64) && defined(HAVE_LSTAT64)
 #  define STAT stat64
 #  define LSTAT lstat64
 #  define HAVE_STATS64 1
@@ -31,9 +29,7 @@
 #  define USE_LINUX_QUOTACTL
 #endif
 
-class nsLocalFile final
-    : public nsIFile
-{
+class nsLocalFile final : public nsIFile {
  public:
   NS_DEFINE_STATIC_CID_ACCESSOR(NS_LOCAL_FILE_CID)
 
@@ -69,8 +65,6 @@ class nsLocalFile final
   enum class TimeField { AccessedTime, ModifiedTime };
   nsresult SetTimeImpl(PRTime aTime, TimeField aTimeField, bool aFollowLinks);
   nsresult GetTimeImpl(PRTime* aTime, TimeField aTimeField, bool aFollowLinks);
-
-  nsresult GetCreationTimeImpl(PRTime* aCreationTime, bool aFollowLinks);
 
 #if defined(USE_LINUX_QUOTACTL)
   template <typename StatInfoFunc, typename QuotaInfoFunc>

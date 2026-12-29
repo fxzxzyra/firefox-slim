@@ -10,6 +10,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <sys/select.h>
+#include <sys/sendfile.h>
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <sys/types.h>
@@ -22,7 +23,6 @@
 #include "mozilla/dom/Promise.h"
 #include "nsLocalFile.h"
 #include "prtime.h"
-
 
 #if defined(USE_LINUX_QUOTACTL)
 #  include <sys/mount.h>
@@ -80,17 +80,6 @@ extern "C" int statvfs(const char*, struct statvfs*);
 #  define STATFS statfs
 #  define F_BSIZE f_bsize
 #endif
-
-// Check for fast file copy functions:
-//
-// Fox Linux, use sendfile.
-// It's faster than the previous naive implementation we had because it avoids
-// memory copies between the kernel and the userspace.
-// Note copy_file_range could be used instead, but requires glibc >= 2.27 (our
-// minimal requirement is glibc 2.17 currently). It provides similar performance
-// to sendfile on ext4 filesystems, but should provide better performance on
-// filesystems with reflink (Btrfs, XFS).
-#  include <sys/sendfile.h>
 
 using namespace mozilla;
 
@@ -1011,10 +1000,12 @@ nsresult CopyToFallback(PRFileDesc* oldFD, PRFileDesc* newFD) {
   return NS_OK;
 }
 
+nsresult CopyToFast(int aSrcFd, int aDstFd) {
+  // The content sandbox blocks sendfile with SIGSYS. Use read/write there.
+  if (!XRE_IsParentProcess()) {
+    return NS_ERROR_FAILURE;
+  }
 
-nsresult CopyFastLinux(int aSrcFd, int aDstFd) {
-  // sendfile() does not return 0 once the input is fully drained: a further
-  // call instead fails with EINVAL. So track the number of bytes written.
   struct stat srcStat;
   if (fstat(aSrcFd, &srcStat) != 0) return NSRESULT_FOR_ERRNO();
   off_t remaining = srcStat.st_size;
@@ -1027,25 +1018,6 @@ nsresult CopyFastLinux(int aSrcFd, int aDstFd) {
     }
   }
   return NS_OK;
-}
-
-// Native, fast implementation of file copy.
-// Returns NS_OK in case of success, an NS_ERROR otherwise, which could indicate
-// that either there is no native fast copy implementation for this platform,
-// or, if there is one, that it failed.
-nsresult CopyToFast(int aSrcFd, int aDstFd) {
-  nsresult result = NS_ERROR_FAILURE;
-  // Only attempt in the parent process. Content-process sandboxes prohibit
-  // these calls and crash rather than returning an error:
-  // - Linux: sendfile is not in the seccomp-bpf allowlist; an unrecognised
-  //   syscall triggers SIGSYS (security/sandbox/linux/SandboxFilter.cpp,
-  //   InvalidSyscall).
-  // - macOS: fcopyfile is not allowed by Seatbelt; violations abort the
-  //   process (security/sandbox/mac/SandboxPolicyContent.h).
-  if (XRE_IsParentProcess()) [[likely]] {
-    result = CopyFastLinux(aSrcFd, aDstFd);
-  }
-  return result;
 }
 
 }  // namespace
@@ -1160,15 +1132,10 @@ nsLocalFile::CopyToNative(nsIFile* aNewParent, const nsACString& aNewName) {
     nsresult saved_read_close_error = NS_OK;
     nsresult saved_write_close_error = NS_OK;
 
-    // If possible, use fast, native functions, instead of naive read/write
-    // implementation.
-    // This prevents unncessary copies from kernel memory to user memory.
-    // Keep the old implementation as a fallback in case the operation fails.
+    // Avoid copying through userspace when sendfile is available.
     int srcFd = PR_FileDesc2NativeHandle(oldFD);
     int dstFd = PR_FileDesc2NativeHandle(newFD);
     saved_copy_error = CopyToFast(srcFd, dstFd);
-    // If CopyToFast failed (because it is not implemented on this platform, or
-    // because an error happened) use the naive copy file function as a fallback
     if (NS_FAILED(saved_copy_error)) {
       // Seek both fds back to the start and truncate the dest in case of a
       // partial write, then fall through to the read/write loop.
@@ -1456,39 +1423,6 @@ NS_IMETHODIMP
 nsLocalFile::SetLastModifiedTimeOfLink(PRTime aLastModTimeOfLink) {
   return SetTimeImpl(aLastModTimeOfLink, TimeField::ModifiedTime,
                      /* follow links? */ false);
-}
-
-NS_IMETHODIMP
-nsLocalFile::GetCreationTime(PRTime* aCreationTime) {
-  return GetCreationTimeImpl(aCreationTime, true);
-}
-
-NS_IMETHODIMP
-nsLocalFile::GetCreationTimeOfLink(PRTime* aCreationTimeOfLink) {
-  return GetCreationTimeImpl(aCreationTimeOfLink, false);
-}
-
-nsresult nsLocalFile::GetCreationTimeImpl(PRTime* aCreationTime,
-                                          bool aFollowLinks) {
-  CHECK_mPath();
-  if (NS_WARN_IF(!aCreationTime)) {
-    return NS_ERROR_INVALID_ARG;
-  }
-
-#if defined(_DARWIN_FEATURE_64_BIT_INODE)
-  using StatFn = int (*)(const char*, struct STAT*);
-  StatFn statFn = aFollowLinks ? &STAT : &LSTAT;
-
-  struct STAT fileStats {};
-  if (statFn(mPath.get(), &fileStats) < 0) {
-    return NSRESULT_FOR_ERRNO();
-  }
-
-  *aCreationTime = TimespecToMillis(fileStats.st_birthtimespec);
-  return NS_OK;
-#else
-  return NS_ERROR_NOT_IMPLEMENTED;
-#endif
 }
 
 /*

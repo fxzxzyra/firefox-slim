@@ -1564,8 +1564,6 @@ interface FailedCertSecurityInfo {
 }
 
 interface FileInfo {
-    /** <!-- binding_to(idl, attribute, WEBIDL_FileInfo_creationTime) --> */
-    creationTime?: number;
     /** <!-- binding_to(idl, attribute, WEBIDL_FileInfo_lastAccessed) --> */
     lastAccessed?: number;
     /** <!-- binding_to(idl, attribute, WEBIDL_FileInfo_lastModified) --> */

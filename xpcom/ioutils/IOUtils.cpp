@@ -103,22 +103,6 @@ using security::lockstore::LockstoreService;
 
 // static helper functions
 
-/**
- * Platform-specific (e.g. Windows, Unix) implementations of XPCOM APIs may
- * report I/O errors inconsistently. For convenience, this function will attempt
- * to match a |nsresult| against known results which imply a file cannot be
- * found.
- *
- * @see nsLocalFileWin.cpp
- * @see nsLocalFileUnix.cpp
- */
-static bool IsFileNotFound(nsresult aResult) {
-  return aResult == NS_ERROR_FILE_NOT_FOUND;
-}
-/**
- * Like |IsFileNotFound|, but checks for known results that suggest a file
- * is not a directory.
- */
 static bool IsNotDirectory(nsresult aResult) {
   return aResult == NS_ERROR_FILE_DESTINATION_NOT_DIR ||
          aResult == NS_ERROR_FILE_NOT_DIRECTORY;
@@ -163,9 +147,6 @@ static nsCString FormatErrorMessage(nsresult aError,
   info.mType.Construct(aInternalFileInfo.mType);
   info.mSize.Construct(aInternalFileInfo.mSize);
 
-  if (aInternalFileInfo.mCreationTime.isSome()) {
-    info.mCreationTime.Construct(aInternalFileInfo.mCreationTime.ref());
-  }
   info.mLastAccessed.Construct(aInternalFileInfo.mLastAccessed);
   info.mLastModified.Construct(aInternalFileInfo.mLastModified);
 
@@ -1149,7 +1130,7 @@ Result<IOUtils::JsBuffer, IOUtils::IOError> IOUtils::ReadSync(
   if (nsresult rv =
           stream->Init(aFile, PR_RDONLY | nsIFile::OS_READAHEAD, 0666, 0);
       NS_FAILED(rv)) {
-    if (IsFileNotFound(rv)) {
+    if (rv == NS_ERROR_FILE_NOT_FOUND) {
       return Err(IOError(rv, "Could not open `%s': file does not exist",
                          aFile->HumanReadablePath().get()));
     }
@@ -1465,7 +1446,7 @@ Result<uint32_t, IOUtils::IOError> IOUtils::WriteSync(
       if (aOptions.mTmpFile) {
         bool isDir = false;
         if (nsresult rv = aFile->IsDirectory(&isDir);
-            NS_FAILED(rv) && !IsFileNotFound(rv)) {
+            NS_FAILED(rv) && rv != NS_ERROR_FILE_NOT_FOUND) {
           return Err(IOError(
               rv, "Could not write to `%s': could not stat file or directory",
               aFile->HumanReadablePath().get()));
@@ -1595,7 +1576,7 @@ Result<Ok, IOUtils::IOError> IOUtils::CopyOrMoveSync(CopyOrMoveFn aMethod,
   }
 
   if (NS_FAILED(rv)) {
-    if (!IsFileNotFound(rv)) {
+    if (rv != NS_ERROR_FILE_NOT_FOUND) {
       // It's ok if the dest file doesn't exist. Case 2 handles this below.
       // Bail out early for any other kind of error though.
       return Err(IOError(rv, "Could not %s `%s' to `%s'", aMethodName,
@@ -1667,15 +1648,14 @@ Result<Ok, IOUtils::IOError> IOUtils::RemoveSync(nsIFile* aFile,
   MOZ_ASSERT(!NS_IsMainThread());
 
   nsresult rv = aFile->Remove(aRecursive);
-  if (aIgnoreAbsent && IsFileNotFound(rv)) {
+  if (aIgnoreAbsent && rv == NS_ERROR_FILE_NOT_FOUND) {
     return Ok();
   }
   if (NS_FAILED(rv)) {
-    if (IsFileNotFound(rv)) {
+    if (rv == NS_ERROR_FILE_NOT_FOUND) {
       return Err(IOError(rv, "Could not remove `%s': file does not exist",
                          aFile->HumanReadablePath().get()));
     }
-
 
     if (rv == NS_ERROR_FILE_DIR_NOT_EMPTY) {
       return Err(IOError(rv,
@@ -1702,17 +1682,7 @@ Result<Ok, IOUtils::IOError> IOUtils::MakeDirectorySync(nsIFile* aFile,
       "Could not make directory `%s': could not get parent directory",
       aFile->HumanReadablePath().get());
   if (!parent) {
-    // If we don't have a parent directory, we were called with a
-    // root directory. If the directory doesn't already exist (e.g., asking
-    // for a drive on Windows that does not exist), we will not be able to
-    // create it.
-    //
-    // Calling `nsLocalFile::Create()` on Windows can fail with
-    // `NS_ERROR_ACCESS_DENIED` trying to create a root directory, but we
-    // would rather the call succeed, so return early if the directory exists.
-    //
-    // Otherwise, we fall through to `nsiFile::Create()` and let it fail there
-    // instead.
+    // The filesystem root already exists, even with createAncestors disabled.
     bool exists = false;
     IOUTILS_TRY_WITH_CONTEXT(
         aFile->Exists(&exists),
@@ -1773,7 +1743,7 @@ Result<IOUtils::InternalFileInfo, IOUtils::IOError> IOUtils::StatSync(
   // Any subsequent errors are unexpected and will just be forwarded.
   nsresult rv = aFile->IsFile(&isRegular);
   if (NS_FAILED(rv)) {
-    if (IsFileNotFound(rv)) {
+    if (rv == NS_ERROR_FILE_NOT_FOUND) {
       return Err(IOError(rv, "Could not stat `%s': file does not exist",
                          aFile->HumanReadablePath().get()));
     }
@@ -1796,15 +1766,6 @@ Result<IOUtils::InternalFileInfo, IOUtils::IOError> IOUtils::StatSync(
                              aFile->HumanReadablePath().get());
   }
   info.mSize = size;
-
-  PRTime creationTime = 0;
-  if (nsresult rv = aFile->GetCreationTime(&creationTime); NS_SUCCEEDED(rv)) {
-    info.mCreationTime.emplace(static_cast<int64_t>(creationTime));
-  } else if (NS_FAILED(rv) && rv != NS_ERROR_NOT_IMPLEMENTED) {
-    // This field is only supported on some platforms.
-    return Err(
-        IOError(rv, "Could not stat `%s'", aFile->HumanReadablePath().get()));
-  }
 
   PRTime lastAccessed = 0;
   IOUTILS_TRY_WITH_CONTEXT(aFile->GetLastAccessedTime(&lastAccessed),
@@ -1850,7 +1811,7 @@ Result<int64_t, IOUtils::IOError> IOUtils::SetTimeSync(
   nsresult rv = (aFile->*aSetTimeFn)(aNewTime);
 
   if (NS_FAILED(rv)) {
-    if (IsFileNotFound(rv)) {
+    if (rv == NS_ERROR_FILE_NOT_FOUND) {
       return Err(IOError(
           rv, "Could not set modification time of `%s': file does not exist",
           aFile->HumanReadablePath().get()));
@@ -1868,11 +1829,11 @@ Result<bool, IOUtils::IOError> IOUtils::HasChildrenSync(nsIFile* aFile,
 
   nsCOMPtr<nsIDirectoryEnumerator> iter;
   nsresult rv = aFile->GetDirectoryEntries(getter_AddRefs(iter));
-  if (aIgnoreAbsent && IsFileNotFound(rv)) {
+  if (aIgnoreAbsent && rv == NS_ERROR_FILE_NOT_FOUND) {
     return false;
   }
   if (NS_FAILED(rv)) {
-    if (IsFileNotFound(rv)) {
+    if (rv == NS_ERROR_FILE_NOT_FOUND) {
       return Err(IOError(
           rv, "Could not check children of `%s': directory does not exist",
           aFile->HumanReadablePath().get()));
@@ -1903,11 +1864,11 @@ Result<nsTArray<nsString>, IOUtils::IOError> IOUtils::GetChildrenSync(
   nsTArray<nsString> children;
   nsCOMPtr<nsIDirectoryEnumerator> iter;
   nsresult rv = aFile->GetDirectoryEntries(getter_AddRefs(iter));
-  if (aIgnoreAbsent && IsFileNotFound(rv)) {
+  if (aIgnoreAbsent && rv == NS_ERROR_FILE_NOT_FOUND) {
     return children;
   }
   if (NS_FAILED(rv)) {
-    if (IsFileNotFound(rv)) {
+    if (rv == NS_ERROR_FILE_NOT_FOUND) {
       return Err(IOError(
           rv, "Could not get children of `%s': directory does not exist",
           aFile->HumanReadablePath().get()));

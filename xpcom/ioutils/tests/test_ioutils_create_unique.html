@@ -42,37 +42,26 @@
         "test_createUnique.tmp.d"
       );
 
-      const filesToChmod = [];
+      SimpleTest.registerCleanupFunction(() =>
+        IOUtils.remove(tempDir, { recursive: true })
+      );
 
-      SimpleTest.registerCleanupFunction(async function test_createUnique_cleanup() {
-        for (const file of filesToChmod) {
-          if (await IOUtils.exists(file)) {
-            await IOUtils.setPermissions(file, 0o666);
-          }
-        }
-
-        await IOUtils.remove(tempDir, { recursive: true });
-      });
-
-      const isWindows = Services.appinfo.OS === "WINNT";
-
-      info("Creating a unique directory")
+      info("Creating a unique directory");
       const dir = await IOUtils.createUniqueDirectory(tempDir, "unique-dir", 0o600);
-      await check("createUniqueDirectory", dir, "unique-dir", "directory", isWindows ? 0o666 : 0o600);
+      await check("createUniqueDirectory", dir, "unique-dir", "directory", 0o600);
 
-      info("Creating a unique directory with the same prefix")
+      info("Creating a unique directory with the same prefix");
       const dir2 = await IOUtils.createUniqueDirectory(tempDir, "unique-dir", 0o700);
-      await check("createUniqueDirectory", dir2, "unique-dir", "directory", isWindows ? 0o666 : 0o700);
+      await check("createUniqueDirectory", dir2, "unique-dir", "directory", 0o700);
       ok(dir !== dir2, "IOUtils.createUniqueDirectory creates unique paths");
 
       info("Creating a unique file");
       const file = await IOUtils.createUniqueFile(tempDir, "unique-file", 0o641);
-      await check("createUniqueFile", file, "unique-file", "regular", isWindows ? 0o666 : 0o641);
+      await check("createUniqueFile", file, "unique-file", "regular", 0o641);
 
       info("Creating a unique file with the same prefix");
       const file2 = await IOUtils.createUniqueFile(tempDir, "unique-file", 0o400);
-      filesToChmod.push(file2);
-      await check("createUniqueFile", file2, "unique-file", "regular", isWindows ? 0o444 : 0o400);
+      await check("createUniqueFile", file2, "unique-file", "regular", 0o400);
     });
   </script>
 </head>

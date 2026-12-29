@@ -18,11 +18,6 @@ support-files = [
 
 ["test_ioutils_getfile.html"]
 
-["test_ioutils_mac_xattr.html"]
-run-if = [
-  "os == 'mac'",
-]
-
 ["test_ioutils_mkdir.html"]
 
 ["test_ioutils_read_write.html"]
@@ -36,11 +31,6 @@ run-if = [
 ["test_ioutils_set_permissions.html"]
 
 ["test_ioutils_stat_set_modification_time.html"]
-
-["test_ioutils_windows_file_attributes.html"]
-run-if = [
-  "os == 'win'",
-]
 
 ["test_ioutils_worker.xhtml"]
 

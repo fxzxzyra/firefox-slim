@@ -469,11 +469,6 @@ class IOUtils final {
   /**
    * Set the permissions of the given file.
    *
-   * Windows does not make a distinction between user, group, and other
-   * permissions like UNICES do. If a permission flag is set for any of user,
-   * group, or other has a permission, then all users will have that
-   * permission.
-   *
    * @param aFile        The location of the file.
    * @param aPermissions The permissions to set, as a UNIX file mode.
    *
@@ -586,8 +581,7 @@ class IOUtils::EventQueue final {
    *     |IOUtils::DispatchAndResolve| *and* the calling thread is a worker, you
    *     *must* take care to keep the worker thread alive until the |IOPromise|
    *     resolves or rejects. See the implementation of
-   *     |IOUtils::DispatchAndResolve| or |IOUtils::GetWindowsAttributes| for an
-   *     example.
+   *     |IOUtils::DispatchAndResolve| for an example.
    *
    * @param aFunc The task to dispatch on the event queue.
    *
@@ -672,9 +666,8 @@ struct IOUtils::InternalFileInfo {
   nsString mPath;
   dom::FileType mType = dom::FileType::Other;
   uint64_t mSize = 0;
-  Maybe<PRTime> mCreationTime;  // In ms since epoch.
-  PRTime mLastAccessed = 0;     // In ms since epoch.
-  PRTime mLastModified = 0;     // In ms since epoch.
+  PRTime mLastAccessed = 0;  // In ms since epoch.
+  PRTime mLastModified = 0;  // In ms since epoch.
   uint32_t mPermissions = 0;
 };
 

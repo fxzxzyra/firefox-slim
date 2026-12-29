@@ -20,25 +20,13 @@
 
       let stat = await IOUtils.stat(tempFile);
 
-      if (Services.appinfo.OS === "WINNT") {
-        // setPermissions ignores the x bit on Windows.
-        is(stat.permissions, 0o666, "Permissions munged on Windows");
-      } else {
-        let umask = Services.sysinfo.getProperty("umask");
-        is(stat.permissions, 0o421 & ~umask, "Permissions match");
-      }
+      const umask = Services.sysinfo.getProperty("umask");
+      is(stat.permissions, 0o421 & ~umask, "Permissions match");
 
       await IOUtils.setPermissions(tempFile, 0o400);
       stat = await IOUtils.stat(tempFile);
 
-      if (Services.appinfo.OS === "WINNT") {
-        is(stat.permissions, 0o444, "Permissions munged on Windows");
-
-        // We need to make the file writable to delete it on Windows.
-        await IOUtils.setPermissions(tempFile, 0o600);
-      } else {
-        is(stat.permissions, 0o400, "Permissions match");
-      }
+      is(stat.permissions, 0o400, "Permissions match");
 
       await cleanup(tempFile);
     });
@@ -51,24 +39,12 @@
 
       let stat = await IOUtils.stat(tempFile);
 
-      if (Services.appinfo.OS === "WINNT") {
-        // setPermissions ignores the x bit on Windows.
-        is(stat.permissions, 0o666, "Permissions munged on Windows");
-      } else {
-        is(stat.permissions, 0o421, "Permissions match");
-      }
+      is(stat.permissions, 0o421, "Permissions match");
 
       await IOUtils.setPermissions(tempFile, 0o400);
       stat = await IOUtils.stat(tempFile);
 
-      if (Services.appinfo.OS === "WINNT") {
-        is(stat.permissions, 0o444, "Permissions munged on Windows");
-
-        // We need to make the file writable to delete it on Windows.
-        await IOUtils.setPermissions(tempFile, 0o600);
-      } else {
-        is(stat.permissions, 0o400, "Permissions match");
-      }
+      is(stat.permissions, 0o400, "Permissions match");
 
       await cleanup(tempFile);
     });

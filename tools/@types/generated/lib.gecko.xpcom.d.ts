@@ -22977,10 +22977,6 @@ interface nsIFile extends nsISupports {
   lastModifiedTime: PRTime;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIFile_lastModifiedTimeOfLink) --> */
   lastModifiedTimeOfLink: PRTime;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIFile_creationTime) --> */
-  readonly creationTime: PRTime;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIFile_creationTimeOfLink) --> */
-  readonly creationTimeOfLink: PRTime;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIFile_fileSize) --> */
   fileSize: i64;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIFile_fileSizeOfLink) --> */

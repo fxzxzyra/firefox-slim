@@ -15,18 +15,16 @@
 #include "nsThreadUtils.h"
 #include "nsXULAppAPI.h"
 
-#  include <errno.h>
-#  include <fcntl.h>
-#  include <sys/stat.h>
-#  include <unistd.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 namespace mozilla {
 
 namespace platform_pipe_detail {
 
-class PlatformPipeLink
-    : public MessageLoopForIO::Watcher
-{
+class PlatformPipeLink : public MessageLoopForIO::Watcher {
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING_WITH_DELETE_ON_EVENT_TARGET(
       PlatformPipeLink, mIOThread.GetEventTarget())
 
@@ -83,8 +81,6 @@ class PlatformPipeLink
   nsCOMPtr<nsIEventTarget> mCallbackTarget MOZ_GUARDED_BY(mMutex);
 
   // A reference keeping `this` alive while I/O is in-flight.
-  // This is particularly important on Windows where mBuffer needs to be kept
-  // alive while Overlapped IO is ongoing.
   RefPtr<PlatformPipeLink> mPending MOZ_GUARDED_BY(mMutex);
 
   // CondVar which is notified whenever mPending is cleared to `nullptr`.
@@ -106,7 +102,7 @@ PlatformPipeLink::PlatformPipeLink(UniqueFileHandle aHandle,
   MOZ_ASSERT(aBufferSize > 1, "invalid buffer size");
   MOZ_ASSERT(mHandle, "invalid handle");
 
-#if defined(DEBUG) && !defined(XP_WIN)
+#ifdef DEBUG
   struct stat st{};
   MOZ_ASSERT(fstat(mHandle.get(), &st) == 0 && !S_ISREG(st.st_mode),
              "PlatformPipeLink does not support regular files");
@@ -238,9 +234,9 @@ void PlatformPipeLink::AdvanceIOLocked() {
   }
 
   if (errno == EAGAIN
-#  if EWOULDBLOCK != EAGAIN
+#if EWOULDBLOCK != EAGAIN
       || errno == EWOULDBLOCK
-#  endif
+#endif
   ) {
     if (MessageLoopForIO::current()->WatchFileDescriptor(
             mHandle.get(), false, MessageLoopForIO::WATCH_READ, &mWatcher,

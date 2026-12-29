@@ -230,18 +230,11 @@ namespace IOUtils {
   /**
    * Set the permissions of the file at |path|.
    *
-   * Windows does not make a distinction between user, group, and other
-   * permissions like UNICES do. If a permission flag is set for any of user,
-   * group, or other has a permission, then all users will have that
-   * permission. Additionally, Windows does not support setting the
-   * "executable" permission.
-   *
    * @param path        An absolute file path
    * @param permissions The UNIX file mode representing the permissions.
    * @param honorUmask  If omitted or true, any UNIX file mode value is
    *                    modified by the process umask. If false, the exact value
-   *                    of UNIX file mode will be applied. This value has no effect
-   *                    on Windows.
+   *                    of UNIX file mode will be applied.
    *
    * @return Resolves if the permissions were set successfully, otherwise
    *         rejects with a DOMException.
@@ -350,10 +343,7 @@ partial namespace IOUtils {
   SyncReadFile openFileForSyncReading(DOMString path);
 
   /**
-   * Launch a child process; uses `base::LaunchApp` from IPC.  (This WebIDL
-   * binding is currently Unix-only; it could also be supported on Windows
-   * but it would use u16-based strings, so it would basically be a separate
-   * copy of the bindings.)
+   * Launch a child process with base::LaunchApp.
    *
    * This interface was added for use by `Subprocess.sys.mjs`; other would-be
    * callers may want to just use Subprocess instead of calling this directly.
@@ -574,8 +564,6 @@ dictionary MakeDirectoryOptions {
   boolean ignoreExisting = true;
   /**
    * The file mode to create the directory with.
-   *
-   * This is ignored on Windows.
    */
   unsigned long permissions = 0755;
 
@@ -643,15 +631,7 @@ dictionary FileInfo {
   long long size;
 
   /**
-   * The timestamp of file creation, represented in milliseconds since Epoch
-   * (1970-01-01T00:00:00.000Z).
-   *
-   * This is only available on MacOS and Windows.
-   */
-  long long creationTime;
-
-  /**
-   * The timestmp of last file accesss, represented in milliseconds since Epoch
+   * The timestamp of last file access, represented in milliseconds since Epoch
    * (1970-01-01T00:00:00.000Z).
    */
   long long lastAccessed;
@@ -664,10 +644,6 @@ dictionary FileInfo {
 
   /**
    * The permissions of the file, expressed as a UNIX file mode.
-   *
-   * NB: Windows does not make a distinction between user, group, and other
-   * permissions like UNICES do. The user, group, and other parts will always
-   * be identical on Windows.
    */
   unsigned long permissions;
 };
