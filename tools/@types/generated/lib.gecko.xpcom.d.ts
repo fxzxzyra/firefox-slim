@@ -9826,12 +9826,8 @@ interface nsIAuthPromptProvider extends nsISupports {
 interface nsIBackgroundFileSaver extends nsISupports {
   /** <!-- binding_to(idl, attribute, XPIDL_nsIBackgroundFileSaver_observer) --> */
   observer: nsIBackgroundFileSaverObserver;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIBackgroundFileSaver_signatureInfo) --> */
-  readonly signatureInfo: u8[][][];
   /** <!-- binding_to(idl, attribute, XPIDL_nsIBackgroundFileSaver_sha256Hash) --> */
   readonly sha256Hash: string;
-  /** <!-- binding_to(idl, method, XPIDL_nsIBackgroundFileSaver_enableSignatureInfo) --> */
-  enableSignatureInfo(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIBackgroundFileSaver_enableSha256) --> */
   enableSha256(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIBackgroundFileSaver_enableAppend) --> */
@@ -16959,8 +16955,6 @@ interface nsIApplicationReputationQuery extends nsISupports {
   readonly fileSize: u32;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationReputationQuery_sha256Hash) --> */
   readonly sha256Hash: string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationReputationQuery_signatureInfo) --> */
-  readonly signatureInfo: u8[][][];
   /** <!-- binding_to(idl, attribute, XPIDL_nsIApplicationReputationQuery_redirects) --> */
   readonly redirects: nsIArray;
 }
@@ -18944,8 +18938,6 @@ interface nsITransfer extends nsIWebProgressListener2 {
   initWithBrowsingContext(aSource: nsIURI, aTarget: nsIURI, aDisplayName: string, aMIMEInfo: nsIMIMEInfo, startTime: PRTime, aTempFile: nsIFile, aCancelable: nsICancelable, aIsPrivate: boolean, aDownloadClassification: i32, aReferrerInfo: nsIReferrerInfo, aOpenDownloadsListOnStart: boolean, aBrowsingContext: BrowsingContext, aHandleInternally: boolean, aHttpChannel: nsIHttpChannel): void;
   /** <!-- binding_to(idl, method, XPIDL_nsITransfer_setSha256Hash) --> */
   setSha256Hash(aHash: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsITransfer_setSignatureInfo) --> */
-  setSignatureInfo(aSignatureInfo: u8[][][]): void;
   /** <!-- binding_to(idl, method, XPIDL_nsITransfer_setRedirects) --> */
   setRedirects(aRedirects: nsIArray): void;
   /** <!-- binding_to(idl, attribute, XPIDL_nsITransfer_downloadPromise) --> */

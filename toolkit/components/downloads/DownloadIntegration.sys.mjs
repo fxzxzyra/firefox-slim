@@ -372,20 +372,14 @@ export var DownloadIntegration = {
    */
   shouldBlockForReputationCheck(aDownload) {
     let hash;
-    let sigInfo;
     let channelRedirects;
     try {
       hash = aDownload.saver.getSha256Hash();
-      sigInfo = aDownload.saver.getSignatureInfo();
       channelRedirects = aDownload.saver.getRedirects();
-    } catch (ex) {
-      // Bail if DownloadSaver doesn't have a hash or signature info.
-      return Promise.resolve({
-        shouldBlock: false,
-        verdict: Ci.nsIApplicationReputationService.VERDICT_SAFE,
-      });
+    } catch {
+      hash = null;
     }
-    if (!hash || !sigInfo) {
+    if (!hash) {
       return Promise.resolve({
         shouldBlock: false,
         verdict: Ci.nsIApplicationReputationService.VERDICT_SAFE,
@@ -399,7 +393,6 @@ export var DownloadIntegration = {
           fileSize: aDownload.currentBytes,
           sha256Hash: hash,
           suggestedFileName: PathUtils.filename(aDownload.target.path),
-          signatureInfo: sigInfo,
           redirects: channelRedirects,
         },
         function onComplete(aShouldBlock, aRv, aVerdict) {

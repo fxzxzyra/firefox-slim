@@ -367,7 +367,6 @@ export default [
       "toolkit/components/reader/**",
       "toolkit/components/remotebrowserutils/RemoteWebNavigation.sys.mjs",
       "toolkit/components/reportbrokensite/ReportBrokenSite*.sys.mjs",
-      "toolkit/components/reputationservice/test/unit/test_app_rep_windows.js",
       "toolkit/components/resistfingerprinting/**",
       "toolkit/components/satchel/**",
       "toolkit/components/shopping/content/ShoppingProduct.mjs",

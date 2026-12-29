@@ -5,25 +5,22 @@
 #include "BackgroundFileSaver.h"
 
 #include "ScopedNSSTypes.h"
-#include "mozilla/ArrayAlgorithm.h"
 #include "mozilla/Casting.h"
 #include "mozilla/Components.h"
 #include "mozilla/Logging.h"
 #include "mozilla/ScopeExit.h"
 #include "mozilla/StaticPrefs_network.h"
 #include "mozilla/glean/NetwerkMetrics.h"
-#include "nsCOMArray.h"
 #include "nsComponentManagerUtils.h"
 #include "nsDependentSubstring.h"
 #include "nsIAsyncInputStream.h"
 #include "nsIFile.h"
-#include "nsIMutableArray.h"
 #include "nsIPipe.h"
 #include "nsNetUtil.h"
+#include "nsTArray.h"
 #include "nsThreadUtils.h"
 #include "pk11pub.h"
 #include "secoidt.h"
-
 
 namespace mozilla {
 namespace net {
@@ -206,35 +203,6 @@ BackgroundFileSaver::GetSha256Hash(nsACString& aHash) {
     return NS_ERROR_NOT_AVAILABLE;
   }
   aHash = mSha256;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-BackgroundFileSaver::EnableSignatureInfo() {
-  MOZ_ASSERT(NS_IsMainThread(),
-             "Can't enable signature extraction off the main thread");
-  // Ensure Personal Security Manager is initialized.
-  nsresult rv = NS_OK;
-  mozilla::components::NSSComponent::Service(&rv);
-  NS_ENSURE_SUCCESS(rv, rv);
-  MutexAutoLock lock(mLock);
-  mSignatureInfoEnabled = true;
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-BackgroundFileSaver::GetSignatureInfo(
-    nsTArray<nsTArray<nsTArray<uint8_t>>>& aSignatureInfo) {
-  MOZ_ASSERT(NS_IsMainThread(), "Can't inspect signature off the main thread");
-  // We acquire a lock because mSignatureInfo is written on the worker thread.
-  MutexAutoLock lock(mLock);
-  if (!mComplete || !mSignatureInfoEnabled) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-  for (const auto& signatureChain : mSignatureInfo) {
-    aSignatureInfo.AppendElement(TransformIntoNewArray(
-        signatureChain, [](const auto& element) { return element.Clone(); }));
-  }
   return NS_OK;
 }
 
@@ -670,19 +638,6 @@ bool BackgroundFileSaver::CheckCompletion() {
     }
   }
 
-  // Compute the signature of the binary. ExtractSignatureInfo doesn't do
-  // anything on non-Windows platforms except return an empty nsIArray.
-  if (!failed && mActualTarget) {
-    nsString filePath;
-    mActualTarget->GetTarget(filePath);
-    nsresult rv = ExtractSignatureInfo(filePath);
-    if (NS_FAILED(rv)) {
-      LOG(("Unable to extract signature information [this = %p].", this));
-    } else {
-      LOG(("Signature extraction success! [this = %p]", this));
-    }
-  }
-
   // Post an event to notify that the operation completed.
   if (NS_FAILED(mControlEventTarget->Dispatch(
           NewRunnableMethod("BackgroundFileSaver::NotifySaveComplete", this,
@@ -742,17 +697,6 @@ nsresult BackgroundFileSaver::NotifySaveComplete() {
     sTelemetryMaxThreadCount = 0;
   }
 
-  return NS_OK;
-}
-
-nsresult BackgroundFileSaver::ExtractSignatureInfo(const nsAString& filePath) {
-  MOZ_ASSERT(!NS_IsMainThread(), "Cannot extract signature on main thread");
-  {
-    MutexAutoLock lock(mLock);
-    if (!mSignatureInfoEnabled) {
-      return NS_OK;
-    }
-  }
   return NS_OK;
 }
 

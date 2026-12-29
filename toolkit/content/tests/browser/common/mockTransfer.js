@@ -76,7 +76,6 @@ MockTransfer.prototype = {
     });
   },
   setSha256Hash() {},
-  setSignatureInfo() {},
 };
 
 // Create an instance of a MockObjectRegisterer whose methods can be used to

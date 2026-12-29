@@ -2256,10 +2256,6 @@ DownloadSaver.prototype = {
     const hash = this.getSha256Hash();
     return hash ? Uint8Array.from(hash, c => c.charCodeAt(0)).toHex() : "";
   },
-
-  getSignatureInfo() {
-    throw new Error("Not implemented.");
-  },
 }; // DownloadSaver
 
 /**
@@ -2313,13 +2309,6 @@ DownloadCopySaver.prototype = {
    * unless BackgroundFileSaver has successfully completed saving the file.
    */
   _sha256Hash: null,
-
-  /**
-   * Save the signature info as an Array of Array of raw bytes of nsIX509Cert
-   * if the file is signed. This is empty if the file is unsigned, and null
-   * unless BackgroundFileSaver has successfully completed saving the file.
-   */
-  _signatureInfo: null,
 
   /**
    * Save the redirects chain as an nsIArray of nsIPrincipal.
@@ -2401,7 +2390,6 @@ DownloadCopySaver.prototype = {
           if (Components.isSuccessCode(aStatus)) {
             // Save the hash before freeing backgroundFileSaver.
             this._sha256Hash = aSaver.sha256Hash;
-            this._signatureInfo = aSaver.signatureInfo;
             this._redirects = aSaver.redirects;
             deferSaveComplete.resolve();
           } else {
@@ -2516,10 +2504,8 @@ DownloadCopySaver.prototype = {
             }
           }
 
-          // Enable hashing and signature verification before setting the
-          // target.
+          // Enable hashing before setting the target.
           backgroundFileSaver.enableSha256();
-          backgroundFileSaver.enableSignatureInfo();
           if (partFilePath) {
             // If we actually resumed a request, append to the partial data.
             if (resumeAttempted) {
@@ -2864,13 +2850,6 @@ DownloadCopySaver.prototype = {
   },
 
   /*
-   * Implements DownloadSaver.getSignatureInfo.
-   */
-  getSignatureInfo() {
-    return this._signatureInfo;
-  },
-
-  /*
    * Implements DownloadSaver.getRedirects.
    */
   getRedirects() {
@@ -2920,13 +2899,6 @@ DownloadLegacySaver.prototype = {
    * invoked.
    */
   _sha256Hash: null,
-
-  /**
-   * Save the signature info as an Array of Array of raw bytes of nsIX509Cert
-   * if the file is signed. This is empty if the file is unsigned, and null
-   * unless BackgroundFileSaver has successfully completed saving the file.
-   */
-  _signatureInfo: null,
 
   /**
    * Save the redirect chain as an nsIArray of nsIPrincipal.
@@ -3227,23 +3199,6 @@ DownloadLegacySaver.prototype = {
    */
   setSha256Hash(hash) {
     this._sha256Hash = hash;
-  },
-
-  /**
-   * Implements "DownloadSaver.getSignatureInfo".
-   */
-  getSignatureInfo() {
-    if (this.copySaver) {
-      return this.copySaver.getSignatureInfo();
-    }
-    return this._signatureInfo;
-  },
-
-  /**
-   * Called by the nsITransfer implementation when the hash is available.
-   */
-  setSignatureInfo(signatureInfo) {
-    this._signatureInfo = signatureInfo;
   },
 
   /**

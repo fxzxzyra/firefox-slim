@@ -120,7 +120,6 @@ DownloadLegacyTransfer.prototype = {
           // DownloadSaver.
           if (Components.isSuccessCode(aStatus)) {
             download.saver.setSha256Hash(this._sha256Hash);
-            download.saver.setSignatureInfo(this._signatureInfo);
             download.saver.setRedirects(this._redirects);
           }
           download.saver.onTransferFinished(aStatus);
@@ -444,10 +443,6 @@ DownloadLegacyTransfer.prototype = {
     this._sha256Hash = hash;
   },
 
-  setSignatureInfo(signatureInfo) {
-    this._signatureInfo = signatureInfo;
-  },
-
   setRedirects(redirects) {
     this._redirects = redirects;
   },
@@ -485,9 +480,4 @@ DownloadLegacyTransfer.prototype = {
    * Save the SHA-256 hash in raw bytes of the downloaded file.
    */
   _sha256Hash: null,
-
-  /**
-   * Save the signature info in a serialized protobuf of the downloaded file.
-   */
-  _signatureInfo: null,
 };

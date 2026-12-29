@@ -111,12 +111,6 @@ interface nsIApplicationReputationQuery : nsISupports {
   readonly attribute ACString sha256Hash;
 
   /*
-   * The Array of Array of Array of bytes that verify for this
-   * binary, if it is signed.
-   */
-  readonly attribute Array<Array<Array<uint8_t> > > signatureInfo;
-
-  /*
    * The nsIArray of nsIPrincipal of redirects that lead to this download. The
    * most recent redirect is the last element.
    */

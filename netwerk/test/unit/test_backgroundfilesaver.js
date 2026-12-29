@@ -715,60 +715,6 @@ add_task(async function test_invalid_hash() {
   }
 });
 
-add_task(async function test_signature() {
-  // Check that we get a signature if the saver is finished.
-  let destFile = getTempFile(TEST_FILE_NAME_1);
-
-  let saver = new BackgroundFileSaverOutputStream();
-  let completionPromise = promiseSaverComplete(saver);
-
-  try {
-    saver.signatureInfo;
-    do_throw("Can't get signature if saver is not complete");
-  } catch (ex) {
-    if (ex.result != Cr.NS_ERROR_NOT_AVAILABLE) {
-      throw ex;
-    }
-  }
-
-  saver.enableSignatureInfo();
-  saver.setTarget(destFile, false);
-  await promiseCopyToSaver(TEST_DATA_SHORT, saver, true);
-
-  saver.finish(Cr.NS_OK);
-  await completionPromise;
-  await promiseVerifyContents(destFile, TEST_DATA_SHORT);
-
-  // signatureInfo is an empty nsIArray
-  Assert.equal(0, saver.signatureInfo.length);
-
-  // Clean up.
-  destFile.remove(false);
-});
-
-add_task(async function test_signature_not_enabled() {
-  let destFile = getTempFile(TEST_FILE_NAME_1);
-
-  let saver = new BackgroundFileSaverOutputStream();
-  let completionPromise = promiseSaverComplete(saver);
-  saver.setTarget(destFile, false);
-  await promiseCopyToSaver(TEST_DATA_SHORT, saver, true);
-
-  saver.finish(Cr.NS_OK);
-  await completionPromise;
-  try {
-    saver.signatureInfo;
-    do_throw("Can't get signature if not enabled");
-  } catch (ex) {
-    if (ex.result != Cr.NS_ERROR_NOT_AVAILABLE) {
-      throw ex;
-    }
-  }
-
-  // Clean up.
-  destFile.remove(false);
-});
-
 add_task(function test_teardown() {
   gStillRunning = false;
 });

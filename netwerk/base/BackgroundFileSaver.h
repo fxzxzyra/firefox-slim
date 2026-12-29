@@ -12,7 +12,6 @@
 
 #include "ScopedNSSTypes.h"
 #include "mozilla/Mutex.h"
-#include "nsCOMArray.h"
 #include "nsCOMPtr.h"
 #include "nsIAsyncOutputStream.h"
 #include "nsIBackgroundFileSaver.h"
@@ -197,17 +196,6 @@ class BackgroundFileSaver : public nsIBackgroundFileSaver {
    */
   bool mSha256Enabled MOZ_GUARDED_BY(mLock){false};
 
-  /**
-   * Store the signature info.
-   */
-  nsTArray<nsTArray<nsTArray<uint8_t>>> mSignatureInfo MOZ_GUARDED_BY(mLock);
-
-  /**
-   * Whether or not to extract the signature. Must be set on the main thread
-   * before setTarget is called.
-   */
-  bool mSignatureInfoEnabled MOZ_GUARDED_BY(mLock){false};
-
   //////////////////////////////////////////////////////////////////////////////
   //// State handled exclusively by the worker thread
 
@@ -278,13 +266,6 @@ class BackgroundFileSaver : public nsIBackgroundFileSaver {
    * Event called on the control thread to send the final notification.
    */
   nsresult NotifySaveComplete();
-
-  /**
-   * Verifies the signature of the binary at the specified file path and stores
-   * the signature data in mSignatureInfo. We extract only X.509 certificates,
-   * since that is what Google's Safebrowsing protocol specifies.
-   */
-  nsresult ExtractSignatureInfo(const nsAString& filePath);
 };
 
 ////////////////////////////////////////////////////////////////////////////////
