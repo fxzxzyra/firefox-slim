@@ -36,38 +36,5 @@ function main_test() {
     Assert.equal(status, 0);
   }
 
-  let set_last_error, get_last_error;
-  try {
-    // The following test is Windows-specific
-    set_last_error = library.declare(
-      "set_last_error",
-      ctypes.default_abi,
-      ctypes.void_t,
-      ctypes.int
-    );
-    get_last_error = library.declare(
-      "get_last_error",
-      ctypes.default_abi,
-      ctypes.int
-    );
-  } catch (x) {
-    Assert.equal(ctypes.winLastError, undefined);
-  }
-
-  if (set_last_error) {
-    Assert.notEqual(ctypes.winLastError, undefined);
-    for (let i = 0; i < 50; ++i) {
-      set_last_error(i);
-      let status = ctypes.winLastError;
-      Assert.equal(status, i);
-
-      status = get_last_error();
-      Assert.equal(status, 0);
-
-      status = ctypes.winLastError;
-      Assert.equal(status, 0);
-    }
-  }
-
   library.close();
 }

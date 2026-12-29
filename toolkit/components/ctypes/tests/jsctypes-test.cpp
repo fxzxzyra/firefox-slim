@@ -241,21 +241,21 @@ DECL_PROMOTED(bool, int);
 DECL_PROMOTED(char, int);
 DECL_PROMOTED(short, int);
 
-int32_t test_sum_va_cdecl(uint8_t n, ...) {
+int32_t test_sum_va_cdecl(uint32_t n, ...) {
   va_list list;
   int32_t sum = 0;
   va_start(list, n);
-  for (uint8_t i = 0; i < n; ++i)
+  for (uint32_t i = 0; i < n; ++i)
     sum += va_arg(list, PromotedTraits<int32_t>::type);
   va_end(list);
   return sum;
 }
 
-uint8_t test_count_true_va_cdecl(uint8_t n, ...) {
+uint8_t test_count_true_va_cdecl(uint32_t n, ...) {
   va_list list;
   uint8_t count = 0;
   va_start(list, n);
-  for (uint8_t i = 0; i < n; ++i)
+  for (uint32_t i = 0; i < n; ++i)
     if (va_arg(list, PromotedTraits<bool>::type)) count += 1;
   va_end(list);
   return count;

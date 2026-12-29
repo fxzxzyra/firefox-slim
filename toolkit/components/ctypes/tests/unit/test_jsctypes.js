@@ -382,7 +382,7 @@ function run_test() {
 
   // bug 521937
   do_check_throws(function () {
-    let nolib = ctypes.open("notfoundlibrary.dll");
+    let nolib = ctypes.open("libnotfoundlibrary.so");
     nolib.close();
   }, Error);
 
@@ -1045,73 +1045,11 @@ function run_basic_abi_tests(
   sum_many_tests
 ) {
   // Test the function call ABI for calls involving the type.
-  function declare_fn_cdecl(fn_t, prefix) {
+  const abi = ctypes.default_abi;
+  function decl(fn_t, prefix) {
     return library.declare(prefix + name + "_cdecl", fn_t);
   }
-  run_single_abi_tests(
-    declare_fn_cdecl,
-    ctypes.default_abi,
-    t,
-    toprimitive,
-    get_test,
-    set_tests,
-    sum_tests,
-    sum_many_tests
-  );
 
-  if ("winLastError" in ctypes) {
-    function declare_fn_stdcall(fn_t, prefix) {
-      return library.declare(prefix + name + "_stdcall", fn_t);
-    }
-    run_single_abi_tests(
-      declare_fn_stdcall,
-      ctypes.stdcall_abi,
-      t,
-      toprimitive,
-      get_test,
-      set_tests,
-      sum_tests,
-      sum_many_tests
-    );
-
-    // Check that declaring a WINAPI function gets the right symbol name.
-    let libuser32 = ctypes.open("user32.dll");
-    let charupper = libuser32.declare(
-      "CharUpperA",
-      ctypes.winapi_abi,
-      ctypes.char.ptr,
-      ctypes.char.ptr
-    );
-    let hello = ctypes.char.array()("hello!");
-    Assert.equal(charupper(hello).readString(), "HELLO!");
-  }
-
-  // Check the alignment of the type, and its behavior in a struct,
-  // against what C says.
-  check_struct_stats(library, t);
-
-  // Check the ToSource functions defined in the namespace ABI
-  Assert.equal(ctypes.default_abi.toSource(), "ctypes.default_abi");
-
-  let exn;
-  try {
-    ctypes.default_abi.toSource.call(null);
-  } catch (x) {
-    exn = x;
-  }
-  Assert.ok(!!exn); // Check that some exception was raised
-}
-
-function run_single_abi_tests(
-  decl,
-  abi,
-  t,
-  toprimitive,
-  get_test,
-  set_tests,
-  sum_tests,
-  sum_many_tests
-) {
   let getter_t = ctypes.FunctionType(abi, t).ptr;
   let getter = decl(getter_t, "get_");
   Assert.equal(toprimitive(getter()), get_test);
@@ -1199,6 +1137,21 @@ function run_single_abi_tests(
       a[18]
     );
   }
+
+  // Check the alignment of the type, and its behavior in a struct,
+  // against what C says.
+  check_struct_stats(library, t);
+
+  // Check the ToSource functions defined in the namespace ABI
+  Assert.equal(ctypes.default_abi.toSource(), "ctypes.default_abi");
+
+  let exn;
+  try {
+    ctypes.default_abi.toSource.call(null);
+  } catch (x) {
+    exn = x;
+  }
+  Assert.ok(!!exn); // Check that some exception was raised
 }
 
 function check_struct_stats(library, t) {
@@ -3007,19 +2960,6 @@ function run_FunctionType_tests() {
     .array();
   Assert.equal(f3_t.name, "char*(*(**[][8])())[]");
 
-  if ("winLastError" in ctypes) {
-    f3_t = ctypes
-      .FunctionType(ctypes.stdcall_abi, ctypes.char.ptr.array().ptr)
-      .ptr.ptr.array(8)
-      .array();
-    Assert.equal(f3_t.name, "char*(*(__stdcall**[][8])())[]");
-    f3_t = ctypes
-      .FunctionType(ctypes.winapi_abi, ctypes.char.ptr.array().ptr)
-      .ptr.ptr.array(8)
-      .array();
-    Assert.equal(f3_t.name, "char*(*(WINAPI**[][8])())[]");
-  }
-
   let f4_t = ctypes.FunctionType(
     ctypes.default_abi,
     ctypes.char.ptr.array().ptr,
@@ -3228,23 +3168,6 @@ function run_ArrayType_tests() {
 function run_type_toString_tests() {
   var c = ctypes;
 
-  // Figure out whether we can create functions with ctypes.stdcall_abi and ctypes.winapi_abi.
-  var haveStdCallABI;
-  try {
-    c.FunctionType(c.stdcall_abi, c.int);
-    haveStdCallABI = true;
-  } catch (x) {
-    haveStdCallABI = false;
-  }
-
-  var haveWinAPIABI;
-  try {
-    c.FunctionType(c.winapi_abi, c.int);
-    haveWinAPIABI = true;
-  } catch (x) {
-    haveWinAPIABI = false;
-  }
-
   Assert.equal(c.char.toString(), "type char");
   Assert.equal(c.short.toString(), "type short");
   Assert.equal(c.int.toString(), "type int");
@@ -3292,18 +3215,6 @@ function run_type_toString_tests() {
     c.FunctionType(c.default_abi, c.int, [c.bool, c.short]).toString(),
     "type int(bool, short)"
   );
-  if (haveStdCallABI) {
-    Assert.equal(
-      c.FunctionType(c.stdcall_abi, c.int).toString(),
-      "type int __stdcall()"
-    );
-  }
-  if (haveWinAPIABI) {
-    Assert.equal(
-      c.FunctionType(c.winapi_abi, c.int).toString(),
-      "type int WINAPI()"
-    );
-  }
 
   // One type modifier, struct base type.
   Assert.equal(simplestruct.ptr.toString(), "type simplestruct*");
@@ -3410,27 +3321,6 @@ function run_void_tests(library) {
       ctypes.void_t
     );
   }, TypeError);
-
-  if ("winLastError" in ctypes) {
-    test_void_t = library.declare(
-      "test_void_t_stdcall",
-      ctypes.stdcall_abi,
-      ctypes.void_t
-    );
-    Assert.equal(test_void_t(), undefined);
-
-    // Check that WINAPI symbol lookup for a regular stdcall function fails on
-    // Win32 (it's all the same on Win64 though).
-    if (ctypes.voidptr_t.size == 4) {
-      do_check_throws(function () {
-        library.declare(
-          "test_void_t_stdcall",
-          ctypes.winapi_abi,
-          ctypes.void_t
-        );
-      }, Error);
-    }
-  }
 }
 
 function run_string_tests(library) {
@@ -3842,22 +3732,6 @@ function run_function_tests(library) {
 }
 
 function run_closure_tests(library) {
-  run_single_closure_tests(library, ctypes.default_abi, "cdecl");
-  if ("winLastError" in ctypes) {
-    run_single_closure_tests(library, ctypes.stdcall_abi, "stdcall");
-
-    // Check that attempting to construct a ctypes.winapi_abi closure throws.
-    function closure_fn() {
-      return 1;
-    }
-    let fn_t = ctypes.FunctionType(ctypes.winapi_abi, ctypes.int32_t, []).ptr;
-    do_check_throws(function () {
-      fn_t(closure_fn);
-    }, Error);
-  }
-}
-
-function run_single_closure_tests(library, abi, suffix) {
   let b = 23;
 
   function closure_fn(i) {
@@ -3872,13 +3746,15 @@ function run_single_closure_tests(library, abi, suffix) {
   Assert.equal(closure_fn.call(thisobj, 7), 7 + thisobj.a);
 
   // Construct a closure, and call it ourselves.
-  let fn_t = ctypes.FunctionType(abi, ctypes.int32_t, [ctypes.int8_t]).ptr;
+  let fn_t = ctypes.FunctionType(ctypes.default_abi, ctypes.int32_t, [
+    ctypes.int8_t,
+  ]).ptr;
   let closure = fn_t(closure_fn);
   Assert.equal(closure(-17), -17 + b);
 
   // Have C code call it.
   let test_closure = library.declare(
-    "test_closure_" + suffix,
+    "test_closure_cdecl",
     ctypes.default_abi,
     ctypes.int32_t,
     ctypes.int8_t,
@@ -3939,22 +3815,22 @@ function run_single_closure_tests(library, abi, suffix) {
 
 function run_variadic_tests(library) {
   let sum_va_type = ctypes.FunctionType(ctypes.default_abi, ctypes.int32_t, [
-      ctypes.uint8_t,
+      ctypes.uint32_t,
       "...",
     ]).ptr,
     sum_va = library.declare(
       "test_sum_va_cdecl",
       ctypes.default_abi,
       ctypes.int32_t,
-      ctypes.uint8_t,
+      ctypes.uint32_t,
       "..."
     );
 
   Assert.equal(
     sum_va_type.toSource(),
-    'ctypes.FunctionType(ctypes.default_abi, ctypes.int32_t, [ctypes.uint8_t, "..."]).ptr'
+    'ctypes.FunctionType(ctypes.default_abi, ctypes.int32_t, [ctypes.uint32_t, "..."]).ptr'
   );
-  Assert.equal(sum_va.constructor.name, "int32_t(*)(uint8_t, ...)");
+  Assert.equal(sum_va.constructor.name, "int32_t(*)(uint32_t, ...)");
   Assert.ok(sum_va.constructor.targetType.isVariadic);
 
   Assert.equal(
@@ -3974,28 +3850,16 @@ function run_variadic_tests(library) {
     ctypes.FunctionType(ctypes.default_abi, ctypes.bool, ["..."]);
   }, Error);
 
-  if ("winLastError" in ctypes) {
-    do_check_throws(function () {
-      ctypes.FunctionType(ctypes.stdcall_abi, ctypes.bool, [
-        ctypes.bool,
-        "...",
-      ]);
-    }, Error);
-    do_check_throws(function () {
-      ctypes.FunctionType(ctypes.winapi_abi, ctypes.bool, [ctypes.bool, "..."]);
-    }, Error);
-  }
-
   do_check_throws(function () {
     // No variadic closure callbacks allowed.
     sum_va_type(function () {});
   }, Error);
 
   let count_true_va = library.declare(
-    "test_sum_va_cdecl",
+    "test_count_true_va_cdecl",
     ctypes.default_abi,
     ctypes.uint8_t,
-    ctypes.uint8_t,
+    ctypes.uint32_t,
     "..."
   );
   Assert.equal(
@@ -4084,7 +3948,7 @@ function run_variadic_tests(library) {
   let sum_notva_type = ctypes.FunctionType(
     sum_va_type.targetType.abi,
     sum_va_type.targetType.returnType,
-    [ctypes.uint8_t]
+    [ctypes.uint32_t]
   ).ptr;
   do_check_throws(function () {
     sum_va_type().value = sum_notva_type();
@@ -4128,30 +3992,9 @@ function run_static_data_tests(library) {
 }
 
 function run_cpp_class_tests(library) {
-  // try the gcc mangling, unless we're using MSVC.
-  let OS = get_os();
-  let ctor_symbol;
-  let add_symbol;
-  let abi;
-  if (OS == "WINNT") {
-    // for compatibility for Win32 vs Win64
-    abi = ctypes.thiscall_abi;
-    if (ctypes.size_t.size == 8) {
-      ctor_symbol = "??0TestClass@@QEAA@H@Z";
-      add_symbol = "?Add@TestClass@@QEAAHH@Z";
-    } else {
-      ctor_symbol = "??0TestClass@@QAE@H@Z";
-      add_symbol = "?Add@TestClass@@QAEHH@Z";
-    }
-  } else {
-    abi = ctypes.default_abi;
-    ctor_symbol = "_ZN9TestClassC1Ei";
-    add_symbol = "_ZN9TestClass3AddEi";
-  }
-
   let test_class_ctor = library.declare(
-    ctor_symbol,
-    abi,
+    "_ZN9TestClassC1Ei",
+    ctypes.default_abi,
     ctypes.void_t,
     ctypes.int32_t.ptr,
     ctypes.int32_t
@@ -4161,8 +4004,8 @@ function run_cpp_class_tests(library) {
   Assert.equal(i.value, 8);
 
   let test_class_add = library.declare(
-    add_symbol,
-    abi,
+    "_ZN9TestClass3AddEi",
+    ctypes.default_abi,
     ctypes.int32_t,
     ctypes.int32_t.ptr,
     ctypes.int32_t
@@ -4175,20 +4018,10 @@ function run_cpp_class_tests(library) {
 // bug 522360 - try loading system library without full path
 function run_load_system_library() {
   let syslib;
-  let OS = get_os();
-  if (OS == "WINNT") {
-    syslib = ctypes.open("user32.dll");
-  } else if (OS == "Darwin") {
-    syslib = ctypes.open("libm.dylib");
-  } else if (OS == "Linux" || OS == "Android" || OS.match(/BSD$/)) {
-    try {
-      syslib = ctypes.open("libm.so");
-    } catch (e) {
-      // limb.so wasn't available, try libm.so.6 instead
-      syslib = ctypes.open("libm.so.6");
-    }
-  } else {
-    do_throw("please add a system library for this test");
+  try {
+    syslib = ctypes.open("libm.so");
+  } catch (e) {
+    syslib = ctypes.open("libm.so.6");
   }
   syslib.close();
   return true;

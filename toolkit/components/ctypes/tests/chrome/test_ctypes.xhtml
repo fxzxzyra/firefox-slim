@@ -96,7 +96,7 @@
         SimpleTest.finish();
       }
 
-      worker.postMessage({dir: dir.path, os: Services.appinfo.OS});
+      worker.postMessage(dir.path);
     }
 
     function onunload()

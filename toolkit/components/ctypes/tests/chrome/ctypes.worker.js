@@ -5,8 +5,7 @@
 importScripts("xpcshellTestHarnessAdaptor.js");
 
 onmessage = function (event) {
-  _WORKINGDIR_ = event.data.dir;
-  _OS_ = event.data.os;
+  _WORKINGDIR_ = event.data;
   /* import-globals-from ../unit/test_jsctypes.js */
   importScripts("test_jsctypes.js");
   run_test();

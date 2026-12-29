@@ -16,15 +16,14 @@ SOURCES += [
     "Library.cpp",
 ]
 
-if not CONFIG["MOZ_SYSTEM_FFI"]:
+if CONFIG["MOZ_SYSTEM_FFI"]:
+    CXXFLAGS += CONFIG["MOZ_FFI_CFLAGS"]
+else:
     LOCAL_INCLUDES += [
         "!/config/external/ffi/include",
         "/third_party/libffi/src/%s" % CONFIG["FFI_TARGET_DIR"],
     ]
     DEFINES["FFI_STATIC_BUILD"] = True
-
-if CONFIG["MOZ_SYSTEM_FFI"]:
-    CXXFLAGS += CONFIG["MOZ_FFI_CFLAGS"]
 
 if CONFIG["FUZZING_JS_FUZZILLI"]:
     include("/tools/fuzzing/libfuzzer-config.mozbuild")

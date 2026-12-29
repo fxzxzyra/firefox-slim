@@ -36,30 +36,8 @@ def ffi_target(target):
             "Use --with-system-ffi instead."
         )
 
-    if target.cpu == "x86_64":
-        target_dir = "x86"
-        target_name = {
-            "WINNT": "X86_WIN64",
-        }.get(target.kernel, "X86_64")
-
-    elif target.cpu == "x86":
-        target_dir = "x86"
-        target_name = {
-            "WINNT": "X86_WIN32",
-            "Darwin": "X86_DARWIN",
-        }.get(target.kernel, "X86")
-
-    elif target.cpu == "aarch64":
-        target_dir = "aarch64"
-        target_name = {
-            "WINNT": "ARM_WIN64",
-        }.get(target.kernel, "AARCH64")
-
-    elif target.cpu == "arm":
-        target_dir = "arm"
-        target_name = "ARM"
-
-    return namespace(name=target_name, dir=target_dir)
+    target_dir = "x86" if target.cpu == "x86_64" else target.cpu
+    return namespace(name=target.cpu.upper(), dir=target_dir)
 
 
 set_config("FFI_TARGET", ffi_target.name)

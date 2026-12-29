@@ -13,15 +13,7 @@
 
 #include "js/experimental/CTypes.h"  // JS::CTypesActivity{Callback,Type}, JS::InitCTypesClass, JS::SetCTypesActivityCallback, JS::SetCTypesCallbacks
 
-#if defined(XP_UNIX)
-#  include <errno.h>
-#endif
-#if defined(XP_WIN)
-#  include <float.h>
-#endif
-#if defined(SOLARIS)
-#  include <ieeefp.h>
-#endif
+#include <errno.h>
 #include <iterator>
 #include <limits>
 #include <stdint.h>
@@ -279,9 +271,6 @@ static JSString* GetSourceString(JSContext* cx, HandleObject typeObj,
 
 bool ErrnoGetter(JSContext* cx, const JS::CallArgs& args);
 
-#if defined(XP_WIN)
-bool LastErrorGetter(JSContext* cx, const JS::CallArgs& args);
-#endif  // defined(XP_WIN)
 }  // namespace CData
 
 namespace CDataFinalizer {
@@ -374,8 +363,7 @@ static void Cleanup(Private* p, JSObject* obj);
 /*
  * Perform the actual call to the finalizer code.
  */
-static void CallFinalizer(CDataFinalizer::Private* p, int* errnoStatus,
-                          int32_t* lastErrorStatus);
+static void CallFinalizer(CDataFinalizer::Private* p, int* errnoStatus);
 
 /*
  * Return the CType of a CDataFinalizer object, or nullptr if the object
@@ -448,10 +436,7 @@ static const JSClass sCTypesGlobalClass = {
     JSCLASS_HAS_RESERVED_SLOTS(CTYPESGLOBAL_SLOTS),
 };
 
-static const JSClass sCABIClass = {
-    "CABI",
-    JSCLASS_HAS_RESERVED_SLOTS(CABI_SLOTS),
-};
+static const JSClass sCABIClass = {"CABI", 0};
 
 // Class representing ctypes.{C,Pointer,Array,Struct,Function}Type.prototype.
 // This exists to give said prototypes a class of "CType", and to provide
@@ -762,11 +747,6 @@ static const JSFunctionSpec sUInt64Functions[] = {
 static const JSPropertySpec sModuleProps[] = {
     JS_PSG("errno", (Property<IsCTypesGlobal, CData::ErrnoGetter>::Fun),
            JSPROP_PERMANENT),
-#if defined(XP_WIN)
-    JS_PSG("winLastError",
-           (Property<IsCTypesGlobal, CData::LastErrorGetter>::Fun),
-           JSPROP_PERMANENT),
-#endif  // defined(XP_WIN)
     JS_PS_END,
 };
 
@@ -846,17 +826,6 @@ static MOZ_ALWAYS_INLINE size_t Align(size_t val, size_t align) {
   // Ensure that align is a power of two.
   MOZ_ASSERT(align != 0 && (align & (align - 1)) == 0);
   return ((val - 1) | (align - 1)) + 1;
-}
-
-static ABICode GetABICode(JSObject* obj) {
-  // make sure we have an object representing a CABI class,
-  // and extract the enumerated class type from the reserved slot.
-  if (!obj->hasClass(&sCABIClass)) {
-    return INVALID_ABI;
-  }
-
-  Value result = JS::GetReservedSlot(obj, SLOT_ABICODE);
-  return ABICode(result.toInt32());
 }
 
 static const JSErrorFormatString ErrorFormatString[CTYPESERR_LIMIT] = {
@@ -1985,21 +1954,19 @@ static JSObject* InitCDataClass(JSContext* cx, HandleObject parent,
   return prototype;
 }
 
-static bool DefineABIConstant(JSContext* cx, HandleObject ctypesObj,
-                              const char* name, ABICode code,
-                              HandleObject prototype) {
+static bool DefineDefaultABI(JSContext* cx, HandleObject ctypesObj,
+                             HandleObject prototype) {
   RootedObject obj(cx, JS_NewObjectWithGivenProto(cx, &sCABIClass, prototype));
   if (!obj) {
     return false;
   }
-  JS_SetReservedSlot(obj, SLOT_ABICODE, Int32Value(code));
 
   if (!JS_FreezeObject(cx, obj)) {
     return false;
   }
 
   return JS_DefineProperty(
-      cx, ctypesObj, name, obj,
+      cx, ctypesObj, "default_abi", obj,
       JSPROP_ENUMERATE | JSPROP_READONLY | JSPROP_PERMANENT);
 }
 
@@ -2275,13 +2242,9 @@ static bool InitTypeClasses(JSContext* cx, HandleObject ctypesObj) {
     return false;
   }
 
-  // Attach objects representing ABI constants.
-  if (!DefineABIConstant(cx, ctypesObj, "default_abi", ABI_DEFAULT, ABIProto) ||
-      !DefineABIConstant(cx, ctypesObj, "stdcall_abi", ABI_STDCALL, ABIProto) ||
-      !DefineABIConstant(cx, ctypesObj, "thiscall_abi", ABI_THISCALL,
-                         ABIProto) ||
-      !DefineABIConstant(cx, ctypesObj, "winapi_abi", ABI_WINAPI, ABIProto))
+  if (!DefineDefaultABI(cx, ctypesObj, ABIProto)) {
     return false;
+  }
 
   // Create objects representing the builtin types, and attach them to the
   // ctypes object. Each type object 't' has:
@@ -3908,20 +3871,6 @@ static JSString* BuildTypeName(JSContext* cx, JSObject* typeObj_) {
       case TYPE_function: {
         FunctionInfo* fninfo = FunctionType::GetFunctionInfo(typeObj);
 
-        // Add in the calling convention, if it's not cdecl.
-        // There's no trailing or leading space needed here, as none of the
-        // modifiers can produce a string beginning with an identifier ---
-        // except for TYPE_function itself, which is fine because functions
-        // can't return functions.
-        ABICode abi = GetABICode(fninfo->mABI);
-        if (abi == ABI_STDCALL) {
-          PrependString(cx, result, "__stdcall");
-        } else if (abi == ABI_THISCALL) {
-          PrependString(cx, result, "__thiscall");
-        } else if (abi == ABI_WINAPI) {
-          PrependString(cx, result, "WINAPI");
-        }
-
         // Function application binds more tightly than dereferencing, so
         // wrap pointer types in parens. Functions can't return functions
         // (only pointers to them), and arrays can't hold functions
@@ -4013,24 +3962,7 @@ static void BuildTypeSource(JSContext* cx, JSObject* typeObj_, bool makeShort,
     case TYPE_function: {
       FunctionInfo* fninfo = FunctionType::GetFunctionInfo(typeObj);
 
-      AppendString(cx, result, "ctypes.FunctionType(");
-
-      switch (GetABICode(fninfo->mABI)) {
-        case ABI_DEFAULT:
-          AppendString(cx, result, "ctypes.default_abi, ");
-          break;
-        case ABI_STDCALL:
-          AppendString(cx, result, "ctypes.stdcall_abi, ");
-          break;
-        case ABI_THISCALL:
-          AppendString(cx, result, "ctypes.thiscall_abi, ");
-          break;
-        case ABI_WINAPI:
-          AppendString(cx, result, "ctypes.winapi_abi, ");
-          break;
-        case INVALID_ABI:
-          MOZ_CRASH("invalid abi");
-      }
+      AppendString(cx, result, "ctypes.FunctionType(ctypes.default_abi, ");
 
       // Recursively build the source string describing the function return and
       // argument types.
@@ -4987,24 +4919,7 @@ bool ABI::ToSource(JSContext* cx, unsigned argc, Value* vp) {
                                  InformalValueTypeName(args.thisv()));
   }
 
-  JSString* result;
-  switch (GetABICode(obj)) {
-    case ABI_DEFAULT:
-      result = JS_NewStringCopyZ(cx, "ctypes.default_abi");
-      break;
-    case ABI_STDCALL:
-      result = JS_NewStringCopyZ(cx, "ctypes.stdcall_abi");
-      break;
-    case ABI_THISCALL:
-      result = JS_NewStringCopyZ(cx, "ctypes.thiscall_abi");
-      break;
-    case ABI_WINAPI:
-      result = JS_NewStringCopyZ(cx, "ctypes.winapi_abi");
-      break;
-    default:
-      JS_ReportErrorASCII(cx, "not a valid ABICode");
-      return false;
-  }
+  JSString* result = JS_NewStringCopyZ(cx, "ctypes.default_abi");
   if (!result) {
     return false;
   }
@@ -6521,59 +6436,6 @@ struct AutoValue {
   void* mData;
 };
 
-static bool GetABI(JSContext* cx, HandleValue abiType, ffi_abi* result) {
-  if (abiType.isPrimitive()) {
-    return false;
-  }
-
-  ABICode abi = GetABICode(abiType.toObjectOrNull());
-
-  // determine the ABI from the subset of those available on the
-  // given platform. ABI_DEFAULT specifies the default
-  // C calling convention (cdecl) on each platform.
-  switch (abi) {
-    case ABI_DEFAULT:
-      *result = FFI_DEFAULT_ABI;
-      return true;
-    case ABI_THISCALL:
-#if defined(_WIN64)
-#  if defined(_M_X64)
-      *result = FFI_WIN64;
-#  elif defined(_M_ARM64)
-      *result = FFI_SYSV;
-#  else
-#    error unknown 64-bit Windows platform
-#  endif
-      return true;
-#elif defined(_WIN32)
-      *result = FFI_THISCALL;
-      return true;
-#else
-      break;
-#endif
-    case ABI_STDCALL:
-    case ABI_WINAPI:
-#if (defined(_WIN32) && !defined(_WIN64)) || defined(_OS2)
-      *result = FFI_STDCALL;
-      return true;
-#elif (defined(_WIN64))
-      // We'd like the same code to work across Win32 and Win64, so stdcall_api
-      // and winapi_abi become aliases to the lone Win64 ABI.
-#  if defined(_M_X64)
-      *result = FFI_WIN64;
-#  elif defined(_M_ARM64)
-      *result = FFI_SYSV;
-#  else
-#    error unknown 64-bit Windows platform
-#  endif
-      return true;
-#endif
-    case INVALID_ABI:
-      break;
-  }
-  return false;
-}
-
 static JSObject* PrepareType(JSContext* cx, uint32_t index, HandleValue type) {
   if (type.isPrimitive() || !CType::IsCType(type.toObjectOrNull())) {
     FunctionArgumentTypeError(cx, index, type, "is not a ctypes type");
@@ -6657,13 +6519,6 @@ static MOZ_ALWAYS_INLINE bool IsEllipsis(JSContext* cx, HandleValue v,
 }
 
 static bool PrepareCIF(JSContext* cx, FunctionInfo* fninfo) {
-  ffi_abi abi;
-  RootedValue abiType(cx, ObjectOrNullValue(fninfo->mABI));
-  if (!GetABI(cx, abiType, &abi)) {
-    JS_ReportErrorASCII(cx, "Invalid ABI specification");
-    return false;
-  }
-
   ffi_type* rtype = CType::GetFFIType(cx, fninfo->mReturnType);
   if (!rtype) {
     return false;
@@ -6671,12 +6526,13 @@ static bool PrepareCIF(JSContext* cx, FunctionInfo* fninfo) {
 
   ffi_status status;
   if (fninfo->mIsVariadic) {
-    status = ffi_prep_cif_var(&fninfo->mCIF, abi, fninfo->mArgTypes.length(),
-                              fninfo->mFFITypes.length(), rtype,
-                              fninfo->mFFITypes.begin());
+    status = ffi_prep_cif_var(
+        &fninfo->mCIF, FFI_DEFAULT_ABI, fninfo->mArgTypes.length(),
+        fninfo->mFFITypes.length(), rtype, fninfo->mFFITypes.begin());
   } else {
-    status = ffi_prep_cif(&fninfo->mCIF, abi, fninfo->mFFITypes.length(), rtype,
-                          fninfo->mFFITypes.begin());
+    status =
+        ffi_prep_cif(&fninfo->mCIF, FFI_DEFAULT_ABI, fninfo->mFFITypes.length(),
+                     rtype, fninfo->mFFITypes.begin());
   }
 
   switch (status) {
@@ -6699,49 +6555,6 @@ static bool PrepareCIF(JSContext* cx, FunctionInfo* fninfo) {
   }
 }
 
-void FunctionType::BuildSymbolName(JSContext* cx, JSString* name,
-                                   JSObject* typeObj, AutoCString& result) {
-  FunctionInfo* fninfo = GetFunctionInfo(typeObj);
-
-  switch (GetABICode(fninfo->mABI)) {
-    case ABI_DEFAULT:
-    case ABI_THISCALL:
-    case ABI_WINAPI:
-      // For cdecl or WINAPI functions, no mangling is necessary.
-      AppendString(cx, result, name);
-      break;
-
-    case ABI_STDCALL: {
-#if (defined(_WIN32) && !defined(_WIN64)) || defined(_OS2)
-      // On WIN32, stdcall functions look like:
-      //   _foo@40
-      // where 'foo' is the function name, and '40' is the aligned size of the
-      // arguments.
-      AppendString(cx, result, "_");
-      AppendString(cx, result, name);
-      AppendString(cx, result, "@");
-
-      // Compute the suffix by aligning each argument to sizeof(ffi_arg).
-      size_t size = 0;
-      for (size_t i = 0; i < fninfo->mArgTypes.length(); ++i) {
-        JSObject* argType = fninfo->mArgTypes[i];
-        size += Align(CType::GetSize(argType), sizeof(ffi_arg));
-      }
-
-      IntegerToString(size, 10, result);
-#elif defined(_WIN64)
-      // On Win64, stdcall is an alias to the default ABI for compatibility, so
-      // no mangling is done.
-      AppendString(cx, result, name);
-#endif
-      break;
-    }
-
-    case INVALID_ABI:
-      MOZ_CRASH("invalid abi");
-  }
-}
-
 static bool CreateFunctionInfo(JSContext* cx, HandleObject typeObj,
                                HandleValue abiType, HandleObject returnType,
                                const HandleValueArray& args) {
@@ -6754,8 +6567,7 @@ static bool CreateFunctionInfo(JSContext* cx, HandleObject typeObj,
   JS_InitReservedSlot(typeObj, SLOT_FNINFO, fninfo,
                       JS::MemoryUse::CTypeFunctionInfo);
 
-  ffi_abi abi;
-  if (!GetABI(cx, abiType, &abi)) {
+  if (!abiType.isObject() || !ABI::IsABI(&abiType.toObject())) {
     JS_ReportErrorASCII(cx, "Invalid ABI specification");
     return false;
   }
@@ -6789,12 +6601,6 @@ static bool CreateFunctionInfo(JSContext* cx, HandleObject typeObj,
         JS_ReportErrorASCII(cx,
                             "\"...\" must be the last parameter type of a "
                             "variadic function declaration");
-        return false;
-      }
-      if (GetABICode(fninfo->mABI) != ABI_DEFAULT) {
-        JS_ReportErrorASCII(cx,
-                            "Variadic functions must use the __cdecl calling "
-                            "convention");
         return false;
       }
       break;
@@ -6943,13 +6749,6 @@ bool FunctionType::ConstructData(JSContext* cx, HandleObject typeObj,
     JS_ReportErrorASCII(cx, "Can't declare a variadic callback function");
     return false;
   }
-  if (GetABICode(fninfo->mABI) == ABI_WINAPI) {
-    JS_ReportErrorASCII(cx,
-                        "Can't declare a ctypes.winapi_abi callback function, "
-                        "use ctypes.stdcall_abi instead");
-    return false;
-  }
-
   RootedObject closureObj(
       cx, CClosure::Create(cx, typeObj, fnObj, thisObj, errVal, data));
   if (!closureObj) {
@@ -7141,12 +6940,6 @@ bool FunctionType::Call(JSContext* cx, unsigned argc, Value* vp) {
 
   uintptr_t fn = *reinterpret_cast<uintptr_t*>(CData::GetData(obj));
 
-#if defined(XP_WIN)
-  int32_t lastErrorStatus;  // The status as defined by |GetLastError|
-  int32_t savedLastError = GetLastError();
-  SetLastError(0);
-#endif              // defined(XP_WIN)
-  int errnoStatus;  // The status as defined by |errno|
   int savedErrno = errno;
   errno = 0;
 
@@ -7172,32 +6965,19 @@ bool FunctionType::Call(JSContext* cx, unsigned argc, Value* vp) {
     ffi_call(&fninfo->mCIF, FFI_FN(fn), returnValue.mData, avalue.begin());
   }
 
-  // Save error value.
-  // We need to save it before leaving the scope of |suspend| as destructing
-  // |suspend| has the side-effect of clearing |GetLastError|
-  // (see bug 684017).
-
-  errnoStatus = errno;
-#if defined(XP_WIN)
-  lastErrorStatus = GetLastError();
-  SetLastError(savedLastError);
-#endif  // defined(XP_WIN)
-
+  int errnoStatus = errno;
   errno = savedErrno;
 
   // We're no longer calling into C.
   autoCallback.DoEndCallback();
 
-  // Store the error value for later consultation with |ctypes.getStatus|
+  // Store the error value for later consultation with |ctypes.errno|
   JSObject* objCTypes = CType::GetGlobalCTypes(cx, typeObj);
   if (!objCTypes) {
     return false;
   }
 
   JS_SetReservedSlot(objCTypes, SLOT_ERRNO, Int32Value(errnoStatus));
-#if defined(XP_WIN)
-  JS_SetReservedSlot(objCTypes, SLOT_LASTERROR, Int32Value(lastErrorStatus));
-#endif  // defined(XP_WIN)
 
   // Small integer types get returned as a word-sized ffi_arg. Coerce it back
   // into the correct size for ConvertToJS.
@@ -7318,7 +7098,6 @@ JSObject* CClosure::Create(JSContext* cx, HandleObject typeObj,
   // Get the FunctionInfo from the FunctionType.
   FunctionInfo* fninfo = FunctionType::GetFunctionInfo(typeObj);
   MOZ_ASSERT(!fninfo->mIsVariadic);
-  MOZ_ASSERT(GetABICode(fninfo->mABI) != ABI_WINAPI);
 
   // Get the prototype of the FunctionType object, of class CTypeProto,
   // which stores our JSContext for use with the closure.
@@ -8194,14 +7973,6 @@ bool CData::ErrnoGetter(JSContext* cx, const JS::CallArgs& args) {
   return true;
 }
 
-#if defined(XP_WIN)
-bool CData::LastErrorGetter(JSContext* cx, const JS::CallArgs& args) {
-  args.rval().set(
-      JS::GetReservedSlot(&args.thisv().toObject(), SLOT_LASTERROR));
-  return true;
-}
-#endif  // defined(XP_WIN)
-
 bool CDataFinalizer::Methods::ToSource(JSContext* cx, unsigned argc,
                                        Value* vp) {
   CallArgs args = CallArgsFromVp(argc, vp);
@@ -8488,15 +8259,6 @@ bool CDataFinalizer::Construct(JSContext* cx, unsigned argc, Value* vp) {
   JS_SetReservedSlot(objResult, SLOT_DATAFINALIZER_CODETYPE,
                      ObjectValue(*objCodePtrType));
 
-  RootedValue abiType(cx, ObjectOrNullValue(funInfoFinalizer->mABI));
-  ffi_abi abi;
-  if (!GetABI(cx, abiType, &abi)) {
-    JS_ReportErrorASCII(cx,
-                        "Internal Error: "
-                        "Invalid ABI specification in CDataFinalizer");
-    return false;
-  }
-
   ffi_type* rtype = CType::GetFFIType(cx, funInfoFinalizer->mReturnType);
   if (!rtype) {
     JS_ReportErrorASCII(cx,
@@ -8529,21 +8291,12 @@ bool CDataFinalizer::Construct(JSContext* cx, unsigned argc, Value* vp) {
  * The function fails if |this| has gone through |Forget|/|Dispose|
  * or |Finalize|.
  *
- * This function does not alter the value of |errno|/|GetLastError|.
- *
- * If argument |errnoStatus| is non-nullptr, it receives the value of |errno|
- * immediately after the call. Under Windows, if argument |lastErrorStatus|
- * is non-nullptr, it receives the value of |GetLastError| immediately after
- * the call. On other platforms, |lastErrorStatus| is ignored.
+ * Restore errno after recording the finalizer's error for explicit disposal.
  */
-void CDataFinalizer::CallFinalizer(CDataFinalizer::Private* p, int* errnoStatus,
-                                   int32_t* lastErrorStatus) {
+void CDataFinalizer::CallFinalizer(CDataFinalizer::Private* p,
+                                   int* errnoStatus) {
   int savedErrno = errno;
   errno = 0;
-#if defined(XP_WIN)
-  int32_t savedLastError = GetLastError();
-  SetLastError(0);
-#endif  // defined(XP_WIN)
 
   void* args[1] = {p->cargs};
   ffi_call(&p->CIF, FFI_FN(p->code), p->rvalue, args);
@@ -8552,12 +8305,6 @@ void CDataFinalizer::CallFinalizer(CDataFinalizer::Private* p, int* errnoStatus,
     *errnoStatus = errno;
   }
   errno = savedErrno;
-#if defined(XP_WIN)
-  if (lastErrorStatus) {
-    *lastErrorStatus = GetLastError();
-  }
-  SetLastError(savedLastError);
-#endif  // defined(XP_WIN)
 }
 
 /*
@@ -8660,17 +8407,9 @@ bool CDataFinalizer::Methods::Dispose(JSContext* cx, unsigned argc, Value* vp) {
   RootedValue result(cx);
 
   int errnoStatus;
-#if defined(XP_WIN)
-  int32_t lastErrorStatus;
-  CDataFinalizer::CallFinalizer(p, &errnoStatus, &lastErrorStatus);
-#else
-  CDataFinalizer::CallFinalizer(p, &errnoStatus, nullptr);
-#endif  // defined(XP_WIN)
+  CDataFinalizer::CallFinalizer(p, &errnoStatus);
 
   JS_SetReservedSlot(objCTypes, SLOT_ERRNO, Int32Value(errnoStatus));
-#if defined(XP_WIN)
-  JS_SetReservedSlot(objCTypes, SLOT_LASTERROR, Int32Value(lastErrorStatus));
-#endif  // defined(XP_WIN)
 
   if (ConvertToJS(cx, resultType, nullptr, p->rvalue, false, true, &result)) {
     CDataFinalizer::Cleanup(p, obj);
@@ -8698,7 +8437,7 @@ void CDataFinalizer::Finalize(JS::GCContext* gcx, JSObject* obj) {
     return;
   }
 
-  CDataFinalizer::CallFinalizer(p, nullptr, nullptr);
+  CDataFinalizer::CallFinalizer(p, nullptr);
   CDataFinalizer::Cleanup(p, nullptr);
 }
 

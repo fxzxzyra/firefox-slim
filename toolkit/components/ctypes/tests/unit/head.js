@@ -124,7 +124,3 @@ function must_throw(f, expected) {
   }
   Assert.ok(has_thrown);
 }
-
-function get_os() {
-  return Services.appinfo.OS;
-}

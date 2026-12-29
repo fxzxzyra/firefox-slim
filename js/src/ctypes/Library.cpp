@@ -20,10 +20,6 @@
 #include "js/ValueArray.h"
 #include "vm/JSObject.h"
 
-#ifdef XP_WIN
-#  include "mozilla/Char16.h"
-#endif
-
 using JS::AutoStableStringChars;
 
 namespace js::ctypes {
@@ -122,17 +118,6 @@ JSObject* Library::Create(JSContext* cx, HandleValue path,
   if (!pathStr) {
     return nullptr;
   }
-#ifdef XP_WIN
-  // On Windows, converting to native charset may corrupt path string.
-  // So, we have to use Unicode path directly.
-  JS::UniqueTwoByteChars pathZeroTerminated(JS_CopyStringCharsZ(cx, pathStr));
-  if (!pathZeroTerminated) {
-    return nullptr;
-  }
-  char16ptr_t pathChars = pathZeroTerminated.get();
-  libSpec.value.pathname_u = pathChars;
-  libSpec.type = PR_LibSpec_PathnameU;
-#else
   // Convert to platform native charset if the appropriate callback has been
   // provided.
   JS::UniqueChars pathBytes;
@@ -148,8 +133,7 @@ JSObject* Library::Create(JSContext* cx, HandleValue path,
       return nullptr;
     }
   } else {
-    // Fallback: assume the platform native charset is UTF-8. This is true
-    // for Mac OS X, Android, and probably Linux.
+    // Use UTF-8 when the embedding provides no conversion callback.
     if (!ReportErrorIfUnpairedSurrogatePresent(cx, pathStr)) {
       return nullptr;
     }
@@ -168,7 +152,6 @@ JSObject* Library::Create(JSContext* cx, HandleValue path,
 
   libSpec.value.pathname = pathBytes.get();
   libSpec.type = PR_LibSpec_Pathname;
-#endif
 
   PRLibrary* library = PR_LoadLibraryWithFlags(libSpec, PR_LD_NOW);
 
@@ -345,14 +328,13 @@ bool Library::Declare(JSContext* cx, unsigned argc, Value* vp) {
   PRFuncPtr fnptr;
   RootedString nameStr(cx, args[0].toString());
   AutoCString symbol;
-  if (isFunction) {
-    // Build the symbol, with mangling if necessary.
-    FunctionType::BuildSymbolName(cx, nameStr, fnObj, symbol);
-    AppendString(cx, symbol, "\0");
-    if (!symbol) {
-      return false;
-    }
+  AppendString(cx, symbol, nameStr);
+  AppendString(cx, symbol, "\0");
+  if (!symbol) {
+    return false;
+  }
 
+  if (isFunction) {
     // Look up the function symbol.
     fnptr = PR_FindFunctionSymbol(library, symbol.finish().begin());
     if (!fnptr) {
@@ -362,13 +344,6 @@ bool Library::Declare(JSContext* cx, unsigned argc, Value* vp) {
     data = &fnptr;
 
   } else {
-    // 'typeObj' is another data type. Look up the data symbol.
-    AppendString(cx, symbol, nameStr);
-    AppendString(cx, symbol, "\0");
-    if (!symbol) {
-      return false;
-    }
-
     data = PR_FindSymbol(library, symbol.finish().begin());
     if (!data) {
       JS_ReportErrorASCII(cx, "couldn't find symbol in library");

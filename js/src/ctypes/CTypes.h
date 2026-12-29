@@ -29,7 +29,7 @@ struct CTypesCallbacks;
 // version floor is 3.8.0 rather than 3.7.0, where the plan API landed, because
 // the GC accounting needs ffi_call_plan_size.
 #if defined(FFI_VERSION_NUMBER) && FFI_VERSION_NUMBER >= 30800 && \
-    defined(__x86_64__) && !defined(__ILP32__) && !defined(_WIN64)
+    defined(__x86_64__) && !defined(__ILP32__)
 #  define CTYPES_HAVE_FAST_CALL_PLAN 1
 #endif
 
@@ -282,21 +282,6 @@ enum ErrorNum {
   CTYPESERR_LIMIT
 };
 
-/**
- * ABI constants that specify the calling convention to use.
- * ctypes.default_abi corresponds to the cdecl convention, and in almost all
- * cases is the correct choice. ctypes.stdcall_abi is provided for calling
- * stdcall functions on Win32, and implies stdcall symbol name decoration;
- * ctypes.winapi_abi is just stdcall but without decoration.
- */
-enum ABICode {
-  ABI_DEFAULT,
-  ABI_STDCALL,
-  ABI_THISCALL,
-  ABI_WINAPI,
-  INVALID_ABI
-};
-
 enum TypeCode {
   TYPE_void_t,
 #define DEFINE_TYPE(name, type, ffiType) TYPE_##name,
@@ -352,8 +337,7 @@ struct FunctionInfo {
   // mFFITypes, due to lazy initialization when mIsVariadic.
   ffi_cif mCIF;
 
-  // Calling convention of the function. Convert to ffi_abi using GetABI
-  // and ObjectValue. Stored as a JSObject* for ease of tracing.
+  // The JS object exposed by the function type's abi property.
   HeapPtr<JSObject*> mABI;
 
   // The CType of the value returned by the function.
@@ -415,14 +399,7 @@ const JS::CTypesCallbacks* GetCallbacks(JSObject* obj);
 enum CTypesGlobalSlot {
   SLOT_CALLBACKS = 0,  // pointer to JS::CTypesCallbacks struct
   SLOT_ERRNO = 1,      // Value for latest |errno|
-  SLOT_LASTERROR =
-      2,  // Value for latest |GetLastError|, used only with Windows
   CTYPESGLOBAL_SLOTS
-};
-
-enum CABISlot {
-  SLOT_ABICODE = 0,  // ABICode of the CABI object
-  CABI_SLOTS
 };
 
 enum CTypeProtoSlot {
@@ -573,8 +550,6 @@ JSObject* ConstructWithObject(JSContext* cx, JSObject* typeObj,
                               JSObject* result);
 
 FunctionInfo* GetFunctionInfo(JSObject* obj);
-void BuildSymbolName(JSContext* cx, JSString* name, JSObject* typeObj,
-                     AutoCString& result);
 }  // namespace FunctionType
 
 namespace CClosure {

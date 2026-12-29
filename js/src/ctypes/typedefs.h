@@ -31,13 +31,6 @@
 #ifndef ctypes_typedefs_h
 #define ctypes_typedefs_h
 
-// MSVC doesn't have ssize_t. Help it along a little.
-#ifdef _WIN32
-#  define CTYPES_SSIZE_T intptr_t
-#else
-#  define CTYPES_SSIZE_T ssize_t
-#endif
-
 // Some #defines to make handling of types whose length varies by platform
 // easier. These could be implemented as configure tests, but the expressions
 // are all statically resolvable so there's no need. (See CTypes.cpp for the
@@ -79,7 +72,7 @@
   MACRO(long_long, long long, ffi_type_sint64)                   \
   MACRO(unsigned_long_long, unsigned long long, ffi_type_uint64) \
   MACRO(size_t, size_t, CTYPES_FFI_SIZE_T)                       \
-  MACRO(ssize_t, CTYPES_SSIZE_T, CTYPES_FFI_SSIZE_T)             \
+  MACRO(ssize_t, ssize_t, CTYPES_FFI_SSIZE_T)                    \
   MACRO(off_t, off_t, CTYPES_FFI_OFF_T)                          \
   MACRO(intptr_t, intptr_t, CTYPES_FFI_INTPTR_T)                 \
   MACRO(uintptr_t, uintptr_t, CTYPES_FFI_UINTPTR_T)

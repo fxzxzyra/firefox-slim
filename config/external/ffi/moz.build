@@ -50,14 +50,12 @@ else:
     ]
 
     # Per-platform sources and flags.
-    ffi_srcs = ()
     if CONFIG["FFI_TARGET"] == "X86_64":
         DEFINES["HAVE_AS_X86_64_UNWIND_SECTION_TYPE"] = True
-        ffi_srcs = ("ffi64.c", "unix64.S", "ffiw64.c", "win64.S")
-
+        # ffi64.c also calls the EFI64 helpers on Linux.
+        ffi_srcs = ("ffi64.c", "ffiw64.c", "unix64.S", "win64.S")
     else:
         ffi_srcs = ("ffi.c", "sysv.S")
-
 
     SOURCES += [
         "/third_party/libffi/src/%s/%s" % (CONFIG["FFI_TARGET_DIR"], s)

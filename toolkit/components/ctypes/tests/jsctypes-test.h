@@ -6,9 +6,9 @@
 #define jsctypes_test_h
 
 #include "mozilla/Types.h"
-#include "jspubtd.h"
 #include "typedefs.h"
 
+#include <stdint.h>
 #include <sys/types.h>
 
 #define EXPORT_CDECL(type) MOZ_EXPORT type
@@ -142,8 +142,8 @@ MOZ_EXPORT int32_t test_closure_cdecl(int8_t, test_func_ptr);
 MOZ_EXPORT int32_t test_callme(int8_t);
 MOZ_EXPORT void* test_getfn();
 
-EXPORT_CDECL(int32_t) test_sum_va_cdecl(uint8_t n, ...);
-EXPORT_CDECL(uint8_t) test_count_true_va_cdecl(uint8_t n, ...);
+EXPORT_CDECL(int32_t) test_sum_va_cdecl(uint32_t n, ...);
+EXPORT_CDECL(uint8_t) test_count_true_va_cdecl(uint32_t n, ...);
 EXPORT_CDECL(void) test_add_char_short_int_va_cdecl(uint32_t* result, ...);
 EXPORT_CDECL(void) test_add_uint8_uint16_va_cdecl(uint32_t* result, ...);
 EXPORT_CDECL(void) test_add_float_double_va_cdecl(double* result, ...);
