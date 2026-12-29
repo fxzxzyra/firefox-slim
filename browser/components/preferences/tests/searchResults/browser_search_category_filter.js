@@ -11,16 +11,8 @@ async function openSearchWithQuery(query) {
   await openPreferencesViaOpenPreferencesAPI(DEFAULT_PANE, {
     leaveOpen: true,
   });
-  let doc = gBrowser.contentDocument;
-  let searchInput = doc.getElementById("searchInput");
-  searchInput.focus();
-  let searchCompletedPromise = waitForPreferencesSearch(
-    gBrowser.contentWindow,
-    query
-  );
-  EventUtils.sendString(query);
-  await searchCompletedPromise;
-  return doc;
+  await runSearchInput(query);
+  return gBrowser.contentDocument;
 }
 
 /**
@@ -49,20 +41,20 @@ add_task(async function search_header_and_hash() {
  * <h3>; the matching group's fieldset legend stays at <h3>.
  */
 add_task(async function per_group_filtering_and_heading_levels() {
-  // Search for retained search-engine settings.
-  let query = "search engine";
-  let doc = await openSearchWithQuery(query);
+  const engine = await SearchService.getDefault();
+  const doc = await openSearchWithQuery(engine.name.toLowerCase());
 
   let mainPrefPane = doc.getElementById("mainPrefPane");
   let visiblePanes = [...mainPrefPane.querySelectorAll("setting-pane")].filter(
     p => !p.classList.contains("visually-hidden") && !p.hidden
   );
 
-  ok(visiblePanes.length, "At least one setting-pane matches 'search engine'");
+  const setting = doc.getElementById("defaultEngineNormal");
   ok(
-    visiblePanes.some(pane => pane.name === "paneSearch"),
-    "Search settings match the search-engine query"
+    visiblePanes.includes(setting.closest("setting-pane")),
+    "Searching for the default engine shows its settings pane"
   );
+  is_element_visible(setting, "The default engine selector is visible");
   for (let pane of visiblePanes) {
     ok(pane.onSearchPane, `${pane.name} pane has onSearchPane=true`);
     await pane.pageHeaderEl.updateComplete;
