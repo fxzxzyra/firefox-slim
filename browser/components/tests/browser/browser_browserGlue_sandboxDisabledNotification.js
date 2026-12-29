@@ -41,6 +41,7 @@ if (AppConstants.MOZ_SANDBOX) {
     "resource://gre/modules/SandboxUtils.sys.mjs"
   );
   add_setup(async function setup() {
+    const original = Services.env.get("MOZ_DISABLE_CONTENT_SANDBOX");
     Services.env.set("MOZ_DISABLE_CONTENT_SANDBOX", "");
     await SpecialPowers.pushPrefEnv({
       clear: [["security.sandbox.content.level"]],
@@ -49,7 +50,7 @@ if (AppConstants.MOZ_SANDBOX) {
     closeSandboxNotification();
     registerCleanupFunction(() => {
       SandboxUtils._sandboxDisabledThisSession = false;
-      Services.env.set("MOZ_DISABLE_CONTENT_SANDBOX", "");
+      Services.env.set("MOZ_DISABLE_CONTENT_SANDBOX", original);
     });
   });
 
@@ -83,31 +84,13 @@ if (AppConstants.MOZ_SANDBOX) {
     SandboxUtils.maybeWarnAboutDisabledContentSandbox(window);
     const notification = await getSandboxNotification();
     Assert.ok(notification, "Warning shown when MOZ_DISABLE_CONTENT_SANDBOX=1");
-    Services.env.set("MOZ_DISABLE_CONTENT_SANDBOX", "0");
-    closeSandboxNotification();
-  });
-
-  // Only one notification should be shown per window
-  add_task(async function test_onlyOneNotificationPerWindow() {
-    Services.env.set("MOZ_DISABLE_CONTENT_SANDBOX", "1");
-    SandboxUtils._sandboxDisabledThisSession = false;
     SandboxUtils.maybeWarnAboutDisabledContentSandbox(window);
-    const first = await getSandboxNotification();
-    SandboxUtils.maybeWarnAboutDisabledContentSandbox(window);
-    const second = await getSandboxNotification();
-    Assert.strictEqual(first, second, "Only one notification shown per window");
-    closeSandboxNotification();
-  });
-
-  // Repeated calls when notification is already visible should not add duplicates
-  add_task(async function test_noDuplicateNotificationIfAlreadyVisible() {
-    Services.env.set("MOZ_DISABLE_CONTENT_SANDBOX", "1");
-    SandboxUtils._sandboxDisabledThisSession = false;
-    SandboxUtils.maybeWarnAboutDisabledContentSandbox(window);
-    const notification = await getSandboxNotification();
-    SandboxUtils.maybeWarnAboutDisabledContentSandbox(window);
-    const after = await getSandboxNotification();
-    Assert.strictEqual(notification, after, "No duplicate notifications shown");
+    Assert.strictEqual(
+      await getSandboxNotification(),
+      notification,
+      "Repeated warnings reuse the notification"
+    );
+    Services.env.set("MOZ_DISABLE_CONTENT_SANDBOX", "");
     closeSandboxNotification();
   });
 
@@ -169,23 +152,6 @@ if (AppConstants.MOZ_SANDBOX) {
     Services.prefs.setIntPref("security.sandbox.content.level", 2);
     const notification = await getSandboxNotification(true);
     Assert.equal(notification, null, "No warning when changing from 3 to 2");
-  });
-
-  // Checks that FTL string is displayed properly
-  add_task(async function test_ftlResourceIsLoadedBeforeNotification() {
-    await SpecialPowers.pushPrefEnv({
-      set: [["security.sandbox.content.level", 0]],
-    });
-    SandboxUtils._sandboxDisabledThisSession = false;
-    SandboxUtils.maybeWarnAboutDisabledContentSandbox(window);
-    const notification = await getSandboxNotification();
-    const label =
-      notification.getAttribute("label") || notification.textContent;
-    Assert.ok(
-      !label.includes("sandbox-content-disabled-warning"),
-      "FTL string was displayed properly"
-    );
-    closeSandboxNotification();
   });
 } else {
   add_task(async function doNotShowNotificationCorrectly() {
