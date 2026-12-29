@@ -888,14 +888,10 @@ UniquePtrExtensions.h:
     - MakeUniqueForOverwrite
     - MakeUniqueForOverwriteFallible
     - DuplicateFileHandle
-    - RetainMachSendRight
     - getter_Transfers
   types:
     - UniqueFreePtr
     - UniqueFileHandle
-    - UniqueMachSendRight
-    - UniqueMachReceiveRight
-    - UniqueMachPortSet
 
 UniquePtr.h:
   types:
@@ -986,16 +982,6 @@ WeakPtr.h:
     - WeakPtr
     - SupportsWeakPtr
     - MainThreadWeakPtr
-
-WindowsVersion.h:
-  functions:
-    - IsWindows10BuildOrLater
-    - IsWin10AnniversaryUpdateOrLater
-    - IsWin10CreatorsUpdateOrLater
-    - IsWin10FallCreatorsUpdateOrLater
-    - IsWin10Sep2018UpdateOrLater
-    - IsWin11OrLater
-    - IsWin1122H2OrLater
 
 WrappingOperations.h:
   functions:

@@ -15,12 +15,6 @@
 #include "mozilla/UniquePtr.h"
 #include "mozilla/fallible.h"
 
-#if defined(XP_DARWIN)
-#  include <mach/mach.h>
-
-#  include "mozilla/Assertions.h"
-#  include "mozilla/DebugOnly.h"
-#endif
 #if defined(DEBUG) || defined(FUZZING)
 #  include "mozilla/Assertions.h"
 #endif
@@ -131,54 +125,6 @@ struct FileHandleDeleter {
   MFBT_API void operator()(FileHandleHelper aHelper);
 };
 
-#if defined(XP_DARWIN)
-struct MachPortHelper {
-  MOZ_IMPLICIT MachPortHelper(mach_port_t aPort) : mPort(aPort) {}
-
-  MOZ_IMPLICIT constexpr MachPortHelper() : mPort(MACH_PORT_NULL) {}
-
-  MOZ_IMPLICIT constexpr MachPortHelper(std::nullptr_t) : MachPortHelper() {}
-
-  bool operator!=(std::nullptr_t) const { return mPort != MACH_PORT_NULL; }
-
-  operator const mach_port_t&() const { return mPort; }
-  operator mach_port_t&() { return mPort; }
-
- private:
-  mach_port_t mPort;
-};
-
-struct MachSendRightDeleter {
-  using pointer = MachPortHelper;
-  using receiver = mach_port_t;
-  MFBT_API void operator()(MachPortHelper aHelper) {
-    DebugOnly<kern_return_t> kr =
-        mach_port_deallocate(mach_task_self(), aHelper);
-    MOZ_ASSERT(kr == KERN_SUCCESS, "failed to deallocate mach send right");
-  }
-};
-
-struct MachReceiveRightDeleter {
-  using pointer = MachPortHelper;
-  using receiver = mach_port_t;
-  MFBT_API void operator()(MachPortHelper aHelper) {
-    DebugOnly<kern_return_t> kr = mach_port_mod_refs(
-        mach_task_self(), aHelper, MACH_PORT_RIGHT_RECEIVE, -1);
-    MOZ_ASSERT(kr == KERN_SUCCESS, "failed to release mach receive right");
-  }
-};
-
-struct MachPortSetDeleter {
-  using pointer = MachPortHelper;
-  using receiver = mach_port_t;
-  MFBT_API void operator()(MachPortHelper aHelper) {
-    DebugOnly<kern_return_t> kr = mach_port_mod_refs(
-        mach_task_self(), aHelper, MACH_PORT_RIGHT_PORT_SET, -1);
-    MOZ_ASSERT(kr == KERN_SUCCESS, "failed to release mach port set");
-  }
-};
-#endif
-
 }  // namespace detail
 
 template <typename T>
@@ -209,28 +155,6 @@ inline bool FileHandleIsValid(detail::FileHandleType aFile) {
 inline bool FileHandleIsValid(const UniqueFileHandle& aFile) {
   return aFile != nullptr;
 }
-
-#if defined(XP_DARWIN)
-// A RAII class for a Mach port that names a send right.
-using UniqueMachSendRight =
-    UniquePtr<mach_port_t, detail::MachSendRightDeleter>;
-// A RAII class for a Mach port that names a receive right.
-using UniqueMachReceiveRight =
-    UniquePtr<mach_port_t, detail::MachReceiveRightDeleter>;
-// A RAII class for a Mach port set.
-using UniqueMachPortSet = UniquePtr<mach_port_t, detail::MachPortSetDeleter>;
-
-// Increases the user reference count for MACH_PORT_RIGHT_SEND by 1 and returns
-// a new UniqueMachSendRight to manage the additional right.
-inline UniqueMachSendRight RetainMachSendRight(mach_port_t aPort) {
-  kern_return_t kr =
-      mach_port_mod_refs(mach_task_self(), aPort, MACH_PORT_RIGHT_SEND, 1);
-  if (kr == KERN_SUCCESS) {
-    return UniqueMachSendRight(aPort);
-  }
-  return nullptr;
-}
-#endif
 
 namespace detail {
 

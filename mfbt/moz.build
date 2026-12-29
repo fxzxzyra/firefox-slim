@@ -147,11 +147,6 @@ LOCAL_INCLUDES += [
     "/third_party/double-conversion",
 ]
 
-if CONFIG["OS_ARCH"] == "WINNT":
-    EXPORTS.mozilla += [
-        "WindowsVersion.h",
-    ]
-
 if CONFIG["OS_ARCH"] == "WASI":
     EXPORTS.mozilla += [
         "WasiAtomic.h",
