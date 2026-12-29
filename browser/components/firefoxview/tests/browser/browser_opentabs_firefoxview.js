@@ -17,40 +17,20 @@ function getTabRowURLs(rows) {
 }
 
 async function waitUntilRowsMatch(openTabs, cardIndex, expectedURLs) {
-  let card;
-
-  info(
-    "moreMenuSetup: openTabs has openTabsTarget?:" + !!openTabs?.openTabsTarget
-  );
-  //await openTabs.openTabsTarget.readyWindowsPromise;
-  info(
-    `waitUntilRowsMatch, wait for there to be at least ${cardIndex + 1} cards`
-  );
-  await TestUtils.waitForCondition(() => {
-    if (!openTabs.initialWindowsReady) {
-      info("openTabs.initialWindowsReady isn't true");
-      return false;
-    }
-    try {
-      card = getOpenTabsCards(openTabs)[cardIndex];
-    } catch (ex) {
-      info("Calling getOpenTabsCards produced exception: " + ex.message);
-    }
-    return !!card;
-  }, "Waiting for openTabs to be ready and to get the cards");
-
-  const expectedURLsAsString = JSON.stringify(expectedURLs);
-  info(`Waiting for row URLs to match ${expectedURLs.join(", ")}`);
-  await BrowserTestUtils.waitForMutationCondition(
-    card.shadowRoot,
-    { characterData: true, childList: true, subtree: true },
-    async () => {
-      let rows = await getTabRowsForCard(card);
-      return (
-        rows.length == expectedURLs.length &&
-        JSON.stringify(getTabRowURLs(rows)) == expectedURLsAsString
+  await TestUtils.waitForCondition(
+    () => {
+      if (!openTabs.initialWindowsReady) {
+        return false;
+      }
+      const rows = getOpenTabsCards(openTabs)[cardIndex]?.tabList?.rowEls;
+      if (rows?.length !== expectedURLs.length) {
+        return false;
+      }
+      return getTabRowURLs(rows).every(
+        (url, index) => url === expectedURLs[index]
       );
-    }
+    },
+    `Waiting for card ${cardIndex} to show ${expectedURLs.join(", ")} in order`
   );
 }
 

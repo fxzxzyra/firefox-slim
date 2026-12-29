@@ -17,41 +17,32 @@ registerCleanupFunction(() => {
 });
 
 async function mouseOverSidebarToExpand(reversedPosition = false) {
-  EventUtils.synthesizeMouse(
-    SidebarController.sidebarContainer,
-    reversedPosition ? window.innerWidth : 1,
-    150,
-    {
-      type: "mousemove",
-    }
+  await SidebarController.waitUntilStable();
+  const container = SidebarController.sidebarContainer;
+  EventUtils.synthesizeMouseAtCenter(container, { type: "mousemove" });
+  await TestUtils.waitForCondition(
+    () =>
+      container.hasAttribute("sidebar-launcher-expanded") &&
+      SidebarController.sidebarMain.expanded,
+    "The sidebar launcher expands on hover"
   );
-
-  info(
-    `Waiting for the sidebar launcher to be expanded and have the correct border-${reversedPosition ? "start" : "end"} color`
+  const style = getComputedStyle(container);
+  isnot(
+    reversedPosition
+      ? style.borderInlineStartStyle
+      : style.borderInlineEndStyle,
+    "none",
+    "The edge facing the content has a border"
   );
-
-  await BrowserTestUtils.waitForMutationCondition(
-    SidebarController.sidebarContainer,
-    { attributes: true },
-    async () => {
-      await SidebarController.waitUntilStable();
-      let sidebarLauncherCS = window.getComputedStyle(
-        SidebarController.sidebarMain
-      );
-      let sidebarLauncherBorder = reversedPosition
-        ? sidebarLauncherCS.borderInlineStartColor
-        : sidebarLauncherCS.borderInlineEndColor;
-      return (
-        SidebarController.sidebarContainer.hasAttribute(
-          "sidebar-launcher-expanded"
-        ) &&
-        SidebarController.sidebarMain.expanded &&
-        SidebarController._state.launcherExpanded &&
-        sidebarLauncherBorder == hexToCSS(LIGHT_SALMON)
-      );
-    }
+  is(
+    reversedPosition
+      ? style.borderInlineStartColor
+      : style.borderInlineEndColor,
+    hexToCSS(LIGHT_SALMON),
+    "The launcher border facing the content uses the extension theme"
   );
 }
+
 /**
  * Test whether the selected browser has the sidebar theme applied
  *
@@ -300,32 +291,28 @@ add_task(async function test_support_sidebar_border_color() {
 
   await extension.startup();
 
-  const sidebarPanel = document.getElementById("sidebar-box");
-  const sidebarPanelCS = window.getComputedStyle(sidebarPanel);
-
-  is(
-    sidebarPanelCS.borderBlockStartColor,
-    hexToCSS(LIGHT_SALMON),
-    "The sidebar panel border uses the extension theme"
-  );
-
   await SpecialPowers.pushPrefEnv({
     set: [
       ["sidebar.verticalTabs", true],
       ["sidebar.visibility", "expand-on-hover"],
+      ["sidebar.position_start", true],
     ],
   });
+  try {
+    const sidebarPanel = document.getElementById("sidebar-box");
+    const sidebarPanelCS = window.getComputedStyle(sidebarPanel);
 
-  // We only apply the border color to the launcher for expand on hover since it can overlap an open
-  // sidebar panel making it difficult to distinguish where one surface ends and the other begins.
-  await mouseOverSidebarToExpand();
+    is(
+      sidebarPanelCS.borderBlockStartColor,
+      hexToCSS(LIGHT_SALMON),
+      "The sidebar panel border uses the extension theme"
+    );
 
-  // Move sidebar to the right and wait for the correct conditions (expanded and border)
-  SidebarController.reversePosition();
-  await mouseOverSidebarToExpand(true);
-
-  // cleanup
-  SidebarController.reversePosition();
-  await extension.unload();
-  await SpecialPowers.popPrefEnv();
+    await mouseOverSidebarToExpand();
+    SidebarController.reversePosition();
+    await mouseOverSidebarToExpand(true);
+  } finally {
+    await SpecialPowers.popPrefEnv();
+    await extension.unload();
+  }
 });

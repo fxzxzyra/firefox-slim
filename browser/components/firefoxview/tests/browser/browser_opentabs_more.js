@@ -76,8 +76,6 @@ add_task(async function toggle_show_more_link() {
     EventUtils.synthesizeKey("KEY_Enter", {}, win);
   };
 
-  let lastCard;
-
   await openFirefoxViewTab(window).then(async viewTab => {
     const browser = viewTab.linkedBrowser;
     await navigateToOpenTabs(browser);
@@ -91,28 +89,26 @@ add_task(async function toggle_show_more_link() {
       return cards.length == NUMBER_OF_WINDOWS;
     });
     is(cards.length, NUMBER_OF_WINDOWS, "There are four windows.");
-    lastCard = cards[NUMBER_OF_WINDOWS - 1];
-
+    const lastCard = cards[NUMBER_OF_WINDOWS - 1];
+    const collapsedCount = (await getTabRowsForCard(lastCard)).length;
     Assert.less(
-      (await getTabRowsForCard(lastCard)).length,
+      collapsedCount,
       NUMBER_OF_TABS,
-      "Not all tabs are shown yet."
+      "Only some tabs are shown initially"
     );
+    const waitForRows = count =>
+      TestUtils.waitForCondition(
+        () => lastCard.tabList.rowEls.length === count,
+        `Waiting for the card to show ${count} tabs`
+      );
+
     info("Toggle the Show More link.");
     lastCard.shadowRoot.querySelector("div[slot=footer]").click();
-    await BrowserTestUtils.waitForMutationCondition(
-      lastCard.shadowRoot,
-      { childList: true, subtree: true },
-      async () => (await getTabRowsForCard(lastCard)).length === NUMBER_OF_TABS
-    );
+    await waitForRows(NUMBER_OF_TABS);
 
     info("Toggle the Show Less link.");
     lastCard.shadowRoot.querySelector("div[slot=footer]").click();
-    await BrowserTestUtils.waitForMutationCondition(
-      lastCard.shadowRoot,
-      { childList: true, subtree: true },
-      async () => (await getTabRowsForCard(lastCard)).length < NUMBER_OF_TABS
-    );
+    await waitForRows(collapsedCount);
 
     info("Toggle the Show More link with keyboard.");
     lastCard.shadowRoot.querySelector("card-container").summaryEl.focus();
@@ -121,11 +117,7 @@ add_task(async function toggle_show_more_link() {
     // Tab to the footer
     tab();
     enter();
-    await BrowserTestUtils.waitForMutationCondition(
-      lastCard.shadowRoot,
-      { childList: true, subtree: true },
-      async () => (await getTabRowsForCard(lastCard)).length === NUMBER_OF_TABS
-    );
+    await waitForRows(NUMBER_OF_TABS);
 
     info("Toggle the Show Less link with keyboard.");
     lastCard.shadowRoot.querySelector("card-container").summaryEl.focus();
@@ -134,11 +126,7 @@ add_task(async function toggle_show_more_link() {
     // Tab to the footer
     tab();
     enter();
-    await BrowserTestUtils.waitForMutationCondition(
-      lastCard.shadowRoot,
-      { childList: true, subtree: true },
-      async () => (await getTabRowsForCard(lastCard)).length < NUMBER_OF_TABS
-    );
+    await waitForRows(collapsedCount);
   });
   await cleanup();
 });
