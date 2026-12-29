@@ -151,36 +151,35 @@ add_task(async function test_keyboard_shortcut_preserves_state() {
   await SidebarController.waitUntilStable();
 });
 
+async function openPanelSwitcher(switcher, currentView) {
+  await SimpleTest.promiseFocus(window);
+  const shown = BrowserTestUtils.waitForEvent(switcher.panelList, "shown");
+  switcher.button.click();
+  await shown;
+  await switcher.updateComplete;
+
+  const { items, panelItems } = switcher;
+  const checkedViews = items
+    .filter((_, index) => panelItems[index].hasAttribute("checked"))
+    .map(item => item.view);
+  Assert.deepEqual(
+    checkedViews,
+    [currentView],
+    "Only the current panel is checked in the switcher"
+  );
+}
+
 add_task(async function test_switcher_dropdown_switches_panel() {
   info("Open the first extension panel.");
   await SidebarController.show(SIDEBAR_TEST_PANELS.first);
   await SidebarController.waitUntilStable();
 
   const switcher = await getPanelSwitcher();
-  const switcherButton = switcher.shadowRoot.querySelector(".switcher-button");
-  const panelList = switcher.shadowRoot.querySelector("panel-list");
-
-  info("Open the panel switcher dropdown.");
-  await SimpleTest.promiseFocus(window);
-  const shown = BrowserTestUtils.waitForEvent(panelList, "shown");
-  switcherButton.click();
-  await shown;
-  await switcher.updateComplete;
-
-  const items = [...switcher.shadowRoot.querySelectorAll("panel-item")];
-  Assert.greater(items.length, 1, "Switcher lists multiple panels");
-
-  const checkedItem = items.find(item => item.hasAttribute("checked"));
-  Assert.equal(
-    checkedItem?.textContent.trim(),
-    switcher.label,
-    "The current panel is checked in the switcher"
+  await openPanelSwitcher(switcher, SIDEBAR_TEST_PANELS.first);
+  const index = switcher.items.findIndex(
+    item => item.view === SIDEBAR_TEST_PANELS.second
   );
-
-  const extensionItem = await getPanelItemForView(
-    items,
-    SIDEBAR_TEST_PANELS.second
-  );
+  const extensionItem = switcher.panelItems[index];
   Assert.ok(extensionItem, "Extension panel is listed in the switcher");
 
   info("Switch to the extension panel from the dropdown.");
@@ -244,12 +243,6 @@ add_task(async function test_switcher_cancels_pending_open() {
     await SidebarController.waitUntilStable();
   }
 });
-
-async function getPanelItemForView(items, view) {
-  const switcherItems = await SidebarController.getSwitcherItems();
-  const target = switcherItems.find(item => item.view === view);
-  return items.find(item => item.textContent.trim() === target?.label);
-}
 
 add_task(async function test_switcher_identifies_unpinned_extension() {
   // A panel can be opened without being one of the enabled tools, e.g. with the
@@ -324,23 +317,8 @@ add_task(async function test_switcher_label_for_extension_panel() {
     "Switcher button renders the extension name"
   );
 
-  info("Open the panel switcher dropdown.");
-  const switcherButton = switcher.shadowRoot.querySelector(".switcher-button");
-  const panelList = switcher.shadowRoot.querySelector("panel-list");
-  await SimpleTest.promiseFocus(window);
-  const shown = BrowserTestUtils.waitForEvent(panelList, "shown");
-  switcherButton.click();
-  await shown;
-  await switcher.updateComplete;
-
-  const items = [...switcher.shadowRoot.querySelectorAll("panel-item")];
-  const checkedItem = items.find(item => item.hasAttribute("checked"));
-  Assert.equal(
-    checkedItem?.textContent.trim(),
-    "First Extension",
-    "The extension panel is checked in the switcher"
-  );
-  panelList.hide();
+  await openPanelSwitcher(switcher, getExtensionView(firstExtension));
+  switcher.panelList.hide();
 
   info("Install a second extension, which replaces the open panel.");
   const secondExtension = await loadSidebarExtension("Second Extension");
