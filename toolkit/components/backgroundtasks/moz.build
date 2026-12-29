@@ -83,11 +83,11 @@ TESTING_JS_MODULES.backgroundtasks += [
     "tests/BackgroundTask_wait.sys.mjs",
 ]
 
-FINAL_TARGET_PP_FILES.browser.defaults.backgroundtasks += [
+FINAL_TARGET_FILES.browser.defaults.backgroundtasks += [
     "defaults/backgroundtasks_browser.js",
 ]
 
-FINAL_TARGET_PP_FILES.defaults.backgroundtasks += [
+FINAL_TARGET_FILES.defaults.backgroundtasks += [
     "defaults/backgroundtasks.js",
 ]
 

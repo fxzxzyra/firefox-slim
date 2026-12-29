@@ -2,17 +2,24 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-add_task(async function test_backgroundtask_specific_pref() {
-  // First, verify this pref isn't set in Gecko itself.
-  Assert.equal(
-    -1,
-    Services.prefs.getIntPref("test.backgroundtask_specific_pref.exitCode", -1)
-  );
+add_task(async function test_gecko_defaults_in_background_task() {
+  const defaults = Services.prefs.getDefaultBranch("");
+  Assert.ok(defaults.getBoolPref("browser.cache.disk.enable"));
+  Assert.ok(!defaults.getBoolPref("network.cookie.noPersistentStorage"));
 
-  // Second, verify that this pref is set in background tasks.
-  // xpcshell tests locally test unpackaged builds.
-  let exitCode = await do_backgroundtask("backgroundtask_specific_pref", {
-    extraArgs: ["test.backgroundtask_specific_pref.exitCode"],
+  const connections = "network.http.max-persistent-connections-per-server";
+  const exitCode = await do_backgroundtask("backgroundtask_specific_pref", {
+    extraArgs: [
+      JSON.stringify({
+        [connections]: defaults.getIntPref(connections),
+        "browser.cache.disk.enable": false,
+        "network.cookie.noPersistentStorage": true,
+      }),
+    ],
   });
-  Assert.equal(79, exitCode);
+  Assert.equal(
+    exitCode,
+    0,
+    "The task inherits network settings but avoids disk cache and persistent cookies"
+  );
 });

@@ -4,86 +4,22 @@
 
 "use strict";
 
-add_task(async function test_backgroundtask_specific_pref() {
-  // First, verify this pref isn't set in Gecko itself.
-  Assert.equal(
-    -1,
-    Services.prefs.getIntPref("test.backgroundtask_specific_pref.exitCode", -1)
-  );
+add_task(async function test_browser_defaults_in_background_task() {
+  const defaults = Services.prefs.getDefaultBranch("");
+  const taskAppId = "firefox-desktop-background-task";
+  Assert.notEqual(defaults.getStringPref("nimbus.appId", ""), taskAppId);
 
-  // Second, verify that this pref is set in background tasks.
-  // mochitest-chrome tests locally test both unpackaged and packaged
-  // builds (with `--appname=dist`).
-  let exitCode = await do_backgroundtask("backgroundtask_specific_pref", {
-    extraArgs: ["test.backgroundtask_specific_pref.exitCode"],
+  const exitCode = await do_backgroundtask("backgroundtask_specific_pref", {
+    extraArgs: [
+      JSON.stringify({
+        "browser.startup.page": defaults.getIntPref("browser.startup.page"),
+        "nimbus.appId": taskAppId,
+      }),
+    ],
   });
-  Assert.equal(79, exitCode);
-});
-
-add_task(async function test_backgroundtask_browser_pref_inherited() {
-  // First, verify this pref is set in Firefox.
   Assert.equal(
-    15,
-    Services.prefs.getIntPref(
-      "toolkit.backgroundtasks.tests.browserPrefsInherited",
-      -1
-    )
+    exitCode,
+    0,
+    "The task inherits browser defaults but uses its own experiment ID"
   );
-
-  // Second, verify that this pref is set in background tasks.
-  let exitCode = await do_backgroundtask("backgroundtask_specific_pref", {
-    extraArgs: ["toolkit.backgroundtasks.tests.browserPrefsInherited"],
-  });
-  Assert.equal(15, exitCode);
-});
-
-add_task(async function test_backgroundtask_gecko_pref_overridden() {
-  // First, verify this pref is set in Firefox.
-  Assert.equal(
-    16,
-    Services.prefs.getIntPref(
-      "toolkit.backgroundtasks.tests.browserPrefsOverriden",
-      -1
-    )
-  );
-
-  // Second, verify that this pref is overridden in background tasks.
-  let exitCode = await do_backgroundtask("backgroundtask_specific_pref", {
-    extraArgs: ["toolkit.backgroundtasks.tests.browserPrefsOverriden"],
-  });
-  Assert.equal(26, exitCode);
-});
-
-add_task(async function test_backgroundtask_gecko_pref_inherited() {
-  // First, verify this pref is set in Gecko.
-  Assert.equal(
-    17,
-    Services.prefs.getIntPref(
-      "toolkit.backgroundtasks.tests.geckoPrefsInherited",
-      -1
-    )
-  );
-
-  // Second, verify that this pref is set in background tasks.
-  let exitCode = await do_backgroundtask("backgroundtask_specific_pref", {
-    extraArgs: ["toolkit.backgroundtasks.tests.geckoPrefsInherited"],
-  });
-  Assert.equal(17, exitCode);
-});
-
-add_task(async function test_backgroundtask_gecko_pref_overridden() {
-  // First, verify this pref is set in Gecko.
-  Assert.equal(
-    18,
-    Services.prefs.getIntPref(
-      "toolkit.backgroundtasks.tests.geckoPrefsOverriden",
-      -1
-    )
-  );
-
-  // Second, verify that this pref is overridden in background tasks.
-  let exitCode = await do_backgroundtask("backgroundtask_specific_pref", {
-    extraArgs: ["toolkit.backgroundtasks.tests.geckoPrefsOverriden"],
-  });
-  Assert.equal(28, exitCode);
 });

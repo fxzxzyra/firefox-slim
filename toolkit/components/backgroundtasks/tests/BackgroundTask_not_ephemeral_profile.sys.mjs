@@ -3,11 +3,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 export async function runBackgroundTask(commandLine) {
-  // Exact same behaviour as `backgroundtask_specific_pref`, but with
-  // a task name that is recognized as a task that should not use an
-  // ephemeral profile.
-  const taskModule = ChromeUtils.importESModule(
-    "resource://testing-common/backgroundtasks/BackgroundTask_backgroundtask_specific_pref.sys.mjs"
-  );
-  return taskModule.runBackgroundTask(commandLine);
+  const pref = "test.backgroundtask.persistentValue";
+  const previous = Services.prefs.getIntPref(pref, 0);
+  Services.prefs.setIntPref(pref, Number(commandLine.getArgument(0)));
+  return previous;
 }
