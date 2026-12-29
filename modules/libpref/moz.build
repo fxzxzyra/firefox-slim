@@ -90,18 +90,8 @@ pref_groups = [
     "widget",
     "zoom",
 ]
-if CONFIG["OS_TARGET"] == "Android":
-    pref_groups += [
-        "android",
-        "consoleservice",
-    ]
 if CONFIG["FUZZING"]:
     pref_groups += ["fuzzing"]
-if CONFIG["MOZ_THUNDERBIRD"]:
-    pref_groups += [
-        "mail",
-        "mailnews",
-    ]
 pref_groups = tuple(sorted(pref_groups))
 
 # Note: generate_static_pref_list.py relies on StaticPrefListAll.h being first.
@@ -130,14 +120,11 @@ UNIFIED_SOURCES += [
 
 gen_all_tuple = tuple(gen_h + gen_cpp + gen_rs)
 
-gen_inputs = ["init/StaticPrefList.yaml"]
-if CONFIG["MOZ_THUNDERBIRD"]:
-    gen_inputs += ["/comm/mail/app/StaticPrefList.yaml"]
 GeneratedFile(
     *gen_all_tuple,
     script="init/generate_static_pref_list.py",
     entry_point="emit_code",
-    inputs=gen_inputs,
+    inputs=["init/StaticPrefList.yaml"],
 )
 
 PYTHON_UNITTEST_MANIFESTS += [
@@ -164,20 +151,9 @@ if CONFIG["MOZ_WEBEXT_WEBIDL_ENABLED"]:
 if CONFIG["MOZ_ARTIFACT_BUILDS"]:
     DEFINES["MOZ_ARTIFACT_BUILDS"] = True
 
-if CONFIG["MOZ_WIDGET_TOOLKIT"] == "android":
-    if not CONFIG["MOZ_ANDROID_FAT_AAR_ARCHITECTURES"]:
-        FINAL_TARGET_PP_FILES[CONFIG["ANDROID_CPU_ARCH"]] += [
-            "greprefs.js",
-        ]
-    else:
-        for arch in CONFIG["MOZ_ANDROID_FAT_AAR_ARCHITECTURES"]:
-            FINAL_TARGET_FILES[arch] += [
-                "!/dist/fat-aar/output/geckoview/{arch}/greprefs.js".format(arch=arch),
-            ]
-else:
-    FINAL_TARGET_PP_FILES += [
-        "greprefs.js",
-    ]
+FINAL_TARGET_PP_FILES += [
+    "greprefs.js",
+]
 
 SOURCE_HEADERS += [
     "SharedPrefMap.h",

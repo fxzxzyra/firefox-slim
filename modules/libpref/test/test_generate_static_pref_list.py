@@ -4,16 +4,12 @@
 
 import sys
 import unittest
+from io import StringIO
 from os import path
 
 import mozpack.path as mozpath
 import mozunit
 import yaml
-
-try:
-    from StringIO import StringIO
-except ImportError:
-    from io import StringIO
 
 sys.path.append(path.join(path.dirname(__file__), ".."))
 from init.generate_static_pref_list import check_pref_list, generate_code
@@ -444,7 +440,7 @@ class TestGenerateStaticPrefList(unittest.TestCase):
         inp = StringIO(good_input)
         pref_list = yaml.safe_load(inp)
         check_pref_list(pref_list)
-        code = generate_code(pref_list, ["(string input)"])
+        code = generate_code(pref_list, "(string input)")
 
         self.assertEqual(good["static_pref_list_all_h"], code["static_pref_list_all_h"])
 
@@ -477,7 +473,7 @@ class TestGenerateStaticPrefList(unittest.TestCase):
             try:
                 pref_list = yaml.safe_load(inp)
                 check_pref_list(pref_list)
-                generate_code(pref_list, ["(string input"])
+                generate_code(pref_list, "(string input)")
                 self.assertEqual(0, 1)
             except ValueError as e:
                 self.assertEqual(str(e), expected)

@@ -332,16 +332,12 @@ class OmniJarSubFormatter(PiecemealFormatter):
         if path[0] == "components":
             return path[-1].endswith((".js", ".xpt"))
         if path[0] == "res":
-            return len(path) == 1 or (
-                path[1] != "cursors"
-                and path[1] != "MainMenu.nib"
-            )
+            return len(path) == 1 or path[1] != "cursors"
         if path[0] == "defaults":
             return len(path) != 3 or not (
                 path[2] == "channel-prefs.js" and path[1] in ["pref", "preferences"]
             )
-        if len(path) <= 2 and path[-1] == "greprefs.js":
-            # Accommodate `greprefs.js` and `$ANDROID_CPU_ARCH/greprefs.js`.
+        if path == ["greprefs.js"]:
             return True
         return path[0] in [
             "modules",

@@ -1641,11 +1641,7 @@
 # history in the parent (and thus Fission).
 - name: browser.sessionstore.disable_platform_collection
   type: bool
-#if defined(MOZ_THUNDERBIRD)
-  value: true
-#else
   value: false
-#endif
   mirror: once
   do_not_use_directly: true
 
@@ -2754,11 +2750,7 @@
 # Thunderbird that still rely on DTD loads should enable this.
 - name: dom.fetch.allow_force_allowed_dtd
   type: RelaxedAtomicBool
-#if defined(MOZ_THUNDERBIRD)
-  value: true
-#else
   value: false
-#endif
   mirror: always
 
 - name: dom.fetchObserver.enabled
@@ -16265,11 +16257,7 @@
 # Whether all chrome: documents will automatically get a baseline CSP
 - name: security.chrome_baseline_csp.enabled
   type: bool
-#if defined(MOZ_THUNDERBIRD)
-  value: false
-#else
   value: true
-#endif
   mirror: always
 
 # Allow unsafe eval usage with high privileges to. This should
