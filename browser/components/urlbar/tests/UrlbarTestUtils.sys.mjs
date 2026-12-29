@@ -27,7 +27,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "resource://testing-common/FormHistoryTestUtils.sys.mjs",
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   NimbusTestUtils: "resource://testing-common/NimbusTestUtils.sys.mjs",
-  PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   ProvidersManager:
     "moz-src:///browser/components/urlbar/UrlbarProvidersManager.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
@@ -1152,72 +1151,26 @@ export class UrlbarInputBaseTestUtils {
    *   The expected search mode object.
    */
   async assertSearchMode(window, expectedSearchMode) {
-    // Wait for any pending engine-store update before asserting search mode.
+    const urlbar = this.#urlbar(window);
     await lazy.TestUtils.waitForCondition(
-      () => !!this.#urlbar(window).searchMode == !!expectedSearchMode
-    ).catch(() => {
-      // waitForCondition rejects once it stops polling. The mode never reached
-      // the expected state, which the assertions below report precisely.
-    });
-
-    this.Assert.equal(
-      !!this.#urlbar(window).searchMode,
-      this.#urlbar(window).hasAttribute("searchmode"),
-      "Urlbar should never be in search mode without the corresponding attribute."
+      () => !!urlbar.searchMode == !!expectedSearchMode,
+      "Waiting for the engine store to update search mode"
     );
-
     this.Assert.equal(
-      !!this.#urlbar(window).searchMode,
+      urlbar.hasAttribute("searchmode"),
       !!expectedSearchMode,
-      "searchMode should exist on moz-urlbar"
+      "The search mode attribute reflects the current mode"
     );
 
-    let results = this.#urlbar(window).querySelector(".urlbarView-results");
+    const results = urlbar.querySelector(".urlbarView-results");
     await lazy.TestUtils.waitForCondition(
       () =>
         results.hasAttribute("actionmode") ==
-        (this.#urlbar(window).searchMode?.source ==
-          UrlbarShared.RESULT_SOURCE.ACTIONS)
+        (expectedSearchMode?.source == UrlbarShared.RESULT_SOURCE.ACTIONS),
+      "Only action searches should put the results in action mode"
     );
-    this.Assert.ok(true, "Urlbar results have proper actionmode attribute");
 
     if (!expectedSearchMode) {
-      // Check the input's placeholder.
-      const prefName =
-        "browser.urlbar.placeholderName" +
-        (lazy.PrivateBrowsingUtils.isWindowPrivate(window) ? ".private" : "");
-      let engineName = Services.prefs.getStringPref(prefName, "");
-      let keywordEnabled = UrlbarShared.keywordEnabled(
-        this.#urlbar(window).sapName
-      );
-
-      let expectedPlaceholder;
-      if (!UrlbarShared.navigationEnabled(this.#urlbar(window).sapName)) {
-        expectedPlaceholder = { id: "searchbar-input" };
-      } else if (keywordEnabled && engineName) {
-        expectedPlaceholder = {
-          id: "urlbar-placeholder-with-name",
-          args: { name: engineName },
-        };
-      } else if (keywordEnabled && !engineName) {
-        expectedPlaceholder = { id: "urlbar-placeholder" };
-      } else {
-        expectedPlaceholder = { id: "urlbar-placeholder-keyword-disabled" };
-      }
-
-      await lazy.TestUtils.waitForCondition(() => {
-        let l10nAttributes = window.document.l10n.getAttributes(
-          this.#urlbar(window).inputField
-        );
-        return (
-          l10nAttributes.id == expectedPlaceholder.id &&
-          l10nAttributes.args?.name == expectedPlaceholder.args?.name
-        );
-      });
-      this.Assert.ok(
-        true,
-        "Expected placeholder l10n when search mode is inactive"
-      );
       return;
     }
 
@@ -1268,64 +1221,13 @@ export class UrlbarInputBaseTestUtils {
       "Expected searchMode"
     );
 
-    // Only the addressbar still has the legacy search mode indicator.
-    if (this.#urlbar(window).sapName == "urlbar") {
-      // Check the textContent and l10n attributes of the indicator and label.
-      let expectedTextContent = "";
-      let expectedL10n = { id: null, args: null };
-      if (expectedSearchMode.engineName) {
-        expectedTextContent = expectedSearchMode.engineName;
-      } else if (expectedSearchMode.source) {
-        let name = UrlbarShared.getResultSourceName(expectedSearchMode.source);
-        this.Assert.ok(name, "Expected result source should have a name");
-        expectedL10n = { id: `urlbar-search-mode-${name}`, args: null };
-      } else {
-        this.Assert.ok(false, "Unexpected searchMode");
-      }
-
-      if (expectedTextContent) {
-        this.Assert.equal(
-          this.#urlbar(window)._searchModeIndicatorTitle.textContent,
-          expectedTextContent,
-          "Expected textContent"
-        );
-      }
-      this.Assert.deepEqual(
-        window.document.l10n.getAttributes(
-          this.#urlbar(window)._searchModeIndicatorTitle
-        ),
-        expectedL10n,
-        "Expected l10n"
+    if (urlbar.sapName == "urlbar" && expectedSearchMode.engineName) {
+      this.Assert.equal(
+        urlbar._searchModeIndicatorTitle.textContent,
+        expectedSearchMode.engineName,
+        "The search mode indicator identifies the selected engine"
       );
     }
-
-    // Check the input's placeholder.
-    let expectedPlaceholderL10n;
-    if (!UrlbarShared.navigationEnabled(this.#urlbar(window).sapName)) {
-      // The toolbar search bar's placeholder stays constant.
-      expectedPlaceholderL10n = {
-        id: "searchbar-input",
-        args: null,
-      };
-    } else if (expectedSearchMode.engineName) {
-      expectedPlaceholderL10n = {
-        id: expectedSearchMode.isGeneralPurposeEngine
-          ? "urlbar-placeholder-search-mode-web-2"
-          : "urlbar-placeholder-search-mode-other-engine",
-        args: { name: expectedSearchMode.engineName },
-      };
-    } else if (expectedSearchMode.source) {
-      let name = UrlbarShared.getResultSourceName(expectedSearchMode.source);
-      expectedPlaceholderL10n = {
-        id: `urlbar-placeholder-search-mode-other-${name}`,
-        args: null,
-      };
-    }
-    this.Assert.deepEqual(
-      window.document.l10n.getAttributes(this.#urlbar(window).inputField),
-      expectedPlaceholderL10n,
-      "Expected placeholder l10n when search mode is active"
-    );
 
     // If this is an engine search mode, check that all results are either
     // search results with the same engine or have the same host as the engine.

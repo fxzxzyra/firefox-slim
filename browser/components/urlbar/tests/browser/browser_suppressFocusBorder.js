@@ -220,7 +220,6 @@ add_task(async function fakeFocusRemovedOnBlur() {
     async () => await handoffHasFakeFocus(win.gBrowser.selectedBrowser),
     "Wait until hasFakeFocus is true"
   );
-  Assert.ok(true, "Handoff UI has fake focus");
 
   info("Click on content to blur the urlbar");
   EventUtils.synthesizeMouse(win.gBrowser.selectedBrowser, -1000, 0, {}, win);
@@ -229,7 +228,6 @@ add_task(async function fakeFocusRemovedOnBlur() {
     async () => !(await handoffHasFakeFocus(win.gBrowser.selectedBrowser)),
     "Wait until hasFakeFocus is False"
   );
-  Assert.ok(true, "Handoff UI lost fake focus");
 
   await BrowserTestUtils.closeWindow(win);
 });

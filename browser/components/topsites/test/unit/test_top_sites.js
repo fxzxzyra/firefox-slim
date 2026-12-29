@@ -436,17 +436,18 @@ add_task(
   }
 );
 
-add_task(async function test_getLinksWithDefaults_no_throw_on_no_links() {
+add_task(async function test_getLinksWithDefaults_missing_history() {
   let sandbox = sinon.createSandbox();
 
-  info("getLinksWithDefaults should not throw if NewTabUtils returns null");
   gGetTopSitesStub.resolves(null);
+  const cleanup = stubTopSites(sandbox);
+  await TopSites.refreshDefaults("https://foo.com");
 
-  let cleanup = stubTopSites(sandbox);
-  TopSites.refreshDefaults("https://foo.com");
-
-  await TopSites.getLinksWithDefaults();
-  Assert.ok(true, "getLinksWithDefaults did not throw");
+  const sites = await TopSites.getLinksWithDefaults();
+  Assert.ok(
+    sites.some(site => site?.isDefault && site.url == "https://foo.com"),
+    "Default sites remain available without history"
+  );
 
   gGetTopSitesStub.resolves(FAKE_LINKS);
   sandbox.restore();
@@ -810,24 +811,22 @@ add_task(async function test_getLinksWithDefaults_prefer_pinned_sites() {
 add_task(async function test_getLinksWithDefaults_title_and_null() {
   let sandbox = sinon.createSandbox();
 
-  info("getLinksWithDefaults should return sites that have a title");
+  const cleanup = stubTopSites(sandbox);
+  const pinned = [{ url: "https://github.com/mozilla/activity-stream" }];
+  sandbox.stub(NewTabUtils.pinnedLinks, "links").get(() => pinned);
+  await TopSites.refreshDefaults();
 
-  let cleanup = stubTopSites(sandbox);
-  TopSites.refreshDefaults();
-
-  sandbox
-    .stub(NewTabUtils.pinnedLinks, "links")
-    .get(() => [{ url: "https://github.com/mozilla/activity-stream" }]);
-
-  let sites = await TopSites.getLinksWithDefaults();
-  for (let site of sites) {
+  const sites = await TopSites.getLinksWithDefaults();
+  Assert.equal(sites[0].url, pinned[0].url, "The pinned site comes first");
+  for (const site of sites) {
     Assert.ok(site.hostname);
   }
 
-  info("getLinksWithDefaults should not throw for null entries");
-  sandbox.stub(NewTabUtils.pinnedLinks, "links").get(() => [null]);
-  await TopSites.getLinksWithDefaults();
-  Assert.ok(true, "getLinksWithDefaults didn't throw");
+  pinned[0] = null;
+  TopSites.pinnedCache.expire();
+  const updated = await TopSites.getLinksWithDefaults();
+  Assert.equal(updated[0].url, FAKE_LINKS[0].url, "History fills the empty slot");
+  Assert.ok(!updated[0].isPinned, "The former pin is gone");
 
   sandbox.restore();
   await cleanup();

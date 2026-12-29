@@ -11,3 +11,11 @@ Services.scriptloader.loadSubScript(
 registerCleanupFunction(async () => {
   await UrlbarTestUtils.promisePopupClose(window);
 });
+
+function waitForAction(name) {
+  return BrowserTestUtils.waitForMutationCondition(
+    document.getElementById("urlbar-results"),
+    { childList: true, subtree: true, attributeFilter: ["data-action"] },
+    results => results.querySelector(`.urlbarView-action-btn[data-action="${name}"]`)
+  );
+}

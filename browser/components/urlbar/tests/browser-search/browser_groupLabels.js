@@ -18,17 +18,7 @@ const TOP_SITES = [
   "http://example-3.com/",
 ];
 
-let gBrowserResultsLabel;
-
-// Allow more time for Mac machines so they don't time out in verify mode.
-if (AppConstants.platform == "macosx") {
-  requestLongerTimeout(3);
-}
-
 add_setup(async function () {
-  gBrowserResultsLabel = await getUrlbarGroupLabel(
-    "urlbar-group-browser-results"
-  );
   Assert.ok(
     UrlbarPrefs.get("showSearchSuggestionsFirst"),
     "Precondition: Search suggestions shown first by default"
@@ -93,7 +83,7 @@ add_task(async function general() {
     value: "test",
   });
   await checkLabels(MAX_RESULTS, {
-    1: gBrowserResultsLabel,
+    1: null,
   });
   await UrlbarTestUtils.promisePopupClose(window);
 });
@@ -107,7 +97,7 @@ add_task(async function suggestionsBeforeGeneral() {
       value: "test",
     });
     await checkLabels(MAX_RESULTS, {
-      3: gBrowserResultsLabel,
+      3: null,
     });
     await UrlbarTestUtils.promisePopupClose(window);
   });
@@ -127,8 +117,8 @@ add_task(async function generalBeforeSuggestions() {
       value: "test",
     });
     await checkLabels(MAX_RESULTS, {
-      1: gBrowserResultsLabel,
-      [MAX_RESULTS - 2]: await engineSuggestionsLabel(engine.name),
+      1: null,
+      [MAX_RESULTS - 2]: engine.name,
     });
     await UrlbarTestUtils.promisePopupClose(window);
   });
@@ -177,8 +167,8 @@ add_task(async function generalBeforeSuggestions_defaultChanged() {
         value: "test",
       });
       await checkLabels(MAX_RESULTS, {
-        1: gBrowserResultsLabel,
-        [MAX_RESULTS - 2]: await engineSuggestionsLabel(engine2.name),
+        1: null,
+        [MAX_RESULTS - 2]: engine2.name,
       });
       await UrlbarTestUtils.promisePopupClose(window);
     }, TEST_ENGINE_2_BASENAME);
@@ -210,7 +200,7 @@ add_task(async function suggestedIndex_only() {
       "Sanity check: Our suggested-index result is present"
     );
     await checkLabels(4, {
-      3: gBrowserResultsLabel,
+      3: null,
     });
     await UrlbarTestUtils.promisePopupClose(window);
   });
@@ -240,7 +230,7 @@ add_task(async function suggestedIndex_first() {
     "Sanity check: Our suggested-index result is present"
   );
   await checkLabels(MAX_RESULTS, {
-    [index]: gBrowserResultsLabel,
+    [index]: null,
   });
   await UrlbarTestUtils.promisePopupClose(window);
 
@@ -269,7 +259,7 @@ add_task(async function suggestedIndex_notFirst() {
     "Sanity check: Our suggested-index result is present"
   );
   await checkLabels(MAX_RESULTS, {
-    1: gBrowserResultsLabel,
+    1: null,
   });
   await UrlbarTestUtils.promisePopupClose(window);
 
@@ -318,10 +308,10 @@ add_task(async function repeatLabels() {
     value: "test",
   });
   await checkLabels(results.length, {
-    0: gBrowserResultsLabel,
-    1: await engineSuggestionsLabel(engineName),
-    2: gBrowserResultsLabel,
-    3: await engineSuggestionsLabel(engineName),
+    0: null,
+    1: engineName,
+    2: null,
+    3: engineName,
   });
   await UrlbarTestUtils.promisePopupClose(window);
 
@@ -338,7 +328,7 @@ add_task(async function clickLabel() {
       value: "test",
     });
     await checkLabels(MAX_RESULTS, {
-      1: gBrowserResultsLabel,
+      1: null,
     });
 
     // Check the result at index 2.
@@ -372,7 +362,7 @@ add_task(async function clickLabel() {
     });
 
     await checkLabels(MAX_RESULTS, {
-      1: gBrowserResultsLabel,
+      1: null,
     });
 
     // Check the result at index 1, the one with the label.
@@ -450,15 +440,8 @@ add_task(async function ariaLabel() {
     value: "test",
   });
   await checkLabels(results.length, {
-    0: gBrowserResultsLabel,
+    0: null,
   });
-
-  const expectedRows = [
-    { hasGroupAriaLabel: true, ariaLabel: gBrowserResultsLabel },
-    { hasGroupAriaLabel: false },
-    { hasGroupAriaLabel: false },
-  ];
-  await checkGroupAriaLabels(expectedRows);
 
   await UrlbarTestUtils.promisePopupClose(window);
 
@@ -512,14 +495,7 @@ add_task(async function hideRowLabel() {
     value: "test",
   });
 
-  const expectedRows = [
-    { hasGroupAriaLabel: false },
-    { hasGroupAriaLabel: true, ariaLabel: gBrowserResultsLabel },
-    { hasGroupAriaLabel: false },
-    { hasGroupAriaLabel: false },
-    { hasGroupAriaLabel: false },
-  ];
-  await checkGroupAriaLabels(expectedRows);
+  await checkLabels(results.length, { 1: null });
 
   await UrlbarTestUtils.promisePopupClose(window);
 
@@ -569,7 +545,7 @@ add_task(async function previousRowLabelIsHidden_then_searchResults() {
   });
 
   await checkLabels(4, {
-    1: await engineSuggestionsLabel(engineName),
+    1: engineName,
   });
 
   await UrlbarTestUtils.promisePopupClose(window);
@@ -602,102 +578,39 @@ async function addHistory() {
 }
 
 /**
- * Asserts that each result in the view does or doesn't have a label, depending
- * on `labelsByIndex`.
- *
- * @param {number} resultCount
- *   The expected number of results. Pass -1 to use the max index in
- *   `labelsByIndex` or the actual result count if `labelsByIndex` is empty.
- * @param {object} labelsByIndex
- *   A mapping from indexes to expected labels.
+ * Map each group boundary to its search engine, or null for browser results.
+ * A count of -1 allows for a variable number of top sites.
  */
 async function checkLabels(resultCount, labelsByIndex) {
-  if (resultCount >= 0) {
-    Assert.equal(
-      UrlbarTestUtils.getResultCount(window),
-      resultCount,
-      "Expected result count"
-    );
+  const count = UrlbarTestUtils.getResultCount(window);
+  if (resultCount == -1) {
+    Assert.greater(count, 0, "Top sites are shown");
   } else {
-    // This `else` branch is only necessary because waiting for all top sites to
-    // be added intermittently times out. Don't let the test fail for such a
-    // dumb reason.
-    let indexes = Object.keys(labelsByIndex);
-    if (indexes.length) {
-      resultCount = indexes.sort((a, b) => b - a)[0] + 1;
-    } else {
-      resultCount = UrlbarTestUtils.getResultCount(window);
-      Assert.greater(resultCount, 0, "Actual result count is > 0");
-    }
+    Assert.equal(count, resultCount, "Expected result count");
   }
-  for (let i = 0; i < resultCount; i++) {
-    let result = await UrlbarTestUtils.getDetailsOfResultAt(window, i);
-    let { row } = result.element;
-    let before = getComputedStyle(row, "::before");
-    if (labelsByIndex.hasOwnProperty(i)) {
-      Assert.equal(
-        before.content,
-        `"${labelsByIndex[i]}"`,
-        `::before.content is correct at index ${i}`
-      );
-      Assert.equal(
-        row.getAttribute("label"),
-        labelsByIndex[i],
-        `Row has correct label at index ${i}`
-      );
-    } else {
-      Assert.equal(
-        before.content,
-        "none",
-        `::before.content is 'none' at index ${i}`
-      );
-      Assert.ok(
-        !row.hasAttribute("label"),
-        `Row does not have label attribute at index ${i}`
-      );
-    }
-  }
-}
 
-/**
- * Asserts that an element for group aria label.
- *
- * @param {Array} expectedRows The expected rows.
- */
-async function checkGroupAriaLabels(expectedRows) {
-  Assert.equal(
-    UrlbarTestUtils.getResultCount(window),
-    expectedRows.length,
-    "Expected result count"
-  );
-
-  for (let i = 0; i < expectedRows.length; i++) {
-    const result = await UrlbarTestUtils.getDetailsOfResultAt(window, i);
-    const { row } = result.element;
-    const groupAriaLabel = row.querySelector(".urlbarView-group-aria-label");
-
-    const expected = expectedRows[i];
-
-    Assert.equal(
-      !!groupAriaLabel,
-      expected.hasGroupAriaLabel,
-      `Group aria label exists as expected in the results[${i}]`
+  let browserLabel;
+  for (let i = 0; i < count; i++) {
+    const label = await checkResultGroupLabel(
+      i,
+      Object.hasOwn(labelsByIndex, i)
     );
-
-    if (expected.hasGroupAriaLabel) {
-      Assert.equal(
-        groupAriaLabel.getAttribute("aria-label"),
-        expected.ariaLabel,
-        `Content of aria-label attribute in the element for group aria label in the results[${i}] is correct`
-      );
+    if (label === null) {
+      continue;
+    }
+    const engine = labelsByIndex[i];
+    if (engine === null) {
+      if (browserLabel) {
+        Assert.equal(label, browserLabel, "Repeated browser groups agree");
+      }
+      browserLabel = label;
+    } else {
+      Assert.ok(label.includes(engine), "Suggestions identify their engine");
+      if (browserLabel) {
+        Assert.notEqual(label, browserLabel, "Suggestions have a distinct group");
+      }
     }
   }
-}
-
-function engineSuggestionsLabel(engineName) {
-  return getUrlbarGroupLabel("urlbar-group-search-suggestions", {
-    engine: engineName,
-  });
 }
 
 /**

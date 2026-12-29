@@ -55,8 +55,6 @@ add_task(async function open_settings() {
   EventUtils.synthesizeKey("KEY_Enter");
   await settingsLoaded;
 
-  Assert.ok(true, "Opened settings page");
-
   // Clean up.
   let onLoaded = BrowserTestUtils.browserLoaded(gBrowser.selectedBrowser);
   gBrowser.selectedBrowser.loadURI(Services.io.newURI("about:newtab"), {
@@ -85,12 +83,15 @@ add_task(async function open_settings_with_there_is_already_opened_settings() {
   EventUtils.synthesizeKey("KEY_ArrowUp", {}, newWin);
   EventUtils.synthesizeKey("KEY_Enter", {}, newWin);
   await onFocus;
-  Assert.ok(true, "The window that has perference page got focus");
 
   await TestUtils.waitForCondition(
     () => window.gBrowser.selectedTab == preferencesTab
   );
-  Assert.ok(true, "Focus opened settings page");
+  Assert.equal(
+    Services.focus.activeWindow,
+    window,
+    "Focus returns to the settings window"
+  );
 
   BrowserTestUtils.removeTab(preferencesTab);
   await BrowserTestUtils.closeWindow(newWin);
@@ -449,7 +450,6 @@ add_task(async function open_engine_page_directly() {
     await popupHidden;
     await pageLoaded;
     await UrlbarTestUtils.assertSearchMode(newWin, null);
-    Assert.ok(true, "The popup was hidden and expected page was loaded");
 
     await BrowserTestUtils.closeWindow(newWin);
   }
@@ -567,7 +567,6 @@ add_task(async function open_engine_page_in_tab() {
 
       await UrlbarTestUtils.assertSearchMode(newWin, null);
       let tab = await newTabOpened;
-      Assert.ok(true, "Expected page was loaded in a new tab");
       Assert.ok(!tab.selected, "New tab opened in the background");
 
       await BrowserTestUtils.closeWindow(newWin);
@@ -718,7 +717,6 @@ add_task(async function test_open_state() {
     info("Close the popup");
     popup.hide();
     await TestUtils.waitForCondition(() => !switcher.hasAttribute("open"));
-    Assert.ok(true, "The 'open' attribute should not be set");
   }
 });
 
@@ -734,9 +732,8 @@ add_task(async function nimbusScotchBonnetEnableOverride() {
       gURLBar.querySelector(".searchmode-switcher")
     );
   });
-  Assert.ok(true, "Search mode switcher should be hidden");
 
-  info("Setup Numbus value");
+  info("Setup Nimbus value");
   const cleanUpNimbusEnable = await UrlbarTestUtils.initNimbusFeature(
     { scotchBonnetEnableOverride: true },
     { featureId: "search" }
@@ -746,7 +743,6 @@ add_task(async function nimbusScotchBonnetEnableOverride() {
       gURLBar.querySelector(".searchmode-switcher")
     );
   });
-  Assert.ok(true, "Search mode switcher should be visible");
 
   await cleanUpNimbusEnable();
   defaultBranch.setBoolPref("scotchBonnet.enableOverride", initialValue);
@@ -1008,7 +1004,6 @@ add_task(async function test_search_mode_switcher_private_engine_icon() {
   await TestUtils.waitForCondition(() =>
     UrlbarTestUtils.searchModeSwitcherIconIs(privateWin, defaultEngineIcon)
   );
-  Assert.ok(true, "The icon was updated.");
 
   await BrowserTestUtils.closeWindow(privateWin);
   await unloadSearchExtension(searchExtension);
@@ -1126,8 +1121,6 @@ add_task(async function search_engines_with_accel_updown() {
   );
   EventUtils.synthesizeKey("KEY_Enter", {}, win);
   await loaded;
-
-  Assert.ok(true, "We navigated to the correct SERP");
 
   await BrowserTestUtils.closeWindow(win);
 });

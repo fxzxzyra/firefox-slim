@@ -172,12 +172,13 @@ KEYWORD: 4,
 // A WebExtension Omnibox result.
 // Payload: { icon, keyword, title, content }
 OMNIBOX: 5,
-// A tab from another synced device.
-// Payload: { icon, url, device, title }
 // An actionable message to help the user with their query.
 // Payload: { buttons, helpL10n, helpUrl, icon, titleL10n, type }
 TIP: 7,
 // A type of result which layout is defined at runtime.
 // Payload: { dynamicType }
 DYNAMIC: 8,
+// A keyword that enters a local search mode.
+// Payload: { icon, keyword, l10nRestrictKeywords, autofillKeyword, providesSearchMode }
+RESTRICT: 9,
 ```

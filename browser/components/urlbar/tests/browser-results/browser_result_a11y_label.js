@@ -15,13 +15,23 @@ const TEST_ENGINE_BASENAME = "searchSuggestionEngine.xml";
 
 let accService;
 
-async function getResultText(element, expectedValue, description = "") {
+async function checkAccessibleResult(row, value, group = null) {
+  const action = row.querySelector(".urlbarView-action");
   await TestUtils.waitForCondition(
     () => {
-      let accessible = accService.getAccessibleFor(element);
-      return accessible !== null && accessible.name === expectedValue;
+      const name = accService.getAccessibleFor(row._content)?.name;
+      const actionName = action.textContent.trim();
+      if (!name || !actionName || (group && !name.startsWith(group))) {
+        return false;
+      }
+      const result = name.slice(group?.length ?? 0).trimStart();
+      return (
+        result.startsWith(value) &&
+        /^\s/.test(result.slice(value.length)) &&
+        result.endsWith(actionName)
+      );
     },
-    description,
+    "The accessible name includes the group, result and action in order",
     200
   );
 }
@@ -107,18 +117,8 @@ add_task(async function switchToTab() {
     window,
     index
   );
-  // The a11y name includes the result-group label before the URL and action.
-  const browserResultsLabel = await getUrlbarGroupLabel(
-    "urlbar-group-browser-results"
-  );
-  const action = await document.l10n.formatValue(
-    "urlbar-result-action-switch-tab"
-  );
-  await getResultText(
-    element._content,
-    `${browserResultsLabel} about:robots — ${action}`,
-    "Result a11y text is correct"
-  );
+  const group = await checkResultGroupLabel(index, true);
+  await checkAccessibleResult(element, "about:robots", group);
 
   await UrlbarTestUtils.promisePopupClose(window);
   gURLBar.handleRevert();
@@ -157,12 +157,6 @@ add_task(async function searchSuggestions() {
   for (let i = 0; i < length; i++) {
     let result = await UrlbarTestUtils.getDetailsOfResultAt(window, i);
     if (result.type === UrlbarShared.RESULT_TYPE.SEARCH) {
-      Assert.greaterOrEqual(
-        expectedSearches.length,
-        0,
-        "Should still have expected searches remaining"
-      );
-
       let element = await UrlbarTestUtils.waitForAutocompleteResultAt(
         window,
         i
@@ -171,29 +165,12 @@ add_task(async function searchSuggestions() {
       // Select the row so we see the expanded text.
       gURLBar.view.selectedRowIndex = i;
 
-      if (result.searchParams.inPrivateWindow) {
-        const action = await document.l10n.formatValue(
-          "urlbar-result-action-search-in-private"
-        );
-        await getResultText(
-          element._content,
-          `${searchTerm} — ${action}`,
-          "Check result label for search in private window"
-        );
-      } else {
-        let suggestion = expectedSearches.shift();
-        const action = await document.l10n.formatValue(
-          "urlbar-result-action-search-w-engine",
-          {
-            engine: result.searchParams.engine,
-          }
-        );
-        await getResultText(
-          element._content,
-          `${suggestion} — ${action}`,
-          "Check result label for non-private search"
-        );
+      let value = searchTerm;
+      if (!result.searchParams.inPrivateWindow) {
+        Assert.greater(expectedSearches.length, 0, "Expected a search result");
+        value = expectedSearches.shift();
       }
+      await checkAccessibleResult(element, value);
     }
   }
   Assert.ok(!expectedSearches.length);

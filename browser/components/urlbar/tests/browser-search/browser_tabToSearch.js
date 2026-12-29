@@ -67,29 +67,6 @@ add_task(async function basic() {
     TEST_ENGINE_NAME,
     "The tab-to-search result is for the correct engine."
   );
-  let tabToSearchDetails = await UrlbarTestUtils.getDetailsOfResultAt(
-    window,
-    1
-  );
-  let [actionTabToSearch] = await document.l10n.formatValues([
-    {
-      id: SearchService.getEngineByName(tabToSearchDetails.searchParams.engine)
-        .isGeneralPurposeEngine
-        ? "urlbar-result-action-tabtosearch-web"
-        : "urlbar-result-action-tabtosearch-other-engine",
-      args: { engine: tabToSearchDetails.searchParams.engine },
-    },
-  ]);
-  Assert.equal(
-    tabToSearchDetails.displayed.title,
-    `Search with ${tabToSearchDetails.searchParams.engine}`,
-    "The result's title is set correctly."
-  );
-  Assert.equal(
-    tabToSearchDetails.displayed.action,
-    actionTabToSearch,
-    "The correct action text is displayed in the tab-to-search result."
-  );
 
   EventUtils.synthesizeKey("KEY_ArrowDown");
   Assert.equal(

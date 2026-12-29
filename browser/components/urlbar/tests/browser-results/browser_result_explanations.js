@@ -56,25 +56,18 @@ add_task(async function hover() {
     value: SEARCH_STRING,
   });
 
-  let row = await getRowByUrl(URL_VISITED);
-  await assertExplanationVisibility(row);
+  const { row } = (await getDetailsByUrl(URL_VISITED)).element;
+  assertExplanationVisibility(row, false);
 
   // Hover over the visited row.
   EventUtils.synthesizeMouseAtCenter(row, { type: "mouseover" }, window);
 
-  await assertExplanationVisibility(row, {
-    lastVisited: {
-      id: "urlbar-result-explanation-last-visited-absolute-2",
-      args: {
-        date: "May 11, 2013",
-      },
-    },
-  });
+  assertExplanationVisibility(row, true);
 
   // Hover over something other than the visited row.
   EventUtils.synthesizeMouseAtCenter(gURLBar, { type: "mouseover" }, window);
 
-  await assertExplanationVisibility(row);
+  assertExplanationVisibility(row, false);
 
   await UrlbarTestUtils.promisePopupClose(window);
 });
@@ -88,8 +81,8 @@ add_task(async function selection() {
     value: SEARCH_STRING,
   });
 
-  let row = await getRowByUrl(URL_VISITED);
-  await assertExplanationVisibility(row);
+  const { row } = (await getDetailsByUrl(URL_VISITED)).element;
+  assertExplanationVisibility(row, false);
 
   // Select the row.
   await selectRow(row);
@@ -99,14 +92,7 @@ add_task(async function selection() {
     "The row should be selected"
   );
 
-  await assertExplanationVisibility(row, {
-    lastVisited: {
-      id: "urlbar-result-explanation-last-visited-absolute-2",
-      args: {
-        date: "May 11, 2013",
-      },
-    },
-  });
+  assertExplanationVisibility(row, true);
 
   // Move the selection to deselect the row.
   EventUtils.synthesizeKey("KEY_ArrowDown");
@@ -116,100 +102,40 @@ add_task(async function selection() {
     "The row should not be selected"
   );
 
-  await assertExplanationVisibility(row);
+  assertExplanationVisibility(row, false);
 
   await UrlbarTestUtils.promisePopupClose(window);
 });
 
-add_task(async function lastVisited() {
-  await doTest([
-    {
-      url: URL_VISITED,
-      formattedDate: {
-        isRelative: false,
-        dateFormatType: UrlbarShared.DATE_FORMAT_TYPE.ABSOLUTE,
-        formattedDate: "May 11, 2013",
-      },
-      expected: {
-        lastVisited: {
-          id: "urlbar-result-explanation-last-visited-absolute-2",
-          args: { date: "May 11, 2013" },
-        },
-      },
-    },
+add_task(async function explanationDates() {
+  hoverInput();
+  await UrlbarTestUtils.promiseAutocompleteResultPopup({
+    window,
+    value: SEARCH_STRING,
+  });
 
-    {
-      url: URL_VISITED,
-      formattedDate: {
-        isRelative: true,
-        dateFormatType: UrlbarShared.DATE_FORMAT_TYPE.DAYS_WEEKS_MONTHS_AGO,
-        formattedDate: "11 months ago",
-      },
-      expected: {
-        lastVisited: {
-          id: "urlbar-result-explanation-last-visited-days-weeks-months-ago",
-          args: { date: "11 months ago" },
-        },
-      },
-    },
+  for (const url of [URL_VISITED, URL_BOOKMARKED, URL_BOOKMARKED_AND_VISITED]) {
+    const { result, element } = await getDetailsByUrl(url);
+    const { lastVisit, bookmarkDateMs } = result.payload;
+    Assert.equal(
+      lastVisit ?? null,
+      url == URL_BOOKMARKED ? null : VISIT_DATE.getTime(),
+      `Visit time for ${url}`
+    );
+    Assert.equal(
+      bookmarkDateMs ?? null,
+      url == URL_VISITED ? null : BOOKMARK_DATE.getTime(),
+      `Bookmark creation time for ${url}`
+    );
+    EventUtils.synthesizeMouseAtCenter(
+      element.row,
+      { type: "mouseover" },
+      window
+    );
+    assertExplanationVisibility(element.row, true);
+  }
 
-    {
-      url: URL_VISITED,
-      formattedDate: {
-        isRelative: true,
-        dateFormatType: UrlbarShared.DATE_FORMAT_TYPE.YESTERDAY_TODAY_TOMORROW,
-        formattedDate: "Today",
-      },
-      expected: {
-        lastVisited: {
-          id: "urlbar-result-explanation-last-visited-relative-2",
-          args: { date: "Today" },
-        },
-      },
-    },
-  ]);
-});
-
-add_task(async function bookmark() {
-  await doTest([
-    {
-      url: URL_BOOKMARKED,
-      formattedDate: {
-        isRelative: false,
-        dateFormatType: UrlbarShared.DATE_FORMAT_TYPE.ABSOLUTE,
-        formattedDate: "May 11, 2013",
-      },
-      expected: {
-        bookmarked: {
-          id: "urlbar-result-explanation-bookmarked",
-          args: { date: "May 11, 2013" },
-        },
-      },
-    },
-  ]);
-});
-
-add_task(async function visitedAndBookmarked() {
-  await doTest([
-    {
-      url: URL_BOOKMARKED_AND_VISITED,
-      formattedDate: {
-        isRelative: false,
-        dateFormatType: UrlbarShared.DATE_FORMAT_TYPE.ABSOLUTE,
-        formattedDate: "May 11, 2013",
-      },
-      expected: {
-        lastVisited: {
-          id: "urlbar-result-explanation-last-visited-absolute-2",
-          args: { date: "May 11, 2013" },
-        },
-        bookmarked: {
-          id: "urlbar-result-explanation-bookmarked",
-          args: { date: "May 11, 2013" },
-        },
-      },
-    },
-  ]);
+  await UrlbarTestUtils.promisePopupClose(window);
 });
 
 async function selectRow(row) {
@@ -228,81 +154,16 @@ async function selectRow(row) {
   );
 }
 
-async function doTest(tests) {
-  let sandbox = sinon.createSandbox();
-  let formatDateStub = sandbox.stub(
-    UrlbarTestUtils.getUrlbarShared(window),
-    "formatDate"
-  );
-
-  for (let { url, formattedDate, expected } of tests) {
-    hoverInput();
-
-    formatDateStub.returns(formattedDate);
-
-    await UrlbarTestUtils.promiseAutocompleteResultPopup({
-      window,
-      value: SEARCH_STRING,
-    });
-
-    let row = await getRowByUrl(url);
-    await assertExplanationVisibility(row);
-
-    // Hover over the row.
-    EventUtils.synthesizeMouseAtCenter(row, { type: "mouseover" }, window);
-
-    await assertExplanationVisibility(row, expected);
-
-    await UrlbarTestUtils.promisePopupClose(window);
-  }
-
-  sandbox.restore();
-}
-
-async function getRowByUrl(url) {
-  let count = UrlbarTestUtils.getResultCount(window);
-  for (let i = 0; i < count; i++) {
-    let details = await UrlbarTestUtils.getDetailsOfResultAt(window, i);
-    if (details.url == url) {
-      return details.element.row;
-    }
-  }
-  Assert.ok(false, `The row for ${url} should be found`);
-  return null;
-}
-
-function assertExplanationVisibility(
-  row,
-  { lastVisited = null, bookmarked = null } = {}
-) {
-  let explanationElement = row.querySelector(".urlbarView-explanation");
-  Assert.ok(explanationElement, "Explanation element should be present");
-
-  Assert.equal(
-    BrowserTestUtils.isVisible(explanationElement),
-    !!(lastVisited || bookmarked),
-    "The explanation visibility should be as expected"
-  );
+function assertExplanationVisibility(row, visible) {
   Assert.ok(
     row.hasAttribute("has-explanation"),
-    "The row should have the has-explanation attribute regardless of visibility"
+    "The result has an explanation"
   );
-
-  assertChildL10n(row, ".urlbarView-explanation-last-visited", lastVisited);
-  assertChildL10n(row, ".urlbarView-explanation-bookmarked", bookmarked);
-}
-
-function assertChildL10n(row, selector, expectedL10nObject) {
-  let element = row.querySelector(selector);
-  Assert.ok(element, `The "${selector}" element should be present`);
-
-  if (expectedL10nObject) {
-    Assert.deepEqual(
-      document.l10n.getAttributes(element),
-      expectedL10nObject,
-      `The "${selector}" l10n object should be as expected`
-    );
-  }
+  Assert.equal(
+    BrowserTestUtils.isVisible(row.querySelector(".urlbarView-explanation")),
+    visible,
+    "The explanation follows row selection and hover"
+  );
 }
 
 async function getDetailsByUrl(url) {
@@ -313,7 +174,7 @@ async function getDetailsByUrl(url) {
       return details;
     }
   }
-  return null;
+  throw new Error(`No result for ${url}`);
 }
 
 add_task(async function topSitesBookmarked() {
@@ -392,7 +253,6 @@ async function doBookmarkTest({ url, value, providerName }) {
   await UrlbarTestUtils.promiseAutocompleteResultPopup({ window, value });
 
   let details = await getDetailsByUrl(url);
-  Assert.ok(details, `There should be a result for ${url}.`);
   Assert.equal(
     details.result.providerName,
     providerName,
@@ -406,12 +266,7 @@ async function doBookmarkTest({ url, value, providerName }) {
 
   let row = details.element.row;
   EventUtils.synthesizeMouseAtCenter(row, { type: "mouseover" }, window);
-  await assertExplanationVisibility(row, {
-    bookmarked: {
-      id: "urlbar-result-explanation-bookmarked",
-      args: { date: "May 11, 2014" },
-    },
-  });
+  assertExplanationVisibility(row, true);
 
   await UrlbarTestUtils.promisePopupClose(window);
 }

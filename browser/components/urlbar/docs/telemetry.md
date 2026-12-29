@@ -459,7 +459,6 @@ The historical result types were:
   A QuickAction.
 - `quicksuggest`
   A Firefox Suggest (a.k.a. quick suggest) suggestion.
-  A tab synced from another device.
 - `restrict_keyword_actions`
   A restrict keyword result to enter search mode for actions.
 - `restrict_keyword_bookmarks`

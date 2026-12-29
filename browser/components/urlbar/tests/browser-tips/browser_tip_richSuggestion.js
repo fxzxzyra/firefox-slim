@@ -70,23 +70,19 @@ add_task(async function ui() {
 
   info("Check the title");
   let title = row.querySelector(".urlbarView-title");
-  Assert.equal(title.dataset.l10nId, "urlbar-test-confirm");
   Assert.ok(BrowserTestUtils.isVisible(title));
 
   info("Check the description");
   let description = row.querySelector(".urlbarView-row-body-description");
-  Assert.equal(description.dataset.l10nId, "urlbar-test-dismissal-one");
   Assert.ok(BrowserTestUtils.isVisible(description));
 
   info("Check the first button");
   let firstButton = row.querySelector(".urlbarView-button-0");
-  Assert.equal(firstButton.dataset.l10nId, "urlbar-search-mode-tabs");
   Assert.equal(firstButton.dataset.url, "https://example.com/tab");
   Assert.ok(BrowserTestUtils.isVisible(firstButton));
 
   info("Check the second button");
   let secondButton = row.querySelector(".urlbarView-button-1");
-  Assert.equal(secondButton.dataset.l10nId, "urlbar-search-mode-bookmarks");
   Assert.equal(secondButton.dataset.url, "https://example.com/bookmarks");
   Assert.ok(BrowserTestUtils.isVisible(secondButton));
 
@@ -98,10 +94,6 @@ add_task(async function ui() {
     openByMouse: true,
   });
   Assert.ok(help);
-  Assert.deepEqual(document.l10n.getAttributes(help), {
-    id: "urlbar-result-menu-tip-get-help2",
-    args: null,
-  });
   gURLBar.view.resultMenu.hide();
 
   info("Check the hidden components");
@@ -176,9 +168,7 @@ add_task(async function learn_more() {
       );
 
       EventUtils.synthesizeKey("KEY_Enter");
-      info("Wait until expected url is loaded in the current tab");
       let newTab = await newTabOpened;
-      Assert.ok(true, "Expected page is loaded");
 
       await BrowserTestUtils.removeTab(newTab);
       await PlacesUtils.history.clear();

@@ -144,8 +144,10 @@ add_task(async function test_switchtab_with_userContextId() {
 
   info("Switch the tab");
   EventUtils.synthesizeMouseAtCenter(button, {});
-  await TestUtils.waitForCondition(() => gBrowser.selectedTab == tab);
-  Assert.ok(true, "Expected tab is selected");
+  await TestUtils.waitForCondition(
+    () => gBrowser.selectedTab == tab,
+    "Waiting for the secondary action to select the tab"
+  );
   await SpecialPowers.popPrefEnv();
 });
 
@@ -257,7 +259,6 @@ add_task(async function test_opensearch() {
       EventUtils.synthesizeKey("KEY_Tab");
       EventUtils.synthesizeKey("KEY_Enter");
       await onLoad;
-      Assert.ok(true, "Action for open search works expectedly");
     });
   }
 });

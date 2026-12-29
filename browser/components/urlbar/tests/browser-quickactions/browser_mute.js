@@ -14,18 +14,6 @@ const TEST_ROOT = getRootDirectory(gTestPath).replace(
 const AUDIO_FILE =
   "https://example.com/browser/toolkit/content/tests/browser/audio.ogg";
 
-const assertAction = async name => {
-  await BrowserTestUtils.waitForMutationCondition(
-    window.document.getElementById("urlbar-results"),
-    { childList: true, subtree: true },
-    () =>
-      window.document.querySelector(
-        `.urlbarView-action-btn[data-action=${name}]`
-      )
-  );
-  Assert.ok(true, `We found action "${name}"`);
-};
-
 async function waitForTabSoundIndicatorAppears(tab) {
   if (!tab.soundPlaying) {
     info("Tab sound indicator doesn't appear yet");
@@ -159,7 +147,7 @@ add_task(async function test_mute_single_tab() {
     value: "mute",
   });
 
-  await assertAction("mute");
+  await waitForAction("mute");
 
   info("Trigger the mute action");
   EventUtils.synthesizeKey("KEY_Tab", {}, window);
@@ -206,7 +194,7 @@ add_task(async function test_mute_multiple_tabs() {
     value: "mute",
   });
 
-  await assertAction("mute");
+  await waitForAction("mute");
 
   info("Trigger the mute action");
   EventUtils.synthesizeKey("KEY_Tab", {}, window);
@@ -261,7 +249,7 @@ add_task(async function test_mute_skips_already_muted_tabs() {
     value: "mute",
   });
 
-  await assertAction("mute");
+  await waitForAction("mute");
 
   info("Trigger the mute action");
   EventUtils.synthesizeKey("KEY_Tab", {}, window);
@@ -327,7 +315,7 @@ add_task(async function test_mute_tabs_across_windows() {
     value: "mute",
   });
 
-  await assertAction("mute");
+  await waitForAction("mute");
 
   info("Trigger the mute action");
   EventUtils.synthesizeKey("KEY_Tab", {}, window);

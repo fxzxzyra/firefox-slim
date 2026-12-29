@@ -454,16 +454,24 @@ function assertGleanTelemetry(telemetryName, expectedExtraList) {
   }
 }
 
-/**
- * Resolve a result-group label from the current UI localization.
- *
- * @param {string} id The group-label message ID.
- * @param {object} [args] Localization arguments, such as the search engine.
- * @returns {Promise<string>} The localized label attribute.
- */
-async function getUrlbarGroupLabel(id, args) {
-  const [message] = await document.l10n.formatMessages([{ id, args }]);
-  const label = message?.attributes?.find(attr => attr.name === "label")?.value;
-  Assert.ok(label, "The requested result-group label is available");
+/** Check that the row exposes the same group visually and to assistive technology. */
+async function checkResultGroupLabel(index, expected) {
+  const { element } = await UrlbarTestUtils.getDetailsOfResultAt(window, index);
+  const { row } = element;
+  const group = row.querySelector(".urlbarView-group-aria-label");
+  Assert.equal(!!group, expected, `Group boundary at result ${index}`);
+  if (!expected) {
+    Assert.ok(!row.hasAttribute("label"), "No group on this row");
+    Assert.equal(getComputedStyle(row, "::before").content, "none");
+    return null;
+  }
+
+  await TestUtils.waitForCondition(
+    () => row.getAttribute("label") && group.hasAttribute("aria-label"),
+    `Group is ready at result ${index}`
+  );
+  const label = row.getAttribute("label");
+  Assert.equal(group.getAttribute("aria-label"), label, "Accessible group");
+  Assert.equal(getComputedStyle(row, "::before").content, `"${label}"`);
   return label;
 }

@@ -196,8 +196,10 @@ add_task(async function test_about_addons_pages() {
       await flakyWaitForManyIdles();
     }
     EventUtils.synthesizeKey("KEY_Enter", {}, window);
-    await TestUtils.waitForCondition(() => testFun());
-    Assert.ok(true, "The tab correspondent action is selected");
+    await TestUtils.waitForCondition(
+      testFun,
+      `Waiting for ${cmd} to select its tab`
+    );
   }
   Assert.equal(
     gBrowser.tabs.length,

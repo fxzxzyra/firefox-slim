@@ -522,8 +522,6 @@ add_task(async function test_privacy_link() {
   let newTab = await newTabPromise;
   await popupHidden;
 
-  Assert.ok(true, "Popup was hidden");
-
   await BrowserTestUtils.removeTab(newTab);
   await BrowserTestUtils.removeTab(tab);
 });
@@ -536,7 +534,6 @@ add_task(async function test_about() {
   });
 
   await UrlbarTestUtils.openTrustPanel(window);
-  Assert.ok(true, "The panel can be opened.");
 
   Assert.ok(
     window.document.getElementById("trustpanel-toggle").disabled,
@@ -823,7 +820,7 @@ add_task(async function test_closes_on_navigation() {
   BrowserTestUtils.removeTab(tab);
 });
 
-add_task(async function test_cookie_details_title() {
+add_task(async function test_blocked_tracking_cookie_origin() {
   await SpecialPowers.pushPrefEnv({
     set: [
       [
@@ -863,10 +860,13 @@ add_task(async function test_cookie_details_title() {
   document.querySelector(COOKIE_BUTTON).click();
   await detailsShown;
 
-  Assert.equal(
-    detailsView.dataset.l10nId,
-    "protections-blocking-cookies-trackers",
-    "Cross-site tracking cookies are not titled as third-party cookies"
+  const hosts = detailsView.querySelectorAll(
+    "#trustpanel-blocker-items .protections-popup-list-host-label"
+  );
+  Assert.ok(
+    // eslint-disable-next-line sdl/no-insecure-url
+    Array.from(hosts).some(host => host.value == "http://trackertest.org"),
+    "The blocked cookie list includes the tracker from the embedded frame"
   );
 
   await UrlClassifierTestUtils.cleanupTestTrackers();

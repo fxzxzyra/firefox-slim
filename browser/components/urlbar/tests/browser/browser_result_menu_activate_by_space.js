@@ -61,7 +61,6 @@ async function doSpaceKeyTest({ input, targetRowIndex }) {
   EventUtils.synthesizeKey(" ");
 
   await promiseMenuOpen;
-  Assert.ok(true, "Menu is opened by space");
   Assert.equal(
     gURLBar.value,
     previousUrlbarValue,

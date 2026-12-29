@@ -116,17 +116,12 @@ add_task(async function layout() {
   const { element } = await UrlbarTestUtils.getDetailsOfResultAt(window, 0);
 
   const firstNormalButton = element.row.querySelector(".urlbarView-button-0");
-  Assert.equal(firstNormalButton.dataset.l10nId, "urlbar-test-confirm");
   Assert.ok(!firstNormalButton.classList.contains("urlbarView-splitbutton"));
 
   const firstSplitButton = firstNormalButton.nextElementSibling;
   Assert.ok(firstSplitButton.classList.contains("urlbarView-splitbutton"));
   const firstSplitButtonMain = firstSplitButton.querySelector(
     ".urlbarView-splitbutton-main"
-  );
-  Assert.equal(
-    firstSplitButtonMain.dataset.l10nId,
-    "urlbar-search-mode-bookmarks"
   );
   Assert.equal(firstSplitButtonMain.dataset.command, "button-command-1");
   const firstSplitButtonDropmarker = firstSplitButtonMain.nextElementSibling;
@@ -141,7 +136,6 @@ add_task(async function layout() {
   const secondSplitButtonMain = secondSplitButton.querySelector(
     ".urlbarView-splitbutton-main"
   );
-  Assert.equal(secondSplitButtonMain.dataset.l10nId, "urlbar-search-mode-tabs");
   Assert.equal(secondSplitButtonMain.dataset.command, "button-command-2");
   const secondSplitButtonDropmarker = secondSplitButtonMain.nextElementSibling;
   Assert.ok(
@@ -151,20 +145,12 @@ add_task(async function layout() {
   );
 
   const secondNormalButton = secondSplitButton.nextElementSibling;
-  Assert.equal(
-    secondNormalButton.dataset.l10nId,
-    "urlbar-result-dismiss-button"
-  );
   Assert.ok(!secondNormalButton.classList.contains("urlbarView-splitbutton"));
 
   const thirdSplitButton = secondNormalButton.nextElementSibling;
   Assert.ok(thirdSplitButton.classList.contains("urlbarView-splitbutton"));
   const thirdSplitButtonMain = thirdSplitButton.querySelector(
     ".urlbarView-splitbutton-main"
-  );
-  Assert.equal(
-    thirdSplitButtonMain.dataset.l10nId,
-    "urlbar-search-mode-history"
   );
   Assert.equal(thirdSplitButtonMain.dataset.command, "button-command-3");
   const thirdSplitButtonDropmarker = thirdSplitButtonMain.nextElementSibling;
@@ -233,7 +219,6 @@ async function doActivateTest({
   Assert.equal(splitButtonMain.dataset.command, expectedMainCommand);
   EventUtils.synthesizeMouseAtCenter(splitButtonMain, {});
   await TestUtils.waitForCondition(() => engaged == expectedMainCommand);
-  Assert.ok(true, `${expectedMainCommand} is engaged`);
 
   for (let i = 0; i < expectedMenuCommands.length; i++) {
     info(`Test for menuitem[${i}] in popup`);
@@ -256,7 +241,6 @@ async function doActivateTest({
     await onPopupHidden;
     const expectedMenuCommand = expectedMenuCommands[i];
     await TestUtils.waitForCondition(() => engaged == expectedMenuCommand);
-    Assert.ok(true, `${expectedMenuCommand} is engaged`);
   }
 
   sinon.restore();

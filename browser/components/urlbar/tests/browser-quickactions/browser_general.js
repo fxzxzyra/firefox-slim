@@ -25,13 +25,6 @@ const DUMMY_PAGE =
 
 let testActionCalled = 0;
 
-const assertAction = async name => {
-  await TestUtils.waitForCondition(() =>
-    window.document.querySelector(`.urlbarView-action-btn[data-action=${name}]`)
-  );
-  Assert.ok(true, `We found action "${name}`);
-};
-
 const assertAccessibilityWhenSelected = name => {
   let button = document.querySelector(
     `.urlbarView-action-btn[data-action=${name}]`
@@ -116,7 +109,7 @@ add_task(async function basic() {
     value: "testact",
   });
 
-  await assertAction("testaction");
+  await waitForAction("testaction");
 
   info("The callback of the action is fired when selected");
   let engaged = UrlbarTestUtils.promiseProviderEngagement(window);
@@ -138,7 +131,7 @@ add_task(async function match_in_phrase() {
     window,
     value: "Test we match at end of matchingstring",
   });
-  await assertAction("newtestaction");
+  await waitForAction("newtestaction");
   await UrlbarTestUtils.promisePopupClose(window);
   EventUtils.synthesizeKey("KEY_Escape");
   ActionsProviderQuickActions.removeAction("newtestaction");
@@ -193,7 +186,7 @@ add_task(async function testAfterTabSwitch() {
     window,
     value: "testaction",
   });
-  await assertAction("testaction");
+  await waitForAction("testaction");
 
   let tab2 = await BrowserTestUtils.openNewForegroundTab({
     gBrowser,
@@ -204,7 +197,7 @@ add_task(async function testAfterTabSwitch() {
     window,
     value: "othertestaction",
   });
-  await assertAction("othertestaction");
+  await waitForAction("othertestaction");
 
   await BrowserTestUtils.switchTab(gBrowser, tab1);
   info("Testing if quick action in tab 1 still works.");
@@ -404,7 +397,7 @@ add_task(async function test_searchMode_unsupported_action() {
     value: "unsupportedsearch",
   });
 
-  await assertAction("supportedsearchaction");
+  await waitForAction("supportedsearchaction");
   Assert.ok(
     !window.document.querySelector(
       `.urlbarView-action-btn[data-action=unsupportedsearchaction]`
@@ -454,7 +447,7 @@ add_task(async function test_searchMode_inactive_action() {
     value: "inactivesearch",
   });
 
-  await assertAction("inactivesearchaction");
+  await waitForAction("inactivesearchaction");
   let btn = window.document.querySelector(
     `.urlbarView-action-btn[data-action=inactivesearchaction]`
   );
@@ -492,7 +485,7 @@ add_task(async function test_disabled_actions() {
     value: "action-",
   });
 
-  await assertAction("action-four");
+  await waitForAction("action-four");
 
   Assert.deepEqual(
     Array.from(

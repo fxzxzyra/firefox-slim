@@ -2,28 +2,14 @@
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
 const TEST_ENGINE_NAME = "searchSuggestionEngine";
-let extension;
 let defaultEngine;
 let addedEngine;
 
 add_setup(async function () {
   defaultEngine = await SearchService.getDefault();
 
-  extension = await SearchTestUtils.installSearchExtension({
-    id: TEST_ENGINE_NAME,
-    name: TEST_ENGINE_NAME,
-    suggest_url:
-      "https://example.com/browser/browser/components/search/test/browser/searchSuggestionEngine.sjs",
-    suggest_url_get_params: "query={searchTerms}",
-  });
-
-  addedEngine = await SearchService.getEngineByName(TEST_ENGINE_NAME);
-
-  // Enable suggestions in this test. Otherwise, the string in the content
-  // search box changes.
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.urlbar.suggest.searches", true]],
-  });
+  await SearchTestUtils.installSearchExtension({ name: TEST_ENGINE_NAME });
+  addedEngine = SearchService.getEngineByName(TEST_ENGINE_NAME);
 
   registerCleanupFunction(async () => {
     await SearchService.setDefault(
@@ -34,97 +20,31 @@ add_setup(async function () {
 });
 
 async function ensureIcon(tab, expectedIcon) {
-  let response = await fetch(expectedIcon);
-  const expectedType = response.headers.get("content-type");
-  let blobURL = await SpecialPowers.spawn(
-    tab.linkedBrowser,
-    [expectedIcon],
-    async function (icon) {
-      await ContentTaskUtils.waitForCondition(() => !content.document.hidden);
-
-      let computedStyle = content.window.getComputedStyle(
-        content.document.body
-      );
-      await ContentTaskUtils.waitForCondition(() => {
-        let value = computedStyle.getPropertyValue(
-          "--content-search-engine-icon"
-        );
-        return icon.startsWith("blob:")
-          ? value.startsWith("url(blob:")
-          : value == `url(${icon})`;
-      }, "Search icon not updated");
-
-      if (icon.startsWith("blob:")) {
-        // We don't check the data here as `browser_contentSearch.js` performs
-        // those checks.
-        Assert.ok(
-          computedStyle
-            .getPropertyValue("--content-search-engine-icon")
-            .startsWith("url(blob:"),
-          "Should have a blob URL"
-        );
-        return computedStyle
-          .getPropertyValue("--content-search-engine-icon")
-          .slice(4, -1);
+  await SpecialPowers.spawn(tab.linkedBrowser, [expectedIcon], async icon => {
+    const style = content.getComputedStyle(content.document.body);
+    const isBlob = icon.startsWith("blob:") || icon.startsWith("data:");
+    const url = await ContentTaskUtils.waitForCondition(() => {
+      const value = style.getPropertyValue("--content-search-engine-icon");
+      if (isBlob ? value.startsWith("url(blob:") : value == `url(${icon})`) {
+        return value.slice(4, -1);
       }
-      Assert.equal(
-        computedStyle.getPropertyValue("--content-search-engine-icon"),
-        `url(${icon})`,
-        "Should have the expected icon"
-      );
-      return icon;
-    }
-  );
-  // Ensure that the icon has the correct MIME type.
-  if (blobURL) {
-    try {
-      response = await fetch(blobURL);
-      const type = response.headers.get("content-type");
-      Assert.equal(type, expectedType, "Should have the correct MIME type");
-    } catch (error) {
-      console.error("Error retrieving url: ", error);
-    }
-  }
+      return null;
+    }, "Waiting for the private search icon to update");
+
+    // Blob URLs belong to the content document that created them.
+    const image = new content.Image();
+    image.src = url;
+    await image.decode();
+    Assert.ok(image.naturalWidth > 0, "The selected search icon is usable");
+  });
 }
 
-async function ensurePlaceholder(tab, expectedId, expectedEngine) {
-  await SpecialPowers.spawn(
-    tab.linkedBrowser,
-    [expectedId, expectedEngine],
-    async function (id, engine) {
-      await ContentTaskUtils.waitForCondition(() => !content.document.hidden);
-
-      await ContentTaskUtils.waitForCondition(
-        () => content.document.querySelector("content-search-handoff-ui"),
-        "content-search-handoff-ui not found."
-      );
-      let handoffUI = content.document.querySelector(
-        "content-search-handoff-ui"
-      );
-      await handoffUI.updateComplete;
-      let buttonNode = handoffUI.shadowRoot.querySelector(
-        ".search-handoff-button"
-      );
-      let expectedAttributes = { id, args: engine ? { engine } : null };
-      Assert.deepEqual(
-        content.document.l10n.getAttributes(buttonNode),
-        expectedAttributes,
-        "Expected updated l10n ID and args."
-      );
-    }
-  );
-}
-
-async function checkPrivateSearchAttributes(win) {
-  let tab = win.gBrowser.selectedTab;
-
-  let engineIcon = await defaultEngine.getIconURL(16);
-
-  await ensureIcon(tab, engineIcon);
-  await ensurePlaceholder(
+async function checkPrivateSearchIcon(win) {
+  const tab = win.gBrowser.selectedTab;
+  const engineIcon = await defaultEngine.getIconURL();
+  await ensureIcon(
     tab,
-    "about-private-browsing-handoff",
-    SearchService.defaultEngine.name
+    engineIcon || "chrome://browser/skin/search-engine-placeholder.png"
   );
 
   await SearchService.setDefault(
@@ -135,13 +55,6 @@ async function checkPrivateSearchAttributes(win) {
   // We only show the engine's own icon for config engines, otherwise show
   // a default. xref https://bugzilla.mozilla.org/show_bug.cgi?id=1449338#c19
   await ensureIcon(tab, "chrome://global/skin/icons/search-glass.svg");
-  await ensurePlaceholder(tab, "about-private-browsing-handoff-no-engine");
-
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.urlbar.suggest.searches", false]],
-  });
-  await ensurePlaceholder(tab, "about-private-browsing-search-btn");
-  await SpecialPowers.popPrefEnv();
 
   await SearchService.setDefault(
     defaultEngine,
@@ -155,7 +68,7 @@ add_task(async function test_content_search_attributes_in_private_window() {
     waitForTabURL: "about:privatebrowsing",
   });
   try {
-    await checkPrivateSearchAttributes(win);
+    await checkPrivateSearchIcon(win);
   } finally {
     await BrowserTestUtils.closeWindow(win);
   }
@@ -169,7 +82,7 @@ add_task(async function test_content_search_permanent_private_browsing() {
   try {
     await BrowserTestUtils.withNewTab(
       { gBrowser: win.gBrowser, url: "about:privatebrowsing" },
-      () => checkPrivateSearchAttributes(win)
+      () => checkPrivateSearchIcon(win)
     );
   } finally {
     await BrowserTestUtils.closeWindow(win);

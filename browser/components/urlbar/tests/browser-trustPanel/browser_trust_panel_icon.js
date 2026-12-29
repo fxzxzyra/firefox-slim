@@ -1216,7 +1216,6 @@ async function doTabMoveTest(moveTab) {
       () => shortform() == "2",
       "Waiting for the moved tab to show its cumulative count"
     );
-    Assert.ok(true, "Moving the tab to another window keeps its count");
 
     loaded = BrowserTestUtils.browserLoaded(browser);
     BrowserTestUtils.startLoadingURIString(
@@ -1230,10 +1229,6 @@ async function doTabMoveTest(moveTab) {
     await TestUtils.waitForCondition(
       () => shortform() == "3",
       "Waiting for the count to keep adding up after the move"
-    );
-    Assert.ok(
-      true,
-      "The count keeps adding up on the same site after the move"
     );
   } finally {
     await BrowserTestUtils.closeWindow(win);

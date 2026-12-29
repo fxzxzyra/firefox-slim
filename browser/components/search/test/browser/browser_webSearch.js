@@ -76,12 +76,10 @@ add_task(async function test_urlbarReadOnly() {
   );
   EventUtils.synthesizeKey("k", { accelKey: true });
   let [newWindow] = await newWindowPromise;
-  Assert.ok(true, "Opened a new window.");
 
   await TestUtils.waitForCondition(
     () => newWindow.document.activeElement == newWindow.gURLBar.inputField
   );
-  Assert.ok(true, "Focused the urlbar of the new window.");
   Assert.ok(!!newWindow.gURLBar.searchMode, "Went into search mode.");
 
   gURLBar.readOnly = false;

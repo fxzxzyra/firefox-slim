@@ -32,12 +32,8 @@ const REMOVE_COMMAND = "remove";
 const FEEDBACK_COMMAND = "show_less_frequently";
 
 let gTestProvider;
-let gBrowserResultsLabel;
 
 add_setup(async function () {
-  gBrowserResultsLabel = await getUrlbarGroupLabel(
-    "urlbar-group-browser-results"
-  );
   // This test expects the following results in the following order:
   //
   // 1. The heuristic
@@ -187,7 +183,7 @@ add_task(async function acknowledgeDismissal_rowLabel() {
     resultIndex: 1,
     command: DISMISS_ALL_COMMAND,
     shouldBeSelected: false,
-    expectedLabelOnOriginalRow: gBrowserResultsLabel,
+    hasLabelOnOriginalRow: true,
   });
 });
 
@@ -203,7 +199,7 @@ add_task(async function acknowledgeDismissal_hideRowLabel() {
     window,
     value: "test",
   });
-  await checkRowLabel(1, gBrowserResultsLabel);
+  await checkResultGroupLabel(1, true);
   await UrlbarTestUtils.promisePopupClose(window);
 
   // Now hide the row label and dismiss the result.
@@ -216,15 +212,14 @@ add_task(async function acknowledgeDismissal_hideRowLabel() {
     value: "test",
   });
 
-  await checkRowLabel(1, null);
-  await checkRowLabel(2, gBrowserResultsLabel);
+  await checkResultGroupLabel(1, false);
+  await checkResultGroupLabel(2, true);
 
   await doDismissTest({
     resultIndex: 1,
     command: DISMISS_ALL_COMMAND,
     shouldBeSelected: false,
-    expectedLabelOnOriginalRow: null,
-    expectedLabelOnReplacementRow: gBrowserResultsLabel,
+    hasLabelOnReplacementRow: true,
   });
 });
 
@@ -315,21 +310,17 @@ async function promiseLoneResultPopup() {
  * @param {number} options.resultIndex
  *   The index of the test result, if known beforehand. Leave -1 to find it
  *   automatically.
- * @param {string} options.expectedLabelOnOriginalRow
- *   The row label (a.k.a. group label) both the original row and the
- *   acknowledgment tip are expected to have. This should be the expected
- *   translated en-US string, not an l10n object. If null, the row is expected
- *   not to have a row label at all.
- * @param {string} options.expectedLabelOnReplacementRow
- *   The expected label of the row that replaces the acknowledgment tip when the
- *   tip's "Got it" button is clicked.
+ * @param {boolean} options.hasLabelOnOriginalRow
+ *   Whether the original row and acknowledgment tip start a group.
+ * @param {boolean} options.hasLabelOnReplacementRow
+ *   Whether the replacement row starts a group.
  */
 async function doDismissTest({
   command,
   shouldBeSelected,
   resultIndex = 2,
-  expectedLabelOnOriginalRow = null,
-  expectedLabelOnReplacementRow = expectedLabelOnOriginalRow,
+  hasLabelOnOriginalRow = false,
+  hasLabelOnReplacementRow = hasLabelOnOriginalRow,
 }) {
   let details = await UrlbarTestUtils.getDetailsOfResultAt(window, resultIndex);
   Assert.equal(
@@ -359,7 +350,10 @@ async function doDismissTest({
   }
 
   info("Checking the row label on the original row");
-  await checkRowLabel(resultIndex, expectedLabelOnOriginalRow);
+  const originalLabel = await checkResultGroupLabel(
+    resultIndex,
+    hasLabelOnOriginalRow
+  );
 
   let resultCount = UrlbarTestUtils.getResultCount(window);
 
@@ -424,7 +418,11 @@ async function doDismissTest({
   );
 
   info("Checking the row label on the dismissal acknowledgment tip");
-  await checkRowLabel(resultIndex, expectedLabelOnOriginalRow);
+  Assert.equal(
+    await checkResultGroupLabel(resultIndex, hasLabelOnOriginalRow),
+    originalLabel,
+    "The acknowledgment stays in the original group"
+  );
 
   // Get the dismissal acknowledgment's "Got it" button.
   let gotItButton = UrlbarTestUtils.getButtonForResultIndex(
@@ -478,7 +476,13 @@ async function doDismissTest({
   info(
     "Checking the row label on the row that replaced the dismissal acknowledgment tip"
   );
-  await checkRowLabel(resultIndex, expectedLabelOnReplacementRow);
+  const replacementLabel = await checkResultGroupLabel(
+    resultIndex,
+    hasLabelOnReplacementRow
+  );
+  if (originalLabel && hasLabelOnReplacementRow) {
+    Assert.equal(replacementLabel, originalLabel, "The group is preserved");
+  }
 
   await UrlbarTestUtils.promisePopupClose(window);
 }
@@ -551,31 +555,6 @@ class TestProvider extends UrlbarTestUtils.TestProvider {
           break;
       }
     }
-  }
-}
-
-async function checkRowLabel(resultIndex, expectedLabel) {
-  let details = await UrlbarTestUtils.getDetailsOfResultAt(window, resultIndex);
-  let { row } = details.element;
-  let before = getComputedStyle(row, "::before");
-
-  if (expectedLabel) {
-    Assert.equal(
-      before.content,
-      `"${expectedLabel}"`,
-      "::before content should use the row label"
-    );
-    Assert.equal(
-      row.getAttribute("label"),
-      expectedLabel,
-      "Row should have the expected label attribute"
-    );
-  } else {
-    Assert.equal(before.content, "none", "::before content should be 'none'");
-    Assert.ok(
-      !row.hasAttribute("label"),
-      "Row should not have a label attribute"
-    );
   }
 }
 

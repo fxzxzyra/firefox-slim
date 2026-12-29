@@ -157,7 +157,6 @@ function checkIntervention({
     Assert.ok(BrowserTestUtils.isVisible(menuButton), "Menu button is visible");
 
     let values = await Promise.all([awaitCallback(), pickTip()]);
-    Assert.ok(true, "Refresh dialog opened");
 
     // Ensure the urlbar is closed so that the engagement is ended.
     await UrlbarTestUtils.promisePopupClose(window, () => gURLBar.blur());

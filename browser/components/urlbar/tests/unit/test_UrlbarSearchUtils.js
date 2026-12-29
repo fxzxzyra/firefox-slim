@@ -257,6 +257,38 @@ add_task(async function test_serps_are_equivalent() {
 });
 
 add_task(async function test_get_root_domain_from_engine() {
+  function checkHistoryResults(engineName, urls, expected) {
+    const { UrlbarMuxerStandard } = ChromeUtils.importESModule(
+      "moz-src:///browser/components/urlbar/UrlbarMuxerStandard.sys.mjs"
+    );
+    const pref = "unifiedSearchButton.historyInSearchMode";
+    const original = UrlbarPrefs.hasUserValue(pref) ? UrlbarPrefs.get(pref) : null;
+    try {
+      for (const showAll of [false, true]) {
+        UrlbarPrefs.set(pref, showAll);
+        const context = createContext("match", {
+          isPrivate: false,
+          searchMode: { engineName },
+        });
+        UrlbarMuxerStandard.sort(
+          context,
+          urls.map(uri => makeVisitResult(context, { uri, title: "match" }))
+        );
+        Assert.deepEqual(
+          context.results.map(result => result.payload.url),
+          showAll ? urls : expected,
+          `History results for ${engineName} with ${pref}=${showAll}`
+        );
+      }
+    } finally {
+      if (original === null) {
+        UrlbarPrefs.clear(pref);
+      } else {
+        UrlbarPrefs.set(pref, original);
+      }
+    }
+  }
+
   let extension = await SearchTestUtils.installSearchExtension(
     {
       name: "TestEngine2",
@@ -277,6 +309,11 @@ add_task(async function test_get_root_domain_from_engine() {
   );
   engine = SearchService.getEngineByName("TestEngine");
   Assert.equal(UrlbarSearchUtils.getRootDomainFromEngine(engine), "example");
+  checkHistoryResults(
+    engine.name,
+    ["https://example.ca/", "https://other.org/example.com"],
+    ["https://example.ca/"]
+  );
   await extension.unload();
 
   // We let engines with URL ending in .test through even though its not a valid
@@ -307,6 +344,7 @@ add_task(async function test_get_root_domain_from_engine() {
     UrlbarSearchUtils.getRootDomainFromEngine(engine),
     "subdomain.foobar"
   );
+  checkHistoryResults(engine.name, ["https://subdomain.com/"], []);
   await extension.unload();
 });
 

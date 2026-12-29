@@ -115,7 +115,6 @@ add_task(
         let { result } = await UrlbarTestUtils.getDetailsOfResultAt(window, 0);
         return result.providerName == provider.name;
       });
-      Assert.ok(true, "This test needs exact 2 results");
 
       for (const assert of shiftKey
         ? [...FOCUS_ORDER_ASSERTIONS].reverse()
@@ -155,7 +154,7 @@ async function test_open_switcher(openKey) {
   await focusSearchModeSwitcher();
   EventUtils.synthesizeKey(openKey);
   await promiseMenuOpen;
-  Assert.ok(true, "Search mode switcher was opened");
+  Assert.equal(popup.state, "open", "The switcher popup is open");
 
   EventUtils.synthesizeKey("KEY_Escape");
 }
@@ -299,7 +298,6 @@ add_task(async function test_focus_on_switcher_by_tab() {
   await TestUtils.waitForCondition(
     () => document.activeElement == searchmodeSwitcher
   );
-  Assert.ok(true, "Unified Search Button gets the focus");
 
   Assert.ok(
     !UrlbarTestUtils.searchModeSwitcherPopup(window).hasAttribute("open"),
@@ -369,7 +367,6 @@ add_task(async function test_focus_order_by_tab() {
     await TestUtils.waitForCondition(
       () => UrlbarTestUtils.getResultCount(window) == 2
     );
-    Assert.ok(true, "This test needs exact 2 results");
 
     for (const assert of shiftKey
       ? [...FOCUS_ORDER_ASSERTIONS].reverse()
@@ -514,7 +511,6 @@ add_task(async function test_esc_on_UnifiedSearchButton() {
   await TestUtils.waitForCondition(
     () => document.activeElement == searchmodeSwitcher
   );
-  Assert.ok(true, "Unified Search Button gets the focus");
 
   info("Press ESC key");
   EventUtils.synthesizeKey("KEY_Escape");
@@ -556,7 +552,6 @@ add_task(async function test_ctrl_tab() {
     for (let nextTab of expectedOrder) {
       EventUtils.synthesizeKey("KEY_Tab", { ctrlKey: true, shiftKey });
       await TestUtils.waitForCondition(() => gBrowser.selectedTab == nextTab);
-      Assert.ok(true, "Expected tab is selected");
       let expectedInput = nextTab == mainTab ? query : "";
       Assert.equal(gURLBar.value, expectedInput, "Urlbar value is correct");
       Assert.equal(

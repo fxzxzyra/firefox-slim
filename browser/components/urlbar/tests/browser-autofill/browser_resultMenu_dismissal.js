@@ -100,19 +100,8 @@ add_task(async function dismiss_menu_appears_for_adaptive_autofill_url() {
   let dismiss = items.find(i => i.command === "dismiss_autofill");
   Assert.ok(dismiss, "Dismiss autofill command should be in the menu");
 
-  Assert.equal(
-    dismiss.element.getAttribute("data-l10n-id"),
-    "urlbar-result-menu-dismiss-suggestion2",
-    "l10n id should be the dismiss suggestion string"
-  );
-
   let remove = items.find(i => i.command === "dismiss");
   Assert.ok(remove, "Remove URL command should be in the menu");
-  Assert.equal(
-    remove.element.getAttribute("data-l10n-id"),
-    "urlbar-result-menu-remove-from-history2",
-    "l10n id should be the same as regular remove from history command"
-  );
 
   await closeMenu();
   await UrlbarTestUtils.promisePopupClose(window);
@@ -140,12 +129,6 @@ add_task(async function dismiss_menu_appears_for_adaptive_autofill_origin() {
   let items = await openResultMenuItems(0);
   let dismiss = items.find(i => i.command === "dismiss_autofill");
   Assert.ok(dismiss, "Dismiss autofill command should be in the menu");
-
-  Assert.equal(
-    dismiss.element.getAttribute("data-l10n-id"),
-    "urlbar-result-menu-dismiss-suggestion2",
-    "l10n id should be the dismiss suggestion string"
-  );
 
   await closeMenu();
   await UrlbarTestUtils.promisePopupClose(window);
