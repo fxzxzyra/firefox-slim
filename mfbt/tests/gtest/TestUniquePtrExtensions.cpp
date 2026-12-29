@@ -4,32 +4,12 @@
 
 #include "gtest/gtest.h"
 #include "mozilla/UniquePtrExtensions.h"
-#ifdef XP_UNIX
-#  include "fcntl.h"
-#  include "unistd.h"
-#endif
-#ifdef XP_WIN
-#  include "namedpipeapi.h"
-#endif
+
+#include <fcntl.h>
+#include <unistd.h>
 
 using namespace mozilla;
 
-static UniqueFileHandle CreateArbitraryFileHandle() {
-#ifdef XP_UNIX
-  return UniqueFileHandle(dup(0));
-#endif
-#ifdef XP_WIN
-  UniqueFileHandle hnd0, hnd1;
-  if (::CreatePipe(getter_Transfers(hnd0), getter_Transfers(hnd1),
-                   /* lpPipeAttributes = */ nullptr,
-                   /* nSize = */ 0)) {
-    return hnd0;
-  }
-  return nullptr;
-#endif
-}
-
-// Test duplicating a null UniqueFileHandle
 TEST(MFBT_UniquePtrExtensions, UFH_DupNull)
 {
   UniqueFileHandle fd0;
@@ -38,18 +18,14 @@ TEST(MFBT_UniquePtrExtensions, UFH_DupNull)
   EXPECT_FALSE(fd1);
 }
 
-// Test that DuplicateFileHandle returns a valid fd/handle which isn't
-// the same as the input.
 TEST(MFBT_UniquePtrExtensions, UFH_DupBasic)
 {
-  UniqueFileHandle fd0 = CreateArbitraryFileHandle();
+  UniqueFileHandle fd0(dup(0));
   ASSERT_TRUE(fd0);
   UniqueFileHandle fd1 = DuplicateFileHandle(fd0);
   EXPECT_TRUE(fd1);
   EXPECT_NE(fd0.get(), fd1.get());
 }
-
-#ifdef XP_UNIX
 
 // Test that SetCloseOnExec works
 TEST(MFBT_UniquePtrExtensions, UFH_SetCloExec)
@@ -82,5 +58,3 @@ TEST(MFBT_UniquePtrExtensions, UFH_DupCloExec)
   ASSERT_GE(rv1, 0);
   EXPECT_TRUE(rv1 & FD_CLOEXEC);
 }
-
-#endif  // XP_UNIX

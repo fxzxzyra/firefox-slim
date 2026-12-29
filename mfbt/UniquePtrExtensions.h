@@ -15,16 +15,13 @@
 #include "mozilla/UniquePtr.h"
 #include "mozilla/fallible.h"
 
-#ifdef XP_WIN
-#  include <cstdint>
-#endif
 #if defined(XP_DARWIN)
 #  include <mach/mach.h>
 
 #  include "mozilla/Assertions.h"
 #  include "mozilla/DebugOnly.h"
 #endif
-#if defined(XP_UNIX) && (defined(DEBUG) || defined(FUZZING))
+#if defined(DEBUG) || defined(FUZZING)
 #  include "mozilla/Assertions.h"
 #endif
 
@@ -98,19 +95,11 @@ struct FreePolicy {
   void operator()(const void* ptr) { free(const_cast<void*>(ptr)); }
 };
 
-#if defined(XP_WIN)
-// Can't include <windows.h> to get the actual definition of HANDLE
-// because of namespace pollution.
-typedef void* FileHandleType;
-#elif defined(XP_UNIX)
-typedef int FileHandleType;
-#else
-#  error "Unsupported OS?"
-#endif
+using FileHandleType = int;
 
 struct FileHandleHelper {
   MOZ_IMPLICIT FileHandleHelper(FileHandleType aHandle) : mHandle(aHandle) {
-#if defined(XP_UNIX) && (defined(DEBUG) || defined(FUZZING))
+#if defined(DEBUG) || defined(FUZZING)
     MOZ_RELEASE_ASSERT(aHandle == kInvalidHandle || aHandle > 2);
 #endif
   }
@@ -121,16 +110,6 @@ struct FileHandleHelper {
       : FileHandleHelper() {}
 
   static bool IsValid(FileHandleType aHandle) {
-#ifdef XP_WIN
-    // Windows uses both nullptr and INVALID_HANDLE_VALUE (-1 cast to
-    // HANDLE) in different situations, but nullptr is more reliably
-    // null while -1 is also valid input to some calls that take
-    // handles.  So class considers both to be null (since neither
-    // should be closed) but default-constructs as nullptr.
-    if (aHandle == (void*)-1) {
-      return false;
-    }
-#endif
     return aHandle != kInvalidHandle;
   }
 
@@ -138,30 +117,12 @@ struct FileHandleHelper {
 
   operator FileHandleType() const { return mHandle; }
 
-#ifdef XP_WIN
-  // NSPR uses an integer type for PROsfd, so this conversion is
-  // provided for working with it without needing reinterpret casts
-  // everywhere.
-  operator std::intptr_t() const {
-    return reinterpret_cast<std::intptr_t>(mHandle);
-  }
-#endif
-
-  // When there's only one user-defined conversion operator, the
-  // compiler will use that to derive equality, but that doesn't work
-  // when the conversion is ambiguous (the XP_WIN case above).
   bool operator==(const FileHandleHelper& aOther) const = default;
 
  private:
   FileHandleType mHandle{kInvalidHandle};
 
-#ifdef XP_WIN
-  // See above for why this is nullptr.  (Also, INVALID_HANDLE_VALUE
-  // can't be expressed as a constexpr.)
-  static constexpr FileHandleType kInvalidHandle = nullptr;
-#else
   static constexpr FileHandleType kInvalidHandle = -1;
-#endif
 };
 
 struct FileHandleDeleter {
@@ -223,27 +184,24 @@ struct MachPortSetDeleter {
 template <typename T>
 using UniqueFreePtr = UniquePtr<T, detail::FreePolicy<T>>;
 
-// A RAII class for the OS construct used for open files and similar
-// objects: a file descriptor on Unix or a handle on Windows.
+// Owns a file descriptor and closes it on destruction.
 using UniqueFileHandle =
     UniquePtr<detail::FileHandleType, detail::FileHandleDeleter>;
 
 #ifndef __wasm__
 // WASI does not have `dup`
-// On Unix, these set the close-on-exec flag for the new fd.
+// These set the close-on-exec flag for the new fd.
 MFBT_API UniqueFileHandle DuplicateFileHandle(detail::FileHandleType aFile);
 inline UniqueFileHandle DuplicateFileHandle(const UniqueFileHandle& aFile) {
   return DuplicateFileHandle(aFile.get());
 }
 #endif  // not wasm
 
-#ifdef XP_UNIX
 // For systems that don't have the full set of POSIX atomic cloexec APIs.
 MFBT_API void SetCloseOnExec(detail::FileHandleType aFile);
 inline void SetCloseOnExec(const UniqueFileHandle& aFile) {
   SetCloseOnExec(aFile.get());
 }
-#endif
 
 inline bool FileHandleIsValid(detail::FileHandleType aFile) {
   return detail::FileHandleHelper::IsValid(aFile);
