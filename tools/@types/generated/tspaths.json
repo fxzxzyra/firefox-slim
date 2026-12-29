@@ -31,6 +31,9 @@
       "chrome://browser/content/firefoxview/bookmark-list.mjs": [
         "../../../browser/components/firefoxview/bookmark-list.mjs"
       ],
+      "chrome://browser/content/firefoxview/bookmarks-file-menu.mjs": [
+        "../../../browser/components/firefoxview/bookmarks-file-menu.mjs"
+      ],
       "chrome://browser/content/firefoxview/bookmarks.mjs": [
         "../../../browser/components/firefoxview/bookmarks.mjs"
       ],
@@ -5113,6 +5116,9 @@
       "resource://gre/modules/EventPing.sys.mjs": [
         "../../../toolkit/components/telemetry/pings/EventPing.sys.mjs"
       ],
+      "resource://gre/modules/ExtHandlerService.sys.mjs": [
+        "../../../uriloader/exthandler/ExtHandlerService.sys.mjs"
+      ],
       "resource://gre/modules/Extension.sys.mjs": [
         "../../../toolkit/components/extensions/Extension.sys.mjs"
       ],
@@ -6096,9 +6102,6 @@
       ],
       "resource://testing-common/XPCShellContentUtils.sys.mjs": [
         "../../../testing/modules/XPCShellContentUtils.sys.mjs"
-      ],
-      "resource://testing-common/backgroundtasks/BackgroundTask_backgroundtask_specific_pref.sys.mjs": [
-        "../../../toolkit/components/backgroundtasks/tests/BackgroundTask_backgroundtask_specific_pref.sys.mjs"
       ],
       "resource://testing-common/backgroundtasks/BackgroundTask_unique_profile.sys.mjs": [
         "../../../toolkit/components/backgroundtasks/tests/BackgroundTask_unique_profile.sys.mjs"
