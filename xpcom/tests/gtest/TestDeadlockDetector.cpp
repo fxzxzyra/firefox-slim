@@ -36,14 +36,14 @@ static PRThread* spawn(void (*run)(void*), void* arg) {
  */
 class TESTNAME(DeadlockDetectorTest) : public ::testing::Test {
  protected:
-  void SetUp() final { SAVE_GDB_SLEEP_GLOBAL(mOldSleepDuration); }
+  void SetUp() final { SAVE_GDB_SLEEP(mOldSleepDuration); }
 
-  void TearDown() final { RESTORE_GDB_SLEEP_GLOBAL(mOldSleepDuration); }
+  void TearDown() final { RESTORE_GDB_SLEEP(mOldSleepDuration); }
 
  private:
-#if defined(HAS_GDB_SLEEP_DURATION)
+#ifdef DEBUG
   unsigned int mOldSleepDuration;
-#endif  // defined(HAS_GDB_SLEEP_DURATION)
+#endif
 };
 
 //-----------------------------------------------------------------------------
@@ -169,7 +169,6 @@ static int Sanity5_Child() MOZ_NO_THREAD_SAFETY_ANALYSIS {
   return 0;
 }
 
-#if !defined(DISABLE_STORAGE_SANITY5_DEATH_TEST)
 TEST_F(TESTNAME(DeadlockDetectorTest), TESTNAME(Sanity5DeathTest)) {
   const char* const regex =
       "Re-entering RecursiveMutex after acquiring other resources.*"
@@ -180,7 +179,6 @@ TEST_F(TESTNAME(DeadlockDetectorTest), TESTNAME(Sanity5DeathTest)) {
       "###!!! ASSERTION: Potential deadlock detected.*";
   ASSERT_DEATH_IF_SUPPORTED(Sanity5_Child(), regex);
 }
-#endif
 
 //-----------------------------------------------------------------------------
 // Multithreaded tests

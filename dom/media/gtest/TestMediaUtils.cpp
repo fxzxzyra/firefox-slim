@@ -13,13 +13,7 @@ using namespace mozilla;
 using namespace mozilla::gtest;
 using namespace mozilla::media;
 
-// Spawning the death test child process aborts on Android.
-#if !defined(ANDROID) && defined(GTEST_HAS_DEATH_TEST)
-
-// Kept here for reference as it can be handy during development.
-#  define DISABLE_CRASH_REPORTING  \
-    gtest::DisableCrashReporter(); \
-    ZERO_GDB_SLEEP();
+#ifdef GTEST_HAS_DEATH_TEST
 
 void DoCreateTicketBeforeAppShutdownOnMain() {
   auto reporter = ScopedTestResultReporter::Create(ExitMode::ExitOnDtor);
@@ -243,7 +237,5 @@ TEST(ShutdownBlockingTicketDeathTest, TwoTicketsWithSameNameBothBlockShutdown)
   EXPECT_EXIT(DoTwoTicketsWithSameNameBothBlockShutdown(),
               testing::ExitedWithCode(0), "");
 }
-
-#  undef DISABLE_CRASH_REPORTING
 
 #endif

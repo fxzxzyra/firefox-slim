@@ -128,7 +128,7 @@ UNIFIED_SOURCES += [
     "TestGMPRemoveAndDelete.cpp",
 ]
 
-if CONFIG["MOZ_WEBRTC"] and CONFIG["OS_TARGET"] != "Android":
+if CONFIG["MOZ_WEBRTC"]:
     UNIFIED_SOURCES += [
         "TestAudioDeviceEnumerator.cpp",
         "TestPacer.cpp",

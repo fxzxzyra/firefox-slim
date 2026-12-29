@@ -12,7 +12,6 @@
 #include "mozilla/ReentrantMonitor.h"
 #include "SQLiteMutex.h"
 
-// We need this one so _gdb_sleep_duration is also in "storage" namespace
 #include "mozilla/gtest/MozHelpers.h"
 
 #include "gtest/gtest.h"
@@ -44,8 +43,5 @@ class TestMutex : public mozilla::storage::SQLiteMutex {
 // These are the two macros that differentiate this file from the XPCOM one.
 #define MUTEX TestMutex
 #define TESTNAME(name) storage_##name
-
-// Bug 1473531: the test storage_DeadlockDetectorTest.storage_Sanity5DeathTest
-// times out on macosx ccov builds
 
 #include "../../../xpcom/tests/gtest/TestDeadlockDetector.cpp"

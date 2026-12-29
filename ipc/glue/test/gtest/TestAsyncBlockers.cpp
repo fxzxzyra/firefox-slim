@@ -28,9 +28,9 @@ class TestAsyncBlockers : public ::testing::Test {
   void TearDown() final { RESTORE_GDB_SLEEP(mOldSleepDuration); }
 
  private:
-#if defined(HAS_GDB_SLEEP_DURATION)
+#ifdef DEBUG
   unsigned int mOldSleepDuration = 0;
-#endif  // defined(HAS_GDB_SLEEP_DURATION)
+#endif
 };
 
 class Blocker {};
@@ -146,8 +146,7 @@ TEST_F(TestAsyncBlockers, Register_WaitUntilClear_0s) {
   PROCESS_EVENTS_UNTIL(done);
 }
 
-#if defined(MOZ_DIAGNOSTIC_ASSERT_ENABLED) && !defined(ANDROID) && \
-    !(defined(XP_DARWIN) && !defined(MOZ_DEBUG))
+#ifdef MOZ_DIAGNOSTIC_ASSERT_ENABLED
 static void DeregisterEmpty_Test() {
   mozilla::gtest::DisableCrashReporter();
 
@@ -159,7 +158,6 @@ static void DeregisterEmpty_Test() {
 TEST_F(TestAsyncBlockers, DeregisterEmpty) {
   ASSERT_DEATH_IF_SUPPORTED(DeregisterEmpty_Test(), "");
 }
-#endif  // defined(MOZ_DIAGNOSTIC_ASSERT_ENABLED) && !defined(ANDROID) &&
-        // !(defined(XP_DARWIN) && !defined(MOZ_DEBUG))
+#endif
 
 #undef PROCESS_EVENTS_UNTIL
