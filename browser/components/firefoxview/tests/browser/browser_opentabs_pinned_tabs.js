@@ -49,30 +49,13 @@ add_task(async function test_pin_unpin_open_tab() {
     await openTabs.openTabsTarget.readyWindowsPromise;
     let card = openTabs.viewCards[0];
     let openTabEl = card.tabList.rowEls[0];
-    let tabChangeRaised = BrowserTestUtils.waitForEvent(
-      NonPrivateTabs,
-      "TabChange"
-    );
-
-    // Pin tab
-    EventUtils.synthesizeMouseAtCenter(
-      openTabEl.secondaryButtonEl,
-      {},
-      content
-    );
-    await TestUtils.waitForCondition(
-      () => card.tabContextMenu.panelList,
-      "Waiting for the tab context menu panel list to be available"
-    );
-    let panelList = card.tabContextMenu.panelList;
-    await BrowserTestUtils.waitForEvent(panelList, "shown");
-    info("The context menu is shown when clicking the tab's 'more' button");
+    let panelList = await openTabRowMenu(card, openTabEl.secondaryButtonEl);
 
     let pinTabPanelItem = panelList.querySelector(
       "panel-item[data-l10n-id=fxviewtabrow-pin-tab]"
     );
 
-    tabChangeRaised = BrowserTestUtils.waitForEvent(
+    let tabChangeRaised = BrowserTestUtils.waitForEvent(
       NonPrivateTabs,
       "TabChange"
     );
@@ -107,20 +90,7 @@ add_task(async function test_pin_unpin_open_tab() {
       "tab",
       "The pinned tab's button element has a role of 'tab'"
     );
-
-    // Open context menu
-    EventUtils.synthesizeMouseAtCenter(
-      pinnedTab,
-      { type: "contextmenu" },
-      content
-    );
-    await TestUtils.waitForCondition(
-      () => card.tabContextMenu.panelList,
-      "Waiting for the tab context menu panel list to be available"
-    );
-    panelList = card.tabContextMenu.panelList;
-    await BrowserTestUtils.waitForEvent(panelList, "shown");
-    info("The context menu is shown when right clicking the pinned tab");
+    panelList = await openTabRowMenu(card, pinnedTab, { type: "contextmenu" });
 
     let unpinTabPanelItem = panelList.querySelector(
       "panel-item[data-l10n-id=fxviewtabrow-unpin-tab]"
@@ -331,11 +301,6 @@ add_task(async function test_mute_unmute_pinned_tab() {
     AccessibilityUtils.resetEnv();
     info("Mute Tab button clicked.");
 
-    tabChangeRaised = BrowserTestUtils.waitForEvent(
-      NonPrivateTabs,
-      "TabChange"
-    );
-
     await tabChangeRaised;
     await openTabs.updateComplete;
 
@@ -353,14 +318,13 @@ add_task(async function test_mute_unmute_pinned_tab() {
     // tabstop for this control, therefore this rule check shall be ignored by
     // a11y_checks suite.
     AccessibilityUtils.setEnv({ focusableRule: false });
-    EventUtils.synthesizeMouseAtCenter(openTabEl.mediaButtonEl, {}, content);
-    AccessibilityUtils.resetEnv();
-    info("Unmute Tab button clicked.");
-
     tabChangeRaised = BrowserTestUtils.waitForEvent(
       NonPrivateTabs,
       "TabChange"
     );
+    EventUtils.synthesizeMouseAtCenter(openTabEl.mediaButtonEl, {}, content);
+    AccessibilityUtils.resetEnv();
+    info("Unmute Tab button clicked.");
 
     await tabChangeRaised;
     await openTabs.updateComplete;
@@ -388,36 +352,21 @@ add_task(async function test_mute_unmute_with_context_menu() {
     await openTabs.openTabsTarget.readyWindowsPromise;
     let card = openTabs.viewCards[0];
     let openTabEl = card.tabList.rowEls[0];
+    let panelList = await openTabRowMenu(card, openTabEl.pinnedTabButtonEl, {
+      type: "contextmenu",
+    });
+
+    let muteTabPanelItem = panelList.querySelector(
+      "panel-item[data-l10n-id=fxviewtabrow-mute-tab]"
+    );
+
     let tabChangeRaised = BrowserTestUtils.waitForEvent(
       NonPrivateTabs,
       "TabChange"
     );
 
     // Mute tab
-    EventUtils.synthesizeMouseAtCenter(
-      openTabEl.pinnedTabButtonEl,
-      { type: "contextmenu" },
-      content
-    );
-    await TestUtils.waitForCondition(
-      () => card.tabContextMenu.panelList,
-      "Waiting for the tab context menu panel list to be available"
-    );
-    let panelList = card.tabContextMenu.panelList;
-    await BrowserTestUtils.waitForEvent(panelList, "shown");
-    info("The context menu is shown when clicking the tab's 'more' button");
-
-    let pinTabPanelItem = panelList.querySelector(
-      "panel-item[data-l10n-id=fxviewtabrow-mute-tab]"
-    );
-
-    tabChangeRaised = BrowserTestUtils.waitForEvent(
-      NonPrivateTabs,
-      "TabChange"
-    );
-
-    // Mute tab
-    EventUtils.synthesizeMouseAtCenter(pinTabPanelItem, {}, content);
+    EventUtils.synthesizeMouseAtCenter(muteTabPanelItem, {}, content);
     info("Mute Tab context menu option clicked.");
 
     await tabChangeRaised;
@@ -429,19 +378,7 @@ add_task(async function test_mute_unmute_with_context_menu() {
       "Waiting for the muted tab to have the muted indicator"
     );
 
-    // Open context menu
-    EventUtils.synthesizeMouseAtCenter(
-      mutedTab,
-      { type: "contextmenu" },
-      content
-    );
-    await TestUtils.waitForCondition(
-      () => card.tabContextMenu.panelList,
-      "Waiting for the tab context menu panel list to be available"
-    );
-    panelList = card.tabContextMenu.panelList;
-    await BrowserTestUtils.waitForEvent(panelList, "shown");
-    info("The context menu is shown when right clicking the pinned tab");
+    panelList = await openTabRowMenu(card, mutedTab, { type: "contextmenu" });
 
     let unmuteTabPanelItem = panelList.querySelector(
       "panel-item[data-l10n-id=fxviewtabrow-unmute-tab]"
@@ -453,7 +390,7 @@ add_task(async function test_mute_unmute_with_context_menu() {
       "TabChange"
     );
 
-    // Unpin tab
+    // Unmute tab
     EventUtils.synthesizeMouseAtCenter(unmuteTabPanelItem, {}, content);
     info("Unmute Tab context menu option clicked.");
 

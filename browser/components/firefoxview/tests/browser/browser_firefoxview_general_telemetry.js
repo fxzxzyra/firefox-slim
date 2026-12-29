@@ -170,294 +170,73 @@ add_task(async function test_browser_context_menu_telemetry() {
   });
 });
 
-add_task(async function test_context_menu_new_window_telemetry() {
-  await PlacesUtils.history.insert({
-    url: URLs[0],
-    title: "Example Domain 1",
-    visits: [{ date: new Date() }],
-  });
-  await withFirefoxView({}, async browser => {
-    const { document } = browser.contentWindow;
-    is(
-      document.location.href,
-      "about:firefoxview",
-      "The Recent browsing page is showing."
-    );
-
-    // Test history context menu options
-    await navigateToViewAndWait(document, "history");
-    let historyComponent = document.querySelector("view-history");
-    await TestUtils.waitForCondition(
-      () => historyComponent.fullyUpdated,
-      "The history component to be fully updated"
-    );
-    await TestUtils.waitForCondition(
-      () => historyComponent.lists[0].rowEls.length,
-      "Waiting for the first history list to have row elements"
-    );
-    let firstTabList = historyComponent.lists[0];
-    let firstItem = firstTabList.rowEls[0];
-    let panelList = historyComponent.panelList;
-    EventUtils.synthesizeMouseAtCenter(
-      firstItem.secondaryButtonEl,
-      {},
-      content
-    );
-    await BrowserTestUtils.waitForEvent(panelList, "shown");
-    Services.fog.testResetFOG();
-    let panelItems = Array.from(panelList.children).filter(
-      panelItem => panelItem.nodeName === "PANEL-ITEM"
-    );
-    let openInNewWindowOption = panelItems.find(
-      item => item.dataset.l10nId === "fxviewtabrow-open-in-window"
-    );
-    let newWindowPromise = BrowserTestUtils.waitForNewWindow({
+async function withHistoryEntry(action, task) {
+  await PlacesUtils.history.clear();
+  try {
+    await PlacesUtils.history.insert({
       url: URLs[0],
+      visits: [{ date: new Date() }],
     });
-    EventUtils.synthesizeMouseAtCenter(openInNewWindowOption, {}, content);
-    let win = await newWindowPromise;
-    const contextEvents = Glean.firefoxviewNext.contextMenuTabs.testGetValue();
-    Assert.equal(1, contextEvents.length, "Got one context menu event.");
-    Assert.deepEqual(
-      { menu_action: "open-in-new-window", data_type: "history" },
-      contextEvents[0].extra
-    );
-    await BrowserTestUtils.closeWindow(win);
-    info("New window closed.");
-
-    // clean up extra tabs
-    while (gBrowser.tabs.length > 1) {
-      BrowserTestUtils.removeTab(gBrowser.tabs.at(-1));
-    }
-  });
-});
-
-add_task(async function test_context_menu_private_window_telemetry() {
-  await PlacesUtils.history.insert({
-    url: URLs[0],
-    title: "Example Domain 1",
-    visits: [{ date: new Date() }],
-  });
-  await withFirefoxView({}, async browser => {
-    const { document } = browser.contentWindow;
-    is(
-      document.location.href,
-      "about:firefoxview",
-      "The Recent browsing page is showing."
-    );
-
-    // Test history context menu options
-    await navigateToViewAndWait(document, "history");
-    let historyComponent = document.querySelector("view-history");
-    await TestUtils.waitForCondition(
-      () => historyComponent.fullyUpdated,
-      "Waiting for the history component to be fully updated"
-    );
-    await TestUtils.waitForCondition(
-      () => historyComponent.lists[0].rowEls.length,
-      "Waiting for the first history list to have row elements"
-    );
-    let firstTabList = historyComponent.lists[0];
-    let firstItem = firstTabList.rowEls[0];
-    let panelList = historyComponent.panelList;
-    EventUtils.synthesizeMouseAtCenter(
-      firstItem.secondaryButtonEl,
-      {},
-      content
-    );
-    await BrowserTestUtils.waitForEvent(panelList, "shown");
-    let panelItems = Array.from(panelList.children).filter(
-      panelItem => panelItem.nodeName === "PANEL-ITEM"
-    );
-
-    EventUtils.synthesizeMouseAtCenter(
-      firstItem.secondaryButtonEl,
-      {},
-      content
-    );
-    info("Context menu button clicked.");
-    await BrowserTestUtils.waitForEvent(panelList, "shown");
-    info("Context menu shown.");
-    Services.fog.testResetFOG();
-    let openInPrivateWindowOption = panelItems.find(
-      item => item.dataset.l10nId === "fxviewtabrow-open-in-private-window"
-    );
-    let newWindowPromise = BrowserTestUtils.waitForNewWindow({
-      url: URLs[0],
+    await withFirefoxView({}, async browser => {
+      const view =
+        await browser.documentGlobal.FirefoxViewHandler.getView("history");
+      Services.fog.testResetFOG();
+      await task(view);
+      const events = Glean.firefoxviewNext.contextMenuTabs.testGetValue();
+      Assert.equal(events.length, 1, "Got one context menu event");
+      Assert.deepEqual(events[0].extra, {
+        menu_action: action,
+        data_type: "history",
+      });
     });
-    EventUtils.synthesizeMouseAtCenter(openInPrivateWindowOption, {}, content);
-    info("Open in private window context menu option clicked.");
-    let win = await newWindowPromise;
-    info("New private window opened.");
-    const contextEvents = Glean.firefoxviewNext.contextMenuTabs.testGetValue();
-    Assert.equal(1, contextEvents.length, "Got one context menu event.");
-    Assert.deepEqual(
-      { menu_action: "open-in-private-window", data_type: "history" },
-      contextEvents[0].extra
-    );
-    ok(
-      PrivateBrowsingUtils.isWindowPrivate(win),
-      "Should have opened a private window."
-    );
-    await BrowserTestUtils.closeWindow(win);
-    info("New private window closed.");
+  } finally {
+    await PlacesUtils.history.clear();
+  }
+}
 
-    // clean up extra tabs
-    while (gBrowser.tabs.length > 1) {
-      BrowserTestUtils.removeTab(gBrowser.tabs.at(-1));
-    }
-  });
+add_task(async function test_context_menu_window_telemetry() {
+  for (const isPrivate of [false, true]) {
+    const action = isPrivate ? "open-in-private-window" : "open-in-new-window";
+    await withHistoryEntry(action, async view => {
+      const menu = await openHistoryRowMenu(view, URLs[0]);
+      const selector = isPrivate
+        ? '[data-l10n-id="fxviewtabrow-open-in-private-window"]'
+        : '[data-l10n-id="fxviewtabrow-open-in-window"]';
+      const opened = BrowserTestUtils.waitForNewWindow({ url: URLs[0] });
+      EventUtils.synthesizeMouseAtCenter(
+        menu.querySelector(selector),
+        {},
+        view.documentGlobal
+      );
+      const win = await opened;
+      try {
+        Assert.equal(PrivateBrowsingUtils.isWindowPrivate(win), isPrivate);
+      } finally {
+        await BrowserTestUtils.closeWindow(win);
+      }
+    });
+  }
 });
 
 add_task(async function test_context_menu_delete_from_history_telemetry() {
-  await PlacesUtils.history.clear();
-  await PlacesUtils.history.insert({
-    url: URLs[0],
-    title: "Example Domain 1",
-    visits: [{ date: new Date() }],
-  });
-  await withFirefoxView({}, async browser => {
-    const { document } = browser.contentWindow;
-    is(
-      document.location.href,
-      "about:firefoxview",
-      "The Recent browsing page is showing."
-    );
-
-    // Test history context menu options
-    await navigateToViewAndWait(document, "history");
-    let historyComponent = document.querySelector("view-history");
-    await TestUtils.waitForCondition(
-      () => historyComponent.fullyUpdated,
-      "The history component to be fully updated"
-    );
-    await TestUtils.waitForCondition(
-      () => historyComponent.lists[0].rowEls.length,
-      "Waiting for the first history list to have row elements"
-    );
-    let firstTabList = historyComponent.lists[0];
-    let firstItem = firstTabList.rowEls[0];
-    let panelList = historyComponent.panelList;
+  await withHistoryEntry("delete-from-history", async view => {
+    const menu = await openHistoryRowMenu(view, URLs[0]);
     EventUtils.synthesizeMouseAtCenter(
-      firstItem.secondaryButtonEl,
+      menu.querySelector('[data-l10n-id="firefoxview-history-context-delete"]'),
       {},
-      content
+      view.documentGlobal
     );
-    await BrowserTestUtils.waitForEvent(panelList, "shown");
-    let panelItems = Array.from(panelList.children).filter(
-      panelItem => panelItem.nodeName === "PANEL-ITEM"
-    );
-
-    EventUtils.synthesizeMouseAtCenter(
-      firstItem.secondaryButtonEl,
-      {},
-      content
-    );
-    info("Context menu button clicked.");
-    await BrowserTestUtils.waitForEvent(panelList, "shown");
-    info("Context menu shown.");
-    Services.fog.testResetFOG();
-    let deleteFromHistoryOption = panelItems.find(
-      item => item.dataset.l10nId === "firefoxview-history-context-delete"
-    );
-    ok(
-      deleteFromHistoryOption,
-      "Delete from history button is present in the context menu."
-    );
-    EventUtils.synthesizeMouseAtCenter(deleteFromHistoryOption, {}, content);
-    info("Delete from history context menu option clicked.");
-
     await TestUtils.waitForCondition(
-      () =>
-        !historyComponent.paused &&
-        historyComponent.fullyUpdated &&
-        !historyComponent.lists.length,
-      "The history component to be fully updated, unpaused, and have no lists"
+      () => !view.paused && view.fullyUpdated && !view.getNodesInOrder().length,
+      "The deleted visit disappears from history"
     );
-    const contextEvents = Glean.firefoxviewNext.contextMenuTabs.testGetValue();
-    Assert.equal(1, contextEvents.length, "Got one context menu event.");
-    Assert.deepEqual(
-      { menu_action: "delete-from-history", data_type: "history" },
-      contextEvents[0].extra
-    );
-
-    // clean up extra tabs
-    while (gBrowser.tabs.length > 1) {
-      BrowserTestUtils.removeTab(gBrowser.tabs.at(-1));
-    }
+    Assert.ok(!(await PlacesUtils.history.hasVisits(URLs[0])));
   });
 });
 
 add_task(async function test_context_menu_forget_about_this_site_telemetry() {
-  await PlacesUtils.history.clear();
-  await PlacesUtils.history.insert({
-    url: URLs[0],
-    title: "Example Domain 1",
-    visits: [{ date: new Date() }],
-  });
-  await withFirefoxView({}, async browser => {
-    const { document } = browser.contentWindow;
-    is(
-      document.location.href,
-      "about:firefoxview",
-      "The Recent browsing page is showing."
-    );
-    await navigateToViewAndWait(document, "history");
-    let historyComponent = document.querySelector("view-history");
-    await TestUtils.waitForCondition(
-      () => historyComponent.fullyUpdated,
-      "Waiting for the history component to be fully updated"
-    );
-    await TestUtils.waitForCondition(
-      () => historyComponent.lists[0].rowEls.length,
-      "Waiting for the first history list to have row elements"
-    );
-    let firstTabList = historyComponent.lists[0];
-    let firstItem = firstTabList.rowEls[0];
-    let panelList = historyComponent.panelList;
-    EventUtils.synthesizeMouseAtCenter(
-      firstItem.secondaryButtonEl,
-      {},
-      content
-    );
-    info("Context menu button clicked.");
-    await BrowserTestUtils.waitForEvent(panelList, "shown");
-    info("Context menu shown.");
-    Services.fog.testResetFOG();
-    let panelItems = Array.from(panelList.children).filter(
-      panelItem => panelItem.nodeName === "PANEL-ITEM"
-    );
-    let forgetAboutThisSiteOption = panelItems.find(
-      item => item.dataset.l10nId === "firefoxview-history-context-forget-site"
-    );
-    ok(
-      forgetAboutThisSiteOption,
-      "Forget About This Site button is present in the context menu."
-    );
-    let dialogOpened = BrowserTestUtils.promiseAlertDialogOpen(
-      null,
-      "chrome://browser/content/places/clearDataForSite.xhtml",
-      { isSubDialog: true }
-    );
-    EventUtils.synthesizeMouseAtCenter(forgetAboutThisSiteOption, {}, content);
-    info("Forget About This Site context menu option clicked.");
-    let dialog = await dialogOpened;
-    info("Dialog opened.");
-    let removeButton = dialog.document
-      .querySelector("dialog")
-      .getButton("accept");
-    removeButton.click();
-    info("Clear Data button clicked.");
-    await BrowserTestUtils.waitForEvent(dialog, "unload");
-    const contextEvents = Glean.firefoxviewNext.contextMenuTabs.testGetValue();
-    Assert.equal(1, contextEvents.length, "Got one context menu event.");
-    Assert.deepEqual(
-      { menu_action: "forget-about-this-site", data_type: "history" },
-      contextEvents[0].extra
-    );
-    // clean up extra tabs
-    while (gBrowser.tabs.length > 1) {
-      BrowserTestUtils.removeTab(gBrowser.tabs.at(-1));
-    }
+  await withHistoryEntry("forget-about-this-site", async view => {
+    const dialog = await openForgetSiteDialog(view, URLs[0]);
+    await confirmForgetSite(dialog);
   });
 });

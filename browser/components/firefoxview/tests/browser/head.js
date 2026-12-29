@@ -106,6 +106,54 @@ async function navigateToViewAndWait(document, view) {
   }, `Waiting for ${view} to be visible`);
 }
 
+async function openTabRowMenu(card, target, options = {}) {
+  const menu = card.tabContextMenu;
+  const shown = BrowserTestUtils.waitForEvent(menu, "shown");
+  EventUtils.synthesizeMouseAtCenter(target, options, target.documentGlobal);
+  await shown;
+  return menu.panelList;
+}
+
+async function openHistoryRowMenu(view, url) {
+  const row = await TestUtils.waitForCondition(
+    () => view.getNodesInOrder().find(node => node.item.url === url)?.domNode
+  );
+  const shown = BrowserTestUtils.waitForEvent(view.panelList, "shown");
+  EventUtils.synthesizeMouseAtCenter(
+    row.secondaryButtonEl,
+    {},
+    view.documentGlobal
+  );
+  await shown;
+  await view.updateComplete;
+  return view.panelList;
+}
+
+async function openForgetSiteMenu(view, url) {
+  const menu = await openHistoryRowMenu(view, url);
+  return menu.querySelector(
+    '[data-l10n-id="firefoxview-history-context-forget-site"]'
+  );
+}
+
+async function openForgetSiteDialog(view, url) {
+  const option = await openForgetSiteMenu(view, url);
+  Assert.ok(!option.hidden, "A single host-based entry can be forgotten");
+  const opened = BrowserTestUtils.promiseAlertDialogOpen(
+    null,
+    "chrome://browser/content/places/clearDataForSite.xhtml",
+    { isSubDialog: true }
+  );
+  EventUtils.synthesizeMouseAtCenter(option, {}, view.documentGlobal);
+  return opened;
+}
+
+async function confirmForgetSite(dialog) {
+  const closed = BrowserTestUtils.waitForEvent(dialog, "unload");
+  dialog.document.querySelector("dialog").getButton("accept").click();
+  await closed;
+}
+
 /**
  * Switch to the Firefox View tab.
  *

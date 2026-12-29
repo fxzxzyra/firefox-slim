@@ -34,42 +34,6 @@ async function waitUntilRowsMatch(openTabs, cardIndex, expectedURLs) {
   );
 }
 
-async function getContextMenuPanelListForCard(card) {
-  let menuContainer = card.shadowRoot.querySelector(
-    "view-opentabs-contextmenu"
-  );
-  ok(menuContainer, "Found the menuContainer for card");
-  await TestUtils.waitForCondition(
-    () => menuContainer.panelList,
-    "Waiting for the context menu's panel-list to be rendered"
-  );
-  ok(
-    menuContainer.panelList,
-    "Found the panelList in the card's view-opentabs-contextmenu"
-  );
-  return menuContainer.panelList;
-}
-
-async function openContextMenuForItem(tabItem, card) {
-  const root = card.shadowRoot;
-  // Wait for <panel-list> "shown" inside shadowRoot and return live node
-  const shownPromise = BrowserTestUtils.waitForEvent(root, "shown", true, e => {
-    const panelList = e
-      .composedPath()
-      .find(node => node?.localName === "panel-list");
-    if (panelList && panelList.isConnected) {
-      e._panelList = panelList;
-      return true;
-    }
-    return false;
-  });
-  // click on the item's button element (more menu)
-  // and wait for the panel list to be shown
-  tabItem.secondaryButtonEl.click();
-  const event = await shownPromise;
-  return event._panelList || (await getContextMenuPanelListForCard(card));
-}
-
 async function moreMenuSetup(urls) {
   for (let url of urls) {
     await add_new_tab(url);
@@ -144,7 +108,6 @@ add_task(async function test_close_open_tab() {
 add_task(async function test_more_menus() {
   await withFirefoxView({}, async browser => {
     let win = browser.documentGlobal;
-    let shown, menuHidden;
 
     gBrowser.selectedTab = gBrowser.visibleTabs[0];
     Assert.equal(
@@ -172,7 +135,7 @@ add_task(async function test_more_menus() {
     // Move Tab submenu item
     let firstTab = rows[0];
     // Open the panel list (more menu) from the first list item
-    let panelList = await openContextMenuForItem(firstTab, cards[0]);
+    let panelList = await openTabRowMenu(cards[0], firstTab.secondaryButtonEl);
 
     let openTabs = cards[0].ownerDocument.querySelector(
       "view-opentabs[name=opentabs]"
@@ -188,11 +151,8 @@ add_task(async function test_more_menus() {
     let moveTabsSubmenuList = moveTabsPanelItem.shadowRoot.querySelector(
       "panel-list[id=move-tab-menu]"
     );
-    ok(moveTabsSubmenuList, "Move tabs submenu panel list exists");
-
-    // navigate to the "Move tabs" submenu option, and
-    // open it with the right arrow key
-    shown = BrowserTestUtils.waitForEvent(moveTabsSubmenuList, "shown");
+    moveTabsPanelItem.focus();
+    const shown = BrowserTestUtils.waitForEvent(moveTabsSubmenuList, "shown");
     EventUtils.synthesizeKey("KEY_ArrowRight", {});
     await shown;
 
@@ -200,7 +160,7 @@ add_task(async function test_more_menus() {
 
     // click on the first option, which should be "Move to the end" since
     // this is the first tab
-    menuHidden = BrowserTestUtils.waitForEvent(panelList, "hidden");
+    let menuHidden = BrowserTestUtils.waitForEvent(panelList, "hidden");
     let tabChangeRaised = BrowserTestUtils.waitForEvent(
       NonPrivateTabs,
       "TabChange"
@@ -208,7 +168,7 @@ add_task(async function test_more_menus() {
     EventUtils.synthesizeKey("KEY_Enter", {});
     info("Waiting for result of moving a tab via the menu");
     let contextEvents = Glean.firefoxviewNext.contextMenuTabs.testGetValue();
-    Assert.equal(1, contextEvents.length, "Expected one close tab event.");
+    Assert.equal(contextEvents.length, 1, "Expected one context menu event.");
     Assert.deepEqual(
       { menu_action: "move-tab-end", data_type: "opentabs" },
       contextEvents[0].extra
@@ -219,48 +179,29 @@ add_task(async function test_more_menus() {
     Assert.deepEqual(
       getVisibleTabURLs(),
       [TEST_URL2, TEST_URL3, TEST_URL1],
-      "The last tab became the first tab"
+      "The first tab moved to the end"
     );
 
-    // this entire "move tabs" submenu test can be reordered above
-    // closing a tab since it very clearly reveals the issues
-    // outlined in bug 1852622 when there are 3 or more tabs open
-    // and one is moved via the more menus.
     await waitUntilRowsMatch(openTabs, 0, [TEST_URL2, TEST_URL3, TEST_URL1]);
 
-    // Copy Link menu item (copyLink function that's called is a member of Viewpage.mjs)
-    panelList = await openContextMenuForItem(firstTab, cards[0]);
-    firstTab = rows[0];
-    let panelItem = panelList.querySelector(
+    const card = getOpenTabsCards(openTabs)[0];
+    const row = card.tabList.rowEls[0];
+    panelList = await openTabRowMenu(card, row.secondaryButtonEl);
+    const copyLink = panelList.querySelector(
       "panel-item[data-l10n-id=fxviewtabrow-copy-link]"
     );
-    let panelItemButton = panelItem.shadowRoot.querySelector(
-      "button[role=menuitem]"
-    );
-    ok(panelItem, "Copy link panel item exists");
-    ok(
-      panelItemButton,
-      "Copy link panel item button with role=menuitem exists"
-    );
-
     Services.fog.testResetFOG();
-
     menuHidden = BrowserTestUtils.waitForEvent(panelList, "hidden");
-    panelItemButton.click();
-    info("Waiting for menuHidden");
+    await SimpleTest.promiseClipboardChange(TEST_URL2, () => {
+      EventUtils.synthesizeMouseAtCenter(copyLink, {}, copyLink.documentGlobal);
+    });
     await menuHidden;
     contextEvents = Glean.firefoxviewNext.contextMenuTabs.testGetValue();
-    Assert.equal(1, contextEvents.length, "Expected one close tab event.");
+    Assert.equal(contextEvents.length, 1, "Expected one context menu event.");
     Assert.deepEqual(
       { menu_action: "copy-link", data_type: "opentabs" },
       contextEvents[0].extra
     );
-
-    let copiedText = SpecialPowers.getClipboardData(
-      "text/plain",
-      Ci.nsIClipboard.kGlobalClipboard
-    );
-    is(copiedText, TEST_URL2, "The correct url has been copied and pasted");
 
     while (gBrowser.tabs.length > 1) {
       BrowserTestUtils.removeTab(gBrowser.tabs[0]);
