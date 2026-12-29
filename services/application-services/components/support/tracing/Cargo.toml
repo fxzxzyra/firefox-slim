@@ -13,6 +13,3 @@ uniffi = { version = "0.32" }
 
 [dev-dependencies]
 tracing-subscriber = { version = "0.3", default-features = false }
-
-[build-dependencies]
-uniffi = { version = "0.32", features = ["build"] }

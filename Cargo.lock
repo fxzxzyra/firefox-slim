@@ -2998,7 +2998,6 @@ name = "http3server"
 version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
- "bindgen 0.73.1",
  "http",
  "http-body-util",
  "hyper",
