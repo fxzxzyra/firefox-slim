@@ -142,9 +142,6 @@ skip-if = [
 ]
 
 ["test_bug731471.html"]
-skip-if = [
-  "os == 'android' && debug",
-]
 
 ["test_bug764389.html"]
 
@@ -277,9 +274,6 @@ skip-if = [
 support-files = ["../../../../dom/tests/mochitest/fetch/test_fetch_basic.js"]
 
 ["test_spectre_mitigations.html"]
-skip-if = [
-  "os == 'android'", # Fission situation on Android is more complicated.
-]
 
 ["test_weakRefs.html"]
 

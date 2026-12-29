@@ -2,43 +2,20 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#include "mozilla/Sprintf.h"
+#include <stdio.h>
 
 #include "nsContentUtils.h"
-#include "nsThreadUtils.h"
 #include "xpcprivate.h"
 
 #include "js/friend/DumpFunctions.h"  // JS::FormatStackDump
 
-#ifdef XP_WIN
-#  include <windows.h>
-
-#  include "nsPrintfCString.h"
-#endif
-
-#ifdef ANDROID
-#  include <android/log.h>
-#endif
-
-static void DebugDump(const char* str) {
-#ifdef XP_WIN
-  if (IsDebuggerPresent()) {
-    nsPrintfCString output("%s\n", str);
-    OutputDebugStringA(output.get());
-  }
-#elif defined(ANDROID)
-  __android_log_print(ANDROID_LOG_DEBUG, "Gecko", "%s\n", str);
-#endif
-  printf("%s\n", str);
-}
-
 bool xpc_DumpJSStack(bool showArgs, bool showLocals, bool showThisProps) {
   JSContext* cx = nsContentUtils::GetCurrentJSContext();
   if (!cx) {
-    printf("there is no JSContext on the stack!\n");
+    puts("there is no JSContext on the stack!");
   } else if (JS::UniqueChars buf =
                  xpc_PrintJSStack(cx, showArgs, showLocals, showThisProps)) {
-    DebugDump(buf.get());
+    puts(buf.get());
   }
   return true;
 }
@@ -50,7 +27,7 @@ JS::UniqueChars xpc_PrintJSStack(JSContext* cx, bool showArgs, bool showLocals,
   JS::UniqueChars buf =
       JS::FormatStackDump(cx, showArgs, showLocals, showThisProps);
   if (!buf) {
-    DebugDump("Failed to format JavaScript stack for dump");
+    puts("Failed to format JavaScript stack for dump");
   }
 
   state.restore();

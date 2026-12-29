@@ -68,11 +68,6 @@ function testAll(sameOrigin) {
   var props = [];
   for (var prop in window) { props.push(prop); }
 
-  // On android, this appears to be on the window but not on the iframe. It's
-  // not really relevant to this test, so just skip it.
-  if (props.includes('crypto'))
-    props.splice(props.indexOf('crypto'), 1);
-
   // Add the named grand-child, since that won't appear on our window.
   props.push('subframe');
 

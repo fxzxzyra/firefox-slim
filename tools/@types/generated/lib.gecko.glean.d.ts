@@ -6470,7 +6470,6 @@ interface GleanImpl {
     storageSqlite: GleanMemoryDistribution;
     total: GleanMemoryDistribution;
     unique: Record<string, GleanMemoryDistribution>;
-    uniqueContentStartup: GleanMemoryDistribution;
     vsize: GleanMemoryDistribution;
     vsizeMaxContiguous: GleanMemoryDistribution;
   }

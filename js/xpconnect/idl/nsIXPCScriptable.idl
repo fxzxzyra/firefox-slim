@@ -7,10 +7,6 @@
 #include "nsIClassInfo.idl"
 
 %{C++
-#ifdef XP_WIN
-#undef GetClassName
-#endif
-
 #include "js/TypeDecls.h"
 
 namespace JS {

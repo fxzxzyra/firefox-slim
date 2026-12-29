@@ -139,16 +139,6 @@
 #include "js/TracingAPI.h"
 #include "js/WeakMapPtr.h"
 
-#ifdef XP_WIN
-// Nasty MS defines
-#  ifdef GetClassInfo
-#    undef GetClassInfo
-#  endif
-#  ifdef GetClassName
-#    undef GetClassName
-#  endif
-#endif /* XP_WIN */
-
 namespace mozilla {
 namespace dom {
 class AutoEntryScript;
@@ -485,7 +475,6 @@ class XPCJSRuntime final : public mozilla::CycleCollectedJSRuntime {
     return mStrings[index];
   }
 
-  virtual bool UsefulToMergeZones() const override;
   void TraceAdditionalNativeBlackRoots(JSTracer* trc) override;
   void TraceAdditionalNativeGrayRoots(JSTracer* aTracer) override;
   void TraverseAdditionalNativeRoots(

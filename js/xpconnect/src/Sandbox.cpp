@@ -188,28 +188,13 @@ static bool SandboxDump(JSContext* cx, unsigned argc, Value* vp) {
   }
 
   JS::UniqueChars utf8str = JS_EncodeStringToUTF8(cx, str);
-  char* cstr = utf8str.get();
-  if (!cstr) {
+  if (!utf8str) {
     return false;
   }
 
-#if defined(XP_MACOSX)
-  // Be nice and convert all \r to \n.
-  char* c = cstr;
-  char* cEnd = cstr + strlen(cstr);
-  while (c < cEnd) {
-    if (*c == '\r') {
-      *c = '\n';
-    }
-    c++;
-  }
-#endif
   MOZ_LOG(nsContentUtils::DOMDumpLog(), mozilla::LogLevel::Debug,
-          ("[Sandbox.Dump] %s", cstr));
-#ifdef ANDROID
-  __android_log_write(ANDROID_LOG_INFO, "GeckoDump", cstr);
-#endif
-  fputs(cstr, stdout);
+          ("[Sandbox.Dump] %s", utf8str.get()));
+  fputs(utf8str.get(), stdout);
   fflush(stdout);
   args.rval().setBoolean(true);
   return true;

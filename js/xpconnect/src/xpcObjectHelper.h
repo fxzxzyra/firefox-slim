@@ -5,13 +5,6 @@
 #ifndef xpcObjectHelper_h
 #define xpcObjectHelper_h
 
-// Including 'windows.h' will #define GetClassInfo to something else.
-#ifdef XP_WIN
-#  ifdef GetClassInfo
-#    undef GetClassInfo
-#  endif
-#endif
-
 #include "mozilla/Attributes.h"
 
 #include <stdint.h>

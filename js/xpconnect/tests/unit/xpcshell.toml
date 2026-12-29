@@ -206,9 +206,6 @@ support-files = [
 ["test_defineESModuleGetters_options.js"]
 
 ["test_defineESModuleGetters_options_worker.js"]
-skip-if = [
-  "os == 'android' && os_version == '14' && arch == 'x86_64'",
-]
 
 ["test_envChain_frameScript.js"]
 
@@ -239,9 +236,6 @@ skip-if = [
 ["test_import_attributes.js"]
 
 ["test_import_attributes_worker.js"]
-skip-if = [
-  "os == 'android' && os_version == '14' && arch == 'x86_64'",
-]
 
 ["test_import_data.js"]
 
@@ -256,21 +250,12 @@ skip-if = [
 ["test_import_global_contextual.js"]
 
 ["test_import_global_contextual_worker.js"]
-skip-if = [
-  "os == 'android' && os_version == '14' && arch == 'x86_64'",
-]
 
 ["test_import_global_current.js"]
 
 ["test_import_global_current_worker.js"]
-skip-if = [
-  "os == 'android' && os_version == '14' && arch == 'x86_64'",
-]
 
 ["test_import_global_worker.js"]
-skip-if = [
-  "os == 'android' && os_version == '14' && arch == 'x86_64'",
-]
 
 ["test_import_stack.js"]
 skip-if = [

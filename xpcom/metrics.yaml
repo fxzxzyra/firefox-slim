@@ -901,23 +901,6 @@ memory:
       - memshrink-telemetry-alerts@mozilla.com
     expires: never
 
-  unique_content_startup:
-    type: memory_distribution
-    description: >
-      Unique Set Size of Content Process at Startup (KB)
-
-      This metric was generated to correspond to the Legacy Telemetry
-      exponential histogram MEMORY_UNIQUE_CONTENT_STARTUP.
-    memory_unit: kilobyte
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1494827
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1494827
-    notification_emails:
-      - amccreight@mozilla.com
-      - memshrink-telemetry-alerts@mozilla.com
-    expires: never
-
 event:
   longtask:
     type: labeled_timing_distribution

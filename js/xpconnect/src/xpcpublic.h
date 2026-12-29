@@ -828,7 +828,7 @@ extern void GetCurrentRealmName(JSContext*, nsCString& name);
 nsCString GetFunctionName(JSContext* cx, JS::Handle<JSObject*> obj);
 
 // We need an exact page size only if we run the binary in automation.
-#if (defined(XP_DARWIN) && defined(__aarch64__)) || defined(__loongarch__)
+#ifdef __loongarch__
 const size_t kAutomationPageSize = 16384;
 #else
 const size_t kAutomationPageSize = 4096;
