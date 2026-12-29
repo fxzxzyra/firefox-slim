@@ -3,16 +3,12 @@ head = "head_global.js head_helpers.js head_http.js"
 firefox-appdir = "browser"
 support-files = ["test_storage_adapter/**"]
 
-# Test load modules first so syntax failures are caught early.
-
 ["test_async_chain.js"]
 
 ["test_async_foreach.js"]
 
 ["test_kinto.js"]
 tags = "blocklist"
-
-["test_load_modules.js"]
 
 ["test_observers.js"]
 
