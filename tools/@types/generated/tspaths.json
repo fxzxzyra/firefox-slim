@@ -5242,9 +5242,6 @@
       "resource://gre/modules/FormHistoryAutoComplete.sys.mjs": [
         "../../../toolkit/components/satchel/FormHistoryAutoComplete.sys.mjs"
       ],
-      "resource://gre/modules/FormSecurity.sys.mjs": [
-        "../../../toolkit/components/satchel/integrations/FormSecurity.sys.mjs"
-      ],
       "resource://gre/modules/GMPInstallManager.sys.mjs": [
         "../../../toolkit/modules/GMPInstallManager.sys.mjs"
       ],

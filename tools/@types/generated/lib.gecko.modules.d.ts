@@ -671,7 +671,6 @@ export interface Modules {
   "resource://gre/modules/FirstStartup.sys.mjs": typeof import("resource://gre/modules/FirstStartup.sys.mjs"),
   "resource://gre/modules/FormHistory.sys.mjs": typeof import("resource://gre/modules/FormHistory.sys.mjs"),
   "resource://gre/modules/FormHistoryAutoComplete.sys.mjs": typeof import("resource://gre/modules/FormHistoryAutoComplete.sys.mjs"),
-  "resource://gre/modules/FormSecurity.sys.mjs": typeof import("resource://gre/modules/FormSecurity.sys.mjs"),
   "resource://gre/modules/GMPInstallManager.sys.mjs": typeof import("resource://gre/modules/GMPInstallManager.sys.mjs"),
   "resource://gre/modules/GMPUtils.sys.mjs": typeof import("resource://gre/modules/GMPUtils.sys.mjs"),
   "resource://gre/modules/Geometry.sys.mjs": typeof import("resource://gre/modules/Geometry.sys.mjs"),

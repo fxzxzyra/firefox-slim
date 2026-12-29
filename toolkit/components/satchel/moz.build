@@ -31,7 +31,6 @@ EXTRA_JS_MODULES += [
     "FormHistory.sys.mjs",
     "FormHistoryAutoComplete.sys.mjs",
     "FormHistoryStartup.sys.mjs",
-    "integrations/FormSecurity.sys.mjs",
     "integrations/WebAuthnFeature.sys.mjs",
 ]
 

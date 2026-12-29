@@ -8,7 +8,6 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   FormHistory: "resource://gre/modules/FormHistory.sys.mjs",
-  isInsecurePasswordField: "resource://gre/modules/FormSecurity.sys.mjs",
   FormHistoryAutoCompleteResult:
     "resource://gre/modules/FormHistoryAutoComplete.sys.mjs",
 
@@ -41,6 +40,44 @@ function log(message) {
     return;
   }
   Services.console.logStringMessage("satchelFormListener: " + message);
+}
+
+function isInsecurePasswordField(input) {
+  if (!input.hasBeenTypePassword) {
+    return false;
+  }
+
+  const window = input.documentGlobal;
+  let isSafePage = window.isSecureContext;
+  if (
+    !isSafePage &&
+    Services.prefs.getBoolPref(
+      "security.insecure_field_warning.ignore_local_ip_address"
+    )
+  ) {
+    isSafePage =
+      input.nodePrincipal.isLocalIpAddress &&
+      window.windowGlobalChild.windowContext.topWindowContext.isLocalIP;
+  }
+  if (!isSafePage) {
+    return true;
+  }
+
+  if (!input.form) {
+    return false;
+  }
+  const uri = Services.io.newURI(input.form.action || input.baseURI);
+  if (!uri.schemeIs("http")) {
+    return false;
+  }
+  const principal = Services.scriptSecurityManager.createContentPrincipal(
+    uri,
+    {}
+  );
+  return !(
+    principal.isOriginPotentiallyTrustworthy ||
+    (input.nodePrincipal.isLocalIpAddress && principal.isLocalIpAddress)
+  );
 }
 
 export class FormHistoryChild extends JSWindowActorChild {
@@ -226,7 +263,7 @@ export class FormHistoryChild extends JSWindowActorChild {
     );
 
     const fixedEntries = this.getDataListSuggestions(input);
-    if (lazy.isInsecurePasswordField(input)) {
+    if (isInsecurePasswordField(input)) {
       fixedEntries.unshift({
         style: "insecureWarning",
         value: "",
