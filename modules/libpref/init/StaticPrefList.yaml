@@ -13262,19 +13262,6 @@
   value: true
   mirror: always
 
-# The timeout used when calling DhcpRequestParams. The call may sometimes hang
-# after resuming from suspend.
-- name: network.proxy.dhcp_wpad_timeout_sec
-  type: AtomicFloat
-  value: 5.0
-  mirror: always
-
-# When true, we only allow one outstanding GetPacFromDHCP runnable
-- name: network.proxy.dhcp_wpad_only_one_outstanding
-  type: RelaxedAtomicBool
-  value: true
-  mirror: always
-
 # Allow CookieJarSettings to be unblocked for channels without a document.
 # This is for testing only.
 - name: network.cookieJarSettings.unblocked_for_testing
@@ -13931,11 +13918,6 @@
 #else
   value: true
 #endif
-  mirror: always
-
-- name: network.proxy.detect_system_proxy_changes
-  type: RelaxedAtomicBool
-  value: false
   mirror: always
 
 # If all non-direct proxies have failed, we retry all of them in case they

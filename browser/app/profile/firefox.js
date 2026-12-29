@@ -737,8 +737,6 @@ pref("privacy.authPromptSpoofingProtection",         true);
 // Enable GPC in private browsing mode
 pref("privacy.globalprivacycontrol.pbmode.enabled", true);
 
-pref("network.proxy.share_proxy_settings",  false); // use the same proxy settings for all protocols
-
 // simple gestures support
 pref("browser.gesture.swipe.left", "Browser:BackOrBackDuplicate");
 pref("browser.gesture.swipe.right", "Browser:ForwardOrForwardDuplicate");
