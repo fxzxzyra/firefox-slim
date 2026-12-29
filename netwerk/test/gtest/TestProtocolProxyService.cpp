@@ -2,10 +2,8 @@
 #include "gtest/gtest.h"
 #include "mozilla/Preferences.h"
 #include "nsCOMPtr.h"
-#include "nsISystemProxySettings.h"
-#include "nsNetCID.h"
+#include "ProxyUtils.h"
 #include "nsNetUtil.h"
-#include "nsServiceManagerUtils.h"
 #include "nsString.h"
 #include "prenv.h"
 
@@ -34,47 +32,48 @@ TEST(TestProtocolProxyService, Loopback)
 
 TEST(TestProtocolProxyService, Proxy_Env_Vars)
 {
-  nsCOMPtr<nsISystemProxySettings> systemProxy =
-      do_GetService(NS_SYSTEMPROXYSETTINGS_CONTRACTID);
-  ASSERT_TRUE(systemProxy != nullptr);
-
-  auto CheckProxy = [&](const char* url, const char* expected) {
+  auto CheckProxy = [](const char* url, int32_t aExpectedPort) {
+    SCOPED_TRACE(url);
     nsCOMPtr<nsIURI> uri;
     ASSERT_EQ(NS_NewURI(getter_AddRefs(uri), url), NS_OK);
-    nsAutoCString spec, scheme, host;
+    nsAutoCString scheme, host;
     int32_t port = -1;
-    uri->GetSpec(spec);
     uri->GetScheme(scheme);
     uri->GetHost(host);
     uri->GetPort(&port);
 
-    nsAutoCString result;
-    nsresult rv = systemProxy->GetProxyForURI(spec, scheme, host, port, result);
-    ASSERT_EQ(rv, NS_OK);
-    // Check if result contains expected string.
-    EXPECT_TRUE(result.Find(expected) != kNotFound)
-        << "URL: " << url << ", Result: " << result.get()
-        << ", Expected: " << expected;
+    toolkit::system::ProxyEndpoint endpoint;
+    ASSERT_EQ(
+        toolkit::system::GetProxyFromEnvironment(scheme, host, port, endpoint),
+        NS_OK);
+    using Type = toolkit::system::ProxyEndpoint::Type;
+    if (aExpectedPort == -1) {
+      EXPECT_EQ(endpoint.mType, Type::Direct);
+    } else {
+      EXPECT_EQ(endpoint.mType, Type::Http);
+      EXPECT_EQ(endpoint.mPort, aExpectedPort);
+      EXPECT_TRUE(endpoint.mHost.EqualsLiteral("127.0.0.1"));
+    }
   };
 
   // 1. HTTP Proxy
   {
     PR_SetEnv("http_proxy=http://127.0.0.1:8080");
-    CheckProxy("http://example.com", "PROXY 127.0.0.1:8080");
+    CheckProxy("http://example.com", 8080);
     PR_SetEnv("http_proxy=");
   }
 
   // 2. HTTPS Proxy
   {
     PR_SetEnv("https_proxy=http://127.0.0.1:8443");
-    CheckProxy("https://example.com", "PROXY 127.0.0.1:8443");
+    CheckProxy("https://example.com", 8443);
     PR_SetEnv("https_proxy=");
   }
 
   // 3. All Proxy (fallback)
   {
     PR_SetEnv("all_proxy=http://127.0.0.1:9090");
-    CheckProxy("ftp://example.com", "PROXY 127.0.0.1:9090");
+    CheckProxy("ftp://example.com", 9090);
     PR_SetEnv("all_proxy=");
   }
 
@@ -84,11 +83,11 @@ TEST(TestProtocolProxyService, Proxy_Env_Vars)
     PR_SetEnv("no_proxy=example.com,.test.com");
 
     // Matches example.com
-    CheckProxy("http://example.com", "DIRECT");
+    CheckProxy("http://example.com", -1);
     // Matches .test.com suffix
-    CheckProxy("http://sub.test.com", "DIRECT");
+    CheckProxy("http://sub.test.com", -1);
     // Does not match
-    CheckProxy("http://other.com", "PROXY 127.0.0.1:8080");
+    CheckProxy("http://other.com", 8080);
 
     PR_SetEnv("http_proxy=");
     PR_SetEnv("no_proxy=");
@@ -100,11 +99,11 @@ TEST(TestProtocolProxyService, Proxy_Env_Vars)
     PR_SetEnv("no_proxy=example.com:8080");
 
     // Matches example.com:8080
-    CheckProxy("http://example.com:8080", "DIRECT");
+    CheckProxy("http://example.com:8080", -1);
     // Does not match example.com on default port (80)
-    CheckProxy("http://example.com", "PROXY 127.0.0.1:8080");
+    CheckProxy("http://example.com", 8080);
     // Does not match example.com:9090
-    CheckProxy("http://example.com:9090", "PROXY 127.0.0.1:8080");
+    CheckProxy("http://example.com:9090", 8080);
 
     PR_SetEnv("http_proxy=");
     PR_SetEnv("no_proxy=");
@@ -117,15 +116,15 @@ TEST(TestProtocolProxyService, Proxy_Env_Vars)
     PR_SetEnv("no_proxy=exact.com:9443,wildcard.com");
 
     // Matches exact.com:9443
-    CheckProxy("https://exact.com:9443", "DIRECT");
+    CheckProxy("https://exact.com:9443", -1);
     // Does not match exact.com on default HTTPS port
-    CheckProxy("https://exact.com", "PROXY 127.0.0.1:8443");
+    CheckProxy("https://exact.com", 8443);
     // Does not match exact.com on a different port
-    CheckProxy("https://exact.com:8443", "PROXY 127.0.0.1:8443");
+    CheckProxy("https://exact.com:8443", 8443);
     // Matches wildcard.com on any port
-    CheckProxy("http://wildcard.com", "DIRECT");
-    CheckProxy("http://wildcard.com:8080", "DIRECT");
-    CheckProxy("https://wildcard.com:443", "DIRECT");
+    CheckProxy("http://wildcard.com", -1);
+    CheckProxy("http://wildcard.com:8080", -1);
+    CheckProxy("https://wildcard.com:443", -1);
 
     PR_SetEnv("http_proxy=");
     PR_SetEnv("https_proxy=");
@@ -135,25 +134,25 @@ TEST(TestProtocolProxyService, Proxy_Env_Vars)
   // 7. WebSocket (ws -> http_proxy)
   {
     PR_SetEnv("http_proxy=http://127.0.0.1:8080");
-    CheckProxy("ws://example.com", "PROXY 127.0.0.1:8080");
+    CheckProxy("ws://example.com", 8080);
     PR_SetEnv("http_proxy=");
   }
 
   // 8. WebSocket Secure (wss -> https_proxy)
   {
     PR_SetEnv("https_proxy=http://127.0.0.1:8443");
-    CheckProxy("wss://example.com", "PROXY 127.0.0.1:8443");
+    CheckProxy("wss://example.com", 8443);
     PR_SetEnv("https_proxy=");
   }
 
   // 9. default port
   {
     PR_SetEnv("http_proxy=http://127.0.0.1");
-    CheckProxy("http://example.com", "PROXY 127.0.0.1");
+    CheckProxy("http://example.com", 80);
     PR_SetEnv("http_proxy=");
 
     PR_SetEnv("https_proxy=http://127.0.0.1");
-    CheckProxy("https://example.com", "PROXY 127.0.0.1");
+    CheckProxy("https://example.com", 80);
     PR_SetEnv("https_proxy=");
   }
 }

@@ -103,7 +103,6 @@ XPIDL_SOURCES += [
     "nsIStreamTransportService.idl",
     "nsISuspendableChannelWrapper.idl",
     "nsISyncStreamListener.idl",
-    "nsISystemProxySettings.idl",
     "nsIThreadRetargetableRequest.idl",
     "nsIThreadRetargetableStreamListener.idl",
     "nsIThrottledInputChannel.idl",
@@ -315,6 +314,7 @@ LOCAL_INCLUDES += [
     "/netwerk/socket",
     "/netwerk/url-classifier",
     "/security/manager/ssl",
+    "/toolkit/system/commonproxy",
     "/xpcom/components",
 ]
 

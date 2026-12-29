@@ -27,10 +27,7 @@ DIRS += [
 DIRS += ["xre"]
 
 DIRS += ["mozapps/handling"]
-DIRS += [
-    "system/commonproxy",
-    "system/unixproxy",
-]
+DIRS += ["system/commonproxy"]
 
 TEST_HARNESS_FILES.testing.mochitest.browser.toolkit.crashreporter.test.browser += [
     "crashreporter/test/browser/crashreport.sjs",

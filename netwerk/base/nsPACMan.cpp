@@ -16,7 +16,6 @@
 #include "nsIPrefBranch.h"
 #include "nsIPromptFactory.h"
 #include "nsIProtocolProxyService.h"
-#include "nsISystemProxySettings.h"
 #include "nsNetUtil.h"
 #include "nsThreadUtils.h"
 
@@ -36,14 +35,6 @@ LazyLogModule gProxyLog("proxy");
 // this will be set to true so we don't dispatch another task
 // until the pending one is complete.
 static Atomic<bool> sGetOptionInProgress(false);
-
-// These pointers are declared in nsProtocolProxyService.cpp
-extern const char kProxyType_HTTPS[];
-extern const char kProxyType_DIRECT[];
-
-// The PAC thread does evaluations of both PAC files and
-// nsISystemProxySettings because they can both block the calling thread and we
-// don't want that on the main thread
 
 // Check to see if the underlying request was not an error page in the case of
 // a HTTP request.  For other types of channels, just return true.
@@ -120,10 +111,8 @@ class ExecuteCallback final : public Runnable {
 
   void SetPACString(const nsACString& pacString) { mPACString = pacString; }
 
-  void SetPACURL(const nsACString& pacURL) { mPACURL = pacURL; }
-
   NS_IMETHOD Run() override {
-    mCallback->OnQueryComplete(mStatus, mPACString, mPACURL);
+    mCallback->OnQueryComplete(mStatus, mPACString);
     mCallback = nullptr;
     return NS_OK;
   }
@@ -132,7 +121,6 @@ class ExecuteCallback final : public Runnable {
   RefPtr<nsPACManCallback> mCallback;
   nsresult mStatus;
   nsCString mPACString;
-  nsCString mPACURL;
 };
 
 //-----------------------------------------------------------------------------
@@ -312,41 +300,19 @@ class ExecutePACThreadAction final : public Runnable {
 //-----------------------------------------------------------------------------
 
 PendingPACQuery::PendingPACQuery(nsPACMan* pacMan, nsIURI* uri,
-                                 nsPACManCallback* callback, uint32_t flags,
-                                 bool mainThreadResponse)
+                                 nsPACManCallback* callback)
     : Runnable("net::PendingPACQuery"),
-      mPort(0),
-      mFlags(flags),
       mPACMan(pacMan),
-      mCallback(callback),
-      mOnMainThreadOnly(mainThreadResponse) {
+      mCallback(callback) {
   uri->GetAsciiSpec(mSpec);
   uri->GetAsciiHost(mHost);
-  uri->GetScheme(mScheme);
-  uri->GetPort(&mPort);
 }
 
 void PendingPACQuery::Complete(nsresult status, const nsACString& pacString) {
   if (!mCallback) return;
   RefPtr<ExecuteCallback> runnable = new ExecuteCallback(mCallback, status);
   runnable->SetPACString(pacString);
-  if (mOnMainThreadOnly) {
-    mPACMan->Dispatch(runnable.forget());
-  } else {
-    runnable->Run();
-  }
-}
-
-void PendingPACQuery::UseAlternatePACFile(const nsACString& pacURL) {
-  if (!mCallback) return;
-
-  RefPtr<ExecuteCallback> runnable = new ExecuteCallback(mCallback, NS_OK);
-  runnable->SetPACURL(pacURL);
-  if (mOnMainThreadOnly) {
-    mPACMan->Dispatch(runnable.forget());
-  } else {
-    runnable->Run();
-  }
+  mPACMan->Dispatch(runnable.forget());
 }
 
 NS_IMETHODIMP
@@ -375,6 +341,7 @@ nsPACMan::nsPACMan(nsISerialEventTarget* mainThreadEventTarget)
       mWPADOverDHCPEnabled(false),
       mProxyConfigType(0) {
   MOZ_ASSERT(NS_IsMainThread(), "pacman must be created on main thread");
+  mDHCPClient = do_GetService(NS_DHCPCLIENT_CONTRACTID);
   mIncludePath = Preferences::GetBool(kPACIncludePath, false);
   mPAC = std::make_unique<ProxyAutoConfig>();
   if (!sThreadLocalSetup) {
@@ -453,9 +420,8 @@ nsresult nsPACMan::DispatchToPAC(already_AddRefed<nsIRunnable> aEvent,
   }
 }
 
-nsresult nsPACMan::AsyncGetProxyForURI(nsIURI* uri, nsPACManCallback* callback,
-                                       uint32_t flags,
-                                       bool mainThreadResponse) {
+nsresult nsPACMan::AsyncGetProxyForURI(nsIURI* uri,
+                                       nsPACManCallback* callback) {
   LOG(("nsPACMan::AsyncGetProxyForURI"));
   MOZ_ASSERT(NS_IsMainThread(), "wrong thread");
   if (mShutdown) return NS_ERROR_NOT_AVAILABLE;
@@ -469,7 +435,7 @@ nsresult nsPACMan::AsyncGetProxyForURI(nsIURI* uri, nsPACManCallback* callback,
   }
 
   RefPtr<PendingPACQuery> query =
-      new PendingPACQuery(this, uri, callback, flags, mainThreadResponse);
+      new PendingPACQuery(this, uri, callback);
 
   if (IsPACURI(uri)) {
     // deal with this directly instead of queueing it
@@ -494,13 +460,6 @@ nsresult nsPACMan::PostQuery(PendingPACQuery* query) {
   mPendingQ.insertBack(addref.forget().take());
   ProcessPendingQ();
   return NS_OK;
-}
-
-// check if proxy settings are configured for WPAD
-bool IsProxyConfigValidForWPAD(int proxyConfigType, bool wpadSystemSettings) {
-  return proxyConfigType == nsIProtocolProxyService::PROXYCONFIG_WPAD ||
-         (proxyConfigType == nsIProtocolProxyService::PROXYCONFIG_SYSTEM &&
-          wpadSystemSettings);
 }
 
 nsresult nsPACMan::LoadPACFromURI(const nsACString& aSpec) {
@@ -543,7 +502,7 @@ nsresult nsPACMan::LoadPACFromURI(const nsACString& aSpec,
     if (NS_FAILED(rv)) {
       return rv;
     }
-    if (!IsProxyConfigValidForWPAD(mProxyConfigType, mAutoDetect)) {
+    if (mProxyConfigType != nsIProtocolProxyService::PROXYCONFIG_WPAD) {
       LOG(
           ("LoadPACFromURI - Aborting WPAD autodetection because the pref "
            "doesn't match anymore"));
@@ -635,7 +594,7 @@ nsresult nsPACMan::ConfigureWPAD(nsACString& aSpec) {
   LOG(("nsPACMan::ConfigureWPAD(%s)", PromiseFlatCString(aSpec).get()));
   MOZ_ASSERT(!NS_IsMainThread(), "wrong thread");
 
-  if (!IsProxyConfigValidForWPAD(mProxyConfigType, mAutoDetect)) {
+  if (mProxyConfigType != nsIProtocolProxyService::PROXYCONFIG_WPAD) {
     LOG(
         ("ConfigureWPAD - Aborting WPAD autodetection because the pref "
          "doesn't match anymore"));
@@ -856,53 +815,12 @@ bool nsPACMan::ProcessPending() {
     return true;
   }
 
-  nsAutoCString pacString;
-  bool completed = false;
   mInProgress = true;
-  nsAutoCString PACURI;
-
-  // first we need to consider the system proxy changing the pac url
-  if (mSystemProxySettings &&
-      NS_SUCCEEDED(mSystemProxySettings->GetPACURI(PACURI)) &&
-      !PACURI.IsEmpty() && !PACURI.Equals(mPACURISpec)) {
-    query->UseAlternatePACFile(PACURI);
-    LOG(("Use PAC from system settings: %s\n", PACURI.get()));
-    completed = true;
-  }
-
-  // now try the system proxy settings for this particular url if
-  // PAC was not specified
-  if (!completed && mSystemProxySettings && PACURI.IsEmpty() &&
-      NS_SUCCEEDED(mSystemProxySettings->GetProxyForURI(
-          query->mSpec, query->mScheme, query->mHost, query->mPort,
-          pacString))) {
-    if (query->mFlags & nsIProtocolProxyService::RESOLVE_PREFER_SOCKS_PROXY &&
-        query->mFlags & nsIProtocolProxyService::RESOLVE_PREFER_HTTPS_PROXY) {
-      if (StringBeginsWith(pacString, nsDependentCString(kProxyType_DIRECT),
-                           nsCaseInsensitiveUTF8StringComparator)) {
-        // DIRECT indicates that system proxy settings are not configured to use
-        // SOCKS proxy. Try https proxy as a secondary preferrable proxy. This
-        // is mainly for websocket whose precedence is SOCKS > HTTPS > DIRECT.
-        NS_SUCCEEDED(mSystemProxySettings->GetProxyForURI(
-            query->mSpec, nsDependentCString(kProxyType_HTTPS), query->mHost,
-            query->mPort, pacString));
-      }
-    }
-    LOG(("Use proxy from system settings: %s\n", pacString.get()));
-    query->Complete(NS_OK, pacString);
-    completed = true;
-  }
-
-  // the systemproxysettings didn't complete the resolution. try via PAC
-  if (!completed) {
-    auto callback = [query(query)](nsresult aStatus,
-                                   const nsACString& aResult) {
-      LOG(("Use proxy from PAC: %s\n", PromiseFlatCString(aResult).get()));
-      query->Complete(aStatus, aResult);
-    };
-    mPAC->GetProxyForURIWithCallback(query->mSpec, query->mHost,
-                                     std::move(callback));
-  }
+  mPAC->GetProxyForURIWithCallback(
+      query->mSpec, query->mHost,
+      [query](nsresult aStatus, const nsACString& aResult) {
+        query->Complete(aStatus, aResult);
+      });
 
   mInProgress = false;
   return true;
@@ -1039,12 +957,6 @@ nsPACMan::AsyncOnChannelRedirect(nsIChannel* oldChannel, nsIChannel* newChannel,
   // the proxy and actually fetch the pac file.
 
   callback->OnRedirectVerifyCallback(NS_OK);
-  return NS_OK;
-}
-
-nsresult nsPACMan::Init(nsISystemProxySettings* systemProxySettings) {
-  mSystemProxySettings = systemProxySettings;
-  mDHCPClient = do_GetService(NS_DHCPCLIENT_CONTRACTID);
   return NS_OK;
 }
 

@@ -81,6 +81,7 @@ LOCAL_INCLUDES += [
     "/netwerk/dns",
     "/netwerk/protocol/http",
     "/third_party/jsoncpp/include",
+    "/toolkit/system/commonproxy",
     "/xpcom/tests/gtest",
 ]
 

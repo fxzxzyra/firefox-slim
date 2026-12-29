@@ -21,7 +21,6 @@
 #include "nsString.h"
 #include "nsThreadUtils.h"
 
-class nsISystemProxySettings;
 class nsIDHCPClient;
 class nsIThread;
 
@@ -44,39 +43,26 @@ class NS_NO_VTABLE nsPACManCallback : public nsISupports {
    * @param pacString
    *        This parameter holds the value of the PAC string.  It is empty when
    *        status is a failure code.
-   * @param newPACURL
-   *        This parameter holds the URL of a new PAC file that should be loaded
-   *        before the query is evaluated again. At least one of pacString and
-   *        newPACURL should be 0 length.
    */
-  virtual void OnQueryComplete(nsresult status, const nsACString& pacString,
-                               const nsACString& newPACURL) = 0;
+  virtual void OnQueryComplete(nsresult status, const nsACString& pacString) = 0;
 };
 
 class PendingPACQuery final : public Runnable,
                               public LinkedListElement<PendingPACQuery> {
  public:
-  PendingPACQuery(nsPACMan* pacMan, nsIURI* uri, nsPACManCallback* callback,
-                  uint32_t flags, bool mainThreadResponse);
+  PendingPACQuery(nsPACMan* pacMan, nsIURI* uri, nsPACManCallback* callback);
 
   // can be called from either thread
   void Complete(nsresult status, const nsACString& pacString);
-  void UseAlternatePACFile(const nsACString& pacURL);
 
   nsCString mSpec;
-  nsCString mScheme;
   nsCString mHost;
-  int32_t mPort;
-  uint32_t mFlags;
 
   NS_IMETHOD Run(void) override; /* Runnable */
 
  private:
   nsPACMan* mPACMan;  // weak reference
-
- private:
   RefPtr<nsPACManCallback> mCallback;
-  bool mOnMainThreadOnly;
 };
 
 /**
@@ -110,14 +96,8 @@ class nsPACMan final : public nsIStreamLoaderObserver,
    *        The URI to query.
    * @param callback
    *        The callback to run once the PAC result is available.
-   * @param flags
-   *        A bit-wise combination of the RESOLVE_ flags defined above.  Pass
-   *        0 to specify the default behavior.
-   * @param mustCallbackOnMainThread
-   *        If set to false the callback can be made from the PAC thread
    */
-  nsresult AsyncGetProxyForURI(nsIURI* uri, nsPACManCallback* callback,
-                               uint32_t flags, bool mainThreadResponse);
+  nsresult AsyncGetProxyForURI(nsIURI* uri, nsPACManCallback* callback);
 
   /**
    * This method may be called to reload the PAC file.  While we are loading
@@ -125,8 +105,7 @@ class nsPACMan final : public nsIStreamLoaderObserver,
    * processed once the PAC file finishes loading.
    *
    * @param aSpec
-   *        The non normalized uri spec of this URI used for comparison with
-   *        system proxy settings to determine if the PAC uri has changed.
+   *        The PAC URL, or an empty string for auto-detection.
    */
   nsresult LoadPACFromURI(const nsACString& aSpec);
 
@@ -167,7 +146,6 @@ class nsPACMan final : public nsIStreamLoaderObserver,
 
   bool IsUsingWPAD() { return mAutoDetect; }
 
-  nsresult Init(nsISystemProxySettings*);
   static nsPACMan* sInstance;
 
   // PAC thread operations only
@@ -211,8 +189,7 @@ class nsPACMan final : public nsIStreamLoaderObserver,
    * processed once the PAC file finishes loading.
    *
    * @param aSpec
-   *        The non normalized uri spec of this URI used for comparison with
-   *        system proxy settings to determine if the PAC uri has changed.
+   *        The PAC URL, or an empty string for auto-detection.
    * @param aResetLoadFailureCount
    *        A flag saying whether the exponential back-off for attempting to
    * reload the PAC should be reset.
@@ -260,7 +237,6 @@ class nsPACMan final : public nsIStreamLoaderObserver,
 
   UniquePtr<ProxyAutoConfig> mPAC;
   nsCOMPtr<nsIThread> mPACThread;
-  nsCOMPtr<nsISystemProxySettings> mSystemProxySettings;
 
   nsCOMPtr<nsIDHCPClient> mDHCPClient;
   mozilla::Monitor mMonitor{"mDHCPMonitor"};

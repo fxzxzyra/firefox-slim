@@ -132,8 +132,7 @@ bool IsInNoProxyList(std::string_view aScheme, std::string_view aHost,
 bool UsesRemoteDNS(std::string_view aProxy) {
   for (auto prefix : {"socks://", "socks4a://", "socks5://", "socks5h://"}) {
     auto length = strlen(prefix);
-    if (aProxy.size() > length &&
-        !strncasecmp(aProxy.data(), prefix, length)) {
+    if (aProxy.size() > length && !strncasecmp(aProxy.data(), prefix, length)) {
       return true;
     }
   }
@@ -168,7 +167,8 @@ bool ProxyResolvesHost(std::string_view aHost) {
 
 nsresult GetProxyFromEnvironment(const nsACString& aScheme,
                                  const nsACString& aHost, int32_t aPort,
-                                 nsACString& aResult) {
+                                 ProxyEndpoint& aResult) {
+  aResult = {};
   nsAutoCString envVar;
   envVar.Append(aScheme);
   envVar.AppendLiteral("_proxy");
@@ -181,14 +181,13 @@ nsresult GetProxyFromEnvironment(const nsACString& aScheme,
   if (!proxyVal) {
     proxyVal = GetEnvRetryUppercase("all_proxy"_ns);
     if (!proxyVal) {
-      aResult.AssignLiteral("DIRECT");
       return NS_OK;
     }
   }
 
   const char* bypass = GetEnvRetryUppercase("no_proxy"_ns);
-  if (!*proxyVal || (bypass && IsInNoProxyList(aScheme, aHost, aPort, bypass))) {
-    aResult.AssignLiteral("DIRECT");
+  if (!*proxyVal ||
+      (bypass && IsInNoProxyList(aScheme, aHost, aPort, bypass))) {
     return NS_OK;
   }
 
@@ -201,31 +200,38 @@ nsresult GetProxyFromEnvironment(const nsACString& aScheme,
   nsCOMPtr<nsIURI> uri;
   nsresult rv = NS_MutateURI(NS_STANDARDURLMUTATOR_CONTRACTID)
                     .Apply(&nsIStandardURLMutator::Init,
-                           nsIStandardURL::URLTYPE_AUTHORITY, -1, spec,
-                           nullptr, nullptr, nullptr)
+                           nsIStandardURL::URLTYPE_AUTHORITY, -1, spec, nullptr,
+                           nullptr, nullptr)
                     .Finalize(uri);
   NS_ENSURE_SUCCESS(rv, rv);
-  nsAutoCString endpoint;
-  rv = uri->GetAsciiHostPort(endpoint);
+  rv = uri->GetAsciiHost(aResult.mHost);
   NS_ENSURE_SUCCESS(rv, rv);
-  if (endpoint.IsEmpty() || endpoint.FindCharInSet("; \t\r\n") != kNotFound) {
+  if (aResult.mHost.IsEmpty()) {
     return NS_ERROR_MALFORMED_URI;
   }
+  rv = uri->GetPort(&aResult.mPort);
+  NS_ENSURE_SUCCESS(rv, rv);
 
+  using Type = ProxyEndpoint::Type;
+  int32_t defaultPort = 1080;
   if (uri->SchemeIs("http")) {
-    aResult.AssignLiteral("PROXY ");
+    aResult.mType = Type::Http;
+    defaultPort = 80;
   } else if (uri->SchemeIs("https")) {
-    aResult.AssignLiteral("HTTPS ");
-  } else if (uri->SchemeIs("socks4")) {
-    aResult.AssignLiteral("SOCKS4 ");
-  } else if (uri->SchemeIs("socks4a")) {
-    aResult.AssignLiteral("SOCKS4A ");
+    aResult.mType = Type::Https;
+    defaultPort = 443;
+  } else if (uri->SchemeIs("socks4") || uri->SchemeIs("socks4a")) {
+    aResult.mType = Type::Socks4;
+    aResult.mRemoteDNS = uri->SchemeIs("socks4a");
   } else if (UsesRemoteDNS(spec)) {
-    aResult.AssignLiteral("SOCKS5 ");
+    aResult.mType = Type::Socks5;
+    aResult.mRemoteDNS = true;
   } else {
     return NS_ERROR_UNKNOWN_PROTOCOL;
   }
-  aResult.Append(endpoint);
+  if (aResult.mPort == -1) {
+    aResult.mPort = defaultPort;
+  }
   return NS_OK;
 }
 

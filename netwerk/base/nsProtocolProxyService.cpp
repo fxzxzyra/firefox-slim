@@ -4,6 +4,7 @@
 
 #include "nsProtocolProxyService.h"
 
+#include "ProxyUtils.h"
 #include "SimpleChannel.h"
 #include "mozilla/AutoRestore.h"
 #include "mozilla/CondVar.h"
@@ -28,7 +29,6 @@
 #include "nsIProtocolHandler.h"
 #include "nsIProtocolProxyCallback.h"
 #include "nsIStandardURL.h"
-#include "nsISystemProxySettings.h"
 #include "nsIURIMutator.h"
 #include "nsNetCID.h"
 #include "nsNetUtil.h"
@@ -131,9 +131,6 @@ void nsProtocolProxyService::CallOnProxyAvailableCallback(
   aCallback->OnProxyAvailable(aRequest, aChannel, aProxyInfo, aStatus);
 }
 
-// The nsPACManCallback portion of this implementation should be run
-// on the main thread - so call nsPACMan::AsyncGetProxyForURI() with
-// a true mainThreadResponse parameter.
 class nsAsyncResolveRequest final : public nsIRunnable,
                                     public nsPACManCallback,
                                     public nsICancelable {
@@ -324,8 +321,7 @@ class nsAsyncResolveRequest final : public nsIRunnable,
  private:
   // Called asynchronously, so we do not need to post another PLEvent
   // before calling DoCallback.
-  void OnQueryComplete(nsresult status, const nsACString& pacString,
-                       const nsACString& newPACURL) override {
+  void OnQueryComplete(nsresult status, const nsACString& pacString) override {
     // If we've already called DoCallback then, nothing more to do.
     if (!mCallback) return;
 
@@ -333,7 +329,6 @@ class nsAsyncResolveRequest final : public nsIRunnable,
     if (mStatus == NS_OK) {
       mStatus = status;
       mPACString = pacString;
-      mPACURL = newPACURL;
     }
 
     // In the cancelation case, we may still have another PLEvent in
@@ -399,29 +394,6 @@ class nsAsyncResolveRequest final : public nsIRunnable,
       }
 
       consumeFiltersResult(this, nullptr, false);
-    } else if (NS_SUCCEEDED(mStatus) && !mPACURL.IsEmpty()) {
-      LOG(("pac thread callback indicates new pac file load\n"));
-
-      nsCOMPtr<nsIURI> proxyURI;
-      GetProxyURI(mChannel, getter_AddRefs(proxyURI));
-
-      // trigger load of new pac url
-      nsresult rv = mPPS->ConfigureFromPAC(mPACURL, false);
-      if (NS_SUCCEEDED(rv)) {
-        // now that the load is triggered, we can resubmit the query
-        RefPtr<nsAsyncResolveRequest> newRequest =
-            new nsAsyncResolveRequest(mPPS, mChannel, mResolveFlags, mCallback);
-        rv = mPPS->mPACMan->AsyncGetProxyForURI(proxyURI, newRequest,
-                                                mResolveFlags, true);
-      }
-
-      if (NS_FAILED(rv)) {
-        nsProtocolProxyService::CallOnProxyAvailableCallback(
-            mCallback, this, mChannel, nullptr, rv);
-      }
-
-      // do not call onproxyavailable() in SUCCESS case - the newRequest will
-      // take care of that
     } else {
       LOG(("pac thread callback did not provide information %" PRIX32 "\n",
            static_cast<uint32_t>(mStatus)));
@@ -444,7 +416,6 @@ class nsAsyncResolveRequest final : public nsIRunnable,
  private:
   nsresult mStatus{NS_OK};
   nsCString mPACString;
-  nsCString mPACURL;
   bool mDispatched{false};
   uint32_t mResolveFlags;
 
@@ -640,60 +611,6 @@ nsAsyncResolveRequest::AsyncApplyFilters::Cancel(nsresult reason) {
   return NS_OK;
 }
 
-class AsyncGetPACURIRequest final : public nsIRunnable {
- public:
-  NS_DECL_THREADSAFE_ISUPPORTS
-
-  using CallbackFunc = nsresult (nsProtocolProxyService::*)(bool, bool,
-                                                            nsresult,
-                                                            const nsACString&);
-
-  AsyncGetPACURIRequest(nsProtocolProxyService* aService,
-                        CallbackFunc aCallback,
-                        nsISystemProxySettings* aSystemProxySettings,
-                        bool aForceReload, bool aResetPACThread)
-      : mService(aService),
-        mServiceHolder(do_QueryObject(aService)),
-        mCallback(aCallback),
-        mSystemProxySettings(aSystemProxySettings),
-        mForceReload(aForceReload),
-        mResetPACThread(aResetPACThread) {
-    MOZ_ASSERT(NS_IsMainThread());
-  }
-
-  NS_IMETHOD Run() override {
-    MOZ_ASSERT(!NS_IsMainThread());
-
-    nsCString pacUri;
-    nsresult rv = mSystemProxySettings->GetPACURI(pacUri);
-
-    nsCOMPtr<nsIRunnable> event =
-        NewNonOwningCancelableRunnableMethod<bool, bool, nsresult, nsCString>(
-            "AsyncGetPACURIRequestCallback", mService, mCallback, mForceReload,
-            mResetPACThread, rv, pacUri);
-
-    return NS_DispatchToMainThread(event);
-  }
-
- private:
-  ~AsyncGetPACURIRequest() {
-    NS_ReleaseOnMainThread("AsyncGetPACURIRequest::mServiceHolder",
-                           mServiceHolder.forget());
-  }
-
-  nsProtocolProxyService* mService;  // ref-count is hold by mServiceHolder
-  nsCOMPtr<nsIProtocolProxyService2> mServiceHolder;
-  CallbackFunc mCallback;
-  nsCOMPtr<nsISystemProxySettings> mSystemProxySettings;
-
-  bool mForceReload;
-  bool mResetPACThread;
-};
-
-NS_IMPL_ISUPPORTS(AsyncGetPACURIRequest, nsIRunnable)
-
-//----------------------------------------------------------------------------
-
 static void proxy_GetIntPref(nsIPrefBranch* aPrefBranch, const char* aPref,
                              int32_t& aResult) {
   int32_t temp;
@@ -806,51 +723,8 @@ nsresult nsProtocolProxyService::ReloadNetworkPAC() {
         ReloadPAC();
       }
     }
-  } else if ((type == PROXYCONFIG_WPAD) || (type == PROXYCONFIG_SYSTEM)) {
+  } else if (type == PROXYCONFIG_WPAD) {
     ReloadPAC();
-  }
-
-  return NS_OK;
-}
-
-nsresult nsProtocolProxyService::AsyncConfigureFromSystemPAC(
-    bool aForceReload, bool aResetPACThread) {
-  LOG(("nsProtocolProxyService::AsyncConfigureFromSystemPAC"));
-  MOZ_ASSERT(NS_IsMainThread());
-
-  bool mainThreadOnly;
-  nsresult rv = mSystemProxySettings->GetMainThreadOnly(&mainThreadOnly);
-  if (NS_WARN_IF(NS_FAILED(rv))) {
-    return rv;
-  }
-
-  // Apply the main-thread settings before the next resolution. A deferred
-  // reload could otherwise shut down the PAC thread with a query in flight.
-  if (mainThreadOnly) {
-    nsAutoCString pacUri;
-    rv = mSystemProxySettings->GetPACURI(pacUri);
-    return OnAsyncGetSystemPACURI(aForceReload, aResetPACThread, rv, pacUri);
-  }
-
-  nsCOMPtr<nsIRunnable> req = new AsyncGetPACURIRequest(
-      this, &nsProtocolProxyService::OnAsyncGetSystemPACURI,
-      mSystemProxySettings, aForceReload, aResetPACThread);
-  return NS_DispatchBackgroundTask(req.forget(),
-                                   nsIEventTarget::DISPATCH_NORMAL);
-}
-
-nsresult nsProtocolProxyService::OnAsyncGetSystemPACURI(
-    bool aForceReload, bool aResetPACThread, nsresult aResult,
-    const nsACString& aUri) {
-  LOG(("nsProtocolProxyService::OnAsyncGetSystemPACURI"));
-  MOZ_ASSERT(NS_IsMainThread());
-
-  if (aResetPACThread) {
-    ResetPACThread();
-  }
-
-  if (NS_SUCCEEDED(aResult) && !aUri.IsEmpty()) {
-    ConfigureFromPAC(PromiseFlatCString(aUri), aForceReload);
   }
 
   return NS_OK;
@@ -945,17 +819,6 @@ void nsProtocolProxyService::PrefsChanged(nsIPrefBranch* prefBranch,
       }
       reloadPAC = true;
     }
-
-    if (mProxyConfig == PROXYCONFIG_SYSTEM) {
-      mSystemProxySettings = do_GetService(NS_SYSTEMPROXYSETTINGS_CONTRACTID);
-      if (!mSystemProxySettings) mProxyConfig = PROXYCONFIG_DIRECT;
-      ResetPACThread();
-    } else {
-      if (mSystemProxySettings) {
-        mSystemProxySettings = nullptr;
-        ResetPACThread();
-      }
-    }
   }
 
   if (!pref || !strcmp(pref, PROXY_PREF("proxy_over_tls"))) {
@@ -973,10 +836,11 @@ void nsProtocolProxyService::PrefsChanged(nsIPrefBranch* prefBranch,
                      mFailedProxyTimeout);
   }
 
-  // We're done if not using something that could give us a PAC URL
-  // (PAC, WPAD or System)
-  if (mProxyConfig != PROXYCONFIG_PAC && mProxyConfig != PROXYCONFIG_WPAD &&
-      mProxyConfig != PROXYCONFIG_SYSTEM) {
+  if (mProxyConfig != PROXYCONFIG_PAC && mProxyConfig != PROXYCONFIG_WPAD) {
+    if (mPACMan) {
+      mPACMan->Shutdown();
+      mPACMan = nullptr;
+    }
     return;
   }
 
@@ -997,9 +861,6 @@ void nsProtocolProxyService::PrefsChanged(nsIPrefBranch* prefBranch,
     } else if (mProxyConfig == PROXYCONFIG_WPAD) {
       LOG(("Auto-detecting proxy - Reset Pac Thread"));
       ResetPACThread();
-    } else if (mSystemProxySettings) {
-      // Get System Proxy settings if available
-      AsyncConfigureFromSystemPAC(false, false);
     }
     if (!tempString.IsEmpty() || mProxyConfig == PROXYCONFIG_WPAD) {
       ConfigureFromPAC(tempString, false);
@@ -1033,7 +894,7 @@ const char* nsProtocolProxyService::ExtractProxyInfo(const char* start,
   *result = nullptr;
   uint32_t flags = 0;
 
-  // see BNF in ProxyAutoConfig.h and notes in nsISystemProxySettings.idl
+  // See the grammar in ProxyAutoConfig.h.
 
   // find end of proxy info delimiter
   const char* end = start;
@@ -1073,12 +934,6 @@ const char* nsProtocolProxyService::ExtractProxyInfo(const char* start,
         // map "SOCKS5" to "socks" to match contract-id of registered
         // SOCKS-v5 socket provider.
         type = kProxyType_SOCKS;
-      }
-      break;
-    case 7:
-      if (nsCRT::strncasecmp(start, "SOCKS4A", 7) == 0) {
-        type = kProxyType_SOCKS4;
-        flags |= nsIProxyInfo::TRANSPARENT_PROXY_RESOLVES_HOST;
       }
       break;
   }
@@ -1223,21 +1078,7 @@ nsresult nsProtocolProxyService::SetupPACThread(
   if (mPACMan) return NS_OK;
 
   mPACMan = new nsPACMan(mainThreadEventTarget);
-
-  bool mainThreadOnly;
-  nsresult rv;
-  if (mSystemProxySettings &&
-      NS_SUCCEEDED(mSystemProxySettings->GetMainThreadOnly(&mainThreadOnly)) &&
-      !mainThreadOnly) {
-    rv = mPACMan->Init(mSystemProxySettings);
-  } else {
-    rv = mPACMan->Init(nullptr);
-  }
-  if (NS_FAILED(rv)) {
-    mPACMan->Shutdown();
-    mPACMan = nullptr;
-  }
-  return rv;
+  return NS_OK;
 }
 
 nsresult nsProtocolProxyService::ResetPACThread() {
@@ -1311,12 +1152,6 @@ nsProtocolProxyService::ReloadPAC() {
   nsAutoCString pacSpec;
   if (type == PROXYCONFIG_PAC) {
     prefs->GetCharPref(PROXY_PREF("autoconfig_url"), pacSpec);
-  } else if (type == PROXYCONFIG_SYSTEM) {
-    if (mSystemProxySettings) {
-      AsyncConfigureFromSystemPAC(true, true);
-    } else {
-      ResetPACThread();
-    }
   }
 
   if (!pacSpec.IsEmpty() || type == PROXYCONFIG_WPAD) {
@@ -1348,30 +1183,15 @@ nsresult nsProtocolProxyService::AsyncResolveInternal(
   nsCOMPtr<nsIProxyInfo> pi;
   bool usePACThread;
 
-  // adapt to realtime changes in the system proxy service
-  if (mProxyConfig == PROXYCONFIG_SYSTEM) {
-    nsCOMPtr<nsISystemProxySettings> sp2 =
-        do_GetService(NS_SYSTEMPROXYSETTINGS_CONTRACTID);
-    if (sp2 != mSystemProxySettings) {
-      mSystemProxySettings = std::move(sp2);
-      ResetPACThread();
-    }
+  if (mIsShutdown) {
+    return NS_ERROR_NOT_AVAILABLE;
   }
-
-  rv = SetupPACThread(mainThreadEventTarget);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-
-  // SystemProxySettings and PAC files can block the main thread
-  // but if neither of them are in use, we can just do the work
-  // right here and directly invoke the callback
 
   rv =
       Resolve_Internal(channel, info, flags, &usePACThread, getter_AddRefs(pi));
   if (NS_FAILED(rv)) return rv;
 
-  if (!usePACThread || !mPACMan) {
+  if (!usePACThread) {
     // we can do it locally
     rv = ctx->ProcessLocally(info, pi, isSyncOK);
     if (NS_SUCCEEDED(rv) && !isSyncOK) {
@@ -1381,7 +1201,9 @@ nsresult nsProtocolProxyService::AsyncResolveInternal(
   }
 
   // else kick off a PAC thread query
-  rv = mPACMan->AsyncGetProxyForURI(uri, ctx, flags, true);
+  rv = SetupPACThread(mainThreadEventTarget);
+  NS_ENSURE_SUCCESS(rv, rv);
+  rv = mPACMan->AsyncGetProxyForURI(uri, ctx);
   if (NS_SUCCEEDED(rv)) ctx.forget(result);
   return rv;
 }
@@ -1690,45 +1512,15 @@ nsresult nsProtocolProxyService::Resolve_Internal(nsIChannel* channel,
     return NS_OK;
   }
 
-  if (mSystemProxySettings && mProxyConfig == PROXYCONFIG_SYSTEM) {
-    bool mainThreadOnly = false;
-    if (NS_SUCCEEDED(
-            mSystemProxySettings->GetMainThreadOnly(&mainThreadOnly)) &&
-        !mainThreadOnly) {
-      *usePACThread = true;
+  if (mProxyConfig == PROXYCONFIG_SYSTEM) {
+    if (!toolkit::system::HasProxyEnvVars()) {
       return NS_OK;
     }
 
-    if (StaticPrefs::network_proxy_fast_path_system_direct()) {
-      bool systemDirect = false;
-      if (NS_SUCCEEDED(
-              mSystemProxySettings->GetSystemProxyDirect(&systemDirect)) &&
-          systemDirect) {
-        return NS_OK;
-      }
-    }
-
-    // Main-thread-only system proxy backends promise not to block.
-
-    nsAutoCString PACURI;
-    nsAutoCString pacString;
-
-    if (NS_SUCCEEDED(mSystemProxySettings->GetPACURI(PACURI)) &&
-        !PACURI.IsEmpty()) {
-      // ConfigureFromPAC reuses an unchanged PAC. Queue the first request
-      // on the PAC thread too, so it cannot bypass a newly selected proxy.
-      rv = ConfigureFromPAC(PACURI, false);
-      NS_ENSURE_SUCCESS(rv, rv);
-      *usePACThread = true;
-      return NS_OK;
-    }
-
-    nsAutoCString spec;
     nsAutoCString host;
     nsAutoCString scheme;
     int32_t port = -1;
 
-    uri->GetAsciiSpec(spec);
     uri->GetAsciiHost(host);
     uri->GetScheme(scheme);
     uri->GetPort(&port);
@@ -1741,9 +1533,37 @@ nsresult nsProtocolProxyService::Resolve_Internal(nsIChannel* channel,
       }
     }
 
-    rv = mSystemProxySettings->GetProxyForURI(spec, scheme, host, port, pacString);
+    toolkit::system::ProxyEndpoint endpoint;
+    rv = toolkit::system::GetProxyFromEnvironment(scheme, host, port, endpoint);
     NS_ENSURE_SUCCESS(rv, rv);
-    ProcessPACString(pacString, flags, result);
+
+    using Type = toolkit::system::ProxyEndpoint::Type;
+    const char* type = nullptr;
+    switch (endpoint.mType) {
+      case Type::Direct:
+        return NS_OK;
+      case Type::Http:
+        type = kProxyType_HTTP;
+        break;
+      case Type::Https:
+        type = kProxyType_HTTPS;
+        break;
+      case Type::Socks4:
+        type = kProxyType_SOCKS4;
+        break;
+      case Type::Socks5:
+        type = kProxyType_SOCKS;
+        break;
+    }
+    RefPtr<nsProxyInfo> proxy = new nsProxyInfo(type);
+    proxy->mHost = std::move(endpoint.mHost);
+    proxy->mPort = endpoint.mPort;
+    proxy->mResolveFlags = flags;
+    proxy->mTimeout = mFailedProxyTimeout;
+    if (endpoint.mRemoteDNS) {
+      proxy->mFlags = nsIProxyInfo::TRANSPARENT_PROXY_RESOLVES_HOST;
+    }
+    proxy.forget(result);
     return NS_OK;
   }
 
@@ -1960,25 +1780,10 @@ nsProtocolProxyService::NotifyProxyConfigChangedInternal() {
 bool nsProtocolProxyService::IsEffectivelyDirect() {
   MOZ_ASSERT(NS_IsMainThread());
 
-  if (!StaticPrefs::network_proxy_fast_path_system_direct()) {
-    return false;
-  }
-
-  if (!mFilters.IsEmpty()) {
-    return false;
-  }
-
-  if (mProxyConfig == PROXYCONFIG_DIRECT) {
-    return true;
-  }
-
-  if (mProxyConfig == PROXYCONFIG_SYSTEM && mSystemProxySettings) {
-    bool systemDirect = false;
-    mSystemProxySettings->GetSystemProxyDirect(&systemDirect);
-    return systemDirect;
-  }
-
-  return false;
+  return mFilters.IsEmpty() &&
+         (mProxyConfig == PROXYCONFIG_DIRECT ||
+          (mProxyConfig == PROXYCONFIG_SYSTEM &&
+           !toolkit::system::HasProxyEnvVars()));
 }
 
 }  // namespace net

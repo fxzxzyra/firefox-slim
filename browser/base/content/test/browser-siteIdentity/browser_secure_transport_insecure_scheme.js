@@ -146,32 +146,31 @@ add_task(async function () {
     cert,
     true
   );
-  // Configure Firefox to use the proxy.
-  let systemProxySettings = {
-    QueryInterface: ChromeUtils.generateQI(["nsISystemProxySettings"]),
-    mainThreadOnly: true,
-    PACURI: null,
-    getProxyForURI: () => {
-      return `HTTPS localhost:${server.port}`;
+  const pps = Cc["@mozilla.org/network/protocol-proxy-service;1"].getService(
+    Ci.nsIProtocolProxyService
+  );
+  const filter = {
+    QueryInterface: ChromeUtils.generateQI(["nsIProtocolProxyFilter"]),
+    applyFilter(uri, proxy, callback) {
+      if (uri.schemeIs("http") && uri.host == "example.com") {
+        proxy = pps.newProxyInfo(
+          "https",
+          "localhost",
+          server.port,
+          "",
+          "",
+          0,
+          0,
+          null
+        );
+      }
+      callback.onProxyFilterResult(proxy);
     },
   };
-  let oldProxyType = Services.prefs.getIntPref("network.proxy.type");
-  Services.prefs.setIntPref(
-    "network.proxy.type",
-    Ci.nsIProtocolProxyService.PROXYCONFIG_SYSTEM
-  );
-  let { MockRegistrar } = ChromeUtils.importESModule(
-    "resource://testing-common/MockRegistrar.sys.mjs"
-  );
-  let mockProxy = MockRegistrar.register(
-    "@mozilla.org/system-proxy-settings;1",
-    systemProxySettings
-  );
-  // Register cleanup to undo the configuration changes we've made.
+  pps.registerFilter(filter, 0);
   registerCleanupFunction(() => {
+    pps.unregisterFilter(filter);
     certOverrideService.clearValidityOverride("localhost", server.port, {});
-    Services.prefs.setIntPref("network.proxy.type", oldProxyType);
-    MockRegistrar.unregister(mockProxy);
     server.close();
   });
 

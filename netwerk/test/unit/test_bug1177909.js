@@ -1,46 +1,11 @@
 "use strict";
 
-const { MockRegistrar } = ChromeUtils.importESModule(
-  "resource://testing-common/MockRegistrar.sys.mjs"
-);
-
 XPCOMUtils.defineLazyServiceGetter(
   this,
   "gProxyService",
   "@mozilla.org/network/protocol-proxy-service;1",
   Ci.nsIProtocolProxyService
 );
-
-ChromeUtils.defineLazyGetter(this, "systemSettings", function () {
-  return {
-    QueryInterface: ChromeUtils.generateQI(["nsISystemProxySettings"]),
-
-    mainThreadOnly: true,
-    PACURI: null,
-
-    getProxyForURI(aSpec, aScheme, aHost, aPort) {
-      if (aPort != -1) {
-        return "SOCKS5 http://localhost:9050";
-      }
-      if (aScheme == "http") {
-        return "PROXY http://localhost:8080";
-      }
-      if (aScheme == "https") {
-        return "HTTPS https://localhost:8080";
-      }
-      return "DIRECT";
-    },
-  };
-});
-
-let gMockProxy = MockRegistrar.register(
-  "@mozilla.org/system-proxy-settings;1",
-  systemSettings
-);
-
-registerCleanupFunction(() => {
-  MockRegistrar.unregister(gMockProxy);
-});
 
 function makeChannel(uri) {
   return NetUtil.newChannel({
@@ -50,14 +15,10 @@ function makeChannel(uri) {
 }
 
 async function TestProxyType(chan, flags) {
-  Services.prefs.setIntPref(
-    "network.proxy.type",
-    Ci.nsIProtocolProxyService.PROXYCONFIG_SYSTEM
-  );
-
   return new Promise(resolve => {
     gProxyService.asyncResolve(chan, flags, {
-      onProxyAvailable(req, uri, pi) {
+      onProxyAvailable(req, uri, pi, status) {
+        Assert.equal(status, Cr.NS_OK);
         resolve(pi);
       },
     });
@@ -82,34 +43,9 @@ add_task(async function testHttpsProxy() {
   equal(pi.type, "https", "Expected proxy type to be https");
 });
 
-add_task(async function testSocksProxy() {
-  let pi = await TestProxyTypeByURI("http://www.mozilla.org:1234/");
-  equal(pi.host, "localhost", "Expected proxy host to be localhost");
-  equal(pi.port, 9050, "Expected proxy port to be 8080");
-  equal(pi.type, "socks", "Expected proxy type to be http");
-});
-
 add_task(async function testDirectProxy() {
-  // Do what |WebSocketChannel::AsyncOpen| do, but do not prefer https proxy.
-  let proxyURI = Cc["@mozilla.org/network/standard-url-mutator;1"]
-    .createInstance(Ci.nsIURIMutator)
-    .setSpec("wss://ws.mozilla.org/")
-    .finalize();
-  let uri = proxyURI.mutate().setScheme("https").finalize();
-
-  let chan = Services.io.newChannelFromURIWithProxyFlags(
-    uri,
-    proxyURI,
-    0,
-    null,
-    Services.scriptSecurityManager.getSystemPrincipal(),
-    null,
-    Ci.nsILoadInfo.SEC_ALLOW_CROSS_ORIGIN_SEC_CONTEXT_IS_NULL,
-    Ci.nsIContentPolicy.TYPE_OTHER
-  );
-
-  let pi = await TestProxyType(chan, 0);
-  equal(pi, null, "Expected proxy host to be null");
+  equal(await TestProxyTypeByURI("http://www.mozilla.org:1234/"), null);
+  equal((await TestProxyTypeByURI("http://www.mozilla.org:1235/")).port, 8080);
 });
 
 add_task(async function testWebSocketProxy() {
@@ -247,5 +183,4 @@ add_task(async function testProxyHttpsToTurnTcpWorks() {
   );
 
   csm.performSecurityCheck(chan, null);
-  Assert.ok(true, "performSecurityCheck should succeed");
 });

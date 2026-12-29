@@ -4,63 +4,30 @@
 
 "use strict";
 
-const { MockRegistrar } = ChromeUtils.importESModule(
-  "resource://testing-common/MockRegistrar.sys.mjs"
-);
-
 const pps = Cc["@mozilla.org/network/protocol-proxy-service;1"].getService(
   Ci.nsIProtocolProxyService
 );
-const prefs = Services.prefs;
 
 function resolveProxy(uri = "http://www.example.com/") {
   const channel = NetUtil.newChannel({ uri, loadUsingSystemPrincipal: true });
   return new Promise(resolve => {
     pps.asyncResolve(channel, 0, {
       QueryInterface: ChromeUtils.generateQI(["nsIProtocolProxyCallback"]),
-      onProxyAvailable(_req, _channel, pi) {
+      onProxyAvailable(_req, _channel, pi, status) {
+        Assert.equal(status, Cr.NS_OK);
         resolve(pi);
       },
     });
   });
 }
 
-add_setup(function () {
-  const originalProxyType = prefs.getIntPref("network.proxy.type");
-  registerCleanupFunction(() => {
-    prefs.setIntPref("network.proxy.type", originalProxyType);
-    prefs.clearUserPref("network.proxy.fast_path_system_direct");
-  });
-});
-
-// With PROXYCONFIG_DIRECT (type=0), proxy resolution should return null.
 add_task(async function test_direct_no_proxy() {
-  prefs.setIntPref("network.proxy.type", 0);
-  const pi = await resolveProxy();
-  Assert.equal(
-    pi,
-    null,
-    "PROXYCONFIG_DIRECT should resolve to null proxy info"
-  );
+  Assert.equal(await resolveProxy(), null);
 });
 
-// With fast_path_system_direct disabled, DIRECT should still resolve to null.
-add_task(async function test_direct_fast_path_disabled() {
-  prefs.setIntPref("network.proxy.type", 0);
-  prefs.setBoolPref("network.proxy.fast_path_system_direct", false);
-  const pi = await resolveProxy();
-  Assert.equal(
-    pi,
-    null,
-    "PROXYCONFIG_DIRECT with fast-path disabled should still return null"
-  );
-});
-
-// With a registered proxy filter and type=0, the filter must still be invoked.
+// With a registered proxy filter, the filter must still be invoked.
 // (IsEffectivelyDirect returns false when filters are registered.)
 add_task(async function test_direct_with_filter_respected() {
-  prefs.setIntPref("network.proxy.type", 0);
-
   let filterCalled = false;
   const filter = {
     QueryInterface: ChromeUtils.generateQI(["nsIProtocolProxyFilter"]),
@@ -86,8 +53,6 @@ add_task(async function test_direct_with_filter_respected() {
 
 // A filter that overrides to a real proxy must be respected (not fast-pathed).
 add_task(async function test_direct_filter_can_override() {
-  prefs.setIntPref("network.proxy.type", 0);
-
   const filter = {
     QueryInterface: ChromeUtils.generateQI(["nsIProtocolProxyFilter"]),
     applyFilter(_channel, _defaultProxy, callback) {
@@ -118,102 +83,6 @@ add_task(async function test_direct_filter_can_override() {
   }
 });
 
-// Registers a mock nsISystemProxySettings, sets PROXYCONFIG_SYSTEM, and runs
-// the callback. Cleans up on completion.
-async function withMockSystemProxy(
-  { systemProxyDirect, proxyResult, pacURI = "" },
-  fn
-) {
-  const mockSettings = {
-    QueryInterface: ChromeUtils.generateQI(["nsISystemProxySettings"]),
-    mainThreadOnly: true,
-    PACURI: pacURI,
-    systemProxyDirect,
-    getProxyForURI() {
-      return proxyResult;
-    },
-  };
-  const cid = MockRegistrar.register(
-    "@mozilla.org/system-proxy-settings;1",
-    mockSettings
-  );
-  const savedProxyType = prefs.getIntPref("network.proxy.type");
-  prefs.setIntPref(
-    "network.proxy.type",
-    Ci.nsIProtocolProxyService.PROXYCONFIG_SYSTEM
-  );
-  pps.notifyProxyConfigChangedInternal();
-
-  try {
-    await fn(mockSettings);
-  } finally {
-    MockRegistrar.unregister(cid);
-    prefs.setIntPref("network.proxy.type", savedProxyType);
-    pps.notifyProxyConfigChangedInternal();
-  }
-}
-
-// With PROXYCONFIG_SYSTEM and a mock that reports systemProxyDirect=true,
-// proxy resolution should return null (fast-path taken via Resolve_Internal).
-add_task(async function test_system_proxy_direct() {
-  await withMockSystemProxy(
-    { systemProxyDirect: true, proxyResult: "DIRECT" },
-    async () => {
-      const pi = await resolveProxy();
-      Assert.equal(
-        pi,
-        null,
-        "PROXYCONFIG_SYSTEM with systemProxyDirect=true should resolve to null"
-      );
-    }
-  );
-});
-
-// With PROXYCONFIG_SYSTEM and a mock that reports systemProxyDirect=false,
-// getProxyForURI is called and its result is used.
-add_task(async function test_system_proxy_not_direct() {
-  await withMockSystemProxy(
-    { systemProxyDirect: false, proxyResult: "PROXY proxy.example.com:8080" },
-    async () => {
-      const pi = await resolveProxy();
-      Assert.ok(
-        pi,
-        "PROXYCONFIG_SYSTEM with a configured proxy should not be null"
-      );
-      Assert.equal(pi.host, "proxy.example.com");
-      Assert.equal(pi.port, 8080);
-    }
-  );
-});
-
-add_task(async function test_system_proxy_pac_and_reload() {
-  const pacURI = host =>
-    `data:application/x-ns-proxy-autoconfig,${encodeURIComponent(
-      `function FindProxyForURL() { return "PROXY ${host}:8080"; }`
-    )}`;
-  await withMockSystemProxy(
-    {
-      systemProxyDirect: false,
-      proxyResult: "DIRECT",
-      pacURI: pacURI("first.proxy.example.com"),
-    },
-    async settings => {
-      let proxy = await resolveProxy();
-      Assert.ok(proxy, "The system PAC file supplies a proxy");
-      Assert.equal(proxy.host, "first.proxy.example.com");
-      Assert.equal(proxy.port, 8080);
-
-      settings.PACURI = pacURI("changed.proxy.example.com");
-      proxy = await resolveProxy();
-      Assert.ok(proxy, "The first request after a system PAC change uses PAC");
-      Assert.equal(proxy.host, "changed.proxy.example.com");
-
-      settings.PACURI = pacURI("second.proxy.example.com");
-      pps.QueryInterface(Ci.nsIProtocolProxyService2).reloadPAC();
-      proxy = await resolveProxy();
-      Assert.ok(proxy, "Reloading uses the updated system PAC file");
-      Assert.equal(proxy.host, "second.proxy.example.com");
-      Assert.equal(proxy.port, 8080);
-    }
-  );
+add_task(async function test_default_after_unregister() {
+  Assert.equal(await resolveProxy(), null);
 });

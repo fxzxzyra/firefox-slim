@@ -18,7 +18,6 @@
 #include "prtime.h"
 
 class nsIPrefBranch;
-class nsISystemProxySettings;
 
 namespace mozilla {
 namespace net {
@@ -300,10 +299,6 @@ class nsProtocolProxyService final : public nsIProtocolProxyService2,
   nsresult ResetPACThread();
   nsresult ReloadNetworkPAC();
 
-  nsresult AsyncConfigureFromSystemPAC(bool aForceReload, bool aResetPACThread);
-  nsresult OnAsyncGetSystemPACURI(bool aForceReload, bool aResetPACThread,
-                                  nsresult aResult, const nsACString& aUri);
-
   static void CallOnProxyAvailableCallback(nsIProtocolProxyCallback* aCallback,
                                            nsICancelable* aRequest,
                                            nsIChannel* aChannel,
@@ -327,7 +322,6 @@ class nsProtocolProxyService final : public nsIProtocolProxyService2,
   bool mWPADOverDHCPEnabled{false};
 
   RefPtr<nsPACMan> mPACMan;  // non-null if we are using PAC
-  nsCOMPtr<nsISystemProxySettings> mSystemProxySettings;
 
   PRTime mSessionStart;
   nsFailedProxyTable mFailedProxies;

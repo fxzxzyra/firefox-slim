@@ -38,9 +38,6 @@ var {
 var { getTestLogger, initTestLogging } = ChromeUtils.importESModule(
   "resource://testing-common/services/common/logging.sys.mjs"
 );
-var { MockRegistrar } = ChromeUtils.importESModule(
-  "resource://testing-common/MockRegistrar.sys.mjs"
-);
 var { NetUtil } = ChromeUtils.importESModule(
   "resource://gre/modules/NetUtil.sys.mjs"
 );
@@ -177,37 +174,4 @@ function ensureThrows(func) {
       do_throw(ex);
     }
   };
-}
-
-/**
- * Proxy auth helpers.
- */
-
-/**
- * Fake a PAC to prompt a channel replacement.
- */
-var PACSystemSettings = {
-  QueryInterface: ChromeUtils.generateQI(["nsISystemProxySettings"]),
-
-  // Replace this URI for each test to avoid caching. We want to ensure that
-  // each test gets a completely fresh setup.
-  mainThreadOnly: true,
-  PACURI: null,
-  getProxyForURI: function getProxyForURI() {
-    throw Components.Exception("", Cr.NS_ERROR_NOT_IMPLEMENTED);
-  },
-};
-
-var fakePACCID;
-function installFakePAC() {
-  _("Installing fake PAC.");
-  fakePACCID = MockRegistrar.register(
-    "@mozilla.org/system-proxy-settings;1",
-    PACSystemSettings
-  );
-}
-
-function uninstallFakePAC() {
-  _("Uninstalling fake PAC.");
-  MockRegistrar.unregister(fakePACCID);
 }

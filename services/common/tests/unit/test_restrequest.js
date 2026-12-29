@@ -46,53 +46,39 @@ add_test(function test_attributes() {
   run_next_test();
 });
 
-/**
- * Verify that a proxy auth redirect doesn't break us.
- */
-add_task(async function test_proxy_auth_redirect() {
-  let pacFetchedResolve;
-  let pacFetchedPromise = new Promise(resolve => {
-    pacFetchedResolve = resolve;
+add_task(async function test_async_proxy_filter() {
+  const server = httpd_setup({
+    "/original": httpd_handler(200, "OK", "TADA!"),
   });
-  let pacFetched = false;
-  function pacHandler(metadata, response) {
-    pacFetched = true;
-    pacFetchedResolve();
-    let body = 'function FindProxyForURL(url, host) { return "DIRECT"; }';
-    response.setStatusLine(metadata.httpVersion, 200, "OK");
-    response.setHeader(
-      "Content-Type",
-      "application/x-ns-proxy-autoconfig",
-      false
-    );
-    response.bodyOutputStream.write(body, body.length);
+  const url = server.baseURI + "/original";
+  const pps = Cc["@mozilla.org/network/protocol-proxy-service;1"].getService(
+    Ci.nsIProtocolProxyService
+  );
+  let filtered = false;
+  const filter = {
+    QueryInterface: ChromeUtils.generateQI(["nsIProtocolProxyFilter"]),
+    applyFilter(uri, proxy, callback) {
+      if (uri.spec != url) {
+        callback.onProxyFilterResult(proxy);
+        return;
+      }
+      Services.tm.dispatchToMainThread(() => {
+        filtered = true;
+        callback.onProxyFilterResult(null);
+      });
+    },
+  };
+  pps.registerFilter(filter, 0);
+  try {
+    const req = new RESTRequest(url);
+    await req.get();
+    Assert.ok(filtered);
+    Assert.ok(req.response.success);
+    Assert.equal(req.response.body, "TADA!");
+  } finally {
+    pps.unregisterFilter(filter);
+    await promiseStopServer(server);
   }
-
-  let fetched = false;
-  function original(metadata, response) {
-    fetched = true;
-    let body = "TADA!";
-    response.setStatusLine(metadata.httpVersion, 200, "OK");
-    response.bodyOutputStream.write(body, body.length);
-  }
-
-  let server = httpd_setup({
-    "/original": original,
-    "/pac3": pacHandler,
-  });
-  PACSystemSettings.PACURI = server.baseURI + "/pac3";
-  installFakePAC();
-
-  let req = new RESTRequest(server.baseURI + "/original");
-  await Promise.all([req.get(), pacFetchedPromise]);
-
-  Assert.ok(pacFetched);
-  Assert.ok(fetched);
-
-  Assert.ok(req.response.success);
-  Assert.equal("TADA!", req.response.body);
-  uninstallFakePAC();
-  await promiseStopServer(server);
 });
 
 /**

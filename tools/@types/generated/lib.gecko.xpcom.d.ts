@@ -12346,20 +12346,6 @@ interface nsISyncStreamListener extends nsIStreamListener {
   readonly inputStream: nsIInputStream;
 }
 
-// https://searchfox.org/firefox-main/source/netwerk/base/nsISystemProxySettings.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsISystemProxySettings) --> */
-interface nsISystemProxySettings extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsISystemProxySettings_mainThreadOnly) --> */
-  readonly mainThreadOnly: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsISystemProxySettings_PACURI) --> */
-  readonly PACURI: string;
-  /** <!-- binding_to(idl, method, XPIDL_nsISystemProxySettings_getProxyForURI) --> */
-  getProxyForURI(testSpec: string, testScheme: string, testHost: string, testPort: i32): string;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsISystemProxySettings_systemProxyDirect) --> */
-  readonly systemProxyDirect: boolean;
-}
-
 // https://searchfox.org/firefox-main/source/netwerk/base/nsITLSServerSocket.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsITLSServerSocket) --> */
@@ -24944,7 +24930,6 @@ interface nsIXPCComponents_Interfaces {
   nsIStreamTransportService: nsJSIID<nsIStreamTransportService>;
   nsISuspendableChannelWrapper: nsJSIID<nsISuspendableChannelWrapper>;
   nsISyncStreamListener: nsJSIID<nsISyncStreamListener>;
-  nsISystemProxySettings: nsJSIID<nsISystemProxySettings>;
   nsITLSServerSocket: nsJSIID<nsITLSServerSocket>;
   nsITLSClientStatus: nsJSIID<nsITLSClientStatus>;
   nsITLSServerConnectionInfo: nsJSIID<nsITLSServerConnectionInfo>;

@@ -122,7 +122,6 @@ class TestPACMan : public ::testing::Test {
 
     mPACMan = new nsPACMan(nullptr);
     mPACMan->SetWPADOverDHCPEnabled(true);
-    mPACMan->Init(nullptr);
     ASSERT_EQ(NS_OK, SetNetworkProxyType(WPAD_PREF));
   }
 

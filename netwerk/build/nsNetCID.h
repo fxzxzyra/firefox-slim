@@ -270,9 +270,6 @@
 #define NS_INCREMENTALDOWNLOAD_CONTRACTID \
   "@mozilla.org/network/incremental-download;1"
 
-// component implementing nsISystemProxySettings.
-#define NS_SYSTEMPROXYSETTINGS_CONTRACTID "@mozilla.org/system-proxy-settings;1"
-
 // component implementing nsIDHCPClient.
 #define NS_DHCPCLIENT_CONTRACTID "@mozilla.org/dhcp-client;1"
 

@@ -13,9 +13,17 @@ namespace mozilla {
 namespace toolkit {
 namespace system {
 
+struct ProxyEndpoint {
+  enum class Type { Direct, Http, Https, Socks4, Socks5 };
+  Type mType = Type::Direct;
+  nsCString mHost;
+  int32_t mPort = -1;
+  bool mRemoteDNS = false;
+};
+
 nsresult GetProxyFromEnvironment(const nsACString& aScheme,
                                  const nsACString& aHost, int32_t aPort,
-                                 nsACString& aResult);
+                                 ProxyEndpoint& aResult);
 bool UsesRemoteDNS(std::string_view aProxy);
 bool ProxyResolvesHost(std::string_view aHost);
 bool IsInNoProxyList(std::string_view aScheme, std::string_view aHost,

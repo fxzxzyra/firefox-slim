@@ -229,8 +229,6 @@ run-if = [
 
 ["test_bug580508.js"]
 
-["test_bug586908.js"]
-
 ["test_bug596443.js"]
 
 ["test_bug618835.js"]
@@ -280,6 +278,12 @@ run-if = [
 ["test_bug1064258.js"]
 
 ["test_bug1177909.js"]
+environment = [
+  "http_proxy=localhost:8080",
+  "https_proxy=https://localhost:8080",
+  "wss_proxy=https://localhost:8080",
+  "no_proxy=www.mozilla.org:1234",
+]
 
 ["test_bug1195415.js"]
 
@@ -1165,6 +1169,13 @@ run-sequentially = ["true"] # node server exceptions dont replay well
 ["test_proxy_cancel.js"]
 
 ["test_proxy_fast_path.js"]
+environment = [
+  "http_proxy=",
+  "https_proxy=",
+  "ws_proxy=",
+  "wss_proxy=",
+  "all_proxy=",
+]
 
 ["test_proxy_forwarding_peer_port.js"]
 run-sequentially = ["true"] # node server exceptions dont replay well
