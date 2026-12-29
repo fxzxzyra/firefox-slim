@@ -310,13 +310,9 @@ nsresult nsHttpTransaction::Init(
     rv = NS_CloneInputStream(requestBody, getter_AddRefs(requestBodyClone));
     if (NS_SUCCEEDED(rv)) {
       requestBody = requestBodyClone;
-    } else if (XRE_IsParentProcess() && seekable) {
-      // The channel can rewind this stream on the main thread, so reading it
-      // here would mean two threads sharing it.  InternalSetUploadStream
-      // refuses a stream that can't be cloned, so this shouldn't happen.
-      // The socket process gets its own deserialized copy, which may not be
-      // cloneable (e.g. a file stream sent as a descriptor), and nothing
-      // else touches it there, so sharing is fine.
+    } else if (seekable) {
+      // A retry can rewind the channel's stream on the main thread. Never
+      // share it with the socket thread if cloning fails.
       MOZ_DIAGNOSTIC_ASSERT(false, "Upload stream should be cloneable");
       return rv;
     }

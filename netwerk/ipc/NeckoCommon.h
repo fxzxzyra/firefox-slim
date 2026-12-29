@@ -84,16 +84,7 @@ class BrowserChild;
 namespace mozilla {
 namespace net {
 
-inline bool IsNeckoChild() {
-  static bool didCheck = false;
-  static bool amChild = false;
-
-  if (!didCheck) {
-    didCheck = true;
-    amChild = (XRE_GetProcessType() == GeckoProcessType_Content);
-  }
-  return amChild;
-}
+inline bool IsNeckoChild() { return XRE_IsContentProcess(); }
 
 class HttpChannelSecurityWarningReporter : public nsISupports {
  public:
